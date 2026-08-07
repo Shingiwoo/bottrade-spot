@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0.0",
+  "control_id": "COTI_PRE_PUMP_STRUCTURE_20260728",
+  "symbol": "COTIUSDT",
+  "source": "user_vps_shadow_evidence",
+  "checkpoint_as_of": "2026-07-27T18:54:55.228705+00:00",
+  "checkpoint_wib": "2026-07-28T01:54:55.228705+07:00",
+  "current_price": 0.00789,
+  "change_24h_pct": 4.8,
+  "features": {
+    "recent_impulse_phase": {
+      "phase": "NO_RECENT_IMPULSE",
+      "episode_active": false
+    }
+  },
+  "smc": {
+    "production_confluence": true,
+    "structure_score": 3,
+    "execution_readiness_score": 5,
+    "ready_direction_gate": {
+      "passed": true,
+      "conflicts": []
+    },
+    "setup_structure": {
+      "bias": "BULLISH",
+      "fresh_bullish_choch_then_bos": true,
+      "bullish_choch": {
+        "direction": "BULLISH",
+        "kind": "CHOCH",
+        "level": 0.00782,
+        "event_at": "2026-07-27T16:44:59.999000+00:00",
+        "close": 0.00786
+      },
+      "bullish_bos_after_choch": {
+        "direction": "BULLISH",
+        "kind": "BOS",
+        "level": 0.00795,
+        "event_at": "2026-07-27T17:29:59.999000+00:00",
+        "close": 0.008
+      },
+      "last_event": {
+        "direction": "BULLISH",
+        "kind": "BOS",
+        "level": 0.00795,
+        "event_at": "2026-07-27T17:29:59.999000+00:00",
+        "close": 0.008
+      }
+    },
+    "internal_execution": {
+      "bias": "BULLISH",
+      "last_event": {
+        "direction": "BULLISH",
+        "kind": "BOS",
+        "level": 0.00788,
+        "event_at": "2026-07-27T18:29:59.999000+00:00",
+        "close": 0.00793
+      }
+    }
+  },
+  "support_resistance": {
+    "available": true,
+    "nearest_support": {
+      "zone_id": "5m:SUPPORT:ROLE_REVERSAL:83:0.00788",
+      "bottom": 0.00787402,
+      "top": 0.00790093,
+      "base_price": 0.00788,
+      "timeframe": "5m"
+    },
+    "nearest_resistance": {
+      "zone_id": "4h:RESISTANCE:PIVOT:146:0.0082925",
+      "bottom": 0.00820993,
+      "top": 0.00834718,
+      "base_price": 0.0082925,
+      "timeframe": "4h"
+    },
+    "nearest_resistance_room_pct": 4.055,
+    "minimum_room_pct": 4.0,
+    "room_gate_pass": true,
+    "structural_invalid": 0.00776
+  },
+  "expected": {
+    "eligible": true,
+    "mode": "PRE_PUMP_STRUCTURE_ARMED",
+    "status": "WAIT_TRIGGER",
+    "trigger_reference": 0.00788,
+    "post_pump_retrace_rejected": true,
+    "bearish_internal_rejected": true
+  },
+  "limitations": [
+    "This fixture validates deterministic promotion logic, not exchange replay outcome.",
+    "A production READY still requires closed-candle trigger revalidation and complete trade geometry."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "source": "BINANCE_SPOT_KLINES_PRIMARY_EVIDENCE",
+  "captured_for_release": "3.3.29",
+  "controls": {
+    "PUMP_POS_EDU_20260724T030459Z": {
+      "trigger_closed_at": "2026-07-24T03:04:59.999000+00:00",
+      "entry_fill_supported_immediately_after_trigger": true,
+      "invalid_below": 0.0295425,
+      "tp1": 0.031304,
+      "first_1m_target_cross_open_at": "2026-07-24T09:24:00+00:00",
+      "first_target_cross_candle": {
+        "open": 0.0313,
+        "high": 0.0314,
+        "low": 0.0313,
+        "close": 0.0313
+      },
+      "stop_and_target_not_same_1m_candle": true,
+      "provisional_classification": "TARGET_FIRST",
+      "ordered_agg_trade_replay_required_on_vps": true
+    },
+    "PUMP_POS_BEAMX_20260724T041959Z": {
+      "trigger_closed_at": "2026-07-24T04:19:59.999000+00:00",
+      "entry_fill_supported_immediately_after_trigger": true,
+      "invalid_below": 0.00146689,
+      "tp1": 0.0015444,
+      "first_1m_target_cross_open_at": "2026-07-24T06:57:00+00:00",
+      "first_target_cross_candle": {
+        "open": 0.001545,
+        "high": 0.001547,
+        "low": 0.001545,
+        "close": 0.001547
+      },
+      "stop_and_target_not_same_1m_candle": true,
+      "provisional_classification": "TARGET_FIRST",
+      "ordered_agg_trade_replay_required_on_vps": true
+    }
+  }
+}

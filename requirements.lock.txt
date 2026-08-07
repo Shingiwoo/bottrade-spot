@@ -1,0 +1,14 @@
+requests==2.34.2
+pandas==2.3.3
+numpy==2.5.1
+tabulate==0.10.0
+charset-normalizer==3.4.9
+idna==3.18
+urllib3==2.7.0
+certifi==2026.6.17
+python-dateutil==2.9.0.post0
+pytz==2026.2
+six==1.17.0
+tzdata==2026.3
+
+pytest==9.1.1

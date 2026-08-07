@@ -1,0 +1,714 @@
+from __future__ import annotations
+
+"""Deterministic, point-in-time Smart Money Concepts feature extraction.
+
+The module intentionally does not create a new trading lane and does not
+change READY eligibility.  It converts a small subset of SMC terminology into
+closed-candle price-action features that can be inspected in shadow mode:
+
+- confirmed internal/swing pivots;
+- BOS and CHoCH events;
+- EQH/EQL and sweep-reclaim evidence;
+- premium/discount dealing range;
+- latest active fair-value gap;
+- latest order block preceding a confirmed BOS.
+
+All pivots require right-side confirmation.  A pivot at index ``i`` is only
+available after ``right`` later closed candles exist, preventing look-ahead in
+historical replay.
+"""
+
+from dataclasses import dataclass
+from typing import Any, Iterable, Optional
+
+import numpy as np
+import pandas as pd
+
+from .config import CONFIG
+
+
+REQUIRED_COLUMNS = {"open", "high", "low", "close"}
+
+
+@dataclass(frozen=True, slots=True)
+class Pivot:
+    kind: str
+    index: int
+    confirmed_index: int
+    price: float
+    time: Optional[str]
+    confirmed_at: Optional[str]
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "index": self.index,
+            "confirmed_index": self.confirmed_index,
+            "price": round(self.price, 10),
+            "time": self.time,
+            "confirmed_at": self.confirmed_at,
+        }
+
+
+def _iso(value: Any) -> Optional[str]:
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return None
+    try:
+        ts = pd.Timestamp(value)
+    except (TypeError, ValueError):
+        return None
+    if ts.tzinfo is None:
+        ts = ts.tz_localize("UTC")
+    else:
+        ts = ts.tz_convert("UTC")
+    return ts.isoformat()
+
+
+def _valid_frame(frame: Optional[pd.DataFrame]) -> pd.DataFrame:
+    if frame is None or frame.empty or not REQUIRED_COLUMNS.issubset(frame.columns):
+        return pd.DataFrame()
+    result = frame.copy().reset_index(drop=True)
+    for column in REQUIRED_COLUMNS:
+        result[column] = pd.to_numeric(result[column], errors="coerce")
+    return result.dropna(subset=list(REQUIRED_COLUMNS)).reset_index(drop=True)
+
+
+def _atr(frame: pd.DataFrame, period: int = 14) -> pd.Series:
+    high = frame["high"].astype(float)
+    low = frame["low"].astype(float)
+    close = frame["close"].astype(float)
+    previous = close.shift(1)
+    true_range = pd.concat(
+        [
+            high - low,
+            (high - previous).abs(),
+            (low - previous).abs(),
+        ],
+        axis=1,
+    ).max(axis=1)
+    return true_range.rolling(period, min_periods=3).mean().bfill().fillna(0.0)
+
+
+def confirmed_pivots(
+    frame: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+) -> tuple[list[Pivot], list[Pivot]]:
+    """Return confirmed pivot highs and lows without look-ahead leakage."""
+    data = _valid_frame(frame)
+    if data.empty or len(data) < left + right + 1:
+        return [], []
+    highs: list[Pivot] = []
+    lows: list[Pivot] = []
+    high_values = data["high"].to_numpy(dtype=float)
+    low_values = data["low"].to_numpy(dtype=float)
+    time_column = "close_time" if "close_time" in data.columns else "open_time"
+    for index in range(left, len(data) - right):
+        high_window = high_values[index - left : index + right + 1]
+        low_window = low_values[index - left : index + right + 1]
+        confirmed_index = index + right
+        time_value = data.iloc[index].get(time_column)
+        confirmed_value = data.iloc[confirmed_index].get(time_column)
+        # Require uniqueness to avoid repeatedly labelling a flat plateau.
+        if high_values[index] == float(np.max(high_window)) and int(
+            np.count_nonzero(high_window == high_values[index])
+        ) == 1:
+            highs.append(
+                Pivot(
+                    "HIGH",
+                    index,
+                    confirmed_index,
+                    float(high_values[index]),
+                    _iso(time_value),
+                    _iso(confirmed_value),
+                )
+            )
+        if low_values[index] == float(np.min(low_window)) and int(
+            np.count_nonzero(low_window == low_values[index])
+        ) == 1:
+            lows.append(
+                Pivot(
+                    "LOW",
+                    index,
+                    confirmed_index,
+                    float(low_values[index]),
+                    _iso(time_value),
+                    _iso(confirmed_value),
+                )
+            )
+    return highs, lows
+
+
+def structure_events(
+    frame: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+) -> dict[str, Any]:
+    """Detect point-in-time BOS/CHoCH events from confirmed pivots."""
+    data = _valid_frame(frame)
+    highs, lows = confirmed_pivots(data, left=left, right=right)
+    if data.empty:
+        return {
+            "available": False,
+            "bias": "UNKNOWN",
+            "events": [],
+            "last_event": None,
+            "bullish_choch_then_bos": False,
+        }
+
+    pivots_by_confirmation: dict[int, list[Pivot]] = {}
+    for pivot in [*highs, *lows]:
+        pivots_by_confirmation.setdefault(pivot.confirmed_index, []).append(pivot)
+
+    active_high: Optional[Pivot] = None
+    active_low: Optional[Pivot] = None
+    broken_high_indexes: set[int] = set()
+    broken_low_indexes: set[int] = set()
+    bias = "NEUTRAL"
+    events: list[dict[str, Any]] = []
+    close_time_col = "close_time" if "close_time" in data.columns else "open_time"
+
+    for index, row in data.iterrows():
+        for pivot in pivots_by_confirmation.get(index, []):
+            if pivot.kind == "HIGH":
+                active_high = pivot
+            else:
+                active_low = pivot
+
+        close = float(row["close"])
+        event_time = _iso(row.get(close_time_col))
+        if (
+            active_high is not None
+            and active_high.index not in broken_high_indexes
+            and index > active_high.confirmed_index
+            and close > active_high.price
+        ):
+            kind = "CHOCH" if bias == "BEARISH" else "BOS"
+            events.append(
+                {
+                    "direction": "BULLISH",
+                    "kind": kind,
+                    "level": round(active_high.price, 10),
+                    "pivot_index": active_high.index,
+                    "pivot_confirmed_at": active_high.confirmed_at,
+                    "event_index": int(index),
+                    "event_at": event_time,
+                    "close": round(close, 10),
+                    "break_pct": round((close / active_high.price - 1.0) * 100.0, 6),
+                }
+            )
+            broken_high_indexes.add(active_high.index)
+            bias = "BULLISH"
+
+        if (
+            active_low is not None
+            and active_low.index not in broken_low_indexes
+            and index > active_low.confirmed_index
+            and close < active_low.price
+        ):
+            kind = "CHOCH" if bias == "BULLISH" else "BOS"
+            events.append(
+                {
+                    "direction": "BEARISH",
+                    "kind": kind,
+                    "level": round(active_low.price, 10),
+                    "pivot_index": active_low.index,
+                    "pivot_confirmed_at": active_low.confirmed_at,
+                    "event_index": int(index),
+                    "event_at": event_time,
+                    "close": round(close, 10),
+                    "break_pct": round((active_low.price / close - 1.0) * 100.0, 6),
+                }
+            )
+            broken_low_indexes.add(active_low.index)
+            bias = "BEARISH"
+
+    # Sequence ownership is recency-aware.  An opposite break retires every
+    # earlier bullish CHoCH/BOS sequence; stale evidence must not survive a
+    # newer bearish structure event (the LINK v3.3.30 failure mode).
+    bullish_choch_position: Optional[int] = None
+    bullish_bos_position: Optional[int] = None
+    last_opposite_position: Optional[int] = None
+    for position, event in enumerate(events):
+        if event["direction"] == "BEARISH":
+            last_opposite_position = position
+            bullish_choch_position = None
+            bullish_bos_position = None
+            continue
+        if event["direction"] == "BULLISH" and event["kind"] == "CHOCH":
+            bullish_choch_position = position
+            bullish_bos_position = None
+        elif (
+            bullish_choch_position is not None
+            and position > bullish_choch_position
+            and event["direction"] == "BULLISH"
+            and event["kind"] == "BOS"
+        ):
+            bullish_bos_position = position
+
+    return {
+        "available": bool(highs or lows),
+        "bias": bias,
+        "pivot_high_count": len(highs),
+        "pivot_low_count": len(lows),
+        "last_confirmed_high": highs[-1].as_dict() if highs else None,
+        "last_confirmed_low": lows[-1].as_dict() if lows else None,
+        "events": events[-12:],
+        "last_event": events[-1] if events else None,
+        "bullish_choch_then_bos": (
+            bullish_choch_position is not None and bullish_bos_position is not None
+        ),
+        "fresh_bullish_choch_then_bos": (
+            bullish_choch_position is not None and bullish_bos_position is not None
+        ),
+        "last_opposite_event": (
+            events[last_opposite_position]
+            if last_opposite_position is not None else None
+        ),
+        "bullish_choch": (
+            events[bullish_choch_position] if bullish_choch_position is not None else None
+        ),
+        "bullish_bos_after_choch": (
+            events[bullish_bos_position] if bullish_bos_position is not None else None
+        ),
+    }
+
+
+def equal_levels_and_sweep(
+    frame: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+    tolerance_atr: float,
+) -> dict[str, Any]:
+    data = _valid_frame(frame)
+    highs, lows = confirmed_pivots(data, left=left, right=right)
+    if data.empty:
+        return {"available": False, "eqh": None, "eql": None, "sweep": None}
+    atr = _atr(data)
+    latest_atr = float(atr.iloc[-1]) if not atr.empty else 0.0
+    tolerance = max(0.0, latest_atr * tolerance_atr)
+
+    def pair(levels: list[Pivot], label: str) -> Optional[dict[str, Any]]:
+        if len(levels) < 2:
+            return None
+        first, second = levels[-2], levels[-1]
+        difference = abs(second.price - first.price)
+        if difference > tolerance:
+            return None
+        level = (first.price + second.price) / 2.0
+        return {
+            "type": label,
+            "level": round(level, 10),
+            "difference": round(difference, 10),
+            "tolerance": round(tolerance, 10),
+            "first": first.as_dict(),
+            "second": second.as_dict(),
+        }
+
+    eqh = pair(highs, "EQH")
+    eql = pair(lows, "EQL")
+    recent = data.tail(int(CONFIG.get("SMC_SWEEP_LOOKBACK_BARS", 8)))
+    sweep: Optional[dict[str, Any]] = None
+    time_col = "close_time" if "close_time" in data.columns else "open_time"
+    for index, row in recent.iterrows():
+        if eql is not None and float(row["low"]) < float(eql["level"]) < float(row["close"]):
+            sweep = {
+                "type": "EQL_SWEEP_RECLAIM",
+                "level": eql["level"],
+                "event_index": int(index),
+                "event_at": _iso(row.get(time_col)),
+                "sweep_depth_atr": round(
+                    (float(eql["level"]) - float(row["low"])) / latest_atr,
+                    6,
+                ) if latest_atr > 0 else None,
+            }
+        if eqh is not None and float(row["high"]) > float(eqh["level"]) > float(row["close"]):
+            sweep = {
+                "type": "EQH_SWEEP_REJECT",
+                "level": eqh["level"],
+                "event_index": int(index),
+                "event_at": _iso(row.get(time_col)),
+                "sweep_depth_atr": round(
+                    (float(row["high"]) - float(eqh["level"])) / latest_atr,
+                    6,
+                ) if latest_atr > 0 else None,
+            }
+    return {
+        "available": bool(eqh or eql),
+        "atr": round(latest_atr, 10),
+        "tolerance_atr": tolerance_atr,
+        "eqh": eqh,
+        "eql": eql,
+        "sweep": sweep,
+    }
+
+
+def dealing_range(
+    frame: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+) -> dict[str, Any]:
+    data = _valid_frame(frame)
+    highs, lows = confirmed_pivots(data, left=left, right=right)
+    if data.empty or not highs or not lows:
+        return {"available": False, "zone": "UNKNOWN"}
+    last_high = highs[-1]
+    last_low = lows[-1]
+    high = float(last_high.price)
+    low = float(last_low.price)
+    if high <= low:
+        window = data.iloc[min(last_high.index, last_low.index) :]
+        high = float(window["high"].max())
+        low = float(window["low"].min())
+    if high <= low:
+        return {"available": False, "zone": "UNKNOWN"}
+    close = float(data["close"].iloc[-1])
+    position = (close - low) / (high - low)
+    equilibrium_band = float(CONFIG.get("SMC_EQUILIBRIUM_BAND", 0.08))
+    if position < 0.5 - equilibrium_band:
+        zone = "DISCOUNT"
+    elif position > 0.5 + equilibrium_band:
+        zone = "PREMIUM"
+    else:
+        zone = "EQUILIBRIUM"
+    return {
+        "available": True,
+        "swing_low": round(low, 10),
+        "swing_high": round(high, 10),
+        "equilibrium": round((high + low) / 2.0, 10),
+        "close": round(close, 10),
+        "position": round(position, 6),
+        "zone": zone,
+        "source_high": last_high.as_dict(),
+        "source_low": last_low.as_dict(),
+    }
+
+
+def latest_fvg(frame: pd.DataFrame) -> dict[str, Any]:
+    data = _valid_frame(frame)
+    if len(data) < 3:
+        return {"available": False, "bullish": None, "bearish": None}
+    atr = _atr(data)
+    minimum_atr = float(CONFIG.get("SMC_FVG_MIN_SIZE_ATR", 0.15))
+    time_col = "close_time" if "close_time" in data.columns else "open_time"
+    bullish: list[dict[str, Any]] = []
+    bearish: list[dict[str, Any]] = []
+    for index in range(2, len(data)):
+        atr_value = float(atr.iloc[index])
+        if atr_value <= 0:
+            continue
+        prior_high = float(data["high"].iloc[index - 2])
+        prior_low = float(data["low"].iloc[index - 2])
+        current_low = float(data["low"].iloc[index])
+        current_high = float(data["high"].iloc[index])
+        if current_low > prior_high:
+            size = current_low - prior_high
+            if size / atr_value >= minimum_atr:
+                future = data.iloc[index + 1 :]
+                mitigated = bool(not future.empty and float(future["low"].min()) <= prior_high)
+                bullish.append({
+                    "direction": "BULLISH",
+                    "low": round(prior_high, 10),
+                    "high": round(current_low, 10),
+                    "size_atr": round(size / atr_value, 6),
+                    "created_index": index,
+                    "created_at": _iso(data.iloc[index].get(time_col)),
+                    "mitigated": mitigated,
+                })
+        if current_high < prior_low:
+            size = prior_low - current_high
+            if size / atr_value >= minimum_atr:
+                future = data.iloc[index + 1 :]
+                mitigated = bool(not future.empty and float(future["high"].max()) >= prior_low)
+                bearish.append({
+                    "direction": "BEARISH",
+                    "low": round(current_high, 10),
+                    "high": round(prior_low, 10),
+                    "size_atr": round(size / atr_value, 6),
+                    "created_index": index,
+                    "created_at": _iso(data.iloc[index].get(time_col)),
+                    "mitigated": mitigated,
+                })
+    return {
+        "available": bool(bullish or bearish),
+        "bullish": bullish[-1] if bullish else None,
+        "bearish": bearish[-1] if bearish else None,
+    }
+
+
+def order_block_from_bos(
+    frame: pd.DataFrame,
+    structure: dict[str, Any],
+) -> dict[str, Any]:
+    data = _valid_frame(frame)
+    events = structure.get("events") if isinstance(structure, dict) else None
+    if data.empty or not isinstance(events, list):
+        return {"available": False, "bullish": None, "bearish": None}
+    time_col = "close_time" if "close_time" in data.columns else "open_time"
+
+    def block(direction: str) -> Optional[dict[str, Any]]:
+        matching = [
+            event for event in events
+            if event.get("direction") == direction and event.get("kind") == "BOS"
+        ]
+        if not matching:
+            return None
+        event = matching[-1]
+        event_index = int(event["event_index"])
+        start = max(0, event_index - int(CONFIG.get("SMC_ORDER_BLOCK_LOOKBACK", 8)))
+        candidates: Iterable[int] = range(event_index - 1, start - 1, -1)
+        selected: Optional[int] = None
+        for index in candidates:
+            row = data.iloc[index]
+            bearish_candle = float(row["close"]) < float(row["open"])
+            bullish_candle = float(row["close"]) > float(row["open"])
+            if (direction == "BULLISH" and bearish_candle) or (
+                direction == "BEARISH" and bullish_candle
+            ):
+                selected = index
+                break
+        if selected is None:
+            return None
+        row = data.iloc[selected]
+        low = float(row["low"])
+        high = float(row["high"])
+        future = data.iloc[event_index + 1 :]
+        if direction == "BULLISH":
+            mitigated = bool(not future.empty and float(future["close"].min()) < low)
+        else:
+            mitigated = bool(not future.empty and float(future["close"].max()) > high)
+        return {
+            "direction": direction,
+            "low": round(low, 10),
+            "high": round(high, 10),
+            "created_index": selected,
+            "created_at": _iso(row.get(time_col)),
+            "bos_at": event.get("event_at"),
+            "mitigated": mitigated,
+        }
+
+    bullish = block("BULLISH")
+    bearish = block("BEARISH")
+    return {
+        "available": bool(bullish or bearish),
+        "bullish": bullish,
+        "bearish": bearish,
+    }
+
+
+def _overlap(first: Optional[dict[str, Any]], second: Optional[dict[str, Any]]) -> float:
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return 0.0
+    low = max(float(first.get("low", 0.0)), float(second.get("low", 0.0)))
+    high = min(float(first.get("high", 0.0)), float(second.get("high", 0.0)))
+    if high <= low:
+        return 0.0
+    denominator = max(
+        float(first.get("high", 0.0)) - float(first.get("low", 0.0)),
+        float(second.get("high", 0.0)) - float(second.get("low", 0.0)),
+    )
+    return round((high - low) / denominator, 6) if denominator > 0 else 0.0
+
+
+def _record_bias(record: dict[str, Any], timeframe: str) -> str:
+    structure = str(record.get(f"hhll_{timeframe}", {}).get("structure", "UNKNOWN"))
+    ema = str(record.get(f"ema_{timeframe}", {}).get("alignment", "UNKNOWN"))
+    bullish_structure = structure in {"UPTREND", "UPTREND_WEAK", "ACCUMULATION"}
+    bearish_structure = structure in {"DOWNTREND", "DOWN", "DISTRIBUTION"}
+    bullish_ema = ema in {"FULL_BULL", "BULL_PARTIAL"}
+    bearish_ema = ema in {"FULL_BEAR", "BEAR_PARTIAL"}
+    if bullish_structure and bullish_ema:
+        return "BULLISH"
+    if bearish_structure and bearish_ema:
+        return "BEARISH"
+    return "MIXED"
+
+
+def extract_smc_confluence(
+    record: dict[str, Any],
+    execution_frame: Optional[pd.DataFrame],
+    setup_frame: Optional[pd.DataFrame],
+) -> dict[str, Any]:
+    """Build recency-aware SMC structure and execution evidence.
+
+    v3.3.31 separates slow context from immediate execution readiness.  The
+    public ``score`` remains bounded to 0..5 for compatibility; ``raw_score``
+    preserves the signed diagnostic total.
+    """
+    execution = _valid_frame(execution_frame)
+    setup = _valid_frame(setup_frame)
+    if setup.empty:
+        setup = execution
+    internal = structure_events(
+        execution,
+        left=int(CONFIG.get("SMC_INTERNAL_PIVOT_LEFT", 2)),
+        right=int(CONFIG.get("SMC_INTERNAL_PIVOT_RIGHT", 2)),
+    )
+    setup_structure = structure_events(
+        setup,
+        left=int(CONFIG.get("SMC_SETUP_PIVOT_LEFT", 3)),
+        right=int(CONFIG.get("SMC_SETUP_PIVOT_RIGHT", 2)),
+    )
+    liquidity = equal_levels_and_sweep(
+        setup,
+        left=int(CONFIG.get("SMC_EQUAL_LEVEL_PIVOT_LEFT", 2)),
+        right=int(CONFIG.get("SMC_EQUAL_LEVEL_PIVOT_RIGHT", 2)),
+        tolerance_atr=float(CONFIG.get("SMC_EQUAL_LEVEL_TOLERANCE_ATR", 0.20)),
+    )
+    dealing = dealing_range(
+        setup,
+        left=int(CONFIG.get("SMC_SETUP_PIVOT_LEFT", 3)),
+        right=int(CONFIG.get("SMC_SETUP_PIVOT_RIGHT", 2)),
+    )
+    fvg = latest_fvg(setup)
+    blocks = order_block_from_bos(setup, setup_structure)
+    bullish_overlap = _overlap(blocks.get("bullish"), fvg.get("bullish"))
+    swing_1h = _record_bias(record, "1h")
+    swing_4h = _record_bias(record, "4h")
+
+    positives: list[str] = []
+    warnings: list[str] = []
+    structure_points = 0
+    execution_points = 0
+    raw_score = 0
+
+    internal_last = internal.get("last_event") or {}
+    setup_last = setup_structure.get("last_event") or {}
+    internal_bearish = internal_last.get("direction") == "BEARISH"
+    setup_bearish = setup_last.get("direction") == "BEARISH"
+    fresh_sequence = bool(internal.get("fresh_bullish_choch_then_bos"))
+
+    if fresh_sequence:
+        execution_points += 3
+        raw_score += 3
+        positives.append("FRESH_INTERNAL_CHOCH_THEN_BOS")
+    elif internal_last.get("direction") == "BULLISH":
+        execution_points += 1
+        raw_score += 1
+        positives.append("LATEST_INTERNAL_BREAK_BULLISH")
+
+    if setup_last.get("direction") == "BULLISH":
+        structure_points += 1
+        execution_points += 1
+        raw_score += 2
+        positives.append("LATEST_SETUP_BREAK_BULLISH")
+
+    if swing_1h == "BULLISH":
+        structure_points += 1
+        raw_score += 1
+        positives.append("SWING_1H_BULLISH")
+    elif swing_1h == "BEARISH":
+        raw_score -= 2
+        warnings.append("SWING_1H_BEARISH")
+    if swing_4h == "BULLISH":
+        structure_points += 1
+        raw_score += 1
+        positives.append("SWING_4H_BULLISH")
+    elif swing_4h == "BEARISH":
+        raw_score -= 2
+        warnings.append("SWING_4H_BEARISH")
+
+    sweep = liquidity.get("sweep") or {}
+    if sweep.get("type") == "EQL_SWEEP_RECLAIM":
+        execution_points += 1
+        raw_score += 2
+        positives.append("EQL_SWEEP_RECLAIM")
+    elif sweep.get("type") == "EQH_SWEEP_REJECT":
+        raw_score -= 2
+        warnings.append("EQH_SWEEP_REJECT")
+
+    if dealing.get("zone") == "DISCOUNT":
+        structure_points += 1
+        raw_score += 1
+        positives.append("DISCOUNT_ZONE")
+    elif dealing.get("zone") == "EQUILIBRIUM":
+        structure_points += 1
+        raw_score += 1
+        positives.append("EQUILIBRIUM_ZONE")
+    elif dealing.get("zone") == "PREMIUM":
+        warnings.append("PREMIUM_ZONE")
+
+    bullish_ob = blocks.get("bullish")
+    bullish_fvg = fvg.get("bullish")
+    active_ob = isinstance(bullish_ob, dict) and not bullish_ob.get("mitigated")
+    active_fvg = isinstance(bullish_fvg, dict) and not bullish_fvg.get("mitigated")
+    if active_ob:
+        structure_points += 1
+        raw_score += 1
+        positives.append("ACTIVE_BULLISH_ORDER_BLOCK")
+    if active_fvg:
+        raw_score += 1
+        positives.append("ACTIVE_BULLISH_FVG")
+    if bullish_overlap > 0:
+        execution_points += 1
+        raw_score += 1
+        positives.append("OB_FVG_OVERLAP")
+
+    if internal_bearish:
+        execution_points -= 3
+        raw_score -= 3
+        warnings.append("LATEST_INTERNAL_BREAK_BEARISH")
+    if setup_bearish:
+        execution_points -= 3
+        raw_score -= 3
+        warnings.append("LATEST_SETUP_BREAK_BEARISH")
+
+    structure_max = int(CONFIG.get("SMC_STRUCTURE_SCORE_MAX", 5))
+    execution_max = int(CONFIG.get("SMC_EXECUTION_SCORE_MAX", 5))
+    structure_score = max(0, min(structure_max, structure_points))
+    execution_score = max(0, min(execution_max, execution_points))
+    threshold = int(CONFIG.get("SMC_SHADOW_CONFLUENCE_MIN_SCORE", 5))
+
+    direction_conflicts: list[str] = []
+    if internal_bearish:
+        direction_conflicts.append("LATEST_INTERNAL_BREAK_BEARISH")
+    if setup_bearish:
+        direction_conflicts.append("LATEST_SETUP_BREAK_BEARISH")
+    if (
+        bool(CONFIG.get("SMC_REQUIRE_FRESH_BULLISH_SEQUENCE_FOR_READY", True))
+        and direction_conflicts
+        and not fresh_sequence
+    ):
+        direction_conflicts.append("FRESH_BULLISH_CHOCH_BOS_REQUIRED")
+    direction_gate_pass = not direction_conflicts
+    confluence_pass = (
+        execution_score >= min(execution_max, max(3, threshold - 1))
+        and structure_score >= 2
+        and direction_gate_pass
+        and swing_1h != "BEARISH"
+    )
+
+    return {
+        "schema_version": "2.0.0",
+        "shadow_only": False,
+        "enabled": bool(CONFIG.get("SMC_SHADOW_ENABLED", True)),
+        "score": execution_score,
+        "raw_score": raw_score,
+        "minimum_score": min(execution_max, max(3, threshold - 1)),
+        "structure_score": structure_score,
+        "structure_score_max": structure_max,
+        "execution_readiness_score": execution_score,
+        "execution_readiness_score_max": execution_max,
+        "production_confluence": confluence_pass,
+        "ready_direction_gate": {
+            "passed": direction_gate_pass,
+            "conflicts": direction_conflicts,
+            "fresh_bullish_choch_then_bos": fresh_sequence,
+        },
+        "positives": list(dict.fromkeys(positives)),
+        "warnings": list(dict.fromkeys(warnings)),
+        "swing_bias_1h": swing_1h,
+        "swing_bias_4h": swing_4h,
+        "internal_execution": internal,
+        "setup_structure": setup_structure,
+        "liquidity": liquidity,
+        "dealing_range": dealing,
+        "order_blocks": blocks,
+        "fair_value_gaps": fvg,
+        "bullish_ob_fvg_overlap_pct": bullish_overlap,
+        "policy": "RECENCY_AWARE_SMC_WITH_FAIL_CLOSED_DIRECTION_GATE",
+    }

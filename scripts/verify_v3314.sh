@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+python - <<'PY'
+from screener_v33.config import VERSION
+from screener_v33.signals import trigger_interval_for_record
+
+print("VERSION=" + VERSION)
+assert VERSION == "3.3.14"
+assert trigger_interval_for_record(
+    {"watch_lane": "FAST_RELOAD"}, "PUMP"
+) == "1m"
+assert trigger_interval_for_record(
+    {"watch_lane": "PUMP_SQUEEZE"}, "PUMP"
+) == "5m"
+assert trigger_interval_for_record(
+    {"best_mode": "PULLBACK"}, "MAIN"
+) == "15m"
+print("MODE_TRIGGER_MAPPING=PASS")
+PY
+
+python -m compileall -q .
+
+PYTHONWARNINGS="error::DeprecationWarning" \
+  python -m unittest discover -s tests -v
+
+if [[ "${SKIP_NETWORK_ACCEPTANCE:-0}" == "1" ]]; then
+  echo "MIRA_NETWORK_ACCEPTANCE=SKIPPED_EXPLICITLY"
+else
+  bash scripts/verify_mira_pre_pump.sh
+fi
+
+echo "PASS_V3314_LIVE_REPLAY_PARITY"

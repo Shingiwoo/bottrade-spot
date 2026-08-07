@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "control_id": "LOKAUSDT_NON_TRADING_STALE_MARKET",
+  "symbol": "LOKAUSDT",
+  "observed_contract": {
+    "exchange_status": "BREAK",
+    "bid_price": 0.0,
+    "ask_price": 0.0,
+    "ready_at": "2026-08-01T03:19:22.080676+00:00",
+    "trigger_closed_at": "2025-07-28T02:59:59.999000+00:00"
+  },
+  "expected": {
+    "market_universe_admitted": false,
+    "market_guard_pass": false,
+    "ready_signal": false,
+    "telegram_ready": false,
+    "failure_status": "NON_TRADING_MARKET",
+    "reason": "NON_TRADING_SPOT_MARKET"
+  }
+}

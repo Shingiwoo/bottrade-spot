@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "screener_version": "3.3.34",
+  "controls": {
+    "FFUSDT_IMMATURE_ROLE_REVERSAL": {
+      "price": 0.06547,
+      "support_bottom": 0.06518006,
+      "support_top": 0.06544979,
+      "duration_bars": 0,
+      "touch_episodes": 0,
+      "expected_status": "WAIT_RETEST"
+    },
+    "LQTYUSDT_PREMIUM": {
+      "price": 0.208,
+      "support_bottom": 0.2055312,
+      "support_top": 0.2062908,
+      "duration_bars": 2,
+      "touch_episodes": 1,
+      "expected_status": "WAIT_RETEST"
+    },
+    "MATURE_DISCOUNT_PERSISTENT": {
+      "price": 1.02,
+      "consecutive_scans": 2,
+      "room_pct": 6.0,
+      "expected_status": "WAIT_TRIGGER"
+    }
+  }
+}

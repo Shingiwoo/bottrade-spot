@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "example_only": true,
+  "acceptance_eligible": false,
+  "observed_local_time": "2026-07-24T10:33:00+07:00",
+  "timezone": "Asia/Jakarta",
+  "time_precision": "MINUTE_FROM_STATUS_BAR",
+  "timestamp_inference_required": true,
+  "symbols": {
+    "ESPUSDT": {"change_24h_pct": 39.31},
+    "PUMPUSDT": {"change_24h_pct": 19.86},
+    "CUSDT": {"change_24h_pct": 9.52},
+    "SIGNUSDT": {"change_24h_pct": 8.61},
+    "AEVOUSDT": {"change_24h_pct": 6.91},
+    "KITEUSDT": {"change_24h_pct": 5.84},
+    "GUNUSDT": {"change_24h_pct": 5.80},
+    "TOWNSUSDT": {"change_24h_pct": 5.17},
+    "MAVUSDT": {"change_24h_pct": 3.17}
+  },
+  "notes": [
+    "Example metadata only; the image, timestamp, prices, and market scope must be verified before domain acceptance.",
+    "The replay script infers a common timestamp and fails closed when rolling 24h parity is not proven."
+  ]
+}

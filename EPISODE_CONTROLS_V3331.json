@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "screener_version": "3.3.29",
+  "controls": [
+    {
+      "control_id": "PUMP_POS_EDU_20260724T030459Z",
+      "symbol": "EDUUSDT",
+      "lane": "PUMP_SQUEEZE",
+      "role": "POSITIVE_CANDIDATE",
+      "source_version": "3.3.24",
+      "trigger_closed_at": "2026-07-24T03:04:59.999000+00:00",
+      "entry_zone": [0.0300097, 0.0301903],
+      "invalid_below": 0.0295425,
+      "tp1": 0.031304,
+      "expected_outcome": "TARGET_FIRST",
+      "replay_hours": 18
+    },
+    {
+      "control_id": "PUMP_POS_BEAMX_20260724T041959Z",
+      "symbol": "BEAMXUSDT",
+      "lane": "PUMP_SQUEEZE",
+      "role": "POSITIVE_CANDIDATE",
+      "source_version": "3.3.25",
+      "trigger_closed_at": "2026-07-24T04:19:59.999000+00:00",
+      "entry_zone": [0.001480545, 0.001489455],
+      "invalid_below": 0.00146689,
+      "tp1": 0.0015444,
+      "expected_outcome": "TARGET_FIRST",
+      "replay_hours": 18
+    },
+    {
+      "control_id": "CONT_NEG_OPN_20260724T030459Z",
+      "symbol": "OPNUSDT",
+      "lane": "CONTINUATION_RECLAIM",
+      "role": "NEGATIVE_CONTROL",
+      "source_version": "3.3.24",
+      "trigger_closed_at": "2026-07-24T03:04:59.999000+00:00",
+      "entry_zone": [0.0673972, 0.0678028],
+      "invalid_below": 0.0663537,
+      "tp1": 0.0709,
+      "expected_outcome": "STOP_FIRST",
+      "replay_hours": 18
+    },
+    {
+      "control_id": "PUMP_PENDING_STEEM_20260724T041959Z",
+      "symbol": "STEEMUSDT",
+      "lane": "PUMP_SQUEEZE",
+      "role": "PENDING_CONTROL",
+      "source_version": "3.3.25",
+      "trigger_closed_at": "2026-07-24T04:19:59.999000+00:00",
+      "entry_zone": null,
+      "invalid_below": null,
+      "tp1": null,
+      "expected_outcome": "PENDING_PLAN_GEOMETRY",
+      "replay_hours": 18
+    },
+    {
+      "control_id": "PUMP_NEG_EDU_20260723T010342Z",
+      "symbol": "EDUUSDT",
+      "lane": "PUMP_SQUEEZE",
+      "role": "NEGATIVE_CONTROL",
+      "source_version": "3.3.27",
+      "trigger_closed_at": "2026-07-23T01:03:42+00:00",
+      "entry_zone": null,
+      "invalid_below": null,
+      "tp1": null,
+      "expected_outcome": "NO_READY",
+      "replay_hours": 24
+    }
+  ]
+}

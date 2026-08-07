@@ -1,0 +1,22 @@
+{
+  "version": "3.3.35",
+  "static_acceptance": {
+    "python_compile": "PASS",
+    "unit_tests": "288_PASS",
+    "leader_rotation_early_discovery": "PASS",
+    "premium_one_candle_ready": "BLOCKED",
+    "premium_two_stage_retest": "PASS",
+    "null_room_ready": "BLOCKED",
+    "forward_high_mover_denominator": "PASS",
+    "v3334_active_spot_market_guard": "PASS",
+    "shadow_runs_compaction": "PASS",
+    "executor_enabled": false
+  },
+  "domain_acceptance": {
+    "status": "PENDING_VPS_7_DAY_SAMPLE",
+    "minimum_observation_days": 7,
+    "minimum_high_mover_8pct_episodes": 20,
+    "minimum_mature_ready_outcomes": 15
+  },
+  "production_claim": false
+}

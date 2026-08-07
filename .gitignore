@@ -1,0 +1,57 @@
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime and mutable state
+.screener_state/
+shadow_acceptance_*/
+runtime/
+runtime_state/
+logs/
+*.log
+*.pid
+*.sock
+*.sqlite
+*.sqlite3
+*.db
+
+# Deployment backups
+.hotfix_backups/
+*.before_*
+*.bak
+*.backup
+
+# Generated reports
+migration_v3334_to_v3335_report.json
+verify_*.log
+*_install.log
+
+# Packaged artifacts
+*.zip
+*.tar
+*.tar.gz
+*.tar.xz
+*.tgz
+*.xz
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local verification output
+hm_message_compaction_v2_r1_dry_run.json

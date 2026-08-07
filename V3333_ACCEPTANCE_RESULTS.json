@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "screener_version": "3.3.34",
+  "static_acceptance": "PASS",
+  "unit_tests": {
+    "passed": 274,
+    "failed": 0
+  },
+  "domain_controls": {
+    "role_reversal_maturity": "PASS",
+    "premium_zone_wait_retest": "PASS",
+    "atr_spread_invalidation_geometry": "PASS",
+    "gainer_persistence": "PASS",
+    "terminal_plan_resurrection_block": "PASS",
+    "post_stop_signal_generation": "PASS",
+    "canonical_ready_identity": "PASS",
+    "telegram_family_routing": "PASS",
+    "current_window_shadow_reporting": "PASS"
+  },
+  "execution": {
+    "live_order_execution": false,
+    "paper_executor": false,
+    "shadow_outcome_tracking": true
+  },
+  "release_status": "STATIC_AND_SYNTHETIC_ACCEPTANCE_PASS_LIVE_SHADOW_PENDING"
+}

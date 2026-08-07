@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "version": "3.3.34",
+  "unit_tests": {"passed": 281, "failed": 0},
+  "controls": {
+    "active_spot_universe": "PASS",
+    "live_executable_book": "PASS",
+    "ticker_freshness": "PASS",
+    "closed_candle_freshness": "PASS",
+    "zero_book_fallback": "BLOCKED",
+    "htf_resistance_parity": "PASS",
+    "loka_break_negative_control": "PASS",
+    "lifecycle_imported_active_count": 0
+  },
+  "final_marker": "PASS_V3334_ACTIVE_SPOT_FRESHNESS_HTF_PARITY"
+}
