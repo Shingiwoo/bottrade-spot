@@ -163,10 +163,10 @@ class Patch3333QualityRearmTests(unittest.TestCase):
     def test_shadow_outcome_distinguishes_stop_then_new_rebound(self):
         ready = pd.Timestamp("2026-07-29T00:00:00Z")
         trades = pd.DataFrame([
-            {"agg_id": 1, "price": 1.01, "time": ready + pd.Timedelta(minutes=1)},
-            {"agg_id": 2, "price": 0.97, "time": ready + pd.Timedelta(minutes=2)},
-            {"agg_id": 3, "price": 0.94, "time": ready + pd.Timedelta(hours=1)},
-            {"agg_id": 4, "price": 1.02, "time": ready + pd.Timedelta(hours=3)},
+            {"agg_id": 1, "price": 1.01, "time": ready + pd.to_timedelta(1, unit="min")},
+            {"agg_id": 2, "price": 0.97, "time": ready + pd.to_timedelta(2, unit="min")},
+            {"agg_id": 3, "price": 0.94, "time": ready + pd.to_timedelta(1, unit="h")},
+            {"agg_id": 4, "price": 1.02, "time": ready + pd.to_timedelta(3, unit="h")},
         ])
         result = classify_ordered_trades(
             trades, entry=1.0, stop=0.98, target=1.05, ready_at=ready

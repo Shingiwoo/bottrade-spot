@@ -322,6 +322,43 @@ def _pullback_recovery_reclaim(
     }
 
 
+
+def _pullback_recovery_ready_gate(
+    *,
+    record: dict[str, Any],
+    source_lane: str,
+    phase: dict[str, Any],
+    recovery_reclaim: dict[str, Any],
+) -> dict[str, Any]:
+    """Apply recovery reclaim only to MAIN PULLBACK post-pump recovery.
+
+    `_pullback_recovery_reclaim()` is intentionally a narrow exception for a
+    PULLBACK whose current phase is POST_PUMP_RETRACE.  Other lanes/modes must
+    not be forced to satisfy that exception as a generic READY prerequisite.
+    They remain protected by their own trigger contracts and by the independent
+    `not_post_pump_retrace` check.
+    """
+    mode = _record_mode(record, source_lane)
+    required = bool(
+        source_lane == "MAIN"
+        and mode == "PULLBACK"
+        and str(phase.get("phase", "")) == "POST_PUMP_RETRACE"
+    )
+    recovery_passed = bool(recovery_reclaim.get("passed", False))
+    return {
+        "applicable": required,
+        "required": required,
+        "passed": recovery_passed if required else True,
+        "reason": (
+            "PULLBACK_POST_PUMP_RECOVERY_RECLAIM_REQUIRED"
+            if required
+            else "NOT_APPLICABLE"
+        ),
+        "recovery_reclaim_passed": recovery_passed,
+        "recovery_reclaim_reason": recovery_reclaim.get("reason"),
+    }
+
+
 def _next_strict_target(
     *,
     candidates: list[float],
@@ -686,6 +723,18 @@ def revalidate_candidate(
         lower=lower,
         upper=upper,
     )
+    recovery_ready_gate = _pullback_recovery_ready_gate(
+        record=updated,
+        source_lane=source_lane,
+        phase=phase,
+        recovery_reclaim=recovery_reclaim,
+    )
+    recovery_reclaim["ready_gate_applicable"] = bool(
+        recovery_ready_gate["applicable"]
+    )
+    recovery_reclaim["ready_gate_pass"] = bool(
+        recovery_ready_gate["passed"]
+    )
     smc_confluence = extract_smc_confluence(
         updated,
         trigger_frame,
@@ -779,7 +828,7 @@ def revalidate_candidate(
             pump_phase_freshness.get("passed", False)
         ),
         "pullback_recovery_reclaim": bool(
-            recovery_reclaim["passed"]
+            recovery_ready_gate["passed"]
         ),
         "not_post_pump_retrace": not post_pump_retrace,
         "smc_direction_consistency": bool(
@@ -856,6 +905,7 @@ def revalidate_candidate(
         "strategy_trigger_contract": strategy_contract,
         "pump_phase_freshness": pump_phase_freshness,
         "pullback_recovery_reclaim": recovery_reclaim,
+        "pullback_recovery_ready_gate": recovery_ready_gate,
         "recent_impulse_phase": phase,
         "smc_confluence": smc_confluence,
         "support_resistance": support_resistance,

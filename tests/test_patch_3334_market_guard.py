@@ -57,7 +57,7 @@ def ticker(
 
 def trigger_frame(close_time: pd.Timestamp, close: float = 1.001) -> pd.DataFrame:
     return pd.DataFrame([{
-        "open_time": close_time - pd.Timedelta(minutes=5) + pd.Timedelta(milliseconds=1),
+        "open_time": close_time - pd.to_timedelta(5, unit="min") + pd.to_timedelta(1, unit="ms"),
         "close_time": close_time,
         "open": 1.0,
         "high": 1.01,
@@ -136,7 +136,7 @@ class Patch3334MarketGuardTests(unittest.TestCase):
         result = revalidate_candidate(
             ready_record(),
             ticker("TESTUSDT", now, bid=0, ask=0, bid_qty=0, ask_qty=0),
-            trigger_frame(now - pd.Timedelta(seconds=1)),
+            trigger_frame(now - pd.to_timedelta(1, unit="s")),
             now,
             "MAIN",
             trigger_interval="5m",
@@ -153,7 +153,7 @@ class Patch3334MarketGuardTests(unittest.TestCase):
         result = revalidate_candidate(
             ready_record(),
             ticker("TESTUSDT", now),
-            trigger_frame(now - pd.Timedelta(hours=1)),
+            trigger_frame(now - pd.to_timedelta(1, unit="h")),
             now,
             "MAIN",
             trigger_interval="5m",

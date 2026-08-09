@@ -227,10 +227,11 @@ class HighMoverMessageCompactionV2Tests(unittest.TestCase):
             ids = sorted(item["message_id"] for item in saved["active_messages"].values())
             self.assertEqual(ids, [101, 202])
 
-    def test_outcome_50_edits_existing_20_message(self):
+    def test_outcome_milestones_are_internal_only(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, ENV, clear=False):
             fx = Fixture(Path(temp))
-            fx.add_run([record()])
+            # Keep the record out of EARLY delivery so this test isolates outcome bookkeeping.
+            fx.add_run([record(status="AVOID_CHASE", blockers=["SEVERE_CHASE"])])
             row20 = observation(
                 first_4pct_at="2026-08-06T09:00:00+00:00",
                 first_20pct_at="2026-08-06T10:00:00+00:00",
@@ -255,12 +256,18 @@ class HighMoverMessageCompactionV2Tests(unittest.TestCase):
                 }),
                 encoding="utf-8",
             )
-            with patch(
-                "screener_v33.high_mover_telegram.send_message",
-                return_value=(True, "DELIVERED", 303),
-            ):
+            with patch("screener_v33.high_mover_telegram.send_message") as send_mock:
                 first = fx.cycle()
-            self.assertEqual(first["sent"], 1)
+            self.assertEqual(first["outcome_candidates"], 1)
+            self.assertEqual(first["sent"], 0)
+            send_mock.assert_not_called()
+            saved = json.loads(fx.delivery.read_text(encoding="utf-8"))
+            self.assertEqual(saved["episodes"]["ENSOUSDT"]["outcomes_sent"], [20])
+            self.assertFalse(any(
+                item.get("family") == "HM_OUTCOME"
+                for item in saved.get("active_messages", {}).values()
+            ))
+
             row50 = dict(row20)
             row50.update({
                 "first_50pct_at": "2026-08-06T11:00:00+00:00",
@@ -272,22 +279,15 @@ class HighMoverMessageCompactionV2Tests(unittest.TestCase):
             fx.set_observation(row50)
             with (
                 patch("screener_v33.high_mover_telegram.send_message") as send_mock,
-                patch(
-                    "screener_v33.high_mover_telegram.edit_message_text",
-                    return_value=(True, "EDITED"),
-                ) as edit_mock,
+                patch("screener_v33.high_mover_telegram.edit_message_text") as edit_mock,
             ):
                 second = fx.cycle()
-            self.assertEqual(second["edited"], 1)
+            self.assertEqual(second["outcome_candidates"], 1)
+            self.assertEqual(second["sent"], 0)
+            self.assertEqual(second["edited"], 0)
             send_mock.assert_not_called()
-            self.assertEqual(edit_mock.call_args.args[2], 303)
+            edit_mock.assert_not_called()
             saved = json.loads(fx.delivery.read_text(encoding="utf-8"))
-            outcome = [
-                item for item in saved["active_messages"].values()
-                if item["family"] == "HM_OUTCOME"
-            ][0]
-            self.assertEqual(outcome["message_id"], 303)
-            self.assertEqual(outcome["revision"], 2)
             self.assertEqual(saved["episodes"]["ENSOUSDT"]["outcomes_sent"], [20, 50])
 
     def test_candidate_is_closed_after_two_new_run_misses(self):

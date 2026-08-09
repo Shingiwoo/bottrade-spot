@@ -43,7 +43,7 @@ def premium_frame() -> pd.DataFrame:
             "low": base - 0.002,
             "close": base + 0.0008,
             "quote_volume": 100.0,
-            "close_time": start + pd.Timedelta(minutes=5 * index),
+            "close_time": start + pd.to_timedelta(5 * index, unit="min"),
         })
     # Touch with bearish participation.
     rows[26].update({
@@ -178,7 +178,7 @@ class Patch3335DiscoveryRetestAuditTests(unittest.TestCase):
         validated = pd.Timestamp("2026-08-05T04:00:00Z")
         frame = premium_frame().copy()
         frame["close_time"] = [
-            validated - pd.Timedelta(minutes=5 * (len(frame) - index))
+            validated - pd.to_timedelta(5 * (len(frame) - index), unit="min")
             for index in range(len(frame))
         ]
         frame.loc[frame.index[-1], ["open", "high", "low", "close"]] = [
@@ -271,11 +271,11 @@ class Patch3335DiscoveryRetestAuditTests(unittest.TestCase):
                 )
                 update_forward_high_mover_tracker(
                     [ticker("MOVEUSDT", 5.0, 2_000_000, last=1.05)],
-                    candidate, [], observed_at=t0 + pd.Timedelta(minutes=15), path=state,
+                    candidate, [], observed_at=t0 + pd.to_timedelta(15, unit="min"), path=state,
                 )
                 update_forward_high_mover_tracker(
                     [ticker("MOVEUSDT", 9.0, 2_000_000, last=1.09)],
-                    candidate, [], observed_at=t0 + pd.Timedelta(minutes=30), path=state,
+                    candidate, [], observed_at=t0 + pd.to_timedelta(30, unit="min"), path=state,
                 )
                 rows = read_forward_rows(state_path=state, include_active=True)
         finally:

@@ -89,26 +89,35 @@ class HighMoverTelegramSidecarTests(unittest.TestCase):
         self.assertFalse(decision.eligible)
         self.assertIn("SEVERE_CHASE", decision.reasons)
 
-    def test_smc_requires_armed_and_all_hard_gates(self):
-        early = assess_early_watch(observation(), record(status="ARMED"))
-        confirmed = assess_smc_confirmed(
+    def test_smc_requires_core_ready_and_execution_contract(self):
+        early = assess_early_watch(observation(), record())
+        armed = assess_smc_confirmed(
             observation(), record(status="ARMED"), early_profile_score=early.score
         )
+        self.assertFalse(armed.eligible)
+        self.assertIn("CORE_READY_SIGNAL_REQUIRED", armed.reasons)
+
+        ready = record(
+            status="READY_SIGNAL",
+            canonical_signal={
+                "entry_zone": [0.0184, 0.0185],
+                "invalid_below": 0.0179,
+                "targets": [{"price": 0.0195}, {"price": 0.0205}],
+                "rr": 1.8,
+                "trigger_closed_at": "2026-08-05T10:09:59+00:00",
+            },
+        )
+        confirmed = assess_smc_confirmed(
+            observation(), ready, early_profile_score=early.score
+        )
         self.assertTrue(confirmed.eligible)
+
+        incomplete = record(status="READY_SIGNAL", canonical_signal={"entry_zone": [0.0184, 0.0185]})
         blocked = assess_smc_confirmed(
-            observation(),
-            record(
-                status="ARMED",
-                support_resistance={
-                    "room_gate_pass": False,
-                    "nearest_resistance_room_pct": None,
-                    "support_maturity_gate_pass": True,
-                },
-            ),
-            early_profile_score=early.score,
+            observation(), incomplete, early_profile_score=early.score
         )
         self.assertFalse(blocked.eligible)
-        self.assertIn("ROOM_GATE_NOT_CONFIRMED", blocked.reasons)
+        self.assertIn("INVALIDATION_MISSING", blocked.reasons)
 
     def test_canonicalizes_checkpoint_rows_by_symbol(self):
         rows = [
@@ -125,7 +134,7 @@ class HighMoverTelegramSidecarTests(unittest.TestCase):
         self.assertEqual(result["max_forward_return_pct"], 22)
         self.assertEqual(result["_checkpoint_observation_count"], 2)
 
-    def test_topic_routes_are_only_four_families(self):
+    def test_topic_routes_are_only_three_families(self):
         env = {
             "TELEGRAM_BOT_TOKEN": "token",
             "TELEGRAM_CHAT_ID": "-1001",
@@ -137,8 +146,9 @@ class HighMoverTelegramSidecarTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=False):
             self.assertEqual(route_for_family("HM_EARLY_WATCH")[2], 282)
             self.assertEqual(route_for_family("HM_SMC_CONFIRMED")[2], 283)
-            self.assertEqual(route_for_family("HM_OUTCOME")[2], 285)
             self.assertEqual(route_for_family("SYSTEM")[2], 287)
+            # HM_OUTCOME is no longer a Telegram family; unknown families route to SYSTEM.
+            self.assertEqual(route_for_family("HM_OUTCOME")[2], 287)
 
     def test_cutover_flag_disables_legacy_scan_and_lifecycle_topics(self):
         with tempfile.TemporaryDirectory() as temp:
