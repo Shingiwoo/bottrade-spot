@@ -48,6 +48,7 @@ def _load(path: Path, name: str):
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+CHECKOUT_ROOT = SCRIPT_DIR.parent
 r5 = _load(SCRIPT_DIR / "spot_continuation_rearm_research_v6_r5.py", "spot_v4_r5_dep")
 r4 = r5.r4
 r2 = r4.r2
@@ -75,9 +76,19 @@ def parse_ts(value: Any) -> Optional[datetime]:
 
 
 def _load_v4_contracts(target: Path):
-    root = str(target.resolve())
-    if root not in sys.path:
-        sys.path.insert(0, root)
+    """Load V4 shadow code from the Git checkout, never from production runtime.
+
+    The runtime target is appended only as a compatibility fallback for existing
+    v3.3.35 modules/data.  This preserves the active 168h runtime while allowing
+    an exact Git SHA to be validated against production historical evidence.
+    """
+    checkout_root = str(CHECKOUT_ROOT.resolve())
+    runtime_root = str(target.resolve())
+    if checkout_root in sys.path:
+        sys.path.remove(checkout_root)
+    sys.path.insert(0, checkout_root)
+    if runtime_root not in sys.path:
+        sys.path.append(runtime_root)
     from screener_v33.spot_v4.contracts import (  # type: ignore
         continuation_acceptance_proxy,
         stable_generation_id,
@@ -163,8 +174,6 @@ def opposing_volume_contracting(frame5: Any, *, window: int = 4) -> dict[str, An
     bearish = volume.where(close < open_, 0.0)
     prior = float(bearish.iloc[:window].sum())
     recent = float(bearish.iloc[window:].sum())
-    # No recent bearish volume is strong contraction.  If both windows are zero,
-    # there is no opposing-volume evidence, so fail closed rather than guessing.
     if prior <= 0 and recent <= 0:
         contracting = False
     elif recent <= 0 < prior:
@@ -335,9 +344,13 @@ def build_report(
     continuation_acceptance_proxy, stable_generation_id, stable_lineage_id, stable_plan_snapshot_id = _load_v4_contracts(target)
 
     core = v6.v5.v4._load_core(target)
-    root = str(target.resolve())
-    if root not in sys.path:
-        sys.path.insert(0, root)
+    runtime_root = str(target.resolve())
+    checkout_root = str(CHECKOUT_ROOT.resolve())
+    if checkout_root in sys.path:
+        sys.path.remove(checkout_root)
+    sys.path.insert(0, checkout_root)
+    if runtime_root not in sys.path:
+        sys.path.append(runtime_root)
     from screener_v33.indicators import calc_atr, calc_ema_stack, detect_hhll  # type: ignore
     from screener_v33.smc import extract_smc_confluence  # type: ignore
     from screener_v33.support_resistance import extract_support_resistance  # type: ignore
@@ -471,6 +484,8 @@ def build_report(
             "acceptance_window_minutes": acceptance_window_minutes,
             "ema13_min_hold_bars": 4,
             "opposing_volume_contracting_required": True,
+            "v4_code_source": "GIT_CHECKOUT",
+            "runtime_data_source": str(target),
         },
         "baseline": {
             "ready_symbol_count": base_ready_symbols,
@@ -511,6 +526,7 @@ def print_compact(report: Mapping[str, Any]) -> None:
     v4s = amap(report.get("spot_v4_shadow"))
     print(MODEL)
     print("READ_ONLY=TRUE")
+    print("V4_CODE_SOURCE=GIT_CHECKOUT")
     print(f"BASE_READY_SYMBOL_COUNT={base.get('ready_symbol_count')}")
     print(f"BASE_READY_GENERATION_COUNT={base.get('ready_generation_count')}")
     print(f"BASE_TP1_FIRST={base.get('tp1_first_count')}")
