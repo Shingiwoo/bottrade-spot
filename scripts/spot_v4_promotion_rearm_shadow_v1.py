@@ -208,7 +208,8 @@ def find_persistent_acceptance(
         start = start.tz_localize("UTC")
     else:
         start = start.tz_convert("UTC")
-    hard_end = start + pd.Timedelta(minutes=max(20, int(acceptance_window_minutes)))
+    window_minutes = max(20, int(acceptance_window_minutes))
+    hard_end = start + pd.to_timedelta(window_minutes, unit="min")
     if next_generation_at is not None:
         nxt = pd.Timestamp(next_generation_at)
         if nxt.tzinfo is None:
