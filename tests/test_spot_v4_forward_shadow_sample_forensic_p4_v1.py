@@ -120,6 +120,7 @@ def test_open_forward_sample_passes_forensic_verifier(tmp_path) -> None:
     assert report["p2_target_count"] == 3
     assert report["canonical_resolution_state"] == "WINDOW_OPEN"
     assert report["finalized"] is False
+    assert report["fee_rate"] == 0.001
     assert report["violations"] == []
 
 
@@ -148,13 +149,15 @@ def test_hash_linkage_mismatch_fails_closed(tmp_path) -> None:
     assert "SOURCE_FINGERPRINT_LINK_MISMATCH" in report["violations"]
 
 
-def test_p2_tp1_or_p1_usage_mutation_fails(tmp_path) -> None:
+def test_p2_or_policy_pack_mutation_fails(tmp_path) -> None:
     row = frozen()
     row["p2_target_ladder"]["targets"][0]["price"] = 105.0
     row["p2_target_ladder"]["p1_fields_used"] = ["p1_score"]
+    row["policy_pack"]["fee_rate"] = 0.002
     report = MOD.verify_sample(state_dir=state(tmp_path, frozen_row=row), snapshot_id=SNAPSHOT_ID)
     assert "P2_TP1_VALUE_MISMATCH" in report["violations"]
     assert "P2_P1_FIELDS_USED" in report["violations"]
+    assert "P3_FEE_RATE_MISMATCH" in report["violations"]
 
 
 def test_trigger_before_cutover_or_stale_freeze_fails(tmp_path) -> None:
