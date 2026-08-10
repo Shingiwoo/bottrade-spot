@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -127,3 +128,41 @@ def test_build_feed_reports_cutover_rejections_and_multiple_new_signals(tmp_path
     assert report["canonical_forward_ready_count"] == 2
     assert report["rejected_reason_counts"]["BEFORE_CUTOVER"] == 1
     assert [row["signal_id"] for row in report["rows"]] == ["NEW-1", "NEW-2"]
+
+
+def test_operational_feed_rejects_fresh_file_containing_old_repeated_ready(tmp_path) -> None:
+    shadow = tmp_path / "shadow"
+    write_ready(
+        shadow,
+        "run_20260810T123000Z",
+        [record(signal_id="MISSED", ready_at="2026-08-10T12:05:00+00:00")],
+    )
+    report = MOD.build_feed(
+        shadow_root=shadow,
+        cutover_at=CUTOVER,
+        observed_at=datetime(2026, 8, 10, 12, 30, tzinfo=UTC),
+        max_ready_age_minutes=10.0,
+    )
+    assert report["canonical_forward_ready_count"] == 0
+    assert report["rejected_reason_counts"]["STALE_READY_SIGNAL_FOR_FORWARD_FREEZE"] == 1
+
+
+def test_operational_feed_rejects_stale_ready_file_even_if_signal_timestamp_is_recent(tmp_path) -> None:
+    shadow = tmp_path / "shadow"
+    path = write_ready(
+        shadow,
+        "run_20260810T122900Z",
+        [record(signal_id="RECENT", ready_at="2026-08-10T12:29:00+00:00")],
+    )
+    old_mtime = datetime(2026, 8, 10, 12, 20, tzinfo=UTC).timestamp()
+    os.utime(path, (old_mtime, old_mtime))
+    report = MOD.build_feed(
+        shadow_root=shadow,
+        cutover_at=CUTOVER,
+        observed_at=datetime(2026, 8, 10, 12, 30, tzinfo=UTC),
+        max_ready_file_age_minutes=5.0,
+        max_ready_age_minutes=10.0,
+    )
+    assert report["canonical_forward_ready_count"] == 0
+    assert report["eligible_ready_file_count"] == 0
+    assert report["rejected_reason_counts"]["STALE_READY_FILE_FOR_FORWARD_FREEZE"] == 1
