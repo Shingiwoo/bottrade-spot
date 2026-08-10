@@ -5,10 +5,11 @@ from __future__ import annotations
 
 The adapter reads existing shadow-acceptance `hasil_ready_signal_v3_3.json`
 files directly and never reads paper-outcome state.  An explicit cutover blocks
-historical READY records.  Operationally, a READY file must also be freshly
-observed; missed/stale files are not backfilled into the forward denominator.
-For each signal id in the eligible file set, only the earliest canonical READY
-observation is emitted and only whitelisted pre-outcome fields are copied.
+historical READY records.  Operationally, both the source READY file and the
+READY timestamp itself must still be fresh; missed/stale signals are never
+backfilled into the forward denominator.  For each signal id in the eligible
+set, only the earliest canonical READY observation is emitted and only
+whitelisted pre-outcome fields are copied.
 """
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -128,15 +129,13 @@ def adapt_ready_record(record: Mapping[str, Any], *, cutover_at: datetime) -> tu
         "trigger_closed_at": source.get("trigger_closed_at") or record.get("trigger_closed_at"),
         "plan_generation_id": source.get("plan_generation_id") or record.get("plan_generation_id"),
         "episode_id": source.get("episode_id") or record.get("episode_id"),
-        # Canonical READY is pre-outcome proof that production structure and
-        # trigger contracts passed.  These booleans only classify P2 target
-        # profile; they never create READY.
         "structure_valid": True,
         "trigger_valid": True,
         "p1_ranking_used": False,
         "source_ready_file": None,
         "source_ready_file_mtime": None,
         "adapter_observed_at": None,
+        "ready_age_minutes_at_observation": None,
     }
     return adapted, None
 
@@ -147,12 +146,18 @@ def build_feed(
     cutover_at: datetime,
     observed_at: datetime | None = None,
     max_ready_file_age_minutes: float | None = None,
+    max_ready_age_minutes: float | None = None,
 ) -> dict[str, Any]:
     files = _ready_files(shadow_root)
     observed = observed_at or datetime.now(UTC)
-    max_age_seconds = (
+    max_file_age_seconds = (
         max(0.0, float(max_ready_file_age_minutes)) * 60.0
         if max_ready_file_age_minutes is not None
+        else None
+    )
+    max_ready_age_seconds = (
+        max(0.0, float(max_ready_age_minutes)) * 60.0
+        if max_ready_age_minutes is not None
         else None
     )
     first_by_signal: dict[str, dict[str, Any]] = {}
@@ -162,8 +167,10 @@ def build_feed(
 
     for path in files:
         mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
-        age_seconds = (observed - mtime).total_seconds()
-        if max_age_seconds is not None and (age_seconds < -60.0 or age_seconds > max_age_seconds):
+        file_age_seconds = (observed - mtime).total_seconds()
+        if max_file_age_seconds is not None and (
+            file_age_seconds < -60.0 or file_age_seconds > max_file_age_seconds
+        ):
             rejected["STALE_READY_FILE_FOR_FORWARD_FREEZE"] = rejected.get("STALE_READY_FILE_FOR_FORWARD_FREEZE", 0) + 1
             continue
         eligible_file_count += 1
@@ -180,12 +187,20 @@ def build_feed(
                 reason = reason or "UNKNOWN_REJECT"
                 rejected[reason] = rejected.get(reason, 0) + 1
                 continue
+            ready_at = _ts(adapted.get("ready_at"))
+            ready_age_seconds = (observed - ready_at).total_seconds() if ready_at else float("inf")
+            if max_ready_age_seconds is not None and (
+                ready_age_seconds < -60.0 or ready_age_seconds > max_ready_age_seconds
+            ):
+                rejected["STALE_READY_SIGNAL_FOR_FORWARD_FREEZE"] = rejected.get("STALE_READY_SIGNAL_FOR_FORWARD_FREEZE", 0) + 1
+                continue
             signal_id = str(adapted["signal_id"])
             if signal_id in first_by_signal:
                 continue
             adapted["source_ready_file"] = str(path)
             adapted["source_ready_file_mtime"] = mtime.isoformat()
             adapted["adapter_observed_at"] = observed.isoformat()
+            adapted["ready_age_minutes_at_observation"] = round(max(0.0, ready_age_seconds) / 60.0, 6)
             first_by_signal[signal_id] = adapted
 
     rows = sorted(
@@ -201,6 +216,7 @@ def build_feed(
         "cutover_at": cutover_at.isoformat(),
         "adapter_observed_at": observed.isoformat(),
         "max_ready_file_age_minutes": max_ready_file_age_minutes,
+        "max_ready_age_minutes": max_ready_age_minutes,
         "ready_file_count": len(files),
         "eligible_ready_file_count": eligible_file_count,
         "scanned_record_count": scanned_records,
@@ -221,7 +237,13 @@ def main() -> int:
         "--max-ready-file-age-minutes",
         type=float,
         default=5.0,
-        help="Fail-closed forward purity window; stale READY files are never backfilled.",
+        help="Fail-closed file freshness window; stale READY files are never backfilled.",
+    )
+    parser.add_argument(
+        "--max-ready-age-minutes",
+        type=float,
+        default=10.0,
+        help="Fail-closed READY timestamp freshness; old repeated READY signals are excluded.",
     )
     args = parser.parse_args()
 
@@ -236,6 +258,7 @@ def main() -> int:
         cutover_at=cutover,
         observed_at=datetime.now(UTC),
         max_ready_file_age_minutes=max(0.0, args.max_ready_file_age_minutes),
+        max_ready_age_minutes=max(0.0, args.max_ready_age_minutes),
     )
 
     output = Path(args.output)
@@ -251,6 +274,7 @@ def main() -> int:
     print(f"CUTOVER_AT={report['cutover_at']}")
     print(f"ADAPTER_OBSERVED_AT={report['adapter_observed_at']}")
     print(f"MAX_READY_FILE_AGE_MINUTES={report['max_ready_file_age_minutes']}")
+    print(f"MAX_READY_AGE_MINUTES={report['max_ready_age_minutes']}")
     print(f"READY_FILE_COUNT={report['ready_file_count']}")
     print(f"ELIGIBLE_READY_FILE_COUNT={report['eligible_ready_file_count']}")
     print(f"SCANNED_RECORD_COUNT={report['scanned_record_count']}")
