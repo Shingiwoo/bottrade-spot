@@ -26,6 +26,15 @@ For historical comparison only:
 - P2 target ladders are consumed as persisted evidence and are not rebuilt;
 - P1 ranking score/tier are not inputs.
 
+Synthetic lifecycle fixtures must also obey valid OHLC containment
+(`low <= open/close <= high`).  A prior test helper used a constant synthetic
+open that could fall below the bar low after a continuation move, accidentally
+exercising the conservative gap-through path.  Fixtures now default the open to
+the supplied close unless a gap is explicitly under test.  A dedicated
+valid-OHLC gap-through test preserves the intended behavior: when a bar opens
+below an already-active lock, the shadow exit uses the bar open rather than
+assuming a fill at the skipped lock price.
+
 The three frozen research policies are:
 
 1. `PREVIOUS_MILESTONE_LOCK`: TP1 -> BE; TP2 -> TP1; TP3 -> TP2; etc.
