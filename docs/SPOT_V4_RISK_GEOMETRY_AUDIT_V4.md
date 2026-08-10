@@ -2,7 +2,7 @@
 
 Status: **research-only / read-only**.
 
-V3 showed that relaxing `TRIGGER` or `ROOM` would degrade TP1 quality.  The only
+V3 showed that relaxing `TRIGGER` or `ROOM` would degrade TP1 quality. The only
 remaining single-blocker cohort is `RISK`.
 
 This audit does **not** relax the risk cap and does **not** invent a new stop.
@@ -16,7 +16,7 @@ by the V6 execution-support hierarchy.
 2. How far above the unchanged mode risk cap is that minimum risk?
 3. Is the excess an epsilon/boundary issue or a material geometry issue?
 4. Does any within-cap candidate exist despite the selector reporting
-   `EXECUTION_SUPPORT_OUTSIDE_RISK_CAP`?  If yes, that is a selector invariant
+   `EXECUTION_SUPPORT_OUTSIDE_RISK_CAP`? If yes, that is a selector invariant
    violation and must be fixed before any strategy discussion.
 
 ## Gap classes
@@ -25,6 +25,16 @@ by the V6 execution-support hierarchy.
 - `NARROW_0_TO_0P25`: > 0 and <= 0.25 percentage points above cap.
 - `MODERATE_0P25_TO_1P0`: > 0.25 and <= 1.0 percentage points above cap.
 - `MATERIAL_GT_1P0`: > 1.0 percentage points above cap.
+
+## V4 helper-name hotfix
+
+The first VPS targeted run exposed a dependency API mismatch in the research
+harness: V3 exports `refined_blockers(...)`, while the initial V4 script and its
+tests referenced the stale name `refined_blocker_categories(...)`.
+
+The hotfix changes only that dependency call and the corresponding monkeypatch
+names in the V4 tests. No blocker classification rule, risk geometry, support
+selection, threshold, stop buffer, or production behavior is changed.
 
 ## Safety
 
