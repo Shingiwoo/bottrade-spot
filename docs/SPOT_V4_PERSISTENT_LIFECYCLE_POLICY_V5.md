@@ -97,5 +97,10 @@ screener_v33/spot_v4/promotion.py
 scripts/spot_v4_persistent_lifecycle_audit_v5.py
 ```
 
+The V5 audit runner explicitly prepends its Git checkout root to `sys.path`.
+This is required while the active v3.3.35 runtime remains separate and does not
+yet contain the V4 package.  `V4_CODE_SOURCE=GIT_CHECKOUT` is printed in the
+audit output so runtime evidence cannot silently come from an older package.
+
 It remains read-only until a later canonical V4 integration review. The current
 v3.3.35 168-hour acceptance is not reset by this work.
