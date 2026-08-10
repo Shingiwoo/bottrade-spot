@@ -20,7 +20,7 @@ import importlib.util
 import json
 import math
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Mapping, Optional
@@ -95,9 +95,7 @@ def candidate_risk_rows(row: Mapping[str, Any]) -> list[dict[str, Any]]:
             "risk_gap_class": risk_gap_class(excess),
             "acceptance_pass": bool(raw.get("acceptance_pass")),
             "maturity_pass": bool(raw.get("maturity_pass")),
-            "within_mode_risk_cap": bool(
-                effective_cap is None or risk <= effective_cap + 1e-9
-            ),
+            "within_mode_risk_cap": bool(effective_cap is None or risk <= effective_cap + 1e-9),
             "confirmed_at": raw.get("confirmed_at"),
             "provenance": raw.get("provenance"),
         })
@@ -123,7 +121,7 @@ def build_report(r5: Mapping[str, Any], v1: Mapping[str, Any]) -> dict[str, Any]
             continue
         if bool(base_row and base_row.get("strategy_ready_executable_shadow")):
             continue
-        categories = v3.refined_blocker_categories(row)
+        categories = v3.refined_blockers(row)
         if categories != ("RISK",):
             continue
 
