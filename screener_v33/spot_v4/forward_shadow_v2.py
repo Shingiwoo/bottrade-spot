@@ -1,14 +1,19 @@
 from __future__ import annotations
 
-"""P4 V2 settlement boundary hotfix.
+"""P4 V2 settlement and ledger idempotency hotfix.
 
-The immutable freeze/ledger contract remains P4 V1.  This module changes only
-settlement: post-TP1 runner replay receives bars strictly after the canonical
-fill bar, so pre-fill lows cannot be interpreted as trade stops.
+The immutable freeze contract remains P4 V1.  V2 changes two boundaries only:
+
+* post-TP1 runner replay receives bars strictly after the canonical fill bar,
+  so pre-fill lows cannot be interpreted as trade stops;
+* repeated observations of the exact same READY generation are idempotent even
+  when the attempted freeze timestamp differs.  Source/policy/geometry drift
+  for an existing snapshot id still fails closed.
 """
 
 from datetime import UTC, datetime, timedelta
-import math
+import json
+from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from screener_v33.spot_v4 import forward_shadow as v1
@@ -23,6 +28,36 @@ from screener_v33.spot_v4.lifecycle_v2 import (
 VERSION = "SPOT_V4_FORWARD_PRE_ENTRY_FROZEN_SHADOW_P4_V2"
 EXECUTION_EFFECT = "NONE"
 COHORT_PROVENANCE = v1.COHORT_PROVENANCE
+
+
+def _dedupe_identity(snapshot: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "snapshot_id": snapshot.get("snapshot_id"),
+        "symbol": snapshot.get("symbol"),
+        "generation_id": snapshot.get("generation_id"),
+        "trigger_at": snapshot.get("trigger_at"),
+        "entry_reference": snapshot.get("entry_reference"),
+        "entry_zone": snapshot.get("entry_zone"),
+        "invalid_below": snapshot.get("invalid_below"),
+        "canonical_tp1": snapshot.get("canonical_tp1"),
+        "source_fingerprint": snapshot.get("source_fingerprint"),
+        "policy_hash": snapshot.get("policy_hash"),
+        "p2_target_ladder_hash": v1._sha256(snapshot.get("p2_target_ladder")),
+    }
+
+
+def write_frozen_snapshot(state_dir: Path, snapshot: Mapping[str, Any]) -> tuple[Path, bool]:
+    """Persist once; identical re-observation is a harmless duplicate."""
+
+    if not bool(snapshot.get("valid")):
+        raise ValueError(f"cannot persist invalid snapshot: {snapshot.get('reason')}")
+    path = Path(state_dir) / "frozen" / f"{snapshot['snapshot_id']}.json"
+    if path.exists():
+        existing = json.loads(path.read_text(encoding="utf-8"))
+        if _dedupe_identity(existing) != _dedupe_identity(snapshot):
+            raise RuntimeError(f"IMMUTABLE_SNAPSHOT_COLLISION:{path}")
+        return path, False
+    return v1.write_frozen_snapshot(state_dir, snapshot)
 
 
 def settle_frozen_snapshot(
@@ -157,10 +192,10 @@ def settle_frozen_snapshot(
     return result
 
 
-# Re-export the immutable ledger and cohort helpers unchanged.
+# Re-export the immutable ledger and cohort helpers unchanged where V2 does not
+# strengthen semantics.
 freeze_ready_snapshot = v1.freeze_ready_snapshot
 outcome_fields_present = v1.outcome_fields_present
-write_frozen_snapshot = v1.write_frozen_snapshot
 load_frozen_snapshots = v1.load_frozen_snapshots
 resolve_canonical_path = v1.resolve_canonical_path
 write_settlement = v1.write_settlement
