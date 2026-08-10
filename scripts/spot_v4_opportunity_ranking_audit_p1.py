@@ -151,6 +151,8 @@ def build_report(r5: Mapping[str, Any], v1: Mapping[str, Any], v5: Mapping[str, 
         if not baseline_ready(raw):
             continue
         row = enrich_pre_entry(raw, meta.get(symbol, {}))
+        row["canonical_ready"] = True
+        row["status"] = "READY_SIGNAL"
         rank = evaluate_opportunity(row, lifecycle_state="CANONICAL_READY")
         frozen = as_dict(rank)
         score_outcome_leakage_count += len(frozen.get("outcome_fields_used") or [])
