@@ -51,10 +51,9 @@ def _ts(value: Any) -> datetime | None:
 
 def _float(value: Any) -> float | None:
     try:
-        number = float(value)
+        return float(value)
     except (TypeError, ValueError):
         return None
-    return number
 
 
 def _first_target_price(ladder: Mapping[str, Any]) -> float | None:
@@ -78,10 +77,8 @@ def verify_sample(
     snapshot_id: str,
     max_freeze_latency_minutes: float = 10.0,
 ) -> dict[str, Any]:
-    frozen_path = state_dir / "frozen" / f"{snapshot_id}.json"
-    settlement_path = state_dir / "settlements" / f"{snapshot_id}.json"
-    frozen = _load(frozen_path)
-    settlement = _load(settlement_path)
+    frozen = _load(state_dir / "frozen" / f"{snapshot_id}.json")
+    settlement = _load(state_dir / "settlements" / f"{snapshot_id}.json")
     violations: list[str] = []
 
     def require(condition: bool, code: str) -> None:
@@ -134,12 +131,20 @@ def verify_sample(
     require(bool(ladder.get("canonical_tp1_preserved")), "P2_CANONICAL_TP1_NOT_PRESERVED")
     require(ladder.get("p1_fields_used") == [], "P2_P1_FIELDS_USED")
     ladder_tp1 = _first_target_price(ladder)
-    require(tp1 is not None and ladder_tp1 is not None and abs(tp1 - ladder_tp1) <= max(1e-12, abs(tp1) * 1e-12), "P2_TP1_VALUE_MISMATCH")
+    require(
+        tp1 is not None
+        and ladder_tp1 is not None
+        and abs(tp1 - ladder_tp1) <= max(1e-12, abs(tp1) * 1e-12),
+        "P2_TP1_VALUE_MISMATCH",
+    )
 
     pack = frozen.get("policy_pack") if isinstance(frozen.get("policy_pack"), Mapping) else {}
     policies = [str(item) for item in pack.get("policies", [])]
+    fraction = _float(pack.get("tp1_fraction"))
+    fee_rate = _float(pack.get("fee_rate"))
     require(policies == list(POLICIES), "P3_POLICY_PACK_MISMATCH")
-    require(abs(float(pack.get("tp1_fraction", -1.0)) - 0.50) <= 1e-12, "P3_TP1_FRACTION_MISMATCH")
+    require(fraction is not None and abs(fraction - 0.50) <= 1e-12, "P3_TP1_FRACTION_MISMATCH")
+    require(fee_rate is not None and abs(fee_rate - 0.001) <= 1e-12, "P3_FEE_RATE_MISMATCH")
 
     require(settlement.get("policy_hash") == frozen.get("policy_hash"), "POLICY_HASH_LINK_MISMATCH")
     require(
@@ -155,9 +160,15 @@ def verify_sample(
 
     if resolution_state == "STOP_FIRST":
         items = settlement.get("policies") if isinstance(settlement.get("policies"), Mapping) else {}
-        require(all(str((items.get(policy) or {}).get("state")) == "NOT_ACTIVATED_STOP_FIRST" for policy in policies), "STOP_FIRST_RUNNER_ACTIVATED")
+        require(
+            all(str((items.get(policy) or {}).get("state")) == "NOT_ACTIVATED_STOP_FIRST" for policy in policies),
+            "STOP_FIRST_RUNNER_ACTIVATED",
+        )
     if resolution_state == "TP1_FIRST" or settlement_state in {"RUNNER_OPEN", "FINALIZED"}:
-        require(settlement.get("runner_bar_scope") == "STRICTLY_AFTER_CANONICAL_FILL_BAR", "RUNNER_BAR_SCOPE_INVALID")
+        require(
+            settlement.get("runner_bar_scope") == "STRICTLY_AFTER_CANONICAL_FILL_BAR",
+            "RUNNER_BAR_SCOPE_INVALID",
+        )
     if finalized:
         require(scored, "FINALIZED_NOT_SCORED")
     if scored:
@@ -181,6 +192,8 @@ def verify_sample(
         "p2_target_count": ladder.get("target_count"),
         "p2_runner_eligible_shadow": (ladder.get("runner") or {}).get("eligible_shadow") if isinstance(ladder.get("runner"), Mapping) else None,
         "p3_policies": policies,
+        "tp1_fraction": fraction,
+        "fee_rate": fee_rate,
         "canonical_resolution_state": resolution_state,
         "settlement_state": settlement_state,
         "filled": resolution.get("filled"),
@@ -204,7 +217,7 @@ def _print(report: Mapping[str, Any]) -> None:
     for key in (
         "snapshot_id", "symbol", "signal_id", "generation_id", "trigger_at", "frozen_at",
         "freeze_latency_minutes", "canonical_entry", "canonical_invalid", "canonical_tp1",
-        "p2_profile", "p2_target_count", "p2_runner_eligible_shadow",
+        "p2_profile", "p2_target_count", "p2_runner_eligible_shadow", "tp1_fraction", "fee_rate",
         "canonical_resolution_state", "settlement_state", "filled", "fill_price_proxy",
         "finalized", "scored", "horizon_complete", "policy_hash_match", "source_fingerprint_match",
     ):
