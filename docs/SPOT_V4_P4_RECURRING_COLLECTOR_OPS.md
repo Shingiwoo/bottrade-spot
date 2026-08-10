@@ -29,6 +29,17 @@ PRODUCTION_GATE_CHANGE=NO
 The pre-existing READY file was correctly rejected as stale and did not enter
 the forward denominator.
 
+Recurring activation was then validated with:
+
+```text
+collector activation tests = 7 passed
+all P4 tests                = 41 passed
+full repository             = 593 passed
+cron status                 = PASS
+health                      = PASS
+cron cadence                = every 2 minutes
+```
+
 ## Managed cron installation
 
 Use the repository-managed installer rather than editing crontab manually:
@@ -95,6 +106,68 @@ PRODUCTION_GATE_CHANGE=NO
 A stale collector cycle, cutover mismatch, non-immutable cutover lock, freeze
 rejection, settlement error, non-read-only status, execution effect, or
 production-gate drift makes the verifier exit non-zero.
+
+## First frozen forward sample
+
+Once files appear under both `frozen/` and `settlements/`, do not infer the
+sample state from the current collector cycle counters. `FREEZE_CREATED_COUNT`
+and `CANONICAL_FORWARD_READY_COUNT` are per-cycle counters; a later cycle may
+show zero even though the immutable cohort already contains a sample.
+
+The first observed forward ledger member was:
+
+```text
+P4F-bfbce0dfd3a33e30a01118aa
+```
+
+while the collector still reported:
+
+```text
+HEALTH=PASS
+FREEZE_REJECTED_COUNT=0
+SETTLEMENT_ERROR_COUNT=0
+FINALIZED_SCORED_SNAPSHOT_COUNT=0
+PRODUCTION_GATE_CHANGE=NO
+```
+
+`FINALIZED_SCORED_SNAPSHOT_COUNT=0` is allowed: it means the frozen sample has
+not yet reached a finalized/scored terminal state.
+
+Forensic verification is provided by:
+
+```text
+scripts/check_spot_v4_forward_shadow_sample_p4_v1.py
+```
+
+It checks, without writing state:
+
+- snapshot/settlement identity linkage;
+- explicit forward cutover and <=10 minute freeze latency;
+- no outcome evidence, P1 use, READY mutation, or canonical TP1 mutation at freeze;
+- canonical geometry and P2 canonical TP1 preservation;
+- frozen P3 policy pack, TP1 fraction 0.50, and fee assumption 0.001;
+- policy hash and source fingerprint linkage into settlement;
+- STOP_FIRST never activates a runner;
+- TP1 runner replay uses `STRICTLY_AFTER_CANONICAL_FILL_BAR`;
+- finalized/scored state consistency.
+
+Run for a specific snapshot:
+
+```bash
+TARGET=/home/coin_screener_v3_3_35_package
+GIT=/home/bottrade-spot-sync
+PY="$TARGET/.venv/bin/python"
+STATE="$TARGET/research/spot_v4_forward_shadow_p4_v2"
+
+"$PY" "$GIT/scripts/check_spot_v4_forward_shadow_sample_p4_v1.py" \
+  --state-dir "$STATE" \
+  --snapshot-id P4F-bfbce0dfd3a33e30a01118aa \
+  --json-out "$STATE/first_sample_forensic.json"
+```
+
+A valid still-open sample can legitimately report `finalized=false` and
+`scored=false`; the required verdict is `FORENSIC_STATUS=PASS` with
+`VIOLATIONS=[]`.
 
 ## Cadence
 
