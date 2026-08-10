@@ -79,7 +79,7 @@ def test_build_report_excludes_baseline_ready_and_keeps_only_risk_only(monkeypat
         state = row.get("execution_support", {}).get("state")
         return ("RISK",) if state == "EXECUTION_SUPPORT_OUTSIDE_RISK_CAP" else ("ROOM",)
 
-    monkeypatch.setattr(MOD.v3, "refined_blocker_categories", categories)
+    monkeypatch.setattr(MOD.v3, "refined_blockers", categories)
     report = MOD.build_report({"kind": "base"}, {"kind": "v1"})
     assert report["risk_only_generation_count"] == 1
     assert report["symbol_counts"] == {"RISKUSDT": 1}
@@ -101,6 +101,6 @@ def test_selector_invariant_violation_is_visible(monkeypatch) -> None:
         }
     }
     monkeypatch.setattr(MOD.v3.v2, "index_generations", lambda report: base if report.get("kind") == "base" else v1)
-    monkeypatch.setattr(MOD.v3, "refined_blocker_categories", lambda row: ("RISK",))
+    monkeypatch.setattr(MOD.v3, "refined_blockers", lambda row: ("RISK",))
     report = MOD.build_report({"kind": "base"}, {"kind": "v1"})
     assert report["selector_invariant_violation_count"] == 1
