@@ -225,59 +225,95 @@ or shell working directory.
 
 ## Recurring collector validation
 
-After checking out the exact collector commit, run:
+Validated activation Git HEAD:
+
+```text
+2185395f9a151d86baa2bb80576ae84c02a2b2ee
+```
+
+Observed VPS result:
+
+```text
+collector-specific tests = 7 passed
+P4 regression            = 41 passed
+full repository          = 593 passed
+CRON_STATUS              = PASS
+HEALTH                    = PASS
+```
+
+Managed cron block is installed exactly once:
+
+```cron
+# BEGIN SPOT_V4_P4_FORWARD_SHADOW_COLLECTOR
+*/2 * * * * /usr/bin/bash /home/bottrade-spot-sync/scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh
+# END SPOT_V4_P4_FORWARD_SHADOW_COLLECTOR
+```
+
+Health evidence after activation:
+
+```text
+CYCLE_AT=2026-08-10T16:02:02.030864+00:00
+CYCLE_AGE_MINUTES=0.01034
+CUTOVER_AT=2026-08-10T14:00:17+00:00
+FREEZE_REJECTED_COUNT=0
+SETTLEMENT_ERROR_COUNT=0
+FINALIZED_SCORED_SNAPSHOT_COUNT=0
+VIOLATIONS=[]
+PRODUCTION_GATE_CHANGE=NO
+```
+
+Recurring cadence was observed at approximately two minutes:
+
+```text
+15:58 UTC -> PASS
+16:00 UTC -> PASS
+16:02 UTC -> PASS
+```
+
+Settlement cadence remained independently throttled: after the settlement
+attempt at 15:53 UTC, the 15:58/16:00/16:02 cycles correctly reported
+`SETTLEMENT_INTERVAL_NOT_DUE`. A new frozen snapshot still forces immediate
+settlement by contract.
+
+As of this activation evidence, P4 status is:
+
+```text
+FORWARD_COLLECTION_ACTIVE=TRUE
+FORWARD_COHORT_FINALIZED_COUNT=0
+PRODUCTION_GATE_CHANGE=NO
+```
+
+No historical READY was admitted after cutover. The collector remains
+research-only and is now in forward evidence accumulation mode.
+
+## Operations
+
+Health verifier:
 
 ```bash
 TARGET=/home/coin_screener_v3_3_35_package
 GIT=/home/bottrade-spot-sync
 PY="$TARGET/.venv/bin/python"
 
-cd "$GIT"
-
-"$PY" -W error::DeprecationWarning -m pytest -q \
-  tests/test_spot_v4_forward_shadow_collector_p4_v1.py
-
-"$PY" -W error::DeprecationWarning -m pytest -q \
-  tests/test_spot_v4_forward_shadow_p4_v2.py \
-  tests/test_spot_v4_forward_shadow_harness_p4_v2.py \
-  tests/test_spot_v4_ready_feed_adapter_p4_v1.py \
-  tests/test_spot_v4_forward_shadow_collector_p4_v1.py
-
-"$PY" -W error::DeprecationWarning -m pytest -q
+"$PY" "$GIT/scripts/check_spot_v4_forward_shadow_collector_health_p4_v1.py" \
+  --state-dir "$TARGET/research/spot_v4_forward_shadow_p4_v2" \
+  --max-cycle-age-minutes 6
 ```
 
-Then perform one manual collector cycle before installing cron:
+Cron status:
 
 ```bash
-bash "$GIT/scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh"
-
-tail -n 80 \
-  "$TARGET/research/spot_v4_forward_shadow_p4_v2/collector.log"
-
-cat \
-  "$TARGET/research/spot_v4_forward_shadow_p4_v2/collector_status.json"
+bash "$GIT/scripts/install_spot_v4_forward_shadow_collector_cron_p4_v1.sh" check
 ```
 
-A healthy no-signal cycle is allowed to report zero canonical forward READY and
-zero new frozen snapshots. Required health invariants are:
+Safe removal of only the managed P4 cron block:
 
-```text
-CYCLE_STATUS=PASS
-FREEZE_REJECTED_COUNT=0
-SETTLEMENT_ERROR_COUNT=0
-PRODUCTION_GATE_CHANGE=NO
+```bash
+bash "$GIT/scripts/install_spot_v4_forward_shadow_collector_cron_p4_v1.sh" remove
 ```
 
-Only after this manual cycle passes should cron be installed. Since repository
-files created through the contents API need not carry an executable bit, invoke
-the launcher explicitly through `/usr/bin/bash`:
-
-```cron
-*/2 * * * * /usr/bin/bash /home/bottrade-spot-sync/scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh
-```
-
-Do not redirect cron to another log; the launcher owns the bounded collector
-log. The collector status JSON is the canonical current health record.
+Do not reset `CUTOVER_AT`, delete `CUTOVER_LOCK.json`, or backfill stale READY
+files. Evidence collection must continue from the locked cutover.
 
 ## Safety
 
