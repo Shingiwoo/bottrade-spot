@@ -138,9 +138,94 @@ review, paper-execution change set and acceptance cycle.
 The full-exit-at-canonical-TP1-or-stop value remains a normalized reference for
 this research comparison, not a claim about current production allocation.
 
-## Initial validation
+## VPS validation 2026-08-10
 
-After checking out the exact P4 commit, run:
+Validated Git HEAD before recurring-collector work:
+
+```text
+9e9be592a775f776a0ea8f9d69693033a24d681e
+```
+
+Observed VPS result:
+
+```text
+P4 targeted regression = 28 passed in 0.95s
+full repository         = 580 passed in 28.68s
+
+FROZEN_SNAPSHOT_COUNT=0
+SETTLEMENT_FILE_COUNT=0
+FINALIZED_SCORED_SNAPSHOT_COUNT=0
+FORWARD_DECISION=FORWARD_EVIDENCE_COLLECTION_CONTINUE
+PRODUCTION_GATE_CHANGE=NO
+```
+
+Forward cutover was then fixed at:
+
+```text
+2026-08-10T14:00:17Z
+```
+
+First adapter observation correctly rejected the only pre-existing READY file:
+
+```text
+READY_FILE_COUNT=1
+ELIGIBLE_READY_FILE_COUNT=0
+CANONICAL_FORWARD_READY_COUNT=0
+REJECTED_REASON_COUNTS={"STALE_READY_FILE_FOR_FORWARD_FREEZE":1}
+```
+
+The first harness cycle had zero freeze/settlement errors and zero historical
+backfill. This is the expected clean start for the forward denominator.
+
+## Recurring collector
+
+The recurring orchestrator is:
+
+```text
+scripts/spot_v4_forward_shadow_collector_p4_v1.py
+```
+
+The cron-safe launcher is:
+
+```text
+scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh
+```
+
+Operational cadence is intentionally split:
+
+```text
+collector/freeze cadence = every 2 minutes
+READY file freshness     = 5 minutes
+READY timestamp freshness= 10 minutes
+settlement cadence        = every 15 minutes
+new frozen snapshot       = immediate settlement attempt
+```
+
+Every collector cycle re-runs the canonical READY adapter and freeze path, so a
+new READY is captured while still fresh. Market-data settlement is deferred
+between its 15-minute intervals to avoid repeatedly downloading the whole
+active 168h window every two minutes.
+
+The collector uses a non-blocking `flock` so overlapping cron invocations are a
+harmless `BUSY_SKIP`. It also creates:
+
+```text
+<state-dir>/CUTOVER_LOCK.json
+<state-dir>/collector_status.json
+<state-dir>/collector.log
+```
+
+`CUTOVER_LOCK.json` permanently binds the collector to the existing
+`CUTOVER_AT`. Changing `CUTOVER_AT` later causes
+`CUTOVER_IMMUTABILITY_VIOLATION` and a fail-closed cycle.
+
+The launcher rotates `collector.log` at approximately 5 MiB and uses the
+validated runtime virtualenv explicitly; it does not depend on interactive PATH
+or shell working directory.
+
+## Recurring collector validation
+
+After checking out the exact collector commit, run:
 
 ```bash
 TARGET=/home/coin_screener_v3_3_35_package
@@ -150,70 +235,49 @@ PY="$TARGET/.venv/bin/python"
 cd "$GIT"
 
 "$PY" -W error::DeprecationWarning -m pytest -q \
+  tests/test_spot_v4_forward_shadow_collector_p4_v1.py
+
+"$PY" -W error::DeprecationWarning -m pytest -q \
   tests/test_spot_v4_forward_shadow_p4_v2.py \
   tests/test_spot_v4_forward_shadow_harness_p4_v2.py \
-  tests/test_spot_v4_ready_feed_adapter_p4_v1.py
+  tests/test_spot_v4_ready_feed_adapter_p4_v1.py \
+  tests/test_spot_v4_forward_shadow_collector_p4_v1.py
+
+"$PY" -W error::DeprecationWarning -m pytest -q
 ```
 
-Then run the full repository regression before activating a forward cutover.
-
-## Empty-state smoke
-
-This touches only the P4 research directory:
+Then perform one manual collector cycle before installing cron:
 
 ```bash
-"$PY" "$GIT/scripts/spot_v4_forward_shadow_harness_p4_v2.py" \
-  --action summary \
-  --target "$TARGET" \
-  --state-dir "$TARGET/research/spot_v4_forward_shadow_p4_v2"
+bash "$GIT/scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh"
+
+tail -n 80 \
+  "$TARGET/research/spot_v4_forward_shadow_p4_v2/collector.log"
+
+cat \
+  "$TARGET/research/spot_v4_forward_shadow_p4_v2/collector_status.json"
 ```
 
-Expected before activation:
+A healthy no-signal cycle is allowed to report zero canonical forward READY and
+zero new frozen snapshots. Required health invariants are:
 
 ```text
-FROZEN_SNAPSHOT_COUNT=0
-SETTLEMENT_FILE_COUNT=0
-FINALIZED_SCORED_SNAPSHOT_COUNT=0
+CYCLE_STATUS=PASS
+FREEZE_REJECTED_COUNT=0
+SETTLEMENT_ERROR_COUNT=0
 PRODUCTION_GATE_CHANGE=NO
 ```
 
-## First forward cycle
+Only after this manual cycle passes should cron be installed. Since repository
+files created through the contents API need not carry an executable bit, invoke
+the launcher explicitly through `/usr/bin/bash`:
 
-Choose one fixed UTC cutover **after** validation. Never move it backwards and
-never backfill older READY signals.
-
-```bash
-CUTOVER="<UTC timestamp chosen after validation>"
-STATE="$TARGET/research/spot_v4_forward_shadow_p4_v2"
-FEED="$STATE/ready_feed.json"
-
-mkdir -p "$STATE"
-
-"$PY" "$GIT/scripts/spot_v4_ready_feed_adapter_p4_v1.py" \
-  --shadow-root "$TARGET/shadow_acceptance_v3335" \
-  --cutover-at "$CUTOVER" \
-  --max-ready-file-age-minutes 5 \
-  --max-ready-age-minutes 10 \
-  --output "$FEED" \
-  --summary-out "$STATE/adapter_summary.json"
-
-"$PY" "$GIT/scripts/spot_v4_forward_shadow_harness_p4_v2.py" \
-  --action run-once \
-  --target "$TARGET" \
-  --state-dir "$STATE" \
-  --ready-feed "$FEED" \
-  --horizon-hours 168 \
-  --tp1-fraction 0.50 \
-  --fee-rate 0.001 \
-  --extension-cap-pct 150 \
-  --json-out "$STATE/latest_summary.json"
+```cron
+*/2 * * * * /usr/bin/bash /home/bottrade-spot-sync/scripts/run_spot_v4_forward_shadow_collector_p4_v1.sh
 ```
 
-The first cycle may legitimately freeze zero signals if no new canonical READY
-appears after the cutover. Do not schedule the recurring cycle until this first
-adapter/freeze/settlement run has been inspected for immutable snapshot
-integrity and zero settlement errors. A later recurring interval must remain
-well inside the 5-minute file freshness window.
+Do not redirect cron to another log; the launcher owns the bounded collector
+log. The collector status JSON is the canonical current health record.
 
 ## Safety
 
