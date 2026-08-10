@@ -14,7 +14,16 @@ from collections import Counter
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import sys
 from typing import Any, Mapping
+
+# The V4 package lives in the Git checkout while the active v3.3.35 runtime is
+# intentionally left untouched during its 168-hour acceptance.  Prefer this
+# checkout explicitly so the audit cannot accidentally import an older runtime
+# package that does not contain the V4 modules.
+GIT_ROOT = Path(__file__).resolve().parents[1]
+if str(GIT_ROOT) not in sys.path:
+    sys.path.insert(0, str(GIT_ROOT))
 
 from screener_v33.spot_v4.promotion import arbitrate_family, evaluate_promotion
 
@@ -132,6 +141,7 @@ def build_report(r5: Mapping[str, Any], v1: Mapping[str, Any]) -> dict[str, Any]
         "read_only": True,
         "generated_at": datetime.now(UTC).isoformat(),
         "methodology": "BASELINE_READY_IMMUTABLE_ACCEPTANCE_LIFECYCLE_ONLY",
+        "code_source": "GIT_CHECKOUT",
         "input": {
             "baseline_generation_count": len(base),
             "shadow_generation_count": len(shadow),
@@ -164,6 +174,7 @@ def build_report(r5: Mapping[str, Any], v1: Mapping[str, Any]) -> dict[str, Any]
 def print_compact(report: Mapping[str, Any]) -> None:
     print(MODEL)
     print("READ_ONLY=TRUE")
+    print("V4_CODE_SOURCE=GIT_CHECKOUT")
     print("METHODOLOGY=BASELINE_READY_IMMUTABLE_ACCEPTANCE_LIFECYCLE_ONLY")
     print(f"BASELINE_READY_GENERATION_COUNT={report.get('baseline_ready_generation_count')}")
     print(f"CANONICAL_READY_AFTER_POLICY_COUNT={report.get('canonical_ready_after_policy_count')}")
