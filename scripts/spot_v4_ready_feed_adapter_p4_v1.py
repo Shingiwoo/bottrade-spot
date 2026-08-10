@@ -3,10 +3,12 @@ from __future__ import annotations
 
 """Canonical READY-file adapter for SPOT V4 P4 forward shadow.
 
-The adapter reads the existing shadow-acceptance `hasil_ready_signal_v3_3.json`
-files directly.  It never reads paper-outcome state.  For each signal id at or
-after the explicit cutover timestamp it emits only the earliest canonical READY
-observation and only whitelisted pre-outcome fields.
+The adapter reads existing shadow-acceptance `hasil_ready_signal_v3_3.json`
+files directly and never reads paper-outcome state.  An explicit cutover blocks
+historical READY records.  Operationally, a READY file must also be freshly
+observed; missed/stale files are not backfilled into the forward denominator.
+For each signal id in the eligible file set, only the earliest canonical READY
+observation is emitted and only whitelisted pre-outcome fields are copied.
 """
 
 import argparse
@@ -17,7 +19,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -97,8 +99,6 @@ def adapt_ready_record(record: Mapping[str, Any], *, cutover_at: datetime) -> tu
         or source.get("generation_id")
         or f"SIGNAL-{signal_id}"
     )
-    # Whitelist only pre-outcome evidence.  Do not spread/copy the source
-    # wholesale: future schema additions therefore cannot leak outcome data.
     adapted = {
         "adapter_model": MODEL,
         "adapter_schema_version": SCHEMA_VERSION,
@@ -128,24 +128,45 @@ def adapt_ready_record(record: Mapping[str, Any], *, cutover_at: datetime) -> tu
         "trigger_closed_at": source.get("trigger_closed_at") or record.get("trigger_closed_at"),
         "plan_generation_id": source.get("plan_generation_id") or record.get("plan_generation_id"),
         "episode_id": source.get("episode_id") or record.get("episode_id"),
-        # Canonical READY is itself pre-outcome proof that the production
-        # structure/trigger contracts passed.  These booleans drive only P2
-        # profile classification, never READY creation.
+        # Canonical READY is pre-outcome proof that production structure and
+        # trigger contracts passed.  These booleans only classify P2 target
+        # profile; they never create READY.
         "structure_valid": True,
         "trigger_valid": True,
         "p1_ranking_used": False,
         "source_ready_file": None,
+        "source_ready_file_mtime": None,
+        "adapter_observed_at": None,
     }
     return adapted, None
 
 
-def build_feed(*, shadow_root: Path, cutover_at: datetime) -> dict[str, Any]:
+def build_feed(
+    *,
+    shadow_root: Path,
+    cutover_at: datetime,
+    observed_at: datetime | None = None,
+    max_ready_file_age_minutes: float | None = None,
+) -> dict[str, Any]:
     files = _ready_files(shadow_root)
+    observed = observed_at or datetime.now(UTC)
+    max_age_seconds = (
+        max(0.0, float(max_ready_file_age_minutes)) * 60.0
+        if max_ready_file_age_minutes is not None
+        else None
+    )
     first_by_signal: dict[str, dict[str, Any]] = {}
     rejected: dict[str, int] = {}
     scanned_records = 0
+    eligible_file_count = 0
 
     for path in files:
+        mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
+        age_seconds = (observed - mtime).total_seconds()
+        if max_age_seconds is not None and (age_seconds < -60.0 or age_seconds > max_age_seconds):
+            rejected["STALE_READY_FILE_FOR_FORWARD_FREEZE"] = rejected.get("STALE_READY_FILE_FOR_FORWARD_FREEZE", 0) + 1
+            continue
+        eligible_file_count += 1
         payload = _load_json(path)
         if not isinstance(payload, list):
             rejected["READY_FILE_ROOT_NOT_LIST"] = rejected.get("READY_FILE_ROOT_NOT_LIST", 0) + 1
@@ -163,6 +184,8 @@ def build_feed(*, shadow_root: Path, cutover_at: datetime) -> dict[str, Any]:
             if signal_id in first_by_signal:
                 continue
             adapted["source_ready_file"] = str(path)
+            adapted["source_ready_file_mtime"] = mtime.isoformat()
+            adapted["adapter_observed_at"] = observed.isoformat()
             first_by_signal[signal_id] = adapted
 
     rows = sorted(
@@ -176,7 +199,10 @@ def build_feed(*, shadow_root: Path, cutover_at: datetime) -> dict[str, Any]:
         "execution_effect": "NONE",
         "shadow_root": str(shadow_root),
         "cutover_at": cutover_at.isoformat(),
+        "adapter_observed_at": observed.isoformat(),
+        "max_ready_file_age_minutes": max_ready_file_age_minutes,
         "ready_file_count": len(files),
+        "eligible_ready_file_count": eligible_file_count,
         "scanned_record_count": scanned_records,
         "canonical_forward_ready_count": len(rows),
         "rejected_reason_counts": dict(sorted(rejected.items())),
@@ -191,6 +217,12 @@ def main() -> int:
     parser.add_argument("--cutover-at", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--summary-out", default="")
+    parser.add_argument(
+        "--max-ready-file-age-minutes",
+        type=float,
+        default=5.0,
+        help="Fail-closed forward purity window; stale READY files are never backfilled.",
+    )
     args = parser.parse_args()
 
     cutover = _ts(args.cutover_at)
@@ -199,7 +231,12 @@ def main() -> int:
     shadow_root = Path(args.shadow_root)
     if not shadow_root.is_dir():
         raise RuntimeError(f"SHADOW_ROOT_NOT_FOUND:{shadow_root}")
-    report = build_feed(shadow_root=shadow_root, cutover_at=cutover)
+    report = build_feed(
+        shadow_root=shadow_root,
+        cutover_at=cutover,
+        observed_at=datetime.now(UTC),
+        max_ready_file_age_minutes=max(0.0, args.max_ready_file_age_minutes),
+    )
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -212,7 +249,10 @@ def main() -> int:
     print(MODEL)
     print("READ_ONLY=TRUE")
     print(f"CUTOVER_AT={report['cutover_at']}")
+    print(f"ADAPTER_OBSERVED_AT={report['adapter_observed_at']}")
+    print(f"MAX_READY_FILE_AGE_MINUTES={report['max_ready_file_age_minutes']}")
     print(f"READY_FILE_COUNT={report['ready_file_count']}")
+    print(f"ELIGIBLE_READY_FILE_COUNT={report['eligible_ready_file_count']}")
     print(f"SCANNED_RECORD_COUNT={report['scanned_record_count']}")
     print(f"CANONICAL_FORWARD_READY_COUNT={report['canonical_forward_ready_count']}")
     print("REJECTED_REASON_COUNTS=" + json.dumps(report["rejected_reason_counts"], sort_keys=True))
