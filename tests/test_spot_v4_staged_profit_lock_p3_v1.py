@@ -16,11 +16,18 @@ def ts(minutes: int) -> str:
     return (datetime(2026, 8, 8, tzinfo=UTC) + timedelta(minutes=minutes)).isoformat()
 
 
-def bar(i: int, *, high: float, low: float, close: float, open_: float = 100.0) -> dict:
+def bar(i: int, *, high: float, low: float, close: float, open_: float | None = None) -> dict:
+    # Default the synthetic open to the close so every fixture remains internally
+    # valid OHLC unless a test explicitly models a gap.  The earlier fixed
+    # open=100 default produced impossible bars such as open < low and caused the
+    # conservative gap-through path to fire for the wrong reason.
+    effective_open = close if open_ is None else open_
+    assert low <= effective_open <= high
+    assert low <= close <= high
     return {
         "open_time": ts(i * 5),
         "close_time": ts((i + 1) * 5),
-        "open": open_,
+        "open": effective_open,
         "high": high,
         "low": low,
         "close": close,
@@ -117,6 +124,26 @@ def test_existing_lock_wins_over_same_bar_new_target_and_marks_ambiguity() -> No
     assert result.runner_exit_price == 104.0
     assert result.highest_tp_reached == 2
     assert result.same_bar_ambiguity_count == 1
+
+
+def test_gap_through_active_lock_uses_bar_open_conservatively() -> None:
+    result = replay_post_tp1_runner(
+        [
+            bar(0, high=104.5, low=99.0, close=104.0),
+            bar(1, high=108.5, low=100.5, close=108.0),
+            # TP2 has armed a 104 lock for this bar, but price gaps through it.
+            # A stop-market cannot be assumed to fill at the skipped 104 level.
+            bar(2, high=103.0, low=99.0, close=101.0, open_=100.0),
+        ],
+        entry=100.0,
+        stop=98.0,
+        targets=targets(),
+        policy=PREVIOUS_MILESTONE_LOCK,
+    )
+    assert result.state == "RUNNER_LOCK_EXIT"
+    assert result.highest_tp_reached == 2
+    assert result.active_lock == 104.0
+    assert result.runner_exit_price == 100.0
 
 
 def test_window_end_marks_runner_to_last_close() -> None:
