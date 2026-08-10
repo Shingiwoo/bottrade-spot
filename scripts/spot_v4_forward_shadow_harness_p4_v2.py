@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""P4 V2 CLI wrapper using the post-fill settlement boundary hotfix."""
+"""P4 V2 CLI wrapper using post-fill settlement and idempotent freeze."""
 
 import importlib.util
 from pathlib import Path
@@ -12,7 +12,10 @@ if str(GIT_ROOT) in sys.path:
     sys.path.remove(str(GIT_ROOT))
 sys.path.insert(0, str(GIT_ROOT))
 
-from screener_v33.spot_v4.forward_shadow_v2 import settle_frozen_snapshot  # noqa: E402
+from screener_v33.spot_v4.forward_shadow_v2 import (  # noqa: E402
+    settle_frozen_snapshot,
+    write_frozen_snapshot,
+)
 
 
 def _load_v1_cli():
@@ -29,6 +32,7 @@ def _load_v1_cli():
 v1 = _load_v1_cli()
 v1.MODEL = "SPOT_V4_FORWARD_SHADOW_HARNESS_P4_V2"
 v1.settle_frozen_snapshot = settle_frozen_snapshot
+v1.write_frozen_snapshot = write_frozen_snapshot
 
 
 def main() -> int:
