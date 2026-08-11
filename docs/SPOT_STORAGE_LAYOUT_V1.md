@@ -115,6 +115,20 @@ from `/home` to `/mnt` improves directory hygiene but does **not** free space on
 `/`. In that case `/mnt/spot/backup` is also not protection against failure of
 that device; it is only a local retained-copy area.
 
+Validated on VPS 2026-08-11:
+
+```text
+ROOT_SOURCE=/dev/sda1
+HOME_SOURCE=/dev/sda1
+MNT_SOURCE=/dev/sda1
+FSTYPE=ext4
+HOME_AND_MNT_SAME_FILESYSTEM=TRUE
+```
+
+Therefore `/mnt/spot` is currently an organizational namespace, not a separate
+capacity or disaster-recovery volume. A true durable backup must eventually be
+copied to a separate block device or external/off-host storage.
+
 ## Current v3.3.35 acceptance/P4 protection
 
 While the current acceptance and P4 collector are active, do not move, rename,
@@ -145,6 +159,15 @@ before being removed permanently. Example from the 2026-08-11 cleanup:
 Git repository, so the conservative action is to retain them once under
 `backup/legacy` rather than leave them at `/home` root.
 
+Validated legacy backup:
+
+```text
+/mnt/spot/backup/legacy/20260811T010523Z_ready_bottleneck_home_cleanup/
+```
+
+The backup contains the source script, its original checksum, `MANIFEST.txt`,
+and `MANIFEST.sha256` before the original `/home` files were removed.
+
 ## Orphan v3.3.34 systemd metadata
 
 After v3.3.34 is confirmed inactive/disabled and its runtime is deleted, remove
@@ -163,6 +186,55 @@ Then verify no v3.3.34 reference remains:
 grep -Rni '/home/coin_screener_v3_3_34_package' \
   /etc/systemd/system /etc/cron.d /etc/crontab 2>/dev/null || true
 ```
+
+The 2026-08-11 VPS cleanup confirmed the v3.3.34 service was already
+`inactive` and `disabled` before this metadata was retired.
+
+## Validation evidence 2026-08-11
+
+Storage-policy implementation was validated from Git SHA:
+
+```text
+b625b5b571ec937d9aca2502dc280c31f295e3b3
+```
+
+Observed regression results:
+
+```text
+storage policy tests = 4 passed
+full repository      = 603 passed
+```
+
+Observed Spot home hygiene after cleanup:
+
+```text
+SPOT_LIKE_TOP_LEVEL_COUNT=2
+VIOLATION_COUNT=0
+HOME_HYGIENE_STATUS=PASS
+```
+
+The only Spot-like top-level paths remaining in `/home` were:
+
+```text
+bottrade-spot-sync
+coin_screener_v3_3_35_package
+```
+
+Disk utilization improved from approximately:
+
+```text
+169G used / 25G free / 88%
+```
+
+to approximately:
+
+```text
+130G used / 64G free / 68%
+```
+
+after retiring obsolete Spot runtimes/staging artifacts. The remaining active
+runtime was approximately 54G and must not be pruned until the active acceptance
+and P4 evidence dependencies are handled separately.
 
 ## Verification
 
