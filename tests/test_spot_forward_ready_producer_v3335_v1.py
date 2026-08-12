@@ -24,6 +24,30 @@ def _target(tmp_path: Path) -> Path:
     return target
 
 
+def test_bootstrap_copies_only_known_regular_state_without_overwrite(tmp_path: Path) -> None:
+    source = tmp_path / "acceptance"
+    root = tmp_path / "producer"
+    source.mkdir()
+    root.mkdir()
+    for name in MOD.BOOTSTRAP_NAMES:
+        (source / name).write_text(f"source:{name}\n", encoding="utf-8")
+    (source / "runs.jsonl").write_text("must-not-copy\n", encoding="utf-8")
+    (root / "gainer_persistence_v3335.json").write_text("existing\n", encoding="utf-8")
+    outside = tmp_path / "outside.json"
+    outside.write_text("outside\n", encoding="utf-8")
+    (source / "lifecycle_store_v3335.json").unlink()
+    (source / "lifecycle_store_v3335.json").symlink_to(outside)
+
+    copied = MOD.bootstrap_state(source_root=source, producer_root=root)
+
+    assert "lifecycle_store_v3335.json" not in copied
+    assert "gainer_persistence_v3335.json" not in copied
+    assert (root / "gainer_persistence_v3335.json").read_text(encoding="utf-8") == "existing\n"
+    assert not (root / "runs.jsonl").exists()
+    assert (root / "forward_high_mover_v3335.json").is_file()
+    assert (root / "forward_high_mover_v3335.jsonl").is_file()
+
+
 def test_successful_cycle_publishes_only_completed_run_and_marker(tmp_path: Path) -> None:
     target = _target(tmp_path)
     root = tmp_path / "producer"
@@ -100,7 +124,9 @@ def test_ops_shell_scripts_are_syntax_valid_and_fail_closed() -> None:
 
     activation = scripts[2].read_text(encoding="utf-8")
     assert "PRODUCER_MARKER_REQUIRED" in activation
-    assert "SHADOW_ROOT" in activation
+    assert "LATEST_PRODUCER_CYCLE_NOT_PASS" in activation
+    assert "PRODUCER_SUCCESS_STALE" in activation
+    assert "SPOT_FORWARD_CUTOVER_MAX_AGE_MINUTES" in activation
     assert "zz-forward-producer-v1.conf" in activation
 
 
