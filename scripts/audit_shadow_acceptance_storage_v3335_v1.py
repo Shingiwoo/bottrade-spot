@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -24,13 +25,29 @@ CORE_NAMES = {
 
 
 def file_size(path: Path) -> int:
+    """Return regular-file bytes without ever dereferencing a symlink."""
     try:
-        return path.stat().st_size
+        info = path.lstat()
     except OSError:
         return 0
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        return 0
+    return int(info.st_size)
 
 
 def tree_size(path: Path) -> int:
+    """Return recursive regular-file bytes while skipping all symlinks."""
+    try:
+        root_info = path.lstat()
+    except OSError:
+        return 0
+    if stat.S_ISLNK(root_info.st_mode):
+        return 0
+    if stat.S_ISREG(root_info.st_mode):
+        return int(root_info.st_size)
+    if not stat.S_ISDIR(root_info.st_mode):
+        return 0
+
     total = 0
     stack = [path]
     while stack:
@@ -53,30 +70,51 @@ def tree_size(path: Path) -> int:
 
 
 def audit(root: Path, *, top_n: int = 20) -> dict[str, Any]:
-    if not root.is_dir():
+    try:
+        root_info = root.lstat()
+    except OSError as exc:
+        raise RuntimeError(f"ROOT_NOT_DIRECTORY:{root}") from exc
+    if stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
         raise RuntimeError(f"ROOT_NOT_DIRECTORY:{root}")
 
-    run_dirs = sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("run_"))
-    run_logs = sorted(p for p in root.iterdir() if p.is_file() and p.name.startswith("run_") and p.suffix == ".log")
-    core_files = sorted(p for p in root.iterdir() if p.is_file() and p.name in CORE_NAMES)
+    entries = list(root.iterdir())
+    nonlinks = [p for p in entries if not p.is_symlink()]
+    run_dirs = sorted(p for p in nonlinks if p.is_dir() and p.name.startswith("run_"))
+    run_logs = sorted(p for p in nonlinks if p.is_file() and p.name.startswith("run_") and p.suffix == ".log")
+    core_files = sorted(p for p in nonlinks if p.is_file() and p.name in CORE_NAMES)
 
     run_dir_rows = [{"path": str(p), "bytes": tree_size(p)} for p in run_dirs]
     run_log_rows = [{"path": str(p), "bytes": file_size(p)} for p in run_logs]
     core_rows = [{"path": str(p), "bytes": file_size(p)} for p in core_files]
 
-    known = {p.resolve() for p in run_dirs + run_logs + core_files}
+    known = set(run_dirs + run_logs + core_files)
     other_rows: list[dict[str, Any]] = []
-    for p in root.iterdir():
+    for p in entries:
+        if p in known:
+            continue
+        if p.is_symlink():
+            other_rows.append({"path": str(p), "bytes": 0, "type": "symlink"})
+            continue
         try:
-            resolved = p.resolve()
+            info = p.lstat()
         except OSError:
             continue
-        if resolved in known:
-            continue
-        size = tree_size(p) if p.is_dir() else file_size(p)
-        other_rows.append({"path": str(p), "bytes": size, "type": "dir" if p.is_dir() else "file"})
+        if stat.S_ISDIR(info.st_mode):
+            size = tree_size(p)
+            row_type = "dir"
+        elif stat.S_ISREG(info.st_mode):
+            size = int(info.st_size)
+            row_type = "file"
+        else:
+            size = 0
+            row_type = "other"
+        other_rows.append({"path": str(p), "bytes": size, "type": row_type})
 
-    largest = sorted(run_dir_rows + run_log_rows + core_rows + other_rows, key=lambda r: int(r["bytes"]), reverse=True)[: max(1, top_n)]
+    largest = sorted(
+        run_dir_rows + run_log_rows + core_rows + other_rows,
+        key=lambda r: int(r["bytes"]),
+        reverse=True,
+    )[: max(1, top_n)]
     run_dir_bytes = sum(int(r["bytes"]) for r in run_dir_rows)
     run_log_bytes = sum(int(r["bytes"]) for r in run_log_rows)
     core_bytes = sum(int(r["bytes"]) for r in core_rows)
