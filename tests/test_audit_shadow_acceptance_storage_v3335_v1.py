@@ -47,6 +47,37 @@ def test_symlinks_are_not_followed(tmp_path: Path) -> None:
     report = MOD.audit(root)
 
     assert report["total_bytes"] == 0
+    assert report["run_directory_count"] == 0
+    assert report["run_log_count"] == 0
+    assert report["core_file_count"] == 0
+    assert report["other_top_level"] == [
+        {"path": str(root / "run_link"), "bytes": 0, "type": "symlink"}
+    ]
+
+
+def test_symlinks_cannot_impersonate_run_log_core_or_directory(tmp_path: Path) -> None:
+    root = tmp_path / "shadow_acceptance_v3335"
+    root.mkdir()
+
+    outside_file = tmp_path / "outside.bin"
+    outside_file.write_bytes(b"f" * 2048)
+    outside_dir = tmp_path / "outside_dir"
+    outside_dir.mkdir()
+    (outside_dir / "payload.bin").write_bytes(b"d" * 4096)
+
+    (root / "run_20260812T000000Z").symlink_to(outside_dir, target_is_directory=True)
+    (root / "run_20260812T000000Z.log").symlink_to(outside_file)
+    (root / "runs.jsonl").symlink_to(outside_file)
+
+    report = MOD.audit(root)
+
+    assert report["total_bytes"] == 0
+    assert report["run_directory_count"] == 0
+    assert report["run_log_count"] == 0
+    assert report["core_file_count"] == 0
+    assert len(report["other_top_level"]) == 3
+    assert {row["type"] for row in report["other_top_level"]} == {"symlink"}
+    assert {row["bytes"] for row in report["other_top_level"]} == {0}
 
 
 def test_human_format() -> None:
