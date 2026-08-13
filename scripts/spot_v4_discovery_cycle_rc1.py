@@ -4,9 +4,9 @@ from __future__ import annotations
 """SPOT V4.0.0-rc1 native discovery producer.
 
 This producer deliberately does not read or bootstrap mutable v3.3.35 runtime
-state.  It reuses the validated scanner/discovery implementation from the V4 Git
-checkout, but gives it a fresh V4-owned lifecycle, gainer persistence and
-high-mover journal.  Any legacy/core READY output created by the inherited
+state. It reuses the validated scanner/discovery implementation from the V4 app
+snapshot, but gives it a fresh V4-owned lifecycle, gainer persistence and
+high-mover journal. Any legacy/core READY output created by the inherited
 scanner cycle is retained only as diagnostic evidence and is never a V4 paper
 signal source.
 """
@@ -25,6 +25,7 @@ SCHEMA_VERSION = "1.0.0"
 PAPER_OWNER = True
 LIVE_ORDER_CHANGE = "NO"
 DISCOVERY_POLICY = "V4_NATIVE_FRESH_STATE_INHERITED_VALIDATED_DISCOVERY"
+LEGACY_RUNTIME_FRAGMENT = "/home/coin_screener_v3_3_35_package"
 
 
 def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -63,6 +64,15 @@ def count_ready(path: Path) -> int:
     except (OSError, json.JSONDecodeError):
         return 0
     return len(payload) if isinstance(payload, list) else 0
+
+
+def legacy_runtime_env_keys(env: Mapping[str, Any]) -> list[str]:
+    """Return only key names; never expose env values/secrets in diagnostics."""
+    return sorted(
+        str(key)
+        for key, value in env.items()
+        if LEGACY_RUNTIME_FRAGMENT in str(value or "")
+    )
 
 
 def run_cycle(
@@ -115,10 +125,13 @@ def run_cycle(
         "SCREENER_GAINER_PERSISTENCE_STORE": str(state_dir / "gainer_persistence_v4.json"),
         "SCREENER_FORWARD_TRACKER_STORE": str(tracker),
         "SCREENER_FORWARD_TRACKER_JOURNAL": str(tracker_journal),
-        # The inherited scanner's own READY output is diagnostic only.  V4 RC1
+        # The inherited scanner's own READY output is diagnostic only. V4 RC1
         # paper READY ownership belongs to the generation-rearm cycle.
         "SPOT_V4_LEGACY_READY_DIAGNOSTIC_ONLY": "true",
     })
+    legacy_env_keys = legacy_runtime_env_keys(child_env)
+    if legacy_env_keys:
+        raise RuntimeError("V3335_ENV_DEPENDENCY_FORBIDDEN_KEYS:" + ",".join(legacy_env_keys))
 
     command = [
         str(python), str(scanner),
@@ -159,6 +172,7 @@ def run_cycle(
         "tracker_journal": str(tracker_journal),
         "legacy_ready_diagnostic_count": legacy_ready_count,
         "legacy_ready_used_by_v4": False,
+        "legacy_runtime_env_dependency": False,
     }
     append_jsonl(state_dir / "discovery_runs.jsonl", row)
 
@@ -169,6 +183,7 @@ def run_cycle(
         "paper_owner": PAPER_OWNER,
         "v3335_runtime_state_bootstrapped": False,
         "v3335_forward_tracker_consumed": False,
+        "v3335_env_path_dependency": False,
         "v4_tracker_owned": True,
         "live_order_change": LIVE_ORDER_CHANGE,
     }
@@ -181,6 +196,7 @@ def run_cycle(
             "tracker": str(tracker),
             "cutover_at": cutover.isoformat(),
             "legacy_ready_used_by_v4": False,
+            "v3335_env_path_dependency": False,
             "live_order_change": LIVE_ORDER_CHANGE,
         })
     return (0 if child_rc == 0 else 2), status
@@ -196,6 +212,7 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print("LEGACY_READY_USED_BY_V4=FALSE")
     print("V3335_RUNTIME_STATE_BOOTSTRAPPED=FALSE")
     print("V3335_FORWARD_TRACKER_CONSUMED=FALSE")
+    print("V3335_ENV_PATH_DEPENDENCY=FALSE")
     print("V4_TRACKER_OWNED=TRUE")
     print("PAPER_OWNER=TRUE")
     print("LIVE_ORDER_CHANGE=NO")
