@@ -1,3 +1,55 @@
+# Changelog
+
+## 2026-08-13 — Documentation governance baseline
+
+**Status: DOCUMENTATION / RELEASE GOVERNANCE**
+
+- Replaced the stale v3.3.35 README snapshot with the current V4 RC1 paper operational baseline.
+- Added `RELEASE_MANIFEST.md` for active runtime/strategy ownership, cutovers, safety and promotion state.
+- Added `docs/ARCHITECTURE.md` for the V4 discovery -> generation/rearm -> paper READY -> Telegram/settlement ownership model.
+- Added `docs/DOCUMENTATION_SYNC_POLICY.md`, modeled after the discipline used by `bottradefuture` and made mandatory for Spot.
+- Added `.github/pull_request_template.md` with `DOC_IMPACT`, documentation, safety, exact-SHA and deployment gates.
+- Added regression coverage that locks the current documentation baseline and Telegram status meanings.
+- Currentized storage, V4 upgrade, RC1 cutover and Telegram presentation documents.
+- From this point forward, every material code/config/script/runtime change must update `CHANGELOG.md` and synchronize all affected current-state/domain documentation in the same branch/PR before deployment.
+- `DOC_IMPACT=NONE` is not valid for code/config/script/runtime changes.
+
+## 2026-08-13 — V4 RC1.1 Telegram presentation-only hotfix
+
+**Status: ACTIVE PRESENTATION**
+
+- Runtime patch: `4.0.0-rc1.1-paper`.
+- Strategy remains `4.0.0-rc1-paper`.
+- Corrected the RC1 Telegram regression that introduced hard-coded `V4 RC1 ... / Generation / Version` debug-style user messages.
+- Restored the approved `INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1` contract.
+- Restored canonical topics: `🚀 PEMANTAUAN AWAL`, `🔥 SIAP ENTRY`, `⚙️ SISTEM`.
+- Restored WATCH/ARMED -> `HM_EARLY_WATCH` and READY -> `HM_SMC_CONFIRMED` routing through the canonical editable-message delivery path.
+- Added frozen-app import bootstrap so the RC1.1 wrapper can import its own `screener_v33` package from an isolated script context.
+- Added explicit user meanings for `🔵 MENUNGGU TRIGGER`, `🟠 MENUNGGU KONFIRMASI`, and `🔥 SIAP ENTRY #<SIGNAL_ID>`.
+- Validated before activation: targeted `16 passed`; full regression `709 passed`; prepare/preflight/presentation probe PASS.
+- Presentation cutover: `2026-08-13T09:53:46Z`.
+- Active frozen source SHA: `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+- Strategy cohort cutover remains `2026-08-13T08:08:14Z`.
+- Verified: `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`.
+
+## 2026-08-13 — V4 RC1 versioned paper strategy cutover
+
+**Status: ACTIVE PAPER**
+
+- Strategy version: `4.0.0-rc1-paper`.
+- Replaced v3.3.35 as the active Spot paper decision owner after the false-negative audit identified ARMED -> READY as the dominant observed bottleneck.
+- Promoted generation-scoped blocker ownership, fresh-generation rearm, stable lineage/generation/plan identities, fresh room recomputation, and immutable blocker snapshots into the next paper version.
+- Preserved the existing minimum room, risk/stop, SMC, CVD/freshness and anti-chase safety contracts.
+- V4-native discovery uses fresh V4 mutable state and does not consume v3.3.35 canonical READY for V4 qualification.
+- Recent V4 discoveries are eligible for the bounded V4 rearm universe without requiring legacy WATCH/ARMED admission.
+- Strategy cohort cutover: `2026-08-13T08:08:14Z`.
+- Original RC1 frozen source SHA: `d47a280ff2f196e0c8e609b0e9ff41094d381301`.
+- v3.3.35 new decision ownership, old Spot Telegram service and old Spot paper service were disabled after successful single-owner verification.
+- Live Binance orders remained disabled and hard-blocked.
+- Historical 42-symbol replay improved recall to 21 recovered candidates but produced 11 TP1-first / 10 stop-first (`52.381%`); this supported the next PAPER version, not live-money promotion.
+
+## Historical v3.3.x changelog
+
 # 3.3.35
 
 - Added bounded multi-source Spot leader rotation with source quotas and Pump-to-Main promotion precedence.
@@ -25,7 +77,7 @@
 - Added terminal-plan resurrection protection, post-stop cooldown, fresh-structure rearm, and signal generations.
 - Normalized READY artifacts to one flat canonical object with stable identity and TP fields.
 - Added Telegram family routing for WATCH, READY, EXECUTION, OUTCOME, INVALID, and SYSTEM.
-- Added current-window-only shadow reporting with MFE, MAE, and post-stop path classification.
+- Added current-window-only shadow reporting with MFE, MAE, and post-stop recovery classification.
 - Added non-destructive v3.3.32 → v3.3.33 state migration.
 
 # 3.3.32
@@ -58,8 +110,6 @@
 - Added v3.3.30 shadow collector fields and SMC outcome report.
 - Added six regressions; full suite is 246 tests.
 
-# Changelog
-
 ## 3.3.29
 
 - Added episode-level positive and negative controls for EDU, BEAMX, OPN, and STEEM.
@@ -70,7 +120,6 @@
 - Stabilized structural episode and plan IDs across scan timestamps.
 - Added persistent active-plan suppression and continuation production quarantine.
 - Added v3.3.29 shadow acceptance with lifecycle-store integration.
-
 
 ## 3.3.28
 
@@ -198,8 +247,7 @@
 - Added structural 4%/2R target selection.
 - Added Main `CONTINUATION_RECLAIM` lane with 5m trigger.
 - Added STOP_FIRST-then-target forensic proof.
-- Split cohort verdict into structural, target-first, and full-cohort
-  acceptance.
+- Split cohort verdict into structural, target-first, and full-cohort acceptance.
 
 ## 3.3.15
 
@@ -269,15 +317,13 @@
 - Added fresh 15M trigger and ticker revalidation.
 - Added canonical READY_SIGNAL output.
 - Added pre-entry invalidation and no-resurrection replay semantics.
-- Added thread-local HTTP sessions, shared cache locking, and global
-  request pacing.
+- Added thread-local HTTP sessions, shared cache locking, and global request pacing.
 
 ## 3.3.7
 
 - Fixed MIRA regression fixtures failing under Pandas 2.3.3 and
   NumPy 2.5.1 when deprecation warnings are treated as errors.
-- Replaced keyword `pd.Timedelta` construction with exact nanosecond
-  timestamp arithmetic.
+- Replaced keyword `pd.Timedelta` construction with exact nanosecond timestamp arithmetic.
 - Removed the same constructor pattern from runtime replay.
 - Added dependency lock file and compatibility regressions.
 
@@ -333,3 +379,7 @@
 - Added structural reference and first-event historical replay.
 - Made Pump Watch independent and corrected score maximum to 23.
 - Added explicit logging, JSON output, and unit tests.
+
+## Documentation rule from this point forward
+
+Any material Spot PR changing scanner selection, WATCH/ARMED/READY eligibility, generation/rearm semantics, risk, room, TP/SL, lifecycle, Telegram presentation, runtime topology, cutovers, or promotion state must update `CHANGELOG.md`, evaluate/update `README.md` and `RELEASE_MANIFEST.md`, and synchronize the affected domain documentation in the same branch/PR before deployment. See `docs/DOCUMENTATION_SYNC_POLICY.md`.
