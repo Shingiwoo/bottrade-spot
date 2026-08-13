@@ -6,7 +6,8 @@ Development branch only.
 
 ```text
 TARGET_VERSION=4.0.0
-CURRENT_DEV_VERSION=4.0.0-dev.1
+CURRENT_DEV_VERSION=4.0.0-dev.2
+ARCHITECTURE_VERSION=SPOT_V4_GENERATION_SCOPED_REARM_V2
 EXECUTION_EFFECT=NONE
 CANONICAL_V3335_CHANGED=NO
 FINAL_VERSION_PROMOTION=HOLD
@@ -18,13 +19,14 @@ cohort, paper-lifecycle and regression gates in this document pass.
 ## Source-of-truth
 
 V4 development starts from the validated Spot v3.3.35 runtime-sync baseline plus
-the V6 continuation research lineage.  Futures R3.4.1 is a design/evidence
+the V6 continuation research lineage. Futures R3.4.1 is a design/evidence
 reference only; Futures-specific leverage, funding, SHORT execution and live-order
 behavior are not copied into Spot.
 
 ## P0 — Promotion / re-arm architecture
 
-Implemented in `screener_v33/spot_v4/contracts.py`.
+Implemented in `screener_v33/spot_v4/contracts.py` and extended by
+`screener_v33/spot_v4/generation_rearm_v2.py`.
 
 Contracts:
 
@@ -32,13 +34,23 @@ Contracts:
 - stable `generation_id` for each fresh structural impulse;
 - mutable `plan_snapshot_id` separated from generation identity;
 - terminal outcome does not blacklist the symbol;
-- post-terminal second-impulse state machine;
+- blocked non-terminal generation does not permanently blacklist the lineage;
+- immutable blocker snapshots are scoped by generation and stage;
+- post-terminal and post-block fresh-generation recovery paths;
 - continuation acceptance proxy using fresh trigger + structural pullback/HL +
   EMA13 hold >=4 closed bars on 5M or 15M + contracting opposing volume;
-- room, geometry, stop-safety and late-chase revalidation remain mandatory;
+- fresh room geometry is recomputed for each new generation while the minimum
+  room remains 4%;
+- current CVD divergence remains a confirmation blocker until current-generation
+  recovery or buy-volume acceleration + fresh price acceptance is confirmed;
+- room, geometry, stop-safety, SMC, data freshness and late-chase revalidation
+  remain mandatory;
 - READY is separated from exact paper executability;
 - blocker-group attribution;
 - one effective active generation per family while preserving historical rows.
+
+A fully qualified recovery result is only `V4_READY_CANDIDATE_SHADOW`. It cannot
+create canonical `READY_SIGNAL`.
 
 The following are unchanged during shadow validation:
 
@@ -49,6 +61,27 @@ The following are unchanged during shadow validation:
 - canonical READY ownership;
 - Telegram READY ownership;
 - paper executor.
+
+## P0.5 — False-negative denominator / observability
+
+Implemented in `scripts/spot_v4_false_negative_cohort_audit_v1.py`.
+
+The completed v3.3.35 168h forward journal demonstrated that a mutable
+`latest_primary_blocker` is not reliable historical attribution. V4 therefore
+uses append-only blocker snapshots and measures lifecycle progress against the
+first +4% forward milestone using a unique-symbol denominator.
+
+Audit classes:
+
+```text
+READY_BEFORE_4
+ARMED_BEFORE_4_MISSED_READY
+WATCH_BEFORE_4_NO_ARMED
+DISCOVERY_BEFORE_4_NO_WATCH
+LATE_OR_MISSED_DISCOVERY
+```
+
+The auditor is read-only, standard-library only, and does not alter production.
 
 ## P1 — Recall / movement intelligence
 
@@ -85,7 +118,7 @@ Contracts:
 
 ## P3 — Lifecycle / profit-lock research
 
-Implemented in `screener_v33/spot_v4/lifecycle.py`.
+Implemented in `screener_v33/spot_v4/lifecycle.py` and `lifecycle_v2.py`.
 
 Contracts:
 
@@ -103,9 +136,18 @@ Contracts:
 Passing the P3 gate creates only a candidate for separate paper-shadow promotion.
 It never changes the executor automatically.
 
+## P4 — Forward shadow
+
+P4 remains the genuinely forward evidence collector. Dev.2 does not mutate the
+existing canonical v3.3.35 READY feed. Generation-recovery candidates must first
+be validated by replay and then added to a separate forward-frozen shadow cohort
+before any canonical integration is considered.
+
+Existing P4 cutover state, frozen snapshots and settlements must not be reset.
+
 ## Acceptance targets
 
-Current V6/R5 baseline:
+Historical V6/R5 baseline:
 
 ```text
 HIGH_MOVER_CONTROLS=12
@@ -116,12 +158,24 @@ STOP_FIRST=7
 CANONICAL_TP1_RATE=53.33%
 ```
 
-Minimum V4 promotion targets:
+Completed v3.3.35 168h operational acceptance:
 
 ```text
-READY_SYMBOL_COVERAGE >= 7/12
-CANONICAL_TP1_RATE   >= 60%
-TARGET_QUALITY_GOAL   65-70%
+RUN_COUNT=489
+VALID_RUN_COUNT=489
+CANONICAL_READY=4
+OPERATIONAL_ACCEPTANCE=PASS
+QUALITY_EVIDENCE=INSUFFICIENT_SAMPLE
+```
+
+Minimum V4 promotion targets remain:
+
+```text
+READY_SYMBOL_COVERAGE >= 7/12 on the historical control replay
+FORWARD_FINALIZED     >= 50 genuinely forward/scored trades
+FORWARD_NET_WIN_RATE  >= 65%
+FORWARD_PROFIT_FACTOR >= 2.0
+NET_COMPARISON        > current/reference management
 RISK_POLICY_CHANGE    NO
 ROOM_POLICY_CHANGE    NO
 SMC_RELAXATION        NO
@@ -138,19 +192,23 @@ The canonical version may be promoted to `4.0.0` only after all of the following
 2. all targeted V4 tests PASS with DeprecationWarning treated as error;
 3. full repository regression PASS;
 4. 12-symbol high-mover replay completed with documented baseline comparison;
-5. zero-READY generations receive blocker attribution;
-6. second-impulse re-arm improves coverage without dropping canonical TP1 rate
-   below the promotion floor;
-7. adaptive target model has no canonical target mutation during research;
-8. lifecycle/profit-lock evidence is forward-frozen before entry;
-9. no historical fixture is counted as forward promotion evidence;
-10. paper executor remains unchanged until a separate executor promotion review;
-11. current 168h v3.3.35 acceptance evidence is preserved while V4 remains
-    shadow-only;
-12. after canonical V4 integration, a new acceptance clock is started because
+5. completed 168h false-negative denominator is reproducibly audited;
+6. zero-READY/fresh-generation candidates receive immutable blocker attribution;
+7. blocked-generation re-arm improves coverage without lowering safety gates;
+8. fresh room recomputation preserves the 4% minimum;
+9. second-impulse re-arm improves coverage without dropping precision below the
+   promotion floor;
+10. adaptive target model has no canonical target mutation during research;
+11. lifecycle/profit-lock evidence is forward-frozen before entry;
+12. no historical fixture is counted as forward promotion evidence;
+13. >=50 genuinely forward finalized/scored candidate trades satisfy >=65% net
+    win rate, PF >=2.0 and positive net comparison;
+14. paper executor remains unchanged until a separate executor promotion review;
+15. frozen v3.3.35 acceptance/P4 evidence remains preserved;
+16. after canonical V4 integration, a new acceptance clock is started because
     core execution semantics have changed.
 
 ## Rollback
 
-Until final promotion, rollback is simply checkout of the validated v3.3.35
-source-of-truth commit.  V4 files are additive and have no execution effect.
+Until final promotion, rollback is checkout of the validated v3.3.35
+source-of-truth commit. V4 files remain additive and have no execution effect.
