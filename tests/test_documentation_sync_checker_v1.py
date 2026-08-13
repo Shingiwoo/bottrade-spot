@@ -71,3 +71,12 @@ def test_storage_script_requires_storage_policy():
     assert "README.md" in required
     assert "RELEASE_MANIFEST.md" in required
     assert "docs/SPOT_STORAGE_LAYOUT_V1.md" in required
+
+
+def test_pull_request_workflow_runs_fail_closed_checker():
+    workflow = (ROOT / ".github" / "workflows" / "documentation-sync.yml").read_text(encoding="utf-8")
+    assert "pull_request:" in workflow
+    assert "fetch-depth: 0" in workflow
+    assert "scripts/check_documentation_sync_v1.py" in workflow
+    assert "github.event.pull_request.base.sha" in workflow
+    assert "github.event.pull_request.head.sha" in workflow
