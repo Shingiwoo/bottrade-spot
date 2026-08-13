@@ -90,6 +90,42 @@ Rules:
 
 If no existing domain document fits a material change, create one instead of leaving the behavior documented only in chat or commit messages.
 
+## Automated enforcement
+
+The repository includes a fail-closed checker:
+
+```text
+scripts/check_documentation_sync_v1.py
+```
+
+and PR workflow:
+
+```text
+.github/workflows/documentation-sync.yml
+```
+
+The checker evaluates the Git diff and requires documentation by change domain. At minimum every material code/config/test/script change requires `CHANGELOG.md`. V4, Telegram, cutover/runtime and storage changes require additional current-state/domain documents.
+
+Local usage:
+
+```bash
+python scripts/check_documentation_sync_v1.py \
+  --base <base-sha-or-ref> \
+  --head <head-sha-or-ref>
+```
+
+Expected success:
+
+```text
+SPOT_DOCUMENTATION_SYNC_CHECK_V1
+MATERIAL_CHANGE=TRUE
+DOCUMENTATION_SYNC=PASS
+```
+
+A missing required document produces `DOCUMENTATION_SYNC=FAIL` and a non-zero exit code.
+
+The automated checker is a minimum mechanical gate. Passing it does not replace reviewer responsibility to verify that the documentation is factually correct and complete.
+
 ## Changelog entry requirements
 
 A material entry must state:
@@ -171,13 +207,14 @@ Before a material Spot change is treated as deploy-ready:
 11. exact Git SHA is recorded;
 12. deployment uses the reviewed exact SHA, not a blind `git pull`;
 13. post-cutover verifier output is recorded for runtime ownership changes;
-14. documentation-impact declaration is present.
+14. documentation-impact declaration is present;
+15. `scripts/check_documentation_sync_v1.py` passes for the reviewed diff.
 
 If any required item is unresolved, the change is not deploy-ready.
 
 ## PR template requirement
 
-The repository PR template must include documentation-impact and safety checkboxes. Reviewers should reject a material change whose documentation section is incomplete even when tests pass.
+The repository PR template must include documentation-impact, documentation-sync checker, safety, exact-SHA and deployment checkboxes. Reviewers should reject a material change whose documentation section is incomplete even when tests pass.
 
 ## Responsibility going forward
 
