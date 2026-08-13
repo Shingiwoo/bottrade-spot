@@ -85,7 +85,9 @@ The auditor is read-only, standard-library only, and does not alter production.
 
 ## P0.6 — ARMED-miss generation re-arm replay
 
-Implemented in `scripts/spot_v4_armed_miss_generation_rearm_replay_v1.py`.
+Implemented in `scripts/spot_v4_armed_miss_generation_rearm_replay_v1.py` with
+runtime/Git package bootstrap launcher
+`scripts/spot_v4_armed_miss_generation_rearm_replay_v1_r1.py`.
 
 This replay consumes the fixed `ARMED_BEFORE_4_MISSED_READY` denominator from the
 completed 168h audit. For each symbol it anchors at the already-observed ARMED
@@ -118,6 +120,50 @@ records an explicit compatibility adapter that maps this open-room condition to
 the existing 4% minimum boundary for the V2 contract. This does not reduce the
 room threshold and is surfaced in report metadata. Exact historical CVD
 reconstruction is also not claimed.
+
+Completed 42-symbol replay result:
+
+```text
+INPUT_ARMED_MISS_SYMBOL_COUNT=42
+BASELINE_RECOVERED_READY_SYMBOL_COUNT=0
+V4_RECOVERED_SYMBOL_COUNT=21
+V4_NO_RECOVERY_SYMBOL_COUNT=21
+V4_CANDIDATE_BEFORE_FIRST_4_COUNT=6
+V4_CANDIDATE_AFTER_FIRST_4_COUNT=15
+V4_RESOLVED_TP1_STOP_COUNT=21
+V4_TP1_FIRST_COUNT=11
+V4_STOP_FIRST_COUNT=10
+V4_CANONICAL_TP1_RATE_PCT=52.381
+SEMANTIC_MISMATCH_GENERATION_COUNT=0
+FRAME_ERROR_COUNT=0
+HISTORICAL_COMPARISON_VERDICT=RECALL_IMPROVED_BUT_PRECISION_REJECTS_PROMOTION
+PRODUCTION_GATE_CHANGE=NO
+```
+
+Interpretation: generation-scoped recovery materially improves recall (0 -> 21
+symbols) with no semantic mismatch or frame error, but the primary historical
+precision remains below the 60% research floor. The replay therefore rejects
+promotion. The next task is precision attribution, not additional gate
+relaxation.
+
+## P0.7 — ARMED-miss precision diagnostics
+
+Implemented in `scripts/spot_v4_armed_miss_replay_diagnostics_v1.py`.
+
+The diagnostics consume the fixed replay result without rerunning Binance. They
+preserve the source replay's earliest-candidate selection and decompose outcomes
+by candidate-time features:
+
+- delay from the already-observed ARMED anchor;
+- fresh-generation number;
+- maximum EMA13 hold depth;
+- explicit room versus open-room compatibility semantics;
+- candidate time relative to first +4% as a hindsight-only diagnostic.
+
+A predefined ex-ante rule sweep is emitted only as exploratory same-cohort
+research. It is not independent validation and cannot be promoted directly.
+The +4% relative-time grouping is explicitly forbidden as a production rule
+because the future milestone is not knowable at candidate time.
 
 ## P1 — Recall / movement intelligence
 
@@ -247,14 +293,17 @@ The canonical version may be promoted to `4.0.0` only after all of the following
 9. fresh room recomputation preserves the 4% minimum;
 10. second-impulse re-arm improves coverage without dropping precision below the
     historical research floor;
-11. adaptive target model has no canonical target mutation during research;
-12. lifecycle/profit-lock evidence is forward-frozen before entry;
-13. no historical fixture is counted as forward promotion evidence;
-14. >=50 genuinely forward finalized/scored candidate trades satisfy >=65% net
+11. candidate-time precision diagnostics identify any proposed additional rule
+    using ex-ante fields only, and the proposal is validated on independent
+    forward evidence before promotion;
+12. adaptive target model has no canonical target mutation during research;
+13. lifecycle/profit-lock evidence is forward-frozen before entry;
+14. no historical fixture is counted as forward promotion evidence;
+15. >=50 genuinely forward finalized/scored candidate trades satisfy >=65% net
     win rate, PF >=2.0 and positive net comparison;
-15. paper executor remains unchanged until a separate executor promotion review;
-16. frozen v3.3.35 acceptance/P4 evidence remains preserved;
-17. after canonical V4 integration, a new acceptance clock is started because
+16. paper executor remains unchanged until a separate executor promotion review;
+17. frozen v3.3.35 acceptance/P4 evidence remains preserved;
+18. after canonical V4 integration, a new acceptance clock is started because
     core execution semantics have changed.
 
 ## Rollback
