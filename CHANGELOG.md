@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-08-13 — Documentation checker Python 3.14 test-loader compatibility
+
+**Status: HISTORICAL — GOVERNANCE TOOLING FIX**
+
+- Fixed the documentation-sync checker test harness under Python 3.14 when loading `scripts/check_documentation_sync_v1.py` through `importlib.util`.
+- Registered the dynamically-created module in `sys.modules` before `exec_module()`, matching normal Python import semantics so `dataclasses` can resolve postponed annotations safely.
+- This changes test/tooling compatibility only; active Spot runtime, strategy semantics, cohort ownership, Telegram presentation, paper settlement, and live-order safety are unchanged.
+- `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`.
+
 ## 2026-08-13 — Documentation governance baseline
 
 **Status: DOCUMENTATION / RELEASE GOVERNANCE**
@@ -229,7 +238,7 @@
 - Limited pending classification to `PENDING_INCOMPLETE_WINDOW`.
 - Fixed validator and historical-summary accounting.
 - Added terminal-success and terminal-failure regression tests.
-- Preserved all v3.3.17 trading behavior.
+- Preserved all v3.3.17 trading behavior unchanged.
 
 ## 3.3.17
 
