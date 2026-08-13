@@ -18,7 +18,7 @@ def test_rc1_1_manager_preserves_strategy_and_cohort_and_fixed_storage():
         'BACKUP_DIR="/mnt/spot/backup/config"',
         'STAGE_DIR="/mnt/spot/ext/tmp"',
         'cp -a "$OLD_RUNTIME/CUTOVER_AT" "$NEW_RUNTIME/CUTOVER_AT"',
-        '"cohort_reset":False',
+        "'cohort_reset':False",
         "'strategy_semantics_changed':False",
         'LIVE_ORDER_CHANGE=NO',
     ):
@@ -33,9 +33,10 @@ def test_rc1_1_manager_removes_old_cron_before_copying_cohort_state():
     assert '# BEGIN SPOT_V4_RC1_PAPER_REARM' in src
     assert '# BEGIN SPOT_V4_RC1_1_NATIVE_DISCOVERY' in src
     assert '# BEGIN SPOT_V4_RC1_1_PAPER_REARM' in src
-    assert src.index('crontab "$paused"') < src.index('wait_old_jobs_clear')
-    assert src.index('wait_old_jobs_clear') < src.index('copy_cohort_state')
-    assert 'OLD_RC1_RUNTIME_MODIFIED=FALSE' in src
+    cutover = src.split("cutover() {", 1)[1]
+    assert cutover.index('crontab "$paused"') < cutover.index('wait_old_jobs_clear')
+    assert cutover.index('wait_old_jobs_clear') < cutover.index('copy_cohort_state')
+    assert 'OLD_RC1_RUNTIME_MODIFIED=FALSE' in cutover
 
 
 def test_rc1_1_forces_presentation_refresh_only_in_new_runtime_copy():
