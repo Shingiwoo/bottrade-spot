@@ -1,34 +1,36 @@
 from __future__ import annotations
 
-"""SPOT V4 research/shadow architecture.
+"""SPOT V4 versioned paper architecture.
 
-The package is intentionally non-executing while V4 acceptance is in progress.
-Canonical v3.3.35 READY ownership, risk/room/SMC/anti-chase thresholds and paper
-execution remain unchanged until a separate promotion commit is validated.
+V4 was developed from the v3.3.35 false-negative evidence, especially the
+ARMED -> READY bottleneck.  Generation-scoped rearm, fresh room recomputation,
+immutable blocker snapshots, stable lineage/generation/plan identity, adaptive
+targets and forward pre-entry freeze were validated before this RC cohort.
 
-Dev.2 adds generation-scoped recovery: a blocker invalidates one trade-plan
-generation rather than permanently poisoning the macro lineage. A fresh
-generation must still revalidate structure, EMA13 hold, trigger, room >=4%,
-stop/risk, SMC, anti-chase, data freshness and current CVD confirmation before it
-can become a shadow READY candidate.
+4.0.0-rc1-paper changes the operational ownership model.  v3.3.35 is retained
+as historical baseline/rollback evidence, but no longer supplies mutable state,
+READY decisions, blockers or the forward high-mover tracker to the active V4
+paper cohort.  V4 runs a fresh, version-owned discovery state and the validated
+generation-rearm engine is the canonical READY owner for paper evaluation.
 
-Dev.3 adds the fixed-denominator ARMED-before-4 replay used to measure whether
-that recovery architecture improves historical high-mover recall without
-selecting candidates by future outcome.
+The inherited discovery implementation is intentionally retained where evidence
+did not show it to be the dominant defect; its state and journal are nevertheless
+new V4-owned state.  Legacy/core READY rows emitted by that inherited discovery
+cycle are diagnostic only and are not consumed by V4 READY qualification.
 
-Dev.4 adds point-in-time ex-ante feature enrichment and richer precision
-attribution for the fixed earliest-candidate cohort. Same-cohort rule sweeps
-remain exploratory and are not promoted.
-
-Dev.5 moves the already-validated V4 generation/rearm architecture into a
-forward-only live challenger stream. v3.3.35 remains production/control and is
-used only as the symbol-discovery feed; v3 READY/blockers are not inherited by
-V4 qualification. Fresh V4 candidates are frozen pre-outcome into a separate
-ledger and settled independently.
+Live Binance order execution remains blocked.  Risk caps, room >=4%, SMC,
+anti-chase and current-generation safety revalidation are not relaxed by this
+paper-owner cutover.
 """
 
-DEV_VERSION = "4.0.0-dev.5"
-ARCHITECTURE_VERSION = "SPOT_V4_LIVE_REARM_SHADOW_V1"
-EXECUTION_EFFECT = "NONE"
+DEV_VERSION = "4.0.0-rc1-paper"
+ARCHITECTURE_VERSION = "SPOT_V4_RC1_VERSIONED_PAPER_OWNER_V1"
+EXECUTION_EFFECT = "PAPER_ONLY"
+LIVE_ORDER_EFFECT = "NONE"
 
-__all__ = ["DEV_VERSION", "ARCHITECTURE_VERSION", "EXECUTION_EFFECT"]
+__all__ = [
+    "DEV_VERSION",
+    "ARCHITECTURE_VERSION",
+    "EXECUTION_EFFECT",
+    "LIVE_ORDER_EFFECT",
+]
