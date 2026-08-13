@@ -3,15 +3,15 @@ from __future__ import annotations
 
 """SPOT V4.0.0-rc1 paper READY owner.
 
-The V4-owned discovery journal is the only symbol source.  This wrapper reuses
+The V4-owned discovery journal is the only symbol source. This wrapper reuses
 the already-regressed V4 live generation-rearm engine, but changes its ownership
 contract from challenger shadow to the active V4 paper cohort:
 
 * no v3.3.35 runtime tracker or mutable state is consumed;
 * generation-scoped rearm and fresh room/risk/SMC/anti-chase revalidation stay
   unchanged;
-* a qualified V4 generation becomes the canonical READY of the V4 *paper*
-  cohort, is frozen before outcome evidence, and is settled by the V4 ledger;
+* a qualified V4 generation becomes the canonical READY of the V4 paper cohort,
+  is frozen before outcome evidence, and is settled by the V4 paper ledger;
 * live Binance order eligibility remains false.
 """
 
@@ -21,7 +21,6 @@ import fcntl
 import hashlib
 import importlib.util
 import json
-import os
 from pathlib import Path
 import sys
 from typing import Any, Mapping
@@ -53,8 +52,8 @@ def signal_id(symbol: str, generation_id: str, ready_at: Any) -> str:
 def patch_live_module(live: Any) -> None:
     """Turn the validated shadow engine into the V4 RC1 paper owner.
 
-    Qualification math is not patched.  Only provenance/ownership/Telegram
-    presentation is changed.
+    Qualification math is not patched. Only provenance, ownership and Telegram
+    presentation are changed.
     """
     live.MODEL = MODEL
     live.EXECUTION_EFFECT = EXECUTION_EFFECT
@@ -141,8 +140,12 @@ def load_live_engine(git_root: Path):
 
 
 def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -> dict[str, Any]:
+    """Rewrite shadow-era status semantics into the active RC1 paper contract."""
     out = dict(status)
     safety = dict(out.get("safety") or {})
+    # Remove shadow-era ownership statements that are no longer true for RC1.
+    safety.pop("canonical_ready_changed", None)
+    safety.pop("paper_executor_changed", None)
     safety.update({
         "v3335_canonical_ready_used_for_v4_qualification": False,
         "v3335_blocker_used_for_v4_qualification": False,
@@ -150,6 +153,7 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "v3335_runtime_dependency": False,
         "v4_native_discovery_owned": True,
         "v4_paper_canonical_ready_owner": True,
+        "v4_paper_ledger_owned": True,
         "v4_generation_rearm_enabled": True,
         "live_order_enabled": False,
         "live_order_change": False,
@@ -159,11 +163,14 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "anti_chase_policy_changed": False,
         "stale_candidate_backfill_allowed": False,
     })
+    out.pop("read_only", None)
     out.update({
         "model": MODEL,
         "version": VERSION,
         "schema_version": SCHEMA_VERSION,
         "execution_effect": EXECUTION_EFFECT,
+        "market_data_access": "PUBLIC_READ_ONLY",
+        "paper_state_writes": True,
         "paper_owner": True,
         "live_order_change": "NO",
         "discovery_source_policy": DISCOVERY_POLICY,
@@ -226,11 +233,15 @@ def print_compact(status: Mapping[str, Any]) -> None:
     telegram = status.get("telegram") if isinstance(status.get("telegram"), Mapping) else {}
     print(MODEL)
     print(f"VERSION={VERSION}")
+    print("EXECUTION_EFFECT=PAPER_ONLY")
+    print("MARKET_DATA_ACCESS=PUBLIC_READ_ONLY")
+    print("PAPER_STATE_WRITES=TRUE")
     print("PAPER_OWNER=TRUE")
     print("V3335_RUNTIME_DEPENDENCY=FALSE")
     print("V3335_CANONICAL_READY_USED_FOR_V4_QUALIFICATION=FALSE")
     print("V4_NATIVE_DISCOVERY_OWNED=TRUE")
     print("V4_PAPER_CANONICAL_READY_OWNER=TRUE")
+    print("V4_PAPER_LEDGER_OWNED=TRUE")
     print("V4_GENERATION_REARM_ENABLED=TRUE")
     print(f"CUTOVER_AT={status.get('cutover_at')}")
     print(f"LIVE_UNIVERSE_COUNT={status.get('live_universe_count', 0)}")
