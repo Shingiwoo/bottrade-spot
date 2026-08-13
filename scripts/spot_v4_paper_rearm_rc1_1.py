@@ -21,6 +21,12 @@ DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 ROOT = Path(__file__).resolve().parents[1]
 BASE_PATH = ROOT / "scripts" / "spot_v4_paper_rearm_rc1.py"
 
+# Direct execution sets sys.path[0] to <app>/scripts, not <app>.  RC1.1 must be
+# self-contained inside the frozen app snapshot, so bootstrap the package root
+# explicitly before importing screener_v33.  Do not rely on pytest/cwd/PYTHONPATH.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 
 def _load(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
