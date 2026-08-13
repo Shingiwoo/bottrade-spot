@@ -105,7 +105,11 @@ def run_cycle(
         raise RuntimeError("CYCLE_BEFORE_CUTOVER")
 
     scanner = git_root / "coin_screener_v3_3.py"
-    python = (python_path or runtime_root / ".venv" / "bin" / "python").resolve()
+    # Do not call Path.resolve() on a virtualenv interpreter. On Linux the
+    # venv's bin/python is normally a symlink to /usr/bin/python3; resolving it
+    # before exec bypasses pyvenv.cfg and therefore the venv site-packages.
+    # Keep the absolute venv path while preserving the symlink itself.
+    python = (python_path or runtime_root / ".venv" / "bin" / "python").absolute()
     if not scanner.is_file():
         raise RuntimeError(f"V4_SCANNER_NOT_FOUND:{scanner}")
     if not python.is_file():
@@ -177,6 +181,8 @@ def run_cycle(
         "completed_at": completed_at.isoformat(),
         "cutover_at": cutover.isoformat(),
         "exit_code": child_rc,
+        "python_executable": str(python),
+        "python_symlink_preserved": python.is_symlink(),
         "output_dir": str(output_dir),
         "log_path": str(log_path),
         "tracker": str(tracker),
@@ -206,6 +212,7 @@ def run_cycle(
             "last_success_at": completed_at.isoformat(),
             "tracker": str(tracker),
             "cutover_at": cutover.isoformat(),
+            "python_executable": str(python),
             "legacy_ready_used_by_v4": False,
             "v3335_env_path_dependency": False,
             "live_order_change": LIVE_ORDER_CHANGE,
@@ -218,6 +225,8 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print(f"VERSION={VERSION}")
     print(f"CYCLE_STATUS={status.get('cycle_status')}")
     print(f"CUTOVER_AT={status.get('cutover_at')}")
+    print(f"PYTHON_EXECUTABLE={status.get('python_executable')}")
+    print(f"PYTHON_SYMLINK_PRESERVED={str(bool(status.get('python_symlink_preserved'))).upper()}")
     print(f"TRACKER={status.get('tracker')}")
     print(f"LEGACY_READY_DIAGNOSTIC_COUNT={status.get('legacy_ready_diagnostic_count', 0)}")
     print("LEGACY_READY_USED_BY_V4=FALSE")
