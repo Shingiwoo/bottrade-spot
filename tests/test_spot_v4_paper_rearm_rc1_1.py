@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+
+
+def load_script():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_paper_rearm_rc1_1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_paper_rearm_rc1_1_tested", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def fake_live():
+    def feed(**kwargs):
+        return {
+            "symbol": kwargs["symbol"],
+            "generation_id": kwargs["generation_id"],
+            "ready_at": kwargs["accepted_at"],
+            "trigger_at": kwargs["accepted_at"],
+            "status": "V4_SHADOW_READY",
+            "canonical_ready": False,
+        }
+
+    return SimpleNamespace(
+        MODEL="OLD",
+        EXECUTION_EFFECT="NONE",
+        DISCOVERY_SOURCE_POLICY="OLD",
+        _generation_feed_record=feed,
+        _format_alert=lambda event: "old debug formatter",
+        send_stage_events=lambda events: {"sent": 0},
+        atomic_json=lambda path, payload: None,
+        ts=lambda value: value,
+        fnum=lambda value: float(value) if value is not None else None,
+        discovery_anchor=lambda observation, cutover: cutover,
+    )
+
+
+def test_rc1_1_is_presentation_patch_not_strategy_version_change():
+    mod = load_script()
+    assert mod.RUNTIME_PATCH_VERSION == "4.0.0-rc1.1-paper"
+    assert mod.STRATEGY_VERSION == "4.0.0-rc1-paper"
+    assert mod.BASE.VERSION == "4.0.0-rc1-paper"
+    assert str(mod.DEFAULT_RUNTIME_ROOT) == "/home/coin_screener_v4_0_0_rc1_1"
+
+
+def test_rc1_1_patch_replaces_debug_formatter_and_delivery_only(monkeypatch):
+    mod = load_script()
+    live = fake_live()
+    monkeypatch.setattr(mod, "_ORIGINAL_PATCH_LIVE_MODULE", lambda target: None)
+    monkeypatch.setattr(mod.PRESENTATION, "load_observations", lambda root: {
+        "TUTUSDT": {
+            "symbol": "TUTUSDT",
+            "checkpoint_price": 0.02879,
+            "last_price": 0.02931,
+            "last_forward_return_pct": 1.8,
+            "checkpoint_change_24h_pct": 4.2,
+            "checkpoint_quote_volume_usdt": 2_000_000,
+            "first_discovered_at": "2026-08-13T08:10:00+00:00",
+        }
+    })
+    captured = {}
+    monkeypatch.setattr(
+        mod.PRESENTATION,
+        "deliver_stage_events",
+        lambda events, **kwargs: (captured.update(kwargs) or {"sent": 1, "presentation_contract": mod.PRESENTATION.PRESENTATION_CONTRACT}),
+    )
+    mod.patch_live_module(live)
+    text = live._format_alert({"state": "V4_ARMED", "symbol": "TUTUSDT", "generation_id": "GEN-2"})
+    assert text.startswith("🚀 PEMANTAUAN AWAL")
+    assert "V4 RC1 ARMED" not in text
+    assert "Generation:" not in text
+    result = live.send_stage_events([{"state": "V4_ARMED", "symbol": "TUTUSDT"}])
+    assert result["sent"] == 1
+    assert captured["signal_id_factory"] is mod.BASE.signal_id
+
+
+def test_source_contains_no_new_user_facing_rc1_debug_template():
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_paper_rearm_rc1_1.py").read_text(encoding="utf-8")
+    for forbidden in (
+        "V4 RC1 PEMANTAUAN",
+        "V4 RC1 ARMED",
+        "V4 RC1 PAPER READY",
+        "paper signal owner aktif",
+        "Generation:",
+    ):
+        assert forbidden not in src
