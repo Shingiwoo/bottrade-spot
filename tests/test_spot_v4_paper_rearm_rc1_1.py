@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 
 
@@ -99,3 +101,27 @@ def test_rc1_1_bootstraps_frozen_app_root_before_package_import():
     assert package_import in src
     assert src.index(bootstrap) < src.index(base_load)
     assert src.index(bootstrap) < src.index(package_import)
+
+
+def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_paper_rearm_rc1_1.py"
+    code = "\n".join([
+        "import importlib.util",
+        f"path = {str(script)!r}",
+        "spec = importlib.util.spec_from_file_location('rc1_1_isolated_probe', path)",
+        "assert spec and spec.loader",
+        "module = importlib.util.module_from_spec(spec)",
+        "spec.loader.exec_module(module)",
+        "print('RC1_1_ISOLATED_IMPORT=PASS')",
+        "print('PRESENTATION_CONTRACT=' + module.PRESENTATION.PRESENTATION_CONTRACT)",
+    ])
+    completed = subprocess.run(
+        [sys.executable, "-I", "-c", code],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "RC1_1_ISOLATED_IMPORT=PASS" in completed.stdout
+    assert "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1" in completed.stdout
