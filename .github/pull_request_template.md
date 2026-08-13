@@ -17,6 +17,7 @@ For `DOC_IMPACT=MATERIAL`:
 - [ ] affected domain docs under `docs/` updated
 - [ ] cutover/provenance chronology documented when applicable
 - [ ] active vs shadow/research vs hold/historical status is explicit
+- [ ] `scripts/check_documentation_sync_v1.py` passes for this diff
 
 A code/config/script/runtime change may not use `DOC_IMPACT=NONE`.
 
@@ -54,6 +55,7 @@ Record exact source SHA and actual test results:
 
 ```text
 SOURCE_GIT_SHA=
+DOC_SYNC_CHECK=
 TARGETED_TESTS=
 FULL_REGRESSION=
 PREFLIGHT=
@@ -72,6 +74,6 @@ Do not describe software PASS as proof of trading profitability.
 
 ## Reviewer gate
 
-A material change is not deploy-ready until implementation, tests, documentation, exact SHA, and applicable operational verification are complete.
+A material change is not deploy-ready until implementation, tests, documentation, exact SHA, documentation-sync check, and applicable operational verification are complete.
 
 See `docs/DOCUMENTATION_SYNC_POLICY.md`.
