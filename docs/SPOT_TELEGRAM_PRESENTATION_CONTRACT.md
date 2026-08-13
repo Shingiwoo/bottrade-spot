@@ -129,6 +129,20 @@ The strategy cohort and qualification semantics stay RC1.  The patch restores
 this document's canonical Telegram contract and routes WATCH/ARMED to
 `HM_EARLY_WATCH` and READY to `HM_SMC_CONFIRMED`.
 
+### Frozen-app import bootstrap invariant
+
+Versioned runtime wrappers are executed directly from the frozen app snapshot,
+for example `.../app/scripts/spot_v4_paper_rearm_rc1_1.py`.  Direct Python script
+execution puts the `scripts/` directory on `sys.path`, not the frozen app root.
+Therefore any wrapper importing `screener_v33` must explicitly bootstrap its own
+frozen app root before package imports.  It must not depend on pytest, current
+working directory, inherited `PYTHONPATH`, or the mutable Git workspace.
+
+RC1.1 preflight must fail closed if this invariant is broken.  The 2026-08-13
+preflight exposed this exact failure as `ModuleNotFoundError: No module named
+'screener_v33'`; the wrapper bootstrap and regression test are part of this
+hotfix contract.
+
 ## Mandatory release gate for future Spot versions
 
 Every versioned Spot cutover must verify all of the following before activation:
@@ -140,5 +154,6 @@ Every versioned Spot cutover must verify all of the following before activation:
 5. READY renders `🔥 SIAP ENTRY #...` and is routed only as READY.
 6. Internal version/generation/debug text does not leak into the user trading topic.
 7. A presentation-only patch does not change risk, room, SMC, anti-chase, READY qualification, paper settlement, or live-order safety.
+8. Every frozen-app wrapper can import its own `screener_v33` package without relying on external `PYTHONPATH` or the Git workspace.
 
 Source and tests are authoritative together with this document.  A release is not complete when code changes but the corresponding contract documentation and regression tests are not updated.
