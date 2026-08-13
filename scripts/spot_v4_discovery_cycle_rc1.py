@@ -12,7 +12,7 @@ signal source.
 """
 
 import argparse
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -80,7 +80,7 @@ def run_cycle(
     runtime_root = runtime_root.resolve()
     cutover = read_cutover(runtime_root)
     now = observed_at or datetime.now(UTC)
-    if now + __import__("datetime").timedelta(seconds=1) < cutover:
+    if now + timedelta(seconds=1) < cutover:
         raise RuntimeError("CYCLE_BEFORE_CUTOVER")
 
     scanner = git_root / "coin_screener_v3_3.py"
@@ -221,7 +221,7 @@ def main() -> int:
         )
     except Exception as exc:
         print(MODEL)
-        print(f"CYCLE_STATUS=FATAL")
+        print("CYCLE_STATUS=FATAL")
         print(f"ERROR={type(exc).__name__}:{exc}")
         print("LIVE_ORDER_CHANGE=NO")
         return 2
