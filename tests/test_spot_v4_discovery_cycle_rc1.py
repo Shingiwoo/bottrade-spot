@@ -57,11 +57,51 @@ def test_native_discovery_owns_fresh_v4_state(tmp_path, monkeypatch):
     assert status["paper_owner"] is True
     assert status["live_order_change"] == "NO"
     assert captured["cwd"] == git.resolve()
+    assert captured["command"][0] == str(python.absolute())
     assert captured["env"]["SCREENER_FORWARD_TRACKER_STORE"] == str(runtime.resolve() / "state" / "forward_high_mover_v4.json")
     assert "forward_runtime_v3335" not in captured["env"]["SCREENER_FORWARD_TRACKER_STORE"]
     assert captured["env"]["LIVE_TRADING"] == "false"
     assert captured["env"]["BLOCK_LIVE_ORDER"] == "true"
     assert (runtime / "state" / "DISCOVERY_READY.json").is_file()
+
+
+def test_discovery_preserves_virtualenv_python_symlink_in_exec_path(tmp_path, monkeypatch):
+    mod = load_script()
+    for key, value in list(__import__("os").environ.items()):
+        if mod.LEGACY_RUNTIME_FRAGMENT in value:
+            monkeypatch.delenv(key, raising=False)
+
+    git = tmp_path / "git"
+    runtime = tmp_path / "v4"
+    git.mkdir(); runtime.mkdir()
+    (git / "coin_screener_v3_3.py").write_text("print('stub')\n", encoding="utf-8")
+
+    system_python = tmp_path / "system-python3"
+    system_python.write_text("stub\n", encoding="utf-8")
+    python = runtime / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.symlink_to(system_python)
+
+    now = datetime.now(UTC)
+    (runtime / "CUTOVER_AT").write_text((now - timedelta(minutes=1)).isoformat() + "\n", encoding="utf-8")
+    captured = {}
+
+    def runner(command, **kwargs):
+        captured["command"] = command
+        return SimpleNamespace(returncode=0)
+
+    rc, status = mod.run_cycle(
+        git_root=git,
+        runtime_root=runtime,
+        python_path=python,
+        observed_at=now,
+        runner=runner,
+    )
+    assert rc == 0
+    assert captured["command"][0] == str(python.absolute())
+    assert captured["command"][0] != str(system_python.resolve())
+    assert status["python_executable"] == str(python.absolute())
+    assert status["python_symlink_preserved"] is True
 
 
 def test_discovery_refuses_hidden_v3335_runtime_env_path(tmp_path, monkeypatch):
