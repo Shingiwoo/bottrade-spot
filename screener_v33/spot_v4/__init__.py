@@ -15,9 +15,14 @@ can become a shadow READY candidate.
 Dev.3 adds the fixed-denominator ARMED-before-4 replay used to measure whether
 that recovery architecture improves historical high-mover recall without
 selecting candidates by future outcome. It remains research/shadow only.
+
+Dev.4 adds point-in-time ex-ante feature enrichment and richer precision
+attribution for the fixed earliest-candidate cohort. It does not add or relax a
+production gate; same-cohort rule sweeps remain exploratory until forward
+validation.
 """
 
-DEV_VERSION = "4.0.0-dev.3"
+DEV_VERSION = "4.0.0-dev.4"
 ARCHITECTURE_VERSION = "SPOT_V4_GENERATION_SCOPED_REARM_V2"
 EXECUTION_EFFECT = "NONE"
 
