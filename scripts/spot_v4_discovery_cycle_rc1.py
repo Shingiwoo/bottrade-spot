@@ -26,6 +26,11 @@ PAPER_OWNER = True
 LIVE_ORDER_CHANGE = "NO"
 DISCOVERY_POLICY = "V4_NATIVE_FRESH_STATE_INHERITED_VALIDATED_DISCOVERY"
 LEGACY_RUNTIME_FRAGMENT = "/home/coin_screener_v3_3_35_package"
+# POSIX shells maintain `_` as transient command bookkeeping (typically the
+# last command path). It is not an application configuration dependency and may
+# legitimately point at the old interpreter while tests/deploy commands are
+# launched explicitly. All other environment keys remain fail-closed.
+INERT_PARENT_ENV_KEYS = frozenset({"_"})
 
 
 def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -67,11 +72,17 @@ def count_ready(path: Path) -> int:
 
 
 def legacy_runtime_env_keys(env: Mapping[str, Any]) -> list[str]:
-    """Return only key names; never expose env values/secrets in diagnostics."""
+    """Return config-like key names only; never expose env values/secrets.
+
+    The shell-maintained `_` key is intentionally ignored because it records
+    process-launch bookkeeping rather than an application configuration input.
+    Every other key containing the legacy runtime path remains forbidden.
+    """
     return sorted(
         str(key)
         for key, value in env.items()
-        if LEGACY_RUNTIME_FRAGMENT in str(value or "")
+        if str(key) not in INERT_PARENT_ENV_KEYS
+        and LEGACY_RUNTIME_FRAGMENT in str(value or "")
     )
 
 
