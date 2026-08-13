@@ -1,252 +1,312 @@
-# SPOT V4.0.0-rc1 Versioned Paper Cutover
+# SPOT V4 RC1 Versioned Paper Cutover
 
-## Purpose
+## Current status
 
-V4 RC1 follows the version-evolution model used by the Futures paper runtime:
-when a defect in the previous version has been isolated, repaired, replayed and
-regression-tested, the repaired version becomes the next paper data owner. The
-old version remains history/rollback evidence instead of remaining the active
-decision owner indefinitely.
-
-This cutover is **paper only**. It does not enable live Binance orders.
-
-## Evidence behind the cutover
-
-The v3.3.35 7-day false-negative cohort contained 66 symbols that subsequently
-moved at least 20%. Of 65 symbols that never produced READY, 42 had already
-reached ARMED before the first +4% threshold. The fixed-denominator V4 rearm
-replay recovered 21 of those 42 while preserving room/risk/SMC/anti-chase
-contracts and produced zero semantic/frame mismatch.
-
-Historical precision was 11 TP1-first versus 10 stop-first (52.381%), therefore
-that historical result does **not** authorize live-money execution. It does,
-however, justify making the validated generation/rearm correction the next
-paper cohort that generates forward data, rather than continuing to collect new
-decision evidence from the known-deficient v3.3.35 READY owner.
-
-## Ownership contract
-
-After a successful RC1 cutover:
+The V4 RC1 strategy cutover is complete and the RC1.1 presentation-only hotfix is now active.
 
 ```text
-Version                    4.0.0-rc1-paper
+ACTIVE_RUNTIME_PATCH = 4.0.0-rc1.1-paper
+ACTIVE_STRATEGY       = 4.0.0-rc1-paper
+ACTIVE_RUNTIME        = /home/coin_screener_v4_0_0_rc1_1
+STRATEGY_CUTOVER_AT   = 2026-08-13T08:08:14Z
+PRESENTATION_CUTOVER  = 2026-08-13T09:53:46Z
+EXECUTION_MODE        = PAPER_ONLY
+LIVE_TRADING          = false
+BLOCK_LIVE_ORDER      = true
+```
+
+This document records both the original strategy cutover and the later presentation-only patch while preserving cohort chronology.
+
+## Why V4 replaced v3.3.35 as paper owner
+
+The completed v3.3.35 false-negative cohort contained 66 symbols that later moved at least 20%. Of the symbols that never produced READY, 42 had already reached ARMED before the first +4% threshold.
+
+The fixed-denominator V4 generation-rearm replay recovered 21 of those 42 while preserving room/risk/SMC/anti-chase contracts and produced zero frame/semantic mismatch in that replay.
+
+Historical precision was:
+
+```text
+TP1_FIRST = 11
+STOP_FIRST = 10
+TP1_RATE = 52.381%
+```
+
+That result did **not** authorize live-money execution. It did justify making the validated structural correction the next PAPER owner so the corrected system could generate its own forward evidence instead of continuing to collect new decisions from the known-deficient v3.3.35 READY path.
+
+## Strategy ownership after RC1 cutover
+
+```text
 Discovery state owner      V4
 High-mover journal owner   V4
-Rearm universe owner       V4
 WATCH / ARMED owner        V4
-READY owner                V4 paper cohort
-Telegram signal owner      V4 paper rearm cycle
-Outcome / settlement owner V4 forward ledger
+Generation/rearm owner     V4
+Canonical paper READY      V4
+Telegram signal owner      V4
+Paper freeze / settlement  V4
 Live Binance order owner   NONE
 ```
 
-v3.3.35 remains available only as historical baseline and rollback evidence.
-Its forward producer cron, old P4 collector, HM Telegram service and old Spot
-paper-signal service must not remain active after the V4 cutover verifies.
+v3.3.35 became historical/rollback evidence only. Its old forward producer, P4 collector and old Telegram/paper services were removed from active ownership.
 
-## What is inherited versus replaced
+## Active V4 strategy semantics
 
-The validated scanner/discovery implementation is reused because the 7-day
-evidence did not identify initial discovery as the dominant defect. It runs with
-**fresh V4-owned mutable state** and does not bootstrap the v3.3.35 lifecycle,
-gainer-persistence state or forward journal.
+RC1 promotes the generation-scoped structural correction:
 
-The inherited scanner may still emit its legacy `hasil_ready_signal_v3_3.json`
-inside a V4 discovery run. RC1 records that output as diagnostic only. It is not
-consumed by the V4 READY owner.
+- stable lineage/generation/plan identity;
+- old-generation blockers do not permanently poison fresh generations;
+- fresh-generation rearm;
+- fresh base / higher-low continuation acceptance;
+- EMA13 hold validation;
+- fresh room recomputation while preserving room >=4%;
+- current risk/stop, SMC, CVD, freshness and anti-chase validation;
+- immutable pre-outcome paper freeze;
+- V4-owned paper settlement.
 
-The V4 rearm universe also no longer requires the inherited scanner to have
-promoted a symbol to WATCH or ARMED. Every recent symbol in the fresh V4
-discovery journal is eligible for the V4 rearm evaluator, subject only to the
-bounded symbol/API budget. Legacy WATCH/ARMED timestamps may help order that
-budget, but they do not decide admission. This prevents the known ARMED/READY
-promotion defect from remaining a hidden prerequisite for V4 evaluation.
+The V4 rearm universe does not require legacy v3.3.35 WATCH/ARMED promotion to admit a recently V4-discovered lineage.
 
-The active V4 paper READY path uses the validated generation-scoped rearm
-architecture:
+## Strategy cutover chronology
 
-- stable lineage / generation / plan identity;
-- an old-generation blocker does not permanently poison a fresh generation;
-- fresh base / higher-low and EMA13 acceptance;
-- fresh room recomputation with room >= 4%;
-- current-generation risk/stop, SMC, anti-chase and data freshness;
-- current CVD confirmation/recovery semantics;
-- pre-outcome immutable freeze;
-- adaptive V4 target ladder and forward settlement.
-
-Exploratory features not proven by the fixed historical cohort, such as a new
-hard volume threshold or a 15M-support-only gate, remain annotations or
-counterfactuals. They are not silently promoted into RC1 hard gates.
-
-## No hidden v3.3.35 runtime dependency
-
-`prepare` may copy the old `.env` once to preserve API/Telegram credentials and
-configuration values. That is migration input, not an allowed runtime dependency.
-The RC1 discovery cycle scans the resulting environment before running the
-scanner and fails closed if any environment value still points to:
+The original successful strategy cutover produced:
 
 ```text
-/home/coin_screener_v3_3_35_package
+SPOT_V4_RC1_CUTOVER=PASS
+CUTOVER_AT=2026-08-13T08:08:14Z
+SOURCE_GIT_SHA=d47a280ff2f196e0c8e609b0e9ff41094d381301
+OLD_V3335_SIGNAL_OWNER=DISABLED
+V4_DISCOVERY_OWNER=TRUE
+V4_PAPER_READY_OWNER=TRUE
+V4_TELEGRAM_OWNER=TRUE
+LIVE_ORDER_CHANGE=NO
 ```
 
-Only the names of offending environment keys are printed; values/secrets are not
-printed. Therefore preflight cannot PASS while the new paper runtime still has a
-hidden path dependency on the old runtime.
+Runtime at that stage:
 
-## Frozen runtime and storage
+```text
+/home/coin_screener_v4_0_0_rc1
+```
 
-Preparation freezes the exact Git commit into a runtime-owned app snapshot. Once
-cut over, RC1 never executes strategy code from the mutable Git workspace.
-Therefore Git may later advance to RC2/4.0.1 without silently changing the active
-RC1 cohort.
+The frozen RC1 verifier confirmed single ownership, no old v3.3.35 producer/collector cron, old Spot services inactive, frozen app integrity, paper trading enabled and live order blocking.
+
+## RC1 Telegram presentation regression
+
+After the strategy cutover, the RC1 wrapper was found to emit a new debug-style Telegram format such as:
+
+```text
+V4 RC1 PEMANTAUAN
+V4 RC1 ARMED
+Generation:
+Version:
+paper signal owner aktif
+```
+
+That contradicted the already validated compact Indonesian presentation contract. This was classified as a **presentation regression**, not a strategy defect.
+
+The approved presentation contract remained:
+
+```text
+🚀 PEMANTAUAN AWAL
+🔥 SIAP ENTRY
+⚙️ SISTEM
+```
+
+with strict firewall:
+
+```text
+INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
+```
+
+## RC1.1 presentation-only hotfix
+
+The hotfix introduced a separate runtime patch version while preserving strategy semantics:
+
+```text
+RUNTIME_PATCH_VERSION = 4.0.0-rc1.1-paper
+STRATEGY_VERSION      = 4.0.0-rc1-paper
+STRATEGY_CHANGE       = NO
+COHORT_RESET          = NO
+LIVE_ORDER_CHANGE     = NO
+```
+
+Active frozen runtime source SHA:
+
+```text
+851e6ed825f59e2dd470e81956a220a84fe9269d
+```
+
+Before activation the hotfix passed:
+
+```text
+targeted tests = 16 passed
+full regression = 709 passed
+SPOT_V4_RC1_1_PREPARE=PASS
+SPOT_V4_RC1_1_PREFLIGHT=PASS
+TELEGRAM_PRESENTATION_PROBE=PASS
+```
+
+Presentation cutover then completed:
+
+```text
+SPOT_V4_RC1_1_CUTOVER=PASS
+RUNTIME_VERSION=4.0.0-rc1.1-paper
+STRATEGY_VERSION=4.0.0-rc1-paper
+COHORT_CUTOVER_AT=2026-08-13T08:08:14Z
+PRESENTATION_CUTOVER_AT=2026-08-13T09:53:46Z
+COHORT_RESET=FALSE
+OLD_RC1_RUNTIME_MODIFIED=FALSE
+LIVE_ORDER_CHANGE=NO
+```
+
+## Cohort continuity contract
+
+The strategy cohort clock is immutable across RC1 -> RC1.1:
+
+```text
+2026-08-13T08:08:14Z
+```
+
+The presentation-only patch has its own separate timestamp:
+
+```text
+2026-08-13T09:53:46Z
+```
+
+This distinction is mandatory. A presentation-only correction must not rewrite the strategy cohort history.
+
+## Active runtime layout
 
 ```text
 /home/bottrade-spot-sync
-    mutable Git source / build workspace
+    mutable Git source / future build workspace
 
-/home/coin_screener_v4_0_0_rc1
-    active V4 RC1 paper runtime
-    app/                    frozen git-archive source snapshot
+/home/coin_screener_v4_0_0_rc1_1
+    ACTIVE runtime patch 4.0.0-rc1.1-paper
+    strategy version 4.0.0-rc1-paper
+    app/                    frozen Git archive
     .venv/
     .env
     VERSION
+    STRATEGY_VERSION
     SOURCE_GIT_SHA
     SOURCE_TREE_SHA
     APP_MANIFEST.sha256
-    PREPARED.json
     ACTIVE_OWNER.json
     CUTOVER_AT
+    PRESENTATION_CUTOVER_AT
     state/
     discovery/
     paper/
     logs/
 
+/home/coin_screener_v4_0_0_rc1
+    previous RC1 runtime / rollback history
+
 /mnt/spot/ext/tmp
-    temporary preflight only
+    temporary preflight/test staging
 
 /mnt/spot/backup/config
     retained crontab/config rollback evidence
 ```
 
-No new `/tmp` or `/root` storage is introduced by the V4 cutover manager.
+## Current cron ownership
 
-## Prepare and preflight
-
-Preparation itself does not change active owners:
-
-```bash
-cd /home/bottrade-spot-sync
-bash scripts/manage_spot_v4_rc1_paper_cutover.sh prepare
-```
-
-`prepare` creates `/home/coin_screener_v4_0_0_rc1/app` using `git archive HEAD`,
-records the exact commit/tree SHA and creates `APP_MANIFEST.sha256`.
-
-After preparation, use the **frozen manager inside the runtime**, not the mutable
-Git copy, for the remaining migration steps:
-
-```bash
-bash /home/coin_screener_v4_0_0_rc1/app/scripts/manage_spot_v4_rc1_paper_cutover.sh preflight
-```
-
-Preflight uses only `/mnt/spot/ext/tmp`, disables Telegram delivery for the test
-cycle, runs a fresh native V4 discovery cycle and then a V4 rearm cycle. It does
-not modify active production ownership. Preflight also exercises the fail-closed
-legacy-runtime environment dependency check.
-
-## Single-owner cutover
-
-The cutover performs another preflight, backs up crontab/service state, removes
-the old producer/collector schedules, disables the old Telegram/paper services,
-and then waits for any in-flight v3.3.35 producer/collector job to finish.
-
-The immutable V4 `CUTOVER_AT` is created **only after the old jobs have drained**.
-This prevents old-version decisions from overlapping the new cohort clock.
-
-```bash
-bash /home/coin_screener_v4_0_0_rc1/app/scripts/manage_spot_v4_rc1_paper_cutover.sh cutover
-```
-
-The active schedules then point only to the frozen runtime app:
+The active schedules must point only to RC1.1 frozen app paths:
 
 ```cron
-# BEGIN SPOT_V4_RC1_NATIVE_DISCOVERY
-*/15 * * * * /usr/bin/bash /home/coin_screener_v4_0_0_rc1/app/scripts/run_spot_v4_discovery_rc1.sh
-# END SPOT_V4_RC1_NATIVE_DISCOVERY
-# BEGIN SPOT_V4_RC1_PAPER_REARM
-*/5 * * * * /usr/bin/bash /home/coin_screener_v4_0_0_rc1/app/scripts/run_spot_v4_paper_rearm_rc1.sh
-# END SPOT_V4_RC1_PAPER_REARM
+# BEGIN SPOT_V4_RC1_1_NATIVE_DISCOVERY
+*/15 * * * * SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1 SPOT_V4_APP_ROOT=/home/coin_screener_v4_0_0_rc1_1/app /usr/bin/bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_discovery_rc1.sh
+# END SPOT_V4_RC1_1_NATIVE_DISCOVERY
+
+# BEGIN SPOT_V4_RC1_1_PAPER_REARM
+*/5 * * * * SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1 SPOT_V4_APP_ROOT=/home/coin_screener_v4_0_0_rc1_1/app /usr/bin/bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_paper_rearm_rc1_1.sh
+# END SPOT_V4_RC1_1_PAPER_REARM
 ```
 
-An immediate discovery and rearm cycle are mandatory after the clock starts. If
-either fails, the prior crontab/services are restored and
-`CUTOVER_ABORTED.json` is written. The failed V4 cohort/evidence is preserved;
-it must not be deleted or silently reset in order to retry.
+The old RC1 cron blocks must not coexist with these active blocks.
 
-If an old job does not drain within the bounded wait, cutover is blocked **before
-`CUTOVER_AT` is created**, and the old ownership is restored. That condition may
-be corrected and retried because a V4 cohort never started.
+## Current runtime verification
 
-## Runtime verification
-
-After a successful cutover:
+Use the frozen verifier:
 
 ```bash
-bash /home/coin_screener_v4_0_0_rc1/app/scripts/verify_spot_v4_rc1_paper_runtime.sh
+bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/verify_spot_v4_rc1_1_paper_runtime.sh
 ```
 
-Verification requires:
+The successful activation verified:
 
 ```text
+RUNTIME_VERSION_CONTRACT=PASS
+STRATEGY_VERSION_UNCHANGED=PASS
+COHORT_CUTOVER_CONTINUITY=PASS
+PRESENTATION_CUTOVER_PRESENT=PASS
+ACTIVE_OWNER_PRESENT=PASS
 APP_SNAPSHOT_INTEGRITY=PASS
-FROZEN_SOURCE_METADATA_CONSISTENCY=PASS
-V4_DISCOVERY_CRON_FROZEN_APP=PASS
-V4_REARM_CRON_FROZEN_APP=PASS
-NO_V3335_FORWARD_PRODUCER_CRON=PASS
-NO_OLD_P4_COLLECTOR_CRON=PASS
-NO_OLD_V4_SHADOW_CRON=PASS
-V3335_HM_SERVICE_INACTIVE=PASS
-V3335_PAPER_SERVICE_INACTIVE=PASS
-NO_V3335_INFLIGHT_PRODUCER_OR_COLLECTOR=PASS
-V4_RUNTIME_OWNERSHIP_CONTRACT=PASS
-V4_TELEGRAM_ROUTE_CONFIGURED=PASS
-VERIFY_SINGLE_V4_SIGNAL_OWNER=PASS
-VERIFY_FROZEN_V4_APP=PASS
+RC1_1_DISCOVERY_CRON_SINGLE=PASS
+RC1_1_REARM_CRON_SINGLE=PASS
+NO_OLD_RC1_DISCOVERY_CRON=PASS
+NO_OLD_RC1_REARM_CRON=PASS
+NO_OLD_RC1_INFLIGHT_JOB=PASS
+RC1_1_METADATA_AND_PRESENTATION_CONTRACT=PASS
+LIVE_TRADING_FALSE=PASS
+BLOCK_LIVE_ORDER_TRUE=PASS
+PAPER_TRADING_TRUE=PASS
+EARLY_ROUTE_CONFIGURED=PASS
+READY_ROUTE_CONFIGURED=PASS
+VERIFY_SINGLE_V4_RC1_1_OWNER=PASS
+VERIFY_TELEGRAM_PRESENTATION_CONTRACT=PASS
+COHORT_RESET=NO
+STRATEGY_CHANGE=NO
 LIVE_ORDER_CHANGE=NO
 ```
 
+## Telegram status meaning
+
+```text
+🔵 MENUNGGU TRIGGER
+Candidate is monitored; entry trigger is not formed. No entry.
+
+🟠 MENUNGGU KONFIRMASI
+Structure is closer to valid but final confirmation is pending. No entry.
+
+🔥 SIAP ENTRY #<SIGNAL_ID>
+Canonical READY is complete and PAPER eligible only.
+```
+
+See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
+
 ## Rollback
 
-Rollback restores the exact saved crontab/service state and preserves all V4
-evidence:
+The RC1.1 manager preserves the prior crontab and previous RC1 runtime. A rollback must be explicit; the previous runtime must not regain ownership through ad-hoc cron edits.
 
-```bash
-bash /home/coin_screener_v4_0_0_rc1/app/scripts/manage_spot_v4_rc1_paper_cutover.sh rollback
+Retained cutover backup:
+
+```text
+/mnt/spot/backup/config/crontab_before_spot_v4_rc1_1_20260813T095259Z.txt
 ```
 
-Rollback does not make the failed V4 cohort disappear. Any later successor must
-use a new reviewed version/cohort rather than rewriting history.
+Rollback/history evidence must be preserved rather than silently deleting failed/previous cohorts.
 
-## Forward evaluation and version evolution
+## Forward evaluation and successor versions
 
-The active RC1 cohort can be summarized with:
+RC1.1 remains the active runtime patch while the strategy cohort remains RC1.
 
-```bash
-/home/coin_screener_v4_0_0_rc1/.venv/bin/python \
-  /home/coin_screener_v4_0_0_rc1/app/scripts/spot_v4_rc1_cohort_report.py \
-  --git-root /home/coin_screener_v4_0_0_rc1/app \
-  --runtime-root /home/coin_screener_v4_0_0_rc1 \
-  --json-out /mnt/spot/ext/replay/spot_v4_rc1_cohort_report.json
+If forward evidence identifies a strategy defect:
+
+```text
+RC1 evidence
+  -> exact forensic root cause
+  -> source correction
+  -> tests/replay as appropriate
+  -> documentation sync
+  -> successor strategy version/runtime
+  -> new strategy cohort cutover
 ```
 
-RC1 is not an observation sidecar that can run forever. It is the active paper
-data owner. If its forward cohort reveals another specific defect, that defect
-is isolated from RC1 evidence, fixed and regression/replay validated, and then a
-new version/cohort is created (for example RC2 or 4.0.1). The prior cohort is
-preserved as history and no longer owns new decisions after a successful
-successor cutover.
+If the change is only presentation/operations and strategy semantics are proven unchanged, a runtime patch may preserve the existing strategy cohort only with explicit continuity tests and metadata.
 
-Promotion beyond paper remains separate. Live execution stays blocked until
-genuinely forward evidence satisfies the defined promotion requirements,
-including sufficient finalized trades, win rate, profit factor, positive net
-comparison and zero safety/semantic integrity failures.
+Live execution remains blocked until a separate promotion decision is supported by sufficient forward evidence.
+
+## Documentation rule
+
+Every future cutover, rollback, owner change or cohort change must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and affected domain documentation in the same branch/PR before deployment.
+
+See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
