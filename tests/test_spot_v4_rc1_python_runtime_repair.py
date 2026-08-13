@@ -23,10 +23,14 @@ def test_rc1_runtime_repair_requires_runtime_import_probe_and_fixed_storage() ->
     src = (Path(__file__).resolve().parents[1] / "scripts" / "repair_spot_v4_rc1_python_runtime_v1.sh").read_text(encoding="utf-8")
     for name in ("pandas", "numpy", "requests", "tabulate"):
         assert f'"{name}"' in src
-    assert "PYTHON_RUNTIME_STATUS.json" in src
-    assert "PYTHON_RUNTIME_FREEZE.txt" in src
+    assert 'STATUS="$RUNTIME/PYTHON_RUNTIME_STATUS.json"' in src
+    assert 'MANIFEST="$RUNTIME/PYTHON_RUNTIME_FREEZE.txt"' in src
+    assert '"$PY" - "$STATUS"' in src
+    assert "Path(sys.executable).resolve().parents" not in src
+    assert 'STATUS_PATH=$STATUS' in src
     assert "PYTHON_IMPORT_PROBE=PASS" in src
     assert "SPOT_V4_RC1_PYTHON_RUNTIME_REPAIR=PASS" in src
     assert "/tmp/" not in src
     assert "/root/" not in src
+    assert 'runtime / "PYTHON_RUNTIME_STATUS.json"' not in src
     assert "LIVE_ORDER_CHANGE=NO" in src
