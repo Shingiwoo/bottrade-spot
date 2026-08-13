@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +13,14 @@ def load_script():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def parse_ts(value):
+    if isinstance(value, datetime):
+        return value
+    if value is None:
+        return None
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
 
 
 def fake_live():
@@ -31,6 +40,16 @@ def fake_live():
     def atomic_json(path, payload):
         fake_live.written = (path, payload)
 
+    def fnum(value):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    def discovery_anchor(observation, cutover):
+        discovered = parse_ts(observation.get("first_discovered_at"))
+        return cutover if discovered is None or discovered < cutover else discovered
+
     return SimpleNamespace(
         MODEL="OLD",
         EXECUTION_EFFECT="NONE",
@@ -38,6 +57,9 @@ def fake_live():
         _generation_feed_record=feed,
         _format_alert=lambda event: "old",
         atomic_json=atomic_json,
+        ts=parse_ts,
+        fnum=fnum,
+        discovery_anchor=discovery_anchor,
     )
 
 
@@ -62,6 +84,7 @@ def test_patch_makes_v4_paper_ready_canonical_without_live_order():
     assert row["v4_paper_owner"] is True
     assert row["v3335_runtime_dependency"] is False
     assert row["strategy_version"] == "4.0.0-rc1-paper"
+    assert row["universe_policy"] == "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
     assert row["signal_id"].startswith("V4R1-")
     assert not any(key.startswith("control_v3335_") for key in row)
     assert row["v4_first_discovered_at"] == "2026-08-13T03:00:00+00:00"
@@ -84,6 +107,58 @@ def test_patch_relabels_telegram_as_active_v4_paper_owner():
     assert "paper signal owner aktif" in text
     assert "live order tetap diblokir" in text
     assert "v3.3.35 tetap production" not in text
+
+
+def test_rc1_universe_admits_recent_discovered_only_symbol_without_watch_or_armed():
+    mod = load_script()
+    live = fake_live()
+    build = mod.build_rc1_universe(live)
+    now = datetime(2026, 8, 13, 5, 0, tzinfo=UTC)
+    cutover = now - timedelta(hours=2)
+    rows = build(
+        {
+            "NEWUSDT": {
+                "first_discovered_at": (now - timedelta(minutes=20)).isoformat(),
+                "last_observed_at": (now - timedelta(minutes=1)).isoformat(),
+                "last_forward_return_pct": 0.25,
+                "max_forward_return_pct": 0.40,
+                "first_watch_at": None,
+                "first_armed_at": None,
+            }
+        },
+        cutover=cutover,
+        now=now,
+        active_hours=8,
+        max_symbols=60,
+    )
+    assert [row["symbol"] for row in rows] == ["NEWUSDT"]
+    assert rows[0]["scan_anchor_at"] == now - timedelta(minutes=20)
+
+
+def test_rc1_universe_excludes_only_stale_discovery_not_legacy_stage_failure():
+    mod = load_script()
+    live = fake_live()
+    build = mod.build_rc1_universe(live)
+    now = datetime(2026, 8, 13, 5, 0, tzinfo=UTC)
+    cutover = now - timedelta(hours=10)
+    rows = build(
+        {
+            "STALEUSDT": {
+                "first_discovered_at": (now - timedelta(hours=12)).isoformat(),
+                "last_observed_at": (now - timedelta(hours=9)).isoformat(),
+                "first_armed_at": (now - timedelta(hours=11)).isoformat(),
+            },
+            "FRESHUSDT": {
+                "first_discovered_at": (now - timedelta(hours=1)).isoformat(),
+                "last_observed_at": (now - timedelta(minutes=2)).isoformat(),
+            },
+        },
+        cutover=cutover,
+        now=now,
+        active_hours=8,
+        max_symbols=60,
+    )
+    assert [row["symbol"] for row in rows] == ["FRESHUSDT"]
 
 
 def test_signal_id_is_stable_and_version_scoped():
@@ -115,8 +190,11 @@ def test_normalized_status_no_longer_claims_shadow_read_only_ownership(tmp_path)
     assert status["market_data_access"] == "PUBLIC_READ_ONLY"
     assert status["paper_state_writes"] is True
     assert status["paper_owner"] is True
+    assert status["universe_policy"] == "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
     assert status["safety"]["v3335_runtime_dependency"] is False
     assert status["safety"]["v3335_used_as_symbol_discovery_only"] is False
+    assert status["safety"]["legacy_watch_or_armed_required_for_v4_universe"] is False
+    assert status["safety"]["v4_all_recent_discoveries_admitted_before_budget_cap"] is True
     assert status["safety"]["v4_native_discovery_owned"] is True
     assert status["safety"]["v4_paper_canonical_ready_owner"] is True
     assert status["safety"]["v4_paper_ledger_owned"] is True
@@ -129,4 +207,5 @@ def test_rc1_contract_is_paper_only():
     mod = load_script()
     assert mod.VERSION == "4.0.0-rc1-paper"
     assert mod.EXECUTION_EFFECT == "PAPER_ONLY"
+    assert mod.UNIVERSE_POLICY == "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
     assert "v3335" not in str(mod.DEFAULT_RUNTIME_ROOT).lower()
