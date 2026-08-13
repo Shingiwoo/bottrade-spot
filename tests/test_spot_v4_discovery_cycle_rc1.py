@@ -66,6 +66,13 @@ def test_native_discovery_owns_fresh_v4_state(tmp_path, monkeypatch):
 
 def test_discovery_refuses_hidden_v3335_runtime_env_path(tmp_path, monkeypatch):
     mod = load_script()
+    # Isolate the intended hidden dependency while explicitly preserving the
+    # shell bookkeeping `_` case that triggered the VPS false positive.
+    for key, value in list(__import__("os").environ.items()):
+        if mod.LEGACY_RUNTIME_FRAGMENT in value and key != "_":
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("_", "/home/coin_screener_v3_3_35_package/.venv/bin/python")
+
     git = tmp_path / "git"; runtime = tmp_path / "runtime"
     git.mkdir(); runtime.mkdir()
     (git / "coin_screener_v3_3.py").write_text("print('stub')\n", encoding="utf-8")
@@ -92,10 +99,11 @@ def test_discovery_refuses_hidden_v3335_runtime_env_path(tmp_path, monkeypatch):
         raise AssertionError("legacy v3 runtime env path must fail closed")
 
 
-def test_env_dependency_detector_returns_keys_only():
+def test_env_dependency_detector_returns_keys_only_and_ignores_shell_underscore():
     mod = load_script()
     env = {
         "SAFE": "/home/coin_screener_v4_0_0_rc1/state",
+        "_": "/home/coin_screener_v3_3_35_package/.venv/bin/python",
         "OLD_B": "/home/coin_screener_v3_3_35_package/b",
         "OLD_A": "/home/coin_screener_v3_3_35_package/a",
     }
@@ -121,3 +129,4 @@ def test_discovery_contract_version_is_rc1():
     assert mod.PAPER_OWNER is True
     assert mod.LIVE_ORDER_CHANGE == "NO"
     assert mod.LEGACY_RUNTIME_FRAGMENT == "/home/coin_screener_v3_3_35_package"
+    assert mod.INERT_PARENT_ENV_KEYS == frozenset({"_"})
