@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,7 +13,15 @@ def _load():
     spec = importlib.util.spec_from_file_location("spot_documentation_sync_checker_v1", SCRIPT)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # Match normal Python import semantics. Python 3.14 dataclasses may resolve
+    # postponed annotations through sys.modules while the class decorator runs;
+    # exec_module() alone does not register a manually-created module there.
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(spec.name, None)
+        raise
     return module
 
 
