@@ -31,7 +31,10 @@ env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u PIP_PREFIX -u PIP_TARGET \
 env -u PYTHONPATH -u PYTHONHOME -u VIRTUAL_ENV -u PIP_PREFIX -u PIP_TARGET \
   "$PY" -m pip --isolated check
 
-"$PY" - <<'PY'
+# Pass the fixed runtime-owned STATUS path explicitly. Do not infer it from
+# Path(sys.executable).resolve(): a venv interpreter is commonly a symlink to
+# /usr/bin/python*, and resolving that symlink would escape the approved V4 root.
+"$PY" - "$STATUS" <<'PY'
 import importlib
 import json
 from datetime import UTC, datetime
@@ -44,8 +47,7 @@ for name in required:
     module = importlib.import_module(name)
     versions[name] = str(getattr(module, "__version__", "unknown"))
 
-runtime = Path(sys.executable).resolve().parents[2]
-status = runtime / "PYTHON_RUNTIME_STATUS.json"
+status = Path(sys.argv[1])
 status.write_text(json.dumps({
     "verified_at": datetime.now(UTC).isoformat(),
     "python": sys.executable,
@@ -66,4 +68,5 @@ echo "RUNTIME=$RUNTIME"
 echo "PYTHON=$PY"
 echo "PIP_CHECK=PASS"
 echo "PYTHON_IMPORT_PROBE=PASS"
+echo "STATUS_PATH=$STATUS"
 echo "LIVE_ORDER_CHANGE=NO"
