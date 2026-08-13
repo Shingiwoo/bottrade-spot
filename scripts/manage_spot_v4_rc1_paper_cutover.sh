@@ -25,6 +25,7 @@ V4_REARM_BEGIN="# BEGIN SPOT_V4_RC1_PAPER_REARM"
 V4_REARM_END="# END SPOT_V4_RC1_PAPER_REARM"
 V4_DISC_CRON="*/15 * * * * /usr/bin/bash $APP_ROOT/scripts/run_spot_v4_discovery_rc1.sh"
 V4_REARM_CRON="*/5 * * * * /usr/bin/bash $APP_ROOT/scripts/run_spot_v4_paper_rearm_rc1.sh"
+OLD_JOB_PATTERN='spot_forward_ready_producer_v3335_v1|spot_v4_forward_shadow_collector_p4_v1'
 
 mkdir -p "$BACKUP_DIR" "$STAGE_DIR"
 
@@ -91,6 +92,10 @@ prepare_runtime() {
   set_env_key "BLOCK_LIVE_ORDER" "true"
   set_env_key "SPOT_V4_APP_ROOT" "$APP_ROOT"
   set_env_key "SPOT_V4_RUNTIME_ROOT" "$RUNTIME_ROOT"
+  # The underlying validated rearm transport still uses the historical SHADOW
+  # env name.  In RC1 it carries active V4 paper lifecycle alerts only.
+  set_env_key "SPOT_V4_RC1_TELEGRAM_ENABLED" "true"
+  set_env_key "SPOT_V4_SHADOW_TELEGRAM_ENABLED" "true"
 
   printf '%s\n' "$VERSION" >"$RUNTIME_ROOT/VERSION"
   printf '%s\n' "$sha" >"$RUNTIME_ROOT/SOURCE_GIT_SHA"
@@ -180,13 +185,13 @@ Path(sys.argv[1]).write_text(json.dumps(payload,sort_keys=True,indent=2)+'\n',en
 PY
 }
 
-rewrite_cron_for_v4() {
-  local backup="$1" next="$2"
-  "$PY" - "$backup" "$next" "$V4_DISC_BEGIN" "$V4_DISC_END" "$V4_REARM_BEGIN" "$V4_REARM_END" "$V4_DISC_CRON" "$V4_REARM_CRON" <<'PY'
+write_cutover_crons() {
+  local backup="$1" paused="$2" active="$3"
+  "$PY" - "$backup" "$paused" "$active" "$V4_DISC_BEGIN" "$V4_DISC_END" "$V4_REARM_BEGIN" "$V4_REARM_END" "$V4_DISC_CRON" "$V4_REARM_CRON" <<'PY'
 from pathlib import Path
 import sys
-src=Path(sys.argv[1]); dst=Path(sys.argv[2])
-v4db,v4de,v4rb,v4re,disc,rearm=sys.argv[3:9]
+src=Path(sys.argv[1]); paused=Path(sys.argv[2]); active=Path(sys.argv[3])
+v4db,v4de,v4rb,v4re,disc,rearm=sys.argv[4:10]
 remove_pairs=[
  ('# BEGIN SPOT_FORWARD_READY_PRODUCER_V3335_V1','# END SPOT_FORWARD_READY_PRODUCER_V3335_V1'),
  ('# BEGIN SPOT_V4_P4_FORWARD_SHADOW_COLLECTOR','# END SPOT_V4_P4_FORWARD_SHADOW_COLLECTOR'),
@@ -208,10 +213,13 @@ for line in lines:
         out.append(line)
 while out and not out[-1].strip():
     out.pop()
-if out:
-    out.append('')
-out += [v4db,disc,v4de,v4rb,rearm,v4re]
-dst.write_text('\n'.join(out).rstrip()+'\n',encoding='utf-8')
+base='\n'.join(out).rstrip()
+paused.write_text((base+'\n') if base else '',encoding='utf-8')
+active_lines=list(out)
+if active_lines:
+    active_lines.append('')
+active_lines += [v4db,disc,v4de,v4rb,rearm,v4re]
+active.write_text('\n'.join(active_lines).rstrip()+'\n',encoding='utf-8')
 PY
 }
 
@@ -229,6 +237,19 @@ for svc,state in p.get('services',{}).items():
 PY
 }
 
+wait_old_jobs_clear() {
+  local deadline=$((SECONDS + 900))
+  while pgrep -af "$OLD_JOB_PATTERN" >/dev/null 2>&1; do
+    if (( SECONDS >= deadline )); then
+      echo "V4_CUTOVER_BLOCKED_OLD_JOB_TIMEOUT=TRUE"
+      pgrep -af "$OLD_JOB_PATTERN" || true
+      return 2
+    fi
+    sleep 5
+  done
+  echo "V3335_OLD_JOBS_DRAINED=PASS"
+}
+
 cutover_runtime() {
   [[ -s "$PREPARED" && -x "$PY" ]] || { echo "V4_FATAL=RUN_PREPARE_FIRST" >&2; exit 2; }
   [[ ! -e "$ABORTED" ]] || { echo "V4_FATAL=PREVIOUS_CUTOVER_ABORTED_REQUIRES_NEW_RUNTIME_OR_MANUAL_REVIEW" >&2; exit 2; }
@@ -236,23 +257,37 @@ cutover_runtime() {
   verify_app_snapshot
   preflight
 
-  local stamp backup next
+  local stamp backup paused active
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   backup="$BACKUP_DIR/crontab_before_spot_v4_rc1_${stamp}.txt"
-  next="$STAGE_DIR/crontab_spot_v4_rc1_next_$$.txt"
-  trap "rm -f '$next'" EXIT
+  paused="$STAGE_DIR/crontab_spot_v4_rc1_paused_$$.txt"
+  active="$STAGE_DIR/crontab_spot_v4_rc1_active_$$.txt"
+  trap "rm -f '$paused' '$active'" EXIT
   crontab -l >"$backup" 2>/dev/null || :
   chmod 600 "$backup"
   printf '%s\n' "$backup" >"$BACKUP_POINTER"
   record_service_state
-  rewrite_cron_for_v4 "$backup" "$next"
+  write_cutover_crons "$backup" "$paused" "$active"
 
+  # Phase 1: remove old schedulers/services and drain any in-flight v3.3.35
+  # producer/collector before starting the immutable V4 cohort clock.
+  crontab "$paused"
   systemctl disable --now coin-screener-hm-telegram.service >/dev/null 2>&1 || systemctl stop coin-screener-hm-telegram.service >/dev/null 2>&1 || true
   systemctl disable --now coin-screener-spot-paper-signal.service >/dev/null 2>&1 || systemctl stop coin-screener-spot-paper-signal.service >/dev/null 2>&1 || true
-  crontab "$next"
+  if ! wait_old_jobs_clear; then
+    crontab "$backup"
+    restore_services
+    echo "SPOT_V4_RC1_CUTOVER=BLOCKED_BEFORE_CUTOVER"
+    echo "CUTOVER_NOT_STARTED=TRUE"
+    echo "OLD_OWNER_RESTORED=TRUE"
+    exit 2
+  fi
 
+  # Phase 2: only after single-owner drain do we start the new cohort and its
+  # schedules.  No v3.3.35 decision can be admitted after this timestamp.
   date -u +%Y-%m-%dT%H:%M:%SZ >"$CUTOVER"
   chmod 600 "$CUTOVER"
+  crontab "$active"
 
   set +e
   /usr/bin/bash "$APP_ROOT/scripts/run_spot_v4_discovery_rc1.sh"
