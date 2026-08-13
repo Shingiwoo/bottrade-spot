@@ -2,10 +2,7 @@
 
 Status: **cross-version invariant**
 
-This document is part of the release contract.  A Spot strategy/runtime upgrade
-must not silently change the user-facing Telegram presentation.  If a future
-release intentionally changes this UX, it requires an explicit presentation
-version change, dedicated tests, and explicit user approval.
+This document is part of the release contract. A Spot strategy/runtime upgrade must not silently change the user-facing Telegram presentation. If a future release intentionally changes this UX, it requires an explicit presentation version change, dedicated tests, documentation, and explicit user approval.
 
 ## Canonical contract
 
@@ -30,6 +27,36 @@ HM_EARLY_WATCH
 HM_SMC_CONFIRMED
 SYSTEM
 ```
+
+## Arti status untuk pengguna
+
+Teks berikut adalah makna operasional yang boleh disematkan di Telegram:
+
+```text
+📌 ARTI STATUS SIGNAL
+
+🔵 MENUNGGU TRIGGER
+Coin sudah masuk pemantauan, tetapi pemicu entry belum terbentuk.
+Belum disarankan entry.
+
+🟠 MENUNGGU KONFIRMASI
+Struktur mulai memenuhi syarat dan semakin dekat ke setup valid,
+tetapi masih menunggu konfirmasi akhir.
+Belum entry sampai status berubah menjadi SIAP ENTRY.
+
+🔥 SIAP ENTRY #<SIGNAL_ID>
+Setup sudah lolos kontrak READY sistem dan memiliki rencana entry,
+invalidasi/SL, serta target.
+Eligible untuk PAPER TRADE sesuai level yang tercantum; bukan izin live order.
+
+Urutan status:
+🔵 Pemantauan → 🟠 Konfirmasi → 🔥 Siap Entry
+
+Status 🔵 dan 🟠 bukan sinyal beli. Entry hanya mengikuti 🔥 SIAP ENTRY
+pada mode PAPER selama live order tetap diblokir.
+```
+
+The status explanation is documentation/presentation guidance only. It must not alter READY qualification or execution semantics.
 
 ## PEMANTAUAN AWAL
 
@@ -69,13 +96,11 @@ Stage:
 raw blocker/debug strings
 ```
 
-Detailed generation IDs, blockers, lineage data, version ownership, and audit
-fields belong in state/log/audit artifacts, not the trading topic.
+Detailed generation IDs, blockers, lineage data, version ownership, and audit fields belong in state/log/audit artifacts, not the trading topic.
 
 ## SIAP ENTRY
 
-Only the canonical complete READY contract may use the SIAP ENTRY topic.
-Expected shape begins:
+Only the canonical complete READY contract may use the SIAP ENTRY topic. Expected shape begins:
 
 ```text
 🔥 SIAP ENTRY #<SIGNAL_ID>
@@ -99,23 +124,15 @@ Status: ✅ READY
 Mode: PAPER TRADE
 ```
 
-A strategy version may improve how READY is qualified, but it must not invent a
-new READY notification layout unless this presentation contract itself is
-versioned intentionally.
+A strategy version may improve how READY is qualified, but it must not invent a new READY notification layout unless this presentation contract itself is versioned intentionally.
 
 ## Delivery behavior
 
-The canonical behavior is one editable message per coin/topic/episode.  Material
-changes edit the canonical message when Telegram permits it.  Outcome milestones
-remain internal unless a separately approved presentation contract says
-otherwise.
+The canonical behavior is one editable message per coin/topic/episode. Material changes edit the canonical message when Telegram permits it. Outcome milestones remain internal unless a separately approved presentation contract says otherwise.
 
 ## V4 RC1 regression and hotfix
 
-`4.0.0-rc1-paper` correctly replaced v3.3.35 as the paper decision owner, but its
-initial V4 paper wrapper accidentally replaced the approved formatter with a
-hard-coded `V4 RC1 ... / Generation / Version` alert.  That was a presentation
-regression, not a strategy requirement.
+`4.0.0-rc1-paper` correctly replaced v3.3.35 as the paper decision owner, but its initial V4 paper wrapper accidentally replaced the approved formatter with a hard-coded `V4 RC1 ... / Generation / Version` alert. That was a presentation regression, not a strategy requirement.
 
 The presentation-only runtime patch is:
 
@@ -125,35 +142,32 @@ strategy_version      = 4.0.0-rc1-paper
 runtime_patch          = SPOT_V4_RC1_TELEGRAM_CONTRACT_HOTFIX_V1
 ```
 
-The strategy cohort and qualification semantics stay RC1.  The patch restores
-this document's canonical Telegram contract and routes WATCH/ARMED to
-`HM_EARLY_WATCH` and READY to `HM_SMC_CONFIRMED`.
+The strategy cohort and qualification semantics stay RC1. The patch restores this document's canonical Telegram contract and routes WATCH/ARMED to `HM_EARLY_WATCH` and READY to `HM_SMC_CONFIRMED`.
 
-### Frozen-app import bootstrap invariant
+Validated chronology:
 
-Versioned runtime wrappers are executed directly from the frozen app snapshot,
-for example `.../app/scripts/spot_v4_paper_rearm_rc1_1.py`.  Direct Python script
-execution puts the `scripts/` directory on `sys.path`, not the frozen app root.
-Therefore any wrapper importing `screener_v33` must explicitly bootstrap its own
-frozen app root before package imports.  It must not depend on pytest, current
-working directory, inherited `PYTHONPATH`, or the mutable Git workspace.
-
-RC1.1 preflight must fail closed if this invariant is broken.  The 2026-08-13
-preflight exposed this exact failure as `ModuleNotFoundError: No module named
-'screener_v33'`; the wrapper bootstrap and regression test are part of this
-hotfix contract.
+```text
+strategy cohort cutover    = 2026-08-13T08:08:14Z
+presentation cutover       = 2026-08-13T09:53:46Z
+STRATEGY_CHANGE            = NO
+COHORT_RESET               = NO
+LIVE_ORDER_CHANGE          = NO
+```
 
 ## Mandatory release gate for future Spot versions
 
 Every versioned Spot cutover must verify all of the following before activation:
 
-1. `HM_TELEGRAM_INDONESIAN_SIMPLE_V4` is still the approved presentation version.
-2. `HM_TELEGRAM_STRICT_SIMPLE_V5_R1` is still the strict outbound firewall.
+1. `HM_TELEGRAM_INDONESIAN_SIMPLE_V4` is still the approved presentation version unless an intentionally approved successor replaces it.
+2. `HM_TELEGRAM_STRICT_SIMPLE_V5_R1` is still the strict outbound firewall unless intentionally versioned.
 3. WATCH renders `🚀 PEMANTAUAN AWAL`.
 4. ARMED renders `🟠 MENUNGGU KONFIRMASI` inside `🚀 PEMANTAUAN AWAL`.
 5. READY renders `🔥 SIAP ENTRY #...` and is routed only as READY.
 6. Internal version/generation/debug text does not leak into the user trading topic.
 7. A presentation-only patch does not change risk, room, SMC, anti-chase, READY qualification, paper settlement, or live-order safety.
-8. Every frozen-app wrapper can import its own `screener_v33` package without relying on external `PYTHONPATH` or the Git workspace.
+8. A frozen-app wrapper can import its own `screener_v33` package from an isolated script context; working-directory/PYTHONPATH accidents must fail regression before deployment.
+9. README, changelog, release manifest and this presentation contract are synchronized in the same branch/PR for any presentation behavior change.
 
-Source and tests are authoritative together with this document.  A release is not complete when code changes but the corresponding contract documentation and regression tests are not updated.
+Source, tests, and documentation are authoritative together. A release is not complete when code changes but the corresponding contract documentation and regression tests are not updated.
+
+See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
