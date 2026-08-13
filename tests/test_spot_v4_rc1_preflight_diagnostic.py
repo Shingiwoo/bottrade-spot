@@ -8,7 +8,7 @@ def test_rc1_preflight_diagnostic_preserves_failure_evidence_in_approved_temp_ro
     assert "/mnt/spot/ext/tmp" in src
     assert "/tmp/" not in src
     assert "/root/" not in src
-    assert "spot_v4_rc1_discovery_cycle_rc1.py" in src
+    assert '"$APP/scripts/spot_v4_discovery_cycle_rc1.py"' in src
     assert "SPOT_V4_SHADOW_TELEGRAM_ENABLED=false" in src
     assert "DISCOVERY_LOG_TAIL_BEGIN" in src
     assert "DISCOVERY_ERROR_LINES_BEGIN" in src
