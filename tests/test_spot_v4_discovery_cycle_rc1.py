@@ -15,8 +15,14 @@ def load_script():
     return module
 
 
-def test_native_discovery_owns_fresh_v4_state(tmp_path):
+def test_native_discovery_owns_fresh_v4_state(tmp_path, monkeypatch):
     mod = load_script()
+    # Unit test process environment may contain unrelated host paths. Keep the
+    # V4 dependency contract deterministic for this test.
+    for key, value in list(__import__("os").environ.items()):
+        if mod.LEGACY_RUNTIME_FRAGMENT in value:
+            monkeypatch.delenv(key, raising=False)
+
     git = tmp_path / "git"
     runtime = tmp_path / "v4"
     git.mkdir(); runtime.mkdir()
@@ -46,6 +52,7 @@ def test_native_discovery_owns_fresh_v4_state(tmp_path):
     assert status["v4_tracker_owned"] is True
     assert status["v3335_runtime_state_bootstrapped"] is False
     assert status["v3335_forward_tracker_consumed"] is False
+    assert status["v3335_env_path_dependency"] is False
     assert status["legacy_ready_used_by_v4"] is False
     assert status["paper_owner"] is True
     assert status["live_order_change"] == "NO"
@@ -55,6 +62,44 @@ def test_native_discovery_owns_fresh_v4_state(tmp_path):
     assert captured["env"]["LIVE_TRADING"] == "false"
     assert captured["env"]["BLOCK_LIVE_ORDER"] == "true"
     assert (runtime / "state" / "DISCOVERY_READY.json").is_file()
+
+
+def test_discovery_refuses_hidden_v3335_runtime_env_path(tmp_path, monkeypatch):
+    mod = load_script()
+    git = tmp_path / "git"; runtime = tmp_path / "runtime"
+    git.mkdir(); runtime.mkdir()
+    (git / "coin_screener_v3_3.py").write_text("print('stub')\n", encoding="utf-8")
+    python = runtime / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("stub\n", encoding="utf-8")
+    now = datetime.now(UTC)
+    (runtime / "CUTOVER_AT").write_text((now - timedelta(minutes=1)).isoformat() + "\n", encoding="utf-8")
+    monkeypatch.setenv("SOME_OLD_RUNTIME_PATH", "/home/coin_screener_v3_3_35_package/forward_runtime_v3335")
+
+    try:
+        mod.run_cycle(
+            git_root=git,
+            runtime_root=runtime,
+            python_path=python,
+            observed_at=now,
+            runner=lambda *args, **kwargs: SimpleNamespace(returncode=0),
+        )
+    except RuntimeError as exc:
+        message = str(exc)
+        assert message == "V3335_ENV_DEPENDENCY_FORBIDDEN_KEYS:SOME_OLD_RUNTIME_PATH"
+        assert "/home/coin_screener_v3_3_35_package/forward_runtime_v3335" not in message
+    else:
+        raise AssertionError("legacy v3 runtime env path must fail closed")
+
+
+def test_env_dependency_detector_returns_keys_only():
+    mod = load_script()
+    env = {
+        "SAFE": "/home/coin_screener_v4_0_0_rc1/state",
+        "OLD_B": "/home/coin_screener_v3_3_35_package/b",
+        "OLD_A": "/home/coin_screener_v3_3_35_package/a",
+    }
+    assert mod.legacy_runtime_env_keys(env) == ["OLD_A", "OLD_B"]
 
 
 def test_discovery_refuses_missing_cutover(tmp_path):
@@ -75,3 +120,4 @@ def test_discovery_contract_version_is_rc1():
     assert mod.MODEL == "SPOT_V4_RC1_NATIVE_DISCOVERY_V1"
     assert mod.PAPER_OWNER is True
     assert mod.LIVE_ORDER_CHANGE == "NO"
+    assert mod.LEGACY_RUNTIME_FRAGMENT == "/home/coin_screener_v3_3_35_package"
