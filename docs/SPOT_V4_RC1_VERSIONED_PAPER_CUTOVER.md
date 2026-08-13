@@ -32,6 +32,7 @@ After a successful RC1 cutover:
 Version                    4.0.0-rc1-paper
 Discovery state owner      V4
 High-mover journal owner   V4
+Rearm universe owner       V4
 WATCH / ARMED owner        V4
 READY owner                V4 paper cohort
 Telegram signal owner      V4 paper rearm cycle
@@ -54,6 +55,13 @@ The inherited scanner may still emit its legacy `hasil_ready_signal_v3_3.json`
 inside a V4 discovery run. RC1 records that output as diagnostic only. It is not
 consumed by the V4 READY owner.
 
+The V4 rearm universe also no longer requires the inherited scanner to have
+promoted a symbol to WATCH or ARMED. Every recent symbol in the fresh V4
+discovery journal is eligible for the V4 rearm evaluator, subject only to the
+bounded symbol/API budget. Legacy WATCH/ARMED timestamps may help order that
+budget, but they do not decide admission. This prevents the known ARMED/READY
+promotion defect from remaining a hidden prerequisite for V4 evaluation.
+
 The active V4 paper READY path uses the validated generation-scoped rearm
 architecture:
 
@@ -69,6 +77,21 @@ architecture:
 Exploratory features not proven by the fixed historical cohort, such as a new
 hard volume threshold or a 15M-support-only gate, remain annotations or
 counterfactuals. They are not silently promoted into RC1 hard gates.
+
+## No hidden v3.3.35 runtime dependency
+
+`prepare` may copy the old `.env` once to preserve API/Telegram credentials and
+configuration values. That is migration input, not an allowed runtime dependency.
+The RC1 discovery cycle scans the resulting environment before running the
+scanner and fails closed if any environment value still points to:
+
+```text
+/home/coin_screener_v3_3_35_package
+```
+
+Only the names of offending environment keys are printed; values/secrets are not
+printed. Therefore preflight cannot PASS while the new paper runtime still has a
+hidden path dependency on the old runtime.
 
 ## Frozen runtime and storage
 
@@ -128,7 +151,8 @@ bash /home/coin_screener_v4_0_0_rc1/app/scripts/manage_spot_v4_rc1_paper_cutover
 
 Preflight uses only `/mnt/spot/ext/tmp`, disables Telegram delivery for the test
 cycle, runs a fresh native V4 discovery cycle and then a V4 rearm cycle. It does
-not modify active production ownership.
+not modify active production ownership. Preflight also exercises the fail-closed
+legacy-runtime environment dependency check.
 
 ## Single-owner cutover
 
