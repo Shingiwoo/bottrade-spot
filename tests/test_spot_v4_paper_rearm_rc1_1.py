@@ -88,3 +88,14 @@ def test_source_contains_no_new_user_facing_rc1_debug_template():
         "Generation:",
     ):
         assert forbidden not in src
+
+
+def test_rc1_1_bootstraps_frozen_app_root_before_package_import():
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_paper_rearm_rc1_1.py").read_text(encoding="utf-8")
+    bootstrap = 'sys.path.insert(0, str(ROOT))'
+    package_import = 'from screener_v33.spot_v4 import telegram_presentation as PRESENTATION'
+    base_load = 'BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")'
+    assert bootstrap in src
+    assert package_import in src
+    assert src.index(bootstrap) < src.index(base_load)
+    assert src.index(bootstrap) < src.index(package_import)
