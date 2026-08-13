@@ -4,10 +4,12 @@ from __future__ import annotations
 """SPOT V4.0.0-rc1 paper READY owner.
 
 The V4-owned discovery journal is the only symbol source. This wrapper reuses
-the already-regressed V4 live generation-rearm engine, but changes its ownership
-contract from challenger shadow to the active V4 paper cohort:
+the already-regressed V4 generation-rearm qualification engine, but changes its
+ownership contract from challenger shadow to the active V4 paper cohort:
 
 * no v3.3.35 runtime tracker or mutable state is consumed;
+* every recent V4-discovered lineage is eligible for V4 rearm evaluation; legacy
+  WATCH/ARMED state is not an admission requirement;
 * generation-scoped rearm and fresh room/risk/SMC/anti-chase revalidation stay
   unchanged;
 * a qualified V4 generation becomes the canonical READY of the V4 paper cohort,
@@ -16,7 +18,7 @@ contract from challenger shadow to the active V4 paper cohort:
 """
 
 import argparse
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import fcntl
 import hashlib
 import importlib.util
@@ -30,6 +32,7 @@ VERSION = "4.0.0-rc1-paper"
 SCHEMA_VERSION = "1.0.0"
 EXECUTION_EFFECT = "PAPER_ONLY"
 DISCOVERY_POLICY = "V4_NATIVE_FRESH_STATE_INHERITED_VALIDATED_DISCOVERY"
+UNIVERSE_POLICY = "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1")
 DEFAULT_GIT_ROOT = Path("/home/bottrade-spot-sync")
 
@@ -49,15 +52,66 @@ def signal_id(symbol: str, generation_id: str, ready_at: Any) -> str:
     return "V4R1-" + hashlib.sha256(raw).hexdigest()[:18]
 
 
+def build_rc1_universe(live: Any):
+    """Return an admission function that follows every recent V4 discovery.
+
+    WATCH/ARMED timestamps remain useful only for ordering API budget. They never
+    decide whether a recently discovered V4 lineage is allowed into the rearm
+    evaluator. This removes the remaining behavioral dependency on the legacy
+    WATCH/ARMED promotion path that the false-negative audit identified as
+    defective.
+    """
+
+    def build(
+        observations: Mapping[str, Mapping[str, Any]],
+        *,
+        cutover: datetime,
+        now: datetime,
+        active_hours: float,
+        max_symbols: int,
+    ) -> list[dict[str, Any]]:
+        cutoff = now - timedelta(hours=max(1.0, float(active_hours)))
+        rows: list[dict[str, Any]] = []
+        for symbol, raw in observations.items():
+            if not isinstance(raw, Mapping):
+                continue
+            observation = dict(raw)
+            discovered = live.ts(observation.get("first_discovered_at"))
+            if discovered is None:
+                continue
+            last_seen = live.ts(observation.get("last_observed_at") or observation.get("checkpoint_at"))
+            if last_seen is not None and last_seen < cutoff:
+                continue
+            current_move = live.fnum(observation.get("last_forward_return_pct")) or 0.0
+            peak_move = live.fnum(observation.get("max_forward_return_pct")) or 0.0
+            watch_rank = 2 if observation.get("first_armed_at") else 1 if observation.get("first_watch_at") else 0
+            rows.append({
+                "symbol": str(symbol).upper(),
+                "observation": observation,
+                "scan_anchor_at": live.discovery_anchor(observation, cutover),
+                "priority": (
+                    watch_rank,
+                    max(current_move, peak_move, 0.0),
+                    discovered.timestamp(),
+                    last_seen.timestamp() if last_seen else 0.0,
+                ),
+            })
+        rows.sort(key=lambda row: row["priority"], reverse=True)
+        return rows[: max(1, int(max_symbols))]
+
+    return build
+
+
 def patch_live_module(live: Any) -> None:
     """Turn the validated shadow engine into the V4 RC1 paper owner.
 
-    Qualification math is not patched. Only provenance, ownership and Telegram
-    presentation are changed.
+    Qualification math is not patched. Ownership, universe admission and
+    Telegram presentation are changed for the versioned RC1 paper cohort.
     """
     live.MODEL = MODEL
     live.EXECUTION_EFFECT = EXECUTION_EFFECT
     live.DISCOVERY_SOURCE_POLICY = DISCOVERY_POLICY
+    live.build_live_universe = build_rc1_universe(live)
     original_feed = live._generation_feed_record
 
     def paper_feed(**kwargs: Any) -> dict[str, Any]:
@@ -77,6 +131,7 @@ def patch_live_module(live: Any) -> None:
             "live_execution_eligible": False,
             "signal_id": signal_id(symbol, generation_id, ready_at),
             "discovery_source_policy": DISCOVERY_POLICY,
+            "universe_policy": UNIVERSE_POLICY,
             "v4_paper_owner": True,
             "v3335_runtime_dependency": False,
         })
@@ -143,7 +198,6 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
     """Rewrite shadow-era status semantics into the active RC1 paper contract."""
     out = dict(status)
     safety = dict(out.get("safety") or {})
-    # Remove shadow-era ownership statements that are no longer true for RC1.
     safety.pop("canonical_ready_changed", None)
     safety.pop("paper_executor_changed", None)
     safety.update({
@@ -151,7 +205,9 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "v3335_blocker_used_for_v4_qualification": False,
         "v3335_used_as_symbol_discovery_only": False,
         "v3335_runtime_dependency": False,
+        "legacy_watch_or_armed_required_for_v4_universe": False,
         "v4_native_discovery_owned": True,
+        "v4_all_recent_discoveries_admitted_before_budget_cap": True,
         "v4_paper_canonical_ready_owner": True,
         "v4_paper_ledger_owned": True,
         "v4_generation_rearm_enabled": True,
@@ -174,6 +230,7 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "paper_owner": True,
         "live_order_change": "NO",
         "discovery_source_policy": DISCOVERY_POLICY,
+        "universe_policy": UNIVERSE_POLICY,
         "runtime_root": str(runtime_root),
         "safety": safety,
     })
@@ -239,6 +296,8 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print("PAPER_OWNER=TRUE")
     print("V3335_RUNTIME_DEPENDENCY=FALSE")
     print("V3335_CANONICAL_READY_USED_FOR_V4_QUALIFICATION=FALSE")
+    print("LEGACY_WATCH_OR_ARMED_REQUIRED_FOR_V4_UNIVERSE=FALSE")
+    print(f"UNIVERSE_POLICY={UNIVERSE_POLICY}")
     print("V4_NATIVE_DISCOVERY_OWNED=TRUE")
     print("V4_PAPER_CANONICAL_READY_OWNER=TRUE")
     print("V4_PAPER_LEDGER_OWNED=TRUE")
