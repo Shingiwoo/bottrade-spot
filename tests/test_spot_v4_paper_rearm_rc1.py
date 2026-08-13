@@ -27,12 +27,17 @@ def fake_live():
             "control_v3335_first_discovered_at": "old",
             "control_v3335_first_ready_at": "old",
         }
+
+    def atomic_json(path, payload):
+        fake_live.written = (path, payload)
+
     return SimpleNamespace(
         MODEL="OLD",
         EXECUTION_EFFECT="NONE",
         DISCOVERY_SOURCE_POLICY="OLD",
         _generation_feed_record=feed,
         _format_alert=lambda event: "old",
+        atomic_json=atomic_json,
     )
 
 
@@ -89,6 +94,35 @@ def test_signal_id_is_stable_and_version_scoped():
     assert a == b
     assert a != c
     assert a.startswith("V4R1-")
+
+
+def test_normalized_status_no_longer_claims_shadow_read_only_ownership(tmp_path):
+    mod = load_script()
+    live = fake_live()
+    source = {
+        "read_only": True,
+        "execution_effect": "NONE",
+        "tracker": "/home/coin_screener_v4_0_0_rc1/state/forward_high_mover_v4.json",
+        "safety": {
+            "canonical_ready_changed": False,
+            "paper_executor_changed": False,
+            "v3335_used_as_symbol_discovery_only": True,
+        },
+    }
+    status = mod.normalize_status(live, source, tmp_path)
+    assert "read_only" not in status
+    assert status["execution_effect"] == "PAPER_ONLY"
+    assert status["market_data_access"] == "PUBLIC_READ_ONLY"
+    assert status["paper_state_writes"] is True
+    assert status["paper_owner"] is True
+    assert status["safety"]["v3335_runtime_dependency"] is False
+    assert status["safety"]["v3335_used_as_symbol_discovery_only"] is False
+    assert status["safety"]["v4_native_discovery_owned"] is True
+    assert status["safety"]["v4_paper_canonical_ready_owner"] is True
+    assert status["safety"]["v4_paper_ledger_owned"] is True
+    assert status["safety"]["live_order_enabled"] is False
+    assert "canonical_ready_changed" not in status["safety"]
+    assert "paper_executor_changed" not in status["safety"]
 
 
 def test_rc1_contract_is_paper_only():
