@@ -141,6 +141,4 @@ Every versioned Spot cutover must verify all of the following before activation:
 6. Internal version/generation/debug text does not leak into the user trading topic.
 7. A presentation-only patch does not change risk, room, SMC, anti-chase, READY qualification, paper settlement, or live-order safety.
 
-Source and tests are authoritative together with this document.  A release is
-not complete when code changes but the corresponding contract documentation and
-regression tests are not updated.
+Source and tests are authoritative together with this document.  A release is not complete when code changes but the corresponding contract documentation and regression tests are not updated.
