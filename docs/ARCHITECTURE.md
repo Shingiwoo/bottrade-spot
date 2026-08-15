@@ -56,6 +56,11 @@ canonical V4 PAPER READY
            settlement ledger
                  ↓
            cohort report
+                 ↓
+      read-only timing forensic
+        ├── preserve winners
+        ├── execution-failure candidates
+        └── direction-failure candidates
 ```
 
 Canonical owners:
@@ -70,9 +75,10 @@ Canonical owners:
 | Paper candidate freeze | V4 |
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
+| Timing forensic | Research tooling only |
 | Live Binance orders | NONE |
 
-v3.3.35 is no longer an active decision owner. Its runtime remains only for retained acceptance/history/rollback evidence while those files are still intentionally preserved.
+v3.3.35 is no longer an active decision owner. Its runtime remains only for retained acceptance/history/rollback evidence while those files are intentionally preserved.
 
 ## Discovery boundary
 
@@ -141,6 +147,8 @@ The following are not silently promoted:
 - changed RR threshold;
 - changed room minimum;
 - tighter chase policy based only on the same historical cohort;
+- 1m/3m EMA13 hold as a direct READY replacement;
+- market-intelligence as an unvalidated READY gate;
 - live order access.
 
 ## Paper READY and settlement
@@ -150,6 +158,42 @@ A qualified V4 generation becomes canonical READY only for the V4 PAPER cohort.
 The READY event is frozen before future outcome evidence. Frozen candidates and settlements are separate artifacts so the system cannot select a candidate using later TP/SL information.
 
 The forward cohort evaluates the active version on its own post-cutover data rather than continuing to judge V4 using new decisions from the known-deficient v3.3.35 READY owner.
+
+## RC1 entry timing forensic boundary
+
+`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` is downstream of the immutable freeze/settlement ledger and has `EXECUTION_EFFECT=NONE`.
+
+Its job is to split RC1 evidence into successor-relevant classes without changing any historical outcome:
+
+```text
+TP1_FIRST
+  -> KEEP_RC1_WINNER_PATH
+
+STOP_FIRST + original frozen TP1 reached later
+  -> REPAIR_LATE_OR_TIGHT_EXECUTION
+
+STOP_FIRST + weak bounded recovery
+  -> DIRECTION_FAILURE_CANDIDATE
+
+open / ambiguous / no-fill
+  -> no forced direction conclusion
+```
+
+This implements a preservation-first successor rule:
+
+```text
+keep correct RC1 behavior
+repair only demonstrated execution/timing failures
+block genuine direction failures before a successor READY
+```
+
+The direction-failure classification is hindsight evidence only. It cannot itself become a live/paper gate. A successor must discover pre-entry, point-in-time evidence that separates the bad-direction class before READY.
+
+The forensic also probes rising EMA13 hold-4 confirmation on 1m, 3m, 5m and 15m between the latest usable V4 stage anchor and RC1 READY. A faster EMA probe is not sufficient for READY; full safety geometry must be recomputed at the earlier timestamp before any versioned strategy promotion.
+
+Historical order-book/trade-flow microstructure is not reconstructed from candles. If `market-intelligence` is later used for timing, it must supply timestamped forward evidence rather than retroactively fabricated book/flow features.
+
+See [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
 ## Telegram presentation boundary
 
@@ -202,6 +246,7 @@ which is a frozen Git archive snapshot. The mutable checkout `/home/bottrade-spo
 Therefore:
 
 - advancing Git HEAD does not silently mutate the active cohort;
+- research tooling can read the frozen cohort without changing its owner;
 - a strategy change requires a reviewed successor runtime/cohort;
 - a presentation-only hotfix may preserve the same strategy cohort only when `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO` are verified;
 - failed cutovers/aborted evidence must be preserved rather than rewritten.
@@ -222,6 +267,15 @@ preflight
 version N+1 cutover
       ↓
 N becomes historical / rollback evidence
+```
+
+For the current timing work, the intended successor evaluation order is:
+
+```text
+1. retain RC1 TP1_FIRST controls
+2. improve timing/geometry only for demonstrated execution failures
+3. prevent direction-failure candidates from reaching READY using ex-ante evidence
+4. preserve core safety gates
 ```
 
 This is intentionally not an eternal shadow model. A sufficiently established structural correction becomes the next PAPER version so its own forward evidence can be evaluated.
