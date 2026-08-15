@@ -87,38 +87,59 @@ See [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTAT
 
 ### ACTIVE SHADOW / RESEARCH — RC1 entry timing forensic
 
-The 2026-08-15 expanded RC1 audit contained 18 frozen/filled READY signals: 6 `TP1_FIRST`, 10 `STOP_FIRST`, and 2 `WINDOW_OPEN` (`37.5%` TP1_FIRST among 16 resolved TP1/STOP outcomes).
+The latest 2026-08-15 RC1 forensic refresh contained 19 frozen READY signals: 6 `TP1_FIRST`, 11 `STOP_FIRST`, and 2 `WINDOW_OPEN` (`35.294118%` TP1_FIRST among 17 resolved TP1/STOP outcomes).
 
-`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` now evaluates this cohort without mutating RC1. Its contract is deliberately asymmetric:
+`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` evaluates this cohort without mutating RC1. Its contract is deliberately asymmetric:
 
 - preserve existing `TP1_FIRST` paths as winner controls;
 - identify `STOP_FIRST` rows whose original TP1 is reached later as timing/invalidation-geometry repair candidates;
-- identify weak-recovery `STOP_FIRST` rows as direction-failure candidates that need a pre-entry rejection signature before any successor may emit READY;
+- identify weak-recovery `STOP_FIRST` rows as direction-failure candidates only after the bounded post-stop window is complete;
 - probe whether rising EMA13 hold-4 confirmation already existed on 1m/3m/5m/15m before RC1 READY;
 - treat 1m/3m EMA evidence as diagnostic only, not as an automatic READY rule;
 - never invent historical market-intelligence order-book/trade-flow evidence from OHLCV.
 
+Current refresh still contains 2 `REPAIR_LATE_OR_TIGHT_EXECUTION` controls and 9 unresolved STOP cases whose bounded post-stop windows are not yet complete.
+
 See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
-### ACTIVE SHADOW / RESEARCH — RC2 fast-entry candidate replay
+### ACTIVE SHADOW / RESEARCH — RC2 fast-entry replay V1
 
-`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` converts the V1 timing hypothesis into an ex-ante candidate comparison without changing the active strategy.
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tested bounded lower-timeframe timing against the latest mature structural generation before RC1 READY.
 
-It does **not** make `4x1m` or `4x3m` a universal READY rule. Instead it binds lower-timeframe EMA acceptance to the latest raw structural trigger before the frozen RC1 READY and evaluates two bounded paths:
+Validated on VPS at the reviewed V1 SHA:
 
 ```text
-FAST_1M_HOLD4_W15
-FAST_3M_HOLD4_W30
-FAST_EARLIEST_1M3M
+DOCUMENTATION_SYNC = PASS
+TARGETED_TESTS     = 38 passed
+FULL_REGRESSION    = 747 passed
+FRAME_ERRORS       = 0
 ```
 
-For every fast candidate, the existing point-in-time Spot S&R / room, support, stop, risk, SMC direction and anti-chase geometry is recomputed. Candidate selection is timestamp-only and never uses the later TP/SL outcome.
+The replay did not produce a repair conversion for the two known execution-repair controls:
 
-The six RC1 `TP1_FIRST` cases remain preservation controls. A fast policy is rejected for successor design if it takes over one of those winners and converts it to `STOP_FIRST`. The two already-proven `STOP_FIRST -> original TP1 later` cases are explicit repair controls.
+```text
+FAST_1M_HOLD4_W15   REPAIR_CONVERTED_TO_TP1 = 0
+FAST_3M_HOLD4_W30   REPAIR_CONVERTED_TO_TP1 = 0
+FAST_EARLIEST_1M3M  REPAIR_CONVERTED_TO_TP1 = 0
+```
+
+This showed that simply moving EMA confirmation to 1m/3m while anchoring only to the latest generation is insufficient. It did not justify an RC2 cutover.
 
 See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
 
-The following also remain unpromoted unless a later reviewed version explicitly promotes them:
+### ACTIVE SHADOW / RESEARCH — RC2 multi-generation fast-entry replay V2
+
+`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` addresses the specific V1 candidate-selection limitation without relaxing safety.
+
+Instead of testing only the latest structural generation, V2 evaluates **all mature raw structural generations** within a bounded pre-READY window. Each generation must have a higher-low confirmed before its trigger. The existing bounded 1m/3m timing primitives are then evaluated against that same generation and the existing room, support/SL, risk, SMC direction, volume confirmation and anti-chase geometry is recomputed point-in-time.
+
+The selected fast candidate is the earliest qualified candidate by timestamp only across all mature generations. Future TP/SL outcome is never used to choose a candidate.
+
+The six RC1 `TP1_FIRST` cases remain hard regression controls. Any fast takeover that converts one of those winners to `STOP_FIRST` rejects the policy for successor design.
+
+See [`docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md`](docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md).
+
+The following remain unpromoted unless a later reviewed version explicitly promotes them:
 
 - new hard `volume_ratio >= 1.5` admission;
 - SUPPORT_15M-only hard preference;
@@ -126,6 +147,7 @@ The following also remain unpromoted unless a later reviewed version explicitly 
 - changed risk cap, RR threshold, or room threshold;
 - adaptive target/profit-lock research as automatic execution management;
 - 1m/3m EMA13 hold as a direct READY replacement;
+- multi-generation fast entry as canonical READY policy;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -175,8 +197,12 @@ canonical READY_SIGNAL for V4 PAPER
           ├── separate late/tight execution failures
           └── flag direction-failure candidates
                 ↓
-          RC2 fast-entry candidate replay
-          ├── same-trigger 1m / 3m bounded timing
+          RC2 fast-entry replay V1
+          └── proved latest-generation-only timing insufficient for repair controls
+                ↓
+          RC2 multi-generation replay V2
+          ├── all mature structural generations
+          ├── bounded same-generation 1m / 3m timing
           ├── full point-in-time geometry recompute
           └── winner-regression rejection gate
 ```
@@ -222,7 +248,7 @@ git rev-parse HEAD
 
 A successor strategy version must use a new reviewed runtime/cohort. A presentation-only hotfix may preserve the existing strategy cohort only when tests and cutover metadata explicitly prove `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO`.
 
-The timing forensic and RC2 fast-entry replay branches are research tooling only. Checking either out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
+The timing forensic and RC2 replay branches are research tooling only. Checking them out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
 
 ## VPS storage policy
 
