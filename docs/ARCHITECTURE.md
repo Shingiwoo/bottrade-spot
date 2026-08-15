@@ -62,10 +62,14 @@ canonical V4 PAPER READY
         ├── execution-failure candidates
         └── direction-failure candidates
                  ↓
-      RC2 fast-entry replay
-        ├── latest raw structural trigger
-        ├── bounded 1m / 3m EMA timing
-        ├── full geometry recompute
+      RC2 fast-entry replay V1
+        └── latest-generation-only timing proved insufficient for repair controls
+                 ↓
+      RC2 multi-generation replay V2
+        ├── all mature raw structural generations
+        ├── confirmed-HL-before-trigger maturity gate
+        ├── bounded 1m / 3m same-generation timing
+        ├── full point-in-time geometry recompute
         └── winner-regression rejection gate
 ```
 
@@ -82,7 +86,8 @@ Canonical owners:
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
 | Timing forensic | Research tooling only |
-| RC2 fast-entry replay | Research tooling only |
+| RC2 fast-entry replay V1 | Research tooling only |
+| RC2 multi-generation replay V2 | Research tooling only |
 | Live Binance orders | NONE |
 
 v3.3.35 is no longer an active decision owner. Its runtime remains only for retained acceptance/history/rollback evidence while those files are still intentionally preserved.
@@ -155,6 +160,7 @@ The following are not silently promoted:
 - changed room minimum;
 - tighter chase policy based only on the same historical cohort;
 - 1m/3m EMA13 hold as a direct READY replacement;
+- multi-generation fast entry as canonical READY policy;
 - market-intelligence as an unvalidated READY gate;
 - live order access.
 
@@ -179,10 +185,10 @@ TP1_FIRST
 STOP_FIRST + original frozen TP1 reached later
   -> REPAIR_LATE_OR_TIGHT_EXECUTION
 
-STOP_FIRST + weak bounded recovery
+STOP_FIRST + bounded post-stop window complete + weak recovery
   -> DIRECTION_FAILURE_CANDIDATE
 
-open / ambiguous / no-fill
+open / ambiguous / no-fill / incomplete post-stop window
   -> no forced direction conclusion
 ```
 
@@ -202,53 +208,76 @@ Historical order-book/trade-flow microstructure is not reconstructed from candle
 
 See [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
-## RC2 fast-entry replay boundary
+## RC2 fast-entry replay V1 boundary
 
-`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` is the next read-only layer. It does not replace RC1; it tests a bounded successor timing design against the same frozen cohort.
-
-The replay first redetects raw structural generations from closed 5m/15m data and selects the latest raw trigger that existed before each frozen RC1 READY using timestamp only. It then probes:
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tested the first bounded lower-timeframe timing design. It redetected raw structural generations from closed 5m/15m data, selected the **latest** mature trigger before each frozen RC1 READY, and then evaluated:
 
 ```text
 FAST_1M_HOLD4_W15
-  -> rising EMA13 hold of 4 closed 1m bars
-  -> within 15 minutes after the same structural trigger
-
 FAST_3M_HOLD4_W30
-  -> rising EMA13 hold of 4 closed 3m bars
-  -> within 30 minutes after the same structural trigger
+FAST_EARLIEST_1M3M
 ```
 
-If a fast timing candidate exists, the replay does not inherit the old RC1 plan. It reconstructs the candidate at that timestamp and reuses the existing point-in-time V4 research evaluator for:
+Candidate geometry was rebuilt point-in-time using the existing research evaluator for breakout acceptance, volume acceleration, anti-chase, Spot S&R/room, execution support, structural invalidation, risk cap, SMC direction and plan completeness.
+
+VPS validation passed documentation and regression gates, but neither repair control converted to `TP1_FIRST`. The SNDK/ROBO drill-down showed that the selected latest generation appeared only minutes before RC1 READY and therefore did not actually test the earlier opportunities identified by the forensic.
+
+V1 is therefore retained as historical research evidence, not as a promotion candidate.
+
+See [`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
+
+## RC2 multi-generation replay V2 boundary
+
+`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` corrects the specific V1 candidate-scope limitation while keeping the same safety boundaries.
+
+Instead of assuming the latest structural generation is the only valid timing anchor, V2 enumerates every mature raw structural generation inside the bounded pre-READY lookback:
 
 ```text
-breakout acceptance
-volume acceleration
-anti-chase
-Spot S&R / room
-execution support
-structural invalidation
-risk cap
-SMC direction
-plan completeness / RR
+Generation 1
+  confirmed higher-low <= trigger
+Generation 2
+  confirmed higher-low <= trigger
+Generation 3
+  confirmed higher-low <= trigger
+...
 ```
 
-The combined policy chooses the earliest **qualified** 1m/3m candidate by timestamp only. TP/SL outcome is never used to choose the candidate.
+For each mature generation V2 evaluates the same bounded lower-timeframe timing primitives against **that same generation**:
 
-The preservation gate is explicit:
+```text
+FAST_1M_HOLD4_W15
+  -> rising EMA13 hold4 on closed 1m bars
+  -> <=15 minutes after generation trigger
+
+FAST_3M_HOLD4_W30
+  -> rising EMA13 hold4 on closed 3m bars
+  -> <=30 minutes after generation trigger
+```
+
+A second point-in-time maturity gate requires:
+
+```text
+higher_low_confirmed_at <= generation_trigger_at <= fast_candidate_at
+```
+
+Any candidate failing that chronology is rejected before selection.
+
+Every surviving candidate reuses the V1 point-in-time geometry evaluator; volume confirmation, room minimum, support/SL, mode risk cap, SMC direction and anti-chase are not globally loosened.
+
+The combined V2 policy chooses the earliest **qualified** candidate across all mature generations and both timing policies using timestamp-only ordering. TP/SL outcome is recorded after selection for evaluation and is never used to choose a generation or candidate.
+
+Winner preservation remains a hard research invariant:
 
 ```text
 baseline RC1 = TP1_FIRST
-fast candidate takes over
-fast replay = STOP_FIRST
-→ winner regression
-→ reject that fast policy for successor design
+V2 candidate takes over
+V2 replay = STOP_FIRST
+→ REJECT policy for successor design
 ```
 
-The already-proven `REPAIR_LATE_OR_TIGHT_EXECUTION` cases are repair controls. A promising policy must improve at least one repair control without observed winner-stop regression, but even that result remains research evidence until a separate successor PAPER specification is reviewed.
+Wrong-direction handling remains separate and requires future ex-ante evidence. Exact historical Market Intelligence microstructure is not fabricated.
 
-Exact historical Market Intelligence microstructure remains unavailable and is not fabricated. Any future CVD/order-book/cross-venue confirmation must come from timestamped forward capture.
-
-See [`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
+See [`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md`](SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md).
 
 ## Telegram presentation boundary
 
