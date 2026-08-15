@@ -92,7 +92,7 @@ def test_architecture_and_cutover_docs_preserve_strategy_cohort_continuity():
         assert "4.0.0-rc1.1-paper" in text
         assert "4.0.0-rc1-paper" in text
     assert "COHORT_RESET          = NO" in cutover or "COHORT_RESET=NO" in cutover
-    assert "FINAL_LIVE_PROMOTION       = HOLD" in upgrade
+    assert "FINAL_LIVE_PROMOTION=HOLD" in upgrade.replace(" ", "")
 
 
 def test_storage_doc_identifies_only_rc1_1_as_active_runtime():
