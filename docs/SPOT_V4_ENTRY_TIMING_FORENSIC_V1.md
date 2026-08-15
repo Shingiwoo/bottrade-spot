@@ -21,7 +21,9 @@ The forensic follows three rules:
 
 1. Preserve existing `TP1_FIRST` cases as regression controls.
 2. If a `STOP_FIRST` case later reaches its original frozen TP1 inside a bounded lookahead, classify it as an entry-timing / invalidation-geometry repair candidate rather than a direction failure.
-3. If a `STOP_FIRST` case shows weak bounded recovery, classify it as a direction-failure candidate that needs a pre-decision rejection analysis in any successor.
+3. A `STOP_FIRST` case may become a direction-failure candidate only after the configured bounded post-stop window is complete and recovery is still weak.
+
+If the post-stop window is still incomplete, the case remains `UNRESOLVED_DIRECTION_OR_EXECUTION`. Positive evidence that the original TP1 was reached after stop can be accepted before the window expires; absence of recovery cannot be treated as direction failure early.
 
 Open, ambiguous, and no-fill cases are not forced into a direction conclusion.
 
@@ -43,7 +45,7 @@ AMBIGUOUS_NO_DECISION
 NO_FILL_NO_DECISION
 ```
 
-`KEEP_RC1_WINNER_PATH` is the preservation control. `REPAIR_LATE_OR_TIGHT_EXECUTION` identifies cases where the original TP1 is reached only after a stop. `DIRECTION_FAILURE_CANDIDATE` is hindsight classification only; a successor would still need point-in-time negative-direction evidence before changing decision eligibility.
+`KEEP_RC1_WINNER_PATH` is the preservation control. `REPAIR_LATE_OR_TIGHT_EXECUTION` identifies cases where the original TP1 is reached only after a stop. `DIRECTION_FAILURE_CANDIDATE` is available only after a completed bounded observation window and is hindsight classification only; a successor would still need point-in-time negative-direction evidence before changing decision eligibility.
 
 ## Market-intelligence boundary
 
