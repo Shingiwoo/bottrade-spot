@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-08-15 — RC1 entry timing / direction forensic
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_ENTRY_TIMING_FORENSIC_V1` for the active RC1 paper cohort.
+- Seed audit: 18 frozen/filled READY signals, with 6 `TP1_FIRST`, 10 `STOP_FIRST`, and 2 `WINDOW_OPEN`; 16 resolved TP1/STOP outcomes imply a descriptive canonical TP1 rate of `37.5%`.
+- Added a preservation-first contract: existing `TP1_FIRST` paths are explicit controls and should not be discarded by a successor merely to make entry earlier.
+- Added `STOP_FIRST` post-stop original-TP1 recovery classification to separate likely timing/invalidation-geometry failures from candidate direction failures.
+- Added bounded 1m/3m/5m/15m rising EMA13 hold-4 timing probes before RC1 READY; these are diagnostic only and do not create READY.
+- Added explicit direction-failure candidate handling: a future successor must find point-in-time pre-entry rejection evidence before excluding those cases; hindsight outcome labels are not decision inputs.
+- Historical market-intelligence order-book/trade-flow evidence is not invented from OHLCV; future microstructure usage must be captured point-in-time.
+- Added targeted regression coverage and synchronized README, release manifest, architecture, upgrade-plan, and domain documentation.
+- `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-13 — Documentation checker Python 3.14 test-loader compatibility
 
 **Status: HISTORICAL — GOVERNANCE TOOLING FIX**
