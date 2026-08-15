@@ -15,6 +15,7 @@ BLOCK_LIVE_ORDER           = true
 STRATEGY_COHORT_CUTOVER    = 2026-08-13T08:08:14Z
 PRESENTATION_CUTOVER       = 2026-08-13T09:53:46Z
 ENTRY_TIMING_FORENSIC      = ACTIVE SHADOW / RESEARCH
+RC2_FAST_ENTRY_REPLAY      = ACTIVE SHADOW / RESEARCH
 FINAL_LIVE_PROMOTION       = HOLD
 ```
 
@@ -27,6 +28,7 @@ Current operational truth is also summarized in:
 - [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - [`SPOT_V4_RC1_VERSIONED_PAPER_CUTOVER.md`](SPOT_V4_RC1_VERSIONED_PAPER_CUTOVER.md)
 - [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md)
+- [`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md)
 
 ## Source-of-truth and version-evolution rule
 
@@ -329,6 +331,65 @@ RC1_COHORT_RESET              = NO
 ```
 
 See [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
+
+## P5.1 — RC2 bounded fast-entry replay
+
+The V1 forensic showed that lower-timeframe EMA hold must be used as a timing primitive, not as a quality gate. The next research step is therefore an ex-ante candidate replay rather than a global threshold replacement.
+
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` evaluates:
+
+```text
+FAST_1M_HOLD4_W15
+FAST_3M_HOLD4_W30
+FAST_EARLIEST_1M3M
+```
+
+Candidate construction is constrained by the same raw structural generation:
+
+```text
+latest raw structural trigger before frozen RC1 READY
+        ↓
+bounded 1m or 3m EMA13 hold4 after that trigger
+        ↓
+breakout still accepted
+volume acceleration valid
+anti-chase valid
+        ↓
+recompute Spot room / support / invalidation / risk / SMC / plan
+```
+
+The replay deliberately does not mark the legacy 5m/15m persistent hold as satisfied. It asks whether a successor timing path could exist while all other point-in-time geometry remains valid.
+
+### Winner preservation
+
+The six RC1 `TP1_FIRST` cases are explicit controls. A fast policy is rejected if it takes over a baseline winner and changes its replay ordering to `STOP_FIRST`:
+
+```text
+WINNER_REGRESSION_STOP_COUNT > 0
+→ REJECT_FAST_POLICY_WINNER_REGRESSION
+```
+
+### Repair controls
+
+The two V1 `REPAIR_LATE_OR_TIGHT_EXECUTION` cases are explicit repair controls. Positive evidence is a fast candidate that qualifies without outcome selection and changes a repair control to `TP1_FIRST`, while winner-stop regression remains zero.
+
+### Wrong direction remains a separate gate
+
+A fast timing replay does not decide how genuine direction failures should be rejected. That work remains separate and must use point-in-time negative evidence. Historical outcome labels cannot be fed back into READY.
+
+### Current status
+
+```text
+RC2_FAST_ENTRY_REPLAY_V1       = ACTIVE SHADOW / RESEARCH
+FAST_1M_HOLD4_W15_READY        = HOLD / NOT PROMOTED
+FAST_3M_HOLD4_W30_READY        = HOLD / NOT PROMOTED
+FAST_EARLIEST_1M3M_READY       = HOLD / NOT PROMOTED
+RC2_STRATEGY_CUTOVER           = NOT PREPARED
+PRODUCTION_GATE_CHANGE         = NO
+LIVE_ORDER_CHANGE              = NO
+```
+
+See [`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
 
 ## Current paper acceptance / promotion discipline
 
