@@ -23,12 +23,13 @@
 | Cohort reset from RC1 to RC1.1 | No |
 | Entry timing forensic | `ACTIVE SHADOW / RESEARCH` |
 | Entry timing forensic execution effect | `NONE` |
-| RC2 fast-entry replay | `ACTIVE SHADOW / RESEARCH` |
-| RC2 fast-entry replay execution effect | `NONE` |
+| RC2 fast-entry replay V1 | `ACTIVE SHADOW / RESEARCH — insufficient repair evidence` |
+| RC2 multi-generation replay V2 | `ACTIVE SHADOW / RESEARCH` |
+| RC2 multi-generation replay execution effect | `NONE` |
 
 ## Active paper strategy
 
-`4.0.0-rc1-paper` is the active paper strategy family. Its material V4 correction is generation-scoped continuation/rearm semantics:
+`4.0.0-rc1-paper` remains the active paper strategy family. Its material V4 correction is generation-scoped continuation/rearm semantics:
 
 - V4-native discovery state;
 - no v3.3.35 canonical READY dependency;
@@ -60,15 +61,18 @@ RC1.1 is a presentation-only runtime patch. It restores the approved compact Ind
 
 `SPOT_V4_ENTRY_TIMING_FORENSIC_V1` consumes the frozen RC1 paper cohort read-only and does not alter runtime ownership.
 
-Seed evidence from the 2026-08-15 audit:
+Latest 2026-08-15 refresh supplied from the active RC1.1 runtime:
 
 ```text
-FROZEN / FILLED         = 18
+FROZEN                  = 19
 TP1_FIRST               = 6
-STOP_FIRST              = 10
+STOP_FIRST              = 11
 WINDOW_OPEN             = 2
-RESOLVED TP1/STOP       = 16
-CANONICAL TP1 RATE      = 37.5%
+RESOLVED TP1/STOP       = 17
+CANONICAL TP1 RATE      = 35.294118%
+REPAIR CONTROLS         = 2
+UNRESOLVED STOP CASES   = 9
+DIRECTION FAILURE FINAL = 0 (bounded post-stop windows not complete)
 ```
 
 Research policy:
@@ -82,7 +86,7 @@ STOP_FIRST + original TP1 reached later
   -> REPAIR_LATE_OR_TIGHT_EXECUTION
   -> investigate earlier entry and invalidation geometry
 
-STOP_FIRST + weak bounded recovery
+STOP_FIRST + bounded window complete + weak recovery
   -> DIRECTION_FAILURE_CANDIDATE
   -> successor must find ex-ante rejection evidence before READY
 
@@ -90,39 +94,67 @@ WINDOW_OPEN / ambiguous / no-fill
   -> no forced direction conclusion
 ```
 
-The forensic also checks 1m/3m/5m/15m rising EMA13 hold-4 timing before RC1 READY. These probes are diagnostic and are **not promoted** as READY semantics.
-
-Exact historical market-intelligence order-book/trade-flow data is not invented from OHLCV. Any later microstructure confirmation must be captured point-in-time.
+The forensic checks 1m/3m/5m/15m rising EMA13 hold-4 timing before RC1 READY. These probes are diagnostic and are **not promoted** as READY semantics.
 
 See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
-## ACTIVE SHADOW / RESEARCH — RC2 fast-entry candidate replay
+## ACTIVE SHADOW / RESEARCH — RC2 fast-entry replay V1
 
-`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tests whether selected RC1 execution failures can be repaired without destroying already-correct RC1 winners.
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tested lower-timeframe timing against the latest mature structural generation before each frozen RC1 READY.
 
-Candidate policies:
+Validated VPS evidence:
+
+```text
+DOCUMENTATION_SYNC = PASS
+TARGETED_TESTS     = 38 passed
+FULL_REGRESSION    = 747 passed
+FRAME_ERRORS       = 0
+```
+
+Replay result:
 
 ```text
 FAST_1M_HOLD4_W15
+  WINNER_REGRESSION_STOP_COUNT = 0
+  REPAIR_CONVERTED_TO_TP1      = 0
+
 FAST_3M_HOLD4_W30
+  WINNER_REGRESSION_STOP_COUNT = 0
+  REPAIR_CONVERTED_TO_TP1      = 0
+
 FAST_EARLIEST_1M3M
+  WINNER_REGRESSION_STOP_COUNT = 0
+  REPAIR_CONVERTED_TO_TP1      = 0
 ```
 
-Lower-timeframe EMA hold is only a timing primitive. Every candidate is bound to the latest raw structural trigger before the frozen RC1 READY and then re-evaluated with the existing point-in-time Spot room, support, invalidation, risk, SMC and anti-chase geometry.
-
-The successor-design rejection rule is explicit:
-
-```text
-fast path takes over an RC1 TP1_FIRST
-and replay becomes STOP_FIRST
-→ REJECT_FAST_POLICY_WINNER_REGRESSION
-```
-
-The two `REPAIR_LATE_OR_TIGHT_EXECUTION` signals from V1 are repair controls. Positive evidence requires ex-ante fast qualification and improved TP1/STOP ordering without outcome-based candidate selection.
-
-This replay does not perform a strategy cutover and does not authorize canonical READY changes.
+V1 therefore did not establish a repair policy and did not justify RC2 cutover. The SNDK and ROBO repair-control drill-down showed that the latest-generation anchor occurred only minutes before RC1 READY and did not test the earlier structural opportunities identified by the forensic.
 
 See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
+
+## ACTIVE SHADOW / RESEARCH — RC2 multi-generation fast-entry replay V2
+
+`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` changes the research candidate-selection scope only:
+
+```text
+all mature raw structural generations
+inside bounded pre-READY lookback
+        ↓
+confirmed higher-low must exist before trigger
+        ↓
+FAST_1M_HOLD4_W15 / FAST_3M_HOLD4_W30
+bound to the same generation
+        ↓
+full point-in-time room / support / SL / risk / SMC /
+volume confirmation / anti-chase recomputation
+        ↓
+earliest qualified candidate by timestamp only
+```
+
+Future TP/SL outcome is not used for candidate selection. RC1 `TP1_FIRST` signals remain hard regression controls. Any V2 takeover that produces `STOP_FIRST` on an RC1 winner rejects the corresponding policy for successor design.
+
+V2 does not relax volume confirmation, room minimum, risk cap, SMC direction, or anti-chase. Wrong-direction rejection remains a separate ex-ante problem.
+
+See [`docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md`](docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md).
 
 ## Not promoted / research only
 
@@ -135,7 +167,8 @@ RISK_CAP_CHANGE                    = HOLD / NOT PROMOTED
 ROOM_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 CHASE_THRESHOLD_TIGHTENING         = HOLD / NOT PROMOTED
 EMA13_1M_3M_DIRECT_READY           = HOLD / NOT PROMOTED
-RC2_FAST_ENTRY_POLICY              = ACTIVE SHADOW / RESEARCH ONLY
+RC2_FAST_ENTRY_POLICY_V1           = HOLD / INSUFFICIENT REPAIR EVIDENCE
+RC2_MULTI_GENERATION_POLICY_V2     = ACTIVE SHADOW / RESEARCH ONLY
 MARKET_INTELLIGENCE_READY_GATE     = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE   = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION               = BLOCKED
@@ -159,7 +192,7 @@ frame / semantic mismatch                    = 0 in the replay
 
 This evidence justified testing the structural correction as the next forward PAPER owner. It does not authorize live-money trading.
 
-The active RC1 forward cohort must be evaluated independently. Current evaluation gates remain:
+The active RC1 forward cohort must be evaluated independently. Current live-promotion evaluation gates remain:
 
 ```text
 FINALIZED_SCORED >= 50
@@ -170,7 +203,7 @@ FRAME_ERROR      = 0
 SEMANTIC_ERROR   = 0
 ```
 
-The entry-timing forensic and RC2 replay may justify a narrow successor PAPER correction before those live-promotion thresholds are met, but only after tests and point-in-time replay show that the correction preserves good RC1 signals, repairs identified execution failures, and does not use future outcome in selection.
+The timing forensic and RC2 replays may justify a narrow successor PAPER correction before those live-promotion thresholds are met, but only after tests and point-in-time replay show that the correction preserves good RC1 signals, repairs identified execution failures, and does not use future outcome in selection.
 
 ## Cutover chronology
 
@@ -191,7 +224,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-The timing-forensic and RC2 fast-entry replay branches do not perform a cutover and do not reset the cohort.
+The timing-forensic and RC2 replay branches do not perform a cutover and do not reset the cohort.
 
 ## Runtime / storage
 
