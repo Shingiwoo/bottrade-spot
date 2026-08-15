@@ -100,6 +100,24 @@ The 2026-08-15 expanded RC1 audit contained 18 frozen/filled READY signals: 6 `T
 
 See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
+### ACTIVE SHADOW / RESEARCH — RC2 fast-entry candidate replay
+
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` converts the V1 timing hypothesis into an ex-ante candidate comparison without changing the active strategy.
+
+It does **not** make `4x1m` or `4x3m` a universal READY rule. Instead it binds lower-timeframe EMA acceptance to the latest raw structural trigger before the frozen RC1 READY and evaluates two bounded paths:
+
+```text
+FAST_1M_HOLD4_W15
+FAST_3M_HOLD4_W30
+FAST_EARLIEST_1M3M
+```
+
+For every fast candidate, the existing point-in-time Spot S&R / room, support, stop, risk, SMC direction and anti-chase geometry is recomputed. Candidate selection is timestamp-only and never uses the later TP/SL outcome.
+
+The six RC1 `TP1_FIRST` cases remain preservation controls. A fast policy is rejected for successor design if it takes over one of those winners and converts it to `STOP_FIRST`. The two already-proven `STOP_FIRST -> original TP1 later` cases are explicit repair controls.
+
+See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
+
 The following also remain unpromoted unless a later reviewed version explicitly promotes them:
 
 - new hard `volume_ratio >= 1.5` admission;
@@ -156,6 +174,11 @@ canonical READY_SIGNAL for V4 PAPER
           ├── preserve winners
           ├── separate late/tight execution failures
           └── flag direction-failure candidates
+                ↓
+          RC2 fast-entry candidate replay
+          ├── same-trigger 1m / 3m bounded timing
+          ├── full point-in-time geometry recompute
+          └── winner-regression rejection gate
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
@@ -199,7 +222,7 @@ git rev-parse HEAD
 
 A successor strategy version must use a new reviewed runtime/cohort. A presentation-only hotfix may preserve the existing strategy cohort only when tests and cutover metadata explicitly prove `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO`.
 
-The timing forensic branch is research tooling only. Checking it out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
+The timing forensic and RC2 fast-entry replay branches are research tooling only. Checking either out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
 
 ## VPS storage policy
 
