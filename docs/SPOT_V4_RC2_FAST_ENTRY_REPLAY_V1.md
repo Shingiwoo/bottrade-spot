@@ -3,12 +3,12 @@
 ## Status
 
 ```text
-STATUS               = ACTIVE SHADOW / RESEARCH
-MODEL                = SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1
-EXECUTION_EFFECT     = NONE
-STRATEGY_CHANGE      = NO
-COHORT_RESET         = NO
-LIVE_ORDER_CHANGE    = NO
+STATUS                 = ACTIVE SHADOW / RESEARCH
+MODEL                  = SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1
+EXECUTION_EFFECT       = NONE
+STRATEGY_CHANGE        = NO
+COHORT_RESET           = NO
+LIVE_ORDER_CHANGE      = NO
 PRODUCTION_GATE_CHANGE = NO
 ```
 
@@ -24,7 +24,17 @@ The validated V1 timing forensic showed that simply replacing the RC1 confirmati
 - 3m hold-4 existed in repair cases but also in unresolved STOP cases;
 - older EMA holds can be stale relative to the structural generation.
 
-Therefore V2 does not make `4x1m` or `4x3m` a global READY rule.
+Therefore this replay does not make `4x1m` or `4x3m` a global READY rule.
+
+## Required provenance
+
+The replay requires the persisted V1 forensic artifact:
+
+```text
+/mnt/spot/ext/replay/spot_v4_entry_timing_forensic_v1.json
+```
+
+It fails closed if the file is absent or its model is not `SPOT_V4_ENTRY_TIMING_FORENSIC_V1`. V1 classifications are used only to define preservation/repair control groups; they are not used to select a fast candidate timestamp.
 
 ## Candidate policies
 
@@ -44,7 +54,14 @@ FAST_EARLIEST_1M3M
   selected by timestamp only, never by future TP/SL outcome
 ```
 
-The latest raw structural trigger before the actual frozen RC1 READY is selected without using outcome evidence. This avoids treating an arbitrary old EMA hold as a current-generation trigger.
+The structural anchor is the latest raw trigger before the actual frozen RC1 READY that already contains confirmed higher-low/pullback evidence. The legacy 5m/15m persistent EMA hold is deliberately not required for this anchor because that timing component is what the replay is testing. Future outcome is never used to choose the anchor.
+
+This avoids both failure modes:
+
+```text
+arbitrary old EMA hold                  -> rejected as stale/unbound
+new raw trigger without higher-low      -> rejected as structurally incomplete
+```
 
 ## Existing safety recomputation
 
@@ -117,6 +134,7 @@ mkdir -p /mnt/spot/ext/replay
 "$PY" "$GIT/scripts/spot_v4_rc2_fast_entry_replay_v1.py" \
   --git-root "$GIT" \
   --runtime-root "$RUNTIME" \
+  --v1-report /mnt/spot/ext/replay/spot_v4_entry_timing_forensic_v1.json \
   --output /mnt/spot/ext/replay/spot_v4_rc2_fast_entry_replay_v1.json
 ```
 
