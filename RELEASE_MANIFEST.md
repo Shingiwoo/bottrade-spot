@@ -23,6 +23,8 @@
 | Cohort reset from RC1 to RC1.1 | No |
 | Entry timing forensic | `ACTIVE SHADOW / RESEARCH` |
 | Entry timing forensic execution effect | `NONE` |
+| RC2 fast-entry replay | `ACTIVE SHADOW / RESEARCH` |
+| RC2 fast-entry replay execution effect | `NONE` |
 
 ## Active paper strategy
 
@@ -94,6 +96,34 @@ Exact historical market-intelligence order-book/trade-flow data is not invented 
 
 See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
+## ACTIVE SHADOW / RESEARCH — RC2 fast-entry candidate replay
+
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tests whether selected RC1 execution failures can be repaired without destroying already-correct RC1 winners.
+
+Candidate policies:
+
+```text
+FAST_1M_HOLD4_W15
+FAST_3M_HOLD4_W30
+FAST_EARLIEST_1M3M
+```
+
+Lower-timeframe EMA hold is only a timing primitive. Every candidate is bound to the latest raw structural trigger before the frozen RC1 READY and then re-evaluated with the existing point-in-time Spot room, support, invalidation, risk, SMC and anti-chase geometry.
+
+The successor-design rejection rule is explicit:
+
+```text
+fast path takes over an RC1 TP1_FIRST
+and replay becomes STOP_FIRST
+→ REJECT_FAST_POLICY_WINNER_REGRESSION
+```
+
+The two `REPAIR_LATE_OR_TIGHT_EXECUTION` signals from V1 are repair controls. Positive evidence requires ex-ante fast qualification and improved TP1/STOP ordering without outcome-based candidate selection.
+
+This replay does not perform a strategy cutover and does not authorize canonical READY changes.
+
+See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
+
 ## Not promoted / research only
 
 The following are not active hard strategy changes unless a successor version explicitly promotes them:
@@ -105,7 +135,8 @@ RISK_CAP_CHANGE                    = HOLD / NOT PROMOTED
 ROOM_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 CHASE_THRESHOLD_TIGHTENING         = HOLD / NOT PROMOTED
 EMA13_1M_3M_DIRECT_READY           = HOLD / NOT PROMOTED
-MARKET_INTELLIGENCE_READY_GATE      = HOLD / NOT PROMOTED
+RC2_FAST_ENTRY_POLICY              = ACTIVE SHADOW / RESEARCH ONLY
+MARKET_INTELLIGENCE_READY_GATE     = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE   = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION               = BLOCKED
 ```
@@ -139,7 +170,7 @@ FRAME_ERROR      = 0
 SEMANTIC_ERROR   = 0
 ```
 
-The entry-timing forensic may justify a narrow successor PAPER correction before those live-promotion thresholds are met, but only after tests and point-in-time replay show that it preserves good RC1 signals, repairs identified execution failures, and rejects genuine direction failures without using future outcome in selection.
+The entry-timing forensic and RC2 replay may justify a narrow successor PAPER correction before those live-promotion thresholds are met, but only after tests and point-in-time replay show that the correction preserves good RC1 signals, repairs identified execution failures, and does not use future outcome in selection.
 
 ## Cutover chronology
 
@@ -160,7 +191,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-The timing-forensic research branch does not perform a cutover and does not reset the cohort.
+The timing-forensic and RC2 fast-entry replay branches do not perform a cutover and do not reset the cohort.
 
 ## Runtime / storage
 
@@ -180,7 +211,7 @@ Use:
 /mnt/spot/backup   retained rollback/config/audit/release evidence
 ```
 
-Timing-forensic reports belong under `/mnt/spot/ext/replay` until an evidence artifact is intentionally retained.
+Timing-forensic and RC2 replay reports belong under `/mnt/spot/ext/replay` until an evidence artifact is intentionally retained.
 
 ## Documentation policy
 
