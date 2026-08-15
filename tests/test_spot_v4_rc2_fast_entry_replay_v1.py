@@ -37,6 +37,10 @@ def _frame(start: datetime, count: int, step_minutes: int) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _hl(price: float) -> dict[str, object]:
+    return {"price": price, "higher_low": True}
+
+
 def test_policy_contract_uses_bounded_1m_and_3m_windows() -> None:
     assert MOD.POLICIES["FAST_1M_HOLD4_W15"]["timeframe"] == "1m"
     assert MOD.POLICIES["FAST_1M_HOLD4_W15"]["max_after_trigger_minutes"] == 15
@@ -44,12 +48,43 @@ def test_policy_contract_uses_bounded_1m_and_3m_windows() -> None:
     assert MOD.POLICIES["FAST_3M_HOLD4_W30"]["max_after_trigger_minutes"] == 30
 
 
-def test_latest_structural_generation_uses_latest_timestamp_not_outcome() -> None:
+def test_latest_structural_generation_uses_latest_usable_timestamp_not_outcome() -> None:
     ready = datetime(2026, 8, 15, 1, 0, tzinfo=UTC)
     detections = [
-        {"trigger_at": (ready - timedelta(minutes=80)).isoformat(), "breakout_level": 99.0},
-        {"trigger_at": (ready - timedelta(minutes=20)).isoformat(), "breakout_level": 101.0},
-        {"trigger_at": (ready + timedelta(minutes=5)).isoformat(), "breakout_level": 500.0},
+        {
+            "trigger_at": (ready - timedelta(minutes=80)).isoformat(),
+            "breakout_level": 99.0,
+            "higher_low": _hl(97.0),
+        },
+        {
+            "trigger_at": (ready - timedelta(minutes=20)).isoformat(),
+            "breakout_level": 101.0,
+            "higher_low": _hl(99.0),
+        },
+        {
+            "trigger_at": (ready + timedelta(minutes=5)).isoformat(),
+            "breakout_level": 500.0,
+            "higher_low": _hl(490.0),
+        },
+    ]
+    chosen = MOD.latest_structural_generation_before(detections, ready_at=ready, max_age_hours=4)
+    assert chosen is not None
+    assert chosen["breakout_level"] == 101.0
+
+
+def test_latest_structural_generation_ignores_newer_trigger_without_higher_low() -> None:
+    ready = datetime(2026, 8, 15, 1, 0, tzinfo=UTC)
+    detections = [
+        {
+            "trigger_at": (ready - timedelta(minutes=25)).isoformat(),
+            "breakout_level": 101.0,
+            "higher_low": _hl(99.0),
+        },
+        {
+            "trigger_at": (ready - timedelta(minutes=5)).isoformat(),
+            "breakout_level": 103.0,
+            "higher_low": None,
+        },
     ]
     chosen = MOD.latest_structural_generation_before(detections, ready_at=ready, max_age_hours=4)
     assert chosen is not None
@@ -58,7 +93,24 @@ def test_latest_structural_generation_uses_latest_timestamp_not_outcome() -> Non
 
 def test_latest_structural_generation_respects_age_bound() -> None:
     ready = datetime(2026, 8, 15, 1, 0, tzinfo=UTC)
-    detections = [{"trigger_at": (ready - timedelta(hours=5)).isoformat()}]
+    detections = [
+        {
+            "trigger_at": (ready - timedelta(hours=5)).isoformat(),
+            "higher_low": _hl(90.0),
+        }
+    ]
+    assert MOD.latest_structural_generation_before(detections, ready_at=ready, max_age_hours=4) is None
+
+
+def test_latest_structural_generation_requires_higher_low_evidence() -> None:
+    ready = datetime(2026, 8, 15, 1, 0, tzinfo=UTC)
+    detections = [
+        {
+            "trigger_at": (ready - timedelta(minutes=15)).isoformat(),
+            "breakout_level": 101.0,
+            "higher_low": {},
+        }
+    ]
     assert MOD.latest_structural_generation_before(detections, ready_at=ready, max_age_hours=4) is None
 
 
@@ -213,6 +265,10 @@ def test_combined_policy_summary_reads_combined_candidate() -> None:
     ]
     summary = MOD.summarize_policy(rows, MOD.COMBINED_POLICY)
     assert summary["repair_converted_to_tp1_count"] == 1
+
+
+def test_replay_requires_explicit_v1_forensic_artifact_default() -> None:
+    assert str(MOD.DEFAULT_V1_REPORT) == "/mnt/spot/ext/replay/spot_v4_entry_timing_forensic_v1.json"
 
 
 def test_replay_is_explicitly_non_production() -> None:
