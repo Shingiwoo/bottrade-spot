@@ -85,13 +85,29 @@ See [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTAT
 
 ## What is research / not promoted
 
-The following must not be described as active hard policy unless a later reviewed version explicitly promotes them:
+### ACTIVE SHADOW / RESEARCH — RC1 entry timing forensic
+
+The 2026-08-15 expanded RC1 audit contained 18 frozen/filled READY signals: 6 `TP1_FIRST`, 10 `STOP_FIRST`, and 2 `WINDOW_OPEN` (`37.5%` TP1_FIRST among 16 resolved TP1/STOP outcomes).
+
+`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` now evaluates this cohort without mutating RC1. Its contract is deliberately asymmetric:
+
+- preserve existing `TP1_FIRST` paths as winner controls;
+- identify `STOP_FIRST` rows whose original TP1 is reached later as timing/invalidation-geometry repair candidates;
+- identify weak-recovery `STOP_FIRST` rows as direction-failure candidates that need a pre-entry rejection signature before any successor may emit READY;
+- probe whether rising EMA13 hold-4 confirmation already existed on 1m/3m/5m/15m before RC1 READY;
+- treat 1m/3m EMA evidence as diagnostic only, not as an automatic READY rule;
+- never invent historical market-intelligence order-book/trade-flow evidence from OHLCV.
+
+See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
+
+The following also remain unpromoted unless a later reviewed version explicitly promotes them:
 
 - new hard `volume_ratio >= 1.5` admission;
 - SUPPORT_15M-only hard preference;
 - tighter chase thresholds beyond the validated RC1 contract;
 - changed risk cap, RR threshold, or room threshold;
 - adaptive target/profit-lock research as automatic execution management;
+- 1m/3m EMA13 hold as a direct READY replacement;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -135,6 +151,11 @@ canonical READY_SIGNAL for V4 PAPER
           settlement / outcome ledger
                 ↓
           RC1 forward cohort report
+                ↓
+          read-only entry timing forensic
+          ├── preserve winners
+          ├── separate late/tight execution failures
+          └── flag direction-failure candidates
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
@@ -178,6 +199,8 @@ git rev-parse HEAD
 
 A successor strategy version must use a new reviewed runtime/cohort. A presentation-only hotfix may preserve the existing strategy cohort only when tests and cutover metadata explicitly prove `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO`.
 
+The timing forensic branch is research tooling only. Checking it out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
+
 ## VPS storage policy
 
 Current Spot paths:
@@ -196,7 +219,7 @@ Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before d
 
 ## Documentation is part of Definition of Done
 
-The Spot repository now follows the same documentation discipline used by `bottradefuture`: implementation, tests, and documentation are one change set.
+The Spot repository follows the same documentation discipline used by `bottradefuture`: implementation, tests, and documentation are one change set.
 
 Every code/config/script/runtime repair or feature must update documentation in the **same branch/PR before deployment**. At minimum:
 
