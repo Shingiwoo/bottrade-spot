@@ -14,6 +14,7 @@ LIVE_TRADING               = false
 BLOCK_LIVE_ORDER           = true
 STRATEGY_COHORT_CUTOVER    = 2026-08-13T08:08:14Z
 PRESENTATION_CUTOVER       = 2026-08-13T09:53:46Z
+ENTRY_TIMING_FORENSIC      = ACTIVE SHADOW / RESEARCH
 FINAL_LIVE_PROMOTION       = HOLD
 ```
 
@@ -25,6 +26,7 @@ Current operational truth is also summarized in:
 - [`../RELEASE_MANIFEST.md`](../RELEASE_MANIFEST.md)
 - [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - [`SPOT_V4_RC1_VERSIONED_PAPER_CUTOVER.md`](SPOT_V4_RC1_VERSIONED_PAPER_CUTOVER.md)
+- [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md)
 
 ## Source-of-truth and version-evolution rule
 
@@ -238,6 +240,96 @@ The original strategy cohort cutover remains `2026-08-13T08:08:14Z`.
 
 See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
 
+## P5 — RC1 entry timing forensic / successor timing candidate
+
+The first expanded RC1 audit on 2026-08-15 established a new version-specific defect candidate:
+
+```text
+FROZEN / FILLED        = 18
+TP1_FIRST              = 6
+STOP_FIRST             = 10
+WINDOW_OPEN            = 2
+RESOLVED TP1/STOP      = 16
+CANONICAL TP1 RATE     = 37.5%
+```
+
+This does not prove that all 10 STOP_FIRST rows share one root cause. The forensic therefore separates them before any strategy change.
+
+### Preservation-first contract
+
+```text
+A. TP1_FIRST
+   -> KEEP_RC1_WINNER_PATH
+   -> successor should preserve this behavior as a regression control
+
+B. STOP_FIRST then original TP1 reached later
+   -> REPAIR_LATE_OR_TIGHT_EXECUTION
+   -> investigate earlier entry and/or stop geometry
+
+C. STOP_FIRST with weak bounded recovery
+   -> DIRECTION_FAILURE_CANDIDATE
+   -> successor must find ex-ante rejection evidence before READY
+
+D. partial recovery / open / ambiguous / no-fill
+   -> do not force a strategy conclusion
+```
+
+This directly prevents a broad rewrite that improves one loser class by destroying already-correct signals.
+
+### EMA13 timing hypothesis
+
+The active RC1 acceptance uses a fixed four-bar EMA13 hold where required. The forensic now asks whether a rising hold of four **closed** bars was already available earlier on:
+
+```text
+1m
+3m
+5m
+15m
+```
+
+The working successor hypothesis is that 15m can remain a structure/setup timeframe while 1m/3m may provide a faster execution confirmation in selected cases.
+
+However:
+
+```text
+1m/3m HOLD4 FOUND != READY
+```
+
+No direct replacement is promoted in this branch. At any earlier proposed timestamp, a successor must still revalidate:
+
+```text
+ROOM >= 4%
+VALID SUPPORT / INVALIDATION
+RISK CAP
+SMC DIRECTION
+MARKET FRESHNESS
+ANTI-CHASE
+POINT-IN-TIME CONFIRMATION
+```
+
+### Direction-failure requirement
+
+A future strategy must not solve late entry merely by making every signal earlier. If forensic evidence identifies genuine wrong-direction cases, the successor must introduce a point-in-time negative-direction rejection path capable of keeping those cases out of `SIAP ENTRY`.
+
+Hindsight labels such as `DIRECTION_FAILURE_CANDIDATE` are analysis outputs, not admissible decision features.
+
+### Market-intelligence role
+
+`market-intelligence` is a candidate *forward timing confirmation* layer, not a replacement structure owner. Exact historical order-book/trade-flow evidence is not reconstructed from OHLCV. A later successor may consume timestamped forward executed-flow, CVD, order-book imbalance, ask depletion, cross-venue confirmation or spot/perp lead evidence only after an explicit adapter/promotion change.
+
+### Current promotion state
+
+```text
+ENTRY_TIMING_FORENSIC_V1      = ACTIVE SHADOW / RESEARCH
+EMA13_3M_HOLD4_READY          = HOLD / NOT PROMOTED
+EMA13_1M_HOLD4_READY          = HOLD / NOT PROMOTED
+MARKET_INTELLIGENCE_READY     = HOLD / NOT PROMOTED
+RC2_STRATEGY_CUTOVER          = NOT PREPARED
+RC1_COHORT_RESET              = NO
+```
+
+See [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
+
 ## Current paper acceptance / promotion discipline
 
 The active RC1 cohort is the source of new decision evidence. Do not evaluate future V4 quality by continuing to collect new decisions from v3.3.35.
@@ -246,13 +338,14 @@ A specific RC1 defect should be handled as:
 
 1. freeze/identify the affected RC1 cohort/evidence;
 2. diagnose the exact root cause;
-3. implement a narrow correction;
-4. run targeted regression and full regression as required;
-5. replay/historical comparison only where methodologically valid;
-6. update README/changelog/release/domain docs in the same branch;
-7. prepare/preflight a successor version;
-8. cut over only after gates pass;
-9. preserve RC1 as historical/rollback evidence.
+3. preserve correct existing behavior as explicit controls;
+4. implement a narrow correction for the demonstrated failure class;
+5. require ex-ante rejection evidence for genuine direction failures;
+6. run targeted regression and full regression as required;
+7. replay/historical comparison only where methodologically valid;
+8. update README/changelog/release/domain docs in the same branch;
+9. prepare/preflight a successor version only after the correction is established;
+10. preserve RC1 as historical/rollback evidence after any later cutover.
 
 ## Live promotion remains HOLD
 
