@@ -21,6 +21,8 @@
 | Strict firewall | `HM_TELEGRAM_STRICT_SIMPLE_V5_R1` |
 | Strategy change from RC1 to RC1.1 | No |
 | Cohort reset from RC1 to RC1.1 | No |
+| Entry timing forensic | `ACTIVE SHADOW / RESEARCH` |
+| Entry timing forensic execution effect | `NONE` |
 
 ## Active paper strategy
 
@@ -38,7 +40,7 @@
 
 ## Active presentation
 
-RC1.1 is a presentation-only runtime patch. It restores the already-approved compact Indonesian Telegram contract:
+RC1.1 is a presentation-only runtime patch. It restores the approved compact Indonesian Telegram contract:
 
 ```text
 🚀 PEMANTAUAN AWAL
@@ -50,20 +52,47 @@ RC1.1 is a presentation-only runtime patch. It restores the already-approved com
 ⚙️ SISTEM
 ```
 
-Meanings:
+`🔥 SIAP ENTRY` remains PAPER-only. Internal generation/version/debug text stays outside the user trading topic.
+
+## ACTIVE SHADOW / RESEARCH — entry timing forensic
+
+`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` consumes the frozen RC1 paper cohort read-only and does not alter runtime ownership.
+
+Seed evidence from the 2026-08-15 audit:
 
 ```text
-🔵 MENUNGGU TRIGGER
-Candidate is being monitored; entry trigger is not formed yet. No entry.
-
-🟠 MENUNGGU KONFIRMASI
-Structure is closer to valid but still lacks final confirmation. No entry yet.
-
-🔥 SIAP ENTRY #<SIGNAL_ID>
-Canonical READY contract is complete and eligible for PAPER TRADE only.
+FROZEN / FILLED         = 18
+TP1_FIRST               = 6
+STOP_FIRST              = 10
+WINDOW_OPEN             = 2
+RESOLVED TP1/STOP       = 16
+CANONICAL TP1 RATE      = 37.5%
 ```
 
-Internal generation/version/debug text must not leak into the user trading topic.
+Research policy:
+
+```text
+TP1_FIRST
+  -> KEEP_RC1_WINNER_PATH
+  -> preserve as successor regression control
+
+STOP_FIRST + original TP1 reached later
+  -> REPAIR_LATE_OR_TIGHT_EXECUTION
+  -> investigate earlier entry and invalidation geometry
+
+STOP_FIRST + weak bounded recovery
+  -> DIRECTION_FAILURE_CANDIDATE
+  -> successor must find ex-ante rejection evidence before READY
+
+WINDOW_OPEN / ambiguous / no-fill
+  -> no forced direction conclusion
+```
+
+The forensic also checks 1m/3m/5m/15m rising EMA13 hold-4 timing before RC1 READY. These probes are diagnostic and are **not promoted** as READY semantics.
+
+Exact historical market-intelligence order-book/trade-flow data is not invented from OHLCV. Any later microstructure confirmation must be captured point-in-time.
+
+See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
 ## Not promoted / research only
 
@@ -75,6 +104,8 @@ SUPPORT_15M_ONLY_HARD_PREFERENCE   = HOLD / NOT PROMOTED
 RISK_CAP_CHANGE                    = HOLD / NOT PROMOTED
 ROOM_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 CHASE_THRESHOLD_TIGHTENING         = HOLD / NOT PROMOTED
+EMA13_1M_3M_DIRECT_READY           = HOLD / NOT PROMOTED
+MARKET_INTELLIGENCE_READY_GATE      = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE   = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION               = BLOCKED
 ```
@@ -108,6 +139,8 @@ FRAME_ERROR      = 0
 SEMANTIC_ERROR   = 0
 ```
 
+The entry-timing forensic may justify a narrow successor PAPER correction before those live-promotion thresholds are met, but only after tests and point-in-time replay show that it preserves good RC1 signals, repairs identified execution failures, and rejects genuine direction failures without using future outcome in selection.
+
 ## Cutover chronology
 
 Strategy cutover:
@@ -127,19 +160,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-Verified cutover invariants included:
-
-```text
-STRATEGY_VERSION_UNCHANGED=PASS
-COHORT_CUTOVER_CONTINUITY=PASS
-APP_SNAPSHOT_INTEGRITY=PASS
-NO_OLD_RC1_DISCOVERY_CRON=PASS
-NO_OLD_RC1_REARM_CRON=PASS
-VERIFY_SINGLE_V4_RC1_1_OWNER=PASS
-VERIFY_TELEGRAM_PRESENTATION_CONTRACT=PASS
-LIVE_TRADING_FALSE=PASS
-BLOCK_LIVE_ORDER_TRUE=PASS
-```
+The timing-forensic research branch does not perform a cutover and does not reset the cohort.
 
 ## Runtime / storage
 
@@ -158,6 +179,8 @@ Use:
 /mnt/spot/ext      temporary staging/replay/tmp
 /mnt/spot/backup   retained rollback/config/audit/release evidence
 ```
+
+Timing-forensic reports belong under `/mnt/spot/ext/replay` until an evidence artifact is intentionally retained.
 
 ## Documentation policy
 
