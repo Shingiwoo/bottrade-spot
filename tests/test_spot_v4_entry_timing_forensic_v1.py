@@ -52,19 +52,34 @@ def test_stop_then_original_tp1_is_execution_repair_candidate() -> None:
         canonical_outcome="STOP_FIRST",
         post_stop_tp1_hit=True,
         post_stop_mfe_pct=7.0,
+        post_stop_window_complete=False,
     )
     assert result["classification"] == MOD.REPAIR_LATE_OR_TIGHT_EXECUTION
     assert "ORIGINAL_TP1_REACHED_AFTER_STOP" in result["reason_codes"]
 
 
-def test_stop_without_recovery_is_direction_failure_candidate() -> None:
+def test_incomplete_stop_window_cannot_be_called_direction_failure() -> None:
+    result = MOD.classify_signal(
+        canonical_outcome="STOP_FIRST",
+        post_stop_tp1_hit=False,
+        post_stop_mfe_pct=0.1,
+        post_stop_window_complete=False,
+        direction_recovery_floor_pct=2.0,
+    )
+    assert result["classification"] == MOD.UNRESOLVED_DIRECTION_OR_EXECUTION
+    assert "POST_STOP_WINDOW_INCOMPLETE" in result["reason_codes"]
+
+
+def test_stop_without_recovery_is_direction_failure_candidate_only_after_complete_window() -> None:
     result = MOD.classify_signal(
         canonical_outcome="STOP_FIRST",
         post_stop_tp1_hit=False,
         post_stop_mfe_pct=0.7,
+        post_stop_window_complete=True,
         direction_recovery_floor_pct=2.0,
     )
     assert result["classification"] == MOD.DIRECTION_FAILURE_CANDIDATE
+    assert "BOUNDED_WINDOW_COMPLETE" in result["reason_codes"]
     assert result["recommended_action"] == "REQUIRE_PRE_ENTRY_DIRECTION_REJECTION_ANALYSIS"
 
 
@@ -73,6 +88,7 @@ def test_partial_recovery_does_not_get_forced_into_wrong_direction() -> None:
         canonical_outcome="STOP_FIRST",
         post_stop_tp1_hit=False,
         post_stop_mfe_pct=2.5,
+        post_stop_window_complete=True,
         direction_recovery_floor_pct=2.0,
     )
     assert result["classification"] == MOD.UNRESOLVED_DIRECTION_OR_EXECUTION
