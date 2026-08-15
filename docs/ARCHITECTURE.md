@@ -61,6 +61,12 @@ canonical V4 PAPER READY
         ├── preserve winners
         ├── execution-failure candidates
         └── direction-failure candidates
+                 ↓
+      RC2 fast-entry replay
+        ├── latest raw structural trigger
+        ├── bounded 1m / 3m EMA timing
+        ├── full geometry recompute
+        └── winner-regression rejection gate
 ```
 
 Canonical owners:
@@ -76,9 +82,10 @@ Canonical owners:
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
 | Timing forensic | Research tooling only |
+| RC2 fast-entry replay | Research tooling only |
 | Live Binance orders | NONE |
 
-v3.3.35 is no longer an active decision owner. Its runtime remains only for retained acceptance/history/rollback evidence while those files are intentionally preserved.
+v3.3.35 is no longer an active decision owner. Its runtime remains only for retained acceptance/history/rollback evidence while those files are still intentionally preserved.
 
 ## Discovery boundary
 
@@ -194,6 +201,54 @@ The forensic also probes rising EMA13 hold-4 confirmation on 1m, 3m, 5m and 15m 
 Historical order-book/trade-flow microstructure is not reconstructed from candles. If `market-intelligence` is later used for timing, it must supply timestamped forward evidence rather than retroactively fabricated book/flow features.
 
 See [`SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
+
+## RC2 fast-entry replay boundary
+
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` is the next read-only layer. It does not replace RC1; it tests a bounded successor timing design against the same frozen cohort.
+
+The replay first redetects raw structural generations from closed 5m/15m data and selects the latest raw trigger that existed before each frozen RC1 READY using timestamp only. It then probes:
+
+```text
+FAST_1M_HOLD4_W15
+  -> rising EMA13 hold of 4 closed 1m bars
+  -> within 15 minutes after the same structural trigger
+
+FAST_3M_HOLD4_W30
+  -> rising EMA13 hold of 4 closed 3m bars
+  -> within 30 minutes after the same structural trigger
+```
+
+If a fast timing candidate exists, the replay does not inherit the old RC1 plan. It reconstructs the candidate at that timestamp and reuses the existing point-in-time V4 research evaluator for:
+
+```text
+breakout acceptance
+volume acceleration
+anti-chase
+Spot S&R / room
+execution support
+structural invalidation
+risk cap
+SMC direction
+plan completeness / RR
+```
+
+The combined policy chooses the earliest **qualified** 1m/3m candidate by timestamp only. TP/SL outcome is never used to choose the candidate.
+
+The preservation gate is explicit:
+
+```text
+baseline RC1 = TP1_FIRST
+fast candidate takes over
+fast replay = STOP_FIRST
+→ winner regression
+→ reject that fast policy for successor design
+```
+
+The already-proven `REPAIR_LATE_OR_TIGHT_EXECUTION` cases are repair controls. A promising policy must improve at least one repair control without observed winner-stop regression, but even that result remains research evidence until a separate successor PAPER specification is reviewed.
+
+Exact historical Market Intelligence microstructure remains unavailable and is not fabricated. Any future CVD/order-book/cross-venue confirmation must come from timestamped forward capture.
+
+See [`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
 
 ## Telegram presentation boundary
 
