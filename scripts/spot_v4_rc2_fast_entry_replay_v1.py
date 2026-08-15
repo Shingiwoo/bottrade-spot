@@ -37,7 +37,7 @@ from typing import Any, Iterable, Mapping, Optional
 import pandas as pd
 
 MODEL = "SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 EXECUTION_EFFECT = "NONE"
 STRATEGY_CHANGE = "NO"
 COHORT_RESET = "NO"
@@ -46,6 +46,7 @@ PRODUCTION_GATE_CHANGE = "NO"
 
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_GIT_ROOT = Path("/home/bottrade-spot-sync")
+DEFAULT_V1_REPORT = Path("/mnt/spot/ext/replay/spot_v4_entry_timing_forensic_v1.json")
 DEFAULT_OUTPUT = Path("/mnt/spot/ext/replay/spot_v4_rc2_fast_entry_replay_v1.json")
 DEFAULT_STRUCTURE_LOOKBACK_HOURS = 4.0
 DEFAULT_REPLAY_HORIZON_HOURS = 48.0
@@ -130,9 +131,10 @@ def latest_structural_generation_before(
 ) -> Optional[dict[str, Any]]:
     """Select latest raw structural generation using timestamp only.
 
-    Future outcome is never an input.  This binds the fast candidate to the
-    structural generation closest to the actual RC1 READY event instead of to an
-    arbitrary older EMA hold.
+    A usable fast-path anchor must already contain confirmed higher-low evidence.
+    The legacy 5m/15m EMA acceptance itself is deliberately not required here,
+    because that is the timing component being tested. Future outcome is never
+    an input.
     """
     ready = ts(ready_at)
     if ready is None:
@@ -141,7 +143,9 @@ def latest_structural_generation_before(
     candidates: list[tuple[datetime, dict[str, Any]]] = []
     for raw in detections:
         stamp = ts(raw.get("trigger_at"))
-        if stamp is None or stamp > ready or stamp < lower:
+        higher_low = amap(raw.get("higher_low"))
+        structural_pullback = bool(higher_low and (higher_low.get("higher_low") or higher_low.get("price")))
+        if stamp is None or stamp > ready or stamp < lower or not structural_pullback:
             continue
         candidates.append((stamp, dict(raw)))
     if not candidates:
@@ -460,6 +464,7 @@ def build_report(
     *,
     git_root: Path,
     runtime_root: Path,
+    v1_report_path: Path,
     as_of: datetime,
     symbols: set[str] | None,
     structure_lookback_hours: float,
@@ -467,6 +472,7 @@ def build_report(
 ) -> dict[str, Any]:
     git_root = git_root.resolve()
     runtime_root = runtime_root.resolve()
+    v1_report_path = v1_report_path.resolve()
     root = str(git_root)
     if root not in sys.path:
         sys.path.insert(0, root)
@@ -477,11 +483,14 @@ def build_report(
 
     frozen = V1.load_frozen(runtime_root)
     settlements = V1.load_settlement_map(runtime_root)
-    v1_report_path = Path("/mnt/spot/ext/replay/spot_v4_entry_timing_forensic_v1.json")
-    v1_report = V1._read_json(v1_report_path, {}) if v1_report_path.is_file() else {}
+    if not v1_report_path.is_file():
+        raise RuntimeError(f"V1_FORENSIC_REPORT_REQUIRED:{v1_report_path}")
+    v1_report = V1._read_json(v1_report_path, None)
+    if not isinstance(v1_report, Mapping) or str(v1_report.get("model") or "") != "SPOT_V4_ENTRY_TIMING_FORENSIC_V1":
+        raise RuntimeError(f"V1_FORENSIC_REPORT_INVALID:{v1_report_path}")
     v1_class_by_snapshot = {
         str(row.get("snapshot_id") or ""): str(amap(row.get("classification")).get("classification") or "")
-        for row in alist(amap(v1_report).get("rows"))
+        for row in alist(v1_report.get("rows"))
         if isinstance(row, Mapping)
     }
     if symbols:
@@ -542,7 +551,7 @@ def build_report(
                 "combined_fast_candidate": None,
             }
             if original is None:
-                row["structural_selection_error"] = "NO_RAW_STRUCTURAL_GENERATION_BEFORE_RC1_READY"
+                row["structural_selection_error"] = "NO_USABLE_HIGHER_LOW_RAW_TRIGGER_BEFORE_RC1_READY"
                 rows.append(row)
                 continue
 
@@ -550,7 +559,7 @@ def build_report(
                 "trigger_at": original.get("trigger_at"),
                 "breakout_level": original.get("breakout_level"),
                 "higher_low": original.get("higher_low"),
-                "selection_rule": "LATEST_RAW_STRUCTURAL_TRIGGER_BEFORE_RC1_READY_NO_OUTCOME_SELECTION",
+                "selection_rule": "LATEST_RAW_TRIGGER_WITH_HIGHER_LOW_BEFORE_RC1_READY_NO_OUTCOME_SELECTION",
             }
 
             fast_frames: dict[str, Any] = {}
@@ -615,6 +624,7 @@ def build_report(
         "production_gate_change": PRODUCTION_GATE_CHANGE,
         "runtime_root": str(runtime_root),
         "source_git_root": str(git_root),
+        "v1_forensic_report": str(v1_report_path),
         "parameters": {
             "structure_lookback_hours": float(structure_lookback_hours),
             "replay_horizon_hours": float(replay_horizon_hours),
@@ -622,7 +632,7 @@ def build_report(
             "combined_policy": COMBINED_POLICY,
         },
         "methodology": {
-            "structural_generation_selection": "LATEST_RAW_STRUCTURAL_TRIGGER_BEFORE_RC1_READY_NO_OUTCOME_SELECTION",
+            "structural_generation_selection": "LATEST_RAW_TRIGGER_WITH_HIGHER_LOW_BEFORE_RC1_READY_NO_OUTCOME_SELECTION",
             "fast_candidate_selection": "EARLIEST_EMA13_HOLD4_INSIDE_SAME_TRIGGER_BOUNDED_WINDOW",
             "combined_selection": "EARLIEST_QUALIFIED_TIMESTAMP_NO_OUTCOME_SELECTION",
             "safety_recompute": "EXISTING_POINT_IN_TIME_SPOT_SNR_SUPPORT_STOP_RISK_SMC_ANTI_CHASE_RESEARCH_EVALUATOR",
@@ -657,6 +667,7 @@ def print_compact(report: Mapping[str, Any]) -> None:
     baseline = amap(report.get("baseline"))
     print(MODEL)
     print("READ_ONLY=TRUE")
+    print(f"V1_FORENSIC_REPORT={report.get('v1_forensic_report')}")
     print(f"FROZEN_COUNT={baseline.get('frozen_count', 0)}")
     print(f"AUDITED_COUNT={baseline.get('audited_count', 0)}")
     print("BASELINE_OUTCOME_COUNTS=" + json.dumps(baseline.get("outcome_counts") or {}, sort_keys=True))
@@ -681,6 +692,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Replay bounded 1m/3m fast-entry candidates against frozen RC1 READY controls")
     parser.add_argument("--git-root", type=Path, default=DEFAULT_GIT_ROOT)
     parser.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
+    parser.add_argument("--v1-report", type=Path, default=DEFAULT_V1_REPORT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--as-of", default="")
     parser.add_argument("--symbols", default="")
@@ -695,6 +707,7 @@ def main() -> int:
     report = build_report(
         git_root=args.git_root,
         runtime_root=args.runtime_root,
+        v1_report_path=args.v1_report,
         as_of=as_of,
         symbols=symbols,
         structure_lookback_hours=max(0.25, float(args.structure_lookback_hours)),
