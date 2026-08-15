@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-08-15 — RC2 bounded fast-entry replay candidate
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` on top of the validated RC1 timing forensic.
+- Preserved all existing RC1 `TP1_FIRST` cases as explicit successor regression controls instead of globally replacing the READY path.
+- Added bounded same-trigger fast timing policies: `FAST_1M_HOLD4_W15`, `FAST_3M_HOLD4_W30`, and timestamp-only `FAST_EARLIEST_1M3M` selection.
+- Fast EMA acceptance is a timing primitive only; the replay recomputes existing point-in-time Spot S&R/room, support/invalidation, risk, SMC direction, volume acceleration and anti-chase geometry at the candidate timestamp.
+- Added a fail-closed winner-preservation rule: any fast policy that takes over an RC1 `TP1_FIRST` and replays as `STOP_FIRST` is rejected for successor design.
+- Kept the two V1 `REPAIR_LATE_OR_TIGHT_EXECUTION` cases as explicit repair controls; candidate selection never uses future TP/SL evidence.
+- Wrong-direction rejection remains a separate successor problem and must use point-in-time negative evidence before READY; hindsight direction labels are not decision inputs.
+- Exact historical Market Intelligence order-book/CVD/trade-flow evidence is not reconstructed from OHLCV.
+- Parent forensic validation supplied on VPS: targeted `23 passed`; full regression `732 passed`. RC2 replay validation is separate and must be run against this new exact SHA before any promotion decision.
+- `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-15 — RC1 entry timing / direction forensic
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
