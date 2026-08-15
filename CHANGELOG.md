@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-08-15 — RC2 multi-generation fast-entry replay V2
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` after V1 showed that selecting only the latest structural generation did not repair the known SNDK/ROBO execution controls.
+- V2 evaluates every mature raw structural generation inside a bounded pre-READY window rather than assuming the latest generation is the only valid timing anchor.
+- Requires higher-low evidence to be confirmed before the generation trigger and again before any lower-timeframe fast candidate can qualify.
+- Reuses bounded `FAST_1M_HOLD4_W15` and `FAST_3M_HOLD4_W30` timing primitives, then selects the earliest qualified candidate across all mature generations by timestamp only; future TP/SL outcome is never a selection input.
+- Preserves existing room, support/invalidation, risk cap, SMC direction, volume confirmation and anti-chase semantics; no global safety relaxation is introduced.
+- Preserves RC1 `TP1_FIRST` rows as hard regression controls: any takeover that becomes `STOP_FIRST` rejects the candidate policy for successor design.
+- Keeps wrong-direction rejection separate from fast timing; historical outcome labels remain inadmissible READY inputs.
+- Historical Market Intelligence order-book/CVD/trade-flow evidence is still not reconstructed from OHLCV.
+- Parent RC2 V1 validation supplied on VPS: documentation PASS, targeted `38 passed`, full regression `747 passed`, replay frame errors `0`; V2 requires its own exact-SHA validation before any promotion decision.
+- `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-15 — RC2 bounded fast-entry replay candidate
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
