@@ -25,8 +25,11 @@
 | RC2 fast-entry replay V1 | `HOLD / insufficient repair evidence` |
 | RC2 multi-generation replay V2 | `HOLD / timing alone insufficient` |
 | Generation-anchored invalidation R1 | `HOLD / RR-corrected stop widening insufficient` |
-| Full-plan recompute R2 | `ACTIVE SHADOW / RESEARCH` |
-| Full-plan R2 execution effect | `NONE` |
+| Full-plan recompute R2 | `HOLD / geometry not discriminative` |
+| READY direction-quality forensic V1 | `HOLD / no clean pre-READY discriminator` |
+| THETA direction holdout | `ACTIVE SHADOW / RESEARCH` |
+| Execution-failure taxonomy V1 | `ACTIVE SHADOW / RESEARCH` |
+| Execution-failure taxonomy execution effect | `NONE` |
 
 ## Active paper strategy
 
@@ -50,18 +53,21 @@ RC1.1 remains a presentation-only runtime patch. The approved Telegram contract 
 
 ## Latest RC1 forensic evidence
 
-Latest validated refresh before R2 preparation:
+Latest validated direction-quality discovery cohort:
 
 ```text
-FROZEN / AUDITED        = 27
-TP1_FIRST               = 10
-STOP_FIRST              = 17
-CANONICAL TP1 RATE      = 37.037037%
-REPAIR CANDIDATES       = 6
-DIRECTION FAIL CANDIDATE= 4
-COMPLETE STOP WINDOWS   = 11
-FRAME ERRORS            = 0
+AUDITED PRIMARY          = 14
+TP1 WINNER CONTROLS      = 10
+DIRECTION FAIL CONTROLS  = 4
+FEATURE FLAGS            = 23
+CANDIDATE RULES          = 15
+ZERO-WINNER-DAMAGE RULES = 5
+BEST CLEAN REJECTION     = 1 / 4
+RESEARCH VERDICT         = NO_CLEAN_PRE_READY_DIRECTION_DISCRIMINATOR_IN_V1
+FRAME ERRORS             = 0
 ```
+
+The subsequent unresolved refresh matured THETA into a fifth confirmed direction-failure control while SYN, MITO, and SNDKB remained bounded-window partial-recovery cases. BANANA, OPN, and DUSK were still incomplete at the refresh timestamp. This new information is used only as holdout/taxonomy evidence and does not refit the frozen Direction Quality V1 rule set.
 
 ## Generation-anchored invalidation R1 result
 
@@ -87,9 +93,9 @@ Therefore stop widening while preserving the old TP1 is not a valid successor po
 
 ROBO remained `VALID_STRUCTURAL_STOP_THEN_REARM`; a valid structural stop must not be rewritten into a wider first trade solely because a later fresh generation recovered.
 
-## ACTIVE SHADOW / RESEARCH — full-plan recompute R2
+## HOLD / RESEARCH HISTORY — full-plan recompute R2
 
-`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` evaluates only compressed-stop controls and recomputes the complete point-in-time plan:
+`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` evaluated compressed-stop controls by recomputing the complete point-in-time plan:
 
 ```text
 same-generation support invalidation
@@ -105,9 +111,22 @@ existing risk cap + SMC + frame freshness + anti-chase
 COUNTERFACTUAL_READY / COUNTERFACTUAL_NOT_READY
 ```
 
-Historical live-book state is not reconstructed. Market-guard evidence is inherited only from the already-frozen RC1 READY at the same timestamp and remains explicitly non-exact for live-book replay.
+R2 was not discriminative: SNDK could be repaired while PLUME passed the same full-plan gates and still remained `STOP_FIRST`. Therefore R2 is not promoted as canonical READY policy.
+
+Historical live-book state is not reconstructed. Market-guard evidence remains explicitly non-exact for historical live-book replay.
 
 See [`docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md`](docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md).
+
+## ACTIVE SHADOW / RESEARCH — THETA holdout + execution-failure taxonomy V1
+
+`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` performs two read-only tasks:
+
+1. evaluate newly matured THETA against the exact 15 Direction Quality V1 rules and exact five clean zero-winner-damage rules without refitting them;
+2. classify descriptive execution evidence for the six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus three mature bounded-window partial-recovery rows: SYN, MITO, and SNDKB.
+
+The taxonomy does not claim that earlier EMA timing or wider geometry is causal. It does not resurrect the rejected fast-entry policy, promote full-plan R2, modify canonical READY, or change any strategy threshold.
+
+See [`docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md).
 
 ## Not promoted / research only
 
@@ -122,7 +141,9 @@ EMA13_1M_3M_DIRECT_READY               = HOLD / NOT PROMOTED
 RC2_FAST_ENTRY_POLICY_V1               = HOLD / INSUFFICIENT REPAIR EVIDENCE
 RC2_MULTI_GENERATION_POLICY_V2         = HOLD / TIMING ALONE INSUFFICIENT
 GENERATION_ANCHORED_STOP_WIDEN_ONLY    = HOLD / RR FAIL-CLOSED
-FULL_PLAN_RECOMPUTE_R2                 = ACTIVE SHADOW / RESEARCH
+FULL_PLAN_RECOMPUTE_R2                 = HOLD / GEOMETRY NOT DISCRIMINATIVE
+READY_DIRECTION_QUALITY_V1             = HOLD / NO CLEAN DISCRIMINATOR
+EXECUTION_FAILURE_TAXONOMY_V1          = ACTIVE SHADOW / RESEARCH ONLY
 MARKET_INTELLIGENCE_READY_GATE         = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE       = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                   = BLOCKED
@@ -156,7 +177,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-The current R2 branch performs no cutover and no cohort reset.
+The current taxonomy branch performs no cutover and no cohort reset.
 
 ## Runtime / storage
 

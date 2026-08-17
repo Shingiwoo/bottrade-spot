@@ -109,27 +109,46 @@ The generation-anchored invalidation forensic separated two stop classes: compre
 
 See [`docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md`](docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md).
 
-### ACTIVE SHADOW / RESEARCH — full-plan recompute R2
+### HOLD / RESEARCH HISTORY — full-plan recompute R2
 
-`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` is the current narrow research step. For compressed candidates only, it recomputes the complete point-in-time trade plan rather than widening SL in isolation:
-
-```text
-same-generation structural stop
-        ↓
-TP1 = max(existing 4% floor, existing 2R floor)
-        ↓
-existing mode target cap
-        ↓
-recomputed TP1 must fit nearest-resistance room
-        ↓
-existing risk cap + SMC + frame freshness + anti-chase
-        ↓
-READY / WAIT
-```
-
-Historical live-book status is not reconstructed. Non-compressed winners and ROBO-like valid-stop/rearm cases are not rewritten.
+`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` recomputed complete point-in-time geometry for compressed candidates. SNDK could be repaired, but PLUME passed the same full-plan requirements and still remained `STOP_FIRST`, so full-plan geometry alone is not discriminative and is not promoted.
 
 See [`docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md`](docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md).
+
+### HOLD / RESEARCH HISTORY — READY direction-quality forensic V1
+
+`SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1` froze 10 winner controls against 4 confirmed direction failures and evaluated 23 transparent pre-READY flags plus 15 single/pair rules. Five rules preserved all winners, but the best clean rule rejected only 1 of 4 direction failures. The resulting verdict is:
+
+```text
+NO_CLEAN_PRE_READY_DIRECTION_DISCRIMINATOR_IN_V1
+```
+
+No direction blocker from V1 is promoted into canonical READY.
+
+See [`docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`](docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md).
+
+### ACTIVE SHADOW / RESEARCH — THETA holdout + execution-failure taxonomy V1
+
+`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` is the current research step. It does two strictly separated read-only analyses:
+
+```text
+THETA newly matured direction failure
+        ↓
+apply exact frozen Direction Quality V1 rules
+NO REFIT
+
+6 original REPAIR_LATE_OR_TIGHT_EXECUTION
++ 3 mature PARTIAL_POST_STOP_RECOVERY
+        ↓
+descriptive timing / geometry taxonomy
+        ↓
+NO CAUSAL CLAIM
+NO READY POLICY PROMOTION
+```
+
+THETA is a holdout, not a training row. The taxonomy also does not resurrect direct fast-entry replacement or full-plan R2. Its purpose is to determine which execution-failure subtype is worth testing next without pretending that every STOP has the same defect.
+
+See [`docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md).
 
 The following remain unpromoted unless a later reviewed version explicitly promotes them:
 
@@ -141,7 +160,9 @@ The following remain unpromoted unless a later reviewed version explicitly promo
 - 1m/3m EMA13 hold as a direct READY replacement;
 - multi-generation fast entry as canonical READY policy;
 - generation-anchored stop widening without full-plan recomputation;
-- full-plan R2 as canonical READY policy until exact-SHA replay validation passes;
+- full-plan R2 as canonical READY policy;
+- Direction Quality V1 candidate rules as canonical READY blockers;
+- Execution Failure Taxonomy V1 as a strategy or execution policy;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -151,6 +172,8 @@ Historical replay and same-cohort diagnostics are evidence inputs, not permissio
 The completed v3.3.35 168h operational acceptance observed 489/489 valid runs, but only 4 READY signals and only 2 terminal READY outcomes. That was operationally healthy but statistically insufficient to claim the desired trading edge.
 
 The v3.3.35 false-negative audit found 42 high movers that reached ARMED before +4% but never became READY. The fixed V4 historical generation-rearm replay recovered 21/42, with 11 TP1-first and 10 stop-first outcomes (`52.381%`). This supported replacing the known-deficient paper decision semantics with V4 RC1 for new forward data, but it did **not** prove live-money readiness.
+
+The validated Direction Quality V1 cohort had 10 TP1 winners versus 4 confirmed direction failures. Its best zero-winner-damage rule rejected only one direction failure. A later refresh matured THETA into a fifth confirmed direction failure, while SYN, MITO, and SNDKB completed the bounded post-stop window with only partial recovery. These are research labels, not new production gates.
 
 The active RC1 cohort must be evaluated on its own forward evidence. Current promotion targets remain evaluation gates, not guarantees:
 
@@ -191,10 +214,12 @@ canonical READY_SIGNAL for V4 PAPER
           generation-anchored invalidation forensic R1
                 ↓
           full-plan recompute R2
-          ├── structural stop
-          ├── recomputed 4%/2R TP1
-          ├── nearest-resistance target-room fit
-          └── existing risk/SMC/freshness/chase gates
+                ↓
+          READY direction-quality forensic V1
+                ↓
+          THETA holdout + execution-failure taxonomy V1
+          ├── frozen-rule holdout, no refit
+          └── 6 repair + 3 mature partial-recovery taxonomy
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-08-17 — THETA holdout and execution failure taxonomy V1
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` after Direction Quality V1 validated cleanly but found no useful pre-READY discriminator beyond one of four direction failures.
+- Freezes the validated Direction Quality V1 discovery contract and exact five zero-winner-false-reject rules, then evaluates newly matured THETA as a true holdout without refitting candidate rules.
+- Adds a fail-closed execution taxonomy for exactly six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus the three mature partial-recovery rows SYN, MITO and SNDKB by exact signal ID.
+- Records pre-READY EMA13 hold timing, entry-improvement diagnostics, baseline entry/SL/TP1/R:R, structure-anchor age, post-stop MFE, and stop-to-original-TP1 delay while making no causal claim.
+- Does not resurrect fast-entry policy, does not promote stop widening/full-plan geometry, does not treat partial recovery as a win, and does not reconstruct unavailable microstructure history.
+- Added targeted regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
+- Added domain documentation in `docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-17 — READY direction-quality forensic V1
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**

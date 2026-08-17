@@ -64,11 +64,12 @@ canonical V4 PAPER READY
       generation-anchored invalidation V1/R1
                  ↓
       full-plan recompute R2
-        ├── same-generation structural stop
-        ├── recomputed 4%/2R TP1
-        ├── nearest-resistance target-room fit
-        ├── risk / SMC / freshness / anti-chase
-        └── ordered replay if ex-ante plan qualifies
+                 ↓
+      READY direction-quality forensic V1
+                 ↓
+      THETA holdout + execution-failure taxonomy V1
+        ├── exact frozen-rule holdout, no refit
+        └── 6 repair + 3 mature partial-recovery taxonomy
 ```
 
 Canonical owners remain unchanged:
@@ -82,7 +83,7 @@ Canonical owners remain unchanged:
 | Paper candidate freeze | V4 |
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
-| Timing / invalidation / full-plan forensics | Research tooling only |
+| Timing / invalidation / full-plan / direction / execution taxonomy forensics | Research tooling only |
 | Live Binance orders | NONE |
 
 ## Generation-scoped strategy semantics
@@ -126,10 +127,13 @@ The current work does **not** silently promote:
 - SUPPORT_15M-only policy;
 - a global 1m/3m READY replacement;
 - global stop widening;
+- full-plan R2 as READY policy;
+- Direction Quality V1 candidate rules as READY blockers;
+- Execution Failure Taxonomy V1 as execution policy;
 - Market Intelligence as a historical READY gate;
 - live orders.
 
-## Evidence boundary before R2
+## Research evidence evolution
 
 RC2 timing V1 and multi-generation V2 proved that lower-timeframe timing and earlier-generation selection can help individual cases but do not repair the key stop controls consistently.
 
@@ -149,7 +153,7 @@ PLUME
   but deeper anchored stop still loses
 ```
 
-RR-corrected R1 added the missing minimum-RR invariant and showed:
+RR-corrected R1 added the minimum-RR invariant and showed:
 
 ```text
 SNDK anchored RR  = 1.649566 < 2.0
@@ -158,46 +162,67 @@ PLUME anchored RR = 1.554913 < 2.0
 
 Therefore stop widening alone is HOLD.
 
-## Full-plan recompute R2 boundary
+## Full-plan recompute R2 result
 
-`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` is read-only and has `EXECUTION_EFFECT=NONE`.
+`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` was read-only with `EXECUTION_EFFECT=NONE` and recomputed structural stop, 4%/2R TP1, target-room fit, existing risk cap, SMC, frame freshness, and anti-chase for compressed candidates.
 
-For compressed rows only it recomputes, at the frozen RC1 READY timestamp:
+The decisive result was not discriminative:
 
 ```text
-same-generation support invalidation
-        ↓
-existing plan builder recomputes TP1 = max(4%, 2R)
-        ↓
-existing mode target cap
-        ↓
-R2 target-room gate:
-recomputed TP1 must fit nearest active resistance room
-        ↓
-existing mode risk cap
-        ↓
-SMC direction
-        ↓
-closed-frame freshness
-        ↓
-existing anti-chase
+SNDK  → COUNTERFACTUAL_READY → TP1_FIRST
+PLUME → COUNTERFACTUAL_READY → STOP_FIRST
 ```
 
-The generic room gate alone is insufficient after widening structural risk because 4% available room does not guarantee that a 4.8% or 5.2% 2R target is reachable before the nearest active resistance. R2 therefore compares the recomputed target percentage directly with `nearest_resistance_room_pct`.
+So geometry repair can be necessary for some cases but is insufficient as an eligibility discriminator. R2 remains unpromoted.
 
-If no active nearest resistance exists, the target-room state is `OPEN_ROOM_NO_ACTIVE_RESISTANCE`.
+## READY direction-quality forensic V1 result
+
+`SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1` evaluated only point-in-time evidence visible before READY for a frozen cohort of 10 winners and 4 confirmed direction failures.
+
+Validated result:
+
+```text
+FEATURE_FLAG_COUNT                        = 23
+CANDIDATE_RULE_COUNT                      = 15
+ZERO_WINNER_FALSE_REJECT_RULE_COUNT       = 5
+BEST_CLEAN_DIRECTION_FAILURE_REJECT_COUNT = 1
+RESEARCH_VERDICT                          = NO_CLEAN_PRE_READY_DIRECTION_DISCRIMINATOR_IN_V1
+```
+
+No V1 rule is a canonical READY blocker.
+
+## THETA holdout and execution-failure taxonomy boundary
+
+`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` is downstream research tooling only.
+
+Its first task treats THETA as a true holdout after THETA matured from unresolved to confirmed direction failure. The tool validates the exact frozen Direction Quality V1 summary and exact five clean rules before applying them to THETA. THETA cannot be used to refit or regenerate those rules.
+
+Its second task freezes a nine-row descriptive execution cohort:
+
+```text
+6 original REPAIR_LATE_OR_TIGHT_EXECUTION
++
+3 mature bounded-window PARTIAL_POST_STOP_RECOVERY
+  SYN
+  MITO
+  SNDKB
+```
+
+The taxonomy may report timing evidence, entry-improvement observations, post-stop recovery and frozen-plan geometry. It explicitly does not claim that earlier timing or a different stop/target caused the historical outcome.
+
+```text
+EXECUTION_EFFECT       = NONE
+STRATEGY_CHANGE        = NO
+COHORT_RESET           = NO
+LIVE_ORDER_CHANGE      = NO
+PRODUCTION_GATE_CHANGE = NO
+```
 
 ## Freshness and historical market guard
 
-R2 uses canonical `market_guard.evaluate_frame_set_freshness` on the point-in-time closed frames.
+Research scripts may use canonical closed-frame freshness where methodologically valid. Historical order-book and exact executed-flow state are not invented from OHLCV.
 
-Historical order-book and exchange-status exactness is not reconstructed. Because recomputation occurs at the exact timestamp of an already-frozen RC1 READY, market-guard evidence is recorded as inherited from that frozen READY timestamp, with:
-
-```text
-full_live_book_executability_exact = false
-```
-
-No future outcome is used in stop, target, support, mode or READY selection.
+Where historical live-book exactness is unavailable, it remains explicitly unavailable rather than being inferred.
 
 ## Structural stop / rearm separation
 
@@ -251,7 +276,9 @@ version N+1 PAPER cutover when correction is established
 N retained as historical / rollback evidence
 ```
 
-The project does not keep a known-deficient paper owner indefinitely merely to collect more evidence from the same known defect. Live-money promotion remains a separate gate.
+Research evidence that fails to identify a discriminative correction is retained as a negative result and must not be converted into threshold churn merely to produce a successor version.
+
+Live-money promotion remains a separate gate.
 
 ## Documentation ownership
 
