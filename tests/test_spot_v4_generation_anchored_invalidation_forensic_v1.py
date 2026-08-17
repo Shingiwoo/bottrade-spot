@@ -15,6 +15,11 @@ sys.modules[SPEC.name] = MOD
 SPEC.loader.exec_module(MOD)
 
 
+def test_ordered_replay_dependency_is_loaded_directly() -> None:
+    assert MOD.V3.__name__ == "spot_continuation_rearm_v3_dep_generation_anchored_invalidation_v1"
+    assert callable(MOD.V3.ordered_replay)
+
+
 def test_sndk_like_stop_is_compressed_above_breakout() -> None:
     result = MOD.invalidation_position(
         baseline_invalid=1409.6219555106,
