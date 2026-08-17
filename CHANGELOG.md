@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-08-17 — Generation-anchored full-plan recompute R2
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` after RR-corrected R1 proved that stop widening while preserving the old TP1 makes both observed compressed controls fail the existing `RR >= 2.0` contract.
+- Recomputes the complete point-in-time plan for compressed candidates only: same-generation structural stop, `max(4%, 2R)` TP1 floor, existing mode TP cap, nearest-resistance target-room fit, existing risk cap, SMC direction, closed-frame freshness, and anti-chase.
+- Added an explicit target-room gate so generic `room >= 4%` cannot admit a recomputed target that actually needs more room than the nearest active resistance provides.
+- Historical live-book/exchange status is not reconstructed; same-timestamp market-guard provenance is inherited only from the frozen RC1 READY and remains marked non-exact for live-book replay.
+- Non-compressed RC1 winners and ROBO-like valid structural stop + rearm cases are not rewritten.
+- Added regression coverage for open-room pass, target-room fail-closed behavior, boundary equality, existing-failure preservation, explicit mode provenance, and incomplete input handling.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-17 — Anchored invalidation RR fail-closed R1
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
@@ -52,7 +64,7 @@
 - Fast EMA acceptance is a timing primitive only; the replay recomputes existing point-in-time Spot S&R/room, support/invalidation, risk, SMC direction, volume acceleration and anti-chase geometry at the candidate timestamp.
 - Added a fail-closed winner-preservation rule: any fast policy that takes over an RC1 `TP1_FIRST` and replays as `STOP_FIRST` is rejected for successor design.
 - Kept the two V1 `REPAIR_LATE_OR_TIGHT_EXECUTION` cases as explicit repair controls; candidate selection never uses future TP/SL evidence.
-- Wrong-direction rejection remains a separate successor problem and must use point-in-time negative evidence before READY; hindsight direction labels are not decision inputs.
+- Wrong-direction rejection remains a separate successor problem and must use point-in-time negative evidence before READY; hindsight outcome labels are not decision inputs.
 - Exact historical Market Intelligence order-book/CVD/trade-flow evidence is not reconstructed from OHLCV.
 - Parent forensic validation supplied on VPS: targeted `23 passed`; full regression `732 passed`. RC2 replay validation is separate and must be run against this new exact SHA before any promotion decision.
 - `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
@@ -210,7 +222,7 @@
 - Added bounded cross-sectional screenshot timestamp inference.
 - Added real-market positive-control registry by strategy mode.
 - Added one-shot and 24–48h shadow acceptance with conversion and outcome tracking.
-- Added v3.3.28 verifier and 232-test regression suite.
+- Added non-destructive v3.3.27 → v3.3.28 evidence continuity.
 
 ## 3.3.27
 
@@ -239,7 +251,7 @@
 - Added diagnostic Main evaluation after Pump/promotion rejection for ZAMA acceptance forensics.
 - Added a nine-symbol Binance Spot missed-mover forensic cohort from the 24 July 2026 user evidence.
 - Classified seven screenshot symbols as Binance Alpha/non-Spot and kept them outside the Spot acceptance universe.
-- Added v3.3.25 verifier, cohort, ZKC/ZAMA, MITO, and missed-mover harnesses.
+- Added v3.3.25 local verifier, cohort, ZKC/ZAMA, MITO, and missed-mover harnesses.
 
 ## 3.3.24 Hardened R1
 
@@ -286,8 +298,7 @@
 
 ## 3.3.20
 
-- Replaced static full-market Main admission with dynamic nearest-rank
-  liquidity admission plus an absolute safety floor.
+- Replaced static full-market Main admission with dynamic nearest-rank liquidity admission plus an absolute safety floor.
 - Added Pump-to-Main promotion with fail-closed quality gates.
 - Added admission provenance and universe metrics.
 - Added incremental 15M-only fetch for promoted Pump symbols.
@@ -401,8 +412,7 @@
 
 ## 3.3.7
 
-- Fixed MIRA regression fixtures failing under Pandas 2.3.3 and
-  NumPy 2.5.1 when deprecation warnings are treated as errors.
+- Fixed MIRA regression fixtures failing under Pandas 2.3.3 and NumPy 2.5.1 when deprecation warnings are treated as errors.
 - Replaced keyword `pd.Timedelta` construction with exact nanosecond timestamp arithmetic.
 - Removed the same constructor pattern from runtime replay.
 - Added dependency lock file and compatibility regressions.

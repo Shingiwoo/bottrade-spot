@@ -4,14 +4,19 @@
 
 ## Current operational baseline
 
+Current active Spot baseline after the V4 RC1 strategy cutover and RC1.1 presentation-only hotfix:
+
 - runtime patch: `4.0.0-rc1.1-paper`;
 - strategy version: `4.0.0-rc1-paper`;
 - active runtime: `/home/coin_screener_v4_0_0_rc1_1`;
 - mutable Git workspace: `/home/bottrade-spot-sync`;
-- frozen runtime source SHA: `851e6ed825f59e2dd470e81956a220a84fe9269d`;
+- active frozen runtime source SHA: `851e6ed825f59e2dd470e81956a220a84fe9269d`;
 - strategy cohort cutover: `2026-08-13T08:08:14Z`;
 - Telegram presentation cutover: `2026-08-13T09:53:46Z`;
-- discovery / WATCH / ARMED / canonical PAPER READY / Telegram / settlement owner: V4;
+- discovery owner: V4;
+- WATCH / ARMED owner: V4;
+- canonical paper READY owner: V4;
+- Telegram owner: V4;
 - live order owner: none.
 
 Canonical safety:
@@ -23,26 +28,32 @@ BLOCK_LIVE_ORDER=true
 SPOT_V4_PAPER_OWNER=true
 ```
 
-RC1.1 is presentation-only. It did not reset the RC1 strategy cohort and did not change discovery, generation/rearm, room, risk, RR, SMC, anti-chase, settlement, or live-order safety.
+The RC1.1 patch changed **presentation/delivery only**. It did not reset the RC1 strategy cohort and did not change discovery, generation/rearm, risk, room, SMC, anti-chase, paper settlement, or live-order safety.
 
-## Active PAPER semantics
+## What is active
 
-The current V4 PAPER path includes:
+### ACTIVE PAPER — V4 strategy semantics
 
-- V4-native discovery state;
-- generation-scoped blocker ownership;
-- fresh-generation rearm after a prior blocked/terminal generation;
+The active paper decision path includes:
+
+- V4-native discovery with fresh V4-owned mutable state;
+- no v3.3.35 READY or mutable blocker dependency for V4 qualification;
+- every recent V4-discovered lineage can enter the bounded V4 rearm universe without requiring legacy WATCH/ARMED admission;
+- stable lineage, generation, and plan identities;
+- blocker ownership scoped to the current generation instead of permanently poisoning the symbol;
+- fresh-generation rearm after a prior blocked/terminal generation when new structure is independently valid;
 - fresh base / higher-low continuation acceptance;
-- EMA13 hold where required by the current continuation contract;
-- fresh room recomputation with minimum room preserved at 4%;
-- current-generation support/invalidation, risk, RR, SMC, freshness, CVD and anti-chase validation;
-- immutable pre-outcome freeze and V4-owned settlement.
+- EMA13 hold of at least 4 closed bars where required by the V4 continuation contract;
+- fresh room recomputation with the existing minimum room requirement preserved at 4%;
+- current-generation risk/stop, SMC, freshness, CVD confirmation/recovery, and anti-chase validation;
+- immutable pre-outcome paper candidate freeze;
+- V4 paper settlement and cohort reporting.
 
 Do not loosen safety gates solely to increase signal count.
 
-## Telegram presentation contract
+### ACTIVE PRESENTATION — Telegram contract
 
-Canonical user-facing topics remain:
+Canonical user-facing topics are:
 
 ```text
 🚀 PEMANTAUAN AWAL
@@ -54,114 +65,94 @@ Status meaning:
 
 ```text
 🔵 MENUNGGU TRIGGER
-Coin dipantau, trigger belum terbentuk, belum entry.
+Coin sudah masuk pemantauan, tetapi pemicu entry belum terbentuk.
+Belum disarankan entry.
 
 🟠 MENUNGGU KONFIRMASI
-Struktur mendekati valid, konfirmasi akhir belum lengkap, belum entry.
+Struktur mulai memenuhi syarat dan semakin dekat ke setup valid,
+tetapi masih menunggu konfirmasi akhir.
+Belum entry sampai status berubah menjadi SIAP ENTRY.
 
 🔥 SIAP ENTRY #<SIGNAL_ID>
-Canonical READY lengkap dan eligible untuk PAPER TRADE; bukan izin live order.
+Setup sudah lolos kontrak READY sistem dan mempunyai rencana entry,
+invalidasi/SL, serta target.
+Eligible untuk PAPER TRADE; bukan izin live order.
 ```
 
-Presentation contract: `INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1`.
+The presentation contract is cross-version invariant unless it is intentionally versioned and approved. Internal generation IDs, runtime-version diagnostics, raw blockers, and debug ownership text must remain in logs/state/audits rather than the trading topic.
 
 See [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
 
-## Latest RC1 forward evidence
+## What is research / not promoted
 
-Refresh on 2026-08-17:
+### ACTIVE SHADOW / RESEARCH — RC1 entry timing forensic
 
-```text
-FROZEN / AUDITED                         = 27
-TP1_FIRST                                = 10
-STOP_FIRST                               = 17
-CANONICAL_TP1_RATE_PCT                   = 37.037037
-REPAIR_LATE_OR_TIGHT_EXECUTION           = 6
-DIRECTION_FAILURE_CANDIDATE              = 4
-UNRESOLVED_DIRECTION_OR_EXECUTION        = 7
-FRAME_OR_SYMBOL_ERROR_COUNT              = 0
-```
+The RC1 forensic is read-only and preserves `TP1_FIRST` signals as controls. It separates later-recovery stops from direction-failure candidates and treats lower-timeframe EMA timing as diagnostic only.
 
-These are descriptive PAPER outcomes, not proof of the 65–80% quality target.
+See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
-## Research status
+### HOLD / RESEARCH HISTORY — RC2 fast-entry replay V1
 
-### RC1 entry-timing forensic
+`SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tested bounded lower-timeframe timing against the latest mature structural generation before RC1 READY. It did not produce a repair conversion for the known execution-repair controls, so direct 1m/3m READY replacement remains HOLD.
 
-`SPOT_V4_ENTRY_TIMING_FORENSIC_V1` preserves `TP1_FIRST` paths as controls and separates STOP cases for timing/geometry versus direction analysis. 1m/3m EMA evidence is diagnostic only and is not a direct READY replacement.
+See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
 
-### RC2 fast-entry replay V1 — HOLD
+### HOLD / RESEARCH HISTORY — RC2 multi-generation fast-entry replay V2
 
-Latest-generation 1m/3m timing did not convert the identified repair controls to `TP1_FIRST`. It remains research history only.
+`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` expanded the timing replay to all mature structural generations in the bounded pre-READY window. It preserved winners but still did not repair the key controls, proving timing/generation selection alone was insufficient.
 
-### RC2 multi-generation replay V2 — timing alone insufficient
+See [`docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md`](docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md).
 
-Validated on the refreshed 27-signal cohort with zero winner-stop regression, but:
+### ACTIVE SHADOW / RESEARCH — generation-anchored invalidation forensic V1/R1
 
-```text
-FAST_1M_HOLD4_W15        REPAIR_CONVERTED_TO_TP1 = 0
-FAST_3M_HOLD4_W30        REPAIR_CONVERTED_TO_TP1 = 0
-FAST_MULTI_GEN_EARLIEST  REPAIR_CONVERTED_TO_TP1 = 0
-```
-
-Therefore no EMA V3 / direct fast-entry promotion is planned from this evidence.
-
-### Generation-anchored invalidation V1 — structural diagnosis useful, promotion verdict superseded
-
-V1 correctly separated:
-
-```text
-SNDK -> compressed stop candidate
-ROBO -> valid structural stop followed by fresh rearm
-```
-
-On the 27-signal cohort it reported:
-
-```text
-COMPRESSED_STOP_COUNT               = 2
-TIGHT_EXECUTION_REPAIR_CONFIRMED    = 1
-VALID_STRUCTURAL_STOP_THEN_REARM    = 4
-BASELINE_WINNER_COUNT               = 10
-WINNER_REGRESSION_STOP_COUNT        = 0
-```
-
-However the apparent SNDK repair preserved the old TP1 while widening the stop and produced `RR_TP1=1.649566`; PLUME produced `RR_TP1=1.554913`. Both are below the existing canonical minimum RR of `2.0`.
-
-The original V1 promotion verdict is therefore not admissible for a PAPER successor.
-
-### Generation-anchored invalidation V1 R1 — RR-corrected research
-
-`SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1_R1` keeps the V1 point-in-time support selection and lifecycle classification but fails closed when the anchored stop causes:
-
-```text
-RR_TP1 < 2.0
-```
-
-It preserves baseline entry and baseline canonical TP1 for this forensic. If widening the stop makes the canonical target invalid by RR, the candidate becomes `COUNTERFACTUAL_NOT_READY`; it is not rescued by silently relaxing RR.
-
-A later full-plan study may recompute target/room point-in-time, but that is a separate contract and must preserve room, risk, RR, SMC, freshness and anti-chase.
+The generation-anchored invalidation forensic separated two stop classes: compressed invalidation versus valid structural stop followed by fresh rearm. RR-corrected R1 then proved that stop widening alone is not promotable: SNDK and PLUME both fell below the existing 2R minimum when their old TP1 was preserved.
 
 See [`docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md`](docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md).
 
-## Not promoted
+### ACTIVE SHADOW / RESEARCH — full-plan recompute R2
+
+`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` is the current narrow research step. For compressed candidates only, it recomputes the complete point-in-time trade plan rather than widening SL in isolation:
 
 ```text
-VOLUME_RATIO_GE_1_5_HARD_GATE        = HOLD / NOT PROMOTED
-SUPPORT_15M_ONLY_HARD_PREFERENCE     = HOLD / NOT PROMOTED
-RISK_CAP_CHANGE                      = HOLD / NOT PROMOTED
-RR_THRESHOLD_CHANGE                  = HOLD / NOT PROMOTED
-ROOM_THRESHOLD_CHANGE                = HOLD / NOT PROMOTED
-CHASE_THRESHOLD_TIGHTENING           = HOLD / NOT PROMOTED
-EMA13_1M_3M_DIRECT_READY             = HOLD / NOT PROMOTED
-RC2_FAST_ENTRY_POLICY                = HOLD
-GENERATION_ANCHORED_INVALIDATION     = RESEARCH ONLY / RR-CORRECTED VALIDATION REQUIRED
-MARKET_INTELLIGENCE_READY_GATE       = HOLD / NOT PROMOTED
-LIVE_ORDER_EXECUTION                 = BLOCKED
+same-generation structural stop
+        ↓
+TP1 = max(existing 4% floor, existing 2R floor)
+        ↓
+existing mode target cap
+        ↓
+recomputed TP1 must fit nearest-resistance room
+        ↓
+existing risk cap + SMC + frame freshness + anti-chase
+        ↓
+READY / WAIT
 ```
 
-Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
+Historical live-book status is not reconstructed. Non-compressed winners and ROBO-like valid-stop/rearm cases are not rewritten.
 
-## Live-promotion evaluation gates
+See [`docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md`](docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md).
+
+The following remain unpromoted unless a later reviewed version explicitly promotes them:
+
+- new hard `volume_ratio >= 1.5` admission;
+- SUPPORT_15M-only hard preference;
+- tighter chase thresholds beyond the validated RC1 contract;
+- changed risk cap, RR threshold, or room threshold;
+- adaptive target/profit-lock research as automatic execution management;
+- 1m/3m EMA13 hold as a direct READY replacement;
+- multi-generation fast entry as canonical READY policy;
+- generation-anchored stop widening without full-plan recomputation;
+- full-plan R2 as canonical READY policy until exact-SHA replay validation passes;
+- live-money execution.
+
+Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
+
+## Evidence and limitations
+
+The completed v3.3.35 168h operational acceptance observed 489/489 valid runs, but only 4 READY signals and only 2 terminal READY outcomes. That was operationally healthy but statistically insufficient to claim the desired trading edge.
+
+The v3.3.35 false-negative audit found 42 high movers that reached ARMED before +4% but never became READY. The fixed V4 historical generation-rearm replay recovered 21/42, with 11 TP1-first and 10 stop-first outcomes (`52.381%`). This supported replacing the known-deficient paper decision semantics with V4 RC1 for new forward data, but it did **not** prove live-money readiness.
+
+The active RC1 cohort must be evaluated on its own forward evidence. Current promotion targets remain evaluation gates, not guarantees:
 
 ```text
 FINALIZED_SCORED >= 50
@@ -172,35 +163,45 @@ FRAME_ERROR      = 0
 SEMANTIC_ERROR   = 0
 ```
 
-These are evaluation gates, not guarantees.
-
 ## System flow
 
 ```text
-Binance Spot public data
+Binance Spot public market data
         ↓
-V4 discovery
+V4 native discovery
+        ↓
+V4-owned high-mover tracker / journal
         ↓
 WATCH / ARMED generation state
         ↓
-fresh generation + room/risk/RR/SMC/CVD/anti-chase revalidation
+fresh-generation rearm + room/risk/SMC/CVD/anti-chase revalidation
         ↓
-canonical V4 PAPER READY
-        ├── Telegram adapter
+canonical READY_SIGNAL for V4 PAPER
+        ├── Telegram presentation adapter
         └── immutable paper freeze
-                 ↓
-           settlement ledger
-                 ↓
-           RC1 forward cohort
-                 ↓
-           timing / multi-generation research
-                 ↓
-           generation-anchored invalidation V1
-                 ↓
-           RR-corrected V1 R1
+                ↓
+          settlement / outcome ledger
+                ↓
+          RC1 forward cohort report
+                ↓
+          entry timing forensic
+                ↓
+          RC2 timing V1 / multi-generation V2
+                ↓
+          generation-anchored invalidation forensic R1
+                ↓
+          full-plan recompute R2
+          ├── structural stop
+          ├── recomputed 4%/2R TP1
+          ├── nearest-resistance target-room fit
+          └── existing risk/SMC/freshness/chase gates
 ```
 
-## Runtime verification
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
+
+## Current runtime verification
+
+Verify the active RC1.1 runtime with:
 
 ```bash
 bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/verify_spot_v4_rc1_1_paper_runtime.sh
@@ -212,6 +213,8 @@ Key invariants include:
 STRATEGY_VERSION_UNCHANGED=PASS
 COHORT_CUTOVER_CONTINUITY=PASS
 APP_SNAPSHOT_INTEGRITY=PASS
+NO_OLD_RC1_DISCOVERY_CRON=PASS
+NO_OLD_RC1_REARM_CRON=PASS
 VERIFY_SINGLE_V4_RC1_1_OWNER=PASS
 VERIFY_TELEGRAM_PRESENTATION_CONTRACT=PASS
 LIVE_TRADING_FALSE=PASS
@@ -220,9 +223,9 @@ BLOCK_LIVE_ORDER_TRUE=PASS
 
 ## Source / deployment discipline
 
-Git is the source of truth. The active runtime executes a frozen Git archive, not mutable code from `/home/bottrade-spot-sync`.
+Git is the source of truth. The active runtime executes a frozen Git archive, not mutable code from the Git workspace.
 
-Use exact reviewed branch + SHA:
+For reviewed deployments, use an exact branch + SHA and verify it before prepare/cutover. Do not use a blind `git pull` as the deployment contract.
 
 ```bash
 git fetch origin
@@ -231,11 +234,13 @@ git reset --hard <exact-reviewed-sha>
 git rev-parse HEAD
 ```
 
-Do not use blind `git pull` as the deployment contract.
+A successor strategy version must use a new reviewed runtime/cohort. A presentation-only hotfix may preserve the existing strategy cohort only when tests and cutover metadata explicitly prove `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO`.
 
-Research branch checkout does not mutate the active RC1.1 runtime. A strategy change requires a separately reviewed successor runtime/cohort.
+The forensic/replay branches are research tooling only. Checking them out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
 
 ## VPS storage policy
+
+Current Spot paths:
 
 ```text
 /home/coin_screener_v4_0_0_rc1_1   active frozen V4 runtime
@@ -249,15 +254,18 @@ Research branch checkout does not mutate the active RC1.1 runtime. A strategy ch
 
 Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before deploy, cleanup, extraction, or backup work.
 
-## Documentation Definition of Done
+## Documentation is part of Definition of Done
 
-Every material code/config/script/runtime change must update in the same branch:
+Every code/config/script/runtime repair or feature must update documentation in the **same branch/PR before deployment**. At minimum:
 
 - `CHANGELOG.md`;
 - `README.md`;
 - `RELEASE_MANIFEST.md`;
-- `docs/ARCHITECTURE.md` when architecture/status is affected;
-- `docs/SPOT_V4_0_0_UPGRADE_PLAN.md` when V4 promotion status is affected;
-- the relevant domain document.
+- the affected domain document under `docs/`;
+- exact test/cutover evidence when a new operational baseline is established.
 
 See [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md).
+
+## Historical information
+
+The long v3.3.x patch history is retained in [`CHANGELOG.md`](CHANGELOG.md). The original V4 development/replay program is retained and currentized in [`docs/SPOT_V4_0_0_UPGRADE_PLAN.md`](docs/SPOT_V4_0_0_UPGRADE_PLAN.md). Current operational truth is summarized by this README and [`RELEASE_MANIFEST.md`](RELEASE_MANIFEST.md).

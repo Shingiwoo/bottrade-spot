@@ -10,7 +10,7 @@ LIVE_TRADING          = false
 BLOCK_LIVE_ORDER      = true
 ```
 
-Active runtime:
+Current active runtime:
 
 ```text
 /home/coin_screener_v4_0_0_rc1_1
@@ -55,15 +55,20 @@ canonical V4 PAPER READY
                  ↓
            settlement ledger
                  ↓
-           RC1 forward cohort
+           RC1 cohort evidence
                  ↓
-           entry-timing forensic
+      entry timing forensic V1
                  ↓
-           RC2 fast-entry / multi-generation research
+      RC2 timing replay V1/V2
                  ↓
-           generation-anchored invalidation V1
+      generation-anchored invalidation V1/R1
                  ↓
-           RR-corrected anchored invalidation V1 R1
+      full-plan recompute R2
+        ├── same-generation structural stop
+        ├── recomputed 4%/2R TP1
+        ├── nearest-resistance target-room fit
+        ├── risk / SMC / freshness / anti-chase
+        └── ordered replay if ex-ante plan qualifies
 ```
 
 Canonical owners remain unchanged:
@@ -77,7 +82,7 @@ Canonical owners remain unchanged:
 | Paper candidate freeze | V4 |
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
-| Timing / invalidation forensics | Research tooling only |
+| Timing / invalidation / full-plan forensics | Research tooling only |
 | Live Binance orders | NONE |
 
 ## Generation-scoped strategy semantics
@@ -91,7 +96,7 @@ LINEAGE
   └── GENERATION 3 -> later fresh structure
 ```
 
-A blocker or terminal outcome in one generation does not permanently poison later generations. Each fresh generation recomputes structure, room, support/invalidation, risk, RR, SMC, freshness, CVD confirmation and anti-chase.
+A blocker or terminal outcome in one generation does not permanently poison later generations. Each fresh generation recomputes structure, room, support/invalidation, risk, SMC, freshness, CVD confirmation and anti-chase.
 
 Stable identities remain separated:
 
@@ -107,13 +112,13 @@ The active RC1 PAPER strategy and current research preserve:
 
 ```text
 MIN_ROOM_PCT              = 4.0
-MIN_RR                    = 2.0
-EMA13_HOLD_MIN_BARS       = 4 where required
+MIN_REWARD_RISK           = 2.0
+EMA13_HOLD_MIN_BARS       = 4 where the continuation contract requires it
 LIVE_TRADING              = false
 BLOCK_LIVE_ORDER          = true
 ```
 
-The current research does **not** silently promote:
+The current work does **not** silently promote:
 
 - a new room threshold;
 - a new risk cap;
@@ -121,131 +126,90 @@ The current research does **not** silently promote:
 - SUPPORT_15M-only policy;
 - a global 1m/3m READY replacement;
 - global stop widening;
-- historical Market Intelligence as a READY gate;
+- Market Intelligence as a historical READY gate;
 - live orders.
 
-## Latest RC1 evidence boundary
+## Evidence boundary before R2
 
-2026-08-17 refresh:
+RC2 timing V1 and multi-generation V2 proved that lower-timeframe timing and earlier-generation selection can help individual cases but do not repair the key stop controls consistently.
+
+Generation-anchored invalidation then separated:
 
 ```text
-FROZEN / AUDITED                  = 27
-TP1_FIRST                         = 10
-STOP_FIRST                        = 17
-CANONICAL_TP1_RATE_PCT            = 37.037037
-DIRECTION_FAILURE_CANDIDATE       = 4
-REPAIR_LATE_OR_TIGHT_EXECUTION    = 6
-FRAME_OR_SYMBOL_ERROR_COUNT       = 0
+SNDK
+  compressed RC1 stop above/inside its generation structural floor
+
+ROBO
+  RC1 stop already below the generation structural floor
+  + later fresh structural generations
+  → VALID_STRUCTURAL_STOP_THEN_REARM
+
+PLUME
+  compressed relative to same-generation support
+  but deeper anchored stop still loses
 ```
 
-The entry-timing forensic and RC2 multi-generation replay show that lower-timeframe timing alone is not sufficient for the repair class. No EMA V3 / direct fast-entry promotion is implied.
-
-## Generation-anchored invalidation V1
-
-V1 selects without future outcome input:
+RR-corrected R1 added the missing minimum-RR invariant and showed:
 
 ```text
-latest mature generation before frozen RC1 READY
+SNDK anchored RR  = 1.649566 < 2.0
+PLUME anchored RR = 1.554913 < 2.0
+```
+
+Therefore stop widening alone is HOLD.
+
+## Full-plan recompute R2 boundary
+
+`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` is read-only and has `EXECUTION_EFFECT=NONE`.
+
+For compressed rows only it recomputes, at the frozen RC1 READY timestamp:
+
+```text
+same-generation support invalidation
         ↓
-latest mature support geometry from that same generation
-before frozen READY
-```
-
-Compressed LONG invalidation is detected when the frozen stop is above the generation breakout/reclaim floor or remains materially tighter than same-generation support while not protecting below the higher-low structure.
-
-Candidate replacement:
-
-```text
-replacement_invalid = min(
-    frozen_invalid,
-    same_generation_support_invalid,
-)
-```
-
-V1 correctly separated structural lifecycle classes. In particular:
-
-```text
-SNDK -> compressed-stop candidate
-ROBO -> valid structural stop followed by fresh rearm
-```
-
-On the 27-signal cohort V1 preserved all 10 baseline winners and found four `VALID_STRUCTURAL_STOP_THEN_REARM` cases.
-
-## RR contract defect discovered in V1
-
-The V1 anchored-plan builder preserved baseline entry and baseline canonical TP1 while widening the stop, but it only enforced risk cap. It did not fail closed when reward:risk fell below the existing canonical minimum.
-
-Observed compressed controls:
-
-```text
-SNDK anchored RR TP1  = 1.649566
-PLUME anchored RR TP1 = 1.554913
-canonical minimum RR  = 2.0
-```
-
-Therefore the original V1 `COUNTERFACTUAL_READY` state for those plans was not canonical-valid and its promotion verdict is superseded.
-
-This is not evidence to lower RR. It is evidence that stop geometry and target geometry must remain coupled.
-
-## RR-corrected anchored invalidation V1 R1
-
-`SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1_R1` keeps V1 support selection and lifecycle logic, but eligibility is now:
-
-```text
-point-in-time same-generation support exists
+existing plan builder recomputes TP1 = max(4%, 2R)
         ↓
-anchored stop computed
+existing mode target cap
         ↓
-existing risk cap PASS
+R2 target-room gate:
+recomputed TP1 must fit nearest active resistance room
         ↓
-RR_TP1 >= 2.0 PASS
+existing mode risk cap
         ↓
-otherwise COUNTERFACTUAL_NOT_READY
-```
-
-The R1 forensic still preserves baseline TP1. It does **not** automatically push TP1 farther to manufacture RR=2.
-
-If a later successor study recomputes target after widening stop, it must recompute the complete plan point-in-time:
-
-```text
-entry
-anchored invalidation
-minimum 4% / 2R target floor
-nearest-resistance room
-mode target cap
-risk cap
 SMC direction
-market freshness
-anti-chase
+        ↓
+closed-frame freshness
+        ↓
+existing anti-chase
 ```
 
-Only a fully valid plan could become a successor READY candidate.
+The generic room gate alone is insufficient after widening structural risk because 4% available room does not guarantee that a 4.8% or 5.2% 2R target is reachable before the nearest active resistance. R2 therefore compares the recomputed target percentage directly with `nearest_resistance_room_pct`.
+
+If no active nearest resistance exists, the target-room state is `OPEN_ROOM_NO_ACTIVE_RESISTANCE`.
+
+## Freshness and historical market guard
+
+R2 uses canonical `market_guard.evaluate_frame_set_freshness` on the point-in-time closed frames.
+
+Historical order-book and exchange-status exactness is not reconstructed. Because recomputation occurs at the exact timestamp of an already-frozen RC1 READY, market-guard evidence is recorded as inherited from that frozen READY timestamp, with:
+
+```text
+full_live_book_executability_exact = false
+```
+
+No future outcome is used in stop, target, support, mode or READY selection.
 
 ## Structural stop / rearm separation
 
-A valid structural stop is not rewritten merely because price later recovers.
-
-```text
-VALID_STRUCTURAL_STOP_THEN_REARM
-  old generation invalidates structurally
-  + fresh mature generation forms after STOP
-  -> old trade remains STOP
-  -> new generation may independently qualify later
-```
-
-ROBO is the key control for this behavior.
-
-Retrospective lifecycle labels remain forensic only and cannot be used as READY inputs because they depend on later outcome evidence.
-
-See [`SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md`](SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md).
+A valid structural stop remains terminal for that generation. Later recovery can only become a new opportunity through a fresh generation/rearm. ROBO-like cases are not converted into wider first trades.
 
 ## Paper READY and settlement
 
-A qualified V4 generation becomes canonical READY only through the active V4 PAPER owner. Candidates are frozen before outcome evidence. Research scripts operate downstream and cannot rewrite historical ownership.
+A qualified V4 generation becomes canonical READY only through the active V4 PAPER owner. Research scripts operate downstream and cannot rewrite historical candidate ownership.
 
 ## Telegram presentation boundary
 
-Canonical presentation contract:
+Current presentation contract:
 
 ```text
 INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
@@ -263,7 +227,7 @@ See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRA
 
 ## Runtime immutability
 
-The active runtime executes:
+The active runtime executes the frozen snapshot under:
 
 ```text
 /home/coin_screener_v4_0_0_rc1_1/app
@@ -282,17 +246,15 @@ forensic diagnosis
       ↓
 source correction + tests + replay + docs
       ↓
-version N+1 PAPER cutover only when canonical gates remain intact
+version N+1 PAPER cutover when correction is established
       ↓
 N retained as historical / rollback evidence
 ```
 
-The project does not retain a known-deficient owner indefinitely, but it also does not promote a repair that succeeds only by violating an existing safety contract.
-
-Live-money promotion remains a separate gate.
+The project does not keep a known-deficient paper owner indefinitely merely to collect more evidence from the same known defect. Live-money promotion remains a separate gate.
 
 ## Documentation ownership
 
-Architecture changes must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`, and affected domain documentation in the same branch/PR.
+Architecture changes must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and the affected domain documentation in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
