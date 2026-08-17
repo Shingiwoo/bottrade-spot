@@ -27,13 +27,14 @@
 | Generation-anchored invalidation R1 | `HOLD / RR-corrected stop widening insufficient` |
 | Full-plan recompute R2 | `HOLD / geometry not discriminative` |
 | READY direction-quality forensic V1 | `HOLD / no clean pre-READY discriminator` |
-| THETA direction holdout | `ACTIVE SHADOW / RESEARCH` |
-| Execution-failure taxonomy V1 | `ACTIVE SHADOW / RESEARCH` |
-| Execution-failure taxonomy execution effect | `NONE` |
+| THETA direction holdout | `HOLD / not caught by frozen clean rules` |
+| Execution-failure taxonomy V1 | `HOLD / timing evidence non-discriminative` |
+| Fair admission scheduler shadow V1 | `ACTIVE SHADOW / RESEARCH` |
+| Fair admission shadow execution effect | `NONE` |
 
 ## Active paper strategy
 
-`4.0.0-rc1-paper` remains the active paper strategy family. The current research branch does not change discovery, generation/rearm, risk, room, SMC, CVD/freshness, anti-chase, paper settlement, Telegram ownership, or live-order safety.
+`4.0.0-rc1-paper` remains the active paper strategy family. The current research branch does not change generation/rearm, risk, room, SMC, CVD/freshness, anti-chase, paper settlement, Telegram ownership, or live-order safety. The fair-admission scheduler is selection-only research and is not installed as the active paper scheduler.
 
 ## Active presentation
 
@@ -53,7 +54,7 @@ RC1.1 remains a presentation-only runtime patch. The approved Telegram contract 
 
 ## Latest RC1 forensic evidence
 
-Latest validated direction-quality discovery cohort:
+Validated Direction Quality V1 discovery cohort:
 
 ```text
 AUDITED PRIMARY          = 14
@@ -67,7 +68,67 @@ RESEARCH VERDICT         = NO_CLEAN_PRE_READY_DIRECTION_DISCRIMINATOR_IN_V1
 FRAME ERRORS             = 0
 ```
 
-The subsequent unresolved refresh matured THETA into a fifth confirmed direction-failure control while SYN, MITO, and SNDKB remained bounded-window partial-recovery cases. BANANA, OPN, and DUSK were still incomplete at the refresh timestamp. This new information is used only as holdout/taxonomy evidence and does not refit the frozen Direction Quality V1 rule set.
+A later refresh matured THETA into a fifth direction-failure control. THETA was not caught by any of the five frozen zero-winner-damage rules. Execution Failure Taxonomy V1 then found earlier lower-timeframe timing evidence in all nine taxonomy rows, including three mature partial-recovery cases, so earlier timing alone is not a useful successor rule.
+
+## Admission-latency evidence
+
+`SPOT_V4_ADMISSION_LATENCY_FORENSIC_V1` identified a separate pre-evaluation bottleneck.
+
+```text
+EPISODE_COUNT = 6869
+
+MOVERS >= +4%
+  count                    = 2000
+  evaluated before +4%     = 682
+  evaluated after +4%      = 447
+  no V4 event              = 871
+  V4 READY before +4%      = 62
+  no V4 READY              = 1810
+  event latency p50        = 212.93 min
+  event latency p90        = 949.24 min
+
+MOVERS >= +12%
+  count                    = 491
+  evaluated before +4%     = 227
+  evaluated after +4%      = 173
+  no V4 event              = 91
+  V4 READY before +4%      = 12
+
+MOVERS >= +20%
+  count                    = 229
+  evaluated before +4%     = 122
+  evaluated after +4%      = 94
+  no V4 event              = 13
+  V4 READY before +4%      = 6
+  time to +4% p25          = 75.11 min
+```
+
+These are overlapping tracker episodes and are not independent trade samples. They are used to diagnose admission timing, not to claim win rate.
+
+The active RC1 selector uses legacy WATCH/ARMED stage rank as the first bounded-budget priority key even though WATCH/ARMED is not formally required for V4 universe eligibility. Under universe pressure this can create de-facto starvation for newly discovered symbols.
+
+## ACTIVE SHADOW / RESEARCH — fair admission scheduler V1
+
+`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1` compares the current top-60 priority selection with a same-budget fair selector.
+
+```text
+MAX_SYMBOLS                   = 60
+CADENCE                       = 5 minutes
+TARGET_FAIR_COVERAGE          = 75 minutes
+ADDITIONAL_MARKET_DATA_CALLS  = 0
+READY_CREATED                 = 0
+PAPER_STATE_MUTATED           = false
+```
+
+Fair slots are calculated adaptively:
+
+```text
+ceil(active_pool_count * cadence / target_coverage_minutes)
+```
+
+At the observed `474` active-symbol pressure this yields `32 fair + 28 priority` slots. This is research-only and does not modify the active RC1 scheduler.
+
+See [`docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md).
 
 ## Generation-anchored invalidation R1 result
 
@@ -95,38 +156,9 @@ ROBO remained `VALID_STRUCTURAL_STOP_THEN_REARM`; a valid structural stop must n
 
 ## HOLD / RESEARCH HISTORY — full-plan recompute R2
 
-`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` evaluated compressed-stop controls by recomputing the complete point-in-time plan:
-
-```text
-same-generation support invalidation
-        ↓
-TP1 = max(existing 4% floor, existing 2R floor)
-        ↓
-existing target cap
-        ↓
-recomputed TP1 must fit nearest-resistance room
-        ↓
-existing risk cap + SMC + frame freshness + anti-chase
-        ↓
-COUNTERFACTUAL_READY / COUNTERFACTUAL_NOT_READY
-```
-
 R2 was not discriminative: SNDK could be repaired while PLUME passed the same full-plan gates and still remained `STOP_FIRST`. Therefore R2 is not promoted as canonical READY policy.
 
-Historical live-book state is not reconstructed. Market-guard evidence remains explicitly non-exact for historical live-book replay.
-
 See [`docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md`](docs/SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md).
-
-## ACTIVE SHADOW / RESEARCH — THETA holdout + execution-failure taxonomy V1
-
-`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` performs two read-only tasks:
-
-1. evaluate newly matured THETA against the exact 15 Direction Quality V1 rules and exact five clean zero-winner-damage rules without refitting them;
-2. classify descriptive execution evidence for the six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus three mature bounded-window partial-recovery rows: SYN, MITO, and SNDKB.
-
-The taxonomy does not claim that earlier EMA timing or wider geometry is causal. It does not resurrect the rejected fast-entry policy, promote full-plan R2, modify canonical READY, or change any strategy threshold.
-
-See [`docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md).
 
 ## Not promoted / research only
 
@@ -143,7 +175,8 @@ RC2_MULTI_GENERATION_POLICY_V2         = HOLD / TIMING ALONE INSUFFICIENT
 GENERATION_ANCHORED_STOP_WIDEN_ONLY    = HOLD / RR FAIL-CLOSED
 FULL_PLAN_RECOMPUTE_R2                 = HOLD / GEOMETRY NOT DISCRIMINATIVE
 READY_DIRECTION_QUALITY_V1             = HOLD / NO CLEAN DISCRIMINATOR
-EXECUTION_FAILURE_TAXONOMY_V1          = ACTIVE SHADOW / RESEARCH ONLY
+EXECUTION_FAILURE_TAXONOMY_V1          = HOLD / TIMING NON-DISCRIMINATIVE
+FAIR_ADMISSION_SCHEDULER_SHADOW_V1     = ACTIVE SHADOW / RESEARCH ONLY
 MARKET_INTELLIGENCE_READY_GATE         = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE       = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                   = BLOCKED
@@ -177,7 +210,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-The current taxonomy branch performs no cutover and no cohort reset.
+The current fair-admission research branch performs no cutover and no cohort reset.
 
 ## Runtime / storage
 
@@ -191,7 +224,7 @@ The current taxonomy branch performs no cutover and no cohort reset.
 /mnt/spot/backup   retained rollback/config/audit/release evidence
 ```
 
-Research reports belong under `/mnt/spot/ext/replay` until intentionally retained.
+Fair-admission research state and journal belong under `/mnt/spot/ext/replay` and do not touch active runtime paper state.
 
 ## Documentation policy
 

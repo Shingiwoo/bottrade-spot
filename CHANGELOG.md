@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-08-17 — Fair admission scheduler shadow V1
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1` after Admission Latency Forensic V1 showed material pre-evaluation delay on large movers while room/risk/SMC/trigger thresholds remained unchanged.
+- Source review confirmed RC1.1 formally admits every recent V4 discovery before the max-symbol slice but ranks legacy ARMED/WATCH stage ahead of movement; under a 60-symbol cap this can become a de-facto admission dependency during universe pressure.
+- The shadow compares current top-60 selection against a same-budget fair selector with no additional Binance market-data calls and no READY creation.
+- Fair-slot count is adaptive: `ceil(active_pool_count * cadence / target_coverage_minutes)`; remaining slots retain current RC1 priority ordering.
+- Initial forward coverage target is 75 minutes, derived from the Admission Latency Forensic V1 >=20% mover episode p25 discovery-to-+4% time (`75.1056m`); this is a scheduler research target, not a trading threshold.
+- At the observed pressure point of about 474 active unique symbols, the formula yields 32 fair slots and 28 priority slots while preserving the existing 60-symbol total budget.
+- Research state/journal default to `/mnt/spot/ext/replay`; active runtime `paper/` state, Telegram, settlement, canonical READY and live-order safety are untouched.
+- Added regression coverage for current watch-rank dominance, all-recent-discovery pool eligibility, 474/60/5/75 fair-slot math, no-duplicate same-budget selection, never-selected fairness, and zero execution effect.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-17 — THETA holdout and execution failure taxonomy V1
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**

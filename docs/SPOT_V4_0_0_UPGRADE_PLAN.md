@@ -20,8 +20,10 @@ RC2_MULTI_GENERATION_REPLAY_V2  = HOLD / TIMING ALONE INSUFFICIENT
 ANCHORED_INVALIDATION_R1        = HOLD / RR FAIL-CLOSED
 FULL_PLAN_RECOMPUTE_R2          = HOLD / GEOMETRY NOT DISCRIMINATIVE
 READY_DIRECTION_QUALITY_V1      = HOLD / NO CLEAN PRE-READY DISCRIMINATOR
-THETA_DIRECTION_HOLDOUT         = ACTIVE SHADOW / RESEARCH
-EXECUTION_FAILURE_TAXONOMY_V1   = ACTIVE SHADOW / RESEARCH
+THETA_DIRECTION_HOLDOUT         = HOLD / NOT CAUGHT BY FROZEN CLEAN RULES
+EXECUTION_FAILURE_TAXONOMY_V1   = HOLD / TIMING NON-DISCRIMINATIVE
+ADMISSION_LATENCY_FORENSIC_V1   = COMPLETE / BOTTLENECK CONFIRMED
+FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -40,6 +42,7 @@ Current operational truth is summarized in:
 - [`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md`](SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2.md)
 - [`SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`](SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md)
 - [`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md)
+- [`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md)
 
 ## Source-of-truth and version-evolution rule
 
@@ -92,7 +95,7 @@ DISCOVERY_BEFORE_4_NO_WATCH             = 19
 LATE_OR_MISSED_DISCOVERY                = 1
 ```
 
-The dominant observed bottleneck was ARMED -> READY, supporting generation/rearm correction rather than broad discovery relaxation.
+The dominant historical bottleneck was ARMED -> READY, supporting generation/rearm correction rather than broad discovery relaxation.
 
 ## P0.6 — 42-symbol generation-rearm replay
 
@@ -295,57 +298,93 @@ THETA is therefore suitable as a holdout. SYN/MITO/SNDKB are not forced into eit
 
 ## P5.7 — THETA holdout + execution-failure taxonomy V1
 
-`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` is the current narrow research step.
-
-### THETA holdout contract
-
-The tool validates the exact frozen Direction Quality V1 result before evaluating THETA:
+Validated result:
 
 ```text
-10 winners
-4 discovery direction failures
-23 feature flags
-15 candidate rules
-5 zero-winner-damage clean rules
-best clean rejection = 1
+THETA_FROZEN_RULE_HIT_COUNT       = 1
+THETA_FROZEN_CLEAN_RULE_HIT_COUNT = 0
+THETA_CAUGHT_BY_CLEAN_RULE         = FALSE
+
+REPAIR_COHORT_COUNT                = 6
+MATURE_PARTIAL_RECOVERY_COUNT      = 3
+EARLIER_TIMING_EVIDENCE_COUNT      = 9
+POSITIVE_ENTRY_IMPROVEMENT_COUNT   = 9
 ```
 
-THETA is never used to regenerate or refit those rules.
+THETA did not validate the frozen clean Direction Quality rules. Earlier timing existed in all nine taxonomy rows and therefore did not discriminate true repair from partial recovery. Direction-filter threshold tuning and direct fast-entry resurrection remain HOLD.
 
-### Execution taxonomy contract
+## P5.8 — Admission latency forensic V1
 
-The descriptive cohort is frozen to:
+The next bottleneck was found before the generation evaluator.
 
 ```text
-6 original REPAIR_LATE_OR_TIGHT_EXECUTION
-+
-3 mature partial-recovery controls
-  SYN
-  MITO
-  SNDKB
-=
-9 taxonomy rows
+EPISODE_COUNT = 6869
+
+>=+4% mover episodes
+  count                    = 2000
+  evaluated before +4%     = 682
+  evaluated after +4%      = 447
+  no V4 event              = 871
+  READY before +4%         = 62
+  event latency p50        = 212.93 min
+  event latency p90        = 949.24 min
+
+>=+12% mover episodes
+  count                    = 491
+  evaluated before +4%     = 227
+  evaluated after +4%      = 173
+  no V4 event              = 91
+  READY before +4%         = 12
+
+>=+20% mover episodes
+  count                    = 229
+  evaluated before +4%     = 122
+  evaluated after +4%      = 94
+  no V4 event              = 13
+  READY before +4%         = 6
+  discovery-to-+4% p25     = 75.1056 min
 ```
 
-The audit can describe:
+Tracker episodes can overlap; these counts are diagnostic observations, not independent trade samples.
 
-- whether an earlier EMA13 hold existed before RC1 READY;
-- lead time versus READY;
-- whether that earlier close would have improved entry price;
-- frozen stop distance and TP1 distance;
-- post-stop recovery and original-TP1 touch evidence;
-- structure-anchor age/state.
+Source review identified a concrete bounded-budget mechanism: RC1.1 admits all recent discoveries before the slice, but orders them by legacy WATCH/ARMED stage rank first. With `max_symbols=60`, enough higher-stage symbols can create a de-facto admission dependency for no-stage discoveries even though legacy WATCH/ARMED is not formally required.
 
-It must not infer that an earlier entry, wider stop, changed TP1, or different generation would have caused a winner unless a later dedicated replay establishes that point-in-time counterfactual.
+## P5.9 — Fair admission scheduler shadow V1
+
+The narrow successor research step is selection-only and keeps the exact active total budget:
 
 ```text
-EXECUTION_FAILURE_TAXONOMY_V1 = ACTIVE SHADOW / RESEARCH
-EXECUTION_EFFECT               = NONE
+MAX_SYMBOLS                    = 60
+CADENCE                        = 5 minutes
+TARGET_FULL_COVERAGE           = 75 minutes
+ADDITIONAL_BINANCE_REQUESTS    = 0
+READY_CREATED                  = 0
+PAPER_STATE_MUTATED            = false
 STRATEGY_CHANGE                = NO
 COHORT_RESET                   = NO
-PRODUCTION_GATE_CHANGE         = NO
 LIVE_ORDER_CHANGE              = NO
+PRODUCTION_GATE_CHANGE         = NO
 ```
+
+Fair slots are calculated as:
+
+```text
+ceil(active_pool_count * cadence / target_coverage_minutes)
+```
+
+and selected by never-selected / least-recently-selected order. Remaining slots retain current RC1 priority ordering.
+
+For the observed pressure point:
+
+```text
+active unique symbols ≈ 474
+fair slots             = 32
+priority slots         = 28
+```
+
+This is forward selection evidence only. It does not evaluate alternate symbols with additional Binance calls and cannot create a paper signal.
+
+Promotion requires evidence that fair selection reduces time-to-first-evaluation for later movers without starving near-READY priority controls. An actual scheduler change would require a new reviewed PAPER version/cohort.
 
 ## Current paper acceptance / promotion discipline
 
@@ -353,10 +392,10 @@ LIVE_ORDER_CHANGE              = NO
 2. diagnose the exact defect;
 3. preserve correct behavior as explicit controls;
 4. reject non-discriminative historical rules instead of threshold-churning them;
-5. keep direction rejection and execution repair conceptually separate;
+5. keep direction rejection, execution repair, and admission scheduling conceptually separate;
 6. require point-in-time evidence for any successor decision rule;
 7. run targeted and full regression;
-8. replay only where methodologically valid;
+8. use forward shadow when historical point-in-time scheduling cannot be reconstructed exactly;
 9. update README/changelog/release/architecture/upgrade/domain docs in the same branch;
 10. prepare a successor PAPER version only when a correction is established;
 11. retain RC1 as historical/rollback evidence after cutover.
@@ -371,6 +410,6 @@ BLOCK_LIVE_ORDER=true
 
 ## Documentation rule
 
-Every future material strategy/rearm/target/lifecycle/version change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and affected domain docs in the same branch/PR.
+Every future material strategy/rearm/target/lifecycle/version/scheduler change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and affected domain docs in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).

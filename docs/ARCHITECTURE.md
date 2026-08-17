@@ -43,6 +43,8 @@ V4 native discovery
         ↓
 V4 tracker / journal
         ↓
+BOUNDED ADMISSION SCHEDULER (active RC1 current-priority owner)
+        ↓
 V4 generation evaluator
         ↓
 WATCH / ARMED / BLOCKED CURRENT GENERATION
@@ -57,19 +59,12 @@ canonical V4 PAPER READY
                  ↓
            RC1 cohort evidence
                  ↓
-      entry timing forensic V1
+      timing / geometry / direction forensics
                  ↓
-      RC2 timing replay V1/V2
+      admission-latency forensic
                  ↓
-      generation-anchored invalidation V1/R1
-                 ↓
-      full-plan recompute R2
-                 ↓
-      READY direction-quality forensic V1
-                 ↓
-      THETA holdout + execution-failure taxonomy V1
-        ├── exact frozen-rule holdout, no refit
-        └── 6 repair + 3 mature partial-recovery taxonomy
+      fair-admission scheduler shadow V1
+      (selection-only; no runtime ownership)
 ```
 
 Canonical owners remain unchanged:
@@ -77,14 +72,101 @@ Canonical owners remain unchanged:
 | Domain | Owner |
 |---|---|
 | Discovery mutable state | V4 |
+| Active bounded admission scheduler | V4 RC1 current priority |
 | WATCH / ARMED lifecycle | V4 |
 | Generation/rearm qualification | V4 |
 | Canonical paper READY | V4 |
 | Paper candidate freeze | V4 |
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
+| Fair-admission scheduler V1 | Research tooling only |
 | Timing / invalidation / full-plan / direction / execution taxonomy forensics | Research tooling only |
 | Live Binance orders | NONE |
+
+## Active admission scheduler semantics
+
+RC1.1 formally admits every recent V4 discovery before the `max_symbols` slice, so legacy WATCH/ARMED is not a hard eligibility requirement. However current ranking is lexicographic:
+
+```text
+watch_rank
+  2 = legacy ARMED
+  1 = legacy WATCH
+  0 = neither
+then
+movement priority
+then
+discovery timestamp
+then
+last-seen timestamp
+```
+
+Because `watch_rank` is the first key, any WATCH/ARMED symbol outranks every no-stage discovery regardless of movement. With `max_symbols=60`, this can create de-facto starvation when at least 60 higher-stage symbols remain active.
+
+This is now treated as a scheduler/coverage concern rather than a room/risk/SMC/trigger concern.
+
+## Fair-admission research boundary
+
+`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1` is a selection-only research comparator. It does not run the generation evaluator and makes no additional Binance market-data calls.
+
+It reads the same recent-discovery pool and compares:
+
+```text
+CURRENT
+  top 60 by existing watch-rank-first priority
+
+SHADOW
+  adaptive least-recently-selected fairness lane
+  + remaining current-priority lane
+  = same total 60-symbol budget
+```
+
+The initial target full-pool coverage horizon is 75 minutes, based on the admission forensic's >=20% mover episode p25 discovery-to-+4% time of 75.1056 minutes. This is not a trading threshold.
+
+At an observed pressure point of about 474 active unique symbols:
+
+```text
+fair_slots     = ceil(474 * 5 / 75) = 32
+priority_slots = 28
+total          = 60
+```
+
+Research state is stored under `/mnt/spot/ext/replay`, never active runtime `paper/` state.
+
+```text
+EXECUTION_EFFECT       = NONE
+STRATEGY_CHANGE        = NO
+COHORT_RESET           = NO
+LIVE_ORDER_CHANGE      = NO
+PRODUCTION_GATE_CHANGE = NO
+READY_CREATED          = 0
+MARKET_DATA_REQUESTS   = 0 additional
+```
+
+## Admission-latency evidence
+
+`SPOT_V4_ADMISSION_LATENCY_FORENSIC_V1` produced the following episode-level diagnostics:
+
+```text
+>=+4% mover episodes  = 2000
+  V4 before +4%       = 682
+  V4 after +4%        = 447
+  no V4 event         = 871
+  READY before +4%    = 62
+
+>=+12% mover episodes = 491
+  V4 before +4%       = 227
+  V4 after +4%        = 173
+  no V4 event         = 91
+  READY before +4%    = 12
+
+>=+20% mover episodes = 229
+  V4 before +4%       = 122
+  V4 after +4%        = 94
+  no V4 event         = 13
+  READY before +4%    = 6
+```
+
+The tracker can emit overlapping episodes for one symbol, so these are not independent trade samples. The evidence is used to diagnose funnel latency only.
 
 ## Generation-scoped strategy semantics
 
@@ -106,6 +188,8 @@ lineage_id
   -> generation_id
        -> plan_snapshot_id
 ```
+
+`stable_generation_id()` includes `trigger_at`; frequent generation IDs therefore do not by themselves prove a churn bug. Promotion persistent acceptance is taken from candidate evidence, not from repeated event count under one generation ID.
 
 ## Safety invariants
 
@@ -130,6 +214,7 @@ The current work does **not** silently promote:
 - full-plan R2 as READY policy;
 - Direction Quality V1 candidate rules as READY blockers;
 - Execution Failure Taxonomy V1 as execution policy;
+- Fair Admission Scheduler Shadow V1 as the active paper scheduler;
 - Market Intelligence as a historical READY gate;
 - live orders.
 
@@ -137,86 +222,11 @@ The current work does **not** silently promote:
 
 RC2 timing V1 and multi-generation V2 proved that lower-timeframe timing and earlier-generation selection can help individual cases but do not repair the key stop controls consistently.
 
-Generation-anchored invalidation then separated:
+Generation-anchored invalidation separated compressed stops from valid structural stops followed by fresh rearm. Full-plan R2 then showed geometry repair was not discriminative: SNDK could be repaired while PLUME passed the same gates and remained `STOP_FIRST`.
 
-```text
-SNDK
-  compressed RC1 stop above/inside its generation structural floor
+Direction Quality V1 found no clean pre-READY discriminator. THETA holdout was not caught by any of the five frozen clean rules. Execution Failure Taxonomy V1 found earlier lower-timeframe timing evidence in all nine rows, including partial-recovery controls, so timing evidence alone is not a successor rule.
 
-ROBO
-  RC1 stop already below the generation structural floor
-  + later fresh structural generations
-  → VALID_STRUCTURAL_STOP_THEN_REARM
-
-PLUME
-  compressed relative to same-generation support
-  but deeper anchored stop still loses
-```
-
-RR-corrected R1 added the minimum-RR invariant and showed:
-
-```text
-SNDK anchored RR  = 1.649566 < 2.0
-PLUME anchored RR = 1.554913 < 2.0
-```
-
-Therefore stop widening alone is HOLD.
-
-## Full-plan recompute R2 result
-
-`SPOT_V4_GENERATION_ANCHORED_FULL_PLAN_RECOMPUTE_R2` was read-only with `EXECUTION_EFFECT=NONE` and recomputed structural stop, 4%/2R TP1, target-room fit, existing risk cap, SMC, frame freshness, and anti-chase for compressed candidates.
-
-The decisive result was not discriminative:
-
-```text
-SNDK  → COUNTERFACTUAL_READY → TP1_FIRST
-PLUME → COUNTERFACTUAL_READY → STOP_FIRST
-```
-
-So geometry repair can be necessary for some cases but is insufficient as an eligibility discriminator. R2 remains unpromoted.
-
-## READY direction-quality forensic V1 result
-
-`SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1` evaluated only point-in-time evidence visible before READY for a frozen cohort of 10 winners and 4 confirmed direction failures.
-
-Validated result:
-
-```text
-FEATURE_FLAG_COUNT                        = 23
-CANDIDATE_RULE_COUNT                      = 15
-ZERO_WINNER_FALSE_REJECT_RULE_COUNT       = 5
-BEST_CLEAN_DIRECTION_FAILURE_REJECT_COUNT = 1
-RESEARCH_VERDICT                          = NO_CLEAN_PRE_READY_DIRECTION_DISCRIMINATOR_IN_V1
-```
-
-No V1 rule is a canonical READY blocker.
-
-## THETA holdout and execution-failure taxonomy boundary
-
-`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` is downstream research tooling only.
-
-Its first task treats THETA as a true holdout after THETA matured from unresolved to confirmed direction failure. The tool validates the exact frozen Direction Quality V1 summary and exact five clean rules before applying them to THETA. THETA cannot be used to refit or regenerate those rules.
-
-Its second task freezes a nine-row descriptive execution cohort:
-
-```text
-6 original REPAIR_LATE_OR_TIGHT_EXECUTION
-+
-3 mature bounded-window PARTIAL_POST_STOP_RECOVERY
-  SYN
-  MITO
-  SNDKB
-```
-
-The taxonomy may report timing evidence, entry-improvement observations, post-stop recovery and frozen-plan geometry. It explicitly does not claim that earlier timing or a different stop/target caused the historical outcome.
-
-```text
-EXECUTION_EFFECT       = NONE
-STRATEGY_CHANGE        = NO
-COHORT_RESET           = NO
-LIVE_ORDER_CHANGE      = NO
-PRODUCTION_GATE_CHANGE = NO
-```
+The current highest-priority research question is therefore admission continuity before the generation evaluator, followed separately by maturation controls such as ONG.
 
 ## Freshness and historical market guard
 
@@ -230,7 +240,7 @@ A valid structural stop remains terminal for that generation. Later recovery can
 
 ## Paper READY and settlement
 
-A qualified V4 generation becomes canonical READY only through the active V4 PAPER owner. Research scripts operate downstream and cannot rewrite historical candidate ownership.
+A qualified V4 generation becomes canonical READY only through the active V4 PAPER owner. Research scripts operate outside the active owner and cannot rewrite historical candidate ownership.
 
 ## Telegram presentation boundary
 
@@ -248,6 +258,8 @@ V4 READY         -> HM_SMC_CONFIRMED -> 🔥 SIAP ENTRY
 SYSTEM           -> SYSTEM -> ⚙️ SISTEM
 ```
 
+The fair-admission shadow sends no Telegram messages.
+
 See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
 
 ## Runtime immutability
@@ -258,7 +270,7 @@ The active runtime executes the frozen snapshot under:
 /home/coin_screener_v4_0_0_rc1_1/app
 ```
 
-The mutable checkout `/home/bottrade-spot-sync` is research/preparation only. Advancing Git HEAD does not mutate the active cohort. A strategy change requires a reviewed successor runtime/cohort.
+The mutable checkout `/home/bottrade-spot-sync` is research/preparation only. Advancing Git HEAD does not mutate the active cohort. A scheduler strategy change requires a reviewed successor runtime/cohort.
 
 ## Version evolution model
 
@@ -269,11 +281,11 @@ forward evidence identifies a specific defect
       ↓
 forensic diagnosis
       ↓
+shadow correction with unchanged safety budget
+      ↓
 source correction + tests + replay + docs
       ↓
-version N+1 PAPER cutover when correction is established
-      ↓
-N retained as historical / rollback evidence
+version N+1 PAPER cutover only when correction is established
 ```
 
 Research evidence that fails to identify a discriminative correction is retained as a negative result and must not be converted into threshold churn merely to produce a successor version.

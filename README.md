@@ -127,28 +127,21 @@ No direction blocker from V1 is promoted into canonical READY.
 
 See [`docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`](docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md).
 
-### ACTIVE SHADOW / RESEARCH — THETA holdout + execution-failure taxonomy V1
+### HOLD / RESEARCH HISTORY — THETA holdout + execution-failure taxonomy V1
 
-`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` is the current research step. It does two strictly separated read-only analyses:
-
-```text
-THETA newly matured direction failure
-        ↓
-apply exact frozen Direction Quality V1 rules
-NO REFIT
-
-6 original REPAIR_LATE_OR_TIGHT_EXECUTION
-+ 3 mature PARTIAL_POST_STOP_RECOVERY
-        ↓
-descriptive timing / geometry taxonomy
-        ↓
-NO CAUSAL CLAIM
-NO READY POLICY PROMOTION
-```
-
-THETA is a holdout, not a training row. The taxonomy also does not resurrect direct fast-entry replacement or full-plan R2. Its purpose is to determine which execution-failure subtype is worth testing next without pretending that every STOP has the same defect.
+Validated taxonomy evidence showed THETA was not caught by any of the five frozen zero-winner-damage Direction Quality V1 rules. All nine execution-taxonomy rows had earlier lower-timeframe timing evidence, so earlier timing alone was also non-discriminative. Direction-filter advancement is therefore HOLD while admission and execution attribution continue separately.
 
 See [`docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md).
+
+### ACTIVE SHADOW / RESEARCH — fair admission scheduler shadow V1
+
+`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1` addresses the newly confirmed admission-latency bottleneck without changing any trading gate. The current RC1 universe contract does not require legacy WATCH/ARMED, but its bounded ranking sorts WATCH/ARMED stage rank before movement. Under a 60-symbol cap this can become a de-facto admission dependency when the active universe is much larger than the budget.
+
+The admission forensic observed 2,000 >=+4% mover episodes, 491 >=+12% mover episodes, and 229 >=+20% mover episodes. For the >=+20% cohort, 94 were first evaluated only after +4% and 13 had no V4 event; only 6 became V4 READY before +4%. These are episode-level diagnostics and overlapping episodes are not treated as independent trades.
+
+The shadow keeps the existing `60 symbols / 5 minutes` budget, adds no Binance requests, creates no READY, and writes only research state under `/mnt/spot/ext/replay`. Fair slots are calculated from active universe pressure and a 75-minute forward coverage target; remaining slots preserve current priority ordering.
+
+See [`docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md).
 
 The following remain unpromoted unless a later reviewed version explicitly promotes them:
 
@@ -163,6 +156,7 @@ The following remain unpromoted unless a later reviewed version explicitly promo
 - full-plan R2 as canonical READY policy;
 - Direction Quality V1 candidate rules as canonical READY blockers;
 - Execution Failure Taxonomy V1 as a strategy or execution policy;
+- Fair Admission Scheduler Shadow V1 as the active paper scheduler;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -218,8 +212,12 @@ canonical READY_SIGNAL for V4 PAPER
           READY direction-quality forensic V1
                 ↓
           THETA holdout + execution-failure taxonomy V1
-          ├── frozen-rule holdout, no refit
-          └── 6 repair + 3 mature partial-recovery taxonomy
+                ↓
+          admission-latency forensic
+                ↓
+          fair-admission scheduler shadow V1
+          ├── current top-60 simulation
+          └── bounded fair + priority top-60 simulation
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
@@ -263,6 +261,17 @@ A successor strategy version must use a new reviewed runtime/cohort. A presentat
 
 The forensic/replay branches are research tooling only. Checking them out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
 
+## Operational documentation
+
+Current operational and governance references:
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
+- [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
+- [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
+- [`RELEASE_MANIFEST.md`](RELEASE_MANIFEST.md)
+- [`CHANGELOG.md`](CHANGELOG.md)
+
 ## VPS storage policy
 
 Current Spot paths:
@@ -278,19 +287,3 @@ Current Spot paths:
 ```
 
 Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before deploy, cleanup, extraction, or backup work.
-
-## Documentation is part of Definition of Done
-
-Every code/config/script/runtime repair or feature must update documentation in the **same branch/PR before deployment**. At minimum:
-
-- `CHANGELOG.md`;
-- `README.md`;
-- `RELEASE_MANIFEST.md`;
-- the affected domain document under `docs/`;
-- exact test/cutover evidence when a new operational baseline is established.
-
-See [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md).
-
-## Historical information
-
-The long v3.3.x patch history is retained in [`CHANGELOG.md`](CHANGELOG.md). The original V4 development/replay program is retained and currentized in [`docs/SPOT_V4_0_0_UPGRADE_PLAN.md`](docs/SPOT_V4_0_0_UPGRADE_PLAN.md). Current operational truth is summarized by this README and [`RELEASE_MANIFEST.md`](RELEASE_MANIFEST.md).
