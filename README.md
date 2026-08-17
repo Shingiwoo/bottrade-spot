@@ -102,7 +102,7 @@ Current refresh still contains 2 `REPAIR_LATE_OR_TIGHT_EXECUTION` controls and 9
 
 See [`docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md`](docs/SPOT_V4_ENTRY_TIMING_FORENSIC_V1.md).
 
-### ACTIVE SHADOW / RESEARCH — RC2 fast-entry replay V1
+### HOLD / RESEARCH HISTORY — RC2 fast-entry replay V1
 
 `SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1` tested bounded lower-timeframe timing against the latest mature structural generation before RC1 READY.
 
@@ -115,29 +115,52 @@ FULL_REGRESSION    = 747 passed
 FRAME_ERRORS       = 0
 ```
 
-The replay did not produce a repair conversion for the two known execution-repair controls:
-
-```text
-FAST_1M_HOLD4_W15   REPAIR_CONVERTED_TO_TP1 = 0
-FAST_3M_HOLD4_W30   REPAIR_CONVERTED_TO_TP1 = 0
-FAST_EARLIEST_1M3M  REPAIR_CONVERTED_TO_TP1 = 0
-```
-
-This showed that simply moving EMA confirmation to 1m/3m while anchoring only to the latest generation is insufficient. It did not justify an RC2 cutover.
+The replay did not produce a repair conversion for the two known execution-repair controls. It showed that simply moving EMA confirmation to 1m/3m while anchoring only to the latest generation is insufficient.
 
 See [`docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md`](docs/SPOT_V4_RC2_FAST_ENTRY_REPLAY_V1.md).
 
 ### ACTIVE SHADOW / RESEARCH — RC2 multi-generation fast-entry replay V2
 
-`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` addresses the specific V1 candidate-selection limitation without relaxing safety.
+`SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2` evaluates **all mature raw structural generations** inside a bounded pre-READY window. Each generation must have a higher-low confirmed before its trigger. The existing bounded 1m/3m timing primitives are then evaluated against that same generation and the existing room, support/SL, risk, SMC direction, volume confirmation and anti-chase geometry is recomputed point-in-time.
 
-Instead of testing only the latest structural generation, V2 evaluates **all mature raw structural generations** within a bounded pre-READY window. Each generation must have a higher-low confirmed before its trigger. The existing bounded 1m/3m timing primitives are then evaluated against that same generation and the existing room, support/SL, risk, SMC direction, volume confirmation and anti-chase geometry is recomputed point-in-time.
+VPS validation at `218552cb9bca0d02d99cbaa07760c3d9a027aed2`:
 
-The selected fast candidate is the earliest qualified candidate by timestamp only across all mature generations. Future TP/SL outcome is never used to choose a candidate.
+```text
+DOCUMENTATION_SYNC = PASS
+TARGETED_TESTS     = 51 passed
+FULL_REGRESSION    = 760 passed
+FRAME_ERRORS       = 0
+```
 
-The six RC1 `TP1_FIRST` cases remain hard regression controls. Any fast takeover that converts one of those winners to `STOP_FIRST` rejects the policy for successor design.
+V2 preserved all six RC1 winners (`WINNER_REGRESSION_STOP_COUNT=0`) but still converted neither original SNDK/ROBO repair control to `TP1_FIRST`. The drill-down established that the two controls should not be treated as one defect class.
 
 See [`docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md`](docs/SPOT_V4_RC2_MULTI_GENERATION_FAST_ENTRY_REPLAY_V2.md).
+
+### ACTIVE SHADOW / RESEARCH — generation-anchored invalidation forensic V1
+
+`SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1` now tests the narrower stop-geometry hypothesis identified by the V2 drill-down.
+
+The point-in-time rule under test is:
+
+```text
+latest mature generation before RC1 READY
+        ↓
+latest mature support geometry from that same generation
+before RC1 READY
+        ↓
+if frozen stop is compressed above the generation structural floor:
+replacement stop = min(frozen stop, same-generation support invalidation)
+        ↓
+preserve RC1 entry and canonical TP1
+        ↓
+enforce the most conservative existing Main-mode risk cap
+        ↓
+ordered replay
+```
+
+The same tool also splits `STOP_FIRST -> original TP1 later` into either a confirmed tight-execution repair or a valid structural stop followed by a fresh post-stop generation/rearm. Hindsight classification is diagnostic only and is never a READY input.
+
+See [`docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md`](docs/SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1.md).
 
 The following remain unpromoted unless a later reviewed version explicitly promotes them:
 
@@ -148,6 +171,7 @@ The following remain unpromoted unless a later reviewed version explicitly promo
 - adaptive target/profit-lock research as automatic execution management;
 - 1m/3m EMA13 hold as a direct READY replacement;
 - multi-generation fast entry as canonical READY policy;
+- generation-anchored invalidation as canonical READY/SL policy until this replay passes;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -184,27 +208,21 @@ fresh-generation rearm + room/risk/SMC/CVD/anti-chase revalidation
         ↓
 canonical READY_SIGNAL for V4 PAPER
         ├── Telegram presentation adapter
-        │      ├── 🚀 PEMANTAUAN AWAL
-        │      └── 🔥 SIAP ENTRY
         └── immutable paper freeze
                 ↓
           settlement / outcome ledger
                 ↓
           RC1 forward cohort report
                 ↓
-          read-only entry timing forensic
-          ├── preserve winners
-          ├── separate late/tight execution failures
-          └── flag direction-failure candidates
+          entry timing forensic
                 ↓
-          RC2 fast-entry replay V1
-          └── proved latest-generation-only timing insufficient for repair controls
+          RC2 timing V1 / multi-generation V2
                 ↓
-          RC2 multi-generation replay V2
-          ├── all mature structural generations
-          ├── bounded same-generation 1m / 3m timing
-          ├── full point-in-time geometry recompute
-          └── winner-regression rejection gate
+          generation-anchored invalidation forensic
+          ├── detect compressed frozen stop
+          ├── use same-generation point-in-time support only
+          ├── preserve entry + canonical TP1 + risk cap
+          └── distinguish tight-stop repair from valid stop + rearm
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
@@ -231,8 +249,6 @@ LIVE_TRADING_FALSE=PASS
 BLOCK_LIVE_ORDER_TRUE=PASS
 ```
 
-The hotfix source was validated before activation with targeted tests and a full regression result of `709 passed`.
-
 ## Source / deployment discipline
 
 Git is the source of truth. The active runtime executes a frozen Git archive, not mutable code from the Git workspace.
@@ -248,7 +264,7 @@ git rev-parse HEAD
 
 A successor strategy version must use a new reviewed runtime/cohort. A presentation-only hotfix may preserve the existing strategy cohort only when tests and cutover metadata explicitly prove `STRATEGY_CHANGE=NO` and `COHORT_RESET=NO`.
 
-The timing forensic and RC2 replay branches are research tooling only. Checking them out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
+The forensic/replay branches are research tooling only. Checking them out in `/home/bottrade-spot-sync` does not change the frozen RC1.1 runtime.
 
 ## VPS storage policy
 
@@ -268,19 +284,15 @@ Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before d
 
 ## Documentation is part of Definition of Done
 
-The Spot repository follows the same documentation discipline used by `bottradefuture`: implementation, tests, and documentation are one change set.
-
 Every code/config/script/runtime repair or feature must update documentation in the **same branch/PR before deployment**. At minimum:
 
-- `CHANGELOG.md` for every code/config/runtime behavior change;
-- `README.md` whenever current operational behavior/status changes;
-- `RELEASE_MANIFEST.md` whenever runtime ownership, cutover, active/shadow/promotion state, or safety state changes;
+- `CHANGELOG.md`;
+- `README.md`;
+- `RELEASE_MANIFEST.md`;
 - the affected domain document under `docs/`;
 - exact test/cutover evidence when a new operational baseline is established.
 
 See [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md).
-
-A change is not complete merely because code and tests pass. Documentation impact must be resolved before the change is treated as deploy-ready.
 
 ## Historical information
 
