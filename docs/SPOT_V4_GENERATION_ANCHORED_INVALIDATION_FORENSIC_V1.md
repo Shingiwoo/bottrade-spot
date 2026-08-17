@@ -77,6 +77,8 @@ replacement generation-anchored invalidation
 
 using the repository's existing ordered replay with aggregate-trade disambiguation when TP1 and stop occur in the same candle.
 
+The ordered replay dependency is loaded directly from `scripts/spot_continuation_rearm_research_v3.py`. The forensic must not depend on a transitive `v6_r4.v3` attribute because V6 R4 exposes its attribution module as `r3`, not `v3`. This direct-loader contract is covered by regression testing so import/collection failure cannot silently recur.
+
 A compressed-stop repair is confirmed only when this ex-ante stop construction changes the ordered result to `TP1_FIRST`.
 
 ## Structural stop / rearm classifier
