@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-08-17 — READY direction-quality forensic V1
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1` after full-plan R2 proved that geometry repair is not discriminative enough: SNDK can convert to `TP1_FIRST` while PLUME still passes the same full-plan gates and remains `STOP_FIRST`.
+- Froze the primary discovery cohort to the reconciled 10 `KEEP_RC1_WINNER_PATH` controls and 4 `DIRECTION_FAILURE_CANDIDATE` controls; cohort drift fails closed by default.
+- Added pre-READY closed-candle quality features on 5M/15M/1H/4H, same-generation blocker-transition evidence, and explicit no-hindsight provenance.
+- Added transparent single-flag and pair-conjunction audits that report direction failures rejected versus winner false rejections; candidate rules remain research-only and prefer `winner_false_rejected=0`.
+- Historical order-book/trade-flow/microstructure evidence is not reconstructed when exact data is unavailable.
+- Added regression coverage for frozen cohort integrity, closed-candle cutoff, EMA/volume/HL primitives, GENIUS-like blocker clearing, fresh-structure differentiation, feature counts, and candidate-rule winner preservation.
+- Added domain documentation in `docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-17 — Generation-anchored full-plan recompute R2
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
