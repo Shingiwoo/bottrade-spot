@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-08-17 — Anchored invalidation RR fail-closed R1
+
+**Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_GENERATION_ANCHORED_INVALIDATION_FORENSIC_V1_R1` after validation exposed a contract inconsistency in V1: anchored stop widening preserved the old TP1 and enforced risk cap, but did not fail closed when resulting `RR_TP1` fell below the existing canonical minimum `2.0`.
+- The V1 structural diagnosis remains useful: SNDK is a compressed-stop candidate; ROBO is a valid structural stop followed by fresh generation/rearm.
+- V1's apparent SNDK repair had `RR_TP1=1.649566`; the PLUME negative compressed control had `RR_TP1=1.554913`. Both are below canonical RR and therefore cannot be considered canonical-valid READY counterfactuals.
+- R1 preserves V1 point-in-time same-generation support selection and lifecycle separation, but adds `REWARD_RISK_BELOW_MIN` / `REWARD_RISK_UNAVAILABLE` fail-closed eligibility before ordered replay.
+- R1 preserves baseline entry and baseline canonical TP1; it does not silently move TP1 or relax RR to rescue a historical stop.
+- Added targeted tests covering SNDK-like and PLUME-like RR failure, RR-valid controls, existing risk-cap preservation, separate model/schema versioning, and wrapper patch ownership.
+- RC2 PAPER cutover remains `NOT PREPARED`; if R1 confirms the RR block, the next permitted research is full point-in-time target/room/plan recomputation, not blind stop widening.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
+
 ## 2026-08-17 — Generation-anchored invalidation forensic V1
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
