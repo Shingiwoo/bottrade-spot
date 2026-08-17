@@ -84,7 +84,10 @@ V2 = _load(
     "spot_v4_rc2_multi_generation_fast_entry_replay_v2_dep_invalidation_v1",
 )
 V1 = V2.V1.V1
-V3 = V2.V1.REPLAY.r4.v3
+V3 = _load(
+    SCRIPT_DIR / "spot_continuation_rearm_research_v3.py",
+    "spot_continuation_rearm_v3_dep_generation_anchored_invalidation_v1",
+)
 
 
 def ts(value: Any):
