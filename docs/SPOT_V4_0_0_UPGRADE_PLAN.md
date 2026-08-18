@@ -24,6 +24,7 @@ THETA_DIRECTION_HOLDOUT         = HOLD / NOT CAUGHT BY FROZEN CLEAN RULES
 EXECUTION_FAILURE_TAXONOMY_V1   = HOLD / TIMING NON-DISCRIMINATIVE
 ADMISSION_LATENCY_FORENSIC_V1   = COMPLETE / BOTTLENECK CONFIRMED
 FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
+PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH — FORENSIC ONLY
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -43,6 +44,7 @@ Current operational truth is summarized in:
 - [`SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`](SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md)
 - [`SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`](SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md)
 - [`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md)
+- [`SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md)
 
 ## Source-of-truth and version-evolution rule
 
@@ -386,13 +388,71 @@ This is forward selection evidence only. It does not evaluate alternate symbols 
 
 Promotion requires evidence that fair selection reduces time-to-first-evaluation for later movers without starving near-READY priority controls. An actual scheduler change would require a new reviewed PAPER version/cohort.
 
+## P5.10 — Promotion Bottleneck Forensic V3
+
+FAIR admission and maturation are now treated as separate research questions. V3 freezes a small post-admission diagnostic cohort:
+
+```text
+PRIMARY FALSE NEGATIVE = TUT / RED / LA / XAI
+MIXED CONTROLS         = ACE / EDEN / GPS
+ROOM CONTROL           = ONG
+LATE-READY CONTROL     = OPN
+```
+
+Two hypotheses are tested without changing active thresholds.
+
+### H1 — dynamic higher-low acceptance
+
+Current persistent acceptance freezes structural pullback from the original generation higher-low before it scans the later acceptance window. The later generation-at-acceptance evaluator, however, recomputes the latest higher-low at the accepted timestamp.
+
+V3 compares that current path against a point-in-time dynamic-HL path that recomputes the latest higher-low on every closed 5M candle while preserving:
+
+```text
+EMA13 hold >= 4 on 5M or 15M
+opposing bearish volume contraction
+next-generation boundary
+acceptance window
+room >= existing 4%
+risk/stop safety
+support maturity
+SMC
+CVD/freshness
+anti-chase
+```
+
+Dynamic acceptance alone cannot create READY. It must still qualify through the unchanged generation evaluator and fresh-generation rearm contract.
+
+### H2 — final trigger attribution
+
+The current final-trigger formula is decomposed exactly:
+
+```text
+higher_low
+AND persistent_acceptance
+AND volume_accel >= configured minimum
+AND local_chase <= configured limit
+```
+
+The intended TUT output is component-level PASS/FAIL frequency rather than only `TRIGGER_CONFIRMATION_REQUIRED`.
+
+```text
+EXECUTION_EFFECT       = NONE
+STRATEGY_CHANGE        = NO
+COHORT_RESET           = NO
+LIVE_ORDER_CHANGE      = NO
+PRODUCTION_GATE_CHANGE = NO
+THRESHOLD_CHANGE       = NO
+```
+
+V3 requires exact-SHA targeted tests, full regression, documentation-sync PASS and point-in-time VPS replay with no unexplained frame errors before any causal conclusion. Even a confirmed dynamic-HL or trigger implementation defect would require a separate reviewed successor PAPER patch and new forward cohort before active strategy semantics change.
+
 ## Current paper acceptance / promotion discipline
 
 1. freeze the affected RC1 evidence;
 2. diagnose the exact defect;
 3. preserve correct behavior as explicit controls;
 4. reject non-discriminative historical rules instead of threshold-churning them;
-5. keep direction rejection, execution repair, and admission scheduling conceptually separate;
+5. keep direction rejection, execution repair, admission scheduling, and post-admission maturation conceptually separate;
 6. require point-in-time evidence for any successor decision rule;
 7. run targeted and full regression;
 8. use forward shadow when historical point-in-time scheduling cannot be reconstructed exactly;
