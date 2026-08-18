@@ -65,6 +65,9 @@ canonical V4 PAPER READY
                  ↓
       fair-admission scheduler shadow V1
       (selection-only; no runtime ownership)
+                 ↓
+      promotion bottleneck forensic V3
+      (dynamic-HL + trigger attribution; no runtime ownership)
 ```
 
 Canonical owners remain unchanged:
@@ -80,6 +83,7 @@ Canonical owners remain unchanged:
 | Settlement/outcome | V4 |
 | Telegram trading messages | V4 presentation adapter |
 | Fair-admission scheduler V1 | Research tooling only |
+| Promotion Bottleneck Forensic V3 | Research tooling only |
 | Timing / invalidation / full-plan / direction / execution taxonomy forensics | Research tooling only |
 | Live Binance orders | NONE |
 
@@ -168,6 +172,71 @@ MARKET_DATA_REQUESTS   = 0 additional
 
 The tracker can emit overlapping episodes for one symbol, so these are not independent trade samples. The evidence is used to diagnose funnel latency only.
 
+## Promotion Bottleneck Forensic V3 boundary
+
+After admission was separated from strategy gates, V3 isolates two post-admission maturation hypotheses without changing the owner graph above.
+
+Frozen scope:
+
+```text
+PRIMARY FALSE NEGATIVE = TUT / RED / LA / XAI
+MIXED CONTROLS         = ACE / EDEN / GPS
+ROOM CONTROL           = ONG
+LATE-READY CONTROL     = OPN
+```
+
+### H1 — persistent acceptance structural pullback
+
+The running acceptance implementation receives the original generation's higher-low evidence and freezes `structural_pullback` before scanning the later acceptance window. By contrast, the later generation-at-acceptance evaluator recomputes the latest higher-low from candles closed by the acceptance timestamp.
+
+V3 does not change that implementation. It adds a read-only comparator:
+
+```text
+CURRENT
+original generation HL
+→ frozen structural_pullback
+→ closed-candle acceptance search
+
+COUNTERFACTUAL
+for each closed 5M candle after trigger
+→ recompute latest HL point-in-time
+→ same EMA13 hold requirement
+→ same opposing-volume contraction
+→ same acceptance proxy
+→ unchanged generation evaluator
+→ unchanged fresh-generation rearm contract
+```
+
+Dynamic acceptance is not sufficient for READY. It must still pass current room, support/maturity, risk/stop safety, SMC, CVD/freshness, anti-chase, and final-trigger semantics.
+
+### H2 — final-trigger attribution
+
+The current final trigger is audited as implemented:
+
+```text
+trigger_valid =
+    higher_low
+    AND persistent_acceptance
+    AND volume_accel >= configured minimum
+    AND local_chase <= configured limit
+```
+
+V3 records the pass/fail attribution of all four components and verifies stored-vs-recomputed formula parity. This is specifically intended to turn TUT's broad `TRIGGER_CONFIRMATION_REQUIRED` blocker into an exact cause before any threshold discussion.
+
+V3 invariants:
+
+```text
+EXECUTION_EFFECT       = NONE
+STRATEGY_CHANGE        = NO
+COHORT_RESET           = NO
+LIVE_ORDER_CHANGE      = NO
+PRODUCTION_GATE_CHANGE = NO
+THRESHOLD_CHANGE       = NO
+MIN_ROOM_PCT           = 4.0 unchanged
+```
+
+See [`SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md).
+
 ## Generation-scoped strategy semantics
 
 A lineage may contain multiple structural generations:
@@ -215,6 +284,8 @@ The current work does **not** silently promote:
 - Direction Quality V1 candidate rules as READY blockers;
 - Execution Failure Taxonomy V1 as execution policy;
 - Fair Admission Scheduler Shadow V1 as the active paper scheduler;
+- Dynamic Higher-Low acceptance as active paper policy;
+- final-trigger threshold changes from V3 forensic output;
 - Market Intelligence as a historical READY gate;
 - live orders.
 
@@ -226,7 +297,7 @@ Generation-anchored invalidation separated compressed stops from valid structura
 
 Direction Quality V1 found no clean pre-READY discriminator. THETA holdout was not caught by any of the five frozen clean rules. Execution Failure Taxonomy V1 found earlier lower-timeframe timing evidence in all nine rows, including partial-recovery controls, so timing evidence alone is not a successor rule.
 
-The current highest-priority research question is therefore admission continuity before the generation evaluator, followed separately by maturation controls such as ONG.
+Admission Latency Forensic V1 then separated a real pre-evaluation scheduler bottleneck from strategy maturation. FAIR Admission Scheduler V1 remains the forward coverage experiment. Promotion Bottleneck Forensic V3 runs independently to determine whether the remaining post-admission false negatives are caused by static original-HL acceptance, one exact final-trigger component, or valid unchanged safety geometry.
 
 ## Freshness and historical market guard
 
@@ -258,7 +329,7 @@ V4 READY         -> HM_SMC_CONFIRMED -> 🔥 SIAP ENTRY
 SYSTEM           -> SYSTEM -> ⚙️ SISTEM
 ```
 
-The fair-admission shadow sends no Telegram messages.
+The fair-admission shadow and Promotion Bottleneck Forensic V3 send no Telegram messages.
 
 See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
 
@@ -270,7 +341,7 @@ The active runtime executes the frozen snapshot under:
 /home/coin_screener_v4_0_0_rc1_1/app
 ```
 
-The mutable checkout `/home/bottrade-spot-sync` is research/preparation only. Advancing Git HEAD does not mutate the active cohort. A scheduler strategy change requires a reviewed successor runtime/cohort.
+The mutable checkout `/home/bottrade-spot-sync` is research/preparation only. Advancing Git HEAD does not mutate the active cohort. A scheduler or promotion strategy change requires a reviewed successor runtime/cohort.
 
 ## Version evolution model
 
