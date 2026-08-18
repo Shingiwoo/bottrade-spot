@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-08-19 — Promotion Bottleneck Forensic V3
+
+**Status: ACTIVE SHADOW / RESEARCH — FORENSIC ONLY / NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3` to test two narrow post-admission hypotheses without changing the active strategy: dynamic higher-low recomputation during persistent acceptance and exact final-trigger component attribution.
+- Source review confirmed the current persistent-acceptance search freezes `structural_pullback` from the original generation's higher-low evidence for the entire acceptance window, while `_generation_at_acceptance()` later recomputes the higher-low at the accepted timestamp.
+- The H1 comparator recomputes higher-low evidence on every closed 5M candle, respects the next-generation boundary and acceptance window, preserves EMA13 hold/opposing-volume requirements, then reruns the unchanged room/risk/support/SMC/anti-chase generation evaluator.
+- The H2 audit decomposes `trigger_valid` into higher-low, persistent acceptance, configured volume acceleration and local chase, and records stored-vs-recomputed formula parity for TUT-like `TRIGGER_CONFIRMATION_REQUIRED` cases.
+- Frozen research scope: primary false negatives `TUT/RED/LA/XAI`, mixed controls `ACE/EDEN/GPS`, room control `ONG`, and late-ready control `OPN`; overlapping tracker observations are deduplicated to symbol anchors rather than treated as independent opportunities.
+- Added regression coverage for dynamic-HL rescue, no-lookahead next-generation boundary, rejection of explicitly pre-trigger pivots, volume-only/chase-only trigger attribution, inclusive before-+4% timing, and overlapping-observation deduplication.
+- Added domain documentation in `docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`.
+- VPS replay/test evidence is still required before any causal or promotion conclusion; software implementation alone is not strategy evidence.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`, `THRESHOLD_CHANGE=NO`.
+
 ## 2026-08-17 — Fair admission scheduler shadow V1
 
 **Status: ACTIVE SHADOW / RESEARCH — NO STRATEGY CHANGE**
@@ -139,7 +153,7 @@
 - Replaced the stale v3.3.35 README snapshot with the current V4 RC1 paper operational baseline.
 - Added `RELEASE_MANIFEST.md` for active runtime/strategy ownership, cutovers, safety and promotion state.
 - Added `docs/ARCHITECTURE.md` for the V4 discovery -> generation/rearm -> paper READY -> Telegram/settlement ownership model.
-- Added `docs/DOCUMENTATION_SYNC_POLICY.md`, modeled after the discipline used by `bottradefuture` and made mandatory for Spot.
+- Added `docs/DOCUMENTATION_SYNC_POLICY.md`, modeled after the discipline already used in `bottradefuture` and made mandatory for Spot.
 - Added `.github/pull_request_template.md` with `DOC_IMPACT`, documentation, safety, exact-SHA and deployment gates.
 - Added regression coverage that locks the current documentation baseline and Telegram status meanings.
 - Currentized storage, V4 upgrade, RC1 cutover and Telegram presentation documents.
