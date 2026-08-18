@@ -143,6 +143,25 @@ The shadow keeps the existing `60 symbols / 5 minutes` budget, adds no Binance r
 
 See [`docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md).
 
+### ACTIVE SHADOW / RESEARCH — Promotion Bottleneck Forensic V3
+
+`SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3` isolates the next post-admission maturation questions without touching the running collector or active PAPER semantics.
+
+The frozen forensic scope is:
+
+```text
+PRIMARY FALSE NEGATIVE = TUT / RED / LA / XAI
+MIXED CONTROLS         = ACE / EDEN / GPS
+ROOM CONTROL           = ONG
+LATE-READY CONTROL     = OPN
+```
+
+H1 compares the current persistent-acceptance path, where structural pullback is frozen from the original generation higher-low, against a counterfactual that recomputes higher-low evidence on each closed 5M candle. H2 decomposes final trigger confirmation into higher-low, persistent acceptance, volume acceleration and local chase. The existing 4% room minimum, risk, support maturity, SMC, anti-chase and trigger thresholds are unchanged.
+
+This tooling is forensic-only. A dynamic-HL acceptance does not create READY; the counterfactual still has to pass the unchanged generation evaluator and generation-rearm contract. Software PASS is not causal proof and no strategy change is authorized until exact-SHA VPS replay evidence is reviewed.
+
+See [`docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md).
+
 The following remain unpromoted unless a later reviewed version explicitly promotes them:
 
 - new hard `volume_ratio >= 1.5` admission;
@@ -157,6 +176,8 @@ The following remain unpromoted unless a later reviewed version explicitly promo
 - Direction Quality V1 candidate rules as canonical READY blockers;
 - Execution Failure Taxonomy V1 as a strategy or execution policy;
 - Fair Admission Scheduler Shadow V1 as the active paper scheduler;
+- dynamic higher-low acceptance as active PAPER policy;
+- final-trigger threshold changes from V3 forensic output;
 - live-money execution.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active paper strategy.
@@ -218,6 +239,10 @@ canonical READY_SIGNAL for V4 PAPER
           fair-admission scheduler shadow V1
           ├── current top-60 simulation
           └── bounded fair + priority top-60 simulation
+                ↓
+          promotion bottleneck forensic V3
+          ├── static original-HL vs dynamic-HL acceptance
+          └── final-trigger component attribution
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the current ownership model.
@@ -267,6 +292,7 @@ Current operational and governance references:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
+- [`docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md)
 - [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
 - [`RELEASE_MANIFEST.md`](RELEASE_MANIFEST.md)
