@@ -3,27 +3,21 @@ from __future__ import annotations
 
 """SPOT V4 Promotion Bottleneck Forensic V3.
 
-Read-only replay for two narrow promotion hypotheses:
+Read-only replay for two narrow hypotheses:
 
-H1 DYNAMIC HIGHER-LOW ACCEPTANCE
-    Compare the existing persistent-acceptance implementation, which freezes
-    structural pullback from the original generation, with a counterfactual
-    implementation that recomputes the latest higher-low on every closed 5m
-    candle inside the unchanged acceptance window.
+H1 — compare the current persistent acceptance, which freezes higher-low /
+structural-pullback evidence from the original generation, with a counterfactual
+that recomputes higher-low evidence on every closed 5m candle.
 
-H2 FINAL TRIGGER ATTRIBUTION
-    Decompose trigger_valid into the exact four components used by the current
-    V4 promotion code: higher-low, persistent acceptance, volume acceleration,
-    and local anti-chase.
+H2 — decompose the current final trigger into the exact four components used by
+`_generation_at_acceptance`: higher-low, persistent acceptance, volume
+acceleration, and local anti-chase.
 
-The script never changes canonical READY, thresholds, runtime state, Telegram,
-executor, or the running FAIR/live V4 collectors.  It is retrospective forensic
-research only.  All counterfactual candidates are selected point-in-time from
-closed candles before their outcome is inspected.
+No canonical READY, threshold, paper/runtime state, Telegram, executor, FAIR
+scheduler, or live V4 collector is changed.
 """
 
 import argparse
-from collections import Counter
 from datetime import UTC, datetime, timedelta
 import importlib.util
 import json
@@ -35,7 +29,7 @@ from typing import Any, Callable, Mapping, Optional
 import pandas as pd
 
 MODEL = "SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 EXECUTION_EFFECT = "NONE"
 PRODUCTION_GATE_CHANGE = "NO"
 THRESHOLD_CHANGE = "NO"
@@ -86,10 +80,10 @@ def alist(value: Any) -> list[Any]:
 
 def fnum(value: Any) -> Optional[float]:
     try:
-        value = float(value)
+        number = float(value)
     except (TypeError, ValueError):
         return None
-    return value if math.isfinite(value) else None
+    return number if math.isfinite(number) else None
 
 
 def ts(value: Any) -> Optional[datetime]:
@@ -107,23 +101,8 @@ def ts(value: Any) -> Optional[datetime]:
     return stamp.to_pydatetime()
 
 
-def load_jsonl(path: Path) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8") as handle:
-        for lineno, raw in enumerate(handle, start=1):
-            text = raw.strip()
-            if not text:
-                continue
-            try:
-                payload = json.loads(text)
-            except json.JSONDecodeError as exc:
-                raise RuntimeError(f"JSONL_INVALID:{path}:{lineno}") from exc
-            if isinstance(payload, Mapping):
-                rows.append(dict(payload))
-    return rows
-
-
 def tracker_anchors(rows: list[Mapping[str, Any]], symbols: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    """Deduplicate overlapping tracker observations into one symbol anchor."""
     wanted = {symbol.upper() for symbol in symbols}
     grouped: dict[str, list[Mapping[str, Any]]] = {symbol: [] for symbol in wanted}
     for raw in rows:
@@ -136,18 +115,16 @@ def tracker_anchors(rows: list[Mapping[str, Any]], symbols: tuple[str, ...]) -> 
         cohort = grouped.get(symbol) or []
         if not cohort:
             continue
-        times_discovered = [ts(row.get("first_discovered_at")) for row in cohort]
-        times_watch = [ts(row.get("first_watch_at")) for row in cohort]
-        times_armed = [ts(row.get("first_armed_at")) for row in cohort]
-        times_ready = [ts(row.get("first_ready_at")) for row in cohort]
-        times_4 = [ts(row.get("first_4pct_at")) for row in cohort]
-        discovered = min((x for x in times_discovered if x is not None), default=None)
-        watch = min((x for x in times_watch if x is not None), default=None)
-        armed = min((x for x in times_armed if x is not None), default=None)
-        ready = min((x for x in times_ready if x is not None), default=None)
-        first_4 = min((x for x in times_4 if x is not None), default=None)
-        checkpoint_times = [ts(row.get("checkpoint_at")) for row in cohort]
-        checkpoint = min((x for x in checkpoint_times if x is not None), default=None)
+
+        def earliest(key: str) -> Optional[datetime]:
+            return min((stamp for stamp in (ts(row.get(key)) for row in cohort) if stamp is not None), default=None)
+
+        discovered = earliest("first_discovered_at")
+        watch = earliest("first_watch_at")
+        armed = earliest("first_armed_at")
+        ready = earliest("first_ready_at")
+        first_4 = earliest("first_4pct_at")
+        checkpoint = earliest("checkpoint_at")
         anchor = discovered or watch or armed or checkpoint
         max_move = max((fnum(row.get("max_forward_return_pct")) or 0.0) for row in cohort)
         result[symbol] = {
@@ -182,14 +159,7 @@ def dynamic_higher_low_acceptance(
     continuation_acceptance_proxy: Callable[[Mapping[str, Any]], Mapping[str, Any]],
     higher_low_detector: Callable[[Any], Mapping[str, Any] | None],
 ) -> dict[str, Any] | None:
-    """Counterfactual acceptance with point-in-time dynamic HL recomputation.
-
-    Only closed candles at or before the candidate timestamp are supplied to the
-    detector.  If the detector exposes a pivot timestamp, a pivot older than the
-    original trigger is not accepted as the newly-developed structural pullback.
-    If no pivot timestamp is available, presence is retained for semantic parity
-    with the current V4 evaluator and the limitation is recorded explicitly.
-    """
+    """Counterfactual point-in-time acceptance with dynamic higher-low search."""
     if frame5 is None or getattr(frame5, "empty", True):
         return None
     data = frame5.copy().sort_values("close_time").reset_index(drop=True)
@@ -208,10 +178,9 @@ def dynamic_higher_low_acceptance(
             continue
         hist5 = PERSIST._closed(frame5, at)
         hist15 = PERSIST._closed(frame15, at)
-        hl_raw = higher_low_detector(hist5)
-        hl = dict(hl_raw) if isinstance(hl_raw, Mapping) else {}
+        raw_hl = higher_low_detector(hist5)
+        hl = dict(raw_hl) if isinstance(raw_hl, Mapping) else {}
         hl_at = _hl_timestamp(hl)
-        timestamp_available = hl_at is not None
         structural_pullback = bool(hl)
         if hl_at is not None and hl_at < trigger_at:
             structural_pullback = False
@@ -242,7 +211,7 @@ def dynamic_higher_low_acceptance(
             "opposing_volume": dict(volume),
             "higher_low": hl,
             "higher_low_recomputed_each_closed_candle": True,
-            "higher_low_timestamp_available": timestamp_available,
+            "higher_low_timestamp_available": hl_at is not None,
             "higher_low_at": hl_at.isoformat() if hl_at else None,
             "closed_candle_only": True,
             "no_lookahead": True,
@@ -253,26 +222,17 @@ def dynamic_higher_low_acceptance(
 def trigger_confirmation_attribution(
     evaluated: Mapping[str, Any], acceptance: Mapping[str, Any] | None
 ) -> dict[str, Any]:
-    """Expose the four exact components embedded in _generation_at_acceptance."""
+    """Expose the exact trigger formula used by current V4 promotion code."""
     hl_pass = bool(evaluated.get("higher_low"))
     acceptance_pass = bool(
-        acceptance
-        and amap(acceptance.get("acceptance")).get("accepted_for_rearm_shadow")
+        acceptance and amap(acceptance.get("acceptance")).get("accepted_for_rearm_shadow")
     )
     volume = fnum(evaluated.get("volume_accel"))
     volume_min = fnum(evaluated.get("volume_accel_min"))
-    volume_pass = bool(
-        volume is not None
-        and volume_min is not None
-        and volume + 1e-12 >= volume_min
-    )
+    volume_pass = bool(volume is not None and volume_min is not None and volume + 1e-12 >= volume_min)
     chase = fnum(evaluated.get("local_chase_pct"))
     chase_limit = fnum(evaluated.get("local_chase_limit_pct"))
-    chase_pass = bool(
-        chase is not None
-        and chase_limit is not None
-        and chase <= chase_limit + 1e-9
-    )
+    chase_pass = bool(chase is not None and chase_limit is not None and chase <= chase_limit + 1e-9)
     recomputed = bool(hl_pass and acceptance_pass and volume_pass and chase_pass)
     stored = bool(evaluated.get("trigger_valid"))
     failures = [
@@ -307,6 +267,7 @@ def candidate_before_first_4(candidate_at: Any, first_4_at: Any) -> Optional[boo
 
 def _evaluate_acceptance(
     *,
+    client: Any,
     original: Mapping[str, Any],
     acceptance: Mapping[str, Any] | None,
     frames: Mapping[str, Any],
@@ -347,7 +308,7 @@ def _evaluate_acceptance(
         baseline={"symbol": symbol},
         generation=generation,
         full_frames=frames,
-        client=None,
+        client=client,
         config=config,
         calc_atr=calc_atr,
         calc_ema_stack=calc_ema_stack,
@@ -363,11 +324,7 @@ def _evaluate_acceptance(
         breakout_level=evaluated.get("breakout_level"),
         structural_pivot=amap(evaluated.get("higher_low")).get("price"),
     )
-    current = ARMED.build_rearm_current(
-        evaluated,
-        generation_id=generation_id,
-        acceptance=acceptance,
-    )
+    current = ARMED.build_rearm_current(evaluated, generation_id=generation_id, acceptance=acceptance)
     accepted_at = ts(acceptance.get("accepted_at"))
     prior = {
         "generation_id": f"FORENSIC-PRIOR-{symbol}-{index + 1}",
@@ -396,10 +353,7 @@ def _evaluate_acceptance(
 
 
 def _component_counts(generations: list[Mapping[str, Any]], lane: str) -> dict[str, Any]:
-    counts: dict[str, dict[str, int]] = {
-        key: {"pass": 0, "fail": 0}
-        for key in ("higher_low", "acceptance", "volume_accel", "chase")
-    }
+    counts = {key: {"pass": 0, "fail": 0} for key in ("higher_low", "acceptance", "volume_accel", "chase")}
     total = 0
     mismatch = 0
     for row in generations:
@@ -418,16 +372,13 @@ def _component_counts(generations: list[Mapping[str, Any]], lane: str) -> dict[s
 def build_report(
     *,
     target: Path,
-    journal: Path,
+    tracker: Path,
     symbols: tuple[str, ...],
     acceptance_window_minutes: int,
     replay_horizon_hours: float,
     max_generations: int,
     as_of: datetime,
 ) -> dict[str, Any]:
-    rows = load_jsonl(journal)
-    anchors = tracker_anchors(rows, symbols)
-
     core = PERSIST.v6.v5.v4._load_core(target)
     checkout_root = str(ROOT.resolve())
     runtime_root = str(target.resolve())
@@ -437,16 +388,14 @@ def build_report(
     if runtime_root not in sys.path:
         sys.path.append(runtime_root)
 
+    from screener_v33.high_mover_continuation import tracker_rows  # type: ignore
     from screener_v33.indicators import calc_atr, calc_ema_stack, detect_hhll  # type: ignore
     from screener_v33.smc import extract_smc_confluence  # type: ignore
-    from screener_v33.spot_v4.contracts import (  # type: ignore
-        continuation_acceptance_proxy,
-        stable_generation_id,
-        stable_lineage_id,
-    )
+    from screener_v33.spot_v4.contracts import continuation_acceptance_proxy, stable_generation_id, stable_lineage_id  # type: ignore
     from screener_v33.spot_v4.generation_rearm_v2 import evaluate_fresh_generation_rearm  # type: ignore
     from screener_v33.support_resistance import extract_support_resistance  # type: ignore
 
+    anchors = tracker_anchors(tracker_rows(tracker), symbols)
     client = core["BinancePublicClient"]()
     config = core["CONFIG"]
     symbol_rows: list[dict[str, Any]] = []
@@ -464,8 +413,12 @@ def build_report(
             continue
         desired_end = start_at + timedelta(hours=max(1.0, float(replay_horizon_hours)))
         if first_4 is not None:
-            desired_end = max(desired_end, first_4 + timedelta(hours=24))
+            desired_end = max(desired_end, first_4 + timedelta(hours=24.0))
         end_at = min(as_of, desired_end)
+        if end_at <= start_at:
+            symbol_rows.append({"symbol": symbol, **anchor, "error": "REPLAY_WINDOW_EMPTY"})
+            continue
+
         frames, errors = PERSIST.v6._fetch_frames(client, symbol, start_at, end_at)
         frame_errors.extend(errors)
         detections = PERSIST.r2.detect_generation_triggers_full_horizon(
@@ -481,7 +434,7 @@ def build_report(
             origin_at=anchor.get("first_discovered_at") or start_at,
         )
 
-        generation_rows: list[dict[str, Any]] = []
+        generations: list[dict[str, Any]] = []
         for index, original in enumerate(detections):
             trigger_at = ts(original.get("trigger_at"))
             if trigger_at is None:
@@ -513,9 +466,9 @@ def build_report(
                 continuation_acceptance_proxy=continuation_acceptance_proxy,
                 higher_low_detector=hl_detector,
             )
-            current = _evaluate_acceptance(
+            common = dict(
+                client=client,
                 original=original,
-                acceptance=current_acceptance,
                 frames=frames,
                 config=config,
                 symbol=symbol,
@@ -530,25 +483,10 @@ def build_report(
                 stable_generation_id=stable_generation_id,
                 replay_horizon_hours=replay_horizon_hours,
             )
-            dynamic = _evaluate_acceptance(
-                original=original,
-                acceptance=dynamic_acceptance,
-                frames=frames,
-                config=config,
-                symbol=symbol,
-                lineage_id=lineage_id,
-                index=index,
-                calc_atr=calc_atr,
-                calc_ema_stack=calc_ema_stack,
-                detect_hhll=detect_hhll,
-                extract_smc_confluence=extract_smc_confluence,
-                extract_support_resistance=extract_support_resistance,
-                evaluate_fresh_generation_rearm=evaluate_fresh_generation_rearm,
-                stable_generation_id=stable_generation_id,
-                replay_horizon_hours=replay_horizon_hours,
-            )
+            current = _evaluate_acceptance(acceptance=current_acceptance, **common)
+            dynamic = _evaluate_acceptance(acceptance=dynamic_acceptance, **common)
             dynamic["dynamic_acceptance_evidence"] = dict(dynamic_acceptance) if dynamic_acceptance else None
-            generation_rows.append({
+            generations.append({
                 "generation_number": index + 1,
                 "original_trigger_at": trigger_at.isoformat(),
                 "original_higher_low_present": bool(original.get("higher_low")),
@@ -556,40 +494,35 @@ def build_report(
                 "dynamic_hl": dynamic,
             })
 
-        current_ready = [row for row in generation_rows if amap(row.get("current")).get("counterfactual_ready")]
-        dynamic_ready = [row for row in generation_rows if amap(row.get("dynamic_hl")).get("counterfactual_ready")]
-        current_accepts = [row for row in generation_rows if amap(row.get("current")).get("acceptance_found")]
-        dynamic_accepts = [row for row in generation_rows if amap(row.get("dynamic_hl")).get("acceptance_found")]
-        rescued_accepts = [
-            row for row in generation_rows
-            if not amap(row.get("current")).get("acceptance_found")
-            and amap(row.get("dynamic_hl")).get("acceptance_found")
-        ]
+        current_ready = [row for row in generations if amap(row.get("current")).get("counterfactual_ready")]
+        dynamic_ready = [row for row in generations if amap(row.get("dynamic_hl")).get("counterfactual_ready")]
+        current_accepts = [row for row in generations if amap(row.get("current")).get("acceptance_found")]
+        dynamic_accepts = [row for row in generations if amap(row.get("dynamic_hl")).get("acceptance_found")]
+        rescued = [row for row in generations if not amap(row.get("current")).get("acceptance_found") and amap(row.get("dynamic_hl")).get("acceptance_found")]
+        earliest_dynamic = dynamic_ready[0] if dynamic_ready else None
+        earliest_dynamic_at = amap(earliest_dynamic.get("dynamic_hl")).get("accepted_at") if earliest_dynamic else None
+        earliest_outcome = amap(amap(earliest_dynamic.get("dynamic_hl")).get("ordered_tp1_replay")) if earliest_dynamic else {}
 
-        earliest_dynamic_ready = dynamic_ready[0] if dynamic_ready else None
-        earliest_dynamic_at = amap(earliest_dynamic_ready.get("dynamic_hl")).get("accepted_at") if earliest_dynamic_ready else None
         symbol_rows.append({
             **anchor,
-            "generation_count": len(generation_rows),
+            "generation_count": len(generations),
             "current_acceptance_found_count": len(current_accepts),
             "dynamic_hl_acceptance_found_count": len(dynamic_accepts),
-            "dynamic_hl_acceptance_rescue_count": len(rescued_accepts),
+            "dynamic_hl_acceptance_rescue_count": len(rescued),
             "current_ready_count": len(current_ready),
             "dynamic_hl_ready_count": len(dynamic_ready),
             "earliest_dynamic_hl_ready_at": earliest_dynamic_at,
             "earliest_dynamic_hl_ready_before_first_4pct": candidate_before_first_4(earliest_dynamic_at, anchor.get("first_4pct_at")),
-            "current_trigger_attribution": _component_counts(generation_rows, "current"),
-            "dynamic_hl_trigger_attribution": _component_counts(generation_rows, "dynamic_hl"),
-            "generations": generation_rows,
+            "earliest_dynamic_hl_ready_outcome": earliest_outcome.get("state") if earliest_outcome else None,
+            "current_trigger_attribution": _component_counts(generations, "current"),
+            "dynamic_hl_trigger_attribution": _component_counts(generations, "dynamic_hl"),
+            "generations": generations,
         })
         frames.clear()
         PERSIST.v6.v5._clear_client_kline_cache(client)
 
-    by_symbol = {row.get("symbol"): row for row in symbol_rows}
+    by_symbol = {str(row.get("symbol") or ""): row for row in symbol_rows}
     tut = amap(by_symbol.get("TUTUSDT"))
-    h1_rescued = sum(int(row.get("dynamic_hl_acceptance_rescue_count") or 0) for row in symbol_rows)
-    h1_ready = sum(int(row.get("dynamic_hl_ready_count") or 0) for row in symbol_rows)
-    h1_early = sum(row.get("earliest_dynamic_hl_ready_before_first_4pct") is True for row in symbol_rows)
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -617,9 +550,9 @@ def build_report(
         "summary": {
             "requested_symbol_count": len(symbols),
             "resolved_symbol_count": sum("error" not in row for row in symbol_rows),
-            "dynamic_hl_acceptance_rescue_count": h1_rescued,
-            "dynamic_hl_ready_generation_count": h1_ready,
-            "dynamic_hl_early_ready_symbol_count": h1_early,
+            "dynamic_hl_acceptance_rescue_count": sum(int(row.get("dynamic_hl_acceptance_rescue_count") or 0) for row in symbol_rows),
+            "dynamic_hl_ready_generation_count": sum(int(row.get("dynamic_hl_ready_count") or 0) for row in symbol_rows),
+            "dynamic_hl_early_ready_symbol_count": sum(row.get("earliest_dynamic_hl_ready_before_first_4pct") is True for row in symbol_rows),
             "tut_current_trigger_attribution": tut.get("current_trigger_attribution"),
         },
         "symbols": symbol_rows,
@@ -651,6 +584,7 @@ def print_compact(report: Mapping[str, Any]) -> None:
             "rescued_acceptance": row.get("dynamic_hl_acceptance_rescue_count"),
             "dynamic_ready": row.get("dynamic_hl_ready_count"),
             "dynamic_ready_before_4": row.get("earliest_dynamic_hl_ready_before_first_4pct"),
+            "dynamic_outcome": row.get("earliest_dynamic_hl_ready_outcome"),
             "trigger": row.get("current_trigger_attribution"),
         }, sort_keys=True))
 
@@ -658,7 +592,7 @@ def print_compact(report: Mapping[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read-only Spot V4 promotion bottleneck forensic V3")
     parser.add_argument("--target", type=Path, default=DEFAULT_RUNTIME_ROOT)
-    parser.add_argument("--journal", type=Path, required=True)
+    parser.add_argument("--tracker", type=Path, required=True)
     parser.add_argument("--json-out", type=Path, required=True)
     parser.add_argument("--symbols", default=",".join(DEFAULT_SYMBOLS))
     parser.add_argument("--acceptance-window-minutes", type=int, default=DEFAULT_ACCEPTANCE_WINDOW_MINUTES)
@@ -668,22 +602,18 @@ def main() -> int:
     args = parser.parse_args()
 
     target = args.target.resolve()
-    journal = args.journal.resolve()
+    tracker = args.tracker.resolve()
     if not target.is_dir():
         raise RuntimeError(f"TARGET_NOT_FOUND:{target}")
-    if not journal.is_file():
-        raise RuntimeError(f"JOURNAL_NOT_FOUND:{journal}")
+    if not tracker.is_file():
+        raise RuntimeError(f"TRACKER_NOT_FOUND:{tracker}")
     as_of = ts(args.as_of) if args.as_of else datetime.now(UTC)
     if as_of is None:
         raise RuntimeError(f"AS_OF_INVALID:{args.as_of}")
-    symbols = tuple(dict.fromkeys(
-        token.strip().upper()
-        for token in str(args.symbols).split(",")
-        if token.strip()
-    ))
+    symbols = tuple(dict.fromkeys(token.strip().upper() for token in str(args.symbols).split(",") if token.strip()))
     report = build_report(
         target=target,
-        journal=journal,
+        tracker=tracker,
         symbols=symbols,
         acceptance_window_minutes=args.acceptance_window_minutes,
         replay_horizon_hours=args.replay_horizon_hours,
