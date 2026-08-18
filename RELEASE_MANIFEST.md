@@ -31,10 +31,12 @@
 | Execution-failure taxonomy V1 | `HOLD / timing evidence non-discriminative` |
 | Fair admission scheduler shadow V1 | `ACTIVE SHADOW / RESEARCH` |
 | Fair admission shadow execution effect | `NONE` |
+| Promotion bottleneck forensic V3 | `ACTIVE SHADOW / RESEARCH — FORENSIC ONLY` |
+| Promotion bottleneck V3 execution effect | `NONE` |
 
 ## Active paper strategy
 
-`4.0.0-rc1-paper` remains the active paper strategy family. The current research branch does not change generation/rearm, risk, room, SMC, CVD/freshness, anti-chase, paper settlement, Telegram ownership, or live-order safety. The fair-admission scheduler is selection-only research and is not installed as the active paper scheduler.
+`4.0.0-rc1-paper` remains the active paper strategy family. The current research branch does not change generation/rearm, risk, room, SMC, CVD/freshness, anti-chase, paper settlement, Telegram ownership, or live-order safety. The fair-admission scheduler is selection-only research and is not installed as the active paper scheduler. Promotion Bottleneck Forensic V3 is read-only replay tooling and does not replace the running persistent-acceptance implementation.
 
 ## Active presentation
 
@@ -130,6 +132,25 @@ At the observed `474` active-symbol pressure this yields `32 fair + 28 priority`
 
 See [`docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md`](docs/SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1.md).
 
+## ACTIVE SHADOW / RESEARCH — promotion bottleneck forensic V3
+
+`SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3` is a read-only point-in-time comparator for the post-admission maturation bottleneck. It does not mutate the active V4 collector.
+
+It freezes the cohort to:
+
+```text
+PRIMARY FALSE NEGATIVE = TUT / RED / LA / XAI
+MIXED CONTROLS         = ACE / EDEN / GPS
+ROOM CONTROL           = ONG
+LATE-READY CONTROL     = OPN
+```
+
+H1 compares the current static original-generation higher-low acceptance path against dynamic higher-low recomputation on every closed 5M candle. H2 decomposes final trigger confirmation into higher-low, persistent acceptance, volume acceleration, and local chase. Room remains 4%; risk, support maturity, SMC, anti-chase, and trigger thresholds remain unchanged.
+
+No causal conclusion or strategy promotion is recorded until exact-SHA VPS tests and replay output are supplied.
+
+See [`docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](docs/SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md).
+
 ## Generation-anchored invalidation R1 result
 
 RR-corrected R1 was validated at:
@@ -177,6 +198,9 @@ FULL_PLAN_RECOMPUTE_R2                 = HOLD / GEOMETRY NOT DISCRIMINATIVE
 READY_DIRECTION_QUALITY_V1             = HOLD / NO CLEAN DISCRIMINATOR
 EXECUTION_FAILURE_TAXONOMY_V1          = HOLD / TIMING NON-DISCRIMINATIVE
 FAIR_ADMISSION_SCHEDULER_SHADOW_V1     = ACTIVE SHADOW / RESEARCH ONLY
+PROMOTION_BOTTLENECK_FORENSIC_V3       = ACTIVE SHADOW / RESEARCH ONLY
+DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY    = HOLD / NOT PROMOTED
+FINAL_TRIGGER_THRESHOLD_CHANGE         = HOLD / NOT PROMOTED
 MARKET_INTELLIGENCE_READY_GATE         = HOLD / NOT PROMOTED
 ADAPTIVE_TARGET_EXECUTION_CHANGE       = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                   = BLOCKED
@@ -210,7 +234,7 @@ strategy      -> remains 4.0.0-rc1-paper
 cohort clock  -> remains 2026-08-13T08:08:14Z
 ```
 
-The current fair-admission research branch performs no cutover and no cohort reset.
+The current fair-admission and promotion-bottleneck research branches perform no cutover and no cohort reset.
 
 ## Runtime / storage
 
@@ -224,7 +248,7 @@ The current fair-admission research branch performs no cutover and no cohort res
 /mnt/spot/backup   retained rollback/config/audit/release evidence
 ```
 
-Fair-admission research state and journal belong under `/mnt/spot/ext/replay` and do not touch active runtime paper state.
+Fair-admission and Promotion Bottleneck V3 research artifacts belong under `/mnt/spot/ext/replay` and do not touch active runtime paper state.
 
 ## Documentation policy
 
