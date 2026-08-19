@@ -1,0 +1,85 @@
+# Spot V4 Promotion Bottleneck Forensic V3 R1
+
+Status: **RESEARCH / FORENSIC ONLY / NO STRATEGY CHANGE**
+
+R1 exists because the first V3 VPS replay exposed an episode-integrity defect in the forensic harness, not a production-strategy defect. V3's former `tracker_anchors()` independently took the earliest discovery/watch/armed/ready/+4 timestamps and the maximum forward return across all overlapping observations for a symbol. That could assemble fields from different `observation_id` rows and create a non-existent “franken episode”.
+
+Observed symptom from the invalid V3 aggregate included TUT changing from the frozen approximately `+11.10%` episode to `+354.55%`, RED from approximately `+28.36%` to `+4.42%`, and XAI from approximately `+6.01%` to `+41.44%`. Those all-horizon aggregates must not be used to change strategy policy.
+
+## R1 contract
+
+Every analysed symbol is attached to exactly one complete tracker observation. No episode field may be merged from another row.
+
+Primary false-negative cohort identity remains frozen as:
+
+```text
+TUTUSDT  expected historical max move ~11.10%  expected pre-4 generations 5
+REDUSDT  expected historical max move ~28.36%  expected pre-4 generations 5
+LAUSDT   expected historical max move ~18.16%  expected pre-4 generations 12
+XAIUSDT  expected historical max move ~6.01%   expected pre-4 generations 9
+```
+
+The historical max-move values are used only to re-identify the already-selected historical tracker observation. They are not a model feature, score, threshold, gate, or executable input. An exact `SYMBOL=observation_id` override is also supported and takes precedence.
+
+Controls `ACE/EDEN/GPS/ONG/OPN` use one intact coherent observation. Unless an exact observation id is supplied, they are explicitly labelled as supporting, non-frozen controls and must not be treated as primary causal evidence.
+
+## Causal boundary
+
+For a primary mover, causal attribution is limited to evidence that existed no later than that observation's `first_4pct_at`.
+
+R1 therefore:
+
+- removes generations with `trigger_at > first_4pct_at`;
+- excludes CURRENT or DYNAMIC acceptance whose earliest `accepted_at > first_4pct_at`;
+- recomputes all acceptance/READY/trigger-component counts only from the remaining pre-4 evidence;
+- keeps later candles only for ordered outcome replay of a candidate that was already valid before the boundary.
+
+Required output includes:
+
+```text
+GENERATION_BEFORE_4_COUNT
+CURRENT_ACCEPTANCE_BEFORE_4_COUNT
+DYNAMIC_HL_ACCEPTANCE_BEFORE_4_COUNT
+DYNAMIC_HL_ACCEPTANCE_RESCUE_BEFORE_4_COUNT
+CURRENT_READY_BEFORE_4_COUNT
+DYNAMIC_HL_READY_BEFORE_4_COUNT
+PURE_TRIGGER_GENERATION_BEFORE_4_COUNT
+VOLUME_FAIL_BEFORE_4_COUNT
+CHASE_FAIL_BEFORE_4_COUNT
+HL_FAIL_BEFORE_4_COUNT
+```
+
+## Fail-closed integrity
+
+For `TUT/RED/LA/XAI`, R1 must fail closed unless all of the following hold:
+
+1. one coherent `observation_id` is selected;
+2. `first_4pct_at` exists;
+3. the frozen episode identity fingerprint matches within the documented identity tolerance;
+4. the number of detected generations at/before +4 matches the frozen cohort count.
+
+If any primary check fails, the script writes the diagnostic report but exits non-zero with:
+
+```text
+FORENSIC_FAIL_CLOSED=PRIMARY_COHORT_INTEGRITY_FAILED
+```
+
+No causal interpretation is allowed until this gate passes.
+
+## Strategy invariants
+
+R1 changes no production behavior:
+
+```text
+EXECUTION_EFFECT       = NONE
+PRODUCTION_GATE_CHANGE = NO
+THRESHOLD_CHANGE       = NO
+COHORT_RESET           = NO
+ROOM_MINIMUM_CHANGE    = NO
+RISK_POLICY_CHANGE     = NO
+SMC_POLICY_CHANGE      = NO
+ANTI_CHASE_CHANGE      = NO
+LIVE_ORDER_CHANGE      = NO
+```
+
+The previous H1 dynamic-higher-low and H2 exact final-trigger attribution logic are reused unchanged. R1 repairs only episode identity and causal timing scope.
