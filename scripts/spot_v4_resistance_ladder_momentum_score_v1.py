@@ -3,13 +3,17 @@ from __future__ import annotations
 
 """Read-only Spot V4 resistance-ladder + pre-decision momentum score forensic.
 
-The source ladder report already established that TARGET4_FIRST and
-INVALIDATION_FIRST generations differ in resistance burden and post-acceptance
-clearance.  This study asks a stricter question: can a fully point-in-time
-feature set available *before* the decision separate those outcomes?
+The source ladder report established that TARGET4_FIRST and INVALIDATION_FIRST
+rows differ in resistance burden and post-acceptance clearance.  This follow-up
+uses only information available at or before each acceptance timestamp:
 
-No active gate, room threshold, risk, SMC, anti-chase, paper or live execution
-policy is changed.  Future outcome is used only as a post-hoc evaluation label.
+* point-in-time resistance burden from the pinned ladder report;
+* resistance clearance during a bounded pre-decision window;
+* closed-5M EMA13/ATR/displacement/volume momentum.
+
+Future +4%/structural-invalidation outcome is a post-hoc label only.  The tool
+never changes canonical READY, room, risk, SMC, anti-chase, paper, or live
+execution policy.
 """
 
 import argparse
@@ -57,7 +61,6 @@ BURDEN_DENOMINATORS = {
     "htf_zone_count": 6.0,
     "multi_timeframe_cluster_count": 4.0,
 }
-
 CAPACITY_COMPONENTS = (
     "pre_zone_clearance_ratio",
     "pre_cluster_clearance_ratio",
@@ -93,21 +96,16 @@ def ts(value: Any) -> Optional[datetime]:
         stamp = pd.Timestamp(value)
     except Exception:
         return None
-    if stamp.tzinfo is None:
-        stamp = stamp.tz_localize("UTC")
-    else:
-        stamp = stamp.tz_convert("UTC")
+    stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
     return stamp.to_pydatetime()
 
 
 def clip01(value: Any) -> float:
     number = fnum(value)
-    if number is None:
-        return 0.0
-    return max(0.0, min(1.0, number))
+    return max(0.0, min(1.0, number if number is not None else 0.0))
 
 
-def _median(values: list[float]) -> Optional[float]:
+def med(values: list[float]) -> Optional[float]:
     finite = [float(value) for value in values if math.isfinite(float(value))]
     return round(float(median(finite)), 6) if finite else None
 
@@ -131,15 +129,14 @@ def load_source(path: Path) -> Mapping[str, Any]:
     return payload
 
 
-def _numeric_frame(frame: pd.DataFrame) -> pd.DataFrame:
+def numeric_frame(frame: pd.DataFrame) -> pd.DataFrame:
     if frame is None or frame.empty:
         return pd.DataFrame()
     work = frame.copy()
     for column in ("open", "high", "low", "close", "volume"):
         if column in work.columns:
             work[column] = pd.to_numeric(work[column], errors="coerce")
-    required = [column for column in ("high", "low", "close") if column in work.columns]
-    if len(required) < 3:
+    if not {"high", "low", "close"}.issubset(work.columns):
         return pd.DataFrame()
     work = work.dropna(subset=["high", "low", "close"])
     if "close_time" in work.columns:
@@ -147,14 +144,12 @@ def _numeric_frame(frame: pd.DataFrame) -> pd.DataFrame:
     return work.reset_index(drop=True)
 
 
-def _latest_close(frame: pd.DataFrame) -> Optional[float]:
-    work = _numeric_frame(frame)
-    if work.empty:
-        return None
-    return fnum(work["close"].iloc[-1])
+def latest_close(frame: pd.DataFrame) -> Optional[float]:
+    work = numeric_frame(frame)
+    return None if work.empty else fnum(work["close"].iloc[-1])
 
 
-def _consecutive_true_from_end(values: list[bool]) -> int:
+def consecutive_true_from_end(values: list[bool]) -> int:
     count = 0
     for value in reversed(values):
         if not value:
@@ -164,76 +159,61 @@ def _consecutive_true_from_end(values: list[bool]) -> int:
 
 
 def momentum_features(frame: pd.DataFrame) -> dict[str, Any]:
-    work = _numeric_frame(frame)
+    work = numeric_frame(frame)
     if len(work) < max(EMA_PERIOD + 2, 20):
-        return {
-            "available": False,
-            "reason": f"INSUFFICIENT_5M_BARS:{len(work)}",
-        }
+        return {"available": False, "reason": f"INSUFFICIENT_5M_BARS:{len(work)}"}
 
     close = work["close"].astype(float)
-    ema13 = close.ewm(span=EMA_PERIOD, adjust=False).mean()
+    ema = close.ewm(span=EMA_PERIOD, adjust=False).mean()
     atr_series = snr._atr(work, ATR_PERIOD)
+    latest = fnum(close.iloc[-1])
+    latest_ema = fnum(ema.iloc[-1])
     atr = fnum(atr_series.iloc[-1]) if len(atr_series) else None
-    latest_close = fnum(close.iloc[-1])
-    latest_ema = fnum(ema13.iloc[-1])
-    if latest_close is None or latest_ema is None or atr is None or atr <= 0:
+    if latest is None or latest_ema is None or atr is None or atr <= 0:
         return {"available": False, "reason": "EMA_OR_ATR_UNAVAILABLE"}
 
     hold_n = min(EMA_HOLD_BARS, len(work))
-    hold_close = close.tail(hold_n).tolist()
-    hold_ema = ema13.tail(hold_n).tolist()
     tolerance = EMA_TOLERANCE_PCT / 100.0
     hold_flags = [
         float(c) + 1e-15 >= float(e) * (1.0 - tolerance)
-        for c, e in zip(hold_close, hold_ema)
+        for c, e in zip(close.tail(hold_n).tolist(), ema.tail(hold_n).tolist())
     ]
     hold_ratio = sum(hold_flags) / max(1, len(hold_flags))
-    consecutive_hold = _consecutive_true_from_end(hold_flags)
 
-    diffs = close.diff().tail(hold_n)
-    valid_diffs = [fnum(value) for value in diffs.tolist()]
-    valid_diffs = [value for value in valid_diffs if value is not None]
-    positive_close_ratio = (
-        sum(value > 0 for value in valid_diffs) / len(valid_diffs)
-        if valid_diffs else 0.0
-    )
+    diffs = [fnum(value) for value in close.diff().tail(hold_n).tolist()]
+    diffs = [value for value in diffs if value is not None]
+    positive_ratio = sum(value > 0 for value in diffs) / len(diffs) if diffs else 0.0
 
-    def displacement_atr(intervals: int) -> Optional[float]:
+    def displacement(intervals: int) -> Optional[float]:
         if len(close) <= intervals:
             return None
         prior = fnum(close.iloc[-(intervals + 1)])
-        if prior is None:
-            return None
-        return (latest_close - prior) / atr
+        return None if prior is None else (latest - prior) / atr
 
-    displacement_3 = displacement_atr(3)
-    displacement_6 = displacement_atr(6)
-    close_vs_ema_pct = (latest_close / latest_ema - 1.0) * 100.0
+    displacement_3 = displacement(3)
+    displacement_6 = displacement(6)
 
     volume_accel = None
     if "volume" in work.columns and len(work) >= 10:
         volume = pd.to_numeric(work["volume"], errors="coerce")
-        current_volume = fnum(volume.iloc[-1])
-        baseline_values = [
-            fnum(value) for value in volume.iloc[-9:-1].tolist()
-        ]
+        current = fnum(volume.iloc[-1])
+        baseline_values = [fnum(value) for value in volume.iloc[-9:-1].tolist()]
         baseline_values = [value for value in baseline_values if value is not None and value >= 0]
         baseline = float(median(baseline_values)) if baseline_values else None
-        if current_volume is not None and baseline is not None and baseline > 0:
-            volume_accel = current_volume / baseline
+        if current is not None and baseline is not None and baseline > 0:
+            volume_accel = current / baseline
 
     return {
         "available": True,
-        "latest_close": latest_close,
+        "latest_close": latest,
         "ema13": latest_ema,
         "atr": atr,
-        "close_vs_ema13_pct": round(close_vs_ema_pct, 6),
+        "close_vs_ema13_pct": round((latest / latest_ema - 1.0) * 100.0, 6),
         "ema13_hold_bars_evaluated": hold_n,
         "ema13_hold_count_last6": int(sum(hold_flags)),
-        "ema13_consecutive_hold_bars": int(consecutive_hold),
+        "ema13_consecutive_hold_bars": int(consecutive_true_from_end(hold_flags)),
         "ema13_hold_ratio_last6": round(float(hold_ratio), 6),
-        "positive_close_ratio_last6": round(float(positive_close_ratio), 6),
+        "positive_close_ratio_last6": round(float(positive_ratio), 6),
         "displacement_3bar_atr": round(displacement_3, 6) if displacement_3 is not None else None,
         "displacement_6bar_atr": round(displacement_6, 6) if displacement_6 is not None else None,
         "volume_accel_vs_prior8_median": round(volume_accel, 6) if volume_accel is not None else None,
@@ -251,13 +231,10 @@ def predecision_clearance(
 ) -> dict[str, Any]:
     lookback_at = accepted_at - timedelta(minutes=int(lookback_minutes))
     snapshot, frames, errors = ladder.fetch_snapshot(
-        client,
-        symbol=symbol,
-        at=lookback_at,
-        timeframes=CANONICAL_TIMEFRAMES,
+        client, symbol=symbol, at=lookback_at, timeframes=CANONICAL_TIMEFRAMES
     )
-    lookback_reference = _latest_close(frames.get("5m", pd.DataFrame()))
-    if lookback_reference is None or lookback_reference <= 0:
+    reference = latest_close(frames.get("5m", pd.DataFrame()))
+    if reference is None or reference <= 0:
         return {
             "available": False,
             "reason": "LOOKBACK_REFERENCE_MISSING",
@@ -265,14 +242,8 @@ def predecision_clearance(
             "fetch_errors": errors,
         }
 
-    zones = ladder.active_resistance_zones_within_band(
-        snapshot,
-        entry_reference=lookback_reference,
-    )
-    clusters = ladder.cluster_resistance_zones(
-        zones,
-        entry_reference=lookback_reference,
-    )
+    zones = ladder.active_resistance_zones_within_band(snapshot, entry_reference=reference)
+    clusters = ladder.cluster_resistance_zones(zones, entry_reference=reference)
     clearance = ladder.replay_initial_ladder_clearance(
         zones,
         clusters,
@@ -280,16 +251,12 @@ def predecision_clearance(
         accepted_at=lookback_at,
         end_at=accepted_at,
     )
-
-    zone_count = len(zones)
-    cluster_count = len(clusters)
     zone_ratio = fnum(clearance.get("zone_clearance_ratio"))
     cluster_ratio = fnum(clearance.get("cluster_clearance_ratio"))
     velocity = fnum(clearance.get("clearance_velocity_zones_per_hour"))
-
-    if zone_count == 0:
+    if not zones:
         zone_ratio = 1.0
-    if cluster_count == 0:
+    if not clusters:
         cluster_ratio = 1.0
     if velocity is None:
         velocity = 0.0
@@ -299,13 +266,13 @@ def predecision_clearance(
         "lookback_minutes": int(lookback_minutes),
         "lookback_at": lookback_at.isoformat(),
         "accepted_at": accepted_at.isoformat(),
-        "lookback_reference": round(float(lookback_reference), 12),
-        "initial_zone_count": zone_count,
-        "initial_cluster_count": cluster_count,
+        "lookback_reference": round(float(reference), 12),
+        "initial_zone_count": len(zones),
+        "initial_cluster_count": len(clusters),
         "broken_zone_count": int(clearance.get("broken_zone_count") or 0),
         "cleared_cluster_count": int(clearance.get("cleared_cluster_count") or 0),
-        "zone_clearance_ratio": round(float(zone_ratio or 0.0), 6),
-        "cluster_clearance_ratio": round(float(cluster_ratio or 0.0), 6),
+        "zone_clearance_ratio": round(float(zone_ratio if zone_ratio is not None else 0.0), 6),
+        "cluster_clearance_ratio": round(float(cluster_ratio if cluster_ratio is not None else 0.0), 6),
         "clearance_velocity_zones_per_hour": round(float(velocity), 6),
         "first_break_at": clearance.get("first_break_at"),
         "last_break_at": clearance.get("last_break_at"),
@@ -319,55 +286,36 @@ def burden_components(features: Mapping[str, Any]) -> dict[str, float]:
     output: dict[str, float] = {}
     for key, denominator in BURDEN_DENOMINATORS.items():
         value = fnum(features.get(key))
-        if value is None:
-            value = 0.0
-        output[key] = round(clip01(value / denominator), 6)
+        output[key] = round(clip01((value if value is not None else 0.0) / denominator), 6)
     return output
 
 
-def capacity_components(
-    clearance: Mapping[str, Any],
-    momentum: Mapping[str, Any],
-) -> dict[str, float]:
-    zone_ratio = clip01(clearance.get("zone_clearance_ratio"))
-    cluster_ratio = clip01(clearance.get("cluster_clearance_ratio"))
+def capacity_components(clearance: Mapping[str, Any], momentum: Mapping[str, Any]) -> dict[str, float]:
     velocity = max(0.0, fnum(clearance.get("clearance_velocity_zones_per_hour")) or 0.0)
-    hold_ratio = clip01(momentum.get("ema13_hold_ratio_last6"))
-    positive_ratio = clip01(momentum.get("positive_close_ratio_last6"))
     displacement_3 = max(0.0, fnum(momentum.get("displacement_3bar_atr")) or 0.0)
     displacement_6 = max(0.0, fnum(momentum.get("displacement_6bar_atr")) or 0.0)
     volume_accel = fnum(momentum.get("volume_accel_vs_prior8_median"))
-    if volume_accel is None:
-        volume_component = 0.0
-    else:
-        volume_component = clip01((volume_accel - 0.8) / 1.2)
-
     return {
-        "pre_zone_clearance_ratio": round(zone_ratio, 6),
-        "pre_cluster_clearance_ratio": round(cluster_ratio, 6),
+        "pre_zone_clearance_ratio": round(clip01(clearance.get("zone_clearance_ratio")), 6),
+        "pre_cluster_clearance_ratio": round(clip01(clearance.get("cluster_clearance_ratio")), 6),
         "pre_clearance_velocity_component": round(clip01(velocity / 2.0), 6),
-        "ema13_hold_ratio_last6": round(hold_ratio, 6),
-        "positive_close_ratio_last6": round(positive_ratio, 6),
+        "ema13_hold_ratio_last6": round(clip01(momentum.get("ema13_hold_ratio_last6")), 6),
+        "positive_close_ratio_last6": round(clip01(momentum.get("positive_close_ratio_last6")), 6),
         "displacement_3bar_atr_component": round(clip01(displacement_3 / 2.0), 6),
         "displacement_6bar_atr_component": round(clip01(displacement_6 / 3.0), 6),
-        "volume_accel_component": round(volume_component, 6),
+        "volume_accel_component": round(clip01(((volume_accel if volume_accel is not None else 0.0) - 0.8) / 1.2), 6),
     }
 
 
-def score_components(
-    burden: Mapping[str, float],
-    capacity: Mapping[str, float],
-) -> dict[str, float]:
-    burden_values = [float(value) for value in burden.values()]
-    capacity_values = [float(capacity[key]) for key in CAPACITY_COMPONENTS]
-    burden_index = sum(burden_values) / len(burden_values)
-    capacity_index = sum(capacity_values) / len(capacity_values)
-    net_edge = capacity_index - burden_index
-    score = max(0.0, min(100.0, 50.0 + 50.0 * net_edge))
+def score_components(burden: Mapping[str, float], capacity: Mapping[str, float]) -> dict[str, float]:
+    burden_index = sum(float(value) for value in burden.values()) / len(burden)
+    capacity_index = sum(float(capacity[key]) for key in CAPACITY_COMPONENTS) / len(CAPACITY_COMPONENTS)
+    net = capacity_index - burden_index
+    score = max(0.0, min(100.0, 50.0 + 50.0 * net))
     return {
         "resistance_burden_index": round(burden_index, 6),
         "predecision_clearance_capacity_index": round(capacity_index, 6),
-        "capacity_minus_burden": round(net_edge, 6),
+        "capacity_minus_burden": round(net, 6),
         "ladder_momentum_score": round(score, 6),
     }
 
@@ -380,21 +328,18 @@ def build_feature_row(
 ) -> dict[str, Any]:
     accepted_at = ts(source_row.get("accepted_at"))
     symbol = str(source_row.get("symbol") or "")
+    base = {
+        "symbol": symbol,
+        "cohort": source_row.get("cohort"),
+        "observation_id": source_row.get("observation_id"),
+        "generation_number": source_row.get("generation_number"),
+    }
     if accepted_at is None:
-        return {
-            "symbol": symbol,
-            "generation_number": source_row.get("generation_number"),
-            "error": "ACCEPTED_AT_MISSING",
-        }
+        return {**base, "error": "ACCEPTED_AT_MISSING"}
 
-    decision_results, decision_frames, errors = ladder.fetch_snapshot(
-        client,
-        symbol=symbol,
-        at=accepted_at,
-        timeframes=CANONICAL_TIMEFRAMES,
+    _, decision_frames, errors = ladder.fetch_snapshot(
+        client, symbol=symbol, at=accepted_at, timeframes=CANONICAL_TIMEFRAMES
     )
-    del decision_results
-
     momentum = momentum_features(decision_frames.get("5m", pd.DataFrame()))
     clearance = predecision_clearance(
         client,
@@ -404,21 +349,16 @@ def build_feature_row(
         lookback_minutes=lookback_minutes,
     )
     errors.extend(alist(clearance.get("fetch_errors")))
-
     if momentum.get("available") is not True:
         return {
-            "symbol": symbol,
-            "cohort": source_row.get("cohort"),
-            "generation_number": source_row.get("generation_number"),
+            **base,
             "accepted_at": accepted_at.isoformat(),
             "error": f"MOMENTUM_UNAVAILABLE:{momentum.get('reason')}",
             "fetch_errors": errors,
         }
     if clearance.get("available") is not True:
         return {
-            "symbol": symbol,
-            "cohort": source_row.get("cohort"),
-            "generation_number": source_row.get("generation_number"),
+            **base,
             "accepted_at": accepted_at.isoformat(),
             "error": f"PREDECISION_CLEARANCE_UNAVAILABLE:{clearance.get('reason')}",
             "fetch_errors": errors,
@@ -429,7 +369,6 @@ def build_feature_row(
     capacity = capacity_components(clearance, momentum)
     score = score_components(burden, capacity)
     outcome_state = str(amap(source_row.get("outcome_proxy")).get("state") or "UNKNOWN")
-
     context = amap(source_row.get("context_at_acceptance"))
     context_diag = {
         timeframe: {
@@ -440,12 +379,8 @@ def build_feature_row(
         }
         for timeframe in CONTEXT_TIMEFRAMES
     }
-
     return {
-        "symbol": symbol,
-        "cohort": source_row.get("cohort"),
-        "observation_id": source_row.get("observation_id"),
-        "generation_number": source_row.get("generation_number"),
+        **base,
         "accepted_at": accepted_at.isoformat(),
         "entry_reference": fnum(source_row.get("entry_reference")),
         "outcome_state": outcome_state,
@@ -469,9 +404,7 @@ def build_feature_row(
 
 
 def assign_per_symbol_chronological_split(
-    rows: list[dict[str, Any]],
-    *,
-    calibration_fraction: float,
+    rows: list[dict[str, Any]], *, calibration_fraction: float
 ) -> dict[str, Any]:
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -480,7 +413,7 @@ def assign_per_symbol_chronological_split(
             continue
         grouped[str(row.get("symbol") or "")].append(row)
 
-    split_meta: dict[str, Any] = {}
+    metadata: dict[str, Any] = {}
     for symbol, items in grouped.items():
         items.sort(key=lambda row: str(row.get("accepted_at") or ""))
         count = len(items)
@@ -491,53 +424,17 @@ def assign_per_symbol_chronological_split(
             calibration_count = max(1, min(count - 1, calibration_count))
         for index, row in enumerate(items):
             row["evaluation_split"] = "CALIBRATION" if index < calibration_count else "OOS"
-        split_meta[symbol] = {
+        metadata[symbol] = {
             "resolved_count": count,
             "calibration_count": calibration_count,
             "oos_count": count - calibration_count,
             "calibration_last_at": items[calibration_count - 1].get("accepted_at") if calibration_count else None,
             "oos_first_at": items[calibration_count].get("accepted_at") if calibration_count < count else None,
         }
-    return split_meta
+    return metadata
 
 
-def auc_pairwise(rows: list[Mapping[str, Any]], score_key: str) -> Optional[float]:
-    winners = [
-        fnum(amap(row.get("score_components")).get(score_key))
-        for row in rows
-        if row.get("target4_label") == 1
-    ]
-    losers = [
-        fnum(amap(row.get("score_components")).get(score_key))
-        for row in rows
-        if row.get("target4_label") == 0
-    ]
-    winners = [value for value in winners if value is not None]
-    losers = [value for value in losers if value is not None]
-    if not winners or not losers:
-        return None
-    wins = 0.0
-    total = 0
-    for winner in winners:
-        for loser in losers:
-            total += 1
-            if winner > loser:
-                wins += 1.0
-            elif winner == loser:
-                wins += 0.5
-    return round(wins / total, 6) if total else None
-
-
-def auc_direct(rows: list[Mapping[str, Any]], value_path: tuple[str, str], *, higher_is_better: bool) -> Optional[float]:
-    section, key = value_path
-    values: list[dict[str, Any]] = []
-    for row in rows:
-        label = row.get("target4_label")
-        value = fnum(amap(row.get(section)).get(key))
-        if label in (0, 1) and value is not None:
-            values.append({"label": label, "value": value})
-    winners = [item["value"] for item in values if item["label"] == 1]
-    losers = [item["value"] for item in values if item["label"] == 0]
+def pairwise_auc_from_values(winners: list[float], losers: list[float], *, higher_is_better: bool) -> Optional[float]:
     if not winners or not losers:
         return None
     wins = 0.0
@@ -552,16 +449,55 @@ def auc_direct(rows: list[Mapping[str, Any]], value_path: tuple[str, str], *, hi
     return round(wins / total, 6) if total else None
 
 
+def auc_pairwise(rows: list[Mapping[str, Any]], score_key: str) -> Optional[float]:
+    winners = [
+        fnum(amap(row.get("score_components")).get(score_key))
+        for row in rows
+        if row.get("target4_label") == 1
+    ]
+    losers = [
+        fnum(amap(row.get("score_components")).get(score_key))
+        for row in rows
+        if row.get("target4_label") == 0
+    ]
+    return pairwise_auc_from_values(
+        [value for value in winners if value is not None],
+        [value for value in losers if value is not None],
+        higher_is_better=True,
+    )
+
+
+def auc_direct(
+    rows: list[Mapping[str, Any]],
+    value_path: tuple[str, str],
+    *,
+    higher_is_better: bool,
+) -> Optional[float]:
+    section, key = value_path
+    winners: list[float] = []
+    losers: list[float] = []
+    for row in rows:
+        value = fnum(amap(row.get(section)).get(key))
+        if value is None:
+            continue
+        if row.get("target4_label") == 1:
+            winners.append(value)
+        elif row.get("target4_label") == 0:
+            losers.append(value)
+    return pairwise_auc_from_values(winners, losers, higher_is_better=higher_is_better)
+
+
 def binary_metrics(rows: list[Mapping[str, Any]], *, threshold: Optional[float] = None) -> dict[str, Any]:
     resolved = [row for row in rows if row.get("target4_label") in (0, 1)]
-    positives = sum(int(row.get("target4_label") or 0) for row in resolved)
+    positives = sum(row.get("target4_label") == 1 for row in resolved)
     if threshold is None:
         selected = list(resolved)
     else:
-        selected = [
-            row for row in resolved
-            if (fnum(amap(row.get("score_components")).get("ladder_momentum_score")) or -1.0) >= threshold
-        ]
+        selected = []
+        for row in resolved:
+            score = fnum(amap(row.get("score_components")).get("ladder_momentum_score"))
+            if score is not None and score + 1e-12 >= float(threshold):
+                selected.append(row)
     tp = sum(row.get("target4_label") == 1 for row in selected)
     fp = sum(row.get("target4_label") == 0 for row in selected)
     precision = tp / len(selected) if selected else None
@@ -587,18 +523,17 @@ def binary_metrics(rows: list[Mapping[str, Any]], *, threshold: Optional[float] 
 def calibrate_threshold(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     resolved = [row for row in rows if row.get("target4_label") in (0, 1)]
     thresholds = sorted({
-        float(amap(row.get("score_components")).get("ladder_momentum_score"))
+        score
         for row in resolved
-        if fnum(amap(row.get("score_components")).get("ladder_momentum_score")) is not None
+        for score in [fnum(amap(row.get("score_components")).get("ladder_momentum_score"))]
+        if score is not None
     })
     min_selected = max(MIN_CALIBRATION_SELECTED, int(math.ceil(len(resolved) * 0.15)))
     candidates: list[dict[str, Any]] = []
     for threshold in thresholds:
         metrics = binary_metrics(resolved, threshold=threshold)
-        if int(metrics.get("selected_count") or 0) < min_selected:
-            continue
-        candidates.append({"threshold": threshold, **metrics})
-
+        if int(metrics.get("selected_count") or 0) >= min_selected:
+            candidates.append({"threshold": threshold, **metrics})
     if not candidates:
         return {
             "available": False,
@@ -632,7 +567,6 @@ def calibrate_threshold(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
             ),
         )
         basis = "FALLBACK_MAX_F1_NO_CALIBRATION_THRESHOLD_REACHED_65"
-
     return {
         "available": True,
         "selection_basis": basis,
@@ -646,8 +580,8 @@ def calibrate_threshold(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def score_bins(rows: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    bins = [(0.0, 20.0), (20.0, 40.0), (40.0, 60.0), (60.0, 80.0), (80.0, 100.000001)]
-    output: list[dict[str, Any]] = []
+    bins = ((0.0, 20.0), (20.0, 40.0), (40.0, 60.0), (60.0, 80.0), (80.0, 100.000001))
+    output = []
     for lower, upper in bins:
         selected = []
         for row in rows:
@@ -680,23 +614,22 @@ def group_summary(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
                 result.append(value)
         return result
 
-    outcomes = Counter(str(row.get("outcome_state") or "UNKNOWN") for row in valid)
     return {
         "generation_count": len(valid),
         "resolved_count": len(resolved),
         "symbol_count": len({str(row.get("symbol") or "") for row in valid}),
-        "outcomes": dict(outcomes),
-        "median_burden_index": _median(values("score_components", "resistance_burden_index")),
-        "median_capacity_index": _median(values("score_components", "predecision_clearance_capacity_index")),
-        "median_capacity_minus_burden": _median(values("score_components", "capacity_minus_burden")),
-        "median_ladder_momentum_score": _median(values("score_components", "ladder_momentum_score")),
-        "median_pre_zone_clearance_ratio": _median(values("predecision_clearance", "zone_clearance_ratio")),
-        "median_pre_cluster_clearance_ratio": _median(values("predecision_clearance", "cluster_clearance_ratio")),
-        "median_pre_clearance_velocity": _median(values("predecision_clearance", "clearance_velocity_zones_per_hour")),
-        "median_ema13_hold_ratio": _median(values("momentum_features", "ema13_hold_ratio_last6")),
-        "median_displacement_3bar_atr": _median(values("momentum_features", "displacement_3bar_atr")),
-        "median_displacement_6bar_atr": _median(values("momentum_features", "displacement_6bar_atr")),
-        "median_volume_accel": _median(values("momentum_features", "volume_accel_vs_prior8_median")),
+        "outcomes": dict(Counter(str(row.get("outcome_state") or "UNKNOWN") for row in valid)),
+        "median_burden_index": med(values("score_components", "resistance_burden_index")),
+        "median_capacity_index": med(values("score_components", "predecision_clearance_capacity_index")),
+        "median_capacity_minus_burden": med(values("score_components", "capacity_minus_burden")),
+        "median_ladder_momentum_score": med(values("score_components", "ladder_momentum_score")),
+        "median_pre_zone_clearance_ratio": med(values("predecision_clearance", "zone_clearance_ratio")),
+        "median_pre_cluster_clearance_ratio": med(values("predecision_clearance", "cluster_clearance_ratio")),
+        "median_pre_clearance_velocity": med(values("predecision_clearance", "clearance_velocity_zones_per_hour")),
+        "median_ema13_hold_ratio": med(values("momentum_features", "ema13_hold_ratio_last6")),
+        "median_displacement_3bar_atr": med(values("momentum_features", "displacement_3bar_atr")),
+        "median_displacement_6bar_atr": med(values("momentum_features", "displacement_6bar_atr")),
+        "median_volume_accel": med(values("momentum_features", "volume_accel_vs_prior8_median")),
     }
 
 
@@ -707,28 +640,18 @@ def build_report(
     calibration_fraction: float,
 ) -> dict[str, Any]:
     client = BinancePublicClient()
-    rows: list[dict[str, Any]] = []
-    for source_row in alist(source.get("rows")):
-        if not isinstance(source_row, Mapping):
-            continue
-        rows.append(
-            build_feature_row(
-                client,
-                source_row,
-                lookback_minutes=lookback_minutes,
-            )
-        )
-
-    split_meta = assign_per_symbol_chronological_split(
-        rows,
-        calibration_fraction=calibration_fraction,
-    )
+    rows = [
+        build_feature_row(client, source_row, lookback_minutes=lookback_minutes)
+        for source_row in alist(source.get("rows"))
+        if isinstance(source_row, Mapping)
+    ]
+    split_meta = assign_per_symbol_chronological_split(rows, calibration_fraction=calibration_fraction)
     calibration = [row for row in rows if row.get("evaluation_split") == "CALIBRATION"]
     oos = [row for row in rows if row.get("evaluation_split") == "OOS"]
     resolved_all = [row for row in rows if row.get("target4_label") in (0, 1)]
 
-    calibration_threshold = calibrate_threshold(calibration)
-    threshold = fnum(calibration_threshold.get("threshold")) if calibration_threshold.get("available") else None
+    calibrated = calibrate_threshold(calibration)
+    threshold = fnum(calibrated.get("threshold")) if calibrated.get("available") else None
     calibration_selected = binary_metrics(calibration, threshold=threshold) if threshold is not None else None
     oos_selected = binary_metrics(oos, threshold=threshold) if threshold is not None else None
     overall_selected = binary_metrics(resolved_all, threshold=threshold) if threshold is not None else None
@@ -736,34 +659,53 @@ def build_report(
     oos_precision = fnum(amap(oos_selected).get("precision_pct")) if oos_selected else None
     oos_selected_count = int(amap(oos_selected).get("selected_count") or 0) if oos_selected else 0
     if oos_precision is not None and oos_selected_count >= MIN_OOS_SELECTED_FOR_SUPPORT and oos_precision >= 65.0:
-        research_decision = "PROMISING_FOR_LARGER_FORWARD_VALIDATION"
+        decision = "PROMISING_FOR_LARGER_FORWARD_VALIDATION"
     elif oos_precision is not None and oos_selected_count >= MIN_OOS_SELECTED_FOR_SUPPORT and oos_precision >= 60.0:
-        research_decision = "PROMISING_BUT_BELOW_65PCT_TARGET"
+        decision = "PROMISING_BUT_BELOW_65PCT_TARGET"
     elif oos_selected_count < MIN_OOS_SELECTED_FOR_SUPPORT:
-        research_decision = "OOS_SAMPLE_TOO_SMALL_FOR_SUPPORT"
+        decision = "OOS_SAMPLE_TOO_SMALL_FOR_SUPPORT"
     else:
-        research_decision = "NOT_SUPPORTED_BY_OOS"
+        decision = "NOT_SUPPORTED_BY_OOS"
 
     row_errors = [row for row in rows if row.get("error")]
-    fetch_errors = [
-        error
-        for row in rows
-        for error in alist(row.get("fetch_errors"))
-    ]
+    fetch_errors = [error for row in rows for error in alist(row.get("fetch_errors"))]
+    outcomes = sorted({str(row.get("outcome_state") or "UNKNOWN") for row in rows if not row.get("error")})
+    cohorts = sorted({str(row.get("cohort") or "") for row in rows if not row.get("error")})
+    symbols = sorted({str(row.get("symbol") or "") for row in rows if not row.get("error")})
 
-    by_outcome = {
-        state: group_summary([row for row in rows if row.get("outcome_state") == state])
-        for state in sorted({str(row.get("outcome_state") or "UNKNOWN") for row in rows if not row.get("error")})
+    summary = {
+        "input_generation_count": len(alist(source.get("rows"))),
+        "resolved_feature_generation_count": len(rows) - len(row_errors),
+        "binary_resolved_generation_count": len(resolved_all),
+        "calibration_generation_count": len(calibration),
+        "oos_generation_count": len(oos),
+        "row_error_count": len(row_errors),
+        "fetch_error_count": len(fetch_errors),
+        "baseline_overall": binary_metrics(resolved_all),
+        "baseline_calibration": binary_metrics(calibration),
+        "baseline_oos": binary_metrics(oos),
+        "combined_score_auc_overall": auc_pairwise(resolved_all, "ladder_momentum_score"),
+        "combined_score_auc_calibration": auc_pairwise(calibration, "ladder_momentum_score"),
+        "combined_score_auc_oos": auc_pairwise(oos, "ladder_momentum_score"),
+        "burden_auc_overall": auc_direct(resolved_all, ("score_components", "resistance_burden_index"), higher_is_better=False),
+        "burden_auc_oos": auc_direct(oos, ("score_components", "resistance_burden_index"), higher_is_better=False),
+        "capacity_auc_overall": auc_direct(resolved_all, ("score_components", "predecision_clearance_capacity_index"), higher_is_better=True),
+        "capacity_auc_oos": auc_direct(oos, ("score_components", "predecision_clearance_capacity_index"), higher_is_better=True),
+        "calibrated_threshold": calibrated,
+        "calibration_selected": calibration_selected,
+        "oos_selected": oos_selected,
+        "overall_selected": overall_selected,
+        "score_bins_overall": score_bins(resolved_all),
+        "score_bins_oos": score_bins(oos),
+        "research_decision": decision,
+        "minimum_oos_selected_for_support": MIN_OOS_SELECTED_FOR_SUPPORT,
+        "production_change_recommendation": "NO",
+        "next_step_if_supported": "LARGER_FORWARD_OR_SHADOW_COUNTERFACTUAL_VALIDATION_ONLY",
+        "split_by_symbol": split_meta,
+        "by_outcome": {state: group_summary([row for row in rows if row.get("outcome_state") == state]) for state in outcomes},
+        "by_cohort": {cohort: group_summary([row for row in rows if str(row.get("cohort") or "") == cohort]) for cohort in cohorts},
+        "by_symbol": {symbol: group_summary([row for row in rows if str(row.get("symbol") or "") == symbol]) for symbol in symbols},
     }
-    by_cohort = {
-        cohort: group_summary([row for row in rows if str(row.get("cohort") or "") == cohort])
-        for cohort in sorted({str(row.get("cohort") or "") for row in rows if not row.get("error")})
-    }
-    by_symbol = {
-        symbol: group_summary([row for row in rows if str(row.get("symbol") or "") == symbol])
-        for symbol in sorted({str(row.get("symbol") or "") for row in rows if not row.get("error")})
-    }
-
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -807,39 +749,7 @@ def build_report(
             "smc_policy_changed": False,
             "anti_chase_policy_changed": False,
         },
-        "summary": {
-            "input_generation_count": len(alist(source.get("rows"))),
-            "resolved_feature_generation_count": len(rows) - len(row_errors),
-            "binary_resolved_generation_count": len(resolved_all),
-            "calibration_generation_count": len(calibration),
-            "oos_generation_count": len(oos),
-            "row_error_count": len(row_errors),
-            "fetch_error_count": len(fetch_errors),
-            "baseline_overall": binary_metrics(resolved_all),
-            "baseline_calibration": binary_metrics(calibration),
-            "baseline_oos": binary_metrics(oos),
-            "combined_score_auc_overall": auc_pairwise(resolved_all, "ladder_momentum_score"),
-            "combined_score_auc_calibration": auc_pairwise(calibration, "ladder_momentum_score"),
-            "combined_score_auc_oos": auc_pairwise(oos, "ladder_momentum_score"),
-            "burden_auc_overall": auc_direct(resolved_all, ("score_components", "resistance_burden_index"), higher_is_better=False),
-            "burden_auc_oos": auc_direct(oos, ("score_components", "resistance_burden_index"), higher_is_better=False),
-            "capacity_auc_overall": auc_direct(resolved_all, ("score_components", "predecision_clearance_capacity_index"), higher_is_better=True),
-            "capacity_auc_oos": auc_direct(oos, ("score_components", "predecision_clearance_capacity_index"), higher_is_better=True),
-            "calibrated_threshold": calibration_threshold,
-            "calibration_selected": calibration_selected,
-            "oos_selected": oos_selected,
-            "overall_selected": overall_selected,
-            "score_bins_overall": score_bins(resolved_all),
-            "score_bins_oos": score_bins(oos),
-            "research_decision": research_decision,
-            "minimum_oos_selected_for_support": MIN_OOS_SELECTED_FOR_SUPPORT,
-            "production_change_recommendation": "NO",
-            "next_step_if_supported": "LARGER_FORWARD_OR_SHADOW_COUNTERFACTUAL_VALIDATION_ONLY",
-            "split_by_symbol": split_meta,
-            "by_outcome": by_outcome,
-            "by_cohort": by_cohort,
-            "by_symbol": by_symbol,
-        },
+        "summary": summary,
         "rows": rows,
         "row_errors": row_errors,
         "fetch_errors": fetch_errors,
@@ -853,13 +763,16 @@ def print_compact(report: Mapping[str, Any]) -> None:
     print("PRODUCTION_GATE_CHANGE=NO")
     print("THRESHOLD_CHANGE=NO")
     print(f"ACTIVE_ROOM_MIN_PCT={report.get('active_room_min_pct')}")
-    print(f"INPUT_GENERATION_COUNT={summary.get('input_generation_count')}")
-    print(f"RESOLVED_FEATURE_GENERATION_COUNT={summary.get('resolved_feature_generation_count')}")
-    print(f"BINARY_RESOLVED_GENERATION_COUNT={summary.get('binary_resolved_generation_count')}")
-    print(f"CALIBRATION_GENERATION_COUNT={summary.get('calibration_generation_count')}")
-    print(f"OOS_GENERATION_COUNT={summary.get('oos_generation_count')}")
-    print(f"ROW_ERROR_COUNT={summary.get('row_error_count')}")
-    print(f"FETCH_ERROR_COUNT={summary.get('fetch_error_count')}")
+    for key in (
+        "input_generation_count",
+        "resolved_feature_generation_count",
+        "binary_resolved_generation_count",
+        "calibration_generation_count",
+        "oos_generation_count",
+        "row_error_count",
+        "fetch_error_count",
+    ):
+        print(f"{key.upper()}={summary.get(key)}")
     print("BASELINE_OOS=" + json.dumps(summary.get("baseline_oos"), sort_keys=True))
     print(f"BURDEN_AUC_OOS={summary.get('burden_auc_oos')}")
     print(f"CAPACITY_AUC_OOS={summary.get('capacity_auc_oos')}")
@@ -878,7 +791,6 @@ def main() -> int:
     parser.add_argument("--lookback-minutes", type=int, default=PREDECISION_LOOKBACK_MINUTES)
     parser.add_argument("--calibration-fraction", type=float, default=CALIBRATION_FRACTION)
     args = parser.parse_args()
-
     if args.lookback_minutes < 30 or args.lookback_minutes > 720:
         raise SystemExit("LOOKBACK_MINUTES_OUT_OF_RANGE")
     if not (0.50 <= args.calibration_fraction <= 0.90):
