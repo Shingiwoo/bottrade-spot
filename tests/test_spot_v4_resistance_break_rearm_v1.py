@@ -44,8 +44,8 @@ def frame(rows):
 def test_break_requires_close_above_zone_plus_existing_atr_buffer(monkeypatch) -> None:
     data = frame([
         {"open": 99.0, "high": 100.2, "low": 98.8, "close": 100.05, "close_time": stamp(5)},
-        {"open": 100.0, "high": 100.4, "low": 99.8, "close": 100.11, "close_time": stamp(10)},
-        {"open": 100.1, "high": 100.5, "low": 100.0, "close": 100.25, "close_time": stamp(15)},
+        {"open": 100.0, "high": 100.4, "low": 99.8, "close": 100.10, "close_time": stamp(10)},
+        {"open": 100.1, "high": 100.5, "low": 100.0, "close": 100.11, "close_time": stamp(15)},
     ])
     monkeypatch.setattr(MOD.snr, "_atr", lambda data, period: pd.Series([1.0] * len(data)))
     result = MOD.first_zone_break(
