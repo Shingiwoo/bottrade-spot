@@ -77,16 +77,28 @@ def repair_report(raw, *, base, episode, model: str, schema_version: str, integr
         frozen = episode.FROZEN.get(symbol)
         expected = int(frozen["pre4_generations"]) if frozen else None
         selection = amap(row.get("selection"))
-        fingerprint_ok = None
+        method = str(selection.get("method") or "")
+        identity_ok = None
+        identity_source = None
         if frozen:
-            delta = episode.fnum(selection.get("delta"))
-            tolerance = episode.fnum(selection.get("tolerance"))
-            fingerprint_ok = bool(delta is not None and tolerance is not None and delta <= tolerance + 1e-12)
+            if method in {"EXPLICIT_OBSERVATION_ID", "FROZEN_PRIMARY_OBSERVATION_ID"}:
+                identity_ok = bool(selection.get("identity_match"))
+                identity_source = method
+            else:
+                delta = episode.fnum(selection.get("delta"))
+                tolerance = episode.fnum(selection.get("tolerance"))
+                identity_ok = bool(
+                    selection.get("identity_match")
+                    and delta is not None
+                    and tolerance is not None
+                    and delta <= tolerance + 1e-12
+                )
+                identity_source = "HISTORICAL_OUTCOME_FINGERPRINT"
         generation_ok = (len(pre4) == expected) if expected is not None else None
         integrity = bool(
             row.get("episode_fields_from_single_observation")
             and row.get("observation_id")
-            and (symbol not in episode.PRIMARY or (first_4 is not None and fingerprint_ok is True and generation_ok is True))
+            and (symbol not in episode.PRIMARY or (first_4 is not None and identity_ok is True and generation_ok is True))
         )
         row.update({
             "cohort_integrity": {
@@ -96,7 +108,8 @@ def repair_report(raw, *, base, episode, model: str, schema_version: str, integr
                 "expected_generation_before_4": expected,
                 "actual_generation_before_4": len(pre4),
                 "generation_count_match": generation_ok,
-                "fingerprint_match": fingerprint_ok,
+                "identity_match": identity_ok,
+                "identity_source": identity_source,
                 "passed": integrity,
             },
             "generation_before_4_count": len(pre4),
@@ -133,7 +146,8 @@ def repair_report(raw, *, base, episode, model: str, schema_version: str, integr
             "base_model": raw.get("model"),
             "episode_integrity_version": integrity_version,
             "episode_fields_from_one_observation_id": True,
-            "primary_fingerprint_identity_only": True,
+            "exact_observation_id_preferred": True,
+            "historical_outcome_fingerprint_identity_only": True,
             "causal_scope": "TRIGGER_AND_EARLIEST_ACCEPTANCE_AT_OR_BEFORE_FIRST_4PCT",
             "h1_h2_logic_changed": False,
             "room_minimum_changed": False,
