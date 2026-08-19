@@ -60,6 +60,15 @@ def test_frozen_tut_observation_id_beats_outcome_drift() -> None:
     assert selected["max_forward_return_pct"] == 354.550971
 
 
+def test_missing_frozen_tut_observation_id_fails_closed_without_fingerprint_fallback() -> None:
+    rows = [
+        row("TUTUSDT", "TUT:LOOKALIKE", "2026-08-05T20:00:00Z", "2026-08-05T20:05:00Z", "2026-08-06T03:00:00Z", 11.10),
+    ]
+    selected = EPISODE.coherent_tracker_anchors(rows, ("TUTUSDT",))["TUTUSDT"]
+    assert selected["error"] == "FROZEN_OBSERVATION_ID_NOT_FOUND"
+    assert selected["expected_observation_id"] == "TUTUSDT:20260805T2200Z"
+
+
 def test_fingerprint_absent_is_selected_only_as_fail_closed_diagnostic() -> None:
     rows = [row("REDUSDT", "RED:LATE", "2026-08-18T00:00:00Z", "2026-08-18T00:05:00Z", "2026-08-18T02:00:00Z", 4.42)]
     selected = EPISODE.coherent_tracker_anchors(rows, ("REDUSDT",))["REDUSDT"]
