@@ -13,13 +13,15 @@ Every analysed symbol is attached to exactly one complete tracker observation. N
 Primary false-negative cohort identity remains frozen as:
 
 ```text
-TUTUSDT  expected historical max move ~11.10%  expected pre-4 generations 5
-REDUSDT  expected historical max move ~28.36%  expected pre-4 generations 5
-LAUSDT   expected historical max move ~18.16%  expected pre-4 generations 12
-XAIUSDT  expected historical max move ~6.01%   expected pre-4 generations 9
+TUTUSDT  observation_id=TUTUSDT:20260805T2200Z  historical max ~11.10%  expected pre-4 generations 5
+REDUSDT  historical max ~28.36%                                  expected pre-4 generations 5
+LAUSDT   historical max ~18.16%                                  expected pre-4 generations 12
+XAIUSDT  historical max ~6.01%                                   expected pre-4 generations 9
 ```
 
-The historical max-move values are used only to re-identify the already-selected historical tracker observation. They are not a model feature, score, threshold, gate, or executable input. An exact `SYMBOL=observation_id` override is also supported and takes precedence.
+For TUT, the immutable historical `observation_id` is preferred even if the mutable tracker outcome field later grows beyond the value captured when the cohort was frozen. For the remaining primary rows where an immutable historical observation id has not yet been recovered, the historical max-move value is used only as an identity fingerprint. It is not a model feature, score, threshold, gate, or executable input.
+
+An exact `--episode-id SYMBOL=observation_id` override takes precedence and is accepted as primary identity without requiring outcome-fingerprint equality. This allows an immutable row id recovered from an older artifact to replace the fallback historical-outcome fingerprint without changing H1/H2 logic.
 
 Controls `ACE/EDEN/GPS/ONG/OPN` use one intact coherent observation. Unless an exact observation id is supplied, they are explicitly labelled as supporting, non-frozen controls and must not be treated as primary causal evidence.
 
@@ -55,8 +57,10 @@ For `TUT/RED/LA/XAI`, R1 must fail closed unless all of the following hold:
 
 1. one coherent `observation_id` is selected;
 2. `first_4pct_at` exists;
-3. the frozen episode identity fingerprint matches within the documented identity tolerance;
+3. episode identity is proven either by exact immutable `observation_id` or by the frozen historical fingerprint within tolerance;
 4. the number of detected generations at/before +4 matches the frozen cohort count.
+
+If a fallback fingerprint has drifted outside tolerance, R1 may still retain the nearest coherent row in the report for diagnosis, but `identity_match=false` and the overall primary integrity gate remains failed. That diagnostic row must not be interpreted causally.
 
 If any primary check fails, the script writes the diagnostic report but exits non-zero with:
 
