@@ -22,7 +22,7 @@ def frame(closes: list[float], volumes: list[float] | None = None) -> pd.DataFra
             "low": close * 0.998,
             "close": close,
             "volume": volumes[index],
-            "close_time": base + pd.Timedelta(minutes=5 * (index + 1)),
+            "close_time": base + pd.Timedelta(int(5 * (index + 1)), unit="min"),
         })
     return pd.DataFrame(rows)
 
@@ -174,9 +174,10 @@ def test_predecision_clearance_window_ends_exactly_at_acceptance(monkeypatch: py
         decision_frames=decision_frames,
         lookback_minutes=120,
     )
+    expected_start = accepted - pd.Timedelta(120, unit="min")
     assert result["available"] is True
-    assert captured["snapshot_at"] == accepted - pd.Timedelta(minutes=120)
-    assert captured["replay_start"] == accepted - pd.Timedelta(minutes=120)
+    assert captured["snapshot_at"] == expected_start
+    assert captured["replay_start"] == expected_start
     assert captured["replay_end"] == accepted
     assert result["uses_only_data_at_or_before_acceptance"] is True
 
