@@ -3,19 +3,15 @@ from __future__ import annotations
 
 """Read-only Spot V4 resistance-ladder clearance forensic.
 
-The study keeps the active 4% room policy unchanged.  It compares primary
-false-negative movers with controls using the whole canonical resistance stack
-inside entry..entry+4%, rather than only the nearest resistance.  It also
-measures how much of the frozen stack is cleared and which new resistance zones
-emerge before a fixed +4% target, structural invalidation, or a bounded horizon.
-
-Future outcome and emergent-zone information are post-hoc labels only.  They are
-never used to select a candidate or create canonical READY.
+Compares primary missed movers with controls using every actionable canonical
+resistance zone inside entry..entry+4%, plus post-hoc clearance and emergent
+resistance measured only through the earlier of +4%, structural invalidation,
+or a bounded horizon.  No active gate is changed.
 """
 
 import argparse
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import json
 import math
 from pathlib import Path
@@ -58,12 +54,7 @@ KLINE_LIMITS = {
     "1d": 365,
     "1w": 156,
 }
-FUTURE_LIMITS = {
-    "5m": 1000,
-    "15m": 600,
-    "1h": 400,
-    "4h": 320,
-}
+FUTURE_LIMITS = {"5m": 1000, "15m": 600, "1h": 400, "4h": 320}
 ATR_PERIOD = int(CONFIG.get("SNR_ATR_PERIOD", 50))
 BREAK_BUFFER_ATR_MULT = float(CONFIG.get("SNR_BREAK_BUFFER_ATR_MULT", 0.10))
 MIN_ACTIONABLE_STRENGTH = float(CONFIG.get("SNR_MIN_ACTIONABLE_STRENGTH", 5.0))
@@ -95,19 +86,13 @@ def ts(value: Any) -> Optional[datetime]:
     return stamp.to_pydatetime()
 
 
-def iso(value: Any) -> Optional[str]:
-    stamp = ts(value)
-    return stamp.isoformat() if stamp else None
-
-
 def load_r2(path: Path) -> Mapping[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
         raise RuntimeError("R2_REPORT_INVALID_ROOT")
     if payload.get("model") != SOURCE_MODEL:
         raise RuntimeError(f"R2_REPORT_MODEL_MISMATCH:{payload.get('model')}")
-    summary = amap(payload.get("summary"))
-    if summary.get("primary_identity_integrity_pass") is not True:
+    if amap(payload.get("summary")).get("primary_identity_integrity_pass") is not True:
         raise RuntimeError("R2_PRIMARY_IDENTITY_NOT_VALID")
     if alist(payload.get("frame_errors")):
         raise RuntimeError("R2_FRAME_ERRORS_PRESENT")
@@ -137,12 +122,7 @@ def _fetch_as_of(
     future: bool = False,
 ) -> pd.DataFrame:
     limits = FUTURE_LIMITS if future else KLINE_LIMITS
-    return client.get_klines(
-        symbol,
-        timeframe,
-        limits[timeframe],
-        as_of=pd.Timestamp(at),
-    )
+    return client.get_klines(symbol, timeframe, limits[timeframe], as_of=pd.Timestamp(at))
 
 
 def fetch_snapshot(
@@ -198,23 +178,18 @@ def active_resistance_zones_within_band(
     entry_reference: float,
     target_pct: float = TARGET_PCT,
 ) -> list[dict[str, Any]]:
-    """Return actionable active resistance touching entry..entry+target_pct."""
     target = float(entry_reference) * (1.0 + float(target_pct) / 100.0)
     zones: list[dict[str, Any]] = []
     for timeframe in CANONICAL_TIMEFRAMES:
-        result = amap(by_timeframe.get(timeframe))
-        for raw in alist(result.get("zones")):
+        for raw in alist(amap(by_timeframe.get(timeframe)).get("zones")):
             zone = amap(raw)
             if zone.get("state") != "ACTIVE" or zone.get("direction") != "RESISTANCE":
                 continue
             strength = fnum(zone.get("strength_score")) or 0.0
             if strength + 1e-9 < MIN_ACTIONABLE_STRENGTH:
                 continue
-            bottom = fnum(zone.get("bottom"))
-            top = fnum(zone.get("top"))
-            if bottom is None or top is None:
-                continue
-            if top <= entry_reference or bottom > target:
+            bottom, top = fnum(zone.get("bottom")), fnum(zone.get("top"))
+            if bottom is None or top is None or top <= entry_reference or bottom > target:
                 continue
             item = dict(zone)
             item["timeframe"] = str(zone.get("timeframe") or timeframe)
@@ -234,15 +209,13 @@ def active_resistance_zones_within_band(
 
 
 def cluster_resistance_zones(zones: list[Mapping[str, Any]], *, entry_reference: float) -> list[dict[str, Any]]:
-    """Merge price-overlapping zones for a non-duplicative ladder view."""
     ordered = sorted(
         [dict(zone) for zone in zones],
         key=lambda z: (float(z.get("bottom") or 0.0), float(z.get("top") or 0.0)),
     )
     clusters: list[dict[str, Any]] = []
     for zone in ordered:
-        bottom = float(zone.get("bottom") or 0.0)
-        top = float(zone.get("top") or 0.0)
+        bottom, top = float(zone.get("bottom") or 0.0), float(zone.get("top") or 0.0)
         if not clusters or bottom > float(clusters[-1]["top"]):
             clusters.append({
                 "cluster_number": len(clusters) + 1,
@@ -251,10 +224,9 @@ def cluster_resistance_zones(zones: list[Mapping[str, Any]], *, entry_reference:
                 "zones": [zone],
             })
         else:
-            cluster = clusters[-1]
-            cluster["bottom"] = min(float(cluster["bottom"]), bottom)
-            cluster["top"] = max(float(cluster["top"]), top)
-            cluster["zones"].append(zone)
+            clusters[-1]["bottom"] = min(float(clusters[-1]["bottom"]), bottom)
+            clusters[-1]["top"] = max(float(clusters[-1]["top"]), top)
+            clusters[-1]["zones"].append(zone)
 
     for cluster in clusters:
         members = alist(cluster.get("zones"))
@@ -273,21 +245,20 @@ def cluster_resistance_zones(zones: list[Mapping[str, Any]], *, entry_reference:
 
 def ladder_features(zones: list[Mapping[str, Any]], clusters: list[Mapping[str, Any]], *, entry_reference: float) -> dict[str, Any]:
     strengths = [fnum(amap(z).get("strength_score")) or 0.0 for z in zones]
-    role_reversal = [z for z in zones if amap(z).get("role_reversed_from")]
-    ltf = [z for z in zones if str(amap(z).get("timeframe") or "") in LTF_TIMEFRAMES]
-    htf = [z for z in zones if str(amap(z).get("timeframe") or "") in HTF_TIMEFRAMES]
-    strong = [z for z in zones if (fnum(amap(z).get("strength_score")) or 0.0) >= DIAGNOSTIC_STRONG_STRENGTH]
     first = zones[0] if zones else None
-    first_strong = next((z for z in zones if (fnum(amap(z).get("strength_score")) or 0.0) >= DIAGNOSTIC_STRONG_STRENGTH), None)
+    first_strong = next(
+        (z for z in zones if (fnum(amap(z).get("strength_score")) or 0.0) >= DIAGNOSTIC_STRONG_STRENGTH),
+        None,
+    )
     return {
         "raw_zone_count_within_4pct": len(zones),
         "cluster_count_within_4pct": len(clusters),
         "overlap_excess_zone_count": max(0, len(zones) - len(clusters)),
         "multi_timeframe_cluster_count": sum(bool(amap(c).get("multi_timeframe")) for c in clusters),
-        "ltf_zone_count": len(ltf),
-        "htf_zone_count": len(htf),
-        "role_reversal_zone_count": len(role_reversal),
-        "diagnostic_strength_ge_50_zone_count": len(strong),
+        "ltf_zone_count": sum(str(amap(z).get("timeframe") or "") in LTF_TIMEFRAMES for z in zones),
+        "htf_zone_count": sum(str(amap(z).get("timeframe") or "") in HTF_TIMEFRAMES for z in zones),
+        "role_reversal_zone_count": sum(bool(amap(z).get("role_reversed_from")) for z in zones),
+        "diagnostic_strength_ge_50_zone_count": sum((fnum(amap(z).get("strength_score")) or 0.0) >= DIAGNOSTIC_STRONG_STRENGTH for z in zones),
         "max_strength": round(max(strengths), 6) if strengths else None,
         "median_strength": round(float(median(strengths)), 6) if strengths else None,
         "total_zone_width_pct": round(sum(fnum(amap(z).get("zone_width_pct")) or 0.0 for z in zones), 6),
@@ -308,8 +279,7 @@ def context_resistance_overlay(result: Mapping[str, Any], *, entry_reference: fl
         zone = amap(raw)
         if zone.get("state") != "ACTIVE" or zone.get("direction") != "RESISTANCE":
             continue
-        top = fnum(zone.get("top"))
-        bottom = fnum(zone.get("bottom"))
+        top, bottom = fnum(zone.get("top")), fnum(zone.get("bottom"))
         if top is None or bottom is None or top <= entry_reference:
             continue
         active.append(zone)
@@ -324,8 +294,7 @@ def context_resistance_overlay(result: Mapping[str, Any], *, entry_reference: fl
             "within_4pct": False,
             "nearest_resistance": None,
         }
-    bottom = float(nearest.get("bottom") or 0.0)
-    top = float(nearest.get("top") or 0.0)
+    bottom, top = float(nearest.get("bottom") or 0.0), float(nearest.get("top") or 0.0)
     room_pct = max(0.0, (max(bottom, entry_reference) / entry_reference - 1.0) * 100.0)
     return {
         "timeframe": timeframe,
@@ -345,8 +314,7 @@ def ordered_target4_vs_invalid(
     entry_reference: float,
     structural_invalid: Optional[float],
 ) -> dict[str, Any]:
-    target = float(entry_reference) * 1.04
-    invalid = fnum(structural_invalid)
+    target, invalid = float(entry_reference) * 1.04, fnum(structural_invalid)
     if frame5 is None or frame5.empty:
         return {
             "state": "NO_DATA",
@@ -359,18 +327,12 @@ def ordered_target4_vs_invalid(
         at = ts(row.get("close_time"))
         if at is None or at <= accepted_at or at > end_at:
             continue
-        high = fnum(row.get("high"))
-        low = fnum(row.get("low"))
+        high, low = fnum(row.get("high")), fnum(row.get("low"))
         hit_target = bool(high is not None and high >= target)
         hit_invalid = bool(invalid is not None and low is not None and low <= invalid)
-        if hit_target and hit_invalid:
-            state = "BOTH_SAME_BAR"
-        elif hit_target:
-            state = "TARGET4_FIRST"
-        elif hit_invalid:
-            state = "INVALIDATION_FIRST"
-        else:
+        if not hit_target and not hit_invalid:
             continue
+        state = "BOTH_SAME_BAR" if hit_target and hit_invalid else "TARGET4_FIRST" if hit_target else "INVALIDATION_FIRST"
         return {
             "state": state,
             "event_at": at.isoformat(),
@@ -404,8 +366,7 @@ def first_frozen_zone_break(
     data = frame.sort_values("close_time").reset_index(drop=True)
     atr = snr._atr(data, ATR_PERIOD)
     for index, row in data.iterrows():
-        at = ts(row.get("close_time"))
-        close = fnum(row.get("close"))
+        at, close = ts(row.get("close_time")), fnum(row.get("close"))
         if at is None or close is None or at <= accepted_at or at > end_at:
             continue
         atr_value = fnum(atr.iloc[index]) or 0.0
@@ -448,17 +409,14 @@ def replay_initial_ladder_clearance(
         ids = [str(item) for item in alist(cluster.get("zone_ids"))]
         events = [zone_breaks.get(zone_id) for zone_id in ids]
         cleared = bool(ids and all(event is not None for event in events))
-        cleared_at = None
-        if cleared:
-            stamps = [ts(amap(event).get("break_at")) for event in events if event]
-            stamps = [stamp for stamp in stamps if stamp is not None]
-            cleared_at = max(stamps).isoformat() if stamps else None
+        stamps = [ts(amap(event).get("break_at")) for event in events if event]
+        stamps = [stamp for stamp in stamps if stamp is not None]
         cluster_rows.append({
             "cluster_number": cluster.get("cluster_number"),
             "zone_ids": ids,
             "timeframes": cluster.get("timeframes"),
             "cleared": cleared,
-            "cleared_at": cleared_at,
+            "cleared_at": max(stamps).isoformat() if cleared and stamps else None,
         })
 
     broken_events = [event for event in zone_breaks.values() if event]
@@ -484,7 +442,7 @@ def replay_initial_ladder_clearance(
 
 
 def posthoc_emergent_resistance(
-    future_results: Mapping[str, Mapping[str, Any]],
+    bounded_results: Mapping[str, Mapping[str, Any]],
     *,
     accepted_at: datetime,
     entry_reference: float,
@@ -492,14 +450,12 @@ def posthoc_emergent_resistance(
     target = float(entry_reference) * 1.04
     zones: list[dict[str, Any]] = []
     for timeframe in CANONICAL_TIMEFRAMES:
-        result = amap(future_results.get(timeframe))
-        for raw in alist(result.get("zones")):
+        for raw in alist(amap(bounded_results.get(timeframe)).get("zones")):
             zone = amap(raw)
             if zone.get("direction") != "RESISTANCE":
                 continue
             available_at = ts(zone.get("available_at"))
-            bottom = fnum(zone.get("bottom"))
-            top = fnum(zone.get("top"))
+            bottom, top = fnum(zone.get("bottom")), fnum(zone.get("top"))
             if available_at is None or available_at <= accepted_at:
                 continue
             if bottom is None or top is None or top <= entry_reference or bottom > target:
@@ -520,6 +476,14 @@ def posthoc_emergent_resistance(
         "zones": zones,
         "clusters": clusters,
     }
+
+
+def _bounded_result(frame: pd.DataFrame, timeframe: str, end_at: datetime) -> dict[str, Any]:
+    if frame is None or frame.empty or "close_time" not in frame.columns:
+        return {"available": False, "timeframe": timeframe, "zones": [], "bar_count": 0}
+    closes = pd.to_datetime(frame["close_time"], utc=True, errors="coerce")
+    bounded = frame.loc[closes <= pd.Timestamp(end_at)].copy().reset_index(drop=True)
+    return _build_tf_result(bounded, timeframe)
 
 
 def _numeric_values(rows: list[Mapping[str, Any]], path: tuple[str, ...]) -> list[float]:
@@ -545,6 +509,7 @@ def summarize_group(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "generation_count": len(rows),
         "symbol_count": len({str(row.get("symbol") or "") for row in rows}),
         "outcomes": dict(outcomes),
+        "structural_invalid_available_count": sum(fnum(row.get("structural_invalid")) is not None for row in rows),
         "median_initial_raw_zone_count": _median(rows, ("initial_ladder_features", "raw_zone_count_within_4pct")),
         "median_initial_cluster_count": _median(rows, ("initial_ladder_features", "cluster_count_within_4pct")),
         "median_overlap_excess_zone_count": _median(rows, ("initial_ladder_features", "overlap_excess_zone_count")),
@@ -574,12 +539,7 @@ def build_row(
     lane = amap(generation.get("current"))
     accepted_at = ts(lane.get("accepted_at"))
     if accepted_at is None:
-        return {
-            "symbol": symbol,
-            "cohort": cohort,
-            "generation_number": generation.get("generation_number"),
-            "error": "ACCEPTED_AT_MISSING",
-        }
+        return {"symbol": symbol, "cohort": cohort, "generation_number": generation.get("generation_number"), "error": "ACCEPTED_AT_MISSING"}
 
     canonical, canonical_frames, errors = fetch_snapshot(
         client,
@@ -623,21 +583,12 @@ def build_row(
 
     horizon_at = accepted_at + timedelta(hours=float(horizon_hours))
     future_frames: dict[str, pd.DataFrame] = {}
-    future_results: dict[str, dict[str, Any]] = {}
     for timeframe in CANONICAL_TIMEFRAMES:
         try:
-            frame = _fetch_as_of(client, symbol, timeframe, horizon_at, future=True)
-            future_frames[timeframe] = frame
-            future_results[timeframe] = _build_tf_result(frame, timeframe)
+            future_frames[timeframe] = _fetch_as_of(client, symbol, timeframe, horizon_at, future=True)
         except Exception as exc:
             errors.append({"timeframe": f"future:{timeframe}", "error": f"{type(exc).__name__}:{exc}"})
             future_frames[timeframe] = pd.DataFrame()
-            future_results[timeframe] = {
-                "available": False,
-                "timeframe": timeframe,
-                "zones": [],
-                "bar_count": 0,
-            }
 
     outcome = ordered_target4_vs_invalid(
         future_frames.get("5m", pd.DataFrame()),
@@ -656,8 +607,12 @@ def build_row(
         accepted_at=accepted_at,
         end_at=observation_end,
     )
+    bounded_future_results = {
+        timeframe: _bounded_result(frame, timeframe, observation_end)
+        for timeframe, frame in future_frames.items()
+    }
     emergent = posthoc_emergent_resistance(
-        future_results,
+        bounded_future_results,
         accepted_at=accepted_at,
         entry_reference=entry,
     )
@@ -694,6 +649,7 @@ def build_row(
         "closed_candle_only": True,
         "no_lookahead_for_initial_features": True,
         "future_data_used_posthoc_only": True,
+        "posthoc_features_bounded_to_observation_end": True,
     }
 
 
@@ -719,8 +675,7 @@ def build_report(source: Mapping[str, Any], *, horizon_hours: float) -> dict[str
         for generation in alist(source_row.get("generations")):
             if not isinstance(generation, Mapping):
                 continue
-            lane = amap(generation.get("current"))
-            if lane.get("acceptance_found") is not True:
+            if amap(generation.get("current")).get("acceptance_found") is not True:
                 continue
             rows.append(build_row(
                 client,
@@ -734,17 +689,14 @@ def build_report(source: Mapping[str, Any], *, horizon_hours: float) -> dict[str
     resolved = [row for row in rows if not row.get("error")]
     primary_rows = [row for row in resolved if row.get("cohort") == "PRIMARY"]
     control_rows = [row for row in resolved if row.get("cohort") == "CONTROL"]
-    by_outcome: dict[str, Any] = {}
     outcome_groups: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for row in resolved:
         outcome_groups[str(amap(row.get("outcome_proxy")).get("state") or "UNKNOWN")].append(row)
-    for state, group in sorted(outcome_groups.items()):
-        by_outcome[state] = summarize_group(group)
-
-    symbol_summary: dict[str, Any] = {}
-    for symbol in required:
-        group = [row for row in resolved if row.get("symbol") == symbol]
-        symbol_summary[symbol] = summarize_group(group)
+    by_outcome = {state: summarize_group(group) for state, group in sorted(outcome_groups.items())}
+    by_symbol = {
+        symbol: summarize_group([row for row in resolved if row.get("symbol") == symbol])
+        for symbol in required
+    }
 
     return {
         "model": MODEL,
@@ -768,6 +720,7 @@ def build_report(source: Mapping[str, Any], *, horizon_hours: float) -> dict[str
             "initial_features_use_future_outcome": False,
             "outcome_labels_used_for_posthoc_comparison_only": True,
             "emergent_resistance_is_posthoc_only": True,
+            "posthoc_features_bounded_to_target4_invalidation_or_horizon": True,
             "candidate_selection_uses_future_outcome": False,
             "ordered_outcome_is_canonical_tp1": False,
             "diagnostic_strong_strength_threshold": DIAGNOSTIC_STRONG_STRENGTH,
@@ -790,7 +743,7 @@ def build_report(source: Mapping[str, Any], *, horizon_hours: float) -> dict[str
             "primary": summarize_group(primary_rows),
             "control": summarize_group(control_rows),
             "by_outcome": by_outcome,
-            "by_symbol": symbol_summary,
+            "by_symbol": by_symbol,
             "fetch_error_count": sum(len(alist(row.get("fetch_errors"))) for row in rows),
             "row_error_count": sum(bool(row.get("error")) for row in rows),
         },
@@ -820,16 +773,19 @@ def print_compact(report: Mapping[str, Any]) -> None:
     for row in alist(report.get("rows")):
         if not isinstance(row, Mapping):
             continue
+        clearance = amap(row.get("initial_clearance"))
+        emergent = amap(row.get("emergent_resistance"))
         print("GENERATION=" + json.dumps({
             "symbol": row.get("symbol"),
             "cohort": row.get("cohort"),
             "generation_number": row.get("generation_number"),
             "accepted_at": row.get("accepted_at"),
             "entry_reference": row.get("entry_reference"),
+            "structural_invalid": row.get("structural_invalid"),
             "initial_ladder_features": row.get("initial_ladder_features"),
             "outcome_proxy": row.get("outcome_proxy"),
             "initial_clearance": {
-                key: amap(row.get("initial_clearance")).get(key)
+                key: clearance.get(key)
                 for key in (
                     "initial_zone_count",
                     "initial_cluster_count",
@@ -844,7 +800,7 @@ def print_compact(report: Mapping[str, Any]) -> None:
                 )
             },
             "emergent_resistance": {
-                key: amap(row.get("emergent_resistance")).get(key)
+                key: emergent.get(key)
                 for key in (
                     "emergent_zone_count_within_4pct",
                     "emergent_cluster_count_within_4pct",
@@ -864,11 +820,9 @@ def main() -> int:
     parser.add_argument("--horizon-hours", type=float, default=DEFAULT_HORIZON_HOURS)
     parser.add_argument("--json-out", type=Path, required=True)
     args = parser.parse_args()
-
     if args.horizon_hours <= 0 or args.horizon_hours > 72:
         raise SystemExit("HORIZON_HOURS_OUT_OF_RANGE")
-    source = load_r2(args.r2_report.resolve())
-    report = build_report(source, horizon_hours=float(args.horizon_hours))
+    report = build_report(load_r2(args.r2_report.resolve()), horizon_hours=float(args.horizon_hours))
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
     print(f"FULL_REPORT={args.json_out}")
