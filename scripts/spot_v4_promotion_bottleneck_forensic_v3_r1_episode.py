@@ -113,7 +113,11 @@ def coherent_tracker_anchors(
         if symbol in overrides:
             exact = [r for r in candidates if str(r.get("observation_id")) == overrides[symbol]]
             if len(exact) != 1:
-                result[symbol] = {"symbol": symbol, "error": "EXPLICIT_EPISODE_NOT_FOUND"}
+                result[symbol] = {
+                    "symbol": symbol,
+                    "error": "EXPLICIT_EPISODE_NOT_FOUND",
+                    "expected_observation_id": overrides[symbol],
+                }
             else:
                 result[symbol] = _anchor(exact[0], {
                     "method": "EXPLICIT_OBSERVATION_ID",
@@ -137,9 +141,12 @@ def coherent_tracker_anchors(
                         "observed_current_max_move": fnum(exact[0].get("max_forward_return_pct")),
                     })
                     continue
-                if len(exact) > 1:
-                    result[symbol] = {"symbol": symbol, "error": "FROZEN_OBSERVATION_ID_DUPLICATE"}
-                    continue
+                result[symbol] = {
+                    "symbol": symbol,
+                    "error": "FROZEN_OBSERVATION_ID_DUPLICATE" if len(exact) > 1 else "FROZEN_OBSERVATION_ID_NOT_FOUND",
+                    "expected_observation_id": frozen_observation_id,
+                }
+                continue
 
             expected = float(frozen["max_move"])
             scored = []
