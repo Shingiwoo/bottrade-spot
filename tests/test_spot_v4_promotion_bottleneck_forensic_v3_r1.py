@@ -98,3 +98,73 @@ def test_parse_episode_ids_rejects_bad_token() -> None:
         assert str(exc) == "EPISODE_ID_INVALID:TUTUSDT"
     else:
         raise AssertionError("RuntimeError expected")
+
+
+def test_repair_report_caps_primary_evidence_at_first_4() -> None:
+    class Base:
+        @staticmethod
+        def candidate_before_first_4(candidate, first_4):
+            left, right = EPISODE.ts(candidate), EPISODE.ts(first_4)
+            return left is not None and right is not None and left <= right
+
+        @staticmethod
+        def _component_counts(generations, lane):
+            total = sum(bool((g.get(lane) or {}).get("trigger_attribution")) for g in generations)
+            return {"attributed_generations": total, "formula_mismatch_count": 0, "components": {}}
+
+    first_4 = "2026-08-06T04:22:00Z"
+
+    def generation(n: int, trigger: str, accepted: str):
+        lane = {
+            "acceptance_found": True,
+            "accepted_at": accepted,
+            "counterfactual_ready": False,
+            "trigger_attribution": {
+                "higher_low": {"pass": True},
+                "acceptance": {"pass": True},
+                "volume_accel": {"pass": False},
+                "chase": {"pass": True},
+            },
+            "blockers": ["TRIGGER_CONFIRMATION_REQUIRED"],
+        }
+        return {
+            "generation_number": n,
+            "original_trigger_at": trigger,
+            "current": dict(lane),
+            "dynamic_hl": dict(lane),
+        }
+
+    raw = {
+        "model": "BASE_V3",
+        "symbols": [{
+            "symbol": "TUTUSDT",
+            "observation_id": "TUTUSDT:20260805T2200Z",
+            "episode_fields_from_single_observation": True,
+            "first_4pct_at": first_4,
+            "selection": {"delta": 0.038968, "tolerance": 1.0},
+            "generations": [
+                generation(1, "2026-08-05T22:30:00Z", "2026-08-05T22:45:00Z"),
+                generation(2, "2026-08-05T23:30:00Z", "2026-08-05T23:45:00Z"),
+                generation(3, "2026-08-06T00:30:00Z", "2026-08-06T00:45:00Z"),
+                generation(4, "2026-08-06T01:30:00Z", "2026-08-06T01:45:00Z"),
+                generation(5, "2026-08-06T03:30:00Z", "2026-08-06T04:30:00Z"),
+                generation(6, "2026-08-06T05:30:00Z", "2026-08-06T05:45:00Z"),
+            ],
+        }],
+        "frame_errors": [],
+    }
+    repaired = REPAIR.repair_report(
+        raw,
+        base=Base,
+        episode=EPISODE,
+        model="R1",
+        schema_version="1.0.0",
+        integrity_version="TEST_R1",
+    )
+    tut = repaired["symbols"][0]
+    assert tut["generation_before_4_count"] == 5
+    assert tut["current_acceptance_before_4_count"] == 4
+    assert tut["dynamic_hl_acceptance_before_4_count"] == 4
+    assert tut["cohort_integrity"]["generation_count_match"] is True
+    assert tut["cohort_integrity"]["passed"] is True
+    assert tut["generations"][-1]["current"]["blockers"] == ["POST_FIRST_4_ACCEPTANCE_EXCLUDED_R1"]
