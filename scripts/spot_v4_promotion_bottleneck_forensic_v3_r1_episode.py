@@ -13,7 +13,11 @@ CONTROLS = ("ACEUSDT", "EDENUSDT", "GPSUSDT", "ONGUSDT", "OPNUSDT")
 DEFAULT_SYMBOLS = PRIMARY + CONTROLS
 DEFAULT_TOLERANCE = 1.0
 FROZEN = {
-    "TUTUSDT": {"max_move": 11.10, "pre4_generations": 5},
+    "TUTUSDT": {
+        "observation_id": "TUTUSDT:20260805T2200Z",
+        "max_move": 11.10,
+        "pre4_generations": 5,
+    },
     "REDUSDT": {"max_move": 28.36, "pre4_generations": 5},
     "LAUSDT": {"max_move": 18.16, "pre4_generations": 12},
     "XAIUSDT": {"max_move": 6.01, "pre4_generations": 9},
@@ -105,16 +109,38 @@ def coherent_tracker_anchors(
         candidates = grouped.get(symbol) or []
         if not candidates:
             continue
+
         if symbol in overrides:
             exact = [r for r in candidates if str(r.get("observation_id")) == overrides[symbol]]
             if len(exact) != 1:
                 result[symbol] = {"symbol": symbol, "error": "EXPLICIT_EPISODE_NOT_FOUND"}
             else:
-                result[symbol] = _anchor(exact[0], {"method": "EXPLICIT_OBSERVATION_ID", "identity_only": True})
+                result[symbol] = _anchor(exact[0], {
+                    "method": "EXPLICIT_OBSERVATION_ID",
+                    "identity_only": True,
+                    "identity_match": True,
+                })
             continue
 
         frozen = FROZEN.get(symbol)
         if frozen:
+            frozen_observation_id = str(frozen.get("observation_id") or "")
+            if frozen_observation_id:
+                exact = [r for r in candidates if str(r.get("observation_id")) == frozen_observation_id]
+                if len(exact) == 1:
+                    result[symbol] = _anchor(exact[0], {
+                        "method": "FROZEN_PRIMARY_OBSERVATION_ID",
+                        "identity_only": True,
+                        "identity_match": True,
+                        "expected_observation_id": frozen_observation_id,
+                        "expected_historical_max_move": float(frozen["max_move"]),
+                        "observed_current_max_move": fnum(exact[0].get("max_forward_return_pct")),
+                    })
+                    continue
+                if len(exact) > 1:
+                    result[symbol] = {"symbol": symbol, "error": "FROZEN_OBSERVATION_ID_DUPLICATE"}
+                    continue
+
             expected = float(frozen["max_move"])
             scored = []
             for row in candidates:
@@ -124,21 +150,22 @@ def coherent_tracker_anchors(
                     continue
                 scored.append((abs(move - expected), checkpoint, row))
             scored.sort(key=lambda x: (x[0], x[1]))
-            if not scored or scored[0][0] > tolerance:
+            if not scored:
                 result[symbol] = {
                     "symbol": symbol,
                     "error": "FROZEN_EPISODE_FINGERPRINT_NOT_FOUND",
                     "expected_max_move": expected,
-                    "nearest_delta": scored[0][0] if scored else None,
+                    "nearest_delta": None,
                 }
                 continue
-            if len(scored) > 1 and abs(scored[0][0] - scored[1][0]) <= 1e-9:
-                result[symbol] = {"symbol": symbol, "error": "FROZEN_EPISODE_FINGERPRINT_AMBIGUOUS"}
-                continue
+
             delta, _checkpoint, selected = scored[0]
+            ambiguous = len(scored) > 1 and abs(scored[0][0] - scored[1][0]) <= 1e-9
             result[symbol] = _anchor(selected, {
                 "method": "FROZEN_PRIMARY_OUTCOME_FINGERPRINT",
                 "identity_only": True,
+                "identity_match": bool(delta <= tolerance and not ambiguous),
+                "fingerprint_ambiguous": ambiguous,
                 "expected_max_move": expected,
                 "observed_max_move": fnum(selected.get("max_forward_return_pct")),
                 "delta": round(delta, 6),
@@ -153,5 +180,6 @@ def coherent_tracker_anchors(
             result[symbol] = _anchor(completed[-1], {
                 "method": "LATEST_COHERENT_CONTROL_OBSERVATION",
                 "identity_only": True,
+                "identity_match": True,
             })
     return result
