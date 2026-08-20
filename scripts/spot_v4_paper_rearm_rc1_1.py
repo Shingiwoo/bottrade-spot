@@ -40,6 +40,7 @@ def _load(path: Path, name: str):
 
 BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
 from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
+from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
 
 if BASE.VERSION != STRATEGY_VERSION:
     raise RuntimeError(f"STRATEGY_VERSION_DRIFT:{BASE.VERSION}!={STRATEGY_VERSION}")
@@ -66,7 +67,7 @@ def patch_live_module(live: Any) -> None:
         ).text
 
     def send_stage_events(events):
-        return PRESENTATION.deliver_stage_events(
+        return DELIVERY_QUEUE.deliver_stage_events(
             events,
             runtime_root=_runtime_root(),
             signal_id_factory=BASE.signal_id,
@@ -84,6 +85,8 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "presentation_version": PRESENTATION.PRESENTATION_VERSION,
         "strict_firewall_version": PRESENTATION.STRICT_FIREWALL_VERSION,
         "runtime_presentation_patch": PRESENTATION.RUNTIME_PRESENTATION_PATCH,
+        "lossless_delivery_queue": DELIVERY_QUEUE.MODEL,
+        "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
     })
     out["telegram"] = telegram
     out["strategy_version"] = STRATEGY_VERSION
@@ -91,6 +94,7 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
     out["telegram_presentation_contract"] = PRESENTATION.PRESENTATION_CONTRACT
     out["telegram_presentation_version"] = PRESENTATION.PRESENTATION_VERSION
     out["telegram_strict_firewall_version"] = PRESENTATION.STRICT_FIREWALL_VERSION
+    out["telegram_delivery_queue"] = DELIVERY_QUEUE.MODEL
     live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
     return out
 
