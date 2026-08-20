@@ -49,7 +49,7 @@ def test_rc1_1_is_presentation_patch_not_strategy_version_change():
     assert str(mod.DEFAULT_RUNTIME_ROOT) == "/home/coin_screener_v4_0_0_rc1_1"
 
 
-def test_rc1_1_patch_replaces_debug_formatter_and_delivery_only(monkeypatch):
+def test_rc1_1_patch_replaces_debug_formatter_and_routes_delivery_through_lossless_queue(monkeypatch):
     mod = load_script()
     live = fake_live()
     monkeypatch.setattr(mod, "_ORIGINAL_PATCH_LIVE_MODULE", lambda target: None)
@@ -66,9 +66,16 @@ def test_rc1_1_patch_replaces_debug_formatter_and_delivery_only(monkeypatch):
     })
     captured = {}
     monkeypatch.setattr(
-        mod.PRESENTATION,
+        mod.DELIVERY_QUEUE,
         "deliver_stage_events",
-        lambda events, **kwargs: (captured.update(kwargs) or {"sent": 1, "presentation_contract": mod.PRESENTATION.PRESENTATION_CONTRACT}),
+        lambda events, **kwargs: (
+            captured.update(kwargs)
+            or {
+                "sent": 1,
+                "queue_model": mod.DELIVERY_QUEUE.MODEL,
+                "presentation_contract": mod.PRESENTATION.PRESENTATION_CONTRACT,
+            }
+        ),
     )
     mod.patch_live_module(live)
     text = live._format_alert({"state": "V4_ARMED", "symbol": "TUTUSDT", "generation_id": "GEN-2"})
@@ -77,6 +84,7 @@ def test_rc1_1_patch_replaces_debug_formatter_and_delivery_only(monkeypatch):
     assert "Generation:" not in text
     result = live.send_stage_events([{"state": "V4_ARMED", "symbol": "TUTUSDT"}])
     assert result["sent"] == 1
+    assert result["queue_model"] == mod.DELIVERY_QUEUE.MODEL
     assert captured["signal_id_factory"] is mod.BASE.signal_id
 
 
