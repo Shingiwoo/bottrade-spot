@@ -3,11 +3,10 @@ from __future__ import annotations
 
 """Operational RC1.1 wrapper for the active SPOT V4 paper engine.
 
-Strategy/qualification semantics remain 4.0.0-rc1-paper.  RC1.1 keeps the
-approved Telegram presentation/lossless delivery contract and applies a
-performance-only live hot-path adapter: historical ordered outcome replay is
-not executed during generation qualification because paper outcomes are owned
-by the post-qualification freeze/settlement lifecycle.
+Strategy/qualification semantics remain 4.0.0-rc1-paper. RC1.1 keeps the
+approved Telegram presentation/lossless delivery contract, applies the
+performance-only outcome-replay bypass, and may attach the Phase-C incremental
+generation observer. Full replay remains the sole qualification/output owner.
 """
 
 import importlib.util
@@ -23,9 +22,6 @@ DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 ROOT = Path(__file__).resolve().parents[1]
 BASE_PATH = ROOT / "scripts" / "spot_v4_paper_rearm_rc1.py"
 
-# Direct execution sets sys.path[0] to <app>/scripts, not <app>.  RC1.1 must be
-# self-contained inside the frozen app snapshot, so bootstrap the package root
-# explicitly before importing screener_v33.  Do not rely on pytest/cwd/PYTHONPATH.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -41,6 +37,7 @@ def _load(path: Path, name: str):
 
 
 BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
+from screener_v33.spot_v4 import incremental_generation_shadow as INCREMENTAL_SHADOW  # noqa: E402
 from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH  # noqa: E402
 from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
 from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
@@ -54,7 +51,12 @@ _ORIGINAL_NORMALIZE_STATUS = BASE.normalize_status
 
 
 def _runtime_root() -> Path:
-    return Path(os.environ.get("SPOT_V4_RUNTIME_ROOT", str(DEFAULT_RUNTIME_ROOT))).absolute()
+    return Path(
+        os.environ.get(
+            "SPOT_V4_RUNTIME_ROOT",
+            str(DEFAULT_RUNTIME_ROOT),
+        )
+    ).absolute()
 
 
 def patch_live_module(live: Any) -> None:
@@ -80,22 +82,41 @@ def patch_live_module(live: Any) -> None:
     live._format_alert = format_alert
     live.send_stage_events = send_stage_events
 
+    # Install last so the observer sees the final RC1.1 feed/qualification path.
+    # It is research-only and fail-open; full replay remains output owner.
+    INCREMENTAL_SHADOW.install(live)
 
-def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -> dict[str, Any]:
-    out = _ORIGINAL_NORMALIZE_STATUS(live, status, runtime_root)
+
+def normalize_status(
+    live: Any,
+    status: Mapping[str, Any],
+    runtime_root: Path,
+) -> dict[str, Any]:
+    out = _ORIGINAL_NORMALIZE_STATUS(
+        live,
+        status,
+        runtime_root,
+    )
     telegram = dict(out.get("telegram") or {})
-    telegram.update({
-        "presentation_contract": PRESENTATION.PRESENTATION_CONTRACT,
-        "presentation_version": PRESENTATION.PRESENTATION_VERSION,
-        "strict_firewall_version": PRESENTATION.STRICT_FIREWALL_VERSION,
-        "runtime_presentation_patch": PRESENTATION.RUNTIME_PRESENTATION_PATCH,
-        "lossless_delivery_queue": DELIVERY_QUEUE.MODEL,
-        "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
-    })
+    telegram.update(
+        {
+            "presentation_contract": PRESENTATION.PRESENTATION_CONTRACT,
+            "presentation_version": PRESENTATION.PRESENTATION_VERSION,
+            "strict_firewall_version": PRESENTATION.STRICT_FIREWALL_VERSION,
+            "runtime_presentation_patch": PRESENTATION.RUNTIME_PRESENTATION_PATCH,
+            "lossless_delivery_queue": DELIVERY_QUEUE.MODEL,
+            "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
+        }
+    )
     out["telegram"] = telegram
+
     performance = dict(out.get("performance") or {})
     performance["live_hot_path"] = LIVE_HOT_PATH.status_payload()
+    performance["incremental_generation_shadow"] = (
+        INCREMENTAL_SHADOW.status_payload(live)
+    )
     out["performance"] = performance
+
     out["strategy_version"] = STRATEGY_VERSION
     out["runtime_patch_version"] = RUNTIME_PATCH_VERSION
     out["telegram_presentation_contract"] = PRESENTATION.PRESENTATION_CONTRACT
@@ -103,19 +124,24 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
     out["telegram_strict_firewall_version"] = PRESENTATION.STRICT_FIREWALL_VERSION
     out["telegram_delivery_queue"] = DELIVERY_QUEUE.MODEL
     out["live_hot_path_outcome_replay"] = LIVE_HOT_PATH.MODEL
-    live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
+    out["incremental_generation_shadow_model"] = INCREMENTAL_SHADOW.MODEL
+    live.atomic_json(
+        runtime_root / "paper" / "stream_status.json",
+        out,
+    )
     return out
 
 
-# Patch names in the imported module.  BASE.run_cycle/load_live_engine resolve
-# these globals at call time, so no qualification implementation is forked.
 BASE.patch_live_module = patch_live_module
 BASE.normalize_status = normalize_status
 BASE.DEFAULT_RUNTIME_ROOT = DEFAULT_RUNTIME_ROOT
 
 
 def main() -> int:
-    os.environ.setdefault("SPOT_V4_RUNTIME_ROOT", str(DEFAULT_RUNTIME_ROOT))
+    os.environ.setdefault(
+        "SPOT_V4_RUNTIME_ROOT",
+        str(DEFAULT_RUNTIME_ROOT),
+    )
     rc = BASE.main()
     return int(rc)
 
