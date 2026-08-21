@@ -38,6 +38,20 @@ def deferred_outcome_marker() -> dict[str, Any]:
     }
 
 
+def assert_result_contract(result: Mapping[str, Any]) -> None:
+    """Fail closed if a READY result somehow consumes a historical outcome."""
+
+    if not bool(result.get("strategy_ready_executable_shadow")):
+        return
+    ordered = result.get("ordered_tp1_replay")
+    if not isinstance(ordered, Mapping):
+        raise RuntimeError("LIVE_READY_OUTCOME_DEFERRED_MARKER_REQUIRED")
+    if str(ordered.get("state") or "") != DEFERRED_STATE:
+        raise RuntimeError("LIVE_READY_OUTCOME_REPLAY_NOT_DEFERRED")
+    if bool(ordered.get("outcome_used_for_qualification")):
+        raise RuntimeError("LIVE_READY_OUTCOME_USED_FOR_QUALIFICATION")
+
+
 def install(live: Any) -> None:
     """Patch the live-loaded R4 evaluator without changing its qualification math.
 
@@ -76,7 +90,10 @@ def install(live: Any) -> None:
 
         v3.ordered_replay = defer_ordered_replay
         try:
-            return original_evaluate(*args, **kwargs)
+            result = original_evaluate(*args, **kwargs)
+            if isinstance(result, Mapping):
+                assert_result_contract(result)
+            return result
         finally:
             # Never leave the historical helper patched after one live call.
             v3.ordered_replay = active_ordered_replay
@@ -99,17 +116,3 @@ def status_payload() -> dict[str, Any]:
         "smc_policy_changed": False,
         "anti_chase_policy_changed": False,
     }
-
-
-def assert_result_contract(result: Mapping[str, Any]) -> None:
-    """Fail closed if a READY result somehow consumes a historical outcome."""
-
-    if not bool(result.get("strategy_ready_executable_shadow")):
-        return
-    ordered = result.get("ordered_tp1_replay")
-    if not isinstance(ordered, Mapping):
-        raise RuntimeError("LIVE_READY_OUTCOME_DEFERRED_MARKER_REQUIRED")
-    if str(ordered.get("state") or "") != DEFERRED_STATE:
-        raise RuntimeError("LIVE_READY_OUTCOME_REPLAY_NOT_DEFERRED")
-    if bool(ordered.get("outcome_used_for_qualification")):
-        raise RuntimeError("LIVE_READY_OUTCOME_USED_FOR_QUALIFICATION")
