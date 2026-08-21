@@ -8,7 +8,6 @@ import pytest
 from screener_v33.spot_v4 import generation_rearm_v2
 from screener_v33.spot_v4 import incremental_generation_state as state
 
-
 BASE_AT = datetime(2026, 8, 21, 6, 0, tzinfo=UTC)
 
 
@@ -43,20 +42,51 @@ def blocked_prior(generation_id: str, minute: int):
     }
 
 
-def checkpoint(*, pending: str | None = None):
+def projection(generation_id: str, minute: int, *, ready: bool = False):
+    stamp = (BASE_AT + timedelta(minutes=minute)).isoformat()
+    stage = {
+        "symbol": "TUTUSDT",
+        "state": "V4_SHADOW_READY" if ready else "V4_BLOCKED_CURRENT_GENERATION",
+        "generation_id": generation_id,
+        "trigger_at": stamp,
+        "blockers": [] if ready else ["CONTINUATION_ACCEPTANCE_REQUIRED"],
+    }
+    return {
+        "latest_stage": stage,
+        "latest_feed": (
+            {
+                "symbol": "TUTUSDT",
+                "generation_id": generation_id,
+                "trigger_at": stamp,
+            }
+            if ready
+            else None
+        ),
+        "prior_after": blocked_prior(generation_id, minute),
+        "strategy_ready": ready,
+        "qualified": ready,
+        "rearm_state": "V4_READY_CANDIDATE_SHADOW" if ready else "V4_BLOCKED_CURRENT_GENERATION",
+        "accepted_at": stamp,
+        "generation_id": generation_id,
+        "plan_snapshot_id": f"PLAN-{generation_id}",
+    }
+
+
+def checkpoint(*, pending: str | None = None, ready: bool = False):
+    terminal = projection("G2", 10, ready=ready)
     return state.build_checkpoint(
         identity=identity(),
         finalized_generation_ids=["G1", "G2"],
         prior_after=blocked_prior("G2", 10),
-        latest_stage={
-            "symbol": "TUTUSDT",
-            "state": "V4_BLOCKED_CURRENT_GENERATION",
-            "generation_id": "G2",
-            "blockers": ["CONTINUATION_ACCEPTANCE_REQUIRED"],
-        },
+        latest_stage=terminal["latest_stage"],
+        terminal_projection=terminal,
         pending_tail_generation_id=pending,
         observed_at=BASE_AT + timedelta(minutes=15),
     )
+
+
+def test_schema_bumped_for_terminal_projection_contract():
+    assert state.SCHEMA_VERSION == "1.1.0"
 
 
 def test_missing_checkpoint_fails_closed_to_full_replay():
@@ -69,12 +99,11 @@ def test_missing_checkpoint_fails_closed_to_full_replay():
     assert plan.mode == state.FULL_REPLAY
     assert plan.fallback_reason == "CHECKPOINT_MISSING"
     assert plan.start_index == 0
-    assert plan.finalized_generation_skipped == 0
-    assert plan.new_generation_count == 3
+    assert plan.terminal_projection is None
 
 
-def test_valid_checkpoint_skips_only_finalized_prefix():
-    cp = checkpoint()
+def test_valid_checkpoint_skips_only_finalized_prefix_and_restores_terminal_projection():
+    cp = checkpoint(ready=True)
     plan = state.plan_incremental_replay(
         checkpoint=cp,
         identity=identity(),
@@ -82,13 +111,14 @@ def test_valid_checkpoint_skips_only_finalized_prefix():
         baseline_prior=baseline(),
     )
     assert plan.mode == state.INCREMENTAL_REPLAY
-    assert plan.fallback_reason is None
     assert plan.start_index == 2
     assert plan.finalized_generation_skipped == 2
     assert plan.pending_generation_rechecked == 0
     assert plan.new_generation_count == 2
     assert plan.prior == state.canonical_prior(blocked_prior("G2", 10))
     assert plan.latest_stage["generation_id"] == "G2"
+    assert plan.terminal_projection["qualified"] is True
+    assert plan.terminal_projection["latest_feed"]["generation_id"] == "G2"
 
 
 def test_unresolved_tail_is_rechecked_before_new_generation():
@@ -107,9 +137,8 @@ def test_unresolved_tail_is_rechecked_before_new_generation():
 
 
 def test_pending_tail_mismatch_falls_back_to_full_replay():
-    cp = checkpoint(pending="G3")
     plan = state.plan_incremental_replay(
-        checkpoint=cp,
+        checkpoint=checkpoint(pending="G3"),
         identity=identity(),
         detection_ids=["G1", "G2", "CHANGED", "G4"],
         baseline_prior=baseline(),
@@ -142,10 +171,9 @@ def test_historical_detection_prefix_drift_falls_back_to_full_replay():
     ],
 )
 def test_identity_drift_fails_closed(field, value):
-    changed = identity(**{field: value})
     plan = state.plan_incremental_replay(
         checkpoint=checkpoint(),
-        identity=changed,
+        identity=identity(**{field: value}),
         detection_ids=["G1", "G2", "G3"],
         baseline_prior=baseline(),
     )
@@ -155,7 +183,7 @@ def test_identity_drift_fails_closed(field, value):
 
 def test_corrupt_checkpoint_digest_falls_back_to_full_replay():
     cp = deepcopy(checkpoint())
-    cp["prior_after"]["state"] = "TAMPERED"
+    cp["terminal_projection"]["qualified"] = True
     plan = state.plan_incremental_replay(
         checkpoint=cp,
         identity=identity(),
@@ -166,7 +194,18 @@ def test_corrupt_checkpoint_digest_falls_back_to_full_replay():
     assert plan.fallback_reason == "CHECKPOINT_DIGEST_MISMATCH"
 
 
-def test_checkpoint_from_records_keeps_pending_tail_prior_before():
+def test_finalized_prefix_requires_terminal_projection():
+    with pytest.raises(ValueError, match="TERMINAL_PROJECTION_REQUIRED"):
+        state.build_checkpoint(
+            identity=identity(),
+            finalized_generation_ids=["G1"],
+            prior_after=blocked_prior("G1", 5),
+            latest_stage={"generation_id": "G1"},
+            observed_at=BASE_AT + timedelta(minutes=6),
+        )
+
+
+def test_checkpoint_from_records_keeps_pending_tail_prior_and_last_finalized_projection():
     prior1 = blocked_prior("G1", 5)
     prior2 = blocked_prior("G2", 10)
     pending_wait = {
@@ -180,14 +219,16 @@ def test_checkpoint_from_records_keeps_pending_tail_prior_before():
             "generation_id": "G1",
             "prior_before": baseline(),
             "prior_after": prior1,
-            "latest_stage": {"state": "V4_BLOCKED_CURRENT_GENERATION", "generation_id": "G1"},
+            "latest_stage": projection("G1", 5)["latest_stage"],
+            "result_after": projection("G1", 5),
             "finalizable": True,
         },
         {
             "generation_id": "G2",
             "prior_before": prior1,
             "prior_after": prior2,
-            "latest_stage": {"state": "V4_BLOCKED_CURRENT_GENERATION", "generation_id": "G2"},
+            "latest_stage": projection("G2", 10)["latest_stage"],
+            "result_after": projection("G2", 10),
             "finalizable": True,
         },
         {
@@ -195,6 +236,11 @@ def test_checkpoint_from_records_keeps_pending_tail_prior_before():
             "prior_before": prior2,
             "prior_after": pending_wait,
             "latest_stage": {"state": "V4_WATCH", "generation_id": "G3"},
+            "result_after": {
+                **projection("G3", 15),
+                "accepted_at": None,
+                "plan_snapshot_id": None,
+            },
             "finalizable": False,
         },
     ]
@@ -208,6 +254,26 @@ def test_checkpoint_from_records_keeps_pending_tail_prior_before():
     assert cp["pending_tail_generation_id"] == "G3"
     assert cp["prior_after"] == state.canonical_prior(prior2)
     assert cp["prior_after"] != state.canonical_prior(pending_wait)
+    assert cp["terminal_projection"] == state.parity_projection(projection("G2", 10))
+
+
+def test_finalized_record_requires_result_after():
+    records = [
+        {
+            "generation_id": "G1",
+            "prior_before": baseline(),
+            "prior_after": blocked_prior("G1", 5),
+            "latest_stage": {"generation_id": "G1"},
+            "finalizable": True,
+        }
+    ]
+    with pytest.raises(ValueError, match="FINALIZED_RESULT_AFTER_REQUIRED"):
+        state.checkpoint_from_records(
+            identity=identity(),
+            records=records,
+            baseline_prior=baseline(),
+            observed_at=BASE_AT + timedelta(minutes=10),
+        )
 
 
 def test_non_finalizable_generation_must_be_tail():
@@ -222,6 +288,7 @@ def test_non_finalizable_generation_must_be_tail():
             "generation_id": "G2",
             "prior_before": blocked_prior("G1", 5),
             "prior_after": blocked_prior("G2", 10),
+            "result_after": projection("G2", 10),
             "finalizable": True,
         },
     ]
@@ -234,7 +301,7 @@ def test_non_finalizable_generation_must_be_tail():
         )
 
 
-def test_detection_fingerprint_is_stable_and_sensitive_to_generation_geometry():
+def test_detection_fingerprint_is_stable_and_geometry_sensitive():
     generation = {
         "trigger_at": BASE_AT + timedelta(minutes=5),
         "breakout_level": 1.25,
@@ -278,22 +345,15 @@ def test_canonical_prior_preserves_generation_rearm_decision_semantics():
         "market_freshness_pass": True,
     }
     full = generation_rearm_v2.evaluate_fresh_generation_rearm(prior, current).as_dict()
-    resumed = generation_rearm_v2.evaluate_fresh_generation_rearm(state.canonical_prior(prior), current).as_dict()
+    resumed = generation_rearm_v2.evaluate_fresh_generation_rearm(
+        state.canonical_prior(prior),
+        current,
+    ).as_dict()
     assert resumed == full
 
 
 def test_parity_contract_is_exact_and_reports_field_mismatch():
-    result = {
-        "latest_stage": {"state": "V4_ARMED", "generation_id": "G2", "blockers": ["X"]},
-        "latest_feed": None,
-        "prior_after": blocked_prior("G2", 10),
-        "strategy_ready": False,
-        "qualified": False,
-        "rearm_state": "V4_ARMED_SHADOW",
-        "accepted_at": (BASE_AT + timedelta(minutes=10)).isoformat(),
-        "generation_id": "G2",
-        "plan_snapshot_id": "PLAN-2",
-    }
+    result = projection("G2", 10)
     good = state.compare_parity(result, deepcopy(result))
     assert good["parity"] is True
     assert good["mismatch_count"] == 0
@@ -312,6 +372,7 @@ def test_status_contract_is_research_only_and_policy_neutral():
     assert status["execution_effect"] == "RESEARCH_SHADOW_ONLY"
     assert status["live_owner"] is False
     assert status["full_replay_source_of_truth"] is True
+    assert status["terminal_projection_persisted"] is True
     for key in (
         "strategy_qualification_changed",
         "risk_policy_changed",

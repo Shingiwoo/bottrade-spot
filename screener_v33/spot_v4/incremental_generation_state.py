@@ -2,10 +2,9 @@ from __future__ import annotations
 
 """Parity-first checkpoint contract for incremental SPOT V4 generation replay.
 
-This module does not own live qualification and does not mutate production state.
-It defines the minimum persisted state needed to resume a generation lineage
-without replaying an already-finalized prefix, while failing closed to full
-replay whenever lineage identity or the detected-generation prefix drifts.
+Research-only. Full replay remains source of truth. V1.1 persists the terminal
+parity projection of the finalized prefix so an incremental resume can reproduce
+exact output even when no new generation is processed after the checkpoint.
 """
 
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ import json
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_INCREMENTAL_GENERATION_STATE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "RESEARCH_SHADOW_ONLY"
 MODE = "PARITY_FIRST"
 STRATEGY_VERSION = "4.0.0-rc1-paper"
@@ -68,7 +67,10 @@ def _ts(value: Any) -> str | None:
 
 def _canonical(value: Any) -> Any:
     if isinstance(value, Mapping):
-        return {str(key): _canonical(item) for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))}
+        return {
+            str(key): _canonical(item)
+            for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))
+        }
     if isinstance(value, (list, tuple)):
         return [_canonical(item) for item in value]
     if isinstance(value, datetime):
@@ -77,7 +79,12 @@ def _canonical(value: Any) -> Any:
 
 
 def _digest(value: Any) -> str:
-    raw = json.dumps(_canonical(value), sort_keys=True, separators=(",", ":"), default=str)
+    raw = json.dumps(
+        _canonical(value),
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -91,9 +98,16 @@ def canonical_prior(prior: Mapping[str, Any]) -> dict[str, Any]:
         if key in {"blocked_at", "observed_at", "evaluated_at", "trigger_at"}:
             value = _ts(value)
         elif key in {"blockers", "safety_blockers"}:
-            value = [str(item) for item in value] if isinstance(value, (list, tuple, set, frozenset)) else ([str(value)] if value else [])
+            if isinstance(value, (list, tuple, set, frozenset)):
+                value = [str(item) for item in value]
+            else:
+                value = [str(value)] if value else []
         out[key] = value
     return out
+
+
+def parity_projection(result: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: _canonical(result.get(key)) for key in PARITY_KEYS}
 
 
 def make_identity(
@@ -135,13 +149,21 @@ def detection_fingerprint(*, lineage_id: str, generation: Mapping[str, Any]) -> 
     trigger_at = _ts(generation.get("trigger_at"))
     if trigger_at is None:
         raise ValueError("GENERATION_TRIGGER_AT_REQUIRED")
-    higher_low = generation.get("higher_low") if isinstance(generation.get("higher_low"), Mapping) else {}
+    higher_low = (
+        generation.get("higher_low")
+        if isinstance(generation.get("higher_low"), Mapping)
+        else {}
+    )
     payload = {
         "lineage_id": str(lineage_id),
         "trigger_at": trigger_at,
         "breakout_level": generation.get("breakout_level"),
         "structural_pivot": higher_low.get("price"),
-        "event": str(generation.get("event") or generation.get("trigger_type") or "STRUCTURE_TRIGGER"),
+        "event": str(
+            generation.get("event")
+            or generation.get("trigger_type")
+            or "STRUCTURE_TRIGGER"
+        ),
     }
     return "IG-" + _digest(payload)[:24]
 
@@ -158,6 +180,7 @@ def build_checkpoint(
     finalized_generation_ids: Iterable[str],
     prior_after: Mapping[str, Any],
     latest_stage: Mapping[str, Any] | None,
+    terminal_projection: Mapping[str, Any] | None = None,
     pending_tail_generation_id: str | None = None,
     observed_at: Any,
 ) -> dict[str, Any]:
@@ -170,6 +193,13 @@ def build_checkpoint(
     stamp = _ts(observed_at)
     if stamp is None:
         raise ValueError("OBSERVED_AT_REQUIRED")
+    if ids and not isinstance(terminal_projection, Mapping):
+        raise ValueError("TERMINAL_PROJECTION_REQUIRED_FOR_FINALIZED_PREFIX")
+    terminal = (
+        parity_projection(terminal_projection)
+        if isinstance(terminal_projection, Mapping)
+        else None
+    )
     payload: dict[str, Any] = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -179,7 +209,12 @@ def build_checkpoint(
         "finalized_generation_ids": ids,
         "finalized_prefix_digest": _digest(ids),
         "prior_after": canonical_prior(prior_after),
-        "latest_stage": _canonical(dict(latest_stage)) if isinstance(latest_stage, Mapping) else None,
+        "latest_stage": (
+            _canonical(dict(latest_stage))
+            if isinstance(latest_stage, Mapping)
+            else None
+        ),
+        "terminal_projection": terminal,
         "pending_tail_generation_id": pending,
         "observed_at": stamp,
     }
@@ -187,7 +222,10 @@ def build_checkpoint(
     return payload
 
 
-def validate_checkpoint(checkpoint: Mapping[str, Any], identity: Mapping[str, Any]) -> tuple[bool, str]:
+def validate_checkpoint(
+    checkpoint: Mapping[str, Any],
+    identity: Mapping[str, Any],
+) -> tuple[bool, str]:
     if checkpoint.get("model") != MODEL:
         return False, "CHECKPOINT_MODEL_MISMATCH"
     if checkpoint.get("schema_version") != SCHEMA_VERSION:
@@ -198,18 +236,34 @@ def validate_checkpoint(checkpoint: Mapping[str, Any], identity: Mapping[str, An
         return False, "CHECKPOINT_MODE_MISMATCH"
     if _canonical(checkpoint.get("identity")) != _canonical(dict(identity)):
         return False, "CHECKPOINT_IDENTITY_MISMATCH"
+
     ids = checkpoint.get("finalized_generation_ids")
-    if not isinstance(ids, list) or any(not isinstance(item, str) or not item for item in ids):
+    if not isinstance(ids, list) or any(
+        not isinstance(item, str) or not item for item in ids
+    ):
         return False, "CHECKPOINT_FINALIZED_IDS_INVALID"
     if len(ids) != len(set(ids)):
         return False, "CHECKPOINT_FINALIZED_IDS_NOT_UNIQUE"
     if checkpoint.get("finalized_prefix_digest") != _digest(ids):
         return False, "CHECKPOINT_PREFIX_DIGEST_MISMATCH"
+
     prior = checkpoint.get("prior_after")
     if not isinstance(prior, Mapping):
         return False, "CHECKPOINT_PRIOR_MISSING"
+
+    terminal = checkpoint.get("terminal_projection")
+    if ids:
+        if not isinstance(terminal, Mapping):
+            return False, "CHECKPOINT_TERMINAL_PROJECTION_MISSING"
+        if any(key not in terminal for key in PARITY_KEYS):
+            return False, "CHECKPOINT_TERMINAL_PROJECTION_INCOMPLETE"
+    elif terminal not in (None, {}) and not isinstance(terminal, Mapping):
+        return False, "CHECKPOINT_TERMINAL_PROJECTION_INVALID"
+
     pending = checkpoint.get("pending_tail_generation_id")
-    if pending not in (None, "") and (not isinstance(pending, str) or pending in ids):
+    if pending not in (None, "") and (
+        not isinstance(pending, str) or pending in ids
+    ):
         return False, "CHECKPOINT_PENDING_TAIL_INVALID"
     if checkpoint.get("checkpoint_digest") != _checkpoint_digest(checkpoint):
         return False, "CHECKPOINT_DIGEST_MISMATCH"
@@ -223,6 +277,7 @@ class IncrementalPlan:
     start_index: int
     prior: Mapping[str, Any]
     latest_stage: Mapping[str, Any] | None
+    terminal_projection: Mapping[str, Any] | None
     finalized_generation_skipped: int
     pending_generation_rechecked: int
     new_generation_count: int
@@ -234,7 +289,16 @@ class IncrementalPlan:
             "fallback_reason": self.fallback_reason,
             "start_index": self.start_index,
             "prior": dict(self.prior),
-            "latest_stage": dict(self.latest_stage) if isinstance(self.latest_stage, Mapping) else None,
+            "latest_stage": (
+                dict(self.latest_stage)
+                if isinstance(self.latest_stage, Mapping)
+                else None
+            ),
+            "terminal_projection": (
+                dict(self.terminal_projection)
+                if isinstance(self.terminal_projection, Mapping)
+                else None
+            ),
             "finalized_generation_skipped": self.finalized_generation_skipped,
             "pending_generation_rechecked": self.pending_generation_rechecked,
             "new_generation_count": self.new_generation_count,
@@ -242,13 +306,18 @@ class IncrementalPlan:
         }
 
 
-def _full_plan(reason: str, detection_ids: list[str], baseline_prior: Mapping[str, Any]) -> IncrementalPlan:
+def _full_plan(
+    reason: str,
+    detection_ids: list[str],
+    baseline_prior: Mapping[str, Any],
+) -> IncrementalPlan:
     return IncrementalPlan(
         mode=FULL_REPLAY,
         fallback_reason=reason,
         start_index=0,
         prior=canonical_prior(baseline_prior),
         latest_stage=None,
+        terminal_projection=None,
         finalized_generation_skipped=0,
         pending_generation_rechecked=0,
         new_generation_count=len(detection_ids),
@@ -268,6 +337,7 @@ def plan_incremental_replay(
         return _full_plan("CURRENT_DETECTION_IDS_NOT_UNIQUE", ids, baseline_prior)
     if not isinstance(checkpoint, Mapping):
         return _full_plan("CHECKPOINT_MISSING", ids, baseline_prior)
+
     valid, reason = validate_checkpoint(checkpoint, identity)
     if not valid:
         return _full_plan(reason, ids, baseline_prior)
@@ -287,17 +357,26 @@ def plan_incremental_replay(
 
     start = len(finalized)
     old_known_count = len(finalized) + pending_rechecked
-    new_count = max(0, len(ids) - old_known_count)
     latest_stage = checkpoint.get("latest_stage")
+    terminal = checkpoint.get("terminal_projection")
     return IncrementalPlan(
         mode=INCREMENTAL_REPLAY,
         fallback_reason=None,
         start_index=start,
         prior=canonical_prior(checkpoint.get("prior_after") or {}),
-        latest_stage=dict(latest_stage) if isinstance(latest_stage, Mapping) else None,
+        latest_stage=(
+            dict(latest_stage)
+            if isinstance(latest_stage, Mapping)
+            else None
+        ),
+        terminal_projection=(
+            parity_projection(terminal)
+            if isinstance(terminal, Mapping)
+            else None
+        ),
         finalized_generation_skipped=len(finalized),
         pending_generation_rechecked=pending_rechecked,
-        new_generation_count=new_count,
+        new_generation_count=max(0, len(ids) - old_known_count),
         detected_generation_count=len(ids),
     )
 
@@ -311,15 +390,15 @@ def checkpoint_from_records(
 ) -> dict[str, Any]:
     """Build a checkpoint from ordered full-replay records.
 
-    A record must provide generation_id, prior_before, prior_after, latest_stage,
-    and finalizable. Exactly one non-finalizable record is allowed and it must be
-    the tail. This protects the key acceptance rule: an unresolved newest
-    generation remains pending and is rechecked when new candles arrive.
+    Every finalized record must include result_after, which captures the exact
+    parity projection after that finalized generation. The unresolved newest
+    generation, if any, remains pending and is rechecked on resume.
     """
     rows = [dict(row) for row in records if isinstance(row, Mapping)]
     finalized: list[str] = []
     prior = canonical_prior(baseline_prior)
     latest_stage: Mapping[str, Any] | None = None
+    terminal_projection: Mapping[str, Any] | None = None
     pending: str | None = None
 
     for index, row in enumerate(rows):
@@ -327,6 +406,7 @@ def checkpoint_from_records(
         if not generation_id:
             raise ValueError("RECORD_GENERATION_ID_REQUIRED")
         finalizable = bool(row.get("finalizable"))
+
         if not finalizable:
             if index != len(rows) - 1:
                 raise ValueError("NON_FINALIZABLE_GENERATION_MUST_BE_TAIL")
@@ -336,30 +416,35 @@ def checkpoint_from_records(
                 raise ValueError("PENDING_PRIOR_BEFORE_REQUIRED")
             prior = canonical_prior(prior_before)
             break
+
         prior_after = row.get("prior_after")
         if not isinstance(prior_after, Mapping):
             raise ValueError("FINALIZED_PRIOR_AFTER_REQUIRED")
+        result_after = row.get("result_after")
+        if not isinstance(result_after, Mapping):
+            raise ValueError("FINALIZED_RESULT_AFTER_REQUIRED")
+
         finalized.append(generation_id)
         prior = canonical_prior(prior_after)
-        stage = row.get("latest_stage")
-        if isinstance(stage, Mapping):
-            latest_stage = dict(stage)
+        terminal_projection = parity_projection(result_after)
+        stage = terminal_projection.get("latest_stage")
+        latest_stage = dict(stage) if isinstance(stage, Mapping) else None
 
     return build_checkpoint(
         identity=identity,
         finalized_generation_ids=finalized,
         prior_after=prior,
         latest_stage=latest_stage,
+        terminal_projection=terminal_projection,
         pending_tail_generation_id=pending,
         observed_at=observed_at,
     )
 
 
-def parity_projection(result: Mapping[str, Any]) -> dict[str, Any]:
-    return {key: _canonical(result.get(key)) for key in PARITY_KEYS}
-
-
-def compare_parity(full_result: Mapping[str, Any], incremental_result: Mapping[str, Any]) -> dict[str, Any]:
+def compare_parity(
+    full_result: Mapping[str, Any],
+    incremental_result: Mapping[str, Any],
+) -> dict[str, Any]:
     full = parity_projection(full_result)
     incremental = parity_projection(incremental_result)
     mismatches = {
@@ -387,6 +472,7 @@ def status_payload() -> dict[str, Any]:
         "mode": MODE,
         "live_owner": False,
         "full_replay_source_of_truth": True,
+        "terminal_projection_persisted": True,
         "strategy_qualification_changed": False,
         "risk_policy_changed": False,
         "room_policy_changed": False,
