@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+"""Source-only bounded paper-owner canary wrapper for RC1.1.
+
+Default behavior is identical to RC1.1 because the canary is disabled unless
+``SPOT_V4_INCREMENTAL_OWNER_CANARY_ENABLED`` is explicitly true and a bounded
+symbol allowlist is supplied.  When enabled, the normal RC1.1 patch stack is
+installed except for the Phase-C full-owner observer, then the bounded owner
+runtime adapter is installed last.
+"""
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any, Mapping
+
+ROOT = Path(__file__).resolve().parents[1]
+RC11_PATH = ROOT / "scripts" / "spot_v4_paper_rearm_rc1_1.py"
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def _load(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"DEPENDENCY_LOAD_FAILED:{path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+RC11 = _load(RC11_PATH, "spot_v4_paper_rearm_rc1_1_for_owner_canary_v1")
+from screener_v33.spot_v4 import incremental_generation_paper_owner_runtime_v1 as OWNER_RUNTIME  # noqa: E402
+
+MODEL = "SPOT_V4_RC1_1_INCREMENTAL_OWNER_CANARY_WRAPPER_V1"
+SCHEMA_VERSION = "1.0.0"
+EXECUTION_EFFECT = "PAPER_OWNER_BOUNDED_CANARY_SOURCE_ONLY_NOT_INSTALLED"
+PRODUCTION_INSTALLED = False
+LIVE_OWNER = False
+DEFAULT_ENABLED = False
+
+_ORIGINAL_PATCH = RC11.BASE.patch_live_module
+_ORIGINAL_NORMALIZE = RC11.BASE.normalize_status
+
+
+def _configuration():
+    return OWNER_RUNTIME.selection_from_environment()
+
+
+def status_payload(live: Any | None = None) -> dict[str, Any]:
+    enabled, selection = _configuration()
+    payload = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "execution_effect": EXECUTION_EFFECT,
+        "production_installed": PRODUCTION_INSTALLED,
+        "live_owner": LIVE_OWNER,
+        "default_enabled": DEFAULT_ENABLED,
+        "configured_enabled": enabled,
+        "configured_symbols": list(selection.enabled_symbols),
+        "max_canary_symbols": selection.max_symbols,
+        "strategy_version": RC11.STRATEGY_VERSION,
+        "runtime_patch_version": RC11.RUNTIME_PATCH_VERSION,
+        "runtime_adapter_model": OWNER_RUNTIME.MODEL,
+        "non_canary_owner": "UNTOUCHED_INLINE_CANONICAL_OWNER",
+        "phase_c_observer_policy": "ACTIVE_WHEN_CANARY_DISABLED_BYPASSED_WHEN_CANARY_ENABLED",
+        "strategy_qualification_changed": False,
+        "risk_policy_changed": False,
+        "room_policy_changed": False,
+        "smc_policy_changed": False,
+        "anti_chase_policy_changed": False,
+        "freshness_policy_changed": False,
+        "scheduler_policy_changed": False,
+        "fair_policy_changed": False,
+        "max_symbols_changed": False,
+        "telegram_policy_changed": False,
+        "live_order_changed": False,
+    }
+    if live is not None:
+        payload["runtime_adapter"] = OWNER_RUNTIME.status_payload(live)
+    return payload
+
+
+def patch_live_module(live: Any) -> None:
+    enabled, selection = _configuration()
+    if not enabled:
+        _ORIGINAL_PATCH(live)
+        return
+
+    # RC1.1's patch stack must remain intact (RC1 owner semantics, hot-path
+    # outcome replay bypass, presentation, lossless Telegram delivery).  Only
+    # the Phase-C observer install is suppressed because it assumes full replay
+    # remains sole owner and would observe synthetic canary projection events.
+    original_shadow_install = RC11.INCREMENTAL_SHADOW.install
+    RC11.INCREMENTAL_SHADOW.install = lambda _live: RC11.INCREMENTAL_SHADOW.status_payload(_live)
+    try:
+        _ORIGINAL_PATCH(live)
+    finally:
+        RC11.INCREMENTAL_SHADOW.install = original_shadow_install
+
+    OWNER_RUNTIME.install(live, selection=selection)
+
+
+def normalize_status(
+    live: Any,
+    status: Mapping[str, Any],
+    runtime_root: Path,
+) -> dict[str, Any]:
+    out = _ORIGINAL_NORMALIZE(live, status, runtime_root)
+    canary = status_payload(live)
+    out["paper_owner_canary_wrapper"] = canary
+    performance = dict(out.get("performance") or {})
+    performance["paper_owner_canary"] = OWNER_RUNTIME.status_payload(live)
+    out["performance"] = performance
+    live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
+    return out
+
+
+RC11.BASE.patch_live_module = patch_live_module
+RC11.BASE.normalize_status = normalize_status
+RC11.BASE.DEFAULT_RUNTIME_ROOT = RC11.DEFAULT_RUNTIME_ROOT
+
+
+def main() -> int:
+    if "--contract-only" in sys.argv:
+        print(json.dumps(status_payload(), ensure_ascii=False, sort_keys=True))
+        return 0
+    os.environ.setdefault("SPOT_V4_RUNTIME_ROOT", str(RC11.DEFAULT_RUNTIME_ROOT))
+    return int(RC11.BASE.main())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
