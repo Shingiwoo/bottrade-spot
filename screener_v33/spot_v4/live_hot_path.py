@@ -13,10 +13,11 @@ time qualification work (S/R, SMC, support selection, risk, room, chase,
 trigger and trade-plan geometry) remains inside the original evaluator.
 
 The patch is deliberately scoped to the current sequential live evaluator.  It
-must not be reused with concurrent generation evaluation because it temporarily
-rebinds the historical helper during one evaluator call.
+fails closed if concurrent evaluation is introduced, because the historical
+helper is temporarily rebound during one evaluator call.
 """
 
+from threading import Lock
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_LIVE_HOT_PATH_OUTCOME_REPLAY_BYPASS_V1"
@@ -82,7 +83,12 @@ def install(live: Any) -> None:
     if v3 is None or not callable(getattr(v3, "ordered_replay", None)):
         raise RuntimeError("LIVE_HOT_PATH_ORDERED_REPLAY_REQUIRED")
 
+    call_lock = Lock()
+
     def live_evaluate_generation(*args: Any, **kwargs: Any):
+        if not call_lock.acquire(blocking=False):
+            raise RuntimeError("LIVE_HOT_PATH_CONCURRENT_EVALUATION_UNSUPPORTED")
+
         active_ordered_replay = v3.ordered_replay
 
         def defer_ordered_replay(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
@@ -97,6 +103,7 @@ def install(live: Any) -> None:
         finally:
             # Never leave the historical helper patched after one live call.
             v3.ordered_replay = active_ordered_replay
+            call_lock.release()
 
     setattr(evaluator_module, ORIGINAL_ATTR, original_evaluate)
     evaluator_module.evaluate_generation = live_evaluate_generation
@@ -110,6 +117,7 @@ def status_payload() -> dict[str, Any]:
         "execution_effect": EXECUTION_EFFECT,
         "ordered_outcome_replay_in_live_qualification": False,
         "paper_settlement_unchanged": True,
+        "sequential_evaluator_required": True,
         "strategy_qualification_changed": False,
         "risk_policy_changed": False,
         "room_policy_changed": False,
