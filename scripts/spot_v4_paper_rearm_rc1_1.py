@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""Presentation-only RC1.1 wrapper for the active SPOT V4 paper engine.
+"""Operational RC1.1 wrapper for the active SPOT V4 paper engine.
 
-Strategy/qualification semantics remain 4.0.0-rc1-paper.  This patch restores
-the previously approved Telegram presentation and delivery contract that RC1
-accidentally bypassed with a new hard-coded V4 formatter.
+Strategy/qualification semantics remain 4.0.0-rc1-paper.  RC1.1 keeps the
+approved Telegram presentation/lossless delivery contract and applies a
+performance-only live hot-path adapter: historical ordered outcome replay is
+not executed during generation qualification because paper outcomes are owned
+by the post-qualification freeze/settlement lifecycle.
 """
 
 import importlib.util
@@ -39,8 +41,9 @@ def _load(path: Path, name: str):
 
 
 BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
-from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
+from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH  # noqa: E402
 from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
+from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
 
 if BASE.VERSION != STRATEGY_VERSION:
     raise RuntimeError(f"STRATEGY_VERSION_DRIFT:{BASE.VERSION}!={STRATEGY_VERSION}")
@@ -55,8 +58,9 @@ def _runtime_root() -> Path:
 
 
 def patch_live_module(live: Any) -> None:
-    """Keep RC1 qualification math; replace only Telegram presentation/delivery."""
+    """Keep RC1 qualification math; patch only operations around it."""
     _ORIGINAL_PATCH_LIVE_MODULE(live)
+    LIVE_HOT_PATH.install(live)
 
     def format_alert(event: Mapping[str, Any]) -> str:
         observations = PRESENTATION.load_observations(_runtime_root())
@@ -89,12 +93,16 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
     })
     out["telegram"] = telegram
+    performance = dict(out.get("performance") or {})
+    performance["live_hot_path"] = LIVE_HOT_PATH.status_payload()
+    out["performance"] = performance
     out["strategy_version"] = STRATEGY_VERSION
     out["runtime_patch_version"] = RUNTIME_PATCH_VERSION
     out["telegram_presentation_contract"] = PRESENTATION.PRESENTATION_CONTRACT
     out["telegram_presentation_version"] = PRESENTATION.PRESENTATION_VERSION
     out["telegram_strict_firewall_version"] = PRESENTATION.STRICT_FIREWALL_VERSION
     out["telegram_delivery_queue"] = DELIVERY_QUEUE.MODEL
+    out["live_hot_path_outcome_replay"] = LIVE_HOT_PATH.MODEL
     live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
     return out
 
