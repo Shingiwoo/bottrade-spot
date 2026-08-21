@@ -41,7 +41,7 @@ def fake_live():
     )
 
 
-def test_rc1_1_is_presentation_patch_not_strategy_version_change():
+def test_rc1_1_is_operational_patch_not_strategy_version_change():
     mod = load_script()
     assert mod.RUNTIME_PATCH_VERSION == "4.0.0-rc1.1-paper"
     assert mod.STRATEGY_VERSION == "4.0.0-rc1-paper"
@@ -49,10 +49,12 @@ def test_rc1_1_is_presentation_patch_not_strategy_version_change():
     assert str(mod.DEFAULT_RUNTIME_ROOT) == "/home/coin_screener_v4_0_0_rc1_1"
 
 
-def test_rc1_1_patch_replaces_debug_formatter_and_routes_delivery_through_lossless_queue(monkeypatch):
+def test_rc1_1_patch_installs_hot_path_and_routes_delivery_through_lossless_queue(monkeypatch):
     mod = load_script()
     live = fake_live()
     monkeypatch.setattr(mod, "_ORIGINAL_PATCH_LIVE_MODULE", lambda target: None)
+    installed = []
+    monkeypatch.setattr(mod.LIVE_HOT_PATH, "install", lambda target: installed.append(target))
     monkeypatch.setattr(mod.PRESENTATION, "load_observations", lambda root: {
         "TUTUSDT": {
             "symbol": "TUTUSDT",
@@ -78,6 +80,7 @@ def test_rc1_1_patch_replaces_debug_formatter_and_routes_delivery_through_lossle
         ),
     )
     mod.patch_live_module(live)
+    assert installed == [live]
     text = live._format_alert({"state": "V4_ARMED", "symbol": "TUTUSDT", "generation_id": "GEN-2"})
     assert text.startswith("🚀 PEMANTAUAN AWAL")
     assert "V4 RC1 ARMED" not in text
@@ -86,6 +89,34 @@ def test_rc1_1_patch_replaces_debug_formatter_and_routes_delivery_through_lossle
     assert result["sent"] == 1
     assert result["queue_model"] == mod.DELIVERY_QUEUE.MODEL
     assert captured["signal_id_factory"] is mod.BASE.signal_id
+
+
+def test_normalized_status_declares_live_hot_path_without_policy_change(monkeypatch, tmp_path):
+    mod = load_script()
+    live = fake_live()
+    written = {}
+    live.atomic_json = lambda path, payload: written.update({"path": path, "payload": payload})
+    monkeypatch.setattr(
+        mod,
+        "_ORIGINAL_NORMALIZE_STATUS",
+        lambda target, status, runtime_root: dict(status),
+    )
+
+    result = mod.normalize_status(live, {"performance": {"existing": True}}, tmp_path)
+
+    hot = result["performance"]["live_hot_path"]
+    assert result["performance"]["existing"] is True
+    assert hot["model"] == mod.LIVE_HOT_PATH.MODEL
+    assert hot["execution_effect"] == "PERFORMANCE_ONLY"
+    assert hot["ordered_outcome_replay_in_live_qualification"] is False
+    assert hot["strategy_qualification_changed"] is False
+    assert hot["risk_policy_changed"] is False
+    assert hot["room_policy_changed"] is False
+    assert hot["smc_policy_changed"] is False
+    assert hot["anti_chase_policy_changed"] is False
+    assert result["strategy_version"] == "4.0.0-rc1-paper"
+    assert result["runtime_patch_version"] == "4.0.0-rc1.1-paper"
+    assert written["payload"] == result
 
 
 def test_source_contains_no_new_user_facing_rc1_debug_template():
@@ -104,11 +135,14 @@ def test_rc1_1_bootstraps_frozen_app_root_before_package_import():
     src = (Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_paper_rearm_rc1_1.py").read_text(encoding="utf-8")
     bootstrap = 'sys.path.insert(0, str(ROOT))'
     package_import = 'from screener_v33.spot_v4 import telegram_presentation as PRESENTATION'
+    hot_path_import = 'from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH'
     base_load = 'BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")'
     assert bootstrap in src
     assert package_import in src
+    assert hot_path_import in src
     assert src.index(bootstrap) < src.index(base_load)
     assert src.index(bootstrap) < src.index(package_import)
+    assert src.index(bootstrap) < src.index(hot_path_import)
 
 
 def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
@@ -122,6 +156,7 @@ def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
         "spec.loader.exec_module(module)",
         "print('RC1_1_ISOLATED_IMPORT=PASS')",
         "print('PRESENTATION_CONTRACT=' + module.PRESENTATION.PRESENTATION_CONTRACT)",
+        "print('LIVE_HOT_PATH=' + module.LIVE_HOT_PATH.MODEL)",
     ])
     completed = subprocess.run(
         [sys.executable, "-I", "-c", code],
@@ -133,3 +168,4 @@ def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
     assert completed.returncode == 0, completed.stderr
     assert "RC1_1_ISOLATED_IMPORT=PASS" in completed.stdout
     assert "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1" in completed.stdout
+    assert "SPOT_V4_LIVE_HOT_PATH_OUTCOME_REPLAY_BYPASS_V1" in completed.stdout
