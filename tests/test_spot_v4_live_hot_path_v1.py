@@ -114,6 +114,7 @@ def test_status_contract_declares_performance_only_no_policy_change():
         "execution_effect": "PERFORMANCE_ONLY",
         "ordered_outcome_replay_in_live_qualification": False,
         "paper_settlement_unchanged": True,
+        "sequential_evaluator_required": True,
         "strategy_qualification_changed": False,
         "risk_policy_changed": False,
         "room_policy_changed": False,
