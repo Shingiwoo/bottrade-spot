@@ -287,12 +287,19 @@ class _CycleInterceptor:
                 raise RuntimeError("CANARY_RESULT_REQUIRED")
             if not isinstance(checkpoint_out, Mapping):
                 raise RuntimeError("CANARY_CHECKPOINT_REQUIRED")
+
+            # Projection compatibility must be proven before checkpoint state is
+            # advanced.  If projection preparation fails, the same-cycle inline
+            # canonical fallback owns output and the prior checkpoint remains
+            # authoritative for the next cycle.
+            spec = projection_spec(result)
+
             valid, reason = STATE.validate_checkpoint(checkpoint_out, identity)
             if not valid:
                 raise RuntimeError(f"CANARY_CHECKPOINT_INVALID:{reason}")
             _atomic_json(self.checkpoint_path(symbol), checkpoint_out)
             self.checkpoint_write_count += 1
-            spec = projection_spec(result)
+
             mode = str(payload.get("mode") or "UNKNOWN")
             fallback_reason = payload.get("fallback_reason")
             self.mode_counts[mode] = self.mode_counts.get(mode, 0) + 1
