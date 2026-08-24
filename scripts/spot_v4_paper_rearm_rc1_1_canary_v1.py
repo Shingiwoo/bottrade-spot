@@ -54,6 +54,29 @@ def _configuration():
 
 def status_payload(live: Any | None = None) -> dict[str, Any]:
     enabled, selection = _configuration()
+
+    full_selected_universe = bool(
+        getattr(
+            selection,
+            "full_selected_universe",
+            False,
+        )
+    )
+
+    ownership_mode = str(
+        getattr(
+            selection,
+            "ownership_mode",
+            "BOUNDED_CANARY",
+        )
+    )
+
+    non_canary_owner = (
+        "NONE_FOR_SELECTED_UNIVERSE_PRE_OWNER_EVALUABLE_SYMBOLS"
+        if full_selected_universe
+        else "UNTOUCHED_INLINE_CANONICAL_OWNER"
+    )
+
     payload = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -63,12 +86,24 @@ def status_payload(live: Any | None = None) -> dict[str, Any]:
         "default_enabled": DEFAULT_ENABLED,
         "configured_enabled": enabled,
         "configured_symbols": list(selection.enabled_symbols),
-        "max_canary_symbols": selection.max_symbols,
+        "ownership_mode": ownership_mode,
+        "full_selected_universe": full_selected_universe,
+        "ownership_scope": (
+            "DYNAMIC_SELECTED_UNIVERSE_PRE_OWNER_EVALUABLE"
+            if full_selected_universe
+            else "EXPLICIT_BOUNDED_CANARY_ALLOWLIST"
+        ),
+        "max_canary_symbols": (
+            OWNER_RUNTIME.DEFAULT_MAX_CANARY_SYMBOLS
+            if full_selected_universe
+            else selection.max_symbols
+        ),
+        "max_owner_symbols": selection.max_symbols,
         "strategy_version": RC11.STRATEGY_VERSION,
         "runtime_patch_version": RC11.RUNTIME_PATCH_VERSION,
         "runtime_adapter_model": OWNER_RUNTIME.MODEL,
-        "non_canary_owner": "UNTOUCHED_INLINE_CANONICAL_OWNER",
-        "phase_c_observer_policy": "ACTIVE_WHEN_CANARY_DISABLED_BYPASSED_WHEN_CANARY_ENABLED",
+        "non_canary_owner": non_canary_owner,
+        "phase_c_observer_policy": "ACTIVE_WHEN_OWNER_DISABLED_BYPASSED_WHEN_OWNER_ENABLED",
         "strategy_qualification_changed": False,
         "risk_policy_changed": False,
         "room_policy_changed": False,

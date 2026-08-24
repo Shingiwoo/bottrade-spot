@@ -32,6 +32,8 @@ PRODUCTION_INSTALLED = False
 LIVE_OWNER = False
 DEFAULT_ENABLED = False
 DEFAULT_MAX_CANARY_SYMBOLS = 3
+DEFAULT_MAX_FULL_OWNER_SYMBOLS = 60
+FULL_SELECTED_UNIVERSE_ENV = "SPOT_V4_INCREMENTAL_OWNER_FULL_SELECTED_UNIVERSE_ENABLED"
 RESEARCH_DIRNAME = "spot_v4_incremental_generation_paper_owner_canary_v1"
 PATCH_ATTR = "_spot_v4_incremental_generation_paper_owner_runtime_v1_installed"
 LAST_STATUS_ATTR = "_spot_v4_incremental_generation_paper_owner_runtime_v1_last_status"
@@ -59,14 +61,93 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     os.replace(temp, path)
 
 
-def selection_from_environment() -> tuple[bool, CANARY.CanarySelection]:
-    enabled = _truthy(os.environ.get("SPOT_V4_INCREMENTAL_OWNER_CANARY_ENABLED"))
-    raw = os.environ.get("SPOT_V4_INCREMENTAL_OWNER_CANARY_SYMBOLS", "")
-    symbols = [part.strip() for part in raw.split(",") if part.strip()]
-    selection = CANARY.make_selection(symbols, max_symbols=DEFAULT_MAX_CANARY_SYMBOLS)
-    if enabled and not selection.enabled_symbols:
-        raise RuntimeError("CANARY_ENABLED_REQUIRES_EXPLICIT_SYMBOL_ALLOWLIST")
-    return enabled, selection
+@dataclass(frozen=True)
+class RuntimeSelection:
+    enabled_symbols: tuple[str, ...]
+    max_symbols: int
+    full_selected_universe: bool = False
+    ownership_mode: str = "BOUNDED_CANARY"
+
+    def contains(self, symbol: str) -> bool:
+        if self.full_selected_universe:
+            return True
+        return str(symbol).upper() in set(self.enabled_symbols)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "enabled_symbols": list(self.enabled_symbols),
+            "max_symbols": self.max_symbols,
+            "full_selected_universe": self.full_selected_universe,
+            "ownership_mode": self.ownership_mode,
+        }
+
+
+def selection_from_environment() -> tuple[bool, RuntimeSelection]:
+    canary_enabled = _truthy(
+        os.environ.get("SPOT_V4_INCREMENTAL_OWNER_CANARY_ENABLED")
+    )
+    full_selected_universe = _truthy(
+        os.environ.get(FULL_SELECTED_UNIVERSE_ENV)
+    )
+
+    raw = os.environ.get(
+        "SPOT_V4_INCREMENTAL_OWNER_CANARY_SYMBOLS",
+        "",
+    )
+    symbols = [
+        part.strip()
+        for part in raw.split(",")
+        if part.strip()
+    ]
+
+    if full_selected_universe:
+        if canary_enabled or symbols:
+            raise RuntimeError(
+                "FULL_SELECTED_UNIVERSE_CONFLICTS_WITH_CANARY_CONFIGURATION"
+            )
+
+        return True, RuntimeSelection(
+            enabled_symbols=(),
+            max_symbols=DEFAULT_MAX_FULL_OWNER_SYMBOLS,
+            full_selected_universe=True,
+            ownership_mode="FULL_SELECTED_UNIVERSE",
+        )
+
+    canary = CANARY.make_selection(
+        symbols,
+        max_symbols=DEFAULT_MAX_CANARY_SYMBOLS,
+    )
+
+    if canary_enabled and not canary.enabled_symbols:
+        raise RuntimeError(
+            "CANARY_ENABLED_REQUIRES_EXPLICIT_SYMBOL_ALLOWLIST"
+        )
+
+    return canary_enabled, RuntimeSelection(
+        enabled_symbols=tuple(canary.enabled_symbols),
+        max_symbols=canary.max_symbols,
+        full_selected_universe=False,
+        ownership_mode="BOUNDED_CANARY",
+    )
+
+
+def validate_runtime_scope(
+    selection: RuntimeSelection,
+    max_symbols: int,
+) -> None:
+    if not selection.full_selected_universe:
+        return
+
+    requested = max(
+        1,
+        int(max_symbols),
+    )
+
+    if requested > selection.max_symbols:
+        raise RuntimeError(
+            "FULL_SELECTED_UNIVERSE_MAX_SYMBOLS_EXCEEDED:"
+            f"{requested}>{selection.max_symbols}"
+        )
 
 
 def status_payload(live: Any | None = None) -> dict[str, Any]:
@@ -78,6 +159,9 @@ def status_payload(live: Any | None = None) -> dict[str, Any]:
         "live_owner": LIVE_OWNER,
         "default_enabled": DEFAULT_ENABLED,
         "default_max_canary_symbols": DEFAULT_MAX_CANARY_SYMBOLS,
+        "default_max_full_owner_symbols": DEFAULT_MAX_FULL_OWNER_SYMBOLS,
+        "full_selected_universe_available": True,
+        "full_selected_universe_env": FULL_SELECTED_UNIVERSE_ENV,
         "canary_router_model": CANARY.MODEL,
         "independent_canonical_fallback_model": CANARY.CANONICAL.MODEL,
         "non_canary_owner": "UNTOUCHED_INLINE_CANONICAL_OWNER",
@@ -166,7 +250,7 @@ class _CycleInterceptor:
         self,
         *,
         live: Any,
-        selection: CANARY.CanarySelection,
+        selection: RuntimeSelection,
         target: Path,
         tracker: Path,
         state_dir: Path,
@@ -476,7 +560,25 @@ class _CycleInterceptor:
             "execution_effect": EXECUTION_EFFECT,
             "cycle_at": self.observed_at.isoformat(),
             "enabled_symbols": list(self.selection.enabled_symbols),
-            "max_canary_symbols": self.selection.max_symbols,
+            "configured_symbols": list(self.selection.enabled_symbols),
+            "ownership_mode": self.selection.ownership_mode,
+            "full_selected_universe": self.selection.full_selected_universe,
+            "ownership_scope": (
+                "DYNAMIC_SELECTED_UNIVERSE_PRE_OWNER_EVALUABLE"
+                if self.selection.full_selected_universe
+                else "EXPLICIT_BOUNDED_CANARY_ALLOWLIST"
+            ),
+            "max_canary_symbols": (
+                self.selection.max_symbols
+                if not self.selection.full_selected_universe
+                else DEFAULT_MAX_CANARY_SYMBOLS
+            ),
+            "max_owner_symbols": self.selection.max_symbols,
+            "owner_row_symbols": [
+                str(row.get("symbol") or "").upper()
+                for row in self.rows
+                if isinstance(row, Mapping)
+            ],
             "control_symbol_count": self.control_symbol_count,
             "incremental_symbol_count": self.incremental_symbol_count,
             "full_replay_fallback_symbol_count": self.full_fallback_symbol_count,
@@ -487,7 +589,11 @@ class _CycleInterceptor:
             "interceptor_error_count": len(self.errors),
             "errors": list(self.errors),
             "rows": list(self.rows),
-            "non_canary_owner": "UNTOUCHED_INLINE_CANONICAL_OWNER",
+            "non_canary_owner": (
+                "NONE_FOR_SELECTED_UNIVERSE_PRE_OWNER_EVALUABLE_SYMBOLS"
+                if self.selection.full_selected_universe
+                else "UNTOUCHED_INLINE_CANONICAL_OWNER"
+            ),
             "phase_c_observer_active": False,
             "strategy_qualification_changed": False,
             "risk_policy_changed": False,
@@ -512,6 +618,12 @@ def install(live: Any, *, selection: CANARY.CanarySelection) -> dict[str, Any]:
         observed_at = kwargs.get("observed_at")
         if not isinstance(observed_at, datetime):
             observed_at = datetime.now(UTC)
+
+        validate_runtime_scope(
+            selection,
+            int(kwargs.get("max_symbols", DEFAULT_MAX_FULL_OWNER_SYMBOLS)),
+        )
+
         interceptor = _CycleInterceptor(
             live=live,
             selection=selection,
