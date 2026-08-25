@@ -36,6 +36,7 @@ def _load(path: Path, name: str):
 
 RC11 = _load(RC11_PATH, "spot_v4_paper_rearm_rc1_1_for_owner_canary_v1")
 from screener_v33.spot_v4 import incremental_generation_paper_owner_runtime_v1 as OWNER_RUNTIME  # noqa: E402
+from screener_v33.spot_v4 import incremental_generation_frame_cache_v1 as FRAME_CACHE  # noqa: E402
 
 MODEL = "SPOT_V4_RC1_1_INCREMENTAL_OWNER_CANARY_WRAPPER_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -138,6 +139,7 @@ def patch_live_module(live: Any) -> None:
     finally:
         RC11.INCREMENTAL_SHADOW.install = original_shadow_install
 
+    FRAME_CACHE.install(live)
     OWNER_RUNTIME.install(live, selection=selection)
 
 
@@ -151,6 +153,9 @@ def normalize_status(
     out["paper_owner_canary_wrapper"] = canary
     performance = dict(out.get("performance") or {})
     performance["paper_owner_canary"] = OWNER_RUNTIME.status_payload(live)
+    frame_cache = FRAME_CACHE.status_payload()
+    out["incremental_frame_cache"] = frame_cache
+    performance["incremental_frame_cache"] = frame_cache
     out["performance"] = performance
     live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
     return out
