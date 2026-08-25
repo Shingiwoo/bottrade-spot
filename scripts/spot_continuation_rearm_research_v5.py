@@ -67,35 +67,137 @@ def confirmed_swing_lows(frame: Any, *, left: int, right: int) -> list[dict[str,
         return []
     if not {"low", "close"}.issubset(set(frame.columns)):
         return []
+
     data = frame.copy().reset_index(drop=True)
     lows = data["low"].astype(float).tolist()
     out: list[dict[str, Any]] = []
+
     if len(lows) < left + right + 1:
         return out
-    time_col = "close_time" if "close_time" in data.columns else "open_time"
+
+    pivot_indexes: list[int] = []
+
     for idx in range(left, len(data) - right):
         window = lows[idx - left : idx + right + 1]
         current = float(lows[idx])
-        if current != min(window) or sum(1 for x in window if float(x) == current) != 1:
+
+        if (
+            current != min(window)
+            or
+            sum(
+                1
+                for x in window
+                if float(x) == current
+            )
+            != 1
+        ):
             continue
-        confirmed_idx = idx + right
-        post_confirm = data.iloc[confirmed_idx + 1 :]
-        close_broken = bool(
-            not post_confirm.empty
-            and (post_confirm["close"].astype(float) < current).any()
+
+        pivot_indexes.append(idx)
+
+    if not pivot_indexes:
+        return out
+
+    time_col = (
+        "close_time"
+        if "close_time" in data.columns
+        else "open_time"
+    )
+
+    time_values = data[time_col].tolist()
+
+    earliest_post_start = (
+        pivot_indexes[0]
+        + right
+        + 1
+    )
+
+    suffix_min = [
+        float("inf")
+    ] * (len(data) + 1)
+
+    if earliest_post_start < len(data):
+
+        post_closes = (
+            data["close"]
+            .iloc[earliest_post_start:]
+            .astype(float)
+            .tolist()
         )
+
+        running_min = float("inf")
+
+        for offset in range(
+            len(post_closes) - 1,
+            -1,
+            -1,
+        ):
+            value = float(
+                post_closes[offset]
+            )
+
+            # Preserve original pandas comparison semantics:
+            # NaN < current evaluates False.
+            if (
+                value == value
+                and value < running_min
+            ):
+                running_min = value
+
+            suffix_min[
+                earliest_post_start
+                + offset
+            ] = running_min
+
+    for idx in pivot_indexes:
+
+        current = float(lows[idx])
+        confirmed_idx = idx + right
+
+        close_broken = bool(
+            suffix_min[
+                confirmed_idx + 1
+            ]
+            < current
+        )
+
         out.append(
             {
-                "pivot_index": idx,
-                "confirmed_index": confirmed_idx,
-                "price": current,
-                "pivot_at": _iso(data.iloc[idx].get(time_col)),
-                "confirmed_at": _iso(data.iloc[confirmed_idx].get(time_col)),
-                "close_broken_after_confirmation": close_broken,
-                "bars_since_confirmation": len(data) - 1 - confirmed_idx,
+                "pivot_index":
+                    idx,
+
+                "confirmed_index":
+                    confirmed_idx,
+
+                "price":
+                    current,
+
+                "pivot_at":
+                    _iso(
+                        time_values[idx]
+                    ),
+
+                "confirmed_at":
+                    _iso(
+                        time_values[
+                            confirmed_idx
+                        ]
+                    ),
+
+                "close_broken_after_confirmation":
+                    close_broken,
+
+                "bars_since_confirmation":
+                    (
+                        len(data)
+                        - 1
+                        - confirmed_idx
+                    ),
             }
         )
+
     return out
+
 
 
 def _atr_value(frame: Any, calc_atr: Any, period: int = 14) -> Optional[float]:

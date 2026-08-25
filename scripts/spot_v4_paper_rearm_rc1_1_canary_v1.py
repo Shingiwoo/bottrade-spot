@@ -139,7 +139,10 @@ def patch_live_module(live: Any) -> None:
     finally:
         RC11.INCREMENTAL_SHADOW.install = original_shadow_install
 
-    FRAME_CACHE.install(live)
+    FRAME_CACHE.install(
+        live,
+        selection=selection,
+    )
     OWNER_RUNTIME.install(live, selection=selection)
 
 

@@ -91,3 +91,22 @@ restrictive, and cache uncertainty fails closed to the canonical fetch.
 This persistence choice does not alter the full-horizon detector,
 generation checkpoint schema, room, freshness, risk, SMC, anti-chase,
 FAIR, Telegram, max-symbol, or live-order policy.
+
+## Bounded cache-scope correction
+
+The production integration passes the exact owner-runtime selection into
+the frame-cache installer.
+
+When a symbol is outside that selection, the frame-cache wrapper delegates
+immediately to the canonical `_fetch_frames` implementation without cache
+hit/miss/write/delta activity.
+
+When bounded canary ownership is active, only the explicit canary
+allowlist may use the frame cache. When full-selected-universe ownership
+is active, the same runtime selection predicate permits the full selected
+scope.
+
+A scope-predicate failure is fail-closed to canonical frame fetching and
+is surfaced as a cache error. Strategy, detector, checkpoint, room,
+freshness, risk, SMC, anti-chase, FAIR, Telegram, and live-order policies
+are unchanged.

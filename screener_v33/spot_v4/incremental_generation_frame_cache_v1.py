@@ -1482,7 +1482,11 @@ def _frames_equal(
         )
 
 
-def install(live: Any) -> dict[str, Any]:
+def install(
+    live: Any,
+    *,
+    selection: Any = None,
+) -> dict[str, Any]:
 
     enabled = enabled_from_environment()
 
@@ -1524,6 +1528,33 @@ def install(live: Any) -> dict[str, Any]:
 
         return status_payload()
 
+    if (
+        selection is not None
+        and
+        not callable(
+            getattr(
+                selection,
+                "contains",
+                None,
+            )
+        )
+    ):
+        _STATUS[
+            "enabled"
+        ] = False
+
+        _STATUS[
+            "cache_error_count"
+        ] += 1
+
+        _STATUS[
+            "install_error"
+        ] = (
+            "CACHE_SCOPE_SELECTION_CONTAINS_REQUIRED"
+        )
+
+        return status_payload()
+
     marker = (
         "_spot_v4_incremental_frame_cache_v1_installed"
     )
@@ -1549,6 +1580,48 @@ def install(live: Any) -> dict[str, Any]:
         symbol_u = str(
             symbol
         ).upper()
+
+        if selection is not None:
+
+            try:
+
+                cache_scope_allowed = bool(
+                    selection.contains(
+                        symbol_u
+                    )
+                )
+
+            except Exception as exc:
+
+                _STATUS[
+                    "cache_error_count"
+                ] += 1
+
+                _record(
+                    symbol=symbol_u,
+                    mode="SCOPE_GUARD_ERROR_CANONICAL",
+                    reason=(
+                        type(exc).__name__
+                        + ":"
+                        + str(exc)
+                    ),
+                )
+
+                return original_fetch(
+                    client,
+                    symbol,
+                    start_at,
+                    end_at,
+                )
+
+            if not cache_scope_allowed:
+
+                return original_fetch(
+                    client,
+                    symbol,
+                    start_at,
+                    end_at,
+                )
 
         _STATUS[
             "fetch_calls"
