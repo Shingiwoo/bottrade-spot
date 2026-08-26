@@ -104,3 +104,22 @@ and must not introduce future outcome evidence into candidate selection.
 This change is source-only.
 
 Do not replace or disable the active CQMI V1 timer during source qualification.
+
+
+## Immutable snapshot rerun stability
+
+`candidate_key` identifies an immutable pre-READY snapshot.
+
+Run-time observer timestamps must not be embedded in that immutable snapshot,
+because the same PQR record is consumed repeatedly by the periodic observer.
+
+Therefore:
+
+- immutable candidate payload is a deterministic function of the source PQR;
+- a repeated run with a different consumer `observed_at` must be a duplicate,
+  not an immutable collision;
+- run-level `observed_at` belongs in `latest_summary.json`;
+- changing consumer execution time must never change an existing candidate
+  snapshot digest.
+
+This invariant is required before timer activation.

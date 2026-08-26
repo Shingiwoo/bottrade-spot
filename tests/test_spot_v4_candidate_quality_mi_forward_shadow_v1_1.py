@@ -866,3 +866,179 @@ def test_retrospective_payload_is_rejected_and_state_snapshots_group_by_generati
         ]
         is True
     )
+
+
+
+def test_pre_ready_snapshot_is_rerun_stable_across_observer_times(
+    tmp_path: Path,
+):
+    pqr_root = (
+        tmp_path
+        / "pqr"
+    )
+
+    cqmi_v1 = (
+        tmp_path
+        / "cqmi-v1"
+    )
+
+    mi = (
+        tmp_path
+        / "mi.jsonl"
+    )
+
+    state = (
+        tmp_path
+        / "v11"
+    )
+
+    runtime = (
+        tmp_path
+        / "runtime"
+    )
+
+    (
+        runtime
+        / "paper"
+        / "frozen"
+    ).mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    (
+        runtime
+        / "paper"
+        / "settlements"
+    ).mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    write_pqr(
+        pqr_root,
+        pqr(),
+    )
+
+    first_observed = datetime(
+        2026,
+        8,
+        26,
+        12,
+        0,
+        tzinfo=UTC,
+    )
+
+    second_observed = datetime(
+        2026,
+        8,
+        26,
+        12,
+        1,
+        tzinfo=UTC,
+    )
+
+    first = M.run_once(
+        runtime_root=runtime,
+        pqr_records=pqr_root,
+        cqmi_v1_state=cqmi_v1,
+        mi_annotations=mi,
+        state_dir=state,
+        observed_at=first_observed,
+    )
+
+    frozen_path = (
+        state
+        / "pre_ready_candidates"
+        / "PQR-A.json"
+    )
+
+    frozen_first = json.loads(
+        frozen_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    second = M.run_once(
+        runtime_root=runtime,
+        pqr_records=pqr_root,
+        cqmi_v1_state=cqmi_v1,
+        mi_annotations=mi,
+        state_dir=state,
+        observed_at=second_observed,
+    )
+
+    frozen_second = json.loads(
+        frozen_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert (
+        first[
+            "pre_ready_created"
+        ]
+        == 1
+    )
+
+    assert (
+        first[
+            "pre_ready_duplicate"
+        ]
+        == 0
+    )
+
+    assert (
+        second[
+            "pre_ready_created"
+        ]
+        == 0
+    )
+
+    assert (
+        second[
+            "pre_ready_duplicate"
+        ]
+        == 1
+    )
+
+    assert (
+        frozen_first
+        ==
+        frozen_second
+    )
+
+    assert (
+        "observer_frozen_at"
+        not in frozen_second
+    )
+
+    assert (
+        first[
+            "observed_at"
+        ]
+        ==
+        first_observed.isoformat()
+    )
+
+    assert (
+        second[
+            "observed_at"
+        ]
+        ==
+        second_observed.isoformat()
+    )
+
+    assert (
+        second[
+            "pre_ready_snapshot_count"
+        ]
+        == 1
+    )
+
+    assert (
+        second[
+            "pre_ready_unique_generation_count"
+        ]
+        == 1
+    )

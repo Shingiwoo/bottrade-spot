@@ -555,11 +555,6 @@ def build_pre_ready_snapshot(
         "quality_features":
             dict(features),
 
-        "observer_frozen_at":
-            observed_at
-            .astimezone(UTC)
-            .isoformat(),
-
         "source_model":
             PQR_MODEL,
 
