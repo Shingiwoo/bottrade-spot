@@ -793,3 +793,246 @@ def test_ready_link_exact_identity():
                 "AMBIGUOUS_READY_SIGNAL",
         ):
             M.ready_index(root)
+
+
+
+def test_late_ready_after_finalization_does_not_mutate_immutable_final(
+    tmp_path,
+    monkeypatch,
+):
+    pqr_root = tmp_path / "pqr"
+    cache_root = tmp_path / "cache"
+    state = tmp_path / "state"
+    cqmi = tmp_path / "cqmi"
+
+    source = (
+        tmp_path
+        / "frame_cache.py"
+    )
+
+    source.write_text(
+        "# fixture\n",
+        encoding="utf-8",
+    )
+
+    cache_root.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    (
+        cache_root
+        / "TESTUSDT.bin"
+    ).write_bytes(
+        b"fixture"
+    )
+
+    write_pqr(
+        pqr_root,
+        pqr(
+            candidate_key="PQR-A",
+            accepted_at=
+                "2026-08-26T12:00:00+00:00",
+        ),
+    )
+
+    data = frame(
+        [
+            {
+                "open_time":
+                    "2026-08-26T12:00:00+00:00",
+
+                "close_time":
+                    "2026-08-26T12:04:59+00:00",
+
+                "high":
+                    101.0,
+
+                "low":
+                    99.0,
+            },
+            {
+                "open_time":
+                    "2026-08-26T12:05:00+00:00",
+
+                "close_time":
+                    "2026-08-26T12:09:59+00:00",
+
+                "high":
+                    102.0,
+
+                "low":
+                    94.0,
+            },
+            {
+                "open_time":
+                    "2026-08-26T12:10:00+00:00",
+
+                "close_time":
+                    "2026-08-26T12:14:59+00:00",
+
+                "high":
+                    120.0,
+
+                "low":
+                    96.0,
+            },
+        ]
+    )
+
+    monkeypatch.setattr(
+        M,
+        "load_cache_module",
+        lambda _source:
+            fake_cache_module(
+                data,
+                "2026-08-26T12:15:00+00:00",
+            ),
+    )
+
+    cutover = datetime(
+        2026,
+        8,
+        26,
+        11,
+        tzinfo=UTC,
+    )
+
+    M.run_once(
+        pqr_records=pqr_root,
+        cqmi_v11_state=cqmi,
+        frame_cache_source=source,
+        frame_cache_root=cache_root,
+        state_dir=state,
+        cutover_at=cutover,
+        observed_at=datetime(
+            2026,
+            8,
+            26,
+            12,
+            16,
+            tzinfo=UTC,
+        ),
+        horizon_hours=0.25,
+    )
+
+    final_path = next(
+        (
+            state
+            / "finalized"
+        ).glob(
+            "*.json"
+        )
+    )
+
+    final_before = (
+        final_path.read_bytes()
+    )
+
+    final_payload = json.loads(
+        final_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert (
+        "ready_transition"
+        not in final_payload
+    )
+
+    assert (
+        "ready_signal_id"
+        not in final_payload
+    )
+
+    assert (
+        final_payload[
+            "ready_annotation_policy"
+        ]
+        ==
+        "DYNAMIC_READY_LINK_EXCLUDED_FROM_IMMUTABLE_FINAL"
+    )
+
+    ready_root = (
+        cqmi
+        / "ready_links"
+    )
+
+    ready_root.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    (
+        ready_root
+        / "PQR-A.json"
+    ).write_text(
+        json.dumps(
+            {
+                "candidate_key":
+                    "PQR-A",
+
+                "symbol":
+                    "TESTUSDT",
+
+                "generation_id":
+                    "GEN-1",
+
+                "ready_signal_id":
+                    "SIG-LATE",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    M.run_once(
+        pqr_records=pqr_root,
+        cqmi_v11_state=cqmi,
+        frame_cache_source=source,
+        frame_cache_root=cache_root,
+        state_dir=state,
+        cutover_at=cutover,
+        observed_at=datetime(
+            2026,
+            8,
+            26,
+            12,
+            20,
+            tzinfo=UTC,
+        ),
+        horizon_hours=0.25,
+    )
+
+    assert (
+        final_path.read_bytes()
+        == final_before
+    )
+
+    current_path = next(
+        (
+            state
+            / "current"
+        ).glob(
+            "*.json"
+        )
+    )
+
+    current = json.loads(
+        current_path.read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert (
+        current[
+            "ready_transition"
+        ]
+        is True
+    )
+
+    assert (
+        current[
+            "ready_signal_id"
+        ]
+        == "SIG-LATE"
+    )

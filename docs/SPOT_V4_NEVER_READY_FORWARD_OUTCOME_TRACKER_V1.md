@@ -57,3 +57,28 @@ TELEGRAM_EFFECT=NONE
 MI_MUTATION=NO
 CANDIDATE_FREEZE_MUTATION=FORBIDDEN
 OUTCOME_SELECTION_FEEDBACK=FORBIDDEN
+
+
+## Late READY after horizon finalization
+
+READY linkage is dynamic lifecycle metadata and is not embedded in the
+immutable finalized market-outcome record.
+
+The mutable current record may continue to expose:
+
+ready_transition
+ready_signal_id
+
+from exact CQMI V1.1 symbol plus generation_id linkage.
+
+The immutable finalized record instead contains the constant policy:
+
+DYNAMIC_READY_LINK_EXCLUDED_FROM_IMMUTABLE_FINAL
+
+This prevents a canonical READY transition that occurs after the horizon
+has already finalized from changing finalized bytes or causing an
+IMMUTABLE_COLLISION.
+
+Finalized files therefore answer the fixed-horizon market-outcome
+question only. READY lifecycle status remains independently observable
+from CQMI ready_links and mutable current state.

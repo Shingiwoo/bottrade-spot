@@ -1833,11 +1833,8 @@ def run_once(
                 "tp1":
                     anchor["tp1"],
 
-                "ready_transition":
-                    bool(signal_id),
-
-                "ready_signal_id":
-                    signal_id,
+                "ready_annotation_policy":
+                    "DYNAMIC_READY_LINK_EXCLUDED_FROM_IMMUTABLE_FINAL",
 
                 "outcome":
                     stable_final_outcome(
