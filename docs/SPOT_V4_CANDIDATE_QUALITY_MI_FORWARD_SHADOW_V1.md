@@ -128,3 +128,46 @@ The observer is designed to run as a short periodic one-shot process.  It reads
 small existing Spot state files and the MI annotation journal, performs no market
 fetch, and exits.  It must not create a second MI provider or duplicate Spot
 indicator/replay computation.
+
+## VPS activation acceptance — 2026-08-26
+
+Activation completed successfully on the Spot VPS with the production V4 full
+owner, FAIR shadow, Terminal Impulse forward shadow, and Market Intelligence
+provider/observer left unchanged.
+
+```text
+SPOT_CQMI_ACTIVATION_R1=PASS
+CQMI_TIMER=ACTIVE
+PRODUCTION_V4=UNCHANGED
+MARKET_INTELLIGENCE=UNTOUCHED
+NEW_MARKET_FETCH=NO
+READY_MUTATION=NO
+RANKING_MUTATION=NO
+EXECUTION_EFFECT=NONE
+TELEGRAM_EFFECT=NONE
+```
+
+The first activation attempt failed only in its generated deployment wrapper.
+The shell variable `STATE`, originally holding the absolute CQMI research state
+path, was later reused while inspecting legacy systemd units and became the
+literal value `inactive`.  That produced both an invalid relative
+`ReadWritePaths=inactive` directive and `--state-dir inactive`; under the
+read-only systemd sandbox, the observer then failed when attempting to create
+`inactive/latest_summary.json`.
+
+The R1 activation removed that variable collision from the deployed runner,
+kept the hardened read-only sandbox, validated the source SHA and script hash
+using read-only operations, and passed both host-side and hardened-systemd smoke
+runs.  The observer remained bounded at roughly 50 MiB peak RSS during smoke.
+
+The activation smoke had no READY row at that instant:
+
+```text
+READY_FEED_ROWS_SEEN=0
+CANDIDATE_SNAPSHOT_COUNT=0
+MI_OVERLAY_COUNT=0
+OUTCOME_OVERLAY_COUNT=0
+```
+
+That is a zero-input observation, not an activation failure.  Forward evidence
+begins only when new canonical Spot READY rows are observed after activation.
