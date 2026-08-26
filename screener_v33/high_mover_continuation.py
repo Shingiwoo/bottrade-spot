@@ -264,6 +264,28 @@ def canonical_continuation_observations(rows: Iterable[Mapping[str, Any]]) -> di
 
     for symbol, items in grouped.items():
         items.sort(key=lambda row: str(row.get("checkpoint_at") or ""))
+
+        # Identity origin must not depend on the rolling continuation-retention
+        # window.  Keep the historical origin separately while preserving the
+        # existing windowed fields below for ranking/current continuation
+        # semantics.
+        all_items = list(items)
+        immutable_discovered = [
+            row for row in all_items
+            if row.get("first_discovered_at")
+        ]
+        if not immutable_discovered:
+            continue
+        immutable_origin = min(
+            immutable_discovered,
+            key=lambda row: (
+                _timestamp(row.get("first_discovered_at"))
+                or datetime.max.replace(tzinfo=UTC),
+                _timestamp(row.get("checkpoint_at"))
+                or datetime.max.replace(tzinfo=UTC),
+            ),
+        )
+
         latest_times = [_timestamp(row.get("last_observed_at") or row.get("checkpoint_at")) for row in items]
         valid_latest = [item for item in latest_times if item is not None]
         if valid_latest:
@@ -299,6 +321,18 @@ def canonical_continuation_observations(rows: Iterable[Mapping[str, Any]]) -> di
         merged["origin_change_24h_pct"] = origin.get("checkpoint_change_24h_pct")
         merged["origin_quote_volume_usdt"] = origin.get("checkpoint_quote_volume_usdt")
         merged["origin_stage"] = origin.get("checkpoint_stage")
+
+        # New explicit immutable identity metadata.  Do not replace the
+        # existing origin_* / first_discovered_at fields: they retain their
+        # historical rolling-window behavior so admission/ranking and other
+        # existing consumers are unchanged.
+        merged["immutable_origin_observation_id"] = immutable_origin.get("observation_id")
+        merged["immutable_origin_checkpoint_at"] = immutable_origin.get("checkpoint_at")
+        merged["immutable_origin_first_discovered_at"] = _min_timestamp(
+            all_items,
+            "first_discovered_at",
+        )
+
         merged["first_discovered_at"] = _min_timestamp(items, "first_discovered_at")
         merged["first_watch_at"] = _min_timestamp(items, "first_watch_at")
         merged["first_armed_at"] = _min_timestamp(items, "first_armed_at")

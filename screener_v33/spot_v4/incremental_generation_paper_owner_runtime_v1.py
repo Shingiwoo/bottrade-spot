@@ -61,6 +61,55 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     os.replace(temp, path)
 
 
+def _checkpoint_continuity_identity(
+    checkpoint: Mapping[str, Any] | None,
+    proposed_identity: Mapping[str, Any],
+) -> tuple[dict[str, Any], bool]:
+    """Reuse an already-valid checkpoint lineage without weakening safety.
+
+    Existing checkpoints were created before immutable discovery-origin
+    metadata existed.  Their lineage_id and scan_anchor_at are already the
+    authoritative identifiers for finalized detection fingerprints.
+
+    Reuse only those two stored identity components.  Symbol, cutover,
+    previous terminal, strategy version and detector contract are rebuilt from
+    the current proposed identity.  The complete checkpoint must then validate
+    successfully.  Any mismatch/corruption remains fail-closed.
+    """
+    proposed = dict(proposed_identity)
+
+    if not isinstance(checkpoint, Mapping):
+        return proposed, False
+
+    stored = checkpoint.get("identity")
+
+    if not isinstance(stored, Mapping):
+        return proposed, False
+
+    try:
+        continuity = STATE.make_identity(
+            symbol=proposed.get("symbol"),
+            lineage_id=stored.get("lineage_id"),
+            scan_anchor_at=stored.get("scan_anchor_at"),
+            cutover_at=proposed.get("cutover_at"),
+            previous_terminal_at=proposed.get("previous_terminal_at"),
+            strategy_version=proposed.get("strategy_version"),
+            detector_contract=proposed.get("detector_contract"),
+        )
+    except (TypeError, ValueError):
+        return proposed, False
+
+    valid, _reason = STATE.validate_checkpoint(
+        checkpoint,
+        continuity,
+    )
+
+    if not valid:
+        return proposed, False
+
+    return continuity, True
+
+
 @dataclass(frozen=True)
 class RuntimeSelection:
     enabled_symbols: tuple[str, ...]
@@ -324,19 +373,55 @@ class _CycleInterceptor:
         try:
             _active, settlement = self.live.active_snapshot_for_symbol(self.state_dir, symbol)
             previous_terminal = self.live.terminal_at(settlement)
-            base_anchor = self.live.discovery_anchor(observation, self.cutover)
-            lineage_id = self.live.stable_lineage_id(
-                symbol=symbol,
-                origin_id=observation.get("origin_observation_id") or symbol,
-                origin_at=observation.get("first_discovered_at") or base_anchor,
+
+            # New lineages use the true historical origin that is independent
+            # of the continuation 72h retention window.
+            immutable_discovered_at = (
+                observation.get("immutable_origin_first_discovered_at")
+                or observation.get("first_discovered_at")
             )
-            identity = STATE.make_identity(
+            identity_observation = dict(observation)
+            identity_observation["first_discovered_at"] = immutable_discovered_at
+
+            proposed_anchor = self.live.discovery_anchor(
+                identity_observation,
+                self.cutover,
+            )
+            proposed_lineage_id = self.live.stable_lineage_id(
                 symbol=symbol,
-                lineage_id=lineage_id,
-                scan_anchor_at=base_anchor,
+                origin_id=(
+                    observation.get("immutable_origin_observation_id")
+                    or observation.get("origin_observation_id")
+                    or symbol
+                ),
+                origin_at=immutable_discovered_at or proposed_anchor,
+            )
+            proposed_identity = STATE.make_identity(
+                symbol=symbol,
+                lineage_id=proposed_lineage_id,
+                scan_anchor_at=proposed_anchor,
                 cutover_at=self.cutover,
                 previous_terminal_at=previous_terminal,
             )
+
+            checkpoint = _load_json(self.checkpoint_path(symbol))
+
+            # Legacy checkpoint compatibility is deliberately narrower than an
+            # identity migration.  A fully valid existing checkpoint keeps its
+            # own lineage_id + scan_anchor_at so its historical detection
+            # fingerprints remain unchanged.  All other identity components
+            # must still match the current contract.
+            identity, checkpoint_identity_reused = (
+                _checkpoint_continuity_identity(
+                    checkpoint,
+                    proposed_identity,
+                )
+            )
+            lineage_id = str(
+                identity.get("lineage_id")
+                or proposed_lineage_id
+            )
+
             start_at = self.current["start_at"]
             baseline = {
                 "generation_id": self.live.stable_id("V4-LIVE-BASE", symbol, start_at.isoformat()),
@@ -344,7 +429,6 @@ class _CycleInterceptor:
                 "blocked_at": start_at.isoformat(),
                 "blockers": [],
             }
-            checkpoint = _load_json(self.checkpoint_path(symbol))
             payload = CANARY.execute_symbol(
                 selection=self.selection,
                 live=self.live,
@@ -399,6 +483,7 @@ class _CycleInterceptor:
                 "mode": mode,
                 "fallback_reason": fallback_reason,
                 "checkpoint_valid": True,
+                "checkpoint_identity_reused": checkpoint_identity_reused,
                 "projection_kind": spec.kind,
                 "counters": dict(payload.get("counters") or {}),
             })
