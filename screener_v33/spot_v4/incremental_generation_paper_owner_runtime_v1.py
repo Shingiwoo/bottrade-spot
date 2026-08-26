@@ -24,6 +24,7 @@ from typing import Any, Mapping
 
 from screener_v33.spot_v4 import incremental_generation_paper_owner_canary_v1_1 as CANARY
 from screener_v33.spot_v4 import incremental_generation_state as STATE
+from screener_v33.spot_v4 import pre_ready_quality_export_v1 as QUALITY_EXPORT
 
 MODEL = "SPOT_V4_INCREMENTAL_GENERATION_PAPER_OWNER_RUNTIME_CANARY_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -317,6 +318,11 @@ class _CycleInterceptor:
         self.runtime_root = self.state_dir.parent
         self.research_root = self.runtime_root / "research" / RESEARCH_DIRNAME
         self.checkpoint_root = self.research_root / "checkpoints"
+        self.quality_export_root = (
+            self.runtime_root
+            / "research"
+            / QUALITY_EXPORT.RESEARCH_DIRNAME
+        )
         self.cutover = live.read_cutover(cutover_file)
         self.observed_at = observed_at
         self.max_candidate_age_minutes = max(1.0, float(max_candidate_age_minutes))
@@ -334,6 +340,11 @@ class _CycleInterceptor:
         self.checkpoint_write_count = 0
         self.mode_counts: dict[str, int] = {}
         self.fallback_reason_counts: dict[str, int] = {}
+        self.quality_export_created_count = 0
+        self.quality_export_duplicate_count = 0
+        self.quality_export_skipped_count = 0
+        self.quality_export_error_count = 0
+        self.quality_export_errors: list[dict[str, Any]] = []
         self.originals: dict[str, Any] = {}
         core = live.REPLAY.v6.v5.v4._load_core(self.target)
         self.config = core["CONFIG"]
@@ -350,6 +361,9 @@ class _CycleInterceptor:
             "synthetic": False,
             "spec": None,
             "result": None,
+            "last_acceptance": None,
+            "last_evaluated": None,
+            "last_rearm_current": None,
         }
 
     def _canonical_inline(self, symbol: str, reason: str, detections: list[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
@@ -468,6 +482,55 @@ class _CycleInterceptor:
             _atomic_json(self.checkpoint_path(symbol), checkpoint_out)
             self.checkpoint_write_count += 1
 
+            quality_export_status = "NOT_APPLICABLE"
+
+            if spec.kind in QUALITY_EXPORT.PRE_READY_STATES:
+                try:
+                    evaluated_snapshot = self.current.get("last_evaluated") if self.current is not None else None
+                    acceptance_snapshot = self.current.get("last_acceptance") if self.current is not None else None
+                    rearm_current_snapshot = self.current.get("last_rearm_current") if self.current is not None else None
+
+                    if not isinstance(evaluated_snapshot, Mapping):
+                        self.quality_export_skipped_count += 1
+                        quality_export_status = "SKIPPED_NO_EVALUATED_SNAPSHOT"
+                    else:
+                        record = QUALITY_EXPORT.build_record(
+                            symbol=symbol,
+                            state=spec.kind,
+                            generation_id=spec.generation_id or "",
+                            trigger_at=spec.trigger_at,
+                            accepted_at=spec.accepted_at,
+                            rearm_state=spec.rearm_state,
+                            blockers=list(spec.blockers),
+                            owner_mode=str(payload.get("mode") or "UNKNOWN"),
+                            fallback_reason=payload.get("fallback_reason"),
+                            evaluated=evaluated_snapshot,
+                            acceptance=acceptance_snapshot if isinstance(acceptance_snapshot, Mapping) else {},
+                            rearm_current=rearm_current_snapshot if isinstance(rearm_current_snapshot, Mapping) else {},
+                        )
+
+                        if record is None:
+                            self.quality_export_skipped_count += 1
+                            quality_export_status = "SKIPPED_NOT_EXPORTABLE"
+                        elif QUALITY_EXPORT.write_once(self.quality_export_root, record):
+                            self.quality_export_created_count += 1
+                            quality_export_status = "CREATED"
+                        else:
+                            self.quality_export_duplicate_count += 1
+                            quality_export_status = "DUPLICATE"
+
+                except Exception as export_exc:
+                    self.quality_export_error_count += 1
+                    self.quality_export_errors.append(
+                        {
+                            "symbol": symbol,
+                            "state": spec.kind,
+                            "generation_id": spec.generation_id,
+                            "error": f"{type(export_exc).__name__}:{export_exc}",
+                        }
+                    )
+                    quality_export_status = "ERROR_NON_BLOCKING"
+
             mode = str(payload.get("mode") or "UNKNOWN")
             fallback_reason = payload.get("fallback_reason")
             self.mode_counts[mode] = self.mode_counts.get(mode, 0) + 1
@@ -485,6 +548,7 @@ class _CycleInterceptor:
                 "checkpoint_valid": True,
                 "checkpoint_identity_reused": checkpoint_identity_reused,
                 "projection_kind": spec.kind,
+                "quality_export_status": quality_export_status,
                 "counters": dict(payload.get("counters") or {}),
             })
             self.current.update({"synthetic": True, "spec": spec, "result": dict(result)})
@@ -530,7 +594,10 @@ class _CycleInterceptor:
         def accept(*args: Any, **kwargs: Any):
             spec = _spec()
             if spec is None:
-                return self.originals["accept"](*args, **kwargs)
+                value = self.originals["accept"](*args, **kwargs)
+                if self.current is not None and isinstance(value, Mapping):
+                    self.current["last_acceptance"] = dict(value)
+                return value
             if spec.kind == "V4_WATCH":
                 return None
             return {"accepted_at": spec.accepted_at or spec.trigger_at}
@@ -544,7 +611,10 @@ class _CycleInterceptor:
         def evaluate(*args: Any, **kwargs: Any):
             spec = _spec()
             if spec is None:
-                return self.originals["evaluate"](*args, **kwargs)
+                value = self.originals["evaluate"](*args, **kwargs)
+                if self.current is not None and isinstance(value, Mapping):
+                    self.current["last_evaluated"] = dict(value)
+                return value
             feed = spec.latest_feed if isinstance(spec.latest_feed, Mapping) else {}
             return {
                 "trigger_at": spec.accepted_at or spec.trigger_at,
@@ -563,7 +633,10 @@ class _CycleInterceptor:
         def build_current(*args: Any, **kwargs: Any):
             spec = _spec()
             if spec is None:
-                return self.originals["build_current"](*args, **kwargs)
+                value = self.originals["build_current"](*args, **kwargs)
+                if self.current is not None and isinstance(value, Mapping):
+                    self.current["last_rearm_current"] = dict(value)
+                return value
             return {"canary_projection": True}
 
         def decision(*args: Any, **kwargs: Any):
@@ -669,6 +742,12 @@ class _CycleInterceptor:
             "full_replay_fallback_symbol_count": self.full_fallback_symbol_count,
             "inline_canonical_fallback_symbol_count": self.inline_fallback_count,
             "checkpoint_write_count": self.checkpoint_write_count,
+            "pre_ready_quality_export_root": str(self.quality_export_root),
+            "pre_ready_quality_export_created_count": self.quality_export_created_count,
+            "pre_ready_quality_export_duplicate_count": self.quality_export_duplicate_count,
+            "pre_ready_quality_export_skipped_count": self.quality_export_skipped_count,
+            "pre_ready_quality_export_error_count": self.quality_export_error_count,
+            "pre_ready_quality_export_errors": list(self.quality_export_errors),
             "mode_counts": dict(sorted(self.mode_counts.items())),
             "fallback_reason_counts": dict(sorted(self.fallback_reason_counts.items())),
             "interceptor_error_count": len(self.errors),
