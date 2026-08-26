@@ -215,6 +215,25 @@ def test_run_once_uses_one_ticker_snapshot_cached_technical_data_and_separate_te
         encoding="utf-8",
     )
 
+    cache_root = (
+        runtime
+        / "research"
+        / "spot_v4_incremental_generation_frame_cache_v1"
+        / "frames"
+    )
+
+    cache_root.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    (
+        cache_root
+        / "TESTUSDT.bin"
+    ).write_bytes(
+        b"fixture-cache-presence-only"
+    )
+
     ticker_calls = []
     technical_calls = []
 
@@ -272,3 +291,133 @@ def test_telegram_dry_run_requires_no_credentials_and_writes_no_state(tmp_path: 
 
     assert result["action"] == "DRY_RUN"
     assert not state.exists()
+
+
+
+def test_cache_eligibility_precedes_market_scan_truncation(
+    tmp_path: Path,
+    monkeypatch,
+):
+    runtime = tmp_path / "runtime"
+
+    cache_root = (
+        runtime
+        / "research"
+        / "spot_v4_incremental_generation_frame_cache_v1"
+        / "frames"
+    )
+
+    cache_root.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    cached_symbol = "CACHEDUSDT"
+
+    (
+        cache_root
+        / f"{cached_symbol}.bin"
+    ).write_bytes(
+        b"fixture-cache-presence-only"
+    )
+
+    rows = []
+
+    for index in range(60):
+        rows.append(
+            candidate(
+                symbol=f"U{index:02d}USDT",
+                state="V4_SHADOW_READY",
+                age_min=1.0,
+                change24=2.0,
+            )
+        )
+
+    rows.append(
+        candidate(
+            symbol=cached_symbol,
+            state="V4_WATCH",
+            age_min=20.0,
+            change24=15.0,
+        )
+    )
+
+    monkeypatch.setattr(
+        M,
+        "read_current_candidates",
+        lambda *_args, **_kwargs: rows,
+    )
+
+    ticker = {}
+
+    for row in rows:
+        symbol = row["symbol"]
+
+        ticker[symbol] = {
+            "symbol": symbol,
+            "lastPrice": "1.0",
+            "quoteVolume": "25000000",
+            "priceChangePercent": str(
+                row["change_24h_pct"]
+            ),
+            "highPrice": "1.05",
+            "lowPrice": "0.80",
+        }
+
+    monkeypatch.setattr(
+        M,
+        "fetch_24h_tickers",
+        lambda: ticker,
+    )
+
+    technical_calls = []
+
+    def fake_technical(
+        _runtime_root,
+        symbol,
+        _observed_at,
+    ):
+        technical_calls.append(symbol)
+        return tech()
+
+    monkeypatch.setattr(
+        M,
+        "cached_technical_features",
+        fake_technical,
+    )
+
+    summary = M.run_once(
+        runtime,
+        top_n=5,
+        max_market_scan=1,
+        dry_run=True,
+        telegram_enabled=False,
+    )
+
+    assert summary[
+        "current_candidate_count"
+    ] == 61
+
+    assert summary[
+        "cache_eligible_candidate_count"
+    ] == 1
+
+    assert summary[
+        "cache_missing_candidate_count"
+    ] == 60
+
+    assert summary[
+        "market_prefilter_count"
+    ] == 1
+
+    assert summary[
+        "analyzed_count"
+    ] == 1
+
+    assert summary[
+        "cache_error_count"
+    ] == 0
+
+    assert technical_calls == [
+        cached_symbol
+    ]

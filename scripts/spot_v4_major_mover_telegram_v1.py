@@ -946,11 +946,68 @@ def telegram_upsert(text: str, state_path: Path, *, dry_run: bool = False) -> di
     return {"action": action, "message_id": new_id, "thread_id": thread}
 
 
+def cache_eligible_candidates(
+    runtime_root: Path,
+    candidates: Iterable[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Return only candidates backed by an existing local frame cache.
+
+    Eligibility is resolved before max_market_scan truncation so symbols
+    without cache data cannot consume technical-analysis slots.
+
+    Filesystem existence checks only:
+    no kline fetch,
+    no delta-frame fetch,
+    no cache mutation,
+    no Spot candidate mutation.
+    """
+
+    cache_root = (
+        runtime_root
+        / "research"
+        / "spot_v4_incremental_generation_frame_cache_v1"
+        / "frames"
+    )
+
+    eligible: list[dict[str, Any]] = []
+    missing: list[str] = []
+
+    for raw in candidates:
+        row = dict(raw)
+
+        symbol = normalize_symbol(
+            row.get("symbol")
+        )
+
+        if not symbol:
+            continue
+
+        path = cache_root / f"{symbol}.bin"
+
+        if path.is_file():
+            eligible.append(row)
+        else:
+            missing.append(symbol)
+
+    return eligible, sorted(set(missing))
+
+
 def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, dry_run: bool = False, telegram_enabled: bool = True) -> dict[str, Any]:
     observed_at = datetime.now(UTC)
     candidates = read_current_candidates(runtime_root, observed_at)
+
+    cache_eligible, cache_missing = cache_eligible_candidates(
+        runtime_root,
+        candidates,
+    )
+
     ticker = fetch_24h_tickers()
-    pre = market_prefilter(candidates, ticker, max_market_scan)
+
+    pre = market_prefilter(
+        cache_eligible,
+        ticker,
+        max_market_scan,
+    )
 
     results: list[dict[str, Any]] = []
     cache_errors: list[dict[str, str]] = []
@@ -984,6 +1041,9 @@ def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, d
         "public_market_fetch": PUBLIC_MARKET_FETCH,
         "kline_market_fetch": KLINE_MARKET_FETCH,
         "current_candidate_count": len(candidates),
+        "cache_eligible_candidate_count": len(cache_eligible),
+        "cache_missing_candidate_count": len(cache_missing),
+        "cache_missing_candidates": cache_missing[:200],
         "market_prefilter_count": len(pre),
         "analyzed_count": len(results),
         "cache_error_count": len(cache_errors),
@@ -1025,6 +1085,8 @@ def main() -> int:
     print(f"MODEL={MODEL}")
     print(f"CLASSIFICATION={CLASSIFICATION}")
     print(f"CURRENT_CANDIDATES={summary['current_candidate_count']}")
+    print(f"CACHE_ELIGIBLE={summary['cache_eligible_candidate_count']}")
+    print(f"CACHE_MISSING={summary['cache_missing_candidate_count']}")
     print(f"ANALYZED={summary['analyzed_count']}")
     print(f"SHORTLIST={summary['shortlist_count']}")
     print(f"CACHE_ERRORS={summary['cache_error_count']}")

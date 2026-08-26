@@ -278,3 +278,27 @@ precision AND recall
 
 No heuristic score may become a production READY gate merely because it looks
 plausible on a small retrospective sample.
+
+
+## Cache eligibility before market-scan truncation
+
+The local Spot V4 frame cache is a hard prerequisite for technical ranking.
+
+Processing order:
+
+1. read current Spot V4 candidates;
+2. keep only candidates with an existing local frame-cache file;
+3. apply the 24h market prefilter;
+4. apply max_market_scan truncation;
+5. compute technical major-mover scores.
+
+A missing cache file must not consume a market-scan slot.
+
+This change is research coverage only. It does not fetch missing klines,
+does not call the frame-cache delta-fetch path, does not mutate the cache,
+does not alter WATCH / ARMED / READY ownership, does not alter canonical
+Spot ranking, and does not alter the SIAP ENTRY Telegram path.
+
+The runtime summary additionally reports cache-eligible and cache-missing
+candidate counts. Actual cache decode or validation failures remain reported
+separately as cache_error_count.
