@@ -593,3 +593,102 @@ def test_major_mover_drop_reason_visible_when_shortlist_empty():
     assert "JANGAN KEJAR" in message
 
     assert len(message) <= 4000
+
+def test_major_mover_prefilter_drop_reason_distinguishes_market_exclusion_from_rank():
+    previous = {
+        "symbol": "TESTUSDT",
+        "generation_id": "GEN-1",
+    }
+
+    current = {
+        "symbol": "TESTUSDT",
+        "generation_id": "GEN-1",
+        "state": "V4_ARMED",
+    }
+
+    common = {
+        "previous": previous,
+        "current_candidate": current,
+        "cache_eligible_symbols": {
+            "TESTUSDT"
+        },
+        "pre_symbols": set(),
+        "results_by_symbol": {},
+        "cache_error_by_symbol": {},
+    }
+
+    reason, _ = M.classify_drop_reason(
+        **common,
+        ticker={},
+    )
+
+    assert (
+        reason
+        == "MARKET_TICKER_MISSING"
+    )
+
+    reason, _ = M.classify_drop_reason(
+        **common,
+        ticker={
+            "TESTUSDT": {
+                "lastPrice": "0",
+                "quoteVolume": "10000000",
+            }
+        },
+    )
+
+    assert (
+        reason
+        == "MARKET_PRICE_INVALID"
+    )
+
+    reason, _ = M.classify_drop_reason(
+        **common,
+        ticker={
+            "TESTUSDT": {
+                "lastPrice": "1",
+                "quoteVolume": "249999",
+            }
+        },
+    )
+
+    assert (
+        reason
+        == "MARKET_LIQUIDITY_BELOW_MIN"
+    )
+
+    reason, _ = M.classify_drop_reason(
+        **common,
+        ticker={
+            "TESTUSDT": {
+                "lastPrice": "1",
+                "quoteVolume": "250000",
+            }
+        },
+    )
+
+    assert (
+        reason
+        == "RANK_DISPLACED_PREFILTER"
+    )
+
+    assert (
+        M.drop_reason_text(
+            "MARKET_TICKER_MISSING"
+        )
+        == "ticker market tidak tersedia"
+    )
+
+    assert (
+        M.drop_reason_text(
+            "MARKET_PRICE_INVALID"
+        )
+        == "harga market tidak valid"
+    )
+
+    assert (
+        M.drop_reason_text(
+            "MARKET_LIQUIDITY_BELOW_MIN"
+        )
+        == "likuiditas turun di bawah minimum"
+    )

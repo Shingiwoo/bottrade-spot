@@ -385,6 +385,15 @@ def drop_reason_text(reason: str) -> str:
         "CACHE_ERROR":
             "frame cache gagal dianalisis",
 
+        "MARKET_TICKER_MISSING":
+            "ticker market tidak tersedia",
+
+        "MARKET_PRICE_INVALID":
+            "harga market tidak valid",
+
+        "MARKET_LIQUIDITY_BELOW_MIN":
+            "likuiditas turun di bawah minimum",
+
         "RANK_DISPLACED_PREFILTER":
             "tergeser pada prefilter top-60",
 
@@ -437,8 +446,18 @@ def drop_action(reason: str) -> str:
     if reason in {
         "CACHE_MISSING",
         "CACHE_ERROR",
+        "MARKET_TICKER_MISSING",
+        "MARKET_PRICE_INVALID",
     }:
         return "TUNGGU DATA VALID"
+
+    if (
+        reason
+        == "MARKET_LIQUIDITY_BELOW_MIN"
+    ):
+        return (
+            "BUKAN PRIORITAS — LIKUIDITAS RENDAH"
+        )
 
     return (
         "PANTAU ULANG JIKA MASUK SHORTLIST"
@@ -461,6 +480,12 @@ def classify_drop_reason(
         str,
         str,
     ],
+    ticker: Optional[
+        Mapping[
+            str,
+            Mapping[str, Any],
+        ]
+    ] = None,
 ) -> tuple[str, list[str]]:
     symbol = str(
         normalize_symbol(
@@ -561,6 +586,47 @@ def classify_drop_reason(
         )
 
     if symbol not in pre_symbols:
+        market = (
+            ticker.get(symbol)
+            if isinstance(
+                ticker,
+                Mapping,
+            )
+            else None
+        )
+
+        if not isinstance(
+            market,
+            Mapping,
+        ):
+            return (
+                "MARKET_TICKER_MISSING",
+                [],
+            )
+
+        last = safe_float(
+            market.get("lastPrice")
+        )
+
+        quote_volume = safe_float(
+            market.get("quoteVolume")
+        )
+
+        if last <= 0:
+            return (
+                "MARKET_PRICE_INVALID",
+                [],
+            )
+
+        if quote_volume < 250_000:
+            return (
+                "MARKET_LIQUIDITY_BELOW_MIN",
+                [],
+            )
+
+        # Same market predicates as market_prefilter() passed.
+        # Therefore absence from `pre` means max_market_scan ranking
+        # truncation, not invalid market data.
         return (
             "RANK_DISPLACED_PREFILTER",
             [],
@@ -736,6 +802,10 @@ def build_drop_events(
     cache_errors: Iterable[
         Mapping[str, Any]
     ],
+    ticker: Mapping[
+        str,
+        Mapping[str, Any],
+    ],
 ) -> list[dict[str, Any]]:
     selected_identities = {
         shortlist_identity(row)
@@ -851,6 +921,7 @@ def build_drop_events(
                 cache_error_by_symbol=(
                     cache_error_by_symbol
                 ),
+                ticker=ticker,
             )
         )
 
@@ -1920,6 +1991,7 @@ def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, d
         pre=pre,
         results=results,
         cache_errors=cache_errors,
+        ticker=ticker,
     )
     message = build_message(
         selected,
