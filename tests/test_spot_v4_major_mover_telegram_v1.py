@@ -421,3 +421,175 @@ def test_cache_eligibility_precedes_market_scan_truncation(
     assert technical_calls == [
         cached_symbol
     ]
+
+def test_major_mover_drop_reason_generation_and_blocked():
+    previous = {
+        "symbol": "ONTUSDT",
+        "generation_id": "GEN-OLD",
+    }
+
+    current = {
+        "symbol": "ONTUSDT",
+        "generation_id": "GEN-NEW",
+        "state": "V4_BLOCKED_CURRENT_GENERATION",
+    }
+
+    reason, secondary = M.classify_drop_reason(
+        previous,
+        current,
+        cache_eligible_symbols=set(),
+        pre_symbols=set(),
+        results_by_symbol={},
+        cache_error_by_symbol={},
+    )
+
+    assert reason == "GENERATION_REPLACED"
+
+    assert (
+        "STATE_BLOCKED"
+        in secondary
+    )
+
+
+def test_major_mover_drop_reason_chase_and_rank():
+    previous = {
+        "symbol": "KITEUSDT",
+        "generation_id": "GEN-1",
+    }
+
+    current = {
+        "symbol": "KITEUSDT",
+        "generation_id": "GEN-1",
+        "state": "V4_ARMED",
+    }
+
+    chased = {
+        **current,
+        "freshness": "SEGAR",
+        "chase": "TINGGI",
+        "p50_label": "TINGGI",
+        "p100_label": "RENDAH",
+        "flow_score": 80.0,
+    }
+
+    reason, _ = M.classify_drop_reason(
+        previous,
+        current,
+        cache_eligible_symbols={"KITEUSDT"},
+        pre_symbols={"KITEUSDT"},
+        results_by_symbol={
+            "KITEUSDT": chased
+        },
+        cache_error_by_symbol={},
+    )
+
+    assert reason == "CHASE_HIGH"
+
+    qualified = {
+        **current,
+        "freshness": "SEGAR",
+        "chase": "RENDAH",
+        "p50_label": "TINGGI",
+        "p100_label": "RENDAH",
+        "flow_score": 80.0,
+    }
+
+    reason, _ = M.classify_drop_reason(
+        previous,
+        current,
+        cache_eligible_symbols={"KITEUSDT"},
+        pre_symbols={"KITEUSDT"},
+        results_by_symbol={
+            "KITEUSDT": qualified
+        },
+        cache_error_by_symbol={},
+    )
+
+    assert (
+        reason
+        == "RANK_DISPLACED_TOP_N"
+    )
+
+
+def test_major_mover_append_jsonl_is_append_only(
+    tmp_path: Path,
+):
+    path = (
+        tmp_path
+        / "history.jsonl"
+    )
+
+    M.append_jsonl(
+        path,
+        {
+            "cycle": 1,
+        },
+    )
+
+    M.append_jsonl(
+        path,
+        {
+            "cycle": 2,
+        },
+    )
+
+    rows = [
+        json.loads(line)
+        for line in path.read_text(
+            encoding="utf-8"
+        ).splitlines()
+    ]
+
+    assert rows == [
+        {
+            "cycle": 1,
+        },
+        {
+            "cycle": 2,
+        },
+    ]
+
+
+def test_major_mover_drop_reason_visible_when_shortlist_empty():
+    message = M.build_message(
+        [],
+        OBSERVED,
+        [
+            {
+                "symbol": "KITEUSDT",
+                "reason": "STATE_BLOCKED",
+                "action": "JANGAN KEJAR",
+                "previous": {
+                    "p50_label":
+                        "SEDANG-TINGGI",
+
+                    "p50_score":
+                        68.0,
+
+                    "change_24h_pct":
+                        19.0,
+                },
+            }
+        ],
+    )
+
+    assert (
+        "Belum ada kandidat aktif"
+        in message
+    )
+
+    assert (
+        "BARU KELUAR DARI SHORTLIST"
+        in message
+    )
+
+    assert "KITE/USDT" in message
+
+    assert (
+        "state berubah BLOCKED"
+        in message
+    )
+
+    assert "JANGAN KEJAR" in message
+
+    assert len(message) <= 4000

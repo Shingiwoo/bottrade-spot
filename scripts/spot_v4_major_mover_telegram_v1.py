@@ -14,6 +14,7 @@ probabilities.
 """
 
 import argparse
+import fcntl
 from datetime import UTC, datetime
 import hashlib
 import json
@@ -31,6 +32,7 @@ from screener_v33.spot_v4.incremental_generation_frame_cache_v1 import _load_cac
 
 MODEL = "SPOT_V4_MAJOR_MOVER_TELEGRAM_V1"
 SCHEMA_VERSION = "1.0.0"
+OBSERVABILITY_SCHEMA_VERSION = "1.0.0"
 CLASSIFICATION = "RESEARCH_HEURISTIC_NOT_CALIBRATED_PROBABILITY"
 TOPIC_TITLE = "🟣 POTENSI KENAIKAN BESAR"
 BINANCE = "https://api.binance.com"
@@ -154,6 +156,827 @@ def atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
             temp.unlink()
         except FileNotFoundError:
             pass
+
+
+def load_json_object(path: Path) -> dict[str, Any]:
+    try:
+        payload = json.loads(
+            path.read_text(
+                encoding="utf-8",
+            )
+        )
+    except (
+        OSError,
+        json.JSONDecodeError,
+    ):
+        return {}
+
+    if not isinstance(
+        payload,
+        Mapping,
+    ):
+        return {}
+
+    return dict(payload)
+
+
+def append_jsonl(
+    path: Path,
+    payload: Mapping[str, Any],
+) -> None:
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    line = (
+        json.dumps(
+            dict(payload),
+            ensure_ascii=False,
+            sort_keys=True,
+            default=str,
+        )
+        + "\n"
+    ).encode("utf-8")
+
+    fd = os.open(
+        path,
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_APPEND,
+        0o640,
+    )
+
+    try:
+        fcntl.flock(
+            fd,
+            fcntl.LOCK_EX,
+        )
+
+        view = memoryview(line)
+
+        while view:
+            written = os.write(
+                fd,
+                view,
+            )
+
+            if written <= 0:
+                raise OSError(
+                    "JSONL_APPEND_SHORT_WRITE"
+                )
+
+            view = view[
+                written:
+            ]
+
+        os.fsync(fd)
+
+    finally:
+        try:
+            fcntl.flock(
+                fd,
+                fcntl.LOCK_UN,
+            )
+        finally:
+            os.close(fd)
+
+
+def shortlist_identity(
+    row: Mapping[str, Any],
+) -> tuple[str, str]:
+    return (
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        ),
+        str(
+            row.get("generation_id")
+            or ""
+        ),
+    )
+
+
+def history_projection(
+    row: Mapping[str, Any],
+) -> dict[str, Any]:
+    tech = row.get("tech")
+
+    if not isinstance(
+        tech,
+        Mapping,
+    ):
+        tech = {}
+
+    t15 = tech.get("15m")
+
+    if not isinstance(
+        t15,
+        Mapping,
+    ):
+        t15 = {}
+
+    return {
+        "symbol":
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol"),
+
+        "generation_id":
+            row.get("generation_id"),
+
+        "state":
+            row.get("state"),
+
+        "source":
+            row.get("source"),
+
+        "when":
+            row.get("when"),
+
+        "age_min":
+            row.get("age_min"),
+
+        "trigger":
+            row.get("trigger"),
+
+        "freshness":
+            row.get("freshness"),
+
+        "change_24h_pct":
+            row.get("change_24h_pct"),
+
+        "last_price":
+            row.get("last_price"),
+
+        "quote_volume_24h":
+            row.get("quote_volume_24h"),
+
+        "p50_label":
+            row.get("p50_label"),
+
+        "p50_score":
+            row.get("p50_score"),
+
+        "p100_label":
+            row.get("p100_label"),
+
+        "p100_score":
+            row.get("p100_score"),
+
+        "major_mover_score":
+            row.get("major_mover_score"),
+
+        "flow":
+            row.get("flow"),
+
+        "flow_score":
+            row.get("flow_score"),
+
+        "chase":
+            row.get("chase"),
+
+        "chase_score":
+            row.get("chase_score"),
+
+        "move_consumed":
+            row.get("move_consumed"),
+
+        "remaining_edge":
+            row.get("remaining_edge"),
+
+        "action":
+            row.get("action"),
+
+        "rsi15":
+            t15.get("rsi14"),
+
+        "volume_accel_15m":
+            t15.get(
+                "volume_accel_ratio"
+            ),
+    }
+
+
+def drop_reason_text(reason: str) -> str:
+    mapping = {
+        "GENERATION_REPLACED":
+            "generation lama diganti lifecycle baru",
+
+        "STATE_BLOCKED":
+            "state berubah BLOCKED",
+
+        "STATE_STALE":
+            "state berubah STALE",
+
+        "STATE_NOT_ACTIVE":
+            "state tidak lagi aktif",
+
+        "CANDIDATE_NOT_PRESENT":
+            "candidate tidak lagi ada pada current lifecycle",
+
+        "CACHE_MISSING":
+            "frame cache lokal tidak tersedia",
+
+        "CACHE_ERROR":
+            "frame cache gagal dianalisis",
+
+        "RANK_DISPLACED_PREFILTER":
+            "tergeser pada prefilter top-60",
+
+        "FRESHNESS_EXPIRED":
+            "freshness melewati batas shortlist",
+
+        "CHASE_HIGH":
+            "risiko kejar menjadi tinggi",
+
+        "FLOW_BELOW_MIN":
+            "flow turun di bawah minimum",
+
+        "P50_BELOW_ELIGIBILITY":
+            "skor +50% tidak lagi memenuhi filter",
+
+        "P100_BELOW_ELIGIBILITY":
+            "skor +100% tidak lagi memenuhi filter",
+
+        "RANK_DISPLACED_TOP_N":
+            "tergeser kandidat dengan ranking lebih tinggi",
+
+        "NOT_ANALYZED":
+            "candidate tidak mencapai technical evaluation",
+    }
+
+    return mapping.get(
+        reason,
+        reason,
+    )
+
+
+def drop_action(reason: str) -> str:
+    if reason in {
+        "STATE_BLOCKED",
+        "STATE_STALE",
+        "CHASE_HIGH",
+    }:
+        return "JANGAN KEJAR"
+
+    if reason in {
+        "GENERATION_REPLACED",
+        "FRESHNESS_EXPIRED",
+        "CANDIDATE_NOT_PRESENT",
+        "STATE_NOT_ACTIVE",
+    }:
+        return (
+            "TUNGGU STRUKTUR / GENERATION BARU"
+        )
+
+    if reason in {
+        "CACHE_MISSING",
+        "CACHE_ERROR",
+    }:
+        return "TUNGGU DATA VALID"
+
+    return (
+        "PANTAU ULANG JIKA MASUK SHORTLIST"
+    )
+
+
+def classify_drop_reason(
+    previous: Mapping[str, Any],
+    current_candidate: Optional[
+        Mapping[str, Any]
+    ],
+    *,
+    cache_eligible_symbols: set[str],
+    pre_symbols: set[str],
+    results_by_symbol: Mapping[
+        str,
+        Mapping[str, Any],
+    ],
+    cache_error_by_symbol: Mapping[
+        str,
+        str,
+    ],
+) -> tuple[str, list[str]]:
+    symbol = str(
+        normalize_symbol(
+            previous.get("symbol")
+        )
+        or previous.get("symbol")
+        or ""
+    )
+
+    if not current_candidate:
+        return (
+            "CANDIDATE_NOT_PRESENT",
+            [],
+        )
+
+    previous_generation = str(
+        previous.get("generation_id")
+        or ""
+    )
+
+    current_generation = str(
+        current_candidate.get(
+            "generation_id"
+        )
+        or ""
+    )
+
+    current_state = str(
+        current_candidate.get("state")
+        or ""
+    )
+
+    if (
+        previous_generation
+        and current_generation
+        and previous_generation
+        != current_generation
+    ):
+        secondary = []
+
+        if (
+            current_state
+            == "V4_BLOCKED_CURRENT_GENERATION"
+        ):
+            secondary.append(
+                "STATE_BLOCKED"
+            )
+
+        elif (
+            current_state
+            == "V4_READY_STALE_NOT_FROZEN"
+        ):
+            secondary.append(
+                "STATE_STALE"
+            )
+
+        elif (
+            current_state
+            not in ACTIVE_STATES
+        ):
+            secondary.append(
+                "STATE_NOT_ACTIVE"
+            )
+
+        return (
+            "GENERATION_REPLACED",
+            secondary,
+        )
+
+    if (
+        current_state
+        == "V4_BLOCKED_CURRENT_GENERATION"
+    ):
+        return (
+            "STATE_BLOCKED",
+            [],
+        )
+
+    if (
+        current_state
+        == "V4_READY_STALE_NOT_FROZEN"
+    ):
+        return (
+            "STATE_STALE",
+            [],
+        )
+
+    if current_state not in ACTIVE_STATES:
+        return (
+            "STATE_NOT_ACTIVE",
+            [],
+        )
+
+    if symbol not in cache_eligible_symbols:
+        return (
+            "CACHE_MISSING",
+            [],
+        )
+
+    if symbol not in pre_symbols:
+        return (
+            "RANK_DISPLACED_PREFILTER",
+            [],
+        )
+
+    if symbol in cache_error_by_symbol:
+        return (
+            "CACHE_ERROR",
+            [
+                cache_error_by_symbol[
+                    symbol
+                ]
+            ],
+        )
+
+    evaluation = results_by_symbol.get(
+        symbol
+    )
+
+    if not isinstance(
+        evaluation,
+        Mapping,
+    ):
+        return (
+            "NOT_ANALYZED",
+            [],
+        )
+
+    if (
+        evaluation.get("freshness")
+        not in {
+            "SEGAR",
+            "MASIH_LAYAK",
+        }
+    ):
+        return (
+            "FRESHNESS_EXPIRED",
+            [],
+        )
+
+    if (
+        evaluation.get("chase")
+        in {
+            "TINGGI",
+            "SANGAT_TINGGI",
+        }
+    ):
+        return (
+            "CHASE_HIGH",
+            [],
+        )
+
+    p50_label = evaluation.get(
+        "p50_label"
+    )
+
+    p100_label = evaluation.get(
+        "p100_label"
+    )
+
+    flow_score = safe_float(
+        evaluation.get(
+            "flow_score"
+        )
+    )
+
+    eligible50 = (
+        p50_label
+        in {
+            "TINGGI",
+            "SEDANG-TINGGI",
+        }
+        and flow_score >= 58
+    )
+
+    eligible100 = (
+        p100_label
+        in {
+            "TINGGI",
+            "SEDANG",
+        }
+    )
+
+    if not (
+        eligible50
+        or eligible100
+    ):
+        failed = []
+
+        if (
+            p50_label
+            not in {
+                "TINGGI",
+                "SEDANG-TINGGI",
+            }
+        ):
+            failed.append(
+                "P50_BELOW_ELIGIBILITY"
+            )
+
+        if flow_score < 58:
+            failed.append(
+                "FLOW_BELOW_MIN"
+            )
+
+        if (
+            p100_label
+            not in {
+                "TINGGI",
+                "SEDANG",
+            }
+        ):
+            failed.append(
+                "P100_BELOW_ELIGIBILITY"
+            )
+
+        if (
+            p50_label
+            in {
+                "TINGGI",
+                "SEDANG-TINGGI",
+            }
+            and flow_score < 58
+        ):
+            primary = "FLOW_BELOW_MIN"
+
+        elif (
+            "P50_BELOW_ELIGIBILITY"
+            in failed
+        ):
+            primary = (
+                "P50_BELOW_ELIGIBILITY"
+            )
+
+        else:
+            primary = (
+                "P100_BELOW_ELIGIBILITY"
+            )
+
+        return (
+            primary,
+            failed,
+        )
+
+    return (
+        "RANK_DISPLACED_TOP_N",
+        [],
+    )
+
+
+def build_drop_events(
+    previous_shortlist: Iterable[
+        Mapping[str, Any]
+    ],
+    selected: Iterable[
+        Mapping[str, Any]
+    ],
+    *,
+    observed_at: datetime,
+    previous_observed_at: Any,
+    candidates: Iterable[
+        Mapping[str, Any]
+    ],
+    cache_eligible: Iterable[
+        Mapping[str, Any]
+    ],
+    pre: Iterable[
+        Mapping[str, Any]
+    ],
+    results: Iterable[
+        Mapping[str, Any]
+    ],
+    cache_errors: Iterable[
+        Mapping[str, Any]
+    ],
+) -> list[dict[str, Any]]:
+    selected_identities = {
+        shortlist_identity(row)
+        for row in selected
+    }
+
+    candidate_by_symbol = {
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        ):
+            dict(row)
+
+        for row in candidates
+    }
+
+    cache_eligible_symbols = {
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        )
+        for row in cache_eligible
+    }
+
+    pre_symbols = {
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        )
+        for row in pre
+    }
+
+    results_by_symbol = {
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        ):
+            dict(row)
+        for row in results
+    }
+
+    cache_error_by_symbol = {
+        str(
+            normalize_symbol(
+                row.get("symbol")
+            )
+            or row.get("symbol")
+            or ""
+        ):
+            str(
+                row.get("error")
+                or ""
+            )
+        for row in cache_errors
+    }
+
+    events = []
+
+    for raw in previous_shortlist:
+        if not isinstance(
+            raw,
+            Mapping,
+        ):
+            continue
+
+        previous = dict(raw)
+
+        if (
+            shortlist_identity(
+                previous
+            )
+            in selected_identities
+        ):
+            continue
+
+        symbol = str(
+            normalize_symbol(
+                previous.get("symbol")
+            )
+            or previous.get("symbol")
+            or ""
+        )
+
+        current_candidate = (
+            candidate_by_symbol.get(
+                symbol
+            )
+        )
+
+        reason, secondary = (
+            classify_drop_reason(
+                previous,
+                current_candidate,
+                cache_eligible_symbols=(
+                    cache_eligible_symbols
+                ),
+                pre_symbols=pre_symbols,
+                results_by_symbol=(
+                    results_by_symbol
+                ),
+                cache_error_by_symbol=(
+                    cache_error_by_symbol
+                ),
+            )
+        )
+
+        current_evaluation = (
+            results_by_symbol.get(
+                symbol
+            )
+        )
+
+        current_generation = None
+
+        if isinstance(
+            current_candidate,
+            Mapping,
+        ):
+            current_generation = (
+                current_candidate.get(
+                    "generation_id"
+                )
+            )
+
+        identity = "|".join(
+            (
+                str(
+                    previous_observed_at
+                    or ""
+                ),
+                observed_at.isoformat(),
+                symbol,
+                str(
+                    previous.get(
+                        "generation_id"
+                    )
+                    or ""
+                ),
+                str(
+                    current_generation
+                    or ""
+                ),
+                reason,
+            )
+        )
+
+        events.append(
+            {
+                "model":
+                    MODEL,
+
+                "schema_version":
+                    OBSERVABILITY_SCHEMA_VERSION,
+
+                "record_type":
+                    "SHORTLIST_DROP",
+
+                "drop_id":
+                    hashlib.sha256(
+                        identity.encode(
+                            "utf-8"
+                        )
+                    ).hexdigest()[:24],
+
+                "observed_at":
+                    observed_at.isoformat(),
+
+                "previous_observed_at":
+                    previous_observed_at,
+
+                "symbol":
+                    symbol,
+
+                "previous_generation_id":
+                    previous.get(
+                        "generation_id"
+                    ),
+
+                "current_generation_id":
+                    current_generation,
+
+                "reason":
+                    reason,
+
+                "reason_text":
+                    drop_reason_text(
+                        reason
+                    ),
+
+                "secondary_reasons":
+                    secondary,
+
+                "action":
+                    drop_action(
+                        reason
+                    ),
+
+                "previous":
+                    history_projection(
+                        previous
+                    ),
+
+                "current_candidate":
+                    (
+                        history_projection(
+                            current_candidate
+                        )
+                        if isinstance(
+                            current_candidate,
+                            Mapping,
+                        )
+                        else None
+                    ),
+
+                "current_evaluation":
+                    (
+                        history_projection(
+                            current_evaluation
+                        )
+                        if isinstance(
+                            current_evaluation,
+                            Mapping,
+                        )
+                        else None
+                    ),
+            }
+        )
+
+    return events
 
 
 def _event_symbol(row: Mapping[str, Any]) -> Optional[str]:
@@ -717,8 +1540,13 @@ def stage_text(row: Mapping[str, Any]) -> str:
     return "PEMANTAUAN"
 
 
-def build_message(rows: Iterable[Mapping[str, Any]], observed_at: datetime) -> str:
+def build_message(
+    rows: Iterable[Mapping[str, Any]],
+    observed_at: datetime,
+    drops: Optional[Iterable[Mapping[str, Any]]] = None,
+) -> str:
     selected = list(rows)
+    dropped = list(drops or [])
     wib = observed_at.astimezone(hm.ZoneInfo("Asia/Jakarta"))
     lines = [
         TOPIC_TITLE,
@@ -728,7 +1556,7 @@ def build_message(rows: Iterable[Mapping[str, Any]], observed_at: datetime) -> s
         f"Update: {wib:%d-%m-%Y %H:%M} WIB",
         "",
     ]
-    if not selected:
+    if not selected and not dropped:
         lines.extend(
             [
                 "Belum ada kandidat aktif yang lolos filter major mover saat ini.",
@@ -756,6 +1584,57 @@ def build_message(rows: Iterable[Mapping[str, Any]], observed_at: datetime) -> s
                 "",
             ]
         )
+    if not selected and dropped:
+        lines.extend(
+            [
+                "Belum ada kandidat aktif yang lolos filter major mover saat ini.",
+                "",
+            ]
+        )
+
+    if dropped:
+        lines.extend(
+            [
+                "BARU KELUAR DARI SHORTLIST",
+                "",
+            ]
+        )
+
+        for drop in dropped[:3]:
+            previous = drop.get("previous")
+
+            if not isinstance(
+                previous,
+                Mapping,
+            ):
+                previous = {}
+
+            reason = str(
+                drop.get("reason")
+                or ""
+            )
+
+            lines.extend(
+                [
+                    (
+                        f"{display_symbol(drop.get('symbol'))} "
+                        f"— {drop_reason_text(reason)}"
+                    ),
+                    (
+                        "Terakhir: "
+                        f"+50% {previous.get('p50_label')} "
+                        f"({safe_float(previous.get('p50_score')):.0f}/100) "
+                        f"| 24H "
+                        f"{safe_float(previous.get('change_24h_pct')):+.2f}%"
+                    ),
+                    (
+                        f"Tindakan: "
+                        f"{drop.get('action') or drop_action(reason)}"
+                    ),
+                    "",
+                ]
+            )
+
     lines.extend(
         [
             "Catatan: READY tetap hanya berasal dari engine Spot V4 canonical.",
@@ -994,6 +1873,15 @@ def cache_eligible_candidates(
 
 def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, dry_run: bool = False, telegram_enabled: bool = True) -> dict[str, Any]:
     observed_at = datetime.now(UTC)
+    state_dir = runtime_root / "research" / "spot_v4_major_mover_telegram_v1"
+    previous_summary = load_json_object(
+        state_dir / "latest_summary.json"
+    )
+    previous_shortlist = previous_summary.get(
+        "shortlist"
+    ) or []
+    if not isinstance(previous_shortlist, list):
+        previous_shortlist = []
     candidates = read_current_candidates(runtime_root, observed_at)
 
     cache_eligible, cache_missing = cache_eligible_candidates(
@@ -1020,11 +1908,128 @@ def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, d
             cache_errors.append({"symbol": symbol, "error": f"{type(exc).__name__}:{exc}"})
 
     selected = shortlist(results, top_n=top_n)
-    message = build_message(selected, observed_at)
-    state_dir = runtime_root / "research" / "spot_v4_major_mover_telegram_v1"
+    drops = build_drop_events(
+        previous_shortlist,
+        selected,
+        observed_at=observed_at,
+        previous_observed_at=previous_summary.get(
+            "observed_at"
+        ),
+        candidates=candidates,
+        cache_eligible=cache_eligible,
+        pre=pre,
+        results=results,
+        cache_errors=cache_errors,
+    )
+    message = build_message(
+        selected,
+        observed_at,
+        drops,
+    )
     delivery = {"action": "DISABLED"}
     if telegram_enabled:
         delivery = telegram_upsert(message, state_dir / "telegram_state.json", dry_run=dry_run)
+
+    previous_identities = {
+        shortlist_identity(row)
+        for row in previous_shortlist
+        if isinstance(
+            row,
+            Mapping,
+        )
+    }
+
+    entered = [
+        history_projection(row)
+        for row in selected
+        if shortlist_identity(row)
+        not in previous_identities
+    ]
+
+    shortlist_history_path = (
+        state_dir
+        / "shortlist_history.jsonl"
+    )
+
+    drop_history_path = (
+        state_dir
+        / "drop_history.jsonl"
+    )
+
+    history_error = None
+
+    try:
+        append_jsonl(
+            shortlist_history_path,
+            {
+                "model":
+                    MODEL,
+
+                "schema_version":
+                    OBSERVABILITY_SCHEMA_VERSION,
+
+                "record_type":
+                    "SHORTLIST_CYCLE",
+
+                "observed_at":
+                    observed_at.isoformat(),
+
+                "previous_observed_at":
+                    previous_summary.get(
+                        "observed_at"
+                    ),
+
+                "top_n":
+                    int(top_n),
+
+                "max_market_scan":
+                    int(max_market_scan),
+
+                "current_candidate_count":
+                    len(candidates),
+
+                "cache_eligible_candidate_count":
+                    len(cache_eligible),
+
+                "market_prefilter_count":
+                    len(pre),
+
+                "analyzed_count":
+                    len(results),
+
+                "cache_error_count":
+                    len(cache_errors),
+
+                "shortlist_count":
+                    len(selected),
+
+                "entered_count":
+                    len(entered),
+
+                "drop_count":
+                    len(drops),
+
+                "entered":
+                    entered,
+
+                "shortlist":
+                    [
+                        history_projection(row)
+                        for row in selected
+                    ],
+            },
+        )
+
+        for drop in drops:
+            append_jsonl(
+                drop_history_path,
+                drop,
+            )
+
+    except Exception as exc:
+        history_error = (
+            f"{type(exc).__name__}:{exc}"
+        )
 
     summary = {
         "model": MODEL,
@@ -1055,6 +2060,14 @@ def run_once(runtime_root: Path, *, top_n: int = 5, max_market_scan: int = 60, d
         "shortlist": selected,
         "telegram": delivery,
         "message_preview": message,
+        "observability_schema_version": OBSERVABILITY_SCHEMA_VERSION,
+        "observability_history_ok": history_error is None,
+        "observability_history_error": history_error,
+        "shortlist_history_path": str(shortlist_history_path),
+        "drop_history_path": str(drop_history_path),
+        "entered_count": len(entered),
+        "drop_count": len(drops),
+        "drops": drops,
     }
     atomic_json(state_dir / "latest_summary.json", summary)
     return summary
@@ -1094,6 +2107,9 @@ def main() -> int:
     print(f"BLOCKED_IN_SHORTLIST={summary['blocked_in_shortlist']}")
     print(f"STALE_IN_SHORTLIST={summary['stale_in_shortlist']}")
     print(f"TELEGRAM_ACTION={summary['telegram'].get('action')}")
+    print(f"OBSERVABILITY_HISTORY_OK={summary['observability_history_ok']}")
+    print(f"SHORTLIST_ENTERS={summary['entered_count']}")
+    print(f"SHORTLIST_DROPS={summary['drop_count']}")
     print("PRODUCTION_MUTATION=NO")
     print("READY_MUTATION=NO")
     print("RANKING_MUTATION=NO")
