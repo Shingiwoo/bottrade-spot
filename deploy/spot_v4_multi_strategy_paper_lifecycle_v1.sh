@@ -36,7 +36,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-choose_python() {
+choose_runtime_python() {
   local candidate
   for candidate in \
     "${SPOT_PYTHON_BIN:-}" \
@@ -52,8 +52,53 @@ choose_python() {
   return 1
 }
 
-PYTHON_BIN="$(choose_python)" || {
+RUNTIME_PYTHON_BIN="$(choose_runtime_python)" || {
   echo "ERROR=PYTHON_RUNTIME_NOT_FOUND" >&2
+  exit 2
+}
+
+test_python_candidates() {
+  printf '%s\n' \
+    "${SPOT_TEST_PYTHON_BIN:-}" \
+    "${SYNC_ROOT}/.venv/bin/python" \
+    "/home/bottrade-spot-venv/bin/python" \
+    "${RUNTIME_ROOT}/venv/bin/python" \
+    "${RUNTIME_ROOT}/.venv/bin/python" \
+    "/usr/local/bin/python3" \
+    "/usr/bin/python3"
+}
+
+probe_test_pythons() {
+  local candidate
+  while IFS= read -r candidate; do
+    [[ -n "${candidate}" ]] || continue
+    if [[ ! -x "${candidate}" ]]; then
+      printf '%s\tNOT_EXECUTABLE\n' "${candidate}"
+    elif "${candidate}" -m pytest --version >/dev/null 2>&1; then
+      printf '%s\tPYTEST_AVAILABLE\n' "${candidate}"
+    else
+      printf '%s\tPYTEST_MISSING\n' "${candidate}"
+    fi
+  done < <(test_python_candidates)
+}
+
+choose_test_python() {
+  local candidate
+  while IFS= read -r candidate; do
+    [[ -n "${candidate}" ]] || continue
+    if [[ -x "${candidate}" ]] \
+      && "${candidate}" -m pytest --version >/dev/null 2>&1; then
+      printf '%s\n' "${candidate}"
+      return 0
+    fi
+  done < <(test_python_candidates)
+  return 1
+}
+
+probe_test_pythons >"${EVIDENCE_DIR}/test-python-probe.txt"
+TEST_PYTHON_BIN="$(choose_test_python)" || {
+  cat "${EVIDENCE_DIR}/test-python-probe.txt" >&2
+  echo "ERROR=PYTEST_CAPABLE_PYTHON_NOT_FOUND" >&2
   exit 2
 }
 
@@ -64,7 +109,8 @@ PYTHON_BIN="$(choose_python)" || {
   echo "GIT_DEPLOY_SHA=${DEPLOY_SHA}"
   echo "SYNC_ROOT=${SYNC_ROOT}"
   echo "RUNTIME_ROOT=${RUNTIME_ROOT}"
-  echo "PYTHON_BIN=${PYTHON_BIN}"
+  echo "RUNTIME_PYTHON_BIN=${RUNTIME_PYTHON_BIN}"
+  echo "TEST_PYTHON_BIN=${TEST_PYTHON_BIN}"
   echo "CONTINUATION_V4_BEHAVIOR_CHANGE=NO"
   echo "LIVE_ORDER_CHANGE=NO"
 } >"${EVIDENCE_DIR}/precheck.txt"
@@ -89,17 +135,21 @@ for required in \
   test -f "${WORKTREE}/${required}"
 done
 
-"${PYTHON_BIN}" -m compileall -q \
+"${RUNTIME_PYTHON_BIN}" -m compileall -q \
   "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
   "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
   >"${EVIDENCE_DIR}/compile.txt" 2>&1
 
-"${PYTHON_BIN}" -m pytest -q \
-  "${WORKTREE}/tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py" \
-  >"${EVIDENCE_DIR}/targeted-tests.txt" 2>&1
+(
+  cd "${WORKTREE}"
+  PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q \
+    tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py
+) >"${EVIDENCE_DIR}/targeted-tests.txt" 2>&1
 
-"${PYTHON_BIN}" -m pytest -q "${WORKTREE}/tests" \
-  >"${EVIDENCE_DIR}/full-tests.txt" 2>&1
+(
+  cd "${WORKTREE}"
+  PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q tests
+) >"${EVIDENCE_DIR}/full-tests.txt" 2>&1
 
 git -C "${WORKTREE}" diff --no-index -- \
   "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py" \
@@ -147,7 +197,7 @@ User=root
 WorkingDirectory=${APP_ROOT}
 Environment=PYTHONPATH=${APP_ROOT}
 EnvironmentFile=-${APP_ROOT}/.env
-ExecStart=${PYTHON_BIN} ${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py --app-root ${APP_ROOT} --state-root ${STATE_ROOT}
+ExecStart=${RUNTIME_PYTHON_BIN} ${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py --app-root ${APP_ROOT} --state-root ${STATE_ROOT}
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=6
