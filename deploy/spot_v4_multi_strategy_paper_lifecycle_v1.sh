@@ -16,6 +16,7 @@ DEPLOYMENT_ID="${TASK_ID}-${STAMP}"
 EVIDENCE_DIR="${FRIX_ROOT}/deployments/${DEPLOYMENT_ID}"
 BACKUP_DIR="${EVIDENCE_DIR}/backup"
 WORKTREE=""
+CURRENT_STAGE="BOOTSTRAP"
 
 if [[ ! "${DEPLOY_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
   echo "ERROR=EXACT_40_HEX_DEPLOY_SHA_REQUIRED" >&2
@@ -35,6 +36,35 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+
+failure_summary() {
+  local exit_code="$?"
+  local evidence
+  trap - ERR
+  set +e
+  echo "======================================================================" >&2
+  echo "${TASK_ID} — BLOCKED" >&2
+  echo "======================================================================" >&2
+  echo "GIT_DEPLOY_SHA=${DEPLOY_SHA}" >&2
+  echo "FAILED_STAGE=${CURRENT_STAGE}" >&2
+  echo "EXIT_CODE=${exit_code}" >&2
+  for evidence in \
+    test-python-probe.txt \
+    compile.txt \
+    targeted-tests.txt \
+    full-tests.txt \
+    timer-enable.txt \
+    first-cycle.txt; do
+    if [[ -s "${EVIDENCE_DIR}/${evidence}" ]]; then
+      echo "===== ${evidence} (tail) =====" >&2
+      tail -n 30 "${EVIDENCE_DIR}/${evidence}" >&2
+    fi
+  done
+  echo "EVIDENCE_DIR=${EVIDENCE_DIR}" >&2
+  echo "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" >&2
+  exit "${exit_code}"
+}
+trap failure_summary ERR
 
 choose_runtime_python() {
   local candidate
@@ -99,6 +129,9 @@ probe_test_pythons >"${EVIDENCE_DIR}/test-python-probe.txt"
 TEST_PYTHON_BIN="$(choose_test_python)" || {
   cat "${EVIDENCE_DIR}/test-python-probe.txt" >&2
   echo "ERROR=PYTEST_CAPABLE_PYTHON_NOT_FOUND" >&2
+  echo "FAILED_STAGE=TEST_PYTHON_SELECTION" >&2
+  echo "EVIDENCE_DIR=${EVIDENCE_DIR}" >&2
+  echo "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" >&2
   exit 2
 }
 
@@ -115,8 +148,10 @@ TEST_PYTHON_BIN="$(choose_test_python)" || {
   echo "LIVE_ORDER_CHANGE=NO"
 } >"${EVIDENCE_DIR}/precheck.txt"
 
+CURRENT_STAGE="SOURCE_PRECHECK"
 test -d "${SYNC_ROOT}/.git"
 test -d "${APP_ROOT}"
+CURRENT_STAGE="EXACT_SHA_FETCH"
 git -C "${SYNC_ROOT}" fetch --no-tags origin "${DEPLOY_SHA}"
 RESOLVED_SHA="$(git -C "${SYNC_ROOT}" rev-parse FETCH_HEAD^{commit})"
 if [[ "${RESOLVED_SHA}" != "${DEPLOY_SHA}" ]]; then
@@ -124,6 +159,7 @@ if [[ "${RESOLVED_SHA}" != "${DEPLOY_SHA}" ]]; then
   exit 3
 fi
 
+CURRENT_STAGE="ISOLATED_WORKTREE"
 WORKTREE="$(mktemp -d /tmp/spot-v4-multi-strategy-v1.XXXXXX)"
 git -C "${SYNC_ROOT}" worktree add --detach "${WORKTREE}" "${DEPLOY_SHA}"
 
@@ -135,22 +171,26 @@ for required in \
   test -f "${WORKTREE}/${required}"
 done
 
+CURRENT_STAGE="RUNTIME_COMPILE"
 "${RUNTIME_PYTHON_BIN}" -m compileall -q \
   "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
   "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
   >"${EVIDENCE_DIR}/compile.txt" 2>&1
 
+CURRENT_STAGE="TARGETED_TESTS"
 (
   cd "${WORKTREE}"
   PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q \
     tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py
 ) >"${EVIDENCE_DIR}/targeted-tests.txt" 2>&1
 
+CURRENT_STAGE="FULL_REGRESSION"
 (
   cd "${WORKTREE}"
   PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q tests
 ) >"${EVIDENCE_DIR}/full-tests.txt" 2>&1
 
+CURRENT_STAGE="RUNTIME_DIFF_AND_BACKUP"
 git -C "${WORKTREE}" diff --no-index -- \
   "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py" \
   "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
@@ -176,6 +216,7 @@ if [[ -f "/etc/systemd/system/${TIMER}" ]]; then
   cp -a "/etc/systemd/system/${TIMER}" "${BACKUP_DIR}/${TIMER}"
 fi
 
+CURRENT_STAGE="RUNTIME_INSTALL"
 install -D -m 0644 \
   "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
   "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py"
@@ -183,6 +224,7 @@ install -D -m 0755 \
   "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
   "${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py"
 
+CURRENT_STAGE="SYSTEMD_UNIT_INSTALL"
 SERVICE_TMP="$(mktemp /tmp/spot-v4-multi-strategy-service.XXXXXX)"
 TIMER_TMP="$(mktemp /tmp/spot-v4-multi-strategy-timer.XXXXXX)"
 cat >"${SERVICE_TMP}" <<UNIT
@@ -226,12 +268,15 @@ install -m 0644 "${SERVICE_TMP}" "/etc/systemd/system/${SERVICE}"
 install -m 0644 "${TIMER_TMP}" "/etc/systemd/system/${TIMER}"
 rm -f "${SERVICE_TMP}" "${TIMER_TMP}"
 
+CURRENT_STAGE="TIMER_ENABLE"
 systemctl daemon-reload
 systemctl enable --now "${TIMER}" >"${EVIDENCE_DIR}/timer-enable.txt" 2>&1
+CURRENT_STAGE="FIRST_FORWARD_CYCLE"
 systemctl start "${SERVICE}" >"${EVIDENCE_DIR}/first-cycle.txt" 2>&1
 systemctl is-active "${TIMER}" >"${EVIDENCE_DIR}/timer-active.txt"
 systemctl status "${SERVICE}" --no-pager -l >"${EVIDENCE_DIR}/service-status.txt" 2>&1 || true
 
+CURRENT_STAGE="RUNTIME_SHA_VERIFICATION"
 MODULE_SHA="$(sha256sum "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py" | awk '{print $1}')"
 SCRIPT_SHA="$(sha256sum "${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py" | awk '{print $1}')"
 EXPECTED_MODULE_SHA="$(sha256sum "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" | awk '{print $1}')"
@@ -242,12 +287,14 @@ if [[ "${MODULE_SHA}" != "${EXPECTED_MODULE_SHA}" || "${SCRIPT_SHA}" != "${EXPEC
   exit 4
 fi
 
+CURRENT_STAGE="RUNTIME_STATE_VERIFICATION"
 test -f "${STATE_ROOT}/activation_manifest.json"
 test -f "${STATE_ROOT}/latest_summary.json"
 
 TARGETED_RESULT="$(tail -n 1 "${EVIDENCE_DIR}/targeted-tests.txt")"
 FULL_RESULT="$(tail -n 1 "${EVIDENCE_DIR}/full-tests.txt")"
 
+CURRENT_STAGE="FINAL_MANIFEST"
 cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
 {
   "task_id": "${TASK_ID}",
@@ -276,6 +323,7 @@ cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
 JSON
 
 cp -f "${EVIDENCE_DIR}/manifest.json" "${FRIX_ROOT}/latest.json"
+CURRENT_STAGE="COMPLETE"
 
 cat <<SUMMARY
 ======================================================================
