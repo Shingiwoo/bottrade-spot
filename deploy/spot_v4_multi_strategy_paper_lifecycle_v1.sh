@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TASK_ID="IMPLEMENT_MULTI_STRATEGY_PAPER_LIFECYCLE_V1"
+DEPLOY_SHA="${1:-}"
+BRANCH="feature/spot-v4-multi-strategy-paper-lifecycle-v1"
+SYNC_ROOT="${SPOT_SYNC_ROOT:-/home/bottrade-spot-sync}"
+RUNTIME_ROOT="${SPOT_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
+APP_ROOT="${RUNTIME_ROOT}/app"
+STATE_ROOT="${RUNTIME_ROOT}/research/spot_v4_multi_strategy_paper_v1"
+FRIX_ROOT="${RUNTIME_ROOT}/research/frix_ops"
+SERVICE="spot-v4-multi-strategy-paper-v1.service"
+TIMER="spot-v4-multi-strategy-paper-v1.timer"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DEPLOYMENT_ID="${TASK_ID}-${STAMP}"
+EVIDENCE_DIR="${FRIX_ROOT}/deployments/${DEPLOYMENT_ID}"
+BACKUP_DIR="${EVIDENCE_DIR}/backup"
+WORKTREE=""
+
+if [[ ! "${DEPLOY_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "ERROR=EXACT_40_HEX_DEPLOY_SHA_REQUIRED" >&2
+  exit 2
+fi
+
+if [[ "$(id -u)" -ne 0 ]]; then
+  echo "ERROR=ROOT_REQUIRED_FOR_CONTROLLED_INSTALL" >&2
+  exit 2
+fi
+
+mkdir -p "${EVIDENCE_DIR}" "${BACKUP_DIR}" "${STATE_ROOT}"
+
+cleanup() {
+  if [[ -n "${WORKTREE}" && -d "${WORKTREE}" ]]; then
+    git -C "${SYNC_ROOT}" worktree remove --force "${WORKTREE}" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
+choose_python() {
+  local candidate
+  for candidate in \
+    "${SPOT_PYTHON_BIN:-}" \
+    "${RUNTIME_ROOT}/venv/bin/python" \
+    "${RUNTIME_ROOT}/.venv/bin/python" \
+    "/home/bottrade-spot-venv/bin/python" \
+    "/usr/bin/python3"; do
+    if [[ -n "${candidate}" && -x "${candidate}" ]]; then
+      printf '%s\n' "${candidate}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+PYTHON_BIN="$(choose_python)" || {
+  echo "ERROR=PYTHON_RUNTIME_NOT_FOUND" >&2
+  exit 2
+}
+
+{
+  echo "TASK_ID=${TASK_ID}"
+  echo "DEPLOYMENT_ID=${DEPLOYMENT_ID}"
+  echo "BRANCH=${BRANCH}"
+  echo "GIT_DEPLOY_SHA=${DEPLOY_SHA}"
+  echo "SYNC_ROOT=${SYNC_ROOT}"
+  echo "RUNTIME_ROOT=${RUNTIME_ROOT}"
+  echo "PYTHON_BIN=${PYTHON_BIN}"
+  echo "CONTINUATION_V4_BEHAVIOR_CHANGE=NO"
+  echo "LIVE_ORDER_CHANGE=NO"
+} >"${EVIDENCE_DIR}/precheck.txt"
+
+test -d "${SYNC_ROOT}/.git"
+test -d "${APP_ROOT}"
+git -C "${SYNC_ROOT}" fetch --no-tags origin "${DEPLOY_SHA}"
+RESOLVED_SHA="$(git -C "${SYNC_ROOT}" rev-parse FETCH_HEAD^{commit})"
+if [[ "${RESOLVED_SHA}" != "${DEPLOY_SHA}" ]]; then
+  echo "ERROR=FETCHED_SHA_MISMATCH" >&2
+  exit 3
+fi
+
+WORKTREE="$(mktemp -d /tmp/spot-v4-multi-strategy-v1.XXXXXX)"
+git -C "${SYNC_ROOT}" worktree add --detach "${WORKTREE}" "${DEPLOY_SHA}"
+
+for required in \
+  screener_v33/spot_v4/multi_strategy_paper.py \
+  scripts/spot_v4_multi_strategy_paper_v1.py \
+  tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py \
+  docs/SPOT_V4_MULTI_STRATEGY_PAPER_LIFECYCLE_V1.md; do
+  test -f "${WORKTREE}/${required}"
+done
+
+"${PYTHON_BIN}" -m compileall -q \
+  "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
+  "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
+  >"${EVIDENCE_DIR}/compile.txt" 2>&1
+
+"${PYTHON_BIN}" -m pytest -q \
+  "${WORKTREE}/tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py" \
+  >"${EVIDENCE_DIR}/targeted-tests.txt" 2>&1
+
+"${PYTHON_BIN}" -m pytest -q "${WORKTREE}/tests" \
+  >"${EVIDENCE_DIR}/full-tests.txt" 2>&1
+
+git -C "${WORKTREE}" diff --no-index -- \
+  "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py" \
+  "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
+  >"${EVIDENCE_DIR}/module.diff" 2>&1 || true
+git -C "${WORKTREE}" diff --no-index -- \
+  "${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py" \
+  "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
+  >"${EVIDENCE_DIR}/script.diff" 2>&1 || true
+
+for relative in \
+  screener_v33/spot_v4/multi_strategy_paper.py \
+  scripts/spot_v4_multi_strategy_paper_v1.py; do
+  if [[ -f "${APP_ROOT}/${relative}" ]]; then
+    mkdir -p "${BACKUP_DIR}/$(dirname "${relative}")"
+    cp -a "${APP_ROOT}/${relative}" "${BACKUP_DIR}/${relative}"
+  fi
+done
+
+if [[ -f "/etc/systemd/system/${SERVICE}" ]]; then
+  cp -a "/etc/systemd/system/${SERVICE}" "${BACKUP_DIR}/${SERVICE}"
+fi
+if [[ -f "/etc/systemd/system/${TIMER}" ]]; then
+  cp -a "/etc/systemd/system/${TIMER}" "${BACKUP_DIR}/${TIMER}"
+fi
+
+install -D -m 0644 \
+  "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" \
+  "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py"
+install -D -m 0755 \
+  "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" \
+  "${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py"
+
+SERVICE_TMP="$(mktemp /tmp/spot-v4-multi-strategy-service.XXXXXX)"
+TIMER_TMP="$(mktemp /tmp/spot-v4-multi-strategy-timer.XXXXXX)"
+cat >"${SERVICE_TMP}" <<UNIT
+[Unit]
+Description=Spot V4 Multi-Strategy Paper Lifecycle V1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=${APP_ROOT}
+Environment=PYTHONPATH=${APP_ROOT}
+EnvironmentFile=-${APP_ROOT}/.env
+ExecStart=${PYTHON_BIN} ${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py --app-root ${APP_ROOT} --state-root ${STATE_ROOT}
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat >"${TIMER_TMP}" <<UNIT
+[Unit]
+Description=Run Spot V4 Multi-Strategy Paper Lifecycle V1 every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:20
+Persistent=true
+RandomizedDelaySec=5
+Unit=${SERVICE}
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+install -m 0644 "${SERVICE_TMP}" "/etc/systemd/system/${SERVICE}"
+install -m 0644 "${TIMER_TMP}" "/etc/systemd/system/${TIMER}"
+rm -f "${SERVICE_TMP}" "${TIMER_TMP}"
+
+systemctl daemon-reload
+systemctl enable --now "${TIMER}" >"${EVIDENCE_DIR}/timer-enable.txt" 2>&1
+systemctl start "${SERVICE}" >"${EVIDENCE_DIR}/first-cycle.txt" 2>&1
+systemctl is-active "${TIMER}" >"${EVIDENCE_DIR}/timer-active.txt"
+systemctl status "${SERVICE}" --no-pager -l >"${EVIDENCE_DIR}/service-status.txt" 2>&1 || true
+
+MODULE_SHA="$(sha256sum "${APP_ROOT}/screener_v33/spot_v4/multi_strategy_paper.py" | awk '{print $1}')"
+SCRIPT_SHA="$(sha256sum "${APP_ROOT}/scripts/spot_v4_multi_strategy_paper_v1.py" | awk '{print $1}')"
+EXPECTED_MODULE_SHA="$(sha256sum "${WORKTREE}/screener_v33/spot_v4/multi_strategy_paper.py" | awk '{print $1}')"
+EXPECTED_SCRIPT_SHA="$(sha256sum "${WORKTREE}/scripts/spot_v4_multi_strategy_paper_v1.py" | awk '{print $1}')"
+
+if [[ "${MODULE_SHA}" != "${EXPECTED_MODULE_SHA}" || "${SCRIPT_SHA}" != "${EXPECTED_SCRIPT_SHA}" ]]; then
+  echo "ERROR=RUNTIME_SHA_MISMATCH" >&2
+  exit 4
+fi
+
+test -f "${STATE_ROOT}/activation_manifest.json"
+test -f "${STATE_ROOT}/latest_summary.json"
+
+TARGETED_RESULT="$(tail -n 1 "${EVIDENCE_DIR}/targeted-tests.txt")"
+FULL_RESULT="$(tail -n 1 "${EVIDENCE_DIR}/full-tests.txt")"
+
+cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
+{
+  "task_id": "${TASK_ID}",
+  "deployment_id": "${DEPLOYMENT_ID}",
+  "branch": "${BRANCH}",
+  "git_deploy_sha": "${DEPLOY_SHA}",
+  "runtime_module_sha256": "${MODULE_SHA}",
+  "runtime_script_sha256": "${SCRIPT_SHA}",
+  "runtime_sha_match": true,
+  "targeted_tests": "${TARGETED_RESULT}",
+  "full_regression": "${FULL_RESULT}",
+  "service_restart": "NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY",
+  "continuation_v4_behavior_change": false,
+  "macro_scalp_v1": "DEPLOYED_PAPER_FORWARD_ONLY",
+  "multi_strategy_paper": true,
+  "strategy_aware_dedup": true,
+  "tp_leader_reused": true,
+  "tp_first_hit_at": true,
+  "invalid_at": true,
+  "telegram_edit_same_message": true,
+  "historical_backfill": false,
+  "live_order_change": false,
+  "rollback_available": true,
+  "final_verdict": "PASS_CONTROLLED_DEPLOY"
+}
+JSON
+
+cp -f "${EVIDENCE_DIR}/manifest.json" "${FRIX_ROOT}/latest.json"
+
+cat <<SUMMARY
+======================================================================
+${TASK_ID}
+======================================================================
+GIT_BASE_SHA=939c891699419c14ee1b8410cfcb0dad09cd2d57
+GIT_DEPLOY_SHA=${DEPLOY_SHA}
+BRANCH=${BRANCH}
+TARGETED_TESTS=${TARGETED_RESULT}
+FULL_REGRESSION=${FULL_RESULT}
+RUNTIME_SHA_MATCH=YES
+SERVICE_RESTART=NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY
+CONTINUATION_V4_BEHAVIOR_CHANGE=NO
+MACRO_SCALP_V1=DEPLOYED_PAPER_FORWARD_ONLY
+MULTI_STRATEGY_PAPER=YES
+STRATEGY_AWARE_DEDUP=YES
+TP_LEADER_REUSED=YES
+TP_FIRST_HIT_AT=YES
+INVALID_AT=YES
+TELEGRAM_EDIT_SAME_MESSAGE=YES
+HISTORICAL_BACKFILL=NO
+LIVE_ORDER_CHANGE=NO
+ROLLBACK_AVAILABLE=YES
+FRIX_SUMMARY=${FRIX_ROOT}/latest.json
+FINAL_VERDICT=PASS_CONTROLLED_DEPLOY
+SUMMARY

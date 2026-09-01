@@ -372,3 +372,19 @@ def test_runtime_keeps_forward_only_cutover_and_no_historical_backfill():
         / "spot_v4"
         / "multi_strategy_paper.py"
     ).read_text(encoding="utf-8")
+
+
+def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "deploy"
+        / "spot_v4_multi_strategy_paper_lifecycle_v1.sh"
+    ).read_text(encoding="utf-8")
+    assert "EXACT_40_HEX_DEPLOY_SHA_REQUIRED" in source
+    assert 'git -C "${SYNC_ROOT}" fetch --no-tags origin "${DEPLOY_SHA}"' in source
+    assert 'rev-parse FETCH_HEAD^{commit}' in source
+    assert '"${PYTHON_BIN}" -m pytest -q "${WORKTREE}/tests"' in source
+    assert 'systemctl start "${SERVICE}"' in source
+    assert "spot-v4-early-entry-shadow-v1" not in source
+    assert "spot-v4-macro-context-shadow-v1" not in source
+    assert '"live_order_change": false' in source
