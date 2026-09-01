@@ -1,0 +1,59 @@
+{
+  "contract": "SPOT_V4_MULTI_STRATEGY_SIGNAL_CONTRACT_V1",
+  "edge_filter": {
+    "allowed": true,
+    "exploratory_below_n": 30,
+    "key": "strategy_id+strategy_version+market_regime",
+    "outcome_leakage": false,
+    "stronger_decision_n_min": 50
+  },
+  "identity": {
+    "required": [
+      "strategy_id",
+      "strategy_version",
+      "signal_id",
+      "symbol"
+    ],
+    "symbol_only_dedup_forbidden": true
+  },
+  "lifecycle": {
+    "first_hit_at_per_tp_required": true,
+    "highest_tp_hit_required": true,
+    "invalid_at_required": true,
+    "mfe_mae_required": true
+  },
+  "live_order_change": false,
+  "multi_strategy_required": true,
+  "paper": {
+    "all_valid_signals_from_admitted_strategy_required": true,
+    "historical_backfill": false,
+    "pre_outcome_freeze_required": true
+  },
+  "resource_policy": {
+    "avoid_duplicate_fetch": true,
+    "reuse_shared_market_context": true
+  },
+  "status": "NORMATIVE_MANDATORY",
+  "strategies": {
+    "CONTINUATION_V4": "ACTIVE_PAPER",
+    "DETECTION_LIMIT_RETRACE_V1": "SHADOW",
+    "EARLY_ENTRY_V1": "SHADOW",
+    "MACRO_SCALP_V1": "APPROVED_FOR_MULTI_STRATEGY_INTEGRATION"
+  },
+  "targets": {
+    "fixed_4_8_are_research_benchmarks_only": true,
+    "freeze_pre_outcome": true,
+    "max_tp": 10,
+    "shared_tp_leader_required": true
+  },
+  "telegram": {
+    "after_24h": "DD-MM-YYYY HH:MM WIB",
+    "canonical_timestamp": "FULL_UTC_ALWAYS",
+    "edit_same_message": true,
+    "new_topic": false,
+    "one_message_per_signal_id": true,
+    "strategy_label_required": true,
+    "window_anchor": "PAPER_FILL_AT",
+    "within_24h": "HH:MM WIB"
+  }
+}
