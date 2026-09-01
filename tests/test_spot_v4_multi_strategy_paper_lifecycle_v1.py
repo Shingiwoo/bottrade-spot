@@ -383,10 +383,12 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert "EXACT_40_HEX_DEPLOY_SHA_REQUIRED" in source
     assert 'git -C "${SYNC_ROOT}" fetch --no-tags origin "${DEPLOY_SHA}"' in source
     assert 'rev-parse FETCH_HEAD^{commit}' in source
-    assert "PYTEST_CAPABLE_PYTHON_NOT_FOUND" in source
     assert 'RUNTIME_PYTHON_BIN="$(choose_runtime_python)"' in source
     assert 'TEST_PYTHON_BIN="$(choose_test_python)"' in source
-    assert 'PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q tests' in source
+    assert '"pytest==8.3.5"' in source
+    assert '--target "${TEST_DEPS_DIR}"' in source
+    assert 'TEST_PYTHON_MODE="EPHEMERAL_PINNED_PYTEST_TARGET"' in source
+    assert 'PYTHONPATH="${TEST_PYTHONPATH}" "${TEST_PYTHON_BIN}" -m pytest -q tests' in source
     assert "ExecStart=${RUNTIME_PYTHON_BIN}" in source
     assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
     assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
