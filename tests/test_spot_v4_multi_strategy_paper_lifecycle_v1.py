@@ -1,0 +1,374 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from screener_v33.spot_v4.multi_strategy_paper import (
+    SignalStore,
+    TelegramMessageStore,
+    adapt_continuation_ready,
+    adapt_macro_scalp,
+    apply_1m_bar,
+    apply_fill,
+    build_frozen_signal,
+    format_telegram_lifecycle,
+    telegram_send_or_edit,
+)
+
+
+NOW = datetime(2026, 9, 2, 1, 0, tzinfo=UTC)
+
+
+def continuation(symbol: str = "TESTUSDT"):
+    return adapt_continuation_ready(
+        {
+            "model": "SPOT_V4_RC1_PAPER_REARM_OWNER_V1",
+            "state": "V4_SHADOW_READY",
+            "symbol": symbol,
+            "generation_id": "GEN-1",
+            "ready_at": NOW.isoformat(),
+            "entry_reference": 100.0,
+            "invalid_below": 95.0,
+            "tp1": 110.0,
+            "targets": [
+                {"price": 110.0, "source": "CANONICAL_TP1"},
+                {"price": 120.0, "source": "STRUCTURAL"},
+            ],
+        }
+    )
+
+
+def target_builder(record):
+    canonical = record["canonical_signal"]
+    tp1 = canonical["targets"][0]["price"]
+    return {
+        "model": "SPOT_DYNAMIC_TARGET_LADDER_V1",
+        "valid": True,
+        "targets": [
+            {"price": tp1, "source": "MACRO_SCALP_CANONICAL_TP1"},
+            {"price": 116.0, "source": "STRUCTURAL_1H"},
+            {"price": 130.0, "source": "RESEARCH_EXTENSION", "kind": "RESEARCH_EXTENSION"},
+        ],
+    }
+
+
+def macro(symbol: str = "TESTUSDT"):
+    return adapt_macro_scalp(
+        early_registration={
+            "symbol": symbol,
+            "detection_id": "DET-1",
+            "detection_executable_fill_price": 91.0,
+            "detection_executable_fill_at": (NOW - timedelta(minutes=20)).isoformat(),
+        },
+        macro_context={
+            "detection_id": "DET-1",
+            "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+        },
+        geometry={
+            "model": "CAUSAL_STRUCTURAL_GEOMETRY_V1",
+            "state": "TRIGGER_TIME_GEOMETRY_READY",
+            "plan": {
+                "state": "COUNTERFACTUAL_READY",
+                "entry_reference": 100.0,
+                "invalid_below": 96.0,
+                "tp1": 108.0,
+            },
+            "support_resistance": {},
+        },
+        decision_at=NOW,
+        target_builder=target_builder,
+    )
+
+
+def test_continuation_adapter_is_strategy_only_and_preserves_geometry():
+    row = {
+        "state": "V4_SHADOW_READY",
+        "symbol": "ABCUSDT",
+        "generation_id": "G-ABC",
+        "ready_at": NOW.isoformat(),
+        "entry_reference": 1.0,
+        "invalid_below": 0.95,
+        "tp1": 1.1,
+        "targets": [{"price": 1.1}, {"price": 1.2}],
+        "risk_gate": "UNCHANGED",
+        "room_gate": "UNCHANGED",
+        "smc_gate": "UNCHANGED",
+        "anti_chase": "UNCHANGED",
+    }
+    before = deepcopy(row)
+    signal = adapt_continuation_ready(row)
+    assert row == before
+    assert signal["strategy_id"] == "CONTINUATION_V4"
+    assert signal["entry_reference"] == row["entry_reference"]
+    assert signal["invalid_below"] == row["invalid_below"]
+    assert signal["targets"][0]["price"] == row["tp1"]
+    assert signal["provenance"]["qualification_behavior_changed"] is False
+
+
+def test_same_symbol_different_strategy_coexists_and_dedup_is_strategy_aware(tmp_path):
+    store = SignalStore(tmp_path)
+    a, created_a = store.freeze(continuation())
+    b, created_b = store.freeze(macro())
+    assert created_a and created_b
+    assert a["symbol"] == b["symbol"]
+    assert a["signal_id"] != b["signal_id"]
+    assert a["strategy_signal_key"] != b["strategy_signal_key"]
+    duplicate, created_duplicate = SignalStore(tmp_path).freeze(continuation())
+    assert created_duplicate is False
+    assert duplicate["signal_id"] == a["signal_id"]
+
+
+def test_macro_requires_exact_detection_join_and_admitted_regime():
+    kwargs = {
+        "early_registration": {"symbol": "XUSDT", "detection_id": "DET-A"},
+        "macro_context": {
+            "detection_id": "DET-B",
+            "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+        },
+        "geometry": {
+            "state": "READY",
+            "entry_reference": 10,
+            "invalid_below": 9,
+            "tp1": 12,
+        },
+        "decision_at": NOW,
+        "target_builder": target_builder,
+    }
+    with pytest.raises(ValueError, match="EXACT_DETECTION_ID"):
+        adapt_macro_scalp(**kwargs)
+    kwargs["macro_context"] = {
+        "detection_id": "DET-A",
+        "macro_regime": "BTC_STRONG_USDTD_FALLING",
+    }
+    with pytest.raises(ValueError, match="REGIME_NOT_ADMITTED"):
+        adapt_macro_scalp(**kwargs)
+
+
+def test_macro_uses_causal_geometry_and_does_not_backdate_research_fill():
+    signal = macro()
+    assert signal["entry_reference"] == 100.0
+    assert signal["invalid_below"] == 96.0
+    assert signal["targets"][0]["price"] == 108.0
+    assert signal["fill_at"] is None
+    assert signal["provenance"]["detection_reference_fill_price"] == 91.0
+    assert signal["provenance"]["detection_reference_is_paper_fill"] is False
+
+
+def test_fill_cannot_be_backdated():
+    with pytest.raises(ValueError, match="BACKDATED"):
+        apply_fill(
+            macro(),
+            price=100,
+            filled_at=NOW - timedelta(seconds=1),
+            model="TEST",
+        )
+
+
+def test_first_forward_bar_fills_but_cannot_score_outcome():
+    signal = macro()
+    filled = apply_1m_bar(
+        signal,
+        {
+            "open_time": NOW.isoformat(),
+            "open": 101.0,
+            "high": 140.0,
+            "low": 90.0,
+        },
+    )
+    assert filled["fill_price"] == 101.0
+    assert filled["state"] == "OPEN"
+    assert filled["highest_tp_hit"] == 0
+    assert filled["invalid_at"] is None
+    assert filled["mfe_pct"] is None
+    assert filled["mae_pct"] is None
+
+
+def test_tp_first_hit_times_highest_tp_and_mfe_mae():
+    signal = apply_fill(macro(), price=100, filled_at=NOW, model="TEST")
+    one = apply_1m_bar(
+        signal,
+        {
+            "open_time": (NOW + timedelta(minutes=1)).isoformat(),
+            "open": 100,
+            "high": 117,
+            "low": 98,
+        },
+    )
+    assert one["state"] == "TP2_HIT"
+    assert one["highest_tp_hit"] == 2
+    assert one["first_hit_at"]["TP1"] is not None
+    assert one["first_hit_at"]["TP2"] == one["first_hit_at"]["TP1"]
+    assert one["first_hit_at"]["TP3"] is None
+    assert one["mfe_pct"] == pytest.approx(17.0)
+    assert one["mae_pct"] == pytest.approx(-2.0)
+    two = apply_1m_bar(
+        one,
+        {
+            "open_time": (NOW + timedelta(minutes=2)).isoformat(),
+            "open": 117,
+            "high": 131,
+            "low": 110,
+        },
+    )
+    assert two["state"] == "TARGETS_REACHED"
+    assert two["highest_tp_hit"] == 3
+    assert two["first_hit_at"]["TP1"] == one["first_hit_at"]["TP1"]
+
+
+def test_same_bar_target_and_invalid_resolves_conservatively():
+    signal = apply_fill(macro(), price=100, filled_at=NOW, model="TEST")
+    settled = apply_1m_bar(
+        signal,
+        {
+            "open_time": (NOW + timedelta(minutes=1)).isoformat(),
+            "open": 100,
+            "high": 120,
+            "low": 95,
+        },
+    )
+    assert settled["state"] == "INVALID"
+    assert settled["highest_tp_hit"] == 0
+    assert all(value is None for value in settled["first_hit_at"].values())
+    assert settled["same_bar_ambiguity"]["resolution"] == "CONSERVATIVE_INVALID_FIRST"
+
+
+def test_targets_are_immutable_across_restart(tmp_path):
+    store = SignalStore(tmp_path)
+    frozen, _ = store.freeze(macro())
+    updated = apply_fill(frozen, price=100, filled_at=NOW, model="TEST")
+    SignalStore(tmp_path).save_lifecycle(updated)
+    mutated = deepcopy(updated)
+    mutated["targets"][0]["price"] = 999
+    with pytest.raises(RuntimeError, match="TARGET_MUTATION"):
+        SignalStore(tmp_path).save_lifecycle(mutated)
+
+
+class Response:
+    def __init__(self, body, *, ok=True):
+        self._body = body
+        self.ok = ok
+        self.content = True
+
+    def json(self):
+        return self._body
+
+
+def test_telegram_sends_once_then_edits_same_message_after_restart(tmp_path):
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs))
+        if url.endswith("sendMessage"):
+            return Response({"ok": True, "result": {"message_id": 42}})
+        return Response({"ok": True, "result": {"message_id": 42}})
+
+    path = tmp_path / "telegram_messages.json"
+    first = telegram_send_or_edit(
+        signal=macro(),
+        mapping_store=TelegramMessageStore(path),
+        token="token",
+        chat_id="chat",
+        thread_id=7,
+        post=post,
+        rendered_at=NOW,
+    )
+    assert first == {"action": "sendMessage", "message_id": 42}
+    second = telegram_send_or_edit(
+        signal=macro(),
+        mapping_store=TelegramMessageStore(path),
+        token="token",
+        chat_id="chat",
+        thread_id=7,
+        post=post,
+        rendered_at=NOW,
+    )
+    assert second["action"] == "editMessageText"
+    assert second["message_id"] == 42
+    assert calls[0][0].endswith("sendMessage")
+    assert calls[1][0].endswith("editMessageText")
+    assert calls[0][1]["json"]["message_thread_id"] == 7
+    assert "message_thread_id" not in calls[1][1]["json"]
+
+
+def test_telegram_message_not_modified_is_harmless(tmp_path):
+    mapping = TelegramMessageStore(tmp_path / "mapping.json")
+    mapping.put(signal_id=macro()["signal_id"], chat_id="chat", message_id=9, thread_id=7)
+
+    def post(url, **kwargs):
+        return Response(
+            {"ok": False, "description": "Bad Request: message is not modified"},
+            ok=False,
+        )
+
+    result = telegram_send_or_edit(
+        signal=macro(),
+        mapping_store=mapping,
+        token="token",
+        chat_id="chat",
+        thread_id=7,
+        post=post,
+        rendered_at=NOW,
+    )
+    assert result["not_modified"] is True
+    assert result["action"] == "editMessageText"
+
+
+def test_telegram_timestamp_rule_within_and_after_24_hours():
+    signal = apply_fill(macro(), price=100, filled_at=NOW, model="TEST")
+    signal["first_hit_at"]["TP1"] = (NOW + timedelta(hours=1)).isoformat()
+    within = format_telegram_lifecycle(signal, rendered_at=NOW + timedelta(hours=2))
+    after = format_telegram_lifecycle(signal, rendered_at=NOW + timedelta(hours=25))
+    assert "TP1: 108.0 ✅ 09:00 WIB" in within
+    assert "02-09-2026" not in within
+    assert "TP1: 108.0 ✅ 02-09-2026 09:00 WIB" in after
+
+
+def test_shadow_strategy_cannot_enter_common_paper():
+    with pytest.raises(ValueError, match="NOT_ADMITTED"):
+        build_frozen_signal(
+            strategy_id="EARLY_ENTRY_V1",
+            strategy_version="1",
+            symbol="XUSDT",
+            source_identity_type="detection_id",
+            source_identity="DET-X",
+            decision_at=NOW,
+            entry_reference=100,
+            invalid_below=95,
+            targets=[{"price": 110}],
+            canonical_tp1=110,
+            entry_model="TEST",
+        )
+
+
+def test_runtime_consumer_does_not_create_duplicate_macro_collectors():
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "spot_v4_multi_strategy_paper_v1.py"
+    ).read_text(encoding="utf-8")
+    assert "CoinGecko" not in source
+    assert "CoinPaprika" not in source
+    assert "BTCUSDT" not in source
+    assert "USDTD" not in source
+    assert 'early_root / "registrations"' in source
+    assert 'early_root / "current"' in source
+    assert "macro_contexts" in source
+
+
+def test_runtime_keeps_forward_only_cutover_and_no_historical_backfill():
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "spot_v4_multi_strategy_paper_v1.py"
+    ).read_text(encoding="utf-8")
+    assert '"historical_backfill": False' in source
+    assert "event_at < cutover" in source
+    assert "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION" in (
+        Path(__file__).resolve().parents[1]
+        / "screener_v33"
+        / "spot_v4"
+        / "multi_strategy_paper.py"
+    ).read_text(encoding="utf-8")

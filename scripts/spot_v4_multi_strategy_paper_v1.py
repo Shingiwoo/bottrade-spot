@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+"""One lightweight Spot V4 multi-strategy paper/lifecycle cycle.
+
+The producer consumes existing Continuation READY, Early Entry, and Macro
+Context evidence.  It performs an exact detection_id join, freezes causal
+geometry before outcome, tracks every admitted signal in one common 1M paper
+lifecycle, and edits the original Telegram message.  Live exchange orders are
+not implemented by this program.
+"""
+
+import argparse
+from datetime import UTC, datetime
+import fcntl
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any, Iterable, Mapping
+
+import requests
+
+GIT_ROOT = Path(__file__).resolve().parents[1]
+if str(GIT_ROOT) in sys.path:
+    sys.path.remove(str(GIT_ROOT))
+sys.path.insert(0, str(GIT_ROOT))
+
+from screener_v33.dynamic_target_ladder import build_dynamic_target_ladder  # noqa: E402
+from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
+    EXECUTION_EFFECT,
+    MACRO_SCALP_REGIME,
+    MODEL,
+    SignalStore,
+    TelegramMessageStore,
+    TERMINAL_STATES,
+    adapt_continuation_ready,
+    adapt_macro_scalp,
+    apply_1m_bar,
+    canonical_json,
+    parse_timestamp,
+    telegram_send_or_edit,
+    utc_iso,
+)
+
+
+DEFAULT_APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+DEFAULT_STATE_ROOT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_strategy_paper_v1"
+)
+DEFAULT_EARLY_ROOT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_early_entry_shadow_v1"
+)
+DEFAULT_MACRO_ROOT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_macro_context_v1"
+)
+DEFAULT_CONTINUATION_FEEDS = (
+    Path("/home/coin_screener_v4_0_0_rc1_1/paper/ready_feed.json"),
+    Path("/home/coin_screener_v4_0_0_rc1/paper/ready_feed.json"),
+)
+MAX_OBSERVER_PRICE_AGE_SECONDS = 300
+MAX_1M_CATCHUP_BARS = 1000
+
+
+def _load_module(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"DEPENDENCY_LOAD_FAILED:{path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _atomic_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, sort_keys=True, indent=2, default=str)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def _json(path: Path, default: Any = None) -> Any:
+    if not path.is_file():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def _walk_records(value: Any) -> Iterable[dict[str, Any]]:
+    if isinstance(value, Mapping):
+        yield dict(value)
+        for child in value.values():
+            if isinstance(child, (Mapping, list)):
+                yield from _walk_records(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_records(child)
+
+
+def load_records(path: Path) -> list[dict[str, Any]]:
+    paths = [path] if path.is_file() else sorted(path.glob("*.json")) if path.is_dir() else []
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for source in paths:
+        payload = _json(source)
+        for row in _walk_records(payload):
+            fingerprint = canonical_json(row)
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
+            rows.append(row)
+    return rows
+
+
+def _records_by_detection_id(path: Path) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for row in load_records(path):
+        detection_id = str(row.get("detection_id") or "")
+        if not detection_id:
+            continue
+        old = result.get(detection_id)
+        old_at = parse_timestamp((old or {}).get("observed_at"))
+        new_at = parse_timestamp(
+            row.get("observed_at")
+            or row.get("updated_at")
+            or row.get("registered_at")
+            or row.get("first_discovered_at")
+        )
+        if old is None or (new_at is not None and (old_at is None or new_at >= old_at)):
+            result[detection_id] = row
+    return result
+
+
+def _locked_cutover(state_root: Path, now: datetime) -> datetime:
+    path = state_root / "activation_manifest.json"
+    existing = _json(path, {})
+    if isinstance(existing, Mapping) and existing.get("cutover_at"):
+        parsed = parse_timestamp(existing.get("cutover_at"))
+        if parsed is None:
+            raise RuntimeError("CUTOVER_MANIFEST_INVALID")
+        return parsed
+    payload = {
+        "model": MODEL,
+        "schema_version": "1.0.0",
+        "cutover_at": utc_iso(now),
+        "historical_backfill": False,
+        "live_order_change": False,
+    }
+    _atomic_json(path, payload)
+    return now
+
+
+def _event_at(row: Mapping[str, Any]) -> datetime | None:
+    for field in (
+        "ready_at",
+        "decision_at",
+        "observed_at",
+        "registered_at",
+        "first_discovered_at",
+        "detection_executable_fill_at",
+    ):
+        stamp = parse_timestamp(row.get(field))
+        if stamp is not None:
+            return stamp
+    return None
+
+
+def _current_observer_price(row: Mapping[str, Any], now: datetime) -> float:
+    observed_at = parse_timestamp(
+        row.get("observer_market_price_at")
+        or row.get("market_price_at")
+        or row.get("observed_at")
+        or row.get("updated_at")
+    )
+    if observed_at is None:
+        raise ValueError("CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING")
+    age = (now - observed_at).total_seconds()
+    if age < -1 or age > MAX_OBSERVER_PRICE_AGE_SECONDS:
+        raise ValueError("CURRENT_OBSERVER_PRICE_STALE")
+    for field in ("observer_market_price", "market_price", "current_price", "last_price"):
+        try:
+            price = float(row.get(field))
+        except (TypeError, ValueError):
+            continue
+        if price > 0:
+            return price
+    raise ValueError("CURRENT_OBSERVER_PRICE_MISSING")
+
+
+class CausalGeometry:
+    def __init__(self, app_root: Path):
+        module = _load_module(
+            app_root / "scripts" / "spot_continuation_rearm_research_v4.py",
+            "spot_v4_multi_strategy_geometry_v1",
+        )
+        self.module = module
+        self.core = module._load_core(app_root)
+        self.client = self.core["BinancePublicClient"]()
+
+    def build(
+        self,
+        *,
+        symbol: str,
+        price: float,
+        decision_at: datetime,
+        early: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        geometry = self.module.build_trigger_time_geometry(
+            client=self.client,
+            symbol=symbol,
+            trigger={
+                "trigger_at": utc_iso(decision_at),
+                "trigger_price": price,
+                "contract": {},
+            },
+            trigger_interval="5m",
+            mode="PRE_PUMP_STRUCTURE_ARMED",
+            source="MAIN",
+            original_record=early,
+            candidate_snapshot={"market_guard_pass": True},
+            core=self.core,
+        )
+        geometry["model"] = "SPOT_V4_MACRO_SCALP_CAUSAL_GEOMETRY_V1"
+        geometry["decision_at"] = utc_iso(decision_at)
+        geometry["no_future_bars"] = True
+        return geometry
+
+    def clear_cache(self) -> None:
+        try:
+            self.module.v3.v2.v1.clear_client_kline_cache(self.client)
+        except (AttributeError, TypeError):
+            pass
+
+
+def _continuation_feed(explicit: Path | None) -> Path | None:
+    if explicit is not None:
+        return explicit if explicit.is_file() else None
+    return next((path for path in DEFAULT_CONTINUATION_FEEDS if path.is_file()), None)
+
+
+def _telegram_route() -> tuple[bool, str, str, int | None]:
+    enabled = str(os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_ENABLED", "1")).lower() not in {
+        "0", "false", "no", "off"
+    }
+    token = (
+        os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")
+        or ""
+    ).strip()
+    chat = (
+        os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_CHAT_ID")
+        or os.environ.get("TELEGRAM_CHAT_HM_CONTINUATION")
+        or os.environ.get("TELEGRAM_CHAT_ID")
+        or ""
+    ).strip()
+    thread_raw = (
+        os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_THREAD_ID")
+        or os.environ.get("TELEGRAM_THREAD_HM_CONTINUATION")
+        or ""
+    ).strip()
+    try:
+        thread = int(thread_raw) if thread_raw else None
+    except ValueError:
+        thread = None
+    return enabled, token, chat, thread
+
+
+def _notify(
+    signal: Mapping[str, Any],
+    *,
+    mapping: TelegramMessageStore,
+    now: datetime,
+) -> dict[str, Any]:
+    enabled, token, chat, thread = _telegram_route()
+    if not enabled:
+        return {"status": "DISABLED"}
+    if not token or not chat:
+        return {"status": "ROUTE_NOT_CONFIGURED"}
+    return {
+        "status": "PASS",
+        **telegram_send_or_edit(
+            signal=signal,
+            mapping_store=mapping,
+            token=token,
+            chat_id=chat,
+            thread_id=thread,
+            post=requests.post,
+            rendered_at=now,
+        ),
+    }
+
+
+def _frame_rows(frame: Any) -> list[dict[str, Any]]:
+    if frame is None or getattr(frame, "empty", True):
+        return []
+    return [dict(row) for row in frame.to_dict(orient="records")]
+
+
+def _lifecycle_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    hits = row.get("first_hit_at") if isinstance(row.get("first_hit_at"), Mapping) else {}
+    return (
+        row.get("state"),
+        row.get("fill_at"),
+        row.get("highest_tp_hit"),
+        tuple(sorted(hits.items())),
+        row.get("invalid_at"),
+    )
+
+
+def settle_common_lifecycle(
+    *,
+    store: SignalStore,
+    client: Any,
+    now: datetime,
+    telegram_mapping: TelegramMessageStore,
+) -> tuple[int, list[dict[str, Any]]]:
+    updated_count = 0
+    errors: list[dict[str, Any]] = []
+    for signal in store.all():
+        if str(signal.get("state")) in TERMINAL_STATES:
+            continue
+        symbol = str(signal.get("symbol") or "")
+        anchor = parse_timestamp(signal.get("observed_at") or signal.get("decision_at"))
+        if anchor is None:
+            errors.append({"signal_id": signal.get("signal_id"), "error": "LIFECYCLE_ANCHOR_MISSING"})
+            continue
+        gap_minutes = max(2, int((now - anchor).total_seconds() // 60) + 3)
+        if gap_minutes > MAX_1M_CATCHUP_BARS:
+            errors.append({
+                "signal_id": signal.get("signal_id"),
+                "error": "LIFECYCLE_GAP_EXCEEDS_SAFE_CATCHUP",
+                "gap_minutes": gap_minutes,
+            })
+            continue
+        try:
+            import pandas as pd
+
+            frame = client.get_klines(
+                symbol,
+                "1m",
+                gap_minutes,
+                as_of=pd.Timestamp(now),
+            )
+            current = signal
+            before_signature = _lifecycle_signature(current)
+            for bar in _frame_rows(frame):
+                current = apply_1m_bar(current, bar)
+            store.save_lifecycle(current)
+            if canonical_json(current) != canonical_json(signal):
+                updated_count += 1
+            if _lifecycle_signature(current) != before_signature:
+                _notify(current, mapping=telegram_mapping, now=now)
+        except Exception as exc:
+            errors.append({
+                "signal_id": signal.get("signal_id"),
+                "symbol": symbol,
+                "error": f"{type(exc).__name__}:{exc}",
+            })
+    return updated_count, errors
+
+
+def run_cycle(
+    *,
+    app_root: Path,
+    state_root: Path,
+    early_root: Path,
+    macro_root: Path,
+    continuation_feed: Path | None,
+    observed_at: datetime | None = None,
+) -> dict[str, Any]:
+    now = observed_at or datetime.now(UTC)
+    state_root.mkdir(parents=True, exist_ok=True)
+    cutover = _locked_cutover(state_root, now)
+    store = SignalStore(state_root)
+    telegram_mapping = TelegramMessageStore(state_root / "telegram_messages.json")
+    errors: list[dict[str, Any]] = []
+    created = {"CONTINUATION_V4": 0, "MACRO_SCALP_V1": 0}
+
+    feed = _continuation_feed(continuation_feed)
+    if feed is not None:
+        for row in load_records(feed):
+            state = str(row.get("state") or row.get("status") or "").upper()
+            event_at = _event_at(row)
+            if state not in {"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"}:
+                continue
+            if event_at is None or event_at < cutover:
+                continue
+            try:
+                frozen, was_created = store.freeze(adapt_continuation_ready(row))
+                if was_created:
+                    created["CONTINUATION_V4"] += 1
+                    _notify(frozen, mapping=telegram_mapping, now=now)
+            except Exception as exc:
+                errors.append({"strategy_id": "CONTINUATION_V4", "error": f"{type(exc).__name__}:{exc}"})
+
+    early_registrations = _records_by_detection_id(early_root / "registrations")
+    early_current = _records_by_detection_id(early_root / "current")
+    macro_contexts = _records_by_detection_id(macro_root)
+    geometry_builder: CausalGeometry | None = None
+    for detection_id, early_frozen in early_registrations.items():
+        event_at = _event_at(early_frozen)
+        if event_at is None or event_at < cutover:
+            continue
+        macro = macro_contexts.get(detection_id)
+        current = early_current.get(detection_id)
+        if macro is None or current is None:
+            continue
+        regime = str(
+            macro.get("macro_regime")
+            or macro.get("regime")
+            or macro.get("combined_regime")
+            or ""
+        ).upper()
+        if regime != MACRO_SCALP_REGIME:
+            continue
+        try:
+            price = _current_observer_price(current, now)
+            if geometry_builder is None:
+                geometry_builder = CausalGeometry(app_root)
+            geometry = geometry_builder.build(
+                symbol=str(early_frozen.get("symbol") or current.get("symbol") or ""),
+                price=price,
+                decision_at=now,
+                early={**early_frozen, **current},
+            )
+            frozen, was_created = store.freeze(
+                adapt_macro_scalp(
+                    early_registration={**early_frozen, **current, "detection_id": detection_id},
+                    macro_context=macro,
+                    geometry=geometry,
+                    decision_at=now,
+                    target_builder=build_dynamic_target_ladder,
+                )
+            )
+            if was_created:
+                created["MACRO_SCALP_V1"] += 1
+                _notify(frozen, mapping=telegram_mapping, now=now)
+        except Exception as exc:
+            errors.append({
+                "strategy_id": "MACRO_SCALP_V1",
+                "detection_id": detection_id,
+                "error": f"{type(exc).__name__}:{exc}",
+            })
+        finally:
+            if geometry_builder is not None:
+                geometry_builder.clear_cache()
+
+    lifecycle_updated = 0
+    lifecycle_errors: list[dict[str, Any]] = []
+    if geometry_builder is None:
+        try:
+            geometry_builder = CausalGeometry(app_root)
+        except Exception as exc:
+            if any(str(row.get("state")) not in TERMINAL_STATES for row in store.all()):
+                lifecycle_errors.append({"error": f"LIFECYCLE_CLIENT_INIT:{type(exc).__name__}:{exc}"})
+    if geometry_builder is not None:
+        lifecycle_updated, lifecycle_errors = settle_common_lifecycle(
+            store=store,
+            client=geometry_builder.client,
+            now=now,
+            telegram_mapping=telegram_mapping,
+        )
+
+    signals = store.all()
+    summary = {
+        "model": MODEL,
+        "schema_version": "1.0.0",
+        "execution_effect": EXECUTION_EFFECT,
+        "observed_at": utc_iso(now),
+        "cutover_at": utc_iso(cutover),
+        "historical_backfill": False,
+        "live_order_change": False,
+        "continuation_v4_behavior_change": False,
+        "macro_scalp_regime": MACRO_SCALP_REGIME,
+        "exact_macro_join": "detection_id",
+        "strategy_aware_dedup": True,
+        "symbol_only_dedup": False,
+        "tp_leader_reused": True,
+        "same_bar_resolution": "CONSERVATIVE_INVALID_FIRST",
+        "telegram_same_message_edit": True,
+        "created": created,
+        "signal_count": len(signals),
+        "open_signal_count": sum(str(row.get("state")) not in TERMINAL_STATES for row in signals),
+        "lifecycle_updated_count": lifecycle_updated,
+        "error_count": len(errors) + len(lifecycle_errors),
+        "errors": (errors + lifecycle_errors)[:100],
+    }
+    _atomic_json(state_root / "latest_summary.json", summary)
+    return summary
+
+
+def print_compact(summary: Mapping[str, Any]) -> None:
+    print(MODEL)
+    print(f"EXECUTION_EFFECT={EXECUTION_EFFECT}")
+    print(f"CUTOVER_AT={summary.get('cutover_at')}")
+    print("CREATED=" + json.dumps(summary.get("created") or {}, sort_keys=True))
+    print(f"SIGNAL_COUNT={summary.get('signal_count', 0)}")
+    print(f"OPEN_SIGNAL_COUNT={summary.get('open_signal_count', 0)}")
+    print(f"LIFECYCLE_UPDATED_COUNT={summary.get('lifecycle_updated_count', 0)}")
+    print(f"ERROR_COUNT={summary.get('error_count', 0)}")
+    print("CONTINUATION_V4_BEHAVIOR_CHANGE=NO")
+    print("STRATEGY_AWARE_DEDUP=YES")
+    print("TP_LEADER_REUSED=YES")
+    print("TELEGRAM_EDIT_SAME_MESSAGE=YES")
+    print("HISTORICAL_BACKFILL=NO")
+    print("LIVE_ORDER_CHANGE=NO")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run one Spot V4 multi-strategy paper cycle")
+    parser.add_argument("--app-root", type=Path, default=DEFAULT_APP_ROOT)
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument("--early-root", type=Path, default=DEFAULT_EARLY_ROOT)
+    parser.add_argument("--macro-root", type=Path, default=DEFAULT_MACRO_ROOT)
+    parser.add_argument("--continuation-feed", type=Path)
+    args = parser.parse_args()
+
+    args.state_root.mkdir(parents=True, exist_ok=True)
+    with (args.state_root / ".cycle.lock").open("a+", encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(MODEL)
+            print("CYCLE_SKIPPED=LOCK_HELD")
+            return 0
+        try:
+            summary = run_cycle(
+                app_root=args.app_root.resolve(),
+                state_root=args.state_root.resolve(),
+                early_root=args.early_root.resolve(),
+                macro_root=args.macro_root.resolve(),
+                continuation_feed=args.continuation_feed.resolve() if args.continuation_feed else None,
+            )
+        except Exception as exc:
+            print(MODEL)
+            print("CYCLE_STATUS=FATAL")
+            print(f"ERROR={type(exc).__name__}:{exc}")
+            print("LIVE_ORDER_CHANGE=NO")
+            return 2
+    print_compact(summary)
+    return 0 if int(summary.get("error_count") or 0) == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,701 @@
+from __future__ import annotations
+
+"""Common forward-only Spot V4 multi-strategy paper lifecycle.
+
+This module is deliberately strategy-agnostic.  Strategy adapters must freeze a
+valid causal plan before this lifecycle may observe a market bar.  It never
+creates Binance orders, recalculates a frozen target ladder, or deduplicates by
+symbol alone.
+"""
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping
+
+
+MODEL = "SPOT_V4_MULTI_STRATEGY_PAPER_LIFECYCLE_V1"
+SCHEMA_VERSION = "1.0.0"
+EXECUTION_EFFECT = "PAPER_ONLY"
+MAX_TARGETS = 10
+
+STRATEGY_REGISTRY: dict[str, dict[str, str]] = {
+    "CONTINUATION_V4": {
+        "status": "ACTIVE_PAPER",
+        "version": "4.0.0-rc1-paper",
+    },
+    "MACRO_SCALP_V1": {
+        "status": "APPROVED_FOR_MULTI_STRATEGY_INTEGRATION",
+        "version": "1.0.0-paper",
+    },
+    "EARLY_ENTRY_V1": {"status": "SHADOW", "version": "1.0.0-shadow"},
+    "DETECTION_LIMIT_RETRACE_V1": {
+        "status": "SHADOW",
+        "version": "1.0.0-shadow",
+    },
+}
+
+TERMINAL_STATES = frozenset({"INVALID", "TARGETS_REACHED", "WINDOW_COMPLETE"})
+READY_STATES = frozenset({"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"})
+MACRO_SCALP_REGIME = "BTC_NEUTRAL_USDTD_FALLING"
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def parse_timestamp(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
+    text = str(value).strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed.astimezone(UTC) if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def utc_iso(value: Any) -> str:
+    parsed = parse_timestamp(value)
+    if parsed is None:
+        raise ValueError(f"TIMESTAMP_INVALID:{value}")
+    return parsed.isoformat().replace("+00:00", "Z")
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+
+
+def sha256_json(value: Any) -> str:
+    return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def stable_signal_id(
+    *, strategy_id: str, strategy_version: str, symbol: str, source_identity: str
+) -> str:
+    raw = "|".join(
+        (
+            str(strategy_id).upper(),
+            str(strategy_version),
+            str(symbol).upper(),
+            str(source_identity),
+        )
+    )
+    return "MSP-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def strategy_signal_key(
+    *, strategy_id: str, symbol: str, source_identity: str
+) -> str:
+    return "|".join(
+        (str(strategy_id).upper(), str(symbol).upper(), str(source_identity))
+    )
+
+
+def _target_price(item: Any) -> float | None:
+    return _float(item.get("price")) if isinstance(item, Mapping) else _float(item)
+
+
+def normalize_frozen_targets(
+    targets: Iterable[Any],
+    *,
+    entry_reference: float,
+    canonical_tp1: float | None = None,
+) -> list[dict[str, Any]]:
+    entry = _float(entry_reference)
+    if entry is None or entry <= 0:
+        raise ValueError("ENTRY_REFERENCE_INVALID")
+
+    result: list[dict[str, Any]] = []
+    previous = entry
+    for raw in list(targets)[:MAX_TARGETS]:
+        price = _target_price(raw)
+        if price is None or price <= previous:
+            raise ValueError("TARGET_LADDER_NOT_STRICTLY_ASCENDING")
+        level = len(result) + 1
+        item = dict(raw) if isinstance(raw, Mapping) else {"price": price}
+        item["level"] = level
+        item["label"] = f"TP{level}"
+        item["price"] = price
+        item.setdefault("source", f"CANONICAL_TP{level}")
+        item.setdefault("kind", "CANONICAL" if level == 1 else "TARGET")
+        result.append(item)
+        previous = price
+
+    if not result:
+        raise ValueError("TARGET_LADDER_MISSING")
+    if canonical_tp1 is not None:
+        tp1 = _float(canonical_tp1)
+        if tp1 is None or abs(result[0]["price"] - tp1) > 1e-9:
+            raise ValueError("CANONICAL_TP1_DRIFT")
+    return result
+
+
+def build_frozen_signal(
+    *,
+    strategy_id: str,
+    strategy_version: str,
+    symbol: str,
+    source_identity_type: str,
+    source_identity: str,
+    decision_at: Any,
+    entry_reference: Any,
+    invalid_below: Any,
+    targets: Iterable[Any],
+    canonical_tp1: Any = None,
+    entry_model: str,
+    provenance: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    sid = str(strategy_id).upper()
+    registry = STRATEGY_REGISTRY.get(sid)
+    if registry is None:
+        raise ValueError(f"STRATEGY_NOT_REGISTERED:{sid}")
+    if registry["status"] == "SHADOW":
+        raise ValueError(f"STRATEGY_NOT_ADMITTED:{sid}")
+    if not source_identity:
+        raise ValueError("SOURCE_IDENTITY_MISSING")
+
+    symbol = str(symbol).upper()
+    entry = _float(entry_reference)
+    invalid = _float(invalid_below)
+    tp1 = _float(canonical_tp1)
+    if entry is None or invalid is None or not (0 < invalid < entry):
+        raise ValueError("CANONICAL_GEOMETRY_INVALID")
+    frozen_targets = normalize_frozen_targets(
+        targets, entry_reference=entry, canonical_tp1=tp1
+    )
+    signal_id = stable_signal_id(
+        strategy_id=sid,
+        strategy_version=strategy_version,
+        symbol=symbol,
+        source_identity=str(source_identity),
+    )
+    decision = utc_iso(decision_at)
+    first_hit_at = {f"TP{n}": None for n in range(1, len(frozen_targets) + 1)}
+
+    signal: dict[str, Any] = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "execution_effect": EXECUTION_EFFECT,
+        "live_order_eligible": False,
+        "historical_backfill": False,
+        "outcome_used_for_selection": False,
+        "strategy_id": sid,
+        "strategy_version": str(strategy_version),
+        "signal_id": signal_id,
+        "strategy_signal_key": strategy_signal_key(
+            strategy_id=sid,
+            symbol=symbol,
+            source_identity=str(source_identity),
+        ),
+        "symbol": symbol,
+        "source_identity_type": str(source_identity_type),
+        "source_identity": str(source_identity),
+        "generation_id": str(source_identity) if source_identity_type == "generation_id" else None,
+        "detection_id": str(source_identity) if source_identity_type == "detection_id" else None,
+        "decision_at": decision,
+        "observed_at": decision,
+        "entry_model": str(entry_model),
+        "entry_reference": entry,
+        "fill_price": None,
+        "fill_at": None,
+        "invalid_below": invalid,
+        "targets": frozen_targets,
+        "target_count": len(frozen_targets),
+        "targets_frozen_at": decision,
+        "targets_sha256": sha256_json(frozen_targets),
+        "highest_tp_hit": 0,
+        "first_hit_at": first_hit_at,
+        "invalid_at": None,
+        "mfe_pct": None,
+        "mae_pct": None,
+        "state": "OPEN_PENDING_FILL",
+        "same_bar_ambiguity": None,
+        "telegram_message_id": None,
+        "provenance": dict(provenance or {}),
+    }
+    return signal
+
+
+def adapt_continuation_ready(row: Mapping[str, Any]) -> dict[str, Any]:
+    state = str(row.get("state") or row.get("status") or "").upper()
+    if state not in READY_STATES:
+        raise ValueError(f"CONTINUATION_NOT_READY:{state}")
+    generation_id = str(
+        row.get("generation_id") or row.get("rearm_generation_id") or ""
+    )
+    targets = row.get("targets") if isinstance(row.get("targets"), list) else []
+    if not targets and row.get("tp1") is not None:
+        targets = [{"price": row.get("tp1"), "source": "CANONICAL_TP1"}]
+    return build_frozen_signal(
+        strategy_id="CONTINUATION_V4",
+        strategy_version="4.0.0-rc1-paper",
+        symbol=str(row.get("symbol") or ""),
+        source_identity_type="generation_id",
+        source_identity=generation_id,
+        decision_at=row.get("ready_at") or row.get("trigger_at") or row.get("observed_at"),
+        entry_reference=row.get("entry_reference"),
+        invalid_below=row.get("invalid_below"),
+        targets=targets,
+        canonical_tp1=row.get("tp1"),
+        entry_model="CONTINUATION_V4_EXISTING_CANONICAL_PAPER_ENTRY",
+        provenance={
+            "adapter": "CONTINUATION_V4_BACKWARD_COMPATIBLE_ADAPTER_V1",
+            "source_model": row.get("model"),
+            "qualification_behavior_changed": False,
+        },
+    )
+
+
+def _geometry_plan(geometry: Mapping[str, Any]) -> Mapping[str, Any]:
+    plan = geometry.get("plan")
+    return plan if isinstance(plan, Mapping) else geometry
+
+
+def adapt_macro_scalp(
+    *,
+    early_registration: Mapping[str, Any],
+    macro_context: Mapping[str, Any],
+    geometry: Mapping[str, Any],
+    decision_at: Any,
+    target_builder: Callable[[Mapping[str, Any]], Mapping[str, Any]],
+) -> dict[str, Any]:
+    early_detection = str(early_registration.get("detection_id") or "")
+    macro_detection = str(macro_context.get("detection_id") or "")
+    if not early_detection or early_detection != macro_detection:
+        raise ValueError("MACRO_EXACT_DETECTION_ID_JOIN_REQUIRED")
+    regime = str(
+        macro_context.get("macro_regime")
+        or macro_context.get("regime")
+        or macro_context.get("combined_regime")
+        or ""
+    ).upper()
+    if regime != MACRO_SCALP_REGIME:
+        raise ValueError(f"MACRO_REGIME_NOT_ADMITTED:{regime}")
+
+    plan = _geometry_plan(geometry)
+    state = str(plan.get("state") or geometry.get("state") or "").upper()
+    if state not in {
+        "COUNTERFACTUAL_READY",
+        "TRIGGER_TIME_GEOMETRY_READY",
+        "GEOMETRY_READY",
+        "READY",
+    }:
+        raise ValueError(f"CAUSAL_GEOMETRY_NOT_READY:{state}")
+    entry = plan.get("entry_reference") or plan.get("entry")
+    invalid = plan.get("invalid_below") or geometry.get("fresh_structural_invalid")
+    tp1 = plan.get("tp1")
+    if any(_float(value) is None for value in (entry, invalid, tp1)):
+        raise ValueError("MACRO_CANONICAL_GEOMETRY_MISSING")
+
+    ladder_input = {
+        "symbol": early_registration.get("symbol"),
+        "best_mode": "MACRO_SCALP_STRUCTURAL_CONTINUATION",
+        "support_resistance": geometry.get("support_resistance"),
+        "canonical_signal": {
+            "entry_reference": entry,
+            "invalid_below": invalid,
+            "targets": [{"price": tp1, "source": "MACRO_SCALP_CANONICAL_TP1"}],
+        },
+    }
+    ladder = target_builder(ladder_input)
+    if not bool(ladder.get("valid")) or not isinstance(ladder.get("targets"), list):
+        raise ValueError(f"TP_LEADER_REJECTED:{ladder.get('reason')}")
+    return build_frozen_signal(
+        strategy_id="MACRO_SCALP_V1",
+        strategy_version="1.0.0-paper",
+        symbol=str(early_registration.get("symbol") or ""),
+        source_identity_type="detection_id",
+        source_identity=early_detection,
+        decision_at=decision_at,
+        entry_reference=entry,
+        invalid_below=invalid,
+        targets=ladder["targets"],
+        canonical_tp1=tp1,
+        entry_model="FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION",
+        provenance={
+            "adapter": "MACRO_SCALP_V1_ADAPTER_V1",
+            "macro_regime": regime,
+            "macro_exact_join": "detection_id",
+            "geometry_model": geometry.get("model"),
+            "tp_leader_model": ladder.get("model"),
+            "detection_reference_fill_price": early_registration.get(
+                "detection_executable_fill_price"
+            ),
+            "detection_reference_fill_at": early_registration.get(
+                "detection_executable_fill_at"
+            ),
+            "detection_reference_is_paper_fill": False,
+        },
+    )
+
+
+def apply_fill(
+    signal: Mapping[str, Any], *, price: Any, filled_at: Any, model: str
+) -> dict[str, Any]:
+    result = deepcopy(dict(signal))
+    if result.get("fill_at") is not None:
+        return result
+    fill_price = _float(price)
+    fill_at = parse_timestamp(filled_at)
+    decision_at = parse_timestamp(result.get("decision_at"))
+    if fill_price is None or fill_price <= 0 or fill_at is None:
+        raise ValueError("PAPER_FILL_INVALID")
+    if decision_at is None or fill_at < decision_at:
+        raise ValueError("PAPER_FILL_BACKDATED")
+    result["fill_price"] = fill_price
+    result["fill_at"] = utc_iso(fill_at)
+    result["paper_fill_model"] = str(model)
+    result["state"] = "OPEN"
+    result["observed_at"] = utc_iso(fill_at)
+    return result
+
+
+def _bar_timestamp(bar: Mapping[str, Any]) -> datetime | None:
+    return parse_timestamp(
+        bar.get("open_time")
+        or bar.get("timestamp")
+        or bar.get("time")
+        or bar.get("close_time")
+    )
+
+
+def apply_1m_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, Any]:
+    result = deepcopy(dict(signal))
+    if str(result.get("state")) in TERMINAL_STATES:
+        return result
+    bar_at = _bar_timestamp(bar)
+    if bar_at is None:
+        raise ValueError("BAR_TIMESTAMP_INVALID")
+
+    if result.get("fill_at") is None:
+        decision = parse_timestamp(result.get("decision_at"))
+        if decision is None or bar_at < decision:
+            return result
+        open_price = _float(bar.get("open"))
+        if open_price is None:
+            raise ValueError("BAR_OPEN_INVALID")
+        result = apply_fill(
+            result,
+            price=open_price,
+            filled_at=bar_at,
+            model="FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION",
+        )
+        # The fill bar is excluded from target, invalid, MFE, and MAE evidence.
+        return result
+
+    fill_at = parse_timestamp(result.get("fill_at"))
+    if fill_at is None or bar_at <= fill_at:
+        return result
+    low = _float(bar.get("low"))
+    high = _float(bar.get("high"))
+    fill_price = _float(result.get("fill_price"))
+    invalid = _float(result.get("invalid_below"))
+    if any(value is None for value in (low, high, fill_price, invalid)):
+        raise ValueError("BAR_OR_SIGNAL_GEOMETRY_INVALID")
+
+    result["mfe_pct"] = max(
+        _float(result.get("mfe_pct")) or 0.0,
+        (high - fill_price) / fill_price * 100.0,
+    )
+    result["mae_pct"] = min(
+        _float(result.get("mae_pct")) or 0.0,
+        (low - fill_price) / fill_price * 100.0,
+    )
+    pending = [
+        item
+        for item in result.get("targets", [])
+        if isinstance(item, Mapping)
+        and result.get("first_hit_at", {}).get(str(item.get("label"))) is None
+        and high >= float(item["price"])
+    ]
+    invalid_touched = low <= invalid
+    stamp = utc_iso(bar_at)
+
+    if invalid_touched and pending:
+        result["same_bar_ambiguity"] = {
+            "at": stamp,
+            "resolution": "CONSERVATIVE_INVALID_FIRST",
+            "uncredited_targets": [str(item.get("label")) for item in pending],
+        }
+        result["invalid_at"] = stamp
+        result["state"] = "INVALID"
+    elif invalid_touched:
+        result["invalid_at"] = stamp
+        result["state"] = "INVALID"
+    else:
+        for item in pending:
+            label = str(item["label"])
+            result["first_hit_at"][label] = stamp
+            result["highest_tp_hit"] = max(
+                int(result.get("highest_tp_hit") or 0), int(item["level"])
+            )
+        if int(result.get("highest_tp_hit") or 0) >= int(result.get("target_count") or 0):
+            result["state"] = "TARGETS_REACHED"
+        elif int(result.get("highest_tp_hit") or 0) > 0:
+            result["state"] = f"TP{int(result['highest_tp_hit'])}_HIT"
+        else:
+            result["state"] = "OPEN"
+    result["observed_at"] = stamp
+    return result
+
+
+def mark_window_complete(signal: Mapping[str, Any], *, completed_at: Any) -> dict[str, Any]:
+    result = deepcopy(dict(signal))
+    if str(result.get("state")) not in TERMINAL_STATES:
+        result["state"] = "WINDOW_COMPLETE"
+        result["window_completed_at"] = utc_iso(completed_at)
+        result["observed_at"] = utc_iso(completed_at)
+    return result
+
+
+def _atomic_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, sort_keys=True, indent=2, default=str)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    if not path.is_file():
+        return deepcopy(default)
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class SignalStore:
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.signals_dir = self.root / "signals"
+        self.index_path = self.root / "strategy_signal_index.json"
+
+    def _index(self) -> dict[str, str]:
+        raw = _load_json(self.index_path, {})
+        return dict(raw) if isinstance(raw, Mapping) else {}
+
+    def get(self, signal_id: str) -> dict[str, Any] | None:
+        raw = _load_json(self.signals_dir / f"{signal_id}.json", None)
+        return dict(raw) if isinstance(raw, Mapping) else None
+
+    def all(self) -> list[dict[str, Any]]:
+        if not self.signals_dir.is_dir():
+            return []
+        rows: list[dict[str, Any]] = []
+        for path in sorted(self.signals_dir.glob("MSP-*.json")):
+            raw = _load_json(path, None)
+            if isinstance(raw, Mapping):
+                rows.append(dict(raw))
+        return rows
+
+    def freeze(self, signal: Mapping[str, Any]) -> tuple[dict[str, Any], bool]:
+        row = deepcopy(dict(signal))
+        signal_id = str(row.get("signal_id") or "")
+        key = str(row.get("strategy_signal_key") or "")
+        if not signal_id or not key:
+            raise ValueError("SIGNAL_IDENTITY_INCOMPLETE")
+        index = self._index()
+        existing_id = index.get(key)
+        if existing_id:
+            existing = self.get(existing_id)
+            if existing is None:
+                raise RuntimeError("SIGNAL_INDEX_DANGLING")
+            return existing, False
+        if self.get(signal_id) is not None:
+            raise RuntimeError("SIGNAL_ID_COLLISION")
+        _atomic_json(self.signals_dir / f"{signal_id}.json", row)
+        index[key] = signal_id
+        _atomic_json(self.index_path, index)
+        return row, True
+
+    def save_lifecycle(self, signal: Mapping[str, Any]) -> None:
+        row = deepcopy(dict(signal))
+        signal_id = str(row.get("signal_id") or "")
+        existing = self.get(signal_id)
+        if existing is None:
+            raise RuntimeError("SIGNAL_NOT_FROZEN")
+        if existing.get("targets_sha256") != row.get("targets_sha256"):
+            raise RuntimeError("FROZEN_TARGET_MUTATION_FORBIDDEN")
+        if sha256_json(existing.get("targets")) != sha256_json(row.get("targets")):
+            raise RuntimeError("FROZEN_TARGET_MUTATION_FORBIDDEN")
+        for field in (
+            "strategy_id",
+            "strategy_version",
+            "strategy_signal_key",
+            "source_identity",
+            "entry_reference",
+            "invalid_below",
+        ):
+            if existing.get(field) != row.get(field):
+                raise RuntimeError(f"FROZEN_SIGNAL_MUTATION_FORBIDDEN:{field}")
+        _atomic_json(self.signals_dir / f"{signal_id}.json", row)
+
+
+class TelegramMessageStore:
+    def __init__(self, path: Path):
+        self.path = Path(path)
+
+    def _mapping(self) -> dict[str, dict[str, Any]]:
+        raw = _load_json(self.path, {})
+        return {
+            str(key): dict(value)
+            for key, value in raw.items()
+            if isinstance(value, Mapping)
+        } if isinstance(raw, Mapping) else {}
+
+    def get(self, signal_id: str) -> dict[str, Any] | None:
+        value = self._mapping().get(str(signal_id))
+        return dict(value) if isinstance(value, Mapping) else None
+
+    def put(
+        self,
+        *,
+        signal_id: str,
+        chat_id: str,
+        message_id: int,
+        thread_id: int | None,
+    ) -> dict[str, Any]:
+        mapping = self._mapping()
+        existing = mapping.get(signal_id)
+        if existing is not None:
+            if int(existing.get("message_id")) != int(message_id):
+                raise RuntimeError("TELEGRAM_MESSAGE_ID_REPLACEMENT_FORBIDDEN")
+            return dict(existing)
+        value = {
+            "chat_id": str(chat_id),
+            "message_id": int(message_id),
+            "thread_id": int(thread_id) if thread_id is not None else None,
+        }
+        mapping[str(signal_id)] = value
+        _atomic_json(self.path, mapping)
+        return value
+
+
+def _wib(value: Any) -> datetime | None:
+    parsed = parse_timestamp(value)
+    return parsed + timedelta(hours=7) if parsed is not None else None
+
+
+def _display_event_time(value: Any, *, include_date: bool) -> str:
+    stamp = _wib(value)
+    if stamp is None:
+        return "-"
+    return stamp.strftime("%d-%m-%Y %H:%M WIB" if include_date else "%H:%M WIB")
+
+
+def format_telegram_lifecycle(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
+    strategy = str(signal.get("strategy_id") or "UNKNOWN")
+    symbol = str(signal.get("symbol") or "")
+    display = symbol[:-4] if symbol.endswith("USDT") else symbol
+    fill_at = parse_timestamp(signal.get("fill_at"))
+    render_at = parse_timestamp(rendered_at) or datetime.now(UTC)
+    include_date = bool(fill_at is not None and render_at - fill_at > timedelta(hours=24))
+    lines = [
+        "📙 SPOT V4 PAPER SIGNAL",
+        "",
+        f"Strategy: {strategy}",
+        f"Symbol: ${display}/USDT",
+        f"Signal: {signal.get('signal_id')}",
+        f"Status: {signal.get('state')}",
+        f"Entry: {signal.get('fill_price') or signal.get('entry_reference')}",
+        f"Invalid: {signal.get('invalid_below')}",
+    ]
+    hits = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
+    for item in signal.get("targets", [])[:MAX_TARGETS]:
+        if not isinstance(item, Mapping):
+            continue
+        label = str(item.get("label") or f"TP{item.get('level')}")
+        hit = hits.get(label)
+        suffix = f" ✅ {_display_event_time(hit, include_date=include_date)}" if hit else ""
+        lines.append(f"{label}: {item.get('price')}{suffix}")
+    if signal.get("invalid_at"):
+        lines.append(
+            "INVALID ❌ "
+            + _display_event_time(signal.get("invalid_at"), include_date=include_date)
+        )
+    lines.extend(("", "Paper only — live Binance order tetap diblokir."))
+    return "\n".join(lines)[:4096]
+
+
+def telegram_send_or_edit(
+    *,
+    signal: Mapping[str, Any],
+    mapping_store: TelegramMessageStore,
+    token: str,
+    chat_id: str,
+    thread_id: int | None,
+    post: Callable[..., Any],
+    rendered_at: Any,
+) -> dict[str, Any]:
+    signal_id = str(signal.get("signal_id") or "")
+    mapping = mapping_store.get(signal_id)
+    text = format_telegram_lifecycle(signal, rendered_at=rendered_at)
+    if mapping is None:
+        payload: dict[str, Any] = {
+            "chat_id": str(chat_id),
+            "text": text,
+            "disable_web_page_preview": True,
+        }
+        if thread_id is not None:
+            payload["message_thread_id"] = int(thread_id)
+        response = post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json=payload,
+            timeout=10,
+        )
+        body = response.json() if getattr(response, "content", True) else {}
+        if not getattr(response, "ok", False) or not bool(body.get("ok")):
+            raise RuntimeError(str(body.get("description") or "TELEGRAM_SEND_FAILED"))
+        result = body.get("result") if isinstance(body.get("result"), Mapping) else {}
+        message_id = result.get("message_id")
+        if message_id is None:
+            raise RuntimeError("TELEGRAM_MESSAGE_ID_MISSING")
+        mapping_store.put(
+            signal_id=signal_id,
+            chat_id=str(chat_id),
+            message_id=int(message_id),
+            thread_id=thread_id,
+        )
+        return {"action": "sendMessage", "message_id": int(message_id)}
+
+    payload = {
+        "chat_id": mapping["chat_id"],
+        "message_id": int(mapping["message_id"]),
+        "text": text,
+        "disable_web_page_preview": True,
+    }
+    response = post(
+        f"https://api.telegram.org/bot{token}/editMessageText",
+        json=payload,
+        timeout=10,
+    )
+    body = response.json() if getattr(response, "content", True) else {}
+    description = str(body.get("description") or "")
+    if (
+        not getattr(response, "ok", False)
+        or not bool(body.get("ok"))
+    ) and "message is not modified" not in description.lower():
+        raise RuntimeError(description or "TELEGRAM_EDIT_FAILED")
+    return {
+        "action": "editMessageText",
+        "message_id": int(mapping["message_id"]),
+        "not_modified": "message is not modified" in description.lower(),
+    }
