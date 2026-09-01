@@ -172,6 +172,33 @@ def evaluate_generation(
         for tf, frame in full_frames.items()
     }
     snr = extract_support_resistance(frames, entry_reference=entry)
+
+    # SPOT_V4_TARGET_INTELLIGENCE_V2_1_NAMESPACED_POINT_IN_TIME_FEATURES_V6_1
+    #
+    # IMPORTANT:
+    #   Legacy support_resistance below remains unchanged because it is
+    #   already consumed by canonical room/risk semantics and V5.1 target
+    #   enrichment. Full point-in-time features are stored only under the
+    #   Target Intelligence V2 namespace.
+    #
+    # No second market fetch: reuse the exact same closed 15m frame.
+    target_intelligence_atr_15m = v6.v5._atr_value(
+        frames.get("15m"),
+        calc_atr,
+    )
+
+    target_intelligence_atr_15m_pct = (
+        max(
+            0.0,
+            float(target_intelligence_atr_15m)
+            / float(entry)
+            * 100.0,
+        )
+        if target_intelligence_atr_15m is not None
+        and float(target_intelligence_atr_15m) > 0.0
+        and float(entry) > 0.0
+        else 0.0
+    )
     smc_record = v6._record_for_smc(frames, calc_ema_stack, detect_hhll)
     smc = extract_smc_confluence(smc_record, frames.get("5m"), frames.get("15m"))
     candidates = v6.build_execution_support_candidates(
@@ -231,6 +258,38 @@ def evaluate_generation(
             "nearest_resistance_room_pct": snr.get("nearest_resistance_room_pct"),
             "minimum_room_pct": snr.get("minimum_room_pct"),
             "support_maturity_gate_pass": snr.get("support_maturity_gate_pass"),
+        },
+        "target_intelligence_v2_features": {
+            "schema_version": "1.0.0",
+            "model": (
+                "SPOT_V4_TARGET_INTELLIGENCE_V2_1_"
+                "POINT_IN_TIME_FEATURES_V6_1"
+            ),
+            "execution_effect": "NONE",
+            "observed_at": gen_at.isoformat(),
+            "source": (
+                "CLOSED_CANDLES_LE_ACCEPTED_GENERATION_AT"
+            ),
+            "atr_15m": (
+                round(
+                    float(
+                        target_intelligence_atr_15m
+                    ),
+                    10,
+                )
+                if target_intelligence_atr_15m is not None
+                and float(
+                    target_intelligence_atr_15m
+                ) > 0.0
+                else None
+            ),
+            "atr_15m_pct": round(
+                float(
+                    target_intelligence_atr_15m_pct
+                ),
+                6,
+            ),
+            "support_resistance": dict(snr),
         },
         "smc": {
             "production_confluence": smc.get("production_confluence"),

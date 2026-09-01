@@ -332,6 +332,14 @@ def _generation_feed_record(
         "targets": [{"price": tp1, "source": "V4_SHADOW_CANONICAL_TP1"}] if tp1 is not None else [],
         "research_plan": dict(plan),
         "support_resistance": dict(amap(evaluated.get("support_resistance"))),
+        # TARGET_INTELLIGENCE_V2_FEATURE_NAMESPACE_PROPAGATION_V6_1
+        "target_intelligence_v2_features": dict(
+            amap(
+                evaluated.get(
+                    "target_intelligence_v2_features"
+                )
+            )
+        ),
         "mode": "PRE_PUMP_STRUCTURE_ARMED",
         "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
         "structure_valid": bool(evaluated.get("structure_valid")),

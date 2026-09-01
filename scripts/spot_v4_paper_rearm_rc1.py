@@ -281,6 +281,10 @@ def patch_live_module(live: Any) -> None:
     # latest_stage projection used by the V4 event ledger.
     original_merge_stage_events = live.merge_stage_events
     promoted_target_projection_by_generation: dict[str, dict[str, Any]] = {}
+    # TARGET_INTELLIGENCE_V2_NAMESPACE_READY_PROJECTION_V6_1
+    target_intelligence_feature_projection_by_generation: (
+        dict[str, dict[str, Any]]
+    ) = {}
 
     def paper_feed(**kwargs: Any) -> dict[str, Any]:
         # SPOT_V4_CANONICAL_DYNAMIC_MULTITP_V5_1
@@ -292,6 +296,34 @@ def patch_live_module(live: Any) -> None:
         symbol = str(row.get("symbol") or "").upper()
         generation_id = str(row.get("generation_id") or "")
         ready_at = row.get("ready_at") or row.get("trigger_at")
+
+        target_intelligence_features = row.get(
+            "target_intelligence_v2_features"
+        )
+
+        if (
+            generation_id
+            and isinstance(
+                target_intelligence_features,
+                Mapping,
+            )
+            and target_intelligence_features
+        ):
+            target_intelligence_feature_projection_by_generation[
+                generation_id
+            ] = {
+                "target_intelligence_v2_features":
+                    dict(
+                        target_intelligence_features
+                    ),
+
+                "target_intelligence_feature_projection":
+                    (
+                        "SPOT_V4_TARGET_INTELLIGENCE_V2_1_"
+                        "NAMESPACE_V6_1"
+                    ),
+            }
+
         row.update({
             "model": MODEL,
             "schema_version": SCHEMA_VERSION,
@@ -613,6 +645,22 @@ def patch_live_module(live: Any) -> None:
                                     f"{existing_tp1}!="
                                     f"{projected_tp1}"
                                 )
+
+            if state in {
+                "V4_SHADOW_READY",
+                "READY_SIGNAL",
+            }:
+
+                feature_payload = (
+                    target_intelligence_feature_projection_by_generation.get(
+                        generation_key
+                    )
+                )
+
+                if feature_payload is not None:
+                    stage_row.update(
+                        feature_payload
+                    )
 
             enriched_current.append(
                 stage_row
