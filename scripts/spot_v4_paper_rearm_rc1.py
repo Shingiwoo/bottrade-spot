@@ -551,7 +551,31 @@ def patch_live_module(live: Any) -> None:
             lines.append(f"Entry ref: {event.get('entry_reference')}")
         if event.get("invalid_below") is not None:
             lines.append(f"Invalid: {event.get('invalid_below')}")
-        if event.get("tp1") is not None:
+        # SPOT_V4_TELEGRAM_MULTITP_PRESENTATION_V5_3
+        # Presentation only. Target prices are not recalculated here.
+        raw_targets = (
+            event.get("targets")
+            if isinstance(event.get("targets"), list)
+            else []
+        )
+
+        rendered = 0
+
+        for index, item in enumerate(raw_targets[:10], start=1):
+            price = (
+                item.get("price")
+                if isinstance(item, Mapping)
+                else item
+            )
+
+            if price is None:
+                continue
+
+            lines.append(f"TP{index}: {price}")
+            rendered += 1
+
+        # Backward compatibility for old / single-target events.
+        if rendered == 0 and event.get("tp1") is not None:
             lines.append(f"TP1: {event.get('tp1')}")
         blockers = event.get("blockers") if isinstance(event.get("blockers"), list) else []
         if blockers and state != "V4_SHADOW_READY":
