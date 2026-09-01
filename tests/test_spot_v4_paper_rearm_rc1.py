@@ -60,6 +60,9 @@ def fake_live():
         ts=parse_ts,
         fnum=fnum,
         discovery_anchor=discovery_anchor,
+        merge_stage_events=(
+            lambda previous, current, *, observed_at: list(current)
+        ),
     )
 
 
