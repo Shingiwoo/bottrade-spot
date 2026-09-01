@@ -105,7 +105,7 @@ def _walk_records(value: Any) -> Iterable[dict[str, Any]]:
 
 
 def load_records(path: Path) -> list[dict[str, Any]]:
-    paths = [path] if path.is_file() else sorted(path.glob("*.json")) if path.is_dir() else []
+    paths = [path] if path.is_file() else sorted(path.rglob("*.json")) if path.is_dir() else []
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     for source in paths:
