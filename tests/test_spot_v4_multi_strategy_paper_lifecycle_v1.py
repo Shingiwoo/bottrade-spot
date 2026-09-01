@@ -388,6 +388,9 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert 'TEST_PYTHON_BIN="$(choose_test_python)"' in source
     assert 'PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q tests' in source
     assert "ExecStart=${RUNTIME_PYTHON_BIN}" in source
+    assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
+    assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
+    assert "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" in source
     assert 'systemctl start "${SERVICE}"' in source
     assert "spot-v4-early-entry-shadow-v1" not in source
     assert "spot-v4-macro-context-shadow-v1" not in source
