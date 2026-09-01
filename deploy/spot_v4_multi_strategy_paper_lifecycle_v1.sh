@@ -16,6 +16,9 @@ DEPLOYMENT_ID="${TASK_ID}-${STAMP}"
 EVIDENCE_DIR="${FRIX_ROOT}/deployments/${DEPLOYMENT_ID}"
 BACKUP_DIR="${EVIDENCE_DIR}/backup"
 WORKTREE=""
+TEST_DEPS_DIR=""
+TEST_PYTHONPATH_PREFIX=""
+TEST_PYTHON_MODE=""
 CURRENT_STAGE="BOOTSTRAP"
 
 if [[ ! "${DEPLOY_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
@@ -34,6 +37,9 @@ cleanup() {
   if [[ -n "${WORKTREE}" && -d "${WORKTREE}" ]]; then
     git -C "${SYNC_ROOT}" worktree remove --force "${WORKTREE}" >/dev/null 2>&1 || true
   fi
+  if [[ "${TEST_DEPS_DIR}" == /tmp/spot-v4-pytest.* && -d "${TEST_DEPS_DIR}" ]]; then
+    rm -rf -- "${TEST_DEPS_DIR}"
+  fi
 }
 trap cleanup EXIT
 
@@ -50,6 +56,7 @@ failure_summary() {
   echo "EXIT_CODE=${exit_code}" >&2
   for evidence in \
     test-python-probe.txt \
+    pytest-bootstrap.txt \
     compile.txt \
     targeted-tests.txt \
     full-tests.txt \
@@ -126,14 +133,39 @@ choose_test_python() {
 }
 
 probe_test_pythons >"${EVIDENCE_DIR}/test-python-probe.txt"
-TEST_PYTHON_BIN="$(choose_test_python)" || {
-  cat "${EVIDENCE_DIR}/test-python-probe.txt" >&2
-  echo "ERROR=PYTEST_CAPABLE_PYTHON_NOT_FOUND" >&2
-  echo "FAILED_STAGE=TEST_PYTHON_SELECTION" >&2
-  echo "EVIDENCE_DIR=${EVIDENCE_DIR}" >&2
-  echo "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" >&2
-  exit 2
-}
+if TEST_PYTHON_BIN="$(choose_test_python)"; then
+  TEST_PYTHON_MODE="EXISTING_PYTEST_INTERPRETER"
+else
+  CURRENT_STAGE="EPHEMERAL_PYTEST_BOOTSTRAP"
+  TEST_DEPS_DIR="$(mktemp -d /tmp/spot-v4-pytest.XXXXXX)"
+  if ! "${RUNTIME_PYTHON_BIN}" -m pip install \
+    --disable-pip-version-check \
+    --no-input \
+    --target "${TEST_DEPS_DIR}" \
+    "pytest==8.3.5" \
+    >"${EVIDENCE_DIR}/pytest-bootstrap.txt" 2>&1; then
+    cat "${EVIDENCE_DIR}/test-python-probe.txt" >&2
+    tail -n 30 "${EVIDENCE_DIR}/pytest-bootstrap.txt" >&2
+    echo "ERROR=EPHEMERAL_PYTEST_BOOTSTRAP_FAILED" >&2
+    echo "FAILED_STAGE=${CURRENT_STAGE}" >&2
+    echo "EVIDENCE_DIR=${EVIDENCE_DIR}" >&2
+    echo "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" >&2
+    exit 2
+  fi
+  if ! PYTHONPATH="${TEST_DEPS_DIR}" \
+    "${RUNTIME_PYTHON_BIN}" -m pytest --version \
+    >>"${EVIDENCE_DIR}/pytest-bootstrap.txt" 2>&1; then
+    tail -n 30 "${EVIDENCE_DIR}/pytest-bootstrap.txt" >&2
+    echo "ERROR=EPHEMERAL_PYTEST_VALIDATION_FAILED" >&2
+    echo "FAILED_STAGE=${CURRENT_STAGE}" >&2
+    echo "EVIDENCE_DIR=${EVIDENCE_DIR}" >&2
+    echo "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" >&2
+    exit 2
+  fi
+  TEST_PYTHON_BIN="${RUNTIME_PYTHON_BIN}"
+  TEST_PYTHONPATH_PREFIX="${TEST_DEPS_DIR}"
+  TEST_PYTHON_MODE="EPHEMERAL_PINNED_PYTEST_TARGET"
+fi
 
 {
   echo "TASK_ID=${TASK_ID}"
@@ -144,6 +176,8 @@ TEST_PYTHON_BIN="$(choose_test_python)" || {
   echo "RUNTIME_ROOT=${RUNTIME_ROOT}"
   echo "RUNTIME_PYTHON_BIN=${RUNTIME_PYTHON_BIN}"
   echo "TEST_PYTHON_BIN=${TEST_PYTHON_BIN}"
+  echo "TEST_PYTHON_MODE=${TEST_PYTHON_MODE}"
+  echo "PYTEST_PIN=8.3.5"
   echo "CONTINUATION_V4_BEHAVIOR_CHANGE=NO"
   echo "LIVE_ORDER_CHANGE=NO"
 } >"${EVIDENCE_DIR}/precheck.txt"
@@ -178,16 +212,20 @@ CURRENT_STAGE="RUNTIME_COMPILE"
   >"${EVIDENCE_DIR}/compile.txt" 2>&1
 
 CURRENT_STAGE="TARGETED_TESTS"
+TEST_PYTHONPATH="${WORKTREE}"
+if [[ -n "${TEST_PYTHONPATH_PREFIX}" ]]; then
+  TEST_PYTHONPATH="${TEST_PYTHONPATH_PREFIX}:${WORKTREE}"
+fi
 (
   cd "${WORKTREE}"
-  PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q \
+  PYTHONPATH="${TEST_PYTHONPATH}" "${TEST_PYTHON_BIN}" -m pytest -q \
     tests/test_spot_v4_multi_strategy_paper_lifecycle_v1.py
 ) >"${EVIDENCE_DIR}/targeted-tests.txt" 2>&1
 
 CURRENT_STAGE="FULL_REGRESSION"
 (
   cd "${WORKTREE}"
-  PYTHONPATH="${WORKTREE}" "${TEST_PYTHON_BIN}" -m pytest -q tests
+  PYTHONPATH="${TEST_PYTHONPATH}" "${TEST_PYTHON_BIN}" -m pytest -q tests
 ) >"${EVIDENCE_DIR}/full-tests.txt" 2>&1
 
 CURRENT_STAGE="RUNTIME_DIFF_AND_BACKUP"
