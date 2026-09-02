@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-TASK_ID="IMPLEMENT_MULTI_STRATEGY_PAPER_LIFECYCLE_V1"
+TASK_ID="FIX_MACRO_SCALP_OBSERVER_TIMESTAMP_V1"
 DEPLOY_SHA="${1:-}"
-BRANCH="feature/spot-v4-multi-strategy-paper-lifecycle-v1"
+BRANCH="fix/spot-v4-macro-scalp-observer-timestamp-v1"
 SYNC_ROOT="${SPOT_SYNC_ROOT:-/home/bottrade-spot-sync}"
 RUNTIME_ROOT="${SPOT_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
 APP_ROOT="${RUNTIME_ROOT}/app"
@@ -346,6 +346,9 @@ cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
   "full_regression": "${FULL_RESULT}",
   "service_restart": "NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY",
   "continuation_v4_behavior_change": false,
+  "macro_scalp_timestamp_compatibility": true,
+  "accepted_current_schema": "current_price+last_settled_at",
+  "observer_price_max_age_seconds": 300,
   "macro_scalp_v1": "DEPLOYED_PAPER_FORWARD_ONLY",
   "multi_strategy_paper": true,
   "strategy_aware_dedup": true,
@@ -375,6 +378,8 @@ FULL_REGRESSION=${FULL_RESULT}
 RUNTIME_SHA_MATCH=YES
 SERVICE_RESTART=NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY
 CONTINUATION_V4_BEHAVIOR_CHANGE=NO
+MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES
+OBSERVER_PRICE_MAX_AGE_SECONDS=300
 MACRO_SCALP_V1=DEPLOYED_PAPER_FORWARD_ONLY
 MULTI_STRATEGY_PAPER=YES
 STRATEGY_AWARE_DEDUP=YES

@@ -33,6 +33,15 @@ and existing Macro Context records.  It does not create BTC, USDT.D, CoinGecko,
 CoinPaprika, or strategy-specific kline collectors.  One common bounded 1-minute
 lifecycle fetch is shared by all admitted strategies.
 
+## Macro Scalp producer compatibility
+
+The runtime accepts the actual Early Entry V1.1 current-observer schema:
+`current_price` is paired with `last_settled_at`, with
+`observer_registered_at` and `last_kline_open_ms` as causal fallbacks.  The
+five-minute freshness gate remains mandatory.  `latest_summary.json` exposes a
+Macro Scalp funnel from post-cutover registrations through exact join, regime,
+fresh price, geometry, creation, and strategy-aware dedup.
+
 ## Safety
 
 `EXECUTION_EFFECT=PAPER_ONLY`.  Binance live order eligibility remains false.

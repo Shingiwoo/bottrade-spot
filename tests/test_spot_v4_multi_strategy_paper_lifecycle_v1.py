@@ -14,12 +14,39 @@ from screener_v33.spot_v4.multi_strategy_paper import (
     apply_1m_bar,
     apply_fill,
     build_frozen_signal,
+    current_observer_price,
     format_telegram_lifecycle,
     telegram_send_or_edit,
 )
 
 
 NOW = datetime(2026, 9, 2, 1, 0, tzinfo=UTC)
+
+
+def test_current_observer_price_accepts_actual_early_entry_current_schema():
+    row = {
+        "current_price": 145.93,
+        "last_settled_at": (NOW - timedelta(seconds=20)).isoformat(),
+        "last_kline_open_ms": int((NOW - timedelta(minutes=1)).timestamp() * 1000),
+    }
+    assert current_observer_price(row, now=NOW, max_age_seconds=300) == 145.93
+
+
+def test_current_observer_price_accepts_fresh_last_kline_fallback():
+    row = {
+        "current_price": 1.25,
+        "last_kline_open_ms": int((NOW - timedelta(seconds=45)).timestamp() * 1000),
+    }
+    assert current_observer_price(row, now=NOW, max_age_seconds=300) == 1.25
+
+
+def test_current_observer_price_keeps_stale_gate_strict():
+    row = {
+        "current_price": 1.25,
+        "last_settled_at": (NOW - timedelta(seconds=301)).isoformat(),
+    }
+    with pytest.raises(ValueError, match="CURRENT_OBSERVER_PRICE_STALE"):
+        current_observer_price(row, now=NOW, max_age_seconds=300)
 
 
 def continuation(symbol: str = "TESTUSDT"):
@@ -393,6 +420,8 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
     assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
     assert "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" in source
+    assert 'TASK_ID="FIX_MACRO_SCALP_OBSERVER_TIMESTAMP_V1"' in source
+    assert 'MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES' in source
     assert 'systemctl start "${SERVICE}"' in source
     assert "spot-v4-early-entry-shadow-v1" not in source
     assert "spot-v4-macro-context-shadow-v1" not in source

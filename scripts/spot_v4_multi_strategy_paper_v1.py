@@ -39,6 +39,7 @@ from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
     adapt_macro_scalp,
     apply_1m_bar,
     canonical_json,
+    current_observer_price,
     parse_timestamp,
     telegram_send_or_edit,
     utc_iso,
@@ -173,25 +174,11 @@ def _event_at(row: Mapping[str, Any]) -> datetime | None:
 
 
 def _current_observer_price(row: Mapping[str, Any], now: datetime) -> float:
-    observed_at = parse_timestamp(
-        row.get("observer_market_price_at")
-        or row.get("market_price_at")
-        or row.get("observed_at")
-        or row.get("updated_at")
+    return current_observer_price(
+        row,
+        now=now,
+        max_age_seconds=MAX_OBSERVER_PRICE_AGE_SECONDS,
     )
-    if observed_at is None:
-        raise ValueError("CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING")
-    age = (now - observed_at).total_seconds()
-    if age < -1 or age > MAX_OBSERVER_PRICE_AGE_SECONDS:
-        raise ValueError("CURRENT_OBSERVER_PRICE_STALE")
-    for field in ("observer_market_price", "market_price", "current_price", "last_price"):
-        try:
-            price = float(row.get(field))
-        except (TypeError, ValueError):
-            continue
-        if price > 0:
-            return price
-    raise ValueError("CURRENT_OBSERVER_PRICE_MISSING")
 
 
 class CausalGeometry:
@@ -383,6 +370,16 @@ def run_cycle(
     telegram_mapping = TelegramMessageStore(state_root / "telegram_messages.json")
     errors: list[dict[str, Any]] = []
     created = {"CONTINUATION_V4": 0, "MACRO_SCALP_V1": 0}
+    macro_pipeline = {
+        "registrations_total": 0,
+        "after_cutover": 0,
+        "exact_join_complete": 0,
+        "regime_eligible": 0,
+        "fresh_observer_price": 0,
+        "geometry_ready": 0,
+        "created": 0,
+        "dedup_existing": 0,
+    }
 
     feed = _continuation_feed(continuation_feed)
     if feed is not None:
@@ -405,14 +402,17 @@ def run_cycle(
     early_current = _records_by_detection_id(early_root / "current")
     macro_contexts = _records_by_detection_id(macro_root)
     geometry_builder: CausalGeometry | None = None
+    macro_pipeline["registrations_total"] = len(early_registrations)
     for detection_id, early_frozen in early_registrations.items():
         event_at = _event_at(early_frozen)
         if event_at is None or event_at < cutover:
             continue
+        macro_pipeline["after_cutover"] += 1
         macro = macro_contexts.get(detection_id)
         current = early_current.get(detection_id)
         if macro is None or current is None:
             continue
+        macro_pipeline["exact_join_complete"] += 1
         regime = str(
             macro.get("macro_regime")
             or macro.get("regime")
@@ -421,8 +421,10 @@ def run_cycle(
         ).upper()
         if regime != MACRO_SCALP_REGIME:
             continue
+        macro_pipeline["regime_eligible"] += 1
         try:
             price = _current_observer_price(current, now)
+            macro_pipeline["fresh_observer_price"] += 1
             if geometry_builder is None:
                 geometry_builder = CausalGeometry(app_root)
             geometry = geometry_builder.build(
@@ -431,6 +433,7 @@ def run_cycle(
                 decision_at=now,
                 early={**early_frozen, **current},
             )
+            macro_pipeline["geometry_ready"] += 1
             frozen, was_created = store.freeze(
                 adapt_macro_scalp(
                     early_registration={**early_frozen, **current, "detection_id": detection_id},
@@ -442,7 +445,10 @@ def run_cycle(
             )
             if was_created:
                 created["MACRO_SCALP_V1"] += 1
+                macro_pipeline["created"] += 1
                 _notify(frozen, mapping=telegram_mapping, now=now)
+            else:
+                macro_pipeline["dedup_existing"] += 1
         except Exception as exc:
             errors.append({
                 "strategy_id": "MACRO_SCALP_V1",
@@ -487,6 +493,7 @@ def run_cycle(
         "same_bar_resolution": "CONSERVATIVE_INVALID_FIRST",
         "telegram_same_message_edit": True,
         "created": created,
+        "macro_pipeline": macro_pipeline,
         "signal_count": len(signals),
         "open_signal_count": sum(str(row.get("state")) not in TERMINAL_STATES for row in signals),
         "lifecycle_updated_count": lifecycle_updated,

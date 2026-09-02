@@ -65,6 +65,59 @@ def parse_timestamp(value: Any) -> datetime | None:
     return parsed.astimezone(UTC) if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def parse_epoch_milliseconds(value: Any) -> datetime | None:
+    try:
+        milliseconds = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if milliseconds <= 0:
+        return None
+    try:
+        return datetime.fromtimestamp(milliseconds / 1000.0, UTC)
+    except (OSError, OverflowError, ValueError):
+        return None
+
+
+def current_observer_price(
+    row: Mapping[str, Any],
+    *,
+    now: datetime,
+    max_age_seconds: float,
+) -> float:
+    """Read the latest causal observer price across Early Entry schema versions."""
+
+    observed_at = parse_timestamp(
+        row.get("observer_market_price_at")
+        or row.get("market_price_at")
+        or row.get("observed_at")
+        or row.get("updated_at")
+        or row.get("last_settled_at")
+        or row.get("observer_registered_at")
+    )
+    if observed_at is None:
+        observed_at = parse_epoch_milliseconds(row.get("last_kline_open_ms"))
+    if observed_at is None:
+        raise ValueError("CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING")
+
+    reference_now = parse_timestamp(now)
+    if reference_now is None:
+        raise ValueError("CURRENT_OBSERVER_REFERENCE_TIMESTAMP_INVALID")
+    age = (reference_now - observed_at).total_seconds()
+    if age < -1 or age > float(max_age_seconds):
+        raise ValueError("CURRENT_OBSERVER_PRICE_STALE")
+
+    for field in (
+        "observer_market_price",
+        "market_price",
+        "current_price",
+        "last_price",
+    ):
+        price = _float(row.get(field))
+        if price is not None and price > 0:
+            return price
+    raise ValueError("CURRENT_OBSERVER_PRICE_MISSING")
+
+
 def utc_iso(value: Any) -> str:
     parsed = parse_timestamp(value)
     if parsed is None:
