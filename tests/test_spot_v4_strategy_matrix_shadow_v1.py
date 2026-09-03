@@ -51,14 +51,8 @@ def test_fast_momentum_does_not_require_long_ema15_hold():
 
 def test_medium_trend_following_requires_persistence_and_rs4h():
     assert evaluate_cell("MEDIUM_TREND_FOLLOWING", facts())["matched"] is True
-    assert (
-        evaluate_cell("MEDIUM_TREND_FOLLOWING", facts(ema15_hold=3))["matched"]
-        is False
-    )
-    assert (
-        evaluate_cell("MEDIUM_TREND_FOLLOWING", facts(rs_4h_vs_btc_pp=2.9))["matched"]
-        is False
-    )
+    assert evaluate_cell("MEDIUM_TREND_FOLLOWING", facts(ema15_hold=3))["matched"] is False
+    assert evaluate_cell("MEDIUM_TREND_FOLLOWING", facts(rs_4h_vs_btc_pp=2.9))["matched"] is False
 
 
 def test_pullback_requires_price_near_ema_not_chased_far_above():
@@ -73,10 +67,7 @@ def test_breakout_uses_high_proximity_and_relative_strength():
 
 
 def test_macro_regime_is_overlay_not_universal_hard_gate():
-    result = evaluate_cell(
-        "FAST_MOMENTUM",
-        facts(macro_regime="BTC_NEUTRAL_USDTD_RISING"),
-    )
+    result = evaluate_cell("FAST_MOMENTUM", facts(macro_regime="BTC_NEUTRAL_USDTD_RISING"))
     assert result["matched"] is True
     assert "MACRO_FAVORABLE_USDTD_FALLING" not in result["overlays"]
 
@@ -98,11 +89,7 @@ def test_policy_api_has_no_outcome_dependency():
     row["mfe_pct"] = -99.0
     row["mae_pct"] = 99.0
     row["up_hits"] = {"50": "future"}
-    with_outcome = evaluate_matrix(row)
-
-    clean = facts()
-    without_outcome = evaluate_matrix(clean)
-    assert with_outcome == without_outcome
+    assert evaluate_matrix(row) == evaluate_matrix(facts())
 
 
 def test_extract_facts_uses_point_in_time_early_and_macro_fields():
@@ -133,10 +120,7 @@ def test_extract_facts_uses_point_in_time_early_and_macro_fields():
             "coin_vs_btc_4h_pct_points": 4.0,
         },
         "btc": {"btc_stress_state": "NEUTRAL"},
-        "usdt_d": {
-            "usdt_d_delta_1h_pct_points": -0.01,
-            "usdt_d_delta_4h_pct_points": -0.05,
-        },
+        "usdt_d": {"usdt_d_delta_1h_pct_points": -0.01, "usdt_d_delta_4h_pct_points": -0.05},
     }
     extracted = extract_facts(early, macro)
     assert extracted["symbol"] == "ABCUSDT"
