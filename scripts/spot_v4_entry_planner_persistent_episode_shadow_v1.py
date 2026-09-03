@@ -110,6 +110,24 @@ def _records(path: Path) -> dict[str, dict[str, Any]]:
     return result
 
 
+def _cell_geometry(record: Mapping[str, Any] | None, matrix_cell: str) -> dict[str, Any]:
+    if not isinstance(record, Mapping) or record.get("immutable_snapshot") is not True:
+        return {}
+    by_cell = record.get("by_matrix_cell")
+    if not isinstance(by_cell, Mapping):
+        return {}
+    payload = by_cell.get(str(matrix_cell).upper())
+    if not isinstance(payload, Mapping):
+        return {}
+    if payload.get("status") != "READY_FOR_PLANNER":
+        return {}
+    result = dict(payload)
+    result["immutable_snapshot"] = True
+    result.setdefault("observed_at", record.get("observed_at"))
+    result.setdefault("snapshot_as_of", record.get("observed_at"))
+    return result
+
+
 def _episodes(path: Path) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     if not path.exists():
@@ -306,7 +324,7 @@ def run(
 
             should_attempt = not existing_plan_id or replace
             if should_attempt:
-                geometry_row = geometry.get(detection_id, {})
+                geometry_row = _cell_geometry(geometry.get(detection_id), cell)
                 plan = build_entry_plan(
                     early_registration=registration,
                     macro_registration=macro_row,
@@ -488,11 +506,12 @@ def main() -> int:
     research = args.app_root / "research"
     early_root = args.early_root or research / "spot_v4_early_entry_shadow_v1"
     macro_root = args.macro_root or research / "spot_v4_macro_context_v1"
+    geometry_root = args.geometry_root or research / "spot_v4_causal_geometry_freezer_adapter_v1" / "snapshots"
     output_root = args.output_root or research / "spot_v4_entry_planner_persistent_episode_shadow_v1"
     summary = run(
         early_root=early_root,
         macro_root=macro_root,
-        geometry_root=args.geometry_root,
+        geometry_root=geometry_root,
         output_root=output_root,
     )
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
