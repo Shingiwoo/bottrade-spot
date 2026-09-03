@@ -376,10 +376,15 @@ def run_cycle(
         "exact_join_complete": 0,
         "regime_eligible": 0,
         "fresh_observer_price": 0,
-        "geometry_ready": 0,
+        "geometry_build_complete": 0,
+        "counterfactual_ready": 0,
+        "counterfactual_blocked": 0,
+        "tp_leader_ready": 0,
         "created": 0,
         "dedup_existing": 0,
     }
+    macro_plan_failures: dict[str, int] = {}
+    macro_plan_samples: list[dict[str, Any]] = []
 
     feed = _continuation_feed(continuation_feed)
     if feed is not None:
@@ -433,16 +438,90 @@ def run_cycle(
                 decision_at=now,
                 early={**early_frozen, **current},
             )
-            macro_pipeline["geometry_ready"] += 1
-            frozen, was_created = store.freeze(
-                adapt_macro_scalp(
-                    early_registration={**early_frozen, **current, "detection_id": detection_id},
-                    macro_context=macro,
-                    geometry=geometry,
-                    decision_at=now,
-                    target_builder=build_dynamic_target_ladder,
-                )
+            macro_pipeline["geometry_build_complete"] += 1
+
+            plan = geometry.get("plan")
+            if not isinstance(plan, Mapping):
+                plan = geometry
+
+            plan_state = str(
+                plan.get("state") or geometry.get("state") or ""
+            ).upper()
+
+            ready_states = {
+                "COUNTERFACTUAL_READY",
+                "TRIGGER_TIME_GEOMETRY_READY",
+                "GEOMETRY_READY",
+                "READY",
+            }
+
+            if plan_state not in ready_states:
+                macro_pipeline["counterfactual_blocked"] += 1
+
+                raw_failures = plan.get("failures")
+                if isinstance(raw_failures, (list, tuple, set)):
+                    failures = [
+                        str(item)
+                        for item in raw_failures
+                        if str(item).strip()
+                    ]
+                elif raw_failures not in (None, ""):
+                    failures = [str(raw_failures)]
+                else:
+                    failures = [
+                        "STATE:" + (plan_state or "UNKNOWN")
+                    ]
+
+                for failure in failures:
+                    macro_plan_failures[failure] = (
+                        macro_plan_failures.get(failure, 0) + 1
+                    )
+
+                if len(macro_plan_samples) < 20:
+                    macro_plan_samples.append(
+                        {
+                            "detection_id": detection_id,
+                            "symbol": str(
+                                early_frozen.get("symbol")
+                                or current.get("symbol")
+                                or ""
+                            ),
+                            "state": plan_state or None,
+                            "failures": failures,
+                            "room_state": plan.get("room_state"),
+                            "risk_pct": plan.get("risk_pct"),
+                            "rr_tp1": plan.get("rr_tp1"),
+                            "local_chase_pct_at_trigger": plan.get(
+                                "local_chase_pct_at_trigger"
+                            ),
+                            "local_chase_limit_pct": plan.get(
+                                "local_chase_limit_pct"
+                            ),
+                            "support_mature": plan.get("support_mature"),
+                            "smc_direction": plan.get("smc_direction"),
+                            "market_freshness_state": plan.get(
+                                "market_freshness_state"
+                            ),
+                        }
+                    )
+                continue
+
+            macro_pipeline["counterfactual_ready"] += 1
+
+            candidate_signal = adapt_macro_scalp(
+                early_registration={
+                    **early_frozen,
+                    **current,
+                    "detection_id": detection_id,
+                },
+                macro_context=macro,
+                geometry=geometry,
+                decision_at=now,
+                target_builder=build_dynamic_target_ladder,
             )
+            macro_pipeline["tp_leader_ready"] += 1
+
+            frozen, was_created = store.freeze(candidate_signal)
             if was_created:
                 created["MACRO_SCALP_V1"] += 1
                 macro_pipeline["created"] += 1
@@ -494,6 +573,13 @@ def run_cycle(
         "telegram_same_message_edit": True,
         "created": created,
         "macro_pipeline": macro_pipeline,
+        "macro_plan_failures": dict(
+            sorted(
+                macro_plan_failures.items(),
+                key=lambda item: (-item[1], item[0]),
+            )
+        ),
+        "macro_plan_samples": macro_plan_samples,
         "signal_count": len(signals),
         "open_signal_count": sum(str(row.get("state")) not in TERMINAL_STATES for row in signals),
         "lifecycle_updated_count": lifecycle_updated,

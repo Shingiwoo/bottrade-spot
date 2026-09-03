@@ -54,3 +54,25 @@ Before deployment: compile, targeted tests, full regression, exact-SHA isolated
 worktree validation, backup, runtime hash comparison, and Frix-readable evidence
 are mandatory.  No service restart is permitted unless the controlled deploy
 plan proves it is required.
+
+## Counterfactual observability semantics
+
+`COUNTERFACTUAL_NOT_READY` is an expected Macro Scalp strategy rejection,
+not an operational runtime failure.
+
+The forward producer records the funnel separately as:
+
+- `geometry_build_complete`
+- `counterfactual_ready`
+- `counterfactual_blocked`
+- `tp_leader_ready`
+- `created`
+- `dedup_existing`
+
+Blocked counterfactual plans are aggregated in `macro_plan_failures` and a
+bounded diagnostic sample is exposed in `macro_plan_samples`.
+
+This observability change does not relax or modify room, risk, SMC,
+anti-chase, market-freshness, or Continuation V4 qualification gates.
+Observer-price freshness remains capped at 300 seconds. Live Binance order
+eligibility remains disabled.

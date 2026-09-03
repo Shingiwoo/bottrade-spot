@@ -420,9 +420,150 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
     assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
     assert "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" in source
-    assert 'TASK_ID="FIX_MACRO_SCALP_OBSERVER_TIMESTAMP_V1"' in source
+    assert 'TASK_ID="SPOT_V4_MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY_V1"' in source
     assert 'MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES' in source
+    assert 'MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY=YES' in source
+    assert 'COUNTERFACTUAL_NOT_READY_IS_RUNTIME_ERROR=NO' in source
+    assert '"counterfactual_not_ready_is_runtime_error": false' in source
+    assert '"strategy_threshold_change": false' in source
     assert 'systemctl start "${SERVICE}"' in source
     assert "spot-v4-early-entry-shadow-v1" not in source
     assert "spot-v4-macro-context-shadow-v1" not in source
     assert '"live_order_change": false' in source
+
+
+def test_runtime_counterfactual_blocked_is_expected_rejection_and_observable(
+    tmp_path, monkeypatch
+):
+    import importlib.util
+    import sys
+
+    script_path = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "spot_v4_multi_strategy_paper_v1.py"
+    )
+
+    module_name = "spot_v4_multi_strategy_runtime_counterfactual_test"
+    spec = importlib.util.spec_from_file_location(module_name, script_path)
+    assert spec is not None
+    assert spec.loader is not None
+
+    runtime = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = runtime
+    spec.loader.exec_module(runtime)
+
+    detection_id = "DET-COUNTERFACTUAL-BLOCKED-1"
+
+    registration = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "registered_at": NOW.isoformat(),
+    }
+
+    current = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "current_price": 100.0,
+        "last_settled_at": NOW.isoformat(),
+    }
+
+    macro_context = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+    }
+
+    def fake_records(path):
+        if path.name == "registrations":
+            return {detection_id: registration}
+        if path.name == "current":
+            return {detection_id: current}
+        return {detection_id: macro_context}
+
+    class FakeGeometry:
+        def __init__(self, app_root):
+            self.client = object()
+
+        def build(self, **kwargs):
+            return {
+                "model": "TEST_CAUSAL_GEOMETRY",
+                "state": "COUNTERFACTUAL_NOT_READY",
+                "plan": {
+                    "state": "COUNTERFACTUAL_NOT_READY",
+                    "failures": [
+                        "ROOM_NOT_OPEN",
+                        "SUPPORT_NOT_MATURE",
+                    ],
+                    "room_state": "BLOCKED",
+                    "risk_pct": 1.25,
+                    "rr_tp1": 2.5,
+                    "local_chase_pct_at_trigger": 0.75,
+                    "local_chase_limit_pct": 1.0,
+                    "support_mature": False,
+                    "smc_direction": "NOT_CONFIRMED",
+                    "market_freshness_state": "PASS",
+                },
+            }
+
+        def clear_cache(self):
+            return None
+
+    monkeypatch.setattr(runtime, "_records_by_detection_id", fake_records)
+    monkeypatch.setattr(runtime, "_continuation_feed", lambda explicit: None)
+    monkeypatch.setattr(
+        runtime,
+        "_current_observer_price",
+        lambda row, now: 100.0,
+    )
+    monkeypatch.setattr(runtime, "CausalGeometry", FakeGeometry)
+
+    summary = runtime.run_cycle(
+        app_root=tmp_path,
+        state_root=tmp_path / "state",
+        early_root=tmp_path / "early",
+        macro_root=tmp_path / "macro",
+        continuation_feed=None,
+        observed_at=NOW,
+    )
+
+    pipeline = summary["macro_pipeline"]
+
+    assert pipeline["registrations_total"] == 1
+    assert pipeline["after_cutover"] == 1
+    assert pipeline["exact_join_complete"] == 1
+    assert pipeline["regime_eligible"] == 1
+    assert pipeline["fresh_observer_price"] == 1
+
+    assert pipeline["geometry_build_complete"] == 1
+    assert pipeline["counterfactual_ready"] == 0
+    assert pipeline["counterfactual_blocked"] == 1
+    assert pipeline["tp_leader_ready"] == 0
+    assert pipeline["created"] == 0
+
+    assert summary["created"]["MACRO_SCALP_V1"] == 0
+    assert summary["signal_count"] == 0
+
+    assert summary["macro_plan_failures"] == {
+        "ROOM_NOT_OPEN": 1,
+        "SUPPORT_NOT_MATURE": 1,
+    }
+
+    assert len(summary["macro_plan_samples"]) == 1
+    sample = summary["macro_plan_samples"][0]
+
+    assert sample["detection_id"] == detection_id
+    assert sample["state"] == "COUNTERFACTUAL_NOT_READY"
+    assert sample["failures"] == [
+        "ROOM_NOT_OPEN",
+        "SUPPORT_NOT_MATURE",
+    ]
+
+    # Critical contract:
+    # strategy rejection is expected control flow, not operational failure.
+    assert summary["error_count"] == 0
+    assert not any(
+        "CAUSAL_GEOMETRY_NOT_READY:COUNTERFACTUAL_NOT_READY"
+        in str(item.get("error"))
+        for item in summary["errors"]
+    )

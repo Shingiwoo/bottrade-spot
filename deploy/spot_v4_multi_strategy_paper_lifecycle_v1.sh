@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-TASK_ID="FIX_MACRO_SCALP_OBSERVER_TIMESTAMP_V1"
+TASK_ID="SPOT_V4_MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY_V1"
 DEPLOY_SHA="${1:-}"
-BRANCH="fix/spot-v4-macro-scalp-observer-timestamp-v1"
+BRANCH="fix/spot-v4-macro-scalp-counterfactual-observability-v1"
 SYNC_ROOT="${SPOT_SYNC_ROOT:-/home/bottrade-spot-sync}"
 RUNTIME_ROOT="${SPOT_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
 APP_ROOT="${RUNTIME_ROOT}/app"
@@ -347,6 +347,9 @@ cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
   "service_restart": "NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY",
   "continuation_v4_behavior_change": false,
   "macro_scalp_timestamp_compatibility": true,
+  "counterfactual_observability": true,
+  "counterfactual_not_ready_is_runtime_error": false,
+  "strategy_threshold_change": false,
   "accepted_current_schema": "current_price+last_settled_at",
   "observer_price_max_age_seconds": 300,
   "macro_scalp_v1": "DEPLOYED_PAPER_FORWARD_ONLY",
@@ -370,7 +373,7 @@ cat <<SUMMARY
 ======================================================================
 ${TASK_ID}
 ======================================================================
-GIT_BASE_SHA=939c891699419c14ee1b8410cfcb0dad09cd2d57
+GIT_BASE_SHA=10e8402da7f0e1aeb8515bdc785293a4179052c0
 GIT_DEPLOY_SHA=${DEPLOY_SHA}
 BRANCH=${BRANCH}
 TARGETED_TESTS=${TARGETED_RESULT}
@@ -379,6 +382,9 @@ RUNTIME_SHA_MATCH=YES
 SERVICE_RESTART=NO_EXISTING_SERVICE_RESTART_NEW_TIMER_ONLY
 CONTINUATION_V4_BEHAVIOR_CHANGE=NO
 MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES
+MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY=YES
+COUNTERFACTUAL_NOT_READY_IS_RUNTIME_ERROR=NO
+STRATEGY_THRESHOLD_CHANGE=NO
 OBSERVER_PRICE_MAX_AGE_SECONDS=300
 MACRO_SCALP_V1=DEPLOYED_PAPER_FORWARD_ONLY
 MULTI_STRATEGY_PAPER=YES
