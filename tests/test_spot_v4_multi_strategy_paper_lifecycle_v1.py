@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from screener_v33.spot_v4.multi_strategy_paper import (
+    STRATEGY_EXECUTION_POLICIES,
     SignalStore,
     TelegramMessageStore,
     adapt_continuation_ready,
@@ -14,6 +15,7 @@ from screener_v33.spot_v4.multi_strategy_paper import (
     apply_1m_bar,
     apply_fill,
     build_frozen_signal,
+    build_macro_scalp_execution_plan,
     current_observer_price,
     format_telegram_lifecycle,
     telegram_send_or_edit,
@@ -107,6 +109,246 @@ def macro(symbol: str = "TESTUSDT"):
         },
         decision_at=NOW,
         target_builder=target_builder,
+    )
+
+
+def macro_scalp_geometry(
+    *,
+    room_pct=2.5,
+    risk_pct=0.5,
+    chase_pct=0.5,
+    smc_pass=False,
+    inside=False,
+):
+    entry = 100.0
+
+    invalid = entry * (
+        1.0 - risk_pct / 100.0
+    )
+
+    resistance = (
+        None
+        if room_pct is None
+        else {
+            "direction": "RESISTANCE",
+            "bottom": entry * (
+                1.0 + room_pct / 100.0
+            ),
+            "top": entry * (
+                1.0
+                + (room_pct + 0.3)
+                / 100.0
+            ),
+            "timeframe": "15m",
+            "strength_score": 20.0,
+        }
+    )
+
+    return {
+        "entry": entry,
+
+        "fresh_structural_invalid":
+            invalid,
+
+        "fresh_local_chase_pct":
+            chase_pct,
+
+        "support_resistance": {
+            "structural_invalid":
+                invalid,
+
+            "nearest_resistance":
+                resistance,
+
+            "nearest_resistance_room_pct":
+                room_pct,
+
+            "inside_active_resistance":
+                inside,
+
+            "support_maturity_gate_pass":
+                True,
+        },
+
+        "smc_direction_pass":
+            smc_pass,
+
+        "trigger_frame_freshness":
+            {"passed": True},
+
+        "setup_frame_freshness":
+            {"passed": True},
+
+        "market_guard_pass":
+            True,
+    }
+
+
+def test_macro_scalp_policy_uses_dynamic_room_not_global_four_percent():
+    plan = build_macro_scalp_execution_plan(
+        macro_scalp_geometry(
+            room_pct=2.5,
+            risk_pct=0.5,
+            smc_pass=False,
+        )
+    )
+
+    # 2.5% room is below global Continuation 4%,
+    # but sufficient for Macro Scalp's own 2% TP1.
+    assert (
+        plan["state"]
+        == "MACRO_SCALP_POLICY_READY"
+    )
+
+    assert (
+        plan["required_tp1_edge_pct"]
+        == pytest.approx(2.0)
+    )
+
+    assert (
+        plan["room_available_pct"]
+        == pytest.approx(2.5)
+    )
+
+    assert (
+        plan["room_required_pct"]
+        == pytest.approx(2.0)
+    )
+
+    assert plan["tp1"] == pytest.approx(
+        102.0
+    )
+
+    assert plan["rr_tp1"] == pytest.approx(
+        4.0
+    )
+
+    # SMC is deliberately not a hard gate.
+    assert (
+        plan["smc_direction_pass"]
+        is False
+    )
+
+    assert (
+        plan["smc_role"]
+        == "QUALITY_OVERLAY_NOT_HARD_GATE"
+    )
+
+    assert (
+        plan[
+            "global_snr_room_gate_used_for_admission"
+        ]
+        is False
+    )
+
+
+def test_macro_scalp_policy_blocks_room_below_dynamic_tp1():
+    plan = build_macro_scalp_execution_plan(
+        macro_scalp_geometry(
+            room_pct=1.5,
+            risk_pct=0.5,
+        )
+    )
+
+    assert (
+        plan["state"]
+        == "MACRO_SCALP_POLICY_BLOCKED"
+    )
+
+    assert (
+        "SCALP_ROOM_BELOW_REQUIRED_TP1"
+        in plan["failures"]
+    )
+
+    assert (
+        "ROOM_NOT_OPEN"
+        not in plan["failures"]
+    )
+
+
+def test_macro_scalp_policy_has_own_risk_and_chase_caps():
+    plan = build_macro_scalp_execution_plan(
+        macro_scalp_geometry(
+            room_pct=8.0,
+            risk_pct=2.5,
+            chase_pct=1.6,
+        )
+    )
+
+    assert (
+        "SCALP_RISK_CAP_EXCEEDED"
+        in plan["failures"]
+    )
+
+    assert (
+        "SCALP_REQUIRED_TP1_ABOVE_CAP"
+        in plan["failures"]
+    )
+
+    assert (
+        "SCALP_LOCAL_CHASE_EXCEEDED"
+        in plan["failures"]
+    )
+
+
+def test_macro_scalp_no_active_resistance_is_open_room():
+    plan = build_macro_scalp_execution_plan(
+        macro_scalp_geometry(
+            room_pct=None,
+            risk_pct=0.75,
+            chase_pct=0.3,
+        )
+    )
+
+    assert (
+        plan["state"]
+        == "MACRO_SCALP_POLICY_READY"
+    )
+
+    assert (
+        plan["active_resistance_present"]
+        is False
+    )
+
+    assert plan["room_pass"] is True
+
+
+def test_continuation_four_percent_room_remains_unchanged():
+    from screener_v33.config import CONFIG
+
+    assert (
+        CONFIG[
+            "SNR_MIN_ROOM_TO_RESISTANCE_PCT"
+        ]
+        == 4.0
+    )
+
+    assert (
+        CONFIG[
+            "MAIN_CONTINUATION_ROOM_MIN_PCT"
+        ]
+        == 4.0
+    )
+
+    policy = (
+        STRATEGY_EXECUTION_POLICIES[
+            "MACRO_SCALP_V1"
+        ]
+    )
+
+    assert (
+        policy["min_tp1_edge_pct"]
+        == 2.0
+    )
+
+    assert (
+        policy["max_risk_pct"]
+        == 2.0
+    )
+
+    assert (
+        policy["max_chase_pct"]
+        == 1.5
     )
 
 
@@ -420,40 +662,56 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
     assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
     assert "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" in source
-    assert 'TASK_ID="SPOT_V4_MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY_V1"' in source
+    assert 'TASK_ID="SPOT_V4_MACRO_SCALP_EXECUTION_POLICY_V1"' in source
     assert 'MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES' in source
     assert 'MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY=YES' in source
     assert 'COUNTERFACTUAL_NOT_READY_IS_RUNTIME_ERROR=NO' in source
+    assert 'MACRO_SCALP_EXECUTION_POLICY=MACRO_SCALP_EXECUTION_POLICY_V1' in source
+    assert 'MACRO_SCALP_BEHAVIOR_CHANGE=YES' in source
     assert '"counterfactual_not_ready_is_runtime_error": false' in source
-    assert '"strategy_threshold_change": false' in source
+    assert '"strategy_threshold_change": true' in source
     assert 'systemctl start "${SERVICE}"' in source
     assert "spot-v4-early-entry-shadow-v1" not in source
     assert "spot-v4-macro-context-shadow-v1" not in source
     assert '"live_order_change": false' in source
 
 
-def test_runtime_counterfactual_blocked_is_expected_rejection_and_observable(
-    tmp_path, monkeypatch
+def test_runtime_macro_scalp_policy_block_is_expected_rejection(
+    tmp_path,
+    monkeypatch,
 ):
     import importlib.util
     import sys
 
-    script_path = (
+    path = (
         Path(__file__).resolve().parents[1]
         / "scripts"
         / "spot_v4_multi_strategy_paper_v1.py"
     )
 
-    module_name = "spot_v4_multi_strategy_runtime_counterfactual_test"
-    spec = importlib.util.spec_from_file_location(module_name, script_path)
+    name = (
+        "spot_v4_multi_strategy_"
+        "runtime_policy_test"
+    )
+
+    spec = importlib.util.spec_from_file_location(
+        name,
+        path,
+    )
+
     assert spec is not None
     assert spec.loader is not None
 
-    runtime = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = runtime
+    runtime = importlib.util.module_from_spec(
+        spec
+    )
+
+    sys.modules[name] = runtime
     spec.loader.exec_module(runtime)
 
-    detection_id = "DET-COUNTERFACTUAL-BLOCKED-1"
+    detection_id = (
+        "DET-MACRO-POLICY-BLOCKED-1"
+    )
 
     registration = {
         "detection_id": detection_id,
@@ -471,15 +729,24 @@ def test_runtime_counterfactual_blocked_is_expected_rejection_and_observable(
     macro_context = {
         "detection_id": detection_id,
         "symbol": "TESTUSDT",
-        "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+        "macro_regime":
+            "BTC_NEUTRAL_USDTD_FALLING",
     }
 
     def fake_records(path):
         if path.name == "registrations":
-            return {detection_id: registration}
+            return {
+                detection_id: registration
+            }
+
         if path.name == "current":
-            return {detection_id: current}
-        return {detection_id: macro_context}
+            return {
+                detection_id: current
+            }
+
+        return {
+            detection_id: macro_context
+        }
 
     class FakeGeometry:
         def __init__(self, app_root):
@@ -487,36 +754,99 @@ def test_runtime_counterfactual_blocked_is_expected_rejection_and_observable(
 
         def build(self, **kwargs):
             return {
-                "model": "TEST_CAUSAL_GEOMETRY",
-                "state": "COUNTERFACTUAL_NOT_READY",
-                "plan": {
-                    "state": "COUNTERFACTUAL_NOT_READY",
+                "model":
+                    "TEST_MACRO_SCALP_GEOMETRY",
+
+                "state":
+                    "MACRO_SCALP_POLICY_BLOCKED",
+
+                "source_continuation_plan": {
+                    "state":
+                        "COUNTERFACTUAL_NOT_READY",
+
                     "failures": [
                         "ROOM_NOT_OPEN",
-                        "SUPPORT_NOT_MATURE",
+                        "SMC_DIRECTION_NOT_CONFIRMED",
                     ],
-                    "room_state": "BLOCKED",
-                    "risk_pct": 1.25,
-                    "rr_tp1": 2.5,
-                    "local_chase_pct_at_trigger": 0.75,
-                    "local_chase_limit_pct": 1.0,
-                    "support_mature": False,
-                    "smc_direction": "NOT_CONFIRMED",
-                    "market_freshness_state": "PASS",
+                },
+
+                "plan": {
+                    "policy_id":
+                        "MACRO_SCALP_EXECUTION_POLICY_V1",
+
+                    "state":
+                        "MACRO_SCALP_POLICY_BLOCKED",
+
+                    "failures": [
+                        "SCALP_ROOM_BELOW_REQUIRED_TP1"
+                    ],
+
+                    "risk_pct": 0.5,
+                    "max_risk_pct": 2.0,
+
+                    "required_tp1_edge_pct":
+                        2.0,
+
+                    "tp1": 102.0,
+                    "rr_tp1": 4.0,
+
+                    "room_available_pct":
+                        1.5,
+
+                    "room_required_pct":
+                        2.0,
+
+                    "room_pass": False,
+
+                    "inside_active_resistance":
+                        False,
+
+                    "local_chase_pct_at_trigger":
+                        0.5,
+
+                    "local_chase_limit_pct":
+                        1.5,
+
+                    "smc_direction_pass":
+                        False,
+
+                    "smc_role":
+                        "QUALITY_OVERLAY_NOT_HARD_GATE",
+
+                    "market_freshness_pass":
+                        True,
+
+                    "market_guard_pass":
+                        True,
                 },
             }
 
         def clear_cache(self):
             return None
 
-    monkeypatch.setattr(runtime, "_records_by_detection_id", fake_records)
-    monkeypatch.setattr(runtime, "_continuation_feed", lambda explicit: None)
+    monkeypatch.setattr(
+        runtime,
+        "_records_by_detection_id",
+        fake_records,
+    )
+
+    monkeypatch.setattr(
+        runtime,
+        "_continuation_feed",
+        lambda explicit: None,
+    )
+
     monkeypatch.setattr(
         runtime,
         "_current_observer_price",
         lambda row, now: 100.0,
     )
-    monkeypatch.setattr(runtime, "CausalGeometry", FakeGeometry)
+
+    monkeypatch.setattr(
+        runtime,
+        "CausalGeometry",
+        FakeGeometry,
+    )
 
     summary = runtime.run_cycle(
         app_root=tmp_path,
@@ -527,43 +857,70 @@ def test_runtime_counterfactual_blocked_is_expected_rejection_and_observable(
         observed_at=NOW,
     )
 
-    pipeline = summary["macro_pipeline"]
-
-    assert pipeline["registrations_total"] == 1
-    assert pipeline["after_cutover"] == 1
-    assert pipeline["exact_join_complete"] == 1
-    assert pipeline["regime_eligible"] == 1
-    assert pipeline["fresh_observer_price"] == 1
-
-    assert pipeline["geometry_build_complete"] == 1
-    assert pipeline["counterfactual_ready"] == 0
-    assert pipeline["counterfactual_blocked"] == 1
-    assert pipeline["tp_leader_ready"] == 0
-    assert pipeline["created"] == 0
-
-    assert summary["created"]["MACRO_SCALP_V1"] == 0
-    assert summary["signal_count"] == 0
-
-    assert summary["macro_plan_failures"] == {
-        "ROOM_NOT_OPEN": 1,
-        "SUPPORT_NOT_MATURE": 1,
-    }
-
-    assert len(summary["macro_plan_samples"]) == 1
-    sample = summary["macro_plan_samples"][0]
-
-    assert sample["detection_id"] == detection_id
-    assert sample["state"] == "COUNTERFACTUAL_NOT_READY"
-    assert sample["failures"] == [
-        "ROOM_NOT_OPEN",
-        "SUPPORT_NOT_MATURE",
+    pipeline = summary[
+        "macro_pipeline"
     ]
 
-    # Critical contract:
-    # strategy rejection is expected control flow, not operational failure.
+    assert (
+        pipeline[
+            "geometry_build_complete"
+        ]
+        == 1
+    )
+
+    assert (
+        pipeline[
+            "source_continuation_policy_blocked"
+        ]
+        == 1
+    )
+
+    assert (
+        pipeline["strategy_policy_ready"]
+        == 0
+    )
+
+    assert (
+        pipeline["strategy_policy_blocked"]
+        == 1
+    )
+
+    assert (
+        pipeline["tp_leader_ready"]
+        == 0
+    )
+
+    assert (
+        summary["macro_policy_failures"]
+        == {
+            "SCALP_ROOM_BELOW_REQUIRED_TP1":
+                1
+        }
+    )
+
     assert summary["error_count"] == 0
-    assert not any(
-        "CAUSAL_GEOMETRY_NOT_READY:COUNTERFACTUAL_NOT_READY"
-        in str(item.get("error"))
-        for item in summary["errors"]
+
+    sample = summary[
+        "macro_plan_samples"
+    ][0]
+
+    assert (
+        sample[
+            "source_continuation_plan_state"
+        ]
+        == "COUNTERFACTUAL_NOT_READY"
+    )
+
+    assert (
+        "ROOM_NOT_OPEN"
+        in sample[
+            "source_continuation_failures"
+        ]
+    )
+
+    assert (
+        sample["failures"]
+        == [
+            "SCALP_ROOM_BELOW_REQUIRED_TP1"
+        ]
     )

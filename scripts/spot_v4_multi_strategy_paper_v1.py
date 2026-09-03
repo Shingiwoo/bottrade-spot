@@ -32,12 +32,14 @@ from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
     EXECUTION_EFFECT,
     MACRO_SCALP_REGIME,
     MODEL,
+    STRATEGY_EXECUTION_POLICIES,
     SignalStore,
     TelegramMessageStore,
     TERMINAL_STATES,
     adapt_continuation_ready,
     adapt_macro_scalp,
     apply_1m_bar,
+    build_macro_scalp_execution_plan,
     canonical_json,
     current_observer_price,
     parse_timestamp,
@@ -214,9 +216,47 @@ class CausalGeometry:
             candidate_snapshot={"market_guard_pass": True},
             core=self.core,
         )
-        geometry["model"] = "SPOT_V4_MACRO_SCALP_CAUSAL_GEOMETRY_V1"
-        geometry["decision_at"] = utc_iso(decision_at)
+        source_geometry_state = geometry.get("state")
+        source_plan = geometry.get("plan")
+
+        geometry[
+            "source_continuation_geometry_state"
+        ] = source_geometry_state
+
+        geometry[
+            "source_continuation_plan"
+        ] = (
+            dict(source_plan)
+            if isinstance(source_plan, Mapping)
+            else source_plan
+        )
+
+        strategy_plan = (
+            build_macro_scalp_execution_plan(
+                geometry
+            )
+        )
+
+        geometry["plan"] = strategy_plan
+        geometry["state"] = strategy_plan["state"]
+
+        geometry[
+            "strategy_policy_id"
+        ] = strategy_plan["policy_id"]
+
+        geometry[
+            "model"
+        ] = (
+            "SPOT_V4_MACRO_SCALP_"
+            "CAUSAL_GEOMETRY_V2"
+        )
+
+        geometry["decision_at"] = utc_iso(
+            decision_at
+        )
+
         geometry["no_future_bars"] = True
+
         return geometry
 
     def clear_cache(self) -> None:
@@ -377,8 +417,13 @@ def run_cycle(
         "regime_eligible": 0,
         "fresh_observer_price": 0,
         "geometry_build_complete": 0,
-        "counterfactual_ready": 0,
-        "counterfactual_blocked": 0,
+
+        "source_continuation_policy_ready": 0,
+        "source_continuation_policy_blocked": 0,
+
+        "strategy_policy_ready": 0,
+        "strategy_policy_blocked": 0,
+
         "tp_leader_ready": 0,
         "created": 0,
         "dedup_existing": 0,
@@ -440,73 +485,224 @@ def run_cycle(
             )
             macro_pipeline["geometry_build_complete"] += 1
 
-            plan = geometry.get("plan")
-            if not isinstance(plan, Mapping):
-                plan = geometry
+            source_plan = geometry.get(
+                "source_continuation_plan"
+            )
 
-            plan_state = str(
-                plan.get("state") or geometry.get("state") or ""
+            source_plan = (
+                source_plan
+                if isinstance(source_plan, Mapping)
+                else {}
+            )
+
+            source_state = str(
+                source_plan.get("state")
+                or "UNKNOWN"
             ).upper()
 
-            ready_states = {
+            if source_state in {
                 "COUNTERFACTUAL_READY",
                 "TRIGGER_TIME_GEOMETRY_READY",
                 "GEOMETRY_READY",
                 "READY",
-            }
+            }:
+                macro_pipeline[
+                    "source_continuation_policy_ready"
+                ] += 1
+            else:
+                macro_pipeline[
+                    "source_continuation_policy_blocked"
+                ] += 1
 
-            if plan_state not in ready_states:
-                macro_pipeline["counterfactual_blocked"] += 1
+            plan = geometry.get("plan")
 
-                raw_failures = plan.get("failures")
-                if isinstance(raw_failures, (list, tuple, set)):
+            if not isinstance(plan, Mapping):
+                plan = geometry
+
+            plan_state = str(
+                plan.get("state")
+                or geometry.get("state")
+                or ""
+            ).upper()
+
+            if (
+                plan_state
+                != "MACRO_SCALP_POLICY_READY"
+            ):
+                macro_pipeline[
+                    "strategy_policy_blocked"
+                ] += 1
+
+                raw_failures = plan.get(
+                    "failures"
+                )
+
+                if isinstance(
+                    raw_failures,
+                    (list, tuple, set),
+                ):
                     failures = [
                         str(item)
                         for item in raw_failures
                         if str(item).strip()
                     ]
-                elif raw_failures not in (None, ""):
-                    failures = [str(raw_failures)]
+
+                elif raw_failures not in (
+                    None,
+                    "",
+                ):
+                    failures = [
+                        str(raw_failures)
+                    ]
+
                 else:
                     failures = [
-                        "STATE:" + (plan_state or "UNKNOWN")
+                        "STATE:"
+                        + (
+                            plan_state
+                            or "UNKNOWN"
+                        )
                     ]
 
                 for failure in failures:
-                    macro_plan_failures[failure] = (
-                        macro_plan_failures.get(failure, 0) + 1
+                    macro_plan_failures[
+                        failure
+                    ] = (
+                        macro_plan_failures.get(
+                            failure,
+                            0,
+                        )
+                        + 1
                     )
 
-                if len(macro_plan_samples) < 20:
+                if len(
+                    macro_plan_samples
+                ) < 20:
+
+                    source_failures = (
+                        source_plan.get(
+                            "failures"
+                        )
+                    )
+
+                    if not isinstance(
+                        source_failures,
+                        list,
+                    ):
+                        source_failures = []
+
                     macro_plan_samples.append(
                         {
-                            "detection_id": detection_id,
+                            "detection_id":
+                                detection_id,
+
                             "symbol": str(
-                                early_frozen.get("symbol")
-                                or current.get("symbol")
+                                early_frozen.get(
+                                    "symbol"
+                                )
+                                or current.get(
+                                    "symbol"
+                                )
                                 or ""
                             ),
-                            "state": plan_state or None,
-                            "failures": failures,
-                            "room_state": plan.get("room_state"),
-                            "risk_pct": plan.get("risk_pct"),
-                            "rr_tp1": plan.get("rr_tp1"),
-                            "local_chase_pct_at_trigger": plan.get(
-                                "local_chase_pct_at_trigger"
-                            ),
-                            "local_chase_limit_pct": plan.get(
-                                "local_chase_limit_pct"
-                            ),
-                            "support_mature": plan.get("support_mature"),
-                            "smc_direction": plan.get("smc_direction"),
-                            "market_freshness_state": plan.get(
-                                "market_freshness_state"
-                            ),
+
+                            "state":
+                                plan_state,
+
+                            "failures":
+                                failures,
+
+                            "policy_id":
+                                plan.get(
+                                    "policy_id"
+                                ),
+
+                            "risk_pct":
+                                plan.get(
+                                    "risk_pct"
+                                ),
+
+                            "max_risk_pct":
+                                plan.get(
+                                    "max_risk_pct"
+                                ),
+
+                            "required_tp1_edge_pct":
+                                plan.get(
+                                    "required_tp1_edge_pct"
+                                ),
+
+                            "tp1":
+                                plan.get("tp1"),
+
+                            "rr_tp1":
+                                plan.get(
+                                    "rr_tp1"
+                                ),
+
+                            "room_available_pct":
+                                plan.get(
+                                    "room_available_pct"
+                                ),
+
+                            "room_required_pct":
+                                plan.get(
+                                    "room_required_pct"
+                                ),
+
+                            "room_pass":
+                                plan.get(
+                                    "room_pass"
+                                ),
+
+                            "inside_active_resistance":
+                                plan.get(
+                                    "inside_active_resistance"
+                                ),
+
+                            "local_chase_pct_at_trigger":
+                                plan.get(
+                                    "local_chase_pct_at_trigger"
+                                ),
+
+                            "local_chase_limit_pct":
+                                plan.get(
+                                    "local_chase_limit_pct"
+                                ),
+
+                            "smc_direction_pass":
+                                plan.get(
+                                    "smc_direction_pass"
+                                ),
+
+                            "smc_role":
+                                plan.get(
+                                    "smc_role"
+                                ),
+
+                            "market_freshness_pass":
+                                plan.get(
+                                    "market_freshness_pass"
+                                ),
+
+                            "market_guard_pass":
+                                plan.get(
+                                    "market_guard_pass"
+                                ),
+
+                            "source_continuation_plan_state":
+                                source_state,
+
+                            "source_continuation_failures":
+                                source_failures,
                         }
                     )
+
                 continue
 
-            macro_pipeline["counterfactual_ready"] += 1
+            macro_pipeline[
+                "strategy_policy_ready"
+            ] += 1
 
             candidate_signal = adapt_macro_scalp(
                 early_registration={
@@ -573,13 +769,38 @@ def run_cycle(
         "telegram_same_message_edit": True,
         "created": created,
         "macro_pipeline": macro_pipeline,
+        "macro_scalp_execution_policy": dict(
+            STRATEGY_EXECUTION_POLICIES[
+                "MACRO_SCALP_V1"
+            ]
+        ),
+
+        "macro_policy_failures": dict(
+            sorted(
+                macro_plan_failures.items(),
+                key=lambda item: (
+                    -item[1],
+                    item[0],
+                ),
+            )
+        ),
+
+        # Temporary compatibility alias.
         "macro_plan_failures": dict(
             sorted(
                 macro_plan_failures.items(),
-                key=lambda item: (-item[1], item[0]),
+                key=lambda item: (
+                    -item[1],
+                    item[0],
+                ),
             )
         ),
-        "macro_plan_samples": macro_plan_samples,
+
+        "macro_plan_failures_compat_alias":
+            True,
+
+        "macro_plan_samples":
+            macro_plan_samples,
         "signal_count": len(signals),
         "open_signal_count": sum(str(row.get("state")) not in TERMINAL_STATES for row in signals),
         "lifecycle_updated_count": lifecycle_updated,

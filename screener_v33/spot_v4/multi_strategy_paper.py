@@ -30,7 +30,7 @@ STRATEGY_REGISTRY: dict[str, dict[str, str]] = {
     },
     "MACRO_SCALP_V1": {
         "status": "APPROVED_FOR_MULTI_STRATEGY_INTEGRATION",
-        "version": "1.0.0-paper",
+        "version": "1.1.0-paper",
     },
     "EARLY_ENTRY_V1": {"status": "SHADOW", "version": "1.0.0-shadow"},
     "DETECTION_LIMIT_RETRACE_V1": {
@@ -42,6 +42,26 @@ STRATEGY_REGISTRY: dict[str, dict[str, str]] = {
 TERMINAL_STATES = frozenset({"INVALID", "TARGETS_REACHED", "WINDOW_COMPLETE"})
 READY_STATES = frozenset({"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"})
 MACRO_SCALP_REGIME = "BTC_NEUTRAL_USDTD_FALLING"
+
+STRATEGY_EXECUTION_POLICIES: dict[str, dict[str, Any]] = {
+    "MACRO_SCALP_V1": {
+        "policy_id": "MACRO_SCALP_EXECUTION_POLICY_V1",
+        "policy_version": "1.0.0",
+        "strategy_version": "1.1.0-paper",
+
+        # Strategy-specific execution geometry.
+        "min_tp1_edge_pct": 2.0,
+        "min_rr": 2.0,
+        "max_tp1_edge_pct": 4.0,
+        "max_risk_pct": 2.0,
+        "max_chase_pct": 1.5,
+
+        "room_model": "DYNAMIC_REQUIRED_TP1",
+
+        # SMC remains evidence/quality, not a Macro Scalp hard gate.
+        "smc_role": "QUALITY_OVERLAY_NOT_HARD_GATE",
+    },
+}
 
 
 def _float(value: Any) -> float | None:
@@ -321,6 +341,339 @@ def _geometry_plan(geometry: Mapping[str, Any]) -> Mapping[str, Any]:
     return plan if isinstance(plan, Mapping) else geometry
 
 
+def build_macro_scalp_execution_plan(
+    geometry: Mapping[str, Any],
+    *,
+    policy: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Evaluate raw causal geometry with Macro Scalp-specific policy."""
+
+    cfg = dict(
+        policy
+        or STRATEGY_EXECUTION_POLICIES["MACRO_SCALP_V1"]
+    )
+
+    failures: list[str] = []
+
+    entry = _float(geometry.get("entry"))
+
+    if entry is None:
+        source_plan = _geometry_plan(geometry)
+        entry = _float(
+            source_plan.get("entry_reference")
+            or source_plan.get("entry")
+        )
+
+    sr = geometry.get("support_resistance")
+    sr = sr if isinstance(sr, Mapping) else {}
+
+    invalid = _float(
+        geometry.get("fresh_structural_invalid")
+    )
+
+    if invalid is None:
+        invalid = _float(sr.get("structural_invalid"))
+
+    risk_pct = None
+
+    if entry is None or entry <= 0:
+        failures.append("SCALP_ENTRY_UNAVAILABLE")
+
+    if (
+        invalid is None
+        or invalid <= 0
+        or entry is None
+        or invalid >= entry
+    ):
+        failures.append(
+            "SCALP_STRUCTURAL_INVALIDATION_INVALID"
+        )
+    else:
+        risk_pct = (
+            (entry - invalid)
+            / entry
+            * 100.0
+        )
+
+    max_risk_pct = float(cfg["max_risk_pct"])
+
+    if (
+        risk_pct is not None
+        and risk_pct > max_risk_pct + 1e-9
+    ):
+        failures.append(
+            "SCALP_RISK_CAP_EXCEEDED"
+        )
+
+    min_edge = float(cfg["min_tp1_edge_pct"])
+    min_rr = float(cfg["min_rr"])
+    max_edge = float(cfg["max_tp1_edge_pct"])
+
+    required_edge = None
+    tp1 = None
+    rr_tp1 = None
+
+    if entry is not None and risk_pct is not None:
+        required_edge = max(
+            min_edge,
+            min_rr * risk_pct,
+        )
+
+        if required_edge > max_edge + 1e-9:
+            failures.append(
+                "SCALP_REQUIRED_TP1_ABOVE_CAP"
+            )
+        else:
+            tp1 = entry * (
+                1.0 + required_edge / 100.0
+            )
+
+            risk_abs = entry - float(invalid)
+
+            if risk_abs > 0:
+                rr_tp1 = (
+                    (tp1 - entry)
+                    / risk_abs
+                )
+
+    chase = _float(
+        geometry.get(
+            "fresh_local_chase_pct"
+        )
+    )
+
+    max_chase = float(
+        cfg["max_chase_pct"]
+    )
+
+    if chase is None:
+        failures.append(
+            "SCALP_LOCAL_CHASE_REFERENCE_UNAVAILABLE"
+        )
+    elif chase > max_chase + 1e-9:
+        failures.append(
+            "SCALP_LOCAL_CHASE_EXCEEDED"
+        )
+
+    nearest_resistance = sr.get(
+        "nearest_resistance"
+    )
+
+    has_resistance = isinstance(
+        nearest_resistance,
+        Mapping,
+    )
+
+    room_pct = _float(
+        sr.get(
+            "nearest_resistance_room_pct"
+        )
+    )
+
+    inside_resistance = bool(
+        sr.get(
+            "inside_active_resistance",
+            False,
+        )
+    )
+
+    room_pass = True
+
+    if inside_resistance:
+        room_pass = False
+        failures.append(
+            "SCALP_INSIDE_ACTIVE_RESISTANCE"
+        )
+
+    elif has_resistance:
+
+        if (
+            room_pct is None
+            or required_edge is None
+        ):
+            room_pass = False
+            failures.append(
+                "SCALP_ROOM_UNAVAILABLE"
+            )
+
+        elif room_pct + 1e-9 < required_edge:
+            room_pass = False
+            failures.append(
+                "SCALP_ROOM_BELOW_REQUIRED_TP1"
+            )
+
+    trigger_fresh = geometry.get(
+        "trigger_frame_freshness"
+    )
+
+    setup_fresh = geometry.get(
+        "setup_frame_freshness"
+    )
+
+    trigger_fresh_pass = (
+        bool(trigger_fresh.get("passed", False))
+        if isinstance(trigger_fresh, Mapping)
+        else False
+    )
+
+    setup_fresh_pass = (
+        bool(setup_fresh.get("passed", False))
+        if isinstance(setup_fresh, Mapping)
+        else False
+    )
+
+    market_freshness_pass = (
+        trigger_fresh_pass
+        and setup_fresh_pass
+    )
+
+    if not market_freshness_pass:
+        failures.append(
+            "SCALP_MARKET_FRESHNESS_FAIL"
+        )
+
+    market_guard_pass = bool(
+        geometry.get(
+            "market_guard_pass",
+            False,
+        )
+    )
+
+    if not market_guard_pass:
+        failures.append(
+            "SCALP_MARKET_GUARD_FAIL"
+        )
+
+    # Explicitly observational for Macro Scalp V1.
+    smc_direction_pass = bool(
+        geometry.get(
+            "smc_direction_pass",
+            False,
+        )
+    )
+
+    support_maturity_pass = bool(
+        sr.get(
+            "support_maturity_gate_pass",
+            False,
+        )
+    )
+
+    failures = sorted(set(failures))
+
+    state = (
+        "MACRO_SCALP_POLICY_READY"
+        if not failures
+        else "MACRO_SCALP_POLICY_BLOCKED"
+    )
+
+    return {
+        "policy_id": cfg["policy_id"],
+        "policy_version": cfg["policy_version"],
+        "strategy_version": cfg[
+            "strategy_version"
+        ],
+
+        "state": state,
+        "failures": failures,
+
+        "entry_reference": (
+            round(entry, 10)
+            if entry is not None
+            else None
+        ),
+
+        "invalid_below": (
+            round(invalid, 10)
+            if invalid is not None
+            else None
+        ),
+
+        "risk_pct": (
+            round(risk_pct, 6)
+            if risk_pct is not None
+            else None
+        ),
+
+        "max_risk_pct": max_risk_pct,
+
+        "min_tp1_edge_pct": min_edge,
+        "min_rr": min_rr,
+        "max_tp1_edge_pct": max_edge,
+
+        "required_tp1_edge_pct": (
+            round(required_edge, 6)
+            if required_edge is not None
+            else None
+        ),
+
+        "tp1": (
+            round(tp1, 10)
+            if tp1 is not None
+            else None
+        ),
+
+        "rr_tp1": (
+            round(rr_tp1, 6)
+            if rr_tp1 is not None
+            else None
+        ),
+
+        "room_model": cfg["room_model"],
+
+        "room_available_pct": (
+            round(room_pct, 6)
+            if room_pct is not None
+            else None
+        ),
+
+        "room_required_pct": (
+            round(required_edge, 6)
+            if required_edge is not None
+            else None
+        ),
+
+        "room_pass": room_pass,
+
+        "inside_active_resistance":
+            inside_resistance,
+
+        "active_resistance_present":
+            has_resistance,
+
+        "local_chase_pct_at_trigger": (
+            round(chase, 6)
+            if chase is not None
+            else None
+        ),
+
+        "local_chase_limit_pct":
+            max_chase,
+
+        "smc_direction_pass":
+            smc_direction_pass,
+
+        "smc_role":
+            cfg["smc_role"],
+
+        "support_maturity_pass":
+            support_maturity_pass,
+
+        "market_freshness_pass":
+            market_freshness_pass,
+
+        "market_guard_pass":
+            market_guard_pass,
+
+        # Critical separation contract.
+        "global_snr_room_gate_used_for_admission":
+            False,
+
+        "continuation_counterfactual_plan_used_for_admission":
+            False,
+    }
+
+
 def adapt_macro_scalp(
     *,
     early_registration: Mapping[str, Any],
@@ -345,6 +698,7 @@ def adapt_macro_scalp(
     plan = _geometry_plan(geometry)
     state = str(plan.get("state") or geometry.get("state") or "").upper()
     if state not in {
+        "MACRO_SCALP_POLICY_READY",
         "COUNTERFACTUAL_READY",
         "TRIGGER_TIME_GEOMETRY_READY",
         "GEOMETRY_READY",
@@ -372,7 +726,7 @@ def adapt_macro_scalp(
         raise ValueError(f"TP_LEADER_REJECTED:{ladder.get('reason')}")
     return build_frozen_signal(
         strategy_id="MACRO_SCALP_V1",
-        strategy_version="1.0.0-paper",
+        strategy_version="1.1.0-paper",
         symbol=str(early_registration.get("symbol") or ""),
         source_identity_type="detection_id",
         source_identity=early_detection,
@@ -387,6 +741,14 @@ def adapt_macro_scalp(
             "macro_regime": regime,
             "macro_exact_join": "detection_id",
             "geometry_model": geometry.get("model"),
+            "execution_policy_id": (
+                plan.get("policy_id")
+                or geometry.get("strategy_policy_id")
+            ),
+            "execution_policy_version": plan.get(
+                "policy_version"
+            ),
+            "smc_role": plan.get("smc_role"),
             "tp_leader_model": ladder.get("model"),
             "detection_reference_fill_price": early_registration.get(
                 "detection_executable_fill_price"

@@ -76,3 +76,30 @@ This observability change does not relax or modify room, risk, SMC,
 anti-chase, market-freshness, or Continuation V4 qualification gates.
 Observer-price freshness remains capped at 300 seconds. Live Binance order
 eligibility remains disabled.
+
+## Macro Scalp execution policy V1
+
+Macro Scalp no longer inherits the global Continuation/Pre-Pump
+4% resistance-room gate.
+
+The shared S/R engine is a factual geometry provider. Admission is
+owned by `MACRO_SCALP_EXECUTION_POLICY_V1`.
+
+Paper policy:
+
+- minimum TP1 edge = 2.0%
+- minimum R:R = 2.0R
+- maximum TP1 edge = 4.0%
+- maximum structural risk = 2.0%
+- maximum local chase = 1.5%
+- room must cover the dynamically required Macro Scalp TP1
+- no active resistance means open room
+- trading inside an active resistance zone remains blocked
+- SMC direction is a quality overlay, not a Macro Scalp hard gate
+- freshness and market guard remain hard gates
+
+Required TP1 edge:
+
+`max(2.0%, 2R × structural risk %)`, capped at 4.0%.
+
+Continuation V4 and its 4% room requirement remain unchanged.

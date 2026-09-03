@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-TASK_ID="SPOT_V4_MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY_V1"
+TASK_ID="SPOT_V4_MACRO_SCALP_EXECUTION_POLICY_V1"
 DEPLOY_SHA="${1:-}"
-BRANCH="fix/spot-v4-macro-scalp-counterfactual-observability-v1"
+BRANCH="feature/spot-v4-macro-scalp-execution-policy-v1"
 SYNC_ROOT="${SPOT_SYNC_ROOT:-/home/bottrade-spot-sync}"
 RUNTIME_ROOT="${SPOT_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
 APP_ROOT="${RUNTIME_ROOT}/app"
@@ -349,7 +349,17 @@ cat >"${EVIDENCE_DIR}/manifest.json" <<JSON
   "macro_scalp_timestamp_compatibility": true,
   "counterfactual_observability": true,
   "counterfactual_not_ready_is_runtime_error": false,
-  "strategy_threshold_change": false,
+  "macro_scalp_behavior_change": true,
+  "macro_scalp_execution_policy": "MACRO_SCALP_EXECUTION_POLICY_V1",
+  "macro_scalp_strategy_version": "1.1.0-paper",
+  "macro_scalp_min_tp1_edge_pct": 2.0,
+  "macro_scalp_min_rr": 2.0,
+  "macro_scalp_max_tp1_edge_pct": 4.0,
+  "macro_scalp_max_risk_pct": 2.0,
+  "macro_scalp_max_chase_pct": 1.5,
+  "macro_scalp_room_model": "DYNAMIC_REQUIRED_TP1",
+  "macro_scalp_smc_role": "QUALITY_OVERLAY_NOT_HARD_GATE",
+  "strategy_threshold_change": true,
   "accepted_current_schema": "current_price+last_settled_at",
   "observer_price_max_age_seconds": 300,
   "macro_scalp_v1": "DEPLOYED_PAPER_FORWARD_ONLY",
@@ -373,7 +383,7 @@ cat <<SUMMARY
 ======================================================================
 ${TASK_ID}
 ======================================================================
-GIT_BASE_SHA=10e8402da7f0e1aeb8515bdc785293a4179052c0
+GIT_BASE_SHA=36f8048953123832fd62a7938ac4fab774787d45
 GIT_DEPLOY_SHA=${DEPLOY_SHA}
 BRANCH=${BRANCH}
 TARGETED_TESTS=${TARGETED_RESULT}
@@ -384,7 +394,17 @@ CONTINUATION_V4_BEHAVIOR_CHANGE=NO
 MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES
 MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY=YES
 COUNTERFACTUAL_NOT_READY_IS_RUNTIME_ERROR=NO
-STRATEGY_THRESHOLD_CHANGE=NO
+STRATEGY_THRESHOLD_CHANGE=YES_MACRO_SCALP_ONLY
+MACRO_SCALP_BEHAVIOR_CHANGE=YES
+MACRO_SCALP_EXECUTION_POLICY=MACRO_SCALP_EXECUTION_POLICY_V1
+MACRO_SCALP_STRATEGY_VERSION=1.1.0-paper
+MACRO_SCALP_MIN_TP1_EDGE_PCT=2.0
+MACRO_SCALP_MIN_RR=2.0
+MACRO_SCALP_MAX_TP1_EDGE_PCT=4.0
+MACRO_SCALP_MAX_RISK_PCT=2.0
+MACRO_SCALP_MAX_CHASE_PCT=1.5
+MACRO_SCALP_ROOM_MODEL=DYNAMIC_REQUIRED_TP1
+MACRO_SCALP_SMC_ROLE=QUALITY_OVERLAY_NOT_HARD_GATE
 OBSERVER_PRICE_MAX_AGE_SECONDS=300
 MACRO_SCALP_V1=DEPLOYED_PAPER_FORWARD_ONLY
 MULTI_STRATEGY_PAPER=YES
