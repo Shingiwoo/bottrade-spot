@@ -662,14 +662,14 @@ def test_deploy_is_exact_sha_gated_and_does_not_restart_existing_services():
     assert 'CURRENT_STAGE="TARGETED_TESTS"' in source
     assert 'CURRENT_STAGE="FULL_REGRESSION"' in source
     assert "FINAL_VERDICT=BLOCKED_CONTROLLED_DEPLOY" in source
-    assert 'TASK_ID="SPOT_V4_MACRO_SCALP_EXECUTION_POLICY_V1"' in source
+    assert 'TASK_ID="SPOT_V4_MACRO_SCALP_OBSERVER_REJECTION_V1"' in source
     assert 'MACRO_SCALP_TIMESTAMP_COMPATIBILITY=YES' in source
     assert 'MACRO_SCALP_COUNTERFACTUAL_OBSERVABILITY=YES' in source
     assert 'COUNTERFACTUAL_NOT_READY_IS_RUNTIME_ERROR=NO' in source
     assert 'MACRO_SCALP_EXECUTION_POLICY=MACRO_SCALP_EXECUTION_POLICY_V1' in source
-    assert 'MACRO_SCALP_BEHAVIOR_CHANGE=YES' in source
+    assert 'MACRO_SCALP_BEHAVIOR_CHANGE=NO' in source
     assert '"counterfactual_not_ready_is_runtime_error": false' in source
-    assert '"strategy_threshold_change": true' in source
+    assert '"strategy_threshold_change": false' in source
     assert 'systemctl start "${SERVICE}"' in source
     assert "spot-v4-early-entry-shadow-v1" not in source
     assert "spot-v4-macro-context-shadow-v1" not in source
@@ -923,4 +923,142 @@ def test_runtime_macro_scalp_policy_block_is_expected_rejection(
         == [
             "SCALP_ROOM_BELOW_REQUIRED_TP1"
         ]
+    )
+
+
+def test_runtime_stale_observer_is_expected_rejection_not_operational_error(
+    tmp_path,
+    monkeypatch,
+):
+    import importlib.util
+    import sys
+
+    script_path = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "spot_v4_multi_strategy_paper_v1.py"
+    )
+
+    module_name = (
+        "spot_v4_multi_strategy_"
+        "observer_rejection_test"
+    )
+
+    spec = importlib.util.spec_from_file_location(
+        module_name,
+        script_path,
+    )
+
+    assert spec is not None
+    assert spec.loader is not None
+
+    runtime = importlib.util.module_from_spec(
+        spec
+    )
+
+    sys.modules[module_name] = runtime
+    spec.loader.exec_module(runtime)
+
+    detection_id = "DET-STALE-OBSERVER"
+
+    registration = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "registered_at": NOW.isoformat(),
+    }
+
+    current = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "current_price": 100.0,
+        "last_settled_at": (
+            NOW - timedelta(seconds=301)
+        ).isoformat(),
+    }
+
+    macro_context = {
+        "detection_id": detection_id,
+        "symbol": "TESTUSDT",
+        "macro_regime":
+            "BTC_NEUTRAL_USDTD_FALLING",
+    }
+
+    def fake_records(path):
+        if path.name == "registrations":
+            return {
+                detection_id: registration
+            }
+
+        if path.name == "current":
+            return {
+                detection_id: current
+            }
+
+        return {
+            detection_id: macro_context
+        }
+
+    monkeypatch.setattr(
+        runtime,
+        "_records_by_detection_id",
+        fake_records,
+    )
+
+    monkeypatch.setattr(
+        runtime,
+        "_continuation_feed",
+        lambda explicit: None,
+    )
+
+    # Do not initialize real geometry when there
+    # are no admitted fresh candidates.
+    class FakeGeometry:
+        def __init__(self, app_root):
+            self.client = object()
+
+        def clear_cache(self):
+            pass
+
+    monkeypatch.setattr(
+        runtime,
+        "CausalGeometry",
+        FakeGeometry,
+    )
+
+    summary = runtime.run_cycle(
+        app_root=tmp_path,
+        state_root=tmp_path / "state",
+        early_root=tmp_path / "early",
+        macro_root=tmp_path / "macro",
+        continuation_feed=None,
+        observed_at=NOW,
+    )
+
+    pipeline = summary["macro_pipeline"]
+
+    assert pipeline["regime_eligible"] == 1
+
+    assert (
+        pipeline["observer_rejected_stale"]
+        == 1
+    )
+
+    assert (
+        pipeline["fresh_observer_price"]
+        == 0
+    )
+
+    assert (
+        pipeline["geometry_build_complete"]
+        == 0
+    )
+
+    assert summary["error_count"] == 0
+    assert summary["errors"] == []
+
+    assert (
+        summary["observer_rejection_policy"][
+            "CURRENT_OBSERVER_PRICE_STALE"
+        ]
+        == "EXPECTED_CANDIDATE_REJECTION"
     )

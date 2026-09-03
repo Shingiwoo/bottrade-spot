@@ -415,6 +415,11 @@ def run_cycle(
         "after_cutover": 0,
         "exact_join_complete": 0,
         "regime_eligible": 0,
+
+        "observer_rejected_stale": 0,
+        "observer_rejected_timestamp_missing": 0,
+        "observer_rejected_price_missing": 0,
+
         "fresh_observer_price": 0,
         "geometry_build_complete": 0,
 
@@ -473,8 +478,41 @@ def run_cycle(
             continue
         macro_pipeline["regime_eligible"] += 1
         try:
-            price = _current_observer_price(current, now)
-            macro_pipeline["fresh_observer_price"] += 1
+            try:
+                price = _current_observer_price(
+                    current,
+                    now,
+                )
+            except ValueError as exc:
+                observer_reason = str(exc)
+
+                expected_observer_rejections = {
+                    "CURRENT_OBSERVER_PRICE_STALE":
+                        "observer_rejected_stale",
+
+                    "CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING":
+                        "observer_rejected_timestamp_missing",
+
+                    "CURRENT_OBSERVER_PRICE_MISSING":
+                        "observer_rejected_price_missing",
+                }
+
+                counter = (
+                    expected_observer_rejections.get(
+                        observer_reason
+                    )
+                )
+
+                if counter is not None:
+                    macro_pipeline[counter] += 1
+                    continue
+
+                raise
+
+            macro_pipeline[
+                "fresh_observer_price"
+            ] += 1
+
             if geometry_builder is None:
                 geometry_builder = CausalGeometry(app_root)
             geometry = geometry_builder.build(
@@ -769,6 +807,19 @@ def run_cycle(
         "telegram_same_message_edit": True,
         "created": created,
         "macro_pipeline": macro_pipeline,
+        "observer_rejection_policy": {
+            "CURRENT_OBSERVER_PRICE_STALE":
+                "EXPECTED_CANDIDATE_REJECTION",
+
+            "CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING":
+                "EXPECTED_CANDIDATE_REJECTION",
+
+            "CURRENT_OBSERVER_PRICE_MISSING":
+                "EXPECTED_CANDIDATE_REJECTION",
+
+            "operational_error": False,
+        },
+
         "macro_scalp_execution_policy": dict(
             STRATEGY_EXECUTION_POLICIES[
                 "MACRO_SCALP_V1"

@@ -103,3 +103,23 @@ Required TP1 edge:
 `max(2.0%, 2R × structural risk %)`, capped at 4.0%.
 
 Continuation V4 and its 4% room requirement remain unchanged.
+
+## Observer freshness rejection semantics
+
+Macro Scalp observer records can naturally become stale before a
+multi-strategy paper cycle consumes them.
+
+The following conditions are expected candidate rejections and must
+not make the systemd oneshot fail:
+
+- `CURRENT_OBSERVER_PRICE_STALE`
+- `CURRENT_OBSERVER_PRICE_TIMESTAMP_MISSING`
+- `CURRENT_OBSERVER_PRICE_MISSING`
+
+They are counted separately in the Macro Scalp pipeline.
+
+Unexpected exceptions remain operational errors.
+
+This change does not modify `MACRO_SCALP_EXECUTION_POLICY_V1`,
+Continuation V4, target geometry, S/R, risk, anti-chase, SMC behavior,
+or live-order eligibility.
