@@ -124,9 +124,6 @@ def extract_facts(
 
 
 CELL_RULES: dict[str, tuple[Rule, ...]] = {
-    # FAST deliberately does not require long EMA15 persistence.  BUY_ALL
-    # produced major movers with very short 15m holds, so FAST focuses on
-    # fresh pressure and relative strength instead of continuation maturity.
     "FAST_BREAKOUT": (
         Rule("above_ema13_5m", "is", True),
         Rule("vs_prev1h_high_pct", ">=", -1.5),
@@ -266,26 +263,9 @@ def matrix_contract() -> dict[str, Any]:
         "execution_effect": EXECUTION_EFFECT,
         "policy_basis": POLICY_BASIS,
         "lanes": {
-            "FAST": [
-                "BREAKOUT",
-                "PULLBACK",
-                "MOMENTUM",
-                "REVERSAL_EXHAUSTION",
-            ],
-            "MEDIUM": [
-                "BREAKOUT",
-                "PULLBACK",
-                "MOMENTUM",
-                "TREND_FOLLOWING",
-                "REVERSAL_EXHAUSTION",
-            ],
-            "SWING": [
-                "BREAKOUT",
-                "PULLBACK",
-                "MOMENTUM",
-                "TREND_FOLLOWING",
-                "REVERSAL_RECLAIM",
-            ],
+            "FAST": ["BREAKOUT", "PULLBACK", "MOMENTUM", "REVERSAL_EXHAUSTION"],
+            "MEDIUM": ["BREAKOUT", "PULLBACK", "MOMENTUM", "TREND_FOLLOWING", "REVERSAL_EXHAUSTION"],
+            "SWING": ["BREAKOUT", "PULLBACK", "MOMENTUM", "TREND_FOLLOWING", "REVERSAL_RECLAIM"],
         },
         "under_specified_cells": dict(UNDER_SPECIFIED_CELLS),
         "outcome_used_for_selection": False,
