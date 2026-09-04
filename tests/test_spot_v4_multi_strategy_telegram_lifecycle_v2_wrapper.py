@@ -22,11 +22,15 @@ class Response:
         return self._body
 
 
-def row(signal_id="MSP-WRAP"):
+def row(signal_id="MSP-WRAP", *, strategy="CONTINUATION_V4"):
     return {
         "signal_id": signal_id,
-        "strategy_id": "CONTINUATION_V4",
+        "strategy_id": strategy,
+        "strategy_version": "4.0.0-rc1-paper" if strategy == "CONTINUATION_V4" else "1.1.0-paper",
         "symbol": "TESTUSDT",
+        "source_identity": "GEN-1" if strategy == "CONTINUATION_V4" else "DET-1",
+        "generation_id": "GEN-1" if strategy == "CONTINUATION_V4" else None,
+        "detection_id": "DET-1" if strategy != "CONTINUATION_V4" else None,
         "state": "OPEN_PENDING_FILL",
         "decision_at": NOW.isoformat(),
         "entry_reference": 1.0,
@@ -46,6 +50,27 @@ def activate(path, cutover=NOW - timedelta(seconds=1)):
     path.write_text(json.dumps({"cutover_at": cutover.isoformat()}), encoding="utf-8")
 
 
+def canonical_state(path, *, message_id=77, public_id="V4R1-CANONICAL", generation_id="GEN-1"):
+    path.write_text(
+        json.dumps(
+            {
+                "active_messages": {
+                    "slot": {
+                        "family": "HM_SMC_CONFIRMED",
+                        "symbol": "TESTUSDT",
+                        "chat_id": "chat",
+                        "thread_id": 7,
+                        "message_id": message_id,
+                        "message_text": f"🔥 SIAP ENTRY #{public_id}\n\n$TEST/USDT\nLONG — SPOT",
+                        "material": {"v4_generation_id": generation_id},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
 def install_transport(monkeypatch, calls):
     monkeypatch.setattr(w.BASE, "_telegram_route", lambda: (True, "token", "chat", 7))
     counter = {"id": 200}
@@ -60,61 +85,89 @@ def install_transport(monkeypatch, calls):
     monkeypatch.setattr(w.BASE.requests, "post", post)
 
 
+def prepare(tmp_path, monkeypatch, *, with_canonical=True):
+    state_root = tmp_path / "state"
+    state_root.mkdir()
+    store = TelegramSignalLifecycleStore(state_root / "telegram_messages.json")
+    activate(state_root / w.ACTIVATION_FILENAME)
+    canonical = tmp_path / "canonical.json"
+    if with_canonical:
+        canonical_state(canonical)
+    monkeypatch.setenv("SPOT_V4_CANONICAL_TELEGRAM_STATE", str(canonical))
+    return store, canonical
+
+
 def test_wrapper_requires_explicit_activation_manifest(tmp_path, monkeypatch):
     calls = []
     install_transport(monkeypatch, calls)
-    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
+    state_root = tmp_path / "state"
+    state_root.mkdir()
+    store = TelegramSignalLifecycleStore(state_root / "telegram_messages.json")
+    canonical = tmp_path / "canonical.json"
+    canonical_state(canonical)
+    monkeypatch.setenv("SPOT_V4_CANONICAL_TELEGRAM_STATE", str(canonical))
     with pytest.raises(RuntimeError, match="ACTIVATION_MISSING"):
         w._notify(row(), mapping=store, now=NOW)
     assert calls == []
 
 
-def test_wrapper_never_backfills_unmapped_pre_cutover_signal(tmp_path, monkeypatch):
+def test_continuation_adopts_exact_canonical_entry_without_duplicate_send(tmp_path, monkeypatch):
     calls = []
     install_transport(monkeypatch, calls)
-    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
-    activate(tmp_path / w.ACTIVATION_FILENAME, NOW)
-    old = row()
-    old["decision_at"] = (NOW - timedelta(minutes=1)).isoformat()
-    result = w._notify(old, mapping=store, now=NOW)
-    assert result["action"] == "NOOP_PRE_CUTOVER_UNMAPPED_SIGNAL"
+    store, _canonical = prepare(tmp_path, monkeypatch)
+    result = w._notify(row(), mapping=store, now=NOW)
+    mapping = store.get("MSP-WRAP")
+    assert result["action"] == "NOOP_NON_TP_TRANSITION"
+    assert mapping["entry_message_id"] == 77
+    assert mapping["public_signal_id"] == "V4R1-CANONICAL"
+    assert mapping["entry_origin"] == w.CANONICAL_ENTRY_ORIGIN
     assert calls == []
 
 
-def test_wrapper_new_signal_sends_entry_then_fill_is_silent(tmp_path, monkeypatch):
+def test_continuation_waits_when_canonical_entry_not_yet_available(tmp_path, monkeypatch):
     calls = []
     install_transport(monkeypatch, calls)
-    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
-    activate(tmp_path / w.ACTIVATION_FILENAME)
-    created = w._notify(row(), mapping=store, now=NOW)
-    assert created["action"] == "SEND_ENTRY"
-    assert len(calls) == 1
-
-    filled = row()
-    filled["state"] = "OPEN"
-    filled["fill_at"] = NOW.isoformat()
-    filled["fill_price"] = 1.0
-    result = w._notify(filled, mapping=store, now=NOW)
-    assert result["action"] == "NOOP_NON_TP_TRANSITION"
-    assert len(calls) == 1
+    store, _canonical = prepare(tmp_path, monkeypatch, with_canonical=False)
+    result = w._notify(row(), mapping=store, now=NOW)
+    assert result["action"] == "WAIT_CANONICAL_ENTRY_BINDING"
+    assert store.get("MSP-WRAP") is None
+    assert calls == []
 
 
-def test_wrapper_tp_and_invalid_route_to_expected_message_roles(tmp_path, monkeypatch):
+def test_continuation_tp1_creates_update_with_public_signal_id(tmp_path, monkeypatch):
     calls = []
     install_transport(monkeypatch, calls)
-    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
-    activate(tmp_path / w.ACTIVATION_FILENAME)
+    store, _canonical = prepare(tmp_path, monkeypatch)
     w._notify(row(), mapping=store, now=NOW)
-    entry_id = store.get("MSP-WRAP")["entry_message_id"]
 
     tp1 = row()
     tp1["state"] = "TP1_HIT"
     tp1["highest_tp_hit"] = 1
+    tp1["fill_at"] = NOW.isoformat()
     tp1["first_hit_at"]["TP1"] = (NOW + timedelta(minutes=2)).isoformat()
     result = w._notify(tp1, mapping=store, now=NOW + timedelta(minutes=2))
+    mapping = store.get("MSP-WRAP")
     assert result["action"] == "SEND_UPDATE"
+    assert mapping["entry_message_id"] == 77
+    assert mapping["update_message_id"] == 201
+    assert len(calls) == 1
+    assert calls[0][0].endswith("sendMessage")
+    assert calls[0][1]["json"]["text"].startswith("🔥 UPDATE SIGNAL #V4R1-CANONICAL")
+
+
+def test_tp2_edits_only_update_and_invalid_edits_entry_plus_update(tmp_path, monkeypatch):
+    calls = []
+    install_transport(monkeypatch, calls)
+    store, _canonical = prepare(tmp_path, monkeypatch)
+    w._notify(row(), mapping=store, now=NOW)
+
+    tp1 = row()
+    tp1["state"] = "TP1_HIT"
+    tp1["highest_tp_hit"] = 1
+    tp1["fill_at"] = NOW.isoformat()
+    tp1["first_hit_at"]["TP1"] = (NOW + timedelta(minutes=2)).isoformat()
+    w._notify(tp1, mapping=store, now=NOW + timedelta(minutes=2))
     update_id = store.get("MSP-WRAP")["update_message_id"]
-    assert update_id != entry_id
 
     calls.clear()
     tp2 = deepcopy(tp1)
@@ -124,6 +177,7 @@ def test_wrapper_tp_and_invalid_route_to_expected_message_roles(tmp_path, monkey
     result = w._notify(tp2, mapping=store, now=NOW + timedelta(minutes=3))
     assert result["action"] == "EDIT_UPDATE"
     assert [c[1]["json"]["message_id"] for c in calls] == [update_id]
+    assert 77 not in [c[1]["json"]["message_id"] for c in calls]
 
     calls.clear()
     invalid = deepcopy(tp2)
@@ -131,4 +185,57 @@ def test_wrapper_tp_and_invalid_route_to_expected_message_roles(tmp_path, monkey
     invalid["invalid_at"] = (NOW + timedelta(minutes=4)).isoformat()
     result = w._notify(invalid, mapping=store, now=NOW + timedelta(minutes=4))
     assert result["action"] == "INVALID_EDIT_ENTRY"
-    assert [c[1]["json"]["message_id"] for c in calls] == [entry_id, update_id]
+    assert [c[1]["json"]["message_id"] for c in calls] == [77, update_id]
+    assert "#V4R1-CANONICAL" in calls[0][1]["json"]["text"]
+    assert "❌ INVALID / CLOSED" in calls[0][1]["json"]["text"]
+
+
+def test_invalid_before_tp1_edits_canonical_entry_only(tmp_path, monkeypatch):
+    calls = []
+    install_transport(monkeypatch, calls)
+    store, _canonical = prepare(tmp_path, monkeypatch)
+    w._notify(row(), mapping=store, now=NOW)
+    invalid = row()
+    invalid["state"] = "INVALID"
+    invalid["invalid_at"] = (NOW + timedelta(minutes=1)).isoformat()
+    result = w._notify(invalid, mapping=store, now=NOW + timedelta(minutes=1))
+    assert result["action"] == "INVALID_EDIT_ENTRY"
+    assert result["update_message_id"] is None
+    assert [c[1]["json"]["message_id"] for c in calls] == [77]
+
+
+def test_canonical_entry_binding_drift_fails_closed(tmp_path, monkeypatch):
+    calls = []
+    install_transport(monkeypatch, calls)
+    store, canonical = prepare(tmp_path, monkeypatch)
+    w._notify(row(), mapping=store, now=NOW)
+    canonical_state(canonical, message_id=88, public_id="V4R1-OTHER")
+    with pytest.raises(RuntimeError, match="CANONICAL_ENTRY_BINDING_DRIFT"):
+        w._notify(row(), mapping=store, now=NOW)
+    assert calls == []
+
+
+def test_macro_post_cutover_sends_own_entry_and_pre_cutover_does_not(tmp_path, monkeypatch):
+    calls = []
+    install_transport(monkeypatch, calls)
+    store, _canonical = prepare(tmp_path, monkeypatch, with_canonical=False)
+    macro = row("MSP-MACRO", strategy="MACRO_SCALP_V1")
+    result = w._notify(macro, mapping=store, now=NOW)
+    assert result["action"] == "SEND_ENTRY"
+    assert len(calls) == 1
+
+    state_root = tmp_path / "old-state"
+    state_root.mkdir()
+    old_store = TelegramSignalLifecycleStore(state_root / "telegram_messages.json")
+    activate(state_root / w.ACTIVATION_FILENAME, NOW)
+    old = row("MSP-MACRO-OLD", strategy="MACRO_SCALP_V1")
+    old["decision_at"] = (NOW - timedelta(minutes=1)).isoformat()
+    calls.clear()
+    result = w._notify(old, mapping=old_store, now=NOW)
+    assert result["action"] == "NOOP_PRE_CUTOVER_UNMAPPED_SIGNAL"
+    assert calls == []
+
+
+def test_canonical_public_signal_parser_is_strict():
+    assert w._public_signal_id("🔥 SIAP ENTRY #V4R1-abc\n") == "V4R1-abc"
+    assert w._public_signal_id("random text") is None
