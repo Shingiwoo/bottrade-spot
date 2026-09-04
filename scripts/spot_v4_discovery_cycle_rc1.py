@@ -16,6 +16,8 @@ from datetime import UTC, datetime, timedelta
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 from typing import Any, Callable, Mapping
 
@@ -26,6 +28,14 @@ PAPER_OWNER = True
 LIVE_ORDER_CHANGE = "NO"
 DISCOVERY_POLICY = "V4_NATIVE_FRESH_STATE_INHERITED_VALIDATED_DISCOVERY"
 LEGACY_RUNTIME_FRAGMENT = "/home/coin_screener_v3_3_35_package"
+# Discovery run directories are diagnostic cycle artifacts, not canonical
+# paper/research evidence. Keep a six-hour operational window while always
+# retaining at least the newest 24 valid runs (roughly six hours at 15m cadence).
+DISCOVERY_RUN_RETENTION_MODEL = "SPOT_V4_DISCOVERY_RUN_RETENTION_V1"
+DISCOVERY_RUN_RETENTION_HOURS = 6
+DISCOVERY_RUN_RETENTION_MIN_RUNS = 24
+DISCOVERY_RUN_NAME_RE = re.compile(r"^run_([0-9]{8}T[0-9]{6}Z)$")
+RETENTION_ERROR_LIMIT = 8
 # POSIX shells maintain `_` as transient command bookkeeping (typically the
 # last command path). It is not an application configuration dependency and may
 # legitimately point at the old interpreter while tests/deploy commands are
@@ -84,6 +94,117 @@ def legacy_runtime_env_keys(env: Mapping[str, Any]) -> list[str]:
         if str(key) not in INERT_PARENT_ENV_KEYS
         and LEGACY_RUNTIME_FRAGMENT in str(value or "")
     )
+
+
+def parse_discovery_run_timestamp(name: str) -> datetime | None:
+    """Parse only canonical ``run_YYYYMMDDTHHMMSSZ`` directory names."""
+    match = DISCOVERY_RUN_NAME_RE.fullmatch(str(name))
+    if not match:
+        return None
+    try:
+        return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _valid_discovery_run_dirs(discovery_dir: Path) -> tuple[list[tuple[datetime, Path]], list[str]]:
+    """Enumerate bounded deletion candidates without following symlink dirs."""
+    runs: list[tuple[datetime, Path]] = []
+    errors: list[str] = []
+    try:
+        children = list(discovery_dir.iterdir()) if discovery_dir.is_dir() else []
+    except OSError as exc:
+        return [], [f"ENUMERATION:{type(exc).__name__}"]
+
+    for child in children:
+        try:
+            if child.is_symlink() or not child.is_dir():
+                continue
+            timestamp = parse_discovery_run_timestamp(child.name)
+            if timestamp is None:
+                continue
+            runs.append((timestamp, child))
+        except OSError as exc:
+            if len(errors) < RETENTION_ERROR_LIMIT:
+                errors.append(f"ENTRY:{child.name}:{type(exc).__name__}")
+    runs.sort(key=lambda item: (item[0], item[1].name))
+    return runs, errors
+
+
+def apply_discovery_run_retention(
+    discovery_dir: Path,
+    *,
+    retention_now: datetime | None = None,
+) -> dict[str, Any]:
+    """Prune old diagnostic run directories with a time window plus floor.
+
+    A run is removable only when BOTH are true:
+      1. its timestamp is older than ``DISCOVERY_RUN_RETENTION_HOURS``; and
+      2. it is not among the newest ``DISCOVERY_RUN_RETENTION_MIN_RUNS``.
+
+    This function never scans outside ``discovery_dir`` and ignores anything
+    that is not a canonical run directory. Canonical paper/research/state
+    evidence therefore remains outside its deletion scope.
+    """
+    now = retention_now or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    else:
+        now = now.astimezone(UTC)
+
+    valid_runs, errors = _valid_discovery_run_dirs(discovery_dir)
+    cutoff = now - timedelta(hours=DISCOVERY_RUN_RETENTION_HOURS)
+    protected = {
+        path
+        for _, path in valid_runs[-DISCOVERY_RUN_RETENTION_MIN_RUNS:]
+    }
+    candidates = [
+        path for timestamp, path in valid_runs
+        if timestamp < cutoff and path not in protected
+    ]
+
+    deleted = 0
+    delete_errors: list[str] = []
+    root = discovery_dir.resolve()
+    for candidate in candidates:
+        try:
+            if candidate.is_symlink():
+                raise RuntimeError("SYMLINK_BLOCKED")
+            if candidate.parent.resolve() != root:
+                raise RuntimeError("PARENT_GUARD")
+            if parse_discovery_run_timestamp(candidate.name) is None:
+                raise RuntimeError("NAME_GUARD")
+            shutil.rmtree(candidate)
+            deleted += 1
+        except Exception as exc:
+            if len(delete_errors) < RETENTION_ERROR_LIMIT:
+                delete_errors.append(f"DELETE:{candidate.name}:{type(exc).__name__}")
+
+    all_errors = (errors + delete_errors)[:RETENTION_ERROR_LIMIT]
+    valid_after, after_errors = _valid_discovery_run_dirs(discovery_dir)
+    for error in after_errors:
+        if len(all_errors) < RETENTION_ERROR_LIMIT:
+            all_errors.append(error)
+
+    if all_errors:
+        retention_status = "PARTIAL_ERROR"
+    elif candidates:
+        retention_status = "PASS_PRUNED"
+    else:
+        retention_status = "PASS_NOOP"
+
+    return {
+        "retention_model": DISCOVERY_RUN_RETENTION_MODEL,
+        "retention_status": retention_status,
+        "retention_hours": DISCOVERY_RUN_RETENTION_HOURS,
+        "retention_min_runs": DISCOVERY_RUN_RETENTION_MIN_RUNS,
+        "retention_valid_run_count_before": len(valid_runs),
+        "retention_candidate_count": len(candidates),
+        "retention_deleted_count": deleted,
+        "retention_delete_failed_count": max(0, len(candidates) - deleted),
+        "retention_retained_count": len(valid_after),
+        "retention_errors": all_errors,
+    }
 
 
 def run_cycle(
@@ -172,6 +293,7 @@ def run_cycle(
     child_rc = int(getattr(completed, "returncode", 1))
     legacy_ready = output_dir / "hasil_ready_signal_v3_3.json"
     legacy_ready_count = count_ready(legacy_ready)
+    retention = apply_discovery_run_retention(discovery_dir, retention_now=completed_at)
 
     row = {
         "model": MODEL,
@@ -190,6 +312,7 @@ def run_cycle(
         "legacy_ready_diagnostic_count": legacy_ready_count,
         "legacy_ready_used_by_v4": False,
         "legacy_runtime_env_dependency": False,
+        **retention,
     }
     append_jsonl(state_dir / "discovery_runs.jsonl", row)
 
@@ -216,6 +339,9 @@ def run_cycle(
             "legacy_ready_used_by_v4": False,
             "v3335_env_path_dependency": False,
             "live_order_change": LIVE_ORDER_CHANGE,
+            "retention_model": retention["retention_model"],
+            "retention_hours": retention["retention_hours"],
+            "retention_min_runs": retention["retention_min_runs"],
         })
     return (0 if child_rc == 0 else 2), status
 
@@ -229,6 +355,15 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print(f"PYTHON_SYMLINK_PRESERVED={str(bool(status.get('python_symlink_preserved'))).upper()}")
     print(f"TRACKER={status.get('tracker')}")
     print(f"LEGACY_READY_DIAGNOSTIC_COUNT={status.get('legacy_ready_diagnostic_count', 0)}")
+    print(f"RETENTION_MODEL={status.get('retention_model')}")
+    print(f"RETENTION_STATUS={status.get('retention_status')}")
+    print(f"RETENTION_HOURS={status.get('retention_hours')}")
+    print(f"RETENTION_MIN_RUNS={status.get('retention_min_runs')}")
+    print(f"RETENTION_VALID_RUN_COUNT_BEFORE={status.get('retention_valid_run_count_before', 0)}")
+    print(f"RETENTION_CANDIDATE_COUNT={status.get('retention_candidate_count', 0)}")
+    print(f"RETENTION_DELETED_COUNT={status.get('retention_deleted_count', 0)}")
+    print(f"RETENTION_DELETE_FAILED_COUNT={status.get('retention_delete_failed_count', 0)}")
+    print(f"RETENTION_RETAINED_COUNT={status.get('retention_retained_count', 0)}")
     print("LEGACY_READY_USED_BY_V4=FALSE")
     print("V3335_RUNTIME_STATE_BOOTSTRAPPED=FALSE")
     print("V3335_FORWARD_TRACKER_CONSUMED=FALSE")
