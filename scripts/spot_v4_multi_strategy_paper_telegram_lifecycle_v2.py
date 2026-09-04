@@ -5,8 +5,12 @@ from __future__ import annotations
 
 The base producer/settlement engine remains authoritative. This wrapper changes
 only Telegram delivery semantics to the approved two-message contract:
-Signal Entry + mutable Update Signal, with INVALID as the only event allowed to
-edit Signal Entry.
+- Continuation V4 adopts the exact canonical SIAP ENTRY message already sent by
+  the existing V4 Telegram presentation owner, preventing duplicate Entry;
+- TP1 creates Update Signal; TP2..TP10 edit only Update Signal;
+- INVALID is the only lifecycle event allowed to edit Signal Entry;
+- Macro Scalp may send its own Entry when admitted because it has no separate
+  canonical READY Telegram owner.
 """
 
 from datetime import UTC, datetime
@@ -14,6 +18,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any, Mapping
 
@@ -24,6 +29,9 @@ DEFAULT_STATE_ROOT = Path(
 )
 ACTIVATION_FILENAME = "telegram_lifecycle_v2_activation.json"
 RUNTIME_PATCH = "SPOT_V4_TELEGRAM_INVALID_EDIT_ENTRY_V1"
+CANONICAL_ENTRY_ORIGIN = "SPOT_V4_CANONICAL_TELEGRAM_PRESENTATION"
+READY_FAMILY = "HM_SMC_CONFIRMED"
+_SIGNAL_ID_RE = re.compile(r"(?:SIAP ENTRY|SPOT READY)\s+#([^\s]+)", re.IGNORECASE)
 
 
 def _load(path: Path, name: str):
@@ -46,7 +54,6 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (  # noqa: E402
 )
 
 
-_ORIGINAL_TELEGRAM_STORE = BASE.TelegramMessageStore
 BASE.TelegramMessageStore = TelegramSignalLifecycleStore
 
 
@@ -68,6 +75,115 @@ def _load_activation(mapping: TelegramSignalLifecycleStore) -> datetime:
     return parsed
 
 
+def _canonical_state_path(mapping: TelegramSignalLifecycleStore) -> Path:
+    explicit = str(os.environ.get("SPOT_V4_CANONICAL_TELEGRAM_STATE") or "").strip()
+    if explicit:
+        return Path(explicit)
+    # state_root/telegram_messages.json -> runtime/research/state_root -> runtime
+    try:
+        runtime_root = Path(mapping.path).parents[2]
+    except IndexError as exc:
+        raise RuntimeError("CANONICAL_TELEGRAM_RUNTIME_ROOT_UNRESOLVED") from exc
+    return runtime_root / "paper" / "telegram_delivery_v4.json"
+
+
+def _json(path: Path, default: Any) -> Any:
+    if not path.is_file():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def _public_signal_id(message_text: Any) -> str | None:
+    match = _SIGNAL_ID_RE.search(str(message_text or ""))
+    return match.group(1).strip() if match else None
+
+
+def _canonical_entry_for_continuation(
+    signal: Mapping[str, Any],
+    *,
+    mapping: TelegramSignalLifecycleStore,
+) -> dict[str, Any] | None:
+    if str(signal.get("strategy_id") or "").upper() != "CONTINUATION_V4":
+        return None
+    generation_id = str(signal.get("generation_id") or signal.get("source_identity") or "")
+    symbol = str(signal.get("symbol") or "").upper()
+    if not generation_id or not symbol:
+        raise RuntimeError("CONTINUATION_CANONICAL_ENTRY_IDENTITY_INCOMPLETE")
+
+    state = _json(_canonical_state_path(mapping), {})
+    active = state.get("active_messages") if isinstance(state, Mapping) else None
+    if not isinstance(active, Mapping):
+        return None
+
+    matches: list[dict[str, Any]] = []
+    for value in active.values():
+        if not isinstance(value, Mapping):
+            continue
+        family = str(value.get("family") or "").upper()
+        row_symbol = str(value.get("symbol") or "").upper()
+        material = value.get("material") if isinstance(value.get("material"), Mapping) else {}
+        material_generation = str(material.get("v4_generation_id") or "")
+        message_id = value.get("message_id")
+        if (
+            family == READY_FAMILY
+            and row_symbol == symbol
+            and material_generation == generation_id
+            and message_id is not None
+        ):
+            matches.append(dict(value))
+
+    if len(matches) > 1:
+        raise RuntimeError("CANONICAL_ENTRY_MAPPING_AMBIGUOUS")
+    if not matches:
+        return None
+    row = matches[0]
+    public_id = _public_signal_id(row.get("message_text"))
+    if public_id is None:
+        raise RuntimeError("CANONICAL_PUBLIC_SIGNAL_ID_MISSING")
+    return {
+        "chat_id": str(row.get("chat_id") or ""),
+        "thread_id": int(row["thread_id"]) if row.get("thread_id") is not None else None,
+        "message_id": int(row["message_id"]),
+        "public_signal_id": public_id,
+        "generation_id": generation_id,
+        "symbol": symbol,
+    }
+
+
+def _ensure_continuation_entry_mapping(
+    signal: Mapping[str, Any],
+    *,
+    mapping: TelegramSignalLifecycleStore,
+) -> dict[str, Any] | None:
+    if str(signal.get("strategy_id") or "").upper() != "CONTINUATION_V4":
+        return mapping.get(str(signal.get("signal_id") or ""))
+    signal_id = str(signal.get("signal_id") or "")
+    existing = mapping.get(signal_id)
+    canonical = _canonical_entry_for_continuation(signal, mapping=mapping)
+    if canonical is None:
+        return existing
+    if existing and existing.get("entry_message_id") is not None:
+        if int(existing["entry_message_id"]) != int(canonical["message_id"]):
+            raise RuntimeError("CANONICAL_ENTRY_BINDING_DRIFT")
+        if (
+            existing.get("public_signal_id")
+            and str(existing["public_signal_id"]) != str(canonical["public_signal_id"])
+        ):
+            raise RuntimeError("CANONICAL_PUBLIC_SIGNAL_ID_DRIFT")
+        return existing
+    return mapping.adopt_entry(
+        signal_id=signal_id,
+        chat_id=canonical["chat_id"],
+        message_id=canonical["message_id"],
+        thread_id=canonical["thread_id"],
+        public_signal_id=canonical["public_signal_id"],
+        origin=CANONICAL_ENTRY_ORIGIN,
+    )
+
+
 def _notify(
     signal: Mapping[str, Any],
     *,
@@ -81,13 +197,26 @@ def _notify(
         return {"status": "ROUTE_NOT_CONFIGURED", "telegram_contract": CONTRACT}
 
     cutover = _load_activation(mapping)
+    strategy = str(signal.get("strategy_id") or "").upper()
     signal_id = str(signal.get("signal_id") or "")
-    existing = mapping.get(signal_id)
+    existing = _ensure_continuation_entry_mapping(signal, mapping=mapping)
     decision_at = BASE.parse_timestamp(signal.get("decision_at"))
+
+    if strategy == "CONTINUATION_V4" and (
+        existing is None or existing.get("entry_message_id") is None
+    ):
+        # Canonical V4 is the sole Entry sender for Continuation. Never send a
+        # duplicate from this lifecycle if its exact canonical message has not
+        # appeared yet; future lifecycle transitions retry exact adoption.
+        return {
+            "status": "PASS",
+            "action": "WAIT_CANONICAL_ENTRY_BINDING",
+            "telegram_contract": CONTRACT,
+        }
+
     if existing is None:
-        # Never backfill Telegram notifications for signals admitted before this
-        # presentation-only cutover. Existing exact mappings remain eligible for
-        # future TP/INVALID edits.
+        # Macro Scalp (or another future admitted strategy without a separate
+        # canonical Entry owner) may send Entry only for post-cutover signals.
         if decision_at is None or decision_at < cutover:
             return {
                 "status": "PASS",
@@ -103,7 +232,6 @@ def _notify(
         elif state == "TARGETS_REACHED" or (state.startswith("TP") and state.endswith("_HIT")):
             previous_signal = {"highest_tp_hit": max(0, highest - 1)}
         else:
-            # Fill-only / non-TP transitions are silent; Entry stays immutable.
             previous_signal = {"highest_tp_hit": highest}
 
     result = dispatch_signal_lifecycle(
@@ -129,7 +257,6 @@ BASE._notify = _notify
 
 
 def main() -> int:
-    # Base argparse/default state paths are preserved exactly.
     return int(BASE.main())
 
 
