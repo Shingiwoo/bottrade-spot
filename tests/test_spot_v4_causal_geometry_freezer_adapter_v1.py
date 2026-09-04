@@ -61,7 +61,7 @@ def _frames(cutoff: datetime) -> dict[str, pd.DataFrame]:
     def frame(minutes: int) -> pd.DataFrame:
         close_time = pd.Timestamp(cutoff - timedelta(minutes=minutes))
         return pd.DataFrame([{
-            "open_time": close_time - pd.Timedelta(minutes=minutes), "close_time": close_time,
+            "open_time": close_time - pd.Timedelta(int(minutes), unit="min"), "close_time": close_time,
             "open": 99.0, "high": 102.0, "low": 96.0, "close": 100.0,
             "volume": 1000.0, "quote_volume": 100000.0,
         }])
