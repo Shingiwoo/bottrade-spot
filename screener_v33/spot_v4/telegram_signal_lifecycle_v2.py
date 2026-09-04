@@ -3,14 +3,14 @@ from __future__ import annotations
 """Two-message Telegram lifecycle for admitted Spot V4 paper signals.
 
 Contract:
-- one immutable Signal Entry message per signal_id during normal TP lifecycle;
+- one Signal Entry message per signal_id/public signal identity;
+- Signal Entry is immutable during normal fill/TP lifecycle;
 - TP1 creates one Update Signal message;
 - TP2..TP10 edit only that Update Signal message;
 - INVALID is the sole lifecycle event allowed to edit Signal Entry;
-- when an Update Signal already exists, INVALID closes it too so no stale runner
+- when Update Signal already exists, INVALID closes it too so no stale runner
   status remains;
-- INVALID never falls back to editing/sending an arbitrary message when the
-  original entry_message_id is unknown.
+- exact message identity is mandatory; INVALID never guesses by symbol/latest.
 
 This module is presentation/delivery only. It does not mutate strategy,
 qualification, frozen targets, paper settlement, or live-order eligibility.
@@ -89,9 +89,27 @@ def _targets(signal: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return [row for row in rows[:MAX_TARGETS] if isinstance(row, Mapping)]
 
 
+def _display_signal_id(signal: Mapping[str, Any]) -> str:
+    return str(
+        signal.get("telegram_display_signal_id")
+        or signal.get("public_signal_id")
+        or signal.get("signal_id")
+        or "-"
+    )
+
+
+def _with_public_identity(
+    signal: Mapping[str, Any], mapping: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    row = dict(signal)
+    if isinstance(mapping, Mapping) and mapping.get("public_signal_id"):
+        row["telegram_display_signal_id"] = str(mapping["public_signal_id"])
+    return row
+
+
 def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     """Render the canonical entry message; INVALID may render a terminal edit."""
-    signal_id = str(signal.get("signal_id") or "-")
+    signal_id = _display_signal_id(signal)
     symbol = _display_symbol(signal.get("symbol"))
     strategy = str(signal.get("strategy_id") or "UNKNOWN")
     invalidated = str(signal.get("state") or "").upper() == "INVALID"
@@ -127,7 +145,7 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
 
 
 def format_signal_update(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
-    signal_id = str(signal.get("signal_id") or "-")
+    signal_id = _display_signal_id(signal)
     symbol = _display_symbol(signal.get("symbol"))
     strategy = str(signal.get("strategy_id") or "UNKNOWN")
     include_date = _include_date(signal, rendered_at)
@@ -171,7 +189,7 @@ def format_signal_update(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
 
 
 class TelegramSignalLifecycleStore:
-    """Stable signal_id -> entry/update Telegram message mapping."""
+    """Stable internal signal_id -> Entry/Update Telegram message mapping."""
 
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -185,8 +203,8 @@ class TelegramSignalLifecycleStore:
             if not isinstance(value, Mapping):
                 continue
             item = dict(value)
-            # Backward-compatible migration from V1 one-message mapping. The
-            # legacy message is an entry message only; never infer update ID.
+            # Backward-compatible V1 migration: the former one-message mapping
+            # is treated only as the exact Entry message for the same signal.
             if item.get("entry_message_id") is None and item.get("message_id") is not None:
                 item["entry_message_id"] = item.get("message_id")
                 item["migration_source"] = "V1_MESSAGE_ID_AS_ENTRY_MESSAGE_ID"
@@ -206,6 +224,8 @@ class TelegramSignalLifecycleStore:
         chat_id: str,
         message_id: int,
         thread_id: int | None,
+        public_signal_id: str | None = None,
+        origin: str | None = None,
     ) -> dict[str, Any]:
         if role not in {"entry", "update"}:
             raise ValueError("TELEGRAM_MESSAGE_ROLE_INVALID")
@@ -218,6 +238,9 @@ class TelegramSignalLifecycleStore:
         existing_id = _int(value.get(role_key))
         if existing_id is not None and existing_id != parsed_message_id:
             raise RuntimeError(f"TELEGRAM_{role.upper()}_MESSAGE_ID_REPLACEMENT_FORBIDDEN")
+        existing_public = str(value.get("public_signal_id") or "")
+        if public_signal_id and existing_public and existing_public != str(public_signal_id):
+            raise RuntimeError("TELEGRAM_PUBLIC_SIGNAL_ID_REPLACEMENT_FORBIDDEN")
         value.update(
             {
                 "schema_version": SCHEMA_VERSION,
@@ -232,6 +255,10 @@ class TelegramSignalLifecycleStore:
                 role_key: parsed_message_id,
             }
         )
+        if public_signal_id:
+            value["public_signal_id"] = str(public_signal_id)
+        if origin:
+            value[f"{role}_origin"] = str(origin)
         mapping[str(signal_id)] = value
         _atomic_json(self.path, mapping)
         return dict(value)
@@ -241,6 +268,25 @@ class TelegramSignalLifecycleStore:
 
     def put_update(self, **kwargs: Any) -> dict[str, Any]:
         return self._put_role(role="update", **kwargs)
+
+    def adopt_entry(
+        self,
+        *,
+        signal_id: str,
+        chat_id: str,
+        message_id: int,
+        thread_id: int | None,
+        public_signal_id: str | None,
+        origin: str,
+    ) -> dict[str, Any]:
+        return self.put_entry(
+            signal_id=signal_id,
+            chat_id=chat_id,
+            message_id=message_id,
+            thread_id=thread_id,
+            public_signal_id=public_signal_id,
+            origin=origin,
+        )
 
 
 def _telegram_body(response: Any) -> dict[str, Any]:
@@ -327,20 +373,22 @@ def dispatch_signal_lifecycle(
     if not signal_id:
         raise ValueError("TELEGRAM_SIGNAL_ID_MISSING")
     mapping = mapping_store.get(signal_id)
+    display_signal = _with_public_identity(signal, mapping)
 
-    # New admitted signal: one Entry notification. Existing mapping means the
-    # send already succeeded in an earlier cycle/restart and must be deduped.
+    # Initial admitted signal. Existing exact mapping means another canonical
+    # owner already sent Entry or this dispatcher sent it in an earlier cycle.
     if previous_signal is None:
         if mapping and _int(mapping.get("entry_message_id")) is not None:
             return {
                 "action": "DEDUPLICATED_ENTRY",
                 "entry_message_id": _int(mapping.get("entry_message_id")),
+                "public_signal_id": mapping.get("public_signal_id"),
             }
         message_id = _send(
             token=token,
             chat_id=chat_id,
             thread_id=thread_id,
-            text=format_signal_entry(signal, rendered_at=rendered_at),
+            text=format_signal_entry(display_signal, rendered_at=rendered_at),
             post=post,
         )
         mapping_store.put_entry(
@@ -348,18 +396,23 @@ def dispatch_signal_lifecycle(
             chat_id=chat_id,
             message_id=message_id,
             thread_id=thread_id,
+            public_signal_id=_display_signal_id(display_signal),
+            origin="MULTI_STRATEGY_LIFECYCLE_V2",
         )
-        return {"action": "SEND_ENTRY", "entry_message_id": message_id}
+        return {
+            "action": "SEND_ENTRY",
+            "entry_message_id": message_id,
+            "public_signal_id": _display_signal_id(display_signal),
+        }
 
     state = str(signal.get("state") or "").upper()
     previous_highest = int(previous_signal.get("highest_tp_hit") or 0)
     highest = int(signal.get("highest_tp_hit") or 0)
     mapping = mapping_store.get(signal_id)
+    display_signal = _with_public_identity(signal, mapping)
 
     if state == "INVALID":
         if not mapping or _int(mapping.get("entry_message_id")) is None:
-            # Never guess by symbol/latest message. This is intentionally
-            # fail-closed because INVALID must edit the exact original Entry.
             raise RuntimeError("ENTRY_MESSAGE_ID_MISSING_FOR_INVALID")
         actions: list[dict[str, Any]] = []
         actions.append(
@@ -369,7 +422,7 @@ def dispatch_signal_lifecycle(
                     token=token,
                     chat_id=str(mapping.get("chat_id") or chat_id),
                     message_id=int(mapping["entry_message_id"]),
-                    text=format_signal_entry(signal, rendered_at=rendered_at),
+                    text=format_signal_entry(display_signal, rendered_at=rendered_at),
                     post=post,
                 ),
             }
@@ -383,7 +436,7 @@ def dispatch_signal_lifecycle(
                         token=token,
                         chat_id=str(mapping.get("chat_id") or chat_id),
                         message_id=update_id,
-                        text=format_signal_update(signal, rendered_at=rendered_at),
+                        text=format_signal_update(display_signal, rendered_at=rendered_at),
                         post=post,
                     ),
                 }
@@ -392,6 +445,7 @@ def dispatch_signal_lifecycle(
             "action": "INVALID_EDIT_ENTRY",
             "entry_message_id": int(mapping["entry_message_id"]),
             "update_message_id": update_id,
+            "public_signal_id": mapping.get("public_signal_id"),
             "actions": actions,
         }
 
@@ -402,7 +456,7 @@ def dispatch_signal_lifecycle(
     if not mapping or _int(mapping.get("entry_message_id")) is None:
         raise RuntimeError("ENTRY_MESSAGE_ID_MISSING_FOR_TP_UPDATE")
 
-    update_text = format_signal_update(signal, rendered_at=rendered_at)
+    update_text = format_signal_update(display_signal, rendered_at=rendered_at)
     update_id = _int(mapping.get("update_message_id"))
     if update_id is None:
         update_id = _send(
@@ -425,11 +479,18 @@ def dispatch_signal_lifecycle(
                 if mapping.get("thread_id") is not None
                 else thread_id
             ),
+            public_signal_id=(
+                str(mapping.get("public_signal_id"))
+                if mapping.get("public_signal_id")
+                else None
+            ),
+            origin="MULTI_STRATEGY_LIFECYCLE_V2",
         )
         return {
             "action": "SEND_UPDATE",
             "entry_message_id": int(mapping["entry_message_id"]),
             "update_message_id": update_id,
+            "public_signal_id": mapping.get("public_signal_id"),
         }
 
     edited = _edit(
@@ -443,6 +504,7 @@ def dispatch_signal_lifecycle(
         "action": "EDIT_UPDATE",
         "entry_message_id": int(mapping["entry_message_id"]),
         "update_message_id": update_id,
+        "public_signal_id": mapping.get("public_signal_id"),
         **edited,
     }
 
