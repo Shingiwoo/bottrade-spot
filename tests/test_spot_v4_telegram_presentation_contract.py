@@ -79,10 +79,37 @@ def test_v4_ready_uses_siap_entry_contract_and_not_rc1_debug_template():
     assert "Entry: 0.0299 – 0.0301" in rendered.text
     assert "Invalid / SL: 0.029" in rendered.text
     assert "TP1: 0.0322" in rendered.text
+    assert "Trigger TF: 15m" in rendered.text
+    assert "Trigger: V4_CONTINUATION_ACCEPTANCE" in rendered.text
+    assert "Trigger closed: 2026-08-13 15:25:00.000 WIB" in rendered.text
+    assert "+00:00" not in rendered.text
     assert "Status: ✅ READY" in rendered.text
     assert "Mode: PAPER TRADE" in rendered.text
     assert "V4 RC1 PAPER READY" not in rendered.text
     assert "paper signal owner aktif" not in rendered.text
+
+
+def test_trigger_closed_crosses_calendar_date_in_wib_without_mutating_source_semantics():
+    event = {
+        "state": "V4_SHADOW_READY",
+        "symbol": "TUTUSDT",
+        "generation_id": "GEN-4",
+        "trigger_at": "2026-09-04T20:49:59.999000+00:00",
+        "entry_reference": 0.03000,
+        "entry_zone": [0.0299, 0.0301],
+        "invalid_below": 0.0290,
+        "tp1": 0.0322,
+        "targets": [{"price": 0.0322}],
+        "blockers": [],
+    }
+    rendered = p.build_presentation_event(
+        event,
+        observations={"TUTUSDT": observation()},
+        signal_id_factory=lambda symbol, generation, ready: "V4R1-WIBTEST",
+    )
+    assert event["trigger_at"] == "2026-09-04T20:49:59.999000+00:00"
+    assert "Trigger closed: 2026-09-05 03:49:59.999 WIB" in rendered.text
+    assert "+00:00" not in rendered.text
 
 
 def test_contract_constants_are_the_previously_approved_versions():
@@ -90,6 +117,7 @@ def test_contract_constants_are_the_previously_approved_versions():
     assert p.PRESENTATION_VERSION == "HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
     assert p.STRICT_FIREWALL_VERSION == "HM_TELEGRAM_STRICT_SIMPLE_V5_R1"
     assert p.PRESENTATION_CONTRACT == "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1"
+    assert p.TELEGRAM_TIMEZONE == "Asia/Jakarta"
 
 
 def test_delivery_state_is_runtime_local_and_uses_canonical_upsert(tmp_path, monkeypatch):

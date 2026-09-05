@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+import json
+
+import scripts.spot_v4_multi_strategy_paper_telegram_lifecycle_v2 as w
+
+NOW = datetime(2026, 9, 5, 4, 0, tzinfo=UTC)
+
+
+class FakeStore:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def all(self):
+        return [dict(row) for row in self.rows]
+
+
+def _signal(*, decision_at, state="INVALID"):
+    return {
+        "signal_id": "MSP-RETRY",
+        "strategy_id": "MACRO_SCALP_V1",
+        "symbol": "TESTUSDT",
+        "decision_at": decision_at.isoformat(),
+        "state": state,
+        "highest_tp_hit": 0,
+        "invalid_at": NOW.isoformat() if state == "INVALID" else None,
+    }
+
+
+def _activate(root, cutover):
+    root.mkdir(parents=True, exist_ok=True)
+    (root / w.ACTIVATION_FILENAME).write_text(
+        json.dumps({"cutover_at": cutover.isoformat()}),
+        encoding="utf-8",
+    )
+
+
+def test_unmapped_terminal_before_cutover_is_historical_skip_not_error(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    cutover = NOW - timedelta(hours=1)
+    _activate(root, cutover)
+    rows = [_signal(decision_at=cutover - timedelta(minutes=1))]
+    monkeypatch.setattr(w.BASE, "SignalStore", lambda state_root: FakeStore(rows))
+
+    result = w._retry_pending_delivery(state_root=root, now=NOW)
+
+    assert result["pre_cutover_skipped"] == 1
+    assert result["unmapped_terminal"] == 0
+    assert result["error_count"] == 0
+
+
+def test_unmapped_terminal_after_cutover_is_observable_error(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    cutover = NOW - timedelta(hours=1)
+    _activate(root, cutover)
+    rows = [_signal(decision_at=cutover + timedelta(minutes=1))]
+    monkeypatch.setattr(w.BASE, "SignalStore", lambda state_root: FakeStore(rows))
+
+    result = w._retry_pending_delivery(state_root=root, now=NOW)
+
+    assert result["pre_cutover_skipped"] == 0
+    assert result["unmapped_terminal"] == 1
+    assert result["error_count"] == 1
+    assert result["errors"][0]["error"] == "UNMAPPED_TERMINAL_DELIVERY"
+
+
+def test_unmapped_invalid_is_considered_for_retry_classification():
+    assert w._delivery_needs_retry(_signal(decision_at=NOW), None) is True
+
+
+def test_compact_output_overrides_v1_same_message_semantics(monkeypatch, capsys):
+    monkeypatch.setattr(w, "ORIGINAL_PRINT_COMPACT", lambda summary: print("BASE_COMPACT"))
+    w.print_compact_v2({
+        "telegram_signal_lifecycle_v2": {
+            "delivery_retry": {"error_count": 0},
+        }
+    })
+    text = capsys.readouterr().out
+    assert "TELEGRAM_EDIT_SAME_MESSAGE=NO" in text
+    assert "TELEGRAM_TWO_MESSAGE_LIFECYCLE=YES" in text
+    assert "TELEGRAM_TIMESTAMP_TIMEZONE=Asia/Jakarta" in text
+    assert "LOG_TIMEZONE_CHANGED=NO" in text

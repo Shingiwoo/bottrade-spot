@@ -11,10 +11,12 @@ risk/room/SMC/anti-chase threshold, or enable exchange orders.
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 import math
 import os
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
+from zoneinfo import ZoneInfo
 
 from screener_v33 import high_mover_telegram as hm
 
@@ -22,6 +24,8 @@ PRESENTATION_VERSION = "HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
 STRICT_FIREWALL_VERSION = "HM_TELEGRAM_STRICT_SIMPLE_V5_R1"
 PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1"
 RUNTIME_PRESENTATION_PATCH = "SPOT_V4_RC1_TELEGRAM_CONTRACT_HOTFIX_V1"
+TELEGRAM_TIMEZONE = "Asia/Jakarta"
+WIB = ZoneInfo(TELEGRAM_TIMEZONE)
 
 EARLY_FAMILY = "HM_EARLY_WATCH"
 READY_FAMILY = "HM_SMC_CONFIRMED"
@@ -69,6 +73,29 @@ def _fnum(value: Any) -> Optional[float]:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _telegram_wib_timestamp(value: Any) -> str | None:
+    """Render user-facing Telegram timestamps in WIB without mutating source data."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        stamp = value
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            stamp = datetime.fromisoformat(text)
+        except ValueError:
+            return str(value)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    local = stamp.astimezone(WIB)
+    rendered = local.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    return f"{rendered} WIB"
 
 
 def _runtime_tracker(runtime_root: Path) -> Path:
@@ -168,7 +195,7 @@ def _record_for(event: Mapping[str, Any], observation: Mapping[str, Any]) -> dic
         "planned_rr": rr,
         "trigger_timeframe": event.get("trigger_timeframe") or "15m",
         "trigger_source": event.get("trigger_source") or "V4_CONTINUATION_ACCEPTANCE",
-        "trigger_closed_at": event.get("trigger_at") or event.get("observed_at"),
+        "trigger_closed_at": _telegram_wib_timestamp(event.get("trigger_at") or event.get("observed_at")),
     }
     record["signal_id"] = signal_id
     record["canonical_signal"] = canonical_signal
@@ -318,6 +345,7 @@ __all__ = [
     "READY_FAMILY",
     "RUNTIME_PRESENTATION_PATCH",
     "STRICT_FIREWALL_VERSION",
+    "TELEGRAM_TIMEZONE",
     "PresentationEvent",
     "assert_canonical_contract",
     "build_presentation_event",
