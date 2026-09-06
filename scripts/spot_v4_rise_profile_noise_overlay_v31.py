@@ -6,12 +6,9 @@ from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
-from screener_v33.spot_v4.prod_ready_fact_extractor_v31 import (
-    FactExtractionError,
-    build_prod_ready_facts,
-)
+from screener_v33.spot_v4.prod_ready_fact_extractor_v31 import FactExtractionError, build_prod_ready_facts
 from screener_v33.spot_v4.rise_profile_noise_overlay_v31 import (
     EXECUTION_EFFECT,
     MODEL,
@@ -21,7 +18,7 @@ from screener_v33.spot_v4.rise_profile_noise_overlay_v31 import (
 )
 
 OBSERVER_MODEL = "SPOT_V4_PROD_READY_NOISE_OVERLAY_FORWARD_V31"
-OBSERVER_SCHEMA_VERSION = "1.0.0"
+OBSERVER_SCHEMA_VERSION = "1.1.0"
 
 
 def _load(path: Path, default: Any) -> Any:
@@ -70,6 +67,8 @@ def _locked_cutover(output_root: Path, now: datetime) -> datetime:
         "overlay_schema_version": SCHEMA_VERSION,
         "cutover_at": _utc_iso(now),
         "source": "P4F_FORWARD_PRE_ENTRY_FROZEN_PROD_READY",
+        "generation_identity": "P4F_IMMUTABLE_GENERATION_ID",
+        "mutable_checkpoint_dependency": False,
         "forward_only_registration": True,
         "historical_backfill": False,
         "prod_ready_authority": True,
@@ -82,16 +81,12 @@ def _locked_cutover(output_root: Path, now: datetime) -> datetime:
 
 
 def _fail_open_decision(snapshot: Mapping[str, Any], reason: str) -> dict[str, Any]:
-    # Deliberately route through the real overlay classifier with incomplete
-    # point-in-time facts.  V2/V3 therefore freezes DATA_INCOMPLETE and V3.1
-    # must fail open to INSUFFICIENT_EVIDENCE with hard_reject=False.
     facts = {
         "detection_id": f"PROD-{snapshot.get('snapshot_id')}",
         "symbol": str(snapshot.get("symbol") or "").upper(),
         "detection_at": snapshot.get("trigger_at"),
     }
-    decision = classify_decision_profile_v31(facts, prod_ready=True)
-    decision = dict(decision)
+    decision = dict(classify_decision_profile_v31(facts, prod_ready=True))
     decision["observer_fail_open_reason"] = reason
     return decision
 
@@ -150,9 +145,9 @@ def _freeze(
 def run(
     *,
     frozen_root: Path,
-    checkpoint_root: Path,
     output_root: Path,
     observed_at: datetime | None = None,
+    fact_builder: Callable[[Mapping[str, Any]], tuple[dict[str, Any], dict[str, Any]]] = build_prod_ready_facts,
 ) -> dict[str, Any]:
     now = observed_at or datetime.now(UTC)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -162,11 +157,8 @@ def run(
     base_profile_counts: Counter[str] = Counter()
     source_status_counts: Counter[str] = Counter()
     error_counts: Counter[str] = Counter()
-    new_rows = 0
-    eligible_source_rows = 0
-    already_frozen = 0
-    pre_cutover_skipped = 0
-    invalid_snapshot_skipped = 0
+    new_rows = already_frozen = eligible_source_rows = 0
+    pre_cutover_skipped = invalid_snapshot_skipped = 0
     active_samples: list[dict[str, Any]] = []
 
     for path in sorted(frozen_root.glob("P4F-*.json")):
@@ -189,15 +181,11 @@ def run(
             frozen = dict(existing)
             already_frozen += 1
         else:
-            symbol = str(snapshot.get("symbol") or "").upper()
-            checkpoint = _load(checkpoint_root / f"{symbol}.json", {})
             facts: dict[str, Any] | None = None
             provenance: dict[str, Any] | None = None
             source_status = "FACTS_COMPLETE"
             try:
-                if not isinstance(checkpoint, Mapping) or not checkpoint:
-                    raise FactExtractionError("GENERATION_CHECKPOINT_MISSING")
-                facts, provenance = build_prod_ready_facts(snapshot, checkpoint)
+                facts, provenance = fact_builder(snapshot)
                 decision = classify_decision_profile_v31(facts, prod_ready=True)
             except FactExtractionError as exc:
                 reason = str(exc)
@@ -230,6 +218,7 @@ def run(
             {
                 "snapshot_id": snapshot_id,
                 "symbol": snapshot.get("symbol"),
+                "generation_id": snapshot.get("generation_id"),
                 "trigger_at": snapshot.get("trigger_at"),
                 "base_profile": base_profile,
                 "noise_overlay_state": state,
@@ -250,7 +239,8 @@ def run(
         "activation_cutover_at": _utc_iso(cutover),
         "source_contract": {
             "ready_source": "P4F_FORWARD_PRE_ENTRY_FROZEN",
-            "generation_join": "EXACT_GENERATION_ID",
+            "generation_identity": "P4F_IMMUTABLE_GENERATION_ID",
+            "mutable_checkpoint_dependency": False,
             "market_bar_cutoff": "CLOSE_TIME_STRICTLY_LT_TRIGGER_AT",
             "outcome": "NOT_READ",
             "fail_open": True,
@@ -289,16 +279,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1"))
     parser.add_argument("--frozen-root", type=Path)
-    parser.add_argument("--checkpoint-root", type=Path)
     parser.add_argument("--output-root", type=Path)
     args = parser.parse_args()
-
     summary = run(
         frozen_root=args.frozen_root or args.app_root / "paper" / "frozen",
-        checkpoint_root=args.checkpoint_root
-        or args.app_root / "research" / "spot_v4_incremental_generation_paper_owner_canary_v1" / "checkpoints",
-        output_root=args.output_root
-        or args.app_root / "research" / "spot_v4_rise_profile_noise_overlay_v31",
+        output_root=args.output_root or args.app_root / "research" / "spot_v4_rise_profile_noise_overlay_v31",
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True))
     return 0
