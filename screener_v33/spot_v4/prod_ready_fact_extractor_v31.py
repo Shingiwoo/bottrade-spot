@@ -2,9 +2,12 @@ from __future__ import annotations
 
 """Causal fact extraction for the Spot V4 PROD READY V3.1 observer.
 
-The extractor joins an immutable P4F READY snapshot to the exact current
-``generation_id`` checkpoint, then reconstructs V3-compatible market facts
-only from candles whose close time is strictly earlier than ``trigger_at``.
+The immutable P4F READY snapshot is the authority for generation identity,
+symbol, trigger time, and entry geometry. V3-compatible market facts are
+reconstructed only from candles whose close time is strictly earlier than
+``trigger_at``. No mutable latest-generation checkpoint is required, avoiding
+a coverage race when the producer advances before the observer runs.
+
 Outcome, settlement, MFE/MAE, and future bars are never read.
 """
 
@@ -16,7 +19,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 MODEL = "SPOT_V4_PROD_READY_FACT_EXTRACTOR_V31"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 MARKET_SOURCE = "BINANCE_SPOT_PUBLIC_KLINES"
 
 
@@ -84,7 +87,7 @@ def _ema_series(values: Sequence[float], period: int = 13) -> list[float]:
 
 
 def _ema_hold_above(values: Sequence[float], period: int = 13) -> tuple[int, float]:
-    """Match the producer contract: consecutive closed bars with close >= EMA13."""
+    """Producer parity: consecutive closed bars with close >= EMA13."""
     ema_values = _ema_series(values, period)
     hold = 0
     for value, ema in zip(reversed(values), reversed(ema_values)):
@@ -104,27 +107,8 @@ def _return_pct(values: Sequence[float], bars: int) -> float:
     return (float(values[-1]) / base - 1.0) * 100.0
 
 
-def _generation_feed(checkpoint: Mapping[str, Any], generation_id: str) -> Mapping[str, Any]:
-    terminal = checkpoint.get("terminal_projection")
-    terminal = terminal if isinstance(terminal, Mapping) else {}
-    feed = terminal.get("latest_feed")
-    feed = feed if isinstance(feed, Mapping) else {}
-    stage = checkpoint.get("latest_stage")
-    stage = stage if isinstance(stage, Mapping) else {}
-    candidates = {
-        str(stage.get("generation_id") or ""),
-        str(terminal.get("generation_id") or ""),
-        str(feed.get("generation_id") or ""),
-        str(feed.get("rearm_generation_id") or ""),
-    }
-    if generation_id not in candidates:
-        raise FactExtractionError("GENERATION_CHECKPOINT_MISMATCH")
-    return feed
-
-
 def build_prod_ready_facts(
     snapshot: Mapping[str, Any],
-    checkpoint: Mapping[str, Any],
     *,
     fetch_klines: Callable[[str, str, int, int], list[list[Any]]] = _fetch_klines,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -139,11 +123,6 @@ def build_prod_ready_facts(
     entry_reference = _float(snapshot.get("entry_reference"))
     if entry_reference is None or entry_reference <= 0.0:
         raise FactExtractionError("ENTRY_REFERENCE_INVALID")
-
-    feed = _generation_feed(checkpoint, generation_id)
-    ex_ante = feed.get("ex_ante_features")
-    ex_ante = ex_ante if isinstance(ex_ante, Mapping) else {}
-    support_source = str(ex_ante.get("support_source") or "").upper() or None
 
     coin_5m_rows = _closed_before(fetch_klines(symbol, "5m", trigger_ms, 220), trigger_ms)
     coin_15m_rows = _closed_before(fetch_klines(symbol, "15m", trigger_ms, 220), trigger_ms)
@@ -175,8 +154,8 @@ def build_prod_ready_facts(
         "symbol": symbol,
         "detection_at": snapshot.get("trigger_at"),
         "observer_detection_age_min": 0.0,
-        # P4F does not freeze the pre-READY checkpoint displacement. Historical
-        # 145-signal sensitivity showed zero profile changes when canonicalized to zero.
+        # P4F does not freeze pre-READY checkpoint displacement. Historical
+        # 145-signal sensitivity showed zero profile changes at canonical zero.
         "fill_move_pct": 0.0,
         "ema5_hold": ema5_hold,
         "ema15_hold": ema15_hold,
@@ -202,6 +181,8 @@ def build_prod_ready_facts(
         "schema_version": SCHEMA_VERSION,
         "snapshot_id": snapshot_id,
         "generation_id": generation_id,
+        "generation_identity_source": "P4F_IMMUTABLE_GENERATION_ID",
+        "mutable_checkpoint_dependency": False,
         "market_source": MARKET_SOURCE,
         "market_fetch_count": 3,
         "bar_cutoff_contract": "CLOSE_TIME_STRICTLY_LT_TRIGGER_AT",
@@ -212,8 +193,6 @@ def build_prod_ready_facts(
         "ema15_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_15M_PRODUCER_PARITY",
         "higher_low_source": "STRICT_PRE_TRIGGER_BINANCE_5M_LAST_TWO_LOWS",
         "fill_move_source": "PROD_READY_ADAPTER_CANONICAL_ZERO_PROFILE_PARITY_VALIDATED_145",
-        "checkpoint_join": "EXACT_GENERATION_ID",
-        "checkpoint_support_source": support_source,
         "outcome_read": False,
     }
     return facts, provenance
