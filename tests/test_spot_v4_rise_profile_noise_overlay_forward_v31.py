@@ -13,12 +13,23 @@ from screener_v33.spot_v4.prod_ready_fact_extractor_v31 import (
 from scripts.spot_v4_rise_profile_noise_overlay_v31 import run
 
 
-def _row(open_ms: int, close: float, high: float | None = None):
-    return [open_ms, str(close), str(high if high is not None else close), str(close), str(close), "1", open_ms + 299_999]
+def _row(open_ms: int, close: float, high: float | None = None, step_ms: int = 300_000):
+    return [
+        open_ms,
+        str(close),
+        str(high if high is not None else close),
+        str(close),
+        str(close),
+        "1",
+        open_ms + step_ms - 1,
+    ]
 
 
-def _market_rows(base: float, count: int = 80):
-    return [_row(i * 300_000, base * (1.0 + i * 0.001)) for i in range(count)]
+def _market_rows(base: float, count: int = 80, step_ms: int = 300_000):
+    return [
+        _row(i * step_ms, base * (1.0 + i * 0.001), step_ms=step_ms)
+        for i in range(count)
+    ]
 
 
 def _snapshot(**overrides):
@@ -27,7 +38,7 @@ def _snapshot(**overrides):
         "signal_id": "V4R1-TEST",
         "generation_id": "SG-TEST",
         "symbol": "TESTUSDT",
-        "trigger_at": "1970-01-01T06:40:00+00:00",
+        "trigger_at": "1970-01-01T20:00:00+00:00",
         "entry_reference": 110.0,
         "invalid_below": 100.0,
         "valid": True,
@@ -44,8 +55,6 @@ def _checkpoint(**overrides):
             "latest_feed": {
                 "generation_id": "SG-TEST",
                 "ex_ante_features": {
-                    "ema13_hold_5m": 3,
-                    "ema13_hold_15m": 8,
                     "support_source": "CONFIRMED_HIGHER_LOW_5M",
                 },
             },
@@ -56,23 +65,33 @@ def _checkpoint(**overrides):
 
 
 def test_extractor_uses_only_rows_closed_strictly_before_trigger():
-    coin = _market_rows(100.0)
-    btc = _market_rows(1000.0)
-    trigger_ms = 24_000_000
-    # This future/same-trigger row would materially distort the result if used.
-    coin.append([trigger_ms, "999", "999", "999", "999", "1", trigger_ms + 299_999])
+    coin_5m = _market_rows(100.0, step_ms=300_000)
+    coin_15m = _market_rows(100.0, step_ms=900_000)
+    btc_5m = _market_rows(1000.0, step_ms=300_000)
+    trigger_ms = 72_000_000
+    # Same/future rows would materially distort the result if consumed.
+    coin_5m.append([trigger_ms, "999", "999", "999", "999", "1", trigger_ms + 299_999])
+    coin_15m.append([trigger_ms, "999", "999", "999", "999", "1", trigger_ms + 899_999])
 
     def fetch(symbol, interval, end_ms, limit):
-        assert interval == "5m"
         assert end_ms == trigger_ms
-        return coin if symbol == "TESTUSDT" else btc
+        if symbol == "BTCUSDT":
+            assert interval == "5m"
+            return btc_5m
+        if interval == "15m":
+            return coin_15m
+        assert interval == "5m"
+        return coin_5m
 
     facts, provenance = build_prod_ready_facts(_snapshot(), _checkpoint(), fetch_klines=fetch)
-    assert facts["ema5_hold"] == 3
-    assert facts["ema15_hold"] == 8
+    assert facts["ema5_hold"] > 0
+    assert facts["ema15_hold"] > 0
     assert facts["higher_low_5m"] is True
     assert facts["coin_ret_1h_pct"] < 10.0
     assert provenance["bar_cutoff_contract"] == "CLOSE_TIME_STRICTLY_LT_TRIGGER_AT"
+    assert provenance["market_fetch_count"] == 3
+    assert provenance["ema5_persistence_source"] == "STRICT_PRE_TRIGGER_BINANCE_5M"
+    assert provenance["ema15_persistence_source"] == "STRICT_PRE_TRIGGER_BINANCE_15M"
     assert provenance["outcome_read"] is False
 
 
