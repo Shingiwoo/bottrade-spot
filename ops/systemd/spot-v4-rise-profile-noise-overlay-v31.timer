@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Spot V4 PROD READY Noise Overlay V3.1 every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+RandomizedDelaySec=27
+Unit=spot-v4-rise-profile-noise-overlay-v31.service
+
+[Install]
+WantedBy=timers.target
