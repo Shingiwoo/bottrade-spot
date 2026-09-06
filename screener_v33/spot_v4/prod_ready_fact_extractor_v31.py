@@ -2,10 +2,10 @@ from __future__ import annotations
 
 """Causal fact extraction for the Spot V4 PROD READY V3.1 observer.
 
-The extractor is intentionally read-only. It joins an immutable P4F READY
-snapshot to the exact current generation checkpoint and reconstructs only
-market facts that are knowable from bars closed strictly before ``trigger_at``.
-No outcome, settlement, MFE/MAE, or future bar is read.
+The extractor joins an immutable P4F READY snapshot to the exact current
+``generation_id`` checkpoint, then reconstructs V3-compatible market facts
+only from candles whose close time is strictly earlier than ``trigger_at``.
+Outcome, settlement, MFE/MAE, and future bars are never read.
 """
 
 from datetime import datetime
@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 MODEL = "SPOT_V4_PROD_READY_FACT_EXTRACTOR_V31"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 MARKET_SOURCE = "BINANCE_SPOT_PUBLIC_KLINES"
 
 
@@ -44,18 +44,13 @@ def _parse_timestamp(value: Any) -> datetime:
 
 def _fetch_klines(symbol: str, interval: str, end_ms: int, limit: int = 220) -> list[list[Any]]:
     query = urlencode(
-        {
-            "symbol": str(symbol).upper(),
-            "interval": interval,
-            "endTime": int(end_ms),
-            "limit": int(limit),
-        }
+        {"symbol": str(symbol).upper(), "interval": interval, "endTime": int(end_ms), "limit": int(limit)}
     )
     url = f"https://api.binance.com/api/v3/klines?{query}"
     try:
         with urlopen(url, timeout=12) as response:  # nosec B310 - fixed Binance HTTPS endpoint
             payload = json.load(response)
-    except Exception as exc:  # network errors become fail-open evidence status in observer
+    except Exception as exc:
         raise FactExtractionError(f"MARKET_FETCH_FAILED:{symbol}:{interval}:{type(exc).__name__}") from exc
     if not isinstance(payload, list):
         raise FactExtractionError(f"MARKET_PAYLOAD_INVALID:{symbol}:{interval}")
@@ -89,10 +84,11 @@ def _ema_series(values: Sequence[float], period: int = 13) -> list[float]:
 
 
 def _ema_hold_above(values: Sequence[float], period: int = 13) -> tuple[int, float]:
+    """Match the producer contract: consecutive closed bars with close >= EMA13."""
     ema_values = _ema_series(values, period)
     hold = 0
     for value, ema in zip(reversed(values), reversed(ema_values)):
-        if float(value) > float(ema):
+        if float(value) >= float(ema):
             hold += 1
         else:
             break
@@ -115,7 +111,6 @@ def _generation_feed(checkpoint: Mapping[str, Any], generation_id: str) -> Mappi
     feed = feed if isinstance(feed, Mapping) else {}
     stage = checkpoint.get("latest_stage")
     stage = stage if isinstance(stage, Mapping) else {}
-
     candidates = {
         str(stage.get("generation_id") or ""),
         str(terminal.get("generation_id") or ""),
@@ -133,8 +128,6 @@ def build_prod_ready_facts(
     *,
     fetch_klines: Callable[[str, str, int, int], list[list[Any]]] = _fetch_klines,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build V3-compatible facts from a PROD READY snapshot without lookahead."""
-
     snapshot_id = str(snapshot.get("snapshot_id") or "")
     symbol = str(snapshot.get("symbol") or "").upper()
     generation_id = str(snapshot.get("generation_id") or "")
@@ -150,9 +143,7 @@ def build_prod_ready_facts(
     feed = _generation_feed(checkpoint, generation_id)
     ex_ante = feed.get("ex_ante_features")
     ex_ante = ex_ante if isinstance(ex_ante, Mapping) else {}
-    support_source = str(ex_ante.get("support_source") or "").upper()
-    if not support_source:
-        raise FactExtractionError("CHECKPOINT_SUPPORT_SOURCE_MISSING")
+    support_source = str(ex_ante.get("support_source") or "").upper() or None
 
     coin_5m_rows = _closed_before(fetch_klines(symbol, "5m", trigger_ms, 220), trigger_ms)
     coin_15m_rows = _closed_before(fetch_klines(symbol, "15m", trigger_ms, 220), trigger_ms)
@@ -161,11 +152,13 @@ def build_prod_ready_facts(
         raise FactExtractionError("CLOSED_BAR_HISTORY_INSUFFICIENT")
 
     coin_5m_closes = [float(row[4]) for row in coin_5m_rows]
+    coin_5m_lows = [float(row[3]) for row in coin_5m_rows]
     coin_15m_closes = [float(row[4]) for row in coin_15m_rows]
     btc_5m_closes = [float(row[4]) for row in btc_5m_rows]
 
     ema5_hold, ema13_5m = _ema_hold_above(coin_5m_closes, 13)
-    ema15_hold, _ema13_15m = _ema_hold_above(coin_15m_closes, 13)
+    ema15_hold, _ = _ema_hold_above(coin_15m_closes, 13)
+    higher_low_5m = bool(len(coin_5m_lows) >= 3 and coin_5m_lows[-1] > coin_5m_lows[-2])
 
     coin_ret_15m = _return_pct(coin_5m_closes, 3)
     coin_ret_1h = _return_pct(coin_5m_closes, 12)
@@ -182,13 +175,13 @@ def build_prod_ready_facts(
         "symbol": symbol,
         "detection_at": snapshot.get("trigger_at"),
         "observer_detection_age_min": 0.0,
-        # Historical 145-signal acceptance proved profile parity with fill_move
-        # forced to zero. P4F freezes PROD READY, not a pre-ready displacement.
+        # P4F does not freeze the pre-READY checkpoint displacement. Historical
+        # 145-signal sensitivity showed zero profile changes when canonicalized to zero.
         "fill_move_pct": 0.0,
         "ema5_hold": ema5_hold,
         "ema15_hold": ema15_hold,
-        "higher_low_5m": support_source == "CONFIRMED_HIGHER_LOW_5M",
-        "above_ema13_5m": coin_5m_closes[-1] > ema13_5m,
+        "higher_low_5m": higher_low_5m,
+        "above_ema13_5m": coin_5m_closes[-1] >= ema13_5m,
         "dist_ema13_5m_pct": (entry_reference / ema13_5m - 1.0) * 100.0,
         "vs_prev1h_high_pct": (entry_reference / prev1h_high - 1.0) * 100.0,
         "vs_prev4h_high_pct": (entry_reference / prev4h_high - 1.0) * 100.0,
@@ -215,8 +208,10 @@ def build_prod_ready_facts(
         "coin_5m_closed_bar_cutoff_ms": int(coin_5m_rows[-1][6]),
         "coin_15m_closed_bar_cutoff_ms": int(coin_15m_rows[-1][6]),
         "btc_5m_closed_bar_cutoff_ms": int(btc_5m_rows[-1][6]),
-        "ema5_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_5M",
-        "ema15_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_15M",
+        "ema5_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_5M_PRODUCER_PARITY",
+        "ema15_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_15M_PRODUCER_PARITY",
+        "higher_low_source": "STRICT_PRE_TRIGGER_BINANCE_5M_LAST_TWO_LOWS",
+        "fill_move_source": "PROD_READY_ADAPTER_CANONICAL_ZERO_PROFILE_PARITY_VALIDATED_145",
         "checkpoint_join": "EXACT_GENERATION_ID",
         "checkpoint_support_source": support_source,
         "outcome_read": False,
