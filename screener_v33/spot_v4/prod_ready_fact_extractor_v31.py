@@ -2,9 +2,9 @@ from __future__ import annotations
 
 """Causal fact extraction for the Spot V4 PROD READY V3.1 observer.
 
-The extractor is intentionally read-only.  It joins an immutable P4F READY
+The extractor is intentionally read-only. It joins an immutable P4F READY
 snapshot to the exact current generation checkpoint and reconstructs only
-market facts that are knowable from bars closed strictly before trigger_at.
+market facts that are knowable from bars closed strictly before ``trigger_at``.
 No outcome, settlement, MFE/MAE, or future bar is read.
 """
 
@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 MODEL = "SPOT_V4_PROD_READY_FACT_EXTRACTOR_V31"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 MARKET_SOURCE = "BINANCE_SPOT_PUBLIC_KLINES"
 
 
@@ -30,13 +30,6 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
-
-
-def _int(value: Any) -> int | None:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def _parse_timestamp(value: Any) -> datetime:
@@ -62,7 +55,7 @@ def _fetch_klines(symbol: str, interval: str, end_ms: int, limit: int = 220) -> 
     try:
         with urlopen(url, timeout=12) as response:  # nosec B310 - fixed Binance HTTPS endpoint
             payload = json.load(response)
-    except Exception as exc:  # network surface is converted to fail-open evidence status by caller
+    except Exception as exc:  # network errors become fail-open evidence status in observer
         raise FactExtractionError(f"MARKET_FETCH_FAILED:{symbol}:{interval}:{type(exc).__name__}") from exc
     if not isinstance(payload, list):
         raise FactExtractionError(f"MARKET_PAYLOAD_INVALID:{symbol}:{interval}")
@@ -83,14 +76,27 @@ def _closed_before(rows: Sequence[Sequence[Any]], trigger_ms: int) -> list[Seque
     return output
 
 
-def _ema_last(values: Sequence[float], period: int = 13) -> float:
+def _ema_series(values: Sequence[float], period: int = 13) -> list[float]:
     if not values:
         raise FactExtractionError("EMA_SOURCE_EMPTY")
     alpha = 2.0 / (float(period) + 1.0)
     ema = float(values[0])
+    output = [ema]
     for value in values[1:]:
         ema = alpha * float(value) + (1.0 - alpha) * ema
-    return ema
+        output.append(ema)
+    return output
+
+
+def _ema_hold_above(values: Sequence[float], period: int = 13) -> tuple[int, float]:
+    ema_values = _ema_series(values, period)
+    hold = 0
+    for value, ema in zip(reversed(values), reversed(ema_values)):
+        if float(value) > float(ema):
+            hold += 1
+        else:
+            break
+    return hold, float(ema_values[-1])
 
 
 def _return_pct(values: Sequence[float], bars: int) -> float:
@@ -107,11 +113,11 @@ def _generation_feed(checkpoint: Mapping[str, Any], generation_id: str) -> Mappi
     terminal = terminal if isinstance(terminal, Mapping) else {}
     feed = terminal.get("latest_feed")
     feed = feed if isinstance(feed, Mapping) else {}
+    stage = checkpoint.get("latest_stage")
+    stage = stage if isinstance(stage, Mapping) else {}
 
     candidates = {
-        str(checkpoint.get("latest_stage", {}).get("generation_id") or "")
-        if isinstance(checkpoint.get("latest_stage"), Mapping)
-        else "",
+        str(stage.get("generation_id") or ""),
         str(terminal.get("generation_id") or ""),
         str(feed.get("generation_id") or ""),
         str(feed.get("rearm_generation_id") or ""),
@@ -144,45 +150,45 @@ def build_prod_ready_facts(
     feed = _generation_feed(checkpoint, generation_id)
     ex_ante = feed.get("ex_ante_features")
     ex_ante = ex_ante if isinstance(ex_ante, Mapping) else {}
+    support_source = str(ex_ante.get("support_source") or "").upper()
+    if not support_source:
+        raise FactExtractionError("CHECKPOINT_SUPPORT_SOURCE_MISSING")
 
-    ema5_hold = _int(ex_ante.get("ema13_hold_5m"))
-    ema15_hold = _int(ex_ante.get("ema13_hold_15m"))
-    if ema5_hold is None or ema15_hold is None:
-        raise FactExtractionError("CHECKPOINT_EMA_PERSISTENCE_MISSING")
-
-    coin_rows = _closed_before(fetch_klines(symbol, "5m", trigger_ms, 220), trigger_ms)
-    btc_rows = _closed_before(fetch_klines("BTCUSDT", "5m", trigger_ms, 220), trigger_ms)
-    if len(coin_rows) < 60 or len(btc_rows) < 60:
+    coin_5m_rows = _closed_before(fetch_klines(symbol, "5m", trigger_ms, 220), trigger_ms)
+    coin_15m_rows = _closed_before(fetch_klines(symbol, "15m", trigger_ms, 220), trigger_ms)
+    btc_5m_rows = _closed_before(fetch_klines("BTCUSDT", "5m", trigger_ms, 220), trigger_ms)
+    if len(coin_5m_rows) < 60 or len(coin_15m_rows) < 60 or len(btc_5m_rows) < 60:
         raise FactExtractionError("CLOSED_BAR_HISTORY_INSUFFICIENT")
 
-    coin_closes = [float(row[4]) for row in coin_rows]
-    btc_closes = [float(row[4]) for row in btc_rows]
-    ema13_5m = _ema_last(coin_closes, 13)
+    coin_5m_closes = [float(row[4]) for row in coin_5m_rows]
+    coin_15m_closes = [float(row[4]) for row in coin_15m_rows]
+    btc_5m_closes = [float(row[4]) for row in btc_5m_rows]
 
-    coin_ret_15m = _return_pct(coin_closes, 3)
-    coin_ret_1h = _return_pct(coin_closes, 12)
-    coin_ret_4h = _return_pct(coin_closes, 48)
-    btc_ret_15m = _return_pct(btc_closes, 3)
-    btc_ret_1h = _return_pct(btc_closes, 12)
-    btc_ret_4h = _return_pct(btc_closes, 48)
+    ema5_hold, ema13_5m = _ema_hold_above(coin_5m_closes, 13)
+    ema15_hold, _ema13_15m = _ema_hold_above(coin_15m_closes, 13)
 
-    prev1h_high = max(float(row[2]) for row in coin_rows[-12:])
-    prev4h_high = max(float(row[2]) for row in coin_rows[-48:])
-    support_source = str(ex_ante.get("support_source") or "").upper()
+    coin_ret_15m = _return_pct(coin_5m_closes, 3)
+    coin_ret_1h = _return_pct(coin_5m_closes, 12)
+    coin_ret_4h = _return_pct(coin_5m_closes, 48)
+    btc_ret_15m = _return_pct(btc_5m_closes, 3)
+    btc_ret_1h = _return_pct(btc_5m_closes, 12)
+    btc_ret_4h = _return_pct(btc_5m_closes, 48)
+
+    prev1h_high = max(float(row[2]) for row in coin_5m_rows[-12:])
+    prev4h_high = max(float(row[2]) for row in coin_5m_rows[-48:])
 
     facts = {
         "detection_id": f"PROD-{snapshot_id}",
         "symbol": symbol,
         "detection_at": snapshot.get("trigger_at"),
         "observer_detection_age_min": 0.0,
-        # Historical acceptance proved profile parity with fill_move forced to zero.
-        # PROD READY is already a post-qualification state; this avoids inventing
-        # a pre-ready checkpoint displacement that is not frozen in P4F.
+        # Historical 145-signal acceptance proved profile parity with fill_move
+        # forced to zero. P4F freezes PROD READY, not a pre-ready displacement.
         "fill_move_pct": 0.0,
         "ema5_hold": ema5_hold,
         "ema15_hold": ema15_hold,
         "higher_low_5m": support_source == "CONFIRMED_HIGHER_LOW_5M",
-        "above_ema13_5m": coin_closes[-1] > ema13_5m,
+        "above_ema13_5m": coin_5m_closes[-1] > ema13_5m,
         "dist_ema13_5m_pct": (entry_reference / ema13_5m - 1.0) * 100.0,
         "vs_prev1h_high_pct": (entry_reference / prev1h_high - 1.0) * 100.0,
         "vs_prev4h_high_pct": (entry_reference / prev4h_high - 1.0) * 100.0,
@@ -204,12 +210,15 @@ def build_prod_ready_facts(
         "snapshot_id": snapshot_id,
         "generation_id": generation_id,
         "market_source": MARKET_SOURCE,
-        "market_fetch_count": 2,
+        "market_fetch_count": 3,
         "bar_cutoff_contract": "CLOSE_TIME_STRICTLY_LT_TRIGGER_AT",
-        "coin_closed_bar_cutoff_ms": int(coin_rows[-1][6]),
-        "btc_closed_bar_cutoff_ms": int(btc_rows[-1][6]),
+        "coin_5m_closed_bar_cutoff_ms": int(coin_5m_rows[-1][6]),
+        "coin_15m_closed_bar_cutoff_ms": int(coin_15m_rows[-1][6]),
+        "btc_5m_closed_bar_cutoff_ms": int(btc_5m_rows[-1][6]),
+        "ema5_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_5M",
+        "ema15_persistence_source": "STRICT_PRE_TRIGGER_BINANCE_15M",
         "checkpoint_join": "EXACT_GENERATION_ID",
-        "checkpoint_support_source": support_source or None,
+        "checkpoint_support_source": support_source,
         "outcome_read": False,
     }
     return facts, provenance
