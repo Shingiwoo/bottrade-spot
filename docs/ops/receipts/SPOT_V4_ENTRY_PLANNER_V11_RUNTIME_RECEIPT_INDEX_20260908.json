@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "SPOT_V4_ENTRY_PLANNER_V11_RUNTIME_RECEIPT_INDEX",
+  "captured_at_utc": "2026-09-07T23:41:49Z",
+  "repository": "Shingiwoo/bottrade-spot",
+  "branch": "fix/spot-v4-entry-planner-v11-terminal-freshness-v1",
+  "provenance_manifest": {
+    "path": "docs/ops/receipts/SPOT_V4_ENTRY_PLANNER_V11_RUNTIME_PROVENANCE_20260908.json",
+    "commit_sha": "0819c828bb5d9fe9f0a63e18157d5aa9e8ca1371"
+  },
+  "runtime_receipt": {
+    "path": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_entry_planner_persistent_episode_shadow_v1_1/runtime_provenance_receipt.json",
+    "sha256": "8102a41ca23ad3807ad6a754f47f09bb1e8e0da215cac9ac6976a498fc0fa4f5",
+    "bytes": 1987
+  },
+  "exact_source_pins": {
+    "entry_planner_v11": "420e2ab3b5a4e8470e60057292f314bc14490d87",
+    "scheduler": "9349d01f554cee0e44e0827b625966bf24b2a0c7"
+  },
+  "live_verification": {
+    "runtime_source_file_parity": "4/4_PASS",
+    "systemd_unit_parity": "2/2_PASS",
+    "timer_active": "active",
+    "timer_enabled": "enabled",
+    "service_result": "success",
+    "service_exit": 0,
+    "forward_cohort_action": "LEAVE_RUNNING",
+    "cohort_reset": false,
+    "service_restart": false
+  },
+  "safety_invariants": {
+    "strategy_mutation": false,
+    "ready_mutation": false,
+    "live_order_mutation": false,
+    "historical_backfill": false
+  },
+  "verdict": "PASS_AUDITABLE_RUNTIME_PROVENANCE"
+}
