@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Spot V4 Entry Planner V1.1 Forward Shadow every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+RandomizedDelaySec=19
+Unit=spot-v4-entry-planner-v11-forward.service
+
+[Install]
+WantedBy=timers.target
