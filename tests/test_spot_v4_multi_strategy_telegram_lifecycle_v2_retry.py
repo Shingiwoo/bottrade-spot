@@ -16,10 +16,10 @@ class FakeStore:
         return [dict(row) for row in self.rows]
 
 
-def _signal(*, decision_at, state="INVALID"):
+def _signal(*, decision_at, state="INVALID", strategy="MACRO_SCALP_V1"):
     return {
         "signal_id": "MSP-RETRY",
-        "strategy_id": "MACRO_SCALP_V1",
+        "strategy_id": strategy,
         "symbol": "TESTUSDT",
         "decision_at": decision_at.isoformat(),
         "state": state,
@@ -63,6 +63,36 @@ def test_unmapped_terminal_after_cutover_is_observable_error(tmp_path, monkeypat
     assert result["unmapped_terminal"] == 1
     assert result["error_count"] == 1
     assert result["errors"][0]["error"] == "UNMAPPED_TERMINAL_DELIVERY"
+
+
+def test_unmapped_continuation_terminal_uses_canonical_recovery_path(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    cutover = NOW - timedelta(hours=1)
+    _activate(root, cutover)
+    rows = [
+        _signal(
+            decision_at=cutover + timedelta(minutes=1),
+            strategy="CONTINUATION_V4",
+        )
+    ]
+    monkeypatch.setattr(w.BASE, "SignalStore", lambda state_root: FakeStore(rows))
+    calls = []
+
+    def fake_notify(signal, *, mapping, now):
+        calls.append(signal["signal_id"])
+        return {"status": "PASS", "action": "WAIT_CANONICAL_ENTRY_BINDING"}
+
+    monkeypatch.setattr(w, "_notify", fake_notify)
+
+    result = w._retry_pending_delivery(state_root=root, now=NOW)
+
+    assert calls == ["MSP-RETRY"]
+    assert result["attempted"] == 1
+    assert result["waiting_canonical"] == 1
+    assert result["terminal_canonical_recovery_attempted"] == 1
+    assert result["terminal_waiting_canonical"] == 1
+    assert result["unmapped_terminal"] == 0
+    assert result["error_count"] == 0
 
 
 def test_unmapped_invalid_is_considered_for_retry_classification():

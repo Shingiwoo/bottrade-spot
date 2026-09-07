@@ -366,6 +366,8 @@ def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any
         "waiting_canonical": 0,
         "pre_cutover_skipped": 0,
         "unmapped_terminal": 0,
+        "terminal_canonical_recovery_attempted": 0,
+        "terminal_waiting_canonical": 0,
         "errors": [],
     }
     for signal in store.all():
@@ -374,24 +376,34 @@ def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any
         if not _delivery_needs_retry(signal, current_mapping):
             continue
         state = str(signal.get("state") or "").upper()
+        strategy = str(signal.get("strategy_id") or "").upper()
         decision_at = BASE.parse_timestamp(signal.get("decision_at"))
         if current_mapping is None and (decision_at is None or decision_at < cutover):
             result["pre_cutover_skipped"] += 1
             continue
         if current_mapping is None and state == "INVALID":
-            result["unmapped_terminal"] += 1
-            result["errors"].append({
-                "signal_id": signal_id,
-                "strategy_id": signal.get("strategy_id"),
-                "error": "UNMAPPED_TERMINAL_DELIVERY",
-            })
-            continue
+            if strategy != "CONTINUATION_V4":
+                result["unmapped_terminal"] += 1
+                result["errors"].append({
+                    "signal_id": signal_id,
+                    "strategy_id": signal.get("strategy_id"),
+                    "error": "UNMAPPED_TERMINAL_DELIVERY",
+                })
+                continue
+            # Continuation does not own its public Entry. Give the canonical
+            # V4 presentation binding path one recovery attempt before
+            # classifying delivery state. This never sends a replacement
+            # stale Entry: _notify() either adopts the exact canonical Entry
+            # or returns WAIT_CANONICAL_ENTRY_BINDING.
+            result["terminal_canonical_recovery_attempted"] += 1
         result["attempted"] += 1
         try:
             delivery = _notify(signal, mapping=mapping, now=now)
             action = str(delivery.get("action") or "")
             if action == "WAIT_CANONICAL_ENTRY_BINDING":
                 result["waiting_canonical"] += 1
+                if current_mapping is None and state == "INVALID" and strategy == "CONTINUATION_V4":
+                    result["terminal_waiting_canonical"] += 1
             elif action == "NOOP_PRE_CUTOVER_UNMAPPED_SIGNAL":
                 result["pre_cutover_skipped"] += 1
             else:
