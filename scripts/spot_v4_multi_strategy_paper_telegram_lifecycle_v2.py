@@ -356,6 +356,61 @@ def _delivery_needs_retry(signal: Mapping[str, Any], mapping: Mapping[str, Any] 
     return highest > delivered_highest
 
 
+def _terminal_continuation_reused_canonical_entry(
+    signal: Mapping[str, Any],
+    *,
+    mapping: TelegramSignalLifecycleStore,
+) -> dict[str, Any] | None:
+    """Return collision evidence when a terminal Continuation canonical Entry was reused.
+
+    Canonical V4 presentation is keyed by discovery episode, so a later
+    generation can legitimately edit/reuse the same Telegram message_id. A
+    terminal retry from an older generation must never edit that shared/reused
+    message. Same-symbol reuse is therefore a safe observable NOOP; cross-symbol
+    reuse remains a hard integrity error.
+    """
+    if str(signal.get("strategy_id") or "").upper() != "CONTINUATION_V4":
+        return None
+    if str(signal.get("state") or "").upper() != "INVALID":
+        return None
+
+    canonical = _canonical_entry_for_continuation(signal, mapping=mapping)
+    if canonical is None or canonical.get("message_id") is None:
+        return None
+
+    signal_id = str(signal.get("signal_id") or "")
+    symbol = str(signal.get("symbol") or "").upper()
+    message_id = int(canonical["message_id"])
+    payload = _mapping_payload(mapping)
+    owners: list[str] = []
+
+    for other_signal_id, row in payload.items():
+        if str(other_signal_id) == signal_id or not isinstance(row, Mapping):
+            continue
+        try:
+            other_entry_id = int(row.get("entry_message_id")) if row.get("entry_message_id") is not None else None
+        except (TypeError, ValueError):
+            other_entry_id = None
+        if other_entry_id != message_id:
+            continue
+
+        other_symbol = str(row.get("symbol") or "").upper()
+        if not other_symbol:
+            raise RuntimeError("CANONICAL_REUSED_ENTRY_OWNER_SYMBOL_MISSING")
+        if other_symbol != symbol:
+            raise RuntimeError("CANONICAL_ENTRY_MESSAGE_CROSS_SYMBOL_COLLISION")
+        owners.append(str(other_signal_id))
+
+    if not owners:
+        return None
+    return {
+        "symbol": symbol,
+        "message_id": message_id,
+        "owner_signal_ids": sorted(set(owners)),
+        "public_signal_id": canonical.get("public_signal_id"),
+    }
+
+
 def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any]:
     mapping = TelegramSignalLifecycleStore(state_root / "telegram_messages.json")
     store = BASE.SignalStore(state_root)
@@ -368,6 +423,8 @@ def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any
         "unmapped_terminal": 0,
         "terminal_canonical_recovery_attempted": 0,
         "terminal_waiting_canonical": 0,
+        "terminal_canonical_message_reused_noop": 0,
+        "terminal_canonical_message_reused_samples": [],
         "errors": [],
     }
     for signal in store.all():
@@ -390,11 +447,6 @@ def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any
                     "error": "UNMAPPED_TERMINAL_DELIVERY",
                 })
                 continue
-            # Continuation does not own its public Entry. Give the canonical
-            # V4 presentation binding path one recovery attempt before
-            # classifying delivery state. This never sends a replacement
-            # stale Entry: _notify() either adopts the exact canonical Entry
-            # or returns WAIT_CANONICAL_ENTRY_BINDING.
             result["terminal_canonical_recovery_attempted"] += 1
         result["attempted"] += 1
         try:
@@ -409,6 +461,28 @@ def _retry_pending_delivery(*, state_root: Path, now: datetime) -> dict[str, Any
             else:
                 result["recovered"] += 1
         except Exception as exc:
+            if (
+                current_mapping is None
+                and state == "INVALID"
+                and strategy == "CONTINUATION_V4"
+                and isinstance(exc, RuntimeError)
+                and str(exc) == "TELEGRAM_ENTRY_MESSAGE_ALREADY_BOUND_TO_OTHER_SIGNAL"
+            ):
+                try:
+                    reuse = _terminal_continuation_reused_canonical_entry(signal, mapping=mapping)
+                except Exception as reuse_exc:
+                    result["errors"].append({
+                        "signal_id": signal_id,
+                        "strategy_id": signal.get("strategy_id"),
+                        "error": f"{type(reuse_exc).__name__}:{reuse_exc}",
+                    })
+                    continue
+                if reuse is not None:
+                    result["terminal_canonical_message_reused_noop"] += 1
+                    samples = result["terminal_canonical_message_reused_samples"]
+                    if len(samples) < 10:
+                        samples.append({"signal_id": signal_id, **reuse})
+                    continue
             result["errors"].append({
                 "signal_id": signal_id,
                 "strategy_id": signal.get("strategy_id"),

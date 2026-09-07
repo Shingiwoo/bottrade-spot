@@ -95,6 +95,73 @@ def test_unmapped_continuation_terminal_uses_canonical_recovery_path(tmp_path, m
     assert result["error_count"] == 0
 
 
+def test_terminal_continuation_reused_canonical_message_is_safe_noop(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    cutover = NOW - timedelta(hours=1)
+    _activate(root, cutover)
+    rows = [
+        _signal(
+            decision_at=cutover + timedelta(minutes=1),
+            strategy="CONTINUATION_V4",
+        )
+    ]
+    monkeypatch.setattr(w.BASE, "SignalStore", lambda state_root: FakeStore(rows))
+    monkeypatch.setattr(
+        w,
+        "_notify",
+        lambda signal, *, mapping, now: (_ for _ in ()).throw(
+            RuntimeError("TELEGRAM_ENTRY_MESSAGE_ALREADY_BOUND_TO_OTHER_SIGNAL")
+        ),
+    )
+    monkeypatch.setattr(
+        w,
+        "_terminal_continuation_reused_canonical_entry",
+        lambda signal, *, mapping: {
+            "symbol": "TESTUSDT",
+            "message_id": 77,
+            "owner_signal_ids": ["MSP-OLD"],
+            "public_signal_id": "V4R1-CANONICAL",
+        },
+    )
+
+    result = w._retry_pending_delivery(state_root=root, now=NOW)
+
+    assert result["attempted"] == 1
+    assert result["terminal_canonical_recovery_attempted"] == 1
+    assert result["terminal_canonical_message_reused_noop"] == 1
+    assert result["error_count"] == 0
+    assert result["terminal_canonical_message_reused_samples"][0]["message_id"] == 77
+
+
+def test_reused_canonical_helper_rejects_cross_symbol_collision(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    root.mkdir(parents=True, exist_ok=True)
+    mapping_path = root / "telegram_messages.json"
+    mapping_path.write_text(
+        json.dumps({
+            "MSP-OTHER": {
+                "entry_message_id": 77,
+                "symbol": "OTHERUSDT",
+            }
+        }),
+        encoding="utf-8",
+    )
+    mapping = w.TelegramSignalLifecycleStore(mapping_path)
+    signal = _signal(decision_at=NOW, strategy="CONTINUATION_V4")
+    monkeypatch.setattr(
+        w,
+        "_canonical_entry_for_continuation",
+        lambda signal, *, mapping: {
+            "message_id": 77,
+            "public_signal_id": "V4R1-CANONICAL",
+        },
+    )
+
+    import pytest
+    with pytest.raises(RuntimeError, match="CANONICAL_ENTRY_MESSAGE_CROSS_SYMBOL_COLLISION"):
+        w._terminal_continuation_reused_canonical_entry(signal, mapping=mapping)
+
+
 def test_unmapped_invalid_is_considered_for_retry_classification():
     assert w._delivery_needs_retry(_signal(decision_at=NOW), None) is True
 
