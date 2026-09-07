@@ -416,6 +416,8 @@ def run_cycle(
         "exact_join_complete": 0,
         "regime_eligible": 0,
 
+        "observer_skipped_terminal": 0,
+        "active_regime_eligible": 0,
         "observer_rejected_stale": 0,
         "observer_rejected_timestamp_missing": 0,
         "observer_rejected_price_missing": 0,
@@ -477,6 +479,11 @@ def run_cycle(
         if regime != MACRO_SCALP_REGIME:
             continue
         macro_pipeline["regime_eligible"] += 1
+        if bool(current.get("terminal")):
+            macro_pipeline["observer_skipped_terminal"] += 1
+            continue
+        macro_pipeline["active_regime_eligible"] += 1
+
         try:
             try:
                 price = _current_observer_price(
@@ -807,6 +814,11 @@ def run_cycle(
         "telegram_same_message_edit": True,
         "created": created,
         "macro_pipeline": macro_pipeline,
+        "macro_observer_candidate_policy": {
+            "terminal_true": "TERMINAL_NOT_ACTIVE_CANDIDATE",
+            "active_candidate_freshness_max_seconds": MAX_OBSERVER_PRICE_AGE_SECONDS,
+            "freshness_threshold_changed": False,
+        },
         "observer_rejection_policy": {
             "CURRENT_OBSERVER_PRICE_STALE":
                 "EXPECTED_CANDIDATE_REJECTION",
