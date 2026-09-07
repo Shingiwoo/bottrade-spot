@@ -383,6 +383,11 @@ def _terminal_continuation_reused_canonical_entry(
     message_id = int(canonical["message_id"])
     payload = _mapping_payload(mapping)
     owners: list[str] = []
+    owner_signals = {
+        str(row.get("signal_id") or ""): dict(row)
+        for row in BASE.SignalStore(Path(mapping.path).parent).all()
+        if isinstance(row, Mapping) and str(row.get("signal_id") or "")
+    }
 
     for other_signal_id, row in payload.items():
         if str(other_signal_id) == signal_id or not isinstance(row, Mapping):
@@ -394,7 +399,12 @@ def _terminal_continuation_reused_canonical_entry(
         if other_entry_id != message_id:
             continue
 
-        other_symbol = str(row.get("symbol") or "").upper()
+        owner_signal = owner_signals.get(str(other_signal_id))
+        other_symbol = str(
+            row.get("symbol")
+            or (owner_signal or {}).get("symbol")
+            or ""
+        ).upper()
         if not other_symbol:
             raise RuntimeError("CANONICAL_REUSED_ENTRY_OWNER_SYMBOL_MISSING")
         if other_symbol != symbol:

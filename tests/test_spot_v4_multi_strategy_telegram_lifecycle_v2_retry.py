@@ -133,6 +133,42 @@ def test_terminal_continuation_reused_canonical_message_is_safe_noop(tmp_path, m
     assert result["terminal_canonical_message_reused_samples"][0]["message_id"] == 77
 
 
+def test_reused_canonical_helper_resolves_legacy_owner_symbol_from_signal_store(tmp_path, monkeypatch):
+    root = tmp_path / "state"
+    root.mkdir(parents=True, exist_ok=True)
+    mapping_path = root / "telegram_messages.json"
+    mapping_path.write_text(
+        json.dumps({
+            "MSP-OTHER": {
+                "entry_message_id": 77,
+            }
+        }),
+        encoding="utf-8",
+    )
+    mapping = w.TelegramSignalLifecycleStore(mapping_path)
+    signal = _signal(decision_at=NOW, strategy="CONTINUATION_V4")
+    owner_signal = {
+        "signal_id": "MSP-OTHER",
+        "symbol": "TESTUSDT",
+    }
+    monkeypatch.setattr(w.BASE, "SignalStore", lambda state_root: FakeStore([owner_signal]))
+    monkeypatch.setattr(
+        w,
+        "_canonical_entry_for_continuation",
+        lambda signal, *, mapping: {
+            "message_id": 77,
+            "public_signal_id": "V4R1-CANONICAL",
+        },
+    )
+
+    result = w._terminal_continuation_reused_canonical_entry(signal, mapping=mapping)
+
+    assert result is not None
+    assert result["symbol"] == "TESTUSDT"
+    assert result["message_id"] == 77
+    assert result["owner_signal_ids"] == ["MSP-OTHER"]
+
+
 def test_reused_canonical_helper_rejects_cross_symbol_collision(tmp_path, monkeypatch):
     root = tmp_path / "state"
     root.mkdir(parents=True, exist_ok=True)
