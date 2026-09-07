@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "SPOT_V4_ENTRY_PLANNER_V11_RUNTIME_PROVENANCE",
+  "captured_at_utc": "2026-09-07T23:41:49Z",
+  "operator_timezone": "Asia/Jakarta",
+  "repository": "Shingiwoo/bottrade-spot",
+  "branch": "fix/spot-v4-entry-planner-v11-terminal-freshness-v1",
+  "branch_head_at_capture": "b415e8bfdf85910a50fe5bfc1717759aa1cefe9c",
+  "source_pins": {
+    "entry_planner_v11_source_sha": "420e2ab3b5a4e8470e60057292f314bc14490d87",
+    "entry_planner_v11_scheduler_sha": "9349d01f554cee0e44e0827b625966bf24b2a0c7",
+    "current_runtime_patch_branch_sha_at_capture": "b415e8bfdf85910a50fe5bfc1717759aa1cefe9c"
+  },
+  "runtime_root": "/home/coin_screener_v4_0_0_rc1_1",
+  "runtime_source_parity": {
+    "screener_v33/spot_v4/entry_planner_shadow_v11.py": {
+      "sha256": "7d7c59b4fc83fe22a035a7c8853585fc09ceec65ada9fce0ae3ab80354e84c99",
+      "source_pin_sha256": "7d7c59b4fc83fe22a035a7c8853585fc09ceec65ada9fce0ae3ab80354e84c99",
+      "parity": "PASS"
+    },
+    "screener_v33/spot_v4/causal_geometry_freezer_v11.py": {
+      "sha256": "a534b193f60f4a9eb7443b82a587e576cc784b08415295196af1632b3c8d630c",
+      "source_pin_sha256": "a534b193f60f4a9eb7443b82a587e576cc784b08415295196af1632b3c8d630c",
+      "parity": "PASS"
+    },
+    "scripts/spot_v4_causal_geometry_freezer_adapter_v11.py": {
+      "sha256": "0c13ce03ab2aa159bcde738b97ea53606b1ade1c375ab4aa4dd08506f0d3c8f0",
+      "source_pin_sha256": "0c13ce03ab2aa159bcde738b97ea53606b1ade1c375ab4aa4dd08506f0d3c8f0",
+      "parity": "PASS"
+    },
+    "scripts/spot_v4_entry_planner_persistent_episode_shadow_v11.py": {
+      "sha256": "930c4599315767311fa8542d431443f5783b695c86578d949853e2712138747d",
+      "source_pin_sha256": "930c4599315767311fa8542d431443f5783b695c86578d949853e2712138747d",
+      "parity": "PASS"
+    }
+  },
+  "scheduler_parity": {
+    "spot-v4-entry-planner-v11-forward.service": {
+      "sha256": "986d5b71b63765a974b77626d04d2e5e613305cecf865baae548e5a052ebfd84",
+      "git_sha256": "986d5b71b63765a974b77626d04d2e5e613305cecf865baae548e5a052ebfd84",
+      "parity": "PASS"
+    },
+    "spot-v4-entry-planner-v11-forward.timer": {
+      "sha256": "6bc3ef40e8def4c8bbcf464b4a2ea1eda98c820d4413a77c6f13ce04da210908",
+      "git_sha256": "6bc3ef40e8def4c8bbcf464b4a2ea1eda98c820d4413a77c6f13ce04da210908",
+      "parity": "PASS"
+    },
+    "timer_active": "active",
+    "timer_enabled": "enabled",
+    "service_result": "success",
+    "service_exit": 0
+  },
+  "forward_activation": {
+    "geometry": {
+      "model": "SPOT_V4_CAUSAL_GEOMETRY_FREEZER_ADAPTER_RUNNER_V1_1",
+      "schema_version": "1.1.0",
+      "status": "PASS_SHADOW_CYCLE",
+      "activation_watermark_at": "2026-09-07T11:57:54.137908Z"
+    },
+    "entry_planner": {
+      "model": "SPOT_V4_ENTRY_PLANNER_PERSISTENT_EPISODE_SHADOW_V1_1",
+      "schema_version": "1.1.0",
+      "status": "PASS_SHADOW_CYCLE",
+      "activation_watermark_at": "2026-09-07T11:58:06.240095Z"
+    },
+    "historical_backfill": false,
+    "cohort_reset": false
+  },
+  "deployment_evidence": {
+    "entry_planner_v11_validation": {
+      "path": "/mnt/spot/ext/tmp/spot_v4_entry_planner_v11_validation.log",
+      "sha256": "2ced4a8481b0c3b2d0466b7e97445cde7ab9bb416ab613962b03b7709484a450"
+    },
+    "macro_terminal_freshness_receipt": {
+      "path": "/mnt/spot/ext/tmp/spot_v4_macro_terminal_freshness_c3d15c7.receipt.txt",
+      "sha256": "abcadfff924daac7552f2355275e6c706f3f7a4651d640cd1c53c9482473a2cd"
+    },
+    "telegram_lifecycle_final_receipt": {
+      "path": "/mnt/spot/ext/tmp/spot_v4_legacy_owner_symbol_b415e8b.deploy.receipt.txt",
+      "sha256": "a8f21ba3068db0c568a79a43f8d9f0dae70e4f7d525bd3b71a4a935765cc0caf"
+    }
+  },
+  "safety_invariants": {
+    "baseline_v1_mutation": false,
+    "production_mutation": false,
+    "ready_mutation": false,
+    "paper_mutation_from_entry_planner_v11": false,
+    "telegram_mutation_from_entry_planner_v11": false,
+    "live_order_change": false,
+    "strategy_threshold_change": false,
+    "forward_cohort_action": "LEAVE_RUNNING"
+  },
+  "verdict": "PASS_AUDITABLE_RUNTIME_PROVENANCE"
+}
