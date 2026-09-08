@@ -17,6 +17,10 @@ import os
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
+from screener_v33.spot_v4.structure_provenance_observability_v1 import (
+    build_structure_provenance,
+)
+
 
 MODEL = "SPOT_V4_MULTI_STRATEGY_PAPER_LIFECYCLE_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -234,6 +238,7 @@ def build_frozen_signal(
     canonical_tp1: Any = None,
     entry_model: str,
     provenance: Mapping[str, Any] | None = None,
+    structure_provenance: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     sid = str(strategy_id).upper()
     registry = STRATEGY_REGISTRY.get(sid)
@@ -302,6 +307,13 @@ def build_frozen_signal(
         "same_bar_ambiguity": None,
         "telegram_message_id": None,
         "provenance": dict(provenance or {}),
+        # Additive observability only.  This payload is not read by admission,
+        # fill, TP, invalidation, Telegram, or live-order paths.
+        "structure_provenance": (
+            deepcopy(dict(structure_provenance))
+            if isinstance(structure_provenance, Mapping)
+            else None
+        ),
     }
     return signal
 
@@ -333,6 +345,11 @@ def adapt_continuation_ready(row: Mapping[str, Any]) -> dict[str, Any]:
             "source_model": row.get("model"),
             "qualification_behavior_changed": False,
         },
+        structure_provenance=(
+            row.get("structure_provenance")
+            if isinstance(row.get("structure_provenance"), Mapping)
+            else None
+        ),
     )
 
 
@@ -724,6 +741,26 @@ def adapt_macro_scalp(
     ladder = target_builder(ladder_input)
     if not bool(ladder.get("valid")) or not isinstance(ladder.get("targets"), list):
         raise ValueError(f"TP_LEADER_REJECTED:{ladder.get('reason')}")
+
+    structure_provenance = build_structure_provenance(
+        smc_confluence=(geometry.get("smc") if isinstance(geometry.get("smc"), Mapping) else {}),
+        decision_at=decision_at,
+        execution_tf="5m",
+        setup_tf="15m",
+        entry_trigger_tf="5m",
+        # The 15m setup frame is configured evidence for Macro Scalp, while
+        # SMC remains QUALITY_OVERLAY_NOT_HARD_GATE.  Do not falsely record
+        # it as a waited-for confirmation.
+        secondary_configured_tf="15m",
+        secondary_confirmation_confirmed=False,
+        waited_for_secondary_confirmation=False,
+        identity={
+            "detection_id": early_detection,
+            "symbol": str(early_registration.get("symbol") or "").upper(),
+            "strategy_id": "MACRO_SCALP_V1",
+            "geometry_model": geometry.get("model"),
+        },
+    )
     return build_frozen_signal(
         strategy_id="MACRO_SCALP_V1",
         strategy_version="1.1.0-paper",
@@ -758,6 +795,7 @@ def adapt_macro_scalp(
             ),
             "detection_reference_is_paper_fill": False,
         },
+        structure_provenance=structure_provenance,
     )
 
 
