@@ -250,13 +250,16 @@ def build_one(
 
 def run(
     *, signal_root: Path, output_root: Path, macro_root: Path, rise_root: Path,
-    signal_id: str | None, snapshot_mode: str,
+    signal_id: str | None, snapshot_mode: str, forward_not_before: datetime | None = None,
 ) -> dict[str, Any]:
     client = BinancePublicClient()
     files = sorted((signal_root / "signals").glob("MSP-*.json"))
     if signal_id:
         files = [signal_root / "signals" / f"{signal_id}.json"]
-    created = 0; reused = 0; skipped = 0; errors: list[dict[str, Any]] = []
+    if snapshot_mode == "NATIVE_FORWARD" and forward_not_before is None:
+        raise ValueError("NATIVE_FORWARD_REQUIRES_FORWARD_NOT_BEFORE")
+    cutoff = _ts(forward_not_before) if forward_not_before is not None else None
+    created = 0; reused = 0; skipped = 0; skipped_pre_forward = 0; errors: list[dict[str, Any]] = []
     snapshots: list[dict[str, Any]] = []
     for path in files:
         signal = _load(path)
@@ -265,6 +268,10 @@ def run(
         first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
         if not first_hit.get("TP1") or not signal.get("fill_at"):
             skipped += 1; continue
+        tp1_at = _ts(first_hit.get("TP1"))
+        if snapshot_mode == "NATIVE_FORWARD" and cutoff is not None and (tp1_at is None or tp1_at < cutoff):
+            skipped_pre_forward += 1
+            continue
         sid = str(signal.get("signal_id") or path.stem)
         snapshot_path = output_root / "snapshots" / f"{sid}.json"
         try:
@@ -289,7 +296,9 @@ def run(
         "execution_effect": EXECUTION_EFFECT,
         "generated_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "snapshot_mode": snapshot_mode,
+        "forward_not_before": _iso(cutoff) if cutoff is not None else None,
         "created": created, "reused": reused, "skipped_no_tp1": skipped,
+        "skipped_pre_forward_start": skipped_pre_forward,
         "errors": errors, "snapshots": snapshots,
         "safety": {"ready_mutation": False, "paper_execution_mutation": False, "telegram_mutation": False, "live_order_change": False, "strategy_mutation": False},
     }
@@ -306,13 +315,16 @@ def main() -> int:
     parser.add_argument("--rise-root", type=Path, default=DEFAULT_RISE_ROOT)
     parser.add_argument("--signal-id")
     parser.add_argument("--snapshot-mode", choices=("CAUSAL_RECONSTRUCTION", "NATIVE_FORWARD"), default="CAUSAL_RECONSTRUCTION")
+    parser.add_argument("--forward-not-before", help="UTC/ISO activation watermark required for NATIVE_FORWARD")
     args = parser.parse_args()
-    summary = run(signal_root=args.signal_root, output_root=args.output_root, macro_root=args.macro_root, rise_root=args.rise_root, signal_id=args.signal_id, snapshot_mode=args.snapshot_mode)
+    forward_not_before = _ts(args.forward_not_before) if args.forward_not_before else None
+    summary = run(signal_root=args.signal_root, output_root=args.output_root, macro_root=args.macro_root, rise_root=args.rise_root, signal_id=args.signal_id, snapshot_mode=args.snapshot_mode, forward_not_before=forward_not_before)
     print("MODEL=" + MODEL)
     print("EXECUTION_EFFECT=NONE")
     print(f"CREATED={summary['created']}")
     print(f"REUSED={summary['reused']}")
     print(f"SKIPPED_NO_TP1={summary['skipped_no_tp1']}")
+    print(f"SKIPPED_PRE_FORWARD_START={summary['skipped_pre_forward_start']}")
     print(f"ERROR_COUNT={len(summary['errors'])}")
     print("READY_MUTATION=NO")
     print("PAPER_EXECUTION_MUTATION=NO")

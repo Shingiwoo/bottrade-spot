@@ -228,8 +228,66 @@ def test_sidecar_reuses_existing_snapshot_before_market_fetch(tmp_path, monkeypa
         rise_root=rise_root,
         signal_id=None,
         snapshot_mode="NATIVE_FORWARD",
+        forward_not_before=module._ts("2026-09-08T09:00:00Z"),
     )
     assert summary["created"] == 0
     assert summary["reused"] == 1
     assert summary["errors"] == []
     assert summary["snapshots"][0]["created"] is False
+
+
+def test_native_forward_requires_activation_watermark(tmp_path) -> None:
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_tp1_causal_feature_snapshot_v1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_tp1_causal_feature_snapshot_v1_watermark", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        module.run(
+            signal_root=tmp_path / "signals",
+            output_root=tmp_path / "output",
+            macro_root=tmp_path / "macro",
+            rise_root=tmp_path / "rise",
+            signal_id=None,
+            snapshot_mode="NATIVE_FORWARD",
+        )
+    except ValueError as exc:
+        assert str(exc) == "NATIVE_FORWARD_REQUIRES_FORWARD_NOT_BEFORE"
+    else:
+        raise AssertionError("NATIVE_FORWARD accepted without activation watermark")
+
+
+def test_native_forward_skips_pre_activation_tp1_without_fetch(tmp_path, monkeypatch) -> None:
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_tp1_causal_feature_snapshot_v1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_tp1_causal_feature_snapshot_v1_preforward", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    signal_root = tmp_path / "signals-root"
+    (signal_root / "signals").mkdir(parents=True)
+    sid = "MSP-PRE-FORWARD"
+    signal = {
+        "signal_id": sid,
+        "symbol": "TESTUSDT",
+        "fill_at": "2026-09-08T10:00:00Z",
+        "first_hit_at": {"TP1": "2026-09-08T10:20:00Z"},
+    }
+    (signal_root / "signals" / f"{sid}.json").write_text(json.dumps(signal), encoding="utf-8")
+
+    def _must_not_fetch(**kwargs):
+        raise AssertionError("build_one called for pre-forward signal")
+
+    monkeypatch.setattr(module, "build_one", _must_not_fetch)
+    summary = module.run(
+        signal_root=signal_root,
+        output_root=tmp_path / "output",
+        macro_root=tmp_path / "macro",
+        rise_root=tmp_path / "rise",
+        signal_id=None,
+        snapshot_mode="NATIVE_FORWARD",
+        forward_not_before=module._ts("2026-09-08T10:21:00Z"),
+    )
+    assert summary["created"] == 0
+    assert summary["reused"] == 0
+    assert summary["skipped_pre_forward_start"] == 1
+    assert summary["errors"] == []
