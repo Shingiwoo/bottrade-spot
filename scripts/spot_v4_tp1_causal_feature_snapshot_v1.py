@@ -32,6 +32,8 @@ DEFAULT_SIGNAL_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_mu
 DEFAULT_OUTPUT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_tp1_causal_feature_snapshot_v1")
 DEFAULT_MACRO_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_macro_context_v1/registrations")
 DEFAULT_RISE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_rise_profile_shadow_v3/registrations")
+DEFAULT_USDTD_HISTORY = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_macro_context_v1/usdt_d_history.jsonl")
+USDTD_MAX_SAMPLE_AGE_MIN = 15.0
 
 
 def _ts(value: Any) -> datetime | None:
@@ -91,8 +93,6 @@ def _fetch(client: BinancePublicClient, symbol: str, interval: str, start: datet
         return client.get_klines_between_paginated(
             symbol, interval, pd.Timestamp(start), pd.Timestamp(end), max_rows=max_rows
         )
-    # The canonical client does not paginate 4h.  The configured 120-day 4h
-    # window is only ~720 bars, safely below Binance's 1000-row request cap.
     return client.get_klines_between(
         symbol, interval, pd.Timestamp(start), pd.Timestamp(end), limit=min(max_rows, 1000)
     )
@@ -150,7 +150,72 @@ def _return_pct(frame: Any, cutoff: datetime, minutes: int) -> float | None:
     return ((latest / old) - 1.0) * 100.0 if old else None
 
 
-def _tp1_context(symbol_frames: Mapping[str, Any], btc_frames: Mapping[str, Any], cutoff: datetime) -> dict[str, Any]:
+def _load_usdt_d_context(history_path: Path, cutoff: datetime) -> dict[str, Any]:
+    rows: list[tuple[datetime, dict[str, Any]]] = []
+    if history_path.is_file():
+        with history_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                try:
+                    raw = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(raw, Mapping):
+                    continue
+                at = _ts(raw.get("observed_at"))
+                if at is None or at > cutoff:
+                    continue
+                if raw.get("available") is False:
+                    continue
+                rows.append((at, dict(raw)))
+    if not rows:
+        return {"available": False, "reason": "NO_CAUSAL_USDTD_SAMPLE_AT_OR_BEFORE_TP1"}
+    rows.sort(key=lambda pair: pair[0])
+    latest_at, latest = rows[-1]
+    age_min = max(0.0, (cutoff - latest_at).total_seconds() / 60.0)
+    if age_min > USDTD_MAX_SAMPLE_AGE_MIN:
+        return {
+            "available": False,
+            "reason": "CAUSAL_USDTD_SAMPLE_STALE_AT_TP1",
+            "usdt_d_sample_at": _iso(latest_at),
+            "usdt_d_sample_age_at_tp1_min": round(age_min, 6),
+        }
+
+    def prior(minutes: int):
+        target = latest_at - timedelta(minutes=minutes)
+        candidates = [(at, row) for at, row in rows if at <= target]
+        return candidates[-1] if candidates else None
+
+    out = {
+        "available": True,
+        "usdt_d_pct": latest.get("usdt_d_pct"),
+        "usdt_d_pct_ema": latest.get("usdt_d_pct_ema"),
+        "usdt_d_sample_at": _iso(latest_at),
+        "usdt_d_sample_age_at_tp1_min": round(age_min, 6),
+        "source": latest.get("source"),
+        "source_mode": latest.get("source_mode"),
+        "join_policy": "LATEST_SAMPLE_AT_OR_BEFORE_TP1_MAX_AGE_15M",
+    }
+    for minutes, key in ((15, "15m"), (60, "1h"), (240, "4h")):
+        hit = prior(minutes)
+        if hit is None:
+            out[f"usdt_d_delta_{key}_pct_points"] = None
+            out[f"usdt_d_delta_ema_{key}_pct_points"] = None
+            out[f"usdt_d_delta_{key}_actual_lookback_min"] = None
+            continue
+        old_at, old = hit
+        try:
+            out[f"usdt_d_delta_{key}_pct_points"] = float(latest.get("usdt_d_pct")) - float(old.get("usdt_d_pct"))
+        except (TypeError, ValueError):
+            out[f"usdt_d_delta_{key}_pct_points"] = None
+        try:
+            out[f"usdt_d_delta_ema_{key}_pct_points"] = float(latest.get("usdt_d_pct_ema")) - float(old.get("usdt_d_pct_ema"))
+        except (TypeError, ValueError):
+            out[f"usdt_d_delta_ema_{key}_pct_points"] = None
+        out[f"usdt_d_delta_{key}_actual_lookback_min"] = round((latest_at - old_at).total_seconds() / 60.0, 6)
+    return out
+
+
+def _tp1_context(symbol_frames: Mapping[str, Any], btc_frames: Mapping[str, Any], cutoff: datetime, usdt_d_history: Path) -> dict[str, Any]:
     coin15 = _return_pct(symbol_frames.get("15m"), cutoff, 15)
     coin1h = _return_pct(symbol_frames.get("1h"), cutoff, 60)
     btc15 = _return_pct(btc_frames.get("15m"), cutoff, 15)
@@ -173,12 +238,7 @@ def _tp1_context(symbol_frames: Mapping[str, Any], btc_frames: Mapping[str, Any]
             "coin_vs_btc_1h_pct_points": (coin1h - btc1h) if coin1h is not None and btc1h is not None else None,
             "source": "COIN_MINUS_BTC_POINT_IN_TIME",
         },
-        # No historical USDT.D event-time archive is owned by this runner.
-        # Never substitute the detection-time value as TP1-time evidence.
-        "usdt_d": {
-            "available": False,
-            "reason": "TP1_EVENT_TIME_USDTD_SOURCE_NOT_AVAILABLE",
-        },
+        "usdt_d": _load_usdt_d_context(usdt_d_history, cutoff),
     }
 
 
@@ -206,6 +266,7 @@ def build_one(
     signal: Mapping[str, Any],
     macro_root: Path,
     rise_root: Path,
+    usdt_d_history: Path,
     snapshot_mode: str,
 ) -> dict[str, Any]:
     first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
@@ -236,20 +297,23 @@ def build_one(
         structure_provenance=structure,
         identity_context=_identity_from_rise(signal, rise),
         decision_context=macro,
-        tp1_event_context=_tp1_context(frames, btc_frames, tp1_at),
+        tp1_event_context=_tp1_context(frames, btc_frames, tp1_at, usdt_d_history),
         support_resistance_at_tp1=sr,
         snapshot_mode=snapshot_mode,
     )
     result["sidecar_model"] = MODEL
     result["source_signal_state_is_read_only"] = True
     result["source_signal_sha256"] = hashlib.sha256(_canonical(signal).encode("utf-8")).hexdigest()
-    result["tp1_event_usdt_d_complete"] = False
-    result["tp1_event_usdt_d_reason"] = "TP1_EVENT_TIME_USDTD_SOURCE_NOT_AVAILABLE"
+    event_ctx = result.get("tp1_event_context") if isinstance(result.get("tp1_event_context"), Mapping) else {}
+    event_payload = event_ctx.get("payload") if isinstance(event_ctx.get("payload"), Mapping) else {}
+    usdt_ctx = event_payload.get("usdt_d") if isinstance(event_payload.get("usdt_d"), Mapping) else None
+    result["tp1_event_usdt_d_complete"] = bool(isinstance(usdt_ctx, Mapping) and usdt_ctx.get("available"))
+    result["tp1_event_usdt_d_reason"] = None if result["tp1_event_usdt_d_complete"] else ((usdt_ctx or {}).get("reason") if isinstance(usdt_ctx, Mapping) else "TP1_EVENT_USDTD_CONTEXT_MISSING")
     return result
 
 
 def run(
-    *, signal_root: Path, output_root: Path, macro_root: Path, rise_root: Path,
+    *, signal_root: Path, output_root: Path, macro_root: Path, rise_root: Path, usdt_d_history: Path,
     signal_id: str | None, snapshot_mode: str, forward_not_before: datetime | None = None,
 ) -> dict[str, Any]:
     client = BinancePublicClient()
@@ -275,8 +339,6 @@ def run(
         sid = str(signal.get("signal_id") or path.stem)
         snapshot_path = output_root / "snapshots" / f"{sid}.json"
         try:
-            # Immutable TP1 snapshots must be reused before any market-data fetch.
-            # Scheduled forward runs therefore pay fetch cost only once per signal.
             if snapshot_path.is_file():
                 payload = _load(snapshot_path)
                 if payload is None:
@@ -285,7 +347,7 @@ def run(
                 reused += 1
                 snapshots.append({"signal_id": sid, "symbol": signal.get("symbol"), "created": False, "snapshot_sha256": digest, "rich_feature_complete": payload.get("rich_feature_complete"), "missing_feature_groups": payload.get("missing_feature_groups")})
                 continue
-            payload = build_one(client=client, signal=signal, macro_root=macro_root, rise_root=rise_root, snapshot_mode=snapshot_mode)
+            payload = build_one(client=client, signal=signal, macro_root=macro_root, rise_root=rise_root, usdt_d_history=usdt_d_history, snapshot_mode=snapshot_mode)
             made, digest = _atomic_create(snapshot_path, payload)
             created += int(made); reused += int(not made)
             snapshots.append({"signal_id": sid, "symbol": signal.get("symbol"), "created": made, "snapshot_sha256": digest, "rich_feature_complete": payload.get("rich_feature_complete"), "missing_feature_groups": payload.get("missing_feature_groups")})
@@ -313,12 +375,13 @@ def main() -> int:
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT_ROOT)
     parser.add_argument("--macro-root", type=Path, default=DEFAULT_MACRO_ROOT)
     parser.add_argument("--rise-root", type=Path, default=DEFAULT_RISE_ROOT)
+    parser.add_argument("--usdt-d-history", type=Path, default=DEFAULT_USDTD_HISTORY)
     parser.add_argument("--signal-id")
     parser.add_argument("--snapshot-mode", choices=("CAUSAL_RECONSTRUCTION", "NATIVE_FORWARD"), default="CAUSAL_RECONSTRUCTION")
     parser.add_argument("--forward-not-before", help="UTC/ISO activation watermark required for NATIVE_FORWARD")
     args = parser.parse_args()
     forward_not_before = _ts(args.forward_not_before) if args.forward_not_before else None
-    summary = run(signal_root=args.signal_root, output_root=args.output_root, macro_root=args.macro_root, rise_root=args.rise_root, signal_id=args.signal_id, snapshot_mode=args.snapshot_mode, forward_not_before=forward_not_before)
+    summary = run(signal_root=args.signal_root, output_root=args.output_root, macro_root=args.macro_root, rise_root=args.rise_root, usdt_d_history=args.usdt_d_history, signal_id=args.signal_id, snapshot_mode=args.snapshot_mode, forward_not_before=forward_not_before)
     print("MODEL=" + MODEL)
     print("EXECUTION_EFFECT=NONE")
     print(f"CREATED={summary['created']}")
