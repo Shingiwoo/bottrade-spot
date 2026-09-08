@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""Retrospective Profile-Specific Exit Policy forensic for Spot V4.
-
-Denominator: frozen forward pre-entry paper snapshots with finalized settlements.
-Movement labels come from the raw historical 5m path and frozen target ladder,
-not an older runner policy. Canonical STOP_FIRST rows are pinned to the same
-canonical stop result for every exit policy and never participate in runner
-selection. This script is research-only and never mutates runtime trading state.
-"""
-
 import argparse
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
@@ -24,20 +15,13 @@ if str(GIT_ROOT) not in sys.path:
     sys.path.insert(0, str(GIT_ROOT))
 
 from screener_v33.spot_v4.profile_exit_policy_forensic_v1 import (
-    POLICIES,
-    UNIVERSAL_BASELINE_POLICY,
-    causal_profile_key,
-    fnum,
-    movement_profile,
-    replay_policy,
-    select_causal_policy,
-    summarize_returns,
-    train_causal_policy_selector,
-    ts,
+    POLICIES, UNIVERSAL_BASELINE_POLICY, causal_profile_key, fnum,
+    movement_profile, replay_policy, select_causal_policy, summarize_returns,
+    train_causal_policy_selector, ts,
 )
 
 MODEL = "SPOT_V4_PROFILE_EXIT_POLICY_FORENSIC_V1"
-SCHEMA_VERSION = "1.0.1"
+SCHEMA_VERSION = "1.1.0"
 
 
 def _load_p2_module():
@@ -78,37 +62,9 @@ def _hours(a: datetime | None, b: datetime | None) -> float | None:
     return (b - a).total_seconds() / 3600.0
 
 
-def _direct_failure_result(
-    *, settlement: Mapping[str, Any], fill_at: datetime | None, policy: str
-) -> dict[str, Any]:
-    benchmark = amap(settlement.get("benchmark"))
-    resolution = amap(settlement.get("canonical_resolution"))
-    exit_at = ts(resolution.get("event_at"))
-    holding = _hours(fill_at, exit_at)
-    return {
-        "version": MODEL,
-        "execution_effect": "NONE",
-        "valid": bool(benchmark.get("scored")),
-        "policy": policy,
-        "state": "CANONICAL_DIRECT_FAILURE",
-        "highest_tp_reached": 0,
-        "tp1_at": None,
-        "tp2_at": None,
-        "exit_at": exit_at.isoformat() if exit_at else resolution.get("event_at"),
-        "gross_return_pct": fnum(benchmark.get("gross_return_pct")),
-        "net_return_pct": fnum(benchmark.get("net_return_pct")),
-        "same_bar_ambiguity_count": 0,
-        "events": [{
-            "event": "CANONICAL_STOP_FIRST",
-            "at": exit_at.isoformat() if exit_at else resolution.get("event_at"),
-            "exit_price": fnum(benchmark.get("exit_price")),
-            "runner_eligible": False,
-        }],
-        "remaining_fraction": 0.0,
-        "fixed_runner_fraction": 0.0,
-        "holding_hours": round(holding, 6) if holding is not None else None,
-        "direct_failure_policy_invariant": True,
-    }
+def _direct_failure_result(*, settlement: Mapping[str, Any], fill_at: datetime | None, policy: str) -> dict[str, Any]:
+    benchmark=amap(settlement.get("benchmark")); resolution=amap(settlement.get("canonical_resolution")); exit_at=ts(resolution.get("event_at")); holding=_hours(fill_at,exit_at)
+    return {"version":MODEL,"execution_effect":"NONE","valid":bool(benchmark.get("scored")),"policy":policy,"state":"CANONICAL_DIRECT_FAILURE","highest_tp_reached":0,"tp1_at":None,"tp2_at":None,"exit_at":exit_at.isoformat() if exit_at else resolution.get("event_at"),"gross_return_pct":fnum(benchmark.get("gross_return_pct")),"net_return_pct":fnum(benchmark.get("net_return_pct")),"same_bar_ambiguity_count":0,"events":[{"event":"CANONICAL_STOP_FIRST","at":exit_at.isoformat() if exit_at else resolution.get("event_at"),"exit_price":fnum(benchmark.get("exit_price")),"runner_eligible":False}],"remaining_fraction":0.0,"fixed_runner_fraction":0.0,"holding_hours":round(holding,6) if holding is not None else None,"direct_failure_policy_invariant":True}
 
 
 def _path_features(
@@ -127,15 +83,21 @@ def _path_features(
     tp1_index: int | None = None
     highest = 0
     ambiguity = 0
+    window_end_close = entry
+
     for index, row in enumerate(bars):
         high, low = fnum(row.get("high")), fnum(row.get("low"))
+        close = fnum(row.get("close"))
         at = _bar_at(row)
+        if close is not None:
+            window_end_close = close
         if high is None or low is None or at is None:
             continue
         max_high = max(max_high, high)
         min_low = min(min_low, low)
         reached = [
-            level for level, target in enumerate(targets, start=1)
+            level
+            for level, target in enumerate(targets, start=1)
             if high + 1e-12 >= float(target["price"])
         ]
         stop_touched = low <= stop + 1e-12
@@ -170,15 +132,36 @@ def _path_features(
     pre_tp1_mae_pct = (pre_tp1_min / entry - 1.0) * 100.0
     pre_tp1_mae_r = (entry - pre_tp1_min) / risk if risk > 0 else None
     tp1_ret = (float(targets[0]["price"]) / entry - 1.0) * 100.0 if targets else None
-    efficiency = None
-    if tp1_ret is not None:
-        efficiency = tp1_ret / max(1e-12, tp1_ret + abs(pre_tp1_mae_pct))
+    efficiency = (
+        tp1_ret / max(1e-12, tp1_ret + abs(pre_tp1_mae_pct))
+        if tp1_ret is not None
+        else None
+    )
+
+    post_tp1_low: float | None = None
+    post_tp1_high: float | None = None
+    if tp1_index is not None:
+        for row in bars[tp1_index + 1 :]:
+            high, low = fnum(row.get("high")), fnum(row.get("low"))
+            if low is not None:
+                post_tp1_low = low if post_tp1_low is None else min(post_tp1_low, low)
+            if high is not None:
+                post_tp1_high = high if post_tp1_high is None else max(post_tp1_high, high)
+    if post_tp1_low is None and tp1_index is not None:
+        post_tp1_low = float(targets[0]["price"])
+    if post_tp1_high is None and tp1_index is not None:
+        post_tp1_high = float(targets[0]["price"])
 
     profile = movement_profile(
         canonical_outcome=canonical_outcome,
         highest_tp_hit=highest,
         mfe_pct=mfe_pct,
         tp2_delay_hours=tp2_delay,
+        entry=entry,
+        stop=stop,
+        tp1=float(targets[0]["price"]) if targets else None,
+        post_tp1_low=post_tp1_low,
+        window_end_close=window_end_close,
     )
     return {
         "raw_highest_tp_hit": highest,
@@ -193,6 +176,9 @@ def _path_features(
         "pre_tp1_mae_pct": round(pre_tp1_mae_pct, 6),
         "pre_tp1_mae_r": round(pre_tp1_mae_r, 6) if pre_tp1_mae_r is not None else None,
         "pre_tp1_path_efficiency": round(efficiency, 6) if efficiency is not None else None,
+        "post_tp1_low": round(post_tp1_low, 10) if post_tp1_low is not None else None,
+        "post_tp1_high": round(post_tp1_high, 10) if post_tp1_high is not None else None,
+        "window_end_close": round(window_end_close, 10),
         "same_bar_raw_target_stop_ambiguity_count": ambiguity,
         "movement_profile": profile,
     }
@@ -201,29 +187,42 @@ def _path_features(
 def _best_policy(rows: list[Mapping[str, Any]]) -> tuple[str | None, dict[str, float]]:
     totals: dict[str, float] = {}
     for policy in POLICIES:
-        values: list[float] = []
+        vals = []
         for row in rows:
-            value = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct"))
-            if value is not None:
-                values.append(value)
-        if values:
-            totals[policy] = sum(values)
-    if not totals:
-        return None, {}
-    return max(totals, key=totals.get), totals
+            payload = amap(amap(row.get("policy_results")).get(policy)); val = fnum(payload.get("net_return_pct"))
+            if val is not None: vals.append(val)
+        if vals: totals[policy] = sum(vals)
+    return (max(totals, key=totals.get), totals) if totals else (None, {})
 
 
 def _oracle_profile_policy(rows: list[dict[str, Any]]) -> dict[str, Any]:
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         groups[str(row.get("movement_profile") or "UNRESOLVED")].append(row)
+
     mapping: dict[str, Any] = {}
     total = 0.0
     for profile, items in sorted(groups.items()):
+        if profile == "DIRECT_FAILURE":
+            values = []
+            for row in items:
+                value = fnum(amap(amap(row.get("policy_results")).get(UNIVERSAL_BASELINE_POLICY)).get("net_return_pct"))
+                if value is not None:
+                    values.append(value)
+            total += sum(values)
+            mapping[profile] = {
+                "policy": "INVARIANT_CANONICAL_STOP",
+                "n": len(items),
+                "policy_selection_applicable": False,
+                "total_net_return_pct": round(sum(values), 6),
+            }
+            continue
+
         policy, totals = _best_policy(items)
         mapping[profile] = {
             "policy": policy,
             "n": len(items),
+            "policy_selection_applicable": True,
             "policy_total_net_return_pct": totals,
         }
         if policy:
@@ -238,6 +237,13 @@ def _oracle_trade(rows: list[dict[str, Any]]) -> dict[str, Any]:
     total = 0.0
     choices = Counter()
     for row in rows:
+        if str(row.get("canonical_outcome") or "") == "STOP_FIRST":
+            value = fnum(amap(amap(row.get("policy_results")).get(UNIVERSAL_BASELINE_POLICY)).get("net_return_pct"))
+            if value is not None:
+                total += value
+                choices["INVARIANT_CANONICAL_STOP"] += 1
+            continue
+
         best_policy = None
         best_value = float("-inf")
         for policy in POLICIES:
@@ -258,58 +264,16 @@ def _oracle_trade(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def _causal_temporal_oos(rows: list[dict[str, Any]], train_fraction: float = 0.70) -> dict[str, Any]:
     tp1 = [row for row in rows if str(row.get("canonical_outcome") or "") == "TP1_FIRST"]
     tp1.sort(key=lambda row: ts(row.get("trigger_at")) or datetime.max.replace(tzinfo=UTC))
-    if len(tp1) < 10:
-        return {"status": "INSUFFICIENT_TP1_SAMPLE", "tp1_count": len(tp1)}
-    split = max(1, min(len(tp1) - 1, int(len(tp1) * train_fraction)))
-    train, test = tp1[:split], tp1[split:]
-    model = train_causal_policy_selector(train)
-    total = 0.0
-    baseline = 0.0
-    choice_counts = Counter()
-    fallback_counts = Counter()
-    scored = 0
-    test_rows: list[dict[str, Any]] = []
+    if len(tp1) < 10: return {"status": "INSUFFICIENT_TP1_SAMPLE", "tp1_count": len(tp1)}
+    split = max(1, min(len(tp1) - 1, int(len(tp1) * train_fraction))); train, test = tp1[:split], tp1[split:]
+    model = train_causal_policy_selector(train); total = baseline = 0.0; choice_counts = Counter(); fallback_counts = Counter(); scored = 0; test_rows = []
     for row in test:
         policy, level = select_causal_policy(model, row.get("causal_profile_key") or ())
-        selected = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct"))
-        base = fnum(amap(amap(row.get("policy_results")).get(UNIVERSAL_BASELINE_POLICY)).get("net_return_pct"))
-        if selected is None or base is None:
-            continue
-        total += selected
-        baseline += base
-        scored += 1
-        choice_counts[policy] += 1
-        fallback_counts[level] += 1
-        test_rows.append({
-            "snapshot_id": row.get("snapshot_id"),
-            "symbol": row.get("symbol"),
-            "trigger_at": row.get("trigger_at"),
-            "causal_profile_key": row.get("causal_profile_key"),
-            "selected_policy": policy,
-            "selection_level": level,
-            "selected_net_return_pct": selected,
-            "baseline_net_return_pct": base,
-            "delta_pct_points": round(selected - base, 6),
-        })
-    return {
-        "status": "PASS_TEMPORAL_HOLDOUT_SCORED" if scored else "NO_SCORED_HOLDOUT_ROWS",
-        "train_tp1_count": len(train),
-        "test_tp1_count": len(test),
-        "scored_test_count": scored,
-        "train_start": train[0].get("trigger_at") if train else None,
-        "train_end": train[-1].get("trigger_at") if train else None,
-        "test_start": test[0].get("trigger_at") if test else None,
-        "test_end": test[-1].get("trigger_at") if test else None,
-        "selected_total_net_return_pct": round(total, 6),
-        "baseline_total_net_return_pct": round(baseline, 6),
-        "delta_vs_baseline_pct_points": round(total - baseline, 6),
-        "policy_choice_counts": dict(choice_counts),
-        "selection_level_counts": dict(fallback_counts),
-        "model": model,
-        "rows": test_rows,
-        "selection_uses_future_outcome_at_decision_time": False,
-        "training_uses_only_prior_chronological_rows": True,
-    }
+        selected = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct")); base = fnum(amap(amap(row.get("policy_results")).get(UNIVERSAL_BASELINE_POLICY)).get("net_return_pct"))
+        if selected is None or base is None: continue
+        total += selected; baseline += base; scored += 1; choice_counts[policy] += 1; fallback_counts[level] += 1
+        test_rows.append({"snapshot_id": row.get("snapshot_id"), "symbol": row.get("symbol"), "trigger_at": row.get("trigger_at"), "causal_profile_key": row.get("causal_profile_key"), "selected_policy": policy, "selection_level": level, "selected_net_return_pct": selected, "baseline_net_return_pct": base, "delta_pct_points": round(selected-base, 6)})
+    return {"status": "PASS_TEMPORAL_HOLDOUT_SCORED" if scored else "NO_SCORED_HOLDOUT_ROWS", "train_tp1_count": len(train), "test_tp1_count": len(test), "scored_test_count": scored, "train_start": train[0].get("trigger_at") if train else None, "train_end": train[-1].get("trigger_at") if train else None, "test_start": test[0].get("trigger_at") if test else None, "test_end": test[-1].get("trigger_at") if test else None, "selected_total_net_return_pct": round(total, 6), "baseline_total_net_return_pct": round(baseline, 6), "delta_vs_baseline_pct_points": round(total-baseline, 6), "policy_choice_counts": dict(choice_counts), "selection_level_counts": dict(fallback_counts), "model": model, "rows": test_rows, "selection_uses_future_outcome_at_decision_time": False, "training_uses_only_prior_chronological_rows": True}
 
 
 def build_report(
@@ -320,10 +284,14 @@ def build_report(
     replay_horizon_hours: float,
     fee_rate: float,
 ) -> dict[str, Any]:
-    frozen_paths = {path.stem: path for path in frozen_dir.glob("P4F-*.json")}
-    settlement_paths = {path.stem: path for path in settlement_dir.glob("P4F-*.json")}
+    import pandas as pd
+
+    frozen_paths = {p.stem: p for p in frozen_dir.glob("P4F-*.json")}
+    settlement_paths = {p.stem: p for p in settlement_dir.glob("P4F-*.json")}
     snapshots: list[tuple[dict[str, Any], dict[str, Any]]] = []
     state_counts = Counter()
+    exclusions: list[dict[str, Any]] = []
+
     for snapshot_id, frozen_path in sorted(frozen_paths.items()):
         settlement_path = settlement_paths.get(snapshot_id)
         if settlement_path is None:
@@ -356,17 +324,28 @@ def build_report(
         stamps = [ts(frozen.get("trigger_at")) for frozen, _ in pairs]
         stamps = [stamp for stamp in stamps if stamp is not None]
         if not stamps:
+            for frozen, _ in pairs:
+                exclusions.append({"snapshot_id": frozen.get("snapshot_id"), "symbol": symbol, "reason": "TRIGGER_TIMESTAMP_MISSING"})
             continue
-        frames, errors = v6._fetch_frames(
-            client,
-            symbol,
-            min(stamps),
-            max(stamps) + timedelta(hours=replay_horizon_hours),
-        )
-        frame_errors.extend(errors)
-        frame5 = frames.get("5m")
+
+        fetch_start = min(stamps)
+        fetch_end = max(stamps) + timedelta(hours=replay_horizon_hours)
+        try:
+            frame5 = client.get_klines_between_paginated(
+                symbol,
+                "5m",
+                pd.Timestamp(fetch_start),
+                pd.Timestamp(fetch_end),
+                max_rows=20_000,
+            )
+        except Exception as exc:
+            frame_errors.append({"symbol": symbol, "timeframe": "5m", "error": repr(exc)})
+            for frozen, _ in pairs:
+                exclusions.append({"snapshot_id": frozen.get("snapshot_id"), "symbol": symbol, "reason": "FIVE_MINUTE_FETCH_ERROR", "detail": repr(exc)})
+            continue
 
         for frozen, settlement in pairs:
+            snapshot_id = str(frozen.get("snapshot_id") or "")
             trigger_at = ts(frozen.get("trigger_at"))
             resolution = amap(settlement.get("canonical_resolution"))
             canonical_outcome = str(resolution.get("state") or "").upper()
@@ -374,21 +353,44 @@ def build_report(
             stop = fnum(frozen.get("invalid_below"))
             ladder = amap(frozen.get("p2_target_ladder"))
             targets = [
-                dict(item) for item in alist(ladder.get("targets"))
+                dict(item)
+                for item in alist(ladder.get("targets"))
                 if isinstance(item, Mapping) and fnum(item.get("price")) is not None
             ]
             targets.sort(key=lambda item: float(item["price"]))
             fill_index_raw = resolution.get("fill_bar_index")
             fill_index = int(fill_index_raw) if isinstance(fill_index_raw, int) or str(fill_index_raw).isdigit() else None
-            if trigger_at is None or entry is None or stop is None or not targets or fill_index is None:
+
+            geometry_missing = []
+            if trigger_at is None:
+                geometry_missing.append("trigger_at")
+            if entry is None:
+                geometry_missing.append("entry")
+            if stop is None:
+                geometry_missing.append("stop")
+            if not targets:
+                geometry_missing.append("targets")
+            if fill_index is None:
+                geometry_missing.append("fill_index")
+            if geometry_missing:
+                exclusions.append({"snapshot_id": snapshot_id, "symbol": symbol, "reason": "REPLAY_INPUT_INCOMPLETE", "fields": geometry_missing})
                 continue
+
             all_bars = p2._bars_between(
                 frame5,
                 signal_at=trigger_at,
                 end_at=trigger_at + timedelta(hours=replay_horizon_hours),
             )
             if fill_index < 0 or fill_index >= len(all_bars):
+                exclusions.append({
+                    "snapshot_id": snapshot_id,
+                    "symbol": symbol,
+                    "reason": "FILL_INDEX_OUTSIDE_FETCHED_5M_PATH",
+                    "fill_index": fill_index,
+                    "available_bar_count": len(all_bars),
+                })
                 continue
+
             fill_at = _bar_at(all_bars[fill_index])
             bars = all_bars[fill_index + 1 :]
             path = _path_features(
@@ -430,7 +432,7 @@ def build_report(
                 policy_results[policy] = result
 
             rows.append({
-                "snapshot_id": frozen.get("snapshot_id"),
+                "snapshot_id": snapshot_id,
                 "signal_id": frozen.get("signal_id"),
                 "generation_id": frozen.get("generation_id"),
                 "symbol": symbol,
@@ -447,7 +449,7 @@ def build_report(
                 **path,
                 "policy_results": policy_results,
             })
-        frames.clear()
+
         try:
             v6.v5._clear_client_kline_cache(client)
         except Exception:
@@ -457,7 +459,6 @@ def build_report(
     profile_counts = Counter(str(row.get("movement_profile") or "UNKNOWN") for row in rows)
     canonical_counts = Counter(str(row.get("canonical_outcome") or "UNKNOWN") for row in rows)
     policy_summary = {policy: summarize_returns(rows, policy=policy) for policy in POLICIES}
-
     by_profile_policy: dict[str, Any] = {}
     for profile in sorted(profile_counts):
         items = [row for row in rows if row.get("movement_profile") == profile]
@@ -473,17 +474,15 @@ def build_report(
     causal_oos = _causal_temporal_oos(rows)
     tp1_rows = [row for row in rows if row.get("canonical_outcome") == "TP1_FIRST"]
     direct = [row for row in rows if row.get("canonical_outcome") == "STOP_FIRST"]
+    expected_scored = len(snapshots)
+    coverage_pct = (len(rows) / expected_scored * 100.0) if expected_scored else 100.0
 
     recommendation = "HOLD_PROFILE_EXIT_POLICY_RESEARCH"
     oracle_uplift = float(oracle_profile.get("total_net_return_pct") or 0.0) - baseline_total
     causal_delta = fnum(causal_oos.get("delta_vs_baseline_pct_points"))
-    if (
-        len(tp1_rows) >= 30
-        and oracle_uplift > 5.0
-        and causal_delta is not None
-        and causal_delta > 0
-        and len(frame_errors) == 0
-    ):
+    if len(rows) != expected_scored:
+        recommendation = "HOLD_INCOMPLETE_FINALIZED_DENOMINATOR"
+    elif len(tp1_rows) >= 30 and oracle_uplift > 5.0 and causal_delta is not None and causal_delta > 0:
         recommendation = "CONTINUE_TO_FORWARD_PROFILE_EXIT_SHADOW_DESIGN"
 
     return {
@@ -495,18 +494,22 @@ def build_report(
         "parameters": {
             "replay_horizon_hours": replay_horizon_hours,
             "fee_rate": fee_rate,
+            "market_path_timeframe": "5m_ONLY_PAGINATED",
             "fill_bar_target_stop_evidence_excluded": True,
             "same_bar_existing_stop_lock_priority": True,
-            "direct_failure_exit_policy_invariant": True,
             "universal_baseline_policy": UNIVERSAL_BASELINE_POLICY,
+            "policy_set": list(POLICIES),
         },
         "denominator": {
             "frozen_snapshot_count": len(frozen_paths),
             "settlement_file_count": len(settlement_paths),
-            "settlement_state_counts": dict(state_counts),
+            "expected_finalized_scored_resolved_count": expected_scored,
             "resolved_scored_row_count": len(rows),
+            "coverage_pct": round(coverage_pct, 6),
+            "excluded_finalized_scored_count": max(0, expected_scored - len(rows)),
             "tp1_achieved_count": len(tp1_rows),
             "direct_failure_count": len(direct),
+            "settlement_state_counts": dict(state_counts),
         },
         "movement_profile_counts": dict(profile_counts),
         "canonical_outcome_counts": dict(canonical_counts),
@@ -535,6 +538,7 @@ def build_report(
         "recommendation": recommendation,
         "frame_error_count": len(frame_errors),
         "frame_errors": frame_errors,
+        "exclusions": exclusions,
         "rows": rows,
         "safety": {
             "execution_effect": "NONE",
@@ -544,7 +548,6 @@ def build_report(
             "strategy_mutation": False,
             "risk_mutation": False,
             "target_ladder_rebuilt": False,
-            "direct_failure_runner_optimized": False,
             "selection_uses_outcome_for_oracle_only": True,
             "causal_oos_decision_uses_future_outcome": False,
             "live_order_change": False,
@@ -553,57 +556,10 @@ def build_report(
     }
 
 
-def print_compact(report: Mapping[str, Any]) -> None:
-    denominator = amap(report.get("denominator"))
-    print(MODEL)
-    print("CLASSIFICATION=RESEARCH_ONLY_RETROSPECTIVE")
-    print("FROZEN_SNAPSHOT_COUNT=" + str(denominator.get("frozen_snapshot_count")))
-    print("RESOLVED_SCORED_ROW_COUNT=" + str(denominator.get("resolved_scored_row_count")))
-    print("TP1_ACHIEVED_COUNT=" + str(denominator.get("tp1_achieved_count")))
-    print("DIRECT_FAILURE_COUNT=" + str(denominator.get("direct_failure_count")))
-    print("MOVEMENT_PROFILE_COUNTS=" + json.dumps(amap(report.get("movement_profile_counts")), sort_keys=True))
-    print("POLICY_SUMMARY=" + json.dumps(amap(report.get("policy_summary")), sort_keys=True))
-    print("UNIVERSAL_BASELINE=" + json.dumps(amap(report.get("universal_baseline")), sort_keys=True))
-    print("ORACLE_PROFILE_POLICY=" + json.dumps(amap(report.get("oracle_profile_policy")), sort_keys=True))
-    causal = amap(report.get("causal_temporal_oos_policy"))
-    print("CAUSAL_TEMPORAL_OOS=" + json.dumps({
-        "status": causal.get("status"),
-        "train_tp1_count": causal.get("train_tp1_count"),
-        "test_tp1_count": causal.get("test_tp1_count"),
-        "selected_total_net_return_pct": causal.get("selected_total_net_return_pct"),
-        "baseline_total_net_return_pct": causal.get("baseline_total_net_return_pct"),
-        "delta_vs_baseline_pct_points": causal.get("delta_vs_baseline_pct_points"),
-        "policy_choice_counts": causal.get("policy_choice_counts"),
-        "selection_level_counts": causal.get("selection_level_counts"),
-    }, sort_keys=True))
-    print("FRAME_ERROR_COUNT=" + str(report.get("frame_error_count")))
-    print("RECOMMENDATION=" + str(report.get("recommendation")))
-    print("PRODUCTION_GATE_CHANGE=NO")
-    print("LIVE_ORDER_CHANGE=NO")
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Spot V4 profile-specific exit forensic V1")
-    parser.add_argument("--target", type=Path, default=Path("/home/coin_screener_v3_3_35_package"))
-    parser.add_argument("--frozen-dir", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1/paper/frozen"))
-    parser.add_argument("--settlement-dir", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1/paper/settlements"))
-    parser.add_argument("--replay-horizon-hours", type=float, default=168.0)
-    parser.add_argument("--fee-rate", type=float, default=0.001)
-    parser.add_argument("--json-out", type=Path, required=True)
-    args = parser.parse_args()
-    report = build_report(
-        target=args.target.resolve(),
-        frozen_dir=args.frozen_dir.resolve(),
-        settlement_dir=args.settlement_dir.resolve(),
-        replay_horizon_hours=max(24.0, float(args.replay_horizon_hours)),
-        fee_rate=max(0.0, float(args.fee_rate)),
-    )
-    args.json_out.parent.mkdir(parents=True, exist_ok=True)
-    args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
-    print("FULL_REPORT=" + str(args.json_out))
-    print_compact(report)
-    return 0
+    parser=argparse.ArgumentParser(); parser.add_argument("--target",type=Path,default=Path("/home/coin_screener_v3_3_35_package")); parser.add_argument("--frozen-dir",type=Path,default=Path("/home/coin_screener_v4_0_0_rc1_1/paper/frozen")); parser.add_argument("--settlement-dir",type=Path,default=Path("/home/coin_screener_v4_0_0_rc1_1/paper/settlements")); parser.add_argument("--replay-horizon-hours",type=float,default=168.0); parser.add_argument("--fee-rate",type=float,default=0.001); parser.add_argument("--json-out",type=Path,required=True); args=parser.parse_args()
+    report=build_report(target=args.target.resolve(),frozen_dir=args.frozen_dir.resolve(),settlement_dir=args.settlement_dir.resolve(),replay_horizon_hours=max(24.0,float(args.replay_horizon_hours)),fee_rate=max(0.0,float(args.fee_rate))); args.json_out.parent.mkdir(parents=True,exist_ok=True); args.json_out.write_text(json.dumps(report,indent=2,sort_keys=True,default=str)+"\n",encoding="utf-8")
+    d=amap(report.get("denominator")); print(MODEL); print("FROZEN_SNAPSHOT_COUNT="+str(d.get("frozen_snapshot_count"))); print("RESOLVED_SCORED_ROW_COUNT="+str(d.get("resolved_scored_row_count"))); print("TP1_ACHIEVED_COUNT="+str(d.get("tp1_achieved_count"))); print("DIRECT_FAILURE_COUNT="+str(d.get("direct_failure_count"))); print("MOVEMENT_PROFILE_COUNTS="+json.dumps(amap(report.get("movement_profile_counts")),sort_keys=True)); print("UNIVERSAL_BASELINE="+json.dumps(amap(report.get("universal_baseline")),sort_keys=True)); print("ORACLE_PROFILE_POLICY="+json.dumps(amap(report.get("oracle_profile_policy")),sort_keys=True)); print("CAUSAL_TEMPORAL_OOS="+json.dumps(amap(report.get("causal_temporal_oos_policy")),sort_keys=True)); print("FRAME_ERROR_COUNT="+str(report.get("frame_error_count"))); print("RECOMMENDATION="+str(report.get("recommendation"))); print("PRODUCTION_GATE_CHANGE=NO"); print("LIVE_ORDER_CHANGE=NO"); print("FULL_REPORT="+str(args.json_out)); return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__ == "__main__": raise SystemExit(main())

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 """Management-independent Spot V4 movement labels and exit-policy replay.
 
-Research-only. The module never mutates READY, paper state, Telegram, or orders.
-Movement labels are derived from frozen target geometry plus raw post-fill price
-path, never from an older runner-management result.
+Research-only.  The module never mutates READY, paper state, Telegram, or orders.
+It consumes an already-filled trade plus conservative post-fill 5m bars.
+Existing active stop/lock wins over a same-bar new target so target/stop order is
+never invented.
 """
 
 from collections import defaultdict
@@ -23,7 +24,6 @@ POLICY_SPLITS: dict[str, tuple[float, float, float]] = {
     "C_50_20_30": (0.50, 0.20, 0.30),
     "D_40_30_30": (0.40, 0.30, 0.30),
     "E_30_30_40": (0.30, 0.30, 0.40),
-    "F_20_20_60": (0.20, 0.20, 0.60),
 }
 ADAPTIVE_POLICY = "G_ADAPTIVE_TP_LADDER"
 POLICIES = tuple(POLICY_SPLITS) + (ADAPTIVE_POLICY,)
@@ -69,6 +69,21 @@ def sorted_targets(targets: Iterable[Mapping[str, Any]], *, entry: float) -> lis
     return rows[:10]
 
 
+def policy_target_fractions(policy: str, target_count: int) -> list[float]:
+    name = str(policy).upper()
+    if name in POLICY_SPLITS:
+        first, second, runner = POLICY_SPLITS[name]
+        if target_count <= 0:
+            return []
+        if target_count == 1:
+            return [first]
+        return [first, second] + [0.0] * max(0, target_count - 2) + [runner]
+    if name == ADAPTIVE_POLICY:
+        count = max(1, min(10, int(target_count)))
+        return [1.0 / count] * count
+    raise ValueError(f"UNKNOWN_EXIT_POLICY:{policy}")
+
+
 def _sell(*, fraction: float, price: float, entry: float, fee_rate: float, state: dict[str, float]) -> None:
     fraction = max(0.0, min(float(fraction), state["remaining_fraction"]))
     if fraction <= EPSILON:
@@ -79,21 +94,7 @@ def _sell(*, fraction: float, price: float, entry: float, fee_rate: float, state
     state["remaining_fraction"] -= fraction
 
 
-def replay_policy(
-    *,
-    policy: str,
-    entry: Any,
-    stop: Any,
-    targets: Iterable[Mapping[str, Any]],
-    bars: Iterable[Mapping[str, Any]],
-    fee_rate: float = 0.001,
-) -> dict[str, Any]:
-    """Replay an exit policy conservatively on post-fill bars.
-
-    Fixed policies B-F keep the structural stop until TP2. Break-even activates
-    only on the next bar after TP2. TP3+ arms the previous milestone for the
-    next bar. An already-active stop/lock has priority over a same-bar new target.
-    """
+def replay_policy(*, policy: str, entry: Any, stop: Any, targets: Iterable[Mapping[str, Any]], bars: Iterable[Mapping[str, Any]], fee_rate: float = 0.001) -> dict[str, Any]:
     name = str(policy).upper()
     entry_f, stop_f = fnum(entry), fnum(stop)
     if entry_f is None or stop_f is None or not (0 < stop_f < entry_f):
@@ -143,10 +144,7 @@ def replay_policy(
             active_stop = max(active_stop, candidate)
             events.append({"event": "LOCK_ACTIVATED", "source_level": source_level, "price": active_stop, "bar_index": index, "at": at.isoformat()})
             pending_lock = None
-        reached = [
-            level for level, target in enumerate(ladder, start=1)
-            if level > highest and high + EPSILON >= float(target["price"])
-        ]
+        reached = [level for level, target in enumerate(ladder, start=1) if level > highest and high + EPSILON >= float(target["price"])]
         stop_touched = low <= active_stop + EPSILON
         if stop_touched:
             if reached:
@@ -193,23 +191,7 @@ def replay_policy(
 
     gross_return = (state["gross_proceeds_ratio"] - 1.0) * 100.0
     net_return = (state["gross_proceeds_ratio"] - 1.0 - fee - state["exit_fee_ratio"]) * 100.0
-    return {
-        "version": VERSION,
-        "execution_effect": EXECUTION_EFFECT,
-        "valid": True,
-        "policy": name,
-        "state": "EXITED",
-        "highest_tp_reached": highest,
-        "tp1_at": tp1_at,
-        "tp2_at": tp2_at,
-        "exit_at": exit_at,
-        "gross_return_pct": round(gross_return, 6),
-        "net_return_pct": round(net_return, 6),
-        "same_bar_ambiguity_count": ambiguity,
-        "events": events,
-        "remaining_fraction": round(state["remaining_fraction"], 12),
-        "fixed_runner_fraction": fixed_runner_fraction,
-    }
+    return {"version": VERSION, "execution_effect": EXECUTION_EFFECT, "valid": True, "policy": name, "state": "EXITED", "highest_tp_reached": highest, "tp1_at": tp1_at, "tp2_at": tp2_at, "exit_at": exit_at, "gross_return_pct": round(gross_return, 6), "net_return_pct": round(net_return, 6), "same_bar_ambiguity_count": ambiguity, "events": events, "remaining_fraction": round(state["remaining_fraction"], 12), "fixed_runner_fraction": fixed_runner_fraction}
 
 
 def movement_profile(
@@ -224,11 +206,10 @@ def movement_profile(
     post_tp1_low: float | None = None,
     window_end_close: float | None = None,
 ) -> str:
-    """Describe the mature raw price path, independent of exit management.
+    """Describe mature raw price path, independent of exit management.
 
-    TP1-only is split using structural anchors rather than arbitrary R/ATR
-    thresholds. This directly distinguishes a true giveback from a coin that
-    merely never reached the frozen TP2 but kept holding above TP1.
+    TP1-only states use structural anchors, not old management outcomes:
+    structural stop, entry, TP1, and the horizon-end close.
     """
     outcome = str(canonical_outcome or "").upper()
     if outcome == "STOP_FIRST":
@@ -258,10 +239,7 @@ def movement_profile(
     return "SHORT_CONTINUATION"
 
 
-def causal_profile_key(
-    *, target_profile: str, target_count: int,
-    time_to_tp1_hours: float | None, pre_tp1_mae_r: float | None,
-) -> tuple[str, str, str, str]:
+def causal_profile_key(*, target_profile: str, target_count: int, time_to_tp1_hours: float | None, pre_tp1_mae_r: float | None) -> tuple[str, str, str, str]:
     depth = "DEPTH_1_3" if target_count <= 3 else "DEPTH_4_5" if target_count <= 5 else "DEPTH_6_10"
     t = float(time_to_tp1_hours) if time_to_tp1_hours is not None else float("inf")
     speed = "TP1_LE_1H" if t <= 1.0 else "TP1_LE_6H" if t <= 6.0 else "TP1_LE_24H" if t <= 24.0 else "TP1_GT_24H"
@@ -274,9 +252,7 @@ def _mean(values: list[float]) -> float:
     return sum(values) / len(values) if values else 0.0
 
 
-def train_causal_policy_selector(
-    rows: Iterable[Mapping[str, Any]], *, prior_weight: float = 8.0, min_specific_n: int = 3,
-) -> dict[str, Any]:
+def train_causal_policy_selector(rows: Iterable[Mapping[str, Any]], *, prior_weight: float = 8.0, min_specific_n: int = 3) -> dict[str, Any]:
     data = [dict(row) for row in rows if str(row.get("canonical_outcome") or "") == "TP1_FIRST"]
     global_values: dict[str, list[float]] = {p: [] for p in POLICIES}
     buckets: dict[tuple[str, ...], dict[str, list[float]]] = defaultdict(lambda: {p: [] for p in POLICIES})
@@ -293,25 +269,25 @@ def train_causal_policy_selector(
             global_values[policy].append(value)
             for level in levels:
                 buckets[level][policy].append(value)
-    global_means = {p: _mean(values) for p, values in global_values.items()}
+    global_means = {p: _mean(v) for p, v in global_values.items()}
     global_policy = max(POLICIES, key=lambda p: global_means.get(p, float("-inf")))
     choices: dict[str, dict[str, Any]] = {}
     for key, policy_values in buckets.items():
-        n = max((len(values) for values in policy_values.values()), default=0)
+        n = max((len(v) for v in policy_values.values()), default=0)
         if n < min_specific_n:
             continue
         scores: dict[str, float] = {}
         for policy in POLICIES:
-            values = policy_values[policy]
+            vals = policy_values[policy]
             prior = global_means.get(policy, 0.0)
-            scores[policy] = (sum(values) + prior_weight * prior) / (len(values) + prior_weight) if values else prior
+            scores[policy] = (sum(vals) + prior_weight * prior) / (len(vals) + prior_weight) if vals else prior
         chosen = max(POLICIES, key=lambda p: scores[p])
         choices["|".join(key)] = {"policy": chosen, "n": n, "shrunk_scores": scores}
     return {"global_policy": global_policy, "global_means": global_means, "choices": choices, "prior_weight": prior_weight, "min_specific_n": min_specific_n, "train_tp1_count": len(data)}
 
 
 def select_causal_policy(model: Mapping[str, Any], key: Iterable[str]) -> tuple[str, str]:
-    parts = tuple(str(item) for item in key)
+    parts = tuple(str(x) for x in key)
     choices = model.get("choices") if isinstance(model.get("choices"), Mapping) else {}
     for width in (4, 3, 2, 1):
         lookup = "|".join(parts[:width])
@@ -322,7 +298,9 @@ def select_causal_policy(model: Mapping[str, Any], key: Iterable[str]) -> tuple[
 
 
 def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict[str, Any]:
+    records = [dict(row) for row in rows]
     values: list[float] = []
+    gross_values: list[float] = []
     hold_hours: list[float] = []
     captures: list[float] = []
     givebacks: list[float] = []
@@ -330,71 +308,39 @@ def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict
     tp1_to_loss = 0
     tp2plus = 0
     runner_delta = 0.0
-    for row in rows:
+    for row in records:
         payload = row.get("policy_results", {}).get(policy, {})
         if not isinstance(payload, Mapping):
             continue
-        net, gross = fnum(payload.get("net_return_pct")), fnum(payload.get("gross_return_pct"))
+        net = fnum(payload.get("net_return_pct")); gross = fnum(payload.get("gross_return_pct"))
         if net is None or gross is None:
             continue
-        values.append(net)
-        holding = fnum(payload.get("holding_hours"))
-        if holding is not None:
-            hold_hours.append(holding)
+        values.append(net); gross_values.append(gross)
+        h = fnum(payload.get("holding_hours"))
+        if h is not None: hold_hours.append(h)
         mfe = fnum(row.get("raw_mfe_pct"))
         if mfe is not None and mfe > EPSILON:
             captures.append(max(0.0, gross) / mfe * 100.0)
             givebacks.append(max(0.0, mfe - gross))
         if str(row.get("canonical_outcome") or "") == "TP1_FIRST":
             tp1_rows += 1
-            if net <= 0:
-                tp1_to_loss += 1
-            if int(row.get("raw_highest_tp_hit") or 0) >= 2:
-                tp2plus += 1
+            if net <= 0: tp1_to_loss += 1
+            if int(row.get("raw_highest_tp_hit") or 0) >= 2: tp2plus += 1
             base = row.get("policy_results", {}).get("A_FULL_TP1", {})
             if isinstance(base, Mapping):
                 base_net = fnum(base.get("net_return_pct"))
-                if base_net is not None:
-                    runner_delta += net - base_net
-    wins = [value for value in values if value > 0]
-    losses = [abs(value) for value in values if value < 0]
+                if base_net is not None: runner_delta += net - base_net
+    wins = [v for v in values if v > 0]; losses = [abs(v) for v in values if v < 0]
     pf = sum(wins) / sum(losses) if losses else (float("inf") if wins else 0.0)
-    equity = 100.0
-    peak = 100.0
-    max_dd = 0.0
+    equity = 100.0; peak = 100.0; max_dd = 0.0
     for value in values:
-        equity += value
-        peak = max(peak, equity)
-        if peak > 0:
-            max_dd = max(max_dd, (peak - equity) / peak * 100.0)
-    sorted_values = sorted(values)
-    downside = None
+        equity += value; peak = max(peak, equity)
+        if peak > 0: max_dd = max(max_dd, (peak - equity) / peak * 100.0)
+    sorted_values = sorted(values); downside = None
     if sorted_values:
-        idx = max(0, min(len(sorted_values) - 1, math.floor((len(sorted_values) - 1) * 0.05)))
-        downside = sorted_values[idx]
+        idx = max(0, min(len(sorted_values) - 1, math.floor((len(sorted_values) - 1) * 0.05))); downside = sorted_values[idx]
     total_hold = sum(hold_hours)
-    return {
-        "trade_count": len(values),
-        "net_pnl_per_100_fixed_notional": round(sum(values), 6),
-        "expectancy_pct": round(statistics.mean(values), 6) if values else None,
-        "profit_factor": round(pf, 6) if math.isfinite(pf) else "INF",
-        "win_rate_pct": round(len(wins) / len(values) * 100.0, 6) if values else None,
-        "max_drawdown_pct_fixed100_sequence": round(max_dd, 6),
-        "median_mfe_capture_pct": round(statistics.median(captures), 6) if captures else None,
-        "median_giveback_pct_points": round(statistics.median(givebacks), 6) if givebacks else None,
-        "median_profit_retention_ratio_pct": round(statistics.median(captures), 6) if captures else None,
-        "tp1_to_loss_conversion_pct": round(tp1_to_loss / tp1_rows * 100.0, 6) if tp1_rows else None,
-        "tp2plus_continuation_rate_pct": round(tp2plus / tp1_rows * 100.0, 6) if tp1_rows else None,
-        "runner_contribution_vs_full_tp1_pct_points": round(runner_delta, 6),
-        "median_holding_hours": round(statistics.median(hold_hours), 6) if hold_hours else None,
-        "capital_recycling_efficiency_pct_points_per_24h": round(sum(values) / total_hold * 24.0, 6) if total_hold > 0 else None,
-        "downside_tail_p05_return_pct": round(downside, 6) if downside is not None else None,
-        "exit_efficiency_median_pct": round(statistics.median(captures), 6) if captures else None,
-    }
+    return {"trade_count": len(values), "net_pnl_per_100_fixed_notional": round(sum(values), 6), "expectancy_pct": round(statistics.mean(values), 6) if values else None, "profit_factor": round(pf, 6) if math.isfinite(pf) else "INF", "win_rate_pct": round(len(wins) / len(values) * 100.0, 6) if values else None, "max_drawdown_pct_fixed100_sequence": round(max_dd, 6), "median_mfe_capture_pct": round(statistics.median(captures), 6) if captures else None, "median_giveback_pct_points": round(statistics.median(givebacks), 6) if givebacks else None, "median_profit_retention_ratio_pct": round(statistics.median(captures), 6) if captures else None, "tp1_to_loss_conversion_pct": round(tp1_to_loss / tp1_rows * 100.0, 6) if tp1_rows else None, "tp2plus_continuation_rate_pct": round(tp2plus / tp1_rows * 100.0, 6) if tp1_rows else None, "runner_contribution_vs_full_tp1_pct_points": round(runner_delta, 6), "median_holding_hours": round(statistics.median(hold_hours), 6) if hold_hours else None, "capital_recycling_efficiency_pct_points_per_24h": round(sum(values) / total_hold * 24.0, 6) if total_hold > 0 else None, "downside_tail_p05_return_pct": round(downside, 6) if downside is not None else None, "exit_efficiency_median_pct": round(statistics.median(captures), 6) if captures else None}
 
 
-__all__ = [
-    "VERSION", "POLICIES", "UNIVERSAL_BASELINE_POLICY", "replay_policy",
-    "movement_profile", "causal_profile_key", "train_causal_policy_selector",
-    "select_causal_policy", "summarize_returns", "fnum", "ts",
-]
+__all__ = ["VERSION", "POLICIES", "UNIVERSAL_BASELINE_POLICY", "replay_policy", "movement_profile", "causal_profile_key", "train_causal_policy_selector", "select_causal_policy", "summarize_returns"]

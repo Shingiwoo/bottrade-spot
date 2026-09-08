@@ -27,129 +27,88 @@ The existing Strategy Matrix, Entry Planner V1/V1.1, Macro Scalp, READY, paper s
 
 ## Objective
 
-Determine whether Spot V4 should continue using one universal exit policy or whether different market-path characters justify different exit policies.
+Determine whether Spot V4 should continue using one universal exit policy or whether different mature market-path characters justify different exit policies.
 
-The research explicitly separates:
+The research explicitly separates entry/direction failure (`STOP_FIRST`) from post-TP1 trade-management opportunity (`TP1_FIRST`). Direct failures remain in total PnL accounting, but A/B/C/D/E/G are forced to the same canonical stop outcome for those rows.
 
-1. entry/direction failure (`STOP_FIRST` / direct failure), and
-2. post-TP1 trade-management opportunity (`TP1_FIRST`).
+## Approved policy set
 
-Direct failures are retained in the denominator and metrics but are not used to infer that a runner should exist.
+Only these policies are eligible:
+
+- `A_FULL_TP1` = 100 / 0 / 0
+- `B_60_20_20` = 60 / 20 / 20 — baseline comparator
+- `C_50_20_30` = 50 / 20 / 30
+- `D_40_30_30` = 40 / 30 / 30
+- `E_30_30_40` = 30 / 30 / 40
+- `G_ADAPTIVE_TP_LADDER` = equal-weight liquidation across frozen valid targets, maximum TP10
+
+`F_20_20_60` is removed and must not appear in selector, oracle, reports, or tests.
+
+For B–E, the structural stop stays active until TP2. Break-even activates only on the next bar after TP2. TP3+ may tighten the runner to the previous milestone on the next bar. Existing stop/lock wins over same-bar new target evidence.
 
 ## Management-independent movement labels
 
-Movement labels are reconstructed from raw 5-minute price path and the frozen point-in-time target ladder. They are **not** inferred from the result of an older trade-management policy.
+Labels come from raw 5m path plus frozen target geometry, not from old management outcomes.
+
+Primary families:
 
 - `DIRECT_FAILURE`
-- `TP1_ONLY_NO_FOLLOW_THROUGH`
 - `SHORT_CONTINUATION`
 - `MULTI_STAGE_RUNNER`
 - `SWING_DELAYED_RUNNER`
 - `MAJOR_EXPANSION`
 
-This prevents the circular error `old runner stopped -> market was TP1-only`.
+TP1-only paths are refined into:
 
-## Policies replayed
+- `TP1_ONLY_NO_FOLLOW_THROUGH_STOP_GIVEBACK`
+- `TP1_ONLY_NO_FOLLOW_THROUGH_ENTRY_GIVEBACK`
+- `TP1_ONLY_NO_FOLLOW_THROUGH_STALL`
+- `TP1_ONLY_HOLDING_STRENGTH`
 
-- `A_FULL_TP1` = 100 / 0 / 0
-- `B_60_20_20` = 60 / 20 / 20 — universal baseline comparator
-- `C_50_20_30` = 50 / 20 / 30
-- `D_40_30_30` = 40 / 30 / 30
-- `E_30_30_40` = 30 / 30 / 40
-- `F_20_20_60` = 20 / 20 / 60
-- `G_ADAPTIVE_TP_LADDER` = equal-weight liquidation across the frozen valid TP ladder, maximum TP10
+The split uses structural stop, entry, TP1, post-TP1 low and horizon-end close. This prevents the circular rule `old runner stopped -> market was TP1-only`.
 
-For fixed policies B–F:
+## Raw path acquisition and denominator integrity
 
-- TP1 closes the first tranche;
-- TP2 closes the second tranche;
-- original structural stop remains active until TP2;
-- break-even becomes active only on the bar after TP2 is confirmed;
-- TP3+ can tighten the runner to the previous milestone, active only on the next bar;
-- an already-active stop/lock wins over a new target touched on the same bar;
-- same-bar ambiguity is counted rather than resolved with invented ordering.
+The exit forensic fetches only the required market path:
 
-## Raw path and causal fields
+- `5m`
+- paginated Binance historical klines
+- trigger through 168h research horizon
+- maximum 20,000 rows per symbol request
 
-Historical movement labels may use the mature future path because they are descriptive research labels.
+Every finalized/scored `TP1_FIRST` or `STOP_FIRST` settlement is an expected replay row. Missing rows must appear in `exclusions` with an explicit reason. Promotion review is blocked unless coverage is 100%.
 
-The causal policy selector is restricted to data known at or before TP1:
+## Causal selector
 
-- frozen target profile;
-- frozen target depth;
-- time to TP1;
-- pre-TP1 MAE normalized to R.
+The first causal selector uses only fields available by TP1:
 
-The first implementation intentionally keeps the causal feature surface small. Volume persistence, relative strength, BTC/USDT.D context, next resistance, remaining room, BOS/EMA/reclaim persistence, and momentum decay may be added only when an exact point-in-time join is proven.
+- frozen target profile
+- frozen target depth
+- time to TP1
+- pre-TP1 MAE in R
 
-## Overfit control
+Chronological split is 70% train / 30% holdout. Sparse cells use hierarchical shrinkage:
 
-The causal selector uses chronological train/test separation plus hierarchical fallback and shrinkage:
+`full key -> profile/depth/speed -> profile/depth -> profile -> global`
 
-`full causal key -> profile/depth/speed -> profile/depth -> profile -> global`
+Future-outcome movement labels are oracle/research labels only and are never legal production decision inputs.
 
-Sparse groups are shrunk toward the training-global policy mean. There is no hard `N=30 -> personalized` cliff.
+## Oracle handling
 
-## Oracle benchmarks
-
-Two hindsight-only research ceilings are emitted:
-
-1. `oracle_profile_policy`: one best policy per mature movement label;
-2. `oracle_trade_policy`: best policy for each mature trade.
-
-Both are explicitly production-ineligible. Their purpose is to measure whether profile-specific exit complexity has enough theoretical edge to justify a causal classifier.
-
-## Temporal OOS causal test
-
-TP1-achieved rows are sorted chronologically.
-
-- first 70%: training only;
-- last 30%: holdout evaluation;
-- holdout decisions use only the causal key;
-- holdout outcomes are never used to select their own policy.
-
-## Mandatory metrics
-
-Per policy and per movement profile:
-
-- normalized net PnL per fixed $100 notional;
-- expectancy;
-- profit factor;
-- win rate;
-- fixed-notional sequential maximum drawdown;
-- MFE capture;
-- giveback;
-- profit-retention ratio;
-- TP1-to-loss conversion;
-- TP2+ continuation rate;
-- runner contribution versus full TP1;
-- holding time;
-- capital-recycling efficiency proxy;
-- downside-tail return;
-- exit efficiency.
-
-The first forensic does **not** claim to reproduce the separate $600 portfolio allocator replay. Portfolio-level `$300/$140` recycling must be run as a second-stage allocator replay after the policy edge is established on normalized trades.
+`oracle_profile_policy` and `oracle_trade_policy` are hindsight-only ceilings. `DIRECT_FAILURE` is reported as `INVARIANT_CANONICAL_STOP`, not as a choice among A/B/C/D/E/G.
 
 ## Promotion rule
 
-This research does not promote any policy.
+No policy is promoted by this task. At most, the report can recommend `CONTINUE_TO_FORWARD_PROFILE_EXIT_SHADOW_DESIGN` when:
 
-At most it can recommend `CONTINUE_TO_FORWARD_PROFILE_EXIT_SHADOW_DESIGN` when:
+- finalized/scored resolved coverage is 100%
+- TP1 sample is at least 30
+- profile oracle materially beats B
+- chronological causal holdout also beats B
+- frame errors/exclusions are zero or explicitly resolved
 
-- TP1-achieved sample is at least 30;
-- hindsight profile oracle has meaningful uplift over the universal 60/20/20 baseline;
-- chronological causal holdout also beats the same baseline;
-- frame errors are understood/cleared before any follow-up shadow activation.
+Otherwise the universal baseline remains unchanged.
 
 ## Safety boundary
 
-This task must not:
-
-- mutate canonical strategy thresholds;
-- mutate Entry Planner V1/V1.1;
-- mutate READY;
-- alter active paper settlements;
-- alter Telegram signal lifecycle;
-- restart paused Market Intelligence;
-- touch `bottradefuture`;
-- enable Binance live orders.
+This task must not mutate strategy thresholds, Entry Planner, READY, active paper settlements, Telegram lifecycle, paused Market Intelligence, Futures, or live Binance order capability.

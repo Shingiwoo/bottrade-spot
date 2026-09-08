@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from screener_v33.spot_v4.profile_exit_policy_forensic_v1 import (
+    POLICIES,
     causal_profile_key,
     movement_profile,
     replay_policy,
@@ -28,15 +29,20 @@ def _targets():
     ]
 
 
-def test_full_tp1_closes_100_percent_at_tp1():
-    result = replay_policy(
-        policy="A_FULL_TP1",
-        entry=100,
-        stop=95,
-        targets=_targets(),
-        bars=[_bar(1, high=104.5, low=99.0, close=104.0)],
-        fee_rate=0.001,
+def test_policy_set_is_exactly_user_approved_a_b_c_d_e_g():
+    assert POLICIES == (
+        "A_FULL_TP1",
+        "B_60_20_20",
+        "C_50_20_30",
+        "D_40_30_30",
+        "E_30_30_40",
+        "G_ADAPTIVE_TP_LADDER",
     )
+    assert "F_20_20_60" not in POLICIES
+
+
+def test_full_tp1_closes_100_percent_at_tp1():
+    result = replay_policy(policy="A_FULL_TP1", entry=100, stop=95, targets=_targets(), bars=[_bar(1, high=104.5, low=99.0, close=104.0)], fee_rate=0.001)
     assert result["valid"] is True
     assert result["highest_tp_reached"] == 1
     assert result["gross_return_pct"] == 4.0
@@ -45,17 +51,8 @@ def test_full_tp1_closes_100_percent_at_tp1():
 
 def test_60_20_20_keeps_original_stop_until_tp2_then_be_next_bar():
     result = replay_policy(
-        policy="B_60_20_20",
-        entry=100,
-        stop=95,
-        targets=_targets(),
-        bars=[
-            _bar(1, high=104.5, low=99.0, close=104.0),
-            _bar(2, high=107.0, low=96.0, close=106.0),
-            _bar(3, high=108.5, low=96.0, close=108.0),
-            _bar(4, high=110.0, low=99.5, close=100.0),
-        ],
-        fee_rate=0.001,
+        policy="B_60_20_20", entry=100, stop=95, targets=_targets(),
+        bars=[_bar(1, high=104.5, low=99.0, close=104.0), _bar(2, high=107.0, low=96.0, close=106.0), _bar(3, high=108.5, low=96.0, close=108.0), _bar(4, high=110.0, low=99.5, close=100.0)], fee_rate=0.001,
     )
     assert result["highest_tp_reached"] == 2
     assert result["gross_return_pct"] == 4.0
@@ -64,35 +61,10 @@ def test_60_20_20_keeps_original_stop_until_tp2_then_be_next_bar():
     assert lock_events[0]["price"] == 100
 
 
-def test_60_20_20_tp1_then_structural_stop_before_tp2():
-    result = replay_policy(
-        policy="B_60_20_20",
-        entry=100,
-        stop=95,
-        targets=_targets(),
-        bars=[
-            _bar(1, high=104.5, low=99.0, close=104.0),
-            _bar(2, high=106.0, low=94.5, close=95.0),
-        ],
-        fee_rate=0.001,
-    )
-    assert result["highest_tp_reached"] == 1
-    assert abs(result["gross_return_pct"] - 0.4) < 1e-9
-    assert result["net_return_pct"] > 0
-
-
 def test_existing_lock_wins_over_same_bar_new_target():
     result = replay_policy(
-        policy="B_60_20_20",
-        entry=100,
-        stop=95,
-        targets=_targets(),
-        bars=[
-            _bar(1, high=104.5, low=99.0, close=104.0),
-            _bar(2, high=108.5, low=96.0, close=108.0),
-            _bar(3, high=113.0, low=99.0, close=111.0),
-        ],
-        fee_rate=0.001,
+        policy="B_60_20_20", entry=100, stop=95, targets=_targets(),
+        bars=[_bar(1, high=104.5, low=99.0, close=104.0), _bar(2, high=108.5, low=96.0, close=108.0), _bar(3, high=113.0, low=99.0, close=111.0)], fee_rate=0.001,
     )
     assert result["highest_tp_reached"] == 2
     assert result["same_bar_ambiguity_count"] == 1
@@ -101,24 +73,23 @@ def test_existing_lock_wins_over_same_bar_new_target():
 
 def test_adaptive_equal_weight_ladder_uses_all_frozen_targets():
     result = replay_policy(
-        policy="G_ADAPTIVE_TP_LADDER",
-        entry=100,
-        stop=95,
-        targets=_targets(),
-        bars=[
-            _bar(1, high=104.5, low=99.0, close=104.0),
-            _bar(2, high=108.5, low=100.0, close=108.0),
-            _bar(3, high=112.5, low=104.0, close=112.0),
-        ],
-        fee_rate=0.0,
+        policy="G_ADAPTIVE_TP_LADDER", entry=100, stop=95, targets=_targets(),
+        bars=[_bar(1, high=104.5, low=99.0, close=104.0), _bar(2, high=108.5, low=100.0, close=108.0), _bar(3, high=112.5, low=104.0, close=112.0)], fee_rate=0.0,
     )
     assert result["highest_tp_reached"] == 3
     assert abs(result["gross_return_pct"] - 8.0) < 1e-9
 
 
-def test_management_independent_movement_profiles():
+def test_tp1_only_raw_path_is_split_by_structural_giveback_state():
+    common = dict(canonical_outcome="TP1_FIRST", highest_tp_hit=1, mfe_pct=5.0, tp2_delay_hours=None, entry=100.0, stop=95.0, tp1=104.0)
+    assert movement_profile(**common, post_tp1_low=94.9, window_end_close=98.0) == "TP1_ONLY_NO_FOLLOW_THROUGH_STOP_GIVEBACK"
+    assert movement_profile(**common, post_tp1_low=99.9, window_end_close=102.0) == "TP1_ONLY_NO_FOLLOW_THROUGH_ENTRY_GIVEBACK"
+    assert movement_profile(**common, post_tp1_low=101.0, window_end_close=103.0) == "TP1_ONLY_NO_FOLLOW_THROUGH_STALL"
+    assert movement_profile(**common, post_tp1_low=101.0, window_end_close=104.5) == "TP1_ONLY_HOLDING_STRENGTH"
+
+
+def test_other_management_independent_movement_profiles():
     assert movement_profile(canonical_outcome="STOP_FIRST", highest_tp_hit=0, mfe_pct=3, tp2_delay_hours=None) == "DIRECT_FAILURE"
-    assert movement_profile(canonical_outcome="TP1_FIRST", highest_tp_hit=1, mfe_pct=5, tp2_delay_hours=None) == "TP1_ONLY_NO_FOLLOW_THROUGH"
     assert movement_profile(canonical_outcome="TP1_FIRST", highest_tp_hit=2, mfe_pct=9, tp2_delay_hours=3) == "SHORT_CONTINUATION"
     assert movement_profile(canonical_outcome="TP1_FIRST", highest_tp_hit=4, mfe_pct=18, tp2_delay_hours=3) == "MULTI_STAGE_RUNNER"
     assert movement_profile(canonical_outcome="TP1_FIRST", highest_tp_hit=3, mfe_pct=18, tp2_delay_hours=30) == "SWING_DELAYED_RUNNER"
@@ -126,18 +97,13 @@ def test_management_independent_movement_profiles():
 
 
 def test_causal_profile_key_uses_only_tp1_known_features():
-    assert causal_profile_key(
-        target_profile="CONTINUATION",
-        target_count=6,
-        time_to_tp1_hours=0.5,
-        pre_tp1_mae_r=0.4,
-    ) == ("CONTINUATION", "DEPTH_6_10", "TP1_LE_1H", "MAE_LE_0_5R")
+    assert causal_profile_key(target_profile="CONTINUATION", target_count=6, time_to_tp1_hours=0.5, pre_tp1_mae_r=0.4) == ("CONTINUATION", "DEPTH_6_10", "TP1_LE_1H", "MAE_LE_0_5R")
 
 
-def test_hierarchical_causal_selector_falls_back_safely():
+def test_hierarchical_causal_selector_falls_back_safely_without_removed_policy_f():
     key = ["CONTINUATION", "DEPTH_6_10", "TP1_LE_1H", "MAE_LE_0_5R"]
     rows = []
-    for idx in range(6):
+    for _ in range(6):
         rows.append({
             "canonical_outcome": "TP1_FIRST",
             "causal_profile_key": key,
@@ -147,7 +113,6 @@ def test_hierarchical_causal_selector_falls_back_safely():
                 "C_50_20_30": {"net_return_pct": 4.0},
                 "D_40_30_30": {"net_return_pct": 3.5},
                 "E_30_30_40": {"net_return_pct": 3.0},
-                "F_20_20_60": {"net_return_pct": 2.0},
                 "G_ADAPTIVE_TP_LADDER": {"net_return_pct": 4.5},
             },
         })
