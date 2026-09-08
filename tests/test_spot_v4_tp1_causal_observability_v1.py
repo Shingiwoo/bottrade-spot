@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import importlib.util
+import json
+from pathlib import Path
 
 from screener_v33.spot_v4.multi_strategy_paper import build_frozen_signal
 from screener_v33.spot_v4.structure_provenance_observability_v1 import (
@@ -183,3 +186,50 @@ def test_build_frozen_signal_additive_provenance_does_not_change_trade_geometry(
         assert before[field] == after[field]
     assert before["structure_provenance"] is None
     assert after["structure_provenance"]["model"] == "SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1"
+
+
+def test_sidecar_reuses_existing_snapshot_before_market_fetch(tmp_path, monkeypatch) -> None:
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_tp1_causal_feature_snapshot_v1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_tp1_causal_feature_snapshot_v1_testmod", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    signal_root = tmp_path / "signals-root"
+    output_root = tmp_path / "output-root"
+    macro_root = tmp_path / "macro"
+    rise_root = tmp_path / "rise"
+    (signal_root / "signals").mkdir(parents=True)
+    (output_root / "snapshots").mkdir(parents=True)
+
+    sid = "MSP-REUSE-TEST"
+    signal = {
+        "signal_id": sid,
+        "symbol": "TESTUSDT",
+        "fill_at": "2026-09-08T10:00:00Z",
+        "first_hit_at": {"TP1": "2026-09-08T10:20:00Z"},
+    }
+    (signal_root / "signals" / f"{sid}.json").write_text(json.dumps(signal), encoding="utf-8")
+    existing = {
+        "model": "SPOT_V4_TP1_CAUSAL_FEATURE_SNAPSHOT_V1",
+        "rich_feature_complete": True,
+        "missing_feature_groups": [],
+    }
+    (output_root / "snapshots" / f"{sid}.json").write_text(json.dumps(existing), encoding="utf-8")
+
+    def _must_not_fetch(**kwargs):
+        raise AssertionError("build_one called for immutable existing snapshot")
+
+    monkeypatch.setattr(module, "build_one", _must_not_fetch)
+    summary = module.run(
+        signal_root=signal_root,
+        output_root=output_root,
+        macro_root=macro_root,
+        rise_root=rise_root,
+        signal_id=None,
+        snapshot_mode="NATIVE_FORWARD",
+    )
+    assert summary["created"] == 0
+    assert summary["reused"] == 1
+    assert summary["errors"] == []
+    assert summary["snapshots"][0]["created"] is False

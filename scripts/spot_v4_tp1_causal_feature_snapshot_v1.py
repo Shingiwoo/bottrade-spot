@@ -266,9 +266,20 @@ def run(
         if not first_hit.get("TP1") or not signal.get("fill_at"):
             skipped += 1; continue
         sid = str(signal.get("signal_id") or path.stem)
+        snapshot_path = output_root / "snapshots" / f"{sid}.json"
         try:
+            # Immutable TP1 snapshots must be reused before any market-data fetch.
+            # Scheduled forward runs therefore pay fetch cost only once per signal.
+            if snapshot_path.is_file():
+                payload = _load(snapshot_path)
+                if payload is None:
+                    raise RuntimeError("EXISTING_SNAPSHOT_JSON_INVALID")
+                digest = hashlib.sha256(snapshot_path.read_bytes()).hexdigest()
+                reused += 1
+                snapshots.append({"signal_id": sid, "symbol": signal.get("symbol"), "created": False, "snapshot_sha256": digest, "rich_feature_complete": payload.get("rich_feature_complete"), "missing_feature_groups": payload.get("missing_feature_groups")})
+                continue
             payload = build_one(client=client, signal=signal, macro_root=macro_root, rise_root=rise_root, snapshot_mode=snapshot_mode)
-            made, digest = _atomic_create(output_root / "snapshots" / f"{sid}.json", payload)
+            made, digest = _atomic_create(snapshot_path, payload)
             created += int(made); reused += int(not made)
             snapshots.append({"signal_id": sid, "symbol": signal.get("symbol"), "created": made, "snapshot_sha256": digest, "rich_feature_complete": payload.get("rich_feature_complete"), "missing_feature_groups": payload.get("missing_feature_groups")})
         except Exception as exc:
