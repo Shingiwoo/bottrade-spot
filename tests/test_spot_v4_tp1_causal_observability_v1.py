@@ -226,6 +226,7 @@ def test_sidecar_reuses_existing_snapshot_before_market_fetch(tmp_path, monkeypa
         output_root=output_root,
         macro_root=macro_root,
         rise_root=rise_root,
+        usdt_d_history=tmp_path / "usdt_d_history.jsonl",
         signal_id=None,
         snapshot_mode="NATIVE_FORWARD",
         forward_not_before=module._ts("2026-09-08T09:00:00Z"),
@@ -248,6 +249,7 @@ def test_native_forward_requires_activation_watermark(tmp_path) -> None:
             output_root=tmp_path / "output",
             macro_root=tmp_path / "macro",
             rise_root=tmp_path / "rise",
+            usdt_d_history=tmp_path / "usdt_d_history.jsonl",
             signal_id=None,
             snapshot_mode="NATIVE_FORWARD",
         )
@@ -283,6 +285,7 @@ def test_native_forward_skips_pre_activation_tp1_without_fetch(tmp_path, monkeyp
         output_root=tmp_path / "output",
         macro_root=tmp_path / "macro",
         rise_root=tmp_path / "rise",
+        usdt_d_history=tmp_path / "usdt_d_history.jsonl",
         signal_id=None,
         snapshot_mode="NATIVE_FORWARD",
         forward_not_before=module._ts("2026-09-08T10:21:00Z"),
@@ -291,3 +294,70 @@ def test_native_forward_skips_pre_activation_tp1_without_fetch(tmp_path, monkeyp
     assert summary["reused"] == 0
     assert summary["skipped_pre_forward_start"] == 1
     assert summary["errors"] == []
+
+
+
+def test_usdt_d_tp1_join_is_point_in_time_and_ignores_future_sample(tmp_path) -> None:
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_tp1_causal_feature_snapshot_v1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_tp1_usdtd_testmod", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    history = tmp_path / "usdt_d_history.jsonl"
+    rows = [
+        {"available": True, "observed_at": "2026-09-08T09:00:00Z", "usdt_d_pct": 6.90, "usdt_d_pct_ema": 6.90, "source": "TEST"},
+        {"available": True, "observed_at": "2026-09-08T09:15:00Z", "usdt_d_pct": 6.88, "usdt_d_pct_ema": 6.89, "source": "TEST"},
+        {"available": True, "observed_at": "2026-09-08T10:00:00Z", "usdt_d_pct": 6.84, "usdt_d_pct_ema": 6.86, "source": "TEST"},
+        {"available": True, "observed_at": "2026-09-08T10:05:00Z", "usdt_d_pct": 1.00, "usdt_d_pct_ema": 1.00, "source": "FUTURE_MUST_NOT_BE_USED"},
+    ]
+    history.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    ctx = module._load_usdt_d_context(history, module._ts("2026-09-08T10:02:00Z"))
+    assert ctx["available"] is True
+    assert ctx["usdt_d_sample_at"] == "2026-09-08T10:00:00Z"
+    assert ctx["source"] == "TEST"
+    assert abs(ctx["usdt_d_delta_15m_pct_points"] - (-0.04)) < 1e-9
+    assert abs(ctx["usdt_d_delta_1h_pct_points"] - (-0.06)) < 1e-9
+
+
+def test_continuation_feed_persists_structure_provenance_and_identity_bridge() -> None:
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_live_rearm_shadow_v1.py"
+    spec = importlib.util.spec_from_file_location("spot_v4_live_rearm_obs_testmod", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    smc = _smc()
+    evaluated = {
+        "entry_reference": 100.0,
+        "trigger_valid": True,
+        "structure_valid": True,
+        "research_plan": {"entry_reference": 100.0, "entry_zone": [99.7, 100.3], "invalid_below": 98.0, "tp1": 104.0, "state": "COUNTERFACTUAL_READY"},
+        "execution_support": {"selected": {"invalid_below": 98.0}},
+        "support_resistance": {},
+        "target_intelligence_v2_features": {},
+        "smc": {**smc, "production_confluence": True, "structure_score": 2, "execution_readiness_score": 4, "ready_direction_gate": {"passed": True}},
+        "ema13_15m_acceptance": {"accepted": True, "observed_at": "2026-09-08T10:30:00Z", "price": 102.2, "timeframe": "15m"},
+    }
+    decision = {"qualified": True, "state": "V4_READY_CANDIDATE_SHADOW", "blockers": []}
+    observation = {"first_discovered_at": "2026-09-08T09:00:00Z"}
+    row = module._generation_feed_record(
+        symbol="TESTUSDT",
+        generation_id="SG-TEST",
+        plan_snapshot_id="PLAN-TEST",
+        accepted_at="2026-09-08T10:40:00Z",
+        evaluated=evaluated,
+        decision=decision,
+        observation=observation,
+    )
+    assert row["lane"] == "FAST"
+    assert row["lane_native"] is False
+    assert row["entry_type"] == "CURRENT_PRICE"
+    assert row["entry_type_native"] is False
+    provenance = row["structure_provenance"]
+    assert provenance["first_choch_tf"] == "5m"
+    assert provenance["first_bos_tf"] == "5m"
+    assert provenance["entry_trigger_tf"] == "5m"
+    assert provenance["entry_trigger_type"] == "CLOSED_5M_BREAKOUT"
+    assert provenance["secondary_confirmation_tf"] == "15m"
+    assert provenance["secondary_confirmation_type"] == "EMA13_15M_ACCEPTANCE"
+    assert provenance["waited_for_secondary_confirmation"] is True
+    assert provenance["structure_provenance_complete"] is True
