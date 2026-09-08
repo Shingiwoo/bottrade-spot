@@ -93,6 +93,8 @@ def _fetch(client: BinancePublicClient, symbol: str, interval: str, start: datet
         return client.get_klines_between_paginated(
             symbol, interval, pd.Timestamp(start), pd.Timestamp(end), max_rows=max_rows
         )
+    # The canonical client does not paginate 4h.  The configured 120-day 4h
+    # window is only ~720 bars, safely below Binance's 1000-row request cap.
     return client.get_klines_between(
         symbol, interval, pd.Timestamp(start), pd.Timestamp(end), limit=min(max_rows, 1000)
     )
@@ -339,6 +341,8 @@ def run(
         sid = str(signal.get("signal_id") or path.stem)
         snapshot_path = output_root / "snapshots" / f"{sid}.json"
         try:
+            # Immutable TP1 snapshots must be reused before any market-data fetch.
+            # Scheduled forward runs therefore pay fetch cost only once per signal.
             if snapshot_path.is_file():
                 payload = _load(snapshot_path)
                 if payload is None:
