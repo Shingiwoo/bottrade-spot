@@ -4,11 +4,10 @@ from __future__ import annotations
 """Retrospective Profile-Specific Exit Policy forensic for Spot V4.
 
 Denominator: frozen forward pre-entry paper snapshots with finalized settlements.
-The movement label is reconstructed from the raw historical 5m path and frozen
-TP ladder, independent of the old runner-management result.  Direct STOP_FIRST
-rows remain in entry/direction research and are not used to choose a runner.
-
-This script is RESEARCH_ONLY.  It writes only the requested report path.
+Movement labels come from the raw historical 5m path and frozen target ladder,
+not an older runner policy. Canonical STOP_FIRST rows are pinned to the same
+canonical stop result for every exit policy and never participate in runner
+selection. This script is research-only and never mutates runtime trading state.
 """
 
 import argparse
@@ -16,9 +15,7 @@ from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 import importlib.util
 import json
-import math
 from pathlib import Path
-import statistics
 import sys
 from typing import Any, Mapping
 
@@ -26,7 +23,7 @@ GIT_ROOT = Path(__file__).resolve().parents[1]
 if str(GIT_ROOT) not in sys.path:
     sys.path.insert(0, str(GIT_ROOT))
 
-from screener_v33.spot_v4.profile_exit_policy_forensic_v1 import (  # noqa: E402
+from screener_v33.spot_v4.profile_exit_policy_forensic_v1 import (
     POLICIES,
     UNIVERSAL_BASELINE_POLICY,
     causal_profile_key,
@@ -40,7 +37,7 @@ from screener_v33.spot_v4.profile_exit_policy_forensic_v1 import (  # noqa: E402
 )
 
 MODEL = "SPOT_V4_PROFILE_EXIT_POLICY_FORENSIC_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 
 
 def _load_p2_module():
@@ -81,6 +78,39 @@ def _hours(a: datetime | None, b: datetime | None) -> float | None:
     return (b - a).total_seconds() / 3600.0
 
 
+def _direct_failure_result(
+    *, settlement: Mapping[str, Any], fill_at: datetime | None, policy: str
+) -> dict[str, Any]:
+    benchmark = amap(settlement.get("benchmark"))
+    resolution = amap(settlement.get("canonical_resolution"))
+    exit_at = ts(resolution.get("event_at"))
+    holding = _hours(fill_at, exit_at)
+    return {
+        "version": MODEL,
+        "execution_effect": "NONE",
+        "valid": bool(benchmark.get("scored")),
+        "policy": policy,
+        "state": "CANONICAL_DIRECT_FAILURE",
+        "highest_tp_reached": 0,
+        "tp1_at": None,
+        "tp2_at": None,
+        "exit_at": exit_at.isoformat() if exit_at else resolution.get("event_at"),
+        "gross_return_pct": fnum(benchmark.get("gross_return_pct")),
+        "net_return_pct": fnum(benchmark.get("net_return_pct")),
+        "same_bar_ambiguity_count": 0,
+        "events": [{
+            "event": "CANONICAL_STOP_FIRST",
+            "at": exit_at.isoformat() if exit_at else resolution.get("event_at"),
+            "exit_price": fnum(benchmark.get("exit_price")),
+            "runner_eligible": False,
+        }],
+        "remaining_fraction": 0.0,
+        "fixed_runner_fraction": 0.0,
+        "holding_hours": round(holding, 6) if holding is not None else None,
+        "direct_failure_policy_invariant": True,
+    }
+
+
 def _path_features(
     *,
     bars: list[dict[str, Any]],
@@ -97,7 +127,6 @@ def _path_features(
     tp1_index: int | None = None
     highest = 0
     ambiguity = 0
-
     for index, row in enumerate(bars):
         high, low = fnum(row.get("high")), fnum(row.get("low"))
         at = _bar_at(row)
@@ -106,8 +135,7 @@ def _path_features(
         max_high = max(max_high, high)
         min_low = min(min_low, low)
         reached = [
-            level
-            for level, target in enumerate(targets, start=1)
+            level for level, target in enumerate(targets, start=1)
             if high + 1e-12 >= float(target["price"])
         ]
         stop_touched = low <= stop + 1e-12
@@ -124,7 +152,6 @@ def _path_features(
     mae_pct = (min_low / entry - 1.0) * 100.0
     mfe_r = (max_high - entry) / risk if risk > 0 else None
     mae_r = (entry - min_low) / risk if risk > 0 else None
-
     tp1_at = first_hit.get(1)
     tp2_at = first_hit.get(2)
     time_to_tp1 = _hours(fill_at, tp1_at)
@@ -174,14 +201,13 @@ def _path_features(
 def _best_policy(rows: list[Mapping[str, Any]]) -> tuple[str | None, dict[str, float]]:
     totals: dict[str, float] = {}
     for policy in POLICIES:
-        vals = []
+        values: list[float] = []
         for row in rows:
-            payload = amap(amap(row.get("policy_results")).get(policy))
-            val = fnum(payload.get("net_return_pct"))
-            if val is not None:
-                vals.append(val)
-        if vals:
-            totals[policy] = sum(vals)
+            value = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct"))
+            if value is not None:
+                values.append(value)
+        if values:
+            totals[policy] = sum(values)
     if not totals:
         return None, {}
     return max(totals, key=totals.get), totals
@@ -195,12 +221,16 @@ def _oracle_profile_policy(rows: list[dict[str, Any]]) -> dict[str, Any]:
     total = 0.0
     for profile, items in sorted(groups.items()):
         policy, totals = _best_policy(items)
-        mapping[profile] = {"policy": policy, "n": len(items), "policy_total_net_return_pct": totals}
+        mapping[profile] = {
+            "policy": policy,
+            "n": len(items),
+            "policy_total_net_return_pct": totals,
+        }
         if policy:
             for row in items:
-                val = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct"))
-                if val is not None:
-                    total += val
+                value = fnum(amap(amap(row.get("policy_results")).get(policy)).get("net_return_pct"))
+                if value is not None:
+                    total += value
     return {"mapping": mapping, "total_net_return_pct": round(total, 6)}
 
 
@@ -343,9 +373,11 @@ def build_report(
             entry = fnum(resolution.get("fill_price_proxy")) or fnum(frozen.get("entry_reference"))
             stop = fnum(frozen.get("invalid_below"))
             ladder = amap(frozen.get("p2_target_ladder"))
-            targets = [dict(x) for x in alist(ladder.get("targets")) if isinstance(x, Mapping)]
-            targets = [x for x in targets if fnum(x.get("price")) is not None]
-            targets.sort(key=lambda x: float(x["price"]))
+            targets = [
+                dict(item) for item in alist(ladder.get("targets"))
+                if isinstance(item, Mapping) and fnum(item.get("price")) is not None
+            ]
+            targets.sort(key=lambda item: float(item["price"]))
             fill_index_raw = resolution.get("fill_bar_index")
             fill_index = int(fill_index_raw) if isinstance(fill_index_raw, int) or str(fill_index_raw).isdigit() else None
             if trigger_at is None or entry is None or stop is None or not targets or fill_index is None:
@@ -358,7 +390,6 @@ def build_report(
             if fill_index < 0 or fill_index >= len(all_bars):
                 continue
             fill_at = _bar_at(all_bars[fill_index])
-            # Conservative: fill bar cannot contribute target/stop evidence.
             bars = all_bars[fill_index + 1 :]
             path = _path_features(
                 bars=bars,
@@ -375,19 +406,27 @@ def build_report(
                 time_to_tp1_hours=fnum(path.get("time_to_tp1_hours")),
                 pre_tp1_mae_r=fnum(path.get("pre_tp1_mae_r")),
             )
+
             policy_results: dict[str, Any] = {}
             for policy in POLICIES:
-                result = replay_policy(
-                    policy=policy,
-                    entry=entry,
-                    stop=stop,
-                    targets=targets,
-                    bars=bars,
-                    fee_rate=fee_rate,
-                )
-                opened = fill_at
-                closed = ts(result.get("exit_at"))
-                result["holding_hours"] = round(_hours(opened, closed), 6) if _hours(opened, closed) is not None else None
+                if canonical_outcome == "STOP_FIRST":
+                    result = _direct_failure_result(
+                        settlement=settlement,
+                        fill_at=fill_at,
+                        policy=policy,
+                    )
+                else:
+                    result = replay_policy(
+                        policy=policy,
+                        entry=entry,
+                        stop=stop,
+                        targets=targets,
+                        bars=bars,
+                        fee_rate=fee_rate,
+                    )
+                    closed = ts(result.get("exit_at"))
+                    holding = _hours(fill_at, closed)
+                    result["holding_hours"] = round(holding, 6) if holding is not None else None
                 policy_results[policy] = result
 
             rows.append({
@@ -417,8 +456,8 @@ def build_report(
     rows.sort(key=lambda row: ts(row.get("trigger_at")) or datetime.max.replace(tzinfo=UTC))
     profile_counts = Counter(str(row.get("movement_profile") or "UNKNOWN") for row in rows)
     canonical_counts = Counter(str(row.get("canonical_outcome") or "UNKNOWN") for row in rows)
-
     policy_summary = {policy: summarize_returns(rows, policy=policy) for policy in POLICIES}
+
     by_profile_policy: dict[str, Any] = {}
     for profile in sorted(profile_counts):
         items = [row for row in rows if row.get("movement_profile") == profile]
@@ -432,13 +471,19 @@ def build_report(
     oracle_profile = _oracle_profile_policy(rows)
     oracle_trade = _oracle_trade(rows)
     causal_oos = _causal_temporal_oos(rows)
-
     tp1_rows = [row for row in rows if row.get("canonical_outcome") == "TP1_FIRST"]
     direct = [row for row in rows if row.get("canonical_outcome") == "STOP_FIRST"]
+
     recommendation = "HOLD_PROFILE_EXIT_POLICY_RESEARCH"
     oracle_uplift = float(oracle_profile.get("total_net_return_pct") or 0.0) - baseline_total
     causal_delta = fnum(causal_oos.get("delta_vs_baseline_pct_points"))
-    if len(tp1_rows) >= 30 and oracle_uplift > 5.0 and causal_delta is not None and causal_delta > 0:
+    if (
+        len(tp1_rows) >= 30
+        and oracle_uplift > 5.0
+        and causal_delta is not None
+        and causal_delta > 0
+        and len(frame_errors) == 0
+    ):
         recommendation = "CONTINUE_TO_FORWARD_PROFILE_EXIT_SHADOW_DESIGN"
 
     return {
@@ -452,16 +497,8 @@ def build_report(
             "fee_rate": fee_rate,
             "fill_bar_target_stop_evidence_excluded": True,
             "same_bar_existing_stop_lock_priority": True,
+            "direct_failure_exit_policy_invariant": True,
             "universal_baseline_policy": UNIVERSAL_BASELINE_POLICY,
-            "policy_semantics": {
-                "A_FULL_TP1": "100% TP1",
-                "B_60_20_20": "60% TP1 / 20% TP2 / 20% runner; BE next bar after TP2; previous milestone lock TP3+",
-                "C_50_20_30": "50% TP1 / 20% TP2 / 30% runner; same lock lifecycle",
-                "D_40_30_30": "40% TP1 / 30% TP2 / 30% runner; same lock lifecycle",
-                "E_30_30_40": "30% TP1 / 30% TP2 / 40% runner; same lock lifecycle",
-                "F_20_20_60": "20% TP1 / 20% TP2 / 60% runner; same lock lifecycle",
-                "G_ADAPTIVE_TP_LADDER": "equal-weight across all frozen valid TP1..TPn (max 10); BE after TP2; previous milestone lock TP3+",
-            },
         },
         "denominator": {
             "frozen_snapshot_count": len(frozen_paths),
@@ -507,6 +544,7 @@ def build_report(
             "strategy_mutation": False,
             "risk_mutation": False,
             "target_ladder_rebuilt": False,
+            "direct_failure_runner_optimized": False,
             "selection_uses_outcome_for_oracle_only": True,
             "causal_oos_decision_uses_future_outcome": False,
             "live_order_change": False,
@@ -516,13 +554,13 @@ def build_report(
 
 
 def print_compact(report: Mapping[str, Any]) -> None:
+    denominator = amap(report.get("denominator"))
     print(MODEL)
     print("CLASSIFICATION=RESEARCH_ONLY_RETROSPECTIVE")
-    denom = amap(report.get("denominator"))
-    print("FROZEN_SNAPSHOT_COUNT=" + str(denom.get("frozen_snapshot_count")))
-    print("RESOLVED_SCORED_ROW_COUNT=" + str(denom.get("resolved_scored_row_count")))
-    print("TP1_ACHIEVED_COUNT=" + str(denom.get("tp1_achieved_count")))
-    print("DIRECT_FAILURE_COUNT=" + str(denom.get("direct_failure_count")))
+    print("FROZEN_SNAPSHOT_COUNT=" + str(denominator.get("frozen_snapshot_count")))
+    print("RESOLVED_SCORED_ROW_COUNT=" + str(denominator.get("resolved_scored_row_count")))
+    print("TP1_ACHIEVED_COUNT=" + str(denominator.get("tp1_achieved_count")))
+    print("DIRECT_FAILURE_COUNT=" + str(denominator.get("direct_failure_count")))
     print("MOVEMENT_PROFILE_COUNTS=" + json.dumps(amap(report.get("movement_profile_counts")), sort_keys=True))
     print("POLICY_SUMMARY=" + json.dumps(amap(report.get("policy_summary")), sort_keys=True))
     print("UNIVERSAL_BASELINE=" + json.dumps(amap(report.get("universal_baseline")), sort_keys=True))
@@ -553,7 +591,6 @@ def main() -> int:
     parser.add_argument("--fee-rate", type=float, default=0.001)
     parser.add_argument("--json-out", type=Path, required=True)
     args = parser.parse_args()
-
     report = build_report(
         target=args.target.resolve(),
         frozen_dir=args.frozen_dir.resolve(),
