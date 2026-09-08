@@ -7,7 +7,7 @@ Execution effect: NONE
 ## Git provenance
 
 - Branch: `research/spot-v4-entry-timing-paired-shadow-v1`
-- Source HEAD at deployment: `56f3bdff46fe5cb2fe47573b6f0119216bb090a1`
+- Code source SHA: `56f3bdff46fe5cb2fe47573b6f0119216bb090a1`
 - Draft PR: #4
 - Base branch: `research/spot-v4-tp1-causal-observability-v1-20260908`
 
@@ -28,16 +28,14 @@ Executable files installed:
 
 Exact Git blob parity after deployment:
 
-- core module expected/actual: `accef0dabd1c05131b31e82d3fa2cf1c7b53f9f0` — MATCH
+- core expected/actual: `accef0dabd1c05131b31e82d3fa2cf1c7b53f9f0` — MATCH
 - collector expected/actual: `38526c0a70269065cf2aee98c48d4c027c56430d` — MATCH
 - executable Git-blob parity: PASS 2/2
 
-Runtime SHA256:
+Final runtime SHA256:
 
-- core module: `a555824f25f52647482a0387add232f6626e75fce15202dc82c32f64e175db56`
-- collector before final comment-only parity correction: `b802effda552fb3090ca0474da57c0cd971fc0c8546a551cd406014da0f6dd7b`
-
-The collector comment-only parity correction was validated with Python compile and then exact Git blob parity PASS. The executable behavior did not change.
+- core: `a555824f25f52647482a0387add232f6626e75fce15202dc82c32f64e175db56`
+- collector: `4a633ec3ce1ab9f130b742d95d347086d49ae49a5777afb570e93866ad7ae4e4`
 
 ## Source-path finding
 
@@ -54,13 +52,9 @@ Therefore no duplicate upstream patch was applied. Older paper signals with `str
 
 ## Shadow contract
 
-Control:
+Control: `FACTUAL_PRODUCTION_ENTRY`
 
-`FACTUAL_PRODUCTION_ENTRY`
-
-Alternative:
-
-`15M_STRUCTURE_OWNER__5M_EXECUTION_REFINEMENT__1H_CONTEXT_NON_BLOCKING`
+Alternative: `15M_STRUCTURE_OWNER__5M_EXECUTION_REFINEMENT__1H_CONTEXT_NON_BLOCKING`
 
 Scope:
 
@@ -79,7 +73,7 @@ The alternative requires native point-in-time evidence:
 
 The runtime environment does not contain `pytest`; no package was installed.
 
-All new Python files passed `py_compile` validation. A dependency-free contract smoke was then executed with the production runtime virtualenv and returned:
+All new Python files passed `py_compile`. A dependency-free contract smoke executed with the production runtime virtualenv returned:
 
 - `CONTRACT_SMOKE=PASS`
 - `FAST_MEDIUM_SCOPE=PASS`
@@ -122,10 +116,7 @@ Unchanged hashes:
 - multi-strategy `strategy_signal_index.json`: `151020cacea516ee6a4551ddf0bcee4b3dea6ab2b2a0b9b3c1f7545115d28a40`
 - multi-strategy `latest_summary.json`: `f4c08af276b767b58825616adcbb2679aee908e7e95df5dd1f6c5713c5ae594f`
 
-Signal count:
-
-- before collector: 72
-- after collector: 72
+Signal count remained 72 before and after the collector cycle.
 
 Result: production/paper source state unchanged by the paired timing collector.
 
@@ -139,7 +130,30 @@ One user-crontab entry was added:
 
 The existing TP1 causal snapshot cron remained present. Existing Futures-related cron entries were not modified; count remained 3 in the verification scan.
 
-At receipt capture time (`2026-09-08T18:22:14Z`) the next five-minute cron tick had not yet occurred, so no scheduled-cycle log is claimed in this receipt. Manual forward cycles already passed with `ERROR_COUNT=0`.
+The first scheduled cycle was positively observed at `2026-09-08T18:25Z`. Scheduler output:
+
+- model: `SPOT_V4_ENTRY_TIMING_PAIRED_SHADOW_COLLECTOR_V1`
+- execution effect: NONE
+- created: 0
+- reused: 0
+- skipped missing native provenance: 0
+- skipped missing explicit lane: 0
+- skipped lane out of scope: 0
+- skipped alternative evidence missing: 0
+- error count: 0
+- historical structure reconstruction: NO
+- READY mutation: NO
+- paper execution mutation: NO
+- Telegram mutation: NO
+- live order change: NO
+
+Therefore scheduler activation is confirmed, not merely configured.
+
+## Runtime receipt
+
+- receipt: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_entry_timing_paired_shadow_v1/deploy_receipt_20260908T1820Z.json`
+- receipt SHA256 at initial capture: `a75a130311818d614e2ec754b167acfe71207eccb06481ed9a8b229df713cb96`
+- latest alias: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_entry_timing_paired_shadow_v1/latest_deploy_receipt.json`
 
 ## Safety invariants
 
