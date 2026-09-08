@@ -298,6 +298,10 @@ def evaluate_generation(
             "ready_direction_gate": smc.get("ready_direction_gate"),
             "positives": smc.get("positives"),
             "warnings": smc.get("warnings"),
+            # Additive point-in-time observability. These channels are already
+            # computed for the decision and are not read by qualification.
+            "internal_execution": dict(amap(smc.get("internal_execution"))),
+            "setup_structure": dict(amap(smc.get("setup_structure"))),
         },
         "execution_support": choice,
         "research_plan": plan,
