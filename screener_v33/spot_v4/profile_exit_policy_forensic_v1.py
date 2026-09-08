@@ -2,10 +2,9 @@ from __future__ import annotations
 
 """Management-independent Spot V4 movement labels and exit-policy replay.
 
-Research-only.  The module never mutates READY, paper state, Telegram, or orders.
-It consumes an already-filled trade plus conservative post-fill 5m bars.
-Existing active stop/lock wins over a same-bar new target so target/stop order is
-never invented.
+Research-only. The module never mutates READY, paper state, Telegram, or orders.
+Movement labels are derived from frozen target geometry plus raw post-fill price
+path, never from an older runner-management result.
 """
 
 from collections import defaultdict
@@ -70,30 +69,7 @@ def sorted_targets(targets: Iterable[Mapping[str, Any]], *, entry: float) -> lis
     return rows[:10]
 
 
-def policy_target_fractions(policy: str, target_count: int) -> list[float]:
-    name = str(policy).upper()
-    if name in POLICY_SPLITS:
-        first, second, runner = POLICY_SPLITS[name]
-        if target_count <= 0:
-            return []
-        if target_count == 1:
-            # Remaining quantity cannot be credited to a non-existent TP2.
-            return [first]
-        return [first, second] + [0.0] * max(0, target_count - 2) + [runner]
-    if name == ADAPTIVE_POLICY:
-        count = max(1, min(10, int(target_count)))
-        return [1.0 / count] * count
-    raise ValueError(f"UNKNOWN_EXIT_POLICY:{policy}")
-
-
-def _sell(
-    *,
-    fraction: float,
-    price: float,
-    entry: float,
-    fee_rate: float,
-    state: dict[str, float],
-) -> None:
+def _sell(*, fraction: float, price: float, entry: float, fee_rate: float, state: dict[str, float]) -> None:
     fraction = max(0.0, min(float(fraction), state["remaining_fraction"]))
     if fraction <= EPSILON:
         return
@@ -112,17 +88,11 @@ def replay_policy(
     bars: Iterable[Mapping[str, Any]],
     fee_rate: float = 0.001,
 ) -> dict[str, Any]:
-    """Replay one fixed/adaptive exit policy on conservative post-fill bars.
+    """Replay an exit policy conservatively on post-fill bars.
 
-    A-F semantics:
-      TP1 sells split[0], TP2 sells split[1], residual is runner.  Original
-      structural stop stays active until TP2.  After TP2, break-even activates
-      on the next bar; each TP3+ confirms a previous-milestone lock for the next
-      bar.  If TP2 is never reached, residual remains on the original stop.
-
-    G semantics:
-      Equal-weight liquidation across all frozen valid targets (max 10), with
-      the same stop/BE/previous-milestone safety lifecycle.
+    Fixed policies B-F keep the structural stop until TP2. Break-even activates
+    only on the next bar after TP2. TP3+ arms the previous milestone for the
+    next bar. An already-active stop/lock has priority over a same-bar new target.
     """
     name = str(policy).upper()
     entry_f, stop_f = fnum(entry), fnum(stop)
@@ -134,17 +104,12 @@ def replay_policy(
     rows = [dict(row) for row in bars]
     rows.sort(key=lambda row: bar_time(row) or datetime.max.replace(tzinfo=UTC))
     fee = max(0.0, float(fee_rate))
-
     fixed = POLICY_SPLITS.get(name)
     adaptive = name == ADAPTIVE_POLICY
     if fixed is None and not adaptive:
         return {"valid": False, "reason": "UNKNOWN_POLICY", "policy": name}
 
-    state = {
-        "remaining_fraction": 1.0,
-        "gross_proceeds_ratio": 0.0,
-        "exit_fee_ratio": 0.0,
-    }
+    state = {"remaining_fraction": 1.0, "gross_proceeds_ratio": 0.0, "exit_fee_ratio": 0.0}
     events: list[dict[str, Any]] = []
     highest = 0
     active_stop = stop_f
@@ -173,72 +138,36 @@ def replay_policy(
             window_close = close
         if high is None or low is None or at is None:
             continue
-
         if pending_lock is not None and index >= pending_lock[0]:
             _, candidate, source_level = pending_lock
             active_stop = max(active_stop, candidate)
-            events.append({
-                "event": "LOCK_ACTIVATED",
-                "source_level": source_level,
-                "price": active_stop,
-                "bar_index": index,
-                "at": at.isoformat(),
-            })
+            events.append({"event": "LOCK_ACTIVATED", "source_level": source_level, "price": active_stop, "bar_index": index, "at": at.isoformat()})
             pending_lock = None
-
         reached = [
-            level
-            for level, target in enumerate(ladder, start=1)
+            level for level, target in enumerate(ladder, start=1)
             if level > highest and high + EPSILON >= float(target["price"])
         ]
         stop_touched = low <= active_stop + EPSILON
         if stop_touched:
             if reached:
                 ambiguity += 1
-                events.append({
-                    "event": "STOP_TARGET_SAME_BAR_AMBIGUOUS",
-                    "active_stop": active_stop,
-                    "candidate_levels": reached,
-                    "bar_index": index,
-                    "at": at.isoformat(),
-                })
+                events.append({"event": "STOP_TARGET_SAME_BAR_AMBIGUOUS", "active_stop": active_stop, "candidate_levels": reached, "bar_index": index, "at": at.isoformat()})
             exit_price = active_stop
             if op is not None and op < active_stop:
                 exit_price = op
-            _sell(
-                fraction=state["remaining_fraction"],
-                price=exit_price,
-                entry=entry_f,
-                fee_rate=fee,
-                state=state,
-            )
+            _sell(fraction=state["remaining_fraction"], price=exit_price, entry=entry_f, fee_rate=fee, state=state)
             exit_at = at.isoformat()
             events.append({"event": "STOP_OR_LOCK_EXIT", "price": exit_price, "bar_index": index, "at": exit_at})
             break
-
         if not reached:
             continue
-
         new_highest = max(reached)
         for level in range(highest + 1, new_highest + 1):
             target_price = float(ladder[level - 1]["price"])
             sell_fraction = fractions[level - 1] if level - 1 < len(fractions) else 0.0
             if sell_fraction > EPSILON:
-                _sell(
-                    fraction=sell_fraction,
-                    price=target_price,
-                    entry=entry_f,
-                    fee_rate=fee,
-                    state=state,
-                )
-                events.append({
-                    "event": "TARGET_PARTIAL_EXIT",
-                    "level": level,
-                    "fraction": sell_fraction,
-                    "price": target_price,
-                    "bar_index": index,
-                    "at": at.isoformat(),
-                })
+                _sell(fraction=sell_fraction, price=target_price, entry=entry_f, fee_rate=fee, state=state)
+                events.append({"event": "TARGET_PARTIAL_EXIT", "level": level, "fraction": sell_fraction, "price": target_price, "bar_index": index, "at": at.isoformat()})
             if level == 1:
                 tp1_at = at.isoformat()
                 if name == "A_FULL_TP1":
@@ -247,7 +176,6 @@ def replay_policy(
                     break
             elif level == 2:
                 tp2_at = at.isoformat()
-                # BE is known only after TP2 close and becomes active next bar.
                 pending_lock = (index + 1, entry_f, 2)
             elif level >= 3:
                 previous_target = float(ladder[level - 2]["price"])
@@ -259,26 +187,12 @@ def replay_policy(
             break
 
     if state["remaining_fraction"] > EPSILON:
-        # For fixed policies the residual runner is whatever remains after TP2;
-        # if TP2 was never reached it still exits at the original/active stop or
-        # window close.  For G this closes unreached equal-weight slices.
-        _sell(
-            fraction=state["remaining_fraction"],
-            price=window_close,
-            entry=entry_f,
-            fee_rate=fee,
-            state=state,
-        )
+        _sell(fraction=state["remaining_fraction"], price=window_close, entry=entry_f, fee_rate=fee, state=state)
         exit_at = exit_at or (bar_time(rows[-1]).isoformat() if rows and bar_time(rows[-1]) else None)
         events.append({"event": "WINDOW_END_EXIT", "price": window_close, "at": exit_at})
 
     gross_return = (state["gross_proceeds_ratio"] - 1.0) * 100.0
-    net_return = (
-        state["gross_proceeds_ratio"]
-        - 1.0
-        - fee
-        - state["exit_fee_ratio"]
-    ) * 100.0
+    net_return = (state["gross_proceeds_ratio"] - 1.0 - fee - state["exit_fee_ratio"]) * 100.0
     return {
         "version": VERSION,
         "execution_effect": EXECUTION_EFFECT,
@@ -304,7 +218,18 @@ def movement_profile(
     highest_tp_hit: int,
     mfe_pct: float | None,
     tp2_delay_hours: float | None,
+    entry: float | None = None,
+    stop: float | None = None,
+    tp1: float | None = None,
+    post_tp1_low: float | None = None,
+    window_end_close: float | None = None,
 ) -> str:
+    """Describe the mature raw price path, independent of exit management.
+
+    TP1-only is split using structural anchors rather than arbitrary R/ATR
+    thresholds. This directly distinguishes a true giveback from a coin that
+    merely never reached the frozen TP2 but kept holding above TP1.
+    """
     outcome = str(canonical_outcome or "").upper()
     if outcome == "STOP_FIRST":
         return "DIRECT_FAILURE"
@@ -313,7 +238,17 @@ def movement_profile(
     highest = int(highest_tp_hit or 0)
     mfe = float(mfe_pct or 0.0)
     if highest <= 1:
-        return "TP1_ONLY_NO_FOLLOW_THROUGH"
+        e, s, t1 = fnum(entry), fnum(stop), fnum(tp1)
+        low, close = fnum(post_tp1_low), fnum(window_end_close)
+        if e is None or t1 is None or low is None or close is None:
+            return "TP1_ONLY_NO_FOLLOW_THROUGH"
+        if s is not None and low <= s + EPSILON:
+            return "TP1_ONLY_NO_FOLLOW_THROUGH_STOP_GIVEBACK"
+        if low <= e + EPSILON:
+            return "TP1_ONLY_NO_FOLLOW_THROUGH_ENTRY_GIVEBACK"
+        if close < t1 - EPSILON:
+            return "TP1_ONLY_NO_FOLLOW_THROUGH_STALL"
+        return "TP1_ONLY_HOLDING_STRENGTH"
     if highest >= 6 or mfe >= 30.0:
         return "MAJOR_EXPANSION"
     if tp2_delay_hours is not None and tp2_delay_hours > 24.0:
@@ -324,11 +259,8 @@ def movement_profile(
 
 
 def causal_profile_key(
-    *,
-    target_profile: str,
-    target_count: int,
-    time_to_tp1_hours: float | None,
-    pre_tp1_mae_r: float | None,
+    *, target_profile: str, target_count: int,
+    time_to_tp1_hours: float | None, pre_tp1_mae_r: float | None,
 ) -> tuple[str, str, str, str]:
     depth = "DEPTH_1_3" if target_count <= 3 else "DEPTH_4_5" if target_count <= 5 else "DEPTH_6_10"
     t = float(time_to_tp1_hours) if time_to_tp1_hours is not None else float("inf")
@@ -343,17 +275,8 @@ def _mean(values: list[float]) -> float:
 
 
 def train_causal_policy_selector(
-    rows: Iterable[Mapping[str, Any]],
-    *,
-    prior_weight: float = 8.0,
-    min_specific_n: int = 3,
+    rows: Iterable[Mapping[str, Any]], *, prior_weight: float = 8.0, min_specific_n: int = 3,
 ) -> dict[str, Any]:
-    """Train a hierarchical selector using only features known by TP1.
-
-    Policy outcome is learned on the chronological train sample.  Group means
-    are shrunk toward the train-global policy mean; sparse cells fall back from
-    full key -> profile/depth/speed -> profile/depth -> profile -> global.
-    """
     data = [dict(row) for row in rows if str(row.get("canonical_outcome") or "") == "TP1_FIRST"]
     global_values: dict[str, list[float]] = {p: [] for p in POLICIES}
     buckets: dict[tuple[str, ...], dict[str, list[float]]] = defaultdict(lambda: {p: [] for p in POLICIES})
@@ -370,34 +293,25 @@ def train_causal_policy_selector(
             global_values[policy].append(value)
             for level in levels:
                 buckets[level][policy].append(value)
-
-    global_means = {p: _mean(v) for p, v in global_values.items()}
+    global_means = {p: _mean(values) for p, values in global_values.items()}
     global_policy = max(POLICIES, key=lambda p: global_means.get(p, float("-inf")))
-
     choices: dict[str, dict[str, Any]] = {}
     for key, policy_values in buckets.items():
-        n = max((len(v) for v in policy_values.values()), default=0)
+        n = max((len(values) for values in policy_values.values()), default=0)
         if n < min_specific_n:
             continue
         scores: dict[str, float] = {}
         for policy in POLICIES:
-            vals = policy_values[policy]
+            values = policy_values[policy]
             prior = global_means.get(policy, 0.0)
-            scores[policy] = (sum(vals) + prior_weight * prior) / (len(vals) + prior_weight) if vals else prior
+            scores[policy] = (sum(values) + prior_weight * prior) / (len(values) + prior_weight) if values else prior
         chosen = max(POLICIES, key=lambda p: scores[p])
         choices["|".join(key)] = {"policy": chosen, "n": n, "shrunk_scores": scores}
-    return {
-        "global_policy": global_policy,
-        "global_means": global_means,
-        "choices": choices,
-        "prior_weight": prior_weight,
-        "min_specific_n": min_specific_n,
-        "train_tp1_count": len(data),
-    }
+    return {"global_policy": global_policy, "global_means": global_means, "choices": choices, "prior_weight": prior_weight, "min_specific_n": min_specific_n, "train_tp1_count": len(data)}
 
 
 def select_causal_policy(model: Mapping[str, Any], key: Iterable[str]) -> tuple[str, str]:
-    parts = tuple(str(x) for x in key)
+    parts = tuple(str(item) for item in key)
     choices = model.get("choices") if isinstance(model.get("choices"), Mapping) else {}
     for width in (4, 3, 2, 1):
         lookup = "|".join(parts[:width])
@@ -408,9 +322,7 @@ def select_causal_policy(model: Mapping[str, Any], key: Iterable[str]) -> tuple[
 
 
 def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict[str, Any]:
-    records = [dict(row) for row in rows]
     values: list[float] = []
-    gross_values: list[float] = []
     hold_hours: list[float] = []
     captures: list[float] = []
     givebacks: list[float] = []
@@ -418,19 +330,17 @@ def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict
     tp1_to_loss = 0
     tp2plus = 0
     runner_delta = 0.0
-    for row in records:
+    for row in rows:
         payload = row.get("policy_results", {}).get(policy, {})
         if not isinstance(payload, Mapping):
             continue
-        net = fnum(payload.get("net_return_pct"))
-        gross = fnum(payload.get("gross_return_pct"))
+        net, gross = fnum(payload.get("net_return_pct")), fnum(payload.get("gross_return_pct"))
         if net is None or gross is None:
             continue
         values.append(net)
-        gross_values.append(gross)
-        h = fnum(payload.get("holding_hours"))
-        if h is not None:
-            hold_hours.append(h)
+        holding = fnum(payload.get("holding_hours"))
+        if holding is not None:
+            hold_hours.append(holding)
         mfe = fnum(row.get("raw_mfe_pct"))
         if mfe is not None and mfe > EPSILON:
             captures.append(max(0.0, gross) / mfe * 100.0)
@@ -446,11 +356,9 @@ def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict
                 base_net = fnum(base.get("net_return_pct"))
                 if base_net is not None:
                     runner_delta += net - base_net
-
-    wins = [v for v in values if v > 0]
-    losses = [abs(v) for v in values if v < 0]
+    wins = [value for value in values if value > 0]
+    losses = [abs(value) for value in values if value < 0]
     pf = sum(wins) / sum(losses) if losses else (float("inf") if wins else 0.0)
-    # Fixed-$100 sequential normalization; this is not a capital-allocation replay.
     equity = 100.0
     peak = 100.0
     max_dd = 0.0
@@ -486,13 +394,7 @@ def summarize_returns(rows: Iterable[Mapping[str, Any]], *, policy: str) -> dict
 
 
 __all__ = [
-    "VERSION",
-    "POLICIES",
-    "UNIVERSAL_BASELINE_POLICY",
-    "replay_policy",
-    "movement_profile",
-    "causal_profile_key",
-    "train_causal_policy_selector",
-    "select_causal_policy",
-    "summarize_returns",
+    "VERSION", "POLICIES", "UNIVERSAL_BASELINE_POLICY", "replay_policy",
+    "movement_profile", "causal_profile_key", "train_causal_policy_selector",
+    "select_causal_policy", "summarize_returns", "fnum", "ts",
 ]
