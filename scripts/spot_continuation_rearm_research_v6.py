@@ -296,6 +296,10 @@ def detect_generation_triggers(
         )
         hist15 = _closed(frame15, at, tail=80)
         ema15 = _ema_acceptance(hist15, 13, hold_bars=2)
+        if ema15 is not None and hist15 is not None and not hist15.empty:
+            ema15 = dict(ema15)
+            ema15["observed_at"] = iso(hist15.iloc[-1].get("close_time"))
+            ema15["timeframe"] = "15m"
         vol_accel = _volume_acceleration(hist5, volume_lookback)
         local_chase = (current_close / breakout - 1.0) * 100.0 if breakout > 0 else None
 
