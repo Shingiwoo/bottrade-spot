@@ -103,6 +103,68 @@ V1.1 was also kept unscheduled and had zero forward samples when the Macro
 Context horizon mismatch was found. V1.2 receives a new watermark so its
 prospective denominator is uncontaminated by either predecessor.
 
+## Runtime activation — 9 September 2026
+
+Deployed research code source:
+
+```text
+SOURCE_GIT_SHA=785074f4965c038a2cdd5f5240b2ea8d5a619e8e
+ACTIVATION_WATERMARK=2026-09-09T08:58:06.437036Z
+```
+
+GitHub CI for that exact source commit:
+
+```text
+Spot Opportunity Recall V1 run 34331548305 = SUCCESS
+Documentation Sync run 34331548226 = SUCCESS
+```
+
+Runtime Git-blob parity:
+
+```text
+persistent engine V1 = 79879b836cde3995c2ae29cbe6e22857a14c4d5e
+forward shadow V1    = 34b07db8f995162fd54df4b0dd80033c2265eef7
+forward shadow V1.1  = 80e399e7309ef1abfad44a26530736b855b3dc6d
+forward shadow V1.2  = c87b9d5dd807881134fdd5a6a1829bbdb9069202
+RUNTIME_HASH_PARITY  = PASS
+```
+
+A runtime numerical parity check used VETUSDT at
+`2026-09-09T08:57:11.762031Z`. All six compared Macro Context values matched
+exactly with zero delta:
+
+```text
+coin_ret_15m = delta 0.0
+coin_ret_1h  = delta 0.0
+coin_ret_4h  = delta 0.0
+RS_15M       = delta 0.0
+RS_1H        = delta 0.0
+RS_4H        = delta 0.0
+```
+
+The second manual V1.2 cycle returned:
+
+```text
+PASS_FORWARD_SHADOW_CYCLE
+error_count=0
+seeded_opportunity_count=0
+indexed_opportunity_count=0
+new_candidate_count=0
+```
+
+Zero seeded candidates at activation is intentional: no historical backfill is
+allowed. The 5-minute scheduler is installed under marker
+`SPOT_V4_PERSISTENT_OPPORTUNITY_ENTRY_FORWARD_SHADOW_V1_2`.
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_persistent_opportunity_entry_forward_shadow_v1_2/deployment_receipt.json
+```
+
+No service was restarted. Futures jobs were not modified.
+
 ## Safety contract
 
 ```text
