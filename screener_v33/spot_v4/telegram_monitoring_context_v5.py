@@ -13,8 +13,8 @@ from typing import Any, Mapping, Optional
 from zoneinfo import ZoneInfo
 
 
-PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5"
-PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT"
+PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_1"
+PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_1_MONITORING_CONTEXT"
 
 
 def _timestamp(value: Any) -> Optional[datetime]:
@@ -49,10 +49,10 @@ def _age_text(first_value: Any, current_value: Any) -> str:
     minutes = rem // 60
     parts: list[str] = []
     if days:
-        parts.append(f"{days}h")
+        parts.append(f"{days} hari")
     if hours or days:
-        parts.append(f"{hours}j")
-    parts.append(f"{minutes}m")
+        parts.append(f"{hours} jam")
+    parts.append(f"{minutes} menit")
     return " ".join(parts)
 
 
@@ -68,6 +68,17 @@ def _pct(value: Any) -> str:
         return f"{float(value):+.2f}%"
     except (TypeError, ValueError):
         return "-"
+
+
+def _move_pct(checkpoint_price: Any, last_price: Any) -> Optional[float]:
+    try:
+        checkpoint = float(checkpoint_price)
+        current = float(last_price)
+    except (TypeError, ValueError):
+        return None
+    if checkpoint <= 0:
+        return None
+    return (current / checkpoint - 1.0) * 100.0
 
 
 def _display_symbol(value: Any) -> str:
@@ -112,11 +123,19 @@ def _structure_value(event: Mapping[str, Any], flat_key: str, nested_key: str) -
     return provenance.get(nested_key)
 
 
-def _structure_lines(event: Mapping[str, Any]) -> list[str]:
+def _causal_at_or_none(value: Any, current_value: Any) -> Optional[datetime]:
+    stamp = _timestamp(value)
+    current = _timestamp(current_value)
+    if stamp is None or current is None or stamp > current:
+        return None
+    return stamp
+
+
+def _structure_lines(event: Mapping[str, Any], current_value: Any) -> list[str]:
     choch_tf = _structure_value(event, "first_choch_tf", "first_choch_tf")
-    choch_at = _structure_value(event, "first_choch_at", "first_choch_at")
+    choch_at_raw = _structure_value(event, "first_choch_at", "first_choch_at")
     bos_tf = _structure_value(event, "first_bos_tf", "first_bos_tf")
-    bos_at = _structure_value(event, "first_bos_at", "first_bos_at")
+    bos_at_raw = _structure_value(event, "first_bos_at", "first_bos_at")
     trigger_tf = (
         event.get("entry_trigger_tf")
         or event.get("trigger_timeframe")
@@ -127,20 +146,24 @@ def _structure_lines(event: Mapping[str, Any]) -> list[str]:
         or event.get("trigger_source")
         or _structure_value(event, "entry_trigger_type", "entry_trigger_type")
     )
-    trigger_at = (
+    trigger_at_raw = (
         event.get("entry_trigger_at")
         or event.get("trigger_at")
         or _structure_value(event, "entry_trigger_at", "entry_trigger_at")
     )
 
+    choch_at = _causal_at_or_none(choch_at_raw, current_value)
+    bos_at = _causal_at_or_none(bos_at_raw, current_value)
+    trigger_at = _causal_at_or_none(trigger_at_raw, current_value)
+
     lines: list[str] = []
-    if choch_tf or choch_at:
-        lines.append(f"CHoCH {str(choch_tf or '-').upper():<4}: {_display_time(choch_at)}")
-    if bos_tf or bos_at:
-        lines.append(f"BOS {str(bos_tf or '-').upper():<6}: {_display_time(bos_at)}")
-    if trigger_tf or trigger_type or trigger_at:
-        label = str(trigger_type or "TRIGGER").replace("_", " ")
-        lines.append(f"Trigger {str(trigger_tf or '-').upper()}: {label} • {_display_time(trigger_at)}")
+    if choch_tf and choch_at is not None:
+        lines.append(f"CHoCH {str(choch_tf).upper():<4}: {_display_time(choch_at)}")
+    if bos_tf and bos_at is not None:
+        lines.append(f"BOS {str(bos_tf).upper():<6}: {_display_time(bos_at)}")
+    if trigger_tf and trigger_type and trigger_at is not None:
+        label = str(trigger_type).replace("_", " ")
+        lines.append(f"Trigger {str(trigger_tf).upper()}: {label} • {_display_time(trigger_at)}")
     if not lines:
         lines.append("Struktur causal: BELUM TERSEDIA")
     return lines
@@ -173,6 +196,7 @@ def format_monitoring_context(
     lane = _candidate_value(event, "lane", "candidate_lane", "watch_lane")
     strategy = _candidate_value(event, "strategy", "strategy_family", "candidate_strategy")
     profile = _candidate_value(event, "rise_profile", "profile", "candidate_profile")
+    move_pct = _move_pct(observation.get("checkpoint_price"), observation.get("last_price"))
 
     lines = [
         "🚀 PEMANTAUAN AWAL",
@@ -186,7 +210,7 @@ def format_monitoring_context(
         "",
         "📊 KONDISI SEKARANG",
         f"Harga : {_number(observation.get('last_price'))}",
-        f"Move  : {_pct(observation.get('last_forward_return_pct'))}",
+        f"Move  : {_pct(move_pct)}",
         f"Umur  : {_age_text(detection_at, current_at)}",
         f"Update: {_display_time(current_at)}",
         "",
@@ -202,7 +226,7 @@ def format_monitoring_context(
     lines.extend([
         "",
         "Struktur:",
-        *_structure_lines(event),
+        *_structure_lines(event, current_at),
         "",
         f"HM score awal: {hm_score:.1f}/100",
         f"Struktur     : {structure_text}",
