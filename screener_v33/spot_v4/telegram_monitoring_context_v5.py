@@ -17,8 +17,8 @@ from typing import Any, Mapping, Optional
 from zoneinfo import ZoneInfo
 
 
-PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_2"
-PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_2_MONITORING_CONTEXT"
+PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3"
+PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_3_MONITORING_CONTEXT"
 DISCOVERY_CONTEXT_BRIDGE = "SPOT_V4_TELEGRAM_DISCOVERY_CONTEXT_BRIDGE_V1"
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 MAX_DISCOVERY_RUNS = 16
@@ -143,19 +143,14 @@ def _runtime_root() -> Path:
 
 
 def _latest_causal_discovery_context(symbol: str, current_value: Any) -> dict[str, Any]:
-    """Read only a bounded number of discovery runs and return no-future context."""
     current = _timestamp(current_value)
     if current is None or not symbol:
         return {}
     discovery_root = _runtime_root() / "discovery"
     try:
-        runs = sorted(
-            (path for path in discovery_root.glob("run_*") if path.is_dir()),
-            reverse=True,
-        )[:MAX_DISCOVERY_RUNS]
+        runs = sorted((path for path in discovery_root.glob("run_*") if path.is_dir()), reverse=True)[:MAX_DISCOVERY_RUNS]
     except OSError:
         return {}
-
     needle = f'"symbol": "{symbol}"'
     for run in runs:
         scan = run / "scan_incremental_v3_3.jsonl"
@@ -191,7 +186,6 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
     smc = main.get("smc_confluence") if isinstance(main.get("smc_confluence"), Mapping) else {}
     setup = smc.get("setup_structure") if isinstance(smc.get("setup_structure"), Mapping) else {}
     internal = smc.get("internal_execution") if isinstance(smc.get("internal_execution"), Mapping) else {}
-
     channel: Mapping[str, Any] = {}
     timeframe = None
     if bool(setup.get("fresh_bullish_choch_then_bos")):
@@ -200,12 +194,18 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
     elif bool(internal.get("fresh_bullish_choch_then_bos")):
         channel = internal
         timeframe = "5m"
-
     choch = _event_key(channel.get("bullish_choch"))
     bos = _event_key(channel.get("bullish_bos_after_choch"))
     feature_snapshot = main.get("feature_snapshot") if isinstance(main.get("feature_snapshot"), Mapping) else {}
     pre_pump = feature_snapshot.get("pre_pump_structure") if isinstance(feature_snapshot.get("pre_pump_structure"), Mapping) else {}
-
+    support_resistance = main.get("support_resistance") if isinstance(main.get("support_resistance"), Mapping) else {}
+    room_pct = pre_pump.get("room_pct")
+    if room_pct is None:
+        room_pct = support_resistance.get("nearest_resistance_room_pct")
+    support_valid = pre_pump.get("support_maturity_gate_pass")
+    if support_valid is None:
+        support_valid = support_resistance.get("support_maturity_gate_pass")
+    blockers = list(pre_pump.get("blockers") or main.get("plan_blockers") or main.get("blockers") or [])
     return {
         "snapshot_as_of": main.get("snapshot_as_of"),
         "main_status": main.get("status"),
@@ -213,11 +213,11 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
         "timeframe": timeframe,
         "choch": dict(choch),
         "bos": dict(bos),
-        "room_pct": pre_pump.get("room_pct"),
-        "support_valid": pre_pump.get("support_maturity_gate_pass"),
-        "blockers": list(pre_pump.get("blockers") or main.get("blockers") or []),
+        "room_pct": room_pct,
+        "support_valid": support_valid,
+        "blockers": blockers,
         "execution_readiness_score": pre_pump.get("execution_readiness_score") or smc.get("execution_readiness_score"),
-        "execution_readiness_min": pre_pump.get("execution_readiness_min"),
+        "execution_readiness_min": pre_pump.get("execution_readiness_min") or smc.get("minimum_score"),
     }
 
 
@@ -226,26 +226,12 @@ def _structure_lines(event: Mapping[str, Any], current_value: Any) -> list[str]:
     choch_at_raw = _structure_value(event, "first_choch_at", "first_choch_at")
     bos_tf = _structure_value(event, "first_bos_tf", "first_bos_tf")
     bos_at_raw = _structure_value(event, "first_bos_at", "first_bos_at")
-    trigger_tf = (
-        event.get("entry_trigger_tf")
-        or event.get("trigger_timeframe")
-        or _structure_value(event, "entry_trigger_tf", "entry_trigger_tf")
-    )
-    trigger_type = (
-        event.get("entry_trigger_type")
-        or event.get("trigger_source")
-        or _structure_value(event, "entry_trigger_type", "entry_trigger_type")
-    )
-    trigger_at_raw = (
-        event.get("entry_trigger_at")
-        or event.get("trigger_at")
-        or _structure_value(event, "entry_trigger_at", "entry_trigger_at")
-    )
-
+    trigger_tf = event.get("entry_trigger_tf") or event.get("trigger_timeframe") or _structure_value(event, "entry_trigger_tf", "entry_trigger_tf")
+    trigger_type = event.get("entry_trigger_type") or event.get("trigger_source") or _structure_value(event, "entry_trigger_type", "entry_trigger_type")
+    trigger_at_raw = event.get("entry_trigger_at") or event.get("trigger_at") or _structure_value(event, "entry_trigger_at", "entry_trigger_at")
     choch_at = _causal_at_or_none(choch_at_raw, current_value)
     bos_at = _causal_at_or_none(bos_at_raw, current_value)
     trigger_at = _causal_at_or_none(trigger_at_raw, current_value)
-
     lines: list[str] = []
     if choch_tf and choch_at is not None:
         lines.append(f"CHoCH {str(choch_tf).upper():<4}: {_display_time(choch_at)}")
@@ -267,7 +253,7 @@ def _bridge_wait_reason(context: Mapping[str, Any]) -> Optional[str]:
         if score is not None and minimum is not None:
             return f"Struktur terbentuk; execution readiness {score}/{minimum}, belum memenuhi minimum."
         return "Struktur terbentuk; execution readiness belum memenuhi minimum."
-    if any(item.startswith("ROOM_") for item in blockers) or context.get("room_pct") == 0:
+    if any("ROOM" in item for item in blockers) or context.get("room_pct") == 0:
         return "Struktur terbentuk, tetapi room ke resistance belum cukup untuk entry baru."
     if "FRESH_SETUP_BULLISH_CHOCH_BOS_REQUIRED" in blockers:
         return "Menunggu fresh CHoCH→BOS pada setup 15M."
@@ -290,15 +276,7 @@ def _wait_reason(event: Mapping[str, Any], state: str, bridge: Mapping[str, Any]
     return "-"
 
 
-def format_monitoring_context(
-    event: Mapping[str, Any],
-    observation: Mapping[str, Any],
-    *,
-    hm_score: float,
-    structure_text: str,
-    room: Any,
-    support_valid: bool,
-) -> str:
+def format_monitoring_context(event: Mapping[str, Any], observation: Mapping[str, Any], *, hm_score: float, structure_text: str, room: Any, support_valid: bool) -> str:
     state = str(event.get("state") or "V4_WATCH")
     detection_at = observation.get("first_discovered_at") or observation.get("checkpoint_at")
     current_at = observation.get("last_observed_at") or event.get("observed_at")
@@ -306,7 +284,6 @@ def format_monitoring_context(
     strategy = _candidate_value(event, "strategy", "strategy_family", "candidate_strategy")
     profile = _candidate_value(event, "rise_profile", "profile", "candidate_profile")
     move_pct = _move_pct(observation.get("checkpoint_price"), observation.get("last_price"))
-
     bridge = _bridge_context(event, observation, current_at)
     rendered_event = dict(event)
     tf = bridge.get("timeframe") if bridge else None
@@ -323,24 +300,12 @@ def format_monitoring_context(
         room = bridge.get("room_pct")
     if bridge.get("support_valid") is not None:
         support_valid = bool(bridge.get("support_valid"))
-
     lines = [
-        "🚀 PEMANTAUAN AWAL",
-        "",
-        _display_symbol(observation.get("symbol") or event.get("symbol")),
-        f"Status: {_status_label(state)}",
-        "",
-        "📍 DETEKSI AWAL",
-        f"Harga : {_number(observation.get('checkpoint_price'))}",
-        f"Waktu : {_display_time(detection_at)}",
-        "",
-        "📊 KONDISI SEKARANG",
-        f"Harga : {_number(observation.get('last_price'))}",
-        f"Move  : {_pct(move_pct)}",
-        f"Umur  : {_age_text(detection_at, current_at)}",
-        f"Update: {_display_time(current_at)}",
-        "",
-        "🔎 SETUP",
+        "🚀 PEMANTAUAN AWAL", "", _display_symbol(observation.get("symbol") or event.get("symbol")),
+        f"Status: {_status_label(state)}", "", "📍 DETEKSI AWAL",
+        f"Harga : {_number(observation.get('checkpoint_price'))}", f"Waktu : {_display_time(detection_at)}", "",
+        "📊 KONDISI SEKARANG", f"Harga : {_number(observation.get('last_price'))}", f"Move  : {_pct(move_pct)}",
+        f"Umur  : {_age_text(detection_at, current_at)}", f"Update: {_display_time(current_at)}", "", "🔎 SETUP",
         f"Lifecycle: {_lifecycle(state)}",
     ]
     if lane:
@@ -350,26 +315,13 @@ def format_monitoring_context(
     if profile:
         lines.append(f"Profile  : {profile}")
     lines.extend([
-        "",
-        "Struktur:",
-        *_structure_lines(rendered_event, current_at),
-        "",
-        f"HM score awal: {hm_score:.1f}/100",
-        f"Struktur     : {structure_text}",
+        "", "Struktur:", *_structure_lines(rendered_event, current_at), "",
+        f"HM score awal: {hm_score:.1f}/100", f"Struktur     : {structure_text}",
         f"Room         : {_pct(room) if room is not None else 'BELUM TERSEDIA'}",
-        f"Support      : {'VALID' if support_valid else 'BELUM VALID'}",
-        "",
-        "Signal entry: BELUM",
-        f"Menunggu: {_wait_reason(rendered_event, state, bridge)}",
-        "",
-        "⚠️ Pemantauan, bukan signal entry.",
+        f"Support      : {'VALID' if support_valid else 'BELUM VALID'}", "", "Signal entry: BELUM",
+        f"Menunggu: {_wait_reason(rendered_event, state, bridge)}", "", "⚠️ Pemantauan, bukan signal entry.",
     ])
     return "\n".join(lines)
 
 
-__all__ = [
-    "DISCOVERY_CONTEXT_BRIDGE",
-    "PRESENTATION_CONTRACT",
-    "PRESENTATION_VERSION",
-    "format_monitoring_context",
-]
+__all__ = ["DISCOVERY_CONTEXT_BRIDGE", "PRESENTATION_CONTRACT", "PRESENTATION_VERSION", "format_monitoring_context"]
