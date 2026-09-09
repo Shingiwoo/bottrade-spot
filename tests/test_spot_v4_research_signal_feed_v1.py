@@ -4,12 +4,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.spot_v4_research_signal_feed_v1 import (
     MODEL,
     SOURCE_MODEL,
     adapt_research_signal,
     build_feed,
+    main,
 )
 
 
@@ -114,6 +116,37 @@ class SpotV4ResearchSignalFeedV1Tests(unittest.TestCase):
             [row["source_signal_id"] for row in report["rows"]],
             ["SIG-1", "SIG-2"],
         )
+
+    def test_cli_without_summary_out_writes_only_feed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state.json"
+            output = root / "research_signal_feed.json"
+            state.write_text(
+                json.dumps(
+                    {
+                        "model": SOURCE_MODEL,
+                        "schema_version": "1.0.0",
+                        "signals": {"SIG-1": self.research_signal()},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with patch(
+                "sys.argv",
+                [
+                    "spot_v4_research_signal_feed_v1.py",
+                    "--paper-state",
+                    str(state),
+                    "--output",
+                    str(output),
+                ],
+            ):
+                self.assertEqual(main(), 0)
+            self.assertTrue(output.is_file())
+            rows = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["signal_id"], "RESEARCH::SIG-1")
 
 
 if __name__ == "__main__":
