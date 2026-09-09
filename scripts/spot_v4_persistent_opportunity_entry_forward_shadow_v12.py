@@ -20,16 +20,31 @@ and all mutation guards.
 """
 
 import argparse
+import importlib.util
 from pathlib import Path
+import sys
 from typing import Any, Mapping, Sequence
-
-import spot_v4_persistent_opportunity_entry_forward_shadow_v11 as v11
-
-base = v11.base
 
 MODEL = "SPOT_V4_PERSISTENT_OPPORTUNITY_ENTRY_FORWARD_SHADOW_V1_2"
 SCHEMA_VERSION = "1.2.0"
 FEATURE_OWNER = "SPOT_V4_EARLY_ENTRY_SHADOW_V1_CAUSAL_FEATURES+SPOT_V4_MACRO_CONTEXT_SHADOW_V1"
+
+
+def _load_v11():
+    path = Path(__file__).resolve().with_name(
+        "spot_v4_persistent_opportunity_entry_forward_shadow_v11.py"
+    )
+    spec = importlib.util.spec_from_file_location("persistent_entry_forward_shadow_v11", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"V11_MODULE_LOAD_FAILED:{path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+v11 = _load_v11()
+base = v11.base
 
 
 def _horizon_return(closes: Sequence[float], bars: int) -> float | None:
