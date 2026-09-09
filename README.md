@@ -320,3 +320,9 @@ Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before d
 
 Spot V4 now defines separate producer contracts for research evidence and canonical READY output. `scripts/spot_v4_research_signal_feed_v1.py` exports research signals as `SIMULATE`-only with `execution_effect=NONE`; it never exports post-entry paper outcomes. The existing canonical READY adapter/model/schema/path remain unchanged for backward compatibility with Bottrade-execute. See `docs/SPOT_V4_SIGNAL_PLANES_V1.md`.
 
+## Spot Opportunity Recall / Persistent Opportunity research
+
+<!-- SPOT_OPPORTUNITY_RECALL_V1_SYNC_2026_09_09 -->
+
+Spot V4 now has a research-only opportunity-recall contract and persistent-opportunity shadow engine. The research path preserves stable opportunity lineage across time/child generations while recomputing structure dynamically; for FAST/MEDIUM it treats 15M as primary structure, 5M as execution precision, and 1H as secondary confidence. It does not alter canonical READY, paper, Telegram execution routing, or live-order behavior. See `docs/SPOT_OPPORTUNITY_RECALL_PHASE1_RUNTIME_ACCEPTANCE_20260909.md` and `docs/SPOT_PERSISTENT_OPPORTUNITY_ENGINE_V1.md`.
+

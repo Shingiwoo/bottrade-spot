@@ -540,3 +540,16 @@ Any material Spot PR changing scanner selection, WATCH/ARMED/READY eligibility, 
 - Demo and Testnet are downstream SANDBOX providers; producer output never grants final exchange execution permission.
 - `EXECUTION_EFFECT=NONE`, `READY_POLICY_CHANGE=NO`, `BINANCE_ORDER_ACTIVATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
 
+## 2026-09-09 — Spot Opportunity Recall + Persistent Opportunity V1
+
+<!-- SPOT_OPPORTUNITY_RECALL_V1_SYNC_2026_09_09 -->
+
+**Status: RESEARCH / SHADOW ONLY — NO CANONICAL READY MUTATION**
+
+- Added episode-aware opportunity recall, runtime acceptance, and a persistent-opportunity state machine.
+- Real-runtime Phase-1 acceptance passed identity, causal-ordering, dedup, winner/control, VET, and required-fixture coverage gates; one AMP legacy join defect is explicitly quarantined.
+- VET regression evidence links the retained 13 Aug `V4_WATCH` state to the 19 Aug 23:00 WIB `SQUEEZE / WAIT_TRG` observation around `0.00468`.
+- FAST/MEDIUM research semantics use 15M primary structure, 5M execution precision, and 1H as non-blocking secondary confidence.
+- Persistent acceptance is recorded as soft structural evidence in this research path rather than a universal all-AND veto.
+- `READY_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `PAPER_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`.
+

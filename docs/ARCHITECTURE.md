@@ -389,3 +389,26 @@ LIVE -> HARD BLOCK
 
 The producer owns signal geometry and eligibility; it does not own final execution permission. Research evidence cannot authorize sandbox or live exchange mutation. Canonical READY compatibility is preserved.
 
+## Opportunity recall and persistent-opportunity research boundary
+
+<!-- SPOT_OPPORTUNITY_RECALL_V1_SYNC_2026_09_09 -->
+
+```text
+DISCOVERY
+  ↓
+OPPORTUNITY RECALL / EPISODE IDENTITY
+  ↓
+PERSISTENT OPPORTUNITY (research)
+  ├─ DORMANT / BASE / REACCUMULATION
+  ├─ PRE_IGNITION
+  ├─ STRUCTURE_FORMING
+  └─ ENTRY_WINDOW
+       15M structure + 5M execution
+       1H secondary confidence only
+
+CANONICAL READY OWNER
+  = unchanged by this research branch
+```
+
+The core invariant is `LINEAGE = persistent` and `STRUCTURE = dynamically recomputed`. Time or child-generation changes do not terminate a thesis by themselves; only explicit hard invalidation does. Persistent acceptance and similar confirmation facts are retained as profile/strategy evidence in this research path rather than universal execution authority.
+

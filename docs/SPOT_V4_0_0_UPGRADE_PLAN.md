@@ -480,3 +480,9 @@ See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
 
 The Signal Planes V1 source contract is additive. It introduces a separate research feed for simulation-only downstream evaluation while preserving the current canonical READY adapter (`SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1`, schema `1.2.0`) and its runtime artifact path. No strategy threshold, READY policy, paper lifecycle, Binance order activation, or Live/Futures behavior is changed by this step. Exact-SHA runtime validation remains required before any research-feed activation.
 
+## Opportunity Recall → Persistent Opportunity research stage
+
+<!-- SPOT_OPPORTUNITY_RECALL_V1_SYNC_2026_09_09 -->
+
+Phase-1 opportunity-recall acceptance is complete on retained runtime evidence: episode identity, causal ordering, deduplication, winner/control cohort, VET regression, and required-fixture coverage are PASS. One AMP row with `event_observed_at` before checkpoint discovery is quarantined as a legacy join defect. Phase 2 introduces a research-only persistent-opportunity FSM and stateful shadow runner; it does not replace canonical READY. The next promotion gate is paired causal replay measuring entry-before-+4/+8%, never/late-entry rate, move consumed at entry, TP1/STOP, MFE/MAE, and severe-chase degradation before any production policy change.
+

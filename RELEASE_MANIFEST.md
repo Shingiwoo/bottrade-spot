@@ -269,3 +269,17 @@ See [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md).
 - Live: HARD BLOCKED
 - Futures: unchanged
 
+## Spot Opportunity Recall / Persistent Opportunity V1 — research contract
+
+<!-- SPOT_OPPORTUNITY_RECALL_V1_SYNC_2026_09_09 -->
+
+- Dataset: `scripts/spot_v4_opportunity_recall_dataset_v1.py`
+- Runtime adapter: `scripts/spot_v4_opportunity_recall_runtime_adapter_v1.py`
+- Phase-1 gate: `scripts/spot_v4_opportunity_recall_acceptance_v1.py`
+- Persistent FSM: `scripts/spot_v4_persistent_opportunity_engine_v1.py`
+- Stateful runner: `scripts/spot_v4_persistent_opportunity_shadow_runner_v1.py`
+- Phase-1 real-runtime acceptance: PASS with one explicitly quarantined legacy AMP join defect
+- VET 13→19 Aug delayed-ignition fixture: locked
+- Runtime activation as canonical owner: NO
+- READY / strategy / paper / Telegram / live-order mutation: NO
+
