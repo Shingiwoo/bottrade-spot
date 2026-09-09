@@ -1,0 +1,36 @@
+{
+  "fixture": "SPOT_V4_VET_PERSISTENT_OPPORTUNITY_20260813",
+  "symbol": "VETUSDT",
+  "source_evidence": {
+    "early": {
+      "source": "paper/latest_states.before_rc1_1_presentation.json",
+      "state": "V4_WATCH",
+      "generation_id": "SG-a7d9541ddf833f448ce4",
+      "observed_at": "2026-08-13T09:50:04.801511Z",
+      "trigger_at": "2026-08-13T09:44:59.999000Z",
+      "blockers": [
+        "PERSISTENT_ACCEPTANCE_NOT_YET_CONFIRMED"
+      ]
+    },
+    "later": {
+      "source": "logs/discovery_20260819T160002Z.log",
+      "observed_at": "2026-08-19T16:00:02Z",
+      "lane": "SQUEEZE",
+      "status": "WAIT_TRG",
+      "price": 0.00468,
+      "change_24h_pct": 5.76,
+      "score": "13/27",
+      "trigger": 0.004787,
+      "tp1": 0.0055778141,
+      "warning_count": 0
+    }
+  },
+  "expected_research_semantics": {
+    "same_opportunity_lineage": true,
+    "time_expiry_invalidates_lineage": false,
+    "generation_change_invalidates_lineage": false,
+    "early_persistent_acceptance_blocker_is_soft_evidence": true,
+    "later_state_minimum": "PRE_IGNITION",
+    "canonical_ready_expected": false
+  }
+}
