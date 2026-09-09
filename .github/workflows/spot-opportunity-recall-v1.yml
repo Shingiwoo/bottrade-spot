@@ -1,0 +1,63 @@
+name: Spot Opportunity Recall V1
+
+on:
+  push:
+    branches:
+      - research/spot-opportunity-recall-dataset-v1
+  pull_request:
+    paths:
+      - "scripts/spot_v4_opportunity_recall_dataset_v1.py"
+      - "scripts/spot_v4_opportunity_recall_runtime_adapter_v1.py"
+      - "scripts/spot_v4_opportunity_recall_acceptance_v1.py"
+      - "scripts/spot_v4_persistent_opportunity_engine_v1.py"
+      - "scripts/spot_v4_persistent_opportunity_shadow_runner_v1.py"
+      - "tests/test_spot_v4_opportunity_recall_dataset_v1.py"
+      - "tests/test_spot_v4_opportunity_recall_runtime_adapter_v1.py"
+      - "tests/test_spot_v4_opportunity_recall_acceptance_v1.py"
+      - "tests/test_spot_v4_persistent_opportunity_engine_v1.py"
+      - "tests/test_spot_v4_vet_persistent_opportunity_fixture_v1.py"
+      - "tests/test_spot_v4_persistent_opportunity_shadow_runner_v1.py"
+      - "tests/fixtures/spot_v4_vet_persistent_opportunity_20260813.json"
+      - "docs/SPOT_OPPORTUNITY_RECALL_DATASET_V1.md"
+      - "docs/SPOT_OPPORTUNITY_RECALL_FORENSIC_20260909.md"
+      - "docs/SPOT_OPPORTUNITY_RECALL_PHASE1_RUNTIME_ACCEPTANCE_20260909.md"
+      - "docs/SPOT_PERSISTENT_OPPORTUNITY_ENGINE_V1.md"
+      - ".github/workflows/spot-opportunity-recall-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opportunity-recall-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned pytest
+        run: python -m pip install --disable-pip-version-check pytest==8.4.2
+
+      - name: Compile research scripts
+        run: |
+          python -m py_compile scripts/spot_v4_opportunity_recall_dataset_v1.py
+          python -m py_compile scripts/spot_v4_opportunity_recall_runtime_adapter_v1.py
+          python -m py_compile scripts/spot_v4_opportunity_recall_acceptance_v1.py
+          python -m py_compile scripts/spot_v4_persistent_opportunity_engine_v1.py
+          python -m py_compile scripts/spot_v4_persistent_opportunity_shadow_runner_v1.py
+
+      - name: Run targeted research tests
+        run: |
+          python -m pytest -q \
+            tests/test_spot_v4_opportunity_recall_dataset_v1.py \
+            tests/test_spot_v4_opportunity_recall_runtime_adapter_v1.py \
+            tests/test_spot_v4_opportunity_recall_acceptance_v1.py \
+            tests/test_spot_v4_persistent_opportunity_engine_v1.py \
+            tests/test_spot_v4_vet_persistent_opportunity_fixture_v1.py \
+            tests/test_spot_v4_persistent_opportunity_shadow_runner_v1.py
