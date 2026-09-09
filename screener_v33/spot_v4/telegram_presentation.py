@@ -3,11 +3,9 @@ from __future__ import annotations
 """Canonical user-facing Telegram presentation adapter for SPOT V4.
 
 Strategy versions may change discovery/qualification ownership, but they must not
-silently invent a new Telegram UX.  The user-facing contract is inherited from
-the already-regressed high-mover presentation and strict outbound firewall.
-
-This module is presentation/delivery only.  It does not create READY, alter any
-risk/room/SMC/anti-chase threshold, or enable exchange orders.
+silently invent a new Telegram UX. The adapter remains presentation/delivery
+only: it does not create READY, alter any risk/room/SMC/anti-chase threshold,
+or enable exchange orders.
 """
 
 from dataclasses import dataclass
@@ -17,11 +15,13 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from screener_v33 import high_mover_telegram as hm
+from screener_v33.spot_v4 import telegram_monitoring_context_v5 as monitoring_v5
 
-PRESENTATION_VERSION = "HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
+BASE_PRESENTATION_VERSION = "HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
+PRESENTATION_VERSION = monitoring_v5.PRESENTATION_VERSION
 STRICT_FIREWALL_VERSION = "HM_TELEGRAM_STRICT_SIMPLE_V5_R1"
-PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1"
-RUNTIME_PRESENTATION_PATCH = "SPOT_V4_RC1_TELEGRAM_CONTRACT_HOTFIX_V1"
+PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1"
+RUNTIME_PRESENTATION_PATCH = "SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5"
 
 EARLY_FAMILY = "HM_EARLY_WATCH"
 READY_FAMILY = "HM_SMC_CONFIRMED"
@@ -50,12 +50,12 @@ class PresentationEvent:
 
 
 def assert_canonical_contract() -> None:
-    """Fail closed if a future source edit drifts from the approved UX."""
+    """Fail closed if the inherited approved base UX/firewall drifts."""
     actual_presentation = getattr(hm, "HM_TELEGRAM_PRESENTATION_VERSION", None)
     actual_firewall = getattr(hm, "HM_TELEGRAM_STRICT_FIREWALL_VERSION", None)
-    if actual_presentation != PRESENTATION_VERSION:
+    if actual_presentation != BASE_PRESENTATION_VERSION:
         raise RuntimeError(
-            f"TELEGRAM_PRESENTATION_CONTRACT_DRIFT:{actual_presentation!r}!={PRESENTATION_VERSION!r}"
+            f"TELEGRAM_BASE_PRESENTATION_CONTRACT_DRIFT:{actual_presentation!r}!={BASE_PRESENTATION_VERSION!r}"
         )
     if actual_firewall != STRICT_FIREWALL_VERSION:
         raise RuntimeError(
@@ -87,8 +87,6 @@ def _observation_for(event: Mapping[str, Any], observations: Mapping[str, Mappin
     raw = observations.get(symbol)
     observation = dict(raw) if isinstance(raw, Mapping) else {}
     observation["symbol"] = symbol
-    # Only use stage-event fallbacks when the V4-owned tracker does not have the
-    # point-in-time field.  Internal generation IDs are never exposed as prices.
     if observation.get("last_observed_at") is None and event.get("observed_at") is not None:
         observation["last_observed_at"] = event.get("observed_at")
     if observation.get("last_price") is None and event.get("entry_reference") is not None:
@@ -124,8 +122,6 @@ def _record_for(event: Mapping[str, Any], observation: Mapping[str, Any]) -> dic
         "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
     }
 
-    # When the active V4 event carries these point-in-time diagnostics, reuse
-    # them.  Missing diagnostics remain unavailable rather than being invented.
     if isinstance(event.get("smc_confluence"), Mapping):
         record["smc_confluence"] = dict(event["smc_confluence"])
     if isinstance(event.get("support_resistance"), Mapping):
@@ -183,6 +179,26 @@ def _profile_score(observation: Mapping[str, Any]) -> float:
     return 0.0
 
 
+def _monitoring_text(
+    row: Mapping[str, Any],
+    observation: Mapping[str, Any],
+    record: Mapping[str, Any],
+    score: float,
+) -> str:
+    sr = record.get("support_resistance") if isinstance(record.get("support_resistance"), Mapping) else {}
+    room = sr.get("nearest_resistance_room_pct")
+    support = bool(sr.get("support_maturity_gate_pass", False))
+    structure_text = hm._hm_v4_structure_text(record)
+    return monitoring_v5.format_monitoring_context(
+        row,
+        observation,
+        hm_score=score,
+        structure_text=structure_text,
+        room=room,
+        support_valid=support,
+    )
+
+
 def build_presentation_event(
     event: Mapping[str, Any],
     *,
@@ -207,7 +223,7 @@ def build_presentation_event(
         text = hm.format_smc_confirmed(observation, record, decision)
     else:
         family = EARLY_FAMILY
-        text = hm.format_early_watch(observation, record, decision)
+        text = _monitoring_text(row, observation, record, score)
         for token in FORBIDDEN_EARLY_USER_TOKENS:
             if token in text:
                 raise RuntimeError(f"TELEGRAM_EARLY_PRESENTATION_FIREWALL:{token}")
@@ -223,6 +239,7 @@ def build_presentation_event(
         "v4_stage": state,
         "v4_generation_id": row.get("generation_id"),
         "presentation_contract": PRESENTATION_CONTRACT,
+        "presentation_version": PRESENTATION_VERSION,
         "strict_firewall_version": STRICT_FIREWALL_VERSION,
         "runtime_presentation_patch": RUNTIME_PRESENTATION_PATCH,
     })
@@ -299,7 +316,7 @@ def deliver_stage_events(
             elif action == "ERROR":
                 result["failed"] += 1
                 result["errors"].append({"symbol": rendered.symbol, "family": rendered.family, "error": detail})
-        except Exception as exc:  # fail closed per event; preserve remaining stage processing
+        except Exception as exc:
             result["failed"] += 1
             result["errors"].append({
                 "symbol": str(raw.get("symbol") or "").upper(),
@@ -311,6 +328,7 @@ def deliver_stage_events(
 
 
 __all__ = [
+    "BASE_PRESENTATION_VERSION",
     "EARLY_FAMILY",
     "FORBIDDEN_EARLY_USER_TOKENS",
     "PRESENTATION_CONTRACT",
