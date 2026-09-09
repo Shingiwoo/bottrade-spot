@@ -151,6 +151,7 @@ def _latest_causal_discovery_context(symbol: str, current_value: Any) -> dict[st
         runs = sorted((path for path in discovery_root.glob("run_*") if path.is_dir()), reverse=True)[:MAX_DISCOVERY_RUNS]
     except OSError:
         return {}
+
     needle = f'"symbol": "{symbol}"'
     for run in runs:
         scan = run / "scan_incremental_v3_3.jsonl"
@@ -186,6 +187,7 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
     smc = main.get("smc_confluence") if isinstance(main.get("smc_confluence"), Mapping) else {}
     setup = smc.get("setup_structure") if isinstance(smc.get("setup_structure"), Mapping) else {}
     internal = smc.get("internal_execution") if isinstance(smc.get("internal_execution"), Mapping) else {}
+
     channel: Mapping[str, Any] = {}
     timeframe = None
     if bool(setup.get("fresh_bullish_choch_then_bos")):
@@ -194,6 +196,7 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
     elif bool(internal.get("fresh_bullish_choch_then_bos")):
         channel = internal
         timeframe = "5m"
+
     choch = _event_key(channel.get("bullish_choch"))
     bos = _event_key(channel.get("bullish_bos_after_choch"))
     feature_snapshot = main.get("feature_snapshot") if isinstance(main.get("feature_snapshot"), Mapping) else {}
@@ -206,6 +209,7 @@ def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], cu
     if support_valid is None:
         support_valid = support_resistance.get("support_maturity_gate_pass")
     blockers = list(pre_pump.get("blockers") or main.get("plan_blockers") or main.get("blockers") or [])
+
     return {
         "snapshot_as_of": main.get("snapshot_as_of"),
         "main_status": main.get("status"),
@@ -229,9 +233,11 @@ def _structure_lines(event: Mapping[str, Any], current_value: Any) -> list[str]:
     trigger_tf = event.get("entry_trigger_tf") or event.get("trigger_timeframe") or _structure_value(event, "entry_trigger_tf", "entry_trigger_tf")
     trigger_type = event.get("entry_trigger_type") or event.get("trigger_source") or _structure_value(event, "entry_trigger_type", "entry_trigger_type")
     trigger_at_raw = event.get("entry_trigger_at") or event.get("trigger_at") or _structure_value(event, "entry_trigger_at", "entry_trigger_at")
+
     choch_at = _causal_at_or_none(choch_at_raw, current_value)
     bos_at = _causal_at_or_none(bos_at_raw, current_value)
     trigger_at = _causal_at_or_none(trigger_at_raw, current_value)
+
     lines: list[str] = []
     if choch_tf and choch_at is not None:
         lines.append(f"CHoCH {str(choch_tf).upper():<4}: {_display_time(choch_at)}")
