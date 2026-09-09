@@ -7,8 +7,9 @@ APP="$RUNTIME/app"
 PY="$RUNTIME/.venv/bin/python"
 RUNTIME_VERSION="4.0.0-rc1.1-paper"
 STRATEGY_VERSION="4.0.0-rc1-paper"
-PRESENTATION_CONTRACT="INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1"
-PRESENTATION_VERSION="HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
+PRESENTATION_CONTRACT="INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1"
+PRESENTATION_VERSION="SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5"
+BASE_PRESENTATION_VERSION="HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
 FIREWALL_VERSION="HM_TELEGRAM_STRICT_SIMPLE_V5_R1"
 EXPECTED_DISC="*/15 * * * * SPOT_V4_RUNTIME_ROOT=$RUNTIME SPOT_V4_APP_ROOT=$APP /usr/bin/bash $APP/scripts/run_spot_v4_discovery_rc1.sh"
 EXPECTED_REARM="*/5 * * * * SPOT_V4_RUNTIME_ROOT=$RUNTIME SPOT_V4_APP_ROOT=$APP /usr/bin/bash $APP/scripts/run_spot_v4_paper_rearm_rc1_1.sh"
@@ -53,14 +54,15 @@ else
 fi
 
 if [[ -x "$PY" ]]; then
-  if (cd "$APP" && "$PY" - "$RUNTIME" "$OLD_RUNTIME" "$RUNTIME_VERSION" "$STRATEGY_VERSION" "$PRESENTATION_CONTRACT" "$PRESENTATION_VERSION" "$FIREWALL_VERSION" <<'PY'
+  if (cd "$APP" && "$PY" - "$RUNTIME" "$OLD_RUNTIME" "$RUNTIME_VERSION" "$STRATEGY_VERSION" "$PRESENTATION_CONTRACT" "$PRESENTATION_VERSION" "$BASE_PRESENTATION_VERSION" "$FIREWALL_VERSION" <<'PY'
 import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]); old=Path(sys.argv[2])
-runtime_version,strategy_version,contract,pv,fw=sys.argv[3:8]
+runtime_version,strategy_version,contract,pv,base_pv,fw=sys.argv[3:9]
 owner=json.loads((root/'ACTIVE_OWNER.json').read_text(encoding='utf-8'))
 status=json.loads((root/'paper'/'stream_status.json').read_text(encoding='utf-8'))
 tracker=json.loads((root/'state'/'forward_high_mover_v4.json').read_text(encoding='utf-8'))
+from screener_v33 import high_mover_telegram as hm
 from screener_v33.spot_v4 import telegram_presentation as p
 p.assert_canonical_contract()
 expected_journal=str(root/'state'/'forward_high_mover_v4.jsonl')
@@ -76,6 +78,10 @@ checks={
  'status_contract': status.get('telegram_presentation_contract')==contract,
  'status_presentation_version': status.get('telegram_presentation_version')==pv,
  'status_firewall': status.get('telegram_strict_firewall_version')==fw,
+ 'adapter_contract': p.PRESENTATION_CONTRACT==contract,
+ 'adapter_presentation_version': p.PRESENTATION_VERSION==pv,
+ 'adapter_base_presentation_version': p.BASE_PRESENTATION_VERSION==base_pv,
+ 'hm_base_presentation_unchanged': getattr(hm,'HM_TELEGRAM_PRESENTATION_VERSION',None)==base_pv,
  'tracker_journal_relocated': tracker.get('journal_path')==expected_journal,
  'cohort_cutover_equal': (root/'CUTOVER_AT').read_text().strip()==(old/'CUTOVER_AT').read_text().strip(),
 }
@@ -83,6 +89,8 @@ if not all(checks.values()):
     print('RC1_1_METADATA_CHECKS='+json.dumps(checks,sort_keys=True))
     raise SystemExit(3)
 print('TELEGRAM_PRESENTATION_CONTRACT='+p.PRESENTATION_CONTRACT)
+print('TELEGRAM_PRESENTATION_VERSION='+p.PRESENTATION_VERSION)
+print('TELEGRAM_BASE_PRESENTATION_VERSION='+p.BASE_PRESENTATION_VERSION)
 PY
   ); then
     pass_gate RC1_1_METADATA_AND_PRESENTATION_CONTRACT

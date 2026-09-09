@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-09-09 — Telegram Monitoring Context V5
+
+**Status: ACTIVE PRESENTATION CANDIDATE — DEPLOY AFTER REGRESSION / DOC / EXACT-SHA GATES**
+
+- Added `SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5` as a presentation-only successor for `🚀 PEMANTAUAN AWAL`.
+- Added explicit detection timestamp in WIB alongside immutable detection/checkpoint price; Telegram delivery time is no longer ambiguous with market detection time.
+- Added latest observation timestamp, opportunity age, current price and move since checkpoint.
+- Added presentation lifecycle plus optional lane/strategy/profile fields when causally present.
+- Added optional CHoCH/BOS/entry-trigger timeframe and timestamp rendering from stage-event/`structure_provenance` evidence only.
+- Missing causal structure now renders `Struktur causal: BELUM TERSEDIA`; the formatter must not synthesize CHoCH/BOS from generic structure scores.
+- Added compact human-readable waiting reason and explicit `Pemantauan, bukan signal entry` warning.
+- Preserved `🔥 SIAP ENTRY` through the existing canonical READY formatter; entry zone, SL/invalidation, TP ladder, risk, R:R and trigger ownership are unchanged.
+- Preserved one editable message per coin/topic/episode, delivery deduplication, debounce and delivery history.
+- Added targeted regression coverage for detection time/age, missing-structure fail-closed behavior, causal structure rendering and presentation contract versioning.
+- Synchronized `README.md`, `RELEASE_MANIFEST.md`, `docs/ARCHITECTURE.md`, `docs/SPOT_V4_0_0_UPGRADE_PLAN.md` and `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`.
+- `DOC_IMPACT=MATERIAL`, `STRATEGY_CHANGE=NO`, `READY_POLICY_CHANGE=NO`, `COHORT_RESET=NO`, `RISK_CHANGE=NO`, `ROOM_CHANGE=NO`, `SMC_CHANGE=NO`, `ANTI_CHASE_CHANGE=NO`, `PAPER_SETTLEMENT_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`.
+
 ## 2026-08-19 — Promotion Bottleneck Forensic V3
 
 **Status: ACTIVE SHADOW / RESEARCH — FORENSIC ONLY / NO STRATEGY CHANGE**
@@ -539,4 +556,3 @@ Any material Spot PR changing scanner selection, WATCH/ARMED/READY eligibility, 
 - Canonical `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` schema `1.2.0` and `ready_feed.json` remain unchanged.
 - Demo and Testnet are downstream SANDBOX providers; producer output never grants final exchange execution permission.
 - `EXECUTION_EFFECT=NONE`, `READY_POLICY_CHANGE=NO`, `BINANCE_ORDER_ACTIVATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
-

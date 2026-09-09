@@ -1,18 +1,20 @@
 # SPOT Telegram Presentation Contract
 
-Status: **cross-version invariant**
+Status: **cross-version presentation contract**
 
-This document is part of the release contract. A Spot strategy/runtime upgrade must not silently change the user-facing Telegram presentation. If a future release intentionally changes this UX, it requires an explicit presentation version change, dedicated tests, documentation, and explicit user approval.
+This document is part of the release contract. Telegram presentation changes require explicit versioning, regression tests, synchronized documentation, exact source provenance, and deployment evidence. Presentation code must not create READY or alter strategy/risk/execution semantics.
 
-## Canonical contract
+## Current canonical contract — V5 monitoring context
 
 ```text
-presentation_contract = INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
-presentation_version  = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
-strict_firewall       = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
+presentation_contract = INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
+presentation_version  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+base_presentation      = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
+strict_firewall        = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
+runtime_patch          = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
 ```
 
-Canonical Telegram topics:
+Canonical Telegram topics remain unchanged:
 
 ```text
 🚀 PEMANTAUAN AWAL
@@ -20,7 +22,7 @@ Canonical Telegram topics:
 ⚙️ SISTEM
 ```
 
-Internal route names remain:
+Internal routes remain unchanged:
 
 ```text
 HM_EARLY_WATCH
@@ -28,39 +30,29 @@ HM_SMC_CONFIRMED
 SYSTEM
 ```
 
-## Arti status untuk pengguna
+## Scope and safety
 
-Teks berikut adalah makna operasional yang boleh disematkan di Telegram:
+V5 is **presentation / observability only**.
 
 ```text
-📌 ARTI STATUS SIGNAL
-
-🔵 MENUNGGU TRIGGER
-Coin sudah masuk pemantauan, tetapi pemicu entry belum terbentuk.
-Belum disarankan entry.
-
-🟠 MENUNGGU KONFIRMASI
-Struktur mulai memenuhi syarat dan semakin dekat ke setup valid,
-tetapi masih menunggu konfirmasi akhir.
-Belum entry sampai status berubah menjadi SIAP ENTRY.
-
-🔥 SIAP ENTRY #<SIGNAL_ID>
-Setup sudah lolos kontrak READY sistem dan memiliki rencana entry,
-invalidasi/SL, serta target.
-Eligible untuk PAPER TRADE sesuai level yang tercantum; bukan izin live order.
-
-Urutan status:
-🔵 Pemantauan → 🟠 Konfirmasi → 🔥 Siap Entry
-
-Status 🔵 dan 🟠 bukan sinyal beli. Entry hanya mengikuti 🔥 SIAP ENTRY
-pada mode PAPER selama live order tetap diblokir.
+STRATEGY_CHANGE        = NO
+READY_POLICY_CHANGE    = NO
+COHORT_RESET           = NO
+RISK_CHANGE            = NO
+ROOM_CHANGE            = NO
+SMC_CHANGE             = NO
+ANTI_CHASE_CHANGE      = NO
+PAPER_SETTLEMENT_CHANGE= NO
+LIVE_ORDER_CHANGE      = NO
 ```
 
-The status explanation is documentation/presentation guidance only. It must not alter READY qualification or execution semantics.
+V5 reads point-in-time facts already present in the V4 stage event / forward observation. Missing causal structure must render as unavailable; the presentation layer must never invent CHoCH, BOS, trigger timestamps, strategy, lane, or profile.
 
-## PEMANTAUAN AWAL
+## PEMANTAUAN AWAL — V5
 
-Every user-facing pre-READY message must use the compact Indonesian shape:
+Every pre-READY message must keep the first detection facts distinct from mutable current observation facts.
+
+Expected shape:
 
 ```text
 🚀 PEMANTAUAN AWAL
@@ -69,49 +61,106 @@ $COIN/USDT
 Status: 🔵 MENUNGGU TRIGGER
 # or: 🟠 MENUNGGU KONFIRMASI
 
-Harga deteksi : ...
-Harga sekarang: ...
-Move saat ini : ...
-HM score awal : .../100
-Struktur      : ...
-Room          : ...
-Support       : ...
+📍 DETEKSI AWAL
+Harga : <immutable checkpoint / first-detection price>
+Waktu : <first_discovered_at / checkpoint_at in Asia/Jakarta>
+
+📊 KONDISI SEKARANG
+Harga : <latest observed price>
+Move  : <move from detection checkpoint>
+Umur  : <elapsed detection -> current observation>
+Update: <last_observed_at in Asia/Jakarta>
+
+🔎 SETUP
+Lifecycle: <presentation lifecycle>
+Lane     : <only when causally available>
+Strategy : <only when causally available>
+Profile  : <only when causally available>
+
+Struktur:
+CHoCH <TF>: <time>       # only when present
+BOS <TF>  : <time>       # only when present
+Trigger <TF>: <type/time># only when present
+# otherwise:
+Struktur causal: BELUM TERSEDIA
+
+HM score awal: .../100
+Struktur     : ...
+Room         : ...
+Support      : ...
 
 Signal entry: BELUM
+Menunggu: <human-readable presentation reason>
+
+⚠️ Pemantauan, bukan signal entry.
 ```
 
-The user-facing early/watch topic must not contain internal diagnostics such as:
+### Temporal ownership
+
+The presentation must preserve these concepts separately:
 
 ```text
-V4 RC1 PEMANTAUAN
-V4 RC1 ARMED
-Generation:
-Version: 4.0.0...
-paper signal owner aktif
-HM CONTINUATION
-UPDATE #
-TRACK / WATCH ONLY
-Class:
-Stage:
-raw blocker/debug strings
+first_detected_at / checkpoint_at    immutable opportunity time
+checkpoint_price                     immutable detection reference price
+last_observed_at                     mutable market observation time
+last_price                           mutable current observed price
+Telegram first_sent_at               delivery metadata only
+Telegram last_edited_at              delivery metadata only
 ```
 
-Detailed generation IDs, blockers, lineage data, version ownership, and audit fields belong in state/log/audit artifacts, not the trading topic.
+Telegram delivery time is never a substitute for market detection time.
+
+### Lifecycle labels
+
+Presentation mapping only:
+
+```text
+V4_WATCH        -> STRUCTURE_FORMING
+V4_ARMED        -> ENTRY_WINDOW_FORMING
+V4_SHADOW_READY -> READY
+```
+
+This mapping has no qualification effect.
+
+### Causal structure rendering
+
+Recognized evidence can come from flat stage-event fields or a `structure_provenance` mapping, for example:
+
+```text
+first_choch_tf / first_choch_at
+first_bos_tf   / first_bos_at
+entry_trigger_tf / entry_trigger_type / entry_trigger_at
+trigger_timeframe / trigger_source / trigger_at
+```
+
+If those fields are absent, the message must say `Struktur causal: BELUM TERSEDIA`. It must not infer a 15M CHoCH/BOS from a generic structure score.
+
+## Status meaning
+
+```text
+🔵 MENUNGGU TRIGGER
+Coin is monitored; final entry trigger has not formed.
+Not an entry signal.
+
+🟠 MENUNGGU KONFIRMASI
+Setup is closer to qualification but final confirmation/retest/acceptance is still pending.
+Not an entry signal.
+
+🔥 SIAP ENTRY #<SIGNAL_ID>
+Only the canonical complete READY contract may use this topic.
+PAPER eligible only while Live remains hard-blocked.
+```
 
 ## SIAP ENTRY
 
-Only the canonical complete READY contract may use the SIAP ENTRY topic. Expected shape begins:
+READY presentation remains inherited from the approved base formatter. V5 does **not** rewrite canonical execution geometry.
+
+Expected content remains:
 
 ```text
 🔥 SIAP ENTRY #<SIGNAL_ID>
-
 $COIN/USDT
 LONG — SPOT
-```
-
-and carries executable paper geometry when available:
-
-```text
 Entry
 Invalid / SL
 TP1..TPn
@@ -124,50 +173,65 @@ Status: ✅ READY
 Mode: PAPER TRADE
 ```
 
-A strategy version may improve how READY is qualified, but it must not invent a new READY notification layout unless this presentation contract itself is versioned intentionally.
-
 ## Delivery behavior
 
-The canonical behavior is one editable message per coin/topic/episode. Material changes edit the canonical message when Telegram permits it. Outcome milestones remain internal unless a separately approved presentation contract says otherwise.
+The canonical behavior remains one editable message per coin/topic/episode. Material changes edit the canonical message when Telegram permits it. Delivery state keeps message ID, first-send/edit timestamps, deduplication, debounce and delivery history separately from the market facts shown to users.
 
-## V4 RC1 regression and hotfix
+The V5 presentation version is part of material identity so an existing eligible message can be refreshed once after the presentation cutover even when market state is otherwise unchanged.
 
-`4.0.0-rc1-paper` correctly replaced v3.3.35 as the paper decision owner, but its initial V4 paper wrapper accidentally replaced the approved formatter with a hard-coded `V4 RC1 ... / Generation / Version` alert. That was a presentation regression, not a strategy requirement.
+## User-facing firewall
 
-The presentation-only runtime patch is:
+Pre-READY messages must not leak internal diagnostics such as:
 
 ```text
-runtime_patch_version = 4.0.0-rc1.1-paper
-strategy_version      = 4.0.0-rc1-paper
+V4 RC1 PEMANTAUAN
+V4 RC1 ARMED
+V4 RC1 PAPER READY
+Generation:
+Version: 4.0.0
+paper signal owner aktif
+HM CONTINUATION
+UPDATE #
+TRACK / WATCH ONLY
+raw generation/debug blocker strings
+```
+
+Detailed generation IDs, lineage data, version ownership and audit-only fields remain in state/log/audit artifacts.
+
+## Historical V4 base presentation
+
+The previous approved contract was:
+
+```text
+presentation_contract = INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
+presentation_version  = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
 runtime_patch          = SPOT_V4_RC1_TELEGRAM_CONTRACT_HOTFIX_V1
 ```
 
-The strategy cohort and qualification semantics stay RC1. The patch restores this document's canonical Telegram contract and routes WATCH/ARMED to `HM_EARLY_WATCH` and READY to `HM_SMC_CONFIRMED`.
+It corrected the original RC1 presentation regression and established the compact Indonesian topics/status meanings. V5 intentionally keeps those routes, READY format, strict firewall and editable-message delivery behavior while adding detection-time/current-time/age and optional causal monitoring context to pre-READY messages.
 
-Validated chronology:
+Historical cutovers:
 
 ```text
-strategy cohort cutover    = 2026-08-13T08:08:14Z
-presentation cutover       = 2026-08-13T09:53:46Z
-STRATEGY_CHANGE            = NO
-COHORT_RESET               = NO
-LIVE_ORDER_CHANGE          = NO
+strategy cohort cutover = 2026-08-13T08:08:14Z
+V4 base presentation    = 2026-08-13T09:53:46Z
 ```
 
-## Mandatory release gate for future Spot versions
+The V5 deployment must record its own exact Git SHA, activation time, runtime hash parity and deployment receipt without resetting the strategy cohort.
 
-Every versioned Spot cutover must verify all of the following before activation:
+## Mandatory release gate
 
-1. `HM_TELEGRAM_INDONESIAN_SIMPLE_V4` is still the approved presentation version unless an intentionally approved successor replaces it.
-2. `HM_TELEGRAM_STRICT_SIMPLE_V5_R1` is still the strict outbound firewall unless intentionally versioned.
-3. WATCH renders `🚀 PEMANTAUAN AWAL`.
-4. ARMED renders `🟠 MENUNGGU KONFIRMASI` inside `🚀 PEMANTAUAN AWAL`.
-5. READY renders `🔥 SIAP ENTRY #...` and is routed only as READY.
-6. Internal version/generation/debug text does not leak into the user trading topic.
-7. A presentation-only patch does not change risk, room, SMC, anti-chase, READY qualification, paper settlement, or live-order safety.
-8. A frozen-app wrapper can import its own `screener_v33` package from an isolated script context; working-directory/PYTHONPATH accidents must fail regression before deployment.
-9. README, changelog, release manifest and this presentation contract are synchronized in the same branch/PR for any presentation behavior change.
+Before V5 activation:
 
-Source, tests, and documentation are authoritative together. A release is not complete when code changes but the corresponding contract documentation and regression tests are not updated.
+1. targeted V5 presentation tests pass;
+2. existing Telegram presentation/compaction regression remains green;
+3. documentation sync checker passes;
+4. `PEMANTAUAN AWAL` contains detection price + detection time + current observation + age;
+5. missing structure is not invented;
+6. `SIAP ENTRY` remains canonical READY only;
+7. internal debug/generation text remains blocked;
+8. strategy/READY/risk/room/SMC/anti-chase/paper/live behavior is unchanged;
+9. deployment uses the reviewed exact SHA;
+10. runtime source/hash parity and deployment receipt are recorded.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
