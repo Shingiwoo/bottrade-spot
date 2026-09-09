@@ -13,6 +13,7 @@ on:
       - "scripts/spot_v4_persistent_opportunity_shadow_runner_v1.py"
       - "scripts/spot_v4_entry_engine_v2_paired_replay_v1.py"
       - "scripts/spot_v4_early_entry_requalification_shadow_v2.py"
+      - "scripts/spot_v4_early_entry_requalification_matrix_gate_v1.py"
       - "tests/test_spot_v4_opportunity_recall_dataset_v1.py"
       - "tests/test_spot_v4_opportunity_recall_runtime_adapter_v1.py"
       - "tests/test_spot_v4_opportunity_recall_acceptance_v1.py"
@@ -21,11 +22,13 @@ on:
       - "tests/test_spot_v4_persistent_opportunity_shadow_runner_v1.py"
       - "tests/test_spot_v4_entry_engine_v2_paired_replay_v1.py"
       - "tests/test_spot_v4_early_entry_requalification_shadow_v2.py"
+      - "tests/test_spot_v4_early_entry_requalification_matrix_gate_v1.py"
       - "tests/fixtures/spot_v4_vet_persistent_opportunity_20260813.json"
       - "docs/SPOT_OPPORTUNITY_RECALL_DATASET_V1.md"
       - "docs/SPOT_OPPORTUNITY_RECALL_FORENSIC_20260909.md"
       - "docs/SPOT_OPPORTUNITY_RECALL_PHASE1_RUNTIME_ACCEPTANCE_20260909.md"
       - "docs/SPOT_PERSISTENT_OPPORTUNITY_ENGINE_V1.md"
+      - "docs/SPOT_ENTRY_ENGINE_V2_REQUALIFICATION_FORENSIC_20260909.md"
       - ".github/workflows/spot-opportunity-recall-v1.yml"
   workflow_dispatch:
 
@@ -57,6 +60,7 @@ jobs:
           python -m py_compile scripts/spot_v4_persistent_opportunity_shadow_runner_v1.py
           python -m py_compile scripts/spot_v4_entry_engine_v2_paired_replay_v1.py
           python -m py_compile scripts/spot_v4_early_entry_requalification_shadow_v2.py
+          python -m py_compile scripts/spot_v4_early_entry_requalification_matrix_gate_v1.py
 
       - name: Run targeted research tests
         run: |
@@ -68,4 +72,5 @@ jobs:
             tests/test_spot_v4_vet_persistent_opportunity_fixture_v1.py \
             tests/test_spot_v4_persistent_opportunity_shadow_runner_v1.py \
             tests/test_spot_v4_entry_engine_v2_paired_replay_v1.py \
-            tests/test_spot_v4_early_entry_requalification_shadow_v2.py
+            tests/test_spot_v4_early_entry_requalification_shadow_v2.py \
+            tests/test_spot_v4_early_entry_requalification_matrix_gate_v1.py
