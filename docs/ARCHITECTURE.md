@@ -3,36 +3,15 @@
 ## Status
 
 ```text
-ACTIVE_RUNTIME_PATCH = 4.0.0-rc1.1-paper
 ACTIVE_STRATEGY       = 4.0.0-rc1-paper
+ACTIVE_RUNTIME        = /home/coin_screener_v4_0_0_rc1_1
 EXECUTION_MODE        = PAPER_ONLY
 LIVE_TRADING          = false
 BLOCK_LIVE_ORDER      = true
+STRATEGY_COHORT       = 2026-08-13T08:08:14Z
 ```
 
-Current active runtime:
-
-```text
-/home/coin_screener_v4_0_0_rc1_1
-```
-
-Frozen runtime source SHA:
-
-```text
-851e6ed825f59e2dd470e81956a220a84fe9269d
-```
-
-Strategy cohort clock:
-
-```text
-2026-08-13T08:08:14Z
-```
-
-Presentation-only patch clock:
-
-```text
-2026-08-13T09:53:46Z
-```
+The active runtime is a frozen Git snapshot. `/home/bottrade-spot-sync` is a mutable preparation/research workspace and is not the production source at runtime.
 
 ## Ownership model
 
@@ -41,9 +20,9 @@ Binance Spot public data
         ↓
 V4 native discovery
         ↓
-V4 tracker / journal
+V4 tracker / recent-discovery pool
         ↓
-BOUNDED ADMISSION SCHEDULER (active RC1 current-priority owner)
+V4 bounded admission scheduler
         ↓
 V4 generation evaluator
         ↓
@@ -55,187 +34,166 @@ canonical V4 PAPER READY
         ├── Telegram presentation adapter
         └── immutable paper freeze
                  ↓
-           settlement ledger
+           settlement / cohort evidence
                  ↓
-           RC1 cohort evidence
-                 ↓
-      timing / geometry / direction forensics
-                 ↓
-      admission-latency forensic
-                 ↓
-      fair-admission scheduler shadow V1
-      (selection-only; no runtime ownership)
-                 ↓
-      promotion bottleneck forensic V3
-      (dynamic-HL + trigger attribution; no runtime ownership)
+              research
 ```
 
-Canonical owners remain unchanged:
+Canonical owners:
 
 | Domain | Owner |
 |---|---|
 | Discovery mutable state | V4 |
-| Active bounded admission scheduler | V4 RC1 current priority |
+| Admission scheduler | V4 RC1 |
 | WATCH / ARMED lifecycle | V4 |
 | Generation/rearm qualification | V4 |
 | Canonical paper READY | V4 |
 | Paper candidate freeze | V4 |
 | Settlement/outcome | V4 |
-| Telegram trading messages | V4 presentation adapter |
-| Fair-admission scheduler V1 | Research tooling only |
-| Promotion Bottleneck Forensic V3 | Research tooling only |
-| Timing / invalidation / full-plan / direction / execution taxonomy forensics | Research tooling only |
+| Telegram delivery | V4 presentation adapter |
 | Live Binance orders | NONE |
 
-## Active admission scheduler semantics
+## Telegram presentation plane
 
-RC1.1 formally admits every recent V4 discovery before the `max_symbols` slice, so legacy WATCH/ARMED is not a hard eligibility requirement. However current ranking is lexicographic:
-
-```text
-watch_rank
-  2 = legacy ARMED
-  1 = legacy WATCH
-  0 = neither
-then
-movement priority
-then
-discovery timestamp
-then
-last-seen timestamp
-```
-
-Because `watch_rank` is the first key, any WATCH/ARMED symbol outranks every no-stage discovery regardless of movement. With `max_symbols=60`, this can create de-facto starvation when at least 60 higher-stage symbols remain active.
-
-This is now treated as a scheduler/coverage concern rather than a room/risk/SMC/trigger concern.
-
-## Fair-admission research boundary
-
-`SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1` is a selection-only research comparator. It does not run the generation evaluator and makes no additional Binance market-data calls.
-
-It reads the same recent-discovery pool and compares:
+The presentation plane is downstream of strategy state and upstream only of Telegram delivery. It is not part of qualification.
 
 ```text
-CURRENT
-  top 60 by existing watch-rank-first priority
-
-SHADOW
-  adaptive least-recently-selected fairness lane
-  + remaining current-priority lane
-  = same total 60-symbol budget
+V4 WATCH / ARMED event
+        ↓
+observation snapshot
+        ↓
+Telegram presentation adapter
+        ↓
+monitoring context formatter
+        ↓
+HM_EARLY_WATCH
+        ↓
+🚀 PEMANTAUAN AWAL
 ```
 
-The initial target full-pool coverage horizon is 75 minutes, based on the admission forensic's >=20% mover episode p25 discovery-to-+4% time of 75.1056 minutes. This is not a trading threshold.
-
-At an observed pressure point of about 474 active unique symbols:
+READY stays separate:
 
 ```text
-fair_slots     = ceil(474 * 5 / 75) = 32
-priority_slots = 28
-total          = 60
+V4 canonical READY
+        ↓
+existing canonical READY formatter
+        ↓
+HM_SMC_CONFIRMED
+        ↓
+🔥 SIAP ENTRY
 ```
 
-Research state is stored under `/mnt/spot/ext/replay`, never active runtime `paper/` state.
+## Telegram Monitoring Context V5
 
 ```text
-EXECUTION_EFFECT       = NONE
-STRATEGY_CHANGE        = NO
-COHORT_RESET           = NO
-LIVE_ORDER_CHANGE      = NO
-PRODUCTION_GATE_CHANGE = NO
-READY_CREATED          = 0
-MARKET_DATA_REQUESTS   = 0 additional
+PRESENTATION_VERSION  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+PRESENTATION_CONTRACT = INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
+BASE_PRESENTATION     = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
+STRICT_FIREWALL       = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
 ```
 
-## Admission-latency evidence
-
-`SPOT_V4_ADMISSION_LATENCY_FORENSIC_V1` produced the following episode-level diagnostics:
+V5 adds observational context to pre-READY messages only:
 
 ```text
->=+4% mover episodes  = 2000
-  V4 before +4%       = 682
-  V4 after +4%        = 447
-  no V4 event         = 871
-  READY before +4%    = 62
+DETECTION FACTS
+  checkpoint_price
+  first_discovered_at / checkpoint_at
 
->=+12% mover episodes = 491
-  V4 before +4%       = 227
-  V4 after +4%        = 173
-  no V4 event         = 91
-  READY before +4%    = 12
+CURRENT FACTS
+  last_price
+  last_forward_return_pct
+  last_observed_at
+  opportunity age
 
->=+20% mover episodes = 229
-  V4 before +4%       = 122
-  V4 after +4%        = 94
-  no V4 event         = 13
-  READY before +4%    = 6
+PRESENTATION CONTEXT
+  lifecycle
+  optional lane / strategy / profile
+  optional CHoCH/BOS/trigger provenance
+  human-readable wait reason
 ```
 
-The tracker can emit overlapping episodes for one symbol, so these are not independent trade samples. The evidence is used to diagnose funnel latency only.
-
-## Promotion Bottleneck Forensic V3 boundary
-
-After admission was separated from strategy gates, V3 isolates two post-admission maturation hypotheses without changing the owner graph above.
-
-Frozen scope:
+These namespaces must remain distinct from Telegram delivery metadata:
 
 ```text
-PRIMARY FALSE NEGATIVE = TUT / RED / LA / XAI
-MIXED CONTROLS         = ACE / EDEN / GPS
-ROOM CONTROL           = ONG
-LATE-READY CONTROL     = OPN
+MARKET DETECTION          != TELEGRAM FIRST SEND
+CURRENT MARKET OBSERVATION!= TELEGRAM LAST EDIT
 ```
 
-### H1 — persistent acceptance structural pullback
+### No-invention rule
 
-The running acceptance implementation receives the original generation's higher-low evidence and freezes `structural_pullback` before scanning the later acceptance window. By contrast, the later generation-at-acceptance evaluator recomputes the latest higher-low from candles closed by the acceptance timestamp.
+The presentation adapter may render causal structure only when the stage event contains the corresponding fields, either directly or through `structure_provenance`.
 
-V3 does not change that implementation. It adds a read-only comparator:
+Recognized examples:
 
 ```text
-CURRENT
-original generation HL
-→ frozen structural_pullback
-→ closed-candle acceptance search
-
-COUNTERFACTUAL
-for each closed 5M candle after trigger
-→ recompute latest HL point-in-time
-→ same EMA13 hold requirement
-→ same opposing-volume contraction
-→ same acceptance proxy
-→ unchanged generation evaluator
-→ unchanged fresh-generation rearm contract
+first_choch_tf / first_choch_at
+first_bos_tf   / first_bos_at
+entry_trigger_tf / entry_trigger_type / entry_trigger_at
+trigger_timeframe / trigger_source / trigger_at
 ```
 
-Dynamic acceptance is not sufficient for READY. It must still pass current room, support/maturity, risk/stop safety, SMC, CVD/freshness, anti-chase, and final-trigger semantics.
-
-### H2 — final-trigger attribution
-
-The current final trigger is audited as implemented:
+If those fields are absent:
 
 ```text
-trigger_valid =
-    higher_low
-    AND persistent_acceptance
-    AND volume_accel >= configured minimum
-    AND local_chase <= configured limit
+Struktur causal: BELUM TERSEDIA
 ```
 
-V3 records the pass/fail attribution of all four components and verifies stored-vs-recomputed formula parity. This is specifically intended to turn TUT's broad `TRIGGER_CONFIRMATION_REQUIRED` blocker into an exact cause before any threshold discussion.
+A generic structure score must never be converted into a synthetic CHoCH/BOS timestamp.
 
-V3 invariants:
+### Presentation lifecycle mapping
 
 ```text
-EXECUTION_EFFECT       = NONE
-STRATEGY_CHANGE        = NO
-COHORT_RESET           = NO
-LIVE_ORDER_CHANGE      = NO
-PRODUCTION_GATE_CHANGE = NO
-THRESHOLD_CHANGE       = NO
-MIN_ROOM_PCT           = 4.0 unchanged
+V4_WATCH        -> STRUCTURE_FORMING
+V4_ARMED        -> ENTRY_WINDOW_FORMING
+V4_SHADOW_READY -> READY
 ```
 
-See [`SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md`](SPOT_V4_PROMOTION_BOTTLENECK_FORENSIC_V3.md).
+This mapping is display-only and cannot promote a state.
+
+## Telegram delivery state
+
+The existing delivery engine remains unchanged in ownership and keeps:
+
+- one editable canonical message per coin/topic/episode;
+- `message_id`;
+- `first_sent_at`;
+- `last_edited_at`;
+- material hash/deduplication;
+- edit debounce;
+- message/delivery history;
+- close/archive behavior.
+
+V5 presentation version is included in material identity so an existing eligible monitoring message can refresh once after presentation activation.
+
+## Safety boundary
+
+V5 explicitly preserves:
+
+```text
+STRATEGY_CHANGE         = NO
+READY_POLICY_CHANGE     = NO
+COHORT_RESET            = NO
+RISK_CHANGE             = NO
+ROOM_CHANGE             = NO
+SMC_CHANGE              = NO
+ANTI_CHASE_CHANGE       = NO
+PAPER_SETTLEMENT_CHANGE = NO
+LIVE_ORDER_CHANGE       = NO
+```
+
+It must not alter:
+
+- discovery admission;
+- generation/rearm rules;
+- room threshold;
+- invalidation/risk;
+- reward:risk;
+- SMC/CVD/freshness;
+- anti-chase;
+- READY creation;
+- canonical entry/TP/SL geometry;
+- paper settlement;
+- live-order safety.
 
 ## Generation-scoped strategy semantics
 
@@ -248,9 +206,9 @@ LINEAGE
   └── GENERATION 3 -> later fresh structure
 ```
 
-A blocker or terminal outcome in one generation does not permanently poison later generations. Each fresh generation recomputes structure, room, support/invalidation, risk, SMC, freshness, CVD confirmation and anti-chase.
+Blockers and terminal outcomes are generation-scoped. Fresh generations recompute structure, room, support/invalidation, risk, SMC, freshness, CVD and anti-chase.
 
-Stable identities remain separated:
+Identity hierarchy remains:
 
 ```text
 lineage_id
@@ -258,134 +216,78 @@ lineage_id
        -> plan_snapshot_id
 ```
 
-`stable_generation_id()` includes `trigger_at`; frequent generation IDs therefore do not by themselves prove a churn bug. Promotion persistent acceptance is taken from candidate evidence, not from repeated event count under one generation ID.
+Telegram must not expose these internal IDs as user market facts.
 
-## Safety invariants
-
-The active RC1 PAPER strategy and current research preserve:
+## Active safety invariants
 
 ```text
-MIN_ROOM_PCT              = 4.0
-MIN_REWARD_RISK           = 2.0
-EMA13_HOLD_MIN_BARS       = 4 where the continuation contract requires it
-LIVE_TRADING              = false
-BLOCK_LIVE_ORDER          = true
+MIN_ROOM_PCT        = 4.0
+MIN_REWARD_RISK     = 2.0
+LIVE_TRADING        = false
+BLOCK_LIVE_ORDER    = true
 ```
 
-The current work does **not** silently promote:
+Current research does not silently promote new thresholds, fast-entry replacements, stop widening, scheduler changes, dynamic-HL policy or live execution.
 
-- a new room threshold;
-- a new risk cap;
-- a new RR threshold;
-- SUPPORT_15M-only policy;
-- a global 1m/3m READY replacement;
-- global stop widening;
-- full-plan R2 as READY policy;
-- Direction Quality V1 candidate rules as READY blockers;
-- Execution Failure Taxonomy V1 as execution policy;
-- Fair Admission Scheduler Shadow V1 as the active paper scheduler;
-- Dynamic Higher-Low acceptance as active paper policy;
-- final-trigger threshold changes from V3 forensic output;
-- Market Intelligence as a historical READY gate;
-- live orders.
+## Research boundary
 
-## Research evidence evolution
-
-RC2 timing V1 and multi-generation V2 proved that lower-timeframe timing and earlier-generation selection can help individual cases but do not repair the key stop controls consistently.
-
-Generation-anchored invalidation separated compressed stops from valid structural stops followed by fresh rearm. Full-plan R2 then showed geometry repair was not discriminative: SNDK could be repaired while PLUME passed the same gates and remained `STOP_FIRST`.
-
-Direction Quality V1 found no clean pre-READY discriminator. THETA holdout was not caught by any of the five frozen clean rules. Execution Failure Taxonomy V1 found earlier lower-timeframe timing evidence in all nine rows, including partial-recovery controls, so timing evidence alone is not a successor rule.
-
-Admission Latency Forensic V1 then separated a real pre-evaluation scheduler bottleneck from strategy maturation. FAIR Admission Scheduler V1 remains the forward coverage experiment. Promotion Bottleneck Forensic V3 runs independently to determine whether the remaining post-admission false negatives are caused by static original-HL acceptance, one exact final-trigger component, or valid unchanged safety geometry.
-
-## Freshness and historical market guard
-
-Research scripts may use canonical closed-frame freshness where methodologically valid. Historical order-book and exact executed-flow state are not invented from OHLCV.
-
-Where historical live-book exactness is unavailable, it remains explicitly unavailable rather than being inferred.
-
-## Structural stop / rearm separation
-
-A valid structural stop remains terminal for that generation. Later recovery can only become a new opportunity through a fresh generation/rearm. ROBO-like cases are not converted into wider first trades.
-
-## Paper READY and settlement
-
-A qualified V4 generation becomes canonical READY only through the active V4 PAPER owner. Research scripts operate outside the active owner and cannot rewrite historical candidate ownership.
-
-## Telegram presentation boundary
-
-Current presentation contract:
+The following remain separate from active strategy semantics:
 
 ```text
-INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
+ENTRY_TIMING_FORENSIC             = ACTIVE SHADOW / RESEARCH
+RC2_FAST_ENTRY_V1                 = HOLD
+RC2_MULTI_GENERATION_V2           = HOLD
+ANCHORED_INVALIDATION_R1          = HOLD
+FULL_PLAN_RECOMPUTE_R2            = HOLD
+READY_DIRECTION_QUALITY_V1        = HOLD
+EXECUTION_FAILURE_TAXONOMY_V1     = HOLD
+FAIR_ADMISSION_SCHEDULER_SHADOW   = ACTIVE SHADOW / RESEARCH
+PROMOTION_BOTTLENECK_FORENSIC_V3  = ACTIVE SHADOW / RESEARCH
 ```
 
-Routes remain:
+Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
 
-```text
-V4 WATCH / ARMED -> HM_EARLY_WATCH -> 🚀 PEMANTAUAN AWAL
-V4 READY         -> HM_SMC_CONFIRMED -> 🔥 SIAP ENTRY
-SYSTEM           -> SYSTEM -> ⚙️ SISTEM
-```
-
-The fair-admission shadow and Promotion Bottleneck Forensic V3 send no Telegram messages.
-
-See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
-
-## Runtime immutability
-
-The active runtime executes the frozen snapshot under:
-
-```text
-/home/coin_screener_v4_0_0_rc1_1/app
-```
-
-The mutable checkout `/home/bottrade-spot-sync` is research/preparation only. Advancing Git HEAD does not mutate the active cohort. A scheduler or promotion strategy change requires a reviewed successor runtime/cohort.
-
-## Version evolution model
-
-```text
-active version N
-      ↓
-forward evidence identifies a specific defect
-      ↓
-forensic diagnosis
-      ↓
-shadow correction with unchanged safety budget
-      ↓
-source correction + tests + replay + docs
-      ↓
-version N+1 PAPER cutover only when correction is established
-```
-
-Research evidence that fails to identify a discriminative correction is retained as a negative result and must not be converted into threshold churn merely to produce a successor version.
-
-Live-money promotion remains a separate gate.
-
-## Documentation ownership
-
-Architecture changes must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and the affected domain documentation in the same branch/PR.
-
-See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
-
-## Signal-plane boundary — V1
-
-<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+## Signal-plane boundary
 
 ```text
 BOTTRADE-SPOT
   Signal Plan
-    ├─ RESEARCH SIGNAL  -> SIMULATE only
-    └─ CANONICAL READY  -> existing execution intake contract
+    ├─ RESEARCH SIGNAL -> SIMULATE only
+    └─ CANONICAL READY -> existing execution intake
 
 BOTTRADE-EXECUTE
-  policy/routing owner
+  execution policy/routing
     ├─ SIMULATE
-    └─ SANDBOX -> BINANCE_DEMO | BINANCE_TESTNET
+    └─ SANDBOX -> Demo/Testnet
 
 LIVE -> HARD BLOCK
 ```
 
-The producer owns signal geometry and eligibility; it does not own final execution permission. Research evidence cannot authorize sandbox or live exchange mutation. Canonical READY compatibility is preserved.
+V5 is a BOTTRADE-SPOT presentation concern and does not grant downstream execution permission.
 
+## Deployment / provenance rule
+
+A presentation deployment requires:
+
+1. reviewed exact Git SHA;
+2. targeted presentation regression PASS;
+3. documentation sync PASS;
+4. runtime file/hash parity PASS;
+5. existing READY/safety regressions unchanged;
+6. retained deployment receipt;
+7. post-deploy Telegram presentation probe PASS.
+
+The strategy cohort remains unchanged for a presentation-only deployment.
+
+## Documentation ownership
+
+Architecture/presentation changes must synchronize:
+
+- `README.md`
+- `CHANGELOG.md`
+- `RELEASE_MANIFEST.md`
+- `docs/ARCHITECTURE.md`
+- `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
+- `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+
+See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
