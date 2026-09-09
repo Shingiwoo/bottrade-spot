@@ -368,3 +368,24 @@ Live-money promotion remains a separate gate.
 Architecture changes must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and the affected domain documentation in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+
+## Signal-plane boundary — V1
+
+<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+
+```text
+BOTTRADE-SPOT
+  Signal Plan
+    ├─ RESEARCH SIGNAL  -> SIMULATE only
+    └─ CANONICAL READY  -> existing execution intake contract
+
+BOTTRADE-EXECUTE
+  policy/routing owner
+    ├─ SIMULATE
+    └─ SANDBOX -> BINANCE_DEMO | BINANCE_TESTNET
+
+LIVE -> HARD BLOCK
+```
+
+The producer owns signal geometry and eligibility; it does not own final execution permission. Research evidence cannot authorize sandbox or live exchange mutation. Canonical READY compatibility is preserved.
+
