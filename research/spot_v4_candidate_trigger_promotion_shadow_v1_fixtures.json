@@ -1,0 +1,42 @@
+{
+  "model": "SPOT_V4_CANDIDATE_TRIGGER_PROMOTION_SHADOW_V1",
+  "selection_uses_outcome": false,
+  "fixtures": [
+    {
+      "symbol": "SCUSDT",
+      "geometry_valid": true,
+      "execution_readiness_score": 5,
+      "trigger_stage": true,
+      "blockers": [],
+      "forward_max_pct": 8.87,
+      "expected_action": "PROMOTION_REVIEW_SHADOW"
+    },
+    {
+      "symbol": "FFUSDT",
+      "geometry_valid": true,
+      "execution_readiness_score": 4,
+      "trigger_stage": true,
+      "blockers": [],
+      "forward_max_pct": 0.1387,
+      "expected_action": "HOLD_CONFIRMATION_SHADOW"
+    },
+    {
+      "symbol": "SCRUSDT",
+      "geometry_valid": true,
+      "execution_readiness_score": 4,
+      "trigger_stage": true,
+      "blockers": [],
+      "forward_max_pct": 1.5267,
+      "expected_action": "HOLD_CONFIRMATION_SHADOW"
+    },
+    {
+      "symbol": "IOSTUSDT",
+      "geometry_valid": true,
+      "execution_readiness_score": 3,
+      "trigger_stage": false,
+      "blockers": [],
+      "forward_max_pct": 16.7074,
+      "expected_action": "WAIT_READINESS_REQUALIFICATION"
+    }
+  ]
+}
