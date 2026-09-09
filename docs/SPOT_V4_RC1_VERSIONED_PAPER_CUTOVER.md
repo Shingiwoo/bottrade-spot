@@ -2,192 +2,92 @@
 
 ## Current status
 
-The V4 RC1 strategy cutover is complete and the RC1.1 presentation-only hotfix is now active.
+The V4 RC1 strategy remains the active PAPER decision owner. RC1.1 remains the runtime family, and Telegram Monitoring Context V5 is a **presentation-only successor** that may preserve the existing strategy cohort after exact-SHA validation.
 
 ```text
-ACTIVE_RUNTIME_PATCH = 4.0.0-rc1.1-paper
+ACTIVE_RUNTIME_FAMILY = 4.0.0-rc1.1-paper
 ACTIVE_STRATEGY       = 4.0.0-rc1-paper
 ACTIVE_RUNTIME        = /home/coin_screener_v4_0_0_rc1_1
 STRATEGY_CUTOVER_AT   = 2026-08-13T08:08:14Z
-PRESENTATION_CUTOVER  = 2026-08-13T09:53:46Z
 EXECUTION_MODE        = PAPER_ONLY
 LIVE_TRADING          = false
 BLOCK_LIVE_ORDER      = true
 ```
 
-This document records both the original strategy cutover and the later presentation-only patch while preserving cohort chronology.
-
-## Why V4 replaced v3.3.35 as paper owner
-
-The completed v3.3.35 false-negative cohort contained 66 symbols that later moved at least 20%. Of the symbols that never produced READY, 42 had already reached ARMED before the first +4% threshold.
-
-The fixed-denominator V4 generation-rearm replay recovered 21 of those 42 while preserving room/risk/SMC/anti-chase contracts and produced zero frame/semantic mismatch in that replay.
-
-Historical precision was:
-
-```text
-TP1_FIRST = 11
-STOP_FIRST = 10
-TP1_RATE = 52.381%
-```
-
-That result did **not** authorize live-money execution. It did justify making the validated structural correction the next PAPER owner so the corrected system could generate its own forward evidence instead of continuing to collect new decisions from the known-deficient v3.3.35 READY path.
-
-## Strategy ownership after RC1 cutover
-
-```text
-Discovery state owner      V4
-High-mover journal owner   V4
-WATCH / ARMED owner        V4
-Generation/rearm owner     V4
-Canonical paper READY      V4
-Telegram signal owner      V4
-Paper freeze / settlement  V4
-Live Binance order owner   NONE
-```
-
-v3.3.35 became historical/rollback evidence only. Its old forward producer, P4 collector and old Telegram/paper services were removed from active ownership.
-
-## Active V4 strategy semantics
-
-RC1 promotes the generation-scoped structural correction:
-
-- stable lineage/generation/plan identity;
-- old-generation blockers do not permanently poison fresh generations;
-- fresh-generation rearm;
-- fresh base / higher-low continuation acceptance;
-- EMA13 hold validation;
-- fresh room recomputation while preserving room >=4%;
-- current risk/stop, SMC, CVD, freshness and anti-chase validation;
-- immutable pre-outcome paper freeze;
-- V4-owned paper settlement.
-
-The V4 rearm universe does not require legacy v3.3.35 WATCH/ARMED promotion to admit a recently V4-discovered lineage.
-
-## Strategy cutover chronology
-
-The original successful strategy cutover produced:
-
-```text
-SPOT_V4_RC1_CUTOVER=PASS
-CUTOVER_AT=2026-08-13T08:08:14Z
-SOURCE_GIT_SHA=d47a280ff2f196e0c8e609b0e9ff41094d381301
-OLD_V3335_SIGNAL_OWNER=DISABLED
-V4_DISCOVERY_OWNER=TRUE
-V4_PAPER_READY_OWNER=TRUE
-V4_TELEGRAM_OWNER=TRUE
-LIVE_ORDER_CHANGE=NO
-```
-
-Runtime at that stage:
-
-```text
-/home/coin_screener_v4_0_0_rc1
-```
-
-The frozen RC1 verifier confirmed single ownership, no old v3.3.35 producer/collector cron, old Spot services inactive, frozen app integrity, paper trading enabled and live order blocking.
-
-## RC1 Telegram presentation regression
-
-After the strategy cutover, the RC1 wrapper was found to emit a new debug-style Telegram format such as:
-
-```text
-V4 RC1 PEMANTAUAN
-V4 RC1 ARMED
-Generation:
-Version:
-paper signal owner aktif
-```
-
-That contradicted the already validated compact Indonesian presentation contract. This was classified as a **presentation regression**, not a strategy defect.
-
-The approved presentation contract remained:
-
-```text
-🚀 PEMANTAUAN AWAL
-🔥 SIAP ENTRY
-⚙️ SISTEM
-```
-
-with strict firewall:
-
-```text
-INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1
-```
-
-## RC1.1 presentation-only hotfix
-
-The hotfix introduced a separate runtime patch version while preserving strategy semantics:
-
-```text
-RUNTIME_PATCH_VERSION = 4.0.0-rc1.1-paper
-STRATEGY_VERSION      = 4.0.0-rc1-paper
-STRATEGY_CHANGE       = NO
-COHORT_RESET          = NO
-LIVE_ORDER_CHANGE     = NO
-```
-
-Active frozen runtime source SHA:
-
-```text
-851e6ed825f59e2dd470e81956a220a84fe9269d
-```
-
-Before activation the hotfix passed:
-
-```text
-targeted tests = 16 passed
-full regression = 709 passed
-SPOT_V4_RC1_1_PREPARE=PASS
-SPOT_V4_RC1_1_PREFLIGHT=PASS
-TELEGRAM_PRESENTATION_PROBE=PASS
-```
-
-Presentation cutover then completed:
-
-```text
-SPOT_V4_RC1_1_CUTOVER=PASS
-RUNTIME_VERSION=4.0.0-rc1.1-paper
-STRATEGY_VERSION=4.0.0-rc1-paper
-COHORT_CUTOVER_AT=2026-08-13T08:08:14Z
-PRESENTATION_CUTOVER_AT=2026-08-13T09:53:46Z
-COHORT_RESET=FALSE
-OLD_RC1_RUNTIME_MODIFIED=FALSE
-LIVE_ORDER_CHANGE=NO
-```
-
-## Cohort continuity contract
-
-The strategy cohort clock is immutable across RC1 -> RC1.1:
+## Historical strategy and presentation chronology
 
 ```text
 2026-08-13T08:08:14Z
+V4 RC1 became discovery / WATCH / ARMED / PAPER READY / settlement owner.
+
+2026-08-13T09:53:46Z
+RC1.1 presentation-only hotfix restored the compact Indonesian Telegram contract.
 ```
 
-The presentation-only patch has its own separate timestamp:
+The strategy cohort clock remains immutable across presentation-only patches:
 
 ```text
-2026-08-13T09:53:46Z
+STRATEGY_COHORT_CUTOVER = 2026-08-13T08:08:14Z
 ```
 
-This distinction is mandatory. A presentation-only correction must not rewrite the strategy cohort history.
+A presentation activation must record its own timestamp separately and must never rewrite the strategy cohort clock.
 
-## Active runtime layout
+## Telegram Monitoring Context V5 cutover contract
+
+```text
+PRESENTATION_VERSION  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+PRESENTATION_CONTRACT = INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
+BASE_PRESENTATION     = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
+STRICT_FIREWALL       = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
+RUNTIME_PATCH         = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
+```
+
+V5 changes only the user-facing pre-READY monitoring context:
+
+- immutable detection price and detection timestamp;
+- latest observation price/time;
+- move since checkpoint;
+- opportunity age;
+- presentation lifecycle;
+- optional lane/strategy/profile when causally present;
+- optional CHoCH/BOS/trigger provenance when causally present;
+- explicit unavailable state when causal provenance is absent;
+- human-readable waiting reason and not-entry warning.
+
+`🔥 SIAP ENTRY` remains on the existing canonical READY formatter and keeps the same entry/SL/TP/risk/R:R/trigger geometry.
+
+## Safety continuity
+
+A V5 activation is valid only if all of the following remain true:
+
+```text
+STRATEGY_CHANGE         = NO
+READY_POLICY_CHANGE     = NO
+COHORT_RESET            = NO
+RISK_CHANGE             = NO
+ROOM_CHANGE             = NO
+SMC_CHANGE              = NO
+ANTI_CHASE_CHANGE       = NO
+PAPER_SETTLEMENT_CHANGE = NO
+LIVE_ORDER_CHANGE       = NO
+```
+
+The active PAPER owner remains V4 RC1. V5 does not promote any timing, scheduler, dynamic-higher-low, direction-filter, exit-management or live-order research policy.
+
+## Runtime layout
 
 ```text
 /home/bottrade-spot-sync
-    mutable Git source / future build workspace
+    mutable Git preparation workspace
 
 /home/coin_screener_v4_0_0_rc1_1
-    ACTIVE runtime patch 4.0.0-rc1.1-paper
-    strategy version 4.0.0-rc1-paper
-    app/                    frozen Git archive
+    active frozen runtime family
+    app/
     .venv/
     .env
     VERSION
     STRATEGY_VERSION
     SOURCE_GIT_SHA
-    SOURCE_TREE_SHA
     APP_MANIFEST.sha256
     ACTIVE_OWNER.json
     CUTOVER_AT
@@ -197,116 +97,130 @@ This distinction is mandatory. A presentation-only correction must not rewrite t
     paper/
     logs/
 
-/home/coin_screener_v4_0_0_rc1
-    previous RC1 runtime / rollback history
-
 /mnt/spot/ext/tmp
-    temporary preflight/test staging
+    deployment/test staging
 
-/mnt/spot/backup/config
-    retained crontab/config rollback evidence
+/mnt/spot/backup
+    retained rollback/config/deployment evidence
 ```
 
-## Current cron ownership
+Git source changes do not mutate the active runtime. V5 must be deployed from an exact reviewed SHA and verified by file/runtime hash parity.
 
-The active schedules must point only to RC1.1 frozen app paths:
+## Active scheduling ownership
 
-```cron
-# BEGIN SPOT_V4_RC1_1_NATIVE_DISCOVERY
-*/15 * * * * SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1 SPOT_V4_APP_ROOT=/home/coin_screener_v4_0_0_rc1_1/app /usr/bin/bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_discovery_rc1.sh
-# END SPOT_V4_RC1_1_NATIVE_DISCOVERY
+A presentation-only V5 activation must not alter the existing discovery/rearm schedules or owners.
 
-# BEGIN SPOT_V4_RC1_1_PAPER_REARM
-*/5 * * * * SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1 SPOT_V4_APP_ROOT=/home/coin_screener_v4_0_0_rc1_1/app /usr/bin/bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_paper_rearm_rc1_1.sh
-# END SPOT_V4_RC1_1_PAPER_REARM
+Expected active RC1.1 schedules continue to target:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_discovery_rc1.sh
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/run_spot_v4_paper_rearm_rc1_1.sh
 ```
 
-The old RC1 cron blocks must not coexist with these active blocks.
+No old RC1 or v3.3.35 decision owner may be reactivated as part of V5.
 
-## Current runtime verification
+## V5 verifier contract
 
-Use the frozen verifier:
+The runtime verifier remains:
 
 ```bash
 bash /home/coin_screener_v4_0_0_rc1_1/app/scripts/verify_spot_v4_rc1_1_paper_runtime.sh
 ```
 
-The successful activation verified:
+For V5 it additionally verifies:
 
 ```text
-RUNTIME_VERSION_CONTRACT=PASS
-STRATEGY_VERSION_UNCHANGED=PASS
-COHORT_CUTOVER_CONTINUITY=PASS
-PRESENTATION_CUTOVER_PRESENT=PASS
-ACTIVE_OWNER_PRESENT=PASS
-APP_SNAPSHOT_INTEGRITY=PASS
-RC1_1_DISCOVERY_CRON_SINGLE=PASS
-RC1_1_REARM_CRON_SINGLE=PASS
-NO_OLD_RC1_DISCOVERY_CRON=PASS
-NO_OLD_RC1_REARM_CRON=PASS
-NO_OLD_RC1_INFLIGHT_JOB=PASS
-RC1_1_METADATA_AND_PRESENTATION_CONTRACT=PASS
-LIVE_TRADING_FALSE=PASS
-BLOCK_LIVE_ORDER_TRUE=PASS
-PAPER_TRADING_TRUE=PASS
-EARLY_ROUTE_CONFIGURED=PASS
-READY_ROUTE_CONFIGURED=PASS
-VERIFY_SINGLE_V4_RC1_1_OWNER=PASS
-VERIFY_TELEGRAM_PRESENTATION_CONTRACT=PASS
-COHORT_RESET=NO
-STRATEGY_CHANGE=NO
-LIVE_ORDER_CHANGE=NO
+owner.presentation_contract == INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
+owner.presentation_version  == SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+status.telegram_presentation_contract == V5 contract
+status.telegram_presentation_version  == V5 version
+adapter.PRESENTATION_CONTRACT          == V5 contract
+adapter.PRESENTATION_VERSION           == V5 version
+adapter.BASE_PRESENTATION_VERSION      == HM_TELEGRAM_INDONESIAN_SIMPLE_V4
+high_mover base presentation           == HM_TELEGRAM_INDONESIAN_SIMPLE_V4
+strict firewall                        == HM_TELEGRAM_STRICT_SIMPLE_V5_R1
 ```
 
-## Telegram status meaning
+The inherited `high_mover_telegram` base presentation remains V4 by design. V5 is layered in the Spot V4 adapter so canonical READY and the strict firewall are not silently rewritten.
+
+## Deployment gates
+
+Before activation:
+
+1. exact branch/main source SHA is frozen;
+2. targeted V5 tests pass;
+3. existing Telegram/READY regressions pass;
+4. documentation-sync checker passes;
+5. staging import/presentation probe passes against the runtime Python;
+6. backup is retained;
+7. V5 source files and verifier are installed from the exact reviewed SHA;
+8. runtime ownership metadata is updated only for presentation version/contract/provenance;
+9. application manifest is regenerated and `APP_SNAPSHOT_INTEGRITY=PASS`;
+10. full runtime verifier passes;
+11. Telegram presentation probe passes;
+12. deployment receipt records exact SHA, hashes and activation timestamp.
+
+If any gate fails, do not activate V5; preserve the current runtime and rollback evidence.
+
+## Metadata mutation allowed for V5
+
+Only presentation/provenance metadata may change. For example:
 
 ```text
-🔵 MENUNGGU TRIGGER
-Candidate is monitored; entry trigger is not formed. No entry.
+ACTIVE_OWNER.json
+  presentation_contract
+  presentation_version
+  presentation_patch
+  presentation_source_git_sha
 
-🟠 MENUNGGU KONFIRMASI
-Structure is closer to valid but final confirmation is pending. No entry.
-
-🔥 SIAP ENTRY #<SIGNAL_ID>
-Canonical READY is complete and PAPER eligible only.
+paper/stream_status.json
+  telegram_presentation_contract
+  telegram_presentation_version
+  telegram_presentation_patch
 ```
 
-See [`SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
+Strategy version, strategy cohort timestamp, READY owner and live-order flags must remain unchanged.
+
+## Application manifest rule
+
+Because the active runtime is frozen, replacing presentation source files invalidates the previous `APP_MANIFEST.sha256`. A controlled V5 activation must regenerate the manifest from the post-overlay application tree and then verify every manifest entry.
+
+This manifest refresh records the new presentation snapshot; it is not a strategy cohort reset.
 
 ## Rollback
 
-The RC1.1 manager preserves the prior crontab and previous RC1 runtime. A rollback must be explicit; the previous runtime must not regain ownership through ad-hoc cron edits.
+Before writing active runtime files, retain backups of at least:
 
-Retained cutover backup:
+- `screener_v33/spot_v4/telegram_presentation.py`;
+- `scripts/verify_spot_v4_rc1_1_paper_runtime.sh`;
+- `ACTIVE_OWNER.json`;
+- `paper/stream_status.json`;
+- `APP_MANIFEST.sha256`;
+- `SOURCE_GIT_SHA` or presentation-specific provenance file if changed.
+
+The new module `telegram_monitoring_context_v5.py` must be removable on rollback.
+
+Rollback is explicit. Previous runtime/cron ownership must not be restored through ad-hoc edits.
+
+## Post-deploy evidence
+
+The retained receipt must include at minimum:
 
 ```text
-/mnt/spot/backup/config/crontab_before_spot_v4_rc1_1_20260813T095259Z.txt
+DEPLOY_SHA=<exact reviewed SHA>
+DEPLOYED_AT=<UTC timestamp>
+ACTIVE_RUNTIME=/home/coin_screener_v4_0_0_rc1_1
+PRESENTATION_VERSION=SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+RUNTIME_HASH_PARITY=PASS
+APP_SNAPSHOT_INTEGRITY=PASS
+VERIFY_TELEGRAM_PRESENTATION_CONTRACT=PASS
+STRATEGY_CHANGE=NO
+COHORT_RESET=NO
+LIVE_ORDER_CHANGE=NO
 ```
-
-Rollback/history evidence must be preserved rather than silently deleting failed/previous cohorts.
-
-## Forward evaluation and successor versions
-
-RC1.1 remains the active runtime patch while the strategy cohort remains RC1.
-
-If forward evidence identifies a strategy defect:
-
-```text
-RC1 evidence
-  -> exact forensic root cause
-  -> source correction
-  -> tests/replay as appropriate
-  -> documentation sync
-  -> successor strategy version/runtime
-  -> new strategy cohort cutover
-```
-
-If the change is only presentation/operations and strategy semantics are proven unchanged, a runtime patch may preserve the existing strategy cohort only with explicit continuity tests and metadata.
-
-Live execution remains blocked until a separate promotion decision is supported by sufficient forward evidence.
 
 ## Documentation rule
 
-Every future cutover, rollback, owner change or cohort change must update this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and affected domain documentation in the same branch/PR before deployment.
+Every future cutover, rollback, owner change, cohort change or presentation activation must synchronize this file, `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, architecture/upgrade documentation and the Telegram presentation contract in the same reviewed change set.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
