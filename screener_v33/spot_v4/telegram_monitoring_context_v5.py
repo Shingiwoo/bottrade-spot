@@ -4,17 +4,24 @@ from __future__ import annotations
 
 This module is deliberately read-only with respect to strategy, READY,
 execution, risk and lifecycle ownership. It formats causal context already
-present in stage events / forward observations and never manufactures missing
-structure evidence.
+present in stage events / forward observations and may read the latest causal
+discovery snapshot at-or-before the Telegram snapshot. It never manufactures
+missing structure evidence and never changes qualification state.
 """
 
 from datetime import UTC, datetime
+import json
+import os
+from pathlib import Path
 from typing import Any, Mapping, Optional
 from zoneinfo import ZoneInfo
 
 
-PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_1"
-PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_1_MONITORING_CONTEXT"
+PRESENTATION_VERSION = "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_2"
+PRESENTATION_CONTRACT = "INDONESIAN_SIMPLE_V5_2_MONITORING_CONTEXT"
+DISCOVERY_CONTEXT_BRIDGE = "SPOT_V4_TELEGRAM_DISCOVERY_CONTEXT_BRIDGE_V1"
+DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
+MAX_DISCOVERY_RUNS = 16
 
 
 def _timestamp(value: Any) -> Optional[datetime]:
@@ -131,6 +138,89 @@ def _causal_at_or_none(value: Any, current_value: Any) -> Optional[datetime]:
     return stamp
 
 
+def _runtime_root() -> Path:
+    return Path(os.environ.get("SPOT_V4_RUNTIME_ROOT", str(DEFAULT_RUNTIME_ROOT))).absolute()
+
+
+def _latest_causal_discovery_context(symbol: str, current_value: Any) -> dict[str, Any]:
+    """Read only a bounded number of discovery runs and return no-future context."""
+    current = _timestamp(current_value)
+    if current is None or not symbol:
+        return {}
+    discovery_root = _runtime_root() / "discovery"
+    try:
+        runs = sorted(
+            (path for path in discovery_root.glob("run_*") if path.is_dir()),
+            reverse=True,
+        )[:MAX_DISCOVERY_RUNS]
+    except OSError:
+        return {}
+
+    needle = f'"symbol": "{symbol}"'
+    for run in runs:
+        scan = run / "scan_incremental_v3_3.jsonl"
+        if not scan.is_file():
+            continue
+        try:
+            with scan.open("r", encoding="utf-8") as handle:
+                for raw in handle:
+                    if needle not in raw:
+                        continue
+                    payload = json.loads(raw)
+                    main = payload.get("main") if isinstance(payload, Mapping) else None
+                    if not isinstance(main, Mapping):
+                        continue
+                    as_of = _timestamp(main.get("snapshot_as_of"))
+                    if as_of is None or as_of > current:
+                        continue
+                    return dict(main)
+        except (OSError, json.JSONDecodeError):
+            continue
+    return {}
+
+
+def _event_key(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _bridge_context(event: Mapping[str, Any], observation: Mapping[str, Any], current_value: Any) -> dict[str, Any]:
+    symbol = str(observation.get("symbol") or event.get("symbol") or "").upper()
+    main = _latest_causal_discovery_context(symbol, current_value)
+    if not main:
+        return {}
+    smc = main.get("smc_confluence") if isinstance(main.get("smc_confluence"), Mapping) else {}
+    setup = smc.get("setup_structure") if isinstance(smc.get("setup_structure"), Mapping) else {}
+    internal = smc.get("internal_execution") if isinstance(smc.get("internal_execution"), Mapping) else {}
+
+    channel: Mapping[str, Any] = {}
+    timeframe = None
+    if bool(setup.get("fresh_bullish_choch_then_bos")):
+        channel = setup
+        timeframe = "15m"
+    elif bool(internal.get("fresh_bullish_choch_then_bos")):
+        channel = internal
+        timeframe = "5m"
+
+    choch = _event_key(channel.get("bullish_choch"))
+    bos = _event_key(channel.get("bullish_bos_after_choch"))
+    feature_snapshot = main.get("feature_snapshot") if isinstance(main.get("feature_snapshot"), Mapping) else {}
+    pre_pump = feature_snapshot.get("pre_pump_structure") if isinstance(feature_snapshot.get("pre_pump_structure"), Mapping) else {}
+
+    return {
+        "snapshot_as_of": main.get("snapshot_as_of"),
+        "main_status": main.get("status"),
+        "failed_stage": main.get("failed_stage"),
+        "timeframe": timeframe,
+        "choch": dict(choch),
+        "bos": dict(bos),
+        "room_pct": pre_pump.get("room_pct"),
+        "support_valid": pre_pump.get("support_maturity_gate_pass"),
+        "blockers": list(pre_pump.get("blockers") or main.get("blockers") or []),
+        "execution_readiness_score": pre_pump.get("execution_readiness_score") or smc.get("execution_readiness_score"),
+        "execution_readiness_min": pre_pump.get("execution_readiness_min"),
+    }
+
+
 def _structure_lines(event: Mapping[str, Any], current_value: Any) -> list[str]:
     choch_tf = _structure_value(event, "first_choch_tf", "first_choch_tf")
     choch_at_raw = _structure_value(event, "first_choch_at", "first_choch_at")
@@ -169,11 +259,30 @@ def _structure_lines(event: Mapping[str, Any], current_value: Any) -> list[str]:
     return lines
 
 
-def _wait_reason(event: Mapping[str, Any], state: str) -> str:
+def _bridge_wait_reason(context: Mapping[str, Any]) -> Optional[str]:
+    blockers = {str(item) for item in context.get("blockers", [])}
+    if "EXECUTION_READINESS_BELOW_MIN" in blockers:
+        score = context.get("execution_readiness_score")
+        minimum = context.get("execution_readiness_min")
+        if score is not None and minimum is not None:
+            return f"Struktur terbentuk; execution readiness {score}/{minimum}, belum memenuhi minimum."
+        return "Struktur terbentuk; execution readiness belum memenuhi minimum."
+    if any(item.startswith("ROOM_") for item in blockers) or context.get("room_pct") == 0:
+        return "Struktur terbentuk, tetapi room ke resistance belum cukup untuk entry baru."
+    if "FRESH_SETUP_BULLISH_CHOCH_BOS_REQUIRED" in blockers:
+        return "Menunggu fresh CHoCH→BOS pada setup 15M."
+    return None
+
+
+def _wait_reason(event: Mapping[str, Any], state: str, bridge: Mapping[str, Any] | None = None) -> str:
     for key in ("telegram_wait_reason", "wait_reason_human", "presentation_reason"):
         value = event.get(key)
         if value not in (None, ""):
             return str(value)
+    if bridge:
+        bridged = _bridge_wait_reason(bridge)
+        if bridged:
+            return bridged
     if state == "V4_ARMED":
         return "Menunggu konfirmasi akhir / retest / acceptance."
     if state == "V4_WATCH":
@@ -197,6 +306,23 @@ def format_monitoring_context(
     strategy = _candidate_value(event, "strategy", "strategy_family", "candidate_strategy")
     profile = _candidate_value(event, "rise_profile", "profile", "candidate_profile")
     move_pct = _move_pct(observation.get("checkpoint_price"), observation.get("last_price"))
+
+    bridge = _bridge_context(event, observation, current_at)
+    rendered_event = dict(event)
+    tf = bridge.get("timeframe") if bridge else None
+    choch = bridge.get("choch") if isinstance(bridge.get("choch"), Mapping) else {}
+    bos = bridge.get("bos") if isinstance(bridge.get("bos"), Mapping) else {}
+    if tf and choch and bos:
+        rendered_event.setdefault("first_choch_tf", tf)
+        rendered_event.setdefault("first_choch_at", choch.get("event_at"))
+        rendered_event.setdefault("first_bos_tf", tf)
+        rendered_event.setdefault("first_bos_at", bos.get("event_at"))
+        if structure_text == "BELUM MATANG":
+            structure_text = f"CHOCH→BOS {str(tf).upper()} TERKONFIRMASI"
+    if bridge.get("room_pct") is not None:
+        room = bridge.get("room_pct")
+    if bridge.get("support_valid") is not None:
+        support_valid = bool(bridge.get("support_valid"))
 
     lines = [
         "🚀 PEMANTAUAN AWAL",
@@ -226,7 +352,7 @@ def format_monitoring_context(
     lines.extend([
         "",
         "Struktur:",
-        *_structure_lines(event, current_at),
+        *_structure_lines(rendered_event, current_at),
         "",
         f"HM score awal: {hm_score:.1f}/100",
         f"Struktur     : {structure_text}",
@@ -234,7 +360,7 @@ def format_monitoring_context(
         f"Support      : {'VALID' if support_valid else 'BELUM VALID'}",
         "",
         "Signal entry: BELUM",
-        f"Menunggu: {_wait_reason(event, state)}",
+        f"Menunggu: {_wait_reason(rendered_event, state, bridge)}",
         "",
         "⚠️ Pemantauan, bukan signal entry.",
     ])
@@ -242,6 +368,7 @@ def format_monitoring_context(
 
 
 __all__ = [
+    "DISCOVERY_CONTEXT_BRIDGE",
     "PRESENTATION_CONTRACT",
     "PRESENTATION_VERSION",
     "format_monitoring_context",
