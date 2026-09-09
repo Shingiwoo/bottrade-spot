@@ -184,7 +184,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Export Spot V4 simulation-only research signal feed")
     parser.add_argument("--paper-state", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--summary-out", default="", type=Path)
+    parser.add_argument("--summary-out", default=None, type=Path)
     args = parser.parse_args()
 
     payload = _load_json(args.paper_state)
@@ -193,7 +193,7 @@ def main() -> int:
     report = build_feed(payload)
 
     _atomic_json(args.output, report["rows"])
-    if str(args.summary_out):
+    if args.summary_out is not None:
         _atomic_json(args.summary_out, report)
 
     print(MODEL)
