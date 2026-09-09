@@ -1,0 +1,60 @@
+name: Signal Planes V1 Docs Autosync Once
+
+on:
+  push:
+    branches:
+      - "feat/spot-v4-signal-planes-v1"
+    paths:
+      - ".github/workflows/signal-planes-doc-autosync-once.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-required-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/spot-v4-signal-planes-v1
+          fetch-depth: 0
+
+      - name: Append canonical signal-plane notes once
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          marker = "SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09"
+          blocks = {
+              "CHANGELOG.md": f'''\n\n## 2026-09-09 — Spot V4 Signal Planes V1\n\n<!-- {marker} -->\n\n**Status: SOURCE CONTRACT / NO RUNTIME ACTIVATION**\n\n- Added a simulation-only research signal feed contract alongside the existing canonical READY feed.\n- Research rows use an explicit pre-execution whitelist and do not export paper outcomes such as MFE, MAE, terminal reason, or highest TP hit.\n- Canonical `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` schema `1.2.0` and `ready_feed.json` remain unchanged.\n- Demo and Testnet are downstream SANDBOX providers; producer output never grants final exchange execution permission.\n- `EXECUTION_EFFECT=NONE`, `READY_POLICY_CHANGE=NO`, `BINANCE_ORDER_ACTIVATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.\n''',
+              "README.md": f'''\n\n## Spot V4 signal planes\n\n<!-- {marker} -->\n\nSpot V4 now defines separate producer contracts for research evidence and canonical READY output. `scripts/spot_v4_research_signal_feed_v1.py` exports research signals as `SIMULATE`-only with `execution_effect=NONE`; it never exports post-entry paper outcomes. The existing canonical READY adapter/model/schema/path remain unchanged for backward compatibility with Bottrade-execute. See `docs/SPOT_V4_SIGNAL_PLANES_V1.md`.\n''',
+              "RELEASE_MANIFEST.md": f'''\n\n## Spot V4 Signal Planes V1 — source contract\n\n<!-- {marker} -->\n\n- Research adapter: `scripts/spot_v4_research_signal_feed_v1.py`\n- Research model/schema: `SPOT_V4_RESEARCH_SIGNAL_FEED_V1` / `1.0.0`\n- Research eligibility: `SIMULATE` only; `execution_effect=NONE`\n- Canonical READY adapter: unchanged `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` / `1.2.0`\n- Runtime activation: NO\n- Binance order activation: NO\n- Live: HARD BLOCKED\n- Futures: unchanged\n''',
+              "docs/ARCHITECTURE.md": f'''\n\n## Signal-plane boundary — V1\n\n<!-- {marker} -->\n\n```text\nBOTTRADE-SPOT\n  Signal Plan\n    ├─ RESEARCH SIGNAL  -> SIMULATE only\n    └─ CANONICAL READY  -> existing execution intake contract\n\nBOTTRADE-EXECUTE\n  policy/routing owner\n    ├─ SIMULATE\n    └─ SANDBOX -> BINANCE_DEMO | BINANCE_TESTNET\n\nLIVE -> HARD BLOCK\n```\n\nThe producer owns signal geometry and eligibility; it does not own final execution permission. Research evidence cannot authorize sandbox or live exchange mutation. Canonical READY compatibility is preserved.\n''',
+              "docs/SPOT_V4_0_0_UPGRADE_PLAN.md": f'''\n\n## Signal Planes V1 compatibility note\n\n<!-- {marker} -->\n\nThe Signal Planes V1 source contract is additive. It introduces a separate research feed for simulation-only downstream evaluation while preserving the current canonical READY adapter (`SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1`, schema `1.2.0`) and its runtime artifact path. No strategy threshold, READY policy, paper lifecycle, Binance order activation, or Live/Futures behavior is changed by this step. Exact-SHA runtime validation remains required before any research-feed activation.\n''',
+          }
+
+          changed = []
+          for filename, block in blocks.items():
+              path = Path(filename)
+              text = path.read_text(encoding="utf-8")
+              if marker in text:
+                  continue
+              path.write_text(text.rstrip() + block + "\n", encoding="utf-8")
+              changed.append(filename)
+          print("DOCS_CHANGED=" + ",".join(changed))
+          PY
+
+      - name: Commit synchronized docs if needed
+        run: |
+          if git diff --quiet -- CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md; then
+            echo "DOC_SYNC_NOOP=YES"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md
+          git commit -m "docs(spot): sync signal planes v1 canonical documentation"
+          git push origin HEAD:feat/spot-v4-signal-planes-v1
