@@ -527,3 +527,16 @@
 ## Documentation rule from this point forward
 
 Any material Spot PR changing scanner selection, WATCH/ARMED/READY eligibility, generation/rearm semantics, risk, room, TP/SL, lifecycle, Telegram presentation, runtime topology, cutovers, or promotion state must update `CHANGELOG.md`, evaluate/update `README.md` and `RELEASE_MANIFEST.md`, and synchronize the affected domain documentation in the same branch/PR before deployment. See `docs/DOCUMENTATION_SYNC_POLICY.md`.
+
+## 2026-09-09 — Spot V4 Signal Planes V1
+
+<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+
+**Status: SOURCE CONTRACT / NO RUNTIME ACTIVATION**
+
+- Added a simulation-only research signal feed contract alongside the existing canonical READY feed.
+- Research rows use an explicit pre-execution whitelist and do not export paper outcomes such as MFE, MAE, terminal reason, or highest TP hit.
+- Canonical `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` schema `1.2.0` and `ready_feed.json` remain unchanged.
+- Demo and Testnet are downstream SANDBOX providers; producer output never grants final exchange execution permission.
+- `EXECUTION_EFFECT=NONE`, `READY_POLICY_CHANGE=NO`, `BINANCE_ORDER_ACTIVATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
+

@@ -255,3 +255,17 @@ Fair-admission and Promotion Bottleneck V3 research artifacts belong under `/mnt
 Every material Spot repair or feature must update `CHANGELOG.md`, evaluate/update `README.md` and this release manifest, and synchronize all affected domain documentation in the same branch/PR before deployment.
 
 See [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md).
+
+## Spot V4 Signal Planes V1 — source contract
+
+<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+
+- Research adapter: `scripts/spot_v4_research_signal_feed_v1.py`
+- Research model/schema: `SPOT_V4_RESEARCH_SIGNAL_FEED_V1` / `1.0.0`
+- Research eligibility: `SIMULATE` only; `execution_effect=NONE`
+- Canonical READY adapter: unchanged `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` / `1.2.0`
+- Runtime activation: NO
+- Binance order activation: NO
+- Live: HARD BLOCKED
+- Futures: unchanged
+

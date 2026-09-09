@@ -313,3 +313,10 @@ Current Spot paths:
 ```
 
 Read [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md) before deploy, cleanup, extraction, or backup work.
+
+## Spot V4 signal planes
+
+<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+
+Spot V4 now defines separate producer contracts for research evidence and canonical READY output. `scripts/spot_v4_research_signal_feed_v1.py` exports research signals as `SIMULATE`-only with `execution_effect=NONE`; it never exports post-entry paper outcomes. The existing canonical READY adapter/model/schema/path remain unchanged for backward compatibility with Bottrade-execute. See `docs/SPOT_V4_SIGNAL_PLANES_V1.md`.
+

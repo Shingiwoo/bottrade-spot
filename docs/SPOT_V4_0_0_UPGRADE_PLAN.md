@@ -473,3 +473,10 @@ BLOCK_LIVE_ORDER=true
 Every future material strategy/rearm/target/lifecycle/version/scheduler change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, and affected domain docs in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+
+## Signal Planes V1 compatibility note
+
+<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
+
+The Signal Planes V1 source contract is additive. It introduces a separate research feed for simulation-only downstream evaluation while preserving the current canonical READY adapter (`SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1`, schema `1.2.0`) and its runtime artifact path. No strategy threshold, READY policy, paper lifecycle, Binance order activation, or Live/Futures behavior is changed by this step. Exact-SHA runtime validation remains required before any research-feed activation.
+
