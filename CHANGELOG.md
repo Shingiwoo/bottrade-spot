@@ -423,3 +423,15 @@
 - Added separate blocked-plan and blocked-R:R artifacts.
 - Preserved the legacy combined blocked artifact.
 - Kept all v3.3.18 trading behavior unchanged.
+
+## 2026-09-11 — Stable Research Settlement Feed V1
+
+**Status: PRODUCER-OWNED POST-ENTRY CONTRACT / NO ORDER AUTHORITY**
+
+- Added `SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1`, separate from causal pre-entry Research Feed V2.
+- BS alone joins immutable P4F identity to `paper/settlements` and publishes finalized/scored/resolved post-cutover evidence.
+- Published identity remains `source_signal_id` + `generation_id`; frozen-source fingerprint mismatch fails closed.
+- `TP1_FIRST` maps to `TP1_PLUS` with canonical TP1 reference R; `STOP_FIRST` maps to `STOP_BEFORE_TP1` at `-1R`.
+- Stable path: `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json`.
+- The outcome publisher must not mutate `SPOT_V4_RESEARCH_SIGNAL_FEED_V2`.
+- `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `STRATEGY_CHANGE=NO`, `READY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
