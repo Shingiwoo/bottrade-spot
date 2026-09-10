@@ -21,7 +21,8 @@ MODEL = "SPOT_V4_CAUSAL_PROVENANCE_GATE_V1"
 SCHEMA_VERSION = "1.0.0"
 ARBITRATOR_MODEL = "SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1"
 PROVENANCE_MODEL = "SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1"
-PROVENANCE_SCHEMA = "1.0.0"
+PROVENANCE_SCHEMA = "1.1.0"
+PROVENANCE_SCHEMAS = frozenset({"1.0.0", "1.1.0"})
 EXECUTION_EFFECT = "NONE"
 
 SAFETY_FLAGS = (
@@ -130,7 +131,8 @@ def validate_provenance(
 
     if provenance.get("model") != PROVENANCE_MODEL:
         errors.append("PROVENANCE_MODEL_MISMATCH")
-    if provenance.get("schema_version") != PROVENANCE_SCHEMA:
+    provenance_schema = str(provenance.get("schema_version") or "")
+    if provenance_schema not in PROVENANCE_SCHEMAS:
         errors.append("PROVENANCE_SCHEMA_MISMATCH")
     if provenance.get("execution_effect") != "NONE":
         errors.append("PROVENANCE_EXECUTION_EFFECT_UNSAFE")
@@ -396,6 +398,7 @@ def run_gate(arbitrator: Mapping[str, Any], *, signal_dir: Path, observed_at: An
         "native_provenance_audit": audit,
         "contract": {
             "required_causal_fields": list(REQUIRED_CAUSAL_FIELDS),
+            "accepted_provenance_schemas": sorted(PROVENANCE_SCHEMAS),
             "required_order": "CHOCH < BOS <= ENTRY_TRIGGER <= PROVENANCE_DECISION <= GATE_OBSERVATION",
             "detection_identity_required": True,
             "outcome_fields_forbidden_inside_provenance": sorted(FORBIDDEN_OUTCOME_FIELDS),
