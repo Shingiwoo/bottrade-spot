@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-09-10 — P3 Causal Provenance Gate + Native Trigger Timestamp V1.1
+
+**Status: DEPLOYED RESEARCH/OBSERVABILITY REPAIR — FORWARD ACCEPTANCE PENDING**
+
+- Added `SPOT_V4_CAUSAL_PROVENANCE_GATE_V1` between P2 Strategy Arbitrator and P4 15M/1H Entry Timing + Entry Planner.
+- Live audit found 85 paper signals, 19 native structure-provenance payloads, 13 indexable by detection ID, and all 13 legacy rows missing `entry_trigger_at`; Macro Scalp legacy rows also lacked `entry_trigger_type`.
+- Upgraded `SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1` to schema `1.1.0` so `entry_trigger_at` is frozen from an explicit timestamp or the existing causal caller trigger/acceptance boundary. The source is recorded in `entry_trigger_at_source`; no future candle or outcome reconstruction is used.
+- Added Macro fallback trigger type `DECISION_TIME_CAUSAL_GEOMETRY_READY`; Continuation retains its explicit trigger type.
+- P3 accepts source schemas `1.0.0` and `1.1.0`, but both must provide the same nine causal fields and satisfy `CHOCH < BOS <= ENTRY_TRIGGER <= PROVENANCE_DECISION <= GATE_OBSERVATION`.
+- Existing frozen paper signals were not backfilled and remain immutable; legacy incomplete rows continue to fail closed.
+- Exact source/runtime parity passed: serializer blob `946436bb75b9ea80a6f6bef6605d122d3ac32d50`, gate blob `3f3d50fb7b2d1bb48f545e1f0744012332b09531`.
+- Validation passed with 21 targeted causal assertions plus 14 existing/integration direct tests using the runtime dependency environment; post-deploy multi-strategy cycle completed `status=0/SUCCESS`, `error_count=0`.
+- P3 observer is installed exactly once at five-minute cadence with `flock`, downstream of P2.
+- `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, `PRODUCTION_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `SELECTION_USES_OUTCOME=NO`, `HISTORICAL_STRUCTURE_RECONSTRUCTION=NO`.
+- P3 remains incomplete until a naturally produced forward schema-1.1 sample passes; P4 has no production authority and P9 Partial PROD Cutover remains HOLD.
+
 ## 2026-09-10 — Strategy Matrix Promotion Registry + Arbitrator V1
 
 **Status: DEPLOYED RESEARCH OBSERVER — NO READY / EXECUTION AUTHORITY**
@@ -80,7 +96,7 @@
 - Added pre-READY closed-candle quality features on 5M/15M/1H/4H, same-generation blocker-transition evidence, and explicit no-hindsight provenance.
 - Added transparent single-flag and pair-conjunction audits that report direction failures rejected versus winner false rejections; candidate rules remain research-only and prefer `winner_false_rejected=0`.
 - Historical order-book/trade-flow/microstructure evidence is not reconstructed when exact data is unavailable.
-- Added regression coverage for frozen cohort integrity, closed-candle cutoff, EMA/volume/HL primitives, GENIUS-like blocker clearing, fresh-structure differentiation, feature counts, and candidate-rule winner preservation.
+- Added regression coverage for frozen cohort integrity, closed-candle cutoff, EMA/volume/HL primitives, GENIUS-like blocker clearing, fresh-structure differentiation, feature counts, candidate-rule winner preservation.
 - Added domain documentation in `docs/SPOT_V4_READY_DIRECTION_QUALITY_FORENSIC_V1.md`.
 - `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
 
@@ -117,7 +133,7 @@
 - Added point-in-time same-generation stop analysis: select the latest mature generation before frozen RC1 READY, then the latest mature support geometry from that same generation that already existed before READY.
 - Added compressed-stop detection for LONG continuation setups whose frozen invalidation sits above the generation breakout/reclaim floor or remains materially tighter than same-generation support while not protecting below the higher-low structure.
 - Replacement invalidation is fail-closed and can only use `min(baseline_invalid, same_generation_support_invalid)`; no synthetic hindsight stop is created when point-in-time support is unavailable.
-- Preserves frozen RC1 entry and canonical TP1 for ordered replay and enforces the most conservative existing Main-mode risk cap; no risk threshold is relaxed.
+- Preserves frozen RC1 entry and baseline canonical TP1 for ordered replay and enforces the most conservative existing Main-mode risk cap; no risk threshold is relaxed.
 - Added structural lifecycle separation so `STOP_FIRST -> original TP1 later` is no longer assumed to mean one defect: compressed-stop repairs can become `TIGHT_EXECUTION_REPAIR_CONFIRMED`, while an already-structural stop followed by a fresh mature post-stop generation becomes `VALID_STRUCTURAL_STOP_THEN_REARM`.
 - Post-stop generation evidence requires a confirmed higher-low before the new trigger; hindsight lifecycle labels remain diagnostic only and are never READY inputs.
 - Added targeted regression coverage for SNDK-like compressed stops, ROBO-like already-anchored stops, support provenance, risk fail-closed behavior, post-stop generation maturity, and lifecycle classification.
@@ -132,7 +148,7 @@
 - Requires higher-low evidence to be confirmed before the generation trigger and again before any lower-timeframe fast candidate can qualify.
 - Reuses bounded `FAST_1M_HOLD4_W15` and `FAST_3M_HOLD4_W30` timing primitives, then selects the earliest qualified candidate across all mature generations by timestamp only; future TP/SL outcome is never a selection input.
 - Preserves existing room, support/invalidation, risk cap, SMC direction, volume confirmation and anti-chase semantics; no global safety relaxation is introduced.
-- Preserves RC1 `TP1_FIRST` rows as hard regression controls: any takeover that becomes `STOP_FIRST` rejects the candidate policy for successor design.
+- Preserves RC1 `TP1_FIRST` rows as hard regression controls: any fast policy that takes over an RC1 `TP1_FIRST` and replays as `STOP_FIRST` rejects the candidate policy for successor design.
 - Keeps wrong-direction rejection separate from fast timing; historical outcome labels remain inadmissible READY inputs.
 - Historical Market Intelligence order-book/CVD/trade-flow evidence is still not reconstructed from OHLCV.
 - Parent RC2 V1 validation supplied on VPS: documentation PASS, targeted `38 passed`, full regression `747 passed`, replay frame errors `0`; V2 requires its own exact-SHA validation before any promotion decision.
