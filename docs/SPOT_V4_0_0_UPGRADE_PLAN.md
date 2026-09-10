@@ -23,10 +23,11 @@ READY_DIRECTION_QUALITY_V1      = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1   = HOLD
 FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
+COUNTER_BTC_EXPANSION_OVERLAY_V1= ACTIVE SHADOW / RESEARCH CANDIDATE / NOT DEPLOYED
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
-The active V4 generation-scoped correction remains the PAPER decision owner. Telegram Monitoring Context V5 is a presentation successor only and does not change that strategy ownership.
+The active V4 generation-scoped correction remains the PAPER decision owner. Telegram Monitoring Context V5 is a presentation successor only and does not change that strategy ownership. Counter-BTC is research-only market context and does not own READY, Rise Profile or Entry Planner decisions.
 
 Current operational truth is synchronized in:
 
@@ -34,6 +35,7 @@ Current operational truth is synchronized in:
 - `../RELEASE_MANIFEST.md`
 - `ARCHITECTURE.md`
 - `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
 
 ## Source-of-truth and version-evolution rule
@@ -54,17 +56,7 @@ Negative research results remain constraints; they are not reasons to tune thres
 
 ## P0 — Active generation-scoped rearm architecture
 
-Current PAPER semantics retain:
-
-- stable `lineage_id`;
-- stable `generation_id`;
-- independent `plan_snapshot_id`;
-- blockers scoped to one generation;
-- fresh-generation rearm;
-- fresh base/higher-low continuation acceptance;
-- EMA13 hold where required;
-- fresh room recomputation preserving the 4% minimum;
-- current risk/stop, SMC, freshness, CVD and anti-chase validation.
+Current PAPER semantics retain stable lineage/generation/plan identity, generation-scoped blockers, fresh-generation rearm, fresh base/higher-low continuation acceptance, EMA13 hold where required, fresh room recomputation preserving the 4% minimum, and current risk/stop, SMC, freshness, CVD and anti-chase validation.
 
 ```text
 GENERATION_SCOPED_BLOCKER_OWNERSHIP = ACTIVE PAPER
@@ -86,57 +78,9 @@ STRICT_FIREWALL       = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
 RUNTIME_PATCH         = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
 ```
 
-### Problem addressed
+V5 adds immutable detection time/price, latest observation/time, opportunity age, optional setup context and causal structure rendering while preserving canonical READY semantics.
 
-`PEMANTAUAN AWAL` already displayed detection price, latest price and move, but did not explicitly show when the detection price was recorded. That made it difficult to distinguish early discovery from delayed Telegram delivery or later observation.
-
-The prior presentation also lacked compact opportunity age and causal structure timestamps in the user-facing monitoring topic.
-
-### V5 repair
-
-V5 adds, presentation-only:
-
-```text
-DETECTION
-  checkpoint_price
-  first_discovered_at / checkpoint_at
-
-CURRENT
-  last_price
-  last_forward_return_pct
-  last_observed_at
-  opportunity age
-
-SETUP CONTEXT
-  presentation lifecycle
-  lane / strategy / profile when present
-  CHoCH/BOS/trigger TF + time when present
-  human-readable waiting reason
-```
-
-Missing structure provenance is explicitly rendered:
-
-```text
-Struktur causal: BELUM TERSEDIA
-```
-
-The presentation layer is not allowed to infer CHoCH/BOS from a generic structure score.
-
-### READY preservation
-
-`🔥 SIAP ENTRY` continues through the existing canonical READY formatter. V5 does not change:
-
-- READY eligibility;
-- entry zone;
-- invalidation/SL;
-- TP ladder;
-- risk;
-- R:R;
-- trigger ownership;
-- paper lifecycle;
-- settlement.
-
-### Safety declaration
+Safety declaration:
 
 ```text
 STRATEGY_CHANGE         = NO
@@ -150,22 +94,9 @@ PAPER_SETTLEMENT_CHANGE = NO
 LIVE_ORDER_CHANGE       = NO
 ```
 
-### Deployment gate
-
-V5 may be activated only after:
-
-1. targeted V5 tests PASS;
-2. existing Telegram regressions PASS;
-3. documentation sync PASS;
-4. exact reviewed Git SHA is frozen;
-5. runtime hash parity PASS;
-6. Telegram presentation probe PASS;
-7. deployment receipt is retained;
-8. strategy cohort remains unchanged.
+V5 may be activated only after targeted tests, existing Telegram regressions, documentation sync, exact-SHA freeze, runtime hash parity, presentation probe and retained receipt all pass.
 
 ## P2 — Entry timing research
-
-Entry-timing research remains separate from V5 presentation:
 
 ```text
 RC1_ENTRY_TIMING_FORENSIC          = ACTIVE SHADOW / RESEARCH
@@ -173,7 +104,7 @@ RC2_FAST_ENTRY_REPLAY_V1           = HOLD
 RC2_MULTI_GENERATION_REPLAY_V2     = HOLD
 ```
 
-Lower-timeframe timing evidence does not become active simply because Telegram now exposes more timing context.
+Lower-timeframe timing evidence does not become active simply because Telegram exposes more timing context.
 
 ## P3 — Invalidation / plan geometry research
 
@@ -182,7 +113,7 @@ GENERATION_ANCHORED_INVALIDATION_R1 = HOLD
 FULL_PLAN_RECOMPUTE_R2              = HOLD
 ```
 
-Stop widening or full-plan recomputation is not promoted by V5.
+Stop widening or full-plan recomputation is not promoted by V5 or Counter-BTC research.
 
 ## P4 — Direction / execution taxonomy research
 
@@ -200,8 +131,6 @@ ADMISSION_LATENCY_FORENSIC_V1 = COMPLETE / BOTTLENECK CONFIRMED
 FAIR_ADMISSION_SCHEDULER_V1   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3       = ACTIVE SHADOW / RESEARCH
 ```
-
-The fair-admission scheduler and dynamic-higher-low/final-trigger forensics remain research-only. Telegram monitoring context does not change their promotion state.
 
 ## P6 — Adaptive targets / profit lock
 
@@ -223,7 +152,52 @@ BOTTRADE-EXECUTE
 LIVE -> HARD BLOCK
 ```
 
-V5 is only a producer-side monitoring presentation improvement. It does not grant Demo/Testnet/Live permission.
+## P8 — Counter-BTC market/regime overlay research
+
+`SPOT_V4_COUNTER_BTC_EXPANSION_OVERLAY_SHADOW_V1` tests whether Spot can preserve a second LONG opportunity source during strict BTC-down conditions without replacing existing profile/strategy/entry ownership.
+
+Correct placement:
+
+```text
+Early Detection
+  -> exact Macro Context
+  -> Strategy Matrix
+  -> Rise Profile V1/V2/V3
+  -> COUNTER_BTC_EXPANSION market overlay
+  -> Entry Planner
+  -> RESEARCH SIGNAL / SIMULATE only
+```
+
+The overlay may label `ACTIVE_COUNTER_BTC_LEADER` or `BTC_PULLBACK_CONTINUATION`, but must preserve `primary_profile`, Strategy Matrix cell and Entry Planner entry-policy ownership.
+
+The current same-cohort forensic replay uses `lanes.FILTERED_EARLY_ENTRY.eligible=true` as the exact denominator: 37 eligible, 13 strict BTC-down, 10 terminal, 4 terminal MFE >=4%. The current overlay hypothesis selects those four terminal >=4% rows and no <4% terminal rows, but this is **in-sample forensic evidence**, not validated WR. None of the selected terminal rows reached >=8%.
+
+Activation state remains:
+
+```text
+SOURCE_IMPLEMENTED          = YES
+PROSPECTIVE_RUNTIME_ACTIVE  = NO
+FORWARD_WATERMARK_CREATED   = NO
+HISTORICAL_BACKFILL         = NO
+CANONICAL_READY_MUTATION    = NO
+PRIMARY_PROFILE_MUTATION    = NO
+STRATEGY_MUTATION           = NO
+EXECUTION_EFFECT            = NONE
+```
+
+Before forward activation:
+
+1. targeted overlay tests PASS;
+2. documentation sync PASS;
+3. exact reviewed SHA is frozen;
+4. activation watermark is created at activation time;
+5. only post-watermark eligible detections are registered;
+6. registrations preserve exact source Rise Profile and Strategy Matrix state and contain no outcome fields;
+7. exact Macro Context uses event-time-safe `detection_id` joins;
+8. no existing Rise Profile cohort is reset or backfilled;
+9. operational activation receipt is retained.
+
+Only independent forward evidence may later justify connecting this overlay to canonical paper signal production or exit-policy research.
 
 ## Current PAPER acceptance discipline
 
@@ -231,7 +205,7 @@ V5 is only a producer-side monitoring presentation improvement. It does not gran
 2. diagnose the exact defect;
 3. preserve correct behavior as explicit controls;
 4. reject non-discriminative rules;
-5. keep presentation, admission, direction, timing and exit research separate;
+5. keep presentation, admission, direction, timing, regime and exit research separate;
 6. require point-in-time evidence for successor decision rules;
 7. run targeted/full regression as appropriate;
 8. update mandatory documentation in the same branch;
@@ -260,6 +234,6 @@ SEMANTIC_ERROR   = 0
 
 ## Documentation rule
 
-Every material strategy/rearm/target/lifecycle/version/presentation/scheduler change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
+Every material strategy/rearm/target/lifecycle/version/presentation/scheduler/research-contract change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
