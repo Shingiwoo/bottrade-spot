@@ -23,6 +23,7 @@ READY_DIRECTION_QUALITY_V1      = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1   = HOLD
 FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
+MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -35,6 +36,28 @@ Current operational truth is synchronized in:
 - `ARCHITECTURE.md`
 - `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
+
+## Strategy Matrix partial-promotion program — P1 through P9
+
+This is a distinct gated program inside the wider V4 upgrade plan. Its P-numbers do not replace the historical section numbering below.
+
+```text
+P1 Promotion Registry                    = PASS
+P2 Strategy Arbitrator                   = PASS / LOGIC + RUNTIME
+P2.1 Git ↔ runtime parity                = PASS
+P2.2 autonomous observer                 = PASS
+P2.3 deployment receipt                  = PASS
+P2.4 PR / merge main                     = IN REVIEW
+P3 Causal Provenance Gate                = NEXT
+P4 15M/1H Entry Timing + Entry Planner   = PENDING
+P5 Rise Profile mapping                  = PENDING
+P6 Final Qualification                   = PENDING
+P7 Profile-Specific Exit                 = PENDING
+P8 Paired PROD Shadow                    = PENDING
+P9 Partial PROD Cutover                  = HOLD / REQUIRES EXPLICIT ACCEPTANCE
+```
+
+P1/P2 are intentionally limited to research routing metadata. `PROMOTION_CANDIDATE` does not mean canonical READY. The current arbitrator remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, and fails closed on lane/family/unknown-cell conflicts. P3 must verify causal provenance before any route can enter P4 timing/planning research; P4–P8 must remain non-canonical until their evidence gates pass. P9 is not automatic and requires a separate explicit controlled cutover decision.
 
 ## Source-of-truth and version-evolution rule
 

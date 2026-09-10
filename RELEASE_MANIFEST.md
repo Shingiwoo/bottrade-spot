@@ -26,6 +26,43 @@ BLOCK_LIVE_ORDER=true
 SPOT_V4_PAPER_OWNER=true
 ```
 
+## Strategy Matrix Promotion Registry + Arbitrator V1
+
+**Status: DEPLOYED RESEARCH OBSERVER / NO CANONICAL READY AUTHORITY**
+
+The Strategy Matrix partial-promotion program has completed P1/P2 as a research-only layer:
+
+```text
+P1 Promotion Registry       = PASS
+P2 Strategy Arbitrator      = PASS
+P2.1 Git ↔ runtime parity   = PASS
+P2.2 autonomous observer    = PASS
+P2.3 deployment receipt     = PASS
+P2.4 PR / merge main        = IN REVIEW
+```
+
+Reviewed promotion-candidate cells are `FAST_MOMENTUM`, `MEDIUM_MOMENTUM`, `MEDIUM_TREND_FOLLOWING`, and `SWING_MOMENTUM`. This status means downstream shadow-review eligibility only. It does not grant READY ownership.
+
+The arbitrator is outcome-blind and fails closed on unknown cells, conflicting strategy families, or the same strategy family appearing in multiple lanes. The natural `TFUELUSDT` acceptance case matched `FAST_MOMENTUM + MEDIUM_MOMENTUM` and produced `LANE_CONFLICT_SHADOW` with no primary owner.
+
+Controlled deployment provenance:
+
+```text
+DEPLOY_SOURCE_HEAD=131967c709657a41097445066b6ca40f6ebb45f9
+OBSERVER_GIT_BLOB=3c6dfd48bd572dabdd86680ef481b2ce0a685bc8
+RUNTIME_SHA256=f89f361f6617e96ada90d2b410b3554c4e0e5882247aac8686ca96b7eefac5f0
+GIT_RUNTIME_BLOB_PARITY=PASS
+AUTONOMOUS_CADENCE=5_MINUTES_WITH_FLOCK
+EXECUTION_EFFECT=NONE
+READY_ALLOWED=false
+PRODUCTION_MUTATION=NO
+STRATEGY_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+P3 Causal Provenance Gate is the next mandatory gate. P4–P8 must remain shadow/qualification stages before any P9 partial production cutover is considered.
+
 ## Presentation successor — V5
 
 **Status: REVIEWED SOURCE / DEPLOY ONLY AFTER TEST + DOC GATES PASS**
@@ -121,18 +158,19 @@ The strategy cohort clock remains `2026-08-13T08:08:14Z` after a presentation-on
 The following remain research/hold and are not promoted by V5:
 
 ```text
-RC1_ENTRY_TIMING_FORENSIC            = ACTIVE SHADOW / RESEARCH
-RC2_FAST_ENTRY_REPLAY_V1             = HOLD
-RC2_MULTI_GENERATION_REPLAY_V2       = HOLD
-GENERATION_ANCHORED_INVALIDATION_R1  = HOLD
-FULL_PLAN_RECOMPUTE_R2               = HOLD
-READY_DIRECTION_QUALITY_V1           = HOLD
-EXECUTION_FAILURE_TAXONOMY_V1        = HOLD
-FAIR_ADMISSION_SCHEDULER_SHADOW_V1   = ACTIVE SHADOW / RESEARCH
-PROMOTION_BOTTLENECK_FORENSIC_V3     = ACTIVE SHADOW / RESEARCH
-DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY  = HOLD / NOT PROMOTED
-FINAL_TRIGGER_THRESHOLD_CHANGE       = HOLD / NOT PROMOTED
-LIVE_ORDER_EXECUTION                 = BLOCKED
+RC1_ENTRY_TIMING_FORENSIC                   = ACTIVE SHADOW / RESEARCH
+RC2_FAST_ENTRY_REPLAY_V1                    = HOLD
+RC2_MULTI_GENERATION_REPLAY_V2              = HOLD
+GENERATION_ANCHORED_INVALIDATION_R1         = HOLD
+FULL_PLAN_RECOMPUTE_R2                      = HOLD
+READY_DIRECTION_QUALITY_V1                  = HOLD
+EXECUTION_FAILURE_TAXONOMY_V1               = HOLD
+FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
+PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
+STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
+FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
+LIVE_ORDER_EXECUTION                        = BLOCKED
 ```
 
 V5 presentation must not be interpreted as promotion of any of those research policies.
