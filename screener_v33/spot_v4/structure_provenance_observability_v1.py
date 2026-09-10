@@ -14,7 +14,7 @@ import json
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "NONE"
 PRODUCTION_MUTATION = False
 STRATEGY_MUTATION = False
@@ -23,6 +23,7 @@ PAPER_EXECUTION_MUTATION = False
 TELEGRAM_MUTATION = False
 LIVE_ORDER_CHANGE = False
 SELECTION_USES_OUTCOME = False
+DECISION_TIME_TRIGGER_TYPE = "DECISION_TIME_CAUSAL_GEOMETRY_READY"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -144,6 +145,7 @@ def build_structure_provenance(
     setup_tf: str,
     entry_trigger_tf: str | None = None,
     entry_trigger_type: str | None = None,
+    entry_trigger_at: Any | None = None,
     secondary_configured_tf: str | None = None,
     secondary_confirmation_confirmed: bool = False,
     secondary_confirmation_type: str | None = None,
@@ -156,7 +158,12 @@ def build_structure_provenance(
 
     `secondary_configured_tf` means the system had a secondary/confidence frame.
     `secondary_confirmation_tf` is populated only when actual confirmation is
-    explicitly supplied.  Configuration alone is never counted as confirmation.
+    explicitly supplied. Configuration alone is never counted as confirmation.
+
+    V1.1 also freezes the entry-trigger timestamp. Current callers already pass
+    `decision_at` at the causal trigger/acceptance boundary. When an explicit
+    `entry_trigger_at` is not supplied, that caller timestamp is retained as the
+    trigger timestamp rather than reconstructed later from candles or outcomes.
     """
     decision = _ts(decision_at)
     if decision is None:
@@ -180,6 +187,25 @@ def build_structure_provenance(
     first_choch = _earliest_event(channels, "bullish_choch")
     first_bos = _earliest_event(channels, "bullish_bos_after_choch")
 
+    trigger_tf = str(entry_trigger_tf or execution_tf).lower() if (entry_trigger_tf or execution_tf) else None
+    trigger_type = str(entry_trigger_type) if entry_trigger_type else (
+        DECISION_TIME_TRIGGER_TYPE if trigger_tf else None
+    )
+    explicit_trigger_at = entry_trigger_at not in (None, "")
+    trigger_at = _ts(entry_trigger_at) if explicit_trigger_at else (decision if trigger_tf else None)
+    trigger_at_source = (
+        "EXPLICIT_ENTRY_TRIGGER_AT"
+        if explicit_trigger_at
+        else ("DECISION_AT_CALLER_TRIGGER_BOUNDARY" if trigger_tf else None)
+    )
+    if explicit_trigger_at and trigger_at is None:
+        errors.append("ENTRY_TRIGGER_TIMESTAMP_INVALID")
+    if trigger_at is not None and trigger_at > decision:
+        errors.append("ENTRY_TRIGGER_AFTER_DECISION")
+    first_bos_at = _ts(first_bos.get("event_at")) if first_bos else None
+    if trigger_at is not None and first_bos_at is not None and trigger_at < first_bos_at:
+        errors.append("ENTRY_TRIGGER_BEFORE_BOS")
+
     secondary_at = _ts(secondary_confirmation_at)
     secondary_tf = None
     if secondary_confirmation_confirmed:
@@ -199,7 +225,9 @@ def build_structure_provenance(
         "first_bos_tf": first_bos.get("timeframe") if first_bos else None,
         "first_bos_at": first_bos.get("event_at") if first_bos else None,
         "first_bos_price": first_bos.get("price") if first_bos else None,
-        "entry_trigger_tf": str(entry_trigger_tf or execution_tf).lower() if (entry_trigger_tf or execution_tf) else None,
+        "entry_trigger_tf": trigger_tf,
+        "entry_trigger_type": trigger_type,
+        "entry_trigger_at": _iso(trigger_at),
     }
     missing = sorted(key for key, value in required.items() if value in (None, ""))
     complete = not missing and not errors
@@ -225,11 +253,11 @@ def build_structure_provenance(
         },
         "channels": channels,
         **required,
+        "entry_trigger_at_source": trigger_at_source,
         "first_choch_level": first_choch.get("level") if first_choch else None,
         "first_choch_event_id": first_choch.get("event_id") if first_choch else None,
         "first_bos_level": first_bos.get("level") if first_bos else None,
         "first_bos_event_id": first_bos.get("event_id") if first_bos else None,
-        "entry_trigger_type": str(entry_trigger_type) if entry_trigger_type else None,
         "secondary_configured_tf": str(secondary_configured_tf).lower() if secondary_configured_tf else None,
         "secondary_confirmation_tf": secondary_tf,
         "secondary_confirmation_type": str(secondary_confirmation_type) if secondary_tf and secondary_confirmation_type else None,
@@ -246,5 +274,7 @@ def build_structure_provenance(
 
 __all__ = [
     "MODEL",
+    "SCHEMA_VERSION",
+    "DECISION_TIME_TRIGGER_TYPE",
     "build_structure_provenance",
 ]
