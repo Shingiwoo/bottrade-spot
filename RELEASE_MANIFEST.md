@@ -26,6 +26,23 @@ BLOCK_LIVE_ORDER=true
 SPOT_V4_PAPER_OWNER=true
 ```
 
+## Durable Research Signal Feed V2
+
+**Status: SOURCE + CANARY READY / NO ORDER AUTHORITY**
+
+```text
+P4F frozen
+  -> SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2
+  -> /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
+  -> BOTTRADE-EXECUTE read-only research intake
+```
+
+The producer contract is owned by BOTTRADE-SPOT. BOTTRADE-EXECUTE must not parse P4F internals, execute BS exporter code, or depend on versioned `/home/coin_screener_v*` paths. The forward cutover remains `2026-09-09T05:52:09.803520Z`.
+
+Canary evidence against current durable P4F produced four post-cutover signals (`MINAUSDT`, `PUMPUSDT`, `KMNOUSDT`, `SAHARAUSDT`), excluded 152 historical P4F rows, and rejected zero rows. `SAHARAUSDT` appeared exactly once. All rows remain `RESEARCH`, `SIMULATE`, `execution_effect=NONE`, and `canonical_execution_eligible=false`.
+
+Future incompatible changes require a new major contract and staged dual-publish migration before BE switches. In-place incompatible mutation of V2 is forbidden.
+
 ## Strategy Matrix Promotion Registry + Arbitrator V1
 
 **Status: DEPLOYED RESEARCH OBSERVER / NO CANONICAL READY AUTHORITY**
@@ -99,8 +116,8 @@ READY_POLICY_CHANGE    = NO
 COHORT_RESET           = NO
 RISK_CHANGE            = NO
 ROOM_CHANGE            = NO
-SMC_CHANGE             = NO
-ANTI_CHASE_CHANGE      = NO
+SMC_CHANGE              = NO
+ANTI_CHASE_CHANGE       = NO
 PAPER_SETTLEMENT_CHANGE= NO
 LIVE_ORDER_CHANGE      = NO
 ```
@@ -198,13 +215,14 @@ SEMANTIC_ERROR   = 0
 
 /mnt/spot/ext                       staging/replay/tmp
 /mnt/spot/backup                    retained rollback/config/audit evidence
+/mnt/spot/research/contracts        persistent producer-owned research contract path
 ```
 
-A Git commit does not mutate the frozen runtime. V5 activation requires exact-SHA deployment and runtime hash verification.
+A Git commit does not mutate the frozen runtime. Activation requires exact-SHA deployment and runtime hash verification.
 
 ## Documentation ownership
 
-Current source-of-truth documents for V5:
+Current source-of-truth documents:
 
 - `README.md`
 - `CHANGELOG.md`
@@ -212,10 +230,11 @@ Current source-of-truth documents for V5:
 - `docs/ARCHITECTURE.md`
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `docs/DOCUMENTATION_SYNC_POLICY.md`
 
 No production deployment is complete until code, tests, documentation, exact SHA and deployment evidence agree.
 
 ## Spot V4 Signal Planes V1
 
-The Signal Planes V1 source contract remains additive and unchanged by V5. Research feed is simulation-only; canonical READY compatibility remains unchanged; Demo/Testnet/Live execution permission stays downstream in Bottrade-execute; Live remains hard-blocked.
+The Signal Planes V1 source contract remains additive. Research V2 remains simulation-only; canonical READY compatibility remains unchanged; Demo/Testnet/Live execution permission stays downstream in Bottrade-execute; Live remains hard-blocked.
