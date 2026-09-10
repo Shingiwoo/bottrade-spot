@@ -23,23 +23,14 @@ READY_DIRECTION_QUALITY_V1      = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1   = HOLD
 FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
-MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER
+CAUSAL_PROVENANCE_GATE_V1       = DEPLOYED / FORWARD ACCEPTANCE PENDING
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
-The active V4 generation-scoped correction remains the PAPER decision owner. Telegram Monitoring Context V5 is a presentation successor only and does not change that strategy ownership.
-
-Current operational truth is synchronized in:
-
-- `../README.md`
-- `../RELEASE_MANIFEST.md`
-- `ARCHITECTURE.md`
-- `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
-- `DOCUMENTATION_SYNC_POLICY.md`
+The active V4 generation-scoped correction remains the PAPER decision owner. P1–P3 research components do not replace canonical READY ownership.
 
 ## Strategy Matrix partial-promotion program — P1 through P9
-
-This is a distinct gated program inside the wider V4 upgrade plan. Its P-numbers do not replace the historical section numbering below.
 
 ```text
 P1 Promotion Registry                    = PASS
@@ -47,9 +38,9 @@ P2 Strategy Arbitrator                   = PASS / LOGIC + RUNTIME
 P2.1 Git ↔ runtime parity                = PASS
 P2.2 autonomous observer                 = PASS
 P2.3 deployment receipt                  = PASS
-P2.4 PR / merge main                     = IN REVIEW
-P3 Causal Provenance Gate                = NEXT
-P4 15M/1H Entry Timing + Entry Planner   = PENDING
+P2.4 PR / merge main                     = PASS — PR #16 / 0cba6211ab3e9d41246b28969078c38db53d5691
+P3 Causal Provenance Gate                = DEPLOYED REPAIR / FORWARD ACCEPTANCE PENDING
+P4 15M/1H Entry Timing + Entry Planner   = BLOCKED FROM PROD AUTHORITY UNTIL P3 PASS
 P5 Rise Profile mapping                  = PENDING
 P6 Final Qualification                   = PENDING
 P7 Profile-Specific Exit                 = PENDING
@@ -57,7 +48,56 @@ P8 Paired PROD Shadow                    = PENDING
 P9 Partial PROD Cutover                  = HOLD / REQUIRES EXPLICIT ACCEPTANCE
 ```
 
-P1/P2 are intentionally limited to research routing metadata. `PROMOTION_CANDIDATE` does not mean canonical READY. The current arbitrator remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, and fails closed on lane/family/unknown-cell conflicts. P3 must verify causal provenance before any route can enter P4 timing/planning research; P4–P8 must remain non-canonical until their evidence gates pass. P9 is not automatic and requires a separate explicit controlled cutover decision.
+P1/P2 remain research routing metadata. `PROMOTION_CANDIDATE` does not mean canonical READY. P3 may only grant P4 shadow eligibility.
+
+## P3 — Causal Provenance Gate
+
+The P3 live audit found an upstream observability defect: old `SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1` rows could be marked complete without `entry_trigger_at`; Macro Scalp rows also lacked an explicit `entry_trigger_type`.
+
+The repair is additive and forward-only:
+
+```text
+PROVENANCE_SCHEMA=1.1.0
+ENTRY_TRIGGER_AT=explicit timestamp OR existing caller trigger/acceptance boundary
+ENTRY_TRIGGER_AT_SOURCE=EXPLICIT_ENTRY_TRIGGER_AT | DECISION_AT_CALLER_TRIGGER_BOUNDARY
+MACRO_FALLBACK_TRIGGER_TYPE=DECISION_TIME_CAUSAL_GEOMETRY_READY
+HISTORICAL_BACKFILL=NO
+```
+
+P3 accepts source schema `1.0.0` and `1.1.0`, but both must satisfy the same native causal contract:
+
+```text
+first_choch_tf / first_choch_at / first_choch_price
+first_bos_tf   / first_bos_at   / first_bos_price
+entry_trigger_tf / entry_trigger_type / entry_trigger_at
+```
+
+Ordering is fail-closed:
+
+```text
+CHOCH < BOS <= ENTRY_TRIGGER <= PROVENANCE_DECISION <= GATE_OBSERVATION
+```
+
+No market-structure reconstruction, future bars, TP/SL outcomes, MFE/MAE, or terminal labels may be used to repair missing provenance.
+
+Validation/deployment checkpoint:
+
+```text
+SERIALIZER_GIT_BLOB=946436bb75b9ea80a6f6bef6605d122d3ac32d50
+GATE_GIT_BLOB=3f3d50fb7b2d1bb48f545e1f0744012332b09531
+GIT_RUNTIME_BLOB_PARITY=PASS
+TARGETED_ASSERTIONS=21_PASS
+EXISTING_AND_INTEGRATION_DIRECT_TESTS=14_PASS
+POST_DEPLOY_SERVICE_CYCLE=PASS
+POST_DEPLOY_PAPER_ERROR_COUNT=0
+P3_SOURCE_INTEGRITY=PASS
+P3_READY_ALLOWED=false
+P3_EXECUTION_EFFECT=NONE
+```
+
+P3 observer runs once every five minutes with `flock`, downstream of P2. Existing frozen signal rows remain immutable. P3 is not complete until a naturally produced forward schema-1.1 row passes the gate.
+
+See `SPOT_V4_CAUSAL_PROVENANCE_GATE_V1.md` and `SPOT_V4_CAUSAL_PROVENANCE_GATE_V1_DEPLOY_20260910.md`.
 
 ## Source-of-truth and version-evolution rule
 
@@ -68,98 +108,31 @@ forensic diagnosis
         ↓
 validated correction
         ↓
-reviewed exact SHA
+reviewed exact source identity
         ↓
 PAPER/runtime change only when promotion criteria are satisfied
 ```
 
 Negative research results remain constraints; they are not reasons to tune thresholds until a desired historical fit appears.
 
-## P0 — Active generation-scoped rearm architecture
+## Active generation-scoped rearm architecture
 
-Current PAPER semantics retain:
-
-- stable `lineage_id`;
-- stable `generation_id`;
-- independent `plan_snapshot_id`;
-- blockers scoped to one generation;
-- fresh-generation rearm;
-- fresh base/higher-low continuation acceptance;
-- EMA13 hold where required;
-- fresh room recomputation preserving the 4% minimum;
-- current risk/stop, SMC, freshness, CVD and anti-chase validation.
+Current PAPER semantics retain stable lineage/generation/plan identities, generation-scoped blockers, fresh-generation rearm, continuation acceptance, EMA13 where required, 4% room minimum, risk/stop, SMC, freshness, CVD and anti-chase validation.
 
 ```text
 GENERATION_SCOPED_BLOCKER_OWNERSHIP = ACTIVE PAPER
 FRESH_GENERATION_REARM              = ACTIVE PAPER
 FRESH_ROOM_RECOMPUTE                = ACTIVE PAPER
 IMMUTABLE_BLOCKER_SNAPSHOT          = ACTIVE PAPER
-STABLE LINEAGE/GENERATION/PLAN IDs  = ACTIVE PAPER
 ```
 
-## P1 — Telegram Monitoring Context V5
+## Telegram Monitoring Context V5
 
-Presentation successor:
+Presentation successor remains separate from P3. It may display native causal fields when present, but must render `Struktur causal: BELUM TERSEDIA` rather than infer missing CHoCH/BOS/trigger evidence.
 
-```text
-PRESENTATION_VERSION  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
-PRESENTATION_CONTRACT = INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
-BASE_PRESENTATION     = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
-STRICT_FIREWALL       = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
-RUNTIME_PATCH         = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
-```
+`🔥 SIAP ENTRY` continues through the existing canonical READY formatter. P3 does not alter Telegram routing or READY geometry.
 
-### Problem addressed
-
-`PEMANTAUAN AWAL` already displayed detection price, latest price and move, but did not explicitly show when the detection price was recorded. That made it difficult to distinguish early discovery from delayed Telegram delivery or later observation.
-
-The prior presentation also lacked compact opportunity age and causal structure timestamps in the user-facing monitoring topic.
-
-### V5 repair
-
-V5 adds, presentation-only:
-
-```text
-DETECTION
-  checkpoint_price
-  first_discovered_at / checkpoint_at
-
-CURRENT
-  last_price
-  last_forward_return_pct
-  last_observed_at
-  opportunity age
-
-SETUP CONTEXT
-  presentation lifecycle
-  lane / strategy / profile when present
-  CHoCH/BOS/trigger TF + time when present
-  human-readable waiting reason
-```
-
-Missing structure provenance is explicitly rendered:
-
-```text
-Struktur causal: BELUM TERSEDIA
-```
-
-The presentation layer is not allowed to infer CHoCH/BOS from a generic structure score.
-
-### READY preservation
-
-`🔥 SIAP ENTRY` continues through the existing canonical READY formatter. V5 does not change:
-
-- READY eligibility;
-- entry zone;
-- invalidation/SL;
-- TP ladder;
-- risk;
-- R:R;
-- trigger ownership;
-- paper lifecycle;
-- settlement.
-
-### Safety declaration
+Safety declaration:
 
 ```text
 STRATEGY_CHANGE         = NO
@@ -173,22 +146,7 @@ PAPER_SETTLEMENT_CHANGE = NO
 LIVE_ORDER_CHANGE       = NO
 ```
 
-### Deployment gate
-
-V5 may be activated only after:
-
-1. targeted V5 tests PASS;
-2. existing Telegram regressions PASS;
-3. documentation sync PASS;
-4. exact reviewed Git SHA is frozen;
-5. runtime hash parity PASS;
-6. Telegram presentation probe PASS;
-7. deployment receipt is retained;
-8. strategy cohort remains unchanged.
-
-## P2 — Entry timing research
-
-Entry-timing research remains separate from V5 presentation:
+## Entry timing research
 
 ```text
 RC1_ENTRY_TIMING_FORENSIC          = ACTIVE SHADOW / RESEARCH
@@ -196,27 +154,23 @@ RC2_FAST_ENTRY_REPLAY_V1           = HOLD
 RC2_MULTI_GENERATION_REPLAY_V2     = HOLD
 ```
 
-Lower-timeframe timing evidence does not become active simply because Telegram now exposes more timing context.
+P4 may consume only P3-passed native provenance. Lower-timeframe timing evidence does not become active solely because provenance plumbing exists.
 
-## P3 — Invalidation / plan geometry research
+## Invalidation / plan geometry research
 
 ```text
 GENERATION_ANCHORED_INVALIDATION_R1 = HOLD
 FULL_PLAN_RECOMPUTE_R2              = HOLD
 ```
 
-Stop widening or full-plan recomputation is not promoted by V5.
-
-## P4 — Direction / execution taxonomy research
+## Direction / execution taxonomy research
 
 ```text
 READY_DIRECTION_QUALITY_V1    = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1 = HOLD
 ```
 
-No candidate direction filter is promoted by V5.
-
-## P5 — Admission / maturation research
+## Admission / maturation research
 
 ```text
 ADMISSION_LATENCY_FORENSIC_V1 = COMPLETE / BOTTLENECK CONFIRMED
@@ -224,16 +178,14 @@ FAIR_ADMISSION_SCHEDULER_V1   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3       = ACTIVE SHADOW / RESEARCH
 ```
 
-The fair-admission scheduler and dynamic-higher-low/final-trigger forensics remain research-only. Telegram monitoring context does not change their promotion state.
-
-## P6 — Adaptive targets / profit lock
+## Adaptive targets / profit lock
 
 ```text
 ADAPTIVE_TARGET_RESEARCH = ACTIVE SHADOW / RESEARCH
 AUTO_EXECUTION_CHANGE    = HOLD / NOT PROMOTED
 ```
 
-## P7 — Signal-plane compatibility
+## Signal-plane compatibility
 
 ```text
 BOTTRADE-SPOT
@@ -246,8 +198,6 @@ BOTTRADE-EXECUTE
 LIVE -> HARD BLOCK
 ```
 
-V5 is only a producer-side monitoring presentation improvement. It does not grant Demo/Testnet/Live permission.
-
 ## Current PAPER acceptance discipline
 
 1. freeze evidence;
@@ -256,11 +206,11 @@ V5 is only a producer-side monitoring presentation improvement. It does not gran
 4. reject non-discriminative rules;
 5. keep presentation, admission, direction, timing and exit research separate;
 6. require point-in-time evidence for successor decision rules;
-7. run targeted/full regression as appropriate;
+7. run targeted/integration regression as appropriate;
 8. update mandatory documentation in the same branch;
-9. freeze the exact reviewed SHA;
-10. deploy only after the relevant gate passes;
-11. retain receipt and rollback evidence.
+9. freeze exact source identity and runtime hash parity;
+10. retain receipt and rollback evidence;
+11. require natural forward acceptance before declaring an evidence gate complete.
 
 ## Live promotion remains HOLD
 
@@ -283,6 +233,6 @@ SEMANTIC_ERROR   = 0
 
 ## Documentation rule
 
-Every material strategy/rearm/target/lifecycle/version/presentation/scheduler change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
+Every material strategy/rearm/target/lifecycle/version/presentation/scheduler/promotion change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
 
-See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+See `DOCUMENTATION_SYNC_POLICY.md`.
