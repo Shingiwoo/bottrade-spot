@@ -53,6 +53,51 @@ Canonical owners:
 | Telegram delivery | V4 presentation adapter |
 | Live Binance orders | NONE |
 
+## Strategy Matrix partial-promotion research path
+
+The Strategy Matrix promotion work is a separate research decision-intelligence path and is not inserted into canonical READY ownership yet:
+
+```text
+V4 discovery / opportunity evidence
+        ↓
+Strategy Matrix Shadow V1
+        ↓
+Promotion Registry V1
+        ↓
+Conservative Strategy Arbitrator V1
+        ↓
+P3 Causal Provenance Gate
+        ↓
+P4 15M/1H Entry Timing + Entry Planner
+        ↓
+P5 Rise Profile mapping
+        ↓
+P6 Final Qualification
+        ↓
+P7 Profile-Specific Exit
+        ↓
+P8 Paired PROD Shadow
+        ↓
+P9 Partial PROD Cutover — only after explicit acceptance
+```
+
+P1/P2 are deployed as a research observer only. Four cells are currently marked `PROMOTION_CANDIDATE` for downstream shadow review: `FAST_MOMENTUM`, `MEDIUM_MOMENTUM`, `MEDIUM_TREND_FOLLOWING`, and `SWING_MOMENTUM`.
+
+The arbitrator does not invent lane precedence. A same-family multi-lane match such as `FAST_MOMENTUM + MEDIUM_MOMENTUM` produces `LANE_CONFLICT_SHADOW`; multiple promotable families produce `STRATEGY_CONFLICT_SHADOW`; unknown cells fail closed. Only one unconflicted promotion-candidate cell may be exposed as a reviewable primary owner, and even then `READY_ALLOWED=false` and `EXECUTION_EFFECT=NONE`.
+
+Current P1/P2 safety boundary:
+
+```text
+PRODUCTION_MUTATION=NO
+STRATEGY_MUTATION=NO
+READY_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+OUTCOME_USED_FOR_ARBITRATION=NO
+```
+
+This research path therefore cannot bypass the existing canonical V4 generation/rearm/READY path. P3 causal provenance and subsequent P4–P8 evidence gates are mandatory before P9 can even be considered.
+
 ## Telegram presentation plane
 
 The presentation plane is downstream of strategy state and upstream only of Telegram delivery. It is not part of qualification.
@@ -234,15 +279,16 @@ Current research does not silently promote new thresholds, fast-entry replacemen
 The following remain separate from active strategy semantics:
 
 ```text
-ENTRY_TIMING_FORENSIC             = ACTIVE SHADOW / RESEARCH
-RC2_FAST_ENTRY_V1                 = HOLD
-RC2_MULTI_GENERATION_V2           = HOLD
-ANCHORED_INVALIDATION_R1          = HOLD
-FULL_PLAN_RECOMPUTE_R2            = HOLD
-READY_DIRECTION_QUALITY_V1        = HOLD
-EXECUTION_FAILURE_TAXONOMY_V1     = HOLD
-FAIR_ADMISSION_SCHEDULER_SHADOW   = ACTIVE SHADOW / RESEARCH
-PROMOTION_BOTTLENECK_FORENSIC_V3  = ACTIVE SHADOW / RESEARCH
+ENTRY_TIMING_FORENSIC                  = ACTIVE SHADOW / RESEARCH
+RC2_FAST_ENTRY_V1                      = HOLD
+RC2_MULTI_GENERATION_V2                = HOLD
+ANCHORED_INVALIDATION_R1               = HOLD
+FULL_PLAN_RECOMPUTE_R2                 = HOLD
+READY_DIRECTION_QUALITY_V1             = HOLD
+EXECUTION_FAILURE_TAXONOMY_V1          = HOLD
+FAIR_ADMISSION_SCHEDULER_SHADOW        = ACTIVE SHADOW / RESEARCH
+PROMOTION_BOTTLENECK_FORENSIC_V3       = ACTIVE SHADOW / RESEARCH
+STRATEGY_MATRIX_PROMOTION_ARBITRATOR   = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 ```
 
 Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
@@ -276,6 +322,8 @@ A presentation deployment requires:
 5. existing READY/safety regressions unchanged;
 6. retained deployment receipt;
 7. post-deploy Telegram presentation probe PASS.
+
+The same exact-SHA/hash-parity/receipt discipline applies to research observers. Research deployment does not grant production ownership.
 
 The strategy cohort remains unchanged for a presentation-only deployment.
 
