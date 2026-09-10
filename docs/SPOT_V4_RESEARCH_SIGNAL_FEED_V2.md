@@ -15,6 +15,17 @@ Discovery / Strategy / Entry Planner
   -> Bottrade-execute read-only research intake
 ```
 
+## Stable runtime boundary
+
+The public producer/consumer boundary is deliberately outside the versioned BS runtime tree:
+
+```text
+/mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
+/mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.summary.json
+```
+
+BE must not depend on `/home/coin_screener_v*`, BS Python module locations, P4F storage paths, or BS service layout. A BS runtime upgrade therefore cannot silently move the consumer contract.
+
 ## Safety invariants
 
 Every row is pre-outcome and SIMULATE-only:
@@ -29,7 +40,7 @@ canonical_execution_eligible=false
 
 The adapter must never publish outcome, highest TP hit, MFE, MAE, future candles, settlement, terminal reason, or other post-entry evidence.
 
-## Stable consumer boundary
+## Contract provenance
 
 Consumers depend only on the V2 envelope, not BS filesystem internals. The feed contains explicit provenance:
 
@@ -55,9 +66,22 @@ P4F rows before this timestamp are historical-only and excluded from this forwar
 
 ## Update-resilience rule
 
-Future BS internal updates may change scanner, strategy implementation, READY internals, P4F storage helpers, or runtime code organization without requiring BE changes, provided the published V2 contract remains compatible.
+Future BS internal updates may change scanner, strategy implementation, READY internals, P4F storage helpers, Python paths, runtime version directories, or service organization without requiring BE changes, provided the published V2 contract remains compatible and the persistent contract path remains live.
 
 Any incompatible contract change requires a new major feed version and a staged consumer compatibility change before publisher cutover. In-place incompatible mutation of V2 is forbidden.
+
+Required rollout order for a future major contract:
+
+```text
+1. BS publishes old + new contract in parallel.
+2. New contract passes producer CI and runtime canary.
+3. BE gains compatibility with the new contract while old remains live.
+4. Consumer switches to new contract.
+5. Observe source-health telemetry.
+6. Retire old contract only after acceptance.
+```
+
+This producer-first / consumer-second sequence prevents a BS deployment from creating a dead interval for BE.
 
 CI must cover:
 
@@ -67,6 +91,7 @@ CI must cover:
 4. dedupe/idempotency.
 5. stable model/schema/provenance fields.
 6. canonical READY and order planes remain untouched.
+7. public contract path remains runtime-version independent.
 
 ## Non-effects
 
