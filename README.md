@@ -157,10 +157,13 @@ READY_DIRECTION_QUALITY_V1           = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1        = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW_V1   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3     = ACTIVE SHADOW / RESEARCH
+COUNTER_BTC_EXPANSION_OVERLAY_V1     = ACTIVE SHADOW / RESEARCH CANDIDATE / NOT DEPLOYED
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY  = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE       = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                 = BLOCKED
 ```
+
+`COUNTER_BTC_EXPANSION_OVERLAY_V1` is a market/regime overlay only. It preserves the existing Strategy Matrix cell, preserves Rise Profile `primary_profile`, and leaves entry selection to Entry Planner. Its two prospective context subtypes are `ACTIVE_COUNTER_BTC_LEADER` and `BTC_PULLBACK_CONTINUATION`. It is restricted to the RESEARCH signal plane and SIMULATE eligibility; it cannot create canonical READY.
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
 
@@ -197,7 +200,21 @@ LIVE -> HARD BLOCK
 
 The producer owns signal geometry/eligibility; final exchange execution permission remains downstream. V5 Telegram presentation does not alter this boundary.
 
-See [`docs/SPOT_V4_SIGNAL_PLANES_V1.md`](docs/SPOT_V4_SIGNAL_PLANES_V1.md).
+Counter-BTC research follows the same boundary:
+
+```text
+existing Strategy Matrix
+        +
+existing Rise Profile primary_profile
+        +
+COUNTER_BTC_EXPANSION market overlay
+        ↓
+existing Entry Planner / causal geometry
+        ↓
+RESEARCH SIGNAL -> SIMULATE only
+```
+
+See [`docs/SPOT_V4_SIGNAL_PLANES_V1.md`](docs/SPOT_V4_SIGNAL_PLANES_V1.md) and [`docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md`](docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md).
 
 ## Runtime / deployment discipline
 
@@ -223,6 +240,8 @@ LIVE_ORDER_CHANGE=NO
 
 Never use a blind `git pull` as the deployment contract. Use the reviewed exact SHA, verify file/runtime hash parity, and retain a deployment receipt.
 
+Counter-BTC overlay source changes do not mutate the frozen runtime. Prospective activation, if later approved, requires its own exact reviewed SHA, immutable activation watermark, forward-only registrations, regression/doc-sync PASS and retained evidence. It must not reset or backfill existing Rise Profile cohorts.
+
 ## Documentation and governance
 
 Current operational references:
@@ -234,5 +253,6 @@ Current operational references:
 - [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
 - [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
+- [`docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md`](docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md)
 
 A material change is complete only when implementation, regression tests, synchronized documentation, exact source SHA and operational deployment evidence agree.
