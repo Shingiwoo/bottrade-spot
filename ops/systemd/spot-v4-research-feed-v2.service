@@ -1,0 +1,36 @@
+[Unit]
+Description=Spot V4 durable research signal feed V2 publisher
+After=local-fs.target
+ConditionPathExists=/mnt/spot/research/publisher/spot_v4_research_signal_feed_v2.py
+ConditionPathExists=/mnt/spot/research/publisher/source.env
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/mnt/spot/research/publisher/source.env
+ExecStart=/usr/bin/python3 /mnt/spot/research/publisher/spot_v4_research_signal_feed_v2.py --frozen-dir ${BS_FROZEN_DIR} --output /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json --summary-out /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.summary.json --cutover-at ${RESEARCH_FORWARD_CUTOVER_AT} --producer-git-sha ${PUBLISHER_GIT_SHA}
+
+NoNewPrivileges=true
+PrivateNetwork=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX
+UMask=0022
+ReadOnlyPaths=/mnt/spot/research/publisher
+ReadWritePaths=/mnt/spot/research/contracts
+
+Nice=10
+CPUQuota=20%
+MemoryMax=128M
+
+[Install]
+# Timer owns scheduling.

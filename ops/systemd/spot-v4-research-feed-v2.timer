@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Spot V4 durable research feed V2 publisher every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:35
+Persistent=false
+RandomizedDelaySec=5
+Unit=spot-v4-research-feed-v2.service
+
+[Install]
+WantedBy=timers.target
