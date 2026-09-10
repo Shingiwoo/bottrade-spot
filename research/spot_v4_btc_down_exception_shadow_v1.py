@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Spot V4 BTC-down exception shadow V1.
+"""Spot V4 Counter-BTC Expansion Profile shadow V1.
 
-Research-only, causal classifier for Spot LONG candidates while BTC 15m and 1h
-returns are both negative. It never mutates canonical READY or execution state.
-Outcome fields are audit-only and must never be used by classify_candidate().
+Research-only, causal profile for Spot LONG candidates while BTC 15m and 1h
+returns are both negative. The objective is opportunity discovery during BTC
+down regimes, not merely defensive filtering.
 
-V1 intentionally uses broad state classification rather than fitted production
-thresholds. Thresholds are hypotheses from a small settled cohort and require
-prospective validation before any promotion.
+The profile separates two causal subtypes:
+- ACTIVE_COUNTER_BTC_LEADER: independent cross-TF relative-strength expansion.
+- BTC_PULLBACK_CONTINUATION: 15m ignition with structural room while broader
+  macro context is not strongly risk-off.
+
+It never mutates canonical READY or execution state. Outcome fields are
+strictly audit-only and must never be used by classify_candidate(). Thresholds
+remain prospective research hypotheses, not production policy.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-MODEL = "SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1"
+MODEL = "SPOT_V4_COUNTER_BTC_EXPANSION_PROFILE_SHADOW_V1"
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,7 @@ class ShadowDecision:
     action: str
     reason: str
     state: str
+    subtype: str | None = None
     canonical_ready_allowed: bool = False
     execution_effect: str = "NONE"
     outcome_used_for_selection: bool = False
@@ -45,6 +51,8 @@ def classify_candidate(row: Mapping[str, Any]) -> ShadowDecision:
     rs4h = _f(row, "rs_4h_vs_btc_pp")
     room1h = _f(row, "distance_prev_1h_high_pct")
     move = _f(row, "move_from_checkpoint_pct")
+    usdt1h = _f(row, "usdt_d_delta_1h_pp")
+    btc_stress = str(row.get("btc_stress_state") or "").upper()
 
     required = (btc15, btc1h, coin1h, rs15, rs1h, rs4h, room1h, move)
     if any(v is None for v in required):
@@ -53,29 +61,51 @@ def classify_candidate(row: Mapping[str, Any]) -> ShadowDecision:
     if not (btc15 < 0.0 and btc1h < 0.0):
         return ShadowDecision("OUT_OF_SCOPE", "BTC_NOT_STRICT_DOWN", "OUT_OF_SCOPE")
 
-    # Obvious weak/no-ignition region from the forensic cohort. Kept shadow-only.
-    if move <= 0.341:
-        return ShadowDecision("BLOCK_SHADOW", "INSUFFICIENT_CHECKPOINT_IGNITION", "WEAK_IGNITION")
+    # Room is a gating dimension before classifying the opportunity subtype.
+    # Keep this conservative and shadow-only; production anti-chase is unchanged.
+    if room1h >= -0.75:
+        return ShadowDecision("WAIT_ROOM", "INSUFFICIENT_STRUCTURAL_ROOM", "ROOM_CONSTRAINED")
 
-    # Positive 15m impulse without current 1h leadership is treated as micro spike.
+    # A negative/flat checkpoint move is not yet an active 15m ignition.
+    if move <= 0.0:
+        return ShadowDecision("WAIT_REQUALIFICATION", "CHECKPOINT_IGNITION_NOT_ACTIVE", "WEAK_IGNITION")
+
     if rs15 > 0.0 and (coin1h <= 0.0 or rs1h <= 0.0):
         return ShadowDecision("BLOCK_SHADOW", "MICRO_SPIKE_WITHOUT_1H_CONFIRMATION", "MICRO_SPIKE")
 
-    # Strong old 4h leadership whose 1h/15m edge has materially collapsed.
     if rs4h >= 1.0 and rs1h < 0.55 and rs15 < 0.20:
         return ShadowDecision("WAIT_REQUALIFICATION", "HTF_LEADER_CURRENT_EDGE_DECAY", "DECAYING_LEADER")
 
-    # Structural ceiling: current cohort winners had materially more room. This is
-    # deliberately WAIT, not a production rejection, until prospective evidence.
-    if room1h >= -0.615:
-        return ShadowDecision("WAIT_ROOM", "NEAR_PREVIOUS_1H_HIGH", "ROOM_CONSTRAINED")
+    # Subtype 1: genuine independent leader while BTC is down.
+    if coin1h >= 0.25 and rs1h >= 0.50 and rs15 >= 0.25:
+        # A very extended checkpoint move under explicit BTC weakness + rising
+        # USDT.D is retained for requalification instead of being chased. This
+        # addresses the causal SQQQ failure without changing production gates.
+        if move >= 2.0 and btc_stress == "WEAK" and usdt1h is not None and usdt1h > 0.0:
+            return ShadowDecision(
+                "WAIT_REQUALIFICATION",
+                "RISK_OFF_LATE_EXTENSION",
+                "LATE_COUNTER_BTC_EXTENSION",
+                "ACTIVE_COUNTER_BTC_LEADER",
+            )
+        return ShadowDecision(
+            "ALLOW_SHADOW",
+            "ACTIVE_COUNTER_BTC_LEADERSHIP",
+            "COUNTER_BTC_EXPANSION",
+            "ACTIVE_COUNTER_BTC_LEADER",
+        )
 
-    # Active cross-TF leadership. 15m remains timing evidence; 1h is confirmation.
-    if coin1h > 0.0 and rs1h >= 0.50 and rs15 >= 0.25:
-        return ShadowDecision("ALLOW_SHADOW", "ACTIVE_COUNTER_BTC_LEADERSHIP", "ACTIVE_COUNTER_BTC_LEADER")
+    # Subtype 2: BTC pullback, but coin has clean 15m ignition and room. This
+    # deliberately permits cases such as AMD that are not strong RS1h leaders.
+    macro_not_riskoff = btc_stress not in {"WEAK", "STRESS"} or (usdt1h is not None and usdt1h <= 0.0)
+    if move >= 0.50 and coin1h > 0.0 and rs15 >= 0.25 and macro_not_riskoff:
+        return ShadowDecision(
+            "ALLOW_SHADOW",
+            "BTC_PULLBACK_WITH_COIN_IGNITION_AND_ROOM",
+            "COUNTER_BTC_EXPANSION",
+            "BTC_PULLBACK_CONTINUATION",
+        )
 
-    # Borderline path: positive 1h coin return and positive RS across all horizons,
-    # but not enough evidence for active-leader state. Preserve for observation.
     if coin1h > 0.0 and rs15 > 0.0 and rs1h > 0.0 and rs4h > 0.0:
         return ShadowDecision("ALLOW_SHADOW_REVIEW", "POSITIVE_MULTI_TF_RELATIVE_STRENGTH", "BORDERLINE_LEADER")
 
@@ -92,6 +122,7 @@ def audit_fixture(row: Mapping[str, Any]) -> dict[str, Any]:
         "decision": decision.action,
         "decision_reason": decision.reason,
         "state": decision.state,
+        "profile_subtype": decision.subtype,
         "canonical_ready_allowed": decision.canonical_ready_allowed,
         "execution_effect": decision.execution_effect,
         "outcome_used_for_selection": decision.outcome_used_for_selection,
