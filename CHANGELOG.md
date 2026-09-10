@@ -2,10 +2,12 @@
 
 ## 2026-09-10 — Durable Research Signal Feed V2
 
-**Status: SOURCE + FORWARD P4F CANARY PASS — NO ORDER AUTHORITY**
+**Status: SOURCE + FORWARD P4F CANARY PASS — AUTONOMOUS PUBLISHER REVIEWED — NO ORDER AUTHORITY**
 
 - Added producer-owned `SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2` from immutable P4F pre-entry snapshots.
 - Added stable `SPOT_V4_RESEARCH_SIGNAL_FEED_V2` publication at `/mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json`, decoupled from versioned BS runtime paths.
+- Added autonomous BS-owned `spot-v4-research-feed-v2.service` + timer and an exact-SHA deployment harness; publisher code/config are staged under `/mnt/spot/research/publisher` so BE never executes BS code.
+- The publisher is network-isolated and order-blind. Its only mutable output is the persistent research contract directory; changing the active BS runtime path is handled through producer-side `source.env` without changing BE.
 - Preserved immutable forward cutover `2026-09-09T05:52:09.803520Z` and deterministic source-signal deduplication.
 - Runtime canary found 4 post-cutover signals (`MINAUSDT`, `PUMPUSDT`, `KMNOUSDT`, `SAHARAUSDT`), excluded 152 historical P4F rows, and rejected 0 rows; SAHARA appeared exactly once.
 - Contract remains causal/pre-outcome and forbids outcome, highest-TP, MFE, MAE, future-candle and settlement leakage.
@@ -79,7 +81,7 @@
 - Added `SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1` after Direction Quality V1 validated cleanly but found no useful pre-READY discriminator beyond one of four direction failures.
 - Freezes the validated Direction Quality V1 discovery contract and exact five zero-winner-false-reject rules, then evaluates newly matured THETA as a true holdout without refitting candidate rules.
 - Adds a fail-closed execution taxonomy for exactly six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus the three mature partial-recovery rows SYN, MITO and SNDKB by exact signal ID.
-- Records pre-READY EMA13 hold timing, entry-improvement diagnostics, baseline entry/SL/TP1/R:R, structure-anchor age, post-stop MFE, and stop-to-original-TP1 delay while making no causal claim.
+- Records pre-READY EMA13 hold timing, entry-improvement diagnostics, baseline entry/SL/TP1, R:R, structure-anchor age, post-stop MFE, and stop-to-original-TP1 delay while making no causal claim.
 - Does not resurrect fast-entry policy, does not promote stop widening/full-plan geometry, does not treat partial recovery as a win, and does not reconstruct unavailable microstructure history.
 - Added regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
 - Added domain documentation in `docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`.
@@ -146,7 +148,7 @@
 - Requires higher-low evidence to be confirmed before the generation trigger and again before any lower-timeframe fast candidate can qualify.
 - Reuses bounded `FAST_1M_HOLD4_W15` and `FAST_3M_HOLD4_W30` timing primitives, then selects the earliest qualified candidate across all mature generations by timestamp only; future TP/SL outcome is never a selection input.
 - Preserves existing room, support/invalidation, risk cap, SMC direction, volume confirmation and anti-chase semantics; no global safety relaxation is introduced.
-- Preserves RC1 `TP1_FIRST` rows as hard regression controls: any takeover that becomes `STOP_FIRST` rejects the candidate policy for successor design.
+- Preserves RC1 `TP1_FIRST` rows as hard regression controls: any fast policy that takes over an RC1 `TP1_FIRST` and replays as `STOP_FIRST` rejects the candidate policy for successor design.
 - Keeps wrong-direction rejection separate from fast timing; historical outcome labels remain inadmissible READY inputs.
 - Historical Market Intelligence order-book/CVD/trade-flow evidence is still not reconstructed from OHLCV.
 - Parent RC2 V1 validation supplied on VPS: documentation PASS, targeted `38 passed`, full regression `747 passed`, replay frame errors `0`; V2 requires its own exact-SHA validation before any promotion decision.
