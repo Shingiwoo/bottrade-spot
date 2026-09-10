@@ -14,6 +14,7 @@ LIVE_TRADING                    = false
 BLOCK_LIVE_ORDER                = true
 STRATEGY_COHORT_CUTOVER         = 2026-08-13T08:08:14Z
 TELEGRAM_PRESENTATION_V5        = REVIEWED SOURCE / DEPLOY AFTER GATES
+RESEARCH_SIGNAL_FEED_V2         = SOURCE + CANARY READY / NO ORDER AUTHORITY
 ENTRY_TIMING_FORENSIC           = ACTIVE SHADOW / RESEARCH
 RC2_FAST_ENTRY_REPLAY_V1        = HOLD
 RC2_MULTI_GENERATION_REPLAY_V2  = HOLD
@@ -35,7 +36,25 @@ Current operational truth is synchronized in:
 - `../RELEASE_MANIFEST.md`
 - `ARCHITECTURE.md`
 - `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
+
+## Durable Research Feed V2 migration
+
+Research publication is a producer-owned BOTTRADE-SPOT responsibility:
+
+```text
+P4F frozen
+  -> SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2
+  -> /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
+  -> BOTTRADE-EXECUTE read-only intake
+```
+
+The public contract path is persistent and intentionally outside versioned `/home/coin_screener_v*` runtime directories. BE must not scan P4F, execute BS exporter code, or depend on internal BS module/layout details.
+
+The forward cutover remains immutable at `2026-09-09T05:52:09.803520Z`. The migration canary found four post-cutover durable signals and excluded 152 historical rows with zero adapter rejection. No order, fill, canonical candidate, or Live/Futures authority is introduced.
+
+For a future incompatible change, BS must dual-publish the old and new major contracts first; BE adds compatibility second; consumer switching occurs only after canary/health acceptance; the old contract retires last. An incompatible in-place V2 change is forbidden.
 
 ## Strategy Matrix partial-promotion program — P1 through P9
 
@@ -246,7 +265,7 @@ BOTTRADE-EXECUTE
 LIVE -> HARD BLOCK
 ```
 
-V5 is only a producer-side monitoring presentation improvement. It does not grant Demo/Testnet/Live permission.
+The stable V2 research contract is the only supported cross-repo research publication boundary. BE consumes it read-only; it does not own producer parsing.
 
 ## Current PAPER acceptance discipline
 
@@ -283,6 +302,6 @@ SEMANTIC_ERROR   = 0
 
 ## Documentation rule
 
-Every material strategy/rearm/target/lifecycle/version/presentation/scheduler change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
+Every material strategy/rearm/target/lifecycle/version/presentation/scheduler/contract change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).

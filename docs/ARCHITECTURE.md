@@ -311,6 +311,24 @@ LIVE -> HARD BLOCK
 
 V5 is a BOTTRADE-SPOT presentation concern and does not grant downstream execution permission.
 
+### Durable Research Contract V2
+
+The research boundary is producer-owned and decoupled from BS runtime layout:
+
+```text
+BOTTRADE-SPOT internal P4F frozen
+        ↓
+SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2
+        ↓ atomic publish
+/mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
+        ↓ read-only contract
+BOTTRADE-EXECUTE Research Intake
+```
+
+Only BOTTRADE-SPOT may interpret P4F internals. BOTTRADE-EXECUTE must not scan `paper/frozen`, run BS exporter code, or depend on `/home/coin_screener_v*`. The V2 envelope contains causal pre-outcome signal geometry and explicit provenance and forbids outcome/MFE/MAE/future-candle/settlement leakage.
+
+The migration cutover remains immutable at `2026-09-09T05:52:09.803520Z`. An incompatible producer change requires dual-publish of the old and new major contract, BE compatibility first, consumer switch second, and retirement of the old contract only after health acceptance.
+
 ## Deployment / provenance rule
 
 A presentation deployment requires:
@@ -323,7 +341,7 @@ A presentation deployment requires:
 6. retained deployment receipt;
 7. post-deploy Telegram presentation probe PASS.
 
-The same exact-SHA/hash-parity/receipt discipline applies to research observers. Research deployment does not grant production ownership.
+The same exact-SHA/hash-parity/receipt discipline applies to research observers and contract publishers. Research deployment does not grant production ownership.
 
 The strategy cohort remains unchanged for a presentation-only deployment.
 
@@ -337,5 +355,6 @@ Architecture/presentation changes must synchronize:
 - `docs/ARCHITECTURE.md`
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
