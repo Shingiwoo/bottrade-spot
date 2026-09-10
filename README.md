@@ -265,3 +265,20 @@ Current operational references:
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
 
 A material change is complete only when implementation, regression tests, synchronized documentation, exact source SHA and operational deployment evidence agree.
+
+### Stable Research Settlement Feed V1
+
+Post-entry evidence is published through a second producer-owned contract and is never inserted into the causal pre-entry V2 feed:
+
+```text
+paper/frozen/P4F-*.json + paper/settlements/P4F-*.json
+  -> SPOT_V4_RESEARCH_SETTLEMENT_ADAPTER_V1
+  -> /mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json
+  -> BOTTRADE-EXECUTE read-only settlement consumer
+```
+
+Only finalized, scored, resolved post-cutover outcomes are published. BS owns the internal snapshot join and validates the frozen-source fingerprint before publication. BE must consume the stable contract rather than parse `paper/settlements` or `paper/frozen`. Research Feed V2 remains pre-outcome and its content/hash must not be changed by settlement publication.
+
+The public settlement contract carries stable signal/generation identity plus bounded outcome metrics required by downstream research promotion (`TP1_PLUS`, `STOP_BEFORE_TP1`, direct-SL flag, canonical reference R, gross/net return and resolution timestamps). It remains `execution_effect=NONE`, non-canonical, and grants no order, Live, or Futures authority.
+
+See [`docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md`](docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md).

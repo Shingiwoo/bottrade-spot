@@ -364,3 +364,17 @@ Architecture/presentation changes must synchronize:
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+
+## Separate pre-entry and post-entry research contracts
+
+The cross-repo research boundary has two deliberately separate planes:
+
+```text
+PRE-ENTRY
+P4F frozen -> SPOT_V4_RESEARCH_SIGNAL_FEED_V2 -> BE qualification
+
+POST-ENTRY
+P4F identity + settlement -> SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1 -> BE settlement/promotion evidence
+```
+
+Outcome fields must never be backfilled into Research Feed V2. BS owns the internal join and verifies snapshot/fingerprint parity; BE reads only stable public contracts. Settlement V1 publishes only finalized/scored/resolved evidence and remains research-only (`execution_effect=NONE`, non-canonical). A settlement consumer may append research simulation observations but must not create orders, fills, positions, Live execution, or Futures execution.

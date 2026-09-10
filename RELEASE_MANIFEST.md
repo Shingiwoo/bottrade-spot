@@ -244,3 +244,11 @@ No production deployment is complete until code, tests, documentation, exact SHA
 ## Spot V4 Signal Planes V1
 
 The Signal Planes V1 source contract remains additive. Research V2 remains simulation-only; canonical READY compatibility remains unchanged; Demo/Testnet/Live execution permission stays downstream in Bottrade-execute; Live remains hard-blocked.
+
+## Stable Research Settlement Feed V1
+
+**Status: SOURCE / REVIEW / NO EXECUTION AUTHORITY**
+
+`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the producer-owned post-entry companion to pre-entry Research Feed V2. It publishes atomically at `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json` and is generated only from BS-owned frozen + settlement artifacts. Only finalized/scored/resolved rows at or after the fixed research cutover are eligible.
+
+The contract preserves `source_signal_id`, `generation_id`, source snapshot identity and symbol/time parity; source fingerprint mismatch fails closed. The V2 pre-entry feed remains immutable with respect to outcome publication. `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `LIVE_ORDER_CHANGE=NO`, and `FUTURES_CHANGE=NO`.

@@ -311,3 +311,9 @@ SEMANTIC_ERROR   = 0
 Every material strategy/rearm/target/lifecycle/version/presentation/scheduler/contract change must update this document plus `README.md`, `CHANGELOG.md`, `RELEASE_MANIFEST.md`, `ARCHITECTURE.md`, and affected domain documentation in the same branch/PR.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+
+## Research Settlement Feed V1 migration gate
+
+`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the required producer contract before BE may advance `settled_trade_count` for Research Feed V2 cohorts. BS publishes bounded post-entry evidence separately from the causal pre-entry feed.
+
+Migration order is fixed: BS source/tests/docs -> exact-SHA publisher canary -> autonomous stable contract -> BE read-only settlement consumer -> copy-DB canary -> research-only production ingestion. BE must never replace this with direct parsing of `paper/frozen` or `paper/settlements`. Promotion thresholds remain unchanged, and Live/Futures/order planes remain blocked.
