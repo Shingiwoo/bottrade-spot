@@ -148,19 +148,24 @@ Internal generation IDs, runtime-version diagnostics and raw debug blockers rema
 Current research state remains separate from the V5 presentation change:
 
 ```text
-RC1_ENTRY_TIMING_FORENSIC            = ACTIVE SHADOW / RESEARCH
-RC2_FAST_ENTRY_REPLAY_V1             = HOLD
-RC2_MULTI_GENERATION_REPLAY_V2       = HOLD
-GENERATION_ANCHORED_INVALIDATION_R1  = HOLD
-FULL_PLAN_RECOMPUTE_R2               = HOLD
-READY_DIRECTION_QUALITY_V1           = HOLD
-EXECUTION_FAILURE_TAXONOMY_V1        = HOLD
-FAIR_ADMISSION_SCHEDULER_SHADOW_V1   = ACTIVE SHADOW / RESEARCH
-PROMOTION_BOTTLENECK_FORENSIC_V3     = ACTIVE SHADOW / RESEARCH
-DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY  = HOLD / NOT PROMOTED
-FINAL_TRIGGER_THRESHOLD_CHANGE       = HOLD / NOT PROMOTED
-LIVE_ORDER_EXECUTION                 = BLOCKED
+RC1_ENTRY_TIMING_FORENSIC                   = ACTIVE SHADOW / RESEARCH
+RC2_FAST_ENTRY_REPLAY_V1                    = HOLD
+RC2_MULTI_GENERATION_REPLAY_V2              = HOLD
+GENERATION_ANCHORED_INVALIDATION_R1         = HOLD
+FULL_PLAN_RECOMPUTE_R2                      = HOLD
+READY_DIRECTION_QUALITY_V1                  = HOLD
+EXECUTION_FAILURE_TAXONOMY_V1               = HOLD
+FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
+PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
+STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
+FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
+LIVE_ORDER_EXECUTION                        = BLOCKED
 ```
+
+`SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` freezes reviewed promotion-candidate metadata and resolves only unambiguous Strategy Matrix ownership for downstream shadow review. Same-family multi-lane and multi-family conflicts fail closed. It is autonomous at five-minute cadence but remains `EXECUTION_EFFECT=NONE` and `READY_ALLOWED=false`; P3 Causal Provenance Gate and later P4–P8 validation remain mandatory before any partial production cutover.
+
+See [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
 
