@@ -44,6 +44,8 @@ Canary evidence against current durable P4F produced four post-cutover signals (
 
 The autonomous publisher is a dedicated network-isolated BS systemd service/timer. Publisher code/config are staged under `/mnt/spot/research/publisher`; only `/mnt/spot/research/contracts` is writable to the service. Failure is data-plane fail-closed and does not mutate strategy, READY, Telegram, Binance order, Live, or Futures behavior.
 
+Consumer access is deliberately narrower than ordinary directory read access: the `bottrade-execute` service user receives only a POSIX ACL traverse grant (`--x`) on `/mnt/spot`, sufficient to reach `/mnt/spot/research/contracts`. `/mnt/spot` stays non-world-readable and BE receives no write authority under the producer tree. The publisher deploy harness persists this ACL and records it in deployment evidence.
+
 Future incompatible changes require a new major contract and staged dual-publish migration before BE switches. In-place incompatible mutation of V2 is forbidden.
 
 ## Strategy Matrix Promotion Registry + Arbitrator V1
