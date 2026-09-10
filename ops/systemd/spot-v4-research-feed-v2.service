@@ -25,7 +25,7 @@ LockPersonality=true
 RestrictSUIDSGID=true
 RestrictAddressFamilies=AF_UNIX
 UMask=0022
-ReadOnlyPaths=/mnt/spot/research/publisher ${BS_FROZEN_DIR}
+ReadOnlyPaths=/mnt/spot/research/publisher
 ReadWritePaths=/mnt/spot/research/contracts
 
 Nice=10
