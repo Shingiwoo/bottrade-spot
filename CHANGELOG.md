@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-09-10 — Durable Research Signal Feed V2
+
+**Status: SOURCE + FORWARD P4F CANARY PASS — NO ORDER AUTHORITY**
+
+- Added producer-owned `SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2` from immutable P4F pre-entry snapshots.
+- Added stable `SPOT_V4_RESEARCH_SIGNAL_FEED_V2` publication at `/mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json`, decoupled from versioned BS runtime paths.
+- Preserved immutable forward cutover `2026-09-09T05:52:09.803520Z` and deterministic source-signal deduplication.
+- Runtime canary found 4 post-cutover signals (`MINAUSDT`, `PUMPUSDT`, `KMNOUSDT`, `SAHARAUSDT`), excluded 152 historical P4F rows, and rejected 0 rows; SAHARA appeared exactly once.
+- Contract remains causal/pre-outcome and forbids outcome, highest-TP, MFE, MAE, future-candle and settlement leakage.
+- Added explicit producer provenance (`producer_git_sha`, source/adapter versions, `generated_at`, `latest_signal_at`) and atomic publication.
+- BOTTRADE-EXECUTE is a read-only contract consumer; it must not parse P4F internals or execute BS exporter code.
+- Future incompatible changes require a new major contract with dual-publish and staged consumer migration before retirement of V2.
+- `EXECUTION_EFFECT=NONE`, `CANONICAL_READY_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
+
 ## 2026-09-10 — Strategy Matrix Promotion Registry + Arbitrator V1
 
 **Status: DEPLOYED RESEARCH OBSERVER — NO READY / EXECUTION AUTHORITY**
@@ -397,175 +411,3 @@
 - Added separate blocked-plan and blocked-R:R artifacts.
 - Preserved the legacy combined blocked artifact.
 - Kept all v3.3.18 trading behavior unchanged.
-
-## 3.3.18
-
-- Fixed terminal outcomes being misclassified as pending.
-- Limited pending classification to `PENDING_INCOMPLETE_WINDOW`.
-- Fixed validator and historical-summary accounting.
-- Added terminal-success and terminal-failure regression tests.
-- Preserved all v3.3.17 trading behavior unchanged.
-
-## 3.3.17
-
-- Enforced micro-LH reclaim for continuation READY.
-- Added continuation flow/HTF quality gates.
-- Added mode-specific risk and TP1 caps.
-- Enforced strictly ascending targets.
-- Added replay window maturity and pending status.
-- Split confirmed failures from pending cohort cases.
-
-## 3.3.16
-
-- Added mode-aware HTF structural invalidation.
-- Added minimum ATR invalidation distance for Main plans.
-- Added structural 4%/2R target selection.
-- Added Main `CONTINUATION_RECLAIM` lane with 5m trigger.
-- Added STOP_FIRST-then-target forensic proof.
-- Split cohort verdict into structural, target-first, and full-cohort acceptance.
-
-## 3.3.15
-
-- Replaced generic Pandas Timedelta construction in historical replay.
-- Added exact interval-duration nanosecond mapping.
-- Added runtime-wide Timedelta static regression guard.
-- Added warning-clean tests for all supported trigger intervals.
-- Preserved v3.3.14 live/replay parity behavior.
-
-## 3.3.14
-
-- Added detection-time closed-candle checkpoint.
-- Added strategy-owned trigger timeframe mapping for live and replay.
-- Added exact historical execution-price provenance.
-- Fixed pre-detection invalidation semantics.
-- Added post-READY partial-minute aggregate-trade reconstruction.
-- Added live/replay parity evidence and cohort acceptance runner.
-
-## 3.3.13
-
-- Added historical Main/Pump READY_SIGNAL state machine.
-- Added explicit CLI-derived plan TTL.
-- Added invalid-before-ready and pump-completed-before-ready terminal states.
-- Added wait-retest-after-chase behavior without generating a chase signal.
-- Added post-READY 1m outcome and peak proof.
-- Added canonical before-pump and severe-chase replay fields.
-- Added historical replay output and acceptance validator.
-
-## 3.3.12
-
-- Added responsive compact Pump Watch rendering.
-- Split Pump trade-plan and market-context columns.
-- Added stacked rendering for narrow terminals.
-- Retained explicit full-table mode.
-- Fixed missing scan_metrics in FINALIZING progress writes.
-- Hardened threaded streaming tests against hidden exceptions.
-
-## 3.3.11
-
-- Added independent Main/Pump universe and evaluation counters.
-- Added exact no-lane-match versus evaluator-error accounting.
-- Added Main risk and blocked-reason terminal tables.
-- Added canonical scan metrics JSON artifact.
-- Added per-lane counters to live progress JSON.
-- Fixed stale production record schema version.
-
-## 3.3.10
-
-- Excluded WBTC benchmark proxy from all screening lanes.
-- Rejected trade plans whose invalidation is inside the entry zone.
-- Tightened READY_SIGNAL canonical geometry.
-
-## 3.3.9
-
-- Added streaming per-symbol revalidation.
-- Added main WAIT_TRIGGER promotion eligibility.
-- Shared one ticker and one closed-15M fetch across main and pump lanes.
-- Added immediate READY_SIGNAL JSONL stream.
-- Added separate screened/finalized incremental journals.
-- Added fail-closed revalidation error semantics.
-
-## 3.3.8
-
-- Added shared immutable symbol snapshots.
-- Added bounded parallel full-market evaluation.
-- Added incremental JSONL and progress artifacts.
-- Added fresh 15M trigger and ticker revalidation.
-- Added canonical READY_SIGNAL output.
-- Added pre-entry invalidation and no-resurrection replay semantics.
-- Added thread-local HTTP sessions, shared cache locking, and global request pacing.
-
-## 3.3.7
-
-- Fixed MIRA regression fixtures failing under Pandas 2.3.3 and NumPy 2.5.1 when deprecation warnings are treated as errors.
-- Replaced keyword `pd.Timedelta` construction with exact nanosecond timestamp arithmetic.
-- Removed the same constructor pattern from runtime replay.
-- Added dependency lock file and compatibility regressions.
-
-## 3.3.5
-
-- Added exact aggregate-trade fallback for ambiguous 1-minute replay events.
-- Continued replay after exact entry fill instead of terminating ambiguous.
-- Split main sendable/risk/blocked result semantics.
-- Removed stale output files when a result partition is empty.
-- Removed NumPy/Pandas generic timedelta deprecation warnings.
-
-## 3.3.4
-
-- Fixed paginated historical fetch being defined outside the client class.
-- Added instance-level pagination regression coverage.
-- Classified unconfirmed pullbacks with bearish flow as risk.
-
-## 3.3.3
-
-- Added explicit asset taxonomy exclusions for pegged and commodity-backed assets.
-- Added kline cache shared across main and Pump Watch scans.
-- Added adaptive replay resolution: 1H -> 15M -> 1M.
-- Downgraded bearish-flow pullback triggers from READY to WAIT_TRIGGER_RISK.
-- Rejected FULL_BEAR and severe-dump Vol Anomaly candidates.
-- Added Pump Watch hard-gate precedence and PUMP_SQUEEZE/REVERSAL_WATCH lanes.
-- Split sendable, blocked-RR, and pump-risk outputs and counters.
-
-## 3.3.2
-
-- Enforced Pump Watch gates in single-symbol mode.
-- Fixed negative 52-week-low distance with current-week closed 1H lows.
-- Added new_52w_low and low provenance.
-- Added entry-trigger-aware watch replay and terminal replay output.
-- Applied max-symbols after lane filtering.
-- Rejected VOL_ANOMALY on DISTRIBUTION.
-- Suppressed irrelevant main message in pump-only mode.
-- Removed pandas test deprecation warning.
-
-## 3.3.1
-
-- Fixed `EvaluationContext() takes no arguments` by applying `@dataclass`.
-- Fixed missing `VERSION` import in `BinancePublicClient`.
-- Added live and historical CLI bootstrap regression tests.
-- Made `--no-pump` and `--pump-only` mutually exclusive.
-
-## 3.3.0
-
-- Closed-candle and point-in-time contract.
-- Unified Wilder RSI.
-- Fixed EMA200 data sufficiency.
-- Hardened VWAP/CVD/BBW/OBV.
-- Added actual resistance breakout and pullback curl-up.
-- Added structural reference and first-event historical replay.
-- Made Pump Watch independent and corrected score maximum to 23.
-- Added explicit logging, JSON output, and unit tests.
-
-## Documentation rule from this point forward
-
-Any material Spot PR changing scanner selection, WATCH/ARMED/READY eligibility, generation/rearm semantics, risk, room, TP/SL, lifecycle, Telegram presentation, runtime topology, cutovers, or promotion state must update `CHANGELOG.md`, evaluate/update `README.md` and `RELEASE_MANIFEST.md`, and synchronize the affected domain documentation in the same branch/PR before deployment. See `docs/DOCUMENTATION_SYNC_POLICY.md`.
-
-## 2026-09-09 — Spot V4 Signal Planes V1
-
-<!-- SPOT_V4_SIGNAL_PLANES_V1_SYNC_2026_09_09 -->
-
-**Status: SOURCE CONTRACT / NO RUNTIME ACTIVATION**
-
-- Added a simulation-only research signal feed contract alongside the existing canonical READY feed.
-- Research rows use an explicit pre-execution whitelist and do not export paper outcomes such as MFE, MAE, terminal reason, or highest TP hit.
-- Canonical `SPOT_V4_CANONICAL_READY_FEED_ADAPTER_P4_V1` schema `1.2.0` and `ready_feed.json` remain unchanged.
-- Demo and Testnet are downstream SANDBOX providers; producer output never grants final exchange execution permission.
-- `EXECUTION_EFFECT=NONE`, `READY_POLICY_CHANGE=NO`, `BINANCE_ORDER_ACTIVATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
