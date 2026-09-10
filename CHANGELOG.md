@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-09-10 — Research Feed V2 consumer traverse ACL
+
+**Status: PRODUCER-SIDE ACCESS HARDENING — NO STRATEGY / READY / ORDER AUTHORITY**
+
+- Preserved `/mnt/spot` as a private producer-owned parent and granted only `u:bottrade-execute:--x` POSIX ACL so the BE service account can traverse to the stable V2 research contract.
+- Kept `/mnt/spot/research/contracts` read-only to the consumer; no BE write permission is introduced anywhere under the Spot producer tree.
+- Updated the publisher deployment harness to reassert the traverse-only ACL on future deployments and record `CONSUMER_TRAVERSE_ACL=bottrade-execute:--x:/mnt/spot` in deployment evidence.
+- Added regression coverage forbidding a global `chmod 0755 /mnt/spot` relaxation.
+- `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `READY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
+
 ## 2026-09-10 — Durable Research Signal Feed V2
 
 **Status: SOURCE + FORWARD P4F CANARY PASS — AUTONOMOUS PUBLISHER REVIEWED — NO ORDER AUTHORITY**

@@ -329,6 +329,8 @@ Only BOTTRADE-SPOT may interpret P4F internals. BOTTRADE-EXECUTE must not scan `
 
 The publisher runtime is autonomous and BS-owned: `spot-v4-research-feed-v2.timer` invokes a network-isolated oneshot service approximately once per minute. Publisher code/config live under `/mnt/spot/research/publisher`; only the contract output lives under `/mnt/spot/research/contracts`. The active P4F source path is producer configuration in `source.env`, so a future BS runtime directory change is repaired entirely on the BS side and does not change the BE contract path.
 
+The cross-service filesystem boundary is intentionally least-privilege. `/mnt/spot` remains private to the producer by default; only the dedicated `bottrade-execute` account receives a POSIX ACL traverse grant (`--x`) on that parent. Readable contract directories/files underneath remain read-only to the consumer, and no BE write permission is introduced. Publisher deployment must reassert this ACL so reboot/redeploy cannot silently break contract reachability.
+
 Publisher failure is isolated from the canonical strategy/READY/Telegram planes. A missing or stale publication is treated downstream as a research data-plane health failure; it cannot create READY, orders, or fills.
 
 The migration cutover remains immutable at `2026-09-09T05:52:09.803520Z`. An incompatible producer change requires dual-publish of the old and new major contract, BE compatibility first, consumer switch second, and retirement of the old contract only after health acceptance.
