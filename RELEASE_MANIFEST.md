@@ -28,11 +28,12 @@ SPOT_V4_PAPER_OWNER=true
 
 ## Durable Research Signal Feed V2
 
-**Status: SOURCE + CANARY READY / NO ORDER AUTHORITY**
+**Status: SOURCE + CANARY READY / AUTONOMOUS PUBLISHER REVIEW / NO ORDER AUTHORITY**
 
 ```text
 P4F frozen
   -> SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2
+  -> BS-owned one-minute publisher
   -> /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
   -> BOTTRADE-EXECUTE read-only research intake
 ```
@@ -40,6 +41,8 @@ P4F frozen
 The producer contract is owned by BOTTRADE-SPOT. BOTTRADE-EXECUTE must not parse P4F internals, execute BS exporter code, or depend on versioned `/home/coin_screener_v*` paths. The forward cutover remains `2026-09-09T05:52:09.803520Z`.
 
 Canary evidence against current durable P4F produced four post-cutover signals (`MINAUSDT`, `PUMPUSDT`, `KMNOUSDT`, `SAHARAUSDT`), excluded 152 historical P4F rows, and rejected zero rows. `SAHARAUSDT` appeared exactly once. All rows remain `RESEARCH`, `SIMULATE`, `execution_effect=NONE`, and `canonical_execution_eligible=false`.
+
+The autonomous publisher is a dedicated network-isolated BS systemd service/timer. Publisher code/config are staged under `/mnt/spot/research/publisher`; only `/mnt/spot/research/contracts` is writable to the service. Failure is data-plane fail-closed and does not mutate strategy, READY, Telegram, Binance order, Live, or Futures behavior.
 
 Future incompatible changes require a new major contract and staged dual-publish migration before BE switches. In-place incompatible mutation of V2 is forbidden.
 
@@ -215,6 +218,7 @@ SEMANTIC_ERROR   = 0
 
 /mnt/spot/ext                       staging/replay/tmp
 /mnt/spot/backup                    retained rollback/config/audit evidence
+/mnt/spot/research/publisher        persistent publisher code/config
 /mnt/spot/research/contracts        persistent producer-owned research contract path
 ```
 
