@@ -38,7 +38,20 @@ STRICT_FIREWALL        = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
 RUNTIME_PATCH          = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
 ```
 
-V5 changes `🚀 PEMANTAUAN AWAL` presentation only. It adds immutable detection price/time, latest observation/time, move, age, optional lifecycle/lane/strategy/profile, and causal CHoCH/BOS/trigger provenance only when present. `🔥 SIAP ENTRY` remains inherited from the existing canonical READY formatter.
+V5 changes `🚀 PEMANTAUAN AWAL` presentation only. It adds:
+
+- immutable detection price and detection timestamp;
+- latest observed price and observation timestamp;
+- move since detection checkpoint;
+- opportunity age;
+- presentation lifecycle (`STRUCTURE_FORMING` / `ENTRY_WINDOW_FORMING`);
+- optional lane / strategy / profile when causally present;
+- optional CHoCH/BOS/trigger provenance when causally present;
+- explicit `Struktur causal: BELUM TERSEDIA` when provenance is absent;
+- compact human-readable waiting reason;
+- explicit `Pemantauan, bukan signal entry` warning.
+
+`🔥 SIAP ENTRY` remains inherited from the existing canonical READY formatter. V5 does not change entry geometry, invalidation, targets, risk, R:R, trigger ownership or PAPER semantics.
 
 Safety declaration:
 
@@ -49,13 +62,15 @@ READY_POLICY_CHANGE    = NO
 COHORT_RESET           = NO
 RISK_CHANGE            = NO
 ROOM_CHANGE            = NO
-SMC_CHANGE             = NO
+SMC_CHANGE              = NO
 ANTI_CHASE_CHANGE      = NO
 PAPER_SETTLEMENT_CHANGE= NO
 LIVE_ORDER_CHANGE      = NO
 ```
 
 ## Telegram route contract
+
+Routes remain:
 
 ```text
 V4 WATCH / ARMED -> HM_EARLY_WATCH  -> 🚀 PEMANTAUAN AWAL
@@ -65,11 +80,45 @@ SYSTEM           -> SYSTEM           -> ⚙️ SISTEM
 
 Delivery remains one editable canonical message per coin/topic/episode with deduplication, debounce and delivery history. Telegram delivery timestamps remain delivery metadata and must not replace market detection timestamps.
 
+## V5 deployment provenance — fill from exact activation evidence
+
+The deploy process must populate the following in the deployment receipt and post-deploy audit:
+
+```text
+DEPLOY_SHA=<exact reviewed branch/main SHA>
+DEPLOYED_AT=<UTC timestamp>
+ACTIVE_RUNTIME=/home/coin_screener_v4_0_0_rc1_1
+RUNTIME_HASH_PARITY=PASS
+TARGETED_TESTS=PASS
+DOCUMENTATION_SYNC=PASS
+TELEGRAM_PRESENTATION_V5=PASS
+STRATEGY_CHANGE=NO
+COHORT_RESET=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+The strategy cohort clock remains `2026-08-13T08:08:14Z` after a presentation-only V5 deployment.
+
 ## Active PAPER strategy
 
-`4.0.0-rc1-paper` remains the active Spot PAPER strategy. Neither Telegram V5 nor research overlays alter V4 discovery, bounded admission, generation-scoped blocker ownership, fresh-generation rearm, continuation acceptance, minimum room, structural invalidation/risk, SMC/CVD/freshness, anti-chase, canonical READY, settlement or live-order safety.
+`4.0.0-rc1-paper` remains the active Spot PAPER strategy. The V5 presentation successor does not alter:
+
+- V4 discovery;
+- bounded admission;
+- generation-scoped blocker ownership;
+- fresh-generation rearm;
+- continuation acceptance;
+- minimum room;
+- structural invalidation/risk;
+- SMC/CVD/freshness;
+- anti-chase;
+- canonical READY;
+- paper settlement/outcome;
+- live-order safety.
 
 ## Current research state
+
+The following remain research/hold and are not promoted by V5:
 
 ```text
 RC1_ENTRY_TIMING_FORENSIC            = ACTIVE SHADOW / RESEARCH
@@ -81,27 +130,22 @@ READY_DIRECTION_QUALITY_V1           = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1        = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW_V1   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3     = ACTIVE SHADOW / RESEARCH
-COUNTER_BTC_EXPANSION_OVERLAY_V1     = ACTIVE SHADOW / RESEARCH CANDIDATE / NOT DEPLOYED
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY  = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE       = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                 = BLOCKED
 ```
 
-### Counter-BTC overlay ownership
+V5 presentation must not be interpreted as promotion of any of those research policies.
 
-`COUNTER_BTC_EXPANSION_OVERLAY_V1` is market/regime context only. It must preserve:
+## Counter-BTC Expansion overlay research
 
-```text
-Strategy Matrix cell                 = unchanged
-Rise Profile primary_profile         = unchanged
-Entry Planner ownership              = unchanged
-active MIN_ROOM_PCT=4.0              = unchanged
-canonical READY                      = unchanged
-```
+**Status: ACTIVE SHADOW / RESEARCH CANDIDATE — NOT DEPLOYED**
+
+`SPOT_V4_COUNTER_BTC_EXPANSION_OVERLAY_SHADOW_V1` is market/regime context only. It preserves the existing Strategy Matrix cell, Rise Profile `primary_profile`, Entry Planner ownership, canonical `MIN_ROOM_PCT=4.0`, canonical READY and execution boundaries.
 
 Prospective subtypes are `ACTIVE_COUNTER_BTC_LEADER` and `BTC_PULLBACK_CONTINUATION`. They do not select entry type, SL, targets or canonical eligibility.
 
-Research-plane envelope remains:
+Research-plane envelope:
 
 ```text
 signal_plane=RESEARCH
@@ -111,13 +155,13 @@ execution_effect=NONE
 canonical_execution_eligible=false
 ```
 
-Historical/same-cohort replay is diagnostic evidence only. A 2026-09-10 corrected replay using `lanes.FILTERED_EARLY_ENTRY.eligible=true` found 37 eligible rows, 13 strict BTC-down, 10 terminal, with 4 terminal rows reaching MFE >=4%. The current overlay hypothesis selects those four on the same forensic cohort, so this must not be reported as validated forward WR. No selected terminal row reached >=8%.
+Corrected 2026-09-10 same-cohort replay uses `lanes.FILTERED_EARLY_ENTRY.eligible=true`: 37 eligible rows, 13 strict BTC-down, 10 terminal, 4 terminal MFE >=4%. The current hypothesis selects those four terminal >=4% rows on the same forensic cohort, so this is not validated forward WR. No selected terminal row reached >=8%.
 
-Prospective activation has **not** occurred. A future activation requires an exact reviewed SHA, new forward watermark, no historical backfill, immutable outcome-free registrations, documentation/regression PASS and retained operational evidence.
+Prospective activation has not occurred. Any future activation requires an exact reviewed SHA, a new forward watermark, immutable outcome-free registrations, no historical backfill, documentation/regression PASS and retained operational evidence. Existing Rise Profile forward cohorts must not be reset or backfilled.
 
 ## Evaluation / live promotion
 
-Live execution remains blocked. Existing goals remain evidence gates, not guarantees:
+Live execution remains blocked. Existing evaluation goals remain evidence gates, not guarantees:
 
 ```text
 FINALIZED_SCORED >= 50
@@ -140,24 +184,24 @@ SEMANTIC_ERROR   = 0
 /mnt/spot/backup                    retained rollback/config/audit evidence
 ```
 
-A Git commit does not mutate the frozen runtime. No Counter-BTC runtime cutover is represented by this manifest update.
-
-## Spot V4 Signal Planes V1
-
-Research feed is simulation-only; canonical READY compatibility remains unchanged; Demo/Testnet/Live execution permission stays downstream in Bottrade-execute; Live remains hard-blocked.
+A Git commit does not mutate the frozen runtime. V5 activation requires exact-SHA deployment and runtime hash verification.
 
 ## Documentation ownership
 
-Current source-of-truth documents include:
+Current source-of-truth documents for V5:
 
 - `README.md`
 - `CHANGELOG.md`
 - `RELEASE_MANIFEST.md`
 - `docs/ARCHITECTURE.md`
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
-- `docs/SPOT_V4_SIGNAL_PLANES_V1.md`
-- `docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `docs/DOCUMENTATION_SYNC_POLICY.md`
 
+Counter-BTC research also uses `docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md` as its feature-specific research contract.
+
 No production deployment is complete until code, tests, documentation, exact SHA and deployment evidence agree.
+
+## Spot V4 Signal Planes V1
+
+The Signal Planes V1 source contract remains additive and unchanged by V5. Research feed is simulation-only; canonical READY compatibility remains unchanged; Demo/Testnet/Live execution permission stays downstream in Bottrade-execute; Live remains hard-blocked.
