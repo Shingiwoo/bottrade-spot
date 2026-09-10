@@ -89,6 +89,18 @@ def _targets(signal: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return [row for row in rows[:MAX_TARGETS] if isinstance(row, Mapping)]
 
 
+def _is_research_signal(signal: Mapping[str, Any]) -> bool:
+    """Fail closed for the multi-strategy paper plane, including legacy rows."""
+    plane = str(signal.get("signal_plane") or "").upper()
+    if plane:
+        return plane == "RESEARCH"
+    return (
+        str(signal.get("model") or "").upper()
+        == "SPOT_V4_MULTI_STRATEGY_PAPER_LIFECYCLE_V1"
+        or str(signal.get("signal_id") or "").upper().startswith("MSP-")
+    )
+
+
 def _display_signal_id(signal: Mapping[str, Any]) -> str:
     return str(
         signal.get("telegram_display_signal_id")
@@ -113,8 +125,9 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     strategy = str(signal.get("strategy_id") or "UNKNOWN")
     invalidated = str(signal.get("state") or "").upper() == "INVALID"
     include_date = _include_date(signal, rendered_at)
+    research = _is_research_signal(signal)
     lines = [
-        f"🔥 SIAP ENTRY #{signal_id}",
+        (f"🧪 RESEARCH SIGNAL #{signal_id}" if research else f"🔥 SIAP ENTRY #{signal_id}"),
         "",
         f"${symbol}/USDT",
         "LONG — SPOT",
@@ -125,6 +138,8 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     ]
     for item in _targets(signal):
         label = str(item.get("label") or f"TP{item.get('level')}")
+        if research and str(item.get("kind") or "").upper() == "RESEARCH_EXTENSION":
+            label += " [OBSERVASI]"
         lines.append(f"{label}: {item.get('price')}")
     if invalidated:
         lines.extend(
@@ -136,8 +151,8 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
             )
         )
     else:
-        lines.extend(("", "Status: ✅ READY"))
-    lines.append("Mode: PAPER TRADE")
+        lines.extend(("", "Status: 🧪 RESEARCH / PAPER" if research else "Status: ✅ READY"))
+    lines.append("Mode: SIMULATE ONLY" if research else "Mode: PAPER TRADE")
     return "\n".join(lines)[:4096]
 
 
@@ -155,6 +170,8 @@ def format_invalid_entry_from_original(
     terminal_line = "Status: ❌ INVALID / CLOSED"
     if "Status: ✅ READY" in text:
         text = text.replace("Status: ✅ READY", terminal_line, 1)
+    elif "Status: 🧪 RESEARCH / PAPER" in text:
+        text = text.replace("Status: 🧪 RESEARCH / PAPER", terminal_line, 1)
     elif terminal_line not in text:
         text += "\n\n" + terminal_line
     invalid_line = "Invalid at: " + _display_event_time(
@@ -173,8 +190,9 @@ def format_signal_update(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     hits = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
     highest = int(signal.get("highest_tp_hit") or 0)
     invalidated = str(signal.get("state") or "").upper() == "INVALID"
+    research = _is_research_signal(signal)
     lines = [
-        f"🔥 UPDATE SIGNAL #{signal_id}",
+        (f"🧪 UPDATE RESEARCH #{signal_id}" if research else f"🔥 UPDATE SIGNAL #{signal_id}"),
         "",
         f"${symbol}/USDT",
         "LONG — SPOT",
