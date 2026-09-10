@@ -221,6 +221,8 @@ The forward-evidence cutover remains `2026-09-09T05:52:09.803520Z`. Incompatible
 
 The publisher runs as an independent BS-owned one-minute systemd timer. Publisher code and configuration live under `/mnt/spot/research/publisher`, while the stable feed remains under `/mnt/spot/research/contracts`. Publisher failure is isolated from strategy/Telegram lifecycle; downstream BE detects stale data and fails closed instead of forcing BS trading-plane failure.
 
+The producer-side access contract grants the dedicated `bottrade-execute` service user **traverse-only** (`--x`) ACL on `/mnt/spot` so it can reach the stable contract path. `/mnt/spot` is not made world-readable, BE receives no write permission anywhere under the Spot producer tree, and `/mnt/spot/research/contracts` remains a read-only consumer boundary. This ACL is part of publisher deployment persistence and does not change strategy, READY, Telegram, order, Live, or Futures behavior.
+
 See [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md).
 
 ## Runtime / deployment discipline
