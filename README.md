@@ -17,8 +17,6 @@ Git is the source of truth; the active runtime is a frozen snapshot. Advancing a
 
 ## Active PAPER ownership
 
-Current V4 ownership remains:
-
 ```text
 Binance Spot public data
         ↓
@@ -37,9 +35,57 @@ canonical V4 PAPER READY
            settlement / cohort evidence
 ```
 
-The active PAPER strategy preserves generation-scoped blockers, fresh-generation rearm, room/risk/SMC/CVD/freshness/anti-chase validation and canonical READY ownership.
+The active PAPER strategy preserves generation-scoped blockers, fresh-generation rearm, room/risk/SMC/CVD/freshness/anti-chase validation and canonical READY ownership. Do not loosen safety gates solely to increase signal count.
 
-Do not loosen safety gates solely to increase signal count.
+## Strategy Matrix partial-promotion pipeline
+
+P1/P2 are merged and P3 is deployed as a research-only gate:
+
+```text
+P1 Promotion Registry       = PASS
+P2 Strategy Arbitrator      = PASS
+P2.1 Git ↔ runtime parity   = PASS
+P2.2 autonomous observer    = PASS
+P2.3 deployment receipt     = PASS
+P2.4 PR / merge main        = PASS — PR #16 / 0cba6211ab3e9d41246b28969078c38db53d5691
+P3 Causal Provenance Gate   = DEPLOYED REPAIR / FORWARD ACCEPTANCE PENDING
+P4 Entry Timing + Planner   = BLOCKED FROM PROD AUTHORITY UNTIL P3 FORWARD PASS
+P9 Partial PROD Cutover     = HOLD
+```
+
+`SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` remains outcome-blind, `EXECUTION_EFFECT=NONE`, and `READY_ALLOWED=false`. Same-family multi-lane conflicts and multiple strategy-family conflicts fail closed.
+
+P3 requires native forward evidence for:
+
+```text
+first_choch_tf / at / price
+first_bos_tf   / at / price
+entry_trigger_tf / type / at
+```
+
+and enforces:
+
+```text
+CHOCH < BOS <= ENTRY_TRIGGER <= PROVENANCE_DECISION <= GATE_OBSERVATION
+```
+
+The upstream serializer `SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1` is now schema `1.1.0`. It freezes the already-causal caller trigger/acceptance timestamp as `entry_trigger_at` when no explicit timestamp is supplied and records `entry_trigger_at_source`; it never reconstructs trigger evidence from future candles or paper outcomes. Legacy frozen signals are not backfilled.
+
+Exact P3 runtime evidence:
+
+```text
+SERIALIZER_GIT_BLOB=946436bb75b9ea80a6f6bef6605d122d3ac32d50
+GATE_GIT_BLOB=3f3d50fb7b2d1bb48f545e1f0744012332b09531
+GIT_RUNTIME_BLOB_PARITY=PASS
+TARGETED_ASSERTIONS=21_PASS
+EXISTING_AND_INTEGRATION_DIRECT_TESTS=14_PASS
+POST_DEPLOY_PAPER_ERROR_COUNT=0
+P3_SOURCE_INTEGRITY=PASS
+P3_READY_ALLOWED=false
+P3_EXECUTION_EFFECT=NONE
+```
+
+See `docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`, `docs/SPOT_V4_CAUSAL_PROVENANCE_GATE_V1.md`, and `docs/SPOT_V4_CAUSAL_PROVENANCE_GATE_V1_DEPLOY_20260910.md`.
 
 ## ACTIVE PRESENTATION — Telegram Monitoring Context V5
 
@@ -96,9 +142,7 @@ Signal entry: BELUM
 ⚠️ Pemantauan, bukan signal entry.
 ```
 
-The presentation distinguishes immutable market detection facts from mutable current observation facts and from Telegram delivery timestamps.
-
-Causal structure is **never invented**. If CHoCH/BOS/trigger provenance is not present in the stage event, Telegram says it is unavailable instead of synthesizing a structure event from a score.
+The presentation distinguishes immutable market detection facts from mutable current observation facts and from Telegram delivery timestamps. Causal structure is never invented; missing provenance renders `BELUM TERSEDIA`.
 
 ### SIAP ENTRY remains unchanged
 
@@ -133,19 +177,13 @@ PAPER_SETTLEMENT_CHANGE = NO
 LIVE_ORDER_CHANGE       = NO
 ```
 
-See [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md).
+See `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`.
 
 ## Telegram delivery behavior
 
 Delivery remains one editable canonical message per coin/topic/episode. Material changes edit the same message where Telegram permits it. Existing message ID, first-send/edit timestamps, deduplication, debounce and delivery history stay operational metadata.
 
-V5 presentation version is part of material identity so an already-active eligible message can be refreshed once after cutover without changing strategy state.
-
-Internal generation IDs, runtime-version diagnostics and raw debug blockers remain outside the user trading topic.
-
 ## Active research / not promoted
-
-Current research state remains separate from the V5 presentation change:
 
 ```text
 RC1_ENTRY_TIMING_FORENSIC                   = ACTIVE SHADOW / RESEARCH
@@ -157,15 +195,12 @@ READY_DIRECTION_QUALITY_V1                  = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1               = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
-STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER
+CAUSAL_PROVENANCE_GATE_V1                   = DEPLOYED / FORWARD ACCEPTANCE PENDING
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
 ```
-
-`SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` freezes reviewed promotion-candidate metadata and resolves only unambiguous Strategy Matrix ownership for downstream shadow review. Same-family multi-lane and multi-family conflicts fail closed. It is autonomous at five-minute cadence but remains `EXECUTION_EFFECT=NONE` and `READY_ALLOWED=false`; P3 Causal Provenance Gate and later P4–P8 validation remain mandatory before any partial production cutover.
-
-See [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
 
@@ -184,8 +219,6 @@ SEMANTIC_ERROR   = 0
 
 ## Spot V4 signal planes
 
-Spot V4 keeps research evidence and canonical READY as separate producer contracts:
-
 ```text
 BOTTRADE-SPOT
   Signal Plan
@@ -200,13 +233,11 @@ BOTTRADE-EXECUTE
 LIVE -> HARD BLOCK
 ```
 
-The producer owns signal geometry/eligibility; final exchange execution permission remains downstream. V5 Telegram presentation does not alter this boundary.
+The producer owns signal geometry/eligibility; final exchange execution permission remains downstream. P3 only grants downstream **shadow review eligibility**, never order permission.
 
-See [`docs/SPOT_V4_SIGNAL_PLANES_V1.md`](docs/SPOT_V4_SIGNAL_PLANES_V1.md).
+See `docs/SPOT_V4_SIGNAL_PLANES_V1.md`.
 
 ## Runtime / deployment discipline
-
-Current paths:
 
 ```text
 /home/coin_screener_v4_0_0_rc1_1   active frozen V4 runtime
@@ -218,26 +249,20 @@ Current paths:
 /mnt/spot/backup                    retained config/evidence/release backups
 ```
 
-A presentation-only deployment may preserve the existing strategy cohort only when tests and deployment evidence explicitly prove:
-
-```text
-STRATEGY_CHANGE=NO
-COHORT_RESET=NO
-LIVE_ORDER_CHANGE=NO
-```
-
-Never use a blind `git pull` as the deployment contract. Use the reviewed exact SHA, verify file/runtime hash parity, and retain a deployment receipt.
+Never use a blind `git pull` as the deployment contract. Use reviewed source, verify file/runtime hash parity, retain backup and deployment receipt, and preserve the strategy cohort for observability-only changes.
 
 ## Documentation and governance
 
 Current operational references:
 
-- [`RELEASE_MANIFEST.md`](RELEASE_MANIFEST.md)
-- [`CHANGELOG.md`](CHANGELOG.md)
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- [`docs/SPOT_V4_0_0_UPGRADE_PLAN.md`](docs/SPOT_V4_0_0_UPGRADE_PLAN.md)
-- [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
-- [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
-- [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
+- `RELEASE_MANIFEST.md`
+- `CHANGELOG.md`
+- `docs/ARCHITECTURE.md`
+- `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
+- `docs/SPOT_V4_CAUSAL_PROVENANCE_GATE_V1.md`
+- `docs/SPOT_V4_CAUSAL_PROVENANCE_GATE_V1_DEPLOY_20260910.md`
+- `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `docs/DOCUMENTATION_SYNC_POLICY.md`
+- `docs/SPOT_STORAGE_LAYOUT_V1.md`
 
 A material change is complete only when implementation, regression tests, synchronized documentation, exact source SHA and operational deployment evidence agree.
