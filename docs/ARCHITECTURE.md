@@ -181,19 +181,7 @@ PAPER_SETTLEMENT_CHANGE = NO
 LIVE_ORDER_CHANGE       = NO
 ```
 
-It must not alter:
-
-- discovery admission;
-- generation/rearm rules;
-- room threshold;
-- invalidation/risk;
-- reward:risk;
-- SMC/CVD/freshness;
-- anti-chase;
-- READY creation;
-- canonical entry/TP/SL geometry;
-- paper settlement;
-- live-order safety.
+It must not alter discovery admission, generation/rearm rules, room threshold, invalidation/risk, reward:risk, SMC/CVD/freshness, anti-chase, READY creation, canonical entry/TP/SL geometry, paper settlement or live-order safety.
 
 ## Generation-scoped strategy semantics
 
@@ -229,6 +217,53 @@ BLOCK_LIVE_ORDER    = true
 
 Current research does not silently promote new thresholds, fast-entry replacements, stop widening, scheduler changes, dynamic-HL policy or live execution.
 
+## Research market-overlay layer — Counter-BTC
+
+`SPOT_V4_COUNTER_BTC_EXPANSION_OVERLAY_SHADOW_V1` is a research-only market/regime overlay and is **not deployed**.
+
+Its ownership is deliberately narrower than Rise Profile or Entry Planner:
+
+```text
+Early Detection
+      ↓
+Exact Macro Context
+      ↓
+Strategy Matrix                 # thesis owner
+      ↓
+Rise Profile V1/V2/V3           # shape/persistence owner
+      ↓
+COUNTER_BTC_EXPANSION overlay   # regime/context only
+      ↓
+Entry Planner                   # entry policy + causal geometry owner
+      ↓
+RESEARCH SIGNAL                 # SIMULATE only
+```
+
+The overlay may attach:
+
+```text
+market_overlay=COUNTER_BTC_EXPANSION
+counter_btc_subtype=ACTIVE_COUNTER_BTC_LEADER
+# or
+counter_btc_subtype=BTC_PULLBACK_CONTINUATION
+```
+
+It must not overwrite `primary_profile`, mutate a Strategy Matrix cell, select Entry Planner entry type, change canonical `MIN_ROOM_PCT=4.0`, manufacture CHoCH/BOS/reclaim provenance, or create READY.
+
+The active Rise Profile chain remains authoritative. In particular, V3 preserves every non-`NO_EDGE_UNCLASSIFIED` V2 decision; Counter-BTC is not an alternate primary-profile precedence path.
+
+Research artifacts from this overlay must obey Signal Planes V1:
+
+```text
+signal_plane=RESEARCH
+signal_eligibility=RESEARCH
+execution_mode_eligibility=[SIMULATE]
+execution_effect=NONE
+canonical_execution_eligible=false
+```
+
+Historical/same-cohort MFE/MAE is evaluation-only. Prospective activation requires an exact reviewed SHA, a new activation watermark, no historical backfill and immutable outcome-free registrations.
+
 ## Research boundary
 
 The following remain separate from active strategy semantics:
@@ -243,6 +278,7 @@ READY_DIRECTION_QUALITY_V1        = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1     = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3  = ACTIVE SHADOW / RESEARCH
+COUNTER_BTC_EXPANSION_OVERLAY_V1  = ACTIVE SHADOW / RESEARCH CANDIDATE / NOT DEPLOYED
 ```
 
 Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
@@ -263,25 +299,17 @@ BOTTRADE-EXECUTE
 LIVE -> HARD BLOCK
 ```
 
-V5 is a BOTTRADE-SPOT presentation concern and does not grant downstream execution permission.
+V5 is a BOTTRADE-SPOT presentation concern and does not grant downstream execution permission. Counter-BTC remains strictly on the RESEARCH side of this boundary.
 
 ## Deployment / provenance rule
 
-A presentation deployment requires:
+A presentation deployment requires reviewed exact Git SHA, targeted regression PASS, documentation sync PASS, runtime file/hash parity PASS, unchanged READY/safety regressions, retained deployment receipt and post-deploy presentation probe PASS.
 
-1. reviewed exact Git SHA;
-2. targeted presentation regression PASS;
-3. documentation sync PASS;
-4. runtime file/hash parity PASS;
-5. existing READY/safety regressions unchanged;
-6. retained deployment receipt;
-7. post-deploy Telegram presentation probe PASS.
-
-The strategy cohort remains unchanged for a presentation-only deployment.
+A Counter-BTC prospective research activation is a separate change class. It must not be inferred from PR creation. If later activated, it requires exact-SHA research deployment evidence and its own forward cutover/watermark without resetting existing Rise Profile cohorts.
 
 ## Documentation ownership
 
-Architecture/presentation changes must synchronize:
+Architecture/presentation/research changes must synchronize the applicable documents, including:
 
 - `README.md`
 - `CHANGELOG.md`
@@ -289,5 +317,6 @@ Architecture/presentation changes must synchronize:
 - `docs/ARCHITECTURE.md`
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
+- `docs/SPOT_V4_BTC_DOWN_EXCEPTION_SHADOW_V1.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
