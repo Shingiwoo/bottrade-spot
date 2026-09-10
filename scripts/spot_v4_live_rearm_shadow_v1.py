@@ -90,6 +90,9 @@ from screener_v33.spot_v4.contracts import (  # noqa: E402
     stable_lineage_id,
     stable_plan_snapshot_id,
 )
+from screener_v33.spot_v4.structure_provenance_observability_v1 import (  # noqa: E402
+    build_structure_provenance,
+)
 from screener_v33.spot_v4.generation_rearm_v2 import (  # noqa: E402
     V4_ARMED_SHADOW,
     V4_READY_CANDIDATE_SHADOW,
@@ -311,6 +314,29 @@ def _generation_feed_record(
     plan = amap(evaluated.get("research_plan"))
     selected = amap(amap(evaluated.get("execution_support")).get("selected"))
     tp1 = fnum(plan.get("tp1"))
+    smc = amap(evaluated.get("smc"))
+    secondary = amap(evaluated.get("ema13_15m_acceptance"))
+    structure_provenance = build_structure_provenance(
+        smc_confluence=smc,
+        decision_at=accepted_at,
+        execution_tf="5m",
+        setup_tf="15m",
+        entry_trigger_tf="5m",
+        entry_trigger_type="CLOSED_5M_BREAKOUT",
+        secondary_configured_tf="15m",
+        secondary_confirmation_confirmed=bool(secondary.get("accepted")),
+        secondary_confirmation_type="EMA13_15M_ACCEPTANCE",
+        secondary_confirmation_at=secondary.get("observed_at"),
+        secondary_confirmation_price=secondary.get("price"),
+        waited_for_secondary_confirmation=True,
+        identity={
+            "generation_id": generation_id,
+            "symbol": symbol,
+            "strategy_id": "CONTINUATION_V4",
+            "lane": "FAST",
+            "lane_source": "LEGACY_CONTINUATION_TF_CONTRACT_BRIDGE_V1",
+        },
+    )
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -323,6 +349,13 @@ def _generation_feed_record(
         "generation_id": generation_id,
         "rearm_generation_id": generation_id,
         "plan_snapshot_id": plan_snapshot_id,
+        "lane": "FAST",
+        "lane_source": "LEGACY_CONTINUATION_TF_CONTRACT_BRIDGE_V1",
+        "lane_native": False,
+        "entry_type": "CURRENT_PRICE",
+        "entry_type_source": "LEGACY_CONTINUATION_ACCEPTANCE_BRIDGE_V1",
+        "entry_type_native": False,
+        "structure_provenance": structure_provenance,
         "trigger_at": accepted_at,
         "ready_at": accepted_at,
         "entry_reference": plan.get("entry_reference") or evaluated.get("entry_reference"),
@@ -332,6 +365,14 @@ def _generation_feed_record(
         "targets": [{"price": tp1, "source": "V4_SHADOW_CANONICAL_TP1"}] if tp1 is not None else [],
         "research_plan": dict(plan),
         "support_resistance": dict(amap(evaluated.get("support_resistance"))),
+        # TARGET_INTELLIGENCE_V2_FEATURE_NAMESPACE_PROPAGATION_V6_1
+        "target_intelligence_v2_features": dict(
+            amap(
+                evaluated.get(
+                    "target_intelligence_v2_features"
+                )
+            )
+        ),
         "mode": "PRE_PUMP_STRUCTURE_ARMED",
         "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
         "structure_valid": bool(evaluated.get("structure_valid")),
