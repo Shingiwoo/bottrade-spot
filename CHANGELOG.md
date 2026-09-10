@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-09-10 — Counter-BTC Expansion market/regime overlay shadow V1
+
+**Status: ACTIVE SHADOW / RESEARCH CANDIDATE — NOT DEPLOYED / NO STRATEGY CHANGE**
+
+- Added `SPOT_V4_COUNTER_BTC_EXPANSION_OVERLAY_SHADOW_V1` to test whether Spot can preserve a second LONG opportunity source while BTC 15m and 1h are both down.
+- Corrected architecture ownership after source review: Counter-BTC is a market/regime overlay, not a replacement Rise Profile and not a new Strategy Matrix family.
+- Existing `primary_profile` remains owned by Rise Profile V1/V2/V3; Strategy Matrix remains thesis owner; Entry Planner remains entry-policy and causal-geometry owner.
+- Prospective overlay subtypes are `ACTIVE_COUNTER_BTC_LEADER` and `BTC_PULLBACK_CONTINUATION`.
+- Added explicit RESEARCH-plane envelope semantics: `signal_plane=RESEARCH`, `signal_eligibility=RESEARCH`, `execution_mode_eligibility=[SIMULATE]`, `execution_effect=NONE`, `canonical_execution_eligible=false`.
+- Corrected Early Entry denominator to require `lanes.FILTERED_EARLY_ENTRY.eligible=true`; mere object presence is not eligibility.
+- Corrected read-only replay: 37 eligible rows, 13 strict BTC-down, 10 terminal, 4 terminal MFE>=4%. The current hypothesis selected those four terminal >=4% rows on the same forensic cohort, so this is explicitly in-sample evidence and not validated WR. No selected terminal row reached >=8%.
+- Documented runtime field mapping from frozen Early Entry evidence: `detection_fill_move_from_checkpoint_pct -> move_from_checkpoint_pct` and `features_at_detection.cp_vs_prev1h_high_pct -> distance_prev_1h_high_pct`.
+- Added regression coverage proving the overlay does not mutate source Rise Profile, Strategy Matrix, canonical READY or execution eligibility, and proving outcome does not alter selection.
+- Prospective activation remains unperformed: no activation watermark, no historical backfill, no runtime cutover and no canonical signal mutation.
+- `DOC_IMPACT=MATERIAL`, `PRIMARY_PROFILE_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_POLICY_CHANGE=NO`, `COHORT_RESET=NO`, `ROOM_MINIMUM_CHANGE=NO`, `PAPER_EXECUTION_CHANGE=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`.
+
 ## 2026-09-09 — Telegram Monitoring Context V5
 
 **Status: ACTIVE PRESENTATION CANDIDATE — DEPLOY AFTER REGRESSION / DOC / EXACT-SHA GATES**
@@ -54,7 +70,7 @@
 - Adds a fail-closed execution taxonomy for exactly six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus the three mature partial-recovery rows SYN, MITO and SNDKB by exact signal ID.
 - Records pre-READY EMA13 hold timing, entry-improvement diagnostics, baseline entry/SL/TP1/R:R, structure-anchor age, post-stop MFE, and stop-to-original-TP1 delay while making no causal claim.
 - Does not resurrect fast-entry policy, does not promote stop widening/full-plan geometry, does not treat partial recovery as a win, and does not reconstruct unavailable microstructure history.
-- Added targeted regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
+- Added regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
 - Added domain documentation in `docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`.
 - `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
 
@@ -417,7 +433,7 @@
 - Added exact interval-duration nanosecond mapping.
 - Added runtime-wide Timedelta static regression guard.
 - Added warning-clean tests for all supported trigger intervals.
-- Preserved v3.3.14 live/replay parity behavior.
+- Preserved v3.3.14 live/replay parity behavior unchanged.
 
 ## 3.3.14
 
