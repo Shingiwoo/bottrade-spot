@@ -204,6 +204,23 @@ The producer owns signal geometry/eligibility; final exchange execution permissi
 
 See [`docs/SPOT_V4_SIGNAL_PLANES_V1.md`](docs/SPOT_V4_SIGNAL_PLANES_V1.md).
 
+### Durable Research Feed V2
+
+The current durable research boundary is producer-owned:
+
+```text
+P4F frozen
+  -> SPOT_V4_RESEARCH_SIGNAL_ADAPTER_V2
+  -> /mnt/spot/research/contracts/spot_v4_research_signal_feed_v2.json
+  -> BOTTRADE-EXECUTE read-only consumer
+```
+
+`BOTTRADE-EXECUTE` must not parse `paper/frozen/P4F-*.json`, execute BS exporter code, or depend on a versioned `/home/coin_screener_v*` path. The feed is atomic, causal/pre-outcome, SIMULATE-only, and includes `producer_git_sha`, `source_contract_version`, `adapter_version`, `generated_at`, and `latest_signal_at` provenance.
+
+The forward-evidence cutover remains `2026-09-09T05:52:09.803520Z`. Incompatible producer changes require a new major contract and staged dual-publish/consumer migration; in-place incompatible mutation of V2 is forbidden.
+
+See [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md).
+
 ## Runtime / deployment discipline
 
 Current paths:
@@ -216,6 +233,7 @@ Current paths:
 
 /mnt/spot/ext                       staging/replay/tmp
 /mnt/spot/backup                    retained config/evidence/release backups
+/mnt/spot/research/contracts        stable producer-owned research contracts
 ```
 
 A presentation-only deployment may preserve the existing strategy cohort only when tests and deployment evidence explicitly prove:
@@ -237,6 +255,7 @@ Current operational references:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - [`docs/SPOT_V4_0_0_UPGRADE_PLAN.md`](docs/SPOT_V4_0_0_UPGRADE_PLAN.md)
 - [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
+- [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md)
 - [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
 
