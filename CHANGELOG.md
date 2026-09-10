@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-09-10 — Strategy Matrix Promotion Registry + Arbitrator V1
+
+**Status: DEPLOYED RESEARCH OBSERVER — NO READY / EXECUTION AUTHORITY**
+
+- Added `SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` over the existing Strategy Matrix shadow evidence stream.
+- Froze four reviewed cells as downstream shadow `PROMOTION_CANDIDATE` metadata only: `FAST_MOMENTUM`, `MEDIUM_MOMENTUM`, `MEDIUM_TREND_FOLLOWING`, and `SWING_MOMENTUM`.
+- Added conservative, outcome-blind arbitration. Unknown cells, multiple promotable strategy families, and same-family multi-lane matches fail closed instead of inventing ownership.
+- The natural `TFUELUSDT` runtime case matched `FAST_MOMENTUM + MEDIUM_MOMENTUM` and correctly produced `LANE_CONFLICT_SHADOW`, `primary_cell=null`, `promotable=false`.
+- Exact Git/runtime observer blob parity passed at `3c6dfd48bd572dabdd86680ef481b2ce0a685bc8`; runtime SHA-256 is `f89f361f6617e96ada90d2b410b3554c4e0e5882247aac8686ca96b7eefac5f0`.
+- Installed an autonomous five-minute observer with `flock` collision protection and retained deployment receipt `deploy.receipt.20260910T090836Z.txt` under the research runtime directory.
+- P3 Causal Provenance Gate remains mandatory before P4 15M/1H Entry Timing + Entry Planner; P4–P8 remain shadow/qualification stages before any P9 partial production cutover.
+- `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, `PRODUCTION_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `OUTCOME_USED_FOR_ARBITRATION=NO`.
+
 ## 2026-09-09 — Telegram Monitoring Context V5
 
 **Status: ACTIVE PRESENTATION CANDIDATE — DEPLOY AFTER REGRESSION / DOC / EXACT-SHA GATES**
@@ -54,7 +67,7 @@
 - Adds a fail-closed execution taxonomy for exactly six original `REPAIR_LATE_OR_TIGHT_EXECUTION` rows plus the three mature partial-recovery rows SYN, MITO and SNDKB by exact signal ID.
 - Records pre-READY EMA13 hold timing, entry-improvement diagnostics, baseline entry/SL/TP1/R:R, structure-anchor age, post-stop MFE, and stop-to-original-TP1 delay while making no causal claim.
 - Does not resurrect fast-entry policy, does not promote stop widening/full-plan geometry, does not treat partial recovery as a win, and does not reconstruct unavailable microstructure history.
-- Added targeted regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
+- Added regression coverage for frozen-rule integrity, THETA no-refit holdout semantics, 6+3 cohort accounting, timing attribution, partial-recovery separation and no-causal-geometry claims.
 - Added domain documentation in `docs/SPOT_V4_EXECUTION_FAILURE_TAXONOMY_V1.md`.
 - `EXECUTION_EFFECT=NONE`, `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
 
@@ -135,7 +148,7 @@
 - Fast EMA acceptance is a timing primitive only; the replay recomputes existing point-in-time Spot S&R/room, support/invalidation, risk, SMC direction, volume acceleration and anti-chase geometry at the candidate timestamp.
 - Added a fail-closed winner-preservation rule: any fast policy that takes over an RC1 `TP1_FIRST` and replays as `STOP_FIRST` is rejected for successor design.
 - Kept the two V1 `REPAIR_LATE_OR_TIGHT_EXECUTION` cases as explicit repair controls; candidate selection never uses future TP/SL evidence.
-- Wrong-direction rejection remains a separate successor problem and must use point-in-time negative evidence before READY; hindsight outcome labels are not decision inputs.
+- Wrong-direction rejection remains a separate successor problem and must use point-in-time pre-entry rejection evidence before excluding those cases; hindsight outcome labels are not decision inputs.
 - Exact historical Market Intelligence order-book/CVD/trade-flow evidence is not reconstructed from OHLCV.
 - Parent forensic validation supplied on VPS: targeted `23 passed`; full regression `732 passed`. RC2 replay validation is separate and must be run against this new exact SHA before any promotion decision.
 - `STRATEGY_CHANGE=NO`, `COHORT_RESET=NO`, `LIVE_ORDER_CHANGE=NO`, `PRODUCTION_GATE_CHANGE=NO`.
