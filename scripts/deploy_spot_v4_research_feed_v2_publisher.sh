@@ -26,6 +26,12 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RECEIPT="$DEPLOYS/research-feed-v2-${STAMP}.receipt.txt"
 
 mkdir -p "$PUB" "$CONTRACTS" "$DEPLOYS"
+chmod 0755 "$BASE" "$CONTRACTS" "$DEPLOYS"
+# Stable public research contract: BE needs traverse-only access to /mnt/spot.
+# Do not relax /mnt/spot globally and do not grant BE write access anywhere here.
+if id bottrade-execute >/dev/null 2>&1; then
+  setfacl -m u:bottrade-execute:--x /mnt/spot
+fi
 install -m 0644 "$PUBLISHER_SRC" "$PUB/spot_v4_research_signal_feed_v2.py"
 cat >"$PUB/source.env.tmp" <<EOF
 BS_FROZEN_DIR=$FROZEN_DIR
@@ -90,6 +96,7 @@ SIGNAL_PLANE=RESEARCH
 EXECUTION_MODE=SIMULATE
 EXECUTION_EFFECT=NONE
 CANONICAL_EXECUTION_ELIGIBLE=false
+CONSUMER_TRAVERSE_ACL=bottrade-execute:--x:/mnt/spot
 STRATEGY_CHANGE=NO
 READY_MUTATION=NO
 CANONICAL_READY_MUTATION=NO
