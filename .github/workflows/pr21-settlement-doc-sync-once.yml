@@ -1,0 +1,52 @@
+name: PR21 Settlement Docs One-Shot
+
+on:
+  push:
+    branches:
+      - feat/spot-v4-research-settlement-feed-v1
+
+permissions:
+  contents: write
+
+jobs:
+  sync-docs:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/spot-v4-research-settlement-feed-v1
+          fetch-depth: 0
+      - name: Append settlement contract documentation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          marker = "SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1"
+          blocks = {
+              "CHANGELOG.md": '''\n## 2026-09-11 — Stable Research Settlement Feed V1\n\n**Status: PRODUCER-OWNED POST-ENTRY CONTRACT / NO ORDER AUTHORITY**\n\n- Added `SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1`, separate from causal pre-entry Research Feed V2.\n- BS alone joins immutable P4F identity to `paper/settlements` and publishes finalized/scored/resolved post-cutover evidence.\n- Published identity remains `source_signal_id` + `generation_id`; frozen-source fingerprint mismatch fails closed.\n- `TP1_FIRST` maps to `TP1_PLUS` with canonical TP1 reference R; `STOP_FIRST` maps to `STOP_BEFORE_TP1` at `-1R`.\n- Stable path: `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json`.\n- The outcome publisher must not mutate `SPOT_V4_RESEARCH_SIGNAL_FEED_V2`.\n- `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `STRATEGY_CHANGE=NO`, `READY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.\n''',
+              "README.md": '''\n### Stable Research Settlement Feed V1\n\nPost-entry evidence is published through a second producer-owned contract and is never inserted into the causal pre-entry V2 feed:\n\n```text\npaper/frozen/P4F-*.json + paper/settlements/P4F-*.json\n  -> SPOT_V4_RESEARCH_SETTLEMENT_ADAPTER_V1\n  -> /mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json\n  -> BOTTRADE-EXECUTE read-only settlement consumer\n```\n\nOnly finalized, scored, resolved post-cutover outcomes are published. BS owns the internal snapshot join and validates the frozen-source fingerprint before publication. BE must consume the stable contract rather than parse `paper/settlements` or `paper/frozen`. Research Feed V2 remains pre-outcome and its content/hash must not be changed by settlement publication.\n\nThe public settlement contract carries stable signal/generation identity plus bounded outcome metrics required by downstream research promotion (`TP1_PLUS`, `STOP_BEFORE_TP1`, direct-SL flag, canonical reference R, gross/net return and resolution timestamps). It remains `execution_effect=NONE`, non-canonical, and grants no order, Live, or Futures authority.\n\nSee [`docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md`](docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md).\n''',
+              "RELEASE_MANIFEST.md": '''\n## Stable Research Settlement Feed V1\n\n**Status: SOURCE / REVIEW / NO EXECUTION AUTHORITY**\n\n`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the producer-owned post-entry companion to pre-entry Research Feed V2. It publishes atomically at `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json` and is generated only from BS-owned frozen + settlement artifacts. Only finalized/scored/resolved rows at or after the fixed research cutover are eligible.\n\nThe contract preserves `source_signal_id`, `generation_id`, source snapshot identity and symbol/time parity; source fingerprint mismatch fails closed. The V2 pre-entry feed remains immutable with respect to outcome publication. `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `LIVE_ORDER_CHANGE=NO`, and `FUTURES_CHANGE=NO`.\n''',
+              "docs/ARCHITECTURE.md": '''\n## Separate pre-entry and post-entry research contracts\n\nThe cross-repo research boundary has two deliberately separate planes:\n\n```text\nPRE-ENTRY\nP4F frozen -> SPOT_V4_RESEARCH_SIGNAL_FEED_V2 -> BE qualification\n\nPOST-ENTRY\nP4F identity + settlement -> SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1 -> BE settlement/promotion evidence\n```\n\nOutcome fields must never be backfilled into Research Feed V2. BS owns the internal join and verifies snapshot/fingerprint parity; BE reads only stable public contracts. Settlement V1 publishes only finalized/scored/resolved evidence and remains research-only (`execution_effect=NONE`, non-canonical). A settlement consumer may append research simulation observations but must not create orders, fills, positions, Live execution, or Futures execution.\n''',
+              "docs/SPOT_V4_0_0_UPGRADE_PLAN.md": '''\n## Research Settlement Feed V1 migration gate\n\n`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the required producer contract before BE may advance `settled_trade_count` for Research Feed V2 cohorts. BS publishes bounded post-entry evidence separately from the causal pre-entry feed.\n\nMigration order is fixed: BS source/tests/docs -> exact-SHA publisher canary -> autonomous stable contract -> BE read-only settlement consumer -> copy-DB canary -> research-only production ingestion. BE must never replace this with direct parsing of `paper/frozen` or `paper/settlements`. Promotion thresholds remain unchanged, and Live/Futures/order planes remain blocked.\n''',
+          }
+          for name, block in blocks.items():
+              path = Path(name)
+              text = path.read_text(encoding="utf-8")
+              if marker in text:
+                  continue
+              if not text.endswith("\n"):
+                  text += "\n"
+              path.write_text(text + block, encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md
+          if git diff --cached --quiet; then
+            echo "DOC_SYNC_NOOP=YES"
+            exit 0
+          fi
+          git commit -m "docs: synchronize Research Settlement Feed V1"
+          git push origin HEAD:feat/spot-v4-research-settlement-feed-v1
