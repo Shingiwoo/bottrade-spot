@@ -327,6 +327,10 @@ BOTTRADE-EXECUTE Research Intake
 
 Only BOTTRADE-SPOT may interpret P4F internals. BOTTRADE-EXECUTE must not scan `paper/frozen`, run BS exporter code, or depend on `/home/coin_screener_v*`. The V2 envelope contains causal pre-outcome signal geometry and explicit provenance and forbids outcome/MFE/MAE/future-candle/settlement leakage.
 
+The publisher runtime is autonomous and BS-owned: `spot-v4-research-feed-v2.timer` invokes a network-isolated oneshot service approximately once per minute. Publisher code/config live under `/mnt/spot/research/publisher`; only the contract output lives under `/mnt/spot/research/contracts`. The active P4F source path is producer configuration in `source.env`, so a future BS runtime directory change is repaired entirely on the BS side and does not change the BE contract path.
+
+Publisher failure is isolated from the canonical strategy/READY/Telegram planes. A missing or stale publication is treated downstream as a research data-plane health failure; it cannot create READY, orders, or fills.
+
 The migration cutover remains immutable at `2026-09-09T05:52:09.803520Z`. An incompatible producer change requires dual-publish of the old and new major contract, BE compatibility first, consumer switch second, and retirement of the old contract only after health acceptance.
 
 ## Deployment / provenance rule
