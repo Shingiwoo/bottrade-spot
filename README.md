@@ -219,6 +219,8 @@ P4F frozen
 
 The forward-evidence cutover remains `2026-09-09T05:52:09.803520Z`. Incompatible producer changes require a new major contract and staged dual-publish/consumer migration; in-place incompatible mutation of V2 is forbidden.
 
+The publisher runs as an independent BS-owned one-minute systemd timer. Publisher code and configuration live under `/mnt/spot/research/publisher`, while the stable feed remains under `/mnt/spot/research/contracts`. Publisher failure is isolated from strategy/Telegram lifecycle; downstream BE detects stale data and fails closed instead of forcing BS trading-plane failure.
+
 See [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md).
 
 ## Runtime / deployment discipline
@@ -233,6 +235,7 @@ Current paths:
 
 /mnt/spot/ext                       staging/replay/tmp
 /mnt/spot/backup                    retained config/evidence/release backups
+/mnt/spot/research/publisher        stable BS publisher code/config
 /mnt/spot/research/contracts        stable producer-owned research contracts
 ```
 
