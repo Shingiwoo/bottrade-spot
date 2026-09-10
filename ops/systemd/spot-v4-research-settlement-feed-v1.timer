@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Spot V4 research settlement feed V1 publisher every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:45
+Persistent=false
+RandomizedDelaySec=5
+Unit=spot-v4-research-settlement-feed-v1.service
+
+[Install]
+WantedBy=timers.target
