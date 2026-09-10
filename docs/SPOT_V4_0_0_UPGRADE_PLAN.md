@@ -14,7 +14,7 @@ LIVE_TRADING                    = false
 BLOCK_LIVE_ORDER                = true
 STRATEGY_COHORT_CUTOVER         = 2026-08-13T08:08:14Z
 TELEGRAM_PRESENTATION_V5        = REVIEWED SOURCE / DEPLOY AFTER GATES
-RESEARCH_SIGNAL_FEED_V2         = SOURCE + CANARY READY / NO ORDER AUTHORITY
+RESEARCH_SIGNAL_FEED_V2         = SOURCE + CANARY PASS / AUTONOMOUS PUBLISHER REVIEWED
 ENTRY_TIMING_FORENSIC           = ACTIVE SHADOW / RESEARCH
 RC2_FAST_ENTRY_REPLAY_V1        = HOLD
 RC2_MULTI_GENERATION_REPLAY_V2  = HOLD
@@ -51,6 +51,10 @@ P4F frozen
 ```
 
 The public contract path is persistent and intentionally outside versioned `/home/coin_screener_v*` runtime directories. BE must not scan P4F, execute BS exporter code, or depend on internal BS module/layout details.
+
+The autonomous publisher is a separate BS-owned runtime component: `spot-v4-research-feed-v2.timer` drives a network-isolated oneshot service approximately once per minute. Publisher code/config are deployed under `/mnt/spot/research/publisher`; the configured P4F source path is stored in producer-owned `source.env`. Therefore a future BS runtime-directory migration updates BS publisher configuration only and does not alter the BE contract path.
+
+Publisher activation is accepted only when two consecutive autonomous cycles regenerate the stable feed with valid V2 model/schema/provenance, the fixed cutover, deterministic identity, and no post-entry leakage. Failure of the publisher must not stop canonical BS strategy/READY/Telegram runtime; it instead produces a stale/missing research data-plane condition for the downstream fail-closed consumer.
 
 The forward cutover remains immutable at `2026-09-09T05:52:09.803520Z`. The migration canary found four post-cutover durable signals and excluded 152 historical rows with zero adapter rejection. No order, fill, canonical candidate, or Live/Futures authority is introduced.
 
