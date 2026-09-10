@@ -1,51 +1,80 @@
-# Spot V4 BTC-Down Exception Shadow V1
+# Spot V4 Counter-BTC Expansion Profile Shadow V1
 
 Status: RESEARCH / SHADOW ONLY
 
-## Purpose
+## Objective
 
-Test whether Spot LONG candidates can be separated causally while BTC is strictly down (`BTC 15m < 0` and `BTC 1h < 0`) without globally blocking genuine relative-strength leaders.
+The objective is not merely to make Spot LONG safer while BTC falls. The objective is to preserve a second source of opportunity: detect coins that can expand independently while BTC is down.
 
-The initial settled forensic cohort contains 10 strict-BTC-down terminal episodes: 4 reached MFE >=4%, 6 did not. This is too small for production thresholds. V1 therefore freezes the hypothesis for prospective/replay validation instead of changing READY policy.
+`BTC 15m < 0 AND BTC 1h < 0` therefore routes candidates into a dedicated market/rise profile rather than globally blocking Spot LONG.
 
-## Frozen causal hypothesis
+This profile is not a new strategy family. It is context/rise-profile evidence that can later route into the existing Strategy Matrix after independent validation.
 
-The candidate state is derived only from point-in-time fields available at detection:
+## Current evidence snapshot — 2026-09-10
 
-- BTC return 15m / 1h
+Read-only runtime replay currently has 37 eligible terminal episodes with readable outcome. Thirteen are strict BTC-down; five reached MFE >=4% (38.46% baseline).
+
+A descriptive ignition+room hypothesis selected six of the 13 and five reached >=4% (83.33%). This is hypothesis-generation evidence only, not a validated WR. The same coarse rule across all 37 terminal episodes was materially weaker, supporting regime-specific treatment rather than a universal entry rule.
+
+Observed strict-BTC-down >=4% examples include META, AMD, GMT, ORCL and GME. SQQQ is a key false-positive example: strong relative strength and room, but detection occurred after roughly +2% checkpoint extension while BTC was WEAK and USDT.D was rising.
+
+## Profile model
+
+`COUNTER_BTC_EXPANSION` contains two prospective subtypes.
+
+### ACTIVE_COUNTER_BTC_LEADER
+
+Independent leadership while BTC is down. Evidence uses current coin 1h strength, RS vs BTC on 15m/1h, structural room, and 15m checkpoint ignition. A late-extension state under explicit BTC weakness + rising USDT.D is retained for requalification instead of chased.
+
+### BTC_PULLBACK_CONTINUATION
+
+BTC is temporarily down but macro is not strongly risk-off; the coin has positive 1h context, clean 15m ignition and structural room even when RS1h is not strong enough for ACTIVE_COUNTER_BTC_LEADER. AMD is the current motivating forensic example.
+
+## Negative / wait states
+
+- `ROOM_CONSTRAINED`: insufficient room below previous 1h high.
+- `WEAK_IGNITION`: checkpoint ignition not active.
+- `MICRO_SPIKE`: 15m impulse without 1h confirmation.
+- `DECAYING_LEADER`: old 4h leadership whose current edge has collapsed.
+- `LATE_COUNTER_BTC_EXTENSION`: apparent leader detected late under risk-off macro context.
+- `BORDERLINE_LEADER`: positive multi-TF relative strength retained for review.
+
+## Causal fields
+
+Selection may use only point-in-time fields available at detection:
+
+- BTC return 15m / 1h and BTC stress state
+- USDT.D 1h delta when available
 - coin return 1h
-- relative strength vs BTC 15m / 1h / 4h
+- RS vs BTC 15m / 1h / 4h
 - move from checkpoint
 - distance to previous 1h high
 
-States:
+Outcome/MFE is audit-only and forbidden from selection.
 
-- `ACTIVE_COUNTER_BTC_LEADER`: persistent current leadership; shadow allow.
-- `BORDERLINE_LEADER`: positive multi-TF relative strength; review only.
-- `DECAYING_LEADER`: old 4h leadership but current 15m/1h edge has collapsed.
-- `MICRO_SPIKE`: short impulse without 1h confirmation.
-- `ROOM_CONSTRAINED`: too close to prior 1h structural ceiling under the V1 hypothesis.
-- `WEAK_IGNITION`: insufficient move from checkpoint.
+## Intended routing
 
-## Forensic observations that motivated V1
+```text
+MARKET
+├─ BTC NORMAL / BULLISH
+│  └─ normal Strategy Matrix opportunity path
+└─ BTC STRICT DOWN
+   └─ COUNTER_BTC_EXPANSION profile
+      ├─ ACTIVE_COUNTER_BTC_LEADER
+      ├─ BTC_PULLBACK_CONTINUATION
+      └─ WAIT/BLOCK states
+```
 
-Winner medians vs loser medians in the 10 settled strict-BTC-down episodes:
-
-- coin return 1h: +0.8714% vs +0.1653%
-- RS vs BTC 1h: +1.2690 pp vs +0.3662 pp
-- RS vs BTC 15m: +0.7996 pp vs +0.3644 pp
-- move from checkpoint: +0.8137% vs +0.4738%
-- distance previous 1h high: -1.3803% vs -1.0755%
-
-Observed failure modes included weak ignition (BAR/AAPL/QNT), room-constrained AVGO, decaying META, and ATM micro-spike. These labels are hypotheses, not production truth.
+15m remains the intended primary timing layer. 1h is confirmation/context, not a requirement to wait for a late 1h entry.
 
 ## Validation requirements
 
-1. Replay against all eligible Spot episodes with causal timestamps and complete contemporaneous fields.
-2. Keep outcome strictly audit-only (`outcome_used_for_selection=false`).
-3. Report coverage, >=4% hit rate, failure rate, and state confusion by independent episode.
-4. Run prospectively after replay; do not tune thresholds on the same 10 episodes and claim validation.
-5. Any future promotion requires independent forward evidence and separate review.
+1. Freeze the classifier before prospective outcome is known.
+2. Replay all eligible episodes with causal timestamps; separate strict BTC-down from normal regimes.
+3. Keep the original forensic cohort separate from later/independent observations.
+4. Report subtype coverage, >=4%, >=8%, >=12%, >=20%, false positives, false negatives, MFE/MAE and time-to-target when available.
+5. Prospectively accumulate new BTC-down episodes; do not claim 75–80% WR from the current small cohort.
+6. Only after independent evidence may the profile be considered for Strategy Matrix routing and profile-specific exit research.
 
 ## Safety invariants
 
