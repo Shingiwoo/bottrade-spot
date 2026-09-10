@@ -54,6 +54,8 @@ The public contract path is persistent and intentionally outside versioned `/hom
 
 The autonomous publisher is a separate BS-owned runtime component: `spot-v4-research-feed-v2.timer` drives a network-isolated oneshot service approximately once per minute. Publisher code/config are deployed under `/mnt/spot/research/publisher`; the configured P4F source path is stored in producer-owned `source.env`. Therefore a future BS runtime-directory migration updates BS publisher configuration only and does not alter the BE contract path.
 
+Cross-service filesystem access is producer-managed and least-privilege: the deploy harness grants only `u:bottrade-execute:--x` on `/mnt/spot`. This enables traversal to the stable contract while preserving the private parent directory and introduces no BE write permission. The ACL must be reasserted by future publisher deployments and recorded in the deployment receipt so contract reachability remains auditable.
+
 Publisher activation is accepted only when two consecutive autonomous cycles regenerate the stable feed with valid V2 model/schema/provenance, the fixed cutover, deterministic identity, and no post-entry leakage. Failure of the publisher must not stop canonical BS strategy/READY/Telegram runtime; it instead produces a stale/missing research data-plane condition for the downstream fail-closed consumer.
 
 The forward cutover remains immutable at `2026-09-09T05:52:09.803520Z`. The migration canary found four post-cutover durable signals and excluded 152 historical rows with zero adapter rejection. No order, fill, canonical candidate, or Live/Futures authority is introduced.
