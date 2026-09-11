@@ -21,9 +21,10 @@ from zoneinfo import ZoneInfo
 import requests
 
 from screener_v33 import high_mover_telegram as hm
+from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m
 
 MODEL = "SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
 TIMEZONE = ZoneInfo("Asia/Jakarta")
 
@@ -118,6 +119,7 @@ def _read_state(path: Path) -> dict[str, Any]:
     state.setdefault("model", MODEL)
     state.setdefault("sent", {})
     state.setdefault("attempted", {})
+    state.setdefault("structure_snapshots", {})
     return state
 
 
@@ -242,12 +244,12 @@ def _eligible(observation: Mapping[str, Any], cutover: datetime) -> bool:
 
 
 def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) -> dict[str, Any]:
-    """Poll the immutable discovery tracker and send only post-cutover episodes.
+    """Poll the immutable discovery tracker and send fresh post-cutover episodes.
 
-    First activation is NO-BACKFILL: the current UTC time becomes the cutover and
-    no existing tracker rows are sent. Each post-cutover symbol+episode is
-    attempted at most once. This intentionally favors no-spam over automatic
-    retries after an ambiguous provider failure.
+    Telegram remains at-most-once per symbol+episode. New episodes receive a
+    causal 15m structure snapshot based only on Binance candles closed before
+    first_discovered_at. Snapshot capture is independent from Telegram delivery
+    so existing episodes can be backfilled for research without message backfill.
     """
 
     clock = now or datetime.now(UTC)
@@ -269,6 +271,9 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
         "sent": 0,
         "deduplicated": 0,
         "suppressed_pre_cutover": 0,
+        "suppressed_stale": 0,
+        "snapshot_captured": 0,
+        "snapshot_failed": 0,
         "failed": 0,
         "errors": [],
         "route_source": None,
@@ -290,7 +295,8 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
     cutover = _timestamp(state.get("cutover_at")) or clock
     sent_state = state.setdefault("sent", {})
     attempted_state = state.setdefault("attempted", {})
-    pending: list[tuple[str, str, dict[str, Any]]] = []
+    snapshot_state = state.setdefault("structure_snapshots", {})
+    candidates: list[tuple[str, str, dict[str, Any], datetime]] = []
 
     for symbol, raw in observations.items():
         observation = dict(raw) if isinstance(raw, Mapping) else {}
@@ -304,11 +310,61 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
         episode_id = hm._episode_id(str(symbol).upper(), observation)
         key = f"{str(symbol).upper()}|{episode_id}"
         result["candidates"] += 1
+        candidates.append((key, episode_id, observation, detected))
+
+    # Causal research snapshots are intentionally independent from Telegram
+    # backfill. This can reconstruct older post-cutover episodes without
+    # sending any additional message.
+    snapshot_budget = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_SNAPSHOTS_PER_CYCLE", "8")))
+    snapshot_retries = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_SNAPSHOT_MAX_ATTEMPTS", "3")))
+    snapshot_candidates = sorted(candidates, key=lambda item: item[3], reverse=True)
+    used_snapshot_budget = 0
+    for key, episode_id, observation, detected in snapshot_candidates:
+        existing = snapshot_state.get(key) if isinstance(snapshot_state.get(key), Mapping) else {}
+        if existing.get("capture_status") == "OK":
+            continue
+        if int(existing.get("capture_attempts") or 0) >= snapshot_retries:
+            continue
+        if used_snapshot_budget >= snapshot_budget:
+            break
+        capture = snapshot15m.capture_15m_snapshot(
+            symbol=str(observation.get("symbol") or "").upper(),
+            detected_at=detected,
+        )
+        used_snapshot_budget += 1
+        attempts = int(existing.get("capture_attempts") or 0) + 1
+        capture = dict(capture)
+        capture["episode_id"] = episode_id
+        capture["capture_attempts"] = attempts
+        capture["captured_at"] = datetime.now(UTC).isoformat()
+        snapshot_state[key] = capture
+        if capture.get("capture_status") == "OK":
+            result["snapshot_captured"] += 1
+        else:
+            result["snapshot_failed"] += 1
+
+    max_age_seconds = max(60, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_DELIVERY_AGE_SECONDS", "900")))
+    pending: list[tuple[str, str, dict[str, Any], datetime]] = []
+    for key, episode_id, observation, detected in candidates:
         if key in sent_state or key in attempted_state:
             result["deduplicated"] += 1
             continue
+        age_seconds = max(0.0, (clock - detected).total_seconds())
+        if age_seconds > max_age_seconds:
+            attempted_state[key] = {
+                "symbol": str(observation.get("symbol") or "").upper(),
+                "episode_id": episode_id,
+                "attempted_at": clock.isoformat(),
+                "detected_at": observation.get("first_discovered_at"),
+                "detected_price": observation.get("checkpoint_price"),
+                "delivery_status": "SUPPRESSED_STALE_BEFORE_PROVIDER",
+                "age_seconds": round(age_seconds, 3),
+                "provider_attempted": False,
+            }
+            result["suppressed_stale"] += 1
+            continue
         if _eligible(observation, cutover):
-            pending.append((key, episode_id, observation))
+            pending.append((key, episode_id, observation, detected))
 
     if not pending:
         state["last_cycle_at"] = clock.isoformat()
@@ -326,8 +382,15 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
         _write_state(state_path, state)
         return result
 
-    max_sends = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_SENDS_PER_CYCLE", "5")))
-    for key, episode_id, observation in pending[:max_sends]:
+    max_sends = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_SENDS_PER_CYCLE", "15")))
+    # Select the freshest observations first so sustained bursts cannot make
+    # a new detection wait behind hours-old backlog; preserve chronological
+    # order within the selected fresh batch for Telegram readability.
+    pending.sort(key=lambda item: item[3], reverse=True)
+    selected = pending[:max_sends]
+    selected.sort(key=lambda item: item[3])
+
+    for key, episode_id, observation, detected in selected:
         attempt_at = datetime.now(UTC).isoformat()
         attempted_state[key] = {
             "symbol": str(observation.get("symbol") or "").upper(),
@@ -335,9 +398,8 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
             "attempted_at": attempt_at,
             "detected_at": observation.get("first_discovered_at"),
             "detected_price": observation.get("checkpoint_price"),
+            "provider_attempted": True,
         }
-        # Persist before the provider call. If the process dies after Telegram
-        # accepted the message, the episode remains attempted and cannot spam.
         _write_state(state_path, state)
 
         message = format_initial_detection(observation)
