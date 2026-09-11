@@ -183,6 +183,18 @@ def _current_observer_price(row: Mapping[str, Any], now: datetime) -> float:
     )
 
 
+def _spot_price_tick_size(client: Any, symbol: str) -> str:
+    info = client.get_spot_exchange_info().get(str(symbol).upper())
+    if not isinstance(info, Mapping):
+        raise ValueError("SPOT_EXCHANGE_INFO_SYMBOL_MISSING")
+    for item in info.get("filters") or []:
+        if isinstance(item, Mapping) and str(item.get("filterType") or "").upper() == "PRICE_FILTER":
+            tick_size = str(item.get("tickSize") or "").strip()
+            if tick_size:
+                return tick_size
+    raise ValueError("SPOT_PRICE_FILTER_TICK_SIZE_MISSING")
+
+
 class CausalGeometry:
     def __init__(self, app_root: Path):
         module = _load_module(
@@ -759,6 +771,10 @@ def run_cycle(
                 geometry=geometry,
                 decision_at=now,
                 target_builder=build_dynamic_target_ladder,
+                price_tick_size=_spot_price_tick_size(
+                    geometry_builder.client,
+                    str(current.get("symbol") or early_frozen.get("symbol") or ""),
+                ),
             )
             macro_pipeline["tp_leader_ready"] += 1
 
