@@ -40,7 +40,6 @@ BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
 from screener_v33.spot_v4 import incremental_generation_shadow as INCREMENTAL_SHADOW  # noqa: E402
 from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH  # noqa: E402
 from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
-from screener_v33.spot_v4 import telegram_initial_detection_v1 as INITIAL_DETECTION  # noqa: E402
 from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
 
 if BASE.VERSION != STRATEGY_VERSION:
@@ -74,34 +73,11 @@ def patch_live_module(live: Any) -> None:
         ).text
 
     def send_stage_events(events):
-        # DETEKSI AWAL is deliberately isolated from the canonical monitoring
-        # queue.  It is one-shot per episode, and any notifier error must never
-        # suppress, delay, or mutate PEMANTAUAN AWAL / SIAP ENTRY delivery.
-        event_rows = list(events)
-        try:
-            observations = PRESENTATION.load_observations(_runtime_root())
-            initial_result = INITIAL_DETECTION.deliver_initial_detections(
-                event_rows,
-                observations=observations,
-                runtime_root=_runtime_root(),
-            )
-        except Exception as exc:  # observability sidecar is fail-open
-            initial_result = {
-                "enabled": True,
-                "model": INITIAL_DETECTION.MODEL,
-                "sent": 0,
-                "deduplicated": 0,
-                "failed": 1,
-                "errors": [{"error": f"{type(exc).__name__}:{exc}", "retryable": True}],
-            }
-
-        canonical_result = DELIVERY_QUEUE.deliver_stage_events(
-            event_rows,
+        return DELIVERY_QUEUE.deliver_stage_events(
+            events,
             runtime_root=_runtime_root(),
             signal_id_factory=BASE.signal_id,
         )
-        canonical_result["initial_detection"] = initial_result
-        return canonical_result
 
     live._format_alert = format_alert
     live.send_stage_events = send_stage_events
@@ -130,9 +106,6 @@ def normalize_status(
             "runtime_presentation_patch": PRESENTATION.RUNTIME_PRESENTATION_PATCH,
             "lossless_delivery_queue": DELIVERY_QUEUE.MODEL,
             "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
-            "initial_detection_notifier": INITIAL_DETECTION.MODEL,
-            "initial_detection_topic": INITIAL_DETECTION.TOPIC_NAME,
-            "initial_detection_delivery": "ONE_SHOT_PER_EPISODE_NON_BLOCKING",
         }
     )
     out["telegram"] = telegram
@@ -150,7 +123,6 @@ def normalize_status(
     out["telegram_presentation_version"] = PRESENTATION.PRESENTATION_VERSION
     out["telegram_strict_firewall_version"] = PRESENTATION.STRICT_FIREWALL_VERSION
     out["telegram_delivery_queue"] = DELIVERY_QUEUE.MODEL
-    out["telegram_initial_detection_notifier"] = INITIAL_DETECTION.MODEL
     out["live_hot_path_outcome_replay"] = LIVE_HOT_PATH.MODEL
     out["incremental_generation_shadow_model"] = INCREMENTAL_SHADOW.MODEL
     live.atomic_json(
