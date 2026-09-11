@@ -3,10 +3,9 @@ from __future__ import annotations
 """One-shot initial-detection Telegram observability for Spot V4.
 
 This module is deliberately separate from the canonical PEMANTAUAN AWAL and
-SIAP ENTRY delivery paths.  It publishes the immutable first detection facts
-already owned by the forward high-mover observation, once per opportunity
-episode.  It never creates READY, changes discovery/strategy/lifecycle state,
-or consumes the canonical Telegram stage queue.
+SIAP ENTRY delivery paths. It polls the existing forward high-mover tracker,
+publishes immutable first-detection facts once per opportunity episode, and
+never creates READY or changes discovery/strategy/lifecycle state.
 """
 
 from datetime import UTC, datetime
@@ -15,7 +14,7 @@ import math
 import os
 from pathlib import Path
 import tempfile
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Mapping, Optional
 from zoneinfo import ZoneInfo
 
 import requests
@@ -23,9 +22,8 @@ import requests
 from screener_v33 import high_mover_telegram as hm
 
 MODEL = "SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
-EARLY_STATES = frozenset({"V4_WATCH", "V4_ARMED"})
 TIMEZONE = ZoneInfo("Asia/Jakarta")
 
 
@@ -92,6 +90,10 @@ def _state_path(runtime_root: Path) -> Path:
     return runtime_root / "paper" / "telegram_initial_detection_v1.json"
 
 
+def _tracker_path(runtime_root: Path) -> Path:
+    return runtime_root / "state" / "forward_high_mover_v4.json"
+
+
 def _read_state(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -101,6 +103,7 @@ def _read_state(path: Path) -> dict[str, Any]:
     state.setdefault("schema_version", SCHEMA_VERSION)
     state.setdefault("model", MODEL)
     state.setdefault("sent", {})
+    state.setdefault("attempted", {})
     return state
 
 
@@ -122,6 +125,13 @@ def _write_state(path: Path, state: Mapping[str, Any]) -> None:
             os.unlink(temporary)
         except FileNotFoundError:
             pass
+
+
+def load_observations(runtime_root: Path) -> dict[str, dict[str, Any]]:
+    tracker = _tracker_path(runtime_root)
+    if not tracker.is_file():
+        return {}
+    return hm.canonical_observations(hm.read_forward_rows(tracker))
 
 
 def _route_from_env() -> tuple[str, str, Optional[int]]:
@@ -206,48 +216,45 @@ def format_initial_detection(observation: Mapping[str, Any]) -> str:
         f"Perubahan 24H : {_pct(observation.get('checkpoint_change_24h_pct'))}",
         "Status        : PEMANTAUAN",
         "",
-        "Belum signal entry.",
-        "Opportunity baru masuk PEMANTAUAN AWAL.",
+        "⚠️ Belum signal entry.",
     ])
 
 
-def _episode_key(symbol: str, observation: Mapping[str, Any]) -> str:
-    return hm._episode_id(symbol, observation)
-
-
-def _eligible_observation(event: Mapping[str, Any], observation: Mapping[str, Any]) -> bool:
-    if str(event.get("state") or "") not in EARLY_STATES:
-        return False
-    if not str(event.get("symbol") or "").upper():
-        return False
-    detected_at = observation.get("first_discovered_at") or observation.get("checkpoint_at")
+def _eligible(observation: Mapping[str, Any], cutover: datetime) -> bool:
+    symbol = str(observation.get("symbol") or "").upper()
+    detected = _timestamp(observation.get("first_discovered_at"))
     price = _fnum(observation.get("checkpoint_price"))
-    return detected_at not in (None, "") and price is not None and price > 0
+    return bool(symbol and detected is not None and detected > cutover and price is not None and price > 0)
 
 
-def deliver_initial_detections(
-    events: Iterable[Mapping[str, Any]],
-    *,
-    observations: Mapping[str, Mapping[str, Any]],
-    runtime_root: Path,
-) -> dict[str, Any]:
-    """Send one immutable DETEKSI AWAL notification per monitoring episode.
+def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) -> dict[str, Any]:
+    """Poll the immutable discovery tracker and send only post-cutover episodes.
 
-    Failures are retained as retryable observability state and deliberately do
-    not raise into the canonical PEMANTAUAN AWAL queue.
+    First activation is NO-BACKFILL: the current UTC time becomes the cutover and
+    no existing tracker rows are sent.  Each post-cutover symbol+episode is
+    attempted at most once.  This intentionally favors no-spam over automatic
+    retries after an ambiguous provider failure.
     """
 
+    clock = now or datetime.now(UTC)
+    if clock.tzinfo is None:
+        clock = clock.replace(tzinfo=UTC)
+    else:
+        clock = clock.astimezone(UTC)
     enabled = _truthy("SPOT_V4_INITIAL_DETECTION_TELEGRAM_ENABLED", True)
     state_path = _state_path(runtime_root)
+    state_exists = state_path.is_file()
     state = _read_state(state_path)
-    sent_state = state.setdefault("sent", {})
     result: dict[str, Any] = {
         "enabled": enabled,
         "model": MODEL,
         "topic": TOPIC_NAME,
+        "initialized": state_exists,
+        "no_backfill": True,
         "candidates": 0,
         "sent": 0,
         "deduplicated": 0,
+        "suppressed_pre_cutover": 0,
         "failed": 0,
         "errors": [],
         "route_source": None,
@@ -256,29 +263,43 @@ def deliver_initial_detections(
         result["reason"] = "INITIAL_DETECTION_TELEGRAM_DISABLED"
         return result
 
-    candidates: list[tuple[str, str, dict[str, Any]]] = []
-    seen: set[str] = set()
-    for raw in events:
-        if not isinstance(raw, Mapping):
-            continue
-        event = dict(raw)
-        symbol = str(event.get("symbol") or "").upper()
-        observation_raw = observations.get(symbol)
-        observation = dict(observation_raw) if isinstance(observation_raw, Mapping) else {}
-        observation["symbol"] = symbol
-        if not _eligible_observation(event, observation):
-            continue
-        episode_id = _episode_key(symbol, observation)
-        key = f"{symbol}|{episode_id}"
-        if key in seen:
-            continue
-        seen.add(key)
-        candidates.append((key, episode_id, observation))
+    observations = load_observations(runtime_root)
+    if not state_exists or not state.get("cutover_at"):
+        state["cutover_at"] = clock.isoformat()
+        state["initialized_at"] = clock.isoformat()
+        state["bootstrap_observation_count"] = len(observations)
+        result["initialized"] = True
+        result["reason"] = "BOOTSTRAP_NO_BACKFILL"
+        _write_state(state_path, state)
+        return result
 
-    result["candidates"] = len(candidates)
-    pending = [item for item in candidates if item[0] not in sent_state]
-    result["deduplicated"] = len(candidates) - len(pending)
+    cutover = _timestamp(state.get("cutover_at")) or clock
+    sent_state = state.setdefault("sent", {})
+    attempted_state = state.setdefault("attempted", {})
+    pending: list[tuple[str, str, dict[str, Any]]] = []
+
+    for symbol, raw in observations.items():
+        observation = dict(raw) if isinstance(raw, Mapping) else {}
+        observation["symbol"] = str(symbol).upper()
+        detected = _timestamp(observation.get("first_discovered_at"))
+        if detected is None:
+            continue
+        if detected <= cutover:
+            result["suppressed_pre_cutover"] += 1
+            continue
+        episode_id = hm._episode_id(str(symbol).upper(), observation)
+        key = f"{str(symbol).upper()}|{episode_id}"
+        result["candidates"] += 1
+        if key in sent_state or key in attempted_state:
+            result["deduplicated"] += 1
+            continue
+        if _eligible(observation, cutover):
+            pending.append((key, episode_id, observation))
+
     if not pending:
+        state["last_cycle_at"] = clock.isoformat()
+        state["last_cycle_summary"] = dict(result)
+        _write_state(state_path, state)
         return result
 
     token, chat, thread_id, route_source = _resolve_route(state)
@@ -286,45 +307,65 @@ def deliver_initial_detections(
     if not token or not chat or thread_id is None:
         result["failed"] = len(pending)
         result["errors"].append({"error": route_source, "retryable": True})
+        state["last_cycle_at"] = clock.isoformat()
+        state["last_cycle_summary"] = dict(result)
         _write_state(state_path, state)
         return result
 
-    max_sends = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_SENDS_PER_CYCLE", "10")))
+    max_sends = max(1, int(os.environ.get("SPOT_V4_INITIAL_DETECTION_MAX_SENDS_PER_CYCLE", "5")))
     for key, episode_id, observation in pending[:max_sends]:
+        attempt_at = datetime.now(UTC).isoformat()
+        attempted_state[key] = {
+            "symbol": str(observation.get("symbol") or "").upper(),
+            "episode_id": episode_id,
+            "attempted_at": attempt_at,
+            "detected_at": observation.get("first_discovered_at"),
+            "detected_price": observation.get("checkpoint_price"),
+        }
+        # Persist before the provider call. If the process dies after Telegram
+        # accepted the message, the episode remains attempted and cannot spam.
+        _write_state(state_path, state)
+
         message = format_initial_detection(observation)
         ok, detail, message_id = hm.send_message(token, chat, message, thread_id)
         if not ok or message_id is None:
+            attempted_state[key]["delivery_status"] = "FAILED_NO_AUTO_RETRY"
+            attempted_state[key]["detail"] = detail
             result["failed"] += 1
             result["errors"].append({
                 "symbol": str(observation.get("symbol") or "").upper(),
                 "episode_id": episode_id,
                 "error": detail,
-                "retryable": True,
+                "retryable": False,
+                "anti_spam_policy": "AT_MOST_ONE_PROVIDER_ATTEMPT_PER_EPISODE",
             })
             continue
-        now = datetime.now(UTC).isoformat()
+
+        now_sent = datetime.now(UTC).isoformat()
+        attempted_state[key]["delivery_status"] = "SENT"
+        attempted_state[key]["message_id"] = message_id
         sent_state[key] = {
             "symbol": str(observation.get("symbol") or "").upper(),
             "episode_id": episode_id,
-            "detected_at": observation.get("first_discovered_at") or observation.get("checkpoint_at"),
+            "detected_at": observation.get("first_discovered_at"),
             "detected_price": observation.get("checkpoint_price"),
             "message_id": message_id,
             "message_thread_id": thread_id,
-            "sent_at": now,
+            "sent_at": now_sent,
         }
         result["sent"] += 1
 
-    state["last_cycle_at"] = datetime.now(UTC).isoformat()
+    state["last_cycle_at"] = clock.isoformat()
     state["last_cycle_summary"] = dict(result)
     _write_state(state_path, state)
     return result
 
 
 __all__ = [
-    "EARLY_STATES",
     "MODEL",
     "SCHEMA_VERSION",
     "TOPIC_NAME",
-    "deliver_initial_detections",
+    "deliver_from_tracker",
     "format_initial_detection",
+    "load_observations",
 ]
