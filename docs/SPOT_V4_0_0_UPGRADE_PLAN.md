@@ -26,7 +26,8 @@ FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
 MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE       = PASS / NATURAL FORWARD ACCEPTED
-P4_SHADOW_INTAKE_V1             = IMPLEMENTED / WAIT NATURAL ELIGIBLE ROUTE
+P4_SHADOW_INTAKE_V1             = IMPLEMENTED / WAIT NATURAL REVIEWABLE EVIDENCE
+P4_SWING_TIMING_ADAPTER_V1      = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -40,6 +41,7 @@ Current operational truth is synchronized in:
 - `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
+- `SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
 
 ## Durable Research Feed V2 migration
@@ -77,8 +79,8 @@ P2.2 autonomous observer                 = PASS
 P2.3 deployment receipt                  = PASS
 P2.4 PR / merge main                     = PASS
 P3 Causal Provenance Gate                = PASS / NATURAL FORWARD ACCEPTED
-P4 15M/1H Entry Timing + Entry Planner   = SHADOW INTAKE IMPLEMENTED / WAIT ELIGIBLE ROUTE
-P5 Rise Profile mapping                  = PENDING
+P4 15M/1H Entry Timing + Entry Planner   = SHADOW INTAKE + SWING ADAPTER SOURCE / WAIT NATURAL REVIEWABLE
+P5 Rise Profile mapping                  = PENDING / BLOCKED ON P4 EVIDENCE
 P6 Final Qualification                   = PENDING
 P7 Profile-Specific Exit                 = PENDING
 P8 Paired PROD Shadow                    = PENDING
@@ -91,18 +93,19 @@ P3 Natural Forward Acceptance passed on a native schema-1.1 `RPLUSDT` sample wit
 
 ### P4 thin shadow-intake contract
 
-P4 already has existing Entry Timing Paired Shadow V1 and Entry Planner Persistent Episode Shadow V1.1 collectors/cohorts. The accepted design therefore adds only `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` between P3 and those existing shadows:
+P4 already has existing Entry Timing Paired Shadow V1 and Entry Planner Persistent Episode Shadow V1.1 collectors/cohorts. The accepted design therefore uses `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` between P3 and those existing shadows:
 
 ```text
 P3 eligible route
   -> exact planner join: detection_id + primary_cell
-  -> FAST/MEDIUM exact timing join: signal_id + detection_id + symbol + lane + provenance_sha256
+  -> FAST/MEDIUM: signal_id + detection_id + symbol + lane + provenance_sha256
+  -> SWING: dedicated SWING timing adapter exact identity/provenance join
   -> P4_SHADOW_INTAKE_REVIEWABLE or bounded WAIT state
 ```
 
-The bridge never writes to the existing planner/timing roots. Existing cohort and forward watermarks remain unchanged. It does not fetch market data or reconstruct structure.
+The bridge never writes to the existing planner/timing roots. Existing cohort and forward watermarks remain unchanged. It does not fetch market data or reconstruct missing structure.
 
-The existing paired timing contract remains:
+FAST/MEDIUM retain:
 
 ```text
 15M structure owner
@@ -110,26 +113,46 @@ The existing paired timing contract remains:
 + 1H context non-blocking
 ```
 
-This timing engine is explicitly FAST/MEDIUM. Therefore SWING remains fail-closed as `P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER` until a dedicated causal SWING timing adapter is reviewed. No lower-lane timing behavior is copied implicitly into SWING.
+### P4 SWING Timing Adapter V1
 
-Pre-activation targeted validation and current-runtime probe:
+Runtime audit found 51 existing SWING plan attempts, while native `structure_provenance` currently exposes 5M/15M structural channels rather than native 1H/4H CHoCH/BOS channels. The correct V1 behavior is therefore conservative:
 
 ```text
-TARGETED_TESTS=10_PASS
-INTEGRITY=PASS
-SOURCE_P3_ELIGIBLE=0
-P4_INTAKE_ACCEPTED=0
-P4_REVIEWABLE=0
-STATE_COUNTS={"UPSTREAM_BLOCKED": 1}
+P2/P3 accepted SWING route
+        ↓
+point-in-time 1H/4H context only
+(no synthetic HTF structure)
+        ↓
+native closed 15M CHoCH → BOS
+        ↓
+native 5M or 15M trigger >= 15M BOS
+        ↓
+SWING_TIMING_ENTRY_WINDOW_OPEN
+        ↓
+existing Entry Planner evidence gate
+        ↓
+P4_SHADOW_INTAKE_REVIEWABLE
+```
+
+The HTF context is frozen upstream and must be causally available before detection/decision. V1 uses 1H/4H coin return, relative strength versus BTC, macro regime and BTC stress as context only. It does not label those fields as HTF structure.
+
+The adapter requires native provenance schema `1.1.0`, exact detection/signal/symbol/cell identity, exact provenance SHA-256, no historical reconstruction, no outcome feedback, and no market fetch. Missing or non-causal evidence stays in a bounded WAIT state. Contract violations fail closed.
+
+The adapter cannot bypass missing invalidation/target evidence in the existing Entry Planner and does not consume Rise Profile; P5 remains a separate stage.
+
+Source validation before deployment:
+
+```text
+SWING_PLAN_ATTEMPTS_AUDITED=51
+TARGETED_TESTS=23_PASS
+CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 READY_ALLOWED=false
 LIVE_ORDER_CHANGE=NO
 ```
 
-The zero current eligible count is a legitimate WAIT condition caused by upstream arbitration. It is not a reason to loosen P2/P3 or manufacture a test route in forward evidence.
-
-P4 remains non-canonical until sufficient natural reviewable samples are collected and reviewed. P5–P8 remain non-canonical evidence stages. P9 is not automatic and requires a separate explicit controlled cutover decision.
+P4 remains non-canonical until natural reviewable samples are collected and reviewed. P5–P8 remain non-canonical evidence stages. P9 is not automatic and requires a separate explicit controlled cutover decision.
 
 ## Source-of-truth and version-evolution rule
 
