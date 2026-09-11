@@ -10,6 +10,7 @@ symbol alone.
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR, ROUND_HALF_UP
 import hashlib
 import json
 import math
@@ -74,6 +75,75 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _price_tick(value: Any) -> Decimal:
+    try:
+        tick = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("PRICE_TICK_SIZE_INVALID") from exc
+    if not tick.is_finite() or tick <= 0:
+        raise ValueError("PRICE_TICK_SIZE_INVALID")
+    return tick
+
+
+def normalize_price_to_tick(value: Any, tick_size: Any, *, role: str) -> float:
+    """Normalize LONG Spot geometry to Binance PRICE_FILTER tickSize."""
+    try:
+        price = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("PRICE_NORMALIZATION_VALUE_INVALID") from exc
+    if not price.is_finite() or price <= 0:
+        raise ValueError("PRICE_NORMALIZATION_VALUE_INVALID")
+    tick = _price_tick(tick_size)
+    rounding = ROUND_HALF_UP if str(role).upper() == "ENTRY" else ROUND_FLOOR
+    units = (price / tick).to_integral_value(rounding=rounding)
+    normalized = units * tick
+    if normalized <= 0:
+        raise ValueError("PRICE_NORMALIZATION_RESULT_INVALID")
+    return float(normalized)
+
+
+def normalize_long_signal_geometry(
+    *, entry: Any, invalid: Any, targets: Iterable[Any], tick_size: Any
+) -> dict[str, Any]:
+    raw_entry = _float(entry)
+    raw_invalid = _float(invalid)
+    if raw_entry is None or raw_invalid is None:
+        raise ValueError("PRICE_NORMALIZATION_GEOMETRY_INVALID")
+    normalized_entry = normalize_price_to_tick(raw_entry, tick_size, role="ENTRY")
+    normalized_invalid = normalize_price_to_tick(raw_invalid, tick_size, role="STOP")
+    if not (0 < normalized_invalid < normalized_entry):
+        raise ValueError("PRICE_NORMALIZATION_GEOMETRY_INVALID")
+    risk = normalized_entry - normalized_invalid
+    normalized_targets: list[dict[str, Any]] = []
+    previous = normalized_entry
+    for raw in targets:
+        raw_item = dict(raw) if isinstance(raw, Mapping) else {"price": raw}
+        raw_price = _target_price(raw_item)
+        if raw_price is None:
+            continue
+        price = normalize_price_to_tick(raw_price, tick_size, role="TARGET")
+        if price <= previous:
+            continue
+        item = dict(raw_item)
+        item["raw_price"] = raw_price
+        item["price"] = price
+        item["return_pct"] = round((price / normalized_entry - 1.0) * 100.0, 6)
+        item["rr"] = round((price - normalized_entry) / risk, 6)
+        normalized_targets.append(item)
+        previous = price
+    if not normalized_targets:
+        raise ValueError("PRICE_NORMALIZATION_TARGETS_EMPTY")
+    return {
+        "entry_reference": normalized_entry,
+        "invalid_below": normalized_invalid,
+        "targets": normalized_targets,
+        "raw_entry_reference": raw_entry,
+        "raw_invalid_below": raw_invalid,
+        "price_tick_size": str(_price_tick(tick_size)),
+        "price_normalization_policy": "LONG_ENTRY_NEAREST_STOP_TARGET_FLOOR_V1",
+    }
 
 
 def parse_timestamp(value: Any) -> datetime | None:
@@ -716,6 +786,7 @@ def adapt_macro_scalp(
     geometry: Mapping[str, Any],
     decision_at: Any,
     target_builder: Callable[[Mapping[str, Any]], Mapping[str, Any]],
+    price_tick_size: Any,
 ) -> dict[str, Any]:
     early_detection = str(early_registration.get("detection_id") or "")
     macro_detection = str(macro_context.get("detection_id") or "")
@@ -746,19 +817,34 @@ def adapt_macro_scalp(
     if any(_float(value) is None for value in (entry, invalid, tp1)):
         raise ValueError("MACRO_CANONICAL_GEOMETRY_MISSING")
 
+    raw_entry = float(entry)
+    raw_invalid = float(invalid)
+    raw_tp1 = float(tp1)
+    normalized_entry = normalize_price_to_tick(raw_entry, price_tick_size, role="ENTRY")
+    normalized_invalid = normalize_price_to_tick(raw_invalid, price_tick_size, role="STOP")
+    normalized_tp1 = normalize_price_to_tick(raw_tp1, price_tick_size, role="TARGET")
+    if not (0 < normalized_invalid < normalized_entry < normalized_tp1):
+        raise ValueError("MACRO_TICK_NORMALIZED_GEOMETRY_INVALID")
+
     ladder_input = {
         "symbol": early_registration.get("symbol"),
         "best_mode": "MACRO_SCALP_STRUCTURAL_CONTINUATION",
         "support_resistance": geometry.get("support_resistance"),
         "canonical_signal": {
-            "entry_reference": entry,
-            "invalid_below": invalid,
-            "targets": [{"price": tp1, "source": "MACRO_SCALP_CANONICAL_TP1"}],
+            "entry_reference": normalized_entry,
+            "invalid_below": normalized_invalid,
+            "targets": [{"price": normalized_tp1, "source": "MACRO_SCALP_CANONICAL_TP1"}],
         },
     }
     ladder = target_builder(ladder_input)
     if not bool(ladder.get("valid")) or not isinstance(ladder.get("targets"), list):
         raise ValueError(f"TP_LEADER_REJECTED:{ladder.get('reason')}")
+    normalized = normalize_long_signal_geometry(
+        entry=normalized_entry,
+        invalid=normalized_invalid,
+        targets=ladder["targets"],
+        tick_size=price_tick_size,
+    )
 
     structure_provenance = build_structure_provenance(
         smc_confluence=(geometry.get("smc") if isinstance(geometry.get("smc"), Mapping) else {}),
@@ -766,9 +852,6 @@ def adapt_macro_scalp(
         execution_tf="5m",
         setup_tf="15m",
         entry_trigger_tf="5m",
-        # The 15m setup frame is configured evidence for Macro Scalp, while
-        # SMC remains QUALITY_OVERLAY_NOT_HARD_GATE.  Do not falsely record
-        # it as a waited-for confirmation.
         secondary_configured_tf="15m",
         secondary_confirmation_confirmed=False,
         waited_for_secondary_confirmation=False,
@@ -786,10 +869,10 @@ def adapt_macro_scalp(
         source_identity_type="detection_id",
         source_identity=early_detection,
         decision_at=decision_at,
-        entry_reference=entry,
-        invalid_below=invalid,
-        targets=ladder["targets"],
-        canonical_tp1=tp1,
+        entry_reference=normalized["entry_reference"],
+        invalid_below=normalized["invalid_below"],
+        targets=normalized["targets"],
+        canonical_tp1=normalized_tp1,
         entry_model="FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION",
         provenance={
             "adapter": "MACRO_SCALP_V1_ADAPTER_V1",
@@ -805,6 +888,11 @@ def adapt_macro_scalp(
             ),
             "smc_role": plan.get("smc_role"),
             "tp_leader_model": ladder.get("model"),
+            "price_tick_size": normalized["price_tick_size"],
+            "price_normalization_policy": normalized["price_normalization_policy"],
+            "raw_entry_reference": raw_entry,
+            "raw_invalid_below": raw_invalid,
+            "raw_tp1": raw_tp1,
             "detection_reference_fill_price": early_registration.get(
                 "detection_executable_fill_price"
             ),
@@ -874,7 +962,6 @@ def apply_1m_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str,
             filled_at=bar_at,
             model="FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION",
         )
-        # The fill bar is excluded from target, invalid, MFE, and MAE evidence.
         return result
 
     fill_at = parse_timestamp(result.get("fill_at"))
