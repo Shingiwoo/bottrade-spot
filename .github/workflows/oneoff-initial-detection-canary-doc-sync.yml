@@ -1,0 +1,34 @@
+name: One-off initial detection canary documentation sync
+on:
+  push:
+    branches: [fix/spot-v4-initial-detection-active-canary-hook-v1]
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/spot-v4-initial-detection-active-canary-hook-v1
+          fetch-depth: 0
+      - name: Append active-wrapper correction note
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MARKER='INITIAL_DETECTION_ACTIVE_CANARY_HOOK_V1'
+          NOTE='\n\n### INITIAL_DETECTION_ACTIVE_CANARY_HOOK_V1 — 2026-09-11\n\nThe live RC1.1 cron enters through `spot_v4_paper_rearm_rc1_1_canary_v1.py`, which calls `RC11.BASE.main()` directly. The initial-detection notifier is therefore invoked explicitly and fail-open from that active wrapper before the existing paper-owner cycle. This is an observability routing correction only: `PEMANTAUAN_AWAL_CHANGE=NO`, `READY_POLICY_CHANGE=NO`, `STRATEGY_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`. Anti-spam remains `BOOTSTRAP_NO_BACKFILL` plus at-most-one provider attempt per `symbol + episode_id`.\n'
+          for f in CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md; do
+            if ! grep -q "$MARKER" "$f"; then printf '%b' "$NOTE" >> "$f"; fi
+          done
+          if ! grep -q "$MARKER" docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md; then printf '%b' "$NOTE" >> docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md; fi
+      - name: Commit docs
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md
+          git diff --cached --quiet && exit 0
+          git commit -m 'docs(spot-v4): record active canary detection hook'
+          git push origin HEAD:fix/spot-v4-initial-detection-active-canary-hook-v1
