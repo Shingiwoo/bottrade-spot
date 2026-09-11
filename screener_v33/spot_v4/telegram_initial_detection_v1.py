@@ -22,8 +22,6 @@ import requests
 
 from screener_v33 import high_mover_telegram as hm
 from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m
-from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m
-from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m
 
 MODEL = "SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1"
 SCHEMA_VERSION = "1.2.0"
