@@ -1,0 +1,17 @@
+name: One-off initial detection latency structure tests
+on:
+  push:
+    branches: [fix/spot-v4-initial-detection-latency-structure-v1]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_spot_v4_telegram_initial_detection_v1.py tests/test_spot_v4_initial_detection_structure_snapshot_v1.py
