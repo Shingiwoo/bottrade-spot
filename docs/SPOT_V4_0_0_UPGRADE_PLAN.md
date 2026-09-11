@@ -26,8 +26,10 @@ FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
 MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE       = PASS / NATURAL FORWARD ACCEPTED
-P4_SHADOW_INTAKE_V1             = IMPLEMENTED / WAIT NATURAL REVIEWABLE EVIDENCE
-P4_SWING_TIMING_ADAPTER_V1      = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
+P4_SHADOW_INTAKE_V1             = DEPLOYED / WAIT NATURAL REVIEWABLE EVIDENCE
+P4_SWING_TIMING_ADAPTER_V1      = DEPLOYED / WAIT NATURAL REVIEWABLE EVIDENCE
+P4_FUNNEL_OBSERVABILITY_V1      = SOURCE / READ-ONLY RESEARCH
+P4_ACCEPTANCE_EVALUATOR_V1      = SOURCE / WAIT_SAMPLE / NO AUTO PROMOTION
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -42,7 +44,61 @@ Current operational truth is synchronized in:
 - `SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 - `SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
+- `SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
+
+## P4 wait-sample parallel work — observability + acceptance
+
+Natural P4 evidence must continue without threshold changes. While that evidence accumulates, the permitted parallel work is a passive observability/readiness plane:
+
+```text
+P2 / P3 / P4 natural pipeline
+        │
+        ├── SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1
+        │      read-only stage + blocker telemetry
+        │
+        └── SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1
+               deduplicated readiness state
+```
+
+The descriptive readiness minimum is frozen at:
+
+```text
+P4_REVIEWABLE >= 10
+UNIQUE_SYMBOLS >= 5
+TIMING_PAIR_COMPLETE >= 10
+```
+
+This is not a promotion-performance threshold. When it is reached without an explicitly approved versioned promotion policy, the evaluator emits only `REVIEW`. `PROMOTION_CANDIDATE` requires such a policy and still has `automatic_promotion=false`.
+
+Initial runtime read-only evidence on 11 September 2026:
+
+```text
+P2_ROUTE=2
+P2_BLOCKED=2
+P3_PASS=0
+P4_REVIEWABLE=0
+TIMING_PAIR_COMPLETE=3
+ACCEPTANCE_STATUS=WAIT_SAMPLE
+```
+
+The current blockers are upstream P2 states, not P4 failure. The observer is forbidden from relaxing them.
+
+Safety invariants for this parallel work:
+
+```text
+DECISION_EFFECT=NONE
+READY_ALLOWED=false
+COHORT_RESET=NO
+WATERMARK_RESET=NO
+HISTORICAL_BACKFILL=NO
+PRODUCTION_MUTATION=NO
+STRATEGY_MUTATION=NO
+READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
 
 ## Durable Research Feed V2 migration
 
@@ -79,7 +135,9 @@ P2.2 autonomous observer                 = PASS
 P2.3 deployment receipt                  = PASS
 P2.4 PR / merge main                     = PASS
 P3 Causal Provenance Gate                = PASS / NATURAL FORWARD ACCEPTED
-P4 15M/1H Entry Timing + Entry Planner   = SHADOW INTAKE + SWING ADAPTER SOURCE / WAIT NATURAL REVIEWABLE
+P4 15M/1H Entry Timing + Entry Planner   = DEPLOYED SHADOW INTAKE + SWING ADAPTER / WAIT NATURAL REVIEWABLE
+P4A Funnel Observability                 = SOURCE / READ-ONLY
+P4B Acceptance Evaluator                 = SOURCE / WAIT_SAMPLE / NO AUTO PROMOTION
 P5 Rise Profile mapping                  = PENDING / BLOCKED ON P4 EVIDENCE
 P6 Final Qualification                   = PENDING
 P7 Profile-Specific Exit                 = PENDING
@@ -140,16 +198,18 @@ The adapter requires native provenance schema `1.1.0`, exact detection/signal/sy
 
 The adapter cannot bypass missing invalidation/target evidence in the existing Entry Planner and does not consume Rise Profile; P5 remains a separate stage.
 
-Source validation before deployment:
+Current deployment evidence:
 
 ```text
 SWING_PLAN_ATTEMPTS_AUDITED=51
-TARGETED_TESTS=23_PASS
-CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
+TARGETED_PREMERGE_TESTS=23_PASS
+GIT_RUNTIME_SOURCE_PARITY=PASS
+AUTONOMOUS_CYCLE=PASS
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 READY_ALLOWED=false
 LIVE_ORDER_CHANGE=NO
+STATE=WAIT_NATURAL_P4_SAMPLE
 ```
 
 P4 remains non-canonical until natural reviewable samples are collected and reviewed. P5–P8 remain non-canonical evidence stages. P9 is not automatic and requires a separate explicit controlled cutover decision.
