@@ -1,0 +1,46 @@
+name: One-off Elliott docs sync
+on:
+  push:
+    branches:
+      - research/spot-v4-elliott-wave-profile-v1
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Append required documentation markers once
+        shell: bash
+        run: |
+          set -euo pipefail
+          MARK='### INITIAL_DETECTION_ELLIOTT_WAVE_PROFILE_V1 — 2026-09-12'
+          files=(
+            CHANGELOG.md
+            README.md
+            RELEASE_MANIFEST.md
+            docs/ARCHITECTURE.md
+            docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md
+            docs/SPOT_V4_0_0_UPGRADE_PLAN.md
+          )
+          for f in "${files[@]}"; do
+            if grep -Fq "$MARK" "$f"; then
+              continue
+            fi
+            cat >> "$f" <<'EOF'
+
+### INITIAL_DETECTION_ELLIOTT_WAVE_PROFILE_V1 — 2026-09-12
+
+Spot V4 initial-detection research snapshots now include a deterministic, research-only Elliott-style state machine over causal closed 15M candles: `EW_PRE_RECLAIM`, `EW_W1_RECLAIM`, `EW_W2_FIB_0383`, `EW_W2_FIB_0500`, `EW_W2_DEEP`, `EW_W3_CANDIDATE`, `EW_INVALID`, and `EW_NO_SETUP`. The model anchors Wave-1 from the latest causal LL through the prior-LH reclaim and measures Wave-2 retracement from that LL to the post-reclaim impulse high. Fib 0.383/0.500 and early-structure profile tags are observability/replay metadata only. `DISCOVERY_CHANGE=NO`, `STRATEGY_CHANGE=NO`, `ENTRY_PLANNER_CHANGE=NO`, `READY_POLICY_CHANGE=NO`, `RISK_CHANGE=NO`, `ROOM_CHANGE=NO`, `TELEGRAM_FORMAT_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`.
+EOF
+          done
+          if git diff --quiet -- "${files[@]}"; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "${files[@]}"
+          git commit -m 'docs(spot-v4): sync elliott wave profile v1 references'
+          git push origin HEAD:research/spot-v4-elliott-wave-profile-v1
