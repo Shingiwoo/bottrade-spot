@@ -15,6 +15,16 @@ BLOCK_LIVE_ORDER       = true
 
 Git is the source of truth; the active runtime is a frozen snapshot. Advancing a Git branch does not mutate the running runtime. Deployment must use an exact reviewed SHA with runtime hash parity and a retained deployment receipt.
 
+## P4 natural-evidence observability
+
+While natural P4 evidence accumulates, `SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1` and `SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1` provide a read-only research view of the P2 → P3 → P4 funnel. They do not relax P2/P3/P4 eligibility, reset any cohort/watermark, backfill history, create READY, or mutate paper/Telegram/Live behavior.
+
+The readiness evaluator uses `10 P4 reviewable routes + 5 unique symbols + 10 complete timing pairs` only as a descriptive minimum. Reaching that minimum produces `REVIEW`, not automatic promotion. `PROMOTION_CANDIDATE` additionally requires a separate explicit versioned policy with `approved=true`; `automatic_promotion=false` is invariant.
+
+Initial live read-only probe on 11 September 2026 remains `WAIT_SAMPLE`: two current routes are blocked upstream by P2 (`NO_PROMOTION_CANDIDATE_CELL_MATCHED=1`, `MULTIPLE_PROMOTABLE_STRATEGY_FAMILIES=1`), with `P4_REVIEWABLE=0`. Existing paired timing has 3 complete pairs. No threshold is changed to manufacture a sample.
+
+See [`docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`](docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md).
+
 ## Active PAPER ownership
 
 Current V4 ownership remains:
@@ -159,8 +169,10 @@ FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE                   = PASS / NATURAL FORWARD ACCEPTED
-P4_P3_P4_SHADOW_INTAKE_V1                   = IMPLEMENTED / SHADOW ONLY
-P4_SWING_TIMING_ADAPTER_V1                  = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
+P4_P3_P4_SHADOW_INTAKE_V1                   = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_SWING_TIMING_ADAPTER_V1                  = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_FUNNEL_OBSERVABILITY_V1                  = SOURCE / READ-ONLY RESEARCH
+P4_ACCEPTANCE_EVALUATOR_V1                  = SOURCE / WAIT_SAMPLE / NO AUTO PROMOTION
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
@@ -172,11 +184,11 @@ P3 Natural Forward Acceptance is complete. P4 uses `SPOT_V4_P3_P4_SHADOW_INTAKE_
 
 FAST/MEDIUM retain the existing research contract: `15M structure owner + 5M execution refinement + 1H context non-blocking`, with exact `signal_id + provenance_sha256` parity.
 
-SWING now has a separate source-level adapter, `SPOT_V4_SWING_TIMING_ADAPTER_V1`, instead of inheriting FAST/MEDIUM semantics. Runtime audit found point-in-time 1H/4H macro/relative-strength context but no native 1H/4H CHoCH/BOS event channels. V1 therefore treats 1H/4H strictly as causal context, requires native closed 15M CHoCH→BOS, then requires a native 5M/15M trigger at or after the 15M BOS. It does not reconstruct missing HTF structure, fetch market data, use outcome feedback, or bypass Entry Planner evidence.
+SWING now has a separate adapter, `SPOT_V4_SWING_TIMING_ADAPTER_V1`, instead of inheriting FAST/MEDIUM semantics. Runtime audit found point-in-time 1H/4H macro/relative-strength context but no native 1H/4H CHoCH/BOS event channels. V1 therefore treats 1H/4H strictly as causal context, requires native closed 15M CHoCH→BOS, then requires a native 5M/15M trigger at or after the 15M BOS. It does not reconstruct missing HTF structure, fetch market data, use outcome feedback, or bypass Entry Planner evidence.
 
 `P4_SHADOW_INTAKE_REVIEWABLE` remains research-only, is not canonical READY, and grants no order permission. P5 Rise Profile remains blocked until natural P4 reviewable evidence is observed and reviewed.
 
-See [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md), [`docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`](docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md), [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
+See [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md), [`docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`](docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md), [`docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`](docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md), [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
 
@@ -232,7 +244,7 @@ The forward-evidence cutover remains `2026-09-09T05:52:09.803520Z`. Incompatible
 
 The publisher runs as an independent BS-owned one-minute systemd timer. Publisher code and configuration live under `/mnt/spot/research/publisher`, while the stable feed remains under `/mnt/spot/research/contracts`. Publisher failure is isolated from strategy/Telegram lifecycle; downstream BE detects stale data and fails closed instead of forcing BS trading-plane failure.
 
-The producer-side access contract grants the dedicated `bottrade-execute` service user **traverse-only** (`--x`) ACL on `/mnt/spot` so it can reach the stable contract path. `/mnt/spot` is not made world-readable, BE receives no write permission anywhere under the Spot producer tree, and `/mnt/spot/research/contracts` remains a read-only consumer boundary. This ACL is part of publisher deployment persistence and does not change strategy, READY, Telegram, order, Live, or Futures behavior.
+The producer-side access contract grants the dedicated `bottrade-execute` service user **traverse-only** (`--x`) ACL on `/mnt/spot` so it can reach the stable contract path. `/mnt/spot` is not made world-readable, BE receives no write permission anywhere under the producer tree, and `/mnt/spot/research/contracts` remains a read-only consumer boundary. This ACL is part of publisher deployment persistence and does not change strategy, READY, Telegram, order, Live, or Futures behavior.
 
 See [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md).
 
@@ -274,6 +286,7 @@ Current operational references:
 - [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md)
 - [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md)
 - [`docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`](docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md)
+- [`docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`](docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md)
 - [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
 
