@@ -1,0 +1,48 @@
+name: One-off Initial Detection Decimal Docs Sync
+
+on:
+  push:
+    branches:
+      - fix/spot-v4-initial-detection-decimal-price-v1
+
+permissions:
+  contents: write
+
+jobs:
+  sync-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/spot-v4-initial-detection-decimal-price-v1
+          fetch-depth: 0
+      - name: Synchronize required source-of-truth docs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          marker='INITIAL_DETECTION_DECIMAL_PRICE_V1 — 2026-09-11'
+          docs=(
+            CHANGELOG.md
+            README.md
+            RELEASE_MANIFEST.md
+            docs/ARCHITECTURE.md
+            docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md
+            docs/SPOT_V4_0_0_UPGRADE_PLAN.md
+          )
+          for f in "${docs[@]}"; do
+            if ! grep -Fq "$marker" "$f"; then
+              cat >> "$f" <<'EOF'
+
+### INITIAL_DETECTION_DECIMAL_PRICE_V1 — 2026-09-11
+
+`🔎 DETEKSI AWAL` now renders immutable `checkpoint_price` as plain fixed-point decimal text and never scientific notation. Micro-priced symbols such as PEPE/SHIB therefore display `0.00000334` / `0.0000051` instead of `3.34e-06` / `5.1e-06`. The formatter uses decimal-safe presentation only; discovery, strategy, entry qualification, READY policy, anti-spam identity, `🚀 PEMANTAUAN AWAL`, and live-order behavior are unchanged.
+EOF
+            fi
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "${docs[@]}"
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs(spot-v4): document decimal initial-detection prices'
+            git push origin HEAD:fix/spot-v4-initial-detection-decimal-price-v1
+          fi
