@@ -447,3 +447,8 @@ See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
 `SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the required producer contract before BE may advance `settled_trade_count` for Research Feed V2 cohorts. BS publishes bounded post-entry evidence separately from the causal pre-entry feed.
 
 Migration order is fixed: BS source/tests/docs -> exact-SHA publisher canary -> autonomous stable contract -> BE read-only settlement consumer -> copy-DB canary -> research-only production ingestion. BE must never replace this with direct parsing of `paper/frozen` or `paper/settlements`. Promotion thresholds remain unchanged, and Live/Futures/order planes remain blocked.
+
+
+## SPOT V4 Telegram Initial Detection V1 — 2026-09-11
+
+`SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1` adds an auxiliary `🔎 DETEKSI AWAL` observability topic sourced from the immutable forward high-mover tracker. It uses `symbol + episode_id` durable deduplication, first-activation `BOOTSTRAP_NO_BACKFILL`, and at-most-one provider attempt per episode to prevent Telegram spam. It is polled independently by the existing RC1.1 cadence and does not replace or mutate `🚀 PEMANTAUAN AWAL`, canonical `🔥 SIAP ENTRY`, discovery, strategy, risk, room, SMC, anti-chase, settlement, or Live-order policy. Full contract: `docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md`.

@@ -475,3 +475,7 @@
 - Stable path: `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json`.
 - The outcome publisher must not mutate `SPOT_V4_RESEARCH_SIGNAL_FEED_V2`.
 - `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `STRATEGY_CHANGE=NO`, `READY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `FUTURES_CHANGE=NO`.
+
+## SPOT V4 Telegram Initial Detection V1 — 2026-09-11
+
+`SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1` adds an auxiliary `🔎 DETEKSI AWAL` observability topic sourced from the immutable forward high-mover tracker. It uses `symbol + episode_id` durable deduplication, first-activation `BOOTSTRAP_NO_BACKFILL`, and at-most-one provider attempt per episode to prevent Telegram spam. It is polled independently by the existing RC1.1 cadence and does not replace or mutate `🚀 PEMANTAUAN AWAL`, canonical `🔥 SIAP ENTRY`, discovery, strategy, risk, room, SMC, anti-chase, settlement, or Live-order policy. Full contract: `docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md`.
