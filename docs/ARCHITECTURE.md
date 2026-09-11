@@ -75,6 +75,10 @@ P4 P3→P4 Shadow Intake Gate
         ↓
 existing Entry Planner shadow
         ↓
+P4 Funnel Observability V1       ┐
+P4 Acceptance Evaluator V1       ├─ read-only evidence plane
+                                 ┘
+        ↓ natural evidence only
 P5 Rise Profile mapping
         ↓
 P6 Final Qualification
@@ -133,19 +137,37 @@ The SWING adapter remains research-only. It performs no market fetch, historical
 
 P4 intake reads existing planner/timing roots only. It does not reset their cohorts or watermarks, fetch market data, reconstruct missing CHoCH/BOS, create READY, or mutate strategy/Telegram/orders.
 
-Current source validation before SWING adapter deployment:
+### P4 observability and readiness plane
+
+`SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1` is a passive consumer of P3 and P4 observer output. It records stage counts and blocker taxonomy without modifying upstream state:
 
 ```text
-SWING_PLAN_ATTEMPTS_AUDITED=51
-TARGETED_TESTS=23_PASS
-CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
-COHORT_RESET=NO
-WATERMARK_RESET=NO
-READY_ALLOWED=false
-LIVE_ORDER_CHANGE=NO
+P2_ROUTE
+  ├─ P2_PROMOTABLE
+  └─ P2_BLOCKED
+        ↓
+P3_PASS / P3_BLOCKED
+        ↓
+P4_ELIGIBLE
+        ↓
+P4_INTAKE_ACCEPTED
+        ↓
+P4_REVIEWABLE
 ```
 
-Natural P4 reviewable evidence remains the gate for advancing to P5. No eligible sample is manufactured merely to exercise P4.
+Each route is deduplicated by a hash derived from `detection_id + signal_id + primary_cell + provenance_sha256`. A time-independent snapshot hash prevents repeated identical scans from inflating the observer history.
+
+`SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1` consumes only the observability evidence plus the existing paired timing outcome summary. Its descriptive readiness floor is:
+
+```text
+P4_REVIEWABLE >= 10
+UNIQUE_SYMBOLS >= 5
+TIMING_PAIR_COMPLETE >= 10
+```
+
+These numbers are descriptive minima, not trading-performance thresholds. At the floor, state is only `REVIEW`. `PROMOTION_CANDIDATE` requires a separate explicit approved/versioned policy artifact and still never auto-promotes. `automatic_promotion=false` and `decision_effect=NONE` are hard invariants.
+
+Initial live probe on 11 September 2026 confirms the observer is explaining the funnel rather than changing it: two routes are blocked by P2, zero are currently P4 reviewable, and the evaluator remains `WAIT_SAMPLE`.
 
 Current research-path safety boundary:
 
@@ -161,6 +183,7 @@ HISTORICAL_STRUCTURE_RECONSTRUCTION=NO
 MARKET_FETCH=NO
 COHORT_RESET=NO
 WATERMARK_RESET=NO
+HISTORICAL_BACKFILL=NO
 ```
 
 This research path therefore cannot bypass the existing canonical V4 generation/rearm/READY path. P4–P8 evidence gates remain mandatory before P9 can even be considered.
@@ -357,8 +380,10 @@ FAIR_ADMISSION_SCHEDULER_SHADOW        = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3       = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR   = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE              = PASS / NATURAL FORWARD ACCEPTED
-P4_P3_P4_SHADOW_INTAKE_V1              = IMPLEMENTED / SHADOW ONLY
-P4_SWING_TIMING_ADAPTER_V1             = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
+P4_P3_P4_SHADOW_INTAKE_V1              = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_SWING_TIMING_ADAPTER_V1             = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_FUNNEL_OBSERVABILITY_V1             = SOURCE / READ-ONLY RESEARCH
+P4_ACCEPTANCE_EVALUATOR_V1             = SOURCE / WAIT_SAMPLE / NO AUTO PROMOTION
 ```
 
 Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
@@ -434,6 +459,7 @@ Architecture/presentation changes must synchronize:
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 - `docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
+- `docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
 

@@ -26,6 +26,44 @@ BLOCK_LIVE_ORDER=true
 SPOT_V4_PAPER_OWNER=true
 ```
 
+## P4 Funnel Observability + Acceptance V1
+
+**Status: RESEARCH SOURCE + LIVE READ-ONLY PROBE PASS / NO READY AUTHORITY**
+
+```text
+SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1
+  P2 route
+    -> P2 promotable / blocked
+    -> P3 PASS / blocked
+    -> P4 eligible
+    -> P4 intake accepted
+    -> P4 reviewable
+
+SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1
+  -> WAIT_SAMPLE | REVIEW | PROMOTION_CANDIDATE | INTEGRITY_FAIL
+```
+
+The observer reads only existing P3/P4 artifacts and writes its own evidence. It does not change P2 arbitration, P3 provenance, P4 eligibility, Entry Timing, Entry Planner, canonical READY, Telegram, paper execution, or Live.
+
+The descriptive readiness floor is `10 reviewable routes + 5 unique symbols + 10 complete timing pairs`. It is not a production-performance threshold. Without a separate explicit versioned promotion policy with `approved=true`, the maximum state after that floor is `REVIEW`. `automatic_promotion=false` is invariant.
+
+Initial read-only runtime evidence on 11 September 2026:
+
+```text
+FUNNEL_INTEGRITY=PASS
+P2_ROUTE=2
+P2_BLOCKED=2
+P3_PASS=0
+P4_REVIEWABLE=0
+NO_PROMOTION_CANDIDATE_CELL_MATCHED=1
+MULTIPLE_PROMOTABLE_STRATEGY_FAMILIES=1
+TIMING_PAIR_COMPLETE=3
+ACCEPTANCE_STATUS=WAIT_SAMPLE
+READY_ALLOWED=false
+```
+
+No cohort/watermark reset, backfill, threshold relaxation, or outcome-based route selection is permitted.
+
 ## Durable Research Signal Feed V2
 
 **Status: SOURCE + CANARY READY / AUTONOMOUS PUBLISHER REVIEW / NO ORDER AUTHORITY**
@@ -85,7 +123,7 @@ LIVE_ORDER_CHANGE=NO
 
 ## P3 causal provenance + P4 shadow intake
 
-**Status: P3 ACCEPTED / P4 FAIL-CLOSED INTAKE IMPLEMENTED / NO CANONICAL READY AUTHORITY**
+**Status: P3 ACCEPTED / P4 DEPLOYED FAIL-CLOSED INTAKE + SWING ADAPTER / WAIT NATURAL REVIEWABLE / NO CANONICAL READY AUTHORITY**
 
 P3 Natural Forward Acceptance passed on the natural `RPLUSDT` schema-1.1 sample and was recorded on current `main` through PR #23. The accepted evidence is native forward provenance, outcome-blind and non-reconstructed.
 
@@ -106,16 +144,18 @@ FAST/MEDIUM keep `15M structure owner + 5M execution refinement + 1H context non
 
 `SPOT_V4_SWING_TIMING_ADAPTER_V1` is a separate research-only path. Runtime audit found point-in-time 1H/4H context but no native 1H/4H CHoCH/BOS event channels, so V1 does not invent HTF structure. It requires causal 1H/4H context already frozen upstream, native closed 15M CHoCH→BOS, and a native 5M/15M trigger at or after the 15M BOS. It remains outcome-blind, performs no market fetch, and cannot bypass the existing Entry Planner evidence gate.
 
-Current source validation:
+Current deployed SWING/P4 evidence:
 
 ```text
 SWING_PLAN_ATTEMPTS_AUDITED=51
-TARGETED_TESTS=23_PASS
-CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
+TARGETED_PREMERGE_TESTS=23_PASS
+GIT_RUNTIME_SOURCE_PARITY=PASS
+AUTONOMOUS_CYCLE=PASS
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 READY_ALLOWED=false
 LIVE_ORDER_CHANGE=NO
+STATE=WAIT_NATURAL_P4_SAMPLE
 ```
 
 P4 shadow review does not bypass P5 Rise Profile, P6 Final Qualification, P7 Profile-Specific Exit, P8 Paired PROD Shadow, or the explicit P9 cutover gate. Natural P4 reviewable evidence remains required before P5 can advance.
@@ -155,7 +195,7 @@ STRATEGY_CHANGE        = NO
 READY_POLICY_CHANGE    = NO
 COHORT_RESET           = NO
 RISK_CHANGE            = NO
-ROOM_CHANGE            = NO
+ROOM_CHANGE             = NO
 SMC_CHANGE              = NO
 ANTI_CHASE_CHANGE       = NO
 PAPER_SETTLEMENT_CHANGE= NO
@@ -226,8 +266,10 @@ FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE                   = PASS / NATURAL FORWARD ACCEPTED
-P4_P3_P4_SHADOW_INTAKE_V1                   = IMPLEMENTED / SHADOW ONLY
-P4_SWING_TIMING_ADAPTER_V1                  = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
+P4_P3_P4_SHADOW_INTAKE_V1                   = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_SWING_TIMING_ADAPTER_V1                  = DEPLOYED / SHADOW ONLY / WAIT NATURAL SAMPLE
+P4_FUNNEL_OBSERVABILITY_V1                  = SOURCE / READ-ONLY RESEARCH
+P4_ACCEPTANCE_EVALUATOR_V1                  = SOURCE / WAIT_SAMPLE / NO AUTO PROMOTION
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
@@ -277,6 +319,7 @@ Current source-of-truth documents:
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 - `docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
+- `docs/SPOT_V4_P4_OBSERVABILITY_ACCEPTANCE_V1.md`
 - `docs/DOCUMENTATION_SYNC_POLICY.md`
 
 No production deployment is complete until code, tests, documentation, exact SHA and deployment evidence agree.

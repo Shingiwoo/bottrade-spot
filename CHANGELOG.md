@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-09-11 — P4 Funnel Observability + Acceptance V1
+
+**Status: RESEARCH OBSERVABILITY / WAIT_SAMPLE / NO READY OR EXECUTION AUTHORITY**
+
+- Added `SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1` as an outcome-blind, read-only observer of the natural P2 → P3 → P4 funnel. It records P2 promotable/blocked, P3 PASS/blocked, P4 eligible/intake/reviewable counts and blocker taxonomy without changing any eligibility rule.
+- Added deterministic route identity from `detection_id + signal_id + primary_cell + provenance_sha256` and a time-independent snapshot hash so unchanged scans cannot inflate the forward denominator.
+- Added `SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1` with states `WAIT_SAMPLE`, `REVIEW`, `PROMOTION_CANDIDATE`, and `INTEGRITY_FAIL`.
+- Frozen descriptive minimum: 10 unique reviewable routes, 5 unique symbols and 10 complete timing pairs. This is not a production-performance threshold; reaching it without a separately approved/versioned promotion policy produces only `REVIEW`.
+- `PROMOTION_CANDIDATE` requires an explicit external policy artifact with `approved=true`; `automatic_promotion=false` is invariant.
+- Exact Git/scratch source parity passed for the two engines; compile PASS; regression-equivalent 8 assertions PASS; initial live read-only probe PASS.
+- Initial live funnel: `P2_ROUTE=2`, `P2_BLOCKED=2`, `P3_PASS=0`, `P4_REVIEWABLE=0`; blocker reasons are `NO_PROMOTION_CANDIDATE_CELL_MATCHED=1` and `MULTIPLE_PROMOTABLE_STRATEGY_FAMILIES=1`. Existing timing evidence has 3 complete pairs; evaluator correctly returns `WAIT_SAMPLE`.
+- No P2/P3/P4 threshold relaxation, no cohort/watermark reset, no historical backfill, no outcome-based route selection, no READY/paper/Telegram/Live mutation.
+- `DECISION_EFFECT=NONE`, `READY_ALLOWED=false`, `AUTOMATIC_PROMOTION=false`, `PRODUCTION_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`.
+
 ## 2026-09-11 — SWING Timing Adapter V1
 
 **Status: RESEARCH SHADOW SOURCE / NO READY OR EXECUTION AUTHORITY**
@@ -267,7 +281,7 @@
 - Strategy version: `4.0.0-rc1-paper`.
 - Replaced v3.3.35 as the active Spot paper decision owner after the false-negative audit identified ARMED -> READY as the dominant observed bottleneck.
 - Promoted generation-scoped blocker ownership, fresh-generation rearm, stable lineage/generation/plan identities, fresh room recomputation, and immutable blocker snapshots into the next paper version.
-- Preserved the existing minimum room, risk/stop, SMC, CVD/freshness and anti-chase safety contracts.
+- Preserved the existing minimum room, risk/stop, SMC/CVD/freshness and anti-chase safety contracts.
 - V4-native discovery uses fresh V4 mutable state and does not consume v3.3.35 canonical READY for V4 qualification.
 - Recent V4 discoveries are eligible for the bounded V4 rearm universe without requiring legacy WATCH/ARMED admission.
 - Strategy cohort cutover: `2026-08-13T08:08:14Z`.
