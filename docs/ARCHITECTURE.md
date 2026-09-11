@@ -68,7 +68,9 @@ Conservative Strategy Arbitrator V1
         ↓
 P3 Causal Provenance Gate
         ↓
-P4 15M/1H Entry Timing + Entry Planner
+P4 P3→P4 Shadow Intake Gate
+        ↓
+existing 15M/1H Entry Timing + Entry Planner shadows
         ↓
 P5 Rise Profile mapping
         ↓
@@ -85,18 +87,61 @@ P1/P2 are deployed as a research observer only. Four cells are currently marked 
 
 The arbitrator does not invent lane precedence. A same-family multi-lane match such as `FAST_MOMENTUM + MEDIUM_MOMENTUM` produces `LANE_CONFLICT_SHADOW`; multiple promotable families produce `STRATEGY_CONFLICT_SHADOW`; unknown cells fail closed. Only one unconflicted promotion-candidate cell may be exposed as a reviewable primary owner, and even then `READY_ALLOWED=false` and `EXECUTION_EFFECT=NONE`.
 
-Current P1/P2 safety boundary:
+P3 Natural Forward Acceptance is complete. The accepted natural schema-1.1 sample was native forward evidence, outcome-blind, and not historically reconstructed. P3 still grants only `p4_shadow_eligible`; it does not grant READY authority.
+
+`SPOT_V4_P3_P4_SHADOW_INTAKE_V1` is deliberately a thin gate over the existing P4 engines, not a replacement entry engine. It admits only P3 routes with `PROVENANCE_GATE_PASS_SHADOW`, `p4_shadow_eligible=true`, `p2_promotable=true`, `READY_ALLOWED=false`, and `EXECUTION_EFFECT=NONE`.
+
+Exact joins are fail-closed:
+
+```text
+Planner: detection_id + primary_cell
+FAST/MEDIUM timing: signal_id + detection_id + symbol + lane + provenance_sha256
+```
+
+Existing timing semantics remain unchanged:
+
+```text
+15M structure owner
++ 5M execution refinement
++ 1H context non-blocking
+```
+
+The current paired timing engine covers FAST/MEDIUM only. SWING therefore remains `P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER`; FAST/MEDIUM timing semantics are not silently reused for SWING.
+
+P4 intake reads existing planner/timing roots only. It does not reset their cohorts or watermarks, fetch market data, reconstruct CHoCH/BOS, create READY, or mutate strategy/Telegram/orders.
+
+Current controlled probe before autonomous P4-intake activation:
+
+```text
+INTEGRITY=PASS
+SOURCE_P3_ELIGIBLE=0
+P4_INTAKE_ACCEPTED=0
+P4_REVIEWABLE=0
+STATE_COUNTS={"UPSTREAM_BLOCKED": 1}
+COHORT_RESET=NO
+WATERMARK_RESET=NO
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=NO
+```
+
+The zero eligible count is expected at that observation because the current P3 route was blocked by upstream arbitration. No eligible sample is manufactured merely to exercise P4.
+
+Current research-path safety boundary:
 
 ```text
 PRODUCTION_MUTATION=NO
 STRATEGY_MUTATION=NO
 READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
 TELEGRAM_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
-OUTCOME_USED_FOR_ARBITRATION=NO
+SELECTION_USES_OUTCOME=NO
+HISTORICAL_STRUCTURE_RECONSTRUCTION=NO
+COHORT_RESET=NO
+WATERMARK_RESET=NO
 ```
 
-This research path therefore cannot bypass the existing canonical V4 generation/rearm/READY path. P3 causal provenance and subsequent P4–P8 evidence gates are mandatory before P9 can even be considered.
+This research path therefore cannot bypass the existing canonical V4 generation/rearm/READY path. P4–P8 evidence gates remain mandatory before P9 can even be considered.
 
 ## Telegram presentation plane
 
@@ -289,6 +334,8 @@ EXECUTION_FAILURE_TAXONOMY_V1          = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW        = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3       = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR   = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+P3_CAUSAL_PROVENANCE_GATE              = PASS / NATURAL FORWARD ACCEPTED
+P4_P3_P4_SHADOW_INTAKE_V1              = IMPLEMENTED / SHADOW ONLY
 ```
 
 Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
@@ -362,6 +409,7 @@ Architecture/presentation changes must synchronize:
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
+- `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
 

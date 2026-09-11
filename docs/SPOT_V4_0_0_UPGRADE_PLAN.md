@@ -25,6 +25,8 @@ EXECUTION_FAILURE_TAXONOMY_V1   = HOLD
 FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
 MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+P3_CAUSAL_PROVENANCE_GATE       = PASS / NATURAL FORWARD ACCEPTED
+P4_SHADOW_INTAKE_V1             = IMPLEMENTED / WAIT NATURAL ELIGIBLE ROUTE
 FINAL_LIVE_PROMOTION            = HOLD
 ```
 
@@ -37,6 +39,7 @@ Current operational truth is synchronized in:
 - `ARCHITECTURE.md`
 - `SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
+- `SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 - `DOCUMENTATION_SYNC_POLICY.md`
 
 ## Durable Research Feed V2 migration
@@ -72,9 +75,9 @@ P2 Strategy Arbitrator                   = PASS / LOGIC + RUNTIME
 P2.1 Git ↔ runtime parity                = PASS
 P2.2 autonomous observer                 = PASS
 P2.3 deployment receipt                  = PASS
-P2.4 PR / merge main                     = IN REVIEW
-P3 Causal Provenance Gate                = NEXT
-P4 15M/1H Entry Timing + Entry Planner   = PENDING
+P2.4 PR / merge main                     = PASS
+P3 Causal Provenance Gate                = PASS / NATURAL FORWARD ACCEPTED
+P4 15M/1H Entry Timing + Entry Planner   = SHADOW INTAKE IMPLEMENTED / WAIT ELIGIBLE ROUTE
 P5 Rise Profile mapping                  = PENDING
 P6 Final Qualification                   = PENDING
 P7 Profile-Specific Exit                 = PENDING
@@ -82,7 +85,51 @@ P8 Paired PROD Shadow                    = PENDING
 P9 Partial PROD Cutover                  = HOLD / REQUIRES EXPLICIT ACCEPTANCE
 ```
 
-P1/P2 are intentionally limited to research routing metadata. `PROMOTION_CANDIDATE` does not mean canonical READY. The current arbitrator remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, and fails closed on lane/family/unknown-cell conflicts. P3 must verify causal provenance before any route can enter P4 timing/planning research; P4–P8 must remain non-canonical until their evidence gates pass. P9 is not automatic and requires a separate explicit controlled cutover decision.
+P1/P2 are intentionally limited to research routing metadata. `PROMOTION_CANDIDATE` does not mean canonical READY. The current arbitrator remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, and fails closed on lane/family/unknown-cell conflicts.
+
+P3 Natural Forward Acceptance passed on a native schema-1.1 `RPLUSDT` sample with no historical reconstruction or outcome selection. P3 output grants only `p4_shadow_eligible`; it does not create READY.
+
+### P4 thin shadow-intake contract
+
+P4 already has existing Entry Timing Paired Shadow V1 and Entry Planner Persistent Episode Shadow V1.1 collectors/cohorts. The accepted design therefore adds only `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` between P3 and those existing shadows:
+
+```text
+P3 eligible route
+  -> exact planner join: detection_id + primary_cell
+  -> FAST/MEDIUM exact timing join: signal_id + detection_id + symbol + lane + provenance_sha256
+  -> P4_SHADOW_INTAKE_REVIEWABLE or bounded WAIT state
+```
+
+The bridge never writes to the existing planner/timing roots. Existing cohort and forward watermarks remain unchanged. It does not fetch market data or reconstruct structure.
+
+The existing paired timing contract remains:
+
+```text
+15M structure owner
++ 5M execution refinement
++ 1H context non-blocking
+```
+
+This timing engine is explicitly FAST/MEDIUM. Therefore SWING remains fail-closed as `P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER` until a dedicated causal SWING timing adapter is reviewed. No lower-lane timing behavior is copied implicitly into SWING.
+
+Pre-activation targeted validation and current-runtime probe:
+
+```text
+TARGETED_TESTS=10_PASS
+INTEGRITY=PASS
+SOURCE_P3_ELIGIBLE=0
+P4_INTAKE_ACCEPTED=0
+P4_REVIEWABLE=0
+STATE_COUNTS={"UPSTREAM_BLOCKED": 1}
+COHORT_RESET=NO
+WATERMARK_RESET=NO
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=NO
+```
+
+The zero current eligible count is a legitimate WAIT condition caused by upstream arbitration. It is not a reason to loosen P2/P3 or manufacture a test route in forward evidence.
+
+P4 remains non-canonical until sufficient natural reviewable samples are collected and reviewed. P5–P8 remain non-canonical evidence stages. P9 is not automatic and requires a separate explicit controlled cutover decision.
 
 ## Source-of-truth and version-evolution rule
 
@@ -221,7 +268,7 @@ RC2_FAST_ENTRY_REPLAY_V1           = HOLD
 RC2_MULTI_GENERATION_REPLAY_V2     = HOLD
 ```
 
-Lower-timeframe timing evidence does not become active simply because Telegram now exposes more timing context.
+Lower-timeframe timing evidence does not become active simply because Telegram now exposes more timing context. P4 partial-promotion intake described above remains shadow-only and does not change this historical research boundary.
 
 ## P3 — Invalidation / plan geometry research
 
@@ -230,7 +277,7 @@ GENERATION_ANCHORED_INVALIDATION_R1 = HOLD
 FULL_PLAN_RECOMPUTE_R2              = HOLD
 ```
 
-Stop widening or full-plan recomputation is not promoted by V5.
+Stop widening or full-plan recomputation is not promoted by V5 or by the P4 shadow intake.
 
 ## P4 — Direction / execution taxonomy research
 
@@ -239,7 +286,7 @@ READY_DIRECTION_QUALITY_V1    = HOLD
 EXECUTION_FAILURE_TAXONOMY_V1 = HOLD
 ```
 
-No candidate direction filter is promoted by V5.
+No candidate direction filter is promoted by V5 or by the partial-promotion P4 intake.
 
 ## P5 — Admission / maturation research
 
@@ -249,7 +296,7 @@ FAIR_ADMISSION_SCHEDULER_V1   = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3       = ACTIVE SHADOW / RESEARCH
 ```
 
-The fair-admission scheduler and dynamic-higher-low/final-trigger forensics remain research-only. Telegram monitoring context does not change their promotion state.
+The fair-admission scheduler and dynamic-higher-low/final-trigger forensics remain research-only. Telegram monitoring context and P4 intake do not change their promotion state.
 
 ## P6 — Adaptive targets / profit lock
 
