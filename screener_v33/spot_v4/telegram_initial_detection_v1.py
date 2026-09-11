@@ -9,6 +9,7 @@ never creates READY or changes discovery/strategy/lifecycle state.
 """
 
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 import json
 import math
 import os
@@ -71,8 +72,21 @@ def _display_time(value: Any) -> str:
 
 
 def _number(value: Any) -> str:
-    number = _fnum(value)
-    return f"{number:.8g}" if number is not None else "-"
+    """Render a finite price as plain decimal text, never scientific notation."""
+    if value in (None, ""):
+        return "-"
+    try:
+        number = Decimal(str(value).strip())
+    except (InvalidOperation, ValueError):
+        return "-"
+    if not number.is_finite():
+        return "-"
+    text = format(number, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text in {"", "-0"}:
+        return "0"
+    return text
 
 
 def _pct(value: Any) -> str:
@@ -231,8 +245,8 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
     """Poll the immutable discovery tracker and send only post-cutover episodes.
 
     First activation is NO-BACKFILL: the current UTC time becomes the cutover and
-    no existing tracker rows are sent.  Each post-cutover symbol+episode is
-    attempted at most once.  This intentionally favors no-spam over automatic
+    no existing tracker rows are sent. Each post-cutover symbol+episode is
+    attempted at most once. This intentionally favors no-spam over automatic
     retries after an ambiguous provider failure.
     """
 
