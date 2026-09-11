@@ -203,3 +203,8 @@ Before activation:
 8. runtime source/hash parity is recorded;
 9. deployment receipt explicitly records `PEMANTAUAN_AWAL_CHANGE=NO` and
    `LIVE_ORDER_CHANGE=NO`.
+
+
+### INITIAL_DETECTION_ACTIVE_CANARY_HOOK_V1 — 2026-09-11
+
+The live RC1.1 cron enters through `spot_v4_paper_rearm_rc1_1_canary_v1.py`, which calls `RC11.BASE.main()` directly. The initial-detection notifier is therefore invoked explicitly and fail-open from that active wrapper before the existing paper-owner cycle. This is an observability routing correction only: `PEMANTAUAN_AWAL_CHANGE=NO`, `READY_POLICY_CHANGE=NO`, `STRATEGY_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`. Anti-spam remains `BOOTSTRAP_NO_BACKFILL` plus at-most-one provider attempt per `symbol + episode_id`.
