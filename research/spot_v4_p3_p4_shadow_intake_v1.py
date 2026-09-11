@@ -22,6 +22,7 @@ SCHEMA_VERSION = "1.0.0"
 P3_MODEL = "SPOT_V4_CAUSAL_PROVENANCE_GATE_V1"
 P3_PASS_STATE = "PROVENANCE_GATE_PASS_SHADOW"
 TIMING_MODEL = "SPOT_V4_ENTRY_TIMING_PAIRED_SHADOW_V1"
+SWING_TIMING_MODEL = "SPOT_V4_SWING_TIMING_ADAPTER_V1"
 PLANNER_MODELS = frozenset({
     "SPOT_V4_ENTRY_PLANNER_SHADOW_V1",
     "SPOT_V4_ENTRY_PLANNER_SHADOW_V1_1",
@@ -178,7 +179,36 @@ def _timing_errors(pair: Mapping[str, Any], *, detection_id: str, signal_id: str
     return sorted(set(errors))
 
 
-def evaluate_route(route: Mapping[str, Any], *, planner_root: Path, timing_root: Path) -> dict[str, Any]:
+def _swing_source_errors(payload: Mapping[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if payload.get("model") != SWING_TIMING_MODEL:
+        errors.append("SWING_TIMING_MODEL_MISMATCH")
+    if payload.get("integrity") != "PASS":
+        errors.append("SWING_TIMING_INTEGRITY_NOT_PASS")
+    errors.extend(_safe_contract(payload, prefix="SWING_TIMING"))
+    if payload.get("historical_structure_reconstruction") is not False:
+        errors.append("SWING_TIMING_HISTORICAL_RECONSTRUCTION_UNSAFE")
+    if payload.get("market_fetch") is not False:
+        errors.append("SWING_TIMING_MARKET_FETCH_UNSAFE")
+    if payload.get("ready_allowed") is not False:
+        errors.append("SWING_TIMING_READY_ALLOWED_UNSAFE")
+    return sorted(set(errors))
+
+
+def _find_swing_route(payload: Mapping[str, Any], *, detection_id: str, signal_id: str, symbol: str, cell: str) -> dict[str, Any] | None:
+    matches = []
+    for raw in payload.get("routes") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        if (str(raw.get("detection_id") or "") == detection_id
+            and str(raw.get("signal_id") or "") == signal_id
+            and str(raw.get("symbol") or "").upper() == symbol
+            and str(raw.get("primary_cell") or "").upper() == cell):
+            matches.append(dict(raw))
+    return matches[0] if len(matches) == 1 else None
+
+
+def evaluate_route(route: Mapping[str, Any], *, planner_root: Path, timing_root: Path, swing_timing_payload: Mapping[str, Any] | None = None) -> dict[str, Any]:
     result = _route_base(route)
     if route.get("p4_shadow_eligible") is not True:
         result["state"] = "UPSTREAM_BLOCKED"
@@ -255,8 +285,43 @@ def evaluate_route(route: Mapping[str, Any], *, planner_root: Path, timing_root:
             result["state"] = "P4_SHADOW_INTAKE_WAIT_TIMING_EVIDENCE"
             return result
     else:
-        result["state"] = "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER"
-        return result
+        if not isinstance(swing_timing_payload, Mapping):
+            result["state"] = "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER"
+            return result
+        source_errors = _swing_source_errors(swing_timing_payload)
+        if source_errors:
+            result["state"] = "P4_SHADOW_INTAKE_REJECTED_SWING_TIMING_SOURCE"
+            result["errors"] = source_errors
+            return result
+        swing_route = _find_swing_route(
+            swing_timing_payload, detection_id=detection_id, signal_id=signal_id, symbol=symbol, cell=cell
+        )
+        if swing_route is None:
+            result["state"] = "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER"
+            return result
+        swing_errors: list[str] = []
+        if str(swing_route.get("p3_provenance_sha256") or "") != provenance_sha256:
+            swing_errors.append("SWING_TIMING_PROVENANCE_SHA256_MISMATCH")
+        if swing_route.get("execution_effect") != "NONE":
+            swing_errors.append("SWING_TIMING_ROUTE_EXECUTION_EFFECT_UNSAFE")
+        if swing_route.get("ready_allowed") is not False:
+            swing_errors.append("SWING_TIMING_ROUTE_READY_ALLOWED_UNSAFE")
+        result["swing_timing"] = {
+            "model": swing_timing_payload.get("model"),
+            "schema_version": swing_timing_payload.get("schema_version"),
+            "state": swing_route.get("state"),
+            "candidate_entry": swing_route.get("candidate_entry"),
+            "htf_context": swing_route.get("htf_context"),
+            "structure_15m": swing_route.get("structure_15m"),
+            "adapter_sha256": swing_timing_payload.get("adapter_sha256"),
+        }
+        if swing_errors:
+            result["state"] = "P4_SHADOW_INTAKE_REJECTED_SWING_TIMING_CONTRACT"
+            result["errors"] = sorted(set(swing_errors))
+            return result
+        if swing_route.get("state") != "SWING_TIMING_ENTRY_WINDOW_OPEN" or swing_route.get("swing_timing_reviewable") is not True:
+            result["state"] = "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_EVIDENCE"
+            return result
 
     planner_missing = list(planner.get("evidence_missing") or [])
     planner_state = str(planner.get("entry_plan_state") or planner.get("status") or "")
@@ -269,7 +334,7 @@ def evaluate_route(route: Mapping[str, Any], *, planner_root: Path, timing_root:
     return result
 
 
-def run_intake(p3_payload: Mapping[str, Any], *, planner_root: Path, timing_root: Path, observed_at: Any | None = None) -> dict[str, Any]:
+def run_intake(p3_payload: Mapping[str, Any], *, planner_root: Path, timing_root: Path, swing_timing_payload: Mapping[str, Any] | None = None, observed_at: Any | None = None) -> dict[str, Any]:
     now = _ts(observed_at) or datetime.now(UTC)
     p3_errors = validate_p3(p3_payload)
     routes: list[dict[str, Any]] = []
@@ -278,7 +343,7 @@ def run_intake(p3_payload: Mapping[str, Any], *, planner_root: Path, timing_root
             if not isinstance(raw, Mapping):
                 routes.append({"state": "P4_SHADOW_INTAKE_REJECTED_UPSTREAM_CONTRACT", "p4_intake_accepted": False, "p4_reviewable": False, "canonical_ready_eligible": False, "execution_effect": "NONE", "errors": ["P3_ROUTE_INVALID"]})
                 continue
-            routes.append(evaluate_route(raw, planner_root=planner_root, timing_root=timing_root))
+            routes.append(evaluate_route(raw, planner_root=planner_root, timing_root=timing_root, swing_timing_payload=swing_timing_payload))
 
     state_counts = Counter(str(row.get("state") or "UNKNOWN") for row in routes)
     contract_rejects = sum(1 for row in routes if "REJECTED" in str(row.get("state") or ""))
@@ -302,7 +367,7 @@ def run_intake(p3_payload: Mapping[str, Any], *, planner_root: Path, timing_root
             "identity_join": "P3 detection_id + primary_cell; timing additionally signal_id + provenance_sha256",
             "p3_required_state": P3_PASS_STATE, "timing_lanes": sorted(TIMING_LANES),
             "timing_contract": "15M_STRUCTURE_OWNER__5M_EXECUTION_REFINEMENT__1H_CONTEXT_NON_BLOCKING",
-            "swing_policy": "FAIL_CLOSED_WAIT_P4_SWING_TIMING_ADAPTER",
+            "swing_policy": "SPOT_V4_SWING_TIMING_ADAPTER_V1__HTF_CONTEXT_1H4H_PLUS_15M_CAUSAL_STRUCTURE",
             "planner_roots_are_read_only": True, "timing_roots_are_read_only": True,
             "cohort_reset": False, "watermark_reset": False,
         },
@@ -323,12 +388,14 @@ def main() -> int:
     parser.add_argument("--p3-latest", required=True, type=Path)
     parser.add_argument("--planner-root", required=True, type=Path)
     parser.add_argument("--timing-root", required=True, type=Path)
+    parser.add_argument("--swing-timing-latest", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     p3 = _load(args.p3_latest)
     if p3 is None:
         raise SystemExit("P3_LATEST_JSON_INVALID")
-    result = run_intake(p3, planner_root=args.planner_root, timing_root=args.timing_root)
+    swing_timing = _load(args.swing_timing_latest) if args.swing_timing_latest else None
+    result = run_intake(p3, planner_root=args.planner_root, timing_root=args.timing_root, swing_timing_payload=swing_timing)
     _atomic_write(args.output, result)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0 if result.get("integrity") == "PASS" else 2
