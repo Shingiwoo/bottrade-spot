@@ -18,6 +18,7 @@ qualification, frozen targets, paper settlement, or live-order eligibility.
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 import json
 import os
 from pathlib import Path
@@ -82,6 +83,35 @@ def _display_symbol(symbol: Any) -> str:
     return value[:-4] if value.endswith("USDT") else value
 
 
+def _signal_tick_size(signal: Mapping[str, Any]) -> str | None:
+    provenance = signal.get("provenance")
+    if isinstance(provenance, Mapping) and provenance.get("price_tick_size"):
+        return str(provenance["price_tick_size"])
+    return None
+
+
+def _display_price(value: Any, *, tick_size: Any = None) -> str:
+    if value in (None, ""):
+        return "-"
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return str(value)
+    if not number.is_finite():
+        return str(value)
+    if tick_size not in (None, ""):
+        try:
+            tick = Decimal(str(tick_size))
+            places = max(0, -tick.normalize().as_tuple().exponent)
+            return f"{number:.{places}f}"
+        except (InvalidOperation, TypeError, ValueError):
+            pass
+    text = format(number, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
 def _targets(signal: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     rows = signal.get("targets")
     if not isinstance(rows, list):
@@ -113,6 +143,7 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     strategy = str(signal.get("strategy_id") or "UNKNOWN")
     invalidated = str(signal.get("state") or "").upper() == "INVALID"
     include_date = _include_date(signal, rendered_at)
+    tick_size = _signal_tick_size(signal)
     lines = [
         f"🔥 SIAP ENTRY #{signal_id}",
         "",
@@ -120,12 +151,12 @@ def format_signal_entry(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
         "LONG — SPOT",
         "",
         f"Strategy: {strategy}",
-        f"Entry: {signal.get('entry_reference')}",
-        f"Invalid / SL: {signal.get('invalid_below')}",
+        f"Entry: {_display_price(signal.get('entry_reference'), tick_size=tick_size)}",
+        f"Invalid / SL: {_display_price(signal.get('invalid_below'), tick_size=tick_size)}",
     ]
     for item in _targets(signal):
         label = str(item.get("label") or f"TP{item.get('level')}")
-        lines.append(f"{label}: {item.get('price')}")
+        lines.append(f"{label}: {_display_price(item.get('price'), tick_size=tick_size)}")
     if invalidated:
         lines.extend(
             (
@@ -173,6 +204,7 @@ def format_signal_update(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
     hits = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
     highest = int(signal.get("highest_tp_hit") or 0)
     invalidated = str(signal.get("state") or "").upper() == "INVALID"
+    tick_size = _signal_tick_size(signal)
     lines = [
         f"🔥 UPDATE SIGNAL #{signal_id}",
         "",
@@ -189,7 +221,7 @@ def format_signal_update(signal: Mapping[str, Any], *, rendered_at: Any) -> str:
             if hit_at
             else ""
         )
-        lines.append(f"{label}: {item.get('price')}{suffix}")
+        lines.append(f"{label}: {_display_price(item.get('price'), tick_size=tick_size)}{suffix}")
     lines.extend(("", f"Highest TP: {'NONE' if highest <= 0 else f'TP{highest}'}"))
     if invalidated:
         lines.extend(
