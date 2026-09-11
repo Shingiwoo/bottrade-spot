@@ -335,3 +335,8 @@ The Signal Planes V1 source contract remains additive. Research V2 remains simul
 `SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the producer-owned post-entry companion to pre-entry Research Feed V2. It publishes atomically at `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json` and is generated only from BS-owned frozen + settlement artifacts. Only finalized/scored/resolved post-cutover outcomes are published.
 
 The contract preserves `source_signal_id`, `generation_id`, source snapshot identity and symbol/time parity; source fingerprint mismatch fails closed. The V2 pre-entry feed remains immutable with respect to outcome publication. `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `LIVE_ORDER_CHANGE=NO`, and `FUTURES_CHANGE=NO`.
+
+
+## SPOT V4 Telegram Initial Detection V1 — 2026-09-11
+
+`SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1` adds an auxiliary `🔎 DETEKSI AWAL` observability topic sourced from the immutable forward high-mover tracker. It uses `symbol + episode_id` durable deduplication, first-activation `BOOTSTRAP_NO_BACKFILL`, and at-most-one provider attempt per episode to prevent Telegram spam. It is polled independently by the existing RC1.1 cadence and does not replace or mutate `🚀 PEMANTAUAN AWAL`, canonical `🔥 SIAP ENTRY`, discovery, strategy, risk, room, SMC, anti-chase, settlement, or Live-order policy. Full contract: `docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md`.

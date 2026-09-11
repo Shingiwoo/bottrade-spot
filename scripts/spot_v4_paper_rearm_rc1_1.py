@@ -40,6 +40,7 @@ BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
 from screener_v33.spot_v4 import incremental_generation_shadow as INCREMENTAL_SHADOW  # noqa: E402
 from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH  # noqa: E402
 from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
+from screener_v33.spot_v4 import telegram_initial_detection_v1 as INITIAL_DETECTION  # noqa: E402
 from screener_v33.spot_v4 import telegram_presentation as PRESENTATION  # noqa: E402
 
 if BASE.VERSION != STRATEGY_VERSION:
@@ -106,6 +107,8 @@ def normalize_status(
             "runtime_presentation_patch": PRESENTATION.RUNTIME_PRESENTATION_PATCH,
             "lossless_delivery_queue": DELIVERY_QUEUE.MODEL,
             "lossless_delivery_queue_schema_version": DELIVERY_QUEUE.SCHEMA_VERSION,
+            "initial_detection_notifier": INITIAL_DETECTION.MODEL,
+            "initial_detection_delivery": "TRACKER_POLL__NO_BACKFILL__ONE_ATTEMPT_PER_EPISODE",
         }
     )
     out["telegram"] = telegram
@@ -123,6 +126,7 @@ def normalize_status(
     out["telegram_presentation_version"] = PRESENTATION.PRESENTATION_VERSION
     out["telegram_strict_firewall_version"] = PRESENTATION.STRICT_FIREWALL_VERSION
     out["telegram_delivery_queue"] = DELIVERY_QUEUE.MODEL
+    out["telegram_initial_detection_notifier"] = INITIAL_DETECTION.MODEL
     out["live_hot_path_outcome_replay"] = LIVE_HOT_PATH.MODEL
     out["incremental_generation_shadow_model"] = INCREMENTAL_SHADOW.MODEL
     live.atomic_json(
@@ -142,6 +146,12 @@ def main() -> int:
         "SPOT_V4_RUNTIME_ROOT",
         str(DEFAULT_RUNTIME_ROOT),
     )
+    # Independent observability sidecar. Failure must never block the RC1.1
+    # paper owner or change the existing PEMANTAUAN AWAL delivery queue.
+    try:
+        INITIAL_DETECTION.deliver_from_tracker(runtime_root=_runtime_root())
+    except Exception:
+        pass
     rc = BASE.main()
     return int(rc)
 

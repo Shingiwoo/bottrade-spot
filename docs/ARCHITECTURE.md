@@ -476,3 +476,8 @@ P4F identity + settlement -> SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1 -> BE settlemen
 ```
 
 Outcome fields must never be backfilled into Research Feed V2. BS owns the internal join and verifies snapshot/fingerprint parity; BE reads only stable public contracts. Settlement V1 publishes only finalized/scored/resolved evidence and remains research-only (`execution_effect=NONE`, non-canonical). A settlement consumer may append research simulation observations but must not create orders, fills, positions, Live execution, or Futures execution.
+
+
+## SPOT V4 Telegram Initial Detection V1 — 2026-09-11
+
+`SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1` adds an auxiliary `🔎 DETEKSI AWAL` observability topic sourced from the immutable forward high-mover tracker. It uses `symbol + episode_id` durable deduplication, first-activation `BOOTSTRAP_NO_BACKFILL`, and at-most-one provider attempt per episode to prevent Telegram spam. It is polled independently by the existing RC1.1 cadence and does not replace or mutate `🚀 PEMANTAUAN AWAL`, canonical `🔥 SIAP ENTRY`, discovery, strategy, risk, room, SMC, anti-chase, settlement, or Live-order policy. Full contract: `docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md`.

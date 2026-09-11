@@ -308,3 +308,8 @@ Only finalized, scored, resolved post-cutover outcomes are published. BS owns th
 The public settlement contract carries stable signal/generation identity plus bounded outcome metrics required by downstream research promotion (`TP1_PLUS`, `STOP_BEFORE_TP1`, direct-SL flag, canonical reference R, gross/net return and resolution timestamps). It remains `execution_effect=NONE`, non-canonical, and grants no order, Live, or Futures authority.
 
 See [`docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md`](docs/SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1.md).
+
+
+## SPOT V4 Telegram Initial Detection V1 — 2026-09-11
+
+`SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1` adds an auxiliary `🔎 DETEKSI AWAL` observability topic sourced from the immutable forward high-mover tracker. It uses `symbol + episode_id` durable deduplication, first-activation `BOOTSTRAP_NO_BACKFILL`, and at-most-one provider attempt per episode to prevent Telegram spam. It is polled independently by the existing RC1.1 cadence and does not replace or mutate `🚀 PEMANTAUAN AWAL`, canonical `🔥 SIAP ENTRY`, discovery, strategy, risk, room, SMC, anti-chase, settlement, or Live-order policy. Full contract: `docs/SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1.md`.
