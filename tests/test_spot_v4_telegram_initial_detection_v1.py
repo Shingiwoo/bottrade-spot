@@ -69,8 +69,8 @@ def test_provider_failure_is_not_auto_retried(tmp_path,monkeypatch):
     monkeypatch.setattr(d,"load_observations",lambda r:{"THETAUSDT":obs()})
     calls=[]
     monkeypatch.setattr(d.hm,"send_message",lambda *a,**k:(calls.append(a) or (False,"ReadTimeout",None)))
-    assert d.deliver_from_tracker(runtime_root=root)["failed"]==1
-    assert d.deliver_from_tracker(runtime_root=root)["deduplicated"]==1
+    assert d.deliver_from_tracker(runtime_root=root,now=datetime(2026,9,11,10,2,tzinfo=UTC))["failed"]==1
+    assert d.deliver_from_tracker(runtime_root=root,now=datetime(2026,9,11,10,3,tzinfo=UTC))["deduplicated"]==1
     assert len(calls)==1
 
 
@@ -101,6 +101,7 @@ def test_snapshot_is_persisted_independently_from_delivery(tmp_path,monkeypatch)
     state=d._read_state(root/"paper"/"telegram_initial_detection_v1.json")
     assert result["snapshot_captured"]==1
     assert len(state["structure_snapshots"])==1
+
 
 def test_freshest_candidates_are_prioritized_when_cycle_is_capped(tmp_path,monkeypatch):
     root=runtime(tmp_path); env(monkeypatch)
