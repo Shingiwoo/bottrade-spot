@@ -1,0 +1,33 @@
+name: One-off initial detection branch cleanup
+on:
+  push:
+    branches: [fix/spot-v4-initial-detection-latency-structure-v1]
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/spot-v4-initial-detection-latency-structure-v1
+      - shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('screener_v33/spot_v4/telegram_initial_detection_v1.py')
+          text=p.read_text(encoding='utf-8')
+          needle='from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m\n'
+          while text.count(needle)>1:
+              idx=text.rfind(needle)
+              text=text[:idx]+text[idx+len(needle):]
+          p.write_text(text,encoding='utf-8')
+          PY
+          python -m py_compile screener_v33/spot_v4/telegram_initial_detection_v1.py screener_v33/spot_v4/initial_detection_structure_snapshot_v1.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add screener_v33/spot_v4/telegram_initial_detection_v1.py
+          git diff --cached --quiet && exit 0
+          git commit -m 'chore(spot-v4): clean duplicated snapshot import'
+          git push origin HEAD:fix/spot-v4-initial-detection-latency-structure-v1
