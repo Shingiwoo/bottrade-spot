@@ -25,6 +25,22 @@ def test_format_keeps_detection_fact_not_current_price():
     assert "0.1871" not in text
 
 
+def test_format_micro_prices_never_uses_scientific_notation():
+    pepe=d.format_initial_detection({**obs(price=3.34e-06),"symbol":"PEPEUSDT"})
+    shib=d.format_initial_detection({**obs(price=5.1e-06),"symbol":"SHIBUSDT"})
+    assert "Harga : 0.00000334" in pepe
+    assert "Harga : 0.0000051" in shib
+    assert "e-" not in pepe.lower()
+    assert "e-" not in shib.lower()
+
+
+def test_number_preserves_plain_decimal_inputs_without_exponent():
+    assert d._number("0.00000001") == "0.00000001"
+    assert d._number("1E-8") == "0.00000001"
+    assert d._number("0.71400000") == "0.714"
+    assert d._number(0) == "0"
+
+
 def test_bootstrap_has_no_backfill(tmp_path,monkeypatch):
     root=runtime(tmp_path); env(monkeypatch)
     monkeypatch.setattr(d,"load_observations",lambda r:{"THETAUSDT":obs("2026-09-11T09:00:00+00:00")})
