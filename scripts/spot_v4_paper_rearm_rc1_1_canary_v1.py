@@ -174,6 +174,14 @@ def main() -> int:
         print(json.dumps(status_payload(), ensure_ascii=False, sort_keys=True))
         return 0
     os.environ.setdefault("SPOT_V4_RUNTIME_ROOT", str(RC11.DEFAULT_RUNTIME_ROOT))
+    # The active production cron enters through this canary wrapper rather than
+    # RC11.main(). Keep initial-detection observability independent/fail-open.
+    try:
+        RC11.INITIAL_DETECTION.deliver_from_tracker(
+            runtime_root=Path(os.environ["SPOT_V4_RUNTIME_ROOT"]).absolute()
+        )
+    except Exception:
+        pass
     return int(RC11.BASE.main())
 
 
