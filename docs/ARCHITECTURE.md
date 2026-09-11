@@ -70,7 +70,10 @@ P3 Causal Provenance Gate
         ↓
 P4 P3→P4 Shadow Intake Gate
         ↓
-existing 15M/1H Entry Timing + Entry Planner shadows
+        ├── FAST/MEDIUM → existing Entry Timing Paired Shadow
+        └── SWING       → SWING Timing Adapter V1
+        ↓
+existing Entry Planner shadow
         ↓
 P5 Rise Profile mapping
         ↓
@@ -96,9 +99,10 @@ Exact joins are fail-closed:
 ```text
 Planner: detection_id + primary_cell
 FAST/MEDIUM timing: signal_id + detection_id + symbol + lane + provenance_sha256
+SWING timing: signal_id + detection_id + symbol + primary_cell + provenance_sha256
 ```
 
-Existing timing semantics remain unchanged:
+FAST/MEDIUM timing semantics remain unchanged:
 
 ```text
 15M structure owner
@@ -106,25 +110,42 @@ Existing timing semantics remain unchanged:
 + 1H context non-blocking
 ```
 
-The current paired timing engine covers FAST/MEDIUM only. SWING therefore remains `P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER`; FAST/MEDIUM timing semantics are not silently reused for SWING.
-
-P4 intake reads existing planner/timing roots only. It does not reset their cohorts or watermarks, fetch market data, reconstruct CHoCH/BOS, create READY, or mutate strategy/Telegram/orders.
-
-Current controlled probe before autonomous P4-intake activation:
+SWING has a separate adapter because the current native provenance does not expose 1H/4H CHoCH/BOS channels. `SPOT_V4_SWING_TIMING_ADAPTER_V1` therefore does not infer HTF structure. It consumes point-in-time 1H/4H macro/relative-strength context already frozen upstream, then requires native closed 15M CHoCH→BOS and a native 5M/15M trigger at or after the 15M BOS.
 
 ```text
-INTEGRITY=PASS
-SOURCE_P3_ELIGIBLE=0
-P4_INTAKE_ACCEPTED=0
-P4_REVIEWABLE=0
-STATE_COUNTS={"UPSTREAM_BLOCKED": 1}
+SWING route accepted by P2/P3
+        ↓
+1H/4H point-in-time context
+(no synthetic HTF structure)
+        ↓
+native 15M CHoCH → BOS
+        ↓
+native 5M/15M trigger >= 15M BOS
+        ↓
+SWING_TIMING_ENTRY_WINDOW_OPEN
+        ↓
+existing Entry Planner evidence gate
+        ↓
+P4_SHADOW_INTAKE_REVIEWABLE
+```
+
+The SWING adapter remains research-only. It performs no market fetch, historical reconstruction or outcome-based selection, and cannot bypass missing invalidation/target evidence in the Entry Planner. P5 Rise Profile remains a separate downstream owner and is not used by the adapter.
+
+P4 intake reads existing planner/timing roots only. It does not reset their cohorts or watermarks, fetch market data, reconstruct missing CHoCH/BOS, create READY, or mutate strategy/Telegram/orders.
+
+Current source validation before SWING adapter deployment:
+
+```text
+SWING_PLAN_ATTEMPTS_AUDITED=51
+TARGETED_TESTS=23_PASS
+CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 READY_ALLOWED=false
 LIVE_ORDER_CHANGE=NO
 ```
 
-The zero eligible count is expected at that observation because the current P3 route was blocked by upstream arbitration. No eligible sample is manufactured merely to exercise P4.
+Natural P4 reviewable evidence remains the gate for advancing to P5. No eligible sample is manufactured merely to exercise P4.
 
 Current research-path safety boundary:
 
@@ -137,6 +158,7 @@ TELEGRAM_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
 SELECTION_USES_OUTCOME=NO
 HISTORICAL_STRUCTURE_RECONSTRUCTION=NO
+MARKET_FETCH=NO
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 ```
@@ -336,6 +358,7 @@ PROMOTION_BOTTLENECK_FORENSIC_V3       = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR   = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE              = PASS / NATURAL FORWARD ACCEPTED
 P4_P3_P4_SHADOW_INTAKE_V1              = IMPLEMENTED / SHADOW ONLY
+P4_SWING_TIMING_ADAPTER_V1             = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
 ```
 
 Telegram Monitoring Context V5 is not evidence of promotion for any research policy.
@@ -410,6 +433,7 @@ Architecture/presentation changes must synchronize:
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
+- `docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
 
