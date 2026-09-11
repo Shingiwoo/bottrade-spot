@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-09-11 — P3 → P4 Shadow Intake V1
+
+**Status: RESEARCH SHADOW INTAKE / NO READY OR EXECUTION AUTHORITY**
+
+- Added `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` as a thin fail-closed bridge from accepted P3 causal-provenance routes into the already-running P4 Entry Planner and Entry Timing shadow evidence.
+- P3 Natural Forward Acceptance is already complete; the bridge admits only routes with `PROVENANCE_GATE_PASS_SHADOW`, `p4_shadow_eligible=true`, `p2_promotable=true`, `READY_ALLOWED=false`, and `EXECUTION_EFFECT=NONE`.
+- Planner identity is joined by exact `detection_id + primary_cell`; FAST/MEDIUM timing evidence additionally requires exact `signal_id + provenance_sha256` parity.
+- Existing timing semantics remain unchanged: 15M structure owner + 5M execution refinement + 1H non-blocking context. The intake layer does not detect CHoCH/BOS or fetch Binance market data.
+- SWING remains fail-closed as `P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER`; FAST/MEDIUM timing logic is not silently reused for SWING.
+- Existing P4 cohorts and forward watermarks are read-only and are not reset or rewritten.
+- Targeted validation: `10 passed`; current-runtime probe: `INTEGRITY=PASS`, `SOURCE_P3_ELIGIBLE=0`, `P4_INTAKE_ACCEPTED=0`, `P4_REVIEWABLE=0`, with the current route correctly `UPSTREAM_BLOCKED`.
+- `PRODUCTION_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `COHORT_RESET=NO`, `WATERMARK_RESET=NO`.
+
 ## 2026-09-10 — Research Feed V2 consumer traverse ACL
 
 **Status: PRODUCER-SIDE ACCESS HARDENING — NO STRATEGY / READY / ORDER AUTHORITY**
@@ -32,7 +45,7 @@
 
 - Added `SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` over the existing Strategy Matrix shadow evidence stream.
 - Froze four reviewed cells as downstream shadow `PROMOTION_CANDIDATE` metadata only: `FAST_MOMENTUM`, `MEDIUM_MOMENTUM`, `MEDIUM_TREND_FOLLOWING`, and `SWING_MOMENTUM`.
-- Added conservative, outcome-blind arbitration. Unknown cells, multiple promotable strategy families, and same-family multi-lane matches fail closed instead of inventing ownership.
+- Added conservative, outcome-blind arbitration. Unknown cells, multiple promotable strategy families, and same-family multi-lane conflicts fail closed instead of inventing ownership.
 - The natural `TFUELUSDT` runtime case matched `FAST_MOMENTUM + MEDIUM_MOMENTUM` and correctly produced `LANE_CONFLICT_SHADOW`, `primary_cell=null`, `promotable=false`.
 - Exact Git/runtime observer blob parity passed at `3c6dfd48bd572dabdd86680ef481b2ce0a685bc8`; runtime SHA-256 is `f89f361f6617e96ada90d2b410b3554c4e0e5882247aac8686ca96b7eefac5f0`.
 - Installed an autonomous five-minute observer with `flock` collision protection and retained deployment receipt `deploy.receipt.20260910T090836Z.txt` under the research runtime directory.

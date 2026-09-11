@@ -60,7 +60,7 @@ P2 Strategy Arbitrator      = PASS
 P2.1 Git ↔ runtime parity   = PASS
 P2.2 autonomous observer    = PASS
 P2.3 deployment receipt     = PASS
-P2.4 PR / merge main        = IN REVIEW
+P2.4 PR / merge main        = PASS
 ```
 
 Reviewed promotion-candidate cells are `FAST_MOMENTUM`, `MEDIUM_MOMENTUM`, `MEDIUM_TREND_FOLLOWING`, and `SWING_MOMENTUM`. This status means downstream shadow-review eligibility only. It does not grant READY ownership.
@@ -83,7 +83,42 @@ TELEGRAM_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
 ```
 
-P3 Causal Provenance Gate is the next mandatory gate. P4–P8 must remain shadow/qualification stages before any P9 partial production cutover is considered.
+## P3 causal provenance + P4 shadow intake
+
+**Status: P3 ACCEPTED / P4 FAIL-CLOSED INTAKE IMPLEMENTED / NO CANONICAL READY AUTHORITY**
+
+P3 Natural Forward Acceptance passed on the natural `RPLUSDT` schema-1.1 sample and was recorded on current `main` through PR #23. The accepted evidence is native forward provenance, outcome-blind and non-reconstructed.
+
+P4 already owns independent Entry Planner and Entry Timing shadow engines. `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` is therefore a thin gate only:
+
+```text
+P3 PROVENANCE_GATE_PASS_SHADOW
+        ↓ exact detection_id + primary_cell
+existing Entry Planner shadow
+        ↓ FAST/MEDIUM: exact signal_id + provenance_sha256
+existing Entry Timing paired shadow
+        ↓
+P4_SHADOW_INTAKE_REVIEWABLE | bounded WAIT state
+```
+
+Current timing semantics remain `15M structure owner + 5M execution refinement + 1H context non-blocking`. SWING remains `WAIT_SWING_TIMING_ADAPTER` rather than inheriting FAST/MEDIUM logic. Existing P4 cohorts and forward watermarks are not reset.
+
+Controlled pre-activation validation:
+
+```text
+TARGETED_TESTS=10_PASS
+CURRENT_RUNTIME_PROBE=PASS
+SOURCE_P3_ELIGIBLE=0
+P4_INTAKE_ACCEPTED=0
+P4_REVIEWABLE=0
+CURRENT_STATE=UPSTREAM_BLOCKED
+COHORT_RESET=NO
+WATERMARK_RESET=NO
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=NO
+```
+
+P4 shadow review does not bypass P5 Rise Profile, P6 Final Qualification, P7 Profile-Specific Exit, P8 Paired PROD Shadow, or the explicit P9 cutover gate.
 
 ## Presentation successor — V5
 
@@ -190,6 +225,8 @@ EXECUTION_FAILURE_TAXONOMY_V1               = HOLD
 FAIR_ADMISSION_SCHEDULER_SHADOW_V1          = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
+P3_CAUSAL_PROVENANCE_GATE                   = PASS / NATURAL FORWARD ACCEPTED
+P4_P3_P4_SHADOW_INTAKE_V1                   = IMPLEMENTED / SHADOW ONLY
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
@@ -237,6 +274,7 @@ Current source-of-truth documents:
 - `docs/SPOT_V4_0_0_UPGRADE_PLAN.md`
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
+- `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
 - `docs/DOCUMENTATION_SYNC_POLICY.md`
 
 No production deployment is complete until code, tests, documentation, exact SHA and deployment evidence agree.
