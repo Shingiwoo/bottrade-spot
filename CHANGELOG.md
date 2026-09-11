@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-09-11 — SWING Timing Adapter V1
+
+**Status: RESEARCH SHADOW SOURCE / NO READY OR EXECUTION AUTHORITY**
+
+- Added `SPOT_V4_SWING_TIMING_ADAPTER_V1` to close the SWING-specific P4 timing gap without copying FAST/MEDIUM timing semantics into the SWING lane.
+- Runtime audit found 51 existing SWING plan attempts and confirmed current native `structure_provenance` carries 5M/15M structural event channels, while point-in-time 1H/4H evidence exists as macro/relative-strength context rather than native 1H/4H CHoCH/BOS events.
+- V1 therefore treats 1H/4H strictly as causal context and does not reconstruct or claim HTF structure. It requires native provenance schema `1.1.0`, point-in-time HTF context frozen before detection/decision, native closed 15M CHoCH→BOS, and a native 5M/15M trigger at or after the 15M BOS.
+- Integrated the adapter into `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` with exact `detection_id + signal_id + symbol + primary_cell + provenance_sha256` matching. FAST/MEDIUM behavior remains unchanged.
+- A SWING timing window still cannot bypass the existing Entry Planner; missing invalidation/target evidence remains fail-closed. P5 Rise Profile remains a separate downstream stage and is not used by this adapter.
+- Added bounded WAIT and REJECT states for missing/non-causal signal, provenance, HTF context, 15M structure and trigger evidence; the adapter performs no market fetch, historical reconstruction or outcome-based selection.
+- Targeted validation: `23 passed`; current-runtime read-only probe: PASS. Existing P4 cohorts and watermarks were not reset or rewritten.
+- `EXECUTION_EFFECT=NONE`, `PRODUCTION_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `COHORT_RESET=NO`, `WATERMARK_RESET=NO`.
+
 ## 2026-09-11 — P3 → P4 Shadow Intake V1
 
 **Status: RESEARCH SHADOW INTAKE / NO READY OR EXECUTION AUTHORITY**
