@@ -139,7 +139,7 @@ See [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTAT
 
 Delivery remains one editable canonical message per coin/topic/episode. Material changes edit the same message where Telegram permits it. Existing message ID, first-send/edit timestamps, deduplication, debounce and delivery history stay operational metadata.
 
-V5 presentation version is part of material identity so an already-active eligible message can be refreshed once after cutover without changing strategy state.
+V5 presentation version is part of material identity so an already-active eligible monitoring message can be refreshed once after cutover without changing strategy state.
 
 Internal generation IDs, runtime-version diagnostics and raw debug blockers remain outside the user trading topic.
 
@@ -160,6 +160,7 @@ PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE                   = PASS / NATURAL FORWARD ACCEPTED
 P4_P3_P4_SHADOW_INTAKE_V1                   = IMPLEMENTED / SHADOW ONLY
+P4_SWING_TIMING_ADAPTER_V1                  = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
@@ -167,11 +168,15 @@ LIVE_ORDER_EXECUTION                        = BLOCKED
 
 `SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1` freezes reviewed promotion-candidate metadata and resolves only unambiguous Strategy Matrix ownership for downstream shadow review. Same-family multi-lane and multi-family conflicts fail closed. It is autonomous at five-minute cadence but remains `EXECUTION_EFFECT=NONE` and `READY_ALLOWED=false`.
 
-P3 Natural Forward Acceptance is complete. P4 uses `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` as a thin fail-closed bridge into the existing Entry Planner and Entry Timing shadows. It admits only exact P3 PASS routes, joins planner evidence by `detection_id + primary_cell`, and for FAST/MEDIUM requires timing identity/provenance parity by `signal_id + provenance_sha256`. Existing P4 cohorts and watermarks remain unchanged. SWING remains blocked on a dedicated timing adapter rather than inheriting FAST/MEDIUM timing semantics.
+P3 Natural Forward Acceptance is complete. P4 uses `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` as a thin fail-closed bridge into the existing Entry Planner and timing shadows. It admits only exact P3 PASS routes and joins planner evidence by `detection_id + primary_cell`. Existing P4 cohorts and watermarks remain unchanged.
 
-Current timing semantics remain research-only: `15M structure owner + 5M execution refinement + 1H context non-blocking`. `P4_SHADOW_INTAKE_REVIEWABLE` is not canonical READY and grants no order permission.
+FAST/MEDIUM retain the existing research contract: `15M structure owner + 5M execution refinement + 1H context non-blocking`, with exact `signal_id + provenance_sha256` parity.
 
-See [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md), [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
+SWING now has a separate source-level adapter, `SPOT_V4_SWING_TIMING_ADAPTER_V1`, instead of inheriting FAST/MEDIUM semantics. Runtime audit found point-in-time 1H/4H macro/relative-strength context but no native 1H/4H CHoCH/BOS event channels. V1 therefore treats 1H/4H strictly as causal context, requires native closed 15M CHoCH→BOS, then requires a native 5M/15M trigger at or after the 15M BOS. It does not reconstruct missing HTF structure, fetch market data, use outcome feedback, or bypass Entry Planner evidence.
+
+`P4_SHADOW_INTAKE_REVIEWABLE` remains research-only, is not canonical READY, and grants no order permission. P5 Rise Profile remains blocked until natural P4 reviewable evidence is observed and reviewed.
+
+See [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md), [`docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`](docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md), [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1.md) and [`docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md`](docs/SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1_DEPLOY_20260910.md).
 
 Historical replay and same-cohort diagnostics are evidence inputs, not permission to silently change the active PAPER strategy.
 
@@ -268,10 +273,11 @@ Current operational references:
 - [`docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`](docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md)
 - [`docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`](docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md)
 - [`docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`](docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md)
+- [`docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`](docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md)
 - [`docs/DOCUMENTATION_SYNC_POLICY.md`](docs/DOCUMENTATION_SYNC_POLICY.md)
 - [`docs/SPOT_STORAGE_LAYOUT_V1.md`](docs/SPOT_STORAGE_LAYOUT_V1.md)
 
-A material change is complete only when implementation, regression tests, synchronized documentation, exact source SHA and operational deployment evidence agree.
+A material change is complete only when implementation, regression tests, synchronized documentation, exact SHA and operational deployment evidence agree.
 
 ### Stable Research Settlement Feed V1
 

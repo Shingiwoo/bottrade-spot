@@ -95,30 +95,30 @@ P4 already owns independent Entry Planner and Entry Timing shadow engines. `SPOT
 P3 PROVENANCE_GATE_PASS_SHADOW
         ↓ exact detection_id + primary_cell
 existing Entry Planner shadow
-        ↓ FAST/MEDIUM: exact signal_id + provenance_sha256
-existing Entry Timing paired shadow
+        ↓
+FAST/MEDIUM → existing Entry Timing paired shadow
+SWING       → SPOT_V4_SWING_TIMING_ADAPTER_V1
         ↓
 P4_SHADOW_INTAKE_REVIEWABLE | bounded WAIT state
 ```
 
-Current timing semantics remain `15M structure owner + 5M execution refinement + 1H context non-blocking`. SWING remains `WAIT_SWING_TIMING_ADAPTER` rather than inheriting FAST/MEDIUM logic. Existing P4 cohorts and forward watermarks are not reset.
+FAST/MEDIUM keep `15M structure owner + 5M execution refinement + 1H context non-blocking` and exact `signal_id + provenance_sha256` parity.
 
-Controlled pre-activation validation:
+`SPOT_V4_SWING_TIMING_ADAPTER_V1` is a separate research-only path. Runtime audit found point-in-time 1H/4H context but no native 1H/4H CHoCH/BOS event channels, so V1 does not invent HTF structure. It requires causal 1H/4H context already frozen upstream, native closed 15M CHoCH→BOS, and a native 5M/15M trigger at or after the 15M BOS. It remains outcome-blind, performs no market fetch, and cannot bypass the existing Entry Planner evidence gate.
+
+Current source validation:
 
 ```text
-TARGETED_TESTS=10_PASS
-CURRENT_RUNTIME_PROBE=PASS
-SOURCE_P3_ELIGIBLE=0
-P4_INTAKE_ACCEPTED=0
-P4_REVIEWABLE=0
-CURRENT_STATE=UPSTREAM_BLOCKED
+SWING_PLAN_ATTEMPTS_AUDITED=51
+TARGETED_TESTS=23_PASS
+CURRENT_RUNTIME_READ_ONLY_PROBE=PASS
 COHORT_RESET=NO
 WATERMARK_RESET=NO
 READY_ALLOWED=false
 LIVE_ORDER_CHANGE=NO
 ```
 
-P4 shadow review does not bypass P5 Rise Profile, P6 Final Qualification, P7 Profile-Specific Exit, P8 Paired PROD Shadow, or the explicit P9 cutover gate.
+P4 shadow review does not bypass P5 Rise Profile, P6 Final Qualification, P7 Profile-Specific Exit, P8 Paired PROD Shadow, or the explicit P9 cutover gate. Natural P4 reviewable evidence remains required before P5 can advance.
 
 ## Presentation successor — V5
 
@@ -227,6 +227,7 @@ PROMOTION_BOTTLENECK_FORENSIC_V3            = ACTIVE SHADOW / RESEARCH
 STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V1     = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE                   = PASS / NATURAL FORWARD ACCEPTED
 P4_P3_P4_SHADOW_INTAKE_V1                   = IMPLEMENTED / SHADOW ONLY
+P4_SWING_TIMING_ADAPTER_V1                  = SOURCE / SHADOW ONLY / DEPLOY AFTER GATES
 DYNAMIC_HL_ACCEPTANCE_ACTIVE_POLICY         = HOLD / NOT PROMOTED
 FINAL_TRIGGER_THRESHOLD_CHANGE              = HOLD / NOT PROMOTED
 LIVE_ORDER_EXECUTION                        = BLOCKED
@@ -275,6 +276,7 @@ Current source-of-truth documents:
 - `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`
 - `docs/SPOT_V4_RESEARCH_SIGNAL_FEED_V2.md`
 - `docs/SPOT_V4_P3_P4_SHADOW_INTAKE_V1.md`
+- `docs/SPOT_V4_SWING_TIMING_ADAPTER_V1.md`
 - `docs/DOCUMENTATION_SYNC_POLICY.md`
 
 No production deployment is complete until code, tests, documentation, exact SHA and deployment evidence agree.
@@ -287,6 +289,6 @@ The Signal Planes V1 source contract remains additive. Research V2 remains simul
 
 **Status: SOURCE / REVIEW / NO EXECUTION AUTHORITY**
 
-`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the producer-owned post-entry companion to pre-entry Research Feed V2. It publishes atomically at `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json` and is generated only from BS-owned frozen + settlement artifacts. Only finalized/scored/resolved rows at or after the fixed research cutover are eligible.
+`SPOT_V4_RESEARCH_SETTLEMENT_FEED_V1` is the producer-owned post-entry companion to pre-entry Research Feed V2. It publishes atomically at `/mnt/spot/research/contracts/spot_v4_research_settlement_feed_v1.json` and is generated only from BS-owned frozen + settlement artifacts. Only finalized/scored/resolved post-cutover outcomes are published.
 
 The contract preserves `source_signal_id`, `generation_id`, source snapshot identity and symbol/time parity; source fingerprint mismatch fails closed. The V2 pre-entry feed remains immutable with respect to outcome publication. `EXECUTION_EFFECT=NONE`, `CANONICAL_EXECUTION_ELIGIBLE=false`, `LIVE_ORDER_CHANGE=NO`, and `FUTURES_CHANGE=NO`.

@@ -60,6 +60,24 @@ def timing(*, lane="FAST", provenance_sha="prov-1"):
     }
 
 
+def swing_timing(*, state="SWING_TIMING_ENTRY_WINDOW_OPEN", reviewable=True, provenance_sha="prov-1"):
+    return {
+        "model": m.SWING_TIMING_MODEL, "schema_version": "1.0.0", "integrity": "PASS", "execution_effect": "NONE",
+        "production_mutation": False, "strategy_mutation": False, "ready_mutation": False,
+        "paper_execution_mutation": False, "telegram_mutation": False, "live_order_change": False,
+        "selection_uses_outcome": False, "historical_structure_reconstruction": False, "market_fetch": False,
+        "ready_allowed": False, "adapter_sha256": "adapter-1",
+        "routes": [{
+            "symbol": "ABCUSDT", "detection_id": "DET-1", "signal_id": "MSP-1", "primary_cell": "SWING_MOMENTUM",
+            "primary_lane": "SWING", "p3_provenance_sha256": provenance_sha, "execution_effect": "NONE",
+            "ready_allowed": False, "state": state, "swing_timing_reviewable": reviewable,
+            "candidate_entry": {"candidate_entry_at": "2026-09-11T01:20:00Z", "candidate_entry_price": 1.0},
+            "htf_context": {"mode": "POINT_IN_TIME_CONTEXT_ONLY_NO_NATIVE_1H4H_STRUCTURE"},
+            "structure_15m": {"owner_tf": "15m"}
+        }]
+    }
+
+
 def write_json(path: Path, payload):
     import json
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +85,7 @@ def write_json(path: Path, payload):
 
 
 class IntakeTests(unittest.TestCase):
-    def run_case(self, p3, *, planner_payload=None, timing_payload=None):
+    def run_case(self, p3, *, planner_payload=None, timing_payload=None, swing_timing_payload=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); planner_root = root / "planner"; timing_root = root / "timing"
             if planner_payload is not None:
@@ -76,7 +94,7 @@ class IntakeTests(unittest.TestCase):
             if timing_payload is not None:
                 rr = p3["routes"][0]
                 write_json(timing_root / "pairs" / f"{rr['signal_id']}.json", timing_payload)
-            return m.run_intake(p3, planner_root=planner_root, timing_root=timing_root, observed_at="2026-09-11T02:00:00Z")
+            return m.run_intake(p3, planner_root=planner_root, timing_root=timing_root, swing_timing_payload=swing_timing_payload, observed_at="2026-09-11T02:00:00Z")
 
     def test_upstream_blocked_is_not_admitted(self):
         out = self.run_case(p3_base([route(eligible=False)]))
@@ -116,6 +134,34 @@ class IntakeTests(unittest.TestCase):
         out = self.run_case(p3_base([route(lane="SWING", cell="SWING_MOMENTUM")]), planner_payload=planner(lane="SWING", cell="SWING_MOMENTUM"))
         self.assertEqual(out["integrity"], "PASS"); self.assertEqual(out["routes"][0]["state"], "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_ADAPTER")
         self.assertEqual(out["p4_reviewable_count"], 0)
+
+    def test_swing_adapter_open_becomes_reviewable(self):
+        out = self.run_case(
+            p3_base([route(lane="SWING", cell="SWING_MOMENTUM")]),
+            planner_payload=planner(lane="SWING", cell="SWING_MOMENTUM"),
+            swing_timing_payload=swing_timing(),
+        )
+        self.assertEqual(out["integrity"], "PASS")
+        self.assertEqual(out["routes"][0]["state"], "P4_SHADOW_INTAKE_REVIEWABLE")
+        self.assertEqual(out["p4_reviewable_count"], 1)
+
+    def test_swing_adapter_wait_evidence_stays_wait(self):
+        out = self.run_case(
+            p3_base([route(lane="SWING", cell="SWING_MOMENTUM")]),
+            planner_payload=planner(lane="SWING", cell="SWING_MOMENTUM"),
+            swing_timing_payload=swing_timing(state="SWING_TIMING_WAIT_15M_STRUCTURE", reviewable=False),
+        )
+        self.assertEqual(out["integrity"], "PASS")
+        self.assertEqual(out["routes"][0]["state"], "P4_SHADOW_INTAKE_WAIT_SWING_TIMING_EVIDENCE")
+
+    def test_swing_adapter_provenance_mismatch_fails_closed(self):
+        out = self.run_case(
+            p3_base([route(lane="SWING", cell="SWING_MOMENTUM")]),
+            planner_payload=planner(lane="SWING", cell="SWING_MOMENTUM"),
+            swing_timing_payload=swing_timing(provenance_sha="other"),
+        )
+        self.assertEqual(out["integrity"], "FAIL")
+        self.assertIn("SWING_TIMING_PROVENANCE_SHA256_MISMATCH", out["routes"][0]["errors"])
 
     def test_unsafe_p3_stops_all_routes(self):
         p3 = p3_base([route()]); p3["ready_allowed"] = True
