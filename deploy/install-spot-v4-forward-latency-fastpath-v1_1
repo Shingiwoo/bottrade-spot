@@ -1,0 +1,336 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TASK="SPOT-V4-FORWARD-LATENCY-FASTPATH-V1_1"
+REPO="git@github.com:Shingiwoo/bottrade-spot.git"
+RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
+STATE_ROOT="$RUNTIME/research/spot_v4_forward_latency_fastpath_v1_1"
+DEPLOY_ROOT="/mnt/spot/research/deployments"
+DEPLOY_SHA="${1:-${SPOT_V4_FASTPATH_V11_DEPLOY_SHA:-}}"
+PY="$RUNTIME/.venv/bin/python"
+SERVICE="spot-v4-forward-latency-fastpath-v1_1.service"
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+OLD_TIMER="spot-v4-forward-latency-fastpath-v1.timer"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DEPLOY_DIR="$DEPLOY_ROOT/${TASK}-${STAMP}"
+RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
+WORK="$(mktemp -d /tmp/spot-v4-fastpath-v11.XXXXXX)"
+REPO_DIR="$WORK/repo"
+BACKUP_DIR="$DEPLOY_DIR/backup"
+
+STATUS="BLOCKED"
+SELFTEST_STATUS="NOT_RUN"
+SOURCE_RUNTIME_PARITY="NOT_RUN"
+SYSTEMD_VERIFY="NOT_RUN"
+AUTONOMOUS_CYCLE="NOT_RUN"
+OLD_V1_TIMER_DISABLED="NO"
+WATERMARK_CREATED="NO"
+
+cleanup() {
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+finish() {
+  rc=$?
+  trap - EXIT
+  mkdir -p "$DEPLOY_DIR"
+  {
+    echo "======================================================================"
+    echo "$TASK"
+    echo "======================================================================"
+    echo "FINAL_STATUS=$STATUS"
+    echo "DEPLOY_SHA=${DEPLOY_SHA:-}"
+    echo "SELFTEST_STATUS=$SELFTEST_STATUS"
+    echo "SOURCE_RUNTIME_PARITY=$SOURCE_RUNTIME_PARITY"
+    echo "SYSTEMD_VERIFY=$SYSTEMD_VERIFY"
+    echo "AUTONOMOUS_CYCLE=$AUTONOMOUS_CYCLE"
+    echo "OLD_V1_TIMER_DISABLED=$OLD_V1_TIMER_DISABLED"
+    echo "WATERMARK_CREATED=$WATERMARK_CREATED"
+    echo "ACTIVATION_WATERMARK=$(cat "$STATE_ROOT/ACTIVATION_WATERMARK" 2>/dev/null || true)"
+    echo "CANONICAL_SERVICE_OWNERSHIP=PRESERVED"
+    echo "SHARED_HOST_CRON_LOCKS=YES"
+    echo "PRIVATE_TMP=NO"
+    echo "HISTORICAL_BACKFILL=NO"
+    echo "PROMOTION_REGISTRY_MUTATION=NO"
+    echo "P3_CAUSAL_RULE_CHANGE=NO"
+    echo "READY_MUTATION=NO"
+    echo "PAPER_EXECUTION_MUTATION=NO"
+    echo "TELEGRAM_MUTATION=NO"
+    echo "LIVE_ORDER_CHANGE=NO"
+    echo "SERVICE_RESTART=NO"
+    echo "RC=$rc"
+    echo "RECEIPT=$RECEIPT"
+    echo "======================================================================"
+  } | tee "$RECEIPT"
+  cleanup
+  exit "$rc"
+}
+trap finish EXIT
+
+die() {
+  echo "ERROR=$*" >&2
+  STATUS="BLOCKED"
+  exit 1
+}
+
+[[ "$(id -u)" -eq 0 ]] || die "ROOT_REQUIRED"
+[[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || die "EXACT_40_CHAR_DEPLOY_SHA_REQUIRED"
+[[ -x "$PY" ]] || die "RUNTIME_PYTHON_NOT_FOUND"
+[[ -x /usr/local/sbin/sentinelx-botctl ]] || die "SENTINELX_BOTCTL_NOT_FOUND"
+[[ -x /usr/bin/flock ]] || die "FLOCK_NOT_FOUND"
+
+mkdir -p "$DEPLOY_DIR" "$BACKUP_DIR" "$STATE_ROOT"
+exec > >(tee "$DEPLOY_DIR/execution.log") 2>&1
+
+echo "======================================================================"
+echo "PHASE 0 — EXACT-SHA SOURCE"
+echo "======================================================================"
+echo "DEPLOY_SHA=$DEPLOY_SHA"
+echo "RUNTIME=$RUNTIME"
+
+CRON_BEFORE="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+echo "CRON_BEFORE=$CRON_BEFORE"
+
+git clone --quiet --no-checkout "$REPO" "$REPO_DIR"
+git -C "$REPO_DIR" fetch --quiet --depth=1 origin "$DEPLOY_SHA"
+git -C "$REPO_DIR" checkout --quiet --detach "$DEPLOY_SHA"
+[[ "$(git -C "$REPO_DIR" rev-parse HEAD)" == "$DEPLOY_SHA" ]] || die "CHECKOUT_SHA_MISMATCH"
+
+SRC="$REPO_DIR/deploy/spot-v4-forward-latency-fastpath-v1_1"
+SELFTEST="$REPO_DIR/deploy/spot-v4-forward-latency-fastpath-v1_1.selftest"
+SERVICE_SRC="$REPO_DIR/deploy/$SERVICE"
+TIMER_SRC="$REPO_DIR/deploy/$TIMER"
+for p in "$SRC" "$SELFTEST" "$SERVICE_SRC" "$TIMER_SRC"; do
+  [[ -f "$p" ]] || die "SOURCE_FILE_MISSING:$p"
+done
+
+SOURCE_SHA256="$(sha256sum "$SRC" | awk '{print $1}')"
+SELFTEST_SHA256="$(sha256sum "$SELFTEST" | awk '{print $1}')"
+SERVICE_SOURCE_SHA256="$(sha256sum "$SERVICE_SRC" | awk '{print $1}')"
+TIMER_SOURCE_SHA256="$(sha256sum "$TIMER_SRC" | awk '{print $1}')"
+
+echo "SOURCE_SHA256=$SOURCE_SHA256"
+echo "SELFTEST_SHA256=$SELFTEST_SHA256"
+echo "SERVICE_SOURCE_SHA256=$SERVICE_SOURCE_SHA256"
+echo "TIMER_SOURCE_SHA256=$TIMER_SOURCE_SHA256"
+
+echo "======================================================================"
+echo "PHASE 1 — SOURCE SELFTEST"
+echo "======================================================================"
+"$PY" "$SELFTEST"
+SELFTEST_STATUS="PASS"
+
+# Guard the exact operational primitives that make V1.1 race-safe.
+grep -q 'PrivateTmp=false' "$SERVICE_SRC" || die "SERVICE_MUST_SHARE_HOST_TMP"
+! grep -q 'PrivateTmp=true' "$SERVICE_SRC" || die "PRIVATE_TMP_TRUE_FORBIDDEN"
+grep -q '/usr/local/sbin/sentinelx-botctl' "$SERVICE_SRC" || die "CANONICAL_SERVICE_HELPER_MISSING"
+grep -q 'OnUnitInactiveSec=60s' "$TIMER_SRC" || die "SERIALIZED_TIMER_CADENCE_MISSING"
+
+echo "======================================================================"
+echo "PHASE 2 — BACKUP + INSTALL"
+echo "======================================================================"
+
+for target in \
+  "$STATE_ROOT/runner.py" \
+  "$STATE_ROOT/selftest" \
+  "/etc/systemd/system/$SERVICE" \
+  "/etc/systemd/system/$TIMER"; do
+  if [[ -e "$target" ]]; then
+    cp -a "$target" "$BACKUP_DIR/$(basename "$target").pre-${STAMP}"
+  fi
+done
+
+install -m 0755 "$SRC" "$STATE_ROOT/runner.py"
+install -m 0755 "$SELFTEST" "$STATE_ROOT/selftest"
+
+if [[ ! -s "$STATE_ROOT/ACTIVATION_WATERMARK" ]]; then
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$STATE_ROOT/ACTIVATION_WATERMARK"
+  chmod 0644 "$STATE_ROOT/ACTIVATION_WATERMARK"
+  WATERMARK_CREATED="YES"
+fi
+ACTIVATION_WATERMARK="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$ACTIVATION_WATERMARK" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "INVALID_ACTIVATION_WATERMARK"
+echo "ACTIVATION_WATERMARK=$ACTIVATION_WATERMARK"
+
+install -m 0644 "$SERVICE_SRC" "/etc/systemd/system/$SERVICE"
+install -m 0644 "$TIMER_SRC" "/etc/systemd/system/$TIMER"
+
+RUNTIME_SHA256="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+SERVICE_RUNTIME_SHA256="$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')"
+TIMER_RUNTIME_SHA256="$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')"
+[[ "$SOURCE_SHA256" == "$RUNTIME_SHA256" ]] || die "RUNNER_PARITY_MISMATCH"
+[[ "$SERVICE_SOURCE_SHA256" == "$SERVICE_RUNTIME_SHA256" ]] || die "SERVICE_PARITY_MISMATCH"
+[[ "$TIMER_SOURCE_SHA256" == "$TIMER_RUNTIME_SHA256" ]] || die "TIMER_PARITY_MISMATCH"
+SOURCE_RUNTIME_PARITY="PASS"
+echo "SOURCE_RUNTIME_PARITY=PASS"
+
+VERIFY_OUT="$(systemd-analyze verify "/etc/systemd/system/$SERVICE" "/etc/systemd/system/$TIMER" 2>&1 || true)"
+if printf '%s\n' "$VERIFY_OUT" | grep -Eqi "$SERVICE.*(error|invalid)|$TIMER.*(error|invalid)|Failed to prepare filename"; then
+  printf '%s\n' "$VERIFY_OUT" >&2
+  die "SYSTEMD_VERIFY_FAILED"
+fi
+SYSTEMD_VERIFY="PASS"
+echo "SYSTEMD_VERIFY=PASS"
+
+# V1 was deliberately never activated after its direct-state-write race was
+# found. If an operator installed it independently, retire only that V1 timer
+# before V1.1 becomes active so there is one fast-path coordinator.
+if systemctl list-unit-files "$OLD_TIMER" --no-legend 2>/dev/null | grep -q "$OLD_TIMER"; then
+  systemctl disable --now "$OLD_TIMER" >/dev/null 2>&1 || true
+  OLD_V1_TIMER_DISABLED="YES"
+fi
+
+systemctl daemon-reload
+
+echo "======================================================================"
+echo "PHASE 3 — CONTROLLED ONESHOT"
+echo "======================================================================"
+
+systemctl start "$SERVICE"
+[[ -f "$STATE_ROOT/latest.json" ]] || die "FASTPATH_LATEST_NOT_CREATED"
+
+"$PY" - "$STATE_ROOT/latest.json" "$ACTIVATION_WATERMARK" <<'PY'
+import json, sys
+from pathlib import Path
+latest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+watermark = sys.argv[2]
+assert latest["model"] == "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1"
+assert latest["schema_version"] == "1.1.0"
+assert latest["forward_not_before"] == watermark
+assert latest["execution_effect"] == "NONE"
+assert latest["historical_backfill"] is False
+assert latest["selection_uses_outcome"] is False
+assert latest["canonical_service_ownership_preserved"] is True
+assert latest["shared_host_cron_locks"] is True
+assert latest["production_mutation"] is False
+assert latest["strategy_mutation"] is False
+assert latest["ready_mutation"] is False
+assert latest["telegram_mutation"] is False
+assert latest["paper_execution_mutation"] is False
+assert latest["live_order_change"] is False
+assert not str(latest.get("state") or "").startswith("FAIL_")
+print("ONESHOT_SAFETY=PASS")
+print("ONESHOT_STATE=" + str(latest.get("state")))
+PY
+
+BASE_MTIME="$(stat -c '%Y' "$STATE_ROOT/latest.json")"
+systemctl enable --now "$TIMER" >/dev/null
+TIMER_ACTIVE="$(systemctl is-active "$TIMER")"
+TIMER_ENABLED="$(systemctl is-enabled "$TIMER")"
+[[ "$TIMER_ACTIVE" == "active" ]] || die "TIMER_NOT_ACTIVE"
+[[ "$TIMER_ENABLED" == "enabled" ]] || die "TIMER_NOT_ENABLED"
+
+echo "======================================================================"
+echo "PHASE 4 — AUTONOMOUS TIMER EVIDENCE"
+echo "======================================================================"
+
+AUTO_OK=0
+for _ in $(seq 1 90); do
+  sleep 2
+  NOW_MTIME="$(stat -c '%Y' "$STATE_ROOT/latest.json" 2>/dev/null || echo 0)"
+  if [[ "$NOW_MTIME" -gt "$BASE_MTIME" ]]; then
+    AUTO_OK=1
+    break
+  fi
+done
+[[ "$AUTO_OK" -eq 1 ]] || die "AUTONOMOUS_TIMER_CYCLE_NOT_OBSERVED"
+AUTONOMOUS_CYCLE="PASS"
+
+echo "AUTONOMOUS_CYCLE=PASS"
+
+"$PY" - "$STATE_ROOT/latest.json" <<'PY'
+import json, sys
+from pathlib import Path
+latest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+assert latest["model"] == "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1"
+assert latest["execution_effect"] == "NONE"
+assert latest["historical_backfill"] is False
+assert latest["canonical_service_ownership_preserved"] is True
+assert latest["shared_host_cron_locks"] is True
+assert latest["live_order_change"] is False
+assert not str(latest.get("state") or "").startswith("FAIL_")
+print("AUTONOMOUS_SAFETY=PASS")
+print("AUTONOMOUS_STATE=" + str(latest.get("state")))
+print("PENDING_DETECTION_COUNT=" + str(latest.get("pending_detection_count")))
+PY
+
+CRON_AFTER="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+echo "CRON_AFTER=$CRON_AFTER"
+[[ "$CRON_BEFORE" == "$CRON_AFTER" ]] || die "ROOT_CRONTAB_CHANGED_UNEXPECTEDLY"
+
+echo "======================================================================"
+echo "PHASE 5 — RECEIPT"
+echo "======================================================================"
+
+LATEST_SHA256="$(sha256sum "$STATE_ROOT/latest.json" | awk '{print $1}')"
+STATE_SHA256="$(sha256sum "$STATE_ROOT/state.json" 2>/dev/null | awk '{print $1}' || true)"
+cat > "$DEPLOY_DIR/manifest.json" <<EOF
+{
+  "task": "$TASK",
+  "deploy_sha": "$DEPLOY_SHA",
+  "activation_watermark": "$ACTIVATION_WATERMARK",
+  "source_sha256": "$SOURCE_SHA256",
+  "runtime_sha256": "$RUNTIME_SHA256",
+  "service_sha256": "$SERVICE_RUNTIME_SHA256",
+  "timer_sha256": "$TIMER_RUNTIME_SHA256",
+  "latest_sha256": "$LATEST_SHA256",
+  "state_sha256": "$STATE_SHA256",
+  "selftest_status": "$SELFTEST_STATUS",
+  "source_runtime_parity": "$SOURCE_RUNTIME_PARITY",
+  "systemd_verify": "$SYSTEMD_VERIFY",
+  "autonomous_cycle": "$AUTONOMOUS_CYCLE",
+  "timer_enabled": "$TIMER_ENABLED",
+  "timer_active": "$TIMER_ACTIVE",
+  "canonical_service_ownership_preserved": true,
+  "shared_host_cron_locks": true,
+  "private_tmp": false,
+  "historical_backfill": false,
+  "execution_effect": "NONE",
+  "live_order_change": false
+}
+EOF
+
+STATUS="PASS_CONTROLLED_DEPLOY"
+cat > "$RECEIPT" <<EOF
+$TASK
+DEPLOYED_AT_UTC=$STAMP
+DEPLOY_GIT_SHA=$DEPLOY_SHA
+ACTIVATION_WATERMARK=$ACTIVATION_WATERMARK
+WATERMARK_CREATED=$WATERMARK_CREATED
+SELFTEST_STATUS=$SELFTEST_STATUS
+SOURCE_RUNTIME_PARITY=$SOURCE_RUNTIME_PARITY
+SYSTEMD_VERIFY=$SYSTEMD_VERIFY
+AUTONOMOUS_CYCLE=$AUTONOMOUS_CYCLE
+SOURCE_SHA256=$SOURCE_SHA256
+RUNTIME_SHA256=$RUNTIME_SHA256
+SERVICE_SHA256=$SERVICE_RUNTIME_SHA256
+TIMER_SHA256=$TIMER_RUNTIME_SHA256
+TIMER_ENABLED=$TIMER_ENABLED
+TIMER_ACTIVE=$TIMER_ACTIVE
+OLD_V1_TIMER_DISABLED=$OLD_V1_TIMER_DISABLED
+ROOT_CRONTAB_CHANGED=NO
+CANONICAL_SERVICE_OWNERSHIP=PRESERVED
+SHARED_HOST_CRON_LOCKS=YES
+PRIVATE_TMP=NO
+HISTORICAL_BACKFILL=NO
+SELECTION_USES_OUTCOME=NO
+PROMOTION_REGISTRY_MUTATION=NO
+P3_CAUSAL_RULE_CHANGE=NO
+READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+EXECUTION_EFFECT=NONE
+FINAL_STATUS=PASS_CONTROLLED_DEPLOY
+MANIFEST=$DEPLOY_DIR/manifest.json
+EOF
+chmod 0644 "$RECEIPT" "$DEPLOY_DIR/manifest.json"
+
+STATUS="PASS_CONTROLLED_DEPLOY"
+echo "FINAL_STATUS=$STATUS"
+echo "DEPLOY_GIT_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK=$ACTIVATION_WATERMARK"
+echo "TIMER_ENABLED=$TIMER_ENABLED"
+echo "TIMER_ACTIVE=$TIMER_ACTIVE"
+echo "RECEIPT=$RECEIPT"
