@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import importlib.util
+from pathlib import Path
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE / "spot-v4-forward-latency-fastpath-v1_1"
+spec = importlib.util.spec_from_file_location("fastpath_v1_1", SCRIPT)
+assert spec and spec.loader
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+
+def candidate(symbol="ABCUSDT", at="2026-09-13T00:01:00Z", checkpoint=1.0):
+    return {
+        "symbol": symbol,
+        "first_discovered_at": at,
+        "checkpoint_price": checkpoint,
+    }
+
+
+# 1. Identity parity with the canonical Early Entry contract.
+row = candidate("QTUMUSDT", "2026-09-12T16:02:34.524000+00:00", 0.877)
+assert mod.detection_key(row) == "DET-768d556351c0f2ad5c96e4fd"
+
+# 2. Historical/pre-watermark candidates remain excluded.
+latest = {
+    "observed_at": "2026-09-13T00:05:00Z",
+    "candidates": [candidate(at="2026-09-12T23:59:59Z")],
+}
+assert mod.pending_detections(
+    latest,
+    forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC),
+    processed={},
+    attempts={},
+) == []
+
+# 3. Post-watermark detection is selected and publication lag is causal.
+latest = {
+    "observed_at": "2026-09-13T00:05:00Z",
+    "candidates": [candidate()],
+}
+rows = mod.pending_detections(
+    latest,
+    forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC),
+    processed={},
+    attempts={},
+)
+assert len(rows) == 1
+assert rows[0]["source_publication_lag_seconds"] == 240.0
+
+# 4. Same producer snapshot cannot repeatedly trigger an attempted detection.
+key = mod.detection_key(candidate())
+assert mod.pending_detections(
+    latest,
+    forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC),
+    processed={},
+    attempts={key: "2026-09-13T00:05:00Z"},
+) == []
+
+# 5. Processed detections remain excluded across later snapshots.
+assert mod.pending_detections(
+    {
+        "observed_at": "2026-09-13T00:10:00Z",
+        "candidates": [candidate()],
+    },
+    forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC),
+    processed={key: {"processed_at": "2026-09-13T00:06:00Z"}},
+    attempts={},
+) == []
+
+# 6. V1.1 requires an explicit forward-cutover file; it never silently backfills.
+with tempfile.TemporaryDirectory() as td:
+    p = Path(td) / "ACTIVATION_WATERMARK"
+    try:
+        mod.load_activation_watermark(p)
+        raise AssertionError("missing watermark should fail closed")
+    except RuntimeError as exc:
+        assert "ACTIVATION_WATERMARK_REQUIRED" in str(exc)
+    p.write_text("2026-09-13T01:02:03Z\n", encoding="utf-8")
+    assert mod.load_activation_watermark(p) == datetime(2026, 9, 13, 1, 2, 3, tzinfo=UTC)
+
+# 7. Canonical owner triggering goes through the constrained botctl helper.
+original_run = mod._run_command
+seen = []
+
+def fake_run(argv, **kwargs):
+    seen.append((argv, kwargs))
+    return {"returncode": 0}
+
+mod._run_command = fake_run
+try:
+    mod.start_canonical_service(
+        mod.EARLY_UNIT,
+        botctl=Path("/usr/local/sbin/sentinelx-botctl"),
+        timeout=123,
+    )
+finally:
+    mod._run_command = original_run
+assert seen[0][0] == [
+    "/usr/local/sbin/sentinelx-botctl",
+    "start",
+    "spot-v4-early-entry-shadow-v1.service",
+]
+assert seen[0][1]["timeout"] == 123
+
+# 8. P2/Owner/P3 serialize on the exact host lock files used by cron.
+seen = []
+mod._run_command = fake_run
+try:
+    mod.run_with_shared_lock(
+        mod.P2_LOCK,
+        ["python", "p2.py"],
+        lock_wait_seconds=17,
+        timeout=111,
+    )
+finally:
+    mod._run_command = original_run
+assert seen[0][0][:5] == [
+    "/usr/bin/flock",
+    "-w",
+    "17",
+    "/tmp/spot-v4-strategy-matrix-promotion-arbitrator-v2.lock",
+    "python",
+]
+
+# 9. Native owner retains the existing immutable P2/P3 activation watermark.
+commands = mod._p2_owner_p3_commands(
+    Path("/runtime"),
+    Path("/runtime/.venv/bin/python"),
+    "2026-09-12T09:03:28Z",
+)
+by_stage = {stage: (lock, argv) for stage, lock, argv, _ in commands}
+owner_argv = by_stage["OWNER"][1]
+idx = owner_argv.index("--forward-not-before")
+assert owner_argv[idx + 1] == "2026-09-12T09:03:28Z"
+assert by_stage["P2"][0] == mod.P2_LOCK
+assert by_stage["OWNER"][0] == mod.OWNER_LOCK
+assert by_stage["P3"][0] == mod.P3_LOCK
+
+# 10. Safety firewall still aborts READY/live authority.
+for payload, marker in (
+    ({"execution_effect": "NONE", "ready_allowed": True}, "READY_ALLOWED_TRUE"),
+    ({"execution_effect": "NONE", "live_order_change": True}, "UNSAFE_LIVE_ORDER_CHANGE"),
+):
+    try:
+        mod.assert_research_safe("X", payload)
+        raise AssertionError(marker + " did not fire")
+    except RuntimeError as exc:
+        assert marker in str(exc)
+
+# 11. The systemd unit MUST share host /tmp; PrivateTmp would break cron locking.
+service_text = (HERE / "spot-v4-forward-latency-fastpath-v1_1.service").read_text(encoding="utf-8")
+assert "PrivateTmp=false" in service_text
+assert "PrivateTmp=true" not in service_text
+assert "User=root" in service_text
+assert "/usr/local/sbin/sentinelx-botctl" in service_text
+
+# 12. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
+timer_text = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(encoding="utf-8")
+assert "OnUnitInactiveSec=60s" in timer_text
+assert "Persistent=false" in timer_text
+
+print("SELFTEST_ASSERTIONS=12")
+print("SELFTEST=PASS")
+print("CANONICAL_SERVICE_OWNERSHIP=PRESERVED")
+print("SHARED_HOST_CRON_LOCKS=YES")
+print("PRIVATE_TMP=NO")
+print("HISTORICAL_BACKFILL=NO")
+print("EXECUTION_EFFECT=NONE")
+print("LIVE_ORDER_CHANGE=NO")
