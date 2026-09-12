@@ -9,15 +9,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Export compressed sources
+      - name: Export compressed sources in bounded chunks
         run: |
+          rm -rf .tmp-export
           mkdir -p .tmp-export
-          gzip -c -9 scripts/spot_v4_mtf_lifecycle_telegram_v2.py | base64 -w0 > .tmp-export/lifecycle.py.gz.b64
-          gzip -c -9 scripts/spot_v4_mtf_early_w3_telegram_cadence_v1.py | base64 -w0 > .tmp-export/cadence.py.gz.b64
+          gzip -c -9 scripts/spot_v4_mtf_lifecycle_telegram_v2.py | base64 -w0 | split -b 3000 - .tmp-export/lifecycle.part.
+          gzip -c -9 scripts/spot_v4_mtf_early_w3_telegram_cadence_v1.py | base64 -w0 | split -b 3000 - .tmp-export/cadence.part.
+          wc -c .tmp-export/*
       - name: Commit exports
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .tmp-export
-          git commit -m 'ci: export lifecycle V2 deployment payloads'
+          git add -A .tmp-export
+          git commit -m 'ci: split lifecycle V2 deployment payloads'
           git push
