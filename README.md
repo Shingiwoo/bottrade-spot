@@ -383,3 +383,7 @@ Source candidate `SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2` preserves the
 
 `SPOT_V4_CAUSAL_PROVENANCE_GATE_V1` remains the external P3 model contract; the V1.1 compatibility runner accepts Arbitrator V2 only after schema/safety validation. P4 thresholds and cohorts are unchanged. This repair is now deployed in research/shadow from exact merged Git SHA `f303e5900b552d9ff94ef5e3babc58c76fe538e4`. Activation watermark is `2026-09-12T09:03:28Z`; runtime blob parity, autonomous scheduler cycles, P3 V1.1 compatibility, and P3→P4 intake integrity were verified. Canonical READY, PAPER execution, Telegram, and LIVE behavior remain unchanged.
 
+
+### MTF_ENTRY_REQUALIFICATION_BRIDGE_V1
+
+Spot V4 accepts active MTF_LIFECYCLE_V2 ENTRY_CANDIDATE evidence as bounded discovery and causal trigger requalification for the existing V4 shadow planner. It does not promote W3 directly to READY. Persistent acceptance, room >= 4%, support maturity, risk geometry, stop safety, SMC, data freshness, and anti-chase remain authoritative. Existing Telegram topics are unchanged: research stays in PEMANTAUAN and only the existing READY/paper path may emit SIAP ENTRY. No live-order capability is added.

@@ -566,3 +566,7 @@ Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after
 - Full-suite acceptance is differential against a normalized current `main` test harness: the repair must introduce zero new failures while unrelated baseline drift is handled separately.
 - Controlled research deployment completed from exact merged SHA `f303e5900b552d9ff94ef5e3babc58c76fe538e4` with activation watermark `2026-09-12T09:03:28Z`; runtime blob parity, scheduler singleton checks, P3 V1.1 compatibility, and P3→P4 intake integrity passed. Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/deploy.receipt.txt`.
 
+
+### MTF_ENTRY_REQUALIFICATION_BRIDGE_V1
+
+Spot V4 accepts active MTF_LIFECYCLE_V2 ENTRY_CANDIDATE evidence as bounded discovery and causal trigger requalification for the existing V4 shadow planner. It does not promote W3 directly to READY. Persistent acceptance, room >= 4%, support maturity, risk geometry, stop safety, SMC, data freshness, and anti-chase remain authoritative. Existing Telegram topics are unchanged: research stays in PEMANTAUAN and only the existing READY/paper path may emit SIAP ENTRY. No live-order capability is added.

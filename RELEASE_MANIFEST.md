@@ -424,3 +424,7 @@ REGRESSION_POLICY=ZERO_NOVEL_FAILURES_VS_NORMALIZED_CURRENT_MAIN
 RUNTIME_DEPLOYMENT=PASS_CONTROLLED_DEPLOY
 ```
 
+
+### MTF_ENTRY_REQUALIFICATION_BRIDGE_V1
+
+Spot V4 accepts active MTF_LIFECYCLE_V2 ENTRY_CANDIDATE evidence as bounded discovery and causal trigger requalification for the existing V4 shadow planner. It does not promote W3 directly to READY. Persistent acceptance, room >= 4%, support maturity, risk geometry, stop safety, SMC, data freshness, and anti-chase remain authoritative. Existing Telegram topics are unchanged: research stays in PEMANTAUAN and only the existing READY/paper path may emit SIAP ENTRY. No live-order capability is added.
