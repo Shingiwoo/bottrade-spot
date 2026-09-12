@@ -1,0 +1,23 @@
+name: Temporary Export Lifecycle V2 Sources
+on:
+  push:
+    branches: [feat/spot-v4-telegram-lifecycle-v2]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export compressed sources
+        run: |
+          mkdir -p .tmp-export
+          gzip -c -9 scripts/spot_v4_mtf_lifecycle_telegram_v2.py | base64 -w0 > .tmp-export/lifecycle.py.gz.b64
+          gzip -c -9 scripts/spot_v4_mtf_early_w3_telegram_cadence_v1.py | base64 -w0 > .tmp-export/cadence.py.gz.b64
+      - name: Commit exports
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .tmp-export
+          git commit -m 'ci: export lifecycle V2 deployment payloads'
+          git push
