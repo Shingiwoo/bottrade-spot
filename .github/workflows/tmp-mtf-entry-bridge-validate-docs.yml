@@ -15,7 +15,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           python -m py_compile screener_v33/spot_v4/mtf_entry_requalification_bridge_v1.py scripts/spot_v4_live_rearm_shadow_v1.py
-          python -m pytest -q tests/test_mtf_entry_requalification_bridge_v1.py
+          python -c "import importlib.util,pathlib; p=pathlib.Path('tests/test_mtf_entry_requalification_bridge_v1.py'); s=importlib.util.spec_from_file_location('t',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); tests=[getattr(m,n) for n in dir(m) if n.startswith('test_')]; [t() for t in tests]; print('TARGETED_TESTS_PASS=%d'%len(tests))"
       - name: Update required documentation
         shell: bash
         run: |
