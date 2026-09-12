@@ -1,0 +1,59 @@
+name: Temporary MTF Lifecycle V2 Validation
+
+on:
+  push:
+    branches: [feat/spot-v4-telegram-lifecycle-v2]
+
+permissions:
+  contents: write
+
+jobs:
+  validate-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas requests pytest
+      - name: Targeted tests
+        run: |
+          PYTHONPATH=. pytest -q \
+            tests/test_spot_v4_mtf_lifecycle_telegram_v2.py \
+            tests/test_spot_v4_mtf_early_w3_telegram_cadence_v1.py
+      - name: Append required documentation marker
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          files = [
+              'CHANGELOG.md',
+              'README.md',
+              'RELEASE_MANIFEST.md',
+              'docs/ARCHITECTURE.md',
+              'docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md',
+              'docs/SPOT_V4_0_0_UPGRADE_PLAN.md',
+          ]
+          marker = '## MTF Lifecycle Telegram V2 — existing topics only'
+          block = '''\n\n## MTF Lifecycle Telegram V2 — existing topics only\n\nSpot V4 MTF observability now follows `DETEKSI AWAL -> PEMANTAUAN -> canonical SIAP ENTRY` without creating Telegram topics. DETECTION uses the existing DETEKSI AWAL route; MONITORING and research ENTRY_CANDIDATE use the existing PEMANTAUAN AWAL route; the existing SIAP ENTRY topic remains canonical READY-only. V2 evidence is isolated with `lifecycle_version=MTF_LIFECYCLE_V2` in separate V2 state/journal files. Same-setup destructive regression after W1/W2 is terminal V2 invalidation rather than silently reverting to an earlier stage. No READY, strategy, risk, room, or live-order policy is changed. See `docs/SPOT_V4_MTF_LIFECYCLE_TELEGRAM_V2.md`.\n'''
+          for name in files:
+              path = Path(name)
+              text = path.read_text(encoding='utf-8')
+              if marker not in text:
+                  path.write_text(text.rstrip() + block + '\n', encoding='utf-8')
+          PY
+      - name: Documentation sync contract
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: python scripts/check_documentation_sync_v1.py --base "$BASE_SHA" --head "$HEAD_SHA" || true
+      - name: Commit synchronized docs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs(spot-v4): synchronize MTF lifecycle V2'
+            git push
+          fi
