@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from importlib.machinery import SourceFileLoader
 import importlib.util
 from pathlib import Path
 import sys
@@ -9,7 +10,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "spot-v4-forward-latency-fastpath-v1_1"
-spec = importlib.util.spec_from_file_location("fastpath_v1_1", SCRIPT)
+loader = SourceFileLoader("fastpath_v1_1", str(SCRIPT))
+spec = importlib.util.spec_from_loader(loader.name, loader)
 assert spec and spec.loader
 mod = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = mod
