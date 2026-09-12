@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+"""Forward-only low-latency coordinator for the Spot V4 research chain.
+
+The coordinator does not create strategy decisions. It only shortens the
+operational handoff after a new scheduler-ledger detection is visible:
+
+scheduler ledger -> early registration -> macro -> strategy matrix
+-> P2 arbitrator -> native owner -> P3 provenance gate.
+
+Existing 5-minute schedulers remain authoritative fallbacks. Historical
+detections before this coordinator's activation watermark are never replayed.
+"""
+
+import argparse
+from datetime import UTC, datetime
+import fcntl
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from typing import Any, Mapping
+
+MODEL = "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1"
+SCHEMA_VERSION = "1.0.0"
+EXECUTION_EFFECT = "NONE"
+ROOT_DEFAULT = Path("/home/coin_screener_v4_0_0_rc1_1")
+UNSAFE_TRUE_FIELDS = (
+    "production_mutation",
+    "strategy_mutation",
+    "ready_mutation",
+    "telegram_mutation",
+    "live_order_change",
+    "paper_execution_mutation",
+)
+
+
+def _ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(dt: datetime) -> str:
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def latest_jsonl(path: Path) -> dict[str, Any]:
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        pos = handle.tell()
+        if pos <= 0:
+            raise RuntimeError("SCHEDULER_LEDGER_EMPTY")
+        buf = b""
+        while pos > 0:
+            step = min(65536, pos)
+            pos -= step
+            handle.seek(pos)
+            buf = handle.read(step) + buf
+            lines = [line for line in buf.splitlines() if line.strip()]
+            if len(lines) >= 2 or pos == 0:
+                row = json.loads(lines[-1].decode("utf-8"))
+                if not isinstance(row, dict):
+                    raise RuntimeError("SCHEDULER_LEDGER_LATEST_NOT_OBJECT")
+                return row
+    raise RuntimeError("SCHEDULER_LEDGER_NO_JSON")
+
+
+def detection_key(candidate: Mapping[str, Any]) -> str | None:
+    symbol = str(candidate.get("symbol") or "").upper()
+    discovered = candidate.get("first_discovered_at")
+    try:
+        checkpoint = float(candidate.get("checkpoint_price"))
+    except (TypeError, ValueError):
+        return None
+    if not symbol or not discovered or checkpoint <= 0:
+        return None
+    raw = f"{symbol}|{discovered}|{checkpoint:.16g}".encode("utf-8")
+    return "DET-" + hashlib.sha256(raw).hexdigest()[:24]
+
+
+def pending_detections(latest: Mapping[str, Any], *, forward_not_before: datetime, processed: Mapping[str, Any], attempts: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Select post-watermark detections once per producer snapshot."""
+    source_observed_at = str(latest.get("observed_at") or "")
+    source_at = _ts(source_observed_at)
+    rows: list[dict[str, Any]] = []
+    for candidate in latest.get("candidates") or []:
+        if not isinstance(candidate, Mapping):
+            continue
+        key = detection_key(candidate)
+        discovered = _ts(candidate.get("first_discovered_at"))
+        if key is None or discovered is None or discovered < forward_not_before:
+            continue
+        if key in processed:
+            continue
+        if str(attempts.get(key) or "") == source_observed_at:
+            continue
+        rows.append({
+            "detection_id": key,
+            "symbol": str(candidate.get("symbol") or "").upper(),
+            "first_discovered_at": _iso(discovered),
+            "source_observed_at": source_observed_at,
+            "source_publication_lag_seconds": (
+                round((source_at - discovered).total_seconds(), 6)
+                if source_at is not None and source_at >= discovered else None
+            ),
+        })
+    return rows
+
+
+def _load_module(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"MODULE_LOAD_FAILED:{path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _run_command(argv: list[str], *, env: Mapping[str, str] | None = None, timeout: int = 180) -> dict[str, Any]:
+    merged_env = os.environ.copy()
+    if env:
+        merged_env.update({str(k): str(v) for k, v in env.items()})
+    started = datetime.now(UTC)
+    proc = subprocess.run(argv, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=merged_env, timeout=timeout, check=False)
+    ended = datetime.now(UTC)
+    return {
+        "argv": argv,
+        "returncode": proc.returncode,
+        "started_at": _iso(started),
+        "ended_at": _iso(ended),
+        "elapsed_seconds": round((ended - started).total_seconds(), 6),
+        "output_tail": (proc.stdout or "")[-4000:],
+    }
+
+
+def assert_research_safe(stage: str, payload: Mapping[str, Any]) -> None:
+    effect = payload.get("execution_effect")
+    if effect not in (None, "NONE"):
+        raise RuntimeError(f"{stage}:UNSAFE_EXECUTION_EFFECT:{effect}")
+    if payload.get("ready_allowed") is True:
+        raise RuntimeError(f"{stage}:READY_ALLOWED_TRUE")
+    if payload.get("canonical_ready_eligible") is True:
+        raise RuntimeError(f"{stage}:CANONICAL_READY_ELIGIBLE_TRUE")
+    for field in UNSAFE_TRUE_FIELDS:
+        if payload.get(field) is True:
+            raise RuntimeError(f"{stage}:UNSAFE_{field.upper()}")
+
+
+def _forward_watermark(path: Path, requested: str | None, now: datetime) -> datetime:
+    if path.exists():
+        parsed = _ts(path.read_text(encoding="utf-8").strip())
+        if parsed is None:
+            raise RuntimeError("INVALID_ACTIVATION_WATERMARK")
+        return parsed
+    value = _ts(requested) if requested else now
+    if value is None:
+        raise RuntimeError("INVALID_FORWARD_NOT_BEFORE")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_iso(value) + "\n", encoding="utf-8")
+    return value
+
+
+def _fast_register_early(root: Path, *, observed_at: datetime, max_detection_age_minutes: float) -> dict[str, Any]:
+    early = _load_module(root / "app/scripts/spot_v4_early_entry_shadow_v1.py", "spot_v4_early_entry_shadow_v1_fastpath")
+    state_dir = root / "research/spot_v4_early_entry_shadow_v1"
+    manifest = _load_json(state_dir / "activation_manifest.json", {})
+    if not isinstance(manifest, dict) or not manifest:
+        raise RuntimeError("EARLY_ENTRY_ACTIVATION_MANIFEST_REQUIRED")
+    index_path = state_dir / "index.json"
+    index = _load_json(index_path, {})
+    if not isinstance(index, dict):
+        raise RuntimeError("EARLY_ENTRY_INDEX_INVALID")
+    latest = early.latest_jsonl(root / "paper/scheduler_selection_v1.jsonl")
+    stats = early.register_new(latest, state_dir, manifest, index, observed_at, max_detection_age_minutes)
+    early.atomic_json(index_path, index)
+    return dict(stats)
+
+
+def _commands(root: Path, python_bin: Path, owner_watermark: str) -> list[tuple[str, list[str], dict[str, str]]]:
+    app = root / "app"
+    research = root / "research"
+    common_env = {"PYTHONPATH": str(app)}
+    return [
+        ("MACRO", [str(python_bin), str(app / "scripts/spot_v4_macro_context_shadow_v1.py"), "--source-registrations", str(research / "spot_v4_early_entry_shadow_v1/registrations"), "--state-dir", str(research / "spot_v4_macro_context_v1")], {}),
+        ("MATRIX", [str(python_bin), str(app / "scripts/spot_v4_strategy_matrix_shadow_v1.py"), "--app-root", str(root)], common_env),
+        ("P2", [str(python_bin), str(research / "spot_v4_strategy_matrix_promotion_arbitrator_v2.py")], {}),
+        ("OWNER", [str(python_bin), str(research / "spot_v4_strategy_owner_native_provenance_v1_1.py"), "--forward-not-before", owner_watermark], common_env),
+        ("P3", [str(python_bin), str(research / "spot_v4_causal_provenance_gate_v1_1.py"), "--arbitrator", str(research / "spot_v4_strategy_matrix_promotion_arbitrator_v2/latest.json"), "--signal-dir", str(research / "spot_v4_native_signal_union_v1/signals"), "--output", str(research / "spot_v4_causal_provenance_gate_v1/latest.json")], {}),
+    ]
+
+
+def _stage_payload(root: Path, stage: str) -> dict[str, Any]:
+    research = root / "research"
+    paths = {
+        "MATRIX": research / "spot_v4_strategy_matrix_shadow_v1/latest_summary.json",
+        "P2": research / "spot_v4_strategy_matrix_promotion_arbitrator_v2/latest.json",
+        "OWNER": research / "spot_v4_strategy_owner_native_provenance_v1/latest.json",
+        "P3": research / "spot_v4_causal_provenance_gate_v1/latest.json",
+    }
+    path = paths.get(stage)
+    if path is None:
+        return {}
+    payload = _load_json(path, {})
+    return payload if isinstance(payload, dict) else {}
+
+
+def run_once(*, root: Path, state_root: Path, forward_not_before_arg: str | None, max_detection_age_minutes: float, command_timeout: int) -> dict[str, Any]:
+    now = datetime.now(UTC)
+    state_root.mkdir(parents=True, exist_ok=True)
+    with (state_root / "fastpath.lock").open("a+") as lock:
+        try:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"model": MODEL, "schema_version": SCHEMA_VERSION, "observed_at": _iso(now), "state": "SKIP_LOCKED", "execution_effect": EXECUTION_EFFECT}
+
+        watermark = _forward_watermark(state_root / "ACTIVATION_WATERMARK", forward_not_before_arg, now)
+        state_path = state_root / "state.json"
+        state = _load_json(state_path, {})
+        if not isinstance(state, dict):
+            state = {}
+        processed = dict(state.get("processed") or {})
+        attempts = dict(state.get("attempts") or {})
+        latest = latest_jsonl(root / "paper/scheduler_selection_v1.jsonl")
+        pending = pending_detections(latest, forward_not_before=watermark, processed=processed, attempts=attempts)
+        source_observed_at = str(latest.get("observed_at") or "")
+
+        snapshot: dict[str, Any] = {
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "observed_at": _iso(now),
+            "forward_not_before": _iso(watermark),
+            "source_observed_at": source_observed_at,
+            "pending_detection_count": len(pending),
+            "pending_detections": pending,
+            "historical_backfill": False,
+            "selection_uses_outcome": False,
+            "execution_effect": EXECUTION_EFFECT,
+            "production_mutation": False,
+            "strategy_mutation": False,
+            "ready_mutation": False,
+            "telegram_mutation": False,
+            "paper_execution_mutation": False,
+            "live_order_change": False,
+            "commands": [],
+        }
+        if not pending:
+            snapshot["state"] = "NO_NEW_POST_WATERMARK_DETECTION"
+            _atomic_json(state_root / "latest.json", snapshot)
+            return snapshot
+
+        for row in pending:
+            attempts[row["detection_id"]] = source_observed_at
+        early_stats = _fast_register_early(root, observed_at=now, max_detection_age_minutes=max_detection_age_minutes)
+        snapshot["early_registration"] = early_stats
+        registration_dir = root / "research/spot_v4_early_entry_shadow_v1/registrations"
+        registered = [row for row in pending if (registration_dir / f"{row['detection_id']}.json").is_file()]
+        snapshot["fastpath_registered_count"] = len(registered)
+        snapshot["fastpath_registered"] = registered
+
+        if registered:
+            python_bin = root / ".venv/bin/python"
+            owner_watermark = (root / "research/spot_v4_strategy_owner_native_provenance_v1/ACTIVATION_WATERMARK").read_text(encoding="utf-8").strip()
+            for stage, argv, env in _commands(root, python_bin, owner_watermark):
+                result = _run_command(argv, env=env, timeout=command_timeout)
+                snapshot["commands"].append({"stage": stage, **result})
+                if result["returncode"] != 0:
+                    snapshot["state"] = f"FAIL_{stage}"
+                    snapshot["failed_stage"] = stage
+                    break
+                payload = _stage_payload(root, stage)
+                if payload:
+                    assert_research_safe(stage, payload)
+            else:
+                snapshot["state"] = "PASS_FASTPATH_CHAIN"
+
+            if snapshot.get("state") == "PASS_FASTPATH_CHAIN":
+                p2 = _stage_payload(root, "P2")
+                p3 = _stage_payload(root, "P3")
+                p2_ids = {str(row.get("detection_id")) for row in p2.get("routes") or [] if isinstance(row, Mapping)}
+                p3_by_id = {str(row.get("detection_id")): str(row.get("state")) for row in p3.get("routes") or [] if isinstance(row, Mapping)}
+                for row in registered:
+                    det = row["detection_id"]
+                    processed[det] = {
+                        "symbol": row["symbol"],
+                        "first_discovered_at": row["first_discovered_at"],
+                        "processed_at": _iso(datetime.now(UTC)),
+                        "p2_route_present": det in p2_ids,
+                        "p3_state": p3_by_id.get(det),
+                    }
+        else:
+            snapshot["state"] = "EARLY_REGISTRATION_NOT_AVAILABLE"
+
+        _atomic_json(state_path, {
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "forward_not_before": _iso(watermark),
+            "updated_at": _iso(datetime.now(UTC)),
+            "processed": processed,
+            "attempts": attempts,
+            "historical_backfill": False,
+            "execution_effect": EXECUTION_EFFECT,
+        })
+        _atomic_json(state_root / "latest.json", snapshot)
+        return snapshot
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT_DEFAULT)
+    parser.add_argument("--state-root", type=Path)
+    parser.add_argument("--forward-not-before")
+    parser.add_argument("--max-detection-age-minutes", type=float, default=15.0)
+    parser.add_argument("--command-timeout", type=int, default=180)
+    args = parser.parse_args()
+    root = args.root.resolve()
+    state_root = args.state_root.resolve() if args.state_root else root / "research/spot_v4_forward_latency_fastpath_v1"
+    snapshot = run_once(root=root, state_root=state_root, forward_not_before_arg=args.forward_not_before, max_detection_age_minutes=max(1.0, args.max_detection_age_minutes), command_timeout=max(30, args.command_timeout))
+    print(json.dumps(snapshot, ensure_ascii=False, sort_keys=True))
+    return 0 if not str(snapshot.get("state", "")).startswith("FAIL_") else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

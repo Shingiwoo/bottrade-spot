@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import importlib.util
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE / "spot-v4-forward-latency-fastpath-v1"
+spec = importlib.util.spec_from_file_location("fastpath", SCRIPT)
+assert spec and spec.loader
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+
+def candidate(symbol="ABCUSDT", at="2026-09-13T00:01:00Z", checkpoint=1.0):
+    return {"symbol": symbol, "first_discovered_at": at, "checkpoint_price": checkpoint}
+
+
+row = candidate("QTUMUSDT", "2026-09-12T16:02:34.524000+00:00", 0.877)
+assert mod.detection_key(row) == "DET-768d556351c0f2ad5c96e4fd"
+
+latest = {"observed_at": "2026-09-13T00:05:00Z", "candidates": [candidate(at="2026-09-12T23:59:59Z")]}
+assert mod.pending_detections(latest, forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC), processed={}, attempts={}) == []
+
+latest = {"observed_at": "2026-09-13T00:05:00Z", "candidates": [candidate()]}
+rows = mod.pending_detections(latest, forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC), processed={}, attempts={})
+assert len(rows) == 1 and rows[0]["symbol"] == "ABCUSDT"
+assert rows[0]["source_publication_lag_seconds"] == 240.0
+
+key = mod.detection_key(candidate())
+assert mod.pending_detections(latest, forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC), processed={}, attempts={key: "2026-09-13T00:05:00Z"}) == []
+assert mod.pending_detections({"observed_at": "2026-09-13T00:10:00Z", "candidates": [candidate()]}, forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC), processed={key: {"processed_at": "2026-09-13T00:06:00Z"}}, attempts={}) == []
+
+try:
+    mod.assert_research_safe("X", {"execution_effect": "NONE", "ready_allowed": True})
+    raise AssertionError("ready_allowed safety assertion did not fire")
+except RuntimeError as exc:
+    assert "READY_ALLOWED_TRUE" in str(exc)
+
+try:
+    mod.assert_research_safe("X", {"execution_effect": "NONE", "live_order_change": True})
+    raise AssertionError("live_order safety assertion did not fire")
+except RuntimeError as exc:
+    assert "UNSAFE_LIVE_ORDER_CHANGE" in str(exc)
+
+commands = mod._commands(Path("/runtime"), Path("/runtime/.venv/bin/python"), "2026-09-12T09:03:28Z")
+by_stage = {stage: argv for stage, argv, _ in commands}
+idx = by_stage["OWNER"].index("--forward-not-before")
+assert by_stage["OWNER"][idx + 1] == "2026-09-12T09:03:28Z"
+
+print("SELFTEST_ASSERTIONS=7")
+print("SELFTEST=PASS")
+print("HISTORICAL_BACKFILL=NO")
+print("EXECUTION_EFFECT=NONE")
+print("LIVE_ORDER_CHANGE=NO")
