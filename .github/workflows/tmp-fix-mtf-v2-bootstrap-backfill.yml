@@ -1,7 +1,8 @@
 name: Temporary MTF V2 Bootstrap Backfill Hotfix
 on:
   push:
-    branches: [fix/spot-v4-mtf-v2-bootstrap-backfill]
+    branches:
+      - fix/spot-v4-mtf-v2-bootstrap-backfill
 permissions:
   contents: write
 jobs:
@@ -22,33 +23,35 @@ jobs:
           p = Path('scripts/spot_v4_mtf_lifecycle_telegram_v2.py')
           s = p.read_text()
           needle = '            state["alerts"][key] = prior\n\n        if prior.get("terminal_status") == "INVALID":\n'
-          guard = '''            state["alerts"][key] = prior
-
-        # Bootstrap rows are historical baseline, not post-cutover alerts.
-        # Suppress the same/lower stage that already existed at bootstrap;
-        # allow only a genuinely higher post-cutover lifecycle stage.
-        if prior.get("bootstrap_baseline") and not bootstrap:
-            baseline_stage = str(prior.get("bootstrap_stage") or "")
-            baseline_rank_raw = prior.get("bootstrap_stage_rank")
-            if baseline_rank_raw is None:
-                for event in prior.get("progression", []):
-                    if isinstance(event, Mapping) and event.get("bootstrap"):
-                        baseline_stage = str(event.get("stage") or "")
-                        baseline_rank_raw = _rank(baseline_stage)
-                        break
-                prior["bootstrap_stage"] = baseline_stage
-                prior["bootstrap_stage_rank"] = int(baseline_rank_raw or 0)
-            baseline_rank = int(baseline_rank_raw or 0)
-            if _rank(stage) <= baseline_rank and not prior.get("sent_phases"):
-                prior["latest_stage"] = stage
-                prior["latest_phase"] = phase
-                prior["max_stage_rank"] = max(int(prior.get("max_stage_rank") or 0), _rank(stage))
-                prior["bootstrap_backfill_suppressed_at"] = V1._iso(clock)
-                result["deduplicated"] += 1
-                continue
-
-        if prior.get("terminal_status") == "INVALID":
-'''
+          lines = [
+              '            state["alerts"][key] = prior',
+              '',
+              '        # Bootstrap rows are historical baseline, not post-cutover alerts.',
+              '        # Suppress the same/lower stage that already existed at bootstrap;',
+              '        # allow only a genuinely higher post-cutover lifecycle stage.',
+              '        if prior.get("bootstrap_baseline") and not bootstrap:',
+              '            baseline_stage = str(prior.get("bootstrap_stage") or "")',
+              '            baseline_rank_raw = prior.get("bootstrap_stage_rank")',
+              '            if baseline_rank_raw is None:',
+              '                for event in prior.get("progression", []):',
+              '                    if isinstance(event, Mapping) and event.get("bootstrap"):',
+              '                        baseline_stage = str(event.get("stage") or "")',
+              '                        baseline_rank_raw = _rank(baseline_stage)',
+              '                        break',
+              '                prior["bootstrap_stage"] = baseline_stage',
+              '                prior["bootstrap_stage_rank"] = int(baseline_rank_raw or 0)',
+              '            baseline_rank = int(baseline_rank_raw or 0)',
+              '            if _rank(stage) <= baseline_rank and not prior.get("sent_phases"):',
+              '                prior["latest_stage"] = stage',
+              '                prior["latest_phase"] = phase',
+              '                prior["max_stage_rank"] = max(int(prior.get("max_stage_rank") or 0), _rank(stage))',
+              '                prior["bootstrap_backfill_suppressed_at"] = V1._iso(clock)',
+              '                result["deduplicated"] += 1',
+              '                continue',
+              '',
+              '        if prior.get("terminal_status") == "INVALID":',
+          ]
+          guard = '\n'.join(lines) + '\n'
           if needle not in s:
               raise SystemExit('PATCH_TARGET_NOT_FOUND')
           p.write_text(s.replace(needle, guard, 1))
