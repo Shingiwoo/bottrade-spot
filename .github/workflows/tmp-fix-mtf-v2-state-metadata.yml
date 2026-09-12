@@ -12,23 +12,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas requests
       - name: Patch source and docs
         shell: bash
         run: |
           sed -i 's/data\["model"\] = MODEL/data.setdefault("model", MODEL)/' scripts/spot_v4_mtf_early_w3_telegram_v1.py
           sed -i 's/data\["schema_version"\] = SCHEMA_VERSION/data.setdefault("schema_version", SCHEMA_VERSION)/' scripts/spot_v4_mtf_early_w3_telegram_v1.py
           for f in CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md docs/SPOT_V4_MTF_LIFECYCLE_TELEGRAM_V2.md; do
-            printf '\n## MTF Lifecycle V2 state metadata persistence fix\n\nV2 explicit model/schema metadata is now preserved by the shared atomic JSON writer; V1 defaults remain unchanged when metadata is absent. No Telegram routing, READY authority, risk, room, strategy, or live-order behavior changes.\n' >> "$f"
+            if ! grep -q 'MTF Lifecycle V2 state metadata persistence fix' "$f"; then
+              printf '\n## MTF Lifecycle V2 state metadata persistence fix\n\nV2 explicit model/schema metadata is now preserved by the shared atomic JSON writer; V1 defaults remain unchanged when metadata is absent. No Telegram routing, READY authority, risk, room, strategy, or live-order behavior changes.\n' >> "$f"
+            fi
           done
       - name: Smoke test
         shell: bash
         run: |
           python - <<'PY'
-          import importlib.util, json, tempfile
+          import importlib.util, json, sys, tempfile
           from pathlib import Path
           p=Path('scripts/spot_v4_mtf_early_w3_telegram_v1.py')
           spec=importlib.util.spec_from_file_location('v1', p)
           m=importlib.util.module_from_spec(spec)
+          sys.modules[spec.name]=m
           spec.loader.exec_module(m)
           with tempfile.TemporaryDirectory() as d:
               out=Path(d)/'x.json'
