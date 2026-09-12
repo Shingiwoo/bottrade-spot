@@ -158,8 +158,8 @@ def _read_json(path: Path) -> dict[str, Any]:
 def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data = dict(payload)
-    data["model"] = MODEL
-    data["schema_version"] = SCHEMA_VERSION
+    data.setdefault("model", MODEL)
+    data.setdefault("schema_version", SCHEMA_VERSION)
     data["updated_at"] = _iso(datetime.now(UTC))
     fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
     try:
