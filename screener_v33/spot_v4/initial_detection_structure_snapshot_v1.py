@@ -15,9 +15,10 @@ import pandas as pd
 import requests
 
 from screener_v33 import smc
+from screener_v33.spot_v4 import initial_detection_elliott_wave_profile_v1 as elliott
 
 MODEL = "SPOT_V4_INITIAL_DETECTION_STRUCTURE_SNAPSHOT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 KLINE_URL = "https://api.binance.com/api/v3/klines"
 INTERVAL = "15m"
 DEFAULT_LIMIT = 96
@@ -120,6 +121,7 @@ def build_snapshot_from_klines(*, symbol: str, detected_at: Any, rows: Any) -> d
 
     structure = smc.structure_events(frame, left=1, right=1)
     sequence = _swing_sequence(frame, left=1, right=1)
+    elliott_wave = elliott.classify_frame(frame)
     closes = frame["close"].astype(float)
     ema20 = float(closes.ewm(span=20, adjust=False).mean().iloc[-1])
     last_close = float(closes.iloc[-1])
@@ -155,6 +157,7 @@ def build_snapshot_from_klines(*, symbol: str, detected_at: Any, rows: Any) -> d
         "bullish_choch": structure.get("bullish_choch"),
         "bullish_bos_after_choch": structure.get("bullish_bos_after_choch"),
         "fresh_bullish_choch_then_bos": bool(structure.get("fresh_bullish_choch_then_bos")),
+        "elliott_wave": elliott_wave,
         "ema20": round(ema20, 10),
         "last_close": round(last_close, 10),
         "close_vs_ema20_pct": round((last_close / ema20 - 1.0) * 100.0, 6) if ema20 > 0 else None,
