@@ -520,3 +520,14 @@ Spot V4 initial-detection research snapshots now include a deterministic, resear
 
 
 ## 2026-09-12 — SPOT_V4_FINAL_SIGNAL_TELEGRAM_DRYRUN_V1\n\nAdded research-only Final Signal Contract V1 and Telegram Dry-Run Renderer V1 downstream of natural P4 reviewable evidence. No canonical READY, strategy, paper execution, Telegram send, cohort/watermark, or Live behavior changes. P8 Rise Profile, P12 Final Qualification, and P14 profile-specific exit remain NOT_CANONICAL and are never fabricated.
+
+## 2026-09-12 — MTF Early-W3 Telegram V1
+
+- Promoted the research MTF Early-W3 profile into Telegram **observability only** while forward evidence continues to accumulate.
+- The existing canonical `DETEKSI AWAL` notifier runs first; the MTF scanner is launched afterward as a detached, flock-protected child, so canonical detection/READY latency is not increased.
+- 15M is primary, 30M is derived locally as secondary context; first eligible states include W1 reclaim, W2 Fib 0.383-0.5, 15M refinement and W3 candidate.
+- Pattern alerts reuse the `🔎 DETEKSI AWAL` topic but are explicitly labelled `POLA MTF` and `Belum signal entry`.
+- Alert price and timestamp come from the same last closed 15M candle.
+- Forward state records progression, MFE/MAE, +4/+8/+12/+20 timing, invalidation and 24h maturity.
+- `ENTRY_AUTHORITY=NO`, `READY_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `RISK/ROOM_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`.
+
