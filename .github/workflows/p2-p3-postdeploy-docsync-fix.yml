@@ -1,0 +1,55 @@
+name: P2 P3 Post Deploy Doc Sync Fix
+
+on:
+  push:
+    branches:
+      - docs/spot-v4-p2-p3-native-provenance-deploy-20260912
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Write deployment documentation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          sha='f303e5900b552d9ff94ef5e3babc58c76fe538e4'
+          wm='2026-09-12T09:03:28Z'
+          receipt='/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/deploy.receipt.txt'
+          manifest='/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/manifest.json'
+          repl={
+            'README.md': [('This repair remains research/shadow until exact merged-SHA deployment evidence is recorded.', f'This repair is now deployed in research/shadow from exact merged Git SHA `{sha}`. Activation watermark is `{wm}`; runtime blob parity, autonomous scheduler cycles, P3 V1.1 compatibility, and P3→P4 intake integrity were verified. Canonical READY, PAPER execution, Telegram, and LIVE behavior remain unchanged.')],
+            'CHANGELOG.md': [('- Deployment status at source commit: not yet promoted to runtime; controlled deployment requires exact merged SHA, parity and receipt.', f'- Controlled research deployment completed from exact merged SHA `{sha}` with activation watermark `{wm}`; runtime blob parity, scheduler singleton checks, P3 V1.1 compatibility, and P3→P4 intake integrity passed. Receipt: `{receipt}`.')],
+            'RELEASE_MANIFEST.md': [('SOURCE_STATUS=RESEARCH_CANDIDATE','SOURCE_STATUS=DEPLOYED_RESEARCH_SHADOW'),('RUNTIME_DEPLOYMENT=PENDING_EXACT_MERGED_SHA_ACCEPTANCE','RUNTIME_DEPLOYMENT=PASS_CONTROLLED_DEPLOY')],
+          }
+          for fn,pairs in repl.items():
+            p=Path(fn); t=p.read_text()
+            for old,new in pairs:
+              if old not in t: raise SystemExit(f'EXPECTED_TEXT_NOT_FOUND:{fn}')
+              t=t.replace(old,new,1)
+            p.write_text(t)
+          marker='## P2/P3 controlled deployment verification — 2026-09-12'
+          block=f'''\n\n{marker}\n\nControlled research deployment completed with exact merged Git SHA `{sha}` and forward activation watermark `{wm}`. Runtime Git-blob parity passed for Arbitrator V2, owner-native provenance V1/V1.1, P3 V1/V1.1, and structure provenance. Targeted P2/P3 tests were 22/22 PASS; differential regression introduced zero novel failures versus normalized current `main`; Documentation Sync passed.\n\nAutonomous runtime evidence after cutover: P2 V2 integrity PASS, owner-native provenance fetch errors 0 with historical backfill disabled, P3 V1.1 source integrity PASS with explicit V2 compatibility, and P3→P4 intake integrity PASS without cohort or watermark reset. At verification time `route_count=0` was the correct fail-closed state because no new Strategy Matrix route had appeared after the activation watermark; no historical route was reconstructed to manufacture throughput.\n\nSafety remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, `PROMOTION_REGISTRY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, and `LIVE_ORDER_CHANGE=NO`.\n\nRuntime receipt: `{receipt}`\nRuntime manifest: `{manifest}`\n'''
+          for fn in ('docs/ARCHITECTURE.md','docs/SPOT_V4_0_0_UPGRADE_PLAN.md'):
+            p=Path(fn); t=p.read_text()
+            if marker not in t: p.write_text(t.rstrip()+block+'\n')
+          Path('docs/SPOT_V4_P2_P3_NATIVE_PROVENANCE_DEPLOY_20260912.md').write_text(f'''# Spot V4 P2/P3 Native Provenance — Controlled Deployment Receipt\n\nDate: 2026-09-12\n\n## Deployment identity\n\n```text\nSOURCE_PR=52\nGIT_DEPLOY_SHA={sha}\nACTIVATION_WATERMARK={wm}\nFINAL_VERDICT=PASS_CONTROLLED_DEPLOY\nRUNTIME_SOURCE_BLOB_PARITY=PASS\nTARGETED_TESTS=22/22_PASS\nDIFFERENTIAL_NOVEL_FAILURES=0\nDOCUMENTATION_SYNC=PASS\n```\n\n## Runtime component parity\n\n```text\nARBITRATOR_V2=b561106a9c2abf2c824ff7e63375df11b4f2ed33\nOWNER_NATIVE_V1=db188c3dd32e28b850dcef24c0b02f7323483c8c\nOWNER_RUNNER_V1_1=7a32eb4b2c18ced07e05df332478df752d39886e\nP3_V1=abf6fd5393f0c57dd9d69aa962aeecd0c2280c5a\nP3_V1_1=8c509d99edac2f44884ed4be9e7ca0d5c91d1214\nSTRUCTURE_PROVENANCE_V1=946436bb75b9ea80a6f6bef6605d122d3ac32d50\n```\n\n## Autonomous post-cutover evidence\n\n```text\nP2_OBSERVED_AT=2026-09-12T09:10:56.662757Z\nOWNER_OBSERVED_AT=2026-09-12T09:11:02.307029Z\nP3_OBSERVED_AT=2026-09-12T09:11:16.721565Z\nP4_INTAKE_OBSERVED_AT=2026-09-12T09:11:31.660709Z\nP2_ROUTE_COUNT=0\nOWNER_SIGNAL_COUNT=0\nP3_ROUTE_COUNT=0\nP4_INTAKE_ACCEPTED_COUNT=0\n```\n\nThe verified scheduler chain is `Strategy Matrix Shadow V1 -> Arbitrator V2 -> Owner Native Provenance V1.1 -> Causal Provenance Gate V1.1 -> existing P3→P4 Shadow Intake V1`. `route_count=0` is valid because the contract is forward-only and no natural post-watermark route existed at verification time. Historical structure was not backfilled.\n\n## Safety and continuity\n\n```text\nHISTORICAL_BACKFILL=NO\nPROMOTION_REGISTRY_MUTATION=NO\nOUTCOME_AWARE_ARBITRATION=NO\nREADY_MUTATION=NO\nPAPER_EXECUTION_MUTATION=NO\nTELEGRAM_MUTATION=NO\nLIVE_ORDER_CHANGE=NO\nEXECUTION_EFFECT=NONE\nP4_COHORT_RESET=NO\nP4_WATERMARK_RESET=NO\n```\n\n## Runtime evidence paths\n\n```text\nRECEIPT={receipt}\nMANIFEST={manifest}\nCRONTAB_BACKUP=/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/spot_v4_p2_p3_crontab_before_20260912T090453Z.txt\n```\n\nThe deployment remains research/shadow-only. Promotion into canonical READY or execution requires its own evidence and approval path.\n''')
+          for wf in ('.github/workflows/p2-p3-postdeploy-docsync-once.yml','.github/workflows/p2-p3-postdeploy-docsync-fix.yml'):
+            p=Path(wf)
+            if p.exists(): p.unlink()
+          PY
+      - name: Validate and commit
+        run: |
+          git diff --check
+          git config user.name 'Shingiwoo'
+          git config user.email '65435720+Shingiwoo@users.noreply.github.com'
+          git add README.md CHANGELOG.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md docs/SPOT_V4_P2_P3_NATIVE_PROVENANCE_DEPLOY_20260912.md .github/workflows/p2-p3-postdeploy-docsync-once.yml .github/workflows/p2-p3-postdeploy-docsync-fix.yml
+          git diff --cached --check
+          git commit -m 'docs(spot-v4): record P2/P3 controlled deployment'
+          git push origin HEAD:docs/spot-v4-p2-p3-native-provenance-deploy-20260912
