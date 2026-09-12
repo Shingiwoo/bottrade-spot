@@ -32,6 +32,8 @@ V2 = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = V2
 _spec.loader.exec_module(V2)
 BASE = V2.V1
+# Compatibility alias retained for the existing cadence V1 regression tests.
+V1 = BASE
 
 MODEL = "SPOT_V4_MTF_LIFECYCLE_TELEGRAM_CADENCE_V2"
 SCHEMA_VERSION = "2.0.0"
