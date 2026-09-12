@@ -1,0 +1,29 @@
+name: Export P2 P3 Exact Source
+
+on:
+  push:
+    branches:
+      - ops/export-p2p3-f303e59
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f303e5900b552d9ff94ef5e3babc58c76fe538e4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2p3-source-f303e59
+          path: |
+            research/spot_v4_strategy_matrix_promotion_arbitrator_v2.py
+            research/spot_v4_strategy_owner_native_provenance_v1.py
+            research/spot_v4_strategy_owner_native_provenance_v1_1.py
+            research/spot_v4_causal_provenance_gate_v1.py
+            research/spot_v4_causal_provenance_gate_v1_1.py
+            screener_v33/spot_v4/structure_provenance_observability_v1.py
+          if-no-files-found: error
+          retention-days: 1
