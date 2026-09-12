@@ -1,0 +1,19 @@
+name: Temporary Spot V4 C-D focused tests
+on:
+  push:
+    branches:
+      - research/spot-v4-final-signal-telegram-dryrun-v1-rebuild
+permissions:
+  contents: read
+jobs:
+  focused-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile C/D
+        run: python -m py_compile research/spot_v4_final_signal_contract_v1.py research/spot_v4_telegram_dry_run_renderer_v1.py
+      - name: Run focused tests
+        run: python -m pytest -q tests/test_spot_v4_final_signal_telegram_dryrun_v1.py
