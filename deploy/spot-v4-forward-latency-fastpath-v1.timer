@@ -1,0 +1,12 @@
+[Unit]
+Description=Poll Spot V4 research ledger for new detections every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:45
+Persistent=false
+RandomizedDelaySec=0
+AccuracySec=1s
+Unit=spot-v4-forward-latency-fastpath-v1.service
+
+[Install]
+WantedBy=timers.target
