@@ -89,3 +89,7 @@ V2 performs a bounded one-time baseline of the current undiscovered universe. Cu
 - `ROOM_MUTATION = NO`
 - `LIVE_ORDER_CHANGE = NO`
 - `SIAP_ENTRY_AUTHORITY = CANONICAL_READY_ONLY`
+
+## MTF Lifecycle V2 state metadata persistence fix
+
+V2 explicit model/schema metadata is now preserved by the shared atomic JSON writer; V1 defaults remain unchanged when metadata is absent. No Telegram routing, READY authority, risk, room, strategy, or live-order behavior changes.
