@@ -338,3 +338,6 @@ Spot V4 initial-detection research snapshots now include a deterministic, resear
 ### INITIAL_DETECTION_PRICE_TIME_PROVENANCE_V1 — 2026-09-12
 
 `DETEKSI AWAL` now uses an immutable price-time pair frozen in the exact first-discovery cycle: `first_discovered_at + first_discovered_price + first_discovered_change_24h_pct`. `checkpoint_price` remains a forward-audit checkpoint fact and is no longer presented as detection-time price. This fixes candle/provenance mismatch without changing discovery, strategy, Entry Planner, READY, risk, room, Telegram routing, or live-order behavior. See `docs/SPOT_V4_INITIAL_DETECTION_PRICE_TIME_PROVENANCE_V1.md`.
+
+
+### SPOT_V4_FINAL_SIGNAL_TELEGRAM_DRYRUN_V1\n\nResearch downstream scaffold: natural P4 reviewable route → Final Signal Contract V1 → Telegram dry-run preview. The path is shadow-only (, , ). With no natural P4 reviewable route it remains . P8/P12/P14 fields remain explicitly unavailable until their own promotion gates are satisfied.
