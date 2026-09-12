@@ -1,0 +1,119 @@
+name: Temporary MTF V2 Bootstrap Backfill Hotfix
+on:
+  push:
+    branches:
+      - fix/spot-v4-mtf-v2-bootstrap-backfill
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas requests pytest
+      - name: Patch lifecycle bootstrap suppression
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/spot_v4_mtf_lifecycle_telegram_v2.py')
+          s=p.read_text()
+          old='''            state["alerts"][key] = prior\n\n        if prior.get("terminal_status") == "INVALID":\n'''
+          new='''            state["alerts"][key] = prior\n\n        # Bootstrap rows are historical baseline, not post-cutover alerts.\n        # After bootstrap completes, suppress the same/lower stage that was\n        # already present at bootstrap. A baseline setup becomes eligible only\n        # after a genuinely higher stage appears later.\n        if prior.get("bootstrap_baseline") and not bootstrap:\n            baseline_stage = str(prior.get("bootstrap_stage") or "")\n            baseline_rank_raw = prior.get("bootstrap_stage_rank")\n            if baseline_rank_raw is None:\n                for event in prior.get("progression", []):\n                    if isinstance(event, Mapping) and event.get("bootstrap"):\n                        baseline_stage = str(event.get("stage") or "")\n                        baseline_rank_raw = _rank(baseline_stage)\n                        break\n                prior["bootstrap_stage"] = baseline_stage\n                prior["bootstrap_stage_rank"] = int(baseline_rank_raw or 0)\n            baseline_rank = int(baseline_rank_raw or 0)\n            if _rank(stage) <= baseline_rank and not prior.get("sent_phases"):\n                prior["latest_stage"] = stage\n                prior["latest_phase"] = phase\n                prior["max_stage_rank"] = max(int(prior.get("max_stage_rank") or 0), _rank(stage))\n                prior["bootstrap_backfill_suppressed_at"] = V1._iso(clock)\n                result["deduplicated"] += 1\n                continue\n\n        if prior.get("terminal_status") == "INVALID":\n'''
+          if old not in s:
+              raise SystemExit('target block not found')
+          p.write_text(s.replace(old,new,1))
+          PY
+      - name: Add regression test
+        run: |
+          cat >> tests/test_spot_v4_mtf_lifecycle_telegram_v2.py <<'PY'
+
+
+def test_bootstrap_baseline_same_stage_is_not_backfilled(monkeypatch, tmp_path):
+    import importlib.util, json, sys
+    from datetime import UTC, datetime
+    from pathlib import Path
+    import pandas as pd
+
+    path = Path('scripts/spot_v4_mtf_lifecycle_telegram_v2.py')
+    spec = importlib.util.spec_from_file_location('mtf_v2_bootstrap_guard_test', path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    root = tmp_path
+    (root / 'state').mkdir()
+    (root / 'research').mkdir()
+    tracker = {'active': {'x': {'symbol': 'ABCUSDT', 'checkpoint_at': '2026-09-12T00:00:00Z'}}}
+    (root / 'state' / 'forward_high_mover_v4.json').write_text(json.dumps(tracker))
+
+    state = {
+        'model': mod.MODEL,
+        'schema_version': mod.SCHEMA_VERSION,
+        'lifecycle_version': mod.LIFECYCLE_VERSION,
+        'bootstrap_started_at': '2026-09-12T00:00:00Z',
+        'bootstrap_complete_at': '2026-09-12T00:01:00Z',
+        'bootstrap_symbol_count': 1,
+        'bootstrap_seen_symbols': ['ABCUSDT'],
+        'alerts': {
+            'ABCUSDT|setup': {
+                'symbol': 'ABCUSDT', 'setup_id': 'setup', 'bootstrap_baseline': True,
+                'latest_stage': mod.PROFILE.EARLY_STRUCTURE_DETECTED,
+                'latest_phase': mod.PHASE_DETECTION,
+                'max_stage_rank': mod._rank(mod.PROFILE.EARLY_STRUCTURE_DETECTED),
+                'sent_phases': {},
+                'progression': [{'at':'2026-09-12T00:00:00Z','stage':mod.PROFILE.EARLY_STRUCTURE_DETECTED,'phase':mod.PHASE_DETECTION,'bootstrap':True}],
+            }
+        }
+    }
+    (root / 'research' / 'mtf_lifecycle_telegram_v2.json').write_text(json.dumps(state))
+
+    frame = pd.DataFrame([{
+        'open_time': pd.Timestamp('2026-09-12T00:00:00Z'), 'open':1.0,'high':1.1,'low':0.9,'close':1.0,'volume':1.0,
+        'close_time': pd.Timestamp('2026-09-12T00:14:59.999Z')
+    } for _ in range(8)])
+    profile = {'stage': mod.PROFILE.EARLY_STRUCTURE_DETECTED, 'elliott_15m': {'origin_ll':1.0,'target_lh':1.1}}
+
+    monkeypatch.setattr(mod.V1, 'latest_tracker_rows', lambda payload: {'ABCUSDT': {'symbol':'ABCUSDT'}})
+    monkeypatch.setattr(mod.V1, '_undiscovered_universe', lambda latest: ['ABCUSDT'])
+    monkeypatch.setattr(mod.V1, '_select_symbols', lambda latest, state, batch: ['ABCUSDT'])
+    monkeypatch.setattr(mod.V1, '_fetch_frame', lambda symbol, clock: frame)
+    monkeypatch.setattr(mod.PROFILE, 'classify_mtf', lambda frame: profile)
+    monkeypatch.setattr(mod.V1, '_setup_id', lambda symbol, profile: 'setup')
+    monkeypatch.setattr(mod.V1, '_update_forward_outcomes', lambda *a, **k: None)
+    sent=[]
+    monkeypatch.setattr(mod, '_send_phase', lambda *a, **k: sent.append(1) or (True,'ok',1,1,'x'))
+
+    out = mod.run_cycle(root, datetime(2026,9,12,0,2,tzinfo=UTC))
+    assert out['sent_detection'] == 0
+    assert sent == []
+    saved = json.loads((root / 'research' / 'mtf_lifecycle_telegram_v2.json').read_text())
+    row = saved['alerts']['ABCUSDT|setup']
+    assert row['bootstrap_stage_rank'] == mod._rank(mod.PROFILE.EARLY_STRUCTURE_DETECTED)
+    assert 'bootstrap_backfill_suppressed_at' in row
+PY
+      - name: Targeted tests
+        run: PYTHONPATH=. pytest -q tests/test_spot_v4_mtf_lifecycle_telegram_v2.py
+      - name: Update required docs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          files=['CHANGELOG.md','README.md','RELEASE_MANIFEST.md','docs/ARCHITECTURE.md','docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md','docs/SPOT_V4_0_0_UPGRADE_PLAN.md','docs/SPOT_V4_MTF_LIFECYCLE_TELEGRAM_V2.md']
+          marker='## MTF Lifecycle V2 bootstrap no-backfill correction'
+          block='''\n\n## MTF Lifecycle V2 bootstrap no-backfill correction\n\nBootstrap-baseline setups are now prevented from emitting the same or lower lifecycle stage after bootstrap completes. A baseline setup may become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes historical baseline leakage observed during root bootstrap validation. Existing topic routing is unchanged: DETECTION -> existing DETEKSI AWAL, MONITORING/ENTRY_CANDIDATE -> existing PEMANTAUAN AWAL, and SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation is introduced.\n'''
+          for name in files:
+              p=Path(name); s=p.read_text()
+              if marker not in s:
+                  p.write_text(s.rstrip()+block+'\n')
+          PY
+      - name: Commit patch and docs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add scripts/spot_v4_mtf_lifecycle_telegram_v2.py tests/test_spot_v4_mtf_lifecycle_telegram_v2.py CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md docs/SPOT_V4_MTF_LIFECYCLE_TELEGRAM_V2.md
+          git commit -m 'fix(spot-v4): suppress MTF V2 bootstrap backfill'
+          git push
