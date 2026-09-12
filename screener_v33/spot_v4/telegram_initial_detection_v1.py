@@ -24,7 +24,7 @@ from screener_v33 import high_mover_telegram as hm
 from screener_v33.spot_v4 import initial_detection_structure_snapshot_v1 as snapshot15m
 
 MODEL = "SPOT_V4_TELEGRAM_INITIAL_DETECTION_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
 TIMEZONE = ZoneInfo("Asia/Jakarta")
 
@@ -220,16 +220,16 @@ def _resolve_route(state: dict[str, Any]) -> tuple[str, str, Optional[int], str]
 
 
 def format_initial_detection(observation: Mapping[str, Any]) -> str:
-    detected_at = observation.get("first_discovered_at") or observation.get("checkpoint_at")
+    detected_at = observation.get("first_discovered_at")
     return "\n".join([
         TOPIC_NAME,
         "",
         _display_symbol(observation.get("symbol")),
         "",
-        f"Harga : {_number(observation.get('checkpoint_price'))}",
+        f"Harga : {_number(observation.get('first_discovered_price'))}",
         f"Waktu : {_display_time(detected_at)}",
         "",
-        f"Perubahan 24H : {_pct(observation.get('checkpoint_change_24h_pct'))}",
+        f"Perubahan 24H : {_pct(observation.get('first_discovered_change_24h_pct'))}",
         "Status        : PEMANTAUAN",
         "",
         "⚠️ Belum signal entry.",
@@ -239,7 +239,7 @@ def format_initial_detection(observation: Mapping[str, Any]) -> str:
 def _eligible(observation: Mapping[str, Any], cutover: datetime) -> bool:
     symbol = str(observation.get("symbol") or "").upper()
     detected = _timestamp(observation.get("first_discovered_at"))
-    price = _fnum(observation.get("checkpoint_price"))
+    price = _fnum(observation.get("first_discovered_price"))
     return bool(symbol and detected is not None and detected > cutover and price is not None and price > 0)
 
 
@@ -356,7 +356,7 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
                 "episode_id": episode_id,
                 "attempted_at": clock.isoformat(),
                 "detected_at": observation.get("first_discovered_at"),
-                "detected_price": observation.get("checkpoint_price"),
+                "detected_price": observation.get("first_discovered_price"),
                 "delivery_status": "SUPPRESSED_STALE_BEFORE_PROVIDER",
                 "age_seconds": round(age_seconds, 3),
                 "provider_attempted": False,
@@ -397,7 +397,7 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
             "episode_id": episode_id,
             "attempted_at": attempt_at,
             "detected_at": observation.get("first_discovered_at"),
-            "detected_price": observation.get("checkpoint_price"),
+            "detected_price": observation.get("first_discovered_price"),
             "provider_attempted": True,
         }
         _write_state(state_path, state)
@@ -424,7 +424,7 @@ def deliver_from_tracker(*, runtime_root: Path, now: Optional[datetime] = None) 
             "symbol": str(observation.get("symbol") or "").upper(),
             "episode_id": episode_id,
             "detected_at": observation.get("first_discovered_at"),
-            "detected_price": observation.get("checkpoint_price"),
+            "detected_price": observation.get("first_discovered_price"),
             "message_id": message_id,
             "message_thread_id": thread_id,
             "sent_at": now_sent,

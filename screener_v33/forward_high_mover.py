@@ -170,7 +170,14 @@ def _checkpoint_id(symbol: str, bucket: pd.Timestamp) -> str:
     return f"{symbol}:{bucket.strftime('%Y%m%dT%H%MZ')}"
 
 
-def _mark_stage(observation: dict[str, Any], candidate: Optional[dict[str, Any]], now: pd.Timestamp) -> None:
+def _mark_stage(
+    observation: dict[str, Any],
+    candidate: Optional[dict[str, Any]],
+    now: pd.Timestamp,
+    *,
+    market_price: Optional[float] = None,
+    market_change_24h_pct: Optional[float] = None,
+) -> None:
     if not candidate:
         return
     stage = str(candidate.get("stage", "DISCOVERY"))
@@ -190,7 +197,16 @@ def _mark_stage(observation: dict[str, Any], candidate: Optional[dict[str, Any]]
     }
     discovered = observation.get("first_discovered_at")
     if not discovered:
+        # Freeze the market facts from the exact cycle that first discovers the
+        # symbol. checkpoint_price belongs to the checkpoint registration and
+        # can predate discovery by minutes, so it must never be paired with
+        # first_discovered_at as detection price.
         observation["first_discovered_at"] = now.isoformat()
+        detection_price = _float(market_price)
+        if detection_price > 0:
+            observation["first_discovered_price"] = round(detection_price, 12)
+        if market_change_24h_pct is not None:
+            observation["first_discovered_change_24h_pct"] = round(_float(market_change_24h_pct), 6)
     field = stage_fields.get(stage)
     if field and not observation.get(field):
         observation[field] = now.isoformat()
@@ -284,7 +300,11 @@ def update_forward_high_mover_tracker(
             observation["min_forward_return_pct"] = round(
                 min(_float(observation.get("min_forward_return_pct")), forward_return), 6
             )
-            _mark_stage(observation, candidates.get(symbol), now)
+            _mark_stage(
+                observation, candidates.get(symbol), now,
+                market_price=price,
+                market_change_24h_pct=ticker.get("priceChangePercent"),
+            )
             for threshold in _THRESHOLDS:
                 field = f"first_{int(threshold)}pct_at"
                 if forward_return >= threshold and not observation.get(field):
@@ -340,6 +360,8 @@ def update_forward_high_mover_tracker(
                 "latest_score": (candidate or {}).get("score"),
                 "latest_primary_blocker": (candidate or {}).get("primary_blocker"),
                 "first_discovered_at": None,
+                "first_discovered_price": None,
+                "first_discovered_change_24h_pct": None,
                 "first_watch_at": None,
                 "first_armed_at": None,
                 "first_ready_at": None,
@@ -350,7 +372,11 @@ def update_forward_high_mover_tracker(
                     CONFIG.get("SHADOW_ACCEPTANCE_DEFAULT_INTERVAL_MINUTES", 15)
                 ),
             }
-            _mark_stage(observation, candidate, now)
+            _mark_stage(
+                observation, candidate, now,
+                market_price=price,
+                market_change_24h_pct=ticker.get("priceChangePercent"),
+            )
             active[key] = observation
             summary["registered"] = int(summary.get("registered", 0) or 0) + 1
 
