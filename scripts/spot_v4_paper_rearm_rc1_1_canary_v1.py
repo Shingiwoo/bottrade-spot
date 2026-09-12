@@ -171,16 +171,16 @@ RC11.BASE.DEFAULT_RUNTIME_ROOT = RC11.DEFAULT_RUNTIME_ROOT
 
 
 def _launch_mtf_early_w3_observer(runtime_root: Path) -> None:
-    """Launch the research observer without adding latency to the owner cycle.
+    """Launch fast MTF cadence after canonical DETEKSI AWAL returns.
 
-    The canonical DETEKSI AWAL call has already returned before this function is
-    invoked. The child has its own non-blocking flock, so one slow scan cannot
-    accumulate duplicate workers across the one-minute scheduler cadence.
+    The detached cadence runner holds the observer flock and performs bounded
+    one-minute research cycles between the five-minute paper-owner launches.
+    It is therefore independent from canonical notification/READY latency.
     """
     raw = os.environ.get("SPOT_V4_MTF_EARLY_W3_TELEGRAM_ENABLED", "true")
     if str(raw).strip().lower() not in {"1", "true", "yes", "on", "enabled"}:
         return
-    script = ROOT / "scripts" / "spot_v4_mtf_early_w3_telegram_v1.py"
+    script = ROOT / "scripts" / "spot_v4_mtf_early_w3_telegram_cadence_v1.py"
     if not script.is_file():
         return
     env = os.environ.copy()
