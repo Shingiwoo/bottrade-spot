@@ -564,5 +564,5 @@ Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after
 - Preserved `READY_ALLOWED=false`, `EXECUTION_EFFECT=NONE`, no PAPER/Telegram mutation, and LIVE hard block.
 - CI also repairs two legacy dynamic-import tests so their `@dataclass` modules are registered in `sys.modules` before execution; product behavior is unchanged.
 - Full-suite acceptance is differential against a normalized current `main` test harness: the repair must introduce zero new failures while unrelated baseline drift is handled separately.
-- Deployment status at source commit: not yet promoted to runtime; controlled deployment requires exact merged SHA, parity and receipt.
+- Controlled research deployment completed from exact merged SHA `f303e5900b552d9ff94ef5e3babc58c76fe538e4` with activation watermark `2026-09-12T09:03:28Z`; runtime blob parity, scheduler singleton checks, P3 V1.1 compatibility, and P3→P4 intake integrity passed. Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/deploy.receipt.txt`.
 
