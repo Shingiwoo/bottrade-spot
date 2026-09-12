@@ -20,7 +20,7 @@ Eligible first-alert states are:
 - `ENTRY_REFINEMENT_15M`
 - `W3_ENTRY_CANDIDATE`
 
-The first eligible stage can notify immediately. Later stage changes are retained in research state even when no second Telegram message is sent.
+The first eligible stage can notify immediately after the one-time no-backfill bootstrap is complete. Later stage changes are retained in research state even when no second Telegram message is sent.
 
 ## Zero-delay architecture
 
@@ -34,6 +34,23 @@ Therefore:
 - the child uses a non-blocking file lock so scheduler cycles cannot accumulate duplicate workers.
 
 The default scan batch is 60 symbols per cycle. With roughly 480 symbols this gives approximately one full round-robin pass every eight one-minute cycles, while active alerted setups are rechecked first.
+
+## One-time no-backfill bootstrap
+
+On first activation, the observer performs one bounded round-robin baseline of the current undiscovered universe. Eligible setup identities that already exist during this bootstrap are stored as `baseline_setup_keys` and are not sent to Telegram.
+
+This prevents a deployment from flooding the topic with historical/in-flight patterns. The bootstrap is not a trading-pattern delay: it is a one-time deployment cutover guard. After the current universe has been seen once, `bootstrap_complete_at` is frozen and newly appearing setup identities are eligible to notify normally.
+
+With the default 60-symbol batch and an approximately 480-symbol universe, baseline completion is expected after roughly eight scheduler cycles, subject to Binance/API latency and universe changes.
+
+## Runtime layout
+
+The Git repository keeps the profile under `research/mtf_early_w3_profile_v1.py`. In the active VPS layout the app and research roots are siblings:
+
+- `<runtime>/app/scripts/spot_v4_mtf_early_w3_telegram_v1.py`
+- `<runtime>/research/mtf_early_w3_profile_v1.py`
+
+The loader accepts both repository layout and active runtime layout and fails closed if the profile cannot be loaded.
 
 ## Market-data semantics
 
