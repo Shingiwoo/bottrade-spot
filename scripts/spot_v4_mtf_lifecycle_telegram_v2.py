@@ -331,6 +331,29 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
             }
             state["alerts"][key] = prior
 
+        # Bootstrap rows are historical baseline, not post-cutover alerts.
+        # Suppress the same/lower stage that already existed at bootstrap;
+        # allow only a genuinely higher post-cutover lifecycle stage.
+        if prior.get("bootstrap_baseline") and not bootstrap:
+            baseline_stage = str(prior.get("bootstrap_stage") or "")
+            baseline_rank_raw = prior.get("bootstrap_stage_rank")
+            if baseline_rank_raw is None:
+                for event in prior.get("progression", []):
+                    if isinstance(event, Mapping) and event.get("bootstrap"):
+                        baseline_stage = str(event.get("stage") or "")
+                        baseline_rank_raw = _rank(baseline_stage)
+                        break
+                prior["bootstrap_stage"] = baseline_stage
+                prior["bootstrap_stage_rank"] = int(baseline_rank_raw or 0)
+            baseline_rank = int(baseline_rank_raw or 0)
+            if _rank(stage) <= baseline_rank and not prior.get("sent_phases"):
+                prior["latest_stage"] = stage
+                prior["latest_phase"] = phase
+                prior["max_stage_rank"] = max(int(prior.get("max_stage_rank") or 0), _rank(stage))
+                prior["bootstrap_backfill_suppressed_at"] = V1._iso(clock)
+                result["deduplicated"] += 1
+                continue
+
         if prior.get("terminal_status") == "INVALID":
             result["deduplicated"] += 1
             continue
