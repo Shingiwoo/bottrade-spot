@@ -1,10 +1,12 @@
 import importlib.util
 from pathlib import Path
+import sys
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "research" / "spot_v4_candidate_trigger_promotion_shadow_v1.py"
 spec = importlib.util.spec_from_file_location("promotion_shadow_v1", MODULE_PATH)
 mod = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
+sys.modules["promotion_shadow_v1"] = mod
 spec.loader.exec_module(mod)
 
 

@@ -1,13 +1,18 @@
 import importlib.util
 from pathlib import Path
+import sys
 
 BASE = Path(__file__).resolve().parents[1] / "research"
-cspec = importlib.util.spec_from_file_location("classifier", BASE / "spot_v4_candidate_trigger_promotion_shadow_v1.py")
-classifier = importlib.util.module_from_spec(cspec); cspec.loader.exec_module(classifier)
-import sys
+cspec = importlib.util.spec_from_file_location("spot_v4_candidate_trigger_promotion_shadow_v1", BASE / "spot_v4_candidate_trigger_promotion_shadow_v1.py")
+classifier = importlib.util.module_from_spec(cspec)
+assert cspec.loader is not None
 sys.modules["spot_v4_candidate_trigger_promotion_shadow_v1"] = classifier
-ospec = importlib.util.spec_from_file_location("observer", BASE / "spot_v4_candidate_trigger_promotion_forward_observer_v1.py")
-observer = importlib.util.module_from_spec(ospec); ospec.loader.exec_module(observer)
+cspec.loader.exec_module(classifier)
+ospec = importlib.util.spec_from_file_location("spot_v4_candidate_trigger_promotion_forward_observer_v1", BASE / "spot_v4_candidate_trigger_promotion_forward_observer_v1.py")
+observer = importlib.util.module_from_spec(ospec)
+assert ospec.loader is not None
+sys.modules["spot_v4_candidate_trigger_promotion_forward_observer_v1"] = observer
+ospec.loader.exec_module(observer)
 
 
 def raw(symbol="SCUSDT", readiness=5, room=True, support=True, direction=True, status="WAIT_TRIGGER", blockers=None):

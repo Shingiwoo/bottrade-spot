@@ -514,3 +514,20 @@ V2 explicit model/schema metadata is now preserved by the shared atomic JSON wri
 
 Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
 
+## P2/P3 repair checkpoint — 2026-09-12
+
+Before any P5/Rise Profile promotion work, complete P2/P3 in this order:
+
+1. keep Strategy Matrix promotion metadata frozen;
+2. activate Arbitrator V2 only for explicitly compatible promotable overlaps;
+3. record an explicit forward activation watermark;
+4. register only owners first observed after that watermark;
+5. admit only post-registration closed 15M CHoCH -> closed 15M BOS -> native 5M refinement;
+6. freeze immutable owner-bound research provenance;
+7. pass the existing P3 model contract through V1.1 compatibility;
+8. feed only exact P3 PASS routes to the existing P4 shadow path;
+9. keep P4 review thresholds/cohorts unchanged;
+10. require exact merged Git SHA, targeted tests, zero novel regression failures versus normalized current main, runtime hash parity, scheduler evidence and deployment receipt before calling the repair operational.
+
+No historical backfill, outcome-aware owner scoring, Pullback promotion-for-throughput, READY mutation, PAPER execution mutation, Telegram mutation or LIVE order change is permitted.
+

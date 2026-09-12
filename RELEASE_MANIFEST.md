@@ -402,3 +402,25 @@ V2 explicit model/schema metadata is now preserved by the shared atomic JSON wri
 
 Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
 
+## P2/P3 repair candidate — 2026-09-12
+
+```text
+COMPONENT=P2_P3_NATIVE_PROVENANCE_REPAIR
+SOURCE_STATUS=RESEARCH_CANDIDATE
+ARBITRATOR=SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2
+ARBITRATOR_SCHEMA=2.0.0
+PROMOTION_REGISTRY_MUTATION=NO
+OWNER_POLICY=STATIC_OUTCOME_BLIND_COMPATIBLE_OVERLAP_ONLY
+PROVENANCE=SPOT_V4_STRATEGY_OWNER_NATIVE_PROVENANCE_V1
+PROVENANCE_MODE=FORWARD_ONLY_AFTER_ACTIVATION_WATERMARK
+P3_EXTERNAL_MODEL=SPOT_V4_CAUSAL_PROVENANCE_GATE_V1
+P3_COMPAT_RUNNER=V1.1
+HISTORICAL_BACKFILL=NO
+READY_AUTHORITY=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+REGRESSION_POLICY=ZERO_NOVEL_FAILURES_VS_NORMALIZED_CURRENT_MAIN
+RUNTIME_DEPLOYMENT=PENDING_EXACT_MERGED_SHA_ACCEPTANCE
+```
+

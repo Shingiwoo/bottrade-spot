@@ -375,3 +375,11 @@ V2 explicit model/schema metadata is now preserved by the shared atomic JSON wri
 
 Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
 
+## P2/P3 deterministic ownership + native forward provenance repair — 2026-09-12
+
+Source candidate `SPOT_V4_STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2` preserves the frozen promotion registry and resolves only explicitly compatible promotable continuation overlaps using static, outcome-blind ownership precedence. Unknown, contradictory, unranked, and non-promotable routes remain fail-closed.
+
+`SPOT_V4_STRATEGY_OWNER_NATIVE_PROVENANCE_V1` is forward-only after an explicit activation watermark. It requires native closed 15M CHoCH -> closed 15M BOS -> native 5M refinement before freezing immutable research provenance. It does not backfill pre-activation routes, does not reconstruct historical structure, and never grants canonical READY authority.
+
+`SPOT_V4_CAUSAL_PROVENANCE_GATE_V1` remains the external P3 model contract; the V1.1 compatibility runner accepts Arbitrator V2 only after schema/safety validation. P4 thresholds and cohorts are unchanged. This repair remains research/shadow until exact merged-SHA deployment evidence is recorded.
+
