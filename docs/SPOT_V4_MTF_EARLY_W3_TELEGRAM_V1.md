@@ -128,3 +128,14 @@ This is evidence that the MTF observer can expose useful structure materially ea
 - `CANONICAL_DETEKSI_AWAL_DELAY_DEPENDENCY=NO`
 
 Promotion into Entry Planner requires a separate versioned evaluation of accumulated forward evidence.
+
+## 2026-09-12 — MTF Early-W3 Fast Cadence V1
+
+- Reduced MTF pattern-observer revisit latency without adding work to canonical `DETEKSI AWAL` or READY.
+- The existing five-minute paper-owner launch now starts a detached cadence runner that performs up to five target-60-second MTF cycles while holding the same non-blocking observer flock.
+- Each cycle prefetches the exact V1-selected universe with a bounded thread pool (`6` workers default, hard cap `8`) and then executes the unchanged V1 state/dedupe/Telegram logic from the in-memory frame cache.
+- Scan batch defaults to `100` symbols (current V1 hard cap). With the observed ~153 undiscovered symbols, a complete universe is covered within approximately two target one-minute cycles rather than 10–15 minutes under the old 60-symbol/five-minute schedule.
+- Binance Spot klines cost 2 request weight each. A 100-symbol pass uses about 200 request weight, bounded well below the current 6000/minute Spot request-weight limit before other application traffic.
+- One-time no-backfill bootstrap, setup identity, six-hour symbol cooldown, synchronized candle price/time, and forward evidence collection are unchanged.
+- `CANONICAL_DETEKSI_AWAL_DELAY_DEPENDENCY=NO`, `READY_DELAY_DEPENDENCY=NO`, `ENTRY_AUTHORITY=NO`, `READY_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`.
+
