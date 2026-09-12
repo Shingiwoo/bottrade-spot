@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-09-12 — MTF Early-W3 Profile V1
+
+**Status: RESEARCH / SHADOW ONLY — OUTSIDE DETEKSI AWAL CRITICAL PATH**
+
+- Added deterministic 15M-primary / 30M-secondary SPOT_V4_INITIAL_DETECTION_MTF_EARLY_W3_PROFILE_V1 under research/, not the active notifier package.
+- 30M context is derived locally from the causal 15M frame; a full 30M bar requires two closed 15M constituents and a one-constituent bucket is explicitly provisional.
+- Research progression: early LL/LH structure -> LH reclaim/W1 -> 30M W2/Fib context -> 15M refinement -> W3 candidate.
+- Added observational bullish FVG, terminal-demand, 30M Fib overlap, 15M volume and research-only confluence score fields; none is a production threshold.
+- BIGTIME/USDT fixture at 2026-09-11T22:17:39.089239Z reproduces 30M Fib 0.500=0.006725, Fib 0.383=0.00677999, 15M/30M EW_W3_CANDIDATE, volume ratio 1.67472, research score 60.
+- Historical BIGTIME displayed price 0.00657 is excluded as an entry baseline because it predates the fixed discovery price-time provenance; replay uses immutable detection timestamp plus Binance reconstruction.
+- The MTF module is not imported by the active initial-detection notifier or causal snapshot, so DETEKSI AWAL receives zero new HTTP calls and zero MTF CPU dependency.
+- AUTHORITY=RESEARCH_SHADOW_ONLY, EXECUTION_EFFECT=NONE, READY_MUTATION=NO, STRATEGY_MUTATION=NO, RISK_MUTATION=NO, ROOM_MUTATION=NO, TELEGRAM_FORMAT_CHANGE=NO, LIVE_ORDER_CHANGE=NO.
+
 ## 2026-09-11 — P4 Funnel Observability + Acceptance V1
 
 **Status: RESEARCH OBSERVABILITY / WAIT_SAMPLE / NO READY OR EXECUTION AUTHORITY**
