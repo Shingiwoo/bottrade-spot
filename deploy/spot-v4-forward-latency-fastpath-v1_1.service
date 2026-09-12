@@ -1,0 +1,49 @@
+[Unit]
+Description=Spot V4 Forward Latency Fast-Path V1.1 (systemd-owned research chain)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/runner.py
+ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/ACTIVATION_WATERMARK
+ConditionFileIsExecutable=/usr/local/sbin/sentinelx-botctl
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
+ExecStartPre=/usr/bin/test -x /usr/local/sbin/sentinelx-botctl
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/runner.py --root /home/coin_screener_v4_0_0_rc1_1 --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1 --botctl /usr/local/sbin/sentinelx-botctl
+TimeoutStartSec=360s
+
+# V1.1 intentionally shares host /tmp so flock(2) coordinates with the existing
+# root crontab P2/Owner/P3 lock files. PrivateTmp=true would create a separate
+# namespace and silently defeat that serialization contract.
+PrivateTmp=false
+
+NoNewPrivileges=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+ReadOnlyPaths=/home/coin_screener_v4_0_0_rc1_1/app /home/coin_screener_v4_0_0_rc1_1/paper
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research
+
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+CPUQuota=50%
+MemoryMax=512M
+
+[Install]
+# The timer owns scheduling; the service is not enabled directly.

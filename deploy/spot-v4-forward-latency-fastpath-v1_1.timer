@@ -1,0 +1,13 @@
+[Unit]
+Description=Schedule Spot V4 Forward Latency Fast-Path V1.1
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+AccuracySec=2s
+RandomizedDelaySec=0
+Persistent=false
+Unit=spot-v4-forward-latency-fastpath-v1_1.service
+
+[Install]
+WantedBy=timers.target
