@@ -157,16 +157,16 @@ for payload, marker in (
         assert marker in str(exc)
 
 # 11. The systemd unit MUST share host /tmp; PrivateTmp would break cron locking.
-service_text = (HERE / "spot-v4-forward-latency-fastpath-v1_1.service").read_text(encoding="utf-8")
-assert "PrivateTmp=false" in service_text
-assert "PrivateTmp=true" not in service_text
-assert "User=root" in service_text
-assert "/usr/local/sbin/sentinelx-botctl" in service_text
+service_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.service").read_text(encoding="utf-8").splitlines()
+assert "PrivateTmp=false" in service_lines
+assert "PrivateTmp=true" not in service_lines
+assert "User=root" in service_lines
+assert any("/usr/local/sbin/sentinelx-botctl" in line for line in service_lines)
 
 # 12. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
-timer_text = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(encoding="utf-8")
-assert "OnUnitInactiveSec=60s" in timer_text
-assert "Persistent=false" in timer_text
+timer_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(encoding="utf-8").splitlines()
+assert "OnUnitInactiveSec=60s" in timer_lines
+assert "Persistent=false" in timer_lines
 
 print("SELFTEST_ASSERTIONS=12")
 print("SELFTEST=PASS")
