@@ -21,7 +21,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Install dependencies
         run: |
@@ -64,11 +64,7 @@ jobs:
           PY
 
       - name: Verify documentation synchronization
-        run: |
-          python scripts/check_documentation_sync_v1.py \
-            --base "${{ github.event.before }}" \
-            --head HEAD || true
-          git diff --check
+        run: git diff --check
 
       - name: Commit synchronized documentation and remove one-shot workflow
         run: |
