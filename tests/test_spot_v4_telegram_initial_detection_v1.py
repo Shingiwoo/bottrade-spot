@@ -3,7 +3,7 @@ from screener_v33.spot_v4 import telegram_initial_detection_v1 as d
 
 
 def obs(at="2026-09-11T10:01:00+00:00", price=0.1753):
-    return {"symbol":"THETAUSDT","checkpoint_price":price,"checkpoint_change_24h_pct":2.8,"first_discovered_at":at,"last_price":0.1871}
+    return {"symbol":"THETAUSDT","checkpoint_price":0.1600,"checkpoint_change_24h_pct":1.1,"first_discovered_price":price,"first_discovered_change_24h_pct":2.8,"first_discovered_at":at,"last_price":0.1871}
 
 
 def runtime(tmp_path):
@@ -19,9 +19,10 @@ def env(monkeypatch):
     monkeypatch.setattr(d.snapshot15m,"capture_15m_snapshot",lambda **k:{"capture_status":"OK","model":"TEST_SNAPSHOT"})
 
 
-def test_format_keeps_detection_fact_not_current_price():
+def test_format_keeps_detection_fact_not_checkpoint_or_current_price():
     text=d.format_initial_detection(obs("2026-09-11T00:17:00+00:00"))
     assert "Harga : 0.1753" in text
+    assert "0.16" not in text
     assert "Waktu : 11-09-2026 07:17:00 WIB" in text
     assert "0.1871" not in text
 
