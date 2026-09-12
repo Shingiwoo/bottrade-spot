@@ -163,16 +163,22 @@ assert "PrivateTmp=true" not in service_lines
 assert "User=root" in service_lines
 assert any("/usr/local/sbin/sentinelx-botctl" in line for line in service_lines)
 
-# 12. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
+# 12. ProtectSystem=strict must still permit writes to the shared host lock path.
+read_write_lines = [line for line in service_lines if line.startswith("ReadWritePaths=")]
+assert len(read_write_lines) == 1
+assert "/tmp" in read_write_lines[0].split("=")[1].split()
+
+# 13. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
 timer_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(encoding="utf-8").splitlines()
 assert "OnUnitInactiveSec=60s" in timer_lines
 assert "Persistent=false" in timer_lines
 
-print("SELFTEST_ASSERTIONS=12")
+print("SELFTEST_ASSERTIONS=13")
 print("SELFTEST=PASS")
 print("CANONICAL_SERVICE_OWNERSHIP=PRESERVED")
 print("SHARED_HOST_CRON_LOCKS=YES")
 print("PRIVATE_TMP=NO")
+print("SHARED_TMP_WRITE_PATH=YES")
 print("HISTORICAL_BACKFILL=NO")
 print("EXECUTION_EFFECT=NONE")
 print("LIVE_ORDER_CHANGE=NO")
