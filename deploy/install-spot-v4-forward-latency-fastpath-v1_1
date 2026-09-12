@@ -62,7 +62,7 @@ finish() {
     echo "RC=$rc"
     echo "RECEIPT=$RECEIPT"
     echo "======================================================================"
-  } | tee "$RECEIPT"
+  } | tee -a "$RECEIPT"
   cleanup
   exit "$rc"
 }
@@ -121,11 +121,13 @@ echo "======================================================================"
 "$PY" "$SELFTEST"
 SELFTEST_STATUS="PASS"
 
-# Guard the exact operational primitives that make V1.1 race-safe.
-grep -q 'PrivateTmp=false' "$SERVICE_SRC" || die "SERVICE_MUST_SHARE_HOST_TMP"
-! grep -q 'PrivateTmp=true' "$SERVICE_SRC" || die "PRIVATE_TMP_TRUE_FORBIDDEN"
+# Guard the exact operational primitives that make V1.1 race-safe. Match
+# directive lines only so explanatory comments cannot create false positives.
+grep -qx 'PrivateTmp=false' "$SERVICE_SRC" || die "SERVICE_MUST_SHARE_HOST_TMP"
+! grep -qx 'PrivateTmp=true' "$SERVICE_SRC" || die "PRIVATE_TMP_TRUE_FORBIDDEN"
+grep -Eq '^ReadWritePaths=.*[[:space:]]/tmp([[:space:]]|$)' "$SERVICE_SRC" || die "SHARED_TMP_WRITE_PATH_REQUIRED"
 grep -q '/usr/local/sbin/sentinelx-botctl' "$SERVICE_SRC" || die "CANONICAL_SERVICE_HELPER_MISSING"
-grep -q 'OnUnitInactiveSec=60s' "$TIMER_SRC" || die "SERIALIZED_TIMER_CADENCE_MISSING"
+grep -qx 'OnUnitInactiveSec=60s' "$TIMER_SRC" || die "SERIALIZED_TIMER_CADENCE_MISSING"
 
 echo "======================================================================"
 echo "PHASE 2 — BACKUP + INSTALL"
@@ -166,7 +168,7 @@ SOURCE_RUNTIME_PARITY="PASS"
 echo "SOURCE_RUNTIME_PARITY=PASS"
 
 VERIFY_OUT="$(systemd-analyze verify "/etc/systemd/system/$SERVICE" "/etc/systemd/system/$TIMER" 2>&1 || true)"
-if printf '%s\n' "$VERIFY_OUT" | grep -Eqi "$SERVICE.*(error|invalid)|$TIMER.*(error|invalid)|Failed to prepare filename"; then
+if printf '%s\n' "$VERIFY_OUT" | grep -Eqi "$SERVICE.*(error|invalid)|$TIMER.*(error|invalid)|Unknown key|Failed to prepare filename"; then
   printf '%s\n' "$VERIFY_OUT" >&2
   die "SYSTEMD_VERIFY_FAILED"
 fi
