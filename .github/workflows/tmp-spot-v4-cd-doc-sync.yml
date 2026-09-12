@@ -1,0 +1,43 @@
+name: Temporary Spot V4 C-D docs sync
+
+on:
+  push:
+    branches:
+      - research/spot-v4-final-signal-telegram-dryrun-v1-rebuild
+
+permissions:
+  contents: write
+
+jobs:
+  sync-docs:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Append governed documentation marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker='SPOT_V4_FINAL_SIGNAL_TELEGRAM_DRYRUN_V1'
+          append_note() {
+            file="$1"
+            body="$2"
+            if ! grep -Fq "$marker" "$file"; then
+              printf '\n\n%s\n' "$body" >> "$file"
+            fi
+          }
+          append_note CHANGELOG.md "## 2026-09-12 — ${marker}\n\nAdded research-only Final Signal Contract V1 and Telegram Dry-Run Renderer V1 downstream of natural P4 reviewable evidence. No canonical READY, strategy, paper execution, Telegram send, cohort/watermark, or Live behavior changes. P8 Rise Profile, P12 Final Qualification, and P14 profile-specific exit remain NOT_CANONICAL and are never fabricated."
+          append_note README.md "### ${marker}\n\nResearch downstream scaffold: natural P4 reviewable route → Final Signal Contract V1 → Telegram dry-run preview. The path is shadow-only (`execution_effect=NONE`, `ready_allowed=false`, `actual_send_allowed=false`). With no natural P4 reviewable route it remains `WAIT_SAMPLE`. P8/P12/P14 fields remain explicitly unavailable until their own promotion gates are satisfied."
+          append_note RELEASE_MANIFEST.md "### ${marker}\n\nResearch-only source components: `research/spot_v4_final_signal_contract_v1.py` and `research/spot_v4_telegram_dry_run_renderer_v1.py`. Deployment is permitted only from exact merged-main bytes with hash parity and receipt. Canonical READY and actual Telegram delivery remain unchanged."
+          append_note docs/ARCHITECTURE.md "### ${marker}\n\nDownstream research plane: `P4_SHADOW_INTAKE_REVIEWABLE` → research Final Signal Contract → Telegram dry-run renderer. Blocked/non-reviewable P4 routes produce `WAIT_SAMPLE`. The contract preserves exact detection/signal/cell/provenance identity and does not synthesize P8 Rise Profile, P12 qualification, SL/TP, or P14 exit policy."
+          append_note docs/SPOT_V4_0_0_UPGRADE_PLAN.md "### ${marker}\n\nC/D scaffolding may run while natural P4 evidence accumulates, but cannot advance canonical phases. Promotion sequence is unchanged: natural P4 evidence and review first; P8/P12/P14 require separate evidence gates before canonical P13/cutover. Dry-run output is presentation evidence only."
+          append_note docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md "### ${marker}\n\nThe new renderer is strictly `TELEGRAM_DRY_RUN_ONLY`: no bot token/client/network send, no mutation of canonical Telegram messages, and never emits canonical `🔥 SIAP ENTRY`. Preview messages are labeled `[DRY RUN] [SHADOW]`, state `READY: NO — SHADOW ONLY`, and render unavailable future canonical fields as `UNAVAILABLE_NOT_CANONICAL`."
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs(spot-v4): document final contract and telegram dry-run'
+            git push
+          fi
