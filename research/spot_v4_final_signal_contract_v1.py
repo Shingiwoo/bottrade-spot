@@ -86,6 +86,9 @@ def validate_sources(p4: Mapping[str, Any], acceptance: Mapping[str, Any]) -> li
 
 
 def _candidate(route: Mapping[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
+    if route.get("p4_intake_accepted") is not True or route.get("p4_reviewable") is not True:
+        return None, []
+
     errors: list[str] = []
     required = {
         "detection_id": str(route.get("detection_id") or ""),
@@ -99,8 +102,6 @@ def _candidate(route: Mapping[str, Any]) -> tuple[dict[str, Any] | None, list[st
     for key, value in required.items():
         if not value:
             errors.append(f"ROUTE_{key.upper()}_MISSING")
-    if route.get("p4_intake_accepted") is not True or route.get("p4_reviewable") is not True:
-        return None, errors
     if route.get("canonical_ready_eligible") is not False or route.get("execution_effect") != "NONE":
         errors.append("ROUTE_SHADOW_CONTRACT_UNSAFE")
     if route.get("state") != "P4_SHADOW_INTAKE_REVIEWABLE":
