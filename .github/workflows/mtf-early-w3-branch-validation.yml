@@ -1,0 +1,73 @@
+name: MTF Early W3 Branch Validation
+
+on:
+  push:
+    branches:
+      - research/spot-v4-mtf-early-w3-profile-v1
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-sync-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install validation dependencies
+        run: python -m pip install pandas requests
+
+      - name: Run deterministic research validation
+        run: PYTHONPATH=. python research/mtf_early_w3_profile_v1_validation.py
+
+      - name: Prepend changelog entry once
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('CHANGELOG.md')
+          text = path.read_text(encoding='utf-8')
+          marker = '## 2026-09-12 — MTF Early-W3 Profile V1'
+          if marker in text:
+              print('CHANGELOG_ENTRY=ALREADY_PRESENT')
+              raise SystemExit(0)
+          entry = '''## 2026-09-12 — MTF Early-W3 Profile V1
+
+**Status: RESEARCH / SHADOW ONLY — OUTSIDE DETEKSI AWAL CRITICAL PATH**
+
+- Added deterministic 15M-primary / 30M-secondary `SPOT_V4_INITIAL_DETECTION_MTF_EARLY_W3_PROFILE_V1` under `research/`, not the active notifier package.
+- 30M context is derived locally from the causal 15M frame; a full 30M bar requires two closed 15M constituents and a one-constituent bucket is explicitly provisional.
+- Research progression: early LL/LH structure → LH reclaim/W1 → 30M W2/Fib context → 15M refinement → W3 candidate.
+- Added observational bullish FVG, terminal-demand, 30M Fib overlap, 15M volume and research-only confluence score fields; none is a production threshold.
+- BIGTIME/USDT positive fixture at `2026-09-11T22:17:39.089239Z` reproduces 30M Fib 0.500=`0.006725`, Fib 0.383=`0.00677999`, 15M/30M `EW_W3_CANDIDATE`, volume ratio `1.67472`, research score `60`.
+- Historical BIGTIME displayed price `0.00657` is excluded as an entry baseline because it predates the fixed discovery price-time provenance; replay uses the immutable detection timestamp plus Binance reconstruction.
+- The MTF module is not imported by the active initial-detection notifier or causal snapshot, so `DETEKSI AWAL` receives zero new HTTP calls and zero MTF CPU dependency.
+- `AUTHORITY=RESEARCH_SHADOW_ONLY`, `EXECUTION_EFFECT=NONE`, `READY_MUTATION=NO`, `STRATEGY_MUTATION=NO`, `RISK_MUTATION=NO`, `ROOM_MUTATION=NO`, `TELEGRAM_FORMAT_CHANGE=NO`, `LIVE_ORDER_CHANGE=NO`.
+
+'''
+          if text.startswith('# Changelog\n'):
+              text = '# Changelog\n\n' + entry + text[len('# Changelog\n'):].lstrip('\n')
+          else:
+              text = entry + text
+          path.write_text(text, encoding='utf-8')
+          print('CHANGELOG_ENTRY=ADDED')
+          PY
+
+      - name: Commit changelog if changed
+        run: |
+          if git diff --quiet -- CHANGELOG.md; then
+            echo 'CHANGELOG_COMMIT=NO_CHANGE'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add CHANGELOG.md
+          git commit -m 'docs(spot-v4): record MTF early-W3 research profile'
+          git push origin HEAD:research/spot-v4-mtf-early-w3-profile-v1
