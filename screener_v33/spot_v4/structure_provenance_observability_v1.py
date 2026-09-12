@@ -82,6 +82,8 @@ def _normalize_event(
         "timeframe": str(timeframe).lower(),
         "direction": direction,
         "kind": kind,
+        # Price is the close that confirmed the structural break.  The broken
+        # pivot/structure level is preserved separately as `level`.
         "event_at": _iso(at),
         "price": event.get("close"),
         "level": event.get("level"),
@@ -152,7 +154,17 @@ def build_structure_provenance(
     waited_for_secondary_confirmation: bool = False,
     identity: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Serialize causal structure provenance from already-computed SMC evidence."""
+    """Serialize causal structure provenance from already-computed SMC evidence.
+
+    `secondary_configured_tf` means the system had a secondary/confidence frame.
+    `secondary_confirmation_tf` is populated only when actual confirmation is
+    explicitly supplied. Configuration alone is never counted as confirmation.
+
+    V1.1 also freezes the entry-trigger timestamp. Current callers already pass
+    `decision_at` at the causal trigger/acceptance boundary. When an explicit
+    `entry_trigger_at` is not supplied, that caller timestamp is retained as the
+    trigger timestamp rather than reconstructed later from candles or outcomes.
+    """
     decision = _ts(decision_at)
     if decision is None:
         raise ValueError("DECISION_TIMESTAMP_INVALID")
