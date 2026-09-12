@@ -37,7 +37,9 @@ RestrictRealtime=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 UMask=0027
 ReadOnlyPaths=/home/coin_screener_v4_0_0_rc1_1/app /home/coin_screener_v4_0_0_rc1_1/paper
-ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research
+# /tmp is deliberately writable because the coordinator must acquire the exact
+# host lock files already used by the root cron P2/Owner/P3 jobs.
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research /tmp
 
 Nice=10
 IOSchedulingClass=best-effort
