@@ -14,6 +14,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from typing import Any, Mapping
 
@@ -169,19 +170,53 @@ RC11.BASE.normalize_status = normalize_status
 RC11.BASE.DEFAULT_RUNTIME_ROOT = RC11.DEFAULT_RUNTIME_ROOT
 
 
+def _launch_mtf_early_w3_observer(runtime_root: Path) -> None:
+    """Launch the research observer without adding latency to the owner cycle.
+
+    The canonical DETEKSI AWAL call has already returned before this function is
+    invoked. The child has its own non-blocking flock, so one slow scan cannot
+    accumulate duplicate workers across the one-minute scheduler cadence.
+    """
+    raw = os.environ.get("SPOT_V4_MTF_EARLY_W3_TELEGRAM_ENABLED", "true")
+    if str(raw).strip().lower() not in {"1", "true", "yes", "on", "enabled"}:
+        return
+    script = ROOT / "scripts" / "spot_v4_mtf_early_w3_telegram_v1.py"
+    if not script.is_file():
+        return
+    env = os.environ.copy()
+    env["SPOT_V4_RUNTIME_ROOT"] = str(runtime_root)
+    try:
+        subprocess.Popen(
+            [sys.executable, str(script)],
+            cwd=str(ROOT),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+        )
+    except Exception:
+        # Research observer is fail-open and cannot block the paper owner.
+        pass
+
+
 def main() -> int:
     if "--contract-only" in sys.argv:
         print(json.dumps(status_payload(), ensure_ascii=False, sort_keys=True))
         return 0
     os.environ.setdefault("SPOT_V4_RUNTIME_ROOT", str(RC11.DEFAULT_RUNTIME_ROOT))
+    runtime_root = Path(os.environ["SPOT_V4_RUNTIME_ROOT"]).absolute()
     # The active production cron enters through this canary wrapper rather than
     # RC11.main(). Keep initial-detection observability independent/fail-open.
     try:
-        RC11.INITIAL_DETECTION.deliver_from_tracker(
-            runtime_root=Path(os.environ["SPOT_V4_RUNTIME_ROOT"]).absolute()
-        )
+        RC11.INITIAL_DETECTION.deliver_from_tracker(runtime_root=runtime_root)
     except Exception:
         pass
+    # MTF Early-W3 runs only after the existing DETEKSI AWAL attempt and in a
+    # detached child process. It may emit an earlier pattern-observer message on
+    # subsequent cycles, but it cannot delay the canonical notifier or READY.
+    _launch_mtf_early_w3_observer(runtime_root)
     return int(RC11.BASE.main())
 
 
