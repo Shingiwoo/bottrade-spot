@@ -531,3 +531,14 @@ Before any P5/Rise Profile promotion work, complete P2/P3 in this order:
 
 No historical backfill, outcome-aware owner scoring, Pullback promotion-for-throughput, READY mutation, PAPER execution mutation, Telegram mutation or LIVE order change is permitted.
 
+## P2/P3 controlled deployment verification — 2026-09-12
+
+Controlled research deployment completed with exact merged Git SHA `f303e5900b552d9ff94ef5e3babc58c76fe538e4` and forward activation watermark `2026-09-12T09:03:28Z`. Runtime Git-blob parity passed for Arbitrator V2, owner-native provenance V1/V1.1, P3 V1/V1.1, and structure provenance. Targeted P2/P3 tests were 22/22 PASS; differential regression introduced zero novel failures versus normalized current `main`; Documentation Sync passed.
+
+Autonomous runtime evidence after cutover: P2 V2 integrity PASS, owner-native provenance fetch errors 0 with historical backfill disabled, P3 V1.1 source integrity PASS with explicit V2 compatibility, and P3→P4 intake integrity PASS without cohort or watermark reset. At verification time `route_count=0` was the correct fail-closed state because no new Strategy Matrix route had appeared after the activation watermark; no historical route was reconstructed to manufacture throughput.
+
+Safety remains `EXECUTION_EFFECT=NONE`, `READY_ALLOWED=false`, `PROMOTION_REGISTRY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, and `LIVE_ORDER_CHANGE=NO`.
+
+Runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/deploy.receipt.txt`
+Runtime manifest: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P2_P3_NATIVE_PROVENANCE_REPAIR-20260912T091442Z/manifest.json`
+
