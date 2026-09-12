@@ -32,12 +32,17 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME_ROOT = Path(os.environ.get("SPOT_V4_RUNTIME_ROOT", str(ROOT.parent))).absolute()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from screener_v33 import high_mover_telegram as hm  # noqa: E402
 
-PROFILE_PATH = ROOT / "research" / "mtf_early_w3_profile_v1.py"
+_PROFILE_CANDIDATES = (
+    ROOT / "research" / "mtf_early_w3_profile_v1.py",
+    RUNTIME_ROOT / "research" / "mtf_early_w3_profile_v1.py",
+)
+PROFILE_PATH = next((path for path in _PROFILE_CANDIDATES if path.is_file()), _PROFILE_CANDIDATES[-1])
 _spec = importlib.util.spec_from_file_location("spot_v4_mtf_early_w3_profile_v1", PROFILE_PATH)
 if _spec is None or _spec.loader is None:
     raise RuntimeError(f"PROFILE_LOAD_FAILED:{PROFILE_PATH}")
@@ -45,7 +50,7 @@ PROFILE = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(PROFILE)
 
 MODEL = "SPOT_V4_MTF_EARLY_W3_TELEGRAM_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
 TIMEZONE = ZoneInfo("Asia/Jakarta")
 KLINE_URL = "https://api.binance.com/api/v3/klines"
@@ -121,7 +126,7 @@ def _display_symbol(symbol: str) -> str:
 
 
 def _runtime_root() -> Path:
-    return Path(os.environ.get("SPOT_V4_RUNTIME_ROOT", "/home/coin_screener_v4_0_0_rc1_1")).absolute()
+    return Path(os.environ.get("SPOT_V4_RUNTIME_ROOT", str(RUNTIME_ROOT))).absolute()
 
 
 def _tracker_path(runtime_root: Path) -> Path:
@@ -324,7 +329,7 @@ def _update_forward_outcomes(
 ) -> None:
     alerts = state.setdefault("alerts", {})
     horizon = max(1.0, float(os.environ.get("SPOT_V4_MTF_EARLY_W3_OUTCOME_HOURS", DEFAULT_HORIZON_HOURS)))
-    for key, item in list(alerts.items()):
+    for item in list(alerts.values()):
         if not isinstance(item, dict):
             continue
         first_at = _ts(item.get("first_alerted_at"))
@@ -367,6 +372,13 @@ def _update_forward_outcomes(
             })
 
 
+def _undiscovered_universe(latest_rows: Mapping[str, Mapping[str, Any]]) -> list[str]:
+    return sorted(
+        symbol for symbol, row in latest_rows.items()
+        if not row.get("first_discovered_at")
+    )
+
+
 def _select_symbols(
     latest_rows: Mapping[str, Mapping[str, Any]],
     state: dict[str, Any],
@@ -383,10 +395,7 @@ def _select_symbols(
             priority.append(symbol)
     priority = priority[: min(15, batch)]
 
-    universe = sorted(
-        symbol for symbol, row in latest_rows.items()
-        if not row.get("first_discovered_at")
-    )
+    universe = _undiscovered_universe(latest_rows)
     if not universe:
         return priority
     cursor = int(state.get("cursor") or 0) % len(universe)
@@ -400,6 +409,18 @@ def _select_symbols(
     return priority + chosen
 
 
+def _bootstrap_status(state: dict[str, Any], universe: list[str], clock: datetime) -> bool:
+    if state.get("bootstrap_complete_at"):
+        return False
+    state.setdefault("bootstrap_started_at", _iso(clock))
+    state.setdefault("bootstrap_seen_symbols", [])
+    state.setdefault("baseline_setup_keys", [])
+    if not universe:
+        state["bootstrap_complete_at"] = _iso(clock)
+        return False
+    return True
+
+
 def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = None) -> dict[str, Any]:
     root = (runtime_root or _runtime_root()).absolute()
     clock = now or datetime.now(UTC)
@@ -411,11 +432,13 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
         "entry_authority": "NO",
         "ready_mutation": False,
         "live_order_change": False,
+        "bootstrap": False,
         "scanned": 0,
         "classified": 0,
         "eligible": 0,
         "sent": 0,
         "deduplicated": 0,
+        "suppressed_bootstrap": 0,
         "failed": 0,
         "errors": [],
     }
@@ -432,16 +455,23 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
     state.setdefault("last_symbol_alert_at", {})
     _update_forward_outcomes(state, latest, clock, journal_path)
 
+    universe = _undiscovered_universe(latest)
+    bootstrap = _bootstrap_status(state, universe, clock)
+    result["bootstrap"] = bootstrap
     batch = max(1, min(100, int(os.environ.get("SPOT_V4_MTF_EARLY_W3_SCAN_BATCH", DEFAULT_BATCH))))
     symbols = _select_symbols(latest, state, batch)
     token, chat, thread = _route(root)
     cooldown_hours = max(0.0, float(os.environ.get("SPOT_V4_MTF_EARLY_W3_COOLDOWN_HOURS", DEFAULT_COOLDOWN_HOURS)))
+    baseline_keys = set(str(item) for item in state.get("baseline_setup_keys", []) if item)
+    bootstrap_seen = set(str(item) for item in state.get("bootstrap_seen_symbols", []) if item)
 
     for symbol in symbols:
         result["scanned"] += 1
         try:
             frame = _fetch_frame(symbol, clock)
             if len(frame) < 8:
+                if bootstrap and symbol in universe:
+                    bootstrap_seen.add(symbol)
                 continue
             profile = PROFILE.classify_mtf(frame)
             result["classified"] += 1
@@ -450,9 +480,22 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
             result["errors"].append({"symbol": symbol, "error": f"{type(exc).__name__}:{exc}"})
             continue
 
+        if bootstrap and symbol in universe:
+            bootstrap_seen.add(symbol)
         setup_id = _setup_id(symbol, profile)
         key = f"{symbol}|{setup_id}"
         stage = str(profile.get("stage") or "")
+
+        if bootstrap:
+            if stage in ELIGIBLE_STAGES:
+                baseline_keys.add(key)
+                result["suppressed_bootstrap"] += 1
+            continue
+
+        if key in baseline_keys:
+            result["deduplicated"] += 1
+            continue
+
         prior = state["alerts"].get(key)
         if isinstance(prior, dict):
             if prior.get("latest_stage") != stage:
@@ -533,6 +576,20 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
         state["last_symbol_alert_at"][symbol] = _iso(clock)
         _journal(journal_path, {"event": "TELEGRAM_ALERT_SENT", "at": _iso(clock), **evidence})
         result["sent"] += 1
+
+    if bootstrap:
+        state["bootstrap_seen_symbols"] = sorted(bootstrap_seen)
+        state["baseline_setup_keys"] = sorted(baseline_keys)
+        universe_set = set(universe)
+        if universe_set.issubset(bootstrap_seen):
+            state["bootstrap_complete_at"] = _iso(clock)
+            state["bootstrap_symbol_count"] = len(universe_set)
+            state["bootstrap_baseline_setup_count"] = len(baseline_keys)
+            result["bootstrap_complete"] = True
+        else:
+            result["bootstrap_complete"] = False
+            result["bootstrap_seen"] = len(bootstrap_seen)
+            result["bootstrap_total"] = len(universe_set)
 
     state["last_cycle_at"] = _iso(clock)
     state["last_cycle_summary"] = result
