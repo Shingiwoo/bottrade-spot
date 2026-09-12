@@ -5,9 +5,11 @@ from __future__ import annotations
 
 This is the challenger stream.  v3.3.35 remains the production/control scanner,
 but its canonical READY decision is *not* an input to V4 qualification.  The
-v3.3.35 forward high-mover journal is used only as a symbol-discovery universe.
-After an immutable cutover, every V4 decision is rebuilt from closed-candle
-market data with the already-validated V4 continuation/rearm contracts.
+v3.3.35 forward high-mover journal and active MTF Lifecycle V2 ENTRY_CANDIDATE
+setups are bounded symbol-discovery inputs only. After an immutable cutover, every
+V4 decision is rebuilt from closed-candle market data with the already-validated
+V4 continuation/rearm contracts. MTF may requalify only trigger confirmation;
+all existing safety gates remain authoritative.
 
 The stream is intentionally non-executing:
 
@@ -39,12 +41,15 @@ import requests
 MODEL = "SPOT_V4_LIVE_REARM_SHADOW_V1"
 SCHEMA_VERSION = "1.0.0"
 EXECUTION_EFFECT = "NONE"
-DISCOVERY_SOURCE_POLICY = "V3335_SYMBOL_DISCOVERY_ONLY_V4_DECISION_INDEPENDENT"
+DISCOVERY_SOURCE_POLICY = "V3335_OR_MTF_ENTRY_CANDIDATE_DISCOVERY_V4_DECISION_INDEPENDENT"
 DEFAULT_ACTIVE_HOURS = 8.0
 DEFAULT_MAX_SYMBOLS = 60
 DEFAULT_MAX_CANDIDATE_AGE_MINUTES = 12.0
 DEFAULT_ACCEPTANCE_WINDOW_MINUTES = 180
 DEFAULT_SETTLEMENT_INTERVAL_MINUTES = 15.0
+DEFAULT_MTF_BRIDGE_MAX_AGE_MINUTES = 90.0
+DEFAULT_MTF_BRIDGE_MAX_LEAD_MINUTES = 360.0
+DEFAULT_MTF_BRIDGE_LOOKBACK_MINUTES = 360.0
 
 GIT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
@@ -90,6 +95,10 @@ from screener_v33.spot_v4.contracts import (  # noqa: E402
     stable_lineage_id,
     stable_plan_snapshot_id,
 )
+from screener_v33.spot_v4.structure_provenance_observability_v1 import (  # noqa: E402
+    build_structure_provenance,
+)
+from screener_v33.spot_v4 import mtf_entry_requalification_bridge_v1 as MTF_BRIDGE  # noqa: E402
 from screener_v33.spot_v4.generation_rearm_v2 import (  # noqa: E402
     V4_ARMED_SHADOW,
     V4_READY_CANDIDATE_SHADOW,
@@ -160,6 +169,20 @@ def load_json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return default
+
+
+def _mtf_bridge_state_path() -> Path:
+    configured = os.environ.get("SPOT_V4_MTF_ENTRY_BRIDGE_STATE")
+    if configured:
+        return Path(configured)
+    return GIT_ROOT.parent / "research" / "mtf_lifecycle_telegram_v2.json"
+
+
+def _mtf_bridge_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return float(default)
 
 
 def read_cutover(path: Path) -> datetime:
@@ -311,6 +334,29 @@ def _generation_feed_record(
     plan = amap(evaluated.get("research_plan"))
     selected = amap(amap(evaluated.get("execution_support")).get("selected"))
     tp1 = fnum(plan.get("tp1"))
+    smc = amap(evaluated.get("smc"))
+    secondary = amap(evaluated.get("ema13_15m_acceptance"))
+    structure_provenance = build_structure_provenance(
+        smc_confluence=smc,
+        decision_at=accepted_at,
+        execution_tf="5m",
+        setup_tf="15m",
+        entry_trigger_tf="5m",
+        entry_trigger_type="CLOSED_5M_BREAKOUT",
+        secondary_configured_tf="15m",
+        secondary_confirmation_confirmed=bool(secondary.get("accepted")),
+        secondary_confirmation_type="EMA13_15M_ACCEPTANCE",
+        secondary_confirmation_at=secondary.get("observed_at"),
+        secondary_confirmation_price=secondary.get("price"),
+        waited_for_secondary_confirmation=True,
+        identity={
+            "generation_id": generation_id,
+            "symbol": symbol,
+            "strategy_id": "CONTINUATION_V4",
+            "lane": "FAST",
+            "lane_source": "LEGACY_CONTINUATION_TF_CONTRACT_BRIDGE_V1",
+        },
+    )
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -323,6 +369,13 @@ def _generation_feed_record(
         "generation_id": generation_id,
         "rearm_generation_id": generation_id,
         "plan_snapshot_id": plan_snapshot_id,
+        "lane": "FAST",
+        "lane_source": "LEGACY_CONTINUATION_TF_CONTRACT_BRIDGE_V1",
+        "lane_native": False,
+        "entry_type": "CURRENT_PRICE",
+        "entry_type_source": "LEGACY_CONTINUATION_ACCEPTANCE_BRIDGE_V1",
+        "entry_type_native": False,
+        "structure_provenance": structure_provenance,
         "trigger_at": accepted_at,
         "ready_at": accepted_at,
         "entry_reference": plan.get("entry_reference") or evaluated.get("entry_reference"),
@@ -332,10 +385,23 @@ def _generation_feed_record(
         "targets": [{"price": tp1, "source": "V4_SHADOW_CANONICAL_TP1"}] if tp1 is not None else [],
         "research_plan": dict(plan),
         "support_resistance": dict(amap(evaluated.get("support_resistance"))),
+        # TARGET_INTELLIGENCE_V2_FEATURE_NAMESPACE_PROPAGATION_V6_1
+        "target_intelligence_v2_features": dict(
+            amap(
+                evaluated.get(
+                    "target_intelligence_v2_features"
+                )
+            )
+        ),
         "mode": "PRE_PUMP_STRUCTURE_ARMED",
         "best_mode": "PRE_PUMP_STRUCTURE_ARMED",
         "structure_valid": bool(evaluated.get("structure_valid")),
         "trigger_valid": bool(evaluated.get("trigger_valid")),
+        "trigger_source": (
+            amap(evaluated.get("mtf_entry_requalification")).get("trigger_source")
+            or "CANONICAL_CONTINUATION_TRIGGER"
+        ),
+        "mtf_entry_requalification": dict(amap(evaluated.get("mtf_entry_requalification"))),
         "generation_rearm": dict(decision),
         "ex_ante_features": FEATURES.ex_ante_features(evaluated, decision),
         "discovery_source_policy": DISCOVERY_SOURCE_POLICY,
@@ -520,12 +586,32 @@ def run_cycle(
 
     raw_rows = tracker_rows(tracker)
     observations = canonical_continuation_observations(raw_rows)
-    universe = build_live_universe(
+    base_universe = build_live_universe(
         observations,
         cutover=cutover,
         now=now,
         active_hours=active_hours,
         max_symbols=max_symbols,
+    )
+    mtf_state_path = _mtf_bridge_state_path()
+    mtf_payload = load_json(mtf_state_path, {})
+    mtf_candidates = MTF_BRIDGE.active_entry_candidates(
+        mtf_payload if isinstance(mtf_payload, Mapping) else {},
+        now=now,
+        max_age_minutes=max(1.0, _mtf_bridge_float(
+            "SPOT_V4_MTF_ENTRY_BRIDGE_MAX_AGE_MINUTES",
+            DEFAULT_MTF_BRIDGE_MAX_AGE_MINUTES,
+        )),
+    )
+    universe, mtf_universe_added = MTF_BRIDGE.merge_live_universe(
+        base_universe,
+        mtf_candidates,
+        cutover=cutover,
+        max_symbols=max_symbols,
+        bridge_lookback_minutes=max(30.0, _mtf_bridge_float(
+            "SPOT_V4_MTF_ENTRY_BRIDGE_LOOKBACK_MINUTES",
+            DEFAULT_MTF_BRIDGE_LOOKBACK_MINUTES,
+        )),
     )
 
     core = REPLAY.v6.v5.v4._load_core(target)
@@ -535,6 +621,8 @@ def run_cycle(
     stage_rows: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
     stale_qualified = 0
+    mtf_trigger_requalified = 0
+    mtf_ready_qualified = 0
 
     for item in universe:
         symbol = str(item["symbol"])
@@ -638,6 +726,20 @@ def run_cycle(
                     extract_support_resistance=extract_support_resistance,
                     replay_horizon_hours=max(1.0, float(horizon_hours)),
                 )
+                accepted_at = acceptance.get("accepted_at") or evaluated.get("trigger_at")
+                candidate = amap(item.get("mtf_entry_candidate")) or amap(mtf_candidates.get(symbol))
+                evaluated, mtf_provenance = MTF_BRIDGE.requalify_trigger(
+                    evaluated,
+                    candidate if candidate else None,
+                    decision_at=accepted_at,
+                    max_lead_minutes=max(1.0, _mtf_bridge_float(
+                        "SPOT_V4_MTF_ENTRY_BRIDGE_MAX_LEAD_MINUTES",
+                        DEFAULT_MTF_BRIDGE_MAX_LEAD_MINUTES,
+                    )),
+                )
+                if mtf_provenance and bool(mtf_provenance.get("trigger_override_applied")):
+                    mtf_trigger_requalified += 1
+
                 generation_id = stable_generation_id(
                     lineage_id=lineage_id,
                     trigger_at=evaluated.get("trigger_at"),
@@ -652,10 +754,16 @@ def run_cycle(
                 )
                 decision_obj = evaluate_fresh_generation_rearm(prior, current)
                 decision = decision_obj.as_dict()
-                strategy_ready = bool(evaluated.get("strategy_ready_executable_shadow"))
-                qualified = bool(strategy_ready and decision_obj.qualified)
-                accepted_at = acceptance.get("accepted_at") or evaluated.get("trigger_at")
                 plan = amap(evaluated.get("research_plan"))
+                bridge_plan_ready = bool(
+                    mtf_provenance
+                    and mtf_provenance.get("trigger_override_applied")
+                    and str(plan.get("state") or "") == "COUNTERFACTUAL_READY"
+                )
+                strategy_ready = bool(evaluated.get("strategy_ready_executable_shadow")) or bridge_plan_ready
+                qualified = bool(strategy_ready and decision_obj.qualified)
+                if qualified and bridge_plan_ready:
+                    mtf_ready_qualified += 1
                 selected = amap(amap(evaluated.get("execution_support")).get("selected"))
                 plan_id = stable_plan_snapshot_id(
                     generation_id=generation_id,
@@ -685,6 +793,7 @@ def run_cycle(
                             "entry_reference": feed.get("entry_reference"),
                             "invalid_below": feed.get("invalid_below"),
                             "tp1": feed.get("tp1"),
+                            "trigger_source": feed.get("trigger_source"),
                             "blockers": [],
                         }
                         break
@@ -791,6 +900,16 @@ def run_cycle(
         "discovery_symbol_count": len(observations),
         "live_universe_count": len(universe),
         "max_symbols": int(max_symbols),
+        "mtf_entry_bridge": {
+            "model": MTF_BRIDGE.MODEL,
+            "schema_version": MTF_BRIDGE.SCHEMA_VERSION,
+            "state_path": str(mtf_state_path),
+            "active_entry_candidate_count": len(mtf_candidates),
+            "universe_added_count": mtf_universe_added,
+            "trigger_requalified_count": mtf_trigger_requalified,
+            "ready_qualified_count": mtf_ready_qualified,
+            "authority": "TRIGGER_REQUALIFICATION_ONLY",
+        },
         "stage_counts": dict(sorted(stage_counts.items())),
         "fresh_ready_feed_count": len(feed_rows),
         "stale_qualified_not_frozen_count": stale_qualified,
@@ -806,6 +925,14 @@ def run_cycle(
             "v3335_canonical_ready_used_for_v4_qualification": False,
             "v3335_blocker_used_for_v4_qualification": False,
             "v3335_used_as_symbol_discovery_only": True,
+            "mtf_entry_candidate_used_as_bounded_symbol_discovery": True,
+            "mtf_bridge_can_change_trigger_confirmation_only": True,
+            "mtf_bridge_can_bypass_room": False,
+            "mtf_bridge_can_bypass_support": False,
+            "mtf_bridge_can_bypass_risk": False,
+            "mtf_bridge_can_bypass_smc": False,
+            "mtf_bridge_can_bypass_anti_chase": False,
+            "mtf_bridge_can_bypass_persistent_acceptance": False,
             "v4_generation_rearm_enabled": True,
             "v4_forward_freeze_enabled": True,
             "canonical_ready_changed": False,
@@ -835,6 +962,11 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print(f"CUTOVER_AT={status.get('cutover_at')}")
     print(f"DISCOVERY_SOURCE_POLICY={DISCOVERY_SOURCE_POLICY}")
     print(f"LIVE_UNIVERSE_COUNT={status.get('live_universe_count', 0)}")
+    mtf_bridge = amap(status.get("mtf_entry_bridge"))
+    print(f"MTF_ENTRY_CANDIDATE_COUNT={mtf_bridge.get('active_entry_candidate_count', 0)}")
+    print(f"MTF_UNIVERSE_ADDED_COUNT={mtf_bridge.get('universe_added_count', 0)}")
+    print(f"MTF_TRIGGER_REQUALIFIED_COUNT={mtf_bridge.get('trigger_requalified_count', 0)}")
+    print(f"MTF_READY_QUALIFIED_COUNT={mtf_bridge.get('ready_qualified_count', 0)}")
     print("STAGE_COUNTS=" + json.dumps(status.get("stage_counts") or {}, sort_keys=True))
     print(f"FRESH_READY_FEED_COUNT={status.get('fresh_ready_feed_count', 0)}")
     print(f"FROZEN_CREATED_COUNT={freeze.get('frozen_created_count', 0)}")
