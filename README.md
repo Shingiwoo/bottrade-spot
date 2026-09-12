@@ -370,3 +370,8 @@ Spot V4 MTF observability now follows `DETEKSI AWAL -> PEMANTAUAN -> canonical S
 ## MTF Lifecycle V2 state metadata persistence fix
 
 V2 explicit model/schema metadata is now preserved by the shared atomic JSON writer; V1 defaults remain unchanged when metadata is absent. No Telegram routing, READY authority, risk, room, strategy, or live-order behavior changes.
+
+## MTF Lifecycle V2 bootstrap no-backfill correction
+
+Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
+
