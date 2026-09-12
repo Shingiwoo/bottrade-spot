@@ -543,3 +543,24 @@ V2 explicit model/schema metadata is now preserved by the shared atomic JSON wri
 
 Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
 
+## P2/P3 deterministic ownership and native causal provenance — 2026-09-12
+
+The next-generation shadow funnel uses the following fail-closed ownership boundary:
+
+```text
+Strategy Matrix Shadow V1
+        -> frozen promotion registry
+        -> Strategy Arbitrator V2
+             compatible promotable overlap -> one deterministic owner
+             unknown/incompatible/unranked -> fail closed
+        -> activation-watermarked owner registration
+        -> native closed 15M CHoCH
+        -> native closed 15M BOS after CHoCH
+        -> native 5M refinement at/after BOS
+        -> immutable research provenance
+        -> P3 Causal Provenance Gate V1 contract (V1.1 compatibility)
+        -> existing P4 shadow intake / timing / planner
+```
+
+Ownership and provenance are research-plane semantics only. The registry is not expanded by this repair, outcome data cannot influence arbitration, pre-registration structure cannot be backfilled, and no stage in this path creates canonical READY or exchange-order permission. Existing P4 acceptance thresholds, watermarks and cohorts remain unchanged.
+

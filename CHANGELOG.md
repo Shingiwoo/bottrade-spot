@@ -554,3 +554,15 @@ V2 explicit model/schema metadata is now preserved by the shared atomic JSON wri
 
 Bootstrap-baseline setups no longer emit the same or lower lifecycle stage after bootstrap completes. They become Telegram-eligible only after a genuinely higher post-cutover stage appears. This fixes baseline leakage observed during root bootstrap validation. Routing remains on existing topics only; SIAP ENTRY remains canonical READY only. No strategy, READY, risk, room, or live-order mutation.
 
+## P2/P3 deterministic ownership + native forward provenance repair — 2026-09-12
+
+- Added Strategy Matrix Arbitrator V2 with explicit continuation-family compatibility and static outcome-blind owner precedence.
+- Kept the promotion registry frozen; Pullback validation cells are not promoted to manufacture throughput.
+- Added forward-only owner-bound native provenance registration and immutable research signal freezing.
+- Required closed 15M CHoCH -> closed 15M BOS -> native 5M refinement after activation/registration; historical backfill remains forbidden.
+- Added P3 V1.1 compatibility while retaining the externally visible `SPOT_V4_CAUSAL_PROVENANCE_GATE_V1` contract for P4.
+- Preserved `READY_ALLOWED=false`, `EXECUTION_EFFECT=NONE`, no PAPER/Telegram mutation, and LIVE hard block.
+- CI also repairs two legacy dynamic-import tests so their `@dataclass` modules are registered in `sys.modules` before execution; product behavior is unchanged.
+- Full-suite acceptance is differential against a normalized current `main` test harness: the repair must introduce zero new failures while unrelated baseline drift is handled separately.
+- Deployment status at source commit: not yet promoted to runtime; controlled deployment requires exact merged SHA, parity and receipt.
+
