@@ -1,0 +1,32 @@
+[Unit]
+Description=Spot V4 Forward Latency Fast-Path V1 (research only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1/runner.py --root /home/coin_screener_v4_0_0_rc1_1 --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+TimeoutStartSec=300
+
+# Research-only fast path. Existing 5-minute schedules remain fallback owners.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
