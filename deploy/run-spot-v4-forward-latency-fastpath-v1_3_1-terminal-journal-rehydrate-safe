@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+STATE_ROOT="/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1"
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-spot-v4-forward-latency-fastpath-v1_3_1-terminal-journal-rehydrate"
+TIMER_WAS_ENABLED="NO"
+PRE_TERMINAL=""
+PRE_TEST=""
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then TIMER_WAS_ENABLED="YES"; fi
+
+restore_timer(){
+  if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+    systemctl enable --now "$TIMER" >/dev/null 2>&1 || true
+  fi
+}
+
+rollback_runtime(){
+  local rc=$1
+  if [[ "$rc" -ne 0 ]]; then
+    if [[ -n "$PRE_TERMINAL" && -f "$PRE_TERMINAL" ]]; then
+      install -m 0755 "$PRE_TERMINAL" "$STATE_ROOT/terminal-consumed-v1.py" || true
+    fi
+    if [[ -n "$PRE_TEST" && -f "$PRE_TEST" ]]; then
+      install -m 0755 "$PRE_TEST" "$STATE_ROOT/terminal-consumed-v1.selftest" || true
+    fi
+  fi
+  restore_timer
+}
+
+finish(){
+  rc=$?
+  trap - EXIT
+  rollback_runtime "$rc"
+  if [[ "$rc" -eq 0 ]]; then
+    echo "SAFE_WRAPPER_ROLLBACK=NOT_REQUIRED"
+  else
+    echo "SAFE_WRAPPER_ROLLBACK=ATTEMPTED"
+  fi
+  exit "$rc"
+}
+trap finish EXIT
+
+[[ "$(id -u)" -eq 0 ]] || { echo "ROOT_REQUIRED" >&2; exit 77; }
+[[ -f "$CORE" ]] || { echo "CORE_INSTALLER_MISSING=$CORE" >&2; exit 2; }
+
+TMP="$(mktemp -d /tmp/spot-v4-fastpath-v131-safe.XXXXXX)"
+PRE_TERMINAL="$TMP/terminal-consumed-v1.py"
+PRE_TEST="$TMP/terminal-consumed-v1.selftest"
+cp -a "$STATE_ROOT/terminal-consumed-v1.py" "$PRE_TERMINAL"
+cp -a "$STATE_ROOT/terminal-consumed-v1.selftest" "$PRE_TEST" 2>/dev/null || : > "$PRE_TEST"
+
+bash "$CORE" "$@"
