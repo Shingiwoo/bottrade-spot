@@ -459,3 +459,19 @@ The existing V1.2 coordinator runner, immutable activation watermark `2026-09-12
 Natural V1.2 evidence before this repair: `IDUSDT / DET-f2f188f9ab0d8d2439af80c2` published with `158.510314s` discovery→scheduler lag, registered canonically, and completed P2/Owner/P3 using the protected-regular-safe shared lock path. The retry-state defect was isolated to `IOTXUSDT / DET-97ee7d027d493bbcf6d47fa6`, whose canonical Early index had already frozen `STALE_SUPPRESSED` but which reappeared when scheduler `observed_at` changed.
 
 Safety: `HISTORICAL_BACKFILL=NO`, `SELECTION_USES_OUTCOME=NO`, `PROMOTION_REGISTRY_MUTATION=NO`, `P3_CAUSAL_RULE_CHANGE=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `EXECUTION_EFFECT=NONE`.
+
+
+## 2026-09-13 — Post-Terminal Incremental Owner MTF Bridge V1
+
+```text
+STATUS                = HOLD / NOT PROMOTED
+BASE_SHA              = f3ba5a8456bb
+ACTIVE_RUNTIME        = /home/coin_screener_v4_0_0_rc1_1
+ACTIVE_OWNER_MODE     = FULL_SELECTED_UNIVERSE
+CHANGE_DOMAIN         = PAPER OWNER / GENERATION REARM PARITY
+DIRECT_MTF_TO_READY   = NO
+GLOBAL_ROOM_CHANGE    = NO
+LIVE_ORDER_CHANGE     = NO
+```
+
+The source repair makes the active incremental PAPER owner consume the same bounded MTF ENTRY_CANDIDATE trigger/target-aware geometry requalification already used by the legacy rearm owner before `SPOT_V4_GENERATION_REARM_V2`. Deployment has not yet been promoted; the frozen runtime remains unchanged until exact-SHA deployment and receipt verification.

@@ -418,3 +418,8 @@ The existing V1.2 coordinator runner, immutable activation watermark `2026-09-12
 Natural V1.2 evidence before this repair: `IDUSDT / DET-f2f188f9ab0d8d2439af80c2` published with `158.510314s` discovery→scheduler lag, registered canonically, and completed P2/Owner/P3 using the protected-regular-safe shared lock path. The retry-state defect was isolated to `IOTXUSDT / DET-97ee7d027d493bbcf6d47fa6`, whose canonical Early index had already frozen `STALE_SUPPRESSED` but which reappeared when scheduler `observed_at` changed.
 
 Safety: `HISTORICAL_BACKFILL=NO`, `SELECTION_USES_OUTCOME=NO`, `PROMOTION_REGISTRY_MUTATION=NO`, `P3_CAUSAL_RULE_CHANGE=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `EXECUTION_EFFECT=NONE`.
+
+
+## Incremental PAPER Owner MTF Requalification Parity Repair — 2026-09-13
+
+**Status: HOLD / NOT PROMOTED.** The active RC1.1 `FULL_SELECTED_UNIVERSE` incremental PAPER owner was found to bypass the already-deployed `SPOT_V4_MTF_ENTRY_REQUALIFICATION_BRIDGE_V1`. Fresh generations therefore could be evaluated without the same causal trigger/target-aware geometry requalification used by the legacy rearm owner. The source repair applies the existing bridge before `SPOT_V4_GENERATION_REARM_V2`; support maturity, structural risk/SL, SMC, freshness, CVD and anti-chase remain final gates. No direct MTF-to-READY authority and no live-order capability are added. See `docs/SPOT_V4_POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1.md`.

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import importlib.util
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 import sys
 
 import pytest
 
+from screener_v33.spot_v4 import generation_rearm_v2 as rearm
 from screener_v33.spot_v4 import incremental_generation_paper_owner_runtime_v1 as runtime
 
 
@@ -208,3 +210,148 @@ def test_d4c_sources_do_not_change_output_policy_or_live_order_contract():
         "DEFAULT_ACCEPTANCE_WINDOW_MINUTES =",
     ):
         assert forbidden not in combined
+
+
+def test_lsk_post_terminal_fresh_generation_can_use_mtf_bridge_without_reusing_old_stop():
+    """Golden regression: terminal G1 must not poison a causally fresh LSK generation."""
+    terminal_at = datetime(2026, 9, 10, 9, 24, tzinfo=UTC)
+    candidate_at = terminal_at + timedelta(hours=3)
+    accepted_at = candidate_at + timedelta(minutes=10)
+    candidate = {
+        "symbol": "LSKUSDT",
+        "setup_id": "LSK-POST-TERMINAL-G2",
+        "candidate_at": candidate_at.isoformat(),
+        "stage": "W3_ENTRY_CANDIDATE",
+        "phase": "ENTRY_CANDIDATE",
+    }
+    entry = 0.1248
+    invalid = 0.123552  # fresh 1% structural stop; not G1's 0.1085548
+    evaluated = {
+        "symbol": "LSKUSDT",
+        "trigger_at": accepted_at.isoformat(),
+        "trigger_valid": False,
+        "strategy_ready_executable_shadow": False,
+        "entry_reference": entry,
+        "execution_support": {
+            "selected": {
+                "invalid_below": invalid,
+                "within_mode_risk_cap": True,
+                "source": "FRESH_15M_HIGHER_LOW",
+            }
+        },
+        "research_plan": {
+            "state": "COUNTERFACTUAL_NOT_READY",
+            "failures": ["ROOM_NOT_OPEN"],
+            "entry_reference": entry,
+            "invalid_below": invalid,
+            "tp1": 0.129792,
+            "room_state": "BLOCK",
+        },
+        "support_resistance": {
+            "room_state": "BLOCK",
+            "room_gate_pass": False,
+            "nearest_resistance_room_pct": 3.0,
+            "minimum_room_pct": 4.0,
+        },
+        "target_intelligence_v2_features": {
+            "support_resistance": {
+                "room_state": "BLOCK",
+                "room_gate_pass": False,
+                "nearest_resistance_room_pct": 3.0,
+                "inside_active_resistance": False,
+            }
+        },
+    }
+    bridged, provenance = runtime.requalify_owner_evaluation(
+        evaluated,
+        candidate,
+        {"accepted_at": accepted_at.isoformat()},
+    )
+    assert provenance is not None
+    assert provenance["trigger_override_applied"] is True
+    assert bridged["strategy_ready_executable_shadow"] is True
+    assert bridged["research_plan"]["invalid_below"] == invalid
+    assert bridged["research_plan"]["invalid_below"] != 0.1085548
+    assert bridged["mtf_target_aware_entry_geometry"]["pass"] is True
+    assert bridged["support_resistance"]["nearest_resistance_room_pct_actual"] == 3.0
+
+    prior = {
+        "generation_id": "LSK-G1",
+        "state": "INVALIDATED",
+        "observed_at": terminal_at.isoformat(),
+        "blockers": ["STOP_FIRST"],
+    }
+    current = {
+        "generation_id": "LSK-G2",
+        "evaluated_at": accepted_at.isoformat(),
+        "trigger_at": accepted_at.isoformat(),
+        "fresh_structure": True,
+        "higher_low": True,
+        "ema13_hold_15m": 4,
+        "fresh_continuation_trigger": True,
+        "opposing_volume_contracting": True,
+        "room_recomputed": True,
+        "room_generation_id": "LSK-G2",
+        "room_evidence_at": accepted_at.isoformat(),
+        "room_valid": True,
+        "room_pct": bridged["support_resistance"]["nearest_resistance_room_pct"],
+        "trigger_valid": bridged["trigger_valid"],
+        "support_valid": True,
+        "support_mature": True,
+        "risk_valid": True,
+        "stop_safety_valid": True,
+        "smc_valid": True,
+        "market_guard_valid": True,
+        "data_fresh": True,
+        "chase_valid": True,
+        "late_chase": False,
+    }
+    decision = rearm.evaluate_fresh_generation_rearm(prior, current)
+    assert decision.qualified is True
+    assert decision.state == rearm.V4_READY_CANDIDATE_SHADOW
+    assert decision.prior_generation_id == "LSK-G1"
+    assert decision.current_generation_id == "LSK-G2"
+
+
+def test_incremental_owner_mtf_bridge_preserves_non_room_safety_failure():
+    now = datetime(2026, 9, 13, 6, 0, tzinfo=UTC)
+    candidate = {
+        "symbol": "LSKUSDT",
+        "setup_id": "LSK-G3",
+        "candidate_at": (now - timedelta(minutes=5)).isoformat(),
+        "stage": "W3_ENTRY_CANDIDATE",
+        "phase": "ENTRY_CANDIDATE",
+    }
+    evaluated = {
+        "symbol": "LSKUSDT",
+        "trigger_at": now.isoformat(),
+        "trigger_valid": False,
+        "strategy_ready_executable_shadow": False,
+        "entry_reference": 0.20,
+        "execution_support": {"selected": {"invalid_below": 0.198, "within_mode_risk_cap": True}},
+        "research_plan": {
+            "state": "COUNTERFACTUAL_NOT_READY",
+            "failures": ["ROOM_NOT_OPEN", "SMC_DIRECTION_NOT_CONFIRMED"],
+            "entry_reference": 0.20,
+            "invalid_below": 0.198,
+            "tp1": 0.208,
+            "room_state": "BLOCK",
+        },
+        "support_resistance": {"room_state": "BLOCK", "nearest_resistance_room_pct": 3.0},
+        "target_intelligence_v2_features": {
+            "support_resistance": {
+                "room_state": "BLOCK",
+                "nearest_resistance_room_pct": 3.0,
+                "inside_active_resistance": False,
+            }
+        },
+    }
+    bridged, provenance = runtime.requalify_owner_evaluation(
+        evaluated,
+        candidate,
+        {"accepted_at": now.isoformat()},
+    )
+    assert provenance is not None
+    assert bridged["trigger_valid"] is True
+    assert bridged["research_plan"]["failures"] == ["SMC_DIRECTION_NOT_CONFIRMED"]
+    assert bridged["strategy_ready_executable_shadow"] is False
