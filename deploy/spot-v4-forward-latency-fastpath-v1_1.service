@@ -3,6 +3,7 @@ Description=Spot V4 Forward Latency Fast-Path V1.1 (systemd-owned research chain
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/runner.py
+ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/terminal-consumed-v1.py
 ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/ACTIVATION_WATERMARK
 ConditionFileIsExecutable=/usr/local/sbin/sentinelx-botctl
 
@@ -15,6 +16,11 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
 ExecStartPre=/usr/bin/test -x /usr/local/sbin/sentinelx-botctl
 ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/runner.py --root /home/coin_screener_v4_0_0_rc1_1 --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1 --botctl /usr/local/sbin/sentinelx-botctl
+# BF-inspired idempotent terminal reconciliation. This second oneshot command only
+# updates Fast-Path research state after the canonical chain; it has no owner or
+# trading authority. Deterministic Early suppressions stop retrying, while
+# REGISTRATION_ERROR/unknown states remain retryable.
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1/terminal-consumed-v1.py --root /home/coin_screener_v4_0_0_rc1_1 --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_forward_latency_fastpath_v1_1
 TimeoutStartSec=360s
 
 # V1.1 intentionally shares host /tmp so flock(2) coordinates with the existing

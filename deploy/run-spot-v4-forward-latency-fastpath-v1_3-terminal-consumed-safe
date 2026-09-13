@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
+STATE_ROOT="$RUNTIME/research/spot_v4_forward_latency_fastpath_v1_1"
+SERVICE="spot-v4-forward-latency-fastpath-v1_1.service"
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-spot-v4-forward-latency-fastpath-v1_3-terminal-consumed"
+ROLLBACK="$(mktemp -d /tmp/spot-v4-fastpath-v13-safe.XXXXXX)"
+TIMER_WAS_ENABLED="NO"
+TERMINAL_EXISTED="NO"
+TERMINAL_TEST_EXISTED="NO"
+
+cleanup() { rm -rf "$ROLLBACK"; }
+
+[[ "$(id -u)" -eq 0 ]] || { echo "ROOT_REQUIRED" >&2; cleanup; exit 77; }
+[[ -x "$CORE" || -f "$CORE" ]] || { echo "CORE_INSTALLER_MISSING=$CORE" >&2; cleanup; exit 2; }
+[[ -f "/etc/systemd/system/$SERVICE" ]] || { echo "SERVICE_UNIT_MISSING" >&2; cleanup; exit 2; }
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then
+  TIMER_WAS_ENABLED="YES"
+fi
+cp -a "/etc/systemd/system/$SERVICE" "$ROLLBACK/$SERVICE"
+if [[ -f "$STATE_ROOT/terminal-consumed-v1.py" ]]; then
+  TERMINAL_EXISTED="YES"
+  cp -a "$STATE_ROOT/terminal-consumed-v1.py" "$ROLLBACK/terminal-consumed-v1.py"
+fi
+if [[ -f "$STATE_ROOT/terminal-consumed-v1.selftest" ]]; then
+  TERMINAL_TEST_EXISTED="YES"
+  cp -a "$STATE_ROOT/terminal-consumed-v1.selftest" "$ROLLBACK/terminal-consumed-v1.selftest"
+fi
+
+set +e
+bash "$CORE" "$@"
+rc=$?
+set -e
+
+if [[ "$rc" -ne 0 ]]; then
+  echo "SAFE_WRAPPER_ROLLBACK=START"
+  systemctl stop "$TIMER" >/dev/null 2>&1 || true
+  cp -a "$ROLLBACK/$SERVICE" "/etc/systemd/system/$SERVICE"
+  if [[ "$TERMINAL_EXISTED" == "YES" ]]; then
+    cp -a "$ROLLBACK/terminal-consumed-v1.py" "$STATE_ROOT/terminal-consumed-v1.py"
+  else
+    rm -f "$STATE_ROOT/terminal-consumed-v1.py"
+  fi
+  if [[ "$TERMINAL_TEST_EXISTED" == "YES" ]]; then
+    cp -a "$ROLLBACK/terminal-consumed-v1.selftest" "$STATE_ROOT/terminal-consumed-v1.selftest"
+  else
+    rm -f "$STATE_ROOT/terminal-consumed-v1.selftest"
+  fi
+  systemctl daemon-reload || true
+  if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+    systemctl enable --now "$TIMER" >/dev/null 2>&1 || true
+  fi
+  echo "SAFE_WRAPPER_ROLLBACK=COMPLETE"
+  cleanup
+  exit "$rc"
+fi
+
+if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+  systemctl enable --now "$TIMER" >/dev/null 2>&1 || true
+fi
+cleanup
+echo "SAFE_WRAPPER_ROLLBACK=NOT_REQUIRED"
+exit 0

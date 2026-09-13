@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TASK="SPOT-V4-FORWARD-LATENCY-FASTPATH-V1_3-TERMINAL-CONSUMED"
+REPO="git@github.com:Shingiwoo/bottrade-spot.git"
+RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
+STATE_ROOT="$RUNTIME/research/spot_v4_forward_latency_fastpath_v1_1"
+DEPLOY_ROOT="/mnt/spot/research/deployments"
+DEPLOY_SHA="${1:-${SPOT_V4_FASTPATH_V13_DEPLOY_SHA:-}}"
+PY="$RUNTIME/.venv/bin/python"
+SERVICE="spot-v4-forward-latency-fastpath-v1_1.service"
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DEPLOY_DIR="$DEPLOY_ROOT/${TASK}-${STAMP}"
+RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
+WORK="$(mktemp -d /tmp/spot-v4-fastpath-v13.XXXXXX)"
+REPO_DIR="$WORK/repo"
+BACKUP_DIR="$DEPLOY_DIR/backup"
+STATUS="BLOCKED"
+TIMER_WAS_ENABLED="NO"
+TIMER_RESTORED="NO"
+CONTROLLED_CYCLE="NOT_RUN"
+TERMINAL_RECONCILIATION="NOT_RUN"
+
+cleanup() { rm -rf "$WORK"; }
+finish() {
+  rc=$?
+  trap - EXIT
+  mkdir -p "$DEPLOY_DIR"
+  {
+    echo "======================================================================"
+    echo "$TASK"
+    echo "======================================================================"
+    echo "FINAL_STATUS=$STATUS"
+    echo "DEPLOY_SHA=${DEPLOY_SHA:-}"
+    echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+    echo "TERMINAL_RECONCILIATION=$TERMINAL_RECONCILIATION"
+    echo "TIMER_RESTORED=$TIMER_RESTORED"
+    echo "HISTORICAL_BACKFILL=NO"
+    echo "PROMOTION_REGISTRY_MUTATION=NO"
+    echo "P3_CAUSAL_RULE_CHANGE=NO"
+    echo "READY_MUTATION=NO"
+    echo "PAPER_EXECUTION_MUTATION=NO"
+    echo "TELEGRAM_MUTATION=NO"
+    echo "LIVE_ORDER_CHANGE=NO"
+    echo "RC=$rc"
+    echo "RECEIPT=$RECEIPT"
+    echo "======================================================================"
+  } >> "$RECEIPT" 2>/dev/null || true
+  cleanup
+  exit "$rc"
+}
+trap finish EXIT
+
+die() { echo "ERROR=$*" >&2; STATUS="BLOCKED"; exit 1; }
+
+[[ "$(id -u)" -eq 0 ]] || die "ROOT_REQUIRED"
+[[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || die "EXACT_40_CHAR_DEPLOY_SHA_REQUIRED"
+[[ -x "$PY" ]] || die "RUNTIME_PYTHON_NOT_FOUND"
+[[ -d "$STATE_ROOT" ]] || die "FASTPATH_STATE_ROOT_MISSING"
+[[ -s "$STATE_ROOT/ACTIVATION_WATERMARK" ]] || die "ACTIVATION_WATERMARK_MISSING"
+[[ -f "$STATE_ROOT/runner.py" ]] || die "CURRENT_RUNNER_MISSING"
+[[ -f "/etc/systemd/system/$SERVICE" ]] || die "CURRENT_SERVICE_UNIT_MISSING"
+[[ -f "/etc/systemd/system/$TIMER" ]] || die "CURRENT_TIMER_UNIT_MISSING"
+
+mkdir -p "$DEPLOY_DIR" "$BACKUP_DIR"
+exec > >(tee "$DEPLOY_DIR/execution.log") 2>&1
+
+WATERMARK_BEFORE="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "INVALID_ACTIVATION_WATERMARK"
+CRON_BEFORE="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+TIMER_UNIT_BEFORE="$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')"
+SERVICE_UNIT_BEFORE="$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')"
+RUNNER_BEFORE="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+
+echo "DEPLOY_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK_BEFORE=$WATERMARK_BEFORE"
+echo "RUNNER_SHA256_BEFORE=$RUNNER_BEFORE"
+
+git clone --quiet --no-checkout "$REPO" "$REPO_DIR"
+git -C "$REPO_DIR" fetch --quiet --depth=1 origin "$DEPLOY_SHA"
+git -C "$REPO_DIR" checkout --quiet --detach "$DEPLOY_SHA"
+[[ "$(git -C "$REPO_DIR" rev-parse HEAD)" == "$DEPLOY_SHA" ]] || die "CHECKOUT_SHA_MISMATCH"
+
+RUNNER_SRC="$REPO_DIR/deploy/spot-v4-forward-latency-fastpath-v1_1"
+TERMINAL_SRC="$REPO_DIR/deploy/spot-v4-forward-latency-terminal-consumed-v1.py"
+TERMINAL_TEST="$REPO_DIR/deploy/spot-v4-forward-latency-terminal-consumed-v1.selftest"
+SERVICE_SRC="$REPO_DIR/deploy/$SERVICE"
+TIMER_SRC="$REPO_DIR/deploy/$TIMER"
+for p in "$RUNNER_SRC" "$TERMINAL_SRC" "$TERMINAL_TEST" "$SERVICE_SRC" "$TIMER_SRC"; do
+  [[ -f "$p" ]] || die "SOURCE_FILE_MISSING:$p"
+done
+
+echo "===== SOURCE VALIDATION ====="
+"$PY" -m py_compile "$RUNNER_SRC" "$TERMINAL_SRC" "$TERMINAL_TEST"
+"$PY" "$TERMINAL_TEST"
+RUNNER_SOURCE_SHA256="$(sha256sum "$RUNNER_SRC" | awk '{print $1}')"
+TERMINAL_SOURCE_SHA256="$(sha256sum "$TERMINAL_SRC" | awk '{print $1}')"
+TERMINAL_SELFTEST_SHA256="$(sha256sum "$TERMINAL_TEST" | awk '{print $1}')"
+SERVICE_SOURCE_SHA256="$(sha256sum "$SERVICE_SRC" | awk '{print $1}')"
+[[ "$RUNNER_SOURCE_SHA256" == "$RUNNER_BEFORE" ]] || die "PREEXISTING_RUNNER_NOT_EXACT_GIT_SOURCE"
+grep -q 'STALE_SUPPRESSED' "$TERMINAL_SRC" || die "STALE_TERMINAL_RULE_MISSING"
+grep -q 'BOOTSTRAP_SUPPRESSED' "$TERMINAL_SRC" || die "BOOTSTRAP_TERMINAL_RULE_MISSING"
+grep -q 'REGISTRATION_ERROR' "$TERMINAL_SRC" || die "RETRYABLE_REGISTRATION_ERROR_RULE_MISSING"
+grep -q 'terminal-consumed-v1.py' "$SERVICE_SRC" || die "SERVICE_TERMINAL_RECONCILER_MISSING"
+[[ "$(grep -c '^ExecStart=' "$SERVICE_SRC")" -eq 2 ]] || die "SERVICE_MUST_HAVE_TWO_ONESHOT_EXECSTARTS"
+echo "RUNNER_SOURCE_SHA256=$RUNNER_SOURCE_SHA256"
+echo "TERMINAL_SOURCE_SHA256=$TERMINAL_SOURCE_SHA256"
+echo "TERMINAL_SELFTEST_SHA256=$TERMINAL_SELFTEST_SHA256"
+echo "SERVICE_SOURCE_SHA256=$SERVICE_SOURCE_SHA256"
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then TIMER_WAS_ENABLED="YES"; fi
+systemctl stop "$TIMER"
+for _ in $(seq 1 30); do
+  [[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] && break
+  sleep 1
+done
+[[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] || die "SERVICE_STILL_ACTIVATING"
+
+cp -a "/etc/systemd/system/$SERVICE" "$BACKUP_DIR/$SERVICE.pre-${STAMP}"
+cp -a "$STATE_ROOT/terminal-consumed-v1.py" "$BACKUP_DIR/terminal-consumed-v1.py.pre-${STAMP}" 2>/dev/null || true
+cp -a "$STATE_ROOT/terminal-consumed-v1.selftest" "$BACKUP_DIR/terminal-consumed-v1.selftest.pre-${STAMP}" 2>/dev/null || true
+cp -a "$STATE_ROOT/state.json" "$BACKUP_DIR/state.json.pre-${STAMP}" 2>/dev/null || true
+
+install -m 0755 "$TERMINAL_SRC" "$STATE_ROOT/terminal-consumed-v1.py"
+install -m 0755 "$TERMINAL_TEST" "$STATE_ROOT/terminal-consumed-v1.selftest"
+install -m 0644 "$SERVICE_SRC" "/etc/systemd/system/$SERVICE"
+
+TERMINAL_RUNTIME_SHA256="$(sha256sum "$STATE_ROOT/terminal-consumed-v1.py" | awk '{print $1}')"
+TERMINAL_RUNTIME_TEST_SHA256="$(sha256sum "$STATE_ROOT/terminal-consumed-v1.selftest" | awk '{print $1}')"
+SERVICE_RUNTIME_SHA256="$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')"
+RUNNER_AFTER_INSTALL="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+[[ "$TERMINAL_SOURCE_SHA256" == "$TERMINAL_RUNTIME_SHA256" ]] || die "TERMINAL_SOURCE_RUNTIME_PARITY_MISMATCH"
+[[ "$TERMINAL_SELFTEST_SHA256" == "$TERMINAL_RUNTIME_TEST_SHA256" ]] || die "TERMINAL_SELFTEST_PARITY_MISMATCH"
+[[ "$SERVICE_SOURCE_SHA256" == "$SERVICE_RUNTIME_SHA256" ]] || die "SERVICE_SOURCE_RUNTIME_PARITY_MISMATCH"
+[[ "$RUNNER_BEFORE" == "$RUNNER_AFTER_INSTALL" ]] || die "RUNNER_CHANGED_BY_V13"
+[[ "$TIMER_UNIT_BEFORE" == "$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')" ]] || die "TIMER_UNIT_CHANGED"
+WATERMARK_AFTER_INSTALL="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" == "$WATERMARK_AFTER_INSTALL" ]] || die "ACTIVATION_WATERMARK_CHANGED"
+
+systemctl daemon-reload
+VERIFY_LOG="$DEPLOY_DIR/systemd-verify.txt"
+if ! systemd-analyze verify "/etc/systemd/system/$SERVICE" "/etc/systemd/system/$TIMER" >"$VERIFY_LOG" 2>&1; then
+  cat "$VERIFY_LOG"
+  die "SYSTEMD_VERIFY_FAILED"
+fi
+if grep -Eq 'Unknown key|Failed to parse|Executable .* not found' "$VERIFY_LOG"; then
+  cat "$VERIFY_LOG"
+  die "SYSTEMD_VERIFY_WARNING_FATAL"
+fi
+echo "SYSTEMD_VERIFY=PASS"
+
+echo "===== CONTROLLED SERVICE CYCLE ====="
+systemctl start "$SERVICE"
+[[ "$(systemctl show "$SERVICE" -p Result --value)" == "success" ]] || die "CONTROLLED_SERVICE_RESULT_NOT_SUCCESS"
+"$PY" - "$STATE_ROOT/latest.json" "$STATE_ROOT/terminal_consumed_latest.json" "$STATE_ROOT/state.json" "$WATERMARK_BEFORE" <<'PY'
+import json,sys
+from pathlib import Path
+fast_p,term_p,state_p=map(Path,sys.argv[1:4]); wm=sys.argv[4]
+fast=json.loads(fast_p.read_text())
+term=json.loads(term_p.read_text())
+state=json.loads(state_p.read_text())
+assert fast["model"] == "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1"
+assert fast["forward_not_before"] == wm
+assert fast["historical_backfill"] is False
+assert fast["execution_effect"] == "NONE"
+assert not str(fast.get("state") or "").startswith("FAIL_"), fast.get("state")
+assert term["model"] == "SPOT_V4_FORWARD_LATENCY_TERMINAL_CONSUMED_V1"
+assert term["state"] == "PASS_TERMINAL_RECONCILIATION"
+assert term["historical_backfill"] is False
+assert term["selection_uses_outcome"] is False
+assert term["execution_effect"] == "NONE"
+for field in ("production_mutation","strategy_mutation","ready_mutation","paper_execution_mutation","telegram_mutation","live_order_change"):
+    assert term[field] is False, field
+for det,row in (state.get("terminal_consumed") or {}).items():
+    assert row.get("early_index_status") in {"BOOTSTRAP_SUPPRESSED","STALE_SUPPRESSED"}, (det,row)
+    assert row.get("retryable") is False, (det,row)
+print("CONTROLLED_CYCLE_STATE="+str(fast.get("state")))
+print("TERMINAL_RECONCILIATION_STATE="+str(term.get("state")))
+print("TERMINAL_CONSUMED_TOTAL="+str(term.get("terminal_consumed_total")))
+print("TERMINAL_NEWLY_CONSUMED="+str(term.get("newly_consumed_count")))
+print("RETRYABLE_PENDING_COUNT="+str(term.get("retryable_pending_count")))
+print("UNKNOWN_PENDING_COUNT="+str(term.get("unknown_pending_count")))
+print("CONTROLLED_CYCLE_SAFETY=PASS")
+PY
+CONTROLLED_CYCLE="PASS"
+TERMINAL_RECONCILIATION="PASS"
+
+if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+  systemctl enable --now "$TIMER" >/dev/null
+else
+  systemctl start "$TIMER"
+fi
+[[ "$(systemctl is-active "$TIMER")" == "active" ]] || die "TIMER_NOT_ACTIVE_AFTER_HOTFIX"
+TIMER_RESTORED="YES"
+
+CRON_AFTER="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+[[ "$CRON_BEFORE" == "$CRON_AFTER" ]] || die "ROOT_CRONTAB_CHANGED"
+WATERMARK_AFTER="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" == "$WATERMARK_AFTER" ]] || die "ACTIVATION_WATERMARK_CHANGED_POST_CYCLE"
+RUNNER_FINAL="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+[[ "$RUNNER_BEFORE" == "$RUNNER_FINAL" ]] || die "RUNNER_CHANGED_POST_CYCLE"
+
+LATEST_SHA256="$(sha256sum "$STATE_ROOT/latest.json" | awk '{print $1}')"
+TERMINAL_LATEST_SHA256="$(sha256sum "$STATE_ROOT/terminal_consumed_latest.json" | awk '{print $1}')"
+STATE_SHA256="$(sha256sum "$STATE_ROOT/state.json" | awk '{print $1}')"
+cat > "$DEPLOY_DIR/manifest.json" <<EOF
+{
+  "task": "$TASK",
+  "deploy_sha": "$DEPLOY_SHA",
+  "activation_watermark": "$WATERMARK_AFTER",
+  "runner_sha256_unchanged": "$RUNNER_FINAL",
+  "terminal_source_sha256": "$TERMINAL_SOURCE_SHA256",
+  "terminal_runtime_sha256": "$TERMINAL_RUNTIME_SHA256",
+  "terminal_selftest_sha256": "$TERMINAL_SELFTEST_SHA256",
+  "service_sha256_before": "$SERVICE_UNIT_BEFORE",
+  "service_sha256_after": "$SERVICE_RUNTIME_SHA256",
+  "timer_sha256_unchanged": "$TIMER_UNIT_BEFORE",
+  "controlled_cycle": "$CONTROLLED_CYCLE",
+  "terminal_reconciliation": "$TERMINAL_RECONCILIATION",
+  "latest_sha256": "$LATEST_SHA256",
+  "terminal_latest_sha256": "$TERMINAL_LATEST_SHA256",
+  "state_sha256": "$STATE_SHA256",
+  "timer_restored": "$TIMER_RESTORED",
+  "root_crontab_changed": false,
+  "historical_backfill": false,
+  "execution_effect": "NONE",
+  "live_order_change": false
+}
+EOF
+STATUS="PASS_CONTROLLED_DEPLOY"
+cat > "$RECEIPT" <<EOF
+$TASK
+DEPLOYED_AT_UTC=$STAMP
+DEPLOY_GIT_SHA=$DEPLOY_SHA
+ACTIVATION_WATERMARK=$WATERMARK_AFTER
+ACTIVATION_WATERMARK_CHANGED=NO
+RUNNER_SHA256=$RUNNER_FINAL
+RUNNER_CHANGED=NO
+TERMINAL_SOURCE_SHA256=$TERMINAL_SOURCE_SHA256
+TERMINAL_RUNTIME_SHA256=$TERMINAL_RUNTIME_SHA256
+TERMINAL_SOURCE_RUNTIME_PARITY=PASS
+TERMINAL_SELFTEST_SHA256=$TERMINAL_SELFTEST_SHA256
+SERVICE_SHA256_BEFORE=$SERVICE_UNIT_BEFORE
+SERVICE_SHA256_AFTER=$SERVICE_RUNTIME_SHA256
+TIMER_SHA256=$TIMER_UNIT_BEFORE
+TIMER_UNIT_CHANGED=NO
+SYSTEMD_VERIFY=PASS
+CONTROLLED_CYCLE=$CONTROLLED_CYCLE
+TERMINAL_RECONCILIATION=$TERMINAL_RECONCILIATION
+TIMER_RESTORED=$TIMER_RESTORED
+ROOT_CRONTAB_CHANGED=NO
+HISTORICAL_BACKFILL=NO
+SELECTION_USES_OUTCOME=NO
+PROMOTION_REGISTRY_MUTATION=NO
+P3_CAUSAL_RULE_CHANGE=NO
+READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+EXECUTION_EFFECT=NONE
+FINAL_STATUS=PASS_CONTROLLED_DEPLOY
+MANIFEST=$DEPLOY_DIR/manifest.json
+EOF
+chmod 0644 "$RECEIPT" "$DEPLOY_DIR/manifest.json"
+echo "FINAL_STATUS=$STATUS"
+echo "DEPLOY_GIT_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK=$WATERMARK_AFTER"
+echo "RUNNER_CHANGED=NO"
+echo "TERMINAL_RECONCILIATION=$TERMINAL_RECONCILIATION"
+echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+echo "RECEIPT=$RECEIPT"
