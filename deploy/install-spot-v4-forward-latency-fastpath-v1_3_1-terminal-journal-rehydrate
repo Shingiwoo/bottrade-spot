@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TASK="SPOT-V4-FORWARD-LATENCY-FASTPATH-V1_3_1-TERMINAL-JOURNAL-REHYDRATE"
+REPO="git@github.com:Shingiwoo/bottrade-spot.git"
+RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
+STATE_ROOT="$RUNTIME/research/spot_v4_forward_latency_fastpath_v1_1"
+DEPLOY_ROOT="/mnt/spot/research/deployments"
+DEPLOY_SHA="${1:-${SPOT_V4_FASTPATH_V131_DEPLOY_SHA:-}}"
+PY="$RUNTIME/.venv/bin/python"
+SERVICE="spot-v4-forward-latency-fastpath-v1_1.service"
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DEPLOY_DIR="$DEPLOY_ROOT/${TASK}-${STAMP}"
+RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
+WORK="$(mktemp -d /tmp/spot-v4-fastpath-v131.XXXXXX)"
+REPO_DIR="$WORK/repo"
+BACKUP_DIR="$DEPLOY_DIR/backup"
+STATUS="BLOCKED"
+TIMER_WAS_ENABLED="NO"
+TIMER_RESTORED="NO"
+CONTROLLED_CYCLE="NOT_RUN"
+JOURNAL_REHYDRATION="NOT_RUN"
+MUTATED="NO"
+
+cleanup(){ rm -rf "$WORK"; }
+finish(){
+  rc=$?
+  trap - EXIT
+  mkdir -p "$DEPLOY_DIR"
+  {
+    echo "======================================================================"
+    echo "$TASK"
+    echo "======================================================================"
+    echo "FINAL_STATUS=$STATUS"
+    echo "DEPLOY_SHA=${DEPLOY_SHA:-}"
+    echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+    echo "JOURNAL_REHYDRATION=$JOURNAL_REHYDRATION"
+    echo "TIMER_RESTORED=$TIMER_RESTORED"
+    echo "HISTORICAL_BACKFILL=NO"
+    echo "SELECTION_USES_OUTCOME=NO"
+    echo "PROMOTION_REGISTRY_MUTATION=NO"
+    echo "P3_CAUSAL_RULE_CHANGE=NO"
+    echo "READY_MUTATION=NO"
+    echo "PAPER_EXECUTION_MUTATION=NO"
+    echo "TELEGRAM_MUTATION=NO"
+    echo "LIVE_ORDER_CHANGE=NO"
+    echo "EXECUTION_EFFECT=NONE"
+    echo "RC=$rc"
+    echo "RECEIPT=$RECEIPT"
+    echo "======================================================================"
+  } >> "$RECEIPT" 2>/dev/null || true
+  cleanup
+  exit "$rc"
+}
+trap finish EXIT
+
+die(){ echo "ERROR=$*" >&2; STATUS="BLOCKED"; exit 1; }
+
+[[ "$(id -u)" -eq 0 ]] || die "ROOT_REQUIRED"
+[[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || die "EXACT_40_CHAR_DEPLOY_SHA_REQUIRED"
+[[ -x "$PY" ]] || die "RUNTIME_PYTHON_NOT_FOUND"
+[[ -d "$STATE_ROOT" ]] || die "FASTPATH_STATE_ROOT_MISSING"
+[[ -s "$STATE_ROOT/ACTIVATION_WATERMARK" ]] || die "ACTIVATION_WATERMARK_MISSING"
+[[ -f "$STATE_ROOT/runner.py" ]] || die "RUNNER_MISSING"
+[[ -f "$STATE_ROOT/terminal-consumed-v1.py" ]] || die "TERMINAL_RUNTIME_MISSING"
+[[ -f "/etc/systemd/system/$SERVICE" ]] || die "SERVICE_UNIT_MISSING"
+[[ -f "/etc/systemd/system/$TIMER" ]] || die "TIMER_UNIT_MISSING"
+
+mkdir -p "$DEPLOY_DIR" "$BACKUP_DIR"
+exec > >(tee "$DEPLOY_DIR/execution.log") 2>&1
+
+WATERMARK_BEFORE="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" == "2026-09-12T22:25:50Z" ]] || die "UNEXPECTED_ACTIVATION_WATERMARK:$WATERMARK_BEFORE"
+CRON_BEFORE="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+RUNNER_BEFORE="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+TERMINAL_BEFORE="$(sha256sum "$STATE_ROOT/terminal-consumed-v1.py" | awk '{print $1}')"
+SERVICE_BEFORE="$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')"
+TIMER_BEFORE="$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')"
+
+[[ "$RUNNER_BEFORE" == "920e85396cae643dc796bbb75122cd4c244492aa4f46c19c06961a6640dce1ff" ]] || die "UNEXPECTED_RUNNER_HASH:$RUNNER_BEFORE"
+[[ "$TERMINAL_BEFORE" == "a0c125db8b79c0e370fd47a61357c6640582dd81b2643fe7d71cfda772208f61" ]] || die "UNEXPECTED_V13_TERMINAL_HASH:$TERMINAL_BEFORE"
+[[ "$SERVICE_BEFORE" == "e9732cb226134fb82ed99d334c76835c9298adc7b0889f375f2c015f2ea95a6c" ]] || die "UNEXPECTED_SERVICE_HASH:$SERVICE_BEFORE"
+[[ "$TIMER_BEFORE" == "cfe8fbb955b8e7195cdd2c91b479ae0c12a94ddeda70abff7d615ba08d5efd48" ]] || die "UNEXPECTED_TIMER_HASH:$TIMER_BEFORE"
+
+echo "DEPLOY_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK_BEFORE=$WATERMARK_BEFORE"
+echo "RUNNER_SHA256_BEFORE=$RUNNER_BEFORE"
+echo "TERMINAL_SHA256_BEFORE=$TERMINAL_BEFORE"
+
+git clone --quiet --no-checkout "$REPO" "$REPO_DIR"
+git -C "$REPO_DIR" fetch --quiet --depth=1 origin "$DEPLOY_SHA"
+git -C "$REPO_DIR" checkout --quiet --detach "$DEPLOY_SHA"
+[[ "$(git -C "$REPO_DIR" rev-parse HEAD)" == "$DEPLOY_SHA" ]] || die "CHECKOUT_SHA_MISMATCH"
+
+SRC="$REPO_DIR/deploy/spot-v4-forward-latency-terminal-consumed-v1_0_1.py"
+TEST="$REPO_DIR/deploy/spot-v4-forward-latency-terminal-consumed-v1_0_1.selftest"
+[[ -f "$SRC" ]] || die "SOURCE_MISSING:$SRC"
+[[ -f "$TEST" ]] || die "SELFTEST_MISSING:$TEST"
+
+echo "===== SOURCE VALIDATION ====="
+"$PY" -m py_compile "$SRC" "$TEST"
+"$PY" "$TEST"
+grep -q 'JOURNAL_REHYDRATION=YES' < <("$PY" "$TEST") || die "JOURNAL_REHYDRATION_SELFTEST_MISSING"
+SOURCE_SHA256="$(sha256sum "$SRC" | awk '{print $1}')"
+SELFTEST_SHA256="$(sha256sum "$TEST" | awk '{print $1}')"
+echo "SOURCE_SHA256=$SOURCE_SHA256"
+echo "SELFTEST_SHA256=$SELFTEST_SHA256"
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then TIMER_WAS_ENABLED="YES"; fi
+systemctl stop "$TIMER"
+for _ in $(seq 1 60); do
+  [[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] && break
+  sleep 1
+done
+[[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] || die "SERVICE_STILL_ACTIVATING"
+
+cp -a "$STATE_ROOT/terminal-consumed-v1.py" "$BACKUP_DIR/terminal-consumed-v1.py.pre-${STAMP}"
+cp -a "$STATE_ROOT/terminal-consumed-v1.selftest" "$BACKUP_DIR/terminal-consumed-v1.selftest.pre-${STAMP}" 2>/dev/null || true
+cp -a "$STATE_ROOT/state.json" "$BACKUP_DIR/state.json.pre-${STAMP}" 2>/dev/null || true
+cp -a "$STATE_ROOT/terminal_consumed_latest.json" "$BACKUP_DIR/terminal_consumed_latest.json.pre-${STAMP}" 2>/dev/null || true
+cp -a "$STATE_ROOT/terminal_consumed.jsonl" "$BACKUP_DIR/terminal_consumed.jsonl.pre-${STAMP}" 2>/dev/null || true
+
+install -m 0755 "$SRC" "$STATE_ROOT/terminal-consumed-v1.py"
+install -m 0755 "$TEST" "$STATE_ROOT/terminal-consumed-v1.selftest"
+MUTATED="YES"
+
+RUNTIME_SHA256="$(sha256sum "$STATE_ROOT/terminal-consumed-v1.py" | awk '{print $1}')"
+RUNTIME_TEST_SHA256="$(sha256sum "$STATE_ROOT/terminal-consumed-v1.selftest" | awk '{print $1}')"
+[[ "$SOURCE_SHA256" == "$RUNTIME_SHA256" ]] || die "SOURCE_RUNTIME_PARITY_MISMATCH"
+[[ "$SELFTEST_SHA256" == "$RUNTIME_TEST_SHA256" ]] || die "SELFTEST_RUNTIME_PARITY_MISMATCH"
+[[ "$RUNNER_BEFORE" == "$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')" ]] || die "RUNNER_CHANGED"
+[[ "$SERVICE_BEFORE" == "$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')" ]] || die "SERVICE_CHANGED"
+[[ "$TIMER_BEFORE" == "$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')" ]] || die "TIMER_CHANGED"
+[[ "$WATERMARK_BEFORE" == "$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")" ]] || die "ACTIVATION_WATERMARK_CHANGED"
+
+echo "===== CONTROLLED SERVICE CYCLE ====="
+systemctl start "$SERVICE"
+[[ "$(systemctl show "$SERVICE" -p Result --value)" == "success" ]] || die "CONTROLLED_SERVICE_RESULT_NOT_SUCCESS"
+"$PY" - "$STATE_ROOT/state.json" "$STATE_ROOT/terminal_consumed_latest.json" "$STATE_ROOT/terminal_consumed.jsonl" <<'PY'
+import json,sys
+from collections import Counter
+from pathlib import Path
+sp,tp,jp=map(Path,sys.argv[1:])
+s=json.loads(sp.read_text()); t=json.loads(tp.read_text())
+rows=[json.loads(x) for x in jp.read_text().splitlines() if x.strip()]
+ids=[str(x.get('detection_id')) for x in rows]
+assert t['schema_version']=='1.0.1', t
+assert t['state']=='PASS_TERMINAL_RECONCILIATION', t
+assert t['execution_effect']=='NONE', t
+assert t['historical_backfill'] is False, t
+assert t['selection_uses_outcome'] is False, t
+assert 'DET-97ee7d027d493bbcf6d47fa6' in (s.get('processed') or {}), s
+assert 'DET-97ee7d027d493bbcf6d47fa6' in (s.get('terminal_consumed') or {}), s
+assert all(det in (s.get('terminal_consumed') or {}) for det in ids), (ids,s.get('terminal_consumed'))
+assert not [k for k,v in Counter(ids).items() if v>1], ids
+assert t.get('journal_rows_reconciled') == 0, t
+print('CONTROLLED_CYCLE_STATE=PASS')
+print('JOURNAL_REHYDRATION_STATE=PASS')
+print('RECOVERED_FROM_JOURNAL_COUNT='+str(t.get('recovered_from_journal_count')))
+print('TERMINAL_CONSUMED_TOTAL='+str(t.get('terminal_consumed_total')))
+print('JOURNAL_ROWS='+str(len(rows)))
+print('JOURNAL_DUPLICATES=NONE')
+print('IOTX_TERMINAL_STATE=PRESENT')
+print('CONTROLLED_CYCLE_SAFETY=PASS')
+PY
+CONTROLLED_CYCLE="PASS"
+JOURNAL_REHYDRATION="PASS"
+
+if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+  systemctl enable --now "$TIMER" >/dev/null
+else
+  systemctl start "$TIMER"
+fi
+[[ "$(systemctl is-active "$TIMER")" == "active" ]] || die "TIMER_NOT_ACTIVE"
+TIMER_RESTORED="YES"
+
+CRON_AFTER="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+[[ "$CRON_BEFORE" == "$CRON_AFTER" ]] || die "ROOT_CRONTAB_CHANGED"
+
+STATE_SHA256="$(sha256sum "$STATE_ROOT/state.json" | awk '{print $1}')"
+LATEST_SHA256="$(sha256sum "$STATE_ROOT/terminal_consumed_latest.json" | awk '{print $1}')"
+cat > "$DEPLOY_DIR/manifest.json" <<EOF
+{
+  "task": "$TASK",
+  "deploy_sha": "$DEPLOY_SHA",
+  "activation_watermark": "$WATERMARK_BEFORE",
+  "runner_sha256_unchanged": "$RUNNER_BEFORE",
+  "terminal_sha256_before": "$TERMINAL_BEFORE",
+  "terminal_source_sha256": "$SOURCE_SHA256",
+  "terminal_runtime_sha256": "$RUNTIME_SHA256",
+  "terminal_selftest_sha256": "$SELFTEST_SHA256",
+  "service_sha256_unchanged": "$SERVICE_BEFORE",
+  "timer_sha256_unchanged": "$TIMER_BEFORE",
+  "controlled_cycle": "$CONTROLLED_CYCLE",
+  "journal_rehydration": "$JOURNAL_REHYDRATION",
+  "state_sha256": "$STATE_SHA256",
+  "terminal_latest_sha256": "$LATEST_SHA256",
+  "root_crontab_changed": false,
+  "historical_backfill": false,
+  "execution_effect": "NONE",
+  "live_order_change": false
+}
+EOF
+STATUS="PASS_CONTROLLED_DEPLOY"
+cat > "$RECEIPT" <<EOF
+$TASK
+DEPLOYED_AT_UTC=$STAMP
+DEPLOY_GIT_SHA=$DEPLOY_SHA
+ACTIVATION_WATERMARK=$WATERMARK_BEFORE
+ACTIVATION_WATERMARK_CHANGED=NO
+RUNNER_SHA256=$RUNNER_BEFORE
+RUNNER_CHANGED=NO
+TERMINAL_SHA256_BEFORE=$TERMINAL_BEFORE
+TERMINAL_SOURCE_SHA256=$SOURCE_SHA256
+TERMINAL_RUNTIME_SHA256=$RUNTIME_SHA256
+TERMINAL_SOURCE_RUNTIME_PARITY=PASS
+TERMINAL_SELFTEST_SHA256=$SELFTEST_SHA256
+SERVICE_SHA256=$SERVICE_BEFORE
+SERVICE_CHANGED=NO
+TIMER_SHA256=$TIMER_BEFORE
+TIMER_CHANGED=NO
+CONTROLLED_CYCLE=$CONTROLLED_CYCLE
+JOURNAL_REHYDRATION=$JOURNAL_REHYDRATION
+TIMER_RESTORED=$TIMER_RESTORED
+ROOT_CRONTAB_CHANGED=NO
+HISTORICAL_BACKFILL=NO
+SELECTION_USES_OUTCOME=NO
+PROMOTION_REGISTRY_MUTATION=NO
+P3_CAUSAL_RULE_CHANGE=NO
+READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+EXECUTION_EFFECT=NONE
+FINAL_STATUS=PASS_CONTROLLED_DEPLOY
+MANIFEST=$DEPLOY_DIR/manifest.json
+EOF
+chmod 0644 "$RECEIPT" "$DEPLOY_DIR/manifest.json"
+echo "FINAL_STATUS=$STATUS"
+echo "DEPLOY_GIT_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK=$WATERMARK_BEFORE"
+echo "RUNNER_CHANGED=NO"
+echo "SERVICE_CHANGED=NO"
+echo "TIMER_CHANGED=NO"
+echo "JOURNAL_REHYDRATION=$JOURNAL_REHYDRATION"
+echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+echo "RECEIPT=$RECEIPT"
