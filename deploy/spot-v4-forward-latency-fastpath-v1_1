@@ -19,6 +19,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1"
@@ -26,7 +27,6 @@ SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "NONE"
 ROOT_DEFAULT = Path("/home/coin_screener_v4_0_0_rc1_1")
 BOTCTL_DEFAULT = Path("/usr/local/sbin/sentinelx-botctl")
-FLOCK_BIN = Path("/usr/bin/flock")
 
 EARLY_UNIT = "spot-v4-early-entry-shadow-v1.service"
 MACRO_UNIT = "spot-v4-macro-context-shadow-v1.service"
@@ -202,6 +202,29 @@ def start_canonical_service(
     return _run_command([str(botctl), "start", unit], timeout=timeout)
 
 
+def _open_shared_lock_fd(lock_path: Path) -> tuple[int, str]:
+    """Open the exact cron lock inode without triggering protected_regular=2.
+
+    Existing lock files under sticky /tmp may be owned by another uid. Linux
+    fs.protected_regular=2 can reject an O_CREAT-style open even for a
+    privileged process. Opening the existing inode read-only avoids that path
+    protection while flock(2) still coordinates on the same inode.
+    """
+    flags_ro = os.O_RDONLY | os.O_CLOEXEC
+    try:
+        return os.open(lock_path, flags_ro), "EXISTING_READ_ONLY"
+    except FileNotFoundError:
+        pass
+
+    flags_create = os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC
+    try:
+        fd = os.open(lock_path, flags_create, 0o664)
+        os.fchmod(fd, 0o664)
+        return fd, "CREATED_READ_WRITE"
+    except FileExistsError:
+        return os.open(lock_path, flags_ro), "EXISTING_READ_ONLY_AFTER_RACE"
+
+
 def run_with_shared_lock(
     lock_path: Path,
     argv: list[str],
@@ -210,15 +233,52 @@ def run_with_shared_lock(
     lock_wait_seconds: int = 45,
     timeout: int = 240,
 ) -> dict[str, Any]:
-    """Serialize with the existing cron owner using the same host lock file."""
-    command = [
-        str(FLOCK_BIN),
-        "-w",
-        str(max(1, int(lock_wait_seconds))),
-        str(lock_path),
-        *argv,
-    ]
-    return _run_command(command, env=env, timeout=timeout)
+    """Serialize with cron by locking the exact existing host lock inode."""
+    started = datetime.now(UTC)
+    try:
+        fd, access_mode = _open_shared_lock_fd(lock_path)
+    except OSError as exc:
+        ended = datetime.now(UTC)
+        return {
+            "argv": argv,
+            "returncode": 66,
+            "timed_out": False,
+            "started_at": _iso(started),
+            "ended_at": _iso(ended),
+            "elapsed_seconds": round((ended - started).total_seconds(), 6),
+            "output_tail": f"LOCK_OPEN_FAILED:{type(exc).__name__}:{exc}",
+            "shared_lock_access": "OPEN_FAILED",
+        }
+
+    deadline = time.monotonic() + max(1, int(lock_wait_seconds))
+    try:
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    ended = datetime.now(UTC)
+                    return {
+                        "argv": argv,
+                        "returncode": 75,
+                        "timed_out": False,
+                        "started_at": _iso(started),
+                        "ended_at": _iso(ended),
+                        "elapsed_seconds": round((ended - started).total_seconds(), 6),
+                        "output_tail": "LOCK_WAIT_TIMEOUT",
+                        "shared_lock_access": access_mode,
+                    }
+                time.sleep(0.1)
+
+        result = _run_command(argv, env=env, timeout=timeout)
+        result["shared_lock_access"] = access_mode
+        return result
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
 
 
 def assert_research_safe(stage: str, payload: Mapping[str, Any]) -> None:

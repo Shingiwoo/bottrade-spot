@@ -1,0 +1,258 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TASK="SPOT-V4-FORWARD-LATENCY-FASTPATH-V1_2-LOCK-HOTFIX"
+REPO="git@github.com:Shingiwoo/bottrade-spot.git"
+RUNTIME="/home/coin_screener_v4_0_0_rc1_1"
+STATE_ROOT="$RUNTIME/research/spot_v4_forward_latency_fastpath_v1_1"
+DEPLOY_ROOT="/mnt/spot/research/deployments"
+DEPLOY_SHA="${1:-${SPOT_V4_FASTPATH_V12_DEPLOY_SHA:-}}"
+PY="$RUNTIME/.venv/bin/python"
+SERVICE="spot-v4-forward-latency-fastpath-v1_1.service"
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DEPLOY_DIR="$DEPLOY_ROOT/${TASK}-${STAMP}"
+RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
+WORK="$(mktemp -d /tmp/spot-v4-fastpath-v12.XXXXXX)"
+REPO_DIR="$WORK/repo"
+BACKUP_DIR="$DEPLOY_DIR/backup"
+STATUS="BLOCKED"
+TIMER_WAS_ENABLED="NO"
+TIMER_RESTORED="NO"
+LOCK_PROBE="NOT_RUN"
+CONTROLLED_CYCLE="NOT_RUN"
+
+cleanup() { rm -rf "$WORK"; }
+finish() {
+  rc=$?
+  trap - EXIT
+  mkdir -p "$DEPLOY_DIR"
+  {
+    echo "======================================================================"
+    echo "$TASK"
+    echo "======================================================================"
+    echo "FINAL_STATUS=$STATUS"
+    echo "DEPLOY_SHA=${DEPLOY_SHA:-}"
+    echo "LOCK_PROBE=$LOCK_PROBE"
+    echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+    echo "TIMER_RESTORED=$TIMER_RESTORED"
+    echo "HISTORICAL_BACKFILL=NO"
+    echo "PROMOTION_REGISTRY_MUTATION=NO"
+    echo "P3_CAUSAL_RULE_CHANGE=NO"
+    echo "READY_MUTATION=NO"
+    echo "PAPER_EXECUTION_MUTATION=NO"
+    echo "TELEGRAM_MUTATION=NO"
+    echo "LIVE_ORDER_CHANGE=NO"
+    echo "RC=$rc"
+    echo "RECEIPT=$RECEIPT"
+    echo "======================================================================"
+  } >> "$RECEIPT" 2>/dev/null || true
+  cleanup
+  exit "$rc"
+}
+trap finish EXIT
+
+die() { echo "ERROR=$*" >&2; STATUS="BLOCKED"; exit 1; }
+
+[[ "$(id -u)" -eq 0 ]] || die "ROOT_REQUIRED"
+[[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || die "EXACT_40_CHAR_DEPLOY_SHA_REQUIRED"
+[[ -x "$PY" ]] || die "RUNTIME_PYTHON_NOT_FOUND"
+[[ -d "$STATE_ROOT" ]] || die "FASTPATH_STATE_ROOT_MISSING"
+[[ -s "$STATE_ROOT/ACTIVATION_WATERMARK" ]] || die "ACTIVATION_WATERMARK_MISSING"
+
+mkdir -p "$DEPLOY_DIR" "$BACKUP_DIR"
+exec > >(tee "$DEPLOY_DIR/execution.log") 2>&1
+
+WATERMARK_BEFORE="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "INVALID_ACTIVATION_WATERMARK"
+CRON_BEFORE="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+SERVICE_UNIT_BEFORE="$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')"
+TIMER_UNIT_BEFORE="$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')"
+RUNNER_BEFORE="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+
+echo "DEPLOY_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK_BEFORE=$WATERMARK_BEFORE"
+echo "RUNNER_SHA256_BEFORE=$RUNNER_BEFORE"
+
+git clone --quiet --no-checkout "$REPO" "$REPO_DIR"
+git -C "$REPO_DIR" fetch --quiet --depth=1 origin "$DEPLOY_SHA"
+git -C "$REPO_DIR" checkout --quiet --detach "$DEPLOY_SHA"
+[[ "$(git -C "$REPO_DIR" rev-parse HEAD)" == "$DEPLOY_SHA" ]] || die "CHECKOUT_SHA_MISMATCH"
+
+SRC="$REPO_DIR/deploy/spot-v4-forward-latency-fastpath-v1_1"
+SELFTEST="$REPO_DIR/deploy/spot-v4-forward-latency-fastpath-v1_1.selftest"
+for p in "$SRC" "$SELFTEST" "$REPO_DIR/deploy/$SERVICE" "$REPO_DIR/deploy/$TIMER"; do
+  [[ -f "$p" ]] || die "SOURCE_FILE_MISSING:$p"
+done
+
+echo "===== SOURCE VALIDATION ====="
+"$PY" -m py_compile "$SRC" "$SELFTEST"
+"$PY" "$SELFTEST"
+grep -q 'EXISTING_READ_ONLY' "$SRC" || die "PROTECTED_REGULAR_SAFE_OPEN_MISSING"
+grep -q 'fcntl.LOCK_EX' "$SRC" || die "KERNEL_FLOCK_MISSING"
+SOURCE_SHA256="$(sha256sum "$SRC" | awk '{print $1}')"
+SELFTEST_SHA256="$(sha256sum "$SELFTEST" | awk '{print $1}')"
+echo "SOURCE_SHA256=$SOURCE_SHA256"
+echo "SELFTEST_SHA256=$SELFTEST_SHA256"
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then TIMER_WAS_ENABLED="YES"; fi
+systemctl stop "$TIMER"
+for _ in $(seq 1 30); do
+  [[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] && break
+  sleep 1
+done
+[[ "$(systemctl is-active "$SERVICE" 2>/dev/null || true)" != "activating" ]] || die "SERVICE_STILL_ACTIVATING"
+
+cp -a "$STATE_ROOT/runner.py" "$BACKUP_DIR/runner.py.pre-${STAMP}"
+cp -a "$STATE_ROOT/selftest" "$BACKUP_DIR/selftest.pre-${STAMP}" 2>/dev/null || true
+install -m 0755 "$SRC" "$STATE_ROOT/runner.py"
+install -m 0755 "$SELFTEST" "$STATE_ROOT/selftest"
+
+RUNTIME_SHA256="$(sha256sum "$STATE_ROOT/runner.py" | awk '{print $1}')"
+[[ "$SOURCE_SHA256" == "$RUNTIME_SHA256" ]] || die "SOURCE_RUNTIME_PARITY_MISMATCH"
+WATERMARK_AFTER="$(tr -d '[:space:]' < "$STATE_ROOT/ACTIVATION_WATERMARK")"
+[[ "$WATERMARK_BEFORE" == "$WATERMARK_AFTER" ]] || die "ACTIVATION_WATERMARK_CHANGED"
+[[ "$SERVICE_UNIT_BEFORE" == "$(sha256sum "/etc/systemd/system/$SERVICE" | awk '{print $1}')" ]] || die "SERVICE_UNIT_CHANGED"
+[[ "$TIMER_UNIT_BEFORE" == "$(sha256sum "/etc/systemd/system/$TIMER" | awk '{print $1}')" ]] || die "TIMER_UNIT_CHANGED"
+
+echo "===== REAL HOST LOCK PROBE / NO CHILD MUTATION ====="
+"$PY" - "$STATE_ROOT/runner.py" <<'PY'
+from importlib.machinery import SourceFileLoader
+import importlib.util, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+loader=SourceFileLoader("fastpath_lock_probe", str(p))
+spec=importlib.util.spec_from_loader(loader.name, loader)
+m=importlib.util.module_from_spec(spec); sys.modules[loader.name]=m; loader.exec_module(m)
+def fake(argv, **kwargs):
+    return {"returncode":0,"timed_out":False,"started_at":"probe","ended_at":"probe","elapsed_seconds":0,"output_tail":""}
+m._run_command=fake
+for lock in (m.P2_LOCK,m.OWNER_LOCK,m.P3_LOCK):
+    r=m.run_with_shared_lock(lock,["/usr/bin/true"],lock_wait_seconds=2,timeout=5)
+    assert r["returncode"] == 0, (lock,r)
+    assert r["shared_lock_access"] in {"EXISTING_READ_ONLY","CREATED_READ_WRITE","EXISTING_READ_ONLY_AFTER_RACE"}, (lock,r)
+    print(f"LOCK_PROBE_PASS={lock}:{r['shared_lock_access']}")
+PY
+LOCK_PROBE="PASS"
+
+# Clear only the same-snapshot attempt marker for ASTR if and only if it is the
+# known lock-open failure; this is not backfill and does not alter the watermark.
+"$PY" - "$STATE_ROOT/latest.json" "$STATE_ROOT/state.json" <<'PY'
+import json,sys
+from pathlib import Path
+latest_p,state_p=map(Path,sys.argv[1:])
+latest=json.loads(latest_p.read_text()) if latest_p.exists() else {}
+state=json.loads(state_p.read_text()) if state_p.exists() else {}
+if latest.get("state") == "FAIL_P2" and "Permission denied" in "\n".join(str(x.get("output_tail") or "") for x in latest.get("stages") or []):
+    source=str(latest.get("source_observed_at") or "")
+    changed=[]
+    attempts=dict(state.get("attempts") or {})
+    for row in latest.get("pending_detections") or []:
+        det=str(row.get("detection_id") or "")
+        if det and attempts.get(det) == source:
+            attempts.pop(det,None); changed.append(det)
+    state["attempts"]=attempts
+    state_p.write_text(json.dumps(state,indent=2,sort_keys=True)+"\n")
+    print("LOCK_FAILURE_RETRY_MARKERS_CLEARED="+",".join(changed))
+else:
+    print("LOCK_FAILURE_RETRY_MARKERS_CLEARED=NONE")
+PY
+
+echo "===== CONTROLLED SERVICE CYCLE ====="
+systemctl start "$SERVICE"
+[[ "$(systemctl show "$SERVICE" -p Result --value)" == "success" ]] || die "CONTROLLED_SERVICE_RESULT_NOT_SUCCESS"
+"$PY" - "$STATE_ROOT/latest.json" "$WATERMARK_BEFORE" <<'PY'
+import json,sys
+from pathlib import Path
+d=json.loads(Path(sys.argv[1]).read_text())
+wm=sys.argv[2]
+assert d["model"] == "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1"
+assert d["schema_version"] == "1.1.0"
+assert d["forward_not_before"] == wm
+assert d["historical_backfill"] is False
+assert d["execution_effect"] == "NONE"
+assert d["production_mutation"] is False
+assert d["strategy_mutation"] is False
+assert d["ready_mutation"] is False
+assert d["paper_execution_mutation"] is False
+assert d["telegram_mutation"] is False
+assert d["live_order_change"] is False
+for stage in d.get("stages") or []:
+    tail=str(stage.get("output_tail") or "")
+    assert not (stage.get("stage") in {"P2","OWNER","P3"} and "cannot open lock file" in tail), stage
+    assert not (stage.get("stage") in {"P2","OWNER","P3"} and "Permission denied" in tail), stage
+assert d.get("state") != "FAIL_P2" or "Permission denied" not in json.dumps(d)
+print("CONTROLLED_CYCLE_STATE="+str(d.get("state")))
+print("CONTROLLED_CYCLE_SAFETY=PASS")
+PY
+CONTROLLED_CYCLE="PASS"
+
+if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+  systemctl enable --now "$TIMER" >/dev/null
+else
+  systemctl start "$TIMER"
+fi
+[[ "$(systemctl is-active "$TIMER")" == "active" ]] || die "TIMER_NOT_ACTIVE_AFTER_HOTFIX"
+TIMER_RESTORED="YES"
+
+CRON_AFTER="$(crontab -l 2>/dev/null | sha256sum | awk '{print $1}')"
+[[ "$CRON_BEFORE" == "$CRON_AFTER" ]] || die "ROOT_CRONTAB_CHANGED"
+
+LATEST_SHA256="$(sha256sum "$STATE_ROOT/latest.json" | awk '{print $1}')"
+cat > "$DEPLOY_DIR/manifest.json" <<EOF
+{
+  "task": "$TASK",
+  "deploy_sha": "$DEPLOY_SHA",
+  "activation_watermark": "$WATERMARK_AFTER",
+  "runner_sha256_before": "$RUNNER_BEFORE",
+  "source_sha256": "$SOURCE_SHA256",
+  "runtime_sha256": "$RUNTIME_SHA256",
+  "selftest_sha256": "$SELFTEST_SHA256",
+  "lock_probe": "$LOCK_PROBE",
+  "controlled_cycle": "$CONTROLLED_CYCLE",
+  "latest_sha256": "$LATEST_SHA256",
+  "timer_restored": "$TIMER_RESTORED",
+  "root_crontab_changed": false,
+  "service_unit_changed": false,
+  "timer_unit_changed": false,
+  "historical_backfill": false,
+  "execution_effect": "NONE",
+  "live_order_change": false
+}
+EOF
+STATUS="PASS_CONTROLLED_DEPLOY"
+cat > "$RECEIPT" <<EOF
+$TASK
+DEPLOYED_AT_UTC=$STAMP
+DEPLOY_GIT_SHA=$DEPLOY_SHA
+ACTIVATION_WATERMARK=$WATERMARK_AFTER
+ACTIVATION_WATERMARK_CHANGED=NO
+RUNNER_SHA256_BEFORE=$RUNNER_BEFORE
+SOURCE_SHA256=$SOURCE_SHA256
+RUNTIME_SHA256=$RUNTIME_SHA256
+SOURCE_RUNTIME_PARITY=PASS
+SELFTEST_SHA256=$SELFTEST_SHA256
+LOCK_PROBE=$LOCK_PROBE
+CONTROLLED_CYCLE=$CONTROLLED_CYCLE
+TIMER_RESTORED=$TIMER_RESTORED
+SERVICE_UNIT_CHANGED=NO
+TIMER_UNIT_CHANGED=NO
+ROOT_CRONTAB_CHANGED=NO
+HISTORICAL_BACKFILL=NO
+PROMOTION_REGISTRY_MUTATION=NO
+P3_CAUSAL_RULE_CHANGE=NO
+READY_MUTATION=NO
+PAPER_EXECUTION_MUTATION=NO
+TELEGRAM_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+EXECUTION_EFFECT=NONE
+FINAL_STATUS=PASS_CONTROLLED_DEPLOY
+MANIFEST=$DEPLOY_DIR/manifest.json
+EOF
+chmod 0644 "$RECEIPT" "$DEPLOY_DIR/manifest.json"
+echo "FINAL_STATUS=$STATUS"
+echo "DEPLOY_GIT_SHA=$DEPLOY_SHA"
+echo "ACTIVATION_WATERMARK=$WATERMARK_AFTER"
+echo "LOCK_PROBE=$LOCK_PROBE"
+echo "CONTROLLED_CYCLE=$CONTROLLED_CYCLE"
+echo "RECEIPT=$RECEIPT"
