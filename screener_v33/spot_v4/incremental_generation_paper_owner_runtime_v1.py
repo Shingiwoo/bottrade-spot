@@ -24,6 +24,7 @@ from typing import Any, Mapping
 
 from screener_v33.spot_v4 import incremental_generation_paper_owner_canary_v1_1 as CANARY
 from screener_v33.spot_v4 import incremental_generation_state as STATE
+from screener_v33.spot_v4 import mtf_entry_requalification_bridge_v1 as MTF_BRIDGE
 from screener_v33.spot_v4 import pre_ready_quality_export_v1 as QUALITY_EXPORT
 
 MODEL = "SPOT_V4_INCREMENTAL_GENERATION_PAPER_OWNER_RUNTIME_CANARY_V1"
@@ -38,6 +39,8 @@ FULL_SELECTED_UNIVERSE_ENV = "SPOT_V4_INCREMENTAL_OWNER_FULL_SELECTED_UNIVERSE_E
 RESEARCH_DIRNAME = "spot_v4_incremental_generation_paper_owner_canary_v1"
 PATCH_ATTR = "_spot_v4_incremental_generation_paper_owner_runtime_v1_installed"
 LAST_STATUS_ATTR = "_spot_v4_incremental_generation_paper_owner_runtime_v1_last_status"
+DEFAULT_MTF_BRIDGE_MAX_AGE_MINUTES = 90.0
+DEFAULT_MTF_BRIDGE_MAX_LEAD_MINUTES = 360.0
 
 
 def _truthy(value: Any) -> bool:
@@ -50,6 +53,46 @@ def _load_json(path: Path) -> Mapping[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return payload if isinstance(payload, Mapping) else None
+
+
+def _float_env(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return float(default)
+
+
+def mtf_bridge_state_path(runtime_root: Path) -> Path:
+    configured = os.environ.get("SPOT_V4_MTF_ENTRY_BRIDGE_STATE")
+    if configured:
+        return Path(configured)
+    return Path(runtime_root) / "research" / "mtf_lifecycle_telegram_v2.json"
+
+
+def requalify_owner_evaluation(
+    evaluated: Mapping[str, Any],
+    candidate: Mapping[str, Any] | None,
+    acceptance: Mapping[str, Any] | None,
+    *,
+    max_lead_minutes: float = DEFAULT_MTF_BRIDGE_MAX_LEAD_MINUTES,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Apply the existing MTF bridge inside the active incremental PAPER owner.
+
+    This is not direct MTF -> READY authority.  It only makes the incremental
+    owner use the same causal trigger/target-aware geometry already used by the
+    legacy rearm owner before Generation Rearm V2 recomputes all final gates.
+    """
+    decision_at = None
+    if isinstance(acceptance, Mapping):
+        decision_at = acceptance.get("accepted_at")
+    if decision_at in (None, ""):
+        decision_at = evaluated.get("trigger_at")
+    return MTF_BRIDGE.requalify_trigger(
+        evaluated,
+        candidate if isinstance(candidate, Mapping) else None,
+        decision_at=decision_at,
+        max_lead_minutes=max(1.0, float(max_lead_minutes)),
+    )
 
 
 def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -330,6 +373,18 @@ class _CycleInterceptor:
         self.horizon_hours = max(1.0, float(horizon_hours))
         rows = live.tracker_rows(self.tracker)
         self.observations = live.canonical_continuation_observations(rows)
+        mtf_payload = _load_json(mtf_bridge_state_path(self.runtime_root)) or {}
+        self.mtf_candidates = MTF_BRIDGE.active_entry_candidates(
+            mtf_payload,
+            now=self.observed_at,
+            max_age_minutes=max(
+                1.0,
+                _float_env(
+                    "SPOT_V4_MTF_ENTRY_BRIDGE_MAX_AGE_MINUTES",
+                    DEFAULT_MTF_BRIDGE_MAX_AGE_MINUTES,
+                ),
+            ),
+        )
         self.current: dict[str, Any] | None = None
         self.rows: list[dict[str, Any]] = []
         self.errors: list[dict[str, Any]] = []
@@ -345,6 +400,9 @@ class _CycleInterceptor:
         self.quality_export_skipped_count = 0
         self.quality_export_error_count = 0
         self.quality_export_errors: list[dict[str, Any]] = []
+        self.mtf_trigger_requalified_count = 0
+        self.mtf_strategy_ready_recomputed_count = 0
+        self.mtf_target_aware_geometry_applied_count = 0
         self.originals: dict[str, Any] = {}
         core = live.REPLAY.v6.v5.v4._load_core(self.target)
         self.config = core["CONFIG"]
@@ -613,6 +671,27 @@ class _CycleInterceptor:
             if spec is None:
                 value = self.originals["evaluate"](*args, **kwargs)
                 if self.current is not None and isinstance(value, Mapping):
+                    symbol = str(self.current.get("symbol") or "").upper()
+                    candidate = self.mtf_candidates.get(symbol)
+                    acceptance = self.current.get("last_acceptance")
+                    bridged, provenance = requalify_owner_evaluation(
+                        value,
+                        candidate if isinstance(candidate, Mapping) else None,
+                        acceptance if isinstance(acceptance, Mapping) else None,
+                        max_lead_minutes=_float_env(
+                            "SPOT_V4_MTF_ENTRY_BRIDGE_MAX_LEAD_MINUTES",
+                            DEFAULT_MTF_BRIDGE_MAX_LEAD_MINUTES,
+                        ),
+                    )
+                    if provenance:
+                        if provenance.get("trigger_override_applied"):
+                            self.mtf_trigger_requalified_count += 1
+                        if provenance.get("strategy_ready_recomputed"):
+                            self.mtf_strategy_ready_recomputed_count += 1
+                        geometry = provenance.get("target_aware_entry_geometry")
+                        if isinstance(geometry, Mapping) and geometry.get("applied"):
+                            self.mtf_target_aware_geometry_applied_count += 1
+                    value = bridged
                     self.current["last_evaluated"] = dict(value)
                 return value
             feed = spec.latest_feed if isinstance(spec.latest_feed, Mapping) else {}
@@ -748,6 +827,18 @@ class _CycleInterceptor:
             "pre_ready_quality_export_skipped_count": self.quality_export_skipped_count,
             "pre_ready_quality_export_error_count": self.quality_export_error_count,
             "pre_ready_quality_export_errors": list(self.quality_export_errors),
+            "mtf_entry_bridge": {
+                "model": MTF_BRIDGE.MODEL,
+                "schema_version": MTF_BRIDGE.SCHEMA_VERSION,
+                "authority": "OWNER_PRE_REARM_REQUALIFICATION_ONLY",
+                "state_path": str(mtf_bridge_state_path(self.runtime_root)),
+                "active_entry_candidate_count": len(self.mtf_candidates),
+                "trigger_requalified_count": self.mtf_trigger_requalified_count,
+                "strategy_ready_recomputed_count": self.mtf_strategy_ready_recomputed_count,
+                "target_aware_geometry_applied_count": self.mtf_target_aware_geometry_applied_count,
+                "direct_mtf_to_ready": False,
+                "live_order_change": False,
+            },
             "mode_counts": dict(sorted(self.mode_counts.items())),
             "fallback_reason_counts": dict(sorted(self.fallback_reason_counts.items())),
             "interceptor_error_count": len(self.errors),

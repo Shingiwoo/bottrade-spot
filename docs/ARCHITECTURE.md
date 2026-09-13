@@ -610,3 +610,23 @@ The existing V1.2 coordinator runner, immutable activation watermark `2026-09-12
 Natural V1.2 evidence before this repair: `IDUSDT / DET-f2f188f9ab0d8d2439af80c2` published with `158.510314s` discovery→scheduler lag, registered canonically, and completed P2/Owner/P3 using the protected-regular-safe shared lock path. The retry-state defect was isolated to `IOTXUSDT / DET-97ee7d027d493bbcf6d47fa6`, whose canonical Early index had already frozen `STALE_SUPPRESSED` but which reappeared when scheduler `observed_at` changed.
 
 Safety: `HISTORICAL_BACKFILL=NO`, `SELECTION_USES_OUTCOME=NO`, `PROMOTION_REGISTRY_MUTATION=NO`, `P3_CAUSAL_RULE_CHANGE=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `EXECUTION_EFFECT=NONE`.
+
+
+### POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1 — SOURCE REPAIR
+
+**Status: HOLD / NOT PROMOTED.** Runtime forensics on `LSKUSDT` showed that the active `FULL_SELECTED_UNIVERSE` incremental PAPER owner continued producing fresh generations after a terminal signal but skipped `SPOT_V4_MTF_ENTRY_REQUALIFICATION_BRIDGE_V1`, while the legacy rearm owner already applied that bridge before Generation Rearm V2.
+
+The repaired ownership order is:
+
+```text
+fresh generation
+-> incremental owner evaluation
+-> optional active MTF ENTRY_CANDIDATE requalification
+-> target-aware MTF entry geometry when eligible
+-> SPOT_V4_GENERATION_REARM_V2
+-> support / maturity / risk / stop / SMC / freshness / anti-chase / CVD
+-> V4_SHADOW_READY when all final gates pass
+-> existing PAPER canonical freeze path
+```
+
+The bridge remains pre-rearm input only. It does not directly create READY, does not reuse terminal-generation SL/room/signal identity, does not change non-MTF global room policy, and does not enable live orders. See `docs/SPOT_V4_POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1.md`.

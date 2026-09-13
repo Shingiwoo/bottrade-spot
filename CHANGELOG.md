@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-09-13 — Incremental PAPER Owner MTF Requalification Parity Repair
+
+**Status: HOLD / NOT PROMOTED — MATERIAL PAPER-OWNER REPAIR**
+
+- Forensics on `LSKUSDT` showed the active `FULL_SELECTED_UNIVERSE` incremental PAPER owner continued creating/evaluating fresh generations after the original signal terminal, but bypassed `SPOT_V4_MTF_ENTRY_REQUALIFICATION_BRIDGE_V1` that was already used by the legacy rearm owner.
+- Wired the existing MTF ENTRY_CANDIDATE trigger/target-aware geometry bridge into incremental owner generation evaluation before `SPOT_V4_GENERATION_REARM_V2` final gates.
+- Added LSK post-terminal regression: new generation may qualify only with fresh generation identity and fresh structural stop; the original `0.1085548` invalidation is not reused.
+- Added negative control proving non-room failures such as `SMC_DIRECTION_NOT_CONFIRMED` remain blocking.
+- Targeted regression moved from 26/26 baseline PASS to 28/28 PASS after repair.
+- `GLOBAL_ROOM_CHANGE=NO`, `RISK_RELAXATION=NO`, `STOP_RELAXATION=NO`, `SMC_RELAXATION=NO`, `ANTI_CHASE_RELAXATION=NO`, `LIVE_ORDER_CHANGE=NO`.
+- Source status remains `HOLD / NOT PROMOTED` until exact-SHA frozen-runtime deployment and autonomous PAPER verification complete.
+
 <!-- SPOT_V4_FASTPATH_V131_TERMINAL_JOURNAL_REHYDRATE_20260913 -->
 ## 2026-09-13 — Fast-Path V1.3.1 Terminal Journal Rehydrate
 

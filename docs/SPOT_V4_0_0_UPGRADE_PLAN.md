@@ -577,3 +577,20 @@ The existing V1.2 coordinator runner, immutable activation watermark `2026-09-12
 Natural V1.2 evidence before this repair: `IDUSDT / DET-f2f188f9ab0d8d2439af80c2` published with `158.510314s` discovery→scheduler lag, registered canonically, and completed P2/Owner/P3 using the protected-regular-safe shared lock path. The retry-state defect was isolated to `IOTXUSDT / DET-97ee7d027d493bbcf6d47fa6`, whose canonical Early index had already frozen `STALE_SUPPRESSED` but which reappeared when scheduler `observed_at` changed.
 
 Safety: `HISTORICAL_BACKFILL=NO`, `SELECTION_USES_OUTCOME=NO`, `PROMOTION_REGISTRY_MUTATION=NO`, `P3_CAUSAL_RULE_CHANGE=NO`, `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `TELEGRAM_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `EXECUTION_EFFECT=NONE`.
+
+
+## 2026-09-13 — Incremental Owner MTF Requalification Parity Repair
+
+Status remains `HOLD / NOT PROMOTED` until controlled PAPER deployment. The active `FULL_SELECTED_UNIVERSE` incremental owner was processing fresh post-terminal generations without invoking the MTF ENTRY_CANDIDATE requalification bridge that already exists in the legacy rearm path. The repair wires that same bridge into owner evaluation before `SPOT_V4_GENERATION_REARM_V2`.
+
+Promotion criteria for this repair are operational, not performance claims:
+
+1. targeted and owner regressions PASS;
+2. documentation sync PASS;
+3. exact source SHA committed/reviewed;
+4. frozen runtime deploys the exact SHA with hash parity;
+5. autonomous owner cycle reports bridge telemetry without interceptor errors;
+6. no change to one-symbol/one-owner, support maturity, risk/SL, SMC, freshness, CVD or anti-chase;
+7. `LIVE_ORDER_CHANGE=NO`.
+
+LSK is retained as a golden false-negative regression because its original generation terminalized and later fresh generations existed; future prices are not inputs to the repair logic. See `SPOT_V4_POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1.md`.
