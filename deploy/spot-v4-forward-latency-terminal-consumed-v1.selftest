@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from importlib.machinery import SourceFileLoader
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+SRC = Path(__file__).with_name("spot-v4-forward-latency-terminal-consumed-v1.py")
+loader = SourceFileLoader("spot_v4_fastpath_terminal_consumed_v1", str(SRC))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+mod = importlib.util.module_from_spec(spec)
+sys.modules[loader.name] = mod
+loader.exec_module(mod)
+
+ASSERTIONS = 0
+
+
+def check(cond: bool, msg: str) -> None:
+    global ASSERTIONS
+    assert cond, msg
+    ASSERTIONS += 1
+
+
+def write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+with tempfile.TemporaryDirectory(prefix="spot-v4-fastpath-terminal-selftest-") as tmp:
+    base = Path(tmp)
+    state_root = base / "state"
+    early_index = base / "early" / "index.json"
+    registrations = base / "early" / "registrations"
+    registrations.mkdir(parents=True, exist_ok=True)
+
+    attempts = {
+        "DET-STALE": "2026-09-13T07:05:10Z",
+        "DET-BOOT": "2026-09-13T07:05:10Z",
+        "DET-ERR": "2026-09-13T07:05:10Z",
+        "DET-UNKNOWN": "2026-09-13T07:05:10Z",
+        "DET-REGISTERED": "2026-09-13T07:05:10Z",
+    }
+    write_json(
+        state_root / "state.json",
+        {
+            "model": "SPOT_V4_FORWARD_LATENCY_FASTPATH_V1_1",
+            "schema_version": "1.1.0",
+            "processed": {},
+            "attempts": attempts,
+            "historical_backfill": False,
+            "execution_effect": "NONE",
+        },
+    )
+    write_json(
+        early_index,
+        {
+            "DET-STALE": {
+                "symbol": "IOTXUSDT",
+                "status": "STALE_SUPPRESSED",
+                "first_discovered_at": "2026-09-13T01:02:28Z",
+                "seen_at": "2026-09-13T06:06:18Z",
+            },
+            "DET-BOOT": {
+                "symbol": "OLDUSDT",
+                "status": "BOOTSTRAP_SUPPRESSED",
+                "first_discovered_at": "2026-09-12T20:00:00Z",
+                "seen_at": "2026-09-13T00:00:00Z",
+            },
+            "DET-ERR": {
+                "symbol": "ERRUSDT",
+                "status": "REGISTRATION_ERROR",
+                "error": "TimeoutError:test",
+            },
+            "DET-REGISTERED": {
+                "symbol": "REGUSDT",
+                "status": "STALE_SUPPRESSED",
+            },
+        },
+    )
+    write_json(registrations / "DET-REGISTERED.json", {"detection_id": "DET-REGISTERED"})
+
+    observed = datetime(2026, 9, 13, 7, 10, tzinfo=UTC)
+    result = mod.reconcile_terminal_consumption(
+        state_root=state_root,
+        early_index_path=early_index,
+        registration_dir=registrations,
+        observed_at=observed,
+    )
+    state = json.loads((state_root / "state.json").read_text(encoding="utf-8"))
+    journal = [json.loads(line) for line in (state_root / "terminal_consumed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    check(result["state"] == "PASS_TERMINAL_RECONCILIATION", "reconciliation must pass")
+    check(result["newly_consumed_count"] == 2, "stale + bootstrap must be consumed")
+    check(state["processed"]["DET-STALE"]["terminal_reason"] == "EARLY_STALE_SUPPRESSED", "stale reason")
+    check(state["processed"]["DET-BOOT"]["terminal_reason"] == "EARLY_BOOTSTRAP_SUPPRESSED", "bootstrap reason")
+    check("DET-ERR" not in state["processed"], "registration error must remain retryable")
+    check("DET-UNKNOWN" not in state["processed"], "unknown status must remain retryable")
+    check("DET-REGISTERED" not in state["processed"], "canonical registration must override stale index status")
+    check(result["retryable_pending_count"] == 1, "explicit retryable count")
+    check(result["unknown_pending_count"] == 1, "unknown pending count")
+    check(len(journal) == 2, "one append-only row per terminal detection")
+    check(all(row["historical_backfill"] is False for row in journal), "no historical backfill")
+    check(all(row["selection_uses_outcome"] is False for row in journal), "outcome-free decisions")
+
+    # Same-cycle rerun must be idempotent and must not duplicate journal rows.
+    result2 = mod.reconcile_terminal_consumption(
+        state_root=state_root,
+        early_index_path=early_index,
+        registration_dir=registrations,
+        observed_at=observed,
+    )
+    journal2 = [json.loads(line) for line in (state_root / "terminal_consumed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    check(result2["newly_consumed_count"] == 0, "rerun must not consume twice")
+    check(len(journal2) == 2, "rerun must not duplicate append-only evidence")
+    check(result2["execution_effect"] == "NONE", "execution effect remains none")
+
+print(f"SELFTEST_ASSERTIONS={ASSERTIONS}")
+print("SELFTEST=PASS")
+print("TERMINAL_STATUSES=BOOTSTRAP_SUPPRESSED,STALE_SUPPRESSED")
+print("REGISTRATION_ERROR_RETRYABLE=YES")
+print("UNKNOWN_STATUS_RETRYABLE=YES")
+print("CANONICAL_REGISTRATION_OVERRIDE=YES")
+print("APPEND_ONLY_IDEMPOTENT=YES")
+print("HISTORICAL_BACKFILL=NO")
+print("EXECUTION_EFFECT=NONE")
