@@ -1,0 +1,41 @@
+name: Temporary Target-Aware Room Shadow V1
+on:
+  push:
+    branches: [research/spot-v4-target-aware-room-shadow-v1]
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/spot-v4-target-aware-room-shadow-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run targeted tests
+        run: |
+          python -m pytest -q tests/test_spot_v4_target_aware_room_shadow_v1.py
+          python -m py_compile screener_v33/spot_v4/target_aware_room_shadow_v1.py
+      - name: Sync required documentation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MARK='TARGET_AWARE_ROOM_SHADOW_V1'
+          TEXT='Target-aware room research V1 compares the active fixed 4% CONTINUATION_V4 room gate with a structural-risk-normalized rule that requires finite resistance room to support the existing minimum 2R. It is shadow-only: MIN_ROOM_PCT=4.0 and PUMP_TP1_MIN_PCT=4.0 remain production invariants; READY/risk/SMC/anti-chase/Telegram/live orders are unchanged. See docs/SPOT_V4_TARGET_AWARE_ROOM_SHADOW_V1.md.'
+          for f in CHANGELOG.md README.md RELEASE_MANIFEST.md docs/ARCHITECTURE.md docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md docs/SPOT_V4_0_0_UPGRADE_PLAN.md; do
+            if ! grep -q "$MARK" "$f"; then
+              printf '\n### %s\n\n%s\n' "$MARK" "$TEXT" >> "$f"
+            fi
+          done
+      - name: Commit docs and remove temporary workflow
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -f .github/workflows/tmp-target-aware-room-shadow-v1.yml
+          git add -A
+          git commit -m 'docs(spot-v4): sync target-aware room shadow v1'
+          git push
