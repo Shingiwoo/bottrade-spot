@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TIMER="spot-v4-forward-latency-fastpath-v1_1.timer"
+CORE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install-spot-v4-forward-latency-fastpath-v1_3-terminal-consumed"
+TIMER_WAS_ENABLED="NO"
+
+if systemctl is-enabled "$TIMER" >/dev/null 2>&1; then
+  TIMER_WAS_ENABLED="YES"
+fi
+
+restore_timer() {
+  rc=$?
+  trap - EXIT
+  if [[ "$TIMER_WAS_ENABLED" == "YES" ]]; then
+    systemctl enable --now "$TIMER" >/dev/null 2>&1 || true
+  fi
+  exit "$rc"
+}
+trap restore_timer EXIT
+
+[[ "$(id -u)" -eq 0 ]] || { echo "ROOT_REQUIRED" >&2; exit 77; }
+[[ -x "$CORE" || -f "$CORE" ]] || { echo "CORE_INSTALLER_MISSING=$CORE" >&2; exit 2; }
+
+bash "$CORE" "$@"
