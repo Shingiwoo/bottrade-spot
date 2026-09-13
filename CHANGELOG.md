@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-09-14 — Macro Scalp Qualification + Invalidation V2
+
+- Status: `HOLD / NOT PROMOTED`; `DOC_IMPACT=MATERIAL`.
+- Restored the exact active Macro Scalp runtime core/runner provenance into current source control before modifying strategy semantics.
+- `MACRO_SCALP_V1` advances to `1.2.0-paper` / `MACRO_SCALP_QUALIFICATION_INVALIDATION_V2`.
+- CTSI regression: fail closed when causal 15m setup CHoCH→BOS / serialized structure provenance is incomplete.
+- LSK regression: distinguish local execution stop `0.1085548` from 15m BOS thesis anchor `0.1044`; qualification risk is computed from the structural anchor, so a >2% structural-risk CURRENT_PRICE entry is blocked rather than given an artificially tight stop.
+- Mature support is fail-closed for Macro Scalp; existing 2% max-risk, dynamic room, anti-chase, Continuation V4 and live-order safety are not relaxed.
+- Verification: lifecycle 28/28 PASS; broader related regression 77/77 PASS. Historical LSK/CTSI outcomes are forensic fixtures, not forward performance proof.
+- See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.
+
+
 ## 2026-09-13 — Incremental PAPER Owner MTF Requalification Parity Repair
 
 **Status: HOLD / NOT PROMOTED — MATERIAL PAPER-OWNER REPAIR**
