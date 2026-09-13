@@ -475,3 +475,6 @@ LIVE_ORDER_CHANGE     = NO
 ```
 
 The source repair makes the active incremental PAPER owner consume the same bounded MTF ENTRY_CANDIDATE trigger/target-aware geometry requalification already used by the legacy rearm owner before `SPOT_V4_GENERATION_REARM_V2`. Deployment has not yet been promoted; the frozen runtime remains unchanged until exact-SHA deployment and receipt verification.
+## 2026-09-14 — Macro Scalp Qualification + Invalidation V2
+
+Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.

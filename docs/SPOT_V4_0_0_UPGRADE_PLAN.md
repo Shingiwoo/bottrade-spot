@@ -594,3 +594,6 @@ Promotion criteria for this repair are operational, not performance claims:
 7. `LIVE_ORDER_CHANGE=NO`.
 
 LSK is retained as a golden false-negative regression because its original generation terminalized and later fresh generations existed; future prices are not inputs to the repair logic. See `SPOT_V4_POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1.md`.
+## 2026-09-14 — Macro Scalp Qualification + Invalidation V2
+
+Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.
