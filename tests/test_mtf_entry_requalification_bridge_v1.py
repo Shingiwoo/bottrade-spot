@@ -26,6 +26,43 @@ def payload(*, phase="ENTRY_CANDIDATE", stage="W3_ENTRY_CANDIDATE", terminal=Non
     return {"lifecycle_version": "MTF_LIFECYCLE_V2", "alerts": {"k": row}}
 
 
+def evaluated(*, room_pct=1.5, risk_pct=0.5, open_room=False, extra_failures=None):
+    entry = 100.0
+    invalid = entry * (1.0 - risk_pct / 100.0)
+    failures = ["ROOM_NOT_OPEN"]
+    failures.extend(extra_failures or [])
+    room_state = "OPEN_ROOM_NO_ACTIVE_RESISTANCE" if open_room else "BLOCK"
+    return {
+        "symbol": "TESTUSDT",
+        "trigger_valid": False,
+        "entry_reference": entry,
+        "execution_support": {"selected": {"invalid_below": invalid, "within_mode_risk_cap": True}},
+        "research_plan": {
+            "state": "COUNTERFACTUAL_NOT_READY",
+            "failures": failures,
+            "entry_reference": entry,
+            "invalid_below": invalid,
+            "tp1": 104.0,
+            "rr_tp1": 8.0 if risk_pct == 0.5 else 2.0,
+            "room_state": room_state,
+        },
+        "support_resistance": {
+            "room_state": room_state,
+            "room_gate_pass": False,
+            "nearest_resistance_room_pct": None if open_room else room_pct,
+            "minimum_room_pct": 4.0,
+        },
+        "target_intelligence_v2_features": {
+            "support_resistance": {
+                "room_state": room_state,
+                "room_gate_pass": False,
+                "nearest_resistance_room_pct": None if open_room else room_pct,
+                "inside_active_resistance": False,
+            }
+        },
+    }
+
+
 def test_active_candidate():
     got = bridge.active_entry_candidates(payload(), now=NOW, max_age_minutes=90)
     assert list(got) == ["TESTUSDT"]
@@ -44,7 +81,7 @@ def test_stale_excluded():
     assert not bridge.active_entry_candidates(payload(at=old), now=NOW, max_age_minutes=90)
 
 
-def test_requalify_changes_only_trigger():
+def test_requalify_without_geometry_changes_only_trigger():
     candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
     source = {
         "symbol": "TESTUSDT",
@@ -61,6 +98,64 @@ def test_requalify_changes_only_trigger():
     assert prov is not None
     assert prov["trigger_override_applied"] is True
     assert prov["room_policy_changed"] is False
+
+
+def test_target_aware_geometry_replaces_fixed4_with_structural_2r():
+    candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
+    out, prov = bridge.requalify_trigger(
+        evaluated(room_pct=1.5, risk_pct=0.5), candidate, decision_at=NOW
+    )
+    plan = out["research_plan"]
+    geo = out["mtf_target_aware_entry_geometry"]
+    assert geo["applied"] is True
+    assert geo["pass"] is True
+    assert geo["required_tp1_edge_pct"] == 1.0
+    assert plan["tp1"] == 101.0
+    assert plan["rr_tp1"] == 2.0
+    assert plan["state"] == "COUNTERFACTUAL_READY"
+    assert "ROOM_NOT_OPEN" not in plan["failures"]
+    assert out["support_resistance"]["nearest_resistance_room_pct_actual"] == 1.5
+    assert out["support_resistance"]["legacy_room_gate_adapter_used"] is True
+    assert out["support_resistance"]["nearest_resistance_room_pct"] == 4.0
+    assert prov["room_policy_changed"] is True
+    assert prov["legacy_fixed4_global_changed"] is False
+
+
+def test_target_aware_geometry_rejects_room_that_cannot_support_2r():
+    candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
+    out, prov = bridge.requalify_trigger(
+        evaluated(room_pct=0.8, risk_pct=0.5), candidate, decision_at=NOW
+    )
+    geo = out["mtf_target_aware_entry_geometry"]
+    assert geo["applied"] is False
+    assert geo["pass"] is False
+    assert geo["reason"] == "ROOM_CANNOT_SUPPORT_TP1_2R"
+    assert out["research_plan"]["tp1"] == 104.0
+    assert prov["room_policy_changed"] is False
+
+
+def test_target_aware_geometry_preserves_non_room_failures():
+    candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
+    out, _ = bridge.requalify_trigger(
+        evaluated(room_pct=1.5, risk_pct=0.5, extra_failures=["SMC_DIRECTION_NOT_CONFIRMED"]),
+        candidate,
+        decision_at=NOW,
+    )
+    assert out["research_plan"]["tp1"] == 101.0
+    assert out["research_plan"]["state"] == "COUNTERFACTUAL_NOT_READY"
+    assert out["research_plan"]["failures"] == ["SMC_DIRECTION_NOT_CONFIRMED"]
+
+
+def test_open_room_uses_structural_2r_without_inventing_resistance():
+    candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
+    out, _ = bridge.requalify_trigger(
+        evaluated(open_room=True, risk_pct=1.0), candidate, decision_at=NOW
+    )
+    geo = out["mtf_target_aware_entry_geometry"]
+    assert geo["applied"] is True
+    assert geo["open_room"] is True
+    assert out["research_plan"]["tp1"] == 102.0
+    assert out["support_resistance"]["nearest_resistance_room_pct_actual"] is None
 
 
 def test_future_candidate_cannot_requalify():
