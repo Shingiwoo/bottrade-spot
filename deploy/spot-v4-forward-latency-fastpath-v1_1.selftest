@@ -111,27 +111,63 @@ assert seen[0][0] == [
 ]
 assert seen[0][1]["timeout"] == 123
 
-# 8. P2/Owner/P3 serialize on the exact host lock files used by cron.
-seen = []
-mod._run_command = fake_run
-try:
-    mod.run_with_shared_lock(
-        mod.P2_LOCK,
-        ["python", "p2.py"],
-        lock_wait_seconds=17,
-        timeout=111,
-    )
-finally:
-    mod._run_command = original_run
-assert seen[0][0][:5] == [
-    "/usr/bin/flock",
-    "-w",
-    "17",
-    "/tmp/spot-v4-strategy-matrix-promotion-arbitrator-v2.lock",
-    "python",
-]
+# 8. Existing cron lock inode is opened without O_CREAT and still serializes.
+with tempfile.TemporaryDirectory() as td:
+    lock_path = Path(td) / "shared.lock"
+    lock_path.write_text("", encoding="utf-8")
+    lock_path.chmod(0o444)
+    seen = []
+    mod._run_command = fake_run
+    try:
+        result = mod.run_with_shared_lock(
+            lock_path,
+            ["python", "p2.py"],
+            lock_wait_seconds=17,
+            timeout=111,
+        )
+    finally:
+        mod._run_command = original_run
+    assert seen[0][0] == ["python", "p2.py"]
+    assert result["returncode"] == 0
+    assert result["shared_lock_access"] == "EXISTING_READ_ONLY"
 
-# 9. Native owner retains the existing immutable P2/P3 activation watermark.
+# 9. Missing lock is created once without changing the path contract.
+with tempfile.TemporaryDirectory() as td:
+    lock_path = Path(td) / "new.lock"
+    seen = []
+    mod._run_command = fake_run
+    try:
+        result = mod.run_with_shared_lock(lock_path, ["python", "owner.py"])
+    finally:
+        mod._run_command = original_run
+    assert lock_path.is_file()
+    assert seen[0][0] == ["python", "owner.py"]
+    assert result["shared_lock_access"] == "CREATED_READ_WRITE"
+
+# 10. A held inode lock produces a bounded wait failure and never runs child.
+with tempfile.TemporaryDirectory() as td:
+    lock_path = Path(td) / "busy.lock"
+    lock_path.write_text("", encoding="utf-8")
+    with lock_path.open("r") as held:
+        import fcntl as _fcntl
+        _fcntl.flock(held.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+        seen = []
+        mod._run_command = fake_run
+        try:
+            result = mod.run_with_shared_lock(
+                lock_path,
+                ["python", "p3.py"],
+                lock_wait_seconds=1,
+                timeout=111,
+            )
+        finally:
+            mod._run_command = original_run
+            _fcntl.flock(held.fileno(), _fcntl.LOCK_UN)
+    assert seen == []
+    assert result["returncode"] == 75
+    assert result["output_tail"] == "LOCK_WAIT_TIMEOUT"
+
+# 11. Native owner retains the existing immutable P2/P3 activation watermark.
 commands = mod._p2_owner_p3_commands(
     Path("/runtime"),
     Path("/runtime/.venv/bin/python"),
@@ -145,7 +181,7 @@ assert by_stage["P2"][0] == mod.P2_LOCK
 assert by_stage["OWNER"][0] == mod.OWNER_LOCK
 assert by_stage["P3"][0] == mod.P3_LOCK
 
-# 10. Safety firewall still aborts READY/live authority.
+# 12. Safety firewall still aborts READY/live authority.
 for payload, marker in (
     ({"execution_effect": "NONE", "ready_allowed": True}, "READY_ALLOWED_TRUE"),
     ({"execution_effect": "NONE", "live_order_change": True}, "UNSAFE_LIVE_ORDER_CHANGE"),
@@ -156,24 +192,24 @@ for payload, marker in (
     except RuntimeError as exc:
         assert marker in str(exc)
 
-# 11. The systemd unit MUST share host /tmp; PrivateTmp would break cron locking.
+# 13. The systemd unit MUST share host /tmp; PrivateTmp would break cron locking.
 service_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.service").read_text(encoding="utf-8").splitlines()
 assert "PrivateTmp=false" in service_lines
 assert "PrivateTmp=true" not in service_lines
 assert "User=root" in service_lines
 assert any("/usr/local/sbin/sentinelx-botctl" in line for line in service_lines)
 
-# 12. ProtectSystem=strict must still permit writes to the shared host lock path.
+# 14. ProtectSystem=strict must still permit writes to the shared host lock path.
 read_write_lines = [line for line in service_lines if line.startswith("ReadWritePaths=")]
 assert len(read_write_lines) == 1
 assert "/tmp" in read_write_lines[0].split("=")[1].split()
 
-# 13. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
+# 15. Timer cadence is serialized after unit inactivity rather than overlapping calendars.
 timer_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(encoding="utf-8").splitlines()
 assert "OnUnitInactiveSec=60s" in timer_lines
 assert "Persistent=false" in timer_lines
 
-print("SELFTEST_ASSERTIONS=13")
+print("SELFTEST_ASSERTIONS=15")
 print("SELFTEST=PASS")
 print("CANONICAL_SERVICE_OWNERSHIP=PRESERVED")
 print("SHARED_HOST_CRON_LOCKS=YES")
