@@ -1,4 +1,13 @@
-from screener_v33.spot_v4.target_aware_room_shadow_v1 import evaluate_target_aware_room
+import importlib.util
+from pathlib import Path
+
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "screener_v33" / "spot_v4" / "target_aware_room_shadow_v1.py"
+SPEC = importlib.util.spec_from_file_location("spot_v4_target_aware_room_shadow_v1_test_module", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+evaluate_target_aware_room = MODULE.evaluate_target_aware_room
 
 
 def row(*, entry=100.0, invalid=99.0, room=3.0, tp1=102.5, inside=False, open_room=False):
