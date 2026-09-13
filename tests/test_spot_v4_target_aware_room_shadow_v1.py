@@ -1,11 +1,14 @@
 import importlib.util
 from pathlib import Path
+import sys
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "screener_v33" / "spot_v4" / "target_aware_room_shadow_v1.py"
-SPEC = importlib.util.spec_from_file_location("spot_v4_target_aware_room_shadow_v1_test_module", MODULE_PATH)
+MODULE_NAME = "spot_v4_target_aware_room_shadow_v1_test_module"
+SPEC = importlib.util.spec_from_file_location(MODULE_NAME, MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[MODULE_NAME] = MODULE
 SPEC.loader.exec_module(MODULE)
 evaluate_target_aware_room = MODULE.evaluate_target_aware_room
 
