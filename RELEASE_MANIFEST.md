@@ -477,4 +477,25 @@ LIVE_ORDER_CHANGE     = NO
 The source repair makes the active incremental PAPER owner consume the same bounded MTF ENTRY_CANDIDATE trigger/target-aware geometry requalification already used by the legacy rearm owner before `SPOT_V4_GENERATION_REARM_V2`. Deployment has not yet been promoted; the frozen runtime remains unchanged until exact-SHA deployment and receipt verification.
 ## 2026-09-14 — Macro Scalp Qualification + Invalidation V2
 
-Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.
+Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.\n\n<!-- SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1_20260914 -->
+## 2026-09-14 — Wave1 Canonical Qualification V1
+
+```text
+SCOPE                    = FAST_MOMENTUM + MEDIUM_MOMENTUM
+P12                       = SPOT_V4_FINAL_QUALIFICATION_V1
+P13                       = SPOT_V4_FINAL_SIGNAL_CONTRACT_V2
+ENTRY_TIMING              = 15M_PRIMARY / 5M_REFINEMENT / 1H_CONTEXT
+RISE_PROFILE_JOIN         = EXACT_DETECTION_ID
+GENERATION_SOFT_BLOCK     = CURRENT_GENERATION_ONLY
+FRESH_REQUALIFICATION     = ALLOWED
+P4_ACCEPTANCE_REQUIRED    = YES
+SELECTION_USES_OUTCOME    = NO
+PAPER_ONLY                = YES
+LIVE_EXECUTION            = HARD_BLOCKED
+BE_AUTHORITY_CHANGE       = NO
+BINANCE_ORDER_CHANGE      = NO
+MACRO_SCALP_V2_CHANGE     = NO
+```
+
+Exact merged-SHA deployment and receipt evidence are required before operational completion. See `docs/SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
+
