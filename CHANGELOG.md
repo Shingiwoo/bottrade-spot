@@ -1,5 +1,18 @@
 # Changelog
 
+<!-- SPOT_V4_FASTPATH_V131_TERMINAL_JOURNAL_REHYDRATE_20260913 -->
+## 2026-09-13 — Fast-Path V1.3.1 Terminal Journal Rehydrate
+
+**Status: SOURCE / PRE-DEPLOY COMPATIBILITY REPAIR — NO STRATEGY OR EXECUTION CHANGE**
+
+- Cross-source forward evidence confirmed V1.3 retry suppression works: IOTX remained processed and did not return to pending after scheduler `source_observed_at` advanced to `2026-09-13T08:20:12.156061Z`.
+- The same cycle exposed an audit-state compatibility defect: the unchanged V1.2 Fast-Path runner rewrites `state.json` with its older schema and drops the V1.3 `terminal_consumed` key while durable `terminal_consumed.jsonl` remains intact.
+- Added terminal reconciler schema `1.0.1` that validates durable terminal rows and rehydrates missing `terminal_consumed` state after each runner cycle without creating a new terminal decision or duplicate journal row.
+- Added regression coverage for runner-style state rewrite -> journal rehydration -> zero duplicate append evidence.
+- `LQTYUSDT` with `REGISTRATION_ERROR: NO_TRADE_AT_DETECTION` remains retryable; terminal/retry classification is unchanged.
+- Runner, service, timer, activation watermark, Strategy Matrix/P2/P3/P4, READY, Paper, Telegram and LIVE behavior remain unchanged.
+- `HISTORICAL_BACKFILL=NO`, `SELECTION_USES_OUTCOME=NO`, `EXECUTION_EFFECT=NONE`, `LIVE_ORDER_CHANGE=NO`.
+
 <!-- SPOT_V4_FASTPATH_V13_TERMINAL_CONSUMED_20260913 -->
 ## Spot V4 Fast-Path V1.3 — terminal-consumed retry semantics (2026-09-13)
 
