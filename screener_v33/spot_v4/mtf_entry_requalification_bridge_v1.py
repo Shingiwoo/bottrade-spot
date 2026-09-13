@@ -1,26 +1,50 @@
 from __future__ import annotations
 
-"""Causal MTF ENTRY_CANDIDATE -> V4 trigger requalification bridge.
+"""Causal MTF ENTRY_CANDIDATE -> V4 requalification bridge.
 
-The bridge is intentionally narrow: it may satisfy only the trigger-confirmation
-bit for a current-generation V4 requalification. Room >=4%, support maturity,
-risk geometry, stop safety, SMC direction, persistent acceptance, data freshness,
-and anti-chase remain owned by the existing V4 evaluator.
+The bridge accepts active MTF Lifecycle V2 ENTRY_CANDIDATE evidence as a bounded
+V4 discovery and trigger-requalification input.  For this MTF path only, v1.1
+also replaces the historical fixed +4% TP1/room coupling with coherent
+structural-risk geometry:
 
-It also exposes active MTF V2 ENTRY_CANDIDATE symbols as a bounded discovery
-source for the V4 shadow scan so a symbol does not need to wait for the legacy
-v3.3.35 discovery lane before safety requalification can run.
+    TP1 edge = structural risk * 2R
+    finite resistance room must cover that TP1 edge
+
+This does not relax support maturity, risk caps, stop safety, SMC direction,
+persistent acceptance, freshness, anti-chase, or any live-order protection.
+Legacy non-MTF continuation generations retain their existing fixed-4% policy.
 """
 
 from datetime import UTC, datetime, timedelta
+from math import isfinite
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_MTF_ENTRY_REQUALIFICATION_BRIDGE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 LIFECYCLE_VERSION = "MTF_LIFECYCLE_V2"
 ELIGIBLE_PHASE = "ENTRY_CANDIDATE"
 ELIGIBLE_STAGES = frozenset({"ENTRY_REFINEMENT_15M", "W3_ENTRY_CANDIDATE"})
 TRIGGER_SOURCE = "MTF_LIFECYCLE_V2_ENTRY_CANDIDATE"
+TARGET_AWARE_POLICY = "MTF_TARGET_AWARE_ENTRY_GEOMETRY_V1"
+DEFAULT_MIN_REWARD_RISK = 2.0
+# The downstream V4 generation-rearm contract still expresses room as a 4%-gate
+# percentage.  When MTF target-aware geometry passes with finite room <4%, the
+# bridge supplies a clearly-labelled policy-equivalent adapter value while
+# retaining the actual room and required room in provenance.  This adapter is
+# MTF-only and does not change the global/legacy fixed gate.
+LEGACY_ROOM_GATE_ADAPTER_PCT = 4.0
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if isfinite(number) else None
+
+
+def _map(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
 
 
 def _ts(value: Any) -> datetime | None:
@@ -160,6 +184,129 @@ def merge_live_universe(
     return rows[: max(1, int(max_symbols))], added
 
 
+def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Build coherent TP1+room geometry for an already-causal MTF candidate.
+
+    The function is fail-closed.  It only replaces the historical fixed +4% TP1
+    floor when structural entry/SL geometry and a usable room state are present.
+    Other research-plan failures are retained unchanged.
+    """
+    out = dict(result)
+    plan = dict(_map(out.get("research_plan")))
+    selected = _map(_map(out.get("execution_support")).get("selected"))
+    entry = _float(plan.get("entry_reference") or out.get("entry_reference"))
+    invalid = _float(plan.get("invalid_below") or selected.get("invalid_below"))
+
+    ti = _map(out.get("target_intelligence_v2_features"))
+    full_snr = _map(ti.get("support_resistance"))
+    limited_snr = dict(_map(out.get("support_resistance")))
+    snr = full_snr or limited_snr
+    room_state = str(snr.get("room_state") or limited_snr.get("room_state") or "").upper()
+    room_pct = _float(
+        snr.get("nearest_resistance_room_pct")
+        if snr.get("nearest_resistance_room_pct") is not None
+        else limited_snr.get("nearest_resistance_room_pct")
+    )
+    inside = bool(snr.get("inside_active_resistance") or limited_snr.get("inside_active_resistance"))
+    open_room = room_state == "OPEN_ROOM_NO_ACTIVE_RESISTANCE"
+
+    geometry: dict[str, Any] = {
+        "model": TARGET_AWARE_POLICY,
+        "schema_version": "1.0.0",
+        "applied": False,
+        "pass": False,
+        "reason": "STRUCTURAL_GEOMETRY_REQUIRED",
+        "entry_reference": entry,
+        "invalid_below": invalid,
+        "structural_risk_pct": None,
+        "min_reward_risk": DEFAULT_MIN_REWARD_RISK,
+        "required_tp1_edge_pct": None,
+        "actual_room_pct": room_pct,
+        "open_room": open_room,
+        "inside_active_resistance": inside,
+        "legacy_fixed4_global_changed": False,
+    }
+    if entry is None or invalid is None or entry <= 0 or not (0 < invalid < entry):
+        out["mtf_target_aware_entry_geometry"] = geometry
+        return out, geometry
+
+    risk = entry - invalid
+    risk_pct = risk / entry * 100.0
+    required_edge_pct = risk_pct * DEFAULT_MIN_REWARD_RISK
+    tp1 = entry + risk * DEFAULT_MIN_REWARD_RISK
+    geometry.update({
+        "structural_risk_pct": round(risk_pct, 8),
+        "required_tp1_edge_pct": round(required_edge_pct, 8),
+        "tp1": round(tp1, 10),
+        "rr_tp1": DEFAULT_MIN_REWARD_RISK,
+    })
+
+    if inside:
+        geometry["reason"] = "INSIDE_ACTIVE_RESISTANCE"
+    elif open_room:
+        geometry["pass"] = True
+        geometry["reason"] = "OPEN_ROOM_SUPPORTS_TARGET_CONSTRUCTION"
+    elif room_pct is None:
+        geometry["reason"] = "FINITE_ROOM_REQUIRED"
+    elif room_pct + 1e-9 < required_edge_pct:
+        geometry["reason"] = "ROOM_CANNOT_SUPPORT_TP1_2R"
+    else:
+        geometry["pass"] = True
+        geometry["reason"] = "ROOM_SUPPORTS_TP1_2R"
+
+    if not geometry["pass"]:
+        out["mtf_target_aware_entry_geometry"] = geometry
+        return out, geometry
+
+    failures = [str(item) for item in plan.get("failures", []) if str(item)]
+    # The old ROOM_NOT_OPEN failure is specifically the fixed-4% gate being
+    # replaced for this MTF candidate. No other failure is removed.
+    failures = [item for item in failures if item != "ROOM_NOT_OPEN"]
+    plan.update({
+        "state": "COUNTERFACTUAL_READY" if not failures else "COUNTERFACTUAL_NOT_READY",
+        "failures": sorted(set(failures)),
+        "entry_reference": round(entry, 10),
+        "invalid_below": round(invalid, 10),
+        "risk_pct": round(risk_pct, 6),
+        "tp1": round(tp1, 10),
+        "rr_tp1": DEFAULT_MIN_REWARD_RISK,
+        "room_state": "OPEN_ROOM_NO_ACTIVE_RESISTANCE" if open_room else "PASS",
+        "target_aware_room_policy": TARGET_AWARE_POLICY,
+        "target_aware_required_room_pct": round(required_edge_pct, 8),
+        "target_aware_actual_room_pct": None if room_pct is None else round(room_pct, 8),
+    })
+
+    # Adapter for the unchanged downstream generation-rearm room interface.
+    # Actual room is never discarded: it remains in geometry/plan telemetry.
+    adapter_room = room_pct
+    adapter_used = bool(not open_room and room_pct is not None and room_pct < LEGACY_ROOM_GATE_ADAPTER_PCT)
+    if open_room:
+        adapter_room = LEGACY_ROOM_GATE_ADAPTER_PCT
+        adapter_used = True
+    elif adapter_used:
+        adapter_room = LEGACY_ROOM_GATE_ADAPTER_PCT
+
+    limited_snr.update({
+        "room_gate_pass": True,
+        "room_state": plan["room_state"],
+        "nearest_resistance_room_pct": adapter_room,
+        "nearest_resistance_room_pct_actual": room_pct,
+        "minimum_room_pct": round(required_edge_pct, 8),
+        "target_aware_room_pass": True,
+        "target_aware_room_policy": TARGET_AWARE_POLICY,
+        "legacy_room_gate_adapter_used": adapter_used,
+    })
+    geometry.update({
+        "applied": True,
+        "legacy_room_gate_adapter_used": adapter_used,
+        "legacy_room_gate_adapter_pct": adapter_room if adapter_used else None,
+    })
+    out["research_plan"] = plan
+    out["support_resistance"] = limited_snr
+    out["mtf_target_aware_entry_geometry"] = geometry
+    return out, geometry
+
+
 def requalify_trigger(
     evaluated: Mapping[str, Any],
     candidate: Mapping[str, Any] | None,
@@ -167,7 +314,7 @@ def requalify_trigger(
     decision_at: Any,
     max_lead_minutes: float = 360.0,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Satisfy only trigger_valid when an MTF candidate causally precedes decision_at."""
+    """Causally requalify trigger and, for MTF only, coherent TP1/room geometry."""
     result = dict(evaluated)
     if not isinstance(candidate, Mapping):
         return result, None
@@ -187,6 +334,11 @@ def requalify_trigger(
         return result, None
 
     canonical_before = bool(result.get("trigger_valid") or result.get("canonical_trigger_valid"))
+    if not canonical_before:
+        result["trigger_valid"] = True
+
+    result, geometry = _target_aware_geometry(result)
+    geometry_applied = bool(geometry.get("applied"))
     provenance = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -200,7 +352,10 @@ def requalify_trigger(
         "causal_order_pass": True,
         "canonical_trigger_valid_before": canonical_before,
         "trigger_override_applied": not canonical_before,
-        "room_policy_changed": False,
+        "target_aware_entry_geometry": geometry,
+        "room_policy_changed": geometry_applied,
+        "tp1_policy_changed": geometry_applied,
+        "legacy_fixed4_global_changed": False,
         "risk_policy_changed": False,
         "support_policy_changed": False,
         "smc_policy_changed": False,
@@ -208,7 +363,16 @@ def requalify_trigger(
         "persistent_acceptance_policy_changed": False,
         "live_order_change": False,
     }
-    if not canonical_before:
-        result["trigger_valid"] = True
     result["mtf_entry_requalification"] = provenance
     return result, provenance
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "LIFECYCLE_VERSION",
+    "TARGET_AWARE_POLICY",
+    "active_entry_candidates",
+    "merge_live_universe",
+    "requalify_trigger",
+]
