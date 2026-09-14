@@ -650,3 +650,8 @@ Strategy Matrix / Arbitrator
 
 Scope is limited to `FAST_MOMENTUM` and `MEDIUM_MOMENTUM`. FAST/MEDIUM retain `15M structure owner -> 5M execution refinement -> 1H context`. `detection_id` remains the opportunity join key while `signal_id` remains generation identity. A no-edge/weak Rise Profile decision is generation-scoped and cannot blacklist the symbol or suppress a later fresh generation. P12 cannot bypass P4 Acceptance or incomplete stop/target/risk evidence. LIVE remains hard-blocked and BE is unchanged. See `SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
 
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## Wave1 upstream WAIT boundary
+
+P12 separates upstream maturation from post-P4 contract validation. A Wave1 route that has not reached `P4_SHADOW_INTAKE_REVIEWABLE` remains `WAIT` and may legitimately lack `signal_id` / provenance. Once P4 declares the route reviewable, complete causal identity, planner evidence, Acceptance and Rise Profile gates are mandatory and fail closed. Runtime scheduling follows the existing `sentinelx` research chain; P12/FSC V2 run at +140s/+150s after the established +90/+100/+110/+120/+130 sequence.
+

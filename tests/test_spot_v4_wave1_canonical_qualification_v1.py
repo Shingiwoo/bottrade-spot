@@ -262,3 +262,28 @@ def test_non_wave1_route_is_not_global_rejected(tmp_path: Path):
     assert result["integrity"] == "PASS"
     assert result["decisions"] == []
     assert result["status"] == "WAIT_SAMPLE"
+
+
+def test_upstream_blocked_wave1_route_without_generation_identity_waits(tmp_path: Path):
+    route = {
+        "state": "UPSTREAM_BLOCKED",
+        "p4_intake_accepted": False,
+        "p4_reviewable": False,
+        "canonical_ready_eligible": False,
+        "execution_effect": "NONE",
+        "detection_id": "DET-WAIT-1",
+        "signal_id": "",
+        "symbol": "WAITUSDT",
+        "primary_cell": "FAST_MOMENTUM",
+        "primary_lane": "FAST",
+        "primary_strategy": "MOMENTUM",
+        "p3_provenance_sha256": None,
+        "upstream_reason": "WAIT_NATIVE_PROVENANCE",
+    }
+    result = p12mod.build(_p4([route]), _acceptance(ready=False), _arbitrator(), rise_root=tmp_path)
+    assert result["integrity"] == "PASS"
+    assert result["canonical_ready_paper_count"] == 0
+    assert result["decisions"][0]["state"] == "WAIT"
+    assert result["decisions"][0]["reasons"] == ["P4_ROUTE_NOT_REVIEWABLE"]
+    assert result["decisions"][0]["fresh_generation_requalifiable"] is True
+    assert result["decisions"][0]["symbol_blacklist_mutation"] is False

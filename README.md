@@ -430,3 +430,8 @@ Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so 
 
 Wave1 introduces a fail-closed PAPER-only P12/P13 path for `FAST_MOMENTUM` and `MEDIUM_MOMENTUM`. Natural P4 reviewable evidence must pass P4 Acceptance, exact native Rise Profile V3 identity, and complete trade-plan checks before a `CANONICAL READY PAPER` contract can exist. Current-generation no-edge/weak Rise Profile states are soft blockers only; a fresh `signal_id` can requalify from fresh causal evidence. LIVE remains hard-blocked and BE authority is unchanged. See `docs/SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
 
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+### Wave1 upstream WAIT taxonomy
+
+Wave1 P12 treats an upstream P4 route that is still `UPSTREAM_BLOCKED` as `WAIT`, even when generation/provenance identity is not yet available. Complete causal identity remains mandatory after P4 marks the route reviewable. The deployed PAPER-only scheduler follows the existing `sentinelx` research owner at +140s/+150s; LIVE and BE authority remain unchanged.
+

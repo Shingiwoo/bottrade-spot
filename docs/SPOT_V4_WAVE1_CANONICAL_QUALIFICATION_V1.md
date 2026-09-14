@@ -133,3 +133,11 @@ Pre-merge and exact-merge result: `7/7 PASS`.
 ## Deployment contract
 
 Deployment is complete only when the exact merged Git SHA, Git/runtime file hashes, test result, documentation sync, P4/P12/FSC states, scheduler ownership/cadence, `LIVE_EXECUTION=HARD_BLOCKED`, and `BE_AUTHORITY_CHANGE=NO` are retained in the deployment receipt.
+
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## Upstream WAIT taxonomy and runtime owner correction
+
+Runtime evidence confirmed the active P3→P4 chain is scheduled by user `sentinelx`, not root. Wave1 follows the same owner. The first autonomous attempt exposed root-owned bootstrap output files, so P12/FSC V2 runtime directories are normalized to `sentinelx:sentinelx` before autonomous acceptance.
+
+P12 also preserves `WAIT / P4_ROUTE_NOT_REVIEWABLE` before the P4 reviewable boundary. Missing `signal_id` or causal provenance on an upstream-blocked route is maturation state, not a policy rejection. Full identity remains mandatory for reviewable routes and canonical READY remains fail-closed.
+

@@ -78,3 +78,11 @@ Wave1 remains a BOTTRADE-SPOT qualification/contract layer. BOTTRADE-EXECUTE aut
 ## Superseded pre-deploy assumption
 
 Any pre-deploy wording that refers to a `root-owned scheduler receipt` is superseded by this deployment evidence. The verified active scheduler owner is `sentinelx`.
+
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## Upstream WAIT taxonomy and runtime owner correction
+
+Runtime evidence confirmed the active P3→P4 chain is scheduled by user `sentinelx`, not root. Wave1 follows the same owner. The first autonomous attempt exposed root-owned bootstrap output files, so P12/FSC V2 runtime directories are normalized to `sentinelx:sentinelx` before autonomous acceptance.
+
+P12 also preserves `WAIT / P4_ROUTE_NOT_REVIEWABLE` before the P4 reviewable boundary. Missing `signal_id` or causal provenance on an upstream-blocked route is maturation state, not a policy rejection. Full identity remains mandatory for reviewable routes and canonical READY remains fail-closed.
+

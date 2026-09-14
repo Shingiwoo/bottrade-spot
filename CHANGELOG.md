@@ -653,3 +653,11 @@ After MTF target-aware TP1/room geometry is recomputed, the bridge now recompute
 - Targeted Wave1 regression: `7/7 PASS` before deployment.
 - See `docs/SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
 
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## 2026-09-14 — Wave1 upstream WAIT taxonomy + scheduler ownership correction
+
+- P12 now preserves `WAIT / P4_ROUTE_NOT_REVIEWABLE` for upstream-blocked Wave1 routes that have not yet acquired `signal_id` or causal provenance. Full identity validation remains mandatory once a route is actually P4-reviewable.
+- This is fail-closed taxonomy correctness only; READY eligibility is not relaxed.
+- Wave1 P12/FSC V2 scheduler ownership follows the verified `sentinelx` P3→P4 chain at +140s/+150s. Runtime output ownership is normalized to `sentinelx:sentinelx`.
+- `LIVE_EXECUTION=HARD_BLOCKED`, `BE_AUTHORITY_CHANGE=NO`, `BINANCE_ORDER_CHANGE=NO`, `MACRO_SCALP_V2_CHANGE=NO`.
+
