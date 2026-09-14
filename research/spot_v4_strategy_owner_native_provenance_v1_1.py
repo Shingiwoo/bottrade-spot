@@ -20,7 +20,7 @@ DEFAULT_OWNER_PERSISTENCE_WATERMARK = DEFAULT_OUTPUT_ROOT / "FROZEN_OWNER_PERSIS
 def _load_base():
     source = Path(__file__).with_name("spot_v4_strategy_owner_native_provenance_continuity_v1_2.py")
     if not source.is_file():
-        source = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_strategy_owner_native_provenance_continuity_v1_2.py")
+        source = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_strategy_owner_native_provenance_v1/continuity_v1_2.py")
     spec = importlib.util.spec_from_file_location("spot_v4_strategy_owner_native_provenance_v1_base", source)
     if spec is None or spec.loader is None:
         raise RuntimeError("OWNER_PROVENANCE_V1_BASE_IMPORT_FAILED")
