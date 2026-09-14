@@ -606,3 +606,8 @@ Wave1 closes the bounded P12/P13 gap for `FAST_MOMENTUM` and `MEDIUM_MOMENTUM` w
 
 Runtime verification supersedes the earlier pre-deploy assumption of a root-owned Wave1 scheduler: the active P3→P4 research chain is owned by the `sentinelx` user crontab. P12/FSC V2 therefore follow that owner at +140s/+150s. P12 also preserves upstream `WAIT` before P4 reviewability instead of classifying missing pre-P4 generation/provenance as `REJECT_POLICY`. This does not relax canonical PAPER qualification.
 
+
+<!-- SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1_20260914 -->
+## P4 historical causal replay milestone
+
+Wave1 forward collection remains authoritative, but historical diagnostics now have a causal replay sidecar. The replay must remain outcome-blind during selection and cannot backfill production state. Initial evidence shows the current historical limitation is continuity of exact owner → native signal/provenance artifacts rather than demonstrated P4 over-tightness. Do not relax P4 from the current `STRICT_P4_REVIEWABLE=0` result; improve forward/native evidence continuity and continue measuring the natural cohort.

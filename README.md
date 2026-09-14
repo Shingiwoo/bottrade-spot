@@ -435,3 +435,8 @@ Wave1 introduces a fail-closed PAPER-only P12/P13 path for `FAST_MOMENTUM` and `
 
 Wave1 P12 treats an upstream P4 route that is still `UPSTREAM_BLOCKED` as `WAIT`, even when generation/provenance identity is not yet available. Complete causal identity remains mandatory after P4 marks the route reviewable. The deployed PAPER-only scheduler follows the existing `sentinelx` research owner at +140s/+150s; LIVE and BE authority remain unchanged.
 
+
+<!-- SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1_20260914 -->
+### P4 historical causal replay
+
+A read-only historical replay audits exact stored `detection_id/signal_id` evidence through the current P3/P4 contracts. It freezes the first safe Arbitrator V2 owner observation, forbids owner backfill after a generation decision, never reconstructs missing CHoCH/BOS/trigger state, and strips outcome fields from selection. Initial strict replay has 0 P4-reviewable routes because 11/12 historical owner routes lack an exact signal/provenance artifact and the sole exact join is P3-incomplete; a separate 47-signal structural cohort has 9 P3 passes. This is diagnostic evidence only, not canonical READY authority. See `docs/SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1.md`.
