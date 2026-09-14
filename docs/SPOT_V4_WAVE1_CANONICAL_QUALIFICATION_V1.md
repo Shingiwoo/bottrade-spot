@@ -1,13 +1,18 @@
 # Spot V4 Wave1 Canonical Qualification V1
 
 ```text
-STATUS = SOURCE_IMPLEMENTED / PRE-DEPLOY
+STATUS = DEPLOYED / PAPER-ONLY / FAIL-CLOSED
 DOC_IMPACT = MATERIAL
 BASE_MAIN_SHA = 968869bb76ee493e5abd5b32ea535f037bb2c66e
+IMPLEMENTATION_PR = 74
+MERGED_SOURCE_SHA = 12705b6bdbc2935bd073e9a4fb4da121b4cb721a
 EXECUTION_MODE = PAPER_ONLY
 LIVE_EXECUTION = HARD_BLOCKED
 BE_AUTHORITY_CHANGE = NO
 BINANCE_ORDER_SEMANTICS_CHANGE = NO
+SCHEDULER_OWNER = sentinelx
+P12_OFFSET_SECONDS = 140
+FSC_V2_OFFSET_SECONDS = 150
 ```
 
 ## Objective
@@ -63,7 +68,7 @@ Canonical PAPER READY requires all of the following:
 7. Complete trade-plan evidence exists; missing stop/target/risk evidence remains WAIT.
 8. Outcome data is never used for runtime selection.
 
-With no natural P4 reviewable sample, the correct state is `WAIT_SAMPLE` and canonical signal count stays zero.
+With no natural P4 reviewable sample, the correct state is fail-closed and canonical signal count stays zero.
 
 ## Evidence snapshot before implementation
 
@@ -84,6 +89,26 @@ FSC V2 = WAIT_SAMPLE
 final signal files = 0
 ```
 
+## Deployment state
+
+Controlled deployment from exact merge SHA `12705b6bdbc2935bd073e9a4fb4da121b4cb721a` passed Git/runtime parity and the targeted regression remained `7/7 PASS`.
+
+The active scheduler chain is owned by the `sentinelx` user crontab, not root. Existing P4/Acceptance/FSC V1/Telegram dry-run entries remain unchanged at offsets 90/110/120/130 seconds, while Wave1 is appended at 140 seconds for P12 and 150 seconds for FSC V2.
+
+Initial real-data deployment probe:
+
+```text
+P12_STATUS = WAIT_OR_SOFT_BLOCK
+P12_ROUTE_COUNT = 1
+P12_CANONICAL_READY_PAPER_COUNT = 0
+FSC_V2_STATUS = WAIT_SAMPLE
+FSC_V2_CANONICAL_READY_PAPER_COUNT = 0
+```
+
+This is expected fail-closed behavior, not a deployment failure.
+
+Full deployment evidence: [`SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1_DEPLOY_20260914.md`](SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1_DEPLOY_20260914.md).
+
 ## Safety invariants
 
 ```text
@@ -103,8 +128,16 @@ CONTINUATION_V4_CHANGE = NO
 
 Targeted Wave1 regression covers zero-route fail-closed, positive FAST/MEDIUM qualification, current-generation Rise Profile soft block, fresh-generation requalification, acceptance gating, incomplete trade-plan rejection, and LIVE/BE hard-block invariants.
 
-Pre-PR result: `7/7 PASS`.
+Pre-merge and exact-merge result: `7/7 PASS`.
 
 ## Deployment contract
 
-Deploy only from an exact merged Git SHA. The receipt must retain merged SHA, Git/runtime file hashes, tests, documentation sync result, P4/P12/FSC states, scheduler ownership/cadence, `LIVE_EXECUTION=HARD_BLOCKED`, and `BE_AUTHORITY_CHANGE=NO`.
+Deployment is complete only when the exact merged Git SHA, Git/runtime file hashes, test result, documentation sync, P4/P12/FSC states, scheduler ownership/cadence, `LIVE_EXECUTION=HARD_BLOCKED`, and `BE_AUTHORITY_CHANGE=NO` are retained in the deployment receipt.
+
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## Upstream WAIT taxonomy and runtime owner correction
+
+Runtime evidence confirmed the active P3→P4 chain is scheduled by user `sentinelx`, not root. Wave1 follows the same owner. The first autonomous attempt exposed root-owned bootstrap output files, so P12/FSC V2 runtime directories are normalized to `sentinelx:sentinelx` before autonomous acceptance.
+
+P12 also preserves `WAIT / P4_ROUTE_NOT_REVIEWABLE` before the P4 reviewable boundary. Missing `signal_id` or causal provenance on an upstream-blocked route is maturation state, not a policy rejection. Full identity remains mandatory for reviewable routes and canonical READY remains fail-closed.
+

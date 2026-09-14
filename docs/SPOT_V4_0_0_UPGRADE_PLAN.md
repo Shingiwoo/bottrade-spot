@@ -601,3 +601,8 @@ Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so 
 
 Wave1 closes the bounded P12/P13 gap for `FAST_MOMENTUM` and `MEDIUM_MOMENTUM` without widening the Strategy Matrix promotion registry. Promotion requires natural P4 reviewability, descriptive P4 Acceptance, exact Rise Profile V3 identity and a complete trade plan. Current natural funnel state at implementation is `WAIT_SAMPLE`; zero canonical output is therefore the required fail-closed result. Negative Rise Profile state applies only to the current generation and fresh `signal_id` generations may requalify. Deployment must preserve exact Git/runtime hash parity, a root-owned scheduler receipt, PAPER-only authority and the LIVE hard block. See `SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
 
+<!-- SPOT_V4_WAVE1_UPSTREAM_WAIT_TAXONOMY_V1_20260914 -->
+## Wave1 upstream WAIT taxonomy — deployment correction
+
+Runtime verification supersedes the earlier pre-deploy assumption of a root-owned Wave1 scheduler: the active P3→P4 research chain is owned by the `sentinelx` user crontab. P12/FSC V2 therefore follow that owner at +140s/+150s. P12 also preserves upstream `WAIT` before P4 reviewability instead of classifying missing pre-P4 generation/provenance as `REJECT_POLICY`. This does not relax canonical PAPER qualification.
+

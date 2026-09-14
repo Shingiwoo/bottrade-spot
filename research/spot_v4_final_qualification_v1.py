@@ -313,10 +313,6 @@ def qualify_route(
         "reasons": [],
     }
 
-    if identity_errors:
-        record["state"] = "REJECT_POLICY"
-        record["reasons"] = identity_errors
-        return record
     if cell not in WAVE1_CELLS:
         record["state"] = "REJECT_POLICY"
         record["reasons"] = [f"CELL_OUTSIDE_WAVE1:{cell}"]
@@ -326,13 +322,20 @@ def qualify_route(
         record["state"] = "REJECT_POLICY"
         record["reasons"] = [f"CELL_NOT_FROZEN_PROMOTION_CANDIDATE:{cell}"]
         return record
+    if route.get("canonical_ready_eligible") is not False or route.get("execution_effect") != "NONE":
+        record["state"] = "REJECT_POLICY"
+        record["reasons"] = ["P4_ROUTE_SHADOW_CONTRACT_UNSAFE"]
+        return record
+    # Upstream-blocked routes legitimately do not yet have signal_id/provenance.
+    # Preserve the upstream WAIT taxonomy until P4 actually declares the route
+    # reviewable; full causal identity is mandatory only after that boundary.
     if route.get("state") != "P4_SHADOW_INTAKE_REVIEWABLE" or route.get("p4_intake_accepted") is not True or route.get("p4_reviewable") is not True:
         record["state"] = "WAIT"
         record["reasons"] = ["P4_ROUTE_NOT_REVIEWABLE"]
         return record
-    if route.get("canonical_ready_eligible") is not False or route.get("execution_effect") != "NONE":
+    if identity_errors:
         record["state"] = "REJECT_POLICY"
-        record["reasons"] = ["P4_ROUTE_SHADOW_CONTRACT_UNSAFE"]
+        record["reasons"] = identity_errors
         return record
 
     planner_state, planner_summary, planner_reasons = _planner_decision(route, identity)
