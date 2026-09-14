@@ -637,4 +637,19 @@ MTF_LIFECYCLE_V2 ENTRY_CANDIDATE now uses coherent target-aware geometry: TP1 ed
 
 ### MTF_TARGET_AWARE_READY_RECOMPUTE_V1
 
-After MTF target-aware TP1/room geometry is recomputed, the bridge now recomputes the existing shadow `strategy_ready_executable_shadow` bit when the resulting research plan is `COUNTERFACTUAL_READY` and trigger validity is present. This closes the stale pre-bridge strategy-ready state without bypassing `SPOT_V4_GENERATION_REARM_V2`; persistent acceptance, support maturity, risk/SL, SMC, freshness, anti-chase and canonical READY remain final gates. No direct MTF-to-READY or live-order authority is introduced.
+After MTF target-aware TP1/room geometry is recomputed, the bridge now recomputes the existing shadow `strategy_ready_executable_shadow` bit when the resulting research plan is `COUNTERFACTUAL_READY` and trigger validity is present. This closes the stale pre-bridge strategy-ready state without bypassing `SPOT_V4_GENERATION_REARM_V2`; persistent acceptance, support maturity, risk/SL, SMC, freshness, anti-chase and canonical READY remain final gates. No direct MTF-to-READY or live-order authority is introduced.\n\n<!-- SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1_20260914 -->
+## 2026-09-14 — Wave1 Canonical Qualification V1
+
+**Status: SOURCE IMPLEMENTED / PRE-DEPLOY — PAPER ONLY.**
+
+- Adds `SPOT_V4_FINAL_QUALIFICATION_V1` for `FAST_MOMENTUM` and `MEDIUM_MOMENTUM` only.
+- Adds `SPOT_V4_FINAL_SIGNAL_CONTRACT_V2` as the BS-owned canonical PAPER contract after P12 qualification.
+- Preserves native `15M structure -> 5M execution refinement -> 1H context` and exact causal identity through P3/P4.
+- Rise Profile V3 is joined by exact `detection_id`; negative/weak profile state soft-blocks only the current `signal_id` generation.
+- Fresh generations remain independently requalifiable; no symbol blacklist or permanent opportunity terminal is introduced.
+- P4 Acceptance and complete trade-plan evidence remain fail-closed. Current natural P4 is `WAIT_SAMPLE`, so canonical count is correctly zero.
+- Runtime selection remains outcome-blind; historical hit-rate evidence is registry/research evidence only.
+- `LIVE_EXECUTION=HARD_BLOCKED`, `BE_AUTHORITY_CHANGE=NO`, `BINANCE_ORDER_CHANGE=NO`, `MACRO_SCALP_V2_CHANGE=NO`.
+- Targeted Wave1 regression: `7/7 PASS` before deployment.
+- See `docs/SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
+

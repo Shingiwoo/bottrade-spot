@@ -632,4 +632,21 @@ fresh generation
 The bridge remains pre-rearm input only. It does not directly create READY, does not reuse terminal-generation SL/room/signal identity, does not change non-MTF global room policy, and does not enable live orders. See `docs/SPOT_V4_POST_TERMINAL_INCREMENTAL_OWNER_MTF_BRIDGE_V1.md`.
 ## 2026-09-14 — Macro Scalp Qualification + Invalidation V2
 
-Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.
+Status: `HOLD / NOT PROMOTED`. `MACRO_SCALP_V1` candidate policy is repaired so CURRENT_PRICE READY requires causal 15m setup CHoCH→BOS, mature support, and risk measured against the setup BOS thesis anchor rather than a tighter micro execution stop. CTSI and LSK are frozen regression fixtures. Existing 2% Macro Scalp risk cap, dynamic room model, Continuation V4 behavior and live-order block remain unchanged. Targeted tests: 28/28 PASS; broader related regression: 77/77 PASS. See `docs/SPOT_V4_MACRO_SCALP_QUALIFICATION_INVALIDATION_V2.md`.\n\n<!-- SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1_20260914 -->
+## Wave1 P12/P13 canonical PAPER qualification
+
+The first bounded canonical qualification lane is:
+
+```text
+Strategy Matrix / Arbitrator
+ -> native owner + P3 causal provenance
+ -> P4 planner/timing reviewable
+ -> P4 Acceptance
+ -> exact detection_id Rise Profile V3
+ -> P12 Final Qualification V1
+ -> P13 Final Signal Contract V2
+ -> CANONICAL READY PAPER
+```
+
+Scope is limited to `FAST_MOMENTUM` and `MEDIUM_MOMENTUM`. FAST/MEDIUM retain `15M structure owner -> 5M execution refinement -> 1H context`. `detection_id` remains the opportunity join key while `signal_id` remains generation identity. A no-edge/weak Rise Profile decision is generation-scoped and cannot blacklist the symbol or suppress a later fresh generation. P12 cannot bypass P4 Acceptance or incomplete stop/target/risk evidence. LIVE remains hard-blocked and BE is unchanged. See `SPOT_V4_WAVE1_CANONICAL_QUALIFICATION_V1.md`.
+
