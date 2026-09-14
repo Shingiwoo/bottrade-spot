@@ -440,3 +440,8 @@ Wave1 P12 treats an upstream P4 route that is still `UPSTREAM_BLOCKED` as `WAIT`
 ### P4 historical causal replay
 
 A read-only historical replay audits exact stored `detection_id/signal_id` evidence through the current P3/P4 contracts. It freezes the first safe Arbitrator V2 owner observation, forbids owner backfill after a generation decision, never reconstructs missing CHoCH/BOS/trigger state, and strips outcome fields from selection. Initial strict replay has 0 P4-reviewable routes because 11/12 historical owner routes lack an exact signal/provenance artifact and the sole exact join is P3-incomplete; a separate 47-signal structural cohort has 9 P3 passes. This is diagnostic evidence only, not canonical READY authority. See `docs/SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1.md`.
+
+<!-- SPOT_V4_OWNER_CONTINUITY_V12_20260914 -->
+### Strategy owner continuity V1.2
+
+The Strategy Matrix native-provenance owner now separates immutable opportunity ownership from the transient `latest.json` P2 snapshot. Registrations created after a new explicit persistence watermark may continue causal 15M-primary/5M-refinement observation when the same detection drops out of the later snapshot. Current-P2 identity always wins; identity drift fails closed; older registrations cannot be revived. This closes owner→native-provenance continuity without changing P3/P4 qualification thresholds or execution authority. See `docs/SPOT_V4_STRATEGY_OWNER_CONTINUITY_V1_2.md`.

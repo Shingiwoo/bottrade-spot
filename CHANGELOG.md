@@ -670,3 +670,12 @@ After MTF target-aware TP1/room geometry is recomputed, the bridge now recompute
 - The result diagnoses historical owner→native-signal/provenance continuity as the primary bottleneck; it does not prove P4 is too strict and does not relax P4.
 - `RESEARCH_ONLY=YES`, `SELECTION_USES_OUTCOME=NO`, `HISTORICAL_STRUCTURE_RECONSTRUCTION=NO`, `READY_MUTATION=NO`, `LIVE_EXECUTION=HARD_BLOCKED`.
 - See `docs/SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1.md`.
+
+<!-- SPOT_V4_OWNER_CONTINUITY_V12_20260914 -->
+## 2026-09-14 — Strategy Owner Native Provenance Continuity V1.2
+
+- Historical P4 causal replay isolated the dominant pre-P4 bottleneck to owner → native signal/provenance continuity, not demonstrated P4 over-tightness.
+- Added `SPOT_V4_STRATEGY_OWNER_NATIVE_PROVENANCE_CONTINUITY_V1_2`: an immutable post-activation owner registration can keep observing native 15M CHoCH→BOS and 5M refinement after the transient latest-P2 route disappears.
+- Current P2 still has precedence and any identity/safety drift fails closed. Pre-policy registrations are never revived; fallback requires exact policy marker + activation watermark parity.
+- Original native-provenance V1 detector is unchanged. No P3/P4 threshold relaxation, no outcome-based terminal gate, no historical reconstruction/backfill, no READY/PAPER execution/Telegram/LIVE mutation.
+- See `docs/SPOT_V4_STRATEGY_OWNER_CONTINUITY_V1_2.md`.
