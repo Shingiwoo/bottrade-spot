@@ -660,3 +660,8 @@ P12 separates upstream maturation from post-P4 contract validation. A Wave1 rout
 ## P4 Historical Causal Replay V1 — diagnostic sidecar
 
 `SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1` is outside the production decision path. It reads historical Arbitrator V2 snapshots plus stored signal/provenance/planner/timing artifacts, freezes the first point-in-time owner per `detection_id`, then delegates validation to the current P3/P4 code. Missing historical evidence remains WAIT; it is never reconstructed. The replay cannot mutate P3/P4 cohorts, canonical READY, PAPER execution, Telegram or LIVE orders. Its purpose is funnel/bottleneck and false-negative forensics before any threshold tuning.
+
+<!-- SPOT_V4_OWNER_CONTINUITY_V12_20260914 -->
+## Strategy Owner Continuity V1.2
+
+Owner registration is an immutable opportunity-ownership event, while P2 `latest.json` is a transient current snapshot. For registrations created after the V1.2 activation watermark, loss of the route from a later snapshot no longer acts as an implicit timeout. The frozen registration can remain the owner for native causal structure observation. A currently present P2 route always takes precedence and must match the frozen detection/symbol/cell/lane/strategy and safety contract exactly. Pre-policy registrations remain fail-closed. Downstream P3/P4, planner/timing identity and execution authority are unchanged.

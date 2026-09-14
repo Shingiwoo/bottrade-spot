@@ -611,3 +611,8 @@ Runtime verification supersedes the earlier pre-deploy assumption of a root-owne
 ## P4 historical causal replay milestone
 
 Wave1 forward collection remains authoritative, but historical diagnostics now have a causal replay sidecar. The replay must remain outcome-blind during selection and cannot backfill production state. Initial evidence shows the current historical limitation is continuity of exact owner → native signal/provenance artifacts rather than demonstrated P4 over-tightness. Do not relax P4 from the current `STRICT_P4_REVIEWABLE=0` result; improve forward/native evidence continuity and continue measuring the natural cohort.
+
+<!-- SPOT_V4_OWNER_CONTINUITY_V12_20260914 -->
+## Owner → native provenance continuity milestone
+
+Wave1 must measure the full causal funnel with durable owner identity. V1.2 removes the accidental dependency on perpetual presence in the transient P2 latest snapshot while preserving activation isolation: only newly stamped registrations may persist. Continue forward evidence collection after deployment and measure owner registrations, current-vs-frozen binding source, native provenance creation, P3 PASS, timing completeness, P4 reviewability and final canonical PAPER qualification. Do not relax P3/P4 from historical sparse evidence.
