@@ -655,3 +655,8 @@ Scope is limited to `FAST_MOMENTUM` and `MEDIUM_MOMENTUM`. FAST/MEDIUM retain `1
 
 P12 separates upstream maturation from post-P4 contract validation. A Wave1 route that has not reached `P4_SHADOW_INTAKE_REVIEWABLE` remains `WAIT` and may legitimately lack `signal_id` / provenance. Once P4 declares the route reviewable, complete causal identity, planner evidence, Acceptance and Rise Profile gates are mandatory and fail closed. Runtime scheduling follows the existing `sentinelx` research chain; P12/FSC V2 run at +140s/+150s after the established +90/+100/+110/+120/+130 sequence.
 
+
+<!-- SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1_20260914 -->
+## P4 Historical Causal Replay V1 — diagnostic sidecar
+
+`SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1` is outside the production decision path. It reads historical Arbitrator V2 snapshots plus stored signal/provenance/planner/timing artifacts, freezes the first point-in-time owner per `detection_id`, then delegates validation to the current P3/P4 code. Missing historical evidence remains WAIT; it is never reconstructed. The replay cannot mutate P3/P4 cohorts, canonical READY, PAPER execution, Telegram or LIVE orders. Its purpose is funnel/bottleneck and false-negative forensics before any threshold tuning.

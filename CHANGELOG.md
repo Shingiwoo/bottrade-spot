@@ -661,3 +661,12 @@ After MTF target-aware TP1/room geometry is recomputed, the bridge now recompute
 - Wave1 P12/FSC V2 scheduler ownership follows the verified `sentinelx` P3→P4 chain at +140s/+150s. Runtime output ownership is normalized to `sentinelx:sentinelx`.
 - `LIVE_EXECUTION=HARD_BLOCKED`, `BE_AUTHORITY_CHANGE=NO`, `BINANCE_ORDER_CHANGE=NO`, `MACRO_SCALP_V2_CHANGE=NO`.
 
+
+<!-- SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1_20260914 -->
+## 2026-09-14 — P4 Historical Causal Replay V1
+
+- Added read-only `SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1` to replay stored historical evidence through the current P3 provenance validator and P4 intake evaluator without reconstructing missing structure.
+- First audit: 12 unique historical Arbitrator V2 routes, 10 Wave1 routes, planner coverage 11/12, exact signal/provenance coverage 1/12, strict P3 PASS 0, strict P4 reviewable 0; separate structural cohort has 47 provenance-bearing signals and 9 current-P3 PASS.
+- The result diagnoses historical owner→native-signal/provenance continuity as the primary bottleneck; it does not prove P4 is too strict and does not relax P4.
+- `RESEARCH_ONLY=YES`, `SELECTION_USES_OUTCOME=NO`, `HISTORICAL_STRUCTURE_RECONSTRUCTION=NO`, `READY_MUTATION=NO`, `LIVE_EXECUTION=HARD_BLOCKED`.
+- See `docs/SPOT_V4_P4_HISTORICAL_CAUSAL_REPLAY_V1.md`.
