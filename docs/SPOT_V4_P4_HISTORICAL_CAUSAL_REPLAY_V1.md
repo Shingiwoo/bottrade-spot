@@ -93,3 +93,58 @@ PRODUCTION POLICY CHANGE = NO
 ```
 
 Forward Wave1 collection therefore remains the authoritative source for promotion/performance evidence. This replay is an audit tool for finding where historical evidence continuity breaks, not a substitute for natural forward qualification.
+
+## Final merged research acceptance — 2026-09-14
+
+The replay implementation was merged through PR `#77` with exact head guard.
+
+```text
+PR = 77
+PR_HEAD_SHA = fd86ab74a16502ee203c3af8c150c2fe41a1a2e8
+MERGE_SHA = c7185bcf1c69446a2003daff644857d45ab6e9d1
+DOCUMENTATION_SYNC_RUN = 259
+DOCUMENTATION_SYNC = PASS
+TARGETED_TESTS = 6/6_PASS
+SOURCE_GIT_BLOB = 5064abf2f618c3e3f25f2dd8c9545388921d4cfb
+RUNTIME_SHA256 = ec2c8347ed7c25721db4812517a80f101845a2a7e4f83e7421c5e790e41d0a7b
+GIT_RUNTIME_BLOB_PARITY = PASS
+SCHEDULER_ENTRY = NONE
+```
+
+The exact merged source was installed only as a research observer at:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_p4_historical_causal_replay_v1/observer.py`
+
+It is **not** wired into the production scheduler. A post-merge replay against current stored artifacts completed at `2026-09-14T03:06:47.366049Z` with snapshot `4bdf5d0d61b8c14b3acc5e449b7bcd92a2c3eed6cbae76c3615eb945a79cca99` and preserved the same substantive result:
+
+```text
+ARBITRATOR_UNIQUE_ROUTES = 12
+WAVE1_ROUTES = 10
+STRICT_P3_PASS = 0
+STRICT_P4_INTAKE_ACCEPTED = 0
+STRICT_P4_REVIEWABLE = 0
+STRUCTURAL_P3_PASS = 9/47
+```
+
+Deployment evidence is frozen at:
+
+- `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_p4_historical_causal_replay_v1/deploy.receipt.latest.json`
+- `/mnt/spot/ext/tmp/spot_v4_p4_historical_causal_replay_v1_c7185bc/final.deploy.receipt.json`
+
+Final safety state remains:
+
+```text
+AUTHORITY = DIAGNOSTIC_REPLAY_ONLY
+RESEARCH_ONLY = YES
+SELECTION_USES_OUTCOME = NO
+HISTORICAL_BACKFILL = NO
+HISTORICAL_STRUCTURE_RECONSTRUCTION = NO
+EXISTING_P3_P4_COHORT_MUTATION = NO
+CANONICAL_READY_ELIGIBLE = NO
+PRODUCTION_MUTATION = NO
+READY_MUTATION = NO
+PAPER_EXECUTION_MUTATION = NO
+LIVE_EXECUTION = HARD_BLOCKED
+P4_RELAXATION = NO
+FINAL_STATUS = PASS_MERGED_RESEARCH_ONLY_REPLAY_DEPLOYED
+```
