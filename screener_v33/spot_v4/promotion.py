@@ -120,16 +120,15 @@ def _trigger_valid(row: Mapping[str, Any]) -> bool:
 
 
 def _room_valid(row: Mapping[str, Any]) -> bool:
-    if "room_valid" in row:
-        return bool(row.get("room_valid"))
+    """Room distance is observational; only being inside active resistance blocks."""
     snr = _map(row.get("support_resistance"))
-    if "room_gate_pass" in snr:
-        return bool(snr.get("room_gate_pass"))
+    if bool(snr.get("inside_active_resistance", False)):
+        return False
     room_state = str(_map(row.get("research_plan")).get("room_state") or "").upper()
-    if room_state:
-        return room_state in {"PASS", "OPEN_ROOM_NO_ACTIVE_RESISTANCE"}
+    if room_state == "BLOCKED_INSIDE_ACTIVE_RESISTANCE":
+        return False
     failures = _plan_failures(row)
-    return not any("ROOM" in item or "RESISTANCE" in item for item in failures)
+    return not any("INSIDE_ACTIVE_RESISTANCE" in item for item in failures)
 
 
 def _support_state(row: Mapping[str, Any]) -> tuple[bool, bool]:

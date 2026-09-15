@@ -535,10 +535,17 @@ def recompute_support_resistance(
         )
         structural_invalid = float(nearest_support["bottom"]) - invalidation_buffer
 
-    minimum_room = float(CONFIG.get("SNR_MIN_ROOM_TO_RESISTANCE_PCT", 4.0))
-    room_gate_pass = room_pct is None or room_pct >= minimum_room
-    if inside_resistance:
-        room_gate_pass = False
+    # Room distance is observational only. A nearby resistance may be broken; it
+    # must not redefine the canonical TP1 >=4% policy. The only hard S/R room
+    # condition retained here is being inside an active resistance zone.
+    minimum_room = float(
+        CONFIG.get(
+            "SNR_ROOM_DIAGNOSTIC_THRESHOLD_PCT",
+            CONFIG.get("SNR_MIN_ROOM_TO_RESISTANCE_PCT", 4.0),
+        )
+    )
+    room_threshold_pass = room_pct is None or room_pct >= minimum_room
+    room_gate_pass = not inside_resistance
 
     return {
         "schema_version": "1.2.0",
@@ -554,7 +561,12 @@ def recompute_support_resistance(
         "nearest_resistance_room_pct": (
             round(room_pct, 4) if room_pct is not None else None
         ),
+        # minimum_room_pct is retained as a legacy diagnostic alias only.
         "minimum_room_pct": minimum_room,
+        "room_threshold_pct": minimum_room,
+        "room_threshold_pass": room_threshold_pass,
+        "room_distance_hard_gate": False,
+        "room_gate_policy": "INSIDE_ACTIVE_RESISTANCE_ONLY",
         "room_gate_pass": room_gate_pass,
         "structural_invalid": (
             round(structural_invalid, 10)

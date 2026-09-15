@@ -665,3 +665,8 @@ P12 separates upstream maturation from post-P4 contract validation. A Wave1 rout
 ## Strategy Owner Continuity V1.2
 
 Owner registration is an immutable opportunity-ownership event, while P2 `latest.json` is a transient current snapshot. For registrations created after the V1.2 activation watermark, loss of the route from a later snapshot no longer acts as an implicit timeout. The frozen registration can remain the owner for native causal structure observation. A currently present P2 route always takes precedence and must match the frozen detection/symbol/cell/lane/strategy and safety contract exactly. Pre-policy registrations remain fail-closed. Downstream P3/P4, planner/timing identity and execution authority are unchanged.
+
+<!-- SPOT_V4_TP1_ROOM_DECOUPLING_V1_20260915 -->
+## Spot V4 TP1 / resistance-room decoupling V1 — 2026-09-15
+
+Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, not minimum distance to nearest resistance. Finite resistance room is now observational context; only `INSIDE_ACTIVE_RESISTANCE` remains the S/R room hard block. TP1 >=4%, RR, risk cap, structural invalidation and anti-chase remain enforced. Exact historical replay with pinned freezer/planner dependencies: QTUM/C98/CELR become signal-time geometry/planner complete with TP1 >=4%; ZIL remains geometry-blocked inside active resistance. Planner Evidence Refresh V1.2 propagates that geometry blocker fail-closed and exact-joins P4 by detection/signal/provenance/cutoff while preserving baseline plans. No BE or Binance order change; LIVE remains hard-blocked. See `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1.md`.

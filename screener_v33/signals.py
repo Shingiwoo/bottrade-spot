@@ -1034,7 +1034,11 @@ def revalidate_candidate(
             "reason": (
                 "CANONICAL_ROOM_UNAVAILABLE"
                 if room_status == "WAIT_ROOM_REVALIDATION"
-                else "NEAREST_RESISTANCE_ROOM_BELOW_MIN"
+                else (
+                    "INSIDE_ACTIVE_RESISTANCE"
+                    if support_resistance.get("inside_active_resistance", False)
+                    else "ROOM_CONTEXT_NOT_ELIGIBLE"
+                )
             ),
             "room_pct": support_resistance.get("nearest_resistance_room_pct"),
             "minimum_room_pct": support_resistance.get("minimum_room_pct"),

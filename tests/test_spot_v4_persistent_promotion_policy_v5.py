@@ -54,7 +54,7 @@ def test_canonical_ready_is_immutable() -> None:
 
 
 def test_room_or_risk_failure_stays_blocked() -> None:
-    room = safe_row(support_resistance={"room_gate_pass": False})
+    room = safe_row(support_resistance={"room_gate_pass": False, "inside_active_resistance": True})
     assert evaluate_promotion(room).state == WATCH_BLOCKED_SAFETY_GEOMETRY
 
     risk = safe_row(execution_support={

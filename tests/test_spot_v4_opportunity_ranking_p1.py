@@ -75,7 +75,7 @@ def test_strong_trigger_only_candidate_can_be_high_priority_but_not_ready() -> N
 
 
 def test_room_or_risk_safety_failure_caps_tier_at_monitor() -> None:
-    room = strong_row(support_resistance={"room_gate_pass": False, "nearest_resistance_room_pct": 2.0})
+    room = strong_row(support_resistance={"room_gate_pass": False, "nearest_resistance_room_pct": 0.0, "inside_active_resistance": True})
     result = evaluate_opportunity(room)
     assert result.lifecycle_state == "WATCH_BLOCKED_SAFETY_GEOMETRY"
     assert result.tier in {MONITOR, LOW_EDGE}

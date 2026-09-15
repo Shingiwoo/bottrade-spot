@@ -686,12 +686,12 @@ def structural_trade_reference(
     )
     plan_blockers: list[str] = []
     nearest_resistance_room_pct = snr_payload.get("nearest_resistance_room_pct")
-    snr_room_gate_pass = snr_payload.get("room_gate_pass")
+    inside_active_resistance = bool(snr_payload.get("inside_active_resistance", False))
     if (
         bool(CONFIG.get("SNR_READY_ROOM_GATE_ENABLED", True))
-        and snr_room_gate_pass is False
+        and inside_active_resistance
     ):
-        plan_blockers.append("NEAREST_RESISTANCE_ROOM_BELOW_MIN")
+        plan_blockers.append("INSIDE_ACTIVE_RESISTANCE")
     if risk_pct > risk_cap_pct:
         plan_blockers.append("RISK_EXCEEDS_MODE_MAX")
     if minimum_tp1 > maximum_tp1:
@@ -800,6 +800,12 @@ def structural_trade_reference(
         ),
         "support_resistance_evidence": snr_payload,
         "nearest_resistance_room_pct": nearest_resistance_room_pct,
+        "room_distance_hard_gate": False,
+        "tp1_min_distance_pct": float(CONFIG["PUMP_TP1_MIN_PCT"]),
+        "nearest_resistance_before_tp1": bool(
+            nearest_resistance_room_pct is not None
+            and float(nearest_resistance_room_pct) + 1e-9 < reward_pct
+        ),
         "support_candidates": [
             {
                 "source": str(item["source"]),

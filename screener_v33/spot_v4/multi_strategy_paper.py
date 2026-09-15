@@ -51,17 +51,17 @@ MACRO_SCALP_REGIME = "BTC_NEUTRAL_USDTD_FALLING"
 STRATEGY_EXECUTION_POLICIES: dict[str, dict[str, Any]] = {
     "MACRO_SCALP_V1": {
         "policy_id": "MACRO_SCALP_QUALIFICATION_INVALIDATION_V2",
-        "policy_version": "2.0.0",
-        "strategy_version": "1.2.0-paper",
+        "policy_version": "2.1.0",
+        "strategy_version": "1.2.1-paper",
 
         # Strategy-specific execution geometry.
-        "min_tp1_edge_pct": 2.0,
+        "min_tp1_edge_pct": 4.0,
         "min_rr": 2.0,
         "max_tp1_edge_pct": 4.0,
         "max_risk_pct": 2.0,
         "max_chase_pct": 1.5,
 
-        "room_model": "DYNAMIC_REQUIRED_TP1",
+        "room_model": "RESISTANCE_OBSERVATIONAL_TP1_MIN_4PCT",
 
         # Directional SMC remains quality evidence, but the causal 15m setup
         # CHoCH->BOS sequence is mandatory for CURRENT_PRICE qualification.
@@ -619,30 +619,14 @@ def build_macro_scalp_execution_plan(
         )
     )
 
-    room_pass = True
+    # Finite room to the nearest resistance is context, not an eligibility floor.
+    # A resistance may be an intermediate obstacle before canonical TP1.
+    room_pass = not inside_resistance
 
     if inside_resistance:
-        room_pass = False
         failures.append(
             "SCALP_INSIDE_ACTIVE_RESISTANCE"
         )
-
-    elif has_resistance:
-
-        if (
-            room_pct is None
-            or required_edge is None
-        ):
-            room_pass = False
-            failures.append(
-                "SCALP_ROOM_UNAVAILABLE"
-            )
-
-        elif room_pct + 1e-9 < required_edge:
-            room_pass = False
-            failures.append(
-                "SCALP_ROOM_BELOW_REQUIRED_TP1"
-            )
 
     trigger_fresh = geometry.get(
         "trigger_frame_freshness"
@@ -786,10 +770,13 @@ def build_macro_scalp_execution_plan(
             else None
         ),
 
-        "room_required_pct": (
-            round(required_edge, 6)
-            if required_edge is not None
-            else None
+        # Compatibility field retained but there is no finite room requirement.
+        "room_required_pct": None,
+        "room_distance_hard_gate": False,
+        "nearest_resistance_before_tp1": bool(
+            room_pct is not None
+            and required_edge is not None
+            and room_pct + 1e-9 < required_edge
         ),
 
         "room_pass": room_pass,
