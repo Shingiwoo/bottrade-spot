@@ -55,6 +55,42 @@ ALLOWED_CRYPTO=BTC,ETH,ARB,SOL,XRP
 
 The direct integration assertion exercised `BinancePublicClient.get_all_tickers()` with mixed crypto/non-crypto exchange-info fixtures and confirmed that only the crypto control symbols survived.
 
+## Post-deploy closure
+
+PR `#91` was merged to `main` as exact merge SHA:
+
+```text
+649348679beb203be3c15b4e28cc61c9090b5cc4
+```
+
+Root-side VPS closure then fetched `origin/main`, detached to that exact merge SHA, and verified source/runtime parity.
+
+Final evidence:
+
+```text
+MAIN_SHA=649348679beb203be3c15b4e28cc61c9090b5cc4
+EXPECTED_MERGED_SHA=649348679beb203be3c15b4e28cc61c9090b5cc4
+GIT_CONFIG_HASH=05946f3542d76e54324e04e019a947d9d7c2b707bdace3ba4c140f1a7eaedeb9
+RUNTIME_CONFIG_HASH=05946f3542d76e54324e04e019a947d9d7c2b707bdace3ba4c140f1a7eaedeb9
+RUNTIME_HASH_PARITY=PASS
+PY_COMPILE=PASS
+BLOCKED_NON_CRYPTO=PASS
+ALLOWED_CRYPTO=PASS
+SUFFIX_B_HEURISTIC=NO
+CRYPTO_ONLY_GATE=PASS
+BE_MUTATION=NO
+STRATEGY_MUTATION=NO
+LIVE_ORDER_MUTATION=NO
+SERVICE_RESTART=NO
+FINAL_STATUS=DEPLOYED_VERIFIED
+```
+
+Canonical VPS receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_crypto_only_universe_gate_v1.final.receipt.txt`
+
+This closes the change as source-controlled, deployed, hash-matched, and verified. No replay or forward test is required because the change is universe classification/hygiene, not strategy selection or execution policy.
+
 ## Maintenance
 
 When Binance adds/removes tokenized assets, refresh `TOKENIZED_EQUITY_ASSETS` from the official Stocks Trading tokenized-assets contract. Do not replace this with `endswith("B")` or another symbol-name heuristic.
