@@ -2,7 +2,7 @@
 
 **Status:** `CANONICAL REPLAY GOVERNANCE / DOC-ONLY / NO RUNTIME AUTHORITY`
 
-**Repository baseline frozen for this revision:** `main@649348679beb203be3c15b4e28cc61c9090b5cc4`
+**Repository baseline frozen for this revision:** `main@e334cfe9129e5ea69b517c146642fe75a2e4996e`
 
 **Date:** 2026-09-15
 
@@ -296,7 +296,7 @@ Historical listing/availability may require a causal proxy when exact point-in-t
 
 ### 7.2 Current crypto-only universe policy
 
-As of baseline `649348679beb203be3c15b4e28cc61c9090b5cc4`, PR #91 introduced a crypto-only Spot universe gate. New production-parity replay must account for the **current universe policy** rather than silently reusing an older symbol population.
+As of baseline `e334cfe9129e5ea69b517c146642fe75a2e4996e`, PR #91 introduced and PR #92 documented/closed deployment of a crypto-only Spot universe gate. New production-parity replay must account for the **current universe policy** rather than silently reusing an older symbol population.
 
 Current intent includes exclusion of non-crypto/tokenized-equity products and preservation of explicit exclusions such as stablecoin-like, commodity-backed PAXG/XAUT, and benchmark-proxy WBTC categories according to the current runtime implementation. Do not invent a suffix heuristic such as “symbol ends in B = non-crypto”; ARB is an explicit counterexample from the gate validation.
 
