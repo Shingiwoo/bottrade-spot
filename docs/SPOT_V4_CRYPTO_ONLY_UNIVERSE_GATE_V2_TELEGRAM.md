@@ -83,3 +83,35 @@ Do not mark V2 closed until all of the following are true:
 - a fresh post-patch discovery cycle contains zero symbols from the 75-asset bStocks set;
 - a fresh post-patch Telegram cadence records zero bStocks `LIFECYCLE_TELEGRAM_SENT` events;
 - final deployment receipt is recorded in Git.
+
+## Post-hotfix operational verification — 2026-09-16
+
+The runtime deny-set was matched exactly against the Binance bStocks list
+captured from the Binance Spot bStocks UI.
+
+    BSTOCK_COUNT=75
+    PAXG_BLOCKED=YES
+    XAUT_BLOCKED=YES
+    SCREENSHOT_RUNTIME_PARITY=PASS
+
+After the V2 runtime patch and root-owned cadence recycle:
+
+    TELEGRAM_SENDS_AFTER_CUT=22
+    TELEGRAM_EXCLUDED_LEAKS_AFTER_CUT=0
+
+    FRESH_DISCOVERY_RUNS=3
+    FRESH_DISCOVERY_FIRST=run_20260915T230002Z
+    FRESH_DISCOVERY_LAST=run_20260915T233001Z
+    FRESH_DISCOVERY_EXCLUDED_FILE_HITS=0
+
+Defense-in-depth boundaries:
+
+1. Spot BS ingress filters excluded base assets.
+2. High-mover canonical observations filter excluded symbols.
+3. MTF tracker intake filters excluded symbols before Telegram lifecycle
+   classification/delivery.
+
+Exact membership is used; there is no suffix-B heuristic.
+Crypto-native symbols such as ARB and MUBARAK remain valid controls.
+
+Strategy Matrix, entry/exit policy, BE and LIVE-order semantics are unchanged.

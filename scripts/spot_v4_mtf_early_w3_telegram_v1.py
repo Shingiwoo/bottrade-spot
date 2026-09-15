@@ -37,6 +37,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from screener_v33 import high_mover_telegram as hm  # noqa: E402
+from screener_v33.config import is_excluded_spot_symbol  # noqa: E402
 
 _PROFILE_CANDIDATES = (
     ROOT / "research" / "mtf_early_w3_profile_v1.py",
@@ -189,7 +190,7 @@ def latest_tracker_rows(payload: Mapping[str, Any]) -> dict[str, dict[str, Any]]
         if not isinstance(row, Mapping):
             continue
         symbol = str(row.get("symbol") or "").upper()
-        if not symbol:
+        if not symbol or is_excluded_spot_symbol(symbol):
             continue
         prior = latest.get(symbol)
         row_time = _ts(row.get("last_observed_at") or row.get("checkpoint_at"))

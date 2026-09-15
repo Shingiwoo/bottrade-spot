@@ -31,6 +31,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from screener_v33.config import is_excluded_spot_symbol
+
 MODEL = "HIGH_MOVER_TELEGRAM_SIDECAR_V2"
 SCHEMA_VERSION = "2.0.0"
 EVENT_FAMILIES = {
@@ -346,7 +348,7 @@ def read_latest_completed_run(shadow_root: Path) -> tuple[Optional[Path], dict[s
             if not isinstance(item, dict):
                 continue
             symbol = str(item.get("symbol") or "").upper()
-            if not symbol:
+            if not symbol or is_excluded_spot_symbol(symbol):
                 continue
             grouped.setdefault(symbol, []).append(item)
     result: dict[str, dict[str, Any]] = {}
@@ -395,7 +397,7 @@ def canonical_observations(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[
         if not isinstance(raw, Mapping):
             continue
         symbol = str(raw.get("symbol") or "").upper()
-        if symbol:
+        if symbol and not is_excluded_spot_symbol(symbol):
             grouped.setdefault(symbol, []).append(dict(raw))
     result: dict[str, dict[str, Any]] = {}
     for symbol, items in grouped.items():
@@ -2083,13 +2085,10 @@ def format_smc_confirmed(
         f"Invalid / SL: {_number(geometry['invalid'])}",
         "",
     ]
-    for index, price in enumerate(targets[:5], start=1):
+    # SPOT_V4_TELEGRAM_ALL_TARGETS_V5_1
+    # Render every valid planned target directly.
+    for index, price in enumerate(targets[:10], start=1):
         lines.append(f"TP{index}: {_number(price)}")
-    if len(targets) > 5:
-        if len(targets) == 6:
-            lines.append("Extended targets: TP6 tersedia")
-        else:
-            lines.append(f"Extended targets: TP6–TP{len(targets)} tersedia")
     lines.extend([
         "",
         f"Risk: {risk_pct:.2f}%" if risk_pct >= 0 else "Risk: -",
