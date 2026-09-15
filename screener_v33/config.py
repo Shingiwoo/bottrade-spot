@@ -349,6 +349,17 @@ STABLECOINS = {
 }
 NON_CRYPTO_BACKED_ASSETS = {"PAXG", "XAUT"}
 
+# Binance bStocks / tokenized-equity assets are not crypto-native assets.
+# Keep them outside the BS crypto universe before indicators/strategies run.
+# Binance Stocks Trading exposes tokenized assets through its dedicated
+# tokenized-assets market-data contract. This explicit runtime deny-set is
+# intentionally independent of a fragile `B` suffix heuristic and must be
+# refreshed when Binance adds/removes tokenized assets.
+TOKENIZED_EQUITY_ASSETS = {
+    "MUB", "CRCLB", "NVDAB", "SNDKB", "TSLAB", "SPCXB", "AMDB",
+    "EWYB", "INTCB", "AAPLB",
+}
+
 # Wrapped/tokenized benchmark proxies are excluded from the altcoin/missed-
 # mover universe. They primarily replicate an underlying benchmark and do
 # not represent independent Signal-Beta opportunities.
@@ -357,6 +368,7 @@ BENCHMARK_PROXY_ASSETS = {"WBTC"}
 EXCLUDED_BASE_ASSETS = (
     STABLECOINS
     | NON_CRYPTO_BACKED_ASSETS
+    | TOKENIZED_EQUITY_ASSETS
     | BENCHMARK_PROXY_ASSETS
 )
 
