@@ -87,7 +87,7 @@ class Patch3331SnrTests(unittest.TestCase):
         self.assertIn("room_gate_pass", result)
         self.assertIn("nearest_resistance_room_pct", result)
 
-    def test_trade_plan_blocks_near_resistance_room(self):
+    def test_trade_plan_keeps_near_resistance_as_context_and_enforces_tp1_floor(self):
         data_1h = frame([10 + i * 0.02 for i in range(80)], minutes=60)
         data_4h = frame([9 + i * 0.03 for i in range(80)], minutes=240)
         data_1d = frame([8 + i * 0.05 for i in range(80)], minutes=1440)
@@ -120,8 +120,10 @@ class Patch3331SnrTests(unittest.TestCase):
             mode="PULLBACK",
             support_resistance=sr,
         )
-        self.assertIn("NEAREST_RESISTANCE_ROOM_BELOW_MIN", plan["plan_blockers"])
-        self.assertFalse(plan["complete"])
+        self.assertNotIn("NEAREST_RESISTANCE_ROOM_BELOW_MIN", plan["plan_blockers"])
+        self.assertGreaterEqual(plan["tp1_pct"] + 1e-9, 4.0)
+        self.assertTrue(plan["nearest_resistance_before_tp1"])
+        self.assertTrue(plan["complete"], plan["plan_blockers"])
 
     def test_stale_bullish_sequence_is_retired_by_bearish_break(self):
         data = stale_bullish_then_bearish_frame()

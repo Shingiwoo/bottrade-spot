@@ -23,6 +23,9 @@ CONFIG: dict[str, Any] = {
     "MAIN_PROMOTION_ABSOLUTE_FLOOR_USDT": 250_000,
     "MAIN_PROMOTION_MIN_TRADES_24H": 500,
     "MAIN_PROMOTION_MAX_SPREAD_PCT": 0.60,
+    # Canonical policy: this is TP1 distance from entry, not resistance room.
+    "MAIN_PROMOTION_MIN_TP1_PCT": 4.0,
+    # Deprecated compatibility alias. Do not use as resistance-room policy.
     "MAIN_PROMOTION_MIN_ROOM_PCT": 4.0,
     "MAIN_PROMOTION_ALLOWED_STATUSES": (
         "WAIT_TRIGGER",
@@ -210,6 +213,9 @@ CONFIG: dict[str, Any] = {
     "SNR_ZONE_DEPTH_ATR_MULT": 0.35,
     "SNR_BREAK_BUFFER_ATR_MULT": 0.10,
     "SNR_INVALIDATION_BUFFER_ATR_MULT": 0.25,
+    # Diagnostic threshold only. Nearest-resistance distance is not a READY gate.
+    "SNR_ROOM_DIAGNOSTIC_THRESHOLD_PCT": 4.0,
+    # Deprecated compatibility alias for historical artifacts/tests.
     "SNR_MIN_ROOM_TO_RESISTANCE_PCT": 4.0,
     "SNR_MERGE_OVERLAPPING": True,
     "SNR_ROLE_REVERSAL_ENABLED": True,

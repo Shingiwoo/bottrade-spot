@@ -267,11 +267,17 @@ def evaluate_pump_to_main_promotion(
     elif spread_pct > float(CONFIG["MAIN_PROMOTION_MAX_SPREAD_PCT"]):
         reasons.append("PROMOTION_SPREAD_TOO_WIDE")
 
-    complete, room_pct = _complete_pump_plan(pump_record)
+    complete, tp1_distance_pct = _complete_pump_plan(pump_record)
+    min_tp1_pct = float(
+        CONFIG.get(
+            "MAIN_PROMOTION_MIN_TP1_PCT",
+            CONFIG.get("MAIN_PROMOTION_MIN_ROOM_PCT", 4.0),
+        )
+    )
     if not complete:
         reasons.append("PROMOTION_TRADE_PLAN_INCOMPLETE")
-    elif room_pct < float(CONFIG["MAIN_PROMOTION_MIN_ROOM_PCT"]):
-        reasons.append("PROMOTION_ROOM_BELOW_MINIMUM")
+    elif tp1_distance_pct + 1e-9 < min_tp1_pct:
+        reasons.append("PROMOTION_TP1_BELOW_MINIMUM")
 
     eligible = not reasons
     metadata = {
@@ -295,7 +301,9 @@ def evaluate_pump_to_main_promotion(
             round(spread_pct, 8)
             if spread_pct is not None else None
         ),
-        "promotion_room_to_tp1_pct": round(room_pct, 8),
+        "promotion_tp1_distance_pct": round(tp1_distance_pct, 8),
+        # Deprecated compatibility alias: this was always TP1 distance, not S/R room.
+        "promotion_room_to_tp1_pct": round(tp1_distance_pct, 8),
         "promotion_reasons": [
             "PUMP_SENDABLE",
             "NO_SEVERE_CHASE",
@@ -303,7 +311,7 @@ def evaluate_pump_to_main_promotion(
             "SPREAD_PASS",
             "TRADE_COUNT_PASS",
             "TRADE_PLAN_COMPLETE",
-            "ROOM_AT_LEAST_4PCT",
+            "TP1_AT_LEAST_4PCT",
         ] if eligible else [],
     }
     return {
@@ -314,7 +322,9 @@ def evaluate_pump_to_main_promotion(
         "admission": metadata if eligible else None,
         "spread_pct": spread_pct,
         "trade_count": trade_count,
-        "room_pct": room_pct,
+        "tp1_distance_pct": tp1_distance_pct,
+        # Deprecated compatibility alias: historically this was TP1 distance.
+        "room_pct": tp1_distance_pct,
     }
 
 

@@ -65,7 +65,7 @@ def test_acceptance_exposes_armed_state_without_ready() -> None:
 
 def test_room_blocked_candidate_never_becomes_armed() -> None:
     row = safe_shadow(1)
-    row["support_resistance"] = {"room_gate_pass": False}
+    row["support_resistance"] = {"room_gate_pass": False, "inside_active_resistance": True}
     r5 = {"rows": [lineage("CCCUSDT", [{"generation_number": 1, "strategy_ready_executable_shadow": False}])]}
     v1 = {"rows": [lineage("CCCUSDT", [row])]}
     report = MOD.build_report(r5, v1)
