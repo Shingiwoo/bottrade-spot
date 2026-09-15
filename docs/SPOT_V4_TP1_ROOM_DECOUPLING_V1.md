@@ -1,6 +1,6 @@
 # Spot V4 — TP1 / Resistance Room Decoupling V1
 
-Status: implementation branch; PAPER/research only. LIVE remains hard-blocked.
+Status: **DEPLOYED / CONTROLLED CHAIN PASS / AUTONOMOUS CHAIN PASS** on PAPER/research. LIVE remains hard-blocked.
 
 ## Correct policy
 
@@ -31,11 +31,11 @@ Macro Scalp V1 is aligned to the same requirement: minimum TP1 edge is 4%; finit
 
 ### Known High-Mover Telegram runtime divergence
 
-`high_mover_telegram.py` is intentionally **not modified** by this branch. The VPS runtime is a previously pinned operational artifact with SHA256 `25e90f74fdbeda2746f145c3f7a5b17623f94ed7e5311839a3e165bb3dbdd2ec`, while Git main has a different blob. The service is currently disabled/inactive and is not BS authority for this repair. This branch preserves that runtime byte-for-byte and records the divergence rather than silently normalizing it. A separate reconciliation is required before that sidecar can be re-enabled as an authority-bearing path.
+`high_mover_telegram.py` is intentionally **not modified** by this repair. The VPS runtime is a previously pinned operational artifact with SHA256 `25e90f74fdbeda2746f145c3f7a5b17623f94ed7e5311839a3e165bb3dbdd2ec`, while Git main has a different blob. The service is disabled/inactive and is not BS authority for this repair. The deployment preserved that runtime byte-for-byte rather than silently normalizing it. A separate reconciliation is required before that sidecar can be re-enabled as an authority-bearing path.
 
 ### Pinned planner / geometry dependency and V1.2 refresh
 
-The active causal geometry freezer and Entry Planner V1/V1.1 are runtime-pinned dependencies from source pin `420e2ab3b5a4e8470e60057292f314bc14490d87`, which is not on current-main ancestry. This branch therefore does **not** copy those files into current main. Their runtime SHA256 values are fail-closed guards:
+The active causal geometry freezer and Entry Planner V1/V1.1 are runtime-pinned dependencies from source pin `420e2ab3b5a4e8470e60057292f314bc14490d87`, which is not on current-main ancestry. This repair therefore does **not** copy those files into current main. Their runtime SHA256 values are fail-closed guards:
 
 - freezer V1 `e88ca4d8c0a29ad7ef2c2165d186149f8213cce9a89d3262aafa047ab5433d17`;
 - freezer V1.1 `a534b193f60f4a9eb7443b82a587e576cc784b08415295196af1632b3c8d630c`;
@@ -61,3 +61,36 @@ The four previously recovered owner-continuity signals were rerun at their histo
 Thus three historical false negatives were caused by conflating the TP1 4% floor with resistance-room distance. ZIL remains correctly blocked for a different structural reason.
 
 This replay is diagnostic only: no historical backfill, no READY mutation, no PAPER execution mutation, no Telegram mutation and no LIVE order mutation.
+
+## Deployment and autonomous verification
+
+Source PR `#87` was merged and deployed at exact SHA:
+
+`c69897c7775f3c4a1716b27ade8b9dc011bc7d48`
+
+Deployment V2 used a short wrapper-based P4 cron path after the first attempt exposed a host crontab command-length limit. The failed first attempt was audited and runtime was confirmed back at the pre-deploy baseline before V2.
+
+The successful deployment receipt is:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_p3_p4_shadow_intake_v1/deploy.receipt.tp1-room-v1.latest.txt`
+
+Receipt SHA256:
+
+`c6351cee77c6da89567c939633d4dd7933562c660305f483c5bcc9a31c06ad72`
+
+Autonomous scheduler verification:
+
+```text
+Planner Refresh V1.2  2026-09-15T07:51:31.372129Z  PASS
+P4 Bridge V1.2        2026-09-15T07:51:31.980299Z  PASS  schema=1.1.0
+P12                    2026-09-15T07:52:21.303227Z  PASS / WAIT_SAMPLE
+P13                    2026-09-15T07:52:31.288288Z  PASS / WAIT_SAMPLE
+canonical_ready_paper_count = 0
+READY_MUTATION = NO
+LIVE_ORDER_CHANGE = NO
+BE_CHANGE = NO
+```
+
+The active wrapper SHA256 is `b68f1d1918a33ef05a496c34e945a03c562952f0138890287fba4f2915208572`.
+
+Full deployment audit, failed-attempt rollback evidence, runtime hashes and autonomous artifact hashes are recorded in `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1_DEPLOYMENT_20260915.md`.
