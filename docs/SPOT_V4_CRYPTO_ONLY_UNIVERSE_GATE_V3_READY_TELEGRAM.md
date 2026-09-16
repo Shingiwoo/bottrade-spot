@@ -74,3 +74,26 @@ The deny-set remains exact-membership based and is sourced from Binance bStocks 
 ## Closure
 
 V3 must not be marked closed until the Git source PR is merged and a fresh post-merge scheduled cycle still reports zero excluded READY Telegram deliveries.
+
+## Final closure — 2026-09-16
+
+The closure conditions above are now satisfied.
+
+```text
+SOURCE_PR=106
+SOURCE_HEAD=19428752c9bc23ba4de57a9330b7a57b1c46fa4e
+SOURCE_MERGE_SHA=141b129bbd150d6adf103b1ef3a4cb035094f59a
+DOCUMENTATION_SYNC=PASS
+LATEST_POST_MERGE_CYCLE=2026-09-16T10:14:21.487719Z
+MACRO_EXCLUDED_ASSET_SKIPPED=105
+NEW_EXCLUDED_SIGNALS_AFTER_MERGE=0
+EXCLUDED_READY_DELIVERIES_AFTER_MERGE=0
+RUNTIME_SOURCE_PARITY=PASS
+FINAL_STATUS=CLOSED_DEPLOYED_VERIFIED
+```
+
+Merged Git blobs for all four V3 owner/test files match the verified runtime blobs exactly. The last CRWVB/WDCB deliveries predate the V3 source merge, and no excluded READY delivery was observed in the fresh scheduled cycle after merge.
+
+Historical CRWVB/WDCB Telegram messages remain visible by design as audit evidence; they are not fresh V3 deliveries.
+
+Canonical final evidence is recorded in `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V3_FINAL_RECEIPT.md`.
