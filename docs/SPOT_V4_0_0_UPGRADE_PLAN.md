@@ -640,3 +640,16 @@ FRESH_DISCOVERY_RUNS=3
 FRESH_DISCOVERY_EXCLUDED_FILE_HITS=0
 TELEGRAM_SENDS_AFTER_CUT=22
 TELEGRAM_EXCLUDED_LEAKS_AFTER_CUT=0
+
+<!-- SPOT_V4_REARM_POLICY_PARITY_V1_20260916 -->
+## 2026-09-16 — Rearm / Requalification Policy Parity V1
+
+Status: source candidate validated; runtime deployment remains controlled.
+
+- Remove stale finite-distance admission vetoes from fresh-generation Rearm and MTF requalification.
+- Preserve `INSIDE_ACTIVE_RESISTANCE` as the room hard block.
+- Preserve immutable prior generations and require new generation identity + newer causal evidence.
+- Preserve structural TP1 2R construction and all support/risk/stop/SMC/freshness/anti-chase/CVD gates.
+- Preserve canonical READY and BE/live-order authority boundaries.
+- Regression evidence: 24/24 focused pytest and 43/43 broader related pytest.
+- Deployment must use exact Git/runtime parity and produce post-deploy documentation/receipt before this item is considered runtime-complete.

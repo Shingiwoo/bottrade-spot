@@ -685,3 +685,8 @@ This boundary performs universe hygiene only. Strategy Matrix, Rise Profile,
 entry/exit ownership and BE remain downstream and unchanged.
 
 Exact asset membership is used instead of suffix matching.
+
+<!-- SPOT_V4_REARM_POLICY_PARITY_V1_20260916 -->
+## Rearm / Requalification room-policy parity
+
+Fresh-generation requalification is generation-scoped. A blocked generation remains immutable and historical; only a distinct generation with newer causal evidence may be evaluated again. Rearm and MTF entry requalification use the same structural room admission semantics as current Planner/Promotion: finite resistance distance is telemetry, while entry containment inside active resistance is a hard block. Structural TP construction, support maturity, risk/stop safety, SMC direction, freshness, anti-chase, CVD confirmation, canonical READY ownership and BE execution authority remain separate gates.
