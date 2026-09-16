@@ -155,3 +155,52 @@ be_authority=NO_CHANGE
 ```
 
 A separate read-only forensic probe with an intentionally earlier watermark produced exactly one natural clearance case (`SYNUSDT`) and three `WAIT_FRESH_GENERATION` rows. That probe is not eligible for the post-deployment forward cohort.
+
+## Deployment status — 2026-09-16
+
+```text
+STATUS=DEPLOYED / AUTONOMOUS PASS / WAIT FORWARD SAMPLE / FAIL-CLOSED
+SOURCE_PR=104
+SOURCE_MERGE_SHA=1311742658a5e8c940df8226b0d54165a1a5b86a
+FORWARD_NOT_BEFORE=2026-09-16T09:40:54Z
+CRON_CUTOVER_UTC=2026-09-16T09:42:14Z
+AUTONOMOUS_V15_OBSERVED_AT=2026-09-16T09:46:57.848711Z
+FORWARD_ROUTE_COUNT=0
+FORWARD_FRESH_GENERATION_COUNT=0
+FORWARD_CLEARANCE_COUNT=0
+STATE_COUNTS={PRE_CUTOVER_REFERENCE: 4}
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=false
+BE_AUTHORITY=NO_CHANGE
+```
+
+The deployed watermark is read-only (`0444`) and excludes ARMBUSDT, SYNUSDT, DELLBUSDT and CRDOBUSDT from the official forward cohort because their causal blocker decisions predate deployment. The first autonomous V1.5 scheduler cycle completed with integrity `PASS`; no historical blocker was promoted into the forward sample.
+
+Downstream after the autonomous V1.5 observation remained fail-closed:
+
+```text
+P4_INTEGRITY=PASS
+P4_READY_ALLOWED=false
+AUDIT_INTEGRITY=PASS
+AUDIT_CONFIRMED_COUNT=4
+AUDIT_CONTRADICTION_COUNT=0
+P12_INTEGRITY=PASS
+P12_STATUS=WAIT_OR_SOFT_BLOCK
+P12_CANONICAL_READY_PAPER_COUNT=0
+P12_LIVE_EXECUTION=HARD_BLOCKED
+P13_INTEGRITY=PASS
+P13_STATUS=WAIT_SAMPLE
+P13_CANONICAL_READY_PAPER_COUNT=0
+P13_LIVE_EXECUTION=HARD_BLOCKED
+P13_BE_AUTHORITY=NO_CHANGE
+```
+
+Runtime deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_fresh_generation_clearance_observer_v1/deploy.receipt.latest.txt
+SHA256=7a2a01d409e9cb6be236766e5acaf1eac94cb9c207adf0922dd72fdfbec43c5b
+```
+
+See `docs/SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1_DEPLOYMENT_20260916.md` for the full controlled/autonomous deployment record.
+
