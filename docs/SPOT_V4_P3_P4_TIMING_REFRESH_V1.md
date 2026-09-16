@@ -1,6 +1,6 @@
 # Spot V4 — P3 → P4 Timing Refresh V1
 
-Status: implementation candidate; shadow/research only. LIVE remains hard-blocked.
+Status: **DEPLOYED / CONTROLLED PASS / AUTONOMOUS PASS** on shadow/research only. LIVE remains hard-blocked.
 
 ## Problem
 
@@ -121,22 +121,53 @@ P4 remains a shadow intake. Final qualification, final signal contract and BE au
 
 The current Binance Spot market-data contract still supports `5m`, `15m` and `1h` for `GET /api/v3/klines`. This repair does not call Binance and does not change candle-close, exchange-filter, sizing or execution logic.
 
-## Acceptance target
+## Deployment result — 2026-09-16
 
-The forward SYN route should change from:
+Source PR `#98` merged as:
 
 ```text
-P4_SHADOW_INTAKE_WAIT_TIMING_PAIR
+cc186ce0e5bc66236d0ed787cc4d4a471345bfc4
 ```
 
-to the state implied by the exact current timing artifact. For the currently observed SYN native signal, the pre-deploy read-only probe produced:
+The active P4 cron now runs `run_v1_3.sh` on the existing five-minute cadence. No additional timer or service restart was introduced.
+
+The forward SYN route now has an exact timing artifact:
 
 ```text
 alternative.state       = ENTRY_WINDOW_OPEN
-15m owner               = causal CHOCH → BOS
-5m refinement           = causal BOS after 15m BOS
-1h blocking             = false
-timing_lead_seconds     ≈ 62.19
+candidate_entry_at      = 2026-09-15T12:54:59.999000Z
+candidate_entry_price   = 0.08099
+candidate_entry_source  = STRUCTURE_PROVENANCE_5M
 ```
 
-This is routing/timing-contract evidence only. It is not a performance, win-rate, profit-factor or production-promotion claim.
+P4 therefore no longer waits for a timing pair. It now stops at the independent planner gate:
+
+```text
+P4_SHADOW_INTAKE_WAIT_PLANNER_EVIDENCE
+TARGET_RISK_OWNER_BLOCKED:INSIDE_ACTIVE_RESISTANCE
+```
+
+That is expected fail-closed behavior and proves the timing-continuity defect was removed without relaxing planner/risk admission.
+
+Autonomous chain after cutover:
+
+```text
+Timing Refresh  2026-09-16T02:16:34.596397Z  PASS
+P4              2026-09-16T02:16:34.836259Z  PASS
+P4 Funnel       2026-09-16T02:16:42.115457Z  PASS
+Acceptance      2026-09-16T02:16:52.126036Z  PASS / WAIT_SAMPLE
+P12             2026-09-16T02:17:22.130500Z  PASS / WAIT_OR_SOFT_BLOCK
+P13             2026-09-16T02:17:32.136520Z  PASS / WAIT_SAMPLE
+canonical_ready_paper_count = 0
+live_execution              = HARD_BLOCKED
+BE authority                = NO_CHANGE
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_p3_p4_shadow_intake_v1/deploy.receipt.timing-refresh-v1.latest.txt
+SHA256 4102c3b2f79f336960b9878d720a57b589383d5c2f95f3b30fd40ce6ca2fcc05
+```
+
+This deployment result is orchestration/causal-evidence validation only. It does not establish win rate, profit factor, expectancy, or production promotion.
