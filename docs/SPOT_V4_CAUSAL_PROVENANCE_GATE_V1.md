@@ -78,3 +78,11 @@ Before runtime deployment:
 7. deployment must retain a receipt and backup.
 
 Existing frozen paper signals are immutable and are not backfilled. P3 full completion requires a naturally produced forward V1.1 sample that passes the gate. Until then P4 remains shadow-gated and P9 remains blocked.
+
+## Owner route continuity V1 — 2026-09-16
+
+Owner Continuity V1.2 can preserve an immutable post-activation owner after the latest P2 snapshot no longer carries it. P3 previously consumed only the latest `arbitrator.routes`, which caused route starvation when P2 became empty even though valid owner-native provenance existed.
+
+`SPOT_V4_P3_OWNER_ROUTE_CONTINUITY_V1` adds only a route-source adapter in the existing P3 compatibility entrypoint. Current P2 always has precedence; only exact post-activation frozen-owner registrations can supplement missing detections. Frozen-owner provenance must bind the same detection, symbol, cell, lane, strategy and owner-native producer, with CHoCH strictly after owner registration. The P3 causal validator, thresholds, P4 contract, READY/PAPER semantics and LIVE block are unchanged.
+
+Canonical contract and pre-deploy evidence: `docs/SPOT_V4_P3_OWNER_ROUTE_CONTINUITY_V1.md`.
