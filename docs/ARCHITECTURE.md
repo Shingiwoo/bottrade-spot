@@ -690,3 +690,7 @@ Exact asset membership is used instead of suffix matching.
 ## Rearm / Requalification room-policy parity
 
 Fresh-generation requalification is generation-scoped. A blocked generation remains immutable and historical; only a distinct generation with newer causal evidence may be evaluated again. Rearm and MTF entry requalification use the same structural room admission semantics as current Planner/Promotion: finite resistance distance is telemetry, while entry containment inside active resistance is a hard block. Structural TP construction, support maturity, risk/stop safety, SMC direction, freshness, anti-chase, CVD confirmation, canonical READY ownership and BE execution authority remain separate gates.
+
+## Fresh generation after causal resistance block
+
+The post-P4 observability chain may now append `SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1` after Planner Causal Geometry Audit V1. The observer reads natural generation checkpoints and exact blocker-zone provenance; it does not reconstruct strategy structure or create READY. Official evidence is bounded by an immutable deployment watermark.

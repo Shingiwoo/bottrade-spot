@@ -471,3 +471,7 @@ Strategy Matrix, entry/exit policy, BE and LIVE-order semantics are unchanged.
 ## Rearm / Requalification Policy Parity V1 — 2026-09-16
 
 Fresh-generation Rearm and MTF requalification now share the current Planner/Promotion room semantics: finite resistance distance is observational, while `INSIDE_ACTIVE_RESISTANCE` remains the structural hard block. Historical blocked generations are never revived; fresh generation identity, causal freshness, support/risk/stop/SMC/anti-chase/CVD checks remain mandatory. Canonical READY and BE/live-order authority are unchanged. See `docs/SPOT_V4_REARM_POLICY_PARITY_V1.md`.
+
+### Fresh Generation Clearance Observer V1
+
+A research-only observer now tracks what happens after a causal `INSIDE_ACTIVE_RESISTANCE` blocker. It joins immutable blocker provenance to natural generation checkpoints, verifies exact-zone break/retest with closed candles, and exposes remaining fresh-generation blockers. A deployment watermark prevents pre-cutover evidence from entering the forward cohort. It has no READY/PAPER/Telegram/live-order/BE authority.

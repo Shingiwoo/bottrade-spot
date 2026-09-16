@@ -653,3 +653,14 @@ Status: source candidate validated; runtime deployment remains controlled.
 - Preserve canonical READY and BE/live-order authority boundaries.
 - Regression evidence: 24/24 focused pytest and 51/51 broader related pytest.
 - Deployment must use exact Git/runtime parity and produce post-deploy documentation/receipt before this item is considered runtime-complete.
+
+## Fresh Generation Clearance Observer V1 — 2026-09-16
+
+Status: source candidate pending controlled deployment.
+
+- Track only causal `INSIDE_ACTIVE_RESISTANCE` blockers from Planner Causal Geometry Audit V1.
+- Require natural fresh generation newer than the blocker; old blocked generation remains immutable.
+- Verify exact frozen-zone break and retest/hold using closed candles and existing S/R buffer settings.
+- Do not use outcome/MFE/MAE/TP settlement for selection.
+- Require deployment `forward_not_before` watermark; pre-cutover SYN/ARM/DELL/CRDO are reference-only.
+- Preserve P4/P12/P13, canonical READY, PAPER execution and BE/live-order authority.
