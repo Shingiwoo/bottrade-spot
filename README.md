@@ -475,3 +475,7 @@ Fresh-generation Rearm and MTF requalification now share the current Planner/Pro
 ### Fresh Generation Clearance Observer V1
 
 A research-only observer now tracks what happens after a causal `INSIDE_ACTIVE_RESISTANCE` blocker. It joins immutable blocker provenance to natural generation checkpoints, verifies exact-zone break/retest with closed candles, and exposes remaining fresh-generation blockers. A deployment watermark prevents pre-cutover evidence from entering the forward cohort. It has no READY/PAPER/Telegram/live-order/BE authority.
+
+## Crypto-only Spot universe gate V3 — READY Telegram
+
+`SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V3_READY_TELEGRAM` extends the exact crypto-only boundary to the Multi-Strategy Paper `SIAP ENTRY` producer and Telegram lifecycle transport. Excluded assets are rejected before signal freeze/geometry, skipped during stored lifecycle settlement/retry, and fail closed again at the final Telegram dispatcher. Runtime verification after cutover observed zero new excluded signals and zero excluded READY Telegram deliveries. No Strategy Matrix, entry/exit, BE, or LIVE-order semantics changed. See `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V3_READY_TELEGRAM.md`.

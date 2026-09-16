@@ -664,3 +664,7 @@ Status: source candidate pending controlled deployment.
 - Do not use outcome/MFE/MAE/TP settlement for selection.
 - Require deployment `forward_not_before` watermark; pre-cutover SYN/ARM/DELL/CRDO are reference-only.
 - Preserve P4/P12/P13, canonical READY, PAPER execution and BE/live-order authority.
+
+## Crypto-only universe gate V3 — READY Telegram
+
+V3 closes the independent Multi-Strategy `SIAP ENTRY` route that V2 did not cover. Acceptance requires exact bStocks/PAXG/XAUT rejection before signal creation plus a final Telegram transport firewall. Post-patch evidence must show zero new excluded Multi-Strategy signals and zero excluded READY deliveries. No suffix-B heuristic and no Strategy Matrix, entry timing, exit policy, BE, or LIVE-order mutation are allowed.

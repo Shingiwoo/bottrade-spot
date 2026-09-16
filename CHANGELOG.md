@@ -715,3 +715,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - SYN is retained only as a pre-deploy reference: exact resistance cleared before a later fresh generation, which remained blocked by non-room safety gates.
 - `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `BE_AUTHORITY_CHANGE=NO`.
 - See `docs/SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1.md`.
+
+## 2026-09-16 — SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V3_READY_TELEGRAM
+
+- Closed the independent Multi-Strategy PAPER `SIAP ENTRY` bStocks bypass found after V2.
+- Blocks exact excluded assets before Multi-Strategy signal creation and lifecycle settlement.
+- Adds a final fail-closed guard in Telegram Lifecycle V2 dispatch and retry paths.
+- Verified CRWVB/WDCB/PAXG/XAUT produce zero Telegram transport calls; ARB/MUBARAK/BTC remain valid controls.
+- First scheduled post-patch cycle: 105 excluded Macro registrations skipped, 0 new excluded signals, 0 excluded READY Telegram deliveries.
+- Restores Git provenance for the active Telegram Lifecycle V2 wrapper/common dispatcher that were previously runtime-only.
+- No Strategy Matrix, entry/exit, BE, or LIVE-order mutation.

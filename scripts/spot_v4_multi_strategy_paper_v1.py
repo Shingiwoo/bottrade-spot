@@ -28,6 +28,7 @@ if str(GIT_ROOT) in sys.path:
 sys.path.insert(0, str(GIT_ROOT))
 
 from screener_v33.dynamic_target_ladder import build_dynamic_target_ladder  # noqa: E402
+from screener_v33.config import is_excluded_spot_symbol  # noqa: E402
 from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
     EXECUTION_EFFECT,
     MACRO_SCALP_REGIME,
@@ -318,6 +319,13 @@ def _notify(
     mapping: TelegramMessageStore,
     now: datetime,
 ) -> dict[str, Any]:
+    symbol = str(signal.get("symbol") or "").upper()
+    if is_excluded_spot_symbol(symbol):
+        return {
+            "status": "PASS",
+            "action": "NOOP_EXCLUDED_ASSET",
+            "symbol": symbol,
+        }
     enabled, token, chat, thread = _telegram_route()
     if not enabled:
         return {"status": "DISABLED"}
@@ -366,7 +374,9 @@ def settle_common_lifecycle(
     for signal in store.all():
         if str(signal.get("state")) in TERMINAL_STATES:
             continue
-        symbol = str(signal.get("symbol") or "")
+        symbol = str(signal.get("symbol") or "").upper()
+        if is_excluded_spot_symbol(symbol):
+            continue
         anchor = parse_timestamp(signal.get("observed_at") or signal.get("decision_at"))
         if anchor is None:
             errors.append({"signal_id": signal.get("signal_id"), "error": "LIFECYCLE_ANCHOR_MISSING"})
@@ -444,6 +454,7 @@ def run_cycle(
         "strategy_policy_blocked": 0,
 
         "tp_leader_ready": 0,
+        "excluded_asset_skipped": 0,
         "created": 0,
         "dedup_existing": 0,
     }
@@ -453,6 +464,9 @@ def run_cycle(
     feed = _continuation_feed(continuation_feed)
     if feed is not None:
         for row in load_records(feed):
+            symbol = str(row.get("symbol") or "").upper()
+            if is_excluded_spot_symbol(symbol):
+                continue
             state = str(row.get("state") or row.get("status") or "").upper()
             event_at = _event_at(row)
             if state not in {"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"}:
@@ -473,6 +487,10 @@ def run_cycle(
     geometry_builder: CausalGeometry | None = None
     macro_pipeline["registrations_total"] = len(early_registrations)
     for detection_id, early_frozen in early_registrations.items():
+        symbol = str(early_frozen.get("symbol") or "").upper()
+        if is_excluded_spot_symbol(symbol):
+            macro_pipeline["excluded_asset_skipped"] += 1
+            continue
         event_at = _event_at(early_frozen)
         if event_at is None or event_at < cutover:
             continue

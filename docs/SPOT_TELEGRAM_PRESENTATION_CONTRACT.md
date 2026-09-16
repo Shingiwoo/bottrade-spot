@@ -331,3 +331,7 @@ This does not change Telegram presentation format, READY authority,
 TP formatting, entry geometry, invalidation, risk or target semantics.
 
 Post-hotfix Telegram excluded-asset leaks: 0.
+
+## Crypto-only READY transport precondition V3
+
+Before `SIAP ENTRY`, TP update, or INVALID edit transport, the Multi-Strategy Telegram Lifecycle V2 owner must pass `is_excluded_spot_symbol()`. An excluded symbol returns `NOOP_EXCLUDED_ASSET` before any Telegram network call. The rule is duplicated at producer, wrapper, retry, and final-dispatch boundaries. This eligibility firewall does not change READY formatting, TP formatting, entry geometry, or lifecycle presentation semantics for crypto-native assets.
