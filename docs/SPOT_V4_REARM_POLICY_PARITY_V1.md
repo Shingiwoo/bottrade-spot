@@ -2,6 +2,19 @@
 
 Date: 2026-09-16
 
+## Status
+
+```text
+SOURCE_PR=102
+SOURCE_MERGE_SHA=ffaa0e6b72c1fe5cf47baa5bab132cc7bc5e6022
+RUNTIME_STATUS=PASS_DEPLOYED_FAIL_CLOSED
+POSTDEPLOY_VERIFIED=YES
+SERVICE_RESTART=NO
+VPS_RESTART=NO
+```
+
+Deployment evidence is recorded in `docs/SPOT_V4_REARM_POLICY_PARITY_V1_DEPLOYMENT_20260916.md`.
+
 ## Scope
 
 This repair aligns fresh-generation Rearm and MTF requalification with the current Planner/Promotion room semantics without changing canonical READY or BE execution authority.
@@ -122,6 +135,13 @@ Tracked broader Rearm/MTF regression result:
 0 failed
 ```
 
+Incremental PAPER-owner integration regression after cutover:
+
+```text
+78 passed
+0 failed
+```
+
 Additional direct regression harness result before pytest installation:
 
 ```text
@@ -129,9 +149,16 @@ Additional direct regression harness result before pytest installation:
 0 failed
 ```
 
+Runtime policy probe after cutover:
+
+```text
+10 passed
+0 failed
+```
+
 ## Exact source parity
 
-Staging source hashes before Git tree construction:
+Runtime/source hashes after deployment:
 
 ```text
 generation_rearm_v2.py
@@ -141,6 +168,8 @@ generation_rearm_v2.py
 mtf_entry_requalification_bridge_v1.py
   SHA256=ac5f25b4efe14349d6c85f29cab6f2042f7bb2a1c8ca311560bdf331870df67d
   GIT_BLOB=b63319b8de7007736e02f79f08158f8edefaa9d9
+
+RUNTIME_HASH_PARITY=PASS
 ```
 
 Regression blobs:
@@ -154,6 +183,69 @@ test_spot_v4_persistent_promotion_policy_v5.py
 
 test_spot_v4_rearm_policy_parity_v1.py
   GIT_BLOB=d1ecc6e0a9d4ad6c037f67d32aebacd2d1406a96
+```
+
+## Autonomous runtime acceptance
+
+The first natural PAPER cycle after cutover loaded the new MTF schema without a restart:
+
+```text
+PRE_PAPER_OBSERVED_AT=2026-09-16T08:45:12.807387Z
+PRE_MTF_SCHEMA=1.1.1
+POST_PAPER_OBSERVED_AT=2026-09-16T08:55:11.302641Z
+POST_MTF_SCHEMA=1.2.0
+POST_OWNER_MTF_SCHEMA=1.2.0
+AUTONOMOUS_PAPER_LOAD_NEW_SCHEMA=PASS
+POST_PAPER_ERRORS=0
+POST_PAPER_LIVE_ORDER_CHANGE=NO
+POST_OWNER_DIRECT_MTF_TO_READY=false
+POST_OWNER_LIVE_ORDER_CHANGE=false
+```
+
+No fresh generation happened in that acceptance cycle, therefore no old generation was revived:
+
+```text
+AUTONOMOUS_OWNER_ROW_COUNT=60
+AUTONOMOUS_NEW_GENERATION_COUNT=0
+AUTONOMOUS_GENERATION_MATERIALIZATION_COUNT=0
+AUTONOMOUS_CHECKPOINT_ANOMALY_COUNT=0
+AUTONOMOUS_INTERCEPTOR_ERROR_COUNT=0
+AUTONOMOUS_FULL_REPLAY_FALLBACK_COUNT=0
+OLD_GENERATION_REVIVAL_OBSERVED=NO
+```
+
+Downstream authority remained fail-closed:
+
+```text
+POST_P4_INTEGRITY=PASS
+POST_P4_READY_ALLOWED=false
+POST_P12_INTEGRITY=PASS
+POST_P12_CANONICAL_READY_PAPER_COUNT=0
+POST_P12_LIVE_EXECUTION=HARD_BLOCKED
+POST_P13_INTEGRITY=PASS
+POST_P13_CANONICAL_READY_PAPER_COUNT=0
+POST_P13_LIVE_EXECUTION=HARD_BLOCKED
+POST_P13_BE_AUTHORITY=NO_CHANGE
+```
+
+## Deployment receipt
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_rearm_policy_parity_v1/deploy.receipt.latest.txt
+```
+
+Immutable receipt SHA256:
+
+```text
+82e92b099e56ac9d49494730d7ec65ce7f5b7c71fc75c38443525cedd39b7ddd
+```
+
+Backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_rearm_policy_parity_v1/deploy_backups/20260916T085142Z
 ```
 
 ## Explicit non-changes
@@ -170,8 +262,9 @@ ANTI_CHASE_CHANGE=NO
 PERSISTENT_ACCEPTANCE_CHANGE=NO
 OLD_GENERATION_REVIVAL=NO
 SERVICE_RESTART=NO
+VPS_RESTART=NO
+SYSTEMD_MUTATION=NO
+CRON_MUTATION=NO
 ```
 
-## Deployment gate
-
-Source merge alone is not sufficient. Runtime deployment must preserve exact Git/runtime blob parity, back up replaced files, run policy probes before and after cutover, and record a deployment receipt. Post-deploy documentation must record the merged SHA, runtime hashes, validation result and downstream authority status.
+The source, runtime deployment, autonomous PAPER acceptance, downstream fail-closed verification, immutable deployment receipt, and post-deploy documentation are complete for V1.
