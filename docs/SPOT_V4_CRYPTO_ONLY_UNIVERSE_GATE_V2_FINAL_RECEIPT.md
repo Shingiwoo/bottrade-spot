@@ -1,5 +1,13 @@
 # SPOT V4 — CRYPTO ONLY UNIVERSE GATE V2 FINAL RECEIPT
 
+> **SCOPE CORRECTION — SUPERSEDED FOR READY TELEGRAM BY V3 (2026-09-16)**
+>
+> V2 verified BS ingress and MTF Telegram lifecycle filtering, but did not cover
+> the independent Multi-Strategy PAPER `SIAP ENTRY` transport. Production
+> evidence later found CRWVB/WDCB READY notifications through that path.
+> See `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V3_READY_TELEGRAM.md`.
+>
+
 Date: 2026-09-16
 Scope: BS Spot crypto-only universe hygiene and Telegram observation consumers.
 

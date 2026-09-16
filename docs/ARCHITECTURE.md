@@ -694,3 +694,11 @@ Fresh-generation requalification is generation-scoped. A blocked generation rema
 ## Fresh generation after causal resistance block
 
 The post-P4 observability chain may now append `SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1` after Planner Causal Geometry Audit V1. The observer reads natural generation checkpoints and exact blocker-zone provenance; it does not reconstruct strategy structure or create READY. Official evidence is bounded by an immutable deployment watermark.
+
+## Crypto-only boundary V3 — Multi-Strategy READY path
+
+The crypto-only boundary also applies to the independent READY pipeline:
+
+Binance/Early discovery -> Multi-Strategy candidate -> exact excluded-symbol gate -> strategy geometry/SignalStore -> lifecycle gate -> Telegram wrapper gate -> final dispatch gate.
+
+Excluded assets never obtain a new Multi-Strategy paper signal after V3. Historical excluded records remain auditable but are skipped by lifecycle settlement/retry and cannot reach Telegram transport. This is universe hygiene only; Strategy Matrix and BE ownership remain unchanged.
