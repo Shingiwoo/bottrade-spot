@@ -1,6 +1,6 @@
 # Spot V4 — Planner Causal Geometry Audit V1
 
-Status: implementation candidate; research/observability only. No planner-policy, READY/PAPER/LIVE, Telegram, or BE authority change.
+Status: **DEPLOYED / CONTROLLED PASS / AUTONOMOUS PASS / FAIL-CLOSED** on PAPER/research. No planner-policy, READY/PAPER/LIVE, Telegram, or BE authority change.
 
 ## Purpose
 
@@ -173,5 +173,50 @@ SYN geometry SHA    = 13feec2d517263e35c3942f9d1ba935a434654ab049414f6628828b081
 ```
 
 Temporary validation files were removed after the probe.
+
+## Deployment status
+
+Source PR `#100` was merged at:
+
+```text
+a97e341872efba276579699c7e19d947adfc22b4
+```
+
+Runtime source/blob parity passed. The scheduler was cut over from `run_v1_3.sh` to `run_v1_4.sh` at `2026-09-16T03:30:11Z` while preserving the existing five-minute cadence, 90-second offset, flock lock, and scheduler log.
+
+Controlled validation before cutover returned:
+
+```text
+P4 integrity              = PASS
+SYN P4 state              = P4_SHADOW_INTAKE_WAIT_PLANNER_EVIDENCE
+Audit integrity           = PASS
+SYN audit state           = CAUSAL_BLOCK_CONFIRMED
+contradiction_count       = 0
+READY allowed             = false
+```
+
+The first accepted autonomous V1.4 cycle occurred strictly after cutover:
+
+```text
+P4 observed_at    = 2026-09-16T03:36:33.671618Z
+Audit observed_at = 2026-09-16T03:36:33.743690Z
+AUTONOMOUS_V1_4   = PASS
+```
+
+A later forward cycle at `2026-09-16T05:56:36Z` had two `CAUSAL_BLOCK_CONFIRMED` routes and zero contradictions. P12 and P13 remained fail-closed with `canonical_ready_paper_count=0`, `live_execution=HARD_BLOCKED`, and P13 `be_authority=NO_CHANGE`.
+
+Canonical deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_planner_causal_geometry_audit_v1/deploy.receipt.planner-causal-geometry-audit-v1.latest.txt
+```
+
+Receipt SHA256:
+
+```text
+1036f43f72dbcd2f9864e4497f1eb230f2e9c9431d1a1335e87a5bf89c80bb2f
+```
+
+Full deployment evidence, backup path, exact runtime hashes, cron before/after, first autonomous acceptance, continuing forward evidence, and downstream P4→P13 verification are recorded in `docs/SPOT_V4_PLANNER_CAUSAL_GEOMETRY_AUDIT_V1_DEPLOYMENT_20260916.md`.
 
 This is provenance/observability evidence only; it is not a claim about future returns or a reason to weaken the planner risk gate.
