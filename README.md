@@ -450,3 +450,19 @@ The Strategy Matrix native-provenance owner now separates immutable opportunity 
 ## Spot V4 TP1 / resistance-room decoupling V1 — 2026-09-15
 
 Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, not minimum distance to nearest resistance. Finite resistance room is now observational context; only `INSIDE_ACTIVE_RESISTANCE` remains the S/R room hard block. TP1 >=4%, RR, risk cap, structural invalidation and anti-chase remain enforced. Exact historical replay with pinned freezer/planner dependencies: QTUM/C98/CELR become signal-time geometry/planner complete with TP1 >=4%; ZIL remains geometry-blocked inside active resistance. Planner Evidence Refresh V1.2 propagates that geometry blocker fail-closed and exact-joins P4 by detection/signal/provenance/cutoff while preserving baseline plans. No BE or Binance order change; LIVE remains hard-blocked. See `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1.md`.
+
+## Crypto-only Spot universe gate V2
+
+SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM enforces crypto-only
+eligibility before BS analysis and before Telegram lifecycle routing.
+
+The exclusion set contains 75 exact Binance bStocks plus PAXG, XAUT,
+existing stablecoins and benchmark proxies.
+
+Classification uses exact base-asset membership. It does not use a suffix-B
+heuristic. ARB and MUBARAK remain valid crypto controls.
+
+Post-hotfix evidence: three fresh discovery runs produced zero excluded hits,
+and 22 fresh Telegram lifecycle sends produced zero excluded-asset leaks.
+
+Strategy Matrix, entry/exit policy, BE and LIVE-order semantics are unchanged.

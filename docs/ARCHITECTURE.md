@@ -670,3 +670,18 @@ Owner registration is an immutable opportunity-ownership event, while P2 `latest
 ## Spot V4 TP1 / resistance-room decoupling V1 — 2026-09-15
 
 Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, not minimum distance to nearest resistance. Finite resistance room is now observational context; only `INSIDE_ACTIVE_RESISTANCE` remains the S/R room hard block. TP1 >=4%, RR, risk cap, structural invalidation and anti-chase remain enforced. Exact historical replay with pinned freezer/planner dependencies: QTUM/C98/CELR become signal-time geometry/planner complete with TP1 >=4%; ZIL remains geometry-blocked inside active resistance. Planner Evidence Refresh V1.2 propagates that geometry blocker fail-closed and exact-joins P4 by detection/signal/provenance/cutoff while preserving baseline plans. No BE or Binance order change; LIVE remains hard-blocked. See `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1.md`.
+
+## Crypto-only Spot universe boundary V2
+
+SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM adds defense in depth at:
+
+Binance Spot exchangeInfo
+-> BS get_all_tickers exact exclusion
+-> high-mover canonical observations exact exclusion
+-> MTF latest_tracker_rows exact exclusion
+-> Telegram lifecycle routing
+
+This boundary performs universe hygiene only. Strategy Matrix, Rise Profile,
+entry/exit ownership and BE remain downstream and unchanged.
+
+Exact asset membership is used instead of suffix matching.

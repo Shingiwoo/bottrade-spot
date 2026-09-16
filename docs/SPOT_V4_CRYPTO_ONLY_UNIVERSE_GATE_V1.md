@@ -1,5 +1,15 @@
 # SPOT V4 — CRYPTO ONLY UNIVERSE GATE V1
 
+> **SUPERSEDED / CORRECTED BY V2 — 2026-09-16**
+>
+> V1 proved ingress source/runtime parity but did not prove end-to-end
+> crypto-only Telegram delivery. Production evidence subsequently found
+> bStocks continuing through the MTF tracker/Telegram observer path.
+>
+> Canonical follow-up:
+> docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM.md
+>
+
 Date: 2026-09-15
 Scope: BS / Binance Spot universe hygiene only.
 

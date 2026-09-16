@@ -351,13 +351,22 @@ NON_CRYPTO_BACKED_ASSETS = {"PAXG", "XAUT"}
 
 # Binance bStocks / tokenized-equity assets are not crypto-native assets.
 # Keep them outside the BS crypto universe before indicators/strategies run.
-# Binance Stocks Trading exposes tokenized assets through its dedicated
-# tokenized-assets market-data contract. This explicit runtime deny-set is
-# intentionally independent of a fragile `B` suffix heuristic and must be
-# refreshed when Binance adds/removes tokenized assets.
+# Catalog snapshot verified 2026-09-16 from Binance Spot bStocks notices:
+# 2026-08-28 comprehensive Spot-bot catalog plus 2026-09-02, 2026-09-09,
+# and 2026-09-14 Spot additions. This is exact membership, never a `B` suffix
+# heuristic. Refresh this set whenever Binance adds/removes bStocks.
 TOKENIZED_EQUITY_ASSETS = {
-    "MUB", "CRCLB", "NVDAB", "SNDKB", "TSLAB", "SPCXB", "AMDB",
-    "EWYB", "INTCB", "AAPLB",
+    "AAOIB", "AAPLB", "ALABB", "AMATB", "AMDB", "AMZNB", "ARMB",
+    "ASMLB", "ASTSB", "AVGOB", "AXTIB", "BABAB", "BEB", "BMNRB",
+    "BNCB", "CBRSB", "COHRB", "COINB", "CRCLB", "CRDOB", "CRMB",
+    "CRWDB", "CRWVB", "DELLB", "DJTB", "DRAMB", "EWYB", "FLNCB",
+    "GLWB", "GMEB", "GOOGLB", "GSB", "HIMSB", "HOODB", "IBMB",
+    "INTCB", "INTWB", "IRENB", "KORUB", "LITEB", "METAB", "MRNAB",
+    "MRVLB", "MSFTB", "MSTRB", "MUB", "MUUB", "MVLLB", "NBISB",
+    "NFLXB", "NOKB", "NVDAB", "ORCLB", "PLTRB", "PYPLB", "QCOMB",
+    "QNTB", "QQQB", "RKLBB", "SKHYB", "SMCIB", "SMHB", "SNDKB",
+    "SNXXB", "SOXLB", "SOXSB", "SPCXB", "SPYB", "SQQQB", "STXB",
+    "TQQQB", "TSLAB", "TSMB", "USARB", "WDCB",
 }
 
 # Wrapped/tokenized benchmark proxies are excluded from the altcoin/missed-
@@ -371,6 +380,23 @@ EXCLUDED_BASE_ASSETS = (
     | TOKENIZED_EQUITY_ASSETS
     | BENCHMARK_PROXY_ASSETS
 )
+
+
+def is_excluded_spot_symbol(symbol: Any, quote: str = "USDT") -> bool:
+    """Return True only for exact excluded base-asset membership.
+
+    This deliberately does not use a suffix heuristic; e.g. ARB and MUBARAK
+    remain eligible unless their exact base asset is explicitly excluded.
+    """
+    normalized = str(symbol or "").strip().upper()
+    normalized_quote = str(quote or "").strip().upper()
+    if not normalized:
+        return False
+    if normalized_quote and normalized.endswith(normalized_quote):
+        base = normalized[:-len(normalized_quote)]
+    else:
+        base = normalized
+    return base in EXCLUDED_BASE_ASSETS
 
 PUMP_BEARISH_FLOW_SIGNALS = {"SELL_PRESSURE"}
 PUMP_DISTRIBUTION_SIGNALS = {"DISTRIBUTION_PROXY", "SELL_PRESSURE"}
