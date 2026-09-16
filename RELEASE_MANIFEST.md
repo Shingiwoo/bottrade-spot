@@ -577,3 +577,19 @@ STRATEGY_MUTATION=NO
 ENTRY_EXIT_MUTATION=NO
 BE_MUTATION=NO
 LIVE_ORDER_MUTATION=NO
+
+<!-- SPOT_V4_REARM_POLICY_PARITY_V1_20260916 -->
+## Rearm / Requalification Policy Parity V1 — source candidate
+
+```text
+DATE=2026-09-16
+SOURCE_BRANCH=fix/rearm-policy-parity-v1
+EXECUTION_EFFECT=NONE
+ROOM_GATE_POLICY=INSIDE_ACTIVE_RESISTANCE_ONLY
+ROOM_DISTANCE_HARD_GATE=FALSE
+CANONICAL_READY_AUTHORITY_CHANGE=NO
+BE_AUTHORITY_CHANGE=NO
+SERVICE_RESTART=NO
+```
+
+Source blobs and regression evidence are recorded in `docs/SPOT_V4_REARM_POLICY_PARITY_V1.md`. Runtime promotion requires controlled deployment, exact hash parity, post-cutover probes and a deployment receipt.

@@ -466,3 +466,8 @@ Post-hotfix evidence: three fresh discovery runs produced zero excluded hits,
 and 22 fresh Telegram lifecycle sends produced zero excluded-asset leaks.
 
 Strategy Matrix, entry/exit policy, BE and LIVE-order semantics are unchanged.
+
+<!-- SPOT_V4_REARM_POLICY_PARITY_V1_20260916 -->
+## Rearm / Requalification Policy Parity V1 — 2026-09-16
+
+Fresh-generation Rearm and MTF requalification now share the current Planner/Promotion room semantics: finite resistance distance is observational, while `INSIDE_ACTIVE_RESISTANCE` remains the structural hard block. Historical blocked generations are never revived; fresh generation identity, causal freshness, support/risk/stop/SMC/anti-chase/CVD checks remain mandatory. Canonical READY and BE/live-order authority are unchanged. See `docs/SPOT_V4_REARM_POLICY_PARITY_V1.md`.

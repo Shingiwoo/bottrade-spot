@@ -3,16 +3,14 @@ from __future__ import annotations
 """Causal MTF ENTRY_CANDIDATE -> V4 requalification bridge.
 
 The bridge accepts active MTF Lifecycle V2 ENTRY_CANDIDATE evidence as a bounded
-V4 discovery and trigger-requalification input.  For this MTF path only, v1.1
-also replaces the historical fixed +4% TP1/room coupling with coherent
-structural-risk geometry:
-
-    TP1 edge = structural risk * 2R
-    finite resistance room must cover that TP1 edge
+V4 discovery and trigger-requalification input. Structural risk still constructs
+a 2R TP1, but finite distance to resistance is observational. The structural
+room hard gate is only entry containment inside active resistance, matching the
+Planner/Promotion contract.
 
 This does not relax support maturity, risk caps, stop safety, SMC direction,
 persistent acceptance, freshness, anti-chase, or any live-order protection.
-Legacy non-MTF continuation generations retain their existing fixed-4% policy.
+It never creates canonical READY.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -20,14 +18,16 @@ from math import isfinite
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_MTF_ENTRY_REQUALIFICATION_BRIDGE_V1"
-SCHEMA_VERSION = "1.1.1"
+SCHEMA_VERSION = "1.2.0"
 LIFECYCLE_VERSION = "MTF_LIFECYCLE_V2"
 ELIGIBLE_PHASE = "ENTRY_CANDIDATE"
 ELIGIBLE_STAGES = frozenset({"ENTRY_REFINEMENT_15M", "W3_ENTRY_CANDIDATE"})
 TRIGGER_SOURCE = "MTF_LIFECYCLE_V2_ENTRY_CANDIDATE"
-TARGET_AWARE_POLICY = "MTF_TARGET_AWARE_ENTRY_GEOMETRY_V1"
+TARGET_AWARE_POLICY = "MTF_TARGET_AWARE_ENTRY_GEOMETRY_V2"
 DEFAULT_MIN_REWARD_RISK = 2.0
 LEGACY_ROOM_GATE_ADAPTER_PCT = 4.0
+ROOM_GATE_POLICY = "INSIDE_ACTIVE_RESISTANCE_ONLY"
+ROOM_DISTANCE_HARD_GATE = False
 
 
 def _float(value: Any) -> float | None:
@@ -177,6 +177,19 @@ def merge_live_universe(
     return rows[: max(1, int(max_symbols))], added
 
 
+def _is_finite_room_failure(value: str) -> bool:
+    token = str(value).upper()
+    if "INSIDE_ACTIVE_RESISTANCE" in token:
+        return False
+    return token == "ROOM_NOT_OPEN" or token.startswith((
+        "NEAREST_RESISTANCE_ROOM_BELOW_MIN",
+        "ROOM_BELOW_MIN",
+        "ROOM_CANNOT_SUPPORT_MIN_RR",
+        "FINITE_ROOM_REQUIRED",
+        "ROOM_CANNOT_SUPPORT_TP1_2R",
+    ))
+
+
 def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     out = dict(result)
     plan = dict(_map(out.get("research_plan")))
@@ -199,7 +212,7 @@ def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], d
 
     geometry: dict[str, Any] = {
         "model": TARGET_AWARE_POLICY,
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "applied": False,
         "pass": False,
         "reason": "STRUCTURAL_GEOMETRY_REQUIRED",
@@ -211,6 +224,9 @@ def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], d
         "actual_room_pct": room_pct,
         "open_room": open_room,
         "inside_active_resistance": inside,
+        "room_gate_policy": ROOM_GATE_POLICY,
+        "room_distance_hard_gate": ROOM_DISTANCE_HARD_GATE,
+        "finite_room_observation": None,
         "legacy_fixed4_global_changed": False,
         "strategy_ready_recomputed": False,
     }
@@ -231,23 +247,32 @@ def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], d
 
     if inside:
         geometry["reason"] = "INSIDE_ACTIVE_RESISTANCE"
-    elif open_room:
-        geometry["pass"] = True
-        geometry["reason"] = "OPEN_ROOM_SUPPORTS_TARGET_CONSTRUCTION"
-    elif room_pct is None:
-        geometry["reason"] = "FINITE_ROOM_REQUIRED"
-    elif room_pct + 1e-9 < required_edge_pct:
-        geometry["reason"] = "ROOM_CANNOT_SUPPORT_TP1_2R"
+        geometry["finite_room_observation"] = "INSIDE_ACTIVE_RESISTANCE"
     else:
         geometry["pass"] = True
-        geometry["reason"] = "ROOM_SUPPORTS_TP1_2R"
+        if open_room:
+            geometry["reason"] = "OPEN_ROOM_SUPPORTS_TARGET_CONSTRUCTION"
+            geometry["finite_room_observation"] = "OPEN_ROOM_NO_ACTIVE_RESISTANCE"
+        elif room_pct is None:
+            geometry["reason"] = "FINITE_ROOM_OBSERVATIONAL_MISSING"
+            geometry["finite_room_observation"] = "FINITE_ROOM_MISSING_OBSERVATIONAL"
+        elif room_pct + 1e-9 < required_edge_pct:
+            geometry["reason"] = "FINITE_ROOM_OBSERVATIONAL_BELOW_TP1_2R"
+            geometry["finite_room_observation"] = "FINITE_ROOM_BELOW_TP1_2R_OBSERVATIONAL"
+        else:
+            geometry["reason"] = "FINITE_ROOM_OBSERVATIONAL_COVERS_TP1_2R"
+            geometry["finite_room_observation"] = "FINITE_ROOM_COVERS_TP1_2R"
 
     if not geometry["pass"]:
         out["mtf_target_aware_entry_geometry"] = geometry
         return out, geometry
 
-    failures = [str(item) for item in plan.get("failures", []) if str(item)]
-    failures = [item for item in failures if item != "ROOM_NOT_OPEN"]
+    failures_before = [str(item) for item in plan.get("failures", []) if str(item)]
+    finite_room_failures_removed = [item for item in failures_before if _is_finite_room_failure(item)]
+    failures = [item for item in failures_before if not _is_finite_room_failure(item)]
+    # INSIDE_ACTIVE_RESISTANCE is never stripped; the function returned above
+    # when current S/R explicitly reports containment, and textual containment
+    # failures remain as a second fail-closed boundary.
     plan.update({
         "state": "COUNTERFACTUAL_READY" if not failures else "COUNTERFACTUAL_NOT_READY",
         "failures": sorted(set(failures)),
@@ -258,27 +283,25 @@ def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], d
         "rr_tp1": DEFAULT_MIN_REWARD_RISK,
         "room_state": "OPEN_ROOM_NO_ACTIVE_RESISTANCE" if open_room else "PASS",
         "target_aware_room_policy": TARGET_AWARE_POLICY,
-        "target_aware_required_room_pct": round(required_edge_pct, 8),
+        "room_gate_policy": ROOM_GATE_POLICY,
+        "room_distance_hard_gate": ROOM_DISTANCE_HARD_GATE,
+        "target_aware_required_room_pct_observational": round(required_edge_pct, 8),
         "target_aware_actual_room_pct": None if room_pct is None else round(room_pct, 8),
+        "finite_room_failures_removed": finite_room_failures_removed,
     })
-
-    adapter_room = room_pct
-    adapter_used = bool(not open_room and room_pct is not None and room_pct < LEGACY_ROOM_GATE_ADAPTER_PCT)
-    if open_room:
-        adapter_room = LEGACY_ROOM_GATE_ADAPTER_PCT
-        adapter_used = True
-    elif adapter_used:
-        adapter_room = LEGACY_ROOM_GATE_ADAPTER_PCT
 
     limited_snr.update({
         "room_gate_pass": True,
         "room_state": plan["room_state"],
-        "nearest_resistance_room_pct": adapter_room,
+        "nearest_resistance_room_pct": room_pct,
         "nearest_resistance_room_pct_actual": room_pct,
         "minimum_room_pct": round(required_edge_pct, 8),
+        "minimum_room_pct_observational": round(required_edge_pct, 8),
         "target_aware_room_pass": True,
         "target_aware_room_policy": TARGET_AWARE_POLICY,
-        "legacy_room_gate_adapter_used": adapter_used,
+        "room_gate_policy": ROOM_GATE_POLICY,
+        "room_distance_hard_gate": ROOM_DISTANCE_HARD_GATE,
+        "legacy_room_gate_adapter_used": False,
     })
     strategy_ready_recomputed = bool(
         plan["state"] == "COUNTERFACTUAL_READY"
@@ -286,8 +309,9 @@ def _target_aware_geometry(result: Mapping[str, Any]) -> tuple[dict[str, Any], d
     )
     geometry.update({
         "applied": True,
-        "legacy_room_gate_adapter_used": adapter_used,
-        "legacy_room_gate_adapter_pct": adapter_room if adapter_used else None,
+        "legacy_room_gate_adapter_used": False,
+        "legacy_room_gate_adapter_pct": None,
+        "finite_room_failures_removed": finite_room_failures_removed,
         "strategy_ready_recomputed": strategy_ready_recomputed,
     })
     out["research_plan"] = plan

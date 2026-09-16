@@ -23,10 +23,12 @@ from .contracts import blocker_group, continuation_acceptance_proxy
 
 VERSION = "SPOT_V4_GENERATION_REARM_V2"
 BLOCKER_SNAPSHOT_VERSION = "SPOT_V4_IMMUTABLE_BLOCKER_SNAPSHOT_V2"
-ROOM_RECOMPUTE_VERSION = "SPOT_V4_FRESH_ROOM_RECOMPUTE_V1"
+ROOM_RECOMPUTE_VERSION = "SPOT_V4_FRESH_ROOM_RECOMPUTE_V2"
 CVD_CONFIRMATION_VERSION = "SPOT_V4_CVD_RECOVERY_CONFIRMATION_V1"
 EXECUTION_EFFECT = "NONE"
-MIN_ROOM_PCT = 4.0
+MIN_ROOM_PCT = 4.0  # legacy finite-room reference; observational only
+ROOM_GATE_POLICY = "INSIDE_ACTIVE_RESISTANCE_ONLY"
+ROOM_DISTANCE_HARD_GATE = False
 MIN_EMA13_HOLD_BARS = 4
 
 V4_READY_CANDIDATE_SHADOW = "V4_READY_CANDIDATE_SHADOW"
@@ -190,7 +192,14 @@ def _room_recompute(
     *,
     min_room_pct: float,
 ) -> tuple[bool, tuple[str, ...], dict[str, Any]]:
-    """Require generation-fresh room evidence; never lower the 4% policy."""
+    """Require fresh S/R evidence while hard-gating only active-resistance containment.
+
+    ``min_room_pct`` is retained as a compatibility/observability reference. A
+    finite distance below that value, or a missing finite distance in otherwise
+    valid S/R evidence, is not an admission blocker.  The generation still fails
+    closed when S/R was not recomputed for this generation, evidence is stale or
+    cross-generation, or the entry is inside active resistance.
+    """
     blockers: list[str] = []
     prior_groups = {blocker_group(item) for item in _tuple_text(prior.get("blockers"))}
     prior_room_blocked = "ROOM" in prior_groups
@@ -201,6 +210,10 @@ def _room_recompute(
     room_generation = str(current.get("room_generation_id") or current.get("room_reference_generation_id") or "")
     room_valid = _bool(current, "room_valid", default=False)
     room_pct = _float(current.get("room_pct") or current.get("room_to_resistance_pct"))
+    room_state = str(current.get("room_state") or "").upper()
+    inside_marker_present = "inside_active_resistance" in current or bool(room_state)
+    inside_active_resistance = bool(current.get("inside_active_resistance")) or room_state == "BLOCKED_INSIDE_ACTIVE_RESISTANCE"
+    open_room = bool(current.get("open_room_no_active_resistance")) or room_state == "OPEN_ROOM_NO_ACTIVE_RESISTANCE"
 
     if not recomputed:
         blockers.append("ROOM_RECOMPUTE_REQUIRED")
@@ -208,12 +221,28 @@ def _room_recompute(
         blockers.append("ROOM_EVIDENCE_GENERATION_MISMATCH")
     if trigger_at is not None and room_at is not None and room_at < trigger_at:
         blockers.append("ROOM_EVIDENCE_PREDATES_TRIGGER")
-    if not room_valid:
-        blockers.append("ROOM_INVALID_CURRENT_GENERATION")
-    if room_pct is None:
-        blockers.append("ROOM_PCT_REQUIRED")
+    if inside_active_resistance:
+        blockers.append("ROOM_INSIDE_ACTIVE_RESISTANCE")
+    elif not inside_marker_present and not room_valid:
+        # Legacy materializers encoded finite-room distance failures as
+        # ``room_valid=False`` without carrying the explicit containment flag.
+        # Forward evidence shows true inside-resistance snapshots carry zero room,
+        # while finite-distance legacy failures carry a positive room value. A
+        # positive finite value is therefore compatibility-observational; zero or
+        # missing room without an explicit containment marker remains fail-closed.
+        if room_pct is None or room_pct <= 1e-12:
+            blockers.append("ROOM_STATE_UNVERIFIED_CURRENT_GENERATION")
+
+    if inside_active_resistance:
+        finite_room_observation = "INSIDE_ACTIVE_RESISTANCE"
+    elif open_room:
+        finite_room_observation = "OPEN_ROOM_NO_ACTIVE_RESISTANCE"
+    elif room_pct is None:
+        finite_room_observation = "FINITE_ROOM_MISSING_OBSERVATIONAL"
     elif room_pct + 1e-9 < min_room_pct:
-        blockers.append(f"ROOM_BELOW_MIN:{room_pct:.6f}<{min_room_pct:.6f}")
+        finite_room_observation = "FINITE_ROOM_BELOW_LEGACY_MINIMUM_OBSERVATIONAL"
+    else:
+        finite_room_observation = "FINITE_ROOM_AT_OR_ABOVE_LEGACY_MINIMUM"
 
     return (
         not blockers,
@@ -222,9 +251,13 @@ def _room_recompute(
             "version": ROOM_RECOMPUTE_VERSION,
             "prior_generation_room_blocked": prior_room_blocked,
             "recomputed": recomputed,
-            "room_valid": room_valid,
+            "room_valid_legacy": room_valid,
+            "inside_active_resistance": inside_active_resistance,
             "room_pct": room_pct,
-            "min_room_pct": min_room_pct,
+            "min_room_pct_observational": min_room_pct,
+            "finite_room_observation": finite_room_observation,
+            "room_gate_policy": ROOM_GATE_POLICY,
+            "room_distance_hard_gate": ROOM_DISTANCE_HARD_GATE,
             "room_evidence_at": room_at.isoformat() if room_at else None,
             "trigger_at": trigger_at.isoformat() if trigger_at else None,
             "room_generation_id": room_generation or None,
@@ -457,6 +490,8 @@ __all__ = [
     "CVD_CONFIRMATION_VERSION",
     "EXECUTION_EFFECT",
     "MIN_ROOM_PCT",
+    "ROOM_GATE_POLICY",
+    "ROOM_DISTANCE_HARD_GATE",
     "MIN_EMA13_HOLD_BARS",
     "V4_READY_CANDIDATE_SHADOW",
     "V4_ARMED_SHADOW",

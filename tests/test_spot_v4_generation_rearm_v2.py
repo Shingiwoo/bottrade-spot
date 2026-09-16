@@ -67,11 +67,34 @@ def test_old_room_and_cvd_blockers_do_not_poison_fresh_generation() -> None:
     assert "PRIOR_ROOM_BLOCK_RECOMPUTED_ON_NEW_GENERATION" in decision.warnings
 
 
-def test_room_minimum_is_not_relaxed_on_new_generation() -> None:
+def test_finite_room_below_legacy_minimum_is_observational_on_fresh_generation() -> None:
     decision = evaluate_fresh_generation_rearm(prior(), fresh(room_pct=3.99))
+    assert decision.qualified is True
+    assert decision.state == V4_READY_CANDIDATE_SHADOW
+    assert decision.room_recompute["room_distance_hard_gate"] is False
+    assert decision.room_recompute["room_gate_policy"] == "INSIDE_ACTIVE_RESISTANCE_ONLY"
+    assert decision.room_recompute["finite_room_observation"] == "FINITE_ROOM_BELOW_LEGACY_MINIMUM_OBSERVATIONAL"
+    assert not any(item.startswith("ROOM_BELOW_MIN") for item in decision.blockers)
+
+
+def test_missing_finite_room_is_observational_when_current_sr_is_explicitly_clear() -> None:
+    decision = evaluate_fresh_generation_rearm(
+        prior(),
+        fresh(room_pct=None, inside_active_resistance=False),
+    )
+    assert decision.qualified is True
+    assert decision.room_recompute["finite_room_observation"] == "FINITE_ROOM_MISSING_OBSERVATIONAL"
+
+
+def test_inside_active_resistance_remains_hard_block_on_fresh_generation() -> None:
+    decision = evaluate_fresh_generation_rearm(
+        prior(),
+        fresh(room_pct=8.0, inside_active_resistance=True, room_state="BLOCKED_INSIDE_ACTIVE_RESISTANCE"),
+    )
     assert decision.qualified is False
     assert decision.state == V4_BLOCKED_CURRENT_GENERATION
-    assert any(item.startswith("ROOM_BELOW_MIN:3.990000<4.000000") for item in decision.blockers)
+    assert "ROOM_INSIDE_ACTIVE_RESISTANCE" in decision.blockers
+    assert decision.room_recompute["room_distance_hard_gate"] is False
 
 
 def test_stale_room_geometry_cannot_clear_prior_room_block() -> None:
@@ -154,3 +177,21 @@ def test_blocker_snapshots_are_append_only_and_stage_scoped() -> None:
     assert history[0]["primary_blocker"] == "EMA13_HOLD_FAILED"
     assert history[1]["primary_blocker"] == "NEAREST_RESISTANCE_ROOM_BELOW_MIN"
     assert history[0]["snapshot_id"] != history[1]["snapshot_id"]
+
+
+def test_legacy_finite_positive_room_is_observational_without_explicit_inside_marker() -> None:
+    current = fresh(room_pct=0.7)
+    current.pop("inside_active_resistance", None)
+    current["room_valid"] = False
+    decision = evaluate_fresh_generation_rearm(prior(), current)
+    assert decision.qualified is True
+    assert decision.room_recompute["finite_room_observation"] == "FINITE_ROOM_BELOW_LEGACY_MINIMUM_OBSERVATIONAL"
+
+
+def test_legacy_zero_room_without_explicit_inside_marker_fails_closed() -> None:
+    current = fresh(room_pct=0.0)
+    current.pop("inside_active_resistance", None)
+    current["room_valid"] = False
+    decision = evaluate_fresh_generation_rearm(prior(), current)
+    assert decision.qualified is False
+    assert "ROOM_STATE_UNVERIFIED_CURRENT_GENERATION" in decision.blockers

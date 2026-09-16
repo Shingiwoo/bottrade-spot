@@ -53,9 +53,16 @@ def test_canonical_ready_is_immutable() -> None:
     assert decision.blockers == ()
 
 
-def test_room_or_risk_failure_stays_blocked() -> None:
-    room = safe_row(support_resistance={"room_gate_pass": False, "inside_active_resistance": True})
-    assert evaluate_promotion(room).state == WATCH_BLOCKED_SAFETY_GEOMETRY
+def test_finite_room_is_observational_but_inside_resistance_or_risk_stays_blocked() -> None:
+    finite_room_only = safe_row(support_resistance={"room_gate_pass": False, "inside_active_resistance": False})
+    finite_result = evaluate_promotion(finite_room_only)
+    assert finite_result.state == ARMED_WAIT_FINAL_TRIGGER
+    assert "ROOM" not in finite_result.safety_blockers
+
+    inside = safe_row(support_resistance={"room_gate_pass": False, "inside_active_resistance": True})
+    inside_result = evaluate_promotion(inside)
+    assert inside_result.state == WATCH_BLOCKED_SAFETY_GEOMETRY
+    assert "ROOM" in inside_result.safety_blockers
 
     risk = safe_row(execution_support={
         "state": "EXECUTION_SUPPORT_OUTSIDE_RISK_CAP",

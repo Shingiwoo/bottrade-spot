@@ -5,40 +5,24 @@
 ```text
 DEV_VERSION=4.0.0-dev.2
 MODEL=SPOT_V4_GENERATION_REARM_V2
+ROOM_RECOMPUTE_MODEL=SPOT_V4_FRESH_ROOM_RECOMPUTE_V2
 EXECUTION_EFFECT=NONE
 CANONICAL_V3335_CHANGED=NO
 PRODUCTION_GATE_CHANGE=NO
+ROOM_GATE_POLICY=INSIDE_ACTIVE_RESISTANCE_ONLY
+ROOM_DISTANCE_HARD_GATE=FALSE
 ```
 
-This change is shadow/research architecture only.  It does not alter canonical
-v3.3.35 READY ownership, paper execution, Telegram READY ownership, risk caps,
-minimum room, SMC thresholds or anti-chase thresholds.
+This module is generation-scoped recovery/requalification logic. It never creates
+canonical READY, never changes exchange execution authority, and does not revive
+a blocked generation.
 
 ## Why V2 exists
 
-The completed 168h v3.3.35 acceptance was operationally healthy, but the retained
-forward high-mover journal exposed a recall bottleneck before canonical READY.
-The audit source contained 34,496 observations.  Using a unique-symbol
-denominator for observations that later reached at least +20% forward movement,
-66 symbols qualified.  Only ACT reached READY in that denominator; 42 symbols
-had at least one observation where ARMED occurred before the observation's first
-+4% forward milestone but no READY occurred.
-
-Those counts are not hard-coded into V4.  They are re-derived by
-`scripts/spot_v4_false_negative_cohort_audit_v1.py` from the append-only journal.
-
-The audit also proved that `latest_primary_blocker` is mutable.  It is therefore
-unsafe to interpret that field as the blocker that existed at an earlier
-DISCOVERY/WATCH/ARMED checkpoint.
-
-## Failure mode being corrected
-
-V3.3.35 can correctly reject an individual trade plan and still miss a later
-continuation because the old blocker remains attached to the opportunity
-lineage.  Common examples in the evidence include room/resistance, EMA13, CVD,
-initial-candle and risk blockers.
-
-V4 changes the semantic unit of failure:
+The retained forward evidence showed that a macro thesis may remain useful after
+one trade-plan generation is blocked, while mutable blocker state can make the
+whole lineage appear permanently blocked. The correct semantic unit of failure
+is therefore one generation, not the entire macro lineage.
 
 ```text
 macro lineage
@@ -52,8 +36,8 @@ macro lineage
     -> WATCH / ARMED / V4_READY_CANDIDATE_SHADOW
 ```
 
-A blocked generation is not revived.  A new generation is created from new
-structure and is evaluated independently.
+A blocked generation is never reopened. A new generation is evaluated from fresh
+causal evidence.
 
 ## Generation-scoped blocker contract
 
@@ -75,28 +59,15 @@ blocker_groups
 snapshot_id
 ```
 
-`append_blocker_snapshot()` is append-only.  A later stage cannot rewrite an
-earlier blocker snapshot.
-
-Recommended stage snapshots are:
-
-```text
-DISCOVERY
-WATCH
-ARMED
-READY_ATTEMPT
-TERMINAL
-```
-
-This replaces the analytical mistake of using one mutable
-`latest_primary_blocker` as historical attribution.
+`append_blocker_snapshot()` is append-only. Later evidence can create another
+snapshot or a new generation, but cannot rewrite an earlier snapshot.
 
 ## Fresh generation qualification
 
 `evaluate_fresh_generation_rearm(prior, current)` requires a different generation
-ID and newer evidence than the prior blocked/terminal generation.
+ID and evidence newer than the prior blocked/terminal generation.
 
-A fresh generation must independently revalidate:
+A fresh generation independently revalidates:
 
 - fresh structure / structural reset;
 - fresh base, higher low, structural pullback or accepted retest;
@@ -108,10 +79,10 @@ A fresh generation must independently revalidate:
 - SMC direction;
 - market guard and data freshness;
 - anti-chase;
-- fresh resistance/room geometry;
+- fresh S/R evidence and active-resistance containment;
 - current-generation CVD confirmation.
 
-The qualified state is only:
+A fully qualified result is only:
 
 ```text
 V4_READY_CANDIDATE_SHADOW
@@ -119,46 +90,59 @@ V4_READY_CANDIDATE_SHADOW
 
 It never creates `READY_SIGNAL`.
 
-## Fresh room recomputation
+## Fresh room recomputation — current contract
 
-V2 does **not** lower the existing minimum room policy.
+The legacy `MIN_ROOM_PCT=4.0` value remains available only as an observability
+reference for historical comparison. It is no longer a finite-distance admission
+hard gate in Rearm.
 
-```text
-MIN_ROOM_PCT=4.0
-```
-
-For every fresh generation the room evidence must be explicitly recomputed.  A
-prior `NEAREST_RESISTANCE_ROOM_BELOW_MIN` is historical evidence only.  If that
-resistance was later broken and a fresh base forms, the new generation receives
-new resistance geometry.
-
-The new generation still fails closed if:
+Current policy:
 
 ```text
-room not recomputed
-room evidence belongs to another generation
-room evidence predates the new trigger
-current room is invalid
-room percentage is missing
-room percentage <4%
+ROOM_GATE_POLICY=INSIDE_ACTIVE_RESISTANCE_ONLY
+ROOM_DISTANCE_HARD_GATE=FALSE
 ```
 
-Thus V4 improves recovery without relaxing room safety.
+Finite resistance distance is observational. A fresh generation is not blocked
+only because finite room is `<4%`, is below a constructed TP1 2R edge, or is
+missing while current S/R explicitly establishes that the entry is not inside
+active resistance.
+
+The generation still fails closed when:
+
+```text
+room/SR evidence was not recomputed
+room/SR evidence belongs to another generation
+room/SR evidence predates the trigger
+entry is inside active resistance
+legacy payload has room_valid=false with no explicit containment marker and room is zero/missing
+```
+
+Legacy compatibility is intentionally asymmetric. Historical materializers may
+encode a finite-distance failure as `room_valid=false` without an explicit
+`inside_active_resistance` field. Forward runtime evidence audited on 2026-09-16
+showed:
+
+```text
+inside_active_resistance=true: 371/371 snapshots had room=0.0
+legacy room_gate_pass=false but not inside: 303/303 snapshots had positive finite room
+```
+
+Therefore a positive finite room from a legacy payload is treated as
+compatibility-observational, while zero/missing room without an explicit
+containment marker remains fail-closed.
 
 ## CVD policy
 
-A prior CVD blocker does not poison a new generation forever.  However, a
-current-generation bearish CVD divergence remains a confirmation blocker unless
-one of these is present:
+A prior CVD blocker does not poison a fresh generation. A current-generation
+bearish CVD divergence remains a confirmation blocker unless one of these is
+present:
 
 ```text
 explicit CVD recovery
 OR
 buy-volume acceleration + fresh price acceptance
 ```
-
-This is not a global CVD relaxation.  It makes CVD generation-scoped and requires
-fresh confirming evidence before clearing it.
 
 ## Shadow states
 
@@ -173,73 +157,37 @@ V4_READY_CANDIDATE_SHADOW
 
 No state above is canonical READY.
 
-## False-negative cohort auditor
+## Safety invariants
 
-Run against the retained acceptance evidence with standard-library Python only:
+Rearm V2 does not:
 
-```bash
-TARGET="/home/coin_screener_v3_3_35_package"
-GIT="/home/bottrade-spot-sync"
-PY="$TARGET/.venv/bin/python"
-JOURNAL="/mnt/spot/backup/acceptance/v3335_168h_final_20260812/core/forward_high_mover_v3335.jsonl"
-OUT="/mnt/spot/ext/replay/spot_v4_false_negative_cohort_v1.json"
-
-mkdir -p /mnt/spot/ext/replay
-
-"$PY" \
-  "$GIT/scripts/spot_v4_false_negative_cohort_audit_v1.py" \
-  --journal "$JOURNAL" \
-  --json-out "$OUT" \
-  --high-mover-pct 20
-```
-
-The auditor classifies each unique eventual high mover by its best pre-+4%
-lifecycle progress:
-
-```text
-READY_BEFORE_4
-ARMED_BEFORE_4_MISSED_READY
-WATCH_BEFORE_4_NO_ARMED
-DISCOVERY_BEFORE_4_NO_WATCH
-LATE_OR_MISSED_DISCOVERY
-```
-
-It deliberately labels `latest_primary_blocker` as snapshot-only and never
-claims it was the historical blocker at the earlier stage.
-
-## Acceptance strategy for V4
-
-The new architecture should be judged in two steps.
-
-First, replay/diagnostic validation must show that fresh generations recover
-legitimate TUT/DODO/HMSTR/BICO-style continuation opportunities without using
-stale room/blocker state.  HEI/HFT-style already-extreme entries must remain
-protected by anti-chase and current safety geometry.
-
-Second, genuinely forward frozen V4 shadow candidates must satisfy the existing
-promotion floor before any canonical integration:
-
-```text
->=50 finalized/scored forward trades
-net win rate >=65%
-profit factor >=2.0
-positive net comparison vs current/reference management
-```
-
-Coverage improvement alone is not sufficient.
-
-## Non-goals
-
-V2 does not:
-
-- lower room below 4%;
-- raise v3.3.35 risk caps;
-- weaken SMC direction requirements;
-- weaken anti-chase;
-- turn persistent acceptance into READY;
+- reopen or mutate an old blocked generation;
+- remove `INSIDE_ACTIVE_RESISTANCE` as a hard blocker;
+- raise risk caps;
+- weaken stop safety, SMC, support maturity, freshness or anti-chase;
+- turn persistent acceptance into canonical READY;
 - execute orders;
-- alter current P4 canonical READY feed;
-- change the v3.3.35 runtime or frozen acceptance evidence.
+- alter BE/exchange authority;
+- mutate historical blocker snapshots.
 
-A separate integration/promotion commit is required after forward evidence
-passes the quality gate.
+## Regression contract
+
+Policy parity is covered by:
+
+```text
+tests/test_spot_v4_generation_rearm_v2.py
+tests/test_spot_v4_rearm_policy_parity_v1.py
+tests/test_spot_v4_persistent_promotion_policy_v5.py
+```
+
+Required assertions include:
+
+```text
+finite positive room below legacy 4% -> observational
+missing finite room + explicit not-inside marker -> observational
+inside active resistance -> hard block
+zero/missing legacy room without containment marker -> fail closed
+same generation cannot clear its own blocker
+stale/cross-generation room evidence -> fail closed
+canonical READY/live-order authority unchanged
+```

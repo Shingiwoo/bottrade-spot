@@ -2,39 +2,81 @@
 
 ## Purpose
 
-Close the deterministic gap between `MTF_LIFECYCLE_V2` and the existing V4 entry planner without weakening canonical safety gates.
+Close the deterministic gap between `MTF_LIFECYCLE_V2` and the existing V4 entry planner without granting the MTF bridge independent READY or execution authority.
 
 ```text
 DETEKSI AWAL
   -> PEMANTAUAN
   -> MTF ENTRY_CANDIDATE
-  -> V4 canonical requalification
-  -> existing safety gates
-  -> V4_SHADOW_READY / SIAP ENTRY paper path when all gates pass
+  -> V4 requalification
+  -> existing safety/confirmation gates
+  -> downstream shadow/paper qualification when all gates pass
 ```
 
 ## Accepted MTF evidence
 
-The bridge accepts only an active, non-terminal `ENTRY_CANDIDATE` whose latest stage is `ENTRY_REFINEMENT_15M` or `W3_ENTRY_CANDIDATE`. Default candidate age is bounded to 90 minutes. Evidence must causally precede the canonical V4 decision time; future evidence is rejected.
+The bridge accepts only an active, non-terminal `ENTRY_CANDIDATE` whose latest stage is `ENTRY_REFINEMENT_15M` or `W3_ENTRY_CANDIDATE`. Default candidate age is bounded to 90 minutes. Evidence must causally precede the V4 decision time; future evidence is rejected.
 
 ## Authority boundary
 
-The bridge may change only `trigger_valid` from false to true and records causal provenance as `MTF_LIFECYCLE_V2_ENTRY_CANDIDATE`. It cannot bypass or mutate persistent continuation acceptance, TP1 room >= 4%, support validity/maturity, structural risk geometry and stop safety, SMC direction, data freshness, anti-chase, position ownership, or live-order policy.
+The bridge may requalify `trigger_valid` and reconstruct structural target geometry, but it cannot create canonical READY, bypass persistent continuation acceptance, change position ownership, or issue live orders.
 
-For an MTF-only symbol the existing V4 stream still reconstructs closed-candle 5m/15m generations and requires persistent acceptance before evaluation. The MTF candidate is therefore not an autonomous READY producer.
+The following remain independent gates/authorities:
+
+- support validity and maturity;
+- structural risk and stop safety;
+- SMC direction;
+- data freshness;
+- anti-chase;
+- current active-resistance containment;
+- downstream canonical READY ownership;
+- BE/exchange execution authority.
+
+## Room/target policy — current contract
+
+The previous bridge coupled finite room to TP1 2R and could reject a candidate when finite resistance distance was smaller than the constructed TP1 edge. That is no longer the admission contract.
+
+Current policy:
+
+```text
+TARGET_AWARE_POLICY=MTF_TARGET_AWARE_ENTRY_GEOMETRY_V2
+ROOM_GATE_POLICY=INSIDE_ACTIVE_RESISTANCE_ONLY
+ROOM_DISTANCE_HARD_GATE=FALSE
+```
+
+Structural risk still constructs TP1 at 2R for the counterfactual plan. Finite resistance distance remains recorded as telemetry:
+
+```text
+FINITE_ROOM_MISSING_OBSERVATIONAL
+FINITE_ROOM_BELOW_TP1_2R_OBSERVATIONAL
+FINITE_ROOM_COVERS_TP1_2R
+OPEN_ROOM_NO_ACTIVE_RESISTANCE
+```
+
+But finite distance alone does not block requalification.
+
+`INSIDE_ACTIVE_RESISTANCE` remains a hard block. Textual failures containing `INSIDE_ACTIVE_RESISTANCE` are never stripped even if a separate finite-room field appears favorable.
+
+The bridge no longer manufactures a legacy 4% proxy for open room or for finite room below historical thresholds. `nearest_resistance_room_pct` preserves the actual observed value.
 
 ## Discovery bridge
 
-Active candidates are prioritized into the existing bounded V4 scan universe, including symbols not yet prioritized by the legacy v3.3.35 discovery lane. The scan cap remains unchanged. A bounded pre-candidate lookback is used so V4 can reconstruct causal generations; outcome data is not used for selection.
+Active candidates may be prioritized into the existing bounded V4 scan universe, including symbols not yet prioritized by the legacy discovery lane. The scan cap remains unchanged. A bounded pre-candidate lookback is used so V4 can reconstruct causal generations; outcome data is not used for candidate selection.
 
 ## Telegram contract
 
-No Telegram topic is created. `ENTRY_CANDIDATE` remains research observability inside the existing PEMANTAUAN topic. The existing SIAP ENTRY topic remains owned by the existing READY/paper signal path after all safety gates pass.
-
-## Telemetry
-
-`stream_status.json` exposes `mtf_entry_bridge` counters for active candidates, universe additions, trigger requalifications, and candidates that subsequently satisfy all existing V4 qualification gates.
+No new Telegram READY authority is created. `ENTRY_CANDIDATE` remains monitoring/research evidence until downstream qualification completes.
 
 ## Safety
 
-`EXECUTION_EFFECT=NONE` for the shadow producer. This change adds no Binance live-order action and does not change room, risk, SMC, support, anti-chase, or persistent-acceptance policy.
+```text
+EXECUTION_EFFECT=NONE
+LIVE_ORDER_CHANGE=FALSE
+RISK_POLICY_CHANGED=FALSE
+SUPPORT_POLICY_CHANGED=FALSE
+SMC_POLICY_CHANGED=FALSE
+ANTI_CHASE_POLICY_CHANGED=FALSE
+PERSISTENT_ACCEPTANCE_POLICY_CHANGED=FALSE
+```
+
+The parity change removes stale finite-distance hard gates only. It does not weaken active-resistance containment or downstream execution controls.
