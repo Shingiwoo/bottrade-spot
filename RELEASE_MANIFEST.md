@@ -559,3 +559,21 @@ LIVE_ORDER_CHANGE = NO
 ## Spot V4 TP1 / resistance-room decoupling V1 — 2026-09-15
 
 Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, not minimum distance to nearest resistance. Finite resistance room is now observational context; only `INSIDE_ACTIVE_RESISTANCE` remains the S/R room hard block. TP1 >=4%, RR, risk cap, structural invalidation and anti-chase remain enforced. Exact historical replay with pinned freezer/planner dependencies: QTUM/C98/CELR become signal-time geometry/planner complete with TP1 >=4%; ZIL remains geometry-blocked inside active resistance. Planner Evidence Refresh V1.2 propagates that geometry blocker fail-closed and exact-joins P4 by detection/signal/provenance/cutoff while preserving baseline plans. No BE or Binance order change; LIVE remains hard-blocked. See `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1.md`.
+
+## Crypto-only universe gate V2
+
+SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM
+
+BSTOCK_EXACT_CATALOG=75
+PAXG_BLOCKED=YES
+XAUT_BLOCKED=YES
+SUFFIX_B_HEURISTIC=NO
+BS_INGRESS_GUARD=ENABLED
+HIGH_MOVER_OBSERVATION_GUARD=ENABLED
+MTF_TELEGRAM_TRACKER_GUARD=ENABLED
+FRESH_DISCOVERY_EXCLUDED_HITS=0
+POSTCUTOVER_TELEGRAM_EXCLUDED_LEAKS=0
+STRATEGY_MUTATION=NO
+ENTRY_EXIT_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_MUTATION=NO

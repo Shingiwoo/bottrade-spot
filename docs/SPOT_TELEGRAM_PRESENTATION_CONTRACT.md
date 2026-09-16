@@ -318,3 +318,16 @@ Target-aware room research V1 compares the active fixed 4% CONTINUATION_V4 room 
 ### TARGET_AWARE_ROOM_SHADOW_V1_DEPLOYED
 
 Research-only target-aware room shadow V1 deployed from merge 128fd5966a24b39c9d8d9e47a17ce09d5bfad66e with Git/runtime blob parity 01d1cac179b08d3840a3fd939811ba1283cfe4ea. Initial pre-READY comparison: 1831 evaluated, 1503 valid geometry, PASS_BOTH=214, BLOCK_BOTH=1247, WOULD_RESCUE_FIXED4=31, WOULD_REJECT_FIXED4=11. Production MIN_ROOM_PCT=4.0 and PUMP_TP1_MIN_PCT=4.0 remain unchanged. See docs/SPOT_V4_TARGET_AWARE_ROOM_SHADOW_V1_DEPLOYMENT.md.
+
+## Crypto-only eligibility precondition V2
+
+SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM must pass before Telegram
+lifecycle presentation.
+
+The guard excludes 75 exact Binance bStocks plus PAXG, XAUT and existing
+non-crypto exclusions.
+
+This does not change Telegram presentation format, READY authority,
+TP formatting, entry geometry, invalidation, risk or target semantics.
+
+Post-hotfix Telegram excluded-asset leaks: 0.

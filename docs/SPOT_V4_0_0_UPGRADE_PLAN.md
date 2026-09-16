@@ -621,3 +621,22 @@ Wave1 must measure the full causal funnel with durable owner identity. V1.2 remo
 ## Spot V4 TP1 / resistance-room decoupling V1 — 2026-09-15
 
 Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, not minimum distance to nearest resistance. Finite resistance room is now observational context; only `INSIDE_ACTIVE_RESISTANCE` remains the S/R room hard block. TP1 >=4%, RR, risk cap, structural invalidation and anti-chase remain enforced. Exact historical replay with pinned freezer/planner dependencies: QTUM/C98/CELR become signal-time geometry/planner complete with TP1 >=4%; ZIL remains geometry-blocked inside active resistance. Planner Evidence Refresh V1.2 propagates that geometry blocker fail-closed and exact-joins P4 by detection/signal/provenance/cutoff while preserving baseline plans. No BE or Binance order change; LIVE remains hard-blocked. See `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1.md`.
+
+## Crypto-only universe gate V2
+
+SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V2_TELEGRAM supersedes the V1
+end-to-end closure.
+
+Requirements:
+- 75 exact Binance bStocks excluded.
+- PAXG and XAUT excluded.
+- High-mover observations filtered.
+- MTF tracker intake filtered before Telegram routing.
+- No suffix-B heuristic.
+- No Strategy Matrix, entry timing, exit policy, BE or LIVE mutation.
+
+Verified evidence:
+FRESH_DISCOVERY_RUNS=3
+FRESH_DISCOVERY_EXCLUDED_FILE_HITS=0
+TELEGRAM_SENDS_AFTER_CUT=22
+TELEGRAM_EXCLUDED_LEAKS_AFTER_CUT=0

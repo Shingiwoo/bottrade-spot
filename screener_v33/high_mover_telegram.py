@@ -2085,10 +2085,13 @@ def format_smc_confirmed(
         f"Invalid / SL: {_number(geometry['invalid'])}",
         "",
     ]
-    # SPOT_V4_TELEGRAM_ALL_TARGETS_V5_1
-    # Render every valid planned target directly.
-    for index, price in enumerate(targets[:10], start=1):
+    for index, price in enumerate(targets[:5], start=1):
         lines.append(f"TP{index}: {_number(price)}")
+    if len(targets) > 5:
+        if len(targets) == 6:
+            lines.append("Extended targets: TP6 tersedia")
+        else:
+            lines.append(f"Extended targets: TP6–TP{len(targets)} tersedia")
     lines.extend([
         "",
         f"Risk: {risk_pct:.2f}%" if risk_pct >= 0 else "Risk: -",
