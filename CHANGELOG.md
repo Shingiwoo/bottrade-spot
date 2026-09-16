@@ -706,3 +706,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Fresh discovery excluded hits: 0.
 - Fresh Telegram excluded leaks: 0.
 - No Strategy Matrix, entry/exit, BE or LIVE-order mutation.
+
+## 2026-09-16 — Fresh Generation Clearance Observer V1
+
+- Added forward-only research observer linking causally verified `INSIDE_ACTIVE_RESISTANCE` planner blocks to natural incremental-generation checkpoints.
+- Exact frozen-zone clearance is verified with closed Binance Spot candles and the existing ATR breakout buffer; accepted retest/persistent hold is observational only.
+- Deployment watermark excludes pre-cutover blockers from official forward evidence.
+- SYN is retained only as a pre-deploy reference: exact resistance cleared before a later fresh generation, which remained blocked by non-room safety gates.
+- `READY_MUTATION=NO`, `PAPER_EXECUTION_MUTATION=NO`, `LIVE_ORDER_CHANGE=NO`, `BE_AUTHORITY_CHANGE=NO`.
+- See `docs/SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1.md`.

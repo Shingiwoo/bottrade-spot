@@ -593,3 +593,21 @@ SERVICE_RESTART=NO
 ```
 
 Source blobs and regression evidence are recorded in `docs/SPOT_V4_REARM_POLICY_PARITY_V1.md`. Runtime promotion requires controlled deployment, exact hash parity, post-cutover probes and a deployment receipt.
+
+## SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1
+
+Status: source candidate / forward observer; no execution authority.
+
+```text
+MODEL=SPOT_V4_FRESH_GENERATION_CLEARANCE_OBSERVER_V1
+INPUT_BLOCKER=SPOT_V4_PLANNER_CAUSAL_GEOMETRY_AUDIT_V1
+INPUT_GENERATION=SPOT_V4_INCREMENTAL_GENERATION_STATE_V1
+FORWARD_WATERMARK_REQUIRED=YES
+SELECTION_USES_OUTCOME=NO
+HISTORICAL_STRUCTURE_RECONSTRUCTION=NO
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=false
+BE_AUTHORITY=NO_CHANGE
+```
+
+Scheduler candidate: `spot_v4_p3_p4_shadow_intake_run_v1_5.sh`, appending observation after Planner Causal Geometry Audit V1.
