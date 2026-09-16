@@ -93,7 +93,7 @@ def test_requalify_without_geometry_changes_only_trigger():
     assert prov["room_policy_changed"] is False
 
 
-def test_target_aware_geometry_replaces_fixed4_with_structural_2r_and_recomputes_strategy_ready():
+def test_target_aware_geometry_uses_structural_2r_without_legacy_room_adapter():
     candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
     out, prov = bridge.requalify_trigger(evaluated(room_pct=1.5, risk_pct=0.5), candidate, decision_at=NOW)
     plan = out["research_plan"]
@@ -106,8 +106,9 @@ def test_target_aware_geometry_replaces_fixed4_with_structural_2r_and_recomputes
     assert plan["state"] == "COUNTERFACTUAL_READY"
     assert "ROOM_NOT_OPEN" not in plan["failures"]
     assert out["support_resistance"]["nearest_resistance_room_pct_actual"] == 1.5
-    assert out["support_resistance"]["legacy_room_gate_adapter_used"] is True
-    assert out["support_resistance"]["nearest_resistance_room_pct"] == 4.0
+    assert out["support_resistance"]["legacy_room_gate_adapter_used"] is False
+    assert out["support_resistance"]["nearest_resistance_room_pct"] == 1.5
+    assert out["support_resistance"]["room_distance_hard_gate"] is False
     assert out["strategy_ready_executable_shadow"] is True
     assert out["mtf_target_aware_strategy_ready_recomputed"] is True
     assert geo["strategy_ready_recomputed"] is True
@@ -125,16 +126,21 @@ def test_target_aware_recomputes_strategy_ready_when_canonical_trigger_already_v
     assert out["mtf_target_aware_entry_geometry"]["strategy_ready_recomputed"] is True
 
 
-def test_target_aware_geometry_rejects_room_that_cannot_support_2r():
+def test_target_aware_geometry_keeps_sub_2r_room_observational():
     candidate = bridge.active_entry_candidates(payload(), now=NOW)["TESTUSDT"]
     out, prov = bridge.requalify_trigger(evaluated(room_pct=0.8, risk_pct=0.5), candidate, decision_at=NOW)
     geo = out["mtf_target_aware_entry_geometry"]
-    assert geo["applied"] is False
-    assert geo["pass"] is False
-    assert geo["reason"] == "ROOM_CANNOT_SUPPORT_TP1_2R"
-    assert out["research_plan"]["tp1"] == 104.0
-    assert out["strategy_ready_executable_shadow"] is False
-    assert prov["room_policy_changed"] is False
+    assert geo["applied"] is True
+    assert geo["pass"] is True
+    assert geo["reason"] == "FINITE_ROOM_OBSERVATIONAL_BELOW_TP1_2R"
+    assert geo["finite_room_observation"] == "FINITE_ROOM_BELOW_TP1_2R_OBSERVATIONAL"
+    assert out["research_plan"]["tp1"] == 101.0
+    assert out["research_plan"]["rr_tp1"] == 2.0
+    assert out["research_plan"]["state"] == "COUNTERFACTUAL_READY"
+    assert out["support_resistance"]["nearest_resistance_room_pct"] == 0.8
+    assert out["support_resistance"]["legacy_room_gate_adapter_used"] is False
+    assert out["strategy_ready_executable_shadow"] is True
+    assert prov["room_policy_changed"] is True
 
 
 def test_target_aware_geometry_preserves_non_room_failures_and_does_not_mark_ready():

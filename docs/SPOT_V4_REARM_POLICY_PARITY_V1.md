@@ -115,6 +115,13 @@ Selected policy-parity pytest result:
 0 failed
 ```
 
+Tracked broader Rearm/MTF regression result:
+
+```text
+51 passed
+0 failed
+```
+
 Additional direct regression harness result before pytest installation:
 
 ```text

@@ -651,5 +651,5 @@ Status: source candidate validated; runtime deployment remains controlled.
 - Preserve immutable prior generations and require new generation identity + newer causal evidence.
 - Preserve structural TP1 2R construction and all support/risk/stop/SMC/freshness/anti-chase/CVD gates.
 - Preserve canonical READY and BE/live-order authority boundaries.
-- Regression evidence: 24/24 focused pytest and 43/43 broader related pytest.
+- Regression evidence: 24/24 focused pytest and 51/51 broader related pytest.
 - Deployment must use exact Git/runtime parity and produce post-deploy documentation/receipt before this item is considered runtime-complete.

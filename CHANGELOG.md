@@ -8,7 +8,7 @@
 - Legacy 4% room remains an observability reference only; TP1 2R construction remains intact.
 - Old blocked generations remain immutable; fresh generation identity, causal freshness, support/risk/stop/SMC/anti-chase/CVD revalidation remain required.
 - Compatibility audit: 371/371 explicit inside-resistance snapshots had room `0.0`; 303/303 legacy room-gate failures outside resistance had positive finite room.
-- Validation: focused pytest `24 passed`; broader related pytest `43 passed`; no service/systemd/cron/live-order mutation.
+- Validation: focused pytest `24 passed`; broader related pytest `51 passed`; no service/systemd/cron/live-order mutation.
 - See `docs/SPOT_V4_REARM_POLICY_PARITY_V1.md`.
 
 
