@@ -148,6 +148,11 @@ def pending_detections(
                     if source_at is not None and source_at >= discovered
                     else None
                 ),
+                "generation_episode_id": candidate.get("generation_episode_id"),
+                "generation_trigger_at": candidate.get("generation_trigger_at"),
+                "generation_episode_source": candidate.get("generation_episode_source"),
+                "lineage_first_discovered_at": candidate.get("lineage_first_discovered_at"),
+                "lineage_checkpoint_price": candidate.get("lineage_checkpoint_price"),
             }
         )
     return rows
@@ -552,6 +557,11 @@ def run_once(
                     "source_publication_lag_seconds": row[
                         "source_publication_lag_seconds"
                     ],
+                    "generation_episode_id": row.get("generation_episode_id"),
+                    "generation_trigger_at": row.get("generation_trigger_at"),
+                    "generation_episode_source": row.get("generation_episode_source"),
+                    "lineage_first_discovered_at": row.get("lineage_first_discovered_at"),
+                    "lineage_checkpoint_price": row.get("lineage_checkpoint_price"),
                     "processed_at": _iso(datetime.now(UTC)),
                     "p2_route_present": det in p2_by_id,
                     "p2_promotable": p2_row.get("promotable"),
