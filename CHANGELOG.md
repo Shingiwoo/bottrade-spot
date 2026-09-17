@@ -9,6 +9,7 @@
 - Read-only active-artifact probe found 6 excluded frozen registrations (`ARMB`, `CBRSB`, `CRDOB`, `DELLB`, `HIMSB`, `QNTB`) and 26 excluded persisted signal files; the four-blocker clearance reference reduces to crypto-native `SYNUSDT` only.
 - Historical registration/signal/evidence JSON remains retained for audit; no strategy, timing, READY, Telegram, BE, or LIVE-order authority changes.
 - Pre-merge regression: focused V4 `6 passed`; broader crypto/owner/P3/observer suite `50 passed`.
+- Deployment closeout: PR #108 + catalog PR #109 merged, runtime/source parity PASS, natural post-deploy cycle PASS, active excluded leaks zero through P3/P4/audit/fresh/final, LIVE remains hard-blocked.
 - See `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`.
 
 
