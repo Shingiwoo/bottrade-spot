@@ -266,6 +266,7 @@ def build_signal_from_events(
         secondary_confirmation_confirmed=False,
         waited_for_secondary_confirmation=False,
         identity=identity,
+        first_event_tie_preferred_channel="setup_structure",
     )
     if provenance.get("structure_provenance_complete") is not True:
         return "PROVENANCE_INCOMPLETE", None

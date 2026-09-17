@@ -153,3 +153,52 @@ def test_v16_wrapper_runs_quality_after_fresh_observer():
     assert "spot_v4_entry_plan_quality_audit_v1/observer.py" in wrapper
     assert wrapper.index("spot_v4_fresh_generation_clearance_observer_v1/observer.py") < wrapper.index("spot_v4_entry_plan_quality_audit_v1/observer.py")
     assert "ENTRY_PLAN_QUALITY_WATERMARK_MISSING" in wrapper
+
+
+def _legacy_tied_signal():
+    route, signal, planner = source(blocked=True)
+    prov = signal["structure_provenance"]
+    prov["first_bos_tf"] = "5m"
+    prov["first_bos_price"] = 100.3
+    prov["channels"] = [
+        {
+            "channel": "internal_execution", "timeframe": "5m",
+            "bullish_bos_after_choch": {
+                "channel": "internal_execution", "timeframe": "5m", "kind": "BOS",
+                "direction": "BULLISH", "event_at": prov["first_bos_at"],
+                "level": prov["first_bos_level"], "price": 100.3,
+            },
+        },
+        {
+            "channel": "setup_structure", "timeframe": "15m",
+            "bullish_bos_after_choch": {
+                "channel": "setup_structure", "timeframe": "15m", "kind": "BOS",
+                "direction": "BULLISH", "event_at": prov["first_bos_at"],
+                "level": prov["first_bos_level"], "price": 100.3,
+            },
+        },
+    ]
+    return route, signal, planner
+
+
+def test_legacy_equal_timestamp_setup_bos_tie_is_resolved_without_signal_mutation(monkeypatch):
+    patch_smc(monkeypatch)
+    route, signal, planner = _legacy_tied_signal()
+    before = mod.json.dumps(signal, sort_keys=True)
+    got = mod.analyze_route(route=route, signal=signal, planner=planner, frame5=frame5(), frame15=frame15())
+    assert got["integrity"] == "PASS"
+    assert got["stored_first_bos_tf"] == "5m"
+    assert got["effective_first_bos_tf"] == "15m"
+    assert got["provenance_owner_resolution"] == "LEGACY_EQUAL_TIMESTAMP_SETUP_15M_TIE"
+    assert "FIRST_BOS_NOT_15M" not in got["integrity_errors"]
+    assert mod.json.dumps(signal, sort_keys=True) == before
+
+
+def test_nonmatching_legacy_bos_remains_fail_closed(monkeypatch):
+    patch_smc(monkeypatch)
+    route, signal, planner = _legacy_tied_signal()
+    signal["structure_provenance"]["channels"][1]["bullish_bos_after_choch"]["level"] = 99.0
+    got = mod.analyze_route(route=route, signal=signal, planner=planner, frame5=frame5(), frame15=frame15())
+    assert got["integrity"] == "FAIL"
+    assert "FIRST_BOS_NOT_15M" in got["integrity_errors"]
+    assert got["provenance_owner_resolution"] == "NATIVE_TOP_LEVEL"

@@ -129,12 +129,27 @@ def _channel_sequence(
     }, errors
 
 
-def _earliest_event(channels: list[dict[str, Any]], key: str) -> dict[str, Any] | None:
+def _earliest_event(
+    channels: list[dict[str, Any]],
+    key: str,
+    *,
+    prefer_channel_on_tie: str | None = None,
+) -> dict[str, Any] | None:
     candidates = [row.get(key) for row in channels if isinstance(row.get(key), Mapping)]
     candidates = [dict(row) for row in candidates if isinstance(row, Mapping)]
     if not candidates:
         return None
-    return min(candidates, key=lambda row: _ts(row.get("event_at")) or datetime.max.replace(tzinfo=UTC))
+    if not prefer_channel_on_tie:
+        # Preserve V1/V1.1 semantics for every existing caller.
+        return min(candidates, key=lambda row: _ts(row.get("event_at")) or datetime.max.replace(tzinfo=UTC))
+    preferred = str(prefer_channel_on_tie)
+    return min(
+        candidates,
+        key=lambda row: (
+            _ts(row.get("event_at")) or datetime.max.replace(tzinfo=UTC),
+            0 if str(row.get("channel") or "") == preferred else 1,
+        ),
+    )
 
 
 def build_structure_provenance(
@@ -153,6 +168,7 @@ def build_structure_provenance(
     secondary_confirmation_price: Any | None = None,
     waited_for_secondary_confirmation: bool = False,
     identity: Mapping[str, Any] | None = None,
+    first_event_tie_preferred_channel: str | None = None,
 ) -> dict[str, Any]:
     """Serialize causal structure provenance from already-computed SMC evidence.
 
@@ -184,8 +200,16 @@ def build_structure_provenance(
     channels = [internal, setup]
     errors = errors_internal + errors_setup
 
-    first_choch = _earliest_event(channels, "bullish_choch")
-    first_bos = _earliest_event(channels, "bullish_bos_after_choch")
+    first_choch = _earliest_event(
+        channels,
+        "bullish_choch",
+        prefer_channel_on_tie=first_event_tie_preferred_channel,
+    )
+    first_bos = _earliest_event(
+        channels,
+        "bullish_bos_after_choch",
+        prefer_channel_on_tie=first_event_tie_preferred_channel,
+    )
 
     trigger_tf = str(entry_trigger_tf or execution_tf).lower() if (entry_trigger_tf or execution_tf) else None
     trigger_type = str(entry_trigger_type) if entry_trigger_type else (
@@ -251,6 +275,7 @@ def build_structure_provenance(
             "internal_execution_tf": str(execution_tf).lower(),
             "setup_structure_tf": str(setup_tf).lower(),
         },
+        "first_event_tie_preferred_channel": str(first_event_tie_preferred_channel) if first_event_tie_preferred_channel else None,
         "channels": channels,
         **required,
         "entry_trigger_at_source": trigger_at_source,
