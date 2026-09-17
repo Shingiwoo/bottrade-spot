@@ -152,3 +152,56 @@ VPS_RESTART=NO
 ```
 
 Post-deploy evidence and receipt must be committed to Git before V4 is considered closed.
+
+## Deployment closeout — 2026-09-17
+
+V4 source repair merged as PR #108 (`66d6183076b78232ed85eaa0699f4953a49d9176`). During final Binance-current verification, the 2026-09-16 `GPROB` / `RDDTB` bStocks additions were found missing from the 75-asset snapshot; catalog maintenance PR #109 merged as `b25da79a3125e1774fe88e6e79695efcdfe840b2`, bringing the exact deny-set to 77 assets.
+
+Runtime/source parity is exact for all V4 continuity owners and `screener_v33/config.py`. Runtime deployment backups are retained at:
+
+- `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_crypto_only_research_continuity_v4/deploy_backups/20260917T010209Z`
+- `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_crypto_only_research_continuity_v4/deploy_backups/catalog77_20260917T022509Z`
+
+Canonical runtime receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_crypto_only_research_continuity_v4/deploy.receipt.crypto_only_v4.latest.txt`
+
+Receipt SHA256: `ea6163a934d5d1e8b802b7226aeff6a49c530b598c621bc27a9a32c85eb09da7`.
+
+Acceptance evidence:
+
+```text
+CATALOG_COUNT=77
+GPROBUSDT_BLOCKED=YES
+RDDTBUSDT_BLOCKED=YES
+LIVE_BINANCE_ACCEPTED_COUNT=397
+LIVE_BINANCE_EXCLUDED_LEAKS=0
+OWNER_EXCLUDED_ASSET_SKIPPED=6
+ACTIVE_NATIVE_UNION_EXCLUDED_LINKS_REMOVED=26
+ACTIVE_NATIVE_UNION_EXCLUDED_LEAKS=0
+P3_ACTIVE_ROUTE_EXCLUDED_LEAKS=0
+P3_EXCLUDED_AUDIT_REFERENCES=6
+P4_EXCLUDED_LEAKS=0
+CAUSAL_AUDIT_EXCLUDED_LEAKS=0
+FRESH_OBSERVER_EXCLUDED_LEAKS=0
+FINAL_QUAL_EXCLUDED_LEAKS=0
+FINAL_CONTRACT_EXCLUDED_LEAKS=0
+P4_INTEGRITY=PASS
+AUDIT_INTEGRITY=PASS
+FRESH_INTEGRITY=PASS
+FINAL_CONTRACT_INTEGRITY=PASS
+FINAL_QUAL_INTEGRITY=PASS
+CANONICAL_READY_PAPER_COUNT=0
+LIVE_EXECUTION=HARD_BLOCKED
+BE_AUTHORITY=NO_CHANGE
+SERVICE_RESTART=NO
+VPS_RESTART=NO
+CRON_MUTATION=NO
+HISTORICAL_FILES_DELETED=NO
+```
+
+`P3_EXCLUDED_AUDIT_REFERENCES=6` is expected provenance metadata for historical excluded registrations; none of those symbols is present in active P3 routes. Active P3 route symbols after deployment are crypto-native only.
+
+Autonomous post-deploy cycle completed from owner at `2026-09-17T02:26:01.912299Z` through final qualification at `2026-09-17T02:27:21.579250Z`. No manual replay or historical reconstruction was used for acceptance.
+
+Final operational status: `CLOSED_DEPLOYED_VERIFIED`.

@@ -2,7 +2,7 @@
 
 ## Crypto-Only Universe Gate V4 / Research Continuity
 
-**Status: SOURCE / PRE-DEPLOY — DEFENSE IN DEPTH / NO TRADING-AUTHORITY CHANGE**
+**Status: CLOSED / DEPLOYED / VERIFIED — DEFENSE IN DEPTH / NO TRADING-AUTHORITY CHANGE**
 
 ```text
 Spot ingress exact asset gate
@@ -14,7 +14,7 @@ Spot ingress exact asset gate
   -> Fresh Generation Clearance exact asset gate
 ```
 
-The canonical exact bStocks catalog is current through Binance's 2026-09-16 `GPROB`/`RDDTB` Spot additions (77 assets). Persisted excluded artifacts remain immutable audit history but are no longer eligible active inputs. Candidate read-only probe: 6 excluded frozen owner registrations, 26 excluded persisted signal files, and only `SYNUSDT` remains crypto-native from the prior four causal-resistance blocker rows. Deployment remains pending exact merged-SHA/runtime parity and autonomous verification.
+The canonical exact bStocks catalog is current through Binance's 2026-09-16 `GPROB`/`RDDTB` Spot additions (77 assets). Persisted excluded artifacts remain immutable audit history but are no longer eligible active inputs. Candidate read-only probe: 6 excluded frozen owner registrations, 26 excluded persisted signal files, and only `SYNUSDT` remains crypto-native from the prior four causal-resistance blocker rows. Deployment completed with exact merged-main/runtime parity and autonomous verification. Canonical closeout receipt is documented in `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`; LIVE remains hard-blocked and BE authority is unchanged.
 
 
 ## Current baseline before V5 deployment
