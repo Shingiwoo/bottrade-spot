@@ -3,6 +3,7 @@
 <!-- SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY_20260917 -->
 ## 2026-09-17 — Crypto-Only Universe Gate V4 / Research Continuity
 
+- Catalog maintenance: Binance added bStocks `GPROB` and `RDDTB` on 2026-09-16; exact deny-set increases from 75 to 77 assets.
 - Closes a defense-in-depth gap outside V1–V3: frozen Owner Continuity registrations and persisted native signals could remain active in P3/P4 research after a bStock had already disappeared from the current scanner/Strategy Matrix universe.
 - Canonical exact-membership `is_excluded_spot_symbol()` now gates native owner registration, frozen-owner continuation, active native-signal union, P3 current/fallback routes, and Fresh Generation Clearance observation.
 - Read-only active-artifact probe found 6 excluded frozen registrations (`ARMB`, `CBRSB`, `CRDOB`, `DELLB`, `HIMSB`, `QNTB`) and 26 excluded persisted signal files; the four-blocker clearance reference reduces to crypto-native `SYNUSDT` only.

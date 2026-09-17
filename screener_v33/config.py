@@ -351,20 +351,20 @@ NON_CRYPTO_BACKED_ASSETS = {"PAXG", "XAUT"}
 
 # Binance bStocks / tokenized-equity assets are not crypto-native assets.
 # Keep them outside the BS crypto universe before indicators/strategies run.
-# Catalog snapshot verified 2026-09-16 from Binance Spot bStocks notices:
+# Catalog snapshot verified 2026-09-17 from Binance Spot bStocks notices:
 # 2026-08-28 comprehensive Spot-bot catalog plus 2026-09-02, 2026-09-09,
-# and 2026-09-14 Spot additions. This is exact membership, never a `B` suffix
+# 2026-09-14 and 2026-09-16 Spot additions. This is exact membership, never a `B` suffix
 # heuristic. Refresh this set whenever Binance adds/removes bStocks.
 TOKENIZED_EQUITY_ASSETS = {
     "AAOIB", "AAPLB", "ALABB", "AMATB", "AMDB", "AMZNB", "ARMB",
     "ASMLB", "ASTSB", "AVGOB", "AXTIB", "BABAB", "BEB", "BMNRB",
     "BNCB", "CBRSB", "COHRB", "COINB", "CRCLB", "CRDOB", "CRMB",
     "CRWDB", "CRWVB", "DELLB", "DJTB", "DRAMB", "EWYB", "FLNCB",
-    "GLWB", "GMEB", "GOOGLB", "GSB", "HIMSB", "HOODB", "IBMB",
+    "GLWB", "GMEB", "GOOGLB", "GPROB", "GSB", "HIMSB", "HOODB", "IBMB",
     "INTCB", "INTWB", "IRENB", "KORUB", "LITEB", "METAB", "MRNAB",
     "MRVLB", "MSFTB", "MSTRB", "MUB", "MUUB", "MVLLB", "NBISB",
     "NFLXB", "NOKB", "NVDAB", "ORCLB", "PLTRB", "PYPLB", "QCOMB",
-    "QNTB", "QQQB", "RKLBB", "SKHYB", "SMCIB", "SMHB", "SNDKB",
+    "QNTB", "QQQB", "RDDTB", "RKLBB", "SKHYB", "SMCIB", "SMHB", "SNDKB",
     "SNXXB", "SOXLB", "SOXSB", "SPCXB", "SPYB", "SQQQB", "STXB",
     "TQQQB", "TSLAB", "TSMB", "USARB", "WDCB",
 }

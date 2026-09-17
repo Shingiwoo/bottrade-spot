@@ -38,7 +38,7 @@ The active V4 generation-scoped correction remains the PAPER decision owner. Tel
 
 ### Crypto-only continuity V4
 
-V1–V3 closed Spot ingress, monitoring Telegram, and independent PAPER READY/Telegram boundaries. V4 extends the same canonical exact-membership eligibility into persisted Owner Continuity, Native Signal Union, P3, and Fresh Generation Clearance research. Historical excluded artifacts remain stored but cannot be admitted as active routes. The repair is fail-closed and does not change strategy selection, entry timing, risk, exit policy, canonical READY, BE, or LIVE orders.
+The exact bStocks deny-set is current through Binance's 2026-09-16 `GPROB`/`RDDTB` additions (77 assets). V1–V3 closed Spot ingress, monitoring Telegram, and independent PAPER READY/Telegram boundaries. V4 extends the same canonical exact-membership eligibility into persisted Owner Continuity, Native Signal Union, P3, and Fresh Generation Clearance research. Historical excluded artifacts remain stored but cannot be admitted as active routes. The repair is fail-closed and does not change strategy selection, entry timing, risk, exit policy, canonical READY, BE, or LIVE orders.
 
 Current operational truth is synchronized in:
 

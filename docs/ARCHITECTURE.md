@@ -33,7 +33,7 @@ P4 / causal geometry / fresh-generation observer
 final qualification / contract
 ```
 
-Historical excluded files are retained for provenance, never treated as active continuity. This prevents a pre-gate bStock owner registration from bypassing the current clean scanner after it disappears from current P2. The canonical classifier is exact membership; symbol suffix heuristics are forbidden.
+The exact bStocks membership catalog is current through the 2026-09-16 `GPROB`/`RDDTB` Binance Spot additions (77 assets). Historical excluded files are retained for provenance, never treated as active continuity. This prevents a pre-gate bStock owner registration from bypassing the current clean scanner after it disappears from current P2. The canonical classifier is exact membership; symbol suffix heuristics are forbidden.
 
 
 ## Ownership model
