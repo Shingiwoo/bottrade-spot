@@ -148,3 +148,9 @@ A separate bounded repair must close the crypto-only admission gap in the RC1 sc
 ## Safety
 
 V1 performs no additional Binance market-data request. It does not mutate the current scheduler, Fair Admission state, Strategy Matrix, P3/P4, READY, Telegram, paper execution, live orders, or BE authority.
+
+## Merged-source run closeout — 2026-09-18
+
+PR #120 merged as `a60b4c75443d7fcced895713cc18279f0a365538`. The exact merged source was executed once against live point-in-time journals. Report SHA256: `41b7c7609a4d7241185470d9e31da537d2987838315f2b7406ffbd4becd54720`.
+
+The run confirmed 169/169 post-cut scheduler cycles paired, 100% current-policy replay match, and zero same-budget violations. It also confirmed the blocking integrity finding: `RDDTBUSDT` occurred in 68 candidate cycles and 7 fair-selected cycles, so `CRYPTO_ONLY_INTEGRITY=FAIL` and `PROMOTION_STATE=HOLD_HUMAN_REVIEW`. See `SPOT_V4_FAIR_ADMISSION_ACCEPTANCE_EVALUATOR_V1_RUN_20260918.md`.
