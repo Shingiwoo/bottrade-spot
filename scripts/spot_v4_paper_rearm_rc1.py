@@ -23,6 +23,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any, Mapping
@@ -33,6 +34,16 @@ SCHEMA_VERSION = "1.0.0"
 EXECUTION_EFFECT = "PAPER_ONLY"
 DISCOVERY_POLICY = "V4_NATIVE_FRESH_STATE_INHERITED_VALIDATED_DISCOVERY"
 UNIVERSE_POLICY = "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
+SCHEDULER_LEDGER_MODEL = "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1"
+SCHEDULER_LEDGER_SCHEMA_VERSION = "1.0.0"
+SCHEDULER_LEDGER_FILENAME = "scheduler_selection_v1.jsonl"
+SCHEDULER_SELECTION_POLICY = "EXACT_RC1_PRE_CAP_PRIORITY_RANKING"
+SCHEDULER_OBSERVABILITY_PATH: Path | None = None
+SCHEDULER_OBSERVABILITY_LAST: dict[str, Any] = {
+    "model": SCHEDULER_LEDGER_MODEL,
+    "status": "DISABLED",
+    "execution_effect": "NONE",
+}
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1")
 DEFAULT_GIT_ROOT = Path("/home/bottrade-spot-sync")
 
@@ -50,6 +61,151 @@ def load_module(path: Path, name: str):
 def signal_id(symbol: str, generation_id: str, ready_at: Any) -> str:
     raw = f"{symbol}|{generation_id}|{ready_at}|{VERSION}".encode("utf-8")
     return "V4R1-" + hashlib.sha256(raw).hexdigest()[:18]
+
+
+def _capture_scheduler_point_in_time(
+    *,
+    now: datetime,
+    active_hours: float,
+    max_symbols: int,
+    rows: list[dict[str, Any]],
+) -> None:
+    """Persist exact pre-cap ranking without changing admission semantics.
+
+    This function is deliberately fail-open with respect to paper qualification:
+    observability failure is recorded in SCHEDULER_OBSERVABILITY_LAST and never
+    changes the ranked rows returned by build_rc1_universe().
+    """
+    global SCHEDULER_OBSERVABILITY_LAST
+
+    path = SCHEDULER_OBSERVABILITY_PATH
+    limit = max(1, int(max_symbols))
+
+    if path is None:
+        SCHEDULER_OBSERVABILITY_LAST = {
+            "model": SCHEDULER_LEDGER_MODEL,
+            "schema_version": SCHEDULER_LEDGER_SCHEMA_VERSION,
+            "status": "DISABLED",
+            "execution_effect": "NONE",
+            "observed_at": now.isoformat(),
+        }
+        return
+
+    candidates: list[dict[str, Any]] = []
+
+    for rank, row in enumerate(rows, start=1):
+        observation = (
+            row.get("observation")
+            if isinstance(row.get("observation"), Mapping)
+            else {}
+        )
+
+        priority = row.get("priority")
+        priority = priority if isinstance(priority, tuple) else ()
+
+        watch_rank = (
+            int(priority[0])
+            if len(priority) >= 1
+            else 0
+        )
+
+        ranking_move = (
+            float(priority[1])
+            if len(priority) >= 2
+            else 0.0
+        )
+
+        candidates.append({
+            "symbol": str(row.get("symbol") or "").upper(),
+            "rank": rank,
+            "selected": rank <= limit,
+            "watch_rank": watch_rank,
+            "ranking_move_pct": ranking_move,
+            "current_move_pct":
+                observation.get("last_forward_return_pct"),
+            "peak_move_pct":
+                observation.get("max_forward_return_pct"),
+            "checkpoint_price":
+                observation.get("checkpoint_price"),
+            "checkpoint_at":
+                observation.get("checkpoint_at"),
+            "first_discovered_at":
+                observation.get("first_discovered_at"),
+            "first_watch_at":
+                observation.get("first_watch_at"),
+            "first_armed_at":
+                observation.get("first_armed_at"),
+            "last_seen_at":
+                observation.get("last_observed_at")
+                or observation.get("checkpoint_at"),
+            "scan_anchor_at":
+                str(row.get("scan_anchor_at"))
+                if row.get("scan_anchor_at") is not None
+                else None,
+        })
+
+    payload = {
+        "model": SCHEDULER_LEDGER_MODEL,
+        "schema_version": SCHEDULER_LEDGER_SCHEMA_VERSION,
+        "strategy_version": VERSION,
+        "execution_effect": "NONE",
+        "production_gate_change": "NO",
+        "scheduler_policy_changed": False,
+        "observed_at": now.isoformat(),
+        "active_hours": float(active_hours),
+        "max_symbols": limit,
+        "eligible_count": len(rows),
+        "selected_count": min(len(rows), limit),
+        "selection_policy": SCHEDULER_SELECTION_POLICY,
+        "ranking_policy": (
+            "WATCH_RANK_DESC,"
+            "MAX_CURRENT_OR_PEAK_MOVE_DESC,"
+            "DISCOVERED_AT_DESC,"
+            "LAST_SEEN_DESC"
+        ),
+        "candidates": candidates,
+    }
+
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(
+                json.dumps(
+                    payload,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    default=str,
+                )
+                + "\n"
+            )
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        SCHEDULER_OBSERVABILITY_LAST = {
+            "model": SCHEDULER_LEDGER_MODEL,
+            "schema_version": SCHEDULER_LEDGER_SCHEMA_VERSION,
+            "status": "PASS",
+            "execution_effect": "NONE",
+            "observed_at": now.isoformat(),
+            "path": str(path),
+            "eligible_count": len(rows),
+            "selected_count": min(len(rows), limit),
+            "max_symbols": limit,
+        }
+    except Exception as exc:
+        SCHEDULER_OBSERVABILITY_LAST = {
+            "model": SCHEDULER_LEDGER_MODEL,
+            "schema_version": SCHEDULER_LEDGER_SCHEMA_VERSION,
+            "status": "ERROR",
+            "execution_effect": "NONE",
+            "observed_at": now.isoformat(),
+            "eligible_count": len(rows),
+            "selected_count": min(len(rows), limit),
+            "max_symbols": limit,
+            "error_type": type(exc).__name__,
+        }
 
 
 def build_rc1_universe(live: Any):
@@ -97,6 +253,12 @@ def build_rc1_universe(live: Any):
                 ),
             })
         rows.sort(key=lambda row: row["priority"], reverse=True)
+        _capture_scheduler_point_in_time(
+            now=now,
+            active_hours=active_hours,
+            max_symbols=max_symbols,
+            rows=rows,
+        )
         return rows[: max(1, int(max_symbols))]
 
     return build
@@ -114,11 +276,54 @@ def patch_live_module(live: Any) -> None:
     live.build_live_universe = build_rc1_universe(live)
     original_feed = live._generation_feed_record
 
+    # SPOT_V4_READY_MULTITP_PERSISTENCE_BRIDGE_V5_2
+    # Preserve post-READY target enrichment across the slim
+    # latest_stage projection used by the V4 event ledger.
+    original_merge_stage_events = live.merge_stage_events
+    promoted_target_projection_by_generation: dict[str, dict[str, Any]] = {}
+    # TARGET_INTELLIGENCE_V2_NAMESPACE_READY_PROJECTION_V6_1
+    target_intelligence_feature_projection_by_generation: (
+        dict[str, dict[str, Any]]
+    ) = {}
+
     def paper_feed(**kwargs: Any) -> dict[str, Any]:
+        # SPOT_V4_CANONICAL_DYNAMIC_MULTITP_V5_1
+        # Post-READY target enrichment only.
+        # READY qualification and execution safety are unchanged.
+        from screener_v33.dynamic_target_ladder import build_dynamic_target_ladder
+
         row = dict(original_feed(**kwargs))
         symbol = str(row.get("symbol") or "").upper()
         generation_id = str(row.get("generation_id") or "")
         ready_at = row.get("ready_at") or row.get("trigger_at")
+
+        target_intelligence_features = row.get(
+            "target_intelligence_v2_features"
+        )
+
+        if (
+            generation_id
+            and isinstance(
+                target_intelligence_features,
+                Mapping,
+            )
+            and target_intelligence_features
+        ):
+            target_intelligence_feature_projection_by_generation[
+                generation_id
+            ] = {
+                "target_intelligence_v2_features":
+                    dict(
+                        target_intelligence_features
+                    ),
+
+                "target_intelligence_feature_projection":
+                    (
+                        "SPOT_V4_TARGET_INTELLIGENCE_V2_1_"
+                        "NAMESPACE_V6_1"
+                    ),
+            }
+
         row.update({
             "model": MODEL,
             "schema_version": SCHEMA_VERSION,
@@ -143,6 +348,181 @@ def patch_live_module(live: Any) -> None:
             row["v4_first_discovered_at"] = observation.get("first_discovered_at")
             row["v4_first_watch_at"] = observation.get("first_watch_at")
             row["v4_first_armed_at"] = observation.get("first_armed_at")
+
+        # Dynamic target ladder operates only after READY already exists.
+        # Current ladder contract preserves canonical TP1 exactly.
+
+        canonical_targets = []
+
+        raw_targets = row.get("targets")
+
+        if isinstance(raw_targets, list):
+            for index, item in enumerate(raw_targets, start=1):
+
+                if isinstance(item, Mapping):
+                    price = item.get("price")
+                    source_name = (
+                        item.get("source")
+                        or f"CANONICAL_TP{index}"
+                    )
+                else:
+                    price = item
+                    source_name = f"CANONICAL_TP{index}"
+
+                if price is not None:
+                    canonical_targets.append({
+                        "price": price,
+                        "source": source_name,
+                    })
+
+        if not canonical_targets and row.get("tp1") is not None:
+            canonical_targets = [{
+                "price": row.get("tp1"),
+                "source": "CANONICAL_TP1",
+            }]
+
+        row["dynamic_targets_promoted"] = False
+
+        if canonical_targets:
+
+            ladder_record = dict(row)
+
+            if not ladder_record.get("best_mode"):
+
+                trigger_text = str(
+                    ladder_record.get("trigger_source")
+                    or ladder_record.get("trigger")
+                    or ""
+                ).upper()
+
+                if "CONTINUATION" in trigger_text:
+                    ladder_record["best_mode"] = (
+                        "CONTINUATION_ACCEPTANCE"
+                    )
+
+            ladder_record["canonical_signal"] = {
+                "entry_reference": row.get("entry_reference"),
+                "invalid_below": row.get("invalid_below"),
+                "targets": canonical_targets,
+            }
+
+            ladder = build_dynamic_target_ladder(
+                ladder_record,
+                max_targets=10,
+            )
+
+            row["target_ladder_model"] = ladder.get("model")
+            row["dynamic_target_ladder_reason"] = ladder.get("reason")
+
+            if ladder.get("valid") and ladder.get("targets"):
+
+                promoted_targets = [
+                    dict(item)
+                    for item in ladder.get("targets", [])[:10]
+                    if isinstance(item, Mapping)
+                ]
+
+                if promoted_targets:
+
+                    canonical_tp1 = float(
+                        canonical_targets[0]["price"]
+                    )
+
+                    promoted_tp1 = float(
+                        promoted_targets[0]["price"]
+                    )
+
+                    if abs(canonical_tp1 - promoted_tp1) > 1e-9:
+                        raise RuntimeError(
+                            "DYNAMIC_TARGET_CANONICAL_TP1_DRIFT:"
+                            f"{canonical_tp1}!={promoted_tp1}"
+                        )
+
+                    row["tp1"] = canonical_targets[0]["price"]
+                    row["targets"] = promoted_targets
+                    row["target_count"] = len(promoted_targets)
+                    row["canonical_tp1_preserved"] = True
+                    row["dynamic_targets_promoted"] = True
+                    row["research_extension_used"] = bool(
+                        ladder.get("research_extension_used")
+                    )
+
+
+        # V5.2 persistence bridge:
+        # latest_stage intentionally contains only a slim READY projection.
+        # Cache the already-frozen target geometry by exact generation ID so
+        # merge_stage_events can restore it without touching qualification.
+        if row.get("dynamic_targets_promoted") is True:
+
+            generation_key = str(
+                row.get("generation_id")
+                or row.get("rearm_generation_id")
+                or ""
+            )
+
+            if generation_key:
+
+                promoted_targets = [
+                    dict(item)
+                    for item in (
+                        row.get("targets")
+                        if isinstance(
+                            row.get("targets"),
+                            list,
+                        )
+                        else []
+                    )
+                    if isinstance(
+                        item,
+                        Mapping,
+                    )
+                ]
+
+                if promoted_targets:
+
+                    promoted_target_projection_by_generation[
+                        generation_key
+                    ] = {
+                        "targets":
+                            promoted_targets,
+
+                        "target_count":
+                            len(promoted_targets),
+
+                        "target_ladder_model":
+                            row.get(
+                                "target_ladder_model"
+                            ),
+
+                        "dynamic_target_ladder_reason":
+                            row.get(
+                                "dynamic_target_ladder_reason"
+                            ),
+
+                        "dynamic_targets_promoted":
+                            True,
+
+                        "canonical_tp1_preserved":
+                            bool(
+                                row.get(
+                                    "canonical_tp1_preserved"
+                                )
+                            ),
+
+                        "research_extension_used":
+                            bool(
+                                row.get(
+                                    "research_extension_used"
+                                )
+                            ),
+
+                        "target_projection_bridge":
+                            (
+                                "SPOT_V4_READY_MULTITP_"
+                                "PERSISTENCE_BRIDGE_V5_2"
+                            ),
+                    }
+
         return row
 
     def format_alert(event: Mapping[str, Any]) -> str:
@@ -171,7 +551,31 @@ def patch_live_module(live: Any) -> None:
             lines.append(f"Entry ref: {event.get('entry_reference')}")
         if event.get("invalid_below") is not None:
             lines.append(f"Invalid: {event.get('invalid_below')}")
-        if event.get("tp1") is not None:
+        # SPOT_V4_TELEGRAM_MULTITP_PRESENTATION_V5_3
+        # Presentation only. Target prices are not recalculated here.
+        raw_targets = (
+            event.get("targets")
+            if isinstance(event.get("targets"), list)
+            else []
+        )
+
+        rendered = 0
+
+        for index, item in enumerate(raw_targets[:10], start=1):
+            price = (
+                item.get("price")
+                if isinstance(item, Mapping)
+                else item
+            )
+
+            if price is None:
+                continue
+
+            lines.append(f"TP{index}: {price}")
+            rendered += 1
+
+        # Backward compatibility for old / single-target events.
+        if rendered == 0 and event.get("tp1") is not None:
             lines.append(f"TP1: {event.get('tp1')}")
         blockers = event.get("blockers") if isinstance(event.get("blockers"), list) else []
         if blockers and state != "V4_SHADOW_READY":
@@ -183,7 +587,117 @@ def patch_live_module(live: Any) -> None:
         ])
         return "\n".join(lines)
 
+
+    def paper_merge_stage_events(
+        previous: Mapping[str, Mapping[str, Any]],
+        current: Any,
+        *,
+        observed_at: Any,
+    ):
+        enriched_current: list[Any] = []
+
+        for item in current:
+
+            if not isinstance(item, Mapping):
+                enriched_current.append(item)
+                continue
+
+            stage_row = dict(item)
+
+            state = str(
+                stage_row.get("state")
+                or stage_row.get("status")
+                or ""
+            ).upper()
+
+            generation_key = str(
+                stage_row.get("generation_id")
+                or stage_row.get("rearm_generation_id")
+                or ""
+            )
+
+            # Strictly enrich canonical fresh READY stage rows.
+            # Stale/blocked/armed/watch projections remain unchanged.
+            if state in {
+                "V4_SHADOW_READY",
+                "READY_SIGNAL",
+            }:
+
+                payload = (
+                    promoted_target_projection_by_generation.get(
+                        generation_key
+                    )
+                )
+
+                if payload is not None:
+
+                    # Preserve the slim stage's exact entry/SL/TP1.
+                    existing_tp1 = stage_row.get("tp1")
+
+                    stage_row.update(
+                        payload
+                    )
+
+                    if existing_tp1 is not None:
+                        stage_row["tp1"] = existing_tp1
+
+                    targets = stage_row.get("targets")
+
+                    if (
+                        isinstance(targets, list)
+                        and targets
+                        and existing_tp1 is not None
+                    ):
+                        first = targets[0]
+
+                        if isinstance(first, Mapping):
+                            projected_tp1 = first.get(
+                                "price"
+                            )
+
+                            if (
+                                projected_tp1
+                                is not None
+                                and abs(
+                                    float(projected_tp1)
+                                    - float(existing_tp1)
+                                )
+                                > 1e-9
+                            ):
+                                raise RuntimeError(
+                                    "V5_2_STAGE_TP1_DRIFT:"
+                                    f"{existing_tp1}!="
+                                    f"{projected_tp1}"
+                                )
+
+            if state in {
+                "V4_SHADOW_READY",
+                "READY_SIGNAL",
+            }:
+
+                feature_payload = (
+                    target_intelligence_feature_projection_by_generation.get(
+                        generation_key
+                    )
+                )
+
+                if feature_payload is not None:
+                    stage_row.update(
+                        feature_payload
+                    )
+
+            enriched_current.append(
+                stage_row
+            )
+
+        return original_merge_stage_events(
+            previous,
+            enriched_current,
+            observed_at=observed_at,
+        )
+
     live._generation_feed_record = paper_feed
+    live.merge_stage_events = paper_merge_stage_events
     live._format_alert = format_alert
 
 
@@ -218,6 +732,9 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "smc_policy_changed": False,
         "anti_chase_policy_changed": False,
         "stale_candidate_backfill_allowed": False,
+        "scheduler_observability_only": True,
+        "scheduler_policy_changed": False,
+        "max_symbols_changed": False,
     })
     out.pop("read_only", None)
     out.update({
@@ -234,6 +751,7 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "runtime_root": str(runtime_root),
         "safety": safety,
     })
+    out["scheduler_observability"] = dict(SCHEDULER_OBSERVABILITY_LAST)
     live.atomic_json(runtime_root / "paper" / "stream_status.json", out)
     return out
 
@@ -262,15 +780,42 @@ def run_cycle(
     if not cutover.is_file():
         raise RuntimeError(f"V4_CUTOVER_REQUIRED:{cutover}")
 
-    live = load_live_engine(git_root)
+    global SCHEDULER_OBSERVABILITY_PATH, SCHEDULER_OBSERVABILITY_LAST
     paper_dir = runtime_root / "paper"
+    SCHEDULER_OBSERVABILITY_PATH = paper_dir / SCHEDULER_LEDGER_FILENAME
+    SCHEDULER_OBSERVABILITY_LAST = {
+        "model": SCHEDULER_LEDGER_MODEL,
+        "schema_version": SCHEDULER_LEDGER_SCHEMA_VERSION,
+        "status": "PENDING",
+        "execution_effect": "NONE",
+    }
+    live = load_live_engine(git_root)
     paper_dir.mkdir(parents=True, exist_ok=True)
+
+    cycle_observed_at = observed_at or datetime.now(UTC)
+
+    performance_observer = None
+    performance_install_error = None
+
+    try:
+        performance_module = load_module(
+            git_root / "scripts" / "spot_v4_evaluation_throughput_observability_v1.py",
+            "spot_v4_evaluation_throughput_observability_v1_runtime",
+        )
+        performance_observer = performance_module.install(
+            live,
+            state_dir=paper_dir,
+            logical_cycle_at=cycle_observed_at,
+        )
+    except Exception as exc:
+        performance_install_error = type(exc).__name__
+
     rc, status = live.run_cycle(
         target=git_root,
         tracker=tracker,
         state_dir=paper_dir,
         cutover_file=cutover,
-        observed_at=observed_at or datetime.now(UTC),
+        observed_at=cycle_observed_at,
         active_hours=max(1.0, active_hours),
         max_symbols=max(1, max_symbols),
         max_candidate_age_minutes=max(1.0, max_candidate_age_minutes),
@@ -278,6 +823,33 @@ def run_cycle(
         settlement_interval_minutes=max(1.0, settlement_interval_minutes),
         horizon_hours=max(1.0, horizon_hours),
     )
+
+    performance = {
+        "model": "SPOT_V4_EVALUATION_THROUGHPUT_OBSERVABILITY_V1",
+        "schema_version": "1.0.0",
+        "execution_effect": "NONE",
+        "production_gate_change": "NO",
+        "status": "UNAVAILABLE",
+        "scheduler_policy_changed": False,
+        "max_symbols_changed": False,
+        "freshness_policy_changed": False,
+        "concurrency_changed": False,
+        "cache_policy_changed": False,
+    }
+
+    if performance_observer is not None:
+        try:
+            performance = performance_observer.finish(status)
+            performance["status"] = "PASS"
+        except Exception as exc:
+            performance["status"] = "ERROR"
+            performance["finish_error_type"] = type(exc).__name__
+    elif performance_install_error:
+        performance["status"] = "INSTALL_ERROR_FAIL_OPEN"
+        performance["install_error_type"] = performance_install_error
+
+    status = dict(status)
+    status["performance_observability"] = performance
     status = normalize_status(live, status, runtime_root)
     return rc, status
 
