@@ -1,3 +1,15 @@
+
+## 2026-09-17 — Entry Plan Quality Audit V1
+
+- Added research-only `SPOT_V4_ENTRY_PLAN_QUALITY_AUDIT_V1` and scheduler wrapper V1.6.
+- Reuses existing P3 provenance and `smc.py`; pinned Planner V1/V1.1 remain untouched.
+- Measures BOS-level retest → existing 5M confirmation evidence versus Planner Refresh V1.2 baseline.
+- Never proposes/backdates an entry price. `INSIDE_ACTIVE_RESISTANCE` continues to block the current generation.
+- Adds immutable deployment-watermark semantics so pre-cutover AUDIO/SYN remain reference-only.
+- Initial natural probe: AUDIO and SYN both show `BOS_RETEST_5M_CONFIRMATION` while baseline is `CURRENT_PRICE`; `N=2`, descriptive only.
+- Focused tests 7/7 PASS; related planner/P3/P4 regression 23/23 PASS.
+- READY/PAPER/LIVE/Telegram/BE authority unchanged.
+
 # SPOT V4 Current Architecture
 
 ## Status

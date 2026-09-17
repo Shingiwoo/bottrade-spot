@@ -1226,3 +1226,14 @@ LIVE_ORDER_CHANGE=NO
 ```
 
 Implementation is intentionally deferred until the current structure has been audited against this specification.
+
+
+---
+
+## 38. Implementation checkpoint — Entry Plan Quality Audit V1 (2026-09-17)
+
+The mandatory structure audit identified the minimal-change successor path: do not mutate the runtime-pinned Planner V1/V1.1. Instead, add a shadow measurement plane after current P4 that reuses native provenance and existing SMC primitives.
+
+Natural pre-deploy evidence shows two pure-crypto `FAST_MOMENTUM` cases (`AUDIOUSDT`, `SYNUSDT`) where the baseline planner says `CURRENT_PRICE`, while causal closed-candle reconstruction shows BOS-level retest before the already-existing 5M BOS trigger. Both remain blocked by `INSIDE_ACTIVE_RESISTANCE`; no historical retest fill is created.
+
+`ENTRY_PLAN_QUALITY_AUDIT_V1` therefore starts as observability only, with an immutable forward watermark. It must accumulate independent forward evidence before any successor entry archetype becomes policy. P14 Profile-Specific Exit remains downstream and non-canonical.
