@@ -163,3 +163,87 @@ ENTRY_BACKDATING_ALLOWED=false
 ## Next gate
 
 Do not implement `PROFILE_SPECIFIC_EXIT` from this observer. First collect forward entry-quality evidence and evaluate whether a successor entry archetype can be defined causally across enough independent symbols/cells without weakening planner/risk gates.
+
+## Deployment closeout — 2026-09-17
+
+Source PR `#111` was squash-merged as:
+
+```text
+67282fcb260c67412c0fbd6dc94421a174910b71
+```
+
+Runtime cutover completed without service/VPS restart. Scheduler tag `SPOT_V4_P3_P4_SHADOW_INTAKE_V1` now points to `run_v1_6.sh`.
+
+Immutable forward watermark:
+
+```text
+2026-09-17T03:29:12Z
+mode=0444
+```
+
+Controlled acceptance:
+
+```text
+integrity=PASS
+audited_route_count=2
+forward_route_count=0
+AUDIOUSDT=PRE_CUTOVER_REFERENCE
+SYNUSDT=PRE_CUTOVER_REFERENCE
+READY_ALLOWED=false
+LIVE_ORDER_CHANGE=false
+BE_AUTHORITY=NO_CHANGE
+```
+
+Autonomous acceptance later produced the first official forward sample:
+
+```text
+observed_at=2026-09-17T04:51:47.802532Z
+integrity=PASS
+forward_route_count=1
+forward_unique_symbol_count=1
+forward_symbol=OPGUSDT
+matrix_cell=MEDIUM_MOMENTUM
+baseline_entry_type=PENDING_RETEST
+entry_archetype_evidence=BREAKOUT_RETEST_CONFIRMATION
+same_generation_action=BLOCK_CURRENT_GENERATION
+blocker=TARGET_RISK_OWNER_BLOCKED:INSIDE_ACTIVE_RESISTANCE
+proposed_entry_price=null
+```
+
+The first forward sample therefore confirms the measurement plane can observe the causal sequence without bypassing the current-generation resistance blocker.
+
+Post-cutover downstream proof:
+
+```text
+P12 integrity=PASS
+P12 status=WAIT_OR_SOFT_BLOCK
+P12 canonical_ready_paper_count=0
+P12 live_execution=HARD_BLOCKED
+
+P13 integrity=PASS
+P13 status=WAIT_SAMPLE
+P13 canonical_ready_paper_count=0
+P13 live_execution=HARD_BLOCKED
+P13 be_authority=NO_CHANGE
+```
+
+Immutable runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_entry_plan_quality_audit_v1/deploy.receipt.latest.txt
+SHA256=1d39dbe1f501d079db300a60b8389990ea996d150261f9d645b65c93ed73b56e
+FINAL_RUNTIME_STATUS=DEPLOYED_AUTONOMOUS_PASS_FORWARD_SAMPLE_1_FAIL_CLOSED
+```
+
+The initial cron cutover attempt failed on a `sed` delimiter parsing error before any cron mutation. The successful cutover used an exact Python line replacement. This operational detail is recorded in the immutable receipt.
+
+Forward progress after deployment:
+
+```text
+entry-quality complete forward samples = 1
+sanity checkpoint                       = 1 / 5
+descriptive checkpoint                  = 1 / 10
+unique forward symbols                  = 1
+```
+
+No quality threshold is frozen from `N=1`.
