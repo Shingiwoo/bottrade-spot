@@ -181,3 +181,6 @@ first_discovered_at
 ```
 
 V1.1 is successful only if post-ledger phase stacking falls materially without increasing duplicate writers, lock collisions, historical reconstruction, READY mutation or order authority. Producer publication lag remains a separately measurable upstream issue.
+## 2026-09-17 — Generation Episode Scheduler Bridge V1 metadata
+
+Fast-Path may now receive a scheduler candidate whose canonical `first_discovered_at + checkpoint_price` pair was frozen from a new post-watermark natural V4 generation. Optional `generation_episode_id`, `generation_trigger_at`, source, and preserved lineage metadata are copied into Fast-Path research pending/processed state for audit. The Fast-Path detection-key formula, Early Entry registration schema, P2/P3 safety firewall, shared-lock contract, and execution effect remain unchanged. See `SPOT_V4_GENERATION_EPISODE_SCHEDULER_BRIDGE_V1.md`.

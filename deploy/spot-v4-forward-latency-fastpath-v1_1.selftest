@@ -18,12 +18,14 @@ sys.modules[spec.name] = mod
 spec.loader.exec_module(mod)
 
 
-def candidate(symbol="ABCUSDT", at="2026-09-13T00:01:00Z", checkpoint=1.0):
-    return {
+def candidate(symbol="ABCUSDT", at="2026-09-13T00:01:00Z", checkpoint=1.0, **extra):
+    row = {
         "symbol": symbol,
         "first_discovered_at": at,
         "checkpoint_price": checkpoint,
     }
+    row.update(extra)
+    return row
 
 
 # 1. Identity parity with the canonical Early Entry contract.
@@ -55,6 +57,27 @@ rows = mod.pending_detections(
 )
 assert len(rows) == 1
 assert rows[0]["source_publication_lag_seconds"] == 240.0
+
+# 3b. Optional generation-episode provenance is carried without changing identity.
+episode_candidate = candidate(
+    at="2026-09-13T00:01:00Z",
+    checkpoint=1.0,
+    generation_episode_id="SG-NEW",
+    generation_trigger_at="2026-09-13T00:00:30Z",
+    generation_episode_source="INCREMENTAL_GENERATION_STATE_V1",
+    lineage_first_discovered_at="2026-09-12T12:00:00Z",
+    lineage_checkpoint_price=0.8,
+)
+episode_rows = mod.pending_detections(
+    {"observed_at": "2026-09-13T00:05:00Z", "candidates": [episode_candidate]},
+    forward_not_before=datetime(2026, 9, 13, 0, 0, tzinfo=UTC),
+    processed={},
+    attempts={},
+)
+assert episode_rows[0]["generation_episode_id"] == "SG-NEW"
+assert episode_rows[0]["generation_episode_source"] == "INCREMENTAL_GENERATION_STATE_V1"
+assert episode_rows[0]["lineage_first_discovered_at"] == "2026-09-12T12:00:00Z"
+assert mod.detection_key(episode_candidate) == mod.detection_key(candidate())
 
 # 4. Same producer snapshot cannot repeatedly trigger an attempted detection.
 key = mod.detection_key(candidate())
@@ -209,7 +232,7 @@ timer_lines = (HERE / "spot-v4-forward-latency-fastpath-v1_1.timer").read_text(e
 assert "OnUnitInactiveSec=60s" in timer_lines
 assert "Persistent=false" in timer_lines
 
-print("SELFTEST_ASSERTIONS=15")
+print("SELFTEST_ASSERTIONS=16")
 print("SELFTEST=PASS")
 print("CANONICAL_SERVICE_OWNERSHIP=PRESERVED")
 print("SHARED_HOST_CRON_LOCKS=YES")
