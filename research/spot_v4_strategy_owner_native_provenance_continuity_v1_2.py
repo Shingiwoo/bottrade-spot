@@ -53,6 +53,10 @@ def register_current_routes(
     for route in BASE._route_map(arbitrator).values():
         if route.get("promotable") is not True or route.get("ready_allowed") is not False or route.get("execution_effect") != "NONE":
             continue
+        symbol = str(route.get("symbol") or "").upper()
+        if BASE.is_excluded_spot_symbol(symbol):
+            stats["excluded_asset_skipped"] += 1
+            continue
         detected = BASE._ts(route.get("detection_at"))
         if detected is None or detected < forward_not_before:
             stats["skipped_pre_forward"] += 1
@@ -100,8 +104,12 @@ def resolve_owner_route(
         "primary_lane": str(registration.get("primary_lane") or ""),
         "primary_strategy": str(registration.get("primary_strategy") or ""),
     }
+    if BASE.is_excluded_spot_symbol(expected["symbol"]):
+        return "EXCLUDED_ASSET", None
     if isinstance(live, Mapping):
         route = dict(live)
+        if BASE.is_excluded_spot_symbol(str(route.get("symbol") or "").upper()):
+            return "EXCLUDED_ASSET", None
         mismatch = (
             route.get("promotable") is not True
             or route.get("ready_allowed") is not False
@@ -177,6 +185,10 @@ def run_cycle(
     for path in sorted(registrations.glob("*.json")) if registrations.is_dir() else []:
         registration = BASE._read_json(path)
         det = str(registration.get("detection_id") or "")
+        registration_symbol = str(registration.get("symbol") or "").upper()
+        if BASE.is_excluded_spot_symbol(registration_symbol):
+            states["EXCLUDED_ASSET_SKIPPED"] += 1
+            continue
         existing = BASE._signal_for_detection(signals_dir, det)
         if existing is not None:
             states["NATIVE_PROVENANCE_FROZEN"] += 1
@@ -237,6 +249,8 @@ def run_cycle(
         "errors": fetch_errors[:20],
         "samples": samples,
         "union_signal_count": union.get("signal_count"),
+        "union_excluded_signal_files_skipped": union.get("excluded_signal_files_skipped", 0),
+        "crypto_only_policy": "CANONICAL_IS_EXCLUDED_SPOT_SYMBOL",
         "market_fetch": True,
         "market_fetch_scope": "CLOSED_5M_15M_CONTEXT_WITH_POST_REGISTRATION_EVENT_ADMISSION_ONLY",
         "native_event_admission": "EVENT_AT_STRICTLY_AFTER_REGISTRATION",

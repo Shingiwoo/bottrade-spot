@@ -23,7 +23,7 @@ from typing import Any, Mapping
 import pandas as pd
 
 from screener_v33.client import BinancePublicClient
-from screener_v33.config import CONFIG
+from screener_v33.config import CONFIG, is_excluded_spot_symbol
 import screener_v33.support_resistance as snr
 from screener_v33.spot_v4 import incremental_generation_state as generation_state
 
@@ -401,6 +401,8 @@ def run(
     audit = _load(audit_path)
     errors = _validate_audit(audit or {}) if audit else ["AUDIT_MISSING_OR_INVALID"]
     rows: list[dict[str, Any]] = []
+    excluded_source_symbols: set[str] = set()
+    excluded_source_route_count = 0
     if not errors:
         for audit_row in audit.get("rows") or []:
             if not isinstance(audit_row, Mapping) or audit_row.get("state") != SOURCE_AUDIT_STATE:
@@ -416,6 +418,10 @@ def run(
                 continue
             identity = evidence.get("identity") if isinstance(evidence.get("identity"), Mapping) else {}
             symbol = str(identity.get("symbol") or audit_row.get("symbol") or "").upper()
+            if is_excluded_spot_symbol(symbol):
+                excluded_source_route_count += 1
+                excluded_source_symbols.add(symbol)
+                continue
             checkpoint_path = checkpoint_dir / f"{symbol}.json"
             checkpoint = _load(checkpoint_path)
             row = observe_route(
@@ -468,6 +474,10 @@ def run(
         "forward_not_before": _iso(forward_not_before),
         "source_audit_observed_at": (audit or {}).get("observed_at"),
         "source_confirmed_blocker_count": (audit or {}).get("confirmed_count", 0),
+        "excluded_source_route_count": excluded_source_route_count,
+        "excluded_source_symbols": sorted(excluded_source_symbols),
+        "crypto_only_policy": "CANONICAL_IS_EXCLUDED_SPOT_SYMBOL",
+        "source_crypto_eligible_blocker_count": len(rows),
         "route_count": len(rows),
         "forward_route_count": len(forward_rows),
         "forward_fresh_generation_count": sum(

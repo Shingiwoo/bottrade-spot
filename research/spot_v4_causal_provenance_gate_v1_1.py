@@ -75,6 +75,27 @@ def validate_arbitrator_version(payload: Mapping[str, Any]) -> list[str]:
     return ["ARBITRATOR_MODEL_UNSUPPORTED"]
 
 
+def _filter_excluded_current_routes(payload: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    filtered = deepcopy(dict(payload))
+    source_routes = list(filtered.get("routes") or [])
+    kept: list[Any] = []
+    excluded_symbols: set[str] = set()
+    excluded_count = 0
+    for route in source_routes:
+        if isinstance(route, Mapping) and OWNER_ROUTE.is_excluded_spot_symbol(str(route.get("symbol") or "").upper()):
+            excluded_count += 1
+            excluded_symbols.add(str(route.get("symbol") or "").upper())
+            continue
+        kept.append(route)
+    filtered["routes"] = kept
+    return filtered, {
+        "policy": "CANONICAL_IS_EXCLUDED_SPOT_SYMBOL",
+        "source_route_count": len(source_routes),
+        "excluded_route_count": excluded_count,
+        "excluded_symbols": sorted(excluded_symbols),
+        "effective_route_count": len(kept),
+    }
+
 def _default_owner_paths() -> tuple[Path, Path]:
     owner_root = Path(__file__).resolve().parent / "spot_v4_strategy_owner_native_provenance_v1"
     return owner_root / "registrations", owner_root / "FROZEN_OWNER_PERSISTENCE_WATERMARK"
@@ -166,6 +187,7 @@ def run_gate(
     compat = deepcopy(dict(arbitrator))
     if actual_model == ARBITRATOR_V2:
         compat["model"] = ARBITRATOR_V1
+    compat, crypto_only_route_filter = _filter_excluded_current_routes(compat)
 
     owner_audit = _disabled_owner_audit("OWNER_ROUTE_CONTINUITY_DISABLED")
     fallback_by_detection: dict[str, dict[str, Any]] = {}
@@ -201,6 +223,7 @@ def run_gate(
     )
     result["source_arbitrator_compatibility_errors"] = []
     result["owner_route_continuity"] = owner_audit
+    result["crypto_only_route_filter"] = crypto_only_route_filter
     if fatal_owner_errors:
         result["source_integrity"] = "FAIL"
         result["source_integrity_errors"] = sorted(set(list(result.get("source_integrity_errors") or []) + fatal_owner_errors))

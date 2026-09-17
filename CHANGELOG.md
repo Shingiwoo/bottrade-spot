@@ -1,5 +1,16 @@
 # Changelog
 
+<!-- SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY_20260917 -->
+## 2026-09-17 — Crypto-Only Universe Gate V4 / Research Continuity
+
+- Closes a defense-in-depth gap outside V1–V3: frozen Owner Continuity registrations and persisted native signals could remain active in P3/P4 research after a bStock had already disappeared from the current scanner/Strategy Matrix universe.
+- Canonical exact-membership `is_excluded_spot_symbol()` now gates native owner registration, frozen-owner continuation, active native-signal union, P3 current/fallback routes, and Fresh Generation Clearance observation.
+- Read-only active-artifact probe found 6 excluded frozen registrations (`ARMB`, `CBRSB`, `CRDOB`, `DELLB`, `HIMSB`, `QNTB`) and 26 excluded persisted signal files; the four-blocker clearance reference reduces to crypto-native `SYNUSDT` only.
+- Historical registration/signal/evidence JSON remains retained for audit; no strategy, timing, READY, Telegram, BE, or LIVE-order authority changes.
+- Pre-merge regression: focused V4 `6 passed`; broader crypto/owner/P3/observer suite `50 passed`.
+- See `docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`.
+
+
 <!-- SPOT_V4_REARM_POLICY_PARITY_V1_20260916 -->
 ## 2026-09-16 — Rearm / Requalification Policy Parity V1
 

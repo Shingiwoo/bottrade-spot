@@ -13,6 +13,29 @@ STRATEGY_COHORT       = 2026-08-13T08:08:14Z
 
 The active runtime is a frozen Git snapshot. `/home/bottrade-spot-sync` is a mutable preparation/research workspace and is not the production source at runtime.
 
+## Crypto-only boundary across persistence
+
+Asset eligibility is an invariant across both fresh discovery and persisted research state:
+
+```text
+Binance Spot exchangeInfo / ticker
+        ↓ exact crypto-only membership gate
+current Strategy Matrix / P2
+        ↓
+Owner registration + frozen continuity
+        ↓ exact crypto-only membership gate
+active native-signal union
+        ↓
+P3 causal provenance route firewall
+        ↓
+P4 / causal geometry / fresh-generation observer
+        ↓
+final qualification / contract
+```
+
+Historical excluded files are retained for provenance, never treated as active continuity. This prevents a pre-gate bStock owner registration from bypassing the current clean scanner after it disappears from current P2. The canonical classifier is exact membership; symbol suffix heuristics are forbidden.
+
+
 ## Ownership model
 
 ```text

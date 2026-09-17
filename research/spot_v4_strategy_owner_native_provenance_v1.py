@@ -29,6 +29,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from screener_v33 import smc
+from screener_v33.config import is_excluded_spot_symbol
 from screener_v33.spot_v4.structure_provenance_observability_v1 import build_structure_provenance
 
 MODEL = "SPOT_V4_STRATEGY_OWNER_NATIVE_PROVENANCE_V1"
@@ -330,6 +331,10 @@ def register_current_routes(arbitrator: Mapping[str, Any], *, root: Path, observ
     for route in _route_map(arbitrator).values():
         if route.get("promotable") is not True or route.get("ready_allowed") is not False or route.get("execution_effect") != "NONE":
             continue
+        symbol = str(route.get("symbol") or "").upper()
+        if is_excluded_spot_symbol(symbol):
+            stats["excluded_asset_skipped"] += 1
+            continue
         detected = _ts(route.get("detection_at"))
         if detected is None or detected < forward_not_before:
             stats["skipped_pre_forward"] += 1
@@ -375,11 +380,22 @@ def refresh_union(*, union_root: Path, source_dirs: list[Path]) -> dict[str, Any
     signals_dir.mkdir(parents=True, exist_ok=True)
     desired: dict[str, Path] = {}
     collisions: list[str] = []
+    excluded_signal_files_skipped = 0
+    excluded_symbols: set[str] = set()
     for source in source_dirs:
         if not source.is_dir():
             continue
         for path in sorted(source.glob("*.json")):
             name = path.name
+            try:
+                source_row = _read_json(path)
+            except Exception:
+                source_row = {}
+            source_symbol = str(source_row.get("symbol") or "").upper()
+            if source_symbol and is_excluded_spot_symbol(source_symbol):
+                excluded_signal_files_skipped += 1
+                excluded_symbols.add(source_symbol)
+                continue
             target = path.resolve()
             prior = desired.get(name)
             if prior is not None and prior != target:
@@ -413,6 +429,9 @@ def refresh_union(*, union_root: Path, source_dirs: list[Path]) -> dict[str, Any
         "created_links": created,
         "reused_links": reused,
         "removed_links": removed,
+        "excluded_signal_files_skipped": excluded_signal_files_skipped,
+        "excluded_symbols": sorted(excluded_symbols),
+        "crypto_only_policy": "CANONICAL_IS_EXCLUDED_SPOT_SYMBOL",
         "source_files_mutated": False,
         **SAFETY,
     }
