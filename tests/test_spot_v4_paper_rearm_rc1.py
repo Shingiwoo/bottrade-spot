@@ -50,6 +50,14 @@ def fake_live():
         discovered = parse_ts(observation.get("first_discovered_at"))
         return cutover if discovered is None or discovered < cutover else discovered
 
+    def merge_stage_events(previous, current, *, observed_at):
+        latest = dict(previous or {})
+        for row in current or []:
+            symbol = str(row.get("symbol") or "")
+            if symbol:
+                latest[symbol] = dict(row)
+        return latest, []
+
     return SimpleNamespace(
         MODEL="OLD",
         EXECUTION_EFFECT="NONE",
@@ -60,6 +68,7 @@ def fake_live():
         ts=parse_ts,
         fnum=fnum,
         discovery_anchor=discovery_anchor,
+        merge_stage_events=merge_stage_events,
     )
 
 

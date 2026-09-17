@@ -171,8 +171,10 @@ def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
         "print('LIVE_HOT_PATH=' + module.LIVE_HOT_PATH.MODEL)",
         "print('INCREMENTAL_SHADOW=' + module.INCREMENTAL_SHADOW.MODEL)",
     ])
+    runtime_python = Path("/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python")
+    isolated_python = str(runtime_python) if runtime_python.is_file() else sys.executable
     completed = subprocess.run(
-        [sys.executable, "-I", "-c", code],
+        [isolated_python, "-I", "-c", code],
         cwd=tmp_path,
         text=True,
         capture_output=True,
@@ -180,6 +182,6 @@ def test_rc1_1_imports_from_isolated_direct_script_context(tmp_path):
     )
     assert completed.returncode == 0, completed.stderr
     assert "RC1_1_ISOLATED_IMPORT=PASS" in completed.stdout
-    assert "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1" in completed.stdout
+    assert "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1" in completed.stdout
     assert "SPOT_V4_LIVE_HOT_PATH_OUTCOME_REPLAY_BYPASS_V1" in completed.stdout
     assert "SPOT_V4_INCREMENTAL_GENERATION_NATURAL_SHADOW_V1" in completed.stdout
