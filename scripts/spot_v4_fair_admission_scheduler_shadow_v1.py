@@ -26,6 +26,11 @@ from pathlib import Path
 import sys
 from typing import Any, Optional
 
+_SCRIPT_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_ROOT))
+from screener_v33.config import is_excluded_spot_symbol
+
 MODEL = "SPOT_V4_FAIR_ADMISSION_SCHEDULER_SHADOW_V1"
 SCHEMA_VERSION = "1.0.0"
 STATUS = "ACTIVE SHADOW / RESEARCH"
@@ -111,6 +116,9 @@ def build_eligible_pool(
     cutoff = now - timedelta(hours=max(1.0, float(active_hours)))
     rows: list[dict[str, Any]] = []
     for symbol, raw in observations.items():
+        symbol_text = str(symbol or "").upper()
+        if is_excluded_spot_symbol(symbol_text):
+            continue
         if not isinstance(raw, Mapping):
             continue
         observation = dict(raw)
@@ -123,7 +131,7 @@ def build_eligible_pool(
         current_move = _fnum(observation.get("last_forward_return_pct")) or 0.0
         peak_move = _fnum(observation.get("max_forward_return_pct")) or 0.0
         rows.append({
-            "symbol": str(symbol).upper(),
+            "symbol": symbol_text,
             "observation": observation,
             "discovered_at": discovered,
             "last_seen_at": last_seen,

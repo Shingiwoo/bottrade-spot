@@ -88,3 +88,22 @@ def test_cycle_report_explicitly_has_zero_execution_effect():
     assert report["cohort_reset"] == "NO"
     assert report["live_order_change"] == "NO"
     assert report["production_gate_change"] == "NO"
+
+
+def test_pool_enforces_canonical_crypto_only_gate_before_current_or_fair_selection():
+    pool = MOD.build_eligible_pool(
+        {
+            "RDDTBUSDT": observation(watch=True, move=100.0),
+            "ONEUSDT": observation(move=1.0),
+            "ARBUSDT": observation(move=2.0),
+        },
+        now=NOW, active_hours=8,
+    )
+    assert {row["symbol"] for row in pool} == {"ONEUSDT", "ARBUSDT"}
+    current = MOD.select_current_priority(pool, 60)
+    fair, _ = MOD.select_fair_shadow(
+        pool, state={"symbols": {}}, max_symbols=60,
+        cadence_minutes=5, target_coverage_minutes=75,
+    )
+    assert not any(MOD.is_excluded_spot_symbol(row["symbol"]) for row in current)
+    assert not any(MOD.is_excluded_spot_symbol(row["symbol"]) for row in fair)

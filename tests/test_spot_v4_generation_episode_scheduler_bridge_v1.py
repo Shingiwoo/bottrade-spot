@@ -271,3 +271,26 @@ def test_source_price_before_generation_trigger_is_rejected(tmp_path):
     assert payload["candidates"][0].get("generation_episode_overlay") is not True
     assert payload["generation_episode_bridge"]["stale_source_price_count"] == 1
 
+
+
+def test_scheduler_ledger_never_records_excluded_bstock_candidate(tmp_path):
+    ledger, _, _ = setup_paths(tmp_path, "2026-09-17T12:00:00Z")
+    live = SimpleNamespace(
+        ts=mod._generation_episode_ts,
+        fnum=lambda value: float(value) if value is not None else None,
+        discovery_anchor=lambda obs, cutover: mod._generation_episode_ts(obs["first_discovered_at"]),
+    )
+    build = mod.build_rc1_universe(live)
+    rows = build(
+        {
+            "RDDTBUSDT": observation(price=2.0, seen="2026-09-17T12:03:30Z"),
+            "ONEUSDT": observation(price=1.0, seen="2026-09-17T12:03:30Z"),
+        },
+        cutover=iso("2026-09-01T00:00:00Z"),
+        now=iso("2026-09-17T12:04:00Z"),
+        active_hours=8,
+        max_symbols=60,
+    )
+    assert [row["symbol"] for row in rows] == ["ONEUSDT"]
+    payload = latest(ledger)
+    assert [row["symbol"] for row in payload["candidates"]] == ["ONEUSDT"]

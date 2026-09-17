@@ -218,3 +218,25 @@ def test_rc1_contract_is_paper_only():
     assert mod.EXECUTION_EFFECT == "PAPER_ONLY"
     assert mod.UNIVERSE_POLICY == "ALL_RECENT_V4_DISCOVERED_LEGACY_WATCH_NOT_REQUIRED"
     assert "v3335" not in str(mod.DEFAULT_RUNTIME_ROOT).lower()
+
+
+def test_rc1_universe_enforces_canonical_crypto_only_gate_before_ranking():
+    mod = load_script()
+    live = fake_live()
+    build = mod.build_rc1_universe(live)
+    now = datetime(2026, 9, 18, 0, 0, tzinfo=UTC)
+    obs = {
+        symbol: {
+            "first_discovered_at": (now - timedelta(minutes=10)).isoformat(),
+            "last_observed_at": now.isoformat(),
+            "last_forward_return_pct": 10.0,
+            "max_forward_return_pct": 20.0,
+        }
+        for symbol in ("RDDTBUSDT", "ONEUSDT", "ARBUSDT")
+    }
+    rows = build(
+        obs, cutover=now - timedelta(hours=1), now=now,
+        active_hours=8, max_symbols=60,
+    )
+    assert {row["symbol"] for row in rows} == {"ONEUSDT", "ARBUSDT"}
+    assert not any(mod.is_excluded_spot_symbol(row["symbol"]) for row in rows)
