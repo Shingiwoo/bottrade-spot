@@ -66,7 +66,14 @@ V4 reuses the existing exact-membership helper:
 screener_v33.config.is_excluded_spot_symbol()
 ```
 
-It therefore inherits the canonical `EXCLUDED_BASE_ASSETS` taxonomy, including the 75-asset Binance bStocks catalog, commodity/non-crypto backed assets, stablecoins, and benchmark proxies. No `endswith("B")` or equivalent symbol-name heuristic is introduced. Crypto controls such as `ARB`, `SYN`, and `BTC` remain eligible unless exact membership says otherwise.
+It therefore inherits the canonical `EXCLUDED_BASE_ASSETS` taxonomy, including the current 77-asset Binance bStocks catalog, commodity/non-crypto backed assets, stablecoins, and benchmark proxies. No `endswith("B")` or equivalent symbol-name heuristic is introduced. Crypto controls such as `ARB`, `SYN`, and `BTC` remain eligible unless exact membership says otherwise.
+
+
+## 2026-09-17 catalog delta: GPROB / RDDTB
+
+Official Binance announcement dated 2026-09-16 added GoPro (`GPROB`) and Reddit (`RDDTB`) bStocks to Spot at 12:00 UTC. The exact bStocks deny-set therefore advances from 75 to 77 assets. Both are classified through the existing exact-membership helper; no suffix heuristic is introduced.
+
+Source: Binance Support announcement `da7f14dd847f436ea92330a024ce0245`.
 
 ## V4 defense in depth
 

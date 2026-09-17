@@ -14,7 +14,7 @@ Spot ingress exact asset gate
   -> Fresh Generation Clearance exact asset gate
 ```
 
-Persisted excluded artifacts remain immutable audit history but are no longer eligible active inputs. Candidate read-only probe: 6 excluded frozen owner registrations, 26 excluded persisted signal files, and only `SYNUSDT` remains crypto-native from the prior four causal-resistance blocker rows. Deployment remains pending exact merged-SHA/runtime parity and autonomous verification.
+The canonical exact bStocks catalog is current through Binance's 2026-09-16 `GPROB`/`RDDTB` Spot additions (77 assets). Persisted excluded artifacts remain immutable audit history but are no longer eligible active inputs. Candidate read-only probe: 6 excluded frozen owner registrations, 26 excluded persisted signal files, and only `SYNUSDT` remains crypto-native from the prior four causal-resistance blocker rows. Deployment remains pending exact merged-SHA/runtime parity and autonomous verification.
 
 
 ## Current baseline before V5 deployment

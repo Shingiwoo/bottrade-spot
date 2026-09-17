@@ -24,7 +24,7 @@ p3 = load("crypto_v4_p3", "research/spot_v4_causal_provenance_gate_v1_1.py")
 fresh = load("crypto_v4_fresh", "research/spot_v4_fresh_generation_clearance_observer_v1.py")
 
 WATERMARK = "2026-09-14T04:01:16Z"
-BSTOCKS = {"ARMBUSDT", "CBRSBUSDT", "CRDOBUSDT", "DELLBUSDT", "HIMSBUSDT", "QNTBUSDT"}
+BSTOCKS = {"ARMBUSDT", "CBRSBUSDT", "CRDOBUSDT", "DELLBUSDT", "GPROBUSDT", "HIMSBUSDT", "QNTBUSDT", "RDDTBUSDT"}
 
 
 def arbitrator(routes):

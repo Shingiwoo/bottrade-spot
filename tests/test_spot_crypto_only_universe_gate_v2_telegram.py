@@ -7,7 +7,7 @@ from screener_v33.high_mover_telegram import canonical_observations
 
 RECENT_BSTOCKS = {
     "BNCB", "CRMB", "HIMSB", "CRWDB", "MRNAB", "SQQQB", "STXB",
-    "GOOGLB", "QCOMB", "MSTRB", "METAB", "SPYB", "SOXLB",
+    "GOOGLB", "GPROB", "RDDTB", "QCOMB", "MSTRB", "METAB", "SPYB", "SOXLB",
 }
 
 
@@ -23,7 +23,7 @@ def _row(symbol: str) -> dict:
 
 def test_current_bstocks_catalog_contains_recent_spot_additions():
     assert RECENT_BSTOCKS <= TOKENIZED_EQUITY_ASSETS
-    assert len(TOKENIZED_EQUITY_ASSETS) >= 75
+    assert len(TOKENIZED_EQUITY_ASSETS) >= 77
 
 
 def test_exact_membership_avoids_suffix_and_prefix_false_positives():
@@ -31,6 +31,8 @@ def test_exact_membership_avoids_suffix_and_prefix_false_positives():
     assert not is_excluded_spot_symbol("MUBARAKUSDT")
     assert is_excluded_spot_symbol("BNCBUSDT")
     assert is_excluded_spot_symbol("GOOGLBUSDT")
+    assert is_excluded_spot_symbol("GPROBUSDT")
+    assert is_excluded_spot_symbol("RDDTBUSDT")
 
 
 def test_telegram_canonical_observations_drop_non_crypto_tracker_rows():

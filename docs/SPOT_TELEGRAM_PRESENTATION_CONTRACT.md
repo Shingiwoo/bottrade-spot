@@ -335,3 +335,8 @@ Post-hotfix Telegram excluded-asset leaks: 0.
 ## Crypto-only READY transport precondition V3
 
 Before `SIAP ENTRY`, TP update, or INVALID edit transport, the Multi-Strategy Telegram Lifecycle V2 owner must pass `is_excluded_spot_symbol()`. An excluded symbol returns `NOOP_EXCLUDED_ASSET` before any Telegram network call. The rule is duplicated at producer, wrapper, retry, and final-dispatch boundaries. This eligibility firewall does not change READY formatting, TP formatting, entry geometry, or lifecycle presentation semantics for crypto-native assets.
+
+
+## 2026-09-17 crypto-only catalog maintenance
+
+Binance added bStocks `GPROB` and `RDDTB` to Spot on 2026-09-16. The canonical exact-membership deny-set now contains 77 bStocks assets. Telegram presentation semantics are unchanged: excluded assets must be filtered before presentation/transport; this catalog refresh does not alter message templates, lifecycle states, delivery cadence, or READY ownership.
