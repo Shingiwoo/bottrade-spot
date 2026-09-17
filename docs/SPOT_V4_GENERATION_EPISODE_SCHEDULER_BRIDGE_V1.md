@@ -228,3 +228,15 @@ PAPER_EXECUTION_MUTATION=NO
 LIVE_ORDER_MUTATION=NO
 BE_AUTHORITY_CHANGE=NO
 ```
+
+## V1.1 — Idempotent reuse correction (2026-09-17)
+
+Post-deploy acceptance of V1 produced valid natural fresh episodes for `ONEUSDT` and `INITUSDT`, but review found that the implementation checked trigger/source freshness before consulting the frozen generation state. That meant an already-frozen generation could fall back to the old lineage identity after the freshness window expired.
+
+V1.1 changes only reuse ordering:
+
+1. validate generation identity, symbol, trigger, and immutable watermark;
+2. if the exact generation ID is already frozen, reuse the frozen `first_observed_at + detection_price` without reapplying first-observation freshness windows;
+3. only unseen generations must satisfy the `<=15m` trigger-age and `<=10m` source-price-age admission checks before freezing.
+
+The first-observation safety gates are unchanged. A generation first seen stale is still not issued. Historical generations are still not backfilled. The canonical RC1 universe/ranking, qualification, READY, Telegram, paper/live execution, and BE authority remain unchanged.

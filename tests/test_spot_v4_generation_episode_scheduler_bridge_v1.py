@@ -139,6 +139,37 @@ def test_fresh_generation_freezes_detection_identity_and_reuses_it(tmp_path):
     assert list(state["generations"]) == ["SG-NEW"]
 
 
+def test_frozen_generation_reuses_after_freshness_windows_expire(tmp_path):
+    ledger, bridge, checkpoints = setup_paths(tmp_path, "2026-09-17T12:00:00Z")
+    cp = checkpoints / "TESTUSDT.json"
+    checkpoint(cp, "TESTUSDT", "SG-NEW", "2026-09-17T12:03:00Z", "2026-09-17T12:03:30Z")
+    mod._capture_scheduler_point_in_time(
+        now=iso("2026-09-17T12:04:00Z"), active_hours=8, max_symbols=60,
+        rows=[row(observation(price=2.0, seen="2026-09-17T12:03:30Z"))],
+    )
+    first = latest(ledger)["candidates"][0]
+
+    # Much later, both trigger age and source-price age exceed the admission
+    # windows. The already-frozen generation must retain the exact same
+    # scheduler identity rather than falling back to the old lineage identity.
+    checkpoint(cp, "TESTUSDT", "SG-NEW", "2026-09-17T12:03:00Z", "2026-09-17T13:03:30Z")
+    mod._capture_scheduler_point_in_time(
+        now=iso("2026-09-17T13:04:00Z"), active_hours=8, max_symbols=60,
+        rows=[row(observation(price=3.0, seen="2026-09-17T12:10:00Z"))],
+    )
+    second = latest(ledger)
+    c2 = second["candidates"][0]
+    assert c2["generation_episode_overlay"] is True
+    assert c2["generation_episode_id"] == "SG-NEW"
+    assert c2["first_discovered_at"] == first["first_discovered_at"]
+    assert c2["checkpoint_price"] == first["checkpoint_price"]
+    assert second["generation_episode_bridge"]["reused_episode_count"] == 1
+    assert second["generation_episode_bridge"]["stale_trigger_count"] == 0
+    assert second["generation_episode_bridge"]["stale_source_price_count"] == 0
+    state = json.loads((bridge / mod.GENERATION_EPISODE_STATE_FILENAME).read_text())
+    assert list(state["generations"]) == ["SG-NEW"]
+
+
 def test_new_generation_gets_new_identity_but_same_generation_never_rolls(tmp_path):
     ledger, bridge, checkpoints = setup_paths(tmp_path, "2026-09-17T12:00:00Z")
     cp = checkpoints / "TESTUSDT.json"

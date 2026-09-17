@@ -257,26 +257,11 @@ def _generation_episode_overlay_candidate(
     if trigger_at < watermark:
         context["pre_watermark_count"] += 1
         return out
-    trigger_age = (now - trigger_at).total_seconds() / 60.0
-    if trigger_age < -1.0 or trigger_age > GENERATION_EPISODE_MAX_TRIGGER_AGE_MINUTES:
-        context["stale_trigger_count"] += 1
-        return out
 
-    source_seen = _generation_episode_ts(
-        observation.get("last_observed_at") or observation.get("checkpoint_at")
-    )
-    detection_price = _generation_episode_float(observation.get("last_price"))
-    if source_seen is None or detection_price is None:
-        context["stale_source_price_count"] += 1
-        return out
-    source_age = (now - source_seen).total_seconds() / 60.0
-    if source_seen < trigger_at:
-        context["stale_source_price_count"] += 1
-        return out
-    if source_age < -1.0 or source_age > GENERATION_EPISODE_MAX_SOURCE_PRICE_AGE_MINUTES:
-        context["stale_source_price_count"] += 1
-        return out
-
+    # Once a generation has been frozen, its scheduler identity must remain
+    # stable across later cycles even after the original trigger/source-price
+    # freshness windows have elapsed. Freshness is an admission requirement
+    # for first observation only, not a lease on an already-frozen identity.
     generations = context["generations"]
     frozen = generations.get(generation_id)
     if frozen is not None and not isinstance(frozen, Mapping):
@@ -298,6 +283,26 @@ def _generation_episode_overlay_candidate(
             return out
         context["reused_episode_count"] += 1
     else:
+        trigger_age = (now - trigger_at).total_seconds() / 60.0
+        if trigger_age < -1.0 or trigger_age > GENERATION_EPISODE_MAX_TRIGGER_AGE_MINUTES:
+            context["stale_trigger_count"] += 1
+            return out
+
+        source_seen = _generation_episode_ts(
+            observation.get("last_observed_at") or observation.get("checkpoint_at")
+        )
+        detection_price = _generation_episode_float(observation.get("last_price"))
+        if source_seen is None or detection_price is None:
+            context["stale_source_price_count"] += 1
+            return out
+        source_age = (now - source_seen).total_seconds() / 60.0
+        if source_seen < trigger_at:
+            context["stale_source_price_count"] += 1
+            return out
+        if source_age < -1.0 or source_age > GENERATION_EPISODE_MAX_SOURCE_PRICE_AGE_MINUTES:
+            context["stale_source_price_count"] += 1
+            return out
+
         first_observed = now
         frozen_price = detection_price
         generations[generation_id] = {
