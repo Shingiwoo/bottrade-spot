@@ -240,3 +240,13 @@ V1.1 changes only reuse ordering:
 3. only unseen generations must satisfy the `<=15m` trigger-age and `<=10m` source-price-age admission checks before freezing.
 
 The first-observation safety gates are unchanged. A generation first seen stale is still not issued. Historical generations are still not backfilled. The canonical RC1 universe/ranking, qualification, READY, Telegram, paper/live execution, and BE authority remain unchanged.
+
+## Deployment closeout — V1.1 (2026-09-17)
+
+V1.1 was deployed from merged main `e485b5496aab37bfd0635ac9d128aa4be073425b` without service/VPS restart and without changing the original forward watermark `2026-09-17T12:38:44Z`. Runtime scheduler source SHA256 is `736c1603fc8e156ed2f359f0911a7c4252b0ba8cc4bd58cfde2481ee3d37b697`.
+
+The first natural scheduler cycle after V1.1 deploy (`2026-09-17T15:45:19.408616Z`) proved the corrected invariant: `overlay_count=6`, `reused_episode_count=6`, `new_episode_count=0`, `error_count=0`. All six reused episode identities mapped to detection IDs already present in Fast-Path processed state, so no duplicate generation reissue occurred.
+
+Post-deploy downstream evidence remained fail-closed: P4 integrity `PASS` with `ready_allowed=false`; P12 integrity `PASS`, status `WAIT_OR_SOFT_BLOCK`, canonical READY/PAPER count `0`, LIVE `HARD_BLOCKED`; P13 integrity `PASS`, status `WAIT_SAMPLE`, canonical READY/PAPER count `0`, LIVE `HARD_BLOCKED`, BE authority `NO_CHANGE`. `paper/ready_feed.json` was confirmed empty after the postdeploy cycle.
+
+Canonical runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_generation_episode_scheduler_bridge_v1/deploy.receipt.latest.txt`, SHA256 `acee72293846035749bdea081d686da862b5354e438cbb30a7e515d2b7e41a5f`.
