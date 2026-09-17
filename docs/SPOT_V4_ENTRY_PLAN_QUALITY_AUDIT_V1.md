@@ -247,3 +247,6 @@ unique forward symbols                  = 1
 ```
 
 No quality threshold is frozen from `N=1`.
+## 2026-09-17 TLM legacy provenance compatibility
+
+TLM exposed an equal-timestamp serialization tie between 15M setup BOS and 5M execution BOS. Entry Plan Quality V1 resolves only exact frozen legacy ties (timestamp + level + confirmation price parity) for observation. It does not rewrite the signal, propose an entry, or alter READY authority. See `SPOT_V4_TLM_PROVENANCE_EQUAL_TIME_TIE_FIX_V1.md`.

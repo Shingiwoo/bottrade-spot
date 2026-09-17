@@ -1,3 +1,12 @@
+## 2026-09-17 — TLM Equal-Time Provenance Tie Fix V1
+
+- Fixes a serializer ownership tie observed on `TLMUSDT`: when a valid 15M setup BOS and the 5M execution BOS share the exact same timestamp, native provenance now prefers `setup_structure` for the top-level first structural BOS.
+- Default serializer semantics remain unchanged for all callers that do not opt into tie preference.
+- Frozen legacy signals are not rewritten. Entry Plan Quality V1 may resolve only an exact legacy equal-time tie when the stored 15M setup BOS matches the top-level BOS timestamp, level, and confirmation price; any mismatch remains fail-closed.
+- TLM replay after the compatibility resolver: `stored_first_bos_tf=5m`, `effective_first_bos_tf=15m`, `integrity=PASS`, `same_generation_action=BASELINE_PLAN_UNCHANGED`.
+- No Strategy Matrix, room/risk, READY, Telegram, paper/live execution, or BE authority change.
+- See `docs/SPOT_V4_TLM_PROVENANCE_EQUAL_TIME_TIE_FIX_V1.md`.
+
 
 ## 2026-09-17 — Entry Plan Quality Audit V1
 

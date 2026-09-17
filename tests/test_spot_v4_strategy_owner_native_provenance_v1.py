@@ -131,6 +131,23 @@ class StrategyOwnerNativeProvenanceTests(unittest.TestCase):
         self.assertEqual(provenance["first_bos_tf"], "15m")
         self.assertEqual(provenance["entry_trigger_tf"], "5m")
 
+    def test_equal_timestamp_5m_and_15m_bos_prefers_setup_structure_owner(self):
+        same = "2026-09-12T03:30:00Z"
+        state, signal = mod.build_signal_from_events(
+            route(), registration(),
+            structure_5m={"events": [event(same, "BOS", close=101.5)]},
+            structure_15m={"events": [event("2026-09-12T03:15:00Z", "CHOCH"), event(same, "BOS", close=101.5)]},
+            observed_at="2026-09-12T03:31:00Z",
+        )
+        self.assertEqual(state, "NATIVE_PROVENANCE_FROZEN")
+        self.assertIsNotNone(signal)
+        provenance = signal["structure_provenance"]
+        self.assertEqual(provenance["first_bos_tf"], "15m")
+        self.assertEqual(provenance["first_bos_at"], same)
+        self.assertEqual(provenance["entry_trigger_tf"], "5m")
+        self.assertEqual(provenance["entry_trigger_at"], same)
+        self.assertEqual(provenance["first_event_tie_preferred_channel"], "setup_structure")
+
     def test_signal_is_research_only_and_contains_no_outcome_fields(self):
         _, signal = mod.build_signal_from_events(
             route(), registration(),

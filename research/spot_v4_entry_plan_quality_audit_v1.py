@@ -113,6 +113,53 @@ def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
     tmp.replace(path)
 
 
+def _same_number(left: Any, right: Any) -> bool:
+    a = _float(left)
+    b = _float(right)
+    if a is None or b is None:
+        return left in (None, "") and right in (None, "")
+    scale = max(1.0, abs(a), abs(b))
+    return abs(a - b) <= scale * 1e-12
+
+
+def _resolve_legacy_setup_bos_tie(provenance: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Resolve only the frozen V1.1 equal-time 5M/15M serializer tie.
+
+    Old signals remain immutable.  Compatibility is accepted only when the
+    stored setup_structure channel contains a 15M BOS at exactly the same
+    timestamp, level, and confirmation price as the top-level non-15M BOS.
+    Any other mismatch remains fail-closed.
+    """
+    if str(provenance.get("first_bos_tf") or "").lower() == "15m":
+        return None
+    top_at = _ts(provenance.get("first_bos_at"))
+    if top_at is None:
+        return None
+    for channel in provenance.get("channels") or []:
+        if not isinstance(channel, Mapping):
+            continue
+        if str(channel.get("channel") or "") != "setup_structure":
+            continue
+        if str(channel.get("timeframe") or "").lower() != "15m":
+            continue
+        bos = channel.get("bullish_bos_after_choch")
+        if not isinstance(bos, Mapping):
+            continue
+        if _ts(bos.get("event_at")) != top_at:
+            continue
+        if not _same_number(bos.get("level"), provenance.get("first_bos_level")):
+            continue
+        if not _same_number(bos.get("price"), provenance.get("first_bos_price")):
+            continue
+        return {
+            "effective_first_bos_tf": "15m",
+            "effective_first_bos_at": _iso(bos.get("event_at")),
+            "effective_first_bos_level": _float(bos.get("level")),
+            "effective_first_bos_price": _float(bos.get("price")),
+            "resolution": "LEGACY_EQUAL_TIMESTAMP_SETUP_15M_TIE",
+        }
+    return None
+
 def _frame_until(frame: pd.DataFrame, cutoff: datetime) -> pd.DataFrame:
     if frame is None or frame.empty or "close_time" not in frame.columns:
         return pd.DataFrame()
@@ -169,9 +216,11 @@ def analyze_route(
     provenance = signal.get("structure_provenance") if isinstance(signal.get("structure_provenance"), Mapping) else {}
 
     decision = _ts(signal.get("decision_at"))
-    bos_at = _ts(provenance.get("first_bos_at"))
+    legacy_bos_tie = _resolve_legacy_setup_bos_tie(provenance)
+    effective_bos_tf = (legacy_bos_tie or {}).get("effective_first_bos_tf") or str(provenance.get("first_bos_tf") or "").lower()
+    bos_at = _ts((legacy_bos_tie or {}).get("effective_first_bos_at") or provenance.get("first_bos_at"))
     trigger_at = _ts(provenance.get("entry_trigger_at"))
-    bos_level = _float(provenance.get("first_bos_level"))
+    bos_level = _float((legacy_bos_tie or {}).get("effective_first_bos_level") if legacy_bos_tie else provenance.get("first_bos_level"))
     errors: list[str] = []
 
     if str(signal.get("detection_id") or "") != detection_id:
@@ -184,7 +233,7 @@ def analyze_route(
         errors.append("SIGNAL_CELL_MISMATCH")
     if provenance.get("structure_provenance_complete") is not True:
         errors.append("STRUCTURE_PROVENANCE_INCOMPLETE")
-    if str(provenance.get("first_bos_tf") or "").lower() != "15m":
+    if effective_bos_tf != "15m":
         errors.append("FIRST_BOS_NOT_15M")
     if str(provenance.get("entry_trigger_tf") or "").lower() != "5m":
         errors.append("ENTRY_TRIGGER_NOT_5M")
@@ -221,6 +270,9 @@ def analyze_route(
         "baseline_room_state": planner.get("room_state"),
         "baseline_remaining_room_pct": planner.get("remaining_room_pct"),
         "baseline_blockers": list(planner.get("evidence_missing") or []),
+        "stored_first_bos_tf": provenance.get("first_bos_tf"),
+        "effective_first_bos_tf": effective_bos_tf or None,
+        "provenance_owner_resolution": (legacy_bos_tie or {}).get("resolution") if legacy_bos_tie else "NATIVE_TOP_LEVEL",
         "integrity": "FAIL" if errors else "PASS",
         "integrity_errors": errors,
         **SAFETY,
