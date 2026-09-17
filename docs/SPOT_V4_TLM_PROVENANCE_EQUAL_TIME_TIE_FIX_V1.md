@@ -70,3 +70,32 @@ The fresh-episode semantic mismatch found while reviewing ONE/AVA/MARSCOIN/SAGA 
 
 Focused + related regression suite: `55 passed`. Python compile and `git diff --check` must pass before commit/PR.
 
+## Deployment closeout — 2026-09-17
+
+Source PR #113 merged as `2899b0564e974caf74b57efa40a43ee3aedff97f` and was deployed from exact merged-main bytes.
+
+Runtime SHA-256 parity:
+
+- structure provenance serializer: `84c648ddb867f5aa82619ca85440e173d4b12e51111f1ea1e46f4688a0ac6834`;
+- native owner producer: `69028b3a454f560dbd0c41166779eccac9d3584441eccabf16963e91017862af`;
+- Entry Plan Quality observer: `31172ffa9fd32db5efcc6ff153f5a2d06f0894d585da95a693965b62836404b6`.
+
+Controlled owner and P3/P4 V1.6 runs returned RC=0. The first autonomous V1.6 cycle after deployment remained `PASS`. TLM resolved to effective 15M structural ownership while preserving the frozen stored 5M field and did not produce a new entry or mutate READY.
+
+Post-deploy downstream proof:
+
+```text
+P12 integrity=PASS status=WAIT_OR_SOFT_BLOCK canonical_ready_paper_count=0 LIVE=HARD_BLOCKED
+P13 integrity=PASS status=WAIT_SAMPLE canonical_ready_paper_count=0 LIVE=HARD_BLOCKED BE=NO_CHANGE
+```
+
+Canonical runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_tlm_provenance_equal_time_tie_fix_v1/deploy.receipt.latest.txt
+SHA256=4e7b76d7de0d4b568d9b15ec579076443ad8cc675846a98226c797b6207f7b20
+FINAL_STATUS=DEPLOYED_AUTONOMOUS_PASS_FAIL_CLOSED
+```
+
+No cron/systemd mutation, service restart, VPS restart, historical signal rewrite, or Phase-B fresh-episode mutation occurred.
+
