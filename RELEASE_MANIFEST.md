@@ -1,5 +1,22 @@
 # RELEASE MANIFEST — SPOT V4 RC1 Current Operational State
 
+## Crypto-Only Universe Gate V4 / Research Continuity
+
+**Status: SOURCE / PRE-DEPLOY — DEFENSE IN DEPTH / NO TRADING-AUTHORITY CHANGE**
+
+```text
+Spot ingress exact asset gate
+  -> Strategy Matrix
+  -> Native Owner registration/continuity exact asset gate
+  -> active Native Signal Union exact asset gate
+  -> P3 independent route firewall
+  -> P4 research
+  -> Fresh Generation Clearance exact asset gate
+```
+
+Persisted excluded artifacts remain immutable audit history but are no longer eligible active inputs. Candidate read-only probe: 6 excluded frozen owner registrations, 26 excluded persisted signal files, and only `SYNUSDT` remains crypto-native from the prior four causal-resistance blocker rows. Deployment remains pending exact merged-SHA/runtime parity and autonomous verification.
+
+
 ## Current baseline before V5 deployment
 
 | Domain | Current state |

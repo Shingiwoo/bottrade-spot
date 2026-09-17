@@ -15,6 +15,12 @@ BLOCK_LIVE_ORDER       = true
 
 Git is the source of truth; the active runtime is a frozen snapshot. Advancing a Git branch does not mutate the running runtime. Deployment must use an exact reviewed SHA with runtime hash parity and a retained deployment receipt.
 
+## Crypto-only eligibility is end-to-end
+
+BS eligibility is crypto-native only. The canonical exact-membership helper `screener_v33.config.is_excluded_spot_symbol()` applies not only at Binance Spot ingress/Telegram boundaries, but also to persisted research continuity. Frozen owner registrations or historical native signals for bStocks/other excluded asset classes may remain on disk as audit evidence, but they must not re-enter the active native-signal union, P3/P4 route population, Fresh Generation Clearance cohort, canonical READY, or BE execution path.
+
+Crypto-Only V4 specifically closes the Owner Continuity/P3 research gap while preserving V1–V3 ingress and Telegram protections. It introduces no suffix-`B` heuristic and makes no Strategy Matrix, timing, READY, BE, or LIVE-order policy change. See [`docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md`](docs/SPOT_V4_CRYPTO_ONLY_UNIVERSE_GATE_V4_RESEARCH_CONTINUITY.md).
+
 ## P4 natural-evidence observability
 
 While natural P4 evidence accumulates, `SPOT_V4_P4_FUNNEL_OBSERVABILITY_V1` and `SPOT_V4_P4_ACCEPTANCE_EVALUATOR_V1` provide a read-only research view of the P2 → P3 → P4 funnel. They do not relax P2/P3/P4 eligibility, reset any cohort/watermark, backfill history, create READY, or mutate paper/Telegram/Live behavior.

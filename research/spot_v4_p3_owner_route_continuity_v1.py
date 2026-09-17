@@ -13,7 +13,15 @@ from copy import deepcopy
 from datetime import UTC, datetime
 import json
 from pathlib import Path
+import sys
 from typing import Any, Mapping
+
+for _root in (Path(__file__).resolve().parents[1], Path("/home/coin_screener_v4_0_0_rc1_1/app")):
+    if (_root / "screener_v33" / "config.py").is_file():
+        if str(_root) not in sys.path:
+            sys.path.insert(0, str(_root))
+        break
+from screener_v33.config import is_excluded_spot_symbol
 
 MODEL = "SPOT_V4_P3_OWNER_ROUTE_CONTINUITY_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -81,6 +89,8 @@ def validate_registration(registration: Mapping[str, Any], *, watermark: Any) ->
         return ["OWNER_PERSISTENCE_WATERMARK_INVALID"]
     if registration.get("model") != OWNER_MODEL:
         errors.append("OWNER_REGISTRATION_MODEL_MISMATCH")
+    if is_excluded_spot_symbol(str(registration.get("symbol") or "").upper()):
+        errors.append("OWNER_SYMBOL_EXCLUDED_ASSET")
     if registration.get("owner_persistence_policy") != OWNER_POLICY:
         errors.append("OWNER_PERSISTENCE_POLICY_MISMATCH")
     if registration.get("owner_persistence_eligible") is not True:
@@ -115,7 +125,10 @@ def load_owner_source(registration_dir: Path, watermark_file: Path) -> tuple[dic
         "valid_registration_count": 0,
         "invalid_registration_count": 0,
         "invalid_state_counts": {},
+        "excluded_registration_count": 0,
+        "excluded_registration_symbols": [],
         "source_errors": [],
+        "crypto_only_policy": "CANONICAL_IS_EXCLUDED_SPOT_SYMBOL",
     }
     if not registration_dir.is_dir():
         audit["source_errors"].append("OWNER_REGISTRATION_DIR_MISSING")
@@ -141,6 +154,9 @@ def load_owner_source(registration_dir: Path, watermark_file: Path) -> tuple[dic
             invalid_counts[f"INVALID_JSON:{type(exc).__name__}"] += 1
             continue
         errors = validate_registration(raw, watermark=watermark)
+        if "OWNER_SYMBOL_EXCLUDED_ASSET" in errors:
+            audit["excluded_registration_count"] += 1
+            audit["excluded_registration_symbols"].append(str(raw.get("symbol") or "").upper())
         if errors:
             audit["invalid_registration_count"] += 1
             for error in errors:
@@ -155,6 +171,7 @@ def load_owner_source(registration_dir: Path, watermark_file: Path) -> tuple[dic
         valid[detection_id] = deepcopy(raw)
 
     audit["valid_registration_count"] = len(valid)
+    audit["excluded_registration_symbols"] = sorted(set(audit["excluded_registration_symbols"]))
     audit["invalid_state_counts"] = dict(sorted(invalid_counts.items()))
     audit["enabled"] = True
     return valid, audit
@@ -172,8 +189,18 @@ def augment_arbitrator(
     verify exact identity of the current route, never to replace it.
     """
     effective = deepcopy(dict(arbitrator))
-    routes = list(effective.get("routes") or [])
+    source_routes = list(effective.get("routes") or [])
+    routes = [
+        route for route in source_routes
+        if not (isinstance(route, Mapping) and is_excluded_spot_symbol(str(route.get("symbol") or "").upper()))
+    ]
+    excluded_current_routes = [
+        route for route in source_routes
+        if isinstance(route, Mapping) and is_excluded_spot_symbol(str(route.get("symbol") or "").upper())
+    ]
     valid_regs, audit = load_owner_source(registration_dir, watermark_file)
+    audit["current_p2_excluded_route_count"] = len(excluded_current_routes)
+    audit["current_p2_excluded_symbols"] = sorted({str(route.get("symbol") or "").upper() for route in excluded_current_routes})
     fatal_errors: list[str] = []
     fallback_by_detection: dict[str, dict[str, Any]] = {}
 
@@ -220,6 +247,7 @@ def augment_arbitrator(
             fallback_by_detection[detection_id] = registration
 
     effective["routes"] = routes + fallback_routes
+    audit["current_p2_source_route_count"] = len(source_routes)
     audit["current_p2_route_count"] = len(routes)
     audit["fallback_route_count"] = len(fallback_routes)
     audit["effective_route_count"] = len(effective["routes"])
@@ -230,6 +258,8 @@ def augment_arbitrator(
 
 def validate_fallback_provenance(registration: Mapping[str, Any], provenance: Mapping[str, Any]) -> list[str]:
     errors: list[str] = []
+    if is_excluded_spot_symbol(str(registration.get("symbol") or "").upper()):
+        return ["FROZEN_OWNER_SYMBOL_EXCLUDED_ASSET"]
     identity = provenance.get("identity")
     if not isinstance(identity, Mapping):
         return ["FROZEN_OWNER_PROVENANCE_IDENTITY_MISSING"]

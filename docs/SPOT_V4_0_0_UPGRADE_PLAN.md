@@ -26,6 +26,7 @@ FAIR_ADMISSION_SCHEDULER_V1     = ACTIVE SHADOW / RESEARCH
 PROMOTION_BOTTLENECK_V3         = ACTIVE SHADOW / RESEARCH
 MATRIX_PROMOTION_ARBITRATOR_V1  = DEPLOYED RESEARCH OBSERVER / NO READY AUTHORITY
 P3_CAUSAL_PROVENANCE_GATE       = PASS / NATURAL FORWARD ACCEPTED
+CRYPTO_ONLY_CONTINUITY_V4       = SOURCE / PRE-DEPLOY DEFENSE-IN-DEPTH
 P4_SHADOW_INTAKE_V1             = DEPLOYED / WAIT NATURAL REVIEWABLE EVIDENCE
 P4_SWING_TIMING_ADAPTER_V1      = DEPLOYED / WAIT NATURAL REVIEWABLE EVIDENCE
 P4_FUNNEL_OBSERVABILITY_V1      = SOURCE / READ-ONLY RESEARCH
@@ -34,6 +35,10 @@ FINAL_LIVE_PROMOTION            = HOLD
 ```
 
 The active V4 generation-scoped correction remains the PAPER decision owner. Telegram Monitoring Context V5 is a presentation successor only and does not change that strategy ownership.
+
+### Crypto-only continuity V4
+
+V1–V3 closed Spot ingress, monitoring Telegram, and independent PAPER READY/Telegram boundaries. V4 extends the same canonical exact-membership eligibility into persisted Owner Continuity, Native Signal Union, P3, and Fresh Generation Clearance research. Historical excluded artifacts remain stored but cannot be admitted as active routes. The repair is fail-closed and does not change strategy selection, entry timing, risk, exit policy, canonical READY, BE, or LIVE orders.
 
 Current operational truth is synchronized in:
 
