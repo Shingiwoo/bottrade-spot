@@ -1,0 +1,142 @@
+{
+  "acceptance": {
+    "minimum_additional_routed_required": 2,
+    "minimum_cumulative_independent_routed": 5,
+    "minimum_positive_control_retention_rate": 0.8,
+    "minimum_successor_tp1_rate": 0.8,
+    "previous_independent_routed": 3,
+    "profile_threshold_change_allowed": false
+  },
+  "created_at": "2026-09-18T10:15:00Z",
+  "evaluation_not_before": "2026-09-20T00:00:00Z",
+  "governance": {
+    "be_authority_change": false,
+    "live_order_change": false,
+    "new_shadow_service": false,
+    "p3_implementation_allowed": false,
+    "paper_execution_mutation": false,
+    "production_promotion_allowed": false,
+    "ready_mutation": false,
+    "runtime_mutation": false,
+    "strategy_mutation": false,
+    "telegram_mutation": false
+  },
+  "membership_rule": "finalize all selector-matching rows only after evaluation_not_before; then retain pre-registered decisive-only baseline rule",
+  "metadata_snapshot_at_prereg": {
+    "matching_row_count": 15,
+    "outcome_fields_read": false,
+    "rows": [
+      {
+        "decision_at": "2026-09-18T05:39:59.999000Z",
+        "signal_id": "MSP-100dc85b47c9fa60572024f8",
+        "symbol": "AEROUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T01:49:59.999000Z",
+        "signal_id": "MSP-15518f6bc2240182209ee8f7",
+        "symbol": "SNXUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T03:19:59.999000Z",
+        "signal_id": "MSP-6a01fbe1bb29459333d10832",
+        "symbol": "GALAUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T02:04:59.999000Z",
+        "signal_id": "MSP-7193bac154e64533662ee876",
+        "symbol": "UNIUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T09:39:59.999000Z",
+        "signal_id": "MSP-7b7bd2e5ce6d8019635a6bf4",
+        "symbol": "DYDXUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T01:44:59.999000Z",
+        "signal_id": "MSP-8240bb003f447f229c206697",
+        "symbol": "USTCUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T07:49:59.999000Z",
+        "signal_id": "MSP-882d7e0e0229888256f2189c",
+        "symbol": "ZKUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T01:29:59.999000Z",
+        "signal_id": "MSP-accc558b6deb1a0eb03ae2c3",
+        "symbol": "GUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T04:14:59.999000Z",
+        "signal_id": "MSP-c4d7402a4920ef7d2748d2d8",
+        "symbol": "SOMIUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T05:24:59.999000Z",
+        "signal_id": "MSP-c51e07676bc8cfe1827ae7d2",
+        "symbol": "TUTUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T07:19:59.999000Z",
+        "signal_id": "MSP-d426e41c503acd53ccec40dd",
+        "symbol": "TUTUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T08:39:59.999000Z",
+        "signal_id": "MSP-e3e9f5b7393467ab67561a60",
+        "symbol": "STXUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T07:09:59.999000Z",
+        "signal_id": "MSP-e44d87ac2e41b17330eba0a8",
+        "symbol": "IOUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T00:44:59.999000Z",
+        "signal_id": "MSP-eb07663e4d6ccf28088af0ef",
+        "symbol": "ONDOUSDT"
+      },
+      {
+        "decision_at": "2026-09-18T01:39:59.999000Z",
+        "signal_id": "MSP-eddf626477266bfd3cbe0c13",
+        "symbol": "CFGUSDT"
+      }
+    ]
+  },
+  "model": "SPOT_V4_P2_FORWARD_COHORT_PREREG_V1",
+  "outcome_horizon_hours": 24,
+  "preregistration_sha256": "c7614c6e9482dc781a66196a408ba0feefdb8fc8a5caf94cd58133a4fade598c",
+  "prior_consumed_evidence": {
+    "development_window": "2026-09-07T00:00:00Z..2026-09-18T00:00:00Z",
+    "independent_holdout_consumed": true,
+    "independent_holdout_routed": 3,
+    "independent_holdout_tp1_first": 3,
+    "independent_holdout_window": "2026-09-02T00:00:00Z..2026-09-07T00:00:00Z"
+  },
+  "profile": {
+    "archetype": "CONFIRMED_HL_BOS_CONTINUATION",
+    "classifier_sha256": "f95aa50285932bbe551e2d2c7a4c4049539303333dc839e36d76ef9fd1831511",
+    "profile_scope": "PROFILE_ONLY",
+    "profile_specific_blocker": "POST_PUMP_RETRACE"
+  },
+  "purpose": "P2.2 independent evidence expansion",
+  "replay": {
+    "closed_candle_guard_sha256": "7e1f7da6e200a9a509170641e75290d6f874362533b6b016ae0ca89557e3316f",
+    "complete_horizon_required": true,
+    "explicit_observed_at_required": true,
+    "reproducer_sha256": "55d4e2348457067973cc4bc32a32bab38d730003caba72dc6735af499029c1b6",
+    "runner": "research/spot_v4_entry_plan_quality_p0_candidate_v4_manifest_runner_v2.py",
+    "runner_sha256": "9ed177ef2bcc7525ae4def713144ebea666a9632497d12b61303802df042bc53"
+  },
+  "repo_sha": "a296816dd28e08cc4dced58804d3c451d6dfa05d",
+  "schema_version": "1.0.0",
+  "selector": {
+    "baseline_decisive_required": true,
+    "crypto_only_gate": "is_excluded_spot_symbol(symbol) == false",
+    "decision_at_gte": "2026-09-18T00:00:00Z",
+    "decision_at_lt": "2026-09-19T00:00:00Z",
+    "strategy_id": "CONTINUATION_V4",
+    "strategy_version": "4.0.0-rc1-paper"
+  },
+  "window_status": "OPEN_AT_PREREGISTRATION"
+}

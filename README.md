@@ -1,3 +1,14 @@
+## 2026-09-18 — P2.2 Independent Forward Cohort Preregistration V1
+
+- No untouched pre-2026-09-02 `CONTINUATION_V4` cohort exists in the local research archive.
+- Next independent cohort is pre-registered for 2026-09-18T00:00Z .. 2026-09-19T00:00Z.
+- At preregistration time, 15 matching metadata rows existed and no outcome fields were read.
+- Earliest legal evaluation is 2026-09-20T00:00Z after the full 24h horizon.
+- Frozen profile, blocker, Candidate V4 reproducer, Manifest Runner V2 and closed-candle guard may not change.
+- No new shadow/service is created.
+- P2 remains `HOLD_SAMPLE` and P3 remains prohibited.
+- See `docs/SPOT_V4_P2_FORWARD_COHORT_PREREGISTRATION_V1.md`.
+
 ## 2026-09-18 — Replay Integrity Hardening V1
 
 - Historical replay now separates Binance request `endTime` from replay

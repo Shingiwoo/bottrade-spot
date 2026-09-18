@@ -1,3 +1,18 @@
+## 2026-09-18 — P2.2 Independent Evidence Expansion
+
+```text
+P2.1_REPLAY_INTEGRITY        = PASS
+P2.2_COHORT                  = PREREGISTERED_WAIT_HORIZON
+FORWARD_WINDOW               = 2026-09-18 .. 2026-09-19 UTC
+EVALUATION_NOT_BEFORE        = 2026-09-20T00:00:00Z
+OUTCOME_INSPECTED            = NO
+PREVIOUS_INDEPENDENT_ROUTED  = 3
+REQUIRED_ADDITIONAL_ROUTED   = 2
+
+P2_STATUS                    = HOLD_SAMPLE
+P3_IMPLEMENTATION            = HOLD
+```
+
 ## 2026-09-18 — P2.1 Replay Integrity Hardening
 
 ```text

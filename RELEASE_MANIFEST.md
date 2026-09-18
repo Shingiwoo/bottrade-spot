@@ -1,3 +1,22 @@
+## 2026-09-18 — Research manifest: P2.2 Forward Cohort Preregistration V1
+
+```text
+STATUS                         = PREREGISTERED_WAIT_HORIZON
+WINDOW_START                   = 2026-09-18T00:00:00Z
+WINDOW_END                     = 2026-09-19T00:00:00Z
+EVALUATION_NOT_BEFORE          = 2026-09-20T00:00:00Z
+METADATA_ROWS_AT_PREREG        = 15
+OUTCOME_FIELDS_READ            = NO
+PROFILE                        = CONFIRMED_HL_BOS_CONTINUATION
+PROFILE_SPECIFIC_BLOCKER       = POST_PUMP_RETRACE
+PREVIOUS_INDEPENDENT_ROUTED    = 3
+MIN_CUMULATIVE_ROUTED          = 5
+MIN_ADDITIONAL_ROUTED          = 2
+NEW_SHADOW_SERVICE             = NO
+RUNTIME_MUTATION               = NO
+P3_IMPLEMENTATION_ALLOWED      = NO
+```
+
 ## 2026-09-18 — Research manifest: Replay Integrity Hardening V1
 
 ```text
