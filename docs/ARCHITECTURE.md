@@ -799,3 +799,35 @@ The crypto-only boundary also applies to the independent READY pipeline:
 Binance/Early discovery -> Multi-Strategy candidate -> exact excluded-symbol gate -> strategy geometry/SignalStore -> lifecycle gate -> Telegram wrapper gate -> final dispatch gate.
 
 Excluded assets never obtain a new Multi-Strategy paper signal after V3. Historical excluded records remain auditable but are skipped by lifecycle settlement/retry and cannot reach Telegram transport. This is universe hygiene only; Strategy Matrix and BE ownership remain unchanged.
+
+
+## Cross-sector profile-discovery research direction — 2026-09-18
+
+All future work touching Entry Plan Quality, failure analysis, strategy/profile
+discovery, risk/SL, target behavior, Profile-Specific Exit, or the BS→BE plan
+contract must read:
+
+`docs/SPOT_V4_PROFILE_DISCOVERY_FAILURE_DECOMPOSITION_DIRECTION_V1.md`
+
+The governing rule is:
+
+```text
+BAD CASE != AUTOMATIC BLOCKER
+
+BAD / FAILURE
+→ ENTRY_GEOMETRY_DEFECT
+→ ALT_PROFILE
+→ MANAGEMENT_PROFILE
+→ PROFILE_BLOCKER
+→ UNRESOLVED
+```
+
+Outcome data may be used for historical discovery/mining, but production or
+forward-shadow profile identity must use only point-in-time causal evidence.
+Blockers discovered for one character profile must not silently become global.
+Strategy family remains distinct from character profile, entry archetype, and
+exit/management profile. Old terminal generations remain immutable; any
+requalification requires a fresh causal generation.
+
+This is a research-governance direction only and does not mutate canonical
+READY, paper/live execution, Telegram behavior, or BE authority.
