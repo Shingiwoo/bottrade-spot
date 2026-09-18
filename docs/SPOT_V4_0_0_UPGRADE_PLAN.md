@@ -1,3 +1,17 @@
+## 2026-09-18 — P2.1 Replay Integrity Hardening
+
+```text
+P2.1_REPLAY_INTEGRITY = PASS
+FULL_HORIZON_REQUIRED = YES
+CLOSED_CANDLE_GUARD   = YES
+P0_V2_SMOKE           = 102/102 PASS
+RUNTIME_MUTATION      = NO
+
+P2_STATUS             = HOLD_SAMPLE
+P3_IMPLEMENTATION     = HOLD
+NEXT_GATE             = P2.2 INDEPENDENT EVIDENCE EXPANSION
+```
+
 ## 2026-09-18 — P2 independent holdout checkpoint
 
 ```text

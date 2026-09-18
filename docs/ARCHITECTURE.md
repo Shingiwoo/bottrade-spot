@@ -1,3 +1,17 @@
+## 2026-09-18 — Replay Integrity Hardening V1
+
+- Historical replay now separates Binance request `endTime` from replay
+  `observed_at` and candle `close_time`.
+- Outcome scoring fails closed with `OUTCOME_HORIZON_INCOMPLETE` until the
+  full configured horizon has elapsed.
+- Research kline access is capped to `observed_at` and discards bars with
+  `close_time > observed_at`.
+- Candidate V4 planner logic is unchanged; Manifest Runner V2 adds only the
+  integrity guard.
+- Historical fully elapsed smoke: 102/102 integrity PASS.
+- P2 remains `HOLD_SAMPLE`; P3 remains prohibited.
+- See `docs/SPOT_V4_REPLAY_INTEGRITY_HARDENING_V1.md`.
+
 ## 2026-09-18 — P2 Independent Historical Holdout V1
 
 - Exact Candidate V4 generator provenance was recovered from SentinelX audit and verified against historical bytecode; development plan-selection parity is 99/99.

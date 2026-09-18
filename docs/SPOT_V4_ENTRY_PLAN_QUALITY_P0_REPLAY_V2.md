@@ -311,3 +311,35 @@ BE_AUTHORITY_CHANGE       = NO
 SELECTION_USES_OUTCOME    = false
 ENTRY_BACKDATING_ALLOWED  = false
 ```
+
+
+## Replay Integrity Hardening V1 — 2026-09-18
+
+P0 V2 now uses the canonical closed-candle replay guard.
+
+```text
+replay_observed_at = frozen once
+
+decision + 24h > replay_observed_at
+→ OUTCOME_HORIZON_INCOMPLETE
+→ integrity FAIL
+→ no outcome replay request
+```
+
+Every replay kline request is capped to `replay_observed_at`, and returned
+bars with `close_time > replay_observed_at` are removed.
+
+This fixes a replay-integrity issue discovered during P2 generator recovery; it
+does not alter the P0 strategy hypothesis or improve its historical acceptance
+metrics retroactively.
+
+Fully elapsed historical smoke after the repair:
+
+```text
+rows            = 102
+integrity PASS  = 102
+integrity FAIL  = 0
+snapshot        = 3a7217d51f3d25d268d8a88298027f5b789a2cb3eddd742cdd06c09b3171c7f4
+```
+
+See `docs/SPOT_V4_REPLAY_INTEGRITY_HARDENING_V1.md`.

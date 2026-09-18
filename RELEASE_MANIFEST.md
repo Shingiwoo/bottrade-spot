@@ -1,3 +1,19 @@
+## 2026-09-18 — Research manifest: Replay Integrity Hardening V1
+
+```text
+AUTHORITY                    = RESEARCH_ONLY
+CLOSED_CANDLE_GUARD          = YES
+COMPLETE_HORIZON_REQUIRED    = YES
+REQUEST_END_IS_CLOSURE_AUTH  = NO
+P0_V2_HISTORICAL_SMOKE       = 102/102_PASS
+CANDIDATE_V4_PLANNER_CHANGE  = NO
+RUNTIME_SOURCE_MUTATION      = NO
+P2_STATUS                    = HOLD_SAMPLE
+P3_IMPLEMENTATION_ALLOWED    = NO
+```
+
+No service restart or runtime deploy is required.
+
 ## 2026-09-18 — Research manifest: P2 Independent Historical Holdout V1
 
 ```text
