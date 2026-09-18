@@ -226,45 +226,64 @@ This means P2 now has at least one qualifying **research candidate**.
 
 It does **not** authorize P3 implementation yet.
 
-## 9. Independent historical holdout remains unopened
+## 9. Independent historical holdout — opened once / HOLD_SAMPLE
 
-Reserved holdout:
+The exact Candidate V4 generator was recovered from SentinelX audit and verified
+against historical bytecode before the reserved holdout was opened.
+
+Development reproduction:
+
+```text
+Candidate V4 rows              = 99
+plan / selection parity        = 99 / 99
+CONFIRMED_HL_BOS_CONTINUATION = 12
+SWEEP_CHOCH_BOS               = 20
+NO_TRADE                      = 67
+```
+
+The reserved holdout selector remained unchanged:
 
 ```text
 2026-09-02T00:00:00Z
 → 2026-09-07T00:00:00Z
 
-CONTINUATION_V4 crypto-only decisive rows = 39
-STOP_FIRST                              = 26
-TP1_FIRST                               = 13
+CONTINUATION_V4 / 4.0.0-rc1-paper
+crypto-only decisive rows = 39
+STOP_FIRST                = 26
+TP1_FIRST                 = 13
+excluded                  = 4
 ```
 
-This window was not used to create or tune the V2 refinement.
+The holdout was then run exactly once.
 
-The holdout must remain unopened until the
-`CONFIRMED_HL_BOS_CONTINUATION` generator itself is available as a
-reproducible causal implementation.
-
-The historical candidate artifact is preserved, but the exact generator that
-created Candidate V4 is not currently committed in the Git source history.
-
-Therefore:
+Frozen P2 profile result:
 
 ```text
-DO NOT approximate the generator on holdout
-DO NOT tune against the 39 holdout rows
-DO NOT claim holdout PASS
+matched profile rows          = 3
+AR   TP1_FIRST -> TP1_FIRST
+NEAR STOP_FIRST -> TP1_FIRST
+ZEC  TP1_FIRST -> TP1_FIRST
+
+successor TP1 rate            = 3 / 3 = 100%
+positive-control retention    = 2 / 2 = 100%
+POST_PUMP_RETRACE blocked     = 0
 ```
 
-Next gate:
+The pre-registered minimum routed sample is 5. Therefore:
 
 ```text
-reconstruct / freeze exact causal archetype generator
-→ hash source + policy
-→ run 39-row holdout exactly once unchanged
-→ if PASS, authorize P3 profile-specific entry research
-→ fresh/natural forward remains later confirmation
+P2_HOLDOUT_PERFORMANCE_FAIL = NO
+P2_HOLDOUT_SAMPLE_PASS      = NO
+P2_HOLDOUT_STATUS           = HOLD_SAMPLE
+P3_IMPLEMENTATION_ALLOWED   = NO
 ```
+
+The 39-row holdout must not be rerun, redefined or used for threshold tuning.
+At least two additional independent routed profile cases are required under the
+same frozen classifier.
+
+Full closeout:
+`docs/SPOT_V4_P2_INDEPENDENT_HISTORICAL_HOLDOUT_V1.md`.
 
 ## 10. Binance market-data contract
 

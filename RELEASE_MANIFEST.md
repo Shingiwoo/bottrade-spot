@@ -1,3 +1,25 @@
+## 2026-09-18 — Research manifest: P2 Independent Historical Holdout V1
+
+```text
+MODEL                       = SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2
+AUTHORITY                   = RESEARCH_ONLY
+PROFILE                     = CONFIRMED_HL_BOS_CONTINUATION
+PROFILE_SPECIFIC_BLOCKER    = POST_PUMP_RETRACE
+HOLDOUT_ROWS                = 39
+HOLDOUT_STOP_FIRST          = 26
+HOLDOUT_TP1_FIRST           = 13
+PROFILE_ROUTED              = 3
+PROFILE_SUCCESSOR_TP1       = 3/3
+POSITIVE_CONTROL_RETENTION  = 2/2
+MINIMUM_ROUTED_SAMPLE       = 5
+P2_HOLDOUT_STATUS           = HOLD_SAMPLE
+P3_IMPLEMENTATION_ALLOWED   = NO
+PRODUCTION_PROMOTION        = NO
+```
+
+Generator recovery plan-selection parity is 99/99 against the 99-row Candidate
+V4 development artifact. No active runtime owner changes.
+
 ## 2026-09-18 — Research manifest: P2 Profile Characterization V2
 
 ```text

@@ -1,0 +1,268 @@
+{
+  "crypto_only": true,
+  "excluded": [
+    {
+      "signal_id": "MSP-338f1df7b45cf81d68cd08b9",
+      "symbol": "SOXLBUSDT"
+    },
+    {
+      "signal_id": "MSP-49772c600fb73600c4f1dd00",
+      "symbol": "MSTRBUSDT"
+    },
+    {
+      "signal_id": "MSP-5fa0e79add352bd59603ab4c",
+      "symbol": "CRCLBUSDT"
+    },
+    {
+      "signal_id": "MSP-f2cb2e7135ba175c0b426990",
+      "symbol": "SNDKBUSDT"
+    }
+  ],
+  "excluded_count": 4,
+  "manifest_sha256": "e8de6268918f8d079f4bb3fd6da852943350c92e3cdde4b8f8b6fac6ebfb558c",
+  "model": "SPOT_V4_P2_HOLDOUT_MANIFEST_V1",
+  "row_count": 39,
+  "rows": [
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-06T07:44:59.999000Z",
+      "signal_id": "MSP-09bdcdd79197d8cd7d65fe28",
+      "symbol": "NEARUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-04T03:44:59.999000Z",
+      "signal_id": "MSP-0a64dd20cfebb8113a4eb3f6",
+      "symbol": "ZENUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-06T21:49:59.999000Z",
+      "signal_id": "MSP-0f49828fb26b858190accb9e",
+      "symbol": "ZECUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T19:04:59.999000Z",
+      "signal_id": "MSP-158303bd296f584034980fcb",
+      "symbol": "SUSHIUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-04T20:49:59.999000Z",
+      "signal_id": "MSP-15eda920bc2cbf874d6ba427",
+      "symbol": "DASHUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-05T05:44:59.999000Z",
+      "signal_id": "MSP-2073042f7254332b7a735dd2",
+      "symbol": "TWTUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T08:29:59.999000Z",
+      "signal_id": "MSP-251d1fabba8e82ea50c7901d",
+      "symbol": "COMPUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-04T08:49:59.999000Z",
+      "signal_id": "MSP-3ff5117f7d06a964d75df57b",
+      "symbol": "ZECUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-05T09:14:59.999000Z",
+      "signal_id": "MSP-63a4ca26d91d0f15b4bebc45",
+      "symbol": "EPICUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-06T01:49:59.999000Z",
+      "signal_id": "MSP-67eae370e4795d30b5d90a9e",
+      "symbol": "OPUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-06T10:49:59.999000Z",
+      "signal_id": "MSP-6f43463a0e9dc00d896e96fd",
+      "symbol": "ZKUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-04T16:49:59.999000Z",
+      "signal_id": "MSP-77c86bf8f9af0bcfba4e282d",
+      "symbol": "SYRUPUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T09:19:59.999000Z",
+      "signal_id": "MSP-78016344539f75970dd92433",
+      "symbol": "DIAUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-06T11:39:59.999000Z",
+      "signal_id": "MSP-8a05cef2456a9b7ae8571e99",
+      "symbol": "METUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T10:34:59.999000Z",
+      "signal_id": "MSP-8dbe0bfc38b68217ce7985ae",
+      "symbol": "ZAMAUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T17:44:59.999000Z",
+      "signal_id": "MSP-8f4e91884b223b9384d4e162",
+      "symbol": "ENAUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T10:34:59.999000Z",
+      "signal_id": "MSP-9272583cedbb3d59c9d97fcc",
+      "symbol": "SSVUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-03T10:44:59.999000Z",
+      "signal_id": "MSP-a1dc1faa2022ce65a8499e4a",
+      "symbol": "SPKUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T09:14:59.999000Z",
+      "signal_id": "MSP-a3a58c89a89810a1e2f7377d",
+      "symbol": "SOMIUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T08:09:59.999000Z",
+      "signal_id": "MSP-a68506ba57fb4c1de3ce0858",
+      "symbol": "CHIPUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T19:29:59.999000Z",
+      "signal_id": "MSP-aad9fa1bc807b176ce73a3f6",
+      "symbol": "VELODROMEUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-02T04:04:59.999000Z",
+      "signal_id": "MSP-ac34191a6225552c2ec30bad",
+      "symbol": "UNIUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-05T06:04:59.999000Z",
+      "signal_id": "MSP-af95715246c87092d40e53c8",
+      "symbol": "EPICUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T18:14:59.999000Z",
+      "signal_id": "MSP-b13fdb5da8159b39e43a50bb",
+      "symbol": "ADAUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-02T13:44:59.999000Z",
+      "signal_id": "MSP-cc3d99b49d174d9962554377",
+      "symbol": "SYRUPUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-02T17:29:59.999000Z",
+      "signal_id": "MSP-ccbeba90ff349810630718db",
+      "symbol": "KITEUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T02:54:59.999000Z",
+      "signal_id": "MSP-cccf9d316810c35ffa6ff028",
+      "symbol": "ARBUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-02T15:49:59.999000Z",
+      "signal_id": "MSP-d1efc01b39a7a8d95db64121",
+      "symbol": "PYTHUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-06T05:14:59.999000Z",
+      "signal_id": "MSP-d30122f5efbf33042242554a",
+      "symbol": "EPICUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T11:19:59.999000Z",
+      "signal_id": "MSP-d3bcd04e6c08f9858454e17b",
+      "symbol": "1000CATUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-02T15:29:59.999000Z",
+      "signal_id": "MSP-dd111356f7004d31457148f5",
+      "symbol": "MUBARAKUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T22:19:59.999000Z",
+      "signal_id": "MSP-e1bd1059c34b22ff3a56c499",
+      "symbol": "STRKUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-04T17:59:59.999000Z",
+      "signal_id": "MSP-e23381d0370431b2f40ff9a3",
+      "symbol": "FORMUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-05T22:24:59.999000Z",
+      "signal_id": "MSP-e285ec82793b9a03f5013902",
+      "symbol": "OPUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-06T09:49:59.999000Z",
+      "signal_id": "MSP-e2d6ab317c512bbbbd323186",
+      "symbol": "NEARUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-05T14:24:59.999000Z",
+      "signal_id": "MSP-e77fab1ed3681c32cf79578d",
+      "symbol": "ARUSDT"
+    },
+    {
+      "baseline_outcome": "TP1_FIRST",
+      "decision_at": "2026-09-03T14:59:59.999000Z",
+      "signal_id": "MSP-e787aeca87dd4180eeb0b31b",
+      "symbol": "NIGHTUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-03T20:54:59.999000Z",
+      "signal_id": "MSP-f5a71a189a2844553701e54d",
+      "symbol": "ARUSDT"
+    },
+    {
+      "baseline_outcome": "STOP_FIRST",
+      "decision_at": "2026-09-05T04:14:59.999000Z",
+      "signal_id": "MSP-f889b38e72802792fb22e580",
+      "symbol": "BROCCOLI714USDT"
+    }
+  ],
+  "selector_provenance": "SENTINELX_AUDIT_LINE_5088",
+  "stop_first_count": 26,
+  "strategy_id": "CONTINUATION_V4",
+  "strategy_version": "4.0.0-rc1-paper",
+  "tp1_first_count": 13,
+  "window_end": "2026-09-07T00:00:00Z",
+  "window_start": "2026-09-02T00:00:00Z"
+}
