@@ -608,3 +608,8 @@ P2_POINT_IN_TIME_PROFILE_CHARACTERIZATION
 P2 must not promote historical outcome labels directly. It must determine whether
 candidate profile classes can be recognized from point-in-time causal features
 before outcome.
+
+## P2 implementation status — 2026-09-18
+
+P2 is complete as `SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1`.
+No characterized profile meets all P3 acceptance requirements. P3 canonical/profile-entry implementation remains HOLD; additional causal replay/evidence is required rather than threshold relaxation.

@@ -1,3 +1,7 @@
+## 2026-09-18 — Point-in-Time Profile Characterization V1
+
+P2 is complete and HOLDs P3: no causal profile currently meets both successor-performance and positive-control-retention acceptance. See `docs/SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1.md`.
+
 ## 2026-09-18 — Failure Decomposition + Profile Discovery V1
 
 P1 profile research is now reproducible from the current-contract historical cohort. It classifies failures into entry-geometry, alternate-profile, and unresolved research buckets without promoting any blocker or production rule. Outcome-derived labels remain research-only; P2 must reconstruct any candidate profile from point-in-time causal features before forward use. See `docs/SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1.md`.

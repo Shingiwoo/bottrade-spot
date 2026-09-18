@@ -1,3 +1,13 @@
+## 2026-09-18 — Research manifest: Point-in-Time Profile Characterization V1
+
+```text
+MODEL               = SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1
+AUTHORITY           = RESEARCH_ONLY
+P3_CANDIDATE_COUNT  = 0
+P3_IMPLEMENTATION   = HOLD
+PRODUCTION_PROMOTION= NO
+```
+
 ## 2026-09-18 — Research manifest: Failure Decomposition + Profile Discovery V1
 
 ```text

@@ -1,3 +1,10 @@
+## 2026-09-18 — Point-in-Time Profile Characterization V1
+
+- P2 evaluates P1 hypotheses using causal event sequences and positive-control retention.
+- No profile currently qualifies for P3 profile-specific entry implementation.
+- P3 remains HOLD; no canonical entry ownership changes.
+- See `docs/SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1.md`.
+
 ## 2026-09-18 — Failure Decomposition + Profile Discovery V1
 
 - P1 implements the cross-sector profile-discovery direction as research-only evidence.
