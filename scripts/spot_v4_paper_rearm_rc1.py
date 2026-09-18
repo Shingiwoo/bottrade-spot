@@ -28,6 +28,11 @@ from pathlib import Path
 import sys
 from typing import Any, Mapping
 
+_SCRIPT_ROOT = Path(__file__).resolve().parents[1]
+if str(_SCRIPT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_ROOT))
+from screener_v33.config import is_excluded_spot_symbol
+
 MODEL = "SPOT_V4_RC1_PAPER_REARM_OWNER_V1"
 VERSION = "4.0.0-rc1-paper"
 SCHEMA_VERSION = "1.0.0"
@@ -548,6 +553,9 @@ def build_rc1_universe(live: Any):
         cutoff = now - timedelta(hours=max(1.0, float(active_hours)))
         rows: list[dict[str, Any]] = []
         for symbol, raw in observations.items():
+            symbol_text = str(symbol or "").upper()
+            if is_excluded_spot_symbol(symbol_text):
+                continue
             if not isinstance(raw, Mapping):
                 continue
             observation = dict(raw)
@@ -561,7 +569,7 @@ def build_rc1_universe(live: Any):
             peak_move = live.fnum(observation.get("max_forward_return_pct")) or 0.0
             watch_rank = 2 if observation.get("first_armed_at") else 1 if observation.get("first_watch_at") else 0
             rows.append({
-                "symbol": str(symbol).upper(),
+                "symbol": symbol_text,
                 "observation": observation,
                 "scan_anchor_at": live.discovery_anchor(observation, cutover),
                 "priority": (
