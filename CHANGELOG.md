@@ -1,3 +1,12 @@
+## 2026-09-18 — P2 Independent Historical Holdout V1
+
+- Exact Candidate V4 generator provenance was recovered from SentinelX audit and verified against historical bytecode; development plan-selection parity is 99/99.
+- Reserved 2026-09-02..06 holdout was opened once with frozen membership: 39 decisive rows (26 STOP_FIRST, 13 TP1_FIRST; 4 canonical exclusions).
+- Frozen `CONFIRMED_HL_BOS_CONTINUATION` profile routed 3 rows: AR, NEAR and ZEC; all 3 were TP1_FIRST and both positive controls were retained.
+- Pre-registered minimum routed sample is 5, so the result is `HOLD_SAMPLE`, not promotion.
+- P3 implementation and production promotion remain prohibited. No strategy/READY/Telegram/paper/live/BE authority mutation.
+- See `docs/SPOT_V4_P2_INDEPENDENT_HISTORICAL_HOLDOUT_V1.md`.
+
 ## 2026-09-18 — P2 Profile Characterization V2
 
 - Refines `CONFIRMED_HL_BOS_CONTINUATION` with causal, profile-specific

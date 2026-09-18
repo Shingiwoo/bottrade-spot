@@ -1,3 +1,24 @@
+## 2026-09-18 — P2 independent holdout checkpoint
+
+```text
+P2_GENERATOR_RECOVERY          = PASS
+DEVELOPMENT_PLAN_PARITY        = 99/99
+RESERVED_HOLDOUT               = OPENED_ONCE
+HOLDOUT_ROWS                   = 39
+PROFILE_ROUTED                 = 3
+PROFILE_SUCCESSOR_TP1          = 3/3
+POSITIVE_CONTROL_RETENTION     = 2/2
+MINIMUM_ROUTED_SAMPLE          = 5
+P2_HOLDOUT_STATUS              = HOLD_SAMPLE
+P3_IMPLEMENTATION              = HOLD
+PRODUCTION_PROMOTION           = NO
+NEXT_GATE                      = +2 INDEPENDENT ROUTED PROFILE CASES
+```
+
+Do not rerun/redefine the 39-row holdout or lower the frozen N=5 minimum. The
+next evidence source must be pre-registered before its profile outcomes are
+inspected.
+
 ## 2026-09-18 — P2 V2 checkpoint
 
 ```text
