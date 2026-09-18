@@ -279,6 +279,40 @@ Thresholds/policies used in a test must be frozen in this manifest. A replay is 
 
 ---
 
+## 6.1 Observation-time and closed-candle integrity
+
+Every replay that scores future outcome must freeze an explicit
+`replay_observed_at` before market outcome is evaluated.
+
+The mandatory invariant is:
+
+```text
+decision_at + configured_outcome_horizon <= replay_observed_at
+```
+
+If false:
+
+```text
+OUTCOME_HORIZON_INCOMPLETE
+→ FAIL CLOSED
+```
+
+A historical request's `endTime` is only a request boundary. It must never be
+used as evidence that a returned candle was closed at replay observation time.
+
+For every replay kline used in causal selection or outcome scoring:
+
+```text
+effective_request_end = min(requested_end, replay_observed_at)
+
+eligible candle:
+close_time <= replay_observed_at
+```
+
+For deterministic historical evidence, persist `replay_observed_at` in the
+manifest/result alongside the data-source and source hashes.
+
+
 ## 7. Historical Spot universe and eligibility
 
 ### 7.1 No current-universe backfill

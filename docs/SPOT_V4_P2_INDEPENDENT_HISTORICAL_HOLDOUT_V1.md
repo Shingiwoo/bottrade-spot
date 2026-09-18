@@ -357,3 +357,19 @@ P3_IMPLEMENTATION_ALLOWED    = NO
 PRODUCTION_PROMOTION         = NO
 SERVICE_RESTART              = NO
 ```
+
+
+## Replay integrity follow-up — 2026-09-18
+
+The open-candle scoring defect disclosed by this holdout is closed for new
+research replays by `SPOT_V4_REPLAY_INTEGRITY_HARDENING_V1`.
+
+The original Candidate V4 / holdout artifacts are not rewritten. Their frozen
+hashes and disclosed 99/99 plan-selection versus 97/99 outcome-score parity
+remain historical evidence.
+
+Future independent cohorts must use an explicit `replay_observed_at`, require
+the full outcome horizon to have elapsed, and restrict candles to
+`close_time <= replay_observed_at`.
+
+P2 remains `HOLD_SAMPLE`.

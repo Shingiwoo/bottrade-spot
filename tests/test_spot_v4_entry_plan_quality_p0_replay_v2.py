@@ -101,3 +101,46 @@ def test_safety_contract_has_no_execution_authority():
     assert MOD.SAFETY["live_order_change"] is False
     assert MOD.SAFETY["selection_uses_outcome"] is False
     assert MOD.SAFETY["entry_backdating_allowed"] is False
+
+
+def test_evaluate_signal_fails_closed_before_outcome_horizon_elapsed():
+    signal = {
+        "signal_id": "MSP-TEST-INCOMPLETE-HORIZON",
+        "symbol": "TESTUSDT",
+        "decision_at": "2026-09-18T00:00:00Z",
+        "targets": [{"level": 1, "price": 11.0}],
+    }
+
+    class NoMarketDataExpected:
+        def get_klines_between(self, *args, **kwargs):
+            raise AssertionError("market data must not be requested for incomplete horizon")
+
+    row = MOD.evaluate_signal(
+        signal,
+        NoMarketDataExpected(),
+        observed_at=MOD._ts("2026-09-18T23:59:59Z"),
+    )
+    assert row["integrity"] == "FAIL"
+    assert row["errors"] == ["OUTCOME_HORIZON_INCOMPLETE"]
+    assert row["closed_candle_guard"] is True
+
+
+def test_evaluate_signal_horizon_boundary_is_allowed():
+    signal = {
+        "signal_id": "MSP-TEST-COMPLETE-HORIZON",
+        "symbol": "TESTUSDT",
+        "decision_at": "2026-09-18T00:00:00Z",
+        "targets": [{"level": 1, "price": 11.0}],
+    }
+
+    class EmptyMarketData:
+        def get_klines_between(self, *args, **kwargs):
+            return pd.DataFrame()
+
+    row = MOD.evaluate_signal(
+        signal,
+        EmptyMarketData(),
+        observed_at=MOD._ts("2026-09-19T00:00:00Z"),
+    )
+    assert row["integrity"] == "FAIL"
+    assert row["errors"] == ["KLINE_5M_FRAME_EMPTY"]

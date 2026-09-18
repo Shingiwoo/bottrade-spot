@@ -42,6 +42,17 @@ from screener_v33 import smc
 from screener_v33.client import BinancePublicClient
 from screener_v33.config import is_excluded_spot_symbol
 
+_RESEARCH_DIR = Path(__file__).resolve().parent
+if str(_RESEARCH_DIR) not in sys.path:
+    sys.path.insert(0, str(_RESEARCH_DIR))
+
+from spot_v4_replay_integrity_guard_v1 import (
+    ClosedCandleClient,
+    ReplayHorizonIncomplete,
+    fixed_observation_now,
+    require_complete_horizon,
+)
+
 MODEL = "SPOT_V4_ENTRY_PLAN_QUALITY_P0_REPLAY_V2"
 SCHEMA_VERSION = "2.0.0"
 AUTHORITY = "RESEARCH_REPLAY_ONLY"
@@ -364,7 +375,12 @@ def _score_1m(
     }
 
 
-def evaluate_signal(signal: Mapping[str, Any], client: BinancePublicClient) -> dict[str, Any]:
+def evaluate_signal(
+    signal: Mapping[str, Any],
+    client: BinancePublicClient,
+    *,
+    observed_at: datetime | None = None,
+) -> dict[str, Any]:
     symbol = str(signal.get("symbol") or "").upper()
     decision = _ts(signal.get("decision_at"))
     target = _tp1(signal)
@@ -376,7 +392,26 @@ def evaluate_signal(signal: Mapping[str, Any], client: BinancePublicClient) -> d
             "errors": ["BASELINE_SOURCE_FIELDS_MISSING"],
         }
 
-    horizon_end = decision + timedelta(hours=float(POLICY["outcome_horizon_hours"]))
+    observation = observed_at or fixed_observation_now()
+    try:
+        horizon_end_ts = require_complete_horizon(
+            decision_at=decision,
+            horizon_hours=float(POLICY["outcome_horizon_hours"]),
+            observed_at=observation,
+        )
+    except ReplayHorizonIncomplete as exc:
+        return {
+            "symbol": symbol,
+            "signal_id": signal.get("signal_id"),
+            "integrity": "FAIL",
+            "errors": ["OUTCOME_HORIZON_INCOMPLETE"],
+            "integrity_detail": str(exc),
+            "replay_observed_at": _iso(observation),
+            "closed_candle_guard": True,
+        }
+
+    horizon_end = horizon_end_ts.to_pydatetime()
+    client = ClosedCandleClient(client, observation)
     frame5 = _prepare(
         client.get_klines_between(
             symbol,
@@ -477,6 +512,9 @@ def evaluate_signal(signal: Mapping[str, Any], client: BinancePublicClient) -> d
         "signal_id": signal.get("signal_id"),
         "strategy_id": signal.get("strategy_id"),
         "decision_at": _iso(decision),
+        "replay_observed_at": _iso(observation),
+        "outcome_horizon_end": _iso(horizon_end),
+        "closed_candle_guard": True,
         "baseline_outcome": baseline,
         "baseline_entry_price": _float(signal.get("fill_price") or signal.get("entry_reference")),
         "baseline_execution_invalid": _float(signal.get("invalid_below")),
@@ -507,8 +545,10 @@ def run(
     start_at: datetime,
     end_at: datetime,
     client: BinancePublicClient | None = None,
+    observed_at: datetime | None = None,
 ) -> dict[str, Any]:
     client = client or BinancePublicClient()
+    observation = observed_at or fixed_observation_now()
     rows: list[dict[str, Any]] = []
     excluded: list[str] = []
     incomplete = 0
@@ -529,7 +569,7 @@ def run(
             excluded.append(symbol)
             continue
         try:
-            row = evaluate_signal(signal, client)
+            row = evaluate_signal(signal, client, observed_at=observation)
         except Exception as exc:
             row = {
                 "symbol": symbol,
@@ -574,6 +614,9 @@ def run(
         "schema_version": SCHEMA_VERSION,
         "authority": AUTHORITY,
         "observed_at": _iso(datetime.now(UTC)),
+        "replay_observed_at": _iso(observation),
+        "closed_candle_guard": True,
+        "complete_horizon_required": True,
         "cohort_start_at": _iso(start_at),
         "cohort_end_at": _iso(end_at),
         "policy": dict(POLICY),
@@ -620,10 +663,16 @@ def main() -> int:
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--start-at", default="2026-09-07T00:00:00Z")
     parser.add_argument("--end-at", default="2026-09-18T00:00:00Z")
+    parser.add_argument(
+        "--observed-at",
+        default=None,
+        help="UTC replay observation cutoff. Defaults to one fixed current UTC timestamp.",
+    )
     args = parser.parse_args()
 
     start = _ts(args.start_at)
     end = _ts(args.end_at)
+    observation = _ts(args.observed_at) if args.observed_at else fixed_observation_now()
     if start is None or end is None or end <= start:
         raise SystemExit("invalid replay window")
 
@@ -632,6 +681,7 @@ def main() -> int:
         output_root=args.output_root,
         start_at=start,
         end_at=end,
+        observed_at=observation,
     )
     print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2, sort_keys=True))
     return 0
