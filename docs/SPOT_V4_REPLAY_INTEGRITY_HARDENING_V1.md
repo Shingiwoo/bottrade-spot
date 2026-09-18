@@ -261,3 +261,13 @@ BE_AUTHORITY_CHANGE      = NO
 SERVICE_RESTART          = NO
 RUNTIME_DEPLOY           = NO
 ```
+
+
+## P2.2 use of the integrity guard
+
+The first post-hardening independent evidence cohort is pre-registered for
+18 September UTC. It must use Manifest Runner V2 and an explicit observation
+cutoff no earlier than 2026-09-20T00:00:00Z.
+
+This is the first cohort for which the full-horizon / closed-candle contract is
+mandatory from preregistration onward.

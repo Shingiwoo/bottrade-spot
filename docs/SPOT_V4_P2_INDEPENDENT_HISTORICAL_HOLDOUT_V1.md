@@ -373,3 +373,25 @@ the full outcome horizon to have elapsed, and restrict candles to
 `close_time <= replay_observed_at`.
 
 P2 remains `HOLD_SAMPLE`.
+
+
+## P2.2 next independent cohort — pre-registered 2026-09-18
+
+No additional untouched historical `CONTINUATION_V4` cohort exists before the
+already-consumed 2 September holdout.
+
+The next evidence cohort is therefore pre-registered without inspecting
+outcome:
+
+```text
+2026-09-18T00:00:00Z
+→ 2026-09-19T00:00:00Z
+
+earliest evaluation:
+2026-09-20T00:00:00Z
+```
+
+The exact P2 profile and replay stack are frozen. A finalizer fails closed
+before the evaluation gate and cannot open signal outcome fields early.
+
+See `docs/SPOT_V4_P2_FORWARD_COHORT_PREREGISTRATION_V1.md`.
