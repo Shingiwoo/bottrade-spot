@@ -573,3 +573,38 @@ Then verify current Git main and active runtime before making code changes.
 Do not reopen already-closed infrastructure repairs unless new evidence requires
 it. Do not promote a profile, blocker, entry rule, or exit policy solely from
 historical outcome clustering.
+
+
+## P1 implementation status — 2026-09-18
+
+Plan 1 has been implemented and replayed as:
+
+`docs/SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1.md`
+
+and:
+
+`research/spot_v4_failure_decomposition_profile_discovery_v1.py`
+
+Current-contract result:
+
+```text
+78 rows
+20 GOOD
+11 ENTRY_GEOMETRY_DEFECT
+12 ALT_PROFILE
+35 UNRESOLVED
+0 PROFILE_BLOCKER promoted
+9 secondary MANAGEMENT_PROFILE candidates
+```
+
+P1 is complete and remains research-only.
+
+The next authorized research step is:
+
+```text
+P2_POINT_IN_TIME_PROFILE_CHARACTERIZATION
+```
+
+P2 must not promote historical outcome labels directly. It must determine whether
+candidate profile classes can be recognized from point-in-time causal features
+before outcome.

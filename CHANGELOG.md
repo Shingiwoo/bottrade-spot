@@ -1,3 +1,11 @@
+## 2026-09-18 — Failure Decomposition + Profile Discovery V1
+
+- Adds research-only P1 failure decomposition over the current-contract Spot V4 cohort: 57 `CONTINUATION_V4` + 21 current `MACRO_SCALP_V1` V2 rows.
+- Result: 20 `GOOD`, 11 `ENTRY_GEOMETRY_DEFECT`, 12 `ALT_PROFILE`, 35 `UNRESOLVED`, 0 promoted `PROFILE_BLOCKER`; 9 GOOD rows carry secondary management-profile hypotheses.
+- Historical outcome is used only to discover research classes; forward/production profile identity remains point-in-time causal only.
+- Compressed-stop evidence is explicitly non-blocking by itself. No strategy, READY, Telegram, paper/live execution, or BE authority mutation.
+- See `docs/SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1.md`.
+
 ## 2026-09-18 — Crypto-Only Scheduler / Fair Admission Boundary V1
 
 - Adds canonical exact-membership crypto-only filtering to the active RC1 scheduler candidate pool **before ranking/max-60 selection** and to Fair Admission Shadow **before current/fair selection**.

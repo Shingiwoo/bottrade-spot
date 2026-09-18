@@ -1,3 +1,20 @@
+## 2026-09-18 — Research manifest: Failure Decomposition + Profile Discovery V1
+
+```text
+MODEL                  = SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1
+AUTHORITY              = RESEARCH_ONLY
+CURRENT_CONTRACT_ROWS  = 78
+GOOD                   = 20
+ENTRY_GEOMETRY_DEFECT  = 11
+ALT_PROFILE            = 12
+PROFILE_BLOCKER        = 0
+UNRESOLVED             = 35
+PRODUCTION_PROMOTION   = NO
+NEXT_PLAN              = P2_POINT_IN_TIME_PROFILE_CHARACTERIZATION
+```
+
+No active runtime owner changes in this research release.
+
 ## 2026-09-18 — Crypto-Only Scheduler / Fair Admission Boundary V1
 
 - Adds canonical exact-membership crypto-only filtering to the active RC1 scheduler candidate pool **before ranking/max-60 selection** and to Fair Admission Shadow **before current/fair selection**.
