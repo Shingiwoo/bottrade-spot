@@ -1237,3 +1237,46 @@ The mandatory structure audit identified the minimal-change successor path: do n
 Natural pre-deploy evidence shows two pure-crypto `FAST_MOMENTUM` cases (`AUDIOUSDT`, `SYNUSDT`) where the baseline planner says `CURRENT_PRICE`, while causal closed-candle reconstruction shows BOS-level retest before the already-existing 5M BOS trigger. Both remain blocked by `INSIDE_ACTIVE_RESISTANCE`; no historical retest fill is created.
 
 `ENTRY_PLAN_QUALITY_AUDIT_V1` therefore starts as observability only, with an immutable forward watermark. It must accumulate independent forward evidence before any successor entry archetype becomes policy. P14 Profile-Specific Exit remains downstream and non-canonical.
+
+
+---
+
+## Cross-sector failure decomposition and profile discovery direction — 2026-09-18
+
+The next phase of entry/exit research must follow
+`SPOT_V4_PROFILE_DISCOVERY_FAILURE_DECOMPOSITION_DIRECTION_V1.md`.
+
+In particular, historical failures must not be converted directly into filters
+or blockers. The required research decomposition is:
+
+```text
+GOOD
+BAD / FAILURE
+  ├─ ENTRY_GEOMETRY_DEFECT
+  ├─ ALT_PROFILE
+  ├─ MANAGEMENT_PROFILE
+  ├─ PROFILE_BLOCKER
+  └─ UNRESOLVED
+```
+
+This extends the existing rule
+`STRATEGY != MODE != ENTRY ARCHETYPE != EXIT PROFILE` into:
+
+```text
+MODE
+→ STRATEGY FAMILY
+→ CHARACTER PROFILE
+→ ENTRY PROFILE
+→ RISK / INVALIDATION PROFILE
+→ TARGET PROFILE
+→ EXIT / MANAGEMENT PROFILE
+```
+
+Outcome/MFE/MAE may be used to discover candidate profiles historically, but
+the classifier used in forward shadow or production must be causal and
+point-in-time. Do not optimize toward win rate by simply discarding losing
+cases. Preserve unresolved cases until sufficient evidence exists.
+
+Current Entry Plan Quality V3 work must therefore be treated as input to
+profile discovery, not permission to promote one universal continuation
+filter.

@@ -176,3 +176,27 @@ PRODUCTION_GATE_CHANGE=NO
 ## Promotion boundary
 
 This branch does not prepare RC2 PAPER cutover. A successor policy still requires a separately specified point-in-time rule, winner-preservation replay, repair/partial/direction-failure validation, forward shadow evidence, and a new reviewed paper version before any strategy change.
+
+
+## Cross-sector interpretation update — 2026-09-18
+
+This taxonomy remains valid as descriptive historical evidence, but future
+research must interpret its failure labels through
+`SPOT_V4_PROFILE_DISCOVERY_FAILURE_DECOMPOSITION_DIRECTION_V1.md`.
+
+A failure row is not automatically a blocker. It must first be evaluated as one
+of:
+
+```text
+ENTRY_GEOMETRY_DEFECT
+ALT_PROFILE
+MANAGEMENT_PROFILE
+PROFILE_BLOCKER
+UNRESOLVED
+```
+
+The taxonomy may use outcomes to mine hypotheses. Any profile/blocker promoted
+to forward shadow or production must be reconstructed from point-in-time causal
+features and must preserve positive controls. A profile-specific blocker must
+not become global unless it is a true cross-profile integrity/safety
+invariant.
