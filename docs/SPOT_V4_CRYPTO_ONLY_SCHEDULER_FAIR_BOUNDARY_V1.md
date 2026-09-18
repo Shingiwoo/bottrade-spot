@@ -101,3 +101,59 @@ READY / LIVE / BE mutation         = NO
 ```
 
 Fair Admission itself remains research-only. This repair does not promote the fairness scheduler.
+
+
+## Post-merge controlled deployment and natural acceptance — 2026-09-18
+
+Source PR `#122` was merged into `main` as:
+
+```text
+7af09c96b7a26eb29ba86b2ee05b83660c7e8799
+```
+
+The RC1 runtime owner was cut over from exact merged-main bytes without service/VPS restart.
+
+```text
+forward watermark = 2026-09-18T00:51:22Z
+runtime owner sha256 =
+7492b9db4a9409890218434bcbb10dec3fb980a39f6a4cea8ec0ec02fc948ee0
+
+merged-main owner sha256 =
+7492b9db4a9409890218434bcbb10dec3fb980a39f6a4cea8ec0ec02fc948ee0
+
+hash parity = PASS
+```
+
+Natural post-watermark cycles were then observed, rather than forcing a synthetic
+scheduler write:
+
+```text
+scheduler observed_at = 2026-09-18T01:40:11.795505Z
+scheduler eligible    = 325
+scheduler selected    = 60
+scheduler excluded    = 0
+
+fair observed_at       = 2026-09-18T01:45:01.634211Z
+fair eligible pool     = 325
+fair current selected  = 60
+fair fair selected     = 60
+current excluded       = 0
+fair-selected excluded = 0
+```
+
+Final B4 verdict:
+
+```text
+SOURCE REGRESSION      = PASS (37/37)
+MERGED MAIN            = PASS
+RUNTIME HASH PARITY    = PASS
+POST-WATERMARK NATURAL = PASS
+EXCLUDED ACTIVE        = 0
+STRATEGY CHANGE        = NO
+READY CHANGE           = NO
+LIVE ORDER CHANGE      = NO
+BE AUTHORITY CHANGE    = NO
+```
+
+Historical excluded tracker/journal rows remain retained as incident evidence.
+Only new active admission is filtered.
