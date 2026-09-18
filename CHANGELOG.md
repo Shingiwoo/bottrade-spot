@@ -1,3 +1,11 @@
+## 2026-09-18 — Point-in-Time Profile Characterization V1
+
+- Completes P2 profile characterization over P1 hypotheses using causal event sequences only for profile recognition.
+- No profile passes all P3 entry-implementation gates: minimum sample 5, successor TP1 >=80%, positive-control retention >=80%.
+- Strongest candidate CONFIRMED_HL_BOS_CONTINUATION reaches 85.71% successor TP1 but only 66.67% positive-control retention; P3 remains HOLD.
+- No Strategy Matrix, READY, Telegram, paper/live execution, or BE authority change.
+- See `docs/SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1.md`.
+
 ## 2026-09-18 — Failure Decomposition + Profile Discovery V1
 
 - Adds research-only P1 failure decomposition over the current-contract Spot V4 cohort: 57 `CONTINUATION_V4` + 21 current `MACRO_SCALP_V1` V2 rows.

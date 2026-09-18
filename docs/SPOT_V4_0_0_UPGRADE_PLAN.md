@@ -1,3 +1,14 @@
+## 2026-09-18 — P2 profile characterization checkpoint
+
+```text
+P2_POINT_IN_TIME_PROFILE_CHARACTERIZATION = COMPLETE
+P3_CANDIDATE_COUNT                        = 0
+P3_PROFILE_ENTRY_IMPLEMENTATION            = HOLD
+PRODUCTION_PROMOTION                       = NO
+```
+
+Additional causal replay/evidence is required before P3.
+
 ## 2026-09-18 — P1 profile discovery checkpoint
 
 ```text
