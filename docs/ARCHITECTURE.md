@@ -1,3 +1,17 @@
+## 2026-09-18 — P2 Profile Characterization V2
+
+- First P2 development research candidate is available:
+  `CONFIRMED_HL_BOS_CONTINUATION` with profile-specific
+  `POST_PUMP_RETRACE` exclusion.
+- Development: 6/6 successor TP1, 2/2 positive controls retained, 4/4
+  entry-geometry defects repaired.
+- `POST_PUMP_RETRACE` is NOT a global blocker.
+- 5M/15M 5/5 ZigZag-style structure remains context only; HH/HL engine is not
+  replaced.
+- P3 canonical/profile entry implementation remains HOLD until exact generator
+  provenance is reproducible and independent historical holdout passes.
+- See `docs/SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
+
 ## 2026-09-18 — Point-in-Time Profile Characterization V1
 
 - P2 evaluates P1 hypotheses using causal event sequences and positive-control retention.

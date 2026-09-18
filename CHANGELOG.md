@@ -1,3 +1,15 @@
+## 2026-09-18 — P2 Profile Characterization V2
+
+- Refines `CONFIRMED_HL_BOS_CONTINUATION` with causal, profile-specific
+  `POST_PUMP_RETRACE` exclusion.
+- Current-contract development result: 6/6 successor TP1, 2/2 positive controls
+  retained, 4/4 P1 entry-geometry defects repaired.
+- No global blocker, Strategy Matrix, READY, Telegram, paper/live execution, or
+  BE authority change.
+- P3 implementation remains HOLD pending reproducible archetype generator and
+  independent historical holdout.
+- See `docs/SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
+
 ## 2026-09-18 — Point-in-Time Profile Characterization V1
 
 - Completes P2 profile characterization over P1 hypotheses using causal event sequences only for profile recognition.

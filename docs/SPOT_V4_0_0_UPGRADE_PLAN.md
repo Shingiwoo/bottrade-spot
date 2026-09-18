@@ -1,3 +1,19 @@
+## 2026-09-18 — P2 V2 checkpoint
+
+```text
+P2_PROFILE_CHARACTERIZATION_V2 = DEVELOPMENT PASS
+P2_RESEARCH_CANDIDATE          = CONFIRMED_HL_BOS_CONTINUATION
+PROFILE_SPECIFIC_BLOCKER       = POST_PUMP_RETRACE
+GLOBAL_BLOCKER                 = NO
+P3_IMPLEMENTATION              = HOLD
+NEXT_GATE                      = REPRODUCIBLE_GENERATOR + INDEPENDENT_HOLDOUT
+PRODUCTION_PROMOTION           = NO
+```
+
+Reserved holdout remains the untouched 2026-09-02..06 current-contract
+CONTINUATION_V4 cohort (39 decisive crypto-only rows). It must not be opened
+using an approximate archetype generator.
+
 ## 2026-09-18 — P2 profile characterization checkpoint
 
 ```text

@@ -613,3 +613,35 @@ before outcome.
 
 P2 is complete as `SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1`.
 No characterized profile meets all P3 acceptance requirements. P3 canonical/profile-entry implementation remains HOLD; additional causal replay/evidence is required rather than threshold relaxation.
+
+
+## P2 V2 research candidate — 2026-09-18
+
+Failure decomposition has produced the first P2 research candidate that clears
+the development characterization gate.
+
+```text
+PROFILE = CONFIRMED_HL_BOS_CONTINUATION
+
+profile-specific blocker:
+POST_PUMP_RETRACE
+
+scope:
+CONFIRMED_HL_BOS_CONTINUATION_ONLY
+```
+
+The blocker is not global. The refined current-contract development cohort is
+6/6 TP1_FIRST, retains 2/2 positive controls, and repairs 4/4 P1
+ENTRY_GEOMETRY_DEFECT rows.
+
+This is evidence for the project rule:
+
+```text
+BAD CASE
+→ characterize
+→ profile-specific blocker when causally justified
+!= global discard
+```
+
+P3 remains implementation-HOLD until independent historical holdout validation.
+See `SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
