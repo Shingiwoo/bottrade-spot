@@ -1280,3 +1280,26 @@ cases. Preserve unresolved cases until sufficient evidence exists.
 Current Entry Plan Quality V3 work must therefore be treated as input to
 profile discovery, not permission to promote one universal continuation
 filter.
+
+
+## P2 Profile Characterization V2 checkpoint — 2026-09-18
+
+`CONFIRMED_HL_BOS_CONTINUATION` now has a causal development refinement:
+
+```text
+confirmed HL/BOS continuation
++ not POST_PUMP_RETRACE
+```
+
+The `POST_PUMP_RETRACE` condition is profile-specific and research-only.
+Development evidence is 6/6 successor TP1, 2/2 positive-control retention, and
+4/4 repaired P1 entry-geometry defects.
+
+Broader experiments were negative: generic fresh generation, generic HL→BOS,
+5/5 ZigZag/slow-pivot context, generation volume/EMA features, macro regime,
+and coin-vs-BTC relative strength were not sufficient standalone
+discriminators. Do not promote them as universal entry gates.
+
+P3 entry implementation remains HOLD pending reproducible generator provenance
+and independent historical holdout. See
+`SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.

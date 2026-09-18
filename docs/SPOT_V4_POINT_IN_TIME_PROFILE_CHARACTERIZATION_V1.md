@@ -89,3 +89,41 @@ PAPER/LIVE MUTATION      = NO
 BE_AUTHORITY_CHANGE      = NO
 OUTCOME_FORWARD_FEATURE  = NO
 ```
+
+
+## P2 V2 causal refinement — 2026-09-18
+
+Follow-up research is documented in
+`SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
+
+The strongest V1 candidate,
+`CONFIRMED_HL_BOS_CONTINUATION`, is refined with a profile-specific causal
+blocker:
+
+```text
+POST_PUMP_RETRACE
+```
+
+for this archetype only.
+
+Current-contract development result:
+
+```text
+archetype rows                  = 7
+profile-specific blocked        = 1 (DGB)
+routed                          = 6
+successor TP1_FIRST             = 6/6 = 100%
+positive controls retained      = 2/2 = 100%
+ENTRY_GEOMETRY_DEFECT repaired  = 4/4 = 100%
+```
+
+Therefore P2 now has a research candidate:
+
+```text
+P2_PROFILE_CANDIDATE_PASS = YES
+P2_VERDICT                = P3_RESEARCH_CANDIDATE_AVAILABLE
+```
+
+P3 implementation remains HOLD until the exact causal archetype generator is
+reproducible and the reserved 39-row independent historical holdout is run
+unchanged. This does not promote `POST_PUMP_RETRACE` to a global blocker.

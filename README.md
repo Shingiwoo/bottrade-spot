@@ -1,3 +1,12 @@
+## 2026-09-18 — P2 Profile Characterization V2
+
+P2 now has a development-qualified research candidate:
+`CONFIRMED_HL_BOS_CONTINUATION` with a profile-specific
+`POST_PUMP_RETRACE` blocker. Development is 6/6 successor TP1 with 100%
+positive-control retention and 100% repair of the matched P1 entry-geometry
+defects. This is research-only; P3 remains HOLD until independent historical
+holdout validation. See `docs/SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
+
 ## 2026-09-18 — Point-in-Time Profile Characterization V1
 
 P2 is complete and HOLDs P3: no causal profile currently meets both successor-performance and positive-control-retention acceptance. See `docs/SPOT_V4_POINT_IN_TIME_PROFILE_CHARACTERIZATION_V1.md`.

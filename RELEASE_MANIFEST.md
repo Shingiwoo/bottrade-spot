@@ -1,3 +1,22 @@
+## 2026-09-18 — Research manifest: P2 Profile Characterization V2
+
+```text
+MODEL                       = SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2
+AUTHORITY                   = RESEARCH_ONLY
+PROFILE                     = CONFIRMED_HL_BOS_CONTINUATION
+PROFILE_SPECIFIC_BLOCKER    = POST_PUMP_RETRACE
+CURRENT_CONTRACT_ROWS       = 7
+ROUTED                      = 6
+SUCCESSOR_TP1               = 6/6
+POSITIVE_CONTROL_RETENTION  = 2/2
+ENTRY_DEFECT_REPAIR         = 4/4
+P2_RESEARCH_CANDIDATE       = YES
+P3_IMPLEMENTATION_ALLOWED   = NO
+PRODUCTION_PROMOTION        = NO
+```
+
+No active runtime owner changes in this research release.
+
 ## 2026-09-18 — Research manifest: Point-in-Time Profile Characterization V1
 
 ```text
