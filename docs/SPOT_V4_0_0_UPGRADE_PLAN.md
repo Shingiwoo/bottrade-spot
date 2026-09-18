@@ -1,3 +1,14 @@
+## 2026-09-18 — P1 profile discovery checkpoint
+
+```text
+FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1 = COMPLETE / RESEARCH-ONLY
+CURRENT_CONTRACT_ROWS                       = 78
+PRODUCTION_PROMOTION                        = NO
+NEXT                                        = P2_POINT_IN_TIME_PROFILE_CHARACTERIZATION
+```
+
+P1 does not change canonical entry, READY, Telegram, paper/live execution, or BE authority. Future profile work must reconstruct candidate identities from causal point-in-time features before promotion.
+
 ## 2026-09-18 — Crypto-Only Scheduler / Fair Admission Boundary V1
 
 - Adds canonical exact-membership crypto-only filtering to the active RC1 scheduler candidate pool **before ranking/max-60 selection** and to Fair Admission Shadow **before current/fair selection**.

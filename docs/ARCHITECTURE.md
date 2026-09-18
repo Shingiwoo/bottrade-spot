@@ -1,3 +1,11 @@
+## 2026-09-18 — Failure Decomposition + Profile Discovery V1
+
+- P1 implements the cross-sector profile-discovery direction as research-only evidence.
+- A historical failure is not converted directly into a blocker. Current research classes are `GOOD`, `ENTRY_GEOMETRY_DEFECT`, `ALT_PROFILE`, `PROFILE_BLOCKER`, and `UNRESOLVED`, with management-profile hypotheses carried separately where appropriate.
+- Current-contract result: 78 rows; 20 GOOD, 11 entry-geometry defects, 12 alternate-profile hypotheses, 35 unresolved, and 0 promoted blockers.
+- P2 is the next authorized step and must identify profiles using only point-in-time causal features.
+- See `docs/SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1.md`.
+
 ## 2026-09-18 — Crypto-Only Scheduler / Fair Admission Boundary V1
 
 - Adds canonical exact-membership crypto-only filtering to the active RC1 scheduler candidate pool **before ranking/max-60 selection** and to Fair Admission Shadow **before current/fair selection**.

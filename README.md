@@ -1,3 +1,7 @@
+## 2026-09-18 — Failure Decomposition + Profile Discovery V1
+
+P1 profile research is now reproducible from the current-contract historical cohort. It classifies failures into entry-geometry, alternate-profile, and unresolved research buckets without promoting any blocker or production rule. Outcome-derived labels remain research-only; P2 must reconstruct any candidate profile from point-in-time causal features before forward use. See `docs/SPOT_V4_FAILURE_DECOMPOSITION_PROFILE_DISCOVERY_V1.md`.
+
 ## 2026-09-18 — Crypto-Only Scheduler / Fair Admission Boundary V1
 
 - Adds canonical exact-membership crypto-only filtering to the active RC1 scheduler candidate pool **before ranking/max-60 selection** and to Fair Admission Shadow **before current/fair selection**.
