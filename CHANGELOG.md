@@ -1,3 +1,4 @@
+- Natural forward update: 11 prospective MSP decision snapshots now exist (10 MACRO_SCALP_V1, 1 CONTINUATION_V4); all 11 Decision Packets pass entry/invalidation/target price-kind-source parity with zero lifecycle/outcome/P2 reads.
 ## 2026-09-19 — SOP Analysis Packet V1.1
 
 - Audited all 329 current multi-strategy lifecycle signals before changing the exporter: 181 MACRO_SCALP_V1 and 148 CONTINUATION_V4.

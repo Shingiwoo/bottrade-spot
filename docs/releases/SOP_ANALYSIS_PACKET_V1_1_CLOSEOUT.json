@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "change_id": "SOP_ANALYSIS_PACKET_V1_1",
-  "status": "PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED",
+  "status": "PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED_FORWARD_VERIFIED",
   "implementation_pr": 137,
   "implementation_merge_sha": "1564d35979abc2191f099f9c9a2a8ead5f7d16f0",
   "runtime_git_parity": "PASS",
@@ -23,8 +23,14 @@
   "decision_packet_outcome_leakage": 0,
   "target_authority_parity": "PASS",
   "packet_is_reproducible": "PASS",
-  "natural_msp_snapshot_count_at_closeout": 0,
-  "natural_sample_status": "NO_NEW_MSP_SIGNAL_YET_NON_BLOCKING",
+  "natural_msp_snapshot_count_at_closeout": 11,
+  "natural_sample_status": "PASS_NATURAL_FORWARD_EVIDENCE",
   "legacy_mina_policy": "FAIL_CLOSED_MSP_DECISION_SNAPSHOT_NOT_FOUND",
-  "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1_1/deployment_receipt.json"
+  "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1_1/deployment_receipt.json",
+  "natural_packet_pass_count": 11,
+  "natural_packet_fail_count": 0,
+  "natural_strategy_counts": {
+    "MACRO_SCALP_V1": 10,
+    "CONTINUATION_V4": 1
+  }
 }

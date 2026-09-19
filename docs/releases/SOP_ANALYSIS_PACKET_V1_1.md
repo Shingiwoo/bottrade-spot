@@ -156,3 +156,9 @@ Runtime receipt:
 Final status:
 
     PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED
+
+## Natural forward verification update
+
+11 naturally-created MSP decision snapshots were later observed and all 11 produced valid Decision Packets with exact entry/invalidation/target price/kind/source parity. Ten were MACRO_SCALP_V1 and one was CONTINUATION_V4. No lifecycle/outcome/P2 source was read by Decision Packet. See `SOP_ANALYSIS_PACKET_V1_1_FORWARD_EVIDENCE.md`.
+
+Final runtime status is `PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED_FORWARD_VERIFIED`.
