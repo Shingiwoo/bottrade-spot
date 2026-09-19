@@ -1,6 +1,6 @@
 # SOP Analysis Packet V1.2
 
-Status: **IMPLEMENTED / VALIDATED / NOT DEPLOYED / NOT FORWARD VERIFIED**
+Status: **IMPLEMENTED / VALIDATED / MERGED SOURCE / NOT DEPLOYED**
 
 ## Purpose
 
@@ -97,8 +97,31 @@ IMPLEMENTED = YES
 REGRESSION = PASS
 HISTORICAL_REGRESSION = PASS
 DEPLOYED = NO
-FORWARD_CONTINUATION_VERIFIED = NO
+SOURCE_NATURAL_CONTINUATION_COMPATIBILITY = PASS_N1
 A5_3 = WAIT_SAMPLE
 ```
 
 Deployment is intentionally deferred until the P2 evaluation transaction is closed.
+
+
+## Source merge
+
+```text
+Source merge SHA = 22f5fafcbb18bad6e5f557fa9e4bfbca6c1c038c
+Runtime deployment = NO
+```
+
+A natural post-A5.2 CELRUSDT Continuation snapshot was also exercised against the merged V1.2 source in read-only staging:
+
+```text
+market availability = AVAILABLE_CAUSAL_SOURCE_JOIN
+identity type = generation_id
+retrospective_join = false
+future_source_read = false
+outcome_source_read = false
+lifecycle_source_read = false
+p2_sources_read = false
+targets = 10
+```
+
+This is source compatibility evidence, not runtime deployment evidence.
