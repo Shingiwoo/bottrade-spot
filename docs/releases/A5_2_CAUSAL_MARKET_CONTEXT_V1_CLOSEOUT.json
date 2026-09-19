@@ -1,0 +1,40 @@
+{
+  "model": "A5_2_CAUSAL_MARKET_CONTEXT_V1_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "final_status": "PASS_A5_2_DEPLOYED",
+  "implementation_pr": 140,
+  "implementation_merge_sha": "176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444",
+  "rollback_target": "9198c2290e9ee6a29a48886eb518fe79017d97bb",
+  "runtime_git_parity": "PASS",
+  "service_restart": false,
+  "timer_added": false,
+  "spot_timer_count": 12,
+  "sop_timer_count": 0,
+  "runtime_sha256": {
+    "causal_market_context_v1_py": "a6739af3b1ce64b17fb246c3b1a79ae43884a34dbbab0e57ee126b5b35f1887b",
+    "multi_strategy_paper_py": "95150bbc4fff7963df8da97803b70dd8c1e387a9fbaea61330c68026e551f2c9",
+    "spot_v4_multi_strategy_paper_v1_py": "f02b10afef1dd55aaacfd1ec3765909d6612e9c5ca17e9aeb64167b0efe84604",
+    "spot_v4_sop_analysis_packet_v1_py": "be2c406711ae9e7ac4d9e09d204fc6a2946e0143efbf812e5550cb1e58d28992"
+  },
+  "regression": {
+    "new_tests": "6/6 PASS",
+    "synthetic_end_to_end": "PASS",
+    "runtime_zrx_causal_builder": "PASS",
+    "macro_backward_compatibility": "PASS"
+  },
+  "legacy_zrx": {
+    "signal_id": "MSP-579cd90373c2dd7fb522b51d",
+    "snapshot_sha256": "0306414a95001d922fac0281859f9393ee75df42d7678dabc1e76b28194d385b",
+    "historical_backfill": false,
+    "join_semantics": "NO_RETROSPECTIVE_FALLBACK"
+  },
+  "natural_post_deploy_cycle": {
+    "source_neutral_model_loaded": true,
+    "error_count": 0,
+    "new_continuation_count": 0
+  },
+  "a5_3_status": "WAIT_NATURAL_CONTINUATION_SAMPLE",
+  "p2_protected_hashes_unchanged": true,
+  "p2_outcome_read": false,
+  "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/a5_2_causal_market_context_v1/deployment_receipt.json"
+}
