@@ -15,6 +15,41 @@ BLOCK_LIVE_ORDER = true
 CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 ```
 
+## SOP Analysis Packet V1
+
+```text
+RELEASE                     = SOP_ANALYSIS_PACKET_V1
+FINAL_STATUS                = PASS_SOP_ANALYSIS_PACKET_V1
+IMPLEMENTATION_PR           = 135
+IMPLEMENTATION_MERGE_SHA    = 4840b458ababd0d34efe13a793d2c60a317bb024
+
+RUNTIME_PATH                = /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sop_analysis_packet_v1.py
+RUNTIME_GIT_PARITY          = PASS
+SYSTEMD_TIMER_ADDED         = NO
+SPOT_TIMER_COUNT            = 12
+
+CANONICAL_BEHAVIOR_CHANGE   = NO
+READY_MUTATION              = NO
+STRATEGY_MUTATION           = NO
+PROFILE_MUTATION            = NO
+ENTRY_MUTATION              = NO
+QUALIFICATION_MUTATION      = NO
+TARGET_MUTATION             = NO
+P2_FROZEN_ARTIFACT_MUTATION = NO
+P2_OUTCOME_READ             = NO
+LIVE_ORDER_MUTATION         = NO
+BE_AUTHORITY_MUTATION       = NO
+
+PACKET_IS_REPRODUCIBLE      = PASS
+DECISION_OUTCOME_LEAKAGE    = 0
+```
+
+V1 is an on-demand read-only exporter. Decision and monitoring namespaces are
+physically separated; missing optional telemetry remains explicit
+`null/NOT_AVAILABLE`. No new Binance fetch, service or timer is introduced.
+
+Detailed closeout: `docs/releases/SOP_ANALYSIS_PACKET_V1.md`.
+
 ## P0 Runtime Component Consolidation V1
 
 ```text

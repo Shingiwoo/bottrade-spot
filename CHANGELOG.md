@@ -10,6 +10,10 @@
 - Frozen P2 profile-validation artifacts are not inputs and are not read or mutated.
 - Unit coverage: 7 tests pass for canonical parity, reproducibility, causal separation, missing-source handling and presentation-only authority.
 - See `docs/releases/SOP_ANALYSIS_PACKET_V1.md` and `docs/contracts/SOP_ANALYSIS_PACKET_V1.schema.json`.
+- Deployment closeout: PR #135 merged at `4840b458ababd0d34efe13a793d2c60a317bb024`; runtime Git blob parity PASS; no systemd timer was added and Spot timer count remains 12.
+- Runtime causal smoke: Decision Packet parity/reproducibility PASS with outcome leakage 0; UPDATE lifecycle smoke proves `can_feed_decision_packet=false`.
+- Current READY feed had zero rows at validation, and historical/non-current Decision requests fail closed rather than elevating research/canary state into READY authority.
+- P2 protected checksums remained byte-identical; P2 outcome was not read.
 
 ## 2026-09-19 — P0 Runtime Component Consolidation V1
 
