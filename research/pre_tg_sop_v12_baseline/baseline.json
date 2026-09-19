@@ -1,0 +1,68 @@
+{
+  "model": "PRE_TG_SOP_V12_BASELINE_V1",
+  "schema_version": "1.0.0",
+  "captured_at": "2026-09-20T02:10:13+07:00",
+  "mode": "SOURCE_CONTRACT_TEST_ONLY",
+  "main_sha": "900763e824befeffd22a1d0bc76799afbe6e28ff",
+  "a5_2_implementation_sha": "176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444",
+  "a5_2_closeout_sha": "900763e824befeffd22a1d0bc76799afbe6e28ff",
+  "runtime": {
+    "root": "/home/coin_screener_v4_0_0_rc1_1",
+    "spot_timer_count": 12,
+    "sop_timer_count": 0,
+    "runtime_mutation": false,
+    "service_restart": false,
+    "systemd_timer_change": false,
+    "telegram_send": false
+  },
+  "p2": {
+    "outcome_read": false,
+    "artifact_mutation": false,
+    "prereg_sha256": "99b5086cd9bb0cb92fa99b5ef8d48ed9e350f1ef23856d8b76b6175652dd7004",
+    "profile_v2_tree_sha256": "b4ecc734a23db8ecf36b02e47f6ae8e063cd86a7d1b4a1e855d26ad6a3ebcb61",
+    "holdout_tree_sha256": "9375263c3bff3191e50e97921288be2478f37823b8702a34a719dcef5cd7ed8f",
+    "point_in_time_tree_sha256": "ccdb670dd17d4f933c98eb2b326d8919be09d11671b0f5e54c05f550e129e234"
+  },
+  "a5_3": {
+    "natural_continuation_v2_count": 0,
+    "backfill": false
+  },
+  "contracts": {
+    "sop_v1_1_blob": "10f68fbc2c2e42c6304236bbe12da5281c18d17c",
+    "telegram_sector_blob": "3344f4bbd3b0ea9a1d5a22ab094e31e7b8c78fbc",
+    "telegram_presentation_blob": "ad3ad167c26a7e96390232329f5827b2054f400e",
+    "public_episode_blob": "41ba1fe5298e082d7dd11121c990713a10f7102c",
+    "signal_lifecycle_v2_blob": "b5ffc16d8be19f901cb6e7ef5f2c61bbdd88e5c7"
+  },
+  "telegram_topology": {
+    "initial_detection": {
+      "public": true,
+      "action": "KEEP_NORMALIZE"
+    },
+    "monitoring": {
+      "public": true,
+      "action": "NORMALIZE"
+    },
+    "canonical_ready": {
+      "public": true,
+      "action": "KEEP"
+    },
+    "msp_lifecycle": {
+      "public": true,
+      "action": "CONSOLIDATE_SOURCE_ONLY"
+    },
+    "public_episode": {
+      "public": false,
+      "action": "KEEP_ROUTING"
+    },
+    "major_mover": {
+      "public": true,
+      "timer": "spot-v4-major-mover-telegram-v1.timer",
+      "action": "RETIRE_PUBLIC_AT_DEPLOY_ONLY"
+    },
+    "system": {
+      "public": true,
+      "action": "KEEP"
+    }
+  }
+}

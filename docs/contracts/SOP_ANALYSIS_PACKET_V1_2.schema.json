@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SOP_ANALYSIS_PACKET_V1_2.schema.json",
+  "title": "BOTTRADE-SPOT SOP Analysis Packet V1.2",
+  "type": "object",
+  "required": [
+    "packet_version",
+    "schema_version",
+    "packet_class",
+    "provenance"
+  ],
+  "properties": {
+    "packet_version": {
+      "const": "SOP_ANALYSIS_PACKET_V1_2"
+    },
+    "schema_version": {
+      "const": "1.2.0"
+    },
+    "packet_class": {
+      "enum": [
+        "DECISION_PACKET",
+        "UPDATE_PACKET"
+      ]
+    },
+    "identity": {
+      "type": "object"
+    },
+    "market": {
+      "type": "object"
+    },
+    "monitoring": {
+      "type": "object"
+    },
+    "targets": {
+      "type": "array"
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "packet_class": {
+            "const": "DECISION_PACKET"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "identity",
+          "market",
+          "targets"
+        ],
+        "properties": {
+          "market": {
+            "type": "object",
+            "required": [
+              "source_identity_type",
+              "source_identity",
+              "context_model",
+              "context_schema_version",
+              "observed_at",
+              "availability",
+              "retrospective_join",
+              "future_source_read",
+              "outcome_source_read"
+            ],
+            "properties": {
+              "source_identity_type": {
+                "enum": [
+                  "detection_id",
+                  "generation_id",
+                  null
+                ]
+              },
+              "source_identity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "context_model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "context_schema_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "observed_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "availability": {
+                "enum": [
+                  "AVAILABLE_CAUSAL_SOURCE_JOIN",
+                  "NOT_AVAILABLE_EXACT_CAUSAL_JOIN"
+                ]
+              },
+              "retrospective_join": {
+                "const": false
+              },
+              "future_source_read": {
+                "const": false
+              },
+              "outcome_source_read": {
+                "const": false
+              }
+            }
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "outcome_sources_read",
+              "lifecycle_source_read",
+              "p2_sources_read",
+              "retrospective_join",
+              "future_source_read",
+              "packet_sha256"
+            ],
+            "properties": {
+              "outcome_sources_read": {
+                "const": false
+              },
+              "lifecycle_source_read": {
+                "const": false
+              },
+              "p2_sources_read": {
+                "const": false
+              },
+              "retrospective_join": {
+                "const": false
+              },
+              "future_source_read": {
+                "const": false
+              },
+              "packet_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_class": {
+            "const": "UPDATE_PACKET"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "identity",
+          "monitoring"
+        ],
+        "properties": {
+          "monitoring": {
+            "type": "object",
+            "required": [
+              "current_price",
+              "highest_price",
+              "lowest_price",
+              "mfe_pct",
+              "mae_pct",
+              "highest_tp_hit",
+              "target_hits",
+              "invalidated",
+              "invalid_at",
+              "state"
+            ],
+            "properties": {
+              "current_price": {},
+              "highest_price": {},
+              "lowest_price": {},
+              "mfe_pct": {},
+              "mae_pct": {},
+              "highest_tp_hit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "target_hits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "level",
+                    "label",
+                    "price",
+                    "return_pct",
+                    "hit",
+                    "hit_at"
+                  ],
+                  "properties": {
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "price": {},
+                    "return_pct": {},
+                    "hit": {
+                      "type": "boolean"
+                    },
+                    "hit_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "invalidated": {
+                "type": "boolean"
+              },
+              "invalid_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {}
+            }
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "can_feed_decision_packet",
+              "decision_feedback_allowed",
+              "p2_sources_read",
+              "packet_sha256"
+            ],
+            "properties": {
+              "can_feed_decision_packet": {
+                "const": false
+              },
+              "decision_feedback_allowed": {
+                "const": false
+              },
+              "p2_sources_read": {
+                "const": false
+              },
+              "packet_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

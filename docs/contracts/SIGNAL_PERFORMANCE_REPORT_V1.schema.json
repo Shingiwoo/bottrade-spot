@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SIGNAL_PERFORMANCE_REPORT_V1.schema.json",
+  "title": "BOTTRADE-SPOT Signal Performance Report V1",
+  "type": "object",
+  "required": [
+    "model",
+    "schema_version",
+    "cadence",
+    "authority",
+    "counts",
+    "tp_cumulative_reach",
+    "highest_target_distribution",
+    "performance",
+    "breakdown",
+    "tp_conversion",
+    "invariants"
+  ],
+  "properties": {
+    "model": {
+      "const": "SIGNAL_PERFORMANCE_REPORT_V1"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "cadence": {
+      "enum": [
+        "DAILY",
+        "WEEKLY",
+        "MONTHLY"
+      ]
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "reporting_only",
+        "ready_owner",
+        "strategy_owner",
+        "exit_owner",
+        "execution_effect"
+      ],
+      "properties": {
+        "reporting_only": {
+          "const": true
+        },
+        "ready_owner": {
+          "const": false
+        },
+        "strategy_owner": {
+          "const": false
+        },
+        "exit_owner": {
+          "const": false
+        },
+        "execution_effect": {
+          "const": "NONE"
+        }
+      }
+    },
+    "counts": {
+      "type": "object"
+    },
+    "tp_cumulative_reach": {
+      "type": "object"
+    },
+    "highest_target_distribution": {
+      "type": "object"
+    },
+    "performance": {
+      "type": "object",
+      "required": [
+        "net_signal_performance_pct",
+        "metric_semantics",
+        "realized_paper_pnl",
+        "realized_paper_pnl_status"
+      ],
+      "properties": {
+        "net_signal_performance_pct": {
+          "type": "number"
+        },
+        "metric_semantics": {
+          "const": "HIGHEST_TARGET_OR_INVALID_BEFORE_TP1_ONE_SIGNAL_ONE_CONTRIBUTION"
+        },
+        "realized_paper_pnl": {
+          "type": "null"
+        },
+        "realized_paper_pnl_status": {
+          "const": "NOT_ACTIVE_UNTIL_PROFILE_SPECIFIC_EXIT"
+        }
+      }
+    },
+    "breakdown": {
+      "type": "object"
+    },
+    "tp_conversion": {
+      "type": "object"
+    },
+    "invariants": {
+      "type": "object"
+    }
+  }
+}

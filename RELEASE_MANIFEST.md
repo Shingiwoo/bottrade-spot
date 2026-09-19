@@ -15,6 +15,37 @@ BLOCK_LIVE_ORDER = true
 CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 ```
 
+## Pre-gate source package — SOP V1.2 / Telegram V2 / Report V1
+
+```text
+PACKAGE                      = PRE_GATE_SOP_V1_2_TELEGRAM_V2_REPORT_V1
+STATUS                       = SOURCE_COMPLETE_VALIDATED_NOT_DEPLOYED
+
+SOP_ANALYSIS_PACKET_V1_2     = IMPLEMENTED_VALIDATED
+TELEGRAM_PRESENTATION_V2     = IMPLEMENTED_VALIDATED
+SIGNAL_PERFORMANCE_REPORT_V1 = IMPLEMENTED_VALIDATED
+
+UNIT_REGRESSION              = 24/24 PASS
+HISTORICAL_PACKET_PAIRS      = 28
+HISTORICAL_ERRORS            = 0
+
+RUNTIME_MUTATION             = NO
+SERVICE_RESTART              = NO
+SYSTEMD_TIMER_CHANGE         = NO
+TELEGRAM_SEND                = NO
+MAJOR_MOVER_PUBLIC_RETIRE    = NOT_YET
+REPORT_TIMER_ACTIVATION      = NOT_YET
+
+P2_OUTCOME_READ              = NO
+P2_ARTIFACT_MUTATION         = NO
+A5_3_BACKFILL                = NO
+DEPLOYED                     = NO
+FORWARD_CONTINUATION_VERIFIED= NO
+A5_3_STATUS                  = WAIT_SAMPLE
+```
+
+Deployment and public-route activation are intentionally deferred until the P2 transaction is legally finalized.
+
 ## A5.2 Source-Neutral Causal Market Context V1
 
 ```text

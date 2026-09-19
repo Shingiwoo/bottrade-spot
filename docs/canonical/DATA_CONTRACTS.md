@@ -186,3 +186,55 @@ outcome_source_read = false
 An MSP Decision Packet may consume market context only from its immutable decision snapshot. Missing historical context must remain unavailable; the exporter may not join later runtime registrations to reconstruct it.
 
 Market-context capture is telemetry only. A capture failure must not mutate strategy, entry, qualification, READY, targets, Telegram delivery or execution.
+
+
+## Prepared analysis/reporting contracts — not active
+
+Status: **SOURCE_VALIDATED_NOT_DEPLOYED**
+
+### SOP_ANALYSIS_PACKET_V1_2
+
+V1.2 is a backward-compatible source candidate over V1.1 plus A5.2 causal context.
+
+Decision market identity is normalized as:
+
+```text
+market.source_identity_type = detection_id | generation_id
+market.source_identity
+market.context_model
+market.context_schema_version
+market.observed_at
+market.availability =
+  AVAILABLE_CAUSAL_SOURCE_JOIN |
+  NOT_AVAILABLE_EXACT_CAUSAL_JOIN
+```
+
+Decision invariants remain:
+
+```text
+outcome_sources_read = false
+lifecycle_source_read = false
+p2_sources_read = false
+retrospective_join = false
+future_source_read = false
+```
+
+Update Packet is explicitly post-decision and cannot feed Decision Packet. It may normalize current/high/low/MFE/MAE, highest TP, target hit timestamps, invalidation and lifecycle state.
+
+All packet timestamps remain UTC ISO-8601.
+
+### SIGNAL_PERFORMANCE_REPORT_V1
+
+Reporting authority only:
+
+```text
+REPORTING_ONLY = true
+READY_OWNER = false
+STRATEGY_OWNER = false
+EXIT_OWNER = false
+EXECUTION_EFFECT = NONE
+```
+
+Its one-signal-one-contribution metric uses the highest target reached, or invalidation loss before TP1. It is **NET SIGNAL PERFORMANCE**, not realized paper PnL.
+
+These prepared contracts are not runtime authority until merge/deployment closeout explicitly promotes them.
