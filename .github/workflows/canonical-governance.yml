@@ -1,0 +1,26 @@
+name: Canonical Governance
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  canonical-governance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate canonical governance
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python ops/governance/check_canonical_governance_v1 \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --require-pr-body
