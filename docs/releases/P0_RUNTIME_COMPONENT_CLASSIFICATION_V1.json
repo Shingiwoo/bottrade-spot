@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.0.0",
+  "change_id": "P0_RUNTIME_COMPONENT_CONSOLIDATION_V1",
+  "baseline_git_sha": "64d5b93b61d21b570a29a3ff547925723f03e9fa",
+  "snapshot_utc": "2026-09-19T03:44:39Z",
+  "active_timer_count_before": 21,
+  "protected_p2": {
+    "earliest_legal_evaluation": "2026-09-20T00:00:00Z",
+    "receipt_sha256": "99b5086cd9bb0cb92fa99b5ef8d48ed9e350f1ef23856d8b76b6175652dd7004",
+    "profile_v2_tree_sha256": "b4ecc734a23db8ecf36b02e47f6ae8e063cd86a7d1b4a1e855d26ad6a3ebcb61",
+    "holdout_tree_sha256": "9375263c3bff3191e50e97921288be2478f37823b8702a34a719dcef5cd7ed8f",
+    "pit_profile_tree_sha256": "ccdb670dd17d4f933c98eb2b326d8919be09d11671b0f5e54c05f550e129e234"
+  },
+  "units": [
+    {
+      "timer": "spot-v4-research-feed-v2.timer",
+      "status": "KEEP",
+      "reason": "Explicit live consumer: bottrade-execute-research-intake.service."
+    },
+    {
+      "timer": "spot-v4-research-settlement-feed-v1.timer",
+      "status": "KEEP",
+      "reason": "Explicit live consumer: bottrade-execute-research-settlement-v1.service."
+    },
+    {
+      "timer": "spot-v4-terminal-impulse-forward-shadow-v1.timer",
+      "status": "KEEP",
+      "reason": "Standalone current forward-validation collector; state is actively refreshed. No trading authority."
+    },
+    {
+      "timer": "spot-v4-forward-latency-fastpath-v1_1.timer",
+      "status": "KEEP",
+      "reason": "Active low-latency research coordinator; starts bounded research units and verifies no READY/execution authority."
+    },
+    {
+      "timer": "spot-v4-early-entry-shadow-v1.timer",
+      "status": "KEEP",
+      "reason": "Shared upstream evidence provider for Macro Context, Rise V3, Entry Planner V1.1, persistent-opportunity and latency research."
+    },
+    {
+      "timer": "spot-v4-strategy-matrix-shadow-v1.timer",
+      "status": "KEEP",
+      "reason": "Consumed by Strategy Matrix promotion arbitrator and forward-latency research."
+    },
+    {
+      "timer": "spot-v4-rise-profile-shadow-v3.timer",
+      "status": "KEEP",
+      "reason": "Current Rise Profile generation; consumed by TP1 causal feature snapshot and final qualification research cron."
+    },
+    {
+      "timer": "spot-v4-entry-planner-v11-forward.timer",
+      "status": "KEEP",
+      "reason": "Produces V1.1 planner/geometry state consumed by Planner Refresh V1.2 and P3/P4 intake."
+    },
+    {
+      "timer": "spot-v4-major-mover-telegram-v1.timer",
+      "status": "KEEP",
+      "reason": "Unique research/observability presentation sidecar; no canonical READY authority."
+    },
+    {
+      "timer": "spot-v4-macro-context-shadow-v1.timer",
+      "status": "KEEP",
+      "reason": "Shared context provider consumed by Rise V3, Entry Planner V1.1, Strategy Matrix, Swing Timing and other current research."
+    },
+    {
+      "timer": "spot-v4-storage-housekeeping.timer",
+      "status": "KEEP",
+      "reason": "Unique bounded runtime storage-maintenance function."
+    },
+    {
+      "timer": "spot-v4-multi-strategy-paper-v1.timer",
+      "status": "KEEP",
+      "reason": "Current multi-strategy paper/provenance evidence source consumed by timing/provenance research; no G0 authority promotion implied."
+    },
+    {
+      "timer": "spot-v4-rise-profile-shadow-v1.timer",
+      "status": "RETIRE",
+      "batch": "A",
+      "reason": "Superseded evidence generation. No live consumer of V1 output; preserve historical registrations/summary."
+    },
+    {
+      "timer": "spot-v4-rise-profile-shadow-v2.timer",
+      "status": "RETIRE",
+      "batch": "A",
+      "reason": "V3 reuses V2 source logic but does not consume V2 timer output; no independent live output consumer."
+    },
+    {
+      "timer": "spot-v4-rise-profile-noise-overlay-v31.timer",
+      "status": "RETIRE",
+      "batch": "A",
+      "reason": "Isolated legacy overlay with no live downstream consumer; canonical READY is read-only source, not mutated."
+    },
+    {
+      "timer": "spot-v4-causal-geometry-freezer-adapter-v1.timer",
+      "status": "RETIRE",
+      "batch": "B",
+      "reason": "Superseded by V1.1 geometry in entry-planner-v11-forward; old output needed only by old planner chain."
+    },
+    {
+      "timer": "spot-v4-entry-planner-persistent-episode-shadow-v1.timer",
+      "status": "RETIRE",
+      "batch": "B",
+      "reason": "Superseded by V1.1 baseline. Current Planner Refresh/P3/P4 explicitly uses spot_v4_entry_planner_persistent_episode_shadow_v1_1."
+    },
+    {
+      "timer": "spot-v4-entry-structure-confirmation-rearm-shadow-v1.timer",
+      "status": "RETIRE",
+      "batch": "B",
+      "reason": "Consumes old V1 planner and has no current downstream consumer; requalification/provenance research has newer owners."
+    },
+    {
+      "timer": "spot-v4-candidate-quality-mi-forward-shadow-v1.timer",
+      "status": "RETIRE",
+      "batch": "C",
+      "reason": "Legacy isolated CQMI chain; only feeds CQMI V1.1. Evidence retained."
+    },
+    {
+      "timer": "spot-v4-candidate-quality-mi-forward-shadow-v1-1.timer",
+      "status": "RETIRE",
+      "batch": "C",
+      "reason": "Only downstream runtime consumer is Never-READY tracker; no READY links and no current canonical/P2 consumer."
+    },
+    {
+      "timer": "spot-v4-never-ready-forward-outcome-tracker-v1.timer",
+      "status": "RETIRE",
+      "batch": "C",
+      "reason": "Terminal consumer of isolated CQMI chain; service is currently failed and latest summary is stale since 2026-08-31; no downstream consumer."
+    }
+  ],
+  "supplemental_services": [
+    {
+      "service": "spot-v4-terminal-impulse-historical-replay-12m-v1.service",
+      "status": "RETIRE",
+      "action": "NO_START_NO_RESTART",
+      "reason": "Historical one-shot replay, static service, failed since 2026-08-26 with exit 143; no timer/enabled ownership."
+    }
+  ],
+  "retirement_batches": {
+    "A": [
+      "spot-v4-rise-profile-shadow-v1.timer",
+      "spot-v4-rise-profile-shadow-v2.timer",
+      "spot-v4-rise-profile-noise-overlay-v31.timer"
+    ],
+    "B": [
+      "spot-v4-causal-geometry-freezer-adapter-v1.timer",
+      "spot-v4-entry-planner-persistent-episode-shadow-v1.timer",
+      "spot-v4-entry-structure-confirmation-rearm-shadow-v1.timer"
+    ],
+    "C": [
+      "spot-v4-candidate-quality-mi-forward-shadow-v1.timer",
+      "spot-v4-candidate-quality-mi-forward-shadow-v1-1.timer",
+      "spot-v4-never-ready-forward-outcome-tracker-v1.timer"
+    ]
+  }
+}
