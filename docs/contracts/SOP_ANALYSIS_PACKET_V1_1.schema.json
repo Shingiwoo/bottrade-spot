@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SOP_ANALYSIS_PACKET_V1_1.schema.json",
+  "title": "BOTTRADE-SPOT SOP Analysis Packet V1.1",
+  "type": "object",
+  "required": [
+    "packet_version",
+    "schema_version",
+    "packet_class",
+    "authority",
+    "provenance"
+  ],
+  "properties": {
+    "packet_version": {
+      "const": "SOP_ANALYSIS_PACKET_V1_1"
+    },
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "packet_class": {
+      "enum": [
+        "DECISION_PACKET",
+        "UPDATE_PACKET",
+        "SOP_10PCT_VIEW"
+      ]
+    },
+    "authority": {},
+    "identity": {
+      "type": "object"
+    },
+    "state": {
+      "type": "object"
+    },
+    "price": {
+      "type": "object"
+    },
+    "entry_quality": {
+      "type": "object"
+    },
+    "structure": {
+      "type": "object"
+    },
+    "market": {
+      "type": "object"
+    },
+    "flow": {
+      "type": "object"
+    },
+    "risk": {
+      "type": "object"
+    },
+    "targets": {
+      "type": "array"
+    },
+    "room_10pct": {
+      "type": "object"
+    },
+    "sop_10pct_candidate": {
+      "type": "boolean"
+    },
+    "qualification": {
+      "type": "object"
+    },
+    "source_decision": {
+      "type": "object"
+    },
+    "monitoring": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "packet_class": {
+            "const": "DECISION_PACKET"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "identity",
+          "state",
+          "price",
+          "entry_quality",
+          "structure",
+          "market",
+          "flow",
+          "risk",
+          "targets",
+          "room_10pct",
+          "sop_10pct_candidate",
+          "qualification",
+          "source_decision"
+        ],
+        "properties": {
+          "qualification": {
+            "type": "object",
+            "required": [
+              "authoritative_ready",
+              "ready_source",
+              "ready_owner_contract",
+              "canonical_ready",
+              "canonical_ready_applicability"
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "immutable",
+              "outcome_sources_read",
+              "p2_sources_read",
+              "packet_sha256"
+            ],
+            "properties": {
+              "immutable": {
+                "const": true
+              },
+              "outcome_sources_read": {
+                "const": false
+              },
+              "p2_sources_read": {
+                "const": false
+              },
+              "packet_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_class": {
+            "const": "UPDATE_PACKET"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "identity",
+          "monitoring"
+        ],
+        "properties": {
+          "provenance": {
+            "type": "object",
+            "required": [
+              "can_feed_decision_packet",
+              "p2_sources_read",
+              "packet_sha256"
+            ],
+            "properties": {
+              "can_feed_decision_packet": {
+                "const": false
+              },
+              "p2_sources_read": {
+                "const": false
+              },
+              "packet_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_class": {
+            "const": "SOP_10PCT_VIEW"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "signal_id",
+          "symbol",
+          "targets",
+          "sop_10pct_candidate",
+          "checks",
+          "not_candidate_reasons",
+          "telegram_send_allowed",
+          "decision_packet_sha256"
+        ],
+        "properties": {
+          "authority": {
+            "const": "PRESENTATION_ONLY"
+          },
+          "telegram_send_allowed": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}
