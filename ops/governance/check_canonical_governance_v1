@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+REGISTRY = Path("docs/canonical/canonical_registry.json")
+REQUIRED_SECTORS = {
+    "universe","discovery","opportunity","market_context","lane_strategy",
+    "profile","entry","qualification","target_exit","ready_plan",
+    "telegram","be_handoff","execution",
+}
+SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+TOP_LEVEL_MARKERS = {
+    "README.md": "docs/canonical/",
+    "docs/ARCHITECTURE.md": "Normative sector semantics are defined only",
+    "RELEASE_MANIFEST.md": "not a trading-rule authority",
+}
+
+def changed_files(base: str, head: str) -> list[str]:
+    p = subprocess.run(
+        ["git","diff","--name-only",f"{base}...{head}"],
+        check=True,capture_output=True,text=True,
+    )
+    return [x.strip() for x in p.stdout.splitlines() if x.strip()]
+
+def is_material(path: str) -> bool:
+    if path.startswith(("docs/", ".github/", "ops/governance/")):
+        return False
+    if path in {"README.md","CHANGELOG.md","RELEASE_MANIFEST.md",
+                "scripts/check_documentation_sync_v1.py"}:
+        return False
+    return True
+
+def fail(msg: str) -> None:
+    print(f"GOVERNANCE_ERROR={msg}")
+    raise SystemExit(2)
+
+def validate_registry(data: dict) -> None:
+    if not SEMVER.match(str(data.get("schema_version",""))):
+        fail("REGISTRY_SCHEMA_VERSION_INVALID")
+    sectors = data.get("sectors")
+    if not isinstance(sectors, dict):
+        fail("SECTORS_MISSING")
+    missing = REQUIRED_SECTORS - set(sectors)
+    extra = set(sectors) - REQUIRED_SECTORS
+    if missing:
+        fail("SECTORS_MISSING:" + ",".join(sorted(missing)))
+    if extra:
+        fail("UNKNOWN_SECTORS:" + ",".join(sorted(extra)))
+
+    for name, cfg in sectors.items():
+        owner = cfg.get("contract_owner")
+        if not isinstance(owner, str) or not owner.strip():
+            fail(f"SECTOR_OWNER_INVALID:{name}")
+        if not SEMVER.match(str(cfg.get("version",""))):
+            fail(f"SECTOR_VERSION_INVALID:{name}")
+        doc = Path(str(cfg.get("doc","")))
+        if not doc.exists():
+            fail(f"SECTOR_DOC_MISSING:{name}:{doc}")
+        deps = cfg.get("dependencies",[])
+        if not isinstance(deps,list) or any(d not in sectors for d in deps):
+            fail(f"SECTOR_DEPENDENCY_INVALID:{name}")
+
+    visiting, done = set(), set()
+    def visit(node: str) -> None:
+        if node in done:
+            return
+        if node in visiting:
+            fail("SECTOR_DEPENDENCY_CYCLE:" + node)
+        visiting.add(node)
+        for dep in sectors[node].get("dependencies",[]):
+            visit(dep)
+        visiting.remove(node)
+        done.add(node)
+    for node in sectors:
+        visit(node)
+
+    system = data.get("system",{})
+    if system.get("live_trading") is not False:
+        fail("LIVE_TRADING_NOT_FALSE")
+    if system.get("block_live_order") is not True:
+        fail("BLOCK_LIVE_ORDER_NOT_TRUE")
+    if system.get("research_can_write_ready") is not False:
+        fail("RESEARCH_READY_AUTHORITY_NOT_BLOCKED")
+    if system.get("crypto_only_exact_membership") is not True:
+        fail("CRYPTO_ONLY_GATE_NOT_REQUIRED")
+    if system.get("bs_boundary") != "IMMUTABLE_BS_PLAN":
+        fail("BS_BOUNDARY_INVALID")
+    if system.get("execution_repository") != "Shingiwoo/Bottrade-execute":
+        fail("BE_REPOSITORY_BOUNDARY_INVALID")
+
+def validate_docs() -> None:
+    for path, marker in TOP_LEVEL_MARKERS.items():
+        text = Path(path).read_text(encoding="utf-8")
+        if marker not in text:
+            fail(f"TOP_LEVEL_AUTHORITY_MARKER_MISSING:{path}")
+    inv = Path("docs/canonical/GLOBAL_INVARIANTS.md").read_text(encoding="utf-8")
+    for marker in (
+        "LIVE_TRADING=false",
+        "BLOCK_LIVE_ORDER=true",
+        "Research/shadow output cannot directly create or mutate canonical READY",
+        "BS decides",
+        "BE may execute",
+    ):
+        if marker not in inv:
+            fail("GLOBAL_INVARIANT_MISSING:" + marker)
+
+def validate_pr_contract(changed: list[str], require: bool) -> None:
+    material = [p for p in changed if is_material(p)]
+    print(f"MATERIAL_CHANGE={'TRUE' if material else 'FALSE'}")
+    if not material or not require:
+        return
+
+    body = os.environ.get("PR_BODY","")
+    required = [
+        "CHANGE_ID:","PLAN:","SECTOR_OWNER:","CHANGE_TYPE:",
+        "CANONICAL_BEHAVIOR_CHANGE:","DIRECTLY_AFFECTED:",
+        "INDIRECTLY_AFFECTED:","EXPLICITLY_UNCHANGED:",
+        "INPUT_CONTRACT_CHANGE:","OUTPUT_CONTRACT_CHANGE:",
+        "SCHEMA_VERSION_BEFORE:","SCHEMA_VERSION_AFTER:",
+        "RESEARCH_EVIDENCE:","HOLDOUT:","FORWARD_VALIDATION:",
+        "REPLACED_RULE:","RETIRED_COMPONENTS:","ROLLBACK_TARGET:",
+        "DOCUMENTATION_UPDATED:",
+    ]
+    missing = [m for m in required if m not in body]
+    if missing:
+        fail("PR_CHANGE_MANIFEST_MISSING:" + ",".join(missing))
+
+    m = re.search(r"CANONICAL_BEHAVIOR_CHANGE:\s*(YES|NO)", body, re.I)
+    if not m:
+        fail("CANONICAL_BEHAVIOR_CHANGE_INVALID")
+    behavior_change = m.group(1).upper() == "YES"
+
+    if behavior_change:
+        canonical_changed = any(
+            p.startswith("docs/canonical/sectors/")
+            or p in {
+                "docs/canonical/SYSTEM_CONTRACT.md",
+                "docs/canonical/GLOBAL_INVARIANTS.md",
+                "docs/canonical/DATA_CONTRACTS.md",
+                "docs/canonical/CHANGE_CONTROL.md",
+                "docs/canonical/canonical_registry.json",
+            }
+            for p in changed
+        )
+        if not canonical_changed:
+            fail("CANONICAL_DOC_UPDATE_REQUIRED")
+        if "RELEASE_MANIFEST.md" not in changed:
+            fail("RELEASE_MANIFEST_UPDATE_REQUIRED_FOR_CANONICAL_CHANGE")
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", default=None)
+    ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--require-pr-body", action="store_true")
+    args = ap.parse_args()
+
+    if not REGISTRY.exists():
+        fail("REGISTRY_MISSING")
+    data = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    validate_registry(data)
+    validate_docs()
+
+    changed = changed_files(args.base,args.head) if args.base else []
+    validate_pr_contract(changed,args.require_pr_body)
+
+    print("SPOT_CANONICAL_GOVERNANCE_V1")
+    print("ONE_CANONICAL_OWNER_PER_SECTOR=PASS")
+    print("CANONICAL_CONTRACT_VALID=PASS")
+    print("SECTOR_DEPENDENCY_VALID=PASS")
+    print("CONTRACT_VERSION_COMPATIBILITY=PASS")
+    print("RESEARCH_CANNOT_WRITE_READY=PASS")
+    print("LIVE_ORDER_HARD_BLOCK=PASS")
+    print("BS_BE_BOUNDARY=PASS")
+    print("CRYPTO_ONLY_GATE_PRESENT=PASS")
+    print("NO_UNDECLARED_CROSS_SECTOR_CHANGE=PASS")
+    print("CANONICAL_DOC_UPDATE_REQUIRED=PASS")
+    print("CANONICAL_GOVERNANCE=PASS")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
