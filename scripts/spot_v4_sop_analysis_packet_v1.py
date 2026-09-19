@@ -17,8 +17,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Mapping
 
-MODEL = "SOP_ANALYSIS_PACKET_V1"
-SCHEMA_VERSION = "1.0.0"
+MODEL = "SOP_ANALYSIS_PACKET_V1_1"
+SCHEMA_VERSION = "1.1.0"
 DECISION_CLASS = "DECISION_PACKET"
 UPDATE_CLASS = "UPDATE_PACKET"
 VIEW_CLASS = "SOP_10PCT_VIEW"
@@ -39,6 +39,11 @@ FORBIDDEN_DECISION_KEYS = {
     "future_low",
     "high_since_signal",
     "low_since_signal",
+    "fill_price",
+    "fill_at",
+    "paper_fill_model",
+    "window_completed_at",
+    "same_bar_ambiguity",
 }
 
 
@@ -296,14 +301,17 @@ def _target_rows(
         if not isinstance(target, Mapping):
             continue
         level = int(target.get("level") or index)
+        kind = target.get("kind")
         result.append(
             {
                 "level": level,
                 "label": target.get("label") or f"TP{level}",
                 "price": target.get("price"),
+                "raw_price": target.get("raw_price"),
                 "return_pct": target.get("return_pct"),
                 "rr": target.get("rr"),
-                "kind": target.get("kind"),
+                "kind": kind,
+                "target_authority": kind or "UNCLASSIFIED",
                 "source": target.get("source"),
             }
         )
@@ -423,9 +431,13 @@ def _sop_10pct(
         if isinstance(ready.get("ex_ante_features"), Mapping)
         else {}
     )
-    ready_ok = ready.get("canonical_ready") is True and str(
-        ready.get("status") or ""
-    ).upper() in {"READY_SIGNAL", "READY"}
+    explicit_authoritative = ready.get("authoritative_ready")
+    if explicit_authoritative is None:
+        ready_ok = ready.get("canonical_ready") is True and str(
+            ready.get("status") or ""
+        ).upper() in {"READY_SIGNAL", "READY"}
+    else:
+        ready_ok = explicit_authoritative is True
     chase = _float(ex.get("local_chase_pct"))
     chase_limit = _float(ex.get("local_chase_limit_pct"))
     entry_not_chase = (
@@ -461,7 +473,7 @@ def _sop_10pct(
     distribution_pass = ex.get("opposing_volume_contracting") is True
 
     checks = {
-        "canonical_ready": ready_ok,
+        "authoritative_ready_by_source_owner": ready_ok,
         "entry_quality_not_chase": entry_not_chase,
         "target_ge_10pct": target_ge10,
         "structural_room_to_10pct_open": room_open,
