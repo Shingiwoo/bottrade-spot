@@ -140,6 +140,114 @@ def confirmed_pivots(
     return highs, lows
 
 
+def alternating_swing_chain(
+    frame: pd.DataFrame,
+    *,
+    left: int,
+    right: int,
+) -> dict[str, Any]:
+    """Build a causal ZigZag-like alternating swing chain from confirmed pivots.
+
+    The chain keeps exactly one active extreme when consecutive confirmed pivots
+    have the same direction: the higher HIGH or lower LOW survives.  This is a
+    deterministic, point-in-time structural filter inspired by the PineScript
+    HH/HL/LH/LL workflow; it never uses an unconfirmed tail pivot.
+    """
+    data = _valid_frame(frame)
+    highs, lows = confirmed_pivots(data, left=left, right=right)
+    if data.empty:
+        return {
+            "available": False,
+            "points": [],
+            "raw_pivot_count": 0,
+            "retained_pivot_count": 0,
+            "removed_same_side_count": 0,
+            "latest_high": None,
+            "latest_low": None,
+        }
+
+    merged: list[Pivot] = sorted(
+        [*highs, *lows],
+        key=lambda p: (
+            p.confirmed_index,
+            p.index,
+            0 if p.kind == "HIGH" else 1,
+        ),
+    )
+
+    chain: list[Pivot] = []
+    removed_same_side = 0
+    for pivot in merged:
+        # Pine semantics choose the pivot-high branch when the same candle is
+        # simultaneously a confirmed high and low.
+        if (
+            chain
+            and chain[-1].index == pivot.index
+            and chain[-1].confirmed_index == pivot.confirmed_index
+            and chain[-1].kind == "HIGH"
+            and pivot.kind == "LOW"
+        ):
+            removed_same_side += 1
+            continue
+
+        if chain and chain[-1].kind == pivot.kind:
+            current = chain[-1]
+            better = (
+                pivot.price > current.price
+                if pivot.kind == "HIGH"
+                else pivot.price < current.price
+            )
+            removed_same_side += 1
+            if better:
+                chain[-1] = pivot
+            continue
+        chain.append(pivot)
+
+    points: list[dict[str, Any]] = []
+    last_high: Optional[Pivot] = None
+    last_low: Optional[Pivot] = None
+    for pivot in chain:
+        label: Optional[str] = None
+        prior_same_side: Optional[Pivot] = None
+        if pivot.kind == "HIGH":
+            prior_same_side = last_high
+            if prior_same_side is not None:
+                label = "HH" if pivot.price > prior_same_side.price else "LH"
+            last_high = pivot
+        else:
+            prior_same_side = last_low
+            if prior_same_side is not None:
+                label = "HL" if pivot.price > prior_same_side.price else "LL"
+            last_low = pivot
+        point = pivot.as_dict()
+        point["label"] = label
+        point["previous_same_side_price"] = (
+            round(prior_same_side.price, 10)
+            if prior_same_side is not None
+            else None
+        )
+        points.append(point)
+
+    latest_high = next(
+        (point for point in reversed(points) if point["kind"] == "HIGH"),
+        None,
+    )
+    latest_low = next(
+        (point for point in reversed(points) if point["kind"] == "LOW"),
+        None,
+    )
+    return {
+        "available": bool(points),
+        "points": points,
+        "raw_pivot_count": len(merged),
+        "retained_pivot_count": len(points),
+        "removed_same_side_count": removed_same_side,
+        "latest_high": latest_high,
+        "latest_low": latest_low,
+        "policy": "CAUSAL_ALTERNATING_CONFIRMED_SWINGS_V1",
+    }
+
+
 def structure_events(
     frame: pd.DataFrame,
     *,
@@ -543,15 +651,29 @@ def extract_smc_confluence(
     setup = _valid_frame(setup_frame)
     if setup.empty:
         setup = execution
+    internal_left = int(CONFIG.get("SMC_INTERNAL_PIVOT_LEFT", 2))
+    internal_right = int(CONFIG.get("SMC_INTERNAL_PIVOT_RIGHT", 2))
+    setup_left = int(CONFIG.get("SMC_SETUP_PIVOT_LEFT", 3))
+    setup_right = int(CONFIG.get("SMC_SETUP_PIVOT_RIGHT", 2))
     internal = structure_events(
         execution,
-        left=int(CONFIG.get("SMC_INTERNAL_PIVOT_LEFT", 2)),
-        right=int(CONFIG.get("SMC_INTERNAL_PIVOT_RIGHT", 2)),
+        left=internal_left,
+        right=internal_right,
     )
     setup_structure = structure_events(
         setup,
-        left=int(CONFIG.get("SMC_SETUP_PIVOT_LEFT", 3)),
-        right=int(CONFIG.get("SMC_SETUP_PIVOT_RIGHT", 2)),
+        left=setup_left,
+        right=setup_right,
+    )
+    internal_zigzag = alternating_swing_chain(
+        execution,
+        left=internal_left,
+        right=internal_right,
+    )
+    setup_zigzag = alternating_swing_chain(
+        setup,
+        left=setup_left,
+        right=setup_right,
     )
     liquidity = equal_levels_and_sweep(
         setup,
@@ -705,6 +827,8 @@ def extract_smc_confluence(
         "swing_bias_4h": swing_4h,
         "internal_execution": internal,
         "setup_structure": setup_structure,
+        "internal_zigzag_structure": internal_zigzag,
+        "setup_zigzag_structure": setup_zigzag,
         "liquidity": liquidity,
         "dealing_range": dealing,
         "order_blocks": blocks,

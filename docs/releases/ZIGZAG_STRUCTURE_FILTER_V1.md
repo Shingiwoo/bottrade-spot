@@ -1,0 +1,161 @@
+# ZIGZAG_STRUCTURE_FILTER_V1
+
+Status: **QUALIFIED_RESEARCH / SOURCE IMPLEMENTED**
+Date: **2026-09-20**
+
+## Change declaration
+
+```text
+CHANGE_ID=ZIGZAG_STRUCTURE_FILTER_V1
+PLAN=Add a causal alternating-swing filter on top of existing confirmed pivots
+SECTOR_OWNER=Entry / causal structural evidence
+CHANGE_TYPE=MINOR additive capability
+CANONICAL_BEHAVIOR_CHANGE=NO
+DIRECTLY_AFFECTED=screener_v33.smc structural evidence output
+INDIRECTLY_AFFECTED=future Entry/Qualification research consumers
+EXPLICITLY_UNCHANGED=Universe, Discovery, Opportunity, Lane, Strategy, Profile, Qualification authority, Target/Exit, READY, Telegram, BE execution
+INPUT_CONTRACT_CHANGE=NO
+OUTPUT_CONTRACT_CHANGE=YES additive non-authority fields
+SCHEMA_VERSION_BEFORE=SMC 2.0.0
+SCHEMA_VERSION_AFTER=SMC 2.0.0 plus additive zigzag evidence fields
+REPLACED_RULE=NONE
+RETIRED_COMPONENTS=NONE
+SERVICE_RESTART=NO
+NEW_TIMER=NO
+LIVE_TRADING=FALSE
+```
+
+## Motivation
+
+The existing BS runtime already has confirmed pivots, swing highs/lows,
+HH/HL/LH/LL, CHoCH and BOS. The missing capability was a ZigZag-like
+alternating-swing filter that removes inferior consecutive same-side pivots
+before HH/HL/LH/LL interpretation.
+
+The supplied PineScript reference uses the same conceptual sequence:
+confirmed pivot high/low -> ZigZag-like filtering -> HH/HL/LH/LL. The BS
+implementation intentionally does not copy Pine parameters 5/5. It preserves
+the existing causal parameters:
+
+- execution/internal: left=2, right=2;
+- setup: left=3, right=2.
+
+This avoids the 25-minute 5M and 75-minute 15M confirmation lag that a direct
+5/5 port would introduce.
+
+## Implementation
+
+New function:
+
+```text
+alternating_swing_chain(frame, left, right)
+```
+
+Properties:
+
+1. consumes only `confirmed_pivots()`;
+2. sorts by confirmation time;
+3. when two consecutive retained pivots have the same side, keeps the more
+   extreme HIGH or LOW;
+4. classifies retained highs as HH/LH and retained lows as HL/LL;
+5. exposes both pivot time and confirmation time;
+6. excludes unconfirmed tail pivots;
+7. adds evidence only; it does not mutate READY eligibility.
+
+New SMC outputs:
+
+```text
+internal_zigzag_structure
+setup_zigzag_structure
+```
+
+Policy identifier:
+
+```text
+CAUSAL_ALTERNATING_CONFIRMED_SWINGS_V1
+```
+
+## Historical replay evidence
+
+Replay cohort:
+
+```text
+period=2026-08-29 .. 2026-09-19
+canonical frozen signals=177
+symbols=121
+fetch failures=0
+```
+
+Noise reduction over the 12-hour pre-READY 5M window:
+
+```text
+raw confirmed pivots=5258
+retained alternating points=3907
+removed=25.69%
+```
+
+The broad 12-hour first-HH->HL candidate replay is diagnostic only because it
+is intentionally permissive. Median results:
+
+```text
+candidate N=176
+median lead=625 min
+median entry-price improvement=6.90%
++4% before -3%: candidate 134 / actual READY 76
+median candidate MFE=11.23%
+median actual MFE=4.63%
+median candidate MAE=-1.15%
+median actual MAE=-4.02%
+```
+
+Sensitivity remained positive under a much tighter three-hour window:
+
+```text
+3h all:    N=160 lead_med=115m price_med=+2.535% candidate +4-before--3=120 actual=69
+3h loose:  N=143 lead_med=110m price_med=+2.511% candidate +4-before--3=105 actual=62
+3h strict: N=95  lead_med=75m  price_med=+2.431% candidate +4-before--3=74  actual=45
+```
+
+Here `strict` requires supportive 15M state with both retained HH and HL.
+
+These results justify implementing the structural evidence layer, but not
+promoting it directly into canonical Entry/Qualification authority. The replay
+was evaluated after the rule hypothesis was formed and therefore is not an
+untouched independent holdout.
+
+## BANK forensic fixture
+
+For BANK signal 2026-09-14:
+
+```text
+actual READY entry=0.0307
+causal alternating-swing candidate entry=0.0287
+candidate confirmed 280 minutes before READY
+entry-price improvement=6.97%
+candidate 24h MFE=11.50%
+actual 24h MFE=4.23%
+candidate +4% before -3%=YES
+actual +4% before -3%=NO
+15M supportive state=HH + HL
+```
+
+For BANK signal 2026-08-29, the filter also found an earlier structure
+candidate, but +4% occurred after a >3% adverse excursion. That episode remains
+a useful negative fixture and demonstrates why ZigZag evidence must not become
+a standalone READY trigger.
+
+## Acceptance
+
+```text
+CAUSALITY=PASS
+NO_UNCONFIRMED_TAIL=REQUIRED
+SAME_SIDE_FILTER=REQUIRED
+HH_HL_CLASSIFICATION=REQUIRED
+CANONICAL_READY_MUTATION=NO
+NEW_SHADOW_OR_TIMER=NO
+PROMOTION_STATUS=NOT_YET_CANONICAL
+```
+
+Next promotion requirement: natural forward evidence from the existing
+runtime path, followed by explicit Entry/Qualification change control if the
+filter is to affect READY.
