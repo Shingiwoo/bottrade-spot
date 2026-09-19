@@ -96,3 +96,12 @@ Existing MSP lifecycle signals without a prospective decision snapshot are not r
     SYSTEMD_TIMER_ADDED = NO
 
 See SOP_ANALYSIS_PACKET_V1_1_SOURCE_COVERAGE_AUDIT.md for the pre-change evidence.
+
+## Change-control provenance
+
+    RESEARCH_EVIDENCE = 329-signal source coverage audit + causal functional smokes
+    HOLDOUT = N/A
+    FORWARD_VALIDATION = prospective natural MSP decision snapshot after deploy
+    REPLACED_RULE = V1 canonical-V4-only Decision Packet source resolution
+    RETIRED_COMPONENTS = none
+    ROLLBACK_TARGET = 7c1f24355426dbce94aadfde95c528a51e9d534a
