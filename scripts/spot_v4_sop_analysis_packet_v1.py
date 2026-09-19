@@ -496,9 +496,446 @@ def _sop_10pct(
     }
 
 
+def _msp_decision_snapshot(
+    runtime_root: Path, signal_id: str
+) -> tuple[Path, dict[str, Any]]:
+    path = (
+        runtime_root
+        / "research/spot_v4_multi_strategy_paper_v1/decisions"
+        / f"{signal_id}.json"
+    )
+    if not path.is_file():
+        raise RuntimeError("MSP_DECISION_SNAPSHOT_NOT_FOUND")
+    raw = _load_json(path)
+    if not isinstance(raw, Mapping):
+        raise RuntimeError("MSP_DECISION_SNAPSHOT_NOT_MAPPING")
+    snapshot = dict(raw)
+    if snapshot.get("model") != "SPOT_V4_MULTI_STRATEGY_DECISION_SNAPSHOT_V1":
+        raise RuntimeError("MSP_DECISION_SNAPSHOT_MODEL_MISMATCH")
+    if snapshot.get("immutable") is not True:
+        raise RuntimeError("MSP_DECISION_SNAPSHOT_NOT_IMMUTABLE")
+    if snapshot.get("historical_reconstruction") is not False:
+        raise RuntimeError("MSP_DECISION_HISTORICAL_RECONSTRUCTION_FORBIDDEN")
+    if snapshot.get("authoritative_ready") is not True:
+        raise RuntimeError("MSP_DECISION_NOT_AUTHORITATIVE_READY")
+    if snapshot.get("outcome_fields_present") not in ([], tuple()):
+        raise RuntimeError("MSP_DECISION_OUTCOME_PRESENT")
+    stored_hash = str(snapshot.get("snapshot_sha256") or "")
+    hash_input = dict(snapshot)
+    hash_input.pop("snapshot_sha256", None)
+    if not stored_hash or _canonical_hash(hash_input) != stored_hash:
+        raise RuntimeError("MSP_DECISION_SNAPSHOT_HASH_MISMATCH")
+    _assert_no_forbidden_decision_keys(snapshot)
+    return path, snapshot
+
+
+def _tf_structure_from_sr(sr: Mapping[str, Any] | None, source_tf: str) -> dict[str, Any]:
+    if not isinstance(sr, Mapping):
+        return {"availability": "NOT_AVAILABLE", "source": None}
+    by_tf = sr.get("by_timeframe")
+    if not isinstance(by_tf, Mapping):
+        return {"availability": "NOT_AVAILABLE", "source": None}
+    row = by_tf.get(source_tf)
+    if not isinstance(row, Mapping):
+        return {"availability": "NOT_AVAILABLE", "source": None}
+    zones = row.get("zones") if isinstance(row.get("zones"), list) else []
+    return {
+        "availability": "AVAILABLE",
+        "source": f"decision_snapshot.support_resistance.by_timeframe.{source_tf}",
+        "timeframe": row.get("timeframe") or source_tf,
+        "latest_at": row.get("latest_at"),
+        "latest_close": row.get("latest_close"),
+        "atr": row.get("atr"),
+        "active_support_count": sum(
+            1
+            for zone in zones
+            if isinstance(zone, Mapping)
+            and zone.get("state") == "ACTIVE"
+            and zone.get("direction") == "SUPPORT"
+        ),
+        "active_resistance_count": sum(
+            1
+            for zone in zones
+            if isinstance(zone, Mapping)
+            and zone.get("state") == "ACTIVE"
+            and zone.get("direction") == "RESISTANCE"
+        ),
+    }
+
+
+def _active_zones_from_sr(
+    sr: Mapping[str, Any] | None, direction: str
+) -> list[dict[str, Any]]:
+    if not isinstance(sr, Mapping):
+        return []
+    by_tf = sr.get("by_timeframe")
+    if not isinstance(by_tf, Mapping):
+        return []
+    rows: list[dict[str, Any]] = []
+    for tf in ("5m", "15m", "1h", "4h", "1d", "1D"):
+        item = by_tf.get(tf)
+        if not isinstance(item, Mapping):
+            continue
+        zones = item.get("zones") if isinstance(item.get("zones"), list) else []
+        for zone in zones:
+            if (
+                isinstance(zone, Mapping)
+                and zone.get("state") == "ACTIVE"
+                and zone.get("direction") == direction
+            ):
+                rows.append(_zone_summary(zone))
+    rows.sort(
+        key=lambda zone: (
+            _float(zone.get("base_price")) is None,
+            _float(zone.get("base_price")) or 0.0,
+            str(zone.get("timeframe") or ""),
+        )
+    )
+    return rows
+
+
+def _msp_context_parts(
+    snapshot: Mapping[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
+    signal = (
+        dict(snapshot.get("causal_signal"))
+        if isinstance(snapshot.get("causal_signal"), Mapping)
+        else {}
+    )
+    context = (
+        dict(snapshot.get("decision_context"))
+        if isinstance(snapshot.get("decision_context"), Mapping)
+        else {}
+    )
+    strategy = str(snapshot.get("strategy_id") or signal.get("strategy_id") or "")
+    ready_row: dict[str, Any] = {}
+    plan: dict[str, Any] = {}
+    sr: dict[str, Any] = {}
+
+    if strategy == "MACRO_SCALP_V1":
+        geometry = (
+            dict(context.get("causal_geometry"))
+            if isinstance(context.get("causal_geometry"), Mapping)
+            else {}
+        )
+        plan_raw = geometry.get("plan")
+        plan = (
+            dict(plan_raw)
+            if isinstance(plan_raw, Mapping)
+            else dict(geometry)
+        )
+        sr_raw = geometry.get("support_resistance")
+        if isinstance(sr_raw, Mapping):
+            sr = dict(sr_raw)
+    else:
+        ready_raw = context.get("ready_row")
+        if isinstance(ready_raw, Mapping):
+            ready_row = dict(ready_raw)
+        sr_raw = _nested(
+            ready_row,
+            "target_intelligence_v2_features",
+            "support_resistance",
+        )
+        if isinstance(sr_raw, Mapping):
+            sr = dict(sr_raw)
+    return signal, context, ready_row, {"plan": plan, "sr": sr}
+
+
+def _market_from_msp_snapshot(
+    snapshot: Mapping[str, Any],
+    context: Mapping[str, Any],
+    decision_at: datetime,
+    runtime_root: Path,
+    ready_row: Mapping[str, Any],
+) -> dict[str, Any]:
+    macro = context.get("macro_context")
+    if isinstance(macro, Mapping):
+        for value in (
+            _nested(macro, "btc", "btc_closed_bar_cutoff_at"),
+            _nested(macro, "relative_strength", "coin_closed_bar_cutoff_at"),
+            _nested(macro, "usdt_d", "usdt_d_sample_at"),
+        ):
+            if value and _parse_ts(value, "msp_macro_source_at") > decision_at:
+                raise RuntimeError("MSP_MACRO_CONTEXT_AFTER_DECISION")
+        return _market_payload(
+            macro,
+            "decision_snapshot.decision_context.macro_context",
+        )
+    if ready_row:
+        macro_row, macro_source = _exact_macro(runtime_root, ready_row, decision_at)
+        return _market_payload(macro_row, macro_source)
+    return _market_payload(None, None)
+
+
+def build_msp_decision_packet(
+    *, runtime_root: Path, signal_id: str
+) -> dict[str, Any]:
+    snapshot_path, snapshot = _msp_decision_snapshot(runtime_root, signal_id)
+    signal, context, ready_row, parts = _msp_context_parts(snapshot)
+    plan = parts["plan"]
+    sr = parts["sr"]
+    strategy = str(snapshot.get("strategy_id") or signal.get("strategy_id") or "")
+    decision_at = _parse_ts(snapshot.get("decision_at"), "decision_at")
+    entry = _float(signal.get("entry_reference"))
+    invalid = _float(signal.get("invalid_below"))
+    if entry is None or invalid is None:
+        raise RuntimeError("MSP_ENTRY_OR_INVALIDATION_MISSING")
+    targets = _target_rows(signal, {})
+    sp = (
+        dict(signal.get("structure_provenance"))
+        if isinstance(signal.get("structure_provenance"), Mapping)
+        else {}
+    )
+    market = _market_from_msp_snapshot(
+        snapshot, context, decision_at, runtime_root, ready_row
+    )
+
+    if strategy == "MACRO_SCALP_V1":
+        early = (
+            context.get("early_detection")
+            if isinstance(context.get("early_detection"), Mapping)
+            else {}
+        )
+        features = (
+            early.get("features_at_detection")
+            if isinstance(early, Mapping)
+            and isinstance(early.get("features_at_detection"), Mapping)
+            else {}
+        )
+        ex = {
+            "local_chase_pct": plan.get("local_chase_pct_at_trigger"),
+            "local_chase_limit_pct": plan.get("local_chase_limit_pct"),
+            "risk_pct": plan.get("risk_pct"),
+            "room_state": (
+                "OPEN"
+                if plan.get("room_pass") is True
+                else "BLOCKED"
+                if plan.get("room_pass") is False
+                else None
+            ),
+            "opposing_volume_contracting": None,
+            "ema13_hold_5m": features.get("ema13_hold_5m_closed"),
+            "ema13_hold_15m": features.get("ema13_hold_15m_closed"),
+        }
+        detection_price = (
+            early.get("checkpoint_price")
+            if isinstance(early, Mapping)
+            else None
+        )
+    else:
+        ex = (
+            dict(ready_row.get("ex_ante_features"))
+            if isinstance(ready_row.get("ex_ante_features"), Mapping)
+            else {}
+        )
+        detection_price = None
+
+    sr_for_sop = dict(sr)
+    if sr_for_sop and sr_for_sop.get("available") is None:
+        sr_for_sop["available"] = bool(sr_for_sop.get("by_timeframe"))
+    if strategy == "MACRO_SCALP_V1" and sr_for_sop:
+        if sr_for_sop.get("inside_active_resistance") is None:
+            sr_for_sop["inside_active_resistance"] = plan.get(
+                "inside_active_resistance"
+            )
+
+    ready_for_sop = {
+        "authoritative_ready": True,
+        "status": "READY",
+        "canonical_ready": None,
+        "ex_ante_features": ex,
+        "structure_valid": (
+            sp.get("structure_provenance_complete") is True
+            if sp
+            else bool(ready_row.get("structure_valid"))
+        ),
+        "structure_provenance": sp,
+        "target_intelligence_v2_features": {
+            "support_resistance": sr_for_sop
+        },
+    }
+
+    packet = {
+        "packet_version": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "packet_class": DECISION_CLASS,
+        "authority": {
+            "read_only_consumer": True,
+            "ready_owner": False,
+            "entry_owner": False,
+            "strategy_owner": False,
+            "qualification_owner": False,
+            "target_owner": False,
+            "execution_effect": "NONE",
+        },
+        "identity": {
+            "symbol": snapshot.get("symbol"),
+            "signal_id": signal_id,
+            "generation_id": snapshot.get("generation_id"),
+            "detection_id": snapshot.get("detection_id"),
+            "source_identity_type": snapshot.get("source_identity_type"),
+            "source_identity": snapshot.get("source_identity"),
+            "opportunity_id": ready_row.get("opportunity_id"),
+            "plan_snapshot_id": ready_row.get("plan_snapshot_id"),
+            "decision_at": _iso(decision_at),
+            "trigger_at": (
+                _nested(sp, "entry_trigger_at")
+                or ready_row.get("trigger_at")
+                or snapshot.get("decision_at")
+            ),
+        },
+        "state": {
+            "lifecycle": "AUTHORITATIVE_READY",
+            "lane": signal.get("lane"),
+            "strategy": strategy,
+            "strategy_version": snapshot.get("strategy_version"),
+            "profile": None,
+            "profile_authority": "NOT_AVAILABLE_FROM_READY_OWNER",
+        },
+        "price": {
+            "detection_price": _availability(
+                detection_price,
+                "decision_snapshot.decision_context.early_detection",
+            ),
+            "current_price": _availability(
+                None, None, status="NOT_AVAILABLE_IN_DECISION_PACKET"
+            ),
+            "entry_reference": entry,
+            "entry_zone": ready_row.get("entry_zone"),
+        },
+        "entry_quality": {
+            "entry_model": signal.get("entry_model"),
+            "entry_type": signal.get("entry_type"),
+            "entry_type_source": signal.get("entry_type_source"),
+            "entry_type_native": signal.get("entry_type_native"),
+            "chase_pct": ex.get("local_chase_pct"),
+            "chase_ceiling": ex.get("local_chase_limit_pct"),
+            "retest_policy": None,
+            "retest_policy_availability": "NOT_AVAILABLE_EXPLICIT_POLICY",
+        },
+        "structure": {
+            "d1": _tf_structure_from_sr(sr, "1d"),
+            "h4": _tf_structure_from_sr(sr, "4h"),
+            "h1": _tf_structure_from_sr(sr, "1h"),
+            "m15": _tf_structure_from_sr(sr, "15m"),
+            "m5": _tf_structure_from_sr(sr, "5m"),
+            "ema13_state": {
+                "availability": (
+                    "AVAILABLE_PARTIAL"
+                    if ex.get("ema13_hold_5m") is not None
+                    or ex.get("ema13_hold_15m") is not None
+                    else "NOT_AVAILABLE"
+                ),
+                "ema13_hold_5m": ex.get("ema13_hold_5m"),
+                "ema13_hold_15m": ex.get("ema13_hold_15m"),
+                "source": "decision_snapshot",
+            },
+            "ema21_state": _availability(None, None),
+            "ema50_state": _availability(None, None),
+            "bos": {
+                "at": sp.get("first_bos_at"),
+                "price": sp.get("first_bos_price"),
+                "level": sp.get("first_bos_level"),
+                "timeframe": sp.get("first_bos_tf"),
+                "event_id": sp.get("first_bos_event_id"),
+            },
+            "choch": {
+                "at": sp.get("first_choch_at"),
+                "price": sp.get("first_choch_price"),
+                "level": sp.get("first_choch_level"),
+                "timeframe": sp.get("first_choch_tf"),
+                "event_id": sp.get("first_choch_event_id"),
+            },
+            "support": _active_zones_from_sr(sr, "SUPPORT"),
+            "resistance": _active_zones_from_sr(sr, "RESISTANCE"),
+            "provenance": sp,
+        },
+        "market": market,
+        "flow": (
+            _flow_payload(ready_row)
+            if ready_row
+            else {
+                "rvol": _availability(None, None),
+                "spot_volume_acceleration": _availability(None, None),
+                "opposing_volume_contracting": _availability(None, None),
+                "oi_delta": _availability(
+                    None, None, status="NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE"
+                ),
+                "taker_ratio": _availability(
+                    None, None, status="NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE"
+                ),
+                "funding": _availability(
+                    None, None, status="NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE"
+                ),
+                "global_long_short": _availability(
+                    None, None, status="NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE"
+                ),
+                "top_trader_long_short": _availability(
+                    None, None, status="NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE"
+                ),
+            }
+        ),
+        "risk": {
+            "invalidation": invalid,
+            "risk_pct": ex.get("risk_pct"),
+            "room_state": ex.get("room_state"),
+            "room_available_pct": plan.get("room_available_pct"),
+            "room_required_pct": plan.get("room_required_pct"),
+            "inside_active_resistance": plan.get("inside_active_resistance"),
+        },
+        "targets": targets,
+        "qualification": {
+            "authoritative_ready": True,
+            "ready_source": snapshot.get("ready_source"),
+            "ready_owner_contract": snapshot.get("ready_owner_contract"),
+            "canonical_ready": snapshot.get("canonical_ready"),
+            "canonical_ready_applicability": snapshot.get(
+                "canonical_ready_applicability"
+            ),
+            "blockers": [],
+            "warnings": [],
+        },
+        "source_decision": {
+            "snapshot": snapshot,
+        },
+        "provenance": {
+            "immutable": True,
+            "source_files": {
+                "multi_strategy_decision_snapshot": str(snapshot_path),
+                "multi_strategy_lifecycle_signal": None,
+            },
+            "source_contract_versions": {
+                "decision_snapshot_model": snapshot.get("model"),
+                "decision_snapshot_schema_version": snapshot.get("schema_version"),
+                "strategy_version": snapshot.get("strategy_version"),
+                "structure_model": sp.get("model"),
+                "structure_schema_version": sp.get("schema_version"),
+            },
+            "outcome_sources_read": False,
+            "lifecycle_source_read": False,
+            "p2_sources_read": False,
+        },
+    }
+    packet["room_10pct"] = _sop_10pct(
+        ready_for_sop, targets, market, entry
+    )
+    packet["sop_10pct_candidate"] = packet["room_10pct"][
+        "sop_10pct_candidate"
+    ]
+    _assert_no_forbidden_decision_keys(packet)
+    packet["provenance"]["packet_sha256"] = _canonical_hash(packet)
+    return packet
+
+
 def build_decision_packet(
     *, runtime_root: Path, signal_id: str
 ) -> dict[str, Any]:
+    if str(signal_id).startswith("MSP-"):
+        return build_msp_decision_packet(
+            runtime_root=runtime_root,
+            signal_id=signal_id,
+        )
+
     ready_path = runtime_root / "paper/ready_feed.json"
     frozen_dir = runtime_root / "paper/frozen"
     ready = _find_ready_row(ready_path, signal_id)
@@ -647,7 +1084,11 @@ def build_decision_packet(
         },
         "targets": targets,
         "qualification": {
+            "authoritative_ready": ready.get("canonical_ready") is True,
+            "ready_source": "CANONICAL_V4_READY",
+            "ready_owner_contract": ready.get("model"),
             "canonical_ready": ready.get("canonical_ready") is True,
+            "canonical_ready_applicability": "APPLICABLE",
             "blockers": list(ready.get("blockers") or [])
             + list(_nested(ready, "generation_rearm", "blockers") or [])
             + list(
@@ -656,6 +1097,10 @@ def build_decision_packet(
             "warnings": list(
                 _nested(ready, "generation_rearm", "warnings") or []
             ),
+        },
+        "source_decision": {
+            "ready": ready,
+            "frozen_pre_entry": frozen,
         },
         "provenance": {
             "immutable": True,
