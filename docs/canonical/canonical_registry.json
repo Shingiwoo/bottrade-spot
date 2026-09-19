@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0.0",
+  "governance_version": "G0_CANONICAL_GOVERNANCE_V1",
+  "system": {
+    "mode": "PAPER_ONLY",
+    "active_strategy": "4.0.0-rc1-paper",
+    "active_runtime": "/home/coin_screener_v4_0_0_rc1_1",
+    "live_trading": false,
+    "block_live_order": true,
+    "research_can_write_ready": false,
+    "crypto_only_exact_membership": true,
+    "bs_boundary": "IMMUTABLE_BS_PLAN",
+    "execution_repository": "Shingiwoo/Bottrade-execute"
+  },
+  "source_of_truth": {
+    "running_behavior": [
+      "DEPLOYED_EXACT_GIT_SHA",
+      "DEPLOYMENT_RECEIPT_AND_RUNTIME_PARITY",
+      "CURRENT_RUNTIME_EVIDENCE"
+    ],
+    "intended_behavior": [
+      "DOCS_CANONICAL_CONTRACT",
+      "REVIEWED_IMPLEMENTATION",
+      "CURRENT_RELEASE_RECORD"
+    ]
+  },
+  "sectors": {
+    "universe": {
+      "version": "1.0.0",
+      "contract_owner": "v4_exact_crypto_membership_gate",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/SECTOR_REGISTRY.md",
+      "dependencies": []
+    },
+    "discovery": {
+      "version": "1.0.0",
+      "contract_owner": "v4_native_discovery",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/DISCOVERY.md",
+      "dependencies": [
+        "universe"
+      ]
+    },
+    "opportunity": {
+      "version": "1.0.0",
+      "contract_owner": "v4_tracker_admission_generation_rearm",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/OPPORTUNITY.md",
+      "dependencies": [
+        "discovery"
+      ]
+    },
+    "market_context": {
+      "version": "1.0.0",
+      "contract_owner": "v4_market_context_authority",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/MARKET_CONTEXT.md",
+      "dependencies": [
+        "opportunity"
+      ]
+    },
+    "lane_strategy": {
+      "version": "1.0.0",
+      "contract_owner": "v4_rc1_paper_strategy_routing",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/LANE_STRATEGY.md",
+      "dependencies": [
+        "opportunity",
+        "market_context"
+      ]
+    },
+    "profile": {
+      "version": "1.0.0",
+      "contract_owner": "profile_classifier_contract",
+      "runtime_authority": "RESEARCH_ONLY_RESERVED",
+      "doc": "docs/canonical/sectors/PROFILE.md",
+      "dependencies": [
+        "lane_strategy",
+        "market_context"
+      ]
+    },
+    "entry": {
+      "version": "1.0.0",
+      "contract_owner": "v4_rc1_paper_entry_plan",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/ENTRY.md",
+      "dependencies": [
+        "opportunity",
+        "market_context",
+        "lane_strategy",
+        "profile"
+      ]
+    },
+    "qualification": {
+      "version": "1.0.0",
+      "contract_owner": "v4_canonical_paper_qualification",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/QUALIFICATION.md",
+      "dependencies": [
+        "entry"
+      ]
+    },
+    "target_exit": {
+      "version": "1.0.0",
+      "contract_owner": "v4_target_and_paper_management",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/TARGET_EXIT.md",
+      "dependencies": [
+        "entry",
+        "qualification"
+      ]
+    },
+    "ready_plan": {
+      "version": "1.0.0",
+      "contract_owner": "v4_canonical_ready_owner",
+      "runtime_authority": "ACTIVE",
+      "doc": "docs/canonical/sectors/READY_PLAN.md",
+      "dependencies": [
+        "qualification",
+        "target_exit"
+      ]
+    },
+    "telegram": {
+      "version": "1.0.0",
+      "contract_owner": "v4_telegram_presentation_adapter",
+      "runtime_authority": "PRESENTATION_ONLY",
+      "doc": "docs/canonical/sectors/TELEGRAM.md",
+      "dependencies": [
+        "ready_plan"
+      ]
+    },
+    "be_handoff": {
+      "version": "1.0.0",
+      "contract_owner": "canonical_ready_feed_adapter",
+      "runtime_authority": "TRANSPORT_ONLY",
+      "doc": "docs/canonical/sectors/BE_HANDOFF.md",
+      "dependencies": [
+        "ready_plan"
+      ]
+    },
+    "execution": {
+      "version": "1.0.0",
+      "contract_owner": "Shingiwoo/Bottrade-execute",
+      "runtime_authority": "EXTERNAL_REPOSITORY",
+      "doc": "docs/canonical/sectors/BE_HANDOFF.md",
+      "dependencies": [
+        "be_handoff"
+      ]
+    }
+  },
+  "invariants_doc": "docs/canonical/GLOBAL_INVARIANTS.md",
+  "data_contract_doc": "docs/canonical/DATA_CONTRACTS.md",
+  "change_control_doc": "docs/canonical/CHANGE_CONTROL.md"
+}
