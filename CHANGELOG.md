@@ -1,3 +1,4 @@
+- A5.2 deployed from merge SHA 176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444 with exact runtime parity, no restart/timer addition, P2 protected hashes unchanged, legacy Continuation fail-closed, and natural post-deploy cycle success; A5.3 waits for a new natural Continuation sample without backfill.
 - A5.2: add source-neutral causal market context keyed by detection_id or generation_id; prospective Continuation captures BTC/USDT.D/relative-strength before immutable decision freeze, and MSP SOP removes retrospective market-context fallback. No strategy/READY/entry/qualification/target/live-order change.
 - Natural forward update: 11 prospective MSP decision snapshots now exist (10 MACRO_SCALP_V1, 1 CONTINUATION_V4); all 11 Decision Packets pass entry/invalidation/target price-kind-source parity with zero lifecycle/outcome/P2 reads.
 ## 2026-09-19 — SOP Analysis Packet V1.1
