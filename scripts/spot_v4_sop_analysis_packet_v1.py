@@ -343,12 +343,20 @@ def _resistance_before_10(
 
 
 def _market_payload(
-    macro: Mapping[str, Any] | None, macro_source: str | None
+    macro: Mapping[str, Any] | None,
+    macro_source: str | None,
+    *,
+    availability: str = "AVAILABLE_EXACT_DETECTION_JOIN",
+    source_identity_type: str | None = None,
+    source_identity: str | None = None,
 ) -> dict[str, Any]:
     if not macro:
         unavailable = _availability(None, None)
         return {
             "availability": "NOT_AVAILABLE_EXACT_JOIN",
+            "source_identity_type": source_identity_type,
+            "source_identity": source_identity,
+            "context_complete": False,
             "btc_regime": unavailable,
             "usdt_d_regime": unavailable,
             "relative_strength": unavailable,
@@ -376,7 +384,10 @@ def _market_payload(
             else "INLINE_WITH_BTC"
         )
     return {
-        "availability": "AVAILABLE_EXACT_DETECTION_JOIN",
+        "availability": availability,
+        "source_identity_type": source_identity_type,
+        "source_identity": source_identity,
+        "context_complete": macro.get("context_complete"),
         "btc_regime": _availability(btc_state, macro_source),
         "usdt_d_regime": _availability(usdt_regime, macro_source),
         "relative_strength": _availability(rs_state, macro_source),
@@ -463,7 +474,10 @@ def _sop_10pct(
         is True
     )
     macro_regime = _nested(market, "macro_regime", "value")
-    market_available = market.get("availability") == "AVAILABLE_EXACT_DETECTION_JOIN"
+    market_available = market.get("availability") in {
+        "AVAILABLE_EXACT_DETECTION_JOIN",
+        "AVAILABLE_CAUSAL_SOURCE_JOIN",
+    }
     market_pass = (
         market_available
         and isinstance(macro_regime, str)
@@ -648,6 +662,59 @@ def _market_from_msp_snapshot(
     runtime_root: Path,
     ready_row: Mapping[str, Any],
 ) -> dict[str, Any]:
+    # A5.2: MSP Decision Packets may consume only market context embedded in
+    # the immutable pre-lifecycle decision snapshot. Runtime registration
+    # lookup is intentionally forbidden here to prevent retrospective joins.
+    embedded = context.get("market_context")
+    if isinstance(embedded, Mapping):
+        source_identity_type = str(
+            embedded.get("source_identity_type") or ""
+        )
+        source_identity = str(embedded.get("source_identity") or "")
+        if source_identity_type != str(snapshot.get("source_identity_type") or ""):
+            raise RuntimeError("MSP_MARKET_CONTEXT_IDENTITY_TYPE_MISMATCH")
+        if source_identity != str(snapshot.get("source_identity") or ""):
+            raise RuntimeError("MSP_MARKET_CONTEXT_IDENTITY_MISMATCH")
+        if str(embedded.get("symbol") or "").upper() != str(
+            snapshot.get("symbol") or ""
+        ).upper():
+            raise RuntimeError("MSP_MARKET_CONTEXT_SYMBOL_MISMATCH")
+        if _parse_ts(embedded.get("decision_at"), "msp_market_decision_at") != decision_at:
+            raise RuntimeError("MSP_MARKET_CONTEXT_DECISION_AT_MISMATCH")
+        if embedded.get("causal_boundary_verified") is not True:
+            raise RuntimeError("MSP_MARKET_CONTEXT_CAUSAL_BOUNDARY_UNVERIFIED")
+        if embedded.get("retrospective_join") is not False:
+            raise RuntimeError("MSP_MARKET_CONTEXT_RETROSPECTIVE_JOIN_FORBIDDEN")
+        if embedded.get("future_source_read") is not False:
+            raise RuntimeError("MSP_MARKET_CONTEXT_FUTURE_SOURCE_FORBIDDEN")
+        if embedded.get("outcome_source_read") is not False:
+            raise RuntimeError("MSP_MARKET_CONTEXT_OUTCOME_SOURCE_FORBIDDEN")
+        for value in (
+            _nested(embedded, "btc", "btc_closed_bar_cutoff_at"),
+            _nested(embedded, "relative_strength", "coin_closed_bar_cutoff_at"),
+            _nested(embedded, "usdt_d", "usdt_d_sample_at"),
+        ):
+            if value and _parse_ts(value, "msp_market_source_at") > decision_at:
+                raise RuntimeError("MSP_MARKET_CONTEXT_AFTER_DECISION")
+        availability = (
+            "AVAILABLE_CAUSAL_SOURCE_JOIN"
+            if embedded.get("context_complete") is True
+            else "AVAILABLE_CAUSAL_SOURCE_JOIN_PARTIAL"
+        )
+        payload = _market_payload(
+            embedded,
+            "decision_snapshot.decision_context.market_context",
+            availability=availability,
+            source_identity_type=source_identity_type,
+            source_identity=source_identity,
+        )
+        payload["join_semantics"] = "EMBEDDED_PRE_FREEZE_CAUSAL_CONTEXT"
+        payload["retrospective_join"] = False
+        payload["post_decision_context_read"] = False
+        return payload
+
+    # Backward-compatible Macro Scalp snapshots already froze exact macro
+    # telemetry before lifecycle. Keep consuming that embedded source.
     macro = context.get("macro_context")
     if isinstance(macro, Mapping):
         for value in (
@@ -657,14 +724,32 @@ def _market_from_msp_snapshot(
         ):
             if value and _parse_ts(value, "msp_macro_source_at") > decision_at:
                 raise RuntimeError("MSP_MACRO_CONTEXT_AFTER_DECISION")
-        return _market_payload(
+        payload = _market_payload(
             macro,
             "decision_snapshot.decision_context.macro_context",
+            source_identity_type=str(snapshot.get("source_identity_type") or "") or None,
+            source_identity=str(snapshot.get("source_identity") or "") or None,
         )
-    if ready_row:
-        macro_row, macro_source = _exact_macro(runtime_root, ready_row, decision_at)
-        return _market_payload(macro_row, macro_source)
-    return _market_payload(None, None)
+        payload["join_semantics"] = "EMBEDDED_LEGACY_MACRO_CONTEXT"
+        payload["retrospective_join"] = False
+        payload["post_decision_context_read"] = False
+        return payload
+
+    # Legacy Continuation snapshots created before A5.2 stay fail-closed.
+    # Never synthesize context from the current macro registration tree.
+    payload = _market_payload(
+        None,
+        None,
+        source_identity_type=str(snapshot.get("source_identity_type") or "") or None,
+        source_identity=str(snapshot.get("source_identity") or "") or None,
+    )
+    status = str(context.get("market_context_status") or "")
+    if status.startswith("NOT_AVAILABLE_"):
+        payload["availability"] = status
+    payload["join_semantics"] = "NO_RETROSPECTIVE_FALLBACK"
+    payload["retrospective_join"] = False
+    payload["post_decision_context_read"] = False
+    return payload
 
 
 def build_msp_decision_packet(

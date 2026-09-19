@@ -1,3 +1,4 @@
+- A5.2: add source-neutral causal market context keyed by detection_id or generation_id; prospective Continuation captures BTC/USDT.D/relative-strength before immutable decision freeze, and MSP SOP removes retrospective market-context fallback. No strategy/READY/entry/qualification/target/live-order change.
 - Natural forward update: 11 prospective MSP decision snapshots now exist (10 MACRO_SCALP_V1, 1 CONTINUATION_V4); all 11 Decision Packets pass entry/invalidation/target price-kind-source parity with zero lifecycle/outcome/P2 reads.
 ## 2026-09-19 — SOP Analysis Packet V1.1
 

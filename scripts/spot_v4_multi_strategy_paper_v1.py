@@ -29,6 +29,10 @@ sys.path.insert(0, str(GIT_ROOT))
 
 from screener_v33.dynamic_target_ladder import build_dynamic_target_ladder  # noqa: E402
 from screener_v33.config import is_excluded_spot_symbol  # noqa: E402
+from screener_v33.client import BinancePublicClient  # noqa: E402
+from screener_v33.spot_v4.causal_market_context_v1 import (  # noqa: E402
+    build_causal_market_context,
+)
 from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
     EXECUTION_EFFECT,
     MACRO_SCALP_REGIME,
@@ -436,6 +440,16 @@ def run_cycle(
     created = {"CONTINUATION_V4": 0, "MACRO_SCALP_V1": 0}
     decision_snapshot_created = 0
     decision_snapshot_errors = 0
+    continuation_market_client: BinancePublicClient | None = None
+    continuation_market_context = {
+        "capture_attempted": 0,
+        "captured": 0,
+        "complete": 0,
+        "partial": 0,
+        "capture_errors": 0,
+        "retrospective_join": 0,
+        "post_decision_context_read": 0,
+    }
     macro_pipeline = {
         "registrations_total": 0,
         "after_cutover": 0,
@@ -481,10 +495,41 @@ def run_cycle(
                 frozen, was_created = store.freeze(adapt_continuation_ready(row))
                 if was_created:
                     created["CONTINUATION_V4"] += 1
+                    market_context = None
+                    market_context_error = None
+                    continuation_market_context["capture_attempted"] += 1
+                    try:
+                        if continuation_market_client is None:
+                            continuation_market_client = BinancePublicClient()
+                        market_context = build_causal_market_context(
+                            client=continuation_market_client,
+                            symbol=str(frozen.get("symbol") or ""),
+                            source_identity_type=str(
+                                frozen.get("source_identity_type") or ""
+                            ),
+                            source_identity=str(frozen.get("source_identity") or ""),
+                            decision_at=frozen.get("decision_at"),
+                            usdt_history_path=macro_root / "usdt_d_history.jsonl",
+                            captured_at=now,
+                        )
+                        continuation_market_context["captured"] += 1
+                        if market_context.get("context_complete") is True:
+                            continuation_market_context["complete"] += 1
+                        else:
+                            continuation_market_context["partial"] += 1
+                    except Exception as market_exc:
+                        continuation_market_context["capture_errors"] += 1
+                        market_context_error = (
+                            f"{type(market_exc).__name__}:{market_exc}"
+                        )
                     try:
                         _, snapshot_created = store.freeze_decision_snapshot(
                             frozen,
-                            decision_context=build_continuation_decision_context(row),
+                            decision_context=build_continuation_decision_context(
+                                row,
+                                market_context=market_context,
+                                market_context_error=market_context_error,
+                            ),
                         )
                         if snapshot_created:
                             decision_snapshot_created += 1
@@ -892,6 +937,9 @@ def run_cycle(
         "decision_snapshot_created_count": decision_snapshot_created,
         "decision_snapshot_error_count": decision_snapshot_errors,
         "decision_snapshot_backfill": False,
+        "causal_market_context_model": "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1",
+        "causal_market_context_source_neutral": True,
+        "continuation_market_context": continuation_market_context,
         "macro_pipeline": macro_pipeline,
         "macro_observer_candidate_policy": {
             "terminal_true": "TERMINAL_NOT_ACTIVE_CANDIDATE",
@@ -963,6 +1011,12 @@ def print_compact(summary: Mapping[str, Any]) -> None:
     print(f"LIFECYCLE_UPDATED_COUNT={summary.get('lifecycle_updated_count', 0)}")
     print(f"DECISION_SNAPSHOT_CREATED_COUNT={summary.get('decision_snapshot_created_count', 0)}")
     print(f"DECISION_SNAPSHOT_ERROR_COUNT={summary.get('decision_snapshot_error_count', 0)}")
+    market = summary.get("continuation_market_context") or {}
+    print(f"CONTINUATION_MARKET_CONTEXT_CAPTURED={market.get('captured', 0)}")
+    print(f"CONTINUATION_MARKET_CONTEXT_COMPLETE={market.get('complete', 0)}")
+    print(f"CONTINUATION_MARKET_CONTEXT_CAPTURE_ERRORS={market.get('capture_errors', 0)}")
+    print("RETROSPECTIVE_MARKET_JOIN=NO")
+    print("POST_DECISION_CONTEXT_READ=NO")
     print(f"ERROR_COUNT={summary.get('error_count', 0)}")
     print("CONTINUATION_V4_BEHAVIOR_CHANGE=NO")
     print("STRATEGY_AWARE_DEDUP=YES")

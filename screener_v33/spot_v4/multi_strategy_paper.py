@@ -49,7 +49,7 @@ READY_STATES = frozenset({"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"})
 MACRO_SCALP_REGIME = "BTC_NEUTRAL_USDTD_FALLING"
 
 DECISION_SNAPSHOT_MODEL = "SPOT_V4_MULTI_STRATEGY_DECISION_SNAPSHOT_V1"
-DECISION_SNAPSHOT_SCHEMA_VERSION = "1.0.0"
+DECISION_SNAPSHOT_SCHEMA_VERSION = "1.1.0"
 DECISION_LIFECYCLE_ONLY_FIELDS = frozenset({
     "state",
     "observed_at",
@@ -308,21 +308,80 @@ def _assert_decision_context_safe(value: Any, path: str = "$") -> None:
             _assert_decision_context_safe(child, f"{path}[{index}]")
 
 
-def build_continuation_decision_context(row: Mapping[str, Any]) -> dict[str, Any]:
-    """Freeze the exact causal READY row used by the Continuation adapter.
+def build_continuation_decision_context(
+    row: Mapping[str, Any],
+    *,
+    market_context: Mapping[str, Any] | None = None,
+    market_context_error: str | None = None,
+) -> dict[str, Any]:
+    """Freeze the exact Continuation READY inputs and causal market context.
 
-    READY feed rows are already point-in-time decision artifacts.  This helper
-    refuses outcome/lifecycle fields instead of silently stripping them.
+    The market context is optional only for fail-closed compatibility.  When
+    present, it must be generation-identity matched and point-in-time bounded
+    before the immutable decision snapshot is written.
     """
 
     ready_row = deepcopy(dict(row))
     _assert_decision_context_safe(ready_row, "$.continuation_ready")
-    return {
-        "context_model": "SPOT_V4_CONTINUATION_DECISION_CONTEXT_V1",
-        "context_schema_version": "1.0.0",
-        "source_kind": "CANONICAL_V4_READY_ROW",
+
+    generation_id = str(
+        ready_row.get("generation_id")
+        or ready_row.get("rearm_generation_id")
+        or ""
+    ).strip()
+    symbol = str(ready_row.get("symbol") or "").upper().strip()
+    ready_decision_at = parse_timestamp(
+        ready_row.get("ready_at")
+        or ready_row.get("trigger_at")
+        or ready_row.get("observed_at")
+    )
+
+    frozen_market: dict[str, Any] | None = None
+    market_status = "NOT_AVAILABLE_NOT_CAPTURED"
+    if isinstance(market_context, Mapping):
+        frozen_market = deepcopy(dict(market_context))
+        if str(frozen_market.get("source_identity_type") or "") != "generation_id":
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_IDENTITY_TYPE_MISMATCH")
+        if str(frozen_market.get("source_identity") or "") != generation_id:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_IDENTITY_MISMATCH")
+        if str(frozen_market.get("symbol") or "").upper() != symbol:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_SYMBOL_MISMATCH")
+        market_decision_at = parse_timestamp(frozen_market.get("decision_at"))
+        if (
+            ready_decision_at is None
+            or market_decision_at is None
+            or market_decision_at != ready_decision_at
+        ):
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_DECISION_AT_MISMATCH")
+        if frozen_market.get("causal_boundary_verified") is not True:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_CAUSAL_BOUNDARY_UNVERIFIED")
+        if frozen_market.get("retrospective_join") is not False:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_RETROSPECTIVE_JOIN_FORBIDDEN")
+        if frozen_market.get("future_source_read") is not False:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_FUTURE_SOURCE_FORBIDDEN")
+        if frozen_market.get("outcome_source_read") is not False:
+            raise ValueError("CONTINUATION_MARKET_CONTEXT_OUTCOME_SOURCE_FORBIDDEN")
+        market_status = (
+            "AVAILABLE_CAUSAL_SOURCE_JOIN"
+            if frozen_market.get("context_complete") is True
+            else "AVAILABLE_CAUSAL_SOURCE_JOIN_PARTIAL"
+        )
+    elif market_context_error:
+        market_status = "NOT_AVAILABLE_CAPTURE_ERROR"
+
+    context = {
+        "context_model": "SPOT_V4_CONTINUATION_DECISION_CONTEXT_V2",
+        "context_schema_version": "2.0.0",
+        "source_kind": "CANONICAL_V4_READY_ROW_PLUS_CAUSAL_MARKET_CONTEXT",
         "ready_row": ready_row,
+        "market_context": frozen_market,
+        "market_context_status": market_status,
+        "market_context_error": str(market_context_error) if market_context_error else None,
+        "market_context_capture_required_prospectively": True,
+        "retrospective_market_join_allowed": False,
     }
+    _assert_decision_context_safe(context, "$.continuation_decision")
+    return context
 
 
 def build_macro_decision_context(
