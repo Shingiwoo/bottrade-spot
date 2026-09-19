@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.2.0**
+Version: **1.3.0**
 
 ## Identity
 
@@ -153,3 +153,36 @@ classification and must not infer authority from TP number.
 
 Historical multi-strategy lifecycle files without a pre-lifecycle decision
 snapshot fail closed rather than being reconstructed as immutable decisions.
+
+
+## Source-neutral causal market context
+
+Market context attached to an immutable decision must be keyed by the decision owner's native source identity rather than assuming one universal identifier.
+
+```text
+source_identity_type = detection_id | generation_id
+source_identity      = exact owner identity
+symbol
+decision_at
+```
+
+Prospective MSP market context uses `SPOT_V4_CAUSAL_MARKET_CONTEXT_V1`.
+
+For CONTINUATION_V4, the source identity is the immutable `generation_id`.
+For MACRO_SCALP_V1, the existing native source identity remains `detection_id`.
+
+The context capture contract requires:
+
+```text
+market_data_as_of = decision_at
+closed_bar_cutoff <= decision_at
+USDT.D sample_at <= decision_at
+capture boundary = before immutable MSP decision snapshot freeze
+retrospective_join = false
+future_source_read = false
+outcome_source_read = false
+```
+
+An MSP Decision Packet may consume market context only from its immutable decision snapshot. Missing historical context must remain unavailable; the exporter may not join later runtime registrations to reconstruct it.
+
+Market-context capture is telemetry only. A capture failure must not mutate strategy, entry, qualification, READY, targets, Telegram delivery or execution.
