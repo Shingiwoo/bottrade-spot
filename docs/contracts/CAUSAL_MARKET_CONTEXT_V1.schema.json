@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/CAUSAL_MARKET_CONTEXT_V1.schema.json",
+  "title": "BOTTRADE-SPOT Source-Neutral Causal Market Context V1",
+  "type": "object",
+  "required": [
+    "model",
+    "schema_version",
+    "execution_effect",
+    "source_identity_type",
+    "source_identity",
+    "symbol",
+    "decision_at",
+    "captured_at",
+    "retrospective_join",
+    "future_source_read",
+    "outcome_source_read",
+    "btc",
+    "usdt_d",
+    "relative_strength",
+    "macro_regime",
+    "context_complete",
+    "causal_boundary_verified"
+  ],
+  "properties": {
+    "model": {
+      "const": "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "execution_effect": {
+      "const": "NONE"
+    },
+    "source_identity_type": {
+      "enum": [
+        "detection_id",
+        "generation_id"
+      ]
+    },
+    "source_identity": {
+      "type": "string",
+      "minLength": 1
+    },
+    "detection_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "generation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_at": {
+      "type": "string"
+    },
+    "captured_at": {
+      "type": "string"
+    },
+    "capture_boundary": {
+      "const": "BEFORE_IMMUTABLE_DECISION_SNAPSHOT_FREEZE"
+    },
+    "market_data_as_of": {
+      "type": "string"
+    },
+    "retrospective_join": {
+      "const": false
+    },
+    "future_source_read": {
+      "const": false
+    },
+    "outcome_source_read": {
+      "const": false
+    },
+    "btc": {
+      "type": "object"
+    },
+    "usdt_d": {
+      "type": "object"
+    },
+    "relative_strength": {
+      "type": "object"
+    },
+    "macro_regime": {
+      "type": "string"
+    },
+    "context_complete": {
+      "type": "boolean"
+    },
+    "source_cutoffs": {
+      "type": "object"
+    },
+    "causal_boundary_verified": {
+      "const": true
+    }
+  }
+}
