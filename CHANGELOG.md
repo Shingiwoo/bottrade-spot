@@ -1,3 +1,17 @@
+## 2026-09-19 — P0 Runtime Component Consolidation V1
+
+- Completed read-only runtime/consumer audit over 21 enabled Spot timers.
+- Classified 12 KEEP and 9 RETIRE; no strategy/profile/entry/READY/Telegram semantics were changed.
+- Retired in three controlled batches: Rise V1/V2/noise V3.1; old geometry/planner/rearm V1 chain; CQMI V1/V1.1/Never-READY chain.
+- All 9 retired timers are disabled/inactive; historical evidence/state/unit files are preserved.
+- Enabled Spot timer inventory reduced from 21 to 12, with every remaining timer assigned a current function/consumer.
+- Canonical source hashes are byte-identical before/after; runtime component Git provenance PASS.
+- Frozen P2 preregistration/profile/holdout hashes are byte-identical; P2 was not evaluated early and remains gated until 2026-09-20T00:00:00Z.
+- Runtime safety remains LIVE_TRADING=false and BLOCK_LIVE_ORDER=true.
+- Runtime receipt: `research/p0_runtime_component_consolidation_v1/runtime_receipt.json` on the active VPS.
+- Final runtime verdict: `PASS_P0_RUNTIME_CONSOLIDATION`.
+- See `docs/releases/P0_RUNTIME_COMPONENT_CONSOLIDATION_V1.md`.
+
 ## 2026-09-18 — P2.2 Independent Forward Cohort Preregistration V1
 
 - No untouched pre-2026-09-02 `CONTINUATION_V4` cohort exists in the local research archive.

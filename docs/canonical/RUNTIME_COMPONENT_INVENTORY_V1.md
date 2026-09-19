@@ -1,65 +1,60 @@
 # Runtime Component Inventory V1
 
-Snapshot source: read-only SentinelX inspection of `vmi3305168`
-Snapshot UTC: **2026-09-19T03:28:36Z**
-Git baseline observed for governance: `main@a66d8864778e7d862bcf86a77b6b28904a6497e9`
+Status: **CURRENT AFTER P0**
+Updated: **2026-09-19**
+Change: `P0_RUNTIME_COMPONENT_CONSOLIDATION_V1`
 
-Purpose: inventory only. **No timer/service is retired by G0.**
+Purpose: operational inventory only. Canonical trading authority remains defined by `SECTOR_REGISTRY.md`.
 
-## Safety baseline observed
+## Current enabled Spot timers — 12
 
 ```text
-PAPER_TRADING=true
-LIVE_TRADING=false
-BLOCK_LIVE_ORDER=true
+spot-v4-research-feed-v2.timer
+spot-v4-research-settlement-feed-v1.timer
+spot-v4-terminal-impulse-forward-shadow-v1.timer
+spot-v4-forward-latency-fastpath-v1_1.timer
+spot-v4-early-entry-shadow-v1.timer
+spot-v4-strategy-matrix-shadow-v1.timer
+spot-v4-rise-profile-shadow-v3.timer
+spot-v4-entry-planner-v11-forward.timer
+spot-v4-major-mover-telegram-v1.timer
+spot-v4-macro-context-shadow-v1.timer
+spot-v4-storage-housekeeping.timer
+spot-v4-multi-strategy-paper-v1.timer
 ```
 
-Runtime source contains explicit paper/live guards and verifier coverage. G0 must not weaken them.
+Every enabled timer has a documented current function or consumer. No enabled orphan timer remains.
 
-## Classification
+## Retired by P0 — preserved, not deleted
 
-### KEEP — canonical/runtime support
+```text
+spot-v4-rise-profile-shadow-v1.timer
+spot-v4-rise-profile-shadow-v2.timer
+spot-v4-rise-profile-noise-overlay-v31.timer
+spot-v4-causal-geometry-freezer-adapter-v1.timer
+spot-v4-entry-planner-persistent-episode-shadow-v1.timer
+spot-v4-entry-structure-confirmation-rearm-shadow-v1.timer
+spot-v4-candidate-quality-mi-forward-shadow-v1.timer
+spot-v4-candidate-quality-mi-forward-shadow-v1-1.timer
+spot-v4-never-ready-forward-outcome-tracker-v1.timer
+```
 
-- V4 native discovery / current paper owner.
-- V4 tracker, admission, generation/rearm and scheduler path.
-- current canonical READY / paper lifecycle.
-- required storage housekeeping.
-- canonical READY feed used at the BS→BE boundary.
-- market-context data required by the active paper path.
+All nine are `disabled + inactive`. Historical evidence/state/unit definitions are retained.
 
-### REVIEW_P0 — research/challenger/legacy sidecars
+The historical static `spot-v4-terminal-impulse-historical-replay-12m-v1.service` has no active timer and remains non-running; it is not restarted.
 
-Observed scheduled components include:
+## Safety
 
-- `spot-v4-strategy-matrix-shadow-v1`
-- `spot-v4-rise-profile-shadow-v1`
-- `spot-v4-rise-profile-shadow-v2`
-- `spot-v4-rise-profile-shadow-v3`
-- `spot-v4-rise-profile-noise-overlay-v31`
-- `spot-v4-early-entry-shadow-v1`
-- `spot-v4-entry-planner-persistent-episode-shadow-v1`
-- `spot-v4-entry-planner-v11-forward`
-- `spot-v4-entry-structure-confirmation-rearm-shadow-v1`
-- `spot-v4-forward-latency-fastpath-v1_1`
-- `spot-v4-candidate-quality-mi-forward-shadow-v1`
-- `spot-v4-candidate-quality-mi-forward-shadow-v1-1`
-- `spot-v4-terminal-impulse-forward-shadow-v1`
-- `spot-v4-never-ready-forward-outcome-tracker-v1`
-- `spot-v4-causal-geometry-freezer-adapter-v1`
-- `spot-v4-major-mover-telegram-v1`
-- `spot-v4-macro-context-shadow-v1`
-- durable research feed / settlement feed publishers.
+```text
+CANONICAL_OWNER_CHANGED=NO
+STRATEGY_LOGIC_CHANGED=NO
+PROFILE_LOGIC_CHANGED=NO
+ENTRY_LOGIC_CHANGED=NO
+READY_LOGIC_CHANGED=NO
+TELEGRAM_LOGIC_CHANGED=NO
+P2_FROZEN_COHORT_MUTATED=NO
+LIVE_TRADING=FALSE
+BLOCK_LIVE_ORDER=TRUE
+```
 
-These components have **no canonical authority merely because they are scheduled**. P0 must classify each as KEEP_RESEARCH, MERGE, RETIRE, or BLOCKED_BY_FROZEN_COHORT before any lifecycle mutation.
-
-### EXTERNAL_BE — not BS authority
-
-Observed `bottrade-execute-*` services/timers belong to the executor project. G0 records the boundary only; it does not mutate BE.
-
-## Runtime-health note
-
-The read-only snapshot also showed some failed/activating Spot/BE services. This inventory does not diagnose or repair them because G0 is governance-only. Any operational repair must be handled under its own owner/change manifest.
-
-## Frozen-evidence protection
-
-The P2 forward cohort currently remains governed by its preregistration contract. G0 must not reset, rewrite, backfill, or alter its profile/blocker/replay semantics.
+Detailed dependency graph, classifications, hashes, batch evidence and runtime receipt are recorded in `docs/releases/P0_RUNTIME_COMPONENT_CONSOLIDATION_V1.md`.

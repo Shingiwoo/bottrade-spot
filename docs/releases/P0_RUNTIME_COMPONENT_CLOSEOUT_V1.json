@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "change_id": "P0_RUNTIME_COMPONENT_CONSOLIDATION_V1",
+  "status": "PASS_P0_RUNTIME_CONSOLIDATION",
+  "timer_count_before": 21,
+  "timer_count_after": 12,
+  "keep_count": 12,
+  "retired_count": 9,
+  "orphan_timer_count": 0,
+  "duplicate_authority_count": 0,
+  "canonical_owner_changed": false,
+  "strategy_logic_changed": false,
+  "profile_logic_changed": false,
+  "entry_logic_changed": false,
+  "ready_logic_changed": false,
+  "telegram_logic_changed": false,
+  "p2_frozen_cohort_mutated": false,
+  "live_trading": false,
+  "block_live_order": true,
+  "git_runtime_parity": "PASS",
+  "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/p0_runtime_component_consolidation_v1/runtime_receipt.json",
+  "p0_plan_merge_sha": "d303a356996d9a13fb0c88b2e1b869de3f678bbe",
+  "retired_batches": {
+    "A": [
+      "spot-v4-rise-profile-shadow-v1.timer",
+      "spot-v4-rise-profile-shadow-v2.timer",
+      "spot-v4-rise-profile-noise-overlay-v31.timer"
+    ],
+    "B": [
+      "spot-v4-causal-geometry-freezer-adapter-v1.timer",
+      "spot-v4-entry-planner-persistent-episode-shadow-v1.timer",
+      "spot-v4-entry-structure-confirmation-rearm-shadow-v1.timer"
+    ],
+    "C": [
+      "spot-v4-candidate-quality-mi-forward-shadow-v1.timer",
+      "spot-v4-candidate-quality-mi-forward-shadow-v1-1.timer",
+      "spot-v4-never-ready-forward-outcome-tracker-v1.timer"
+    ]
+  }
+}
