@@ -1,0 +1,31 @@
+{
+  "model": "PRE_GATE_SOP_V1_2_TELEGRAM_V2_REPORT_V1_HISTORICAL_VALIDATION",
+  "schema_version": "1.0.0",
+  "captured_at": "2026-09-20T02:17:00+07:00",
+  "mode": "READ_ONLY_RUNTIME_INPUT_SOURCE_ONLY_OUTPUT",
+  "snapshot_count": 28,
+  "packet_pair_count": 28,
+  "error_count": 0,
+  "market_availability_counts": {
+    "AVAILABLE_CAUSAL_SOURCE_JOIN": 23,
+    "NOT_AVAILABLE_EXACT_CAUSAL_JOIN": 5
+  },
+  "target_price_return_kind_source_parity": true,
+  "update_cannot_feed_decision": true,
+  "telegram_single_message_render_count": 28,
+  "signal_count_reconciles": true,
+  "open_plus_closed_equals_total": true,
+  "tp_cumulative_monotonic": true,
+  "highest_bucket_sum_equals_total": true,
+  "no_signal_double_count": true,
+  "daily_net_signal_performance_pct": 3.0979848013,
+  "daily_schema_pass": true,
+  "weekly_schema_pass": true,
+  "monthly_schema_pass": true,
+  "realized_paper_pnl_disabled": true,
+  "runtime_mutation": false,
+  "telegram_send": false,
+  "p2_outcome_read": false,
+  "p2_artifact_mutation": false,
+  "note": "Net signal performance is reporting-only and is not realized paper PnL or strategy-selection evidence."
+}
