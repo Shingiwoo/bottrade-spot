@@ -1,3 +1,16 @@
+## 2026-09-19 — SOP Analysis Packet V1
+
+- Adds on-demand `SOP_ANALYSIS_PACKET_V1` as a read-only analysis/export interface with no BS decision or exchange-execution authority.
+- Separates causal `DECISION_PACKET` from post-decision `UPDATE_PACKET`; Decision Packet reads only canonical READY, exact pre-entry frozen state, point-in-time structure/target intelligence and exact causal macro context when available.
+- Decision generation fails closed on outcome/future-field leakage and never reads paper settlements or outcome-bearing multi-strategy lifecycle files.
+- UPDATE_PACKET is a separate monitoring namespace for MFE/MAE, TP reached, invalidation/lifecycle and cannot feed the Decision Packet.
+- Adds deterministic presentation-only `SOP_10PCT_CANDIDATE` based on fixed `entry_reference`; it does not qualify, reject or mutate the canonical BS signal.
+- Optional flow telemetry is never synthesized: unavailable OI/funding/taker/global/top-trader fields remain explicit `null / NOT_AVAILABLE`; no new Binance REST/WebSocket fetch is introduced.
+- No systemd timer is added. READY, strategy, profile, entry, qualification, target, canonical Telegram, BE authority and live-order behavior are unchanged.
+- Frozen P2 profile-validation artifacts are not inputs and are not read or mutated.
+- Unit coverage: 7 tests pass for canonical parity, reproducibility, causal separation, missing-source handling and presentation-only authority.
+- See `docs/releases/SOP_ANALYSIS_PACKET_V1.md` and `docs/contracts/SOP_ANALYSIS_PACKET_V1.schema.json`.
+
 ## 2026-09-19 — P0 Runtime Component Consolidation V1
 
 - Completed read-only runtime/consumer audit over 21 enabled Spot timers.
