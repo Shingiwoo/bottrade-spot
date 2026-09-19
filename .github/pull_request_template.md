@@ -2,60 +2,62 @@
 
 Describe the exact change and why it is needed.
 
-## Documentation impact
+## Canonical change manifest
 
-Select exactly one:
+```text
+CHANGE_ID:
+PLAN:
+SECTOR_OWNER:
+CHANGE_TYPE: RESEARCH | BUGFIX | CANONICAL_PROMOTION | RETIREMENT | GOVERNANCE
+CANONICAL_BEHAVIOR_CHANGE: YES | NO
+
+DIRECTLY_AFFECTED:
+INDIRECTLY_AFFECTED:
+EXPLICITLY_UNCHANGED:
+
+INPUT_CONTRACT_CHANGE: YES | NO
+OUTPUT_CONTRACT_CHANGE: YES | NO
+SCHEMA_VERSION_BEFORE:
+SCHEMA_VERSION_AFTER:
+
+RESEARCH_EVIDENCE:
+HOLDOUT:
+FORWARD_VALIDATION:
+
+REPLACED_RULE:
+RETIRED_COMPONENTS:
+ROLLBACK_TARGET:
+
+DEPLOY_SHA:
+RUNTIME_PARITY:
+DOCUMENTATION_UPDATED: YES
+```
+
+## Documentation impact
 
 - [ ] `DOC_IMPACT=MATERIAL`
 - [ ] `DOC_IMPACT=DOC_ONLY`
-
-For `DOC_IMPACT=MATERIAL`:
-
-- [ ] `CHANGELOG.md` updated
-- [ ] `README.md` evaluated and updated if current operational state/behavior changed
-- [ ] `RELEASE_MANIFEST.md` evaluated and updated if runtime/owner/cutover/promotion/safety state changed
-- [ ] affected domain docs under `docs/` updated
-- [ ] cutover/provenance chronology documented when applicable
-- [ ] active vs shadow/research vs hold/historical status is explicit
-- [ ] `scripts/check_documentation_sync_v1.py` passes for this diff
-
-A code/config/script/runtime change may not use `DOC_IMPACT=NONE`.
-
-## Strategy / runtime impact
-
-- [ ] strategy semantics changed
-- [ ] presentation/delivery only
-- [ ] research/shadow only
-- [ ] documentation only
-
-If strategy semantics did **not** change, state the evidence:
-
-```text
-STRATEGY_CHANGE=
-COHORT_RESET=
-LIVE_ORDER_CHANGE=
-```
-
-If strategy semantics changed, record the successor version and new cohort/cutover plan.
+- [ ] `CHANGELOG.md` updated for material implementation changes
+- [ ] canonical sector/system contract updated if canonical behavior changes
+- [ ] release state updated if ownership/runtime/promotion changes
+- [ ] research docs remain explicitly non-authoritative when not promoted
 
 ## Safety invariants
 
-Confirm all applicable invariants:
-
 - [ ] `LIVE_TRADING=false`
 - [ ] `BLOCK_LIVE_ORDER=true`
-- [ ] paper ownership remains single-owner
-- [ ] room/risk/SMC/anti-chase changes are explicitly documented or unchanged
-- [ ] no old runtime/job is silently re-enabled
-- [ ] frozen evidence/cutover history is preserved
+- [ ] research cannot write canonical READY
+- [ ] crypto-only exact-membership boundary preserved
+- [ ] BS decides WHAT + immutable plan
+- [ ] BE decides HOW to execute only
+- [ ] frozen evidence/cohorts preserved unless explicitly versioned
 
 ## Verification
-
-Record exact source SHA and actual test results:
 
 ```text
 SOURCE_GIT_SHA=
 DOC_SYNC_CHECK=
+CANONICAL_GOVERNANCE_CHECK=
 TARGETED_TESTS=
 FULL_REGRESSION=
 PREFLIGHT=
@@ -67,13 +69,7 @@ Do not describe software PASS as proof of trading profitability.
 
 ## Deployment
 
-- [ ] deployment uses the reviewed exact SHA
+- [ ] reviewed exact SHA used
 - [ ] no blind `git pull` deployment contract
-- [ ] active runtime remains a frozen Git snapshot
-- [ ] rollback/config backup is recorded for runtime ownership changes
-
-## Reviewer gate
-
-A material change is not deploy-ready until implementation, tests, documentation, exact SHA, documentation-sync check, and applicable operational verification are complete.
-
-See `docs/DOCUMENTATION_SYNC_POLICY.md`.
+- [ ] runtime parity/receipt recorded when runtime-affecting
+- [ ] rollback target recorded
