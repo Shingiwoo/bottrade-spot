@@ -40,6 +40,8 @@ from screener_v33.spot_v4.multi_strategy_paper import (  # noqa: E402
     adapt_continuation_ready,
     adapt_macro_scalp,
     apply_1m_bar,
+    build_continuation_decision_context,
+    build_macro_decision_context,
     build_macro_scalp_execution_plan,
     canonical_json,
     current_observer_price,
@@ -432,6 +434,8 @@ def run_cycle(
     telegram_mapping = TelegramMessageStore(state_root / "telegram_messages.json")
     errors: list[dict[str, Any]] = []
     created = {"CONTINUATION_V4": 0, "MACRO_SCALP_V1": 0}
+    decision_snapshot_created = 0
+    decision_snapshot_errors = 0
     macro_pipeline = {
         "registrations_total": 0,
         "after_cutover": 0,
@@ -477,6 +481,21 @@ def run_cycle(
                 frozen, was_created = store.freeze(adapt_continuation_ready(row))
                 if was_created:
                     created["CONTINUATION_V4"] += 1
+                    try:
+                        _, snapshot_created = store.freeze_decision_snapshot(
+                            frozen,
+                            decision_context=build_continuation_decision_context(row),
+                        )
+                        if snapshot_created:
+                            decision_snapshot_created += 1
+                    except Exception as snapshot_exc:
+                        decision_snapshot_errors += 1
+                        errors.append({
+                            "strategy_id": "CONTINUATION_V4",
+                            "signal_id": frozen.get("signal_id"),
+                            "stage": "DECISION_SNAPSHOT",
+                            "error": f"{type(snapshot_exc).__name__}:{snapshot_exc}",
+                        })
                     _notify(frozen, mapping=telegram_mapping, now=now)
             except Exception as exc:
                 errors.append({"strategy_id": "CONTINUATION_V4", "error": f"{type(exc).__name__}:{exc}"})
@@ -800,6 +819,28 @@ def run_cycle(
             if was_created:
                 created["MACRO_SCALP_V1"] += 1
                 macro_pipeline["created"] += 1
+                try:
+                    _, snapshot_created = store.freeze_decision_snapshot(
+                        frozen,
+                        decision_context=build_macro_decision_context(
+                            early_registration=early_frozen,
+                            macro_context=macro,
+                            geometry=geometry,
+                            observer_price=price,
+                            observer_at=now,
+                        ),
+                    )
+                    if snapshot_created:
+                        decision_snapshot_created += 1
+                except Exception as snapshot_exc:
+                    decision_snapshot_errors += 1
+                    errors.append({
+                        "strategy_id": "MACRO_SCALP_V1",
+                        "detection_id": detection_id,
+                        "signal_id": frozen.get("signal_id"),
+                        "stage": "DECISION_SNAPSHOT",
+                        "error": f"{type(snapshot_exc).__name__}:{snapshot_exc}",
+                    })
                 _notify(frozen, mapping=telegram_mapping, now=now)
             else:
                 macro_pipeline["dedup_existing"] += 1
@@ -847,6 +888,10 @@ def run_cycle(
         "same_bar_resolution": "CONSERVATIVE_INVALID_FIRST",
         "telegram_same_message_edit": True,
         "created": created,
+        "decision_snapshot_model": "SPOT_V4_MULTI_STRATEGY_DECISION_SNAPSHOT_V1",
+        "decision_snapshot_created_count": decision_snapshot_created,
+        "decision_snapshot_error_count": decision_snapshot_errors,
+        "decision_snapshot_backfill": False,
         "macro_pipeline": macro_pipeline,
         "macro_observer_candidate_policy": {
             "terminal_true": "TERMINAL_NOT_ACTIVE_CANDIDATE",
@@ -916,6 +961,8 @@ def print_compact(summary: Mapping[str, Any]) -> None:
     print(f"SIGNAL_COUNT={summary.get('signal_count', 0)}")
     print(f"OPEN_SIGNAL_COUNT={summary.get('open_signal_count', 0)}")
     print(f"LIFECYCLE_UPDATED_COUNT={summary.get('lifecycle_updated_count', 0)}")
+    print(f"DECISION_SNAPSHOT_CREATED_COUNT={summary.get('decision_snapshot_created_count', 0)}")
+    print(f"DECISION_SNAPSHOT_ERROR_COUNT={summary.get('decision_snapshot_error_count', 0)}")
     print(f"ERROR_COUNT={summary.get('error_count', 0)}")
     print("CONTINUATION_V4_BEHAVIOR_CHANGE=NO")
     print("STRATEGY_AWARE_DEDUP=YES")

@@ -48,6 +48,43 @@ TERMINAL_STATES = frozenset({"INVALID", "TARGETS_REACHED", "WINDOW_COMPLETE"})
 READY_STATES = frozenset({"V4_SHADOW_READY", "READY_SIGNAL", "PAPER_READY"})
 MACRO_SCALP_REGIME = "BTC_NEUTRAL_USDTD_FALLING"
 
+DECISION_SNAPSHOT_MODEL = "SPOT_V4_MULTI_STRATEGY_DECISION_SNAPSHOT_V1"
+DECISION_SNAPSHOT_SCHEMA_VERSION = "1.0.0"
+DECISION_LIFECYCLE_ONLY_FIELDS = frozenset({
+    "state",
+    "observed_at",
+    "fill_price",
+    "fill_at",
+    "paper_fill_model",
+    "highest_tp_hit",
+    "first_hit_at",
+    "invalid_at",
+    "mfe_pct",
+    "mae_pct",
+    "same_bar_ambiguity",
+    "telegram_message_id",
+    "window_completed_at",
+})
+DECISION_FORBIDDEN_CONTEXT_KEYS = frozenset({
+    "fill_price",
+    "fill_at",
+    "paper_fill_model",
+    "highest_tp_hit",
+    "first_hit_at",
+    "invalid_at",
+    "mfe_pct",
+    "mae_pct",
+    "same_bar_ambiguity",
+    "window_completed_at",
+    "terminal_at",
+    "current_return_pct",
+    "horizon_returns_pct",
+    "max_price",
+    "min_price",
+    "down_hits",
+    "up_hits",
+})
+
 STRATEGY_EXECUTION_POLICIES: dict[str, dict[str, Any]] = {
     "MACRO_SCALP_V1": {
         "policy_id": "MACRO_SCALP_QUALIFICATION_INVALIDATION_V2",
@@ -257,6 +294,135 @@ def strategy_signal_key(
     return "|".join(
         (str(strategy_id).upper(), str(symbol).upper(), str(source_identity))
     )
+
+
+def _assert_decision_context_safe(value: Any, path: str = "$") -> None:
+    if isinstance(value, Mapping):
+        for key, child in value.items():
+            name = str(key)
+            if name.lower() in DECISION_FORBIDDEN_CONTEXT_KEYS:
+                raise ValueError(f"DECISION_CONTEXT_OUTCOME_FIELD:{path}.{name}")
+            _assert_decision_context_safe(child, f"{path}.{name}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _assert_decision_context_safe(child, f"{path}[{index}]")
+
+
+def build_continuation_decision_context(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Freeze the exact causal READY row used by the Continuation adapter.
+
+    READY feed rows are already point-in-time decision artifacts.  This helper
+    refuses outcome/lifecycle fields instead of silently stripping them.
+    """
+
+    ready_row = deepcopy(dict(row))
+    _assert_decision_context_safe(ready_row, "$.continuation_ready")
+    return {
+        "context_model": "SPOT_V4_CONTINUATION_DECISION_CONTEXT_V1",
+        "context_schema_version": "1.0.0",
+        "source_kind": "CANONICAL_V4_READY_ROW",
+        "ready_row": ready_row,
+    }
+
+
+def build_macro_decision_context(
+    *,
+    early_registration: Mapping[str, Any],
+    macro_context: Mapping[str, Any],
+    geometry: Mapping[str, Any],
+    observer_price: Any,
+    observer_at: Any,
+) -> dict[str, Any]:
+    """Freeze all causal Macro Scalp inputs available at strategy decision."""
+
+    context = {
+        "context_model": "SPOT_V4_MACRO_SCALP_DECISION_CONTEXT_V1",
+        "context_schema_version": "1.0.0",
+        "source_kind": "MACRO_SCALP_EXACT_DECISION_INPUTS",
+        "early_detection": deepcopy(dict(early_registration)),
+        "macro_context": deepcopy(dict(macro_context)),
+        "decision_observer": {
+            "price": _float(observer_price),
+            "observed_at": (
+                utc_iso(observer_at)
+                if parse_timestamp(observer_at) is not None
+                else None
+            ),
+        },
+        "causal_geometry": deepcopy(dict(geometry)),
+    }
+    _assert_decision_context_safe(context, "$.macro_decision")
+    return context
+
+
+def build_multi_strategy_decision_snapshot(
+    signal: Mapping[str, Any],
+    *,
+    decision_context: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build an immutable pre-lifecycle decision artifact.
+
+    Lifecycle fields are absent, not merely set to null.  The signal must still
+    be in its pristine pre-fill form so a post-decision file can never be
+    laundered back into a Decision Packet.
+    """
+
+    row = deepcopy(dict(signal))
+    if str(row.get("state") or "") != "OPEN_PENDING_FILL":
+        raise ValueError("DECISION_SNAPSHOT_REQUIRES_PRISTINE_SIGNAL")
+    if row.get("fill_price") is not None or row.get("fill_at") is not None:
+        raise ValueError("DECISION_SNAPSHOT_POST_FILL_FORBIDDEN")
+    if int(row.get("highest_tp_hit") or 0) != 0:
+        raise ValueError("DECISION_SNAPSHOT_OUTCOME_PRESENT")
+    first_hits = row.get("first_hit_at")
+    if isinstance(first_hits, Mapping) and any(v is not None for v in first_hits.values()):
+        raise ValueError("DECISION_SNAPSHOT_OUTCOME_PRESENT")
+    for key in ("invalid_at", "mfe_pct", "mae_pct", "same_bar_ambiguity"):
+        if row.get(key) is not None:
+            raise ValueError(f"DECISION_SNAPSHOT_OUTCOME_PRESENT:{key}")
+
+    causal_signal = {
+        key: deepcopy(value)
+        for key, value in row.items()
+        if key not in DECISION_LIFECYCLE_ONLY_FIELDS
+    }
+    context = deepcopy(dict(decision_context or {}))
+    _assert_decision_context_safe(context, "$.decision_context")
+    _assert_decision_context_safe(causal_signal, "$.causal_signal")
+
+    signal_id = str(row.get("signal_id") or "").strip()
+    strategy_id = str(row.get("strategy_id") or "").strip().upper()
+    decision_at = row.get("decision_at")
+    if not signal_id or not strategy_id or parse_timestamp(decision_at) is None:
+        raise ValueError("DECISION_SNAPSHOT_IDENTITY_INCOMPLETE")
+
+    snapshot: dict[str, Any] = {
+        "model": DECISION_SNAPSHOT_MODEL,
+        "schema_version": DECISION_SNAPSHOT_SCHEMA_VERSION,
+        "execution_effect": "NONE",
+        "immutable": True,
+        "historical_reconstruction": False,
+        "signal_id": signal_id,
+        "symbol": str(row.get("symbol") or "").upper(),
+        "strategy_id": strategy_id,
+        "strategy_version": row.get("strategy_version"),
+        "source_identity_type": row.get("source_identity_type"),
+        "source_identity": row.get("source_identity"),
+        "generation_id": row.get("generation_id"),
+        "detection_id": row.get("detection_id"),
+        "decision_at": utc_iso(decision_at),
+        "decision_state": "AUTHORITATIVE_READY",
+        "authoritative_ready": True,
+        "ready_source": "MULTI_STRATEGY_PAPER",
+        "ready_owner_contract": strategy_id,
+        "canonical_ready": None,
+        "canonical_ready_applicability": "NOT_APPLICABLE_MULTI_STRATEGY_OWNER",
+        "causal_signal": causal_signal,
+        "decision_context": context,
+        "outcome_fields_present": [],
+    }
+    snapshot["snapshot_sha256"] = sha256_json(snapshot)
+    return snapshot
 
 
 def _target_price(item: Any) -> float | None:
@@ -1094,6 +1260,7 @@ class SignalStore:
     def __init__(self, root: Path):
         self.root = Path(root)
         self.signals_dir = self.root / "signals"
+        self.decisions_dir = self.root / "decisions"
         self.index_path = self.root / "strategy_signal_index.json"
 
     def _index(self) -> dict[str, str]:
@@ -1103,6 +1270,30 @@ class SignalStore:
     def get(self, signal_id: str) -> dict[str, Any] | None:
         raw = _load_json(self.signals_dir / f"{signal_id}.json", None)
         return dict(raw) if isinstance(raw, Mapping) else None
+
+    def get_decision(self, signal_id: str) -> dict[str, Any] | None:
+        raw = _load_json(self.decisions_dir / f"{signal_id}.json", None)
+        return dict(raw) if isinstance(raw, Mapping) else None
+
+    def freeze_decision_snapshot(
+        self,
+        signal: Mapping[str, Any],
+        *,
+        decision_context: Mapping[str, Any] | None = None,
+    ) -> tuple[dict[str, Any], bool]:
+        snapshot = build_multi_strategy_decision_snapshot(
+            signal,
+            decision_context=decision_context,
+        )
+        signal_id = str(snapshot["signal_id"])
+        path = self.decisions_dir / f"{signal_id}.json"
+        existing = self.get_decision(signal_id)
+        if existing is not None:
+            if existing.get("snapshot_sha256") != snapshot.get("snapshot_sha256"):
+                raise RuntimeError("DECISION_SNAPSHOT_IMMUTABILITY_VIOLATION")
+            return existing, False
+        _atomic_json(path, snapshot)
+        return snapshot, True
 
     def all(self) -> list[dict[str, Any]]:
         if not self.signals_dir.is_dir():

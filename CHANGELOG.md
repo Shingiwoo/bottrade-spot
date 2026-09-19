@@ -1,3 +1,16 @@
+## 2026-09-19 — SOP Analysis Packet V1.1
+
+- Audited all 329 current multi-strategy lifecycle signals before changing the exporter: 181 MACRO_SCALP_V1 and 148 CONTINUATION_V4.
+- Adds prospective immutable pre-lifecycle decision snapshots under research/spot_v4_multi_strategy_paper_v1/decisions/ for newly created MSP signals.
+- Extends Decision Packet coverage from V4R1-only to V4R1 + MSP while keeping UPDATE_PACKET as the only lifecycle/outcome consumer.
+- Normalizes READY provenance with authoritative_ready, ready_source and ready_owner_contract; canonical_ready remains backward-compatible and is null/not-applicable for MSP ownership.
+- Preserves exact target kind/source/raw price/return/RR; no TP-level authority inference.
+- Macro Scalp snapshots capture exact Early Entry registration, exact Macro Context, decision observer and full causal geometry used by the decision.
+- Continuation snapshots capture the exact READY row used by the adapter.
+- Historical MSP lifecycle rows are not backfilled; missing pre-lifecycle snapshot fails closed with MSP_DECISION_SNAPSHOT_NOT_FOUND.
+- Snapshot errors are analysis-observability errors only and do not block the existing paper signal or Telegram READY flow.
+- No new timer/service, no Binance fetch, no strategy/entry/qualification/target/READY-owner/execution policy change, and no P2 read/mutation.
+- See docs/releases/SOP_ANALYSIS_PACKET_V1_1.md and SOP_ANALYSIS_PACKET_V1_1_SOURCE_COVERAGE_AUDIT.md.
 ## 2026-09-19 — SOP Analysis Packet V1
 
 - Adds on-demand `SOP_ANALYSIS_PACKET_V1` as a read-only analysis/export interface with no BS decision or exchange-execution authority.

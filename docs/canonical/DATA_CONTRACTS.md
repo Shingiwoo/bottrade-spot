@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.1.0**
+Version: **1.2.0**
 
 ## Identity
 
@@ -121,3 +121,35 @@ exporter may not synthesize a zero value to imply evidence that does not exist.
 
 Analysis exporters must not read, mutate or reset a frozen research cohort
 unless that cohort is explicitly their versioned input contract.
+
+
+## Multi-source authoritative READY normalization
+
+SOP_ANALYSIS_PACKET_V1_1 may normalize more than one existing READY owner
+without becoming a READY owner itself.
+
+    canonical V4 READY:
+      authoritative_ready = true
+      canonical_ready = true
+      ready_source = CANONICAL_V4_READY
+
+    multi-strategy READY:
+      authoritative_ready = true
+      canonical_ready = null
+      ready_source = MULTI_STRATEGY_PAPER
+      ready_owner_contract = strategy_id
+
+The normalized authoritative_ready flag means only that the source owner's
+existing READY decision is being represented faithfully. It grants no decision
+authority to the exporter.
+
+For multi-strategy signals, a DECISION_PACKET may consume only a prospective
+immutable pre-lifecycle decision snapshot. A later lifecycle file containing
+fill, MFE/MAE, target-hit or invalidation outcome data is not a valid Decision
+Packet source.
+
+Target authority is explicit per target. Consumers must preserve kind/source
+classification and must not infer authority from TP number.
+
+Historical multi-strategy lifecycle files without a pre-lifecycle decision
+snapshot fail closed rather than being reconstructed as immutable decisions.

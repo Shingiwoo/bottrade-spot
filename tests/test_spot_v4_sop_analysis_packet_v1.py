@@ -295,3 +295,223 @@ def test_sop_view_has_no_send_authority(tmp_path):
     assert view["sop_10pct_candidate"] is True
     assert view["telegram_send_allowed"] is False
     assert view["authority"] == "PRESENTATION_ONLY"
+
+
+def _write_msp_decision_snapshot(root: Path, *, signal_id: str = "MSP-TEST"):
+    decisions = root / "research/spot_v4_multi_strategy_paper_v1/decisions"
+    decisions.mkdir(parents=True, exist_ok=True)
+    lifecycle = root / "research/spot_v4_multi_strategy_paper_v1/signals"
+    lifecycle.mkdir(parents=True, exist_ok=True)
+
+    signal = {
+        "model": "SPOT_V4_MULTI_STRATEGY_PAPER_LIFECYCLE_V1",
+        "schema_version": "1.0.0",
+        "execution_effect": "PAPER_ONLY",
+        "live_order_eligible": False,
+        "historical_backfill": False,
+        "outcome_used_for_selection": False,
+        "strategy_id": "MACRO_SCALP_V1",
+        "strategy_version": "1.2.1-paper",
+        "signal_id": signal_id,
+        "strategy_signal_key": "MACRO_SCALP_V1|TESTUSDT|DET-MSP-1",
+        "symbol": "TESTUSDT",
+        "source_identity_type": "detection_id",
+        "source_identity": "DET-MSP-1",
+        "generation_id": None,
+        "detection_id": "DET-MSP-1",
+        "decision_at": "2026-09-19T03:00:00Z",
+        "entry_model": "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_STRATEGY_DECISION",
+        "lane": "FAST",
+        "lane_source": "MACRO_SCALP_STRATEGY_CONTRACT_V1",
+        "lane_native": True,
+        "entry_type": "CURRENT_PRICE",
+        "entry_type_source": "MACRO_SCALP_FORWARD_FILL_CONTRACT_V1",
+        "entry_type_native": True,
+        "entry_reference": 100.0,
+        "invalid_below": 98.0,
+        "targets": [
+            {
+                "level": 1, "label": "TP1", "price": 104.0,
+                "raw_price": 104.02, "return_pct": 4.0, "rr": 2.0,
+                "kind": "CANONICAL", "source": "MACRO_SCALP_CANONICAL_TP1",
+            },
+            {
+                "level": 2, "label": "TP2", "price": 111.0,
+                "raw_price": 111.04, "return_pct": 11.0, "rr": 5.5,
+                "kind": "RESEARCH_EXTENSION", "source": "RESEARCH_EXTENSION_5R_OR_4PCT",
+            },
+        ],
+        "target_count": 2,
+        "targets_frozen_at": "2026-09-19T03:00:00Z",
+        "targets_sha256": "test",
+        "provenance": {
+            "adapter": "MACRO_SCALP_V1_ADAPTER_V2",
+            "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+            "execution_policy_id": "MACRO_SCALP_QUALIFICATION_INVALIDATION_V2",
+        },
+        "structure_provenance": {
+            "model": "SPOT_V4_STRUCTURE_PROVENANCE_OBSERVABILITY_V1",
+            "schema_version": "1.1.0",
+            "structure_provenance_complete": True,
+            "entry_trigger_at": "2026-09-19T03:00:00Z",
+            "first_bos_at": "2026-09-19T02:55:00Z",
+            "first_bos_price": 100.0,
+            "first_bos_level": 99.5,
+            "first_bos_tf": "15m",
+            "first_bos_event_id": "BOS-MSP",
+            "first_choch_at": "2026-09-19T02:30:00Z",
+            "first_choch_price": 98.5,
+            "first_choch_level": 98.0,
+            "first_choch_tf": "15m",
+            "first_choch_event_id": "CHOCH-MSP",
+        },
+    }
+    context = {
+        "context_model": "SPOT_V4_MACRO_SCALP_DECISION_CONTEXT_V1",
+        "context_schema_version": "1.0.0",
+        "source_kind": "MACRO_SCALP_EXACT_DECISION_INPUTS",
+        "early_detection": {
+            "detection_id": "DET-MSP-1",
+            "symbol": "TESTUSDT",
+            "checkpoint_price": 99.0,
+            "features_at_detection": {
+                "ema13_hold_5m_closed": 5,
+                "ema13_hold_15m_closed": 8,
+            },
+        },
+        "macro_context": {
+            "detection_id": "DET-MSP-1",
+            "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+            "btc": {
+                "btc_closed_bar_cutoff_at": "2026-09-19T02:59:59Z",
+                "btc_stress_state": "NEUTRAL",
+            },
+            "usdt_d": {
+                "usdt_d_sample_at": "2026-09-19T02:58:00Z",
+                "usdt_d_delta_1h_pct_points": -0.02,
+            },
+            "relative_strength": {
+                "coin_closed_bar_cutoff_at": "2026-09-19T02:59:59Z",
+                "coin_vs_btc_1h_pct_points": 1.5,
+            },
+        },
+        "causal_geometry": {
+            "model": "SPOT_V4_MACRO_SCALP_CAUSAL_GEOMETRY_V2",
+            "plan": {
+                "state": "MACRO_SCALP_POLICY_READY",
+                "risk_pct": 2.0,
+                "local_chase_pct_at_trigger": 0.5,
+                "local_chase_limit_pct": 1.5,
+                "room_pass": True,
+                "room_available_pct": 12.0,
+                "room_required_pct": 4.0,
+                "inside_active_resistance": False,
+            },
+            "support_resistance": {
+                "available": True,
+                "inside_active_resistance": False,
+                "by_timeframe": {
+                    "15m": {
+                        "timeframe": "15m",
+                        "latest_at": "2026-09-19T02:59:59Z",
+                        "latest_close": 100.0,
+                        "atr": 1.0,
+                        "zones": [],
+                    }
+                },
+            },
+        },
+    }
+    snapshot = {
+        "model": "SPOT_V4_MULTI_STRATEGY_DECISION_SNAPSHOT_V1",
+        "schema_version": "1.0.0",
+        "execution_effect": "NONE",
+        "immutable": True,
+        "historical_reconstruction": False,
+        "signal_id": signal_id,
+        "symbol": "TESTUSDT",
+        "strategy_id": "MACRO_SCALP_V1",
+        "strategy_version": "1.2.1-paper",
+        "source_identity_type": "detection_id",
+        "source_identity": "DET-MSP-1",
+        "generation_id": None,
+        "detection_id": "DET-MSP-1",
+        "decision_at": "2026-09-19T03:00:00Z",
+        "decision_state": "AUTHORITATIVE_READY",
+        "authoritative_ready": True,
+        "ready_source": "MULTI_STRATEGY_PAPER",
+        "ready_owner_contract": "MACRO_SCALP_V1",
+        "canonical_ready": None,
+        "canonical_ready_applicability": "NOT_APPLICABLE_MULTI_STRATEGY_OWNER",
+        "causal_signal": signal,
+        "decision_context": context,
+        "outcome_fields_present": [],
+    }
+    snapshot["snapshot_sha256"] = MOD._canonical_hash(snapshot)
+    (decisions / f"{signal_id}.json").write_text(json.dumps(snapshot))
+
+    lifecycle_row = dict(signal)
+    lifecycle_row.update({
+        "state": "TP1_HIT",
+        "fill_price": 100.1,
+        "fill_at": "2026-09-19T03:01:00Z",
+        "mfe_pct": 6.0,
+        "mae_pct": -1.0,
+        "first_hit_at": {"TP1": "2026-09-19T04:00:00Z", "TP2": None},
+        "highest_tp_hit": 1,
+        "invalid_at": None,
+        "observed_at": "2026-09-19T04:00:00Z",
+    })
+    (lifecycle / f"{signal_id}.json").write_text(json.dumps(lifecycle_row))
+    return snapshot
+
+
+def test_msp_decision_packet_uses_immutable_snapshot_not_lifecycle(tmp_path, monkeypatch):
+    root = _runtime(tmp_path)
+    snapshot = _write_msp_decision_snapshot(root)
+    original = MOD._load_json
+
+    def guarded(path):
+        assert "/signals/MSP-" not in str(path)
+        return original(path)
+
+    monkeypatch.setattr(MOD, "_load_json", guarded)
+    packet = MOD.build_decision_packet(runtime_root=root, signal_id="MSP-TEST")
+    assert packet["packet_version"] == "SOP_ANALYSIS_PACKET_V1_1"
+    assert packet["qualification"]["authoritative_ready"] is True
+    assert packet["qualification"]["canonical_ready"] is None
+    assert packet["qualification"]["ready_owner_contract"] == "MACRO_SCALP_V1"
+    assert packet["targets"][0]["target_authority"] == "CANONICAL"
+    assert packet["targets"][1]["target_authority"] == "RESEARCH_EXTENSION"
+    assert packet["targets"][1]["raw_price"] == 111.04
+    assert packet["market"]["availability"] == "AVAILABLE_EXACT_DETECTION_JOIN"
+    assert packet["room_10pct"]["checks"]["authoritative_ready_by_source_owner"] is True
+    assert packet["provenance"]["lifecycle_source_read"] is False
+    assert packet["source_decision"]["snapshot"]["snapshot_sha256"] == snapshot["snapshot_sha256"]
+
+
+def test_msp_decision_packet_requires_prospective_snapshot(tmp_path):
+    root = _runtime(tmp_path)
+    lifecycle = root / "research/spot_v4_multi_strategy_paper_v1/signals"
+    lifecycle.mkdir(parents=True, exist_ok=True)
+    (lifecycle / "MSP-LEGACY.json").write_text(json.dumps({
+        "signal_id": "MSP-LEGACY",
+        "mfe_pct": 9.0,
+        "fill_at": "2026-09-19T04:00:00Z",
+    }))
+    with pytest.raises(RuntimeError, match="MSP_DECISION_SNAPSHOT_NOT_FOUND"):
+        MOD.build_decision_packet(runtime_root=root, signal_id="MSP-LEGACY")
+
+
+def test_msp_update_still_reads_lifecycle_only_after_decision(tmp_path):
+    root = _runtime(tmp_path)
+    _write_msp_decision_snapshot(root)
+    decision = MOD.build_decision_packet(runtime_root=root, signal_id="MSP-TEST")
+    update = MOD.build_update_packet(
+        runtime_root=root,
+        signal_id="MSP-TEST",
+        decision_packet=decision,
+    )
+    assert update["monitoring"]["mfe_pct"]["value"] == 6.0
+    assert update["monitoring"]["tp_reached"] == ["TP1"]
+    assert update["provenance"]["can_feed_decision_packet"] is False
