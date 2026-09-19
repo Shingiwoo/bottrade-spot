@@ -1,6 +1,6 @@
 # A5.2 — Source-Neutral Causal Market Context V1
 
-Status: **IMPLEMENTED_VALIDATED_PENDING_DEPLOY**
+Status: **DEPLOYED / PASS_A5_2_DEPLOYED**
 
 ## Problem
 
@@ -114,3 +114,79 @@ POST_DECISION_CONTEXT_READ = 0
 ```
 
 No historical MSP snapshot will be rewritten to manufacture this evidence.
+
+
+## Deployment closeout
+
+Implementation PR: **#140**  
+Implementation merge SHA: **176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444**  
+Rollback target: **9198c2290e9ee6a29a48886eb518fe79017d97bb**
+
+Runtime deployment used exact merged source bytes for all four affected runtime files.
+
+```text
+RUNTIME_GIT_PARITY = PASS
+SERVICE_RESTART = NO
+SYSTEMD_TIMER_ADDED = NO
+SPOT_TIMER_COUNT = 12
+SOP_TIMER_COUNT = 0
+```
+
+Runtime SHA256:
+
+```text
+causal_market_context_v1.py
+a6739af3b1ce64b17fb246c3b1a79ae43884a34dbbab0e57ee126b5b35f1887b
+
+multi_strategy_paper.py
+95150bbc4fff7963df8da97803b70dd8c1e387a9fbaea61330c68026e551f2c9
+
+spot_v4_multi_strategy_paper_v1.py
+f02b10afef1dd55aaacfd1ec3765909d6612e9c5ca17e9aeb64167b0efe84604
+
+spot_v4_sop_analysis_packet_v1.py
+be2c406711ae9e7ac4d9e09d204fc6a2946e0143efbf812e5550cb1e58d28992
+```
+
+The first natural scheduled cycle after deployment completed successfully and loaded:
+
+```text
+causal_market_context_model = SPOT_V4_CAUSAL_MARKET_CONTEXT_V1
+causal_market_context_source_neutral = true
+error_count = 0
+decision_snapshot_error_count = 0
+```
+
+That cycle created no new Continuation signal, therefore A5.3 prospective natural evidence remains intentionally:
+
+```text
+WAIT_NATURAL_CONTINUATION_SAMPLE
+```
+
+No backfill is permitted to manufacture the sample.
+
+Legacy ZRX remains unchanged:
+
+```text
+signal_id = MSP-579cd90373c2dd7fb522b51d
+snapshot_sha256 = 0306414a95001d922fac0281859f9393ee75df42d7678dabc1e76b28194d385b
+historical_backfill = false
+packet market availability = NOT_AVAILABLE_EXACT_JOIN
+join semantics = NO_RETROSPECTIVE_FALLBACK
+```
+
+Macro Scalp backward compatibility was revalidated from its embedded pre-freeze macro context.
+
+P2 protected hashes remained byte-identical and P2 outcome read remained **NO**.
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/a5_2_causal_market_context_v1/deployment_receipt.json
+```
+
+Final A5.2 status:
+
+```text
+PASS_A5_2_DEPLOYED
+```
