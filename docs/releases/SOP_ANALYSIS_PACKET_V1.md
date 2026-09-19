@@ -267,3 +267,169 @@ PACKET_IS_REPRODUCIBLE = PASS
 SYSTEMD_TIMER_ADDED = NO
 TELEGRAM_SEND_ADDED = NO
 ```
+
+
+## Deployment closeout — 2026-09-19
+
+Implementation PR: **#135**  
+Implementation merge SHA: `4840b458ababd0d34efe13a793d2c60a317bb024`
+
+PR gates:
+
+```text
+Canonical Governance = PASS
+Documentation Sync   = PASS
+```
+
+The exact merged exporter was deployed on-demand only to:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sop_analysis_packet_v1.py
+```
+
+Git/runtime source provenance:
+
+```text
+GIT_BLOB_EXPECTED = 54e39503def3c6fc6810bae5bdd66ce5d5f93089
+RUNTIME_GIT_BLOB  = 54e39503def3c6fc6810bae5bdd66ce5d5f93089
+RUNTIME_SHA256    = 1d21d3c79b6e156b8f91363bf955fedfeb371b94cada571fcd9e5a3cb43f2f99
+RUNTIME_GIT_PARITY = PASS
+```
+
+No timer/service was installed:
+
+```text
+SPOT_TIMER_COUNT = 12
+SOP_TIMER_COUNT  = 0
+SYSTEMD_TIMER_ADDED = NO
+```
+
+### Runtime validation
+
+At validation time `paper/ready_feed.json` contained zero current READY rows.
+A request for an expired/non-current signal therefore failed closed with:
+
+```text
+READY_SIGNAL_MATCH_COUNT:0
+```
+
+This is intentional. V1 does not promote a research/canary checkpoint,
+Telegram rendering or outcome-bearing lifecycle file into canonical READY
+authority merely to reconstruct a Decision Packet after the rolling READY row
+has disappeared.
+
+A representative prior READY projection was copied into an isolated research
+fixture solely to exercise the merged exporter against real plan bytes. The
+fixture is validation evidence only and is not a production source. Exact
+pre-entry P4F state was used for parity.
+
+Representative validation:
+
+```text
+signal_id = V4R1-1e0d0432ea08b94d36
+symbol    = MORPHOUSDT
+
+DECISION_PACKET_OUTCOME_LEAKAGE = 0
+ENTRY_PARITY_WITH_CANONICAL     = PASS
+INVALIDATION_PARITY             = PASS
+GENERATION_ID_PARITY            = PASS
+TARGET_PARITY_WITH_CANONICAL    = PASS
+PACKET_IS_REPRODUCIBLE          = PASS
+MISSING_SOURCE_VALUES_SYNTHESIZED = 0
+
+MARKET_AVAILABILITY = NOT_AVAILABLE_EXACT_JOIN
+FUNDING_VALUE       = null
+FUNDING_AVAILABILITY = NOT_AVAILABLE_NO_LOCAL_CAUSAL_SOURCE
+
+SOP_10PCT_CANDIDATE = FALSE
+SOP_REASONS         = btc_usdt_d_not_fail
+
+VIEW_TELEGRAM_SEND_ALLOWED = FALSE
+```
+
+The MORPHO representative has a target above +10%, but the SOP view correctly
+remains false because an exact causal BTC/USDT.D join was not available. Missing
+market evidence is not reconstructed from later/current macro state.
+
+UPDATE_PACKET was separately validated using an existing lifecycle signal:
+
+```text
+signal_id = MSP-fbcecec09e16b93c619b2e43
+source_kind = MULTI_STRATEGY_SIGNAL_LIFECYCLE
+can_feed_decision_packet = FALSE
+p2_sources_read = FALSE
+TP_REACHED = TP1,TP2,TP3,TP4
+```
+
+Outcome-bearing monitoring remains confined to UPDATE_PACKET.
+
+### P2 isolation
+
+Protected P2 checksums after deployment remain byte-identical:
+
+```text
+prereg receipt
+99b5086cd9bb0cb92fa99b5ef8d48ed9e350f1ef23856d8b76b6175652dd7004
+
+profile V2 tree
+b4ecc734a23db8ecf36b02e47f6ae8e063cd86a7d1b4a1e855d26ad6a3ebcb61
+
+independent holdout tree
+9375263c3bff3191e50e97921288be2478f37823b8702a34a719dcef5cd7ed8f
+
+point-in-time profile tree
+ccdb670dd17d4f933c98eb2b326d8919be09d11671b0f5e54c05f550e129e234
+```
+
+```text
+P2_FROZEN_ARTIFACT_MUTATION = NO
+P2_OUTCOME_READ              = NO
+```
+
+P2 earliest legal evaluation remains `2026-09-20T00:00:00Z`
+(`2026-09-20 07:00 WIB`).
+
+### Runtime receipt
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1/deployment_receipt.json
+/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1/latest.txt
+```
+
+VPS runtime venv does not contain pytest, so no dependency was installed merely
+for validation. The source passed Python compile validation on deployment; the
+development unit suite passed 7 tests, and VPS validation used direct functional
+smokes of the merged exporter.
+
+### Final acceptance
+
+```text
+CANONICAL_BEHAVIOR_CHANGE = NO
+
+READY_MUTATION = NO
+STRATEGY_MUTATION = NO
+PROFILE_MUTATION = NO
+ENTRY_MUTATION = NO
+QUALIFICATION_MUTATION = NO
+TARGET_MUTATION = NO
+
+P2_FROZEN_ARTIFACT_MUTATION = NO
+P2_OUTCOME_READ = NO
+
+LIVE_ORDER_MUTATION = NO
+BE_AUTHORITY_MUTATION = NO
+
+DECISION_PACKET_OUTCOME_LEAKAGE = 0
+MISSING_SOURCE_VALUES_SYNTHESIZED = 0
+
+TARGET_PARITY_WITH_CANONICAL = PASS
+ENTRY_PARITY_WITH_CANONICAL = PASS
+INVALIDATION_PARITY = PASS
+GENERATION_ID_PARITY = PASS
+PACKET_IS_REPRODUCIBLE = PASS
+
+SYSTEMD_TIMER_ADDED = NO
+SPOT_TIMER_COUNT = 12
+
+FINAL_STATUS = PASS_SOP_ANALYSIS_PACKET_V1
+```
