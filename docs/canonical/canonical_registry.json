@@ -150,5 +150,26 @@
   },
   "invariants_doc": "docs/canonical/GLOBAL_INVARIANTS.md",
   "data_contract_doc": "docs/canonical/DATA_CONTRACTS.md",
-  "change_control_doc": "docs/canonical/CHANGE_CONTROL.md"
+  "change_control_doc": "docs/canonical/CHANGE_CONTROL.md",
+  "prepared_contracts": {
+    "sop_analysis_packet_v1_2": {
+      "version": "1.2.0",
+      "runtime_authority": "NONE_SOURCE_ONLY",
+      "deployed": false,
+      "forward_verified": false,
+      "doc": "docs/releases/SOP_ANALYSIS_PACKET_V1_2.md"
+    },
+    "telegram_presentation_v2": {
+      "version": "2.0.0",
+      "runtime_authority": "NONE_SOURCE_ONLY",
+      "deployed": false,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2.md"
+    },
+    "signal_performance_report_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "NONE_SOURCE_ONLY",
+      "deployed": false,
+      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md"
+    }
+  }
 }
