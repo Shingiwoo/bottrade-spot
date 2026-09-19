@@ -15,6 +15,42 @@ BLOCK_LIVE_ORDER = true
 CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 ```
 
+## SOP Analysis Packet V1.1
+
+```text
+RELEASE                     = SOP_ANALYSIS_PACKET_V1_1
+FINAL_STATUS                = PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED
+IMPLEMENTATION_PR           = 137
+IMPLEMENTATION_MERGE_SHA    = 1564d35979abc2191f099f9c9a2a8ead5f7d16f0
+
+RUNTIME_GIT_PARITY          = PASS
+SYSTEMD_TIMER_ADDED         = NO
+SERVICE_RESTART             = NO
+SPOT_TIMER_COUNT            = 12
+
+CANONICAL_BEHAVIOR_CHANGE   = NO
+READY_MUTATION              = NO
+STRATEGY_MUTATION           = NO
+PROFILE_MUTATION            = NO
+ENTRY_MUTATION              = NO
+QUALIFICATION_MUTATION      = NO
+TARGET_MUTATION             = NO
+P2_FROZEN_ARTIFACT_MUTATION = NO
+P2_OUTCOME_READ             = NO
+LIVE_ORDER_MUTATION         = NO
+BE_AUTHORITY_MUTATION       = NO
+
+MSP_DECISION_USES_LIFECYCLE_SOURCE = NO
+DECISION_OUTCOME_LEAKAGE    = 0
+TARGET_AUTHORITY_PARITY     = PASS
+PACKET_IS_REPRODUCIBLE      = PASS
+NATURAL_MSP_SNAPSHOT_AT_CLOSEOUT = 0
+NATURAL_SAMPLE_STATUS       = NO_NEW_MSP_SIGNAL_YET_NON_BLOCKING
+```
+
+V1.1 adds prospective immutable MSP decision snapshots and source-neutral authoritative READY normalization. Historical MSP lifecycle rows are not backfilled.
+
+Detailed closeout: `docs/releases/SOP_ANALYSIS_PACKET_V1_1.md`.
 ## SOP Analysis Packet V1
 
 ```text

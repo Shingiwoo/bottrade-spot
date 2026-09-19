@@ -10,7 +10,12 @@
 - Historical MSP lifecycle rows are not backfilled; missing pre-lifecycle snapshot fails closed with MSP_DECISION_SNAPSHOT_NOT_FOUND.
 - Snapshot errors are analysis-observability errors only and do not block the existing paper signal or Telegram READY flow.
 - No new timer/service, no Binance fetch, no strategy/entry/qualification/target/READY-owner/execution policy change, and no P2 read/mutation.
-- See docs/releases/SOP_ANALYSIS_PACKET_V1_1.md and SOP_ANALYSIS_PACKET_V1_1_SOURCE_COVERAGE_AUDIT.md.
+- See docs/releases/SOP_ANALYSIS_PACKET_V1_1.md and SOP_ANALYSIS_PACKET_V1_1_SOURCE_COVERAGE_AUDIT.md.- Deployment closeout: PR #137 merged at `1564d35979abc2191f099f9c9a2a8ead5f7d16f0`; exact runtime blob parity PASS, service restart NO, timer count remains 12.
+- Post-deploy natural cycle loaded the V1.1 snapshot model with zero errors; no new MSP signal appeared before closeout, so natural snapshot count is 0 and explicitly non-blocking.
+- Exact-runtime smoke confirms V4 compatibility, MSP snapshot-only Decision source, UPDATE/lifecycle separation, target-authority parity and authoritative READY normalization.
+- Legacy MINA `MSP-929f5127e3770e2e3999e938` correctly fails closed because it predates immutable MSP decision snapshots; no historical backfill was performed.
+- P2 protected hashes remained byte-identical and P2 outcome was not read.
+
 ## 2026-09-19 — SOP Analysis Packet V1
 
 - Adds on-demand `SOP_ANALYSIS_PACKET_V1` as a read-only analysis/export interface with no BS decision or exchange-execution authority.
