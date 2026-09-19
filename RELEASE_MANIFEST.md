@@ -18,24 +18,31 @@ CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 ## Governance release
 
 ```text
-RELEASE                = G0_CANONICAL_GOVERNANCE_V1
-CHANGE_TYPE            = DOCUMENTATION_GOVERNANCE
-TRADING_BEHAVIOR_CHANGE= NO
-STRATEGY_CHANGE        = NO
-READY_CHANGE           = NO
-TELEGRAM_BEHAVIOR_CHANGE= NO
-PAPER_EXECUTION_CHANGE = NO
-LIVE_ORDER_CHANGE      = NO
-BE_AUTHORITY_CHANGE    = NO
-COHORT_RESET           = NO
-RUNTIME_DEPLOY_REQUIRED= NO
+RELEASE                  = G0_CANONICAL_GOVERNANCE_V1
+FINAL_STATUS             = PASS_G0_COMPLETE
+IMPLEMENTATION_PR        = 131
+IMPLEMENTATION_MERGE_SHA = 908271ffc9d8723381871316243a4afa2cdebf15
+CANONICAL_GOVERNANCE_CI  = PASS
+DOCUMENTATION_SYNC_CI    = PASS
+
+CHANGE_TYPE               = DOCUMENTATION_GOVERNANCE
+TRADING_BEHAVIOR_CHANGE   = NO
+STRATEGY_CHANGE           = NO
+READY_CHANGE              = NO
+TELEGRAM_BEHAVIOR_CHANGE  = NO
+PAPER_EXECUTION_CHANGE    = NO
+LIVE_ORDER_CHANGE         = NO
+BE_AUTHORITY_CHANGE       = NO
+COHORT_RESET              = NO
+RUNTIME_DEPLOY_REQUIRED   = NO
+RUNTIME_G0_MUTATION       = NONE
 ```
 
-G0 creates a single canonical contract tree, sector registry, machine-readable registry and anti-drift CI. It does not deploy or mutate the active trading runtime.
+G0 establishes the single canonical contract tree, sector registry, machine-readable registry, PR change manifest and fail-closed anti-drift CI. The active V4 RC1 paper runtime was not deployed or mutated.
 
 ## Evidence state preserved
 
-- P2 preregistered forward cohort remains frozen and is not reset by G0.
+- P2 preregistered forward cohort remains frozen and was not reset by G0.
 - Existing research/shadow data remains evidence, not authority.
 - Runtime component retirement is deferred to P0 after G0.
 
@@ -57,3 +64,5 @@ Never infer deployment from repository HEAD.
 ## History
 
 Chronology remains in `CHANGELOG.md` and feature/release documents. The full pre-G0 manifest is preserved in Git history; see `docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md`.
+
+Detailed G0 closeout: `docs/releases/G0_CANONICAL_GOVERNANCE_V1.md`.
