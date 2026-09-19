@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.0.0**
+Version: **1.1.0**
 
 ## Identity
 
@@ -75,3 +75,49 @@ Incomplete/stale provenance fails closed or waits according to the owning sector
 ```
 
 BE may append execution facts; it may not rewrite these BS decision fields.
+
+## Read-only analysis/export contracts
+
+A consumer may export canonical BS facts for human or machine analysis without
+becoming a decision authority.
+
+The first registered contract is:
+
+```text
+SOP_ANALYSIS_PACKET_V1
+```
+
+Its authority is strictly:
+
+```text
+READ_ONLY_CONSUMER
+READY_OWNER = false
+ENTRY_OWNER = false
+STRATEGY_OWNER = false
+QUALIFICATION_OWNER = false
+TARGET_OWNER = false
+EXECUTION_EFFECT = NONE
+```
+
+Analysis exporters must separate causal decision data from post-decision
+monitoring data.
+
+```text
+DECISION_PACKET
+  source = point-in-time READY/frozen inputs only
+  outcome source read = forbidden
+
+UPDATE_PACKET
+  source = post-decision monitoring/settlement
+  feedback into DECISION_PACKET = forbidden
+```
+
+A presentation attribute such as `SOP_10PCT_CANDIDATE` may summarize a user's
+analysis preference but cannot qualify, reject, promote or mutate a canonical BS
+signal.
+
+Missing optional telemetry must remain explicit `null/NOT_AVAILABLE`; an
+exporter may not synthesize a zero value to imply evidence that does not exist.
+
+Analysis exporters must not read, mutate or reset a frozen research cohort
+unless that cohort is explicitly their versioned input contract.
