@@ -159,3 +159,37 @@ PROMOTION_STATUS=NOT_YET_CANONICAL
 Next promotion requirement: natural forward evidence from the existing
 runtime path, followed by explicit Entry/Qualification change control if the
 filter is to affect READY.
+
+
+## Deployment evidence — 2026-09-20
+
+```text
+SOURCE_PR=#144
+MERGED_SOURCE_SHA=907dc860baf83791fd2c3ace09f1f3a50d9c13b3
+SOURCE_BLOB_SHA=8f5e021f55ea9b18c327c6d772e67f74936aa56d
+RUNTIME_PATH=/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/smc.py
+RUNTIME_SHA256=7751ab575ec05981426c5b42c37bd2df95d5d8905625733474479046df85fa34
+GIT_CONTENT_SHA256=7751ab575ec05981426c5b42c37bd2df95d5d8905625733474479046df85fa34
+RUNTIME_HASH_PARITY=PASS
+PY_COMPILE=PASS
+RUNTIME_SMOKE=PASS
+NEW_UNIT_TESTS=3/3_PASS
+EXISTING_SMC_REGRESSION=14/15_PASS
+BASELINE_IDENTICAL_FAILURE=test_trade_plan_blocks_near_resistance_room
+SERVICE_RESTART=NO
+NEW_TIMER=NO
+READY_MUTATION=NO
+STRATEGY_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_TRADING=FALSE
+BACKUP=/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/smc.py.bak.20260920-015309-298458
+SECONDARY_BACKUP=/mnt/spot/ext/tmp/smc.py.pre-zigzag-907dc860
+```
+
+The existing SMC regression failure was reproduced on the pre-change runtime with
+the same assertion before deployment, so it is not attributed to this change.
+
+Deployment scope is deliberately evidence-only. The new fields are live in
+runtime SMC output, but no consumer is permitted to convert them into READY
+authority until explicit Entry/Qualification promotion.
