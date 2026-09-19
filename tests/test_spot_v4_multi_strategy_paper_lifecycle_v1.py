@@ -1146,3 +1146,93 @@ def test_runtime_stale_observer_is_expected_rejection_not_operational_error(
         ]
         == "EXPECTED_CANDIDATE_REJECTION"
     )
+
+
+def test_decision_snapshot_is_pre_lifecycle_and_immutable(tmp_path):
+    store = SignalStore(tmp_path)
+    frozen, created = store.freeze(macro())
+    assert created is True
+
+    context = {
+        "context_model": "TEST_DECISION_CONTEXT",
+        "macro_context": {
+            "detection_id": frozen["detection_id"],
+            "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
+        },
+        "strategy_plan": {
+            "risk_pct": 1.0,
+            "local_chase_pct_at_trigger": 0.5,
+        },
+    }
+    snapshot, snapshot_created = store.freeze_decision_snapshot(
+        frozen,
+        decision_context=context,
+    )
+    assert snapshot_created is True
+    assert snapshot["immutable"] is True
+    assert snapshot["historical_reconstruction"] is False
+    assert snapshot["authoritative_ready"] is True
+    assert snapshot["ready_source"] == "MULTI_STRATEGY_PAPER"
+    assert snapshot["ready_owner_contract"] == "MACRO_SCALP_V1"
+    assert snapshot["canonical_ready"] is None
+    assert snapshot["causal_signal"]["entry_reference"] == frozen["entry_reference"]
+    assert snapshot["causal_signal"]["invalid_below"] == frozen["invalid_below"]
+    assert snapshot["causal_signal"]["targets"] == frozen["targets"]
+    assert snapshot["causal_signal"]["structure_provenance"] == frozen["structure_provenance"]
+    assert snapshot["causal_signal"]["provenance"] == frozen["provenance"]
+
+    for field in (
+        "state",
+        "observed_at",
+        "fill_price",
+        "fill_at",
+        "paper_fill_model",
+        "highest_tp_hit",
+        "first_hit_at",
+        "invalid_at",
+        "mfe_pct",
+        "mae_pct",
+        "same_bar_ambiguity",
+        "telegram_message_id",
+    ):
+        assert field not in snapshot["causal_signal"]
+
+    filled = apply_fill(frozen, price=100, filled_at=NOW, model="TEST")
+    store.save_lifecycle(filled)
+    assert store.get_decision(frozen["signal_id"]) == snapshot
+
+    with pytest.raises(ValueError, match="PRISTINE_SIGNAL"):
+        store.freeze_decision_snapshot(filled, decision_context=context)
+
+
+def test_decision_snapshot_dedup_requires_identical_content(tmp_path):
+    store = SignalStore(tmp_path)
+    frozen, _ = store.freeze(macro())
+    first, created = store.freeze_decision_snapshot(
+        frozen,
+        decision_context={"context_model": "TEST", "value": 1},
+    )
+    assert created is True
+
+    second, created_again = store.freeze_decision_snapshot(
+        frozen,
+        decision_context={"context_model": "TEST", "value": 1},
+    )
+    assert created_again is False
+    assert second == first
+
+    with pytest.raises(RuntimeError, match="IMMUTABILITY_VIOLATION"):
+        store.freeze_decision_snapshot(
+            frozen,
+            decision_context={"context_model": "TEST", "value": 2},
+        )
+
+
+def test_decision_snapshot_rejects_post_decision_context(tmp_path):
+    store = SignalStore(tmp_path)
+    frozen, _ = store.freeze(macro())
+    with pytest.raises(ValueError, match="DECISION_CONTEXT_OUTCOME_FIELD"):
+        store.freeze_decision_snapshot(
+            frozen,
+            decision_context={"mfe_pct": 4.2},
+        )
