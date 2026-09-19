@@ -26,3 +26,15 @@ MAY NOT CHANGE:
 - BE execution sizing
 
 15M/5M/HTF research does not gain authority until promoted through change control.
+
+
+## Structural evidence note — 2026-09-20
+
+`CAUSAL_ALTERNATING_CONFIRMED_SWINGS_V1` is available from core SMC as
+point-in-time HH/HL/LH/LL evidence. It filters consecutive same-side confirmed
+pivots into an alternating swing chain while preserving `confirmed_at`
+causality.
+
+This is an additive evidence capability only. It does **not** replace the
+current V4 RC1 entry/qualification authority until the normal promotion
+lifecycle is completed.
