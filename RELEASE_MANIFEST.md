@@ -15,7 +15,40 @@ BLOCK_LIVE_ORDER = true
 CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 ```
 
-## Governance release
+## P0 Runtime Component Consolidation V1
+
+```text
+RELEASE                    = P0_RUNTIME_COMPONENT_CONSOLIDATION_V1
+FINAL_STATUS               = PASS_P0_RUNTIME_CONSOLIDATION
+P0_PLAN_MERGE_SHA          = d303a356996d9a13fb0c88b2e1b869de3f678bbe
+
+SPOT_TIMER_COUNT_BEFORE    = 21
+SPOT_TIMER_COUNT_AFTER     = 12
+RETIRED_TIMER_COUNT        = 9
+KEEP_TIMER_COUNT           = 12
+
+CANONICAL_OWNER_CHANGED    = NO
+STRATEGY_LOGIC_CHANGED     = NO
+PROFILE_LOGIC_CHANGED      = NO
+ENTRY_LOGIC_CHANGED        = NO
+READY_LOGIC_CHANGED        = NO
+TELEGRAM_LOGIC_CHANGED     = NO
+P2_FROZEN_COHORT_MUTATED   = NO
+
+LIVE_TRADING               = FALSE
+BLOCK_LIVE_ORDER           = TRUE
+ORPHAN_TIMER_COUNT         = 0
+DUPLICATE_AUTHORITY_COUNT  = 0
+GIT_RUNTIME_PARITY         = PASS
+```
+
+P0 retired only superseded/orphan research scheduling. Unit definitions, source, historical evidence, state and ledgers were preserved. Runtime receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/p0_runtime_component_consolidation_v1/runtime_receipt.json`
+
+Detailed closeout: `docs/releases/P0_RUNTIME_COMPONENT_CONSOLIDATION_V1.md`.
+
+## G0 Canonical Governance V1
 
 ```text
 RELEASE                  = G0_CANONICAL_GOVERNANCE_V1
@@ -38,14 +71,6 @@ RUNTIME_DEPLOY_REQUIRED   = NO
 RUNTIME_G0_MUTATION       = NONE
 ```
 
-G0 establishes the single canonical contract tree, sector registry, machine-readable registry, PR change manifest and fail-closed anti-drift CI. The active V4 RC1 paper runtime was not deployed or mutated.
-
-## Evidence state preserved
-
-- P2 preregistered forward cohort remains frozen and was not reset by G0.
-- Existing research/shadow data remains evidence, not authority.
-- Runtime component retirement is deferred to P0 after G0.
-
 ## Deployment semantics
 
 A future runtime-affecting release must record:
@@ -63,6 +88,4 @@ Never infer deployment from repository HEAD.
 
 ## History
 
-Chronology remains in `CHANGELOG.md` and feature/release documents. The full pre-G0 manifest is preserved in Git history; see `docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md`.
-
-Detailed G0 closeout: `docs/releases/G0_CANONICAL_GOVERNANCE_V1.md`.
+Chronology remains in `CHANGELOG.md` and feature/release documents. Pre-G0 top-level history is preserved in Git and indexed by `docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md`.
