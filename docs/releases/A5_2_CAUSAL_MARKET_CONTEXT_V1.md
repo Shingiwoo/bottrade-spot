@@ -190,3 +190,31 @@ Final A5.2 status:
 ```text
 PASS_A5_2_DEPLOYED
 ```
+
+
+## A5.3 natural forward evidence closeout
+
+A natural CONTINUATION_V4 sample was created after A5.2 deployment:
+
+```text
+MSP-bbdcc7e5f690e64c98af6776
+CELRUSDT
+decision_at = 2026-09-19T19:14:59.999000Z
+generation_id = SG-eda8bc29d7a2e4561707
+```
+
+Acceptance result:
+
+```text
+observed natural Continuation V2 samples = 1
+AVAILABLE_CAUSAL_SOURCE_JOIN = 1 / 1 = 100%
+RETROSPECTIVE_JOIN = 0
+POST_DECISION_CONTEXT_READ = 0
+TARGET_PARITY = PASS
+
+A5_3_STATUS = PASS_NATURAL_FORWARD_EVIDENCE_N1
+```
+
+No historical backfill was performed. This closes the A5.3 causal-capture implementation evidence only; it is not trading-performance evidence.
+
+Detailed evidence: `docs/releases/A5_3_CAUSAL_MARKET_CONTEXT_FORWARD_EVIDENCE.md`.

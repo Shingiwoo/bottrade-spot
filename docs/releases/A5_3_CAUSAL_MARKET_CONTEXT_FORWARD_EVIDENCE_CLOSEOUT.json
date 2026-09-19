@@ -1,0 +1,61 @@
+{
+  "model": "A5_3_CAUSAL_MARKET_CONTEXT_FORWARD_EVIDENCE_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "final_status": "PASS_NATURAL_FORWARD_EVIDENCE_N1",
+  "implementation_a5_2_sha": "176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444",
+  "source_package_merge_sha": "22f5fafcbb18bad6e5f557fa9e4bfbca6c1c038c",
+  "observed_natural_continuation_count": 1,
+  "sample": {
+    "signal_id": "MSP-bbdcc7e5f690e64c98af6776",
+    "symbol": "CELRUSDT",
+    "strategy_id": "CONTINUATION_V4",
+    "decision_at": "2026-09-19T19:14:59.999000Z",
+    "source_identity_type": "generation_id",
+    "source_identity": "SG-eda8bc29d7a2e4561707",
+    "decision_snapshot_schema_version": "1.1.0",
+    "snapshot_sha256": "50612ea687454cf4ce9dce8cde1e92f50663b9bebefef70eac91847113deaaef",
+    "market_status": "AVAILABLE_CAUSAL_SOURCE_JOIN",
+    "context_model": "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1",
+    "context_schema_version": "1.0.0",
+    "context_complete": true,
+    "btc_cutoff_le_decision": true,
+    "coin_cutoff_le_decision": true,
+    "usdt_d_sample_le_decision": true,
+    "retrospective_join": false,
+    "future_source_read": false,
+    "outcome_source_read": false
+  },
+  "active_v1_1_packet": {
+    "packet_sha256": "f073be7428a6eabcafd5391f5c587863215bcb7802a87f0e0831769f6ea0fb47",
+    "lifecycle_source_read": false,
+    "outcome_sources_read": false,
+    "p2_sources_read": false,
+    "post_decision_context_read": false,
+    "target_count": 10,
+    "target_price_kind_source_parity": true
+  },
+  "source_candidate_v1_2": {
+    "deployed": false,
+    "packet_sha256": "0592e8e22bb41bfbf2baf79b4b0efaab31afe6571e20316f7f5e9f9196a1f477",
+    "market_availability": "AVAILABLE_CAUSAL_SOURCE_JOIN",
+    "retrospective_join": false,
+    "future_source_read": false,
+    "outcome_source_read": false,
+    "lifecycle_source_read": false,
+    "p2_sources_read": false,
+    "target_count": 10
+  },
+  "acceptance": {
+    "available_causal_source_join_rate": 1,
+    "retrospective_join_count": 0,
+    "post_decision_context_read_count": 0
+  },
+  "runtime_mutation": false,
+  "telegram_send": false,
+  "service_restart": false,
+  "systemd_timer_change": false,
+  "historical_backfill": false,
+  "p2_outcome_read": false,
+  "p2_artifact_mutation": false,
+  "p2_protected_hashes_unchanged": true
+}
