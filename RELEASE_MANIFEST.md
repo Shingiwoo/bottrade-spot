@@ -19,9 +19,9 @@ CANONICAL_READY_OWNER = V4 RC1 PAPER PATH
 
 ```text
 PACKAGE                      = PRE_GATE_SOP_V1_2_TELEGRAM_V2_REPORT_V1
-STATUS                       = SOURCE_COMPLETE_VALIDATED_NOT_DEPLOYED
+STATUS                       = SOURCE_MERGED_VALIDATED_NOT_DEPLOYED
 
-SOP_ANALYSIS_PACKET_V1_2     = IMPLEMENTED_VALIDATED
+SOURCE_MERGE_SHA             = 22f5fafcbb18bad6e5f557fa9e4bfbca6c1c038c\n\nSOP_ANALYSIS_PACKET_V1_2     = IMPLEMENTED_VALIDATED
 TELEGRAM_PRESENTATION_V2     = IMPLEMENTED_VALIDATED
 SIGNAL_PERFORMANCE_REPORT_V1 = IMPLEMENTED_VALIDATED
 
@@ -41,10 +41,30 @@ P2_ARTIFACT_MUTATION         = NO
 A5_3_BACKFILL                = NO
 DEPLOYED                     = NO
 FORWARD_CONTINUATION_VERIFIED= NO
-A5_3_STATUS                  = WAIT_SAMPLE
+A5_3_STATUS                  = PASS_NATURAL_FORWARD_EVIDENCE_N1
 ```
 
 Deployment and public-route activation are intentionally deferred until the P2 transaction is legally finalized.
+
+## A5.3 Causal Market Context Forward Evidence
+
+```text
+RELEASE                     = A5_3_CAUSAL_MARKET_CONTEXT_FORWARD_EVIDENCE
+FINAL_STATUS                = PASS_NATURAL_FORWARD_EVIDENCE_N1
+
+NATURAL_CONTINUATION_N      = 1
+CAUSAL_JOIN_RATE            = 1/1 = 100%
+RETROSPECTIVE_JOIN          = 0
+POST_DECISION_CONTEXT_READ  = 0
+TARGET_PARITY               = PASS
+
+RUNTIME_MUTATION            = NO
+HISTORICAL_BACKFILL         = NO
+P2_OUTCOME_READ             = NO
+P2_ARTIFACT_MUTATION        = NO
+```
+
+Detailed evidence: `docs/releases/A5_3_CAUSAL_MARKET_CONTEXT_FORWARD_EVIDENCE.md`.
 
 ## A5.2 Source-Neutral Causal Market Context V1
 
