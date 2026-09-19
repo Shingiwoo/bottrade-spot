@@ -1,6 +1,6 @@
 # SOP Analysis Packet V1.1
 
-Status: **IMPLEMENTATION CANDIDATE — READ-ONLY SOURCE COVERAGE EXTENSION**
+Status: **DEPLOYED / PASS — READ-ONLY SOURCE COVERAGE EXTENSION**
 
 ## Source normalization
 
@@ -105,3 +105,54 @@ See SOP_ANALYSIS_PACKET_V1_1_SOURCE_COVERAGE_AUDIT.md for the pre-change evidenc
     REPLACED_RULE = V1 canonical-V4-only Decision Packet source resolution
     RETIRED_COMPONENTS = none
     ROLLBACK_TARGET = 7c1f24355426dbce94aadfde95c528a51e9d534a
+
+## Deployment closeout — 2026-09-19
+
+Implementation PR: #137
+Implementation merge SHA: 1564d35979abc2191f099f9c9a2a8ead5f7d16f0
+
+    Canonical Governance = PASS
+    Documentation Sync   = PASS
+
+Exact merged source was deployed without service restart.
+
+Runtime Git blobs:
+
+    multi_strategy_paper.py          = 10bc1f39c5efae9a639cc1bf0c960ddfd169efd7
+    multi_strategy producer          = 63ae52b169788d88933537fa32f94286ece7792c
+    SOP exporter                     = d4d460bd9632002275662b798e67150b4ae28f5d
+    RUNTIME_GIT_PARITY               = PASS
+
+Runtime source SHA256:
+
+    core     = 445969babc2c55f4b433016fe56e29b4c79ddc913029cc78b687d6ee90f813dd
+    producer = 06458ecd0454e594026c64fa6c3bdffd75e79966a6ce7ae4f1164095615e87dc
+    exporter = bc6bc44f2878eff7a28622d2998fb9eadbe375b30d8f660acde03fe3d6bbba2e
+
+Post-deploy natural cycle loaded the new decision snapshot model with error_count=0 and decision_snapshot_error_count=0. That cycle created no new MSP signal, so the prospective decision directory had N=0 at closeout. This is recorded as NO_NEW_MSP_SIGNAL_YET_NON_BLOCKING; no historical signal was backfilled.
+
+Post-deploy exact-runtime functional validation:
+
+    V4_BACKWARD_COMPATIBILITY = PASS
+    MSP_DECISION_SNAPSHOT_ONLY = PASS
+    MSP_LIFECYCLE_SOURCE_READ  = FALSE
+    MSP_UPDATE_SEPARATION      = PASS
+    TARGET_AUTHORITY_PARITY    = PASS
+    AUTHORITATIVE_READY_NORMALIZATION = PASS
+    DECISION_PACKET_OUTCOME_LEAKAGE = 0
+
+Legacy MINA MSP-929f5127e3770e2e3999e938 predates V1.1 and correctly fails closed with MSP_DECISION_SNAPSHOT_NOT_FOUND. The next newly created MSP signal will have its immutable decision snapshot written automatically before lifecycle settlement.
+
+P2 protected checksums remained byte-identical and no P2 outcome was read.
+
+    P2_FROZEN_ARTIFACT_MUTATION = NO
+    P2_OUTCOME_READ              = NO
+
+Runtime receipt:
+
+    /home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1_1/deployment_receipt.json
+    /home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v1_1/latest.txt
+
+Final status:
+
+    PASS_SOP_ANALYSIS_PACKET_V1_1_DEPLOYED
