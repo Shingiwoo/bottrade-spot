@@ -1,6 +1,6 @@
 # Spot V4 — Early Setup/Profile Forward V1.1.1 Latency + Fairness Patch
 
-Status: **PATCH READY / RESEARCH-ONLY / NO TRADING AUTHORITY CHANGE**
+Status: **DEPLOYED / RUNTIME PARITY PASS / NATURAL FORWARD CYCLE PASS / RESEARCH-ONLY**
 
 Date: 2026-09-20
 
@@ -146,3 +146,99 @@ without newest-first starvation.
 
 Promotion remains blocked until new post-patch registrations provide
 independent forward evidence.
+
+## Deployment closeout
+
+PR #165 was merged as:
+
+```text
+DEPLOY_SHA=af144679acfdc5a35401bbfb74f6db1601a406df
+DEPLOYED_AT_UTC=2026-09-20T08:08:12Z
+SOURCE_HASH=692b3c59b6a4e3ee78d027596c4cb07ef4e3a1843a97ab91a5c01c6d9fef0d06
+RUNTIME_HASH=692b3c59b6a4e3ee78d027596c4cb07ef4e3a1843a97ab91a5c01c6d9fef0d06
+RUNTIME_HASH_PARITY=PASS
+CADENCE_SOURCE_UNCHANGED=YES
+COMPILE=PASS
+SERVICE_RESTART=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+NEW_SHADOW=NO
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+  spot_v4_early_setup_profile_forward_v1_1_1_latency_fairness/
+  deploy.receipt.txt
+
+RECEIPT_SHA256=444119e26fd96466703795321fe39dd7e807b3ac748cf242ea924a87abba0f53
+```
+
+A direct post-deploy runtime-import smoke at 08:09:18 UTC confirmed schema
+1.1.1 and scanned all four then-active WATCH episodes. It was intentionally
+recorded as a smoke, not substituted for natural cadence evidence.
+
+The pre-deploy cadence process had imported schema 1.1.0 before the file copy
+and continued its bounded five-loop lifetime. It was allowed to exit naturally;
+no service restart was used.
+
+A fresh RC1.1 wrapper launch began at 08:15:01 UTC and its detached MTF cadence
+child began at 08:15:14 UTC, both after deployment. The first natural cycle
+under the new runtime produced:
+
+```text
+observed_at=2026-09-20T08:15:15.704422Z
+schema_version=1.1.1
+status=PASS_FORWARD_FEATURE_FREEZE
+active_watch_count=5
+configured_budget=3
+effective_budget=5
+scanned_this_cycle=5
+same_cycle_freshness_coverage=true
+max_kline_requests_this_cycle=11
+max_kline_request_weight_this_cycle=22
+registration_count=0
+new_registration_count=0
+error_count=0
+```
+
+The starvation witness also advanced:
+
+```text
+AXLUSDT pre-patch last_observed_at=2026-09-20T07:00:11.076084Z
+AXLUSDT post-patch last_observed_at=2026-09-20T08:15:15.704422Z
+AXLUSDT state=WATCH
+AXLUSDT reason=NO_CAUSAL_HH_HL_BREAK_CANDIDATE
+```
+
+This closes the scheduler defect. It does not promote any entry rule. No
+candidate was frozen in this first natural post-deploy cycle, so the next
+research state remains forward evidence accumulation.
+
+### Final verdict
+
+```text
+FINAL_STATUS=DEPLOYED_FORWARD_VALIDATION_ACTIVE
+RUNTIME_HASH_PARITY=PASS
+MERGED_HEAD_REGRESSION=24_PASS
+DOCUMENTATION_SYNC=PASS
+CANONICAL_GOVERNANCE=PASS
+NATURAL_POST_DEPLOY_CYCLE=PASS
+FAIRNESS_STARVATION_REPAIR=PASS
+AXL_REOBSERVED=PASS
+LATENCY_OBSERVABILITY_ACTIVE=PASS
+FORWARD_ONLY=PASS
+HISTORICAL_BACKFILL=NO
+READY_MUTATION=NO
+STRATEGY_MUTATION=NO
+PROFILE_AUTHORITY_MUTATION=NO
+TARGET_AUTHORITY_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+SERVICE_RESTART=NO
+NEW_SHADOW=NO
+PRODUCTION_PROMOTION=NO
+NEXT_STATE=ACCUMULATE_NEW_POST_PATCH_FORWARD_REGISTRATIONS
+```

@@ -1,5 +1,7 @@
 ## 2026-09-20 — Early Setup/Profile V1.1.1 latency + fairness patch
 
+- Natural post-deploy cycle PASS at 2026-09-20T08:15:15Z: schema 1.1.1, 5/5 active WATCH episodes scanned, AXL re-observed, error_count=0; no promotion.
+
 - Existing V1.1 forward observer had a scheduler starvation defect: newest-first + 3-symbol truncation left AXLUSDT unobserved while newer WATCH episodes occupied the budget.
 - V1.1.1 keeps the same observer/path, orders unresolved episodes by unseen/least-recently-observed, and uses a bounded auto-burst up to six symbols when needed for same-cycle coverage.
 - Added explicit detection→break→entry-open→observer latency decomposition; legacy `entry_latency_seconds` remains compatible.
