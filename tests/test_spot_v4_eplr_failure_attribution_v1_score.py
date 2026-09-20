@@ -17,7 +17,7 @@ def frame(rows):
 
 def row(open_at,high,low,close):
     t=pd.Timestamp(open_at,tz="UTC") if pd.Timestamp(open_at).tzinfo is None else pd.Timestamp(open_at)
-    return {"open_time":t,"close_time":t+pd.Timedelta(minutes=5)-pd.Timedelta(milliseconds=1),"open":close,"high":high,"low":low,"close":close}
+    return {"open_time":t,"close_time":t+pd.Timedelta("5min")-pd.Timedelta("1ms"),"open":close,"high":high,"low":low,"close":close}
 
 def frozen():
     return {"entry_plan_id":"EPLR-x","symbol":"XUSDT","entry_reference":100.0,"tp1_price":110.0}
@@ -53,3 +53,41 @@ def test_track_c_and_prereg_pins():
     assert len(M.EXPECTED_PREREG_FILE_SHA)==64
     assert len(M.EXPECTED_TRACK_C_SCORE_FILE_SHA)==64
     assert M.PREREG_COMMIT=="29e1329e84c7028ed8c9ffdeb78221e65f00c8d9"
+
+
+def test_frozen_score_fixture_result():
+    import hashlib, json
+    f=ROOT/"research/fixtures/spot_v4_eplr_failure_attribution_v1_score.json"
+    data=json.loads(f.read_text())
+    assert hashlib.sha256(f.read_bytes()).hexdigest()=="d242409a94a98e4f675017e6637275bc32c9ea78407d16e90b995fd4e62bb6ac"
+    assert data["dataset_sha256"]=="fcc35aa66c3d5067fa1993904f5428ce2c9a04ea96cb52c26f1d311837d59dcd"
+    assert data["observed_at"]=="2026-09-20T05:13:57Z"
+    s=data["summary"]
+    assert s["row_count"]==10
+    assert s["stop_first_count"]==5
+    assert s["stop_recovered_original_tp1_count"]==1
+    assert s["stop_complete_48h_window_count"]==0
+    assert s["repair_late_or_tight_execution_count"]==1
+    assert s["unresolved_direction_or_execution_count"]==4
+    assert s["direction_failure_candidate_count"]==0
+    assert s["promotion_authorized"] is False
+
+def test_skl_is_only_frozen_repair_candidate():
+    import json
+    f=ROOT/"research/fixtures/spot_v4_eplr_failure_attribution_v1_score.json"
+    data=json.loads(f.read_text())
+    repairs=[r for r in data["rows"] if r["classification"]=="REPAIR_LATE_OR_TIGHT_EXECUTION"]
+    assert len(repairs)==1
+    r=repairs[0]
+    assert r["symbol"]=="SKLUSDT"
+    assert r["track_c_state"]=="STOP_FIRST"
+    assert r["post_stop_recovery"]["original_tp1_hit_after_stop"] is True
+    assert r["post_stop_recovery"]["minutes_stop_to_original_tp1"]==975.0
+    assert r["post_stop_recovery"]["window_complete"] is False
+
+def test_no_direction_failure_can_be_declared_before_maturity():
+    import json
+    f=ROOT/"research/fixtures/spot_v4_eplr_failure_attribution_v1_score.json"
+    data=json.loads(f.read_text())
+    assert data["summary"]["stop_complete_48h_window_count"]==0
+    assert data["summary"]["direction_failure_candidate_count"]==0

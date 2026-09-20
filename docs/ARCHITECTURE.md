@@ -226,3 +226,20 @@ Post-stop failure attribution is downstream of exact frozen plan identity.
 forensic contract must first test whether the same frozen EPLR TP1 is reached
 after stop. Incomplete windows remain unresolved. Early Setup/Profile Forward
 V1.1 cannot be historically backfilled into this cohort.
+
+## Exact EPLR failure-attribution result — 2026-09-20
+
+The exact-plan evidence chain now separates lifecycle outcome from failure
+interpretation:
+
+```text
+EPLR frozen plan
+→ exact first-touch lifecycle
+→ bounded 48h post-stop recovery
+→ descriptive failure attribution
+```
+
+Current planner-admissible evidence contains one confirmed
+`REPAIR_LATE_OR_TIGHT_EXECUTION` case (SKLUSDT), four unresolved STOP rows and
+zero mature direction-failure candidates. No classifier or canonical behavior
+is promoted from this sample.

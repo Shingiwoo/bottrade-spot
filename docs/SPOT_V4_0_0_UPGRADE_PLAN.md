@@ -1,3 +1,21 @@
+## 2026-09-20 — Track D closed at partial 48h maturity
+
+```text
+TRACK_D = COMPLETE_PARTIAL_48H_MATURITY
+PLANNER_ADMISSIBLE = 10
+WINNER_CONTROLS = 4
+EXECUTION_REPAIR_CANDIDATES = 1
+UNRESOLVED_STOP_ROWS = 4
+AMBIGUOUS = 1
+COMPLETE_STOP_48H_WINDOWS = 0
+DIRECTION_FAILURE_CANDIDATES = 0
+EARLY_SETUP_V1_1_BACKFILL = NO
+PRODUCTION_REPAIR = NO
+RUNTIME_DEPLOY = NO
+```
+
+Future maturation of the four unresolved rows must use the already-frozen 48h
+policy unchanged.
 ## 2026-09-20 — Track D preregistration
 
 ```text
