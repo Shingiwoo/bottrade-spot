@@ -92,3 +92,24 @@ BS ends at the immutable plan. BE owns exchange mechanics only. See [docs/canoni
 ## Historical architecture detail
 
 Pre-G0 architecture text is preserved at the exact pre-G0 commit referenced in [archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md](archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md). Feature-specific historical/research documents remain under `docs/`.
+
+## Point-in-time profile-research boundary — 2026-09-20
+
+P2 V3.1 establishes the research dataset boundary:
+
+```text
+source opportunity
+→ one independence cluster
+→ point-in-time features
+→ causal owner/provenance layers
+→ same-plan geometry
+→ FREEZE
+→ only then outcome join
+```
+
+Strategy Matrix downstream artifacts are linked by `detection_id` and do not
+create additional independent observations. `CONTINUATION_V4` uses
+`generation_id` because no retrospective detection-id join is permitted.
+
+Post-decision paper `fill_price` is execution evidence, not a point-in-time
+classifier feature.
