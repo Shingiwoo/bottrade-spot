@@ -7,15 +7,15 @@ def test_documented_telegram_contract_matches_runtime_constants():
     root = Path(__file__).resolve().parents[1]
     text = (root / "docs" / "SPOT_TELEGRAM_PRESENTATION_CONTRACT.md").read_text(encoding="utf-8")
     for required in (
-        "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1",
+        "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1",
+        "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3",
         "HM_TELEGRAM_INDONESIAN_SIMPLE_V4",
         "HM_TELEGRAM_STRICT_SIMPLE_V5_R1",
         "🚀 PEMANTAUAN AWAL",
         "🔥 SIAP ENTRY",
         "⚙️ SISTEM",
-        "4.0.0-rc1.1-paper",
-        "strategy_version      = 4.0.0-rc1-paper",
-        "A release is not complete when code changes",
+        "presentation / observability only",
+        "deployment evidence",
     ):
         assert required in text
 

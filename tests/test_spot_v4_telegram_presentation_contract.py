@@ -31,9 +31,9 @@ def test_v4_watch_reuses_exact_simple_indonesian_contract():
     )
     assert rendered.family == "HM_EARLY_WATCH"
     assert rendered.text.startswith("🚀 PEMANTAUAN AWAL\n\n$TUT/USDT\nStatus: 🔵 MENUNGGU TRIGGER")
-    assert "Harga deteksi : 0.02879" in rendered.text
-    assert "Harga sekarang: 0.02931" in rendered.text
-    assert "Move saat ini : +1.81%" in rendered.text
+    assert "Harga : 0.02879" in rendered.text
+    assert "Harga : 0.02931" in rendered.text
+    assert "Move  : +1.81%" in rendered.text
     assert "Signal entry: BELUM" in rendered.text
     for forbidden in p.FORBIDDEN_EARLY_USER_TOKENS:
         assert forbidden not in rendered.text
@@ -85,11 +85,11 @@ def test_v4_ready_uses_siap_entry_contract_and_not_rc1_debug_template():
     assert "paper signal owner aktif" not in rendered.text
 
 
-def test_contract_constants_are_the_previously_approved_versions():
+def test_contract_constants_match_current_monitoring_contract():
     p.assert_canonical_contract()
-    assert p.PRESENTATION_VERSION == "HM_TELEGRAM_INDONESIAN_SIMPLE_V4"
+    assert p.PRESENTATION_VERSION == "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3"
     assert p.STRICT_FIREWALL_VERSION == "HM_TELEGRAM_STRICT_SIMPLE_V5_R1"
-    assert p.PRESENTATION_CONTRACT == "INDONESIAN_SIMPLE_V4_WITH_STRICT_FIREWALL_V5_R1"
+    assert p.PRESENTATION_CONTRACT == "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1"
 
 
 def test_delivery_state_is_runtime_local_and_uses_canonical_upsert(tmp_path, monkeypatch):

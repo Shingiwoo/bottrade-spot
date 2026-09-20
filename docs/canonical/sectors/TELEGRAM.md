@@ -13,13 +13,13 @@ MAY NOT: decide READY, choose strategy/profile, alter entry/SL/TP, promote resea
 Internal provenance may remain in evidence storage even when Telegram uses a concise operational format.
 
 
-## Prepared candidate — Telegram Presentation V2
+## Telegram Presentation V2 + Lifecycle V3 deployment candidate
 
-Status: **SOURCE_VALIDATED_NOT_ACTIVE**
+Status: **REVIEWED_DEPLOYMENT_PENDING**
 
-The active runtime contract remains unchanged until a controlled deployment.
+This is the reviewed intended presentation contract. Running behavior remains governed by the deployed runtime receipt until controlled deployment closeout.
 
-Prepared V2 public topics:
+V2 public topics:
 
 ```text
 👀 DETEKSI
@@ -29,7 +29,7 @@ Prepared V2 public topics:
 ⚙️ SISTEM
 ```
 
-Prepared lifecycle semantics:
+Lifecycle V3 semantics:
 
 ```text
 one public episode
@@ -45,4 +45,17 @@ Telegram V2 may read market context only from a causal SOP Decision Packet. It m
 
 Packet timestamps remain UTC; rendering is Asia/Jakarta/WIB only.
 
-Candidate source and tests do not change the active runtime owner, Telegram routing, timers, READY, strategy, entry, targets, or execution.
+Additional lifecycle invariants:
+
+~~~text
+READY creates/adopts entry_message_id once
+TP1..TP10/RUNNER/CLOSED/INVALID edit entry_message_id
+new update_message_id = forbidden
+pre-cutover public episodes = no mass rewrite
+secondary strategy aliases = cannot rewrite public owner message
+~~~
+
+The existing PUBLIC_EPISODE_FIRST_PUBLICATION_WINS arbitration is unchanged.
+
+This presentation promotion does not change READY, strategy, entry, target,
+profile, paper settlement, BE authority, or live-order eligibility.

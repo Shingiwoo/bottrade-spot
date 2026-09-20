@@ -33,7 +33,7 @@ def test_monitoring_context_v5_shows_detection_time_age_and_update() -> None:
     assert "Harga : 0.00448" in text
     assert "Waktu : 13-08-2026 19:19 WIB" in text
     assert "Update: 14-08-2026 01:43 WIB" in text
-    assert "Umur  : 6j 24m" in text
+    assert "Umur  : 6 jam 24 menit" in text
     assert "Lane     : MEDIUM" in text
     assert "Strategy : MOMENTUM" in text
     assert "Signal entry: BELUM" in text
@@ -99,5 +99,5 @@ def test_monitoring_context_v5_renders_causal_structure_when_present() -> None:
 
 
 def test_monitoring_context_v5_is_presentation_only_contract() -> None:
-    assert v5.PRESENTATION_VERSION == "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5"
-    assert v5.PRESENTATION_CONTRACT == "INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT"
+    assert v5.PRESENTATION_VERSION == "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3"
+    assert v5.PRESENTATION_CONTRACT == "INDONESIAN_SIMPLE_V5_3_MONITORING_CONTEXT"

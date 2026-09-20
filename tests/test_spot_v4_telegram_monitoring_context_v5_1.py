@@ -30,9 +30,9 @@ def _render(event_overrides=None, observation_overrides=None):
     )
 
 
-def test_v5_1_uses_checkpoint_to_last_price_for_move():
+def test_current_v5_3_uses_checkpoint_to_last_price_for_move():
     text = _render()
-    assert PRESENTATION_VERSION == "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_1"
+    assert PRESENTATION_VERSION == "SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3"
     assert "Move  : +5.20%" in text
     assert "Move  : +1.80%" not in text
 

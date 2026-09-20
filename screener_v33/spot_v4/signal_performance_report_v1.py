@@ -146,6 +146,10 @@ def aggregate(
     highest_distribution = {"NONE": 0, **_empty_counts()}
     invalid_count = 0
     closed_count = 0
+    tp_outcome_count = 0
+    sl_before_tp1_count = 0
+    closed_after_tp_count = 0
+    other_closed_count = 0
     gross_positive = 0.0
     invalid_loss = 0.0
     net = 0.0
@@ -167,6 +171,14 @@ def aggregate(
             invalid_count += 1
         if row["closed"]:
             closed_count += 1
+            if row["invalidated"] and highest <= 0:
+                sl_before_tp1_count += 1
+            elif row["invalidated"] and highest > 0:
+                closed_after_tp_count += 1
+            elif highest > 0:
+                tp_outcome_count += 1
+            else:
+                other_closed_count += 1
 
         contribution = _fnum(row["contribution_pct"])
         if contribution is not None:
@@ -212,6 +224,10 @@ def aggregate(
             "closed": closed_count,
             "invalid": invalid_count,
             "tp_reached_any": sum(1 for row in outcomes if row["highest_tp_hit"] > 0),
+            "tp_outcome": tp_outcome_count,
+            "sl_before_tp1": sl_before_tp1_count,
+            "closed_after_tp": closed_after_tp_count,
+            "other_closed": other_closed_count,
         },
         "tp_cumulative_reach": cumulative,
         "highest_target_distribution": highest_distribution,
@@ -234,6 +250,14 @@ def aggregate(
             "no_signal_double_count": True,
             "open_plus_closed_equals_total": (total - closed_count) + closed_count == total,
             "highest_bucket_sum_equals_total": sum(highest_distribution.values()) == total,
+            "closed_outcome_buckets_reconcile": (
+                tp_outcome_count
+                + sl_before_tp1_count
+                + closed_after_tp_count
+                + other_closed_count
+                == closed_count
+            ),
+            "invalid_loss_counts_sl_before_tp1_only": True,
         },
     }
     return report
@@ -255,7 +279,10 @@ def render_report_telegram(report: Mapping[str, Any]) -> str:
         f"Signals: {counts.get('total_signals', 0)}",
         f"Open: {counts.get('open', 0)}",
         f"Closed: {counts.get('closed', 0)}",
-        f"Invalid: {counts.get('invalid', 0)}",
+        f"TP outcome: {counts.get('tp_outcome', 0)}",
+        f"SL before TP1: {counts.get('sl_before_tp1', 0)}",
+        f"Closed after TP: {counts.get('closed_after_tp', 0)}",
+        f"Other closed: {counts.get('other_closed', 0)}",
         "",
         "TP cumulative:",
         " • ".join(f"TP{i}={tp.get(f'TP{i}', 0)}" for i in range(1, 11)),

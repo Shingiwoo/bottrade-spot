@@ -1,6 +1,6 @@
 # Signal Performance Report V1
 
-Status: **IMPLEMENTED / VALIDATED / NOT DEPLOYED**
+Status: **IMPLEMENTED / VALIDATED / DISPATCHER READY / DEPLOYMENT CANDIDATE**
 
 ## Authority
 
@@ -22,7 +22,7 @@ WEEKLY
 MONTHLY
 ```
 
-One dispatcher is planned for all cadences. No timer is added in this source-only transaction.
+One dispatcher handles all cadences. Controlled deployment replaces the public Major Mover timer with this dispatcher, preserving the total Spot timer count.
 
 ## Outcome semantics
 
@@ -40,6 +40,7 @@ The report exposes:
 
 ```text
 total / open / closed / invalid
+TP outcome / SL before TP1 / Closed after TP / Other closed
 TP1..TP10 cumulative reach
 highest target distribution
 gross winning outcome
@@ -75,7 +76,7 @@ Message titles distinguish:
 
 ## Historical validation
 
-Read-only validation over 28 immutable MSP snapshots:
+Latest read-only validation over 41 immutable MSP snapshots:
 
 ```text
 SIGNAL_COUNT_RECONCILES = PASS
@@ -89,4 +90,22 @@ WEEKLY schema = PASS
 MONTHLY schema = PASS
 ```
 
-Snapshot net signal performance was +3.0979848013% under this reporting metric. This is not realized trading PnL and is not used for strategy selection.
+Snapshot net signal performance was +24.5712965902% under this reporting metric. This is not realized trading PnL and is not used for strategy selection.
+
+
+## Timer replacement
+
+~~~text
+retire public route:
+spot-v4-major-mover-telegram-v1.timer
+
+activate:
+spot-v4-signal-performance-report-v1.timer
+
+Major Mover internal research = PRESERVED
+Major Mover public Telegram   = RETIRED
+expected Spot timers          = 12 -> 12
+~~~
+
+Dry-run is read-only: it sends no Telegram message, writes no report/state
+artifact, and does not invoke the mutable Major Mover research cycle.

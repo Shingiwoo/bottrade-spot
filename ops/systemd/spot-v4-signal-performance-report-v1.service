@@ -1,0 +1,29 @@
+[Unit]
+Description=Spot V4 Signal Performance Report V1 + Major Mover Internal Research
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/home/coin_screener_v4_0_0_rc1_1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/coin_screener_v4_0_0_rc1_1/app
+EnvironmentFile=-/home/coin_screener_v4_0_0_rc1_1/app/.env
+EnvironmentFile=-/etc/spot-v4-major-mover-telegram-v1.env
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_signal_performance_report_v1.py --runtime-root /home/coin_screener_v4_0_0_rc1_1
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_signal_performance_report_v1
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_major_mover_telegram_v1
+UMask=0027

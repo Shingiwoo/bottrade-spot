@@ -58,7 +58,56 @@
       }
     },
     "counts": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "total_signals",
+        "open",
+        "closed",
+        "invalid",
+        "tp_reached_any",
+        "tp_outcome",
+        "sl_before_tp1",
+        "closed_after_tp",
+        "other_closed"
+      ],
+      "properties": {
+        "total_signals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tp_reached_any": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tp_outcome": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sl_before_tp1": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closed_after_tp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "other_closed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "tp_cumulative_reach": {
       "type": "object"
@@ -96,7 +145,31 @@
       "type": "object"
     },
     "invariants": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "no_signal_double_count",
+        "open_plus_closed_equals_total",
+        "highest_bucket_sum_equals_total",
+        "closed_outcome_buckets_reconcile",
+        "invalid_loss_counts_sl_before_tp1_only"
+      ],
+      "properties": {
+        "no_signal_double_count": {
+          "const": true
+        },
+        "open_plus_closed_equals_total": {
+          "const": true
+        },
+        "highest_bucket_sum_equals_total": {
+          "const": true
+        },
+        "closed_outcome_buckets_reconcile": {
+          "const": true
+        },
+        "invalid_loss_counts_sl_before_tp1_only": {
+          "const": true
+        }
+      }
     }
   }
 }
