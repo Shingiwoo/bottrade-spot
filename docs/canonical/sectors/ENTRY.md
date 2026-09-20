@@ -69,3 +69,22 @@ post-decision evidence = fill_price
 A later fill may be used for execution-quality or realized-plan analysis after
 feature freeze, but it may not be fed back into the point-in-time profile
 classifier.
+
+
+## Early candidate feature freeze — 2026-09-20
+
+`SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1` observes the existing initial
+detection episode and freezes a research candidate only after:
+
+```text
+causal 5M HH → HL
+→ later closed 5M break/reclaim above the HH
+→ causal 15M HH + HL supportive at that break timestamp
+```
+
+The research plan is recomputed from that candidate entry with a structural
+invalidation derived from the confirmed 5M HL and a fresh TP1. It does not
+score the earlier entry against a stale plan.
+
+This capability is forward research only. It does not replace the current V4
+RC1 Entry or Qualification owner.
