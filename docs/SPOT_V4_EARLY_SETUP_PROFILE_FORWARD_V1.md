@@ -380,3 +380,43 @@ LIVE_ORDER_CHANGE=NO
 NEW_SERVICE=NO
 NEW_TIMER=NO
 ```
+
+
+## 13. Active canary entrypoint wiring correction — 2026-09-20
+
+Post-merge runtime inspection showed that the active five-minute paper cron
+enters through:
+
+```text
+scripts/spot_v4_paper_rearm_rc1_1_canary_v1.py
+```
+
+rather than calling `RC11.main()` directly.
+
+The initial V1 wiring in `spot_v4_paper_rearm_rc1_1.py` therefore had correct
+fail-open semantics but was not on the active cron path.
+
+The active canary wrapper is now also wired to call:
+
+```text
+RC11.EARLY_SETUP_PROFILE.observe_from_tracker(...)
+```
+
+before the existing initial-detection observer, under an independent
+`try/except` fail-open boundary.
+
+This correction does not alter:
+
+```text
+strategy math
+qualification math
+READY
+Telegram delivery
+BE
+live orders
+service/timer count
+```
+
+Runtime deployment must include the canary file in addition to the observer
+module and RC1.1 wrapper, followed by exact SHA/hash parity and natural
+activation evidence.
