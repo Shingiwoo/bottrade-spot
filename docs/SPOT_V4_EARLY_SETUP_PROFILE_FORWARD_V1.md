@@ -420,3 +420,29 @@ service/timer count
 Runtime deployment must include the canary file in addition to the observer
 module and RC1.1 wrapper, followed by exact SHA/hash parity and natural
 activation evidence.
+
+
+## 14. Superseded before cohort admission — 2026-09-20
+
+V1 is superseded by `SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1` before any
+candidate registration was admitted.
+
+Reason:
+
+```text
+V1 could select an earlier break from a ZigZag chain built at a later
+observed_at timestamp.
+```
+
+Individual pivots were confirmed, but later same-side pivot filtering could
+still alter the retained chain. V1.1 reconstructs the chain on the exact frame
+prefix ending at each candidate break and rejects stale next-open fills.
+
+V1 registration count at supersession:
+
+```text
+0
+```
+
+The V1 state directory is retained as audit evidence only. Forward evidence
+must use the clean V1.1 namespace.
