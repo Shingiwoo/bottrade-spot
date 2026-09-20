@@ -1,3 +1,13 @@
+## 2026-09-20 — Continuation Character Profile Discovery V3 preregistered
+
+- Track B restarts profile discovery from corrected V3.1/V3.2 evidence; the superseded old profile candidate is not reused.
+- Outcome-free V3.1 eligibility: 163 generations → 139 full-plan PASS → 77 strict causal-profile rows.
+- Chronological split frozen at 2026-09-16T00:00:00Z: 24 development / 53 holdout.
+- Only `HTF_SETUP_THEN_LTF_REACCEL` has pre-outcome sample >=10 in both windows: 12 development / 26 holdout.
+- Frozen acceptance: >=10 routed and >=8 decisive per window, TP1_FIRST >=65% in both windows, and >=+10pp uplift over the same-window eligible structured Continuation baseline.
+- Outcome is not read in preregistration; no runtime/READY/Telegram/BE/LIVE mutation.
+- See `docs/SPOT_V4_CONTINUATION_CHARACTER_PROFILE_DISCOVERY_V3.md`.
+
 ## 2026-09-20 — Macro Target Tick Ceiling V1 deployed
 
 - PR #152 merged at `80aef864256ddc87399c9ff0414669d1d7ca4a28`.
