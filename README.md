@@ -1,3 +1,11 @@
+## 2026-09-20 — Exact EPLR Failure Attribution V1 preregistered
+
+- Track D freezes the 10 pre-outcome planner-admissible `EPLR-*` plans before opening post-stop recovery evidence.
+- Reuses existing Entry Timing Forensic V1 policy: 48h post-stop window and +2% partial-recovery floor.
+- Historical Early Setup/Profile Forward V1.1 backfill is forbidden; current clean forward V1.1 cohort remains separate.
+- No classifier, production repair, READY, Telegram, BE, runtime or LIVE mutation.
+- See `docs/SPOT_V4_EPLR_FAILURE_ATTRIBUTION_V1.md`.
+
 ## 2026-09-20 — Strategy Matrix exact EPLR outcome bridge complete
 
 - Pre-outcome contract was frozen first at `38a7b161954b22451e9a21182acc30238930e0a8`.

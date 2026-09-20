@@ -218,3 +218,11 @@ DETECTION
 This does not make every plan executable. Planner admission is a decision-time
 property and remains frozen independently of later outcome. Current research
 coverage is 37/37 exact identities, of which only 10 were planner-admissible.
+
+## Exact EPLR failure attribution boundary — 2026-09-20
+
+Post-stop failure attribution is downstream of exact frozen plan identity.
+`STOP_FIRST` is not sufficient to infer wrong direction. The existing 48-hour
+forensic contract must first test whether the same frozen EPLR TP1 is reached
+after stop. Incomplete windows remain unresolved. Early Setup/Profile Forward
+V1.1 cannot be historically backfilled into this cohort.
