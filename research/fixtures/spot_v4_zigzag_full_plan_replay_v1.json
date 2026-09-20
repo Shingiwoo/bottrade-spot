@@ -1,0 +1,187 @@
+{
+  "model": "SPOT_V4_ZIGZAG_FULL_PLAN_REPLAY_V1",
+  "schema_version": "1.0.0",
+  "date": "2026-09-20",
+  "authority": "RESEARCH_ONLY",
+  "base_git": "4a58292bd90bf471a687448506d5995e8a3ceca4",
+  "candidate_contract": {
+    "internal": "5M causal HH->HL",
+    "setup": "15M retained HH+HL supportive",
+    "acceptance": "first later closed 5M close > prior HH",
+    "entry": "next 5M open before compared anchor",
+    "window_hours": 3
+  },
+  "target_contract": "TP1_DISTANCE_PCT >= max(4%, 2 * structural_risk_pct)",
+  "cohorts": {
+    "ready_nonbank": 177,
+    "never_ready_complete": 324,
+    "break_reclaim_candidates": 190,
+    "ready_candidates": 76,
+    "never_candidates": 114,
+    "fetch_failures": 0
+  },
+  "buffer_results": {
+    "0.00": {
+      "all": {
+        "n": 190,
+        "tp1_first": 96,
+        "stop_first": 90,
+        "open": 4,
+        "tp1_rate_decisive_pct": 51.61
+      },
+      "ready": {
+        "n": 76,
+        "tp1_first": 45,
+        "stop_first": 29,
+        "open": 2,
+        "tp1_rate_decisive_pct": 60.81
+      },
+      "never": {
+        "n": 114,
+        "tp1_first": 51,
+        "stop_first": 61,
+        "open": 2,
+        "tp1_rate_decisive_pct": 45.54
+      }
+    },
+    "0.10": {
+      "all": {
+        "n": 190,
+        "tp1_first": 101,
+        "stop_first": 84,
+        "open": 5,
+        "tp1_rate_decisive_pct": 54.59
+      },
+      "ready": {
+        "n": 76,
+        "tp1_first": 47,
+        "stop_first": 26,
+        "open": 3,
+        "tp1_rate_decisive_pct": 64.38
+      },
+      "never": {
+        "n": 114,
+        "tp1_first": 54,
+        "stop_first": 58,
+        "open": 2,
+        "tp1_rate_decisive_pct": 48.21
+      }
+    },
+    "0.25": {
+      "all": {
+        "n": 190,
+        "tp1_first": 101,
+        "stop_first": 83,
+        "open": 6,
+        "tp1_rate_decisive_pct": 54.89
+      },
+      "ready": {
+        "n": 76,
+        "tp1_first": 48,
+        "stop_first": 24,
+        "open": 4,
+        "tp1_rate_decisive_pct": 66.67
+      },
+      "never": {
+        "n": 114,
+        "tp1_first": 53,
+        "stop_first": 59,
+        "open": 2,
+        "tp1_rate_decisive_pct": 47.32
+      }
+    }
+  },
+  "risk3_results": {
+    "0.10": {
+      "all": {
+        "n": 136,
+        "decisive": 135,
+        "tp1_first": 79,
+        "stop_first": 56,
+        "open": 1,
+        "tp1_rate_decisive_pct": 58.52
+      },
+      "ready": {
+        "n": 61,
+        "decisive": 60,
+        "tp1_first": 37,
+        "stop_first": 23,
+        "open": 1,
+        "tp1_rate_decisive_pct": 61.67
+      },
+      "never": {
+        "n": 75,
+        "decisive": 75,
+        "tp1_first": 42,
+        "stop_first": 33,
+        "open": 0,
+        "tp1_rate_decisive_pct": 56
+      }
+    },
+    "0.25": {
+      "all": {
+        "n": 127,
+        "decisive": 125,
+        "tp1_first": 75,
+        "stop_first": 50,
+        "open": 2,
+        "tp1_rate_decisive_pct": 60
+      },
+      "ready": {
+        "n": 56,
+        "decisive": 54,
+        "tp1_first": 36,
+        "stop_first": 18,
+        "open": 2,
+        "tp1_rate_decisive_pct": 66.67
+      },
+      "never": {
+        "n": 71,
+        "decisive": 71,
+        "tp1_first": 39,
+        "stop_first": 32,
+        "open": 0,
+        "tp1_rate_decisive_pct": 54.93
+      }
+    }
+  },
+  "paired_ready_buffer_0_10_risk3": {
+    "n": 61,
+    "transitions": {
+      "OPEN->TP1_FIRST": 1,
+      "STOP_FIRST->OPEN": 2,
+      "STOP_FIRST->STOP_FIRST": 21,
+      "TP1_FIRST->OPEN": 2,
+      "TP1_FIRST->STOP_FIRST": 20,
+      "TP1_FIRST->TP1_FIRST": 15
+    }
+  },
+  "contextual_exante": {
+    "note": "same-symbol prior PQR <=60m; contextual only, not owner identity",
+    "support_mature_winner_pct": 86.8,
+    "support_mature_failure_pct": 63.2,
+    "trigger_valid_winner_pct": 37.7,
+    "trigger_valid_failure_pct": 21.1,
+    "exploratory_support_risk3_trigger": {
+      "n": 13,
+      "wins": 11,
+      "win_pct": 84.62
+    }
+  },
+  "conclusion": {
+    "causal_zigzag_structure_value": "STRONG",
+    "break_reclaim_entry_value": "POSITIVE",
+    "standalone_ready_safety": "INSUFFICIENT",
+    "promotion": "NO"
+  },
+  "safety": {
+    "ready_mutation": false,
+    "strategy_mutation": false,
+    "target_authority_mutation": false,
+    "telegram_mutation": false,
+    "be_mutation": false,
+    "new_timer": false,
+    "new_shadow": false,
+    "live_order_change": false
+  }
+}
