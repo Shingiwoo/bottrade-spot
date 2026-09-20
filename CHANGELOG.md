@@ -1,3 +1,15 @@
+## 2026-09-20 — P2 V3.2 Owner-Aware Outcome Join + Failure Decomposition
+
+- V3.1 feature matrix remains immutable; V3.2 joins outcomes only by exact identity.
+- 409 owner plans decomposed: 39 GOOD, 230 TARGET_GEOMETRY_DEFECT, 7 ENTRY_GEOMETRY_DEFECT candidates, 133 UNRESOLVED, 0 PROFILE_BLOCKER.
+- Exact full-plan lifecycle outcome exists for 372 MSP plans; 37 Strategy Matrix planners remain outcome-scope-limited because no exact `EPLR-*` outcome exists.
+- 794/794 frozen detection clusters join Early Entry movement outcome; 694 are complete at 24h and 100 remain WAIT_HORIZON.
+- Macro Scalp split: 1.1 = 43/43 target-geometry defect; 1.2 = 163/166 target-geometry defect, 1 GOOD, 2 unresolved.
+- Continuation: 38 GOOD, 24 target-geometry defect, 7 entry-geometry candidates, 94 unresolved.
+- 13 secondary management-profile candidates require TP1-only followed by later invalidation.
+- Next work split: Macro target-geometry reconciliation; Continuation character-profile discovery; exact Strategy Matrix EPLR plan-outcome bridge.
+- See `docs/SPOT_V4_P2_V3_2_OWNER_AWARE_OUTCOME_FAILURE_DECOMPOSITION_V1.md`.
+
 ## 2026-09-20 — P2 V3.1 Multi-Strategy Point-in-Time Dataset Freeze
 
 - Frozen 957 independent units: 794 `detection_id` clusters + 163 `CONTINUATION_V4` generation clusters.
