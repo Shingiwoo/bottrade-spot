@@ -1,3 +1,12 @@
+## 2026-09-21 — Signal Performance Report V1.1 deployment closeout
+
+- Deployed exact Git SHA bd42cf0a707334ddd89ad7903a899119f307d36a with runtime source parity PASS.
+- Daily report message_id 16445 was edited in place to show Periode 20 Sep 2026 (WIB) and Signal ID MSP-e23c19f42dd97cf4eef55391 → MSP-7796f03ecd5b61f57cd31d26.
+- Weekly report message_id 16446 was edited in place to show Periode 14–20 Sep 2026 (WIB) and Signal ID MSP-15ac508ac8e3f71bc11d09f7 → MSP-7796f03ecd5b61f57cd31d26.
+- No duplicate report message was sent.
+- The one-shot refresh helper was removed after use; the auditable runtime receipt remains.
+- Report math, cadence, strategy, READY, target policy, BE and live-order semantics are unchanged.
+
 ## 2026-09-21 — Signal Performance Report V1.1 coverage metadata
 
 - Adds WIB reporting-period labels to DAILY/WEEKLY/MONTHLY Telegram reports.
