@@ -53,8 +53,7 @@ def test_frame_parser_excludes_not_yet_closed_bar_but_can_keep_open_bar_for_entr
     assert float(available.iloc[-1]["open"]) == 100.5
 
 
-def test_candidate_requires_5m_hh_hl_break_and_15m_hh_hl(monkeypatch):
-    start = datetime(2026, 9, 20, 0, 0, tzinfo=UTC)
+def _candidate_frames(start: datetime):
     f5 = pd.DataFrame(
         [
             {
@@ -70,10 +69,8 @@ def test_candidate_requires_5m_hh_hl_break_and_15m_hh_hl(monkeypatch):
             for i in range(12)
         ]
     )
-    # Force the break on bar 8 and preserve a next-bar open.
     f5.loc[8, "close"] = 105.0
     f5.loc[9, "open"] = 105.1
-
     f15 = pd.DataFrame(
         [
             {
@@ -89,8 +86,11 @@ def test_candidate_requires_5m_hh_hl_break_and_15m_hh_hl(monkeypatch):
             for i in range(5)
         ]
     )
+    return f5, f15
 
-    five_chain = {
+
+def _five_chain(start: datetime):
+    return {
         "available": True,
         "points": [
             {"kind": "LOW", "label": "LL", "price": 95.0, "confirmed_at": (start + timedelta(minutes=10)).isoformat()},
@@ -99,85 +99,90 @@ def test_candidate_requires_5m_hh_hl_break_and_15m_hh_hl(monkeypatch):
             {"kind": "LOW", "label": "HL", "price": 99.0, "confirmed_at": (start + timedelta(minutes=30)).isoformat()},
         ],
     }
-    fifteen_chain = {
+
+
+def _fifteen_chain(start: datetime, *, supportive: bool = True):
+    return {
         "available": True,
         "points": [
-            {"kind": "HIGH", "label": "HH", "price": 103.0, "confirmed_at": (start + timedelta(minutes=15)).isoformat()},
+            {"kind": "HIGH", "label": "HH" if supportive else "LH", "price": 103.0, "confirmed_at": (start + timedelta(minutes=15)).isoformat()},
             {"kind": "LOW", "label": "HL", "price": 98.0, "confirmed_at": (start + timedelta(minutes=30)).isoformat()},
         ],
     }
-    calls = iter([five_chain, fifteen_chain])
-    monkeypatch.setattr(e.smc, "alternating_swing_chain", lambda *a, **k: next(calls))
 
+
+def test_candidate_uses_break_time_prefix_not_full_observed_chain(monkeypatch):
+    start = datetime(2026, 9, 20, 0, 0, tzinfo=UTC)
+    f5, f15 = _candidate_frames(start)
+    seen_5m_lengths = []
+
+    def fake_chain(frame, *, left, right):
+        if left == 2:
+            seen_5m_lengths.append(len(frame))
+            return _five_chain(start) if len(frame) == 9 else {"available": False, "points": []}
+        return _fifteen_chain(start, supportive=True)
+
+    monkeypatch.setattr(e.smc, "alternating_swing_chain", fake_chain)
+    observed_at = start + timedelta(minutes=45, seconds=30)
     out = e._candidate_geometry(
         closed_5m=f5,
         all_5m=f5,
         closed_15m=f15,
         first_detected_at=start + timedelta(minutes=5),
-        observed_at=start + timedelta(minutes=55),
+        observed_at=observed_at,
     )
     assert out["status"] == "CANDIDATE"
     assert out["high"]["label"] == "HH"
     assert out["low"]["label"] == "HL"
     assert out["entry_price"] == 105.1
-    assert out["entry_at"] > out["break_at"]
+    assert out["entry_latency_seconds"] == 30.0
+    assert out["causal_prefix_bars_5m"] == 9
+    assert max(seen_5m_lengths) == 9
+    assert len(f5) not in seen_5m_lengths
 
 
 def test_candidate_waits_when_15m_is_not_supportive(monkeypatch):
     start = datetime(2026, 9, 20, 0, 0, tzinfo=UTC)
-    f5 = pd.DataFrame(
-        [
-            {
-                "open_time": pd.Timestamp(start + timedelta(minutes=5 * i)),
-                "close_time": pd.Timestamp(start + timedelta(minutes=5 * (i + 1)) - timedelta(milliseconds=1)),
-                "open": 100.0,
-                "high": 101.0,
-                "low": 99.0,
-                "close": 105.0 if i >= 7 else 100.0,
-            }
-            for i in range(10)
-        ]
-    )
-    f15 = pd.DataFrame(
-        [
-            {
-                "open_time": pd.Timestamp(start + timedelta(minutes=15 * i)),
-                "close_time": pd.Timestamp(start + timedelta(minutes=15 * (i + 1)) - timedelta(milliseconds=1)),
-                "open": 100.0,
-                "high": 101.0,
-                "low": 99.0,
-                "close": 100.0,
-            }
-            for i in range(4)
-        ]
-    )
-    five_chain = {
-        "available": True,
-        "points": [
-            {"kind": "HIGH", "label": "LH", "price": 102.0, "confirmed_at": (start + timedelta(minutes=10)).isoformat()},
-            {"kind": "LOW", "label": "LL", "price": 96.0, "confirmed_at": (start + timedelta(minutes=15)).isoformat()},
-            {"kind": "HIGH", "label": "HH", "price": 104.0, "confirmed_at": (start + timedelta(minutes=20)).isoformat()},
-            {"kind": "LOW", "label": "HL", "price": 99.0, "confirmed_at": (start + timedelta(minutes=25)).isoformat()},
-        ],
-    }
-    weak_15 = {
-        "available": True,
-        "points": [
-            {"kind": "HIGH", "label": "LH", "price": 103.0},
-            {"kind": "LOW", "label": "HL", "price": 98.0},
-        ],
-    }
-    calls = iter([five_chain, weak_15])
-    monkeypatch.setattr(e.smc, "alternating_swing_chain", lambda *a, **k: next(calls))
+    f5, f15 = _candidate_frames(start)
+
+    def fake_chain(frame, *, left, right):
+        if left == 2:
+            return _five_chain(start) if len(frame) == 9 else {"available": False, "points": []}
+        return _fifteen_chain(start, supportive=False)
+
+    monkeypatch.setattr(e.smc, "alternating_swing_chain", fake_chain)
     out = e._candidate_geometry(
         closed_5m=f5,
         all_5m=f5,
         closed_15m=f15,
         first_detected_at=start,
-        observed_at=start + timedelta(minutes=50),
+        observed_at=start + timedelta(minutes=45, seconds=30),
     )
     assert out["status"] == "WAIT"
     assert out["reason"] == "NO_CAUSAL_HH_HL_BREAK_CANDIDATE"
+
+
+def test_candidate_does_not_backdate_stale_next_open_entry(monkeypatch):
+    start = datetime(2026, 9, 20, 0, 0, tzinfo=UTC)
+    f5, f15 = _candidate_frames(start)
+
+    def fake_chain(frame, *, left, right):
+        if left == 2:
+            return _five_chain(start) if len(frame) == 9 else {"available": False, "points": []}
+        return _fifteen_chain(start, supportive=True)
+
+    monkeypatch.setattr(e.smc, "alternating_swing_chain", fake_chain)
+    out = e._candidate_geometry(
+        closed_5m=f5,
+        all_5m=f5,
+        closed_15m=f15,
+        first_detected_at=start,
+        observed_at=start + timedelta(minutes=55),
+    )
+    assert out["status"] == "WAIT"
+    assert out["reason"] == "MISSED_ENTRY_OPEN_LATENCY"
+    assert out["stale_candidate_count"] == 1
+    assert out["max_entry_open_latency_seconds"] == e.MAX_ENTRY_OPEN_LATENCY_SECONDS
 
 
 def test_frozen_snapshot_is_outcome_free_and_has_no_authority(monkeypatch):
