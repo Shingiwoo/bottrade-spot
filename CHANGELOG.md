@@ -1,5 +1,7 @@
 ## 2026-09-20 — SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1 schema 1.1.1
 
+- Natural runtime closeout PASS at 08:15:15Z: 5 active WATCH episodes, effective fairness budget 5, AXL starvation witness re-observed, runtime hash parity PASS, no service restart or promotion.
+
 - Fixed newest-first starvation in the existing forward-only early-setup observer.
 - Added bounded six-symbol fairness burst while preserving the configured 3-symbol baseline.
 - Added causal latency decomposition for detection, break, next 5M open and observer materialization.
