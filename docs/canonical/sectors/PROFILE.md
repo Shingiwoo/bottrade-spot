@@ -116,3 +116,18 @@ prefix. The clean V1.1 cohort may not reuse V1 observations or later outcome
 facts.
 
 Profile authority remains unchanged: **NONE / research-only overlays**.
+
+## Failure attribution is not profile promotion — 2026-09-20
+
+Track D may describe exact EPLR STOP outcomes using already-frozen decision-time
+features, but it cannot create a profile classifier. Early Setup/Profile
+Forward V1.1 has no historical backfill authority and remains a separate clean
+forward cohort.
+
+## Track D result — no profile promotion — 2026-09-20
+
+Exact EPLR post-stop attribution produced one execution-repair candidate, four
+unresolved STOP rows and zero mature direction-failure candidates. These are
+failure-decomposition labels only. They do not define a character/profile
+classifier. Clean Early Setup/Profile Forward V1.1 evidence remains separate
+and currently has no historical backfill authority.

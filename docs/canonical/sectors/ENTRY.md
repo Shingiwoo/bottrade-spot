@@ -142,3 +142,18 @@ AMBIGUOUS_ENTRY_INVALIDATION_SAME_BAR = 1
 This is research evidence, not canonical Entry promotion. The ambiguity remains
 unresolved because the frozen evaluator uses closed 5M evidence and does not
 invent intrabar ordering.
+
+## Post-stop EPLR attribution — 2026-09-20
+
+A frozen EPLR `STOP_FIRST` is not automatically a direction failure. The
+existing 48-hour forensic contract is reused: recovery to the original frozen
+TP1 identifies an entry/invalidation-geometry repair candidate; an incomplete
+window remains unresolved. Same-bar ambiguity remains no-decision.
+
+## EPLR failure-attribution result — 2026-09-20
+
+The first exact planner-admissible post-stop attribution found one confirmed
+entry/invalidation-geometry repair candidate: `SKLUSDT FAST_MOMENTUM`. Its
+frozen TP1 was reached 975 minutes after STOP_FIRST. Four other STOP rows still
+have incomplete 48-hour windows and remain unresolved. No Entry rule changes
+are authorized from this retrospective sample.

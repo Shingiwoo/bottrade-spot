@@ -1,3 +1,20 @@
+## 2026-09-20 — Exact EPLR Failure Attribution V1 result
+
+- Track D is complete at a valid partial-maturity boundary.
+- 10 planner-admissible EPLR plans classify as 4 winner controls, 1 execution-repair candidate, 4 unresolved STOP rows, and 1 ambiguity.
+- SKLUSDT FAST_MOMENTUM is the single `REPAIR_LATE_OR_TIGHT_EXECUTION` row: original frozen TP1 arrived 975 minutes after stop and post-stop MFE reached +39.95%.
+- None of the five STOP rows has a completed 48h post-stop window yet, so direction-failure count remains zero.
+- No Early Setup V1.1 backfill, classifier promotion, production repair, runtime deploy or new shadow.
+- See `docs/SPOT_V4_EPLR_FAILURE_ATTRIBUTION_V1.md`.
+
+## 2026-09-20 — Exact EPLR Failure Attribution V1 preregistered
+
+- Track D freezes the 10 pre-outcome planner-admissible `EPLR-*` plans before opening post-stop recovery evidence.
+- Reuses existing Entry Timing Forensic V1 policy: 48h post-stop window and +2% partial-recovery floor.
+- Historical Early Setup/Profile Forward V1.1 backfill is forbidden; current clean forward V1.1 cohort remains separate.
+- No classifier, production repair, READY, Telegram, BE, runtime or LIVE mutation.
+- See `docs/SPOT_V4_EPLR_FAILURE_ATTRIBUTION_V1.md`.
+
 ## 2026-09-20 — Strategy Matrix exact EPLR outcome bridge complete
 
 - Pre-outcome contract was frozen first at `38a7b161954b22451e9a21182acc30238930e0a8`.
