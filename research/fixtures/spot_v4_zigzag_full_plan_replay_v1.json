@@ -172,7 +172,8 @@
     "causal_zigzag_structure_value": "STRONG",
     "break_reclaim_entry_value": "POSITIVE",
     "standalone_ready_safety": "INSUFFICIENT",
-    "promotion": "NO"
+    "promotion": "NO",
+    "next_axis": "LANE_STRATEGY_PROFILE_SPECIFIC"
   },
   "safety": {
     "ready_mutation": false,
@@ -183,5 +184,81 @@
     "new_timer": false,
     "new_shadow": false,
     "live_order_change": false
+  },
+  "support_maturity_replay": {
+    "core": {
+      "all": {
+        "n": 84,
+        "tp1_rate_pct": 56.79
+      },
+      "risk3": {
+        "n": 50,
+        "tp1_rate_pct": 66
+      },
+      "ready_risk3": {
+        "n": 16,
+        "tp1_rate_pct": 62.5
+      },
+      "never_risk3": {
+        "n": 34,
+        "tp1_rate_pct": 67.65
+      },
+      "promotion": "REJECT"
+    },
+    "full": {
+      "all": {
+        "n": 28,
+        "tp1_rate_pct": 48.15
+      },
+      "ready": {
+        "n": 10,
+        "tp1_rate_pct": 60
+      },
+      "never": {
+        "n": 18,
+        "tp1_rate_pct": 41.18
+      },
+      "promotion": "REJECT_SAMPLE_TOO_SMALL"
+    }
+  },
+  "candidate_time_context": {
+    "decisive": 187,
+    "tp1_first": 102,
+    "stop_first": 85,
+    "winner_medians": {
+      "risk_pct": 2.0528,
+      "ema5_extension_pct": 1.1946,
+      "ema15_extension_pct": 1.5328,
+      "vol5_accel": 2.5673,
+      "vol15_accel": 1.3765,
+      "coin_1h_return_pct": 1.8414,
+      "coin_4h_return_pct": 3.4555,
+      "rs1_pp": 1.8285,
+      "rs4_pp": 3.5668,
+      "open_room_pct": 44.12
+    },
+    "failure_medians": {
+      "risk_pct": 2.3584,
+      "ema5_extension_pct": 1.2969,
+      "ema15_extension_pct": 1.5285,
+      "vol5_accel": 2.3423,
+      "vol15_accel": 1.1679,
+      "coin_1h_return_pct": 2.04,
+      "coin_4h_return_pct": 4.6943,
+      "rs1_pp": 1.9747,
+      "rs4_pp": 4.1688,
+      "open_room_pct": 54.12
+    },
+    "universal_rule_tests": {
+      "base_pct": 54.55,
+      "risk3_pct": 58.39,
+      "risk3_ext3_pct": 58.82,
+      "risk3_rs1_pct": 55.28,
+      "risk3_rs4_pct": 57.5,
+      "risk3_hold15_pct": 57.58,
+      "risk3_vol5_rs1_pct": 54.84,
+      "risk3_room_pct": 50
+    },
+    "conclusion": "NO_CLEAN_GLOBAL_CONTEXT_QUALIFIER"
   }
 }

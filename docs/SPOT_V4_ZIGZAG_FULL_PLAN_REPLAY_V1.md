@@ -405,3 +405,161 @@ derived TP ladder
 
 Only independent holdout / natural forward validation may move this into an
 Entry/Qualification promotion candidate.
+
+
+## 11. Causal support-maturity replay
+
+A second replay tested whether the existing BS retest concept can remove fake
+recoveries after the ZigZag break.
+
+Two variants were tested on closed 5M candles:
+
+```text
+CORE_RETEST:
+break prior HH
+→ later touch of prior HH
+→ bullish acceptance close above HH and EMA13
+→ later hold close above HH and EMA13
+→ higher low
+
+FULL_RETEST:
+CORE_RETEST
++ contracting bearish-volume share
++ bullish volume re-acceleration >= 1.05x baseline
+```
+
+Entry remained the next 5M open after the hold. Structural invalidation used
+the ZigZag HL with a 0.10% buffer and TP1 remained `max(4%, 2R)`.
+
+CORE results:
+
+```text
+ALL                n=84   TP1 rate=56.79%
+ALL risk<=3%       n=50   TP1 rate=66.00%
+
+READY risk<=3%     n=16   TP1 rate=62.50%
+never risk<=3%     n=34   TP1 rate=67.65%
+```
+
+CORE retest is therefore **not discriminative**. The never-READY cohort was not
+suppressed and in this slice performed slightly better than the READY-derived
+cohort.
+
+FULL results:
+
+```text
+ALL                n=28   TP1 rate=48.15%
+READY              n=10   TP1 rate=60.00%
+never              n=18   TP1 rate=41.18%
+
+ALL risk<=3%       n=13   TP1 rate=46.15%
+READY risk<=3%     n=6    TP1 rate=50.00%
+never risk<=3%     n=7    TP1 rate=42.86%
+```
+
+FULL retest shows some READY/never separation before risk filtering, but the
+sample is too small and overall quality is not improved. Therefore:
+
+```text
+MANDATORY_RETEST_PROMOTION=REJECTED
+FULL_VOLUME_RETEST_PROMOTION=REJECTED_SAMPLE_TOO_SMALL
+```
+
+## 12. Exact candidate-time context replay
+
+The break/reclaim candidate was recomputed with only information available at
+the candidate timestamp. Context features included:
+
+```text
+structural risk
+break extension
+5M / 15M EMA13 extension
+5M / 15M EMA13 hold
+5M / 15M volume acceleration
+fresh prior-24h 1H resistance room
+coin 15m / 1h / 4h return
+BTC 15m / 1h / 4h return
+relative strength versus BTC
+```
+
+Coverage:
+
+```text
+candidate events=192
+decisive full-plan outcomes=187
+TP1_FIRST=102
+STOP_FIRST=85
+fetch failures=0
+```
+
+Winner vs failure medians:
+
+```text
+                         TP1_FIRST       STOP_FIRST
+structural risk             2.05%           2.36%
+5M EMA13 extension          1.19%           1.30%
+15M EMA13 extension         1.53%           1.53%
+5M volume acceleration      2.57x           2.34x
+15M volume acceleration     1.38x           1.17x
+coin 1h return              1.84%           2.04%
+coin 4h return              3.46%           4.69%
+RS 1h vs BTC                1.83pp          1.97pp
+RS 4h vs BTC                3.57pp          4.17pp
+open-room share            44.12%          54.12%
+```
+
+The important result is that failures are **not** characterized by weak
+relative strength. In this cohort they often have equal or stronger momentum /
+RS and are slightly more structurally risky and extended. A global
+`RS positive = allow` rule would therefore not solve the false-recovery
+problem.
+
+Pre-existing threshold combinations also failed to produce a clean universal
+qualifier:
+
+```text
+ALL base decisive                 54.55%
+ALL risk<=3%                      58.39%
+ALL risk<=3% + 5M ext<=3%         58.82%
+ALL risk<=3% + RS1 positive       55.28%
+ALL risk<=3% + RS4 positive       57.50%
+ALL risk<=3% + 15M hold>=4        57.58%
+ALL risk<=3% + vol5>=1.05 + RS1   54.84%
+ALL risk<=3% + fresh room/open    50.00%
+```
+
+For READY-derived candidates, risk<=3% remained around 62–64% under the tested
+context additions. For never-READY candidates, many of those same context
+filters still retained roughly 45–55% TP1-first outcomes.
+
+A particularly important counterexample:
+
+```text
+risk<=3% + fresh room/open + positive RS1:
+READY-derived  15 TP / 11 STOP = 57.69%
+never-READY    10 TP / 18 STOP = 35.71%
+```
+
+This separates the cohorts, but lowers the READY-derived quality and coverage
+too much to qualify as a universal promotion rule.
+
+## 13. Updated conclusion
+
+The accumulated evidence rejects a single global ZigZag entry rule.
+
+```text
+ZIGZAG_AS_STRUCTURE_FILTER                = KEEP
+5M HH->HL AS STANDALONE_ENTRY             = REJECT
+BREAK_RECLAIM AS STANDALONE_ENTRY         = REJECT
+MANDATORY_CORE_RETEST                     = REJECT
+MANDATORY_FULL_VOLUME_RETEST              = REJECT_SAMPLE_TOO_SMALL
+GLOBAL_RS_POSITIVE_FILTER                  = REJECT
+GLOBAL_FRESH_ROOM_FILTER                  = REJECT
+STRUCTURAL_RISK_CONTROL                    = KEEP
+NEXT_AXIS                                 = LANE / STRATEGY / PROFILE SPECIFIC
+```
+
+The next research unit must stratify the candidate by the already-defined
+FAST/MEDIUM/SWING and strategy/profile contract rather than pooling all
+opportunities into one threshold policy. No canonical promotion is authorized
+from V1.
