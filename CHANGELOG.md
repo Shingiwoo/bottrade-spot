@@ -1,3 +1,12 @@
+## 2026-09-20 — Macro Target Tick Ceiling V1 deployed
+
+- PR #152 merged at `80aef864256ddc87399c9ff0414669d1d7ca4a28`.
+- Active PAPER runtime module hash matches merged source: `a722b8ff5084d3eb7a7074e489c47e76871fecc8d5c5a358001d18767dcfc6d0`.
+- Natural post-deploy systemd cycle: exit 0 / result success / errors 0 / signal_count 373.
+- No service/timer restart, historical rewrite, Continuation change, BE change or LIVE-order change.
+- Deployment receipt SHA: `3f9d714af6e9719c0ad3975f3df2ea65b36c2c6665236ebdc91d33eb2749b979`.
+- See `docs/SPOT_V4_MACRO_TARGET_TICK_CEILING_V1.md`.
+
 ## 2026-09-20 — Macro Target Tick Ceiling V1
 
 - Root cause of V3.2 Macro target defects is fully decomposed: 43 policy-1.0 legacy rows + 3 policy-2.0 transitional rows + 160 policy-2.1 tick-floor rows = 206 defects.
