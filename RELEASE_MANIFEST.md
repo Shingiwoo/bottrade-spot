@@ -1,3 +1,21 @@
+## 2026-09-20 — Deploy closeout: Macro Target Tick Ceiling V1
+
+```text
+CODE_PR                  = 152
+CODE_MERGE_SHA           = 80aef864256ddc87399c9ff0414669d1d7ca4a28
+RUNTIME_SOURCE_SHA       = a722b8ff5084d3eb7a7074e489c47e76871fecc8d5c5a358001d18767dcfc6d0
+RUNTIME_HASH_PARITY      = PASS
+NATURAL_CYCLE            = PASS
+NATURAL_EXIT_STATUS      = 0
+NATURAL_ERRORS           = 0
+NATURAL_SIGNAL_COUNT     = 373
+SERVICE_RESTART          = NO
+RUNTIME_DEPLOY           = YES
+LIVE_ORDER_CHANGE        = NO
+BE_CHANGE                = NO
+DEPLOY_RECEIPT_SHA       = 3f9d714af6e9719c0ad3975f3df2ea65b36c2c6665236ebdc91d33eb2749b979
+```
+
 ## 2026-09-20 — Macro Target Tick Ceiling V1
 
 ```text

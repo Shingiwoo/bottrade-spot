@@ -1,6 +1,6 @@
 # Spot V4 — Macro Target Tick Ceiling V1
 
-Status: **IMPLEMENTED / HISTORICAL RECONCILIATION PASS / DEPLOY PENDING**
+Status: **DEPLOYED / RUNTIME HASH PARITY PASS / NATURAL CYCLE PASS**
 
 Date: 2026-09-20
 
@@ -223,3 +223,109 @@ LIVE_ORDER_CHANGE            = NO
 
 Runtime deployment is not claimed by this document until merged-main bytes are
 deployed and verified.
+
+
+## Deployment closeout — 2026-09-20
+
+Code PR:
+
+```text
+PR     = #152
+MERGE  = 80aef864256ddc87399c9ff0414669d1d7ca4a28
+```
+
+Controlled deploy copied only the merged-main
+`screener_v33/spot_v4/multi_strategy_paper.py` bytes into the active PAPER
+runtime.
+
+```text
+PRE_RUNTIME_SHA =
+95150bbc4fff7963df8da97803b70dd8c1e387a9fbaea61330c68026e551f2c9
+
+MERGED_SOURCE_SHA =
+a722b8ff5084d3eb7a7074e489c47e76871fecc8d5c5a358001d18767dcfc6d0
+
+POST_RUNTIME_SHA =
+a722b8ff5084d3eb7a7074e489c47e76871fecc8d5c5a358001d18767dcfc6d0
+
+RUNTIME_HASH_PARITY = PASS
+```
+
+Pre-deploy backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_macro_target_tick_ceiling_v1/
+multi_strategy_paper.py.pre-20260920T031046Z
+
+SHA256 =
+95150bbc4fff7963df8da97803b70dd8c1e387a9fbaea61330c68026e551f2c9
+```
+
+No service or timer restart was performed.
+
+The active systemd owner is a one-shot runner triggered every minute. The first
+verified natural cycle that started after deployment:
+
+```text
+deploy_at             = 2026-09-20T03:10:46Z
+natural_cycle_start   = 2026-09-20T03:12:24Z
+natural_cycle_exit    = 2026-09-20T03:12:56Z
+exit_status           = 0
+result                = success
+summary_observed_at   = 2026-09-20T03:12:24.794121Z
+errors                = 0
+signal_count          = 373
+created Macro         = 0
+created Continuation  = 0
+```
+
+No new Macro signal was emitted in that verification cycle because its current
+eligible observer rows were stale. This is not a failed acceptance condition:
+the runner loaded the deployed source on a post-deploy invocation and completed
+without errors.
+
+Runtime smoke confirms:
+
+```text
+MACRO_REGISTRY_VERSION        = 1.2.1-paper
+MACRO_POLICY_VERSION          = 2.1.0
+MACRO_POLICY_STRATEGY_VERSION = 1.2.1-paper
+
+TARGET_MINIMUM(0.048256, tick=0.0001) = 0.0483
+later TARGET(0.048256, tick=0.0001)   = 0.0482
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_macro_target_tick_ceiling_v1/deploy.receipt.txt
+
+SHA256 =
+3f9d714af6e9719c0ad3975f3df2ea65b36c2c6665236ebdc91d33eb2749b979
+```
+
+After deployment, `origin/main` advanced only through ZigZag research
+documentation/fixtures. The Macro owner source was unchanged and current-main
+to runtime parity remained:
+
+```text
+a722b8ff5084d3eb7a7074e489c47e76871fecc8d5c5a358001d18767dcfc6d0
+```
+
+Final deployment boundaries:
+
+```text
+SERVICE_RESTART          = NO
+TIMER_RESTART            = NO
+HISTORICAL_SIGNAL_REWRITE= NO
+CONTINUATION_CHANGE      = NO
+ENTRY_CHANGE             = NO
+STOP_CHANGE              = NO
+RISK_CAP_CHANGE          = NO
+ROOM_POLICY_CHANGE       = NO
+ANTI_CHASE_CHANGE        = NO
+BE_CHANGE                = NO
+LIVE_ORDER_CHANGE        = NO
+```

@@ -1,3 +1,17 @@
+## 2026-09-20 — Macro target tick ceiling deployment closeout
+
+```text
+MACRO_TARGET_TICK_CEILING_V1 = DEPLOYED
+CODE_MERGE_SHA               = 80aef864256ddc87399c9ff0414669d1d7ca4a28
+RUNTIME_HASH_PARITY          = PASS
+NATURAL_CYCLE                = PASS
+SERVICE_RESTART              = NO
+HISTORICAL_SIGNAL_REWRITE    = NO
+
+NEXT_TRACK_B = CONTINUATION_CHARACTER_PROFILE_DISCOVERY_V3
+NEXT_TRACK_C = STRATEGY_MATRIX_EXACT_EPLR_PLAN_OUTCOME_BRIDGE
+```
+
 ## 2026-09-20 — Macro target tick-floor repair
 
 ```text
