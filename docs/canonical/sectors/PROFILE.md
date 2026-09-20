@@ -93,3 +93,16 @@ required:
 
 No current character is promoted to a profile classifier or blocker.
 The opened V3.2 cohort may not be reused for post-hoc threshold tuning.
+
+
+## Early Setup/Profile Forward V1 — research-only boundary — 2026-09-20
+
+`SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1` freezes the profile axis at the
+causal 5M HH→HL break/reclaim candidate while 15M HH+HL remains supportive.
+
+It may reuse the existing Initial Detection Elliott profile and Strategy Matrix
+as **research hypotheses only**. It may not create a canonical Profile owner,
+rewrite lane/strategy, or create READY.
+
+The forward registration must be frozen before any outcome join. Historical
+ZigZag thresholds are not promotion authority for the new forward cohort.
