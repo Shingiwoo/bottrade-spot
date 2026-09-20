@@ -52,6 +52,7 @@ ZIGZAG_INVALID_BUFFER_PCT = 0.10
 RESEARCH_RISK_CAP_PCT = 3.0
 MIN_TP1_PCT = 4.0
 MAX_ENTRY_OPEN_LATENCY_SECONDS = 90.0
+ARTIFACT_FILE_MODE = 0o644
 
 MUTATION_CONTRACT = {
     "ready_mutation": False,
@@ -109,6 +110,7 @@ def _atomic_json(path: Path, document: Mapping[str, Any]) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temp_name, path)
+        os.chmod(path, ARTIFACT_FILE_MODE)
     finally:
         try:
             os.unlink(temp_name)
