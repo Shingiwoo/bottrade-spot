@@ -298,3 +298,42 @@ NEXT_TEST=ZIGZAG + MARKET_CONTEXT + ROOM + ANTI_CHASE + RISK_GEOMETRY
 No runtime behavior was changed by this replication. No new service, timer,
 shadow, READY authority, strategy authority, Telegram behavior or BE behavior
 was introduced.
+
+
+## Full-plan replay follow-up — 2026-09-20
+
+The next-stage replay is frozen in:
+
+```text
+docs/SPOT_V4_ZIGZAG_FULL_PLAN_REPLAY_V1.md
+research/fixtures/spot_v4_zigzag_full_plan_replay_v1.json
+```
+
+It evaluates the ZigZag candidate as a complete plan:
+
+```text
+5M HH -> HL
++ 15M HH+HL
++ 5M break/reclaim above prior HH
++ structural invalidation below HL
++ TP1 = max(4%, 2R)
+```
+
+Key result:
+
+```text
+READY-derived, 0.25% HL buffer:
+TP1_FIRST 48 / STOP_FIRST 24 / OPEN 4
+decisive TP1 rate = 66.67%
+
+never-READY-derived, same geometry:
+TP1_FIRST 53 / STOP_FIRST 59 / OPEN 2
+decisive TP1 rate = 47.32%
+```
+
+With structural risk <=3%, READY-derived remains 66.67%, while never-READY
+is 54.93%. This confirms positive entry-geometry value but insufficient
+standalone discrimination.
+
+No canonical promotion is authorized. Exact candidate-time context/room/support
+must be frozen before an independent holdout / forward-validation stage.
