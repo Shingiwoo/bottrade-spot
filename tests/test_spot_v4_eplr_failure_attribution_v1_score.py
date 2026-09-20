@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import datetime,timezone
+from datetime import datetime, timedelta, timezone
 import importlib.util,sys
 from pathlib import Path
 import pandas as pd
@@ -17,7 +17,7 @@ def frame(rows):
 
 def row(open_at,high,low,close):
     t=pd.Timestamp(open_at,tz="UTC") if pd.Timestamp(open_at).tzinfo is None else pd.Timestamp(open_at)
-    return {"open_time":t,"close_time":t+pd.Timedelta("5min")-pd.Timedelta("1ms"),"open":close,"high":high,"low":low,"close":close}
+    return {"open_time":t,"close_time":t + timedelta(minutes=5) - timedelta(milliseconds=1),"open":close,"high":high,"low":low,"close":close}
 
 def frozen():
     return {"entry_plan_id":"EPLR-x","symbol":"XUSDT","entry_reference":100.0,"tp1_price":110.0}
