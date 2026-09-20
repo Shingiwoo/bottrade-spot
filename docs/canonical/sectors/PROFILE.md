@@ -106,3 +106,13 @@ rewrite lane/strategy, or create READY.
 
 The forward registration must be frozen before any outcome join. Historical
 ZigZag thresholds are not promotion authority for the new forward cohort.
+
+
+## Early Setup/Profile Forward V1.1 — 2026-09-20
+
+V1.1 supersedes V1 before cohort admission. Profile/strategy annotations are
+frozen only after reconstructing structure on the exact candidate-time frame
+prefix. The clean V1.1 cohort may not reuse V1 observations or later outcome
+facts.
+
+Profile authority remains unchanged: **NONE / research-only overlays**.

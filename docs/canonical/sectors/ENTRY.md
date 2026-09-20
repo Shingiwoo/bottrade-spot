@@ -88,3 +88,16 @@ score the earlier entry against a stale plan.
 
 This capability is forward research only. It does not replace the current V4
 RC1 Entry or Qualification owner.
+
+
+## Strict candidate-time prefix rule — 2026-09-20
+
+Early-entry research may not select an old break from a structure chain built
+with later candles. `SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1` evaluates each
+possible break on the exact 5M/15M closed-candle prefix available at that break.
+
+A next-5M-open research entry is rejected when the observer reaches it more
+than 90 seconds late. This prevents unavailable/backdated fills from entering
+the forward cohort.
+
+The capability remains research-only and does not change the V4 RC1 Entry owner.
