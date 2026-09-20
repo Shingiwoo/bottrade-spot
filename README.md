@@ -1,3 +1,12 @@
+## 2026-09-20 — SKL FAST_MOMENTUM entry/invalidation repair diagnostic V1
+
+- Track D's single confirmed execution-repair case was preregistered into a bounded counterfactual study.
+- SKL causal FAST geometry used only data through 2026-09-17T22:32:38Z but was materialized ~12.71 minutes later, after the first usable 0.00370 touch.
+- Same frozen early geometry (0.00370 / 0.00361689 / 0.00390) scores TP1_FIRST when materialized at detection; exact late EPLR (0.00403 / 0.00399594 / 0.00424) remains STOP_FIRST.
+- Carrying the old stop to the late entry would require 10.25% risk and is rejected ex-ante; stop widening is not the repair.
+- Result supports early causal-geometry materialization research only; no production/READY/Telegram/BE/LIVE change and no new shadow.
+- See `docs/SPOT_V4_SKL_FAST_MOMENTUM_ENTRY_INVALIDATION_REPAIR_V1.md`.
+
 ## 2026-09-20 — Planner Refresh origin/chase observability hardening
 
 - Planner Refresh V1.2 now separates source detection move from actual planner-entry chase in its mutable summary.

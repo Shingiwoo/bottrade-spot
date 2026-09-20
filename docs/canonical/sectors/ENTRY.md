@@ -168,3 +168,16 @@ The mutable refresh summary now exposes explicit source checkpoint, source
 detection move, planner-entry chase from source checkpoint, and planner-entry
 drift from source detection. These fields are observational only and do not
 change Entry authority or gating.
+
+## SKL FAST_MOMENTUM repair diagnostic — 2026-09-20
+
+Track D's SKL execution-repair case was evaluated with a preregistered,
+retrospective counterfactual. The same FAST geometry derived from market data
+bounded to the original detection would have filled at the first post-detection
+0.00370 touch and reached its frozen TP1 before invalidation if materialized at
+the causal cutoff. The exact later EPLR instead stopped first.
+
+This supports **materialization-latency / early-geometry preservation research**,
+not a canonical entry change. A late-entry + old-stop combination is explicitly
+rejected because it exceeds the existing research risk cap. No global retest
+requirement is created and no V1.1 historical backfill is permitted.

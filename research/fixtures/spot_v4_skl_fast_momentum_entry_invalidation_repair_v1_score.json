@@ -1,0 +1,35 @@
+{
+  "dataset_sha256": "9c968eabd0b8230f50cfd0a0d5bd63ee5a591045ed803906b5d00d39759918e1",
+  "diagnostic_support_early_materialization_repair": true,
+  "early_candidate_result": {
+    "fill_at": "2026-09-17T22:35:00Z",
+    "state": "TP1_FIRST",
+    "terminal_at": "2026-09-18T14:35:00Z"
+  },
+  "entry_policy_change_authorized": false,
+  "interpretation": "SUPPORT_EARLY_CAUSAL_GEOMETRY_MATERIALIZATION_RESEARCH",
+  "invalidation_policy_change_authorized": false,
+  "late_control_result": {
+    "fill_at": "2026-09-19T03:10:00Z",
+    "state": "STOP_FIRST",
+    "terminal_at": "2026-09-19T03:45:00Z"
+  },
+  "late_entry_early_stop_result": {
+    "risk_cap_pct": 3.0,
+    "risk_pct": 10.250868,
+    "state": "REJECTED_EX_ANTE_RISK_CAP"
+  },
+  "matrix_cell": "FAST_MOMENTUM",
+  "model": "SPOT_V4_SKL_FAST_MOMENTUM_ENTRY_INVALIDATION_REPAIR_V1_SCORE",
+  "new_shadow_authorized": false,
+  "observed_at": "2026-09-20T07:25:00Z",
+  "production_promotion_authorized": false,
+  "reason_no_promotion": "SINGLE_OUTCOME_SELECTED_REPAIR_CASE_RETROSPECTIVE_COUNTERFACTUAL",
+  "schema_version": "1.0.0",
+  "source_preregister_sha256": "cad9f0101eb9743c66f7982650542ef4ed1185152803b7b2aa33401e67546595",
+  "symbol": "SKLUSDT",
+  "timing_diagnostics": {
+    "causal_geometry_materialization_delay_min": 12.708608,
+    "detection_to_late_eplr_signal_min": 1713.388197
+  }
+}
