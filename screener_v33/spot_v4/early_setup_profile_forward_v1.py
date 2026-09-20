@@ -39,18 +39,19 @@ from screener_v33 import support_resistance as snr
 from screener_v33.spot_v4 import initial_detection_elliott_wave_profile_v1 as elliott
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
-MODEL = "SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1"
-SCHEMA_VERSION = "1.0.0"
+MODEL = "SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1"
+SCHEMA_VERSION = "1.1.0"
 AUTHORITY = "RESEARCH_ONLY"
 KLINE_URL = "https://api.binance.com/api/v3/klines"
-OUTPUT_DIRNAME = "spot_v4_early_setup_profile_forward_v1"
-DEFAULT_CADENCE_SECONDS = 240
-DEFAULT_MAX_SYMBOLS_PER_CYCLE = 6
+OUTPUT_DIRNAME = "spot_v4_early_setup_profile_forward_v1_1"
+DEFAULT_CADENCE_SECONDS = 60
+DEFAULT_MAX_SYMBOLS_PER_CYCLE = 3
 FIVE_MIN_LIMIT = 300
 FIFTEEN_MIN_LIMIT = 180
 ZIGZAG_INVALID_BUFFER_PCT = 0.10
 RESEARCH_RISK_CAP_PCT = 3.0
 MIN_TP1_PCT = 4.0
+MAX_ENTRY_OPEN_LATENCY_SECONDS = 90.0
 
 MUTATION_CONTRACT = {
     "ready_mutation": False,
@@ -240,41 +241,61 @@ def _candidate_geometry(
     first_detected_at: datetime,
     observed_at: datetime,
 ) -> dict[str, Any]:
+    """Find the first actionable candidate using decision-time frame prefixes only.
+
+    Every possible break candle is evaluated against a 5m frame ending at that
+    candle. Later pivots therefore cannot rewrite the HH/HL chain used for an
+    earlier candidate. A candidate is actionable only while the next-5m-open
+    execution reference is still operationally fresh.
+    """
     if closed_5m.empty or closed_15m.empty:
         return {"status": "WAIT", "reason": "FRAME_INCOMPLETE"}
 
-    chain5 = smc.alternating_swing_chain(closed_5m, left=2, right=2)
-    points = chain5.get("points") or []
-    if len(points) < 4:
-        return {"status": "WAIT", "reason": "5M_CHAIN_INSUFFICIENT", "zigzag_5m": chain5}
+    detected_ts = pd.Timestamp(first_detected_at)
+    observed_ts = pd.Timestamp(observed_at)
+    stale_candidates = 0
+    last_chain5: dict[str, Any] | None = None
 
-    candidates: list[dict[str, Any]] = []
-    for index, low in enumerate(points):
+    for row_position in range(len(closed_5m)):
+        break_row = closed_5m.iloc[row_position]
+        break_at_value = break_row.get("close_time")
+        if pd.isna(break_at_value):
+            continue
+        break_at = pd.Timestamp(break_at_value).to_pydatetime().astimezone(UTC)
+        if pd.Timestamp(break_at) <= detected_ts or pd.Timestamp(break_at) >= observed_ts:
+            continue
+
+        # Critical V1.1 causality rule: reconstruct structure using only bars
+        # closed at this candidate break timestamp.
+        prefix5 = closed_5m.iloc[: row_position + 1].copy()
+        chain5 = smc.alternating_swing_chain(prefix5, left=2, right=2)
+        last_chain5 = chain5
+        points = chain5.get("points") or []
+        if len(points) < 4:
+            continue
+
+        low = points[-1]
+        high = points[-2]
         if (
-            index < 1
-            or low.get("kind") != "LOW"
+            low.get("kind") != "LOW"
             or low.get("label") != "HL"
+            or high.get("kind") != "HIGH"
+            or high.get("label") != "HH"
         ):
             continue
-        high = points[index - 1]
-        if high.get("kind") != "HIGH" or high.get("label") != "HH":
+
+        high_confirmed = _point_time(high)
+        low_confirmed = _point_time(low)
+        if high_confirmed is None or low_confirmed is None:
             continue
-        hl_confirmed = _point_time(low)
-        if hl_confirmed is None:
+        if high_confirmed > break_at or low_confirmed > break_at:
             continue
-        start_at = max(first_detected_at, hl_confirmed)
-        eligible = closed_5m[
-            (closed_5m["close_time"] > pd.Timestamp(start_at))
-            & (closed_5m["close"].astype(float) > float(high["price"]))
-        ]
-        if eligible.empty:
-            continue
-        break_row = eligible.iloc[0]
-        break_at = break_row["close_time"].to_pydatetime().astimezone(UTC)
-        if break_at >= observed_at:
+        if float(break_row["close"]) <= float(high["price"]):
             continue
 
-        setup_15 = closed_15m[closed_15m["close_time"] <= pd.Timestamp(break_at)].copy()
+        setup_15 = closed_15m[
+            closed_15m["close_time"] <= pd.Timestamp(break_at)
+        ].copy()
         chain15 = smc.alternating_swing_chain(setup_15, left=3, right=2)
         high15 = _latest_label(chain15, kind="HIGH")
         low15 = _latest_label(chain15, kind="LOW")
@@ -286,37 +307,69 @@ def _candidate_geometry(
         ):
             continue
 
+        high15_confirmed = _point_time(high15)
+        low15_confirmed = _point_time(low15)
+        if (
+            high15_confirmed is not None
+            and high15_confirmed > break_at
+        ) or (
+            low15_confirmed is not None
+            and low15_confirmed > break_at
+        ):
+            continue
+
         next_rows = all_5m[
             (all_5m["open_time"] > break_row["close_time"])
-            & (all_5m["open_time"] < pd.Timestamp(observed_at))
+            & (all_5m["open_time"] < observed_ts)
         ]
         if next_rows.empty:
             return {
                 "status": "WAIT",
                 "reason": "BREAK_CONFIRMED_WAIT_NEXT_5M_OPEN",
                 "break_at": _iso(break_at),
-                "zigzag_5m": chain5,
+                "zigzag_5m_at_break": chain5,
                 "zigzag_15m_at_break": chain15,
             }
+
         entry_row = next_rows.iloc[0]
-        candidates.append(
-            {
-                "high": dict(high),
-                "low": dict(low),
-                "break_at": break_at,
-                "break_close": float(break_row["close"]),
-                "entry_at": entry_row["open_time"].to_pydatetime().astimezone(UTC),
-                "entry_price": float(entry_row["open"]),
-                "zigzag_5m": chain5,
-                "zigzag_15m_at_break": chain15,
-            }
+        entry_at = entry_row["open_time"].to_pydatetime().astimezone(UTC)
+        entry_latency_seconds = max(
+            0.0,
+            (observed_at - entry_at).total_seconds(),
         )
+        if entry_latency_seconds > MAX_ENTRY_OPEN_LATENCY_SECONDS:
+            stale_candidates += 1
+            continue
 
-    if not candidates:
-        return {"status": "WAIT", "reason": "NO_CAUSAL_HH_HL_BREAK_CANDIDATE", "zigzag_5m": chain5}
+        return {
+            "status": "CANDIDATE",
+            "high": dict(high),
+            "low": dict(low),
+            "break_at": break_at,
+            "break_close": float(break_row["close"]),
+            "entry_at": entry_at,
+            "entry_price": float(entry_row["open"]),
+            "entry_latency_seconds": round(entry_latency_seconds, 3),
+            "zigzag_5m": chain5,
+            "zigzag_15m_at_break": chain15,
+            "candidate_structure_cutoff_at": _iso(break_at),
+            "causal_prefix_bars_5m": int(len(prefix5)),
+            "causal_prefix_bars_15m": int(len(setup_15)),
+        }
 
-    chosen = min(candidates, key=lambda row: row["break_at"])
-    return {"status": "CANDIDATE", **chosen}
+    if stale_candidates:
+        return {
+            "status": "WAIT",
+            "reason": "MISSED_ENTRY_OPEN_LATENCY",
+            "stale_candidate_count": stale_candidates,
+            "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
+            "zigzag_5m_at_observed": last_chain5,
+        }
+    return {
+        "status": "WAIT",
+        "reason": "NO_CAUSAL_HH_HL_BREAK_CANDIDATE",
+        "zigzag_5m_at_observed": last_chain5,
+    }
 
 
 def _candidate_facts(
@@ -518,13 +571,18 @@ def build_candidate_snapshot_from_klines(
         "candidate_break_at": _iso(break_at),
         "entry_at": _iso(entry_at),
         "observed_at": _iso(observed),
-        "causal_cutoff_rule": "FEATURES_USE_CLOSED_CANDLES_LE_CANDIDATE_BREAK_AT",
+        "causal_cutoff_rule": "STRUCTURE_REBUILT_ON_PREFIX_ENDING_AT_CANDIDATE_BREAK_AT",
+        "entry_latency_seconds": geometry.get("entry_latency_seconds"),
+        "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
         "entry_price_source": "NEXT_5M_OPEN_AFTER_CONFIRMED_BREAK",
         "selection_uses_outcome": False,
         "outcome_fields_frozen": False,
         **MUTATION_CONTRACT,
         "structure": {
-            "policy": "5M_HH_HL_BREAK_RECLAIM_WITH_15M_HH_HL_SUPPORT_V1",
+            "policy": "5M_HH_HL_BREAK_RECLAIM_WITH_15M_HH_HL_SUPPORT_V1_1",
+            "candidate_structure_cutoff_at": geometry.get("candidate_structure_cutoff_at"),
+            "causal_prefix_bars_5m": geometry.get("causal_prefix_bars_5m"),
+            "causal_prefix_bars_15m": geometry.get("causal_prefix_bars_15m"),
             "five_minute_hh": high,
             "five_minute_hl": low,
             "break_close": round(float(geometry["break_close"]), 10),
@@ -748,12 +806,14 @@ def observe_from_tracker(
         "contract": {
             "primary_structure_tf": "15m",
             "execution_refinement_tf": "5m",
-            "entry_archetype": "CAUSAL_5M_HH_HL_BREAK_RECLAIM",
+            "entry_archetype": "CAUSAL_PREFIX_5M_HH_HL_BREAK_RECLAIM",
             "setup_support": "CAUSAL_15M_HH_HL",
             "profile_axis": elliott.MODEL,
             "strategy_hypothesis_owner": "SPOT_V4_STRATEGY_MATRIX_SHADOW_V1",
             "full_plan_recomputed": True,
             "outcome_join": "FORBIDDEN_UNTIL_FEATURE_FREEZE_IS_CLOSED",
+            "candidate_search_causality": "PREFIX_REPLAY_AT_EACH_BREAK_CANDLE",
+            "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
         },
     }
     _atomic_json(summary_path, summary)
