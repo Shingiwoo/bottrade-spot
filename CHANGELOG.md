@@ -1,3 +1,15 @@
+## 2026-09-20 — P2 V3.1 Multi-Strategy Point-in-Time Dataset Freeze
+
+- Frozen 957 independent units: 794 `detection_id` clusters + 163 `CONTINUATION_V4` generation clusters.
+- Outcome sources are excluded; `fill_price` is excluded because all 372 frozen MSP fills occurred after their decision timestamp.
+- Exact Macro Context coverage: 767/794 detections.
+- Native causal structure: 85 Strategy Matrix owner signals + 116 Continuation generations.
+- P3/P4 planner evidence: 37/37 decision-time full-plan PASS.
+- Decision-time plan geometry: Continuation 139/163 PASS, Macro Scalp 3/209 PASS, Matrix planner 37/37 PASS. These are plan-integrity labels, not trading outcomes.
+- Restored active Strategy Matrix classifier/runner source to Git using byte-identical runtime/staging files; no runtime file changed and no deploy/restart occurred.
+- Next gate: `P2 V3.2 OWNER-AWARE OUTCOME JOIN + WITHIN-OWNER FAILURE DECOMPOSITION`.
+- See `docs/SPOT_V4_P2_V3_1_MULTI_STRATEGY_POINT_IN_TIME_DATASET_FREEZE_V1.md`.
+
 ## 2026-09-20 — Global Signal Inventory + Full-Plan Integrity Audit V1
 
 - P2 V3 scope is expanded from `CONTINUATION_V4` to all current BS signal/evidence owners.

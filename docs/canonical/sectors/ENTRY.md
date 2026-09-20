@@ -53,3 +53,19 @@ entry
 ```
 
 Evidence that improves entry timing while scoring against a stale target from a prior plan is invalid for promotion.
+
+## Decision-time entry feature rule — 2026-09-20
+
+P2 V3.1 distinguishes the plan entry known at decision time from a later paper
+fill.
+
+For causal profile discovery:
+
+```text
+decision-time feature = entry_reference / frozen plan entry
+post-decision evidence = fill_price
+```
+
+A later fill may be used for execution-quality or realized-plan analysis after
+feature freeze, but it may not be fed back into the point-in-time profile
+classifier.

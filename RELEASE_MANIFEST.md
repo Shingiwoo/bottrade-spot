@@ -1,3 +1,36 @@
+## 2026-09-20 — P2 V3.1 Point-in-Time Dataset Freeze
+
+```text
+MODEL                           = SPOT_V4_P2_V3_1_MULTI_STRATEGY_POINT_IN_TIME_FULL_PLAN_DATASET_V1
+AUTHORITY                       = RESEARCH_ONLY
+FREEZE_AT                       = 2026-09-20T02:29:26Z
+INDEPENDENCE_UNITS              = 957
+DETECTION_CLUSTERS              = 794
+CONTINUATION_GENERATIONS        = 163
+
+MACRO_CONTEXT_EXACT_JOIN        = 767/794
+OWNER_REGISTRATIONS             = 165
+OWNER_STRUCTURE_SIGNALS         = 85
+CONTINUATION_STRUCTURE          = 116/163
+P3P4_ROUTES                     = 144
+P3P4_PLANNERS                   = 37
+FINAL_CONTRACT_LINKS            = 5
+
+PLAN_PASS_CONTINUATION          = 139/163
+PLAN_PASS_MACRO_SCALP           = 3/209
+PLAN_PASS_MATRIX_PLANNER        = 37/37
+OUTCOME_SOURCE_READ             = NO
+POST_DECISION_FILL_IN_FEATURES  = NO
+
+MATRIX_SOURCE_PROVENANCE        = RESTORED_BYTE_IDENTICAL
+MATRIX_MODULE_SHA               = f1f261e15b4b7326bd3c2164d6e124145302f0089a73429e0ecef9c47c3e8e2c
+MATRIX_RUNNER_SHA               = afc295da4d29c0ce4f1a08e83765bf27f8781470fa41fdd4ac0b295acf1f7105
+
+DATASET_SHA                     = 21258bccf31bbcf079bec7edd07302f628b67ea24b3f51e8af6e8db7c02770ee
+RUNTIME_MUTATION                = NO
+P3_IMPLEMENTATION_ALLOWED       = NO
+```
+
 ## 2026-09-20 — Research manifest: Global Signal Inventory + Full-Plan Integrity Audit V1
 
 ```text

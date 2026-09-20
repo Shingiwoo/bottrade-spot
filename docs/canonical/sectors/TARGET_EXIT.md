@@ -25,3 +25,19 @@ TP1 anchor = actual qualified entry
 ```
 
 This remains separate from resistance-room distance.
+
+## Decision-time target audit note — 2026-09-20
+
+For causal profile research, target geometry is evaluated against the entry
+known in the frozen plan at decision time. A later paper fill is execution
+evidence and must not replace the decision-time entry inside the feature
+snapshot.
+
+The current research minimum remains:
+
+```text
+TP1_DISTANCE_PCT >= max(4%, 2 * structural_risk_pct)
+```
+
+Failure of this research contract is decomposition evidence, not automatic
+strategy rejection.

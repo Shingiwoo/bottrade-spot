@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from datetime import UTC, datetime
+import json
+import os
+from pathlib import Path
+import statistics
+from typing import Any, Iterable, Mapping
+
+from screener_v33.spot_v4.strategy_matrix_shadow import (
+    EXECUTION_EFFECT,
+    MATRIX_CELLS,
+    MODEL,
+    SCHEMA_VERSION,
+    UNDER_SPECIFIED_CELLS,
+    evaluate_matrix,
+    extract_facts,
+    matrix_contract,
+)
+
+
+def _load(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _records(path: Path) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    if not path.exists():
+        return result
+    for item in path.glob("*.json"):
+        row = _load(item)
+        detection_id = str(row.get("detection_id") or item.stem)
+        if row:
+            result[detection_id] = row
+    return result
+
+
+def _float(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _median(values: Iterable[Any]) -> float | None:
+    clean = [number for value in values if (number := _float(value)) is not None]
+    if not clean:
+        return None
+    return round(float(statistics.median(clean)), 6)
+
+
+def _hit_rate(rows: list[dict[str, Any]], threshold: float) -> dict[str, Any]:
+    eligible = [row for row in rows if _float(row.get("mfe_pct")) is not None]
+    hits = sum(1 for row in eligible if float(row["mfe_pct"]) >= threshold)
+    n = len(eligible)
+    return {"hit": hits, "n": n, "pct": round(hits / n * 100.0, 6) if n else None}
+
+
+def _outcome(current: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "mfe_pct": _float(current.get("mfe_pct")),
+        "mae_pct": _float(current.get("mae_pct")),
+        "terminal": bool(current.get("terminal")),
+        "age_min": _float(current.get("age_min")),
+        "current_return_pct": _float(current.get("current_return_pct")),
+    }
+
+
+def _atomic_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def run(*, early_root: Path, macro_root: Path, output_root: Path, active_max_age_min: float = 180.0) -> dict[str, Any]:
+    observed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    early = _records(early_root / "registrations")
+    current = _records(early_root / "current")
+    macro = _records(macro_root / "registrations")
+    cell_rows: dict[str, list[dict[str, Any]]] = {cell: [] for cell in MATRIX_CELLS}
+    cell_samples: dict[str, list[dict[str, Any]]] = {cell: [] for cell in MATRIX_CELLS}
+    overlap = Counter()
+    active_matches: list[dict[str, Any]] = []
+    macro_join_count = 0
+    baseline_rows: list[dict[str, Any]] = []
+
+    for detection_id, registration in early.items():
+        macro_row = macro.get(detection_id)
+        if macro_row:
+            macro_join_count += 1
+        facts = extract_facts(registration, macro_row)
+        matrix = evaluate_matrix(facts)
+        outcome = _outcome(current.get(detection_id, {}))
+        if outcome["mfe_pct"] is not None:
+            baseline_rows.append(outcome)
+        matched_cells = [cell for cell, result in matrix.items() if result["matched"]]
+        overlap[len(matched_cells)] += 1
+
+        for cell in matched_cells:
+            row = {
+                "detection_id": detection_id,
+                "symbol": facts.get("symbol"),
+                "detection_at": facts.get("detection_at"),
+                "macro_regime": facts.get("macro_regime"),
+                "rs_1h_vs_btc_pp": facts.get("rs_1h_vs_btc_pp"),
+                "rs_4h_vs_btc_pp": facts.get("rs_4h_vs_btc_pp"),
+                "ema5_hold": facts.get("ema5_hold"),
+                "ema15_hold": facts.get("ema15_hold"),
+                "fill_move_pct": facts.get("fill_move_pct"),
+                "mfe_pct": outcome.get("mfe_pct"),
+                "mae_pct": outcome.get("mae_pct"),
+                "terminal": outcome.get("terminal"),
+            }
+            cell_rows[cell].append(row)
+            if len(cell_samples[cell]) < 5:
+                cell_samples[cell].append({key: row[key] for key in (
+                    "detection_id", "symbol", "detection_at", "macro_regime", "rs_4h_vs_btc_pp", "ema15_hold"
+                )})
+
+        age = outcome.get("age_min")
+        if matched_cells and not outcome.get("terminal") and age is not None and age <= active_max_age_min:
+            active_matches.append({
+                "detection_id": detection_id,
+                "symbol": facts.get("symbol"),
+                "detection_at": facts.get("detection_at"),
+                "age_min": age,
+                "matched_cells": matched_cells,
+                "macro_regime": facts.get("macro_regime"),
+                "rs_1h_vs_btc_pp": facts.get("rs_1h_vs_btc_pp"),
+                "rs_4h_vs_btc_pp": facts.get("rs_4h_vs_btc_pp"),
+                "ema5_hold": facts.get("ema5_hold"),
+                "ema15_hold": facts.get("ema15_hold"),
+                "fill_move_pct": facts.get("fill_move_pct"),
+                "outcome_used_for_selection": False,
+            })
+
+    cell_summary: dict[str, Any] = {}
+    for cell in MATRIX_CELLS:
+        rows = cell_rows[cell]
+        if cell in UNDER_SPECIFIED_CELLS:
+            cell_summary[cell] = {
+                "status": "EVIDENCE_MISSING",
+                "missing_evidence": list(UNDER_SPECIFIED_CELLS[cell]),
+                "qualified": 0,
+                "selection_uses_outcome": False,
+            }
+            continue
+        cell_summary[cell] = {
+            "status": "RESEARCH_HYPOTHESIS_ACTIVE",
+            "qualified": len(rows),
+            "terminal": sum(1 for row in rows if row.get("terminal")),
+            "macro_favorable": sum(1 for row in rows if row.get("macro_regime") == "BTC_NEUTRAL_USDTD_FALLING"),
+            "median_mfe_pct": _median(row.get("mfe_pct") for row in rows),
+            "median_mae_pct": _median(row.get("mae_pct") for row in rows),
+            "hit_rates": {
+                "plus_4": _hit_rate(rows, 4.0),
+                "plus_8": _hit_rate(rows, 8.0),
+                "plus_20": _hit_rate(rows, 20.0),
+                "plus_50": _hit_rate(rows, 50.0),
+            },
+            "samples": cell_samples[cell],
+            "selection_uses_outcome": False,
+        }
+
+    active_matches.sort(key=lambda row: str(row.get("detection_at") or ""), reverse=True)
+    summary = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "execution_effect": EXECUTION_EFFECT,
+        "observed_at": observed_at,
+        "production_mutation": False,
+        "strategy_mutation": False,
+        "ready_mutation": False,
+        "telegram_mutation": False,
+        "live_order_change": False,
+        "outcome_selection_feedback": "FORBIDDEN",
+        "selection_uses_outcome": False,
+        "source_contract": {
+            "early_entry": "POINT_IN_TIME_REGISTRATION",
+            "macro_context": "EXACT_DETECTION_ID_JOIN",
+            "outcome": "POST_SELECTION_AGGREGATION_ONLY",
+            "market_fetch": "NO",
+        },
+        "matrix_contract": matrix_contract(),
+        "source_counts": {
+            "buy_all_registrations": len(early),
+            "current_outcome_rows": len(current),
+            "macro_join_count": macro_join_count,
+        },
+        "buy_all_control": {
+            "n": len(baseline_rows),
+            "median_mfe_pct": _median(row.get("mfe_pct") for row in baseline_rows),
+            "median_mae_pct": _median(row.get("mae_pct") for row in baseline_rows),
+            "hit_rates": {
+                "plus_4": _hit_rate(baseline_rows, 4.0),
+                "plus_8": _hit_rate(baseline_rows, 8.0),
+                "plus_20": _hit_rate(baseline_rows, 20.0),
+                "plus_50": _hit_rate(baseline_rows, 50.0),
+            },
+        },
+        "match_overlap_distribution": {str(key): value for key, value in sorted(overlap.items())},
+        "cells": cell_summary,
+        "active_matches": active_matches[:20],
+        "active_match_count": len(active_matches),
+    }
+    _atomic_json(output_root / "latest_summary.json", summary)
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1"))
+    parser.add_argument("--early-root", type=Path)
+    parser.add_argument("--macro-root", type=Path)
+    parser.add_argument("--output-root", type=Path)
+    parser.add_argument("--active-max-age-min", type=float, default=180.0)
+    args = parser.parse_args()
+    research = args.app_root / "research"
+    early_root = args.early_root or research / "spot_v4_early_entry_shadow_v1"
+    macro_root = args.macro_root or research / "spot_v4_macro_context_v1"
+    output_root = args.output_root or research / "spot_v4_strategy_matrix_shadow_v1"
+    summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
+    print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

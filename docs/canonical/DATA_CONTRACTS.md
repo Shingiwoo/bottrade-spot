@@ -266,3 +266,24 @@ entry
 
 Aggregate Strategy Matrix movement hit-rate is not a substitute for row-level
 full-plan evidence.
+
+## P2 V3.1 causal dataset identity — 2026-09-20
+
+Profile-research datasets must preserve an explicit independence cluster:
+
+```text
+DETECTION:<detection_id>
+or
+GENERATION:<generation_id>
+```
+
+Rows emitted by downstream observers for the same detection do not become new
+independent observations.
+
+For a feature snapshot anchored to a decision timestamp, post-decision
+execution fields such as paper `fill_price` must not be used as causal inputs.
+They may be joined only after the feature dataset has been frozen, as
+execution/outcome evidence.
+
+Missing historical context must remain missing. A current market-context value
+must not be substituted for an unavailable exact historical join.

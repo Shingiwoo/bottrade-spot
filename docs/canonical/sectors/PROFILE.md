@@ -23,3 +23,17 @@ identity and pass the current research plan-integrity contract.
 
 Plan-integrity failures remain failure-decomposition input. They do not
 automatically become profile blockers or symbol blacklists.
+
+## P2 V3.1 frozen feature matrix — 2026-09-20
+
+The current profile-discovery input is frozen before outcome join.
+
+```text
+independence units = 957
+outcome joined     = NO
+classifier created = NO
+```
+
+The next legal operation is an immutable-identity outcome join into a separate
+derived dataset, followed by within-owner failure decomposition. The frozen
+features may not be recomputed after outcomes are inspected.
