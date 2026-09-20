@@ -169,11 +169,10 @@
       "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "signal_performance_report_v1": {
-      "version": "1.0.0",
-      "runtime_authority": "REPORTING_ONLY_ACTIVE",
-      "deployed": true,
-      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md",
-      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
+      "version": "1.1.0",
+      "runtime_authority": "REPORTING_ONLY_DEPLOY_PENDING",
+      "deployed": false,
+      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md"
     },
     "telegram_signal_lifecycle_v3": {
       "version": "3.0.0",

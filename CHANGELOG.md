@@ -1,3 +1,11 @@
+## 2026-09-21 — Signal Performance Report V1.1 coverage metadata
+
+- Adds WIB reporting-period labels to DAILY/WEEKLY/MONTHLY Telegram reports.
+- Adds first and last Signal ID actually included in each report cohort.
+- Signal bounds are ordered by decision_at ascending with Signal ID tie-breaker.
+- Empty cohorts render an explicit no-signal marker.
+- Reporting math, outcome accounting, cadence scheduling, strategy, READY, targets, BE and live-order semantics are unchanged.
+
 ## 2026-09-20 — SOP / Telegram / Report deployment closeout
 
 - Deployed exact Git SHA deee836937b8229590930b1ca392e1996b4416a0 with runtime source hash parity PASS.

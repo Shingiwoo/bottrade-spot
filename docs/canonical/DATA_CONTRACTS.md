@@ -223,7 +223,7 @@ Update Packet is explicitly post-decision and cannot feed Decision Packet. It ma
 
 All packet timestamps remain UTC ISO-8601.
 
-### SIGNAL_PERFORMANCE_REPORT_V1
+### SIGNAL_PERFORMANCE_REPORT_V1.1
 
 Reporting authority only:
 
@@ -248,6 +248,13 @@ Other closed
 
 invalid_loss_pct counts only SL before TP1. A signal that reached one or more
 targets and later invalidated contributes only its highest reached target.
+
+V1.1 adds presentation/audit coverage metadata without changing report math:
+
+- exact reporting period remains stored internally as UTC start/end;
+- Telegram renders that period as an inclusive WIB calendar range;
+- coverage records signal_count plus first/last Signal ID;
+- first/last bounds are ordered by decision_at ascending with Signal ID as deterministic tie-breaker.
 
 These contracts become running presentation/reporting behavior only after
 exact-SHA deployment closeout. They never acquire READY, strategy, target,

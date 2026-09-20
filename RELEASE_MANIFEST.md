@@ -1,3 +1,19 @@
+## 2026-09-21 — Signal Performance Report V1.1 coverage metadata candidate
+
+CHANGE_ID                 = SIGNAL_PERFORMANCE_REPORT_V1_1_COVERAGE_METADATA
+BASE_MAIN_SHA             = 21593f13e84b02d9aee92f3c3209d11411d6d943
+REPORT_SCHEMA             = 1.1.0
+PERIOD_LABEL_WIB          = YES
+SIGNAL_ID_FIRST_LAST      = YES
+SIGNAL_ORDER              = DECISION_AT_ASC_SIGNAL_ID_TIEBREAK
+REPORT_MATH_CHANGE        = NO
+CADENCE_CHANGE            = NO
+STRATEGY_CHANGE           = NO
+READY_CHANGE              = NO
+TARGET_POLICY_CHANGE      = NO
+BE_CHANGE                 = NO
+LIVE_ORDER_CHANGE         = NO
+
 ## 2026-09-20 — SOP / Telegram / Report runtime integration deployed
 
 ~~~text
