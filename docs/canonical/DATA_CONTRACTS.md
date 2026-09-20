@@ -190,7 +190,7 @@ Market-context capture is telemetry only. A capture failure must not mutate stra
 
 ## Analysis/reporting contracts — reviewed deployment candidate
 
-Status: **REVIEWED_DEPLOYMENT_PENDING**
+Status: **ACTIVE_DEPLOYED_READ_ONLY_REPORTING**
 
 ### SOP_ANALYSIS_PACKET_V1_2
 

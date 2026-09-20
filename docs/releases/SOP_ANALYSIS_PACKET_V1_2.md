@@ -1,6 +1,6 @@
 # SOP Analysis Packet V1.2
 
-Status: **IMPLEMENTED / VALIDATED / MERGED SOURCE / DEPLOYMENT CANDIDATE**
+Status: **DEPLOYED / VALIDATED / READ_ONLY**
 
 ## Purpose
 

@@ -1,0 +1,53 @@
+{
+  "model": "SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "final_status": "DEPLOYED_VALIDATED_WAIT_NATURAL_PUBLIC_EPISODE",
+  "deploy_git_sha": "deee836937b8229590930b1ca392e1996b4416a0",
+  "cutover_at": "2026-09-20T09:39:53.991486Z",
+  "deployment_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_sop_telegram_report_v1/deployments/20260920T093953Z-deee836937b8.receipt.txt",
+  "backup": "/mnt/spot/ext/backups/spot_v4_sop_tg_report_v1/20260920T093953Z-deee836937b8",
+  "runtime_source_parity": true,
+  "timer_topology": {
+    "spot_timer_count": 12,
+    "old_major_mover_timer_active": false,
+    "old_major_mover_timer_enabled": false,
+    "report_timer_active": true,
+    "report_timer_enabled": true,
+    "sop_timer_count": 0
+  },
+  "report_forward": {
+    "daily_dispatch": "PASS",
+    "message_id": 16046,
+    "first_cycle_due_count": 1,
+    "first_cycle_packet_error_count": 0,
+    "major_mover_internal_status": "PASS",
+    "major_mover_public_telegram": false,
+    "second_cycle_due_count": 0,
+    "idempotency": "PASS"
+  },
+  "telegram_v3_runtime": {
+    "service_cycle": "PASS",
+    "one_public_episode_one_message": true,
+    "two_message_lifecycle": false,
+    "tp_update_new_message": 0,
+    "duplicate_ready": 0,
+    "post_cutover_decision_count": 0,
+    "natural_public_episode_status": "WAIT_NATURAL_EVENT"
+  },
+  "deployment_incident": {
+    "initial_report_service_failure": "226/NAMESPACE",
+    "cause": "report state directory absent while referenced by ReadWritePaths",
+    "runtime_fix": "created persistent report state directory",
+    "service_after_fix": "PASS",
+    "preventive_source_fix": "deploy script now creates report state before timer activation"
+  },
+  "invariants": {
+    "strategy_change": false,
+    "entry_change": false,
+    "target_policy_change": false,
+    "ready_change": false,
+    "p3_promotion": false,
+    "be_change": false,
+    "live_order_change": false
+  }
+}

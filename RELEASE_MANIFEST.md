@@ -1,3 +1,35 @@
+## 2026-09-20 — SOP / Telegram / Report runtime integration deployed
+
+~~~text
+DEPLOY_GIT_SHA               = deee836937b8229590930b1ca392e1996b4416a0
+CUTOVER_AT                   = 2026-09-20T09:39:53.991486Z
+RUNTIME_SOURCE_PARITY        = PASS
+SPOT_TIMER_COUNT             = 12
+OLD_MAJOR_MOVER_TIMER        = inactive / disabled
+REPORT_TIMER                 = active / enabled
+SOP_TIMER_COUNT              = 0
+DAILY_REPORT_FORWARD         = PASS
+DAILY_REPORT_MESSAGE_ID      = 16046
+REPORT_IDEMPOTENCY           = PASS
+MAJOR_MOVER_INTERNAL         = PASS
+MAJOR_MOVER_PUBLIC_TELEGRAM  = NO
+V3_RUNTIME_CYCLE             = PASS
+TP_UPDATE_NEW_MESSAGE        = 0
+DUPLICATE_READY              = 0
+POST_CUTOVER_DECISION_COUNT  = 0
+NATURAL_PUBLIC_EPISODE       = WAIT_NATURAL_EVENT
+STRATEGY_CHANGE              = NO
+ENTRY_CHANGE                 = NO
+TARGET_POLICY_CHANGE         = NO
+READY_CHANGE                 = NO
+P3_PROMOTION                 = NO
+BE_CHANGE                    = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+Closeout evidence:
+docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1_CLOSEOUT.json
+
 ## 2026-09-20 — SOP / Telegram / Report runtime integration candidate
 
 ~~~text
