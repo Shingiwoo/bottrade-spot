@@ -1,0 +1,52 @@
+{
+  "base_repo_sha": "7bc4a7f8f72c4c55386c904824a3df2e6e54fb2d",
+  "baseline_runtime_source_sha256": "023f93019e5bfb5ab1e6b24e697f8d852059350684ff7fa436196faf195c3d43",
+  "be_mutation": false,
+  "byte_identical_plan_count": 39,
+  "entry_policy_change": false,
+  "immutable_plan_mismatch_count": 0,
+  "invalidation_policy_change": false,
+  "live_order_change": false,
+  "market_outcome_read": false,
+  "model": "SPOT_V4_PLANNER_REFRESH_ORIGIN_OBSERVABILITY_V1_VALIDATION",
+  "observed_at": "2026-09-20T06:04:01.821861Z",
+  "origin_observability_contract": {
+    "immutable_plan_bytes_mutated": false,
+    "scope": "MUTABLE_REFRESH_SUMMARY_ONLY",
+    "selection_uses_outcome": false,
+    "version": "1.0.0"
+  },
+  "outcome_source_read": false,
+  "patched_source_sha256": "26525a27743f88f0e6a58935051d82aa3ec4404563d5521fed5dec8e4f3af9fe",
+  "ready_mutation": false,
+  "runtime_mutation": false,
+  "schema_version": "1.0.0",
+  "selection_uses_outcome": false,
+  "shared_immutable_plan_count": 39,
+  "skl_validation": {
+    "detection_id": "DET-6c5fa57a4c531c860cdeb747",
+    "origin_observability": {
+      "immutable_plan_bytes_mutated": false,
+      "legacy_local_chase_semantics": "SOURCE_DETECTION_MOVE_FROM_CHECKPOINT_NOT_PLANNER_ENTRY_CHASE",
+      "planner_entry_chase_from_source_checkpoint_pct": 14.488636,
+      "planner_entry_drift_from_source_detection_fill_pct": 7.754011,
+      "planner_entry_reference": 0.00403,
+      "scope": "MUTABLE_REFRESH_SUMMARY_ONLY",
+      "selection_uses_outcome": false,
+      "source_checkpoint_price": 0.00352,
+      "source_detection_executable_fill_price": 0.00374,
+      "source_detection_fill_move_consistent": true,
+      "source_detection_fill_move_declared_pct": 6.25,
+      "source_detection_fill_move_recomputed_pct": 6.25,
+      "source_observer_detection_age_min": 8.968789683333334,
+      "version": "1.0.0"
+    },
+    "state": "REFRESH_PLAN_COMPLETE",
+    "symbol": "SKLUSDT"
+  },
+  "stage_integrity": "PASS",
+  "stage_route_count": 39,
+  "stage_summary_sha256": "8a8732444f79924049414990eb8fd42dc0d996b13e9c2f5f67a0624b765ef489",
+  "target_policy_change": false,
+  "telegram_mutation": false
+}

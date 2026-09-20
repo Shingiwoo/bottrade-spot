@@ -129,7 +129,15 @@ def signal(sig="SIG-1", prov="prov1", decision="2026-09-14T00:10:00Z"):
 
 
 def early():
-    return {"detection_id": "DET-1", "symbol": "TESTUSDT", "checkpoint_price": 9.8, "features_at_detection": {}}
+    return {
+        "detection_id": "DET-1",
+        "symbol": "TESTUSDT",
+        "checkpoint_price": 9.8,
+        "detection_executable_fill_price": 9.9,
+        "detection_fill_move_from_checkpoint_pct": (9.9 / 9.8 - 1.0) * 100.0,
+        "observer_detection_age_min": 2.5,
+        "features_at_detection": {},
+    }
 
 
 def write_json(path: Path, obj):
@@ -332,6 +340,86 @@ class PlannerEvidenceRefreshV12Tests(unittest.TestCase):
             self.assertEqual(geom.v1.calls, 1)
             self.assertTrue(result["rows"][0]["baseline_complete_at_refresh"])
             self.assertEqual(baseline_path.read_bytes(), original)
+
+
+
+    def test_origin_observability_uses_source_checkpoint_not_surrogate_checkpoint(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p3 = root / "p3.json"
+            write_json(p3, p3_payload(route()))
+            sr = root / "signals"
+            write_json(sr / "SIG-1.json", signal())
+            er = root / "early"
+            write_json(er / "DET-1.json", early())
+            geom = FakeGeom({
+                "status": "READY_FOR_PLANNER",
+                "entry_reference": 10.0,
+                "invalidation_price": 9.5,
+                "targets": [{"price": 10.8}],
+                "remaining_room_pct": 0.2,
+                "evidence_missing": [],
+            })
+            result = refresh.run_refresh(
+                p3_path=p3, signal_roots=[sr], early_root=er, macro_root=root / "macro",
+                baseline_root=root / "base", output_root=root / "out",
+                observed_at="2026-09-14T00:12:00Z", geometry_module=geom,
+                planner_module=FakePlanner(), client=object(), dependency_actual={},
+            )
+            obs = result["rows"][0]["origin_observability"]
+            self.assertEqual(obs["version"], "1.0.0")
+            self.assertEqual(obs["source_checkpoint_price"], 9.8)
+            self.assertEqual(obs["source_detection_executable_fill_price"], 9.9)
+            self.assertTrue(obs["source_detection_fill_move_consistent"])
+            self.assertEqual(obs["planner_entry_reference"], 10.0)
+            self.assertEqual(
+                obs["planner_entry_chase_from_source_checkpoint_pct"],
+                2.040816,
+            )
+            self.assertEqual(
+                obs["planner_entry_drift_from_source_detection_fill_pct"],
+                1.010101,
+            )
+            self.assertFalse(obs["immutable_plan_bytes_mutated"])
+            self.assertFalse(obs["selection_uses_outcome"])
+
+            plan_path = root / "out" / "plan_attempts" / "DET-1__FAST_MOMENTUM__SIG-1.json"
+            plan = json.loads(plan_path.read_text())
+            self.assertNotIn("origin_observability", plan)
+            self.assertNotIn("planner_entry_chase_from_source_checkpoint_pct", plan)
+
+    def test_origin_observability_contract_is_behavior_neutral(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p3 = root / "p3.json"
+            write_json(p3, p3_payload(route()))
+            sr = root / "signals"
+            write_json(sr / "SIG-1.json", signal())
+            er = root / "early"
+            write_json(er / "DET-1.json", early())
+            geom = FakeGeom({
+                "status": "READY_FOR_PLANNER",
+                "entry_reference": 10.0,
+                "invalidation_price": 9.5,
+                "targets": [{"price": 10.8}],
+                "remaining_room_pct": 0.2,
+                "evidence_missing": [],
+            })
+            result = refresh.run_refresh(
+                p3_path=p3, signal_roots=[sr], early_root=er, macro_root=root / "macro",
+                baseline_root=root / "base", output_root=root / "out",
+                observed_at="2026-09-14T00:12:00Z", geometry_module=geom,
+                planner_module=FakePlanner(), client=object(), dependency_actual={},
+            )
+            contract = result["origin_observability_contract"]
+            self.assertEqual(contract["scope"], "MUTABLE_REFRESH_SUMMARY_ONLY")
+            self.assertFalse(contract["immutable_plan_bytes_mutated"])
+            self.assertFalse(contract["selection_uses_outcome"])
+            plan_path = root / "out" / "plan_attempts" / "DET-1__FAST_MOMENTUM__SIG-1.json"
+            plan = json.loads(plan_path.read_text())
+            self.assertEqual(plan["entry_reference"], 10.0)
+            self.assertEqual(plan["invalidation_price"], 9.5)
+            self.assertEqual(plan["targets"], [{"price": 10.8}])
 
     def test_p4_accepts_exact_v12_plan_and_timing(self):
         with tempfile.TemporaryDirectory() as td:

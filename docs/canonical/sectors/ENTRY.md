@@ -157,3 +157,14 @@ entry/invalidation-geometry repair candidate: `SKLUSDT FAST_MOMENTUM`. Its
 frozen TP1 was reached 975 minutes after STOP_FIRST. Four other STOP rows still
 have incomplete 48-hour windows and remain unresolved. No Entry rule changes
 are authorized from this retrospective sample.
+
+## Planner-entry chase observability — 2026-09-20
+
+For Planner Refresh V1.2, legacy `local_chase_pct` may describe the source
+detection move and must not be assumed to equal the move to the later EPLR
+entry reference.
+
+The mutable refresh summary now exposes explicit source checkpoint, source
+detection move, planner-entry chase from source checkpoint, and planner-entry
+drift from source detection. These fields are observational only and do not
+change Entry authority or gating.

@@ -1,3 +1,20 @@
+## 2026-09-20 — Planner Refresh origin observability hardening
+
+```text
+STATUS = IMPLEMENTATION_READY
+SCOPE = MUTABLE_REFRESH_SUMMARY_ONLY
+IMMUTABLE_PLAN_BYTE_PARITY = 39/39 PASS
+ENTRY_POLICY_CHANGE = NO
+P4_ADMISSION_CHANGE = NO
+RUNTIME_TARGET = EXISTING_PLANNER_REFRESH_V1_2_OBSERVER
+NEW_SERVICE = NO
+NEW_TIMER = NO
+NEW_SHADOW = NO
+```
+
+This repair must be deployed from merged-main bytes and verified on a natural
+or controlled observer cycle before anti-chase research consumes the new
+planner-entry chase metric.
 ## 2026-09-20 — Track D closed at partial 48h maturity
 
 ```text
