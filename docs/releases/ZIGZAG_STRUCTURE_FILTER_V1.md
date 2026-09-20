@@ -193,3 +193,108 @@ the same assertion before deployment, so it is not attributed to this change.
 Deployment scope is deliberately evidence-only. The new fields are live in
 runtime SMC output, but no consumer is permitted to convert them into READY
 authority until explicit Entry/Qualification promotion.
+
+
+## Non-BANK replication and never-READY control — 2026-09-20
+
+### A. Non-BANK frozen READY cohort
+
+The BANK fixture was excluded completely.
+
+```text
+period=2026-08-29 .. 2026-09-19
+total frozen signals=179
+BANK excluded=2
+non-BANK signals=177
+non-BANK symbols=121
+strict 3h candidates=94
+fetch failures=0
+```
+
+Strict candidate rule:
+
+```text
+5M first causal HH -> HL
+AND
+15M retained HH + HL supportive
+AND
+candidate confirmed within 3h before actual READY
+```
+
+Outcome benchmark is diagnostic `+4% before -3%` from each compared entry,
+not the canonical TP1/SL contract.
+
+```text
+candidate wins=73/94 = 77.66%
+actual READY wins=45/94 = 47.87%
+
+BOTH_WIN=44
+CANDIDATE_ONLY_WIN=29
+ACTUAL_ONLY_WIN=1
+BOTH_FAIL=20
+
+strict coverage=94/177 = 53.11%
+
+median lead=77.5 minutes
+median entry-price improvement=2.445%
+
+median candidate MFE=8.27%
+median actual MFE=4.98%
+
+median candidate MAE=-2.70%
+median actual MAE=-5.28%
+```
+
+The single ACTUAL_ONLY_WIN case was WINUSDT on 2026-09-16. Its ZigZag
+candidate was slightly worse-priced (-0.30% relative improvement) and reached
+3.72% MFE while actual READY reached 4.03%. This is retained as an explicit
+counterexample: earlier is not automatically better.
+
+Representative candidate-only improvements include STRKUSDT, XTZUSDT,
+ENAUSDT, SUSHIUSDT, PHAUSDT and MUBARAKUSDT.
+
+### B. Never-READY negative-control cohort
+
+The existing `SPOT_V4_NEVER_READY_FORWARD_OUTCOME_TRACKER_V1` was used as a
+separate blocked-opportunity control. Only forward-eligible opportunities with
+a complete 24h horizon were included. The same strict ZigZag state had to be
+causally known within three hours before the recorded anchor.
+
+```text
+eligible never-READY opportunities=324
+symbols=98
+strict ZigZag candidates=152
+fetch failures=0
+
++4% before -3% wins=79
+fails=73
+win rate=51.97%
+
+median lead before anchor=30 minutes
+median MFE=7.09%
+median MAE=-5.70%
+```
+
+This control materially changes the interpretation. ZigZag structure is highly
+useful for improving timing inside opportunities that eventually become READY,
+but the structure alone is not sufficiently selective across blocked
+opportunities. Large failure examples include BICOUSDT, BMTUSDT, ENAUSDT,
+MOVRUSDT and TRUMPUSDT.
+
+The never-READY tracker's own terminal-state counts are not directly comparable
+to the `+4% before -3%` benchmark because its TP1 and invalidation geometry are
+different.
+
+### Replication conclusion
+
+```text
+STRUCTURAL_TIMING_VALUE=STRONG
+STANDALONE_READY_SAFETY=INSUFFICIENT
+PROMOTE_ZIGZAG_AS_SOLE_TRIGGER=NO
+KEEP_AS_CAUSAL_ENTRY_EVIDENCE=YES
+NEXT_TEST=ZIGZAG + MARKET_CONTEXT + ROOM + ANTI_CHASE + RISK_GEOMETRY
+```
+
+No runtime behavior was changed by this replication. No new service, timer,
+shadow, READY authority, strategy authority, Telegram behavior or BE behavior
+was introduced.
