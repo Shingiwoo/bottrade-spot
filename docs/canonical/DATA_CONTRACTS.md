@@ -238,3 +238,31 @@ EXECUTION_EFFECT = NONE
 Its one-signal-one-contribution metric uses the highest target reached, or invalidation loss before TP1. It is **NET SIGNAL PERFORMANCE**, not realized paper PnL.
 
 These prepared contracts are not runtime authority until merge/deployment closeout explicitly promotes them.
+
+
+## Evidence namespaces and cross-layer identity — 2026-09-20
+
+Research and audit consumers must preserve the distinction between:
+
+```text
+CANONICAL_MSP_SIGNAL
+STRATEGY_MATRIX_CELL
+STRATEGY_MATRIX_P3P4_ROUTE
+STRATEGY_MATRIX_FINAL_CONTRACT
+```
+
+The same opportunity/detection may appear in more than one downstream layer.
+Therefore cross-layer row counts must not be summed as independent opportunities.
+
+A full-plan research positive control requires same-plan coherence:
+
+```text
+entry
++ structural invalidation
++ risk
++ target ladder
++ owner identity
+```
+
+Aggregate Strategy Matrix movement hit-rate is not a substitute for row-level
+full-plan evidence.

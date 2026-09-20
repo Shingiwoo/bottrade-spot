@@ -1303,3 +1303,43 @@ discriminators. Do not promote them as universal entry gates.
 P3 entry implementation remains HOLD pending reproducible generator provenance
 and independent historical holdout. See
 `SPOT_V4_P2_PROFILE_CHARACTERIZATION_V2.md`.
+
+
+## Global full-plan inventory checkpoint — 2026-09-20
+
+Profile discovery is no longer scoped to `CONTINUATION_V4` alone.
+
+The current evidence graph must distinguish:
+
+```text
+CANONICAL_MSP_SIGNAL
+├─ CONTINUATION_V4
+└─ MACRO_SCALP_V1
+
+STRATEGY_MATRIX_CELL
+→ aggregate movement evidence
+
+STRATEGY_MATRIX_P3P4_ROUTE
+→ row-level causal owner + planner evidence
+
+STRATEGY_MATRIX_FINAL_CONTRACT
+→ PAPER READY immutable full-plan evidence
+```
+
+Cross-layer counts overlap by detection/identity and must not be summed as
+independent opportunities.
+
+Current audit baseline:
+
+```text
+MSP full-plan PASS              = 167/370
+MSP plan-defect pool            = 203
+
+P3/P4 planner evidence          = 37
+P3/P4 planner full-plan PASS    = 37/37
+
+Final Strategy Matrix contracts = 5
+full-plan PASS                  = 5/5
+```
+
+See `SPOT_V4_GLOBAL_SIGNAL_INVENTORY_FULL_PLAN_AUDIT_V1.md`.
