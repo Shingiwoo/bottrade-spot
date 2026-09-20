@@ -8,6 +8,8 @@
     "schema_version",
     "cadence",
     "authority",
+    "period",
+    "coverage",
     "counts",
     "tp_cumulative_reach",
     "highest_target_distribution",
@@ -21,7 +23,7 @@
       "const": "SIGNAL_PERFORMANCE_REPORT_V1"
     },
     "schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "cadence": {
       "enum": [
@@ -168,6 +170,71 @@
         },
         "invalid_loss_counts_sl_before_tp1_only": {
           "const": true
+        }
+      }
+    },
+    "period": {
+      "type": "object",
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "signal_count",
+        "first_signal_id",
+        "last_signal_id",
+        "first_decision_at",
+        "last_decision_at",
+        "ordering"
+      ],
+      "properties": {
+        "signal_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_signal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_signal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "first_decision_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_decision_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ordering": {
+          "const": "DECISION_AT_ASC_SIGNAL_ID_TIEBREAK"
         }
       }
     }

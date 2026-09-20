@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Iterable, Mapping
 
 MODEL = "SIGNAL_PERFORMANCE_REPORT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 def _parse_ts(value: Any) -> datetime | None:
@@ -112,6 +112,39 @@ def _empty_counts() -> dict[str, int]:
     return {f"TP{i}": 0 for i in range(1, 11)}
 
 
+_MONTH_ID = {
+    1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr",
+    5: "Mei", 6: "Jun", 7: "Jul", 8: "Agu",
+    9: "Sep", 10: "Okt", 11: "Nov", 12: "Des",
+}
+
+
+def _format_period_wib(period: Mapping[str, Any], cadence: str) -> str:
+    from zoneinfo import ZoneInfo
+
+    wib = ZoneInfo("Asia/Jakarta")
+    start = _parse_ts(period.get("start")) if isinstance(period, Mapping) else None
+    end = _parse_ts(period.get("end")) if isinstance(period, Mapping) else None
+    if start is None or end is None:
+        return "-"
+
+    local_start = start.astimezone(wib)
+    local_last = (end - timedelta(microseconds=1)).astimezone(wib)
+
+    def dmy(value: datetime, *, with_year: bool = True) -> str:
+        base = f"{value.day} {_MONTH_ID[value.month]}"
+        return f"{base} {value.year}" if with_year else base
+
+    cadence = str(cadence).upper()
+    if cadence == "DAILY" and local_start.date() == local_last.date():
+        return dmy(local_start)
+    if local_start.year == local_last.year:
+        if local_start.month == local_last.month:
+            return f"{local_start.day}–{local_last.day} {_MONTH_ID[local_last.month]} {local_last.year}"
+        return f"{dmy(local_start, with_year=False)}–{dmy(local_last)}"
+    return f"{dmy(local_start)}–{dmy(local_last)}"
+
+
 def aggregate(
     pairs: Iterable[tuple[Mapping[str, Any], Mapping[str, Any]]],
     *,
@@ -202,6 +235,16 @@ def aggregate(
             "terminal_or_not_next": source_count - next_count,
         }
 
+    ordered_outcomes = sorted(
+        outcomes,
+        key=lambda row: (
+            _parse_ts(row.get("decision_at")) or datetime.max.replace(tzinfo=UTC),
+            str(row.get("signal_id") or ""),
+        ),
+    )
+    first_outcome = ordered_outcomes[0] if ordered_outcomes else None
+    last_outcome = ordered_outcomes[-1] if ordered_outcomes else None
+
     total = len(outcomes)
     report = {
         "model": MODEL,
@@ -217,6 +260,14 @@ def aggregate(
         "period": {
             "start": start.isoformat().replace("+00:00", "Z") if start else None,
             "end": end.isoformat().replace("+00:00", "Z") if end else None,
+        },
+        "coverage": {
+            "signal_count": total,
+            "first_signal_id": first_outcome.get("signal_id") if first_outcome else None,
+            "last_signal_id": last_outcome.get("signal_id") if last_outcome else None,
+            "first_decision_at": first_outcome.get("decision_at") if first_outcome else None,
+            "last_decision_at": last_outcome.get("decision_at") if last_outcome else None,
+            "ordering": "DECISION_AT_ASC_SIGNAL_ID_TIEBREAK",
         },
         "counts": {
             "total_signals": total,
@@ -273,8 +324,15 @@ def render_report_telegram(report: Mapping[str, Any]) -> str:
     counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
     performance = report.get("performance") if isinstance(report.get("performance"), Mapping) else {}
     tp = report.get("tp_cumulative_reach") if isinstance(report.get("tp_cumulative_reach"), Mapping) else {}
+    period = report.get("period") if isinstance(report.get("period"), Mapping) else {}
+    coverage = report.get("coverage") if isinstance(report.get("coverage"), Mapping) else {}
+    first_signal = str(coverage.get("first_signal_id") or "")
+    last_signal = str(coverage.get("last_signal_id") or "")
+    signal_range = f"{first_signal} → {last_signal}" if first_signal and last_signal else "- (tidak ada signal)"
     lines = [
         title,
+        f"Periode: {_format_period_wib(period, cadence)} (WIB)",
+        f"Signal ID: {signal_range}",
         "",
         f"Signals: {counts.get('total_signals', 0)}",
         f"Open: {counts.get('open', 0)}",

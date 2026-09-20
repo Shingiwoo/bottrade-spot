@@ -121,3 +121,55 @@ def test_dispatcher_dry_run_is_read_only(tmp_path):
     assert summary["due_count"] == 1
     assert summary["deliveries"][0]["delivery"]["action"] == "DRY_RUN"
     assert not (tmp_path / "research/spot_v4_signal_performance_report_v1").exists()
+
+
+def test_report_includes_period_and_signal_id_coverage_in_decision_order():
+    pairs = [
+        (
+            {
+                **decision("MSP-LATE"),
+                "identity": {
+                    "signal_id": "MSP-LATE",
+                    "symbol": "TESTUSDT",
+                    "decision_at": "2026-09-20T16:30:00Z",
+                },
+            },
+            update(highest=0, invalid=True, state="INVALID"),
+        ),
+        (
+            {
+                **decision("MSP-EARLY"),
+                "identity": {
+                    "signal_id": "MSP-EARLY",
+                    "symbol": "TESTUSDT",
+                    "decision_at": "2026-09-19T17:15:00Z",
+                },
+            },
+            update(highest=1, invalid=False, state="TARGETS_REACHED"),
+        ),
+    ]
+    report = aggregate(
+        pairs,
+        cadence="DAILY",
+        period_start="2026-09-19T17:00:00Z",
+        period_end="2026-09-20T17:00:00Z",
+    )
+    assert report["schema_version"] == "1.1.0"
+    assert report["coverage"]["first_signal_id"] == "MSP-EARLY"
+    assert report["coverage"]["last_signal_id"] == "MSP-LATE"
+    assert report["coverage"]["signal_count"] == 2
+    text = render_report_telegram(report)
+    assert "Periode: 20 Sep 2026 (WIB)" in text
+    assert "Signal ID: MSP-EARLY → MSP-LATE" in text
+
+
+def test_weekly_period_label_is_inclusive_wib_calendar_range():
+    report = aggregate(
+        [],
+        cadence="WEEKLY",
+        period_start="2026-09-13T17:00:00Z",
+        period_end="2026-09-20T17:00:00Z",
+    )
+    text = render_report_telegram(report)
+    assert "Periode: 14–20 Sep 2026 (WIB)" in text
+    assert "Signal ID: - (tidak ada signal)" in text

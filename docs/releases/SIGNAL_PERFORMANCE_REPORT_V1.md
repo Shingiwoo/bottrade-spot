@@ -1,6 +1,6 @@
-# Signal Performance Report V1
+# Signal Performance Report V1.1
 
-Status: **DEPLOYED / DAILY FORWARD PASS / WEEKLY-MONTHLY CALENDAR PENDING**
+Status: **V1.1 PRESENTATION PATCH / DEPLOYMENT PENDING**
 
 ## Authority
 
@@ -109,3 +109,30 @@ expected Spot timers          = 12 -> 12
 
 Dry-run is read-only: it sends no Telegram message, writes no report/state
 artifact, and does not invoke the mutable Major Mover research cycle.
+
+
+## Coverage metadata V1.1
+
+Each Telegram report identifies the exact reporting period in WIB and the first
+and last Signal ID included in that cohort.
+
+Signal bounds are ordered by decision_at ascending with Signal ID as a
+deterministic tie-breaker. They are not derived from filename order or lexical
+Signal ID order.
+
+Daily example:
+
+Periode: 20 Sep 2026 (WIB)
+Signal ID: MSP-... → MSP-...
+
+Weekly example:
+
+Periode: 14–20 Sep 2026 (WIB)
+Signal ID: MSP-... → MSP-...
+
+An empty cohort renders:
+
+Signal ID: - (tidak ada signal)
+
+This patch does not change report math, outcome accounting, cadence scheduling,
+strategy, READY, targets, BE, or live-order semantics.
