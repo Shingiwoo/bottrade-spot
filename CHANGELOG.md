@@ -1,3 +1,14 @@
+## 2026-09-20 — Track B Continuation Character Profile V3 complete
+
+- Preregistration was frozen first at `fd61d180c9f2d725b7bb6dea3717571475d392bf`; V3.2 outcomes were opened only afterward.
+- Strict causal/full-plan cohort: 77 rows, split 24 development / 53 holdout.
+- Same-window baseline TP1_FIRST: 20.83% development and 19.23% holdout.
+- Pre-registered `HTF_SETUP_THEN_LTF_REACCEL` scored 25.00% development (+4.17pp) and 26.92% holdout (+7.69pp); it failed both 65% absolute-rate and +10pp uplift gates.
+- No profile passed; no blocker promoted; P3 remains HOLD.
+- BOS ordering alone is rejected as a sufficient Continuation entry profile. Next independent evidence must add entry-location/pullback/acceptance/extension geometry before outcome.
+- Runtime/READY/Telegram/BE/LIVE are unchanged; no new shadow and no deploy.
+- See `docs/SPOT_V4_CONTINUATION_CHARACTER_PROFILE_DISCOVERY_V3.md`.
+
 ## 2026-09-20 — Continuation Character Profile Discovery V3 preregistered
 
 - Track B restarts profile discovery from corrected V3.1/V3.2 evidence; the superseded old profile candidate is not reused.

@@ -1,6 +1,6 @@
 # Spot V4 — Continuation Character Profile Discovery V3
 
-Status: **PREREGISTERED / OUTCOME NOT SCORED / RESEARCH-ONLY**
+Status: **COMPLETE / NO PROFILE PASS / P3 HOLD / RESEARCH-ONLY**
 
 Date: 2026-09-20
 
@@ -175,3 +175,170 @@ LIVE_ORDER_CHANGE            = NO
 
 The next operation is a read-only immutable identity join to the already-frozen
 V3.2 outcome dataset, using this preregistration unchanged.
+
+
+## Outcome score — frozen V3.2
+
+The preregistration above was committed first at:
+
+```text
+fd61d180c9f2d725b7bb6dea3717571475d392bf
+```
+
+Only after that commit was the pinned V3.2 outcome fixture opened.
+
+```text
+V3.2 dataset SHA =
+853aa7f5da68a73b8af93684268b0e346d4f33a0c268238b23baf5130ee0039e
+
+V3.2 fixture SHA =
+03dd79a4f2b516bd32412a82400d8b6496953b3efbdb88beb93e55ce0da05cc3
+```
+
+The immutable join matched all 77 preregistered rows by exact
+`generation_id + signal_id + decision_at`.
+
+### Same-window structured baseline
+
+```text
+DEVELOPMENT
+  routed    = 24
+  decisive  = 24
+  TP1_FIRST = 5
+  STOP_FIRST= 19
+  TP1 rate  = 20.833333%
+
+HOLDOUT
+  routed    = 53
+  decisive  = 52
+  TP1_FIRST = 10
+  STOP_FIRST= 42
+  OPEN      = 1
+  TP1 rate  = 19.230769%
+```
+
+These rates describe this strict full-plan / complete-provenance slice. They
+must not be generalized to all Spot signals or to another strategy.
+
+### Pre-registered acceptance profile
+
+```text
+HTF_SETUP_THEN_LTF_REACCEL
+
+DEVELOPMENT
+  3 TP1_FIRST / 9 STOP_FIRST
+  rate   = 25.000000%
+  uplift = +4.166667 pp
+
+HOLDOUT
+  7 TP1_FIRST / 19 STOP_FIRST
+  rate   = 26.923077%
+  uplift = +7.692308 pp
+```
+
+Frozen gates required:
+
+```text
+TP1_FIRST >= 65% in each window
+uplift    >= +10 pp in each window
+```
+
+Result:
+
+```text
+DEVELOPMENT_PASS = NO
+HOLDOUT_PASS     = NO
+PROFILE_PASS     = NO
+
+P3_RESEARCH_CANDIDATE_AVAILABLE = NO
+P3_IMPLEMENTATION_ALLOWED       = NO
+PRODUCTION_PROMOTION_ALLOWED    = NO
+```
+
+The 15M-setup-then-5M-reacceleration sequence is directionally better than the
+same-window baseline, but not remotely strong enough to be an entry profile by
+itself.
+
+### Other character paths
+
+Other paths are descriptive only because they failed the pre-outcome sample
+gate.
+
+```text
+HTF_SETUP_WITHOUT_FRESH_LTF_BOS
+  combined 0 TP1 / 7 STOP
+
+LTF_LEADS_HTF_CONFIRMATION
+  combined 1 TP1 / 11 STOP
+  holdout  0 TP1 / 8 STOP
+
+LTF_BOS_WITHOUT_FRESH_HTF_SETUP
+  decisive 3 TP1 / 10 STOP
+
+SYNCHRONIZED_DUAL_BOS
+  1 TP1 / 5 STOP
+```
+
+These are negative research signals, not profile blockers. Their samples are
+too small in the development window for blocker promotion, and the
+preregistration explicitly forbids converting them into a hard blocker.
+
+## Interpretation
+
+The result rejects the hypothesis that causal BOS ordering alone is sufficient
+to solve Continuation entry quality.
+
+```text
+15M_PRIMARY_STRUCTURE = KEEP
+5M_EXECUTION_TIMING    = KEEP
+BOS_ORDER_ONLY_PROFILE = REJECT
+GLOBAL_PROFILE_BLOCKER = NO
+```
+
+The low TP1 rates with coherent target geometry indicate that the next causal
+axis must include **entry location / pullback / acceptance / extension
+geometry**, not merely whether 15M or 5M BOS occurred first.
+
+The already-opened V3.2 cohort must not be retuned. New thresholds, sub-profile
+definitions, or entry rules derived from these outcomes require a separately
+frozen independent cohort.
+
+## Track B closeout
+
+```text
+TRACK_B_STATUS                    = COMPLETE
+PROFILE_ACCEPTANCE_PASS           = 0
+PROFILE_BLOCKER_PROMOTED          = 0
+P3_RESEARCH_CANDIDATE_AVAILABLE  = NO
+P3_IMPLEMENTATION_ALLOWED         = NO
+RUNTIME_MUTATION                  = NO
+RUNTIME_DEPLOY                    = NO
+SERVICE_RESTART                   = NO
+NEW_SHADOW                        = NO
+```
+
+Next legal evidence path:
+
+```text
+NEW INDEPENDENT / FORWARD CAUSAL SAMPLE
+→ freeze entry-location features before outcome
+→ profile-specific characterization
+→ historical/chronological validation
+
+or proceed independently with:
+STRATEGY_MATRIX_EXACT_EPLR_PLAN_OUTCOME_BRIDGE
+```
+
+No new shadow is created by Track B.
+
+## Score artifact
+
+```text
+research/fixtures/spot_v4_continuation_character_profile_v3_score.json
+
+dataset semantic SHA =
+013bbaa47ccad31dcdcd79f3e03822e3968e8af070f34464b142c53ab2e83fd5
+
+file SHA =
+b3bd65f2f2911b6ed320604fcaec640f25a3d354dd5a1e6e85a58b0c67dcefb5
+```
