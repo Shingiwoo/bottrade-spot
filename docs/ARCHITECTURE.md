@@ -243,3 +243,19 @@ Current planner-admissible evidence contains one confirmed
 `REPAIR_LATE_OR_TIGHT_EXECUTION` case (SKLUSDT), four unresolved STOP rows and
 zero mature direction-failure candidates. No classifier or canonical behavior
 is promoted from this sample.
+
+## Planner Refresh origin observability — 2026-09-20
+
+Planner Refresh signal-time surrogates and source-discovery provenance are now
+explicitly separated in the mutable refresh summary:
+
+```text
+raw Early Entry source
+→ source checkpoint / source detection move
+→ signal-time planner surrogate
+→ exact EPLR entry reference
+→ origin_observability
+```
+
+`origin_observability` is diagnostic only. Immutable EPLR plans and P4
+admission remain unchanged.

@@ -25,6 +25,7 @@ AUTHORITY = "SIGNAL_TIME_CAUSAL_EVIDENCE_REFRESH"
 P3_MODEL = "SPOT_V4_CAUSAL_PROVENANCE_GATE_V1"
 P3_PASS_STATE = "PROVENANCE_GATE_PASS_SHADOW"
 EXECUTION_EFFECT = "NONE"
+ORIGIN_OBSERVABILITY_VERSION = "1.0.0"
 
 APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
 DEFAULT_P3 = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_provenance_gate_v1/latest.json")
@@ -88,6 +89,62 @@ def _sha(value: Any) -> str:
 
 def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number == number and abs(number) != float("inf") else None
+
+
+def _pct_move(current: Any, base: Any) -> float | None:
+    current_f = _float(current)
+    base_f = _float(base)
+    if current_f is None or base_f is None or base_f <= 0:
+        return None
+    return round((current_f / base_f - 1.0) * 100.0, 6)
+
+
+def _origin_observability(
+    early: Mapping[str, Any],
+    plan: Mapping[str, Any],
+) -> dict[str, Any]:
+    source_checkpoint = _float(early.get("checkpoint_price"))
+    source_detection = _float(early.get("detection_executable_fill_price"))
+    source_declared_move = _float(
+        early.get("detection_fill_move_from_checkpoint_pct")
+    )
+    source_age = _float(early.get("observer_detection_age_min"))
+    planner_entry = _float(plan.get("entry_reference"))
+
+    recomputed_detection_move = _pct_move(source_detection, source_checkpoint)
+    planner_entry_chase = _pct_move(planner_entry, source_checkpoint)
+    planner_entry_drift = _pct_move(planner_entry, source_detection)
+
+    consistent = None
+    if source_declared_move is not None and recomputed_detection_move is not None:
+        consistent = abs(source_declared_move - recomputed_detection_move) <= 1e-6
+
+    return {
+        "version": ORIGIN_OBSERVABILITY_VERSION,
+        "scope": "MUTABLE_REFRESH_SUMMARY_ONLY",
+        "immutable_plan_bytes_mutated": False,
+        "source_checkpoint_price": source_checkpoint,
+        "source_detection_executable_fill_price": source_detection,
+        "source_detection_fill_move_declared_pct": source_declared_move,
+        "source_detection_fill_move_recomputed_pct": recomputed_detection_move,
+        "source_detection_fill_move_consistent": consistent,
+        "source_observer_detection_age_min": source_age,
+        "planner_entry_reference": planner_entry,
+        "planner_entry_chase_from_source_checkpoint_pct": planner_entry_chase,
+        "planner_entry_drift_from_source_detection_fill_pct": planner_entry_drift,
+        "legacy_local_chase_semantics": (
+            "SOURCE_DETECTION_MOVE_FROM_CHECKPOINT_NOT_PLANNER_ENTRY_CHASE"
+        ),
+        "selection_uses_outcome": False,
+    }
 
 
 def _load(path: Path) -> dict[str, Any] | None:
@@ -392,6 +449,7 @@ def run_refresh(
             "remaining_room_pct": plan.get("remaining_room_pct"), "plan_sha256": plan.get("plan_sha256"),
             "baseline_path": str(base_path), "baseline_present": baseline is not None,
             "baseline_complete_at_refresh": baseline_complete,
+            "origin_observability": _origin_observability(early, plan),
         })
     summary = {
         "model": "SPOT_V4_PLANNER_EVIDENCE_REFRESH_V1_2",
@@ -404,6 +462,12 @@ def run_refresh(
         "rows": rows,
         "dependency_source_pin": dict(PINNED_SOURCE),
         "dependency_runtime_sha256": dict(dependency_actual or {}),
+        "origin_observability_contract": {
+            "version": ORIGIN_OBSERVABILITY_VERSION,
+            "scope": "MUTABLE_REFRESH_SUMMARY_ONLY",
+            "immutable_plan_bytes_mutated": False,
+            "selection_uses_outcome": False,
+        },
         **SAFETY,
     }
     summary["snapshot_sha256"] = _sha(summary)

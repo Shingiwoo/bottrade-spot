@@ -1,3 +1,12 @@
+## 2026-09-20 — Planner Refresh origin/chase observability hardening
+
+- Planner Refresh V1.2 now separates source detection move from actual planner-entry chase in its mutable summary.
+- Existing immutable `EPLR-*` plan attempts are not rewritten.
+- SKL illustrates the defect: source detection move +6.25%, but true planner entry chase from original checkpoint +14.488636% and planner-entry drift from detection +7.754011%.
+- Staging replay produced 39/39 byte-identical shared immutable plans and zero mismatches.
+- No entry/SL/TP/blocker/P4/READY/Telegram/BE/LIVE change and no new shadow.
+- See `docs/SPOT_V4_PLANNER_REFRESH_ORIGIN_OBSERVABILITY_V1.md`.
+
 ## 2026-09-20 — Exact EPLR Failure Attribution V1 result
 
 - Track D is complete at a valid partial-maturity boundary.
