@@ -1,6 +1,6 @@
 # Spot V4 — Strategy Matrix Exact EPLR Plan–Outcome Bridge V1
 
-Status: **PREREGISTERED / MARKET OUTCOME NOT OPENED / RESEARCH-ONLY**
+Status: **COMPLETE / EXACT EPLR BRIDGE PASS / PARTIAL 24H HORIZON / NO PROMOTION**
 
 Date: 2026-09-20
 
@@ -232,3 +232,169 @@ NEW_SHADOW              = NO
 
 The next legal operation is settlement of this exact frozen EPLR manifest
 against bounded public 5M market data.
+
+
+## Frozen settlement result
+
+The preregistration above was committed first:
+
+```text
+38a7b161954b22451e9a21182acc30238930e0a8
+```
+
+Only afterward was public Binance Spot 5M settlement opened once at:
+
+```text
+observed_at = 2026-09-20T04:56:18Z
+```
+
+Exact bridge integrity:
+
+```text
+EPLR identity coverage        = 37 / 37
+market fetch errors           = 0
+legacy EPL outcome reuse      = NO
+detection movement reuse      = NO
+frozen target recompute       = NO
+```
+
+Horizon maturity at the frozen observation:
+
+```text
+24h complete = 26
+24h open     = 11
+```
+
+### All 37 frozen plans
+
+These numbers include blocked and non-reviewable plans and therefore are
+diagnostic, not planner performance:
+
+```text
+TP1_FIRST                         = 10
+STOP_FIRST                        = 17
+AMBIGUOUS_ENTRY_INVALIDATION      = 1
+NO_FILL_HORIZON                   = 6
+FILLED_HORIZON                    = 1
+WINDOW_OPEN                       = 2
+
+decisive                          = 27
+TP1_FIRST / decisive              = 37.037037%
+```
+
+The 37-plan percentage must not be presented as Strategy Matrix win rate
+because 27 plans were not planner-admissible at freeze time.
+
+### Planner-admissible cohort
+
+Only the 10 pre-outcome `P4_SHADOW_INTAKE_REVIEWABLE` plans are the
+planner-admissible cohort:
+
+```text
+rows                               = 10
+filled                             = 9
+TP1_FIRST                          = 4
+STOP_FIRST                         = 5
+AMBIGUOUS_ENTRY_INVALIDATION       = 1
+decisive                           = 9
+TP1_FIRST / decisive               = 44.444444%
+
+24h complete                       = 7
+24h open                           = 3
+```
+
+The three still-young plans are not automatically unresolved:
+
+- one already reached `TP1_FIRST`;
+- one already reached `STOP_FIRST`;
+- one hit entry and invalidation in the same closed 5M bar and remains
+  `AMBIGUOUS_ENTRY_INVALIDATION_SAME_BAR`.
+
+No post-outcome rule was added to resolve the ambiguity.
+
+### Lane/cell diagnostics
+
+Across all 37 frozen plans:
+
+```text
+FAST_MOMENTUM
+  7 TP1 / 11 STOP
+  decisive TP1 rate = 38.888889%
+
+MEDIUM_MOMENTUM
+  1 TP1 / 3 STOP
+  decisive TP1 rate = 25.000000%
+
+MEDIUM_TREND_FOLLOWING
+  2 TP1 / 3 STOP
+  decisive TP1 rate = 40.000000%
+
+SWING_MOMENTUM
+  decisive = 0
+  NO_FILL_HORIZON = 3
+  WINDOW_OPEN = 1
+```
+
+These cell summaries include diagnostic-only plans and are not promotion
+scores. In particular, the 24h SWING non-fill/open states are not classified
+as losses.
+
+### Diagnostic-only rows
+
+The 27 plans frozen as blocked/non-reviewable still produced market-path
+evidence:
+
+```text
+TP1_FIRST = 6
+STOP_FIRST = 12
+other/nonterminal = 9
+```
+
+This evidence does not rehabilitate those plans. A favorable later path cannot
+erase `EVIDENCE_MISSING`, room/risk blockers, or missing timing evidence that
+existed when the plan was frozen.
+
+## Track C verdict
+
+The namespace/identity defect identified by V3.2 is now closed at the research
+evidence layer:
+
+```text
+BEFORE
+  EPLR planner rows = 37
+  exact EPLR outcomes = 0
+
+NOW
+  exact EPLR lifecycle coverage = 37 / 37
+```
+
+This bridge result does not authorize a strategy change. The admissible cohort
+is only 10 rows / 9 decisive outcomes and its observed TP1-first rate is
+44.44%, so no production conclusion is drawn.
+
+```text
+TRACK_C_STATUS             = COMPLETE_EXACT_BRIDGE_PASS
+24H_HORIZON_STATUS         = PARTIAL_26_COMPLETE_11_OPEN
+PLANNER_ADMISSIBLE_ROWS    = 10
+PLANNER_ADMISSIBLE_DECISIVE= 9
+PRODUCTION_PROMOTION       = NO
+RUNTIME_MUTATION           = NO
+RUNTIME_DEPLOY             = NO
+NEW_SHADOW                 = NO
+```
+
+The already-frozen score may be revisited later only to mature the 11 open
+horizons under the same policy. It must not be retuned.
+
+## Score artifact
+
+```text
+research/fixtures/
+spot_v4_strategy_matrix_eplr_plan_outcome_bridge_v1_score.json
+
+semantic SHA =
+4996e33294fcd573fbb548d5bc94d178d4f7825ba32c4fdec889ddc4d92da160
+
+file SHA =
+fb20b4133c31d929cc6b18904923e4067605aaf2a501e19194a3f75463c37f64
+```
