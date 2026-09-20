@@ -1,3 +1,16 @@
+## 2026-09-20 — P2 Target Geometry Correction + Candidate Invalidation V1
+
+- Legal forward cohort: 28 decisive rows, 28/28 replay integrity PASS.
+- Candidate V4 had reused baseline TP1 to score later successor entries.
+- Corrected successor TP1 is anchored to actual successor entry as `max(4%, 2R)`; planner selection is unchanged.
+- Corrected development: 3/6 TP1, 50% positive-control retention.
+- Corrected holdout: 0/3 TP1, 0/2 controls retained.
+- Corrected forward: 2/5 TP1, 2/3 controls retained.
+- Cumulative independent: 2/8 TP1 = 25%; retention 2/5 = 40%.
+- P2 candidate is invalidated; P3 and production promotion are prohibited.
+- Six independent failures remain `UNRESOLVED`; no blocker/alternate/management profile is promoted.
+- See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
+
 - A5.3 natural forward evidence: CELRUSDT CONTINUATION_V4 provided the first post-A5.2 generation-owned snapshot; causal market join 1/1, retrospective/post-decision context reads 0, target parity PASS. A5.3 closes as PASS_NATURAL_FORWARD_EVIDENCE_N1. Pre-gate SOP V1.2/Telegram V2/Report V1 source package is merged at 22f5fafcbb18bad6e5f557fa9e4bfbca6c1c038c but remains NOT DEPLOYED.\n- Pre-gate source package: implement and validate SOP_ANALYSIS_PACKET_V1_2, Telegram Presentation V2 pure single-message formatter, and SIGNAL_PERFORMANCE_REPORT_V1. Regression 24/24 PASS; read-only validation 28/28 MSP packet pairs with 0 errors. Source/contract/test only: no runtime mutation, Telegram send, timer/service change, P2 outcome read, A5.3 backfill, or deployment.\n- A5.2 deployed from merge SHA 176e21f7496b3ab39b3eec7a9ddfb4d7fd3a9444 with exact runtime parity, no restart/timer addition, P2 protected hashes unchanged, legacy Continuation fail-closed, and natural post-deploy cycle success; A5.3 waits for a new natural Continuation sample without backfill.
 - A5.2: add source-neutral causal market context keyed by detection_id or generation_id; prospective Continuation captures BTC/USDT.D/relative-strength before immutable decision freeze, and MSP SOP removes retrospective market-context fallback. No strategy/READY/entry/qualification/target/live-order change.
 - Natural forward update: 11 prospective MSP decision snapshots now exist (10 MACRO_SCALP_V1, 1 CONTINUATION_V4); all 11 Decision Packets pass entry/invalidation/target price-kind-source parity with zero lifecycle/outcome/P2 reads.

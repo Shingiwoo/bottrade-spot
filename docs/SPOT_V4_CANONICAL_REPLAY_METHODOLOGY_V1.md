@@ -313,6 +313,28 @@ For deterministic historical evidence, persist `replay_observed_at` in the
 manifest/result alongside the data-source and source hashes.
 
 
+## 6.2 New-entry full-plan and target integrity
+
+A later successor/rearm entry is a new plan candidate. It must not inherit an old plan TP only for replay scoring.
+
+```text
+successor entry
+→ successor invalidation
+→ successor risk
+→ successor target ladder
+```
+
+Where the current research contract applies:
+
+```text
+successor_tp1_distance_pct = max(4%, 2 * successor_structural_risk_pct)
+successor_tp1 = successor_entry * (1 + successor_tp1_distance_pct / 100)
+```
+
+A target at or below the new entry is an integrity failure, not an instant TP.
+
+For historical repair, prefer the frozen plan artifact and rescore only the defective field. Otherwise reproduce the exact original `replay_observed_at` plus transitive dependency snapshot and policy hashes. A planner rerun at a later observation time is not plan-selection parity solely because the top-level planner source hash is unchanged.
+
 ## 7. Historical Spot universe and eligibility
 
 ### 7.1 No current-universe backfill

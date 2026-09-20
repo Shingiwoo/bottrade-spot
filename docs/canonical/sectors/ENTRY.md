@@ -38,3 +38,18 @@ causality.
 This is an additive evidence capability only. It does **not** replace the
 current V4 RC1 entry/qualification authority until the normal promotion
 lifecycle is completed.
+
+
+## Full-plan coupling note — 2026-09-20
+
+Entry research is not complete when it finds only a better fill. A successor entry candidate must be validated as one coherent plan:
+
+```text
+entry
+→ structural invalidation
+→ risk
+→ target geometry
+→ exit intent
+```
+
+Evidence that improves entry timing while scoring against a stale target from a prior plan is invalid for promotion.
