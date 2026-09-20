@@ -185,3 +185,23 @@ V1.1 forward feature freeze
 ```
 
 No historical threshold is promoted by this implementation.
+
+
+## Research artifact readability — 2026-09-20
+
+The first natural V1.1 activation exposed an operational audit defect:
+`mkstemp()` created state/summary files with mode `0600`, so the root paper
+runtime could write them but SentinelX/Frix could not read them.
+
+V1.1 keeps the same trading/research semantics and now normalizes every atomic
+JSON artifact to:
+
+```text
+0644
+```
+
+after `os.replace()`.
+
+The files contain research metadata only; no credentials or secrets are
+written. This change exists solely so deployment evidence, summaries and frozen
+registrations remain inspectable through the project ops tooling.
