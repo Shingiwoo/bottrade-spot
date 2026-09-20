@@ -1,3 +1,11 @@
+## 2026-09-20 — Early Setup/Profile V1.1.1 latency + fairness patch
+
+- Existing V1.1 forward observer had a scheduler starvation defect: newest-first + 3-symbol truncation left AXLUSDT unobserved while newer WATCH episodes occupied the budget.
+- V1.1.1 keeps the same observer/path, orders unresolved episodes by unseen/least-recently-observed, and uses a bounded auto-burst up to six symbols when needed for same-cycle coverage.
+- Added explicit detection→break→entry-open→observer latency decomposition; legacy `entry_latency_seconds` remains compatible.
+- No new shadow, no historical backfill, and no Entry/READY/Telegram/BE/LIVE authority change.
+- See `docs/SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1_1_LATENCY_FAIRNESS.md`.
+
 ## 2026-09-20 — SKL FAST_MOMENTUM entry/invalidation repair diagnostic V1
 
 - Track D's single confirmed execution-repair case was preregistered into a bounded counterfactual study.
