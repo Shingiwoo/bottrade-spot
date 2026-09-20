@@ -40,12 +40,13 @@ from screener_v33.spot_v4 import initial_detection_elliott_wave_profile_v1 as el
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.1.1"
 AUTHORITY = "RESEARCH_ONLY"
 KLINE_URL = "https://api.binance.com/api/v3/klines"
 OUTPUT_DIRNAME = "spot_v4_early_setup_profile_forward_v1_1"
 DEFAULT_CADENCE_SECONDS = 60
 DEFAULT_MAX_SYMBOLS_PER_CYCLE = 3
+FAIRNESS_BURST_MAX_SYMBOLS_PER_CYCLE = 6
 FIVE_MIN_LIMIT = 300
 FIFTEEN_MIN_LIMIT = 180
 ZIGZAG_INVALID_BUFFER_PCT = 0.10
@@ -235,6 +236,36 @@ def _latest_label(chain: Mapping[str, Any], *, kind: str) -> Mapping[str, Any] |
     )
 
 
+def _latency_observability(
+    *,
+    first_detected_at: datetime,
+    break_at: datetime,
+    entry_at: datetime | None,
+    observed_at: datetime,
+) -> dict[str, Any]:
+    detection_to_break = max(0.0, (break_at - first_detected_at).total_seconds())
+    break_to_observed = max(0.0, (observed_at - break_at).total_seconds())
+    detection_to_observed = max(0.0, (observed_at - first_detected_at).total_seconds())
+    out: dict[str, Any] = {
+        "detection_to_break_seconds": round(detection_to_break, 3),
+        "break_to_observed_seconds": round(break_to_observed, 3),
+        "detection_to_observed_seconds": round(detection_to_observed, 3),
+    }
+    if entry_at is not None:
+        out.update(
+            {
+                "break_to_entry_open_seconds": round(
+                    max(0.0, (entry_at - break_at).total_seconds()), 3
+                ),
+                "entry_open_age_at_observation_seconds": round(
+                    max(0.0, (observed_at - entry_at).total_seconds()), 3
+                ),
+                "entry_open_at": _iso(entry_at),
+            }
+        )
+    return out
+
+
 def _candidate_geometry(
     *,
     closed_5m: pd.DataFrame,
@@ -256,6 +287,7 @@ def _candidate_geometry(
     detected_ts = pd.Timestamp(first_detected_at)
     observed_ts = pd.Timestamp(observed_at)
     stale_candidates = 0
+    stale_samples: list[dict[str, Any]] = []
     last_chain5: dict[str, Any] | None = None
 
     for row_position in range(len(closed_5m)):
@@ -329,18 +361,40 @@ def _candidate_geometry(
                 "status": "WAIT",
                 "reason": "BREAK_CONFIRMED_WAIT_NEXT_5M_OPEN",
                 "break_at": _iso(break_at),
+                "latency_observability": _latency_observability(
+                    first_detected_at=first_detected_at,
+                    break_at=break_at,
+                    entry_at=None,
+                    observed_at=observed_at,
+                ),
                 "zigzag_5m_at_break": chain5,
                 "zigzag_15m_at_break": chain15,
             }
 
         entry_row = next_rows.iloc[0]
         entry_at = entry_row["open_time"].to_pydatetime().astimezone(UTC)
-        entry_latency_seconds = max(
-            0.0,
-            (observed_at - entry_at).total_seconds(),
+        latency = _latency_observability(
+            first_detected_at=first_detected_at,
+            break_at=break_at,
+            entry_at=entry_at,
+            observed_at=observed_at,
+        )
+        entry_latency_seconds = float(
+            latency["entry_open_age_at_observation_seconds"]
         )
         if entry_latency_seconds > MAX_ENTRY_OPEN_LATENCY_SECONDS:
             stale_candidates += 1
+            stale_samples.append(
+                {
+                    "break_at": _iso(break_at),
+                    "entry_at": _iso(entry_at),
+                    "entry_price": float(entry_row["open"]),
+                    "entry_open_age_at_observation_seconds": round(
+                        entry_latency_seconds, 3
+                    ),
+                    "latency_observability": latency,
+                }
+            )
             continue
 
         return {
@@ -352,6 +406,7 @@ def _candidate_geometry(
             "entry_at": entry_at,
             "entry_price": float(entry_row["open"]),
             "entry_latency_seconds": round(entry_latency_seconds, 3),
+            "latency_observability": latency,
             "zigzag_5m": chain5,
             "zigzag_15m_at_break": chain15,
             "candidate_structure_cutoff_at": _iso(break_at),
@@ -365,6 +420,8 @@ def _candidate_geometry(
             "reason": "MISSED_ENTRY_OPEN_LATENCY",
             "stale_candidate_count": stale_candidates,
             "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
+            "first_stale_candidate": stale_samples[0] if stale_samples else None,
+            "last_stale_candidate": stale_samples[-1] if stale_samples else None,
             "zigzag_5m_at_observed": last_chain5,
         }
     return {
@@ -575,6 +632,7 @@ def build_candidate_snapshot_from_klines(
         "observed_at": _iso(observed),
         "causal_cutoff_rule": "STRUCTURE_REBUILT_ON_PREFIX_ENDING_AT_CANDIDATE_BREAK_AT",
         "entry_latency_seconds": geometry.get("entry_latency_seconds"),
+        "latency_observability": geometry.get("latency_observability"),
         "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
         "entry_price_source": "NEXT_5M_OPEN_AFTER_CONFIRMED_BREAK",
         "selection_uses_outcome": False,
@@ -631,6 +689,56 @@ def _episode_id(symbol: str, observation: Mapping[str, Any]) -> str:
         ]
     )
     return "EPI-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:18]
+
+
+def _schedule_candidates(
+    candidates: list[tuple[datetime, str, dict[str, Any], str]],
+    *,
+    episodes: Mapping[str, Any],
+    configured_budget: int,
+) -> tuple[list[tuple[datetime, str, dict[str, Any], str]], dict[str, Any]]:
+    """Select unresolved episodes fairly while keeping Binance load bounded.
+
+    Unseen episodes are first priority. Existing WATCH episodes are ordered by
+    their oldest last_observed_at, preventing newer detections from permanently
+    starving older episodes. A bounded burst raises the per-cycle budget to six
+    when the active set is small enough to scan every episode in the same cycle.
+    """
+
+    epoch = datetime.min.replace(tzinfo=UTC)
+
+    def key(row: tuple[datetime, str, dict[str, Any], str]) -> tuple[datetime, datetime, str]:
+        detected, symbol, _observation, episode = row
+        episode_state = episodes.get(episode) if isinstance(episodes, Mapping) else None
+        last_observed = (
+            _ts(episode_state.get("last_observed_at"))
+            if isinstance(episode_state, Mapping)
+            else None
+        )
+        return (last_observed or epoch, detected, symbol)
+
+    ordered = sorted(candidates, key=key)
+    configured = max(1, int(configured_budget))
+    effective = min(
+        len(ordered),
+        max(
+            configured,
+            min(len(ordered), FAIRNESS_BURST_MAX_SYMBOLS_PER_CYCLE),
+        ),
+    )
+    selected = ordered[:effective]
+    return selected, {
+        "active_watch_count": len(ordered),
+        "configured_budget": configured,
+        "effective_budget": effective,
+        "fairness_burst_max_symbols_per_cycle": FAIRNESS_BURST_MAX_SYMBOLS_PER_CYCLE,
+        "same_cycle_freshness_coverage": len(ordered) <= effective,
+        "max_kline_requests_this_cycle": (1 + 2 * effective) if effective else 0,
+        "max_kline_request_weight_this_cycle": (2 * (1 + 2 * effective))
+        if effective
+        else 0,
+        "selection_policy": "UNSEEN_THEN_LEAST_RECENTLY_OBSERVED",
+    }
 
 
 def observe_from_tracker(
@@ -701,12 +809,20 @@ def observe_from_tracker(
             continue
         candidates.append((detected, str(symbol).upper(), observation, episode))
 
-    candidates.sort(key=lambda row: row[0], reverse=True)
-    budget = max(
+    configured_budget = max(
         1,
-        int(os.environ.get("SPOT_V4_EARLY_SETUP_PROFILE_MAX_SYMBOLS_PER_CYCLE", DEFAULT_MAX_SYMBOLS_PER_CYCLE)),
+        int(
+            os.environ.get(
+                "SPOT_V4_EARLY_SETUP_PROFILE_MAX_SYMBOLS_PER_CYCLE",
+                DEFAULT_MAX_SYMBOLS_PER_CYCLE,
+            )
+        ),
     )
-    candidates = candidates[:budget]
+    candidates, scheduler = _schedule_candidates(
+        candidates,
+        episodes=state.get("episodes") or {},
+        configured_budget=configured_budget,
+    )
 
     btc_rows: list[Any] | None = None
     scanned = 0
@@ -783,6 +899,7 @@ def observe_from_tracker(
                 }
             )
 
+    state["schema_version"] = SCHEMA_VERSION
     state["last_cycle_at"] = _iso(clock)
     state["last_cycle_errors"] = errors[-20:]
     _atomic_json(state_path, state)
@@ -803,6 +920,7 @@ def observe_from_tracker(
         "new_registration_count": frozen,
         "registration_count": registration_count,
         "wait_reasons": waits,
+        "scheduler": scheduler,
         "error_count": len(errors),
         "errors": errors,
         "contract": {
@@ -816,6 +934,8 @@ def observe_from_tracker(
             "outcome_join": "FORBIDDEN_UNTIL_FEATURE_FREEZE_IS_CLOSED",
             "candidate_search_causality": "PREFIX_REPLAY_AT_EACH_BREAK_CANDLE",
             "max_entry_open_latency_seconds": MAX_ENTRY_OPEN_LATENCY_SECONDS,
+            "latency_observability": "DETECTION_BREAK_ENTRY_OPEN_OBSERVER_DECOMPOSITION",
+            "scheduler_fairness": "UNSEEN_THEN_LEAST_RECENTLY_OBSERVED_WITH_BOUNDED_BURST",
         },
     }
     _atomic_json(summary_path, summary)

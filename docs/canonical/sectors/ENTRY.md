@@ -169,6 +169,16 @@ detection move, planner-entry chase from source checkpoint, and planner-entry
 drift from source detection. These fields are observational only and do not
 change Entry authority or gating.
 
+## Early Setup V1.1.1 observability patch — 2026-09-20
+
+The existing `SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1` path now uses
+fair unresolved-episode scheduling and records detection→break→next-open→observer
+latency components. This prevents newest-first research starvation from being
+misclassified as an entry-timing failure.
+
+The patch is observability-only. It creates no Entry authority, no historical
+backfill, no universal retest rule and no production entry/invalidation change.
+
 ## SKL FAST_MOMENTUM repair diagnostic — 2026-09-20
 
 Track D's SKL execution-repair case was evaluated with a preregistered,

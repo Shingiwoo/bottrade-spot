@@ -1,3 +1,10 @@
+## 2026-09-20 — SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1 schema 1.1.1
+
+- Fixed newest-first starvation in the existing forward-only early-setup observer.
+- Added bounded six-symbol fairness burst while preserving the configured 3-symbol baseline.
+- Added causal latency decomposition for detection, break, next 5M open and observer materialization.
+- Retained research-only/outcome-free semantics; no historical backfill or trading-authority mutation.
+
 ## 2026-09-20 — SKL FAST_MOMENTUM entry/invalidation repair diagnostic V1
 
 - Preregistered Track D's single confirmed execution-repair case into a bounded retrospective counterfactual.

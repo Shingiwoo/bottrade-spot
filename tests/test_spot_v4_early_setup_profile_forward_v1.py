@@ -136,6 +136,9 @@ def test_candidate_uses_break_time_prefix_not_full_observed_chain(monkeypatch):
     assert out["low"]["label"] == "HL"
     assert out["entry_price"] == 105.1
     assert out["entry_latency_seconds"] == 30.0
+    assert out["latency_observability"]["entry_open_age_at_observation_seconds"] == 30.0
+    assert out["latency_observability"]["break_to_entry_open_seconds"] == 0.001
+    assert out["latency_observability"]["detection_to_break_seconds"] == 2399.999
     assert out["causal_prefix_bars_5m"] == 9
     assert max(seen_5m_lengths) == 9
     assert len(f5) not in seen_5m_lengths
@@ -183,6 +186,65 @@ def test_candidate_does_not_backdate_stale_next_open_entry(monkeypatch):
     assert out["reason"] == "MISSED_ENTRY_OPEN_LATENCY"
     assert out["stale_candidate_count"] == 1
     assert out["max_entry_open_latency_seconds"] == e.MAX_ENTRY_OPEN_LATENCY_SECONDS
+    assert out["first_stale_candidate"]["entry_open_age_at_observation_seconds"] == 600.0
+    assert out["first_stale_candidate"]["latency_observability"]["break_to_entry_open_seconds"] == 0.001
+
+
+def test_scheduler_scans_small_active_set_in_same_cycle_and_prevents_newest_first_starvation():
+    start = datetime(2026, 9, 20, 5, 0, tzinfo=UTC)
+    candidates = []
+    episodes = {}
+    for i, symbol in enumerate(["AXLUSDT", "HUMAUSDT", "SIGNUSDT", "HYPERUSDT"]):
+        detected = start + timedelta(minutes=i * 10)
+        episode = f"EPI-{i}"
+        candidates.append((detected, symbol, {}, episode))
+        episodes[episode] = {
+            "last_observed_at": (start + timedelta(minutes=30 + i * 5)).isoformat()
+        }
+
+    selected, scheduler = e._schedule_candidates(
+        candidates,
+        episodes=episodes,
+        configured_budget=3,
+    )
+
+    assert [row[1] for row in selected] == [
+        "AXLUSDT",
+        "HUMAUSDT",
+        "SIGNUSDT",
+        "HYPERUSDT",
+    ]
+    assert scheduler["active_watch_count"] == 4
+    assert scheduler["configured_budget"] == 3
+    assert scheduler["effective_budget"] == 4
+    assert scheduler["same_cycle_freshness_coverage"] is True
+    assert scheduler["max_kline_requests_this_cycle"] == 9
+    assert scheduler["max_kline_request_weight_this_cycle"] == 18
+
+
+def test_scheduler_is_fair_and_bounded_when_watch_set_exceeds_auto_burst():
+    start = datetime(2026, 9, 20, 5, 0, tzinfo=UTC)
+    candidates = []
+    episodes = {}
+    for i in range(8):
+        detected = start + timedelta(minutes=i)
+        episode = f"EPI-{i}"
+        candidates.append((detected, f"S{i}USDT", {}, episode))
+        episodes[episode] = {
+            "last_observed_at": (start + timedelta(minutes=i)).isoformat()
+        }
+
+    selected, scheduler = e._schedule_candidates(
+        candidates,
+        episodes=episodes,
+        configured_budget=3,
+    )
+
+    assert [row[3] for row in selected] == [f"EPI-{i}" for i in range(6)]
+    assert scheduler["effective_budget"] == 6
+    assert scheduler["same_cycle_freshness_coverage"] is False
+    assert scheduler["max_kline_requests_this_cycle"] == 13
+    assert scheduler["max_kline_request_weight_this_cycle"] == 26
 
 
 def test_frozen_snapshot_is_outcome_free_and_has_no_authority(monkeypatch):
