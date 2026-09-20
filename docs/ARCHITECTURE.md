@@ -152,3 +152,35 @@ existing floor-to-tick behavior.
 
 Signal identity remains source-owned and version-independent for dedup:
 `strategy_id | symbol | source_identity`.
+
+## Continuation character-profile V3 preregistration — 2026-09-20
+
+Profile identity for the current Continuation research must be computed from
+frozen point-in-time structure before outcome is joined.
+
+The first pre-registered causal axis is event order:
+
+```text
+15M setup BOS → later 5M internal BOS = HTF_SETUP_THEN_LTF_REACCEL
+5M internal BOS → later 15M setup BOS = LTF_LEADS_HTF_CONFIRMATION
+```
+
+Missing or incomplete provenance is not backfilled retrospectively. It is
+excluded from profile acceptance rather than inferred from later candles.
+
+## Continuation Character Profile V3 outcome — 2026-09-20
+
+Chronological scoring rejects BOS event ordering as a standalone profile
+classifier. `HTF_SETUP_THEN_LTF_REACCEL` was only modestly better than its
+same-window baseline and failed the frozen absolute-rate and uplift gates in
+both development and holdout.
+
+Architecture therefore remains:
+
+```text
+15M structure authority
+→ 5M execution refinement
+→ additional entry-location / acceptance geometry still required
+```
+
+No production profile classifier exists.

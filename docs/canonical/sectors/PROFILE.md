@@ -61,3 +61,35 @@ UNRESOLVED
 profile and independent validation exist.
 
 Current promoted `PROFILE_BLOCKER` count remains zero.
+
+## Continuation Character Profile V3 preregistration — 2026-09-20
+
+The current Continuation profile experiment freezes character identity from
+native V3.1 structure provenance before V3.2 outcomes are read.
+
+The acceptance-scoring profile is
+`HTF_SETUP_THEN_LTF_REACCEL`: a fresh 15M setup CHoCH→BOS followed later by a
+fresh 5M internal CHoCH→BOS.
+
+Only rows with complete native structure provenance, full-plan integrity and
+temporal-integrity PASS are eligible. Missing/incomplete provenance is not
+reconstructed retrospectively.
+
+Passing the historical gate may create only a P3 research candidate. It cannot
+create READY or a profile blocker.
+
+## Continuation Character Profile V3 result — 2026-09-20
+
+The pre-registered `HTF_SETUP_THEN_LTF_REACCEL` profile failed chronological
+development and holdout acceptance.
+
+```text
+development: 25.00% TP1_FIRST, +4.17pp vs baseline
+holdout:     26.92% TP1_FIRST, +7.69pp vs baseline
+
+required:
+>=65% TP1_FIRST and >=+10pp uplift in both windows
+```
+
+No current character is promoted to a profile classifier or blocker.
+The opened V3.2 cohort may not be reused for post-hoc threshold tuning.
