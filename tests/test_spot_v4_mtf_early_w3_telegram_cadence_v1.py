@@ -53,3 +53,37 @@ def test_default_cadence_covers_five_one_minute_cycles():
     assert mod.DEFAULT_INTERVAL_SECONDS == 60.0
     assert mod.DEFAULT_WORKERS == 6
     assert mod.DEFAULT_BATCH == 100
+
+
+def test_existing_minute_cadence_runs_early_setup_observer_fail_open(monkeypatch, tmp_path):
+    now = datetime(2026, 9, 20, 4, 15, tzinfo=UTC)
+    monkeypatch.setattr(
+        mod.EARLY_SETUP_PROFILE,
+        "observe_from_tracker",
+        lambda **kwargs: {
+            "model": "SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1",
+            "status": "PASS_FORWARD_FEATURE_FREEZE",
+            "registration_count": 3,
+            "new_registration_count": 1,
+            "scanned_this_cycle": 2,
+            "error_count": 0,
+            "wait_reasons": {"NO_CAUSAL_HH_HL_BREAK_CANDIDATE": 1},
+        },
+    )
+    out = mod._run_early_setup_profile(tmp_path, now)
+    assert out["status"] == "PASS_FORWARD_FEATURE_FREEZE"
+    assert out["registration_count"] == 3
+    assert out["new_registration_count"] == 1
+    assert out["error_count"] == 0
+
+
+def test_early_setup_failure_cannot_fail_mtf_cadence(monkeypatch, tmp_path):
+    now = datetime(2026, 9, 20, 4, 15, tzinfo=UTC)
+
+    def boom(**kwargs):
+        raise RuntimeError("TEST_FAILURE")
+
+    monkeypatch.setattr(mod.EARLY_SETUP_PROFILE, "observe_from_tracker", boom)
+    out = mod._run_early_setup_profile(tmp_path, now)
+    assert out["status"] == "FAILED_FAIL_OPEN"
+    assert "RuntimeError:TEST_FAILURE" in out["error"]
