@@ -184,3 +184,21 @@ Architecture therefore remains:
 ```
 
 No production profile classifier exists.
+
+## Strategy Matrix exact EPLR lifecycle authority — 2026-09-20
+
+Strategy Matrix detection movement and planner lifecycle are separate evidence
+domains.
+
+```text
+DETECTION:<detection_id>
+  movement outcome
+    !=
+EPLR-<plan identity>
+  frozen entry / invalidation / target lifecycle
+```
+
+The exact planner bridge must preserve `entry_plan_id`, `plan_sha256` and the
+frozen plan levels. Blocked/non-reviewable planners may produce diagnostic
+counterfactual path evidence but cannot become executable because of their
+later market outcome.

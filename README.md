@@ -1,3 +1,14 @@
+## 2026-09-20 — Strategy Matrix EPLR outcome bridge preregistered
+
+- Track C freezes exact `EPLR-*` planner identity before any market settlement.
+- 37/37 planner files and plan hashes match frozen V3.1; 37 unique EPLR identities.
+- Entry types: 19 CURRENT_PRICE / 8 PENDING_PULLBACK / 10 PENDING_RETEST.
+- Planner-admissible cohort is 10; 27 blocked/non-reviewable plans remain diagnostic-only.
+- Settlement is frozen to closed 5M, 24h evidence horizon, pre-fill invalidation, fill-bar exclusion and explicit same-bar ambiguity.
+- Detection movement and legacy `EPL-*` outcomes are not accepted as `EPLR-*` lifecycle outcomes.
+- No runtime/READY/Telegram/BE/LIVE mutation and no new shadow.
+- See `docs/SPOT_V4_STRATEGY_MATRIX_EPLR_PLAN_OUTCOME_BRIDGE_V1.md`.
+
 ## 2026-09-20 — Track B Continuation Character Profile V3 complete
 
 - Preregistration was frozen first at `fd61d180c9f2d725b7bb6dea3717571475d392bf`; V3.2 outcomes were opened only afterward.
