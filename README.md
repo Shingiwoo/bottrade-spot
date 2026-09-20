@@ -1,3 +1,24 @@
+## 2026-09-20 — Strategy Matrix exact EPLR outcome bridge complete
+
+- Pre-outcome contract was frozen first at `38a7b161954b22451e9a21182acc30238930e0a8`.
+- Exact `EPLR-*` settlement coverage is now 37/37 with zero market-fetch errors and no legacy `EPL-*` or detection-movement outcome substitution.
+- Frozen observation: 2026-09-20T04:56:18Z; 26 plans have complete 24h horizons and 11 remain younger than 24h.
+- Pre-registered planner-admissible cohort: 10 rows → 4 TP1_FIRST / 5 STOP_FIRST / 1 same-5M entry-invalidation ambiguity; 9 decisive, TP1-first 44.44%.
+- The other 27 remain diagnostic-only regardless of favorable path because they were blocked/non-reviewable at freeze time.
+- Track C closes the outcome-identity gap but authorizes no promotion, runtime change or new shadow.
+- See `docs/SPOT_V4_STRATEGY_MATRIX_EPLR_PLAN_OUTCOME_BRIDGE_V1.md`.
+
+## 2026-09-20 — Strategy Matrix EPLR outcome bridge preregistered
+
+- Track C freezes exact `EPLR-*` planner identity before any market settlement.
+- 37/37 planner files and plan hashes match frozen V3.1; 37 unique EPLR identities.
+- Entry types: 19 CURRENT_PRICE / 8 PENDING_PULLBACK / 10 PENDING_RETEST.
+- Planner-admissible cohort is 10; 27 blocked/non-reviewable plans remain diagnostic-only.
+- Settlement is frozen to closed 5M, 24h evidence horizon, pre-fill invalidation, fill-bar exclusion and explicit same-bar ambiguity.
+- Detection movement and legacy `EPL-*` outcomes are not accepted as `EPLR-*` lifecycle outcomes.
+- No runtime/READY/Telegram/BE/LIVE mutation and no new shadow.
+- See `docs/SPOT_V4_STRATEGY_MATRIX_EPLR_PLAN_OUTCOME_BRIDGE_V1.md`.
+
 ## 2026-09-20 — Track B Continuation Character Profile V3 complete
 
 - Preregistration was frozen first at `fd61d180c9f2d725b7bb6dea3717571475d392bf`; V3.2 outcomes were opened only afterward.

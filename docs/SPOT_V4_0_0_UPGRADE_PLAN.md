@@ -1,3 +1,33 @@
+## 2026-09-20 — Track C closed
+
+```text
+TRACK_C = COMPLETE_EXACT_EPLR_BRIDGE_PASS
+EPLR_COVERAGE = 37/37
+24H_COMPLETE = 26
+24H_OPEN = 11
+PLANNER_ADMISSIBLE = 10
+PLANNER_ADMISSIBLE_DECISIVE = 9
+PLANNER_ADMISSIBLE_TP1_RATE = 44.444444%
+PROMOTION = NO
+RUNTIME_MUTATION = NO
+NEW_SHADOW = NO
+```
+
+The 11 open horizons may mature later only under the already-frozen settlement
+contract. They are not a blocker to closing the namespace/identity bridge.
+## 2026-09-20 — Track C Strategy Matrix EPLR bridge
+
+```text
+TRACK_C_STATUS = PREREGISTERED_MARKET_OUTCOME_NOT_OPENED
+EPLR_ROWS = 37
+PLANNER_ADMISSIBLE = 10
+DIAGNOSTIC_ONLY = 27
+SETTLEMENT_INTERVAL = 5M
+EVIDENCE_HORIZON = 24H
+LEGACY_EPL_NAMESPACE_REUSE = NO
+RUNTIME_MUTATION = NO
+```
+
 ## 2026-09-20 — Track B closed
 
 ```text

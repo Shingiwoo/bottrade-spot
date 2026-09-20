@@ -101,3 +101,44 @@ than 90 seconds late. This prevents unavailable/backdated fills from entering
 the forward cohort.
 
 The capability remains research-only and does not change the V4 RC1 Entry owner.
+
+## Exact Strategy Matrix EPLR lifecycle — 2026-09-20
+
+A Strategy Matrix planner outcome belongs to the exact frozen `EPLR-*` plan,
+not to its parent detection's movement outcome.
+
+Before settlement the bridge freezes:
+
+```text
+entry plan id
+plan hash
+entry type / condition / zone
+structural invalidation
+target ladder
+planner admission state
+```
+
+Pending plans are invalidated unfilled when structural invalidation occurs
+before entry. A fill bar is excluded from TP/SL evidence, and unresolved
+same-bar ordering remains ambiguous.
+
+A favorable later market path may not convert an `EVIDENCE_MISSING` or
+non-reviewable planner into an admissible plan.
+
+## Exact EPLR bridge result — 2026-09-20
+
+The first exact Strategy Matrix planner settlement now covers all 37 frozen
+`EPLR-*` identities without using detection movement or legacy `EPL-*`
+outcomes.
+
+Only 10 were decision-time planner-admissible. Their frozen current result is:
+
+```text
+TP1_FIRST = 4
+STOP_FIRST = 5
+AMBIGUOUS_ENTRY_INVALIDATION_SAME_BAR = 1
+```
+
+This is research evidence, not canonical Entry promotion. The ambiguity remains
+unresolved because the frozen evaluator uses closed 5M evidence and does not
+invent intrabar ordering.
