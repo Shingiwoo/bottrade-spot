@@ -15,9 +15,9 @@ Internal provenance may remain in evidence storage even when Telegram uses a con
 
 ## Telegram Presentation V2 + Lifecycle V3 deployment candidate
 
-Status: **REVIEWED_DEPLOYMENT_PENDING**
+Status: **ACTIVE_DEPLOYED_V2_V3**
 
-This is the reviewed intended presentation contract. Running behavior remains governed by the deployed runtime receipt until controlled deployment closeout.
+Telegram Presentation V2 + Lifecycle V3 is active in the deployed paper runtime at deee836937b8229590930b1ca392e1996b4416a0. Natural post-cutover READY/TP evidence remains event-gated.
 
 V2 public topics:
 

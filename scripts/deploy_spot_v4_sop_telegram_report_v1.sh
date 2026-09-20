@@ -20,9 +20,11 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SHORT="${EXPECTED_SHA:0:12}"
 BACKUP="/mnt/spot/ext/backups/spot_v4_sop_tg_report_v1/${STAMP}-${SHORT}"
 RECEIPT="$EVIDENCE/deployments/${STAMP}-${SHORT}.receipt.txt"
+REPORT_STATE="$RUNTIME/research/spot_v4_signal_performance_report_v1"
 PY="$RUNTIME/.venv/bin/python"
 
 mkdir -p "$BACKUP/runtime" "$BACKUP/systemd" "$EVIDENCE/deployments"
+install -d -m 0775 "$REPORT_STATE"
 
 FILES=(
   "screener_v33/spot_v4/sop_analysis_packet_v1_2.py"

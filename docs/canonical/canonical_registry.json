@@ -123,11 +123,12 @@
     "telegram": {
       "version": "2.0.0",
       "contract_owner": "spot_v4_telegram_presentation_v2_public_episode_v3",
-      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
       "doc": "docs/canonical/sectors/TELEGRAM.md",
       "dependencies": [
         "ready_plan"
-      ]
+      ],
+      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "be_handoff": {
       "version": "1.0.0",
@@ -154,28 +155,32 @@
   "prepared_contracts": {
     "sop_analysis_packet_v1_2": {
       "version": "1.2.0",
-      "runtime_authority": "READ_ONLY_DEPLOY_PENDING",
-      "deployed": false,
+      "runtime_authority": "READ_ONLY_ACTIVE",
+      "deployed": true,
       "forward_verified": true,
-      "doc": "docs/releases/SOP_ANALYSIS_PACKET_V1_2.md"
+      "doc": "docs/releases/SOP_ANALYSIS_PACKET_V1_2.md",
+      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "telegram_presentation_v2": {
       "version": "2.0.0",
-      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2.md"
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2.md",
+      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "signal_performance_report_v1": {
       "version": "1.0.0",
-      "runtime_authority": "REPORTING_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md"
+      "runtime_authority": "REPORTING_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md",
+      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "telegram_signal_lifecycle_v3": {
       "version": "3.0.0",
-      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1.md"
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1.md",
+      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     }
   }
 }

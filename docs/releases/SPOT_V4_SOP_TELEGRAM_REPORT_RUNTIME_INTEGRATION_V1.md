@@ -1,6 +1,6 @@
 # Spot V4 SOP / Telegram / Report Runtime Integration V1
 
-Status: **REVIEWED DEPLOYMENT CANDIDATE / NOT YET DEPLOYED**
+Status: **DEPLOYED / RUNTIME VALIDATED / WAIT_NATURAL_PUBLIC_EPISODE**
 
 Date: 2026-09-20
 
@@ -207,3 +207,48 @@ CLOSED_EDIT_SAME_MESSAGE = YES
 
 Weekly/monthly cadence is deterministically tested before deploy and naturally
 verified only when the relevant calendar boundary occurs.
+
+## Deployment closeout
+
+~~~text
+DEPLOY_GIT_SHA = deee836937b8229590930b1ca392e1996b4416a0
+CUTOVER_AT     = 2026-09-20T09:39:53.991486Z
+RUNTIME_SOURCE_PARITY = PASS
+SPOT_TIMER_COUNT       = 12
+OLD_MAJOR_MOVER_TIMER  = inactive / disabled
+REPORT_TIMER           = active / enabled
+SOP_TIMER_COUNT        = 0
+~~~
+
+Natural reporting evidence:
+
+~~~text
+REPORT_DAILY_ACTION=SENT
+REPORT_MESSAGE_ID=16046
+PACKET_ERROR_COUNT=0
+MAJOR_MOVER_INTERNAL_STATUS=PASS
+MAJOR_MOVER_PUBLIC_TELEGRAM=NO
+SECOND_CYCLE_DUE_COUNT=0
+REPORT_IDEMPOTENCY=PASS
+~~~
+
+Telegram Lifecycle V3 runtime cycle:
+
+~~~text
+TELEGRAM_SIGNAL_LIFECYCLE_V3=YES
+PUBLIC_OWNER=FIRST_PUBLICATION
+ONE_PUBLIC_EPISODE_ONE_MESSAGE=YES
+TP_UPDATE_NEW_MESSAGE=0
+DUPLICATE_READY=0
+service result=SUCCESS
+~~~
+
+No post-cutover canonical decision existed at closeout. Natural READY or
+TP/CLOSED same-message evidence is therefore WAIT_NATURAL_EVENT rather than
+fabricated.
+
+The first report service attempt failed before Python start with systemd
+226/NAMESPACE because the persistent report state directory did not yet exist
+while referenced by ReadWritePaths. The directory was created, the service
+passed immediately, and the deploy script is hardened to create it before
+timer activation.

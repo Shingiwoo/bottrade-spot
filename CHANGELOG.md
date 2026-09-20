@@ -1,3 +1,13 @@
+## 2026-09-20 — SOP / Telegram / Report deployment closeout
+
+- Deployed exact Git SHA deee836937b8229590930b1ca392e1996b4416a0 with runtime source hash parity PASS.
+- Replaced the standalone public Major Mover timer with Signal Performance Report V1 while preserving total Spot timers at 12 and continuing Major Mover research internally with Telegram disabled.
+- Natural daily report dispatch PASS: message_id 16046, packet errors 0. Second cycle due_count 0 confirms idempotency.
+- Telegram Lifecycle V3 runtime cycle PASS with one-public-episode/one-message active, TP update new-message count 0 and duplicate READY count 0.
+- No post-cutover canonical decision existed at closeout, so natural READY/TP same-message evidence remains WAIT_NATURAL_EVENT rather than fabricated.
+- Hardened deployment to create the report state directory before systemd report timer activation.
+- No strategy, entry, target, READY, P3, BE or live-order semantics changed.
+
 ## 2026-09-20 — SOP V1.2 + Telegram Presentation V2 + Report V1 runtime integration candidate
 
 - Reconciles the pre-gate source package onto current main 10978861f2393e688d3ec8ebf1f6a27349fc3156.
