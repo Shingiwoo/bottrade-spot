@@ -1,0 +1,36 @@
+{
+  "model": "SIGNAL_PERFORMANCE_REPORT_V1_1_COVERAGE_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "final_status": "DEPLOYED_REFRESH_PASS",
+  "deploy_git_sha": "bd42cf0a707334ddd89ad7903a899119f307d36a",
+  "runtime_source_parity": true,
+  "dispatcher_source_parity": true,
+  "report_timer_active": true,
+  "report_timer_enabled": true,
+  "existing_message_refresh": {
+    "action": "EDIT_IN_PLACE",
+    "packet_error_count": 0,
+    "daily": {
+      "message_id": 16445,
+      "period_wib": "20 Sep 2026",
+      "signal_count": 29,
+      "first_signal_id": "MSP-e23c19f42dd97cf4eef55391",
+      "last_signal_id": "MSP-7796f03ecd5b61f57cd31d26"
+    },
+    "weekly": {
+      "message_id": 16446,
+      "period_wib": "14\u201320 Sep 2026",
+      "signal_count": 51,
+      "first_signal_id": "MSP-15ac508ac8e3f71bc11d09f7",
+      "last_signal_id": "MSP-7796f03ecd5b61f57cd31d26"
+    }
+  },
+  "temporary_helper_removed": true,
+  "report_math_change": false,
+  "cadence_change": false,
+  "strategy_change": false,
+  "ready_change": false,
+  "target_policy_change": false,
+  "be_change": false,
+  "live_order_change": false
+}

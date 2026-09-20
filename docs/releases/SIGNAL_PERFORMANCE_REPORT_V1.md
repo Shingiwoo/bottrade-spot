@@ -1,6 +1,6 @@
 # Signal Performance Report V1.1
 
-Status: **V1.1 PRESENTATION PATCH / DEPLOYMENT PENDING**
+Status: **V1.1 DEPLOYED / EXISTING DAILY-WEEKLY REFRESH PASS**
 
 ## Authority
 
@@ -136,3 +136,34 @@ Signal ID: - (tidak ada signal)
 
 This patch does not change report math, outcome accounting, cadence scheduling,
 strategy, READY, targets, BE, or live-order semantics.
+
+
+## V1.1 deployment closeout
+
+Deployment SHA:
+
+bd42cf0a707334ddd89ad7903a899119f307d36a
+
+Runtime source parity:
+
+PASS
+
+Existing reports were edited in place, not resent:
+
+- DAILY message_id 16445
+  - Periode: 20 Sep 2026 (WIB)
+  - first Signal ID: MSP-e23c19f42dd97cf4eef55391
+  - last Signal ID: MSP-7796f03ecd5b61f57cd31d26
+  - cohort size: 29
+
+- WEEKLY message_id 16446
+  - Periode: 14–20 Sep 2026 (WIB)
+  - first Signal ID: MSP-15ac508ac8e3f71bc11d09f7
+  - last Signal ID: MSP-7796f03ecd5b61f57cd31d26
+  - cohort size: 51
+
+The two Telegram messages were edited in place. No duplicate report message was
+created. The one-shot migration helper was removed after use; only the refresh
+receipt remains in runtime research evidence.
+
+Report math and trading semantics remain unchanged.
