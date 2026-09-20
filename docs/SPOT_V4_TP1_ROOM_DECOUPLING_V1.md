@@ -94,3 +94,18 @@ BE_CHANGE = NO
 The active wrapper SHA256 is `b68f1d1918a33ef05a496c34e945a03c562952f0138890287fba4f2915208572`.
 
 Full deployment audit, failed-attempt rollback evidence, runtime hashes and autonomous artifact hashes are recorded in `docs/SPOT_V4_TP1_ROOM_DECOUPLING_V1_DEPLOYMENT_20260915.md`.
+
+
+## 2026-09-20 — minimum TP1 tick-grid preservation
+
+The 4% TP1 semantics above now also apply through exchange price normalization.
+
+For a LONG minimum target, floor-to-tick can move a valid raw TP1 below its
+minimum. Macro Target Tick Ceiling V1 therefore uses:
+
+```text
+canonical minimum TP1 = ceil-to-tick
+later target ladder   = existing floor-to-tick
+```
+
+This changes neither resistance-room semantics nor the 4% minimum itself.

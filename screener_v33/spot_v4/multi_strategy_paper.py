@@ -10,7 +10,7 @@ symbol alone.
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal, InvalidOperation, ROUND_FLOOR, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
 import hashlib
 import json
 import math
@@ -35,7 +35,7 @@ STRATEGY_REGISTRY: dict[str, dict[str, str]] = {
     },
     "MACRO_SCALP_V1": {
         "status": "APPROVED_FOR_MULTI_STRATEGY_INTEGRATION",
-        "version": "1.2.0-paper",
+        "version": "1.2.1-paper",
     },
     "EARLY_ENTRY_V1": {"status": "SHADOW", "version": "1.0.0-shadow"},
     "DETECTION_LIMIT_RETRACE_V1": {
@@ -137,7 +137,15 @@ def normalize_price_to_tick(value: Any, tick_size: Any, *, role: str) -> float:
     if not price.is_finite() or price <= 0:
         raise ValueError("PRICE_NORMALIZATION_VALUE_INVALID")
     tick = _price_tick(tick_size)
-    rounding = ROUND_HALF_UP if str(role).upper() == "ENTRY" else ROUND_FLOOR
+    normalized_role = str(role).upper()
+    if normalized_role == "ENTRY":
+        rounding = ROUND_HALF_UP
+    elif normalized_role == "TARGET_MINIMUM":
+        # A LONG minimum target is a lower bound. Flooring can move the
+        # exchange-valid target below the already-approved TP1 edge.
+        rounding = ROUND_CEILING
+    else:
+        rounding = ROUND_FLOOR
     units = (price / tick).to_integral_value(rounding=rounding)
     normalized = units * tick
     if normalized <= 0:
@@ -1088,7 +1096,7 @@ def adapt_macro_scalp(
     raw_tp1 = float(tp1)
     normalized_entry = normalize_price_to_tick(raw_entry, price_tick_size, role="ENTRY")
     normalized_invalid = normalize_price_to_tick(raw_invalid, price_tick_size, role="STOP")
-    normalized_tp1 = normalize_price_to_tick(raw_tp1, price_tick_size, role="TARGET")
+    normalized_tp1 = normalize_price_to_tick(raw_tp1, price_tick_size, role="TARGET_MINIMUM")
     if not (0 < normalized_invalid < normalized_entry < normalized_tp1):
         raise ValueError("MACRO_TICK_NORMALIZED_GEOMETRY_INVALID")
 
@@ -1133,7 +1141,10 @@ def adapt_macro_scalp(
 
     return build_frozen_signal(
         strategy_id="MACRO_SCALP_V1",
-        strategy_version="1.2.0-paper",
+        strategy_version=str(
+            plan.get("strategy_version")
+            or STRATEGY_REGISTRY["MACRO_SCALP_V1"]["version"]
+        ),
         symbol=str(early_registration.get("symbol") or ""),
         source_identity_type="detection_id",
         source_identity=early_detection,
@@ -1158,7 +1169,13 @@ def adapt_macro_scalp(
             "smc_role": plan.get("smc_role"),
             "tp_leader_model": ladder.get("model"),
             "price_tick_size": normalized["price_tick_size"],
-            "price_normalization_policy": normalized["price_normalization_policy"],
+            "price_normalization_policy": (
+                "LONG_ENTRY_NEAREST_STOP_FLOOR_"
+                "TP1_MIN_CEIL_LATER_TARGET_FLOOR_V2"
+            ),
+            "canonical_tp1_normalization_policy": (
+                "LONG_MINIMUM_TARGET_CEIL_TO_TICK_V1"
+            ),
             "raw_entry_reference": raw_entry,
             "raw_invalid_below": raw_invalid,
             "raw_tp1": raw_tp1,

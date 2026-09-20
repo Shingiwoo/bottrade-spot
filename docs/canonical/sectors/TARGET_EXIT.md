@@ -57,3 +57,28 @@ coherent.
 Current evidence shows a large Macro Scalp target-geometry mismatch. This
 requires research reconciliation of the target owner; it does not authorize
 synthetic entry changes, stale-target reuse, or automatic strategy blocking.
+
+## Minimum-target tick normalization — 2026-09-20
+
+For a LONG plan, the canonical minimum TP1 is a lower-bound contract.
+
+After the raw target is constructed:
+
+```text
+raw_tp1_distance >= max(4%, 2R)
+```
+
+exchange-grid normalization must preserve that inequality.
+
+Therefore:
+
+```text
+canonical minimum TP1 -> ceil to Binance tickSize
+later target ladder   -> existing floor policy
+```
+
+Tick normalization must not silently convert a valid plan into
+`TP1_BELOW_CURRENT_RESEARCH_CONTRACT`.
+
+This rule does not alter entry, structural invalidation, risk cap or
+resistance-room semantics.

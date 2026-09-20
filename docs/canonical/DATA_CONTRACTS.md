@@ -311,3 +311,20 @@ pending EPLR plan TP1 hit
 
 Feature rows frozen before outcome inspection must not be recomputed after an
 outcome join.
+
+## Minimum target normalization contract — 2026-09-20
+
+When a canonical BS field represents a one-sided minimum price bound, its
+exchange normalization must preserve that bound.
+
+For LONG TP1:
+
+```text
+normalized_tp1 >= raw_minimum_tp1
+normalized_tp1 lies on tickSize grid
+```
+
+A generic floor-to-tick transformation is not valid for this field.
+
+Historical immutable plans retain the normalization policy under which they
+were created; they are not rewritten after a contract correction.
