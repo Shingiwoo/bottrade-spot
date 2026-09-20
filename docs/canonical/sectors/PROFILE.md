@@ -37,3 +37,27 @@ classifier created = NO
 The next legal operation is an immutable-identity outcome join into a separate
 derived dataset, followed by within-owner failure decomposition. The frozen
 features may not be recomputed after outcomes are inspected.
+
+## V3.2 decomposition boundary — 2026-09-20
+
+Historical outcomes may separate research classes only after the causal feature
+snapshot is frozen.
+
+Current V3.2 classes include:
+
+```text
+GOOD
+TARGET_GEOMETRY_DEFECT
+INVALIDATION_GEOMETRY_DEFECT
+ENTRY_GEOMETRY_DEFECT
+ALT_PROFILE
+MANAGEMENT_PROFILE
+PROFILE_BLOCKER
+UNRESOLVED
+```
+
+`TARGET_GEOMETRY_DEFECT` is a plan-contract defect, not a profile blocker.
+`ENTRY_GEOMETRY_DEFECT` remains candidate evidence until a point-in-time causal
+profile and independent validation exist.
+
+Current promoted `PROFILE_BLOCKER` count remains zero.

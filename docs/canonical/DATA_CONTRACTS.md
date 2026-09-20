@@ -287,3 +287,27 @@ execution/outcome evidence.
 
 Missing historical context must remain missing. A current market-context value
 must not be substituted for an unavailable exact historical join.
+
+## Outcome-join identity contract — 2026-09-20
+
+Research outcome joins must preserve the authority of the joined identity:
+
+```text
+signal_id    → signal lifecycle
+detection_id → detection movement
+entry_plan_id / plan_sha → plan lifecycle
+```
+
+A coarser identity may be attached as contextual evidence but may not be
+promoted to a more specific authority.
+
+Example:
+
+```text
+detection +4%
+!=
+pending EPLR plan TP1 hit
+```
+
+Feature rows frozen before outcome inspection must not be recomputed after an
+outcome join.

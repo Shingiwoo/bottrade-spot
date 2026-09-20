@@ -41,3 +41,19 @@ TP1_DISTANCE_PCT >= max(4%, 2 * structural_risk_pct)
 
 Failure of this research contract is decomposition evidence, not automatic
 strategy rejection.
+
+## V3.2 target-geometry decomposition — 2026-09-20
+
+A plan that fails the frozen research target contract is classified as target
+geometry defect before realized outcome is interpreted:
+
+```text
+TP1_DISTANCE_PCT >= max(4%, 2 * structural_risk_pct)
+```
+
+A later TP hit cannot retroactively make a decision-time target contract
+coherent.
+
+Current evidence shows a large Macro Scalp target-geometry mismatch. This
+requires research reconciliation of the target owner; it does not authorize
+synthetic entry changes, stale-target reuse, or automatic strategy blocking.

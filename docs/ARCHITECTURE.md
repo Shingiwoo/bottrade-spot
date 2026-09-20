@@ -113,3 +113,23 @@ create additional independent observations. `CONTINUATION_V4` uses
 
 Post-decision paper `fill_price` is execution evidence, not a point-in-time
 classifier feature.
+
+## Owner-aware outcome separation — 2026-09-20
+
+P2 V3.2 establishes that outcome authority follows the owner identity:
+
+```text
+MSP signal_id
+→ full-plan lifecycle outcome
+
+Strategy Matrix detection_id
+→ 24h movement outcome
+
+Strategy Matrix EPLR plan
+→ requires exact EPLR plan outcome
+→ detection movement alone is insufficient
+```
+
+Outcome data is joined only after the V3.1 causal feature snapshot is frozen.
+A downstream detection movement must not be reinterpreted as a planner fill or
+planner TP/SL result.
