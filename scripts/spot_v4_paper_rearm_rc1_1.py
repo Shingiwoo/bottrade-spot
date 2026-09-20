@@ -38,6 +38,7 @@ def _load(path: Path, name: str):
 
 BASE = _load(BASE_PATH, "spot_v4_paper_rearm_rc1_base_for_rc1_1")
 from screener_v33.spot_v4 import incremental_generation_shadow as INCREMENTAL_SHADOW  # noqa: E402
+from screener_v33.spot_v4 import early_setup_profile_forward_v1 as EARLY_SETUP_PROFILE  # noqa: E402
 from screener_v33.spot_v4 import live_hot_path as LIVE_HOT_PATH  # noqa: E402
 from screener_v33.spot_v4 import telegram_delivery_queue as DELIVERY_QUEUE  # noqa: E402
 from screener_v33.spot_v4 import telegram_initial_detection_v1 as INITIAL_DETECTION  # noqa: E402
@@ -146,8 +147,12 @@ def main() -> int:
         "SPOT_V4_RUNTIME_ROOT",
         str(DEFAULT_RUNTIME_ROOT),
     )
-    # Independent observability sidecar. Failure must never block the RC1.1
-    # paper owner or change the existing PEMANTAUAN AWAL delivery queue.
+    # Independent research observers. Failure must never block the RC1.1
+    # paper owner or change the existing PEMANTAUAN AWAL / READY paths.
+    try:
+        EARLY_SETUP_PROFILE.observe_from_tracker(runtime_root=_runtime_root())
+    except Exception:
+        pass
     try:
         INITIAL_DETECTION.deliver_from_tracker(runtime_root=_runtime_root())
     except Exception:
