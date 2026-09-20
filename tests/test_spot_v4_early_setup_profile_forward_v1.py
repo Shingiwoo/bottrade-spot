@@ -285,3 +285,10 @@ def test_forward_observer_bootstrap_does_not_backfill(tmp_path):
     assert result["historical_backfill"] is False
     assert result["registration_count"] == 0
     assert result["ready_mutation"] is False
+
+
+def test_atomic_json_research_artifact_is_world_readable(tmp_path):
+    path = tmp_path / "artifact.json"
+    e._atomic_json(path, {"ok": True})
+    assert path.is_file()
+    assert path.stat().st_mode & 0o777 == e.ARTIFACT_FILE_MODE
