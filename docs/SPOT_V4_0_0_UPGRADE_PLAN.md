@@ -1,3 +1,23 @@
+## 2026-09-20 — Macro target tick-floor repair
+
+```text
+V3_2_MACRO_TARGET_DEFECT       = 206/209
+ROOT_CAUSE_DECOMPOSED          = YES
+
+POLICY_1_0_LEGACY             = 43
+POLICY_2_0_TRANSITIONAL        = 3
+POLICY_2_1_TICK_FLOOR_DEFECT  = 160
+
+POLICY_2_1_RAW_PASS            = 163/163
+POLICY_2_1_MIN_CEIL_PASS       = 163/163
+ENTRY_UNCHANGED                = 163/163
+STOP_UNCHANGED                 = 163/163
+
+FUTURE_STRATEGY_VERSION        = 1.2.1-paper
+HISTORICAL_REWRITE             = NO
+DEPLOYMENT                     = PENDING_MERGED_MAIN
+```
+
 ## 2026-09-20 — P2 V3.2 outcome decomposition complete
 
 ```text

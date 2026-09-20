@@ -106,3 +106,30 @@ Golden regressions include:
 ## Promotion/deployment state
 
 This document does not claim forward performance improvement. Promotion remains `HOLD / NOT PROMOTED` until an exact merged Git SHA is deployed to the frozen PAPER runtime, runtime blob parity passes, and a subsequent autonomous cycle proves the V2 policy is loaded without new operational errors.
+
+
+## 2026-09-20 correction note — target semantics
+
+The original V2 document above records the policy as it was introduced. Later
+canonical TP1/room work superseded its old 2% target/room description.
+
+Current active Macro policy is:
+
+```text
+policy_id       = MACRO_SCALP_QUALIFICATION_INVALIDATION_V2
+policy_version  = 2.1.0
+strategy_version intended = 1.2.1-paper
+
+min TP1 edge    = 4.0%
+min RR          = 2.0
+max raw TP1 edge= 4.0%
+max risk        = 2.0%
+finite resistance distance = observational
+inside active resistance   = hard block
+```
+
+Macro Target Tick Ceiling V1 corrects the remaining exchange-grid issue:
+canonical minimum TP1 is ceil-normalized to `tickSize` so a valid raw 4%/2R
+plan is not floored below its minimum. Later targets retain floor normalization.
+
+Historical V2 signals are immutable and are not rewritten.

@@ -1,3 +1,30 @@
+## 2026-09-20 — Macro Target Tick Ceiling V1
+
+```text
+MODEL                         = SPOT_V4_MACRO_TARGET_GEOMETRY_RECONCILIATION_V1
+CURRENT_POLICY                = 2.1.0
+FUTURE_STRATEGY_VERSION       = 1.2.1-paper
+
+MACRO_FROZEN_ROWS             = 209
+LEGACY_POLICY_ROWS            = 46
+CURRENT_POLICY_ROWS           = 163
+RAW_CONTRACT_PASS             = 163/163
+TARGET_FLOOR_PASS             = 3/163
+TARGET_MIN_CEIL_PASS          = 163/163
+ENTRY_UNCHANGED               = 163/163
+STOP_UNCHANGED                = 163/163
+TARGET_DELTA                  = <=1_TICK
+
+V32_DEFECT_RECONCILIATION     = 43 + 3 + 160 = 206
+HISTORICAL_SIGNAL_REWRITE     = NO
+CONTINUATION_CHANGE           = NO
+ROOM_POLICY_CHANGE            = NO
+LIVE_ORDER_CHANGE             = NO
+BE_CHANGE                     = NO
+
+DATASET_SHA = 3f8c36ec7854f4e89d21d4394cd8bc1713ed5efa82b665aa7dcb1b042030426b
+```
+
 ## 2026-09-20 — P2 V3.2 Outcome Join + Failure Decomposition
 
 ```text

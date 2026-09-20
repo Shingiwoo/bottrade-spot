@@ -133,3 +133,22 @@ Strategy Matrix EPLR plan
 Outcome data is joined only after the V3.1 causal feature snapshot is frozen.
 A downstream detection movement must not be reinterpreted as a planner fill or
 planner TP/SL result.
+
+## Macro minimum-target tick normalization — 2026-09-20
+
+A price-normalization role must preserve the semantic direction of its
+constraint.
+
+For a LONG canonical minimum target:
+
+```text
+raw TP1 is a lower bound
+→ exchange tick normalization may not move TP1 below that bound
+→ use ceil-to-tick
+```
+
+This is distinct from later structural/research targets, which retain the
+existing floor-to-tick behavior.
+
+Signal identity remains source-owned and version-independent for dedup:
+`strategy_id | symbol | source_identity`.

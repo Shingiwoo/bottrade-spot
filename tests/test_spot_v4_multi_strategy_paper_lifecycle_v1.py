@@ -231,7 +231,7 @@ def macro_scalp_geometry(
     }
 
 
-def test_macro_scalp_policy_uses_dynamic_room_not_global_four_percent():
+def test_macro_scalp_policy_uses_four_percent_tp1_with_observational_room():
     plan = build_macro_scalp_execution_plan(
         macro_scalp_geometry(
             room_pct=2.5,
@@ -240,8 +240,7 @@ def test_macro_scalp_policy_uses_dynamic_room_not_global_four_percent():
         )
     )
 
-    # 2.5% room is below global Continuation 4%,
-    # but sufficient for Macro Scalp's own 2% TP1.
+    # TP1 minimum is 4%, while finite resistance distance is observational.
     assert (
         plan["state"]
         == "MACRO_SCALP_POLICY_READY"
@@ -249,25 +248,24 @@ def test_macro_scalp_policy_uses_dynamic_room_not_global_four_percent():
 
     assert (
         plan["required_tp1_edge_pct"]
-        == pytest.approx(2.0)
+        == pytest.approx(4.0)
     )
+    assert plan["room_distance_hard_gate"] is False
+    assert plan["room_pass"] is True
 
     assert (
         plan["room_available_pct"]
         == pytest.approx(2.5)
     )
 
-    assert (
-        plan["room_required_pct"]
-        == pytest.approx(2.0)
-    )
+    assert plan["room_required_pct"] is None
 
     assert plan["tp1"] == pytest.approx(
-        102.0
+        104.0
     )
 
     assert plan["rr_tp1"] == pytest.approx(
-        4.0
+        8.0
     )
 
     # SMC is deliberately not a hard gate.
@@ -289,7 +287,7 @@ def test_macro_scalp_policy_uses_dynamic_room_not_global_four_percent():
     )
 
 
-def test_macro_scalp_policy_blocks_room_below_dynamic_tp1():
+def test_macro_scalp_policy_does_not_block_finite_room_below_tp1():
     plan = build_macro_scalp_execution_plan(
         macro_scalp_geometry(
             room_pct=1.5,
@@ -299,12 +297,14 @@ def test_macro_scalp_policy_blocks_room_below_dynamic_tp1():
 
     assert (
         plan["state"]
-        == "MACRO_SCALP_POLICY_BLOCKED"
+        == "MACRO_SCALP_POLICY_READY"
     )
+    assert plan["nearest_resistance_before_tp1"] is True
+    assert plan["room_distance_hard_gate"] is False
 
     assert (
         "SCALP_ROOM_BELOW_REQUIRED_TP1"
-        in plan["failures"]
+        not in plan["failures"]
     )
 
     assert (
@@ -454,7 +454,7 @@ def test_continuation_four_percent_room_remains_unchanged():
 
     assert (
         policy["min_tp1_edge_pct"]
-        == 2.0
+        == 4.0
     )
 
     assert (

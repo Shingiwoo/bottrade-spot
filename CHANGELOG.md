@@ -1,3 +1,13 @@
+## 2026-09-20 — Macro Target Tick Ceiling V1
+
+- Root cause of V3.2 Macro target defects is fully decomposed: 43 policy-1.0 legacy rows + 3 policy-2.0 transitional rows + 160 policy-2.1 tick-floor rows = 206 defects.
+- All 163 current policy-2.1 raw plans satisfy `TP1 >= max(4%,2R)`; generic target floor normalization reduced 160 below the minimum after tick normalization.
+- Candidate `TARGET_MINIMUM -> ROUND_CEILING` restores 163/163 current-policy rows while preserving entry 163/163, stop 163/163, and changing TP1 by at most one tick.
+- Future Macro signals align to intended `1.2.1-paper`; historical 1.1/1.2 signals remain immutable.
+- Continuation, room, risk, anti-chase, BE and LIVE semantics are unchanged.
+- Pre-merge validation: 43/43 targeted and 113/113 broad regression PASS.
+- See `docs/SPOT_V4_MACRO_TARGET_TICK_CEILING_V1.md`.
+
 ## 2026-09-20 — P2 V3.2 Owner-Aware Outcome Join + Failure Decomposition
 
 - V3.1 feature matrix remains immutable; V3.2 joins outcomes only by exact identity.
