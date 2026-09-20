@@ -1,3 +1,31 @@
+## 2026-09-20 — Research manifest: Global Signal Inventory + Full-Plan Integrity Audit V1
+
+```text
+MODEL                            = SPOT_V4_GLOBAL_SIGNAL_INVENTORY_FULL_PLAN_AUDIT_V1
+AUTHORITY                        = RESEARCH_ONLY
+CANONICAL_MSP_SIGNALS            = 370
+CONTINUATION_V4                  = 161
+MACRO_SCALP_V1                   = 209
+MSP_FULL_PLAN_PASS               = 167
+MSP_FULL_PLAN_DEFECT             = 203
+
+STRATEGY_MATRIX_CELLS            = 14
+STRATEGY_MATRIX_BUY_ALL          = 791
+P3P4_ROUTES                      = 144
+P3P4_PLANNER_ARTIFACTS           = 37
+P3P4_PLANNER_FULL_PLAN_PASS      = 37/37
+P3P4_REVIEWABLE                  = 10
+P3P4_REVIEWABLE_FULL_PLAN_PASS   = 10/10
+FINAL_CONTRACT_V2                = 5
+FINAL_CONTRACT_FULL_PLAN_PASS    = 5/5
+
+CROSS_LAYER_DEDUP_REQUIRED       = YES
+MATRIX_HIT_RATE_IS_TRADE_WR      = NO
+PLAN_DEFECT_IS_GLOBAL_BLOCKER    = NO
+P3_IMPLEMENTATION_ALLOWED        = NO
+RUNTIME_MUTATION                 = NO
+```
+
 ## 2026-09-20 — P2 Target Geometry Correction V1
 
 ```text

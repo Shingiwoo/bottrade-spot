@@ -1,3 +1,18 @@
+## 2026-09-20 — P2 V3 global inventory baseline
+
+```text
+P2_V2_PROFILE                   = INVALIDATED
+P2_V3_SCOPE                     = ALL CURRENT BS SIGNAL / EVIDENCE OWNERS
+CANONICAL_MSP_FULL_PLAN_PASS    = 167/370
+CANONICAL_MSP_DEFECT_POOL       = 203
+STRATEGY_MATRIX_CELLS           = 14
+P3P4_PLAN_PASS                  = 37/37
+FINAL_MATRIX_CONTRACT_PASS      = 5/5
+
+NEXT                             = P2_V3_1_MULTI_STRATEGY_POINT_IN_TIME_DATASET_FREEZE
+P3_IMPLEMENTATION                = STOP
+```
+
 ## 2026-09-20 — P2 target geometry correction
 
 ```text

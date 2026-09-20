@@ -1,3 +1,15 @@
+## 2026-09-20 — Global Signal Inventory + Full-Plan Integrity Audit V1
+
+- P2 V3 scope is expanded from `CONTINUATION_V4` to all current BS signal/evidence owners.
+- Canonical MSP ledger: 370 signals = 161 `CONTINUATION_V4` + 209 `MACRO_SCALP_V1`.
+- Under the current same-plan entry/SL/TP contract, 167/370 are full-plan PASS and 203 are plan-integrity defect rows.
+- Strategy Matrix remains a separate namespace: 14 cells, 791 BUY_ALL registrations, 144 P3/P4 owner routes, 37 row-level planner artifacts, and 5 Final Signal Contract V2 PAPER READY contracts.
+- All 37 available P3/P4 planner artifacts and all 5 final Strategy Matrix contracts pass the current full-plan integrity audit.
+- Aggregate Strategy Matrix +4% rates remain movement evidence, not trade win rate.
+- Cross-layer counts must not be summed as independent opportunities.
+- Next gate: `P2 V3.1 MULTI-STRATEGY POINT-IN-TIME FULL-PLAN DATASET FREEZE`.
+- See `docs/SPOT_V4_GLOBAL_SIGNAL_INVENTORY_FULL_PLAN_AUDIT_V1.md`.
+
 ## 2026-09-20 — P2 Target Geometry Correction + Candidate Invalidation V1
 
 - Legal forward cohort: 28 decisive rows, 28/28 replay integrity PASS.
