@@ -1,3 +1,34 @@
+## 2026-09-20 — P2 Target Geometry Correction V1
+
+```text
+CHANGE_ID                    = P2_TARGET_GEOMETRY_CORRECTION_V1
+PLAN                         = Correct successor target/outcome scoring
+SECTOR_OWNER                 = Entry + Target/Exit research
+CHANGE_TYPE                  = PATCH research-integrity repair
+CANONICAL_BEHAVIOR_CHANGE    = NO
+DIRECTLY_AFFECTED            = replay scoring + P2 evidence
+INDIRECTLY_AFFECTED          = P2 promotion decision
+EXPLICITLY_UNCHANGED         = runtime strategy, READY, Telegram, BE, orders
+INPUT_CONTRACT_CHANGE        = NO
+OUTPUT_CONTRACT_CHANGE       = YES research scoring evidence
+RESEARCH_EVIDENCE            = development + frozen holdout + forward
+HOLDOUT                      = corrected 0/3 TP1
+FORWARD_VALIDATION           = corrected 2/5 TP1
+REPLACED_RULE                = baseline TP scoring of successor entry
+RETIRED_COMPONENTS           = none
+ROLLBACK_TARGET              = research-only; no runtime deploy
+DEPLOY_SHA                   = N/A
+RUNTIME_PARITY               = unchanged
+DOCUMENTATION_UPDATED        = YES
+
+SUCCESSOR_TP1                = max(4%,2R) FROM ACTUAL SUCCESSOR ENTRY
+CUMULATIVE_INDEPENDENT_N     = 8
+CUMULATIVE_TP1               = 2/8 = 25%
+CUMULATIVE_RETENTION         = 2/5 = 40%
+P2_PROFILE_CANDIDATE         = INVALIDATED
+P3_IMPLEMENTATION_ALLOWED    = NO
+```
+
 # BOTTRADE-SPOT Release Manifest
 
 This file records **release/operational state only**. It is not a trading-rule authority.

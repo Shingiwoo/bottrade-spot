@@ -271,3 +271,27 @@ cutoff no earlier than 2026-09-20T00:00:00Z.
 
 This is the first cohort for which the full-horizon / closed-candle contract is
 mandatory from preregistration onward.
+
+
+## Target-geometry integrity follow-up — 2026-09-20
+
+Closed-candle integrity is necessary but not sufficient. A successor/rearm entry is a new plan candidate and must carry target geometry anchored to that entry.
+
+```text
+new successor entry
+→ structural invalidation
+→ structural risk
+→ successor target ladder
+
+baseline TP from an older plan
+must not score
+a later successor entry
+```
+
+For the current Spot research contract:
+
+```text
+successor_tp1_distance_pct = max(4%, 2 * successor_structural_risk_pct)
+```
+
+Historical corrections should rescore frozen plan artifacts. If plan selection is rerun instead, the exact original observation cutoff and transitive dependencies must also be reproduced.

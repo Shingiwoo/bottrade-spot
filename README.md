@@ -1,3 +1,16 @@
+## 2026-09-20 — P2 Target Geometry Correction + Candidate Invalidation V1
+
+- Legal forward cohort: 28 decisive rows, 28/28 replay integrity PASS.
+- Candidate V4 had reused baseline TP1 to score later successor entries.
+- Corrected successor TP1 is anchored to actual successor entry as `max(4%, 2R)`; planner selection is unchanged.
+- Corrected development: 3/6 TP1, 50% positive-control retention.
+- Corrected holdout: 0/3 TP1, 0/2 controls retained.
+- Corrected forward: 2/5 TP1, 2/3 controls retained.
+- Cumulative independent: 2/8 TP1 = 25%; retention 2/5 = 40%.
+- P2 candidate is invalidated; P3 and production promotion are prohibited.
+- Six independent failures remain `UNRESOLVED`; no blocker/alternate/management profile is promoted.
+- See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
+
 # BOTTRADE-SPOT
 
 Binance Spot signal engine / producer (**BS**).

@@ -1,0 +1,57 @@
+{
+  "cumulative_independent": {
+    "controls": 5,
+    "retained": 2,
+    "retention_rate": 0.4,
+    "routed": 8,
+    "tp1": 2,
+    "tp1_rate": 0.25
+  },
+  "development": {
+    "archetype_count": 7,
+    "blocked": 1,
+    "controls": 2,
+    "retained": 1,
+    "retention_rate": 0.5,
+    "routed": 6,
+    "snapshot_sha256": "c06def03b6a148b3ff4dd0f6f697c7034f685938f5643c43cdd1bcc10d81f7ca",
+    "tp1": 3,
+    "tp1_rate": 0.5
+  },
+  "forward": {
+    "archetype_count": 5,
+    "blocked": 0,
+    "controls": 3,
+    "retained": 2,
+    "retention_rate": 0.666667,
+    "routed": 5,
+    "snapshot_sha256": "9030758683806b79f461adb1d1a61d35d4db2318f6d798cd76c4d082508c2571",
+    "tp1": 2,
+    "tp1_rate": 0.4
+  },
+  "gates": {
+    "minimum_independent_routed": 5,
+    "minimum_positive_control_retention_rate": 0.8,
+    "minimum_successor_tp1_rate": 0.8,
+    "retention_pass": false,
+    "sample_pass": true,
+    "tp1_rate_pass": false
+  },
+  "independent_holdout": {
+    "archetype_count": 3,
+    "blocked": 0,
+    "controls": 2,
+    "retained": 0,
+    "retention_rate": 0.0,
+    "routed": 3,
+    "snapshot_sha256": "b3f8190672bf6422412c307f88d4f76aa121f3ab4c33bae3ad245a6a2fdcf432",
+    "tp1": 0,
+    "tp1_rate": 0.0
+  },
+  "model": "SPOT_V4_P2_TARGET_GEOMETRY_CORRECTED_ACCEPTANCE_V1",
+  "p3_implementation_allowed": false,
+  "production_promotion_allowed": false,
+  "snapshot_sha256": "906a2408bc95bf9ac7527395865e7c791bece3f4c30f120532001bcf1551da02",
+  "target_contract": "TP1_DISTANCE=max(4%,2*successor_structural_risk_pct) FROM ACTUAL SUCCESSOR ENTRY",
+  "verdict": "P2_PROFILE_CANDIDATE_INVALIDATED_TARGET_GEOMETRY"
+}

@@ -1,6 +1,8 @@
+> **SUPERSEDED — 2026-09-20:** successor-target correction (`TP1=max(4%,2R)` from actual successor entry) invalidated this candidate. Corrected development is 3/6 TP1 with 50% positive-control retention. Corrected cumulative independent evidence is 2/8 TP1 with 40% retention. P3 is not authorized. See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
+
 # Spot V4 — P2 Profile Characterization V2
 
-Status: **P2 RESEARCH CANDIDATE AVAILABLE / P3 IMPLEMENTATION HOLD**
+Status: **SUPERSEDED / P2 PROFILE CANDIDATE INVALIDATED**
 
 Date: 2026-09-18
 

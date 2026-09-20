@@ -1,3 +1,18 @@
+## 2026-09-20 — P2 target geometry correction
+
+```text
+P2.1_REPLAY_INTEGRITY       = PASS
+P2.2_FORWARD_COHORT         = EVALUATED
+OLD_TARGET_SCORING          = INVALID
+TARGET_GEOMETRY_CORRECTION  = PASS
+
+P2_PROFILE_CANDIDATE        = INVALIDATED
+P3_IMPLEMENTATION           = STOP
+NEXT                        = P2_PROFILE_DISCOVERY_V3_FULL_PLAN
+```
+
+The former 3/3 historical holdout result is superseded and must not authorize P3.
+
 ## 2026-09-18 — P2.2 Independent Evidence Expansion
 
 ```text

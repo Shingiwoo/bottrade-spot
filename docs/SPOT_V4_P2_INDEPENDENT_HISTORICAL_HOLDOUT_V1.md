@@ -1,6 +1,8 @@
+> **CORRECTED — 2026-09-20:** the earlier 3/3 result reused baseline TP1 to score later successor entries. With successor TP1 anchored to actual entry as `max(4%,2R)`, all three frozen profile rows are STOP_FIRST: 0/3 TP1 and 0/2 positive controls retained. Historical data below is retained as evidence of the old scoring defect. See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
+
 # Spot V4 — P2 Independent Historical Holdout V1
 
-Status: **HOLD_SAMPLE / P3 IMPLEMENTATION NOT AUTHORIZED**
+Status: **SUPERSEDED / CORRECTED HOLDOUT FAIL / P3 NOT AUTHORIZED**
 
 Date: 2026-09-18
 

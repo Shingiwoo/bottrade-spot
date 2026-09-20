@@ -1,6 +1,8 @@
+> **EVALUATED — 2026-09-20:** cohort finalized legally at `2026-09-20T00:53:37Z` with 28 decisive rows. Corrected frozen profile result is 2/5 TP1 and 2/3 positive controls retained. P2 forward validation fails. See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
+
 # Spot V4 — P2.2 Independent Forward Cohort Preregistration V1
 
-Status: **PREREGISTERED_WAIT_HORIZON / OUTCOME NOT OPENED**
+Status: **EVALUATED / P2 FORWARD VALIDATION FAIL**
 
 Date: 2026-09-18
 
