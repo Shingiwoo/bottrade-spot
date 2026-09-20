@@ -74,3 +74,25 @@ EXACT DEPLOYED GIT SHA
 ```
 
 For intended behavior before deployment, the reviewed canonical contract in Git is authoritative. For what is actually running, deployed evidence wins.
+
+
+## Research registration — SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1 — 2026-09-20
+
+A new forward-only feature-freeze observer may be deployed without changing
+canonical trading semantics.
+
+```text
+CHANGE_ID=SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1
+CHANGE_TYPE=MINOR_RESEARCH_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+READY_MUTATION=NO
+STRATEGY_MUTATION=NO
+PROFILE_AUTHORITY_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+```
+
+Its registrations must be outcome-free at freeze time and may advance only
+through the normal research → holdout → forward-validation promotion lifecycle.
