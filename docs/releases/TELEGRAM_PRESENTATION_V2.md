@@ -1,10 +1,10 @@
 # Telegram Presentation V2
 
-Status: **IMPLEMENTED / VALIDATED / NOT DEPLOYED**
+Status: **IMPLEMENTED / VALIDATED / RUNTIME WIRING READY / DEPLOYMENT CANDIDATE**
 
 ## Scope
 
-Presentation-only source candidate. It has no Telegram API/network send path and is not wired into active runtime.
+The formatter remains pure. Runtime wiring is provided by Git-owned Telegram Lifecycle V3 / Public Episode V3 and is pending controlled deployment.
 
 Canonical V2 public topics:
 
@@ -105,7 +105,9 @@ Regression includes single-message READY -> TP -> INVALID flow, same-day and cro
 
 ```text
 SOURCE_VALIDATED = YES
-NETWORK_SEND_PATH = NONE
+RUNTIME_WIRING_VALIDATED = YES
+NETWORK_SEND_PATH = TELEGRAM_LIFECYCLE_V3_ONLY
 DEPLOYED = NO
-TELEGRAM_SEND = NO
+BOOTSTRAP_NO_BACKFILL = YES
+TP_UPDATE_NEW_MESSAGE = FORBIDDEN
 ```

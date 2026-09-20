@@ -45,7 +45,8 @@ def test_deploy_is_exact_sha_keeps_cutover_and_does_not_mutate_strategy_provenan
     assert 'HEAD="$(git -C "$ROOT" rev-parse HEAD)"' in text
     assert "EXACT_SHA_MISMATCH" in text
     assert CUTOVER in text
-    assert STABLE_FEED in text
+    assert 'CONTRACTS="$BASE/contracts"' in text
+    assert "spot_v4_research_signal_feed_v2.json" in text
     assert "SAHARA_EXACTLY_ONCE" in text
     assert "systemctl enable --now spot-v4-research-feed-v2.timer" in text
     assert "SOURCE_GIT_SHA" not in text

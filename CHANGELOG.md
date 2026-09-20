@@ -1,3 +1,15 @@
+## 2026-09-20 — SOP V1.2 + Telegram Presentation V2 + Report V1 runtime integration candidate
+
+- Reconciles the pre-gate source package onto current main 10978861f2393e688d3ec8ebf1f6a27349fc3156.
+- Adds Git-owned Telegram Lifecycle/Public Episode V3 runtime wiring: READY creates/adopts one public entry message; TP/RUNNER/CLOSED/INVALID edit that same message; creation of a second lifecycle update message is forbidden.
+- Adds bootstrap no-backfill for pre-cutover public episodes and prevents secondary strategy aliases from rewriting the public owner message.
+- Adds one Daily/Weekly/Monthly Signal Performance Report dispatcher with explicit TP outcome / SL-before-TP1 / closed-after-TP accounting.
+- Controlled deployment retires the public Major Mover timer but keeps Major Mover internal research running with Telegram disabled; expected Spot timer inventory stays 12 -> 12.
+- Latest historical validation is 41/41 packets with zero errors, 36 causal joins, 5 legacy fail-closed, and 41/41 V2 renders.
+- Validation on current main: targeted 33/33 PASS; full repository 1621/1621 PASS.
+- No strategy, entry, target, READY, P3, BE or live-order semantics change.
+- See docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1.md.
+
 ## 2026-09-20 — SPOT_V4_EARLY_SETUP_PROFILE_FORWARD_V1_1 schema 1.1.1
 
 - Natural runtime closeout PASS at 08:15:15Z: 5 active WATCH episodes, effective fairness budget 5, AXL starvation witness re-observed, runtime hash parity PASS, no service restart or promotion.

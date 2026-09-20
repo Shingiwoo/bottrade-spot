@@ -39,48 +39,38 @@ def test_generic_runtime_code_change_requires_changelog():
     assert decision.required_docs == ("CHANGELOG.md",)
 
 
-def test_v4_strategy_change_requires_current_architecture_docs():
+def test_v4_strategy_change_requires_changelog_and_canonical_governance_handles_authority():
     mod = _load()
     decision = mod.required_docs(["screener_v33/spot_v4/generation_rearm_v2.py"])
-    required = set(decision.required_docs)
-    assert {
-        "CHANGELOG.md",
-        "README.md",
-        "RELEASE_MANIFEST.md",
-        "docs/ARCHITECTURE.md",
-        "docs/SPOT_V4_0_0_UPGRADE_PLAN.md",
-    }.issubset(required)
+    assert decision.material is True
+    assert decision.required_docs == ("CHANGELOG.md",)
+    assert "MATERIAL_REPOSITORY_CHANGE" in decision.reasons
 
 
-def test_telegram_change_requires_presentation_contract():
+def test_telegram_change_requires_canonical_telegram_sector_doc():
     mod = _load()
     decision = mod.required_docs(["screener_v33/spot_v4/telegram_presentation.py"])
-    required = set(decision.required_docs)
-    assert "CHANGELOG.md" in required
-    assert "README.md" in required
-    assert "RELEASE_MANIFEST.md" in required
-    assert "docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md" in required
+    assert set(decision.required_docs) == {
+        "CHANGELOG.md",
+        "docs/canonical/sectors/TELEGRAM.md",
+    }
+    assert "TELEGRAM_OR_PRESENTATION_CHANGE" in decision.reasons
 
 
-def test_cutover_script_requires_cutover_documentation():
+def test_cutover_script_requires_release_manifest():
     mod = _load()
     decision = mod.required_docs(["scripts/manage_spot_v4_rc2_cutover.sh"])
-    required = set(decision.required_docs)
-    assert "CHANGELOG.md" in required
-    assert "README.md" in required
-    assert "RELEASE_MANIFEST.md" in required
-    assert "docs/SPOT_V4_RC1_VERSIONED_PAPER_CUTOVER.md" in required
+    assert set(decision.required_docs) == {
+        "CHANGELOG.md",
+        "RELEASE_MANIFEST.md",
+    }
+    assert "RUNTIME_OR_DEPLOYMENT_CHANGE" in decision.reasons
 
 
-def test_storage_script_requires_storage_policy():
+def test_storage_script_requires_changelog_under_v2_sync_policy():
     mod = _load()
     decision = mod.required_docs(["scripts/check_spot_home_hygiene_v1.sh"])
-    required = set(decision.required_docs)
-    assert "CHANGELOG.md" in required
-    assert "README.md" in required
-    assert "RELEASE_MANIFEST.md" in required
-    assert "docs/SPOT_STORAGE_LAYOUT_V1.md" in required
-
+    assert decision.required_docs == ("CHANGELOG.md",)
 
 def test_pull_request_workflow_runs_fail_closed_checker():
     workflow = (ROOT / ".github" / "workflows" / "documentation-sync.yml").read_text(encoding="utf-8")

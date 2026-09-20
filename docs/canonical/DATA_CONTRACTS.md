@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.3.0**
+Version: **1.4.0**
 
 ## Identity
 
@@ -188,9 +188,9 @@ An MSP Decision Packet may consume market context only from its immutable decisi
 Market-context capture is telemetry only. A capture failure must not mutate strategy, entry, qualification, READY, targets, Telegram delivery or execution.
 
 
-## Prepared analysis/reporting contracts — not active
+## Analysis/reporting contracts — reviewed deployment candidate
 
-Status: **SOURCE_VALIDATED_NOT_DEPLOYED**
+Status: **REVIEWED_DEPLOYMENT_PENDING**
 
 ### SOP_ANALYSIS_PACKET_V1_2
 
@@ -237,7 +237,21 @@ EXECUTION_EFFECT = NONE
 
 Its one-signal-one-contribution metric uses the highest target reached, or invalidation loss before TP1. It is **NET SIGNAL PERFORMANCE**, not realized paper PnL.
 
-These prepared contracts are not runtime authority until merge/deployment closeout explicitly promotes them.
+Closed outcome buckets are explicit and mutually reconciling:
+
+~~~text
+TP outcome
+SL before TP1
+Closed after TP
+Other closed
+~~~
+
+invalid_loss_pct counts only SL before TP1. A signal that reached one or more
+targets and later invalidated contributes only its highest reached target.
+
+These contracts become running presentation/reporting behavior only after
+exact-SHA deployment closeout. They never acquire READY, strategy, target,
+exit, or execution authority.
 
 
 ## Evidence namespaces and cross-layer identity — 2026-09-20

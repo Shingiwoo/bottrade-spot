@@ -1,6 +1,6 @@
 # SOP Analysis Packet V1.2
 
-Status: **IMPLEMENTED / VALIDATED / MERGED SOURCE / NOT DEPLOYED**
+Status: **IMPLEMENTED / VALIDATED / MERGED SOURCE / DEPLOYMENT CANDIDATE**
 
 ## Purpose
 
@@ -76,16 +76,16 @@ Source regression:
 24 / 24 PASS
 ```
 
-Read-only historical validation over 28 immutable MSP decision snapshots:
+Latest read-only historical validation over 41 immutable MSP decision snapshots:
 
 ```text
-packet pairs                       = 28
+packet pairs                       = 41
 errors                             = 0
-AVAILABLE_CAUSAL_SOURCE_JOIN       = 23
+AVAILABLE_CAUSAL_SOURCE_JOIN       = 36
 NOT_AVAILABLE_EXACT_CAUSAL_JOIN    = 5
 target price/return/kind/source    = PASS
 update cannot feed decision        = PASS
-packet-to-Telegram render          = 28 / 28
+packet-to-Telegram render          = 41 / 41
 ```
 
 No P2 outcome was read and no runtime source was changed.
@@ -98,10 +98,10 @@ REGRESSION = PASS
 HISTORICAL_REGRESSION = PASS
 DEPLOYED = NO
 SOURCE_NATURAL_CONTINUATION_COMPATIBILITY = PASS_N1
-A5_3 = WAIT_SAMPLE
+A5_3 = PASS_NATURAL_FORWARD_EVIDENCE_N1
 ```
 
-Deployment is intentionally deferred until the P2 evaluation transaction is closed.
+P2 is closed FAIL. The analysis/presentation/reporting deployment candidate is therefore unblocked while P3 trading promotion remains prohibited.
 
 
 ## Source merge

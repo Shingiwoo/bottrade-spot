@@ -8,7 +8,7 @@ This document is part of the release contract. Telegram presentation changes req
 
 ```text
 presentation_contract = INDONESIAN_SIMPLE_V5_MONITORING_CONTEXT_WITH_STRICT_FIREWALL_V5_R1
-presentation_version  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5
+presentation_version  = SPOT_V4_TELEGRAM_MONITORING_CONTEXT_V5_3
 base_presentation      = HM_TELEGRAM_INDONESIAN_SIMPLE_V4
 strict_firewall        = HM_TELEGRAM_STRICT_SIMPLE_V5_R1
 runtime_patch          = SPOT_V4_RC1_TELEGRAM_MONITORING_CONTEXT_V5
@@ -181,7 +181,7 @@ The V5 presentation version is part of material identity so an existing eligible
 
 ## User-facing firewall
 
-Pre-READY messages must not leak internal diagnostics such as:
+User-facing messages must not contain internal diagnostics. Pre-READY messages must not leak internal diagnostics such as:
 
 ```text
 V4 RC1 PEMANTAUAN
@@ -340,3 +340,36 @@ Before `SIAP ENTRY`, TP update, or INVALID edit transport, the Multi-Strategy Te
 ## 2026-09-17 crypto-only catalog maintenance
 
 Binance added bStocks `GPROB` and `RDDTB` to Spot on 2026-09-16. The canonical exact-membership deny-set now contains 77 bStocks assets. Telegram presentation semantics are unchanged: excluded assets must be filtered before presentation/transport; this catalog refresh does not alter message templates, lifecycle states, delivery cadence, or READY ownership.
+
+
+## 2026-09-20 — Telegram Presentation V2 / Lifecycle V3 deployment candidate
+
+READY lifecycle presentation is promoted to a one-public-episode/one-message
+contract without changing READY ownership or trade geometry.
+
+~~~text
+PUBLIC_EPISODE = FIRST_PUBLICATION_WINS
+READY          = send/adopt entry_message_id once
+TP1..TP10      = edit same entry_message_id
+RUNNER         = edit same entry_message_id
+CLOSED/INVALID = edit same entry_message_id
+new update_message_id = forbidden
+~~~
+
+Pre-cutover episodes are not rewritten at activation. They can migrate only on
+a material target/terminal event whose event timestamp is at-or-after cutover.
+
+Public message headings normalize to:
+
+~~~text
+👀 DETEKSI
+🟠 PEMANTAUAN
+🔥 SIAP ENTRY
+📊 LAPORAN
+⚙️ SISTEM
+~~~
+
+MAJOR_MOVER_CANDIDATE remains internal research/classification evidence; its
+standalone public route is retired by controlled deployment.
+
+All SOP packet timestamps remain UTC. Telegram event timestamps render in WIB.
