@@ -117,11 +117,15 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert len(post.calls) == 1
     assert post.calls[0]["url"].endswith("/sendMessage")
     assert ready["public_signal_id"] == "BS#400001"
-    assert ready["copy_keyboard"] is True
-    markup = post.calls[0]["json"]["reply_markup"]
-    assert markup["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
-    assert markup["inline_keyboard"][1][0]["copy_text"]["text"] == "1"
-    assert markup["inline_keyboard"][1][1]["copy_text"]["text"] == "0.95"
+    assert ready["copy_keyboard"] is False
+    assert ready["presentation_style"] == "BF_HTML_CODE_V1"
+    payload = post.calls[0]["json"]
+    assert payload["parse_mode"] == "HTML"
+    assert "reply_markup" not in payload
+    assert "🔥 <b>SIAP ENTRY BS#400001</b>" in payload["text"]
+    assert "Entry: <code>1</code>" in payload["text"]
+    assert "SL: <code>0.95</code>" in payload["text"]
+    assert "TP1: <code>1.04</code>" in payload["text"]
 
     tp = dispatch_signal_lifecycle_v3(
         signal=signal(state="TP1_HIT", highest=1),
@@ -140,7 +144,9 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert len(post.calls) == 2
     assert post.calls[-1]["url"].endswith("/editMessageText")
     assert post.calls[-1]["json"]["message_id"] == 101
-    assert post.calls[-1]["json"]["reply_markup"]["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
+    assert post.calls[-1]["json"]["parse_mode"] == "HTML"
+    assert "reply_markup" not in post.calls[-1]["json"]
+    assert "TP1: <code>1.04</code> (+4.00%) ✅" in post.calls[-1]["json"]["text"]
 
     terminal = dispatch_signal_lifecycle_v3(
         signal=signal(
@@ -198,7 +204,9 @@ def test_adopted_canonical_entry_is_migrated_in_place(tmp_path):
     assert len(post.calls) == 1
     assert post.calls[0]["url"].endswith("/editMessageText")
     assert result["public_signal_id"] == "BS#400001"
-    assert post.calls[0]["json"]["reply_markup"]["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
+    assert post.calls[0]["json"]["parse_mode"] == "HTML"
+    assert "reply_markup" not in post.calls[0]["json"]
+    assert "🔥 <b>SIAP ENTRY BS#400001</b>" in post.calls[0]["json"]["text"]
     migrated = store.get("MSP-X")
     assert migrated["public_signal_id"] == "BS#400001"
     assert migrated["legacy_public_signal_id"] == "PUBLIC-X"
