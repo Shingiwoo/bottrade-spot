@@ -14,6 +14,7 @@ No network or Telegram API call exists in this module.
 """
 
 import html
+import re
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping
@@ -55,17 +56,11 @@ def _decimal_places(value: Any) -> int | None:
     try:
         number = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError):
-        text = str(value).strip()
-        token = ""
-        started = False
-        for char in text:
-            if char.isdigit() or (char in ".-" and not started):
-                token += char
-                started = True
-            elif started:
-                break
+        match = re.search(r"-?\d+(?:\.\d+)?", str(value))
+        if match is None:
+            return None
         try:
-            number = Decimal(token)
+            number = Decimal(match.group(0))
         except (InvalidOperation, TypeError, ValueError):
             return None
     if not number.is_finite():
