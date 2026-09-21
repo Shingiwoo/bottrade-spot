@@ -392,6 +392,7 @@ def _send(
     *, token: str, chat_id: str, thread_id: int | None, text: str,
     post: Callable[..., Any],
     reply_markup: Mapping[str, Any] | None = None,
+    parse_mode: str | None = None,
 ) -> int:
     payload: dict[str, Any] = {
         "chat_id": str(chat_id),
@@ -402,6 +403,8 @@ def _send(
         payload["message_thread_id"] = int(thread_id)
     if isinstance(reply_markup, Mapping):
         payload["reply_markup"] = dict(reply_markup)
+    if parse_mode:
+        payload["parse_mode"] = str(parse_mode)
     response = post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json=payload,
@@ -421,6 +424,7 @@ def _edit(
     *, token: str, chat_id: str, message_id: int, text: str,
     post: Callable[..., Any],
     reply_markup: Mapping[str, Any] | None = None,
+    parse_mode: str | None = None,
 ) -> dict[str, Any]:
     payload = {
         "chat_id": str(chat_id),
@@ -430,6 +434,8 @@ def _edit(
     }
     if isinstance(reply_markup, Mapping):
         payload["reply_markup"] = dict(reply_markup)
+    if parse_mode:
+        payload["parse_mode"] = str(parse_mode)
     response = post(
         f"https://api.telegram.org/bot{token}/editMessageText",
         json=payload,
