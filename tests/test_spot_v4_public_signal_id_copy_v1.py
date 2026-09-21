@@ -3,10 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from screener_v33.spot_v4.telegram_presentation_v2 import (
-    build_copy_keyboard,
-    render_ready_lifecycle,
-)
+from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle
 from screener_v33.spot_v4.telegram_public_episode_v1 import bind_alias
 from screener_v33.spot_v4.telegram_public_signal_id_v1 import (
     PublicSignalIdStore,
@@ -63,25 +60,16 @@ def test_public_signal_id_bootstrap_is_stable_monotonic_and_resolvable(tmp_path)
     assert len({row["public_signal_id"] for row in state["assignments"].values()}) == 3
 
 
-def test_copy_keyboard_copies_public_id_symbol_and_trade_values():
-    keyboard = build_copy_keyboard(decision(), public_signal_id="BS#400154")
-    rows = keyboard["inline_keyboard"]
-    flattened = [button for row in rows for button in row]
-
-    copied = {button["text"]: button["copy_text"]["text"] for button in flattened}
-    assert copied["📋 BS#400154"] == "BS#400154"
-    assert copied["📋 TESTUSDT"] == "TESTUSDT"
-    assert copied["📋 Entry 1.2345"] == "1.2345"
-    assert copied["📋 SL 1.2"] == "1.2"
-    assert copied["📋 TP1 1.28"] == "1.28"
-    assert copied["📋 TP2 1.35"] == "1.35"
-    assert copied["📋 TP3 1.42"] == "1.42"
-    assert all(1 <= len(value) <= 256 for value in copied.values())
-
+def test_public_id_remains_visible_while_trade_values_use_bf_html_code():
     text = render_ready_lifecycle(decision(), public_signal_id="BS#400154")
-    assert text.startswith("🔥 SIAP ENTRY BS#400154")
+    assert text.startswith("🔥 <b>SIAP ENTRY BS#400154</b>")
     assert "MSP-X" not in text
-
+    assert "Symbol: <b>$TEST/USDT</b>" in text
+    assert "Entry: <code>1.2345</code>" in text
+    assert "SL: <code>1.2</code>" in text
+    assert "TP1: <code>1.28</code>" in text
+    assert "TP2: <code>1.35</code>" in text
+    assert "TP3: <code>1.42</code>" in text
 
 def test_public_episode_alias_inherits_owner_public_id():
     owner = {
