@@ -420,3 +420,31 @@ field is not accepted as sufficient migration behavior because an older
 V2.1 inline keyboard must not remain attached after the text switches to the
 BF-style HTML-code presentation. New cards continue to be sent with no
 inline keyboard.
+
+
+## 2026-09-21 — BF-style V2.2 / Lifecycle V3.2 runtime closeout
+
+Final source SHA: `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
+
+Runtime parity is PASS for the V2.2 formatter, lifecycle transport and Public
+Episode V3 wrapper. Targeted regression is 45/45 PASS and full repository
+regression is 1636/1636 PASS.
+
+The active public READY card contract is:
+
+```text
+BS# public identity
+HTML <code> for Entry / SL / TP1..TP10
+no inline keyboard on new cards
+clear {"inline_keyboard":[]} on legacy-card lifecycle edits
+one public episode = one Telegram card
+```
+
+Live acceptance evidence: `BS#400429`, `MASKUSDT`, message `16916`,
+origin `SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_2`.
+
+The Multi-Strategy timer is active and natural post-cutover cycles report
+`error_count=0`. Trading logic and BS→BE authority are unchanged.
+
+Canonical closeout:
+`docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md`.
