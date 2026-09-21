@@ -121,14 +121,14 @@
       ]
     },
     "telegram": {
-      "version": "2.1.0",
-      "contract_owner": "spot_v4_telegram_presentation_v2_1_public_episode_v3_1",
+      "version": "2.2.0",
+      "contract_owner": "spot_v4_telegram_presentation_v2_2_public_episode_v3_2",
       "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
       "doc": "docs/canonical/sectors/TELEGRAM.md",
       "dependencies": [
         "ready_plan"
       ],
-      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
+      "deployed_git_sha": "6b0399d4d662ba333334bfdad0e8a2af655b15bc"
     },
     "be_handoff": {
       "version": "1.0.0",
@@ -184,14 +184,14 @@
     },
     "telegram_presentation_v2_1": {
       "version": "2.1.0",
-      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "runtime_authority": "HISTORICAL_SUPERSEDED_BY_TELEGRAM_PRESENTATION_V2_2",
       "deployed": true,
       "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md",
       "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     },
     "telegram_signal_lifecycle_v3_1": {
       "version": "3.1.0",
-      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "runtime_authority": "HISTORICAL_SUPERSEDED_BY_TELEGRAM_SIGNAL_LIFECYCLE_V3_2",
       "deployed": true,
       "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md",
       "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
@@ -209,6 +209,20 @@
       "deployed": true,
       "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md",
       "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
+    },
+    "telegram_presentation_v2_2": {
+      "version": "2.2.0",
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md",
+      "deployed_git_sha": "6b0399d4d662ba333334bfdad0e8a2af655b15bc"
+    },
+    "telegram_signal_lifecycle_v3_2": {
+      "version": "3.2.0",
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md",
+      "deployed_git_sha": "6b0399d4d662ba333334bfdad0e8a2af655b15bc"
     }
   }
 }
