@@ -1,3 +1,12 @@
+## 2026-09-21 — Telegram TP-hit + price precision V2.4 candidate
+
+- TP hit time moves to a second line: `✅ HH:MM WIB`.
+- TP percentages remain unchanged.
+- SL/TP prices are rounded for Telegram only using entry-aware precision.
+- Long values such as `157.572846568` become `157.57` when Entry is `147.47`.
+- Low-price examples preserve needed precision, e.g. `0.02893456 → 0.02893` for Entry `0.02782`.
+- No canonical price, target-hit, READY, strategy, BE or LIVE-order mutation.
+
 ## 2026-09-21 — Telegram pre-cutover snapshot retry hardening
 
 - Historical mapped episodes with missing decision snapshots fail closed as a legacy NOOP.
