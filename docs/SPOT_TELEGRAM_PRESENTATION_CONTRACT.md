@@ -420,3 +420,19 @@ field is not accepted as sufficient migration behavior because an older
 V2.1 inline keyboard must not remain attached after the text switches to the
 BF-style HTML-code presentation. New cards continue to be sent with no
 inline keyboard.
+
+
+## 2026-09-21 — V2.2 / V3.2 deployment closeout
+
+Deployed exact Git SHA: `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
+
+Runtime verification recorded source/runtime parity PASS, `error_count=0`,
+Lifecycle V3.2 BF-style contract active, `copy_text=false`,
+`inline_keyboard=false`, and `parse_mode=HTML`. A real-data production
+render was verified using MINAUSDT with public ID `BS#400394`.
+
+A forced edit of an already-existing Telegram card was not performed because
+the Telegram EnvironmentFiles are readable only by the root-owned systemd
+service. This limitation does not affect future cards. Existing cards migrate
+on their next material lifecycle edit, where V3.2 explicitly clears the legacy
+keyboard.
