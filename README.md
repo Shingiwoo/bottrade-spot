@@ -1,3 +1,13 @@
+## 2026-09-22 — Telegram Indonesian V2.5 + Signal Entry Refresh V3.3 candidate
+
+- Entry time: `Waktu: DD-MM-YY | HH:MM WIB`.
+- Public Signal Entry labels are Indonesian.
+- TP/SL event timestamps use minute precision.
+- Lifecycle V3.3 refreshes active modern `BS#...` cards in place when the presentation revision changes.
+- Legacy public identities and terminal historical cards are not mass-rewritten.
+- Full repository regression: 1644/1644 PASS.
+- No trading-logic or canonical-price mutation.
+
 ## 2026-09-21 — Telegram TP-hit + price precision V2.4 deployed
 
 - TP hit time moves to a second line: `✅ HH:MM WIB`.

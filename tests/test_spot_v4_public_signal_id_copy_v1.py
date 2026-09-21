@@ -64,9 +64,9 @@ def test_public_id_remains_visible_while_trade_values_use_bf_html_code():
     text = render_ready_lifecycle(decision(), public_signal_id="BS#400154")
     assert text.startswith("🔥 <b>SIAP ENTRY BS#400154</b>")
     assert "MSP-X" not in text
-    assert "Symbol: <b>$TEST/USDT</b>" in text
+    assert "Simbol: <b>$TEST/USDT</b>" in text
     assert "Entry: <code>1.2345</code>" in text
-    assert "SL: <code>1.2</code>" in text
+    assert "Invalid / SL: <code>1.2</code>" in text
     assert "TP1: <code>1.28</code>" in text
     assert "TP2: <code>1.35</code>" in text
     assert "TP3: <code>1.42</code>" in text

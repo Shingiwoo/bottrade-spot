@@ -20,8 +20,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_4"
-SCHEMA_VERSION = "2.4.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_5"
+SCHEMA_VERSION = "2.5.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -129,7 +129,7 @@ def render_entry_time(value: Any) -> str:
     local = _local(value)
     if local is None:
         return "-"
-    return local.strftime("%Y-%m-%d %H:%M:%S WIB")
+    return local.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def render_event_time(value: Any, *, entry_at: Any) -> str:
@@ -138,8 +138,8 @@ def render_event_time(value: Any, *, entry_at: Any) -> str:
     if event is None:
         return "-"
     if entry is not None and event.date() == entry.date():
-        return event.strftime("%H:%M:%S WIB")
-    return event.strftime("%d %b %Y %H:%M:%S WIB")
+        return event.strftime("%H:%M WIB")
+    return event.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def render_target_hit_time(value: Any, *, entry_at: Any) -> str:
@@ -149,7 +149,7 @@ def render_target_hit_time(value: Any, *, entry_at: Any) -> str:
         return "-"
     if entry is not None and event.date() == entry.date():
         return event.strftime("%H:%M WIB")
-    return event.strftime("%d %b %Y %H:%M WIB")
+    return event.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def _market_value(market: Mapping[str, Any], key: str) -> Any:
@@ -162,9 +162,9 @@ def _market_value(market: Mapping[str, Any], key: str) -> Any:
 def _relative_strength_label(value: Any) -> str | None:
     text = str(value or "").upper()
     mapping = {
-        "STRONGER_THAN_BTC": "STRONG",
-        "WEAKER_THAN_BTC": "WEAK",
-        "INLINE_WITH_BTC": "INLINE",
+        "STRONGER_THAN_BTC": "KUAT",
+        "WEAKER_THAN_BTC": "LEMAH",
+        "INLINE_WITH_BTC": "SEARAH",
     }
     return mapping.get(text, text or None)
 
@@ -176,12 +176,12 @@ def market_lines(decision_packet: Mapping[str, Any]) -> list[str]:
         else {}
     )
     if market.get("availability") != "AVAILABLE_CAUSAL_SOURCE_JOIN":
-        return ["Market", "⚠️ Exact causal context unavailable"]
+        return ["Pasar", "⚠️ Konteks kausal presisi tidak tersedia"]
     btc = _market_value(market, "btc_regime")
     usdt = _market_value(market, "usdt_d_regime")
     rs = _relative_strength_label(_market_value(market, "relative_strength"))
     return [
-        "Market",
+        "Pasar",
         f"BTC    : {btc or 'N/A'}",
         f"USDT.D : {usdt or 'N/A'}",
         f"RS     : {rs or 'N/A'}",
@@ -283,17 +283,17 @@ def render_ready_lifecycle(
     highest = int(monitoring.get("highest_tp_hit") or 0)
 
     if invalidated:
-        paper_title = "🛑 <b>PAPER TRADE CLOSED — INVALID</b>"
-        status_label = "❌ INVALID / CLOSED"
+        paper_title = "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>"
+        status_label = "❌ INVALID / DITUTUP"
     elif update_state in {"TARGETS_REACHED", "CLOSED"}:
-        paper_title = "✅ <b>PAPER TRADE CLOSED — TARGET COMPLETE</b>"
-        status_label = "✅ CLOSED / TARGETS REACHED"
+        paper_title = "✅ <b>PAPER TRADE DITUTUP — TARGET SELESAI</b>"
+        status_label = "✅ DITUTUP / TARGET TERCAPAI"
     else:
-        paper_title = "📘 <b>PAPER TRADE ACTIVE</b>"
-        status_label = f"🟢 RUNNER ACTIVE • TP{highest}" if highest > 0 else "✅ READY"
+        paper_title = "📘 <b>PAPER TRADE AKTIF</b>"
+        status_label = f"🟢 RUNNER AKTIF • TP{highest}" if highest > 0 else "✅ SIAP ENTRY"
 
     sl_line = (
-        "SL: <code>"
+        "Invalid / SL: <code>"
         + _price(risk.get("invalidation"), max_decimals=display_decimals)
         + "</code>"
     )
@@ -303,7 +303,7 @@ def render_ready_lifecycle(
         )
 
     header = (
-        f"🔥<b>SIGNAL ID {signal_id}</b>"
+        f"🔥<b>ID SINYAL {signal_id}</b>"
         if invalidated
         else f"🔥 <b>SIAP ENTRY {signal_id}</b>"
     )
@@ -311,16 +311,32 @@ def render_ready_lifecycle(
         header,
         "━━━━━━━━━━━━━━━━━━",
         paper_title,
-        f"Symbol: <b>{symbol}</b>",
-        "Side: <b>LONG — SPOT</b>",
-        f"Strategy: <b>{strategy}</b>",
-        f"Lane: <b>{lane}</b>",
+        f"Simbol: <b>{symbol}</b>",
+        "Arah: <b>LONG — SPOT</b>",
+        f"Strategi: <b>{strategy}</b>",
+        f"Jalur: <b>{lane}</b>",
         f"Entry: <code>{_price(entry_reference)}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,
     ]
 
-    if invalidated:
+    targets = (
+        decision_packet.get("targets")
+        if isinstance(decision_packet.get("targets"), list)
+        else []
+    )
+    invalid_has_hits = bool(
+        invalidated
+        and (
+            highest > 0
+            or any(
+                isinstance(row, Mapping) and row.get("hit") is True
+                for row in hits.values()
+            )
+        )
+    )
+
+    if invalidated and not invalid_has_hits:
         lines.extend(
             (
                 "━━━━━━━━━━━━━━━━━━",
@@ -332,7 +348,6 @@ def render_ready_lifecycle(
 
     lines.append("━━━━━━━━━━━━━━━━━━")
 
-    targets = decision_packet.get("targets") if isinstance(decision_packet.get("targets"), list) else []
     for index, target in enumerate(targets, start=1):
         if not isinstance(target, Mapping):
             continue
@@ -340,20 +355,25 @@ def render_ready_lifecycle(
         raw_label = str(target.get("label") or f"TP{level}")
         label = html.escape(raw_label)
         hit = hits.get(raw_label)
-        is_hit = bool(hit and hit.get("hit") is True)
+        is_hit = bool(
+            (hit and hit.get("hit") is True)
+            or (highest > 0 and level <= highest)
+        )
+        if invalidated and not is_hit:
+            continue
         line = (
             f"{label}: <code>{_price(target.get('price'), max_decimals=display_decimals)}</code> "
             f"({_pct(target.get('return_pct'))})"
         )
         if is_hit:
-            if hit.get("hit_at"):
+            if hit and hit.get("hit_at"):
                 line += "\n✅ " + render_target_hit_time(
                     hit.get("hit_at"), entry_at=decision_at
                 )
             else:
                 line += "\n✅"
-        elif invalidated or update_state in {"TARGETS_REACHED", "CLOSED"}:
-            line += " — not reached before PAPER exit"
+        elif update_state in {"TARGETS_REACHED", "CLOSED"}:
+            line += " — belum tercapai sebelum PAPER TRADE ditutup"
         lines.append(line)
 
     lines.extend(

@@ -23,13 +23,13 @@ def _decision():
 def test_ready_card_matches_bf_style_without_copy_keyboard():
     text = render_ready_lifecycle(_decision(), public_signal_id="BS#400415")
     assert text.startswith("🔥 <b>SIAP ENTRY BS#400415</b>\n━━━━━━━━━━━━━━━━━━")
-    assert "📘 <b>PAPER TRADE ACTIVE</b>" in text
-    assert "Symbol: <b>$TEST/USDT</b>" in text
+    assert "📘 <b>PAPER TRADE AKTIF</b>" in text
+    assert "Simbol: <b>$TEST/USDT</b>" in text
     assert "Entry: <code>1</code>" in text
-    assert "SL: <code>0.95</code>" in text
+    assert "Invalid / SL: <code>0.95</code>" in text
     assert "TP1: <code>1.04</code> (+4.00%)" in text
-    assert "Status: <b>✅ READY</b>" in text
-    assert "Market\n" not in text
+    assert "Status: <b>✅ SIAP ENTRY</b>" in text
+    assert "Pasar\n" not in text
 
 
 def test_lifecycle_update_stays_single_card_and_marks_hit():
@@ -52,7 +52,7 @@ def test_lifecycle_update_stays_single_card_and_marks_hit():
         public_signal_id="BS#400415",
     )
     assert "TP1: <code>1.04</code> (+4.00%)\n✅ 08:35 WIB" in text
-    assert "Status: <b>🟢 RUNNER ACTIVE • TP1</b>" in text
+    assert "Status: <b>🟢 RUNNER AKTIF • TP1</b>" in text
 
 
 def test_invalid_card_uses_compact_signal_id_contract_without_targets():
@@ -88,18 +88,18 @@ def test_invalid_card_uses_compact_signal_id_contract_without_targets():
 
     assert text == "\n".join(
         [
-            "🔥<b>SIGNAL ID BS#400435</b>",
+            "🔥<b>ID SINYAL BS#400435</b>",
             "━━━━━━━━━━━━━━━━━━",
-            "🛑 <b>PAPER TRADE CLOSED — INVALID</b>",
-            "Symbol: <b>$FTT/USDT</b>",
-            "Side: <b>LONG — SPOT</b>",
-            "Strategy: <b>MACRO_SCALP_V1</b>",
-            "Lane: <b>FAST</b>",
+            "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>",
+            "Simbol: <b>$FTT/USDT</b>",
+            "Arah: <b>LONG — SPOT</b>",
+            "Strategi: <b>MACRO_SCALP_V1</b>",
+            "Jalur: <b>FAST</b>",
             "Entry: <code>0.2897</code>",
-            "Waktu: <code>2026-09-21 11:42:26 WIB</code>",
-            "SL: <code>0.2867</code> ❌ 11:45:00 WIB",
+            "Waktu: <code>21-09-26 | 11:42 WIB</code>",
+            "Invalid / SL: <code>0.2867</code> ❌ 11:45 WIB",
             "━━━━━━━━━━━━━━━━━━",
-            "Status: <b>❌ INVALID / CLOSED</b>",
+            "Status: <b>❌ INVALID / DITUTUP</b>",
             "Mode: <b>PAPER TRADE</b>",
         ]
     )
@@ -147,7 +147,7 @@ def test_tp_hit_uses_second_line_and_minute_precision():
     assert "TP1: <code>0.00855</code> (+4.00%)\n✅ 22:00 WIB" in text
     assert "TP2: <code>0.008844</code> (+7.58%)" in text
     assert "✅ 22:00:00 WIB" not in text
-    assert "Status: <b>🟢 RUNNER ACTIVE • TP1</b>" in text
+    assert "Status: <b>🟢 RUNNER AKTIF • TP1</b>" in text
 
 
 def test_tp_and_sl_prices_are_capped_to_entry_precision_for_two_decimal_entry():
@@ -182,7 +182,7 @@ def test_tp_and_sl_prices_are_capped_to_entry_precision_for_two_decimal_entry():
     )
 
     assert "Entry: <code>147.47</code>" in text
-    assert "SL: <code>144.93</code>" in text
+    assert "Invalid / SL: <code>144.93</code>" in text
     assert "TP1: <code>157.57</code> (+6.85%)" in text
     assert "TP2: <code>164</code> (+11.21%)" in text
     assert "157.572846568" not in text
@@ -220,6 +220,111 @@ def test_low_price_tp_and_sl_follow_five_decimal_entry_precision():
     )
 
     assert "Entry: <code>0.02782</code>" in text
-    assert "SL: <code>0.02759</code>" in text
+    assert "Invalid / SL: <code>0.02759</code>" in text
     assert "TP1: <code>0.02893</code> (+4.00%)" in text
     assert "TP2: <code>0.03009</code> (+8.15%)" in text
+
+
+def test_entry_time_uses_compact_indonesian_date_format():
+    decision = _decision()
+    decision["identity"]["decision_at"] = "2026-09-21T21:06:47Z"
+
+    text = render_ready_lifecycle(
+        decision,
+        public_signal_id="BS#400777",
+    )
+
+    assert "Waktu: <code>22-09-26 | 04:06 WIB</code>" in text
+    assert "2026-09-22 04:06:47 WIB" not in text
+    assert "Simbol:" in text
+    assert "Arah:" in text
+    assert "Strategi:" in text
+    assert "Jalur:" in text
+    assert "Invalid / SL:" in text
+
+
+def test_invalid_after_tp_hits_keeps_only_reached_targets_in_indonesian():
+    decision = {
+        "identity": {
+            "signal_id": "MSP-NIL",
+            "symbol": "NILUSDT",
+            "decision_at": "2026-09-21T08:13:00Z",
+        },
+        "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
+        "price": {"entry_reference": 0.06526},
+        "risk": {"invalidation": 0.0644},
+        "targets": [
+            {"level": 1, "label": "TP1", "price": 0.06788, "return_pct": 4.01},
+            {"level": 2, "label": "TP2", "price": 0.06902, "return_pct": 5.76},
+            {"level": 3, "label": "TP3", "price": 0.06976, "return_pct": 6.90},
+            {"level": 4, "label": "TP4", "price": 0.07100, "return_pct": 8.80},
+        ],
+    }
+    update = {
+        "monitoring": {
+            "highest_tp_hit": 3,
+            "state": "INVALID",
+            "invalidated": True,
+            "invalid_at": "2026-09-21T11:06:00Z",
+            "target_hits": [
+                {
+                    "level": 1,
+                    "label": "TP1",
+                    "hit": True,
+                    "hit_at": "2026-09-21T08:24:00Z",
+                },
+                {
+                    "level": 2,
+                    "label": "TP2",
+                    "hit": True,
+                    "hit_at": "2026-09-21T09:28:00Z",
+                },
+                {
+                    "level": 3,
+                    "label": "TP3",
+                    "hit": True,
+                    "hit_at": "2026-09-21T09:51:00Z",
+                },
+                {
+                    "level": 4,
+                    "label": "TP4",
+                    "hit": False,
+                    "hit_at": None,
+                },
+            ],
+        }
+    }
+
+    text = render_ready_lifecycle(
+        decision,
+        update,
+        public_signal_id="BS#400448",
+    )
+
+    expected = "\n".join(
+        [
+            "🔥<b>ID SINYAL BS#400448</b>",
+            "━━━━━━━━━━━━━━━━━━",
+            "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>",
+            "Simbol: <b>$NIL/USDT</b>",
+            "Arah: <b>LONG — SPOT</b>",
+            "Strategi: <b>MACRO_SCALP_V1</b>",
+            "Jalur: <b>FAST</b>",
+            "Entry: <code>0.06526</code>",
+            "Waktu: <code>21-09-26 | 15:13 WIB</code>",
+            "Invalid / SL: <code>0.0644</code> ❌ 18:06 WIB",
+            "━━━━━━━━━━━━━━━━━━",
+            "TP1: <code>0.06788</code> (+4.01%)",
+            "✅ 15:24 WIB",
+            "TP2: <code>0.06902</code> (+5.76%)",
+            "✅ 16:28 WIB",
+            "TP3: <code>0.06976</code> (+6.90%)",
+            "✅ 16:51 WIB",
+            "━━━━━━━━━━━━━━━━━━",
+            "Status: <b>❌ INVALID / DITUTUP</b>",
+            "Mode: <b>PAPER TRADE</b>",
+        ]
+    )
+    assert text == expected
+    assert "TP4:" not in text
+    assert "belum tercapai" not in text

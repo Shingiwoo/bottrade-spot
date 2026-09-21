@@ -471,3 +471,37 @@ TPn: <rounded operational price> (<return_pct>)
 SL and TP prices are capped to an entry-aware display precision. The formatter
 never changes the canonical numeric values used by lifecycle or research.
 Percent labels remain unchanged and are sourced from the target contract.
+
+
+## 2026-09-22 — Indonesian presentation V2.5 / Lifecycle V3.3
+
+Signal Entry user-facing cards use compact WIB date/time and Indonesian labels.
+
+```text
+Waktu: 22-09-26 | 04:06 WIB
+Simbol: $BASE/USDT
+Arah: LONG — SPOT
+Strategi: ...
+Jalur: ...
+Entry: ...
+Invalid / SL: ...
+Status: ...
+Mode: PAPER TRADE
+```
+
+TP hit timestamps remain minute-precision and same-day events omit the date.
+Cross-day events use the same `DD-MM-YY | HH:MM WIB` date format.
+
+Lifecycle V3.3 introduces an explicit `presentation_revision`. Active modern
+`BS#...` cards refresh in place when the shared renderer revision changes.
+Legacy public identities and terminal historical cards are not mass-rewritten.
+
+
+### INVALID after reached targets
+
+An INVALID terminal card preserves only targets that were already reached
+before invalidation. Unreached targets are omitted. A signal with no reached
+target keeps the compact INVALID form without a TP block.
+
+This is presentation of existing lifecycle evidence only; it does not infer or
+recompute target hits.
