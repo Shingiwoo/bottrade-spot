@@ -162,9 +162,9 @@ def _market_value(market: Mapping[str, Any], key: str) -> Any:
 def _relative_strength_label(value: Any) -> str | None:
     text = str(value or "").upper()
     mapping = {
-        "STRONGER_THAN_BTC": "STRONG",
-        "WEAKER_THAN_BTC": "WEAK",
-        "INLINE_WITH_BTC": "INLINE",
+        "STRONGER_THAN_BTC": "KUAT",
+        "WEAKER_THAN_BTC": "LEMAH",
+        "INLINE_WITH_BTC": "SEARAH",
     }
     return mapping.get(text, text or None)
 
@@ -303,7 +303,7 @@ def render_ready_lifecycle(
         )
 
     header = (
-        f"🔥<b>SIGNAL ID {signal_id}</b>"
+        f"🔥<b>ID SINYAL {signal_id}</b>"
         if invalidated
         else f"🔥 <b>SIAP ENTRY {signal_id}</b>"
     )
@@ -353,7 +353,7 @@ def render_ready_lifecycle(
             else:
                 line += "\n✅"
         elif invalidated or update_state in {"TARGETS_REACHED", "CLOSED"}:
-            line += " — not reached before PAPER exit"
+            line += " — belum tercapai sebelum PAPER TRADE ditutup"
         lines.append(line)
 
     lines.extend(
