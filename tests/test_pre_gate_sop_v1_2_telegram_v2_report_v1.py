@@ -298,8 +298,8 @@ def test_telegram_target_return_and_hit_time_parity():
     )
     text = render_ready_lifecycle(decision, update)
     assert "TP1: <code>104</code> (+4.00%) ✅ 01:35:00 WIB" in text
-         assert "TP2: <code>110</code> (+10.00%) ✅ 21 Sep 2026 01:07:00 WIB" in text
-         assert "🔥 UPDATE SIGNAL" not in text
+    assert "TP2: <code>110</code> (+10.00%) ✅ 21 Sep 2026 01:07:00 WIB" in text
+    assert "🔥 UPDATE SIGNAL" not in text
     assert_no_deprecated_public_topic(text)
 
 
