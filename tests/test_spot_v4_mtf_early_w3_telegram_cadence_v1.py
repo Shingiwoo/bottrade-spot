@@ -87,3 +87,44 @@ def test_early_setup_failure_cannot_fail_mtf_cadence(monkeypatch, tmp_path):
     out = mod._run_early_setup_profile(tmp_path, now)
     assert out["status"] == "FAILED_FAIL_OPEN"
     assert "RuntimeError:TEST_FAILURE" in out["error"]
+
+
+def test_existing_minute_cadence_runs_early_setup_settlement_fail_open(monkeypatch, tmp_path):
+    now = datetime(2026, 9, 21, 15, 0, tzinfo=UTC)
+    monkeypatch.setattr(
+        mod.EARLY_SETUP_SETTLEMENT,
+        "run_once",
+        lambda **kwargs: {
+            "model": "SPOT_V4_EARLY_SETUP_PROFILE_OUTCOME_SETTLEMENT_V1",
+            "status": "PASS_OUTCOME_SETTLEMENT",
+            "source_registration_count": 36,
+            "selected_this_cycle": 4,
+            "decisive_count": 20,
+            "tp1_first_count": 13,
+            "stop_first_count": 7,
+            "decisive_tp1_rate_pct": 65.0,
+            "risk_cap_pass_decisive_count": 18,
+            "risk_cap_pass_tp1_rate_pct": 66.67,
+            "finalized_24h_count": 2,
+            "error_count_this_cycle": 0,
+        },
+    )
+    out = mod._run_early_setup_settlement(tmp_path, now)
+    assert out["status"] == "PASS_OUTCOME_SETTLEMENT"
+    assert out["source_registration_count"] == 36
+    assert out["decisive_count"] == 20
+    assert out["tp1_first_count"] == 13
+    assert out["stop_first_count"] == 7
+    assert out["error_count_this_cycle"] == 0
+
+
+def test_early_setup_settlement_failure_cannot_fail_mtf_cadence(monkeypatch, tmp_path):
+    now = datetime(2026, 9, 21, 15, 0, tzinfo=UTC)
+
+    def boom(**kwargs):
+        raise RuntimeError("SETTLEMENT_TEST_FAILURE")
+
+    monkeypatch.setattr(mod.EARLY_SETUP_SETTLEMENT, "run_once", boom)
+    out = mod._run_early_setup_settlement(tmp_path, now)
+    assert out["status"] == "FAILED_FAIL_OPEN"
+    assert "RuntimeError:SETTLEMENT_TEST_FAILURE" in out["error"]
