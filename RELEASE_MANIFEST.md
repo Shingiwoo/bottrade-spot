@@ -1,3 +1,33 @@
+## 2026-09-21 — Telegram BF-style V2.2 / Lifecycle V3.2 deployed
+
+SOURCE_GIT_SHA                    = 6b0399d4d662ba333334bfdad0e8a2af655b15bc
+TELEGRAM_PRESENTATION             = V2.2 ACTIVE
+TELEGRAM_LIFECYCLE                = V3.2 ACTIVE
+PUBLIC_SIGNAL_ID                  = V1 ACTIVE
+PRESENTATION_STYLE                = BF_HTML_CODE_V1
+INLINE_COPY_KEYBOARD_NEW_CARD     = NO
+LEGACY_KEYBOARD_CLEAR_ON_EDIT     = YES
+TELEGRAM_PARSE_MODE               = HTML
+CODE_VALUES                       = ENTRY,SL,TP1..TP10
+RUNTIME_HASH_PARITY               = PASS
+TARGETED_REGRESSION               = 45/45 PASS
+FULL_REPO_REGRESSION              = 1636/1636 PASS
+LIVE_ACCEPTANCE_PUBLIC_ID         = BS#400429
+LIVE_ACCEPTANCE_SYMBOL            = MASKUSDT
+LIVE_ACCEPTANCE_MESSAGE_ID        = 16916
+MULTI_STRATEGY_ERROR_COUNT        = 0
+MULTI_STRATEGY_TIMER              = ACTIVE
+STRATEGY_CHANGE                   = NO
+ENTRY_CHANGE                      = NO
+TARGET_POLICY_CHANGE              = NO
+READY_CHANGE                      = NO
+P3_PROMOTION                      = NO
+BE_CHANGE                         = NO
+LIVE_ORDER_CHANGE                 = NO
+
+Closeout evidence:
+docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md
+
 ## 2026-09-21 — Telegram V2.1 / Public ID V1 deployed and validated
 
 FINAL_RUNTIME_GIT_SHA                  = f7542e58cf8d6c9763977fef37e6337a47ed0180

@@ -116,7 +116,7 @@ behavior if that invariant is violated.
 
 ## Telegram BF-style presentation V2.2 / Lifecycle V3.2
 
-Status: **DEPLOYMENT_CANDIDATE**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 The public READY card adopts the proven Bottrade Futures Telegram presentation
 surface while preserving Spot semantics.
@@ -158,3 +158,23 @@ This is required so a V2.1 `copy_text` keyboard cannot survive a BF-style text
 migration. New cards are sent without `reply_markup`. This is presentation
 cleanup only and does not change public ownership, READY, entry, SL, target,
 paper settlement, BE, or LIVE semantics.
+
+
+### Runtime closeout — 2026-09-21
+
+Final deployed source authority:
+
+```text
+Git SHA      = 6b0399d4d662ba333334bfdad0e8a2af655b15bc
+Targeted     = 45/45 PASS
+Full repo    = 1636/1636 PASS
+Runtime hash = PASS
+Timer        = ACTIVE
+error_count  = 0
+```
+
+A live V3.2 READY card was accepted as `BS#400429` / Telegram message
+`16916` for `MASKUSDT`. New cards have no inline keyboard; legacy V2.1
+copy keyboards are explicitly removed on the next material V3.2 edit.
+
+See `docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md`.

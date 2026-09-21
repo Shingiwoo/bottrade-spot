@@ -1,3 +1,13 @@
+## 2026-09-21 — Telegram BF-style V2.2 runtime closeout
+
+- Final runtime source matches Git SHA `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
+- READY presentation now follows Bottrade Futures style: HTML code-formatted Entry/SL/targets and no inline copy keyboard on new cards.
+- Existing V2.1 keyboards are explicitly cleared on the next material Lifecycle V3.2 edit.
+- Live Telegram acceptance recorded `BS#400429` / `MASKUSDT` / message `16916`.
+- Registry/lock ownership is normalized; natural Multi-Strategy cycles report `error_count=0`; timer is active.
+- Regression: 45/45 targeted and 1636/1636 full repository PASS.
+- Strategy, entry, target, READY, P3, BE and live-order semantics are unchanged.
+
 ## 2026-09-21 — Telegram V2.1 / Public ID V1 deployment closeout
 
 - Deployed Telegram Presentation V2.1, Lifecycle V3.1, Public Signal ID V1 and Signal Performance Report V1.2.
