@@ -410,3 +410,13 @@ Operational consequences:
 - causal BTC/USDT.D/RS context remains in the Decision Packet and evidence but
   is intentionally omitted from the compact READY card;
 - there is no strategy, READY, entry, target, risk, BE, or LIVE mutation.
+
+
+### V2.2 migration transport hardening
+
+For existing cards, Lifecycle V3.2 explicitly submits
+`reply_markup={"inline_keyboard":[]}` on `editMessageText`. Omitting the
+field is not accepted as sufficient migration behavior because an older
+V2.1 inline keyboard must not remain attached after the text switches to the
+BF-style HTML-code presentation. New cards continue to be sent with no
+inline keyboard.

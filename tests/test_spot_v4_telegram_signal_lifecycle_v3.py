@@ -145,7 +145,7 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert post.calls[-1]["url"].endswith("/editMessageText")
     assert post.calls[-1]["json"]["message_id"] == 101
     assert post.calls[-1]["json"]["parse_mode"] == "HTML"
-    assert "reply_markup" not in post.calls[-1]["json"]
+    assert post.calls[-1]["json"]["reply_markup"] == {"inline_keyboard": []}
     assert "TP1: <code>1.04</code> (+4.00%) ✅" in post.calls[-1]["json"]["text"]
 
     terminal = dispatch_signal_lifecycle_v3(
@@ -169,6 +169,7 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert len(post.calls) == 3
     assert post.calls[-1]["url"].endswith("/editMessageText")
     assert post.calls[-1]["json"]["message_id"] == 101
+    assert post.calls[-1]["json"]["reply_markup"] == {"inline_keyboard": []}
 
     mapping = json.loads((tmp_path / "telegram_messages.json").read_text())
     assert mapping["MSP-X"]["entry_message_id"] == 101
@@ -205,7 +206,7 @@ def test_adopted_canonical_entry_is_migrated_in_place(tmp_path):
     assert post.calls[0]["url"].endswith("/editMessageText")
     assert result["public_signal_id"] == "BS#400001"
     assert post.calls[0]["json"]["parse_mode"] == "HTML"
-    assert "reply_markup" not in post.calls[0]["json"]
+    assert post.calls[0]["json"]["reply_markup"] == {"inline_keyboard": []}
     assert "🔥 <b>SIAP ENTRY BS#400001</b>" in post.calls[0]["json"]["text"]
     migrated = store.get("MSP-X")
     assert migrated["public_signal_id"] == "BS#400001"

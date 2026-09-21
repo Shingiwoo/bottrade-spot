@@ -143,3 +143,18 @@ The public ID registry remains canonical for presentation identity only.
 This change does not alter strategy, lane, READY authority, entry geometry,
 invalidation, target policy, paper settlement, BS→BE contract, or live-order
 eligibility.
+
+
+### Legacy inline-keyboard removal hardening
+
+When an existing Telegram card is migrated or edited under Lifecycle V3.2, the
+transport must explicitly send an empty inline keyboard:
+
+```json
+{"inline_keyboard":[]}
+```
+
+This is required so a V2.1 `copy_text` keyboard cannot survive a BF-style text
+migration. New cards are sent without `reply_markup`. This is presentation
+cleanup only and does not change public ownership, READY, entry, SL, target,
+paper settlement, BE, or LIVE semantics.
