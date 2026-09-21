@@ -469,7 +469,7 @@ Aturan:
 
 ## Telegram causal market block V2.6
 
-Status: **DEPLOYMENT_CANDIDATE**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 All Signal Entry public cards include the causal market context captured in the
 immutable Decision Packet. The block is presentation of decision-time evidence,
@@ -526,3 +526,39 @@ and legacy public identities remain excluded from bulk presentation refresh.
 
 No strategy, READY, entry, SL, target, target-hit, invalidation, BE, settlement,
 or LIVE-order semantics are changed.
+
+
+### V2.6 runtime closeout — 2026-09-22
+
+```text
+Repository      = Shingiwoo/bottrade-spot
+PR              = #187
+Merge SHA       = 2b63613cf61f7cb5ff97394142bcf78b3fdb70be
+Presentation    = TELEGRAM_PRESENTATION_V2_6
+Targeted tests  = 45/45 PASS
+Full repo       = 1647/1647 PASS
+Docs/governance = 26/26 PASS
+Runtime parity  = PASS
+error_count     = 0
+Active refresh  = 18/18
+Timer           = ACTIVE
+```
+
+Live Signal Entry acceptance:
+
+```text
+Public ID  = BS#400477
+Message ID = 17805
+
+Pasar
+BTC    : KUAT
+USDT.D : TURUN
+RS     : KUAT
+```
+
+The existing Telegram message ID was preserved by Lifecycle V3.3 presentation
+refresh. No duplicate Signal Entry message was created.
+
+Runtime receipt:
+
+`/mnt/spot/ext/tmp/spot_v4_telegram_v2_6_2b63613.deploy.receipt.json`
