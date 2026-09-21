@@ -72,6 +72,26 @@ def _decimal_places(value: Any) -> int | None:
     return len(fraction)
 
 
+def _display_decimals(value: Any) -> int | None:
+    places = _decimal_places(value)
+    if value in (None, ""):
+        return places
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        match = re.search(r"-?\d+(?:\.\d+)?", str(value))
+        if match is None:
+            return places
+        try:
+            number = Decimal(match.group(0))
+        except (InvalidOperation, TypeError, ValueError):
+            return places
+    if not number.is_finite() or number == 0:
+        return max(2, places or 0)
+    significant_floor = max(2, 3 - number.copy_abs().adjusted())
+    return max(places or 0, significant_floor)
+
+
 def _price(value: Any, *, max_decimals: int | None = None) -> str:
     if value in (None, ""):
         return "-"
@@ -255,7 +275,7 @@ def render_ready_lifecycle(
     strategy = html.escape(str(state.get("strategy") or "UNKNOWN"))
     lane = html.escape(str(state.get("lane") or "N/A"))
     entry_reference = price.get("entry_reference")
-    display_decimals = _decimal_places(entry_reference)
+    display_decimals = _display_decimals(entry_reference)
 
     hits = _target_hits(update_packet)
     invalidated = monitoring.get("invalidated") is True
