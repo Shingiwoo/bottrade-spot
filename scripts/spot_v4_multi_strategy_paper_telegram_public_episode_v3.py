@@ -66,6 +66,7 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v3 import (  # noqa: E402
 )
 from screener_v33.spot_v4.telegram_public_signal_id_v1 import (  # noqa: E402
     PublicSignalIdStore,
+    is_short_public_id,
 )
 
 V3_COMPAT_CONTRACTS = {
@@ -560,10 +561,89 @@ BASE._notify = _notify
 LEGACY._notify = _notify
 
 
+def _refresh_active_presentations(
+    *,
+    state_root: Path,
+    now: datetime,
+) -> dict[str, Any]:
+    mapping = TelegramSignalLifecycleStore(state_root / "telegram_messages.json")
+    store = BASE.SignalStore(state_root)
+    result = {
+        "attempted": 0,
+        "refreshed": 0,
+        "skipped_current": 0,
+        "skipped_legacy_id": 0,
+        "skipped_terminal": 0,
+        "suppressed": 0,
+        "errors": [],
+    }
+    terminal_states = {
+        "INVALID",
+        "CLOSED",
+        "TARGETS_REACHED",
+        "EXPIRED",
+        "CANCELLED",
+    }
+
+    for signal in store.all():
+        signal_id = str(signal.get("signal_id") or "")
+        if not signal_id:
+            continue
+        row = mapping.get(signal_id)
+        if not isinstance(row, Mapping) or row.get("entry_message_id") is None:
+            continue
+
+        state = str(signal.get("state") or "").upper()
+        if state in terminal_states:
+            result["skipped_terminal"] += 1
+            continue
+
+        public_id = str(row.get("public_signal_id") or "")
+        if not is_short_public_id(public_id):
+            result["skipped_legacy_id"] += 1
+            continue
+
+        if str(row.get("presentation_revision") or "") == V3_PRESENTATION_REVISION:
+            result["skipped_current"] += 1
+            continue
+
+        result["attempted"] += 1
+        try:
+            delivery = _notify(signal, mapping=mapping, now=now)
+            action = str(delivery.get("action") or "")
+            if action == "EDIT_ENTRY_PRESENTATION_REFRESH":
+                result["refreshed"] += 1
+            else:
+                result["suppressed"] += 1
+        except Exception as exc:
+            result["errors"].append(
+                {
+                    "signal_id": signal_id,
+                    "symbol": signal.get("symbol"),
+                    "error": f"{type(exc).__name__}:{exc}",
+                }
+            )
+
+    result["error_count"] = len(result["errors"])
+    return result
+
+
 def run_cycle_with_public_episode_v3(**kwargs: Any) -> dict[str, Any]:
     _reset_metrics()
     summary = dict(ORIGINAL_LIFECYCLE_RUN(**kwargs))
     state_root = Path(kwargs.get("state_root") or DEFAULT_STATE_ROOT)
+    now = kwargs.get("observed_at") or datetime.now(UTC)
+    presentation_refresh = _refresh_active_presentations(
+        state_root=state_root,
+        now=now,
+    )
+    if presentation_refresh["error_count"]:
+        summary.setdefault("errors", [])
+        summary["errors"].extend(presentation_refresh["errors"])
+        summary["errors"] = summary["errors"][:100]
+        summary["error_count"] = int(summary.get("error_count") or 0) + int(
+            presentation_refresh["error_count"]
+        )
 
     lifecycle = summary.get("telegram_signal_lifecycle_v2")
     lifecycle = dict(lifecycle) if isinstance(lifecycle, Mapping) else {}
@@ -584,6 +664,7 @@ def run_cycle_with_public_episode_v3(**kwargs: Any) -> dict[str, Any]:
         "runtime_patch": RUNTIME_PATCH,
         "telegram_timezone": "Asia/Jakarta",
         "internal_packet_timezone": "UTC",
+        "presentation_revision": V3_PRESENTATION_REVISION,
         "ready_send_once": True,
         "tp_edits_entry_message": True,
         "invalid_edits_entry_message": True,
@@ -593,6 +674,10 @@ def run_cycle_with_public_episode_v3(**kwargs: Any) -> dict[str, Any]:
         "ready_mutation": False,
         "target_mutation": False,
         "execution_effect": "NONE",
+    }
+    summary["telegram_presentation_refresh_v3_3"] = {
+        "presentation_revision": V3_PRESENTATION_REVISION,
+        **presentation_refresh,
     }
     summary["telegram_public_episode_v3"] = {
         "ownership": "FIRST_PUBLICATION_WINS",
