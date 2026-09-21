@@ -1,3 +1,14 @@
+## 2026-09-21 — Telegram V2.1 / Public ID V1 deployment closeout
+
+- Deployed Telegram Presentation V2.1, Lifecycle V3.1, Public Signal ID V1 and Signal Performance Report V1.2.
+- Final runtime parity matches Git SHA f7542e58cf8d6c9763977fef37e6337a47ed0180.
+- Production registry contains 422 canonical-to-public assignments; next ID is BS#400423.
+- Live Telegram send/edit API accepted short IDs and copy_text keyboards. ARUSDT uses BS#400415 on message 16859; FTTUSDT BS#400418 on 16861; HMSTRUSDT BS#400419 on 16862; SYRUPUSDT migrated in place to BS#400422 on 16831.
+- Final Multi-Strategy cycle PASS with error_count 0; nine historical mapped rows without decision snapshots were fail-closed/no-op.
+- Daily message 16445 and weekly message 16446 were edited in place to short BS ID ranges; no duplicate report messages were created.
+- Multi-Strategy and Report timers are active; total Spot timer topology remains 12.
+- Strategy, Entry, READY, target policy, report math, P3, BE and live-order semantics are unchanged.
+
 ## 2026-09-21 — Public ID V1 legacy snapshot and bootstrap ownership hotfix
 
 - Legacy mapped Telegram cards that lack an SOP decision snapshot now fail closed as NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE instead of failing the entire Multi-Strategy cycle.

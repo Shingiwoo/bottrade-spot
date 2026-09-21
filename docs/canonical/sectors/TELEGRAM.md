@@ -15,7 +15,7 @@ Internal provenance may remain in evidence storage even when Telegram uses a con
 
 ## Telegram Presentation V2 + Lifecycle V3 deployment candidate
 
-Status: **ACTIVE_DEPLOYED_V2_V3**
+Status: **ACTIVE_DEPLOYED_V2_1_V3_1**
 
 Telegram Presentation V2 + Lifecycle V3 is active in the deployed paper runtime at deee836937b8229590930b1ca392e1996b4416a0. Natural post-cutover READY/TP evidence remains event-gated.
 
@@ -61,9 +61,9 @@ This presentation promotion does not change READY, strategy, entry, target,
 profile, paper settlement, BE authority, or live-order eligibility.
 
 
-## Prepared Telegram Presentation V2.1 + Public Signal ID V1
+## Telegram Presentation V2.1 + Public Signal ID V1
 
-Status: **IMPLEMENTED_VALIDATED_DEPLOY_PENDING**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 Public Telegram cards may use short immutable presentation IDs:
 

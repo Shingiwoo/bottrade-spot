@@ -171,7 +171,7 @@ Report math and trading semantics remain unchanged.
 
 ## V1.2 public short-ID presentation candidate
 
-Status: **IMPLEMENTED / VALIDATED / DEPLOYMENT PENDING**
+Status: **V1.2 DEPLOYED / PUBLIC-ID REFRESH PASS**
 
 V1.2 retains canonical coverage IDs in report JSON and adds:
 
