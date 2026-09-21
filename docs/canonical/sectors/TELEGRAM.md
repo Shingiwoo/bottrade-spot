@@ -213,3 +213,18 @@ Contract rules:
   message is created;
 - this is presentation-only and does not change invalidation logic, READY,
   strategy, entry, targets, BE, or execution.
+
+
+### Pre-cutover decision-snapshot retry hardening
+
+A mapped Telegram episode with `MSP_DECISION_SNAPSHOT_NOT_FOUND` is suppressed
+as `NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE` when either:
+
+- it still carries a legacy/non-V3 presentation contract; or
+- its immutable `decision_at` is earlier than the Telegram V3 activation
+  cutover, even if the mapping was later stamped with the V3 contract.
+
+Post-cutover V3-native signals still hard-error when their decision snapshot is
+missing. This prevents four historical 17–18 Sep retry rows from failing every
+dispatcher cycle without reconstructing causal evidence or mutating trading
+state.
