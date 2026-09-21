@@ -425,3 +425,43 @@ Presentation refresh:
 
 No strategy, READY, entry, SL, target, hit-detection, invalidation, BE, paper
 settlement, or LIVE-order semantics are changed.
+
+
+### INVALID setelah TP tercapai
+
+Jika PAPER TRADE menjadi INVALID setelah satu atau lebih TP tercapai, kartu
+terminal tetap mempertahankan bukti TP yang benar-benar sudah tercapai.
+
+Contoh:
+
+```text
+🔥ID SINYAL BS#400448
+━━━━━━━━━━━━━━━━━━
+🛑 PAPER TRADE DITUTUP — INVALID
+Simbol: $NIL/USDT
+Arah: LONG — SPOT
+Strategi: MACRO_SCALP_V1
+Jalur: FAST
+Entry: 0.06526
+Waktu: 21-09-26 | 15:13 WIB
+Invalid / SL: 0.0644 ❌ 18:06 WIB
+━━━━━━━━━━━━━━━━━━
+TP1: 0.06788 (+4.01%)
+✅ 15:24 WIB
+TP2: 0.06902 (+5.76%)
+✅ 16:28 WIB
+TP3: 0.06976 (+6.90%)
+✅ 16:51 WIB
+━━━━━━━━━━━━━━━━━━
+Status: ❌ INVALID / DITUTUP
+Mode: PAPER TRADE
+```
+
+Aturan:
+
+- hanya TP yang sudah tercapai yang ditampilkan pada kartu INVALID;
+- TP yang belum tercapai dihilangkan;
+- persentase TP tetap berasal dari kontrak target canonical;
+- waktu hit tetap berasal dari lifecycle evidence;
+- INVALID tanpa TP hit tetap memakai kartu terminal compact tanpa blok TP;
+- tidak ada perubahan pada urutan target, hit detection, invalidation, atau PnL.
