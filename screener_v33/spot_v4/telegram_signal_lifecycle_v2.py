@@ -356,6 +356,33 @@ class TelegramSignalLifecycleStore:
         )
 
 
+    def set_public_signal_id(
+        self,
+        *,
+        signal_id: str,
+        public_signal_id: str,
+        origin: str,
+    ) -> dict[str, Any]:
+        canonical = str(signal_id or "")
+        public_id = str(public_signal_id or "")
+        if not canonical or not public_id:
+            raise ValueError("TELEGRAM_PUBLIC_SIGNAL_ID_INVALID")
+        mapping = self._mapping()
+        value = dict(mapping.get(canonical) or {})
+        existing = str(value.get("public_signal_id") or "")
+        if existing == public_id:
+            return value
+        if existing.startswith("BS#"):
+            raise RuntimeError("TELEGRAM_SHORT_PUBLIC_SIGNAL_ID_REPLACEMENT_FORBIDDEN")
+        if existing:
+            value["legacy_public_signal_id"] = existing
+        value["public_signal_id"] = public_id
+        value["public_signal_id_origin"] = str(origin)
+        mapping[canonical] = value
+        _atomic_json(self.path, mapping)
+        return dict(value)
+
+
 def _telegram_body(response: Any) -> dict[str, Any]:
     body = response.json() if getattr(response, "content", True) else {}
     return dict(body) if isinstance(body, Mapping) else {}
@@ -364,6 +391,7 @@ def _telegram_body(response: Any) -> dict[str, Any]:
 def _send(
     *, token: str, chat_id: str, thread_id: int | None, text: str,
     post: Callable[..., Any],
+    reply_markup: Mapping[str, Any] | None = None,
 ) -> int:
     payload: dict[str, Any] = {
         "chat_id": str(chat_id),
@@ -372,6 +400,8 @@ def _send(
     }
     if thread_id is not None:
         payload["message_thread_id"] = int(thread_id)
+    if isinstance(reply_markup, Mapping):
+        payload["reply_markup"] = dict(reply_markup)
     response = post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json=payload,
@@ -390,6 +420,7 @@ def _send(
 def _edit(
     *, token: str, chat_id: str, message_id: int, text: str,
     post: Callable[..., Any],
+    reply_markup: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload = {
         "chat_id": str(chat_id),
@@ -397,6 +428,8 @@ def _edit(
         "text": text,
         "disable_web_page_preview": True,
     }
+    if isinstance(reply_markup, Mapping):
+        payload["reply_markup"] = dict(reply_markup)
     response = post(
         f"https://api.telegram.org/bot{token}/editMessageText",
         json=payload,

@@ -32,6 +32,9 @@ from screener_v33.spot_v4.signal_performance_report_v1 import (  # noqa: E402
     aggregate,
     render_report_telegram,
 )
+from screener_v33.spot_v4.telegram_public_signal_id_v1 import (  # noqa: E402
+    PublicSignalIdStore,
+)
 
 MODEL = "SPOT_V4_SIGNAL_PERFORMANCE_REPORT_DISPATCHER_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -271,6 +274,10 @@ def run_once(
             }
 
     due = due_periods(now=now, state=state)
+    public_signal_ids = PublicSignalIdStore(
+        root
+        / "research/spot_v4_multi_strategy_paper_v1/public_signal_ids_v1.json"
+    ).public_mapping()
     pairs: list[tuple[dict[str, Any], dict[str, Any]]] | None = None
     packet_errors: list[dict[str, Any]] = []
     deliveries: list[dict[str, Any]] = []
@@ -283,6 +290,7 @@ def run_once(
             cadence=cadence,
             period_start=start,
             period_end=end,
+            public_signal_ids=public_signal_ids,
         )
         text = render_report_telegram(report)
         delivery = _send_report(text, dry_run=dry_run)

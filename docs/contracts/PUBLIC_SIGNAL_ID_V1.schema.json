@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/PUBLIC_SIGNAL_ID_V1.schema.json",
+  "title": "BOTTRADE-SPOT Public Signal ID V1",
+  "type": "object",
+  "required": [
+    "model",
+    "schema_version",
+    "prefix",
+    "initial_sequence",
+    "next_sequence",
+    "assignments"
+  ],
+  "properties": {
+    "model": {
+      "const": "SPOT_V4_PUBLIC_SIGNAL_ID_V1"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "prefix": {
+      "const": "BS#"
+    },
+    "initial_sequence": {
+      "const": 400001
+    },
+    "next_sequence": {
+      "type": "integer",
+      "minimum": 400001
+    },
+    "assignments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "public_signal_id",
+          "signal_id",
+          "assigned_at"
+        ],
+        "properties": {
+          "public_signal_id": {
+            "type": "string",
+            "pattern": "^BS#[0-9]{6,}$"
+          },
+          "signal_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assigned_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "strategy_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

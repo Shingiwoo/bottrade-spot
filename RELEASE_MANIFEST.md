@@ -1,3 +1,28 @@
+## 2026-09-21 — Telegram V2.1 Public ID + Copy Buttons candidate
+
+CHANGE_ID                     = TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1
+BASE_MAIN_SHA                 = 3e5d613333958cc71d5c77a3b3a00829715ef792
+TELEGRAM_SCHEMA               = 2.1.0
+LIFECYCLE_SCHEMA              = 3.1.0
+PUBLIC_SIGNAL_ID_SCHEMA       = 1.0.0
+REPORT_SCHEMA                 = 1.2.0
+PUBLIC_ID_PREFIX              = BS#
+PUBLIC_ID_INITIAL_SEQUENCE    = 400001
+PUBLIC_ID_MONOTONIC           = YES
+PUBLIC_ID_REUSE               = FORBIDDEN
+COPY_TEXT                     = YES
+COPY_VALUES                   = PUBLIC_ID,SYMBOL,ENTRY,SL,TP1..TP10
+ALIAS_PUBLIC_ID               = FIRST_PUBLICATION_OWNER
+CANONICAL_SIGNAL_ID_MUTATION  = NO
+REPORT_MATH_CHANGE            = NO
+STRATEGY_CHANGE               = NO
+ENTRY_CHANGE                  = NO
+TARGET_POLICY_CHANGE          = NO
+READY_CHANGE                  = NO
+P3_PROMOTION                  = NO
+BE_CHANGE                     = NO
+LIVE_ORDER_CHANGE             = NO
+
 ## 2026-09-21 — Signal Performance Report V1.1 deployed
 
 DEPLOY_GIT_SHA             = bd42cf0a707334ddd89ad7903a899119f307d36a

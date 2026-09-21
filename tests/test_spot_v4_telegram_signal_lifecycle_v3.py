@@ -116,6 +116,12 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert ready["update_message_id"] is None
     assert len(post.calls) == 1
     assert post.calls[0]["url"].endswith("/sendMessage")
+    assert ready["public_signal_id"] == "BS#400001"
+    assert ready["copy_keyboard"] is True
+    markup = post.calls[0]["json"]["reply_markup"]
+    assert markup["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
+    assert markup["inline_keyboard"][1][0]["copy_text"]["text"] == "1"
+    assert markup["inline_keyboard"][1][1]["copy_text"]["text"] == "0.95"
 
     tp = dispatch_signal_lifecycle_v3(
         signal=signal(state="TP1_HIT", highest=1),
@@ -134,6 +140,7 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert len(post.calls) == 2
     assert post.calls[-1]["url"].endswith("/editMessageText")
     assert post.calls[-1]["json"]["message_id"] == 101
+    assert post.calls[-1]["json"]["reply_markup"]["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
 
     terminal = dispatch_signal_lifecycle_v3(
         signal=signal(
@@ -190,6 +197,11 @@ def test_adopted_canonical_entry_is_migrated_in_place(tmp_path):
     assert result["update_message_id"] is None
     assert len(post.calls) == 1
     assert post.calls[0]["url"].endswith("/editMessageText")
+    assert result["public_signal_id"] == "BS#400001"
+    assert post.calls[0]["json"]["reply_markup"]["inline_keyboard"][0][0]["copy_text"]["text"] == "BS#400001"
+    migrated = store.get("MSP-X")
+    assert migrated["public_signal_id"] == "BS#400001"
+    assert migrated["legacy_public_signal_id"] == "PUBLIC-X"
     assert post.calls[0]["json"]["message_id"] == 222
 
 

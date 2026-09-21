@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Iterable, Mapping
 
 MODEL = "SIGNAL_PERFORMANCE_REPORT_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 
 def _parse_ts(value: Any) -> datetime | None:
@@ -151,6 +151,7 @@ def aggregate(
     cadence: str,
     period_start: Any | None = None,
     period_end: Any | None = None,
+    public_signal_ids: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     cadence_upper = str(cadence).upper()
     if cadence_upper not in {"DAILY", "WEEKLY", "MONTHLY"}:
@@ -265,6 +266,16 @@ def aggregate(
             "signal_count": total,
             "first_signal_id": first_outcome.get("signal_id") if first_outcome else None,
             "last_signal_id": last_outcome.get("signal_id") if last_outcome else None,
+            "first_public_signal_id": (
+                public_signal_ids.get(str(first_outcome.get("signal_id") or ""))
+                if first_outcome and isinstance(public_signal_ids, Mapping)
+                else None
+            ),
+            "last_public_signal_id": (
+                public_signal_ids.get(str(last_outcome.get("signal_id") or ""))
+                if last_outcome and isinstance(public_signal_ids, Mapping)
+                else None
+            ),
             "first_decision_at": first_outcome.get("decision_at") if first_outcome else None,
             "last_decision_at": last_outcome.get("decision_at") if last_outcome else None,
             "ordering": "DECISION_AT_ASC_SIGNAL_ID_TIEBREAK",
@@ -326,8 +337,16 @@ def render_report_telegram(report: Mapping[str, Any]) -> str:
     tp = report.get("tp_cumulative_reach") if isinstance(report.get("tp_cumulative_reach"), Mapping) else {}
     period = report.get("period") if isinstance(report.get("period"), Mapping) else {}
     coverage = report.get("coverage") if isinstance(report.get("coverage"), Mapping) else {}
-    first_signal = str(coverage.get("first_signal_id") or "")
-    last_signal = str(coverage.get("last_signal_id") or "")
+    first_signal = str(
+        coverage.get("first_public_signal_id")
+        or coverage.get("first_signal_id")
+        or ""
+    )
+    last_signal = str(
+        coverage.get("last_public_signal_id")
+        or coverage.get("last_signal_id")
+        or ""
+    )
     signal_range = f"{first_signal} → {last_signal}" if first_signal and last_signal else "- (tidak ada signal)"
     lines = [
         title,

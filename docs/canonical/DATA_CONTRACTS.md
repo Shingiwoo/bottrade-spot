@@ -349,3 +349,50 @@ A generic floor-to-tick transformation is not valid for this field.
 
 Historical immutable plans retain the normalization policy under which they
 were created; they are not rewritten after a contract correction.
+
+
+## Public Signal ID V1 — presentation-only
+
+```text
+MODEL            = SPOT_V4_PUBLIC_SIGNAL_ID_V1
+PREFIX           = BS#
+INITIAL_SEQUENCE = 400001
+MONOTONIC        = TRUE
+IMMUTABLE        = TRUE
+REUSE            = FORBIDDEN
+```
+
+The public ID is an additional presentation identity and never replaces
+canonical `signal_id`.
+
+Registry contract:
+
+```text
+canonical signal_id -> BS#NNNNNN
+BS#NNNNNN -> canonical signal_id
+```
+
+Historical bootstrap orders assignments by `decision_at ASC` with canonical
+`signal_id` as deterministic tie-breaker. Future allocations are persisted
+atomically.
+
+Public episode aliases inherit the public ID of the first-publication owner.
+
+### Signal Performance Report V1.2 public coverage
+
+Report JSON keeps canonical:
+
+```text
+first_signal_id
+last_signal_id
+```
+
+and adds presentation-only:
+
+```text
+first_public_signal_id
+last_public_signal_id
+```
+
+Telegram rendering prefers the short public values when present. Report math
+and cohort membership do not change.

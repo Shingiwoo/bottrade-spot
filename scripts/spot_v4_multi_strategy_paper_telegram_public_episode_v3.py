@@ -63,6 +63,14 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v3 import (  # noqa: E402
     TelegramSignalLifecycleStore,
     dispatch_signal_lifecycle_v3,
 )
+from screener_v33.spot_v4.telegram_public_signal_id_v1 import (  # noqa: E402
+    PublicSignalIdStore,
+)
+
+V3_COMPAT_CONTRACTS = {
+    V3_CONTRACT,
+    "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_V1",
+}
 
 _METRICS: dict[str, int] = {}
 
@@ -111,6 +119,14 @@ def _load_activation(mapping: TelegramSignalLifecycleStore) -> datetime:
 
 def _runtime_root(mapping: TelegramSignalLifecycleStore) -> Path:
     return Path(mapping.path).parents[2]
+
+
+def _public_id_store(
+    mapping: TelegramSignalLifecycleStore,
+) -> PublicSignalIdStore:
+    return PublicSignalIdStore(
+        Path(mapping.path).parent / "public_signal_ids_v1.json"
+    )
 
 
 def _mapping_payload(mapping: TelegramSignalLifecycleStore) -> dict[str, Any]:
@@ -300,8 +316,8 @@ def _previous_delivery(
 ) -> dict[str, Any] | None:
     if not isinstance(mapping_row, Mapping):
         return None
-    if str(mapping_row.get("presentation_contract") or "") != V3_CONTRACT:
-        # Existing V2/canonical entry is migrated in place on first V3 touch.
+    if str(mapping_row.get("presentation_contract") or "") not in V3_COMPAT_CONTRACTS:
+        # Existing V2/canonical entry is migrated in place on first V3.1 touch.
         return None
     return {
         "highest_tp_hit": int(
@@ -352,6 +368,12 @@ def _notify(
 
     cutover = _load_activation(mapping)
     signal_id = str(signal.get("signal_id") or "")
+    canonical_public_signal_id = _public_id_store(mapping).ensure(
+        signal_id,
+        assigned_at=signal.get("decision_at"),
+        symbol=signal.get("symbol"),
+        strategy_id=signal.get("strategy_id"),
+    )
     state = str(signal.get("state") or "").upper()
     highest = int(signal.get("highest_tp_hit") or 0)
     decision_at = BASE.parse_timestamp(signal.get("decision_at"))
@@ -433,6 +455,7 @@ def _notify(
         chat_id=chat,
         thread_id=thread,
         post=BASE.requests.post,
+        canonical_public_signal_id=canonical_public_signal_id,
     )
 
     action = str(result.get("action") or "")
@@ -541,6 +564,15 @@ def run_cycle_with_public_episode_v3(**kwargs: Any) -> dict[str, Any]:
     }
     summary["telegram_same_message_edit"] = True
     summary["telegram_two_message_lifecycle"] = False
+    summary["telegram_public_signal_id_v1"] = {
+        "prefix": "BS#",
+        "registry": "public_signal_ids_v1.json",
+        "canonical_internal_id_unchanged": True,
+    }
+    summary["telegram_copy_buttons_v1"] = {
+        "copy_text": True,
+        "values": ["PUBLIC_ID", "SYMBOL", "ENTRY", "SL", "TP1..TP10"],
+    }
     BASE._atomic_json(state_root / "latest_summary.json", summary)
     return summary
 
@@ -556,6 +588,8 @@ def print_compact_v3(summary: Mapping[str, Any]) -> None:
     print("PUBLIC_OWNER=FIRST_PUBLICATION")
     print("ONE_PUBLIC_EPISODE_ONE_MESSAGE=YES")
     print("TP_UPDATE_NEW_MESSAGE=0")
+    print("PUBLIC_SIGNAL_ID_V1=YES")
+    print("TELEGRAM_COPY_BUTTONS_V1=YES")
     print(
         "READY_MESSAGE_CREATED="
         + str(metrics.get("ready_message_created", 0))

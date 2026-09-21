@@ -111,3 +111,13 @@ DEPLOYED = NO
 BOOTSTRAP_NO_BACKFILL = YES
 TP_UPDATE_NEW_MESSAGE = FORBIDDEN
 ```
+
+
+## V2.1 successor candidate
+
+See TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md.
+
+V2.1 adds persistent short public IDs (BS#NNNNNN) and Telegram inline
+copy_text controls for public ID, symbol, entry, SL, and TP1..TP10.
+
+The canonical internal signal ID is never replaced.

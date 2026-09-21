@@ -23,7 +23,7 @@
       "const": "SIGNAL_PERFORMANCE_REPORT_V1"
     },
     "schema_version": {
-      "const": "1.1.0"
+      "const": "1.2.0"
     },
     "cadence": {
       "enum": [
@@ -202,7 +202,9 @@
         "last_signal_id",
         "first_decision_at",
         "last_decision_at",
-        "ordering"
+        "ordering",
+        "first_public_signal_id",
+        "last_public_signal_id"
       ],
       "properties": {
         "signal_count": {
@@ -235,6 +237,18 @@
         },
         "ordering": {
           "const": "DECISION_AT_ASC_SIGNAL_ID_TIEBREAK"
+        },
+        "first_public_signal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_public_signal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     }

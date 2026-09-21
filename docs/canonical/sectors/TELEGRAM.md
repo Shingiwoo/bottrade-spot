@@ -59,3 +59,42 @@ The existing PUBLIC_EPISODE_FIRST_PUBLICATION_WINS arbitration is unchanged.
 
 This presentation promotion does not change READY, strategy, entry, target,
 profile, paper settlement, BE authority, or live-order eligibility.
+
+
+## Prepared Telegram Presentation V2.1 + Public Signal ID V1
+
+Status: **IMPLEMENTED_VALIDATED_DEPLOY_PENDING**
+
+Public Telegram cards may use short immutable presentation IDs:
+
+```text
+BS#400001
+BS#400002
+...
+```
+
+The canonical internal `MSP-...` identity remains unchanged and authoritative
+for signal state, audit, research, BS -> BE handoff, and logs.
+
+Public ID allocation is persistent, monotonic, and non-reusing. Public episode
+aliases inherit the ID of the first-publication owner so one Telegram card has
+one public identity.
+
+Telegram V2.1 adds inline `copy_text` buttons for:
+
+```text
+public ID
+symbol
+entry
+SL
+TP1..TP10
+```
+
+The copied payload contains only the operational value. Existing public cards
+are not mass rewritten; migration is lifecycle/event driven or explicitly
+controlled.
+
+Signal Performance Report V1.2 preserves canonical coverage IDs in JSON while
+Telegram rendering prefers the mapped `BS#...` IDs.
+
+No strategy, entry, target, READY, BE, or live-order authority is added.
