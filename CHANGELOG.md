@@ -1,3 +1,10 @@
+## 2026-09-21 — Public ID V1 legacy snapshot and bootstrap ownership hotfix
+
+- Legacy mapped Telegram cards that lack an SOP decision snapshot now fail closed as NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE instead of failing the entire Multi-Strategy cycle.
+- New V3.1 cards still hard-fail if their required decision snapshot is missing.
+- Production Public Signal ID bootstrap now requires root so registry/lock ownership matches the root runtime service.
+- No strategy, entry, READY, target, report-math, BE, or live-order semantics change.
+
 ## 2026-09-21 — Telegram V2.1 short public IDs + copy buttons candidate
 
 - Adds persistent Public Signal ID V1 using BS#NNNNNN, starting at BS#400001.

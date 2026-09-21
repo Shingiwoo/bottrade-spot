@@ -98,3 +98,17 @@ Signal Performance Report V1.2 preserves canonical coverage IDs in JSON while
 Telegram rendering prefers the mapped `BS#...` IDs.
 
 No strategy, entry, target, READY, BE, or live-order authority is added.
+
+
+### Public ID V1 runtime hardening
+
+Production bootstrap for the public-ID registry must run under the same root
+identity as the Multi-Strategy runtime. A non-root production bootstrap is
+rejected before it can create registry or lock ownership drift.
+
+Legacy mapped Telegram cards that predate SOP decision snapshots fail closed as
+NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE. This does not retrospectively
+reconstruct causal data and does not modify the existing public card.
+
+V3.1-native cards still require their decision snapshot and retain hard-error
+behavior if that invariant is violated.
