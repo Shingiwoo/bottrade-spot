@@ -587,8 +587,16 @@ def run_cycle_with_public_episode_v3(**kwargs: Any) -> dict[str, Any]:
         "canonical_internal_id_unchanged": True,
     }
     summary["telegram_copy_buttons_v1"] = {
-        "copy_text": True,
-        "values": ["PUBLIC_ID", "SYMBOL", "ENTRY", "SL", "TP1..TP10"],
+        "copy_text": False,
+        "values": [],
+        "superseded_by": "BF_HTML_CODE_V1",
+    }
+    summary["telegram_bf_style_v1"] = {
+        "enabled": True,
+        "parse_mode": "HTML",
+        "inline_keyboard": False,
+        "code_values": ["ENTRY", "SL", "TP1..TP10"],
+        "public_signal_id": "BS#NNNNNN",
     }
     BASE._atomic_json(state_root / "latest_summary.json", summary)
     return summary
@@ -606,7 +614,8 @@ def print_compact_v3(summary: Mapping[str, Any]) -> None:
     print("ONE_PUBLIC_EPISODE_ONE_MESSAGE=YES")
     print("TP_UPDATE_NEW_MESSAGE=0")
     print("PUBLIC_SIGNAL_ID_V1=YES")
-    print("TELEGRAM_COPY_BUTTONS_V1=YES")
+    print("TELEGRAM_COPY_BUTTONS_V1=NO")
+    print("TELEGRAM_BF_HTML_CODE_V1=YES")
     print(
         "READY_MESSAGE_CREATED="
         + str(metrics.get("ready_message_created", 0))
