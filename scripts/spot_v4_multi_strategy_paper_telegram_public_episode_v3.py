@@ -433,8 +433,13 @@ def _notify(
             str(exc) == "MSP_DECISION_SNAPSHOT_NOT_FOUND"
             and isinstance(existing, Mapping)
             and existing.get("entry_message_id") is not None
-            and decision_at is not None
-            and decision_at < cutover
+            and (
+                str(existing.get("presentation_contract") or "") != V3_CONTRACT
+                or (
+                    decision_at is not None
+                    and decision_at < cutover
+                )
+            )
         ):
             _METRICS["legacy_decision_snapshot_unavailable_suppressed"] += 1
             return _suppressed(
