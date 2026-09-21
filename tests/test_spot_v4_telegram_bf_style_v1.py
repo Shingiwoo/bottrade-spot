@@ -106,3 +106,120 @@ def test_invalid_card_uses_compact_signal_id_contract_without_targets():
     assert "TP1:" not in text
     assert "not reached before PAPER exit" not in text
     assert "━━━━━━━━━━━━━━━━━━\n━━━━━━━━━━━━━━━━━━" not in text
+
+
+def test_tp_hit_uses_second_line_and_minute_precision():
+    decision = {
+        "identity": {
+            "signal_id": "MSP-PENGU",
+            "symbol": "PENGUUSDT",
+            "decision_at": "2026-09-21T09:07:48Z",
+        },
+        "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
+        "price": {"entry_reference": 0.008221},
+        "risk": {"invalidation": 0.008156},
+        "targets": [
+            {"level": 1, "label": "TP1", "price": 0.00855, "return_pct": 4.0},
+            {"level": 2, "label": "TP2", "price": 0.008844, "return_pct": 7.58},
+        ],
+    }
+    update = {
+        "monitoring": {
+            "highest_tp_hit": 1,
+            "state": "TP1_HIT",
+            "invalidated": False,
+            "target_hits": [
+                {
+                    "label": "TP1",
+                    "hit": True,
+                    "hit_at": "2026-09-21T15:00:00Z",
+                }
+            ],
+        }
+    }
+
+    text = render_ready_lifecycle(
+        decision,
+        update,
+        public_signal_id="BS#900000033",
+    )
+
+    assert "TP1: <code>0.00855</code> (+4.00%)\n✅ 22:00 WIB" in text
+    assert "TP2: <code>0.008844</code> (+7.58%)" in text
+    assert "✅ 22:00:00 WIB" not in text
+    assert "Status: <b>🟢 RUNNER ACTIVE • TP1</b>" in text
+
+
+def test_tp_and_sl_prices_are_capped_to_entry_precision_for_two_decimal_entry():
+    decision = {
+        "identity": {
+            "signal_id": "MSP-HIGH",
+            "symbol": "TESTUSDT",
+            "decision_at": "2026-09-21T09:00:00Z",
+        },
+        "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
+        "price": {"entry_reference": 147.47},
+        "risk": {"invalidation": 144.931923},
+        "targets": [
+            {
+                "level": 1,
+                "label": "TP1",
+                "price": 157.572846568,
+                "return_pct": 6.85,
+            },
+            {
+                "level": 2,
+                "label": "TP2",
+                "price": 163.999999,
+                "return_pct": 11.21,
+            },
+        ],
+    }
+
+    text = render_ready_lifecycle(
+        decision,
+        public_signal_id="BS#400500",
+    )
+
+    assert "Entry: <code>147.47</code>" in text
+    assert "SL: <code>144.93</code>" in text
+    assert "TP1: <code>157.57</code> (+6.85%)" in text
+    assert "TP2: <code>164</code> (+11.21%)" in text
+    assert "157.572846568" not in text
+
+
+def test_low_price_tp_and_sl_follow_five_decimal_entry_precision():
+    decision = {
+        "identity": {
+            "signal_id": "MSP-LOW",
+            "symbol": "LOWUSDT",
+            "decision_at": "2026-09-21T09:00:00Z",
+        },
+        "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
+        "price": {"entry_reference": 0.02782},
+        "risk": {"invalidation": 0.02758691},
+        "targets": [
+            {
+                "level": 1,
+                "label": "TP1",
+                "price": 0.02893456,
+                "return_pct": 4.00,
+            },
+            {
+                "level": 2,
+                "label": "TP2",
+                "price": 0.0300871,
+                "return_pct": 8.15,
+            },
+        ],
+    }
+
+    text = render_ready_lifecycle(
+        decision,
+        public_signal_id="BS#400501",
+    )
+
+    assert "Entry: <code>0.02782</code>" in text
+    assert "SL: <code>0.02759</code>" in text
+    assert "TP1: <code>0.02893</code> (+4.00%)" in text
+    assert "TP2: <code>0.03009</code> (+8.15%)" in text
