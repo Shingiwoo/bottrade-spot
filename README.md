@@ -1,3 +1,13 @@
+## 2026-09-22 — Telegram causal market block V2.6 candidate
+
+- Restores BTC / USDT.D / relative-strength context to Signal Entry cards.
+- Public values are Indonesian: NETRAL, NAIK, TURUN, KUAT, LEMAH, SEARAH.
+- Context comes from the immutable Decision Packet, never a live re-query.
+- Missing causal context is shown explicitly.
+- Lifecycle V3.3 presentation revision refreshes active modern BS# cards in place.
+- Full repository regression: 1647/1647 PASS.
+- No trading-logic or canonical-value mutation.
+
 ## 2026-09-22 — Telegram Indonesian V2.5 + Signal Entry Refresh V3.3 candidate
 
 - Entry time: `Waktu: DD-MM-YY | HH:MM WIB`.
