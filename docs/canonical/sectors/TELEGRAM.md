@@ -356,3 +356,72 @@ TP1: 0.00855 (+4.00%)
 Runtime receipt:
 
 `/mnt/spot/ext/tmp/spot_v4_telegram_v2_4_a4ade7c.deploy.receipt.json`
+
+
+## Telegram Indonesian Presentation V2.5 + Signal Entry Refresh V3.3
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+Public Signal Entry cards use Indonesian presentation labels while preserving
+trading identifiers and canonical values.
+
+Time contract:
+
+```text
+Entry timestamp:
+Waktu: DD-MM-YY | HH:MM WIB
+
+Example:
+Waktu: 22-09-26 | 04:06 WIB
+
+Same-day TP/invalid event:
+✅ 22:00 WIB
+Invalid / SL: ... ❌ 11:45 WIB
+
+Cross-day event:
+DD-MM-YY | HH:MM WIB
+```
+
+Public labels:
+
+```text
+Symbol      -> Simbol
+Side        -> Arah
+Strategy    -> Strategi
+Lane        -> Jalur
+SL          -> Invalid / SL
+PAPER TRADE ACTIVE -> PAPER TRADE AKTIF
+PAPER TRADE CLOSED -> PAPER TRADE DITUTUP
+RUNNER ACTIVE -> RUNNER AKTIF
+READY -> SIAP ENTRY
+SIGNAL ID -> ID SINYAL
+Market -> Pasar
+```
+
+Trading identifiers remain unchanged where they are contractual terms:
+`LONG`, `SPOT`, `FAST`, strategy IDs, `TP1..TP10`, `SL`, `BS#...`,
+and `PAPER TRADE`.
+
+### Signal Entry presentation revision refresh
+
+Lifecycle V3.3 records the shared renderer revision
+(`TELEGRAM_PRESENTATION_V2_5`) in the Telegram mapping.
+
+A non-terminal Signal Entry card is eligible for an in-place presentation
+refresh only when:
+
+- it already has an `entry_message_id`;
+- its public identity is a short production `BS#...` ID;
+- its stored presentation revision differs from the current shared renderer.
+
+Presentation refresh:
+
+- edits the same Telegram message ID;
+- does not require a new TP/INVALID lifecycle event;
+- does not create a second message;
+- does not mass-rewrite legacy `MSP-...` or `V4R1-...` public cards;
+- skips terminal historical cards;
+- changes presentation only.
+
+No strategy, READY, entry, SL, target, hit-detection, invalidation, BE, paper
+settlement, or LIVE-order semantics are changed.
