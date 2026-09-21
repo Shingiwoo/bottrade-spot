@@ -13,13 +13,14 @@ Source-only presentation contract:
 No network or Telegram API call exists in this module.
 """
 
+import html
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_1"
-SCHEMA_VERSION = "2.1.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_2"
+SCHEMA_VERSION = "2.2.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -81,7 +82,7 @@ def render_entry_time(value: Any) -> str:
     local = _local(value)
     if local is None:
         return "-"
-    return local.strftime("%d%m%y • %H:%M WIB")
+    return local.strftime("%Y-%m-%d %H:%M:%S WIB")
 
 
 def render_event_time(value: Any, *, entry_at: Any) -> str:
@@ -90,8 +91,8 @@ def render_event_time(value: Any, *, entry_at: Any) -> str:
     if event is None:
         return "-"
     if entry is not None and event.date() == entry.date():
-        return event.strftime("%H:%M WIB")
-    return event.strftime("%d%m%y • %H:%M WIB")
+        return event.strftime("%H:%M:%S WIB")
+    return event.strftime("%d %b %Y %H:%M:%S WIB")
 
 
 def _market_value(market: Mapping[str, Any], key: str) -> Any:
@@ -155,87 +156,6 @@ def public_topic_for_event(event_kind: Any) -> str | None:
     return mapping.get(kind)
 
 
-def build_copy_keyboard(
-    decision_packet: Mapping[str, Any],
-    *,
-    public_signal_id: str,
-) -> dict[str, Any]:
-    """Build Telegram inline copy buttons for operational trade values."""
-    identity = (
-        decision_packet.get("identity")
-        if isinstance(decision_packet.get("identity"), Mapping)
-        else {}
-    )
-    price = (
-        decision_packet.get("price")
-        if isinstance(decision_packet.get("price"), Mapping)
-        else {}
-    )
-    risk = (
-        decision_packet.get("risk")
-        if isinstance(decision_packet.get("risk"), Mapping)
-        else {}
-    )
-    symbol = str(identity.get("symbol") or "").upper()
-    rows: list[list[dict[str, Any]]] = []
-
-    def button(label: str, value: Any) -> dict[str, Any] | None:
-        rendered = _price(value)
-        if rendered in {"", "-"}:
-            return None
-        copied = str(rendered)
-        if not (1 <= len(copied) <= 256):
-            raise ValueError("TELEGRAM_COPY_TEXT_LENGTH_INVALID")
-        return {"text": label, "copy_text": {"text": copied}}
-
-    first_row: list[dict[str, Any]] = []
-    if public_signal_id:
-        first_row.append(
-            {
-                "text": f"📋 {public_signal_id}",
-                "copy_text": {"text": str(public_signal_id)},
-            }
-        )
-    if symbol:
-        first_row.append(
-            {
-                "text": f"📋 {symbol}",
-                "copy_text": {"text": symbol},
-            }
-        )
-    if first_row:
-        rows.append(first_row)
-
-    trade_row = [
-        value
-        for value in (
-            button(f"📋 Entry {_price(price.get('entry_reference'))}", price.get("entry_reference")),
-            button(f"📋 SL {_price(risk.get('invalidation'))}", risk.get("invalidation")),
-        )
-        if value is not None
-    ]
-    if trade_row:
-        rows.append(trade_row)
-
-    targets = (
-        decision_packet.get("targets")
-        if isinstance(decision_packet.get("targets"), list)
-        else []
-    )
-    target_buttons: list[dict[str, Any]] = []
-    for index, target in enumerate(targets, start=1):
-        if not isinstance(target, Mapping):
-            continue
-        level = int(target.get("level") or index)
-        value = target.get("price")
-        item = button(f"📋 TP{level} {_price(value)}", value)
-        if item is not None:
-            target_buttons.append(item)
-    for index in range(0, len(target_buttons), 2):
-        rows.append(target_buttons[index:index + 2])
-
-    return {"inline_keyboard": rows}
-
 
 def _target_hits(update_packet: Mapping[str, Any] | None) -> dict[str, Mapping[str, Any]]:
     monitoring = (
@@ -258,6 +178,11 @@ def render_ready_lifecycle(
     *,
     public_signal_id: str | None = None,
 ) -> str:
+    """Render the public Spot READY card using the proven BF Telegram surface.
+
+    Entry, SL, and TP values use Telegram HTML code formatting. No inline
+    keyboard is required.
+    """
     identity = (
         decision_packet.get("identity")
         if isinstance(decision_packet.get("identity"), Mapping)
@@ -285,70 +210,78 @@ def render_ready_lifecycle(
         else {}
     )
 
-    signal_id = str(public_signal_id or identity.get("signal_id") or "-")
-    symbol = str(identity.get("symbol") or "").upper()
-    display_symbol = symbol[:-4] if symbol.endswith("USDT") else symbol
+    signal_id = html.escape(str(public_signal_id or identity.get("signal_id") or "-"))
+    symbol_raw = str(identity.get("symbol") or "").upper()
+    display_symbol = symbol_raw[:-4] if symbol_raw.endswith("USDT") else symbol_raw
+    symbol = html.escape(f"${display_symbol}/USDT")
     decision_at = identity.get("decision_at")
-    strategy = str(state.get("strategy") or "UNKNOWN")
-    lane = str(state.get("lane") or "N/A")
-
-    heading_signal_id = signal_id if signal_id.startswith("BS#") else f"#{signal_id}"
-    lines = [
-        f"🔥 SIAP ENTRY {heading_signal_id}",
-        "",
-        f"${display_symbol}/USDT",
-        "LONG — SPOT",
-        "",
-        f"Strategy: {strategy}",
-        f"Lane: {lane}",
-        f"Entry: {_price(price.get('entry_reference'))}",
-        f"Entry time: {render_entry_time(decision_at)}",
-        f"Invalid / SL: {_price(risk.get('invalidation'))}",
-        "",
-        "Targets",
-    ]
+    strategy = html.escape(str(state.get("strategy") or "UNKNOWN"))
+    lane = html.escape(str(state.get("lane") or "N/A"))
 
     hits = _target_hits(update_packet)
+    invalidated = monitoring.get("invalidated") is True
+    update_state = str(monitoring.get("state") or "").upper()
+    highest = int(monitoring.get("highest_tp_hit") or 0)
+
+    if invalidated:
+        paper_title = "🛑 <b>PAPER TRADE CLOSED — INVALID</b>"
+        status_label = "❌ INVALID / CLOSED"
+    elif update_state in {"TARGETS_REACHED", "CLOSED"}:
+        paper_title = "✅ <b>PAPER TRADE CLOSED — TARGET COMPLETE</b>"
+        status_label = "✅ CLOSED / TARGETS REACHED"
+    else:
+        paper_title = "📘 <b>PAPER TRADE ACTIVE</b>"
+        status_label = f"🟢 RUNNER ACTIVE • TP{highest}" if highest > 0 else "✅ READY"
+
+    sl_line = f"SL: <code>{_price(risk.get('invalidation'))}</code>"
+    if invalidated and monitoring.get("invalid_at"):
+        sl_line += " ❌ " + render_event_time(
+            monitoring.get("invalid_at"), entry_at=decision_at
+        )
+
+    lines = [
+        f"🔥 <b>SIAP ENTRY {signal_id}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        paper_title,
+        f"Symbol: <b>{symbol}</b>",
+        "Side: <b>LONG — SPOT</b>",
+        f"Strategy: <b>{strategy}</b>",
+        f"Lane: <b>{lane}</b>",
+        f"Entry: <code>{_price(price.get('entry_reference'))}</code>",
+        f"Waktu: <code>{render_entry_time(decision_at)}</code>",
+        sl_line,
+        "━━━━━━━━━━━━━━━━━━",
+    ]
+
     targets = decision_packet.get("targets") if isinstance(decision_packet.get("targets"), list) else []
     for index, target in enumerate(targets, start=1):
         if not isinstance(target, Mapping):
             continue
         level = int(target.get("level") or index)
-        label = str(target.get("label") or f"TP{level}")
-        hit = hits.get(label)
+        raw_label = str(target.get("label") or f"TP{level}")
+        label = html.escape(raw_label)
+        hit = hits.get(raw_label)
         is_hit = bool(hit and hit.get("hit") is True)
-        suffix = "✅" if is_hit else "⏳"
-        lines.append(
-            f"{label}: {_price(target.get('price'))} ({_pct(target.get('return_pct'))}) {suffix}"
+        line = (
+            f"{label}: <code>{_price(target.get('price'))}</code> "
+            f"({_pct(target.get('return_pct'))})"
         )
-        if is_hit and hit.get("hit_at"):
-            lines.append(
-                "     "
-                + render_event_time(hit.get("hit_at"), entry_at=decision_at)
-            )
+        if is_hit:
+            line += " ✅"
+            if hit.get("hit_at"):
+                line += " " + render_event_time(hit.get("hit_at"), entry_at=decision_at)
+        elif invalidated or update_state in {"TARGETS_REACHED", "CLOSED"}:
+            line += " — not reached before PAPER exit"
+        lines.append(line)
 
-    lines.extend(("", *market_lines(decision_packet), ""))
-
-    invalidated = monitoring.get("invalidated") is True
-    update_state = str(monitoring.get("state") or "")
-    highest = int(monitoring.get("highest_tp_hit") or 0)
-    if invalidated:
-        lines.append("Status: ❌ INVALID / CLOSED")
-        if monitoring.get("invalid_at"):
-            lines.append(
-                "Invalid at: "
-                + render_event_time(monitoring.get("invalid_at"), entry_at=decision_at)
-            )
-    elif update_state.upper() in {"TARGETS_REACHED", "CLOSED"}:
-        lines.append("Status: ✅ CLOSED / TARGETS REACHED")
-    elif highest > 0:
-        lines.append(f"Status: 🟢 RUNNER ACTIVE • TP{highest}")
-    else:
-        lines.append("Status: ✅ READY")
-
-    lines.append("Mode: PAPER TRADE")
+    lines.extend(
+        (
+            "━━━━━━━━━━━━━━━━━━",
+            f"Status: <b>{html.escape(status_label)}</b>",
+            "Mode: <b>PAPER TRADE</b>",
+        )
+    )
     return "\n".join(lines)[:4096]
-
 
 def assert_no_deprecated_public_topic(text: str) -> None:
     first = str(text or "").splitlines()[0] if text else ""
@@ -368,7 +301,6 @@ __all__ = [
     "TIMEZONE",
     "TOPICS",
     "assert_no_deprecated_public_topic",
-    "build_copy_keyboard",
     "lifecycle_delivery_action",
     "market_lines",
     "public_topic_for_event",
