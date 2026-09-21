@@ -448,3 +448,12 @@ The Multi-Strategy timer is active and natural post-cutover cycles report
 
 Canonical closeout:
 `docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md`.
+
+
+## 2026-09-21 — INVALID compact terminal card V2.3
+
+For both canonical Signal Entry and downstream presentation consumers, INVALID
+renders use the compact `SIGNAL ID` terminal form. TP rows are intentionally
+omitted after invalidation, and the duplicate separator pattern is forbidden.
+The card remains an edit of the existing entry message and uses Telegram HTML
+formatting for operational values.
