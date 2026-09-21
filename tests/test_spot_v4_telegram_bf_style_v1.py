@@ -241,3 +241,90 @@ def test_entry_time_uses_compact_indonesian_date_format():
     assert "Strategi:" in text
     assert "Jalur:" in text
     assert "Invalid / SL:" in text
+
+
+def test_invalid_after_tp_hits_keeps_only_reached_targets_in_indonesian():
+    decision = {
+        "identity": {
+            "signal_id": "MSP-NIL",
+            "symbol": "NILUSDT",
+            "decision_at": "2026-09-21T08:13:00Z",
+        },
+        "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
+        "price": {"entry_reference": 0.06526},
+        "risk": {"invalidation": 0.0644},
+        "targets": [
+            {"level": 1, "label": "TP1", "price": 0.06788, "return_pct": 4.01},
+            {"level": 2, "label": "TP2", "price": 0.06902, "return_pct": 5.76},
+            {"level": 3, "label": "TP3", "price": 0.06976, "return_pct": 6.90},
+            {"level": 4, "label": "TP4", "price": 0.07100, "return_pct": 8.80},
+        ],
+    }
+    update = {
+        "monitoring": {
+            "highest_tp_hit": 3,
+            "state": "INVALID",
+            "invalidated": True,
+            "invalid_at": "2026-09-21T11:06:00Z",
+            "target_hits": [
+                {
+                    "level": 1,
+                    "label": "TP1",
+                    "hit": True,
+                    "hit_at": "2026-09-21T08:24:00Z",
+                },
+                {
+                    "level": 2,
+                    "label": "TP2",
+                    "hit": True,
+                    "hit_at": "2026-09-21T09:28:00Z",
+                },
+                {
+                    "level": 3,
+                    "label": "TP3",
+                    "hit": True,
+                    "hit_at": "2026-09-21T09:51:00Z",
+                },
+                {
+                    "level": 4,
+                    "label": "TP4",
+                    "hit": False,
+                    "hit_at": None,
+                },
+            ],
+        }
+    }
+
+    text = render_ready_lifecycle(
+        decision,
+        update,
+        public_signal_id="BS#400448",
+    )
+
+    expected = "\n".join(
+        [
+            "🔥<b>ID SINYAL BS#400448</b>",
+            "━━━━━━━━━━━━━━━━━━",
+            "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>",
+            "Simbol: <b>$NIL/USDT</b>",
+            "Arah: <b>LONG — SPOT</b>",
+            "Strategi: <b>MACRO_SCALP_V1</b>",
+            "Jalur: <b>FAST</b>",
+            "Entry: <code>0.06526</code>",
+            "Waktu: <code>21-09-26 | 15:13 WIB</code>",
+            "Invalid / SL: <code>0.0644</code> ❌ 18:06 WIB",
+            "━━━━━━━━━━━━━━━━━━",
+            "TP1: <code>0.06788</code> (+4.01%)",
+            "✅ 15:24 WIB",
+            "TP2: <code>0.06902</code> (+5.76%)",
+            "✅ 16:28 WIB",
+            "TP3: <code>0.06976</code> (+6.90%)",
+            "✅ 16:51 WIB",
+            "━━━━━━━━━━━━━━━━━━",
+            "Status: <b>❌ INVALID / DITUTUP</b>",
+            "Mode: <b>PAPER TRADE</b>",
+        ]
+    )
+    assert text == expected
+    assert "TP4:" not in text
+    assert "belum tercapai" not in text
