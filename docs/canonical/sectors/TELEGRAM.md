@@ -112,3 +112,34 @@ reconstruct causal data and does not modify the existing public card.
 
 V3.1-native cards still require their decision snapshot and retain hard-error
 behavior if that invariant is violated.
+
+
+## Telegram BF-style presentation V2.2 / Lifecycle V3.2
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+The public READY card adopts the proven Bottrade Futures Telegram presentation
+surface while preserving Spot semantics.
+
+```text
+one public episode
+→ one SIAP ENTRY card
+→ TP / RUNNER / CLOSED / INVALID edit the same card
+```
+
+Presentation rules:
+
+```text
+public identity = BS#NNNNNN
+canonical identity = MSP-... (internal only)
+
+Entry / SL / TP values = Telegram HTML <code>...</code>
+inline copy_text keyboard = disabled
+Telegram parse_mode = HTML
+market context = retained in causal Decision Packet, not rendered in READY card
+```
+
+The public ID registry remains canonical for presentation identity only.
+This change does not alter strategy, lane, READY authority, entry geometry,
+invalidation, target policy, paper settlement, BS→BE contract, or live-order
+eligibility.

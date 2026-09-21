@@ -16,10 +16,7 @@ This module has no strategy, READY, entry, target, exit or execution authority.
 from typing import Any, Callable, Mapping
 
 from screener_v33.config import is_excluded_spot_symbol
-from screener_v33.spot_v4.telegram_presentation_v2 import (
-    build_copy_keyboard,
-    render_ready_lifecycle,
-)
+from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle
 from screener_v33.spot_v4.telegram_public_signal_id_v1 import (
     PublicSignalIdStore,
     is_short_public_id,
@@ -31,9 +28,9 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (
     _send,
 )
 
-MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_1"
-SCHEMA_VERSION = "3.1.0"
-CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_COPY_V1"
+MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_2"
+SCHEMA_VERSION = "3.2.0"
+CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_BF_STYLE_V1"
 
 
 def _public_signal_id(
@@ -150,11 +147,6 @@ def dispatch_signal_lifecycle_v3(
         update_packet,
         public_signal_id=public_signal_id,
     )
-    reply_markup = build_copy_keyboard(
-        decision_packet,
-        public_signal_id=public_signal_id,
-    )
-
     if previous_signal is None:
         if entry_id is None:
             message_id = _send(
@@ -163,7 +155,7 @@ def dispatch_signal_lifecycle_v3(
                 thread_id=thread_id,
                 text=text,
                 post=post,
-                reply_markup=reply_markup,
+                parse_mode="HTML",
             )
             mapping_store.put_entry(
                 signal_id=signal_id,
@@ -180,7 +172,8 @@ def dispatch_signal_lifecycle_v3(
                 "update_message_id": None,
                 "public_signal_id": public_signal_id,
                 "presentation_model": MODEL,
-                "copy_keyboard": True,
+                "copy_keyboard": False,
+                "presentation_style": "BF_HTML_CODE_V1",
             }
 
         edited = _edit(
@@ -189,7 +182,7 @@ def dispatch_signal_lifecycle_v3(
             message_id=entry_id,
             text=text,
             post=post,
-            reply_markup=reply_markup,
+            parse_mode="HTML",
         )
         mapping_store.set_public_signal_id(
             signal_id=signal_id,
@@ -203,7 +196,8 @@ def dispatch_signal_lifecycle_v3(
             "update_message_id": None,
             "public_signal_id": public_signal_id,
             "presentation_model": MODEL,
-            "copy_keyboard": True,
+            "copy_keyboard": False,
+            "presentation_style": "BF_HTML_CODE_V1",
         }
 
     if entry_id is None:
@@ -215,7 +209,7 @@ def dispatch_signal_lifecycle_v3(
         message_id=entry_id,
         text=text,
         post=post,
-        reply_markup=reply_markup,
+        parse_mode="HTML",
     )
     mapping_store.set_public_signal_id(
         signal_id=signal_id,
@@ -229,7 +223,7 @@ def dispatch_signal_lifecycle_v3(
         "update_message_id": None,
         "public_signal_id": public_signal_id,
         "presentation_model": MODEL,
-        "copy_keyboard": True,
+        "copy_keyboard": False,
     }
 
 
