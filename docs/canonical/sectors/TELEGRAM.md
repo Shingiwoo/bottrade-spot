@@ -182,7 +182,7 @@ See `docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md`.
 
 ## Telegram INVALID compact contract V2.3
 
-Status: **DEPLOYMENT_CANDIDATE**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 When a paper signal becomes INVALID, the same Telegram entry card is edited in
 place into a compact terminal card:
@@ -228,3 +228,49 @@ Post-cutover V3-native signals still hard-error when their decision snapshot is
 missing. This prevents four historical 17–18 Sep retry rows from failing every
 dispatcher cycle without reconstructing causal evidence or mutating trading
 state.
+
+
+### INVALID V2.3 runtime closeout — 2026-09-21
+
+Final runtime source authority:
+
+```text
+Repository  = Shingiwoo/bottrade-spot
+INVALID PR  = #179
+RETRY PR    = #180
+Merge SHA   = 8efca6abe294b14ee976c55286de8218ef244442
+Presentation= TELEGRAM_PRESENTATION_V2_3
+```
+
+Validation and runtime evidence:
+
+```text
+INVALID targeted regression = 46/46 PASS
+Retry targeted regression   = 12/12 PASS
+Docs/wrapper regression     = 22/22 PASS
+Full repository regression  = 1638/1638 PASS
+Runtime source parity       = PASS
+Dispatcher error_count      = 0
+Delivery-retry error_count  = 0
+Timer                       = ACTIVE
+```
+
+Real production-data acceptance used FTTUSDT / `BS#400435`:
+
+```text
+Telegram message_id = 17056
+State               = INVALID
+TP rows              = omitted
+duplicate separator = absent
+public MSP id        = absent
+SL invalid timestamp = rendered in WIB
+```
+
+The historical FTT Telegram card is already terminal and was not retroactively
+rewritten. New INVALID lifecycle events use V2.3 automatically.
+
+Runtime receipt:
+
+```text
+/mnt/spot/ext/tmp/spot_v4_telegram_invalid_v2_3_8efca6a.deploy.receipt.json
+```
