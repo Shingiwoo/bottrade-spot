@@ -505,3 +505,19 @@ target keeps the compact INVALID form without a TP block.
 
 This is presentation of existing lifecycle evidence only; it does not infer or
 recompute target hits.
+
+
+## 2026-09-22 — Causal market block V2.6
+
+Signal Entry cards render the Decision Packet market context in Indonesian:
+
+```text
+Pasar
+BTC    : NETRAL
+USDT.D : NAIK
+RS     : LEMAH
+```
+
+The source is the immutable causal market join embedded in the decision packet.
+Telegram must not substitute live/current BTC or USDT.D state during later
+lifecycle edits. Missing causal context is rendered explicitly as unavailable.
