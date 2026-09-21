@@ -124,7 +124,7 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert "reply_markup" not in payload
     assert "🔥 <b>SIAP ENTRY BS#400001</b>" in payload["text"]
     assert "Entry: <code>1</code>" in payload["text"]
-    assert "SL: <code>0.95</code>" in payload["text"]
+    assert "Invalid / SL: <code>0.95</code>" in payload["text"]
     assert "TP1: <code>1.04</code>" in payload["text"]
 
     tp = dispatch_signal_lifecycle_v3(
@@ -237,5 +237,74 @@ def test_non_material_transition_makes_no_network_call(tmp_path):
         thread_id=7,
         post=post,
     )
+    assert result["action"] == "NOOP_NON_MATERIAL_TRANSITION"
+    assert post.calls == []
+
+
+def test_non_material_modern_bs_card_refreshes_when_presentation_revision_changes(tmp_path):
+    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
+    store.adopt_entry(
+        signal_id="MSP-X",
+        chat_id="CHAT",
+        message_id=444,
+        thread_id=7,
+        public_signal_id="BS#400123",
+        origin="SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_2",
+        entry_message_text="legacy V2.4 card",
+    )
+
+    mapping = json.loads((tmp_path / "telegram_messages.json").read_text())
+    mapping["MSP-X"]["presentation_revision"] = "TELEGRAM_PRESENTATION_V2_4"
+    (tmp_path / "telegram_messages.json").write_text(json.dumps(mapping))
+
+    post = Post()
+    result = dispatch_signal_lifecycle_v3(
+        signal=signal(state="TP1_HIT", highest=1),
+        previous_signal={"highest_tp_hit": 1, "invalid_at": None},
+        decision_packet=decision(),
+        update_packet=update(highest=1),
+        mapping_store=store,
+        token="TOKEN",
+        chat_id="CHAT",
+        thread_id=7,
+        post=post,
+        canonical_public_signal_id="BS#400123",
+    )
+
+    assert result["action"] == "EDIT_ENTRY_PRESENTATION_REFRESH"
+    assert result["entry_message_id"] == 444
+    assert result["presentation_revision"] == "TELEGRAM_PRESENTATION_V2_5"
+    assert len(post.calls) == 1
+    assert post.calls[0]["url"].endswith("/editMessageText")
+    assert post.calls[0]["json"]["message_id"] == 444
+    assert "Waktu: <code>20-09-26 | 07:00 WIB</code>" in post.calls[0]["json"]["text"]
+    assert "Status: <b>🟢 RUNNER AKTIF • TP1</b>" in post.calls[0]["json"]["text"]
+
+
+def test_legacy_non_bs_card_does_not_refresh_for_presentation_revision_only(tmp_path):
+    store = TelegramSignalLifecycleStore(tmp_path / "telegram_messages.json")
+    store.adopt_entry(
+        signal_id="MSP-X",
+        chat_id="CHAT",
+        message_id=445,
+        thread_id=7,
+        public_signal_id="MSP-X",
+        origin="LEGACY",
+        entry_message_text="legacy",
+    )
+    post = Post()
+
+    result = dispatch_signal_lifecycle_v3(
+        signal=signal(state="TP1_HIT", highest=1),
+        previous_signal={"highest_tp_hit": 1, "invalid_at": None},
+        decision_packet=decision(),
+        update_packet=update(highest=1),
+        mapping_store=store,
+        token="TOKEN",
+        chat_id="CHAT",
+        thread_id=7,
+        post=post,
+    )
+
     assert result["action"] == "NOOP_NON_MATERIAL_TRANSITION"
     assert post.calls == []
