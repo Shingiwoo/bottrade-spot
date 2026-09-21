@@ -154,7 +154,7 @@ def test_report_includes_period_and_signal_id_coverage_in_decision_order():
         period_start="2026-09-19T17:00:00Z",
         period_end="2026-09-20T17:00:00Z",
     )
-    assert report["schema_version"] == "1.1.0"
+    assert report["schema_version"] == "1.2.0"
     assert report["coverage"]["first_signal_id"] == "MSP-EARLY"
     assert report["coverage"]["last_signal_id"] == "MSP-LATE"
     assert report["coverage"]["signal_count"] == 2
@@ -173,3 +173,47 @@ def test_weekly_period_label_is_inclusive_wib_calendar_range():
     text = render_report_telegram(report)
     assert "Periode: 14–20 Sep 2026 (WIB)" in text
     assert "Signal ID: - (tidak ada signal)" in text
+
+
+def test_report_prefers_public_short_ids_when_available():
+    pairs = [
+        (
+            {
+                **decision("MSP-FIRST"),
+                "identity": {
+                    "signal_id": "MSP-FIRST",
+                    "symbol": "TESTUSDT",
+                    "decision_at": "2026-09-19T17:15:00Z",
+                },
+            },
+            update(highest=1, invalid=False, state="TARGETS_REACHED"),
+        ),
+        (
+            {
+                **decision("MSP-LAST"),
+                "identity": {
+                    "signal_id": "MSP-LAST",
+                    "symbol": "TESTUSDT",
+                    "decision_at": "2026-09-20T16:30:00Z",
+                },
+            },
+            update(highest=0, invalid=True, state="INVALID"),
+        ),
+    ]
+    report = aggregate(
+        pairs,
+        cadence="DAILY",
+        period_start="2026-09-19T17:00:00Z",
+        period_end="2026-09-20T17:00:00Z",
+        public_signal_ids={
+            "MSP-FIRST": "BS#400101",
+            "MSP-LAST": "BS#400129",
+        },
+    )
+    assert report["coverage"]["first_signal_id"] == "MSP-FIRST"
+    assert report["coverage"]["last_signal_id"] == "MSP-LAST"
+    assert report["coverage"]["first_public_signal_id"] == "BS#400101"
+    assert report["coverage"]["last_public_signal_id"] == "BS#400129"
+    text = render_report_telegram(report)
+    assert "Signal ID: BS#400101 → BS#400129" in text
+    assert "MSP-FIRST" not in text

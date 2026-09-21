@@ -181,6 +181,30 @@
       "deployed": true,
       "doc": "docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1.md",
       "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
+    },
+    "telegram_presentation_v2_1": {
+      "version": "2.1.0",
+      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
+      "deployed": false,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+    },
+    "telegram_signal_lifecycle_v3_1": {
+      "version": "3.1.0",
+      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
+      "deployed": false,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+    },
+    "public_signal_id_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "PRESENTATION_IDENTITY_DEPLOY_PENDING",
+      "deployed": false,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+    },
+    "signal_performance_report_v1_2": {
+      "version": "1.2.0",
+      "runtime_authority": "REPORTING_ONLY_DEPLOY_PENDING",
+      "deployed": false,
+      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md"
     }
   }
 }

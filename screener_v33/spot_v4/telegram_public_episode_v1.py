@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_TELEGRAM_PUBLIC_EPISODE_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -117,7 +117,7 @@ def bind_alias(*, incoming: Mapping[str, Any], owner_signal_id: str, owner_mappi
         "entry_message_id": entry_id,
         "entry_message_text_original": owner_mapping.get("entry_message_text_original"),
         "entry_origin": "PUBLIC_EPISODE_ALIAS_V1",
-        "public_signal_id": signal_id,
+        "public_signal_id": str(owner_mapping.get("public_signal_id") or owner_signal_id),
         "public_episode_model": MODEL,
         "public_episode_key": key,
         "public_entry_owner_signal_id": str(owner_signal_id),

@@ -1,3 +1,13 @@
+## 2026-09-21 — Telegram V2.1 short public IDs + copy buttons candidate
+
+- Adds persistent Public Signal ID V1 using BS#NNNNNN, starting at BS#400001.
+- Canonical MSP-... IDs remain unchanged in signal state, research, audit, BS -> BE handoff, and logs.
+- Adds Telegram inline copy_text buttons for public ID, symbol, Entry, SL, and TP1..TP10.
+- Public episode aliases now inherit the public ID of the first-publication owner.
+- Adds Signal Performance Report V1.2 public coverage IDs while retaining canonical first/last IDs in JSON.
+- Existing public cards are not mass rewritten; old cards migrate only on legitimate lifecycle touch or explicit controlled migration.
+- No strategy, entry, target, READY, P3, BE, report-math, or live-order semantics change.
+
 ## 2026-09-21 — Signal Performance Report V1.1 deployment closeout
 
 - Deployed exact Git SHA bd42cf0a707334ddd89ad7903a899119f307d36a with runtime source parity PASS.

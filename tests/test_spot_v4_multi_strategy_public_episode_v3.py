@@ -16,7 +16,7 @@ def _load_wrapper():
     return module
 
 
-def test_secondary_ready_never_rewrites_public_owner_message(monkeypatch):
+def test_secondary_ready_never_rewrites_public_owner_message(monkeypatch, tmp_path):
     mod = _load_wrapper()
     signal = {
         "signal_id": "MSP-SECONDARY",
@@ -34,6 +34,8 @@ def test_secondary_ready_never_rewrites_public_owner_message(monkeypatch):
     }
 
     class Mapping:
+        path = tmp_path / "telegram_messages.json"
+
         def get(self, signal_id):
             return dict(row)
 

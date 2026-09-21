@@ -18,8 +18,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2"
-SCHEMA_VERSION = "2.0.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_1"
+SCHEMA_VERSION = "2.1.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -155,6 +155,88 @@ def public_topic_for_event(event_kind: Any) -> str | None:
     return mapping.get(kind)
 
 
+def build_copy_keyboard(
+    decision_packet: Mapping[str, Any],
+    *,
+    public_signal_id: str,
+) -> dict[str, Any]:
+    """Build Telegram inline copy buttons for operational trade values."""
+    identity = (
+        decision_packet.get("identity")
+        if isinstance(decision_packet.get("identity"), Mapping)
+        else {}
+    )
+    price = (
+        decision_packet.get("price")
+        if isinstance(decision_packet.get("price"), Mapping)
+        else {}
+    )
+    risk = (
+        decision_packet.get("risk")
+        if isinstance(decision_packet.get("risk"), Mapping)
+        else {}
+    )
+    symbol = str(identity.get("symbol") or "").upper()
+    rows: list[list[dict[str, Any]]] = []
+
+    def button(label: str, value: Any) -> dict[str, Any] | None:
+        rendered = _price(value)
+        if rendered in {"", "-"}:
+            return None
+        copied = str(rendered)
+        if not (1 <= len(copied) <= 256):
+            raise ValueError("TELEGRAM_COPY_TEXT_LENGTH_INVALID")
+        return {"text": label, "copy_text": {"text": copied}}
+
+    first_row: list[dict[str, Any]] = []
+    if public_signal_id:
+        first_row.append(
+            {
+                "text": f"📋 {public_signal_id}",
+                "copy_text": {"text": str(public_signal_id)},
+            }
+        )
+    if symbol:
+        first_row.append(
+            {
+                "text": f"📋 {symbol}",
+                "copy_text": {"text": symbol},
+            }
+        )
+    if first_row:
+        rows.append(first_row)
+
+    trade_row = [
+        value
+        for value in (
+            button(f"📋 Entry {_price(price.get('entry_reference'))}", price.get("entry_reference")),
+            button(f"📋 SL {_price(risk.get('invalidation'))}", risk.get("invalidation")),
+        )
+        if value is not None
+    ]
+    if trade_row:
+        rows.append(trade_row)
+
+    targets = (
+        decision_packet.get("targets")
+        if isinstance(decision_packet.get("targets"), list)
+        else []
+    )
+    target_buttons: list[dict[str, Any]] = []
+    for index, target in enumerate(targets, start=1):
+        if not isinstance(target, Mapping):
+            continue
+        level = int(target.get("level") or index)
+        value = target.get("price")
+        item = button(f"📋 TP{level} {_price(value)}", value)
+        if item is not None:
+            target_buttons.append(item)
+    for index in range(0, len(target_buttons), 2):
+        rows.append(target_buttons[index:index + 2])
+
+    return {"inline_keyboard": rows}
+
+
 def _target_hits(update_packet: Mapping[str, Any] | None) -> dict[str, Mapping[str, Any]]:
     monitoring = (
         update_packet.get("monitoring")
@@ -173,6 +255,8 @@ def _target_hits(update_packet: Mapping[str, Any] | None) -> dict[str, Mapping[s
 def render_ready_lifecycle(
     decision_packet: Mapping[str, Any],
     update_packet: Mapping[str, Any] | None = None,
+    *,
+    public_signal_id: str | None = None,
 ) -> str:
     identity = (
         decision_packet.get("identity")
@@ -201,15 +285,16 @@ def render_ready_lifecycle(
         else {}
     )
 
-    signal_id = str(identity.get("signal_id") or "-")
+    signal_id = str(public_signal_id or identity.get("signal_id") or "-")
     symbol = str(identity.get("symbol") or "").upper()
     display_symbol = symbol[:-4] if symbol.endswith("USDT") else symbol
     decision_at = identity.get("decision_at")
     strategy = str(state.get("strategy") or "UNKNOWN")
     lane = str(state.get("lane") or "N/A")
 
+    heading_signal_id = signal_id if signal_id.startswith("BS#") else f"#{signal_id}"
     lines = [
-        f"🔥 SIAP ENTRY #{signal_id}",
+        f"🔥 SIAP ENTRY {heading_signal_id}",
         "",
         f"${display_symbol}/USDT",
         "LONG — SPOT",
@@ -283,6 +368,7 @@ __all__ = [
     "TIMEZONE",
     "TOPICS",
     "assert_no_deprecated_public_topic",
+    "build_copy_keyboard",
     "lifecycle_delivery_action",
     "market_lines",
     "public_topic_for_event",

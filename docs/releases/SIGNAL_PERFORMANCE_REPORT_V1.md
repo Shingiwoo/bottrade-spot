@@ -167,3 +167,17 @@ created. The one-shot migration helper was removed after use; only the refresh
 receipt remains in runtime research evidence.
 
 Report math and trading semantics remain unchanged.
+
+
+## V1.2 public short-ID presentation candidate
+
+Status: **IMPLEMENTED / VALIDATED / DEPLOYMENT PENDING**
+
+V1.2 retains canonical coverage IDs in report JSON and adds:
+
+first_public_signal_id
+last_public_signal_id
+
+Telegram rendering prefers the mapped BS#NNNNNN IDs. This changes only
+presentation identity; period boundaries, cohort membership, performance math,
+and report cadence are unchanged.

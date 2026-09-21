@@ -16,7 +16,14 @@ This module has no strategy, READY, entry, target, exit or execution authority.
 from typing import Any, Callable, Mapping
 
 from screener_v33.config import is_excluded_spot_symbol
-from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle
+from screener_v33.spot_v4.telegram_presentation_v2 import (
+    build_copy_keyboard,
+    render_ready_lifecycle,
+)
+from screener_v33.spot_v4.telegram_public_signal_id_v1 import (
+    PublicSignalIdStore,
+    is_short_public_id,
+)
 from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (
     TelegramSignalLifecycleStore,
     _edit,
@@ -24,9 +31,9 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (
     _send,
 )
 
-MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3"
-SCHEMA_VERSION = "3.0.0"
-CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_V1"
+MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_1"
+SCHEMA_VERSION = "3.1.0"
+CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_COPY_V1"
 
 
 def _public_signal_id(
@@ -56,6 +63,36 @@ def _mapping_thread(
     return fallback
 
 
+def _desired_public_signal_id(
+    *,
+    signal: Mapping[str, Any],
+    mapping: Mapping[str, Any] | None,
+    mapping_store: TelegramSignalLifecycleStore,
+    supplied_public_signal_id: str | None,
+) -> str:
+    existing = str((mapping or {}).get("public_signal_id") or "")
+    if is_short_public_id(existing):
+        if supplied_public_signal_id and existing != str(supplied_public_signal_id):
+            raise RuntimeError("TELEGRAM_PUBLIC_SIGNAL_ID_REGISTRY_DRIFT")
+        return existing
+
+    if supplied_public_signal_id:
+        desired = str(supplied_public_signal_id)
+        if not is_short_public_id(desired):
+            raise ValueError("TELEGRAM_PUBLIC_SIGNAL_ID_FORMAT_INVALID")
+        return desired
+
+    store = PublicSignalIdStore(
+        mapping_store.path.parent / "public_signal_ids_v1.json"
+    )
+    return store.ensure(
+        str(signal.get("signal_id") or ""),
+        assigned_at=signal.get("decision_at"),
+        symbol=signal.get("symbol"),
+        strategy_id=signal.get("strategy_id"),
+    )
+
+
 def dispatch_signal_lifecycle_v3(
     *,
     signal: Mapping[str, Any],
@@ -67,6 +104,7 @@ def dispatch_signal_lifecycle_v3(
     chat_id: str,
     thread_id: int | None,
     post: Callable[..., Any],
+    canonical_public_signal_id: str | None = None,
 ) -> dict[str, Any]:
     signal_id = str(signal.get("signal_id") or "")
     if not signal_id:
@@ -81,9 +119,42 @@ def dispatch_signal_lifecycle_v3(
 
     mapping = mapping_store.get(signal_id)
     entry_id = _int(mapping.get("entry_message_id")) if mapping else None
-    text = render_ready_lifecycle(decision_packet, update_packet)
 
-    # First processing of the public episode.
+    state = str(signal.get("state") or "").upper()
+    if previous_signal is not None:
+        previous_highest = int(previous_signal.get("highest_tp_hit") or 0)
+        highest = int(signal.get("highest_tp_hit") or 0)
+        previous_invalid = previous_signal.get("invalid_at")
+        invalid_at = signal.get("invalid_at")
+        material = (
+            highest > previous_highest
+            or (state == "INVALID" and invalid_at and invalid_at != previous_invalid)
+            or state in {"TARGETS_REACHED", "CLOSED"}
+        )
+        if not material:
+            return {
+                "action": "NOOP_NON_MATERIAL_TRANSITION",
+                "entry_message_id": entry_id,
+                "update_message_id": None,
+                "public_signal_id": _public_signal_id(signal, mapping),
+            }
+
+    public_signal_id = _desired_public_signal_id(
+        signal=signal,
+        mapping=mapping,
+        mapping_store=mapping_store,
+        supplied_public_signal_id=canonical_public_signal_id,
+    )
+    text = render_ready_lifecycle(
+        decision_packet,
+        update_packet,
+        public_signal_id=public_signal_id,
+    )
+    reply_markup = build_copy_keyboard(
+        decision_packet,
+        public_signal_id=public_signal_id,
+    )
+
     if previous_signal is None:
         if entry_id is None:
             message_id = _send(
@@ -92,13 +163,14 @@ def dispatch_signal_lifecycle_v3(
                 thread_id=thread_id,
                 text=text,
                 post=post,
+                reply_markup=reply_markup,
             )
             mapping_store.put_entry(
                 signal_id=signal_id,
                 chat_id=chat_id,
                 message_id=message_id,
                 thread_id=thread_id,
-                public_signal_id=signal_id,
+                public_signal_id=public_signal_id,
                 origin=MODEL,
                 entry_message_text=text,
             )
@@ -106,47 +178,34 @@ def dispatch_signal_lifecycle_v3(
                 "action": "SEND_ENTRY_ONCE",
                 "entry_message_id": message_id,
                 "update_message_id": None,
-                "public_signal_id": signal_id,
+                "public_signal_id": public_signal_id,
                 "presentation_model": MODEL,
+                "copy_keyboard": True,
             }
 
-        # Continuation can adopt a canonical READY message that was emitted by
-        # the existing canonical presentation path. Migrate that exact message
-        # in-place; never create a second card.
         edited = _edit(
             token=token,
             chat_id=_mapping_chat(mapping, chat_id),
             message_id=entry_id,
             text=text,
             post=post,
+            reply_markup=reply_markup,
+        )
+        mapping_store.set_public_signal_id(
+            signal_id=signal_id,
+            public_signal_id=public_signal_id,
+            origin=MODEL,
         )
         return {
             **edited,
             "action": "MIGRATE_EDIT_ENTRY",
             "entry_message_id": entry_id,
             "update_message_id": None,
-            "public_signal_id": _public_signal_id(signal, mapping),
+            "public_signal_id": public_signal_id,
             "presentation_model": MODEL,
+            "copy_keyboard": True,
         }
 
-    state = str(signal.get("state") or "").upper()
-    previous_highest = int(previous_signal.get("highest_tp_hit") or 0)
-    highest = int(signal.get("highest_tp_hit") or 0)
-    previous_invalid = previous_signal.get("invalid_at")
-    invalid_at = signal.get("invalid_at")
-
-    material = (
-        highest > previous_highest
-        or (state == "INVALID" and invalid_at and invalid_at != previous_invalid)
-        or state in {"TARGETS_REACHED", "CLOSED"}
-    )
-    if not material:
-        return {
-            "action": "NOOP_NON_MATERIAL_TRANSITION",
-            "entry_message_id": entry_id,
-            "update_message_id": None,
-            "public_signal_id": _public_signal_id(signal, mapping),
-        }
     if entry_id is None:
         raise RuntimeError("ENTRY_MESSAGE_ID_MISSING_FOR_LIFECYCLE_EDIT")
 
@@ -156,14 +215,21 @@ def dispatch_signal_lifecycle_v3(
         message_id=entry_id,
         text=text,
         post=post,
+        reply_markup=reply_markup,
+    )
+    mapping_store.set_public_signal_id(
+        signal_id=signal_id,
+        public_signal_id=public_signal_id,
+        origin=MODEL,
     )
     return {
         **edited,
         "action": "EDIT_ENTRY_LIFECYCLE",
         "entry_message_id": entry_id,
         "update_message_id": None,
-        "public_signal_id": _public_signal_id(signal, mapping),
+        "public_signal_id": public_signal_id,
         "presentation_model": MODEL,
+        "copy_keyboard": True,
     }
 
 
