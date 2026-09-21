@@ -20,8 +20,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_5"
-SCHEMA_VERSION = "2.5.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_6"
+SCHEMA_VERSION = "2.6.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -159,12 +159,34 @@ def _market_value(market: Mapping[str, Any], key: str) -> Any:
     return row
 
 
+def _market_regime_label(value: Any) -> str | None:
+    text = str(value or "").upper()
+    mapping = {
+        "NEUTRAL": "NETRAL",
+        "RISING": "NAIK",
+        "FALLING": "TURUN",
+        "UP": "NAIK",
+        "DOWN": "TURUN",
+        "STABLE": "STABIL",
+        "STRONG": "KUAT",
+        "WEAK": "LEMAH",
+        "UNKNOWN": "TIDAK DIKETAHUI",
+        "UNAVAILABLE": "TIDAK TERSEDIA",
+    }
+    return mapping.get(text, text or None)
+
+
 def _relative_strength_label(value: Any) -> str | None:
     text = str(value or "").upper()
     mapping = {
         "STRONGER_THAN_BTC": "KUAT",
         "WEAKER_THAN_BTC": "LEMAH",
         "INLINE_WITH_BTC": "SEARAH",
+        "STRONG": "KUAT",
+        "WEAK": "LEMAH",
+        "NEUTRAL": "NETRAL",
+        "UNKNOWN": "TIDAK DIKETAHUI",
+        "UNAVAILABLE": "TIDAK TERSEDIA",
     }
     return mapping.get(text, text or None)
 
@@ -177,8 +199,8 @@ def market_lines(decision_packet: Mapping[str, Any]) -> list[str]:
     )
     if market.get("availability") != "AVAILABLE_CAUSAL_SOURCE_JOIN":
         return ["Pasar", "⚠️ Konteks kausal presisi tidak tersedia"]
-    btc = _market_value(market, "btc_regime")
-    usdt = _market_value(market, "usdt_d_regime")
+    btc = _market_regime_label(_market_value(market, "btc_regime"))
+    usdt = _market_regime_label(_market_value(market, "usdt_d_regime"))
     rs = _relative_strength_label(_market_value(market, "relative_strength"))
     return [
         "Pasar",
@@ -318,6 +340,8 @@ def render_ready_lifecycle(
         f"Entry: <code>{_price(entry_reference)}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,
+        "━━━━━━━━━━━━━━━━━━",
+        *market_lines(decision_packet),
     ]
 
     targets = (
