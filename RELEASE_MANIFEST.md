@@ -1,3 +1,44 @@
+## 2026-09-21 — Telegram V2.1 / Public ID V1 deployed and validated
+
+FINAL_RUNTIME_GIT_SHA                  = f7542e58cf8d6c9763977fef37e6337a47ed0180
+IMPLEMENTATION_MERGE_SHA               = a76fc3b2e144e7982778b53c726d92c44be6e66c
+TELEGRAM_PRESENTATION                  = V2.1 ACTIVE
+TELEGRAM_LIFECYCLE                     = V3.1 ACTIVE
+PUBLIC_SIGNAL_ID                       = V1 ACTIVE
+SIGNAL_PERFORMANCE_REPORT              = V1.2 ACTIVE
+RUNTIME_HASH_PARITY                    = PASS
+PUBLIC_ID_ASSIGNMENTS                  = 422
+PUBLIC_ID_NEXT_SEQUENCE                = BS#400423
+PUBLIC_ID_CANONICAL_MUTATION           = NO
+TELEGRAM_COPY_TEXT_API_ACCEPTANCE      = PASS
+LIVE_READY_AR                          = BS#400415 / message 16859
+LIVE_READY_FTT                         = BS#400418 / message 16861
+LIVE_READY_HMSTR                       = BS#400419 / message 16862
+LIVE_MIGRATION_SYRUP                   = BS#400422 / message 16831
+TP_UPDATE_NEW_MESSAGE                  = 0
+MULTI_STRATEGY_FINAL_ERROR_COUNT       = 0
+LEGACY_SNAPSHOT_SUPPRESSED             = 9
+MULTI_STRATEGY_TIMER                   = ACTIVE
+REPORT_TIMER                           = ACTIVE
+SPOT_TIMER_COUNT                       = 12
+DAILY_REPORT_MESSAGE_ID                = 16445
+DAILY_REPORT_PUBLIC_RANGE              = BS#400357 -> BS#400385
+WEEKLY_REPORT_MESSAGE_ID               = 16446
+WEEKLY_REPORT_PUBLIC_RANGE             = BS#400335 -> BS#400385
+REPORT_PACKET_ERROR_COUNT              = 0
+DUPLICATE_REPORT_MESSAGE               = NO
+STRATEGY_CHANGE                        = NO
+ENTRY_CHANGE                           = NO
+TARGET_POLICY_CHANGE                   = NO
+READY_CHANGE                           = NO
+REPORT_MATH_CHANGE                     = NO
+P3_PROMOTION                           = NO
+BE_CHANGE                              = NO
+LIVE_ORDER_CHANGE                      = NO
+
+Closeout evidence:
+docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1_CLOSEOUT.json
+
 ## 2026-09-21 — Public ID V1 runtime ownership hotfix candidate
 
 CHANGE_ID                          = PUBLIC_SIGNAL_ID_V1_RUNTIME_OWNERSHIP_HOTFIX

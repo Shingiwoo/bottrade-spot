@@ -1,0 +1,110 @@
+{
+  "model": "TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "final_status": "DEPLOYED_VALIDATED",
+  "deploy_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180",
+  "implementation_merge_sha": "a76fc3b2e144e7982778b53c726d92c44be6e66c",
+  "hotfix_merge_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180",
+  "runtime_hash_parity": true,
+  "public_signal_id": {
+    "model": "SPOT_V4_PUBLIC_SIGNAL_ID_V1",
+    "prefix": "BS#",
+    "initial_sequence": 400001,
+    "assignments": 422,
+    "next_sequence": 400423,
+    "registry_owner": "root:root",
+    "canonical_internal_id_unchanged": true
+  },
+  "telegram_forward": {
+    "api_acceptance": "PASS",
+    "copy_text_keyboard": "PASS",
+    "new_ready_samples": [
+      {
+        "symbol": "ARUSDT",
+        "public_signal_id": "BS#400415",
+        "message_id": 16859
+      },
+      {
+        "symbol": "FTTUSDT",
+        "public_signal_id": "BS#400418",
+        "message_id": 16861
+      },
+      {
+        "symbol": "HMSTRUSDT",
+        "public_signal_id": "BS#400419",
+        "message_id": 16862
+      }
+    ],
+    "migration_sample": {
+      "symbol": "SYRUPUSDT",
+      "public_signal_id": "BS#400422",
+      "message_id": 16831,
+      "action": "MIGRATE_EDIT_ENTRY"
+    },
+    "same_message_lifecycle_samples": [
+      {
+        "symbol": "ARUSDT",
+        "message_id": 16859,
+        "action": "EDIT_ENTRY_LIFECYCLE"
+      },
+      {
+        "symbol": "FTTUSDT",
+        "message_id": 16861,
+        "action": "EDIT_ENTRY_LIFECYCLE"
+      }
+    ],
+    "tp_update_new_message": 0
+  },
+  "runtime_acceptance": {
+    "multi_strategy_service": "SUCCESS",
+    "error_count": 0,
+    "legacy_decision_snapshot_unavailable_suppressed": 9,
+    "multi_strategy_timer_active": true,
+    "report_timer_active": true,
+    "spot_timer_count": 12
+  },
+  "report_refresh": {
+    "packet_error_count": 0,
+    "daily": {
+      "message_id": 16445,
+      "schema_version": "1.2.0",
+      "period_wib": "20 Sep 2026",
+      "signal_count": 29,
+      "first_public_signal_id": "BS#400357",
+      "last_public_signal_id": "BS#400385",
+      "canonical_first_signal_id": "MSP-e23c19f42dd97cf4eef55391",
+      "canonical_last_signal_id": "MSP-7796f03ecd5b61f57cd31d26",
+      "action": "EDITED_IN_PLACE"
+    },
+    "weekly": {
+      "message_id": 16446,
+      "schema_version": "1.2.0",
+      "period_wib": "14\u201320 Sep 2026",
+      "signal_count": 51,
+      "first_public_signal_id": "BS#400335",
+      "last_public_signal_id": "BS#400385",
+      "canonical_first_signal_id": "MSP-15ac508ac8e3f71bc11d09f7",
+      "canonical_last_signal_id": "MSP-7796f03ecd5b61f57cd31d26",
+      "action": "EDITED_IN_PLACE"
+    },
+    "duplicate_report_message": false
+  },
+  "tests": {
+    "implementation_targeted": "61/61 PASS",
+    "implementation_full": "1630/1630 PASS",
+    "hotfix_targeted": "12/12 PASS",
+    "hotfix_full": "1633/1633 PASS",
+    "documentation_sync": "PASS",
+    "canonical_governance": "PASS"
+  },
+  "invariants": {
+    "strategy_change": false,
+    "entry_change": false,
+    "target_policy_change": false,
+    "ready_change": false,
+    "report_math_change": false,
+    "p3_promotion": false,
+    "be_change": false,
+    "live_order_change": false
+  }
+}

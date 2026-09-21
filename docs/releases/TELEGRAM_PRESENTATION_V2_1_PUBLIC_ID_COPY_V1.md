@@ -1,6 +1,6 @@
 # Telegram Presentation V2.1 + Public Signal ID V1
 
-Status: **IMPLEMENTED / VALIDATED / DEPLOYMENT CANDIDATE**
+Status: **DEPLOYED / RUNTIME VALIDATED / CLOSED**
 
 Date: 2026-09-21
 
@@ -116,3 +116,48 @@ NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE
 
 A V3.1-native card with a missing required decision snapshot remains a hard
 error. This preserves fail-closed behavior for new canonical presentation.
+
+
+## Deployment closeout
+
+Deployment and hotfix are complete.
+
+Implementation merge SHA:
+a76fc3b2e144e7982778b53c726d92c44be6e66c
+
+Runtime hardening merge SHA:
+f7542e58cf8d6c9763977fef37e6337a47ed0180
+
+Final runtime source parity against f7542e58cf8d6c9763977fef37e6337a47ed0180:
+PASS
+
+Production Public Signal ID registry:
+- assignments: 422
+- next sequence: BS#400423
+- registry owner: root:root
+
+Live Telegram API acceptance:
+- ARUSDT -> BS#400415 -> message 16859
+- FTTUSDT -> BS#400418 -> message 16861
+- HMSTRUSDT -> BS#400419 -> message 16862
+- SYRUPUSDT legacy card migrated in place -> BS#400422 -> message 16831
+- ARUSDT and FTTUSDT later lifecycle events edited the same message ID.
+- TP update new-message count remains zero.
+
+The successful send/edit operations used the V2.1 reply_markup containing
+copy_text buttons, so Telegram API acceptance of the copy controls is verified.
+
+Final Multi-Strategy acceptance:
+- service result: SUCCESS
+- error_count: 0
+- legacy decision snapshot unavailable suppressed: 9
+- Multi-Strategy timer: active
+
+Current report messages were refreshed in place to short IDs:
+- DAILY message 16445: BS#400357 -> BS#400385
+- WEEKLY message 16446: BS#400335 -> BS#400385
+- report packet errors: 0
+- duplicate report message: no
+
+Detailed machine-readable evidence:
+docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1_CLOSEOUT.json

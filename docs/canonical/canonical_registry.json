@@ -121,14 +121,14 @@
       ]
     },
     "telegram": {
-      "version": "2.0.0",
-      "contract_owner": "spot_v4_telegram_presentation_v2_public_episode_v3",
+      "version": "2.1.0",
+      "contract_owner": "spot_v4_telegram_presentation_v2_1_public_episode_v3_1",
       "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
       "doc": "docs/canonical/sectors/TELEGRAM.md",
       "dependencies": [
         "ready_plan"
       ],
-      "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
+      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     },
     "be_handoff": {
       "version": "1.0.0",
@@ -163,48 +163,52 @@
     },
     "telegram_presentation_v2": {
       "version": "2.0.0",
-      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "runtime_authority": "HISTORICAL_SUPERSEDED_BY_TELEGRAM_PRESENTATION_V2_1",
       "deployed": true,
       "doc": "docs/releases/TELEGRAM_PRESENTATION_V2.md",
       "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "signal_performance_report_v1": {
       "version": "1.1.0",
-      "runtime_authority": "REPORTING_ONLY_ACTIVE",
+      "runtime_authority": "HISTORICAL_SUPERSEDED_BY_SIGNAL_PERFORMANCE_REPORT_V1_2",
       "deployed": true,
       "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md",
       "deployed_git_sha": "bd42cf0a707334ddd89ad7903a899119f307d36a"
     },
     "telegram_signal_lifecycle_v3": {
       "version": "3.0.0",
-      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "runtime_authority": "HISTORICAL_SUPERSEDED_BY_TELEGRAM_SIGNAL_LIFECYCLE_V3_1",
       "deployed": true,
       "doc": "docs/releases/SPOT_V4_SOP_TELEGRAM_REPORT_RUNTIME_INTEGRATION_V1.md",
       "deployed_git_sha": "deee836937b8229590930b1ca392e1996b4416a0"
     },
     "telegram_presentation_v2_1": {
       "version": "2.1.0",
-      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md",
+      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     },
     "telegram_signal_lifecycle_v3_1": {
       "version": "3.1.0",
-      "runtime_authority": "PRESENTATION_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md",
+      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     },
     "public_signal_id_v1": {
       "version": "1.0.0",
-      "runtime_authority": "PRESENTATION_IDENTITY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md"
+      "runtime_authority": "PRESENTATION_IDENTITY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1.md",
+      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     },
     "signal_performance_report_v1_2": {
       "version": "1.2.0",
-      "runtime_authority": "REPORTING_ONLY_DEPLOY_PENDING",
-      "deployed": false,
-      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md"
+      "runtime_authority": "REPORTING_ONLY_ACTIVE",
+      "deployed": true,
+      "doc": "docs/releases/SIGNAL_PERFORMANCE_REPORT_V1.md",
+      "deployed_git_sha": "f7542e58cf8d6c9763977fef37e6337a47ed0180"
     }
   }
 }
