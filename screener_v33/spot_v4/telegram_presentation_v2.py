@@ -320,7 +320,23 @@ def render_ready_lifecycle(
         sl_line,
     ]
 
-    if invalidated:
+    targets = (
+        decision_packet.get("targets")
+        if isinstance(decision_packet.get("targets"), list)
+        else []
+    )
+    invalid_has_hits = bool(
+        invalidated
+        and (
+            highest > 0
+            or any(
+                isinstance(row, Mapping) and row.get("hit") is True
+                for row in hits.values()
+            )
+        )
+    )
+
+    if invalidated and not invalid_has_hits:
         lines.extend(
             (
                 "━━━━━━━━━━━━━━━━━━",
@@ -332,7 +348,6 @@ def render_ready_lifecycle(
 
     lines.append("━━━━━━━━━━━━━━━━━━")
 
-    targets = decision_packet.get("targets") if isinstance(decision_packet.get("targets"), list) else []
     for index, target in enumerate(targets, start=1):
         if not isinstance(target, Mapping):
             continue
@@ -340,19 +355,24 @@ def render_ready_lifecycle(
         raw_label = str(target.get("label") or f"TP{level}")
         label = html.escape(raw_label)
         hit = hits.get(raw_label)
-        is_hit = bool(hit and hit.get("hit") is True)
+        is_hit = bool(
+            (hit and hit.get("hit") is True)
+            or (highest > 0 and level <= highest)
+        )
+        if invalidated and not is_hit:
+            continue
         line = (
             f"{label}: <code>{_price(target.get('price'), max_decimals=display_decimals)}</code> "
             f"({_pct(target.get('return_pct'))})"
         )
         if is_hit:
-            if hit.get("hit_at"):
+            if hit and hit.get("hit_at"):
                 line += "\n✅ " + render_target_hit_time(
                     hit.get("hit_at"), entry_at=decision_at
                 )
             else:
                 line += "\n✅"
-        elif invalidated or update_state in {"TARGETS_REACHED", "CLOSED"}:
+        elif update_state in {"TARGETS_REACHED", "CLOSED"}:
             line += " — belum tercapai sebelum PAPER TRADE ditutup"
         lines.append(line)
 
