@@ -51,7 +51,7 @@ def test_lifecycle_update_stays_single_card_and_marks_hit():
         update,
         public_signal_id="BS#400415",
     )
-    assert "TP1: <code>1.04</code> (+4.00%) ✅ 08:35:00 WIB" in text
+    assert "TP1: <code>1.04</code> (+4.00%)\n✅ 08:35 WIB" in text
     assert "Status: <b>🟢 RUNNER ACTIVE • TP1</b>" in text
 
 
