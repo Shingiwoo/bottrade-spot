@@ -178,3 +178,38 @@ A live V3.2 READY card was accepted as `BS#400429` / Telegram message
 copy keyboards are explicitly removed on the next material V3.2 edit.
 
 See `docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md`.
+
+
+## Telegram INVALID compact contract V2.3
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+When a paper signal becomes INVALID, the same Telegram entry card is edited in
+place into a compact terminal card:
+
+```text
+🔥SIGNAL ID BS#NNNNNN
+━━━━━━━━━━━━━━━━━━
+🛑 PAPER TRADE CLOSED — INVALID
+Symbol: $BASE/USDT
+Side: LONG — SPOT
+Strategy: <strategy>
+Lane: <lane>
+Entry: <entry>
+Waktu: <entry WIB>
+SL: <sl> ❌ <invalid WIB>
+━━━━━━━━━━━━━━━━━━
+Status: ❌ INVALID / CLOSED
+Mode: PAPER TRADE
+```
+
+Contract rules:
+
+- use the immutable public presentation ID, never the internal `MSP-...` ID;
+- INVALID cards do not print TP rows, including unreached-target commentary;
+- exactly one separator appears between the SL row and terminal status;
+- entry/SL values remain Telegram HTML `<code>` values;
+- the lifecycle keeps the original `entry_message_id`; no duplicate terminal
+  message is created;
+- this is presentation-only and does not change invalidation logic, READY,
+  strategy, entry, targets, BE, or execution.

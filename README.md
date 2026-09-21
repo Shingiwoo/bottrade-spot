@@ -1,3 +1,12 @@
+## 2026-09-21 — Telegram INVALID compact card V2.3 candidate
+
+- INVALID lifecycle cards use `🔥SIGNAL ID BS#...`.
+- TP rows are omitted after invalidation.
+- SL shows the invalid event marker/time.
+- Duplicate separators are removed.
+- Existing single-message lifecycle remains unchanged.
+- Presentation-only; no strategy/READY/entry/target/BE/LIVE mutation.
+
 ## 2026-09-21 — Telegram BF-style presentation V2.2 deployed
 
 - Final source SHA: `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
