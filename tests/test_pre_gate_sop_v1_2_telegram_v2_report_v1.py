@@ -309,15 +309,15 @@ def test_telegram_market_context_remains_internal_when_ready_card_is_compact():
     assert "BTC    :" not in ready
     assert "USDT.D :" not in ready
     assert market_lines(new_decision) == [
-        "Market",
+        "Pasar",
         "BTC    : NEUTRAL",
         "USDT.D : FALLING",
-        "RS     : STRONG",
+        "RS     : KUAT",
     ]
     legacy_decision = normalize_decision_packet(decision_fixture(embedded=False))
     assert market_lines(legacy_decision) == [
-        "Market",
-        "⚠️ Exact causal context unavailable",
+        "Pasar",
+        "⚠️ Konteks kausal presisi tidak tersedia",
     ]
 
 
@@ -454,7 +454,7 @@ def test_cross_contract_ready_tp_invalid_single_message_flow():
     )
     invalid_text = render_ready_lifecycle(decision, invalid)
     assert lifecycle_delivery_action(existing_message_id=100) == "EDIT_SAME_MESSAGE"
-    assert "Status: <b>❌ INVALID / CLOSED</b>" in invalid_text
+    assert "Status: <b>❌ INVALID / DITUTUP</b>" in invalid_text
     assert "🔥 UPDATE SIGNAL" not in invalid_text
 
     report = aggregate([(decision, invalid)], cadence="DAILY")
