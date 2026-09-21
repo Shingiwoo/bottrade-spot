@@ -5,7 +5,7 @@
 - No retrospective causal reconstruction and no trading-state mutation.
 - Regression: targeted 12/12 PASS; full repository 1638/1638 PASS.
 
-## 2026-09-21 — Telegram INVALID compact card V2.3 candidate
+## 2026-09-21 — Telegram INVALID compact card V2.3 deployed
 
 - INVALID lifecycle cards use `🔥SIGNAL ID BS#...`.
 - TP rows are omitted after invalidation.
@@ -13,6 +13,8 @@
 - Duplicate separators are removed.
 - Existing single-message lifecycle remains unchanged.
 - Presentation-only; no strategy/READY/entry/target/BE/LIVE mutation.
+- Exact deployed source SHA: `8efca6abe294b14ee976c55286de8218ef244442`.
+- Runtime dispatcher `error_count=0`; legacy snapshot retry drift fixed by PR #180.
 
 ## 2026-09-21 — Telegram BF-style presentation V2.2 deployed
 
