@@ -441,7 +441,7 @@ def test_cross_contract_ready_tp_invalid_single_message_flow():
     )
     tp_text = render_ready_lifecycle(decision, update)
     assert lifecycle_delivery_action(existing_message_id=100) == "EDIT_SAME_MESSAGE"
-    assert "TP1: 104 (+4.00%) ✅" in tp_text
+    assert "TP1: <code>104</code> (+4.00%) ✅ 01:35:00 WIB" in tp_text
     assert "🔥 UPDATE SIGNAL" not in tp_text
 
     invalid_signal = {
@@ -454,7 +454,7 @@ def test_cross_contract_ready_tp_invalid_single_message_flow():
     )
     invalid_text = render_ready_lifecycle(decision, invalid)
     assert lifecycle_delivery_action(existing_message_id=100) == "EDIT_SAME_MESSAGE"
-    assert "Status: ❌ INVALID / CLOSED" in invalid_text
+    assert "Status: <b>❌ INVALID / CLOSED</b>" in invalid_text
     assert "🔥 UPDATE SIGNAL" not in invalid_text
 
     report = aggregate([(decision, invalid)], cadence="DAILY")
