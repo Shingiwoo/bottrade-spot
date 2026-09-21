@@ -16,7 +16,10 @@ This module has no strategy, READY, entry, target, exit or execution authority.
 from typing import Any, Callable, Mapping
 
 from screener_v33.config import is_excluded_spot_symbol
-from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle
+from screener_v33.spot_v4.telegram_presentation_v2 import (
+    MODEL as PRESENTATION_REVISION,
+    render_ready_lifecycle,
+)
 from screener_v33.spot_v4.telegram_public_signal_id_v1 import (
     PublicSignalIdStore,
     is_short_public_id,
@@ -28,8 +31,8 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (
     _send,
 )
 
-MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_2"
-SCHEMA_VERSION = "3.2.0"
+MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_3"
+SCHEMA_VERSION = "3.3.0"
 CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_BF_STYLE_V1"
 _CLEAR_INLINE_KEYBOARD = {"inline_keyboard": []}
 
@@ -117,19 +120,27 @@ def dispatch_signal_lifecycle_v3(
 
     mapping = mapping_store.get(signal_id)
     entry_id = _int(mapping.get("entry_message_id")) if mapping else None
+    presentation_refresh = bool(
+        isinstance(mapping, Mapping)
+        and entry_id is not None
+        and is_short_public_id(str(mapping.get("public_signal_id") or ""))
+        and str(mapping.get("presentation_revision") or "")
+        != PRESENTATION_REVISION
+    )
 
     state = str(signal.get("state") or "").upper()
+    lifecycle_material = False
     if previous_signal is not None:
         previous_highest = int(previous_signal.get("highest_tp_hit") or 0)
         highest = int(signal.get("highest_tp_hit") or 0)
         previous_invalid = previous_signal.get("invalid_at")
         invalid_at = signal.get("invalid_at")
-        material = (
+        lifecycle_material = (
             highest > previous_highest
             or (state == "INVALID" and invalid_at and invalid_at != previous_invalid)
             or state in {"TARGETS_REACHED", "CLOSED"}
         )
-        if not material:
+        if not (lifecycle_material or presentation_refresh):
             return {
                 "action": "NOOP_NON_MATERIAL_TRANSITION",
                 "entry_message_id": entry_id,
@@ -175,6 +186,7 @@ def dispatch_signal_lifecycle_v3(
                 "presentation_model": MODEL,
                 "copy_keyboard": False,
                 "presentation_style": "BF_HTML_CODE_V1",
+                "presentation_revision": PRESENTATION_REVISION,
             }
 
         edited = _edit(
@@ -200,6 +212,7 @@ def dispatch_signal_lifecycle_v3(
             "presentation_model": MODEL,
             "copy_keyboard": False,
             "presentation_style": "BF_HTML_CODE_V1",
+            "presentation_revision": PRESENTATION_REVISION,
         }
 
     if entry_id is None:
@@ -221,11 +234,16 @@ def dispatch_signal_lifecycle_v3(
     )
     return {
         **edited,
-        "action": "EDIT_ENTRY_LIFECYCLE",
+        "action": (
+            "EDIT_ENTRY_PRESENTATION_REFRESH"
+            if presentation_refresh and not lifecycle_material
+            else "EDIT_ENTRY_LIFECYCLE"
+        ),
         "entry_message_id": entry_id,
         "update_message_id": None,
         "public_signal_id": public_signal_id,
         "presentation_model": MODEL,
+        "presentation_revision": PRESENTATION_REVISION,
         "copy_keyboard": False,
     }
 
@@ -233,6 +251,7 @@ def dispatch_signal_lifecycle_v3(
 __all__ = [
     "CONTRACT",
     "MODEL",
+    "PRESENTATION_REVISION",
     "SCHEMA_VERSION",
     "TelegramSignalLifecycleStore",
     "dispatch_signal_lifecycle_v3",
