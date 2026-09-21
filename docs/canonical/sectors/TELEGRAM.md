@@ -278,7 +278,7 @@ Runtime receipt:
 
 ## Telegram TP-hit layout + price precision V2.4
 
-Status: **DEPLOYMENT_CANDIDATE**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 TP hit rows use two lines:
 
@@ -318,3 +318,41 @@ Target percentages remain sourced from immutable `return_pct` and are not
 recomputed from rounded Telegram prices. This is presentation-only: canonical
 entry, SL, target prices, target-hit detection, READY, strategy, BE, paper
 settlement, and execution are unchanged.
+
+
+### V2.4 runtime closeout — 2026-09-21
+
+```text
+Repository      = Shingiwoo/bottrade-spot
+PR              = #182
+Merge SHA       = a4ade7c6ae53a49e12efebdd22552f0dbd29a4f1
+Presentation    = TELEGRAM_PRESENTATION_V2_4
+Targeted tests  = 33/33 PASS
+Full repo       = 1641/1641 PASS
+Docs/governance = 22/22 PASS
+Runtime parity  = PASS
+error_count     = 0
+retry errors    = 0
+Timer           = ACTIVE
+```
+
+Runtime numeric acceptance:
+
+```text
+147.47 / 157.572846568 -> 157.57
+0.02782 / SL 0.02758691 -> 0.02759
+0.02782 / TP1 0.02893456 -> 0.02893
+0.02782 / TP2 0.0300871 -> 0.03009
+```
+
+Signal Dev production-like acceptance later confirmed the shared renderer with
+PENGU `BS#900000033`:
+
+```text
+TP1: 0.00855 (+4.00%)
+✅ 22:00 WIB
+```
+
+Runtime receipt:
+
+`/mnt/spot/ext/tmp/spot_v4_telegram_v2_4_a4ade7c.deploy.receipt.json`
