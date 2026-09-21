@@ -1,12 +1,15 @@
-## 2026-09-21 — Telegram BF-style presentation V2.2 candidate
+## 2026-09-21 — Telegram BF-style presentation V2.2 deployed
 
+- Exact deployed SHA: `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
 - Replaces the V2.1 inline copy-button keyboard with the established Bottrade Futures Telegram presentation pattern.
 - Public cards keep `BS#...`; canonical `MSP-...` identity remains internal/auditable.
-- Entry, SL and TP values render with Telegram HTML `<code>` formatting; lifecycle remains one public card edited in place.
-- Causal market context remains in the Decision Packet but is omitted from the compact READY card.
+- Entry, SL and TP use Telegram HTML `<code>`; lifecycle remains one public card edited in place.
+- New cards have no inline keyboard; lifecycle edits explicitly clear any legacy keyboard.
+- Runtime/source parity PASS; runtime `error_count=0`; final regression 1636/1636 PASS.
+- Controlled real-data render verified with MINAUSDT / `BS#400394`.
+- Forced migration of an already-existing Telegram card is pending root-only Telegram EnvironmentFile access; future cards are active immediately and existing cards migrate on their next material lifecycle edit.
 - No strategy, READY, entry, target, paper-settlement, BE or LIVE-order behavior change.
-- Full repository regression: 1635/1635 PASS before merge.
-- See `docs/canonical/sectors/TELEGRAM.md` and `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`.
+- See `docs/canonical/sectors/TELEGRAM.md`, `docs/SPOT_TELEGRAM_PRESENTATION_CONTRACT.md`, and `docs/changes/SPOT_TELEGRAM_BF_STYLE_V2_2_DEPLOY_20260921.md`.
 
 ## 2026-09-20 — Early Setup/Profile V1.1.1 latency + fairness patch
 
