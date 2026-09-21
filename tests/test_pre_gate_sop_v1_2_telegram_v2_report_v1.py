@@ -306,12 +306,12 @@ def test_telegram_target_return_and_hit_time_parity():
 def test_telegram_market_context_remains_internal_when_ready_card_is_compact():
     new_decision = normalize_decision_packet(decision_fixture())
     ready = render_ready_lifecycle(new_decision)
-    assert "BTC    :" not in ready
-    assert "USDT.D :" not in ready
+    assert "BTC    : NETRAL" in ready
+    assert "USDT.D : TURUN" in ready
     assert market_lines(new_decision) == [
         "Pasar",
-        "BTC    : NEUTRAL",
-        "USDT.D : FALLING",
+        "BTC    : NETRAL",
+        "USDT.D : TURUN",
         "RS     : KUAT",
     ]
     legacy_decision = normalize_decision_packet(decision_fixture(embedded=False))

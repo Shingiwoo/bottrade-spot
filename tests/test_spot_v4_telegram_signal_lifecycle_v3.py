@@ -273,7 +273,7 @@ def test_non_material_modern_bs_card_refreshes_when_presentation_revision_change
 
     assert result["action"] == "EDIT_ENTRY_PRESENTATION_REFRESH"
     assert result["entry_message_id"] == 444
-    assert result["presentation_revision"] == "TELEGRAM_PRESENTATION_V2_5"
+    assert result["presentation_revision"] == "TELEGRAM_PRESENTATION_V2_6"
     assert len(post.calls) == 1
     assert post.calls[0]["url"].endswith("/editMessageText")
     assert post.calls[0]["json"]["message_id"] == 444

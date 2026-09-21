@@ -465,3 +465,64 @@ Aturan:
 - waktu hit tetap berasal dari lifecycle evidence;
 - INVALID tanpa TP hit tetap memakai kartu terminal compact tanpa blok TP;
 - tidak ada perubahan pada urutan target, hit detection, invalidation, atau PnL.
+
+
+## Telegram causal market block V2.6
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+All Signal Entry public cards include the causal market context captured in the
+immutable Decision Packet. The block is presentation of decision-time evidence,
+not a live market re-query performed when Telegram is edited.
+
+Public format:
+
+```text
+Pasar
+BTC    : NETRAL
+USDT.D : NAIK
+RS     : LEMAH
+```
+
+Supported Indonesian labels include:
+
+```text
+NEUTRAL          -> NETRAL
+RISING           -> NAIK
+FALLING          -> TURUN
+STABLE           -> STABIL
+STRONG           -> KUAT
+WEAK             -> LEMAH
+STRONGER_THAN_BTC-> KUAT
+WEAKER_THAN_BTC  -> LEMAH
+INLINE_WITH_BTC  -> SEARAH
+```
+
+Placement:
+
+```text
+Entry / Waktu / Invalid-SL
+━━━━━━━━━━━━━━━━━━
+Pasar
+BTC / USDT.D / RS
+━━━━━━━━━━━━━━━━━━
+TP rows or terminal Status
+```
+
+If immutable causal market context is unavailable, Telegram explicitly shows:
+
+```text
+Pasar
+⚠️ Konteks kausal presisi tidak tersedia
+```
+
+No post-decision or current-market substitution is allowed. This preserves
+causal provenance and prevents a later Telegram edit from changing the market
+conditions associated with the original decision.
+
+The V2.6 presentation revision automatically refreshes active modern
+`BS#...` Signal Entry cards through Lifecycle V3.3. Terminal historical cards
+and legacy public identities remain excluded from bulk presentation refresh.
+
+No strategy, READY, entry, SL, target, target-hit, invalidation, BE, settlement,
+or LIVE-order semantics are changed.
