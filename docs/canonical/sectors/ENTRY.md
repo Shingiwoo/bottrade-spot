@@ -191,3 +191,9 @@ This supports **materialization-latency / early-geometry preservation research**
 not a canonical entry change. A late-entry + old-stop combination is explicitly
 rejected because it exceeds the existing research risk cap. No global retest
 requirement is created and no V1.1 historical backfill is permitted.
+
+## Early Setup V1.1 outcome separation — 2026-09-21
+
+`SPOT_V4_EARLY_SETUP_PROFILE_OUTCOME_SETTLEMENT_V1` is a downstream research-only outcome plane. It may read immutable `ESP-*` registrations and market evidence after the candidate entry, but it may not mutate the registration, feed outcome state into the early-entry selector, or affect canonical Entry / Qualification / READY.
+
+First-touch settlement is 5M closed-candle resolution with same-candle TP1+SL kept ambiguous. The 24h horizon is forensic evidence only.
