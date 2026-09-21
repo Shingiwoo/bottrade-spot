@@ -279,3 +279,31 @@ def test_new_v31_missing_decision_snapshot_remains_hard_error(monkeypatch, tmp_p
             mapping=Mapping(),
             now=datetime(2026, 9, 21, 0, 0, tzinfo=UTC),
         )
+
+
+def test_v3_summary_reports_bf_style_without_copy_buttons(monkeypatch, tmp_path, capsys):
+    mod = _load_wrapper()
+    monkeypatch.setattr(
+        mod,
+        "ORIGINAL_LIFECYCLE_RUN",
+        lambda **kwargs: {
+            "telegram_signal_lifecycle_v2": {},
+        },
+    )
+    monkeypatch.setattr(mod.BASE, "_atomic_json", lambda path, payload: None)
+
+    summary = mod.run_cycle_with_public_episode_v3(state_root=tmp_path)
+    assert summary["telegram_copy_buttons_v1"]["copy_text"] is False
+    assert summary["telegram_copy_buttons_v1"]["superseded_by"] == "BF_HTML_CODE_V1"
+    assert summary["telegram_bf_style_v1"] == {
+        "enabled": True,
+        "parse_mode": "HTML",
+        "inline_keyboard": False,
+        "code_values": ["ENTRY", "SL", "TP1..TP10"],
+        "public_signal_id": "BS#NNNNNN",
+    }
+
+    mod.print_compact_v3(summary)
+    output = capsys.readouterr().out
+    assert "TELEGRAM_COPY_BUTTONS_V1=NO" in output
+    assert "TELEGRAM_BF_HTML_CODE_V1=YES" in output
