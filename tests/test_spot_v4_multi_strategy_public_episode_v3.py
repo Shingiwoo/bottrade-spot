@@ -131,3 +131,151 @@ def test_pre_cutover_existing_episode_requires_post_cutover_material_event():
         },
         cutover=cutover,
     ) is True
+
+
+def test_legacy_missing_decision_snapshot_is_suppressed(monkeypatch, tmp_path):
+    mod = _load_wrapper()
+    signal = {
+        "signal_id": "MSP-LEGACY",
+        "symbol": "TESTUSDT",
+        "strategy_id": "MACRO_SCALP_V1",
+        "decision_at": "2026-09-20T01:00:00Z",
+        "state": "OPEN",
+        "highest_tp_hit": 0,
+    }
+    row = {
+        "entry_message_id": 321,
+        "public_episode_key": "TESTUSDT|LONG|321",
+        "public_entry_owner_signal_id": "MSP-LEGACY",
+        "presentation_contract": None,
+        "public_signal_id": "MSP-LEGACY",
+    }
+
+    class Mapping:
+        path = tmp_path / "telegram_messages.json"
+
+        def get(self, signal_id):
+            return dict(row)
+
+    monkeypatch.setattr(mod.BASE, "is_excluded_spot_symbol", lambda symbol: False)
+    monkeypatch.setattr(
+        mod.LEGACY,
+        "_telegram_route",
+        lambda: (True, "TOKEN", "CHAT", 7, "TEST"),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_load_activation",
+        lambda mapping: datetime(2026, 9, 20, 0, 0, tzinfo=UTC),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_ensure_alias_first_publication",
+        lambda signal, mapping: dict(row),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_mapping_payload",
+        lambda mapping: {"MSP-LEGACY": dict(row)},
+    )
+    monkeypatch.setattr(
+        mod,
+        "_public_id_store",
+        lambda mapping: type(
+            "Store",
+            (),
+            {"ensure": lambda self, *args, **kwargs: "BS#400123"},
+        )(),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_packet_pair",
+        lambda **kwargs: (_ for _ in ()).throw(
+            RuntimeError("MSP_DECISION_SNAPSHOT_NOT_FOUND")
+        ),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_suppressed",
+        lambda **kwargs: {"action": kwargs["action"]},
+    )
+
+    result = mod._notify(
+        signal,
+        mapping=Mapping(),
+        now=datetime(2026, 9, 20, 1, 0, tzinfo=UTC),
+    )
+    assert result["action"] == "NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE"
+    assert mod._METRICS["legacy_decision_snapshot_unavailable_suppressed"] == 1
+
+
+def test_new_v31_missing_decision_snapshot_remains_hard_error(monkeypatch, tmp_path):
+    import pytest
+
+    mod = _load_wrapper()
+    signal = {
+        "signal_id": "MSP-NEW",
+        "symbol": "TESTUSDT",
+        "strategy_id": "MACRO_SCALP_V1",
+        "decision_at": "2026-09-21T00:00:00Z",
+        "state": "OPEN",
+        "highest_tp_hit": 0,
+    }
+    row = {
+        "entry_message_id": 999,
+        "public_episode_key": "TESTUSDT|LONG|999",
+        "public_entry_owner_signal_id": "MSP-NEW",
+        "presentation_contract": mod.V3_CONTRACT,
+        "public_signal_id": "BS#400999",
+    }
+
+    class Mapping:
+        path = tmp_path / "telegram_messages.json"
+
+        def get(self, signal_id):
+            return dict(row)
+
+    monkeypatch.setattr(mod.BASE, "is_excluded_spot_symbol", lambda symbol: False)
+    monkeypatch.setattr(
+        mod.LEGACY,
+        "_telegram_route",
+        lambda: (True, "TOKEN", "CHAT", 7, "TEST"),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_load_activation",
+        lambda mapping: datetime(2026, 9, 20, 0, 0, tzinfo=UTC),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_ensure_alias_first_publication",
+        lambda signal, mapping: dict(row),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_mapping_payload",
+        lambda mapping: {"MSP-NEW": dict(row)},
+    )
+    monkeypatch.setattr(
+        mod,
+        "_public_id_store",
+        lambda mapping: type(
+            "Store",
+            (),
+            {"ensure": lambda self, *args, **kwargs: "BS#400999"},
+        )(),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_packet_pair",
+        lambda **kwargs: (_ for _ in ()).throw(
+            RuntimeError("MSP_DECISION_SNAPSHOT_NOT_FOUND")
+        ),
+    )
+
+    with pytest.raises(RuntimeError, match="MSP_DECISION_SNAPSHOT_NOT_FOUND"):
+        mod._notify(
+            signal,
+            mapping=Mapping(),
+            now=datetime(2026, 9, 21, 0, 0, tzinfo=UTC),
+        )

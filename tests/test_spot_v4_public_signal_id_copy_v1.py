@@ -112,3 +112,12 @@ def test_short_public_id_format():
     assert is_short_public_id("BS#400154")
     assert not is_short_public_id("MSP-abcdef")
     assert not is_short_public_id("BS#123")
+
+
+def test_production_bootstrap_requires_root_guard_source():
+    script = (
+        Path(__file__).resolve().parents[1]
+        / "scripts/spot_v4_public_signal_id_v1_bootstrap.py"
+    ).read_text()
+    assert "BOOTSTRAP_FATAL=ROOT_REQUIRED_FOR_PRODUCTION_STATE" in script
+    assert "os.geteuid() != 0" in script

@@ -101,3 +101,18 @@ LIVE_ORDER_CHANGE    = NO
 ```
 
 This change has presentation authority only.
+
+
+## Runtime ownership hardening
+
+Production bootstrap of public_signal_ids_v1.json must run as root, matching the
+Multi-Strategy systemd service identity. This prevents a non-root bootstrap from
+leaving a lock inode that the runtime cannot reopen under host ACLs.
+
+Legacy mapped cards without an SOP decision snapshot are not repaired
+retrospectively. They are suppressed as:
+
+NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE
+
+A V3.1-native card with a missing required decision snapshot remains a hard
+error. This preserves fail-closed behavior for new canonical presentation.

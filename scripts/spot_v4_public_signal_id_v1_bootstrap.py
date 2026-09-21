@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -33,6 +34,13 @@ def main() -> int:
     parser.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
     parser.add_argument("--resolve")
     args = parser.parse_args()
+
+    if (
+        args.runtime_root.resolve() == DEFAULT_RUNTIME_ROOT.resolve()
+        and os.geteuid() != 0
+    ):
+        print("BOOTSTRAP_FATAL=ROOT_REQUIRED_FOR_PRODUCTION_STATE")
+        return 2
 
     state_root = args.runtime_root / "research/spot_v4_multi_strategy_paper_v1"
     store = PublicSignalIdStore(state_root / "public_signal_ids_v1.json")

@@ -1,3 +1,17 @@
+## 2026-09-21 — Public ID V1 runtime ownership hotfix candidate
+
+CHANGE_ID                          = PUBLIC_SIGNAL_ID_V1_RUNTIME_OWNERSHIP_HOTFIX
+BASE_MAIN_SHA                      = a76fc3b2e144e7982778b53c726d92c44be6e66c
+LEGACY_MISSING_DECISION_SNAPSHOT   = FAIL_CLOSED_NOOP
+NEW_V31_MISSING_DECISION_SNAPSHOT = HARD_ERROR
+PRODUCTION_BOOTSTRAP_ROOT_REQUIRED = YES
+STRATEGY_CHANGE                    = NO
+ENTRY_CHANGE                       = NO
+TARGET_POLICY_CHANGE               = NO
+READY_CHANGE                       = NO
+BE_CHANGE                          = NO
+LIVE_ORDER_CHANGE                  = NO
+
 ## 2026-09-21 — Telegram V2.1 Public ID + Copy Buttons candidate
 
 CHANGE_ID                     = TELEGRAM_PRESENTATION_V2_1_PUBLIC_ID_COPY_V1

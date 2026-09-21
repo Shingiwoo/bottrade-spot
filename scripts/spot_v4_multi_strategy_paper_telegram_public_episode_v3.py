@@ -90,6 +90,7 @@ def _reset_metrics() -> None:
             "secondary_terminal_suppressed": 0,
             "public_owner_terminal": 0,
             "closed_episode_old_signal_suppressed": 0,
+            "legacy_decision_snapshot_unavailable_suppressed": 0,
         }
     )
 
@@ -425,7 +426,23 @@ def _notify(
                 action=action,
             )
 
-    decision, update = _packet_pair(mapping=mapping, signal_id=signal_id)
+    try:
+        decision, update = _packet_pair(mapping=mapping, signal_id=signal_id)
+    except RuntimeError as exc:
+        if (
+            str(exc) == "MSP_DECISION_SNAPSHOT_NOT_FOUND"
+            and isinstance(existing, Mapping)
+            and existing.get("entry_message_id") is not None
+            and str(existing.get("presentation_contract") or "") != V3_CONTRACT
+        ):
+            _METRICS["legacy_decision_snapshot_unavailable_suppressed"] += 1
+            return _suppressed(
+                signal=signal,
+                mapping=mapping,
+                now=now,
+                action="NOOP_LEGACY_DECISION_SNAPSHOT_UNAVAILABLE",
+            )
+        raise
 
     # Do not rewrite every legacy public card at activation. A pre-cutover
     # episode migrates only when its lifecycle itself produces a post-cutover
