@@ -13,6 +13,12 @@ def _decision():
         "state": {"strategy": "FAST_MOMENTUM", "lane": "FAST"},
         "price": {"entry_reference": 1.0},
         "risk": {"invalidation": 0.95},
+        "market": {
+            "availability": "AVAILABLE_CAUSAL_SOURCE_JOIN",
+            "btc_regime": {"value": "NEUTRAL"},
+            "usdt_d_regime": {"value": "RISING"},
+            "relative_strength": {"value": "WEAKER_THAN_BTC"},
+        },
         "targets": [
             {"level": 1, "label": "TP1", "price": 1.04, "return_pct": 4.0},
             {"level": 2, "label": "TP2", "price": 1.10, "return_pct": 10.0},
@@ -29,7 +35,7 @@ def test_ready_card_matches_bf_style_without_copy_keyboard():
     assert "Invalid / SL: <code>0.95</code>" in text
     assert "TP1: <code>1.04</code> (+4.00%)" in text
     assert "Status: <b>✅ SIAP ENTRY</b>" in text
-    assert "Pasar\n" not in text
+    assert "Pasar\nBTC    : NETRAL\nUSDT.D : NAIK\nRS     : LEMAH" in text
 
 
 def test_lifecycle_update_stays_single_card_and_marks_hit():
@@ -65,6 +71,12 @@ def test_invalid_card_uses_compact_signal_id_contract_without_targets():
         "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
         "price": {"entry_reference": 0.2897},
         "risk": {"invalidation": 0.2867},
+        "market": {
+            "availability": "AVAILABLE_CAUSAL_SOURCE_JOIN",
+            "btc_regime": {"value": "NEUTRAL"},
+            "usdt_d_regime": {"value": "RISING"},
+            "relative_strength": {"value": "WEAKER_THAN_BTC"},
+        },
         "targets": [
             {"level": 1, "label": "TP1", "price": 0.301288, "return_pct": 4.0},
             {"level": 2, "label": "TP2", "price": 0.312876, "return_pct": 8.0},
@@ -98,6 +110,11 @@ def test_invalid_card_uses_compact_signal_id_contract_without_targets():
             "Entry: <code>0.2897</code>",
             "Waktu: <code>21-09-26 | 11:42 WIB</code>",
             "Invalid / SL: <code>0.2867</code> ❌ 11:45 WIB",
+            "━━━━━━━━━━━━━━━━━━",
+            "Pasar",
+            "BTC    : NETRAL",
+            "USDT.D : NAIK",
+            "RS     : LEMAH",
             "━━━━━━━━━━━━━━━━━━",
             "Status: <b>❌ INVALID / DITUTUP</b>",
             "Mode: <b>PAPER TRADE</b>",
@@ -253,6 +270,12 @@ def test_invalid_after_tp_hits_keeps_only_reached_targets_in_indonesian():
         "state": {"strategy": "MACRO_SCALP_V1", "lane": "FAST"},
         "price": {"entry_reference": 0.06526},
         "risk": {"invalidation": 0.0644},
+        "market": {
+            "availability": "AVAILABLE_CAUSAL_SOURCE_JOIN",
+            "btc_regime": {"value": "NEUTRAL"},
+            "usdt_d_regime": {"value": "FALLING"},
+            "relative_strength": {"value": "WEAKER_THAN_BTC"},
+        },
         "targets": [
             {"level": 1, "label": "TP1", "price": 0.06788, "return_pct": 4.01},
             {"level": 2, "label": "TP2", "price": 0.06902, "return_pct": 5.76},
@@ -314,6 +337,11 @@ def test_invalid_after_tp_hits_keeps_only_reached_targets_in_indonesian():
             "Waktu: <code>21-09-26 | 15:13 WIB</code>",
             "Invalid / SL: <code>0.0644</code> ❌ 18:06 WIB",
             "━━━━━━━━━━━━━━━━━━",
+            "Pasar",
+            "BTC    : NETRAL",
+            "USDT.D : TURUN",
+            "RS     : LEMAH",
+            "━━━━━━━━━━━━━━━━━━",
             "TP1: <code>0.06788</code> (+4.01%)",
             "✅ 15:24 WIB",
             "TP2: <code>0.06902</code> (+5.76%)",
@@ -328,3 +356,32 @@ def test_invalid_after_tp_hits_keeps_only_reached_targets_in_indonesian():
     assert text == expected
     assert "TP4:" not in text
     assert "belum tercapai" not in text
+
+
+def test_market_block_translates_causal_regimes_to_indonesian():
+    decision = _decision()
+    text = render_ready_lifecycle(
+        decision,
+        public_signal_id="BS#400900",
+    )
+
+    assert "\n".join(
+        [
+            "Pasar",
+            "BTC    : NETRAL",
+            "USDT.D : NAIK",
+            "RS     : LEMAH",
+        ]
+    ) in text
+
+
+def test_market_block_reports_missing_causal_context_without_live_substitution():
+    decision = _decision()
+    decision.pop("market")
+
+    text = render_ready_lifecycle(
+        decision,
+        public_signal_id="BS#400901",
+    )
+
+    assert "Pasar\n⚠️ Konteks kausal presisi tidak tersedia" in text
