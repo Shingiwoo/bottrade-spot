@@ -285,8 +285,8 @@ def test_telegram_same_day_and_cross_day_wib():
     entry = "2026-09-19T18:00:00Z"  # 20 Sep 01:00 WIB
     same = "2026-09-19T18:35:00Z"
     cross = "2026-09-20T18:07:00Z"  # 21 Sep 01:07 WIB
-    assert render_event_time(same, entry_at=entry) == "01:35:00 WIB"
-    assert render_event_time(cross, entry_at=entry) == "21 Sep 2026 01:07:00 WIB"
+    assert render_event_time(same, entry_at=entry) == "01:35 WIB"
+    assert render_event_time(cross, entry_at=entry) == "21-09-26 | 01:07 WIB"
 
 
 def test_telegram_target_return_and_hit_time_parity():
@@ -298,7 +298,7 @@ def test_telegram_target_return_and_hit_time_parity():
     )
     text = render_ready_lifecycle(decision, update)
     assert "TP1: <code>104</code> (+4.00%)\n✅ 01:35 WIB" in text
-    assert "TP2: <code>110</code> (+10.00%)\n✅ 21 Sep 2026 01:07 WIB" in text
+    assert "TP2: <code>110</code> (+10.00%)\n✅ 21-09-26 | 01:07 WIB" in text
     assert "🔥 UPDATE SIGNAL" not in text
     assert_no_deprecated_public_topic(text)
 
@@ -424,7 +424,7 @@ def test_cross_contract_ready_tp_invalid_single_message_flow():
     decision = normalize_decision_packet(decision_fixture())
     ready_text = render_ready_lifecycle(decision)
     assert lifecycle_delivery_action(existing_message_id=None) == "SEND_ENTRY_ONCE"
-    assert "Status: <b>✅ READY</b>" in ready_text
+    assert "Status: <b>✅ SIAP ENTRY</b>" in ready_text
 
     tp1_signal = {
         "signal_id": "MSP-1",
