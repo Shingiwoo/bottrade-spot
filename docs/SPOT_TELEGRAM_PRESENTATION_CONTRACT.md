@@ -373,3 +373,40 @@ MAJOR_MOVER_CANDIDATE remains internal research/classification evidence; its
 standalone public route is retired by controlled deployment.
 
 All SOP packet timestamps remain UTC. Telegram event timestamps render in WIB.
+
+
+## 2026-09-21 — Telegram BF-style presentation V2.2
+
+The V2.1 inline copy-button surface is superseded for future/public lifecycle
+renders by the Bottrade Futures-style HTML presentation.
+
+```text
+🔥 SIAP ENTRY BS#...
+━━━━━━━━━━━━━━━━━━
+📘 PAPER TRADE ACTIVE
+Symbol: $.../USDT
+Side: LONG — SPOT
+Strategy: ...
+Lane: ...
+Entry: <code>...</code>
+Waktu: <code>... WIB</code>
+SL: <code>...</code>
+━━━━━━━━━━━━━━━━━━
+TP1: <code>...</code> (...)
+...
+━━━━━━━━━━━━━━━━━━
+Status: ...
+Mode: PAPER TRADE
+```
+
+Operational consequences:
+
+- no inline `reply_markup.copy_text` keyboard is attached by Lifecycle V3.2;
+- Entry/SL/TP remain directly selectable/copyable through Telegram code-format
+  text, matching the BF presentation pattern;
+- `BS#...` remains the immutable public presentation ID;
+- `MSP-...` remains the canonical internal identity;
+- TP/RUNNER/CLOSED/INVALID continue editing the same public card;
+- causal BTC/USDT.D/RS context remains in the Decision Packet and evidence but
+  is intentionally omitted from the compact READY card;
+- there is no strategy, READY, entry, target, risk, BE, or LIVE mutation.
