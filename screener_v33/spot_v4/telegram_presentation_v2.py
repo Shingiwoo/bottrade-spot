@@ -14,13 +14,14 @@ No network or Telegram API call exists in this module.
 """
 
 import html
+import re
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_3"
-SCHEMA_VERSION = "2.3.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_4"
+SCHEMA_VERSION = "2.4.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -49,7 +50,49 @@ def _parse_ts(value: Any) -> datetime | None:
     return stamp.astimezone(UTC)
 
 
-def _price(value: Any) -> str:
+def _decimal_places(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        match = re.search(r"-?\d+(?:\.\d+)?", str(value))
+        if match is None:
+            return None
+        try:
+            number = Decimal(match.group(0))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+    if not number.is_finite():
+        return None
+    rendered = format(number, "f")
+    if "." not in rendered:
+        return 0
+    fraction = rendered.split(".", 1)[1].rstrip("0")
+    return len(fraction)
+
+
+def _display_decimals(value: Any) -> int | None:
+    places = _decimal_places(value)
+    if value in (None, ""):
+        return places
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        match = re.search(r"-?\d+(?:\.\d+)?", str(value))
+        if match is None:
+            return places
+        try:
+            number = Decimal(match.group(0))
+        except (InvalidOperation, TypeError, ValueError):
+            return places
+    if not number.is_finite() or number == 0:
+        return max(2, places or 0)
+    significant_floor = max(2, 3 - number.copy_abs().adjusted())
+    return max(places or 0, significant_floor)
+
+
+def _price(value: Any, *, max_decimals: int | None = None) -> str:
     if value in (None, ""):
         return "-"
     try:
@@ -58,6 +101,10 @@ def _price(value: Any) -> str:
         return str(value)
     if not number.is_finite():
         return str(value)
+    if max_decimals is not None:
+        places = max(0, int(max_decimals))
+        quantum = Decimal("1").scaleb(-places)
+        number = number.quantize(quantum, rounding=ROUND_HALF_UP)
     text = format(number, "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")
@@ -93,6 +140,16 @@ def render_event_time(value: Any, *, entry_at: Any) -> str:
     if entry is not None and event.date() == entry.date():
         return event.strftime("%H:%M:%S WIB")
     return event.strftime("%d %b %Y %H:%M:%S WIB")
+
+
+def render_target_hit_time(value: Any, *, entry_at: Any) -> str:
+    event = _local(value)
+    entry = _local(entry_at)
+    if event is None:
+        return "-"
+    if entry is not None and event.date() == entry.date():
+        return event.strftime("%H:%M WIB")
+    return event.strftime("%d %b %Y %H:%M WIB")
 
 
 def _market_value(market: Mapping[str, Any], key: str) -> Any:
@@ -217,6 +274,8 @@ def render_ready_lifecycle(
     decision_at = identity.get("decision_at")
     strategy = html.escape(str(state.get("strategy") or "UNKNOWN"))
     lane = html.escape(str(state.get("lane") or "N/A"))
+    entry_reference = price.get("entry_reference")
+    display_decimals = _display_decimals(entry_reference)
 
     hits = _target_hits(update_packet)
     invalidated = monitoring.get("invalidated") is True
@@ -233,7 +292,11 @@ def render_ready_lifecycle(
         paper_title = "📘 <b>PAPER TRADE ACTIVE</b>"
         status_label = f"🟢 RUNNER ACTIVE • TP{highest}" if highest > 0 else "✅ READY"
 
-    sl_line = f"SL: <code>{_price(risk.get('invalidation'))}</code>"
+    sl_line = (
+        "SL: <code>"
+        + _price(risk.get("invalidation"), max_decimals=display_decimals)
+        + "</code>"
+    )
     if invalidated and monitoring.get("invalid_at"):
         sl_line += " ❌ " + render_event_time(
             monitoring.get("invalid_at"), entry_at=decision_at
@@ -252,7 +315,7 @@ def render_ready_lifecycle(
         "Side: <b>LONG — SPOT</b>",
         f"Strategy: <b>{strategy}</b>",
         f"Lane: <b>{lane}</b>",
-        f"Entry: <code>{_price(price.get('entry_reference'))}</code>",
+        f"Entry: <code>{_price(entry_reference)}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,
     ]
@@ -279,13 +342,16 @@ def render_ready_lifecycle(
         hit = hits.get(raw_label)
         is_hit = bool(hit and hit.get("hit") is True)
         line = (
-            f"{label}: <code>{_price(target.get('price'))}</code> "
+            f"{label}: <code>{_price(target.get('price'), max_decimals=display_decimals)}</code> "
             f"({_pct(target.get('return_pct'))})"
         )
         if is_hit:
-            line += " ✅"
             if hit.get("hit_at"):
-                line += " " + render_event_time(hit.get("hit_at"), entry_at=decision_at)
+                line += "\n✅ " + render_target_hit_time(
+                    hit.get("hit_at"), entry_at=decision_at
+                )
+            else:
+                line += "\n✅"
         elif invalidated or update_state in {"TARGETS_REACHED", "CLOSED"}:
             line += " — not reached before PAPER exit"
         lines.append(line)
@@ -322,5 +388,6 @@ __all__ = [
     "public_topic_for_event",
     "render_entry_time",
     "render_event_time",
+    "render_target_hit_time",
     "render_ready_lifecycle",
 ]

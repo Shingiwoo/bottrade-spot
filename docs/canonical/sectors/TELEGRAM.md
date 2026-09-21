@@ -274,3 +274,47 @@ Runtime receipt:
 ```text
 /mnt/spot/ext/tmp/spot_v4_telegram_invalid_v2_3_8efca6a.deploy.receipt.json
 ```
+
+
+## Telegram TP-hit layout + price precision V2.4
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+TP hit rows use two lines:
+
+```text
+TP1: 0.00855 (+4.00%)
+✅ 22:00 WIB
+```
+
+The hit marker/time is rendered on the line immediately below the target. Same-
+day TP hit timestamps use `HH:MM WIB`; cross-day hits retain the date and use
+minute precision.
+
+Operational price display is entry-aware. SL and TP1..TP10 are rounded only for
+Telegram presentation, using the Entry precision plus a minimum significant-
+digit floor so coarse/integer entries do not collapse valid levels.
+
+Examples:
+
+```text
+Entry: 147.47
+TP1 raw: 157.572846568
+TP1 Telegram: 157.57
+
+Entry: 0.02782
+SL raw: 0.02758691
+SL Telegram: 0.02759
+TP1 raw: 0.02893456
+TP1 Telegram: 0.02893
+TP2 raw: 0.0300871
+TP2 Telegram: 0.03009
+```
+
+Trailing zeroes are not added. A naturally shorter value remains short, for
+example `0.00855` rather than `0.008550`.
+
+Target percentages remain sourced from immutable `return_pct` and are not
+recomputed from rounded Telegram prices. This is presentation-only: canonical
+entry, SL, target prices, target-hit detection, READY, strategy, BE, paper
+settlement, and execution are unchanged.

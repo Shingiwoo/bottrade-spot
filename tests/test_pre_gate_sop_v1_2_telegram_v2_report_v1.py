@@ -297,8 +297,8 @@ def test_telegram_target_return_and_hit_time_parity():
         lifecycle_signal=lifecycle_fixture(),
     )
     text = render_ready_lifecycle(decision, update)
-    assert "TP1: <code>104</code> (+4.00%) ✅ 01:35:00 WIB" in text
-    assert "TP2: <code>110</code> (+10.00%) ✅ 21 Sep 2026 01:07:00 WIB" in text
+    assert "TP1: <code>104</code> (+4.00%)\n✅ 01:35 WIB" in text
+    assert "TP2: <code>110</code> (+10.00%)\n✅ 21 Sep 2026 01:07 WIB" in text
     assert "🔥 UPDATE SIGNAL" not in text
     assert_no_deprecated_public_topic(text)
 
@@ -441,7 +441,7 @@ def test_cross_contract_ready_tp_invalid_single_message_flow():
     )
     tp_text = render_ready_lifecycle(decision, update)
     assert lifecycle_delivery_action(existing_message_id=100) == "EDIT_SAME_MESSAGE"
-    assert "TP1: <code>104</code> (+4.00%) ✅ 01:35:00 WIB" in tp_text
+    assert "TP1: <code>104</code> (+4.00%)\n✅ 01:35 WIB" in tp_text
     assert "🔥 UPDATE SIGNAL" not in tp_text
 
     invalid_signal = {

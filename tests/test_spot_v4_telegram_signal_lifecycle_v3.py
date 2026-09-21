@@ -146,7 +146,7 @@ def test_ready_tp_invalid_edit_same_entry_message(tmp_path):
     assert post.calls[-1]["json"]["message_id"] == 101
     assert post.calls[-1]["json"]["parse_mode"] == "HTML"
     assert post.calls[-1]["json"]["reply_markup"] == {"inline_keyboard": []}
-    assert "TP1: <code>1.04</code> (+4.00%) ✅" in post.calls[-1]["json"]["text"]
+    assert "TP1: <code>1.04</code> (+4.00%)\n✅" in post.calls[-1]["json"]["text"]
 
     terminal = dispatch_signal_lifecycle_v3(
         signal=signal(

@@ -457,3 +457,17 @@ renders use the compact `SIGNAL ID` terminal form. TP rows are intentionally
 omitted after invalidation, and the duplicate separator pattern is forbidden.
 The card remains an edit of the existing entry message and uses Telegram HTML
 formatting for operational values.
+
+
+## 2026-09-21 — TP-hit / numeric presentation V2.4
+
+Shared Signal Entry/Signal Dev rendering uses compact target-hit presentation:
+
+```text
+TPn: <rounded operational price> (<return_pct>)
+✅ <hit time WIB>
+```
+
+SL and TP prices are capped to an entry-aware display precision. The formatter
+never changes the canonical numeric values used by lifecycle or research.
+Percent labels remain unchanged and are sourced from the target contract.
