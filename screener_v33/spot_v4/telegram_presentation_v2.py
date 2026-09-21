@@ -19,8 +19,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_2"
-SCHEMA_VERSION = "2.2.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_3"
+SCHEMA_VERSION = "2.3.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -239,8 +239,13 @@ def render_ready_lifecycle(
             monitoring.get("invalid_at"), entry_at=decision_at
         )
 
+    header = (
+        f"🔥<b>SIGNAL ID {signal_id}</b>"
+        if invalidated
+        else f"🔥 <b>SIAP ENTRY {signal_id}</b>"
+    )
     lines = [
-        f"🔥 <b>SIAP ENTRY {signal_id}</b>",
+        header,
         "━━━━━━━━━━━━━━━━━━",
         paper_title,
         f"Symbol: <b>{symbol}</b>",
@@ -250,8 +255,19 @@ def render_ready_lifecycle(
         f"Entry: <code>{_price(price.get('entry_reference'))}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,
-        "━━━━━━━━━━━━━━━━━━",
     ]
+
+    if invalidated:
+        lines.extend(
+            (
+                "━━━━━━━━━━━━━━━━━━",
+                f"Status: <b>{html.escape(status_label)}</b>",
+                "Mode: <b>PAPER TRADE</b>",
+            )
+        )
+        return "\n".join(lines)[:4096]
+
+    lines.append("━━━━━━━━━━━━━━━━━━")
 
     targets = decision_packet.get("targets") if isinstance(decision_packet.get("targets"), list) else []
     for index, target in enumerate(targets, start=1):
