@@ -1,3 +1,10 @@
+## 2026-09-21 — Telegram pre-cutover snapshot retry hardening
+
+- Historical mapped episodes with missing decision snapshots fail closed as a legacy NOOP.
+- V3-native post-cutover signals still hard-error if causal decision evidence is missing.
+- No retrospective causal reconstruction and no trading-state mutation.
+- Regression: targeted 12/12 PASS; full repository 1638/1638 PASS.
+
 ## 2026-09-21 — Telegram INVALID compact card V2.3 candidate
 
 - INVALID lifecycle cards use `🔥SIGNAL ID BS#...`.
