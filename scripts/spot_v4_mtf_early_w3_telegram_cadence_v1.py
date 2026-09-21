@@ -21,6 +21,7 @@ import time
 from typing import Any
 
 from screener_v33.spot_v4 import early_setup_profile_forward_v1 as EARLY_SETUP_PROFILE
+from screener_v33.spot_v4 import early_setup_profile_outcome_settlement_v1 as EARLY_SETUP_SETTLEMENT
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -157,6 +158,35 @@ def _run_early_setup_profile(runtime_root: Path, clock: datetime) -> dict[str, A
         }
 
 
+def _run_early_setup_settlement(runtime_root: Path, clock: datetime) -> dict[str, Any]:
+    """Settle frozen ESP registrations in a separate fail-open outcome plane."""
+    try:
+        result = EARLY_SETUP_SETTLEMENT.run_once(
+            runtime_root=runtime_root,
+            now=clock,
+        )
+        return {
+            "model": result.get("model", EARLY_SETUP_SETTLEMENT.MODEL),
+            "status": result.get("status"),
+            "source_registration_count": result.get("source_registration_count"),
+            "selected_this_cycle": result.get("selected_this_cycle"),
+            "decisive_count": result.get("decisive_count"),
+            "tp1_first_count": result.get("tp1_first_count"),
+            "stop_first_count": result.get("stop_first_count"),
+            "decisive_tp1_rate_pct": result.get("decisive_tp1_rate_pct"),
+            "risk_cap_pass_decisive_count": result.get("risk_cap_pass_decisive_count"),
+            "risk_cap_pass_tp1_rate_pct": result.get("risk_cap_pass_tp1_rate_pct"),
+            "finalized_24h_count": result.get("finalized_24h_count"),
+            "error_count_this_cycle": result.get("error_count_this_cycle"),
+        }
+    except Exception as exc:
+        return {
+            "model": EARLY_SETUP_SETTLEMENT.MODEL,
+            "status": "FAILED_FAIL_OPEN",
+            "error": f"{type(exc).__name__}:{exc}",
+        }
+
+
 def main() -> int:
     runtime_root = BASE._runtime_root()
     lock_path = V2._lock_path(runtime_root)
@@ -175,9 +205,11 @@ def main() -> int:
             cycle_started = time.monotonic()
             cycle_clock = datetime.now(UTC)
             early_setup = _run_early_setup_profile(runtime_root, cycle_clock)
+            early_settlement = _run_early_setup_settlement(runtime_root, cycle_clock)
             try:
                 result = run_fast_cycle(runtime_root, now=cycle_clock)
                 result["early_setup_profile_forward"] = early_setup
+                result["early_setup_profile_settlement"] = early_settlement
                 result["loop_index"] = index + 1
                 result["loops_per_launch"] = loops
                 result["target_interval_seconds"] = interval
