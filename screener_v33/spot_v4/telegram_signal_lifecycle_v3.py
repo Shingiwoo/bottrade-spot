@@ -31,6 +31,7 @@ from screener_v33.spot_v4.telegram_signal_lifecycle_v2 import (
 MODEL = "SPOT_V4_TELEGRAM_SIGNAL_LIFECYCLE_V3_2"
 SCHEMA_VERSION = "3.2.0"
 CONTRACT = "ONE_PUBLIC_EPISODE_ONE_READY_MESSAGE_EDIT_IN_PLACE_BF_STYLE_V1"
+_CLEAR_INLINE_KEYBOARD = {"inline_keyboard": []}
 
 
 def _public_signal_id(
@@ -182,6 +183,7 @@ def dispatch_signal_lifecycle_v3(
             message_id=entry_id,
             text=text,
             post=post,
+            reply_markup=_CLEAR_INLINE_KEYBOARD,
             parse_mode="HTML",
         )
         mapping_store.set_public_signal_id(
@@ -209,6 +211,7 @@ def dispatch_signal_lifecycle_v3(
         message_id=entry_id,
         text=text,
         post=post,
+        reply_markup=_CLEAR_INLINE_KEYBOARD,
         parse_mode="HTML",
     )
     mapping_store.set_public_signal_id(
