@@ -60,6 +60,7 @@ from screener_v33.spot_v4.telegram_public_episode_v1 import (  # noqa: E402
 from screener_v33.spot_v4.telegram_signal_lifecycle_v3 import (  # noqa: E402
     CONTRACT as V3_CONTRACT,
     MODEL as V3_MODEL,
+    PRESENTATION_REVISION as V3_PRESENTATION_REVISION,
     TelegramSignalLifecycleStore,
     dispatch_signal_lifecycle_v3,
 )
@@ -82,6 +83,7 @@ def _reset_metrics() -> None:
             "ready_message_created": 0,
             "entry_message_migrated": 0,
             "entry_message_edited": 0,
+            "entry_message_presentation_refreshed": 0,
             "tp_update_new_message": 0,
             "closed_new_message": 0,
             "duplicate_ready": 0,
@@ -239,6 +241,19 @@ def _ack(
             updated = dict(row)
             updated["presentation_contract"] = V3_CONTRACT
             updated["presentation_model"] = V3_MODEL
+            if (
+                str(full.get("action") or "")
+                in {
+                    "SEND_ENTRY_ONCE",
+                    "MIGRATE_EDIT_ENTRY",
+                    "EDIT_ENTRY_LIFECYCLE",
+                    "EDIT_ENTRY_PRESENTATION_REFRESH",
+                }
+                and full.get("presentation_revision")
+            ):
+                updated["presentation_revision"] = str(
+                    full.get("presentation_revision")
+                )
             updated["last_same_message_action"] = full.get("action")
             updated["update_message_creation_allowed"] = False
             payload[signal_id] = updated
@@ -488,6 +503,8 @@ def _notify(
         _METRICS["entry_message_migrated"] += 1
     elif action == "EDIT_ENTRY_LIFECYCLE":
         _METRICS["entry_message_edited"] += 1
+    elif action == "EDIT_ENTRY_PRESENTATION_REFRESH":
+        _METRICS["entry_message_presentation_refreshed"] += 1
     elif action == "DEDUPLICATED_ENTRY":
         _METRICS["duplicate_ready"] += 1
 
