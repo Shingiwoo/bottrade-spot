@@ -495,3 +495,13 @@ Cross-day events use the same `DD-MM-YY | HH:MM WIB` date format.
 Lifecycle V3.3 introduces an explicit `presentation_revision`. Active modern
 `BS#...` cards refresh in place when the shared renderer revision changes.
 Legacy public identities and terminal historical cards are not mass-rewritten.
+
+
+### INVALID after reached targets
+
+An INVALID terminal card preserves only targets that were already reached
+before invalidation. Unreached targets are omitted. A signal with no reached
+target keeps the compact INVALID form without a TP block.
+
+This is presentation of existing lifecycle evidence only; it does not infer or
+recompute target hits.
