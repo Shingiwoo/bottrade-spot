@@ -20,8 +20,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo
 
-MODEL = "TELEGRAM_PRESENTATION_V2_4"
-SCHEMA_VERSION = "2.4.0"
+MODEL = "TELEGRAM_PRESENTATION_V2_5"
+SCHEMA_VERSION = "2.5.0"
 TIMEZONE = "Asia/Jakarta"
 WIB = ZoneInfo(TIMEZONE)
 
@@ -129,7 +129,7 @@ def render_entry_time(value: Any) -> str:
     local = _local(value)
     if local is None:
         return "-"
-    return local.strftime("%Y-%m-%d %H:%M:%S WIB")
+    return local.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def render_event_time(value: Any, *, entry_at: Any) -> str:
@@ -138,8 +138,8 @@ def render_event_time(value: Any, *, entry_at: Any) -> str:
     if event is None:
         return "-"
     if entry is not None and event.date() == entry.date():
-        return event.strftime("%H:%M:%S WIB")
-    return event.strftime("%d %b %Y %H:%M:%S WIB")
+        return event.strftime("%H:%M WIB")
+    return event.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def render_target_hit_time(value: Any, *, entry_at: Any) -> str:
@@ -149,7 +149,7 @@ def render_target_hit_time(value: Any, *, entry_at: Any) -> str:
         return "-"
     if entry is not None and event.date() == entry.date():
         return event.strftime("%H:%M WIB")
-    return event.strftime("%d %b %Y %H:%M WIB")
+    return event.strftime("%d-%m-%y | %H:%M WIB")
 
 
 def _market_value(market: Mapping[str, Any], key: str) -> Any:
@@ -176,12 +176,12 @@ def market_lines(decision_packet: Mapping[str, Any]) -> list[str]:
         else {}
     )
     if market.get("availability") != "AVAILABLE_CAUSAL_SOURCE_JOIN":
-        return ["Market", "⚠️ Exact causal context unavailable"]
+        return ["Pasar", "⚠️ Konteks kausal presisi tidak tersedia"]
     btc = _market_value(market, "btc_regime")
     usdt = _market_value(market, "usdt_d_regime")
     rs = _relative_strength_label(_market_value(market, "relative_strength"))
     return [
-        "Market",
+        "Pasar",
         f"BTC    : {btc or 'N/A'}",
         f"USDT.D : {usdt or 'N/A'}",
         f"RS     : {rs or 'N/A'}",
@@ -283,17 +283,17 @@ def render_ready_lifecycle(
     highest = int(monitoring.get("highest_tp_hit") or 0)
 
     if invalidated:
-        paper_title = "🛑 <b>PAPER TRADE CLOSED — INVALID</b>"
-        status_label = "❌ INVALID / CLOSED"
+        paper_title = "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>"
+        status_label = "❌ INVALID / DITUTUP"
     elif update_state in {"TARGETS_REACHED", "CLOSED"}:
-        paper_title = "✅ <b>PAPER TRADE CLOSED — TARGET COMPLETE</b>"
-        status_label = "✅ CLOSED / TARGETS REACHED"
+        paper_title = "✅ <b>PAPER TRADE DITUTUP — TARGET SELESAI</b>"
+        status_label = "✅ DITUTUP / TARGET TERCAPAI"
     else:
-        paper_title = "📘 <b>PAPER TRADE ACTIVE</b>"
-        status_label = f"🟢 RUNNER ACTIVE • TP{highest}" if highest > 0 else "✅ READY"
+        paper_title = "📘 <b>PAPER TRADE AKTIF</b>"
+        status_label = f"🟢 RUNNER AKTIF • TP{highest}" if highest > 0 else "✅ SIAP ENTRY"
 
     sl_line = (
-        "SL: <code>"
+        "Invalid / SL: <code>"
         + _price(risk.get("invalidation"), max_decimals=display_decimals)
         + "</code>"
     )
@@ -311,10 +311,10 @@ def render_ready_lifecycle(
         header,
         "━━━━━━━━━━━━━━━━━━",
         paper_title,
-        f"Symbol: <b>{symbol}</b>",
-        "Side: <b>LONG — SPOT</b>",
-        f"Strategy: <b>{strategy}</b>",
-        f"Lane: <b>{lane}</b>",
+        f"Simbol: <b>{symbol}</b>",
+        "Arah: <b>LONG — SPOT</b>",
+        f"Strategi: <b>{strategy}</b>",
+        f"Jalur: <b>{lane}</b>",
         f"Entry: <code>{_price(entry_reference)}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,
