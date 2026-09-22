@@ -1,3 +1,13 @@
+## 2026-09-22 — Phase 6 exact-generation qualification evidence producer
+
+- Added `SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1` producer for the evidence path already consumed by Phase 6.
+- Evidence is bound by exact `opportunity_id + generation_id + market_context_id`; symbol-only joins remain forbidden.
+- Strategy/profile hypotheses are recomputed from closed Spot candles bounded by Phase-2 `market_data_as_of`.
+- Eleven causal-complete Strategy Matrix cells are research-reviewable; the three under-specified reversal cells remain fail-closed.
+- Room uses source-neutral current 4h-high distance; research lane risk caps are FAST 2.5%, MEDIUM 3.5%, SWING 5.0%.
+- The existing scheduler now runs the evidence producer after Phase 5 and before Phase 6; no new timer/service.
+- No READY, Paper, Telegram, BE, or live-order authority is added.
+
 ## 2026-09-22 — Phase 8A/8B Canonical BS Plan pending assembler
 
 - Added `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` in `CANONICAL_PENDING` mode.

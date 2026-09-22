@@ -1,0 +1,260 @@
+# SPOT V4 — Final Qualification Evidence V1
+
+Status: **RESEARCH EVIDENCE PRODUCER / NO DECISION AUTHORITY**
+
+## Purpose
+
+Phase 6 Final Qualification has always required exact generation-scoped
+strategy/profile/room/risk evidence:
+
+```text
+opportunity_id + generation_id
+```
+
+The Phase 6 runner already expected:
+
+```text
+research/spot_v4_final_qualification_inputs_v1/latest.json
+model = SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1
+```
+
+but no producer owned that contract. As a result, valid Phase-5 entryable
+generations could remain indefinitely at:
+
+```text
+WAIT_STRATEGY_PROFILE_EVIDENCE
+```
+
+This component closes that missing producer path. It does not weaken the
+Phase-6 fail-closed contract.
+
+## Pipeline position
+
+```text
+Phase 5 — FINAL ENTRY POLICY
+        ↓
+FINAL QUALIFICATION EVIDENCE V1
+        ↓
+Phase 6 — FINAL QUALIFICATION
+        ↓
+Phase 7 — TARGET / EXIT
+        ↓
+Phase 8 — CANONICAL_PENDING BS PLAN
+```
+
+No new timer is added. The producer runs inside the existing Strategy Matrix
+scheduler after Phase 5 and before Phase 6.
+
+## Exact identity
+
+Evidence is generated only for the current Phase-5
+`ENTRYABLE_RESEARCH_CANDIDATE` identities.
+
+The binding is:
+
+```text
+opportunity_id
++
+generation_id
++
+market_context_id
+```
+
+Symbol-only strategy/profile joins remain forbidden.
+
+## Point-in-time feature construction
+
+For each exact generation, the producer reads Binance Spot closed candles
+bounded by the exact Phase-2 `market_data_as_of` timestamp:
+
+```text
+5m  = 100 closed candles
+15m = 60 closed candles
+```
+
+It recomputes current causal Strategy Matrix inputs including:
+
+- EMA13 hold counts;
+- above/below EMA13 state;
+- distance to EMA13;
+- location versus current 1h/4h high;
+- simple 5m higher-low proxy;
+- Phase-2 coin-vs-BTC relative strength;
+- Phase-2 BTC / USDT.D market context.
+
+Any candle close timestamp after the Phase-2 boundary causes fail-closed
+evidence.
+
+## Strategy reviewability
+
+This producer does not turn Strategy Matrix research into canonical
+Lane/Strategy authority.
+
+For Phase-6 research qualification, matrix cells with an already-complete
+causal rule are reviewable:
+
+```text
+FAST
+- BREAKOUT
+- PULLBACK
+- MOMENTUM
+
+MEDIUM
+- BREAKOUT
+- PULLBACK
+- MOMENTUM
+- TREND_FOLLOWING
+
+SWING
+- BREAKOUT
+- PULLBACK
+- MOMENTUM
+- TREND_FOLLOWING
+```
+
+The currently under-specified reversal cells remain fail-closed:
+
+```text
+FAST_REVERSAL_EXHAUSTION
+MEDIUM_REVERSAL_EXHAUSTION
+SWING_REVERSAL_RECLAIM
+```
+
+Research-reviewable does not mean canonical promotion.
+
+## Research owner resolution
+
+Multiple compatible expansion/continuation matches may be reduced by a frozen,
+outcome-blind static priority.
+
+A mixed family involving an incompatible research thesis remains fail-closed.
+The producer never searches historical outcome to select a winner.
+
+## Profile evidence
+
+The producer uses a Git-tracked point-in-time Strategy-Matrix profile
+hypothesis contract:
+
+```text
+FAST_EXPLOSIVE
+PULLBACK_EXPANSION
+CONTINUATION_TREND
+SWING_EXPANSION
+MAJOR_MOVER_CANDIDATE
+NO_EDGE_UNCLASSIFIED
+```
+
+`NO_EDGE_UNCLASSIFIED` is not accepted as verified Phase-6 profile evidence.
+
+Profile evidence remains research-only. Canonical Profile authority is still
+unchanged.
+
+## Market-context compatibility
+
+The research compatibility gate is fail-closed when:
+
+- Phase-2 context is incomplete/non-causal;
+- BTC is in `STRESS`;
+- Phase-2 macro regime reports rising USDT.D.
+
+An incompatible context can still have exact identity evidence, but Phase 6
+will keep it at a market-context WAIT state.
+
+## Room evidence
+
+Room is computed from Phase-2 current causal market context:
+
+```text
+room_pct = distance to current 4h high
+```
+
+This is source-neutral and does not reuse Fresh Rotation 30d room as the final
+Phase-6 room decision.
+
+Phase 6 continues to require:
+
+```text
+room_pct >= 4%
+```
+
+A generation with valid strategy/profile evidence but insufficient room becomes
+`WAIT_ROOM`.
+
+## Risk evidence
+
+The producer carries research structural-risk ceilings by lane:
+
+```text
+FAST   <= 2.5%
+MEDIUM <= 3.5%
+SWING  <= 5.0%
+```
+
+These values are Phase-6 research qualification evidence only. They do not
+change BE sizing, leverage, exchange filters, or live execution.
+
+## Outcome / future-data boundary
+
+The evidence producer does not consume:
+
+- MFE;
+- MAE;
+- TP/SL outcome;
+- `peak_move_pct`;
+- post-decision settlement;
+- future candles.
+
+Runtime contract:
+
+```text
+future_source_read = false
+outcome_source_read = false
+retrospective_join = false
+symbol_only_join = false
+```
+
+## Pre-deploy validation
+
+```text
+Python compile = PASS
+Phase 1–8 targeted regression + evidence producer = 114/114 PASS
+Phase-6 evidence targeted tests = 12/12 PASS
+```
+
+A read-only live-state dry-run using the real Phase-6 activation watermark
+produced:
+
+```text
+entryable candidates        = 7
+identity evidence verified  = 2
+WAIT_STRATEGY_PROFILE       = 5
+```
+
+The two verified identities did not become QUALIFIED because actual current
+room was insufficient:
+
+```text
+KATUSDT    -> WAIT_ROOM (~1.37%)
+RENDERUSDT -> WAIT_ROOM (~0.92%)
+```
+
+This is the intended result: the missing-evidence blocker is removed without
+manufacturing a trade.
+
+## Safety
+
+```text
+DECISION_AUTHORITY=RESEARCH_EVIDENCE_ONLY
+EXECUTION_EFFECT=NONE
+SHADOW_ONLY=YES
+
+STRATEGY_MUTATION=NO
+ENTRY_MUTATION=NO
+INVALIDATION_MUTATION=NO
+TARGET_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```

@@ -209,3 +209,39 @@ CANONICAL_READY=DEFER_PHASE8
 ```
 
 Phase 6 is complete. The next phase is **Phase 7 — Final Target / Exit Plan V1**.
+
+
+## Exact-generation evidence producer closure — 2026-09-22
+
+The missing `SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1` producer is now supplied
+by a dedicated research-only component.
+
+The producer runs after Phase 5 and before Phase 6 on the existing Strategy
+Matrix scheduler.
+
+It creates evidence only for current Phase-5
+`ENTRYABLE_RESEARCH_CANDIDATE` rows and binds each row by:
+
+```text
+opportunity_id + generation_id + market_context_id
+```
+
+No symbol-only join is used.
+
+The producer recomputes Strategy Matrix and profile hypotheses from closed
+Binance Spot candles bounded by the exact Phase-2 market timestamp. It does not
+consume MFE/MAE/TP/SL outcomes or raw post-discovery `peak_move_pct`.
+
+The current research-reviewable matrix coverage includes the 11 cells with
+complete causal rules. The three under-specified reversal cells remain
+fail-closed. This is research evidence coverage, not canonical Lane/Strategy
+promotion.
+
+A pre-deploy live-state dry-run using the real Phase-6 activation watermark
+showed that the infrastructure blocker was removed: exact evidence was verified
+for two current generations. Both were subsequently held by the normal Phase-6
+room gate rather than being forced through qualification.
+
+Detailed contract:
+
+`docs/research/SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1.md`

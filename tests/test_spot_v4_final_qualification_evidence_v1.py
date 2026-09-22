@@ -1,0 +1,223 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+
+import pandas as pd
+import pytest
+
+from screener_v33.spot_v4.final_qualification_evidence_v1 import (
+    MODEL,
+    build_qualification_evidence_registry,
+    classify_evidence_changes,
+)
+
+
+AS_OF = "2026-09-22T11:50:00Z"
+
+
+class FakeClient:
+    def __init__(self, *, weak: bool = False, future_bar: bool = False):
+        self.weak = weak
+        self.future_bar = future_bar
+
+    def get_klines(self, symbol, interval, limit, as_of=None):
+        count = 100 if interval == "5m" else 60
+        step = timedelta(minutes=5 if interval == "5m" else 15)
+        boundary = pd.Timestamp(as_of).to_pydatetime() if as_of is not None else datetime.fromisoformat(AS_OF.replace("Z", "+00:00"))
+        end = boundary - step
+        if self.future_bar:
+            end = boundary + step
+        start = end - step * (count - 1)
+        times = [start + step * i for i in range(count)]
+
+        if self.weak:
+            closes = [100.0 - i * 0.02 for i in range(count)]
+        else:
+            closes = [70.0 + i * (30.0 / max(count - 1, 1)) for i in range(count)]
+
+        highs = [value * 1.01 for value in closes]
+        lows = [value * 0.995 for value in closes]
+        return pd.DataFrame({
+            "close": closes,
+            "high": highs,
+            "low": lows,
+            "close_time": pd.to_datetime(times, utc=True),
+        })
+
+
+def _entry_state():
+    return {
+        "model": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": "2026-09-22T11:49:50Z",
+        "contexts": [{
+            "entry_policy_id": "EP-1",
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "generation_seq": 1,
+            "generation_started_at": "2026-09-22T11:20:00Z",
+            "market_context_id": "MC-1",
+            "symbol": "TESTUSDT",
+            "side": "LONG",
+            "entry_policy_status": "ENTRYABLE_RESEARCH_CANDIDATE",
+            "entry_drift_pct_from_origin": 0.5,
+            "candidate_entry_reference": 100.0,
+            "candidate_invalidation": {
+                "scope": "GENERATION",
+                "anchor": {"price": 98.0, "timeframe": "5m"},
+            },
+            "generation_risk_pct": 2.0,
+            "anti_chase": {"state": "CLEAR"},
+        }],
+    }
+
+
+def _market_state(*, macro="BTC_NEUTRAL_USDTD_FALLING", rs1=4.0, rs4=3.5, room=8.0):
+    return {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "schema_version": "1.0.0",
+        "observed_at": AS_OF,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "market_context_id": "MC-1",
+            "symbol": "TESTUSDT",
+            "side": "LONG",
+            "observed_at": AS_OF,
+            "market_data_as_of": AS_OF,
+            "context_complete": True,
+            "causal_boundary_verified": True,
+            "macro_regime": macro,
+            "btc": {
+                "btc_stress_state": "NEUTRAL",
+            },
+            "usdt_d": {
+                "usdt_d_delta_1h_pct_points": -0.02,
+                "usdt_d_delta_4h_pct_points": -0.05,
+            },
+            "coin_context": {
+                "from_4h_high_pct": -room,
+            },
+            "relative_strength": {
+                "coin_ret_15m_pct": 0.5,
+                "coin_ret_1h_pct": 1.0,
+                "coin_ret_4h_pct": 2.0,
+                "coin_vs_btc_15m_pct_points": 1.0,
+                "coin_vs_btc_1h_pct_points": rs1,
+                "coin_vs_btc_4h_pct_points": rs4,
+            },
+        }],
+    }
+
+
+def _build(*, client=None, entry=None, market=None, now="2026-09-22T11:50:10Z"):
+    return build_qualification_evidence_registry(
+        entry_policy_state=entry or _entry_state(),
+        market_context_state=market or _market_state(),
+        client=client or FakeClient(),
+        evaluated_at=now,
+    )
+
+
+def test_exact_generation_evidence_is_verified_without_symbol_join():
+    state = _build()
+    row = state["contexts"][0]
+    assert state["model"] == MODEL
+    assert state["identity_contract"] == "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY"
+    assert state["symbol_only_join"] is False
+    assert row["opportunity_id"] == "UO-1"
+    assert row["generation_id"] == "UG-1"
+    assert row["market_context_id"] == "MC-1"
+    assert row["causal_identity_verified"] is True
+    assert row["lane"] == "FAST"
+    assert row["strategy_id"] == "MOMENTUM"
+    assert row["profile_id"] not in (None, "", "NO_EDGE_UNCLASSIFIED", "DATA_INCOMPLETE")
+    assert row["risk_max_pct"] == pytest.approx(2.5)
+    assert row["room_pct"] == pytest.approx(8.0)
+    assert row["market_context_compatible"] is True
+
+
+def test_usdtd_rising_marks_context_incompatible_but_preserves_identity():
+    state = _build(market=_market_state(macro="BTC_NEUTRAL_USDTD_RISING"))
+    row = state["contexts"][0]
+    assert row["causal_identity_verified"] is True
+    assert row["market_context_compatible"] is False
+    assert "USDTD_RISING" in row["context_compatibility_reasons"]
+
+
+def test_no_promotable_strategy_fails_closed():
+    state = _build(
+        client=FakeClient(weak=True),
+        market=_market_state(rs1=-1.0, rs4=-2.0),
+    )
+    row = state["contexts"][0]
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert "NO_REVIEWABLE_MATCH" in row["reason_codes"]
+
+
+def test_market_context_id_mismatch_fails_closed():
+    market = _market_state()
+    market["contexts"][0]["market_context_id"] = "MC-WRONG"
+    row = _build(market=market)["contexts"][0]
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_MARKET_CONTEXT"
+    assert row["reason_codes"] == ["MARKET_CONTEXT_ID_MISMATCH"]
+
+
+def test_future_closed_bar_is_rejected():
+    row = _build(client=FakeClient(future_bar=True))["contexts"][0]
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_INTEGRITY"
+    assert row["reason_codes"] == ["FUTURE_CLOSED_BAR_SOURCE"]
+
+
+def test_outcome_fields_are_not_part_of_evidence_contract():
+    row = _build()["contexts"][0]
+    rendered = repr(row)
+    assert "peak_move_pct" not in rendered
+    assert "mfe" not in rendered.lower()
+    assert "mae" not in rendered.lower()
+    assert row["future_source_read"] is False
+    assert row["outcome_source_read"] is False
+    assert row["retrospective_join"] is False
+
+
+def test_same_state_does_not_emit_repeat_event_when_only_timestamp_changes():
+    first = _build(now="2026-09-22T11:50:10Z")
+    second = _build(now="2026-09-22T11:51:10Z")
+    assert classify_evidence_changes(first, second) == []
+
+
+def test_changed_room_gate_emits_state_change():
+    first = _build(market=_market_state(room=8.0))
+    second = _build(market=_market_state(room=2.0))
+    events = classify_evidence_changes(first, second)
+    assert len(events) == 1
+    assert events[0]["event_type"] == "QUALIFICATION_EVIDENCE_STATE_CHANGED"
+
+
+def test_stale_entry_state_fails_closed():
+    entry = _entry_state()
+    entry["evaluated_at"] = "2026-09-22T10:00:00Z"
+    with pytest.raises(ValueError, match="PHASE6_EVIDENCE_ENTRY_STALE"):
+        _build(entry=entry)
+
+
+def test_all_mutation_guards_are_false():
+    state = _build()
+    for key in (
+        "opportunity_mutation",
+        "market_context_mutation",
+        "strategy_mutation",
+        "entry_mutation",
+        "invalidation_mutation",
+        "target_mutation",
+        "ready_mutation",
+        "paper_mutation",
+        "telegram_mutation",
+        "be_mutation",
+        "live_order_change",
+    ):
+        assert state[key] is False
+    assert state["execution_effect"] == "NONE"
