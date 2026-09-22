@@ -9,7 +9,10 @@ import tempfile
 
 from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
 
-DEFAULT_PURE = Path("/home/coin_screener_v4_0_0_rc1_1/paper/scheduler_selection_v1.jsonl")
+DEFAULT_PURE = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_bs_pure_discovery_refresh_v1/latest.json"
+)
 DEFAULT_FRESH = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_opportunity_v1")
 
@@ -88,7 +91,10 @@ def main() -> int:
     summary_path = args.state_root / "latest_summary.json"
 
     prior = _read_json(latest_path) if latest_path.exists() else None
-    pure = _read_last_jsonl(args.pure_bs_ledger)
+    if args.pure_bs_ledger.suffix.lower() == ".jsonl":
+        pure = _read_last_jsonl(args.pure_bs_ledger)
+    else:
+        pure = _read_json(args.pure_bs_ledger)
     fresh = _read_json(args.fresh_rotation_snapshot)
     current = build_registry(
         pure_snapshot=pure,
