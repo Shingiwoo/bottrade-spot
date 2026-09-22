@@ -1,3 +1,12 @@
+## 2026-09-22 — Telegram lossless READY public-episode gate V1 candidate
+
+- Fixes duplicate Signal Entry publication when the RC1.1 lossless READY queue sees a generation after another strategy/lifecycle path has already published the active public episode.
+- Incident evidence: RENDERUSDT generation `SG-004afda67834d9abbd9a` had canonical lifecycle owner `BS#400477` while legacy `V4R1-0f8478b136c3c8f4af` was also published for the same Entry/SL/targets.
+- Root cause: the direct presentation path enforced `PUBLIC_EPISODE_FIRST_PUBLICATION_WINS`, but `telegram_delivery_queue.deliver_stage_events()` did not invoke the same cross-path gate.
+- Queued `V4_SHADOW_READY` now checks `active_public_owner_for_stage_event()`; an existing owner consumes the queue item as `DEDUPLICATED` with no Telegram network send.
+- Adds `public_episode_suppressed` delivery observability and regression coverage.
+- Strategy, qualification, READY, Entry, SL, TP, paper settlement, BE and LIVE-order semantics are unchanged.
+
 ## 2026-09-21 — Telegram BF-style V2.2 runtime closeout
 
 - Final runtime source matches Git SHA `6b0399d4d662ba333334bfdad0e8a2af655b15bc`.
