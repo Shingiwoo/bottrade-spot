@@ -915,7 +915,11 @@ def classify_canonical_plan_changes(
     return events
 
 
-def build_ready_feed(state: Mapping[str, Any]) -> dict[str, Any]:
+def build_ready_feed(
+    state: Mapping[str, Any],
+    *,
+    consumer_state: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     signals = []
     for row in _rows(state, "ready_registry"):
         if row.get("plan_status") != "CANONICAL_READY":
@@ -939,16 +943,34 @@ def build_ready_feed(state: Mapping[str, Any]) -> dict[str, Any]:
             "ready_owner": NEW_READY_OWNER,
             "plan": deepcopy(dict(plan)),
         })
+    consumer = (
+        dict(consumer_state)
+        if isinstance(consumer_state, Mapping)
+        and str(consumer_state.get("model") or "")
+        == "SPOT_V4_PHASE9_CONSUMER_CUTOVER_V1"
+        and str(consumer_state.get("ready_owner") or "") == NEW_READY_OWNER
+        else {}
+    )
     return {
         "model": "SPOT_V4_CANONICAL_READY_FEED_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "evaluated_at": state.get("evaluated_at"),
         "ready_owner": state.get("active_ready_owner"),
         "authority_mode": state.get("authority_mode"),
         "cutover_at": (state.get("ready_authority") or {}).get("cutover_at"),
-        "paper_consumer_connected": False,
-        "telegram_consumer_connected": False,
-        "be_consumer_connected": False,
+        "paper_consumer_connected": bool(
+            consumer.get("paper_consumer_connected") is True
+        ),
+        "paper_consumer_owner": consumer.get("paper_consumer_owner"),
+        "telegram_consumer_connected": bool(
+            consumer.get("telegram_consumer_connected") is True
+        ),
+        "telegram_consumer_owner": consumer.get("telegram_consumer_owner"),
+        "be_consumer_connected": bool(
+            consumer.get("be_consumer_connected") is True
+        ),
+        "be_consumer_owner": consumer.get("be_consumer_owner"),
+        "consumer_cutover_at": consumer.get("cutover_at"),
         "live_order_change": False,
         "signal_count": len(signals),
         "signals": signals,

@@ -41,9 +41,7 @@ PURE BS ───────────────┐
 FRESH ROTATION TOP-10 ─┘
 ```
 
-The legacy standalone `fresh-rotation-top10.timer` is retired after the
-ownership cutover. The legacy Signal Dev producer remains a separate Phase-9
-consumer-retirement concern and is not discovery authority.
+The Fresh Rotation scanner source is owned inside `bottrade-spot`; Unified BS no longer depends on a separate Market Intelligence runtime worktree. The legacy standalone `fresh-rotation-top10.timer` is retired after the ownership cutover. The legacy Signal Dev producer remains a separate Phase-9 consumer-retirement concern and is not discovery authority.
 
 ## READY owner selection
 

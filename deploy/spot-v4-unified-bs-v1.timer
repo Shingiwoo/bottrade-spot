@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Spot V4 Unified BS Canonical Pipeline V1 every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+RandomizedDelaySec=10
+Unit=spot-v4-unified-bs-v1.service
+
+[Install]
+WantedBy=timers.target

@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.2.0**
+Version: **1.3.0**
 
 ## Boundary
 
@@ -37,6 +37,8 @@ different algorithms/cadences, but they feed the same
 Paper, Telegram, BE, or live-order authority.
 
 Operationally, Fresh Rotation refresh is invoked by the Unified BS scheduler.
+Its scanner source is owned inside the `bottrade-spot` repository/runtime;
+there is no runtime dependency on a separate Market Intelligence worktree.
 The former standalone Fresh Rotation Top-10 timer is retired after cutover.
 
 ### Signal Dev paper consumer
