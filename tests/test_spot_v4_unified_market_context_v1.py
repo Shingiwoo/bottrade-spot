@@ -1,0 +1,221 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from screener_v33.spot_v4.unified_market_context_v1 import (
+    MODEL,
+    build_market_context_registry,
+    classify_context_changes,
+)
+
+
+NOW = datetime(2026, 9, 22, 3, 20, tzinfo=UTC)
+
+
+class FakeClient:
+    def __init__(self, *, future_bar: bool = False):
+        self.future_bar = future_bar
+        self.calls: list[tuple[str, str, int, pd.Timestamp]] = []
+
+    def get_klines(self, symbol, interval, limit, as_of=None):
+        stamp = pd.Timestamp(as_of)
+        self.calls.append((symbol, interval, limit, stamp))
+        minutes = 5 if interval == "5m" else 15
+        count = max(limit, 110)
+        close_times = [
+            stamp - pd.Timedelta(minutes=minutes * (count - index))
+            for index in range(count)
+        ]
+        if self.future_bar:
+            close_times[-1] = stamp + pd.Timedelta(minutes=1)
+        base = 100.0 if symbol == "BTCUSDT" else 10.0
+        step = 0.0004 if symbol == "BTCUSDT" else 0.0008
+        closes = [base * (1.0 + index * step) for index in range(count)]
+        return pd.DataFrame(
+            {
+                "close_time": close_times[-limit:],
+                "close": closes[-limit:],
+                "high": [value * 1.002 for value in closes[-limit:]],
+            }
+        )
+
+
+def _unified(*rows):
+    return {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": (NOW - timedelta(seconds=5)).isoformat(),
+        "counts": {"union": len(rows)},
+        "opportunities": list(rows),
+    }
+
+
+def _opp(symbol: str, oid: str, source_class: str = "PURE_BS_ONLY"):
+    return {
+        "opportunity_id": oid,
+        "symbol": symbol,
+        "side": "LONG",
+        "first_seen_at": (NOW - timedelta(hours=2)).isoformat(),
+        "last_evaluated_at": (NOW - timedelta(seconds=5)).isoformat(),
+        "source_class": source_class,
+        "sources": ["PURE_BS"] if source_class == "PURE_BS_ONLY" else ["FRESH_ROTATION"],
+        "decision_authority": "NONE",
+        "shadow_only": True,
+    }
+
+
+def _usdt_history(path: Path) -> None:
+    rows = []
+    for minutes, value in ((300, 6.4), (240, 6.35), (60, 6.3), (15, 6.25), (5, 6.2)):
+        at = NOW - timedelta(minutes=minutes)
+        rows.append(
+            {
+                "observed_at": at.isoformat(),
+                "usdt_d_pct": value,
+                "usdt_d_pct_ema": value - 0.01,
+                "source": "TEST",
+            }
+        )
+    rows.append(
+        {
+            "observed_at": (NOW + timedelta(minutes=5)).isoformat(),
+            "usdt_d_pct": 99.0,
+            "usdt_d_pct_ema": 99.0,
+            "source": "FUTURE_FORBIDDEN",
+        }
+    )
+    path.write_text(
+        "".join(json.dumps(row) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
+def test_phase2_preserves_opportunity_identity_and_has_no_decision_authority(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    state = build_market_context_registry(
+        unified_state=_unified(
+            _opp("AAAUSDT", "UO-AAA"),
+            _opp("BBBUSDT", "UO-BBB", "FRESH_ROTATION_ONLY"),
+        ),
+        client=FakeClient(),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+    )
+
+    assert state["model"] == MODEL
+    assert state["counts"]["opportunities"] == 2
+    assert state["counts"]["context_complete"] == 2
+    assert [row["opportunity_id"] for row in state["contexts"]] == [
+        "UO-AAA",
+        "UO-BBB",
+    ]
+    assert state["source_identity_preserved"] is True
+    assert state["opportunity_mutation"] is False
+    assert state["provenance_mutation"] is False
+    assert state["strategy_mutation"] is False
+    assert state["ready_mutation"] is False
+    assert state["paper_mutation"] is False
+    assert state["telegram_mutation"] is False
+    assert state["be_mutation"] is False
+    assert state["live_order_change"] is False
+    assert all(row["decision_authority"] == "NONE" for row in state["contexts"])
+    assert all(row["causal_boundary_verified"] is True for row in state["contexts"])
+    assert all(
+        row["relative_strength"]["relative_strength_1h_state"] == "OUTPERFORMING"
+        for row in state["contexts"]
+    )
+
+
+def test_phase2_uses_only_causal_usdt_sample(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    state = build_market_context_registry(
+        unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+        client=FakeClient(),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+    )
+    row = state["contexts"][0]
+    assert row["usdt_d"]["usdt_d_pct"] == pytest.approx(6.2)
+    assert row["usdt_d"]["usdt_d_source"] == "TEST"
+    assert row["source_cutoffs"]["usdt_d_sample_at"] <= NOW.isoformat().replace("+00:00", "Z")
+    assert row["retrospective_join"] is False
+    assert row["future_source_read"] is False
+    assert row["outcome_source_read"] is False
+
+
+def test_phase2_stale_unified_opportunity_fails_closed(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    unified = _unified(_opp("AAAUSDT", "UO-AAA"))
+    unified["evaluated_at"] = (NOW - timedelta(hours=1)).isoformat()
+    with pytest.raises(ValueError, match="UNIFIED_OPPORTUNITY_SOURCE_STALE"):
+        build_market_context_registry(
+            unified_state=unified,
+            client=FakeClient(),
+            usdt_history_path=history,
+            evaluated_at=NOW,
+        )
+
+
+def test_phase2_future_market_bar_is_recorded_incomplete_not_promoted(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    state = build_market_context_registry(
+        unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+        client=FakeClient(future_bar=True),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+    )
+    row = state["contexts"][0]
+    assert row["context_complete"] is False
+    assert row["causal_boundary_verified"] is False
+    assert "UNIFIED_MARKET_CONTEXT_FUTURE_SOURCE" in row["error_code"]
+    assert row["decision_authority"] == "NONE"
+    assert state["ready_mutation"] is False
+
+
+def test_change_ledger_is_state_change_not_numeric_jitter(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    first = build_market_context_registry(
+        unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+        client=FakeClient(),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+    )
+    initialized = classify_context_changes(None, first)
+    assert len(initialized) == 1
+    assert initialized[0]["event"] == "MARKET_CONTEXT_INITIALIZED"
+
+    second = deepcopy(first)
+    second["contexts"][0]["coin_context"]["ret_1h_pct"] = 123.0
+    assert classify_context_changes(first, second) == []
+
+    second["contexts"][0]["relative_strength"]["relative_strength_1h_state"] = (
+        "UNDERPERFORMING"
+    )
+    changed = classify_context_changes(first, second)
+    assert len(changed) == 1
+    assert changed[0]["event"] == "MARKET_CONTEXT_STATE_CHANGED"
+
+
+def test_phase2_rejects_upstream_count_or_identity_corruption(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    unified = _unified(_opp("AAAUSDT", "UO-AAA"))
+    unified["counts"]["union"] = 2
+    with pytest.raises(ValueError, match="UNIFIED_OPPORTUNITY_COUNT_MISMATCH"):
+        build_market_context_registry(
+            unified_state=unified,
+            client=FakeClient(),
+            usdt_history_path=history,
+            evaluated_at=NOW,
+        )
