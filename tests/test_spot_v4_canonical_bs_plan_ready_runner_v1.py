@@ -111,6 +111,7 @@ def _fixture_states(tmp_path: Path):
                 "exit_policy_id": "FULL_TP1_V1",
                 "allocations": [{"target_level": 1, "fraction": 1.0}],
                 "allocation_sum": 1.0,
+                "forbidden_auto_stop_widening": True,
             },
         }],
     }
@@ -132,6 +133,7 @@ def test_runner_writes_pending_state_without_ready_effect(tmp_path):
         market_context_state=market,
         opportunity_state=opp,
         state_root=root,
+        authority_state=tmp_path / "authority.json",
         upstream_max_age_min=15.0,
     )
 
@@ -157,6 +159,9 @@ def test_runner_writes_pending_state_without_ready_effect(tmp_path):
     assert summary["live_order_change"] is False
     assert latest["contexts"][0]["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
     assert latest["contexts"][0]["canonical_ready"] is False
+    ready_feed = json.loads((root / "ready_feed.json").read_text())
+    assert ready_feed["signal_count"] == 0
+    assert ready_feed["paper_consumer_connected"] is False
 
 
 def test_scheduler_hook_chains_phase8_after_phase7():
