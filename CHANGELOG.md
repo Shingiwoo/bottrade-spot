@@ -1,3 +1,13 @@
+## 2026-09-23 — Phase 9C Unified BS runtime consolidation candidate
+
+- Fresh Rotation scanner source is now owned inside `bottrade-spot`; runtime dependency on the separate Market Intelligence worktree is removed.
+- Fresh Rotation scanner blob remains byte-identical to the frozen V1.2 implementation: `4ca127deb4e17307d1e654dd301bbd9fbbd2b958`.
+- Pure-BS native discovery and Fresh Rotation are ordered under one Unified BS scheduler before Unified Opportunity.
+- New runtime owner is `spot-v4-unified-bs-v1.timer/service`; standalone Fresh Rotation and legacy Fresh Rotation Signal Dev timers are scheduled for retirement at deployment.
+- Phase 9B Canonical READY → Signal Dev PAPER contract is preserved; explicit Telegram topic/thread remains mandatory and General fallback remains forbidden.
+- BE remains disconnected and live-order behavior remains unchanged.
+- Deployment and natural-cycle acceptance are still pending.
+
 ## 2026-09-22 — First natural Unified BS READY after the Phase 8D cutover
 
 - `ZBTUSDT` produced the first post-cutover `CANONICAL_READY` under `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`.
