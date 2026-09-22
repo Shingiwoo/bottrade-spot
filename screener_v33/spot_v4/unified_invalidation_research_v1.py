@@ -1,0 +1,524 @@
+from __future__ import annotations
+
+"""Research-only Phase 3 invalidation geometry for Unified Opportunity.
+
+Consumes SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 and materializes two distinct
+structural concepts for each opportunity:
+
+- generation invalidation: latest causal confirmed 5m swing low;
+- thesis invalidation: latest causal confirmed 15m swing low.
+
+The module is intentionally non-authoritative. It does not widen SLs, mutate
+entry plans, qualify READY, create paper signals, publish Telegram, hand off to
+BE, or create orders.
+"""
+
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+import hashlib
+import math
+from typing import Any, Mapping
+
+from screener_v33.smc import alternating_swing_chain
+
+MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
+SCHEMA_VERSION = "1.0.0"
+UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+EXECUTION_EFFECT = "NONE"
+DECISION_AUTHORITY = "NONE"
+
+OPPORTUNITY_MUTATION = False
+MARKET_CONTEXT_MUTATION = False
+STRATEGY_MUTATION = False
+ENTRY_MUTATION = False
+INVALIDATION_MUTATION = False
+READY_MUTATION = False
+PAPER_MUTATION = False
+TELEGRAM_MUTATION = False
+BE_MUTATION = False
+LIVE_ORDER_CHANGE = False
+
+# Research diagnostics only. These are not canonical risk/SL rules.
+MICRO_GUARD_BANDS = (
+    (0.50, "CRITICAL_MICRO"),
+    (0.75, "HIGH_MICRO"),
+    (1.00, "ELEVATED_MICRO"),
+    (1.25, "WATCH_MICRO"),
+)
+RESEARCH_THESIS_RISK_CEILING_PCT = 3.0
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(value: Any) -> str:
+    dt = _parse_dt(value)
+    if dt is None:
+        raise ValueError(f"TIMESTAMP_INVALID:{value}")
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _risk_pct(reference: float | None, anchor: float | None) -> float | None:
+    if reference in (None, 0) or anchor is None:
+        return None
+    return (reference - anchor) / reference * 100.0
+
+
+def _snapshot_id(opportunity_id: str, market_context_id: str) -> str:
+    raw = f"{MODEL}|{opportunity_id}|{market_context_id}".encode("utf-8")
+    return "INV-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _latest_close_time(frame: Any) -> datetime | None:
+    if frame is None or getattr(frame, "empty", True) or "close_time" not in frame.columns:
+        return None
+    value = frame["close_time"].iloc[-1]
+    if hasattr(value, "to_pydatetime"):
+        value = value.to_pydatetime()
+    return _parse_dt(value)
+
+
+def _verify_frame_cutoff(frame: Any, as_of: datetime, label: str) -> None:
+    stamp = _latest_close_time(frame)
+    if stamp is None:
+        raise ValueError(f"PHASE3_FRAME_CUTOFF_MISSING:{label}")
+    if stamp > as_of:
+        raise ValueError(f"PHASE3_FUTURE_BAR:{label}")
+
+
+def _anchor(chain: Mapping[str, Any], timeframe: str) -> dict[str, Any] | None:
+    latest = chain.get("latest_low")
+    if not isinstance(latest, Mapping):
+        return None
+    price = _float(latest.get("price"))
+    if price is None:
+        return None
+    return {
+        "timeframe": timeframe,
+        "price": price,
+        "label": latest.get("label"),
+        "pivot_at": latest.get("time"),
+        "confirmed_at": latest.get("confirmed_at"),
+        "policy": chain.get("policy"),
+    }
+
+
+def _guard_band(risk_pct: float | None) -> str:
+    if risk_pct is None or risk_pct < 0:
+        return "NOT_EVALUABLE"
+    for ceiling, label in MICRO_GUARD_BANDS:
+        if risk_pct <= ceiling:
+            return label
+    return "CLEAR"
+
+
+def _research_disposition(
+    *,
+    context_complete: bool,
+    generation_anchor: Mapping[str, Any] | None,
+    thesis_anchor: Mapping[str, Any] | None,
+    reference: float | None,
+    generation_risk: float | None,
+    thesis_risk: float | None,
+) -> str:
+    if not context_complete:
+        return "WAIT_CONTEXT"
+    if reference is None:
+        return "WAIT_REFERENCE_PRICE"
+    if generation_anchor is None or thesis_anchor is None:
+        return "WAIT_STRUCTURE"
+    if generation_risk is None or thesis_risk is None:
+        return "WAIT_GEOMETRY"
+    if generation_risk <= 0 or thesis_risk <= 0:
+        return "ANCHOR_NOT_BELOW_REFERENCE"
+    guard = _guard_band(generation_risk)
+    if guard != "CLEAR":
+        if thesis_risk <= RESEARCH_THESIS_RISK_CEILING_PCT:
+            return "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE"
+        return "WAIT_RETEST_CANDIDATE"
+    if thesis_risk > RESEARCH_THESIS_RISK_CEILING_PCT:
+        return "WAIT_RETEST_CANDIDATE"
+    return "GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE"
+
+
+def _compact_points(chain: Mapping[str, Any], limit: int = 8) -> list[dict[str, Any]]:
+    points = chain.get("points")
+    if not isinstance(points, list):
+        return []
+    result: list[dict[str, Any]] = []
+    for point in points[-limit:]:
+        if not isinstance(point, Mapping):
+            continue
+        result.append(
+            {
+                "kind": point.get("kind"),
+                "label": point.get("label"),
+                "price": point.get("price"),
+                "time": point.get("time"),
+                "confirmed_at": point.get("confirmed_at"),
+            }
+        )
+    return result
+
+
+def _build_one(
+    *,
+    context: Mapping[str, Any],
+    client: Any,
+    as_of: datetime,
+) -> dict[str, Any]:
+    opportunity_id = str(context.get("opportunity_id") or "")
+    market_context_id = str(context.get("market_context_id") or "")
+    symbol = str(context.get("symbol") or "").upper().strip()
+    base = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "invalidation_research_id": _snapshot_id(opportunity_id, market_context_id),
+        "opportunity_id": opportunity_id,
+        "market_context_id": market_context_id,
+        "symbol": symbol,
+        "side": context.get("side"),
+        "source_class": context.get("source_class"),
+        "sources": list(context.get("sources") or []),
+        "market_context_observed_at": context.get("observed_at"),
+        "market_data_as_of": _iso(as_of),
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "retrospective_join": False,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "opportunity_mutation": False,
+        "market_context_mutation": False,
+        "strategy_mutation": False,
+        "entry_mutation": False,
+        "invalidation_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    if not opportunity_id or not market_context_id or not symbol:
+        return {
+            **base,
+            "geometry_complete": False,
+            "causal_boundary_verified": False,
+            "error_code": "PHASE3_IDENTITY_OR_SYMBOL_MISSING",
+            "research_disposition": "WAIT_INTEGRITY",
+        }
+
+    context_complete = bool(context.get("context_complete"))
+    causal_context = bool(context.get("causal_boundary_verified"))
+    coin = context.get("coin_context") if isinstance(context.get("coin_context"), Mapping) else {}
+    reference = _float(coin.get("latest_closed_5m_price"))
+    if not context_complete or not causal_context:
+        return {
+            **base,
+            "entry_reference_observed": reference,
+            "context_complete": context_complete,
+            "geometry_complete": False,
+            "causal_boundary_verified": False,
+            "error_code": "PHASE3_UPSTREAM_CONTEXT_INCOMPLETE",
+            "research_disposition": "WAIT_CONTEXT",
+        }
+
+    try:
+        import pandas as pd
+
+        stamp = pd.Timestamp(as_of)
+        frame5 = client.get_klines(symbol, "5m", 120, as_of=stamp)
+        frame15 = client.get_klines(symbol, "15m", 120, as_of=stamp)
+        _verify_frame_cutoff(frame5, as_of, "5m")
+        _verify_frame_cutoff(frame15, as_of, "15m")
+
+        chain5 = alternating_swing_chain(frame5, left=2, right=2)
+        chain15 = alternating_swing_chain(frame15, left=3, right=2)
+        generation_anchor = _anchor(chain5, "5m")
+        thesis_anchor = _anchor(chain15, "15m")
+
+        generation_risk = _risk_pct(
+            reference,
+            _float(generation_anchor.get("price")) if generation_anchor else None,
+        )
+        thesis_risk = _risk_pct(
+            reference,
+            _float(thesis_anchor.get("price")) if thesis_anchor else None,
+        )
+        guard = _guard_band(generation_risk)
+        disposition = _research_disposition(
+            context_complete=context_complete,
+            generation_anchor=generation_anchor,
+            thesis_anchor=thesis_anchor,
+            reference=reference,
+            generation_risk=generation_risk,
+            thesis_risk=thesis_risk,
+        )
+        geometry_complete = bool(
+            reference is not None
+            and generation_anchor is not None
+            and thesis_anchor is not None
+            and generation_risk is not None
+            and thesis_risk is not None
+            and generation_risk > 0
+            and thesis_risk > 0
+        )
+        error_code = None
+        causal_verified = True
+    except Exception as exc:
+        chain5 = {}
+        chain15 = {}
+        generation_anchor = None
+        thesis_anchor = None
+        generation_risk = None
+        thesis_risk = None
+        guard = "NOT_EVALUABLE"
+        disposition = "WAIT_STRUCTURE"
+        geometry_complete = False
+        error_code = f"{type(exc).__name__}:{exc}"
+        causal_verified = False
+
+    return {
+        **base,
+        "entry_reference_observed": reference,
+        "generation_invalidation": {
+            "scope": "GENERATION",
+            "timeframe": "5m",
+            "anchor": generation_anchor,
+            "risk_pct_from_reference": generation_risk,
+            "canonical_sl": False,
+        },
+        "thesis_invalidation": {
+            "scope": "THESIS",
+            "timeframe": "15m",
+            "anchor": thesis_anchor,
+            "risk_pct_from_reference": thesis_risk,
+            "canonical_sl": False,
+        },
+        "micro_invalidation_guard": {
+            "state": guard,
+            "research_bands_pct": [0.50, 0.75, 1.00, 1.25],
+            "generation_risk_pct": generation_risk,
+            "canonical_threshold": False,
+        },
+        "wait_retest_candidate": disposition == "WAIT_RETEST_CANDIDATE",
+        "deeper_structural_anchor_candidate": (
+            disposition == "DEEPER_STRUCTURAL_ANCHOR_CANDIDATE"
+        ),
+        "research_thesis_risk_ceiling_pct": RESEARCH_THESIS_RISK_CEILING_PCT,
+        "research_disposition": disposition,
+        "structure": {
+            "5m": {
+                "policy": chain5.get("policy"),
+                "retained_pivot_count": chain5.get("retained_pivot_count"),
+                "latest_points": _compact_points(chain5),
+            },
+            "15m": {
+                "policy": chain15.get("policy"),
+                "retained_pivot_count": chain15.get("retained_pivot_count"),
+                "latest_points": _compact_points(chain15),
+            },
+        },
+        "source_cutoffs": {
+            "5m_closed_bar_cutoff_at": (
+                _iso(_latest_close_time(frame5)) if causal_verified else None
+            ),
+            "15m_closed_bar_cutoff_at": (
+                _iso(_latest_close_time(frame15)) if causal_verified else None
+            ),
+        },
+        "geometry_complete": geometry_complete,
+        "causal_boundary_verified": causal_verified,
+        "error_code": error_code,
+    }
+
+
+def build_invalidation_registry(
+    *,
+    market_context_state: Mapping[str, Any],
+    client: Any,
+    evaluated_at: Any = None,
+    upstream_max_age_minutes: float = 15.0,
+    max_workers: int = 8,
+) -> dict[str, Any]:
+    if str(market_context_state.get("model") or "") != UPSTREAM_MODEL:
+        raise ValueError("UNIFIED_MARKET_CONTEXT_MODEL_MISMATCH")
+
+    source_observed = _parse_dt(market_context_state.get("observed_at"))
+    if source_observed is None:
+        raise ValueError("UNIFIED_MARKET_CONTEXT_OBSERVED_AT_INVALID")
+    evaluated = _parse_dt(evaluated_at) or datetime.now(UTC)
+    age_seconds = (evaluated - source_observed).total_seconds()
+    if age_seconds < -1.0:
+        raise ValueError("UNIFIED_MARKET_CONTEXT_FROM_FUTURE")
+    if age_seconds > float(upstream_max_age_minutes) * 60.0:
+        raise ValueError("UNIFIED_MARKET_CONTEXT_SOURCE_STALE")
+
+    contexts = [
+        row
+        for row in (market_context_state.get("contexts") or [])
+        if isinstance(row, Mapping)
+    ]
+    expected = (market_context_state.get("counts") or {}).get("opportunities")
+    if expected is not None and int(expected) != len(contexts):
+        raise ValueError("UNIFIED_MARKET_CONTEXT_COUNT_MISMATCH")
+
+    ids = [str(row.get("opportunity_id") or "") for row in contexts]
+    if any(not value for value in ids):
+        raise ValueError("UNIFIED_MARKET_CONTEXT_OPPORTUNITY_ID_MISSING")
+    if len(ids) != len(set(ids)):
+        raise ValueError("UNIFIED_MARKET_CONTEXT_OPPORTUNITY_ID_DUPLICATE")
+
+    def worker(row: Mapping[str, Any]) -> dict[str, Any]:
+        return _build_one(context=row, client=client, as_of=source_observed)
+
+    if contexts:
+        with ThreadPoolExecutor(max_workers=min(max_workers, len(contexts))) as pool:
+            rows = list(pool.map(worker, contexts))
+    else:
+        rows = []
+
+    rows.sort(key=lambda row: (str(row.get("symbol") or ""), row["opportunity_id"]))
+    complete = sum(bool(row.get("geometry_complete")) for row in rows)
+    dispositions = Counter(str(row.get("research_disposition") or "UNKNOWN") for row in rows)
+    guards = Counter(
+        str((row.get("micro_invalidation_guard") or {}).get("state") or "UNKNOWN")
+        for row in rows
+    )
+    errors = Counter(str(row.get("error_code")) for row in rows if row.get("error_code"))
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": _iso(evaluated),
+        "market_data_as_of": _iso(source_observed),
+        "upstream": {
+            "model": UPSTREAM_MODEL,
+            "schema_version": market_context_state.get("schema_version"),
+            "observed_at": _iso(source_observed),
+            "source_snapshot_age_seconds": age_seconds,
+            "opportunity_count": len(contexts),
+        },
+        "counts": {
+            "opportunities": len(rows),
+            "geometry_complete": complete,
+            "geometry_incomplete": len(rows) - complete,
+            "research_dispositions": dict(sorted(dispositions.items())),
+            "micro_guard_states": dict(sorted(guards.items())),
+            "errors": dict(sorted(errors.items())),
+        },
+        "invalidation_semantics": {
+            "generation_scope": "LATEST_CONFIRMED_5M_SWING_LOW",
+            "thesis_scope": "LATEST_CONFIRMED_15M_SWING_LOW",
+            "micro_guard": "RESEARCH_TELEMETRY_ONLY",
+            "wait_retest": "RESEARCH_CANDIDATE_ONLY",
+            "stop_widening": "FORBIDDEN",
+            "canonical_sl_change": False,
+        },
+        "opportunity_identity_preserved": True,
+        "market_context_identity_preserved": True,
+        "opportunity_mutation": OPPORTUNITY_MUTATION,
+        "market_context_mutation": MARKET_CONTEXT_MUTATION,
+        "strategy_mutation": STRATEGY_MUTATION,
+        "entry_mutation": ENTRY_MUTATION,
+        "invalidation_mutation": INVALIDATION_MUTATION,
+        "ready_mutation": READY_MUTATION,
+        "paper_mutation": PAPER_MUTATION,
+        "telegram_mutation": TELEGRAM_MUTATION,
+        "be_mutation": BE_MUTATION,
+        "live_order_change": LIVE_ORDER_CHANGE,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "contexts": rows,
+    }
+
+
+def _event_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    generation = row.get("generation_invalidation")
+    thesis = row.get("thesis_invalidation")
+    guard = row.get("micro_invalidation_guard")
+    generation_anchor = (
+        generation.get("anchor") if isinstance(generation, Mapping) else None
+    )
+    thesis_anchor = thesis.get("anchor") if isinstance(thesis, Mapping) else None
+    return (
+        row.get("research_disposition"),
+        guard.get("state") if isinstance(guard, Mapping) else None,
+        generation_anchor.get("price") if isinstance(generation_anchor, Mapping) else None,
+        thesis_anchor.get("price") if isinstance(thesis_anchor, Mapping) else None,
+        bool(row.get("geometry_complete")),
+        row.get("error_code"),
+    )
+
+
+def classify_invalidation_changes(
+    prior_state: Mapping[str, Any] | None,
+    current_state: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    prior = {
+        str(row.get("opportunity_id")): row
+        for row in ((prior_state or {}).get("contexts") or [])
+        if isinstance(row, Mapping) and row.get("opportunity_id")
+    }
+    events: list[dict[str, Any]] = []
+    for row in current_state.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        opportunity_id = str(row.get("opportunity_id") or "")
+        old = prior.get(opportunity_id)
+        if old is None:
+            event = "INVALIDATION_GEOMETRY_INITIALIZED"
+        elif _event_signature(old) != _event_signature(row):
+            event = "INVALIDATION_GEOMETRY_STATE_CHANGED"
+        else:
+            continue
+        events.append(
+            {
+                "model": MODEL,
+                "schema_version": SCHEMA_VERSION,
+                "event": event,
+                "evaluated_at": current_state.get("evaluated_at"),
+                "opportunity_id": opportunity_id,
+                "invalidation_research_id": row.get("invalidation_research_id"),
+                "symbol": row.get("symbol"),
+                "research_disposition": row.get("research_disposition"),
+                "micro_guard_state": (
+                    (row.get("micro_invalidation_guard") or {}).get("state")
+                ),
+                "geometry_complete": bool(row.get("geometry_complete")),
+                "error_code": row.get("error_code"),
+                "decision_authority": DECISION_AUTHORITY,
+                "execution_effect": EXECUTION_EFFECT,
+            }
+        )
+    return events
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "build_invalidation_registry",
+    "classify_invalidation_changes",
+]

@@ -295,6 +295,59 @@ def _run_unified_market_context_sidecar(
     }
 
 
+
+def _run_unified_invalidation_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Run Phase-3 invalidation research only after same-cycle Phase-2 success."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = (
+        app_root
+        / "app"
+        / "scripts"
+        / "spot_v4_unified_invalidation_research_v1.py"
+    )
+    state_root = (
+        app_root
+        / "research"
+        / "spot_v4_unified_invalidation_research_v1"
+    )
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1"))
@@ -316,6 +369,11 @@ def main() -> int:
         upstream_status=str(sidecar.get("status") or ""),
     )
     print("UNIFIED_MARKET_CONTEXT_SIDECAR=" + json.dumps(market_sidecar, ensure_ascii=False, sort_keys=True))
+    invalidation_sidecar = _run_unified_invalidation_sidecar(
+        args.app_root,
+        upstream_status=str(market_sidecar.get("status") or ""),
+    )
+    print("UNIFIED_INVALIDATION_SIDECAR=" + json.dumps(invalidation_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 
