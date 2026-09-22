@@ -1,0 +1,104 @@
+{
+  "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1_CLOSEOUT",
+  "schema_version": "1.0.0",
+  "date": "2026-09-22",
+  "phase": "PHASE_1_UNIFIED_OPPORTUNITY",
+  "verdict": "PASS_CONTROLLED_DEPLOY",
+  "git": {
+    "repository": "Shingiwoo/bottrade-spot",
+    "implementation_pr": 193,
+    "runtime_hook_pr": 194,
+    "observability_pr": 195,
+    "deployed_main_sha": "962869aa689ead51ae088e58345eb272f0d9f8c8",
+    "runtime_blob_parity": {
+      "screener_v33/spot_v4/unified_opportunity_v1.py": "c638a1734490f236c2bb46c3ca8ac318de8c23e2",
+      "scripts/spot_v4_unified_opportunity_v1.py": "0f7a16b0419503a4118382706020f9e38fe10c4b",
+      "scripts/spot_v4_strategy_matrix_shadow_v1.py": "4331e0927550acab57d9804a5a6a757c4395c714",
+      "status": "PASS"
+    }
+  },
+  "scheduler": {
+    "owner_timer": "spot-v4-strategy-matrix-shadow-v1.timer",
+    "timer_enabled": true,
+    "timer_active": true,
+    "cadence": "5 minutes",
+    "sidecar_mode": "FAIL_OPEN",
+    "dedicated_timer_added": false
+  },
+  "tests": {
+    "core_contract_tests_passed": 5,
+    "runner_tests_passed": 4,
+    "live_smoke_elapsed_ms": 542.15,
+    "concurrent_partial_append_test": "PASS",
+    "artifact_permission_test": "PASS"
+  },
+  "runtime": {
+    "verified_cycles": [
+      {
+        "evaluated_at": "2026-09-22T02:50:07.916813+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 1,
+          "pure_bs_only": 59,
+          "fresh_rotation_only": 9,
+          "union": 69
+        },
+        "events_emitted": 0
+      },
+      {
+        "evaluated_at": "2026-09-22T02:52:06.913732+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 1,
+          "pure_bs_only": 59,
+          "fresh_rotation_only": 9,
+          "union": 69
+        },
+        "events_emitted": 0
+      },
+      {
+        "evaluated_at": "2026-09-22T02:55:06.601532+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 0,
+          "pure_bs_only": 60,
+          "fresh_rotation_only": 10,
+          "union": 70
+        },
+        "events_emitted": 2,
+        "service_result": "success",
+        "service_exit": 0
+      }
+    ],
+    "latest_opportunities": 70,
+    "latest_unique_opportunity_ids": 70,
+    "event_ledger_count": 71,
+    "event_types": {
+      "OPPORTUNITY_CREATED": 70,
+      "SOURCE_PROVENANCE_CHANGED": 1
+    },
+    "event_types_allowed": true,
+    "persistence_fixture": {
+      "symbol": "TKOUSDT",
+      "opportunity_id": "UO-8fcbde46f417d503b817",
+      "prior_source_class": "BOTH",
+      "latest_source_class": "PURE_BS_ONLY",
+      "id_preserved": true
+    }
+  },
+  "safety": {
+    "execution_effect": "NONE",
+    "decision_authority": "NONE",
+    "shadow_only": true,
+    "strategy_mutation": false,
+    "ready_mutation": false,
+    "paper_mutation": false,
+    "telegram_mutation": false,
+    "live_order_change": false,
+    "be_change": false
+  },
+  "next_phase": "PHASE_2_MARKET_CONTEXT"
+}
