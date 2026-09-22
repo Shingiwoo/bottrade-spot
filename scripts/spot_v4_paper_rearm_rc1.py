@@ -683,6 +683,15 @@ def patch_live_module(live: Any) -> None:
             "v3335_runtime_dependency": False,
         })
 
+        for key in list(row):
+            if key.startswith("control_v3335_"):
+                row.pop(key, None)
+        observation = kwargs.get("observation")
+        if isinstance(observation, Mapping):
+            row["v4_first_discovered_at"] = observation.get("first_discovered_at")
+            row["v4_first_watch_at"] = observation.get("first_watch_at")
+            row["v4_first_armed_at"] = observation.get("first_armed_at")
+
         # Phase 8D single-owner boundary. After the shared cutover timestamp
         # this legacy producer remains diagnostic/historical only and cannot
         # create a new canonical READY, paper freeze, or Telegram READY.
@@ -692,14 +701,6 @@ def patch_live_module(live: Any) -> None:
         )
         if row.get("legacy_ready_suppressed") is True:
             return row
-        for key in list(row):
-            if key.startswith("control_v3335_"):
-                row.pop(key, None)
-        observation = kwargs.get("observation")
-        if isinstance(observation, Mapping):
-            row["v4_first_discovered_at"] = observation.get("first_discovered_at")
-            row["v4_first_watch_at"] = observation.get("first_watch_at")
-            row["v4_first_armed_at"] = observation.get("first_armed_at")
 
         # Dynamic target ladder operates only after READY already exists.
         # Current ladder contract preserves canonical TP1 exactly.
