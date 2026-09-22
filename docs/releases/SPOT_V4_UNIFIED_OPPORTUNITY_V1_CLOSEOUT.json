@@ -33,41 +33,61 @@
     "artifact_permission_test": "PASS"
   },
   "runtime": {
-    "cycle_1": {
-      "evaluated_at": "2026-09-22T02:50:07.916813+00:00",
-      "counts": {
-        "pure_bs_selected": 60,
-        "fresh_rotation_top10": 10,
-        "both": 1,
-        "pure_bs_only": 59,
-        "fresh_rotation_only": 9,
-        "union": 69
+    "verified_cycles": [
+      {
+        "evaluated_at": "2026-09-22T02:50:07.916813+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 1,
+          "pure_bs_only": 59,
+          "fresh_rotation_only": 9,
+          "union": 69
+        },
+        "events_emitted": 0
       },
-      "events_emitted": 0,
-      "service_result": "success",
-      "service_exit": 0
-    },
-    "cycle_2": {
-      "evaluated_at": "2026-09-22T02:52:06.913732+00:00",
-      "counts": {
-        "pure_bs_selected": 60,
-        "fresh_rotation_top10": 10,
-        "both": 1,
-        "pure_bs_only": 59,
-        "fresh_rotation_only": 9,
-        "union": 69
+      {
+        "evaluated_at": "2026-09-22T02:52:06.913732+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 1,
+          "pure_bs_only": 59,
+          "fresh_rotation_only": 9,
+          "union": 69
+        },
+        "events_emitted": 0
       },
-      "events_emitted": 0
-    },
-    "opportunities": 69,
-    "unique_opportunity_ids": 69,
-    "overlap_symbol": "TKOUSDT",
-    "overlap_opportunity_id": "UO-8fcbde46f417d503b817",
-    "event_ledger_count": 69,
+      {
+        "evaluated_at": "2026-09-22T02:55:06.601532+00:00",
+        "counts": {
+          "pure_bs_selected": 60,
+          "fresh_rotation_top10": 10,
+          "both": 0,
+          "pure_bs_only": 60,
+          "fresh_rotation_only": 10,
+          "union": 70
+        },
+        "events_emitted": 2,
+        "service_result": "success",
+        "service_exit": 0
+      }
+    ],
+    "latest_opportunities": 70,
+    "latest_unique_opportunity_ids": 70,
+    "event_ledger_count": 71,
     "event_types": {
-      "OPPORTUNITY_CREATED": 69
+      "OPPORTUNITY_CREATED": 70,
+      "SOURCE_PROVENANCE_CHANGED": 1
     },
-    "event_types_allowed": true
+    "event_types_allowed": true,
+    "persistence_fixture": {
+      "symbol": "TKOUSDT",
+      "opportunity_id": "UO-8fcbde46f417d503b817",
+      "prior_source_class": "BOTH",
+      "latest_source_class": "PURE_BS_ONLY",
+      "id_preserved": true
+    }
   },
   "safety": {
     "execution_effect": "NONE",
