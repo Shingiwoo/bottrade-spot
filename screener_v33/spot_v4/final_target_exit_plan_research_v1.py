@@ -1,0 +1,610 @@
+from __future__ import annotations
+
+"""Research-only Phase 7 Final Target / Exit Plan for the Unified BS spine.
+
+Consumes Phase-6 qualification state.  It creates a generation-scoped,
+point-in-time target/exit research plan without mutating canonical READY,
+Paper, Telegram, BE, or live orders.
+
+Phase-7 V1 intentionally fails closed on advanced runner routing.  Existing
+Rise Profile labels are not accepted as a hard selector for 1H/HTF runner
+management.  In the absence of exact, causal exit-policy evidence the
+conservative research policy is FULL_TP1_V1.
+"""
+
+from collections import Counter
+from datetime import UTC, datetime
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, InvalidOperation
+import hashlib
+import math
+from typing import Any, Mapping
+
+MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
+SCHEMA_VERSION = "1.0.0"
+UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
+EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
+
+EXECUTION_EFFECT = "NONE"
+DECISION_AUTHORITY = "RESEARCH_ONLY"
+MIN_TP1_PCT = 4.0
+MIN_RR = 2.0
+MAX_TARGETS = 10
+MIN_LATER_TARGET_SPACING_PCT = 1.0
+
+OPPORTUNITY_MUTATION = False
+MARKET_CONTEXT_MUTATION = False
+STRATEGY_MUTATION = False
+ENTRY_MUTATION = False
+INVALIDATION_MUTATION = False
+TARGET_MUTATION = False
+READY_MUTATION = False
+PAPER_MUTATION = False
+TELEGRAM_MUTATION = False
+BE_MUTATION = False
+LIVE_ORDER_CHANGE = False
+
+ALLOWED_EXIT_POLICIES = {
+    "FULL_TP1_V1",
+    "PARTIAL_NO_RUNNER_V1",
+    "STANDARD_60_20_20_REFERENCE_V1",
+}
+FORBIDDEN_ADVANCED_RUNNER_POLICIES = {
+    "RUNNER_BIASED",
+    "MAJOR_MOVER_1H_STRUCTURAL_RUNNER",
+    "NORMAL_CONTINUATION_5M_TRAIL",
+}
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(value: Any) -> str | None:
+    dt = _parse_dt(value)
+    return dt.isoformat().replace("+00:00", "Z") if dt else None
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _decimal(value: Any) -> Decimal | None:
+    if value in (None, ""):
+        return None
+    try:
+        out = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    return out if out.is_finite() else None
+
+
+def _plan_id(opportunity_id: str, generation_id: str | None) -> str:
+    raw = f"{MODEL}|{opportunity_id}|{generation_id or 'WAIT'}".encode()
+    return "TE-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _tick_normalize(price: float, tick_size: float, *, mode: str) -> float | None:
+    price_d = _decimal(price)
+    tick_d = _decimal(tick_size)
+    if price_d is None or tick_d is None or price_d <= 0 or tick_d <= 0:
+        return None
+    units = price_d / tick_d
+    rounding = ROUND_CEILING if mode == "ceil" else ROUND_FLOOR
+    normalized = units.to_integral_value(rounding=rounding) * tick_d
+    if normalized <= 0:
+        return None
+    return float(normalized)
+
+
+def _invalidation_price(row: Mapping[str, Any]) -> float | None:
+    payload = row.get("candidate_invalidation")
+    if not isinstance(payload, Mapping):
+        return None
+    anchor = payload.get("anchor")
+    if not isinstance(anchor, Mapping):
+        return None
+    return _float(anchor.get("price"))
+
+
+def _evidence_index(state: Mapping[str, Any] | None) -> dict[tuple[str, str], dict[str, Any]]:
+    if not isinstance(state, Mapping):
+        return {}
+    if state.get("model") not in (None, EVIDENCE_MODEL):
+        raise ValueError("PHASE7_EVIDENCE_MODEL_MISMATCH")
+    result: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in state.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        oid = str(row.get("opportunity_id") or "")
+        gid = str(row.get("generation_id") or "")
+        if oid and gid:
+            result[(oid, gid)] = dict(row)
+    return result
+
+
+def _structural_targets(
+    evidence: Mapping[str, Any] | None,
+    *,
+    entry: float,
+    tp1: float,
+    tick_size: float,
+    max_targets: int,
+) -> list[dict[str, Any]]:
+    if not isinstance(evidence, Mapping):
+        return []
+    rows = evidence.get("structural_targets")
+    if not isinstance(rows, list):
+        return []
+
+    candidates: list[dict[str, Any]] = []
+    for raw in rows:
+        if not isinstance(raw, Mapping):
+            continue
+        price = _float(raw.get("price"))
+        if price is None or price <= tp1:
+            continue
+        normalized = _tick_normalize(price, tick_size, mode="floor")
+        if normalized is None or normalized <= tp1:
+            continue
+        candidates.append({
+            "price": normalized,
+            "source": str(raw.get("source") or "IDENTITY_STRUCTURAL_TARGET"),
+            "timeframe": raw.get("timeframe"),
+            "known_at": raw.get("known_at"),
+            "kind": "STRUCTURAL",
+        })
+
+    candidates.sort(key=lambda item: float(item["price"]))
+    output: list[dict[str, Any]] = []
+    previous = tp1
+    for item in candidates:
+        spacing = (float(item["price"]) / previous - 1.0) * 100.0
+        if spacing + 1e-12 < MIN_LATER_TARGET_SPACING_PCT:
+            continue
+        if output and abs(float(item["price"]) - float(output[-1]["price"])) <= 1e-12:
+            continue
+        output.append(item)
+        previous = float(item["price"])
+        if len(output) >= max(0, max_targets - 1):
+            break
+    return output
+
+
+def _max_targets_for_lane(lane: str | None) -> int:
+    lane_u = str(lane or "").upper()
+    if lane_u == "FAST":
+        return 3
+    if lane_u == "MEDIUM":
+        return 5
+    if lane_u == "SWING":
+        return 10
+    return 3
+
+
+def _exit_policy(
+    evidence: Mapping[str, Any] | None,
+    *,
+    target_count: int,
+) -> dict[str, Any]:
+    """Return a complete research exit intent without unsupported runner routing."""
+    requested = None
+    if isinstance(evidence, Mapping):
+        requested = str(evidence.get("exit_policy_id") or "") or None
+
+    if requested in FORBIDDEN_ADVANCED_RUNNER_POLICIES:
+        requested = None
+
+    if requested == "PARTIAL_NO_RUNNER_V1" and target_count >= 2:
+        allocations = [
+            {"target_level": 1, "fraction": 0.60},
+            {"target_level": 2, "fraction": 0.40},
+        ]
+        policy = requested
+        source = "EXACT_IDENTITY_EVIDENCE"
+    elif requested == "STANDARD_60_20_20_REFERENCE_V1" and target_count >= 3:
+        allocations = [
+            {"target_level": 1, "fraction": 0.60},
+            {"target_level": 2, "fraction": 0.20},
+            {"target_level": 3, "fraction": 0.20},
+        ]
+        policy = requested
+        source = "EXACT_IDENTITY_EVIDENCE_REFERENCE_POLICY"
+    else:
+        allocations = [{"target_level": 1, "fraction": 1.0}]
+        policy = "FULL_TP1_V1"
+        source = "FAIL_CLOSED_DEFAULT"
+
+    return {
+        "exit_policy_id": policy,
+        "policy_source": source,
+        "allocations": allocations,
+        "allocation_sum": round(sum(float(x["fraction"]) for x in allocations), 12),
+        "runner_allowed": False,
+        "trailing_allowed": False,
+        "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
+        "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
+        "forbidden_auto_stop_widening": True,
+    }
+
+
+def _wait(base: dict[str, Any], status: str, reason: str) -> dict[str, Any]:
+    base.update({
+        "target_exit_status": status,
+        "target_exit_complete": False,
+        "reason_codes": [reason],
+    })
+    return base
+
+
+def _classify(
+    row: Mapping[str, Any],
+    *,
+    now: datetime,
+    activation: datetime,
+    tick_size: float | None,
+    evidence: Mapping[str, Any] | None,
+    evidence_max_age_minutes: float,
+) -> dict[str, Any]:
+    oid = str(row.get("opportunity_id") or "")
+    gid = str(row.get("generation_id") or "")
+    base: dict[str, Any] = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "target_exit_plan_id": _plan_id(oid, gid or None),
+        "qualification_id": row.get("qualification_id"),
+        "opportunity_id": oid,
+        "generation_id": gid or None,
+        "generation_seq": row.get("generation_seq"),
+        "symbol": row.get("symbol"),
+        "side": row.get("side"),
+        "lane": row.get("lane"),
+        "strategy_id": row.get("strategy_id"),
+        "profile_id": row.get("profile_id"),
+        "evaluated_at": _iso(now),
+        "upstream_evaluated_at": row.get("evaluated_at"),
+        "candidate_entry_reference": row.get("candidate_entry_reference"),
+        "candidate_invalidation": row.get("candidate_invalidation"),
+        "generation_risk_pct": row.get("generation_risk_pct"),
+        "room_evidence": row.get("room_evidence"),
+        "target_plan": None,
+        "exit_plan": None,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "retrospective_join": False,
+        "symbol_only_join": False,
+        "opportunity_mutation": False,
+        "market_context_mutation": False,
+        "strategy_mutation": False,
+        "entry_mutation": False,
+        "invalidation_mutation": False,
+        "target_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "canonical_ready_deferred_to_phase8": True,
+    }
+
+    if str(row.get("qualification_status") or "") != "QUALIFIED_RESEARCH_CANDIDATE":
+        return _wait(base, "WAIT_FINAL_QUALIFICATION", "PHASE6_NOT_QUALIFIED")
+
+    evaluated = _parse_dt(row.get("evaluated_at"))
+    if evaluated is None:
+        return _wait(base, "WAIT_INTEGRITY", "PHASE6_EVALUATED_AT_MISSING")
+    if evaluated < activation:
+        return _wait(
+            base,
+            "OBSERVE_PRE_ACTIVATION_QUALIFIED_CANDIDATE",
+            "PRE_PHASE7_QUALIFICATION_NO_RETROACTIVE_TARGET_PLAN",
+        )
+
+    entry = _float(row.get("candidate_entry_reference"))
+    invalid = _invalidation_price(row)
+    if entry is None or invalid is None or not (0 < invalid < entry):
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "ENTRY_OR_STRUCTURAL_INVALIDATION_INVALID")
+
+    risk_pct = (entry - invalid) / entry * 100.0
+    supplied_risk = _float(row.get("generation_risk_pct"))
+    if supplied_risk is None or abs(supplied_risk - risk_pct) > 1e-6:
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "RISK_GEOMETRY_MISMATCH")
+
+    room_payload = row.get("room_evidence")
+    room = _float(room_payload.get("room_pct")) if isinstance(room_payload, Mapping) else None
+    if room is None:
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "QUALIFIED_ROOM_EVIDENCE_MISSING")
+
+    min_tp1_pct = max(MIN_TP1_PCT, MIN_RR * risk_pct)
+    if room + 1e-9 < min_tp1_pct:
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "ROOM_BELOW_MINIMUM_TP1_DISTANCE")
+
+    if tick_size is None or tick_size <= 0:
+        return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "PRICE_FILTER_TICK_SIZE_MISSING")
+
+    raw_tp1 = entry * (1.0 + min_tp1_pct / 100.0)
+    tp1 = _tick_normalize(raw_tp1, tick_size, mode="ceil")
+    if tp1 is None:
+        return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "TP1_TICK_NORMALIZATION_FAILED")
+
+    normalized_tp1_pct = (tp1 / entry - 1.0) * 100.0
+    if normalized_tp1_pct + 1e-9 < min_tp1_pct:
+        return _wait(base, "WAIT_TARGET_GEOMETRY", "TICK_NORMALIZATION_VIOLATED_MINIMUM_TP1")
+
+    causal_evidence: Mapping[str, Any] | None = evidence
+    evidence_used = False
+    if isinstance(evidence, Mapping):
+        evidence_as_of = _parse_dt(evidence.get("evidence_as_of"))
+        if evidence_as_of is None:
+            causal_evidence = None
+        else:
+            age = (now - evidence_as_of).total_seconds()
+            identity_ok = (
+                str(evidence.get("opportunity_id") or "") == oid
+                and str(evidence.get("generation_id") or "") == gid
+                and evidence.get("causal_identity_verified") is True
+                and age >= -1.0
+                and age <= float(evidence_max_age_minutes) * 60.0
+            )
+            if identity_ok:
+                evidence_used = True
+            else:
+                causal_evidence = None
+
+    max_targets = min(MAX_TARGETS, _max_targets_for_lane(row.get("lane")))
+    targets: list[dict[str, Any]] = [{
+        "level": 1,
+        "price": round(tp1, 12),
+        "return_pct": round(normalized_tp1_pct, 6),
+        "rr": round((tp1 - entry) / (entry - invalid), 6),
+        "kind": "MINIMUM_EDGE_AND_RISK_TARGET",
+        "source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
+    }]
+    for item in _structural_targets(
+        causal_evidence,
+        entry=entry,
+        tp1=tp1,
+        tick_size=tick_size,
+        max_targets=max_targets,
+    ):
+        price = float(item["price"])
+        targets.append({
+            **item,
+            "level": len(targets) + 1,
+            "return_pct": round((price / entry - 1.0) * 100.0, 6),
+            "rr": round((price - entry) / (entry - invalid), 6),
+        })
+
+    exit_plan = _exit_policy(causal_evidence, target_count=len(targets))
+    if abs(float(exit_plan["allocation_sum"]) - 1.0) > 1e-9:
+        return _wait(base, "WAIT_EXIT_POLICY", "EXIT_ALLOCATION_SUM_INVALID")
+
+    base.update({
+        "target_exit_status": "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE",
+        "target_exit_complete": True,
+        "target_plan": {
+            "entry_reference": entry,
+            "structural_invalidation": invalid,
+            "risk_pct": round(risk_pct, 6),
+            "minimum_tp1_pct": round(min_tp1_pct, 6),
+            "room_pct": round(room, 6),
+            "tick_size": tick_size,
+            "tick_policy": {
+                "tp1": "CEIL_PRESERVE_MINIMUM",
+                "later_targets": "FLOOR_EXISTING_LEVEL",
+            },
+            "target_count": len(targets),
+            "max_targets_for_lane": max_targets,
+            "targets": targets,
+            "structural_target_evidence_used": evidence_used,
+        },
+        "exit_plan": exit_plan,
+        "reason_codes": [
+            "PHASE6_QUALIFIED",
+            "POST_PHASE7_ACTIVATION",
+            "TARGET_GEOMETRY_FROM_QUALIFIED_ENTRY_AND_STRUCTURAL_INVALIDATION",
+            "TP1_AT_LEAST_MAX_4PCT_OR_2R",
+            "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
+            "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
+        ],
+    })
+    return base
+
+
+def build_target_exit_registry(
+    *,
+    qualification_state: Mapping[str, Any],
+    tick_size_by_symbol: Mapping[str, Any] | None = None,
+    target_exit_evidence_state: Mapping[str, Any] | None = None,
+    prior_state: Mapping[str, Any] | None = None,
+    evaluated_at: Any = None,
+    activation_watermark: Any = None,
+    upstream_max_age_minutes: float = 15.0,
+    evidence_max_age_minutes: float = 15.0,
+) -> dict[str, Any]:
+    if str(qualification_state.get("model") or "") != UPSTREAM_MODEL:
+        raise ValueError("PHASE7_QUALIFICATION_MODEL_MISMATCH")
+
+    source_time = _parse_dt(qualification_state.get("evaluated_at"))
+    if source_time is None:
+        raise ValueError("PHASE7_UPSTREAM_TIME_INVALID")
+    now = _parse_dt(evaluated_at) or datetime.now(UTC)
+    age = (now - source_time).total_seconds()
+    if age < -1.0:
+        raise ValueError("PHASE7_UPSTREAM_FROM_FUTURE")
+    if age > float(upstream_max_age_minutes) * 60.0:
+        raise ValueError("PHASE7_UPSTREAM_STALE")
+
+    inherited = _parse_dt((prior_state or {}).get("activation_watermark"))
+    activation = _parse_dt(activation_watermark) or inherited or now
+
+    evidence = _evidence_index(target_exit_evidence_state)
+    tick_size_by_symbol = tick_size_by_symbol or {}
+
+    upstream_rows = [
+        row for row in qualification_state.get("contexts") or []
+        if isinstance(row, Mapping)
+    ]
+    ids = [str(row.get("opportunity_id") or "") for row in upstream_rows]
+    if any(not oid for oid in ids):
+        raise ValueError("PHASE7_OPPORTUNITY_ID_MISSING")
+    if len(ids) != len(set(ids)):
+        raise ValueError("PHASE7_OPPORTUNITY_ID_DUPLICATE")
+
+    contexts: list[dict[str, Any]] = []
+    for row in upstream_rows:
+        oid = str(row.get("opportunity_id") or "")
+        gid = str(row.get("generation_id") or "")
+        symbol = str(row.get("symbol") or "")
+        contexts.append(_classify(
+            row,
+            now=now,
+            activation=activation,
+            tick_size=_float(tick_size_by_symbol.get(symbol)),
+            evidence=evidence.get((oid, gid)),
+            evidence_max_age_minutes=evidence_max_age_minutes,
+        ))
+
+    contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
+    statuses = Counter(str(row.get("target_exit_status") or "UNKNOWN") for row in contexts)
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": _iso(now),
+        "activation_watermark": _iso(activation),
+        "upstream": {
+            "model": UPSTREAM_MODEL,
+            "schema_version": qualification_state.get("schema_version"),
+            "evaluated_at": _iso(source_time),
+            "source_snapshot_age_seconds": age,
+            "opportunity_count": len(upstream_rows),
+            "evidence_model": (
+                target_exit_evidence_state.get("model")
+                if isinstance(target_exit_evidence_state, Mapping)
+                else None
+            ),
+        },
+        "counts": {
+            "opportunities": len(contexts),
+            "target_exit_research_candidates": sum(
+                row.get("target_exit_status") == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+                for row in contexts
+            ),
+            "target_exit_statuses": dict(sorted(statuses.items())),
+        },
+        "target_exit_semantics": {
+            "tp1_minimum_pct": MIN_TP1_PCT,
+            "minimum_rr": MIN_RR,
+            "tp1_contract": "TP1_DISTANCE_PCT_GTE_MAX_4PCT_OR_2R",
+            "tp1_tick_rounding": "CEIL",
+            "later_target_tick_rounding": "FLOOR",
+            "target_count": "DYNAMIC_1_TO_10",
+            "target_evidence_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
+            "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
+            "default_exit_policy": "FULL_TP1_V1_FAIL_CLOSED",
+            "canonical_ready": "DEFER_PHASE8",
+        },
+        "opportunity_identity_preserved": True,
+        "generation_identity_preserved": True,
+        "opportunity_mutation": OPPORTUNITY_MUTATION,
+        "market_context_mutation": MARKET_CONTEXT_MUTATION,
+        "strategy_mutation": STRATEGY_MUTATION,
+        "entry_mutation": ENTRY_MUTATION,
+        "invalidation_mutation": INVALIDATION_MUTATION,
+        "target_mutation": TARGET_MUTATION,
+        "ready_mutation": READY_MUTATION,
+        "paper_mutation": PAPER_MUTATION,
+        "telegram_mutation": TELEGRAM_MUTATION,
+        "be_mutation": BE_MUTATION,
+        "live_order_change": LIVE_ORDER_CHANGE,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "contexts": contexts,
+    }
+
+
+def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    target_plan = row.get("target_plan")
+    targets = target_plan.get("targets") if isinstance(target_plan, Mapping) else []
+    exit_plan = row.get("exit_plan")
+    return (
+        row.get("target_exit_status"),
+        row.get("generation_id"),
+        tuple((item.get("level"), item.get("price")) for item in targets or [] if isinstance(item, Mapping)),
+        exit_plan.get("exit_policy_id") if isinstance(exit_plan, Mapping) else None,
+        tuple(row.get("reason_codes") or []),
+    )
+
+
+def classify_target_exit_changes(
+    prior_state: Mapping[str, Any] | None,
+    current_state: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    prior = {
+        str(row.get("opportunity_id") or ""): row
+        for row in (prior_state or {}).get("contexts") or []
+        if isinstance(row, Mapping) and row.get("opportunity_id")
+    }
+    events: list[dict[str, Any]] = []
+    for row in current_state.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        oid = str(row.get("opportunity_id") or "")
+        before = prior.get(oid)
+        if before is None:
+            event_type = "FINAL_TARGET_EXIT_INITIALIZED"
+        elif _signature(before) != _signature(row):
+            event_type = "FINAL_TARGET_EXIT_STATE_CHANGED"
+        else:
+            continue
+        events.append({
+            "event_type": event_type,
+            "observed_at": current_state.get("evaluated_at"),
+            "opportunity_id": oid,
+            "generation_id": row.get("generation_id"),
+            "symbol": row.get("symbol"),
+            "target_exit_status": row.get("target_exit_status"),
+            "target_exit_plan_id": row.get("target_exit_plan_id"),
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        })
+    return events
+
+
+__all__ = [
+    "ALLOWED_EXIT_POLICIES",
+    "DECISION_AUTHORITY",
+    "EVIDENCE_MODEL",
+    "EXECUTION_EFFECT",
+    "MAX_TARGETS",
+    "MIN_RR",
+    "MIN_TP1_PCT",
+    "MODEL",
+    "SCHEMA_VERSION",
+    "UPSTREAM_MODEL",
+    "build_target_exit_registry",
+    "classify_target_exit_changes",
+]
