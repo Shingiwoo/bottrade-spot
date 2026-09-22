@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.1.0**
+Version: **1.2.0**
 
 ## Boundary
 
@@ -38,6 +38,15 @@ Paper, Telegram, BE, or live-order authority.
 
 Operationally, Fresh Rotation refresh is invoked by the Unified BS scheduler.
 The former standalone Fresh Rotation Top-10 timer is retired after cutover.
+
+### Signal Dev paper consumer
+
+Signal Dev is the PAPER representation of a post-activation immutable Canonical
+BS READY plan. It has no independent decision authority and may not recompute
+entry, invalidation, target, exit, strategy, lane, or profile.
+
+The consumer is non-retroactive and Telegram delivery requires an explicit
+Signal Dev forum topic/thread. Generic chat/General fallback is forbidden.
 
 ## Dependency graph
 
