@@ -52,12 +52,16 @@ def _state(row=None, *, evaluated_at=QUALIFIED_AT):
     }
 
 
-def _build(row=None, **kwargs):
-    prior = {
+def _post_activation_prior():
+    return {
         "activation_watermark": "2026-09-22T09:58:00Z",
         "pre_activation_qualified_keys": [],
         "contexts": [],
     }
+
+
+def _build(row=None, **kwargs):
+    prior = _post_activation_prior()
     return build_target_exit_registry(
         qualification_state=_state(row),
         tick_size_by_symbol={"TESTUSDT": 0.01},
@@ -148,7 +152,7 @@ def test_tp1_ceils_to_tick_and_preserves_lower_bound():
         qualification_state=_state(row),
         tick_size_by_symbol={"TESTUSDT": 0.03},
         evaluated_at=NOW,
-        activation_watermark="2026-09-22T09:58:00Z",
+        prior_state=_post_activation_prior(),
     )
     tp1 = state["contexts"][0]["target_plan"]["targets"][0]
     assert tp1["price"] == pytest.approx(1.05)
@@ -160,7 +164,7 @@ def test_missing_tick_size_fail_closed():
         qualification_state=_state(),
         tick_size_by_symbol={},
         evaluated_at=NOW,
-        activation_watermark="2026-09-22T09:58:00Z",
+        prior_state=_post_activation_prior(),
     )
     assert state["contexts"][0]["target_exit_status"] == "WAIT_TARGET_EXECUTABILITY_METADATA"
 
@@ -206,7 +210,7 @@ def test_structural_target_floor_normalization_and_spacing():
         tick_size_by_symbol={"TESTUSDT": 0.05},
         target_exit_evidence_state=evidence,
         evaluated_at=NOW,
-        activation_watermark="2026-09-22T09:58:00Z",
+        prior_state=_post_activation_prior(),
     )
     prices = [x["price"] for x in state["contexts"][0]["target_plan"]["targets"]]
     assert prices == pytest.approx([104.0, 108.35])
