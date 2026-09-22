@@ -122,3 +122,33 @@ SPOT_V4_PHASE9D_UI-<UTC>/deploy.receipt.txt
 ```
 
 BE remains disconnected and no live-order behavior changes.
+
+
+## Safe boundary after automated cutover attempt — 2026-09-23
+
+```text
+SAFE_BOUNDARY       = SOURCE_READY / NOT_DEPLOYED
+CUTOVER_ATTEMPT     = BLOCKED_BEFORE_SCRIPT_BODY
+BLOCK_REASON        = SentinelX sudo policy rejected root elevation
+PARTIAL_MUTATION    = NO
+```
+
+The exact-SHA cutover invocation was attempted from the SentinelX worktree.
+The host rejected `sudo` before the root-only script could execute. A
+post-attempt read-only boundary check confirmed:
+
+```text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                  = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer  = active / enabled
+fresh-rotation-top10.timer                   = inactive / disabled
+fresh-rotation-signal-dev.timer               = inactive / disabled
+new Phase 9D deployment receipt               = none
+```
+
+The reviewed source and rollback script remain ready at the exact commit. A
+root operator can complete the controlled cutover with:
+
+```bash
+bash /home/sentinelx-bot-worktrees/spot-v4-phase9d-ui-v1/deploy/phase9d/cutover.sh 3b64be71e2302e6f189cecc27154232ef67ddb7d
+```
