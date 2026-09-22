@@ -336,12 +336,10 @@ def _classify(
 
     room_payload = row.get("room_evidence")
     room = _float(room_payload.get("room_pct")) if isinstance(room_payload, Mapping) else None
-    if room is None:
-        return _wait(base, "WAIT_TARGET_GEOMETRY", "QUALIFIED_ROOM_EVIDENCE_MISSING")
 
+    # Room/resistance research is annotation-only until explicitly promoted.
+    # The canonical/core target constraint remains TP1 >= max(4%, 2R).
     min_tp1_pct = max(MIN_TP1_PCT, MIN_RR * risk_pct)
-    if room + 1e-9 < min_tp1_pct:
-        return _wait(base, "WAIT_TARGET_GEOMETRY", "ROOM_BELOW_MINIMUM_TP1_DISTANCE")
 
     if tick_size is None or tick_size <= 0:
         return _wait(base, "WAIT_TARGET_EXECUTABILITY_METADATA", "PRICE_FILTER_TICK_SIZE_MISSING")
@@ -396,7 +394,8 @@ def _classify(
             "structural_invalidation": invalid,
             "risk_pct": round(risk_pct, 6),
             "minimum_tp1_pct": round(min_tp1_pct, 6),
-            "room_pct": round(room, 6),
+            "room_pct": round(room, 6) if room is not None else None,
+            "room_used_for_decision": False,
             "tick_size": tick_size,
             "tick_policy": {
                 "tp1": "CEIL_PRESERVE_MINIMUM",
@@ -413,6 +412,7 @@ def _classify(
             "POST_PHASE7_ACTIVATION",
             "TARGET_GEOMETRY_FROM_QUALIFIED_ENTRY_AND_STRUCTURAL_INVALIDATION",
             "TP1_AT_LEAST_MAX_4PCT_OR_2R",
+            "RESEARCH_ROOM_RESISTANCE_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
             "RESEARCH_TARGET_EXIT_SECTORS_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
