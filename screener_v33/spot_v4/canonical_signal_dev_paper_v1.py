@@ -56,9 +56,8 @@ def validate_ready_feed(feed: Mapping[str, Any]) -> tuple[bool, list[str]]:
     if str(feed.get("authority_mode") or "") != "CANONICAL_ACTIVE":
         failures.append("READY_AUTHORITY_NOT_CANONICAL_ACTIVE")
     if feed.get("paper_consumer_connected") is True:
-        # The new consumer owns its own cutover state. The Phase-8 feed flag
-        # must not be pre-mutated by an unrelated legacy consumer.
-        failures.append("UNEXPECTED_PRECONNECTED_PAPER_CONSUMER")
+        if str(feed.get("paper_consumer_owner") or "") != MODEL:
+            failures.append("PAPER_CONSUMER_OWNER_MISMATCH")
     if not isinstance(feed.get("signals"), list):
         failures.append("READY_SIGNALS_MISSING")
     return not failures, failures
