@@ -1,3 +1,11 @@
+## 2026-09-22 — First natural Unified BS READY after the Phase 8D cutover
+
+- `ZBTUSDT` produced the first post-cutover `CANONICAL_READY` under `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`.
+- Signal ID: `BSP-fe8458a3385d422557aea4b4`; generation: `UG-ee391a4e4b99cc8c3594`.
+- The immutable plan hash is `ee2df3c2a634ef48f3395d8b74098ef14b01f506e8fd13bae5e9db76894193b0`.
+- Exactly one READY event was emitted and later evaluation preserved the same plan without a repeated event.
+- Paper, Telegram and BE consumers remain disconnected.
+
 ## 2026-09-22 — Phase 8D Unified BS READY authority cutover PASS
 
 - Canonical READY authority moved atomically at `2026-09-22T16:19:30Z` from `V4_RC1_PAPER_READY_OWNER` to `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`.
