@@ -1,3 +1,13 @@
+## 2026-09-22 — Phase 8A/8B Canonical BS Plan pending assembler
+
+- Added `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` in `CANONICAL_PENDING` mode.
+- Assembles exact-generation Phase 1/2/6/7 evidence into an immutable-shaped BS plan candidate.
+- Excludes raw Phase-1 source payloads from decision plans to avoid post-discovery outcome leakage.
+- Adds no-retroactive activation freeze and stable repeat-cycle candidate freeze.
+- Chains Phase 8 after Phase 7 on the existing Strategy Matrix scheduler; no new timer/service.
+- Explicitly preserves the legacy V4 READY owner. READY/Paper/Telegram/BE/LIVE mutations remain disabled.
+- Phase 8D authority cutover remains blocked pending natural Phase 8C acceptance and separate cross-sector promotion.
+
 ## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed
 
 ## 2026-09-22 — Phase 7 exchangeInfo fail-closed hardening
