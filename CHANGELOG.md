@@ -1,3 +1,12 @@
+## 2026-09-22 — Phase 8C natural complete-plan acceptance PASS
+
+- Research-sector annotation-only policy deployed from PR #220 / SHA d5aa66896ed8a53aad5f8e060fe717182b9532f4.
+- Runtime parity PASS 4/4; relevant Phase 1–8 regression 128/128 PASS.
+- Natural cycle produced Phase6 QUALIFIED, Phase7 complete plans and Phase8 plan candidates.
+- ZBTUSDT exact generation remained stable on the next natural cycle with unchanged plan_hash and decision_at.
+- PHASE8C=PASS; READY/Paper/Telegram/BE/LIVE remain unchanged.
+- Next gate: Phase 8D canonical READY authority cutover.
+
 ## 2026-09-22 — Research sectors become annotation-only until promotion
 
 - Phase 6 no longer waits on missing/unverified Strategy Matrix or profile research.
