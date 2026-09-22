@@ -9,6 +9,7 @@ strategy, entry, READY, paper signals, Telegram, BE handoff or live orders.
 """
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 import hashlib
 import math
@@ -211,6 +212,30 @@ def build_market_context_registry(
 
     macro = macro_regime(btc, usdt)
     contexts: list[dict[str, Any]] = []
+
+    # Bounded parallel warm-up hides network latency while BinancePublicClient
+    # keeps one shared global request-rate limiter. The subsequent
+    # market_features() calls hit the client's point-in-time cache.
+    symbols_to_warm = sorted({
+        str(row.get("symbol") or "").upper().strip()
+        for row in opportunities
+        if str(row.get("symbol") or "").strip()
+    })
+    if symbols_to_warm:
+        import pandas as pd
+
+        as_of = pd.Timestamp(observed)
+
+        def _warm_symbol(symbol: str) -> str | None:
+            try:
+                client.get_klines(symbol, "5m", 100, as_of=as_of)
+                client.get_klines(symbol, "15m", 60, as_of=as_of)
+            except Exception:
+                return symbol
+            return None
+
+        with ThreadPoolExecutor(max_workers=min(8, len(symbols_to_warm))) as pool:
+            list(pool.map(_warm_symbol, symbols_to_warm))
 
     for opportunity in opportunities:
         opportunity_id = str(opportunity["opportunity_id"])
