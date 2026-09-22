@@ -131,3 +131,16 @@ unresolved STOP rows and zero mature direction-failure candidates. These are
 failure-decomposition labels only. They do not define a character/profile
 classifier. Clean Early Setup/Profile Forward V1.1 evidence remains separate
 and currently has no historical backfill authority.
+
+## Phase 8D Unified BS boundary — 2026-09-22
+
+Profile remains UNPROMOTED for Unified BS V1.
+
+```text
+canonical profile = null
+research profile  = optional annotation only
+```
+
+Phase 8D may not copy a research profile into the immutable canonical field.
+A later profile promotion requires its own evidence, holdout, forward
+validation and change-control.
