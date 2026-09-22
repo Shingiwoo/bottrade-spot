@@ -185,3 +185,10 @@ An isolated exact-generation synthetic smoke verified complete candidate
 assembly, plan-hash stability across a repeated cycle, exclusion of
 post-discovery `peak_move_pct` from decision provenance, and zero repeated
 event for an unchanged frozen candidate.
+
+## Phase 8C prerequisite persistence repair — 2026-09-22
+
+Phase-6 evidence schema 1.1.0 retains first verified generation identity across
+WAIT and temporary feature failures. See the retention section in
+SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1.md. Phase-8 authority, natural acceptance
+gate, activation watermark and legacy READY owner remain unchanged.

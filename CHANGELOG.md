@@ -1,3 +1,18 @@
+## 2026-09-22 — Phase 8 prerequisite retention deployed
+
+- Exact implementation d31df16c934e8ecd2e5cd06918c4db4de1aa2fe3 deployed from PR #219; PR remains open.
+- Runtime parity PASS; natural scheduler schema 1.1.0, exit 0; 7 identities retained.
+- Phase 8C still waiting for a natural complete plan.
+- See docs/releases/SPOT_V4_PHASE8_EVIDENCE_RETENTION_DEPLOYMENT_20260922.md.
+
+## 2026-09-22 — Phase 8 prerequisite: persist frozen qualification identity
+
+- Preserve first verified exact-generation identity across WAIT_RETEST and temporary data failures.
+- Binding mismatches remain fail-closed across repeated cycles.
+- Add bounded research-only frozen_identities state (schema 1.1.0); no historical backfill.
+- Evidence tests 20/20; Phase 1–8 targeted regression 126/126 PASS.
+- Phase 8C remains pending natural complete-plan acceptance; canonical READY unchanged.
+
 ## 2026-09-22 — Phase 6 evidence generation-identity freeze hardening
 
 - Frozen lane/strategy/profile identity after the first verified exact-generation evidence.
