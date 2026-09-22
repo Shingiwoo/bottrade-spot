@@ -24,16 +24,17 @@ class FakeClient:
     def get_klines(self, symbol, interval, limit, as_of=None):
         count = 100 if interval == "5m" else 60
         step = timedelta(minutes=5 if interval == "5m" else 15)
-        end = datetime.fromisoformat(AS_OF.replace("Z", "+00:00")) - step
+        boundary = pd.Timestamp(as_of).to_pydatetime() if as_of is not None else datetime.fromisoformat(AS_OF.replace("Z", "+00:00"))
+        end = boundary - step
         if self.future_bar:
-            end = datetime.fromisoformat(AS_OF.replace("Z", "+00:00")) + step
+            end = boundary + step
         start = end - step * (count - 1)
         times = [start + step * i for i in range(count)]
 
         if self.weak:
             closes = [100.0 - i * 0.02 for i in range(count)]
         else:
-            closes = [90.0 + i * (10.0 / max(count - 1, 1)) for i in range(count)]
+            closes = [70.0 + i * (30.0 / max(count - 1, 1)) for i in range(count)]
 
         highs = [value * 1.01 for value in closes]
         lows = [value * 0.995 for value in closes]
@@ -152,7 +153,7 @@ def test_no_promotable_strategy_fails_closed():
     row = state["contexts"][0]
     assert row["causal_identity_verified"] is False
     assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
-    assert "NO_PROMOTABLE_MATCH" in row["reason_codes"]
+    assert "NO_REVIEWABLE_MATCH" in row["reason_codes"]
 
 
 def test_market_context_id_mismatch_fails_closed():
