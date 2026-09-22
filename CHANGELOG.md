@@ -1,5 +1,15 @@
 ## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed
 
+## 2026-09-22 — Phase 7 Final Target / Exit Plan Research V1
+
+- Added `SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1` after Phase 6 on the existing Strategy Matrix scheduler.
+- Phase 7 preserves exact opportunity/generation identity and freezes pre-activation qualified generations to prevent retroactive target planning.
+- TP1 uses `max(4%, 2R)` from the qualified entry and frozen structural invalidation, then rounds upward to Binance Spot `PRICE_FILTER.tickSize` so the lower-bound contract is preserved.
+- Target count is dynamic 1..10 with lane caps (FAST 3, MEDIUM 5, SWING 10); later structural targets require exact-generation causal evidence.
+- Exit management fails closed to `FULL_TP1_V1` unless exact causal policy evidence exists; the unvalidated 5M-vs-1H advanced runner router remains explicitly deferred.
+- No canonical READY, Paper, Telegram, BE, or Live mutation; Phase 8 remains the canonical BS Plan/READY boundary.
+
+
 - Fixed duplicate Signal Entry publication across the RC1.1 lossless READY queue and Public Episode V3 lifecycle ownership.
 - RENDERUSDT duplicate `V4R1-0f8478b136c3c8f4af` / message `17820` was removed once; canonical owner `BS#400477` / message `17805` was preserved.
 - Implementation merged in PR #191 at `6024dbba11c0dd318dd9a60f6df44b3fbf421e20`; controlled runtime deploy used exact current-main SHA `962869aa689ead51ae088e58345eb272f0d9f8c8`.
