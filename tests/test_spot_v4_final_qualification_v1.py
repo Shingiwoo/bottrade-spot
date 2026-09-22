@@ -157,36 +157,54 @@ def test_phase6_market_context_identity_mismatch_waits():
     assert cur["qualification_status"] == "WAIT_MARKET_CONTEXT"
 
 
-def test_phase6_missing_strategy_profile_evidence_waits_not_guesses():
+def test_phase6_missing_strategy_profile_research_does_not_block():
     cur = _build(evidence=None)["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_STRATEGY_PROFILE_EVIDENCE"
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["research_dependency_used_for_decision"] is False
+    assert cur["research_annotations"]["strategy_profile"]["status"] == "ABSENT"
     assert cur["symbol_only_strategy_join"] is False
 
 
-def test_phase6_strategy_profile_identity_mismatch_waits():
+def test_phase6_wrong_generation_research_is_not_symbol_joined_or_blocking():
     cur = _build(evidence=_evidence(generation_id="UG-WRONG"))["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_STRATEGY_PROFILE_EVIDENCE"
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["research_annotations"]["strategy_profile"]["status"] == "ABSENT"
+    assert cur["symbol_only_strategy_join"] is False
 
 
-def test_phase6_stale_identity_evidence_waits():
+def test_phase6_stale_research_annotation_is_ignored_not_blocking():
     ev = _evidence(evidence_as_of=(NOW - timedelta(hours=1)).isoformat())
     cur = _build(evidence=ev)["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_FRESHNESS"
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_STALE"
 
 
-def test_phase6_missing_room_waits():
-    cur = _build(evidence=_evidence(room_pct=None))["contexts"][0]
+def test_phase6_future_research_annotation_is_ignored_not_blocking():
+    ev = _evidence(evidence_as_of=(NOW + timedelta(hours=1)).isoformat())
+    cur = _build(evidence=ev)["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_FUTURE"
+
+
+def test_phase6_missing_core_room_waits():
+    m = _market_row()
+    m["coin_context"]["from_4h_high_pct"] = None
+    cur = _build(market=m)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ROOM"
+    assert cur["reason_codes"] == ["CORE_CAUSAL_ROOM_EVIDENCE_MISSING"]
+
+
+def test_phase6_sub_four_percent_core_room_waits():
+    m = _market_row()
+    m["coin_context"]["from_4h_high_pct"] = -3.9
+    cur = _build(market=m)["contexts"][0]
     assert cur["qualification_status"] == "WAIT_ROOM"
 
 
-def test_phase6_sub_four_percent_room_waits():
-    cur = _build(evidence=_evidence(room_pct=3.9))["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_ROOM"
-
-
-def test_phase6_risk_above_identity_policy_waits():
+def test_phase6_research_lane_risk_cap_does_not_block():
     cur = _build(evidence=_evidence(risk_max_pct=1.5))["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_RISK_POLICY"
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["risk_policy"]["research_lane_cap_used"] is False
 
 
 def test_phase6_owner_conflict_waits():
@@ -270,3 +288,13 @@ def test_phase6_scheduler_hook_uses_existing_runner_and_isolated_state_root():
     assert 'script = app_root / "app" / "scripts" / "spot_v4_final_qualification_v1.py"' in text
     assert 'state_root = app_root / "research" / "spot_v4_unified_final_qualification_v1"' in text
     assert 'script = app_root / "app" / "scripts" / "spot_v4_unified_final_qualification_v1.py"' not in text
+
+
+def test_phase6_research_annotation_does_not_change_decision_signature():
+    with_research = _build()
+    without_research = _build(evidence=None)
+    assert with_research["contexts"][0]["qualification_status"] == without_research["contexts"][0]["qualification_status"]
+    assert classify_qualification_changes(without_research, with_research) == []
+    annotation = with_research["contexts"][0]["research_annotations"]["strategy_profile"]
+    assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
+    assert annotation["used_for_decision"] is False
