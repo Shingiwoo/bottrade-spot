@@ -1,3 +1,13 @@
+## 2026-09-22 — Unified Invalidation Research V1 Phase 3 deployed
+
+- Phase 3 consumes `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` and separates research evidence for 5M generation invalidation from 15M thesis invalidation.
+- PR #201 deployed source: `c6946009d2a77ca32fdd47a90ef9d5901cc327aa`.
+- Phase 1+2+3 targeted regression: 20/20 PASS; runtime Git-blob parity 3/3 PASS.
+- Natural systemd cycle: success / exit 0; 70 opportunities processed, 53 complete geometry, 17 safe structural waits, zero errors.
+- Micro-invalidation bands and the 3% thesis-risk ceiling are telemetry only; stop widening is forbidden.
+- No new timer and no opportunity/context/strategy/entry/invalidation/READY/paper/Telegram/BE/LIVE mutation.
+- See `docs/releases/SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1_RUNTIME_CLOSEOUT.md`.
+
 ## 2026-09-22 — Unified Market Context V1 Phase 2 deployed
 
 - Phase 2 now consumes `SPOT_V4_UNIFIED_OPPORTUNITY_V1` and attaches causal BTC / USDT.D / coin / relative-strength context to the unchanged `opportunity_id`.

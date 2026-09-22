@@ -1,3 +1,46 @@
+## Unified Invalidation Research V1 — Phase 3
+
+```text
+RELEASE                     = SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1
+FINAL_STATUS                = PASS_CONTROLLED_DEPLOY
+IMPLEMENTATION_PR           = 201
+DEPLOYED_SOURCE_SHA         = c6946009d2a77ca32fdd47a90ef9d5901cc327aa
+
+TARGETED_REGRESSION         = 20/20 PASS
+RUNTIME_BLOB_PARITY         = PASS
+NATURAL_SCHEDULER_CYCLE     = PASS
+NATURAL_EXEC_MAIN_STATUS    = 0
+
+PHASE3_OPPORTUNITIES        = 70
+PHASE3_GEOMETRY_COMPLETE    = 53
+PHASE3_GEOMETRY_INCOMPLETE  = 17
+PHASE3_ERRORS               = 0
+
+GENERATION_INVALIDATION     = 5M_CONFIRMED_SWING_LOW_RESEARCH
+THESIS_INVALIDATION         = 15M_CONFIRMED_SWING_LOW_RESEARCH
+MICRO_GUARD                 = TELEMETRY_ONLY
+STOP_WIDENING               = FORBIDDEN
+
+NEW_TIMER                   = NO
+EXISTING_TIMER              = spot-v4-strategy-matrix-shadow-v1.timer
+DECISION_AUTHORITY          = NONE
+EXECUTION_EFFECT            = NONE
+SHADOW_ONLY                 = YES
+
+OPPORTUNITY_MUTATION        = NO
+MARKET_CONTEXT_MUTATION     = NO
+STRATEGY_MUTATION           = NO
+ENTRY_MUTATION              = NO
+INVALIDATION_MUTATION       = NO
+READY_MUTATION              = NO
+PAPER_MUTATION              = NO
+TELEGRAM_MUTATION           = NO
+BE_MUTATION                 = NO
+LIVE_ORDER_CHANGE           = NO
+```
+
+Detailed closeout: `docs/releases/SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1_RUNTIME_CLOSEOUT.md`.
+
 ## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed and validated
 
 ```text
