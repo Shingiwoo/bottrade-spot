@@ -555,3 +555,44 @@ TELEGRAM_MUTATION: NO
 BE_MUTATION: NO
 LIVE_ORDER_CHANGE: NO
 ```
+
+
+## Phase 8D — atomic Unified BS READY authority cutover — 2026-09-22
+
+```text
+CHANGE_ID: SPOT_V4_PHASE8D_READY_AUTHORITY_CUTOVER_V1
+PLAN: ATOMIC_SINGLE_OWNER_READY_CUTOVER
+SECTOR_OWNER: READY_PLAN
+CHANGE_TYPE: CROSS_SECTOR_CANONICAL_PROMOTION
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: READY_PLAN; legacy V4 RC1 READY owner; canonical data contract; sector registry
+INDIRECTLY_AFFECTED: Entry/Qualification/Target/Exit authority adoption metadata
+EXPLICITLY_UNCHANGED: Discovery generation logic; Phase1-7 decision math; Paper consumer; Telegram consumer; BE consumer; LIVE orders
+INPUT_CONTRACT_CHANGE: shared READY authority state added
+OUTPUT_CONTRACT_CHANGE: SPOT_V4_CANONICAL_BS_PLAN_READY_V1 schema 2.0.0; append-only canonical READY registry/feed
+SCHEMA_VERSION_BEFORE: READY_PLAN=1.0.0; DATA_CONTRACTS=1.4.0
+SCHEMA_VERSION_AFTER: READY_PLAN=2.0.0; DATA_CONTRACTS=2.0.0
+RESEARCH_EVIDENCE: PHASE8C PASS with stable natural complete plans
+HOLDOUT: Phase8C natural stable repeat complete
+FORWARD_VALIDATION: Phase8D post-cutover natural single-owner verification required
+REPLACED_RULE: V4_RC1_PAPER_READY_OWNER creates canonical READY for new generations
+RETIRED_COMPONENTS: legacy READY authority for post-cutover generations only; historical lifecycle retained
+ROLLBACK_TARGET: remove authority activation file or restore pre-cutover code before any post-cutover READY consumer connection
+READY_MUTATION: YES_CANONICAL_READY_ONLY
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+DUPLICATE_READY_OWNER: FORBIDDEN
+RETROACTIVE_READY: FORBIDDEN
+```
+
+The deploy is two-step:
+
+1. deploy both owners with shared cutover awareness while no authority state
+   exists — legacy owner remains active;
+2. after exact-SHA parity and regression, atomically write one shared authority
+   state with `cutover_at`.
+
+The same state suppresses new legacy READY and enables new Unified BS READY.
+There is no interval in which both owners are authorized.
