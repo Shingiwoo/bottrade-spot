@@ -144,6 +144,60 @@ This does not block Phase-8D authority acceptance. Phase 8D validates ownership,
 non-retroactivity, immutability boundaries, and single-owner routing. Actual
 READY emission remains market/data driven.
 
+
+
+### Subsequent first natural canonical READY
+
+A later natural Unified BS cycle produced the first post-cutover canonical READY:
+
+```text
+signal_id      = BSP-fe8458a3385d422557aea4b4
+symbol         = ZBTUSDT
+opportunity_id = UO-184ac83c074b3052c1d1
+generation_id  = UG-ee391a4e4b99cc8c3594
+decision_at    = 2026-09-22T16:24:42.095795Z
+plan_hash      = ee2df3c2a634ef48f3395d8b74098ef14b01f506e8fd13bae5e9db76894193b0
+```
+
+The READY row was verified as:
+
+```text
+canonical_ready = true
+immutable = true
+ready_owner = SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+
+lane = null
+strategy = null
+profile = null
+
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+```
+
+Exactly one `CANONICAL_READY_EMITTED` event exists for the signal. A later
+snapshot retained the same plan hash while the event count remained one, so
+natural append-only/idempotent behavior is also verified.
+
+Current isolated feed state at this addendum:
+
+```text
+CANONICAL_READY_REGISTRY_COUNT = 1
+READY_FEED_COUNT = 1
+PAPER_CONSUMER_CONNECTED = NO
+TELEGRAM_CONSUMER_CONNECTED = NO
+BE_CONSUMER_CONNECTED = NO
+```
+
+Frozen addendum evidence:
+
+```text
+phase8d.first_natural_ready.json
+SHA256 =
+13686db71914afbcbe5c53ac23859f8e9c8dafea1484d5ba9b8d4100c917c742
+```
+
 ## 5. Natural legacy-owner verification
 
 A natural root legacy cycle also ran after the cutover.
