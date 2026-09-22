@@ -1,0 +1,258 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+import fcntl
+import importlib.util
+from pathlib import Path
+import sys
+
+import pytest
+
+from screener_v33.spot_v4.final_qualification_research_v1 import (
+    MODEL,
+    build_qualification_registry,
+    classify_qualification_changes,
+)
+
+NOW = datetime(2026, 9, 22, 7, 0, tzinfo=UTC)
+ACT = NOW
+
+
+def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
+    return {
+        "model": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1",
+        "entry_policy_id": "EP-A",
+        "opportunity_id": "UO-A",
+        "generation_id": "UG-A",
+        "generation_seq": 1,
+        "generation_started_at": (started or (ACT + timedelta(minutes=1))).isoformat(),
+        "market_context_id": "MC-A",
+        "symbol": "AAAUSDT",
+        "side": "LONG",
+        "entry_policy_status": status,
+        "candidate_entry_reference": 100.0,
+        "candidate_invalidation": {"anchor": {"price": 98.0}},
+        "generation_risk_pct": 2.0,
+        "anti_chase": {"state": "CLEAR"},
+        "source_telemetry": {},
+        "evaluated_at": (NOW + timedelta(minutes=1)).isoformat(),
+    }
+
+
+def _entry_state(row=None):
+    return {
+        "model": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": (NOW + timedelta(minutes=1)).isoformat(),
+        "contexts": [row or _entry_row()],
+    }
+
+
+def _market_row():
+    return {
+        "opportunity_id": "UO-A",
+        "market_context_id": "MC-A",
+        "symbol": "AAAUSDT",
+        "context_complete": True,
+        "causal_boundary_verified": True,
+        "coin_context": {"from_1h_high_pct": -5.0, "from_4h_high_pct": -8.0},
+        "relative_strength": {"relative_strength_1h_state": "OUTPERFORMING"},
+        "btc": {"btc_stress_state": "NEUTRAL"},
+    }
+
+
+def _market_state(row=None):
+    return {
+        "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": (NOW + timedelta(minutes=1)).isoformat(),
+        "contexts": [row or _market_row()],
+    }
+
+
+def _evidence(**updates):
+    row = {
+        "opportunity_id": "UO-A",
+        "generation_id": "UG-A",
+        "evidence_as_of": (NOW + timedelta(minutes=1)).isoformat(),
+        "causal_identity_verified": True,
+        "lane": "FAST",
+        "strategy_id": "MOMENTUM",
+        "profile_id": "FAST_EXPLOSIVE",
+        "market_context_compatible": True,
+        "room_pct": 6.0,
+        "risk_max_pct": 3.0,
+    }
+    row.update(updates)
+    return {
+        "model": "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1",
+        "schema_version": "1.0.0",
+        "contexts": [row],
+    }
+
+
+def _liq(**updates):
+    row = {
+        "observed_at": (NOW + timedelta(minutes=1)).isoformat(),
+        "exchange_status": "TRADING",
+        "is_spot_trading_allowed": True,
+        "bid_price": 100.0,
+        "ask_price": 100.1,
+        "bid_qty": 1000.0,
+        "ask_qty": 1000.0,
+        "quote_volume_24h": 1_000_000.0,
+    }
+    row.update(updates)
+    return {"AAAUSDT": row}
+
+
+def _build(*, entry=None, market=None, evidence="default", liq="default", owner=None, activation=ACT, prior=None, now=None):
+    return build_qualification_registry(
+        entry_policy_state=_entry_state(entry),
+        market_context_state=_market_state(market) if market is not False else {
+            "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1", "contexts": []
+        },
+        qualification_evidence_state=_evidence() if evidence == "default" else evidence,
+        liquidity_by_symbol=_liq() if liq == "default" else liq,
+        owner_state=owner or {},
+        prior_state=prior,
+        activation_watermark=activation,
+        evaluated_at=now or (NOW + timedelta(minutes=2)),
+    )
+
+
+def test_phase6_clean_exact_identity_candidate_qualifies_research_only():
+    state = _build()
+    row = state["contexts"][0]
+    assert state["model"] == MODEL
+    assert row["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert row["qualification_pass"] is True
+    assert row["requires_phase7_target_exit"] is True
+    assert row["ready_mutation"] is False
+    assert row["targets_exit_deferred_to_phase7"] is True
+    assert row["canonical_ready_deferred_to_phase8"] is True
+
+
+def test_phase6_pre_activation_candidate_is_observation_only():
+    row = _entry_row(started=ACT - timedelta(seconds=1))
+    cur = _build(entry=row)["contexts"][0]
+    assert cur["qualification_status"] == "OBSERVE_PRE_ACTIVATION_ENTRY_CANDIDATE"
+
+
+def test_phase6_non_entryable_phase5_state_waits():
+    cur = _build(entry=_entry_row(status="WAIT_RETEST"))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ENTRY_POLICY"
+
+
+def test_phase6_market_context_missing_waits():
+    cur = _build(market=False)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MARKET_CONTEXT"
+
+
+def test_phase6_market_context_identity_mismatch_waits():
+    m = _market_row()
+    m["market_context_id"] = "MC-WRONG"
+    cur = _build(market=m)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_MARKET_CONTEXT"
+
+
+def test_phase6_missing_strategy_profile_evidence_waits_not_guesses():
+    cur = _build(evidence=None)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_STRATEGY_PROFILE_EVIDENCE"
+    assert cur["symbol_only_strategy_join"] is False
+
+
+def test_phase6_strategy_profile_identity_mismatch_waits():
+    cur = _build(evidence=_evidence(generation_id="UG-WRONG"))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_STRATEGY_PROFILE_EVIDENCE"
+
+
+def test_phase6_stale_identity_evidence_waits():
+    ev = _evidence(evidence_as_of=(NOW - timedelta(hours=1)).isoformat())
+    cur = _build(evidence=ev)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_FRESHNESS"
+
+
+def test_phase6_missing_room_waits():
+    cur = _build(evidence=_evidence(room_pct=None))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ROOM"
+
+
+def test_phase6_sub_four_percent_room_waits():
+    cur = _build(evidence=_evidence(room_pct=3.9))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ROOM"
+
+
+def test_phase6_risk_above_identity_policy_waits():
+    cur = _build(evidence=_evidence(risk_max_pct=1.5))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_RISK_POLICY"
+
+
+def test_phase6_owner_conflict_waits():
+    owner = {"AAAUSDT": {"state": "V4_POSITION_ACTIVE_SHADOW", "generation_id": "SG-X"}}
+    cur = _build(owner=owner)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_OWNER_CONFLICT"
+
+
+def test_phase6_missing_liquidity_waits():
+    cur = _build(liq={})["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_LIQUIDITY"
+
+
+def test_phase6_non_trading_symbol_rejects_current_candidate_only():
+    cur = _build(liq=_liq(exchange_status="BREAK"))["contexts"][0]
+    assert cur["qualification_status"] == "REJECT_RESEARCH_CANDIDATE"
+    assert cur["opportunity_mutation"] is False
+
+
+def test_phase6_anti_chase_block_waits():
+    row = _entry_row()
+    row["anti_chase"] = {"state": "CHASE_PREMIUM_WITHOUT_REBASE"}
+    cur = _build(entry=row)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_ANTI_CHASE"
+
+
+def test_phase6_event_semantics_ignore_liquidity_jitter_but_capture_state_change():
+    first = _build()
+    assert classify_qualification_changes(None, first)[0]["event"] == "FINAL_QUALIFICATION_INITIALIZED"
+    second = deepcopy(first)
+    second["contexts"][0]["liquidity"]["bid_price"] = 99.99
+    second["contexts"][0]["liquidity"]["ask_price"] = 100.11
+    second["evaluated_at"] = (NOW + timedelta(minutes=7)).isoformat()
+    assert classify_qualification_changes(first, second) == []
+    second["contexts"][0]["qualification_status"] = "WAIT_ROOM"
+    second["contexts"][0]["reason_codes"] = ["TEST"]
+    changed = classify_qualification_changes(first, second)
+    assert changed[0]["event"] == "FINAL_QUALIFICATION_STATE_CHANGED"
+
+
+def test_phase6_stale_phase5_upstream_fails_closed():
+    state = _entry_state()
+    state["evaluated_at"] = (NOW - timedelta(hours=1)).isoformat()
+    with pytest.raises(ValueError, match="PHASE6_UPSTREAM_STALE"):
+        build_qualification_registry(
+            entry_policy_state=state,
+            market_context_state=_market_state(),
+            evaluated_at=NOW,
+            activation_watermark=ACT,
+        )
+
+
+def _load_runner_module():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_final_qualification_v1.py"
+    spec = importlib.util.spec_from_file_location("phase6_runner_lock_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_phase6_runner_serializes_state_writers(tmp_path):
+    runner = _load_runner_module()
+    with runner._exclusive_state_lock(tmp_path):
+        lock_path = tmp_path / ".runner.lock"
+        with lock_path.open("a+", encoding="utf-8") as second:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
