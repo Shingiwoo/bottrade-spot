@@ -32,6 +32,7 @@ _SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 if str(_SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_ROOT))
 from screener_v33.config import is_excluded_spot_symbol
+from screener_v33.spot_v4 import ready_authority_cutover_v1 as READY_AUTHORITY
 
 MODEL = "SPOT_V4_RC1_PAPER_REARM_OWNER_V1"
 VERSION = "4.0.0-rc1-paper"
@@ -71,6 +72,20 @@ def load_module(path: Path, name: str):
     sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _ready_authority_path() -> Path:
+    explicit = str(os.environ.get("SPOT_V4_READY_AUTHORITY_STATE") or "").strip()
+    return Path(explicit) if explicit else READY_AUTHORITY.DEFAULT_AUTHORITY_PATH
+
+
+def _ready_authority_state() -> dict[str, Any] | None:
+    path = _ready_authority_path()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return dict(payload) if isinstance(payload, Mapping) else None
 
 
 def signal_id(symbol: str, generation_id: str, ready_at: Any) -> str:
@@ -667,6 +682,16 @@ def patch_live_module(live: Any) -> None:
             "v4_paper_owner": True,
             "v3335_runtime_dependency": False,
         })
+
+        # Phase 8D single-owner boundary. After the shared cutover timestamp
+        # this legacy producer remains diagnostic/historical only and cannot
+        # create a new canonical READY, paper freeze, or Telegram READY.
+        row = READY_AUTHORITY.apply_legacy_ready_supersession(
+            row,
+            _ready_authority_state(),
+        )
+        if row.get("legacy_ready_suppressed") is True:
+            return row
         for key in list(row):
             if key.startswith("control_v3335_"):
                 row.pop(key, None)
@@ -930,6 +955,10 @@ def patch_live_module(live: Any) -> None:
                 continue
 
             stage_row = dict(item)
+            stage_row = READY_AUTHORITY.apply_legacy_stage_supersession(
+                stage_row,
+                _ready_authority_state(),
+            )
 
             state = str(
                 stage_row.get("state")
@@ -1049,7 +1078,28 @@ def normalize_status(live: Any, status: Mapping[str, Any], runtime_root: Path) -
         "legacy_watch_or_armed_required_for_v4_universe": False,
         "v4_native_discovery_owned": True,
         "v4_all_recent_discoveries_admitted_before_budget_cap": True,
-        "v4_paper_canonical_ready_owner": True,
+        "v4_paper_canonical_ready_owner": (
+            READY_AUTHORITY.authority_status(
+                _ready_authority_state(),
+                at=out.get("observed_at"),
+            ).get("active_ready_owner")
+            == READY_AUTHORITY.LEGACY_READY_OWNER
+        ),
+        "legacy_ready_owner_superseded": (
+            READY_AUTHORITY.authority_status(
+                _ready_authority_state(),
+                at=out.get("observed_at"),
+            ).get("active_ready_owner")
+            == READY_AUTHORITY.NEW_READY_OWNER
+        ),
+        "ready_authority_owner": READY_AUTHORITY.authority_status(
+            _ready_authority_state(),
+            at=out.get("observed_at"),
+        ).get("active_ready_owner"),
+        "ready_authority_cutover_at": READY_AUTHORITY.authority_status(
+            _ready_authority_state(),
+            at=out.get("observed_at"),
+        ).get("cutover_at"),
         "v4_paper_ledger_owned": True,
         "v4_generation_rearm_enabled": True,
         "live_order_enabled": False,
@@ -1198,7 +1248,15 @@ def print_compact(status: Mapping[str, Any]) -> None:
     print("LEGACY_WATCH_OR_ARMED_REQUIRED_FOR_V4_UNIVERSE=FALSE")
     print(f"UNIVERSE_POLICY={UNIVERSE_POLICY}")
     print("V4_NATIVE_DISCOVERY_OWNED=TRUE")
-    print("V4_PAPER_CANONICAL_READY_OWNER=TRUE")
+    safety = status.get("safety") if isinstance(status.get("safety"), Mapping) else {}
+    print(
+        "V4_PAPER_CANONICAL_READY_OWNER="
+        + ("TRUE" if safety.get("v4_paper_canonical_ready_owner") else "FALSE")
+    )
+    print(
+        "READY_AUTHORITY_OWNER="
+        + str(safety.get("ready_authority_owner") or READY_AUTHORITY.LEGACY_READY_OWNER)
+    )
     print("V4_PAPER_LEDGER_OWNED=TRUE")
     print("V4_GENERATION_REARM_ENABLED=TRUE")
     print(f"CUTOVER_AT={status.get('cutover_at')}")
