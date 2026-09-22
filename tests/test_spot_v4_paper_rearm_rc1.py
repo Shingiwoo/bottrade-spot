@@ -240,3 +240,99 @@ def test_rc1_universe_enforces_canonical_crypto_only_gate_before_ranking():
     )
     assert {row["symbol"] for row in rows} == {"ONEUSDT", "ARBUSDT"}
     assert not any(mod.is_excluded_spot_symbol(row["symbol"]) for row in rows)
+
+
+def _phase8d_authority(mod, cutover_at="2026-09-22T15:00:00Z"):
+    return mod.READY_AUTHORITY.make_authority_state(
+        cutover_at=cutover_at,
+        activated_at="2026-09-22T15:00:01Z",
+        deployed_source_sha="b" * 40,
+    )
+
+
+def test_phase8d_legacy_ready_is_suppressed_after_shared_cutover():
+    mod = load_script()
+    mod._ready_authority_state = lambda: _phase8d_authority(mod)
+    live = fake_live()
+    mod.patch_live_module(live)
+
+    row = live._generation_feed_record(
+        symbol="TUTUSDT",
+        generation_id="GEN-POST",
+        plan_snapshot_id="PLAN-POST",
+        accepted_at="2026-09-22T15:01:00Z",
+        evaluated={},
+        decision={},
+        observation={"first_discovered_at": "2026-09-22T14:50:00Z"},
+    )
+    assert row["status"] == "READY_SUPERSEDED_BY_UNIFIED_BS"
+    assert row["event_type"] == "READY_SUPERSEDED_BY_UNIFIED_BS"
+    assert row["canonical_ready"] is False
+    assert row["paper_execution_eligible"] is False
+    assert row["live_execution_eligible"] is False
+    assert row["legacy_ready_suppressed"] is True
+    assert row["ready_authority_owner"] == mod.READY_AUTHORITY.NEW_READY_OWNER
+    assert row["superseded_ready_owner"] == mod.READY_AUTHORITY.LEGACY_READY_OWNER
+    assert row["signal_id"] is None
+    assert str(row["legacy_diagnostic_signal_id"]).startswith("V4R1-")
+
+
+def test_phase8d_legacy_pre_cutover_ready_remains_historical_canonical():
+    mod = load_script()
+    mod._ready_authority_state = lambda: _phase8d_authority(mod)
+    live = fake_live()
+    mod.patch_live_module(live)
+
+    row = live._generation_feed_record(
+        symbol="TUTUSDT",
+        generation_id="GEN-PRE",
+        plan_snapshot_id="PLAN-PRE",
+        accepted_at="2026-09-22T14:59:59Z",
+        evaluated={},
+        decision={},
+        observation={"first_discovered_at": "2026-09-22T14:50:00Z"},
+    )
+    assert row["status"] == "READY_SIGNAL"
+    assert row["canonical_ready"] is True
+    assert row["paper_execution_eligible"] is True
+    assert row["signal_id"].startswith("V4R1-")
+
+
+def test_phase8d_post_cutover_legacy_ready_stage_is_non_actionable():
+    mod = load_script()
+    mod._ready_authority_state = lambda: _phase8d_authority(mod)
+    live = fake_live()
+    mod.patch_live_module(live)
+
+    latest, events = live.merge_stage_events(
+        {},
+        [{
+            "symbol": "TUTUSDT",
+            "state": "V4_SHADOW_READY",
+            "generation_id": "GEN-POST",
+            "trigger_at": "2026-09-22T15:01:00Z",
+            "blockers": [],
+        }],
+        observed_at=datetime(2026, 9, 22, 15, 1, 5, tzinfo=UTC),
+    )
+    assert events == []
+    row = latest["TUTUSDT"]
+    assert row["state"] == "V4_READY_SUPERSEDED_BY_UNIFIED_BS"
+    assert row["legacy_ready_suppressed"] is True
+    assert "READY_AUTHORITY_SUPERSEDED" in row["blockers"]
+
+
+def test_phase8d_normalized_status_reports_legacy_ready_owner_superseded(tmp_path):
+    mod = load_script()
+    mod._ready_authority_state = lambda: _phase8d_authority(mod)
+    live = fake_live()
+    source = {
+        "observed_at": "2026-09-22T15:02:00Z",
+        "safety": {},
+    }
+    status = mod.normalize_status(live, source, tmp_path)
+    safety = status["safety"]
+    assert safety["v4_paper_canonical_ready_owner"] is False
+    assert safety["legacy_ready_owner_superseded"] is True
+    assert safety["ready_authority_owner"] == mod.READY_AUTHORITY.NEW_READY_OWNER
+    assert safety["ready_authority_cutover_at"] == "2026-09-22T15:00:00Z"
