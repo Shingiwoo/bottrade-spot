@@ -1,33 +1,73 @@
 # Sector Registry — BOTTRADE-SPOT
 
-Status: **CANONICAL_ACTIVE**
+Status: **CANONICAL_ACTIVE**  
 Governance contract: `G0_CANONICAL_GOVERNANCE_V1`
 
 ## Authority rule
 
-Each decision sector has exactly one active authority. Research/challenger components may observe or propose alternatives but may not mutate an upstream or peer sector decision.
+Each decision sector has exactly one active authority. Research/challenger
+components may observe or propose alternatives but may not mutate an upstream
+or peer-sector decision.
 
 | Sector | Active BS authority | Output authority | Explicit non-authority |
 |---|---|---|---|
 | Universe | V4 exact crypto-membership gate | eligible Spot symbol universe | research selectors |
-| Discovery | V4 native discovery | discovery/opportunity candidates | Strategy/Profile/Telegram |
-| Opportunity | V4 tracker/admission/generation/rearm | opportunity + generation identity/lifecycle | Profile/Telegram |
-| Market Context | V4 market-context path | BTC/USDT.D/RS/regime context | Entry/Telegram |
-| Lane | current V4 paper routing | FAST/MEDIUM/SWING lane | Profile/Telegram |
-| Strategy | current V4 RC1 paper strategy path | strategy family/thesis | Profile/Entry/Telegram |
-| Profile | **no active canonical profile override** | reserved profile annotation contract | Rise Profile shadows |
-| Entry | current V4 RC1 paper plan path | entry/trigger/invalidation geometry | Strategy/Profile/BE |
-| Qualification | current V4 canonical PAPER qualification | READY/WAIT/BLOCK generation decision | Telegram/research |
-| Target | current V4 dynamic target/paper plan path | target ladder | BE |
-| Exit | current paper management policy | exit-profile identifier/management contract | BE policy invention |
-| READY / BS Plan | V4 canonical READY owner | immutable BS plan | Telegram/BE/research |
-| Presentation | V4 Telegram adapter | presentation only | all trading decisions |
-| BE Handoff | canonical READY feed adapter | immutable plan transport | strategy/entry/targets |
+| Discovery | V4 native discovery + registered source provenance | discovery candidates | Strategy/Profile/Telegram |
+| Opportunity | `SPOT_V4_UNIFIED_OPPORTUNITY_V1` | opportunity identity/lifecycle | Profile/Telegram |
+| Market Context | `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` | causal BTC/USDT.D/RS/regime context | Entry/Telegram |
+| Lane | **UNPROMOTED for Unified BS V1** | explicit `null` + sector-authority metadata | Strategy Matrix research / legacy route |
+| Strategy | **UNPROMOTED for Unified BS V1** | explicit `null` + sector-authority metadata | Strategy Matrix research / legacy strategy |
+| Profile | **UNPROMOTED** | explicit `null` + sector-authority metadata | profile/rise shadows |
+| Entry | Unified BS final compiler adopting exact Phase-5 generation evidence | canonical entry + structural invalidation | research overlay / BE |
+| Qualification | Unified BS final compiler adopting Phase-6 core qualification | canonical QUALIFIED decision | research strategy/profile/room annotations |
+| Target | Unified BS final compiler adopting Phase-7 core target | canonical legal target ladder | research target extensions / BE |
+| Exit | Unified BS final compiler adopting Phase-7 core exit policy | canonical exit-profile semantics | research runner policy / BE invention |
+| READY / BS Plan | selected atomically by `SPOT_V4_READY_AUTHORITY_CUTOVER_V1` | immutable BS plan | Telegram/BE/research |
+| Presentation | existing V4 Telegram adapter | presentation only | all trading decisions |
+| BE Handoff | existing consumer remains unchanged during Phase 8D; Unified READY feed initially disconnected | immutable plan transport after separate cutover | strategy/entry/target mutation |
 | Exchange Execution | **outside BS** — `Shingiwoo/Bottrade-execute` | order mechanics only | BS thesis mutation |
+
+## READY owner selection
+
+Before a valid Phase-8D cutover timestamp:
+
+```text
+READY OWNER = V4_RC1_PAPER_READY_OWNER
+```
+
+At/after a valid shared authority cutover:
+
+```text
+READY OWNER = SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+LEGACY V4 READY OWNER = SUPERSEDED FOR NEW POST-CUTOVER READY
+```
+
+The authority state is non-retroactive and forbids duplicate READY ownership.
+
+Historical legacy READY episodes remain historical. The legacy paper/lifecycle
+engine may continue monitoring historical episodes, but it may not emit a new
+canonical READY at/after the cutover timestamp.
+
+## Unpromoted sector rule
+
+A field whose sector is not canonically promoted is not filled from research or
+legacy output merely to make a plan look complete.
+
+```text
+UNPROMOTED sector
+→ canonical key remains explicit null
+→ sector_authority marks UNPROMOTED
+→ research may exist only as annotation
+```
+
+Promotion later requires its own evidence, holdout, forward validation and
+explicit Git change-control.
 
 ## Current migration rule
 
-G0 does not claim that all future modular owners are already deployed. Where the current V4 RC1 paper path still owns multiple sectors, it remains the single active runtime authority until a separately reviewed promotion replaces it.
+The Unified BS Phase 1–8 pipeline may adopt exact causal evidence into its final
+plan without granting authority to research overlays that produced unrelated
+annotations.
 
 Promotion rule:
 
