@@ -1,3 +1,17 @@
+## 2026-09-23 — Phase 9D Presentation UI migration
+
+```text
+STATUS                         = IMPLEMENTED / DEPLOYMENT_PENDING
+PRESENTATION_OWNER             = SPOT_V4_CANONICAL_PRESENTATION_V1
+SOURCE                         = UNIFIED_BS + CANONICAL_SIGNAL_DEV_PAPER
+TRADING_DECISION_CHANGE       = NO
+BE_CONSUMER_CONNECTED         = NO
+LIVE_ORDER_CHANGE              = NO
+TESTS                          = 22/22 PASS
+```
+
+The Fresh Rotation web surface now consumes canonical Unified BS and Signal Dev/PAPER output. It fails closed on stale or inconsistent source data and has no legacy static snapshot fallback.
+
 ## 2026-09-23 — Phase 9C Unified BS runtime consolidation candidate
 
 - Fresh Rotation scanner source is now owned inside `bottrade-spot`; runtime dependency on the separate Market Intelligence worktree is removed.

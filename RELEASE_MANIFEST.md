@@ -1,3 +1,21 @@
+## Phase 9D Presentation UI Migration (implementation pending deployment)
+
+```text
+RELEASE                         = SPOT_V4_PHASE9D_PRESENTATION_UI_MIGRATION_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+PRESENTATION_OWNER              = SPOT_V4_CANONICAL_PRESENTATION_V1
+CANONICAL_BEHAVIOR_CHANGE       = NO_TRADING_DECISION_CHANGE
+UNIFIED_BS_TIMER                = UNCHANGED
+SIGNAL_DEV_PAPER_TIMER          = UNCHANGED
+LEGACY_FRESH_TIMERS             = UNCHANGED / RETIRED
+BE_CONSUMER_CONNECTED           = NO
+LIVE_ORDER_CHANGE               = NO
+ADAPTER_TESTS                   = 22/22 PASS
+BROWSER_VISUAL_QA               = PENDING_RUNTIME_BROWSER
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE9D_PRESENTATION_UI_MIGRATION_V1.md`.
+
 ## Phase 9C Unified BS Runtime Cutover V1
 
 ```text

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Unified BS · Fresh Rotation</title>
+  <link rel="stylesheet" href="/static/app.css?v=9d1">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">BINANCE SPOT · CRYPTO ONLY · SIGNAL DEV / PAPER</div>
+        <h1>Unified BS · Fresh Rotation</h1>
+        <div id="subtitle" class="muted">Memuat data terbaru…</div>
+      </div>
+      <div class="action-block">
+        <nav class="page-tabs">
+          <a class="btn primary" href="/">Live Monitor</a>
+          <a class="btn secondary" href="/performance">Signal Performance</a>
+        </nav>
+        <div class="actions">
+          <button id="refreshBtn" class="btn secondary">Refresh</button>
+          <button id="copyTopBtn" class="btn primary">Copy Top 10</button>
+        </div>
+        <div class="refresh-status">
+          <span class="live-dot"></span><span id="autoRefreshStatus">Auto 30s · Unified BS</span>
+        </div>
+      </div>
+    </header>
+
+    <p id="sourceStatus" class="performance-note" role="status" aria-live="polite"></p>
+    <section class="metrics" id="metrics">
+      <article><span>Captured</span><strong id="captured">—</strong></article>
+      <article><span>Universe</span><strong id="universe">—</strong></article>
+      <article><span>Stage 1</span><strong id="stage1">—</strong></article>
+      <article><span>Stage 2</span><strong id="stage2">—</strong></article>
+      <article><span>Top N</span><strong id="topn">—</strong></article>
+      <article><span>Active Signals</span><strong id="activeCount">—</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Rotation Candidates</h2>
+          <p class="muted">Ranking discovery. Bukan BUY / READY / executor.</p>
+        </div>
+        <div class="legend">
+          <span class="pill hot">HOT</span>
+          <span class="pill early">EARLY</span>
+          <span class="pill discovery">DISCOVERY</span>
+          <span class="pill low">LOW</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="rotation-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Coin</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>BS Dev</th>
+              <th>Market</th>
+              <th>Flow</th>
+              <th>Freshness</th>
+              <th>24H</th>
+              <th>7D</th>
+              <th>D1 / EMA50</th>
+              <th>RS24/BTC</th>
+              <th>RS7/BTC</th>
+              <th>Room</th>
+              <th>Vol 1H</th>
+              <th>Taker Buy</th>
+              <th>4H</th>
+              <th>1H</th>
+              <th>Copy</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            <tr><td colspan="19" class="loading">Memuat…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Signal Dev Canonical / Pin Saya</h2>
+          <p class="muted">Pin 📌 coin yang Anda entry. Signal terminal yang tidak dipin otomatis keluar; yang dipin tetap tampil sampai Anda unpin manual.</p>
+        </div>
+        <button id="copyActiveBtn" class="btn secondary icon-only" title="Copy Active" aria-label="Copy Active">📋</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="active-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Pin</th>
+              <th>Coin</th>
+              <th>Status</th>
+              <th>Lifecycle</th>
+              <th>Signal ID</th>
+              <th>Decision</th>
+              <th>Entry</th>
+              <th>Fill</th>
+              <th>Invalid</th>
+              <th>TP Hit</th>
+              <th>Next TP</th>
+              <th>Now / MFE / MAE</th>
+              <th>Copy</th>
+            </tr>
+          </thead>
+          <tbody id="activeRows">
+            <tr><td colspan="14" class="loading">Memuat active signals…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Candidate Detail</h2>
+          <p class="muted">Klik baris coin untuk melihat alasan dan komponen skor.</p>
+        </div>
+        <button id="copyDetailBtn" class="btn secondary" disabled>Copy Detail</button>
+      </div>
+      <div id="detail" class="detail-empty">Belum ada coin dipilih.</div>
+    </section>
+
+    <footer>
+      <span>Access policy: SSH tunnel / loopback only</span>
+      <span id="servedAt">—</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js?v=9d1"></script>
+</body>
+</html>

@@ -24,7 +24,7 @@ or peer-sector decision.
 | Exit | Unified BS final compiler adopting Phase-7 core exit policy | canonical exit-profile semantics | research runner policy / BE invention |
 | READY / BS Plan | selected atomically by `SPOT_V4_READY_AUTHORITY_CUTOVER_V1` | immutable BS plan | Telegram/BE/research |
 | Paper / Signal Dev | `SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1` consumes post-activation Canonical READY | paper lifecycle only | Fresh Rotation DEV qualification / BE / live orders |
-| Presentation | existing Telegram Presentation V2 surface via canonical Signal Dev adapter | Indonesian presentation only; explicit topic/thread required | trading decisions / generic General fallback |
+| Presentation | `SPOT_V4_CANONICAL_PRESENTATION_V1` read-only UI plus existing Telegram Presentation V2 via canonical Signal Dev adapter | Indonesian presentation only; explicit topic/thread required; stale/corrupt canonical sources fail closed | trading decisions / legacy static snapshot fallback / generic General fallback |
 | BE Handoff | existing consumer remains unchanged during Phase 8D; Unified READY feed initially disconnected | immutable plan transport after separate cutover | strategy/entry/target mutation |
 | Exchange Execution | **outside BS** — `Shingiwoo/Bottrade-execute` | order mechanics only | BS thesis mutation |
 

@@ -658,3 +658,29 @@ NEW_UNIFIED_READY_TELEGRAM_CONSUMER = NOT CONNECTED
 
 The user-facing Signal Dev/Telegram cutover remains a later presentation phase.
 Existing Indonesian/WIB presentation contracts remain unchanged until then.
+
+
+## Phase 9D canonical presentation consumer boundary — 2026-09-23
+
+Status: **IMPLEMENTED / DEPLOYMENT_PENDING**
+
+The Fresh Rotation web surface is migrating to
+`SPOT_V4_CANONICAL_PRESENTATION_V1`. It may read Unified BS discovery,
+Canonical READY, and Canonical Signal Dev/PAPER outputs only. It remains
+presentation-only.
+
+Invariants:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+BE_CONSUMER_CONNECTED = NO
+LIVE_ORDER_CHANGE = NO
+LEGACY_STATIC_RUNTIME_FALLBACK = FORBIDDEN
+```
+
+The adapter preserves opportunity, generation, and plan identity and fails
+closed on stale, corrupt, mismatched, pre-activation, duplicate, or
+inconsistent producer data. Lane, strategy, and profile remain null while
+their sectors are unpromoted. The UI is not a BUY, READY, or execution
+decision owner.
