@@ -192,3 +192,23 @@ Phase-6 evidence schema 1.1.0 retains first verified generation identity across
 WAIT and temporary feature failures. See the retention section in
 SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1.md. Phase-8 authority, natural acceptance
 gate, activation watermark and legacy READY owner remain unchanged.
+
+## Research-sector exclusion contract — 2026-09-22
+
+Phase 8 canonical-plan candidates must not imply that Strategy Matrix or
+profile research has canonical authority.
+
+Current contract tuple records:
+
+```text
+lane_strategy_contract = RESEARCH_ANNOTATION_NOT_DECISION_DEPENDENCY_V1
+profile_contract       = RESEARCH_ANNOTATION_NOT_DECISION_DEPENDENCY_V1
+```
+
+A plan may therefore have no canonical lane / strategy / profile while those
+sectors remain unpromoted. Phase 8 does not synthesize or symbol-join them.
+
+The complete plan remains valid for Phase-8C wiring acceptance when the
+authoritative/core fields are complete: exact opportunity/generation, causal
+market context, entry, structural invalidation, legal TP1/exit plan, and plan
+hash.
