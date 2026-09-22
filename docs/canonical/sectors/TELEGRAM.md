@@ -644,3 +644,17 @@ deployment.
 
 Closeout evidence:
 `docs/releases/TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1_RUNTIME_CLOSEOUT.md`
+
+## Phase 8D isolation boundary — 2026-09-22
+
+READY-authority promotion does not change Telegram presentation or routing.
+
+The Unified BS READY feed is not consumed by Telegram during Phase 8D.
+
+```text
+TELEGRAM_MUTATION = NO
+NEW_UNIFIED_READY_TELEGRAM_CONSUMER = NOT CONNECTED
+```
+
+The user-facing Signal Dev/Telegram cutover remains a later presentation phase.
+Existing Indonesian/WIB presentation contracts remain unchanged until then.
