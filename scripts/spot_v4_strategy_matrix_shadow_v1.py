@@ -216,6 +216,44 @@ def run(*, early_root: Path, macro_root: Path, output_root: Path, active_max_age
     return summary
 
 
+def _run_bs_pure_discovery_sidecar(app_root: Path) -> dict[str, Any]:
+    """Refresh the native Pure-BS discovery snapshot under Unified BS ownership."""
+    script = app_root / "app" / "scripts" / "spot_v4_bs_pure_discovery_refresh_v1.py"
+    state_root = app_root / "research" / "spot_v4_bs_pure_discovery_refresh_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--app-root",
+                str(app_root / "app"),
+                "--runtime-root",
+                str(app_root),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=360,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_CLOSED",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_CLOSED",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
     """Refresh Fresh Rotation under Unified BS scheduler ownership."""
     script = app_root / "app" / "scripts" / "spot_v4_bs_fresh_rotation_refresh_v1.py"
@@ -634,11 +672,19 @@ def main() -> int:
     output_root = args.output_root or research / "spot_v4_strategy_matrix_shadow_v1"
     summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
-    discovery_sidecar = _run_bs_fresh_rotation_sidecar(args.app_root)
-    print("BS_FRESH_ROTATION_SIDECAR=" + json.dumps(discovery_sidecar, ensure_ascii=False, sort_keys=True))
+    pure_discovery_sidecar = _run_bs_pure_discovery_sidecar(args.app_root)
+    print("BS_PURE_DISCOVERY_SIDECAR=" + json.dumps(pure_discovery_sidecar, ensure_ascii=False, sort_keys=True))
+    fresh_discovery_sidecar = _run_bs_fresh_rotation_sidecar(args.app_root)
+    print("BS_FRESH_ROTATION_SIDECAR=" + json.dumps(fresh_discovery_sidecar, ensure_ascii=False, sort_keys=True))
+    discovery_status = (
+        "PASS"
+        if str(pure_discovery_sidecar.get("status") or "") == "PASS"
+        and str(fresh_discovery_sidecar.get("status") or "") == "PASS"
+        else "FAIL_CLOSED"
+    )
     sidecar = _run_unified_opportunity_sidecar(
         args.app_root,
-        upstream_status=str(discovery_sidecar.get("status") or ""),
+        upstream_status=discovery_status,
     )
     print("UNIFIED_OPPORTUNITY_SIDECAR=" + json.dumps(sidecar, ensure_ascii=False, sort_keys=True))
     market_sidecar = _run_unified_market_context_sidecar(
