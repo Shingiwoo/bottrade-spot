@@ -1,6 +1,6 @@
 # Qualification Contract
 
-OWNER: `V4 canonical PAPER qualification owner`
+PRE-CUTOVER LEGACY OWNER: `V4 canonical PAPER qualification owner`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-6 core qualification
 
 INPUT: complete generation plan + room/risk/anti-chase/liquidity/conflict/freshness evidence required by the active contract.
 
