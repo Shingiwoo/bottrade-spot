@@ -245,3 +245,54 @@ room gate rather than being forced through qualification.
 Detailed contract:
 
 `docs/research/SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1.md`
+
+## Research-sector dependency policy — 2026-09-22
+
+Phase 6 no longer treats unpromoted research sectors as hard decision
+dependencies.
+
+Decision rule:
+
+```text
+CANONICAL / CORE requirement
+→ may WAIT / REJECT
+
+RESEARCH / EXPERIMENTAL sector
+→ annotation only
+→ missing/stale/unverified research does not block qualification
+→ exact identity is still required before any annotation is attached
+```
+
+Current research-only annotations include:
+
+- Strategy Matrix lane / strategy;
+- profile classification;
+- lane-specific research risk cap;
+- current 4H-high room proxy.
+
+The above fields are not copied into canonical lane/strategy/profile ownership
+and are not used to decide qualification.
+
+Phase 6 continues to require:
+
+- Phase-5 ENTRYABLE exact generation;
+- post-activation generation;
+- causal Phase-2 market-context identity;
+- anti-chase pass;
+- positive structural generation risk from Phase 5;
+- no active canonical symbol-owner conflict;
+- current public Spot trading status and valid best bid/ask.
+
+Room/resistance research is retained as telemetry only until a dedicated sector
+is explicitly promoted. The user minimum-return contract is enforced downstream
+by Phase 7 as TP1 >= max(4%, 2R).
+
+Output schema is 1.1.0 and adds:
+
+```text
+research_annotations
+research_dependency_used_for_decision = false
+```
+
+Symbol-only joins, future/outcome evidence, and retrospective research backfill
+remain forbidden.
