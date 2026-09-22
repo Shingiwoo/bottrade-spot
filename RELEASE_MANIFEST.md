@@ -1,18 +1,31 @@
-## 2026-09-22 — Telegram lossless READY public-episode gate V1 candidate
+## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed and validated
 
 ```text
 CHANGE_ID                       = TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1
-BASE_MAIN_SHA                   = 0498f92692016220f8ae5d98d4c2128a3796ac3b
-SECTOR_OWNER                    = TELEGRAM
-CHANGE_TYPE                     = BUGFIX_DELIVERY_ARBITRATION
-CANONICAL_BEHAVIOR_CHANGE       = YES
+IMPLEMENTATION_PR                = 191
+FIX_MERGE_SHA                   = 6024dbba11c0dd318dd9a60f6df44b3fbf421e20
+DEPLOY_GIT_SHA                  = 962869aa689ead51ae088e58345eb272f0d9f8c8
+FIX_TARGET_BLOB                 = 39e3e48de708aa957335fce017e38fdbd6d52179
+DEPLOY_TARGET_BLOB              = 39e3e48de708aa957335fce017e38fdbd6d52179
+FIX_TO_DEPLOY_TARGET_PARITY     = PASS
+RUNTIME_SOURCE_SHA256           = cc01be04bceb60d2b769be23e0031fbef049b4d83eaf38d088d0cbf9df9cc30b
+RUNTIME_HASH_PARITY             = PASS
 PUBLIC_EPISODE_POLICY           = FIRST_PUBLICATION_WINS
-LOSSLESS_READY_GATE             = ACTIVE_IN_CANDIDATE
+LOSSLESS_READY_GATE             = ACTIVE
 SUPPRESSED_QUEUE_ACTION         = DEDUPLICATED
 SUPPRESSED_NETWORK_SEND         = NO
 OBSERVABILITY                   = public_episode_suppressed
-QUEUE_SCHEMA_BEFORE             = 1.0.0
-QUEUE_SCHEMA_AFTER              = 1.0.0
+HISTORICAL_DUPLICATE_MESSAGE    = 17820 REMOVED
+CANONICAL_OWNER_MESSAGE         = 17805 PRESERVED
+CANONICAL_OWNER_PUBLIC_ID       = BS#400477
+TARGETED_REGRESSION             = 12/12 PASS
+FULL_REPO_REGRESSION            = 1664/1664 PASS
+NATURAL_CYCLE_1                 = 2026-09-22T02:53:48.663044Z / error_count=0
+NATURAL_CYCLE_2                 = 2026-09-22T02:54:50.771513Z / error_count=0
+NATURAL_DUPLICATE_READY         = 0
+TP_UPDATE_NEW_MESSAGE           = 0
+MULTI_STRATEGY_TIMER            = ACTIVE
+SERVICE_RESTART                 = NO
 STRATEGY_CHANGE                 = NO
 QUALIFICATION_CHANGE            = NO
 READY_CHANGE                    = NO
@@ -23,6 +36,9 @@ PAPER_SETTLEMENT_CHANGE         = NO
 BE_CHANGE                       = NO
 LIVE_ORDER_CHANGE               = NO
 ```
+
+Closeout evidence:
+`docs/releases/TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1_RUNTIME_CLOSEOUT.md`
 
 ## 2026-09-21 — Telegram BF-style V2.2 / Lifecycle V3.2 deployed
 

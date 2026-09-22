@@ -1,11 +1,14 @@
-## 2026-09-22 — Telegram lossless READY public-episode gate V1 candidate
+## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed
 
-- Fixes duplicate Signal Entry publication when the RC1.1 lossless READY queue sees a generation after another strategy/lifecycle path has already published the active public episode.
-- Incident evidence: RENDERUSDT generation `SG-004afda67834d9abbd9a` had canonical lifecycle owner `BS#400477` while legacy `V4R1-0f8478b136c3c8f4af` was also published for the same Entry/SL/targets.
-- Root cause: the direct presentation path enforced `PUBLIC_EPISODE_FIRST_PUBLICATION_WINS`, but `telegram_delivery_queue.deliver_stage_events()` did not invoke the same cross-path gate.
-- Queued `V4_SHADOW_READY` now checks `active_public_owner_for_stage_event()`; an existing owner consumes the queue item as `DEDUPLICATED` with no Telegram network send.
-- Adds `public_episode_suppressed` delivery observability and regression coverage.
+- Fixed duplicate Signal Entry publication across the RC1.1 lossless READY queue and Public Episode V3 lifecycle ownership.
+- RENDERUSDT duplicate `V4R1-0f8478b136c3c8f4af` / message `17820` was removed once; canonical owner `BS#400477` / message `17805` was preserved.
+- Implementation merged in PR #191 at `6024dbba11c0dd318dd9a60f6df44b3fbf421e20`; controlled runtime deploy used exact current-main SHA `962869aa689ead51ae088e58345eb272f0d9f8c8`.
+- Fix/deploy target blob parity PASS and runtime SHA256 parity PASS; no service restart.
+- Regression: targeted 12/12 PASS; full repository 1664/1664 PASS.
+- Post-deploy natural cycles at `02:53:48Z` and `02:54:50Z` completed with `error_count=0`, `duplicate_ready=0`, and `tp_update_new_message=0`; timer remained active.
+- No natural collision occurred during closeout, so live health is established while collision suppression remains proven by deterministic regression.
 - Strategy, qualification, READY, Entry, SL, TP, paper settlement, BE and LIVE-order semantics are unchanged.
+- Closeout: `docs/releases/TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1_RUNTIME_CLOSEOUT.md`.
 
 ## 2026-09-21 — Telegram BF-style V2.2 runtime closeout
 
