@@ -1,3 +1,31 @@
+## 2026-09-22 — Phase 8C natural complete-plan acceptance PASS
+
+```text
+CHANGE_ID                    = SPOT_V4_PHASE8C_NATURAL_COMPLETE_PLAN_ACCEPTANCE
+STATUS                       = PASS_PHASE8C
+IMPLEMENTATION_PR            = 220
+DEPLOYED_SOURCE_SHA          = d5aa66896ed8a53aad5f8e060fe717182b9532f4
+PHASE1_TO_PHASE8_REGRESSION  = 128/128 PASS
+RUNTIME_BLOB_PARITY          = PASS 4/4
+PHASE6_QUALIFIED             = 6
+PHASE7_COMPLETE_PLANS        = 6
+PHASE8_CANONICAL_CANDIDATES  = 6
+STABLE_REPEAT_CANDIDATES     = 6
+UNKNOWN_EVENT                = 0
+NON_NONE_EXECUTION_EFFECT    = 0
+READY_MUTATION_EVENT         = 0
+AUTHORITY_MODE               = CANONICAL_PENDING
+ACTIVE_READY_OWNER           = LEGACY_V4_CANONICAL_READY_UNCHANGED
+PHASE8D_STATUS               = NOT_STARTED
+PAPER_MUTATION               = NO
+TELEGRAM_MUTATION            = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+```
+
+Closeout evidence:
+`docs/releases/SPOT_V4_PHASE8C_NATURAL_COMPLETE_PLAN_ACCEPTANCE_CLOSEOUT.md`
+
 ## 2026-09-22 — Research sectors annotation-only decision boundary candidate
 
 ```text
