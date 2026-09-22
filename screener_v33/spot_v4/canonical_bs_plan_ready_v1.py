@@ -106,11 +106,14 @@ def _exact_index(
     *,
     key_fields: tuple[str, ...],
     error_prefix: str,
+    skip_incomplete: bool = False,
 ) -> dict[tuple[str, ...], dict[str, Any]]:
     result: dict[tuple[str, ...], dict[str, Any]] = {}
     for row in rows:
         key = tuple(str(row.get(field) or "") for field in key_fields)
         if any(not value for value in key):
+            if skip_incomplete:
+                continue
             raise ValueError(f"{error_prefix}_IDENTITY_MISSING")
         if key in result:
             raise ValueError(f"{error_prefix}_IDENTITY_DUPLICATE")
@@ -456,6 +459,7 @@ def build_canonical_plan_registry(
         _rows(qualification_state, "contexts"),
         key_fields=("opportunity_id", "generation_id"),
         error_prefix="PHASE8_QUALIFICATION",
+        skip_incomplete=True,
     )
     market_index = _exact_index(
         _rows(market_context_state, "contexts"),
