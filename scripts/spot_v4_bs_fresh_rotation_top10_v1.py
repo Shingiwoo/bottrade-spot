@@ -1,0 +1,797 @@
+#!/usr/bin/env python3
+"""Fresh Rotation / Pre-Expansion Top-10 detector.
+
+Standalone experimental research tool.
+
+Safety boundaries:
+- Binance Spot only.
+- USDT quote only.
+- Crypto-native universe is owned by the active Spot screener runtime.
+- No READY signal creation.
+- No order execution.
+- No service integration.
+- No persistence into Spot/Futures canonical state.
+
+The tool imports BinancePublicClient.get_all_tickers() from the active Spot
+runtime, so symbol eligibility and EXCLUDED_BASE_ASSETS remain identical to
+BotTrade Spot instead of being reimplemented here.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable
+
+DEFAULT_SPOT_ROOT = "/home/coin_screener_v4_0_0_rc1_1/app"
+DEFAULT_JSON_OUT = "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
+
+
+@dataclass
+class Stage1:
+    ticker: dict[str, Any]
+    symbol: str
+    base_asset: str
+    price: float
+    quote_volume_24h: float
+    change_24h_pct: float
+    return_7d_pct: float
+    ema50_d1_distance_pct: float
+    room_to_30d_high_pct: float
+    rs_24h_vs_btc_pct: float
+    rs_7d_vs_btc_pct: float
+    volume_accel_4h: float
+    structure_4h: str
+    score_freshness: float
+    score_relative_strength: float
+    score_structure_4h: float
+    score_flow_4h: float
+    score_room: float
+    score_liquidity: float
+    preliminary_score: float
+
+
+@dataclass
+class Candidate:
+    symbol: str
+    base_asset: str
+    price: float
+    quote_volume_24h: float
+    change_24h_pct: float
+    return_7d_pct: float
+    ema50_d1_distance_pct: float
+    room_to_30d_high_pct: float
+    rs_24h_vs_btc_pct: float
+    rs_7d_vs_btc_pct: float
+    volume_accel_4h: float
+    volume_accel_1h: float
+    taker_buy_ratio_1h: float
+    structure_4h: str
+    structure_1h: str
+    score_freshness: float
+    score_relative_strength: float
+    score_structure: float
+    score_flow: float
+    score_room: float
+    score_liquidity: float
+    total_score: float
+    status: str
+    rotation_state: str
+    flow_state: str
+    freshness_state: str
+    room_state: str
+    flow_admission_count: int
+    reasons: list[str]
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Top-10 Binance Spot crypto-native fresh rotation detector"
+    )
+    parser.add_argument("--spot-root", default=DEFAULT_SPOT_ROOT)
+    parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument(
+        "--stage1-universe",
+        type=int,
+        default=320,
+        help="Maximum liquid crypto-only symbols evaluated on D1+4H.",
+    )
+    parser.add_argument(
+        "--stage2-universe",
+        type=int,
+        default=90,
+        help=(
+            "Best stage-1 symbols enriched with 1H flow/structure; widened "
+            "to maintain a ranked reserve pool behind the visible Top-10."
+        ),
+    )
+    parser.add_argument("--min-quote-volume", type=float, default=500_000.0)
+    parser.add_argument("--workers", type=int, default=12)
+    parser.add_argument("--json-out", default=DEFAULT_JSON_OUT)
+    return parser.parse_args()
+
+
+def load_spot_runtime(spot_root: str):
+    root = Path(spot_root).resolve()
+    if not root.is_dir():
+        raise RuntimeError(f"Spot runtime root tidak ditemukan: {root}")
+    sys.path.insert(0, str(root))
+    from screener_v33.client import BinancePublicClient  # type: ignore
+    from screener_v33.config import (  # type: ignore
+        EXCLUDED_BASE_ASSETS,
+        is_excluded_spot_symbol,
+    )
+
+    return BinancePublicClient, EXCLUDED_BASE_ASSETS, is_excluded_spot_symbol
+
+
+def finite(value: Any, default: float = 0.0) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if math.isfinite(number) else default
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def pct_change(old: float, new: float) -> float:
+    if old <= 0:
+        return 0.0
+    return (new / old - 1.0) * 100.0
+
+
+def linear_score(value: float, low: float, high: float, max_score: float) -> float:
+    if high <= low:
+        return 0.0
+    return clamp((value - low) / (high - low), 0.0, 1.0) * max_score
+
+
+def series_values(frame: Any, column: str) -> list[float]:
+    return [finite(value) for value in frame[column].tolist()]
+
+
+def ema(values: list[float], period: int) -> float:
+    if not values:
+        return 0.0
+    alpha = 2.0 / (period + 1.0)
+    value = values[0]
+    for item in values[1:]:
+        value = alpha * item + (1.0 - alpha) * value
+    return value
+
+
+def ema_slope(values: list[float], period: int, bars_back: int) -> float:
+    if len(values) < period + bars_back + 2:
+        return 0.0
+    now = ema(values, period)
+    before = ema(values[:-bars_back], period)
+    return pct_change(before, now)
+
+
+def average(values: Iterable[float]) -> float:
+    values_list = list(values)
+    return sum(values_list) / len(values_list) if values_list else 0.0
+
+
+def volume_acceleration(frame: Any, recent_n: int, prior_n: int) -> float:
+    if len(frame) < recent_n + prior_n:
+        return 0.0
+    values = series_values(frame, "quote_volume")
+    recent = average(values[-recent_n:])
+    prior = average(values[-(recent_n + prior_n):-recent_n])
+    return recent / prior if prior > 0 else 0.0
+
+
+def taker_buy_ratio(frame: Any, n: int) -> float:
+    if len(frame) < n:
+        return 0.0
+    sample = frame.tail(n)
+    quote_volume = sum(series_values(sample, "quote_volume"))
+    taker_buy = sum(series_values(sample, "taker_buy_quote"))
+    return taker_buy / quote_volume if quote_volume > 0 else 0.0
+
+
+def breakout_state(frame: Any, lookback: int) -> str:
+    if len(frame) < lookback + 2:
+        return "UNKNOWN"
+    close = finite(frame.iloc[-1]["close"])
+    prior_high = max(series_values(frame.iloc[-(lookback + 1):-1], "high"))
+    if close > prior_high:
+        return "BOS"
+    distance_to_high = pct_change(close, prior_high)
+    if 0.0 < distance_to_high <= 2.0:
+        return "NEAR_BOS"
+    return "BASE"
+
+
+def higher_low_state(frame: Any, window: int = 6) -> bool:
+    if len(frame) < window * 2:
+        return False
+    lows = series_values(frame, "low")
+    prior = min(lows[-window * 2:-window])
+    recent = min(lows[-window:])
+    return recent > prior
+
+
+def freshness_score(ema50_dist: float, ret7: float, change24: float) -> float:
+    score = 0.0
+
+    # Best pre-expansion zone: D1 is near/below EMA50, not far above it.
+    if -12.0 <= ema50_dist <= 5.0:
+        score += 9.0
+    elif -22.0 <= ema50_dist <= 10.0:
+        score += 6.0
+    elif -35.0 <= ema50_dist <= 15.0:
+        score += 3.0
+
+    # Weekly move should not have completed a large vertical expansion.
+    if -12.0 <= ret7 <= 10.0:
+        score += 7.0
+    elif -20.0 <= ret7 <= 20.0:
+        score += 4.5
+    elif ret7 <= 35.0:
+        score += 2.0
+
+    # Current 24h candle should still be reasonably fresh.
+    if -8.0 <= change24 <= 6.0:
+        score += 4.0
+    elif -12.0 <= change24 <= 12.0:
+        score += 2.5
+    elif change24 <= 18.0:
+        score += 1.0
+
+    return min(score, 20.0)
+
+
+def room_score(room_pct: float) -> float:
+    if room_pct >= 20.0:
+        return 10.0
+    if room_pct >= 12.0:
+        return 8.0
+    if room_pct >= 8.0:
+        return 6.0
+    if room_pct >= 4.0:
+        return 4.0
+    return 0.0
+
+
+def liquidity_score(quote_volume: float) -> float:
+    if quote_volume >= 100_000_000:
+        return 5.0
+    if quote_volume >= 50_000_000:
+        return 4.0
+    if quote_volume >= 20_000_000:
+        return 3.0
+    if quote_volume >= 5_000_000:
+        return 2.0
+    return 1.0
+
+
+def status_for(score: float) -> str:
+    if score >= 78.0:
+        return "HOT_ROTATION"
+    if score >= 68.0:
+        return "EARLY_ROTATION"
+    if score >= 58.0:
+        return "DISCOVERY"
+    return "LOW_PRIORITY"
+
+
+def rotation_state_for(score: float) -> str:
+    if score >= 78.0:
+        return "ROTATION_ACTIVE"
+    if score >= 68.0:
+        return "EARLY_ROTATION"
+    return "PRE_ROTATION"
+
+
+def freshness_state_for(change24: float, ret7: float, ema50_dist: float) -> str:
+    if change24 <= 4.0 and ret7 <= 10.0 and ema50_dist <= 5.0:
+        return "FRESH"
+    if change24 <= 8.0 and ret7 <= 16.0 and ema50_dist <= 8.0:
+        return "DEVELOPING"
+    return "LATE_FRESH"
+
+
+def room_state_for(room_pct: float) -> str:
+    return "GOOD" if room_pct >= 8.0 else "LIMITED"
+
+
+def ticker_symbol(ticker: dict[str, Any]) -> str:
+    return str(ticker.get("symbol", "")).strip().upper()
+
+
+def ticker_base(ticker: dict[str, Any]) -> str:
+    base = str(ticker.get("base_asset", "") or ticker.get("baseAsset", "")).strip().upper()
+    symbol = ticker_symbol(ticker)
+    if not base and symbol.endswith("USDT"):
+        base = symbol[:-4]
+    return base
+
+
+def choose_stage1_tickers(
+    tickers: list[dict[str, Any]],
+    *,
+    min_quote_volume: float,
+    max_count: int,
+    is_excluded_spot_symbol: Any,
+) -> list[dict[str, Any]]:
+    eligible: list[dict[str, Any]] = []
+    for ticker in tickers:
+        symbol = ticker_symbol(ticker)
+        base = ticker_base(ticker)
+        if not symbol.endswith("USDT") or not base:
+            continue
+        if symbol == "BTCUSDT":
+            continue
+        if bool(is_excluded_spot_symbol(symbol)):
+            continue
+
+        quote_volume = finite(ticker.get("quoteVolume"))
+        change24 = finite(ticker.get("priceChangePercent"))
+        if quote_volume < min_quote_volume:
+            continue
+
+        # Fresh-rotation detector: do not admit a coin after a large
+        # same-day expansion. Strong movers can be handled by the normal
+        # momentum/continuation pipelines instead.
+        if change24 > 10.0 or change24 < -25.0:
+            continue
+
+        eligible.append(ticker)
+
+    eligible.sort(key=lambda row: finite(row.get("quoteVolume")), reverse=True)
+    return eligible[:max_count]
+
+
+def analyze_stage1(
+    client: Any,
+    ticker: dict[str, Any],
+    btc_d1: Any,
+    btc_4h: Any,
+) -> Stage1 | None:
+    symbol = ticker_symbol(ticker)
+    base = ticker_base(ticker)
+
+    try:
+        d1 = client.get_klines(symbol, "1d", 70)
+        h4 = client.get_klines(symbol, "4h", 90)
+    except Exception:
+        return None
+
+    if len(d1) < 55 or len(h4) < 35:
+        return None
+
+    closes_d1 = series_values(d1, "close")
+    closes_4h = series_values(h4, "close")
+    price = closes_d1[-1]
+    if price <= 0:
+        return None
+
+    ema50_d1 = ema(closes_d1, 50)
+    ema50_dist = pct_change(ema50_d1, price)
+    ret7 = pct_change(closes_d1[-8], price)
+    change24 = finite(ticker.get("priceChangePercent"))
+    quote_volume_24h = finite(ticker.get("quoteVolume"))
+
+    prior_30d_high = max(series_values(d1.iloc[-31:-1], "high"))
+    room = max(0.0, pct_change(price, prior_30d_high))
+
+    # Hard fresh/anti-chase/no-room gates for this specific detector.
+    # The goal is to find coins before D1 expansion becomes obvious.
+    if (
+        ret7 > 20.0
+        or ema50_dist > 10.0
+        or ema50_dist < -35.0
+        or room < 4.0
+    ):
+        return None
+
+    btc_d1_close = series_values(btc_d1, "close")
+    btc_4h_close = series_values(btc_4h, "close")
+    rs7 = ret7 - pct_change(btc_d1_close[-8], btc_d1_close[-1])
+    coin24 = pct_change(closes_4h[-7], closes_4h[-1])
+    btc24 = pct_change(btc_4h_close[-7], btc_4h_close[-1])
+    rs24 = coin24 - btc24
+
+    score_relative_strength = (
+        linear_score(rs24, -5.0, 10.0, 10.0)
+        + linear_score(rs7, -10.0, 20.0, 10.0)
+    )
+
+    ema13_4h = ema(closes_4h, 13)
+    ema21_4h = ema(closes_4h, 21)
+    slope13_4h = ema_slope(closes_4h, 13, 4)
+    state4 = breakout_state(h4, 8)
+    hl4 = higher_low_state(h4)
+
+    score_structure_4h = 0.0
+    if price > ema13_4h:
+        score_structure_4h += 4.0
+    if ema13_4h > ema21_4h:
+        score_structure_4h += 4.0
+    if slope13_4h > 0:
+        score_structure_4h += 3.0
+    if hl4:
+        score_structure_4h += 3.0
+    if state4 == "BOS":
+        score_structure_4h += 5.0
+    elif state4 == "NEAR_BOS":
+        score_structure_4h += 3.0
+    score_structure_4h = min(score_structure_4h, 19.0)
+
+    volume_accel_4h = volume_acceleration(h4, recent_n=3, prior_n=12)
+    score_flow_4h = linear_score(volume_accel_4h, 0.8, 2.2, 9.0)
+
+    score_freshness = freshness_score(ema50_dist, ret7, change24)
+    score_room_value = room_score(room)
+    score_liquidity_value = liquidity_score(quote_volume_24h)
+
+    preliminary_score = (
+        score_freshness
+        + score_relative_strength
+        + score_structure_4h
+        + score_flow_4h
+        + score_room_value
+        + score_liquidity_value
+    )
+
+    structure_4h = ("HL+" if hl4 else "") + state4
+
+    return Stage1(
+        ticker=ticker,
+        symbol=symbol,
+        base_asset=base,
+        price=price,
+        quote_volume_24h=quote_volume_24h,
+        change_24h_pct=change24,
+        return_7d_pct=ret7,
+        ema50_d1_distance_pct=ema50_dist,
+        room_to_30d_high_pct=room,
+        rs_24h_vs_btc_pct=rs24,
+        rs_7d_vs_btc_pct=rs7,
+        volume_accel_4h=volume_accel_4h,
+        structure_4h=structure_4h,
+        score_freshness=score_freshness,
+        score_relative_strength=score_relative_strength,
+        score_structure_4h=score_structure_4h,
+        score_flow_4h=score_flow_4h,
+        score_room=score_room_value,
+        score_liquidity=score_liquidity_value,
+        preliminary_score=preliminary_score,
+    )
+
+
+def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
+    try:
+        h1 = client.get_klines(item.symbol, "1h", 120)
+    except Exception:
+        return None
+
+    if len(h1) < 40:
+        return None
+
+    closes_1h = series_values(h1, "close")
+    price = closes_1h[-1]
+    ema13_1h = ema(closes_1h, 13)
+    ema21_1h = ema(closes_1h, 21)
+    slope13_1h = ema_slope(closes_1h, 13, 6)
+    state1 = breakout_state(h1, 12)
+    hl1 = higher_low_state(h1)
+
+    score_structure_1h = 0.0
+    if price > ema13_1h:
+        score_structure_1h += 2.0
+    if ema13_1h > ema21_1h:
+        score_structure_1h += 2.0
+    if slope13_1h > 0:
+        score_structure_1h += 1.5
+    if hl1:
+        score_structure_1h += 1.5
+    if state1 == "BOS":
+        score_structure_1h += 4.0
+    elif state1 == "NEAR_BOS":
+        score_structure_1h += 2.5
+
+    score_structure = min(
+        25.0,
+        item.score_structure_4h + min(score_structure_1h, 6.0),
+    )
+
+    volume_accel_1h = volume_acceleration(h1, recent_n=6, prior_n=24)
+    taker_buy_ratio_1h = taker_buy_ratio(h1, 6)
+
+    flow_votes = sum(
+        (
+            volume_accel_1h >= 1.10,
+            item.volume_accel_4h >= 1.05,
+            taker_buy_ratio_1h >= 0.52,
+            item.rs_24h_vs_btc_pct > 0.0,
+        )
+    )
+    immediate_flow = volume_accel_1h >= 1.10 or taker_buy_ratio_1h >= 0.52
+    if flow_votes < 2 or not immediate_flow:
+        return None
+
+    flow_state = (
+        "STRONG"
+        if (
+            volume_accel_1h >= 1.50
+            and taker_buy_ratio_1h >= 0.52
+            and item.rs_24h_vs_btc_pct > 0.0
+        )
+        else "BUILDING"
+    )
+
+    score_flow = min(
+        20.0,
+        item.score_flow_4h
+        + linear_score(volume_accel_1h, 0.8, 2.2, 7.0)
+        + linear_score(taker_buy_ratio_1h, 0.48, 0.62, 4.0),
+    )
+
+    total_score = min(
+        100.0,
+        item.score_freshness
+        + item.score_relative_strength
+        + score_structure
+        + score_flow
+        + item.score_room
+        + item.score_liquidity,
+    )
+    total_score = round(total_score, 2)
+    status = status_for(total_score)
+    rotation_state = rotation_state_for(total_score)
+    freshness_state = freshness_state_for(
+        item.change_24h_pct,
+        item.return_7d_pct,
+        item.ema50_d1_distance_pct,
+    )
+    room_state = room_state_for(item.room_to_30d_high_pct)
+
+    reasons: list[str] = []
+    if -12.0 <= item.ema50_d1_distance_pct <= 5.0:
+        reasons.append("D1_NEAR_OR_BELOW_EMA50")
+    if item.return_7d_pct <= 12.0:
+        reasons.append("7D_NOT_EXPANDED")
+    if item.rs_24h_vs_btc_pct > 0:
+        reasons.append("RS_24H_GT_BTC")
+    if item.rs_7d_vs_btc_pct > 0:
+        reasons.append("RS_7D_GT_BTC")
+    if "BOS" in item.structure_4h:
+        reasons.append("4H_STRUCTURE_ACTIVE")
+    elif "HL" in item.structure_4h:
+        reasons.append("4H_HIGHER_LOW")
+    if state1 == "BOS":
+        reasons.append("1H_BOS")
+    elif state1 == "NEAR_BOS":
+        reasons.append("1H_NEAR_BOS")
+    if volume_accel_1h >= 1.15 or item.volume_accel_4h >= 1.15:
+        reasons.append("VOLUME_ACCELERATION")
+    if taker_buy_ratio_1h >= 0.52:
+        reasons.append("TAKER_BUY_DOMINANT")
+    if item.room_to_30d_high_pct >= 8.0:
+        reasons.append("ROOM_GE_8PCT")
+    else:
+        reasons.append("ROOM_GE_4PCT")
+
+    return Candidate(
+        symbol=item.symbol,
+        base_asset=item.base_asset,
+        price=price,
+        quote_volume_24h=item.quote_volume_24h,
+        change_24h_pct=item.change_24h_pct,
+        return_7d_pct=item.return_7d_pct,
+        ema50_d1_distance_pct=item.ema50_d1_distance_pct,
+        room_to_30d_high_pct=item.room_to_30d_high_pct,
+        rs_24h_vs_btc_pct=item.rs_24h_vs_btc_pct,
+        rs_7d_vs_btc_pct=item.rs_7d_vs_btc_pct,
+        volume_accel_4h=item.volume_accel_4h,
+        volume_accel_1h=volume_accel_1h,
+        taker_buy_ratio_1h=taker_buy_ratio_1h,
+        structure_4h=item.structure_4h,
+        structure_1h=("HL+" if hl1 else "") + state1,
+        score_freshness=item.score_freshness,
+        score_relative_strength=item.score_relative_strength,
+        score_structure=score_structure,
+        score_flow=score_flow,
+        score_room=item.score_room,
+        score_liquidity=item.score_liquidity,
+        total_score=total_score,
+        status=status,
+        rotation_state=rotation_state,
+        flow_state=flow_state,
+        freshness_state=freshness_state,
+        room_state=room_state,
+        flow_admission_count=flow_votes,
+        reasons=reasons,
+    )
+
+
+def fmt_pct(value: float) -> str:
+    return f"{value:+.1f}%"
+
+
+def fmt_ratio(value: float) -> str:
+    return f"{value:.2f}x"
+
+
+def print_report(candidates: list[Candidate], metadata: dict[str, Any]) -> None:
+    print()
+    print("FRESH ROTATION / PRE-EXPANSION — BINANCE SPOT CRYPTO ONLY")
+    print(
+        f"captured={metadata['captured_at_utc']} "
+        f"canonical_crypto_universe={metadata['canonical_crypto_universe']} "
+        f"stage1={metadata['stage1_selected']} "
+        f"stage2={metadata['stage2_selected']}"
+    )
+    print(
+        "Rank Symbol        Score Status          24H     7D   D1/EMA50 "
+        "RS24/BTC RS7/BTC Room   Vol1H TakerBuy 4H           1H"
+    )
+    print("-" * 142)
+
+    for rank, item in enumerate(candidates, start=1):
+        print(
+            f"{rank:>4} "
+            f"{item.symbol:<12} "
+            f"{item.total_score:>5.1f} "
+            f"{item.status:<15} "
+            f"{fmt_pct(item.change_24h_pct):>7} "
+            f"{fmt_pct(item.return_7d_pct):>7} "
+            f"{fmt_pct(item.ema50_d1_distance_pct):>9} "
+            f"{fmt_pct(item.rs_24h_vs_btc_pct):>8} "
+            f"{fmt_pct(item.rs_7d_vs_btc_pct):>7} "
+            f"{item.room_to_30d_high_pct:>5.1f}% "
+            f"{fmt_ratio(item.volume_accel_1h):>6} "
+            f"{item.taker_buy_ratio_1h * 100:>7.1f}% "
+            f"{item.structure_4h:<12} "
+            f"{item.structure_1h:<12}"
+        )
+        print(f"     reasons: {', '.join(item.reasons)}")
+
+    print()
+    print("Catatan: ranking discovery, BUKAN signal BUY/READY dan BUKAN executor.")
+
+
+def main() -> int:
+    args = parse_args()
+    if args.limit <= 0:
+        raise SystemExit("--limit harus > 0")
+    if args.stage1_universe < args.stage2_universe:
+        raise SystemExit("--stage1-universe harus >= --stage2-universe")
+    if args.stage2_universe < args.limit:
+        raise SystemExit("--stage2-universe harus >= --limit")
+    if args.workers <= 0:
+        raise SystemExit("--workers harus > 0")
+
+    BinancePublicClient, excluded_assets, is_excluded_spot_symbol = load_spot_runtime(
+        args.spot_root
+    )
+    client = BinancePublicClient()
+
+    # Canonical BotTrade Spot universe owner. This already applies active Spot
+    # tradability, quote=USDT, crypto-only exclusions, and live ticker guard.
+    tickers = client.get_all_tickers("USDT")
+    canonical_crypto_universe = len(tickers)
+
+    excluded_leaks = [
+        ticker_symbol(ticker)
+        for ticker in tickers
+        if is_excluded_spot_symbol(ticker_symbol(ticker))
+    ]
+    if excluded_leaks:
+        raise RuntimeError(
+            "Canonical Spot universe mengandung excluded asset: "
+            + ",".join(excluded_leaks[:10])
+        )
+
+    btc_d1 = client.get_klines("BTCUSDT", "1d", 70)
+    btc_4h = client.get_klines("BTCUSDT", "4h", 90)
+    if len(btc_d1) < 55 or len(btc_4h) < 35:
+        raise RuntimeError("BTC reference candles tidak cukup")
+
+    stage1_tickers = choose_stage1_tickers(
+        tickers,
+        min_quote_volume=args.min_quote_volume,
+        max_count=args.stage1_universe,
+        is_excluded_spot_symbol=is_excluded_spot_symbol,
+    )
+
+    stage1_rows: list[Stage1] = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(analyze_stage1, client, ticker, btc_d1, btc_4h): ticker
+            for ticker in stage1_tickers
+        }
+        for future in as_completed(futures):
+            row = future.result()
+            if row is not None:
+                stage1_rows.append(row)
+
+    stage1_rows.sort(
+        key=lambda row: (row.preliminary_score, row.quote_volume_24h),
+        reverse=True,
+    )
+    stage2_rows = stage1_rows[: args.stage2_universe]
+
+    candidates: list[Candidate] = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(finalize_candidate, client, row): row
+            for row in stage2_rows
+        }
+        for future in as_completed(futures):
+            row = future.result()
+            if row is not None:
+                candidates.append(row)
+
+    candidates.sort(
+        key=lambda row: (row.total_score, row.quote_volume_24h),
+        reverse=True,
+    )
+    top = candidates[: args.limit]
+
+    metadata = {
+        "schema_version": "1.1.0",
+        "model": "FRESH_ROTATION_TOP10_V1_2",
+        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "execution_effect": "NONE",
+        "canonical_signal_effect": "NONE",
+        "service_effect": "NONE",
+        "source": "BINANCE_SPOT_PUBLIC",
+        "quote": "USDT",
+        "universe_owner": "BOTTRADE_SPOT_BINANCE_PUBLIC_CLIENT",
+        "spot_root": str(Path(args.spot_root).resolve()),
+        "excluded_base_assets_count": len(excluded_assets),
+        "canonical_crypto_universe": canonical_crypto_universe,
+        "stage1_selected": len(stage1_tickers),
+        "stage1_qualified": len(stage1_rows),
+        "stage2_selected": len(stage2_rows),
+        "final_candidates": len(candidates),
+        "top_n": len(top),
+        "candidate_pool_n": len(candidates),
+        "reserve_pool_n": max(0, len(candidates) - len(top)),
+        "min_quote_volume": args.min_quote_volume,
+    }
+
+    payload = {
+        "metadata": metadata,
+        # Backward-compatible raw discovery Top-N.
+        "candidates": [asdict(item) for item in top],
+        # Ranked reserve pool for Signal Dev backfill. Scoring/admission is
+        # identical to Top-N; only the output depth differs.
+        "candidate_pool": [asdict(item) for item in candidates],
+    }
+
+    output_path = Path(args.json_out)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+
+    print_report(top, metadata)
+    print(f"JSON={output_path}")
+
+    if len(top) < args.limit:
+        print(
+            f"WARNING=only_{len(top)}_candidates_available_requested_{args.limit}",
+            file=sys.stderr,
+        )
+        return 2
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
