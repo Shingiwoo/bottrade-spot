@@ -150,3 +150,38 @@ The later Phase 9 cutover keeps the existing user-facing Signal Dev style:
 
 Only the data owner changes later, from legacy/Fresh-Rotation-specific signal
 production to the new Canonical BS Plan.
+
+
+## Pre-deploy validation
+
+Branch validation against the exact Phase 1–8 pipeline tests:
+
+```text
+Python compile = PASS
+Phase 1–8 targeted regression = 102/102 PASS
+```
+
+A read-only live-state smoke against the current Phase 1/2/6/7 runtime
+snapshots produced:
+
+```text
+opportunities = 70
+CANONICAL_PLAN_CANDIDATE = 0
+WAIT_TARGET_EXIT_PLAN = 70
+
+AUTHORITY_MODE = CANONICAL_PENDING
+ACTIVE_READY_OWNER = LEGACY_V4_CANONICAL_READY_UNCHANGED
+READY_MUTATION = false
+PAPER_MUTATION = false
+TELEGRAM_MUTATION = false
+BE_MUTATION = false
+LIVE_ORDER_CHANGE = false
+```
+
+The zero candidate count is expected because the current Phase-7 natural state
+still has zero `TARGET_EXIT_PLAN_RESEARCH_CANDIDATE`.
+
+An isolated exact-generation synthetic smoke verified complete candidate
+assembly, plan-hash stability across a repeated cycle, exclusion of
+post-discovery `peak_move_pct` from decision provenance, and zero repeated
+event for an unchanged frozen candidate.
