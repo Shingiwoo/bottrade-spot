@@ -1,0 +1,150 @@
+from datetime import UTC, datetime, timedelta
+
+from screener_v33.spot_v4.unified_opportunity_v1 import (
+    MODEL,
+    build_registry,
+    classify_changes,
+)
+
+
+NOW = datetime(2026, 9, 22, 2, 15, tzinfo=UTC)
+
+
+def pure_snapshot(*rows):
+    return {
+        "model": "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1",
+        "schema_version": "1.0.0",
+        "observed_at": (NOW - timedelta(minutes=2)).isoformat(),
+        "candidates": list(rows),
+    }
+
+
+def fresh_snapshot(*rows):
+    return {
+        "metadata": {
+            "model": "FRESH_ROTATION_TOP10_V1_2",
+            "schema_version": "1.1.0",
+            "captured_at_utc": (NOW - timedelta(minutes=4)).isoformat(),
+        },
+        "candidates": list(rows),
+    }
+
+
+def test_unifies_selected_pure_and_fresh_without_ready_authority():
+    state = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "AAAUSDT",
+                "selected": True,
+                "rank": 1,
+                "first_discovered_at": (NOW - timedelta(hours=1)).isoformat(),
+                "checkpoint_price": 1.0,
+            },
+            {
+                "symbol": "BBBUsdt",
+                "selected": False,
+                "rank": 99,
+                "first_discovered_at": (NOW - timedelta(hours=2)).isoformat(),
+            },
+        ),
+        fresh_snapshot=fresh_snapshot(
+            {"symbol": "BBBUSDT", "price": 2.0, "total_score": 70},
+            {"symbol": "CCCUSDT", "price": 3.0, "total_score": 69},
+        ),
+        evaluated_at=NOW,
+    )
+    assert state["model"] == MODEL
+    assert state["counts"] == {
+        "pure_bs_selected": 1,
+        "fresh_rotation_top10": 2,
+        "union": 3,
+        "both": 0,
+        "pure_bs_only": 1,
+        "fresh_rotation_only": 2,
+    }
+    assert {x["symbol"] for x in state["opportunities"]} == {
+        "AAAUSDT",
+        "BBBUSDT",
+        "CCCUSDT",
+    }
+    assert all(x["decision_authority"] == "NONE" for x in state["opportunities"])
+    assert state["ready_mutation"] is False
+    assert state["strategy_mutation"] is False
+
+
+def test_overlap_is_one_opportunity_with_two_provenance_sources():
+    state = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "SEIUSDT",
+                "selected": True,
+                "rank": 10,
+                "first_discovered_at": (NOW - timedelta(hours=3)).isoformat(),
+                "checkpoint_price": 0.05,
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(
+            {"symbol": "SEIUSDT", "price": 0.051, "total_score": 72}
+        ),
+        evaluated_at=NOW,
+    )
+    row = state["opportunities"][0]
+    assert row["source_class"] == "BOTH"
+    assert row["sources"] == ["FRESH_ROTATION", "PURE_BS"]
+    assert row["first_seen_at"] == (NOW - timedelta(hours=3)).isoformat()
+    assert len(row["source_provenance"]) == 2
+
+
+def test_prior_opportunity_identity_does_not_churn_when_source_changes():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "ONEUSDT", "price": 0.004}),
+        evaluated_at=NOW,
+    )
+    second = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "ONEUSDT",
+                "selected": True,
+                "rank": 3,
+                "first_discovered_at": (NOW - timedelta(hours=10)).isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot({"symbol": "ONEUSDT", "price": 0.0041}),
+        prior_state=first,
+        evaluated_at=NOW + timedelta(minutes=1),
+    )
+    assert second["opportunities"][0]["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    events = classify_changes(first, second)
+    assert events[0]["event"] == "SOURCE_PROVENANCE_CHANGED"
+
+
+def test_stale_source_fails_closed():
+    stale = fresh_snapshot({"symbol": "AAAUSDT"})
+    stale["metadata"]["captured_at_utc"] = (NOW - timedelta(hours=2)).isoformat()
+    try:
+        build_registry(
+            pure_snapshot=pure_snapshot(),
+            fresh_snapshot=stale,
+            evaluated_at=NOW,
+        )
+    except ValueError as exc:
+        assert str(exc) == "FRESH_ROTATION_SOURCE_STALE"
+    else:
+        raise AssertionError("expected FRESH_ROTATION_SOURCE_STALE")
+
+
+def test_unselected_pure_symbol_is_not_admitted_by_pure_source():
+    state = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "AAAUSDT",
+                "selected": False,
+                "rank": 61,
+                "first_discovered_at": NOW.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    assert state["counts"]["union"] == 0

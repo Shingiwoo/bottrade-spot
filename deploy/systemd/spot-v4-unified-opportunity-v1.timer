@@ -1,0 +1,13 @@
+[Unit]
+Description=Run Spot V4 Unified Opportunity V1 every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+RandomizedDelaySec=5s
+Persistent=true
+Unit=spot-v4-unified-opportunity-v1.service
+
+[Install]
+WantedBy=timers.target
