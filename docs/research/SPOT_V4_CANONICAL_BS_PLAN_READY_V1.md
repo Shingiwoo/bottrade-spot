@@ -212,3 +212,69 @@ The complete plan remains valid for Phase-8C wiring acceptance when the
 authoritative/core fields are complete: exact opportunity/generation, causal
 market context, entry, structural invalidation, legal TP1/exit plan, and plan
 hash.
+
+
+## Phase 8D design — atomic canonical READY authority cutover
+
+Phase 8C has passed. Phase 8D therefore promotes the final Unified BS compiler
+to READY authority through one shared cutover state.
+
+### Single switch
+
+```text
+SPOT_V4_READY_AUTHORITY_CUTOVER_V1
+```
+
+Both the legacy V4 RC1 READY owner and Unified BS READY owner read the same
+authority state.
+
+Before activation / before `cutover_at`:
+
+```text
+legacy READY owner = active
+Unified BS         = CANONICAL_PENDING
+```
+
+At/after cutover:
+
+```text
+legacy new READY   = suppressed
+Unified BS READY   = active
+duplicate owner    = impossible by contract
+```
+
+### Non-retroactive promotion
+
+A `CANONICAL_PLAN_CANDIDATE` already assembled before cutover remains pending.
+Only the first complete plan assembly at/after cutover may become:
+
+```text
+CANONICAL_READY
+canonical_ready = true
+immutable = true
+```
+
+### Immutable READY registry
+
+Canonical READY rows are copied into an append-only exact-generation registry.
+Later upstream WAIT or generation disappearance cannot delete or rewrite the
+emitted READY artifact.
+
+### Unpromoted sectors
+
+Lane, Strategy and Profile remain explicit `null` in the canonical plan while
+their sectors are unpromoted. Exact research annotations may be preserved
+separately but cannot fill canonical fields.
+
+### Initial consumer isolation
+
+Phase 8D writes an isolated READY feed only:
+
+```text
+paper_consumer_connected = false
+telegram_consumer_connected = false
+be_consumer_connected = false
+live_order_change = false
+```
+
+Signal Dev / Paper / Telegram / UI consumer cutover is not part of Phase 8D.
