@@ -86,7 +86,7 @@ BOTH                = 0
 UNIFIED OPPORTUNITY = 70
 ```
 
-Production Phase-2 verification after final runner lock:
+Production Phase-2 manual verification after final runner lock:
 
 ```text
 opportunities       = 70
@@ -98,6 +98,27 @@ runtime_seconds     = 8.736871
 events_emitted      = 0
 runner_lock         = EXCLUSIVE_FLOCK
 ```
+
+First natural post-lock scheduler cycle:
+
+```text
+service start       = 2026-09-22 03:35:04Z
+service exit        = 2026-09-22 03:35:20Z
+Result              = success
+ExecMainStatus      = 0
+
+Phase 1 union        = 70
+Phase 2 contexts    = 70
+context_complete    = 70
+context_incomplete  = 0
+global_errors       = 0
+runtime_seconds     = 14.84716
+events_emitted      = 5
+runner_lock         = EXCLUSIVE_FLOCK
+```
+
+The five events are material market-context state transitions observed on the
+new 5-minute boundary, not execution/trading events.
 
 Identity parity:
 
