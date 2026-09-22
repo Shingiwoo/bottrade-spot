@@ -79,6 +79,7 @@ def _run_once(args) -> int:
         entry_policy_state=entry_state,
         market_context_state=market_state,
         client=BinancePublicClient(),
+        prior_state=prior,
         upstream_max_age_minutes=args.upstream_max_age_min,
     )
     events = classify_evidence_changes(prior, current)
@@ -95,6 +96,7 @@ def _run_once(args) -> int:
         "runtime_seconds": round(time.monotonic() - started, 6),
         "runner_lock": "EXCLUSIVE_FLOCK",
         "identity_contract": current["identity_contract"],
+        "identity_freeze_contract": current["identity_freeze_contract"],
         "market_join_contract": current["market_join_contract"],
         "strategy_policy": current["strategy_policy"],
         "profile_policy": current["profile_policy"],
