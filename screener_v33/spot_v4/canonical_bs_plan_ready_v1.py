@@ -175,6 +175,7 @@ def _contract_tuple(
     market_context_state: Mapping[str, Any],
     qualification_state: Mapping[str, Any],
     target_exit_state: Mapping[str, Any],
+    canonical_active: bool,
 ) -> dict[str, Any]:
     return {
         "universe_contract": "V4_EXACT_CRYPTO_MEMBERSHIP_GATE_CANONICAL_ACTIVE",
@@ -186,7 +187,11 @@ def _contract_tuple(
         "entry_contract": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.0.0",
         "qualification_contract": f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}",
         "target_exit_contract": f"{target_exit_state.get('model')}@{target_exit_state.get('schema_version')}",
-        "ready_plan_contract": f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING",
+        "ready_plan_contract": (
+            f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_ACTIVE"
+            if canonical_active
+            else f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING"
+        ),
     }
 
 
