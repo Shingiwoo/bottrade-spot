@@ -445,6 +445,45 @@ def _run_final_entry_policy_sidecar(
     }
 
 
+def _run_final_qualification_evidence_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Build exact-generation Phase-6 evidence after same-cycle Phase-5 success."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_final_qualification_evidence_v1.py"
+    state_root = app_root / "research" / "spot_v4_final_qualification_inputs_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_final_qualification_sidecar(
     app_root: Path,
     *,
@@ -578,9 +617,14 @@ def main() -> int:
         upstream_status=str(generation_sidecar.get("status") or ""),
     )
     print("FINAL_ENTRY_POLICY_SIDECAR=" + json.dumps(entry_policy_sidecar, ensure_ascii=False, sort_keys=True))
-    qualification_sidecar = _run_final_qualification_sidecar(
+    qualification_evidence_sidecar = _run_final_qualification_evidence_sidecar(
         args.app_root,
         upstream_status=str(entry_policy_sidecar.get("status") or ""),
+    )
+    print("FINAL_QUALIFICATION_EVIDENCE_SIDECAR=" + json.dumps(qualification_evidence_sidecar, ensure_ascii=False, sort_keys=True))
+    qualification_sidecar = _run_final_qualification_sidecar(
+        args.app_root,
+        upstream_status=str(qualification_evidence_sidecar.get("status") or ""),
     )
     print("FINAL_QUALIFICATION_SIDECAR=" + json.dumps(qualification_sidecar, ensure_ascii=False, sort_keys=True))
     target_exit_sidecar = _run_final_target_exit_plan_sidecar(
