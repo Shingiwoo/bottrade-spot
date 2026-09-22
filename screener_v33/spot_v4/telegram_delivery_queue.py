@@ -22,6 +22,9 @@ from typing import Any, Iterable, Mapping, Optional
 
 from screener_v33 import high_mover_telegram as hm
 from screener_v33.spot_v4 import telegram_presentation as presentation
+from screener_v33.spot_v4.telegram_public_episode_gate_v1 import (
+    active_public_owner_for_stage_event,
+)
 
 MODEL = "SPOT_V4_TELEGRAM_LOSSLESS_STAGE_QUEUE_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -222,6 +225,7 @@ def deliver_stage_events(
         "sent": 0,
         "edited": 0,
         "deduplicated": 0,
+        "public_episode_suppressed": 0,
         "debounced": 0,
         "failed": 0,
         "errors": [],
@@ -259,6 +263,19 @@ def deliver_stage_events(
         result["attempted"] += 1
 
         try:
+            if str(event.get("state") or "") == "V4_SHADOW_READY":
+                existing_owner = active_public_owner_for_stage_event(
+                    runtime_root=runtime_root,
+                    event=event,
+                )
+                if existing_owner is not None:
+                    item["last_action"] = "DEDUPLICATED"
+                    item["last_detail"] = "PUBLIC_EPISODE_FIRST_PUBLICATION_WINS"
+                    result["deduplicated"] += 1
+                    result["public_episode_suppressed"] += 1
+                    queue.pop(key, None)
+                    continue
+
             snapshot = item.get("observation")
             if isinstance(snapshot, Mapping) and snapshot:
                 event_observations = {symbol: dict(snapshot)}
