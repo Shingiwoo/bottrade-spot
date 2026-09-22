@@ -1,3 +1,13 @@
+## 2026-09-22 — Phase 8D Unified BS READY authority cutover PASS
+
+- Canonical READY authority moved atomically at `2026-09-22T16:19:30Z` from `V4_RC1_PAPER_READY_OWNER` to `SPOT_V4_CANONICAL_BS_PLAN_READY_V1`.
+- Final pre-cutover synchronization preserved all pre-existing Unified BS candidates as pending; no retroactive READY was emitted.
+- Natural Unified BS scheduler passed after cutover and retained the new owner.
+- Natural legacy root cycle reported `legacy_ready_owner_superseded=true` and `v4_paper_canonical_ready_owner=false`.
+- Runtime Git parity passed 7/7 and relevant regression passed 180/180.
+- Unified READY feed remains isolated from Paper, Telegram, UI, BE, and live orders.
+- Phase 8A–8D are now complete. Consumer/presentation cutover remains the next phase.
+
 ## 2026-09-22 — Phase 8D atomic Unified BS READY authority cutover candidate
 
 - Added a shared READY-authority contract used by both the legacy V4 RC1 owner and Unified BS owner.
