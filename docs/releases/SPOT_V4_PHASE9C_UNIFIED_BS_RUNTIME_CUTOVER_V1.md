@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 9C Unified BS Runtime Cutover V1
 
-**Status:** IMPLEMENTED / PRE-DEPLOY VALIDATION PENDING  
+**Status:** DEPLOYED / ACCEPTED  
 **Date:** 2026-09-23
 
 ## Scope
@@ -189,3 +189,100 @@ The post-deploy closeout must append the exact deployed SHA, test totals,
 runtime parity hashes, scheduler state, first natural cycle evidence, consumer
 connection state, Telegram route result, and deployment receipt path before
 Phase 9C is considered complete.
+
+
+## Post-deploy closeout — 2026-09-22 22:26 UTC
+
+Controlled Phase 9C runtime cutover completed successfully on the Spot VPS.
+
+### Exact deployment identity
+
+```text
+IMPLEMENTATION_PR                 = 228
+DEPLOYED_GIT_SHA                 = 73524ca5a6612e918b664c6ae1429e3c8db6a023
+RUNTIME_BLOB_PARITY              = 8/8 PASS
+SYSTEMD_UNIT_BLOB_PARITY         = 4/4 PASS
+PREDEPLOY_REGRESSION             = 143/143 PASS
+DEPLOYMENT_RECEIPT               = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9C_UNIFIED_BS_RUNTIME-20260922T222253Z/deploy.receipt.txt
+```
+
+### First Unified BS cycle
+
+The first controlled Unified BS cycle completed with systemd result `success`
+and exit status `0`.
+
+```text
+UNIFIED_BS_FIRST_CYCLE           = PASS
+PURE_BS_DISCOVERY                = PASS
+FRESH_ROTATION_INTERNAL          = PASS
+FRESH_ROTATION_REFRESH_STATUS    = PASS
+FRESH_ROTATION_TOP_N             = 10
+FRESH_ROTATION_CANDIDATE_POOL_N  = 37
+EXTERNAL_MI_RUNTIME_DEPENDENCY   = NO
+CANONICAL_READY_FEED_COUNT       = 11
+```
+
+The refresh order observed on the first cycle was Pure BS → Fresh Rotation →
+Unified Opportunity → downstream Phase 2–8 → Canonical READY.
+
+### Signal Dev consumer acceptance
+
+The existing 11 Canonical READY rows were frozen into the Phase 9B activation
+baseline before consumer cutover. The first Phase 9C consumer cycle therefore
+admitted no historical signals.
+
+```text
+SIGNAL_DEV_FIRST_CYCLE           = PASS
+SIGNAL_DEV_STATUS                = PASS
+SIGNAL_DEV_BASELINE_COUNT        = 11
+SIGNAL_DEV_ADMITTED_FIRST_CYCLE  = 0
+RETROACTIVE_ADMISSION            = 0
+PAPER_CONSUMER_CONNECTED         = YES
+TELEGRAM_CONSUMER_CONNECTED      = YES
+BE_CONSUMER_CONNECTED            = NO
+CONSUMER_CUTOVER_AT              = 2026-09-22T22:23:04Z
+```
+
+### Telegram routing acceptance
+
+```text
+SIGNAL_DEV_TOPIC_ROUTE           = EXPLICIT
+CHAT_ID_REQUIRED                 = YES
+MESSAGE_THREAD_ID_REQUIRED       = YES
+TELEGRAM_GENERAL_FALLBACK        = FORBIDDEN
+TELEGRAM_GENERAL_LEAKAGE         = 0 DURING CUTOVER
+```
+
+No historical READY row was emitted to Telegram during the cutover because
+retroactive admission is forbidden.
+
+### Scheduler/control-plane acceptance
+
+```text
+spot-v4-unified-bs-v1.timer                    = ACTIVE / ENABLED
+spot-v4-canonical-signal-dev-paper-v1.timer    = ACTIVE / ENABLED
+fresh-rotation-top10.timer                     = RETIRED
+fresh-rotation-signal-dev.timer                = RETIRED
+ROOT_SPOT_V4_CRON                              = 0
+SENTINELX_SPOT_V4_CRON                         = 0
+MAINTENANCE_GUARD                              = DISABLED
+fresh-rotation-web.service                     = PRESENTATION-ONLY / ACTIVE
+```
+
+### Safety result
+
+```text
+READY_OWNER                     = SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+UNIFIED_DISCOVERY_OWNER         = SPOT_V4_UNIFIED_BS
+PAPER_OWNER                     = SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1
+FRESH_ROTATION_SOURCE_OWNER     = BOTTRADE_SPOT_INTERNAL
+DUPLICATE_READY_OWNER           = NO
+RETROACTIVE_SIGNAL_DEV          = NO
+BE_CONSUMER_CONNECTED           = NO
+BE_TIMERS_ENABLED               = 0
+LIVE_ORDER_CHANGE               = NO
+FINAL_STATUS                    = PASS_PHASE9C_RUNTIME_CUTOVER
+```
+
+Phase 9C is complete. The remaining presentation/UI migration is tracked
+separately as Phase 9D; it must not change BS trading decisions or reconnect BE.
