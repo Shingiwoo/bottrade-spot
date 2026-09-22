@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import fcntl
+import importlib.util
+import sys
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
@@ -219,3 +222,27 @@ def test_phase2_rejects_upstream_count_or_identity_corruption(tmp_path):
             usdt_history_path=history,
             evaluated_at=NOW,
         )
+
+
+def _load_runner_module():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_unified_market_context_v1.py"
+    spec = importlib.util.spec_from_file_location("phase2_runner_lock_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_phase2_runner_serializes_state_writers(tmp_path):
+    runner = _load_runner_module()
+    with runner._exclusive_state_lock(tmp_path):
+        lock_path = tmp_path / ".runner.lock"
+        assert lock_path.exists()
+        with lock_path.open("a+", encoding="utf-8") as second:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    with lock_path.open("a+", encoding="utf-8") as second:
+        fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(second.fileno(), fcntl.LOCK_UN)
