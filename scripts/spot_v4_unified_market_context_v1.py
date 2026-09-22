@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -66,22 +68,20 @@ def _append_events(path: Path, events: list[dict]) -> None:
     path.chmod(0o644)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--unified-opportunity-state",
-        type=Path,
-        default=DEFAULT_UNIFIED_STATE,
-    )
-    parser.add_argument(
-        "--usdt-d-history",
-        type=Path,
-        default=DEFAULT_USDTD_HISTORY,
-    )
-    parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
-    parser.add_argument("--upstream-max-age-minutes", type=float, default=15.0)
-    args = parser.parse_args()
 
+@contextmanager
+def _exclusive_state_lock(state_root: Path):
+    state_root.mkdir(parents=True, exist_ok=True)
+    lock_path = state_root / ".runner.lock"
+    with lock_path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield lock_path
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _run_once(args) -> int:
     started = time.monotonic()
     latest_path = args.state_root / "latest.json"
     events_path = args.state_root / "events.jsonl"
@@ -113,6 +113,7 @@ def main() -> int:
             "global_errors": current["global_errors"],
             "events_emitted": len(events),
             "runtime_seconds": round(runtime_seconds, 6),
+            "runner_lock": "EXCLUSIVE_FLOCK",
             "source_identity_preserved": True,
             "opportunity_mutation": False,
             "provenance_mutation": False,
@@ -126,6 +127,26 @@ def main() -> int:
     )
     print(json.dumps(_read_json(summary_path), sort_keys=True))
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--unified-opportunity-state",
+        type=Path,
+        default=DEFAULT_UNIFIED_STATE,
+    )
+    parser.add_argument(
+        "--usdt-d-history",
+        type=Path,
+        default=DEFAULT_USDTD_HISTORY,
+    )
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument("--upstream-max-age-minutes", type=float, default=15.0)
+    args = parser.parse_args()
+
+    with _exclusive_state_lock(args.state_root):
+        return _run_once(args)
 
 
 if __name__ == "__main__":
