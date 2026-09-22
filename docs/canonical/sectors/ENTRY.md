@@ -1,6 +1,6 @@
 # Entry Contract
 
-OWNER: `current V4 RC1 paper entry/plan path`
+PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper entry/plan path`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting exact Phase-5 entry evidence
 
 INPUT:
 - opportunity/generation identity
