@@ -95,17 +95,42 @@ UNION=69
 events_emitted=0
 ```
 
-Registry integrity:
+Scheduled cycle 3 demonstrated source-provenance mutation without identity churn:
 
 ```text
-opportunities=69
-unique opportunity_id=69
-overlap=TKOUSDT
-overlap opportunity_id=UO-8fcbde46f417d503b817
+evaluated_at=2026-09-22T02:55:06.601532+00:00
+Pure BS selected=60
+Fresh Rotation Top-10=10
+BOTH=0
+PURE_BS_ONLY=60
+FRESH_ROTATION_ONLY=10
+UNION=70
+events_emitted=2
+service Result=success
+service exit=0
+```
 
-event ledger=69
+The two new events were exactly one new Fresh Rotation opportunity and one
+source-provenance change. TKO moved from `BOTH` to `PURE_BS_ONLY` while
+retaining the same opportunity identity:
+
+```text
+TKOUSDT
+opportunity_id=UO-8fcbde46f417d503b817
+BOTH → PURE_BS_ONLY
+ID_PRESERVED=YES
+```
+
+Latest registry integrity:
+
+```text
+opportunities=70
+unique opportunity_id=70
+
+event ledger=71
 event types:
-  OPPORTUNITY_CREATED=69
+  OPPORTUNITY_CREATED=70
+  SOURCE_PROVENANCE_CHANGED=1
 
 unknown event type=0
 execution-effect event=0
