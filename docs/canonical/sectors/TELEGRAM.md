@@ -562,3 +562,61 @@ refresh. No duplicate Signal Entry message was created.
 Runtime receipt:
 
 `/mnt/spot/ext/tmp/spot_v4_telegram_v2_6_2b63613.deploy.receipt.json`
+
+
+## Telegram lossless READY queue public-episode gate V1
+
+Status: **PATCH_CANDIDATE_2026-09-22**
+
+Incident evidence on RENDERUSDT showed two public READY cards for one underlying
+generation:
+
+```text
+generation_id = SG-004afda67834d9abbd9a
+canonical lifecycle owner = BS#400477 / MSP-959988e2c296b39d23e9fc43
+legacy canonical presentation = V4R1-0f8478b136c3c8f4af
+entry = 1.846
+invalid = 1.8080872654
+```
+
+The cause was delivery-path asymmetry. The direct Telegram presentation path
+already enforced `PUBLIC_EPISODE_FIRST_PUBLICATION_WINS` through
+`active_public_owner_for_stage_event()`, but the RC1.1 lossless stage queue
+called its own delivery loop and did not invoke that gate before
+`HM_SMC_CONFIRMED` publication.
+
+The lossless queue must now apply the same read-only public-episode arbitration
+before rendering/sending any `V4_SHADOW_READY` item:
+
+```text
+V4_SHADOW_READY
+→ lossless queue
+→ active_public_owner_for_stage_event()
+   ├─ owner absent  → canonical READY delivery may continue
+   └─ owner present → DEDUPLICATED / queue item consumed / no network send
+```
+
+Invariants:
+
+- WATCH/ARMED delivery behavior is unchanged;
+- READY qualification, strategy, entry, invalidation and target values are unchanged;
+- no existing `BS#...` owner is replaced;
+- suppression is delivery-only and is counted as
+  `public_episode_suppressed`;
+- a suppressed queue item is consumed so it cannot retry indefinitely;
+- LIVE order eligibility remains unchanged.
+
+The historical duplicate cleanup is a separate one-shot operator action and
+does not mutate trading state.
+
+Pre-deploy isolated runtime-venv regression for the RENDER collision case:
+
+```text
+attempted                  = 1
+sent                       = 0
+deduplicated               = 1
+public_episode_suppressed  = 1
+queued_after               = 0
+Telegram network send      = 0
+verdict                    = PASS
+```

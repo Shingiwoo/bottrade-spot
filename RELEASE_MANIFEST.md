@@ -1,3 +1,29 @@
+## 2026-09-22 — Telegram lossless READY public-episode gate V1 candidate
+
+```text
+CHANGE_ID                       = TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1
+BASE_MAIN_SHA                   = 0498f92692016220f8ae5d98d4c2128a3796ac3b
+SECTOR_OWNER                    = TELEGRAM
+CHANGE_TYPE                     = BUGFIX_DELIVERY_ARBITRATION
+CANONICAL_BEHAVIOR_CHANGE       = YES
+PUBLIC_EPISODE_POLICY           = FIRST_PUBLICATION_WINS
+LOSSLESS_READY_GATE             = ACTIVE_IN_CANDIDATE
+SUPPRESSED_QUEUE_ACTION         = DEDUPLICATED
+SUPPRESSED_NETWORK_SEND         = NO
+OBSERVABILITY                   = public_episode_suppressed
+QUEUE_SCHEMA_BEFORE             = 1.0.0
+QUEUE_SCHEMA_AFTER              = 1.0.0
+STRATEGY_CHANGE                 = NO
+QUALIFICATION_CHANGE            = NO
+READY_CHANGE                    = NO
+ENTRY_CHANGE                    = NO
+INVALIDATION_CHANGE             = NO
+TARGET_POLICY_CHANGE            = NO
+PAPER_SETTLEMENT_CHANGE         = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
 ## 2026-09-21 — Telegram BF-style V2.2 / Lifecycle V3.2 deployed
 
 SOURCE_GIT_SHA                    = 6b0399d4d662ba333334bfdad0e8a2af655b15bc
