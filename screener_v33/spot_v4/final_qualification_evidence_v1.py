@@ -19,7 +19,6 @@ from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
 
-from screener_v33.spot_v4.rise_profile_shadow_v3 import classify_decision_profile_v3
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -61,6 +60,87 @@ INVALID_PROFILE_IDS = frozenset({
     "NO_EDGE_UNCLASSIFIED",
     "DATA_INCOMPLETE",
 })
+
+PROFILE_PRECEDENCE = (
+    "MAJOR_MOVER_CANDIDATE",
+    "SWING_EXPANSION",
+    "CONTINUATION_TREND",
+    "FAST_EXPLOSIVE",
+    "PULLBACK_EXPANSION",
+)
+
+
+def _classify_profile(matched_cells: list[str], facts: Mapping[str, Any]) -> dict[str, Any]:
+    """Point-in-time Strategy-Matrix profile hypothesis.
+
+    The policy consumes only current causal facts and already-matched strategy
+    cells. Outcome fields are not accepted.
+    """
+    matched = set(str(cell) for cell in matched_cells)
+    candidates: dict[str, list[str]] = {}
+
+    if {"FAST_MOMENTUM", "FAST_BREAKOUT"} & matched:
+        candidates["FAST_EXPLOSIVE"] = sorted(
+            {"FAST_MOMENTUM", "FAST_BREAKOUT"} & matched
+        )
+
+    pullback = {"FAST_PULLBACK", "MEDIUM_PULLBACK", "SWING_PULLBACK"} & matched
+    if pullback:
+        candidates["PULLBACK_EXPANSION"] = sorted(pullback)
+
+    trend = {"MEDIUM_TREND_FOLLOWING", "SWING_TREND_FOLLOWING"} & matched
+    if trend:
+        candidates["CONTINUATION_TREND"] = sorted(trend)
+
+    swing = {
+        "SWING_BREAKOUT",
+        "SWING_PULLBACK",
+        "SWING_MOMENTUM",
+        "SWING_TREND_FOLLOWING",
+    } & matched
+    if swing:
+        candidates["SWING_EXPANSION"] = sorted(swing)
+
+    rs4 = _float(facts.get("rs_4h_vs_btc_pp"))
+    ema15 = int(facts.get("ema15_hold") or 0)
+    if (
+        {"SWING_MOMENTUM", "SWING_TREND_FOLLOWING"}.issubset(matched)
+        and rs4 is not None
+        and rs4 >= 5.0
+        and ema15 >= 8
+    ):
+        candidates["MAJOR_MOVER_CANDIDATE"] = [
+            "SWING_MOMENTUM",
+            "SWING_TREND_FOLLOWING",
+            "RS4H_GE_5",
+            "EMA15_HOLD_GE_8",
+        ]
+
+    primary = next(
+        (profile for profile in PROFILE_PRECEDENCE if profile in candidates),
+        "NO_EDGE_UNCLASSIFIED",
+    )
+    support = candidates.get(primary, [])
+    confidence = (
+        "HIGH"
+        if primary == "MAJOR_MOVER_CANDIDATE" or len(support) >= 4
+        else "MEDIUM"
+        if len(support) >= 2
+        else "LOW"
+        if support
+        else "NONE"
+    )
+    return {
+        "primary_profile": primary,
+        "profile_confidence": confidence,
+        "profile_support": support,
+        "candidate_profiles": [
+            profile for profile in PROFILE_PRECEDENCE if profile in candidates
+        ],
+        "selection_uses_outcome": False,
+        "policy_basis": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
+    }
+
 
 OPPORTUNITY_MUTATION = False
 MARKET_CONTEXT_MUTATION = False
@@ -388,7 +468,7 @@ def _evidence_for_row(
         if isinstance(payload, Mapping) and payload.get("matched") is True
     )
     owner = _promotable_owner(matched)
-    profile = classify_decision_profile_v3(facts)
+    profile = _classify_profile(matched, facts)
     profile_id = str(profile.get("primary_profile") or "")
 
     compatible, compatibility_reasons = _context_compatible(market)
@@ -528,7 +608,7 @@ def build_qualification_evidence_registry(
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
         "strategy_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_COVERAGE",
-        "profile_policy": "SPOT_V4_RISE_PROFILE_SHADOW_V3_POINT_IN_TIME",
+        "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
         "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
         "future_source_read": False,
