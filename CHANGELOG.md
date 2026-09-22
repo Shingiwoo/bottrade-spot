@@ -1,3 +1,13 @@
+## 2026-09-22 — Phase 8D atomic Unified BS READY authority cutover candidate
+
+- Added a shared READY-authority contract used by both the legacy V4 RC1 owner and Unified BS owner.
+- Missing/invalid authority state keeps the legacy owner active; one atomic activation switches post-cutover READY authority to Unified BS.
+- Pre-cutover Unified candidates cannot be retroactively promoted.
+- New Unified READY plans are immutable and append-only in a dedicated registry/feed.
+- Legacy post-cutover READY rows become non-actionable diagnostics and cannot enter the legacy paper freeze or READY Telegram path.
+- Lane/Strategy/Profile remain explicit null while unpromoted; research cannot fill canonical fields.
+- Phase 8D does not connect the new feed to Paper, Telegram, BE or live orders.
+
 ## 2026-09-22 — Phase 8C natural complete-plan acceptance PASS
 
 - Research-sector annotation-only policy deployed from PR #220 / SHA d5aa66896ed8a53aad5f8e060fe717182b9532f4.
