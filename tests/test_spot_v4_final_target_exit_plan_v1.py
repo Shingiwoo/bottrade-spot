@@ -90,12 +90,17 @@ def test_phase7_freezes_existing_qualified_on_initial_activation():
 
 
 def test_new_post_activation_qualified_can_build_plan():
+    old_row = _row(
+        opportunity_id="UO-OLD",
+        generation_id="UG-OLD",
+        symbol="OLDUSDT",
+        evaluated_at="2026-09-22T09:57:00Z",
+    )
     prior = build_target_exit_registry(
-        qualification_state=_state(_row(
-            opportunity_id="UO-OLD",
-            generation_id="UG-OLD",
-            symbol="OLDUSDT",
-        )),
+        qualification_state=_state(
+            old_row,
+            evaluated_at="2026-09-22T09:57:00Z",
+        ),
         tick_size_by_symbol={"OLDUSDT": 0.01},
         evaluated_at="2026-09-22T09:58:00Z",
     )
