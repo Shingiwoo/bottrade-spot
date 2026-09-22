@@ -1,16 +1,38 @@
-## Phase 9D Presentation UI Migration (implementation pending deployment)
+## Phase 9D Presentation UI Migration V1
 
 ```text
 RELEASE                         = SPOT_V4_PHASE9D_PRESENTATION_UI_MIGRATION_V1
-STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE9D_PRESENTATION_UI_CUTOVER
+IMPLEMENTATION_PR               = 230
+REVIEWED_DEPLOY_SHA             = d042109fd2078c73b5b985c3ab003bf26088cfba
+IMPLEMENTATION_MERGE_SHA        = 631d3f41ff55228913d5b71032ac8ace8928a90c
+
 PRESENTATION_OWNER              = SPOT_V4_CANONICAL_PRESENTATION_V1
 CANONICAL_BEHAVIOR_CHANGE       = NO_TRADING_DECISION_CHANGE
-UNIFIED_BS_TIMER                = UNCHANGED
-SIGNAL_DEV_PAPER_TIMER          = UNCHANGED
-LEGACY_FRESH_TIMERS             = UNCHANGED / RETIRED
-BE_CONSUMER_CONNECTED           = NO
-LIVE_ORDER_CHANGE               = NO
+
 ADAPTER_TESTS                   = 22/22 PASS
+READ_ONLY_PREFLIGHT             = PASS
+HTTP_CANONICAL_ACCEPTANCE       = PASS
+RUNTIME_SOURCE_PARITY           = PASS
+SYSTEMD_DROPIN_PARITY           = PASS
+
+CANDIDATES                      = 10
+CANONICAL_READY_COUNT           = 11
+PAPER_ACTIVE_COUNT              = 0
+
+UNIFIED_BS_TIMER                = ACTIVE / ENABLED
+SIGNAL_DEV_PAPER_TIMER          = ACTIVE / ENABLED
+LEGACY_FRESH_ROTATION_TIMER     = RETIRED
+LEGACY_FRESH_SIGNAL_DEV_TIMER   = RETIRED
+
+LEGACY_STATIC_RUNTIME_ROUTE     = HTTP_404
+LEGACY_FALLBACK                 = NO
+BE_CONSUMER_CONNECTED           = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9D_UI-20260922T232936Z/deploy.receipt.txt
+ROLLBACK_SCRIPT                 = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9D_UI-20260922T232936Z/rollback.sh
 BROWSER_VISUAL_QA               = PENDING_RUNTIME_BROWSER
 ```
 
