@@ -142,7 +142,8 @@ def test_room_below_two_r_target_waits():
         room_evidence={"room_pct": 5.5},
     )
     state = _build(row)
-    assert state["contexts"][0]["target_exit_status"] == "WAIT_TARGET_GEOMETRY"
+    assert state["contexts"][0]["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+    assert state["contexts"][0]["target_plan"]["room_used_for_decision"] is False
     assert "ROOM_BELOW_MINIMUM_TP1_DISTANCE" in state["contexts"][0]["reason_codes"]
 
 
