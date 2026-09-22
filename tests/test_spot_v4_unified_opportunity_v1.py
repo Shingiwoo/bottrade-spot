@@ -1,7 +1,5 @@
 from datetime import UTC, datetime, timedelta
 
-import pytest
-
 from screener_v33.spot_v4.unified_opportunity_v1 import (
     MODEL,
     build_registry,
