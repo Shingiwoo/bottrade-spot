@@ -116,7 +116,18 @@ def _run_once(args) -> int:
     evidence_state = _read_optional(args.evidence_state)
 
     client = BinancePublicClient()
-    tick_sizes = _tick_sizes_for_qualified(qualification_state, client)
+    try:
+        tick_sizes = _tick_sizes_for_qualified(qualification_state, client)
+        exchange_info_status = "PASS"
+        exchange_info_error_type = None
+    except Exception as exc:
+        # Exchange metadata is executability telemetry, not BS decision authority.
+        # A temporary public API failure must not crash Phase 7 or create a target
+        # on an unknown price grid. Empty metadata makes qualified rows fail closed
+        # as WAIT_TARGET_EXECUTABILITY_METADATA.
+        tick_sizes = {}
+        exchange_info_status = "DEGRADED_FAIL_CLOSED"
+        exchange_info_error_type = type(exc).__name__
 
     current = build_target_exit_registry(
         qualification_state=qualification_state,
@@ -148,6 +159,8 @@ def _run_once(args) -> int:
         "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
         "identity_target_evidence_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
         "symbol_only_join": "FORBIDDEN",
+        "exchange_info_status": exchange_info_status,
+        "exchange_info_error_type": exchange_info_error_type,
         "canonical_ready": "DEFER_PHASE8",
         "decision_authority": "RESEARCH_ONLY",
         "execution_effect": "NONE",
