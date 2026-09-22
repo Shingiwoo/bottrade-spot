@@ -11,7 +11,11 @@ from typing import Any
 
 from screener_v33.spot_v4.canonical_bs_plan_ready_v1 import (
     build_canonical_plan_registry,
+    build_ready_feed,
     classify_canonical_plan_changes,
+)
+from screener_v33.spot_v4.ready_authority_cutover_v1 import (
+    DEFAULT_AUTHORITY_PATH,
 )
 
 APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
@@ -71,6 +75,7 @@ def _run_once(args) -> int:
     latest_path = args.state_root / "latest.json"
     summary_path = args.state_root / "latest_summary.json"
     events_path = args.state_root / "events.jsonl"
+    ready_feed_path = args.state_root / "ready_feed.json"
 
     prior = _read_optional(latest_path)
     current = build_canonical_plan_registry(
@@ -79,11 +84,13 @@ def _run_once(args) -> int:
         market_context_state=_read_json(args.market_context_state),
         opportunity_state=_read_json(args.opportunity_state),
         prior_state=prior,
+        authority_state=_read_optional(args.authority_state),
         upstream_max_age_minutes=args.upstream_max_age_min,
     )
     events = classify_canonical_plan_changes(prior, current)
 
     _atomic_json(latest_path, current)
+    _atomic_json(ready_feed_path, build_ready_feed(current))
     _append_events(events_path, events)
 
     summary = {
@@ -93,6 +100,8 @@ def _run_once(args) -> int:
         "activation_watermark": current["activation_watermark"],
         "authority_mode": current["authority_mode"],
         "active_ready_owner": current["active_ready_owner"],
+        "superseded_ready_owner": current.get("superseded_ready_owner"),
+        "ready_authority": current.get("ready_authority"),
         "promotion_state": current["promotion_state"],
         "counts": current["counts"],
         "events_emitted": len(events),
@@ -107,7 +116,12 @@ def _run_once(args) -> int:
         "telegram_mutation": current["telegram_mutation"],
         "be_mutation": current["be_mutation"],
         "live_order_change": current["live_order_change"],
-        "next_gate": "PHASE8C_NATURAL_COMPLETE_PLAN_ACCEPTANCE",
+        "ready_feed": str(ready_feed_path),
+        "next_gate": (
+            "PHASE9_PRESENTATION_PAPER_BE_CUTOVER"
+            if current["promotion_state"] == "CANONICAL_ACTIVE"
+            else "PHASE8D_READY_AUTHORITY_ACTIVATION"
+        ),
     }
     _atomic_json(summary_path, summary)
     print(json.dumps(summary, sort_keys=True))
@@ -121,6 +135,7 @@ def main() -> int:
     parser.add_argument("--market-context-state", type=Path, default=DEFAULT_MARKET_CONTEXT_STATE)
     parser.add_argument("--opportunity-state", type=Path, default=DEFAULT_OPPORTUNITY_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument("--authority-state", type=Path, default=DEFAULT_AUTHORITY_PATH)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
