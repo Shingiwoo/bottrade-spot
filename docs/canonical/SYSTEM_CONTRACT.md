@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.0.0**
+Version: **1.1.0**
 
 ## Boundary
 
@@ -23,6 +23,21 @@ DISCOVERY
 
 BS decides **what may be traded and the complete immutable trade plan**.
 BE decides **how an already-approved BS plan is executed at the exchange**.
+
+### Unified discovery ownership
+
+Discovery is one BS-owned stage. Its internal candidate sources are currently:
+
+- **Pure BS native discovery**;
+- **Fresh Rotation Top-10 / pre-expansion discovery**.
+
+These are internal discovery modules, not separate trading systems. They may run
+different algorithms/cadences, but they feed the same
+`SPOT_V4_UNIFIED_OPPORTUNITY_V1` registry and have no independent READY,
+Paper, Telegram, BE, or live-order authority.
+
+Operationally, Fresh Rotation refresh is invoked by the Unified BS scheduler.
+The former standalone Fresh Rotation Top-10 timer is retired after cutover.
 
 ## Dependency graph
 

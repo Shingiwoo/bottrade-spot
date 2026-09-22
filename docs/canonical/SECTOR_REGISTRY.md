@@ -12,7 +12,7 @@ or peer-sector decision.
 | Sector | Active BS authority | Output authority | Explicit non-authority |
 |---|---|---|---|
 | Universe | V4 exact crypto-membership gate | eligible Spot symbol universe | research selectors |
-| Discovery | V4 native discovery + registered source provenance | discovery candidates | Strategy/Profile/Telegram |
+| Discovery | Unified BS discovery owner: Pure BS native + Fresh Rotation Top-10 internal modules | deduplicated discovery candidates + source provenance | independent Fresh Rotation scheduler / Strategy/Profile/Telegram |
 | Opportunity | `SPOT_V4_UNIFIED_OPPORTUNITY_V1` | opportunity identity/lifecycle | Profile/Telegram |
 | Market Context | `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` | causal BTC/USDT.D/RS/regime context | Entry/Telegram |
 | Lane | **UNPROMOTED for Unified BS V1** | explicit `null` + sector-authority metadata | Strategy Matrix research / legacy route |
@@ -26,6 +26,23 @@ or peer-sector decision.
 | Presentation | existing V4 Telegram adapter | presentation only | all trading decisions |
 | BE Handoff | existing consumer remains unchanged during Phase 8D; Unified READY feed initially disconnected | immutable plan transport after separate cutover | strategy/entry/target mutation |
 | Exchange Execution | **outside BS** — `Shingiwoo/Bottrade-execute` | order mechanics only | BS thesis mutation |
+
+## Discovery owner selection
+
+Fresh Rotation Top-10 is an internal BS discovery module. It does not own a
+parallel signal lifecycle. The Unified BS scheduler refreshes it as needed,
+then Phase 1 merges it with Pure BS by symbol into one persistent opportunity
+registry.
+
+```text
+PURE BS ───────────────┐
+                       ├→ SPOT_V4_UNIFIED_OPPORTUNITY_V1
+FRESH ROTATION TOP-10 ─┘
+```
+
+The legacy standalone `fresh-rotation-top10.timer` is retired after the
+ownership cutover. The legacy Signal Dev producer remains a separate Phase-9
+consumer-retirement concern and is not discovery authority.
 
 ## READY owner selection
 
