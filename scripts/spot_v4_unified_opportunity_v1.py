@@ -15,15 +15,39 @@ DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_uni
 
 
 def _read_last_jsonl(path: Path) -> dict:
-    # Stream rather than loading the ~GB scheduler ledger into memory.
-    last = None
-    with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                last = line
-    if last is None:
-        raise ValueError("PURE_BS_LEDGER_EMPTY")
-    return json.loads(last)
+    """Read the newest valid JSONL row with bounded tail I/O.
+
+    The scheduler ledger is append-only and may be observed while its newest
+    line is still being written.  A partial tail line is therefore skipped in
+    favor of the newest complete/valid JSON object.
+    """
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        position = handle.tell()
+        if position <= 0:
+            raise ValueError("PURE_BS_LEDGER_EMPTY")
+        buffer = b""
+        while True:
+            step = min(65536, position)
+            position -= step
+            handle.seek(position)
+            buffer = handle.read(step) + buffer
+            lines = buffer.splitlines()
+            # If we have not reached BOF, the first line may itself be a
+            # fragment from the middle of a prior record.
+            candidates = lines if position == 0 else lines[1:]
+            for raw in reversed(candidates):
+                if not raw.strip():
+                    continue
+                try:
+                    value = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if isinstance(value, dict):
+                    return value
+            if position == 0:
+                break
+    raise ValueError("PURE_BS_LEDGER_NO_VALID_JSON")
 
 
 def _read_json(path: Path) -> dict:

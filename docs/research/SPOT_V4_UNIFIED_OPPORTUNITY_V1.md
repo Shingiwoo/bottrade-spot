@@ -137,16 +137,34 @@ Unified Opportunity V1 is not connected to:
 Phase 2 may consume this registry as research evidence only after Phase 1
 runtime integrity is verified.
 
+## Runtime scheduling
+
+The dedicated systemd unit proposed during the first implementation pass is
+not used. Phase 1 runs as a fail-open sidecar after the existing
+`spot-v4-strategy-matrix-shadow-v1` research cycle, which already runs every
+five minutes.
+
+This avoids adding another root-owned timer and keeps the Unified Opportunity
+registry outside every canonical critical path. A sidecar failure is logged but
+cannot change the Strategy Matrix service result.
+
+The scheduler ledger reader uses bounded EOF tail I/O and skips an incomplete
+concurrent append. Live smoke on the current ~1.2 GB scheduler ledger completed
+in about 0.54 seconds.
+
 ## Acceptance for Phase 1
 
 Phase 1 is complete when:
 
-1. deterministic unit/contract tests pass;
+1. deterministic unit/contract tests pass, including concurrent partial-tail
+   handling;
 2. live source smoke succeeds;
-3. service runs from reviewed Git source;
-4. timer is active;
-5. latest state is generated with both mutation guards false;
-6. opportunity identity is stable across cycles;
+3. the reviewed Unified Opportunity source and scheduler hook are deployed from
+   one exact Git SHA;
+4. the existing Strategy Matrix 5-minute timer remains active and invokes the
+   sidecar successfully;
+5. latest state is generated with all mutation guards false;
+6. opportunity identity is stable across cycles and overlap is deduplicated;
 7. events only describe creation/source-provenance changes;
 8. exact deployed source hashes and deployment receipt are recorded;
 9. Git documentation is updated after deployment.
