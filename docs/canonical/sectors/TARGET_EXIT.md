@@ -1,6 +1,6 @@
 # Target + Exit Contract
 
-OWNER: `current V4 target/paper-management authority`
+PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
@@ -82,3 +82,22 @@ Tick normalization must not silently convert a valid plan into
 
 This rule does not alter entry, structural invalidation, risk cap or
 resistance-room semantics.
+
+## Phase 8D Unified BS target/exit adoption — 2026-09-22
+
+The Unified BS final compiler adopts the Phase-7 core target/exit plan only
+after exact-generation integrity checks.
+
+Current canonical fail-closed semantics at promotion are:
+
+```text
+TP1 >= max(4%, 2R)
+TP1 normalized to Binance PRICE_FILTER.tickSize
+exit policy = FULL_TP1_V1
+runner = false
+trailing = false
+stop widening = forbidden
+```
+
+Unpromoted structural-target extensions, room/resistance hypotheses and runner
+policies remain research annotations and cannot alter the canonical plan.

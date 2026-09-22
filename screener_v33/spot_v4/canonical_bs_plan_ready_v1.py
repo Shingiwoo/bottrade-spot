@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-"""Phase 8 canonical BS plan assembler in CANONICAL_PENDING mode.
+"""Phase 8 canonical BS plan assembler and Phase-8D READY authority owner.
 
-Consumes exact-generation Phase-6 qualification and Phase-7 target/exit
-candidate plus causal Phase-1 opportunity and Phase-2 market context.
-This version has no READY authority and never mutates Paper, Telegram,
-BE, or live orders.
+Without a valid shared authority activation this module behaves exactly as the
+Phase-8B CANONICAL_PENDING assembler. A valid Phase-8D authority file promotes
+only genuinely post-cutover complete plans. Pre-cutover candidates are never
+retroactively promoted.
+
+Canonical READY is a decision artifact only. Paper, Telegram, BE and live-order
+consumers remain disconnected until their separately reviewed cutovers.
 """
 
 from collections import Counter
@@ -16,16 +19,29 @@ import json
 import math
 from typing import Any, Mapping
 
+from .ready_authority_cutover_v1 import (
+    LEGACY_READY_OWNER,
+    NEW_READY_OWNER,
+    authority_active_for,
+    authority_status,
+    validate_authority_state,
+)
+
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "2.0.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 MARKET_CONTEXT_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 OPPORTUNITY_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 
-AUTHORITY_MODE = "CANONICAL_PENDING"
-DECISION_AUTHORITY = "NONE"
+AUTHORITY_MODE_PENDING = "CANONICAL_PENDING"
+AUTHORITY_MODE_ACTIVE = "CANONICAL_ACTIVE"
+AUTHORITY_MODE = AUTHORITY_MODE_PENDING  # compatibility for Phase-8B tests/importers
+
+DECISION_AUTHORITY_PENDING = "NONE"
+DECISION_AUTHORITY_ACTIVE = NEW_READY_OWNER
+DECISION_AUTHORITY = DECISION_AUTHORITY_PENDING  # compatibility alias
 EXECUTION_EFFECT = "NONE"
 
 OPPORTUNITY_MUTATION = False
@@ -34,7 +50,7 @@ STRATEGY_MUTATION = False
 ENTRY_MUTATION = False
 INVALIDATION_MUTATION = False
 TARGET_MUTATION = False
-READY_MUTATION = False
+READY_MUTATION = False  # becomes row/top-level true only after authority activation
 PAPER_MUTATION = False
 TELEGRAM_MUTATION = False
 BE_MUTATION = False
@@ -121,6 +137,28 @@ def _exact_index(
     return result
 
 
+def _ready_registry_index(
+    prior_state: Mapping[str, Any] | None,
+) -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for raw in _rows(prior_state or {}, "ready_registry"):
+        oid = str(raw.get("opportunity_id") or "")
+        gid = str(raw.get("generation_id") or "")
+        if not oid or not gid:
+            raise ValueError("PHASE8_READY_REGISTRY_IDENTITY_MISSING")
+        if raw.get("plan_status") != "CANONICAL_READY":
+            raise ValueError("PHASE8_READY_REGISTRY_STATUS_INVALID")
+        if raw.get("canonical_ready") is not True or raw.get("immutable") is not True:
+            raise ValueError("PHASE8_READY_REGISTRY_IMMUTABILITY_INVALID")
+        if not raw.get("plan_hash") or not isinstance(raw.get("plan"), Mapping):
+            raise ValueError("PHASE8_READY_REGISTRY_PLAN_INVALID")
+        key = _key(oid, gid)
+        if key in result:
+            raise ValueError("PHASE8_READY_REGISTRY_IDENTITY_DUPLICATE")
+        result[key] = deepcopy(dict(raw))
+    return result
+
+
 def _invalidation_price(payload: Any) -> float | None:
     if not isinstance(payload, Mapping):
         return None
@@ -147,9 +185,8 @@ def _safe_market_context(row: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _safe_opportunity_provenance(row: Mapping[str, Any]) -> dict[str, Any]:
-    # Do not copy raw source payloads: they can contain post-discovery movement
-    # telemetry such as peak_move_pct. Only identity / first-seen facts belong
-    # in a point-in-time decision plan.
+    # Raw source payloads can contain post-discovery telemetry such as
+    # peak_move_pct. Only point-in-time source identity is carried.
     return {
         "opportunity_id": row.get("opportunity_id"),
         "first_seen_at": row.get("first_seen_at"),
@@ -165,18 +202,69 @@ def _contract_tuple(
     market_context_state: Mapping[str, Any],
     qualification_state: Mapping[str, Any],
     target_exit_state: Mapping[str, Any],
+    canonical_active: bool,
 ) -> dict[str, Any]:
     return {
         "universe_contract": "V4_EXACT_CRYPTO_MEMBERSHIP_GATE_CANONICAL_ACTIVE",
         "discovery_contract": "V4_NATIVE_DISCOVERY_PLUS_REGISTERED_SOURCE_PROVENANCE",
         "opportunity_contract": f"{opportunity_state.get('model')}@{opportunity_state.get('schema_version')}",
         "market_context_contract": f"{market_context_state.get('model')}@{market_context_state.get('schema_version')}",
-        "lane_strategy_contract": "RESEARCH_ANNOTATION_NOT_DECISION_DEPENDENCY_V1",
-        "profile_contract": "RESEARCH_ANNOTATION_NOT_DECISION_DEPENDENCY_V1",
-        "entry_contract": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.0.0",
-        "qualification_contract": f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}",
-        "target_exit_contract": f"{target_exit_state.get('model')}@{target_exit_state.get('schema_version')}",
-        "ready_plan_contract": f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING",
+        "lane_strategy_contract": "UNPROMOTED_EXPLICIT_NULL_V1",
+        "profile_contract": "UNPROMOTED_EXPLICIT_NULL_V1",
+        "entry_contract": "UNIFIED_BS_ADOPTED_PHASE5_ENTRY_V1",
+        "qualification_contract": "UNIFIED_BS_ADOPTED_PHASE6_CORE_QUALIFICATION_V1",
+        "target_exit_contract": "UNIFIED_BS_ADOPTED_PHASE7_CORE_TARGET_EXIT_V1",
+        "ready_plan_contract": (
+            f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_ACTIVE"
+            if canonical_active
+            else f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING"
+        ),
+        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.0.0",
+        "upstream_qualification_evidence": (
+            f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}"
+        ),
+        "upstream_target_exit_evidence": (
+            f"{target_exit_state.get('model')}@{target_exit_state.get('schema_version')}"
+        ),
+    }
+
+
+def _sector_authority() -> dict[str, Any]:
+    return {
+        "lane": {
+            "authority": "UNPROMOTED",
+            "value": None,
+            "research_fill_forbidden": True,
+        },
+        "strategy": {
+            "authority": "UNPROMOTED",
+            "value": None,
+            "research_fill_forbidden": True,
+        },
+        "profile": {
+            "authority": "UNPROMOTED",
+            "value": None,
+            "research_fill_forbidden": True,
+        },
+        "entry": {
+            "authority": "CANONICAL_ACTIVE",
+            "owner": NEW_READY_OWNER,
+            "adopted_from": "PHASE5_EXACT_GENERATION_EVIDENCE",
+        },
+        "qualification": {
+            "authority": "CANONICAL_ACTIVE",
+            "owner": NEW_READY_OWNER,
+            "adopted_from": "PHASE6_CORE_QUALIFICATION",
+        },
+        "target_exit": {
+            "authority": "CANONICAL_ACTIVE",
+            "owner": NEW_READY_OWNER,
+            "adopted_from": "PHASE7_CORE_TARGET_EXIT",
+        },
+        "ready_plan": {
+            "authority": "CANONICAL_ACTIVE",
+            "owner": NEW_READY_OWNER,
+        },
     }
 
 
@@ -209,6 +297,8 @@ def _validate_target_exit(
         return False, "ENTRY_INVALIDATION_GEOMETRY_MISSING"
     if abs(entry - q_entry) > 1e-12 or abs(invalid - q_invalid) > 1e-12:
         return False, "ENTRY_INVALIDATION_GEOMETRY_MISMATCH"
+    if not (0 < invalid < entry):
+        return False, "ENTRY_INVALIDATION_GEOMETRY_INVALID"
 
     targets = [x for x in target_plan.get("targets") or [] if isinstance(x, Mapping)]
     if not targets:
@@ -229,7 +319,109 @@ def _validate_target_exit(
     allocation_sum = _float(exit_plan.get("allocation_sum"))
     if allocation_sum is None or abs(allocation_sum - 1.0) > 1e-9:
         return False, "EXIT_ALLOCATION_SUM_INVALID"
+    if exit_plan.get("forbidden_auto_stop_widening") is not True:
+        return False, "STOP_WIDENING_GUARD_MISSING"
     return True, None
+
+
+def _pending_plan(
+    *,
+    base: Mapping[str, Any],
+    target_row: Mapping[str, Any],
+    qualification_row: Mapping[str, Any],
+    market_row: Mapping[str, Any],
+    opportunity_row: Mapping[str, Any],
+    contract_versions: Mapping[str, Any],
+    decision_at: str,
+) -> dict[str, Any]:
+    entry_reference = float(target_row["target_plan"]["entry_reference"])
+    structural_invalidation = float(target_row["target_plan"]["structural_invalidation"])
+    exit_plan = deepcopy(dict(target_row["exit_plan"]))
+
+    return {
+        "signal_id": base["signal_id"],
+        "plan_candidate_id": base["plan_candidate_id"],
+        "opportunity_id": base["opportunity_id"],
+        "generation_id": base["generation_id"],
+        "generation_seq": target_row.get("generation_seq"),
+        "symbol": target_row.get("symbol"),
+        "side": target_row.get("side"),
+        "lane": target_row.get("lane"),
+        "strategy": target_row.get("strategy_id"),
+        "profile": target_row.get("profile_id"),
+        "source_provenance": _safe_opportunity_provenance(opportunity_row),
+        "entry_plan": {
+            "entry_policy_id": qualification_row.get("entry_policy_id"),
+            "entry_reference": entry_reference,
+            "generation_risk_pct": qualification_row.get("generation_risk_pct"),
+            "anti_chase": deepcopy(qualification_row.get("anti_chase") or {}),
+        },
+        "invalidation": {
+            "generation": deepcopy(qualification_row.get("candidate_invalidation") or {}),
+            "structural_price": structural_invalidation,
+            "stop_widening": "FORBIDDEN",
+        },
+        "targets": deepcopy(list(target_row["target_plan"]["targets"])),
+        "exit_profile": exit_plan.get("exit_policy_id"),
+        "exit_plan": exit_plan,
+        "qualification": {
+            "qualification_id": qualification_row.get("qualification_id"),
+            "qualification_status": qualification_row.get("qualification_status"),
+            "reason_codes": list(qualification_row.get("reason_codes") or []),
+            "room_evidence": deepcopy(qualification_row.get("room_evidence") or {}),
+            "risk_policy": deepcopy(qualification_row.get("risk_policy") or {}),
+            "owner_conflict": deepcopy(qualification_row.get("owner_conflict") or {}),
+            "liquidity": deepcopy(qualification_row.get("liquidity") or {}),
+        },
+        "research_annotations": deepcopy(qualification_row.get("research_annotations") or {}),
+        "market_context": _safe_market_context(market_row),
+        "contract_versions": dict(contract_versions),
+        "decision_at": decision_at,
+        "immutable": False,
+        "canonical_ready": False,
+        "authority_mode": AUTHORITY_MODE_PENDING,
+    }
+
+
+def _promote_plan(
+    pending_plan: Mapping[str, Any],
+    *,
+    authority_state: Mapping[str, Any],
+    canonical_contract_versions: Mapping[str, Any],
+) -> dict[str, Any]:
+    authority = validate_authority_state(authority_state)
+    if authority is None:
+        raise ValueError("PHASE8_READY_AUTHORITY_INVALID")
+
+    plan = deepcopy(dict(pending_plan))
+
+    # Unpromoted sectors remain explicitly unavailable. Research annotations
+    # are retained separately and cannot be promoted by this cutover.
+    plan["lane"] = None
+    plan["strategy"] = None
+    plan["profile"] = None
+    plan["sector_authority"] = _sector_authority()
+    plan["contract_versions"] = dict(canonical_contract_versions)
+    plan["canonical_ready"] = True
+    plan["immutable"] = True
+    plan["authority_mode"] = AUTHORITY_MODE_ACTIVE
+    plan["ready_owner"] = NEW_READY_OWNER
+    plan["ready_cutover_at"] = authority["cutover_at"]
+    plan["retroactive_ready"] = False
+
+    invalidation = deepcopy(dict(plan.get("invalidation") or {}))
+    invalidation["canonical_invalidation"] = True
+    invalidation["authority"] = NEW_READY_OWNER
+    invalidation["stop_widening"] = "FORBIDDEN"
+    plan["invalidation"] = invalidation
+
+    qualification = deepcopy(dict(plan.get("qualification") or {}))
+    qualification["canonical_qualification"] = "QUALIFIED"
+    qualification["authority"] = NEW_READY_OWNER
+    qualification["research_dependency_used_for_decision"] = False
+    plan["qualification"] = qualification
+
+    return plan
 
 
 def _classify(
@@ -241,11 +433,16 @@ def _classify(
     now: datetime,
     pre_activation_complete_keys: set[str],
     prior_row: Mapping[str, Any] | None,
-    contract_versions: Mapping[str, Any],
+    prior_ready_row: Mapping[str, Any] | None,
+    pending_contract_versions: Mapping[str, Any],
+    active_contract_versions: Mapping[str, Any],
+    authority_state: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     oid = str(target_row.get("opportunity_id") or "")
     gid = str(target_row.get("generation_id") or "")
     identity_key = _key(oid, gid)
+    active_now = authority_active_for(authority_state, now)
+
     base: dict[str, Any] = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -262,10 +459,12 @@ def _classify(
         "strategy": target_row.get("strategy_id"),
         "profile": target_row.get("profile_id"),
         "evaluated_at": _iso(now),
-        "authority_mode": AUTHORITY_MODE,
-        "decision_authority": DECISION_AUTHORITY,
+        "authority_mode": AUTHORITY_MODE_ACTIVE if active_now else AUTHORITY_MODE_PENDING,
+        "decision_authority": (
+            DECISION_AUTHORITY_ACTIVE if active_now else DECISION_AUTHORITY_PENDING
+        ),
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": not active_now,
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
@@ -283,11 +482,23 @@ def _classify(
         "live_order_change": False,
         "canonical_ready": False,
         "immutable": False,
-        "contract_versions": dict(contract_versions),
+        "contract_versions": (
+            dict(active_contract_versions) if active_now else dict(pending_contract_versions)
+        ),
         "decision_at": None,
+        "ready_at": None,
+        "candidate_plan_hash": None,
         "plan_hash": None,
         "plan": None,
     }
+
+    # An already-emitted canonical READY is immutable even when upstream
+    # evidence later waits, disappears or the opportunity advances.
+    if isinstance(prior_ready_row, Mapping):
+        frozen = deepcopy(dict(prior_ready_row))
+        frozen["evaluated_at"] = _iso(now)
+        frozen["last_observed_at"] = _iso(now)
+        return frozen
 
     if str(target_row.get("target_exit_status") or "") != "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE":
         return _wait(base, "WAIT_TARGET_EXIT_PLAN", "PHASE7_NOT_COMPLETE")
@@ -299,9 +510,8 @@ def _classify(
             "PRE_PHASE8_COMPLETE_PLAN_NO_RETROACTIVE_CANONICALIZATION",
         )
 
-    # Preserve the first complete post-activation candidate exactly while the
-    # same generation remains Phase-7 complete. This models immutable READY
-    # semantics without granting READY authority.
+    # A candidate assembled before the authority cutover can never be
+    # retroactively promoted. It stays frozen as CANONICAL_PLAN_CANDIDATE.
     if (
         isinstance(prior_row, Mapping)
         and prior_row.get("plan_status") == "CANONICAL_PLAN_CANDIDATE"
@@ -352,63 +562,67 @@ def _classify(
     if not valid:
         return _wait(base, "WAIT_PLAN_INTEGRITY", str(error))
 
-    entry_reference = float(target_row["target_plan"]["entry_reference"])
-    structural_invalidation = float(target_row["target_plan"]["structural_invalidation"])
-    targets = deepcopy(list(target_row["target_plan"]["targets"]))
-    exit_plan = deepcopy(dict(target_row["exit_plan"]))
-
     decision_at = _iso(now)
-    plan = {
-        "signal_id": base["signal_id"],
-        "plan_candidate_id": base["plan_candidate_id"],
-        "opportunity_id": oid,
-        "generation_id": gid,
-        "generation_seq": target_row.get("generation_seq"),
-        "symbol": target_row.get("symbol"),
-        "side": target_row.get("side"),
-        "lane": target_row.get("lane"),
-        "strategy": target_row.get("strategy_id"),
-        "profile": target_row.get("profile_id"),
-        "source_provenance": _safe_opportunity_provenance(opportunity_row),
-        "entry_plan": {
-            "entry_policy_id": qualification_row.get("entry_policy_id"),
-            "entry_reference": entry_reference,
-            "generation_risk_pct": qualification_row.get("generation_risk_pct"),
-            "anti_chase": deepcopy(qualification_row.get("anti_chase") or {}),
-        },
-        "invalidation": {
-            "generation": deepcopy(qualification_row.get("candidate_invalidation") or {}),
-            "structural_price": structural_invalidation,
-            "stop_widening": "FORBIDDEN",
-        },
-        "targets": targets,
-        "exit_profile": exit_plan.get("exit_policy_id"),
-        "exit_plan": exit_plan,
-        "qualification": {
-            "qualification_id": qualification_row.get("qualification_id"),
-            "qualification_status": qualification_row.get("qualification_status"),
-            "reason_codes": list(qualification_row.get("reason_codes") or []),
-            "room_evidence": deepcopy(qualification_row.get("room_evidence") or {}),
-            "risk_policy": deepcopy(qualification_row.get("risk_policy") or {}),
-            "owner_conflict": deepcopy(qualification_row.get("owner_conflict") or {}),
-            "liquidity": deepcopy(qualification_row.get("liquidity") or {}),
-        },
-        "market_context": _safe_market_context(market_row),
-        "contract_versions": dict(contract_versions),
-        "decision_at": decision_at,
-        "immutable": False,
-        "canonical_ready": False,
-        "authority_mode": AUTHORITY_MODE,
-    }
-    plan_hash = _hash(plan)
+    pending_plan = _pending_plan(
+        base=base,
+        target_row=target_row,
+        qualification_row=qualification_row,
+        market_row=market_row,
+        opportunity_row=opportunity_row,
+        contract_versions=pending_contract_versions,
+        decision_at=decision_at,
+    )
+    candidate_hash = _hash(pending_plan)
+
+    # Only a plan first assembled at/after the shared cutover can become READY.
+    if authority_active_for(authority_state, decision_at):
+        canonical_plan = _promote_plan(
+            pending_plan,
+            authority_state=validate_authority_state(authority_state) or {},
+            canonical_contract_versions=active_contract_versions,
+        )
+        canonical_hash = _hash(canonical_plan)
+        base.update({
+            "lane": None,
+            "strategy": None,
+            "profile": None,
+            "plan_status": "CANONICAL_READY",
+            "plan_complete": True,
+            "canonical_ready": True,
+            "immutable": True,
+            "authority_mode": AUTHORITY_MODE_ACTIVE,
+            "decision_authority": DECISION_AUTHORITY_ACTIVE,
+            "shadow_only": False,
+            "ready_mutation": True,
+            "decision_at": decision_at,
+            "ready_at": decision_at,
+            "last_observed_at": decision_at,
+            "candidate_plan_hash": candidate_hash,
+            "plan_hash": canonical_hash,
+            "plan": canonical_plan,
+            "contract_versions": dict(active_contract_versions),
+            "reason_codes": [
+                "PHASE7_TARGET_EXIT_COMPLETE",
+                "EXACT_PHASE6_QUALIFICATION_JOIN",
+                "EXACT_PHASE2_MARKET_CONTEXT_JOIN",
+                "EXACT_PHASE1_OPPORTUNITY_PROVENANCE_JOIN",
+                "PHASE8D_READY_AUTHORITY_ACTIVE",
+                "POST_CUTOVER_FIRST_ASSEMBLY",
+                "CANONICAL_READY_IMMUTABLE",
+                "RESEARCH_SECTORS_EXPLICIT_NULL",
+                "PAPER_TELEGRAM_BE_NOT_CONNECTED",
+            ],
+        })
+        return base
 
     base.update({
         "plan_status": "CANONICAL_PLAN_CANDIDATE",
         "plan_complete": True,
         "decision_at": decision_at,
         "last_observed_at": decision_at,
-        "plan_hash": plan_hash,
-        "plan": plan,
+        "candidate_plan_hash": candidate_hash,
+        "plan_hash": candidate_hash,
+        "plan": pending_plan,
         "reason_codes": [
             "PHASE7_TARGET_EXIT_COMPLETE",
             "EXACT_PHASE6_QUALIFICATION_JOIN",
@@ -428,6 +642,7 @@ def build_canonical_plan_registry(
     market_context_state: Mapping[str, Any],
     opportunity_state: Mapping[str, Any],
     prior_state: Mapping[str, Any] | None = None,
+    authority_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     activation_watermark: Any = None,
     upstream_max_age_minutes: float = 15.0,
@@ -450,6 +665,12 @@ def build_canonical_plan_registry(
         raise ValueError("PHASE8_UPSTREAM_FROM_FUTURE")
     if age > float(upstream_max_age_minutes) * 60.0:
         raise ValueError("PHASE8_UPSTREAM_STALE")
+
+    authority = validate_authority_state(authority_state)
+    if authority_state is not None and authority is None:
+        raise ValueError("PHASE8_READY_AUTHORITY_STATE_INVALID")
+    authority_snapshot = authority_status(authority, at=now)
+    canonical_active = authority_snapshot["status"] == "UNIFIED_OWNER_ACTIVE"
 
     inherited = _parse_dt((prior_state or {}).get("activation_watermark"))
     activation = _parse_dt(activation_watermark) or inherited or now
@@ -501,28 +722,50 @@ def build_canonical_plan_registry(
         for row in _rows(prior_state or {}, "contexts")
         if row.get("opportunity_id")
     }
+    ready_registry = _ready_registry_index(prior_state)
 
-    contracts = _contract_tuple(
+    pending_contracts = _contract_tuple(
         opportunity_state=opportunity_state,
         market_context_state=market_context_state,
         qualification_state=qualification_state,
         target_exit_state=target_exit_state,
+        canonical_active=False,
+    )
+    active_contracts = _contract_tuple(
+        opportunity_state=opportunity_state,
+        market_context_state=market_context_state,
+        qualification_state=qualification_state,
+        target_exit_state=target_exit_state,
+        canonical_active=True,
     )
 
     contexts: list[dict[str, Any]] = []
     for row in target_rows:
         oid = str(row.get("opportunity_id") or "")
         gid = str(row.get("generation_id") or "")
-        contexts.append(_classify(
+        key = _key(oid, gid)
+        context = _classify(
             row,
             qualification_row=qualification_index.get((oid, gid)),
             market_row=market_index.get((oid,)),
             opportunity_row=opportunity_index.get((oid,)),
             now=now,
             pre_activation_complete_keys=inherited_pre_activation,
-            prior_row=prior_index.get(_key(oid, gid)),
-            contract_versions=contracts,
-        ))
+            prior_row=prior_index.get(key),
+            prior_ready_row=ready_registry.get(key),
+            pending_contract_versions=pending_contracts,
+            active_contract_versions=active_contracts,
+            authority_state=authority,
+        )
+        contexts.append(context)
+
+        if context.get("plan_status") == "CANONICAL_READY":
+            existing = ready_registry.get(key)
+            if existing is not None:
+                if str(existing.get("plan_hash") or "") != str(context.get("plan_hash") or ""):
+                    raise ValueError("PHASE8_CANONICAL_READY_HASH_DRIFT")
+            else:
+                ready_registry[key] = deepcopy(context)
 
     contexts.sort(
         key=lambda row: (
@@ -530,6 +773,13 @@ def build_canonical_plan_registry(
             str(row.get("opportunity_id") or ""),
             str(row.get("generation_id") or ""),
         )
+    )
+    registry_rows = sorted(
+        ready_registry.values(),
+        key=lambda row: (
+            str(row.get("decision_at") or ""),
+            str(row.get("signal_id") or ""),
+        ),
     )
     statuses = Counter(str(row.get("plan_status") or "UNKNOWN") for row in contexts)
 
@@ -539,9 +789,11 @@ def build_canonical_plan_registry(
         "evaluated_at": _iso(now),
         "activation_watermark": _iso(activation),
         "pre_activation_complete_keys": sorted(inherited_pre_activation),
-        "authority_mode": AUTHORITY_MODE,
-        "active_ready_owner": "LEGACY_V4_CANONICAL_READY_UNCHANGED",
-        "promotion_state": "CANONICAL_PENDING",
+        "authority_mode": AUTHORITY_MODE_ACTIVE if canonical_active else AUTHORITY_MODE_PENDING,
+        "ready_authority": authority_snapshot,
+        "active_ready_owner": authority_snapshot["active_ready_owner"],
+        "superseded_ready_owner": authority_snapshot.get("superseded_ready_owner"),
+        "promotion_state": "CANONICAL_ACTIVE" if canonical_active else "CANONICAL_PENDING",
         "upstream": {
             "target_exit_model": target_exit_state.get("model"),
             "target_exit_schema_version": target_exit_state.get("schema_version"),
@@ -557,29 +809,39 @@ def build_canonical_plan_registry(
                 row.get("plan_status") == "CANONICAL_PLAN_CANDIDATE"
                 for row in contexts
             ),
+            "canonical_ready_current": sum(
+                row.get("plan_status") == "CANONICAL_READY"
+                for row in contexts
+            ),
+            "canonical_ready_registry": len(registry_rows),
             "plan_statuses": dict(sorted(statuses.items())),
         },
-        "contract_versions": contracts,
+        "contract_versions": active_contracts if canonical_active else pending_contracts,
         "opportunity_identity_preserved": True,
         "generation_identity_preserved": True,
         "symbol_only_join": False,
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
+        "retroactive_ready": False,
+        "duplicate_ready_owner": False,
         "opportunity_mutation": OPPORTUNITY_MUTATION,
         "market_context_mutation": MARKET_CONTEXT_MUTATION,
         "strategy_mutation": STRATEGY_MUTATION,
         "entry_mutation": ENTRY_MUTATION,
         "invalidation_mutation": INVALIDATION_MUTATION,
         "target_mutation": TARGET_MUTATION,
-        "ready_mutation": READY_MUTATION,
+        "ready_mutation": canonical_active,
         "paper_mutation": PAPER_MUTATION,
         "telegram_mutation": TELEGRAM_MUTATION,
         "be_mutation": BE_MUTATION,
         "live_order_change": LIVE_ORDER_CHANGE,
-        "decision_authority": DECISION_AUTHORITY,
+        "decision_authority": (
+            DECISION_AUTHORITY_ACTIVE if canonical_active else DECISION_AUTHORITY_PENDING
+        ),
         "execution_effect": EXECUTION_EFFECT,
-        "shadow_only": True,
+        "shadow_only": not canonical_active,
+        "ready_registry": registry_rows,
         "contexts": contexts,
     }
 
@@ -602,16 +864,33 @@ def classify_canonical_plan_changes(
         for row in _rows(prior_state or {}, "contexts")
         if row.get("opportunity_id")
     }
+    # Immutable READY registry participates in deduplication even if the exact
+    # generation is no longer present in current upstream contexts.
+    for row in _rows(prior_state or {}, "ready_registry"):
+        key = _key(row.get("opportunity_id"), row.get("generation_id"))
+        prior.setdefault(key, row)
+
     events: list[dict[str, Any]] = []
     for row in _rows(current_state, "contexts"):
-        identity_key = _key(row.get("opportunity_id"), row.get("generation_id"))
-        before = prior.get(identity_key)
-        if before is None:
+        key = _key(row.get("opportunity_id"), row.get("generation_id"))
+        before = prior.get(key)
+
+        if row.get("plan_status") == "CANONICAL_READY":
+            if (
+                isinstance(before, Mapping)
+                and before.get("plan_status") == "CANONICAL_READY"
+                and str(before.get("plan_hash") or "") == str(row.get("plan_hash") or "")
+            ):
+                continue
+            event_type = "CANONICAL_READY_EMITTED"
+        elif before is None:
             event_type = "CANONICAL_PLAN_PENDING_INITIALIZED"
         elif _signature(before) != _signature(row):
             event_type = "CANONICAL_PLAN_PENDING_STATE_CHANGED"
         else:
             continue
+
+        is_ready = event_type == "CANONICAL_READY_EMITTED"
         events.append({
             "event_type": event_type,
             "observed_at": current_state.get("evaluated_at"),
@@ -622,9 +901,12 @@ def classify_canonical_plan_changes(
             "symbol": row.get("symbol"),
             "plan_status": row.get("plan_status"),
             "plan_hash": row.get("plan_hash"),
-            "authority_mode": AUTHORITY_MODE,
+            "authority_mode": row.get("authority_mode"),
+            "ready_owner": (
+                NEW_READY_OWNER if is_ready else current_state.get("active_ready_owner")
+            ),
             "execution_effect": "NONE",
-            "ready_mutation": False,
+            "ready_mutation": is_ready,
             "paper_mutation": False,
             "telegram_mutation": False,
             "be_mutation": False,
@@ -633,10 +915,53 @@ def classify_canonical_plan_changes(
     return events
 
 
+def build_ready_feed(state: Mapping[str, Any]) -> dict[str, Any]:
+    signals = []
+    for row in _rows(state, "ready_registry"):
+        if row.get("plan_status") != "CANONICAL_READY":
+            continue
+        if row.get("canonical_ready") is not True or row.get("immutable") is not True:
+            raise ValueError("PHASE8_READY_FEED_NONCANONICAL_ROW")
+        plan = row.get("plan")
+        if not isinstance(plan, Mapping):
+            raise ValueError("PHASE8_READY_FEED_PLAN_MISSING")
+        signals.append({
+            "signal_id": row.get("signal_id"),
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "symbol": row.get("symbol"),
+            "side": row.get("side"),
+            "decision_at": row.get("decision_at"),
+            "ready_at": row.get("ready_at"),
+            "plan_hash": row.get("plan_hash"),
+            "canonical_ready": True,
+            "immutable": True,
+            "ready_owner": NEW_READY_OWNER,
+            "plan": deepcopy(dict(plan)),
+        })
+    return {
+        "model": "SPOT_V4_CANONICAL_READY_FEED_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": state.get("evaluated_at"),
+        "ready_owner": state.get("active_ready_owner"),
+        "authority_mode": state.get("authority_mode"),
+        "cutover_at": (state.get("ready_authority") or {}).get("cutover_at"),
+        "paper_consumer_connected": False,
+        "telegram_consumer_connected": False,
+        "be_consumer_connected": False,
+        "live_order_change": False,
+        "signal_count": len(signals),
+        "signals": signals,
+    }
+
+
 __all__ = [
     "AUTHORITY_MODE",
+    "AUTHORITY_MODE_ACTIVE",
+    "AUTHORITY_MODE_PENDING",
     "MODEL",
     "SCHEMA_VERSION",
     "build_canonical_plan_registry",
+    "build_ready_feed",
     "classify_canonical_plan_changes",
 ]

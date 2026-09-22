@@ -1,6 +1,6 @@
 # Entry Contract
 
-OWNER: `current V4 RC1 paper entry/plan path`
+PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper entry/plan path`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting exact Phase-5 entry evidence
 
 INPUT:
 - opportunity/generation identity
@@ -197,3 +197,19 @@ requirement is created and no V1.1 historical backfill is permitted.
 `SPOT_V4_EARLY_SETUP_PROFILE_OUTCOME_SETTLEMENT_V1` is a downstream research-only outcome plane. It may read immutable `ESP-*` registrations and market evidence after the candidate entry, but it may not mutate the registration, feed outcome state into the early-entry selector, or affect canonical Entry / Qualification / READY.
 
 First-touch settlement is 5M closed-candle resolution with same-candle TP1+SL kept ambiguous. The 24h horizon is forensic evidence only.
+
+## Phase 8D Unified BS entry adoption — 2026-09-22
+
+At Unified BS READY emission, the final compiler adopts the exact-generation
+Phase-5 entry evidence only after the Phase-6/7 integrity chain has completed.
+
+The adopted canonical fields are the frozen entry reference/policy and
+structural generation invalidation used by the complete plan.
+
+Research lane/strategy/profile values are not prerequisites for this adoption.
+
+```text
+stop widening = FORBIDDEN
+future/outcome read = FORBIDDEN
+symbol-only join = FORBIDDEN
+```

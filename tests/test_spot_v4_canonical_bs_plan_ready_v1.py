@@ -8,7 +8,12 @@ from screener_v33.spot_v4.canonical_bs_plan_ready_v1 import (
     AUTHORITY_MODE,
     MODEL,
     build_canonical_plan_registry,
+    build_ready_feed,
     classify_canonical_plan_changes,
+)
+from screener_v33.spot_v4.ready_authority_cutover_v1 import (
+    NEW_READY_OWNER,
+    make_authority_state,
 )
 
 NOW = "2026-09-22T11:00:00Z"
@@ -61,7 +66,7 @@ def _market_state():
 def _qualification_state():
     return {
         "model": "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "evaluated_at": "2026-09-22T10:59:50Z",
         "contexts": [{
             "qualification_id": "FQ-1",
@@ -95,7 +100,7 @@ def _qualification_state():
 def _target_state(status="TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"):
     return {
         "model": "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "evaluated_at": "2026-09-22T10:59:55Z",
         "contexts": [{
             "target_exit_plan_id": "TE-1",
@@ -134,6 +139,7 @@ def _target_state(status="TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"):
                 "allocation_sum": 1.0,
                 "runner_allowed": False,
                 "trailing_allowed": False,
+                "forbidden_auto_stop_widening": True,
                 "stop_management_policy_id": "STRUCTURAL_INVALIDATION_UNCHANGED_UNTIL_EXIT_V1",
             },
         }],
@@ -148,13 +154,31 @@ def _prior_empty():
     }
 
 
-def _build(*, target=None, qualification=None, market=None, opportunity=None, prior="default", now=NOW):
+def _authority(cutover_at="2026-09-22T10:59:59Z"):
+    return make_authority_state(
+        cutover_at=cutover_at,
+        activated_at="2026-09-22T11:00:00Z",
+        deployed_source_sha="a" * 40,
+    )
+
+
+def _build(
+    *,
+    target=None,
+    qualification=None,
+    market=None,
+    opportunity=None,
+    prior="default",
+    authority=None,
+    now=NOW,
+):
     return build_canonical_plan_registry(
         target_exit_state=target or _target_state(),
         qualification_state=qualification or _qualification_state(),
         market_context_state=market or _market_state(),
         opportunity_state=opportunity or _opportunity_state(),
         prior_state=_prior_empty() if prior == "default" else prior,
+        authority_state=authority,
         evaluated_at=now,
     )
 
@@ -324,3 +348,133 @@ def test_incomplete_phase6_wait_row_without_generation_does_not_abort_registry()
     })
     state = _build(qualification=qualification)
     assert state["contexts"][0]["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
+
+
+def test_phase8d_post_cutover_first_assembly_emits_immutable_canonical_ready():
+    state = _build(authority=_authority())
+    row = state["contexts"][0]
+    assert state["authority_mode"] == "CANONICAL_ACTIVE"
+    assert state["active_ready_owner"] == NEW_READY_OWNER
+    assert state["counts"]["canonical_ready_registry"] == 1
+    assert row["plan_status"] == "CANONICAL_READY"
+    assert row["canonical_ready"] is True
+    assert row["immutable"] is True
+    assert row["ready_mutation"] is True
+    assert row["decision_authority"] == NEW_READY_OWNER
+    assert row["lane"] is None
+    assert row["strategy"] is None
+    assert row["profile"] is None
+    assert row["plan"]["lane"] is None
+    assert row["plan"]["strategy"] is None
+    assert row["plan"]["profile"] is None
+    assert row["plan"]["sector_authority"]["lane"]["authority"] == "UNPROMOTED"
+    assert row["plan"]["invalidation"]["canonical_invalidation"] is True
+    assert row["plan"]["qualification"]["canonical_qualification"] == "QUALIFIED"
+    assert row["candidate_plan_hash"] != row["plan_hash"]
+
+
+def test_phase8d_existing_pre_cutover_candidate_never_promotes_retroactively():
+    first = _build(now="2026-09-22T11:00:00Z")
+    target = deepcopy(_target_state())
+    target["evaluated_at"] = "2026-09-22T11:04:55Z"
+    second = _build(
+        target=target,
+        prior=first,
+        authority=_authority("2026-09-22T11:02:00Z"),
+        now="2026-09-22T11:05:00Z",
+    )
+    row = second["contexts"][0]
+    assert row["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
+    assert row["canonical_ready"] is False
+    assert row["decision_at"] == first["contexts"][0]["decision_at"]
+    assert second["counts"]["canonical_ready_registry"] == 0
+
+
+def test_phase8d_ready_is_immutable_when_upstream_later_waits():
+    first = _build(authority=_authority(), now="2026-09-22T11:00:00Z")
+    target = deepcopy(_target_state("WAIT_FINAL_QUALIFICATION"))
+    target["evaluated_at"] = "2026-09-22T11:04:55Z"
+    second = _build(
+        target=target,
+        prior=first,
+        authority=_authority(),
+        now="2026-09-22T11:05:00Z",
+    )
+    before = first["contexts"][0]
+    after = second["contexts"][0]
+    assert after["plan_status"] == "CANONICAL_READY"
+    assert after["plan_hash"] == before["plan_hash"]
+    assert after["decision_at"] == before["decision_at"]
+    assert after["plan"] == before["plan"]
+    assert classify_canonical_plan_changes(first, second) == []
+
+
+def test_phase8d_ready_registry_survives_generation_disappearance():
+    first = _build(authority=_authority(), now="2026-09-22T11:00:00Z")
+    target = deepcopy(_target_state())
+    target["evaluated_at"] = "2026-09-22T11:04:55Z"
+    target["contexts"] = []
+    second = _build(
+        target=target,
+        prior=first,
+        authority=_authority(),
+        now="2026-09-22T11:05:00Z",
+    )
+    assert second["contexts"] == []
+    assert second["counts"]["canonical_ready_registry"] == 1
+    assert second["ready_registry"][0]["plan_hash"] == first["ready_registry"][0]["plan_hash"]
+    feed = build_ready_feed(second)
+    assert feed["signal_count"] == 1
+    assert feed["paper_consumer_connected"] is False
+    assert feed["telegram_consumer_connected"] is False
+    assert feed["be_consumer_connected"] is False
+
+
+def test_phase8d_ready_event_is_emitted_once():
+    first = _build(authority=_authority(), now="2026-09-22T11:00:00Z")
+    events = classify_canonical_plan_changes(_prior_empty(), first)
+    assert len(events) == 1
+    assert events[0]["event_type"] == "CANONICAL_READY_EMITTED"
+    assert events[0]["ready_mutation"] is True
+    assert events[0]["execution_effect"] == "NONE"
+
+    target = deepcopy(_target_state())
+    target["evaluated_at"] = "2026-09-22T11:04:55Z"
+    second = _build(
+        target=target,
+        prior=first,
+        authority=_authority(),
+        now="2026-09-22T11:05:00Z",
+    )
+    assert classify_canonical_plan_changes(first, second) == []
+
+
+def test_phase8d_invalid_authority_state_fails_closed():
+    with pytest.raises(ValueError, match="PHASE8_READY_AUTHORITY_STATE_INVALID"):
+        _build(authority={"model": "WRONG"})
+
+
+def test_phase8d_new_generation_after_cutover_can_promote_while_old_candidate_stays_pending():
+    first = _build(now="2026-09-22T11:00:00Z")
+
+    qualification = _qualification_state()
+    qualification["evaluated_at"] = "2026-09-22T11:04:50Z"
+    qualification["contexts"][0]["qualification_id"] = "FQ-2"
+    qualification["contexts"][0]["generation_id"] = "UG-2"
+
+    target = _target_state()
+    target["evaluated_at"] = "2026-09-22T11:04:55Z"
+    target["contexts"][0]["qualification_id"] = "FQ-2"
+    target["contexts"][0]["generation_id"] = "UG-2"
+
+    second = _build(
+        qualification=qualification,
+        target=target,
+        prior=first,
+        authority=_authority("2026-09-22T11:02:00Z"),
+        now="2026-09-22T11:05:00Z",
+    )
+    row = second["contexts"][0]
+    assert row["generation_id"] == "UG-2"
+    assert row["plan_status"] == "CANONICAL_READY"
+    assert second["counts"]["canonical_ready_registry"] == 1

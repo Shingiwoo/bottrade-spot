@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.4.0**
+Version: **2.0.0**
 
 ## Identity
 
@@ -59,9 +59,10 @@ Incomplete/stale provenance fails closed or waits according to the owning sector
   "generation_id": "...",
   "symbol": "...",
   "side": "BUY",
-  "lane": "...",
-  "strategy": "...",
-  "profile": "...",
+  "lane": null,
+  "strategy": null,
+  "profile": null,
+  "sector_authority": {},
   "entry_plan": {},
   "invalidation": {},
   "targets": [],
@@ -70,11 +71,60 @@ Incomplete/stale provenance fails closed or waits according to the owning sector
   "market_context": {},
   "contract_versions": {},
   "decision_at": "...",
+  "canonical_ready": true,
   "immutable": true
 }
 ```
 
+`lane`, `strategy`, and `profile` remain required keys, but they may be
+explicit `null` when the corresponding sector has no promoted canonical
+authority for the Unified BS contract. In that state:
+
+```text
+sector_authority.<sector>.authority = UNPROMOTED
+research_fill_forbidden = true
+```
+
+A research/challenger value may not be copied into a canonical field merely to
+make the field non-null. It may remain only under an explicitly non-authoritative
+research annotation namespace.
+
 BE may append execution facts; it may not rewrite these BS decision fields.
+
+## READY authority cutover contract — 2026-09-22
+
+Canonical READY authority is selected by the shared
+`SPOT_V4_READY_AUTHORITY_CUTOVER_V1` state.
+
+```text
+authority state missing / invalid / before cutover
+→ V4_RC1_PAPER_READY_OWNER remains READY owner
+
+valid authority state AND decision_at >= cutover_at
+→ SPOT_V4_CANONICAL_BS_PLAN_READY_V1 becomes READY owner
+```
+
+The cutover is generation/time scoped and non-retroactive.
+
+```text
+retroactive_ready = false
+duplicate_ready_owner_allowed = false
+```
+
+Pre-cutover READY artifacts remain historical immutable records. Pre-cutover
+Unified BS candidates are not retroactively promoted. A canonical READY emitted
+after cutover is append-only in the canonical READY registry.
+
+The Phase-8D READY feed is an isolated BS artifact at first activation:
+
+```text
+paper_consumer_connected = false
+telegram_consumer_connected = false
+be_consumer_connected = false
+live_order_change = false
+```
+
+Those consumers require separately reviewed cutovers.
 
 ## Read-only analysis/export contracts
 
