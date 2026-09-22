@@ -256,3 +256,9 @@ def test_phase6_runner_serializes_state_writers(tmp_path):
         with lock_path.open("a+", encoding="utf-8") as second:
             with pytest.raises(BlockingIOError):
                 fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def test_phase6_runner_default_state_root_isolated_from_legacy():
+    runner = _load_runner_module()
+    assert runner.DEFAULT_STATE_ROOT.name == "spot_v4_unified_final_qualification_v1"
+    assert runner.DEFAULT_STATE_ROOT.name != "spot_v4_final_qualification_v1"

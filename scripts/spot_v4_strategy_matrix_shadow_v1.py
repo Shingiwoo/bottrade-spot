@@ -453,7 +453,7 @@ def _run_final_qualification_sidecar(
     """Run Phase-6 final qualification research after same-cycle Phase-5 success."""
     if upstream_status != "PASS":
         return {"status": "SKIP_UPSTREAM_NOT_PASS", "execution_effect": "NONE", "upstream_status": upstream_status}
-    script = app_root / "app" / "scripts" / "spot_v4_final_qualification_v1.py"
+    script = app_root / "app" / "scripts" / "spot_v4_unified_final_qualification_v1.py"
     state_root = app_root / "research" / "spot_v4_final_qualification_v1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
