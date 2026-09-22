@@ -435,6 +435,9 @@ def _evidence_for_row(
         "context_compatibility_reasons": [],
         "feature_status": None,
         "facts_snapshot": None,
+        "identity_frozen": False,
+        "identity_frozen_at": None,
+        "identity_source_market_context_id": None,
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
@@ -530,6 +533,9 @@ def _evidence_for_row(
 
     base["causal_identity_verified"] = True
     base["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
+    base["identity_frozen"] = True
+    base["identity_frozen_at"] = base.get("evidence_as_of")
+    base["identity_source_market_context_id"] = base.get("market_context_id")
     base["reason_codes"] = [
         "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
         "EXACT_MARKET_CONTEXT_ID",
@@ -541,11 +547,73 @@ def _evidence_for_row(
     return base
 
 
+def _freeze_verified_identity(
+    fresh: dict[str, Any],
+    prior: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Preserve lane/strategy/profile identity for the same generation.
+
+    Current room and market-context compatibility are intentionally refreshed.
+    Strategy/profile identity and its supporting facts are immutable once the
+    exact generation first reaches verified evidence.
+    """
+    if not isinstance(prior, Mapping) or prior.get("causal_identity_verified") is not True:
+        return fresh
+
+    same_binding = all(
+        str(fresh.get(field) or "") == str(prior.get(field) or "")
+        for field in ("opportunity_id", "generation_id", "entry_policy_id", "symbol", "side")
+    )
+    if not same_binding:
+        fresh["evidence_status"] = "WAIT_INTEGRITY"
+        fresh["causal_identity_verified"] = False
+        fresh["identity_frozen"] = False
+        fresh["reason_codes"] = ["FROZEN_IDENTITY_BINDING_MISMATCH"]
+        return fresh
+
+    feature = fresh.get("feature_status")
+    if not isinstance(feature, Mapping) or feature.get("status") != "PASS":
+        return fresh
+
+    for field in (
+        "lane",
+        "strategy_id",
+        "profile_id",
+        "primary_cell",
+        "profile_confidence",
+        "matched_cells",
+        "reviewable_matches",
+        "risk_max_pct",
+        "risk_policy",
+        "facts_snapshot",
+    ):
+        fresh[field] = prior.get(field)
+
+    fresh["causal_identity_verified"] = True
+    fresh["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
+    fresh["identity_frozen"] = True
+    fresh["identity_frozen_at"] = prior.get("identity_frozen_at") or prior.get("evidence_as_of")
+    fresh["identity_source_market_context_id"] = (
+        prior.get("identity_source_market_context_id")
+        or prior.get("market_context_id")
+    )
+    fresh["reason_codes"] = list(prior.get("reason_codes") or [
+        "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+        "EXACT_MARKET_CONTEXT_ID",
+        "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+        "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+        "POINT_IN_TIME_PROFILE_RECOMPUTE",
+        "OUTCOME_FEEDBACK_FORBIDDEN",
+    ])
+    return fresh
+
+
 def build_qualification_evidence_registry(
     *,
     entry_policy_state: Mapping[str, Any],
     market_context_state: Mapping[str, Any],
     client: Any,
+    prior_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     upstream_max_age_minutes: float = 15.0,
 ) -> dict[str, Any]:
@@ -582,6 +650,13 @@ def build_qualification_evidence_registry(
         if isinstance(row, Mapping)
         and str(row.get("entry_policy_status") or "") == "ENTRYABLE_RESEARCH_CANDIDATE"
     ]
+    prior_index = {
+        (str(row.get("opportunity_id") or ""), str(row.get("generation_id") or "")): row
+        for row in ((prior_state or {}).get("contexts") or [])
+        if isinstance(row, Mapping)
+        and row.get("opportunity_id")
+        and row.get("generation_id")
+    }
     exact_keys: set[tuple[str, str]] = set()
     contexts: list[dict[str, Any]] = []
     for row in entryable:
@@ -593,11 +668,15 @@ def build_qualification_evidence_registry(
         if key in exact_keys:
             raise ValueError("PHASE6_EVIDENCE_ENTRYABLE_EXACT_IDENTITY_DUPLICATE")
         exact_keys.add(key)
+        fresh = _evidence_for_row(
+            row,
+            market=market_index.get(oid),
+            client=client,
+        )
         contexts.append(
-            _evidence_for_row(
-                row,
-                market=market_index.get(oid),
-                client=client,
+            _freeze_verified_identity(
+                fresh,
+                prior_index.get(key),
             )
         )
 
@@ -627,6 +706,7 @@ def build_qualification_evidence_registry(
             "evidence_statuses": dict(sorted(statuses.items())),
         },
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
+        "identity_freeze_contract": "FIRST_VERIFIED_LANE_STRATEGY_PROFILE_PER_GENERATION_IMMUTABLE",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
         "strategy_policy": "STRATEGY_MATRIX_REVIEWABLE_OWNER_RESEARCH_V1",
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
