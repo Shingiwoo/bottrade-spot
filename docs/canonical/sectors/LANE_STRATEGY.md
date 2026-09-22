@@ -1,6 +1,6 @@
 # Lane + Strategy Contract
 
-OWNER: `current V4 RC1 paper strategy/routing path`
+PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper strategy/routing path`\nUNIFIED BS V1 CANONICAL VALUE: **UNPROMOTED / explicit null until separate promotion**
 
 INPUT: opportunity + market context + causal structural evidence.
 
