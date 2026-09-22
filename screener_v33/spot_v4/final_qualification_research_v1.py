@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -89,10 +89,16 @@ def _wait(base: dict[str, Any], status: str, reason: str) -> dict[str, Any]:
 
 
 def _evidence_index(state: Mapping[str, Any] | None) -> dict[tuple[str, str], dict[str, Any]]:
+    """Index research annotations only.
+
+    Research-sector input is optional and can never block canonical/core
+    qualification. A wrong research model is therefore ignored rather than
+    promoted into a pipeline-wide failure.
+    """
     if not isinstance(state, Mapping):
         return {}
     if state.get("model") not in (None, EVIDENCE_MODEL):
-        raise ValueError("PHASE6_EVIDENCE_MODEL_MISMATCH")
+        return {}
     out: dict[tuple[str, str], dict[str, Any]] = {}
     for row in state.get("contexts") or []:
         if not isinstance(row, Mapping):
@@ -137,36 +143,79 @@ def _liquidity_snapshot(raw: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _room_snapshot(
-    phase5: Mapping[str, Any],
     market: Mapping[str, Any],
-    evidence: Mapping[str, Any],
 ) -> dict[str, Any]:
-    explicit = _float(evidence.get("room_pct"))
-    source = "IDENTITY_EVIDENCE" if explicit is not None else None
+    """Core room gate from causal Phase-2 market context only.
 
-    # Descriptive causal proxies are recorded, but they cannot replace an
-    # identity-scoped room decision when Phase 7 target geometry is not built.
+    Strategy Matrix / profile research is intentionally excluded. The user
+    minimum tradable-room rule remains 4%, using the currently available
+    closed-bar 4H-high proxy until a dedicated room sector is explicitly
+    promoted.
+    """
     coin = market.get("coin_context") if isinstance(market.get("coin_context"), Mapping) else {}
-    room_1h = None
-    room_4h = None
     f1 = _float(coin.get("from_1h_high_pct"))
     f4 = _float(coin.get("from_4h_high_pct"))
-    if f1 is not None:
-        room_1h = max(0.0, -f1)
-    if f4 is not None:
-        room_4h = max(0.0, -f4)
-
-    fresh_room = _float((phase5.get("source_telemetry") or {}).get("fresh_rotation_room_to_30d_high_pct"))
-
+    room_1h = max(0.0, -f1) if f1 is not None else None
+    room_4h = max(0.0, -f4) if f4 is not None else None
     return {
-        "room_pct": explicit,
-        "room_source": source,
+        "room_pct": room_4h,
+        "room_source": "PHASE2_CAUSAL_4H_HIGH_PROXY_V1" if room_4h is not None else None,
         "minimum_room_pct": MIN_ROOM_PCT,
         "causal_proxy_to_1h_high_pct": room_1h,
         "causal_proxy_to_4h_high_pct": room_4h,
-        "fresh_rotation_room_to_30d_high_pct": fresh_room,
+        "research_sector_used": False,
         "phase7_target_geometry_deferred": True,
     }
+
+
+def _research_annotation(
+    evidence: Mapping[str, Any] | None,
+    *,
+    now: datetime,
+    evidence_max_age_minutes: float,
+) -> dict[str, Any]:
+    """Return sanitized research metadata without decision authority."""
+    base = {
+        "authority": "RESEARCH_ANNOTATION",
+        "used_for_decision": False,
+        "status": "ABSENT",
+        "lane": None,
+        "strategy_id": None,
+        "profile_id": None,
+        "market_context_compatible": None,
+        "room_pct": None,
+        "risk_max_pct": None,
+        "evidence_as_of": None,
+    }
+    if not isinstance(evidence, Mapping):
+        return base
+
+    ev_time = _parse_dt(evidence.get("evidence_as_of"))
+    base["evidence_as_of"] = _iso(ev_time)
+    if ev_time is None:
+        base["status"] = "IGNORED_TIME_MISSING"
+        return base
+    age = (now - ev_time).total_seconds()
+    if age < -1.0:
+        base["status"] = "IGNORED_FUTURE"
+        return base
+    if age > float(evidence_max_age_minutes) * 60.0:
+        base["status"] = "IGNORED_STALE"
+        return base
+    if evidence.get("causal_identity_verified") is not True:
+        base["status"] = "IGNORED_UNVERIFIED"
+        return base
+
+    base.update({
+        "status": "AVAILABLE_EXACT_IDENTITY",
+        "lane": evidence.get("lane"),
+        "strategy_id": evidence.get("strategy_id"),
+        "profile_id": evidence.get("profile_id"),
+        "market_context_compatible": evidence.get("market_context_compatible"),
+        "room_pct": evidence.get("room_pct"),
+        "risk_max_pct": evidence.get("risk_max_pct"),
+    })
+    return base
 
 
 def _classify(
@@ -208,6 +257,8 @@ def _classify(
         "risk_policy": None,
         "liquidity": _liquidity_snapshot(liquidity),
         "owner_conflict": None,
+        "research_annotations": {},
+        "research_dependency_used_for_decision": False,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -254,60 +305,34 @@ def _classify(
     if anti_state == "CHASE_PREMIUM_WITHOUT_REBASE":
         return _wait(base, "WAIT_ANTI_CHASE", "ANTI_CHASE_REBASE_REQUIRED")
 
-    if not isinstance(evidence, Mapping):
-        return _wait(
-            base,
-            "WAIT_STRATEGY_PROFILE_EVIDENCE",
-            "IDENTITY_SCOPED_STRATEGY_PROFILE_EVIDENCE_MISSING",
+    # Strategy Matrix, profile and lane-specific risk caps are still research.
+    # They are attached only as sanitized exact-identity annotations and do not
+    # participate in the qualification decision.
+    base["research_annotations"] = {
+        "strategy_profile": _research_annotation(
+            evidence,
+            now=now,
+            evidence_max_age_minutes=evidence_max_age_minutes,
         )
+    }
 
-    ev_time = _parse_dt(evidence.get("evidence_as_of"))
-    if ev_time is None:
-        return _wait(base, "WAIT_FRESHNESS", "QUALIFICATION_EVIDENCE_TIME_MISSING")
-    ev_age = (now - ev_time).total_seconds()
-    if ev_age < -1.0:
-        return _wait(base, "WAIT_INTEGRITY", "QUALIFICATION_EVIDENCE_FROM_FUTURE")
-    if ev_age > float(evidence_max_age_minutes) * 60.0:
-        return _wait(base, "WAIT_FRESHNESS", "QUALIFICATION_EVIDENCE_STALE")
-    if not bool(evidence.get("causal_identity_verified")):
-        return _wait(base, "WAIT_STRATEGY_PROFILE_EVIDENCE", "IDENTITY_EVIDENCE_NOT_VERIFIED")
-    if str(evidence.get("opportunity_id") or "") != oid or str(evidence.get("generation_id") or "") != gid:
-        return _wait(base, "WAIT_STRATEGY_PROFILE_EVIDENCE", "IDENTITY_EVIDENCE_MISMATCH")
-
-    lane = str(evidence.get("lane") or "")
-    strategy = str(evidence.get("strategy_id") or "")
-    profile = str(evidence.get("profile_id") or "")
-    if not lane or not strategy or not profile:
-        return _wait(base, "WAIT_STRATEGY_PROFILE_EVIDENCE", "LANE_STRATEGY_PROFILE_INCOMPLETE")
-
-    base["lane"] = lane
-    base["strategy_id"] = strategy
-    base["profile_id"] = profile
-    base["market_context_compatible"] = evidence.get("market_context_compatible")
-    if evidence.get("market_context_compatible") is not True:
-        return _wait(base, "WAIT_MARKET_CONTEXT", "STRATEGY_PROFILE_CONTEXT_NOT_CONFIRMED")
-
-    room = _room_snapshot(row, market, evidence)
+    room = _room_snapshot(market)
     base["room_evidence"] = room
     room_pct = _float(room.get("room_pct"))
     if room_pct is None:
-        return _wait(base, "WAIT_ROOM", "IDENTITY_SCOPED_ROOM_EVIDENCE_MISSING")
+        return _wait(base, "WAIT_ROOM", "CORE_CAUSAL_ROOM_EVIDENCE_MISSING")
     if room_pct < MIN_ROOM_PCT:
         return _wait(base, "WAIT_ROOM", "MINIMUM_TRADABLE_ROOM_NOT_MET")
 
     risk = _float(row.get("generation_risk_pct"))
-    risk_max = _float(evidence.get("risk_max_pct"))
     base["risk_policy"] = {
         "generation_risk_pct": risk,
-        "risk_max_pct": risk_max,
-        "policy_source": "IDENTITY_EVIDENCE",
+        "risk_max_pct": None,
+        "policy_source": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY",
+        "research_lane_cap_used": False,
     }
     if risk is None or risk <= 0:
         return _wait(base, "WAIT_RISK_POLICY", "GENERATION_RISK_INVALID")
-    if risk_max is None or risk_max <= 0:
-        return _wait(base, "WAIT_RISK_POLICY", "STRATEGY_PROFILE_RISK_POLICY_MISSING")
-    if risk > risk_max:
-        return _wait(base, "WAIT_RISK_POLICY", "GENERATION_RISK_EXCEEDS_POLICY")
 
     owner_state = str((owner or {}).get("state") or "")
     conflict = owner_state in CONFLICT_STATES
@@ -337,10 +362,9 @@ def _classify(
             "PHASE5_ENTRYABLE",
             "POST_PHASE6_ACTIVATION_CANDIDATE",
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
-            "IDENTITY_SCOPED_LANE_STRATEGY_PROFILE_VERIFIED",
-            "MARKET_CONTEXT_COMPATIBLE",
-            "MINIMUM_ROOM_MET",
-            "RISK_POLICY_MET",
+            "RESEARCH_SECTORS_EXCLUDED_FROM_DECISION_DEPENDENCY",
+            "CORE_CAUSAL_ROOM_MINIMUM_MET",
+            "PHASE5_STRUCTURAL_RISK_VALID",
             "ANTI_CHASE_CLEAR_OR_NOT_APPLICABLE",
             "NO_ACTIVE_CANONICAL_SYMBOL_CONFLICT",
             "SPOT_MARKET_EXECUTABILITY_VISIBLE",
@@ -440,7 +464,10 @@ def build_qualification_registry(
         "qualification_semantics": {
             "outcomes": ["QUALIFIED_RESEARCH_CANDIDATE", "WAIT_*", "REJECT_RESEARCH_CANDIDATE"],
             "minimum_room_pct": MIN_ROOM_PCT,
-            "strategy_profile_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
+            "strategy_profile_join": "OPTIONAL_RESEARCH_ANNOTATION_EXACT_IDENTITY_ONLY",
+            "research_sector_decision_dependency": "FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
+            "room_policy": "PHASE2_CAUSAL_4H_HIGH_PROXY_MIN_4PCT",
+            "risk_policy": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY_NO_RESEARCH_CAP",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
             "exchange_order_filters": "DEFER_TO_BE",
@@ -472,9 +499,6 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
     return (
         row.get("qualification_status"),
         row.get("generation_id"),
-        row.get("lane"),
-        row.get("strategy_id"),
-        row.get("profile_id"),
         tuple(row.get("reason_codes") or []),
     )
 
