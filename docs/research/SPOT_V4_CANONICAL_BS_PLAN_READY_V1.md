@@ -1,0 +1,152 @@
+# SPOT V4 — Canonical BS Plan / READY V1 — Phase 8A/8B
+
+Status: **CANONICAL_PENDING / NO READY AUTHORITY**
+
+## Purpose
+
+Phase 8 assembles the complete BS trade-plan candidate from the exact-generation
+Phase 1–7 spine. Phase 8 is the boundary where a later reviewed promotion may
+replace the legacy V4 canonical READY owner.
+
+Implementation is deliberately staged:
+
+```text
+8A — contract / authority audit
+8B — canonical-plan assembler, CANONICAL_PENDING
+8C — natural complete-plan acceptance
+8D — cross-sector canonical authority cutover
+```
+
+8B does **not** create canonical READY.
+
+## Inputs
+
+Exact current state only:
+
+```text
+Phase 1 — SPOT_V4_UNIFIED_OPPORTUNITY_V1
+Phase 2 — SPOT_V4_UNIFIED_MARKET_CONTEXT_V1
+Phase 6 — SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1
+Phase 7 — SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1
+```
+
+Phase-6 and Phase-7 identity is exact:
+
+```text
+opportunity_id + generation_id
+```
+
+Market context must match Phase-6 `market_context_id`. Symbol-only joins are
+forbidden.
+
+## Pending output
+
+A complete candidate carries:
+
+```text
+signal_id
+plan_candidate_id
+opportunity_id
+generation_id
+generation_seq
+symbol / side
+lane / strategy / profile
+source provenance
+entry plan
+generation invalidation
+targets
+exit profile / exit plan
+qualification evidence
+causal market context
+contract-version tuple
+decision_at
+plan_hash
+```
+
+The candidate is frozen on first post-activation assembly while the same exact
+generation remains Phase-7 complete.
+
+## Outcome-leakage boundary
+
+Phase-1 raw source payloads are intentionally not copied into the decision plan
+because they may contain post-discovery movement telemetry such as
+`peak_move_pct`.
+
+Only source identity / first-seen provenance is carried.
+
+```text
+future_source_read = false
+outcome_source_read = false
+retrospective_join = false
+```
+
+## No retroactive canonicalization
+
+Any Phase-7 complete candidate already present at Phase-8 first activation is
+frozen as:
+
+```text
+OBSERVE_PRE_ACTIVATION_COMPLETE_PLAN
+```
+
+It cannot be retroactively converted into a Phase-8 plan candidate.
+
+## States
+
+```text
+WAIT_TARGET_EXIT_PLAN
+OBSERVE_PRE_ACTIVATION_COMPLETE_PLAN
+WAIT_PLAN_INTEGRITY
+CANONICAL_PLAN_CANDIDATE
+```
+
+`CANONICAL_PLAN_CANDIDATE` means only that the complete immutable-shaped
+payload can be assembled causally. It is not READY.
+
+## Authority boundary
+
+```text
+AUTHORITY_MODE=CANONICAL_PENDING
+ACTIVE_READY_OWNER=LEGACY_V4_CANONICAL_READY_UNCHANGED
+
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+No presentation changes are part of Phase 8. Existing Indonesian Telegram
+format and Signal Dev presentation work remain deferred to Phase 9.
+
+## Promotion gate
+
+8D may be considered only after:
+
+1. Phase 1–8 regression passes.
+2. Runtime/Git blob parity passes.
+3. Existing scheduler remains healthy.
+4. At least one genuinely post-activation Phase-7 complete generation reaches
+   Phase 8 naturally and produces one stable `CANONICAL_PLAN_CANDIDATE`.
+5. A repeat cycle produces no spurious candidate mutation/event.
+6. Frozen acceptance evidence confirms no outcome/future-data read.
+7. A cross-sector promotion PR explicitly supersedes the legacy READY owner for
+   new post-cutover generations; duplicate authority is forbidden.
+8. Paper/Telegram/BE remain unchanged during 8B/8C.
+
+Tests cannot skip this promotion gate.
+
+## Presentation boundary
+
+Phase 8 does not redesign Telegram or UI.
+
+The later Phase 9 cutover keeps the existing user-facing Signal Dev style:
+
+- Bahasa Indonesia;
+- existing Signal Dev / Paper Trade wording;
+- WIB timestamps;
+- copyable price values;
+- existing lifecycle update style.
+
+Only the data owner changes later, from legacy/Fresh-Rotation-specific signal
+production to the new Canonical BS Plan.
