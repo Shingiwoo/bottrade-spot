@@ -221,3 +221,48 @@ def test_all_mutation_guards_are_false():
     ):
         assert state[key] is False
     assert state["execution_effect"] == "NONE"
+
+
+def test_verified_strategy_profile_identity_is_frozen_per_generation():
+    first = _build(client=FakeClient(), now="2026-09-22T11:50:10Z")
+    before = first["contexts"][0]
+    assert before["causal_identity_verified"] is True
+    assert before["identity_frozen"] is True
+
+    second = build_qualification_evidence_registry(
+        entry_policy_state=_entry_state(),
+        market_context_state=_market_state(rs1=-1.0, rs4=-2.0, room=6.0),
+        client=FakeClient(weak=True),
+        prior_state=first,
+        evaluated_at="2026-09-22T11:51:10Z",
+    )
+    after = second["contexts"][0]
+
+    assert after["causal_identity_verified"] is True
+    assert after["evidence_status"] == "IDENTITY_EVIDENCE_VERIFIED"
+    assert after["lane"] == before["lane"]
+    assert after["strategy_id"] == before["strategy_id"]
+    assert after["profile_id"] == before["profile_id"]
+    assert after["primary_cell"] == before["primary_cell"]
+    assert after["facts_snapshot"] == before["facts_snapshot"]
+    assert after["identity_frozen_at"] == before["identity_frozen_at"]
+    assert after["identity_source_market_context_id"] == before["identity_source_market_context_id"]
+    assert after["room_pct"] == pytest.approx(6.0)
+    assert classify_evidence_changes(first, second) == []
+
+
+def test_frozen_identity_binding_mismatch_fails_closed():
+    first = _build()
+    changed = _entry_state()
+    changed["contexts"][0]["entry_policy_id"] = "EP-CHANGED"
+    second = build_qualification_evidence_registry(
+        entry_policy_state=changed,
+        market_context_state=_market_state(),
+        client=FakeClient(),
+        prior_state=first,
+        evaluated_at="2026-09-22T11:51:10Z",
+    )
+    row = second["contexts"][0]
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_INTEGRITY"
+    assert row["reason_codes"] == ["FROZEN_IDENTITY_BINDING_MISMATCH"]
