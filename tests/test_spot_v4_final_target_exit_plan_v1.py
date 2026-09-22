@@ -1,0 +1,336 @@
+from __future__ import annotations
+
+from copy import deepcopy
+
+import pytest
+
+from screener_v33.spot_v4.final_target_exit_plan_research_v1 import (
+    EVIDENCE_MODEL,
+    MODEL,
+    UPSTREAM_MODEL,
+    build_target_exit_registry,
+    classify_target_exit_changes,
+)
+
+
+NOW = "2026-09-22T10:00:00Z"
+QUALIFIED_AT = "2026-09-22T09:59:00Z"
+
+
+def _row(**overrides):
+    row = {
+        "qualification_id": "FQ-1",
+        "opportunity_id": "UO-1",
+        "generation_id": "UG-1",
+        "generation_seq": 1,
+        "symbol": "TESTUSDT",
+        "side": "LONG",
+        "lane": "FAST",
+        "strategy_id": "MOMENTUM",
+        "profile_id": "FAST_EXPLOSIVE",
+        "evaluated_at": QUALIFIED_AT,
+        "qualification_status": "QUALIFIED_RESEARCH_CANDIDATE",
+        "qualification_pass": True,
+        "candidate_entry_reference": 100.0,
+        "candidate_invalidation": {
+            "scope": "GENERATION",
+            "anchor": {"price": 98.0, "timeframe": "5m"},
+        },
+        "generation_risk_pct": 2.0,
+        "room_evidence": {"room_pct": 12.0, "room_source": "IDENTITY_EVIDENCE"},
+    }
+    row.update(overrides)
+    return row
+
+
+def _state(row=None, *, evaluated_at=QUALIFIED_AT):
+    return {
+        "model": UPSTREAM_MODEL,
+        "schema_version": "1.0.0",
+        "evaluated_at": evaluated_at,
+        "contexts": [row or _row()],
+    }
+
+
+def _post_activation_prior():
+    return {
+        "activation_watermark": "2026-09-22T09:58:00Z",
+        "pre_activation_qualified_keys": [],
+        "contexts": [],
+    }
+
+
+def _build(row=None, **kwargs):
+    prior = _post_activation_prior()
+    return build_target_exit_registry(
+        qualification_state=_state(row),
+        tick_size_by_symbol={"TESTUSDT": 0.01},
+        evaluated_at=NOW,
+        prior_state=prior,
+        **kwargs,
+    )
+
+
+def test_nonqualified_waits():
+    state = _build(_row(qualification_status="WAIT_ROOM", qualification_pass=False))
+    item = state["contexts"][0]
+    assert item["target_exit_status"] == "WAIT_FINAL_QUALIFICATION"
+    assert item["target_exit_complete"] is False
+
+
+def test_phase7_freezes_existing_qualified_on_initial_activation():
+    state = build_target_exit_registry(
+        qualification_state=_state(),
+        tick_size_by_symbol={"TESTUSDT": 0.01},
+        evaluated_at=NOW,
+    )
+    item = state["contexts"][0]
+    assert state["pre_activation_qualified_keys"] == ["UO-1|UG-1"]
+    assert item["target_exit_status"] == "OBSERVE_PRE_ACTIVATION_QUALIFIED_CANDIDATE"
+
+
+def test_new_post_activation_qualified_can_build_plan():
+    old_row = _row(
+        opportunity_id="UO-OLD",
+        generation_id="UG-OLD",
+        symbol="OLDUSDT",
+        evaluated_at="2026-09-22T09:57:00Z",
+    )
+    prior = build_target_exit_registry(
+        qualification_state=_state(
+            old_row,
+            evaluated_at="2026-09-22T09:57:00Z",
+        ),
+        tick_size_by_symbol={"OLDUSDT": 0.01},
+        evaluated_at="2026-09-22T09:58:00Z",
+    )
+    current = build_target_exit_registry(
+        qualification_state=_state(),
+        tick_size_by_symbol={"TESTUSDT": 0.01},
+        evaluated_at=NOW,
+        prior_state=prior,
+    )
+    item = current["contexts"][0]
+    assert item["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
+
+
+def test_tp1_is_at_least_four_percent_or_two_r():
+    state = _build()
+    item = state["contexts"][0]
+    tp1 = item["target_plan"]["targets"][0]
+    assert item["target_plan"]["minimum_tp1_pct"] == pytest.approx(4.0)
+    assert tp1["price"] == pytest.approx(104.0)
+    assert tp1["rr"] == pytest.approx(2.0)
+
+
+def test_tp1_expands_when_two_r_exceeds_four_percent():
+    row = _row(
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
+        generation_risk_pct=3.0,
+        room_evidence={"room_pct": 10.0},
+    )
+    state = _build(row)
+    plan = state["contexts"][0]["target_plan"]
+    assert plan["minimum_tp1_pct"] == pytest.approx(6.0)
+    assert plan["targets"][0]["price"] == pytest.approx(106.0)
+
+
+def test_room_below_two_r_target_waits():
+    row = _row(
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
+        generation_risk_pct=3.0,
+        room_evidence={"room_pct": 5.5},
+    )
+    state = _build(row)
+    assert state["contexts"][0]["target_exit_status"] == "WAIT_TARGET_GEOMETRY"
+    assert "ROOM_BELOW_MINIMUM_TP1_DISTANCE" in state["contexts"][0]["reason_codes"]
+
+
+def test_tp1_ceils_to_tick_and_preserves_lower_bound():
+    row = _row(
+        candidate_entry_reference=1.0,
+        candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 0.98}},
+        generation_risk_pct=2.0,
+        room_evidence={"room_pct": 10.0},
+    )
+    state = build_target_exit_registry(
+        qualification_state=_state(row),
+        tick_size_by_symbol={"TESTUSDT": 0.03},
+        evaluated_at=NOW,
+        prior_state=_post_activation_prior(),
+    )
+    tp1 = state["contexts"][0]["target_plan"]["targets"][0]
+    assert tp1["price"] == pytest.approx(1.05)
+    assert tp1["return_pct"] >= 4.0
+
+
+def test_missing_tick_size_fail_closed():
+    state = build_target_exit_registry(
+        qualification_state=_state(),
+        tick_size_by_symbol={},
+        evaluated_at=NOW,
+        prior_state=_post_activation_prior(),
+    )
+    assert state["contexts"][0]["target_exit_status"] == "WAIT_TARGET_EXECUTABILITY_METADATA"
+
+
+def test_exact_identity_structural_targets_extend_ladder_and_lane_caps():
+    evidence = {
+        "model": EVIDENCE_MODEL,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "causal_identity_verified": True,
+            "evidence_as_of": "2026-09-22T09:59:30Z",
+            "structural_targets": [
+                {"price": 108.37, "source": "15M_RESISTANCE", "timeframe": "15m"},
+                {"price": 115.91, "source": "1H_RESISTANCE", "timeframe": "1h"},
+                {"price": 130.00, "source": "4H_RESISTANCE", "timeframe": "4h"},
+            ],
+        }],
+    }
+    state = _build(target_exit_evidence_state=evidence)
+    plan = state["contexts"][0]["target_plan"]
+    assert plan["target_count"] == 3
+    assert plan["max_targets_for_lane"] == 3
+    assert [x["price"] for x in plan["targets"]] == pytest.approx([104.0, 108.37, 115.91])
+
+
+def test_structural_target_floor_normalization_and_spacing():
+    evidence = {
+        "model": EVIDENCE_MODEL,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "causal_identity_verified": True,
+            "evidence_as_of": "2026-09-22T09:59:30Z",
+            "structural_targets": [
+                {"price": 104.50, "source": "TOO_CLOSE"},
+                {"price": 108.379, "source": "VALID"},
+            ],
+        }],
+    }
+    state = build_target_exit_registry(
+        qualification_state=_state(),
+        tick_size_by_symbol={"TESTUSDT": 0.05},
+        target_exit_evidence_state=evidence,
+        evaluated_at=NOW,
+        prior_state=_post_activation_prior(),
+    )
+    prices = [x["price"] for x in state["contexts"][0]["target_plan"]["targets"]]
+    assert prices == pytest.approx([104.0, 108.35])
+
+
+def test_default_exit_policy_is_full_tp1_fail_closed():
+    state = _build()
+    plan = state["contexts"][0]["exit_plan"]
+    assert plan["exit_policy_id"] == "FULL_TP1_V1"
+    assert plan["allocations"] == [{"target_level": 1, "fraction": 1.0}]
+    assert plan["runner_allowed"] is False
+    assert plan["advanced_runner_router"] == "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR"
+
+
+def test_unsupported_major_mover_router_cannot_enable_runner():
+    evidence = {
+        "model": EVIDENCE_MODEL,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "causal_identity_verified": True,
+            "evidence_as_of": "2026-09-22T09:59:30Z",
+            "exit_policy_id": "MAJOR_MOVER_1H_STRUCTURAL_RUNNER",
+        }],
+    }
+    state = _build(target_exit_evidence_state=evidence)
+    plan = state["contexts"][0]["exit_plan"]
+    assert plan["exit_policy_id"] == "FULL_TP1_V1"
+    assert plan["runner_allowed"] is False
+
+
+def test_exact_partial_policy_requires_two_targets():
+    evidence = {
+        "model": EVIDENCE_MODEL,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-1",
+            "causal_identity_verified": True,
+            "evidence_as_of": "2026-09-22T09:59:30Z",
+            "structural_targets": [{"price": 110.0, "source": "15M_RESISTANCE"}],
+            "exit_policy_id": "PARTIAL_NO_RUNNER_V1",
+        }],
+    }
+    state = _build(target_exit_evidence_state=evidence)
+    exit_plan = state["contexts"][0]["exit_plan"]
+    assert exit_plan["exit_policy_id"] == "PARTIAL_NO_RUNNER_V1"
+    assert exit_plan["allocation_sum"] == pytest.approx(1.0)
+    assert exit_plan["runner_allowed"] is False
+
+
+def test_stale_or_mismatched_evidence_is_ignored_not_symbol_joined():
+    evidence = {
+        "model": EVIDENCE_MODEL,
+        "contexts": [{
+            "opportunity_id": "UO-1",
+            "generation_id": "UG-WRONG",
+            "causal_identity_verified": True,
+            "evidence_as_of": "2026-09-22T09:59:30Z",
+            "structural_targets": [{"price": 120.0}],
+            "exit_policy_id": "STANDARD_60_20_20_REFERENCE_V1",
+        }],
+    }
+    state = _build(target_exit_evidence_state=evidence)
+    item = state["contexts"][0]
+    assert item["target_plan"]["target_count"] == 1
+    assert item["exit_plan"]["exit_policy_id"] == "FULL_TP1_V1"
+    assert item["symbol_only_join"] is False
+
+
+def test_no_spurious_events_on_identical_state():
+    current = _build()
+    assert classify_target_exit_changes(current, current) == []
+
+
+def test_initialized_and_state_changed_events_are_non_executing():
+    first = _build()
+    events = classify_target_exit_changes(None, first)
+    assert len(events) == 1
+    assert events[0]["event_type"] == "FINAL_TARGET_EXIT_INITIALIZED"
+    assert events[0]["execution_effect"] == "NONE"
+
+    changed = deepcopy(first)
+    changed["contexts"][0]["target_exit_status"] = "WAIT_TARGET_GEOMETRY"
+    events2 = classify_target_exit_changes(first, changed)
+    assert len(events2) == 1
+    assert events2[0]["event_type"] == "FINAL_TARGET_EXIT_STATE_CHANGED"
+
+
+def test_all_mutation_guards_remain_false():
+    state = _build()
+    for key in (
+        "opportunity_mutation",
+        "market_context_mutation",
+        "strategy_mutation",
+        "entry_mutation",
+        "invalidation_mutation",
+        "target_mutation",
+        "ready_mutation",
+        "paper_mutation",
+        "telegram_mutation",
+        "be_mutation",
+        "live_order_change",
+    ):
+        assert state[key] is False
+    assert state["decision_authority"] == "RESEARCH_ONLY"
+    assert state["execution_effect"] == "NONE"
+    assert state["shadow_only"] is True
+
+
+def test_upstream_model_mismatch_fails_closed():
+    bad = _state()
+    bad["model"] = "WRONG"
+    with pytest.raises(ValueError, match="PHASE7_QUALIFICATION_MODEL_MISMATCH"):
+        build_target_exit_registry(
+            qualification_state=bad,
+            tick_size_by_symbol={"TESTUSDT": 0.01},
+            evaluated_at=NOW,
+        )
