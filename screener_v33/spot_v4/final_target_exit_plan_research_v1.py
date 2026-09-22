@@ -259,6 +259,7 @@ def _classify(
     tick_size: float | None,
     evidence: Mapping[str, Any] | None,
     evidence_max_age_minutes: float,
+    pre_activation_qualified_keys: set[str],
 ) -> dict[str, Any]:
     oid = str(row.get("opportunity_id") or "")
     gid = str(row.get("generation_id") or "")
@@ -310,7 +311,8 @@ def _classify(
     evaluated = _parse_dt(row.get("evaluated_at"))
     if evaluated is None:
         return _wait(base, "WAIT_INTEGRITY", "PHASE6_EVALUATED_AT_MISSING")
-    if evaluated < activation:
+    qualification_key = f"{oid}|{gid}"
+    if qualification_key in pre_activation_qualified_keys:
         return _wait(
             base,
             "OBSERVE_PRE_ACTIVATION_QUALIFIED_CANDIDATE",
@@ -462,6 +464,18 @@ def build_target_exit_registry(
         row for row in qualification_state.get("contexts") or []
         if isinstance(row, Mapping)
     ]
+    inherited_pre_activation = {
+        str(value)
+        for value in (prior_state or {}).get("pre_activation_qualified_keys") or []
+        if value
+    }
+    if prior_state is None:
+        inherited_pre_activation = {
+            f"{str(row.get('opportunity_id') or '')}|{str(row.get('generation_id') or '')}"
+            for row in upstream_rows
+            if str(row.get("qualification_status") or "") == "QUALIFIED_RESEARCH_CANDIDATE"
+        }
+
     ids = [str(row.get("opportunity_id") or "") for row in upstream_rows]
     if any(not oid for oid in ids):
         raise ValueError("PHASE7_OPPORTUNITY_ID_MISSING")
@@ -480,6 +494,7 @@ def build_target_exit_registry(
             tick_size=_float(tick_size_by_symbol.get(symbol)),
             evidence=evidence.get((oid, gid)),
             evidence_max_age_minutes=evidence_max_age_minutes,
+            pre_activation_qualified_keys=inherited_pre_activation,
         ))
 
     contexts.sort(key=lambda row: (str(row.get("symbol") or ""), str(row.get("opportunity_id") or "")))
@@ -490,6 +505,7 @@ def build_target_exit_registry(
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": _iso(now),
         "activation_watermark": _iso(activation),
+        "pre_activation_qualified_keys": sorted(inherited_pre_activation),
         "upstream": {
             "model": UPSTREAM_MODEL,
             "schema_version": qualification_state.get("schema_version"),
