@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 9D Presentation UI Migration V1
 
-**Status:** IMPLEMENTED / REVIEWED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Scope:** presentation/UI consumer only  
 **Canonical behavior change:** NO trading-decision change  
 **Implementation branch:** `feat/spot-v4-phase9d-presentation-ui-v1`
@@ -124,31 +124,84 @@ SPOT_V4_PHASE9D_UI-<UTC>/deploy.receipt.txt
 BE remains disconnected and no live-order behavior changes.
 
 
-## Safe boundary after automated cutover attempt — 2026-09-23
+## Deployment closeout — 2026-09-22 23:29 UTC
+
+The earlier SentinelX sudo attempt was blocked before script execution and
+caused no partial mutation. A later root-authorized exact-SHA cutover completed
+successfully.
 
 ```text
-SAFE_BOUNDARY       = SOURCE_READY / NOT_DEPLOYED
-CUTOVER_ATTEMPT     = BLOCKED_BEFORE_SCRIPT_BODY
-BLOCK_REASON        = SentinelX sudo policy rejected root elevation
-PARTIAL_MUTATION    = NO
+IMPLEMENTATION_PR                  = 230
+REVIEWED_DEPLOY_SHA               = d042109fd2078c73b5b985c3ab003bf26088cfba
+IMPLEMENTATION_MERGE_SHA          = 631d3f41ff55228913d5b71032ac8ace8928a90c
+FINAL_STATUS                      = PASS_PHASE9D_PRESENTATION_UI_CUTOVER
+STARTED_AT                        = 20260922T232936Z
+
+READ_ONLY_PREFLIGHT               = PASS
+CANDIDATES                        = 10
+CANONICAL_READY_COUNT             = 11
+PAPER_ACTIVE_COUNT                = 0
+
+HTTP_CANONICAL_ACCEPTANCE         = PASS
+RUNTIME_SOURCE_PARITY             = PASS
+SYSTEMD_DROPIN_PARITY             = PASS
+BS_BE_SCHEDULER_BOUNDARY          = UNCHANGED
+
+LIVE_ORDER_CHANGE                 = NO
+BE_MUTATION                       = NO
 ```
 
-The exact-SHA cutover invocation was attempted from the SentinelX worktree.
-The host rejected `sudo` before the root-only script could execute. A
-post-attempt read-only boundary check confirmed:
+Canonical deployment receipt:
 
 ```text
-fresh-rotation-web.service                  = active / enabled
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9D_UI-20260922T232936Z/deploy.receipt.txt
+```
+
+Current presentation release:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+→ /home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+  d042109fd2078c73b5b985c3ab003bf26088cfba
+```
+
+The live systemd service uses the canonical Phase 9D drop-in and remains
+loopback-only. Live acceptance confirmed:
+
+```text
+GET /api/latest                           = HTTP 200
+GET /health                               = HTTP 200
+GET /                                     = HTTP 200
+GET /performance                          = HTTP 200
+GET /static/runtime/active_signals.json   = HTTP 404
+```
+
+The canonical API reports `SPOT_V4_CANONICAL_PRESENTATION_V1`, fresh status,
+no legacy fallback, and BE disconnected.
+
+Scheduler boundary after cutover:
+
+```text
 spot-v4-unified-bs-v1.timer                  = active / enabled
 spot-v4-canonical-signal-dev-paper-v1.timer  = active / enabled
 fresh-rotation-top10.timer                   = inactive / disabled
-fresh-rotation-signal-dev.timer               = inactive / disabled
-new Phase 9D deployment receipt               = none
+fresh-rotation-signal-dev.timer              = inactive / disabled
+BE mutation                                  = NO
+live-order change                            = NO
 ```
 
-The reviewed source and rollback script remain ready at the exact commit. A
-root operator can complete the controlled cutover with:
+Rollback remains available from the receipt directory:
 
-```bash
-bash /home/sentinelx-bot-worktrees/spot-v4-phase9d-ui-v1/deploy/phase9d/cutover.sh 3b64be71e2302e6f189cecc27154232ef67ddb7d
+```text
+bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9D_UI-20260922T232936Z/rollback.sh
 ```
+
+GitHub Actions for Documentation Sync and Canonical Governance did not execute
+workflow steps on the reviewed head (`runner_id=0`, `steps=[]`). The manual
+documentation/governance checks and Phase 9D tests passed before deployment;
+the hosted-runner failure is therefore recorded as infrastructure-only, not as
+a code/test failure.
+
+Phase 9D is complete.
