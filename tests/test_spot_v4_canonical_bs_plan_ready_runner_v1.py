@@ -157,3 +157,12 @@ def test_runner_writes_pending_state_without_ready_effect(tmp_path):
     assert summary["live_order_change"] is False
     assert latest["contexts"][0]["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
     assert latest["contexts"][0]["canonical_ready"] is False
+
+
+def test_scheduler_hook_chains_phase8_after_phase7():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_strategy_matrix_shadow_v1.py"
+    text = path.read_text(encoding="utf-8")
+    assert 'spot_v4_canonical_bs_plan_ready_v1.py' in text
+    assert 'state_root = app_root / "research" / "spot_v4_canonical_bs_plan_ready_v1"' in text
+    assert 'upstream_status=str(target_exit_sidecar.get("status") or "")' in text
+    assert 'CANONICAL_BS_PLAN_READY_SIDECAR=' in text
