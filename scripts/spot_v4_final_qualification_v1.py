@@ -21,7 +21,7 @@ DEFAULT_ENTRY_STATE = APP_ROOT / "research" / "spot_v4_final_entry_policy_v1" / 
 DEFAULT_MARKET_STATE = APP_ROOT / "research" / "spot_v4_unified_market_context_v1" / "latest.json"
 DEFAULT_EVIDENCE_STATE = APP_ROOT / "research" / "spot_v4_final_qualification_inputs_v1" / "latest.json"
 DEFAULT_OWNER_STATE = APP_ROOT / "paper" / "latest_states.json"
-DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_final_qualification_v1"
+DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_unified_final_qualification_v1"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
