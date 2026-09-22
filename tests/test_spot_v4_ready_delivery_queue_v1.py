@@ -197,3 +197,41 @@ def test_duplicate_event_does_not_grow_queue(tmp_path, monkeypatch):
     assert second["newly_queued"] == 0
     assert second["duplicate_queued"] == 1
     assert second["queued_after"] == 1
+
+
+def test_ready_queue_respects_existing_public_episode_owner(tmp_path, monkeypatch):
+    state = _install_state_mocks(monkeypatch, ["RENDERUSDT"])
+    calls = []
+    monkeypatch.setattr(
+        q.hm,
+        "_upsert_message",
+        lambda **kwargs: (calls.append(kwargs) or ("SENT", "DELIVERED", "slot")),
+    )
+    monkeypatch.setattr(
+        q,
+        "active_public_owner_for_stage_event",
+        lambda **_kwargs: (
+            "MSP-959988e2c296b39d23e9fc43",
+            {
+                "symbol": "RENDERUSDT",
+                "public_signal_id": "BS#400477",
+                "entry_message_id": 17805,
+            },
+        ),
+    )
+    monkeypatch.setenv("SPOT_V4_SHADOW_TELEGRAM_ENABLED", "true")
+    monkeypatch.setenv("SPOT_V4_SHADOW_TELEGRAM_MAX_SENDS_PER_CYCLE", "5")
+
+    result = q.deliver_stage_events(
+        [_event("RENDERUSDT", "V4_SHADOW_READY", 1)],
+        runtime_root=tmp_path,
+        signal_id_factory=lambda *_args: "V4R1-0f8478b136c3c8f4af",
+    )
+
+    assert result["attempted"] == 1
+    assert result["sent"] == 0
+    assert result["deduplicated"] == 1
+    assert result["public_episode_suppressed"] == 1
+    assert result["queued_after"] == 0
+    assert state[q.QUEUE_STATE_KEY] == {}
+    assert calls == []
