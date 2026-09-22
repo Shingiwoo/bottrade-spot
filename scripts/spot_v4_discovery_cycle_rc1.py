@@ -140,8 +140,9 @@ def run_cycle(
         "SCREENER_GAINER_PERSISTENCE_STORE": str(state_dir / "gainer_persistence_v4.json"),
         "SCREENER_FORWARD_TRACKER_STORE": str(tracker),
         "SCREENER_FORWARD_TRACKER_JOURNAL": str(tracker_journal),
-        # The inherited scanner's own READY output is diagnostic only. V4 RC1
-        # paper READY ownership belongs to the generation-rearm cycle.
+        # The inherited scanner's own READY output is diagnostic only. READY
+        # ownership is resolved downstream by the shared Phase-8D authority
+        # contract; discovery never owns canonical READY.
         "SPOT_V4_LEGACY_READY_DIAGNOSTIC_ONLY": "true",
     })
     legacy_env_keys = legacy_runtime_env_keys(child_env)
