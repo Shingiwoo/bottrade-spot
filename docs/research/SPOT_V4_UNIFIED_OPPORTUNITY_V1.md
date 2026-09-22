@@ -1,6 +1,6 @@
 # Spot V4 Unified Opportunity V1 — Phase 1
 
-Status: **RESEARCH / SHADOW ONLY**
+Status: **DEPLOYED SHADOW / NO DECISION AUTHORITY**
 
 ## Objective
 
@@ -169,3 +169,73 @@ Phase 1 is complete when:
 8. exact deployed source hashes and deployment receipt are recorded;
 9. Git documentation is updated after deployment.
 
+
+
+## Deployment closeout — 22 Sep 2026
+
+Phase 1 is deployed as a fail-open sidecar behind the existing
+`spot-v4-strategy-matrix-shadow-v1` five-minute research timer.
+
+Final reviewed source:
+
+```text
+MAIN_SHA=962869aa689ead51ae088e58345eb272f0d9f8c8
+```
+
+Runtime Git-blob parity:
+
+```text
+screener_v33/spot_v4/unified_opportunity_v1.py
+  c638a1734490f236c2bb46c3ca8ac318de8c23e2
+
+scripts/spot_v4_unified_opportunity_v1.py
+  0f7a16b0419503a4118382706020f9e38fe10c4b
+
+scripts/spot_v4_strategy_matrix_shadow_v1.py
+  4331e0927550acab57d9804a5a6a757c4395c714
+
+PARITY=PASS
+```
+
+First verified natural post-deploy cycle:
+
+```text
+evaluated_at = 2026-09-22T02:50:07.916813+00:00
+Pure BS selected = 60
+Fresh Rotation Top-10 = 10
+BOTH = 1
+PURE_BS_ONLY = 59
+FRESH_ROTATION_ONLY = 9
+UNION = 69
+events_emitted = 0
+```
+
+The overlap was deduplicated to one opportunity identity. All 69 opportunity
+IDs were unique, all rows remained `decision_authority=NONE`, and all rows
+remained `shadow_only=true`.
+
+Safety verification:
+
+```text
+execution_effect = NONE
+strategy_mutation = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+live_order_change = false
+```
+
+The existing Strategy Matrix service completed the natural cycle with
+`Result=success` and `ExecMainStatus=0`.
+
+The event ledger contained only `OPPORTUNITY_CREATED` events at the initial
+registry creation. No unknown event type and no execution-effect event was
+observed.
+
+Dedicated Unified Opportunity systemd unit files were intentionally removed;
+Phase 1 reuses the existing research cadence to avoid another privileged timer
+and additional runtime load.
+
+Phase 1 does not promote Fresh Rotation or Unified Opportunity into strategy,
+entry, READY, paper execution, Telegram trade signals, BE handoff, or Binance
+LIVE authority.
