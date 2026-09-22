@@ -317,12 +317,10 @@ def _classify(
     }
 
     room = _room_snapshot(market)
+    room["authority"] = "RESEARCH_ANNOTATION"
+    room["used_for_decision"] = False
     base["room_evidence"] = room
-    room_pct = _float(room.get("room_pct"))
-    if room_pct is None:
-        return _wait(base, "WAIT_ROOM", "CORE_CAUSAL_ROOM_EVIDENCE_MISSING")
-    if room_pct < MIN_ROOM_PCT:
-        return _wait(base, "WAIT_ROOM", "MINIMUM_TRADABLE_ROOM_NOT_MET")
+    base["research_annotations"]["room_proxy"] = dict(room)
 
     risk = _float(row.get("generation_risk_pct"))
     base["risk_policy"] = {
@@ -363,7 +361,7 @@ def _classify(
             "POST_PHASE6_ACTIVATION_CANDIDATE",
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
             "RESEARCH_SECTORS_EXCLUDED_FROM_DECISION_DEPENDENCY",
-            "CORE_CAUSAL_ROOM_MINIMUM_MET",
+            "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
             "ANTI_CHASE_CLEAR_OR_NOT_APPLICABLE",
             "NO_ACTIVE_CANONICAL_SYMBOL_CONFLICT",
@@ -463,10 +461,11 @@ def build_qualification_registry(
         },
         "qualification_semantics": {
             "outcomes": ["QUALIFIED_RESEARCH_CANDIDATE", "WAIT_*", "REJECT_RESEARCH_CANDIDATE"],
-            "minimum_room_pct": MIN_ROOM_PCT,
+            "minimum_room_pct": None,
             "strategy_profile_join": "OPTIONAL_RESEARCH_ANNOTATION_EXACT_IDENTITY_ONLY",
             "research_sector_decision_dependency": "FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
-            "room_policy": "PHASE2_CAUSAL_4H_HIGH_PROXY_MIN_4PCT",
+            "room_policy": "RESEARCH_ANNOTATION_ONLY_UNTIL_EXPLICIT_PROMOTION",
+            "minimum_tp1_policy": "DEFER_PHASE7_AT_LEAST_4PCT_AND_2R",
             "risk_policy": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY_NO_RESEARCH_CAP",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
