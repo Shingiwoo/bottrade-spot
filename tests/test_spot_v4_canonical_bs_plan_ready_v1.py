@@ -311,3 +311,16 @@ def test_model_mismatch_fails_closed():
     t["model"] = "WRONG"
     with pytest.raises(ValueError, match="PHASE8_TARGET_EXIT_MODEL_MISMATCH"):
         _build(target=t)
+
+
+def test_incomplete_phase6_wait_row_without_generation_does_not_abort_registry():
+    qualification = _qualification_state()
+    qualification["contexts"].append({
+        "qualification_id": "FQ-WAIT",
+        "opportunity_id": "UO-WAIT",
+        "generation_id": None,
+        "symbol": "WAITUSDT",
+        "qualification_status": "WAIT_ENTRY_POLICY",
+    })
+    state = _build(qualification=qualification)
+    assert state["contexts"][0]["plan_status"] == "CANONICAL_PLAN_CANDIDATE"
