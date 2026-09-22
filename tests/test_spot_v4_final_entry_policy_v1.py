@@ -1,0 +1,188 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+import fcntl
+import importlib.util
+from pathlib import Path
+import sys
+
+import pytest
+
+from screener_v33.spot_v4.final_entry_policy_research_v1 import (
+    MODEL,
+    build_entry_policy_registry,
+    classify_entry_policy_changes,
+)
+
+NOW = datetime(2026, 9, 22, 6, 30, tzinfo=UTC)
+ACT = NOW
+
+
+def _generation(started=None, gen_anchor=100.0, thesis_anchor=95.0, origin=105.0):
+    started = started or (NOW + timedelta(minutes=1))
+    return {
+        "generation_id": "UG-new",
+        "generation_seq": 2,
+        "parent_generation_id": "UG-old",
+        "started_at": started.isoformat(),
+        "origin_reference": origin,
+        "generation_anchor_5m": {"price": gen_anchor, "timeframe": "5m", "label": "HL"},
+        "thesis_anchor_15m": {"price": thesis_anchor, "timeframe": "15m", "label": "HL"},
+        "status": "ACTIVE_RESEARCH",
+    }
+
+
+def _row(
+    lifecycle="GENERATION_ACTIVE_RESEARCH",
+    generation=None,
+    guard="CLEAR",
+    disposition="GENERATION_ANCHOR_ACCEPTABLE_CANDIDATE",
+    thesis_alive=True,
+    geometry=True,
+):
+    generation = _generation() if generation is None and lifecycle == "GENERATION_ACTIVE_RESEARCH" else generation
+    return {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "schema_version": "1.0.0",
+        "opportunity_id": "UO-A",
+        "invalidation_research_id": "INV-A",
+        "market_context_id": "MC-A",
+        "symbol": "AAAUSDT",
+        "side": "LONG",
+        "source_class": "PURE_BS_ONLY",
+        "sources": ["PURE_BS"],
+        "evaluated_at": NOW.isoformat(),
+        "entry_reference_observed": 105.1,
+        "lifecycle_state": lifecycle,
+        "generation_seq": generation.get("generation_seq", 2) if generation else 1,
+        "generation": generation,
+        "generation_alive": bool(generation),
+        "thesis_alive": thesis_alive,
+        "phase3_geometry_complete": geometry,
+        "phase3_micro_guard_state": guard,
+        "phase3_research_disposition": disposition,
+        "anti_chase": {"state": "CLEAR", "canonical_threshold": False},
+        "source_telemetry": {},
+    }
+
+
+def _state(row=None, observed=NOW):
+    return {
+        "model": "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": observed.isoformat(),
+        "counts": {"opportunities": 1},
+        "contexts": [row or _row()],
+    }
+
+
+def _build(row=None, prior=None, now=None, activation=ACT):
+    return build_entry_policy_registry(
+        generation_state=_state(row),
+        prior_state=prior,
+        evaluated_at=now or (NOW + timedelta(seconds=5)),
+        activation_watermark=activation,
+    )
+
+
+def test_phase5_post_activation_clean_generation_is_entryable_research_only():
+    state = _build()
+    row = state["contexts"][0]
+    assert state["model"] == MODEL
+    assert row["entry_policy_status"] == "ENTRYABLE_RESEARCH_CANDIDATE"
+    assert row["candidate_entry_reference"] == pytest.approx(105.0)
+    assert row["candidate_invalidation"]["anchor"]["price"] == pytest.approx(100.0)
+    assert row["candidate_invalidation"]["canonical_sl"] is False
+    assert row["requires_final_qualification"] is True
+    for key in (
+        "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",
+        "be_mutation", "live_order_change",
+    ):
+        assert state[key] is False
+
+
+def test_phase5_pre_activation_generation_is_observation_only():
+    old = _generation(started=ACT - timedelta(minutes=1))
+    row = _build(_row(generation=old))["contexts"][0]
+    assert row["entry_policy_status"] == "OBSERVE_PRE_ACTIVATION_GENERATION"
+    assert row["candidate_entry_reference"] is None
+
+
+def test_phase5_micro_invalidation_requires_retest_not_stop_widening():
+    row = _row(guard="ELEVATED_MICRO", disposition="DEEPER_STRUCTURAL_ANCHOR_CANDIDATE")
+    cur = _build(row)["contexts"][0]
+    assert cur["entry_policy_status"] == "WAIT_RETEST"
+    assert cur["candidate_invalidation"] is None
+    assert "MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP" in cur["reason_codes"]
+
+
+@pytest.mark.parametrize("lifecycle,status", [
+    ("WAIT_REQUALIFICATION", "WAIT_REQUALIFICATION"),
+    ("WAIT_RETEST_CANDIDATE", "WAIT_RETEST"),
+    ("WAIT_REBASE_CANDIDATE", "WAIT_REBASE"),
+    ("THESIS_INVALIDATED_RESEARCH", "WAIT_THESIS_RESET"),
+    ("WAIT_GEOMETRY", "WAIT_GEOMETRY"),
+    ("WAIT_INTEGRITY", "WAIT_INTEGRITY"),
+])
+def test_phase5_maps_phase4_wait_states_without_entry(lifecycle, status):
+    cur = _build(_row(lifecycle=lifecycle, generation=None))["contexts"][0]
+    assert cur["entry_policy_status"] == status
+    assert cur["candidate_entry_reference"] is None
+
+
+def test_phase5_frozen_generation_geometry_drives_candidate_not_current_jitter():
+    state = _build()
+    cur = state["contexts"][0]
+    assert cur["candidate_entry_reference"] == pytest.approx(105.0)
+    assert cur["entry_reference_observed"] == pytest.approx(105.1)
+    assert cur["generation_risk_pct"] == pytest.approx((105.0 - 100.0) / 105.0 * 100.0)
+
+
+def test_phase5_stale_upstream_fails_closed():
+    old = NOW - timedelta(hours=1)
+    with pytest.raises(ValueError, match="PHASE5_UPSTREAM_STALE"):
+        build_entry_policy_registry(
+            generation_state=_state(_row(), observed=old),
+            evaluated_at=NOW,
+            activation_watermark=ACT,
+        )
+
+
+def test_phase5_model_mismatch_fails_closed():
+    bad = _state()
+    bad["model"] = "WRONG"
+    with pytest.raises(ValueError, match="PHASE5_GENERATION_MODEL_MISMATCH"):
+        build_entry_policy_registry(generation_state=bad, evaluated_at=NOW)
+
+
+def test_phase5_event_semantics_ignore_reference_jitter():
+    first = _build()
+    assert classify_entry_policy_changes(None, first)[0]["event"] == "ENTRY_POLICY_INITIALIZED"
+    second = deepcopy(first)
+    second["contexts"][0]["entry_reference_observed"] = 105.2
+    second["evaluated_at"] = (NOW + timedelta(minutes=5)).isoformat()
+    assert classify_entry_policy_changes(first, second) == []
+    second["contexts"][0]["entry_policy_status"] = "WAIT_RETEST"
+    second["contexts"][0]["reason_codes"] = ["TEST"]
+    changed = classify_entry_policy_changes(first, second)
+    assert changed[0]["event"] == "ENTRY_POLICY_STATE_CHANGED"
+
+
+def _load_runner_module():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_final_entry_policy_v1.py"
+    spec = importlib.util.spec_from_file_location("phase5_runner_lock_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_phase5_runner_serializes_state_writers(tmp_path):
+    runner = _load_runner_module()
+    with runner._exclusive_state_lock(tmp_path):
+        lock_path = tmp_path / ".runner.lock"
+        with lock_path.open("a+", encoding="utf-8") as second:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
