@@ -1,3 +1,11 @@
+## 2026-09-22 — Phase 6 evidence generation-identity freeze hardening
+
+- Frozen lane/strategy/profile identity after the first verified exact-generation evidence.
+- Dynamic room and market-context gates continue to refresh without rewriting generation identity.
+- Strict frozen binding uses opportunity_id + generation_id + entry_policy_id + symbol + side.
+- Binding mismatch fails closed; no symbol-only fallback.
+- Post-hardening Phase 1–8 regression: 116/116 PASS.
+
 ## 2026-09-22 — Phase 6 exact-generation qualification evidence producer
 
 - Added `SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1` producer for the evidence path already consumed by Phase 6.
