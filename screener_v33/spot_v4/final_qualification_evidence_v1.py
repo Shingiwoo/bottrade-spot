@@ -30,22 +30,40 @@ EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_EVIDENCE_ONLY"
 MIN_ROOM_PCT = 4.0
 
-# Frozen challenger promotion coverage from Strategy Matrix Promotion
-# Arbitrator V2 (2026-09-10 evidence review).  This producer does not promote
-# any additional strategy cell.
-PROMOTABLE_CELLS = frozenset({
+# Research-reviewable Strategy Matrix coverage. The three reversal cells remain
+# fail-closed because the current matrix contract marks their causal evidence
+# under-specified. Reviewability here is NOT canonical promotion.
+REVIEWABLE_CELLS = frozenset({
+    "FAST_BREAKOUT",
+    "FAST_PULLBACK",
     "FAST_MOMENTUM",
+    "MEDIUM_BREAKOUT",
+    "MEDIUM_PULLBACK",
     "MEDIUM_MOMENTUM",
     "MEDIUM_TREND_FOLLOWING",
+    "SWING_BREAKOUT",
+    "SWING_PULLBACK",
     "SWING_MOMENTUM",
+    "SWING_TREND_FOLLOWING",
 })
 CELL_PRIORITY = {
     "FAST_MOMENTUM": 10,
+    "FAST_BREAKOUT": 11,
+    "FAST_PULLBACK": 12,
     "MEDIUM_MOMENTUM": 20,
-    "MEDIUM_TREND_FOLLOWING": 30,
-    "SWING_MOMENTUM": 40,
+    "MEDIUM_BREAKOUT": 21,
+    "MEDIUM_PULLBACK": 22,
+    "MEDIUM_TREND_FOLLOWING": 23,
+    "SWING_MOMENTUM": 30,
+    "SWING_BREAKOUT": 31,
+    "SWING_PULLBACK": 32,
+    "SWING_TREND_FOLLOWING": 33,
 }
-CONTINUATION_FAMILIES = frozenset({"MOMENTUM", "TREND_FOLLOWING"})
+EXPANSION_CONTINUATION_FAMILIES = frozenset({
+    "BREAKOUT",
+    "MOMENTUM",
+    "TREND_FOLLOWING",
+})
 
 # Research-only structural-risk ceilings. They are consumed by Phase 6 as
 # identity-scoped evidence, not promoted canonical sizing/leverage policy.
@@ -230,31 +248,34 @@ def _split_cell(cell: str) -> tuple[str, str]:
     return "UNKNOWN", value
 
 
-def _promotable_owner(matched_cells: list[str]) -> dict[str, Any]:
-    promotable = sorted({cell for cell in matched_cells if cell in PROMOTABLE_CELLS})
+def _reviewable_owner(matched_cells: list[str]) -> dict[str, Any]:
+    reviewable = sorted({cell for cell in matched_cells if cell in REVIEWABLE_CELLS})
     base = {
-        "promotable_matches": promotable,
+        "reviewable_matches": reviewable,
         "primary_cell": None,
         "lane": None,
         "strategy_id": None,
         "owner_conflict": None,
         "owner_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_2026_09_10",
     }
-    if not promotable:
-        base["owner_conflict"] = "NO_PROMOTABLE_MATCH"
+    if not reviewable:
+        base["owner_conflict"] = "NO_REVIEWABLE_MATCH"
         return base
 
-    families = {_split_cell(cell)[1] for cell in promotable}
-    if len(families) > 1 and not families.issubset(CONTINUATION_FAMILIES):
-        base["owner_conflict"] = "INCOMPATIBLE_PROMOTABLE_STRATEGY_FAMILIES"
+    families = {_split_cell(cell)[1] for cell in reviewable}
+    if (
+        len(families) > 1
+        and not families.issubset(EXPANSION_CONTINUATION_FAMILIES)
+    ):
+        base["owner_conflict"] = "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES"
         return base
 
-    unranked = [cell for cell in promotable if cell not in CELL_PRIORITY]
+    unranked = [cell for cell in reviewable if cell not in CELL_PRIORITY]
     if unranked:
-        base["owner_conflict"] = "PROMOTABLE_CELL_MISSING_STATIC_OWNER_PRIORITY"
+        base["owner_conflict"] = "REVIEWABLE_CELL_MISSING_STATIC_OWNER_PRIORITY"
         return base
 
-    primary = min(promotable, key=lambda cell: (CELL_PRIORITY[cell], cell))
+    primary = min(reviewable, key=lambda cell: (CELL_PRIORITY[cell], cell))
     lane, strategy = _split_cell(primary)
     base.update({
         "primary_cell": primary,
@@ -406,7 +427,7 @@ def _evidence_for_row(
         "room_pct": None,
         "risk_max_pct": None,
         "matched_cells": [],
-        "promotable_matches": [],
+        "reviewable_matches": [],
         "primary_cell": None,
         "profile_confidence": None,
         "room_policy": None,
@@ -467,7 +488,7 @@ def _evidence_for_row(
         cell for cell, payload in matrix.items()
         if isinstance(payload, Mapping) and payload.get("matched") is True
     )
-    owner = _promotable_owner(matched)
+    owner = _reviewable_owner(matched)
     profile = _classify_profile(matched, facts)
     profile_id = str(profile.get("primary_profile") or "")
 
@@ -476,7 +497,7 @@ def _evidence_for_row(
 
     base.update({
         "matched_cells": matched,
-        "promotable_matches": list(owner.get("promotable_matches") or []),
+        "reviewable_matches": list(owner.get("reviewable_matches") or []),
         "primary_cell": owner.get("primary_cell"),
         "lane": owner.get("lane"),
         "strategy_id": owner.get("strategy_id"),
@@ -607,7 +628,7 @@ def build_qualification_evidence_registry(
         },
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
-        "strategy_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_COVERAGE",
+        "strategy_policy": "STRATEGY_MATRIX_REVIEWABLE_OWNER_RESEARCH_V1",
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
         "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
