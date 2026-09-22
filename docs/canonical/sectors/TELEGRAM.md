@@ -566,7 +566,7 @@ Runtime receipt:
 
 ## Telegram lossless READY queue public-episode gate V1
 
-Status: **PATCH_CANDIDATE_2026-09-22**
+Status: **ACTIVE_DEPLOYED_VALIDATED**
 
 Incident evidence on RENDERUSDT showed two public READY cards for one underlying
 generation:
@@ -620,3 +620,27 @@ queued_after               = 0
 Telegram network send      = 0
 verdict                    = PASS
 ```
+
+Runtime closeout:
+
+```text
+Implementation PR           = #191
+Fix merge SHA               = 6024dbba11c0dd318dd9a60f6df44b3fbf421e20
+Deploy SHA                  = 962869aa689ead51ae088e58345eb272f0d9f8c8
+Runtime hash parity         = PASS
+Targeted regression         = 12/12 PASS
+Full repository regression  = 1664/1664 PASS
+Natural cycle error_count   = 0
+Natural duplicate_ready     = 0
+Natural tp_update_new_msg   = 0
+Timer                       = ACTIVE
+Service restart             = NO
+```
+
+The post-deploy closeout window did not contain a new cross-path collision.
+Therefore the deterministic collision regression is the acceptance evidence for
+suppression behavior, while the natural cycles establish runtime health after
+deployment.
+
+Closeout evidence:
+`docs/releases/TELEGRAM_LOSSLESS_READY_PUBLIC_EPISODE_GATE_V1_RUNTIME_CLOSEOUT.md`
