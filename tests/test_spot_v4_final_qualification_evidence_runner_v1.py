@@ -22,10 +22,11 @@ class FakeClient:
     def get_klines(self, symbol, interval, limit, as_of=None):
         count = 100 if interval == "5m" else 60
         step = timedelta(minutes=5 if interval == "5m" else 15)
-        end = datetime(2026, 9, 22, 11, 45, tzinfo=UTC)
+        boundary = pd.Timestamp(as_of).to_pydatetime() if as_of is not None else datetime.now(UTC)
+        end = boundary - step
         start = end - step * (count - 1)
         times = [start + step * i for i in range(count)]
-        closes = [90.0 + i * (10.0 / max(count - 1, 1)) for i in range(count)]
+        closes = [70.0 + i * (30.0 / max(count - 1, 1)) for i in range(count)]
         return pd.DataFrame({
             "close": closes,
             "high": [v * 1.01 for v in closes],
@@ -43,16 +44,21 @@ def test_runner_writes_exact_identity_evidence(tmp_path, monkeypatch):
     runner = _load_runner()
     monkeypatch.setattr(runner, "BinancePublicClient", lambda: FakeClient())
 
+    now = datetime.now(UTC)
+    entry_at = (now - timedelta(seconds=10)).isoformat().replace("+00:00", "Z")
+    market_at = (now - timedelta(seconds=5)).isoformat().replace("+00:00", "Z")
+    generation_at = (now - timedelta(minutes=30)).isoformat().replace("+00:00", "Z")
+
     entry = {
         "model": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1",
         "schema_version": "1.0.0",
-        "evaluated_at": "2026-09-22T11:49:50Z",
+        "evaluated_at": entry_at,
         "contexts": [{
             "entry_policy_id": "EP-X",
             "opportunity_id": "UO-X",
             "generation_id": "UG-X",
             "generation_seq": 1,
-            "generation_started_at": "2026-09-22T11:20:00Z",
+            "generation_started_at": generation_at,
             "market_context_id": "MC-X",
             "symbol": "BTCUSDT",
             "side": "LONG",
@@ -63,14 +69,14 @@ def test_runner_writes_exact_identity_evidence(tmp_path, monkeypatch):
     market = {
         "model": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
         "schema_version": "1.0.0",
-        "observed_at": "2026-09-22T11:50:00Z",
+        "observed_at": market_at,
         "contexts": [{
             "opportunity_id": "UO-X",
             "market_context_id": "MC-X",
             "symbol": "BTCUSDT",
             "side": "LONG",
-            "observed_at": "2026-09-22T11:50:00Z",
-            "market_data_as_of": "2026-09-22T11:50:00Z",
+            "observed_at": market_at,
+            "market_data_as_of": market_at,
             "context_complete": True,
             "causal_boundary_verified": True,
             "macro_regime": "BTC_NEUTRAL_USDTD_FALLING",
