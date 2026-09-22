@@ -1,0 +1,180 @@
+from copy import deepcopy
+from datetime import datetime, timezone, timedelta
+import json
+from pathlib import Path
+
+import pytest
+
+from spot_v4_web.adapter import OWNER, PAPER, Unavailable, digest, snapshot
+
+NOW = datetime(2026, 9, 23, tzinfo=timezone.utc)
+TS = NOW.isoformat()
+ACTIVATION = (NOW - timedelta(hours=1)).isoformat()
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+
+
+@pytest.fixture
+def sources(tmp_path):
+    root = tmp_path / "research"
+    ready_root = root / "spot_v4_canonical_bs_plan_ready_v1"
+    paper_root = root / "spot_v4_signal_dev_paper_v1"
+    discovery = tmp_path / "discovery.json"
+    plan = {
+        "symbol": "TESTUSDT", "entry_plan": {"entry_reference": 10.0},
+        "invalidation": {"structural_price": 9.0},
+        "targets": [{"level": 1, "price": 12.0}],
+        "exit_profile": "FULL_TP1_V1", "exit_plan": {"allocations": [{"fraction": 1.0}]},
+        "lane": None, "strategy": None, "profile": None,
+    }
+    row = dict(signal_id="BSP-test", opportunity_id="UO-test", generation_id="UG-2",
+               plan_hash=digest(plan), plan=plan, ready_owner=OWNER,
+               canonical_ready=True, immutable=True, symbol="TESTUSDT")
+    targets = [dict(t, label="TP1") for t in plan["targets"]]
+    signal = {**{k: row[k] for k in ("signal_id","opportunity_id","generation_id","plan_hash","symbol")},
+              "canonical_plan": plan, "model": PAPER, "decision_owner": OWNER,
+              "canonical_ready": True, "immutable_plan": True, "retroactive_admission": False,
+              "execution_effect": "PAPER_ONLY", "live_order_change": False,
+              "ready_at": TS, "decision_at": TS, "observed_at": TS,
+              "entry_reference": 10.0, "invalid_below": 9.0,
+              "exit_profile": plan["exit_profile"], "exit_plan": plan["exit_plan"],
+              "targets": targets, "targets_sha256": digest(targets),
+              "state": "READY", "highest_tp_hit": 0, "lane": None, "strategy_id": None}
+    common = {"evaluated_at": TS}
+    write(ready_root/"ready_feed.json", dict(common, ready_owner=OWNER, authority_mode="CANONICAL_ACTIVE",
+          be_consumer_connected=False, live_order_change=False, signals=[row]))
+    write(ready_root/"latest.json", dict(common, active_ready_owner=OWNER,
+          contexts=[{"opportunity_id": "UO-test", "plan_status": "CANONICAL_READY", "reason_codes": []}]))
+    write(root/"spot_v4_unified_opportunity_v1/latest.json", dict(common,
+          model="SPOT_V4_UNIFIED_OPPORTUNITY_V1", opportunities=[{
+              "symbol": "TESTUSDT", "opportunity_id": "UO-test", "fresh_rotation_top10": True,
+              "fresh_rotation_rank": 1, "source_provenance": [{
+                  "source": "FRESH_ROTATION", "observed_at": TS, "payload": {"total_score": 70}}]}]))
+    write(root/"spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json", dict(common,
+          status="PASS", source_ownership="BOTTRADE_SPOT_INTERNAL",
+          external_market_intelligence_runtime_dependency=False, snapshot_path=str(discovery)))
+    write(discovery, {"metadata": {"captured_at_utc": TS}, "candidates": [{"symbol":"TESTUSDT","total_score":70}]})
+    write(paper_root/"activation.json", {"activated_at": ACTIVATION, "baseline_signal_count":11, "baseline_signals":{}})
+    write(paper_root/"latest_status.json", dict(common, model=PAPER, decision_owner=OWNER, status="PASS",
+          activation_watermark=ACTIVATION, execution_effect="PAPER_ONLY", live_order_change=False,
+          signal_count=1, active_signal_count=1))
+    write(paper_root/"signals/BSP-test.json", signal)
+    return root, discovery, signal
+
+
+def mutate(path, **changes):
+    obj = json.loads(path.read_text())
+    obj.update(changes)
+    write(path, obj)
+
+
+def test_fresh_projection_is_read_only_and_keeps_null_sectors(sources):
+    root, discovery, signal = sources
+    before = {p: p.read_bytes() for p in root.rglob("*.json")}
+    data = snapshot(root, discovery, now=NOW)
+    row = data["active_signals"][0]
+    assert row["ui_status"] == "SIGNAL_READY"
+    assert row["entry_reference"] == signal["entry_reference"]
+    assert row["targets"] == signal["targets"]
+    assert row["strategy_id"] is None and row["lane"] is None
+    assert data["canonical_ready_count"] == 1
+    assert data["rotation_candidates"][0]["bs_dev"]["bs_plan_state"] == "CANONICAL_READY"
+    assert before == {p:p.read_bytes() for p in root.rglob("*.json")}
+
+
+@pytest.mark.parametrize("field,value", [
+    ("generation_id","UG-other"), ("plan_hash","wrong"), ("entry_reference",11),
+    ("invalid_below",8), ("exit_profile","OTHER"), ("retroactive_admission",True),
+    ("decision_owner","LEGACY"), ("highest_tp_hit",-1), ("highest_tp_hit",20),
+    ("ready_at",ACTIVATION), ("symbol","OTHERUSDT"),
+])
+def test_invalid_paper_never_becomes_active(sources, field, value):
+    root, discovery, _ = sources
+    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json", **{field:value})
+    with pytest.raises(Unavailable):
+        snapshot(root, discovery, now=NOW)
+
+
+def test_changed_targets_rejected_even_with_new_hash(sources):
+    root, discovery, _ = sources
+    targets = [{"level":1,"price":100,"label":"TP1"}]
+    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json",
+           targets=targets, targets_sha256=digest(targets))
+    with pytest.raises(Unavailable, match="TARGET_PLAN_MISMATCH"):
+        snapshot(root, discovery, now=NOW)
+
+
+def test_baseline_never_admitted(sources):
+    root, discovery, _ = sources
+    mutate(root/"spot_v4_signal_dev_paper_v1/activation.json", baseline_signals={"BSP-test":"old"})
+    with pytest.raises(Unavailable, match="BASELINE"):
+        snapshot(root, discovery, now=NOW)
+
+
+def test_missing_and_corrupt_sources_never_fall_back(sources):
+    root, discovery, _ = sources
+    path = root/"spot_v4_signal_dev_paper_v1/latest_status.json"
+    path.write_text("{bad json")
+    with pytest.raises(Unavailable): snapshot(root, discovery, now=NOW)
+    path.unlink()
+    with pytest.raises(Unavailable): snapshot(root, discovery, now=NOW)
+
+
+@pytest.mark.parametrize("minutes", [21, -2])
+def test_stale_and_future_sources_rejected(sources, minutes):
+    root, discovery, _ = sources
+    with pytest.raises(Unavailable, match="STALE"):
+        snapshot(root, discovery, now=NOW+timedelta(minutes=minutes))
+
+
+def test_closed_is_terminal_and_history_survives(sources):
+    root, discovery, _ = sources
+    mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json", state="CLOSED")
+    mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json", active_signal_count=0)
+    data=snapshot(root, discovery, now=NOW)
+    assert data["active_signals"] == []
+    assert data["signal_history"][0]["terminal"] is True
+
+
+def test_count_race_blocks_inconsistent_snapshot(sources):
+    root, discovery, _ = sources
+    mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json", signal_count=2)
+    with pytest.raises(Unavailable, match="IN_PROGRESS"):
+        snapshot(root, discovery, now=NOW)
+
+
+def test_empty_post_activation_cohort_is_valid(sources):
+    root, discovery, _ = sources
+    (root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json").unlink()
+    mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json", signal_count=0, active_signal_count=0)
+    data=snapshot(root, discovery, now=NOW)
+    assert data["canonical_ready_count"] == 1 and not data["active_signals"]
+
+
+def test_bs_status_joins_opportunity_not_symbol(sources):
+    root, discovery, _ = sources
+    mutate(root/"spot_v4_canonical_bs_plan_ready_v1/latest.json",
+           contexts=[{"symbol":"TESTUSDT","opportunity_id":"UO-old","plan_status":"CANONICAL_READY"}])
+    data=snapshot(root, discovery, now=NOW)
+    assert data["rotation_candidates"][0]["bs_dev"]["bs_plan_state"] is None
+
+
+def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
+    from fastapi.testclient import TestClient
+    import spot_v4_web.app as module
+    root, discovery, _ = sources
+    monkeypatch.setattr(module, "RESEARCH", root)
+    monkeypatch.setattr(module, "DISCOVERY", discovery)
+    client=TestClient(module.app)
+    assert client.get("/").status_code == 200
+    assert client.get("/performance").status_code == 200
+    assert client.get("/static/runtime/active_signals.json").status_code == 404
+    assert client.post("/api/latest").status_code == 405
+    (root/"spot_v4_signal_dev_paper_v1/latest_status.json").unlink()
+    response=client.get("/api/latest")
+    assert response.status_code == 503
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["active_signals"] == []
