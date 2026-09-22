@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import statistics
+import subprocess
+import sys
 from typing import Any, Iterable, Mapping
 
 from screener_v33.spot_v4.strategy_matrix_shadow import (
@@ -214,6 +216,40 @@ def run(*, early_root: Path, macro_root: Path, output_root: Path, active_max_age
     return summary
 
 
+def _run_unified_opportunity_sidecar(app_root: Path) -> dict[str, Any]:
+    """Run Phase-1 opportunity registry without affecting matrix success."""
+    script = app_root / "app" / "scripts" / "spot_v4_unified_opportunity_v1.py"
+    state_root = app_root / "research" / "spot_v4_unified_opportunity_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1"))
@@ -228,6 +264,8 @@ def main() -> int:
     output_root = args.output_root or research / "spot_v4_strategy_matrix_shadow_v1"
     summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
+    sidecar = _run_unified_opportunity_sidecar(args.app_root)
+    print("UNIFIED_OPPORTUNITY_SIDECAR=" + json.dumps(sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 
