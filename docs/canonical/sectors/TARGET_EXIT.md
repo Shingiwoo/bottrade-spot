@@ -1,6 +1,6 @@
 # Target + Exit Contract
 
-OWNER: `current V4 target/paper-management authority`
+PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
