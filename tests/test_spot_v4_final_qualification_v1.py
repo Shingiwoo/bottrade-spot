@@ -186,19 +186,22 @@ def test_phase6_future_research_annotation_is_ignored_not_blocking():
     assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_FUTURE"
 
 
-def test_phase6_missing_core_room_waits():
+def test_phase6_missing_room_research_does_not_block():
     m = _market_row()
     m["coin_context"]["from_4h_high_pct"] = None
     cur = _build(market=m)["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_ROOM"
-    assert cur["reason_codes"] == ["CORE_CAUSAL_ROOM_EVIDENCE_MISSING"]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["room_evidence"]["used_for_decision"] is False
+    assert cur["room_evidence"]["room_pct"] is None
 
 
-def test_phase6_sub_four_percent_core_room_waits():
+def test_phase6_sub_four_percent_room_proxy_is_annotation_only():
     m = _market_row()
     m["coin_context"]["from_4h_high_pct"] = -3.9
     cur = _build(market=m)["contexts"][0]
-    assert cur["qualification_status"] == "WAIT_ROOM"
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["room_evidence"]["room_pct"] == pytest.approx(3.9)
+    assert cur["room_evidence"]["used_for_decision"] is False
 
 
 def test_phase6_research_lane_risk_cap_does_not_block():
