@@ -1,3 +1,13 @@
+## 2026-09-22 — Research sectors become annotation-only until promotion
+
+- Phase 6 no longer waits on missing/unverified Strategy Matrix or profile research.
+- Lane-specific research risk caps no longer gate qualification.
+- The current 4H-high room proxy remains telemetry only; it cannot block qualification until an explicit room-sector promotion.
+- Phase 7 ignores unpromoted research structural targets / exit policies and keeps the fail-closed FULL_TP1_V1 plan.
+- Core TP1 remains at least max(4%, 2R) and Binance PRICE_FILTER.tickSize normalization remains required.
+- Symbol-only joins, future/outcome evidence and retrospective backfill remain forbidden.
+- READY/Paper/Telegram/BE/LIVE remain unchanged.
+
 ## 2026-09-22 — Phase 8 prerequisite retention deployed
 
 - Exact implementation d31df16c934e8ecd2e5cd06918c4db4de1aa2fe3 deployed from PR #219; PR remains open.
