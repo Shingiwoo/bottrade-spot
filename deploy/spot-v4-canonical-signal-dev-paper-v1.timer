@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Canonical BS Signal Dev Paper Consumer V1 every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:45
+Persistent=true
+RandomizedDelaySec=3
+Unit=spot-v4-canonical-signal-dev-paper-v1.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,677 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from typing import Any, Mapping
+
+import requests
+
+APP_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/app")
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from screener_v33.client import BinancePublicClient  # noqa: E402
+from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
+    MODEL,
+    SCHEMA_VERSION,
+    TERMINAL_STATES,
+    baseline_activation,
+    decision_packet,
+    lifecycle_signature,
+    make_paper_signal,
+    post_activation_rows,
+    update_packet,
+    validate_ready_feed,
+    validate_ready_row,
+    apply_bar,
+)
+from screener_v33.spot_v4.multi_strategy_paper import parse_timestamp  # noqa: E402
+from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
+
+DEFAULT_READY_FEED = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_canonical_bs_plan_ready_v1/ready_feed.json"
+)
+DEFAULT_STATE_ROOT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_signal_dev_paper_v1"
+)
+LEGACY_SIGNAL_DEV_ROOT = Path(
+    "/home/market-intelligence-research/fresh_rotation_signal_dev_runtime"
+)
+TOPIC_NAME = "Signal Dev"
+PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_BF_HTML_V1"
+PUBLIC_ID_PREFIX = "BS#"
+PUBLIC_ID_INITIAL_SEQUENCE = 900000001
+MAX_1M_CATCHUP_BARS = 1000
+
+
+def _utc_iso(value: datetime | None = None) -> str:
+    dt = value or datetime.now(UTC)
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _json(path: Path, default: Any = None) -> Any:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+    return value
+
+
+def _atomic_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=path.parent, delete=False
+    ) as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+        handle.write("\n")
+        temp = Path(handle.name)
+    os.replace(temp, path)
+    path.chmod(0o644)
+
+
+def _append_jsonl(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(dict(payload), ensure_ascii=False, sort_keys=True, default=str))
+        handle.write("\n")
+
+
+def _load_env_file(path: Path) -> None:
+    try:
+        rows = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in rows:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and not os.environ.get(key, "").strip():
+            os.environ[key] = value
+
+
+def _bootstrap_env() -> None:
+    _load_env_file(Path("/home/coin_screener_v4_0_0_rc1_1/.env"))
+    _load_env_file(APP_ROOT / ".env")
+    _load_env_file(Path("/etc/spot-v4-major-mover-telegram-v1.env"))
+
+
+def _telegram_token() -> str:
+    _bootstrap_env()
+    return (
+        os.environ.get("FRESH_ROTATION_SIGNAL_DEV_BOT_TOKEN")
+        or os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_BOT_TOKEN")
+        or os.environ.get("SPOT_V4_REPORT_TELEGRAM_TOKEN")
+        or os.environ.get("SPOT_V4_SHADOW_TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_TOKEN")
+        or ""
+    ).strip()
+
+
+def _route_path(state_root: Path) -> Path:
+    return state_root / "telegram" / "route.json"
+
+
+def _explicit_route(state_root: Path) -> dict[str, Any]:
+    """Load only an explicit Signal Dev topic route.
+
+    There is deliberately no generic chat fallback. If the route or thread is
+    missing, delivery is blocked rather than falling into Telegram General.
+    """
+    path = _route_path(state_root)
+    route = _json(path, {})
+    if not isinstance(route, Mapping) or not route.get("chat_id") or route.get("message_thread_id") is None:
+        legacy = _json(LEGACY_SIGNAL_DEV_ROOT / "telegram" / "route.json", {})
+        if (
+            isinstance(legacy, Mapping)
+            and legacy.get("chat_id")
+            and legacy.get("message_thread_id") is not None
+        ):
+            route = {
+                "topic_name": TOPIC_NAME,
+                "chat_id": str(legacy["chat_id"]),
+                "message_thread_id": int(legacy["message_thread_id"]),
+                "source": "MIGRATED_EXPLICIT_SIGNAL_DEV_ROUTE",
+                "migrated_at": _utc_iso(),
+            }
+            _atomic_json(path, route)
+    if not isinstance(route, Mapping):
+        return {}
+    return dict(route)
+
+
+def _public_id_state_path(state_root: Path) -> Path:
+    return state_root / "telegram" / "public_signal_ids_v1.json"
+
+
+def _legacy_next_sequence() -> int:
+    legacy = _json(
+        LEGACY_SIGNAL_DEV_ROOT / "telegram" / "public_signal_ids_dev_v1.json", {}
+    )
+    try:
+        return max(
+            PUBLIC_ID_INITIAL_SEQUENCE,
+            int((legacy or {}).get("next_sequence") or PUBLIC_ID_INITIAL_SEQUENCE),
+        )
+    except (TypeError, ValueError):
+        return PUBLIC_ID_INITIAL_SEQUENCE
+
+
+def _public_signal_id(state_root: Path, signal: Mapping[str, Any]) -> str:
+    signal_id = str(signal.get("signal_id") or "")
+    if not signal_id:
+        raise ValueError("SIGNAL_ID_MISSING")
+    path = _public_id_state_path(state_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = path.with_suffix(path.suffix + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        state = _json(path, {})
+        state = dict(state) if isinstance(state, Mapping) else {}
+        assignments = state.get("assignments")
+        assignments = dict(assignments) if isinstance(assignments, Mapping) else {}
+        old = assignments.get(signal_id)
+        if isinstance(old, Mapping) and old.get("public_signal_id"):
+            return str(old["public_signal_id"])
+
+        try:
+            sequence = int(state.get("next_sequence") or _legacy_next_sequence())
+        except (TypeError, ValueError):
+            sequence = _legacy_next_sequence()
+        used = {
+            str(row.get("public_signal_id") or "")
+            for row in assignments.values()
+            if isinstance(row, Mapping)
+        }
+        while True:
+            public_id = f"{PUBLIC_ID_PREFIX}{sequence:09d}"
+            if public_id not in used:
+                break
+            sequence += 1
+        assignments[signal_id] = {
+            "public_signal_id": public_id,
+            "canonical_signal_id": signal_id,
+            "plan_hash": signal.get("plan_hash"),
+            "symbol": signal.get("symbol"),
+            "assigned_at": _utc_iso(),
+        }
+        state.update({
+            "model": "CANONICAL_BS_SIGNAL_DEV_PUBLIC_ID_V1",
+            "schema_version": "1.0.0",
+            "prefix": PUBLIC_ID_PREFIX,
+            "next_sequence": sequence + 1,
+            "updated_at": _utc_iso(),
+            "assignments": assignments,
+        })
+        _atomic_json(path, state)
+        return public_id
+
+
+def _messages_path(state_root: Path) -> Path:
+    return state_root / "telegram" / "messages.json"
+
+
+def _messages(state_root: Path) -> dict[str, Any]:
+    state = _json(_messages_path(state_root), {})
+    state = dict(state) if isinstance(state, Mapping) else {}
+    state["schema_version"] = "1.0.0"
+    state["presentation_model"] = PRESENTATION_MODEL
+    state.setdefault("messages", {})
+    return state
+
+
+def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
+    text = render_ready_lifecycle(
+        decision_packet(signal),
+        update_packet(signal),
+        public_signal_id=public_id,
+    )
+    text = text.replace("🔥 <b>SIAP ENTRY ", "🧪 <b>SINYAL DEV ", 1)
+    return (
+        text
+        + "\n\nSumber: Unified BS Canonical Plan"
+        + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
+        + "\nREADY Kanonik: <b>YA</b>"
+    )[:4096]
+
+
+def _telegram_delivery(
+    state_root: Path,
+    signal: Mapping[str, Any],
+    *,
+    telegram_mode: str,
+    force: bool = False,
+) -> dict[str, Any]:
+    signal_id = str(signal.get("signal_id") or "")
+    public_id = _public_signal_id(state_root, signal)
+    if telegram_mode != "live":
+        return {
+            "action": "TELEGRAM_DISABLED",
+            "signal_id": signal_id,
+            "public_signal_id": public_id,
+        }
+
+    route = _explicit_route(state_root)
+    chat = str(route.get("chat_id") or "")
+    thread = route.get("message_thread_id")
+    token = _telegram_token()
+    if not token:
+        return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "TOKEN_MISSING"}
+    if not chat:
+        return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "EXPLICIT_CHAT_ID_MISSING"}
+    if thread is None:
+        return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "EXPLICIT_THREAD_ID_MISSING"}
+    try:
+        thread_id = int(thread)
+    except (TypeError, ValueError):
+        return {"action": "TELEGRAM_ROUTE_BLOCKED", "reason": "EXPLICIT_THREAD_ID_INVALID"}
+
+    state = _messages(state_root)
+    messages = state["messages"]
+    prior = messages.get(signal_id)
+    prior = dict(prior) if isinstance(prior, Mapping) else None
+    text = _dev_text(signal, public_id)
+    signature = list(lifecycle_signature(signal))
+
+    if prior is None:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={
+                "chat_id": chat,
+                "message_thread_id": thread_id,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=10,
+        )
+        body = response.json()
+        if not response.ok or not body.get("ok"):
+            raise RuntimeError(
+                "SIGNAL_DEV_TELEGRAM_SEND_FAILED:"
+                + str(body.get("description") or response.status_code)
+            )
+        message_id = int(body["result"]["message_id"])
+        messages[signal_id] = {
+            "message_id": message_id,
+            "chat_id": chat,
+            "message_thread_id": thread_id,
+            "canonical_signal_id": signal_id,
+            "public_signal_id": public_id,
+            "plan_hash": signal.get("plan_hash"),
+            "presentation_model": PRESENTATION_MODEL,
+            "lifecycle_signature": signature,
+            "created_at": _utc_iso(),
+        }
+        _atomic_json(_messages_path(state_root), state)
+        return {
+            "action": "SEND_SIGNAL_DEV",
+            "message_id": message_id,
+            "public_signal_id": public_id,
+        }
+
+    if (
+        not force
+        and prior.get("lifecycle_signature") == signature
+        and prior.get("presentation_model") == PRESENTATION_MODEL
+        and prior.get("plan_hash") == signal.get("plan_hash")
+    ):
+        return {
+            "action": "NOOP_NON_MATERIAL",
+            "message_id": prior.get("message_id"),
+            "public_signal_id": public_id,
+        }
+
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/editMessageText",
+        json={
+            "chat_id": str(prior.get("chat_id") or chat),
+            "message_id": int(prior["message_id"]),
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+            "reply_markup": {"inline_keyboard": []},
+        },
+        timeout=10,
+    )
+    body = response.json()
+    description = str(body.get("description") or "")
+    if not response.ok or not body.get("ok"):
+        if "message is not modified" not in description.lower():
+            raise RuntimeError(
+                "SIGNAL_DEV_TELEGRAM_EDIT_FAILED:"
+                + (description or str(response.status_code))
+            )
+    prior.update({
+        "canonical_signal_id": signal_id,
+        "public_signal_id": public_id,
+        "plan_hash": signal.get("plan_hash"),
+        "presentation_model": PRESENTATION_MODEL,
+        "lifecycle_signature": signature,
+        "updated_at": _utc_iso(),
+    })
+    messages[signal_id] = prior
+    _atomic_json(_messages_path(state_root), state)
+    return {
+        "action": "EDIT_SIGNAL_DEV",
+        "message_id": prior.get("message_id"),
+        "public_signal_id": public_id,
+    }
+
+
+def _signal_path(state_root: Path, signal_id: str) -> Path:
+    return state_root / "signals" / f"{signal_id}.json"
+
+
+def _save_signal(state_root: Path, signal: Mapping[str, Any]) -> None:
+    path = _signal_path(state_root, str(signal["signal_id"]))
+    existing = _json(path, None)
+    if isinstance(existing, Mapping):
+        for key in (
+            "plan_hash",
+            "canonical_signal_id",
+            "opportunity_id",
+            "generation_id",
+            "entry_reference",
+            "invalid_below",
+            "targets_sha256",
+            "exit_profile",
+        ):
+            if existing.get(key) != signal.get(key):
+                raise RuntimeError(f"FROZEN_SIGNAL_MUTATION_FORBIDDEN:{key}")
+    _atomic_json(path, dict(signal))
+
+
+def _all_signals(state_root: Path) -> list[dict[str, Any]]:
+    root = state_root / "signals"
+    if not root.is_dir():
+        return []
+    rows = []
+    for path in sorted(root.glob("BSP-*.json")):
+        row = _json(path, None)
+        if isinstance(row, Mapping):
+            rows.append(dict(row))
+    return rows
+
+
+def _bar_timestamp(row: Mapping[str, Any]) -> datetime | None:
+    return parse_timestamp(
+        row.get("open_time")
+        or row.get("timestamp")
+        or row.get("time")
+        or row.get("close_time")
+    )
+
+
+def _settle_one(
+    state_root: Path,
+    signal: Mapping[str, Any],
+    *,
+    now: datetime,
+    client: BinancePublicClient,
+    telegram_mode: str,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if str(signal.get("state") or "") in TERMINAL_STATES:
+        return dict(signal), None
+    anchor = parse_timestamp(signal.get("observed_at") or signal.get("decision_at"))
+    if anchor is None:
+        raise ValueError("PAPER_SIGNAL_ANCHOR_INVALID")
+    gap = max(2, int((now - anchor).total_seconds() // 60) + 3)
+    if gap > MAX_1M_CATCHUP_BARS:
+        raise RuntimeError("LIFECYCLE_GAP_EXCEEDS_SAFE_CATCHUP")
+
+    import pandas as pd
+
+    frame = client.get_klines(
+        str(signal["symbol"]),
+        "1m",
+        gap,
+        as_of=pd.Timestamp(now),
+    )
+    current = dict(signal)
+    before_signature = lifecycle_signature(current)
+    for row in frame.to_dict(orient="records"):
+        stamp = _bar_timestamp(row)
+        if stamp is None or stamp <= anchor:
+            continue
+        current = apply_bar(current, row)
+    _save_signal(state_root, current)
+
+    telegram = None
+    if lifecycle_signature(current) != before_signature:
+        telegram = _telegram_delivery(
+            state_root, current, telegram_mode=telegram_mode
+        )
+        _append_jsonl(
+            state_root / "events" / "lifecycle.jsonl",
+            {
+                "event": "SIGNAL_DEV_LIFECYCLE",
+                "at": _utc_iso(now),
+                "signal_id": current.get("signal_id"),
+                "symbol": current.get("symbol"),
+                "state": current.get("state"),
+                "highest_tp_hit": current.get("highest_tp_hit"),
+                "invalid_at": current.get("invalid_at"),
+                "plan_hash": current.get("plan_hash"),
+                "telegram": telegram,
+            },
+        )
+    return current, telegram
+
+
+def run_cycle(
+    *,
+    ready_feed_path: Path,
+    state_root: Path,
+    now: datetime,
+    telegram_mode: str,
+    activate_only: bool,
+) -> dict[str, Any]:
+    state_root.mkdir(parents=True, exist_ok=True)
+    activation_path = state_root / "activation.json"
+    feed = _json(ready_feed_path, {})
+    if not isinstance(feed, Mapping):
+        raise RuntimeError("CANONICAL_READY_FEED_MISSING")
+
+    ok, failures = validate_ready_feed(feed)
+    if not ok:
+        raise RuntimeError("CANONICAL_READY_FEED_INVALID:" + ",".join(failures))
+
+    if not activation_path.exists():
+        activation = baseline_activation(feed, activated_at=now)
+        _atomic_json(activation_path, activation)
+        _append_jsonl(
+            state_root / "events" / "admission.jsonl",
+            {
+                "event": "SIGNAL_DEV_ACTIVATED",
+                "at": _utc_iso(now),
+                "baseline_signal_count": activation["baseline_signal_count"],
+                "retroactive_admission": False,
+            },
+        )
+        result = {
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "status": "ACTIVATED_BASELINE_ONLY",
+            "evaluated_at": _utc_iso(now),
+            "activation_watermark": activation["activated_at"],
+            "baseline_signal_count": activation["baseline_signal_count"],
+            "admitted_count": 0,
+            "active_signal_count": 0,
+            "terminal_signal_count": 0,
+            "telegram_mode": telegram_mode,
+            "retroactive_admission": False,
+            "execution_effect": "PAPER_ONLY",
+            "live_order_change": False,
+        }
+        _atomic_json(state_root / "latest_summary.json", result)
+        return result
+
+    activation = _json(activation_path, {})
+    signals = _all_signals(state_root)
+    already = {str(row.get("signal_id") or "") for row in signals}
+    candidates = [] if activate_only else post_activation_rows(
+        feed, activation, already_admitted=already
+    )
+
+    admitted = []
+    rejected = []
+    for row in candidates:
+        valid, reasons = validate_ready_row(row)
+        if not valid:
+            rejected.append({
+                "signal_id": row.get("signal_id"),
+                "symbol": row.get("symbol"),
+                "reasons": reasons,
+            })
+            continue
+        signal = make_paper_signal(row, admitted_at=now)
+        _save_signal(state_root, signal)
+        telegram = _telegram_delivery(
+            state_root, signal, telegram_mode=telegram_mode
+        )
+        admitted.append({
+            "signal_id": signal["signal_id"],
+            "symbol": signal["symbol"],
+            "plan_hash": signal["plan_hash"],
+            "telegram": telegram,
+        })
+        _append_jsonl(
+            state_root / "events" / "admission.jsonl",
+            {
+                "event": "SIGNAL_DEV_ADMITTED",
+                "at": _utc_iso(now),
+                "signal_id": signal["signal_id"],
+                "symbol": signal["symbol"],
+                "opportunity_id": signal.get("opportunity_id"),
+                "generation_id": signal.get("generation_id"),
+                "plan_hash": signal["plan_hash"],
+                "retroactive_admission": False,
+                "telegram": telegram,
+            },
+        )
+
+    client = BinancePublicClient()
+    lifecycle_updates = 0
+    lifecycle_errors = []
+    current_signals = _all_signals(state_root)
+    for signal in current_signals:
+        try:
+            before = lifecycle_signature(signal)
+            current, _ = _settle_one(
+                state_root,
+                signal,
+                now=now,
+                client=client,
+                telegram_mode=telegram_mode,
+            )
+            if lifecycle_signature(current) != before:
+                lifecycle_updates += 1
+        except Exception as exc:
+            lifecycle_errors.append({
+                "signal_id": signal.get("signal_id"),
+                "error": f"{type(exc).__name__}:{exc}",
+            })
+
+    current_signals = _all_signals(state_root)
+    active = [
+        row for row in current_signals
+        if str(row.get("state") or "") not in TERMINAL_STATES
+    ]
+    terminal = [
+        row for row in current_signals
+        if str(row.get("state") or "") in TERMINAL_STATES
+    ]
+    result = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "status": "PASS" if not rejected and not lifecycle_errors else "PASS_WITH_BLOCKED_ROWS",
+        "evaluated_at": _utc_iso(now),
+        "activation_watermark": activation.get("activated_at"),
+        "baseline_signal_count": activation.get("baseline_signal_count"),
+        "canonical_ready_feed_count": len(feed.get("signals") or []),
+        "admitted_count": len(admitted),
+        "admitted": admitted,
+        "rejected_count": len(rejected),
+        "rejected": rejected,
+        "lifecycle_update_count": lifecycle_updates,
+        "lifecycle_error_count": len(lifecycle_errors),
+        "lifecycle_errors": lifecycle_errors,
+        "active_signal_count": len(active),
+        "terminal_signal_count": len(terminal),
+        "signal_count": len(current_signals),
+        "telegram_mode": telegram_mode,
+        "telegram_route_policy": "EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK",
+        "retroactive_admission": False,
+        "decision_owner": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",
+        "execution_effect": "PAPER_ONLY",
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    _atomic_json(state_root / "latest_summary.json", result)
+    _atomic_json(
+        state_root / "latest_status.json",
+        {
+            **result,
+            "active_signals": active,
+            "terminal_signals": terminal[-100:],
+        },
+    )
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ready-feed", type=Path, default=DEFAULT_READY_FEED)
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument(
+        "--telegram-mode",
+        choices=("disabled", "live"),
+        default="disabled",
+    )
+    parser.add_argument("--activate-only", action="store_true")
+    args = parser.parse_args()
+
+    args.state_root.mkdir(parents=True, exist_ok=True)
+    lock_path = args.state_root / ".runner.lock"
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(json.dumps({
+                "model": MODEL,
+                "status": "NOOP_LOCK_HELD",
+                "execution_effect": "PAPER_ONLY",
+                "live_order_change": False,
+            }, sort_keys=True))
+            return 0
+        try:
+            result = run_cycle(
+                ready_feed_path=args.ready_feed,
+                state_root=args.state_root,
+                now=datetime.now(UTC),
+                telegram_mode=args.telegram_mode,
+                activate_only=args.activate_only,
+            )
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+    print(json.dumps(result, sort_keys=True, default=str))
+    return 0 if str(result.get("status") or "").startswith(("PASS", "ACTIVATED")) else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
