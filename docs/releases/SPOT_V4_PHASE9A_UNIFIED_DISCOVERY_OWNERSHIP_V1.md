@@ -47,16 +47,19 @@ cycle.
 
 ## Provenance
 
-The first ownership cutover intentionally pins the existing Fresh Rotation
-implementation to exact source SHA:
+Phase 9C completes the physical runtime consolidation. The Fresh Rotation
+scanner source is now stored and deployed from the `bottrade-spot` repository:
 
 ```text
-market-intelligence source SHA
-dd139643db6f1b040308abf8e4a42687a04b6d14
+scripts/spot_v4_bs_fresh_rotation_top10_v1.py
+git blob = 4ca127deb4e17307d1e654dd301bbd9fbbd2b958
 ```
 
-A source SHA mismatch fails closed. This prevents an external worktree change
-from silently changing BS discovery semantics.
+The scanner blob is verified fail-closed before refresh. Unified BS no longer
+depends on a separate Market Intelligence runtime worktree for Fresh Rotation.
+The imported scanner logic remains byte-identical to the previously frozen
+runtime implementation, so this changes ownership/deployment topology rather
+than ranking/admission semantics.
 
 ## Authority
 
@@ -98,7 +101,8 @@ Targeted tests                  = 4/4 PASS
 Live snapshot/provenance smoke  = PASS
 Fresh model                     = FRESH_ROTATION_TOP10_V1_2
 Top-N                           = 10
-Pinned source SHA               = PASS
+Pinned internal scanner blob    = PASS
+External MI runtime dependency   = NO
 READY mutation                  = NO
 Paper mutation                  = NO
 Telegram mutation               = NO
