@@ -24,6 +24,9 @@ DEFAULT_QUALIFICATION_STATE = APP_ROOT / "research" / "spot_v4_unified_final_qua
 DEFAULT_MARKET_CONTEXT_STATE = APP_ROOT / "research" / "spot_v4_unified_market_context_v1" / "latest.json"
 DEFAULT_OPPORTUNITY_STATE = APP_ROOT / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
 DEFAULT_STATE_ROOT = APP_ROOT / "research" / "spot_v4_canonical_bs_plan_ready_v1"
+DEFAULT_CONSUMER_STATE = (
+    APP_ROOT / "research" / "spot_v4_phase9_consumer_cutover_v1" / "state.json"
+)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -90,7 +93,11 @@ def _run_once(args) -> int:
     events = classify_canonical_plan_changes(prior, current)
 
     _atomic_json(latest_path, current)
-    _atomic_json(ready_feed_path, build_ready_feed(current))
+    consumer_state = _read_optional(args.consumer_state)
+    _atomic_json(
+        ready_feed_path,
+        build_ready_feed(current, consumer_state=consumer_state),
+    )
     _append_events(events_path, events)
 
     summary = {
@@ -136,6 +143,7 @@ def main() -> int:
     parser.add_argument("--opportunity-state", type=Path, default=DEFAULT_OPPORTUNITY_STATE)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--authority-state", type=Path, default=DEFAULT_AUTHORITY_PATH)
+    parser.add_argument("--consumer-state", type=Path, default=DEFAULT_CONSUMER_STATE)
     parser.add_argument("--upstream-max-age-min", type=float, default=15.0)
     args = parser.parse_args()
     with _exclusive_state_lock(args.state_root):
