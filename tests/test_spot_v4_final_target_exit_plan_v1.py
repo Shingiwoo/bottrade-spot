@@ -53,11 +53,16 @@ def _state(row=None, *, evaluated_at=QUALIFIED_AT):
 
 
 def _build(row=None, **kwargs):
+    prior = {
+        "activation_watermark": "2026-09-22T09:58:00Z",
+        "pre_activation_qualified_keys": [],
+        "contexts": [],
+    }
     return build_target_exit_registry(
         qualification_state=_state(row),
         tick_size_by_symbol={"TESTUSDT": 0.01},
         evaluated_at=NOW,
-        activation_watermark="2026-09-22T09:58:00Z",
+        prior_state=prior,
         **kwargs,
     )
 
