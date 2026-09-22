@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import importlib.util
 import json
 from pathlib import Path
@@ -58,10 +58,22 @@ def test_exchange_info_failure_degrades_to_wait_not_runner_failure(tmp_path):
     qualification_path = tmp_path / "qualification.json"
     qualification_path.write_text(json.dumps(_qualification_state()), encoding="utf-8")
 
+    state_root = tmp_path / "state"
+    state_root.mkdir(parents=True, exist_ok=True)
+    activation = (datetime.now(UTC) - timedelta(minutes=1)).isoformat().replace("+00:00", "Z")
+    (state_root / "latest.json").write_text(
+        json.dumps({
+            "activation_watermark": activation,
+            "pre_activation_qualified_keys": [],
+            "contexts": [],
+        }),
+        encoding="utf-8",
+    )
+
     args = SimpleNamespace(
         qualification_state=qualification_path,
         evidence_state=tmp_path / "missing-evidence.json",
-        state_root=tmp_path / "state",
+        state_root=state_root,
         upstream_max_age_min=15.0,
         evidence_max_age_min=15.0,
     )
