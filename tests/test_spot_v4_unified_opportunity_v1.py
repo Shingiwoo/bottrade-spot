@@ -124,12 +124,16 @@ def test_prior_opportunity_identity_does_not_churn_when_source_changes():
 def test_stale_source_fails_closed():
     stale = fresh_snapshot({"symbol": "AAAUSDT"})
     stale["metadata"]["captured_at_utc"] = (NOW - timedelta(hours=2)).isoformat()
-    with pytest.raises(ValueError, match="FRESH_ROTATION_SOURCE_STALE"):
+    try:
         build_registry(
             pure_snapshot=pure_snapshot(),
             fresh_snapshot=stale,
             evaluated_at=NOW,
         )
+    except ValueError as exc:
+        assert str(exc) == "FRESH_ROTATION_SOURCE_STALE"
+    else:
+        raise AssertionError("expected FRESH_ROTATION_SOURCE_STALE")
 
 
 def test_unselected_pure_symbol_is_not_admitted_by_pure_source():
