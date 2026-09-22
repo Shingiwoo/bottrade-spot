@@ -1,3 +1,11 @@
+## 2026-09-22 — Phase 8 prerequisite: persist frozen qualification identity
+
+- Preserve first verified exact-generation identity across WAIT_RETEST and temporary data failures.
+- Binding mismatches remain fail-closed across repeated cycles.
+- Add bounded research-only frozen_identities state (schema 1.1.0); no historical backfill.
+- Evidence tests 20/20; Phase 1–8 targeted regression 126/126 PASS.
+- Phase 8C remains pending natural complete-plan acceptance; canonical READY unchanged.
+
 ## 2026-09-22 — Phase 6 evidence generation-identity freeze hardening
 
 - Frozen lane/strategy/profile identity after the first verified exact-generation evidence.

@@ -266,3 +266,83 @@ def test_frozen_identity_binding_mismatch_fails_closed():
     assert row["causal_identity_verified"] is False
     assert row["evidence_status"] == "WAIT_INTEGRITY"
     assert row["reason_codes"] == ["FROZEN_IDENTITY_BINDING_MISMATCH"]
+
+
+def _resume(prior, *, entry=None, market=None, client=None):
+    return build_qualification_evidence_registry(
+        entry_policy_state=entry or _entry_state(),
+        market_context_state=market or _market_state(),
+        client=client or FakeClient(),
+        prior_state=prior,
+        evaluated_at="2026-09-22T11:52:10Z",
+    )
+
+
+def test_identity_survives_wait_retest_without_qualifying_waiting_generation():
+    first = _build()
+    entry = _entry_state()
+    entry["contexts"][0]["entry_policy_status"] = "WAIT_RETEST"
+    waiting = _resume(first, entry=entry)
+    assert waiting["contexts"] == []
+    assert waiting["counts"]["identity_evidence_verified"] == 0
+    resumed = _resume(waiting, client=FakeClient(weak=True),
+                      market=_market_state(rs1=-1.0, rs4=-2.0, room=2.0))
+    row = resumed["contexts"][0]
+    assert row["causal_identity_verified"] is True
+    assert row["strategy_id"] == first["contexts"][0]["strategy_id"]
+    assert row["identity_frozen_at"] == first["contexts"][0]["identity_frozen_at"]
+    assert row["room_pct"] == pytest.approx(2.0)
+    assert row["room_policy"]["room_gate_pass"] is False
+
+
+@pytest.mark.parametrize("failure", ["future_bar", "missing_context"])
+def test_identity_survives_transient_feature_failure_without_bypassing_it(failure):
+    first = _build()
+    if failure == "future_bar":
+        failed = _resume(first, client=FakeClient(future_bar=True))
+    else:
+        market = _market_state()
+        market["contexts"] = []
+        failed = _resume(first, market=market)
+    assert failed["contexts"][0]["causal_identity_verified"] is False
+    resumed = _resume(failed, client=FakeClient(weak=True),
+                      market=_market_state(rs1=-1.0, rs4=-2.0))
+    assert resumed["contexts"][0]["strategy_id"] == first["contexts"][0]["strategy_id"]
+    assert resumed["contexts"][0]["identity_frozen_at"] == first["contexts"][0]["identity_frozen_at"]
+
+
+def test_binding_mismatch_stays_failed_across_repeated_cycles():
+    first = _build()
+    entry = _entry_state()
+    entry["contexts"][0]["entry_policy_id"] = "EP-CHANGED"
+    failed = _resume(first, entry=entry)
+    repeated = _resume(failed, entry=entry)
+    for state in (failed, repeated):
+        row = state["contexts"][0]
+        assert row["causal_identity_verified"] is False
+        assert row["reason_codes"] == ["FROZEN_IDENTITY_BINDING_MISMATCH"]
+    restored = _resume(repeated, client=FakeClient(weak=True),
+                       market=_market_state(rs1=-1.0, rs4=-2.0))
+    assert restored["contexts"][0]["strategy_id"] == first["contexts"][0]["strategy_id"]
+
+
+def test_identity_archive_is_bounded_by_current_exact_generations():
+    first = _resume(_build())
+    entry = _entry_state()
+    entry["contexts"][0]["generation_id"] = "UG-NEW"
+    changed = _resume(first, entry=entry, client=FakeClient(weak=True),
+                      market=_market_state(rs1=-1.0, rs4=-2.0))
+    assert changed["contexts"][0]["causal_identity_verified"] is False
+    assert changed["frozen_identities"] == []
+    entry["contexts"] = []
+    removed = _resume(first, entry=entry)
+    assert removed["frozen_identities"] == []
+    assert removed["contexts"] == []
+
+
+def test_duplicate_current_identity_fails_closed_even_while_waiting():
+    entry = _entry_state()
+    entry["contexts"].append(deepcopy(entry["contexts"][0]))
+    entry["contexts"][1]["entry_policy_status"] = "WAIT_RETEST"
+    with pytest.raises(ValueError, match="PHASE6_EVIDENCE_ENTRY_EXACT_IDENTITY_DUPLICATE"):
+        _resume(_build(), entry=entry)

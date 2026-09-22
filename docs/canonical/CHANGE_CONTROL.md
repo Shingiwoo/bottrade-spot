@@ -461,3 +461,33 @@ TELEGRAM_MUTATION=NO
 BE_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
 ```
+
+## Phase 8 prerequisite identity retention — 2026-09-22
+
+Phase 6 discarded the first verified strategy/profile identity when a generation temporarily left ENTRYABLE or current features failed. This blocked continuity into Phase 8 and let a repeated binding mismatch become verified on a later cycle.
+
+Retain the first verified snapshot separately from current qualifying contexts, bounded to exact generations present in Phase 5. Current WAIT/integrity/room/market checks still apply. Removed/replaced generations are pruned; no event-log or historical backfill is used.
+
+Validation: six regression cases reproduced the defects/absent safeguards before the patch; evidence module+runner 20/20 PASS; Phase 1–8 targeted regression 126/126 PASS. Phase 8C still requires natural complete-plan evidence.
+
+CHANGE_ID: SPOT_V4_PHASE8_EVIDENCE_FREEZE_RETENTION_V1
+PLAN: PRESERVE_FIRST_VERIFIED_IDENTITY_ACROSS_WAIT_AND_TRANSIENT_FAILURE
+SECTOR_OWNER: QUALIFICATION_RESEARCH_EVIDENCE_ONLY
+CHANGE_TYPE: BUGFIX_WITH_ADDITIVE_RESEARCH_STATE
+CANONICAL_BEHAVIOR_CHANGE: NO
+DIRECTLY_AFFECTED: Phase 6 evidence identity persistence
+INDIRECTLY_AFFECTED: Phase 6–8 research continuity
+EXPLICITLY_UNCHANGED: strategy rules, room/risk thresholds, entry, SL, targets, READY, Paper, Telegram, BE, LIVE
+INPUT_CONTRACT_CHANGE: accepts prior frozen_identities; migrates currently verified v1.0 contexts
+OUTPUT_CONTRACT_CHANGE: adds bounded frozen_identities archive
+SCHEMA_VERSION_BEFORE: 1.0.0
+SCHEMA_VERSION_AFTER: 1.1.0
+RESEARCH_EVIDENCE: deterministic multi-cycle regression and current runtime audit
+HOLDOUT: NOT_APPLICABLE_TO_IDENTITY_PERSISTENCE_BUGFIX
+FORWARD_VALIDATION: natural scheduler cycle after exact-SHA deployment; Phase 8C pending
+REPLACED_RULE: retain identity only from immediately preceding entryable verified contexts
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: 39bc8bbc4ced13f592c77c1866b3acfe44431d63 evidence module
+DEPLOY_SHA: recorded in deployment closeout
+RUNTIME_PARITY: required before natural cycle acceptance
+DOCUMENTATION_UPDATED: CHANGELOG.md; evidence research contract; Phase 8 research contract; CHANGE_CONTROL.md

@@ -15,6 +15,7 @@ live-order authority.
 """
 
 from collections import Counter
+from copy import deepcopy
 from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
@@ -22,7 +23,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -587,7 +588,7 @@ def _freeze_verified_identity(
         "risk_policy",
         "facts_snapshot",
     ):
-        fresh[field] = prior.get(field)
+        fresh[field] = deepcopy(prior.get(field))
 
     fresh["causal_identity_verified"] = True
     fresh["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
@@ -606,6 +607,38 @@ def _freeze_verified_identity(
         "OUTCOME_FEEDBACK_FORBIDDEN",
     ])
     return fresh
+
+
+
+def _identity_key(row: Mapping[str, Any]) -> tuple[str, str]:
+    return (str(row.get("opportunity_id") or ""), str(row.get("generation_id") or ""))
+
+
+def _retained_identities(
+    prior_state: Mapping[str, Any] | None,
+    active_keys: set[tuple[str, str]],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Keep first verified identity only while its exact generation is present.
+
+    The archive is not current qualifying evidence. Current integrity, room and
+    market checks must still pass before identity is reused in contexts.
+    Older 1.0.0 state can seed it from its currently verified contexts only.
+    """
+    prior = prior_state or {}
+    source = prior.get("frozen_identities")
+    if source is None:
+        source = prior.get("contexts") or []
+    retained: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in source:
+        if not isinstance(row, Mapping) or row.get("causal_identity_verified") is not True:
+            continue
+        key = _identity_key(row)
+        if key not in active_keys:
+            continue
+        if key in retained:
+            raise ValueError("PHASE6_EVIDENCE_FROZEN_IDENTITY_DUPLICATE")
+        retained[key] = deepcopy(dict(row))
+    return retained
 
 
 def build_qualification_evidence_registry(
@@ -645,18 +678,23 @@ def build_qualification_evidence_registry(
             raise ValueError("PHASE6_EVIDENCE_MARKET_OPPORTUNITY_ID_DUPLICATE")
         market_index[oid] = dict(item)
 
-    entryable = [
+    entry_rows = [
         row for row in entry_policy_state.get("contexts") or []
         if isinstance(row, Mapping)
-        and str(row.get("entry_policy_status") or "") == "ENTRYABLE_RESEARCH_CANDIDATE"
     ]
-    prior_index = {
-        (str(row.get("opportunity_id") or ""), str(row.get("generation_id") or "")): row
-        for row in ((prior_state or {}).get("contexts") or [])
-        if isinstance(row, Mapping)
-        and row.get("opportunity_id")
-        and row.get("generation_id")
-    }
+    active_keys: set[tuple[str, str]] = set()
+    for row in entry_rows:
+        key = _identity_key(row)
+        if not all(key):
+            continue  # Legitimate Phase-5 WAIT rows may not have a generation.
+        if key in active_keys:
+            raise ValueError("PHASE6_EVIDENCE_ENTRY_EXACT_IDENTITY_DUPLICATE")
+        active_keys.add(key)
+    entryable = [
+        row for row in entry_rows
+        if str(row.get("entry_policy_status") or "") == "ENTRYABLE_RESEARCH_CANDIDATE"
+    ]
+    frozen_index = _retained_identities(prior_state, active_keys)
     exact_keys: set[tuple[str, str]] = set()
     contexts: list[dict[str, Any]] = []
     for row in entryable:
@@ -673,12 +711,10 @@ def build_qualification_evidence_registry(
             market=market_index.get(oid),
             client=client,
         )
-        contexts.append(
-            _freeze_verified_identity(
-                fresh,
-                prior_index.get(key),
-            )
-        )
+        current = _freeze_verified_identity(fresh, frozen_index.get(key))
+        contexts.append(current)
+        if current.get("causal_identity_verified") is True and key not in frozen_index:
+            frozen_index[key] = deepcopy(current)
 
     contexts.sort(key=lambda row: (
         str(row.get("symbol") or ""),
@@ -730,6 +766,7 @@ def build_qualification_evidence_registry(
         "telegram_mutation": TELEGRAM_MUTATION,
         "be_mutation": BE_MUTATION,
         "live_order_change": LIVE_ORDER_CHANGE,
+        "frozen_identities": [frozen_index[key] for key in sorted(frozen_index)],
         "contexts": contexts,
     }
 

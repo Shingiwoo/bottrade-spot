@@ -309,3 +309,41 @@ Post-hardening regression:
 Phase 1–8 targeted regression + evidence producer = 116/116 PASS
 evidence targeted tests = 14/14 PASS
 ```
+
+## Phase 8 prerequisite repair: identity retention — 2026-09-22
+
+The original identity-freeze patch only consulted the preceding cycle's
+verified `contexts`. Reproduction found that a temporary Phase-5
+`WAIT_RETEST`, missing market context, or invalid/future feature candle
+discarded that snapshot. The same generation could lose or replace its first
+verified identity on recovery. A binding mismatch also failed closed for only
+one cycle before the original binding was forgotten.
+
+Schema 1.1.0 adds `frozen_identities`, separate from current qualifying
+`contexts`. It retains the first verified snapshot for each exact
+opportunity+generation still present in Phase 5, including WAIT rows. The
+strict entry-policy/symbol/side binding is checked on every reuse. Current
+feature integrity, room and market compatibility continue to refresh; an
+archive entry cannot itself qualify a waiting or invalid generation.
+
+The archive is bounded by the current Phase-5 generation registry. Removed or
+replaced generations are pruned. Migration seeds only currently verified
+1.0.0 contexts; already lost snapshots are not reconstructed from events or
+historical data. First snapshots are deep-copied to avoid alias mutation.
+
+Validation:
+- Before repair: 6 new regression cases failed; 12 existing module tests passed.
+- After repair: evidence module and runner 20/20 PASS.
+- Phase 1–8 targeted suite (13 files): 126/126 PASS.
+- Existing NumPy timedelta deprecation warnings remain in unrelated fixtures.
+
+No trading thresholds or canonical authority change. Phase 8C continues to
+require a natural post-activation complete plan and a stable repeat cycle.
+This fix is not a claim that WAIT_ROOM or WAIT_STRATEGY_PROFILE must disappear.
+
+Binance documentation checked 2026-09-22:
+- https://developers.binance.com/en/docs/products/spot/filters
+- https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/rest-api/market
+
+The fix changes persistence only; closed-candle boundaries and tick-size
+normalization remain owned by their existing components.
