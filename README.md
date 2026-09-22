@@ -1,3 +1,13 @@
+## 2026-09-22 — Unified Market Context V1 Phase 2 deployed
+
+- Phase 2 now consumes `SPOT_V4_UNIFIED_OPPORTUNITY_V1` and attaches causal BTC / USDT.D / coin / relative-strength context to the unchanged `opportunity_id`.
+- Final implementation source: `c806168ce87fd4cd0668f04ebd0a0f7b63fd178f` after PR #198 plus the PR #199 exclusive runner-lock closeout.
+- Targeted staging regression: 18/18 PASS.
+- Runtime verification: 70/70 contexts complete, zero context/global errors, about 8.7 seconds per 70-opportunity cycle.
+- No new timer: the existing 5-minute Strategy Matrix research scheduler runs Phase 1 then Phase 2 as fail-open sidecars.
+- No opportunity/provenance/strategy/READY/paper/Telegram/BE/LIVE mutation; Phase 2 has `decision_authority=NONE` and `execution_effect=NONE`.
+- See `docs/releases/SPOT_V4_UNIFIED_MARKET_CONTEXT_V1_RUNTIME_CLOSEOUT.md`.
+
 ## 2026-09-22 — Telegram causal market block V2.6 deployed
 
 - Restores BTC / USDT.D / relative-strength context to Signal Entry cards.
