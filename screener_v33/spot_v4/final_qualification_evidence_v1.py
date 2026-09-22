@@ -1,0 +1,617 @@
+from __future__ import annotations
+
+"""Exact-generation causal evidence producer for Phase-6 Final Qualification.
+
+This module closes the Phase-6 input gap without using symbol-only joins,
+future outcomes, or legacy detection ownership.  For each *current* Phase-5
+ENTRYABLE_RESEARCH_CANDIDATE it recomputes Strategy Matrix + Rise Profile
+research evidence from closed Spot candles bounded by the exact Phase-2 market
+context timestamp, then binds the result to:
+
+    opportunity_id + generation_id + market_context_id
+
+The output is research evidence only.  It has no READY, Paper, Telegram, BE, or
+live-order authority.
+"""
+
+from collections import Counter
+from datetime import UTC, datetime
+import math
+from typing import Any, Mapping
+
+from screener_v33.spot_v4.rise_profile_shadow_v3 import classify_decision_profile_v3
+from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
+
+MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
+SCHEMA_VERSION = "1.0.0"
+ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
+MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+
+EXECUTION_EFFECT = "NONE"
+DECISION_AUTHORITY = "RESEARCH_EVIDENCE_ONLY"
+MIN_ROOM_PCT = 4.0
+
+# Frozen challenger promotion coverage from Strategy Matrix Promotion
+# Arbitrator V2 (2026-09-10 evidence review).  This producer does not promote
+# any additional strategy cell.
+PROMOTABLE_CELLS = frozenset({
+    "FAST_MOMENTUM",
+    "MEDIUM_MOMENTUM",
+    "MEDIUM_TREND_FOLLOWING",
+    "SWING_MOMENTUM",
+})
+CELL_PRIORITY = {
+    "FAST_MOMENTUM": 10,
+    "MEDIUM_MOMENTUM": 20,
+    "MEDIUM_TREND_FOLLOWING": 30,
+    "SWING_MOMENTUM": 40,
+}
+CONTINUATION_FAMILIES = frozenset({"MOMENTUM", "TREND_FOLLOWING"})
+
+# Research-only structural-risk ceilings. They are consumed by Phase 6 as
+# identity-scoped evidence, not promoted canonical sizing/leverage policy.
+LANE_RISK_MAX_PCT = {
+    "FAST": 2.5,
+    "MEDIUM": 3.5,
+    "SWING": 5.0,
+}
+
+INVALID_PROFILE_IDS = frozenset({
+    "",
+    "NO_EDGE_UNCLASSIFIED",
+    "DATA_INCOMPLETE",
+})
+
+OPPORTUNITY_MUTATION = False
+MARKET_CONTEXT_MUTATION = False
+STRATEGY_MUTATION = False
+ENTRY_MUTATION = False
+INVALIDATION_MUTATION = False
+TARGET_MUTATION = False
+READY_MUTATION = False
+PAPER_MUTATION = False
+TELEGRAM_MUTATION = False
+BE_MUTATION = False
+LIVE_ORDER_CHANGE = False
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(value: Any) -> str | None:
+    dt = _parse_dt(value)
+    return dt.isoformat().replace("+00:00", "Z") if dt else None
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _ema(values: list[float], period: int = 13) -> list[float]:
+    if not values:
+        return []
+    alpha = 2.0 / (period + 1.0)
+    output = [float(values[0])]
+    for value in values[1:]:
+        output.append(alpha * float(value) + (1.0 - alpha) * output[-1])
+    return output
+
+
+def _hold_above_ema(closes: list[float], period: int = 13) -> tuple[int, float | None]:
+    series = _ema(closes, period)
+    if not series:
+        return 0, None
+    hold = 0
+    for close, avg in zip(reversed(closes), reversed(series)):
+        if close >= avg:
+            hold += 1
+        else:
+            break
+    return hold, series[-1]
+
+
+def _frame_values(frame: Any, column: str) -> list[float]:
+    if frame is None or getattr(frame, "empty", True):
+        return []
+    return [float(value) for value in frame[column].tolist()]
+
+
+def _frame_latest_close_time(frame: Any) -> datetime | None:
+    if frame is None or getattr(frame, "empty", True) or "close_time" not in frame:
+        return None
+    value = frame["close_time"].iloc[-1]
+    if hasattr(value, "to_pydatetime"):
+        value = value.to_pydatetime()
+    return _parse_dt(value)
+
+
+def _split_cell(cell: str) -> tuple[str, str]:
+    value = str(cell or "").upper().strip()
+    for lane in ("FAST", "MEDIUM", "SWING"):
+        prefix = lane + "_"
+        if value.startswith(prefix):
+            return lane, value[len(prefix):]
+    return "UNKNOWN", value
+
+
+def _promotable_owner(matched_cells: list[str]) -> dict[str, Any]:
+    promotable = sorted({cell for cell in matched_cells if cell in PROMOTABLE_CELLS})
+    base = {
+        "promotable_matches": promotable,
+        "primary_cell": None,
+        "lane": None,
+        "strategy_id": None,
+        "owner_conflict": None,
+        "owner_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_2026_09_10",
+    }
+    if not promotable:
+        base["owner_conflict"] = "NO_PROMOTABLE_MATCH"
+        return base
+
+    families = {_split_cell(cell)[1] for cell in promotable}
+    if len(families) > 1 and not families.issubset(CONTINUATION_FAMILIES):
+        base["owner_conflict"] = "INCOMPATIBLE_PROMOTABLE_STRATEGY_FAMILIES"
+        return base
+
+    unranked = [cell for cell in promotable if cell not in CELL_PRIORITY]
+    if unranked:
+        base["owner_conflict"] = "PROMOTABLE_CELL_MISSING_STATIC_OWNER_PRIORITY"
+        return base
+
+    primary = min(promotable, key=lambda cell: (CELL_PRIORITY[cell], cell))
+    lane, strategy = _split_cell(primary)
+    base.update({
+        "primary_cell": primary,
+        "lane": lane,
+        "strategy_id": strategy,
+        "owner_conflict": "NONE",
+        "priority_rank": CELL_PRIORITY[primary],
+    })
+    return base
+
+
+def _context_compatible(market: Mapping[str, Any]) -> tuple[bool, list[str]]:
+    reasons: list[str] = []
+    if market.get("context_complete") is not True or market.get("causal_boundary_verified") is not True:
+        reasons.append("MARKET_CONTEXT_NOT_CAUSAL_COMPLETE")
+
+    btc = market.get("btc") if isinstance(market.get("btc"), Mapping) else {}
+    btc_state = str(btc.get("btc_stress_state") or "")
+    if btc_state == "STRESS":
+        reasons.append("BTC_STRESS")
+
+    macro = str(market.get("macro_regime") or "")
+    if macro.endswith("_USDTD_RISING"):
+        reasons.append("USDTD_RISING")
+
+    return not reasons, reasons
+
+
+def _room_pct(market: Mapping[str, Any]) -> tuple[float | None, dict[str, Any]]:
+    coin = market.get("coin_context") if isinstance(market.get("coin_context"), Mapping) else {}
+    from_4h_high = _float(coin.get("from_4h_high_pct"))
+    room_4h = max(0.0, -from_4h_high) if from_4h_high is not None else None
+    return room_4h, {
+        "policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
+        "from_4h_high_pct": from_4h_high,
+        "room_to_4h_high_pct": room_4h,
+        "minimum_room_pct": MIN_ROOM_PCT,
+        "room_gate_pass": bool(room_4h is not None and room_4h + 1e-12 >= MIN_ROOM_PCT),
+    }
+
+
+def _facts_from_closed_frames(
+    *,
+    client: Any,
+    row: Mapping[str, Any],
+    market: Mapping[str, Any],
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    symbol = str(row.get("symbol") or "").upper().strip()
+    as_of = _parse_dt(market.get("market_data_as_of"))
+    if not symbol or as_of is None:
+        return None, {"status": "WAIT_FEATURES", "error": "SYMBOL_OR_MARKET_AS_OF_MISSING"}
+
+    import pandas as pd
+
+    try:
+        frame5 = client.get_klines(symbol, "5m", 100, as_of=pd.Timestamp(as_of))
+        frame15 = client.get_klines(symbol, "15m", 60, as_of=pd.Timestamp(as_of))
+    except Exception as exc:
+        return None, {
+            "status": "WAIT_FEATURES",
+            "error": f"{type(exc).__name__}:{exc}",
+        }
+
+    closes5 = _frame_values(frame5, "close")
+    highs5 = _frame_values(frame5, "high")
+    lows5 = _frame_values(frame5, "low")
+    closes15 = _frame_values(frame15, "close")
+    if len(closes5) < 48 or len(closes15) < 13:
+        return None, {"status": "WAIT_FEATURES", "error": "INSUFFICIENT_CLOSED_BARS"}
+
+    cutoff5 = _frame_latest_close_time(frame5)
+    cutoff15 = _frame_latest_close_time(frame15)
+    if cutoff5 is None or cutoff15 is None:
+        return None, {"status": "WAIT_FEATURES", "error": "CLOSED_BAR_CUTOFF_MISSING"}
+    if cutoff5 > as_of or cutoff15 > as_of:
+        return None, {"status": "WAIT_INTEGRITY", "error": "FUTURE_CLOSED_BAR_SOURCE"}
+
+    hold5, ema5 = _hold_above_ema(closes5)
+    hold15, _ = _hold_above_ema(closes15)
+    latest = closes5[-1]
+    if ema5 in (None, 0):
+        return None, {"status": "WAIT_FEATURES", "error": "EMA13_5M_MISSING"}
+
+    rs = market.get("relative_strength") if isinstance(market.get("relative_strength"), Mapping) else {}
+    btc = market.get("btc") if isinstance(market.get("btc"), Mapping) else {}
+    usdt = market.get("usdt_d") if isinstance(market.get("usdt_d"), Mapping) else {}
+
+    started = _parse_dt(row.get("generation_started_at"))
+    age_min = (as_of - started).total_seconds() / 60.0 if started is not None else None
+
+    facts = {
+        "detection_id": row.get("opportunity_id"),
+        "symbol": symbol,
+        "detection_at": row.get("generation_started_at"),
+        "observer_detection_age_min": age_min,
+        "fill_move_pct": _float(row.get("entry_drift_pct_from_origin")),
+        "ema5_hold": hold5,
+        "ema15_hold": hold15,
+        "higher_low_5m": bool(len(lows5) >= 3 and lows5[-1] > lows5[-2]),
+        "above_ema13_5m": latest >= float(ema5),
+        "dist_ema13_5m_pct": (latest / float(ema5) - 1.0) * 100.0,
+        "vs_prev1h_high_pct": (latest / max(highs5[-12:]) - 1.0) * 100.0,
+        "vs_prev4h_high_pct": (latest / max(highs5[-48:]) - 1.0) * 100.0,
+        "macro_available": bool(market.get("context_complete")),
+        "macro_regime": market.get("macro_regime"),
+        "btc_stress_state": btc.get("btc_stress_state"),
+        "coin_ret_15m_pct": _float(rs.get("coin_ret_15m_pct")),
+        "coin_ret_1h_pct": _float(rs.get("coin_ret_1h_pct")),
+        "coin_ret_4h_pct": _float(rs.get("coin_ret_4h_pct")),
+        "rs_15m_vs_btc_pp": _float(rs.get("coin_vs_btc_15m_pct_points")),
+        "rs_1h_vs_btc_pp": _float(rs.get("coin_vs_btc_1h_pct_points")),
+        "rs_4h_vs_btc_pp": _float(rs.get("coin_vs_btc_4h_pct_points")),
+        "usdt_d_delta_1h_pp": _float(usdt.get("usdt_d_delta_1h_pct_points")),
+        "usdt_d_delta_4h_pp": _float(usdt.get("usdt_d_delta_4h_pct_points")),
+    }
+    return facts, {
+        "status": "PASS",
+        "error": None,
+        "closed_bar_cutoff_5m": _iso(cutoff5),
+        "closed_bar_cutoff_15m": _iso(cutoff15),
+        "market_data_as_of": _iso(as_of),
+    }
+
+
+def _evidence_for_row(
+    row: Mapping[str, Any],
+    *,
+    market: Mapping[str, Any] | None,
+    client: Any,
+) -> dict[str, Any]:
+    oid = str(row.get("opportunity_id") or "")
+    gid = str(row.get("generation_id") or "")
+    base: dict[str, Any] = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "opportunity_id": oid,
+        "generation_id": gid or None,
+        "entry_policy_id": row.get("entry_policy_id"),
+        "market_context_id": row.get("market_context_id"),
+        "symbol": row.get("symbol"),
+        "side": row.get("side"),
+        "evidence_as_of": None,
+        "evidence_status": "WAIT_ENTRY_POLICY",
+        "causal_identity_verified": False,
+        "lane": None,
+        "strategy_id": None,
+        "profile_id": None,
+        "market_context_compatible": None,
+        "room_pct": None,
+        "risk_max_pct": None,
+        "matched_cells": [],
+        "promotable_matches": [],
+        "primary_cell": None,
+        "profile_confidence": None,
+        "room_policy": None,
+        "risk_policy": None,
+        "context_compatibility_reasons": [],
+        "feature_status": None,
+        "facts_snapshot": None,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "retrospective_join": False,
+        "symbol_only_join": False,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "opportunity_mutation": False,
+        "market_context_mutation": False,
+        "strategy_mutation": False,
+        "entry_mutation": False,
+        "invalidation_mutation": False,
+        "target_mutation": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "reason_codes": [],
+    }
+
+    if str(row.get("entry_policy_status") or "") != "ENTRYABLE_RESEARCH_CANDIDATE":
+        base["reason_codes"] = ["PHASE5_NOT_ENTRYABLE"]
+        return base
+    if not oid or not gid:
+        base["evidence_status"] = "WAIT_INTEGRITY"
+        base["reason_codes"] = ["EXACT_IDENTITY_MISSING"]
+        return base
+
+    if not isinstance(market, Mapping):
+        base["evidence_status"] = "WAIT_MARKET_CONTEXT"
+        base["reason_codes"] = ["EXACT_MARKET_CONTEXT_MISSING"]
+        return base
+    if str(market.get("market_context_id") or "") != str(row.get("market_context_id") or ""):
+        base["evidence_status"] = "WAIT_MARKET_CONTEXT"
+        base["reason_codes"] = ["MARKET_CONTEXT_ID_MISMATCH"]
+        return base
+
+    as_of = _parse_dt(market.get("market_data_as_of"))
+    base["evidence_as_of"] = _iso(as_of)
+
+    facts, feature_meta = _facts_from_closed_frames(client=client, row=row, market=market)
+    base["feature_status"] = feature_meta
+    if facts is None:
+        base["evidence_status"] = str(feature_meta.get("status") or "WAIT_FEATURES")
+        base["reason_codes"] = [str(feature_meta.get("error") or "FEATURE_BUILD_FAILED")]
+        return base
+
+    matrix = evaluate_matrix(facts)
+    matched = sorted(
+        cell for cell, payload in matrix.items()
+        if isinstance(payload, Mapping) and payload.get("matched") is True
+    )
+    owner = _promotable_owner(matched)
+    profile = classify_decision_profile_v3(facts)
+    profile_id = str(profile.get("primary_profile") or "")
+
+    compatible, compatibility_reasons = _context_compatible(market)
+    room, room_policy = _room_pct(market)
+
+    base.update({
+        "matched_cells": matched,
+        "promotable_matches": list(owner.get("promotable_matches") or []),
+        "primary_cell": owner.get("primary_cell"),
+        "lane": owner.get("lane"),
+        "strategy_id": owner.get("strategy_id"),
+        "profile_id": profile_id or None,
+        "profile_confidence": profile.get("profile_confidence"),
+        "market_context_compatible": compatible,
+        "room_pct": room,
+        "risk_max_pct": LANE_RISK_MAX_PCT.get(str(owner.get("lane") or "")),
+        "room_policy": room_policy,
+        "risk_policy": {
+            "policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
+            "lane_risk_max_pct": dict(LANE_RISK_MAX_PCT),
+        },
+        "context_compatibility_reasons": compatibility_reasons,
+        "facts_snapshot": facts,
+    })
+
+    if owner.get("owner_conflict") != "NONE":
+        base["evidence_status"] = "WAIT_STRATEGY_PROFILE"
+        base["reason_codes"] = [str(owner.get("owner_conflict") or "STRATEGY_OWNER_UNRESOLVED")]
+        return base
+    if profile_id in INVALID_PROFILE_IDS:
+        base["evidence_status"] = "WAIT_STRATEGY_PROFILE"
+        base["reason_codes"] = ["PROFILE_NOT_REVIEWABLE"]
+        return base
+    if base["risk_max_pct"] is None:
+        base["evidence_status"] = "WAIT_RISK_POLICY"
+        base["reason_codes"] = ["LANE_RISK_POLICY_MISSING"]
+        return base
+
+    base["causal_identity_verified"] = True
+    base["evidence_status"] = "IDENTITY_EVIDENCE_VERIFIED"
+    base["reason_codes"] = [
+        "EXACT_OPPORTUNITY_GENERATION_IDENTITY",
+        "EXACT_MARKET_CONTEXT_ID",
+        "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
+        "PROMOTION_CANDIDATE_OWNER_RESOLVED",
+        "POINT_IN_TIME_PROFILE_RECOMPUTE",
+        "OUTCOME_FEEDBACK_FORBIDDEN",
+    ]
+    return base
+
+
+def build_qualification_evidence_registry(
+    *,
+    entry_policy_state: Mapping[str, Any],
+    market_context_state: Mapping[str, Any],
+    client: Any,
+    evaluated_at: Any = None,
+    upstream_max_age_minutes: float = 15.0,
+) -> dict[str, Any]:
+    if str(entry_policy_state.get("model") or "") != ENTRY_MODEL:
+        raise ValueError("PHASE6_EVIDENCE_ENTRY_MODEL_MISMATCH")
+    if str(market_context_state.get("model") or "") != MARKET_MODEL:
+        raise ValueError("PHASE6_EVIDENCE_MARKET_MODEL_MISMATCH")
+
+    now = _parse_dt(evaluated_at) or datetime.now(UTC)
+    entry_time = _parse_dt(entry_policy_state.get("evaluated_at"))
+    market_time = _parse_dt(market_context_state.get("observed_at") or market_context_state.get("evaluated_at"))
+    if entry_time is None or market_time is None:
+        raise ValueError("PHASE6_EVIDENCE_UPSTREAM_TIME_MISSING")
+    for label, stamp in (("ENTRY", entry_time), ("MARKET", market_time)):
+        age = (now - stamp).total_seconds()
+        if age < -1.0:
+            raise ValueError(f"PHASE6_EVIDENCE_{label}_FROM_FUTURE")
+        if age > float(upstream_max_age_minutes) * 60.0:
+            raise ValueError(f"PHASE6_EVIDENCE_{label}_STALE")
+
+    market_index: dict[str, dict[str, Any]] = {}
+    for item in market_context_state.get("contexts") or []:
+        if not isinstance(item, Mapping):
+            continue
+        oid = str(item.get("opportunity_id") or "")
+        if not oid:
+            raise ValueError("PHASE6_EVIDENCE_MARKET_OPPORTUNITY_ID_MISSING")
+        if oid in market_index:
+            raise ValueError("PHASE6_EVIDENCE_MARKET_OPPORTUNITY_ID_DUPLICATE")
+        market_index[oid] = dict(item)
+
+    entryable = [
+        row for row in entry_policy_state.get("contexts") or []
+        if isinstance(row, Mapping)
+        and str(row.get("entry_policy_status") or "") == "ENTRYABLE_RESEARCH_CANDIDATE"
+    ]
+    exact_keys: set[tuple[str, str]] = set()
+    contexts: list[dict[str, Any]] = []
+    for row in entryable:
+        oid = str(row.get("opportunity_id") or "")
+        gid = str(row.get("generation_id") or "")
+        key = (oid, gid)
+        if not oid or not gid:
+            raise ValueError("PHASE6_EVIDENCE_ENTRYABLE_EXACT_IDENTITY_MISSING")
+        if key in exact_keys:
+            raise ValueError("PHASE6_EVIDENCE_ENTRYABLE_EXACT_IDENTITY_DUPLICATE")
+        exact_keys.add(key)
+        contexts.append(
+            _evidence_for_row(
+                row,
+                market=market_index.get(oid),
+                client=client,
+            )
+        )
+
+    contexts.sort(key=lambda row: (
+        str(row.get("symbol") or ""),
+        str(row.get("opportunity_id") or ""),
+        str(row.get("generation_id") or ""),
+    ))
+    statuses = Counter(str(row.get("evidence_status") or "UNKNOWN") for row in contexts)
+    verified = sum(row.get("causal_identity_verified") is True for row in contexts)
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": _iso(now),
+        "upstream": {
+            "entry_model": entry_policy_state.get("model"),
+            "entry_schema_version": entry_policy_state.get("schema_version"),
+            "entry_evaluated_at": _iso(entry_time),
+            "market_model": market_context_state.get("model"),
+            "market_schema_version": market_context_state.get("schema_version"),
+            "market_observed_at": _iso(market_time),
+        },
+        "counts": {
+            "entryable_candidates": len(contexts),
+            "identity_evidence_verified": verified,
+            "evidence_statuses": dict(sorted(statuses.items())),
+        },
+        "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
+        "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
+        "strategy_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_COVERAGE",
+        "profile_policy": "SPOT_V4_RISE_PROFILE_SHADOW_V3_POINT_IN_TIME",
+        "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
+        "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "retrospective_join": False,
+        "symbol_only_join": False,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "opportunity_mutation": OPPORTUNITY_MUTATION,
+        "market_context_mutation": MARKET_CONTEXT_MUTATION,
+        "strategy_mutation": STRATEGY_MUTATION,
+        "entry_mutation": ENTRY_MUTATION,
+        "invalidation_mutation": INVALIDATION_MUTATION,
+        "target_mutation": TARGET_MUTATION,
+        "ready_mutation": READY_MUTATION,
+        "paper_mutation": PAPER_MUTATION,
+        "telegram_mutation": TELEGRAM_MUTATION,
+        "be_mutation": BE_MUTATION,
+        "live_order_change": LIVE_ORDER_CHANGE,
+        "contexts": contexts,
+    }
+
+
+def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    room_policy = row.get("room_policy") if isinstance(row.get("room_policy"), Mapping) else {}
+    return (
+        row.get("evidence_status"),
+        row.get("causal_identity_verified"),
+        row.get("lane"),
+        row.get("strategy_id"),
+        row.get("profile_id"),
+        row.get("market_context_compatible"),
+        room_policy.get("room_gate_pass"),
+        row.get("risk_max_pct"),
+        tuple(row.get("reason_codes") or []),
+    )
+
+
+def classify_evidence_changes(
+    prior_state: Mapping[str, Any] | None,
+    current_state: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    prior = {
+        (str(row.get("opportunity_id") or ""), str(row.get("generation_id") or "")): row
+        for row in ((prior_state or {}).get("contexts") or [])
+        if isinstance(row, Mapping)
+    }
+    events: list[dict[str, Any]] = []
+    for row in current_state.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        key = (str(row.get("opportunity_id") or ""), str(row.get("generation_id") or ""))
+        before = prior.get(key)
+        if before is None:
+            event = "QUALIFICATION_EVIDENCE_INITIALIZED"
+        elif _signature(before) != _signature(row):
+            event = "QUALIFICATION_EVIDENCE_STATE_CHANGED"
+        else:
+            continue
+        events.append({
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "event_type": event,
+            "evaluated_at": current_state.get("evaluated_at"),
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "symbol": row.get("symbol"),
+            "evidence_status": row.get("evidence_status"),
+            "causal_identity_verified": row.get("causal_identity_verified"),
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        })
+    return events
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "build_qualification_evidence_registry",
+    "classify_evidence_changes",
+]
