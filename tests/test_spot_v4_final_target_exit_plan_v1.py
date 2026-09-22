@@ -135,7 +135,7 @@ def test_tp1_expands_when_two_r_exceeds_four_percent():
     assert plan["targets"][0]["price"] == pytest.approx(106.0)
 
 
-def test_room_below_two_r_target_waits():
+def test_room_annotation_below_two_r_does_not_block_target():
     row = _row(
         candidate_invalidation={"scope": "GENERATION", "anchor": {"price": 97.0}},
         generation_risk_pct=3.0,
@@ -144,7 +144,8 @@ def test_room_below_two_r_target_waits():
     state = _build(row)
     assert state["contexts"][0]["target_exit_status"] == "TARGET_EXIT_PLAN_RESEARCH_CANDIDATE"
     assert state["contexts"][0]["target_plan"]["room_used_for_decision"] is False
-    assert "ROOM_BELOW_MINIMUM_TP1_DISTANCE" in state["contexts"][0]["reason_codes"]
+    assert state["contexts"][0]["target_plan"]["minimum_tp1_pct"] == pytest.approx(6.0)
+    assert "ROOM_BELOW_MINIMUM_TP1_DISTANCE" not in state["contexts"][0]["reason_codes"]
 
 
 def test_tp1_ceils_to_tick_and_preserves_lower_bound():
