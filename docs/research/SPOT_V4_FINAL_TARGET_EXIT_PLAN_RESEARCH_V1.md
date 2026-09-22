@@ -206,3 +206,36 @@ CANONICAL_READY=DEFER_PHASE8
 Phase 7 closes only after Phase 1–7 targeted regression passes, Python compile passes, runtime/Git blob parity passes, the existing scheduler remains healthy, a natural cycle reaches Phase 7, activation state stays immutable, stable repeat cycles emit zero spurious events, no execution-effect event exists, frozen acceptance is stored in the VPS receipt, Git closeout is merged, and temporary staging is cleaned.
 
 Phase 8 remains the only phase allowed to assemble/promote a canonical BS READY plan.
+
+## Research-sector dependency policy — 2026-09-22
+
+Phase 7 does not use unpromoted research target/exit evidence to change the
+trade plan.
+
+Until explicit promotion:
+
+```text
+research structural targets → annotation only
+research exit profile       → annotation only
+research room/resistance    → annotation only
+research lane routing       → not required
+```
+
+The core fail-closed plan is:
+
+```text
+entry = Phase-6 qualified entry
+invalid = structural generation invalidation
+TP1 distance >= max(4%, 2R)
+TP1 normalized to Binance PRICE_FILTER.tickSize
+exit = FULL_TP1_V1
+runner = false
+trailing = false
+stop widening = forbidden
+```
+
+Phase 7 schema is 1.1.0. Research room may be recorded as `room_pct`, but
+`room_used_for_decision=false`.
+
+A research sector can affect target/exit behavior only after explicit
+canonical promotion with evidence, regression and change-control.
