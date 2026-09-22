@@ -23,3 +23,35 @@ The following rules survive every sector-level repair unless a dedicated governa
 16. Runtime code absent from Git is source drift; Git code not deployed is not active runtime.
 17. Frozen cohorts, watermarks and historical evidence are immutable unless their own versioned contract explicitly permits transformation.
 18. Binance symbol/order constraints must be read from current exchange metadata/filters at the execution boundary; BS must not hard-code exchange execution assumptions into trading thesis.
+
+
+## Phase 8D READY authority invariants — 2026-09-22
+
+The shared `SPOT_V4_READY_AUTHORITY_CUTOVER_V1` state is the only legal
+authority switch between the legacy V4 RC1 READY owner and Unified BS READY.
+
+```text
+missing / invalid authority state
+→ legacy READY owner remains active
+
+valid authority state AND event >= cutover_at
+→ Unified BS READY owner active
+→ legacy owner suppressed for new READY
+```
+
+Hard invariants:
+
+```text
+duplicate READY owner = forbidden
+retroactive READY = forbidden
+pre-cutover Unified candidate promotion = forbidden
+post-READY plan rewrite = forbidden
+research fill of unpromoted canonical sector = forbidden
+Paper/Telegram/BE consumer cutover in Phase 8D = forbidden
+live order change = forbidden
+```
+
+Lane, Strategy and Profile keys may be explicit `null` when their sectors are
+UNPROMOTED. That is an authority declaration, not missing evidence. Research
+values cannot be substituted into those fields until explicit sector
+promotion.
