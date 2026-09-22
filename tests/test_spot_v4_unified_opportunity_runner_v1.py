@@ -36,3 +36,19 @@ def test_tail_reader_reads_latest_complete_row_without_trailing_newline():
         path = Path(tmp) / "ledger.jsonl"
         path.write_text(json.dumps(first) + "\n" + json.dumps(second), encoding="utf-8")
         assert runner._read_last_jsonl(path) == second
+
+
+def test_atomic_json_sets_research_read_mode():
+    runner = _load_runner()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "latest.json"
+        runner._atomic_json(path, {"ok": True})
+        assert (path.stat().st_mode & 0o777) == 0o644
+
+
+def test_append_events_sets_research_read_mode():
+    runner = _load_runner()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "events.jsonl"
+        runner._append_events(path, [{"event": "TEST"}])
+        assert (path.stat().st_mode & 0o777) == 0o644
