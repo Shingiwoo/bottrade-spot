@@ -1,0 +1,413 @@
+from __future__ import annotations
+
+"""Research-only Market Context adapter for Unified Opportunity Phase 2.
+
+Consumes SPOT_V4_UNIFIED_OPPORTUNITY_V1 and attaches point-in-time causal
+BTC, USDT.D, coin and relative-strength telemetry keyed by the existing
+opportunity_id.  It does not create or mutate opportunity identity/provenance,
+strategy, entry, READY, paper signals, Telegram, BE handoff or live orders.
+"""
+
+from collections import Counter
+from datetime import UTC, datetime
+import hashlib
+import math
+from pathlib import Path
+from typing import Any, Mapping
+
+from screener_v33.spot_v4.causal_market_context_v1 import (
+    btc_context,
+    load_usdt_history,
+    macro_regime,
+    market_features,
+    usdt_context_at,
+)
+
+MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
+SCHEMA_VERSION = "1.0.0"
+UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
+EXECUTION_EFFECT = "NONE"
+DECISION_AUTHORITY = "NONE"
+
+STRATEGY_MUTATION = False
+READY_MUTATION = False
+PAPER_MUTATION = False
+TELEGRAM_MUTATION = False
+BE_MUTATION = False
+LIVE_ORDER_CHANGE = False
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _iso(value: Any) -> str:
+    dt = _parse_dt(value)
+    if dt is None:
+        raise ValueError(f"TIMESTAMP_INVALID:{value}")
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def _float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _snapshot_id(opportunity_id: str, observed_at: datetime) -> str:
+    raw = f"{MODEL}|{opportunity_id}|{_iso(observed_at)}".encode("utf-8")
+    return "MC-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _verify_cutoff(value: Any, observed_at: datetime, field: str) -> None:
+    if value in (None, ""):
+        return
+    stamp = _parse_dt(value)
+    if stamp is None:
+        raise ValueError(f"UNIFIED_MARKET_CONTEXT_TIMESTAMP_INVALID:{field}")
+    if stamp > observed_at:
+        raise ValueError(f"UNIFIED_MARKET_CONTEXT_FUTURE_SOURCE:{field}")
+
+
+def _relative_strength_from_features(
+    coin: Mapping[str, Any],
+    btc: Mapping[str, Any],
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "coin_ret_15m_pct": coin.get("ret_15m_pct"),
+        "coin_ret_1h_pct": coin.get("ret_1h_pct"),
+        "coin_ret_4h_pct": coin.get("ret_4h_pct"),
+        "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
+    }
+    for label, coin_key, btc_key in (
+        ("15m", "ret_15m_pct", "btc_ret_15m_pct"),
+        ("1h", "ret_1h_pct", "btc_ret_1h_pct"),
+        ("4h", "ret_4h_pct", "btc_ret_4h_pct"),
+    ):
+        coin_return = _float(coin.get(coin_key))
+        btc_return = _float(btc.get(btc_key))
+        result[f"coin_vs_btc_{label}_pct_points"] = (
+            coin_return - btc_return
+            if coin_return is not None and btc_return is not None
+            else None
+        )
+
+    rs_1h = _float(result.get("coin_vs_btc_1h_pct_points"))
+    result["relative_strength_1h_state"] = (
+        "OUTPERFORMING"
+        if rs_1h is not None and rs_1h > 0.0
+        else "UNDERPERFORMING"
+        if rs_1h is not None and rs_1h < 0.0
+        else "FLAT_OR_UNKNOWN"
+    )
+    result["relative_strength_complete"] = all(
+        result.get(key) is not None
+        for key in (
+            "coin_vs_btc_15m_pct_points",
+            "coin_vs_btc_1h_pct_points",
+            "coin_vs_btc_4h_pct_points",
+        )
+    )
+    return result
+
+
+def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    btc = row.get("btc") if isinstance(row.get("btc"), Mapping) else {}
+    usdt = row.get("usdt_d") if isinstance(row.get("usdt_d"), Mapping) else {}
+    rs = (
+        row.get("relative_strength")
+        if isinstance(row.get("relative_strength"), Mapping)
+        else {}
+    )
+    return (
+        row.get("macro_regime"),
+        btc.get("btc_stress_state"),
+        bool(usdt.get("usdt_d_available")),
+        rs.get("relative_strength_1h_state"),
+        bool(row.get("context_complete")),
+        row.get("error_code"),
+    )
+
+
+def build_market_context_registry(
+    *,
+    unified_state: Mapping[str, Any],
+    client: Any,
+    usdt_history_path: Path,
+    evaluated_at: Any = None,
+    upstream_max_age_minutes: float = 15.0,
+) -> dict[str, Any]:
+    if str(unified_state.get("model") or "") != UPSTREAM_MODEL:
+        raise ValueError("UNIFIED_OPPORTUNITY_MODEL_MISMATCH")
+
+    source_evaluated = _parse_dt(unified_state.get("evaluated_at"))
+    if source_evaluated is None:
+        raise ValueError("UNIFIED_OPPORTUNITY_EVALUATED_AT_INVALID")
+
+    observed = _parse_dt(evaluated_at) or datetime.now(UTC)
+    source_age_seconds = (observed - source_evaluated).total_seconds()
+    if source_age_seconds < -1.0:
+        raise ValueError("UNIFIED_OPPORTUNITY_FROM_FUTURE")
+    if source_age_seconds > float(upstream_max_age_minutes) * 60.0:
+        raise ValueError("UNIFIED_OPPORTUNITY_SOURCE_STALE")
+
+    opportunities = [
+        row
+        for row in (unified_state.get("opportunities") or [])
+        if isinstance(row, Mapping)
+    ]
+    expected_union = (unified_state.get("counts") or {}).get("union")
+    if expected_union is not None and int(expected_union) != len(opportunities):
+        raise ValueError("UNIFIED_OPPORTUNITY_COUNT_MISMATCH")
+
+    opportunity_ids = [str(row.get("opportunity_id") or "") for row in opportunities]
+    if any(not value for value in opportunity_ids):
+        raise ValueError("UNIFIED_OPPORTUNITY_ID_MISSING")
+    if len(opportunity_ids) != len(set(opportunity_ids)):
+        raise ValueError("UNIFIED_OPPORTUNITY_ID_DUPLICATE")
+
+    global_errors: list[str] = []
+    try:
+        btc = btc_context(client, observed)
+        _verify_cutoff(
+            btc.get("btc_closed_bar_cutoff_at"),
+            observed,
+            "btc_closed_bar_cutoff_at",
+        )
+    except Exception as exc:
+        btc = {
+            "btc_context_complete": False,
+            "btc_stress_state": "INSUFFICIENT",
+            "error_code": f"{type(exc).__name__}:{exc}",
+        }
+        global_errors.append("BTC_CONTEXT_UNAVAILABLE")
+
+    try:
+        history = load_usdt_history(Path(usdt_history_path))
+        usdt = usdt_context_at(history, observed)
+        _verify_cutoff(usdt.get("usdt_d_sample_at"), observed, "usdt_d_sample_at")
+    except Exception as exc:
+        usdt = {
+            "usdt_d_available": False,
+            "usdt_d_context_complete": False,
+            "usdt_d_unavailable_reason": f"{type(exc).__name__}:{exc}",
+            "usdt_d_riskoff": None,
+            "usdt_d_riskoff_policy": "NOT_APPLIED_TELEMETRY_ONLY_V1",
+        }
+        global_errors.append("USDTD_CONTEXT_UNAVAILABLE")
+
+    macro = macro_regime(btc, usdt)
+    contexts: list[dict[str, Any]] = []
+
+    for opportunity in opportunities:
+        opportunity_id = str(opportunity["opportunity_id"])
+        symbol = str(opportunity.get("symbol") or "").upper().strip()
+        if not symbol:
+            contexts.append(
+                {
+                    "model": MODEL,
+                    "schema_version": SCHEMA_VERSION,
+                    "market_context_id": _snapshot_id(opportunity_id, observed),
+                    "opportunity_id": opportunity_id,
+                    "symbol": "",
+                    "observed_at": _iso(observed),
+                    "context_complete": False,
+                    "causal_boundary_verified": False,
+                    "error_code": "SYMBOL_MISSING",
+                    "decision_authority": DECISION_AUTHORITY,
+                    "execution_effect": EXECUTION_EFFECT,
+                }
+            )
+            continue
+
+        try:
+            coin = market_features(client, symbol, observed)
+            _verify_cutoff(
+                coin.get("closed_bar_cutoff_at"),
+                observed,
+                "coin_closed_bar_cutoff_at",
+            )
+            strength = _relative_strength_from_features(coin, btc)
+            complete = bool(
+                btc.get("btc_context_complete")
+                and usdt.get("usdt_d_context_complete")
+                and strength.get("relative_strength_complete")
+                and coin.get("closed_bar_cutoff_at")
+            )
+            error_code = None
+            causal_verified = True
+        except Exception as exc:
+            coin = {
+                "symbol": symbol,
+                "closed_bar_cutoff_at": None,
+                "bars_5m": 0,
+                "bars_15m": 0,
+            }
+            strength = {
+                "relative_strength_complete": False,
+                "relative_strength_1h_state": "FLAT_OR_UNKNOWN",
+            }
+            complete = False
+            error_code = f"{type(exc).__name__}:{exc}"
+            causal_verified = False
+
+        contexts.append(
+            {
+                "model": MODEL,
+                "schema_version": SCHEMA_VERSION,
+                "market_context_id": _snapshot_id(opportunity_id, observed),
+                "opportunity_id": opportunity_id,
+                "symbol": symbol,
+                "side": opportunity.get("side"),
+                "source_class": opportunity.get("source_class"),
+                "sources": list(opportunity.get("sources") or []),
+                "opportunity_first_seen_at": opportunity.get("first_seen_at"),
+                "source_opportunity_evaluated_at": _iso(source_evaluated),
+                "observed_at": _iso(observed),
+                "market_data_as_of": _iso(observed),
+                "source_snapshot_age_seconds": source_age_seconds,
+                "btc": dict(btc),
+                "usdt_d": dict(usdt),
+                "coin_context": coin,
+                "relative_strength": strength,
+                "macro_regime": macro,
+                "context_complete": complete,
+                "source_cutoffs": {
+                    "btc_closed_bar_cutoff_at": btc.get("btc_closed_bar_cutoff_at"),
+                    "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
+                    "usdt_d_sample_at": usdt.get("usdt_d_sample_at"),
+                },
+                "causal_boundary_verified": causal_verified,
+                "retrospective_join": False,
+                "future_source_read": False,
+                "outcome_source_read": False,
+                "decision_authority": DECISION_AUTHORITY,
+                "shadow_only": True,
+                "strategy_mutation": False,
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "telegram_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+                "execution_effect": EXECUTION_EFFECT,
+                "error_code": error_code,
+            }
+        )
+
+    contexts.sort(key=lambda row: (str(row.get("symbol") or ""), row["opportunity_id"]))
+    complete_count = sum(bool(row.get("context_complete")) for row in contexts)
+    regimes = Counter(str(row.get("macro_regime") or "UNKNOWN") for row in contexts)
+    source_classes = Counter(str(row.get("source_class") or "UNKNOWN") for row in contexts)
+    errors = Counter(
+        str(row.get("error_code"))
+        for row in contexts
+        if row.get("error_code")
+    )
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "execution_effect": EXECUTION_EFFECT,
+        "decision_authority": DECISION_AUTHORITY,
+        "observed_at": _iso(observed),
+        "upstream": {
+            "model": UPSTREAM_MODEL,
+            "schema_version": unified_state.get("schema_version"),
+            "evaluated_at": _iso(source_evaluated),
+            "source_snapshot_age_seconds": source_age_seconds,
+            "opportunity_count": len(opportunities),
+        },
+        "counts": {
+            "opportunities": len(contexts),
+            "context_complete": complete_count,
+            "context_incomplete": len(contexts) - complete_count,
+            "macro_regimes": dict(sorted(regimes.items())),
+            "source_classes": dict(sorted(source_classes.items())),
+            "errors": dict(sorted(errors.items())),
+        },
+        "global_errors": global_errors,
+        "contexts": contexts,
+        "source_identity_preserved": True,
+        "opportunity_mutation": False,
+        "provenance_mutation": False,
+        "strategy_mutation": STRATEGY_MUTATION,
+        "ready_mutation": READY_MUTATION,
+        "paper_mutation": PAPER_MUTATION,
+        "telegram_mutation": TELEGRAM_MUTATION,
+        "be_mutation": BE_MUTATION,
+        "live_order_change": LIVE_ORDER_CHANGE,
+    }
+
+
+def classify_context_changes(
+    prior_state: Mapping[str, Any] | None,
+    current_state: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    prior = {
+        str(row.get("opportunity_id")): row
+        for row in ((prior_state or {}).get("contexts") or [])
+        if isinstance(row, Mapping) and row.get("opportunity_id")
+    }
+    events: list[dict[str, Any]] = []
+    observed_at = current_state.get("observed_at")
+
+    for row in current_state.get("contexts") or []:
+        if not isinstance(row, Mapping):
+            continue
+        opportunity_id = str(row.get("opportunity_id") or "")
+        old = prior.get(opportunity_id)
+        if old is None:
+            event_type = "MARKET_CONTEXT_INITIALIZED"
+        elif _context_signature(old) != _context_signature(row):
+            event_type = "MARKET_CONTEXT_STATE_CHANGED"
+        else:
+            continue
+        events.append(
+            {
+                "model": MODEL,
+                "schema_version": SCHEMA_VERSION,
+                "event": event_type,
+                "observed_at": observed_at,
+                "opportunity_id": opportunity_id,
+                "market_context_id": row.get("market_context_id"),
+                "symbol": row.get("symbol"),
+                "source_class": row.get("source_class"),
+                "macro_regime": row.get("macro_regime"),
+                "btc_stress_state": (
+                    row.get("btc", {}).get("btc_stress_state")
+                    if isinstance(row.get("btc"), Mapping)
+                    else None
+                ),
+                "relative_strength_1h_state": (
+                    row.get("relative_strength", {}).get("relative_strength_1h_state")
+                    if isinstance(row.get("relative_strength"), Mapping)
+                    else None
+                ),
+                "context_complete": bool(row.get("context_complete")),
+                "error_code": row.get("error_code"),
+                "execution_effect": EXECUTION_EFFECT,
+                "decision_authority": DECISION_AUTHORITY,
+            }
+        )
+    return events
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "build_market_context_registry",
+    "classify_context_changes",
+]
