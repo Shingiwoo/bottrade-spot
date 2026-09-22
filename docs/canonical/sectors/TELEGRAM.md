@@ -608,3 +608,15 @@ Invariants:
 
 The historical duplicate cleanup is a separate one-shot operator action and
 does not mutate trading state.
+
+Pre-deploy isolated runtime-venv regression for the RENDER collision case:
+
+```text
+attempted                  = 1
+sent                       = 0
+deduplicated               = 1
+public_episode_suppressed  = 1
+queued_after               = 0
+Telegram network send      = 0
+verdict                    = PASS
+```
