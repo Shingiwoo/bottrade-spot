@@ -239,3 +239,30 @@ and additional runtime load.
 Phase 1 does not promote Fresh Rotation or Unified Opportunity into strategy,
 entry, READY, paper execution, Telegram trade signals, BE handoff, or Binance
 LIVE authority.
+
+
+### Additional scheduled validation — 02:55 UTC
+
+A later scheduled five-minute cycle changed Fresh Rotation membership while
+Pure-BS selection remained bounded at 60. The registry moved from 69 to 70
+opportunities and emitted exactly two allowed events:
+
+```text
+OPPORTUNITY_CREATED=1
+SOURCE_PROVENANCE_CHANGED=1
+```
+
+TKOUSDT changed from `BOTH` to `PURE_BS_ONLY` while retaining
+`UO-8fcbde46f417d503b817`. This is the forward proof that source membership may
+change without creating a new identity for the same persistent opportunity.
+
+Latest event ledger after that cycle:
+
+```text
+OPPORTUNITY_CREATED=70
+SOURCE_PROVENANCE_CHANGED=1
+UNKNOWN_EVENT=0
+```
+
+The service remained `Result=success`, exit status 0, with every authority and
+execution mutation guard still false.
