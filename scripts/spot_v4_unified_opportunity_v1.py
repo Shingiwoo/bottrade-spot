@@ -61,6 +61,7 @@ def _atomic_json(path: Path, payload: dict) -> None:
         tmp.write("\n")
         temp = Path(tmp.name)
     os.replace(temp, path)
+    path.chmod(0o644)
 
 
 def _append_events(path: Path, events: list[dict]) -> None:
@@ -70,6 +71,7 @@ def _append_events(path: Path, events: list[dict]) -> None:
     with path.open("a", encoding="utf-8") as handle:
         for event in events:
             handle.write(json.dumps(event, sort_keys=True, separators=(",", ":")) + "\n")
+    path.chmod(0o644)
 
 
 def main() -> int:
