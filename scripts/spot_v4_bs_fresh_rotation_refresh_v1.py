@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+import subprocess
+import tempfile
+from typing import Any, Callable
+
+MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V1"
+SCHEMA_VERSION = "1.0.0"
+EXPECTED_SOURCE_SHA = "dd139643db6f1b040308abf8e4a42687a04b6d14"
+DEFAULT_SOURCE_ROOT = Path("/home/sentinelx-bot-worktrees/market-intelligence-fresh-rotation-top10-v1")
+DEFAULT_SNAPSHOT = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
+DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_bs_fresh_rotation_refresh_v1")
+DEFAULT_MAX_AGE_MINUTES = 12.0
+MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _parse_ts(raw: Any) -> datetime | None:
+    try:
+        value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def _snapshot_age_minutes(snapshot: dict[str, Any], now: datetime) -> float | None:
+    meta = snapshot.get("metadata") if isinstance(snapshot.get("metadata"), dict) else {}
+    captured = _parse_ts(meta.get("captured_at_utc"))
+    if captured is None:
+        return None
+    return max(0.0, (now - captured).total_seconds() / 60.0)
+
+
+def _snapshot_valid(snapshot: dict[str, Any]) -> bool:
+    meta = snapshot.get("metadata") if isinstance(snapshot.get("metadata"), dict) else {}
+    model = str(meta.get("model") or "")
+    candidates = snapshot.get("candidates")
+    return model.startswith(MODEL_PREFIX) and isinstance(candidates, list)
+
+
+def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        json.dump(payload, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+        temp = Path(handle.name)
+    os.replace(temp, path)
+    path.chmod(0o644)
+
+
+def _git_head(source_root: Path) -> str:
+    proc = subprocess.run(
+        ["git", "-C", str(source_root), "rev-parse", "HEAD"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    return (proc.stdout or "").strip() if proc.returncode == 0 else ""
+
+
+def run(
+    *,
+    source_root: Path = DEFAULT_SOURCE_ROOT,
+    snapshot_path: Path = DEFAULT_SNAPSHOT,
+    state_root: Path = DEFAULT_STATE_ROOT,
+    expected_source_sha: str = EXPECTED_SOURCE_SHA,
+    max_age_minutes: float = DEFAULT_MAX_AGE_MINUTES,
+    now: datetime | None = None,
+    source_head_fn: Callable[[Path], str] = _git_head,
+    runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+) -> dict[str, Any]:
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    source_head = source_head_fn(source_root)
+    summary: dict[str, Any] = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": now.isoformat().replace("+00:00", "Z"),
+        "execution_effect": "NONE",
+        "canonical_signal_effect": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "discovery_owner": "SPOT_V4_UNIFIED_BS",
+        "source_component": "FRESH_ROTATION_TOP10_V1_2",
+        "source_root": str(source_root),
+        "source_head": source_head,
+        "expected_source_sha": expected_source_sha,
+        "snapshot_path": str(snapshot_path),
+        "max_age_minutes": float(max_age_minutes),
+    }
+
+    if source_head != expected_source_sha:
+        summary.update({
+            "status": "FAIL_CLOSED_SOURCE_SHA_MISMATCH",
+            "refreshed": False,
+        })
+        _atomic_json(state_root / "latest_summary.json", summary)
+        return summary
+
+    before = _read_json(snapshot_path)
+    age = _snapshot_age_minutes(before, now)
+    summary["snapshot_age_minutes_before"] = round(age, 6) if age is not None else None
+
+    if _snapshot_valid(before) and age is not None and age <= max_age_minutes:
+        meta = before.get("metadata") or {}
+        summary.update({
+            "status": "PASS",
+            "refreshed": False,
+            "refresh_reason": "SNAPSHOT_FRESH",
+            "fresh_model": meta.get("model"),
+            "top_n": len(before.get("candidates") or []),
+        })
+        _atomic_json(state_root / "latest_summary.json", summary)
+        return summary
+
+    runner_path = source_root / "scripts" / "run_fresh_rotation_top10_v1.sh"
+    if not runner_path.is_file():
+        summary.update({
+            "status": "FAIL_CLOSED_SOURCE_MISSING",
+            "refreshed": False,
+        })
+        _atomic_json(state_root / "latest_summary.json", summary)
+        return summary
+
+    proc = runner(
+        ["/bin/bash", str(runner_path), "--json-out", str(snapshot_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    summary["scanner_returncode"] = int(proc.returncode)
+    summary["scanner_stdout_tail"] = (proc.stdout or "")[-2000:]
+    summary["scanner_stderr_tail"] = (proc.stderr or "")[-2000:]
+
+    after = _read_json(snapshot_path)
+    after_age = _snapshot_age_minutes(after, now)
+    if proc.returncode not in {0, 2} or not _snapshot_valid(after):
+        summary.update({
+            "status": "FAIL_CLOSED_REFRESH",
+            "refreshed": False,
+            "snapshot_age_minutes_after": round(after_age, 6) if after_age is not None else None,
+        })
+        _atomic_json(state_root / "latest_summary.json", summary)
+        return summary
+
+    meta = after.get("metadata") or {}
+    summary.update({
+        "status": "PASS",
+        "refreshed": True,
+        "refresh_reason": "MISSING_OR_STALE",
+        "snapshot_age_minutes_after": round(after_age, 6) if after_age is not None else None,
+        "fresh_model": meta.get("model"),
+        "top_n": len(after.get("candidates") or []),
+        "candidate_pool_n": len(after.get("candidate_pool") or []),
+    })
+    _atomic_json(state_root / "latest_summary.json", summary)
+    return summary
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source-root", type=Path, default=DEFAULT_SOURCE_ROOT)
+    parser.add_argument("--snapshot-path", type=Path, default=DEFAULT_SNAPSHOT)
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument("--expected-source-sha", default=EXPECTED_SOURCE_SHA)
+    parser.add_argument("--max-age-minutes", type=float, default=DEFAULT_MAX_AGE_MINUTES)
+    args = parser.parse_args()
+
+    summary = run(
+        source_root=args.source_root,
+        snapshot_path=args.snapshot_path,
+        state_root=args.state_root,
+        expected_source_sha=args.expected_source_sha,
+        max_age_minutes=args.max_age_minutes,
+    )
+    print(json.dumps(summary, sort_keys=True))
+    return 0 if summary.get("status") == "PASS" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
