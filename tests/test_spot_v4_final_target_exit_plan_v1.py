@@ -174,7 +174,7 @@ def test_missing_tick_size_fail_closed():
     assert state["contexts"][0]["target_exit_status"] == "WAIT_TARGET_EXECUTABILITY_METADATA"
 
 
-def test_exact_identity_structural_targets_extend_ladder_and_lane_caps():
+def test_research_structural_targets_are_annotation_only():
     evidence = {
         "model": EVIDENCE_MODEL,
         "contexts": [{
@@ -191,12 +191,13 @@ def test_exact_identity_structural_targets_extend_ladder_and_lane_caps():
     }
     state = _build(target_exit_evidence_state=evidence)
     plan = state["contexts"][0]["target_plan"]
-    assert plan["target_count"] == 3
+    assert plan["target_count"] == 1
     assert plan["max_targets_for_lane"] == 3
-    assert [x["price"] for x in plan["targets"]] == pytest.approx([104.0, 108.37, 115.91])
+    assert [x["price"] for x in plan["targets"]] == pytest.approx([104.0])
+    assert plan["structural_target_evidence_used"] is False
 
 
-def test_structural_target_floor_normalization_and_spacing():
+def test_research_structural_target_spacing_does_not_change_plan():
     evidence = {
         "model": EVIDENCE_MODEL,
         "contexts": [{
@@ -218,7 +219,7 @@ def test_structural_target_floor_normalization_and_spacing():
         prior_state=_post_activation_prior(),
     )
     prices = [x["price"] for x in state["contexts"][0]["target_plan"]["targets"]]
-    assert prices == pytest.approx([104.0, 108.35])
+    assert prices == pytest.approx([104.0])
 
 
 def test_default_exit_policy_is_full_tp1_fail_closed():
@@ -247,7 +248,7 @@ def test_unsupported_major_mover_router_cannot_enable_runner():
     assert plan["runner_allowed"] is False
 
 
-def test_exact_partial_policy_requires_two_targets():
+def test_research_partial_policy_cannot_change_exit_plan():
     evidence = {
         "model": EVIDENCE_MODEL,
         "contexts": [{
@@ -261,7 +262,7 @@ def test_exact_partial_policy_requires_two_targets():
     }
     state = _build(target_exit_evidence_state=evidence)
     exit_plan = state["contexts"][0]["exit_plan"]
-    assert exit_plan["exit_policy_id"] == "PARTIAL_NO_RUNNER_V1"
+    assert exit_plan["exit_policy_id"] == "FULL_TP1_V1"
     assert exit_plan["allocation_sum"] == pytest.approx(1.0)
     assert exit_plan["runner_allowed"] is False
 
