@@ -10,8 +10,10 @@ targets and forward pre-entry freeze were validated before this RC cohort.
 4.0.0-rc1-paper changes the operational ownership model.  v3.3.35 is retained
 as historical baseline/rollback evidence, but no longer supplies mutable state,
 READY decisions, blockers or the forward high-mover tracker to the active V4
-paper cohort.  V4 runs a fresh, version-owned discovery state and the validated
-generation-rearm engine is the canonical READY owner for paper evaluation.
+paper cohort. V4 runs a fresh, version-owned discovery state. READY authority
+is selected by the shared Phase-8D authority contract: the generation-rearm
+paper owner remains authoritative before cutover, while Unified BS owns new
+post-cutover canonical READY after activation.
 
 The inherited discovery implementation is intentionally retained where evidence
 did not show it to be the dominant defect; its state and journal are nevertheless
