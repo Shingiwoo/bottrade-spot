@@ -258,3 +258,54 @@ TELEGRAM_MUTATION=NO
 BE_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
 ```
+
+
+## Generation-scoped identity freeze hardening
+
+Natural evidence cycles exposed a moving-identity risk: the same active generation could match a reviewable Strategy Matrix cell on one 5-minute cycle and fall back to `NO_REVIEWABLE_MATCH` on the next cycle solely because new closed candles changed the current Matrix facts.
+
+That is not acceptable for generation identity.
+
+The hardening contract is:
+
+```text
+first exact-generation VERIFIED evidence
+→ freeze lane
+→ freeze strategy_id
+→ freeze profile_id
+→ freeze primary_cell
+→ freeze supporting matched/reviewable cells
+→ freeze strategy/profile facts snapshot
+```
+
+For the same exact generation, later cycles may still refresh:
+
+```text
+market_context_compatible
+room_pct / room gate
+current feature-integrity status
+evidence freshness timestamp
+```
+
+They may not rewrite the already-frozen strategy/profile identity.
+
+The binding used to reuse frozen identity is strict:
+
+```text
+opportunity_id
+generation_id
+entry_policy_id
+symbol
+side
+```
+
+Any mismatch fails closed as `FROZEN_IDENTITY_BINDING_MISMATCH`.
+
+A live-state smoke against prior natural evidence verified that the previously verified BANANAS31USDT and ZILUSDT generation identities remained unchanged while room continued to refresh. The repeat emitted zero evidence events.
+
+Post-hardening regression:
+
+```text
+Phase 1–8 targeted regression + evidence producer = 116/116 PASS
+evidence targeted tests = 14/14 PASS
+```
