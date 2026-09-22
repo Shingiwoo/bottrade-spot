@@ -491,3 +491,37 @@ ROLLBACK_TARGET: 39bc8bbc4ced13f592c77c1866b3acfe44431d63 evidence module
 DEPLOY_SHA: recorded in deployment closeout
 RUNTIME_PARITY: required before natural cycle acceptance
 DOCUMENTATION_UPDATED: CHANGELOG.md; evidence research contract; Phase 8 research contract; CHANGE_CONTROL.md
+
+
+## Research-sector annotation-only decision boundary — 2026-09-22
+
+```text
+CHANGE_ID: SPOT_V4_RESEARCH_SECTORS_ANNOTATION_ONLY_V1
+PLAN: REMOVE_UNPROMOTED_RESEARCH_HARD_DEPENDENCIES
+SECTOR_OWNER: QUALIFICATION_AND_TARGET_EXIT
+CHANGE_TYPE: DECISION_DEPENDENCY_REFACTOR
+CANONICAL_BEHAVIOR_CHANGE: YES
+DIRECTLY_AFFECTED: Phase 6 qualification; Phase 7 target/exit planning; Phase 8 contract metadata
+INDIRECTLY_AFFECTED: Phase 8C natural complete-plan acceptance
+EXPLICITLY_UNCHANGED: Phase1-5 generation/entry semantics, structural invalidation, Binance tick normalization, legacy READY owner, Paper, Telegram, UI, BE, LIVE
+INPUT_CONTRACT_CHANGE: research strategy/profile/room/exit evidence becomes optional annotation only
+OUTPUT_CONTRACT_CHANGE: Phase6 schema 1.1.0; Phase7 schema 1.1.0; research_annotations and non-dependency flags
+SCHEMA_VERSION_BEFORE: Phase6=1.0.0; Phase7=1.0.0
+SCHEMA_VERSION_AFTER: Phase6=1.1.0; Phase7=1.1.0
+RESEARCH_EVIDENCE: branch regression + live-state dry-run of Phase6→7→8
+HOLDOUT: Phase8C natural post-deploy candidate and stable repeat
+FORWARD_VALIDATION: required before Phase8D
+REPLACED_RULE: missing/unverified research strategy/profile and unpromoted room proxy could block qualification; research target/exit evidence could influence plan
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: previous Phase6/Phase7 modules from main before this change
+READY_MUTATION: NO
+PAPER_MUTATION: NO
+TELEGRAM_MUTATION: NO
+BE_MUTATION: NO
+LIVE_ORDER_CHANGE: NO
+RESEARCH_DECISION_DEPENDENCY: FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION
+```
+
+Authoritative/core gates continue to fail closed. This change does not make all
+entryable generations qualify; it only prevents unpromoted research sectors
+from acting as hidden decision owners.
