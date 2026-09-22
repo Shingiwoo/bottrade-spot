@@ -1,5 +1,13 @@
 ## 2026-09-22 — Telegram lossless READY public-episode gate V1 deployed
 
+## 2026-09-22 — Phase 7 exchangeInfo fail-closed hardening
+
+- Hardens `SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1` so a temporary Binance Spot `exchangeInfo` failure cannot crash the Phase 7 sidecar.
+- On exchange metadata failure, Phase 7 now records `exchange_info_status=DEGRADED_FAIL_CLOSED`, supplies no synthetic tick size, and qualified rows remain `WAIT_TARGET_EXECUTABILITY_METADATA`.
+- No target is created on an unknown price grid and no READY/Paper/Telegram/BE/Live authority changes.
+- Adds a dedicated runner regression for the outage path.
+
+
 ## 2026-09-22 — Phase 7 Final Target / Exit Plan Research V1
 
 - Added `SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1` after Phase 6 on the existing Strategy Matrix scheduler.
