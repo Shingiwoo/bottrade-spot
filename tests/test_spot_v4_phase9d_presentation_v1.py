@@ -231,14 +231,40 @@ def test_phase9e_root_blocker_and_chain_are_presentation_only(sources):
                "plan_status":"WAIT_TARGET_EXIT_PLAN",
                "reason_codes":["PHASE7_NOT_COMPLETE"],
            }])
+    write(root/"spot_v4_blocker_taxonomy_research_v1/latest.json", {
+        "model": "SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1",
+        "evaluated_at": TS,
+        "contexts": [{
+            "model": "SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1",
+            "opportunity_id": "UO-test",
+            "plan_status": "WAIT_TARGET_EXIT_PLAN",
+            "root_gate_phase": "P5",
+            "root_origin_phase": "P4",
+            "root_code": "GEOMETRY_NOT_ENTRYABLE",
+            "root_label_id": "Geometri entry belum layak",
+            "blocker_class": "RESEARCH",
+            "canonical_block": True,
+            "research_continuation": "CONTINUE",
+            "taxonomy_known": True,
+            "canonical_gate_bypassed": False,
+            "propagation_chain": [
+                {"phase":"P5","status":"WAIT_GEOMETRY","reason_codes":["GEOMETRY_NOT_ENTRYABLE"],"propagation_only":False},
+                {"phase":"P6","status":"WAIT_ENTRY_POLICY","reason_codes":["PHASE5_NOT_ENTRYABLE"],"propagation_only":True},
+                {"phase":"P7","status":"WAIT_FINAL_QUALIFICATION","reason_codes":["PHASE6_NOT_QUALIFIED"],"propagation_only":True},
+                {"phase":"P8","status":"WAIT_TARGET_EXIT_PLAN","reason_codes":["PHASE7_NOT_COMPLETE"],"propagation_only":True},
+            ],
+        }],
+    })
 
     data = snapshot(root, discovery, now=NOW)
     bs = data["rotation_candidates"][0]["bs_dev"]
 
-    assert bs["root_blocker"]["phase"] == "P3"
-    assert bs["root_blocker"]["code"] == "PHASE3_UPSTREAM_CONTEXT_INCOMPLETE"
-    assert [x["phase"] for x in bs["blocker_chain"]] == ["P3","P4","P5","P6","P7","P8"]
-    assert bs["blocker_chain"][2]["codes"] == ["GEOMETRY_NOT_ENTRYABLE"]
+    assert bs["root_blocker"]["phase"] == "P5"
+    assert bs["root_blocker"]["origin_phase"] == "P4"
+    assert bs["root_blocker"]["code"] == "GEOMETRY_NOT_ENTRYABLE"
+    assert bs["root_blocker"]["blocker_class"] == "RESEARCH"
+    assert [x["phase"] for x in bs["blocker_chain"]] == ["P5","P6","P7","P8"]
+    assert bs["blocker_chain"][0]["codes"] == ["GEOMETRY_NOT_ENTRYABLE"]
     assert bs["blocker_chain"][-1]["codes"] == ["PHASE7_NOT_COMPLETE"]
     assert bs["research_tracking"] == "OBSERVE_ONLY_DOES_NOT_BYPASS_READY"
     assert bs["research_marker"] == "*R"
@@ -251,6 +277,6 @@ def test_phase9e_explainability_missing_evidence_never_changes_ready(sources):
     data = snapshot(root, discovery, now=NOW)
     bs = data["rotation_candidates"][0]["bs_dev"]
     assert bs["canonical_gate_bypassed"] is False
-    assert set(bs["missing_evidence_phases"]) == {"P3","P4","P5","P6","P7"}
+    assert set(bs["missing_evidence_phases"]) == {"P5","P6","P7","TAXONOMY"}
     assert bs["bs_plan_state"] == "CANONICAL_READY"
     assert bs["research_marker"] is None

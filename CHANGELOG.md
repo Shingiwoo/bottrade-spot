@@ -1,3 +1,17 @@
+## 2026-09-23 — Phase 10A blocker taxonomy research
+
+- Added non-authoritative `SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1` observer after Canonical READY.
+- Separates blocker class (`HARD / RESEARCH / INFO`) from canonical blocking effect.
+- `RESEARCH` rows remain canonical-blocked but may continue forward observation/requalification.
+- Downstream `PHASE5_NOT_ENTRYABLE → PHASE6_NOT_QUALIFIED → PHASE7_NOT_COMPLETE` is treated as propagation, not automatically as root cause.
+- Corrected UI root-blocker semantics: P3 observer errors are no longer assumed to be canonical blockers unless a canonical gate reason references them.
+- UI shows gate/origin notation such as `[P5←P3]`, plus `*R`, `!H`, or `!?`.
+- Unknown blocker reasons fail closed as HARD/FIX_REQUIRED.
+- Live dry-run: 70 opportunities → 4 INFO/READY, 66 RESEARCH, 0 HARD, 0 unknown; current root reasons are 28 geometry-not-entryable, 18 thesis-invalidated, 16 Phase3-geometry-incomplete, 4 pre-activation.
+- Validation: taxonomy 7/7 PASS; sidecar 3/3 PASS; presentation 24/24 PASS; compile/JS/static/live dry-run PASS.
+- No Canonical READY, Signal Dev, BE, Telegram, or live-order mutation.
+- Production deployment pending exact-SHA cutover.
+
 ## 2026-09-23 — Phase 9E semantic explainability
 
 - Added Indonesian `Arti Istilah` glossary for Unified BS / Signal Dev monitor terminology.

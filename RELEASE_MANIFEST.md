@@ -1,3 +1,48 @@
+## Phase 10A Blocker Taxonomy Research V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE10A_BLOCKER_TAXONOMY_RESEARCH_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+MODEL                           = SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1
+CHANGE_TYPE                     = RESEARCH_OBSERVER + PRESENTATION_EXPLAINABILITY
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+BLOCKER_CLASSES                 = HARD / RESEARCH / INFO
+CANONICAL_GATE_BYPASSED         = FALSE
+UNKNOWN_TAXONOMY_POLICY         = HARD_FAIL_CLOSED
+
+LIVE_DRY_RUN_OPPORTUNITIES      = 70
+LIVE_DRY_RUN_READY              = 4
+LIVE_DRY_RUN_RESEARCH           = 66
+LIVE_DRY_RUN_HARD               = 0
+LIVE_DRY_RUN_UNKNOWN            = 0
+
+ROOT_GEOMETRY_NOT_ENTRYABLE     = 28
+ROOT_THESIS_15M_INVALIDATED     = 18
+ROOT_PHASE3_GEOMETRY_INCOMPLETE = 16
+ROOT_PRE_ACTIVATION             = 4
+
+TAXONOMY_TESTS                  = 7/7 PASS
+SIDECAR_TESTS                   = 3/3 PASS
+PRESENTATION_TESTS              = 24/24 PASS
+PYTHON_COMPILE                  = PASS
+JAVASCRIPT_SYNTAX               = PASS
+LIVE_70_ROW_DRY_RUN             = PASS
+
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE10A_BLOCKER_TAXONOMY_RESEARCH_V1.md`.
+
 ## Phase 9E Semantic Explainability V1
 
 ```text

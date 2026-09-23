@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.4.1**
+Version: **1.5.0**
 
 ## Boundary
 
@@ -105,3 +105,54 @@ Research/shadow output is evidence, not authority.
 A rule becomes canonical only after evidence, explicit promotion, contract update, replacement/supersession of the old rule, compatibility regression, reviewed exact SHA and—when runtime-affecting—runtime parity plus deployment receipt.
 
 Software PASS is not evidence of trading profitability.
+
+
+## Phase 10A blocker taxonomy / research continuation boundary
+
+Blocked opportunities may remain visible for forward research without being
+promoted to Canonical READY.
+
+Blocker classes:
+
+```text
+HARD
+  canonical_block       = true
+  research_continuation = FIX_REQUIRED
+
+RESEARCH
+  canonical_block       = true
+  research_continuation = CONTINUE
+
+INFO
+  canonical_block       = false
+  research_continuation = NOT_APPLICABLE
+```
+
+The taxonomy is non-authoritative:
+
+```text
+decision_authority       = NONE
+execution_effect         = NONE
+canonical_gate_bypassed  = false
+```
+
+Canonical root-blocker selection uses actual gate propagation from P5 through
+P8. P3/P4 may identify the origin of a P5 blocker, but a research-observer error
+must not be treated as a canonical root blocker unless a canonical gate reason
+references that evidence.
+
+Propagation-only codes such as:
+
+```text
+PHASE5_NOT_ENTRYABLE
+PHASE6_NOT_QUALIFIED
+PHASE7_NOT_COMPLETE
+```
+
+must not replace an upstream root cause when one exists.
+
+Unknown taxonomy codes fail closed as `HARD / FIX_REQUIRED`.
+
+Phase 10A runs after Canonical READY as a fail-open research sidecar. Failure of
+the observer may reduce explainability but may not mutate, revoke, create, or
+promote Canonical READY, Signal Dev, BE, or live orders.

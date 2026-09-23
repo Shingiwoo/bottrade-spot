@@ -21,6 +21,24 @@ const BLOCKER_ID = {
   PHASE5_NOT_ENTRYABLE: "Final Entry Policy Phase 5 belum entryable",
   PHASE6_NOT_QUALIFIED: "Final Qualification Phase 6 belum lolos",
   PHASE7_NOT_COMPLETE: "Target / Exit Plan Phase 7 belum lengkap",
+  UPSTREAM_INTEGRITY_WAIT: "Integritas upstream belum valid",
+  ACTIVE_GENERATION_MISSING: "Generasi aktif hilang",
+  GENERATION_START_TIME_INVALID: "Waktu mulai generasi tidak valid",
+  FROZEN_GENERATION_GEOMETRY_MISSING: "Geometri generasi beku hilang",
+  MARKET_CONTEXT_MISSING: "Market context hilang",
+  MARKET_CONTEXT_ID_MISMATCH: "Identity market context tidak cocok",
+  MARKET_CONTEXT_INCOMPLETE_OR_NONCAUSAL: "Market context belum lengkap/causal",
+  GENERATION_RISK_INVALID: "Risk generasi tidak valid",
+  ACTIVE_CANONICAL_SYMBOL_OWNER_EXISTS: "Symbol sudah dimiliki plan canonical aktif",
+  LIQUIDITY_SNAPSHOT_MISSING: "Snapshot likuiditas hilang",
+  SPOT_SYMBOL_NOT_TRADING: "Symbol Spot tidak berstatus TRADING",
+  BEST_BID_ASK_INVALID: "Best bid/ask tidak valid",
+  ENTRY_OR_STRUCTURAL_INVALIDATION_INVALID: "Entry atau structural invalidation tidak valid",
+  RISK_GEOMETRY_MISMATCH: "Geometri risk tidak konsisten",
+  PRICE_FILTER_TICK_SIZE_MISSING: "Metadata Binance PRICE_FILTER/tickSize hilang",
+  TP1_TICK_NORMALIZATION_FAILED: "Normalisasi tick TP1 gagal",
+  TICK_NORMALIZATION_VIOLATED_MINIMUM_TP1: "Normalisasi tick belum memenuhi minimum TP1",
+  EXIT_ALLOCATION_SUM_INVALID: "Jumlah alokasi exit tidak valid",
   NO_RETROACTIVE_ENTRY: "Setup lama tidak diaktifkan retroaktif",
   PRE_ACTIVATION_GENERATION: "Generasi berasal dari sebelum activation watermark",
   WAIT_GEOMETRY: "Menunggu geometri entry yang lengkap",
@@ -60,8 +78,13 @@ const GLOSSARY = [
   ["[P6]", "Final Qualification."],
   ["[P7]", "Target / Exit Plan."],
   ["[P8]", "Canonical READY authority."],
-  ["*R", "Masih dipantau sebagai research evidence. Tidak melewati gate Canonical READY."],
-  ["Root Blocker", "Blocker paling awal yang terlihat pada rantai Phase 3–8 untuk opportunity yang sama."],
+  ["HARD", "Blocker integritas, safety, atau executability. Canonical READY tetap tertutup sampai diperbaiki."],
+  ["RESEARCH", "Blocker lifecycle/geometri yang tetap boleh dipantau dan direqualifikasi, tetapi tidak membuat READY."],
+  ["INFO", "Anotasi informasi; tidak memblokir Canonical READY."],
+  ["*R", "Research continuation: tetap dipantau, Canonical READY tidak dilewati."],
+  ["!H", "Hard blocker: perlu perbaikan/integritas sebelum dapat melanjutkan canonical gate."],
+  ["!?", "Taxonomy belum tersedia/unknown; UI fail-closed dan tidak melewati READY."],
+  ["Root Blocker", "Blocker canonical gate paling awal yang benar-benar mempropagasi ke downstream untuk opportunity yang sama."],
   ["Blocker Chain", "Urutan blocker dari upstream ke downstream; blocker akhir seperti PHASE7_NOT_COMPLETE bisa hanya propagasi."],
   ["General fallback", "Pengiriman Telegram tanpa thread eksplisit. Pada Signal Dev canonical: dilarang."]
 ];
@@ -79,9 +102,19 @@ function researchMarker(c) {
   return c.bs_dev?.research_marker || "";
 }
 
+function blockerClass(c) {
+  return c.bs_dev?.blocker_class || rootBlocker(c)?.blocker_class || "UNKNOWN";
+}
+
+function blockerPhase(root) {
+  if (!root?.phase) return "";
+  return root.origin_phase && root.origin_phase !== root.phase
+    ? `[${root.phase}←${root.origin_phase}]`
+    : `[${root.phase}]`;
+}
+
 function phaseBadge(c) {
-  const root = rootBlocker(c);
-  return root?.phase ? `[${root.phase}]` : "";
+  return blockerPhase(rootBlocker(c));
 }
 
 function blockerChainText(c) {
@@ -373,8 +406,8 @@ function renderRows(payload) {
       <td><span class="pill ${statusClass(c.status)}">${statusLabel(c.status)}</span></td>
       <td>
         <strong>${bsDevLabel(c)}</strong>
-        ${phaseBadge(c) ? `<span class="phase-badge" title="${PHASE_NAMES[rootBlocker(c)?.phase] || ""}">${phaseBadge(c)}</span>` : ""}
-        ${researchMarker(c) ? `<span class="research-marker" title="Research only; tidak melewati Canonical READY">${researchMarker(c)}</span>` : ""}
+        ${phaseBadge(c) ? `<span class="phase-badge" title="Gate ${PHASE_NAMES[rootBlocker(c)?.phase] || ""}; origin ${rootBlocker(c)?.origin_phase || rootBlocker(c)?.phase || ""}">${phaseBadge(c)}</span>` : ""}
+        ${researchMarker(c) ? `<span class="research-marker class-${blockerClass(c).toLowerCase()}" title="${blockerClass(c)}; Canonical READY tidak dilewati">${researchMarker(c)}</span>` : ""}
       </td>
       <td><strong>${c.bs_dev?.market_state || "—"}</strong></td>
       <td>${c.flow_state || "—"}</td>
@@ -513,11 +546,12 @@ function selectCandidate(c, rank) {
         <span class="blocker-kicker">Akar blocker terdekat</span>
         <strong>${
           rootBlocker(c)
-            ? `[${rootBlocker(c).phase}] ${blockerText(rootBlocker(c).code)}`
-            : "Tidak ada blocker causal yang terdeteksi"
+            ? `${blockerPhase(rootBlocker(c))} ${blockerText(rootBlocker(c).code)}`
+            : "Tidak ada blocker canonical yang terdeteksi"
         }</strong>
         <code>${rootBlocker(c)?.code || "—"}</code>
-        ${researchMarker(c) ? `<span class="research-marker large">${researchMarker(c)} RISET</span>` : ""}
+        ${rootBlocker(c) ? `<span class="blocker-class class-${blockerClass(c).toLowerCase()}">${blockerClass(c)}</span>` : ""}
+        ${researchMarker(c) ? `<span class="research-marker large class-${blockerClass(c).toLowerCase()}">${researchMarker(c)} ${blockerClass(c)}</span>` : ""}
       </div>
       <div class="blocker-chain">
         ${(c.bs_dev?.blocker_chain || []).map(item => {
@@ -535,9 +569,13 @@ function selectCandidate(c, rank) {
         }).join("") || '<span class="muted">Evidence blocker belum tersedia.</span>'}
       </div>
       <p class="research-note">
-        ${researchMarker(c)
-          ? "*R = tetap tampil untuk analisis/research; gate Canonical READY tidak dilewati."
-          : "Plan sudah Canonical READY atau tidak memiliki marker research."}
+        ${blockerClass(c) === "RESEARCH"
+          ? "*R = research continuation; tetap dipantau/requalifikasi, Canonical READY tidak dilewati."
+          : blockerClass(c) === "HARD"
+            ? "!H = hard blocker; perlu perbaikan/integritas. Tetap tidak ada bypass ke Canonical READY."
+            : blockerClass(c) === "UNKNOWN"
+              ? "!? = taxonomy belum tersedia; UI fail-closed dan tidak melewati Canonical READY."
+              : "INFO / Canonical READY: tidak ada blocker research yang aktif."}
       </p>
     </div>
 
