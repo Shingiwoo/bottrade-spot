@@ -1,6 +1,6 @@
 # Spot V4 — Fresh Rotation Room Semantics Regression Fix V1
 
-**Status:** IMPLEMENTATION CANDIDATE  
+**Status:** PASS_PRODUCTION  
 **Date:** 2026-09-23  
 **Release:** `SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS_FIX_V1`
 
@@ -209,7 +209,7 @@ The script verifies exact Git blobs, switches the `presentation/current` symlink
 Current release status:
 
 ```text
-FINAL_STATUS = PASS_CORE_PENDING_ROOT_UI_CUTOVER
+FINAL_STATUS = PASS_CORE_AND_UI_CUTOVER
 ```
 
 
@@ -229,3 +229,59 @@ The root script was corrected to restart only
 `fresh-rotation-web.service` after the atomic symlink switch and to restart the
 old release during rollback if acceptance fails. The root command path is
 unchanged.
+
+
+### Final presentation cutover — PASS
+
+The subsequent root cutover switched the canonical presentation symlink to:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+c2d2af434ec93c8e8fcf809c988e1329282077fc
+```
+
+The presentation-only service restart caused one transient initial connection
+failure while Uvicorn was starting. The service then became healthy.
+
+The original acceptance script still asserted Fresh Rotation schema `1.2.0`.
+By the time of final UI cutover, Discovery Observability V1 had already
+canonically advanced the Fresh Rotation snapshot to schema `1.3.0`, so that
+stale assertion terminated the script after the successful symlink switch and
+service restart.
+
+Direct post-cutover verification proved the presentation itself was healthy:
+
+```text
+CURRENT_PRESENTATION            = c2d2af434ec93c8e8fcf809c988e1329282077fc
+HTTP_UI_MARKERS                 = PASS
+API_SCHEMA                      = 1.3.0
+UI_STATUS                       = FRESH
+TOP_N                           = 10
+ROOM_DISTANCE_HARD_GATE         = FALSE
+ROOM_TP1_SEMANTIC_LINK          = FALSE
+LOW_COVERAGE_THRESHOLD_RELAX    = FALSE
+EVIDENCE_WRITE_STATUS           = PASS
+UNIFIED_BS_RESTART              = NO
+SIGNAL_DEV_RESTART              = NO
+```
+
+The root acceptance script was then corrected so API schema validation uses
+exact current schema `1.3.0`, API validation failures execute rollback, an
+idempotent rerun preserves the true prior release as rollback target, and the
+presentation health loop tolerates normal process startup latency.
+
+Final receipts:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS-c2d2af43/deploy.receipt.txt
+
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS-c2d2af43/ui-cutover.receipt.txt
+```
+
+Final release status:
+
+```text
+FINAL_STATUS = PASS_CORE_AND_UI_CUTOVER
+```

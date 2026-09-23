@@ -42,6 +42,7 @@
 - BE/live-order behavior remains unchanged and disabled.
 - Production core activation PASS at exact SHA `c2d2af434ec93c8e8fcf809c988e1329282077fc`; natural Unified BS cycle produced schema 1.2.0 with 42 D1/4H-qualified, 19 flow-qualified, Top-10 full, and 3 sub-4% room observations. Atomic UI release cutover remains pending root-only symlink deployment.
 - First root UI cutover attempt rolled back because Uvicorn retained the old release module/static path after symlink-only switch. Root script now restarts only `fresh-rotation-web.service` after atomic switch and restarts the previous presentation on rollback; Unified BS and Signal Dev are not restarted.
+- Final root UI cutover PASS: canonical presentation now points to `c2d2af434ec93c8e8fcf809c988e1329282077fc`; HTTP markers PASS, API schema 1.3.0, UI FRESH, room hard gate false, room↔TP1 link false. A stale 1.2.0 acceptance assertion was corrected to current 1.3.0 and API validation now participates in automatic rollback.
 
 ## 2026-09-23 — Phase 10C research conversion & forward evidence
 
