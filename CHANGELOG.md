@@ -8,7 +8,7 @@
 - Missing/stale optional phase evidence is surfaced as unavailable explainability rather than replaced by stale data.
 - Validation: presentation tests 24/24 PASS, Python compile PASS, JavaScript syntax PASS, semantic static contract PASS.
 - Presentation-only: no BS decision, Canonical READY, Signal Dev lifecycle, BE, or live-order mutation.
-- Production cutover pending exact-SHA deployment.
+- Production cutover **PASS** at exact SHA `719e1ced7ae78f22510db52eeef0297facf8adda`; canonical UI is FRESH, blocker explainability is live, `canonical_gate_bypassed=false`, and BE remains off.
 
 ## 2026-09-23 — Phase 9E.0 Telegram legacy cleanup
 
@@ -18,7 +18,7 @@
 - Canonical Signal Dev remains explicit-topic-only with General fallback forbidden.
 - Related validation: 24/24 PASS plus Python compile PASS.
 - No BS decision, Canonical READY, Signal Dev lifecycle, BE, or live-order change.
-- First root cutover attempt failed safely before Telegram mutation because the Pemantauan Awal thread ID was absent from env; the Signal Dev timer was restored automatically. Hotfix now infers the latest actual HM_EARLY_WATCH thread from `paper/telegram_delivery_v4.json` when env is absent.\n- Second root retry also failed safely before Telegram mutation because the cleanup omitted the runtime root `.env` used by the canonical Signal Dev bootstrap. Hotfix now uses the exact canonical env order and performs credential/admin preflight before pausing Signal Dev. Validation: 6/6 PASS + compile + shell syntax PASS.\n- Production topic deletion/cutover remains pending root-authorized retry.
+- First root cutover attempt failed safely before Telegram mutation because the Pemantauan Awal thread ID was absent from env; the Signal Dev timer was restored automatically. Hotfix now infers the latest actual HM_EARLY_WATCH thread from `paper/telegram_delivery_v4.json` when env is absent.\n- Second root retry also failed safely before Telegram mutation because the cleanup omitted the runtime root `.env` used by the canonical Signal Dev bootstrap. Hotfix now uses the exact canonical env order and performs credential/admin preflight before pausing Signal Dev. Validation: 6/6 PASS + compile + shell syntax PASS.\n- Production cleanup **PASS**: Deteksi Awal, Pemantauan Awal, and the old Signal Dev topic were deleted; a new explicit Signal Dev topic was created and the first canonical cycle passed. BE remained off.
 
 ## 2026-09-23 — Phase 9D canonical UI density polish
 
