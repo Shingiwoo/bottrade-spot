@@ -81,8 +81,8 @@ def test_stage1_reject_logs_existing_rules_and_never_room_4pct() -> None:
     for i in range(63):
         d1.loc[i, "close"] = 80.0
         d1.loc[i, "high"] = 101.0
-    d1.loc[62:, "close"] = 100.0
-    d1.loc[62:, "high"] = 101.0
+    d1.loc[63:, "close"] = 100.0
+    d1.loc[63:, "high"] = 101.0
     client = _Stage1Client(d1, _frame(90))
     ticker = {
         "symbol": "TESTUSDT",
