@@ -1,3 +1,16 @@
+## 2026-09-23 — Phase 10B research continuation lane
+
+- Added `SPOT_V4_RESEARCH_CONTINUATION_LANE_V1` after Phase 10A taxonomy.
+- Tracks exact `opportunity_id` across Unified BS cycles without recomputing decisions.
+- States: RESEARCH_ACTIVE, HARD_BLOCKED, CANONICAL_READY, OBSERVATION_INACTIVE.
+- Meaningful transition events only: OPENED, BLOCKER_CHANGED, CONVERTED_CANONICAL_READY, BECAME_HARD_BLOCKED, LEFT_CURRENT_SET, REAPPEARED.
+- No global timeout; leaving the current taxonomy set does not delete history.
+- Baseline READY rows are observed but not counted as conversions.
+- Legacy never-ready outcome tracker remains disabled and is not reused.
+- No new timer, market fetch, symbol-only join, READY mutation, Telegram mutation, BE mutation, or live-order change.
+- Validation: unit 8/8 PASS, sidecar 3/3 PASS, compile PASS, frozen taxonomy dry-run PASS.
+- Production activation pending exact-SHA app runtime deployment.
+
 ## 2026-09-23 — Phase 10A blocker taxonomy research
 
 - Added non-authoritative `SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1` observer after Canonical READY.
