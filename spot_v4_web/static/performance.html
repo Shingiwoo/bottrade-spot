@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Signal Performance · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a1">
+  <link rel="stylesheet" href="/static/app.css?v=10a2">
 </head>
 <body><div class="shell">
   <header class="topbar">
@@ -19,7 +19,10 @@
       <option value="168">7 hari</option><option value="720">30 hari</option></select></label>
     <label>Status <select id="filter"><option value="all">Semua</option><option value="active">Aktif</option>
       <option value="ready">READY / Pending</option><option value="terminal">Terminal</option>
-      <option value="tp1">TP1+</option><option value="invalid">Invalid</option></select></label>
+      <option value="tp1">TP1+</option><option value="tp2">TP2+</option><option value="tp3">TP3+</option>
+      <option value="tp4">TP4+</option><option value="tp5">TP5+</option><option value="tp6">TP6+</option>
+      <option value="tp7">TP7+</option><option value="tp8">TP8+</option><option value="tp9">TP9+</option>
+      <option value="tp10">TP10+</option><option value="invalid">Invalid</option></select></label>
   </section>
   <section class="metrics">
     <article><span>Sinyal pada periode</span><strong id="total">—</strong></article>
@@ -31,10 +34,11 @@
   </section>
   <section class="panel"><div class="panel-head"><h2>Riwayat canonical</h2>
     <span id="shown" class="muted"></span></div><div class="table-wrap"><table>
-    <thead><tr><th>Coin</th><th>ID Publik</th><th>Status</th><th>Waktu WIB</th><th>Entry</th>
-      <th>Fill</th><th>Invalidasi</th><th>TP Hit</th><th>MFE / MAE</th><th>Detail</th></tr></thead>
+    <thead><tr><th>Coin</th><th>ID Publik</th><th>Status</th><th>Decision WIB</th><th>Entry WIB</th>
+      <th>Invalid WIB</th><th>Durasi</th><th>Entry</th><th>Fill</th><th>Invalidasi</th>
+      <th>TP Hit</th><th>MFE / MAE</th><th>Detail</th></tr></thead>
     <tbody id="history"></tbody></table></div></section>
   <section class="panel"><div class="panel-head"><h2>Detail rencana</h2></div>
-    <pre id="detail" style="padding:16px;white-space:pre-wrap;overflow-wrap:anywhere">Pilih sinyal untuk melihat rencana dan target.</pre></section>
+    <div id="detail" class="trade-detail-panel detail-empty">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=9d2"></script></body></html>
+</div><script src="/static/performance.js?v=10a2"></script></body></html>
