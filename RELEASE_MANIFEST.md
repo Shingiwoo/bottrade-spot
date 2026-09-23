@@ -1,3 +1,35 @@
+## Phase 9D Canonical UI Density Polish V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE9D_UI_DENSITY_POLISH_V1
+STATUS                          = REVIEWED / DEPLOYMENT_PENDING
+CHANGE_TYPE                     = PRESENTATION_ONLY
+CANONICAL_BEHAVIOR_CHANGE       = NO
+BASE_PRESENTATION               = SPOT_V4_CANONICAL_PRESENTATION_V1
+
+DESKTOP_DENSITY_TARGET          = APPROX_BROWSER_ZOOM_90_PERCENT
+GLOBAL_CSS_ZOOM                 = NO
+CANDIDATE_DETAIL_GRID           = 7_COLUMNS_X_3_ROWS_WIDE_DESKTOP
+PERFORMANCE_GRID_SELECTOR       = SCOPED
+STATIC_CACHE_KEY                = 9d2
+
+PHASE9D_TESTS                   = 22/22 PASS
+JS_SYNTAX                       = PASS
+PYTHON_COMPILE                  = PASS
+DENSITY_STATIC_CONTRACT         = PASS
+
+BS_DECISION_CHANGE              = NO
+READY_CHANGE                    = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE9D_PRESENTATION_UI_MIGRATION_V1.md`.
+
 ## Phase 9D Presentation UI Migration V1
 
 ```text
