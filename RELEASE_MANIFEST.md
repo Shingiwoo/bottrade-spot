@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_PHASE10A_BLOCKER_TAXONOMY_RESEARCH_V1
-STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE10A_BLOCKER_TAXONOMY_CUTOVER
 MODEL                           = SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1
 CHANGE_TYPE                     = RESEARCH_OBSERVER + PRESENTATION_EXPLAINABILITY
 CANONICAL_BEHAVIOR_CHANGE       = NO
@@ -37,8 +37,19 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 
-DEPLOY_SHA                      = PENDING
-DEPLOYMENT_RECEIPT              = PENDING
+DEPLOY_SHA                      = 01ab5a0d9ebc25314529c5b3b2e4d58c26fcf6fa
+APP_RUNTIME_BLOB_PARITY         = 3/3 PASS
+TAXONOMY_STATE                  = PASS
+PRESENTATION_STAGING_PARITY     = 9/9 PASS
+READ_ONLY_PRESENTATION_PREFLIGHT= PASS
+HTTP_PHASE10A_ACCEPTANCE        = PASS
+UI_STATUS                       = FRESH
+CUTOVER_OPPORTUNITIES           = 68
+CUTOVER_READY                   = 4
+CUTOVER_RESEARCH                = 64
+CUTOVER_UNKNOWN                 = 0
+BE_ENABLED_TIMERS               = 0
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE10A_BLOCKER_TAXONOMY-20260923T022422Z/deploy.receipt.txt
 ```
 
 Detailed release: `docs/releases/SPOT_V4_PHASE10A_BLOCKER_TAXONOMY_RESEARCH_V1.md`.
