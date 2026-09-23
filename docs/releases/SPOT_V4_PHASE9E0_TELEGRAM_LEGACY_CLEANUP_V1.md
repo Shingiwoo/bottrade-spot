@@ -179,3 +179,71 @@ DEPLOYMENT_RECEIPT                 = REQUIRED
 
 Post-deploy evidence must be appended to this document before Phase 9E.0 is
 considered complete.
+
+
+## First root cutover attempt — safe failure
+
+The first root-authorized cutover attempt started at:
+
+```text
+20260923T010609Z
+SOURCE_SHA=6d565d11ec22022d6024f97d499a5f7907c05a13
+```
+
+Preflight confirmed:
+
+```text
+CANONICAL_SIGNAL_DEV_ROUTE=PASS
+GENERAL_FALLBACK=FORBIDDEN
+LEGACY_SCHEDULERS=INACTIVE
+BE_TIMERS_ENABLED=0
+```
+
+The cutover stopped before any Telegram mutation because the root environment
+did not contain either supported `Pemantauan Awal` thread variable:
+
+```text
+TELEGRAM_THREAD_HM_EARLY_WATCH
+TELEGRAM_HM_EARLY_WATCH_THREAD_ID
+```
+
+Observed failure:
+
+```text
+RuntimeError: PEMANTAUAN_AWAL_THREAD_ID_MISSING
+FINAL_STATUS=FAIL_PHASE9E0_CLEANUP
+RC=1
+```
+
+The EXIT safety handler restored
+`spot-v4-canonical-signal-dev-paper-v1.timer`. Post-failure verification:
+
+```text
+Canonical Signal Dev timer = enabled / active
+Unified BS timer           = enabled / active
+BE enabled timers          = 0
+Telegram topic mutation    = NO
+```
+
+### Hotfix: authoritative delivery-state inference
+
+The Telegram delivery state
+`paper/telegram_delivery_v4.json` stores delivered events with both
+`family` and `message_thread_id`. Phase 9E.0 now resolves
+`Pemantauan Awal` in this order:
+
+1. explicit environment thread ID, when configured;
+2. latest actual `HM_EARLY_WATCH` delivery in
+   `telegram_delivery_v4.json`;
+3. fail closed if neither source exists.
+
+This avoids hardcoded thread IDs and keeps the cleanup bound to actual runtime
+delivery evidence.
+
+Hotfix validation:
+
+```text
+Python compile                         = PASS
+cleanup/inference tests                = 5/5 PASS
+first failed cutover partial mutation  = NO
+```
