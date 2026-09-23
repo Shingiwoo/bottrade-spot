@@ -155,3 +155,40 @@ def test_signal_dev_thread_mismatch_fails_before_api(monkeypatch, tmp_path):
         assert "SIGNAL_DEV_THREAD_MISMATCH" in str(exc)
     else:
         raise AssertionError("expected mismatch failure")
+
+
+def test_infer_pemantauan_from_delivery_state(monkeypatch, tmp_path):
+    monkeypatch.delenv("TELEGRAM_THREAD_HM_EARLY_WATCH", raising=False)
+    monkeypatch.delenv("TELEGRAM_HM_EARLY_WATCH_THREAD_ID", raising=False)
+    state = tmp_path / "telegram_delivery_v4.json"
+    state.write_text(
+        json.dumps(
+            {
+                "delivered": {
+                    "a": {
+                        "family": "HM_EARLY_WATCH",
+                        "message_thread_id": 280,
+                        "delivered_at": "2026-09-20T00:00:00+00:00",
+                    },
+                    "b": {
+                        "family": "HM_EARLY_WATCH",
+                        "message_thread_id": 282,
+                        "delivered_at": "2026-09-22T00:00:00+00:00",
+                    },
+                    "c": {
+                        "family": "HM_SMC_CONFIRMED",
+                        "message_thread_id": 999,
+                        "delivered_at": "2026-09-23T00:00:00+00:00",
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert MOD._infer_pemantauan_thread(state) == 282
+
+
+def test_infer_pemantauan_prefers_explicit_env(monkeypatch, tmp_path):
+    monkeypatch.setenv("TELEGRAM_THREAD_HM_EARLY_WATCH", "777")
+    state = tmp_path / "missing.json"
+    assert MOD._infer_pemantauan_thread(state) == 777
