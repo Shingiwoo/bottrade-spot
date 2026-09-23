@@ -50,7 +50,7 @@ if _spec is None or _spec.loader is None:
 PROFILE = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(PROFILE)
 
-MODEL = "SPOT_V4_MTF_EARLY_W3_TELEGRAM_V1"
+MODEL = "SPOT_V4_MTF_EARLY_W3_TELEGRAM_V1"\nLEGACY_INITIAL_DETECTION_TOPIC_RETIRED = True
 SCHEMA_VERSION = "1.1.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
 TIMEZONE = ZoneInfo("Asia/Jakarta")
@@ -252,6 +252,11 @@ def _setup_id(symbol: str, profile: Mapping[str, Any]) -> str:
 
 
 def _route(runtime_root: Path) -> tuple[str, str, Optional[int]]:
+    # Phase 9E.0: DETEKSI AWAL is retired. Keep research classification
+    # importable but make accidental/manual Telegram delivery impossible.
+    if LEGACY_INITIAL_DETECTION_TOPIC_RETIRED:
+        return "", "", None
+
     hm.load_env_file()
     token = (
         os.environ.get("TELEGRAM_BOT_TOKEN")
