@@ -1,3 +1,13 @@
+## 2026-09-23 — Phase 9E.0 Telegram legacy cleanup
+
+- Retired `Deteksi Awal` and `Pemantauan Awal` public-delivery routes fail-closed in source.
+- Added controlled clean-slate Signal Dev topic migration tool with admin-permission preflight, archive, atomic route switch, legacy-topic deletion, and receipt evidence.
+- Existing Telegram history is archived locally before topic cleanup; tokens are never logged or written to Git.
+- Canonical Signal Dev remains explicit-topic-only with General fallback forbidden.
+- Related validation: 24/24 PASS plus Python compile PASS.
+- No BS decision, Canonical READY, Signal Dev lifecycle, BE, or live-order change.
+- Production topic deletion/cutover remains pending root-authorized deployment.
+
 ## 2026-09-23 — Phase 9D canonical UI density polish
 
 - **Deployment PASS:** `PASS_PHASE9D_UI_DENSITY_CUTOVER`.
