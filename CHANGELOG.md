@@ -10,7 +10,7 @@
 - `first_seen_at` remains a backward-compatible episode anchor; source freshness must use source-specific timestamps.
 - Added `OPPORTUNITY_REAPPEARED` event semantics for preserved re-entry.
 - Migration is non-retroactive: currently active IDs are adopted unchanged; historical missing lineage is not reconstructed.
-- Predeploy validation: 9/9 identity tests PASS; production-state replay preserved 70/70 current IDs with zero churn.
+- Predeploy validation: 10/10 identity tests PASS; production-state replay preserved 70/70 current IDs with zero churn.
 - READY, Paper, Telegram, BE, and live-order authority remain unchanged.
 
 ## 2026-09-23 — Fresh Rotation room semantics regression fix
