@@ -2,6 +2,109 @@ const state = { payload: null, selected: null };
 const AUTO_REFRESH_MS = 30000;
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
+const PHASE_NAMES = {
+  P3: "Invalidation / bukti geometri",
+  P4: "Generation / requalification",
+  P5: "Final Entry Policy",
+  P6: "Final Qualification",
+  P7: "Target / Exit Plan",
+  P8: "Canonical READY"
+};
+
+const BLOCKER_ID = {
+  PHASE3_UPSTREAM_CONTEXT_INCOMPLETE: "Konteks / geometri Phase 3 belum lengkap",
+  PHASE3_GEOMETRY_INCOMPLETE: "Geometri Phase 3 belum lengkap",
+  THESIS_INVALIDATED_15M: "Thesis struktur 15M terinvalidasi",
+  THESIS_15M_INVALIDATED: "Thesis struktur 15M terinvalidasi",
+  GENERATION_INVALIDATED_5M: "Generasi entry 5M terinvalidasi",
+  GEOMETRY_NOT_ENTRYABLE: "Geometri entry belum layak dieksekusi",
+  PHASE5_NOT_ENTRYABLE: "Final Entry Policy Phase 5 belum entryable",
+  PHASE6_NOT_QUALIFIED: "Final Qualification Phase 6 belum lolos",
+  PHASE7_NOT_COMPLETE: "Target / Exit Plan Phase 7 belum lengkap",
+  NO_RETROACTIVE_ENTRY: "Setup lama tidak diaktifkan retroaktif",
+  PRE_ACTIVATION_GENERATION: "Generasi berasal dari sebelum activation watermark",
+  WAIT_GEOMETRY: "Menunggu geometri entry yang lengkap",
+  WAIT_ENTRY_POLICY: "Menunggu Final Entry Policy",
+  WAIT_FINAL_QUALIFICATION: "Menunggu Final Qualification",
+  WAIT_TARGET_EXIT_PLAN: "Menunggu Target / Exit Plan",
+  THESIS_INVALIDATED_RESEARCH: "Thesis 15M invalid; tetap hanya bukti riset"
+};
+
+const GLOSSARY = [
+  ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
+  ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
+  ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
+  ["DISCOVERY", "Baru ditemukan scanner. Belum menjadi instruksi entry."],
+  ["BS Dev", "Status kandidat di pipeline Bottrade Screener sampai Canonical READY."],
+  ["Market", "Kondisi pasar/market context yang menyertai opportunity."],
+  ["Flow", "Kekuatan aliran partisipasi/volume yang mendukung kandidat."],
+  ["Freshness", "Seberapa baru setup/rotasi tersebut pada snapshot saat ini."],
+  ["Room", "Ruang kenaikan yang masih tersedia sebelum area hambatan/resistance."],
+  ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
+  ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
+  ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
+  ["Vol 1H", "Percepatan volume 1 jam relatif terhadap baseline."],
+  ["Taker Buy", "Proporsi transaksi market-buy pada observasi 1 jam."],
+  ["4H / 1H", "Ringkasan struktur harga pada timeframe 4 jam / 1 jam."],
+  ["Structure Score", "Skor kualitas struktur discovery. Bukan keputusan READY."],
+  ["Flow Score", "Skor flow discovery. Bukan keputusan READY."],
+  ["Canonical READY", "BS sudah memiliki plan lengkap dan immutable untuk Signal Dev/PAPER."],
+  ["Signal Dev", "Representasi PAPER dari Canonical READY. Bukan authority keputusan baru."],
+  ["MFE", "Maximum Favorable Excursion: gerak terbaik sejak entry."],
+  ["MAE", "Maximum Adverse Excursion: gerak terburuk sejak entry."],
+  ["Invalid / SL", "Harga invalidasi struktural plan."],
+  ["TP", "Target profit yang berasal dari immutable Canonical BS Plan."],
+  ["[P3]", "Invalidation / bukti geometri."],
+  ["[P4]", "Generation / requalification."],
+  ["[P5]", "Final Entry Policy."],
+  ["[P6]", "Final Qualification."],
+  ["[P7]", "Target / Exit Plan."],
+  ["[P8]", "Canonical READY authority."],
+  ["*R", "Masih dipantau sebagai research evidence. Tidak melewati gate Canonical READY."],
+  ["Root Blocker", "Blocker paling awal yang terlihat pada rantai Phase 3–8 untuk opportunity yang sama."],
+  ["Blocker Chain", "Urutan blocker dari upstream ke downstream; blocker akhir seperti PHASE7_NOT_COMPLETE bisa hanya propagasi."],
+  ["General fallback", "Pengiriman Telegram tanpa thread eksplisit. Pada Signal Dev canonical: dilarang."]
+];
+
+function blockerText(code) {
+  if (!code) return "—";
+  return BLOCKER_ID[code] || String(code).replaceAll("_", " ");
+}
+
+function rootBlocker(c) {
+  return c.bs_dev?.root_blocker || null;
+}
+
+function researchMarker(c) {
+  return c.bs_dev?.research_marker || "";
+}
+
+function phaseBadge(c) {
+  const root = rootBlocker(c);
+  return root?.phase ? `[${root.phase}]` : "";
+}
+
+function blockerChainText(c) {
+  const chain = c.bs_dev?.blocker_chain || [];
+  return chain
+    .filter(item => (item.codes || []).length || item.status)
+    .map(item => {
+      const codes = (item.codes || []).map(code => `${code} — ${blockerText(code)}`).join(", ");
+      return `[${item.phase}] ${item.status || "—"}${codes ? " · " + codes : ""}`;
+    });
+}
+
+function renderGlossary() {
+  const body = $("glossaryBody");
+  if (!body) return;
+  body.innerHTML = GLOSSARY.map(([term, meaning]) => `
+    <div class="glossary-row">
+      <dt>${term}</dt>
+      <dd>${meaning}</dd>
+    </div>
+  `).join("");
+}
+
 function loadActivePins() {
   try {
     const raw = JSON.parse(localStorage.getItem(ACTIVE_PIN_STORAGE_KEY) || "[]");
@@ -166,7 +269,9 @@ function detailText(c, rank=null) {
     `BS Plan: ${c.bs_dev?.bs_plan_state || "-"}`,
     `Nearest Resistance Room (obs): ${c.bs_dev?.room_available_pct == null ? "-" : fmtPct(c.bs_dev.room_available_pct)}`,
     `BS Signal ID: ${c.bs_dev?.signal_id || "-"}`,
-    `BS Blockers: ${(c.bs_dev?.failures || []).join(", ") || "-"}`,
+    `Root Blocker: ${rootBlocker(c) ? `[${rootBlocker(c).phase}] ${rootBlocker(c).code} — ${blockerText(rootBlocker(c).code)}` : "-"}`,
+    `Research: ${researchMarker(c) || "-"} ${c.bs_dev?.research_tracking || "-"}`,
+    `Blocker Chain: ${blockerChainText(c).join(" -> ") || "-"}`,
     "",
     `24H: ${fmtPct(c.change_24h_pct)}`,
     `7D: ${fmtPct(c.return_7d_pct)}`,
@@ -266,7 +371,11 @@ function renderRows(payload) {
       <td class="coin">${c.symbol}</td>
       <td class="score">${fmtNum(c.total_score, 1)}</td>
       <td><span class="pill ${statusClass(c.status)}">${statusLabel(c.status)}</span></td>
-      <td><strong>${bsDevLabel(c)}</strong></td>
+      <td>
+        <strong>${bsDevLabel(c)}</strong>
+        ${phaseBadge(c) ? `<span class="phase-badge" title="${PHASE_NAMES[rootBlocker(c)?.phase] || ""}">${phaseBadge(c)}</span>` : ""}
+        ${researchMarker(c) ? `<span class="research-marker" title="Research only; tidak melewati Canonical READY">${researchMarker(c)}</span>` : ""}
+      </td>
       <td><strong>${c.bs_dev?.market_state || "—"}</strong></td>
       <td>${c.flow_state || "—"}</td>
       <td>${c.freshness_state || "—"}</td>
@@ -398,9 +507,43 @@ function selectCandidate(c, rank) {
       <div><span>Structure Score</span><strong>${fmtNum(c.score_structure,1)}</strong></div>
       <div><span>Flow Score</span><strong>${fmtNum(c.score_flow,1)}</strong></div>
     </div>
+
+    <div class="blocker-explainer">
+      <div class="blocker-root">
+        <span class="blocker-kicker">Akar blocker terdekat</span>
+        <strong>${
+          rootBlocker(c)
+            ? `[${rootBlocker(c).phase}] ${blockerText(rootBlocker(c).code)}`
+            : "Tidak ada blocker causal yang terdeteksi"
+        }</strong>
+        <code>${rootBlocker(c)?.code || "—"}</code>
+        ${researchMarker(c) ? `<span class="research-marker large">${researchMarker(c)} RISET</span>` : ""}
+      </div>
+      <div class="blocker-chain">
+        ${(c.bs_dev?.blocker_chain || []).map(item => {
+          const codes = (item.codes || []);
+          const meaningful = codes.length || item.status;
+          if (!meaningful) return "";
+          return `
+            <div class="blocker-step ${codes.length ? "blocked" : ""}">
+              <span class="phase-badge">[${item.phase}]</span>
+              <span class="blocker-step-name">${PHASE_NAMES[item.phase] || item.label || item.phase}</span>
+              <span class="blocker-step-status">${item.status || "—"}</span>
+              ${codes.map(code => `<span class="blocker-code" title="${blockerText(code)}">${code}</span>`).join("")}
+            </div>
+          `;
+        }).join("") || '<span class="muted">Evidence blocker belum tersedia.</span>'}
+      </div>
+      <p class="research-note">
+        ${researchMarker(c)
+          ? "*R = tetap tampil untuk analisis/research; gate Canonical READY tidak dilewati."
+          : "Plan sudah Canonical READY atau tidak memiliki marker research."}
+      </p>
+    </div>
+
     <div class="reasons">${reasons || '<span class="muted">No reasons</span>'}</div>
     <div class="reasons" style="margin-top:10px">
-      ${(c.bs_dev?.failures || []).map(x => `<span class="reason">BS: ${x}</span>`).join("") || '<span class="muted">BS blockers: none / pending</span>'}
+      ${(c.bs_dev?.failures || []).map(x => `<span class="reason">BS akhir: ${x}</span>`).join("") || '<span class="muted">BS blockers: none / pending</span>'}
     </div>
   `;
   $("copyDetailBtn").disabled = false;
@@ -445,6 +588,13 @@ async function loadData(show=false) {
     $("subtitle").textContent = "API unavailable";
   }
 }
+
+renderGlossary();
+$("glossaryBtn")?.addEventListener("click", () => $("glossaryDialog")?.showModal());
+$("glossaryCloseBtn")?.addEventListener("click", () => $("glossaryDialog")?.close());
+$("glossaryDialog")?.addEventListener("click", (ev) => {
+  if (ev.target === $("glossaryDialog")) $("glossaryDialog").close();
+});
 
 $("refreshBtn").addEventListener("click", async () => {
   await loadData(true);
