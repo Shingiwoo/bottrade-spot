@@ -1,0 +1,181 @@
+# SPOT V4 — Phase 9E.0 Telegram Legacy Cleanup V1
+
+**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Date:** 2026-09-23
+
+## Purpose
+
+Phase 9E.0 retires the pre-canonical Telegram observability topics and resets
+Signal Dev to a clean canonical topic without changing BS decisions, Canonical
+READY, Signal Dev lifecycle semantics, BE, or live orders.
+
+The legacy public surfaces are:
+
+```text
+🔎 Deteksi Awal
+🚀 Pemantauan Awal
+legacy Signal Dev topic/history
+```
+
+The retained canonical public surface is:
+
+```text
+Unified BS
+  → Canonical READY
+  → Canonical Signal Dev / PAPER
+  → explicit Signal Dev forum topic
+```
+
+## Runtime audit before implementation
+
+The VPS audit showed:
+
+```text
+Canonical Signal Dev route        = explicit chat + explicit thread
+General fallback                  = false
+Deteksi Awal active scheduler     = none
+Pemantauan Awal active scheduler  = none
+Spot V4 cron references           = 0
+legacy Signal Dev mapping rows    = 128
+canonical Signal Dev mapping file = absent at audit time
+```
+
+Historical MTF lifecycle journals still referenced:
+
+```text
+EXISTING_DETEKSI_AWAL
+EXISTING_PEMANTAUAN_AWAL
+```
+
+Therefore topic deletion alone is insufficient; the legacy sender source must
+also fail closed so a manual/accidental invocation cannot recreate delivery
+expectations against deleted topics.
+
+## Source retirement
+
+Phase 9E.0 permanently retires the legacy Telegram sender routes:
+
+```text
+spot_v4_mtf_early_w3_telegram_v1.py
+  DETEKSI AWAL route → fail closed
+
+spot_v4_mtf_lifecycle_telegram_v2.py
+  DETEKSI / PEMANTAUAN routes → fail closed
+  lifecycle observer → disabled for Telegram delivery
+
+screener_v33/high_mover_telegram.py
+  HM_EARLY_WATCH / PEMANTAUAN AWAL route → fail closed
+```
+
+Other route families are not force-retired by this change.
+
+## Clean-slate Signal Dev cutover
+
+The one-time cleanup tool is:
+
+```text
+scripts/spot_v4_phase9e0_telegram_legacy_cleanup_v1.py
+```
+
+The controlled root cutover sequence is:
+
+1. stop the Canonical Signal Dev timer/service for the short route migration;
+2. archive the current canonical Signal Dev route and legacy Signal Dev mapping;
+3. load Telegram credentials from root-readable environment files without
+   logging tokens;
+4. verify a bot administrator has both topic-management and message-deletion
+   permissions;
+5. verify the destination chat is a forum;
+6. create a new `Signal Dev` topic;
+7. send one silent canonical route-health message into the new topic;
+8. atomically update the canonical Signal Dev route to the new thread;
+9. delete `Deteksi Awal`;
+10. delete `Pemantauan Awal`;
+11. delete the old Signal Dev topic, which removes its historical messages;
+12. run one Canonical Signal Dev cycle against the new route;
+13. re-enable the canonical Signal Dev timer;
+14. verify Unified BS and BE boundaries are unchanged;
+15. write deployment receipt and archive evidence.
+
+Telegram Bot API behavior was rechecked against the current official
+documentation before implementation:
+
+- `createForumTopic` requires topic-management rights;
+- `deleteForumTopic` deletes the topic together with all messages and requires
+  message-deletion rights in a supergroup;
+- ordinary `deleteMessage` has age/other limitations and is not suitable for
+  clearing the complete old topic history.
+
+## Topic IDs / secrets
+
+Topic IDs are treated as runtime deployment inputs and are not embedded in
+public presentation output. Bot tokens are never written to Git, receipts, or
+logs.
+
+The root cleanup script verifies the current canonical Signal Dev thread before
+mutation and fails closed on mismatch.
+
+## Validation
+
+Pre-deploy validation:
+
+```text
+Python compile                              = PASS
+Legacy cleanup tests                        = 3/3 PASS
+MTF legacy retirement tests                 = 7/7 PASS
+Explicit route retirement tests             = 3/3 PASS
+Canonical Signal Dev tests                  = 6/6 PASS
+Telegram presentation tests                 = 5/5 PASS
+TOTAL RELATED TESTS                         = 24/24 PASS
+```
+
+The first combined pytest attempt treated the six custom Signal Dev
+`run_all()` helpers as pytest fixtures. They were then executed through their
+intended custom runner and passed 6/6. This is a test-harness distinction, not a
+product failure.
+
+## Safety invariants
+
+```text
+BS_DECISION_CHANGE              = NO
+CANONICAL_READY_CHANGE          = NO
+SIGNAL_DEV_PLAN_RECOMPUTE       = NO
+BE_CONSUMER_CONNECTED           = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DETEKSI_AWAL_PUBLIC_ROUTE       = RETIRED
+PEMANTAUAN_AWAL_PUBLIC_ROUTE    = RETIRED
+GENERIC_GENERAL_FALLBACK        = FORBIDDEN
+
+CANONICAL_SIGNAL_DEV_TOPIC      = EXPLICIT_ONLY
+```
+
+## Binance boundary
+
+Official Binance documentation was also checked as required by project
+procedure. Phase 9E.0 does not change Binance market-data, account, order,
+signature, or exchange-execution behavior.
+
+## Deployment acceptance targets
+
+```text
+SOURCE_RUNTIME_PARITY              = REQUIRED
+TELEGRAM_ADMIN_PERMISSION          = PASS
+NEW_SIGNAL_DEV_TOPIC               = CREATED
+NEW_SIGNAL_DEV_TEST_MESSAGE        = PASS
+CANONICAL_ROUTE_ATOMIC_SWITCH      = PASS
+DETEKSI_AWAL                       = DELETED_OR_ALREADY_ABSENT
+PEMANTAUAN_AWAL                    = DELETED_OR_ALREADY_ABSENT
+OLD_SIGNAL_DEV_TOPIC               = DELETED_OR_ALREADY_ABSENT
+LEGACY_MAPPING_ARCHIVE             = PASS
+CANONICAL_SIGNAL_DEV_FIRST_CYCLE   = PASS
+GENERAL_FALLBACK                   = FORBIDDEN
+UNIFIED_BS_TIMER                   = UNCHANGED
+BE_TIMERS_ENABLED                  = 0
+LIVE_ORDER_CHANGE                  = NO
+DEPLOYMENT_RECEIPT                 = REQUIRED
+```
+
+Post-deploy evidence must be appended to this document before Phase 9E.0 is
+considered complete.

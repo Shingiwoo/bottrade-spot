@@ -41,6 +41,7 @@ EVENT_FAMILIES = {
     "HM_OUTCOME",
     "SYSTEM",
 }
+LEGACY_EARLY_WATCH_TOPIC_RETIRED = True
 MILESTONES = (20, 50, 100)
 RUN_JSON_FILES = (
     "hasil_screener_v3_3.json",
@@ -180,6 +181,8 @@ def route_for_family(family: str) -> tuple[str, str, Optional[int]]:
     family = family.upper()
     if family not in EVENT_FAMILIES:
         family = "SYSTEM"
+    if family == "HM_EARLY_WATCH" and LEGACY_EARLY_WATCH_TOPIC_RETIRED:
+        return "", "", None
     token = (
         os.environ.get("TELEGRAM_BOT_TOKEN")
         or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")

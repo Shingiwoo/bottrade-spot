@@ -41,7 +41,8 @@ PROFILE = V1.PROFILE
 hm = V1.hm
 
 MODEL = "SPOT_V4_MTF_LIFECYCLE_TELEGRAM_V2"
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"
+LEGACY_TELEGRAM_TOPICS_RETIRED = True
 LIFECYCLE_VERSION = "MTF_LIFECYCLE_V2"
 AUTHORITY = "OBSERVABILITY_ONLY"
 
@@ -128,12 +129,20 @@ def _regression_invalid(prior_max_rank: int, current_stage: str) -> bool:
 
 
 def _route_for_phase(runtime_root: Path, phase: str) -> tuple[str, str, Optional[int], str]:
+    # Phase 9E.0 permanently retires the legacy DETEKSI AWAL / PEMANTAUAN AWAL
+    # Telegram delivery surface. Keep the research classifier importable, but
+    # fail closed before any token/chat/thread is resolved.
+    if LEGACY_TELEGRAM_TOPICS_RETIRED:
+        route = (
+            "RETIRED_DETEKSI_AWAL"
+            if phase == PHASE_DETECTION
+            else "RETIRED_PEMANTAUAN_AWAL"
+        )
+        return "", "", None, route
+
     if phase == PHASE_DETECTION:
         token, chat, thread = V1._route(runtime_root)
         return token, chat, thread, "EXISTING_DETEKSI_AWAL"
-    # Monitoring and entry-candidate observability use the already-existing
-    # HM_EARLY_WATCH / PEMANTAUAN AWAL topic. We deliberately do not route an
-    # unqualified research candidate into HM_SMC_CONFIRMED / SIAP ENTRY.
     token, chat, thread = hm.route_for_family("HM_EARLY_WATCH")
     return token, chat, thread, "EXISTING_PEMANTAUAN_AWAL"
 
@@ -236,6 +245,13 @@ def run_cycle(runtime_root: Optional[Path] = None, now: Optional[datetime] = Non
     }
     if not enabled:
         result["reason"] = "DISABLED"
+        return result
+
+    if LEGACY_TELEGRAM_TOPICS_RETIRED:
+        result["enabled"] = False
+        result["legacy_topics_retired"] = True
+        result["reason"] = "PHASE9E0_LEGACY_TELEGRAM_TOPICS_RETIRED"
+        result["telegram_delivery"] = "DISABLED_FAIL_CLOSED"
         return result
 
     tracker = V1._read_json(V1._tracker_path(root))

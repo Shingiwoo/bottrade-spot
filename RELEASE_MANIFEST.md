@@ -1,3 +1,32 @@
+## Phase 9E.0 Telegram Legacy Cleanup V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE9E0_TELEGRAM_LEGACY_CLEANUP_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+CHANGE_TYPE                     = TELEGRAM_TRANSPORT_AND_HISTORY_CLEANUP
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+DETEKSI_AWAL_ROUTE              = RETIRED_FAIL_CLOSED
+PEMANTAUAN_AWAL_ROUTE           = RETIRED_FAIL_CLOSED
+CANONICAL_SIGNAL_DEV_ROUTE      = EXPLICIT_ONLY
+GENERAL_FALLBACK                = FORBIDDEN
+
+RELATED_TESTS                   = 24/24 PASS
+PYTHON_COMPILE                  = PASS
+
+BS_DECISION_CHANGE              = NO
+CANONICAL_READY_CHANGE          = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE     = NO
+BE_CONSUMER_CONNECTED           = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE9E0_TELEGRAM_LEGACY_CLEANUP_V1.md`.
+
 ## Phase 9D Canonical UI Density Polish V1
 
 ```text

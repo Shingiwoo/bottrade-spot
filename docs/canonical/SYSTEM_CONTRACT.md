@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.3.0**
+Version: **1.4.0**
 
 ## Boundary
 
@@ -49,6 +49,17 @@ entry, invalidation, target, exit, strategy, lane, or profile.
 
 The consumer is non-retroactive and Telegram delivery requires an explicit
 Signal Dev forum topic/thread. Generic chat/General fallback is forbidden.
+
+### Telegram public-surface ownership
+
+Phase 9E.0 retires the legacy `Deteksi Awal` and `Pemantauan Awal`
+Telegram topics and their sender routes. They remain historical research
+evidence only and have no active public-delivery authority.
+
+The only Spot V4 Signal Dev public route is the explicit canonical Signal Dev
+topic consumed from post-activation Canonical READY. Topic cleanup/presentation
+must not change BS decisions, Canonical READY, BE connectivity, or live-order
+behavior.
 
 ## Dependency graph
 
