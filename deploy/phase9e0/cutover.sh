@@ -17,6 +17,7 @@ APP="$ROOT/app"
 PY="$ROOT/.venv/bin/python"
 CLEANUP="$APP/scripts/spot_v4_phase9e0_telegram_legacy_cleanup_v1.py"
 ROUTE="$ROOT/research/spot_v4_signal_dev_paper_v1/telegram/route.json"
+ENV0="$ROOT/.env"
 ENV1="$APP/.env"
 ENV2="/etc/spot-v4-major-mover-telegram-v1.env"
 INITIAL_STATE="$ROOT/paper/telegram_initial_detection_v1.json"
@@ -108,6 +109,7 @@ ARGS=(
   --expected-old-signal-thread "$OLD_THREAD"
   --initial-detection-state "$INITIAL_STATE"
 )
+[[ -f "$ENV0" ]] && ARGS+=(--env-file "$ENV0")
 [[ -f "$ENV1" ]] && ARGS+=(--env-file "$ENV1")
 [[ -f "$ENV2" ]] && ARGS+=(--env-file "$ENV2")
 "$PY" "$CLEANUP" "${ARGS[@]}"
