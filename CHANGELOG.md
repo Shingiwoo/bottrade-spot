@@ -1,3 +1,15 @@
+## 2026-09-23 — Phase 7 default lane target ladder V1
+
+- Added forward-only default target capacity for new Phase-7 plans: null/unknown lane → effective FAST max TP3, FAST max TP3, MEDIUM max TP5, SWING max TP10.
+- Canonical lane remains unchanged/null; fallback applies only to Target/Exit capacity.
+- Strategy/Profile null no longer limits target depth to TP1.
+- TP1 remains `max(4%,2R)`.
+- Later default milestones use the historical Spot progression generalized as `TPn=max(previous×1.04, entry+(n+1)R)`, tick-ceiled to preserve the floor.
+- Exit management remains `FULL_TP1_V1`, 100% TP1, runner/trailing disabled.
+- Existing READY plans remain immutable; predeploy Phase-8 replay showed 23/23 plan-hash parity and zero drift.
+- Validation: 9/9 policy tests PASS, Signal Dev multi-target validation PASS, current qualified replay produced 3-target ladders for all null-lane rows.
+- No entry, invalidation, risk, anti-chase, qualification, room, BE, or live-order change.
+
 ## 2026-09-23 — Market Context USDT.D telemetry gate fix
 
 - Fixed a semantic contradiction where USDT.D was marked telemetry-only but still participated in `context_complete`.
