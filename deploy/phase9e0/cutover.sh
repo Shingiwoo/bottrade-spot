@@ -17,6 +17,7 @@ APP="$ROOT/app"
 PY="$ROOT/.venv/bin/python"
 CLEANUP="$APP/scripts/spot_v4_phase9e0_telegram_legacy_cleanup_v1.py"
 ROUTE="$ROOT/research/spot_v4_signal_dev_paper_v1/telegram/route.json"
+ENV0="$ROOT/.env"
 ENV1="$APP/.env"
 ENV2="/etc/spot-v4-major-mover-telegram-v1.env"
 INITIAL_STATE="$ROOT/paper/telegram_initial_detection_v1.json"
@@ -95,23 +96,24 @@ echo "LEGACY_SCHEDULERS=INACTIVE"
 echo "BE_TIMERS_ENABLED=0"
 
 echo
-echo "=== 2. PAUSE CANONICAL SIGNAL DEV CONSUMER ==="
-systemctl disable --now spot-v4-canonical-signal-dev-paper-v1.timer
-systemctl stop spot-v4-canonical-signal-dev-paper-v1.service >/dev/null 2>&1 || true
-echo "SIGNAL_DEV_TIMER_PAUSED=YES"
-
-echo
-echo "=== 3. TELEGRAM ADMIN / ROUTE PREFLIGHT ==="
+echo "=== 2. TELEGRAM ADMIN / ROUTE PREFLIGHT ==="
 ARGS=(
   --route "$ROUTE"
   --archive-dir "$ARCHIVE"
   --expected-old-signal-thread "$OLD_THREAD"
   --initial-detection-state "$INITIAL_STATE"
 )
+[[ -f "$ENV0" ]] && ARGS+=(--env-file "$ENV0")
 [[ -f "$ENV1" ]] && ARGS+=(--env-file "$ENV1")
 [[ -f "$ENV2" ]] && ARGS+=(--env-file "$ENV2")
 "$PY" "$CLEANUP" "${ARGS[@]}"
 echo "TELEGRAM_PREFLIGHT=PASS"
+
+echo
+echo "=== 3. PAUSE CANONICAL SIGNAL DEV CONSUMER ==="
+systemctl disable --now spot-v4-canonical-signal-dev-paper-v1.timer
+systemctl stop spot-v4-canonical-signal-dev-paper-v1.service >/dev/null 2>&1 || true
+echo "SIGNAL_DEV_TIMER_PAUSED=YES"
 
 echo
 echo "=== 4. CLEAN-SLATE SIGNAL DEV + LEGACY TOPIC DELETE ==="

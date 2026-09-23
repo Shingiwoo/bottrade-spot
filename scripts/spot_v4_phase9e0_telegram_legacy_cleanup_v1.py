@@ -24,6 +24,12 @@ TOKEN_KEYS = (
     "TELEGRAM_TOKEN",
 )
 
+CANONICAL_ENV_FILES = (
+    Path("/home/coin_screener_v4_0_0_rc1_1/.env"),
+    Path("/home/coin_screener_v4_0_0_rc1_1/app/.env"),
+    Path("/etc/spot-v4-major-mover-telegram-v1.env"),
+)
+
 
 def _iso() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -422,8 +428,17 @@ def main() -> int:
     )
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    for env_file in args.env_file:
+
+    env_files: list[Path] = []
+    seen_env_files: set[str] = set()
+    for env_file in (*CANONICAL_ENV_FILES, *args.env_file):
+        key = str(env_file)
+        if key in seen_env_files:
+            continue
+        seen_env_files.add(key)
+        env_files.append(env_file)
         _load_env_file(env_file)
+
     deteksi_thread = (
         args.deteksi_thread
         if args.deteksi_thread is not None
@@ -438,7 +453,7 @@ def main() -> int:
     summary = run(
         route_path=args.route,
         archive_dir=args.archive_dir,
-        env_files=list(args.env_file),
+        env_files=env_files,
         deteksi_thread=deteksi_thread,
         pemantauan_thread=pemantauan_thread,
         expected_old_signal_thread=args.expected_old_signal_thread,

@@ -247,3 +247,78 @@ Python compile                         = PASS
 cleanup/inference tests                = 5/5 PASS
 first failed cutover partial mutation  = NO
 ```
+
+
+## Second root cutover attempt — safe credential-discovery failure
+
+The second root-authorized retry started at:
+
+```text
+20260923T013909Z
+SOURCE_SHA=9fb0705bd510c23aed365684ce600411f33410bf
+```
+
+Preflight again confirmed:
+
+```text
+CANONICAL_SIGNAL_DEV_ROUTE=PASS
+GENERAL_FALLBACK=FORBIDDEN
+LEGACY_SCHEDULERS=INACTIVE
+BE_TIMERS_ENABLED=0
+```
+
+The thread-inference hotfix resolved the previous
+`PEMANTAUAN_AWAL_THREAD_ID_MISSING` issue. The retry then failed before any
+Telegram mutation with:
+
+```text
+RuntimeError: TELEGRAM_TOKEN_MISSING
+FINAL_STATUS=FAIL_PHASE9E0_CLEANUP
+RC=1
+```
+
+The safety handler restored the Canonical Signal Dev timer. Verification after
+the failure:
+
+```text
+Canonical Signal Dev timer = enabled / active
+Unified BS timer           = enabled / active
+Fresh Rotation Web         = active
+BE enabled timers          = 0
+Telegram topic mutation    = NO
+```
+
+### Root cause
+
+The canonical Signal Dev consumer bootstraps Telegram credentials from three
+locations in this order:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/.env
+/home/coin_screener_v4_0_0_rc1_1/app/.env
+/etc/spot-v4-major-mover-telegram-v1.env
+```
+
+The Phase 9E.0 cleanup cutover had only supplied the latter two. The actual
+runtime root `.env` is root-owned and therefore was not visible to the
+non-root audit, but it is part of the canonical consumer bootstrap contract.
+
+### Credential-bootstrap hotfix
+
+Phase 9E.0 now uses the same canonical environment source order as
+`spot_v4_canonical_signal_dev_paper_v1.py`.
+
+The root cutover also performs Telegram credential/admin preflight **before**
+pausing the Canonical Signal Dev timer. A future preflight failure therefore
+does not interrupt the consumer.
+
+Validation:
+
+```text
+Python compile                 = PASS
+credential/inference tests     = 6/6 PASS
+root cutover shell syntax      = PASS
+hardcoded Telegram token       = NO
+token logging                  = NO
+partial Telegram mutation      = NO
+```

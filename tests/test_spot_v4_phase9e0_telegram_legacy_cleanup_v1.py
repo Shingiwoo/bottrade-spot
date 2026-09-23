@@ -192,3 +192,12 @@ def test_infer_pemantauan_prefers_explicit_env(monkeypatch, tmp_path):
     monkeypatch.setenv("TELEGRAM_THREAD_HM_EARLY_WATCH", "777")
     state = tmp_path / "missing.json"
     assert MOD._infer_pemantauan_thread(state) == 777
+
+
+def test_canonical_env_bootstrap_matches_signal_dev_runtime():
+    paths = [str(path) for path in MOD.CANONICAL_ENV_FILES]
+    assert paths == [
+        "/home/coin_screener_v4_0_0_rc1_1/.env",
+        "/home/coin_screener_v4_0_0_rc1_1/app/.env",
+        "/etc/spot-v4-major-mover-telegram-v1.env",
+    ]
