@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 9E.0 Telegram Legacy Cleanup V1
 
-**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Date:** 2026-09-23
 
 ## Purpose
@@ -322,3 +322,71 @@ hardcoded Telegram token       = NO
 token logging                  = NO
 partial Telegram mutation      = NO
 ```
+
+
+## Final production closeout — 2026-09-23
+
+Successful root-authorized cutover:
+
+```text
+FINAL_STATUS                    = PASS_PHASE9E0_TELEGRAM_LEGACY_CLEANUP
+SOURCE_SHA                      = c5b832d2b74838cd5c7b71f7bb9634c47fd4708b
+STARTED_AT                      = 20260923T014825Z
+
+TELEGRAM_PREFLIGHT              = PASS
+BOT_ADMIN_STATUS                = administrator
+CAN_MANAGE_TOPICS               = true
+CAN_DELETE_MESSAGES             = true
+
+DETEKSI_AWAL_THREAD             = 4787
+PEMANTAUAN_AWAL_THREAD          = 282
+OLD_SIGNAL_DEV_THREAD           = 16642
+NEW_SIGNAL_DEV_THREAD           = 18708
+
+DETEKSI_AWAL                    = DELETED
+PEMANTAUAN_AWAL                 = DELETED
+OLD_SIGNAL_DEV_TOPIC            = DELETED
+NEW_SIGNAL_DEV_ROUTE            = PASS
+
+SIGNAL_DEV_FIRST_CYCLE          = PASS
+RETROACTIVE_ADMISSION           = false
+SIGNAL_DEV_STATUS               = PASS
+
+UNIFIED_BS_TIMER                = ACTIVE
+CANONICAL_SIGNAL_DEV_TIMER      = ACTIVE
+GENERAL_FALLBACK                = FORBIDDEN
+BE_TIMERS_ENABLED               = 0
+LIVE_ORDER_CHANGE               = NO
+```
+
+Canonical route after cutover:
+
+```text
+topic_name   = Signal Dev
+thread_id    = 18708
+source       = PHASE9E0_CLEAN_SLATE_SIGNAL_DEV_ROUTE
+fallback     = false
+```
+
+Legacy runtime retirement marker:
+
+```text
+/home/market-intelligence-research/fresh_rotation_signal_dev_runtime/
+RETIRED_PHASE9E0.json
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9E0_TELEGRAM_CLEANUP-20260923T014825Z/deploy.receipt.txt
+```
+
+Archived pre-cutover route and legacy Signal Dev mapping evidence:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9E0_TELEGRAM_CLEANUP-20260923T014825Z/archive
+```
+
+Phase 9E.0 is complete.
