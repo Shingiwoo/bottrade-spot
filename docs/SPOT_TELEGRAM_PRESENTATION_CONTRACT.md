@@ -521,3 +521,35 @@ RS     : LEMAH
 The source is the immutable causal market join embedded in the decision packet.
 Telegram must not substitute live/current BTC or USDT.D state during later
 lifecycle edits. Missing causal context is rendered explicitly as unavailable.
+
+
+## 2026-09-23 — Phase 9E.0 legacy-topic retirement
+
+The pre-canonical public topics `Deteksi Awal` and `Pemantauan Awal` are
+retired from Spot V4 public delivery. Their historical journals remain research
+evidence, but source routes now fail closed and must not emit new Telegram
+messages.
+
+Canonical public Signal Dev uses one explicit forum topic:
+
+```text
+Unified BS
+→ Canonical READY
+→ Canonical Signal Dev / PAPER
+→ explicit Signal Dev topic
+```
+
+A clean-slate topic cutover may replace the Signal Dev thread ID, but the
+consumer contract remains:
+
+```text
+explicit chat_id       = REQUIRED
+explicit thread_id     = REQUIRED
+General fallback       = FORBIDDEN
+retroactive admission  = FORBIDDEN
+decision recomputation = FORBIDDEN
+```
+
+Deleting legacy forum topics is a transport/history cleanup only. It does not
+change BS decisions, READY authority, plan geometry, Signal Dev lifecycle
+semantics, BE connectivity, or live-order behavior.
