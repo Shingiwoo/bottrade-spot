@@ -6,6 +6,7 @@
 - Predeploy 6/6 tests PASS; current production semantic replay changes 70/70 contexts from incomplete to complete because all 70 already had complete required evidence.
 - Causal downstream replay produced 62/70 Phase-3 geometries and 13 Phase-5 entryable research candidates.
 - No entry/risk/anti-chase/qualification/target threshold was relaxed; READY is not bypassed; BE/live orders unchanged.
+- Production activation PASS at exact SHA `c566b668540cbdc075286d7b4f2b701cdd7ce307`: 70/70 market contexts complete, 63 geometries, 9 entryable, 7 qualified, 7 complete target/exit plans, and 7 new Canonical READY plans. Signal Dev admitted all seven and published seven Telegram messages; BE remains disabled.
 
 ## 2026-09-23 — Discovery Observability V1
 
