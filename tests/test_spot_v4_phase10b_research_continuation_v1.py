@@ -148,3 +148,17 @@ def test_exact_opportunity_identity_and_upstream_gate_invariant():
     bad2["canonical_gate_bypassed"]=True
     with pytest.raises(ValueError,match="GATE_INVARIANT"):
         run(taxonomy_state=bad2,evaluated_at=NOW)
+
+
+def test_initial_ready_is_observed_not_counted_as_conversion():
+    ready=tax(
+        "UO-ready",cls="INFO",code="CANONICAL_READY",cont="NOT_APPLICABLE",
+        plan="CANONICAL_READY",gate="P8",origin="P8"
+    )
+    out=run(taxonomy_state=state(ready),evaluated_at=NOW)
+    r=out["records"][0]
+    assert r["state"]==STATE_READY
+    assert r["ever_observed_ready"] is True
+    assert r["ever_converted_ready"] is False
+    assert out["historical_observed_ready_count"]==1
+    assert out["historical_converted_ready_count"]==0
