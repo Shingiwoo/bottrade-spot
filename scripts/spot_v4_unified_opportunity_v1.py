@@ -9,6 +9,8 @@ import tempfile
 
 from screener_v33.spot_v4.unified_opportunity_v1 import (
     DEFAULT_REENTRY_RESET_HOURS,
+    MODEL,
+    SCHEMA_VERSION,
     build_registry,
     classify_changes,
 )
@@ -93,6 +95,7 @@ def main() -> int:
 
     latest_path = args.state_root / "latest.json"
     events_path = args.state_root / "events.jsonl"
+    rank_changes_path = args.state_root / "rank_changes.jsonl"
     summary_path = args.state_root / "latest_summary.json"
 
     prior = _read_json(latest_path) if latest_path.exists() else None
@@ -101,27 +104,65 @@ def main() -> int:
     else:
         pure = _read_json(args.pure_bs_ledger)
     fresh = _read_json(args.fresh_rotation_snapshot)
-    current = build_registry(
-        pure_snapshot=pure,
-        fresh_snapshot=fresh,
-        prior_state=prior,
-        pure_max_age_minutes=args.pure_max_age_minutes,
-        fresh_max_age_minutes=args.fresh_max_age_minutes,
-        reentry_reset_hours=args.reentry_reset_hours,
-    )
+    try:
+        current = build_registry(
+            pure_snapshot=pure,
+            fresh_snapshot=fresh,
+            prior_state=prior,
+            pure_max_age_minutes=args.pure_max_age_minutes,
+            fresh_max_age_minutes=args.fresh_max_age_minutes,
+            reentry_reset_hours=args.reentry_reset_hours,
+        )
+    except ValueError as exc:
+        fail_summary = {
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "status": "FAIL_CLOSED",
+            "reason": str(exc),
+            "execution_effect": "NONE",
+            "state_write": False,
+            "previous_latest_preserved": latest_path.exists(),
+            "valid_empty_union": False,
+            "empty_cycle": False,
+            "downstream_policy": "SKIP",
+            "strategy_mutation": False,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "live_order_change": False,
+        }
+        _atomic_json(summary_path, fail_summary)
+        print(json.dumps(fail_summary, sort_keys=True))
+        return 2
+
     events = classify_changes(prior, current)
+    rank_changes = [
+        row
+        for row in current.get("rank_change_telemetry") or []
+        if isinstance(row, dict)
+    ]
 
     _atomic_json(latest_path, current)
     _append_events(events_path, events)
+    _append_events(rank_changes_path, rank_changes)
+    valid_empty = bool(
+        (current.get("empty_union_policy") or {}).get("valid_empty_union")
+    )
     _atomic_json(
         summary_path,
         {
             "model": current["model"],
             "schema_version": current["schema_version"],
+            "status": "PASS_EMPTY" if valid_empty else "PASS",
             "execution_effect": "NONE",
             "evaluated_at": current["evaluated_at"],
             "counts": current["counts"],
             "events_emitted": len(events),
+            "rank_change_events_emitted": len(rank_changes),
+            "rank_changes_path": str(rank_changes_path),
+            "valid_empty_union": valid_empty,
+            "empty_union_policy": current["empty_union_policy"],
+            "source_combination_policy": current["source_combination_policy"],
             "source_freshness": current["source_freshness"],
             "identity_policy": current["identity_policy"],
             "lineage_record_count": current["counts"].get("lineage_records", 0),
