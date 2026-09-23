@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 10C Research Conversion & Forward Evidence V1
 
-**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Date:** 2026-09-23  
 **Model:** `SPOT_V4_RESEARCH_CONVERSION_EVIDENCE_V1`
 
@@ -250,3 +250,107 @@ is drawn from zero conversions.
 GitHub-hosted governance workflows may fail before executing repository steps
 in the current repository environment. Local governance-equivalent contract
 checks and VPS pre-deploy validation remain mandatory before merge.
+
+
+## Production activation — 2026-09-23
+
+Exact implementation source:
+
+```text
+IMPLEMENTATION_PR                 = 243
+DEPLOY_SHA                        = 8963aaaa22585eaa76b3426fb32de1955c5daa8a
+RUNTIME_MODEL_BLOB                = 507aef8d3ee267a877b8a589c759d7138d95dba2
+RUNTIME_RUNNER_BLOB               = 1e0b59606384ed150eb19595d2b919f745157222
+RUNTIME_ORCHESTRATOR_BLOB         = 74e64cd5853366e1eb4dbc351520f1e9d4e57191
+APP_RUNTIME_BLOB_PARITY           = 3/3 PASS
+RUNTIME_COMPILE                   = PASS
+```
+
+Natural Unified BS acceptance:
+
+```text
+NATURAL_UNIFIED_BS_CYCLE          = PASS
+UNIFIED_BS_RESULT                 = success
+UNIFIED_BS_EXIT                   = 0
+PHASE10C_EVALUATED_AT             = 2026-09-23T03:28:28.217907Z
+
+UPSTREAM_RECORD_COUNT             = 72
+CURRENT_CANONICAL_READY           = 4
+CURRENT_RESEARCH_ACTIVE           = 66
+CURRENT_OBSERVATION_INACTIVE      = 2
+
+RESEARCH_ELIGIBLE_DENOMINATOR     = 68
+BASELINE_OBSERVED_READY            = 4
+CONVERTED_READY                    = 0
+EVER_HARD_BLOCKED                  = 0
+BLOCKER_CHANGED_RECORDS            = 1
+
+HISTORICAL_OPENED_EVENTS           = 72
+HISTORICAL_BLOCKER_CHANGED_EVENTS  = 2
+HISTORICAL_LEFT_CURRENT_SET_EVENTS = 2
+
+INITIAL_ROOT_GEOMETRY_NOT_ENTRYABLE
+                                  = 32
+INITIAL_ROOT_PHASE3_GEOMETRY_INCOMPLETE
+                                  = 14
+INITIAL_ROOT_PRE_ACTIVATION_GENERATION_NO_RETROACTIVE_ENTRY
+                                  = 4
+INITIAL_ROOT_THESIS_15M_INVALIDATED
+                                  = 18
+
+EVIDENCE_STATUS                    = WAIT_CONVERSION_EVIDENCE
+PROMOTION_DECISION                 = NOT_PERFORMED
+AUTOMATIC_PROMOTION                = FALSE
+```
+
+Safety and ownership remained unchanged:
+
+```text
+CANONICAL_GATE_BYPASSED            = FALSE
+DECISION_AUTHORITY                 = NONE
+EXECUTION_EFFECT                   = NONE
+MARKET_FETCH                       = FALSE
+FIXED_TIMEOUT                      = FALSE
+SYMBOL_ONLY_JOIN                   = FALSE
+READY_MUTATION                     = NO
+PAPER_MUTATION                     = NO
+TELEGRAM_MUTATION                  = NO
+BE_MUTATION                        = NO
+LIVE_ORDER_CHANGE                  = NO
+
+UNIFIED_BS_TIMER                   = active
+CANONICAL_SIGNAL_DEV_TIMER         = active
+BE_ENABLED_TIMERS                  = 0
+```
+
+Production state:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_research_conversion_evidence_v1/latest.json
+
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_research_conversion_evidence_v1/latest_summary.json
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE10C_RESEARCH_CONVERSION-20260923T032940Z/deploy.receipt.txt
+```
+
+The correct Phase 10C conclusion at activation is intentionally
+`WAIT_CONVERSION_EVIDENCE`: zero post-activation research-to-READY conversions
+have occurred yet. This is not a failure and does not justify changing blocker
+policy. Phase 10C now continues accumulating forward evidence through the
+existing Unified BS timer.
+
+GitHub-hosted governance jobs failed before repository steps became available in
+this environment. The required repository governance invariants, documentation
+sync contract, exact runtime blob parity, staged tests, frozen dry-run, runtime
+smoke, and natural-cycle acceptance were independently verified before merge and
+deployment.
+
+```text
+FINAL_STATUS = PASS_PHASE10C_RESEARCH_CONVERSION_EVIDENCE_ACTIVATION
+```
