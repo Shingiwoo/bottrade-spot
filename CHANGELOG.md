@@ -9,6 +9,7 @@
 - Existing READY plans remain immutable; predeploy Phase-8 replay showed 23/23 plan-hash parity and zero drift.
 - Validation: 9/9 policy tests PASS, Signal Dev multi-target validation PASS, current qualified replay produced 3-target ladders for all null-lane rows.
 - No entry, invalidation, risk, anti-chase, qualification, room, BE, or live-order change.
+- Production activation PASS at exact SHA `20a155baf7708399387f78f7b92e49395834628d`; first natural cycle emitted Phase-7 schema 1.2.0 with four complete null-lane→FAST 3-target plans. Existing READY plans remained immutable; forward multi-target READY/Telegram evidence awaits the next naturally new generation.
 
 ## 2026-09-23 — Market Context USDT.D telemetry gate fix
 
