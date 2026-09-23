@@ -223,6 +223,7 @@ def _default_lane_ladder_extensions(
     tp1: float,
     tick_size: float,
     max_targets: int,
+    start_level: int = 2,
 ) -> list[dict[str, Any]]:
     """Deterministic forward-only default ladder beyond canonical TP1.
 
