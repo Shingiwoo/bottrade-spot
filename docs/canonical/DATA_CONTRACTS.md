@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.2.0**
+Version: **2.3.0**
 
 ## Identity
 
@@ -512,3 +512,52 @@ not participate in the gate. If USDT.D is later promoted to an applied
 canonical gate, that must be an explicit contract change.
 
 Missing required BTC/coin/relative-strength evidence continues to fail closed.
+
+
+## Phase-7 default lane target ladder V1 — 2026-09-23
+
+Phase-7 target plans may expose:
+
+```text
+target_plan.lane_target_policy.requested_lane
+target_plan.lane_target_policy.effective_lane
+target_plan.lane_target_policy.fallback_applied
+target_plan.lane_target_policy.max_targets
+target_plan.default_ladder_policy
+target_plan.default_lane_ladder_used
+target_plan.targets[1..10]
+```
+
+Current capacity:
+
+```text
+null / unknown = effective FAST = 3
+FAST           = 3
+MEDIUM         = 5
+SWING          = 10
+```
+
+The fallback is local to Target/Exit. The canonical Lane field remains null
+until Lane has its own promotion.
+
+Target construction:
+
+```text
+TP1 = max(4%, 2R), then tick CEIL
+TPn = max(previous * 1.04, entry + (n+1)R), then tick CEIL
+```
+
+All target prices must be strictly ascending. Strategy/Profile are not required
+for default target construction.
+
+`exit_plan` remains unchanged in this release:
+
+```text
+FULL_TP1_V1
+allocations=[{target_level:1, fraction:1.0}]
+runner_allowed=false
+trailing_allowed=false
+```
+
+The Phase-8 immutable READY registry prevents a newer Phase-7 target plan from
+rewriting a previously emitted plan/hash for the same exact generation.
