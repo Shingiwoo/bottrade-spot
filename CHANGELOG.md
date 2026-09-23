@@ -1,3 +1,14 @@
+## 2026-09-23 — Signal Dev UI observability V1
+
+- Restored live `NOW` by persisting the latest closed 1m `current_price` and `current_move_pct` inside the existing PAPER lifecycle; the UI still performs no market fetch.
+- Signal Dev PAPER schema advances from 1.0.0 to 1.1.0 for additive mutable observability fields only.
+- Added `Durasi Aktif` to the Signal Dev active/pinned table, measured from paper `fill_at`; terminal pinned rows freeze at terminal time.
+- Signal Performance now shows Decision/Entry/Invalid timestamps, lifecycle duration, TP1+ through TP10+ filters, percent-formatted MFE/MAE, and structured plan detail.
+- Per-target detail shows immutable plan price/return/RR, first-hit time, and duration from entry.
+- Removed raw JSON detail presentation.
+- Predeploy: Python compile PASS, JavaScript syntax PASS, Signal Dev targeted 6/6 PASS, UI observability assertions 7/7 PASS, current-move replay PASS with plan/target hash parity.
+- No BS decision, entry, invalidation, target geometry, READY, exit policy, BE, or live-order change.
+
 ## 2026-09-23 — Phase 7 default lane target ladder V1
 
 - Added forward-only default target capacity for new Phase-7 plans: null/unknown lane → effective FAST max TP3, FAST max TP3, MEDIUM max TP5, SWING max TP10.
