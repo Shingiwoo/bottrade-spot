@@ -90,34 +90,76 @@ def _codes(value):
     return [str(value)]
 
 
-def blocker_explainability(opportunity_id, canonical_context, phase_maps, phase_errors):
-    p3 = phase_maps["P3"].get(opportunity_id, {})
-    p4 = phase_maps["P4"].get(opportunity_id, {})
+def blocker_explainability(
+    opportunity_id,
+    canonical_context,
+    phase_maps,
+    phase_errors,
+    taxonomy_map,
+    taxonomy_error,
+):
     p5 = phase_maps["P5"].get(opportunity_id, {})
     p6 = phase_maps["P6"].get(opportunity_id, {})
     p7 = phase_maps["P7"].get(opportunity_id, {})
     p8 = canonical_context or {}
+    taxonomy = taxonomy_map.get(opportunity_id, {})
 
-    p3_codes = []
-    if p3:
-        if p3.get("context_complete") is False or p3.get("geometry_complete") is False:
-            p3_codes = _codes(p3.get("error_code") or "PHASE3_GEOMETRY_INCOMPLETE")
+    if taxonomy:
+        chain = [
+            {
+                "phase": item.get("phase"),
+                "label": PHASE_LABELS.get(item.get("phase"), item.get("phase")),
+                "status": item.get("status"),
+                "codes": list(item.get("reason_codes") or []),
+                "propagation_only": bool(item.get("propagation_only")),
+            }
+            for item in taxonomy.get("propagation_chain") or []
+        ]
+        blocker_class = str(taxonomy.get("blocker_class") or "")
+        ready = str(taxonomy.get("plan_status") or "") == "CANONICAL_READY"
+        root = None if ready else {
+            "phase": taxonomy.get("root_gate_phase"),
+            "origin_phase": taxonomy.get("root_origin_phase"),
+            "code": taxonomy.get("root_code"),
+            "status": next(
+                (
+                    item.get("status")
+                    for item in chain
+                    if item.get("phase") == taxonomy.get("root_gate_phase")
+                ),
+                None,
+            ),
+            "label": taxonomy.get("root_label_id"),
+            "blocker_class": blocker_class,
+            "research_continuation": taxonomy.get("research_continuation"),
+            "taxonomy_known": taxonomy.get("taxonomy_known"),
+        }
+        return {
+            "root_blocker": root,
+            "blocker_chain": chain,
+            "evidence_complete": True,
+            "missing_evidence_phases": [],
+            "blocker_class": blocker_class,
+            "research_tracking": (
+                "CANONICAL_READY"
+                if ready
+                else (
+                    "OBSERVE_ONLY_DOES_NOT_BYPASS_READY"
+                    if blocker_class == "RESEARCH"
+                    else "FIX_REQUIRED_DOES_NOT_BYPASS_READY"
+                )
+            ),
+            "research_marker": (
+                None if ready else ("*R" if blocker_class == "RESEARCH" else "!H")
+            ),
+            "canonical_gate_bypassed": False,
+            "taxonomy_source": taxonomy.get("model"),
+        }
 
-    p4_codes = []
-    if p4:
-        terminal = p4.get("last_terminal_generation")
-        if isinstance(terminal, dict) and terminal.get("terminal_reason"):
-            p4_codes.append(str(terminal["terminal_reason"]))
-        lifecycle = str(p4.get("lifecycle_state") or "")
-        if lifecycle and lifecycle not in {"ENTRYABLE", "ARMED", "READY", "ACTIVE"}:
-            if lifecycle not in p4_codes:
-                p4_codes.append(lifecycle)
-
+    # Fallback explainability is deliberately limited to canonical gate phases
+    # P5-P8. P3 observer errors are not assumed to be canonical root blockers.
+    propagation = {"PHASE5_NOT_ENTRYABLE", "PHASE6_NOT_QUALIFIED", "PHASE7_NOT_COMPLETE"}
     chain = [
-        {"phase": "P3", "label": PHASE_LABELS["P3"],
-         "status": p3.get("research_disposition"), "codes": p3_codes},
-        {"phase": "P4", "label": PHASE_LABELS["P4"],
-         "status": p4.get("lifecycle_state"), "codes": p4_codes},
         {"phase": "P5", "label": PHASE_LABELS["P5"],
          "status": p5.get("entry_policy_status"), "codes": _codes(p5.get("reason_codes"))},
         {"phase": "P6", "label": PHASE_LABELS["P6"],
@@ -127,30 +169,41 @@ def blocker_explainability(opportunity_id, canonical_context, phase_maps, phase_
         {"phase": "P8", "label": PHASE_LABELS["P8"],
          "status": p8.get("plan_status"), "codes": _codes(p8.get("reason_codes"))},
     ]
-
     root = None
     for item in chain:
-        if item["codes"]:
-            root = {"phase": item["phase"], "code": item["codes"][0],
-                    "status": item.get("status"), "label": item["label"]}
+        codes = [code for code in item["codes"] if code not in propagation]
+        if codes:
+            root = {
+                "phase": item["phase"],
+                "origin_phase": item["phase"],
+                "code": codes[0],
+                "status": item.get("status"),
+                "label": item["label"],
+                "blocker_class": "UNKNOWN",
+                "research_continuation": "UNKNOWN",
+                "taxonomy_known": False,
+            }
             break
 
     missing = [phase for phase, error in phase_errors.items() if error]
+    if taxonomy_error:
+        missing.append("TAXONOMY")
     plan_status = str(p8.get("plan_status") or "")
     return {
         "root_blocker": root,
         "blocker_chain": chain,
-        "evidence_complete": not missing,
-        "missing_evidence_phases": missing,
+        "evidence_complete": False,
+        "missing_evidence_phases": sorted(set(missing)),
+        "blocker_class": "UNKNOWN" if plan_status != "CANONICAL_READY" else "INFO",
         "research_tracking": (
             "CANONICAL_READY"
             if plan_status == "CANONICAL_READY"
-            else "OBSERVE_ONLY_DOES_NOT_BYPASS_READY"
+            else "EXPLAINABILITY_FALLBACK_DOES_NOT_BYPASS_READY"
         ),
-        "research_marker": None if plan_status == "CANONICAL_READY" else "*R",
+        "research_marker": None if plan_status == "CANONICAL_READY" else "!?",
         "canonical_gate_bypassed": False,
+        "taxonomy_source": None,
     }
-
 
 def project_signal(signal, ready, activation, public_ids):
     require(identity(signal) == identity(ready) and all(identity(signal)),
@@ -221,8 +274,6 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     discovery = read(discovery_path)
 
     phase_paths = {
-        "P3": research_root / "spot_v4_unified_invalidation_research_v1/latest.json",
-        "P4": research_root / "spot_v4_unified_generation_requalification_v1/latest.json",
         "P5": research_root / "spot_v4_final_entry_policy_v1/latest.json",
         "P6": research_root / "spot_v4_unified_final_qualification_v1/latest.json",
         "P7": research_root / "spot_v4_final_target_exit_plan_v1/latest.json",
@@ -231,6 +282,10 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     phase_errors = {}
     for phase, path in phase_paths.items():
         phase_maps[phase], phase_errors[phase] = phase_evidence(path, now)
+    taxonomy_map, taxonomy_error = phase_evidence(
+        research_root / "spot_v4_blocker_taxonomy_research_v1/latest.json",
+        now,
+    )
     for source in (opportunity, canonical, feed, status, refresh):
         fresh(source, now)
     fresh(discovery.get("metadata", {}), now, "captured_at_utc")
@@ -294,6 +349,8 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             context if synced else {},
             phase_maps,
             phase_errors,
+            taxonomy_map,
+            taxonomy_error,
         )
         row["bs_dev"] = {
             "bs_dev_state": context.get("plan_status") if synced else "WAIT_SOURCE_SYNC",
@@ -301,6 +358,8 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "failures": context.get("reason_codes", []) if synced else [],
             "root_blocker": explainability["root_blocker"],
             "blocker_chain": explainability["blocker_chain"],
+            "blocker_class": explainability["blocker_class"],
+            "taxonomy_source": explainability["taxonomy_source"],
             "explainability_complete": explainability["evidence_complete"],
             "missing_evidence_phases": explainability["missing_evidence_phases"],
             "research_tracking": explainability["research_tracking"],
