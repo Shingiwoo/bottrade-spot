@@ -116,3 +116,17 @@ LIVE_ORDER_CHANGE              = NO
 THRESHOLD_CHANGE               = NO
 AUTO_PROMOTION                 = NO
 ```
+
+
+## Integration guard update
+
+Fresh Rotation refresh V2 pins the scanner by Git blob. The observability scanner
+blob is:
+
+```text
+3b212a9185509a19aa68781ad7cef73ca12047a3
+```
+
+The refresh wrapper must pin this exact blob before production activation.
+A mismatch correctly fails closed and prevents downstream Unified Opportunity
+from consuming an unreviewed scanner.

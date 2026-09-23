@@ -9,6 +9,7 @@
 - Live dry-run: 400 universe → 270 Prefilter → 43 D1/4H → 19 flow → Top-10; 381 reject-evidence rows persisted successfully.
 - Current-state replay preserved 70/70 opportunity IDs with zero churn.
 - Validation: 18/18 tests PASS, compile PASS, live scanner dry-run PASS, state replay PASS.
+- Fresh Rotation refresh V2 expected-scanner blob is updated atomically with the observability scanner so the existing fail-closed source-parity guard remains enforced.
 - READY, Paper, Telegram, BE, live-order, and threshold behavior remain unchanged.
 
 ## 2026-09-23 — Unified Opportunity episode identity V1
