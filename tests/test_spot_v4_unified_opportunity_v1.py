@@ -320,3 +320,82 @@ def test_pure_native_episode_change_mints_new_id_without_union_gap():
     assert b["opportunity_id"] != a["opportunity_id"]
     assert b["episode_index"] == 2
     assert b["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
+
+
+
+def test_source_union_has_no_implicit_score_fusion_and_rank_deltas_are_observational():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "TKOUSDT",
+                "selected": True,
+                "rank": 10,
+                "first_discovered_at": (NOW - timedelta(hours=3)).isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(
+            {"symbol": "TKOUSDT", "price": 1.0, "total_score": 80}
+        ),
+        evaluated_at=NOW,
+    )
+    next_at = NOW + timedelta(minutes=5)
+    pure2 = pure_snapshot(
+        {
+            "symbol": "TKOUSDT",
+            "selected": True,
+            "rank": 5,
+            "first_discovered_at": (NOW - timedelta(hours=3)).isoformat(),
+        },
+        observed_at=next_at - timedelta(minutes=1),
+    )
+    fresh2 = fresh_snapshot(
+        {"symbol": "TKOUSDT", "price": 1.01, "total_score": 82},
+        captured_at=next_at - timedelta(minutes=1),
+    )
+    second = build_registry(
+        pure_snapshot=pure2,
+        fresh_snapshot=fresh2,
+        prior_state=first,
+        evaluated_at=next_at,
+    )
+
+    policy = second["source_combination_policy"]
+    assert policy["mode"] == "SOURCE_PRESERVING_UNION_NO_SCORE_FUSION"
+    assert policy["unified_priority_score_authority"] == "NONE"
+    assert policy["overlap_bonus"] is False
+    row = second["opportunities"][0]
+    assert row["source_class"] == "BOTH"
+    assert row["pure_bs_rank_delta"] == 5
+    assert row["fresh_rotation_rank_delta"] == 0
+    assert row["rank_delta_semantics"] == "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED"
+    assert second["counts"]["rank_changed_count"] == 1
+    assert second["rank_change_telemetry"][0]["decision_authority"] == "NONE"
+
+
+def test_valid_empty_union_is_not_upstream_fail_closed():
+    state = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    assert state["counts"]["union"] == 0
+    policy = state["empty_union_policy"]
+    assert policy["valid_empty_union"] is True
+    assert policy["valid_empty_reason"] == "BOTH_SOURCES_FRESH_ZERO_ELIGIBLE"
+    assert policy["upstream_fail_closed_writes_empty_state"] is False
+    assert policy["downstream_on_upstream_fail_closed"] == "SKIP"
+
+
+def test_pure_refresh_age_gap_is_explicit_tolerance_not_setup_age():
+    pure = pure_snapshot()
+    pure["tracker_refresh_max_age_minutes"] = 12.0
+    state = build_registry(
+        pure_snapshot=pure,
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+        pure_max_age_minutes=20.0,
+    )
+    freshness = state["source_freshness"]
+    assert freshness["pure_tracker_refresh_max_age_minutes"] == 12.0
+    assert freshness["pure_refresh_to_registry_tolerance_minutes"] == 8.0
+    assert freshness["pure_age_semantics"] == "REGISTRY_ACCEPTANCE_ENVELOPE_AFTER_REFRESH"
