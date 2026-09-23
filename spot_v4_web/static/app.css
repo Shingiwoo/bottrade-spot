@@ -913,3 +913,24 @@ footer {
   border-color: var(--border);
   background: rgba(255,255,255,.02);
 }
+
+
+/* Signal Performance lifecycle observability V2 */
+.trade-detail-panel.detail-empty {
+  padding: 16px;
+  color: var(--muted);
+}
+
+.detail-target-table th,
+.detail-target-table td {
+  text-align: left;
+}
+
+.performance-table td:nth-child(7) {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.performance-table td:nth-child(12) {
+  font-variant-numeric: tabular-nums;
+}
