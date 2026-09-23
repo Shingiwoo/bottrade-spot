@@ -1,3 +1,12 @@
+## 2026-09-23 — Market Context USDT.D telemetry gate fix
+
+- Fixed a semantic contradiction where USDT.D was marked telemetry-only but still participated in `context_complete`.
+- Required Unified BS market context now consists of causal BTC, coin closed-bar context, and coin-vs-BTC relative strength while USDT.D policy remains `NOT_APPLIED_TELEMETRY_ONLY_V1`.
+- Missing required BTC/coin/relative-strength evidence still fails closed.
+- Predeploy 6/6 tests PASS; current production semantic replay changes 70/70 contexts from incomplete to complete because all 70 already had complete required evidence.
+- Causal downstream replay produced 62/70 Phase-3 geometries and 13 Phase-5 entryable research candidates.
+- No entry/risk/anti-chase/qualification/target threshold was relaxed; READY is not bypassed; BE/live orders unchanged.
+
 ## 2026-09-23 — Discovery Observability V1
 
 - Added per-cycle Fresh Rotation reject evidence for Prefilter, D1/4H qualification, and 1H flow qualification without changing admission thresholds.
