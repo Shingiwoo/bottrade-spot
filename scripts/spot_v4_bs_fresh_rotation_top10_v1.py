@@ -342,7 +342,11 @@ def _reject_evidence(
         "stage": stage,
         "symbol": symbol,
         "reason_codes": list(reason_codes),
-        "price": _f(price),
+        "price": (
+            float(price)
+            if price not in (None, "") and math.isfinite(float(price))
+            else None
+        ),
         "metrics": {
             key: value
             for key, value in metrics.items()
