@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "NONE"
 READY_MUTATION = False
 STRATEGY_MUTATION = False
@@ -27,6 +27,7 @@ LIVE_ORDER_CHANGE = False
 
 PURE_BS_MODEL = "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1"
 FRESH_ROTATION_MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
+DEFAULT_REENTRY_RESET_HOURS = 24.0
 
 
 def _ts(value: Any) -> datetime | None:
@@ -59,6 +60,82 @@ def _symbol(value: Any) -> str:
 def _stable_id(symbol: str, first_seen_at: str) -> str:
     raw = f"{MODEL}|{symbol}|{first_seen_at}".encode("utf-8")
     return "UO-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _episode_id(symbol: str, episode_index: int, created_at: datetime) -> str:
+    raw = (
+        f"{MODEL}|{symbol}|episode={int(episode_index)}|"
+        f"created={created_at.astimezone(UTC).isoformat()}"
+    ).encode("utf-8")
+    return "UO-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def _provenance_first_seen(row: Mapping[str, Any], source: str) -> datetime | None:
+    explicit_key = (
+        "pure_bs_first_seen_at" if source == "PURE_BS"
+        else "fresh_rotation_first_seen_at"
+    )
+    explicit = _ts(row.get(explicit_key))
+    if explicit is not None:
+        return explicit
+    for item in row.get("source_provenance") or []:
+        if not isinstance(item, Mapping) or str(item.get("source") or "") != source:
+            continue
+        stamp = _ts(item.get("native_first_seen_at"))
+        if stamp is not None:
+            return stamp
+    return None
+
+
+def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[str, Any]]:
+    records: dict[str, dict[str, Any]] = {}
+    if not isinstance(prior_state, Mapping):
+        return records
+
+    lineage = prior_state.get("identity_lineage")
+    if isinstance(lineage, Mapping):
+        for raw in lineage.get("records") or []:
+            if not isinstance(raw, Mapping):
+                continue
+            symbol = _symbol(raw.get("symbol"))
+            if symbol and raw.get("opportunity_id"):
+                records[symbol] = dict(raw)
+
+    for row in prior_state.get("opportunities") or []:
+        if not isinstance(row, Mapping):
+            continue
+        symbol = _symbol(row.get("symbol"))
+        if not symbol or symbol in records or not row.get("opportunity_id"):
+            continue
+        first_seen = _ts(row.get("first_seen_at"))
+        created_at = _ts(row.get("opportunity_id_created_at")) or first_seen
+        last_seen = (
+            _ts(row.get("last_seen_at"))
+            or _ts(row.get("last_evaluated_at"))
+            or _ts(prior_state.get("evaluated_at"))
+            or created_at
+        )
+        if created_at is None or last_seen is None:
+            continue
+        pure_first = _provenance_first_seen(row, "PURE_BS")
+        fresh_first = _provenance_first_seen(row, "FRESH_ROTATION")
+        records[symbol] = {
+            "symbol": symbol,
+            "opportunity_id": str(row.get("opportunity_id")),
+            "episode_index": int(row.get("episode_index") or 1),
+            "opportunity_id_created_at": created_at.isoformat(),
+            "episode_anchor_at": (
+                _ts(row.get("episode_anchor_at")) or first_seen or created_at
+            ).isoformat(),
+            "last_seen_at": last_seen.isoformat(),
+            "pure_bs_first_seen_at": pure_first.isoformat() if pure_first else None,
+            "fresh_rotation_first_seen_at": (
+                fresh_first.isoformat() if fresh_first else None
+            ),
+            "last_source_class": row.get("source_class"),
+            "active_last_cycle": True,
+        }
+    return records
 
 
 def _source_record(
@@ -173,76 +250,194 @@ def build_registry(
     evaluated_at: Any = None,
     pure_max_age_minutes: float = 20.0,
     fresh_max_age_minutes: float = 30.0,
+    reentry_reset_hours: float = DEFAULT_REENTRY_RESET_HOURS,
 ) -> dict[str, Any]:
+    """Build the current union while preserving explicit opportunity episodes.
+
+    reentry_reset_hours is an identity-continuity rule only. It does not
+    expire an active setup, invalidate a thesis, or mutate downstream READY.
+    It is consulted only after a symbol has left the current union and later
+    reappears.
+    """
     now = _ts(evaluated_at) or datetime.now(UTC)
     pure_rows = normalize_pure_bs(pure_snapshot)
     fresh_rows = normalize_fresh_rotation(fresh_snapshot)
 
     pure_observed = _ts(pure_snapshot.get("observed_at"))
-    fresh_meta = fresh_snapshot.get("metadata") if isinstance(fresh_snapshot.get("metadata"), Mapping) else {}
+    fresh_meta = fresh_snapshot.get("metadata") if isinstance(snapshot := fresh_snapshot.get("metadata"), Mapping) else {}
     fresh_observed = _ts(fresh_meta.get("captured_at_utc"))
     if pure_observed is None or (now - pure_observed).total_seconds() > float(pure_max_age_minutes) * 60:
         raise ValueError("PURE_BS_SOURCE_STALE")
     if fresh_observed is None or (now - fresh_observed).total_seconds() > float(fresh_max_age_minutes) * 60:
         raise ValueError("FRESH_ROTATION_SOURCE_STALE")
 
-    prior_opps = {}
+    prior_opps: dict[str, dict[str, Any]] = {}
     if isinstance(prior_state, Mapping):
         for row in prior_state.get("opportunities") or []:
             if isinstance(row, Mapping) and _symbol(row.get("symbol")):
                 prior_opps[_symbol(row.get("symbol"))] = dict(row)
 
+    lineage = _bootstrap_lineage(prior_state)
+    for record in lineage.values():
+        record["active_last_cycle"] = False
+
     grouped: dict[str, list[dict[str, Any]]] = {}
     for row in [*pure_rows, *fresh_rows]:
         grouped.setdefault(row["symbol"], []).append(row)
 
+    reset_seconds = max(1.0, float(reentry_reset_hours)) * 3600.0
     opportunities: list[dict[str, Any]] = []
+
     for symbol, source_rows in grouped.items():
         prior = prior_opps.get(symbol)
-        native_first = min(_ts(r["native_first_seen_at"]) for r in source_rows)
-        if prior and _ts(prior.get("first_seen_at")):
-            first_seen = _ts(prior.get("first_seen_at"))
-            opportunity_id = str(prior.get("opportunity_id") or _stable_id(symbol, first_seen.isoformat()))
-        else:
-            first_seen = native_first
-            opportunity_id = _stable_id(symbol, first_seen.isoformat())
-
+        historical = lineage.get(symbol)
         sources = sorted({r["source"] for r in source_rows})
         source_map = {r["source"]: r for r in source_rows}
         pure = source_map.get("PURE_BS")
         fresh = source_map.get("FRESH_ROTATION")
-        opportunities.append(
-            {
-                "opportunity_id": opportunity_id,
-                "symbol": symbol,
-                "side": "LONG",
-                "first_seen_at": first_seen.isoformat(),
-                "last_evaluated_at": now.isoformat(),
-                "sources": sources,
-                "source_count": len(sources),
-                "source_class": (
-                    "BOTH"
-                    if len(sources) == 2
-                    else "PURE_BS_ONLY"
-                    if "PURE_BS" in sources
-                    else "FRESH_ROTATION_ONLY"
-                ),
-                "pure_bs_selected": pure is not None,
-                "pure_bs_rank": pure.get("rank") if pure else None,
-                "fresh_rotation_top10": fresh is not None,
-                "fresh_rotation_rank": fresh.get("rank") if fresh else None,
-                "source_provenance": source_rows,
-                "decision_authority": "NONE",
-                "shadow_only": True,
-                "strategy_mutation": False,
-                "ready_mutation": False,
-                "paper_mutation": False,
-                "telegram_mutation": False,
-                "live_order_change": False,
-            }
+        pure_native = _ts(pure.get("native_first_seen_at")) if pure else None
+        fresh_native = _ts(fresh.get("native_first_seen_at")) if fresh else None
+        current_anchor = min(
+            stamp for stamp in (pure_native, fresh_native) if stamp is not None
         )
 
+        identity_event = "OPPORTUNITY_CREATED"
+        identity_reason = "FIRST_OBSERVATION"
+        preserve = False
+
+        if prior and prior.get("opportunity_id"):
+            preserve = True
+            identity_event = "OPPORTUNITY_CONTINUED"
+            identity_reason = "CURRENT_UNION_CONTINUITY"
+            base = historical or {}
+        elif historical and historical.get("opportunity_id"):
+            last_seen = _ts(historical.get("last_seen_at"))
+            gap_seconds = (
+                max(0.0, (now - last_seen).total_seconds())
+                if last_seen is not None
+                else float("inf")
+            )
+            historical_pure = _ts(historical.get("pure_bs_first_seen_at"))
+            pure_episode_changed = (
+                pure_native is not None
+                and historical_pure is not None
+                and pure_native != historical_pure
+            )
+            if gap_seconds <= reset_seconds and not pure_episode_changed:
+                preserve = True
+                identity_event = "OPPORTUNITY_REAPPEARED"
+                identity_reason = "REENTRY_WITHIN_IDENTITY_GRACE"
+            else:
+                identity_reason = (
+                    "PURE_NATIVE_EPISODE_CHANGED"
+                    if pure_episode_changed
+                    else "REENTRY_GAP_EXCEEDED"
+                )
+            base = historical
+        else:
+            base = {}
+
+        if preserve:
+            opportunity_id = str(
+                (prior or {}).get("opportunity_id")
+                or base.get("opportunity_id")
+            )
+            episode_index = int(
+                (prior or {}).get("episode_index")
+                or base.get("episode_index")
+                or 1
+            )
+            created_at = (
+                _ts((prior or {}).get("opportunity_id_created_at"))
+                or _ts(base.get("opportunity_id_created_at"))
+                or _ts((prior or {}).get("first_seen_at"))
+                or _ts(base.get("episode_anchor_at"))
+                or current_anchor
+            )
+            episode_anchor = (
+                _ts((prior or {}).get("episode_anchor_at"))
+                or _ts(base.get("episode_anchor_at"))
+                or _ts((prior or {}).get("first_seen_at"))
+                or current_anchor
+            )
+            pure_first = (
+                _ts((prior or {}).get("pure_bs_first_seen_at"))
+                or _ts(base.get("pure_bs_first_seen_at"))
+                or pure_native
+            )
+            fresh_first = (
+                _ts((prior or {}).get("fresh_rotation_first_seen_at"))
+                or _ts(base.get("fresh_rotation_first_seen_at"))
+                or fresh_native
+            )
+        else:
+            previous_index = int(base.get("episode_index") or 0)
+            episode_index = previous_index + 1 if previous_index else 1
+            created_at = now
+            episode_anchor = current_anchor
+            pure_first = pure_native
+            fresh_first = fresh_native
+            opportunity_id = _episode_id(symbol, episode_index, created_at)
+
+        source_class = (
+            "BOTH"
+            if len(sources) == 2
+            else "PURE_BS_ONLY"
+            if "PURE_BS" in sources
+            else "FRESH_ROTATION_ONLY"
+        )
+
+        row = {
+            "opportunity_id": opportunity_id,
+            "symbol": symbol,
+            "side": "LONG",
+            "first_seen_at": episode_anchor.isoformat(),
+            "episode_anchor_at": episode_anchor.isoformat(),
+            "opportunity_id_created_at": created_at.isoformat(),
+            "episode_index": episode_index,
+            "last_seen_at": now.isoformat(),
+            "last_evaluated_at": now.isoformat(),
+            "pure_bs_first_seen_at": pure_first.isoformat() if pure_first else None,
+            "fresh_rotation_first_seen_at": (
+                fresh_first.isoformat() if fresh_first else None
+            ),
+            "sources": sources,
+            "source_count": len(sources),
+            "source_class": source_class,
+            "pure_bs_selected": pure is not None,
+            "pure_bs_rank": pure.get("rank") if pure else None,
+            "fresh_rotation_top10": fresh is not None,
+            "fresh_rotation_rank": fresh.get("rank") if fresh else None,
+            "source_provenance": source_rows,
+            "identity_event": identity_event,
+            "identity_reason": identity_reason,
+            "decision_authority": "NONE",
+            "shadow_only": True,
+            "strategy_mutation": False,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "live_order_change": False,
+        }
+        opportunities.append(row)
+
+        lineage[symbol] = {
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "episode_index": episode_index,
+            "opportunity_id_created_at": created_at.isoformat(),
+            "episode_anchor_at": episode_anchor.isoformat(),
+            "last_seen_at": now.isoformat(),
+            "pure_bs_first_seen_at": pure_first.isoformat() if pure_first else None,
+            "fresh_rotation_first_seen_at": (
+                fresh_first.isoformat() if fresh_first else None
+            ),
+            "last_source_class": source_class,
+            "active_last_cycle": True,
+        }
+
     opportunities.sort(key=lambda r: (r["first_seen_at"], r["symbol"]))
+    lineage_records = sorted(lineage.values(), key=lambda r: r["symbol"])
     counts = {
         "pure_bs_selected": len(pure_rows),
         "fresh_rotation_top10": len(fresh_rows),
@@ -250,6 +445,15 @@ def build_registry(
         "both": sum(r["source_class"] == "BOTH" for r in opportunities),
         "pure_bs_only": sum(r["source_class"] == "PURE_BS_ONLY" for r in opportunities),
         "fresh_rotation_only": sum(r["source_class"] == "FRESH_ROTATION_ONLY" for r in opportunities),
+        "lineage_records": len(lineage_records),
+        "reappeared_preserved": sum(
+            r["identity_event"] == "OPPORTUNITY_REAPPEARED"
+            for r in opportunities
+        ),
+        "new_episode_count": sum(
+            r["identity_event"] == "OPPORTUNITY_CREATED"
+            for r in opportunities
+        ),
     }
     return {
         "model": MODEL,
@@ -261,6 +465,19 @@ def build_registry(
             "fresh_rotation_captured_at": fresh_observed.isoformat(),
             "pure_max_age_minutes": float(pure_max_age_minutes),
             "fresh_max_age_minutes": float(fresh_max_age_minutes),
+        },
+        "identity_policy": {
+            "model": "SPOT_V4_OPPORTUNITY_EPISODE_IDENTITY_V1",
+            "reentry_reset_hours": float(reentry_reset_hours),
+            "reentry_timeout_is_trading_timeout": False,
+            "source_specific_first_seen_required": True,
+            "retroactive_history_reconstruction": False,
+        },
+        "identity_lineage": {
+            "model": "SPOT_V4_OPPORTUNITY_EPISODE_LINEAGE_V1",
+            "schema_version": "1.0.0",
+            "evaluated_at": now.isoformat(),
+            "records": lineage_records,
         },
         "counts": counts,
         "opportunities": opportunities,
@@ -288,12 +505,19 @@ def classify_changes(
         old = prior.get(symbol)
         old_sources = sorted(old.get("sources") or []) if old else []
         new_sources = sorted(row.get("sources") or [])
+        identity_event = str(row.get("identity_event") or "")
+
         if old is None:
-            event = "OPPORTUNITY_CREATED"
+            event = (
+                "OPPORTUNITY_REAPPEARED"
+                if identity_event == "OPPORTUNITY_REAPPEARED"
+                else "OPPORTUNITY_CREATED"
+            )
         elif old_sources != new_sources:
             event = "SOURCE_PROVENANCE_CHANGED"
         else:
             continue
+
         events.append(
             {
                 "model": MODEL,
@@ -301,6 +525,8 @@ def classify_changes(
                 "event": event,
                 "observed_at": observed_at,
                 "opportunity_id": row.get("opportunity_id"),
+                "episode_index": row.get("episode_index"),
+                "identity_reason": row.get("identity_reason"),
                 "symbol": symbol,
                 "old_sources": old_sources,
                 "new_sources": new_sources,
@@ -317,4 +543,5 @@ __all__ = [
     "classify_changes",
     "normalize_fresh_rotation",
     "normalize_pure_bs",
+    "DEFAULT_REENTRY_RESET_HOURS",
 ]
