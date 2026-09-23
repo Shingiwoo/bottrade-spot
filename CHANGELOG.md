@@ -1,3 +1,16 @@
+## 2026-09-23 — Discovery Observability V1
+
+- Added per-cycle Fresh Rotation reject evidence for Prefilter, D1/4H qualification, and 1H flow qualification without changing admission thresholds.
+- Confirmed room-to-30D-high remains observational only and produces zero reject events.
+- Clarified Pure BS `active_hours=8` as last-seen recency, not setup age; no 12h/24h setup timeout was introduced.
+- Declared Unified Opportunity `BOTH` as source-preserving union with no score fusion, no overlap bonus, and no unified-priority authority.
+- Added observational source-rank delta telemetry.
+- Distinguished valid empty union from upstream FAIL_CLOSED; source failure preserves the previous latest state and downstream skips the cycle.
+- Live dry-run: 400 universe → 270 Prefilter → 43 D1/4H → 19 flow → Top-10; 381 reject-evidence rows persisted successfully.
+- Current-state replay preserved 70/70 opportunity IDs with zero churn.
+- Validation: 18/18 tests PASS, compile PASS, live scanner dry-run PASS, state replay PASS.
+- READY, Paper, Telegram, BE, live-order, and threshold behavior remain unchanged.
+
 ## 2026-09-23 — Unified Opportunity episode identity V1
 
 - Fixed opportunity identity churn when symbols temporarily leave and re-enter the Unified Opportunity union.
