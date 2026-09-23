@@ -1,3 +1,13 @@
+## 2026-09-23 — Phase 10C research conversion & forward evidence
+
+- Added `SPOT_V4_RESEARCH_CONVERSION_EVIDENCE_V1` after Phase 10B continuation.
+- Measures exact-opportunity research-to-READY conversion, blocker transitions, cycle/time-to-conversion, HARD transitions, leave/reappear behavior, and root-blocker cohorts.
+- Baseline READY observations remain excluded from conversion denominator.
+- Stateful capture records exact Phase 10B cycle count only for conversions first observed after Phase 10C activation; pre-existing conversions never receive fabricated cycle numbers.
+- Emits descriptive evidence only; `promotion_decision=NOT_PERFORMED` and `automatic_promotion=false`.
+- No new timer, market fetch, symbol-only join, READY mutation, Paper mutation, Telegram mutation, BE mutation, or live-order change.
+- Deployment pending exact-SHA runtime activation and natural Unified BS cycle acceptance.
+
 ## 2026-09-23 — Phase 10B research continuation lane
 
 - Added `SPOT_V4_RESEARCH_CONTINUATION_LANE_V1` after Phase 10A taxonomy.

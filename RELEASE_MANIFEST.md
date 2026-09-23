@@ -1,3 +1,36 @@
+## Phase 10C Research Conversion & Forward Evidence V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE10C_RESEARCH_CONVERSION_EVIDENCE_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+MODEL                           = SPOT_V4_RESEARCH_CONVERSION_EVIDENCE_V1
+CHANGE_TYPE                     = RESEARCH_OBSERVER
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+UPSTREAM                        = SPOT_V4_RESEARCH_CONTINUATION_LANE_V1
+IDENTITY                        = EXACT_OPPORTUNITY_ID
+NEW_TIMER                       = NO
+MARKET_FETCH                    = NO
+FIXED_TIMEOUT                   = NO
+SYMBOL_ONLY_JOIN                = NO
+AUTOMATIC_PROMOTION             = NO
+PROMOTION_DECISION              = NOT_PERFORMED
+
+CANONICAL_GATE_BYPASSED         = FALSE
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE10C_RESEARCH_CONVERSION_EVIDENCE_V1.md`.
+
 ## Phase 10B Research Continuation Lane V1
 
 ```text
