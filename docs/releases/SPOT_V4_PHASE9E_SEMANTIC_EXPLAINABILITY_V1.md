@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 9E Semantic Explainability V1
 
-**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Date:** 2026-09-23  
 **Scope:** Phase 9E.1–9E.3
 
@@ -164,3 +164,69 @@ LIVE_ORDER_CHANGE           = NO
 ```
 
 Runtime evidence and receipt must be appended after deployment.
+
+
+## Production closeout — 2026-09-23
+
+Successful semantic UI cutover:
+
+```text
+FINAL_STATUS                    = PASS_PHASE9E_SEMANTIC_UI_CUTOVER
+DEPLOY_SHA                      = 719e1ced7ae78f22510db52eeef0297facf8adda
+STARTED_AT                      = 20260923T014855Z
+
+STAGING_BLOB_PARITY             = 9/9 PASS
+READ_ONLY_PREFLIGHT             = PASS
+SEMANTIC_CONTRACT               = PASS
+HTTP_SEMANTIC_ACCEPTANCE        = PASS
+RUNTIME_SOURCE_PARITY           = PASS
+SYSTEMD_DROPIN_PARITY           = PASS
+
+UI_MODEL                        = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI_STATUS                       = FRESH
+CANDIDATES                      = 10
+CANONICAL_READY_COUNT           = 11
+
+GLOSSARY_SURFACE                = PRESENT
+BLOCKER_CHAIN_SURFACE           = PRESENT
+P3_TO_P8_PHASE_MARKERS          = PRESENT
+RESEARCH_MARKER                 = *R_PRESENTATION_ONLY
+CANONICAL_GATE_BYPASSED         = FALSE
+
+LEGACY_FALLBACK                 = NO
+BE_CONNECTED                    = FALSE
+BE_TIMERS_ENABLED               = 0
+LIVE_ORDER_CHANGE               = NO
+```
+
+Current production presentation:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+→ /home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+  719e1ced7ae78f22510db52eeef0297facf8adda
+```
+
+Observed root blocker sample after cutover:
+
+```text
+phase  = P3
+code   = PHASE3_UPSTREAM_CONTEXT_INCOMPLETE
+status = WAIT_CONTEXT
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9E_SEMANTIC_UI-20260923T014855Z/deploy.receipt.txt
+```
+
+Combined Phase 9E receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9E_CONTINUE-20260923T014825Z/combined.receipt.txt
+```
+
+Phase 9E.1–9E.3 are complete.
