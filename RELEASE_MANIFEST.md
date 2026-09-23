@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_PHASE10B_RESEARCH_CONTINUATION_LANE_V1
-STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE10B_RESEARCH_CONTINUATION_ACTIVATION
 MODEL                           = SPOT_V4_RESEARCH_CONTINUATION_LANE_V1
 CHANGE_TYPE                     = RESEARCH_OBSERVER
 CANONICAL_BEHAVIOR_CHANGE       = NO
@@ -34,8 +34,19 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 
-DEPLOY_SHA                      = PENDING
-DEPLOYMENT_RECEIPT              = PENDING
+DEPLOY_SHA                      = f0b1fd94018c0963d35e2170898116ec933d72a2
+APP_RUNTIME_BLOB_PARITY         = 3/3 PASS
+RUNTIME_COMPILE                 = PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+CURRENT_OPPORTUNITIES           = 68
+CURRENT_READY                   = 4
+CURRENT_RESEARCH_ACTIVE         = 64
+CURRENT_HARD_BLOCKED            = 0
+HISTORICAL_CONVERTED_READY      = 0
+HISTORICAL_OBSERVED_READY       = 4
+INACTIVE_RECORDS                = 0
+BE_ENABLED_TIMERS               = 0
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE10B_RESEARCH_CONTINUATION-20260923T024321Z/deploy.receipt.txt
 ```
 
 Detailed release: `docs/releases/SPOT_V4_PHASE10B_RESEARCH_CONTINUATION_LANE_V1.md`.
