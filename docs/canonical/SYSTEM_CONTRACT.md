@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.1.0**
+Version: **2.2.0**
 
 ## Boundary
 
@@ -126,6 +126,31 @@ A valid empty opportunity set requires both discovery sources to be fresh with
 zero eligible candidates. Source failure/staleness is `FAIL_CLOSED`; it must
 not overwrite the previous latest opportunity state with a fabricated empty
 set, and downstream processing skips that cycle.
+
+### Default lane target ladder
+
+Target depth for a newly qualified Unified BS generation is defined even while
+Lane/Strategy/Profile canonical promotion remains incomplete.
+
+```text
+lane null / unknown -> effective FAST capacity -> max TP3
+FAST                -> max TP3
+MEDIUM              -> max TP5
+SWING               -> max TP10
+```
+
+The effective FAST fallback is a Target/Exit capacity rule only. It does not
+write `lane=FAST` into the canonical plan.
+
+TP1 remains `max(4%, 2R)`. For later default milestones:
+
+```text
+TPn = max(previous * 1.04, entry + (n+1)R)
+```
+
+Strategy/Profile null values do not block this default ladder. Exit allocation
+remains 100% TP1, with runner/trailing disabled. Existing Canonical READY plans
+remain immutable and are never rewritten by a later target-policy release.
 
 ### Signal Dev paper consumer
 
