@@ -62,6 +62,48 @@ def _load_env_file(path: Path) -> None:
             os.environ[key] = value
 
 
+def _env_int(*names: str) -> int | None:
+    for name in names:
+        raw = os.environ.get(name, "").strip()
+        if not raw:
+            continue
+        try:
+            value = int(raw)
+        except ValueError:
+            continue
+        if value > 1:
+            return value
+    return None
+
+
+def _infer_deteksi_thread(initial_state: Path) -> int:
+    value = _env_int(
+        "TELEGRAM_THREAD_HM_INITIAL_DETECTION",
+        "TELEGRAM_HM_INITIAL_DETECTION_THREAD_ID",
+    )
+    if value is not None:
+        return value
+    if initial_state.is_file():
+        payload = _read_json(initial_state)
+        try:
+            value = int(payload.get("message_thread_id") or 0)
+        except (TypeError, ValueError):
+            value = 0
+        if value > 1:
+            return value
+    raise RuntimeError("DETEKSI_AWAL_THREAD_ID_MISSING")
+
+
+def _infer_pemantauan_thread() -> int:
+    value = _env_int(
+        "TELEGRAM_THREAD_HM_EARLY_WATCH",
+        "TELEGRAM_HM_EARLY_WATCH_THREAD_ID",
+    )
+    if value is None:
+        raise RuntimeError("PEMANTAUAN_AWAL_THREAD_ID_MISSING")
+    return value
+
+
 def _tokens() -> list[str]:
     values: list[str] = []
     seen: set[str] = set()
@@ -315,9 +357,17 @@ def main() -> int:
     )
     parser.add_argument("--archive-dir", type=Path, required=True)
     parser.add_argument("--env-file", type=Path, action="append", default=[])
-    parser.add_argument("--deteksi-thread", type=int, required=True)
-    parser.add_argument("--pemantauan-thread", type=int, required=True)
+    parser.add_argument("--deteksi-thread", type=int)
+    parser.add_argument("--pemantauan-thread", type=int)
     parser.add_argument("--expected-old-signal-thread", type=int, required=True)
+    parser.add_argument(
+        "--initial-detection-state",
+        type=Path,
+        default=Path(
+            "/home/coin_screener_v4_0_0_rc1_1/paper/"
+            "telegram_initial_detection_v1.json"
+        ),
+    )
     parser.add_argument(
         "--legacy-signal-route",
         type=Path,
@@ -336,12 +386,25 @@ def main() -> int:
     )
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
+    for env_file in args.env_file:
+        _load_env_file(env_file)
+    deteksi_thread = (
+        args.deteksi_thread
+        if args.deteksi_thread is not None
+        else _infer_deteksi_thread(args.initial_detection_state)
+    )
+    pemantauan_thread = (
+        args.pemantauan_thread
+        if args.pemantauan_thread is not None
+        else _infer_pemantauan_thread()
+    )
+
     summary = run(
         route_path=args.route,
         archive_dir=args.archive_dir,
         env_files=list(args.env_file),
-        deteksi_thread=args.deteksi_thread,
-        pemantauan_thread=args.pemantauan_thread,
+        deteksi_thread=deteksi_thread,
+        pemantauan_thread=pemantauan_thread,
         expected_old_signal_thread=args.expected_old_signal_thread,
         legacy_signal_route=args.legacy_signal_route,
         legacy_signal_messages=args.legacy_signal_messages,
