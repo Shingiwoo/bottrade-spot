@@ -20,6 +20,7 @@ BotTrade Spot instead of being reimplemented here.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -31,6 +32,10 @@ from typing import Any, Iterable
 
 DEFAULT_SPOT_ROOT = "/home/coin_screener_v4_0_0_rc1_1/app"
 DEFAULT_JSON_OUT = "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
+DEFAULT_EVIDENCE_JSONL = (
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_fresh_rotation_funnel_evidence_v1/rejections.jsonl"
+)
 
 
 @dataclass
@@ -114,6 +119,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-quote-volume", type=float, default=500_000.0)
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--json-out", default=DEFAULT_JSON_OUT)
+    parser.add_argument(
+        "--evidence-jsonl",
+        default=DEFAULT_EVIDENCE_JSONL,
+        help="Append-only reject telemetry; observability only and fail-open.",
+    )
     return parser.parse_args()
 
 
@@ -320,6 +330,93 @@ def ticker_base(ticker: dict[str, Any]) -> str:
     return base
 
 
+def _reject_evidence(
+    *,
+    stage: str,
+    symbol: str,
+    reason_codes: list[str],
+    price: Any = None,
+    **metrics: Any,
+) -> dict[str, Any]:
+    return {
+        "stage": stage,
+        "symbol": symbol,
+        "reason_codes": list(reason_codes),
+        "price": _f(price),
+        "metrics": {
+            key: value
+            for key, value in metrics.items()
+            if value is not None
+        },
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+    }
+
+
+def choose_stage1_tickers_with_evidence(
+    tickers: list[dict[str, Any]],
+    *,
+    min_quote_volume: float,
+    max_count: int,
+    is_excluded_spot_symbol: Any,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    eligible: list[dict[str, Any]] = []
+    rejections: list[dict[str, Any]] = []
+
+    for ticker in tickers:
+        symbol = ticker_symbol(ticker)
+        base = ticker_base(ticker)
+        if not symbol.endswith("USDT") or not base:
+            continue
+
+        quote_volume = finite(ticker.get("quoteVolume"))
+        change24 = finite(ticker.get("priceChangePercent"))
+        price = ticker.get("lastPrice") or ticker.get("price")
+
+        reasons: list[str] = []
+        if symbol == "BTCUSDT":
+            reasons.append("REFERENCE_ASSET_BTC")
+        elif bool(is_excluded_spot_symbol(symbol)):
+            reasons.append("CANONICAL_EXCLUDED_ASSET")
+        elif quote_volume < min_quote_volume:
+            reasons.append("LOW_QUOTE_VOLUME")
+        elif change24 > 10.0:
+            reasons.append("CHANGE24_GT_10PCT")
+        elif change24 < -25.0:
+            reasons.append("CHANGE24_LT_NEG25PCT")
+
+        if reasons:
+            rejections.append(
+                _reject_evidence(
+                    stage="PREFILTER",
+                    symbol=symbol,
+                    reason_codes=reasons,
+                    price=price,
+                    quote_volume_24h=quote_volume,
+                    change_24h_pct=change24,
+                )
+            )
+            continue
+
+        eligible.append(ticker)
+
+    eligible.sort(key=lambda row: finite(row.get("quoteVolume")), reverse=True)
+    selected = eligible[:max_count]
+    for ticker in eligible[max_count:]:
+        rejections.append(
+            _reject_evidence(
+                stage="PREFILTER",
+                symbol=ticker_symbol(ticker),
+                reason_codes=["PREFILTER_CAP_TRUNCATED"],
+                price=ticker.get("lastPrice") or ticker.get("price"),
+                quote_volume_24h=finite(ticker.get("quoteVolume")),
+                change_24h_pct=finite(ticker.get("priceChangePercent")),
+                max_count=int(max_count),
+            )
+        )
+    return selected, rejections
+
+
 def choose_stage1_tickers(
     tickers: list[dict[str, Any]],
     *,
@@ -327,57 +424,54 @@ def choose_stage1_tickers(
     max_count: int,
     is_excluded_spot_symbol: Any,
 ) -> list[dict[str, Any]]:
-    eligible: list[dict[str, Any]] = []
-    for ticker in tickers:
-        symbol = ticker_symbol(ticker)
-        base = ticker_base(ticker)
-        if not symbol.endswith("USDT") or not base:
-            continue
-        if symbol == "BTCUSDT":
-            continue
-        if bool(is_excluded_spot_symbol(symbol)):
-            continue
-
-        quote_volume = finite(ticker.get("quoteVolume"))
-        change24 = finite(ticker.get("priceChangePercent"))
-        if quote_volume < min_quote_volume:
-            continue
-
-        # Fresh-rotation detector: do not admit a coin after a large
-        # same-day expansion. Strong movers can be handled by the normal
-        # momentum/continuation pipelines instead.
-        if change24 > 10.0 or change24 < -25.0:
-            continue
-
-        eligible.append(ticker)
-
-    eligible.sort(key=lambda row: finite(row.get("quoteVolume")), reverse=True)
-    return eligible[:max_count]
+    selected, _ = choose_stage1_tickers_with_evidence(
+        tickers,
+        min_quote_volume=min_quote_volume,
+        max_count=max_count,
+        is_excluded_spot_symbol=is_excluded_spot_symbol,
+    )
+    return selected
 
 
-def analyze_stage1(
+def analyze_stage1_with_evidence(
     client: Any,
     ticker: dict[str, Any],
     btc_d1: Any,
     btc_4h: Any,
-) -> Stage1 | None:
+) -> tuple[Stage1 | None, dict[str, Any] | None]:
     symbol = ticker_symbol(ticker)
     base = ticker_base(ticker)
 
     try:
         d1 = client.get_klines(symbol, "1d", 70)
         h4 = client.get_klines(symbol, "4h", 90)
-    except Exception:
-        return None
+    except Exception as exc:
+        return None, _reject_evidence(
+            stage="D1_4H_QUALIFICATION",
+            symbol=symbol,
+            reason_codes=["KLINE_FETCH_ERROR"],
+            error_type=type(exc).__name__,
+        )
 
     if len(d1) < 55 or len(h4) < 35:
-        return None
+        return None, _reject_evidence(
+            stage="D1_4H_QUALIFICATION",
+            symbol=symbol,
+            reason_codes=["INSUFFICIENT_D1_4H_DATA"],
+            d1_rows=len(d1),
+            h4_rows=len(h4),
+        )
 
     closes_d1 = series_values(d1, "close")
     closes_4h = series_values(h4, "close")
     price = closes_d1[-1]
     if price <= 0:
-        return None
+        return None, _reject_evidence(
+            stage="D1_4H_QUALIFICATION",
+            symbol=symbol,
+            reason_codes=["INVALID_D1_PRICE"],
+            price=price,
+        )
 
     ema50_d1 = ema(closes_d1, 50)
     ema50_dist = pct_change(ema50_d1, price)
@@ -392,12 +486,25 @@ def analyze_stage1(
     # 30D high is deliberately NOT a hard gate: it is observational ranking
     # context only and must never be confused with the canonical TP1 >= 4%
     # target floor. Canonical S/R blocking is INSIDE_ACTIVE_RESISTANCE_ONLY.
-    if (
-        ret7 > 20.0
-        or ema50_dist > 10.0
-        or ema50_dist < -35.0
-    ):
-        return None
+    hard_reasons: list[str] = []
+    if ret7 > 20.0:
+        hard_reasons.append("RET7_GT_20PCT")
+    if ema50_dist > 10.0:
+        hard_reasons.append("EMA50_DISTANCE_GT_10PCT")
+    if ema50_dist < -35.0:
+        hard_reasons.append("EMA50_DISTANCE_LT_NEG35PCT")
+    if hard_reasons:
+        return None, _reject_evidence(
+            stage="D1_4H_QUALIFICATION",
+            symbol=symbol,
+            reason_codes=hard_reasons,
+            price=price,
+            quote_volume_24h=quote_volume_24h,
+            change_24h_pct=change24,
+            return_7d_pct=ret7,
+            ema50_d1_distance_pct=ema50_dist,
+            room_to_30d_high_pct=room,
+        )
 
     btc_d1_close = series_values(btc_d1, "close")
     btc_4h_close = series_values(btc_4h, "close")
@@ -471,17 +578,39 @@ def analyze_stage1(
         score_room=score_room_value,
         score_liquidity=score_liquidity_value,
         preliminary_score=preliminary_score,
-    )
+    ), None
 
 
-def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
+def analyze_stage1(
+    client: Any,
+    ticker: dict[str, Any],
+    btc_d1: Any,
+    btc_4h: Any,
+) -> Stage1 | None:
+    row, _ = analyze_stage1_with_evidence(client, ticker, btc_d1, btc_4h)
+    return row
+
+
+def finalize_candidate_with_evidence(client: Any, item: Stage1) -> tuple[Candidate | None, dict[str, Any] | None]:
     try:
         h1 = client.get_klines(item.symbol, "1h", 120)
-    except Exception:
-        return None
+    except Exception as exc:
+        return None, _reject_evidence(
+            stage="1H_FLOW_QUALIFICATION",
+            symbol=item.symbol,
+            reason_codes=["KLINE_FETCH_ERROR_1H"],
+            price=item.price,
+            error_type=type(exc).__name__,
+        )
 
     if len(h1) < 40:
-        return None
+        return None, _reject_evidence(
+            stage="1H_FLOW_QUALIFICATION",
+            symbol=item.symbol,
+            reason_codes=["INSUFFICIENT_1H_DATA"],
+            price=item.price,
+            h1_rows=len(h1),
+        )
 
     closes_1h = series_values(h1, "close")
     price = closes_1h[-1]
@@ -522,8 +651,24 @@ def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
         )
     )
     immediate_flow = volume_accel_1h >= 1.10 or taker_buy_ratio_1h >= 0.52
-    if flow_votes < 2 or not immediate_flow:
-        return None
+    flow_reasons: list[str] = []
+    if flow_votes < 2:
+        flow_reasons.append("FLOW_VOTES_LT_2")
+    if not immediate_flow:
+        flow_reasons.append("IMMEDIATE_FLOW_MISSING")
+    if flow_reasons:
+        return None, _reject_evidence(
+            stage="1H_FLOW_QUALIFICATION",
+            symbol=item.symbol,
+            reason_codes=flow_reasons,
+            price=price,
+            flow_votes=flow_votes,
+            immediate_flow=bool(immediate_flow),
+            volume_accel_1h=volume_accel_1h,
+            volume_accel_4h=item.volume_accel_4h,
+            taker_buy_ratio_1h=taker_buy_ratio_1h,
+            rs_24h_vs_btc_pct=item.rs_24h_vs_btc_pct,
+        )
 
     flow_state = (
         "STRONG"
@@ -619,7 +764,46 @@ def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
         room_state=room_state,
         flow_admission_count=flow_votes,
         reasons=reasons,
-    )
+    ), None
+
+
+def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
+    row, _ = finalize_candidate_with_evidence(client, item)
+    return row
+
+
+def _reason_counts(rows: list[dict[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        for code in row.get("reason_codes") or []:
+            code_text = str(code)
+            counts[code_text] = counts.get(code_text, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def _append_funnel_evidence(
+    path: Path,
+    *,
+    captured_at_utc: str,
+    rows: list[dict[str, Any]],
+) -> int:
+    if not rows:
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        for row in rows:
+            record = dict(row)
+            record["captured_at_utc"] = captured_at_utc
+            raw = (
+                f"{captured_at_utc}|{record.get('stage')}|"
+                f"{record.get('symbol')}|{','.join(record.get('reason_codes') or [])}"
+            ).encode("utf-8")
+            record["evidence_id"] = "FRE-" + hashlib.sha256(raw).hexdigest()[:20]
+            handle.write(
+                json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                + "\n"
+            )
+    return len(rows)
 
 
 def fmt_pct(value: float) -> str:
@@ -705,7 +889,7 @@ def main() -> int:
     if len(btc_d1) < 55 or len(btc_4h) < 35:
         raise RuntimeError("BTC reference candles tidak cukup")
 
-    stage1_tickers = choose_stage1_tickers(
+    stage1_tickers, prefilter_rejections = choose_stage1_tickers_with_evidence(
         tickers,
         min_quote_volume=args.min_quote_volume,
         max_count=args.stage1_universe,
@@ -713,15 +897,18 @@ def main() -> int:
     )
 
     stage1_rows: list[Stage1] = []
+    stage1_rejections: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {
-            pool.submit(analyze_stage1, client, ticker, btc_d1, btc_4h): ticker
+            pool.submit(analyze_stage1_with_evidence, client, ticker, btc_d1, btc_4h): ticker
             for ticker in stage1_tickers
         }
         for future in as_completed(futures):
-            row = future.result()
+            row, rejection = future.result()
             if row is not None:
                 stage1_rows.append(row)
+            if rejection is not None:
+                stage1_rejections.append(rejection)
 
     stage1_rows.sort(
         key=lambda row: (row.preliminary_score, row.quote_volume_24h),
@@ -730,26 +917,51 @@ def main() -> int:
     stage2_rows = stage1_rows[: args.stage2_universe]
 
     candidates: list[Candidate] = []
+    flow_rejections: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = {
-            pool.submit(finalize_candidate, client, row): row
+            pool.submit(finalize_candidate_with_evidence, client, row): row
             for row in stage2_rows
         }
         for future in as_completed(futures):
-            row = future.result()
+            row, rejection = future.result()
             if row is not None:
                 candidates.append(row)
+            if rejection is not None:
+                flow_rejections.append(rejection)
 
     candidates.sort(
         key=lambda row: (row.total_score, row.quote_volume_24h),
         reverse=True,
     )
     top = candidates[: args.limit]
+    captured_at_utc = datetime.now(timezone.utc).isoformat()
+    rejection_rows = [
+        *prefilter_rejections,
+        *stage1_rejections,
+        *flow_rejections,
+    ]
+    evidence_path = Path(args.evidence_jsonl) if args.evidence_jsonl else None
+    evidence_write_status = "DISABLED"
+    evidence_rows_written = 0
+    evidence_write_error = None
+    if evidence_path is not None:
+        try:
+            evidence_rows_written = _append_funnel_evidence(
+                evidence_path,
+                captured_at_utc=captured_at_utc,
+                rows=rejection_rows,
+            )
+            evidence_write_status = "PASS"
+        except Exception as exc:
+            # Observability must never mutate discovery admission.
+            evidence_write_status = "FAIL_OPEN"
+            evidence_write_error = type(exc).__name__
 
     metadata = {
-        "schema_version": "1.2.0",
+        "schema_version": "1.3.0",
         "model": "FRESH_ROTATION_TOP10_V1_2",
-        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "captured_at_utc": captured_at_utc,
         "execution_effect": "NONE",
         "canonical_signal_effect": "NONE",
         "service_effect": "NONE",
@@ -786,6 +998,18 @@ def main() -> int:
         "room_distance_policy": "OBSERVATIONAL_RANKING_ONLY",
         "room_distance_hard_gate": False,
         "room_tp1_semantic_link": False,
+        "funnel_evidence_schema": "SPOT_V4_FRESH_ROTATION_FUNNEL_EVIDENCE_V1",
+        "prefilter_reject_count": len(prefilter_rejections),
+        "stage1_reject_count": len(stage1_rejections),
+        "flow_reject_count": len(flow_rejections),
+        "prefilter_reject_reason_counts": _reason_counts(prefilter_rejections),
+        "stage1_reject_reason_counts": _reason_counts(stage1_rejections),
+        "flow_reject_reason_counts": _reason_counts(flow_rejections),
+        "evidence_log_path": str(evidence_path) if evidence_path else None,
+        "evidence_write_status": evidence_write_status,
+        "evidence_rows_written": evidence_rows_written,
+        "evidence_write_error": evidence_write_error,
+        "evidence_changes_admission": False,
     }
 
     payload = {
@@ -795,6 +1019,26 @@ def main() -> int:
         # Ranked reserve pool for Signal Dev backfill. Scoring/admission is
         # identical to Top-N; only the output depth differs.
         "candidate_pool": [asdict(item) for item in candidates],
+        "funnel_evidence": {
+            "model": "SPOT_V4_FRESH_ROTATION_FUNNEL_EVIDENCE_V1",
+            "schema_version": "1.0.0",
+            "captured_at_utc": captured_at_utc,
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "changes_admission": False,
+            "prefilter_rejections": sorted(
+                prefilter_rejections,
+                key=lambda row: (str(row.get("symbol") or ""), tuple(row.get("reason_codes") or [])),
+            ),
+            "stage1_rejections": sorted(
+                stage1_rejections,
+                key=lambda row: (str(row.get("symbol") or ""), tuple(row.get("reason_codes") or [])),
+            ),
+            "flow_rejections": sorted(
+                flow_rejections,
+                key=lambda row: (str(row.get("symbol") or ""), tuple(row.get("reason_codes") or [])),
+            ),
+        },
     }
 
     output_path = Path(args.json_out)
