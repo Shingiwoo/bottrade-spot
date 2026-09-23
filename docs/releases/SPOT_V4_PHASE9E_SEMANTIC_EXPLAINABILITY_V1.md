@@ -230,3 +230,21 @@ SPOT_V4_PHASE9E_CONTINUE-20260923T014825Z/combined.receipt.txt
 ```
 
 Phase 9E.1–9E.3 are complete.
+
+
+## Phase 10A semantic correction
+
+Phase 10A supersedes the initial Phase 9E root-selection heuristic.
+
+The Phase 9E UI originally considered the earliest visible P3–P8 research
+error as a possible root blocker. Live Phase 10A audit showed that the P3
+research observer could report `PHASE3_UPSTREAM_CONTEXT_INCOMPLETE` for rows
+that were nevertheless Canonical READY through persistent downstream state.
+
+Therefore, after Phase 10A:
+
+- root blocker selection is based on actual P5→P8 canonical gate propagation;
+- P3/P4 are shown as blocker **origin** only when the canonical gate reason
+  references their evidence;
+- Phase 9E presentation invariant `canonical_gate_bypassed=false` remains
+  unchanged.
