@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.7.0**
+Version: **1.8.0**
 
 ## Boundary
 
@@ -40,6 +40,28 @@ Operationally, Fresh Rotation refresh is invoked by the Unified BS scheduler.
 Its scanner source is owned inside the `bottrade-spot` repository/runtime;
 there is no runtime dependency on a separate Market Intelligence worktree.
 The former standalone Fresh Rotation Top-10 timer is retired after cutover.
+
+### Fresh Rotation room / TP1 semantic boundary
+
+Fresh Rotation may observe and rank distance to the prior 30D high or other
+resistance context, but this distance is **not** a TP1 gate and is never a hard
+discovery rejection by itself.
+
+Canonical semantics are:
+
+```text
+room_to_30d_high         = discovery observation / ranking context
+room_distance_hard_gate  = false
+S/R hard gate            = INSIDE_ACTIVE_RESISTANCE_ONLY
+TP1 minimum              = target/exit policy, currently max(4%, 2R)
+```
+
+The numeric TP1 floor must not be reused as a minimum distance-to-resistance
+threshold. A candidate near a prior high may remain valid discovery evidence
+for breakout, reclaim, pullback, or continuation analysis.
+
+Low discovery coverage is surfaced explicitly. Fresh Rotation must not relax
+thresholds merely to force the visible Top-N to be full.
 
 ### Signal Dev paper consumer
 
