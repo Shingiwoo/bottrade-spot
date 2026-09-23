@@ -1,4 +1,4 @@
-from __future__ import annotations
+f\n\nLEGACY_EARLY_WATCH_TOPIC_RETIRED = Truerom __future__ import annotations
 
 """Research-only Telegram sidecar for high-mover Spot candidates.
 
@@ -180,6 +180,8 @@ def route_for_family(family: str) -> tuple[str, str, Optional[int]]:
     family = family.upper()
     if family not in EVENT_FAMILIES:
         family = "SYSTEM"
+    if family == "HM_EARLY_WATCH" and LEGACY_EARLY_WATCH_TOPIC_RETIRED:
+        return "", "", None
     token = (
         os.environ.get("TELEGRAM_BOT_TOKEN")
         or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")
