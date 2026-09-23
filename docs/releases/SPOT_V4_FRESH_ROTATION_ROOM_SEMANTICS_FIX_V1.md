@@ -91,3 +91,48 @@ BE enabled timers = 0
 ```
 
 Production exact-SHA and deployment receipt are appended only after acceptance.
+
+
+## Pre-deploy validation — 2026-09-23
+
+Exact branch sources were staged on the production host without mutating the
+active runtime.
+
+```text
+PYTHON_COMPILE                  = PASS
+ROOM_SEMANTICS_TESTS            = 3/3 PASS
+JAVASCRIPT_SYNTAX               = PASS
+SCANNER_BLOB                    = db86f95bc72702f8dbd6bd46509c0a80d396d65c
+REFRESH_BLOB                    = 3862bfa2678bc4cba18bf0c8e14982cbf705a695
+APP_JS_BLOB                     = daea3cbaf13b179a44d44299b8814338f09f6d04
+INDEX_HTML_BLOB                 = 5e8863e935bbdbd35d999253f983fad15ea8d545
+```
+
+Temporary live-market scanner dry-run:
+
+```text
+CANONICAL_UNIVERSE              = 399
+PREFILTER                       = 270
+D1_4H_QUALIFIED                 = 43
+STAGE2_ENRICHMENT_SELECTED      = 43
+FLOW_QUALIFIED                  = 19
+TOP_N                           = 10
+STAGE1_PASS_RATE_PCT            = 15.9259
+FLOW_PASS_RATE_PCT              = 44.186
+COVERAGE_STATUS                 = NORMAL_COVERAGE
+ROOM_DISTANCE_HARD_GATE         = FALSE
+ROOM_TP1_SEMANTIC_LINK          = FALSE
+SUB4_ROOM_POOL_COUNT            = 3
+```
+
+The three live dry-run pool rows below demonstrate that sub-4% distance to the
+prior 30D high no longer causes Stage-1 rejection:
+
+```text
+PARTIUSDT   room=2.6923%
+LUNCUSDT    room=1.9417%
+UUSDT       room=0.0900%
+```
+
+This is discovery evidence only; it does not imply those symbols are Canonical
+READY or recommended entries.
