@@ -192,8 +192,10 @@ function renderDetail(s, {scroll=false}={}) {
 function render({preserveScroll=true}={}) {
   const scrollX = window.scrollX;
   const scrollY = window.scrollY;
-  $("history").replaceChildren();
+  const history = $("history");
+  const fragment = document.createDocumentFragment();
   if (!payload) {
+    history.replaceChildren();
     resetDetail("Data canonical tidak tersedia.");
 
     ["total","filled","active","terminal","tp1","shown","watermark"].forEach(id => $(id).textContent = "—");
@@ -276,7 +278,7 @@ function render({preserveScroll=true}={}) {
     });
     td.append(button);
     tr.append(td);
-    $("history").append(tr);
+    fragment.append(tr);
   }
 
   if (!visible.length) {
@@ -285,8 +287,10 @@ function render({preserveScroll=true}={}) {
     td.className="loading";
     td.textContent="Belum ada sinyal canonical pada filter ini.";
     tr.append(td);
-    $("history").append(tr);
+    fragment.append(tr);
   }
+
+  history.replaceChildren(fragment);
 
   const keep = selectedSignal();
   if (keep) {
@@ -311,12 +315,14 @@ async function load({manual=false}={}) {
     if (!response.ok) throw new Error("unavailable");
     payload=await response.json();
     $("perfStatus").textContent = payload.ui.status + " · " + time(payload.ui.source_evaluated_at) + " · " + payload.ui.message;
+    render({preserveScroll:true});
   } catch (_) {
     payload=null;
     $("perfStatus").textContent="Data canonical tidak tersedia atau kedaluwarsa. Tidak memakai snapshot legacy.";
+    render({preserveScroll:true});
+  } finally {
+    refreshInFlight = false;
   }
-  render({preserveScroll:true});
-  refreshInFlight = false;
 }
 
 $("refresh").addEventListener("click", () => load({manual:true}));
