@@ -1,3 +1,38 @@
+## Signal Performance Auto-Refresh State Preservation V1
+
+```text
+RELEASE                         = SPOT_V4_PERFORMANCE_AUTO_REFRESH_STATE_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = PRESENTATION_STATE_FIX
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+AUTO_REFRESH                    = 30_SECONDS
+SELECTED_DETAIL_PRESERVED       = YES
+PERIOD_FILTER_PRESERVED         = YES
+STATUS_FILTER_PRESERVED         = YES
+SCROLL_POSITION_PRESERVED       = YES
+TABLE_SWAP                      = ATOMIC_DOCUMENT_FRAGMENT
+AUTO_SCROLL_INTO_VIEW           = NO
+OVERLAPPING_FETCH               = BLOCKED
+PERFORMANCE_JS_CACHE_KEY        = 10a4
+
+REFRESH_STATE_TESTS             = 7/7 PASS
+JAVASCRIPT_SYNTAX               = PASS
+STAGED_HTTP_ACCEPTANCE          = PASS
+PERFORMANCE_JS_BLOB             = 9b4dafdec6e60e2f5edc67d1b7b6c7f0e380adfe
+PERFORMANCE_HTML_BLOB           = 99b85581e150217e8718ac5942759a8de5ac2615
+
+API_CHANGE                      = NO
+SIGNAL_DEV_SCHEMA_CHANGE        = NO
+BS_DECISION_CHANGE              = NO
+READY_CHANGE                    = NO
+PAPER_LIFECYCLE_CHANGE          = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_PERFORMANCE_AUTO_REFRESH_STATE_V1.md`.
+
 ## Signal Dev UI Observability V1
 
 ```text
