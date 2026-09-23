@@ -1,3 +1,11 @@
+## 2026-09-23 — Hide signaled opportunities from Rotation Candidates V1
+
+- Rotation Candidates now excludes an exact `opportunity_id` once it is current `CANONICAL_READY` or has already produced a Signal Dev record.
+- Exclusion is opportunity-scoped, not symbol-scoped; a genuinely new opportunity for the same coin can appear again.
+- Current production replay: 10 Top-10 rows -> 5 visible candidates; 5 already-ready/signaled opportunities excluded; zero Canonical READY rows remain in the candidate table.
+- Current excluded examples include HOLO, NOM, OG, SKY, and ZKC; OG/ZKC are historical Signal Dev opportunities currently INVALID even though their P8 observer returned to WAIT.
+- Presentation-only; no discovery, opportunity, READY, Signal Dev, PAPER lifecycle, target, BE, or live-order mutation.
+
 ## 2026-09-23 — Signal Performance auto-refresh state preservation V1
 
 - Fixed the 30-second Signal Performance data refresh so it no longer resets the selected Detail panel.
