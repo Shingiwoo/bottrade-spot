@@ -204,13 +204,28 @@ sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/\
 SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS-c2d2af43/root-ui-cutover.sh
 ```
 
-The script verifies exact Git blobs, creates a new immutable release, switches
-the `presentation/current` symlink atomically, performs HTTP acceptance, and
-rolls back the symlink automatically if acceptance fails. It does not restart
-the presentation service.
+The script verifies exact Git blobs, switches the `presentation/current` symlink atomically, restarts only `fresh-rotation-web.service` so Uvicorn reloads the new release, performs HTTP/API acceptance, and rolls back the symlink plus presentation service automatically if acceptance fails. Unified BS and Signal Dev are not restarted.
 
 Current release status:
 
 ```text
 FINAL_STATUS = PASS_CORE_PENDING_ROOT_UI_CUTOVER
 ```
+
+
+### First root cutover attempt
+
+The first root cutover attempt correctly rolled back with:
+
+```text
+ERROR=HTTP_UI_ACCEPTANCE_FAILED_ROLLED_BACK
+```
+
+Root cause: Uvicorn had imported the prior release at process start, so changing
+the symlink without restarting the presentation service left the old static
+module path active in memory.
+
+The root script was corrected to restart only
+`fresh-rotation-web.service` after the atomic symlink switch and to restart the
+old release during rollback if acceptance fails. The root command path is
+unchanged.
