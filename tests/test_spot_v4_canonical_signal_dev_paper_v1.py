@@ -151,6 +151,7 @@ def test_conservative_same_bar_invalid_first(mod):
         "open": 1.0,
         "high": 1.01,
         "low": 0.99,
+        "close": 1.0,
     }
     signal = mod.apply_bar(signal, fill_bar)
     both_bar = {
@@ -158,11 +159,14 @@ def test_conservative_same_bar_invalid_first(mod):
         "open": 1.0,
         "high": 1.06,
         "low": 0.96,
+        "close": 1.02,
     }
     signal = mod.apply_bar(signal, both_bar)
     assert signal["state"] == "INVALID"
     assert signal["highest_tp_hit"] == 0
     assert signal["same_bar_ambiguity"]["resolution"] == "CONSERVATIVE_INVALID_FIRST"
+    assert signal["current_price"] == 1.02
+    assert round(signal["current_move_pct"], 8) == 2.0
 
 
 def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_path):
