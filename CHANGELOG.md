@@ -1,3 +1,15 @@
+## 2026-09-23 — Unified USDT.D refresh ownership V1
+
+- Moved USDT.D refresh ownership into Unified Market Context; no independent legacy producer timer is required.
+- Provider policy is CoinPaprika public -> CoinGecko fallback -> local last-known-good. CoinGecko Demo API key is supported via backend environment; current host has no key and predeploy fallback operates as explicitly labelled KEYLESS_COMPAT.
+- Added local 5M/15M/1H/4H/1D USDT.D frames from one provider point per Unified cycle.
+- Added continuity guards so the ~29h collector gap cannot manufacture FULL maturity from one restored sample.
+- Added non-authoritative ALIGNED/NEUTRAL/MIXED/IMMATURE/UNAVAILABLE/STRONG_OPPOSITION shadow quality labels.
+- Added causal shadow evidence observer with no-backfill forward activation and minimum 30-terminal promotion review.
+- Historical Signal Dev replay: 102 records, 0 causal-fresh USDT.D rows; no stale evidence was promoted.
+- Predeploy: 7/7 exact stage parity, compile PASS, 7/7 deterministic assertions, live-provider copy smoke PASS, Phase-2 staged E2E 70/70 context complete with USDT.D available and gate-applied 0.
+- No entry/qualification/READY/target/PAPER/BE/live-order authority change.
+
 ## 2026-09-23 — Hide signaled opportunities from Rotation Candidates V1
 
 - Rotation Candidates now excludes an exact `opportunity_id` once it is current `CANONICAL_READY` or has already produced a Signal Dev record.
