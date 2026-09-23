@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.4.0**
+Version: **1.4.1**
 
 ## Boundary
 
