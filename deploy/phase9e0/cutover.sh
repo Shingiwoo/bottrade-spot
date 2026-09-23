@@ -96,13 +96,7 @@ echo "LEGACY_SCHEDULERS=INACTIVE"
 echo "BE_TIMERS_ENABLED=0"
 
 echo
-echo "=== 2. PAUSE CANONICAL SIGNAL DEV CONSUMER ==="
-systemctl disable --now spot-v4-canonical-signal-dev-paper-v1.timer
-systemctl stop spot-v4-canonical-signal-dev-paper-v1.service >/dev/null 2>&1 || true
-echo "SIGNAL_DEV_TIMER_PAUSED=YES"
-
-echo
-echo "=== 3. TELEGRAM ADMIN / ROUTE PREFLIGHT ==="
+echo "=== 2. TELEGRAM ADMIN / ROUTE PREFLIGHT ==="
 ARGS=(
   --route "$ROUTE"
   --archive-dir "$ARCHIVE"
@@ -114,6 +108,12 @@ ARGS=(
 [[ -f "$ENV2" ]] && ARGS+=(--env-file "$ENV2")
 "$PY" "$CLEANUP" "${ARGS[@]}"
 echo "TELEGRAM_PREFLIGHT=PASS"
+
+echo
+echo "=== 3. PAUSE CANONICAL SIGNAL DEV CONSUMER ==="
+systemctl disable --now spot-v4-canonical-signal-dev-paper-v1.timer
+systemctl stop spot-v4-canonical-signal-dev-paper-v1.service >/dev/null 2>&1 || true
+echo "SIGNAL_DEV_TIMER_PAUSED=YES"
 
 echo
 echo "=== 4. CLEAN-SLATE SIGNAL DEV + LEGACY TOPIC DELETE ==="
