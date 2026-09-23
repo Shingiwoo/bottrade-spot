@@ -322,3 +322,22 @@ SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/rollback.sh
 
 The density polish is presentation-only and did not change BS, Canonical READY,
 Signal Dev lifecycle, BE, or live-order behavior.
+
+
+## Signal Dev observability follow-up — 2026-09-23
+
+A presentation/PAPER observability follow-up restores current move and improves
+lifecycle timing without changing canonical BS authority.
+
+```text
+NOW source        = closed 1m bar already processed by Signal Dev PAPER
+Durasi Aktif      = fill_at -> current UI server time
+Invalid duration  = fill_at -> invalid_at
+TP duration       = fill_at -> first_hit_at[TPn]
+TP filters        = TP1+ .. TP10+
+Performance detail= structured target/timing view
+MFE/MAE           = percent-formatted
+```
+
+The adapter remains read-only and has no Binance client or independent market
+fetch. Existing immutable BS plan/target hashes remain unchanged.
