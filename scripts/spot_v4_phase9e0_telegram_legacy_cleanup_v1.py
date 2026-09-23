@@ -94,14 +94,42 @@ def _infer_deteksi_thread(initial_state: Path) -> int:
     raise RuntimeError("DETEKSI_AWAL_THREAD_ID_MISSING")
 
 
-def _infer_pemantauan_thread() -> int:
+def _infer_pemantauan_thread(delivery_state: Path) -> int:
     value = _env_int(
         "TELEGRAM_THREAD_HM_EARLY_WATCH",
         "TELEGRAM_HM_EARLY_WATCH_THREAD_ID",
     )
-    if value is None:
-        raise RuntimeError("PEMANTAUAN_AWAL_THREAD_ID_MISSING")
-    return value
+    if value is not None:
+        return value
+
+    if delivery_state.is_file():
+        payload = _read_json(delivery_state)
+        delivered = payload.get("delivered")
+        if isinstance(delivered, dict):
+            rows = []
+            for item in delivered.values():
+                if not isinstance(item, dict):
+                    continue
+                if str(item.get("family") or "").upper() != "HM_EARLY_WATCH":
+                    continue
+                try:
+                    thread = int(item.get("message_thread_id") or 0)
+                except (TypeError, ValueError):
+                    thread = 0
+                if thread <= 1:
+                    continue
+                rows.append((str(item.get("delivered_at") or ""), thread))
+            if rows:
+                rows.sort()
+                latest_thread = rows[-1][1]
+                unique_threads = sorted({thread for _ts, thread in rows})
+                if len(unique_threads) == 1:
+                    return latest_thread
+                # Historical migrations may leave old rows. The latest actual
+                # delivery is authoritative for the retired public topic.
+                return latest_thread
+
+    raise RuntimeError("PEMANTAUAN_AWAL_THREAD_ID_MISSING")
 
 
 def _tokens() -> list[str]:
@@ -369,6 +397,14 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--telegram-delivery-state",
+        type=Path,
+        default=Path(
+            "/home/coin_screener_v4_0_0_rc1_1/paper/"
+            "telegram_delivery_v4.json"
+        ),
+    )
+    parser.add_argument(
         "--legacy-signal-route",
         type=Path,
         default=Path(
@@ -396,7 +432,7 @@ def main() -> int:
     pemantauan_thread = (
         args.pemantauan_thread
         if args.pemantauan_thread is not None
-        else _infer_pemantauan_thread()
+        else _infer_pemantauan_thread(args.telegram_delivery_state)
     )
 
     summary = run(
