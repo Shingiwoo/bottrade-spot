@@ -8,6 +8,7 @@
 - Added overlap protection for refresh fetches and bumped the performance JavaScript cache key to `10a4`.
 - Predeploy: JavaScript syntax PASS, 7/7 refresh-state assertions PASS, staged HTTP acceptance PASS.
 - Presentation-only; no API, Signal Dev schema, BS, READY, PAPER lifecycle, target, BE, or live-order change.
+- Production activation PASS at exact SHA `cb614379d4a62be410a0155a0455c7e435da825a`; canonical presentation switched to the new release, HTTP/API acceptance passed, selected-detail/filter/scroll preservation markers were present, and BE remained disabled.
 
 ## 2026-09-23 — Signal Dev UI observability V1
 
