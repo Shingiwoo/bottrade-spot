@@ -2,10 +2,120 @@
 
 OWNER: `V4 tracker/admission/generation/rearm`
 
+VERSION: **1.1.0**
+
 INPUT: eligible discovery observations.
 
-OUTPUT: `opportunity_id`, lineage/generation identity, lifecycle state, freshness/requalification state.
+OUTPUT: `opportunity_id`, episode lineage, source-specific first-seen timestamps,
+generation identity, lifecycle state, freshness/requalification state.
 
 MAY NOT CHANGE: strategy family, profile, entry geometry, targets, exchange execution.
 
-A signal generation may terminal while the opportunity remains eligible for later requalification under a fresh immutable generation identity.
+## Identity model
+
+```text
+DISCOVERY EPISODE
+  -> opportunity_id
+       -> generation_id(s)
+            -> immutable plan(s)
+```
+
+An opportunity is a discovery/thesis episode. A generation is an entry attempt
+inside that opportunity. Generation invalidation does not automatically mint a
+new opportunity.
+
+The registry must never use symbol alone as long-term identity.
+
+### Current continuity
+
+If a symbol remains in the current Unified Opportunity union, its exact
+`opportunity_id` is preserved even when source class changes:
+
+```text
+PURE_BS_ONLY -> BOTH -> FRESH_ROTATION_ONLY
+```
+
+Source-class changes do not mint a new opportunity.
+
+### Re-entry continuity
+
+When a symbol leaves the current union and later reappears, identity is decided
+by persisted episode lineage.
+
+```text
+re-entry gap <= 24h
+AND no explicit Pure-BS native episode change
+-> preserve opportunity_id
+-> emit OPPORTUNITY_REAPPEARED
+
+re-entry gap > 24h
+-> mint new episode
+-> increment episode_index
+-> emit OPPORTUNITY_CREATED
+
+Pure-BS native first_discovered_at changed
+-> mint new episode immediately
+-> increment episode_index
+```
+
+The 24h value is an **identity continuity boundary only**. It is not a trading
+timeout, setup expiry, READY expiry, or market-thesis timeout.
+
+Historical state before activation is not reconstructed from hindsight. On
+first activation, currently active IDs are adopted into lineage exactly as they
+exist.
+
+## Source-specific timestamps
+
+The registry preserves distinct clocks:
+
+```text
+opportunity_id_created_at
+episode_anchor_at
+pure_bs_first_seen_at
+fresh_rotation_first_seen_at
+last_seen_at
+```
+
+`first_seen_at` remains a backward-compatible alias for the episode anchor.
+Consumers that need source freshness must use the source-specific timestamp and
+must not infer Fresh Rotation freshness from the older Pure-BS timestamp.
+
+For `source_class=BOTH`, both source timestamps are required when both sources
+expose valid timestamps.
+
+## Persisted lineage
+
+The current registry state carries a bounded lineage ledger keyed by symbol.
+Inactive records remain available for re-entry identity decisions.
+
+Each lineage record contains at least:
+
+```text
+symbol
+opportunity_id
+episode_index
+opportunity_id_created_at
+episode_anchor_at
+last_seen_at
+pure_bs_first_seen_at
+fresh_rotation_first_seen_at
+last_source_class
+active_last_cycle
+```
+
+This state is identity provenance only and has no READY or execution authority.
+
+## Safety
+
+```text
+decision_authority = NONE
+strategy_mutation  = false
+ready_mutation     = false
+paper_mutation     = false
+telegram_mutation  = false
+live_order_change  = false
+```
+
+A signal generation may terminal while the opportunity remains eligible for
+later requalification under a fresh immutable generation identity.

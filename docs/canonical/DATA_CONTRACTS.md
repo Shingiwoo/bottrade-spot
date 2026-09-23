@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.0.0**
+Version: **2.1.0**
 
 ## Identity
 
@@ -20,6 +20,46 @@ observed_at
 ```
 
 Identity fields are not interchangeable. A fresh generation must not reuse a prior generation identity merely because symbol/lineage is the same.
+
+### Opportunity episode lineage V1
+
+Unified Opportunity schema 1.1.0 adds explicit episode lineage:
+
+```text
+opportunity_id
+episode_index
+opportunity_id_created_at
+episode_anchor_at
+pure_bs_first_seen_at
+fresh_rotation_first_seen_at
+last_seen_at
+```
+
+`first_seen_at` remains the backward-compatible episode anchor. It is not a
+substitute for source-specific freshness.
+
+Re-entry identity policy:
+
+```text
+continuous current-union membership
+-> preserve opportunity_id
+
+left current union, returns within 24h
+AND no Pure-BS native episode change
+-> preserve opportunity_id
+
+returns after >24h
+-> mint new opportunity episode
+
+Pure-BS first_discovered_at changes
+-> mint new opportunity episode immediately
+```
+
+The 24h boundary is identity-only and does not expire an active trade thesis,
+entry plan, generation, READY plan, or order.
+
+Migration is non-retroactive: current IDs at activation are adopted as-is and
+older missing lineage is not reconstructed from future knowledge.
 
 ## Contract provenance
 

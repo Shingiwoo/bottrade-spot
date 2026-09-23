@@ -10,21 +10,23 @@ from screener_v33.spot_v4.unified_opportunity_v1 import (
 NOW = datetime(2026, 9, 22, 2, 15, tzinfo=UTC)
 
 
-def pure_snapshot(*rows):
+def pure_snapshot(*rows, observed_at=None):
+    observed_at = observed_at or (NOW - timedelta(minutes=2))
     return {
         "model": "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1",
         "schema_version": "1.0.0",
-        "observed_at": (NOW - timedelta(minutes=2)).isoformat(),
+        "observed_at": observed_at.isoformat(),
         "candidates": list(rows),
     }
 
 
-def fresh_snapshot(*rows):
+def fresh_snapshot(*rows, captured_at=None):
+    captured_at = captured_at or (NOW - timedelta(minutes=4))
     return {
         "metadata": {
             "model": "FRESH_ROTATION_TOP10_V1_2",
-            "schema_version": "1.1.0",
-            "captured_at_utc": (NOW - timedelta(minutes=4)).isoformat(),
+            "schema_version": "1.2.0",
+            "captured_at_utc": captured_at.isoformat(),
         },
         "candidates": list(rows),
     }
@@ -54,14 +56,13 @@ def test_unifies_selected_pure_and_fresh_without_ready_authority():
         evaluated_at=NOW,
     )
     assert state["model"] == MODEL
-    assert state["counts"] == {
-        "pure_bs_selected": 1,
-        "fresh_rotation_top10": 2,
-        "union": 3,
-        "both": 0,
-        "pure_bs_only": 1,
-        "fresh_rotation_only": 2,
-    }
+    assert state["counts"]["pure_bs_selected"] == 1
+    assert state["counts"]["fresh_rotation_top10"] == 2
+    assert state["counts"]["union"] == 3
+    assert state["counts"]["both"] == 0
+    assert state["counts"]["pure_bs_only"] == 1
+    assert state["counts"]["fresh_rotation_only"] == 2
+    assert state["counts"]["lineage_records"] == 3
     assert {x["symbol"] for x in state["opportunities"]} == {
         "AAAUSDT",
         "BBBUSDT",
@@ -92,6 +93,10 @@ def test_overlap_is_one_opportunity_with_two_provenance_sources():
     assert row["source_class"] == "BOTH"
     assert row["sources"] == ["FRESH_ROTATION", "PURE_BS"]
     assert row["first_seen_at"] == (NOW - timedelta(hours=3)).isoformat()
+    assert row["pure_bs_first_seen_at"] == (NOW - timedelta(hours=3)).isoformat()
+    assert row["fresh_rotation_first_seen_at"] == (NOW - timedelta(minutes=4)).isoformat()
+    assert row["opportunity_id_created_at"] == NOW.isoformat()
+    assert row["episode_index"] == 1
     assert len(row["source_provenance"]) == 2
 
 
@@ -148,3 +153,170 @@ def test_unselected_pure_symbol_is_not_admitted_by_pure_source():
         evaluated_at=NOW,
     )
     assert state["counts"]["union"] == 0
+
+
+
+def test_fresh_reentry_within_identity_grace_preserves_opportunity_id():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "OPNUSDT", "price": 1.0}),
+        evaluated_at=NOW,
+        reentry_reset_hours=24.0,
+    )
+    absent_at = NOW + timedelta(hours=2)
+    absent = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=absent_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(captured_at=absent_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=absent_at,
+        reentry_reset_hours=24.0,
+    )
+    assert absent["opportunities"] == []
+
+    reappear_at = NOW + timedelta(hours=6)
+    reappeared = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=reappear_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(
+            {"symbol": "OPNUSDT", "price": 1.1},
+            captured_at=reappear_at - timedelta(minutes=1),
+        ),
+        prior_state=absent,
+        evaluated_at=reappear_at,
+        reentry_reset_hours=24.0,
+    )
+    row = reappeared["opportunities"][0]
+    assert row["opportunity_id"] == first["opportunities"][0]["opportunity_id"]
+    assert row["episode_index"] == 1
+    assert row["identity_event"] == "OPPORTUNITY_REAPPEARED"
+    assert row["fresh_rotation_first_seen_at"] == first["opportunities"][0]["fresh_rotation_first_seen_at"]
+    events = classify_changes(absent, reappeared)
+    assert events[0]["event"] == "OPPORTUNITY_REAPPEARED"
+
+
+def test_fresh_reentry_after_identity_gap_mints_new_episode():
+    first = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "ZKCUSDT", "price": 1.0}),
+        evaluated_at=NOW,
+        reentry_reset_hours=24.0,
+    )
+    absent_at = NOW + timedelta(hours=1)
+    absent = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=absent_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(captured_at=absent_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=absent_at,
+        reentry_reset_hours=24.0,
+    )
+    reappear_at = NOW + timedelta(hours=30)
+    second = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=reappear_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(
+            {"symbol": "ZKCUSDT", "price": 1.2},
+            captured_at=reappear_at - timedelta(minutes=1),
+        ),
+        prior_state=absent,
+        evaluated_at=reappear_at,
+        reentry_reset_hours=24.0,
+    )
+    a = first["opportunities"][0]
+    b = second["opportunities"][0]
+    assert b["opportunity_id"] != a["opportunity_id"]
+    assert b["episode_index"] == 2
+    assert b["identity_event"] == "OPPORTUNITY_CREATED"
+    assert b["identity_reason"] == "REENTRY_GAP_EXCEEDED"
+
+
+def test_pure_native_episode_change_mints_new_id_even_with_short_gap():
+    first_seen = NOW - timedelta(hours=4)
+    first = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "ONEUSDT",
+                "selected": True,
+                "rank": 3,
+                "first_discovered_at": first_seen.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    absent_at = NOW + timedelta(hours=1)
+    absent = build_registry(
+        pure_snapshot=pure_snapshot(observed_at=absent_at - timedelta(minutes=1)),
+        fresh_snapshot=fresh_snapshot(captured_at=absent_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=absent_at,
+    )
+    reappear_at = NOW + timedelta(hours=2)
+    second_seen = reappear_at - timedelta(minutes=20)
+    second = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "ONEUSDT",
+                "selected": True,
+                "rank": 2,
+                "first_discovered_at": second_seen.isoformat(),
+            },
+            observed_at=reappear_at - timedelta(minutes=1),
+        ),
+        fresh_snapshot=fresh_snapshot(captured_at=reappear_at - timedelta(minutes=1)),
+        prior_state=absent,
+        evaluated_at=reappear_at,
+    )
+    a = first["opportunities"][0]
+    b = second["opportunities"][0]
+    assert b["opportunity_id"] != a["opportunity_id"]
+    assert b["episode_index"] == 2
+    assert b["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
+    assert b["pure_bs_first_seen_at"] == second_seen.isoformat()
+
+
+def test_identity_grace_is_not_a_trading_timeout():
+    state = build_registry(
+        pure_snapshot=pure_snapshot(),
+        fresh_snapshot=fresh_snapshot({"symbol": "AAAUSDT", "price": 1.0}),
+        evaluated_at=NOW,
+        reentry_reset_hours=24.0,
+    )
+    assert state["identity_policy"]["reentry_reset_hours"] == 24.0
+    assert state["identity_policy"]["reentry_timeout_is_trading_timeout"] is False
+    assert state["identity_policy"]["retroactive_history_reconstruction"] is False
+
+
+
+def test_pure_native_episode_change_mints_new_id_without_union_gap():
+    first_seen = NOW - timedelta(hours=4)
+    first = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "SEIUSDT",
+                "selected": True,
+                "rank": 4,
+                "first_discovered_at": first_seen.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    next_at = NOW + timedelta(minutes=5)
+    second_seen = next_at - timedelta(minutes=2)
+    second = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "SEIUSDT",
+                "selected": True,
+                "rank": 2,
+                "first_discovered_at": second_seen.isoformat(),
+            },
+            observed_at=next_at - timedelta(minutes=1),
+        ),
+        fresh_snapshot=fresh_snapshot(captured_at=next_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=next_at,
+    )
+    a = first["opportunities"][0]
+    b = second["opportunities"][0]
+    assert b["opportunity_id"] != a["opportunity_id"]
+    assert b["episode_index"] == 2
+    assert b["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
