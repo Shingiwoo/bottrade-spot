@@ -1,3 +1,18 @@
+## 2026-09-23 — Unified Opportunity episode identity V1
+
+- Fixed opportunity identity churn when symbols temporarily leave and re-enter the Unified Opportunity union.
+- Added persisted episode lineage inside Unified Opportunity state.
+- Current-union membership preserves exact `opportunity_id` across source-class changes.
+- Re-entry within 24h preserves the prior opportunity identity unless Pure BS exposes a changed native `first_discovered_at`.
+- Re-entry after more than 24h mints a new opportunity episode and increments `episode_index`.
+- The 24h continuity boundary is identity-only; it is not a setup, thesis, READY, or execution timeout.
+- Added explicit timestamps: `opportunity_id_created_at`, `episode_anchor_at`, `pure_bs_first_seen_at`, `fresh_rotation_first_seen_at`, and `last_seen_at`.
+- `first_seen_at` remains a backward-compatible episode anchor; source freshness must use source-specific timestamps.
+- Added `OPPORTUNITY_REAPPEARED` event semantics for preserved re-entry.
+- Migration is non-retroactive: currently active IDs are adopted unchanged; historical missing lineage is not reconstructed.
+- Predeploy validation: 9/9 identity tests PASS; production-state replay preserved 70/70 current IDs with zero churn.
+- READY, Paper, Telegram, BE, and live-order authority remain unchanged.
+
 ## 2026-09-23 — Fresh Rotation room semantics regression fix
 
 - Removed the Fresh Rotation Stage-1 hard rejection `room_to_30d_high < 4%`.
