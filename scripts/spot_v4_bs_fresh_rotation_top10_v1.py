@@ -253,15 +253,13 @@ def freshness_score(ema50_dist: float, ret7: float, change24: float) -> float:
 
 
 def room_score(room_pct: float) -> float:
-    if room_pct >= 20.0:
-        return 10.0
-    if room_pct >= 12.0:
-        return 8.0
-    if room_pct >= 8.0:
-        return 6.0
-    if room_pct >= 4.0:
-        return 4.0
-    return 0.0
+    """Observational ranking score for distance to the prior 30D high.
+
+    This metric is not a TP1 gate. Canonical TP1 minimum policy is owned by the
+    target/exit planner; Fresh Rotation may rank by room context but may not
+    reject a symbol merely because this distance is below 4%.
+    """
+    return linear_score(max(0.0, room_pct), 0.0, 20.0, 10.0)
 
 
 def liquidity_score(quote_volume: float) -> float:
@@ -303,7 +301,11 @@ def freshness_state_for(change24: float, ret7: float, ema50_dist: float) -> str:
 
 
 def room_state_for(room_pct: float) -> str:
-    return "GOOD" if room_pct >= 8.0 else "LIMITED"
+    if room_pct >= 8.0:
+        return "WIDE_30D_HIGH_DISTANCE"
+    if room_pct > 0.0:
+        return "NEAR_30D_HIGH"
+    return "AT_OR_ABOVE_PRIOR_30D_HIGH"
 
 
 def ticker_symbol(ticker: dict[str, Any]) -> str:
@@ -386,13 +388,14 @@ def analyze_stage1(
     prior_30d_high = max(series_values(d1.iloc[-31:-1], "high"))
     room = max(0.0, pct_change(price, prior_30d_high))
 
-    # Hard fresh/anti-chase/no-room gates for this specific detector.
-    # The goal is to find coins before D1 expansion becomes obvious.
+    # Hard freshness/anti-chase gates for this detector. Distance to the prior
+    # 30D high is deliberately NOT a hard gate: it is observational ranking
+    # context only and must never be confused with the canonical TP1 >= 4%
+    # target floor. Canonical S/R blocking is INSIDE_ACTIVE_RESISTANCE_ONLY.
     if (
         ret7 > 20.0
         or ema50_dist > 10.0
         or ema50_dist < -35.0
-        or room < 4.0
     ):
         return None
 
@@ -580,9 +583,11 @@ def finalize_candidate(client: Any, item: Stage1) -> Candidate | None:
     if taker_buy_ratio_1h >= 0.52:
         reasons.append("TAKER_BUY_DOMINANT")
     if item.room_to_30d_high_pct >= 8.0:
-        reasons.append("ROOM_GE_8PCT")
+        reasons.append("ROOM_CONTEXT_WIDE_30D_HIGH_DISTANCE")
+    elif item.room_to_30d_high_pct > 0.0:
+        reasons.append("ROOM_CONTEXT_NEAR_30D_HIGH")
     else:
-        reasons.append("ROOM_GE_4PCT")
+        reasons.append("ROOM_CONTEXT_AT_OR_ABOVE_PRIOR_30D_HIGH")
 
     return Candidate(
         symbol=item.symbol,
@@ -742,7 +747,7 @@ def main() -> int:
     top = candidates[: args.limit]
 
     metadata = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "model": "FRESH_ROTATION_TOP10_V1_2",
         "captured_at_utc": datetime.now(timezone.utc).isoformat(),
         "execution_effect": "NONE",
@@ -762,6 +767,25 @@ def main() -> int:
         "candidate_pool_n": len(candidates),
         "reserve_pool_n": max(0, len(candidates) - len(top)),
         "min_quote_volume": args.min_quote_volume,
+        "stage1_pass_rate_pct": (
+            round(len(stage1_rows) / len(stage1_tickers) * 100.0, 4)
+            if stage1_tickers else 0.0
+        ),
+        "stage2_policy": "CAPACITY_SELECTION_FOR_1H_ENRICHMENT_NOT_A_HARD_GATE",
+        "stage2_is_hard_gate": False,
+        "flow_qualified": len(candidates),
+        "flow_pass_rate_pct": (
+            round(len(candidates) / len(stage2_rows) * 100.0, 4)
+            if stage2_rows else 0.0
+        ),
+        "coverage_status": (
+            "NORMAL_COVERAGE" if len(top) >= args.limit else "LOW_COVERAGE"
+        ),
+        "threshold_relaxation_on_low_coverage": False,
+        "room_metric": "DISTANCE_TO_PRIOR_30D_HIGH",
+        "room_distance_policy": "OBSERVATIONAL_RANKING_ONLY",
+        "room_distance_hard_gate": False,
+        "room_tp1_semantic_link": False,
     }
 
     payload = {
