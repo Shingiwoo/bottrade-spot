@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 10A Blocker Taxonomy Research V1
 
-**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Date:** 2026-09-23  
 **Model:** `SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1`
 
@@ -319,3 +319,78 @@ research continuation ≠ Canonical READY
 research continuation ≠ Signal Dev admission
 research continuation ≠ BE execution
 ```
+
+
+## Production closeout — 2026-09-23
+
+Controlled cutover completed successfully:
+
+```text
+FINAL_STATUS                    = PASS_PHASE10A_BLOCKER_TAXONOMY_CUTOVER
+DEPLOY_SHA                      = 01ab5a0d9ebc25314529c5b3b2e4d58c26fcf6fa
+STARTED_AT                      = 20260923T022422Z
+
+APP_RUNTIME_BLOB_PARITY         = 3/3 PASS
+TAXONOMY_STATE                  = PASS
+PRESENTATION_STAGING_PARITY     = 9/9 PASS
+READ_ONLY_PRESENTATION_PREFLIGHT= PASS
+PHASE10A_UI_CONTRACT            = PASS
+HTTP_PHASE10A_ACCEPTANCE        = PASS
+UI_STATUS                       = FRESH
+
+OPPORTUNITIES_AT_CUTOVER        = 68
+READY_AT_CUTOVER                = 4
+BLOCKER_CLASSES                 = INFO:4 / RESEARCH:64
+UNKNOWN_TAXONOMY                = 0
+
+CANONICAL_GATE_BYPASSED         = FALSE
+DECISION_AUTHORITY              = NONE
+BE_TIMERS_ENABLED               = 0
+LIVE_ORDER_CHANGE               = NO
+```
+
+Post-cutover verification:
+
+```text
+Unified BS timer                = active
+Canonical Signal Dev timer      = active
+Fresh Rotation Web              = active
+BE enabled timers               = 0
+
+UI model                        = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI status                       = FRESH
+UI candidates                   = 8
+UI canonical ready count        = 11
+legacy_fallback                 = false
+be_connected                    = false
+
+Top-8 blocker class             = RESEARCH
+Top-8 root gate                 = P5
+Top-8 root origin               = P4
+Top-8 root reason               = GEOMETRY_NOT_ENTRYABLE
+P3 observer error as root       = NO
+```
+
+Current production presentation:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+→ /home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+  01ab5a0d9ebc25314529c5b3b2e4d58c26fcf6fa
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE10A_BLOCKER_TAXONOMY-20260923T022422Z/deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE10A_BLOCKER_TAXONOMY-20260923T022422Z/rollback.sh
+```
+
+Phase 10A is complete.
