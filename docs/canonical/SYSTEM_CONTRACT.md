@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.9.0**
+Version: **2.0.0**
 
 ## Boundary
 
@@ -86,6 +86,27 @@ for breakout, reclaim, pullback, or continuation analysis.
 
 Low discovery coverage is surfaced explicitly. Fresh Rotation must not relax
 thresholds merely to force the visible Top-N to be full.
+
+### Discovery observability and source-union semantics
+
+Fresh Rotation records per-cycle reject evidence without changing any admission
+threshold. Pure BS `active_hours` is explicitly a last-seen recency window,
+not setup age.
+
+Unified Opportunity combines Pure BS and Fresh Rotation using source-preserving
+union semantics:
+
+```text
+BOTH = provenance agreement
+score fusion = none
+overlap bonus = none
+rank telemetry = observational only
+```
+
+A valid empty opportunity set requires both discovery sources to be fresh with
+zero eligible candidates. Source failure/staleness is `FAIL_CLOSED`; it must
+not overwrite the previous latest opportunity state with a fabricated empty
+set, and downstream processing skips that cycle.
 
 ### Signal Dev paper consumer
 

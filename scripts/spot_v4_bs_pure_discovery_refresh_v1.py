@@ -275,6 +275,9 @@ def _selection_snapshot(
         "scheduler_policy_changed": False,
         "observed_at": now.isoformat(),
         "active_hours": float(active_hours),
+        "max_last_seen_age_hours": float(active_hours),
+        "active_hours_semantics": "LAST_SEEN_RECENCY_NOT_SETUP_AGE",
+        "setup_age_timeout": False,
         "max_symbols": limit,
         "eligible_count": len(ranked),
         "selected_count": min(len(ranked), limit),
@@ -320,7 +323,11 @@ def run(
         "be_mutation": False,
         "live_order_change": False,
         "max_age_minutes": float(max_age_minutes),
+        "tracker_refresh_max_age_minutes": float(max_age_minutes),
         "active_hours": float(active_hours),
+        "max_last_seen_age_hours": float(active_hours),
+        "active_hours_semantics": "LAST_SEEN_RECENCY_NOT_SETUP_AGE",
+        "setup_age_timeout": False,
         "max_symbols": int(max_symbols),
     }
     if not parity_ok:

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 EXECUTION_EFFECT = "NONE"
 READY_MUTATION = False
 STRATEGY_MUTATION = False
@@ -105,7 +105,12 @@ def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[
         if not isinstance(row, Mapping):
             continue
         symbol = _symbol(row.get("symbol"))
-        if not symbol or symbol in records or not row.get("opportunity_id"):
+        if not symbol or not row.get("opportunity_id"):
+            continue
+        if symbol in records:
+            records[symbol]["last_pure_bs_rank"] = row.get("pure_bs_rank")
+            records[symbol]["last_fresh_rotation_rank"] = row.get("fresh_rotation_rank")
+            records[symbol]["active_last_cycle"] = True
             continue
         first_seen = _ts(row.get("first_seen_at"))
         created_at = _ts(row.get("opportunity_id_created_at")) or first_seen
@@ -133,6 +138,8 @@ def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[
                 fresh_first.isoformat() if fresh_first else None
             ),
             "last_source_class": row.get("source_class"),
+            "last_pure_bs_rank": row.get("pure_bs_rank"),
+            "last_fresh_rotation_rank": row.get("fresh_rotation_rank"),
             "active_last_cycle": True,
         }
     return records
@@ -271,6 +278,13 @@ def build_registry(
     if fresh_observed is None or (now - fresh_observed).total_seconds() > float(fresh_max_age_minutes) * 60:
         raise ValueError("FRESH_ROTATION_SOURCE_STALE")
 
+    pure_tracker_refresh_max = _f(pure_snapshot.get("tracker_refresh_max_age_minutes"))
+    pure_refresh_tolerance = (
+        max(0.0, float(pure_max_age_minutes) - pure_tracker_refresh_max)
+        if pure_tracker_refresh_max is not None
+        else None
+    )
+
     prior_opps: dict[str, dict[str, Any]] = {}
     if isinstance(prior_state, Mapping):
         for row in prior_state.get("opportunities") or []:
@@ -390,6 +404,34 @@ def build_registry(
             else "FRESH_ROTATION_ONLY"
         )
 
+        previous_pure_rank = None
+        previous_fresh_rank = None
+        if preserve:
+            previous_pure_rank = (
+                (prior or {}).get("pure_bs_rank")
+                if prior is not None
+                else base.get("last_pure_bs_rank")
+            )
+            previous_fresh_rank = (
+                (prior or {}).get("fresh_rotation_rank")
+                if prior is not None
+                else base.get("last_fresh_rotation_rank")
+            )
+
+        current_pure_rank = pure.get("rank") if pure else None
+        current_fresh_rank = fresh.get("rank") if fresh else None
+
+        def _rank_delta(old: Any, new: Any) -> int | None:
+            if old in (None, "") or new in (None, ""):
+                return None
+            try:
+                return int(old) - int(new)
+            except (TypeError, ValueError):
+                return None
+
+        pure_rank_delta = _rank_delta(previous_pure_rank, current_pure_rank)
+        fresh_rank_delta = _rank_delta(previous_fresh_rank, current_fresh_rank)
+
         row = {
             "opportunity_id": opportunity_id,
             "symbol": symbol,
@@ -408,9 +450,12 @@ def build_registry(
             "source_count": len(sources),
             "source_class": source_class,
             "pure_bs_selected": pure is not None,
-            "pure_bs_rank": pure.get("rank") if pure else None,
+            "pure_bs_rank": current_pure_rank,
+            "pure_bs_rank_delta": pure_rank_delta,
             "fresh_rotation_top10": fresh is not None,
-            "fresh_rotation_rank": fresh.get("rank") if fresh else None,
+            "fresh_rotation_rank": current_fresh_rank,
+            "fresh_rotation_rank_delta": fresh_rank_delta,
+            "rank_delta_semantics": "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED",
             "source_provenance": source_rows,
             "identity_event": identity_event,
             "identity_reason": identity_reason,
@@ -436,11 +481,39 @@ def build_registry(
                 fresh_first.isoformat() if fresh_first else None
             ),
             "last_source_class": source_class,
+            "last_pure_bs_rank": current_pure_rank,
+            "last_fresh_rotation_rank": current_fresh_rank,
             "active_last_cycle": True,
         }
 
     opportunities.sort(key=lambda r: (r["first_seen_at"], r["symbol"]))
     lineage_records = sorted(lineage.values(), key=lambda r: r["symbol"])
+    rank_changes: list[dict[str, Any]] = []
+    for row in opportunities:
+        for source, field, rank_field in (
+            ("PURE_BS", "pure_bs_rank_delta", "pure_bs_rank"),
+            ("FRESH_ROTATION", "fresh_rotation_rank_delta", "fresh_rotation_rank"),
+        ):
+            delta = row.get(field)
+            if delta in (None, 0):
+                continue
+            new_rank = row.get(rank_field)
+            rank_changes.append(
+                {
+                    "model": "SPOT_V4_DISCOVERY_RANK_CHANGE_TELEMETRY_V1",
+                    "observed_at": now.isoformat(),
+                    "opportunity_id": row.get("opportunity_id"),
+                    "symbol": row.get("symbol"),
+                    "source": source,
+                    "new_rank": new_rank,
+                    "old_rank": int(new_rank) + int(delta),
+                    "rank_delta": int(delta),
+                    "rank_delta_semantics": "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                }
+            )
+
     counts = {
         "pure_bs_selected": len(pure_rows),
         "fresh_rotation_top10": len(fresh_rows),
@@ -457,6 +530,7 @@ def build_registry(
             r["identity_event"] == "OPPORTUNITY_CREATED"
             for r in opportunities
         ),
+        "rank_changed_count": len(rank_changes),
     }
     return {
         "model": MODEL,
@@ -468,7 +542,30 @@ def build_registry(
             "fresh_rotation_captured_at": fresh_observed.isoformat(),
             "pure_max_age_minutes": float(pure_max_age_minutes),
             "fresh_max_age_minutes": float(fresh_max_age_minutes),
+            "pure_tracker_refresh_max_age_minutes": pure_tracker_refresh_max,
+            "pure_refresh_to_registry_tolerance_minutes": pure_refresh_tolerance,
+            "pure_age_semantics": "REGISTRY_ACCEPTANCE_ENVELOPE_AFTER_REFRESH",
         },
+        "source_combination_policy": {
+            "model": "SPOT_V4_SOURCE_PRESERVING_UNION_V1",
+            "mode": "SOURCE_PRESERVING_UNION_NO_SCORE_FUSION",
+            "both_means": "INDEPENDENT_SOURCE_PROVENANCE_AGREEMENT",
+            "unified_priority_score_authority": "NONE",
+            "overlap_bonus": False,
+            "rank_fields_are_observational": True,
+        },
+        "empty_union_policy": {
+            "valid_empty_union": len(opportunities) == 0,
+            "valid_empty_reason": (
+                "BOTH_SOURCES_FRESH_ZERO_ELIGIBLE"
+                if len(opportunities) == 0
+                else None
+            ),
+            "upstream_fail_closed_writes_empty_state": False,
+            "upstream_fail_closed_preserves_previous_latest": True,
+            "downstream_on_upstream_fail_closed": "SKIP",
+        },
+        "rank_change_telemetry": rank_changes,
         "identity_policy": {
             "model": "SPOT_V4_OPPORTUNITY_EPISODE_IDENTITY_V1",
             "reentry_reset_hours": float(reentry_reset_hours),

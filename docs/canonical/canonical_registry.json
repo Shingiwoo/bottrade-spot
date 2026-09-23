@@ -33,7 +33,7 @@
       "dependencies": []
     },
     "discovery": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "contract_owner": "v4_native_discovery",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/DISCOVERY.md",
@@ -42,7 +42,7 @@
       ]
     },
     "opportunity": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "contract_owner": "v4_tracker_admission_generation_rearm",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/OPPORTUNITY.md",

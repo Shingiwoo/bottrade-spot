@@ -2,7 +2,7 @@
 
 OWNER: `V4 tracker/admission/generation/rearm`
 
-VERSION: **1.1.0**
+VERSION: **1.2.0**
 
 INPUT: eligible discovery observations.
 
@@ -119,3 +119,41 @@ live_order_change  = false
 
 A signal generation may terminal while the opportunity remains eligible for
 later requalification under a fresh immutable generation identity.
+
+
+## Source combination and ranking observability
+
+`source_class=BOTH` means that two independent discovery sources currently
+reference the same opportunity. It does **not** create an implicit score fusion.
+
+```text
+mode = SOURCE_PRESERVING_UNION_NO_SCORE_FUSION
+unified_priority_score_authority = NONE
+overlap_bonus = false
+```
+
+Pure BS and Fresh Rotation native ranks remain source-specific observational
+fields. Rank deltas may be logged for diagnostics:
+
+```text
+rank_delta = old_rank - new_rank
+positive   = source rank strengthened
+negative   = source rank degraded
+```
+
+Rank-change telemetry has `decision_authority=NONE` and cannot promote,
+reject, reprioritize, or create Canonical READY.
+
+## Empty-cycle semantics
+
+A valid empty union and upstream source failure are different states.
+
+```text
+both sources fresh + zero eligible
+-> valid empty union
+
+source stale / source refresh failure
+-> FAIL_CLOSED
+-> do not overwrite latest opportunity state with fabricated empty union
+-> downstream skips that cycle
+```
