@@ -205,3 +205,61 @@ the hosted-runner failure is therefore recorded as infrastructure-only, not as
 a code/test failure.
 
 Phase 9D is complete.
+
+
+## UI density polish — V1
+
+**Scope:** presentation-only refinement after Phase 9D production cutover.
+
+The desktop monitor was too large at browser zoom 100%. User comparison showed
+that approximately 90% browser zoom produced the desired information density,
+while Candidate Detail still had an uneven final row.
+
+Root cause for Candidate Detail was a CSS namespace collision: a later generic
+`.detail-grid` rule intended for the Signal Performance trade-detail panel
+overrode the candidate-detail grid and used `auto-fit`. With 21 candidate
+detail cards this produced an unstable wide layout such as 10 + 10 + 1 cards.
+
+The polish changes:
+
+```text
+body base font                 12px → 10.75px
+desktop shell                  98vw / 1540px → 99vw / 1680px
+table font                     10.5px → 9.25px
+table cell padding             7x6px → 5x5px
+headline / metrics / buttons   reduced proportionally
+Candidate Detail               fixed 7 columns × 3 rows on wide desktop
+Candidate Detail label/value   reduced and tightened
+reason chips                   compacted
+Performance detail selector    scoped to .trade-detail-panel
+static cache key               9d1 → 9d2
+```
+
+No global CSS `zoom` or browser transform is used. The intent is to obtain the
+same practical density as browser zoom ~90% while preserving normal layout,
+hit targets, and responsive behavior.
+
+Safety boundary:
+
+```text
+adapter change                  = NO
+API contract change             = NO
+BS decision change              = NO
+Canonical READY change          = NO
+Signal Dev lifecycle change     = NO
+BE mutation                     = NO
+live-order change               = NO
+```
+
+Pre-deploy validation:
+
+```text
+Phase 9D adapter/API tests       = 22/22 PASS
+JavaScript syntax                = PASS
+Python compile                   = PASS
+density static contract          = PASS
+runtime mutation during tests    = NO
+```
+
+Production deployment requires the normal exact-SHA Phase 9D presentation
+cutover and post-deploy HTTP/source parity verification.
