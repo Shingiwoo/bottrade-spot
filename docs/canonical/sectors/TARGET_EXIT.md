@@ -2,6 +2,8 @@
 
 PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
+VERSION: **1.1.0**
+
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
 OUTPUT: dynamic target ladder and exit-profile identifier/management semantics.
@@ -101,3 +103,62 @@ stop widening = forbidden
 
 Unpromoted structural-target extensions, room/resistance hypotheses and runner
 policies remain research annotations and cannot alter the canonical plan.
+
+
+## Default lane target ladder V1 — 2026-09-23
+
+For a newly qualified generation, target depth no longer depends on canonical
+Strategy/Profile promotion.
+
+Capacity is:
+
+```text
+lane = null / unknown -> effective FAST -> TP1..TP3
+lane = FAST           -> TP1..TP3
+lane = MEDIUM         -> TP1..TP5
+lane = SWING          -> TP1..TP10
+```
+
+Canonical `lane`, `strategy`, and `profile` fields remain unchanged.
+The null-lane fallback controls target capacity only; it does not promote or
+rewrite the Lane sector.
+
+TP1 remains unchanged:
+
+```text
+TP1 >= max(4%, 2R)
+```
+
+Default later targets generalize the historical Spot TP2/TP3 rule:
+
+```text
+TPn = max(previous_target * 1.04, entry + (n + 1)R)
+for n >= 2
+```
+
+Every generated floor is normalized upward to
+`PRICE_FILTER.tickSize`, so normalization cannot lower the target beneath the
+risk/spacing floor.
+
+This default ladder is independent of room-to-resistance, ranking, Strategy and
+Profile. Exact promoted structural target evidence may supersede a default
+milestone in a future reviewed contract; unpromoted structural research still
+has no canonical decision authority.
+
+Exit management is unchanged:
+
+```text
+exit policy = FULL_TP1_V1
+allocation  = 100% at TP1
+runner      = false
+trailing    = false
+stop widening = forbidden
+```
+
+Therefore TP2+ are immutable plan milestones/monitoring targets in this release,
+not partial-exit or runner instructions.
+
+Already-emitted Canonical READY plans remain immutable. The Phase-8 READY
+registry freezes the original plan/hash for an existing
+`opportunity_id + generation_id`; this policy applies forward to newly
+compiled plans/generations and cannot rewrite a published signal.
