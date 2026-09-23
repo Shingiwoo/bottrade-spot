@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
@@ -265,6 +265,7 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
     before_plan_hash = str(signal.get("plan_hash") or "")
     before_targets_hash = str(signal.get("targets_sha256") or "")
     updated = apply_1m_bar(signal, bar)
+    updated["schema_version"] = SCHEMA_VERSION
     if str(updated.get("plan_hash") or "") != before_plan_hash:
         raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
     if str(updated.get("targets_sha256") or "") != before_targets_hash:
