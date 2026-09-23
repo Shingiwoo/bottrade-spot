@@ -39,7 +39,7 @@ def test_small_w2_family_reclassification_is_not_terminal():
     assert not MOD._regression_invalid(MOD._rank(P.W2_30M_FIB_ZONE_PROVISIONAL), P.W2_30M_PULLBACK)
 
 
-def test_entry_candidate_never_maps_to_siap_entry_route(monkeypatch, tmp_path):
+def test_entry_candidate_legacy_route_is_retired_fail_closed(monkeypatch, tmp_path):
     calls = []
 
     def fake_route_for_family(family):
@@ -48,11 +48,18 @@ def test_entry_candidate_never_maps_to_siap_entry_route(monkeypatch, tmp_path):
 
     monkeypatch.setattr(MOD.hm, "route_for_family", fake_route_for_family)
     token, chat, thread, route = MOD._route_for_phase(tmp_path, MOD.PHASE_ENTRY_CANDIDATE)
-    assert (token, chat, thread) == ("token", "chat", 282)
-    assert route == "EXISTING_PEMANTAUAN_AWAL"
-    assert calls == ["HM_EARLY_WATCH"]
+    assert (token, chat, thread) == ("", "", None)
+    assert route == "RETIRED_PEMANTAUAN_AWAL"
+    assert calls == []
+
+
+def test_detection_legacy_route_is_retired_fail_closed(tmp_path):
+    token, chat, thread, route = MOD._route_for_phase(tmp_path, MOD.PHASE_DETECTION)
+    assert (token, chat, thread) == ("", "", None)
+    assert route == "RETIRED_DETEKSI_AWAL"
 
 
 def test_lifecycle_version_is_explicit():
-    assert MOD.SCHEMA_VERSION == "2.0.0"
+    assert MOD.SCHEMA_VERSION == "2.1.0"
     assert MOD.LIFECYCLE_VERSION == "MTF_LIFECYCLE_V2"
+    assert MOD.LEGACY_TELEGRAM_TOPICS_RETIRED is True
