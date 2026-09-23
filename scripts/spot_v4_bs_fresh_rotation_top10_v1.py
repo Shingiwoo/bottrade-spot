@@ -149,6 +149,14 @@ def finite(value: Any, default: float = 0.0) -> float:
     return number if math.isfinite(number) else default
 
 
+def nullable_float(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
@@ -342,11 +350,7 @@ def _reject_evidence(
         "stage": stage,
         "symbol": symbol,
         "reason_codes": list(reason_codes),
-        "price": (
-            float(price)
-            if price not in (None, "") and math.isfinite(float(price))
-            else None
-        ),
+        "price": nullable_float(price),
         "metrics": {
             key: value
             for key, value in metrics.items()
