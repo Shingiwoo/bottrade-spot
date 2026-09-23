@@ -6,7 +6,7 @@
 - Stateful capture records exact Phase 10B cycle count only for conversions first observed after Phase 10C activation; pre-existing conversions never receive fabricated cycle numbers.
 - Emits descriptive evidence only; `promotion_decision=NOT_PERFORMED` and `automatic_promotion=false`.
 - No new timer, market fetch, symbol-only join, READY mutation, Paper mutation, Telegram mutation, BE mutation, or live-order change.
-- Deployment pending exact-SHA runtime activation and natural Unified BS cycle acceptance.
+- Production activation **PASS** at exact SHA `8963aaaa22585eaa76b3426fb32de1955c5daa8a`; natural Unified BS cycle created Phase 10C evidence with 72 historical records, 68 research-eligible opportunities, 2 inactive exact opportunities, zero READY conversions so far, and all non-authoritative safety boundaries preserved.
 
 ## 2026-09-23 — Phase 10B research continuation lane
 
