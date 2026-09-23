@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.1.0**
+Version: **2.2.0**
 
 ## Identity
 
@@ -486,3 +486,29 @@ last_public_signal_id
 
 Telegram rendering prefers the short public values when present. Report math
 and cohort membership do not change.
+
+
+## Unified BS market-context completeness — 2026-09-23
+
+`context_complete` represents completeness of the evidence required by the
+active market-context contract, not completeness of every telemetry field.
+
+While USDT.D declares:
+
+```text
+usdt_d_riskoff_policy = NOT_APPLIED_TELEMETRY_ONLY_V1
+```
+
+the required completeness tuple is:
+
+```text
+btc_context_complete
+AND coin.closed_bar_cutoff_at present
+AND relative_strength_complete
+```
+
+USDT.D remains visible under its own availability/completeness fields and does
+not participate in the gate. If USDT.D is later promoted to an applied
+canonical gate, that must be an explicit contract change.
+
+Missing required BTC/coin/relative-strength evidence continues to fail closed.

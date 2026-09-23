@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.0.0**
+Version: **2.1.0**
 
 ## Boundary
 
@@ -86,6 +86,25 @@ for breakout, reclaim, pullback, or continuation analysis.
 
 Low discovery coverage is surfaced explicitly. Fresh Rotation must not relax
 thresholds merely to force the visible Top-N to be full.
+
+### Market-context required-vs-telemetry completeness
+
+Unified BS market context must distinguish required decision evidence from
+optional telemetry.
+
+```text
+required:
+  BTC
+  coin closed-bar context
+  relative strength
+
+telemetry-only while policy=NOT_APPLIED_TELEMETRY_ONLY_V1:
+  USDT.D
+```
+
+A stale/unavailable telemetry-only USDT.D sample does not set
+`context_complete=false`. BTC/coin/relative-strength incompleteness still
+fails closed.
 
 ### Discovery observability and source-union semantics
 

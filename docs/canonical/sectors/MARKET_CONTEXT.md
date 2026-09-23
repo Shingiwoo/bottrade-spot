@@ -2,6 +2,8 @@
 
 OWNER: `V4 market-context authority`
 
+VERSION: **1.2.0**
+
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
 OUTPUT: market regime/context fields only.
@@ -25,3 +27,46 @@ The normalized envelope is `SPOT_V4_CAUSAL_MARKET_CONTEXT_V1` and carries `sourc
 For prospective Continuation signals, context is captured from Binance Spot closed candles and the causal USDT.D history as-of `decision_at`, before the decision snapshot freeze. The analysis/export layer may not perform a later macro-tree lookup to fill a missing snapshot context.
 
 This addition has observation authority only and does not become an admission, READY, target, Telegram or execution gate.
+
+
+## Required-context completeness — v1.2
+
+USDT.D is retained as market telemetry, but when its own policy is:
+
+```text
+NOT_APPLIED_TELEMETRY_ONLY_V1
+```
+
+it cannot make an otherwise complete causal market context incomplete.
+
+Required context for the current Unified BS decision path is:
+
+```text
+BTC causal context
++ coin closed-bar context
++ coin-vs-BTC relative strength
++ causal boundary verification
+```
+
+USDT.D remains attached as telemetry:
+
+```text
+usdt_d_available
+usdt_d_context_complete
+usdt_d_sample_at
+usdt_d_unavailable_reason
+usdt_d_riskoff
+```
+
+but while policy is telemetry-only:
+
+```text
+usdt_d_gate_applied = false
+```
+
+If a future reviewed contract promotes USDT.D to a canonical gate, the policy
+must change explicitly and an incomplete required USDT.D context must again fail
+closed.
+
+This change is a semantic bug fix. It does not relax entry, risk, anti-chase,
+qualification, target, or READY thresholds.

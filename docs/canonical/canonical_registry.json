@@ -51,7 +51,7 @@
       ]
     },
     "market_context": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "contract_owner": "v4_market_context_authority",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/MARKET_CONTEXT.md",
