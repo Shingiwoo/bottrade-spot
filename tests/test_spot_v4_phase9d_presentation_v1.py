@@ -162,6 +162,26 @@ def test_empty_post_activation_cohort_is_valid(sources):
     assert data["canonical_ready_count"] == 1 and not data["active_signals"]
 
 
+
+
+def test_already_signaled_opportunity_is_hidden_even_if_current_p8_waits(sources):
+    root, discovery, _ = sources
+    mutate(
+        root/"spot_v4_canonical_bs_plan_ready_v1/latest.json",
+        contexts=[{
+            "symbol": "TESTUSDT",
+            "opportunity_id": "UO-test",
+            "plan_status": "WAIT_TARGET_EXIT_PLAN",
+            "reason_codes": ["PHASE7_NOT_COMPLETE"],
+        }],
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert data["rotation_candidates"] == []
+    assert data["ui"]["rotation_ready_excluded_count"] == 1
+    assert len(data["signal_history"]) == 1
+    assert data["signal_history"][0]["opportunity_id"] == "UO-test"
+
+
 def test_ready_exclusion_is_exact_opportunity_not_symbol_blacklist(sources):
     root, discovery, _ = sources
 
