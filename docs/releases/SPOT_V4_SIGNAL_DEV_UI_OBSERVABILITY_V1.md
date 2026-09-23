@@ -1,6 +1,6 @@
 # Spot V4 — Signal Dev UI Observability V1
 
-**Status:** IMPLEMENTATION CANDIDATE  
+**Status:** PASS_PRODUCTION_ACTIVATION  
 **Date:** 2026-09-23
 
 ## Scope
@@ -99,4 +99,78 @@ EXIT_POLICY_CHANGE              = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 UI_MARKET_FETCH                 = NO
+```
+
+
+## Production activation — PASS
+
+Implementation PR #258 was squash-merged and deployed at exact SHA:
+
+```text
+DEPLOY_SHA                       = 5050e1820506b9cea42e9016a949c73db219427e
+CURRENT_PRESENTATION             = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/5050e1820506b9cea42e9016a949c73db219427e
+PREVIOUS_PRESENTATION            = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/c2d2af434ec93c8e8fcf809c988e1329282077fc
+UI_STATUS                        = FRESH
+```
+
+Root cutover acceptance:
+
+```text
+HTTP_LIVE_MONITOR_ACCEPTANCE     = PASS
+HTTP_PERFORMANCE_ACCEPTANCE      = PASS
+API_ACCEPTANCE                   = PASS
+ACTIVE_DURATION_COLUMN           = PASS
+TP1_TO_TP10_FILTERS              = PASS
+STRUCTURED_DETAIL                = PASS
+NOW_CURRENT_MOVE                 = PASS
+MFE_MAE_PERCENT_PRESENTATION     = PASS
+PRESENTATION_SERVICE_RESTART     = YES
+UNIFIED_BS_RESTART               = NO
+SIGNAL_DEV_RESTART               = NO
+BE_MUTATION                      = NO
+LIVE_ORDER_CHANGE                = NO
+```
+
+Post-cutover API evidence:
+
+```text
+SIGNAL_HISTORY                   = 42
+ACTIVE_SIGNALS                   = 24
+ACTIVE_FILLED                    = 23
+ACTIVE_WITH_NOW                  = 23
+MULTI_TARGET_HISTORY             = 23
+WITH_INVALID_AT                  = 18
+```
+
+Example active runtime values:
+
+```text
+NOMUSDT   NOW +0.564%
+TUTUSDT   NOW +1.197%
+SKYUSDT   NOW +0.834%
+PROMUSDT  NOW -0.385%
+DOLOUSDT  NOW +0.165%
+FETUSDT   NOW +0.486%
+```
+
+The UI now derives active duration from persisted `fill_at` and current server
+time. Invalid rows derive terminal duration from `fill_at -> invalid_at`.
+Target-hit duration is available from `first_hit_at[TPn]` whenever a target
+has been hit.
+
+At this activation snapshot no current history row had a populated target hit
+timestamp, so target-duration presentation is deployed and waiting for natural
+TP hits rather than fabricating examples.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_SIGNAL_DEV_UI_OBSERVABILITY-5050e182/ui-cutover.receipt.txt
+```
+
+Final status:
+
+```text
+FINAL_STATUS = PASS_SIGNAL_DEV_UI_OBSERVABILITY_CUTOVER
 ```
