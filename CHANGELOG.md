@@ -1,3 +1,15 @@
+## 2026-09-23 — Phase 9E semantic explainability
+
+- Added Indonesian `Arti Istilah` glossary for Unified BS / Signal Dev monitor terminology.
+- Added exact-`opportunity_id` causal blocker explainability across P3–P8.
+- Candidate Detail now shows root blocker, phase-coded blocker chain, and raw provenance codes.
+- Added `*R` research-only marker for non-READY candidates. It never bypasses Canonical READY.
+- Added explicit `canonical_gate_bypassed=false` invariant to the presentation projection.
+- Missing/stale optional phase evidence is surfaced as unavailable explainability rather than replaced by stale data.
+- Validation: presentation tests 24/24 PASS, Python compile PASS, JavaScript syntax PASS, semantic static contract PASS.
+- Presentation-only: no BS decision, Canonical READY, Signal Dev lifecycle, BE, or live-order mutation.
+- Production cutover pending exact-SHA deployment.
+
 ## 2026-09-23 — Phase 9E.0 Telegram legacy cleanup
 
 - Retired `Deteksi Awal` and `Pemantauan Awal` public-delivery routes fail-closed in source.
