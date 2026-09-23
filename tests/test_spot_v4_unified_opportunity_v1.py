@@ -282,3 +282,41 @@ def test_identity_grace_is_not_a_trading_timeout():
     assert state["identity_policy"]["reentry_reset_hours"] == 24.0
     assert state["identity_policy"]["reentry_timeout_is_trading_timeout"] is False
     assert state["identity_policy"]["retroactive_history_reconstruction"] is False
+
+
+
+def test_pure_native_episode_change_mints_new_id_without_union_gap():
+    first_seen = NOW - timedelta(hours=4)
+    first = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "SEIUSDT",
+                "selected": True,
+                "rank": 4,
+                "first_discovered_at": first_seen.isoformat(),
+            }
+        ),
+        fresh_snapshot=fresh_snapshot(),
+        evaluated_at=NOW,
+    )
+    next_at = NOW + timedelta(minutes=5)
+    second_seen = next_at - timedelta(minutes=2)
+    second = build_registry(
+        pure_snapshot=pure_snapshot(
+            {
+                "symbol": "SEIUSDT",
+                "selected": True,
+                "rank": 2,
+                "first_discovered_at": second_seen.isoformat(),
+            },
+            observed_at=next_at - timedelta(minutes=1),
+        ),
+        fresh_snapshot=fresh_snapshot(captured_at=next_at - timedelta(minutes=1)),
+        prior_state=first,
+        evaluated_at=next_at,
+    )
+    a = first["opportunities"][0]
+    b = second["opportunities"][0]
+    assert b["opportunity_id"] != a["opportunity_id"]
+    assert b["episode_index"] == 2
+    assert b["identity_reason"] == "PURE_NATIVE_EPISODE_CHANGED"
