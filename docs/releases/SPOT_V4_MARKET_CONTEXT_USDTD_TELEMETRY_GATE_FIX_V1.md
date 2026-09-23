@@ -104,3 +104,83 @@ LIVE_ORDER_CHANGE                = NO
 
 Official Binance Spot documentation was checked before implementation. This
 change does not alter exchange order placement or symbol-filter handling.
+
+
+## Production activation — PASS
+
+Implementation PR #254 was squash-merged and deployed at exact SHA:
+
+```text
+DEPLOY_SHA                       = c566b668540cbdc075286d7b4f2b701cdd7ce307
+MARKET_CONTEXT_MODULE_BLOB       = 32e8393c3404f4e7bffb6e30f0786e9800a182bc
+RUNTIME_BLOB_PARITY              = PASS
+NATURAL_UNIFIED_BS_CYCLE         = PASS
+UNIFIED_BS_EXIT                  = 0
+```
+
+Natural production cycle result:
+
+```text
+MARKET_CONTEXT_SCHEMA            = 1.1.0
+MARKET_CONTEXT_COMPLETE          = 70 / 70
+USDTD_GATE_APPLIED               = 0
+
+PHASE3_GEOMETRY_COMPLETE         = 63 / 70
+PHASE4_GENERATION_ACTIVE         = 35
+PHASE5_ENTRYABLE                 = 9
+PHASE6_QUALIFIED                 = 7
+PHASE6_OWNER_CONFLICT            = 2
+PHASE7_TARGET_EXIT_COMPLETE      = 7
+
+PRE_FIX_CURRENT_CANONICAL_READY  = 3
+POST_FIX_CURRENT_CANONICAL_READY = 10
+NEW_CANONICAL_READY              = 7
+```
+
+The seven new post-fix READY plans were:
+
+```text
+ARKMUSDT  BSP-c37328d5ffb6787d48d6ff99
+FORMUSDT  BSP-fc07576b3c8fe514178e142a
+HOLOUSDT  BSP-74aa537ba437f41dff5c5455
+PENGUUSDT BSP-6b9f96252bb2330a12c1f121
+SENTUSDT  BSP-e0d234c68719afb2447c41e9
+ZAMAUSDT  BSP-82c17e03faf8bea52c9c7372
+ZROUSDT   BSP-ae52978ef83b3cacd405286d
+```
+
+All seven have the same new decision timestamp:
+
+```text
+2026-09-23T09:45:51.234911Z
+```
+
+## Signal Dev / Telegram acceptance
+
+The existing Signal Dev PAPER consumer admitted all seven new READY plans.
+
+```text
+SIGNAL_DEV_STATUS                = PASS
+ACTIVE_SIGNAL_COUNT              = 7
+LIFECYCLE_ERROR_COUNT            = 0
+TELEGRAM_MODE                    = live
+TELEGRAM_ROUTE_POLICY            = EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK
+TELEGRAM_NEW_MESSAGES            = 7
+TELEGRAM_MESSAGE_IDS             = 18713..18719
+PUBLIC_SIGNAL_IDS                = BS#900000120..BS#900000126
+```
+
+The plans are PAPER-only. BE remains disabled and no live order behavior changed.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_MARKET_CONTEXT_USDTD_GATE-c566b668/deploy.receipt.txt
+```
+
+Final release status:
+
+```text
+FINAL_STATUS = PASS_NEW_CANONICAL_READY_RESTORED
+```
