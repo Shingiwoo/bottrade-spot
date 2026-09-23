@@ -328,10 +328,19 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     signals.sort(key=lambda row: row["decision_at"], reverse=True)
     active = [s for s in signals if not s["terminal"]]
     require(len(active) == status.get("active_signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
+    signal_opportunity_ids = {
+        s.get("opportunity_id")
+        for s in signals
+        if s.get("opportunity_id")
+    }
 
-    # Discovery enrichment is not a READY join. BS context joins by opportunity ID.
+    # Rotation Candidates is a pre-signal presentation surface. Exclude an
+    # exact opportunity once it has reached Canonical READY or has already
+    # produced a Signal Dev record. This is opportunity-scoped, never a
+    # permanent symbol blacklist: a genuinely new opportunity may appear later.
     contexts = {r["opportunity_id"]: r for r in canonical["contexts"]}
     candidates = []
+    ready_rotation_excluded = 0
     by_symbol = {r["symbol"]: r for r in discovery["candidates"]}
     opps = sorted((o for o in opportunity["opportunities"] if o.get("fresh_rotation_top10")),
                   key=lambda o: o["fresh_rotation_rank"])
@@ -343,6 +352,12 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             row.update(deepcopy(by_symbol.get(opp["symbol"], {})))
         context = contexts.get(opp["opportunity_id"], {})
         synced = stamp(canonical["evaluated_at"]) >= stamp(opportunity["evaluated_at"])
+        already_ready = synced and str(context.get("plan_status") or "") == "CANONICAL_READY"
+        already_signaled = opp["opportunity_id"] in signal_opportunity_ids
+        if already_ready or already_signaled:
+            ready_rotation_excluded += 1
+            continue
+
         row.update(symbol=opp["symbol"], rotation_rank=opp["fresh_rotation_rank"],
                    opportunity_id=opp["opportunity_id"])
         explainability = blocker_explainability(
@@ -379,6 +394,8 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "baseline_signal_count": activation.get("baseline_signal_count"),
         "ui": {
             "model": "SPOT_V4_CANONICAL_PRESENTATION_V1",
+            "rotation_ready_excluded_count": ready_rotation_excluded,
+            "rotation_candidate_count": len(candidates),
             "status": "DEGRADED" if degraded else "FRESH",
             "served_at_utc": now.isoformat(),
             "source_evaluated_at": status["evaluated_at"],
