@@ -244,7 +244,8 @@ def project_signal(signal, ready, activation, public_ids):
     row = {k: deepcopy(signal.get(k)) for k in (
         "signal_id", "symbol", "decision_at", "observed_at", "entry_reference",
         "fill_price", "fill_at", "invalid_below", "invalid_at", "window_completed_at",
-        "highest_tp_hit", "mfe_pct", "mae_pct", "targets", "first_hit_at",
+        "highest_tp_hit", "mfe_pct", "mae_pct", "current_price", "current_move_pct",
+        "targets", "first_hit_at",
         "plan_hash", "opportunity_id", "generation_id", "exit_profile",
         "strategy_id", "lane", "profile_id",
     )}
