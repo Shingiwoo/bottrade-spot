@@ -619,6 +619,53 @@ def _run_final_target_exit_plan_sidecar(
     }
 
 
+def _run_research_continuation_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Track taxonomy research rows across Unified BS cycles."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_research_continuation_lane_v1.py"
+    taxonomy = app_root / "research" / "spot_v4_blocker_taxonomy_research_v1" / "latest.json"
+    state_root = app_root / "research" / "spot_v4_research_continuation_lane_v1"
+    if not script.is_file() or not taxonomy.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--taxonomy-state",
+                str(taxonomy),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_blocker_taxonomy_sidecar(
     app_root: Path,
     *,
@@ -778,6 +825,11 @@ def main() -> int:
         upstream_status=str(canonical_plan_sidecar.get("status") or ""),
     )
     print("BLOCKER_TAXONOMY_RESEARCH_SIDECAR=" + json.dumps(blocker_taxonomy_sidecar, ensure_ascii=False, sort_keys=True))
+    research_continuation_sidecar = _run_research_continuation_sidecar(
+        args.app_root,
+        upstream_status=str(blocker_taxonomy_sidecar.get("status") or ""),
+    )
+    print("RESEARCH_CONTINUATION_LANE_SIDECAR=" + json.dumps(research_continuation_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 

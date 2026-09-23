@@ -1,3 +1,45 @@
+## Phase 10B Research Continuation Lane V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE10B_RESEARCH_CONTINUATION_LANE_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+MODEL                           = SPOT_V4_RESEARCH_CONTINUATION_LANE_V1
+CHANGE_TYPE                     = RESEARCH_OBSERVER
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+IDENTITY                        = EXACT_OPPORTUNITY_ID
+NEW_TIMER                       = NO
+LEGACY_TRACKER_REACTIVATED      = NO
+MARKET_FETCH                    = NO
+FIXED_TIMEOUT                   = NO
+SYMBOL_ONLY_JOIN                = NO
+
+UNIT_TESTS                      = 8/8 PASS
+SIDECAR_TESTS                   = 3/3 PASS
+PYTHON_COMPILE                  = PASS
+FROZEN_TAXONOMY_DRY_RUN         = PASS
+
+FROZEN_CURRENT_OPPORTUNITIES    = 70
+FROZEN_INITIAL_READY            = 4
+FROZEN_RESEARCH_ACTIVE          = 66
+FROZEN_CONVERTED_READY          = 0
+FROZEN_OBSERVED_READY           = 4
+
+CANONICAL_GATE_BYPASSED         = FALSE
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE10B_RESEARCH_CONTINUATION_LANE_V1.md`.
+
 ## Phase 10A Blocker Taxonomy Research V1
 
 ```text

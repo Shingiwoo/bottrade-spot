@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.5.0**
+Version: **1.6.0**
 
 ## Boundary
 
@@ -156,3 +156,53 @@ Unknown taxonomy codes fail closed as `HARD / FIX_REQUIRED`.
 Phase 10A runs after Canonical READY as a fail-open research sidecar. Failure of
 the observer may reduce explainability but may not mutate, revoke, create, or
 promote Canonical READY, Signal Dev, BE, or live orders.
+
+
+## Phase 10B research continuation lane
+
+Phase 10B persists non-authoritative research continuity across Unified BS
+cycles using exact `opportunity_id`.
+
+It may observe:
+
+```text
+RESEARCH_ACTIVE
+HARD_BLOCKED
+CANONICAL_READY
+OBSERVATION_INACTIVE
+```
+
+and meaningful transitions:
+
+```text
+OPENED
+BLOCKER_CHANGED
+CONVERTED_CANONICAL_READY
+BECAME_HARD_BLOCKED
+LEFT_CURRENT_SET
+REAPPEARED
+```
+
+The lane has no global timeout and no market fetch. An opportunity that leaves
+the current taxonomy set may later reappear with the same exact identity.
+
+Baseline rows already READY when the lane activates are not counted as
+research-to-READY conversions.
+
+The Phase 10B lane is a fail-open observer after Phase 10A:
+
+```text
+decision_authority       = NONE
+execution_effect         = NONE
+canonical_gate_bypassed  = false
+market_fetch             = false
+fixed_timeout            = false
+symbol_only_join         = false
+ready_mutation           = false
+paper_mutation           = false
+telegram_mutation        = false
+be_mutation              = false
+live_order_change        = false
+```
+
+No additional timer or competing scheduler is permitted for Phase 10B.
