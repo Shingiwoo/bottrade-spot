@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.4.0**
+Version: **2.5.0**
 
 ## Identity
 
@@ -604,3 +604,58 @@ target duration  = fill_at -> first_hit_at[TPn]
 ```
 
 The presentation layer must not fetch market data independently.
+
+
+## Unified USDT.D context V1 — Data Contracts 2.5
+
+Unified Market Context schema advances:
+
+```text
+1.1.0 -> 1.2.0
+```
+
+USDT.D context may include:
+
+```text
+usdt_d_provider
+usdt_d_source_mode
+usdt_d_credential_mode
+usdt_d_refresh_owner
+usdt_d_freshness
+usdt_d_frames.5m
+usdt_d_frames.15m
+usdt_d_frames.1h
+usdt_d_frames.4h
+usdt_d_frames.1d
+usdt_d_ready_timeframes
+usdt_d_maturity
+usdt_d_transition_state
+```
+
+Each frame carries at least:
+
+```text
+ready
+trend
+change_pct
+delta_pct_points
+delta_ema_pct_points
+actual_lookback_min
+continuity_ok
+```
+
+Maturity cannot bridge a discontinuous history gap. Existing history is not
+backfilled or rewritten.
+
+Forward shadow evidence:
+
+```text
+SPOT_V4_USDTD_SHADOW_QUALITY_EVIDENCE_V1
+schema_version = 1.0.0
+decision_authority = NONE
+automatic_promotion = false
+minimum_terminal_sample = 30
+```
+
+Historical replay uses immutable Signal Dev BTC/relative-strength decision
+context plus only USDT.D samples at-or-before the same decision timestamp.

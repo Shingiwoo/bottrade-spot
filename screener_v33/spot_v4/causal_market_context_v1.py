@@ -20,7 +20,9 @@ MODEL = "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1"
 SCHEMA_VERSION = "1.0.0"
 EXECUTION_EFFECT = "NONE"
 USDTD_MAX_SAMPLE_AGE_MIN = 15.0
-USDTD_DELTA_LOOKBACKS_MIN = (15, 60, 240)
+USDTD_DELTA_LOOKBACKS_MIN = (5, 15, 60, 240, 1440)
+USDTD_FRAME_THRESHOLDS_REL_PCT = {"5m": 0.015, "15m": 0.015, "1h": 0.015, "4h": 0.025, "1d": 0.04}
+USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN = 10.0
 SUPPORTED_SOURCE_IDENTITIES = frozenset({"detection_id", "generation_id"})
 
 
@@ -248,6 +250,112 @@ def load_usdt_history(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _usdt_frame_key(minutes: int) -> str:
+    return {
+        5: "5m",
+        15: "15m",
+        60: "1h",
+        240: "4h",
+        1440: "1d",
+    }[int(minutes)]
+
+
+def _usdt_frame(
+    *,
+    latest: Mapping[str, Any],
+    old: Mapping[str, Any] | None,
+    minutes: int,
+) -> dict[str, Any]:
+    key = _usdt_frame_key(minutes)
+    current = _float(latest.get("usdt_d_pct"))
+    current_ema = _float(latest.get("usdt_d_pct_ema"))
+    if old is None:
+        return {
+            "ready": False,
+            "trend": "UNKNOWN",
+            "change_pct": None,
+            "delta_pct_points": None,
+            "delta_ema_pct_points": None,
+            "actual_lookback_min": None,
+        }
+
+    actual_lookback_min = (
+        latest["_observed_dt"] - old["_observed_dt"]
+    ).total_seconds() / 60.0
+    continuity_ok = bool(
+        actual_lookback_min
+        <= float(minutes) + USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN
+    )
+
+    old_value = _float(old.get("usdt_d_pct"))
+    old_ema = _float(old.get("usdt_d_pct_ema"))
+    relative_change = _pct(current, old_value) if continuity_ok else None
+    delta = (
+        current - old_value
+        if continuity_ok and current is not None and old_value is not None
+        else None
+    )
+    delta_ema = (
+        current_ema - old_ema
+        if continuity_ok and current_ema is not None and old_ema is not None
+        else None
+    )
+    threshold = USDTD_FRAME_THRESHOLDS_REL_PCT[key]
+    trend = (
+        "UP"
+        if relative_change is not None and relative_change > threshold
+        else "DOWN"
+        if relative_change is not None and relative_change < -threshold
+        else "FLAT"
+        if relative_change is not None
+        else "UNKNOWN"
+    )
+    return {
+        "ready": bool(relative_change is not None),
+        "trend": trend,
+        "change_pct": relative_change,
+        "delta_pct_points": delta,
+        "delta_ema_pct_points": delta_ema,
+        "actual_lookback_min": actual_lookback_min,
+        "continuity_ok": continuity_ok,
+        "max_lookback_drift_min": USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN,
+    }
+
+
+def _usdt_transition(frames: Mapping[str, Mapping[str, Any]]) -> str:
+    f5 = frames.get("5m") or {}
+    f15 = frames.get("15m") or {}
+    f1h = frames.get("1h") or {}
+
+    if f15.get("ready") and f1h.get("ready"):
+        a, b = f15.get("trend"), f1h.get("trend")
+        if a == b == "UP":
+            return "CONFIRMED_UP"
+        if a == b == "DOWN":
+            return "CONFIRMED_DOWN"
+        if a != "UNKNOWN" and b != "UNKNOWN":
+            return "MIXED_TRANSITION"
+
+    if f5.get("ready") and f15.get("ready"):
+        a, b = f5.get("trend"), f15.get("trend")
+        if a == b == "UP":
+            return "EARLY_UP"
+        if a == b == "DOWN":
+            return "EARLY_DOWN"
+        if a == b == "FLAT":
+            return "EARLY_FLAT"
+        return "MIXED_TRANSITION"
+
+    if f5.get("ready"):
+        trend = str(f5.get("trend") or "UNKNOWN")
+        return {
+            "UP": "EARLY_UP",
+            "DOWN": "EARLY_DOWN",
+            "FLAT": "EARLY_FLAT",
+        }.get(trend, "IMMATURE")
+    return "IMMATURE"
+
+
 def usdt_context_at(history: list[dict[str, Any]], decision_at: datetime) -> dict[str, Any]:
     prior = [row for row in history if row["_observed_dt"] <= decision_at]
     if not prior:
@@ -257,6 +365,10 @@ def usdt_context_at(history: list[dict[str, Any]], decision_at: datetime) -> dic
             "usdt_d_unavailable_reason": "NO_CAUSAL_SAMPLE_AT_OR_BEFORE_DECISION",
             "usdt_d_riskoff": None,
             "usdt_d_riskoff_policy": "NOT_APPLIED_TELEMETRY_ONLY_V1",
+            "usdt_d_frames": {},
+            "usdt_d_ready_timeframes": [],
+            "usdt_d_maturity": "UNAVAILABLE",
+            "usdt_d_transition_state": "IMMATURE",
         }
 
     latest = prior[-1]
@@ -270,6 +382,11 @@ def usdt_context_at(history: list[dict[str, Any]], decision_at: datetime) -> dic
             "usdt_d_sample_age_at_decision_min": age_min,
             "usdt_d_riskoff": None,
             "usdt_d_riskoff_policy": "NOT_APPLIED_TELEMETRY_ONLY_V1",
+            "usdt_d_frames": {},
+            "usdt_d_ready_timeframes": [],
+            "usdt_d_maturity": "EXPIRED",
+            "usdt_d_transition_state": "IMMATURE",
+            "usdt_d_freshness": "EXPIRED",
         }
 
     context: dict[str, Any] = {
@@ -279,46 +396,54 @@ def usdt_context_at(history: list[dict[str, Any]], decision_at: datetime) -> dic
         "usdt_d_sample_at": _iso(latest["_observed_dt"]),
         "usdt_d_sample_age_at_decision_min": age_min,
         "usdt_d_source": latest.get("source"),
+        "usdt_d_provider": latest.get("provider"),
+        "usdt_d_source_mode": latest.get("source_mode"),
+        "usdt_d_credential_mode": latest.get("credential_mode"),
+        "usdt_d_refresh_owner": latest.get("refresh_owner"),
         "usdt_d_riskoff": None,
         "usdt_d_riskoff_policy": "NOT_APPLIED_TELEMETRY_ONLY_V1",
+        "usdt_d_freshness": "FRESH",
     }
 
+    frames: dict[str, dict[str, Any]] = {}
     for minutes in USDTD_DELTA_LOOKBACKS_MIN:
-        key = "15m" if minutes == 15 else "1h" if minutes == 60 else "4h"
+        key = _usdt_frame_key(minutes)
         target = decision_at - timedelta(minutes=minutes)
         candidates = [row for row in prior if row["_observed_dt"] <= target]
-        if not candidates:
-            context[f"usdt_d_delta_{key}_pct_points"] = None
-            context[f"usdt_d_delta_ema_{key}_pct_points"] = None
-            context[f"usdt_d_delta_{key}_actual_lookback_min"] = None
-            continue
-        old = candidates[-1]
-        current_d = _float(latest.get("usdt_d_pct"))
-        old_d = _float(old.get("usdt_d_pct"))
-        current_ema = _float(latest.get("usdt_d_pct_ema"))
-        old_ema = _float(old.get("usdt_d_pct_ema"))
-        context[f"usdt_d_delta_{key}_pct_points"] = (
-            current_d - old_d if current_d is not None and old_d is not None else None
-        )
-        context[f"usdt_d_delta_ema_{key}_pct_points"] = (
-            current_ema - old_ema
-            if current_ema is not None and old_ema is not None
-            else None
-        )
-        context[f"usdt_d_delta_{key}_actual_lookback_min"] = (
-            latest["_observed_dt"] - old["_observed_dt"]
-        ).total_seconds() / 60.0
+        old = candidates[-1] if candidates else None
+        frame = _usdt_frame(latest=latest, old=old, minutes=minutes)
+        frames[key] = frame
+
+        context[f"usdt_d_delta_{key}_pct_points"] = frame["delta_pct_points"]
+        context[f"usdt_d_delta_ema_{key}_pct_points"] = frame["delta_ema_pct_points"]
+        context[f"usdt_d_delta_{key}_actual_lookback_min"] = frame["actual_lookback_min"]
+
+    ready_timeframes = [
+        key for key in ("5m", "15m", "1h", "4h", "1d")
+        if bool(frames.get(key, {}).get("ready"))
+    ]
+    context["usdt_d_frames"] = frames
+    context["usdt_d_ready_timeframes"] = ready_timeframes
+    context["usdt_d_history_span_min"] = (
+        latest["_observed_dt"] - prior[0]["_observed_dt"]
+    ).total_seconds() / 60.0
+    context["usdt_d_maturity"] = (
+        "FULL"
+        if len(ready_timeframes) == 5
+        else "PARTIAL"
+        if ready_timeframes
+        else "IMMATURE"
+    )
+    context["usdt_d_transition_state"] = _usdt_transition(frames)
 
     context["usdt_d_delta"] = context.get("usdt_d_delta_1h_pct_points")
     context["usdt_d_delta_ema"] = context.get("usdt_d_delta_ema_1h_pct_points")
     context["usdt_d_context_complete"] = bool(
         context.get("usdt_d_pct") is not None
         and context.get("usdt_d_pct_ema") is not None
-        and context.get("usdt_d_delta") is not None
-        and context.get("usdt_d_delta_ema") is not None
+        and frames.get("1h", {}).get("ready")
     )
     return context
-
 
 def macro_regime(btc: Mapping[str, Any], usdt: Mapping[str, Any]) -> str:
     state = btc.get("btc_stress_state")

@@ -15,6 +15,7 @@ from screener_v33.spot_v4.unified_market_context_v1 import (
     build_market_context_registry,
     classify_context_changes,
 )
+from screener_v33.spot_v4.usdt_d_provider_v1 import refresh_usdt_d_history
 
 DEFAULT_UNIFIED_STATE = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
@@ -89,6 +90,22 @@ def _run_once(args) -> int:
 
     prior = _read_json(latest_path) if latest_path.exists() else None
     unified = _read_json(args.unified_opportunity_state)
+
+    # Unified Market Context owns USDT.D freshness. Provider failure is
+    # fail-open because USDT.D remains telemetry-only; the causal builder will
+    # reuse last-known-good history and expose explicit stale/unavailable state.
+    try:
+        usdt_refresh = refresh_usdt_d_history(args.usdt_d_history)
+    except Exception as exc:
+        usdt_refresh = {
+            "model": "SPOT_V4_USDTD_PROVIDER_V1",
+            "refresh_owner": "UNIFIED_MARKET_CONTEXT",
+            "execution_effect": "NONE",
+            "status": "REFRESH_EXCEPTION_USING_LAST_KNOWN_GOOD",
+            "appended": False,
+            "error": f"{type(exc).__name__}:{exc}",
+        }
+
     current = build_market_context_registry(
         unified_state=unified,
         client=BinancePublicClient(),
@@ -111,6 +128,7 @@ def _run_once(args) -> int:
             "upstream": current["upstream"],
             "counts": current["counts"],
             "global_errors": current["global_errors"],
+            "usdt_d_refresh": usdt_refresh,
             "events_emitted": len(events),
             "runtime_seconds": round(runtime_seconds, 6),
             "runner_lock": "EXCLUSIVE_FLOCK",

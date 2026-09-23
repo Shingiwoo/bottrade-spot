@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.2.0**
+Version: **2.3.0**
 
 ## Boundary
 
@@ -365,3 +365,23 @@ live_order_change        = false
 No additional timer or competing scheduler is permitted. Phase 10C is invoked
 from the existing Unified BS cycle only after Phase 10B succeeds. A Phase 10C
 failure is fail-open with respect to the already-completed canonical pipeline.
+
+
+## Market-context producer ownership — System Contract 2.3
+
+USDT.D external context is produced inside the Unified Market Context stage.
+The canonical pipeline no longer relies on the retired legacy Macro Context
+timer for freshness.
+
+```text
+UNIFIED BS
+  → UNIFIED MARKET CONTEXT
+      ├ BTC
+      ├ USDT.D refresh owner
+      │   └ 5M / 15M / 1H / 4H / 1D local derivation
+      ├ coin context
+      └ relative strength
+```
+
+This ownership repair does not promote USDT.D into READY authority. Shadow
+quality evidence is collected in PROD PAPER with automatic promotion forbidden.
