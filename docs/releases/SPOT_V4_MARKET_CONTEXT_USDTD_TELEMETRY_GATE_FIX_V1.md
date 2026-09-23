@@ -184,3 +184,14 @@ Final release status:
 ```text
 FINAL_STATUS = PASS_NEW_CANONICAL_READY_RESTORED
 ```
+
+
+## 2026-09-23 follow-up — producer ownership clarification
+
+The telemetry-gate fix above repaired accidental Market Context completeness
+semantics. It did **not** repair the independent legacy producer that fed
+`usdt_d_history.jsonl`.
+
+The follow-up `SPOT_V4_UNIFIED_USDTD_REFRESH_OWNERSHIP_V1` moves refresh
+ownership into Unified Market Context itself and is the canonical producer fix.
+The legacy Macro Context timer remains retired.
