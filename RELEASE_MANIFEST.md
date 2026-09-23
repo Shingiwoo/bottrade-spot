@@ -1,3 +1,48 @@
+## Phase 7 Default Lane Target Ladder V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE7_DEFAULT_LANE_TARGET_LADDER_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = TARGET_LADDER_POLICY
+CANONICAL_BEHAVIOR_CHANGE       = YES_FUTURE_TARGET_LADDER_ONLY
+
+PHASE7_SCHEMA_BEFORE            = 1.1.0
+PHASE7_SCHEMA_AFTER             = 1.2.0
+TARGET_EXIT_CONTRACT            = 1.1.0
+
+NULL_LANE_FALLBACK              = FAST
+NULL_LANE_TARGET_CAP            = 3
+FAST_TARGET_CAP                 = 3
+MEDIUM_TARGET_CAP               = 5
+SWING_TARGET_CAP                = 10
+STRATEGY_REQUIRED               = FALSE
+PROFILE_REQUIRED                = FALSE
+
+TP1_POLICY                      = MAX_4PCT_OR_2R
+DEFAULT_LADDER_FORMULA          = MAX_PREVIOUS_PLUS_4PCT_OR_NPLUS1_R
+LATER_TARGET_TICK_ROUNDING      = CEIL_PRESERVE_FLOOR
+
+EXIT_POLICY                     = FULL_TP1_V1
+EXIT_ALLOCATION                 = 100_PERCENT_TP1
+RUNNER                          = FALSE
+TRAILING                        = FALSE
+
+PREDEPLOY_TESTS                 = 9/9 PASS
+SIGNAL_DEV_MULTI_TARGET         = PASS
+READY_HASH_PARITY               = 23/23
+READY_HASH_DRIFT                = 0
+
+ENTRY_CHANGE                    = NO
+QUALIFICATION_CHANGE            = NO
+TP1_CHANGE                      = NO
+ROOM_POLICY_CHANGE              = NO
+EXISTING_READY_REWRITE          = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE7_DEFAULT_LANE_TARGET_LADDER_V1.md`.
+
 ## Market Context USDT.D Telemetry Gate Fix V1
 
 ```text

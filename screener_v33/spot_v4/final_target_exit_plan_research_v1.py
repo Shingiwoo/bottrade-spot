@@ -20,7 +20,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_EVIDENCE_V1"
 
@@ -30,6 +30,13 @@ MIN_TP1_PCT = 4.0
 MIN_RR = 2.0
 MAX_TARGETS = 10
 MIN_LATER_TARGET_SPACING_PCT = 1.0
+DEFAULT_LANE = "FAST"
+LANE_TARGET_CAPACITY = {
+    "FAST": 3,
+    "MEDIUM": 5,
+    "SWING": 10,
+}
+DEFAULT_NEXT_TARGET_SPACING_PCT = 4.0
 
 OPPORTUNITY_MUTATION = False
 MARKET_CONTEXT_MUTATION = False
@@ -144,6 +151,7 @@ def _structural_targets(
     tp1: float,
     tick_size: float,
     max_targets: int,
+    start_level: int = 2,
 ) -> list[dict[str, Any]]:
     if not isinstance(evidence, Mapping):
         return []
@@ -185,15 +193,77 @@ def _structural_targets(
     return output
 
 
+def _lane_target_policy(lane: str | None) -> dict[str, Any]:
+    requested = str(lane or "").upper() or None
+    effective = requested if requested in LANE_TARGET_CAPACITY else DEFAULT_LANE
+    return {
+        "requested_lane": requested,
+        "effective_lane": effective,
+        "fallback_applied": requested not in LANE_TARGET_CAPACITY,
+        "fallback_reason": (
+            "UNPROMOTED_OR_UNKNOWN_LANE_DEFAULT_FAST"
+            if requested not in LANE_TARGET_CAPACITY
+            else None
+        ),
+        "max_targets": int(LANE_TARGET_CAPACITY[effective]),
+        "strategy_required": False,
+        "profile_required": False,
+        "policy_id": "DEFAULT_LANE_TARGET_CAPACITY_V1",
+    }
+
+
 def _max_targets_for_lane(lane: str | None) -> int:
-    lane_u = str(lane or "").upper()
-    if lane_u == "FAST":
-        return 3
-    if lane_u == "MEDIUM":
-        return 5
-    if lane_u == "SWING":
-        return 10
-    return 3
+    return int(_lane_target_policy(lane)["max_targets"])
+
+
+def _default_lane_ladder_extensions(
+    *,
+    entry: float,
+    invalid: float,
+    tp1: float,
+    tick_size: float,
+    max_targets: int,
+    start_level: int = 2,
+) -> list[dict[str, Any]]:
+    """Deterministic forward-only default ladder beyond canonical TP1.
+
+    This generalizes the historical Spot TP2/TP3 rule:
+      TP2 >= max(TP1 * 1.04, entry + 3R)
+      TP3 >= max(TP2 * 1.04, entry + 4R)
+
+    For later levels TPn uses max(previous * 1.04, entry + (n+1)R).
+    No outcome, strategy, profile, room or future source is consumed.
+    """
+    if not (0 < invalid < entry < tp1) or tick_size <= 0:
+        return []
+
+    risk = entry - invalid
+    output: list[dict[str, Any]] = []
+    previous = tp1
+    capacity = max(1, min(MAX_TARGETS, int(max_targets)))
+    first_level = max(2, int(start_level))
+    for level in range(first_level, capacity + 1):
+        rr_floor = float(level + 1)
+        spacing_floor = previous * (1.0 + DEFAULT_NEXT_TARGET_SPACING_PCT / 100.0)
+        risk_floor = entry + risk * rr_floor
+        raw = max(spacing_floor, risk_floor)
+        normalized = _tick_normalize(raw, tick_size, mode="ceil")
+        if normalized is None or normalized <= previous:
+            break
+        output.append({
+            "level": level,
+            "price": round(normalized, 12),
+            "return_pct": round((normalized / entry - 1.0) * 100.0, 6),
+            "rr": round((normalized - entry) / risk, 6),
+            "kind": "DEFAULT_LANE_RISK_SPACING_TARGET",
+            "source": (
+                f"DEFAULT_LANE_LADDER_MAX_PREV_PLUS_4PCT_OR_{level + 1}R_THEN_TICK_CEIL"
+            ),
+            "spacing_floor_pct": DEFAULT_NEXT_TARGET_SPACING_PCT,
+            "rr_floor": rr_floor,
+        })
+        previous = normalized
+    return output
 
 
 def _exit_policy(
@@ -353,12 +423,15 @@ def _classify(
     if normalized_tp1_pct + 1e-9 < min_tp1_pct:
         return _wait(base, "WAIT_TARGET_GEOMETRY", "TICK_NORMALIZATION_VIOLATED_MINIMUM_TP1")
 
-    # Target/exit research evidence is annotation-only until explicitly
-    # promoted. It cannot change target geometry, allocation or runner policy.
+    # Exact structural-target evidence remains optional. The default ladder is
+    # deterministic and requires only the already-qualified entry/invalidation.
+    # Strategy/profile are deliberately not required. An unpromoted/unknown lane
+    # uses FAST capacity as the explicit fallback requested by the canonical policy.
     causal_evidence: Mapping[str, Any] | None = None
     evidence_used = False
+    lane_policy = _lane_target_policy(row.get("lane"))
+    max_targets = min(MAX_TARGETS, int(lane_policy["max_targets"]))
 
-    max_targets = min(MAX_TARGETS, _max_targets_for_lane(row.get("lane")))
     targets: list[dict[str, Any]] = [{
         "level": 1,
         "price": round(tp1, 12),
@@ -367,13 +440,15 @@ def _classify(
         "kind": "MINIMUM_EDGE_AND_RISK_TARGET",
         "source": "MAX_4PCT_OR_2R_THEN_TICK_CEIL",
     }]
-    for item in _structural_targets(
+
+    structural_targets = _structural_targets(
         causal_evidence,
         entry=entry,
         tp1=tp1,
         tick_size=tick_size,
         max_targets=max_targets,
-    ):
+    )
+    for item in structural_targets:
         price = float(item["price"])
         targets.append({
             **item,
@@ -381,6 +456,30 @@ def _classify(
             "return_pct": round((price / entry - 1.0) * 100.0, 6),
             "rr": round((price - entry) / (entry - invalid), 6),
         })
+
+    if len(targets) < max_targets:
+        default_extensions = _default_lane_ladder_extensions(
+            entry=entry,
+            invalid=invalid,
+            tp1=float(targets[-1]["price"]),
+            tick_size=tick_size,
+            max_targets=max_targets,
+            start_level=len(targets) + 1,
+        )
+        # Renumber defensively and preserve strict monotonicity.
+        for item in default_extensions:
+            if len(targets) >= max_targets:
+                break
+            price = float(item["price"])
+            previous = float(targets[-1]["price"])
+            if price <= previous:
+                continue
+            targets.append({
+                **item,
+                "level": len(targets) + 1,
+                "return_pct": round((price / entry - 1.0) * 100.0, 6),
+                "rr": round((price - entry) / (entry - invalid), 6),
+            })
 
     exit_plan = _exit_policy(causal_evidence, target_count=len(targets))
     if abs(float(exit_plan["allocation_sum"]) - 1.0) > 1e-9:
@@ -403,8 +502,18 @@ def _classify(
             },
             "target_count": len(targets),
             "max_targets_for_lane": max_targets,
+            "lane_target_policy": lane_policy,
+            "default_ladder_policy": {
+                "policy_id": "DEFAULT_LANE_RISK_SPACING_LADDER_V1",
+                "formula": "TPN=max(previous*1.04,entry+(n+1)R)",
+                "tp1_contract": "max(4%,2R)",
+                "strategy_required": False,
+                "profile_required": False,
+                "tick_rounding": "CEIL_PRESERVE_FLOOR",
+            },
             "targets": targets,
             "structural_target_evidence_used": evidence_used,
+            "default_lane_ladder_used": len(targets) > 1 and not evidence_used,
         },
         "exit_plan": exit_plan,
         "reason_codes": [
@@ -414,7 +523,9 @@ def _classify(
             "TP1_AT_LEAST_MAX_4PCT_OR_2R",
             "RESEARCH_ROOM_RESISTANCE_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "BINANCE_PRICE_FILTER_TICK_NORMALIZED",
-            "RESEARCH_TARGET_EXIT_SECTORS_EXCLUDED_FROM_DECISION_DEPENDENCY",
+            "DEFAULT_LANE_TARGET_CAPACITY_APPLIED",
+            "STRATEGY_PROFILE_NULL_DO_NOT_BLOCK_TARGET_LADDER",
+            "DEFAULT_RISK_SPACING_LADDER_FORWARD_ONLY",
             "EXIT_FAIL_CLOSED_NO_UNVALIDATED_HTF_RUNNER_ROUTING",
         ],
     })
@@ -523,7 +634,10 @@ def build_target_exit_registry(
             "tp1_contract": "TP1_DISTANCE_PCT_GTE_MAX_4PCT_OR_2R",
             "tp1_tick_rounding": "CEIL",
             "later_target_tick_rounding": "FLOOR",
-            "target_count": "DYNAMIC_1_TO_10",
+            "target_count": "LANE_CAPACITY_FAST3_MEDIUM5_SWING10_NULL_FAST3",
+            "lane_null_fallback": "FAST",
+            "default_ladder_formula": "TPN=max(previous*1.04,entry+(n+1)R)",
+            "strategy_profile_required_for_default_ladder": False,
             "target_evidence_join": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
             "advanced_runner_router": "DEFERRED_POST_TP2_RUNNER_HORIZON_SELECTOR",
             "default_exit_policy": "FULL_TP1_V1_FAIL_CLOSED",
@@ -606,12 +720,16 @@ __all__ = [
     "DECISION_AUTHORITY",
     "EVIDENCE_MODEL",
     "EXECUTION_EFFECT",
+    "DEFAULT_LANE",
+    "LANE_TARGET_CAPACITY",
     "MAX_TARGETS",
     "MIN_RR",
     "MIN_TP1_PCT",
     "MODEL",
     "SCHEMA_VERSION",
     "UPSTREAM_MODEL",
+    "_default_lane_ladder_extensions",
+    "_lane_target_policy",
     "build_target_exit_registry",
     "classify_target_exit_changes",
 ]

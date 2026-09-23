@@ -101,7 +101,7 @@
       ]
     },
     "target_exit": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "contract_owner": "v4_target_and_paper_management",
       "runtime_authority": "ACTIVE",
       "doc": "docs/canonical/sectors/TARGET_EXIT.md",
