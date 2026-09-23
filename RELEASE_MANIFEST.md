@@ -1,3 +1,35 @@
+## Hide Signaled Opportunities From Rotation Candidates V1
+
+```text
+RELEASE                         = SPOT_V4_HIDE_SIGNALED_ROTATION_CANDIDATES_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = PRESENTATION_FILTER
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+EXCLUSION_SCOPE                 = EXACT_OPPORTUNITY_ID
+EXCLUDE_CURRENT_READY           = YES
+EXCLUDE_ALREADY_SIGNALED        = YES
+SYMBOL_BLACKLIST                = NO
+NEW_OPPORTUNITY_SAME_SYMBOL     = ALLOWED
+
+PRODUCTION_TOP10_BEFORE         = 10
+PRODUCTION_EXCLUDED             = 5
+PRODUCTION_CANDIDATES_AFTER     = 5
+READY_IN_CANDIDATES_AFTER       = 0
+PRODUCTION_SNAPSHOT_REPLAY      = PASS
+PYTHON_COMPILE                  = PASS
+
+DISCOVERY_MUTATION              = NO
+OPPORTUNITY_MUTATION            = NO
+READY_MUTATION                  = NO
+SIGNAL_DEV_MUTATION             = NO
+PAPER_LIFECYCLE_MUTATION        = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_HIDE_SIGNALED_ROTATION_CANDIDATES_V1.md`.
+
 ## Signal Performance Auto-Refresh State Preservation V1
 
 ```text
