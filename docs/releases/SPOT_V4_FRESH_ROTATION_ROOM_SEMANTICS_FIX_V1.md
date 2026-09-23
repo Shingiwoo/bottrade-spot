@@ -136,3 +136,81 @@ UUSDT       room=0.0900%
 
 This is discovery evidence only; it does not imply those symbols are Canonical
 READY or recommended entries.
+
+
+## Production core activation — 2026-09-23
+
+Implementation PR #245 was squash-merged and the exact source was deployed to
+the active Spot runtime.
+
+```text
+DEPLOY_SHA                       = c2d2af434ec93c8e8fcf809c988e1329282077fc
+SCANNER_BLOB                     = db86f95bc72702f8dbd6bd46509c0a80d396d65c
+REFRESH_BLOB                     = 3862bfa2678bc4cba18bf0c8e14982cbf705a695
+RUNTIME_BLOB_PARITY              = 2/2 PASS
+NATURAL_UNIFIED_BS_CYCLE         = PASS
+UNIFIED_BS_EXIT                  = 0
+
+PRODUCTION_SCHEMA_VERSION        = 1.2.0
+PRODUCTION_UNIVERSE              = 397
+PRODUCTION_PREFILTER             = 268
+PRODUCTION_D1_4H_QUALIFIED       = 42
+PRODUCTION_FLOW_QUALIFIED        = 19
+PRODUCTION_TOP_N                 = 10
+PRODUCTION_STAGE1_PASS_RATE_PCT  = 15.6716
+PRODUCTION_FLOW_PASS_RATE_PCT    = 45.2381
+PRODUCTION_COVERAGE_STATUS       = NORMAL_COVERAGE
+
+ROOM_DISTANCE_POLICY             = OBSERVATIONAL_RANKING_ONLY
+ROOM_DISTANCE_HARD_GATE          = FALSE
+ROOM_TP1_SEMANTIC_LINK           = FALSE
+LOW_COVERAGE_THRESHOLD_RELAXATION= FALSE
+PRODUCTION_SUB4_ROOM_POOL_COUNT  = 3
+
+CANONICAL_READY_COUNT            = 4
+PHASE10C_ELIGIBLE_COHORT         = 82
+PHASE10C_CONVERTED_READY         = 0
+PHASE10C_AUTOMATIC_PROMOTION     = FALSE
+BE_ENABLED_TIMERS                = 0
+```
+
+Observed sub-4% room examples in the production candidate pool:
+
+```text
+PARTIUSDT  2.6923%
+LUNCUSDT   1.9417%
+UUSDT      0.0900%
+```
+
+These rows prove that the erroneous 4% discovery rejection is no longer active.
+They remain discovery observations, not entry recommendations.
+
+Core deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS-c2d2af43/deploy.receipt.txt
+```
+
+### Presentation cutover boundary
+
+The canonical presentation release directory is root-owned. SentinelX has no
+sudo permission and therefore did not mutate the existing immutable release.
+The UI source changes are merged and prevalidated, but the atomic presentation
+release/symlink cutover is explicitly pending one root command:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/\
+SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS-c2d2af43/root-ui-cutover.sh
+```
+
+The script verifies exact Git blobs, creates a new immutable release, switches
+the `presentation/current` symlink atomically, performs HTTP acceptance, and
+rolls back the symlink automatically if acceptance fails. It does not restart
+the presentation service.
+
+Current release status:
+
+```text
+FINAL_STATUS = PASS_CORE_PENDING_ROOT_UI_CUTOVER
+```
