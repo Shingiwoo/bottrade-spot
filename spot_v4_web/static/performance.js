@@ -1,58 +1,262 @@
 "use strict";
 let payload = null;
 const $ = id => document.getElementById(id);
+
 const value = x => x == null ? "—" : String(x);
-const time = x => x ? new Date(x).toLocaleString("id-ID", {timeZone:"Asia/Jakarta"}) + " WIB" : "—";
+
+function fmtPrice(v) {
+  if (v === null || v === undefined || v === "") return "—";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  let text;
+  if (Math.abs(n) >= 1000) text = n.toFixed(2);
+  else if (Math.abs(n) >= 1) text = n.toFixed(4);
+  else if (Math.abs(n) >= 0.01) text = n.toFixed(6);
+  else text = n.toFixed(8);
+  return text.replace(/0+$/, "").replace(/\.$/, "");
+}
+
+function fmtPct(v, digits=1) {
+  if (v === null || v === undefined || v === "") return "—";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  const sign = n > 0 ? "+" : "";
+  return `${sign}${n.toFixed(digits)}%`;
+}
+
+function time(x) {
+  if (!x) return "—";
+  const d = new Date(x);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  }) + " WIB";
+}
+
+function durationMs(start, end) {
+  if (!start || !end) return null;
+  const a = new Date(start).getTime(), b = new Date(end).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+  return b - a;
+}
+
+function durationText(start, end) {
+  const ms = durationMs(start, end);
+  if (ms == null) return "—";
+  const totalMin = Math.floor(ms / 60000);
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  if (days) return `${days}h ${hours}j ${String(mins).padStart(2,"0")}m`;
+  if (hours) return `${hours}j ${String(mins).padStart(2,"0")}m`;
+  return `${mins}m`;
+}
+
+function terminalAt(s) {
+  if (s.invalid_at) return s.invalid_at;
+  if (s.window_completed_at) return s.window_completed_at;
+  const highest = Number(s.highest_tp_hit || 0);
+  if (s.terminal && highest > 0 && s.first_hit_at) {
+    const hit = s.first_hit_at[`TP${highest}`];
+    if (hit) return hit;
+  }
+  return s.observed_at || null;
+}
+
+function lifecycleDuration(s) {
+  const start = s.fill_at || s.decision_at;
+  return durationText(start, terminalAt(s));
+}
+
+function hitDuration(s, label) {
+  const hit = s.first_hit_at && s.first_hit_at[label];
+  return hit ? durationText(s.fill_at || s.decision_at, hit) : "—";
+}
+
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+
+function renderDetail(s) {
+  const detail = $("detail");
+  const targets = Array.isArray(s.targets) ? s.targets : [];
+  const targetRows = targets.map(t => {
+    const label = t.label || `TP${t.level}`;
+    const hitAt = s.first_hit_at && s.first_hit_at[label];
+    const hit = Boolean(hitAt);
+    return `
+      <tr>
+        <td><strong>${esc(label)}</strong></td>
+        <td>${fmtPrice(t.price)}</td>
+        <td>${fmtPct(t.return_pct, 1)}</td>
+        <td>${t.rr == null ? "—" : Number(t.rr).toFixed(2) + "R"}</td>
+        <td><span class="pill ${hit ? "early" : "low"}">${hit ? "HIT" : "PENDING"}</span></td>
+        <td>${time(hitAt)}</td>
+        <td>${hitDuration(s, label)}</td>
+      </tr>`;
+  }).join("");
+
+  detail.className = "trade-detail-panel";
+  detail.innerHTML = `
+    <div class="detail-grid">
+      <article><span>Coin</span><strong>${esc(s.symbol)}</strong></article>
+      <article><span>ID Publik</span><strong class="mono">${esc(s.public_signal_id || "—")}</strong></article>
+      <article><span>Status</span><strong>${esc(s.lifecycle_state || "—")}</strong></article>
+      <article><span>Decision</span><strong>${time(s.decision_at)}</strong></article>
+      <article><span>Entry / Fill</span><strong>${time(s.fill_at)}</strong></article>
+      <article><span>Invalid</span><strong>${time(s.invalid_at)}</strong></article>
+      <article><span>Durasi lifecycle</span><strong>${lifecycleDuration(s)}</strong></article>
+      <article><span>Entry Ref / Fill</span><strong>${fmtPrice(s.entry_reference)} / ${fmtPrice(s.fill_price)}</strong></article>
+      <article><span>Invalidasi</span><strong>${fmtPrice(s.invalid_below)}</strong></article>
+      <article><span>Now</span><strong>${fmtPct(s.current_move_pct, 1)}</strong></article>
+      <article><span>MFE / MAE</span><strong>${fmtPct(s.mfe_pct, 1)} / ${fmtPct(s.mae_pct, 1)}</strong></article>
+      <article><span>TP Hit</span><strong>${Number(s.highest_tp_hit || 0)}/${Number(s.target_count || 0)}</strong></article>
+      <article><span>Lane / Strategy / Profile</span><strong>${esc(s.lane || "—")} / ${esc(s.strategy_id || "—")} / ${esc(s.profile_id || "—")}</strong></article>
+      <article><span>Exit Profile</span><strong>${esc(s.exit_profile || "—")}</strong></article>
+    </div>
+
+    <div class="detail-columns">
+      <div class="detail-card">
+        <h3>Waktu lifecycle</h3>
+        <div class="detail-kv">
+          <div><span>Decision</span><strong>${time(s.decision_at)}</strong></div>
+          <div><span>Entry / Fill</span><strong>${time(s.fill_at)}</strong></div>
+          <div><span>Invalid</span><strong>${time(s.invalid_at)}</strong></div>
+          <div><span>Terakhir diamati</span><strong>${time(s.observed_at)}</strong></div>
+          <div><span>Durasi</span><strong>${lifecycleDuration(s)}</strong></div>
+        </div>
+      </div>
+      <div class="detail-card">
+        <h3>Harga & excursion</h3>
+        <div class="detail-kv">
+          <div><span>Entry ref</span><strong>${fmtPrice(s.entry_reference)}</strong></div>
+          <div><span>Fill</span><strong>${fmtPrice(s.fill_price)}</strong></div>
+          <div><span>Invalidasi</span><strong>${fmtPrice(s.invalid_below)}</strong></div>
+          <div><span>Current close 1M</span><strong>${fmtPrice(s.current_price)}</strong></div>
+          <div><span>Now / MFE / MAE</span><strong>${fmtPct(s.current_move_pct,1)} / ${fmtPct(s.mfe_pct,1)} / ${fmtPct(s.mae_pct,1)}</strong></div>
+        </div>
+      </div>
+      <div class="detail-card">
+        <h3>Plan immutable</h3>
+        <div class="detail-kv">
+          <div><span>Target count</span><strong>${targets.length}</strong></div>
+          <div><span>Highest TP</span><strong>TP${Number(s.highest_tp_hit || 0)}</strong></div>
+          <div><span>Exit profile</span><strong>${esc(s.exit_profile || "—")}</strong></div>
+          <div><span>Lane</span><strong>${esc(s.lane || "—")}</strong></div>
+          <div><span>Strategy / Profile</span><strong>${esc(s.strategy_id || "—")} / ${esc(s.profile_id || "—")}</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-targets">
+      <div class="panel-head performance-table-head">
+        <div><h2>Target timing</h2><p class="muted">Durasi dihitung sejak fill paper sampai first hit tiap target.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table class="detail-target-table">
+          <thead><tr><th>Target</th><th>Harga</th><th>Return</th><th>RR</th><th>Status</th><th>Jam Hit WIB</th><th>Durasi dari Entry</th></tr></thead>
+          <tbody>${targetRows || '<tr><td colspan="7" class="loading">Target plan tidak tersedia.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function render() {
   $("history").replaceChildren();
-  $("detail").textContent = "Pilih sinyal untuk melihat rencana dan target.";
+  const detail = $("detail");
+  detail.className = "trade-detail-panel detail-empty";
+  detail.textContent = "Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.";
   if (!payload) {
     ["total","filled","active","terminal","tp1","shown","watermark"].forEach(id => $(id).textContent = "—");
     return;
   }
+
   const hours = $("period").value;
   const cutoff = hours === "all" ? -Infinity : Date.now() - Number(hours)*3600000;
   const rows = payload.signal_history.filter(s => new Date(s.decision_at).getTime() >= cutoff);
   const filled = rows.filter(s => s.fill_at != null);
-  const tp1 = filled.filter(s => s.highest_tp_hit >= 1);
+  const tp1 = filled.filter(s => Number(s.highest_tp_hit || 0) >= 1);
+
   $("total").textContent = rows.length;
   $("filled").textContent = filled.length;
   $("active").textContent = rows.filter(s => !s.terminal).length;
   $("terminal").textContent = rows.filter(s => s.terminal).length;
-  $("tp1").textContent = filled.length ? tp1.length + "/" + filled.length + " (" + (100*tp1.length/filled.length).toFixed(1) + "%)" : "— (0 filled)";
+  $("tp1").textContent = filled.length
+    ? tp1.length + "/" + filled.length + " (" + (100*tp1.length/filled.length).toFixed(1) + "%)"
+    : "— (0 filled)";
+
+  const filterValue = $("filter").value;
   const filters = {
-    all: () => true, active: s => !s.terminal,
-    ready: s => s.ui_status === "SIGNAL_READY", terminal: s => s.terminal,
-    tp1: s => s.highest_tp_hit >= 1, invalid: s => s.lifecycle_state === "INVALID",
+    all: () => true,
+    active: s => !s.terminal,
+    ready: s => s.ui_status === "SIGNAL_READY",
+    terminal: s => s.terminal,
+    invalid: s => s.lifecycle_state === "INVALID",
   };
-  const visible = rows.filter(filters[$("filter").value]);
+  let predicate = filters[filterValue];
+  const tpMatch = /^tp(10|[1-9])$/.exec(filterValue);
+  if (tpMatch) {
+    const level = Number(tpMatch[1]);
+    predicate = s => Number(s.highest_tp_hit || 0) >= level;
+  }
+  predicate = predicate || filters.all;
+
+  const visible = rows.filter(predicate);
   $("shown").textContent = visible.length + " sinyal ditampilkan";
   $("watermark").textContent = "Aktivasi: " + time(payload.activation_watermark);
+
   for (const s of visible) {
     const tr = document.createElement("tr");
-    [s.symbol,s.public_signal_id,s.lifecycle_state,time(s.decision_at),s.entry_reference,
-      s.fill_price,s.invalid_below,s.highest_tp_hit + "/" + s.target_count,
-      value(s.mfe_pct) + " / " + value(s.mae_pct)].forEach(x => {
-      const td = document.createElement("td"); td.textContent = value(x); tr.append(td);
+    tr.className = "clickable-trade";
+    const cells = [
+      s.symbol,
+      s.public_signal_id,
+      s.lifecycle_state,
+      time(s.decision_at),
+      time(s.fill_at),
+      time(s.invalid_at),
+      lifecycleDuration(s),
+      fmtPrice(s.entry_reference),
+      fmtPrice(s.fill_price),
+      fmtPrice(s.invalid_below),
+      Number(s.highest_tp_hit || 0) + "/" + Number(s.target_count || 0),
+      fmtPct(s.mfe_pct,1) + " / " + fmtPct(s.mae_pct,1),
+    ];
+    cells.forEach(x => {
+      const td = document.createElement("td");
+      td.textContent = value(x);
+      tr.append(td);
     });
-    const td = document.createElement("td"), button = document.createElement("button");
-    button.className = "btn mini"; button.textContent = "Detail";
-    button.addEventListener("click", () => {
-      $("detail").textContent = JSON.stringify({
-        coin:s.symbol, id:s.public_signal_id, status:s.lifecycle_state,
-        entry:s.entry_reference, fill:s.fill_price, invalidasi:s.invalid_below,
-        target:s.targets, exit_profile:s.exit_profile, lane:s.lane,
-        strategy:s.strategy_id, profile:s.profile_id, diamati:time(s.observed_at),
-      }, null, 2);
+    const td = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "btn mini";
+    button.textContent = "Detail";
+    button.addEventListener("click", ev => {
+      ev.stopPropagation();
+      renderDetail(s);
+      $("detail").scrollIntoView({behavior:"smooth", block:"start"});
     });
-    td.append(button); tr.append(td); $("history").append(tr);
+    tr.addEventListener("click", () => renderDetail(s));
+    td.append(button);
+    tr.append(td);
+    $("history").append(tr);
   }
+
   if (!visible.length) {
     const tr=document.createElement("tr"), td=document.createElement("td");
-    td.colSpan=10; td.className="loading"; td.textContent="Belum ada sinyal canonical pada filter ini.";
-    tr.append(td); $("history").append(tr);
+    td.colSpan=13;
+    td.className="loading";
+    td.textContent="Belum ada sinyal canonical pada filter ini.";
+    tr.append(td);
+    $("history").append(tr);
   }
 }
+
 async function load() {
   try {
     const response = await fetch("/api/latest", {cache:"no-store"});
@@ -65,6 +269,7 @@ async function load() {
   }
   render();
 }
+
 $("refresh").addEventListener("click", load);
 $("period").addEventListener("change", render);
 $("filter").addEventListener("change", render);

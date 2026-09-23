@@ -1213,6 +1213,8 @@ def apply_fill(
     result["fill_price"] = fill_price
     result["fill_at"] = utc_iso(fill_at)
     result["paper_fill_model"] = str(model)
+    result["current_price"] = fill_price
+    result["current_move_pct"] = 0.0
     result["state"] = "OPEN"
     result["observed_at"] = utc_iso(fill_at)
     return result
@@ -1255,10 +1257,20 @@ def apply_1m_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str,
         return result
     low = _float(bar.get("low"))
     high = _float(bar.get("high"))
+    close = _float(bar.get("close"))
     fill_price = _float(result.get("fill_price"))
     invalid = _float(result.get("invalid_below"))
-    if any(value is None for value in (low, high, fill_price, invalid)):
+    if any(value is None for value in (low, high, close, fill_price, invalid)):
         raise ValueError("BAR_OR_SIGNAL_GEOMETRY_INVALID")
+    if close <= 0 or fill_price <= 0:
+        raise ValueError("BAR_CLOSE_OR_FILL_INVALID")
+
+    # Mutable paper observability only. This does not change the immutable BS
+    # plan; it exposes the latest closed 1m price already consumed by this
+    # lifecycle evaluator so the presentation layer never needs its own market
+    # fetch.
+    result["current_price"] = close
+    result["current_move_pct"] = (close - fill_price) / fill_price * 100.0
 
     result["mfe_pct"] = max(
         _float(result.get("mfe_pct")) or 0.0,

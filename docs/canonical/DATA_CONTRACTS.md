@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.3.0**
+Version: **2.4.0**
 
 ## Identity
 
@@ -561,3 +561,46 @@ trailing_allowed=false
 
 The Phase-8 immutable READY registry prevents a newer Phase-7 target plan from
 rewriting a previously emitted plan/hash for the same exact generation.
+
+
+## Signal Dev PAPER observability V1.1 — 2026-09-23
+
+Signal Dev PAPER schema advances from `1.0.0` to `1.1.0` for mutable
+lifecycle observability only.
+
+New fields:
+
+```text
+current_price
+current_move_pct
+```
+
+Semantics:
+
+```text
+current_price    = latest closed 1m close already consumed by the paper lifecycle
+current_move_pct = (current_price - fill_price) / fill_price * 100
+```
+
+These fields are not part of the immutable BS plan and cannot mutate:
+
+```text
+plan_hash
+targets_sha256
+entry_reference
+structural invalidation
+target ladder
+exit policy
+```
+
+Existing terminal historical rows are not rewritten solely to upgrade schema.
+
+Presentation consumers may also derive durations from persisted timestamps:
+
+```text
+active duration  = fill_at -> UI server time while non-terminal
+terminal duration = fill_at -> invalid_at / terminal target hit / window_completed_at
+target duration  = fill_at -> first_hit_at[TPn]
+```
+
+The presentation layer must not fetch market data independently.

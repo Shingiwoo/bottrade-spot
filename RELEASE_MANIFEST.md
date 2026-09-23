@@ -1,3 +1,44 @@
+## Signal Dev UI Observability V1
+
+```text
+RELEASE                         = SPOT_V4_SIGNAL_DEV_UI_OBSERVABILITY_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = PAPER_OBSERVABILITY_AND_PRESENTATION
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+SIGNAL_DEV_SCHEMA_BEFORE        = 1.0.0
+SIGNAL_DEV_SCHEMA_AFTER         = 1.1.0
+CURRENT_PRICE_SOURCE            = EXISTING_PROCESSED_CLOSED_1M_BAR
+CURRENT_MOVE_FORMULA            = (CURRENT_PRICE-FILL_PRICE)/FILL_PRICE*100
+UI_MARKET_FETCH                 = NO
+
+LIVE_ACTIVE_DURATION            = FILL_AT_TO_SERVER_TIME
+TERMINAL_DURATION               = FILL_AT_TO_TERMINAL_TIME
+TARGET_DURATION                 = FILL_AT_TO_FIRST_HIT_AT_TPN
+TP_FILTERS                      = TP1_PLUS_THROUGH_TP10_PLUS
+PERFORMANCE_DETAIL              = STRUCTURED_NOT_RAW_JSON
+MFE_MAE_FORMAT                  = PERCENT
+
+PREDEPLOY_SIGNAL_DEV_TESTS      = 6/6 PASS
+PREDEPLOY_UI_TESTS              = 7/7 PASS
+PYTHON_COMPILE                  = PASS
+JAVASCRIPT_SYNTAX               = PASS
+CURRENT_MOVE_REPLAY             = PASS
+PLAN_HASH_PARITY                = PASS
+TARGET_HASH_PARITY              = PASS
+
+BS_DECISION_CHANGE              = NO
+ENTRY_CHANGE                    = NO
+INVALIDATION_CHANGE             = NO
+TARGET_GEOMETRY_CHANGE          = NO
+READY_CHANGE                    = NO
+EXIT_POLICY_CHANGE              = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_SIGNAL_DEV_UI_OBSERVABILITY_V1.md`.
+
 ## Phase 7 Default Lane Target Ladder V1
 
 ```text

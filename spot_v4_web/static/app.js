@@ -231,6 +231,38 @@ function localTime(iso) {
   }) + " WIB";
 }
 
+function signalTerminalAt(s) {
+  if (s.invalid_at) return s.invalid_at;
+  if (s.window_completed_at) return s.window_completed_at;
+  const highest = Number(s.highest_tp_hit || 0);
+  if (s.terminal && highest > 0 && s.first_hit_at) {
+    return s.first_hit_at[`TP${highest}`] || s.observed_at || null;
+  }
+  return s.observed_at || null;
+}
+
+function durationText(start, end) {
+  if (!start || !end) return "—";
+  const a = new Date(start).getTime();
+  const b = new Date(end).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return "—";
+  const totalMin = Math.floor((b - a) / 60000);
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  if (days) return `${days}h ${hours}j ${String(mins).padStart(2,"0")}m`;
+  if (hours) return `${hours}j ${String(mins).padStart(2,"0")}m`;
+  return `${mins}m`;
+}
+
+function activeDuration(s) {
+  if (!s.fill_at) return "—";
+  const served = state.payload?.ui?.served_at_utc || s.observed_at;
+  const end = s.terminal ? signalTerminalAt(s) : served;
+  return durationText(s.fill_at, end);
+}
+
+
 function statusClass(status) {
   if (status === "HOT_ROTATION") return "hot";
   if (status === "EARLY_ROTATION") return "early";
@@ -337,6 +369,7 @@ function activeSignalText(s, index=null) {
     `Decision: ${localTime(s.decision_at)}`,
     `Entry Ref: ${fmtPrice(s.entry_reference)}`,
     `Fill: ${s.fill_price == null ? "-" : fmtPrice(s.fill_price)}`,
+    `Durasi sejak entry: ${activeDuration(s)}`,
     `Invalid: ${fmtPrice(s.invalid_below)}`,
     `TP Progress: ${s.highest_tp_hit || 0}/${s.target_count || 0}`,
     `Next TP: ${next.label || "-"} ${next.price == null ? "" : fmtPrice(next.price)}`.trim(),
@@ -486,6 +519,7 @@ function renderActiveRows(payload) {
       <td>${localTime(s.decision_at)}</td>
       <td>${fmtPrice(s.entry_reference)}</td>
       <td>${s.fill_price == null ? "—" : fmtPrice(s.fill_price)}</td>
+      <td><strong>${activeDuration(s)}</strong></td>
       <td>${fmtPrice(s.invalid_below)}</td>
       <td>${s.highest_tp_hit || 0}/${s.target_count || 0}</td>
       <td>${next.label || "—"} ${next.price == null ? "" : fmtPrice(next.price)}</td>
@@ -508,7 +542,7 @@ function renderActiveRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="14" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="15" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
   }
 }
 
