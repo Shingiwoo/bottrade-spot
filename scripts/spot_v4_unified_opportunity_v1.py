@@ -7,7 +7,11 @@ import os
 from pathlib import Path
 import tempfile
 
-from screener_v33.spot_v4.unified_opportunity_v1 import build_registry, classify_changes
+from screener_v33.spot_v4.unified_opportunity_v1 import (
+    DEFAULT_REENTRY_RESET_HOURS,
+    build_registry,
+    classify_changes,
+)
 
 DEFAULT_PURE = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
@@ -84,6 +88,7 @@ def main() -> int:
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--pure-max-age-minutes", type=float, default=20.0)
     parser.add_argument("--fresh-max-age-minutes", type=float, default=30.0)
+    parser.add_argument("--reentry-reset-hours", type=float, default=DEFAULT_REENTRY_RESET_HOURS)
     args = parser.parse_args()
 
     latest_path = args.state_root / "latest.json"
@@ -102,6 +107,7 @@ def main() -> int:
         prior_state=prior,
         pure_max_age_minutes=args.pure_max_age_minutes,
         fresh_max_age_minutes=args.fresh_max_age_minutes,
+        reentry_reset_hours=args.reentry_reset_hours,
     )
     events = classify_changes(prior, current)
 
@@ -117,6 +123,10 @@ def main() -> int:
             "counts": current["counts"],
             "events_emitted": len(events),
             "source_freshness": current["source_freshness"],
+            "identity_policy": current["identity_policy"],
+            "lineage_record_count": current["counts"].get("lineage_records", 0),
+            "reappeared_preserved": current["counts"].get("reappeared_preserved", 0),
+            "new_episode_count": current["counts"].get("new_episode_count", 0),
             "strategy_mutation": False,
             "ready_mutation": False,
             "paper_mutation": False,
