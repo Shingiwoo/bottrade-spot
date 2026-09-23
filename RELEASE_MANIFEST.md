@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_UNIFIED_OPPORTUNITY_EPISODE_IDENTITY_V1
-STATUS                          = IMPLEMENTATION_CANDIDATE
+STATUS                          = PASS_PRODUCTION_ACTIVATION
 MODEL                           = SPOT_V4_UNIFIED_OPPORTUNITY_V1
 SCHEMA_BEFORE                   = 1.0.0
 SCHEMA_AFTER                    = 1.1.0
@@ -22,6 +22,16 @@ PREDEPLOY_TESTS                 = 10/10 PASS
 CURRENT_STATE_REPLAY            = PASS
 CURRENT_ID_PARITY               = 70/70
 CURRENT_ID_CHURN                = 0
+
+DEPLOY_SHA                      = def501a4b7331131a6108b4e8055b188afecd49f
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+CURRENT_UNION                   = 70
+CURRENT_CONTINUED               = 69
+CURRENT_NEW_EPISODE             = 1
+CURRENT_NEW_SYMBOL              = NMRUSDT
+LINEAGE_RECORDS                 = 71
+CANONICAL_READY_COUNT           = 4
+BE_ENABLED_TIMERS               = 0
 
 DECISION_AUTHORITY              = NONE
 READY_MUTATION                  = NO
