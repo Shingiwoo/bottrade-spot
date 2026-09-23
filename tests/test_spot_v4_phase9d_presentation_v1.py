@@ -178,3 +178,79 @@ def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     assert response.status_code == 503
     assert response.headers["cache-control"] == "no-store"
     assert response.json()["active_signals"] == []
+
+
+def test_phase9e_root_blocker_and_chain_are_presentation_only(sources):
+    root, discovery, _ = sources
+
+    write(root/"spot_v4_unified_invalidation_research_v1/latest.json", {
+        "evaluated_at": TS,
+        "contexts": [{
+            "opportunity_id": "UO-test",
+            "research_disposition": "WAIT_CONTEXT",
+            "context_complete": False,
+            "geometry_complete": False,
+            "error_code": "PHASE3_UPSTREAM_CONTEXT_INCOMPLETE",
+        }],
+    })
+    write(root/"spot_v4_unified_generation_requalification_v1/latest.json", {
+        "evaluated_at": TS,
+        "contexts": [{
+            "opportunity_id": "UO-test",
+            "lifecycle_state": "WAIT_GEOMETRY",
+            "last_terminal_generation": None,
+        }],
+    })
+    write(root/"spot_v4_final_entry_policy_v1/latest.json", {
+        "evaluated_at": TS,
+        "contexts": [{
+            "opportunity_id": "UO-test",
+            "entry_policy_status": "WAIT_GEOMETRY",
+            "reason_codes": ["GEOMETRY_NOT_ENTRYABLE"],
+        }],
+    })
+    write(root/"spot_v4_unified_final_qualification_v1/latest.json", {
+        "evaluated_at": TS,
+        "contexts": [{
+            "opportunity_id": "UO-test",
+            "qualification_status": "WAIT_ENTRY_POLICY",
+            "reason_codes": ["PHASE5_NOT_ENTRYABLE"],
+        }],
+    })
+    write(root/"spot_v4_final_target_exit_plan_v1/latest.json", {
+        "evaluated_at": TS,
+        "contexts": [{
+            "opportunity_id": "UO-test",
+            "target_exit_status": "WAIT_FINAL_QUALIFICATION",
+            "reason_codes": ["PHASE6_NOT_QUALIFIED"],
+        }],
+    })
+    mutate(root/"spot_v4_canonical_bs_plan_ready_v1/latest.json",
+           contexts=[{
+               "opportunity_id":"UO-test",
+               "plan_status":"WAIT_TARGET_EXIT_PLAN",
+               "reason_codes":["PHASE7_NOT_COMPLETE"],
+           }])
+
+    data = snapshot(root, discovery, now=NOW)
+    bs = data["rotation_candidates"][0]["bs_dev"]
+
+    assert bs["root_blocker"]["phase"] == "P3"
+    assert bs["root_blocker"]["code"] == "PHASE3_UPSTREAM_CONTEXT_INCOMPLETE"
+    assert [x["phase"] for x in bs["blocker_chain"]] == ["P3","P4","P5","P6","P7","P8"]
+    assert bs["blocker_chain"][2]["codes"] == ["GEOMETRY_NOT_ENTRYABLE"]
+    assert bs["blocker_chain"][-1]["codes"] == ["PHASE7_NOT_COMPLETE"]
+    assert bs["research_tracking"] == "OBSERVE_ONLY_DOES_NOT_BYPASS_READY"
+    assert bs["research_marker"] == "*R"
+    assert bs["canonical_gate_bypassed"] is False
+    assert bs["explainability_complete"] is True
+
+
+def test_phase9e_explainability_missing_evidence_never_changes_ready(sources):
+    root, discovery, _ = sources
+    data = snapshot(root, discovery, now=NOW)
+    bs = data["rotation_candidates"][0]["bs_dev"]
+    assert bs["canonical_gate_bypassed"] is False
+    assert set(bs["missing_evidence_phases"]) == {"P3","P4","P5","P6","P7"}
+    assert bs["bs_plan_state"] == "CANONICAL_READY"
+    assert bs["research_marker"] is None
