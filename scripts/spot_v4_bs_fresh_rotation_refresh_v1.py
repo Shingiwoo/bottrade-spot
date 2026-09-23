@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
 SCHEMA_VERSION = "2.0.0"
-EXPECTED_SCANNER_BLOB = "db86f95bc72702f8dbd6bd46509c0a80d396d65c"
+EXPECTED_SCANNER_BLOB = "3b212a9185509a19aa68781ad7cef73ca12047a3"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
     "spot_v4_bs_fresh_rotation_top10_v1.py"
