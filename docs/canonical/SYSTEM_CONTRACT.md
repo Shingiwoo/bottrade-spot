@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.8.0**
+Version: **1.9.0**
 
 ## Boundary
 
@@ -40,6 +40,30 @@ Operationally, Fresh Rotation refresh is invoked by the Unified BS scheduler.
 Its scanner source is owned inside the `bottrade-spot` repository/runtime;
 there is no runtime dependency on a separate Market Intelligence worktree.
 The former standalone Fresh Rotation Top-10 timer is retired after cutover.
+
+### Unified Opportunity episode identity boundary
+
+Unified Opportunity owns discovery-episode identity, not trading decisions.
+
+```text
+opportunity = discovery/thesis episode
+generation  = entry attempt inside opportunity
+plan        = immutable executable snapshot of a generation
+```
+
+Current source-class transitions preserve identity. A symbol that leaves the
+current union and reappears within the 24h identity-continuity window preserves
+its exact `opportunity_id` unless Pure BS exposes a changed native
+`first_discovered_at`. A re-entry after more than 24h mints a new episode and
+increments `episode_index`.
+
+This 24h value is not a setup timeout and does not alter the no-global-timeout
+policy of downstream setup/requalification lifecycle.
+
+For multi-source `BOTH` opportunities, the registry preserves both
+`pure_bs_first_seen_at` and `fresh_rotation_first_seen_at`. Downstream
+consumers must use the timestamp corresponding to the evidence they are
+evaluating.
 
 ### Fresh Rotation room / TP1 semantic boundary
 
