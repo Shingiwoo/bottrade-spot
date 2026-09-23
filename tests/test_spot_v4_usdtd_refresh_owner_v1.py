@@ -191,3 +191,27 @@ def test_runner_owns_refresh_before_context_build():
     assert runner.index("refresh_usdt_d_history(args.usdt_d_history)") < runner.index(
         "build_market_context_registry("
     )
+
+
+def test_long_gap_does_not_fake_multitimeframe_maturity(tmp_path):
+    history_path = tmp_path / "history.jsonl"
+    old_at = NOW - timedelta(hours=29)
+    history_path.write_text(
+        json.dumps({
+            "observed_at": old_at.isoformat().replace("+00:00", "Z"),
+            "usdt_d_pct": 6.1,
+            "usdt_d_pct_ema": 6.1,
+            "source": "OLD",
+        }) + "\n" +
+        json.dumps({
+            "observed_at": NOW.isoformat().replace("+00:00", "Z"),
+            "usdt_d_pct": 6.2,
+            "usdt_d_pct_ema": 6.2,
+            "source": "NEW",
+        }) + "\n"
+    )
+    ctx = usdt_context_at(load_usdt_history(history_path), NOW)
+    assert ctx["usdt_d_available"] is True
+    assert ctx["usdt_d_ready_timeframes"] == []
+    assert ctx["usdt_d_maturity"] == "IMMATURE"
+    assert all(not row["continuity_ok"] for row in ctx["usdt_d_frames"].values())
