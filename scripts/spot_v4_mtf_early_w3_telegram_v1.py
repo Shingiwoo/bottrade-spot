@@ -50,7 +50,8 @@ if _spec is None or _spec.loader is None:
 PROFILE = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(PROFILE)
 
-MODEL = "SPOT_V4_MTF_EARLY_W3_TELEGRAM_V1"\nLEGACY_INITIAL_DETECTION_TOPIC_RETIRED = True
+MODEL = "SPOT_V4_MTF_EARLY_W3_TELEGRAM_V1"
+LEGACY_INITIAL_DETECTION_TOPIC_RETIRED = True
 SCHEMA_VERSION = "1.1.0"
 TOPIC_NAME = "🔎 DETEKSI AWAL"
 TIMEZONE = ZoneInfo("Asia/Jakarta")
