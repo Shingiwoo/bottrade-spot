@@ -44,3 +44,11 @@ def test_paper_lifecycle_persists_current_close_and_move():
     paper = (ROOT / "screener_v33/spot_v4/multi_strategy_paper.py").read_text()
     assert 'result["current_price"] = close' in paper
     assert 'result["current_move_pct"] = (close - fill_price) / fill_price * 100.0' in paper
+
+
+def test_active_signal_table_shows_duration_since_entry():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text()
+    js = (ROOT / "spot_v4_web/static/app.js").read_text()
+    assert "Durasi Aktif" in html
+    assert "function activeDuration(s)" in js
+    assert "Durasi sejak entry" in js
