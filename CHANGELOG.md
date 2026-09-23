@@ -10,7 +10,7 @@
 - Live dry-run: 70 opportunities → 4 INFO/READY, 66 RESEARCH, 0 HARD, 0 unknown; current root reasons are 28 geometry-not-entryable, 18 thesis-invalidated, 16 Phase3-geometry-incomplete, 4 pre-activation.
 - Validation: taxonomy 7/7 PASS; sidecar 3/3 PASS; presentation 24/24 PASS; compile/JS/static/live dry-run PASS.
 - No Canonical READY, Signal Dev, BE, Telegram, or live-order mutation.
-- Production deployment pending exact-SHA cutover.
+- Production cutover **PASS** at exact SHA `01ab5a0d9ebc25314529c5b3b2e4d58c26fcf6fa`; taxonomy state accepted, canonical presentation switched atomically, UI FRESH, `canonical_gate_bypassed=false`, BE remains off.
 
 ## 2026-09-23 — Phase 9E semantic explainability
 
