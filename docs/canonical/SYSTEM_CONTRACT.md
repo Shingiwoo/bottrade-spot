@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **1.6.0**
+Version: **1.7.0**
 
 ## Boundary
 
@@ -206,3 +206,51 @@ live_order_change        = false
 ```
 
 No additional timer or competing scheduler is permitted for Phase 10B.
+
+
+## Phase 10C research conversion evidence
+
+Phase 10C runs after Phase 10B and turns longitudinal continuation history into
+non-authoritative forward evidence.
+
+It may measure:
+
+```text
+research cohort size by initial root blocker
+blocker-change transitions
+research -> CANONICAL_READY conversions
+cycles/time before conversion
+research -> HARD transitions
+leave/reappear behavior
+last blocker before CANONICAL_READY
+```
+
+Baseline rows already READY when Phase 10B activated remain observations only
+and are excluded from research-to-READY conversion denominators.
+
+Phase 10C is stateful only to preserve research measurement provenance. It may
+record the exact Phase 10B cycle count when a conversion is first observed after
+Phase 10C activation. It must not invent a conversion cycle for an event that
+predates Phase 10C activation.
+
+Phase 10C has no promotion authority:
+
+```text
+promotion_decision       = NOT_PERFORMED
+automatic_promotion      = false
+decision_authority       = NONE
+execution_effect         = NONE
+canonical_gate_bypassed  = false
+market_fetch             = false
+fixed_timeout            = false
+symbol_only_join         = false
+ready_mutation           = false
+paper_mutation           = false
+telegram_mutation        = false
+be_mutation              = false
+live_order_change        = false
+```
+
+No additional timer or competing scheduler is permitted. Phase 10C is invoked
+from the existing Unified BS cycle only after Phase 10B succeeds. A Phase 10C
+failure is fail-open with respect to the already-completed canonical pipeline.
