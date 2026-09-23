@@ -1,3 +1,36 @@
+## Phase 9E Semantic Explainability V1
+
+```text
+RELEASE                         = SPOT_V4_PHASE9E_SEMANTIC_EXPLAINABILITY_V1
+STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+CHANGE_TYPE                     = PRESENTATION_EXPLAINABILITY_ONLY
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+GLOSSARY_LANGUAGE               = INDONESIAN
+BLOCKER_JOIN                    = EXACT_OPPORTUNITY_ID
+PHASE_MARKERS                   = P3_TO_P8
+ROOT_BLOCKER                    = EARLIEST_VISIBLE_CAUSAL_BLOCKER
+RESEARCH_MARKER                 = *R
+RESEARCH_TRACKING               = OBSERVE_ONLY_DOES_NOT_BYPASS_READY
+CANONICAL_GATE_BYPASSED         = FALSE
+
+PRESENTATION_TESTS              = 24/24 PASS
+PYTHON_COMPILE                  = PASS
+JAVASCRIPT_SYNTAX               = PASS
+SEMANTIC_STATIC_CONTRACT        = PASS
+
+BS_DECISION_CHANGE              = NO
+CANONICAL_READY_CHANGE          = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+DEPLOY_SHA                      = PENDING
+DEPLOYMENT_RECEIPT              = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_PHASE9E_SEMANTIC_EXPLAINABILITY_V1.md`.
+
 ## Phase 9E.0 Telegram Legacy Cleanup V1
 
 ```text
