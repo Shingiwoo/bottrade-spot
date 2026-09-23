@@ -112,3 +112,65 @@ LIVE_ORDER_CHANGE               = NO
 Official Binance Spot documentation was checked before implementation. This
 release uses public symbol metadata only for `PRICE_FILTER.tickSize` and does
 not place exchange orders.
+
+
+## Production activation — 2026-09-23
+
+Implementation PR #256 was squash-merged and deployed at exact SHA:
+
+```text
+DEPLOY_SHA                      = 20a155baf7708399387f78f7b92e49395834628d
+PHASE7_MODULE_BLOB              = accb961d73e32a44c699a48bc1583ed1b34fc21d
+PHASE7_RUNNER_BLOB              = 2da7eaee98878a4897bd1ba15fafd26be2d0bf3d
+RUNTIME_BLOB_PARITY             = 2/2 PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+UNIFIED_BS_EXIT                 = 0
+```
+
+Natural Phase-7 production state:
+
+```text
+PHASE7_SCHEMA                   = 1.2.0
+COMPLETE_TARGET_PLANS           = 4
+TARGET_COUNT_DISTRIBUTION       = 3:4
+NULL_LANE_EFFECTIVE_FAST        = 4/4
+EXIT_POLICY                     = FULL_TP1_V1
+EXIT_ALLOCATION                 = 100% TP1
+RUNNER_ALLOWED                  = FALSE
+TRAILING_ALLOWED                = FALSE
+```
+
+Observed target ladders:
+
+```text
+BBUSDT    0.01068 -> 0.01111 -> 0.01156
+BONKUSDT  0.00000415 -> 0.00000432 -> 0.00000450
+PROMUSDT  5.347 -> 5.561 -> 5.784
+SYNUSDT   0.21979 -> 0.22859 -> 0.23774
+```
+
+Existing Canonical READY plans remained frozen with their original target
+lists. This is expected and required: Phase-8 does not rewrite a published plan
+for the same exact generation.
+
+At activation there was no post-cutover newly emitted generation, therefore:
+
+```text
+FORWARD_NEW_READY_MULTI_TARGET_EVIDENCE = WAIT_NATURAL_NEW_GENERATION
+```
+
+This does not block production activation of the Phase-7 policy. Signal Dev
+multi-target compatibility was independently validated before deployment.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE7_DEFAULT_LANE_TARGET_LADDER-20a155ba/deploy.receipt.txt
+```
+
+Final release status:
+
+```text
+FINAL_STATUS = PASS_PHASE7_DEFAULT_LANE_TARGET_LADDER_PRODUCTION
+```
