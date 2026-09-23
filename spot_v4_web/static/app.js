@@ -57,7 +57,7 @@ const GLOSSARY = [
   ["Market", "Kondisi pasar/market context yang menyertai opportunity."],
   ["Flow", "Kekuatan aliran partisipasi/volume yang mendukung kandidat."],
   ["Freshness", "Seberapa baru setup/rotasi tersebut pada snapshot saat ini."],
-  ["Room", "Ruang kenaikan yang masih tersedia sebelum area hambatan/resistance."],
+  ["Room (obs)", "Jarak observasional ke prior 30D high/resistance context. Bukan syarat TP1 4% dan bukan hard gate discovery."],
   ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
   ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
   ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
@@ -385,7 +385,10 @@ function renderMeta(payload) {
   $("captured").textContent = localTime(m.captured_at_utc);
   $("universe").textContent = m.canonical_crypto_universe ?? "—";
   $("stage1").textContent = m.stage1_selected ?? "—";
-  $("stage2").textContent = m.stage2_selected ?? "—";
+  const stage1Pass = m.stage1_pass_rate_pct == null ? "" : ` · ${Number(m.stage1_pass_rate_pct).toFixed(1)}%`;
+  $("stage2").textContent = `${m.stage2_selected ?? "—"}${stage1Pass}`;
+  const flowPass = m.flow_pass_rate_pct == null ? "" : ` · ${Number(m.flow_pass_rate_pct).toFixed(1)}%`;
+  $("flowpool").textContent = `${m.flow_qualified ?? "—"}${flowPass}`;
   $("topn").textContent = m.top_n ?? (payload.candidates || []).length;
   $("activeCount").textContent = (payload.active_signals || []).length;
   $("subtitle").textContent = `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`;
