@@ -1,3 +1,14 @@
+## 2026-09-23 — Signal Performance auto-refresh state preservation V1
+
+- Fixed the 30-second Signal Performance data refresh so it no longer resets the selected Detail panel.
+- Selected signal, Period/Status filters, and scroll position are preserved across automatic refresh.
+- History rows are built off-DOM and replaced atomically, eliminating the visible clear/rebuild effect.
+- Automatic refresh updates the selected signal detail in place from the fresh canonical payload; it clears only if that signal no longer exists in canonical history.
+- Only explicit Detail clicks may scroll the detail panel into view.
+- Added overlap protection for refresh fetches and bumped the performance JavaScript cache key to `10a4`.
+- Predeploy: JavaScript syntax PASS, 7/7 refresh-state assertions PASS, staged HTTP acceptance PASS.
+- Presentation-only; no API, Signal Dev schema, BS, READY, PAPER lifecycle, target, BE, or live-order change.
+
 ## 2026-09-23 — Signal Dev UI observability V1
 
 - Restored live `NOW` by persisting the latest closed 1m `current_price` and `current_move_pct` inside the existing PAPER lifecycle; the UI still performs no market fetch.
