@@ -1,3 +1,27 @@
+## Fresh Rotation Room Semantics Regression Fix V1
+
+```text
+RELEASE                         = SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS_FIX_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = DISCOVERY_SEMANTIC_FIX + PRESENTATION
+CANONICAL_BEHAVIOR_CHANGE       = YES_DISCOVERY_ADMISSION_ONLY
+
+ROOM_TO_30D_HIGH_HARD_GATE      = FALSE
+ROOM_DISTANCE_POLICY            = OBSERVATIONAL_RANKING_ONLY
+S/R_HARD_GATE                   = INSIDE_ACTIVE_RESISTANCE_ONLY
+TP1_FLOOR_OWNER                 = TARGET_EXIT_PLAN
+TP1_FLOOR_SEMANTIC              = max(4%, 2R)
+LOW_COVERAGE_RELAXATION         = FALSE
+
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_FRESH_ROTATION_ROOM_SEMANTICS_FIX_V1.md`.
+
 ## Phase 10C Research Conversion & Forward Evidence V1
 
 ```text
