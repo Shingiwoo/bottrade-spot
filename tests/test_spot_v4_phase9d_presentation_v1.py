@@ -42,7 +42,10 @@ def sources(tmp_path):
               "entry_reference": 10.0, "invalid_below": 9.0,
               "exit_profile": plan["exit_profile"], "exit_plan": plan["exit_plan"],
               "targets": targets, "targets_sha256": digest(targets),
-              "state": "READY", "highest_tp_hit": 0, "lane": None, "strategy_id": None}
+              "state": "READY", "highest_tp_hit": 0,
+              "current_price": 10.2, "current_move_pct": 2.0,
+              "mfe_pct": 2.5, "mae_pct": -1.0,
+              "lane": None, "strategy_id": None}
     common = {"evaluated_at": TS}
     write(ready_root/"ready_feed.json", dict(common, ready_owner=OWNER, authority_mode="CANONICAL_ACTIVE",
           be_consumer_connected=False, live_order_change=False, signals=[row]))
@@ -79,6 +82,9 @@ def test_fresh_projection_is_read_only_and_keeps_null_sectors(sources):
     assert row["ui_status"] == "SIGNAL_READY"
     assert row["entry_reference"] == signal["entry_reference"]
     assert row["targets"] == signal["targets"]
+    assert row["current_price"] == 10.2
+    assert row["current_move_pct"] == 2.0
+    assert row["mfe_pct"] == 2.5 and row["mae_pct"] == -1.0
     assert row["strategy_id"] is None and row["lane"] is None
     assert data["canonical_ready_count"] == 1
     assert data["rotation_candidates"][0]["bs_dev"]["bs_plan_state"] == "CANONICAL_READY"
