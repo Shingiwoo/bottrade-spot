@@ -378,11 +378,10 @@ function selectCandidate(c, rank) {
       <div><span>Rank / Score</span><strong>#${rank} · ${fmtNum(c.total_score,1)}</strong></div>
       <div><span>Status</span><strong>${statusLabel(c.status)}</strong></div>
       <div><span>BS Dev</span><strong>${bsDevLabel(c)}</strong></div>
-      <div><span>Market</span><strong>${c.bs_dev?.market_state || "—"} · ${c.bs_dev?.market_reason || "—"}</strong></div>
       <div><span>BS Plan</span><strong>${c.bs_dev?.bs_plan_state || "—"}</strong></div>
-      <div><span>Nearest Resistance Room (obs)</span><strong>${c.bs_dev?.room_available_pct == null ? "—" : fmtPct(c.bs_dev.room_available_pct)}</strong></div>
       <div><span>Signal Dev ID</span><strong>${c.bs_dev?.signal_id || "—"}</strong></div>
       <div><span>Macro Regime</span><strong>${c.bs_dev?.macro_regime || "—"}</strong></div>
+
       <div><span>Rotation</span><strong>${c.rotation_state || "—"}</strong></div>
       <div><span>Flow</span><strong>${c.flow_state || "—"} (${c.flow_admission_count ?? "—"}/4)</strong></div>
       <div><span>Freshness</span><strong>${c.freshness_state || "—"}</strong></div>
@@ -390,6 +389,9 @@ function selectCandidate(c, rank) {
       <div><span>24H / 7D</span><strong>${fmtPct(c.change_24h_pct)} / ${fmtPct(c.return_7d_pct)}</strong></div>
       <div><span>D1 / EMA50</span><strong>${fmtPct(c.ema50_d1_distance_pct)}</strong></div>
       <div><span>RS24 / RS7 BTC</span><strong>${fmtPct(c.rs_24h_vs_btc_pct)} / ${fmtPct(c.rs_7d_vs_btc_pct)}</strong></div>
+
+      <div><span>Market</span><strong>${c.bs_dev?.market_state || "—"} · ${c.bs_dev?.market_reason || "—"}</strong></div>
+      <div><span>Nearest R Room (obs)</span><strong>${c.bs_dev?.room_available_pct == null ? "—" : fmtPct(c.bs_dev.room_available_pct)}</strong></div>
       <div><span>Vol 1H / Taker</span><strong>${fmtNum(c.volume_accel_1h,2)}x / ${fmtPct(Number(c.taker_buy_ratio_1h||0)*100)}</strong></div>
       <div><span>4H</span><strong>${c.structure_4h}</strong></div>
       <div><span>1H</span><strong>${c.structure_1h}</strong></div>

@@ -1,3 +1,13 @@
+## 2026-09-23 — Phase 9D canonical UI density polish
+
+- Reduced desktop typography, padding, controls, metrics, and table density to approximate the useful information density seen at browser zoom ~90% without using CSS `zoom`.
+- Fixed Candidate Detail CSS namespace collision with Signal Performance; candidate detail now uses a deterministic 7-column × 3-row wide-desktop grid instead of an uneven auto-fit layout.
+- Regrouped Candidate Detail fields into identity/decision, rotation/market, and structure/score rows for faster scanning.
+- Scoped performance trade-detail grid styles to `.trade-detail-panel`.
+- Bumped static cache keys to `9d2`.
+- Presentation-only: no adapter/API, BS decision, READY, Signal Dev lifecycle, BE, or live-order change.
+- Validation: Phase 9D tests 22/22 PASS; JS syntax PASS; Python compile PASS; density static contract PASS.
+
 ## 2026-09-23 — Phase 9D Presentation UI migration
 
 ```text
