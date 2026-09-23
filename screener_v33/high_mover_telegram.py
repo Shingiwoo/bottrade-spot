@@ -1,4 +1,4 @@
-f\n\nLEGACY_EARLY_WATCH_TOPIC_RETIRED = Truerom __future__ import annotations
+from __future__ import annotations
 
 """Research-only Telegram sidecar for high-mover Spot candidates.
 
@@ -41,6 +41,7 @@ EVENT_FAMILIES = {
     "HM_OUTCOME",
     "SYSTEM",
 }
+LEGACY_EARLY_WATCH_TOPIC_RETIRED = True
 MILESTONES = (20, 50, 100)
 RUN_JSON_FILES = (
     "hasil_screener_v3_3.json",
