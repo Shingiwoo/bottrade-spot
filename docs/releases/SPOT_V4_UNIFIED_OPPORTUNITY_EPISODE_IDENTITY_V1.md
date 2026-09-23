@@ -123,3 +123,52 @@ Live-order change  = NO
 
 No exchange-order behavior changes in this release. Binance Spot order/filter
 contracts remain outside this identity layer.
+
+
+## Production activation — 2026-09-23
+
+Implementation PR #247 was squash-merged and deployed at exact SHA:
+
+```text
+DEPLOY_SHA                      = def501a4b7331131a6108b4e8055b188afecd49f
+MODULE_BLOB                     = 313a3de32739ec35e69ae14dbaff54adf5fa8365
+RUNNER_BLOB                     = 5cf7db8aa3f90f77bd2fdd24a0c3b796e42845f3
+RUNTIME_BLOB_PARITY             = 2/2 PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+UNIFIED_BS_EXIT                 = 0
+
+CURRENT_UNION                   = 70
+CURRENT_CONTINUED               = 69
+CURRENT_NEW_EPISODE             = 1
+CURRENT_NEW_SYMBOL              = NMRUSDT
+CURRENT_NEW_REASON              = FIRST_OBSERVATION
+LINEAGE_RECORDS                 = 71
+REAPPEARED_PRESERVED            = 0
+
+SOURCE_SPECIFIC_FIRST_SEEN      = COMPLETE
+REENTRY_RESET_HOURS             = 24
+REENTRY_RESET_IS_TRADING_TIMEOUT= FALSE
+RETROACTIVE_HISTORY_REBUILD     = FALSE
+
+CANONICAL_READY_COUNT           = 4
+PHASE10C_ELIGIBLE_COHORT        = 84
+PHASE10C_CONVERTED_READY        = 0
+PHASE10C_AUTOMATIC_PROMOTION    = FALSE
+BE_ENABLED_TIMERS               = 0
+```
+
+The single newly minted episode in the acceptance cycle was a genuinely new
+current-union symbol, `NMRUSDT`, with `identity_reason=FIRST_OBSERVATION`.
+The other 69 current opportunities preserved their identities.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_UNIFIED_OPPORTUNITY_IDENTITY-def501a4/deploy.receipt.txt
+```
+
+GitHub-hosted Documentation Sync and Canonical Governance again failed before
+repository steps became available. Equivalent canonical registry, invariant,
+contract-version, documentation, predeploy, and runtime checks passed
+independently.
