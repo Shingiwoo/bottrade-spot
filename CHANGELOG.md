@@ -11,6 +11,8 @@
 - Validation: 18/18 tests PASS, compile PASS, live scanner dry-run PASS, state replay PASS.
 - Fresh Rotation refresh V2 expected-scanner blob is updated atomically with the observability scanner so the existing fail-closed source-parity guard remains enforced.
 - READY, Paper, Telegram, BE, live-order, and threshold behavior remain unchanged.
+- Production activation PASS via implementation SHA `0ee56eb353866617a26c354522d3a6379f5473d4` plus refresh-guard SHA `c82c2668af310fab3ec260257ba816c830dfbfd5`; natural cycle emitted Fresh schema 1.3.0, Unified Opportunity schema 1.2.0, 380 reject-evidence rows, and BE remained disabled.
+- Forward observation: RLCUSDT rolled to opportunity episode 2 after Pure native `first_discovered_at` changed; its prior Canonical READY remains historical and current READY count moved 4→3. This is identity/lifecycle evidence, not a threshold change.
 
 ## 2026-09-23 — Unified Opportunity episode identity V1
 
@@ -39,6 +41,7 @@
 - Added regression tests preventing the TP1 4% floor from being reused as a Fresh Rotation room hard gate.
 - BE/live-order behavior remains unchanged and disabled.
 - Production core activation PASS at exact SHA `c2d2af434ec93c8e8fcf809c988e1329282077fc`; natural Unified BS cycle produced schema 1.2.0 with 42 D1/4H-qualified, 19 flow-qualified, Top-10 full, and 3 sub-4% room observations. Atomic UI release cutover remains pending root-only symlink deployment.
+- First root UI cutover attempt rolled back because Uvicorn retained the old release module/static path after symlink-only switch. Root script now restarts only `fresh-rotation-web.service` after atomic switch and restarts the previous presentation on rollback; Unified BS and Signal Dev are not restarted.
 
 ## 2026-09-23 — Phase 10C research conversion & forward evidence
 
