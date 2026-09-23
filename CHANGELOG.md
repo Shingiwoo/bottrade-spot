@@ -8,6 +8,7 @@
 - Updated monitor labels from generic Stage 1/Stage 2 to Prefilter, D1/4H Qualified, and 1H Flow Pool.
 - Added regression tests preventing the TP1 4% floor from being reused as a Fresh Rotation room hard gate.
 - BE/live-order behavior remains unchanged and disabled.
+- Production core activation PASS at exact SHA `c2d2af434ec93c8e8fcf809c988e1329282077fc`; natural Unified BS cycle produced schema 1.2.0 with 42 D1/4H-qualified, 19 flow-qualified, Top-10 full, and 3 sub-4% room observations. Atomic UI release cutover remains pending root-only symlink deployment.
 
 ## 2026-09-23 — Phase 10C research conversion & forward evidence
 
