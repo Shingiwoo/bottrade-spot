@@ -264,7 +264,7 @@ def build_registry(
     fresh_rows = normalize_fresh_rotation(fresh_snapshot)
 
     pure_observed = _ts(pure_snapshot.get("observed_at"))
-    fresh_meta = fresh_snapshot.get("metadata") if isinstance(snapshot := fresh_snapshot.get("metadata"), Mapping) else {}
+    fresh_meta = fresh_snapshot.get("metadata") if isinstance(fresh_snapshot.get("metadata"), Mapping) else {}
     fresh_observed = _ts(fresh_meta.get("captured_at_utc"))
     if pure_observed is None or (now - pure_observed).total_seconds() > float(pure_max_age_minutes) * 60:
         raise ValueError("PURE_BS_SOURCE_STALE")
