@@ -78,7 +78,7 @@ def test_stage1_reject_logs_existing_rules_and_never_room_4pct() -> None:
     d1 = _frame(70)
     # Create >20% 7D move while prior 30D high remains close enough to prove
     # room is not a rejection code.
-    for i in range(62):
+    for i in range(63):
         d1.loc[i, "close"] = 80.0
         d1.loc[i, "high"] = 101.0
     d1.loc[62:, "close"] = 100.0
