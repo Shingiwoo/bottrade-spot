@@ -151,6 +151,7 @@ def _structural_targets(
     tp1: float,
     tick_size: float,
     max_targets: int,
+    start_level: int = 2,
 ) -> list[dict[str, Any]]:
     if not isinstance(evidence, Mapping):
         return []
@@ -239,7 +240,8 @@ def _default_lane_ladder_extensions(
     output: list[dict[str, Any]] = []
     previous = tp1
     capacity = max(1, min(MAX_TARGETS, int(max_targets)))
-    for level in range(2, capacity + 1):
+    first_level = max(2, int(start_level))
+    for level in range(first_level, capacity + 1):
         rr_floor = float(level + 1)
         spacing_floor = previous * (1.0 + DEFAULT_NEXT_TARGET_SPACING_PCT / 100.0)
         risk_floor = entry + risk * rr_floor
@@ -460,10 +462,10 @@ def _classify(
             invalid=invalid,
             tp1=float(targets[-1]["price"]),
             tick_size=tick_size,
-            max_targets=max_targets - len(targets) + 1,
+            max_targets=max_targets,
+            start_level=len(targets) + 1,
         )
-        # The helper starts numbering at TP2 relative to the supplied anchor.
-        # Renumber globally and preserve strict monotonicity.
+        # Renumber defensively and preserve strict monotonicity.
         for item in default_extensions:
             if len(targets) >= max_targets:
                 break
