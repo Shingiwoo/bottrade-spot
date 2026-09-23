@@ -12,6 +12,7 @@
 - Migration is non-retroactive: currently active IDs are adopted unchanged; historical missing lineage is not reconstructed.
 - Predeploy validation: 10/10 identity tests PASS; production-state replay preserved 70/70 current IDs with zero churn.
 - READY, Paper, Telegram, BE, and live-order authority remain unchanged.
+- Production activation PASS at exact SHA `def501a4b7331131a6108b4e8055b188afecd49f`; first natural cycle preserved 69 current identities, minted only new `NMRUSDT/FIRST_OBSERVATION`, persisted 71 lineage records, kept Canonical READY at 4, and left BE disabled.
 
 ## 2026-09-23 — Fresh Rotation room semantics regression fix
 
