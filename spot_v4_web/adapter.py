@@ -59,6 +59,99 @@ def identity(row):
                  ("signal_id", "opportunity_id", "generation_id", "plan_hash"))
 
 
+PHASE_LABELS = {
+    "P3": "Invalidation / geometry evidence",
+    "P4": "Generation / requalification",
+    "P5": "Final entry policy",
+    "P6": "Final qualification",
+    "P7": "Target / exit plan",
+    "P8": "Canonical READY",
+}
+
+
+def phase_evidence(path, now):
+    """Optional presentation evidence; never changes canonical decisions."""
+    try:
+        value = read(path)
+        fresh(value, now)
+        rows = value.get("contexts")
+        if not isinstance(rows, list):
+            raise Unavailable("PHASE_ROWS_INVALID")
+        return {row.get("opportunity_id"): row for row in rows if row.get("opportunity_id")}, None
+    except Unavailable as exc:
+        return {}, str(exc)
+
+
+def _codes(value):
+    if isinstance(value, list):
+        return [str(item) for item in value if item not in (None, "")]
+    if value in (None, ""):
+        return []
+    return [str(value)]
+
+
+def blocker_explainability(opportunity_id, canonical_context, phase_maps, phase_errors):
+    p3 = phase_maps["P3"].get(opportunity_id, {})
+    p4 = phase_maps["P4"].get(opportunity_id, {})
+    p5 = phase_maps["P5"].get(opportunity_id, {})
+    p6 = phase_maps["P6"].get(opportunity_id, {})
+    p7 = phase_maps["P7"].get(opportunity_id, {})
+    p8 = canonical_context or {}
+
+    p3_codes = []
+    if p3:
+        if p3.get("context_complete") is False or p3.get("geometry_complete") is False:
+            p3_codes = _codes(p3.get("error_code") or "PHASE3_GEOMETRY_INCOMPLETE")
+
+    p4_codes = []
+    if p4:
+        terminal = p4.get("last_terminal_generation")
+        if isinstance(terminal, dict) and terminal.get("terminal_reason"):
+            p4_codes.append(str(terminal["terminal_reason"]))
+        lifecycle = str(p4.get("lifecycle_state") or "")
+        if lifecycle and lifecycle not in {"ENTRYABLE", "ARMED", "READY", "ACTIVE"}:
+            if lifecycle not in p4_codes:
+                p4_codes.append(lifecycle)
+
+    chain = [
+        {"phase": "P3", "label": PHASE_LABELS["P3"],
+         "status": p3.get("research_disposition"), "codes": p3_codes},
+        {"phase": "P4", "label": PHASE_LABELS["P4"],
+         "status": p4.get("lifecycle_state"), "codes": p4_codes},
+        {"phase": "P5", "label": PHASE_LABELS["P5"],
+         "status": p5.get("entry_policy_status"), "codes": _codes(p5.get("reason_codes"))},
+        {"phase": "P6", "label": PHASE_LABELS["P6"],
+         "status": p6.get("qualification_status"), "codes": _codes(p6.get("reason_codes"))},
+        {"phase": "P7", "label": PHASE_LABELS["P7"],
+         "status": p7.get("target_exit_status"), "codes": _codes(p7.get("reason_codes"))},
+        {"phase": "P8", "label": PHASE_LABELS["P8"],
+         "status": p8.get("plan_status"), "codes": _codes(p8.get("reason_codes"))},
+    ]
+
+    root = None
+    for item in chain:
+        if item["codes"]:
+            root = {"phase": item["phase"], "code": item["codes"][0],
+                    "status": item.get("status"), "label": item["label"]}
+            break
+
+    missing = [phase for phase, error in phase_errors.items() if error]
+    plan_status = str(p8.get("plan_status") or "")
+    return {
+        "root_blocker": root,
+        "blocker_chain": chain,
+        "evidence_complete": not missing,
+        "missing_evidence_phases": missing,
+        "research_tracking": (
+            "CANONICAL_READY"
+            if plan_status == "CANONICAL_READY"
+            else "OBSERVE_ONLY_DOES_NOT_BYPASS_READY"
+        ),
+        "research_marker": None if plan_status == "CANONICAL_READY" else "*R",
+        "canonical_gate_bypassed": False,
+    }
+
+
 def project_signal(signal, ready, activation, public_ids):
     require(identity(signal) == identity(ready) and all(identity(signal)),
             "SIGNAL_IDENTITY_MISMATCH")
@@ -126,6 +219,18 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     status = read(paper_root / "latest_status.json")
     refresh = read(research_root / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json")
     discovery = read(discovery_path)
+
+    phase_paths = {
+        "P3": research_root / "spot_v4_unified_invalidation_research_v1/latest.json",
+        "P4": research_root / "spot_v4_unified_generation_requalification_v1/latest.json",
+        "P5": research_root / "spot_v4_final_entry_policy_v1/latest.json",
+        "P6": research_root / "spot_v4_unified_final_qualification_v1/latest.json",
+        "P7": research_root / "spot_v4_final_target_exit_plan_v1/latest.json",
+    }
+    phase_maps = {}
+    phase_errors = {}
+    for phase, path in phase_paths.items():
+        phase_maps[phase], phase_errors[phase] = phase_evidence(path, now)
     for source in (opportunity, canonical, feed, status, refresh):
         fresh(source, now)
     fresh(discovery.get("metadata", {}), now, "captured_at_utc")
@@ -184,10 +289,23 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         synced = stamp(canonical["evaluated_at"]) >= stamp(opportunity["evaluated_at"])
         row.update(symbol=opp["symbol"], rotation_rank=opp["fresh_rotation_rank"],
                    opportunity_id=opp["opportunity_id"])
+        explainability = blocker_explainability(
+            opp["opportunity_id"],
+            context if synced else {},
+            phase_maps,
+            phase_errors,
+        )
         row["bs_dev"] = {
             "bs_dev_state": context.get("plan_status") if synced else "WAIT_SOURCE_SYNC",
             "bs_plan_state": context.get("plan_status") if synced else None,
             "failures": context.get("reason_codes", []) if synced else [],
+            "root_blocker": explainability["root_blocker"],
+            "blocker_chain": explainability["blocker_chain"],
+            "explainability_complete": explainability["evidence_complete"],
+            "missing_evidence_phases": explainability["missing_evidence_phases"],
+            "research_tracking": explainability["research_tracking"],
+            "research_marker": explainability["research_marker"],
+            "canonical_gate_bypassed": explainability["canonical_gate_bypassed"],
         }
         candidates.append(row)
     degraded = bool(status.get("lifecycle_error_count") or status.get("rejected_count"))
