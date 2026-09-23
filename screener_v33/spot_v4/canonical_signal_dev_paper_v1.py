@@ -242,6 +242,8 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "paper_fill_model": None,
         "mfe_pct": 0.0,
         "mae_pct": 0.0,
+        "current_price": None,
+        "current_move_pct": None,
         "invalid_at": None,
         "state": "READY",
         "observed_at": str(row["ready_at"]),
@@ -380,5 +382,7 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "target_hits": target_hits,
             "mfe_pct": signal.get("mfe_pct"),
             "mae_pct": signal.get("mae_pct"),
+            "current_price": signal.get("current_price"),
+            "current_move_pct": signal.get("current_move_pct"),
         }
     }
