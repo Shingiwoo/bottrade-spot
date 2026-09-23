@@ -1,6 +1,27 @@
 "use strict";
 let payload = null;
+let selectedSignalKey = null;
+let refreshInFlight = false;
 const $ = id => document.getElementById(id);
+
+function signalKey(s) {
+  return String(
+    s?.signal_id
+    || s?.public_signal_id
+    || `${s?.symbol || "UNKNOWN"}|${s?.decision_at || "NO_DECISION"}`
+  );
+}
+
+function selectedSignal() {
+  if (!payload || !selectedSignalKey) return null;
+  return (payload.signal_history || []).find(s => signalKey(s) === selectedSignalKey) || null;
+}
+
+function resetDetail(message="Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.") {
+  const detail = $("detail");
+  detail.className = "trade-detail-panel detail-empty";
+  detail.textContent = message;
+}
 
 const value = x => x == null ? "—" : String(x);
 
@@ -81,7 +102,8 @@ function esc(v) {
     .replaceAll('"',"&quot;").replaceAll("'","&#039;");
 }
 
-function renderDetail(s) {
+function renderDetail(s, {scroll=false}={}) {
+  selectedSignalKey = signalKey(s);
   const detail = $("detail");
   const targets = Array.isArray(s.targets) ? s.targets : [];
   const targetRows = targets.map(t => {
@@ -164,14 +186,16 @@ function renderDetail(s) {
       </div>
     </div>
   `;
+  if (scroll) detail.scrollIntoView({behavior:"smooth", block:"start"});
 }
 
-function render() {
+function render({preserveScroll=true}={}) {
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
   $("history").replaceChildren();
-  const detail = $("detail");
-  detail.className = "trade-detail-panel detail-empty";
-  detail.textContent = "Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.";
   if (!payload) {
+    resetDetail("Data canonical tidak tersedia.");
+
     ["total","filled","active","terminal","tp1","shown","watermark"].forEach(id => $(id).textContent = "—");
     return;
   }
@@ -213,6 +237,7 @@ function render() {
   for (const s of visible) {
     const tr = document.createElement("tr");
     tr.className = "clickable-trade";
+    if (signalKey(s) === selectedSignalKey) tr.classList.add("selected-trade");
     const cells = [
       s.symbol,
       s.public_signal_id,
@@ -238,10 +263,17 @@ function render() {
     button.textContent = "Detail";
     button.addEventListener("click", ev => {
       ev.stopPropagation();
-      renderDetail(s);
-      $("detail").scrollIntoView({behavior:"smooth", block:"start"});
+      selectedSignalKey = signalKey(s);
+      document.querySelectorAll(".clickable-trade.selected-trade").forEach(row => row.classList.remove("selected-trade"));
+      tr.classList.add("selected-trade");
+      renderDetail(s, {scroll:true});
     });
-    tr.addEventListener("click", () => renderDetail(s));
+    tr.addEventListener("click", () => {
+      selectedSignalKey = signalKey(s);
+      document.querySelectorAll(".clickable-trade.selected-trade").forEach(row => row.classList.remove("selected-trade"));
+      tr.classList.add("selected-trade");
+      renderDetail(s);
+    });
     td.append(button);
     tr.append(td);
     $("history").append(tr);
@@ -255,9 +287,25 @@ function render() {
     tr.append(td);
     $("history").append(tr);
   }
+
+  const keep = selectedSignal();
+  if (keep) {
+    renderDetail(keep);
+  } else if (selectedSignalKey) {
+    selectedSignalKey = null;
+    resetDetail("Sinyal yang dipilih sudah tidak ada di canonical history.");
+  } else {
+    resetDetail();
+  }
+
+  if (preserveScroll) {
+    requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
+  }
 }
 
-async function load() {
+async function load({manual=false}={}) {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
   try {
     const response = await fetch("/api/latest", {cache:"no-store"});
     if (!response.ok) throw new Error("unavailable");
@@ -267,11 +315,12 @@ async function load() {
     payload=null;
     $("perfStatus").textContent="Data canonical tidak tersedia atau kedaluwarsa. Tidak memakai snapshot legacy.";
   }
-  render();
+  render({preserveScroll:true});
+  refreshInFlight = false;
 }
 
-$("refresh").addEventListener("click", load);
-$("period").addEventListener("change", render);
-$("filter").addEventListener("change", render);
+$("refresh").addEventListener("click", () => load({manual:true}));
+$("period").addEventListener("change", () => render({preserveScroll:true}));
+$("filter").addEventListener("change", () => render({preserveScroll:true}));
 load();
-setInterval(load, 30000);
+setInterval(() => load(), 30000);
