@@ -184,3 +184,69 @@ BE/live-order change       = NO
 
 Deployment and natural-cycle acceptance evidence will be appended after exact-SHA
 runtime activation.
+
+
+## Pre-deploy validation — 2026-09-23
+
+Validation was executed on the production host against a temporary staged copy
+of the exact PR head, without mutating the active runtime.
+
+```text
+PR_HEAD                         = 4719867e1fac96288dd27f159030661286658c0b
+PHASE10C_UNIT_ASSERTIONS        = 6/6 PASS
+PHASE10C_RUNNER_ASSERTIONS      = 4/4 PASS
+PYTHON_VALIDATOR                = 3/3 PASS
+FROZEN_PHASE10B_DRY_RUN         = PASS
+
+UPSTREAM_RECORD_COUNT           = 72
+CURRENT_CANONICAL_READY         = 4
+CURRENT_RESEARCH_ACTIVE         = 66
+CURRENT_OBSERVATION_INACTIVE    = 2
+
+RESEARCH_ELIGIBLE_DENOMINATOR   = 68
+BASELINE_OBSERVED_READY          = 4
+CONVERTED_READY                  = 0
+EVER_HARD_BLOCKED                = 0
+BLOCKER_CHANGED_RECORDS          = 1
+
+HISTORICAL_OPENED_EVENTS         = 72
+HISTORICAL_BLOCKER_CHANGED       = 2
+HISTORICAL_LEFT_CURRENT_SET      = 2
+
+INITIAL_ROOT_GEOMETRY            = 32
+INITIAL_ROOT_PHASE3_INCOMPLETE   = 14
+INITIAL_ROOT_PRE_ACTIVATION      = 4
+INITIAL_ROOT_THESIS_INVALIDATED  = 18
+
+EVIDENCE_STATUS                  = WAIT_CONVERSION_EVIDENCE
+PROMOTION_DECISION               = NOT_PERFORMED
+AUTOMATIC_PROMOTION              = FALSE
+
+READY_MUTATION                   = NO
+PAPER_MUTATION                   = NO
+TELEGRAM_MUTATION                = NO
+BE_MUTATION                      = NO
+LIVE_ORDER_CHANGE                = NO
+```
+
+Observed longitudinal transitions already include:
+
+```text
+PHASE3_GEOMETRY_INCOMPLETE
+  -> FRESH_5M_REQUALIFICATION_REQUIRED
+  -> GEOMETRY_NOT_ENTRYABLE
+
+GEOMETRY_NOT_ENTRYABLE
+  -> OBSERVATION_INACTIVE
+
+THESIS_15M_INVALIDATED
+  -> OBSERVATION_INACTIVE
+```
+
+No research-to-READY conversion exists yet, therefore the correct current
+Phase 10C evidence status is `WAIT_CONVERSION_EVIDENCE`; no promotion conclusion
+is drawn from zero conversions.
+
+GitHub-hosted governance workflows may fail before executing repository steps
+in the current repository environment. Local governance-equivalent contract
+checks and VPS pre-deploy validation remain mandatory before merge.
