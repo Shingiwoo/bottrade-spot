@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=9d2">
+  <link rel="stylesheet" href="/static/app.css?v=9e1">
 </head>
 <body>
   <div class="shell">
@@ -20,6 +20,7 @@
           <a class="btn secondary" href="/performance">Signal Performance</a>
         </nav>
         <div class="actions">
+          <button id="glossaryBtn" class="btn secondary" title="Arti istilah sistem">Arti Istilah</button>
           <button id="refreshBtn" class="btn secondary">Refresh</button>
           <button id="copyTopBtn" class="btn primary">Copy Top 10</button>
         </div>
@@ -126,7 +127,7 @@
       <div class="panel-head">
         <div>
           <h2>Candidate Detail</h2>
-          <p class="muted">Klik baris coin untuk melihat alasan dan komponen skor.</p>
+          <p class="muted">Klik baris coin untuk melihat alasan, akar blocker [P3–P8], dan komponen skor. *R = research only.</p>
         </div>
         <button id="copyDetailBtn" class="btn secondary" disabled>Copy Detail</button>
       </div>
@@ -139,7 +140,19 @@
     </footer>
   </div>
 
+  <dialog id="glossaryDialog" class="glossary-dialog" aria-labelledby="glossaryTitle">
+    <div class="glossary-head">
+      <div>
+        <div class="eyebrow">KAMUS UNIFIED BS</div>
+        <h2 id="glossaryTitle">Arti Istilah Sistem</h2>
+        <p class="muted">Penjelasan ini hanya presentation/explainability; tidak mengubah keputusan BS.</p>
+      </div>
+      <button id="glossaryCloseBtn" class="btn secondary" type="button">Tutup</button>
+    </div>
+    <dl id="glossaryBody" class="glossary-body"></dl>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=9d2"></script>
+  <script src="/static/app.js?v=9e1"></script>
 </body>
 </html>
