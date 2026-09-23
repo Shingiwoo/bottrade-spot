@@ -8,6 +8,7 @@
 - Removed raw JSON detail presentation.
 - Predeploy: Python compile PASS, JavaScript syntax PASS, Signal Dev targeted 6/6 PASS, UI observability assertions 7/7 PASS, current-move replay PASS with plan/target hash parity.
 - No BS decision, entry, invalidation, target geometry, READY, exit policy, BE, or live-order change.
+- Production activation PASS at exact SHA `5050e1820506b9cea42e9016a949c73db219427e`; canonical presentation switched to the new release, Live Monitor/Performance/API acceptance passed, 23/23 active filled signals exposed NOW, TP1–TP10 filters and lifecycle duration UI were present, and BE remained disabled.
 
 ## 2026-09-23 — Phase 7 default lane target ladder V1
 
