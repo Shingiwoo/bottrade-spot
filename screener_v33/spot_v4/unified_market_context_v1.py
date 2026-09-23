@@ -25,7 +25,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -36,6 +36,8 @@ PAPER_MUTATION = False
 TELEGRAM_MUTATION = False
 BE_MUTATION = False
 LIVE_ORDER_CHANGE = False
+
+USDTD_TELEMETRY_ONLY_POLICY = "NOT_APPLIED_TELEMETRY_ONLY_V1"
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -123,6 +125,48 @@ def _relative_strength_from_features(
         )
     )
     return result
+
+def _context_completeness(
+    *,
+    btc: Mapping[str, Any],
+    usdt: Mapping[str, Any],
+    strength: Mapping[str, Any],
+    coin: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Return required-vs-telemetry completeness without promoting USDT.D.
+
+    USDT.D remains observable market context. When its declared policy is
+    NOT_APPLIED_TELEMETRY_ONLY_V1 it cannot turn an otherwise complete causal
+    context into WAIT_CONTEXT.
+    """
+    core_complete = bool(
+        btc.get("btc_context_complete")
+        and strength.get("relative_strength_complete")
+        and coin.get("closed_bar_cutoff_at")
+    )
+    usdt_complete = bool(usdt.get("usdt_d_context_complete"))
+    usdt_policy = str(usdt.get("usdt_d_riskoff_policy") or "")
+    usdt_gate_applied = usdt_policy != USDTD_TELEMETRY_ONLY_POLICY
+    complete = bool(
+        core_complete
+        and (usdt_complete if usdt_gate_applied else True)
+    )
+    return {
+        "context_complete": complete,
+        "core_context_complete": core_complete,
+        "telemetry_context_complete": bool(core_complete and usdt_complete),
+        "usdt_d_gate_applied": usdt_gate_applied,
+        "usdt_d_policy": usdt_policy or None,
+        "required_components": [
+            "BTC",
+            "COIN_CLOSED_BAR",
+            "RELATIVE_STRENGTH",
+        ] + (["USDT.D"] if usdt_gate_applied else []),
+        "telemetry_only_components": (
+            ["USDT.D"] if not usdt_gate_applied else []
+        ),
+    }
+
 
 
 def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
@@ -266,12 +310,13 @@ def build_market_context_registry(
                 "coin_closed_bar_cutoff_at",
             )
             strength = _relative_strength_from_features(coin, btc)
-            complete = bool(
-                btc.get("btc_context_complete")
-                and usdt.get("usdt_d_context_complete")
-                and strength.get("relative_strength_complete")
-                and coin.get("closed_bar_cutoff_at")
+            completeness = _context_completeness(
+                btc=btc,
+                usdt=usdt,
+                strength=strength,
+                coin=coin,
             )
+            complete = bool(completeness["context_complete"])
             error_code = None
             causal_verified = True
         except Exception as exc:
@@ -284,6 +329,23 @@ def build_market_context_registry(
             strength = {
                 "relative_strength_complete": False,
                 "relative_strength_1h_state": "FLAT_OR_UNKNOWN",
+            }
+            completeness = {
+                "context_complete": False,
+                "core_context_complete": False,
+                "telemetry_context_complete": False,
+                "usdt_d_gate_applied": (
+                    str(usdt.get("usdt_d_riskoff_policy") or "")
+                    != USDTD_TELEMETRY_ONLY_POLICY
+                ),
+                "usdt_d_policy": usdt.get("usdt_d_riskoff_policy"),
+                "required_components": [],
+                "telemetry_only_components": (
+                    ["USDT.D"]
+                    if str(usdt.get("usdt_d_riskoff_policy") or "")
+                    == USDTD_TELEMETRY_ONLY_POLICY
+                    else []
+                ),
             }
             complete = False
             error_code = f"{type(exc).__name__}:{exc}"
@@ -310,6 +372,12 @@ def build_market_context_registry(
                 "relative_strength": strength,
                 "macro_regime": macro,
                 "context_complete": complete,
+                "core_context_complete": completeness["core_context_complete"],
+                "telemetry_context_complete": completeness["telemetry_context_complete"],
+                "context_complete_policy": "REQUIRED_COMPONENTS_ONLY_V1",
+                "usdt_d_gate_applied": completeness["usdt_d_gate_applied"],
+                "context_required_components": completeness["required_components"],
+                "context_telemetry_only_components": completeness["telemetry_only_components"],
                 "source_cutoffs": {
                     "btc_closed_bar_cutoff_at": btc.get("btc_closed_bar_cutoff_at"),
                     "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
@@ -364,6 +432,18 @@ def build_market_context_registry(
             "errors": dict(sorted(errors.items())),
         },
         "global_errors": global_errors,
+        "context_complete_policy": {
+            "model": "SPOT_V4_MARKET_CONTEXT_COMPLETENESS_V1",
+            "required_components": [
+                "BTC",
+                "COIN_CLOSED_BAR",
+                "RELATIVE_STRENGTH",
+            ],
+            "usdt_d_policy": USDTD_TELEMETRY_ONLY_POLICY,
+            "usdt_d_gate_applied_when_telemetry_only": False,
+            "threshold_change": False,
+            "decision_authority": DECISION_AUTHORITY,
+        },
         "contexts": contexts,
         "source_identity_preserved": True,
         "opportunity_mutation": False,
@@ -435,4 +515,6 @@ __all__ = [
     "SCHEMA_VERSION",
     "build_market_context_registry",
     "classify_context_changes",
+    "_context_completeness",
+    "USDTD_TELEMETRY_ONLY_POLICY",
 ]
