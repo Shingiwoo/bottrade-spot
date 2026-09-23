@@ -182,7 +182,8 @@ def _open_record(
         "initial_root_origin_phase": fields.get("root_origin_phase"),
         "initial_root_code": fields.get("root_code"),
         "current": fields,
-        "ever_converted_ready": state == STATE_READY,
+        "ever_converted_ready": False,
+        "ever_observed_ready": state == STATE_READY,
         "ever_hard_blocked": state == STATE_HARD,
         "reappearance_count": 0,
         "events": [],
@@ -260,6 +261,7 @@ def _update_present(
     if state == STATE_READY and prior_state != STATE_READY:
         event_type = EVENT_CONVERTED_READY
         record["ever_converted_ready"] = True
+        record["ever_observed_ready"] = True
     elif state == STATE_HARD and prior_state != STATE_HARD:
         event_type = EVENT_BECAME_HARD
         record["ever_hard_blocked"] = True
@@ -359,6 +361,7 @@ def run(
         if r.get("state") in {STATE_RESEARCH, STATE_HARD}
     )
     converted_total = sum(bool(r.get("ever_converted_ready")) for r in records)
+    observed_ready_total = sum(bool(r.get("ever_observed_ready")) for r in records)
     hard_ever_total = sum(bool(r.get("ever_hard_blocked")) for r in records)
     inactive_total = sum(not bool(r.get("present_in_current_taxonomy")) for r in records)
 
@@ -375,6 +378,7 @@ def run(
         "current_root_reason_counts": dict(blockers.most_common()),
         "cycle_event_counts": dict(sorted(cycle_events.items())),
         "historical_converted_ready_count": converted_total,
+        "historical_observed_ready_count": observed_ready_total,
         "historical_ever_hard_blocked_count": hard_ever_total,
         "inactive_record_count": inactive_total,
         "canonical_gate_bypassed": False,
