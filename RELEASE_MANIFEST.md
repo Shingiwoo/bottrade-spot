@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_PHASE9E_SEMANTIC_EXPLAINABILITY_V1
-STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE9E_SEMANTIC_UI_CUTOVER
 CHANGE_TYPE                     = PRESENTATION_EXPLAINABILITY_ONLY
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -25,8 +25,15 @@ SIGNAL_DEV_LIFECYCLE_CHANGE     = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 
-DEPLOY_SHA                      = PENDING
-DEPLOYMENT_RECEIPT              = PENDING
+DEPLOY_SHA                      = 719e1ced7ae78f22510db52eeef0297facf8adda
+STAGING_BLOB_PARITY             = 9/9 PASS
+READ_ONLY_PREFLIGHT             = PASS
+HTTP_SEMANTIC_ACCEPTANCE        = PASS
+RUNTIME_SOURCE_PARITY           = PASS
+SYSTEMD_DROPIN_PARITY           = PASS
+UI_STATUS                       = FRESH
+BE_ENABLED_TIMERS               = 0
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9E_SEMANTIC_UI-20260923T014855Z/deploy.receipt.txt
 ```
 
 Detailed release: `docs/releases/SPOT_V4_PHASE9E_SEMANTIC_EXPLAINABILITY_V1.md`.
@@ -35,7 +42,7 @@ Detailed release: `docs/releases/SPOT_V4_PHASE9E_SEMANTIC_EXPLAINABILITY_V1.md`.
 
 ```text
 RELEASE                         = SPOT_V4_PHASE9E0_TELEGRAM_LEGACY_CLEANUP_V1
-STATUS                          = IMPLEMENTED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE9E0_TELEGRAM_LEGACY_CLEANUP
 CHANGE_TYPE                     = TELEGRAM_TRANSPORT_AND_HISTORY_CLEANUP
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -57,8 +64,15 @@ BE_CONSUMER_CONNECTED           = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 
-DEPLOY_SHA                      = PENDING
-DEPLOYMENT_RECEIPT              = PENDING
+DEPLOY_SHA                      = c5b832d2b74838cd5c7b71f7bb9634c47fd4708b
+NEW_SIGNAL_DEV_THREAD           = 18708
+DETEKSI_AWAL                    = DELETED
+PEMANTAUAN_AWAL                 = DELETED
+OLD_SIGNAL_DEV_TOPIC            = DELETED
+SIGNAL_DEV_FIRST_CYCLE          = PASS
+RETROACTIVE_ADMISSION           = false
+BE_ENABLED_TIMERS               = 0
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9E0_TELEGRAM_CLEANUP-20260923T014825Z/deploy.receipt.txt
 ```
 
 Detailed release: `docs/releases/SPOT_V4_PHASE9E0_TELEGRAM_LEGACY_CLEANUP_V1.md`.
