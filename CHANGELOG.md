@@ -1,3 +1,14 @@
+## 2026-09-23 — Fresh Rotation room semantics regression fix
+
+- Removed the Fresh Rotation Stage-1 hard rejection `room_to_30d_high < 4%`.
+- Restored the canonical distinction: the 4% floor belongs to TP1/target geometry, not distance-to-resistance discovery filtering.
+- Fresh Rotation room distance is now observational/ranking-only; canonical S/R blocking remains `INSIDE_ACTIVE_RESISTANCE_ONLY`.
+- Replaced `ROOM_GE_4PCT` discovery semantics with explicit 30D-high context labels.
+- Added funnel telemetry: Stage-1 pass rate, 1H-flow pass rate, Stage-2 capacity semantics, and explicit LOW_COVERAGE without automatic threshold relaxation.
+- Updated monitor labels from generic Stage 1/Stage 2 to Prefilter, D1/4H Qualified, and 1H Flow Pool.
+- Added regression tests preventing the TP1 4% floor from being reused as a Fresh Rotation room hard gate.
+- BE/live-order behavior remains unchanged and disabled.
+
 ## 2026-09-23 — Phase 10C research conversion & forward evidence
 
 - Added `SPOT_V4_RESEARCH_CONVERSION_EVIDENCE_V1` after Phase 10B continuation.
