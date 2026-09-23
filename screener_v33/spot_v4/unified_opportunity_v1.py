@@ -305,23 +305,29 @@ def build_registry(
         identity_reason = "FIRST_OBSERVATION"
         preserve = False
 
-        if prior and prior.get("opportunity_id"):
+        base = historical or {}
+        historical_pure = (
+            _ts((prior or {}).get("pure_bs_first_seen_at"))
+            or _ts(base.get("pure_bs_first_seen_at"))
+        )
+        pure_episode_changed = (
+            pure_native is not None
+            and historical_pure is not None
+            and pure_native != historical_pure
+        )
+
+        if prior and prior.get("opportunity_id") and not pure_episode_changed:
             preserve = True
             identity_event = "OPPORTUNITY_CONTINUED"
             identity_reason = "CURRENT_UNION_CONTINUITY"
-            base = historical or {}
+        elif prior and prior.get("opportunity_id") and pure_episode_changed:
+            identity_reason = "PURE_NATIVE_EPISODE_CHANGED"
         elif historical and historical.get("opportunity_id"):
             last_seen = _ts(historical.get("last_seen_at"))
             gap_seconds = (
                 max(0.0, (now - last_seen).total_seconds())
                 if last_seen is not None
                 else float("inf")
-            )
-            historical_pure = _ts(historical.get("pure_bs_first_seen_at"))
-            pure_episode_changed = (
-                pure_native is not None
-                and historical_pure is not None
-                and pure_native != historical_pure
             )
             if gap_seconds <= reset_seconds and not pure_episode_changed:
                 preserve = True
@@ -333,9 +339,6 @@ def build_registry(
                     if pure_episode_changed
                     else "REENTRY_GAP_EXCEEDED"
                 )
-            base = historical
-        else:
-            base = {}
 
         if preserve:
             opportunity_id = str(
