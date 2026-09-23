@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_PERFORMANCE_AUTO_REFRESH_STATE_V1
-STATUS                          = IMPLEMENTATION_CANDIDATE
+STATUS                          = PASS_PRODUCTION_ACTIVATION
 CHANGE_TYPE                     = PRESENTATION_STATE_FIX
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -21,6 +21,15 @@ JAVASCRIPT_SYNTAX               = PASS
 STAGED_HTTP_ACCEPTANCE          = PASS
 PERFORMANCE_JS_BLOB             = 9b4dafdec6e60e2f5edc67d1b7b6c7f0e380adfe
 PERFORMANCE_HTML_BLOB           = 99b85581e150217e8718ac5942759a8de5ac2615
+
+DEPLOY_SHA                      = cb614379d4a62be410a0155a0455c7e435da825a
+CURRENT_PRESENTATION            = cb614379d4a62be410a0155a0455c7e435da825a
+HTTP_PERFORMANCE_ACCEPTANCE     = PASS
+API_ACCEPTANCE                  = PASS
+WEB_SERVICE                     = active
+UNIFIED_BS_TIMER                = active
+SIGNAL_DEV_TIMER                = active
+BE_ENABLED_TIMERS               = 0
 
 API_CHANGE                      = NO
 SIGNAL_DEV_SCHEMA_CHANGE        = NO
