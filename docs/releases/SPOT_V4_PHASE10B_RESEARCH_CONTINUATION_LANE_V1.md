@@ -1,6 +1,6 @@
 # SPOT V4 — Phase 10B Research Continuation Lane V1
 
-**Status:** IMPLEMENTED / DEPLOYMENT PENDING  
+**Status:** DEPLOYED / ACCEPTED / COMPLETE  
 **Date:** 2026-09-23  
 **Model:** `SPOT_V4_RESEARCH_CONTINUATION_LANE_V1`
 
@@ -189,3 +189,81 @@ After production activation, useful metrics are:
 
 These metrics are research evidence only. They do not promote strategy logic
 without a separate explicit promotion phase.
+
+
+## Production activation — 2026-09-23
+
+Exact source:
+
+```text
+DEPLOY_SHA=f0b1fd94018c0963d35e2170898116ec933d72a2
+```
+
+Runtime acceptance:
+
+```text
+APP_RUNTIME_BLOB_PARITY         = 3/3 PASS
+RUNTIME_COMPILE                 = PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+UNIFIED_BS_RESULT               = success
+UNIFIED_BS_EXIT                 = 0
+
+CURRENT_OPPORTUNITY_COUNT       = 68
+RECORD_COUNT                    = 68
+NEW_RECORD_COUNT                = 68
+CURRENT_CANONICAL_READY         = 4
+CURRENT_RESEARCH_ACTIVE         = 64
+CURRENT_HARD_BLOCKED            = 0
+
+HISTORICAL_CONVERTED_READY      = 0
+HISTORICAL_OBSERVED_READY       = 4
+HISTORICAL_EVER_HARD_BLOCKED    = 0
+INACTIVE_RECORD_COUNT           = 0
+
+ROOT_GEOMETRY_NOT_ENTRYABLE     = 28
+ROOT_THESIS_15M_INVALIDATED     = 18
+ROOT_PHASE3_GEOMETRY_INCOMPLETE = 14
+ROOT_PRE_ACTIVATION             = 4
+
+CANONICAL_GATE_BYPASSED         = FALSE
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+MARKET_FETCH                    = FALSE
+FIXED_TIMEOUT                   = FALSE
+SYMBOL_ONLY_JOIN                = FALSE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+UNIFIED_BS_TIMER                = ACTIVE
+CANONICAL_SIGNAL_DEV_TIMER      = ACTIVE
+BE_ENABLED_TIMERS               = 0
+
+FINAL_STATUS                    = PASS_PHASE10B_RESEARCH_CONTINUATION_ACTIVATION
+```
+
+State:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_research_continuation_lane_v1/latest.json
+```
+
+Summary:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_research_continuation_lane_v1/latest_summary.json
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE10B_RESEARCH_CONTINUATION-20260923T024321Z/deploy.receipt.txt
+```
+
+Phase 10B is complete. Forward evidence accumulation now proceeds through the
+existing Unified BS timer with no additional scheduler.
