@@ -6,7 +6,7 @@
 - Canonical Signal Dev remains explicit-topic-only with General fallback forbidden.
 - Related validation: 24/24 PASS plus Python compile PASS.
 - No BS decision, Canonical READY, Signal Dev lifecycle, BE, or live-order change.
-- Production topic deletion/cutover remains pending root-authorized deployment.
+- First root cutover attempt failed safely before Telegram mutation because the Pemantauan Awal thread ID was absent from env; the Signal Dev timer was restored automatically. Hotfix now infers the latest actual HM_EARLY_WATCH thread from `paper/telegram_delivery_v4.json` when env is absent.\n- Production topic deletion/cutover remains pending root-authorized retry.
 
 ## 2026-09-23 — Phase 9D canonical UI density polish
 
