@@ -25,7 +25,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -167,6 +167,83 @@ def _context_completeness(
         ),
     }
 
+
+
+def _usdt_shadow_quality(
+    *,
+    side: Any,
+    btc: Mapping[str, Any],
+    usdt: Mapping[str, Any],
+    strength: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Non-authoritative quality label for forward evidence only."""
+
+    direction = str(side or "LONG").upper()
+    frames = usdt.get("usdt_d_frames") if isinstance(usdt.get("usdt_d_frames"), Mapping) else {}
+    f15 = frames.get("15m") if isinstance(frames.get("15m"), Mapping) else {}
+    f1h = frames.get("1h") if isinstance(frames.get("1h"), Mapping) else {}
+    t15 = str(f15.get("trend") or "UNKNOWN")
+    t1h = str(f1h.get("trend") or "UNKNOWN")
+    btc_state = str(btc.get("btc_stress_state") or "INSUFFICIENT")
+    rs_state = str(strength.get("relative_strength_1h_state") or "FLAT_OR_UNKNOWN")
+
+    label = "NEUTRAL"
+    reason = "NO_STRONG_ALIGNMENT"
+    if not usdt.get("usdt_d_available"):
+        label = "UNAVAILABLE"
+        reason = str(usdt.get("usdt_d_unavailable_reason") or "USDTD_UNAVAILABLE")
+    elif t15 == "UNKNOWN" or t1h == "UNKNOWN":
+        label = "IMMATURE"
+        reason = "USDTD_15M_OR_1H_IMMATURE"
+    elif t15 != t1h and "UNKNOWN" not in {t15, t1h}:
+        label = "MIXED"
+        reason = "USDTD_15M_1H_DISAGREE"
+    elif direction == "LONG":
+        if (
+            t15 == t1h == "UP"
+            and btc_state in {"WEAK", "STRESS"}
+            and rs_state == "UNDERPERFORMING"
+        ):
+            label = "STRONG_OPPOSITION"
+            reason = "LONG_USDTD_UP_BTC_WEAK_RS_WEAK"
+        elif (
+            t15 == t1h == "DOWN"
+            and btc_state in {"NEUTRAL", "STRONG"}
+            and rs_state == "OUTPERFORMING"
+        ):
+            label = "ALIGNED"
+            reason = "LONG_USDTD_DOWN_BTC_OK_RS_STRONG"
+    elif direction == "SHORT":
+        if (
+            t15 == t1h == "DOWN"
+            and btc_state == "STRONG"
+            and rs_state == "OUTPERFORMING"
+        ):
+            label = "STRONG_OPPOSITION"
+            reason = "SHORT_USDTD_DOWN_BTC_STRONG_RS_STRONG"
+        elif (
+            t15 == t1h == "UP"
+            and btc_state in {"WEAK", "STRESS"}
+            and rs_state == "UNDERPERFORMING"
+        ):
+            label = "ALIGNED"
+            reason = "SHORT_USDTD_UP_BTC_WEAK_RS_WEAK"
+
+    return {
+        "model": "SPOT_V4_USDTD_SHADOW_QUALITY_V1",
+        "label": label,
+        "reason": reason,
+        "side": direction,
+        "btc_state": btc_state,
+        "relative_strength_1h_state": rs_state,
+        "usdt_d_15m_trend": t15,
+        "usdt_d_1h_trend": t1h,
+        "usdt_d_transition_state": usdt.get("usdt_d_transition_state"),
+        "would_block_if_promoted": label == "STRONG_OPPOSITION",
+        "decision_authority": "NONE",
+        "ready_mutation": False,
+        "execution_effect": "NONE",
+    }
 
 
 def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
@@ -316,6 +393,12 @@ def build_market_context_registry(
                 strength=strength,
                 coin=coin,
             )
+            shadow_quality = _usdt_shadow_quality(
+                side=opportunity.get("side"),
+                btc=btc,
+                usdt=usdt,
+                strength=strength,
+            )
             complete = bool(completeness["context_complete"])
             error_code = None
             causal_verified = True
@@ -330,6 +413,12 @@ def build_market_context_registry(
                 "relative_strength_complete": False,
                 "relative_strength_1h_state": "FLAT_OR_UNKNOWN",
             }
+            shadow_quality = _usdt_shadow_quality(
+                side=opportunity.get("side"),
+                btc=btc,
+                usdt=usdt,
+                strength=strength,
+            )
             completeness = {
                 "context_complete": False,
                 "core_context_complete": False,
@@ -371,6 +460,7 @@ def build_market_context_registry(
                 "coin_context": coin,
                 "relative_strength": strength,
                 "macro_regime": macro,
+                "usdt_d_shadow_quality": shadow_quality,
                 "context_complete": complete,
                 "core_context_complete": completeness["core_context_complete"],
                 "telemetry_context_complete": completeness["telemetry_context_complete"],
@@ -404,6 +494,10 @@ def build_market_context_registry(
     complete_count = sum(bool(row.get("context_complete")) for row in contexts)
     regimes = Counter(str(row.get("macro_regime") or "UNKNOWN") for row in contexts)
     source_classes = Counter(str(row.get("source_class") or "UNKNOWN") for row in contexts)
+    shadow_quality_counts = Counter(
+        str((row.get("usdt_d_shadow_quality") or {}).get("label") or "UNKNOWN")
+        for row in contexts
+    )
     errors = Counter(
         str(row.get("error_code"))
         for row in contexts
@@ -429,6 +523,7 @@ def build_market_context_registry(
             "context_incomplete": len(contexts) - complete_count,
             "macro_regimes": dict(sorted(regimes.items())),
             "source_classes": dict(sorted(source_classes.items())),
+            "usdt_d_shadow_quality": dict(sorted(shadow_quality_counts.items())),
             "errors": dict(sorted(errors.items())),
         },
         "global_errors": global_errors,
