@@ -87,7 +87,9 @@ def test_fresh_projection_is_read_only_and_keeps_null_sectors(sources):
     assert row["mfe_pct"] == 2.5 and row["mae_pct"] == -1.0
     assert row["strategy_id"] is None and row["lane"] is None
     assert data["canonical_ready_count"] == 1
-    assert data["rotation_candidates"][0]["bs_dev"]["bs_plan_state"] == "CANONICAL_READY"
+    assert data["rotation_candidates"] == []
+    assert data["ui"]["rotation_ready_excluded_count"] == 1
+    assert data["ui"]["rotation_candidate_count"] == 0
     assert before == {p:p.read_bytes() for p in root.rglob("*.json")}
 
 
@@ -160,12 +162,35 @@ def test_empty_post_activation_cohort_is_valid(sources):
     assert data["canonical_ready_count"] == 1 and not data["active_signals"]
 
 
-def test_bs_status_joins_opportunity_not_symbol(sources):
+def test_ready_exclusion_is_exact_opportunity_not_symbol_blacklist(sources):
     root, discovery, _ = sources
+
+    # Same symbol, but a genuinely new opportunity must remain visible.
+    write(root/"spot_v4_unified_opportunity_v1/latest.json", {
+        "evaluated_at": TS,
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [{
+            "symbol": "TESTUSDT",
+            "opportunity_id": "UO-new",
+            "fresh_rotation_top10": True,
+            "fresh_rotation_rank": 1,
+            "source_provenance": [{
+                "source": "FRESH_ROTATION",
+                "observed_at": TS,
+                "payload": {"total_score": 70},
+            }],
+        }],
+    })
     mutate(root/"spot_v4_canonical_bs_plan_ready_v1/latest.json",
            contexts=[{"symbol":"TESTUSDT","opportunity_id":"UO-old","plan_status":"CANONICAL_READY"}])
+
     data=snapshot(root, discovery, now=NOW)
-    assert data["rotation_candidates"][0]["bs_dev"]["bs_plan_state"] is None
+    assert len(data["rotation_candidates"]) == 1
+    row = data["rotation_candidates"][0]
+    assert row["symbol"] == "TESTUSDT"
+    assert row["opportunity_id"] == "UO-new"
+    assert row["bs_dev"]["bs_plan_state"] is None
+    assert data["ui"]["rotation_ready_excluded_count"] == 0
 
 
 def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
@@ -188,6 +213,12 @@ def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
 
 def test_phase9e_root_blocker_and_chain_are_presentation_only(sources):
     root, discovery, _ = sources
+
+    # Explainability applies to pre-signal candidates. Remove the existing
+    # Signal Dev record so this opportunity can remain in Rotation Candidates.
+    (root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json").unlink()
+    mutate(root/"spot_v4_signal_dev_paper_v1/latest_status.json",
+           signal_count=0, active_signal_count=0)
 
     write(root/"spot_v4_unified_invalidation_research_v1/latest.json", {
         "evaluated_at": TS,
@@ -278,11 +309,12 @@ def test_phase9e_root_blocker_and_chain_are_presentation_only(sources):
     assert bs["explainability_complete"] is True
 
 
-def test_phase9e_explainability_missing_evidence_never_changes_ready(sources):
+def test_canonical_ready_is_not_repeated_in_rotation_candidates(sources):
     root, discovery, _ = sources
     data = snapshot(root, discovery, now=NOW)
-    bs = data["rotation_candidates"][0]["bs_dev"]
-    assert bs["canonical_gate_bypassed"] is False
-    assert set(bs["missing_evidence_phases"]) == {"P5","P6","P7","TAXONOMY"}
-    assert bs["bs_plan_state"] == "CANONICAL_READY"
-    assert bs["research_marker"] is None
+    assert data["rotation_candidates"] == []
+    assert data["candidates"] == []
+    assert data["ui"]["rotation_ready_excluded_count"] == 1
+    assert data["ui"]["rotation_candidate_count"] == 0
+    assert len(data["active_signals"]) == 1
+    assert data["active_signals"][0]["symbol"] == "TESTUSDT"
