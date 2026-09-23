@@ -22,6 +22,7 @@ EXECUTION_EFFECT = "NONE"
 USDTD_MAX_SAMPLE_AGE_MIN = 15.0
 USDTD_DELTA_LOOKBACKS_MIN = (5, 15, 60, 240, 1440)
 USDTD_FRAME_THRESHOLDS_REL_PCT = {"5m": 0.015, "15m": 0.015, "1h": 0.015, "4h": 0.025, "1d": 0.04}
+USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN = 10.0
 SUPPORTED_SOURCE_IDENTITIES = frozenset({"detection_id", "generation_id"})
 
 
@@ -278,17 +279,25 @@ def _usdt_frame(
             "actual_lookback_min": None,
         }
 
+    actual_lookback_min = (
+        latest["_observed_dt"] - old["_observed_dt"]
+    ).total_seconds() / 60.0
+    continuity_ok = bool(
+        actual_lookback_min
+        <= float(minutes) + USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN
+    )
+
     old_value = _float(old.get("usdt_d_pct"))
     old_ema = _float(old.get("usdt_d_pct_ema"))
-    relative_change = _pct(current, old_value)
+    relative_change = _pct(current, old_value) if continuity_ok else None
     delta = (
         current - old_value
-        if current is not None and old_value is not None
+        if continuity_ok and current is not None and old_value is not None
         else None
     )
     delta_ema = (
         current_ema - old_ema
-        if current_ema is not None and old_ema is not None
+        if continuity_ok and current_ema is not None and old_ema is not None
         else None
     )
     threshold = USDTD_FRAME_THRESHOLDS_REL_PCT[key]
@@ -307,9 +316,9 @@ def _usdt_frame(
         "change_pct": relative_change,
         "delta_pct_points": delta,
         "delta_ema_pct_points": delta_ema,
-        "actual_lookback_min": (
-            latest["_observed_dt"] - old["_observed_dt"]
-        ).total_seconds() / 60.0,
+        "actual_lookback_min": actual_lookback_min,
+        "continuity_ok": continuity_ok,
+        "max_lookback_drift_min": USDTD_FRAME_MAX_LOOKBACK_DRIFT_MIN,
     }
 
 
