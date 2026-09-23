@@ -9,7 +9,7 @@
 - Legacy never-ready outcome tracker remains disabled and is not reused.
 - No new timer, market fetch, symbol-only join, READY mutation, Telegram mutation, BE mutation, or live-order change.
 - Validation: unit 8/8 PASS, sidecar 3/3 PASS, compile PASS, frozen taxonomy dry-run PASS.
-- Production activation pending exact-SHA app runtime deployment.
+- Production activation **PASS** at exact SHA `f0b1fd94018c0963d35e2170898116ec933d72a2`; first natural Unified BS cycle created 68 continuation records (4 READY / 64 RESEARCH_ACTIVE), with zero converted READY baseline inflation, no timeout, no market fetch, and BE still off.
 
 ## 2026-09-23 — Phase 10A blocker taxonomy research
 
