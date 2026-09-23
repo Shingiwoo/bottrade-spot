@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.2.0**
+VERSION: **1.3.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -70,3 +70,69 @@ closed.
 
 This change is a semantic bug fix. It does not relax entry, risk, anti-chase,
 qualification, target, or READY thresholds.
+
+
+## Unified USDT.D refresh ownership — v1.3
+
+USDT.D freshness is owned by Unified Market Context itself.
+
+```text
+Unified BS scheduler
+→ Unified Market Context
+→ refresh USDT.D once
+→ append causal history
+→ derive 5M / 15M / 1H / 4H / 1D locally
+→ freeze point-in-time context
+```
+
+The active Market Context consumer must not depend on a retired/independent
+scheduler merely to keep USDT.D fresh.
+
+Provider order:
+
+```text
+CoinPaprika public endpoint
+→ CoinGecko /global fallback
+→ last-known-good local history
+```
+
+CoinGecko Demo API key is read only from backend environment variables:
+
+```text
+COINGECKO_DEMO_API_KEY
+COINGECKO_API_KEY   # compatibility alias
+```
+
+When no key is configured, current runtime may use explicitly labelled
+`KEYLESS_COMPAT` fallback if the public endpoint still accepts it. This mode
+is observable and is not treated as equivalent to configured Demo auth.
+
+One provider snapshot is fetched per bounded Unified Market Context cadence.
+5M/15M/1H/4H/1D are derived from the persisted local series and do not generate
+one external request per timeframe.
+
+A timeframe is ready only when causal history around its requested lookback is
+continuous. A long collector gap must not make a newly restored point appear
+mature at every timeframe.
+
+Current USDT.D authority remains:
+
+```text
+policy             = NOT_APPLIED_TELEMETRY_ONLY_V1
+decision_authority = NONE
+ready_mutation     = false
+execution_effect   = NONE
+```
+
+The non-authoritative shadow classifier labels each context:
+
+```text
+ALIGNED
+NEUTRAL
+MIXED
+IMMATURE
+UNAVAILABLE
+STRONG_OPPOSITION
+```
+
+`STRONG_OPPOSITION` is evidence only until a separate explicit promotion.
