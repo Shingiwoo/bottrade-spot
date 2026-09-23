@@ -2,10 +2,14 @@
 
 ```text
 RELEASE                         = SPOT_V4_PHASE9D_UI_DENSITY_POLISH_V1
-STATUS                          = REVIEWED / DEPLOYMENT_PENDING
+FINAL_STATUS                    = PASS_PHASE9D_UI_DENSITY_CUTOVER
 CHANGE_TYPE                     = PRESENTATION_ONLY
 CANONICAL_BEHAVIOR_CHANGE       = NO
 BASE_PRESENTATION               = SPOT_V4_CANONICAL_PRESENTATION_V1
+
+DEPLOY_SHA                      = 99de310e45e9dae907c5614098f86e3882db887e
+STARTED_AT                      = 20260923T001234Z
+CURRENT_RELEASE                 = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/99de310e45e9dae907c5614098f86e3882db887e
 
 DESKTOP_DENSITY_TARGET          = APPROX_BROWSER_ZOOM_90_PERCENT
 GLOBAL_CSS_ZOOM                 = NO
@@ -14,18 +18,30 @@ PERFORMANCE_GRID_SELECTOR       = SCOPED
 STATIC_CACHE_KEY                = 9d2
 
 PHASE9D_TESTS                   = 22/22 PASS
+STAGING_BLOB_PARITY             = 9/9 PASS
 JS_SYNTAX                       = PASS
 PYTHON_COMPILE                  = PASS
 DENSITY_STATIC_CONTRACT         = PASS
+READ_ONLY_PREFLIGHT             = PASS
+HTTP_DENSITY_ACCEPTANCE         = PASS
+RUNTIME_SOURCE_PARITY           = PASS
+SYSTEMD_DROPIN_PARITY           = PASS
+BS_BE_SCHEDULER_BOUNDARY        = UNCHANGED
+
+UI_MODEL                        = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI_STATUS                       = FRESH
+LEGACY_FALLBACK                 = NO
+LEGACY_STATIC_RUNTIME_ROUTE     = HTTP_404
 
 BS_DECISION_CHANGE              = NO
 READY_CHANGE                    = NO
 SIGNAL_DEV_LIFECYCLE_CHANGE     = NO
 BE_MUTATION                     = NO
+BE_ENABLED_TIMERS               = 0
 LIVE_ORDER_CHANGE               = NO
 
-DEPLOY_SHA                      = PENDING
-DEPLOYMENT_RECEIPT              = PENDING
+DEPLOYMENT_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/deploy.receipt.txt
+ROLLBACK_SCRIPT                 = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/rollback.sh
 ```
 
 Detailed release: `docs/releases/SPOT_V4_PHASE9D_PRESENTATION_UI_MIGRATION_V1.md`.

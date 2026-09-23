@@ -1,12 +1,16 @@
 ## 2026-09-23 — Phase 9D canonical UI density polish
 
+- **Deployment PASS:** `PASS_PHASE9D_UI_DENSITY_CUTOVER`.
+- Deployed exact SHA `99de310e45e9dae907c5614098f86e3882db887e`; production release symlink now points to that immutable release.
 - Reduced desktop typography, padding, controls, metrics, and table density to approximate the useful information density seen at browser zoom ~90% without using CSS `zoom`.
 - Fixed Candidate Detail CSS namespace collision with Signal Performance; candidate detail now uses a deterministic 7-column × 3-row wide-desktop grid instead of an uneven auto-fit layout.
 - Regrouped Candidate Detail fields into identity/decision, rotation/market, and structure/score rows for faster scanning.
 - Scoped performance trade-detail grid styles to `.trade-detail-panel`.
 - Bumped static cache keys to `9d2`.
-- Presentation-only: no adapter/API, BS decision, READY, Signal Dev lifecycle, BE, or live-order change.
-- Validation: Phase 9D tests 22/22 PASS; JS syntax PASS; Python compile PASS; density static contract PASS.
+- Production acceptance: staging blob parity 9/9 PASS, read-only preflight PASS, HTTP density acceptance PASS, runtime source parity PASS, systemd drop-in parity PASS.
+- Canonical UI remains `FRESH`; legacy static runtime route remains HTTP 404.
+- Presentation-only: no adapter/API, BS decision, READY, Signal Dev lifecycle, BE, or live-order change; BE enabled timers remain 0.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/deploy.receipt.txt`.
 
 ## 2026-09-23 — Phase 9D Presentation UI migration
 

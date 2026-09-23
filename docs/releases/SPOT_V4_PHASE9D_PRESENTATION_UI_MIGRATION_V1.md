@@ -261,5 +261,64 @@ density static contract          = PASS
 runtime mutation during tests    = NO
 ```
 
-Production deployment requires the normal exact-SHA Phase 9D presentation
-cutover and post-deploy HTTP/source parity verification.
+Production deployment completed successfully.
+
+```text
+FINAL_STATUS                    = PASS_PHASE9D_UI_DENSITY_CUTOVER
+DEPLOY_SHA                      = 99de310e45e9dae907c5614098f86e3882db887e
+STARTED_AT                      = 20260923T001234Z
+
+STAGING_BLOB_PARITY             = 9/9 PASS
+READ_ONLY_PREFLIGHT             = PASS
+CANDIDATES                      = 10
+CANONICAL_READY_COUNT           = 11
+PAPER_ACTIVE_COUNT              = 0
+DENSITY_CONTRACT                = PASS
+
+HTTP_DENSITY_ACCEPTANCE         = PASS
+UI_MODEL                        = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI_STATUS                       = FRESH
+RUNTIME_SOURCE_PARITY           = PASS
+SYSTEMD_DROPIN_PARITY           = PASS
+BS_BE_SCHEDULER_BOUNDARY        = UNCHANGED
+BE_ENABLED_TIMERS               = 0
+LIVE_ORDER_CHANGE               = NO
+```
+
+Current production release:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+→ /home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+  99de310e45e9dae907c5614098f86e3882db887e
+```
+
+Live verification confirmed:
+
+```text
+GET /api/latest                           = HTTP 200
+GET /                                     = HTTP 200
+GET /performance                          = HTTP 200
+GET /static/runtime/active_signals.json   = HTTP 404
+
+Candidate Detail 7-column contract        = PASS
+Performance detail selector scoping       = PASS
+Static cache key 9d2                      = PASS
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PHASE9D_UI_DENSITY-20260923T001234Z/rollback.sh
+```
+
+The density polish is presentation-only and did not change BS, Canonical READY,
+Signal Dev lifecycle, BE, or live-order behavior.
