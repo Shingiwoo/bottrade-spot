@@ -27,6 +27,8 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     lifecycle_signature,
     make_paper_signal,
     post_activation_rows,
+    position_is_active,
+    position_state,
     update_packet,
     validate_ready_feed,
     validate_ready_row,
@@ -407,6 +409,92 @@ def _all_signals(state_root: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _trigger_path(state_root: Path, signal_id: str) -> Path:
+    return state_root / "triggers" / f"{signal_id}.json"
+
+
+def _all_triggers(state_root: Path) -> list[dict[str, Any]]:
+    root = state_root / "triggers"
+    if not root.is_dir():
+        return []
+    rows = []
+    for path in sorted(root.glob("BSP-*.json")):
+        row = _json(path, None)
+        if isinstance(row, Mapping):
+            rows.append(dict(row))
+    return rows
+
+
+def _save_trigger(state_root: Path, trigger: Mapping[str, Any]) -> None:
+    signal_id = str(trigger.get("trigger_signal_id") or "")
+    if not signal_id:
+        raise ValueError("TRIGGER_SIGNAL_ID_MISSING")
+    path = _trigger_path(state_root, signal_id)
+    existing = _json(path, None)
+    if isinstance(existing, Mapping):
+        if existing.get("owner_signal_id") != trigger.get("owner_signal_id"):
+            raise RuntimeError("TRIGGER_OWNER_MUTATION_FORBIDDEN")
+        if existing.get("plan_hash") != trigger.get("plan_hash"):
+            raise RuntimeError("TRIGGER_PLAN_HASH_MUTATION_FORBIDDEN")
+        return
+    _atomic_json(path, dict(trigger))
+
+
+def _active_position_owner(signals: list[dict[str, Any]], symbol: str) -> dict[str, Any] | None:
+    candidates = [
+        row for row in signals
+        if str(row.get("symbol") or "").upper() == str(symbol or "").upper()
+        and position_is_active(row)
+    ]
+    if not candidates:
+        return None
+    candidates.sort(key=lambda row: (
+        str(row.get("admitted_at") or row.get("decision_at") or ""),
+        str(row.get("signal_id") or ""),
+    ))
+    return candidates[0]
+
+
+def _build_trigger_only(
+    ready_row: Mapping[str, Any],
+    owner: Mapping[str, Any],
+    *,
+    triggered_at: datetime,
+) -> dict[str, Any]:
+    plan = ready_row.get("plan") if isinstance(ready_row.get("plan"), Mapping) else {}
+    entry_plan = plan.get("entry_plan") if isinstance(plan.get("entry_plan"), Mapping) else {}
+    owner_entry = owner.get("entry_reference")
+    trigger_entry = entry_plan.get("entry_reference")
+    delta_pct = None
+    try:
+        if float(owner_entry) > 0:
+            delta_pct = (float(trigger_entry) / float(owner_entry) - 1.0) * 100.0
+    except (TypeError, ValueError, ZeroDivisionError):
+        delta_pct = None
+    return {
+        "event": "SIGNAL_DEV_TRIGGER_ONLY",
+        "schema_version": SCHEMA_VERSION,
+        "triggered_at": _utc_iso(triggered_at),
+        "symbol": str(ready_row.get("symbol") or "").upper(),
+        "side": str(ready_row.get("side") or "").upper(),
+        "trigger_signal_id": ready_row.get("signal_id"),
+        "trigger_opportunity_id": ready_row.get("opportunity_id"),
+        "trigger_generation_id": ready_row.get("generation_id"),
+        "plan_hash": ready_row.get("plan_hash"),
+        "trigger_entry_reference": trigger_entry,
+        "owner_signal_id": owner.get("signal_id"),
+        "owner_opportunity_id": owner.get("opportunity_id"),
+        "owner_generation_id": owner.get("generation_id"),
+        "owner_position_state": position_state(owner),
+        "owner_entry_reference": owner_entry,
+        "trigger_vs_owner_entry_pct": delta_pct,
+        "action": "TRIGGER_ONLY_NO_NEW_POSITION",
+        "additional_capital": 0,
+        "execution_effect": "PAPER_TRIGGER_ONLY",
+        "live_order_change": False,
+    }
+
+
 def _bar_timestamp(row: Mapping[str, Any]) -> datetime | None:
     return parse_timestamp(
         row.get("open_time")
@@ -522,13 +610,17 @@ def run_cycle(
 
     activation = _json(activation_path, {})
     signals = _all_signals(state_root)
+    triggers = _all_triggers(state_root)
     already = {str(row.get("signal_id") or "") for row in signals}
+    already.update(str(row.get("trigger_signal_id") or "") for row in triggers)
     candidates = [] if activate_only else post_activation_rows(
         feed, activation, already_admitted=already
     )
 
     admitted = []
+    trigger_only = []
     rejected = []
+    current_signals = list(signals)
     for row in candidates:
         valid, reasons = validate_ready_row(row)
         if not valid:
@@ -538,8 +630,29 @@ def run_cycle(
                 "reasons": reasons,
             })
             continue
+        owner = _active_position_owner(current_signals, str(row.get("symbol") or ""))
+        if owner is not None:
+            trigger = _build_trigger_only(row, owner, triggered_at=now)
+            _save_trigger(state_root, trigger)
+            owner_mutable = dict(owner)
+            trigger_ids = list(owner_mutable.get("trigger_signal_ids") or [])
+            if str(row.get("signal_id") or "") not in trigger_ids:
+                trigger_ids.append(str(row.get("signal_id") or ""))
+            owner_mutable["trigger_signal_ids"] = trigger_ids
+            owner_mutable["trigger_count"] = len(trigger_ids)
+            owner_mutable["last_trigger_at"] = _utc_iso(now)
+            _save_signal(state_root, owner_mutable)
+            current_signals = [
+                owner_mutable if str(item.get("signal_id") or "") == str(owner_mutable.get("signal_id") or "") else item
+                for item in current_signals
+            ]
+            trigger_only.append(trigger)
+            _append_jsonl(state_root / "events" / "admission.jsonl", trigger)
+            continue
+
         signal = make_paper_signal(row, admitted_at=now)
         _save_signal(state_root, signal)
+        current_signals.append(signal)
         telegram = _telegram_delivery(
             state_root, signal, telegram_mode=telegram_mode
         )
@@ -591,6 +704,8 @@ def run_cycle(
         row for row in current_signals
         if str(row.get("state") or "") not in TERMINAL_STATES
     ]
+    active_positions = [row for row in current_signals if position_is_active(row)]
+    closed_positions = [row for row in current_signals if not position_is_active(row)]
     terminal = [
         row for row in current_signals
         if str(row.get("state") or "") in TERMINAL_STATES
@@ -605,14 +720,20 @@ def run_cycle(
         "canonical_ready_feed_count": len(feed.get("signals") or []),
         "admitted_count": len(admitted),
         "admitted": admitted,
+        "trigger_only_count": len(trigger_only),
+        "trigger_only": trigger_only,
         "rejected_count": len(rejected),
         "rejected": rejected,
         "lifecycle_update_count": lifecycle_updates,
         "lifecycle_error_count": len(lifecycle_errors),
         "lifecycle_errors": lifecycle_errors,
         "active_signal_count": len(active),
+        "observation_active_signal_count": len(active),
+        "active_position_count": len(active_positions),
+        "closed_position_count": len(closed_positions),
         "terminal_signal_count": len(terminal),
         "signal_count": len(current_signals),
+        "trigger_count": len(_all_triggers(state_root)),
         "telegram_mode": telegram_mode,
         "telegram_route_policy": "EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK",
         "retroactive_admission": False,
@@ -627,7 +748,9 @@ def run_cycle(
         {
             **result,
             "active_signals": active,
+            "active_positions": active_positions,
             "terminal_signals": terminal[-100:],
+            "recent_triggers": _all_triggers(state_root)[-100:],
         },
     )
     return result

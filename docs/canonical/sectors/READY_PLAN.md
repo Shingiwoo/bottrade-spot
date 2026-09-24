@@ -92,3 +92,16 @@ Live order change = NO
 The new READY feed is isolated until separately reviewed consumer cutovers.
 
 READY is a trade signal, not a screening/watch state.
+
+## Signal Dev active-symbol consumer guard — 2026-09-24
+
+Canonical READY identity remains immutable and generation-scoped. At the PAPER
+consumer boundary, a later READY identity for a symbol that already has an
+economically active PAPER position is not opened as additional exposure.
+
+Active position absent means OPEN_NEW PAPER position. Active position present
+means TRIGGER_ONLY_NO_NEW_POSITION with additional_capital=0.
+
+Trigger-only consumption preserves the new READY identity as evidence and does
+not rewrite either immutable canonical plan. The trigger is consumed once; a
+later new position requires a fresh generation after the prior position closes.

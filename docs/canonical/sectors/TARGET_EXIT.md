@@ -162,3 +162,12 @@ Already-emitted Canonical READY plans remain immutable. The Phase-8 READY
 registry freezes the original plan/hash for an existing
 `opportunity_id + generation_id`; this policy applies forward to newly
 compiled plans/generations and cannot rewrite a published signal.
+
+## Position vs observation lifecycle — 2026-09-24
+
+FULL_TP1_V1 means economic exposure closes at the first TP1 hit because the
+allocation is 100% at TP1 and runner/trailing are disabled.
+
+The PAPER consumer must therefore distinguish position_state from
+observation_state. TP2+ remain post-exit market-observation milestones and must
+not keep the symbol capital owner active after TP1 under FULL_TP1_V1.

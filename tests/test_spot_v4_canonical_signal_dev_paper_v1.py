@@ -190,6 +190,64 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
         runner_mod.LEGACY_SIGNAL_DEV_ROOT = old_legacy
 
 
+
+def test_full_tp1_closes_position_but_keeps_observation(mod):
+    row = _row("BSP-ladder", "2026-09-23T00:01:00Z")
+    row["plan"]["targets"] = [
+        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 1.67},
+        {"level": 2, "price": 1.10, "return_pct": 10.0, "rr": 3.33},
+        {"level": 3, "price": 1.15, "return_pct": 15.0, "rr": 5.0},
+    ]
+    row["plan_hash"] = _sha(row["plan"])
+    signal = mod.make_paper_signal(row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC))
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z", "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    assert mod.position_is_active(signal)
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    assert signal["state"] == "TP1_HIT"
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert not mod.position_is_active(signal)
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:04:00Z", "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    assert signal["state"] == "TP2_HIT"
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["highest_tp_hit"] == 2
+
+
+def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
+    owner = mod.make_paper_signal(
+        _row("BSP-owner", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    owner = mod.apply_bar(owner, {
+        "open_time": "2026-09-23T00:02:00Z", "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    assert runner_mod._active_position_owner([owner], "AAAUSDT")["signal_id"] == "BSP-owner"
+    trigger_row = _row("BSP-trigger", "2026-09-23T00:05:00Z")
+    trigger_row["opportunity_id"] = "UO-trigger"
+    trigger_row["generation_id"] = "UG-trigger"
+    trigger_row["plan"]["opportunity_id"] = "UO-trigger"
+    trigger_row["plan"]["generation_id"] = "UG-trigger"
+    trigger_row["plan_hash"] = _sha(trigger_row["plan"])
+    trigger = runner_mod._build_trigger_only(
+        trigger_row, owner, triggered_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC)
+    )
+    assert trigger["action"] == "TRIGGER_ONLY_NO_NEW_POSITION"
+    assert trigger["owner_signal_id"] == "BSP-owner"
+    assert trigger["trigger_signal_id"] == "BSP-trigger"
+    assert trigger["additional_capital"] == 0
+
+    owner = mod.apply_bar(owner, {
+        "open_time": "2026-09-23T00:06:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    assert not mod.position_is_active(owner)
+    assert runner_mod._active_position_owner([owner], "AAAUSDT") is None
+
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
     runner_path = repo_root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
@@ -209,10 +267,12 @@ def run_all(repo_root: Path):
     test_plan_hash_fail_closed(mod)
     test_paper_signal_uses_canonical_geometry(mod)
     test_conservative_same_bar_invalid_first(mod)
+    test_full_tp1_closes_position_but_keeps_observation(mod)
+    test_active_symbol_owner_becomes_trigger_only(runner_mod, mod)
     with tempfile.TemporaryDirectory() as d:
         test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, Path(d))
 
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=6/6 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=8/8 PASS")
