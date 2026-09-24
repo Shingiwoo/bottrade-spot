@@ -229,10 +229,11 @@
     "sop_analysis_packet_v2": {
       "version": "2.0.0",
       "runtime_authority": "READ_ONLY_ACTIVE",
-      "deployed": false,
-      "forward_verified": false,
+      "deployed": true,
+      "forward_verified": true,
       "doc": "docs/releases/SOP_ANALYSIS_PACKET_V2.md",
-      "source_branch": "feat/sop-analysis-web-parity-v2-main"
+      "deployed_git_sha": "1d56e270c511baa96b0639a5d8133dd9ac259193",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v2/deployment_receipt.json"
     }
   }
 }
