@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_MARKET_MOVER_ROTATION_V2
-STATUS                          = PRE_DEPLOY_VALIDATED
+STATUS                          = PASS_PRODUCTION_ACTIVATION
 CHANGE_TYPE                     = DISCOVERY_OBSERVABILITY_AND_PRESENTATION
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -42,6 +42,25 @@ WEB_MOVER_TESTS                 = 3/3_PASS
 PYTHON_COMPILE                  = PASS
 JAVASCRIPT_SYNTAX               = PASS
 LIVE_BINANCE_SMOKE              = PASS
+
+IMPLEMENTATION_PR               = 295
+DEPLOY_SHA                      = 9e51c9036ce8b4a2d681c931794de1212ad3e490
+RUNTIME_BLOB_PARITY             = 4/4_PASS
+RUNTIME_COMPILE                 = 4/4_PASS
+FORCED_REFRESH                  = PASS
+PRODUCTION_ELIGIBLE             = 280
+PRODUCTION_1H_COVERAGE          = 280/280
+PRODUCTION_4H_COVERAGE          = 280/280
+PRODUCTION_24H_COVERAGE         = 280/280
+NATURAL_V2_ANNOTATIONS          = 10/10_FRESH_ROTATION
+NATURAL_WINDOW_ANNOTATIONS      = 10/10_FRESH_ROTATION
+WEB_HTTP_ACCEPTANCE             = PASS
+WEB_HEALTH_STATUS               = FRESH
+WEB_CACHE_VERSION               = 10a7
+WEB_SERVICE_RESTART             = YES
+BACKEND_DEPLOY_RECEIPT          = /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_MARKET_MOVER_ROTATION_V2.deploy.receipt.txt
+WEB_DEPLOY_RECEIPT              = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_V2-9e51c903/deploy.receipt.txt
+WEB_ROLLBACK                    = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_V2-9e51c903/rollback.sh
 
 DECISION_AUTHORITY              = NONE
 CHANGES_ADMISSION               = NO
