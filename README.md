@@ -1,3 +1,12 @@
+## 2026-09-24 — Active-symbol exposure trigger guard candidate
+
+- Same-symbol Canonical READY no longer implies another Signal Dev PAPER position while an earlier position is economically active.
+- Later READY identities become one-shot SIGNAL_DEV_TRIGGER_ONLY evidence with additional_capital=0.
+- FULL_TP1_V1 now exposes a separate position_state; TP1 closes PAPER exposure while TP2+ lifecycle observation can continue.
+- Existing historical concurrent PAPER signals are not rewritten.
+- Canonical READY/entry/SL/TP, Strategy/Profile, BE and LIVE-order authority are unchanged.
+- See docs/releases/SPOT_V4_ACTIVE_SYMBOL_EXPOSURE_TRIGGER_V1.md.
+
 ## 2026-09-22 — Unified Invalidation Research V1 Phase 3 deployed
 
 - Phase 3 consumes `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` and separates research evidence for 5M generation invalidation from 15M thesis invalidation.

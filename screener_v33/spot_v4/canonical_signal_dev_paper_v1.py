@@ -17,10 +17,31 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
+POSITION_TERMINAL_STATES = {"CLOSED_TP1", "CLOSED_INVALID", "CLOSED"}
+
+
+def position_state(signal: Mapping[str, Any]) -> str:
+    """Derive real PAPER exposure state without stopping post-exit observation."""
+    state = str(signal.get("state") or "")
+    if signal.get("invalid_at") or state == "INVALID":
+        return "CLOSED_INVALID"
+    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
+    first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
+    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1" and first_hit.get("TP1"):
+        return "CLOSED_TP1"
+    if state in {"CLOSED", "WINDOW_COMPLETE"}:
+        return "CLOSED"
+    if signal.get("fill_at"):
+        return "OPEN"
+    return "READY"
+
+
+def position_is_active(signal: Mapping[str, Any]) -> bool:
+    return position_state(signal) not in POSITION_TERMINAL_STATES
 
 
 def _float(value: Any) -> float | None:
@@ -246,6 +267,12 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "current_move_pct": None,
         "invalid_at": None,
         "state": "READY",
+        "observation_state": "READY",
+        "position_state": "READY",
+        "position_closed_at": None,
+        "trigger_count": 0,
+        "trigger_signal_ids": [],
+        "last_trigger_at": None,
         "observed_at": str(row["ready_at"]),
         "exit_profile": plan.get("exit_profile"),
         "exit_plan": deepcopy(plan.get("exit_plan") or {}),
@@ -266,6 +293,17 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
     before_targets_hash = str(signal.get("targets_sha256") or "")
     updated = apply_1m_bar(signal, bar)
     updated["schema_version"] = SCHEMA_VERSION
+    updated["observation_state"] = str(updated.get("state") or "")
+    derived_position_state = position_state(updated)
+    updated["position_state"] = derived_position_state
+    if derived_position_state in POSITION_TERMINAL_STATES and not updated.get("position_closed_at"):
+        if derived_position_state == "CLOSED_TP1":
+            first_hit = updated.get("first_hit_at") if isinstance(updated.get("first_hit_at"), Mapping) else {}
+            updated["position_closed_at"] = first_hit.get("TP1") or updated.get("observed_at")
+        elif derived_position_state == "CLOSED_INVALID":
+            updated["position_closed_at"] = updated.get("invalid_at") or updated.get("observed_at")
+        else:
+            updated["position_closed_at"] = updated.get("observed_at")
     if str(updated.get("plan_hash") or "") != before_plan_hash:
         raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
     if str(updated.get("targets_sha256") or "") != before_targets_hash:
@@ -281,6 +319,8 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         signal.get("fill_at"),
         int(signal.get("highest_tp_hit") or 0),
         signal.get("invalid_at"),
+        position_state(signal),
+        signal.get("position_closed_at"),
     )
 
 
@@ -385,5 +425,9 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "mae_pct": signal.get("mae_pct"),
             "current_price": signal.get("current_price"),
             "current_move_pct": signal.get("current_move_pct"),
+            "position_state": position_state(signal),
+            "position_closed_at": signal.get("position_closed_at"),
+            "observation_state": state,
+            "trigger_count": int(signal.get("trigger_count") or 0),
         }
     }
