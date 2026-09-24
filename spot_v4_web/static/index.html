@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a8">
+  <link rel="stylesheet" href="/static/app.css?v=10a9">
 </head>
 <body>
   <div class="shell">
@@ -38,7 +38,8 @@
       <article><span>D1/4H Qualified</span><strong id="stage2">—</strong></article>
       <article><span>1H Flow Pool</span><strong id="flowpool">—</strong></article>
       <article><span>Top Rotation</span><strong id="topn">—</strong></article>
-      <article><span>Active Signals</span><strong id="activeCount">—</strong></article>
+      <article><span>Open Positions</span><strong id="activeCount">—</strong></article>
+      <article><span>Observation Active</span><strong id="observationCount">—</strong></article>
     </section>
 
     <section class="panel mover-panel">
@@ -130,8 +131,8 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>Signal Dev Canonical / Pin Saya</h2>
-          <p class="muted">Pin 📌 coin yang Anda entry. Signal terminal yang tidak dipin otomatis keluar; yang dipin tetap tampil sampai Anda unpin manual.</p>
+          <h2>Open PAPER Positions</h2>
+          <p class="muted">Hanya economic exposure dengan position_state=OPEN. Angka ini mewakili posisi/capital slot aktif, bukan seluruh observation lifecycle.</p>
         </div>
         <button id="copyActiveBtn" class="btn secondary icon-only" title="Copy Active" aria-label="Copy Active">📋</button>
       </div>
@@ -169,6 +170,36 @@
     <section class="panel">
       <div class="panel-head">
         <div>
+          <h2>Observation Monitoring</h2>
+          <p class="muted">Signal yang masih dipantau tetapi economic position sudah tidak OPEN. Closed TP1 / PRE-TP1 / reconciliation tetap diamati untuk outcome dan counterfactual.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="active-table observation-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Pin</th>
+              <th>Coin</th>
+              <th>Lane</th>
+              <th>Position</th>
+              <th>Observation</th>
+              <th>Closed At</th>
+              <th>Close Reason</th>
+              <th>Now</th>
+              <th>MFE / MAE</th>
+            </tr>
+          </thead>
+          <tbody id="observationRows">
+            <tr><td colspan="10" class="loading">Memuat observation monitoring…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
           <h2>Candidate Detail</h2>
           <p class="muted">Klik baris coin untuk melihat alasan, akar blocker [P3–P8], dan komponen skor. *R = research only.</p>
         </div>
@@ -196,6 +227,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a8"></script>
+  <script src="/static/app.js?v=10a9"></script>
 </body>
 </html>

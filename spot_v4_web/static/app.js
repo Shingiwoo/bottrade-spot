@@ -162,19 +162,35 @@ function toggleActivePin(signalId) {
   else pins.add(signalId);
   saveActivePins(pins);
   renderActiveRows(state.payload || {});
+  renderObservationRows(state.payload || {});
 }
 
-function trackedSignalRows(payload) {
+function sortPinnedFirst(rows) {
   const pins = loadActivePins();
-  const active = Array.isArray(payload.active_signals)
-    ? payload.active_signals
+  return [...rows].sort((a, b) => {
+    const aPinned = pins.has(String(a.signal_id || "")) ? 1 : 0;
+    const bPinned = pins.has(String(b.signal_id || "")) ? 1 : 0;
+    if (aPinned !== bPinned) return bPinned - aPinned;
+    return String(b.decision_at || "").localeCompare(String(a.decision_at || ""));
+  });
+}
+
+function openPositionRows(payload) {
+  const rows = Array.isArray(payload.open_positions) ? payload.open_positions : [];
+  return sortPinnedFirst(rows);
+}
+
+function observationRows(payload) {
+  const pins = loadActivePins();
+  const monitoring = Array.isArray(payload.observation_monitoring)
+    ? payload.observation_monitoring
     : [];
   const history = Array.isArray(payload.signal_history)
     ? payload.signal_history
     : [];
-
   const byId = new Map();
-  active.forEach(row => {
+
+  monitoring.forEach(row => {
     const id = String(row.signal_id || "");
     if (id) byId.set(id, row);
   });
@@ -182,15 +198,11 @@ function trackedSignalRows(payload) {
   history.forEach(row => {
     const id = String(row.signal_id || "");
     if (!id || !pins.has(id) || byId.has(id)) return;
+    if (String(row.position_state || "").toUpperCase() === "OPEN") return;
     byId.set(id, row);
   });
 
-  return [...byId.values()].sort((a, b) => {
-    const aPinned = pins.has(String(a.signal_id || "")) ? 1 : 0;
-    const bPinned = pins.has(String(b.signal_id || "")) ? 1 : 0;
-    if (aPinned !== bPinned) return bPinned - aPinned;
-    return String(b.decision_at || "").localeCompare(String(a.decision_at || ""));
-  });
+  return sortPinnedFirst([...byId.values()]);
 }
 
 let autoRefreshTimer = null;
@@ -416,14 +428,14 @@ function activeSignalText(s, index=null) {
 
 function activeSignalsText() {
   if (!state.payload) return "";
-  const rows = trackedSignalRows(state.payload);
+  const rows = openPositionRows(state.payload);
   const lines = [
-    "SIGNAL DEV — ACTIVE / PINNED",
+    "SIGNAL DEV — ECONOMIC OPEN POSITIONS",
     `Rows: ${rows.length}`,
     ""
   ];
   rows.forEach((s, i) => lines.push(activeSignalText(s, i + 1), ""));
-  if (!rows.length) lines.push("Tidak ada signal aktif.");
+  if (!rows.length) lines.push("Tidak ada economic OPEN position.");
   return lines.join("\n").trim();
 }
 
@@ -455,7 +467,8 @@ function renderMeta(payload) {
   const flowPass = m.flow_pass_rate_pct == null ? "" : ` · ${Number(m.flow_pass_rate_pct).toFixed(1)}%`;
   $("flowpool").textContent = `${m.flow_qualified ?? "—"}${flowPass}`;
   $("topn").textContent = m.top_n ?? (payload.candidates || []).length;
-  $("activeCount").textContent = (payload.active_signals || []).length;
+  $("activeCount").textContent = payload.ui?.open_position_count ?? (payload.open_positions || []).length;
+  $("observationCount").textContent = payload.ui?.observation_active_count ?? (payload.observation_active_signals || payload.active_signals || []).length;
   $("subtitle").textContent = `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`;
   $("sourceStatus").textContent = payload.ui?.message || "";
   $("servedAt").textContent = `UI served: ${localTime(payload.ui?.served_at_utc)}`;
@@ -621,7 +634,7 @@ function renderRows(payload) {
 function renderActiveRows(payload) {
   const tbody = $("activeRows");
   tbody.innerHTML = "";
-  const rows = trackedSignalRows(payload);
+  const rows = openPositionRows(payload);
   const pins = loadActivePins();
 
   rows.forEach((s, idx) => {
@@ -687,7 +700,51 @@ function renderActiveRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="17" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="loading">Tidak ada economic OPEN position.</td></tr>';
+  }
+}
+
+function observationReason(s) {
+  return s.pre_tp1_failure_exit_reason
+    || s.duplicate_owner_reconciliation_reason
+    || (s.position_state === "CLOSED_TP1" ? "FULL_TP1_V1" : "—");
+}
+
+function renderObservationRows(payload) {
+  const tbody = $("observationRows");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  const rows = observationRows(payload);
+  const pins = loadActivePins();
+
+  rows.forEach((s, idx) => {
+    const signalId = String(s.signal_id || "");
+    const isPinned = pins.has(signalId);
+    const tr = document.createElement("tr");
+    if (isPinned) tr.classList.add("user-pinned");
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td class="pin-cell">
+        <button class="btn mini observation-pin ${isPinned ? "pinned" : ""}" title="${isPinned ? "Lepas pin" : "Pin observasi"}">${isPinned ? "📌" : "📍"}</button>
+      </td>
+      <td class="coin">${s.symbol}</td>
+      <td><span class="lane-badge ${laneClass(s)}">${canonicalLane(s)}</span></td>
+      <td><strong>${statusLabel(s.position_state || "—")}</strong></td>
+      <td>${statusLabel(s.lifecycle_state)}</td>
+      <td>${localTime(s.position_closed_at)}</td>
+      <td>${observationReason(s)}</td>
+      <td class="${pctClass(s.current_move_pct)}">${s.current_move_pct == null ? "—" : fmtPct(s.current_move_pct)}</td>
+      <td>${fmtPct(s.mfe_pct || 0)} / ${fmtPct(s.mae_pct || 0)}</td>
+    `;
+    tr.querySelector(".observation-pin").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      toggleActivePin(signalId);
+    });
+    tbody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Tidak ada observation-active signal di luar economic OPEN position.</td></tr>';
   }
 }
 
@@ -795,6 +852,7 @@ async function loadData(show=false) {
     renderMarketMovers(state.payload);
     renderRows(state.payload);
     renderActiveRows(state.payload);
+    renderObservationRows(state.payload);
     if (state.selected) selectCandidate(state.selected, state.selected.rank);
     if (!state.selected) { $("detail").textContent = "Belum ada coin dipilih."; $("copyDetailBtn").disabled = true; }
     if (show) showToast("Data refreshed");
@@ -805,6 +863,7 @@ async function loadData(show=false) {
     renderMarketMovers({});
     renderRows({});
     renderActiveRows({});
+    renderObservationRows({});
     $("detail").textContent = "Data tidak tersedia.";
     $("copyDetailBtn").disabled = true;
     $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";

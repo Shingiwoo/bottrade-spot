@@ -250,6 +250,8 @@ def project_signal(signal, ready, activation, public_ids):
         "strategy_id", "lane", "profile_id",
         "trigger_count", "trigger_signal_ids", "last_trigger_at",
         "position_state", "position_closed_at",
+        "pre_tp1_failure_exit_reason", "pre_tp1_failure_exit_mode",
+        "duplicate_owner_reconciliation_reason",
     )}
     assignment = public_ids.get(signal["signal_id"], {})
     row["public_signal_id"] = (
@@ -345,6 +347,22 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     signals.sort(key=lambda row: row["decision_at"], reverse=True)
     active = [s for s in signals if not s["terminal"]]
     require(len(active) == status.get("active_signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
+
+    # Keep observation lifecycle distinct from economic PAPER exposure.
+    # "active_signals" remains the backward-compatible observation-active cohort.
+    # Web presentation should use open_positions for capital/position ownership.
+    open_positions = [
+        row for row in active
+        if str(row.get("position_state") or "").upper() == "OPEN"
+    ]
+    ready_pending_positions = [
+        row for row in active
+        if str(row.get("position_state") or "").upper() == "READY"
+    ]
+    observation_monitoring = [
+        row for row in active
+        if str(row.get("position_state") or "").upper() != "OPEN"
+    ]
     signal_opportunity_ids = {
         s.get("opportunity_id")
         for s in signals
@@ -486,7 +504,12 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
         "candidates": candidates, "rotation_candidates": candidates,
-        "active_signals": active, "signal_history": signals,
+        "active_signals": active,
+        "observation_active_signals": active,
+        "open_positions": open_positions,
+        "ready_pending_positions": ready_pending_positions,
+        "observation_monitoring": observation_monitoring,
+        "signal_history": signals,
         "unified_counts": deepcopy(opportunity.get("counts", {})),
         "canonical_ready_count": len(feed["signals"]),
         "activation_watermark": activation["activated_at"],
@@ -498,6 +521,10 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "rotation_target_count": presentation_target,
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,
+            "open_position_count": len(open_positions),
+            "ready_pending_position_count": len(ready_pending_positions),
+            "observation_active_count": len(active),
+            "observation_monitoring_count": len(observation_monitoring),
             "market_mover_model": market_movers.get("model"),
             "market_mover_multi_window_complete": market_movers.get("multi_window_complete"),
             "status": "DEGRADED" if degraded else "FRESH",
