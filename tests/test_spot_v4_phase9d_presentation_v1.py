@@ -344,6 +344,29 @@ def test_canonical_ready_is_not_repeated_in_rotation_candidates(sources):
     assert len(data["active_signals"]) == 1
     assert data["active_signals"][0]["symbol"] == "TESTUSDT"
 
+def test_canonical_lane_is_projected_without_frontend_inference(sources):
+    root, discovery, _ = sources
+    ready_path = root/"spot_v4_canonical_bs_plan_ready_v1/ready_feed.json"
+    ready = json.loads(ready_path.read_text())
+    ready_row = ready["signals"][0]
+    plan = deepcopy(ready_row["plan"])
+    plan["lane"] = "FAST"
+    ready_row["plan"] = plan
+    ready_row["plan_hash"] = digest(plan)
+    write(ready_path, ready)
+
+    signal_path = root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json"
+    signal = json.loads(signal_path.read_text())
+    signal["canonical_plan"] = plan
+    signal["plan_hash"] = digest(plan)
+    signal["lane"] = "FAST"
+    write(signal_path, signal)
+
+    data = snapshot(root, discovery, now=NOW)
+    assert data["active_signals"][0]["lane"] == "FAST"
+    assert data["signal_history"][0]["lane"] == "FAST"
+
+
 def test_active_signal_trigger_projection_exposes_x2_without_trading_mutation(sources):
     root, discovery, _ = sources
     trigger_id = "BSP-trigger-repeat"
@@ -374,14 +397,27 @@ def test_active_signal_trigger_count_mismatch_fails_closed(sources):
         snapshot(root, discovery, now=NOW)
 
 
-def test_active_signal_web_surface_contains_trigger_column_and_badges():
+def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     root = Path(__file__).resolve().parents[1]
     html = (root/"spot_v4_web/static/index.html").read_text()
     js = (root/"spot_v4_web/static/app.js").read_text()
     css = (root/"spot_v4_web/static/app.css").read_text()
+    performance_html = (root/"spot_v4_web/static/performance.html").read_text()
+    performance_js = (root/"spot_v4_web/static/performance.js").read_text()
     assert "<th>Trigger</th>" in html
-    assert "/static/app.js?v=10a4" in html
+    assert "<th>Lane</th>" in html
+    assert "<th>Lane</th>" in performance_html
+    assert "/static/app.js?v=10a5" in html
+    assert "/static/app.css?v=10a5" in html
+    assert "/static/performance.js?v=10a5" in performance_html
+    assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
-    assert "Trigger: ${triggerLabel(s)}" in js
+    assert "function canonicalLane(s)" in js
+    assert "Lane: ${canonicalLane(s)}" in js
+    assert "function canonicalLane(s)" in performance_js
+    assert "lane-badge" in css
+    assert ".lane-badge.fast" in css
+    assert ".lane-badge.medium" in css
+    assert ".lane-badge.swing" in css
     assert "trigger-badge" in css
     assert ".trigger-badge.repeat" in css
