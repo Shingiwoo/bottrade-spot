@@ -1,6 +1,6 @@
 # Spot V4 Market Mover Rotation V2
 
-Status: **IMPLEMENTED / PRE-DEPLOY VALIDATION PASS**
+Status: **PASS_PRODUCTION_ACTIVATION**
 Date: 2026-09-24
 
 ## Scope
@@ -302,6 +302,97 @@ WEB_ADAPTER_BLOB  = 3301bff37e5384cd22fdf3e3d24dd5b4d700a3d0
 WEB_CACHE_VERSION = 10a7
 ```
 
-Production closeout must record exact merge SHA, runtime parity, natural
-Unified Opportunity propagation, UI HTTP acceptance, deployment receipts, and
-rollback.
+## Production activation closeout
+
+Production activation completed from the exact merged Git SHA:
+
+```text
+IMPLEMENTATION_PR = 295
+DEPLOY_SHA        = 9e51c9036ce8b4a2d681c931794de1212ad3e490
+FINAL_STATUS      = PASS_PRODUCTION_ACTIVATION
+```
+
+Runtime producer acceptance:
+
+```text
+RUNTIME_PARITY              = 4/4 PASS
+RUNTIME_COMPILE             = 4/4 PASS
+FORCED_FRESH_ROTATION       = PASS
+REFRESH_SCHEMA              = 2.1.0
+FRESH_ROTATION_SCHEMA       = 1.5.0
+MARKET_MOVER_MODEL          = SPOT_V4_MARKET_MOVER_ROTATION_V2
+MARKET_MOVER_SCHEMA         = 2.0.0
+MULTI_WINDOW_COMPLETE       = true
+ROLLING_FETCH_ERRORS        = NONE
+PRODUCTION_ELIGIBLE         = 280
+1H_COVERAGE                 = 280/280
+4H_COVERAGE                 = 280/280
+24H_COVERAGE                = 280/280
+TOP_N                       = 10
+CANDIDATE_POOL_N            = 52
+```
+
+Natural Unified Opportunity propagation completed on the first observed
+post-refresh natural cycle:
+
+```text
+EVALUATED_AT                = 2026-09-24T16:45:11.832678+00:00
+FRESH_ROTATION_ROWS         = 10
+MARKET_MOVER_V2_ANNOTATIONS = 10/10
+WINDOW_ANNOTATIONS          = 10/10
+```
+
+Web presentation cutover completed from the same exact merge SHA:
+
+```text
+WEB_DEPLOYED_AT             = 2026-09-24T16:45:23Z
+WEB_CACHE_VERSION           = 10a7
+HTTP_ACCEPTANCE             = PASS
+HEALTH_STATUS               = FRESH
+UI_MOVER_MODEL              = SPOT_V4_MARKET_MOVER_ROTATION_V2
+UI_1H_AVAILABLE             = 280
+UI_4H_AVAILABLE             = 280
+UI_24H_AVAILABLE            = 280
+SERVICE_RESTART             = YES
+```
+
+Production release:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+9e51c9036ce8b4a2d681c931794de1212ad3e490
+```
+
+Deployment receipts:
+
+```text
+Backend:
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_MARKET_MOVER_ROTATION_V2.deploy.receipt.txt
+
+Web:
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_MARKET_MOVER_V2-9e51c903/deploy.receipt.txt
+```
+
+Web rollback:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_MARKET_MOVER_V2-9e51c903/rollback.sh
+```
+
+Final authority boundary remains unchanged:
+
+```text
+decision_authority = NONE
+changes_admission  = false
+changes_score      = false
+READY_CHANGE       = NO
+PAPER_CHANGE       = NO
+TELEGRAM_CHANGE    = NO
+BE_CHANGE          = NO
+LIVE_ORDER_CHANGE  = NO
+NEW_TIMER          = NO
+NEW_SERVICE        = NO
+```
