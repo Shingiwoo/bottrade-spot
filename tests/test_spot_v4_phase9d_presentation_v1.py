@@ -407,6 +407,7 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Trigger</th>" in html
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
+    assert 'id="laneFilter"' in performance_html
     assert "/static/app.js?v=10a5" in html
     assert "/static/app.css?v=10a5" in html
     assert "/static/performance.js?v=10a5" in performance_html
@@ -415,6 +416,7 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "function canonicalLane(s)" in js
     assert "Lane: ${canonicalLane(s)}" in js
     assert "function canonicalLane(s)" in performance_js
+    assert 'const laneFilter = $("laneFilter")?.value || "all";' in performance_js
     assert "lane-badge" in css
     assert ".lane-badge.fast" in css
     assert ".lane-badge.medium" in css
