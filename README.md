@@ -1,9 +1,11 @@
-## 2026-09-24 — Signal Dev Trigger Sonar + Evaluation V1 candidate
+## 2026-09-24 — Signal Dev Trigger Sonar + Evaluation V1 deployed
 
 - Repeat same-symbol READY while the PAPER owner is active remains trigger-only with zero additional capital.
 - The existing owner Telegram card is edited to show Trigger x2/x3/x4/...; no second entry card is sent.
 - Forward evaluation groups exact post-activation trigger events by multiplier and measures TP1 vs INVALID outcomes; pre-activation triggers are frozen as baseline-only.
 - Evaluation is observational only; no automatic promotion, BE mutation, or LIVE-order change.
+- Final deployed SHA: cfe1becba450a071d3394372acd3f1e1565681be; exact runtime parity PASS.
+- Natural cycle PASS with lifecycle errors 0; evaluation activation froze 1 pre-activation trigger as baseline and started the forward cohort at sample_count=0.
 - See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
 
 ## 2026-09-24 — Active-symbol exposure trigger guard deployed
