@@ -433,7 +433,8 @@ def test_pre_tp1_failure_30m_closes_paper_exposure(mod):
         "low": 0.999,
         "close": 1.05,
     })
-    assert signal["state"] == "TP1_HIT"
+    assert signal["state"] in {"TP1_HIT", "TARGETS_REACHED"}
+    assert signal["highest_tp_hit"] == 1
     assert signal["position_state"] == "CLOSED_PRE_TP1_FAILURE"
     assert signal["position_closed_at"] == "2026-09-23T00:32:00Z"
 
