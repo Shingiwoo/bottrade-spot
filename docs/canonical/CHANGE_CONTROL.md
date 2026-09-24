@@ -596,3 +596,48 @@ The deploy is two-step:
 
 The same state suppresses new legacy READY and enables new Unified BS READY.
 There is no interval in which both owners are authorized.
+
+
+## Research deployment — SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1 — 2026-09-24
+
+```text
+CHANGE_ID: SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1
+PLAN: RUN_FROZEN_V3_EXACT_GENERATION_STRATEGY_FORWARD_GATE
+SECTOR_OWNER: STRATEGY_RESEARCH_ONLY
+CHANGE_TYPE: MINOR_RESEARCH_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE: NO
+DIRECTLY_AFFECTED: Unified BS research sidecar + Strategy validation research state
+INDIRECTLY_AFFECTED: future Strategy promotion review only
+EXPLICITLY_UNCHANGED: Lane authority, Strategy authority, Profile authority, Entry, Qualification, Target, Exit, READY, Paper lifecycle, Telegram, BE, LIVE
+INPUT_CONTRACT_CHANGE: NO_CANONICAL_CHANGE
+OUTPUT_CONTRACT_CHANGE: NEW_RESEARCH_SCHEMA_1_0_0
+SCHEMA_VERSION_BEFORE: NONE
+SCHEMA_VERSION_AFTER: 1.0.0_RESEARCH
+RESEARCH_EVIDENCE: Strategy Promotion Audit V3 frozen fixture
+HOLDOUT: exact post-Lane Canonical READY generation identities
+FORWARD_VALIDATION: minimum 30 decisive exact-plan outcomes per review cell and TP1_FIRST >=65%
+REPLACED_RULE: manual/non-running V3 forward gate
+RETIRED_COMPONENTS: NONE
+ROLLBACK_TARGET: remove Strategy forward sidecar hook/module/script/state only
+DEPLOY_SHA: PENDING
+RUNTIME_PARITY: PENDING
+DOCUMENTATION_UPDATED: YES
+```
+
+Safety:
+
+```text
+DECISION_AUTHORITY=NONE
+SELECTION_USES_OUTCOME=NO
+HISTORICAL_BACKFILL=NO
+AUTOMATIC_PROMOTION=NO
+NEW_TIMER=NO
+NEW_SHADOW=NO
+STRATEGY_MUTATION=NO
+PROFILE_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
