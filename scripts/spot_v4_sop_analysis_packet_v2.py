@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+"""Read-only Unified BS / Web UI parity export for SOP analysis."""
+
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import sys
+from typing import Any, Mapping
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from screener_v33.spot_v4.sop_analysis_packet_v2 import build_packet, symbol_view
+
+
+DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
+DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
+DEFAULT_WEB_ADAPTER = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/adapter.py"
+)
+
+
+def _load_adapter(path: Path):
+    if not path.is_file():
+        raise RuntimeError(f"SOP_V2_WEB_ADAPTER_NOT_FOUND:{path}")
+    spec = importlib.util.spec_from_file_location("spot_v4_web_adapter_for_sop_v2", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("SOP_V2_WEB_ADAPTER_LOAD_FAILED")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    if not callable(getattr(module, "snapshot", None)):
+        raise RuntimeError("SOP_V2_WEB_SNAPSHOT_CALLABLE_MISSING")
+    return module
+
+
+def build_from_runtime(
+    *,
+    research_root: Path,
+    discovery_path: Path,
+    web_adapter_path: Path,
+) -> dict[str, Any]:
+    adapter = _load_adapter(web_adapter_path)
+    source = adapter.snapshot(research_root, discovery_path)
+    if not isinstance(source, Mapping):
+        raise RuntimeError("SOP_V2_WEB_SNAPSHOT_INVALID")
+    return build_packet(source)
+
+
+def _write(path: Path | None, payload: Mapping[str, Any]) -> None:
+    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, default=str) + "\n"
+    if path is None:
+        print(text, end="")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Build a read-only SOP Analysis Packet from the exact Unified BS Web snapshot."
+    )
+    parser.add_argument("view", choices=("latest", "symbol"))
+    parser.add_argument("--symbol")
+    parser.add_argument("--research-root", type=Path, default=DEFAULT_RESEARCH_ROOT)
+    parser.add_argument("--discovery", type=Path, default=DEFAULT_DISCOVERY)
+    parser.add_argument("--web-adapter", type=Path, default=DEFAULT_WEB_ADAPTER)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    packet = build_from_runtime(
+        research_root=args.research_root,
+        discovery_path=args.discovery,
+        web_adapter_path=args.web_adapter,
+    )
+    if args.view == "symbol":
+        if not args.symbol:
+            parser.error("--symbol is required for symbol view")
+        payload = symbol_view(packet, args.symbol)
+    else:
+        payload = packet
+    _write(args.output, payload)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
