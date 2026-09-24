@@ -6,6 +6,10 @@
 - Screens narrower than 620px retain horizontal scroll intentionally for readability.
 - Live Monitor asset cache advances `10a7 -> 10a8`.
 - Presentation-only: no Market Mover data/rank change and no Discovery/READY/Paper/Telegram/BE/LIVE mutation.
+- Production cutover PASS from exact SHA `fecb31a79a65b3108d0babe5972e0e1bdbba692e` at `2026-09-24T16:56:43Z`; canonical presentation remained FRESH and active/running.
+- HTTP acceptance confirmed cache `10a8`, mover fixed-layout CSS, and exact release symlink `presentation/releases/fecb31a79a65b3108d0babe5972e0e1bdbba692e`.
+- Post-cutover API parity confirmed Market Mover V2 schema 2.0.0, multi-window complete, 280/280 available in 1H/4H/24H, with admission/score still false.
+- Receipt/rollback stored under `research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_TABLE_FIT_V1-fecb31a7/`.
 
 ## 2026-09-24 — Market Mover Rotation V2 + Multi-Window UI
 

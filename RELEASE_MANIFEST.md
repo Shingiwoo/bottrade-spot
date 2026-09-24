@@ -2,13 +2,28 @@
 
 ```text
 RELEASE                    = SPOT_V4_MARKET_MOVER_TABLE_FIT_V1
-STATUS                     = PRE_DEPLOY_VALIDATED
+STATUS                     = PASS_PRODUCTION_ACTIVATION
 CHANGE_TYPE                = PRESENTATION_ONLY
 BASE_SHA                   = f5e999c934716d291bbf37d466681d5ad6937a05
 WEB_CACHE_BEFORE           = 10a7
 WEB_CACHE_AFTER            = 10a8
 DESKTOP_HORIZONTAL_SCROLL  = REMOVED_FOR_MOVER_TABLES
 MOBILE_LT_620_SCROLL       = RETAINED
+IMPLEMENTATION_PR          = 297
+DEPLOY_SHA                 = fecb31a79a65b3108d0babe5972e0e1bdbba692e
+DEPLOYED_AT                = 2026-09-24T16:56:43Z
+CURRENT_RELEASE            = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/fecb31a79a65b3108d0babe5972e0e1bdbba692e
+HTTP_ACCEPTANCE            = PASS
+WEB_HEALTH_STATUS          = FRESH
+SERVICE_STATE              = active/running
+PRODUCTION_MOVER_SCHEMA    = 2.0.0
+PRODUCTION_1H_AVAILABLE    = 280
+PRODUCTION_4H_AVAILABLE    = 280
+PRODUCTION_24H_AVAILABLE   = 280
+PRODUCTION_ADMISSION       = false
+PRODUCTION_SCORE           = false
+DEPLOY_RECEIPT             = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_TABLE_FIT_V1-fecb31a7/deploy.receipt.txt
+ROLLBACK_SCRIPT            = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_TABLE_FIT_V1-fecb31a7/rollback.sh
 MARKET_DATA_CHANGE         = NO
 DISCOVERY_CHANGE           = NO
 READY_CHANGE               = NO
