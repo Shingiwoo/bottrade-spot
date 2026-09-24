@@ -1,6 +1,6 @@
 # Spot V4 — Market Pressure Resilience V2
 
-**Status:** IMPLEMENTATION CANDIDATE
+**Status:** PASS_PRODUCTION_ACTIVATION
 **Date:** 2026-09-24
 **Scope:** Unified BS Market Context research telemetry only
 
@@ -94,10 +94,10 @@ the class so later evaluation is not dependent on labels alone.
 Immediately before V2 implementation, V1 evidence was:
 
 ```text
-observed_at             = 2026-09-24T07:13:52.818105Z
+observed_at             = 2026-09-24T07:20:40.438593Z
 forward signals         = 74
 causal eligible         = 73
-terminal eligible       = 27
+terminal eligible       = 28
 classes                 = ALIGNED 11 / IMMATURE 1 / MIXED 37 / NEUTRAL 25
 automatic promotion     = false
 ```
@@ -170,3 +170,109 @@ Production deployment must preserve exact Git/runtime blob parity for:
 
 The first natural post-deploy cycle must show V2 Market Context output and a
 fresh V2 no-backfill activation watermark before this release is closed.
+
+
+## Production activation — PASS
+
+Implementation PR #279 was squash-merged and deployed from exact SHA:
+
+```text
+DEPLOY_SHA                         = d81a64eee157dcd1bdfe203e8022ac76651cbd5d
+RUNTIME_BLOB_PARITY                = 4/4 PASS
+PYTHON_COMPILE                     = PASS
+SERVICE_RESTART                    = NO
+MANUAL_UNIFIED_BS_CYCLE            = NO
+```
+
+The first natural post-deploy Unified BS cycle ran:
+
+```text
+START_UTC                          = 2026-09-24T07:25:08Z
+EXIT_UTC                           = 2026-09-24T07:28:55Z
+RESULT                             = success
+EXIT_STATUS                        = 0
+```
+
+Market Context acceptance:
+
+```text
+SCHEMA_VERSION                     = 1.3.0
+CONTEXT_ROWS                       = 69
+CONTEXT_COMPLETE                   = 69/69
+COIN_RET_5M_PRESENT                = 69/69
+COIN_VS_BTC_5M_PRESENT             = 69/69
+MARKET_PRESSURE_RESILIENCE_PRESENT = 69/69
+PRIMARY_TIMEFRAME                  = 5m
+HARD_GATE_FALSE                    = 69/69
+USED_FOR_DECISION_FALSE            = 69/69
+LEGACY_WOULD_BLOCK_TRUE            = 0
+```
+
+At the acceptance snapshot, all 69 rows were in 5M `RISK_ON` pressure
+(`BTC up + USDT.D down`). V2 therefore correctly emitted:
+
+```text
+resilience_class                   = NOT_TESTED_RISK_OFF 69/69
+5M response                        = RISK_ON_NOT_RESILIENCE_TEST 69/69
+```
+
+This is expected: V2 does not fabricate resilience strength when the
+`BTC down + USDT.D up` test condition is absent.
+
+The new evidence cohort activated naturally at:
+
+```text
+V2_ACTIVATION_AT                   = 2026-09-24T07:28:55.473396Z
+BASELINE_SIGNAL_IDS                = 177
+NO_BACKFILL                        = true
+FORWARD_SIGNALS_AT_ACTIVATION      = 0
+AUTOMATIC_PROMOTION                = false
+HARD_GATE                          = false
+```
+
+The V1 collector is no longer called by Unified BS. Its final frozen state is:
+
+```text
+V1_FINAL_OBSERVED_AT               = 2026-09-24T07:20:40.438593Z
+V1_FORWARD_SIGNALS                 = 74
+V1_CAUSAL_ELIGIBLE                 = 73
+V1_TERMINAL                        = 28
+V1_CLASSES                         = ALIGNED 11 / IMMATURE 1 / MIXED 37 / NEUTRAL 25
+V1_PROMOTION_DECISION              = NONE
+```
+
+Safety acceptance:
+
+```text
+READY_REGISTRY_BEFORE              = 189
+READY_REGISTRY_AFTER               = 189
+READY_COUNT_DRIFT                  = 0
+MARKET_CONTEXT_READY_MUTATION      = false
+MARKET_CONTEXT_BE_MUTATION         = false
+MARKET_CONTEXT_LIVE_ORDER_CHANGE   = false
+FINAL_QUALIFICATION_BE_MUTATION    = false
+FINAL_QUALIFICATION_LIVE_CHANGE    = false
+STRATEGY_MUTATION                  = NO
+PROFILE_MUTATION                   = NO
+ENTRY_POLICY_CHANGE                = NO
+QUALIFICATION_POLICY_CHANGE        = NO
+TARGET_POLICY_CHANGE               = NO
+NEW_TIMER                          = NO
+ADDITIONAL_SHADOW_WORKLOAD         = NO
+```
+
+Deployment closeout receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2-d81a64ee/closeout.receipt.txt
+
+SHA256 =
+a2e2e75ce25d490b0e1b18b0a12723e85906fb3a0339d14966c3b6624b42764f
+```
+
+Final production verdict:
+
+```text
+FINAL_STATUS = PASS_MARKET_PRESSURE_RESILIENCE_V2_PRODUCTION
+```
