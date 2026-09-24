@@ -524,8 +524,9 @@ def collect_live_data(
     )
     dominance = _dominance_context(errors)
 
+    tf_labels = {"1d": "D1", "12h": "12H", "8h": "8H", "6h": "6H", "4h": "4H", "1h": "1H", "15m": "15M", "5m": "5M"}
     technical_timeframes = {
-        tf.upper(): _tf_payload(tf, bars)
+        tf_labels[tf]: _tf_payload(tf, bars)
         for tf, bars in tech_bars.items()
         if bars
     }
