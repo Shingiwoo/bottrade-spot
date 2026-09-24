@@ -15,12 +15,16 @@ Qualification is the only BS sector that grants canonical READY after all upstre
 The Unified BS final compiler adopts Phase-6 **core** qualification for the
 exact generation as canonical qualification at READY emission.
 
-Research-only strategy/profile/room/lane-risk annotations are excluded from the
-decision dependency.
+Canonical Lane is now a required exact-generation dependency. Strategy,
+Profile, room proxy and lane-specific research risk caps remain outside the
+canonical decision dependency.
 
-Core fail-closed evidence remains required according to the Phase-6 contract,
-including exact identity, causal market context, anti-chase, structural risk,
-canonical owner conflict and visible Spot executability.
+Core fail-closed evidence now includes exact Lane evidence in addition to exact
+identity, causal market context, anti-chase, structural risk, canonical owner
+conflict and visible Spot executability.
+
+Missing/stale/future/unverified Lane evidence produces `WAIT_LANE_EVIDENCE`.
+Symbol-only Lane reconstruction is forbidden.
 
 Only the Phase-8D READY owner grants canonical READY. Phase 6 itself remains an
 upstream evidence/qualification stage and cannot directly publish READY.
