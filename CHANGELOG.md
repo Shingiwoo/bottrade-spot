@@ -1,3 +1,13 @@
+## 2026-09-25 — Lane no-reviewable false-HARD repair V1
+
+- Fixed Phase-6 explainability so exact causal `NO_REVIEWABLE_MATCH` Lane evidence is no longer collapsed into generic unverified-integrity semantics.
+- New canonical wait reason: `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE`.
+- Phase 10A classifies that reason as `RESEARCH / CONTINUE` while preserving `canonical_block=true`; no Lane or READY is inferred.
+- True unverified/invalid Lane evidence remains explicit `HARD / FIX_REQUIRED`.
+- Exact read-only production replay: ACHUSDT and PIXELUSDT both map to the new research-continuation reason with Canonical READY still blocked.
+- Final Qualification schema `1.2.0 -> 1.2.1`; Blocker Taxonomy schema `1.0.0 -> 1.0.1`.
+- Direct assertion harness and Python compile PASS. Host runtime venv does not include pytest, so validation used direct module assertions plus exact production-state replay.
+- No Discovery/Lane inference/Strategy/Profile/Entry/Target/READY/Paper/Telegram/BE/live-order authority change.
 ## 2026-09-24 — Market Mover Forward Evidence V1
 
 - Added forward-only `SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1` inside the existing Unified BS cycle; no new timer/service/scanner.
