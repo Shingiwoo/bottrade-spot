@@ -61,6 +61,14 @@ def _plan():
             "relative_strength": {
                 "relative_strength_1h_state": "OUTPERFORMING",
             },
+            "market_pressure_resilience": {
+                "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
+                "primary_timeframe": "5m",
+                "resilience_class": "RELATIVE_OUTPERFORMER",
+                "hard_gate": False,
+                "used_for_decision": False,
+                "decision_authority": "NONE",
+            },
         },
         "source_provenance": {
             "source_class": "FRESH_ROTATION_ONLY",
@@ -140,6 +148,8 @@ def test_paper_signal_uses_canonical_geometry(mod):
     assert signal["strategy_id"] is None
     assert signal["lane"] is None
     assert signal["plan_hash"] == row["plan_hash"]
+    assert signal["market_context"]["market_pressure_resilience"]["model"] == "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2"
+    assert signal["market_context"]["market_pressure_resilience"]["resilience_class"] == "RELATIVE_OUTPERFORMER"
 
 
 def test_conservative_same_bar_invalid_first(mod):
