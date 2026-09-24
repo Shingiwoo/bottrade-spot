@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pandas as pd
 import pytest
 
+import screener_v33.spot_v4.final_qualification_evidence_v1 as evidence_mod
 from screener_v33.spot_v4.final_qualification_evidence_v1 import (
     MODEL,
     build_qualification_evidence_registry,
@@ -154,6 +155,21 @@ def test_no_promotable_strategy_fails_closed():
     assert row["causal_identity_verified"] is False
     assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
     assert "NO_REVIEWABLE_MATCH" in row["reason_codes"]
+
+
+def test_cross_lane_reviewable_matches_fail_closed_for_lane_promotion(monkeypatch):
+    def fake_matrix(_facts):
+        return {
+            "FAST_PULLBACK": {"matched": True},
+            "MEDIUM_PULLBACK": {"matched": True},
+        }
+
+    monkeypatch.setattr(evidence_mod, "evaluate_matrix", fake_matrix)
+    row = _build()["contexts"][0]
+    assert row["causal_identity_verified"] is False
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert row["lane"] is None
+    assert "LANE_CONFLICT_REVIEWABLE_CELLS" in row["reason_codes"]
 
 
 def test_market_context_id_mismatch_fails_closed():
