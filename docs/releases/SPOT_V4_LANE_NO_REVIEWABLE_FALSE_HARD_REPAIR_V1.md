@@ -1,6 +1,6 @@
 # Spot V4 — Lane No-Reviewable False-Hard Repair V1
 
-Status: **IMPLEMENTED / PRE-DEPLOY VALIDATION PASS**
+Status: **PASS_PRODUCTION_ACTIVATION**
 Date: 2026-09-25
 
 ## Problem
@@ -56,3 +56,57 @@ The current official Binance Spot API documentation was checked before this repa
 ## Deployment acceptance
 
 Production deployment must prove exact Git SHA, runtime source parity, natural Unified BS cycle exit 0, false-HARD removal for the same causal condition, `canonical_block=true`, no READY bypass, true-integrity Lane reasons remaining HARD/FIX_REQUIRED, deployment receipt, and Git closeout.
+## Production activation closeout
+
+Implementation PR `#310` was merged and deployed from exact SHA `da43232d2aecef1c497baebbc028a132b34b6c6c`.
+
+Runtime acceptance:
+
+```text
+RUNTIME_PARITY                  = 2/2 PASS
+RUNTIME_COMPILE                 = 2/2 PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+NATURAL_SERVICE_EXIT            = 0
+NEW_TIMER                       = NO
+NEW_SERVICE                     = NO
+SERVICE_RESTART                 = NO
+ROOT_REQUIRED                   = NO
+```
+
+Natural post-deploy state:
+
+```text
+ACHUSDT:
+  qualification_status          = WAIT_LANE_EVIDENCE
+  source_evidence_status        = WAIT_STRATEGY_PROFILE
+  source_reason                 = NO_REVIEWABLE_MATCH
+  reason                        = CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE
+  lane                          = null
+  canonical_ready               = false
+
+PIXELUSDT:
+  qualification_status          = QUALIFIED_RESEARCH_CANDIDATE
+  source_evidence_status        = IDENTITY_EVIDENCE_VERIFIED
+  lane                          = FAST
+  canonical_ready               = true
+```
+
+PIXEL changed naturally because the later exact-generation evidence producer resolved a reviewable owner. The repair did not infer or inject `FAST`.
+
+At acceptance, three current opportunities carried `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE`, while zero carried the old generic `CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED` reason.
+
+Post-cycle replay with the exact deployed runtime taxonomy classified the current no-reviewable examples (ACEUSDT, ACHUSDT, FETUSDT) as:
+
+```text
+blocker_class         = RESEARCH
+research_continuation = CONTINUE
+canonical_block       = true
+taxonomy_known        = true
+canonical_gate_bypassed = false
+```
+
+The true-unverified control remains `HARD / FIX_REQUIRED / taxonomy_known=true`.
+
+Deployment receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_LANE_NO_REVIEWABLE_FALSE_HARD_REPAIR_V1.deploy.receipt.txt`
