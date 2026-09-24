@@ -28,7 +28,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.1.0"
+SCHEMA_VERSION = "2.1.1"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -177,6 +177,7 @@ def _safe_market_context(row: Mapping[str, Any]) -> dict[str, Any]:
         "btc": deepcopy(row.get("btc") or {}),
         "usdt_d": deepcopy(row.get("usdt_d") or {}),
         "relative_strength": deepcopy(row.get("relative_strength") or {}),
+        "market_pressure_resilience": deepcopy(row.get("market_pressure_resilience") or {}),
         "coin_context": deepcopy(row.get("coin_context") or {}),
         "source_cutoffs": deepcopy(row.get("source_cutoffs") or {}),
         "causal_boundary_verified": row.get("causal_boundary_verified"),
