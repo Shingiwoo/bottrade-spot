@@ -361,16 +361,36 @@ def test_phase8d_post_cutover_first_assembly_emits_immutable_canonical_ready():
     assert row["immutable"] is True
     assert row["ready_mutation"] is True
     assert row["decision_authority"] == NEW_READY_OWNER
-    assert row["lane"] is None
+    assert row["lane"] == "FAST"
     assert row["strategy"] is None
     assert row["profile"] is None
-    assert row["plan"]["lane"] is None
+    assert row["plan"]["lane"] == "FAST"
     assert row["plan"]["strategy"] is None
     assert row["plan"]["profile"] is None
-    assert row["plan"]["sector_authority"]["lane"]["authority"] == "UNPROMOTED"
+    assert row["plan"]["sector_authority"]["lane"]["authority"] == "CANONICAL_ACTIVE"
+    assert row["plan"]["sector_authority"]["lane"]["adopted_from"] == "PHASE6_EXACT_GENERATION_LANE_EVIDENCE"
     assert row["plan"]["invalidation"]["canonical_invalidation"] is True
     assert row["plan"]["qualification"]["canonical_qualification"] == "QUALIFIED"
     assert row["candidate_plan_hash"] != row["plan_hash"]
+
+
+@pytest.mark.parametrize("lane", ["FAST", "MEDIUM", "SWING"])
+def test_phase8d_preserves_promoted_canonical_lane(lane):
+    q = _qualification_state()
+    q["contexts"][0]["lane"] = lane
+    q["contexts"][0]["strategy_id"] = None
+    q["contexts"][0]["profile_id"] = None
+    t = _target_state()
+    t["contexts"][0]["lane"] = lane
+    t["contexts"][0]["strategy_id"] = None
+    t["contexts"][0]["profile_id"] = None
+    state = _build(target=t, qualification=q, authority=_authority())
+    row = state["contexts"][0]
+    assert row["plan_status"] == "CANONICAL_READY"
+    assert row["lane"] == lane
+    assert row["plan"]["lane"] == lane
+    assert row["plan"]["strategy"] is None
+    assert row["plan"]["profile"] is None
 
 
 def test_phase8d_existing_pre_cutover_candidate_never_promotes_retroactively():
