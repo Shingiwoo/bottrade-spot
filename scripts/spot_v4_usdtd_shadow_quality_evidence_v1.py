@@ -208,8 +208,13 @@ def run(
             "mae_pct": _float(signal.get("mae_pct")),
         })
 
-    historical = _summarize(evidence)
-    forward_rows = [row for row in evidence if row.get("forward_post_activation")]
+    historical_rows = [
+        row for row in evidence if not row.get("forward_post_activation")
+    ]
+    forward_rows = [
+        row for row in evidence if row.get("forward_post_activation")
+    ]
+    historical = _summarize(historical_rows)
     forward = _summarize(forward_rows)
     summary = {
         "model": MODEL,

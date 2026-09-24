@@ -211,3 +211,28 @@ LIVE_ORDER_CHANGE               = NO
 LEGACY_USDTD_TIMER_ENABLE       = NO
 HISTORICAL_BACKFILL             = NO
 ```
+
+
+## Shadow cohort boundary correction
+
+Before production closeout, shadow evidence reporting was corrected so the two
+evaluation cohorts are mutually exclusive:
+
+```text
+historical_causal_replay = decision_at < activation_at
+forward_shadow           = decision_at >= activation_at
+```
+
+No signal, READY, market context, or trading behavior changes. This fixes only
+research-report cohort accounting.
+
+Staged production replay after the correction:
+
+```text
+historical signals       = 103
+historical causal fresh  = 0
+forward signals          = 38
+forward causal eligible  = 37
+forward terminal eligible= 8
+cohort partition         = PASS
+```
