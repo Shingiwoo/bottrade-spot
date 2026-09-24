@@ -11,11 +11,7 @@ import sys
 from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from screener_v33.spot_v4.sop_analysis_packet_v2 import build_packet, symbol_view
-
+MODEL_PATH = ROOT / "screener_v33" / "spot_v4" / "sop_analysis_packet_v2.py"
 
 DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
 DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
@@ -24,15 +20,23 @@ DEFAULT_WEB_ADAPTER = Path(
 )
 
 
-def _load_adapter(path: Path):
+def _load_module(path: Path, name: str):
     if not path.is_file():
-        raise RuntimeError(f"SOP_V2_WEB_ADAPTER_NOT_FOUND:{path}")
-    spec = importlib.util.spec_from_file_location("spot_v4_web_adapter_for_sop_v2", path)
+        raise RuntimeError(f"SOP_V2_MODULE_NOT_FOUND:{path}")
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
-        raise RuntimeError("SOP_V2_WEB_ADAPTER_LOAD_FAILED")
+        raise RuntimeError(f"SOP_V2_MODULE_LOAD_FAILED:{name}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    return module
+
+
+MODEL = _load_module(MODEL_PATH, "spot_v4_sop_analysis_packet_v2_model")
+
+
+def _load_adapter(path: Path):
+    module = _load_module(path, "spot_v4_web_adapter_for_sop_v2")
     if not callable(getattr(module, "snapshot", None)):
         raise RuntimeError("SOP_V2_WEB_SNAPSHOT_CALLABLE_MISSING")
     return module
@@ -48,7 +52,7 @@ def build_from_runtime(
     source = adapter.snapshot(research_root, discovery_path)
     if not isinstance(source, Mapping):
         raise RuntimeError("SOP_V2_WEB_SNAPSHOT_INVALID")
-    return build_packet(source)
+    return MODEL.build_packet(source)
 
 
 def _write(path: Path | None, payload: Mapping[str, Any]) -> None:
@@ -80,7 +84,7 @@ def main() -> int:
     if args.view == "symbol":
         if not args.symbol:
             parser.error("--symbol is required for symbol view")
-        payload = symbol_view(packet, args.symbol)
+        payload = MODEL.symbol_view(packet, args.symbol)
     else:
         payload = packet
     _write(args.output, payload)
