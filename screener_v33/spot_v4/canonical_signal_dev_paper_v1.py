@@ -21,12 +21,35 @@ SCHEMA_VERSION = "1.2.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
-POSITION_TERMINAL_STATES = {"CLOSED_TP1", "CLOSED_INVALID", "CLOSED"}
+POSITION_TERMINAL_STATES = {
+    "CLOSED_TP1",
+    "CLOSED_INVALID",
+    "CLOSED",
+    "CLOSED_PRE_TP1_FAILURE",
+}
+
+PAPER_POSITION_MANAGEMENT_POLICY_ID = "PRE_TP1_FAILURE_V1"
+PAPER_POSITION_MANAGEMENT_POLICY = {
+    "policy_id": PAPER_POSITION_MANAGEMENT_POLICY_ID,
+    "activation_scope": "NEW_SIGNAL_ONLY",
+    "authority": "PAPER_EXECUTION",
+    "tp1_required_before_exit": False,
+    "checkpoints": [
+        {"minutes": 30, "max_mfe_pct_exclusive": 0.30},
+        {"minutes": 60, "max_mfe_pct_exclusive": 1.00},
+    ],
+    "same_symbol_trigger_role": "SUPPORTING_EVIDENCE_ONLY",
+    "additional_position_allowed": False,
+    "observation_continues_after_position_close": True,
+    "live_order_change": False,
+}
 
 
 def position_state(signal: Mapping[str, Any]) -> str:
     """Derive real PAPER exposure state without stopping post-exit observation."""
     state = str(signal.get("state") or "")
+    if signal.get("pre_tp1_failure_exit_at"):
+        return "CLOSED_PRE_TP1_FAILURE"
     if signal.get("invalid_at") or state == "INVALID":
         return "CLOSED_INVALID"
     exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
@@ -270,6 +293,18 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "observation_state": "READY",
         "position_state": "READY",
         "position_closed_at": None,
+        "paper_position_management_policy": deepcopy(PAPER_POSITION_MANAGEMENT_POLICY),
+        "pre_tp1_failure_exit_at": None,
+        "pre_tp1_failure_exit_price": None,
+        "pre_tp1_failure_exit_reason": None,
+        "pre_tp1_failure_exit_checkpoint_minutes": None,
+        "pre_tp1_failure_exit_elapsed_minutes": None,
+        "pre_tp1_failure_exit_mfe_pct": None,
+        "pre_tp1_failure_exit_mae_pct": None,
+        "pre_tp1_failure_exit_current_move_pct": None,
+        "pre_tp1_failure_exit_trigger_count": 0,
+        "pre_tp1_failure_exit_trigger_signal_ids": [],
+        "pre_tp1_failure_exit_same_symbol_trigger": False,
         "trigger_count": 0,
         "trigger_signal_ids": [],
         "last_trigger_at": None,
@@ -288,12 +323,91 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
     }
 
 
+def _apply_pre_tp1_failure_policy(
+    signal: Mapping[str, Any],
+    bar: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Close PAPER exposure on proven no-follow-through while preserving observation."""
+    updated = dict(signal)
+    policy = (
+        updated.get("paper_position_management_policy")
+        if isinstance(updated.get("paper_position_management_policy"), Mapping)
+        else {}
+    )
+    if str(policy.get("policy_id") or "") != PAPER_POSITION_MANAGEMENT_POLICY_ID:
+        return updated
+    if updated.get("pre_tp1_failure_exit_at"):
+        return updated
+    if updated.get("invalid_at") or int(updated.get("highest_tp_hit") or 0) > 0:
+        return updated
+    if position_state(updated) != "OPEN":
+        return updated
+
+    fill_at = _parse_ts(updated.get("fill_at"))
+    bar_at = _parse_ts(
+        bar.get("open_time")
+        or bar.get("timestamp")
+        or bar.get("time")
+        or bar.get("close_time")
+        or updated.get("observed_at")
+    )
+    if fill_at is None or bar_at is None or bar_at < fill_at:
+        return updated
+
+    elapsed_minutes = (bar_at - fill_at).total_seconds() / 60.0
+    mfe_pct = _float(updated.get("mfe_pct"))
+    if mfe_pct is None:
+        return updated
+
+    checkpoint_minutes: int | None = None
+    threshold_pct: float | None = None
+    if 30.0 <= elapsed_minutes < 60.0 and mfe_pct < 0.30:
+        checkpoint_minutes = 30
+        threshold_pct = 0.30
+    elif elapsed_minutes >= 60.0 and mfe_pct < 1.00:
+        checkpoint_minutes = 60
+        threshold_pct = 1.00
+
+    if checkpoint_minutes is None or threshold_pct is None:
+        return updated
+
+    close_price = _float(bar.get("close"))
+    if close_price is None:
+        close_price = _float(updated.get("current_price"))
+    trigger_ids = [
+        str(value)
+        for value in (updated.get("trigger_signal_ids") or [])
+        if str(value or "")
+    ]
+    trigger_count = int(updated.get("trigger_count") or len(trigger_ids))
+    reason = f"PRE_TP1_NO_FOLLOW_THROUGH_{checkpoint_minutes}M"
+
+    updated["pre_tp1_failure_exit_at"] = bar_at.isoformat().replace("+00:00", "Z")
+    updated["pre_tp1_failure_exit_price"] = close_price
+    updated["pre_tp1_failure_exit_reason"] = reason
+    updated["pre_tp1_failure_exit_checkpoint_minutes"] = checkpoint_minutes
+    updated["pre_tp1_failure_exit_elapsed_minutes"] = round(elapsed_minutes, 6)
+    updated["pre_tp1_failure_exit_mfe_pct"] = mfe_pct
+    updated["pre_tp1_failure_exit_mae_pct"] = _float(updated.get("mae_pct"))
+    updated["pre_tp1_failure_exit_current_move_pct"] = _float(
+        updated.get("current_move_pct")
+    )
+    updated["pre_tp1_failure_exit_trigger_count"] = trigger_count
+    updated["pre_tp1_failure_exit_trigger_signal_ids"] = trigger_ids
+    updated["pre_tp1_failure_exit_same_symbol_trigger"] = trigger_count > 0
+    updated["pre_tp1_failure_exit_threshold_mfe_pct"] = threshold_pct
+    updated["position_closed_at"] = updated["pre_tp1_failure_exit_at"]
+    updated["position_state"] = "CLOSED_PRE_TP1_FAILURE"
+    return updated
+
+
 def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, Any]:
     before_plan_hash = str(signal.get("plan_hash") or "")
     before_targets_hash = str(signal.get("targets_sha256") or "")
     updated = apply_1m_bar(signal, bar)
     updated["schema_version"] = SCHEMA_VERSION
     updated["observation_state"] = str(updated.get("state") or "")
+    updated = _apply_pre_tp1_failure_policy(updated, bar)
     derived_position_state = position_state(updated)
     updated["position_state"] = derived_position_state
     if derived_position_state in POSITION_TERMINAL_STATES and not updated.get("position_closed_at"):
@@ -321,6 +435,8 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         signal.get("invalid_at"),
         position_state(signal),
         signal.get("position_closed_at"),
+        signal.get("pre_tp1_failure_exit_at"),
+        signal.get("pre_tp1_failure_exit_reason"),
     )
 
 
@@ -429,5 +545,33 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "position_closed_at": signal.get("position_closed_at"),
             "observation_state": state,
             "trigger_count": int(signal.get("trigger_count") or 0),
+            "paper_position_management_policy_id": (
+                (signal.get("paper_position_management_policy") or {}).get("policy_id")
+                if isinstance(signal.get("paper_position_management_policy"), Mapping)
+                else None
+            ),
+            "pre_tp1_failure_exit_at": signal.get("pre_tp1_failure_exit_at"),
+            "pre_tp1_failure_exit_price": signal.get("pre_tp1_failure_exit_price"),
+            "pre_tp1_failure_exit_reason": signal.get("pre_tp1_failure_exit_reason"),
+            "pre_tp1_failure_exit_checkpoint_minutes": signal.get(
+                "pre_tp1_failure_exit_checkpoint_minutes"
+            ),
+            "pre_tp1_failure_exit_elapsed_minutes": signal.get(
+                "pre_tp1_failure_exit_elapsed_minutes"
+            ),
+            "pre_tp1_failure_exit_mfe_pct": signal.get("pre_tp1_failure_exit_mfe_pct"),
+            "pre_tp1_failure_exit_mae_pct": signal.get("pre_tp1_failure_exit_mae_pct"),
+            "pre_tp1_failure_exit_current_move_pct": signal.get(
+                "pre_tp1_failure_exit_current_move_pct"
+            ),
+            "pre_tp1_failure_exit_trigger_count": int(
+                signal.get("pre_tp1_failure_exit_trigger_count") or 0
+            ),
+            "pre_tp1_failure_exit_trigger_signal_ids": list(
+                signal.get("pre_tp1_failure_exit_trigger_signal_ids") or []
+            ),
+            "pre_tp1_failure_exit_same_symbol_trigger": bool(
+                signal.get("pre_tp1_failure_exit_same_symbol_trigger")
+            ),
         }
     }
