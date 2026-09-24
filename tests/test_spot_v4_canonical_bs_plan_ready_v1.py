@@ -57,6 +57,16 @@ def _market_state():
             "btc": {"btc_stress_state": "NEUTRAL"},
             "usdt_d": {"usdt_d_context_complete": True},
             "relative_strength": {"relative_strength_1h_state": "OUTPERFORMING"},
+            "market_pressure_resilience": {
+                "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
+                "primary_timeframe": "5m",
+                "resilience_class": "COUNTER_MARKET_LEADER",
+                "resilience_score": 100.0,
+                "hard_gate": False,
+                "used_for_decision": False,
+                "decision_authority": "NONE",
+                "risk_off_frames": ["5m", "15m", "1h"],
+            },
             "coin_context": {"from_1h_high_pct": -5.0},
             "source_cutoffs": {"coin_closed_bar_cutoff_at": "2026-09-22T10:59:39Z"},
         }],
@@ -204,6 +214,18 @@ def test_source_provenance_excludes_post_discovery_payload():
     plan = _build()["contexts"][0]["plan"]
     assert "peak_move_pct" not in repr(plan["source_provenance"])
     assert plan["source_provenance"]["sources"] == ["PURE_BS", "FRESH_ROTATION"]
+
+
+def test_market_pressure_resilience_is_preserved_in_canonical_plan():
+    state = _build(authority=_authority())
+    plan = state["contexts"][0]["plan"]
+    resilience = plan["market_context"]["market_pressure_resilience"]
+    assert resilience["model"] == "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2"
+    assert resilience["primary_timeframe"] == "5m"
+    assert resilience["resilience_class"] == "COUNTER_MARKET_LEADER"
+    assert resilience["hard_gate"] is False
+    assert resilience["used_for_decision"] is False
+    assert resilience["decision_authority"] == "NONE"
 
 
 def test_noncomplete_phase7_waits():
