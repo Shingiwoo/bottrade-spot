@@ -1,28 +1,55 @@
 # Lane + Strategy Contract
 
-PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper strategy/routing path`\nUNIFIED BS V1 CANONICAL VALUE: **UNPROMOTED / explicit null until separate promotion**
+VERSION: **1.1.0**
+
+PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper strategy/routing path`
+UNIFIED BS LANE OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting exact Phase-6 generation Lane evidence
+UNIFIED BS STRATEGY VALUE: **UNPROMOTED / explicit null**
 
 INPUT: opportunity + market context + causal structural evidence.
 
-OUTPUT: one lane (`FAST|MEDIUM|SWING`) and one strategy-family decision for the generation.
+OUTPUT:
+- canonical Lane: one of `FAST|MEDIUM|SWING` for the exact generation;
+- Strategy: explicit `null` until a separate Strategy promotion.
 
 MAY NOT: invent profile identity, choose exchange sizing, or let Telegram override the decision.
 
-Strategy Matrix/Arbitrator research remains challenger evidence until an explicit promotion replaces the current runtime authority.
+## Canonical Lane promotion — 2026-09-24
 
-## Phase 8D Unified BS boundary — 2026-09-22
+Lane is promoted independently from Strategy/Profile.
 
-For new Unified BS canonical plans, Lane and Strategy are **not currently
-promoted sectors**.
+The source is the exact-generation Phase-6 evidence chain:
 
 ```text
-canonical lane     = null
-canonical strategy = null
+opportunity_id + generation_id + market_context_id
+→ closed-candle Strategy Matrix recompute
+→ frozen Arbitrator-V2 owner policy
+→ lane = FAST | MEDIUM | SWING
+→ Final Qualification
+→ Phase 7 Target/Exit
+→ Canonical READY
 ```
 
-Legacy V4 routing and Strategy Matrix research may remain available as
-historical/research context, but neither may fill the new canonical fields until
-a separate explicit promotion is completed.
+The existing Arbitrator V2 ownership policy remains unchanged. Compatible
+overlaps may resolve through the frozen static priority; this release does not
+invent a new lane-ranking rule.
 
-This null state does not block Unified BS READY because the sector is declared
-UNPROMOTED rather than missing-required evidence.
+Canonical qualification now fails closed when current exact Lane evidence is
+missing, stale, from the future, unverified, or invalid:
+
+```text
+WAIT_LANE_EVIDENCE
+```
+
+Symbol-only Lane joins remain forbidden.
+
+Strategy and Profile remain research annotations:
+
+```text
+canonical lane     = FAST | MEDIUM | SWING
+canonical strategy = null
+canonical profile  = null
+```
+
+Already-emitted Canonical READY plans remain immutable and are never rewritten
+by this promotion.
