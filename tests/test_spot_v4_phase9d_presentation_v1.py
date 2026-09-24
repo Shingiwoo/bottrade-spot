@@ -404,6 +404,42 @@ def test_unsafe_market_mover_payload_is_suppressed_from_web(sources):
     assert data["ui"]["market_mover_model"] is None
 
 
+def test_api_retries_only_transient_snapshot_commit_window(monkeypatch):
+    from fastapi.testclient import TestClient
+    import spot_v4_web.app as module
+
+    calls = {"count": 0}
+
+    def transient_then_fresh(_research, _discovery):
+        calls["count"] += 1
+        if calls["count"] < 3:
+            raise Unavailable("CONSUMER_SNAPSHOT_IN_PROGRESS")
+        return {"ui": {"status": "FRESH"}}
+
+    monkeypatch.setattr(module, "snapshot", transient_then_fresh)
+    monkeypatch.setattr(module, "TRANSIENT_SNAPSHOT_DELAY_SECONDS", 0)
+
+    response = TestClient(module.app).get("/api/latest")
+    assert response.status_code == 200
+    assert response.json()["ui"]["status"] == "FRESH"
+    assert calls["count"] == 3
+
+
+def test_health_reports_updating_for_transient_snapshot_window(monkeypatch):
+    from fastapi.testclient import TestClient
+    import spot_v4_web.app as module
+
+    def transient(_research, _discovery):
+        raise Unavailable("CONSUMER_SNAPSHOT_IN_PROGRESS")
+
+    monkeypatch.setattr(module, "snapshot", transient)
+    response = TestClient(module.app).get("/health")
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["status"] == "UPDATING"
+    assert response.json()["detail"] == "CONSUMER_SNAPSHOT_IN_PROGRESS"
+
+
 def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     from fastapi.testclient import TestClient
     import spot_v4_web.app as module
