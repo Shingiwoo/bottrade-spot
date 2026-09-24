@@ -9,6 +9,7 @@
 - Predeploy core tests: 74/74 PASS; integration differential novel failures: 0.
 - Read-only runtime probe: 15 entryable, 5 exact Lane evidence verified, 4 qualified with canonical FAST Lane, 10 WAIT_LANE_EVIDENCE, 1 owner conflict.
 - BE/live-order behavior unchanged; existing READY immutable.
+- Production activation PASS at exact SHA `1be607f14f3b8088e6199ad4aafc5bfeebd53bbe`: runtime parity 4/4, natural Unified BS cycle PASS, 14 exact Lane evidence rows verified, 10 qualified rows carried canonical Lane, Phase 7 used `fallback=false` for all 10 complete plans, and 154 historical READY plans had zero hash drift. No new READY was emitted in the first natural cycle, so forward READY-with-Lane evidence remains `WAIT_NATURAL_NEW_GENERATION`.
 
 ## 2026-09-24 — USDT.D shadow cohort boundary correction
 
