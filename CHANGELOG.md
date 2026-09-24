@@ -9,6 +9,8 @@
 - Predeploy validation: Python compile PASS; Market Mover targeted 4/4 PASS; Fresh Rotation refresh 5/5 PASS; Unified Opportunity regression 13/13 PASS.
 - Temporary live Binance Spot smoke PASS: 282 liquid crypto-only USDT symbols ranked; existing Fresh Rotation still produced Top-10; mover `changes_admission=false` and `changes_score=false`.
 - Official Binance Spot market-stream documentation rechecked; V1 deliberately reuses the current canonical ticker snapshot rather than adding a new WebSocket daemon.
+- Production activation PASS at exact SHA `4b6decd8cbf326b1e6ae2949af482997db7396b6`: runtime parity 3/3, forced Fresh Rotation refresh PASS, schema 1.4.0 active, 276 mover-eligible symbols, and the next natural Unified Opportunity cycle preserved mover annotations on 10/10 Fresh Rotation opportunities.
+- No service restart or root escalation was required; deployment receipt stored at `research/frix_ops/deployments/SPOT_V4_MARKET_MOVER_ROTATION_V1.deploy.receipt.txt`.
 
 ## 2026-09-24 — Strategy Forward Validation V1
 
