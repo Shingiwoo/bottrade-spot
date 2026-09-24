@@ -145,18 +145,31 @@ Historical immutable READY acceptance:
 
 ```text
 READY_PREDEPLOY                     = 154
-READY_POSTDEPLOY                    = 154
+READY_POSTDEPLOY_FIRST_CYCLE        = 154
+READY_POSTDEPLOY_SECOND_CYCLE       = 155
 EXISTING_READY_HASH_DRIFT           = 0
 EXISTING_READY_MISSING              = 0
-NEW_READY_POST_CUTOVER              = 0
-FORWARD_NEW_READY_CANONICAL_LANE    = WAIT_NATURAL_NEW_GENERATION
+NEW_READY_POST_CUTOVER              = 1
+FORWARD_NEW_READY_CANONICAL_LANE    = PASS
+FORWARD_READY_SIGNAL_ID             = BSP-b2b2fdb279e48df83c0ab069
+FORWARD_READY_SYMBOL                = PLUMEUSDT
+FORWARD_READY_LANE                  = FAST
+FORWARD_READY_LANE_AUTHORITY        = CANONICAL_ACTIVE
+FORWARD_READY_STRATEGY              = null
+FORWARD_READY_PROFILE               = null
+FORWARD_READY_TARGET_COUNT          = 3
 ```
 
-The absence of a new READY in the first natural cycle is not substituted with
-synthetic evidence. Existing READY plans keep their historical `lane=null`
-because the promotion is non-retroactive. The first naturally new generation
-that reaches READY is the required forward proof that the immutable final plan
-carries canonical Lane.
+The first natural cycle produced no new READY and was recorded without
+synthetic evidence. The second natural Unified BS cycle then emitted
+`BSP-b2b2fdb279e48df83c0ab069` for `PLUMEUSDT` with immutable canonical
+`lane=FAST`, Lane authority `CANONICAL_ACTIVE`, Strategy/Profile still
+`null`, and three targets. Signal Dev consumed the same plan as READY with
+`lane=FAST`.
+
+All 154 READY plans that existed before Lane activation retained their exact
+plan hashes. Historical `lane=null` therefore remains intentionally
+non-retroactive.
 
 Consumer/safety acceptance:
 
@@ -181,3 +194,28 @@ Final production verdict:
 ```text
 FINAL_STATUS = PASS_PRODUCTION_ACTIVATION
 ```
+
+## Forward READY acceptance — second natural cycle
+
+```text
+SECOND_NATURAL_UNIFIED_BS_CYCLE     = PASS
+SECOND_UNIFIED_BS_EXIT              = 0
+PHASE7_COMPLETE_PLANS               = 10
+PHASE7_FALLBACK_FALSE               = 10/10
+READY_REGISTRY                      = 155
+NEW_FORWARD_READY                   = 1
+EXISTING_READY_HASH_DRIFT           = 0
+
+SIGNAL_ID                            = BSP-b2b2fdb279e48df83c0ab069
+SYMBOL                               = PLUMEUSDT
+CANONICAL_LANE                       = FAST
+LANE_AUTHORITY                       = CANONICAL_ACTIVE
+STRATEGY                             = null
+PROFILE                              = null
+TARGET_COUNT                         = 3
+SIGNAL_DEV_CONSUMPTION               = PASS
+SIGNAL_DEV_STATE                     = READY
+SIGNAL_DEV_LANE                      = FAST
+```
+
+This closes the forward proof required by the Lane promotion.
