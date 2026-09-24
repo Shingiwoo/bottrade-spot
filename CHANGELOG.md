@@ -1,3 +1,15 @@
+## 2026-09-24 — Market Mover Rotation V1
+
+- Added observational Binance-style 24h gainer/loser ranking inside the existing BS-owned Fresh Rotation scanner; no new service/timer.
+- Computes mover ranks across the liquid crypto-only USDT universe before Fresh Rotation anti-chase admission, so strongly expanded symbols remain observable without becoming candidates automatically.
+- Added prior gainer/loser rank, rank delta, and NEW/ACCELERATING/STABLE/DECELERATING states using only the previous persisted Fresh Rotation snapshot.
+- Fresh Rotation snapshot schema advances 1.3.0 -> 1.4.0 while model identity remains `FRESH_ROTATION_TOP10_V1_2`.
+- Unified Opportunity preserves mover fields only as Fresh Rotation source annotations with `market_mover_observational_only=true`.
+- Explicitly unchanged: Fresh Rotation candidate score/admission, source-union membership, Lane, Strategy, Profile, Entry, Qualification, READY, Paper, Telegram, BE, and live orders.
+- Predeploy validation: Python compile PASS; Market Mover targeted 4/4 PASS; Fresh Rotation refresh 5/5 PASS; Unified Opportunity regression 13/13 PASS.
+- Temporary live Binance Spot smoke PASS: 282 liquid crypto-only USDT symbols ranked; existing Fresh Rotation still produced Top-10; mover `changes_admission=false` and `changes_score=false`.
+- Official Binance Spot market-stream documentation rechecked; V1 deliberately reuses the current canonical ticker snapshot rather than adding a new WebSocket daemon.
+
 ## 2026-09-24 — Strategy Forward Validation V1
 
 - Added research-only exact-generation Strategy forward validation using the frozen Strategy Promotion Audit V3 gate.
