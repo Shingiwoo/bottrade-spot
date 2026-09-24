@@ -684,3 +684,24 @@ closed on stale, corrupt, mismatched, pre-activation, duplicate, or
 inconsistent producer data. Lane, strategy, and profile remain null while
 their sectors are unpromoted. The UI is not a BUY, READY, or execution
 decision owner.
+
+
+## Market Mover Rotation V2 Web presentation boundary — 2026-09-24
+
+The 1H / 4H / 24H Market Mover Gainer/Loser panel is a **Web-only**
+read-only presentation surface.
+
+This release does not change Telegram contracts, routing, lifecycle messages,
+public Signal IDs, target updates, topic/thread selection, or delivery
+semantics.
+
+```text
+MARKET_MOVER_TELEGRAM_OUTPUT = NONE
+TELEGRAM_CHANGE              = NO
+READY_SOURCE_CHANGE          = NO
+SIGNAL_DEV_CHANGE            = NO
+GENERAL_FALLBACK_CHANGE      = NO
+```
+
+If Market Mover telemetry is ever sent to Telegram, that requires a separate
+reviewed presentation contract and cannot be inferred from the Web UI.
