@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Observation Monitor · Unified BS</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a10">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">UNIFIED BS · SIGNAL DEV / PAPER</div>
+      <h1>Observation Monitor</h1>
+      <p id="obsStatus" class="muted" role="status">Memuat observation-active Signal Dev…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn primary" href="/observation">Observation</a>
+        <a class="btn secondary" href="/performance">Signal Performance</a>
+      </nav>
+      <button class="btn secondary" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <p class="performance-note">
+    Halaman ini hanya menampilkan Signal Dev yang economic position-nya sudah tidak OPEN
+    tetapi observation lifecycle masih aktif. Data digunakan untuk menilai continuation,
+    retrace, dan kualitas exit secara counterfactual; tidak membuka kembali posisi.
+  </p>
+
+  <section class="metrics observation-metrics">
+    <article><span>Observation Active</span><strong id="obsActive">—</strong></article>
+    <article><span>Monitoring Rows</span><strong id="obsMonitoring">—</strong></article>
+    <article><span>Closed TP1</span><strong id="closedTp1">—</strong></article>
+    <article><span>PRE-TP1 Closed</span><strong id="closedPreTp1">—</strong></article>
+    <article><span>Reconciled</span><strong id="reconciled">—</strong></article>
+    <article><span>Counterfactual TP2+</span><strong id="tp2Plus">—</strong></article>
+  </section>
+
+  <section class="panel performance-controls observation-controls">
+    <label>Position State
+      <select id="stateFilter">
+        <option value="all">Semua</option>
+        <option value="CLOSED_TP1">CLOSED_TP1</option>
+        <option value="CLOSED_PRE_TP1_FAILURE">CLOSED_PRE_TP1_FAILURE</option>
+        <option value="CLOSED_DUPLICATE_OWNER_RECONCILIATION">CLOSED_DUPLICATE_OWNER_RECONCILIATION</option>
+      </select>
+    </label>
+    <label>Lane
+      <select id="laneFilter">
+        <option value="all">Semua</option>
+        <option value="FAST">FAST</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="SWING">SWING</option>
+        <option value="legacy">Historical / —</option>
+      </select>
+    </label>
+    <label>Observation Age
+      <select id="ageFilter">
+        <option value="all">Semua</option>
+        <option value="lt1">&lt; 1 jam</option>
+        <option value="1to6">1–6 jam</option>
+        <option value="6to12">6–12 jam</option>
+        <option value="12to24">12–24 jam</option>
+        <option value="gt24">&gt; 24 jam</option>
+      </select>
+    </label>
+    <label>Counterfactual
+      <select id="cfFilter">
+        <option value="all">Semua</option>
+        <option value="no_extension">Belum ada extension</option>
+        <option value="tp1_after_early_close">TP1+ setelah early close</option>
+        <option value="tp2plus">TP2+</option>
+        <option value="tp3plus">TP3+</option>
+        <option value="tp4plus">TP4+</option>
+      </select>
+    </label>
+    <label>Per Page
+      <select id="pageSize">
+        <option value="10">10</option>
+        <option value="25" selected>25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head performance-table-head">
+      <div>
+        <h2>Observation Queue</h2>
+        <p class="muted" id="shown">—</p>
+      </div>
+      <div class="pagination-actions">
+        <button class="btn secondary" id="prevPage">← Prev</button>
+        <span class="muted" id="pageLabel">Page —</span>
+        <button class="btn secondary" id="nextPage">Next →</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="performance-table observation-page-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Coin</th>
+            <th>Lane</th>
+            <th>Position</th>
+            <th>Observation</th>
+            <th>Close Reason</th>
+            <th>Closed At</th>
+            <th>Obs Age</th>
+            <th>TP at Close</th>
+            <th>Highest TP</th>
+            <th>Counterfactual</th>
+            <th>Now</th>
+            <th>MFE / MAE</th>
+            <th>Signal ID</th>
+          </tr>
+        </thead>
+        <tbody id="observationHistory">
+          <tr><td colspan="14" class="loading">Memuat observation queue…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-footer">
+      <span id="rangeLabel" class="muted">—</span>
+      <div class="pagination-actions">
+        <button class="btn secondary" id="prevPageBottom">← Prev</button>
+        <button class="btn secondary" id="nextPageBottom">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Presentation only · economic exposure sudah closed</span>
+    <span id="watermark">—</span>
+  </footer>
+</div>
+
+<script src="/static/observation.js?v=10a10"></script>
+</body>
+</html>
