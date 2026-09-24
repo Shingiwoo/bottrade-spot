@@ -760,10 +760,10 @@ def _run_blocker_taxonomy_sidecar(
     }
 
 
-def _run_usdtd_shadow_quality_evidence_sidecar(app_root: Path) -> dict[str, Any]:
-    """Collect causal USDT.D quality evidence without decision authority."""
-    script = app_root / "app" / "scripts" / "spot_v4_usdtd_shadow_quality_evidence_v1.py"
-    state_root = app_root / "research" / "spot_v4_usdtd_shadow_quality_evidence_v1"
+def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
+    """Collect 5M-primary market-pressure resilience evidence without decision authority."""
+    script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
+    state_root = app_root / "research" / "spot_v4_market_pressure_resilience_evidence_v2"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
@@ -922,8 +922,8 @@ def main() -> int:
     )
     print("RESEARCH_CONVERSION_EVIDENCE_SIDECAR=" + json.dumps(research_conversion_evidence_sidecar, ensure_ascii=False, sort_keys=True))
 
-    usdtd_shadow_sidecar = _run_usdtd_shadow_quality_evidence_sidecar(args.app_root)
-    print("USDTD_SHADOW_QUALITY_EVIDENCE_SIDECAR=" + json.dumps(usdtd_shadow_sidecar, ensure_ascii=False, sort_keys=True))
+    market_pressure_sidecar = _run_market_pressure_resilience_evidence_sidecar(args.app_root)
+    print("MARKET_PRESSURE_RESILIENCE_EVIDENCE_SIDECAR=" + json.dumps(market_pressure_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 
