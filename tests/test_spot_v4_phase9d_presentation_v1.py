@@ -413,6 +413,7 @@ def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     client=TestClient(module.app)
     assert client.get("/").status_code == 200
     assert client.get("/performance").status_code == 200
+    assert client.get("/observation").status_code == 200
     assert client.get("/static/runtime/active_signals.json").status_code == 404
     assert client.post("/api/latest").status_code == 405
     (root/"spot_v4_signal_dev_paper_v1/latest_status.json").unlink()
@@ -590,12 +591,14 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     css = (root/"spot_v4_web/static/app.css").read_text()
     performance_html = (root/"spot_v4_web/static/performance.html").read_text()
     performance_js = (root/"spot_v4_web/static/performance.js").read_text()
+    observation_html = (root/"spot_v4_web/static/observation.html").read_text()
+    observation_js = (root/"spot_v4_web/static/observation.js").read_text()
     assert "<th>Trigger</th>" in html
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
     assert "/static/app.js?v=10a9" in html
-    assert "/static/app.css?v=10a9" in html
+    assert "/static/app.css?v=10a10" in html
     assert "/static/performance.js?v=10a5" in performance_html
     assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
@@ -604,10 +607,26 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "function openPositionRows(payload)" in js
     assert "function observationRows(payload)" in js
     assert "function renderObservationRows(payload)" in js
-    assert 'id="observationRows"' in html
+    assert 'id="observationRows"' not in html
+    assert 'href="/observation"' in html
     assert 'id="observationCount"' in html
     assert "Open PAPER Positions" in html
-    assert "Observation Monitoring" in html
+    assert "Buka Observation" in html
+    assert 'id="observationHistory"' in observation_html
+    assert 'id="stateFilter"' in observation_html
+    assert 'id="laneFilter"' in observation_html
+    assert 'id="ageFilter"' in observation_html
+    assert 'id="cfFilter"' in observation_html
+    assert 'id="pageSize"' in observation_html
+    assert 'id="prevPage"' in observation_html
+    assert 'id="nextPage"' in observation_html
+    assert "/static/observation.js?v=10a10" in observation_html
+    assert "/static/app.css?v=10a10" in observation_html
+    assert "function filteredRows()" in observation_js
+    assert "function counterfactualMatches(row, filter)" in observation_js
+    assert "currentPage" in observation_js
+    assert "pageSize" in observation_js
+    assert 'href="/observation"' in performance_html
     assert "RESERVE DISCOVERY" in js
     assert "presentation_scope" in js
     assert 'id="gainerRows"' in html
