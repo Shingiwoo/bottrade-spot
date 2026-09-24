@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_MARKET_MOVER_ROTATION_V1
-STATUS                          = PRE_DEPLOY_VALIDATED
+STATUS                          = PASS_PRODUCTION_ACTIVATION
 CHANGE_TYPE                     = DISCOVERY_OBSERVABILITY_OUTPUT
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -31,7 +31,16 @@ BE_CHANGE                       = NO
 LIVE_ORDER_CHANGE               = NO
 
 BASE_SHA                        = a77150e75b4585f0b4d5e2d711082246cdd8b66a
+IMPLEMENTATION_PR               = 291
+DEPLOY_SHA                      = 4b6decd8cbf326b1e6ae2949af482997db7396b6
 SCANNER_BLOB                    = 4e1e689faac2f1d54b132cdf0a4233c7370cc1d5
+RUNTIME_BLOB_PARITY             = 3/3_PASS
+RUNTIME_SYNTAX                  = 3/3_PASS
+SERVICE_RESTART                 = NO
+ROOT_REQUIRED                   = NO
+FORCED_REFRESH                  = PASS
+NATURAL_MOVER_ANNOTATIONS       = 10/10_FRESH_ROTATION
+DEPLOY_RECEIPT                  = /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_MARKET_MOVER_ROTATION_V1.deploy.receipt.txt
 PYTHON_COMPILE                  = PASS
 MARKET_MOVER_TARGETED           = 4/4_PASS
 FRESH_ROTATION_REFRESH_TARGETED = 5/5_PASS
