@@ -598,9 +598,9 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
     assert "/static/app.js?v=10a9" in html
-    assert "/static/app.css?v=10a10" in html
+    assert "/static/app.css?v=10a11" in html
     assert "/static/performance.js?v=10a5" in performance_html
-    assert "/static/app.css?v=10a5" in performance_html
+    assert "/static/app.css?v=10a11" in performance_html
     assert "function triggerLabel(s)" in js
     assert "function canonicalLane(s)" in js
     assert "Lane: ${canonicalLane(s)}" in js
@@ -621,7 +621,7 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert 'id="prevPage"' in observation_html
     assert 'id="nextPage"' in observation_html
     assert "/static/observation.js?v=10a10" in observation_html
-    assert "/static/app.css?v=10a10" in observation_html
+    assert "/static/app.css?v=10a11" in observation_html
     assert "function filteredRows()" in observation_js
     assert "function counterfactualMatches(row, filter)" in observation_js
     assert "currentPage" in observation_js
@@ -637,6 +637,11 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "function renderMarketMovers(payload)" in js
     assert "moverWindow" in js
     assert ".mover-grid" in css
+    assert "width: min(1680px, calc(100vw - 80px));" in css
+    assert ".shell { width: calc(100vw - 32px); }" in css
+    assert ".shell { width: calc(100vw - 20px); }" in css
+    assert "@media (min-width: 1101px) and (max-width: 1500px)" in css
+    assert "table { font-size: 8.9px; }" in css
     assert ".mover-card .table-wrap" in css
     assert "min-width:0 !important;" in css
     assert "table-layout:fixed;" in css
