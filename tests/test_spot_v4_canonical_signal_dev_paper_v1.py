@@ -268,6 +268,16 @@ def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
     assert runner_mod._active_position_owner([owner], "AAAUSDT") is None
 
 def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
+    # Activate the evaluator before adding the forward trigger so any existing
+    # trigger artifacts form a non-retroactive baseline.
+    baseline = runner_mod._trigger_evaluation(
+        tmp_path,
+        [],
+        evaluated_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC),
+    )
+    assert baseline["sample_count"] == 0
+    assert baseline["baseline_trigger_count"] == 0
+
     owner = mod.make_paper_signal(
         _row("BSP-owner-eval", "2026-09-23T00:01:00Z"),
         admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
@@ -293,6 +303,8 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
         evaluated_at=datetime(2026, 9, 23, 0, 21, tzinfo=UTC),
     )
     assert result["sample_count"] == 1
+    assert result["baseline_trigger_count"] == 0
+    assert result["activation_watermark"] == "2026-09-23T00:05:00Z"
     assert result["decisive_count"] == 1
     assert result["tp1_count"] == 1
     assert result["invalid_count"] == 0
@@ -300,6 +312,31 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
     assert result["rows"][0]["trigger_to_close_minutes"] == 10.0
     assert result["automatic_promotion"] is False
     assert (tmp_path / "trigger_evaluation" / "latest.json").is_file()
+
+
+def test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, tmp_path):
+    legacy = {
+        "event": "SIGNAL_DEV_TRIGGER_ONLY",
+        "schema_version": "1.2.0",
+        "triggered_at": "2026-09-23T00:01:00Z",
+        "trigger_signal_id": "BSP-legacy-trigger",
+        "owner_signal_id": "BSP-legacy-owner",
+        "symbol": "AAAUSDT",
+        "plan_hash": "legacy",
+    }
+    runner_mod._save_trigger(tmp_path, legacy)
+    result = runner_mod._trigger_evaluation(
+        tmp_path,
+        [],
+        evaluated_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC),
+    )
+    assert result["baseline_trigger_count"] == 1
+    assert result["sample_count"] == 0
+    activation = json.loads(
+        (tmp_path / "trigger_evaluation" / "activation.json").read_text()
+    )
+    assert activation["retroactive_evaluation"] is False
+    assert activation["baseline_trigger_ids"] == ["BSP-legacy-trigger"]
 
 
 def run_all(repo_root: Path):
@@ -327,8 +364,10 @@ def run_all(repo_root: Path):
         test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, Path(d))
     with tempfile.TemporaryDirectory() as d:
         test_trigger_evaluation_forward_outcomes(runner_mod, mod, Path(d))
+    with tempfile.TemporaryDirectory() as d:
+        test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, Path(d))
 
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=9/9 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=10/10 PASS")

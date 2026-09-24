@@ -514,6 +514,32 @@ def _trigger_evaluation(
     *,
     evaluated_at: datetime,
 ) -> dict[str, Any]:
+    evaluation_root = state_root / "trigger_evaluation"
+    activation_path = evaluation_root / "activation.json"
+    all_triggers = _all_triggers(state_root)
+    activation = _json(activation_path, None)
+    if not isinstance(activation, Mapping):
+        baseline_ids = sorted(
+            str(row.get("trigger_signal_id") or "")
+            for row in all_triggers
+            if str(row.get("trigger_signal_id") or "")
+        )
+        activation = {
+            "model": TRIGGER_EVALUATION_MODEL,
+            "schema_version": TRIGGER_EVALUATION_SCHEMA_VERSION,
+            "activated_at": _utc_iso(evaluated_at),
+            "baseline_trigger_count": len(baseline_ids),
+            "baseline_trigger_ids": baseline_ids,
+            "retroactive_evaluation": False,
+        }
+        _atomic_json(activation_path, activation)
+    baseline_ids = {
+        str(value)
+        for value in (activation.get("baseline_trigger_ids") or [])
+        if str(value)
+    }
+    activated_at = parse_timestamp(activation.get("activated_at"))
+
     owners = {
         str(row.get("signal_id") or ""): row
         for row in signals
@@ -521,7 +547,13 @@ def _trigger_evaluation(
     }
     rows = []
     by_multiplier: dict[str, dict[str, Any]] = {}
-    for trigger in _all_triggers(state_root):
+    for trigger in all_triggers:
+        trigger_id = str(trigger.get("trigger_signal_id") or "")
+        triggered_at = parse_timestamp(trigger.get("triggered_at"))
+        if trigger_id in baseline_ids:
+            continue
+        if activated_at is not None and (triggered_at is None or triggered_at <= activated_at):
+            continue
         owner_id = str(trigger.get("owner_signal_id") or "")
         owner = owners.get(owner_id)
         multiplier = int(trigger.get("trigger_multiplier") or 0)
@@ -537,7 +569,7 @@ def _trigger_evaluation(
             outcome = "WAIT"
 
         lag_min = None
-        triggered = parse_timestamp(trigger.get("triggered_at"))
+        triggered = triggered_at
         closed = parse_timestamp(owner.get("position_closed_at")) if isinstance(owner, Mapping) else None
         if triggered is not None and closed is not None and closed >= triggered:
             lag_min = round((closed - triggered).total_seconds() / 60.0, 6)
@@ -588,7 +620,9 @@ def _trigger_evaluation(
         "model": TRIGGER_EVALUATION_MODEL,
         "schema_version": TRIGGER_EVALUATION_SCHEMA_VERSION,
         "evaluated_at": _utc_iso(evaluated_at),
-        "cohort": "FORWARD_TRIGGER_ONLY_EVENTS",
+        "activation_watermark": activation.get("activated_at"),
+        "baseline_trigger_count": int(activation.get("baseline_trigger_count") or 0),
+        "cohort": "FORWARD_TRIGGER_ONLY_EVENTS_POST_ACTIVATION",
         "trigger_semantics": "INITIAL_READY_IS_X1_EACH_TRIGGER_ONLY_READY_INCREMENTS_MULTIPLIER",
         "sample_count": len(rows),
         "decisive_count": sum(1 for row in rows if row["outcome"] in {"TP1", "INVALID"}),
@@ -603,7 +637,7 @@ def _trigger_evaluation(
         "be_mutation": False,
         "live_order_change": False,
     }
-    _atomic_json(state_root / "trigger_evaluation" / "latest.json", result)
+    _atomic_json(evaluation_root / "latest.json", result)
     return result
 
 

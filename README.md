@@ -2,7 +2,7 @@
 
 - Repeat same-symbol READY while the PAPER owner is active remains trigger-only with zero additional capital.
 - The existing owner Telegram card is edited to show Trigger x2/x3/x4/...; no second entry card is sent.
-- Forward evaluation groups exact trigger events by multiplier and measures TP1 vs INVALID outcomes after the trigger.
+- Forward evaluation groups exact post-activation trigger events by multiplier and measures TP1 vs INVALID outcomes; pre-activation triggers are frozen as baseline-only.
 - Evaluation is observational only; no automatic promotion, BE mutation, or LIVE-order change.
 - See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
 

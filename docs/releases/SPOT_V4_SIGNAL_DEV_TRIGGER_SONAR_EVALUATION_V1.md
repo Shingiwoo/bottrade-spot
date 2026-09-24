@@ -1,6 +1,6 @@
 # Spot V4 Signal Dev Trigger Sonar + Evaluation V1
 
-Status: **IMPLEMENTED_CANDIDATE**
+Status: **IMPLEMENTED_CANDIDATE — FORWARD BASELINE HARDENED**
 Date: 2026-09-24
 
 ## Purpose
@@ -47,6 +47,11 @@ research/spot_v4_signal_dev_paper_v1/trigger_evaluation/latest.json
 
 This is forward observational evidence only. It has no automatic promotion and
 no decision/execution authority.
+
+The evaluator creates an activation watermark on first use and freezes every
+trigger already present at that moment as baseline-only. Baseline triggers are
+excluded from the xN outcome cohort. No pre-activation trigger is retrospectively
+assigned a multiplier or outcome.
 
 ## Safety boundaries
 
