@@ -1,3 +1,11 @@
+## 2026-09-24 — CoinGecko Demo key secret environment V1
+
+- Unified BS systemd unit now accepts optional root-owned `/etc/bottrade-spot/spot-v4-unified-bs.env`.
+- Missing env file is explicitly non-fatal, preserving current `KEYLESS_COMPAT` behavior until a Demo key is installed.
+- Added root-only secret installer that reads the key with terminal echo disabled, writes mode 0600, runs one Unified BS cycle, and verifies `credential_mode=DEMO_KEY` without printing the key.
+- USDT.D remains telemetry-only; 1D continuity and the >=30 forward-terminal promotion gate are unchanged.
+- No Entry/Qualification/READY/Target/Paper/BE/LIVE-order mutation.
+
 ## 2026-09-24 — Unified Lane Promotion V1
 
 - Promotes exact-generation `FAST|MEDIUM|SWING` Lane into the Unified BS canonical plan.
