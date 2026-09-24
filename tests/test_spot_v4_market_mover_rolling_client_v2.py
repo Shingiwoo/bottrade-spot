@@ -33,6 +33,26 @@ def test_rolling_ticker_client_batches_at_100_symbols_without_network():
     assert result["C000USDT"]["priceChangePercent"] == "1.25"
 
 
+def test_rolling_ticker_client_preserves_unicode_symbol_literal():
+    client = BinancePublicClient()
+    seen = {}
+
+    def fake_get_json(path, params=None):
+        seen["symbols"] = params["symbols"]
+        return [{
+            "symbol": "币安人生USDT",
+            "priceChangePercent": "2.0",
+            "quoteVolume": "1000000",
+        }]
+
+    client._get_json = fake_get_json
+    result = client.get_rolling_tickers(["币安人生USDT"], "1h")
+
+    assert "\\u" not in seen["symbols"]
+    assert "币安人生USDT" in seen["symbols"]
+    assert "币安人生USDT" in result
+
+
 def test_rolling_ticker_client_rejects_unsupported_window():
     client = BinancePublicClient()
     try:
