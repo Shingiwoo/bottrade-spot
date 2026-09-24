@@ -228,12 +228,22 @@
     },
     "sop_analysis_packet_v2": {
       "version": "2.0.0",
-      "runtime_authority": "READ_ONLY_ACTIVE",
+      "runtime_authority": "READ_ONLY_HISTORICAL_WEB_PARITY_UPSTREAM",
       "deployed": true,
       "forward_verified": true,
       "doc": "docs/releases/SOP_ANALYSIS_PACKET_V2.md",
       "deployed_git_sha": "1d56e270c511baa96b0639a5d8133dd9ac259193",
-      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v2/deployment_receipt.json"
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_packet_v2/deployment_receipt.json",
+      "superseded_for_full_sop_analysis_by": "sop_analysis_data_packet_v2"
+    },
+    "sop_analysis_data_packet_v2": {
+      "version": "2.1.0",
+      "runtime_authority": "READ_ONLY_CANDIDATE",
+      "deployed": false,
+      "forward_verified": false,
+      "requirements_document": "SOP-ANALISIS-CRYPTO-v2.0.md",
+      "doc": "docs/releases/SOP_ANALYSIS_DATA_PACKET_V2.md",
+      "schema": "docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json"
     }
   }
 }

@@ -1,0 +1,163 @@
+# SOP Analysis Data Packet V2 — Canonical SOP V2 Requirements
+
+Status: **IMPLEMENTED / READ_ONLY / DATA-ONLY**
+
+## Purpose
+
+`SOP_ANALYSIS_DATA_PACKET_V2` is the canonical analysis-data interface derived
+directly from `SOP-ANALISIS-CRYPTO-v2.0.md` and its 24 Sep 2026 precision
+addendum.
+
+The architecture is:
+
+```text
+SOP-ANALISIS-CRYPTO-v2.0.md
+        ↓
+defines DATA REQUIREMENTS
+        ↓
+Binance live + public market sources
+        +
+Unified BS/VPS read-only context
+        ↓
+SOP_ANALYSIS_DATA_PACKET_V2
+        ↓
+assistant reasoning / analysis
+        ↓
+FORMAT ANALISIS STANDARD V2
+```
+
+The packet is **not** a decision engine. It supplies evidence and explicitly
+marks evidence that is missing, partial, requires reasoning, or requires
+external verification.
+
+## Source policy
+
+Primary live market data:
+
+- Binance Spot public API
+- Binance USD-M Futures public API
+
+Public market context:
+
+- CoinGecko global metrics for BTC.D / ETH.D / USDT.D when available
+
+Supplemental context:
+
+- Unified BS / Web UI snapshot from the production VPS
+- Fresh Rotation / Market Movers / Unified Opportunity / canonical READY /
+  PAPER lifecycle context when present
+
+External enrichment remains required for:
+
+- current macro / scheduled risk events
+- fresh token-specific catalysts and token impact
+- exact Astro / BaZi / lunar / planetary claims
+
+If an external requirement is unavailable it is emitted as
+`UNAVAILABLE` or `REQUIRES_EXTERNAL_VERIFICATION`; the packet never invents
+the missing value.
+
+## Direct SOP V2 requirement map
+
+The schema requires these top-level analysis-data sections, in canonical order:
+
+1. `market_regime`
+2. `candidate_stage_inputs`
+3. `fundamental_catalyst`
+4. `technical_smc`
+5. `relative_strength_vs_btc`
+6. `flow_positioning`
+7. `entry_quality_inputs`
+8. `astronacci_inputs`
+9. `astro_bazi`
+10. `magnitude_inputs`
+11. `hyper_pump_inputs`
+12. `target_inputs`
+13. `invalidation_inputs`
+
+Technical / SMC contains the required timeframe order:
+
+```text
+D1 → 12H → 8H → 6H → 4H → 1H → 15M → 5M
+```
+
+Flow attempts to collect:
+
+- volume / RVOL
+- OI 1H / 8H / 24H
+- 72H OI history as an input for OI-since-base reasoning
+- current funding
+- global long/short
+- top-trader account ratio
+- top-trader position ratio
+- taker buy/sell ratio
+- spot-vs-futures volume / taker comparison
+- spot order-book depth
+
+The packet deliberately does **not** declare a canonical price base from the
+lowest OI point. It exposes that point as evidence and leaves price/OI base
+alignment to analysis reasoning.
+
+## Runtime command
+
+```bash
+python3 scripts/spot_v4_sop_analysis_data_packet_v2.py symbol \
+  --symbol DYMUSDT \
+  --output research/sop_analysis_data_packet_v2/DYMUSDT.json
+```
+
+The producer is on-demand only. No scheduler is required.
+
+Use `--no-unified-bs` only when a pure Binance/public packet is desired.
+
+## Authority boundary
+
+```text
+READ_ONLY                  = YES
+DATA_ONLY                  = YES
+REASONING_AUTHORITY        = ASSISTANT
+DECISION_AUTHORITY         = NONE
+EXECUTION_EFFECT           = NONE
+BS_DECISION_CHANGE         = NO
+CANONICAL_READY_CHANGE     = NO
+SIGNAL_LIFECYCLE_CHANGE    = NO
+PAPER_EXECUTION_CHANGE     = NO
+BE_MUTATION                = NO
+LIVE_ORDER_CHANGE          = NO
+DECISION_FEEDBACK_ALLOWED  = NO
+RUNTIME_MARKET_FETCH       = YES, PUBLIC READ ONLY
+```
+
+Unified BS is always marked `SUPPLEMENTAL_CONTEXT_ONLY`.
+
+## Compatibility
+
+The earlier `SOP_ANALYSIS_PACKET_V2` remains a historical/read-only
+**Unified Web parity export**. It is no longer the canonical data contract for
+full SOP V2 analysis.
+
+New analysis should use:
+
+```text
+SOP_ANALYSIS_DATA_PACKET_V2
+schema_version = 2.1.0
+packet_class   = SOP_V2_DATA_REQUIREMENTS_PACKET
+```
+
+The old packet may still be used as one supplemental upstream source.
+
+## Completeness behavior
+
+Each SOP section reports one of:
+
+- `COMPLETE`
+- `PARTIAL`
+- `UNAVAILABLE`
+- `REQUIRES_REASONING`
+- `REQUIRES_EXTERNAL_VERIFICATION`
+
+The packet contains an explicit completeness matrix and an
+`external_enrichment_requests` list.
+
+This is intentional: completeness must be visible rather than replaced by
+implicit assumptions.
