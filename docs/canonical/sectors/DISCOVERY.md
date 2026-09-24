@@ -2,7 +2,7 @@
 
 OWNER: `V4 native discovery`
 
-VERSION: **1.2.0**
+VERSION: **1.3.0**
 
 INPUT: Binance Spot public market data + crypto-only universe eligibility.
 
@@ -110,3 +110,81 @@ be_mutation        = false
 Mover rank must not be fused into canonical discovery score, Lane, Strategy,
 Profile, Entry, Qualification, READY, or BE execution without a separate
 evidence/promotion change.
+
+
+## Market Mover Rotation V2 — multi-window telemetry
+
+V2 extends the observational mover board from 24h-only to independent rolling
+windows:
+
+```text
+SPOT_V4_MARKET_MOVER_ROTATION_V2
+schema_version = 2.0.0
+
+1h
+4h
+24h
+```
+
+The 24h board continues to reuse the canonical Spot ticker snapshot already
+consumed by Fresh Rotation. The 1h and 4h boards use Binance Spot public rolling
+ticker statistics through bounded symbol batches.
+
+Operational request shape:
+
+```text
+GET /api/v3/ticker
+symbols = <=100 symbols/request
+windowSize = 1h | 4h
+type = FULL
+
+~281 eligible symbols
+=> 3 batches per short window
+=> 6 rolling-window requests per refresh
+```
+
+Symbols are JSON-encoded with UTF-8 characters preserved. This is required for
+valid Binance Spot symbols containing non-ASCII characters.
+
+Each window has independent:
+
+```text
+gainer_rank_<window>
+loser_rank_<window>
+prior_gainer_rank_<window>
+prior_loser_rank_<window>
+gainer_rank_delta_<window>
+loser_rank_delta_<window>
+gainer_state_<window>
+loser_state_<window>
+```
+
+V1 unqualified aliases such as `gainer_rank` remain mapped to the 24h window
+for backward compatibility.
+
+Short-window fetch failure is telemetry fail-open:
+
+```text
+1h/4h unavailable
+-> record rolling_fetch_errors
+-> expose incomplete mover window
+-> keep 24h mover telemetry
+-> do NOT change Fresh Rotation admission or score
+-> do NOT block Unified BS / READY
+```
+
+The refresh owner pins both the Fresh Rotation scanner blob and the canonical
+Binance public client blob. Source drift fails the refresh closed before a new
+snapshot is accepted.
+
+The authority boundary is unchanged:
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+changes_admission  = false
+changes_score      = false
+ready_mutation     = false
+strategy_mutation  = false
+be_mutation        = false
+```
