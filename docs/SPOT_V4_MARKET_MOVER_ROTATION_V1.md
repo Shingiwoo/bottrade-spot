@@ -1,6 +1,6 @@
 # SPOT V4 — Market Mover Rotation V1
 
-**Status:** IMPLEMENTED / PRE-DEPLOY LIVE SMOKE PASS  
+**Status:** DEPLOYED / PRODUCTION ACTIVATION PASS  
 **Date:** 2026-09-24  
 **Model:** `SPOT_V4_MARKET_MOVER_ROTATION_V1`
 
@@ -241,3 +241,44 @@ no live-order change
 forward-only rank baseline
 existing opportunity identity unchanged
 ```
+
+
+## Production activation closeout
+
+```text
+FINAL_STATUS                    = PASS_PRODUCTION_ACTIVATION
+IMPLEMENTATION_PR               = 291
+DEPLOY_SHA                      = 4b6decd8cbf326b1e6ae2949af482997db7396b6
+RUNTIME_BLOB_PARITY             = 3/3 PASS
+RUNTIME_SYNTAX                  = 3/3 PASS
+SERVICE_RESTART                 = NO
+ROOT_REQUIRED                   = NO
+
+FORCED_FRESH_ROTATION_REFRESH   = PASS
+FRESH_ROTATION_SCHEMA           = 1.4.0
+FRESH_ROTATION_TOP_N            = 10
+CANDIDATE_POOL_N                = 51
+
+MARKET_MOVER_MODEL              = SPOT_V4_MARKET_MOVER_ROTATION_V1
+MARKET_MOVER_SCHEMA             = 1.0.0
+MARKET_MOVER_BOOTSTRAP          = true
+MARKET_MOVER_ELIGIBLE           = 276
+MARKET_MOVER_CHANGES_ADMISSION  = false
+MARKET_MOVER_CHANGES_SCORE      = false
+
+NATURAL_OPPORTUNITY_AT          = 2026-09-24T16:09:15.280900+00:00
+NATURAL_OPPORTUNITY_UNION       = 70
+NATURAL_FRESH_TOP10             = 10
+NATURAL_MOVER_ANNOTATIONS       = 10
+```
+
+Production receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_MARKET_MOVER_ROTATION_V1.deploy.receipt.txt
+```
+
+The first deployed mover snapshot is intentionally the forward bootstrap.
+NEW/ACCELERATING/DECELERATING rank-velocity evidence begins from later refreshes
+that have this bootstrap as their causal prior snapshot.
