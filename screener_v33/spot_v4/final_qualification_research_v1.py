@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -25,6 +25,7 @@ EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
 MIN_ROOM_PCT = 4.0
+CANONICAL_LANES = frozenset({"FAST", "MEDIUM", "SWING"})
 
 OPPORTUNITY_MUTATION = False
 MARKET_CONTEXT_MUTATION = False
@@ -186,6 +187,8 @@ def _research_annotation(
         "room_pct": None,
         "risk_max_pct": None,
         "evidence_as_of": None,
+        "lane_used_for_decision": False,
+        "lane_authority": "RESEARCH_ANNOTATION",
     }
     if not isinstance(evidence, Mapping):
         return base
@@ -259,6 +262,7 @@ def _classify(
         "owner_conflict": None,
         "research_annotations": {},
         "research_dependency_used_for_decision": False,
+        "lane_evidence_used_for_decision": False,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -305,9 +309,8 @@ def _classify(
     if anti_state == "CHASE_PREMIUM_WITHOUT_REBASE":
         return _wait(base, "WAIT_ANTI_CHASE", "ANTI_CHASE_REBASE_REQUIRED")
 
-    # Strategy Matrix, profile and lane-specific risk caps are still research.
-    # They are attached only as sanitized exact-identity annotations and do not
-    # participate in the qualification decision.
+    # Lane is now a canonical required sector. Strategy/Profile and the
+    # lane-specific research risk cap remain non-authoritative annotations.
     base["research_annotations"] = {
         "strategy_profile": _research_annotation(
             evidence,
@@ -315,6 +318,20 @@ def _classify(
             evidence_max_age_minutes=evidence_max_age_minutes,
         )
     }
+    lane_annotation = base["research_annotations"]["strategy_profile"]
+    if lane_annotation.get("status") != "AVAILABLE_EXACT_IDENTITY":
+        return _wait(
+            base,
+            "WAIT_LANE_EVIDENCE",
+            f"CANONICAL_LANE_EVIDENCE_{lane_annotation.get('status') or 'ABSENT'}",
+        )
+    lane = str(lane_annotation.get("lane") or "").upper()
+    if lane not in CANONICAL_LANES:
+        return _wait(base, "WAIT_LANE_EVIDENCE", "CANONICAL_LANE_MISSING_OR_INVALID")
+    base["lane"] = lane
+    base["lane_evidence_used_for_decision"] = True
+    lane_annotation["lane_used_for_decision"] = True
+    lane_annotation["lane_authority"] = "CANONICAL_INPUT"
 
     room = _room_snapshot(market)
     room["authority"] = "RESEARCH_ANNOTATION"
@@ -360,7 +377,8 @@ def _classify(
             "PHASE5_ENTRYABLE",
             "POST_PHASE6_ACTIVATION_CANDIDATE",
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
-            "RESEARCH_SECTORS_EXCLUDED_FROM_DECISION_DEPENDENCY",
+            "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
+            "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
             "ANTI_CHASE_CLEAR_OR_NOT_APPLICABLE",
@@ -462,8 +480,9 @@ def build_qualification_registry(
         "qualification_semantics": {
             "outcomes": ["QUALIFIED_RESEARCH_CANDIDATE", "WAIT_*", "REJECT_RESEARCH_CANDIDATE"],
             "minimum_room_pct": None,
-            "strategy_profile_join": "OPTIONAL_RESEARCH_ANNOTATION_EXACT_IDENTITY_ONLY",
-            "research_sector_decision_dependency": "FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
+            "lane_policy": "REQUIRED_EXACT_GENERATION_CANONICAL_FAST_MEDIUM_SWING_V1",
+            "strategy_profile_join": "LANE_REQUIRED_EXACT_IDENTITY_STRATEGY_PROFILE_RESEARCH_ONLY",
+            "research_sector_decision_dependency": "STRATEGY_PROFILE_FORBIDDEN_UNTIL_EXPLICIT_CANONICAL_PROMOTION",
             "room_policy": "RESEARCH_ANNOTATION_ONLY_UNTIL_EXPLICIT_PROMOTION",
             "minimum_tp1_policy": "DEFER_PHASE7_AT_LEAST_4PCT_AND_2R",
             "risk_policy": "PHASE5_STRUCTURAL_RISK_VALIDITY_ONLY_NO_RESEARCH_CAP",
