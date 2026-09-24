@@ -1001,3 +1001,57 @@ footer {
 .performance-table td:nth-child(12) {
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Market Mover Rotation V2 — presentation only */
+.mover-panel { overflow: hidden; }
+.mover-window-tabs { display:flex; gap:5px; flex-wrap:wrap; }
+.mover-window-btn.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.mover-grid {
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap:8px;
+}
+.mover-card {
+  min-width:0;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:rgba(21,30,41,.55);
+  overflow:hidden;
+}
+.mover-card-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:7px 9px;
+  border-bottom:1px solid var(--border);
+}
+.mover-up { color:var(--good); font-weight:800; }
+.mover-down { color:var(--bad); font-weight:800; }
+.mover-table { width:100%; border-collapse:collapse; white-space:nowrap; }
+.mover-table th,
+.mover-table td {
+  padding:5px 6px;
+  border-bottom:1px solid rgba(37,49,64,.7);
+  text-align:right;
+}
+.mover-table th:nth-child(2),
+.mover-table td:nth-child(2),
+.mover-table th:last-child,
+.mover-table td:last-child { text-align:left; }
+.mover-table tbody tr:last-child td { border-bottom:0; }
+.mover-state {
+  display:inline-block;
+  max-width:150px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  vertical-align:middle;
+  color:var(--muted);
+  font-size:8.5px;
+}
+@media (max-width: 900px) {
+  .mover-grid { grid-template-columns: 1fr; }
+}
