@@ -248,18 +248,32 @@ def project_signal(signal, ready, activation, public_ids):
         "targets", "first_hit_at",
         "plan_hash", "opportunity_id", "generation_id", "exit_profile",
         "strategy_id", "lane", "profile_id",
+        "trigger_count", "trigger_signal_ids", "last_trigger_at",
+        "position_state", "position_closed_at",
     )}
     assignment = public_ids.get(signal["signal_id"], {})
     row["public_signal_id"] = (
         assignment.get("public_signal_id")
         if assignment.get("plan_hash") == signal["plan_hash"] else None
     )
-    row.update(lifecycle_state=state, terminal=state in TERMINAL,
-               ui_status=("SIGNAL_READY" if state in {"READY", "OPEN_PENDING_FILL"}
-                          else state if state in TERMINAL else "SIGNAL_ACTIVE"),
-               target_count=len(targets),
-               next_target=deepcopy(targets[highest]) if highest < len(targets) else None,
-               macro_regime=plan.get("market_context", {}).get("macro_regime"))
+    trigger_count = int(signal.get("trigger_count") or 0)
+    require(trigger_count >= 0, "TRIGGER_COUNT_INVALID")
+    trigger_signal_ids = signal.get("trigger_signal_ids") or []
+    require(isinstance(trigger_signal_ids, list), "TRIGGER_IDS_INVALID")
+    require(trigger_count == len(trigger_signal_ids), "TRIGGER_COUNT_MISMATCH")
+    row.update(
+        lifecycle_state=state,
+        terminal=state in TERMINAL,
+        ui_status=("SIGNAL_READY" if state in {"READY", "OPEN_PENDING_FILL"}
+                   else state if state in TERMINAL else "SIGNAL_ACTIVE"),
+        target_count=len(targets),
+        next_target=deepcopy(targets[highest]) if highest < len(targets) else None,
+        macro_regime=plan.get("market_context", {}).get("macro_regime"),
+        trigger_multiplier=1 + trigger_count,
+        trigger_label=f"x{1 + trigger_count}",
+        trigger_repeats=trigger_count,
+        has_repeat_trigger=trigger_count > 0,
+    )
     return row
 
 
