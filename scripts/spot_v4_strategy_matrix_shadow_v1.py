@@ -813,7 +813,7 @@ def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]
 def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect 5M-primary market-pressure resilience evidence without decision authority."""
     script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
-    state_root = app_root / "research" / "spot_v4_market_pressure_resilience_evidence_v2"
+    state_root = app_root / "research" / "spot_v4_market_pressure_resilience_evidence_v2_1"
     if not script.is_file():
         return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
     try:
