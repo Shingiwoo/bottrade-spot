@@ -1,3 +1,66 @@
+## Market Mover Rotation V2 + Multi-Window UI
+
+```text
+RELEASE                         = SPOT_V4_MARKET_MOVER_ROTATION_V2
+STATUS                          = PRE_DEPLOY_VALIDATED
+CHANGE_TYPE                     = DISCOVERY_OBSERVABILITY_AND_PRESENTATION
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+BASE_SHA                        = f02768fd00be6d01f2bdbebaed30bb4790a96aeb
+MOVER_MODEL                     = SPOT_V4_MARKET_MOVER_ROTATION_V2
+MOVER_SCHEMA                    = 2.0.0
+FRESH_ROTATION_SCHEMA_BEFORE    = 1.4.0
+FRESH_ROTATION_SCHEMA_AFTER     = 1.5.0
+DISCOVERY_CONTRACT_BEFORE       = 1.2.0
+DISCOVERY_CONTRACT_AFTER        = 1.3.0
+DATA_CONTRACT_BEFORE            = 2.6.1
+DATA_CONTRACT_AFTER             = 2.6.2
+
+WINDOWS                         = 1H,4H,24H
+ROLLING_ENDPOINT                = GET_/api/v3/ticker
+BATCH_MAX_SYMBOLS               = 100
+LIVE_SMOKE_ELIGIBLE             = 281
+LIVE_SMOKE_1H_COVERAGE          = 281/281
+LIVE_SMOKE_4H_COVERAGE          = 281/281
+LIVE_SMOKE_24H_COVERAGE         = 281/281
+ROLLING_REQUESTS_PER_REFRESH    = 6
+UNICODE_SYMBOL_BATCH_FIX        = PASS
+
+SCANNER_BLOB                    = 7b576b03f6a5a739bfef6c7aa36977a024b0edef
+CLIENT_BLOB                     = c6759777d92df97503c741c718d8164edb49d32c
+REFRESH_BLOB                    = c8d17a6744e2154a738241c4ffc09c9584e01f71
+UNIFIED_OPPORTUNITY_BLOB        = 62b0c7a1291d3c7e140c4be5a4343b6b7cbbb7ab
+WEB_ADAPTER_BLOB                = 3301bff37e5384cd22fdf3e3d24dd5b4d700a3d0
+WEB_JS_CACHE                    = 10a7
+WEB_CSS_CACHE                   = 10a7
+
+ROLLING_CLIENT_TESTS            = 3/3_PASS
+MOVER_TESTS                     = 8/8_PASS
+REFRESH_PROVENANCE_TESTS        = 6/6_PASS
+UNIFIED_OPPORTUNITY_TESTS       = 13/13_PASS
+WEB_MOVER_TESTS                 = 3/3_PASS
+PYTHON_COMPILE                  = PASS
+JAVASCRIPT_SYNTAX               = PASS
+LIVE_BINANCE_SMOKE              = PASS
+
+DECISION_AUTHORITY              = NONE
+CHANGES_ADMISSION               = NO
+CHANGES_SCORE                   = NO
+NEW_TIMER                       = NO
+NEW_SERVICE                     = NO
+STRATEGY_CHANGE                 = NO
+PROFILE_CHANGE                  = NO
+ENTRY_CHANGE                    = NO
+QUALIFICATION_CHANGE            = NO
+READY_CHANGE                    = NO
+PAPER_SIGNAL_CHANGE             = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_MARKET_MOVER_ROTATION_V2.md`.
+
 ## Market Mover Rotation V1
 
 ```text

@@ -1,3 +1,17 @@
+## 2026-09-24 — Market Mover Rotation V2 + Multi-Window UI
+
+- Extended observational Market Mover telemetry from 24H-only to independent 1H / 4H / 24H Gainer and Loser rankings.
+- 1H and 4H use Binance Spot public rolling-window `GET /api/v3/ticker` in bounded batches of at most 100 symbols; 24H continues to reuse the canonical ticker snapshot.
+- Current live smoke used 281 eligible crypto-only USDT symbols: 3 requests per short window, 6 rolling-window requests total; coverage 281/281 for 1H, 4H, and 24H.
+- Fixed Binance Unicode symbol batching by preserving UTF-8 literals (`ensure_ascii=false`); escaped `\\u...` symbols were proven to return Binance HTTP 400 while literal symbols return HTTP 200.
+- Added independent prior rank, rank delta, and mover state per window while keeping V1 rank aliases mapped to 24H.
+- Short-window fetch failure is telemetry fail-open: 24H remains visible and Fresh Rotation score/admission are unchanged.
+- Fresh Rotation snapshot schema advances 1.4.0 -> 1.5.0; mover model advances to `SPOT_V4_MARKET_MOVER_ROTATION_V2` schema 2.0.0.
+- Refresh provenance now pins both the scanner blob and canonical Binance client blob.
+- Added Web Gainer/Loser panel with 1H/4H/24H selector, defaulting to 1H for earlier visibility. The panel is presentation-only and suppresses mover payloads with unsafe authority flags.
+- Regression: rolling client 3/3, mover 8/8, refresh provenance 6/6, Unified Opportunity 13/13, Web mover 3/3; Python compile and JavaScript syntax PASS.
+- Explicitly unchanged: candidate score/admission, Opportunity identity, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, READY, Paper, Telegram, BE, and live orders.
+
 ## 2026-09-24 — Market Mover Rotation V1
 
 - Added observational Binance-style 24h gainer/loser ranking inside the existing BS-owned Fresh Rotation scanner; no new service/timer.

@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.1**
+Version: **2.5.2**
 
 ## Boundary
 
@@ -86,6 +86,27 @@ for breakout, reclaim, pullback, or continuation analysis.
 
 Low discovery coverage is surfaced explicitly. Fresh Rotation must not relax
 thresholds merely to force the visible Top-N to be full.
+
+### Multi-window market mover boundary
+
+Unified Discovery may observe 1h / 4h / 24h Binance Spot mover rankings without
+using those rankings as a trading gate.
+
+```text
+MARKET MOVER TELEMETRY
+!=
+DISCOVERY ADMISSION
+!=
+CANONICAL READY
+```
+
+The 1h/4h rolling windows are fetched in bounded public-data batches and the 24h
+window reuses the existing canonical ticker snapshot. If short-window telemetry
+fails, only that telemetry is incomplete; canonical BS processing remains
+unchanged.
+
+The Web UI is a read-only consumer of the persisted mover namespace and cannot
+create a Unified Opportunity, READY plan, Paper position, BE handoff, or order.
 
 ### Market-context required-vs-telemetry completeness
 

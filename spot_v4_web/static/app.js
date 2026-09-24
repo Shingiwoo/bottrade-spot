@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null };
+const state = { payload: null, selected: null, moverWindow: "1h" };
 const AUTO_REFRESH_MS = 30000;
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -50,6 +50,8 @@ const BLOCKER_ID = {
 
 const GLOSSARY = [
   ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
+  ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
+  ["Δ Rank", "Perubahan rank dibanding snapshot mover sebelumnya pada window yang sama. Positif berarti rank menguat (nomor rank mengecil)."],
   ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
   ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
   ["DISCOVERY", "Baru ditemukan scanner. Belum menjadi instruksi entry."],
@@ -459,6 +461,111 @@ function renderMeta(payload) {
   $("servedAt").textContent = `UI served: ${localTime(payload.ui?.served_at_utc)}`;
 }
 
+function moverWindowData(payload, windowName) {
+  const movers = payload?.market_movers || {};
+  if (movers.windows?.[windowName]) return movers.windows[windowName];
+  if (windowName === "24h" && (Array.isArray(movers.gainers) || Array.isArray(movers.losers))) {
+    return {
+      window: "24h",
+      available_count: movers.eligible_count,
+      complete: true,
+      fetch_error: null,
+      gainers: movers.gainers || [],
+      losers: movers.losers || []
+    };
+  }
+  return { window: windowName, available_count: 0, complete: false, fetch_error: null, gainers: [], losers: [] };
+}
+
+function moverField(side, kind, windowName) {
+  const prefix = side === "gainer" ? "gainer" : "loser";
+  if (kind === "rank") return `${prefix}_rank_${windowName}`;
+  if (kind === "delta") return `${prefix}_rank_delta_${windowName}`;
+  return `${prefix}_state_${windowName}`;
+}
+
+function moverRank(row, side, windowName) {
+  const value = row?.[moverField(side, "rank", windowName)];
+  if (value != null) return value;
+  if (windowName === "24h") return row?.[side === "gainer" ? "gainer_rank" : "loser_rank"];
+  return null;
+}
+
+function moverDelta(row, side, windowName) {
+  const value = row?.[moverField(side, "delta", windowName)];
+  if (value != null) return Number(value);
+  if (windowName === "24h") {
+    const legacy = row?.[side === "gainer" ? "gainer_rank_delta" : "loser_rank_delta"];
+    return legacy == null ? null : Number(legacy);
+  }
+  return null;
+}
+
+function moverState(row, side, windowName) {
+  const value = row?.[moverField(side, "state", windowName)];
+  if (value) return value;
+  if (windowName === "24h") return row?.[side === "gainer" ? "gainer_state" : "loser_state"];
+  return "WINDOW_UNAVAILABLE";
+}
+
+function fmtRankDelta(value) {
+  if (value == null || Number.isNaN(Number(value))) return "—";
+  const number = Number(value);
+  return `${number > 0 ? "+" : ""}${number}`;
+}
+
+function renderMoverSide(rows, side, windowName, targetId) {
+  const tbody = $(targetId);
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  const visible = (rows || []).slice(0, 10);
+  visible.forEach((row) => {
+    const tr = document.createElement("tr");
+    const delta = moverDelta(row, side, windowName);
+    const stateText = moverState(row, side, windowName);
+    tr.innerHTML = `
+      <td>${moverRank(row, side, windowName) ?? "—"}</td>
+      <td class="coin">${row.symbol || "—"}</td>
+      <td class="${pctClass(row.change_1h_pct)}">${fmtPct(row.change_1h_pct)}</td>
+      <td class="${pctClass(row.change_4h_pct)}">${fmtPct(row.change_4h_pct)}</td>
+      <td class="${pctClass(row.change_24h_pct)}">${fmtPct(row.change_24h_pct)}</td>
+      <td class="${delta == null ? "" : delta > 0 ? "positive" : delta < 0 ? "negative" : ""}">${fmtRankDelta(delta)}</td>
+      <td><span class="mover-state">${statusLabel(stateText)}</span></td>
+    `;
+    tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
+    tbody.appendChild(tr);
+  });
+  if (!visible.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="loading">Window belum tersedia.</td></tr>';
+  }
+}
+
+function renderMarketMovers(payload) {
+  const movers = payload?.market_movers || {};
+  const windowName = state.moverWindow || "1h";
+  const selected = moverWindowData(payload, windowName);
+  renderMoverSide(selected.gainers, "gainer", windowName, "gainerRows");
+  renderMoverSide(selected.losers, "loser", windowName, "loserRows");
+
+  document.querySelectorAll("[data-mover-window]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.moverWindow === windowName);
+  });
+
+  const status = $("moverStatus");
+  if (!status) return;
+  if (!movers.model) {
+    status.textContent = "Market Mover telemetry belum tersedia; tidak memengaruhi pipeline trading.";
+    return;
+  }
+  const shortCoverage = ["1h", "4h"].map((w) => {
+    const data = moverWindowData(payload, w);
+    return `${w.toUpperCase()} ${data.available_count ?? 0}${data.complete ? " ✓" : ""}`;
+  }).join(" · ");
+  const selectedError = selected.fetch_error ? ` · ${windowName.toUpperCase()} error: ${selected.fetch_error}` : "";
+  status.textContent =
+    `${movers.model} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
+}
+
 function renderRows(payload) {
   const tbody = $("rows");
   tbody.innerHTML = "";
@@ -685,6 +792,7 @@ async function loadData(show=false) {
     }
 
     renderMeta(state.payload);
+    renderMarketMovers(state.payload);
     renderRows(state.payload);
     renderActiveRows(state.payload);
     if (state.selected) selectCandidate(state.selected, state.selected.rank);
@@ -694,6 +802,7 @@ async function loadData(show=false) {
     state.payload = null;
     state.selected = null;
     renderMeta({});
+    renderMarketMovers({});
     renderRows({});
     renderActiveRows({});
     $("detail").textContent = "Data tidak tersedia.";
@@ -708,6 +817,13 @@ $("glossaryBtn")?.addEventListener("click", () => $("glossaryDialog")?.showModal
 $("glossaryCloseBtn")?.addEventListener("click", () => $("glossaryDialog")?.close());
 $("glossaryDialog")?.addEventListener("click", (ev) => {
   if (ev.target === $("glossaryDialog")) $("glossaryDialog").close();
+});
+
+document.querySelectorAll("[data-mover-window]").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.moverWindow = button.dataset.moverWindow || "1h";
+    renderMarketMovers(state.payload || {});
+  });
 });
 
 $("refreshBtn").addEventListener("click", async () => {

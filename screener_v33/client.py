@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+import json
 import threading
 import time
 
@@ -176,6 +177,62 @@ class BinancePublicClient:
             annotated["market_guard"] = guard
             result.append(annotated)
         return result
+
+    def get_rolling_tickers(
+        self,
+        symbols: list[str],
+        window_size: str,
+        *,
+        batch_size: int = 100,
+    ) -> dict[str, dict[str, Any]]:
+        """Fetch public rolling-window ticker statistics in bounded symbol batches.
+
+        Binance Spot GET /api/v3/ticker requires symbol(s), accepts at most
+        100 symbols per request, and computes the requested rolling window
+        on demand. This helper is market-data only and does not alter the
+        canonical Spot universe.
+        """
+        normalized = []
+        seen: set[str] = set()
+        for raw in symbols:
+            symbol = str(raw or "").strip().upper()
+            if not symbol or symbol in seen:
+                continue
+            seen.add(symbol)
+            normalized.append(symbol)
+        if not normalized:
+            return {}
+        if batch_size <= 0 or batch_size > 100:
+            raise ValueError("batch_size harus 1..100")
+        allowed = {"1h", "4h", "1d"}
+        if window_size not in allowed:
+            raise ValueError(
+                f"rolling window tidak didukung untuk mover telemetry: {window_size}"
+            )
+
+        result: dict[str, dict[str, Any]] = {}
+        for start in range(0, len(normalized), batch_size):
+            batch = normalized[start:start + batch_size]
+            raw = self._get_json(
+                "/api/v3/ticker",
+                params={
+                    "symbols": json.dumps(batch, separators=(",", ":"), ensure_ascii=False),
+                    "windowSize": window_size,
+                    "type": "FULL",
+                },
+            )
+            if not isinstance(raw, list):
+                raise RuntimeError(
+                    f"Binance rolling ticker response tidak valid: {window_size}"
+                )
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                symbol = str(item.get("symbol", "")).upper()
+                if symbol in seen:
+                    result[symbol] = dict(item)
+        return result
+
 
     def get_ticker(self, symbol: str) -> dict[str, Any]:
         """Fetch a fresh Spot 24h ticker and current exchange status."""

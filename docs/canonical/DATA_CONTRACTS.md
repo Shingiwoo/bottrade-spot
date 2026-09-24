@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.1**
+Version: **2.6.2**
 
 ## Identity
 
@@ -715,3 +715,70 @@ any downstream trading decision.
 
 The first post-activation snapshot is a bootstrap baseline. Rank-velocity
 classification becomes available only from subsequent snapshots.
+
+
+## Discovery Market Mover Rotation V2 — 2026-09-24
+
+Fresh Rotation snapshot schema advances:
+
+```text
+1.4.0 -> 1.5.0
+```
+
+The existing Fresh Rotation model identity remains
+`FRESH_ROTATION_TOP10_V1_2` for compatibility.
+
+The `market_movers` namespace advances to:
+
+```text
+model = SPOT_V4_MARKET_MOVER_ROTATION_V2
+schema_version = 2.0.0
+source = BINANCE_SPOT_PUBLIC_MULTI_WINDOW_TICKER
+window = 1H_4H_24H_ROLLING
+windows_supported = [1h, 4h, 24h]
+```
+
+Per-symbol telemetry may include:
+
+```text
+change_1h_pct
+change_4h_pct
+change_24h_pct
+
+quote_volume_1h
+quote_volume_4h
+quote_volume_24h
+
+gainer_rank_1h / 4h / 24h
+loser_rank_1h / 4h / 24h
+prior ranks
+rank deltas
+window-specific mover states
+window_alignment
+```
+
+`rank_index` is observational. Unified Opportunity may preserve exact snapshot
+fields in Fresh Rotation source provenance only when
+`market_mover_observational_only=true`.
+
+Backward-compatible V1 aliases remain 24h-derived:
+
+```text
+gainer_rank
+loser_rank
+prior_gainer_rank
+prior_loser_rank
+gainer_rank_delta
+loser_rank_delta
+gainer_state
+loser_state
+```
+
+Missing 1h/4h data remains explicit; it must not be converted to zero and cannot
+participate in candidate admission, score, opportunity identity, Lane, Strategy,
+Profile, Entry, Qualification, Target/Exit, READY, Paper, Telegram, BE, or live
+orders.
+
+The Web presentation may display the mover namespace only when its persisted
+authority flags remain `NONE/false`. An unsafe or malformed mover authority
+payload is suppressed from the UI rather than promoted.
