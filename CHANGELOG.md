@@ -1,3 +1,14 @@
+## 2026-09-24 — Strategy Promotion Audit V3
+
+- Re-audited Strategy promotion after canonical Lane activation using 613 terminal OOS detections from 2026-09-11 onward.
+- BUY_ALL +4% control is 362/613 = 59.05%.
+- V3 QUALIFIED_RESEARCH movement cells: FAST_BREAKOUT 77.63%, FAST_MOMENTUM 72.14%, MEDIUM_MOMENTUM 70.22%, SWING_MOMENTUM 68.06%.
+- MEDIUM_BREAKOUT and SWING_BREAKOUT remain VALIDATION; Pullback and Trend-Following cells fail the current V3 movement promotion path; reversal cells remain EVIDENCE_MISSING.
+- Exact EPLR maturity is now 37/37 complete; planner-admissible exact plans remain 4 TP1 / 5 STOP / 1 ambiguous, so Strategy promotion is not authorized.
+- Froze 9 post-Lane exact-generation Canonical READY identities without outcome join for future Strategy validation.
+- Preregistered future promotion review: exact generation + canonical Lane + immutable plan hash, no historical backfill/outcome feedback, minimum 30 decisive exact-plan outcomes per review cell and TP1_FIRST >=65%; passing still requires separate change-control.
+- No Strategy/Profile/READY/Paper/Telegram/BE/LIVE mutation and no runtime deployment.
+
 ## 2026-09-24 — CoinGecko Demo key secret environment V1
 
 - Unified BS systemd unit now accepts optional root-owned `/etc/bottrade-spot/spot-v4-unified-bs.env`.
