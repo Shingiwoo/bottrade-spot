@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import os
 from pathlib import Path
+import time
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
@@ -13,6 +14,11 @@ RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
                              "/home/coin_screener_v4_0_0_rc1_1/research"))
 DISCOVERY = Path(os.environ.get("BS_PRESENTATION_DISCOVERY_FILE",
                               "/home/market-intelligence-research/fresh_rotation_top10_latest.json"))
+
+TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
+TRANSIENT_SNAPSHOT_ATTEMPTS = 10
+TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
+
 app = FastAPI(title="Unified BS presentation", docs_url=None, redoc_url=None, openapi_url=None)
 # This directory contains source assets only. No static/runtime mount or fallback.
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -41,25 +47,58 @@ def observation():
     return FileResponse(STATIC / "observation.html")
 
 
+def _snapshot_with_transient_retry():
+    """Wait for producer commit windows without ever serving an older snapshot."""
+    last_exc = None
+    for attempt in range(TRANSIENT_SNAPSHOT_ATTEMPTS):
+        try:
+            return snapshot(RESEARCH, DISCOVERY)
+        except Unavailable as exc:
+            last_exc = exc
+            if str(exc) != TRANSIENT_SNAPSHOT_REASON:
+                raise
+            if attempt >= TRANSIENT_SNAPSHOT_ATTEMPTS - 1:
+                raise
+            time.sleep(TRANSIENT_SNAPSHOT_DELAY_SECONDS)
+    raise last_exc or Unavailable(TRANSIENT_SNAPSHOT_REASON)
+
+
+def _unavailable_response(reason):
+    return JSONResponse(status_code=503, content={
+        "detail": reason, "active_signals": [], "signal_history": [],
+        "rotation_candidates": [], "ui": {
+            "status": "UNAVAILABLE", "legacy_fallback": False,
+            "served_at_utc": datetime.now(timezone.utc).isoformat(),
+        },
+    })
+
+
 @app.get("/api/latest")
 def latest():
     try:
-        return snapshot(RESEARCH, DISCOVERY)
+        return _snapshot_with_transient_retry()
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
-        return JSONResponse(status_code=503, content={
-            "detail": reason, "active_signals": [], "signal_history": [],
-            "rotation_candidates": [], "ui": {
-                "status": "UNAVAILABLE", "legacy_fallback": False,
-                "served_at_utc": datetime.now(timezone.utc).isoformat(),
-            },
-        })
+        return _unavailable_response(reason)
 
 
 @app.get("/health")
 def health():
-    result = latest()
-    if isinstance(result, JSONResponse):
-        return result
+    try:
+        result = snapshot(RESEARCH, DISCOVERY)
+    except Unavailable as exc:
+        reason = str(exc)
+        if reason == TRANSIENT_SNAPSHOT_REASON:
+            return {
+                "ok": True,
+                "service": "spot-v4-canonical-presentation",
+                "status": "UPDATING",
+                "detail": reason,
+                "decision_authority": "NONE",
+            }
+        return _unavailable_response(reason)
+    except (KeyError, TypeError, ValueError):
+        return _unavailable_response("SOURCE_SCHEMA_INVALID")
+
     return {"ok": True, "service": "spot-v4-canonical-presentation",
             "status": result["ui"]["status"], "decision_authority": "NONE"}
