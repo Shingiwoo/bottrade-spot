@@ -5,7 +5,7 @@
 - Diagnosed pre-repair V2 evidence as 59 forward rows / 0 causal eligible even though Unified Market Context carried the V2 payload on 68/68 current contexts.
 - Historical READY plans remain immutable and are not backfilled.
 - The old V2 evidence root is frozen; Unified BS now targets a fresh `spot_v4_market_pressure_resilience_evidence_v2_1` no-backfill state root.
-- No new timer/service/shadow; no Strategy/Profile/BE/LIVE mutation.
+- No new timer/service/shadow; no Strategy/Profile/BE/LIVE mutation.\n- Production deploy PASS at exact SHA `d26720766d85366ab18cd0b878d6908ec73461a1`: runtime parity 2/2, natural Unified BS cycle PASS, fresh V2.1 activation baseline 236 / forward 0, and CVCUSDT proved READY→Signal Dev payload propagation. The pre-repair V2 latest artifact remained byte-identical.
 
 ## 2026-09-25 — Lane no-reviewable false-HARD repair V1
 
