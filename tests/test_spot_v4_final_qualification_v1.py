@@ -132,6 +132,11 @@ def test_phase6_clean_exact_identity_candidate_qualifies_research_only():
     assert row["ready_mutation"] is False
     assert row["targets_exit_deferred_to_phase7"] is True
     assert row["canonical_ready_deferred_to_phase8"] is True
+    assert row["lane"] == "FAST"
+    assert row["strategy_id"] is None
+    assert row["profile_id"] is None
+    assert row["lane_evidence_used_for_decision"] is True
+    assert row["research_annotations"]["strategy_profile"]["lane_used_for_decision"] is True
 
 
 def test_phase6_pre_activation_candidate_is_observation_only():
@@ -157,32 +162,33 @@ def test_phase6_market_context_identity_mismatch_waits():
     assert cur["qualification_status"] == "WAIT_MARKET_CONTEXT"
 
 
-def test_phase6_missing_strategy_profile_research_does_not_block():
+def test_phase6_missing_lane_evidence_waits_fail_closed():
     cur = _build(evidence=None)["contexts"][0]
-    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
     assert cur["research_dependency_used_for_decision"] is False
+    assert cur["lane_evidence_used_for_decision"] is False
     assert cur["research_annotations"]["strategy_profile"]["status"] == "ABSENT"
     assert cur["symbol_only_strategy_join"] is False
 
 
-def test_phase6_wrong_generation_research_is_not_symbol_joined_or_blocking():
+def test_phase6_wrong_generation_lane_evidence_is_not_symbol_joined_and_waits():
     cur = _build(evidence=_evidence(generation_id="UG-WRONG"))["contexts"][0]
-    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
     assert cur["research_annotations"]["strategy_profile"]["status"] == "ABSENT"
     assert cur["symbol_only_strategy_join"] is False
 
 
-def test_phase6_stale_research_annotation_is_ignored_not_blocking():
+def test_phase6_stale_lane_evidence_waits_fail_closed():
     ev = _evidence(evidence_as_of=(NOW - timedelta(hours=1)).isoformat())
     cur = _build(evidence=ev)["contexts"][0]
-    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
     assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_STALE"
 
 
-def test_phase6_future_research_annotation_is_ignored_not_blocking():
+def test_phase6_future_lane_evidence_waits_fail_closed():
     ev = _evidence(evidence_as_of=(NOW + timedelta(hours=1)).isoformat())
     cur = _build(evidence=ev)["contexts"][0]
-    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
     assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_FUTURE"
 
 
