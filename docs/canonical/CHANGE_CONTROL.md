@@ -657,3 +657,47 @@ AUTOMATIC_PROMOTION: NO
 CANONICAL_STRATEGY_PROMOTION: NO
 PROFILE_PROMOTION: NO
 ```
+
+
+## Market Pressure V2 propagation repair / V2.1 forward epoch — 2026-09-25
+
+```text
+CHANGE_ID: SPOT_V4_MARKET_PRESSURE_PROPAGATION_V2_1
+PLAN: PRESERVE_RESEARCH_MARKET_PRESSURE_IN_NEW_IMMUTABLE_READY_AND_START_FRESH_NO_BACKFILL_COHORT
+SECTOR_OWNER: MARKET_CONTEXT_RESEARCH_TELEMETRY
+CHANGE_TYPE: BUGFIX_ADDITIVE_OUTPUT_FIELD
+CANONICAL_BEHAVIOR_CHANGE: NO_DECISION_CHANGE
+DIRECTLY_AFFECTED: Canonical READY market_context payload; Market Pressure evidence state root
+INDIRECTLY_AFFECTED: future Market Pressure forward evaluation only
+EXPLICITLY_UNCHANGED: Discovery, Opportunity, Lane, Strategy, Profile, Entry, Qualification decision, Target, Exit, READY admission, Paper execution, Telegram, BE, LIVE
+INPUT_CONTRACT_CHANGE: NO
+OUTPUT_CONTRACT_CHANGE: Canonical READY schema 2.1.0 -> 2.1.1 adds research-only market_pressure_resilience payload
+SCHEMA_VERSION_BEFORE: 2.1.0
+SCHEMA_VERSION_AFTER: 2.1.1
+RESEARCH_EVIDENCE: upstream 68/68 field present while V2 forward cohort 0/59 causal eligible
+HOLDOUT: fresh post-deploy no-backfill cohort only
+FORWARD_VALIDATION: minimum 30 terminal causal eligible for first review
+REPLACED_RULE: safe market context whitelist that omitted market_pressure_resilience
+RETIRED_COMPONENTS: old V2 evidence root frozen, not deleted
+ROLLBACK_TARGET: pre-repair Canonical READY module + Unified BS runner
+DEPLOY_SHA: PENDING
+RUNTIME_PARITY: PENDING
+DOCUMENTATION_UPDATED: YES
+```
+
+Safety:
+
+```text
+HARD_GATE=NO
+USED_FOR_DECISION=NO
+DECISION_AUTHORITY=NONE
+HISTORICAL_READY_MUTATION=NO
+READY_ADMISSION_CHANGE=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+NEW_TIMER=NO
+NEW_SERVICE=NO
+NEW_SHADOW=NO
+```
