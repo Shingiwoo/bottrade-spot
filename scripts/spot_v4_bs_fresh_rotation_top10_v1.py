@@ -362,10 +362,11 @@ def _reject_evidence(
 
 
 
-MARKET_MOVER_MODEL = "SPOT_V4_MARKET_MOVER_ROTATION_V1"
-MARKET_MOVER_SCHEMA_VERSION = "1.0.0"
+MARKET_MOVER_MODEL = "SPOT_V4_MARKET_MOVER_ROTATION_V2"
+MARKET_MOVER_SCHEMA_VERSION = "2.0.0"
 MARKET_MOVER_DEFAULT_TOP_N = 20
 MARKET_MOVER_ACCEL_RANK_DELTA = 10
+MARKET_MOVER_WINDOWS = ("1h", "4h", "24h")
 
 
 def _prior_mover_index(payload: Any) -> dict[str, dict[str, Any]]:
@@ -407,6 +408,27 @@ def _mover_state(
     return f"{prefix}_STABLE"
 
 
+def _prior_rank(row: dict[str, Any], key: str, legacy_key: str | None = None) -> int | None:
+    raw = row.get(key)
+    if raw in (None, "") and legacy_key:
+        raw = row.get(legacy_key)
+    try:
+        return int(raw) if raw not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _window_alignment(row: dict[str, Any]) -> str:
+    values = [row.get("change_1h_pct"), row.get("change_4h_pct"), row.get("change_24h_pct")]
+    if any(value is None for value in values):
+        return "PARTIAL_WINDOW_DATA"
+    if all(float(value) > 0 for value in values):
+        return "UP_1H_4H_24H"
+    if all(float(value) < 0 for value in values):
+        return "DOWN_1H_4H_24H"
+    return "MIXED_1H_4H_24H"
+
+
 def build_market_mover_rotation(
     tickers: list[dict[str, Any]],
     *,
@@ -414,14 +436,18 @@ def build_market_mover_rotation(
     captured_at_utc: str,
     min_quote_volume: float,
     is_excluded_spot_symbol: Any,
+    rolling_tickers: dict[str, dict[str, dict[str, Any]]] | None = None,
+    rolling_fetch_errors: dict[str, str] | None = None,
     top_n: int = MARKET_MOVER_DEFAULT_TOP_N,
 ) -> dict[str, Any]:
-    """Build observational 24h gainer/loser ranks from the canonical ticker snapshot.
+    """Build observational 1h/4h/24h mover ranks without changing admission.
 
-    This telemetry is intentionally computed from the full eligible USDT snapshot,
-    before Fresh Rotation anti-chase admission. It can therefore observe a symbol
-    that has already expanded strongly without turning that symbol into a candidate.
+    24h uses the canonical Spot ticker snapshot already consumed by Fresh
+    Rotation. 1h and 4h are optional public rolling-window snapshots. Missing
+    short-window telemetry fails open and never changes candidate admission.
     """
+    rolling_tickers = rolling_tickers or {}
+    rolling_fetch_errors = rolling_fetch_errors or {}
     eligible: list[dict[str, Any]] = []
     for ticker in tickers:
         symbol = ticker_symbol(ticker)
@@ -433,26 +459,46 @@ def build_market_mover_rotation(
         quote_volume = finite(ticker.get("quoteVolume"))
         if quote_volume < float(min_quote_volume):
             continue
+
+        h1 = (rolling_tickers.get("1h") or {}).get(symbol) or {}
+        h4 = (rolling_tickers.get("4h") or {}).get(symbol) or {}
         eligible.append(
             {
                 "symbol": symbol,
                 "price": finite(ticker.get("lastPrice") or ticker.get("price")),
+                "change_1h_pct": nullable_float(h1.get("priceChangePercent")),
+                "change_4h_pct": nullable_float(h4.get("priceChangePercent")),
                 "change_24h_pct": finite(ticker.get("priceChangePercent")),
+                "quote_volume_1h": nullable_float(h1.get("quoteVolume")),
+                "quote_volume_4h": nullable_float(h4.get("quoteVolume")),
                 "quote_volume_24h": quote_volume,
             }
         )
 
-    gainers_all = sorted(
-        eligible,
-        key=lambda row: (row["change_24h_pct"], row["quote_volume_24h"]),
-        reverse=True,
-    )
-    losers_all = sorted(
-        eligible,
-        key=lambda row: (row["change_24h_pct"], -row["quote_volume_24h"]),
-    )
-    gainer_rank = {row["symbol"]: idx for idx, row in enumerate(gainers_all, start=1)}
-    loser_rank = {row["symbol"]: idx for idx, row in enumerate(losers_all, start=1)}
+    ranked: dict[str, dict[str, Any]] = {}
+    for window in MARKET_MOVER_WINDOWS:
+        field = f"change_{window}_pct"
+        rows = [row for row in eligible if row.get(field) is not None]
+        gainers_all = sorted(
+            rows,
+            key=lambda row: (float(row[field]), row["quote_volume_24h"]),
+            reverse=True,
+        )
+        losers_all = sorted(
+            rows,
+            key=lambda row: (float(row[field]), -row["quote_volume_24h"]),
+        )
+        ranked[window] = {
+            "gainers_all": gainers_all,
+            "losers_all": losers_all,
+            "gainer_rank": {
+                row["symbol"]: idx for idx, row in enumerate(gainers_all, start=1)
+            },
+            "loser_rank": {
+                row["symbol"]: idx for idx, row in enumerate(losers_all, start=1)
+            },
+            "available_count": len(rows),
+        }
 
     prior_index = _prior_mover_index(prior_payload)
     bootstrap = not bool(prior_index)
@@ -460,54 +506,97 @@ def build_market_mover_rotation(
     for row in eligible:
         symbol = row["symbol"]
         prior = prior_index.get(symbol) or {}
-        prior_gainer = prior.get("gainer_rank")
-        prior_loser = prior.get("loser_rank")
-        prior_gainer = int(prior_gainer) if prior_gainer not in (None, "") else None
-        prior_loser = int(prior_loser) if prior_loser not in (None, "") else None
-        current_gainer = gainer_rank[symbol]
-        current_loser = loser_rank[symbol]
-        rank_index[symbol] = {
-            **row,
-            "gainer_rank": current_gainer,
-            "loser_rank": current_loser,
-            "prior_gainer_rank": prior_gainer,
-            "prior_loser_rank": prior_loser,
-            "gainer_rank_delta": (
-                prior_gainer - current_gainer if prior_gainer is not None else None
-            ),
-            "loser_rank_delta": (
-                prior_loser - current_loser if prior_loser is not None else None
-            ),
-            "gainer_state": _mover_state(
-                side="GAINER",
-                rank=current_gainer,
-                prior_rank=prior_gainer,
-                top_n=top_n,
-                bootstrap=bootstrap,
-            ),
-            "loser_state": _mover_state(
-                side="LOSER",
-                rank=current_loser,
-                prior_rank=prior_loser,
-                top_n=top_n,
-                bootstrap=bootstrap,
-            ),
-        }
+        enriched = dict(row)
+        for window in MARKET_MOVER_WINDOWS:
+            current_gainer = ranked[window]["gainer_rank"].get(symbol)
+            current_loser = ranked[window]["loser_rank"].get(symbol)
+            prior_gainer = _prior_rank(
+                prior,
+                f"gainer_rank_{window}",
+                "gainer_rank" if window == "24h" else None,
+            )
+            prior_loser = _prior_rank(
+                prior,
+                f"loser_rank_{window}",
+                "loser_rank" if window == "24h" else None,
+            )
+            enriched[f"gainer_rank_{window}"] = current_gainer
+            enriched[f"loser_rank_{window}"] = current_loser
+            enriched[f"prior_gainer_rank_{window}"] = prior_gainer
+            enriched[f"prior_loser_rank_{window}"] = prior_loser
+            enriched[f"gainer_rank_delta_{window}"] = (
+                prior_gainer - current_gainer
+                if prior_gainer is not None and current_gainer is not None
+                else None
+            )
+            enriched[f"loser_rank_delta_{window}"] = (
+                prior_loser - current_loser
+                if prior_loser is not None and current_loser is not None
+                else None
+            )
+            enriched[f"gainer_state_{window}"] = (
+                _mover_state(
+                    side="GAINER",
+                    rank=current_gainer,
+                    prior_rank=prior_gainer,
+                    top_n=top_n,
+                    bootstrap=bootstrap,
+                )
+                if current_gainer is not None
+                else "WINDOW_UNAVAILABLE"
+            )
+            enriched[f"loser_state_{window}"] = (
+                _mover_state(
+                    side="LOSER",
+                    rank=current_loser,
+                    prior_rank=prior_loser,
+                    top_n=top_n,
+                    bootstrap=bootstrap,
+                )
+                if current_loser is not None
+                else "WINDOW_UNAVAILABLE"
+            )
 
-    def _ranked(rows: list[dict[str, Any]], side: str) -> list[dict[str, Any]]:
-        key = "gainer_rank" if side == "GAINER" else "loser_rank"
-        return [
+        # Backward-compatible V1 aliases remain 24h-based.
+        enriched["gainer_rank"] = enriched["gainer_rank_24h"]
+        enriched["loser_rank"] = enriched["loser_rank_24h"]
+        enriched["prior_gainer_rank"] = enriched["prior_gainer_rank_24h"]
+        enriched["prior_loser_rank"] = enriched["prior_loser_rank_24h"]
+        enriched["gainer_rank_delta"] = enriched["gainer_rank_delta_24h"]
+        enriched["loser_rank_delta"] = enriched["loser_rank_delta_24h"]
+        enriched["gainer_state"] = enriched["gainer_state_24h"]
+        enriched["loser_state"] = enriched["loser_state_24h"]
+        enriched["window_alignment"] = _window_alignment(enriched)
+        rank_index[symbol] = enriched
+
+    windows: dict[str, dict[str, Any]] = {}
+    for window in MARKET_MOVER_WINDOWS:
+        gainers = [
             rank_index[row["symbol"]]
-            for row in rows[:top_n]
+            for row in ranked[window]["gainers_all"][:top_n]
             if row["symbol"] in rank_index
         ]
+        losers = [
+            rank_index[row["symbol"]]
+            for row in ranked[window]["losers_all"][:top_n]
+            if row["symbol"] in rank_index
+        ]
+        windows[window] = {
+            "window": window,
+            "available_count": ranked[window]["available_count"],
+            "complete": ranked[window]["available_count"] == len(eligible),
+            "fetch_error": rolling_fetch_errors.get(window),
+            "gainers": gainers,
+            "losers": losers,
+        }
 
     return {
         "model": MARKET_MOVER_MODEL,
         "schema_version": MARKET_MOVER_SCHEMA_VERSION,
         "captured_at_utc": captured_at_utc,
-        "source": "BINANCE_SPOT_PUBLIC_24H_TICKER",
-        "window": "24H_ROLLING",
+        "source": "BINANCE_SPOT_PUBLIC_MULTI_WINDOW_TICKER",
+        "window": "1H_4H_24H_ROLLING",
+        "windows_supported": list(MARKET_MOVER_WINDOWS),
         "decision_authority": "NONE",
         "execution_effect": "NONE",
         "changes_admission": False,
@@ -519,11 +608,16 @@ def build_market_mover_rotation(
         "bootstrap": bootstrap,
         "top_n": int(top_n),
         "eligible_count": len(eligible),
-        "gainers": _ranked(gainers_all, "GAINER"),
-        "losers": _ranked(losers_all, "LOSER"),
+        "multi_window_complete": all(
+            windows[window]["complete"] for window in ("1h", "4h")
+        ),
+        "rolling_fetch_errors": dict(rolling_fetch_errors),
+        # Backward-compatible 24h board aliases.
+        "gainers": windows["24h"]["gainers"],
+        "losers": windows["24h"]["losers"],
+        "windows": windows,
         "rank_index": rank_index,
     }
-
 
 def choose_stage1_tickers_with_evidence(
     tickers: list[dict[str, Any]],
@@ -1107,6 +1201,23 @@ def main() -> int:
         reverse=True,
     )
     top = candidates[: args.limit]
+
+    # Market-mover telemetry is observational only. Fetch 1h/4h rolling
+    # statistics in bounded batches; any failure remains fail-open and 24h
+    # telemetry continues from the canonical ticker snapshot.
+    rolling_tickers: dict[str, dict[str, dict[str, Any]]] = {}
+    rolling_fetch_errors: dict[str, str] = {}
+    mover_symbols = [ticker_symbol(ticker) for ticker in tickers if ticker_symbol(ticker)]
+    for window in ("1h", "4h"):
+        try:
+            rolling_tickers[window] = client.get_rolling_tickers(
+                mover_symbols,
+                window,
+                batch_size=100,
+            )
+        except Exception as exc:
+            rolling_tickers[window] = {}
+            rolling_fetch_errors[window] = type(exc).__name__
     captured_at_utc = datetime.now(timezone.utc).isoformat()
     prior_payload: dict[str, Any] = {}
     prior_output_path = Path(args.json_out)
@@ -1124,6 +1235,8 @@ def main() -> int:
         captured_at_utc=captured_at_utc,
         min_quote_volume=args.min_quote_volume,
         is_excluded_spot_symbol=is_excluded_spot_symbol,
+        rolling_tickers=rolling_tickers,
+        rolling_fetch_errors=rolling_fetch_errors,
     )
     rejection_rows = [
         *prefilter_rejections,
@@ -1148,7 +1261,7 @@ def main() -> int:
             evidence_write_error = type(exc).__name__
 
     metadata = {
-        "schema_version": "1.4.0",
+        "schema_version": "1.5.0",
         "model": "FRESH_ROTATION_TOP10_V1_2",
         "captured_at_utc": captured_at_utc,
         "execution_effect": "NONE",
@@ -1160,6 +1273,9 @@ def main() -> int:
         "market_mover_schema_version": MARKET_MOVER_SCHEMA_VERSION,
         "market_mover_eligible_count": market_movers["eligible_count"],
         "market_mover_top_n": market_movers["top_n"],
+        "market_mover_windows": market_movers["windows_supported"],
+        "market_mover_multi_window_complete": market_movers["multi_window_complete"],
+        "market_mover_rolling_fetch_errors": market_movers["rolling_fetch_errors"],
         "market_mover_changes_admission": False,
         "market_mover_changes_score": False,
         "universe_owner": "BOTTRADE_SPOT_BINANCE_PUBLIC_CLIENT",
