@@ -1,10 +1,13 @@
 
-## 2026-09-24 — Trigger Sonar natural-cohort V1.1 candidate
+## 2026-09-24 — Trigger Sonar natural-cohort V1.1 deployed
 
 - x2/x3/x4 are always explicit evaluation buckets with EMPTY / WAIT_OUTCOME / OBSERVATIONAL status.
 - Future trigger events freeze richer trigger-time context for causal review.
 - Trigger outcome changes are append-only in the evaluation event ledger; unchanged cycles do not duplicate events.
 - Evaluation remains observational only: no automatic promotion, sizing, BE, or LIVE-order authority.
+- Exact deployed SHA: 332400b249427f2d06b2cb5d198c51c8ea388244; runtime parity and natural-cycle acceptance PASS.
+- Current forward cohort: x2=1 WAIT_OUTCOME, x3=0 EMPTY, x4=0 EMPTY; no quality conclusion yet.
+- Outcome transition ledger dedupe verified on the next natural cycle.
 - See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
 
 ## 2026-09-24 — Signal Dev Trigger Sonar + Evaluation V1 deployed

@@ -130,3 +130,33 @@ does.
 
 No minimum sample threshold, ranking, promotion, sizing, entry, exit or execution
 rule is introduced by this change.
+
+
+## Natural cohort V1.1 runtime closeout — 2026-09-24
+
+Deployed exact Git SHA:
+
+332400b249427f2d06b2cb5d198c51c8ea388244
+
+Runtime acceptance:
+
+- exact-SHA targeted tests: 10/10 PASS;
+- runtime source parity: PASS;
+- natural cycle: PASS;
+- lifecycle_error_count: 0;
+- x2 natural post-activation sample: 1, status WAIT_OUTCOME;
+- x3 natural post-activation sample: 0, status EMPTY;
+- x4 natural post-activation sample: 0, status EMPTY;
+- x2 mean trigger-vs-owner-entry distance: +1.980198%;
+- outcome transition ledger initialized with one WAIT event for the natural x2;
+- next unchanged natural cycle appended no duplicate event;
+- Canonical READY mutation: NO;
+- BE mutation: NO;
+- LIVE order change: NO.
+
+Current x2 owner remains OPEN, so there is no decisive TP1/INVALID result yet.
+No conclusion about x2/x3/x4 quality is authorized from this sample.
+
+Deployment receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deploy_trigger_sonar_natural_cohort_v11_20260924T080842Z/deploy.receipt.txt
