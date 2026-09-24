@@ -396,3 +396,51 @@ LIVE_ORDER_CHANGE  = NO
 NEW_TIMER          = NO
 NEW_SERVICE        = NO
 ```
+
+
+## Web layout correction — Market Mover table fit V1
+
+Screenshot review after production activation showed the Gainer/Loser half-width
+tables inheriting the global presentation rule:
+
+```text
+table { min-width: 1280px; }
+```
+
+That rule is appropriate for the wide Rotation and Signal tables but forced
+horizontal scrolling inside each half-width Market Mover card.
+
+The mover-specific presentation now overrides only its own table:
+
+```text
+.mover-table
+  min-width: 0 !important
+  table-layout: fixed
+
+desktop:
+  7 columns fit inside each Gainer/Loser card
+  horizontal scroll = no
+
+very narrow screens <620px:
+  min-width = 620px
+  horizontal scroll = allowed
+```
+
+Desktop column allocation:
+
+```text
+#       5%
+Coin   22%
+1H     11%
+4H     11%
+24H    11%
+Δ Rank 12%
+State  28%
+TOTAL 100%
+```
+
+This is presentation-only. Market Mover data, ranking, admission, score,
+Unified Opportunity, READY, Paper, Telegram, BE, and live-order behavior are
+unchanged.
+
+Live Monitor cache advances from `10a7` to `10a8`.
