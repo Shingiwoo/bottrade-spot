@@ -252,6 +252,8 @@ def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
     assert trigger["additional_capital"] == 0
     assert trigger["trigger_multiplier"] == 2
     assert trigger["trigger_label"] == "x2"
+    assert trigger["trigger_event_version"] == "1.1.0"
+    assert trigger["minutes_since_owner_admission"] == 3.0
 
     owner_with_trigger = dict(owner)
     owner_with_trigger["trigger_count"] = 1
@@ -261,15 +263,22 @@ def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
     assert trigger2["trigger_multiplier"] == 3
     assert trigger2["trigger_label"] == "x3"
 
+    owner_with_two = dict(owner)
+    owner_with_two["trigger_count"] = 2
+    trigger3 = runner_mod._build_trigger_only(
+        trigger_row, owner_with_two, triggered_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC)
+    )
+    assert trigger3["trigger_multiplier"] == 4
+    assert trigger3["trigger_label"] == "x4"
+
     owner = mod.apply_bar(owner, {
         "open_time": "2026-09-23T00:06:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
     })
     assert not mod.position_is_active(owner)
     assert runner_mod._active_position_owner([owner], "AAAUSDT") is None
 
+
 def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
-    # Activate the evaluator before adding the forward trigger so any existing
-    # trigger artifacts form a non-retroactive baseline.
     baseline = runner_mod._trigger_evaluation(
         tmp_path,
         [],
@@ -277,17 +286,20 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
     )
     assert baseline["sample_count"] == 0
     assert baseline["baseline_trigger_count"] == 0
+    assert baseline["by_multiplier"]["x2"]["evidence_status"] == "EMPTY"
+    assert baseline["by_multiplier"]["x3"]["sample_count"] == 0
+    assert baseline["by_multiplier"]["x4"]["sample_count"] == 0
 
     owner = mod.make_paper_signal(
         _row("BSP-owner-eval", "2026-09-23T00:01:00Z"),
         admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
     )
-    owner["first_hit_at"]["TP1"] = "2026-09-23T00:20:00Z"
-    owner["position_state"] = "CLOSED_TP1"
-    owner["position_closed_at"] = "2026-09-23T00:20:00Z"
+    owner["fill_at"] = "2026-09-23T00:02:00Z"
+    owner["position_state"] = "OPEN"
     trigger = {
         "event": "SIGNAL_DEV_TRIGGER_ONLY",
         "schema_version": mod.SCHEMA_VERSION,
+        "trigger_event_version": "1.1.0",
         "triggered_at": "2026-09-23T00:10:00Z",
         "trigger_multiplier": 2,
         "trigger_label": "x2",
@@ -295,23 +307,61 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
         "owner_signal_id": "BSP-owner-eval",
         "symbol": "AAAUSDT",
         "plan_hash": "test",
+        "trigger_entry_reference": 1.02,
+        "owner_entry_reference": 1.0,
+        "trigger_vs_owner_entry_pct": 2.0,
+        "minutes_since_owner_admission": 8.0,
+        "minutes_since_owner_fill": 8.0,
+        "telegram": {"action": "EDIT_SIGNAL_DEV"},
     }
     runner_mod._save_trigger(tmp_path, trigger)
-    result = runner_mod._trigger_evaluation(
+
+    waiting = runner_mod._trigger_evaluation(
+        tmp_path,
+        [owner],
+        evaluated_at=datetime(2026, 9, 23, 0, 11, tzinfo=UTC),
+    )
+    assert waiting["sample_count"] == 1
+    assert waiting["decisive_count"] == 0
+    assert waiting["wait_count"] == 1
+    assert waiting["by_multiplier"]["x2"]["evidence_status"] == "WAIT_OUTCOME"
+    assert waiting["by_multiplier"]["x2"]["mean_trigger_vs_owner_entry_pct"] == 2.0
+    assert waiting["rows"][0]["telegram_action"] == "EDIT_SIGNAL_DEV"
+    assert waiting["rows"][0]["post_activation_natural"] is True
+    events = (tmp_path / "trigger_evaluation" / "events.jsonl").read_text().splitlines()
+    assert len(events) == 1
+    assert json.loads(events[0])["new_outcome"] == "WAIT"
+
+    # Re-evaluating the same state must not append duplicate outcome events.
+    same = runner_mod._trigger_evaluation(
+        tmp_path,
+        [owner],
+        evaluated_at=datetime(2026, 9, 23, 0, 12, tzinfo=UTC),
+    )
+    assert same["outcome_transition_count"] == 0
+    events = (tmp_path / "trigger_evaluation" / "events.jsonl").read_text().splitlines()
+    assert len(events) == 1
+
+    owner["first_hit_at"]["TP1"] = "2026-09-23T00:20:00Z"
+    owner["position_state"] = "CLOSED_TP1"
+    owner["position_closed_at"] = "2026-09-23T00:20:00Z"
+    settled = runner_mod._trigger_evaluation(
         tmp_path,
         [owner],
         evaluated_at=datetime(2026, 9, 23, 0, 21, tzinfo=UTC),
     )
-    assert result["sample_count"] == 1
-    assert result["baseline_trigger_count"] == 0
-    assert result["activation_watermark"] == "2026-09-23T00:05:00Z"
-    assert result["decisive_count"] == 1
-    assert result["tp1_count"] == 1
-    assert result["invalid_count"] == 0
-    assert result["by_multiplier"]["x2"]["tp1_rate_decisive_pct"] == 100.0
-    assert result["rows"][0]["trigger_to_close_minutes"] == 10.0
-    assert result["automatic_promotion"] is False
-    assert (tmp_path / "trigger_evaluation" / "latest.json").is_file()
+    assert settled["decisive_count"] == 1
+    assert settled["tp1_count"] == 1
+    assert settled["invalid_count"] == 0
+    assert settled["by_multiplier"]["x2"]["tp1_rate_decisive_pct"] == 100.0
+    assert settled["by_multiplier"]["x2"]["mean_trigger_to_close_minutes_decisive"] == 10.0
+    assert settled["by_multiplier"]["x2"]["evidence_status"] == "OBSERVATIONAL"
+    assert settled["rows"][0]["trigger_to_close_minutes"] == 10.0
+    assert settled["automatic_promotion"] is False
+    events = (tmp_path / "trigger_evaluation" / "events.jsonl").read_text().splitlines()
+    assert len(events) == 2
+    assert json.loads(events[-1])["old_outcome"] == "WAIT"
+    assert json.loads(events[-1])["new_outcome"] == "TP1"
 
 
 def test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, tmp_path):

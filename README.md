@@ -1,3 +1,12 @@
+
+## 2026-09-24 — Trigger Sonar natural-cohort V1.1 candidate
+
+- x2/x3/x4 are always explicit evaluation buckets with EMPTY / WAIT_OUTCOME / OBSERVATIONAL status.
+- Future trigger events freeze richer trigger-time context for causal review.
+- Trigger outcome changes are append-only in the evaluation event ledger; unchanged cycles do not duplicate events.
+- Evaluation remains observational only: no automatic promotion, sizing, BE, or LIVE-order authority.
+- See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
+
 ## 2026-09-24 — Signal Dev Trigger Sonar + Evaluation V1 deployed
 
 - Repeat same-symbol READY while the PAPER owner is active remains trigger-only with zero additional capital.

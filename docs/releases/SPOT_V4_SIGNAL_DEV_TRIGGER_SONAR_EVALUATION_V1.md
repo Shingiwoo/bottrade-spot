@@ -100,3 +100,33 @@ x3, x4, and later buckets automatically.
 Deployment receipt:
 
 /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deploy_trigger_sonar_eval_v1_20260924T070353Z/deploy.receipt.txt
+
+## Natural cohort V1.1 hardening — 2026-09-24
+
+The post-activation xN evaluator now exposes explicit x2, x3 and x4 buckets even
+when a bucket has zero samples. This prevents an absent bucket from being
+mistaken for missing telemetry.
+
+Future trigger-only events freeze additional trigger-time context without
+changing any trading decision:
+
+- owner/trigger lane, strategy and profile when present;
+- owner admitted/fill timestamps;
+- minutes from owner admission/fill to the trigger;
+- trigger vs owner entry distance;
+- owner current move, MFE, MAE and highest TP at trigger time;
+- Telegram delivery action.
+
+Bucket status is descriptive only:
+
+- EMPTY: no natural sample;
+- WAIT_OUTCOME: natural samples exist but no decisive TP1/INVALID outcome yet;
+- OBSERVATIONAL: at least one decisive outcome exists.
+
+The evaluator also maintains an append-only outcome transition ledger at
+trigger_evaluation/events.jsonl and an outcome registry. Repeated cycles with
+the same outcome do not create duplicate events; a WAIT -> TP1/INVALID change
+does.
+
+No minimum sample threshold, ranking, promotion, sizing, entry, exit or execution
+rule is introduced by this change.

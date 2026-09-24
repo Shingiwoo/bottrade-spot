@@ -54,7 +54,7 @@ PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
 TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
-TRIGGER_EVALUATION_SCHEMA_VERSION = "1.0.0"
+TRIGGER_EVALUATION_SCHEMA_VERSION = "1.1.0"
 
 
 def _utc_iso(value: datetime | None = None) -> str:
@@ -481,9 +481,23 @@ def _build_trigger_only(
     except (TypeError, ValueError, ZeroDivisionError):
         delta_pct = None
     trigger_multiplier = 2 + int(owner.get("trigger_count") or 0)
+    owner_admitted_at = parse_timestamp(owner.get("admitted_at") or owner.get("decision_at"))
+    owner_fill_at = parse_timestamp(owner.get("fill_at"))
+    trigger_at = triggered_at.astimezone(UTC)
+    minutes_since_owner_admission = None
+    minutes_since_owner_fill = None
+    if owner_admitted_at is not None and trigger_at >= owner_admitted_at:
+        minutes_since_owner_admission = round(
+            (trigger_at - owner_admitted_at).total_seconds() / 60.0, 6
+        )
+    if owner_fill_at is not None and trigger_at >= owner_fill_at:
+        minutes_since_owner_fill = round(
+            (trigger_at - owner_fill_at).total_seconds() / 60.0, 6
+        )
     return {
         "event": "SIGNAL_DEV_TRIGGER_ONLY",
         "schema_version": SCHEMA_VERSION,
+        "trigger_event_version": "1.1.0",
         "triggered_at": _utc_iso(triggered_at),
         "trigger_multiplier": trigger_multiplier,
         "trigger_label": f"x{trigger_multiplier}",
@@ -500,6 +514,21 @@ def _build_trigger_only(
         "owner_generation_id": owner.get("generation_id"),
         "owner_position_state": position_state(owner),
         "owner_entry_reference": owner_entry,
+        "owner_admitted_at": owner.get("admitted_at"),
+        "owner_fill_at": owner.get("fill_at"),
+        "owner_lane": owner.get("lane"),
+        "owner_strategy_id": owner.get("strategy_id"),
+        "owner_profile_id": owner.get("profile_id"),
+        "owner_current_price_at_trigger": owner.get("current_price"),
+        "owner_current_move_pct_at_trigger": owner.get("current_move_pct"),
+        "owner_mfe_pct_at_trigger": owner.get("mfe_pct"),
+        "owner_mae_pct_at_trigger": owner.get("mae_pct"),
+        "owner_highest_tp_hit_at_trigger": int(owner.get("highest_tp_hit") or 0),
+        "minutes_since_owner_admission": minutes_since_owner_admission,
+        "minutes_since_owner_fill": minutes_since_owner_fill,
+        "trigger_lane": plan.get("lane"),
+        "trigger_strategy_id": plan.get("strategy"),
+        "trigger_profile_id": plan.get("profile"),
         "trigger_vs_owner_entry_pct": delta_pct,
         "action": "TRIGGER_ONLY_NO_NEW_POSITION",
         "additional_capital": 0,
@@ -546,7 +575,24 @@ def _trigger_evaluation(
         if str(row.get("signal_id") or "")
     }
     rows = []
-    by_multiplier: dict[str, dict[str, Any]] = {}
+    by_multiplier: dict[str, dict[str, Any]] = {
+        label: {
+            "trigger_multiplier": multiplier,
+            "sample_count": 0,
+            "decisive_count": 0,
+            "tp1_count": 0,
+            "invalid_count": 0,
+            "wait_count": 0,
+            "owner_missing_count": 0,
+            "tp1_rate_decisive_pct": None,
+            "mean_trigger_vs_owner_entry_pct": None,
+            "mean_trigger_to_close_minutes_decisive": None,
+            "evidence_status": "EMPTY",
+        }
+        for label, multiplier in (("x2", 2), ("x3", 3), ("x4", 4))
+    }
+    trigger_delta_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
+    decisive_lag_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
     for trigger in all_triggers:
         trigger_id = str(trigger.get("trigger_signal_id") or "")
         triggered_at = parse_timestamp(trigger.get("triggered_at"))
@@ -584,6 +630,27 @@ def _trigger_evaluation(
             "owner_position_state": owner_state,
             "outcome": outcome,
             "trigger_to_close_minutes": lag_min,
+            "trigger_entry_reference": trigger.get("trigger_entry_reference"),
+            "owner_entry_reference": trigger.get("owner_entry_reference"),
+            "trigger_vs_owner_entry_pct": trigger.get("trigger_vs_owner_entry_pct"),
+            "minutes_since_owner_admission": trigger.get("minutes_since_owner_admission"),
+            "minutes_since_owner_fill": trigger.get("minutes_since_owner_fill"),
+            "owner_lane": trigger.get("owner_lane"),
+            "owner_strategy_id": trigger.get("owner_strategy_id"),
+            "owner_profile_id": trigger.get("owner_profile_id"),
+            "trigger_lane": trigger.get("trigger_lane"),
+            "trigger_strategy_id": trigger.get("trigger_strategy_id"),
+            "trigger_profile_id": trigger.get("trigger_profile_id"),
+            "owner_current_move_pct_at_trigger": trigger.get("owner_current_move_pct_at_trigger"),
+            "owner_mfe_pct_at_trigger": trigger.get("owner_mfe_pct_at_trigger"),
+            "owner_mae_pct_at_trigger": trigger.get("owner_mae_pct_at_trigger"),
+            "owner_highest_tp_hit_at_trigger": trigger.get("owner_highest_tp_hit_at_trigger"),
+            "telegram_action": (
+                trigger.get("telegram", {}).get("action")
+                if isinstance(trigger.get("telegram"), Mapping)
+                else None
+            ),
+            "post_activation_natural": True,
         }
         rows.append(row)
 
@@ -596,8 +663,17 @@ def _trigger_evaluation(
             "wait_count": 0,
             "owner_missing_count": 0,
             "tp1_rate_decisive_pct": None,
+            "mean_trigger_vs_owner_entry_pct": None,
+            "mean_trigger_to_close_minutes_decisive": None,
+            "evidence_status": "EMPTY",
         })
+        trigger_delta_values.setdefault(label, [])
+        decisive_lag_values.setdefault(label, [])
         bucket["sample_count"] += 1
+        try:
+            trigger_delta_values[label].append(float(trigger.get("trigger_vs_owner_entry_pct")))
+        except (TypeError, ValueError):
+            pass
         if outcome == "TP1":
             bucket["tp1_count"] += 1
             bucket["decisive_count"] += 1
@@ -608,13 +684,63 @@ def _trigger_evaluation(
             bucket["owner_missing_count"] += 1
         else:
             bucket["wait_count"] += 1
+        if outcome in {"TP1", "INVALID"} and lag_min is not None:
+            decisive_lag_values[label].append(float(lag_min))
 
-    for bucket in by_multiplier.values():
+    for label, bucket in by_multiplier.items():
         decisive = int(bucket["decisive_count"])
+        sample = int(bucket["sample_count"])
         if decisive > 0:
             bucket["tp1_rate_decisive_pct"] = round(
                 int(bucket["tp1_count"]) / decisive * 100.0, 6
             )
+            bucket["evidence_status"] = "OBSERVATIONAL"
+        elif sample > 0:
+            bucket["evidence_status"] = "WAIT_OUTCOME"
+        deltas = trigger_delta_values.get(label) or []
+        if deltas:
+            bucket["mean_trigger_vs_owner_entry_pct"] = round(sum(deltas) / len(deltas), 6)
+        lags = decisive_lag_values.get(label) or []
+        if lags:
+            bucket["mean_trigger_to_close_minutes_decisive"] = round(sum(lags) / len(lags), 6)
+
+    outcome_registry_path = evaluation_root / "outcome_registry.json"
+    prior_registry = _json(outcome_registry_path, {})
+    prior_registry = dict(prior_registry) if isinstance(prior_registry, Mapping) else {}
+    next_registry = dict(prior_registry)
+    outcome_events = []
+    for row in rows:
+        trigger_id = str(row.get("trigger_signal_id") or "")
+        if not trigger_id:
+            continue
+        old_outcome = (
+            prior_registry.get(trigger_id, {}).get("outcome")
+            if isinstance(prior_registry.get(trigger_id), Mapping)
+            else None
+        )
+        new_outcome = row.get("outcome")
+        if old_outcome != new_outcome:
+            event = {
+                "event": "TRIGGER_EVALUATION_OUTCOME_CHANGED",
+                "at": _utc_iso(evaluated_at),
+                "trigger_signal_id": trigger_id,
+                "owner_signal_id": row.get("owner_signal_id"),
+                "symbol": row.get("symbol"),
+                "trigger_label": row.get("trigger_label"),
+                "trigger_multiplier": row.get("trigger_multiplier"),
+                "old_outcome": old_outcome,
+                "new_outcome": new_outcome,
+                "trigger_to_close_minutes": row.get("trigger_to_close_minutes"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
+            outcome_events.append(event)
+            _append_jsonl(evaluation_root / "events.jsonl", event)
+        next_registry[trigger_id] = {
+            "outcome": new_outcome,
+            "updated_at": _utc_iso(evaluated_at),
+        }
+    _atomic_json(outcome_registry_path, next_registry)
 
     result = {
         "model": TRIGGER_EVALUATION_MODEL,
@@ -630,6 +756,7 @@ def _trigger_evaluation(
         "invalid_count": sum(1 for row in rows if row["outcome"] == "INVALID"),
         "wait_count": sum(1 for row in rows if row["outcome"] == "WAIT"),
         "by_multiplier": dict(sorted(by_multiplier.items())),
+        "outcome_transition_count": len(outcome_events),
         "rows": rows,
         "decision_authority": "NONE",
         "execution_effect": "NONE",
@@ -905,6 +1032,9 @@ def run_cycle(
             "invalid_count": trigger_evaluation["invalid_count"],
             "wait_count": trigger_evaluation["wait_count"],
             "by_multiplier": trigger_evaluation["by_multiplier"],
+            "outcome_transition_count": trigger_evaluation["outcome_transition_count"],
+            "activation_watermark": trigger_evaluation["activation_watermark"],
+            "baseline_trigger_count": trigger_evaluation["baseline_trigger_count"],
         },
         "telegram_mode": telegram_mode,
         "telegram_route_policy": "EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK",
