@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 
 
@@ -639,6 +640,9 @@ def run_all(repo_root: Path):
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    # Ensure the runner imports the exact module under test rather than the
+    # production APP_ROOT copy that it deliberately prefers at runtime.
+    sys.modules["screener_v33.spot_v4.canonical_signal_dev_paper_v1"] = mod
 
     spec2 = importlib.util.spec_from_file_location("canonical_signal_dev_runner_tested", runner_path)
     assert spec2 and spec2.loader
