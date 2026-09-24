@@ -257,20 +257,13 @@ def _reviewable_owner(matched_cells: list[str]) -> dict[str, Any]:
         "lane": None,
         "strategy_id": None,
         "owner_conflict": None,
-        "lane_candidates": [],
         "owner_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_2026_09_10",
     }
     if not reviewable:
         base["owner_conflict"] = "NO_REVIEWABLE_MATCH"
         return base
 
-    lanes = {_split_cell(cell)[0] for cell in reviewable}
-    base["lane_candidates"] = sorted(lanes)
-    if len(lanes) != 1:
-        base["owner_conflict"] = "LANE_CONFLICT_REVIEWABLE_CELLS"
-        return base
-
-    families = {_split_cell(cell)[1] for cell in reviewable}
+     families = {_split_cell(cell)[1] for cell in reviewable}
     if (
         len(families) > 1
         and not families.issubset(EXPANSION_CONTINUATION_FAMILIES)
@@ -751,7 +744,7 @@ def build_qualification_evidence_registry(
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
         "identity_freeze_contract": "FIRST_VERIFIED_LANE_STRATEGY_PROFILE_PER_GENERATION_IMMUTABLE",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
-        "lane_policy": "UNIQUE_REVIEWABLE_LANE_REQUIRED_FOR_CANONICAL_PROMOTION_V1",
+        "lane_policy": "STATIC_PRIORITY_COMPATIBLE_OWNER_V2_FOR_CANONICAL_LANE",
         "strategy_policy": "STRATEGY_MATRIX_REVIEWABLE_OWNER_RESEARCH_V1",
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
