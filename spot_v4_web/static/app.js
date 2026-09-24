@@ -53,6 +53,7 @@ const GLOSSARY = [
   ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
   ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
   ["DISCOVERY", "Baru ditemukan scanner. Belum menjadi instruksi entry."],
+  ["RESERVE DISCOVERY", "Kandidat cadangan dari candidate_pool Fresh Rotation pada snapshot yang sama. Belum memiliki Unified Opportunity identity dan bukan Canonical READY."],
   ["BS Dev", "Status kandidat di pipeline Bottrade Screener sampai Canonical READY."],
   ["Market", "Kondisi pasar/market context yang menyertai opportunity."],
   ["Flow", "Kekuatan aliran partisipasi/volume yang mendukung kandidat."],
@@ -345,7 +346,9 @@ function scheduleAutoRefresh() {
 function detailText(c, rank=null) {
   const lines = [
     "FRESH ROTATION",
-    rank ? `Rank: #${rank}` : null,
+    rank ? `Display Rank: #${rank}` : null,
+    `Source Rank: #${c.source_rotation_rank ?? c.rotation_rank ?? "-"}`,
+    `Scope: ${c.presentation_scope || "UNIFIED_OPPORTUNITY"}`,
     `Coin: ${c.symbol}`,
     `Score: ${fmtNum(c.total_score,1)}`,
     `Status: ${statusLabel(c.status)}`,
@@ -463,7 +466,7 @@ function renderRows(payload) {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === c.symbol) tr.classList.add("selected");
     tr.innerHTML = `
-      <td>${c.rotation_rank ?? (idx + 1)}</td>
+      <td>${c.presentation_rank ?? (idx + 1)}</td>
       <td class="coin">${c.symbol}</td>
       <td class="score">${fmtNum(c.total_score, 1)}</td>
       <td><span class="pill ${statusClass(c.status)}">${statusLabel(c.status)}</span></td>
@@ -490,7 +493,7 @@ function renderRows(payload) {
         <button class="btn mini detail-copy">Detail</button>
       </td>
     `;
-    const rank = c.rotation_rank ?? (idx + 1);
+    const rank = c.presentation_rank ?? (idx + 1);
     tr.addEventListener("click", () => selectCandidate(c, rank));
     tr.querySelector(".coin-copy").addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -589,7 +592,8 @@ function selectCandidate(c, rank) {
   $("detail").innerHTML = `
     <div class="detail-grid">
       <div><span>Coin</span><strong>${c.symbol}</strong></div>
-      <div><span>Rank / Score</span><strong>#${rank} · ${fmtNum(c.total_score,1)}</strong></div>
+      <div><span>Display / Source Rank</span><strong>#${rank} / #${c.source_rotation_rank ?? c.rotation_rank ?? "—"} · ${fmtNum(c.total_score,1)}</strong></div>
+      <div><span>Scope</span><strong>${statusLabel(c.presentation_scope || "UNIFIED_OPPORTUNITY")}</strong></div>
       <div><span>Status</span><strong>${statusLabel(c.status)}</strong></div>
       <div><span>BS Dev</span><strong>${bsDevLabel(c)}</strong></div>
       <div><span>BS Plan</span><strong>${c.bs_dev?.bs_plan_state || "—"}</strong></div>
@@ -673,7 +677,7 @@ async function loadData(show=false) {
       if (replacement) {
         state.selected = {
           ...replacement,
-          rank: replacement.rotation_rank ?? (visible.indexOf(replacement) + 1)
+          rank: replacement.presentation_rank ?? (visible.indexOf(replacement) + 1)
         };
       } else {
         state.selected = null;
