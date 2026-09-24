@@ -60,9 +60,9 @@
       ]
     },
     "lane_strategy": {
-      "version": "1.0.0",
-      "contract_owner": "v4_rc1_paper_strategy_routing",
-      "runtime_authority": "ACTIVE",
+      "version": "1.1.0",
+      "contract_owner": "spot_v4_unified_lane_authority_v1_strategy_unpromoted",
+      "runtime_authority": "ACTIVE_LANE_ONLY_STRATEGY_UNPROMOTED",
       "doc": "docs/canonical/sectors/LANE_STRATEGY.md",
       "dependencies": [
         "opportunity",

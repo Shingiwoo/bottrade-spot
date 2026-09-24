@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.0**
+Version: **2.6.0**
 
 ## Identity
 
@@ -99,7 +99,7 @@ Incomplete/stale provenance fails closed or waits according to the owning sector
   "generation_id": "...",
   "symbol": "...",
   "side": "BUY",
-  "lane": null,
+  "lane": "FAST|MEDIUM|SWING",
   "strategy": null,
   "profile": null,
   "sector_authority": {},
@@ -116,12 +116,16 @@ Incomplete/stale provenance fails closed or waits according to the owning sector
 }
 ```
 
-`lane`, `strategy`, and `profile` remain required keys, but they may be
-explicit `null` when the corresponding sector has no promoted canonical
-authority for the Unified BS contract. In that state:
+Lane is a required canonical value for newly-qualified Unified BS plans.
+Strategy and Profile remain required keys but stay explicit `null` until their
+own promotions.
 
 ```text
-sector_authority.<sector>.authority = UNPROMOTED
+sector_authority.lane.authority = CANONICAL_ACTIVE
+lane = FAST | MEDIUM | SWING
+
+sector_authority.strategy.authority = UNPROMOTED
+sector_authority.profile.authority = UNPROMOTED
 research_fill_forbidden = true
 ```
 

@@ -15,7 +15,7 @@ or peer-sector decision.
 | Discovery | Unified BS discovery owner: Pure BS native + Fresh Rotation Top-10 internal modules | deduplicated discovery candidates + source provenance | independent Fresh Rotation scheduler / Strategy/Profile/Telegram |
 | Opportunity | `SPOT_V4_UNIFIED_OPPORTUNITY_V1` | opportunity identity/lifecycle | Profile/Telegram |
 | Market Context | `SPOT_V4_UNIFIED_MARKET_CONTEXT_V1` | causal BTC/USDT.D/RS/regime context | Entry/Telegram |
-| Lane | **UNPROMOTED for Unified BS V1** | explicit `null` + sector-authority metadata | Strategy Matrix research / legacy route |
+| Lane | **Unified BS canonical Lane V1** | exact-generation `FAST|MEDIUM|SWING` + sector-authority metadata | symbol-only/reconstructed Lane / Telegram |
 | Strategy | **UNPROMOTED for Unified BS V1** | explicit `null` + sector-authority metadata | Strategy Matrix research / legacy strategy |
 | Profile | **UNPROMOTED** | explicit `null` + sector-authority metadata | profile/rise shadows |
 | Entry | Unified BS final compiler adopting exact Phase-5 generation evidence | canonical entry + structural invalidation | research overlay / BE |
@@ -63,6 +63,13 @@ The authority state is non-retroactive and forbids duplicate READY ownership.
 Historical legacy READY episodes remain historical. The legacy paper/lifecycle
 engine may continue monitoring historical episodes, but it may not emit a new
 canonical READY at/after the cutover timestamp.
+
+## Lane promotion boundary
+
+Lane is the first promoted sub-sector of the former Lane+Strategy pair. It is
+adopted only from exact-generation Phase-6 evidence using the frozen
+Arbitrator-V2 owner policy. Missing/stale/unverified Lane evidence waits
+fail-closed. Strategy and Profile remain unpromoted.
 
 ## Unpromoted sector rule
 

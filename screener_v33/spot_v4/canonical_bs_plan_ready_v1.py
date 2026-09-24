@@ -28,7 +28,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -209,7 +209,7 @@ def _contract_tuple(
         "discovery_contract": "V4_NATIVE_DISCOVERY_PLUS_REGISTERED_SOURCE_PROVENANCE",
         "opportunity_contract": f"{opportunity_state.get('model')}@{opportunity_state.get('schema_version')}",
         "market_context_contract": f"{market_context_state.get('model')}@{market_context_state.get('schema_version')}",
-        "lane_strategy_contract": "UNPROMOTED_EXPLICIT_NULL_V1",
+        "lane_strategy_contract": "UNIFIED_BS_CANONICAL_LANE_V1_STRATEGY_UNPROMOTED",
         "profile_contract": "UNPROMOTED_EXPLICIT_NULL_V1",
         "entry_contract": "UNIFIED_BS_ADOPTED_PHASE5_ENTRY_V1",
         "qualification_contract": "UNIFIED_BS_ADOPTED_PHASE6_CORE_QUALIFICATION_V1",
@@ -232,9 +232,9 @@ def _contract_tuple(
 def _sector_authority() -> dict[str, Any]:
     return {
         "lane": {
-            "authority": "UNPROMOTED",
-            "value": None,
-            "research_fill_forbidden": True,
+            "authority": "CANONICAL_ACTIVE",
+            "owner": NEW_READY_OWNER,
+            "adopted_from": "PHASE6_EXACT_GENERATION_LANE_EVIDENCE",
         },
         "strategy": {
             "authority": "UNPROMOTED",
@@ -395,9 +395,12 @@ def _promote_plan(
 
     plan = deepcopy(dict(pending_plan))
 
-    # Unpromoted sectors remain explicitly unavailable. Research annotations
-    # are retained separately and cannot be promoted by this cutover.
-    plan["lane"] = None
+    # Lane is canonical after its dedicated promotion. Strategy/Profile
+    # remain explicitly unavailable and cannot be filled from research.
+    lane = str(plan.get("lane") or "").upper()
+    if lane not in {"FAST", "MEDIUM", "SWING"}:
+        raise ValueError("PHASE8_CANONICAL_LANE_INVALID")
+    plan["lane"] = lane
     plan["strategy"] = None
     plan["profile"] = None
     plan["sector_authority"] = _sector_authority()
@@ -541,6 +544,9 @@ def _classify(
         if str(left or "") != str(right or ""):
             return _wait(base, "WAIT_PLAN_INTEGRITY", f"{field.upper()}_IDENTITY_MISMATCH")
 
+    if str(target_row.get("lane") or "").upper() not in {"FAST", "MEDIUM", "SWING"}:
+        return _wait(base, "WAIT_PLAN_INTEGRITY", "CANONICAL_LANE_MISSING_OR_INVALID")
+
     if not isinstance(opportunity_row, Mapping):
         return _wait(base, "WAIT_PLAN_INTEGRITY", "EXACT_OPPORTUNITY_PROVENANCE_MISSING")
     if str(opportunity_row.get("symbol") or "") != str(target_row.get("symbol") or ""):
@@ -583,7 +589,7 @@ def _classify(
         )
         canonical_hash = _hash(canonical_plan)
         base.update({
-            "lane": None,
+            "lane": canonical_plan.get("lane"),
             "strategy": None,
             "profile": None,
             "plan_status": "CANONICAL_READY",
@@ -609,7 +615,8 @@ def _classify(
                 "PHASE8D_READY_AUTHORITY_ACTIVE",
                 "POST_CUTOVER_FIRST_ASSEMBLY",
                 "CANONICAL_READY_IMMUTABLE",
-                "RESEARCH_SECTORS_EXPLICIT_NULL",
+                "CANONICAL_LANE_PROMOTED_EXACT_GENERATION",
+                "STRATEGY_PROFILE_RESEARCH_SECTORS_EXPLICIT_NULL",
                 "PAPER_TELEGRAM_BE_NOT_CONNECTED",
             ],
         })
