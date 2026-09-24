@@ -161,3 +161,67 @@ The packet contains an explicit completeness matrix and an
 
 This is intentional: completeness must be visible rather than replaced by
 implicit assumptions.
+
+
+## Production deployment closeout — 2026-09-25
+
+Exact merged/deployed implementation SHA:
+
+```text
+b16ef7cfb142730a03c8542deb595d7941f60a54
+```
+
+Runtime acceptance:
+
+```text
+FINAL_STATUS                 = PASS_SOP_ANALYSIS_DATA_PACKET_V2_DEPLOYED
+RUNTIME_BLOB_PARITY          = PASS
+PYTHON_COMPILE               = PASS
+RUNTIME_ASSERTIONS           = PASS
+JSONSCHEMA_VALIDATE          = PASS (pre-merge production-host candidate)
+LIVE DYMUSDT                 = PASS
+LIVE POLUSDT                 = PASS
+LIVE ALICEUSDT               = PASS
+TECHNICAL TF COVERAGE        = D1/12H/8H/6H/4H/1H/15M/5M
+RS                           = COMPLETE
+OI                           = COMPLETE
+FUNDING                      = COMPLETE
+POSITIONING                  = COMPLETE
+TAKER                        = COMPLETE
+SPOT VS FUTURES              = COMPLETE
+ORDER BOOK                   = COMPLETE
+BTC.D / USDT.D CONTEXT       = COMPLETE
+SOURCE ERRORS                = 0
+```
+
+The three intentionally non-complete sections are explicit by design:
+
+- `market_regime = PARTIAL` because macro / broad-market research may require external enrichment
+- `fundamental_catalyst = REQUIRES_EXTERNAL_VERIFICATION`
+- `astro_bazi = REQUIRES_EXTERNAL_VERIFICATION`
+
+They are not silently inferred.
+
+Runtime paths:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sop_analysis_data_packet_v2.py
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sop_analysis_data_packet_v2.py
+/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_data_packet_v2/
+/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_data_packet_v2/deployment_receipt.json
+```
+
+No scheduler was installed. The producer remains on-demand to avoid unnecessary
+system and exchange load.
+
+Safety boundary:
+
+```text
+READ_ONLY                  = YES
+DATA_ONLY                  = YES
+REASONING_AUTHORITY        = ASSISTANT
+DECISION_AUTHORITY         = NONE
+EXECUTION_EFFECT           = NONE
+LIVE_ORDER_CHANGE          = NO
+DECISION_FEEDBACK_ALLOWED  = NO
+```
