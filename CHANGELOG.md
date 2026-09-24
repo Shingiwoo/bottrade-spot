@@ -1,3 +1,15 @@
+## 2026-09-24 — Unified Lane Promotion V1
+
+- Promotes exact-generation `FAST|MEDIUM|SWING` Lane into the Unified BS canonical plan.
+- Final Qualification now requires current exact Lane evidence and uses `WAIT_LANE_EVIDENCE` when missing/stale/future/unverified.
+- Strategy and Profile remain unpromoted/null; no Strategy/Profile cutover is included.
+- Phase 7 receives canonical Lane directly, so qualified generations no longer depend on null→FAST fallback.
+- Existing Arbitrator V2 static-priority overlap policy is preserved unchanged.
+- TP1 remains `max(4%,2R)`; target-size tuning is explicitly deferred.
+- Predeploy core tests: 74/74 PASS; integration differential novel failures: 0.
+- Read-only runtime probe: 15 entryable, 5 exact Lane evidence verified, 4 qualified with canonical FAST Lane, 10 WAIT_LANE_EVIDENCE, 1 owner conflict.
+- BE/live-order behavior unchanged; existing READY immutable.
+
 ## 2026-09-23 — Unified USDT.D refresh ownership V1
 
 - Moved USDT.D refresh ownership into Unified Market Context; no independent legacy producer timer is required.
