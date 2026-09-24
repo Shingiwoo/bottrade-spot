@@ -1,3 +1,12 @@
+## 2026-09-24 — Market Mover table fit V1
+
+- Corrected the Web Gainer/Loser panel so all seven mover columns fit inside each half-width desktop card without horizontal scrolling.
+- Root cause: the mover table inherited the global `table { min-width: 1280px; }` rule used by wide canonical tables.
+- Added mover-specific `min-width:0 !important`, `table-layout:fixed`, proportional column widths totaling 100%, compact cell padding, and State ellipsis protection.
+- Screens narrower than 620px retain horizontal scroll intentionally for readability.
+- Live Monitor asset cache advances `10a7 -> 10a8`.
+- Presentation-only: no Market Mover data/rank change and no Discovery/READY/Paper/Telegram/BE/LIVE mutation.
+
 ## 2026-09-24 — Market Mover Rotation V2 + Multi-Window UI
 
 - Extended observational Market Mover telemetry from 24H-only to independent 1H / 4H / 24H Gainer and Loser rankings.

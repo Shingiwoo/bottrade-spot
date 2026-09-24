@@ -1,3 +1,23 @@
+## Market Mover table fit V1
+
+```text
+RELEASE                    = SPOT_V4_MARKET_MOVER_TABLE_FIT_V1
+STATUS                     = PRE_DEPLOY_VALIDATED
+CHANGE_TYPE                = PRESENTATION_ONLY
+BASE_SHA                   = f5e999c934716d291bbf37d466681d5ad6937a05
+WEB_CACHE_BEFORE           = 10a7
+WEB_CACHE_AFTER            = 10a8
+DESKTOP_HORIZONTAL_SCROLL  = REMOVED_FOR_MOVER_TABLES
+MOBILE_LT_620_SCROLL       = RETAINED
+MARKET_DATA_CHANGE         = NO
+DISCOVERY_CHANGE           = NO
+READY_CHANGE               = NO
+PAPER_CHANGE               = NO
+TELEGRAM_CHANGE            = NO
+BE_CHANGE                  = NO
+LIVE_ORDER_CHANGE          = NO
+```
+
 ## Market Mover Rotation V2 + Multi-Window UI
 
 ```text

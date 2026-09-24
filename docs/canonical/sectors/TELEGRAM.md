@@ -705,3 +705,18 @@ GENERAL_FALLBACK_CHANGE      = NO
 
 If Market Mover telemetry is ever sent to Telegram, that requires a separate
 reviewed presentation contract and cannot be inferred from the Web UI.
+
+
+## Market Mover table fit V1 Web-only correction — 2026-09-24
+
+The Market Mover column-width correction is limited to the canonical Web Live
+Monitor CSS/cache layer.
+
+```text
+TELEGRAM_LAYOUT_CHANGE = NO
+TELEGRAM_CONTENT_CHANGE = NO
+TELEGRAM_ROUTING_CHANGE = NO
+```
+
+The correction does not alter Telegram messages, signal lifecycle, public IDs,
+topics, delivery, or trading authority.
