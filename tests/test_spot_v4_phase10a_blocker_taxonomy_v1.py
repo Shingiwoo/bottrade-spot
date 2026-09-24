@@ -85,6 +85,42 @@ def test_thesis_invalidated_is_research_continuation_but_canonical_blocked():
     assert result["canonical_block"] is True
 
 
+def test_lane_no_reviewable_owner_is_research_continue_not_false_hard():
+    result = classify(
+        row("UO-test", entry_policy_status="ENTRYABLE_RESEARCH_CANDIDATE",
+            reason_codes=["POST_ACTIVATION_GENERATION"]),
+        row("UO-test", qualification_status="WAIT_LANE_EVIDENCE",
+            reason_codes=["CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE"]),
+        row("UO-test", target_exit_status="WAIT_FINAL_QUALIFICATION",
+            reason_codes=["PHASE6_NOT_QUALIFIED"]),
+        row("UO-test", plan_status="WAIT_TARGET_EXIT_PLAN",
+            reason_codes=["PHASE7_NOT_COMPLETE"]),
+    )
+    assert result["root_gate_phase"] == "P6"
+    assert result["root_origin_phase"] == "P6"
+    assert result["root_code"] == "CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE"
+    assert result["blocker_class"] == "RESEARCH"
+    assert result["canonical_block"] is True
+    assert result["research_continuation"] == "CONTINUE"
+    assert result["taxonomy_known"] is True
+
+
+def test_true_unverified_lane_integrity_stays_hard_and_known():
+    result = classify(
+        row("UO-test", entry_policy_status="ENTRYABLE_RESEARCH_CANDIDATE",
+            reason_codes=["POST_ACTIVATION_GENERATION"]),
+        row("UO-test", qualification_status="WAIT_LANE_EVIDENCE",
+            reason_codes=["CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED"]),
+        row("UO-test", target_exit_status="WAIT_FINAL_QUALIFICATION",
+            reason_codes=["PHASE6_NOT_QUALIFIED"]),
+        row("UO-test", plan_status="WAIT_TARGET_EXIT_PLAN",
+            reason_codes=["PHASE7_NOT_COMPLETE"]),
+    )
+    assert result["blocker_class"] == "HARD"
+    assert result["research_continuation"] == "FIX_REQUIRED"
+    assert result["taxonomy_known"] is True
+
+
 def test_binance_tick_metadata_missing_is_hard_executability_blocker():
     result = classify(
         row("UO-test", entry_policy_status="ENTRYABLE_RESEARCH_CANDIDATE",
