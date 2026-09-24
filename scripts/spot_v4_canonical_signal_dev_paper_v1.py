@@ -53,6 +53,8 @@ PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_BF_HTML_V1"
 PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
+TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
+TRIGGER_EVALUATION_SCHEMA_VERSION = "1.0.0"
 
 
 def _utc_iso(value: datetime | None = None) -> str:
@@ -242,6 +244,13 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
         public_signal_id=public_id,
     )
     text = text.replace("🔥 <b>SIAP ENTRY ", "🧪 <b>SINYAL DEV ", 1)
+    trigger_total = 1 + int(signal.get("trigger_count") or 0)
+    if trigger_total >= 2:
+        text = text.replace(
+            "Entry: <code>",
+            f"Trigger: <b>x{trigger_total}</b>\nEntry: <code>",
+            1,
+        )
     return (
         text
         + "\n\nSumber: Unified BS Canonical Plan"
@@ -471,10 +480,14 @@ def _build_trigger_only(
             delta_pct = (float(trigger_entry) / float(owner_entry) - 1.0) * 100.0
     except (TypeError, ValueError, ZeroDivisionError):
         delta_pct = None
+    trigger_multiplier = 2 + int(owner.get("trigger_count") or 0)
     return {
         "event": "SIGNAL_DEV_TRIGGER_ONLY",
         "schema_version": SCHEMA_VERSION,
         "triggered_at": _utc_iso(triggered_at),
+        "trigger_multiplier": trigger_multiplier,
+        "trigger_label": f"x{trigger_multiplier}",
+        "owner_trigger_count_before": int(owner.get("trigger_count") or 0),
         "symbol": str(ready_row.get("symbol") or "").upper(),
         "side": str(ready_row.get("side") or "").upper(),
         "trigger_signal_id": ready_row.get("signal_id"),
@@ -493,6 +506,105 @@ def _build_trigger_only(
         "execution_effect": "PAPER_TRIGGER_ONLY",
         "live_order_change": False,
     }
+
+
+def _trigger_evaluation(
+    state_root: Path,
+    signals: list[dict[str, Any]],
+    *,
+    evaluated_at: datetime,
+) -> dict[str, Any]:
+    owners = {
+        str(row.get("signal_id") or ""): row
+        for row in signals
+        if str(row.get("signal_id") or "")
+    }
+    rows = []
+    by_multiplier: dict[str, dict[str, Any]] = {}
+    for trigger in _all_triggers(state_root):
+        owner_id = str(trigger.get("owner_signal_id") or "")
+        owner = owners.get(owner_id)
+        multiplier = int(trigger.get("trigger_multiplier") or 0)
+        label = str(trigger.get("trigger_label") or (f"x{multiplier}" if multiplier else "UNKNOWN"))
+        owner_state = position_state(owner) if isinstance(owner, Mapping) else "OWNER_MISSING"
+        if owner_state == "CLOSED_TP1":
+            outcome = "TP1"
+        elif owner_state == "CLOSED_INVALID":
+            outcome = "INVALID"
+        elif owner_state == "OWNER_MISSING":
+            outcome = "OWNER_MISSING"
+        else:
+            outcome = "WAIT"
+
+        lag_min = None
+        triggered = parse_timestamp(trigger.get("triggered_at"))
+        closed = parse_timestamp(owner.get("position_closed_at")) if isinstance(owner, Mapping) else None
+        if triggered is not None and closed is not None and closed >= triggered:
+            lag_min = round((closed - triggered).total_seconds() / 60.0, 6)
+
+        row = {
+            "trigger_signal_id": trigger.get("trigger_signal_id"),
+            "owner_signal_id": owner_id or None,
+            "symbol": trigger.get("symbol"),
+            "triggered_at": trigger.get("triggered_at"),
+            "trigger_multiplier": multiplier or None,
+            "trigger_label": label,
+            "owner_position_state": owner_state,
+            "outcome": outcome,
+            "trigger_to_close_minutes": lag_min,
+        }
+        rows.append(row)
+
+        bucket = by_multiplier.setdefault(label, {
+            "trigger_multiplier": multiplier or None,
+            "sample_count": 0,
+            "decisive_count": 0,
+            "tp1_count": 0,
+            "invalid_count": 0,
+            "wait_count": 0,
+            "owner_missing_count": 0,
+            "tp1_rate_decisive_pct": None,
+        })
+        bucket["sample_count"] += 1
+        if outcome == "TP1":
+            bucket["tp1_count"] += 1
+            bucket["decisive_count"] += 1
+        elif outcome == "INVALID":
+            bucket["invalid_count"] += 1
+            bucket["decisive_count"] += 1
+        elif outcome == "OWNER_MISSING":
+            bucket["owner_missing_count"] += 1
+        else:
+            bucket["wait_count"] += 1
+
+    for bucket in by_multiplier.values():
+        decisive = int(bucket["decisive_count"])
+        if decisive > 0:
+            bucket["tp1_rate_decisive_pct"] = round(
+                int(bucket["tp1_count"]) / decisive * 100.0, 6
+            )
+
+    result = {
+        "model": TRIGGER_EVALUATION_MODEL,
+        "schema_version": TRIGGER_EVALUATION_SCHEMA_VERSION,
+        "evaluated_at": _utc_iso(evaluated_at),
+        "cohort": "FORWARD_TRIGGER_ONLY_EVENTS",
+        "trigger_semantics": "INITIAL_READY_IS_X1_EACH_TRIGGER_ONLY_READY_INCREMENTS_MULTIPLIER",
+        "sample_count": len(rows),
+        "decisive_count": sum(1 for row in rows if row["outcome"] in {"TP1", "INVALID"}),
+        "tp1_count": sum(1 for row in rows if row["outcome"] == "TP1"),
+        "invalid_count": sum(1 for row in rows if row["outcome"] == "INVALID"),
+        "wait_count": sum(1 for row in rows if row["outcome"] == "WAIT"),
+        "by_multiplier": dict(sorted(by_multiplier.items())),
+        "rows": rows,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "automatic_promotion": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    _atomic_json(state_root / "trigger_evaluation" / "latest.json", result)
+    return result
 
 
 def _bar_timestamp(row: Mapping[str, Any]) -> datetime | None:
@@ -633,7 +745,6 @@ def run_cycle(
         owner = _active_position_owner(current_signals, str(row.get("symbol") or ""))
         if owner is not None:
             trigger = _build_trigger_only(row, owner, triggered_at=now)
-            _save_trigger(state_root, trigger)
             owner_mutable = dict(owner)
             trigger_ids = list(owner_mutable.get("trigger_signal_ids") or [])
             if str(row.get("signal_id") or "") not in trigger_ids:
@@ -646,6 +757,19 @@ def run_cycle(
                 owner_mutable if str(item.get("signal_id") or "") == str(owner_mutable.get("signal_id") or "") else item
                 for item in current_signals
             ]
+            try:
+                trigger["telegram"] = _telegram_delivery(
+                    state_root,
+                    owner_mutable,
+                    telegram_mode=telegram_mode,
+                    force=True,
+                )
+            except Exception as exc:
+                trigger["telegram"] = {
+                    "action": "TRIGGER_TELEGRAM_EDIT_ERROR",
+                    "error": f"{type(exc).__name__}:{exc}",
+                }
+            _save_trigger(state_root, trigger)
             trigger_only.append(trigger)
             _append_jsonl(state_root / "events" / "admission.jsonl", trigger)
             continue
@@ -700,6 +824,11 @@ def run_cycle(
             })
 
     current_signals = _all_signals(state_root)
+    trigger_evaluation = _trigger_evaluation(
+        state_root,
+        current_signals,
+        evaluated_at=now,
+    )
     active = [
         row for row in current_signals
         if str(row.get("state") or "") not in TERMINAL_STATES
@@ -734,6 +863,15 @@ def run_cycle(
         "terminal_signal_count": len(terminal),
         "signal_count": len(current_signals),
         "trigger_count": len(_all_triggers(state_root)),
+        "trigger_evaluation": {
+            "model": trigger_evaluation["model"],
+            "sample_count": trigger_evaluation["sample_count"],
+            "decisive_count": trigger_evaluation["decisive_count"],
+            "tp1_count": trigger_evaluation["tp1_count"],
+            "invalid_count": trigger_evaluation["invalid_count"],
+            "wait_count": trigger_evaluation["wait_count"],
+            "by_multiplier": trigger_evaluation["by_multiplier"],
+        },
         "telegram_mode": telegram_mode,
         "telegram_route_policy": "EXPLICIT_SIGNAL_DEV_TOPIC_FAIL_CLOSED_NO_GENERAL_FALLBACK",
         "retroactive_admission": False,
