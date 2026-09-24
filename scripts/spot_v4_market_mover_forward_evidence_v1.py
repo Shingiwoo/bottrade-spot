@@ -232,6 +232,7 @@ def freeze_observations(
                 "observed_at": _iso(observed_at),
                 "mover_model": MOVER_MODEL,
                 "classification_frozen_pre_outcome": True,
+                "selection_uses_outcome": False,
                 "category_tags": classify_mover(payload),
                 "features": {
                     key: payload.get(key)
