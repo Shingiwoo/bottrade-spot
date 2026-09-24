@@ -140,3 +140,101 @@ frontend canonical inference      = NO
 
 Deployment closeout must record exact Git SHA, runtime parity, HTTP acceptance,
 visible candidate count, reserve backfill count, receipt, and rollback.
+
+
+## Production deployment closeout — 2026-09-24
+
+The presentation-only reserve refill was deployed from exact merged Git SHA:
+
+```text
+DEPLOY_SHA=7fceb9bb750809461e7edd7ebb5b7778baace8b2
+FINAL_STATUS=PASS_WEB_ROTATION_RESERVE_REFILL
+```
+
+Runtime release:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+7fceb9bb750809461e7edd7ebb5b7778baace8b2
+```
+
+Runtime acceptance:
+
+```text
+fresh-rotation-web.service = active/running
+Result                     = success
+ExecMainStatus             = 0
+RUNTIME_PARITY             = PASS
+HTTP_ACCEPTANCE            = PASS
+API_STATUS                 = FRESH
+CACHE_VERSION              = 10a6
+```
+
+Post-deploy Rotation presentation:
+
+```text
+ROTATION_COUNT            = 10
+ROTATION_TARGET           = 10
+READY_SIGNALED_EXCLUDED   = 4
+RESERVE_POOL              = 41
+RESERVE_BACKFILL          = 4
+
+VISIBLE:
+MANTRAUSDT
+DODOUSDT
+NMRUSDT
+HUMAUSDT
+JASMYUSDT
+VIRTUALUSDT
+ROBOUSDT
+RLUSDUSDT
+BANANAS31USDT
+TWTUSDT
+
+RESERVE_VISIBLE:
+ROBOUSDT
+RLUSDUSDT
+BANANAS31USDT
+TWTUSDT
+```
+
+Post-deploy identity checks:
+
+```text
+reserve opportunity_id null          = PASS
+reserve canonical identity absent    = PASS
+reserve canonical_gate_bypassed=false= PASS
+```
+
+The UI source note and `app.js?v=10a6` were confirmed over production HTTP.
+
+Safety boundary remained unchanged:
+
+```text
+REFILL_SOURCE                 = FRESH_ROTATION_CANDIDATE_POOL
+RESERVE_IDENTITY              = NONE
+CANONICAL_GATE_BYPASS         = NO
+NEW_BINANCE_REQUEST           = NO
+BS_DECISION_CHANGE            = NO
+UNIFIED_OPPORTUNITY_MUTATION  = NO
+CANONICAL_READY_CHANGE        = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_ROTATION_RESERVE_REFILL-7fceb9bb-20260924T161832Z/
+deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_ROTATION_RESERVE_REFILL-7fceb9bb-20260924T161832Z/
+rollback.sh
+```
