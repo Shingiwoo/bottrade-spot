@@ -218,6 +218,82 @@ def test_ready_exclusion_is_exact_opportunity_not_symbol_blacklist(sources):
     assert data["ui"]["rotation_ready_excluded_count"] == 0
 
 
+def test_rotation_candidates_refill_from_reserve_without_fabricating_identity(sources):
+    root, discovery, _ = sources
+
+    candidates = [
+        {"symbol": "TESTUSDT", "total_score": 70},
+        {"symbol": "KEEP1USDT", "total_score": 60},
+        {"symbol": "KEEP2USDT", "total_score": 50},
+    ]
+    candidate_pool = [
+        *candidates,
+        {"symbol": "RESERVE1USDT", "total_score": 40, "status": "LOW_PRIORITY"},
+    ]
+    write(discovery, {
+        "metadata": {"captured_at_utc": TS, "top_n": 3},
+        "candidates": candidates,
+        "candidate_pool": candidate_pool,
+    })
+
+    def fresh_opp(symbol, opportunity_id, rank, score):
+        return {
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "fresh_rotation_top10": True,
+            "fresh_rotation_rank": rank,
+            "source_provenance": [{
+                "source": "FRESH_ROTATION",
+                "observed_at": TS,
+                "payload": {"total_score": score},
+            }],
+        }
+
+    write(root/"spot_v4_unified_opportunity_v1/latest.json", {
+        "evaluated_at": TS,
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [
+            fresh_opp("TESTUSDT", "UO-test", 1, 70),
+            fresh_opp("KEEP1USDT", "UO-keep1", 2, 60),
+            fresh_opp("KEEP2USDT", "UO-keep2", 3, 50),
+        ],
+    })
+    write(root/"spot_v4_canonical_bs_plan_ready_v1/latest.json", {
+        "evaluated_at": TS,
+        "active_ready_owner": OWNER,
+        "contexts": [
+            {"opportunity_id": "UO-test", "plan_status": "CANONICAL_READY", "reason_codes": []},
+            {"opportunity_id": "UO-keep1", "plan_status": "WAIT_TARGET_EXIT_PLAN", "reason_codes": []},
+            {"opportunity_id": "UO-keep2", "plan_status": "WAIT_TARGET_EXIT_PLAN", "reason_codes": []},
+        ],
+    })
+
+    data = snapshot(root, discovery, now=NOW)
+    rows = data["rotation_candidates"]
+
+    assert [row["symbol"] for row in rows] == [
+        "KEEP1USDT", "KEEP2USDT", "RESERVE1USDT",
+    ]
+    assert [row["presentation_rank"] for row in rows] == [1, 2, 3]
+    assert [row["source_rotation_rank"] for row in rows] == [2, 3, 4]
+
+    reserve = rows[-1]
+    assert reserve["presentation_scope"] == "FRESH_ROTATION_RESERVE"
+    assert reserve["reserve_discovery"] is True
+    assert reserve["canonical_identity_available"] is False
+    assert reserve["opportunity_id"] is None
+    assert reserve["bs_dev"]["bs_dev_state"] == "RESERVE_DISCOVERY"
+    assert reserve["bs_dev"]["bs_plan_state"] is None
+    assert reserve["bs_dev"]["research_tracking"] == "RESERVE_NOT_YET_UNIFIED"
+    assert reserve["bs_dev"]["canonical_gate_bypassed"] is False
+
+    assert data["ui"]["rotation_ready_excluded_count"] == 1
+    assert data["ui"]["rotation_target_count"] == 3
+    assert data["ui"]["rotation_reserve_pool_count"] == 1
+    assert data["ui"]["rotation_reserve_backfill_count"] == 1
+    assert data["ui"]["rotation_candidate_count"] == 3
+
+
 def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     from fastapi.testclient import TestClient
     import spot_v4_web.app as module
@@ -408,13 +484,15 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
-    assert "/static/app.js?v=10a5" in html
+    assert "/static/app.js?v=10a6" in html
     assert "/static/app.css?v=10a5" in html
     assert "/static/performance.js?v=10a5" in performance_html
     assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
     assert "function canonicalLane(s)" in js
     assert "Lane: ${canonicalLane(s)}" in js
+    assert "RESERVE DISCOVERY" in js
+    assert "presentation_scope" in js
     assert "function canonicalLane(s)" in performance_js
     assert 'const laneFilter = $("laneFilter")?.value || "all";' in performance_js
     assert "lane-badge" in css
