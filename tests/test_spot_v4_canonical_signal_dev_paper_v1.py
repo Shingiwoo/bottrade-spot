@@ -389,6 +389,115 @@ def test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, tmp_pat
     assert activation["baseline_trigger_ids"] == ["BSP-legacy-trigger"]
 
 
+
+def _filled_signal(mod, signal_id="BSP-pre-tp1"):
+    signal = mod.make_paper_signal(
+        _row(signal_id, "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    return mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0,
+        "high": 1.001,
+        "low": 0.999,
+        "close": 1.0,
+    })
+
+
+def test_pre_tp1_failure_30m_closes_paper_exposure(mod):
+    signal = _filled_signal(mod, "BSP-pre30")
+    signal["trigger_count"] = 1
+    signal["trigger_signal_ids"] = ["BSP-fresh-x2"]
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:32:00Z",
+        "open": 1.0,
+        "high": 1.002,
+        "low": 0.995,
+        "close": 0.998,
+    })
+    assert signal["state"] == "OPEN"
+    assert signal["position_state"] == "CLOSED_PRE_TP1_FAILURE"
+    assert signal["pre_tp1_failure_exit_checkpoint_minutes"] == 30
+    assert signal["pre_tp1_failure_exit_reason"] == "PRE_TP1_NO_FOLLOW_THROUGH_30M"
+    assert signal["pre_tp1_failure_exit_mfe_pct"] < 0.30
+    assert signal["pre_tp1_failure_exit_same_symbol_trigger"] is True
+    assert signal["pre_tp1_failure_exit_trigger_count"] == 1
+    assert signal["position_closed_at"] == "2026-09-23T00:32:00Z"
+    assert not mod.position_is_active(signal)
+
+    # Economic exposure stays closed even if post-exit observation later reaches TP1.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:40:00Z",
+        "open": 1.0,
+        "high": 1.06,
+        "low": 0.999,
+        "close": 1.05,
+    })
+    assert signal["state"] == "TP1_HIT"
+    assert signal["position_state"] == "CLOSED_PRE_TP1_FAILURE"
+    assert signal["position_closed_at"] == "2026-09-23T00:32:00Z"
+
+
+def test_pre_tp1_failure_60m_closes_low_progress(mod):
+    signal = _filled_signal(mod, "BSP-pre60")
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:32:00Z",
+        "open": 1.0,
+        "high": 1.008,
+        "low": 0.995,
+        "close": 1.002,
+    })
+    assert mod.position_is_active(signal)
+    assert signal["mfe_pct"] >= 0.30
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.002,
+        "high": 1.009,
+        "low": 0.994,
+        "close": 0.997,
+    })
+    assert signal["position_state"] == "CLOSED_PRE_TP1_FAILURE"
+    assert signal["pre_tp1_failure_exit_checkpoint_minutes"] == 60
+    assert signal["pre_tp1_failure_exit_reason"] == "PRE_TP1_NO_FOLLOW_THROUGH_60M"
+    assert signal["pre_tp1_failure_exit_mfe_pct"] < 1.0
+
+
+def test_pre_tp1_failure_does_not_cut_meaningful_progress(mod):
+    signal = _filled_signal(mod, "BSP-pre-healthy")
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:32:00Z",
+        "open": 1.0,
+        "high": 1.008,
+        "low": 0.995,
+        "close": 1.003,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.003,
+        "high": 1.012,
+        "low": 0.998,
+        "close": 1.006,
+    })
+    assert signal["pre_tp1_failure_exit_at"] is None
+    assert signal["position_state"] == "OPEN"
+    assert mod.position_is_active(signal)
+
+
+def test_pre_tp1_failure_policy_is_forward_only(mod):
+    signal = _filled_signal(mod, "BSP-pre-legacy")
+    signal.pop("paper_position_management_policy", None)
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.0,
+        "high": 1.002,
+        "low": 0.995,
+        "close": 0.997,
+    })
+    assert signal.get("pre_tp1_failure_exit_at") is None
+    assert signal["position_state"] == "OPEN"
+    assert mod.position_is_active(signal)
+
+
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
     runner_path = repo_root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
@@ -409,6 +518,10 @@ def run_all(repo_root: Path):
     test_paper_signal_uses_canonical_geometry(mod)
     test_conservative_same_bar_invalid_first(mod)
     test_full_tp1_closes_position_but_keeps_observation(mod)
+    test_pre_tp1_failure_30m_closes_paper_exposure(mod)
+    test_pre_tp1_failure_60m_closes_low_progress(mod)
+    test_pre_tp1_failure_does_not_cut_meaningful_progress(mod)
+    test_pre_tp1_failure_policy_is_forward_only(mod)
     test_active_symbol_owner_becomes_trigger_only(runner_mod, mod)
     with tempfile.TemporaryDirectory() as d:
         test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, Path(d))
@@ -420,4 +533,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=10/10 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=14/14 PASS")
