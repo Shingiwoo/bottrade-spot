@@ -1,6 +1,6 @@
 # Spot V4 — Strategy Forward Validation V1
 
-**Status:** IMPLEMENTATION / RESEARCH-ONLY FORWARD VALIDATION  
+**Status:** IMPLEMENTATION / RESEARCH-ONLY FORWARD VALIDATION
 **Date:** 2026-09-24
 
 ## Objective
@@ -98,3 +98,29 @@ LIVE_ORDER_CHANGE = NO
 NEW_TIMER         = NO
 NEW_SHADOW        = NO
 ```
+
+
+## Predeploy real-data dry-run
+
+Executed against current VPS Canonical READY + Signal Dev PAPER state using a
+temporary output root; production state was not mutated.
+
+```text
+BOOTSTRAP_REGISTERED = 9
+DECISIVE             = 3
+INTEGRITY_ERRORS     = 0
+
+FAST_BREAKOUT   = 1 TP1 / 0 STOP / 0 waiting
+FAST_PULLBACK   = 1 TP1 / 0 STOP / 5 waiting   (control)
+MEDIUM_PULLBACK = 0 TP1 / 1 STOP               (control)
+SWING_MOMENTUM  = 0 decisive / 1 waiting
+
+CELLS_PASSING_GATE = 0
+AUTOMATIC_PROMOTION = false
+STRATEGY_MUTATION   = false
+READY_MUTATION      = false
+LIVE_ORDER_CHANGE   = false
+```
+
+This is the first outcome join after the Audit V3 identities were frozen
+outcome-free. It is not sufficient for promotion.
