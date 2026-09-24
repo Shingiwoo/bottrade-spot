@@ -250,6 +250,8 @@ def project_signal(signal, ready, activation, public_ids):
         "strategy_id", "lane", "profile_id",
         "trigger_count", "trigger_signal_ids", "last_trigger_at",
         "position_state", "position_closed_at",
+        "pre_tp1_failure_exit_reason", "pre_tp1_failure_exit_mode",
+        "duplicate_owner_reconciliation_reason",
     )}
     assignment = public_ids.get(signal["signal_id"], {})
     row["public_signal_id"] = (
