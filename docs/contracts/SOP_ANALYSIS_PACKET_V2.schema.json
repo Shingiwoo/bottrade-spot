@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SOP_ANALYSIS_PACKET_V2.schema.json",
+  "title": "BOTTRADE-SPOT SOP Analysis Packet V2",
+  "type": "object",
+  "required": [
+    "packet_version",
+    "schema_version",
+    "packet_class",
+    "generated_at",
+    "authority",
+    "summary",
+    "web_snapshot",
+    "provenance"
+  ],
+  "properties": {
+    "packet_version": {"const": "SOP_ANALYSIS_PACKET_V2"},
+    "schema_version": {"const": "2.0.0"},
+    "packet_class": {"const": "UNIFIED_WEB_PARITY_SNAPSHOT"},
+    "generated_at": {"type": "string"},
+    "authority": {
+      "type": "object",
+      "required": ["read_only", "decision_authority", "execution_effect"],
+      "properties": {
+        "read_only": {"const": true},
+        "decision_authority": {"const": "NONE"},
+        "execution_effect": {"const": "NONE"},
+        "changes_bs_decision": {"const": false},
+        "changes_canonical_ready": {"const": false},
+        "changes_signal_lifecycle": {"const": false},
+        "changes_paper_execution": {"const": false},
+        "changes_be": {"const": false},
+        "changes_live_order": {"const": false},
+        "new_binance_request": {"const": false}
+      }
+    },
+    "summary": {"type": "object"},
+    "web_snapshot": {"type": "object"},
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_contract",
+        "web_snapshot_sha256",
+        "packet_sha256",
+        "consumer_can_mutate_source",
+        "decision_feedback_allowed",
+        "runtime_fetch_performed_by_packet"
+      ],
+      "properties": {
+        "source_contract": {"const": "SPOT_V4_WEB_API_LATEST_PARITY"},
+        "web_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "packet_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "consumer_can_mutate_source": {"const": false},
+        "decision_feedback_allowed": {"const": false},
+        "runtime_fetch_performed_by_packet": {"const": false}
+      }
+    }
+  }
+}
