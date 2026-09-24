@@ -1,7 +1,7 @@
 # Spot V4 — Market Pressure Resilience V2
 
-**Status:** IMPLEMENTATION CANDIDATE  
-**Date:** 2026-09-24  
+**Status:** IMPLEMENTATION CANDIDATE
+**Date:** 2026-09-24
 **Scope:** Unified BS Market Context research telemetry only
 
 ## Objective
