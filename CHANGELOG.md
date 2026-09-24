@@ -1,3 +1,9 @@
+## 2026-09-24 — USDT.D shadow cohort boundary correction
+
+- Partitioned USDT.D shadow evidence exactly at activation: historical uses `decision_at < activation_at`, forward uses `decision_at >= activation_at`.
+- Staged replay: historical 103 / causal-fresh 0; forward 38 / causal-eligible 37 / terminal eligible 8; partition PASS.
+- Research reporting only; no Market Context, READY, PAPER, BE, or live-order behavior change.
+
 ## 2026-09-23 — Unified USDT.D refresh ownership V1
 
 - Moved USDT.D refresh ownership into Unified Market Context; no independent legacy producer timer is required.
