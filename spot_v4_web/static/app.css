@@ -23,7 +23,7 @@ body {
 }
 
 .shell {
-  width: min(1680px, 99vw);
+  width: min(1680px, calc(100vw - 80px));
   margin: 0 auto;
   padding: 12px 0 20px;
 }
@@ -417,13 +417,20 @@ footer {
 
 .toast.show { opacity: 1; transform: translateY(0); }
 
+@media (min-width: 1101px) and (max-width: 1500px) {
+  table { font-size: 8.9px; }
+  th { font-size: 7.5px; }
+  .btn { font-size: 9.5px; }
+}
+
 @media (max-width: 1100px) {
+  .shell { width: calc(100vw - 32px); }
   table { min-width: 1120px; }
 }
 
 @media (max-width: 900px) {
   body { font-size: 12.5px; }
-  .shell { width: 96vw; }
+  .shell { width: calc(100vw - 20px); }
   .topbar, .panel-head { align-items: flex-start; flex-direction: column; }
   .action-block { align-items: flex-start; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
