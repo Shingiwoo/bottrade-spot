@@ -1,3 +1,16 @@
+## 2026-09-24 — Market Mover Forward Evidence V1
+
+- Added forward-only `SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1` inside the existing Unified BS cycle; no new timer/service/scanner.
+- Freezes exact Market Mover V2 Fresh Rotation provenance before outcome inspection and excludes all READY signals already present at activation.
+- Binds future READY only through exact `opportunity_id` with causal `mover_observed_at <= ready_at`, then joins Signal Dev outcome only when `signal_id + opportunity_id + generation_id` match.
+- Symbol-only join and historical outcome backfill are forbidden.
+- Pre-registers non-exclusive cohorts: EARLY_RANK_ACCELERATION, MATURE_GAINER, LOSER_RECOVERY, WINDOW_ALIGNED_UP/DOWN, WINDOW_MIXED/PARTIAL, and NO_PRIMARY_MOVER_TAG.
+- Compares each cohort against ALL_CAUSAL_MOVER_READY using TP1-first rate uplift, SL-first delta, median MFE/MAE and median time-to-TP1.
+- First review threshold is 30 decisive outcomes per category; automatic promotion and ranking hints remain disabled.
+- Unified Opportunity now preserves window-specific mover states/prior ranks required by the forward evidence freezer.
+- Regression: Market Mover Forward Evidence 5/5 PASS, existing Market Mover 8/8 PASS, Unified Opportunity 13/13 PASS; Python compile PASS.
+- Explicitly unchanged: Discovery admission/score, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, Canonical READY, Paper execution, Telegram, BE and live orders.
+
 ## 2026-09-24 — Market Mover table fit V1
 
 - Corrected the Web Gainer/Loser panel so all seven mover columns fit inside each half-width desktop card without horizontal scrolling.

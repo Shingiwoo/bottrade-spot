@@ -287,6 +287,15 @@ def test_unified_opportunity_preserves_v2_window_annotations_only():
                     "gainer_rank_delta_1h": 12,
                     "gainer_rank_delta_4h": 3,
                     "gainer_rank_delta_24h": 1,
+                    "gainer_state_1h": "GAINER_ACCELERATING",
+                    "gainer_state_4h": "GAINER_STABLE",
+                    "gainer_state_24h": "GAINER_STABLE",
+                    "loser_state_1h": "LOSER_OUTSIDE_TOP_N",
+                    "loser_state_4h": "LOSER_OUTSIDE_TOP_N",
+                    "loser_state_24h": "LOSER_OUTSIDE_TOP_N",
+                    "prior_gainer_rank_1h": 13,
+                    "prior_gainer_rank_4h": 5,
+                    "prior_gainer_rank_24h": 4,
                     "window_alignment": "UP_1H_4H_24H",
                 }
             },
@@ -301,4 +310,7 @@ def test_unified_opportunity_preserves_v2_window_annotations_only():
     assert payload["gainer_rank_1h"] == 1
     assert payload["gainer_rank_4h"] == 2
     assert payload["gainer_rank_24h"] == 3
+    assert payload["gainer_state_1h"] == "GAINER_ACCELERATING"
+    assert payload["gainer_state_24h"] == "GAINER_STABLE"
+    assert payload["prior_gainer_rank_1h"] == 13
     assert payload["window_alignment"] == "UP_1H_4H_24H"

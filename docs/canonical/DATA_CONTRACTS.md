@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.2**
+Version: **2.6.3**
 
 ## Identity
 
@@ -782,3 +782,85 @@ orders.
 The Web presentation may display the mover namespace only when its persisted
 authority flags remain `NONE/false`. An unsafe or malformed mover authority
 payload is suppressed from the UI rather than promoted.
+
+
+## Market Mover Forward Evidence V1 — 2026-09-24
+
+Model:
+
+```text
+SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1
+schema_version = 1.0.0
+```
+
+Prospective observation identity:
+
+```text
+observation_id
+opportunity_id
+symbol
+observed_at
+mover_model = SPOT_V4_MARKET_MOVER_ROTATION_V2
+category_tags[]
+features{}
+classification_frozen_pre_outcome = true
+selection_uses_outcome = false
+```
+
+Exact future READY binding:
+
+```text
+signal_id
+opportunity_id
+generation_id
+ready_at
+plan_hash
+mover_observation_id
+mover_observed_at <= ready_at
+symbol_only_join = false
+```
+
+The observation used by a READY generation must be the latest stored Market
+Mover observation for the same exact `opportunity_id` at-or-before
+`ready_at`. A same-symbol observation from another opportunity episode is not
+eligible.
+
+Signal Dev outcome joins must additionally match exact
+`signal_id + opportunity_id + generation_id`.
+
+Outcome evidence may contain:
+
+```text
+TP1_FIRST | SL_FIRST | WAIT
+highest_tp_hit
+mfe_pct
+mae_pct
+fill_at
+tp1_at
+invalid_at
+time_to_tp1_min
+```
+
+The first activation records all existing READY signal IDs as baseline and does
+not backfill them into the forward cohort.
+
+Category summaries may include:
+
+```text
+registered_ready
+paper_signal_joined
+decisive
+tp1_first
+sl_first
+tp1_first_rate_pct
+sl_first_rate_pct
+tp1_first_uplift_vs_all_pp
+sl_first_delta_vs_all_pp
+median_mfe_pct
+median_mae_pct
+median_time_to_tp1_min
+review_eligible
+```
+
+`review_eligible=true` requires at least 30 decisive samples for that category
+and grants no automatic promotion or ranking authority.

@@ -188,3 +188,40 @@ ready_mutation     = false
 strategy_mutation  = false
 be_mutation        = false
 ```
+
+
+## Market Mover V2 forward evidence V1
+
+Discovery Market Mover telemetry remains observational. A separate forward-only
+research observer may freeze the exact Fresh Rotation Market Mover V2
+provenance already attached to Unified Opportunity and compare later Canonical
+BS outcomes.
+
+The classification is made before any outcome source is read. The observer may
+not change candidate admission, Fresh Rotation score, source union membership,
+or opportunity identity.
+
+Current pre-registered tags:
+
+```text
+EARLY_RANK_ACCELERATION:
+  gainer_rank_1h <= 20
+  AND gainer_state_1h in {NEW_GAINER, GAINER_ACCELERATING}
+  AND change_1h_pct > 0
+
+MATURE_GAINER:
+  gainer_rank_24h <= 20
+  AND gainer_state_24h = GAINER_STABLE
+
+LOSER_RECOVERY:
+  change_24h_pct < 0
+  AND change_1h_pct > 0
+  AND loser_rank_24h <= 50
+  AND loser_rank_delta_24h < 0
+
+WINDOW_ALIGNMENT:
+  direct mapping from the frozen V2 window_alignment value
+```
+
+These tags are non-exclusive. They are research cohorts, not strategies,
+profiles, entry rules, or READY gates.

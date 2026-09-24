@@ -760,6 +760,56 @@ def _run_blocker_taxonomy_sidecar(
     }
 
 
+def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]:
+    """Collect forward-only Market Mover V2 -> Canonical BS outcome evidence."""
+    script = app_root / "app" / "scripts" / "spot_v4_market_mover_forward_evidence_v1.py"
+    state_root = app_root / "research" / "spot_v4_market_mover_forward_evidence_v1"
+    opportunity = app_root / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
+    ready_feed = app_root / "research" / "spot_v4_canonical_bs_plan_ready_v1" / "ready_feed.json"
+    signal_dir = app_root / "research" / "spot_v4_signal_dev_paper_v1" / "signals"
+    if (
+        not script.is_file()
+        or not opportunity.is_file()
+        or not ready_feed.is_file()
+        or not signal_dir.is_dir()
+    ):
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--app-root",
+                str(app_root),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-3000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect 5M-primary market-pressure resilience evidence without decision authority."""
     script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
@@ -969,6 +1019,9 @@ def main() -> int:
 
     market_pressure_sidecar = _run_market_pressure_resilience_evidence_sidecar(args.app_root)
     print("MARKET_PRESSURE_RESILIENCE_EVIDENCE_SIDECAR=" + json.dumps(market_pressure_sidecar, ensure_ascii=False, sort_keys=True))
+
+    market_mover_forward_sidecar = _run_market_mover_forward_evidence_sidecar(args.app_root)
+    print("MARKET_MOVER_FORWARD_EVIDENCE_SIDECAR=" + json.dumps(market_mover_forward_sidecar, ensure_ascii=False, sort_keys=True))
 
     strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
     print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
