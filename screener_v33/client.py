@@ -216,7 +216,7 @@ class BinancePublicClient:
             raw = self._get_json(
                 "/api/v3/ticker",
                 params={
-                    "symbols": json.dumps(batch, separators=(",", ":")),
+                    "symbols": json.dumps(batch, separators=(",", ":"), ensure_ascii=False),
                     "windowSize": window_size,
                     "type": "FULL",
                 },
