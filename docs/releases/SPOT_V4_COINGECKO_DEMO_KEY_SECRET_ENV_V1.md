@@ -1,6 +1,6 @@
 # Spot V4 — CoinGecko Demo Key Secret Environment V1
 
-**Status:** PASS_PRODUCTION_ACTIVATION  
+**Status:** PASS_DEMO_KEY_PRODUCTION  
 **Date:** 2026-09-24  
 **Scope:** provider credential plumbing only
 
@@ -135,4 +135,92 @@ Final production verdict:
 
 ```text
 FINAL_STATUS = PASS_COINGECKO_SECRET_ENV_UNIT_PRODUCTION
+```
+
+
+## Demo key installation — PASS
+
+The operator ran the exact staged installer from Git. The key was entered
+interactively with terminal echo disabled and was never printed or committed.
+
+```text
+INSTALLER_GIT_BLOB                 = c160ed39e108c3bf25559b4b8f5a65130414a91e
+INSTALLER_STAGED_BLOB              = c160ed39e108c3bf25559b4b8f5a65130414a91e
+INSTALLER_BLOB_PARITY              = PASS
+SECRET_VALUE_LOGGED                = NO
+SECRET_FILE                        = /etc/bottrade-spot/spot-v4-unified-bs.env
+SECRET_MODE_ENFORCED_BY_INSTALLER  = 0600
+SECRET_OWNER_ENFORCED_BY_INSTALLER = root:root
+INDEPENDENT_ROOT_STAT              = NOT_AVAILABLE_SENTINELX_SUDOERS
+```
+
+Installer acceptance reported:
+
+```text
+provider                           = COINGECKO
+credential_mode                    = DEMO_KEY
+coingecko_key_configured           = true
+sample_age_sec                     = 0.0
+FINAL_STATUS                       = PASS_COINGECKO_DEMO_KEY_INSTALLED
+```
+
+A subsequent naturally scheduled Unified BS cycle completed successfully:
+
+```text
+START_UTC                          = 2026-09-24T04:35:04Z
+EXIT_UTC                           = 2026-09-24T04:36:00Z
+RESULT                             = success
+CONTEXT_COMPLETE                   = 70/70
+GLOBAL_ERRORS                      = 0
+USDTD_PROVIDER                     = COINGECKO
+USDTD_CREDENTIAL_MODE              = DEMO_KEY
+COINGECKO_KEY_CONFIGURED           = true
+USDTD_REFRESH_OWNER                = UNIFIED_MARKET_CONTEXT
+USDTD_DECISION_AUTHORITY           = NONE
+USDTD_GATE_APPLIED                 = 0
+```
+
+Trading authority remained unchanged during post-key acceptance:
+
+```text
+MARKET_CONTEXT_EXECUTION_EFFECT    = NONE
+MARKET_CONTEXT_READY_MUTATION      = false
+MARKET_CONTEXT_STRATEGY_MUTATION   = false
+MARKET_CONTEXT_PAPER_MUTATION      = false
+MARKET_CONTEXT_TELEGRAM_MUTATION   = false
+FINAL_QUALIFICATION_AUTHORITY      = RESEARCH_ONLY
+FINAL_QUALIFICATION_READY_MUTATION = false
+SIGNAL_DEV_ADMITTED_COUNT          = 0
+BE_MUTATION                        = false
+LIVE_ORDER_CHANGE                  = false
+```
+
+Forward USDT.D evidence at closeout:
+
+```text
+FORWARD_SIGNALS                    = 51
+FORWARD_CAUSAL_ELIGIBLE            = 50
+FORWARD_CAUSAL_UNAVAILABLE         = 1
+FORWARD_TERMINAL_ELIGIBLE          = 21
+PROMOTION_MIN_TERMINAL             = 30
+AUTOMATIC_PROMOTION                = false
+PROMOTION_STATUS                   = WAIT_SAMPLE
+```
+
+The credential change is therefore operationally complete, but USDT.D remains
+non-authoritative. No promotion is allowed merely because the provider now uses
+the Demo key.
+
+Sanitized operational receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_COINGECKO_DEMO_KEY-642f30fb/install.receipt.txt
+SHA256 = 2e7268e6fd5869735d55013ec7e1b27aba4a555437c37e476f16f13765643ec7
+```
+
+Final credential verdict:
+
+```text
+FINAL_STATUS = PASS_COINGECKO_DEMO_KEY_PRODUCTION
 ```
