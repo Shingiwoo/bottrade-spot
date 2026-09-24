@@ -1,6 +1,6 @@
 # Spot V4 — Unified USDT.D Refresh Ownership V1
 
-**Status:** IMPLEMENTATION CANDIDATE  
+**Status:** PASS_PRODUCTION_ACTIVATION  
 **Date:** 2026-09-23
 
 ## Root cause
@@ -235,4 +235,73 @@ forward signals          = 38
 forward causal eligible  = 37
 forward terminal eligible= 8
 cohort partition         = PASS
+```
+
+
+## Production activation — PASS
+
+Implementation and reporting hotfix:
+
+```text
+IMPLEMENTATION_SHA                = e8ed9dd1d9c6d11d8385395cbc4b91db1021a82d
+COHORT_HOTFIX_SHA                 = 6f22f0b53ca991f89cc5c5dbf739728f65e77d5d
+FINAL_STATUS                      = PASS_UNIFIED_USDTD_REFRESH_OWNER_PRODUCTION
+```
+
+Natural Unified BS acceptance:
+
+```text
+MC_SCHEMA                         = 1.2.0
+MC_OBSERVED_AT                    = 2026-09-24T02:35:16.211012Z
+MC_OPPORTUNITIES                  = 70
+MC_CONTEXT_COMPLETE               = 70
+USDTD_AVAILABLE                   = 70
+USDTD_GATE_APPLIED                = 0
+USDTD_MATURITY                    = PARTIAL 70/70
+USDTD_READY_TF                    = 5m,15m,1h,4h
+USDTD_TRANSITION                  = MIXED_TRANSITION 70/70
+USDTD_SAMPLE_AGE_MIN              ~= 0.005
+USDTD_PROVIDER                    = COINGECKO
+USDTD_CREDENTIAL_MODE             = KEYLESS_COMPAT
+USDTD_REFRESH_OWNER               = UNIFIED_MARKET_CONTEXT
+REFRESH_STATUS                    = APPENDED
+COINGECKO_KEY_CONFIGURED          = false
+COINPAPRIKA_PRIMARY_ERROR         = GLOBAL_HTTP_403
+HISTORY_LINES                     = 7123
+```
+
+The 1D frame is intentionally not ready yet. The continuity guard requires
+approximately 24 hours of post-restoration causal history and therefore does
+not bridge the prior collector gap.
+
+Forward shadow evidence after exact cohort partition:
+
+```text
+HIST_SIGNALS                      = 103
+HIST_CAUSAL_ELIGIBLE              = 0
+FORWARD_SIGNALS                   = 40
+FORWARD_CAUSAL_ELIGIBLE           = 39
+FORWARD_TERMINAL_ELIGIBLE         = 9
+FORWARD_CLASSES                   = IMMATURE 1 / MIXED 20 / NEUTRAL 19
+STRONG_OPPOSITION_TERMINAL        = 0
+AUTOMATIC_PROMOTION               = false
+```
+
+No promotion decision is made from 9 terminal rows. Promotion review remains
+gated at a minimum of 30 forward terminal rows.
+
+Runtime ownership:
+
+```text
+legacy spot-v4-macro-context-shadow-v1.timer enabled = disabled
+legacy spot-v4-macro-context-shadow-v1.timer active  = inactive
+spot-v4-unified-bs-v1.timer                           = active
+BE enabled timer matches                              = 0
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_USDTD_REFRESH_OWNER-e8ed9dd1/deploy.receipt.txt
 ```
