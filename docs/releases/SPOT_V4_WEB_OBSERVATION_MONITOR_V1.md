@@ -150,3 +150,108 @@ Before activation:
 - HTTP acceptance for Live, Observation, Performance and API;
 - deployment receipt + rollback;
 - post-deploy Git documentation closeout.
+
+
+## Production deployment closeout — 2026-09-24
+
+Exact implementation/deployment SHA:
+
+```text
+705c5a583e0b7fb3882375c78f0e987a2ca5af2b
+```
+
+Production runtime acceptance:
+
+```text
+FINAL_STATUS=PASS_WEB_OBSERVATION_MONITOR
+fresh-rotation-web.service = active/running
+Result                     = success
+ExecMainStatus             = 0
+RUNTIME_PARITY             = PASS
+HTTP_ACCEPTANCE            = PASS
+API_STATUS                 = FRESH
+OBSERVATION_ASSET_CACHE    = 10a10
+```
+
+HTTP route acceptance:
+
+```text
+/            = 200
+/observation = 200
+/performance = 200
+/api/latest  = 200
+```
+
+The deployed Observation page confirms all required controls are present:
+
+```text
+Position State filter  = present
+Lane filter            = present
+Observation Age filter = present
+Counterfactual filter  = present
+Page Size selector     = present
+Prev / Next controls   = present
+observation.js?v=10a10 = served
+```
+
+Pagination contract:
+
+```text
+default page size = 25
+page sizes        = 10,25,50,100
+```
+
+Point-in-time production state at closeout:
+
+```text
+OPEN_POSITIONS         = 11
+OBSERVATION_ACTIVE     = 49
+OBSERVATION_MONITORING = 38
+COUNTERFACTUAL_TP2+    = 8
+
+MONITORING_STATES:
+  CLOSED_TP1                            = 20
+  CLOSED_PRE_TP1_FAILURE                = 16
+  CLOSED_DUPLICATE_OWNER_RECONCILIATION = 2
+
+LANES:
+  FAST    = 27
+  MEDIUM  = 1
+  legacy/— = 10
+```
+
+These counts are lifecycle-driven and are expected to change on later Signal
+Dev cycles. The UI does not snapshot or freeze them.
+
+Live Monitor now keeps the full queue off the main page and links to
+`/observation`. Observation Monitor remains read-only and uses the existing
+local `/api/latest` presentation payload.
+
+Safety boundary remained unchanged:
+
+```text
+CHANGE_TYPE                 = PRESENTATION_ONLY
+BS_DECISION_CHANGE          = NO
+CANONICAL_READY_CHANGE      = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE = NO
+PAPER_EXECUTION_CHANGE      = NO
+BE_MUTATION                 = NO
+LIVE_ORDER_CHANGE           = NO
+NEW_BINANCE_REQUEST         = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_OBSERVATION_MONITOR-705c5a58-20260924T181754Z/
+deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_OBSERVATION_MONITOR-705c5a58-20260924T181754Z/
+rollback.sh
+```
