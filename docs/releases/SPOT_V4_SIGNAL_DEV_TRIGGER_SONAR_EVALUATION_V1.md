@@ -177,3 +177,47 @@ a mismatch.
 
 This is presentation-only. The web UI does not create triggers, open positions,
 change sizing, change the canonical plan, or connect BE/LIVE execution.
+
+## Web Active Signal Trigger xN runtime closeout — 2026-09-24
+
+The Trigger xN presentation was published to the production presentation
+runtime from exact Git SHA:
+
+`3ac53379fb4506a2d7ab5ab35b848ae4bbc4d6b6`
+
+The presentation feature itself was introduced by PR #286 / commit
+`fba68b9f8961a416f242b2a3f66f5ca92f9bbed6`; the deployed SHA also includes
+the subsequent PAPER closeout already present on `main`.
+
+Deployment acceptance:
+
+- HTTP acceptance: PASS;
+- runtime source parity: PASS;
+- Trigger column present in the production HTML;
+- static cache version `10a4` present;
+- Unified BS timer remained active;
+- Signal Dev timer remained active;
+- BS decision change: NO;
+- Canonical READY change: NO;
+- Signal Dev lifecycle change from this UI release: NO;
+- BE mutation: NO;
+- LIVE order change: NO.
+
+At deployment acceptance the active table contained 31 rows and one natural
+repeat-trigger owner, `SAGAUSDT` / `BS#900000294`, rendered as `x2`.
+
+A later verification found that this SAGA owner had become terminal
+`INVALID` / `CLOSED_INVALID` at `2026-09-24T11:17:00Z`. Therefore it correctly
+left the unpinned Active Signal table; the persisted history projection still
+retains `trigger_count=1`, `trigger_multiplier=2`, `trigger_label=x2`, and
+`last_trigger_at=2026-09-24T08:59:47.422744Z`. This confirms the UI does not
+fabricate xN state from current activity; it projects persisted Signal Dev
+trigger evidence.
+
+Deployment receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_ACTIVE_TRIGGER_UI-20260924T111839Z/deploy.receipt.txt`
+
+Rollback:
+
+`sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_ACTIVE_TRIGGER_UI-20260924T111839Z/rollback.sh`
