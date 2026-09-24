@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.2.1"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -26,6 +26,11 @@ EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "RESEARCH_ONLY"
 MIN_ROOM_PCT = 4.0
 CANONICAL_LANES = frozenset({"FAST", "MEDIUM", "SWING"})
+NORMAL_LANE_REQUALIFICATION_REASONS = frozenset({
+    "NO_REVIEWABLE_MATCH",
+    "INCOMPATIBLE_REVIEWABLE_STRATEGY_FAMILIES",
+    "PROFILE_NOT_REVIEWABLE",
+})
 
 OPPORTUNITY_MUTATION = False
 MARKET_CONTEXT_MUTATION = False
@@ -189,9 +194,18 @@ def _research_annotation(
         "evidence_as_of": None,
         "lane_used_for_decision": False,
         "lane_authority": "RESEARCH_ANNOTATION",
+        "source_evidence_status": None,
+        "source_reason_codes": [],
     }
     if not isinstance(evidence, Mapping):
         return base
+
+    base["source_evidence_status"] = str(evidence.get("evidence_status") or "") or None
+    base["source_reason_codes"] = [
+        str(value)
+        for value in (evidence.get("reason_codes") or [])
+        if value not in (None, "")
+    ]
 
     ev_time = _parse_dt(evidence.get("evidence_as_of"))
     base["evidence_as_of"] = _iso(ev_time)
@@ -206,6 +220,18 @@ def _research_annotation(
         base["status"] = "IGNORED_STALE"
         return base
     if evidence.get("causal_identity_verified") is not True:
+        source_status = str(base.get("source_evidence_status") or "")
+        source_reasons = set(base.get("source_reason_codes") or [])
+        if (
+            source_status == "WAIT_STRATEGY_PROFILE"
+            and source_reasons
+            and source_reasons.issubset(NORMAL_LANE_REQUALIFICATION_REASONS)
+        ):
+            # No reviewable Lane owner is a normal fail-closed requalification
+            # state, not a data/integrity fault. Canonical Lane remains absent
+            # and READY stays blocked.
+            base["status"] = "WAIT_REVIEWABLE_LANE"
+            return base
         base["status"] = "IGNORED_UNVERIFIED"
         return base
 
@@ -319,6 +345,12 @@ def _classify(
         )
     }
     lane_annotation = base["research_annotations"]["strategy_profile"]
+    if lane_annotation.get("status") == "WAIT_REVIEWABLE_LANE":
+        return _wait(
+            base,
+            "WAIT_LANE_EVIDENCE",
+            "CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE",
+        )
     if lane_annotation.get("status") != "AVAILABLE_EXACT_IDENTITY":
         return _wait(
             base,

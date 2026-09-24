@@ -192,6 +192,39 @@ def test_phase6_future_lane_evidence_waits_fail_closed():
     assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_FUTURE"
 
 
+def test_phase6_no_reviewable_lane_is_requalification_wait_not_integrity_fault():
+    ev = _evidence(
+        causal_identity_verified=False,
+        evidence_status="WAIT_STRATEGY_PROFILE",
+        reason_codes=["NO_REVIEWABLE_MATCH"],
+        lane=None,
+        strategy_id=None,
+        profile_id="NO_EDGE_UNCLASSIFIED",
+    )
+    cur = _build(evidence=ev)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
+    assert cur["reason_codes"] == ["CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE"]
+    annotation = cur["research_annotations"]["strategy_profile"]
+    assert annotation["status"] == "WAIT_REVIEWABLE_LANE"
+    assert annotation["source_evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert annotation["source_reason_codes"] == ["NO_REVIEWABLE_MATCH"]
+    assert cur["lane_evidence_used_for_decision"] is False
+    assert cur["ready_mutation"] is False
+
+
+def test_phase6_unverified_integrity_evidence_remains_hard_wait_reason():
+    ev = _evidence(
+        causal_identity_verified=False,
+        evidence_status="WAIT_INTEGRITY",
+        reason_codes=["FROZEN_IDENTITY_BINDING_MISMATCH"],
+        lane=None,
+    )
+    cur = _build(evidence=ev)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_LANE_EVIDENCE"
+    assert cur["reason_codes"] == ["CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED"]
+    assert cur["research_annotations"]["strategy_profile"]["status"] == "IGNORED_UNVERIFIED"
+
+
 def test_phase6_missing_room_research_does_not_block():
     m = _market_row()
     m["coin_context"]["from_4h_high_pct"] = None

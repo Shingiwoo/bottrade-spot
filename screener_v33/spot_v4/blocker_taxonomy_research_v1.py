@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_BLOCKER_TAXONOMY_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.0.1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
 
@@ -97,6 +97,11 @@ RESEARCH_RULES: dict[str, dict[str, str]] = {
         "continuation": "CONTINUE",
         "label_id": "Kandidat lama tidak di-qualify retroaktif",
     },
+    "CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE": {
+        "origin_phase": "P6",
+        "continuation": "CONTINUE",
+        "label_id": "Lane canonical belum punya owner reviewable; menunggu requalification",
+    },
     "PRE_PHASE7_QUALIFICATION_NO_RETROACTIVE_TARGET_PLAN": {
         "origin_phase": "P7",
         "continuation": "CONTINUE",
@@ -155,6 +160,16 @@ HARD_RULES: dict[str, dict[str, str]] = {
         "origin_phase": "P6",
         "continuation": "FIX_REQUIRED",
         "label_id": "Market context belum lengkap/causal",
+    },
+    "CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED": {
+        "origin_phase": "P6",
+        "continuation": "FIX_REQUIRED",
+        "label_id": "Lane evidence gagal verifikasi integritas",
+    },
+    "CANONICAL_LANE_MISSING_OR_INVALID": {
+        "origin_phase": "P6",
+        "continuation": "FIX_REQUIRED",
+        "label_id": "Nilai Lane canonical hilang atau invalid",
     },
     "GENERATION_RISK_INVALID": {
         "origin_phase": "P6",
