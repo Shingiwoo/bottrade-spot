@@ -798,6 +798,51 @@ def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str
     }
 
 
+def _run_strategy_forward_validation_sidecar(app_root: Path) -> dict[str, Any]:
+    """Collect exact-generation Strategy outcomes without decision authority."""
+    script = app_root / "app" / "scripts" / "spot_v4_strategy_forward_validation_v1.py"
+    state_root = app_root / "research" / "spot_v4_strategy_forward_validation_v1"
+    preregister = state_root / "preregister.json"
+    if not script.is_file() or not preregister.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--app-root",
+                str(app_root),
+                "--state-root",
+                str(state_root),
+                "--preregister",
+                str(preregister),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_canonical_bs_plan_ready_sidecar(
     app_root: Path,
     *,
@@ -924,6 +969,9 @@ def main() -> int:
 
     market_pressure_sidecar = _run_market_pressure_resilience_evidence_sidecar(args.app_root)
     print("MARKET_PRESSURE_RESILIENCE_EVIDENCE_SIDECAR=" + json.dumps(market_pressure_sidecar, ensure_ascii=False, sort_keys=True))
+
+    strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
+    print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 
