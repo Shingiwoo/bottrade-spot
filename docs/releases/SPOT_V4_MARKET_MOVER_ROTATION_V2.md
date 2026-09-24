@@ -444,3 +444,47 @@ Unified Opportunity, READY, Paper, Telegram, BE, and live-order behavior are
 unchanged.
 
 Live Monitor cache advances from `10a7` to `10a8`.
+
+
+## Market Mover table fit V1 — production closeout
+
+```text
+IMPLEMENTATION_PR               = 297
+DEPLOY_SHA                      = fecb31a79a65b3108d0babe5972e0e1bdbba692e
+FINAL_STATUS                    = PASS_WEB_MARKET_MOVER_TABLE_FIT_V1
+DEPLOYED_AT                     = 2026-09-24T16:56:43Z
+CURRENT_RELEASE                 = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/fecb31a79a65b3108d0babe5972e0e1bdbba692e
+WEB_CACHE_VERSION               = 10a8
+DESKTOP_MOVER_MIN_WIDTH         = 0
+DESKTOP_MOVER_TABLE_LAYOUT      = FIXED
+DESKTOP_COLUMN_WIDTH_TOTAL      = 100%
+DESKTOP_HORIZONTAL_SCROLL       = REMOVED_FOR_MOVER_TABLES
+MOBILE_LT_620_HORIZONTAL_SCROLL = RETAINED
+HTTP_ACCEPTANCE                 = PASS
+WEB_HEALTH_STATUS               = FRESH
+SERVICE_STATE                   = active/running
+SERVICE_RESULT                  = success
+SERVICE_RESTART                 = YES
+```
+
+Post-cutover API acceptance:
+
+```text
+MARKET_MOVER_MODEL              = SPOT_V4_MARKET_MOVER_ROTATION_V2
+MARKET_MOVER_SCHEMA             = 2.0.0
+MULTI_WINDOW_COMPLETE           = true
+1H_AVAILABLE                    = 280
+4H_AVAILABLE                    = 280
+24H_AVAILABLE                   = 280
+CHANGES_ADMISSION               = false
+CHANGES_SCORE                   = false
+```
+
+Receipt:
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_TABLE_FIT_V1-fecb31a7/deploy.receipt.txt`
+
+Rollback:
+`sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_TABLE_FIT_V1-fecb31a7/rollback.sh`
+
+Scope remains presentation-only: no Market Data, Discovery, READY, Paper,
+Telegram, BE, or live-order behavior change.
