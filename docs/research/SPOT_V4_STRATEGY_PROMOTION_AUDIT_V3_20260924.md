@@ -1,7 +1,7 @@
 # Spot V4 — Strategy Promotion Audit V3
 
-**Status:** COMPLETE / RESEARCH AUDIT / NO STRATEGY PROMOTION  
-**Date:** 2026-09-24  
+**Status:** COMPLETE / RESEARCH AUDIT / NO STRATEGY PROMOTION
+**Date:** 2026-09-24
 **Evaluated Git main:** `39599a7502367a0305e888e60436026904dc1fbf`
 
 ## Purpose
