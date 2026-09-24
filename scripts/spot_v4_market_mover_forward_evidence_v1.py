@@ -415,6 +415,23 @@ def summarize(registrations: list[Mapping[str, Any]]) -> dict[str, Any]:
             "minimum_decisive_sample": MIN_DECISIVE_SAMPLE,
             "review_eligible": len(decisive) >= MIN_DECISIVE_SAMPLE,
         }
+
+    baseline = summary.get("ALL_CAUSAL_MOVER_READY") or {}
+    baseline_tp1 = baseline.get("tp1_first_rate_pct")
+    baseline_sl = baseline.get("sl_first_rate_pct")
+    for values in summary.values():
+        tp1_rate = values.get("tp1_first_rate_pct")
+        sl_rate = values.get("sl_first_rate_pct")
+        values["tp1_first_uplift_vs_all_pp"] = (
+            round(float(tp1_rate) - float(baseline_tp1), 4)
+            if tp1_rate is not None and baseline_tp1 is not None
+            else None
+        )
+        values["sl_first_delta_vs_all_pp"] = (
+            round(float(sl_rate) - float(baseline_sl), 4)
+            if sl_rate is not None and baseline_sl is not None
+            else None
+        )
     return summary
 
 
@@ -459,12 +476,14 @@ def run(
         opportunity_state,
         activation_at=activation_at,
     )
+    appended_observation_count = 0
     for row in new_observations:
         if str(row.get("observation_id") or "") in existing_observation_ids:
             continue
         _append_jsonl(observations_path, row)
         prior_observations.append(row)
         existing_observation_ids.add(str(row.get("observation_id") or ""))
+        appended_observation_count += 1
 
     prior_reg = _read_json(registrations_path)
     registration_map = {
@@ -519,7 +538,7 @@ def run(
         "activation_at": _iso(activation_at),
         "cohort": "FORWARD_ONLY_POST_ACTIVATION_CANONICAL_READY_WITH_CAUSAL_MOVER_V2",
         "observation_count": len(prior_observations),
-        "new_observation_count": len(new_observations),
+        "new_observation_count": appended_observation_count,
         "registered_ready_count": len(registrations),
         "paper_signal_joined_count": sum(
             isinstance(row.get("outcome"), Mapping) for row in registrations
