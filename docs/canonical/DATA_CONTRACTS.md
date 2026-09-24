@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.0**
+Version: **2.6.1**
 
 ## Identity
 
@@ -663,3 +663,55 @@ minimum_terminal_sample = 30
 
 Historical replay uses immutable Signal Dev BTC/relative-strength decision
 context plus only USDT.D samples at-or-before the same decision timestamp.
+
+
+## Discovery Market Mover Rotation V1 — 2026-09-24
+
+Fresh Rotation snapshot schema `1.4.0` may include:
+
+```text
+market_movers.model = SPOT_V4_MARKET_MOVER_ROTATION_V1
+market_movers.schema_version = 1.0.0
+market_movers.captured_at_utc
+market_movers.source = BINANCE_SPOT_PUBLIC_24H_TICKER
+market_movers.window = 24H_ROLLING
+market_movers.gainers[]
+market_movers.losers[]
+market_movers.rank_index{}
+```
+
+Each rank-index row may contain:
+
+```text
+symbol
+price
+change_24h_pct
+quote_volume_24h
+
+gainer_rank
+loser_rank
+prior_gainer_rank
+prior_loser_rank
+gainer_rank_delta
+loser_rank_delta
+
+gainer_state
+loser_state
+```
+
+The rank comparison uses only the previous persisted Fresh Rotation snapshot.
+No missing historical rank is reconstructed from future data.
+
+```text
+OLD_RANK - NEW_RANK > 0
+=> rank strengthened
+```
+
+Unified Opportunity may copy these fields into the Fresh Rotation source
+provenance payload with
+`market_mover_observational_only=true`. The fields remain annotations and may
+not affect source union membership, opportunity identity, canonical score, or
+any downstream trading decision.
+
+The first post-activation snapshot is a bootstrap baseline. Rank-velocity
+classification becomes available only from subsequent snapshots.
