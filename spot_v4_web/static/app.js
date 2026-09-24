@@ -68,6 +68,7 @@ const GLOSSARY = [
   ["Flow Score", "Skor flow discovery. Bukan keputusan READY."],
   ["Canonical READY", "BS sudah memiliki plan lengkap dan immutable untuk Signal Dev/PAPER."],
   ["Signal Dev", "Representasi PAPER dari Canonical READY. Bukan authority keputusan baru."],
+  ["Lane", "Lane canonical dari BS: FAST, MEDIUM, atau SWING. UI hanya menampilkan nilai canonical yang sudah tersimpan; nilai kosong/historical ditampilkan —."],
   ["Trigger xN", "x1 = signal awal. x2/x3/x4 = READY ulang pada symbol yang sama saat owner masih aktif; confirmation/evidence saja, tidak membuka posisi atau menambah modal."],
   ["MFE", "Maximum Favorable Excursion: gerak terbaik sejak entry."],
   ["MAE", "Maximum Adverse Excursion: gerak terburuk sejak entry."],
@@ -264,6 +265,16 @@ function activeDuration(s) {
 }
 
 
+function canonicalLane(s) {
+  const lane = String(s?.lane || "").toUpperCase();
+  return ["FAST", "MEDIUM", "SWING"].includes(lane) ? lane : "—";
+}
+
+function laneClass(s) {
+  const lane = canonicalLane(s);
+  return lane === "—" ? "unknown" : lane.toLowerCase();
+}
+
 function triggerLabel(s) {
   const n = Number(s.trigger_multiplier ?? (1 + Number(s.trigger_count || 0)));
   return "x" + (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1);
@@ -377,6 +388,7 @@ function activeSignalText(s, index=null) {
     s.terminal ? "SIGNAL DEV — PINNED TERMINAL" : "SIGNAL DEV ACTIVE",
     index ? `#${index}` : null,
     `Coin: ${s.symbol}`,
+    `Lane: ${canonicalLane(s)}`,
     `Status: ${statusLabel(s.ui_status)}`,
     `Lifecycle: ${statusLabel(s.lifecycle_state)}`,
     `Trigger: ${triggerLabel(s)}${s.last_trigger_at ? ` · terakhir ${localTime(s.last_trigger_at)}` : ""}`,
@@ -528,6 +540,7 @@ function renderActiveRows(payload) {
         >${isPinned ? "📌" : "📍"}</button>
       </td>
       <td class="coin">${isPinned ? "📌 " : ""}${s.symbol}</td>
+      <td><span class="lane-badge ${laneClass(s)}">${canonicalLane(s)}</span></td>
       <td><span class="pill ${statusClassName}">${statusLabel(s.ui_status)}</span></td>
       <td><strong>${statusLabel(s.lifecycle_state)}</strong></td>
       <td>
@@ -564,7 +577,7 @@ function renderActiveRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="16" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
   }
 }
 

@@ -102,6 +102,16 @@ function esc(v) {
     .replaceAll('"',"&quot;").replaceAll("'","&#039;");
 }
 
+function canonicalLane(s) {
+  const lane = String(s?.lane || "").toUpperCase();
+  return ["FAST", "MEDIUM", "SWING"].includes(lane) ? lane : "—";
+}
+
+function laneClass(s) {
+  const lane = canonicalLane(s);
+  return lane === "—" ? "unknown" : lane.toLowerCase();
+}
+
 function renderDetail(s, {scroll=false}={}) {
   selectedSignalKey = signalKey(s);
   const detail = $("detail");
@@ -232,7 +242,13 @@ function render({preserveScroll=true}={}) {
   }
   predicate = predicate || filters.all;
 
-  const visible = rows.filter(predicate);
+  const laneFilter = $("laneFilter")?.value || "all";
+  const lanePredicate = laneFilter === "all"
+    ? () => true
+    : laneFilter === "legacy"
+      ? s => canonicalLane(s) === "—"
+      : s => canonicalLane(s) === laneFilter;
+  const visible = rows.filter(predicate).filter(lanePredicate);
   $("shown").textContent = visible.length + " sinyal ditampilkan";
   $("watermark").textContent = "Aktivasi: " + time(payload.activation_watermark);
 
@@ -242,6 +258,7 @@ function render({preserveScroll=true}={}) {
     if (signalKey(s) === selectedSignalKey) tr.classList.add("selected-trade");
     const cells = [
       s.symbol,
+      canonicalLane(s),
       s.public_signal_id,
       s.lifecycle_state,
       time(s.decision_at),
@@ -259,6 +276,9 @@ function render({preserveScroll=true}={}) {
       td.textContent = value(x);
       tr.append(td);
     });
+    if (tr.children[1]) {
+      tr.children[1].innerHTML = `<span class="lane-badge ${laneClass(s)}">${canonicalLane(s)}</span>`;
+    }
     const td = document.createElement("td");
     const button = document.createElement("button");
     button.className = "btn mini";
@@ -283,7 +303,7 @@ function render({preserveScroll=true}={}) {
 
   if (!visible.length) {
     const tr=document.createElement("tr"), td=document.createElement("td");
-    td.colSpan=13;
+    td.colSpan=14;
     td.className="loading";
     td.textContent="Belum ada sinyal canonical pada filter ini.";
     tr.append(td);
@@ -328,5 +348,6 @@ async function load({manual=false}={}) {
 $("refresh").addEventListener("click", () => load({manual:true}));
 $("period").addEventListener("change", () => render({preserveScroll:true}));
 $("filter").addEventListener("change", () => render({preserveScroll:true}));
+$("laneFilter")?.addEventListener("change", () => render({preserveScroll:true}));
 load();
 setInterval(() => load(), 30000);
