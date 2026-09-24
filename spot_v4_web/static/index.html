@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a9">
+  <link rel="stylesheet" href="/static/app.css?v=10a10">
 </head>
 <body>
   <div class="shell">
@@ -17,6 +17,7 @@
       <div class="action-block">
         <nav class="page-tabs">
           <a class="btn primary" href="/">Live Monitor</a>
+          <a class="btn secondary" href="/observation">Observation</a>
           <a class="btn secondary" href="/performance">Signal Performance</a>
         </nav>
         <div class="actions">
@@ -167,33 +168,13 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel observation-link-panel">
       <div class="panel-head">
         <div>
           <h2>Observation Monitoring</h2>
-          <p class="muted">Signal yang masih dipantau tetapi economic position sudah tidak OPEN. Closed TP1 / PRE-TP1 / reconciliation tetap diamati untuk outcome dan counterfactual.</p>
+          <p class="muted">Closed economic positions tetap diamati di halaman khusus dengan filter dan pagination.</p>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table class="active-table observation-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Pin</th>
-              <th>Coin</th>
-              <th>Lane</th>
-              <th>Position</th>
-              <th>Observation</th>
-              <th>Closed At</th>
-              <th>Close Reason</th>
-              <th>Now</th>
-              <th>MFE / MAE</th>
-            </tr>
-          </thead>
-          <tbody id="observationRows">
-            <tr><td colspan="10" class="loading">Memuat observation monitoring…</td></tr>
-          </tbody>
-        </table>
+        <a class="btn secondary" href="/observation">Buka Observation →</a>
       </div>
     </section>
 
