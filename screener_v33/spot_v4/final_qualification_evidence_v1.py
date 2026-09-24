@@ -263,7 +263,7 @@ def _reviewable_owner(matched_cells: list[str]) -> dict[str, Any]:
         base["owner_conflict"] = "NO_REVIEWABLE_MATCH"
         return base
 
-     families = {_split_cell(cell)[1] for cell in reviewable}
+    families = {_split_cell(cell)[1] for cell in reviewable}
     if (
         len(families) > 1
         and not families.issubset(EXPANSION_CONTINUATION_FAMILIES)
