@@ -11,14 +11,18 @@ import tempfile
 from typing import Any, Callable
 
 MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
-SCHEMA_VERSION = "2.0.0"
-EXPECTED_SCANNER_BLOB = "4e1e689faac2f1d54b132cdf0a4233c7370cc1d5"
+SCHEMA_VERSION = "2.1.0"
+EXPECTED_SCANNER_BLOB = "7b576b03f6a5a739bfef6c7aa36977a024b0edef"
+EXPECTED_CLIENT_BLOB = "c6759777d92df97503c741c718d8164edb49d32c"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
     "spot_v4_bs_fresh_rotation_top10_v1.py"
 )
 DEFAULT_RUNTIME_PYTHON = Path(
     "/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python"
+)
+DEFAULT_CLIENT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/client.py"
 )
 DEFAULT_SNAPSHOT = Path(
     "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
@@ -107,9 +111,11 @@ def run(
     *,
     scanner_path: Path = DEFAULT_SCANNER,
     runtime_python: Path = DEFAULT_RUNTIME_PYTHON,
+    client_path: Path = DEFAULT_CLIENT,
     snapshot_path: Path = DEFAULT_SNAPSHOT,
     state_root: Path = DEFAULT_STATE_ROOT,
     expected_scanner_blob: str = EXPECTED_SCANNER_BLOB,
+    expected_client_blob: str = EXPECTED_CLIENT_BLOB,
     max_age_minutes: float = DEFAULT_MAX_AGE_MINUTES,
     now: datetime | None = None,
     blob_fn: Callable[[Path], str] = _git_blob,
@@ -117,6 +123,7 @@ def run(
 ) -> dict[str, Any]:
     now = (now or datetime.now(UTC)).astimezone(UTC)
     scanner_blob = blob_fn(scanner_path)
+    client_blob = blob_fn(client_path)
 
     summary: dict[str, Any] = {
         "model": MODEL,
@@ -136,6 +143,9 @@ def run(
         "scanner_path": str(scanner_path),
         "scanner_blob": scanner_blob,
         "expected_scanner_blob": expected_scanner_blob,
+        "client_path": str(client_path),
+        "client_blob": client_blob,
+        "expected_client_blob": expected_client_blob,
         "snapshot_path": str(snapshot_path),
         "max_age_minutes": float(max_age_minutes),
     }
@@ -144,6 +154,16 @@ def run(
         summary.update(
             {
                 "status": "FAIL_CLOSED_SCANNER_BLOB_MISMATCH",
+                "refreshed": False,
+            }
+        )
+        _atomic_json(state_root / "latest_summary.json", summary)
+        return summary
+
+    if client_blob != expected_client_blob:
+        summary.update(
+            {
+                "status": "FAIL_CLOSED_CLIENT_BLOB_MISMATCH",
                 "refreshed": False,
             }
         )
@@ -243,6 +263,11 @@ def main() -> int:
         default=DEFAULT_RUNTIME_PYTHON,
     )
     parser.add_argument(
+        "--client-path",
+        type=Path,
+        default=DEFAULT_CLIENT,
+    )
+    parser.add_argument(
         "--snapshot-path",
         type=Path,
         default=DEFAULT_SNAPSHOT,
@@ -257,6 +282,10 @@ def main() -> int:
         default=EXPECTED_SCANNER_BLOB,
     )
     parser.add_argument(
+        "--expected-client-blob",
+        default=EXPECTED_CLIENT_BLOB,
+    )
+    parser.add_argument(
         "--max-age-minutes",
         type=float,
         default=DEFAULT_MAX_AGE_MINUTES,
@@ -266,9 +295,11 @@ def main() -> int:
     summary = run(
         scanner_path=args.scanner_path,
         runtime_python=args.runtime_python,
+        client_path=args.client_path,
         snapshot_path=args.snapshot_path,
         state_root=args.state_root,
         expected_scanner_blob=args.expected_scanner_blob,
+        expected_client_blob=args.expected_client_blob,
         max_age_minutes=args.max_age_minutes,
     )
     print(json.dumps(summary, sort_keys=True))
