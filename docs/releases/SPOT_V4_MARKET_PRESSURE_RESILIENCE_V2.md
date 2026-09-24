@@ -398,3 +398,14 @@ FINAL_STATUS = PASS_MARKET_PRESSURE_PROPAGATION_V2_1_PRODUCTION
 
 Forward evidence collection now proceeds only from post-activation Signal Dev
 PAPER rows that already contain the immutable decision-time V2 payload.
+
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_MARKET_PRESSURE_PROPAGATION_V2_1-d2672076/deploy.receipt.txt
+
+SHA256 =
+ba9ed9c727c78b4efced1520c56e1379886eb8a9f24d104445c4a9e0f5d4c07e
+```
