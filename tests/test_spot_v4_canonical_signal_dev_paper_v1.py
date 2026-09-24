@@ -499,6 +499,138 @@ def test_pre_tp1_failure_policy_is_forward_only(mod):
     assert mod.position_is_active(signal)
 
 
+
+def test_pre_tp1_stall_after_progress_180m_closes(mod):
+    signal = _filled_signal(mod, "BSP-stall180")
+    # Establish meaningful but sub-TP1 progress above the 60m no-follow-through gate.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.0,
+        "high": 1.015,
+        "low": 0.995,
+        "close": 1.011,
+    })
+    assert mod.position_is_active(signal)
+    assert 1.0 <= signal["mfe_pct"] < 2.0
+
+    # After 180m the move has given back >=0.75pp and current progress <=0.50%.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T03:02:00Z",
+        "open": 1.004,
+        "high": 1.006,
+        "low": 0.994,
+        "close": 1.004,
+    })
+    assert signal["position_state"] == "CLOSED_PRE_TP1_FAILURE"
+    assert signal["pre_tp1_failure_exit_checkpoint_minutes"] == 180
+    assert signal["pre_tp1_failure_exit_reason"] == "PRE_TP1_STALL_AFTER_PROGRESS_180M"
+    assert signal["pre_tp1_failure_exit_mode"] == "STALL_AFTER_PROGRESS"
+    assert signal["pre_tp1_failure_exit_current_move_pct"] <= 0.50
+    assert signal["pre_tp1_failure_exit_giveback_pct"] >= 0.75
+    assert not mod.position_is_active(signal)
+
+
+def test_pre_tp1_stall_180m_keeps_strong_or_not_given_back(mod):
+    strong = _filled_signal(mod, "BSP-stall-strong")
+    strong = mod.apply_bar(strong, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.0,
+        "high": 1.025,
+        "low": 0.998,
+        "close": 1.015,
+    })
+    strong = mod.apply_bar(strong, {
+        "open_time": "2026-09-23T03:02:00Z",
+        "open": 1.005,
+        "high": 1.010,
+        "low": 0.999,
+        "close": 1.004,
+    })
+    assert strong["mfe_pct"] >= 2.0
+    assert strong["pre_tp1_failure_exit_at"] is None
+    assert strong["position_state"] == "OPEN"
+
+    healthy = _filled_signal(mod, "BSP-stall-healthy")
+    healthy = mod.apply_bar(healthy, {
+        "open_time": "2026-09-23T01:02:00Z",
+        "open": 1.0,
+        "high": 1.015,
+        "low": 0.998,
+        "close": 1.011,
+    })
+    healthy = mod.apply_bar(healthy, {
+        "open_time": "2026-09-23T03:02:00Z",
+        "open": 1.010,
+        "high": 1.016,
+        "low": 1.007,
+        "close": 1.009,
+    })
+    assert healthy["current_move_pct"] > 0.50
+    assert healthy["pre_tp1_failure_exit_at"] is None
+    assert healthy["position_state"] == "OPEN"
+
+
+def test_open_position_policy_migration_v2(runner_mod, mod, tmp_path):
+    signal = _filled_signal(mod, "BSP-migrate-v2")
+    signal["paper_position_management_policy"] = {
+        "policy_id": "PRE_TP1_FAILURE_V1",
+    }
+    runner_mod._save_signal(tmp_path, signal)
+    updated, events = runner_mod._migrate_open_position_management_policy(
+        tmp_path,
+        [signal],
+        now=datetime(2026, 9, 23, 2, 30, tzinfo=UTC),
+    )
+    assert len(events) == 1
+    assert events[0]["old_policy_id"] == "PRE_TP1_FAILURE_V1"
+    assert events[0]["new_policy_id"] == "PRE_TP1_FAILURE_V2"
+    assert updated[0]["paper_position_management_policy"]["policy_id"] == "PRE_TP1_FAILURE_V2"
+    assert updated[0]["plan_hash"] == signal["plan_hash"]
+    assert updated[0]["targets_sha256"] == signal["targets_sha256"]
+
+
+def test_historical_duplicate_owner_reconciliation_closes_all_current_violations(runner_mod, mod, tmp_path):
+    # Original owner is open when two later records are admitted. It later closes TP1.
+    owner = _filled_signal(mod, "BSP-owner-history")
+    owner["admitted_at"] = "2026-09-23T00:02:00Z"
+    owner["fill_at"] = "2026-09-23T00:02:00Z"
+    owner["first_hit_at"]["TP1"] = "2026-09-23T08:00:00Z"
+    owner["position_closed_at"] = "2026-09-23T08:00:00Z"
+    owner["position_state"] = "CLOSED_TP1"
+    owner["state"] = "TP1_HIT"
+
+    duplicate1 = _filled_signal(mod, "BSP-duplicate-1")
+    duplicate1["admitted_at"] = "2026-09-23T01:00:00Z"
+    duplicate1["fill_at"] = "2026-09-23T01:00:00Z"
+    duplicate1["position_state"] = "OPEN"
+
+    duplicate2 = _filled_signal(mod, "BSP-duplicate-2")
+    duplicate2["admitted_at"] = "2026-09-23T07:00:00Z"
+    duplicate2["fill_at"] = "2026-09-23T07:00:00Z"
+    duplicate2["position_state"] = "OPEN"
+
+    for row in (owner, duplicate1, duplicate2):
+        runner_mod._save_signal(tmp_path, row)
+
+    updated, events = runner_mod._reconcile_historical_duplicate_owners(
+        tmp_path,
+        [owner, duplicate1, duplicate2],
+        now=datetime(2026, 9, 23, 9, 0, tzinfo=UTC),
+    )
+    assert len(events) == 2
+    by_id = {row["signal_id"]: row for row in updated}
+    assert by_id["BSP-owner-history"]["position_state"] == "CLOSED_TP1"
+    for signal_id in ("BSP-duplicate-1", "BSP-duplicate-2"):
+        row = by_id[signal_id]
+        assert row["position_state"] == "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
+        assert row["duplicate_owner_reconciliation_at"] == "2026-09-23T09:00:00Z"
+        assert row["duplicate_owner_reconciliation_reason"] == (
+            "HISTORICAL_ADMISSION_WHILE_SYMBOL_OWNER_ACTIVE"
+        )
+        assert not mod.position_is_active(row)
+    assert runner_mod._duplicate_open_symbols(updated) == {}
+
+
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
     runner_path = repo_root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
@@ -523,6 +655,14 @@ def run_all(repo_root: Path):
     test_pre_tp1_failure_60m_closes_low_progress(mod)
     test_pre_tp1_failure_does_not_cut_meaningful_progress(mod)
     test_pre_tp1_failure_policy_is_forward_only(mod)
+    test_pre_tp1_stall_after_progress_180m_closes(mod)
+    test_pre_tp1_stall_180m_keeps_strong_or_not_given_back(mod)
+    with tempfile.TemporaryDirectory() as d:
+        test_open_position_policy_migration_v2(runner_mod, mod, Path(d))
+    with tempfile.TemporaryDirectory() as d:
+        test_historical_duplicate_owner_reconciliation_closes_all_current_violations(
+            runner_mod, mod, Path(d)
+        )
     test_active_symbol_owner_becomes_trigger_only(runner_mod, mod)
     with tempfile.TemporaryDirectory() as d:
         test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, Path(d))
@@ -534,4 +674,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=14/14 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=18/18 PASS")
