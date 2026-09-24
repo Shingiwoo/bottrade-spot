@@ -1,3 +1,15 @@
+## 2026-09-24 — Market Pressure Resilience V2
+
+- Reframed BTC + USDT.D from an opposition/hard-gate hypothesis into market-pressure context used to measure coin strength and resilience.
+- Added causal 5M coin return and coin-vs-BTC relative strength using the already-fetched closed 5M candles; no additional per-symbol Binance request is introduced.
+- V2 timeframe policy is 5M primary, 15M tactical confirmation, 1H context confirmation.
+- Added non-authoritative response states under BTC-down + USDT.D-up pressure: rising, holding, declining less than BTC, tracking BTC, and underperforming BTC.
+- Added ranking-only resilience classes: COUNTER_MARKET_LEADER, DEFENSIVE_OUTPERFORMER, RELATIVE_OUTPERFORMER, MARKET_FOLLOWER, UNDERPERFORMER, NOT_TESTED_RISK_OFF.
+- V1 opposition evidence is frozen at 74 forward signals / 73 causal eligible / 27 terminal with automatic promotion false; no V1 decision is carried into V2.
+- Replaced the Unified BS V1 evidence sidecar call with V2 evidence collection on a new no-backfill state root; no new timer or additional shadow workload.
+- V2 is explicitly hard_gate=false, ranking_hint_only=true, used_for_decision=false, decision_authority=NONE.
+- No Entry/Qualification/Strategy/Profile/READY/Target/Paper/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-24 — Strategy Promotion Audit V3
 
 - Re-audited Strategy promotion after canonical Lane activation using 613 terminal OOS detections from 2026-09-11 onward.

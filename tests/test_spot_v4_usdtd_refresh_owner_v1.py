@@ -160,7 +160,9 @@ def test_shadow_quality_strong_opposition_long():
         strength={"relative_strength_1h_state": "UNDERPERFORMING"},
     )
     assert result["label"] == "STRONG_OPPOSITION"
-    assert result["would_block_if_promoted"] is True
+    assert result["would_block_if_promoted"] is False
+    assert result["promotion_retired"] is True
+    assert result["replaced_by"] == "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2"
     assert result["decision_authority"] == "NONE"
     assert result["ready_mutation"] is False
 

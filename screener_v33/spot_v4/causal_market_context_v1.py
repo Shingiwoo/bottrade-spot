@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CAUSAL_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "NONE"
 USDTD_MAX_SAMPLE_AGE_MIN = 15.0
 USDTD_DELTA_LOOKBACKS_MIN = (5, 15, 60, 240, 1440)
@@ -117,6 +117,7 @@ def market_features(client: Any, symbol: str, decision_at: datetime) -> dict[str
         "symbol": str(symbol).upper(),
         "closed_bar_cutoff_at": _latest_close_time(frame5),
         "latest_closed_5m_price": latest5,
+        "ret_5m_pct": _horizon_return(closes5, 1),
         "ret_15m_pct": _horizon_return(closes5, 3),
         "ret_1h_pct": _horizon_return(closes5, 12),
         "ret_4h_pct": _horizon_return(closes5, 48),
@@ -149,6 +150,7 @@ def btc_context(client: Any, decision_at: datetime) -> dict[str, Any]:
         else None
     )
 
+    r5 = _float(base.get("ret_5m_pct"))
     r1 = _float(base.get("ret_1h_pct"))
     r4 = _float(base.get("ret_4h_pct"))
     from1 = _float(base.get("from_1h_high_pct"))
@@ -169,6 +171,7 @@ def btc_context(client: Any, decision_at: datetime) -> dict[str, Any]:
     complete = all(
         base.get(key) is not None
         for key in (
+            "ret_5m_pct",
             "ret_15m_pct",
             "ret_1h_pct",
             "ret_4h_pct",
@@ -178,6 +181,7 @@ def btc_context(client: Any, decision_at: datetime) -> dict[str, Any]:
         )
     ) and volatility_1h is not None
     return {
+        "btc_ret_5m_pct": r5,
         "btc_ret_15m_pct": base.get("ret_15m_pct"),
         "btc_ret_1h_pct": r1,
         "btc_ret_4h_pct": r4,
@@ -200,12 +204,14 @@ def relative_strength(
 ) -> dict[str, Any]:
     coin = market_features(client, symbol, decision_at)
     result: dict[str, Any] = {
+        "coin_ret_5m_pct": coin.get("ret_5m_pct"),
         "coin_ret_15m_pct": coin.get("ret_15m_pct"),
         "coin_ret_1h_pct": coin.get("ret_1h_pct"),
         "coin_ret_4h_pct": coin.get("ret_4h_pct"),
         "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
     }
     for label, coin_key, btc_key in (
+        ("5m", "ret_5m_pct", "btc_ret_5m_pct"),
         ("15m", "ret_15m_pct", "btc_ret_15m_pct"),
         ("1h", "ret_1h_pct", "btc_ret_1h_pct"),
         ("4h", "ret_4h_pct", "btc_ret_4h_pct"),
@@ -220,6 +226,7 @@ def relative_strength(
     result["relative_strength_complete"] = all(
         result.get(key) is not None
         for key in (
+            "coin_vs_btc_5m_pct_points",
             "coin_vs_btc_15m_pct_points",
             "coin_vs_btc_1h_pct_points",
             "coin_vs_btc_4h_pct_points",

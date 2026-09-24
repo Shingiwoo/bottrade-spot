@@ -1,3 +1,44 @@
+## Market Pressure Resilience V2
+
+```text
+RELEASE                         = SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = MARKET_CONTEXT_RESEARCH_SEMANTICS
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+PRIMARY_TIMEFRAME               = 5M
+CONFIRMATION_TIMEFRAMES         = 15M,1H
+BTC_USDTD_ROLE                  = MARKET_PRESSURE_CONTEXT
+HARD_GATE                       = NO
+RANKING_HINT_ONLY               = YES
+USED_FOR_DECISION               = NO
+DECISION_AUTHORITY              = NONE
+
+RESILIENCE_CLASSES              = COUNTER_MARKET_LEADER,DEFENSIVE_OUTPERFORMER,RELATIVE_OUTPERFORMER,MARKET_FOLLOWER,UNDERPERFORMER,NOT_TESTED_RISK_OFF
+V1_FORWARD_SIGNALS_FROZEN       = 74
+V1_CAUSAL_ELIGIBLE_FROZEN       = 73
+V1_TERMINAL_FROZEN              = 27
+V1_AUTOMATIC_PROMOTION          = NO
+V1_PROMOTION_DECISION           = NONE
+V2_HISTORICAL_BACKFILL          = NO
+
+ADDITIONAL_BINANCE_FETCH        = NO
+NEW_TIMER                       = NO
+ADDITIONAL_SHADOW_WORKLOAD      = NO
+STRATEGY_CHANGE                 = NO
+PROFILE_CHANGE                  = NO
+ENTRY_CHANGE                    = NO
+QUALIFICATION_CHANGE            = NO
+READY_CHANGE                    = NO
+TARGET_CHANGE                   = NO
+PAPER_SIGNAL_CHANGE             = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2.md`.
+
 ## CoinGecko Demo Key Secret Environment V1
 
 ```text
