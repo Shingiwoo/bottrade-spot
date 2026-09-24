@@ -153,6 +153,7 @@ def _registration_from_ready(
     research_lane = str(strategy_profile.get("lane") or "").upper()
     strategy_id = str(strategy_profile.get("strategy_id") or "").upper()
     strategy_cell = _strategy_cell(canonical_lane, strategy_id)
+    research_evidence_at = _parse_ts(strategy_profile.get("evidence_as_of"))
 
     if not signal_id.startswith("BSP-"):
         failures.append("SIGNAL_ID_INVALID")
@@ -178,6 +179,8 @@ def _registration_from_ready(
         failures.append("RESEARCH_STRATEGY_IDENTITY_NOT_EXACT_AVAILABLE")
     if strategy_profile.get("used_for_decision") is not False:
         failures.append("RESEARCH_STRATEGY_USED_FOR_DECISION")
+    if research_evidence_at is not None and ready_at is not None and research_evidence_at > ready_at:
+        failures.append("RESEARCH_STRATEGY_EVIDENCE_FROM_FUTURE")
     if research_lane != canonical_lane:
         failures.append("CANONICAL_RESEARCH_LANE_MISMATCH")
     if strategy_cell is None:
@@ -435,6 +438,12 @@ def run(
             continue
         ready_at = _parse_ts(row.get("ready_at"))
         if ready_at is None or ready_at <= activated_at:
+            continue
+        if ready_at > observed:
+            integrity_events.append({
+                "signal_id": signal_id,
+                "reasons": ["FUTURE_READY_ROW_DEFERRED"],
+            })
             continue
         reg, failures = _registration_from_ready(
             row,
