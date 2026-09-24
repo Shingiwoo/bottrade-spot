@@ -21,6 +21,7 @@ from screener_v33.client import BinancePublicClient  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     MODEL,
     SCHEMA_VERSION,
+    PAPER_POSITION_MANAGEMENT_POLICY_ID,
     TERMINAL_STATES,
     baseline_activation,
     decision_packet,
@@ -251,8 +252,20 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
             f"Trigger: <b>x{trigger_total}</b>\nEntry: <code>",
             1,
         )
+    paper_position_note = ""
+    if position_state(signal) == "CLOSED_PRE_TP1_FAILURE":
+        checkpoint = signal.get("pre_tp1_failure_exit_checkpoint_minutes")
+        mfe = signal.get("pre_tp1_failure_exit_mfe_pct")
+        same_symbol = bool(signal.get("pre_tp1_failure_exit_same_symbol_trigger"))
+        paper_position_note = (
+            "\n\nPaper Position: <b>CLOSED PRE-TP1 FAILURE</b>"
+            + f"\nCheckpoint: <b>{checkpoint}m</b>"
+            + (f" | MFE: <b>{float(mfe):.2f}%</b>" if mfe is not None else "")
+            + ("\nFresh same-symbol trigger: <b>YA</b>" if same_symbol else "")
+        )
     return (
         text
+        + paper_position_note
         + "\n\nSumber: Unified BS Canonical Plan"
         + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
         + "\nREADY Kanonik: <b>YA</b>"
@@ -826,6 +839,19 @@ def _settle_one(
                 "state": current.get("state"),
                 "highest_tp_hit": current.get("highest_tp_hit"),
                 "invalid_at": current.get("invalid_at"),
+                "position_state": position_state(current),
+                "position_closed_at": current.get("position_closed_at"),
+                "pre_tp1_failure_exit_at": current.get("pre_tp1_failure_exit_at"),
+                "pre_tp1_failure_exit_reason": current.get("pre_tp1_failure_exit_reason"),
+                "pre_tp1_failure_exit_checkpoint_minutes": current.get(
+                    "pre_tp1_failure_exit_checkpoint_minutes"
+                ),
+                "pre_tp1_failure_exit_mfe_pct": current.get(
+                    "pre_tp1_failure_exit_mfe_pct"
+                ),
+                "pre_tp1_failure_exit_trigger_count": current.get(
+                    "pre_tp1_failure_exit_trigger_count"
+                ),
                 "plan_hash": current.get("plan_hash"),
                 "telegram": telegram,
             },
@@ -996,6 +1022,10 @@ def run_cycle(
     ]
     active_positions = [row for row in current_signals if position_is_active(row)]
     closed_positions = [row for row in current_signals if not position_is_active(row)]
+    pre_tp1_failure_closed = [
+        row for row in current_signals
+        if position_state(row) == "CLOSED_PRE_TP1_FAILURE"
+    ]
     terminal = [
         row for row in current_signals
         if str(row.get("state") or "") in TERMINAL_STATES
@@ -1021,6 +1051,11 @@ def run_cycle(
         "observation_active_signal_count": len(active),
         "active_position_count": len(active_positions),
         "closed_position_count": len(closed_positions),
+        "pre_tp1_failure_closed_count": len(pre_tp1_failure_closed),
+        "paper_position_management_policy_id": PAPER_POSITION_MANAGEMENT_POLICY_ID,
+        "paper_position_management_scope": "NEW_SIGNAL_ONLY",
+        "one_symbol_one_active_position": True,
+        "same_symbol_trigger_action": "TRIGGER_ONLY_NO_NEW_POSITION",
         "terminal_signal_count": len(terminal),
         "signal_count": len(current_signals),
         "trigger_count": len(_all_triggers(state_root)),

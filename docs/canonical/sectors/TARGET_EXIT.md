@@ -2,7 +2,7 @@
 
 PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
-VERSION: **1.1.0**
+VERSION: **1.2.0**
 
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
@@ -171,3 +171,39 @@ allocation is 100% at TP1 and runner/trailing are disabled.
 The PAPER consumer must therefore distinguish position_state from
 observation_state. TP2+ remain post-exit market-observation milestones and must
 not keep the symbol capital owner active after TP1 under FULL_TP1_V1.
+
+
+## PAPER PRE_TP1_FAILURE_V1 execution overlay — 2026-09-24
+
+This is a BE/PAPER execution-management overlay. It does **not** change the
+immutable BS target ladder or replace `FULL_TP1_V1` inside Canonical READY.
+
+Forward-only policy for newly admitted PAPER positions:
+
+```text
+checkpoint 30m:
+  close PAPER exposure when cumulative MFE < 0.30%
+
+checkpoint 60m+:
+  close PAPER exposure when cumulative MFE < 1.00%
+```
+
+Preconditions are: position filled, still economically open, TP1 not hit, and
+structural invalidation not hit. Once the overlay closes exposure,
+`position_state=CLOSED_PRE_TP1_FAILURE`; market observation continues so the
+system can measure whether TP1 or invalidation would have occurred later.
+
+The existing same-symbol trigger path remains one-position-only:
+
+```text
+TRIGGER_ONLY_NO_NEW_POSITION
+additional_capital = 0
+```
+
+Trigger x2/x3/x4 context is recorded as supporting evidence at the PAPER
+pre-TP1 exit. A trigger alone does not force an exit and never opens/adds
+capital to the symbol.
+
+Historical signals created before policy activation have no
+`paper_position_management_policy` field and are intentionally unaffected.
+Live orders remain unchanged.

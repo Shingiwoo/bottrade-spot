@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.4.0**
+Version: **2.5.0**
 
 ## Boundary
 
@@ -162,6 +162,66 @@ entry, invalidation, target, exit, strategy, lane, or profile.
 
 The consumer is non-retroactive and Telegram delivery requires an explicit
 Signal Dev forum topic/thread. Generic chat/General fallback is forbidden.
+
+
+### PAPER execution ownership — PRE_TP1_FAILURE_V1
+
+Canonical BS READY remains immutable. BS still owns symbol eligibility, Lane,
+entry, structural invalidation, target ladder, and the BS exit-profile contract.
+The Signal Dev PAPER consumer may apply a PAPER execution-management policy
+after fill without mutating any immutable BS plan field.
+
+For new PAPER signals admitted after this release:
+
+```text
+policy = PRE_TP1_FAILURE_V1
+
+30m after fill:
+  if TP1 not hit
+  and structural invalidation not hit
+  and cumulative MFE < 0.30%
+  -> close PAPER exposure
+
+60m or later:
+  if TP1 not hit
+  and structural invalidation not hit
+  and cumulative MFE < 1.00%
+  -> close PAPER exposure
+```
+
+The policy is forward-only. Historical/existing signals without the policy
+metadata are not retroactively closed.
+
+Economic PAPER exposure and observation are separate:
+
+```text
+position_state = CLOSED_PRE_TP1_FAILURE
+observation_state continues
+```
+
+Post-exit observation may later record TP1 or structural invalidation for
+counterfactual audit, but it must not reopen the closed PAPER position.
+
+Same-symbol Canonical READY while a position is active remains:
+
+```text
+TRIGGER_ONLY_NO_NEW_POSITION
+additional_capital = 0
+1 symbol = 1 active position
+```
+
+An x2/x3/x4 trigger is supporting evidence captured with the owner state. It is
+not an independent reason to close the owner and it never creates an additional
+position. After the owner is closed, only a subsequently admissible fresh BS
+plan may acquire the symbol slot.
+
+This release changes PAPER execution only:
+
+```text
+BS plan mutation  = false
+live order change = false
+additional position = forbidden
+```
 
 ### Telegram public-surface ownership
 
