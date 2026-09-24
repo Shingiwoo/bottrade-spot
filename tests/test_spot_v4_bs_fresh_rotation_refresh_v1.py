@@ -57,9 +57,11 @@ def test_fresh_snapshot_is_reused(tmp_path: Path) -> None:
     summary = MOD.run(
         scanner_path=scanner,
         runtime_python=runtime_python,
+        client_path=tmp_path / "client.py",
         snapshot_path=snapshot,
         state_root=tmp_path / "state",
         expected_scanner_blob="abc",
+        expected_client_blob="abc",
         max_age_minutes=12,
         now=now,
         blob_fn=lambda _: "abc",
@@ -98,9 +100,11 @@ def test_stale_snapshot_is_refreshed(tmp_path: Path) -> None:
     summary = MOD.run(
         scanner_path=scanner,
         runtime_python=runtime_python,
+        client_path=tmp_path / "client.py",
         snapshot_path=snapshot,
         state_root=tmp_path / "state",
         expected_scanner_blob="abc",
+        expected_client_blob="abc",
         max_age_minutes=12,
         now=now,
         blob_fn=lambda _: "abc",
@@ -122,14 +126,42 @@ def test_scanner_blob_mismatch_fails_closed(tmp_path: Path) -> None:
     summary = MOD.run(
         scanner_path=scanner,
         runtime_python=tmp_path / "python",
+        client_path=tmp_path / "client.py",
         snapshot_path=tmp_path / "fresh.json",
         state_root=tmp_path / "state",
         expected_scanner_blob="expected",
+        expected_client_blob="different",
         now=now,
         blob_fn=lambda _: "different",
     )
 
     assert summary["status"] == "FAIL_CLOSED_SCANNER_BLOB_MISMATCH"
+    assert summary["refreshed"] is False
+
+
+def test_client_blob_mismatch_fails_closed(tmp_path: Path) -> None:
+    now = datetime(2026, 9, 23, 0, 0, tzinfo=UTC)
+    scanner = tmp_path / "scanner.py"
+    client = tmp_path / "client.py"
+    scanner.write_text("print('x')\n", encoding="utf-8")
+    client.write_text("print('client')\n", encoding="utf-8")
+
+    def blob_fn(path: Path) -> str:
+        return "scanner-ok" if path == scanner else "client-different"
+
+    summary = MOD.run(
+        scanner_path=scanner,
+        runtime_python=tmp_path / "python",
+        client_path=client,
+        snapshot_path=tmp_path / "fresh.json",
+        state_root=tmp_path / "state",
+        expected_scanner_blob="scanner-ok",
+        expected_client_blob="client-expected",
+        now=now,
+        blob_fn=blob_fn,
+    )
+
+    assert summary["status"] == "FAIL_CLOSED_CLIENT_BLOB_MISMATCH"
     assert summary["refreshed"] is False
 
 
@@ -140,7 +172,9 @@ def test_internal_scanner_blob_is_pinned() -> None:
         / "scripts"
         / "spot_v4_bs_fresh_rotation_top10_v1.py"
     )
+    client = repo_root / "screener_v33" / "client.py"
     assert MOD._git_blob(scanner) == MOD.EXPECTED_SCANNER_BLOB
+    assert MOD._git_blob(client) == MOD.EXPECTED_CLIENT_BLOB
 
 
 def test_scheduler_orders_fresh_rotation_before_phase1() -> None:
