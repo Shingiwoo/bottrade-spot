@@ -28,6 +28,14 @@ def _ticker(symbol: str, change: float, volume: float = 2_000_000.0) -> dict:
     }
 
 
+def _rolling(symbol: str, change: float, volume: float = 500_000.0) -> dict:
+    return {
+        "symbol": symbol,
+        "priceChangePercent": str(change),
+        "quoteVolume": str(volume),
+    }
+
+
 def test_mover_board_observes_anti_chase_symbols_without_changing_admission():
     tickers = [
         _ticker("AAAUSDT", 25.0),
@@ -151,3 +159,146 @@ def test_unified_opportunity_preserves_mover_annotation_only():
     assert payload["gainer_rank"] == 4
     assert payload["gainer_rank_delta"] == 40
     assert payload["gainer_state"] == "GAINER_ACCELERATING"
+
+
+def test_multitimeframe_board_ranks_1h_4h_24h_independently():
+    tickers = [
+        _ticker("AAAUSDT", 3.0),
+        _ticker("BBBUSDT", 10.0),
+        _ticker("CCCUSDT", -8.0),
+    ]
+    rolling = {
+        "1h": {
+            "AAAUSDT": _rolling("AAAUSDT", 6.0),
+            "BBBUSDT": _rolling("BBBUSDT", 1.0),
+            "CCCUSDT": _rolling("CCCUSDT", -4.0),
+        },
+        "4h": {
+            "AAAUSDT": _rolling("AAAUSDT", 8.0),
+            "BBBUSDT": _rolling("BBBUSDT", 5.0),
+            "CCCUSDT": _rolling("CCCUSDT", -6.0),
+        },
+    }
+    movers = MOD.build_market_mover_rotation(
+        tickers,
+        prior_payload={},
+        captured_at_utc="2026-09-24T01:00:00+00:00",
+        min_quote_volume=500_000.0,
+        is_excluded_spot_symbol=lambda symbol: False,
+        rolling_tickers=rolling,
+        top_n=3,
+    )
+    assert movers["model"] == "SPOT_V4_MARKET_MOVER_ROTATION_V2"
+    assert movers["schema_version"] == "2.0.0"
+    assert movers["multi_window_complete"] is True
+    assert [x["symbol"] for x in movers["windows"]["1h"]["gainers"]] == [
+        "AAAUSDT", "BBBUSDT", "CCCUSDT"
+    ]
+    assert [x["symbol"] for x in movers["windows"]["24h"]["gainers"]] == [
+        "BBBUSDT", "AAAUSDT", "CCCUSDT"
+    ]
+    aaa = movers["rank_index"]["AAAUSDT"]
+    assert aaa["gainer_rank_1h"] == 1
+    assert aaa["gainer_rank_4h"] == 1
+    assert aaa["gainer_rank_24h"] == 2
+    assert aaa["window_alignment"] == "UP_1H_4H_24H"
+    assert aaa["gainer_rank"] == aaa["gainer_rank_24h"]
+
+
+def test_short_window_fetch_failure_is_observational_fail_open():
+    tickers = [_ticker("AAAUSDT", 5.0), _ticker("BBBUSDT", -3.0)]
+    movers = MOD.build_market_mover_rotation(
+        tickers,
+        prior_payload={},
+        captured_at_utc="2026-09-24T01:05:00+00:00",
+        min_quote_volume=500_000.0,
+        is_excluded_spot_symbol=lambda symbol: False,
+        rolling_tickers={},
+        rolling_fetch_errors={"1h": "RuntimeError", "4h": "RuntimeError"},
+        top_n=2,
+    )
+    assert movers["multi_window_complete"] is False
+    assert movers["windows"]["1h"]["gainers"] == []
+    assert movers["windows"]["4h"]["losers"] == []
+    assert [x["symbol"] for x in movers["gainers"]] == ["AAAUSDT", "BBBUSDT"]
+    assert movers["changes_admission"] is False
+    assert movers["changes_score"] is False
+
+
+def test_multitimeframe_rank_velocity_is_window_specific():
+    tickers = [_ticker("AAAUSDT", 3.0), _ticker("BBBUSDT", 2.0)]
+    rolling = {
+        "1h": {
+            "AAAUSDT": _rolling("AAAUSDT", 7.0),
+            "BBBUSDT": _rolling("BBBUSDT", 1.0),
+        },
+        "4h": {
+            "AAAUSDT": _rolling("AAAUSDT", 4.0),
+            "BBBUSDT": _rolling("BBBUSDT", 2.0),
+        },
+    }
+    prior = {
+        "market_movers": {
+            "rank_index": {
+                "AAAUSDT": {
+                    "gainer_rank_1h": 15,
+                    "gainer_rank_4h": 2,
+                    "gainer_rank_24h": 2,
+                    "loser_rank_1h": 1,
+                    "loser_rank_4h": 1,
+                    "loser_rank_24h": 1,
+                }
+            }
+        }
+    }
+    movers = MOD.build_market_mover_rotation(
+        tickers,
+        prior_payload=prior,
+        captured_at_utc="2026-09-24T01:10:00+00:00",
+        min_quote_volume=500_000.0,
+        is_excluded_spot_symbol=lambda symbol: False,
+        rolling_tickers=rolling,
+        top_n=20,
+    )
+    aaa = movers["rank_index"]["AAAUSDT"]
+    assert aaa["gainer_rank_1h"] == 1
+    assert aaa["gainer_rank_delta_1h"] == 14
+    assert aaa["gainer_state_1h"] == "GAINER_ACCELERATING"
+
+
+def test_unified_opportunity_preserves_v2_window_annotations_only():
+    snapshot = {
+        "metadata": {
+            "model": "FRESH_ROTATION_TOP10_V1_2",
+            "captured_at_utc": "2026-09-24T01:15:00+00:00",
+        },
+        "candidates": [{"symbol": "AAAUSDT", "price": 1.0, "total_score": 80}],
+        "market_movers": {
+            "model": "SPOT_V4_MARKET_MOVER_ROTATION_V2",
+            "rank_index": {
+                "AAAUSDT": {
+                    "change_1h_pct": 4.0,
+                    "change_4h_pct": 6.0,
+                    "change_24h_pct": 8.0,
+                    "gainer_rank": 3,
+                    "gainer_rank_1h": 1,
+                    "gainer_rank_4h": 2,
+                    "gainer_rank_24h": 3,
+                    "gainer_rank_delta_1h": 12,
+                    "gainer_rank_delta_4h": 3,
+                    "gainer_rank_delta_24h": 1,
+                    "window_alignment": "UP_1H_4H_24H",
+                }
+            },
+        },
+    }
+    rows = normalize_fresh_rotation(snapshot)
+    payload = rows[0]["payload"]
+    assert payload["market_mover_model"] == "SPOT_V4_MARKET_MOVER_ROTATION_V2"
+    assert payload["market_mover_observational_only"] is True
+    assert payload["change_1h_pct"] == 4.0
+    assert payload["change_4h_pct"] == 6.0
+    assert payload["gainer_rank_1h"] == 1
+    assert payload["gainer_rank_4h"] == 2
+    assert payload["gainer_rank_24h"] == 3
+    assert payload["window_alignment"] == "UP_1H_4H_24H"
