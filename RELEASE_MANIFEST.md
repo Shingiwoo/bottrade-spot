@@ -1,3 +1,32 @@
+## CoinGecko Demo Key Secret Environment V1
+
+```text
+RELEASE                         = SPOT_V4_COINGECKO_DEMO_KEY_SECRET_ENV_V1
+STATUS                          = IMPLEMENTATION_CANDIDATE
+CHANGE_TYPE                     = PROVIDER_CREDENTIAL_PLUMBING
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+UNIFIED_BS_ENV_FILE             = /etc/bottrade-spot/spot-v4-unified-bs.env
+ENV_FILE_OPTIONAL               = YES
+CURRENT_NO_KEY_BEHAVIOR         = KEYLESS_COMPAT
+TARGET_KEYED_BEHAVIOR           = DEMO_KEY
+SECRET_FILE_MODE                = 0600
+SECRET_VALUE_LOGGING            = FORBIDDEN
+
+USDTD_DECISION_AUTHORITY        = NONE
+PROMOTION_MIN_TERMINAL          = 30
+AUTOMATIC_PROMOTION             = NO
+ENTRY_CHANGE                    = NO
+QUALIFICATION_CHANGE            = NO
+READY_CHANGE                    = NO
+TARGET_CHANGE                   = NO
+PAPER_SIGNAL_CHANGE             = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_COINGECKO_DEMO_KEY_SECRET_ENV_V1.md`.
+
 ## Unified Lane Promotion V1
 
 ```text
