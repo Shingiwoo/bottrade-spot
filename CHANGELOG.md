@@ -9,7 +9,8 @@
 - Predeploy core tests: 74/74 PASS; integration differential novel failures: 0.
 - Read-only runtime probe: 15 entryable, 5 exact Lane evidence verified, 4 qualified with canonical FAST Lane, 10 WAIT_LANE_EVIDENCE, 1 owner conflict.
 - BE/live-order behavior unchanged; existing READY immutable.
-- Production activation PASS at exact SHA `1be607f14f3b8088e6199ad4aafc5bfeebd53bbe`: runtime parity 4/4, natural Unified BS cycle PASS, 14 exact Lane evidence rows verified, 10 qualified rows carried canonical Lane, Phase 7 used `fallback=false` for all 10 complete plans, and 154 historical READY plans had zero hash drift. No new READY was emitted in the first natural cycle, so forward READY-with-Lane evidence remains `WAIT_NATURAL_NEW_GENERATION`.
+- Production activation PASS at exact SHA `1be607f14f3b8088e6199ad4aafc5bfeebd53bbe`: runtime parity 4/4, natural Unified BS cycle PASS, 14 exact Lane evidence rows verified, 10 qualified rows carried canonical Lane, Phase 7 used `fallback=false` for all 10 complete plans, and 154 historical READY plans had zero hash drift.
+- Forward READY proof PASS on the second natural cycle: `BSP-b2b2fdb279e48df83c0ab069` / `PLUMEUSDT` emitted with canonical `lane=FAST`, Lane authority `CANONICAL_ACTIVE`, Strategy/Profile still null, target count 3; Signal Dev consumed the same plan as READY with `lane=FAST`. Historical READY hash drift remained zero.
 
 ## 2026-09-24 — USDT.D shadow cohort boundary correction
 
