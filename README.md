@@ -1,3 +1,11 @@
+## 2026-09-24 — Active Signal web Trigger xN candidate
+
+- Signal Dev Active web table adds a Trigger column: x1 initial, x2/x3/x4/... repeat confirmation.
+- Last trigger time is shown for repeat-trigger owners.
+- API projection validates trigger count/identity parity and remains read-only.
+- No BS decision, Canonical READY, BE, sizing, or LIVE-order mutation.
+- See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
+
 
 ## 2026-09-24 — Trigger Sonar natural-cohort V1.1 deployed
 

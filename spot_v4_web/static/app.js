@@ -68,6 +68,7 @@ const GLOSSARY = [
   ["Flow Score", "Skor flow discovery. Bukan keputusan READY."],
   ["Canonical READY", "BS sudah memiliki plan lengkap dan immutable untuk Signal Dev/PAPER."],
   ["Signal Dev", "Representasi PAPER dari Canonical READY. Bukan authority keputusan baru."],
+  ["Trigger xN", "x1 = signal awal. x2/x3/x4 = READY ulang pada symbol yang sama saat owner masih aktif; confirmation/evidence saja, tidak membuka posisi atau menambah modal."],
   ["MFE", "Maximum Favorable Excursion: gerak terbaik sejak entry."],
   ["MAE", "Maximum Adverse Excursion: gerak terburuk sejak entry."],
   ["Invalid / SL", "Harga invalidasi struktural plan."],
@@ -263,6 +264,19 @@ function activeDuration(s) {
 }
 
 
+function triggerLabel(s) {
+  const n = Number(s.trigger_multiplier ?? (1 + Number(s.trigger_count || 0)));
+  return "x" + (Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1);
+}
+
+function triggerTitle(s) {
+  const repeats = Number(s.trigger_repeats ?? s.trigger_count ?? 0);
+  if (repeats <= 0) return "x1 · signal awal; belum ada repeat trigger";
+  const last = s.last_trigger_at ? localTime(s.last_trigger_at) : "waktu trigger belum tersedia";
+  return triggerLabel(s) + " · " + repeats + " repeat trigger · terakhir " + last + " · tidak menambah posisi/modal";
+}
+
+
 function statusClass(status) {
   if (status === "HOT_ROTATION") return "hot";
   if (status === "EARLY_ROTATION") return "early";
@@ -365,6 +379,7 @@ function activeSignalText(s, index=null) {
     `Coin: ${s.symbol}`,
     `Status: ${statusLabel(s.ui_status)}`,
     `Lifecycle: ${statusLabel(s.lifecycle_state)}`,
+    `Trigger: ${triggerLabel(s)}${s.last_trigger_at ? ` · terakhir ${localTime(s.last_trigger_at)}` : ""}`,
     `Signal ID: ${s.signal_id}`,
     `Decision: ${localTime(s.decision_at)}`,
     `Entry Ref: ${fmtPrice(s.entry_reference)}`,
@@ -515,6 +530,13 @@ function renderActiveRows(payload) {
       <td class="coin">${isPinned ? "📌 " : ""}${s.symbol}</td>
       <td><span class="pill ${statusClassName}">${statusLabel(s.ui_status)}</span></td>
       <td><strong>${statusLabel(s.lifecycle_state)}</strong></td>
+      <td>
+        <span
+          class="trigger-badge ${Number(s.trigger_repeats ?? s.trigger_count ?? 0) > 0 ? "repeat" : "initial"}"
+          title="${triggerTitle(s)}"
+        >${triggerLabel(s)}</span>
+        ${s.last_trigger_at ? `<small class="trigger-time">${localTime(s.last_trigger_at)}</small>` : ""}
+      </td>
       <td class="mono">${s.public_signal_id || "Belum ditetapkan"}</td>
       <td>${localTime(s.decision_at)}</td>
       <td>${fmtPrice(s.entry_reference)}</td>
@@ -542,7 +564,7 @@ function renderActiveRows(payload) {
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="15" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="16" class="loading">Tidak ada signal READY / ACTIVE atau pinned position.</td></tr>';
   }
 }
 

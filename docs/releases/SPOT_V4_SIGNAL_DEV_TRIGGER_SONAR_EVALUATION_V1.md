@@ -160,3 +160,20 @@ No conclusion about x2/x3/x4 quality is authorized from this sample.
 Deployment receipt:
 
 /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deploy_trigger_sonar_natural_cohort_v11_20260924T080842Z/deploy.receipt.txt
+
+## Web Active Signal trigger presentation — 2026-09-24
+
+The canonical web presentation now exposes repeat-trigger telemetry on the
+Signal Dev Active table.
+
+The Trigger column renders x1 for the initial Signal Dev owner with no repeat
+READY and x2/x3/x4/... after trigger-only repeat READY events. The last trigger
+timestamp is shown when available.
+
+The API projection remains read-only and derives trigger_multiplier as
+1 + trigger_count from the persisted Signal Dev owner. It validates that
+trigger_count matches the persisted trigger identity list and fails closed on
+a mismatch.
+
+This is presentation-only. The web UI does not create triggers, open positions,
+change sizing, change the canonical plan, or connect BE/LIVE execution.

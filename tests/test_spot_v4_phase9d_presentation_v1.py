@@ -43,6 +43,8 @@ def sources(tmp_path):
               "exit_profile": plan["exit_profile"], "exit_plan": plan["exit_plan"],
               "targets": targets, "targets_sha256": digest(targets),
               "state": "READY", "highest_tp_hit": 0,
+              "trigger_count": 0, "trigger_signal_ids": [], "last_trigger_at": None,
+              "position_state": "READY", "position_closed_at": None,
               "current_price": 10.2, "current_move_pct": 2.0,
               "mfe_pct": 2.5, "mae_pct": -1.0,
               "lane": None, "strategy_id": None}
@@ -86,6 +88,9 @@ def test_fresh_projection_is_read_only_and_keeps_null_sectors(sources):
     assert row["current_move_pct"] == 2.0
     assert row["mfe_pct"] == 2.5 and row["mae_pct"] == -1.0
     assert row["strategy_id"] is None and row["lane"] is None
+    assert row["trigger_multiplier"] == 1
+    assert row["trigger_label"] == "x1"
+    assert row["has_repeat_trigger"] is False
     assert data["canonical_ready_count"] == 1
     assert data["rotation_candidates"] == []
     assert data["ui"]["rotation_ready_excluded_count"] == 1
@@ -338,3 +343,45 @@ def test_canonical_ready_is_not_repeated_in_rotation_candidates(sources):
     assert data["ui"]["rotation_candidate_count"] == 0
     assert len(data["active_signals"]) == 1
     assert data["active_signals"][0]["symbol"] == "TESTUSDT"
+
+def test_active_signal_trigger_projection_exposes_x2_without_trading_mutation(sources):
+    root, discovery, _ = sources
+    trigger_id = "BSP-trigger-repeat"
+    mutate(
+        root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json",
+        trigger_count=1,
+        trigger_signal_ids=[trigger_id],
+        last_trigger_at=TS,
+    )
+    data = snapshot(root, discovery, now=NOW)
+    row = data["active_signals"][0]
+    assert row["trigger_count"] == 1
+    assert row["trigger_multiplier"] == 2
+    assert row["trigger_label"] == "x2"
+    assert row["trigger_repeats"] == 1
+    assert row["has_repeat_trigger"] is True
+    assert row["last_trigger_at"] == TS
+
+
+def test_active_signal_trigger_count_mismatch_fails_closed(sources):
+    root, discovery, _ = sources
+    mutate(
+        root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json",
+        trigger_count=2,
+        trigger_signal_ids=["BSP-only-one-trigger"],
+    )
+    with pytest.raises(Unavailable, match="TRIGGER_COUNT_MISMATCH"):
+        snapshot(root, discovery, now=NOW)
+
+
+def test_active_signal_web_surface_contains_trigger_column_and_badges():
+    root = Path(__file__).resolve().parents[1]
+    html = (root/"spot_v4_web/static/index.html").read_text()
+    js = (root/"spot_v4_web/static/app.js").read_text()
+    css = (root/"spot_v4_web/static/app.css").read_text()
+    assert "<th>Trigger</th>" in html
+    assert "/static/app.js?v=10a4" in html
+    assert "function triggerLabel(s)" in js
+    assert "Trigger: ${triggerLabel(s)}" in js
+    assert "trigger-badge" in css
+    assert ".trigger-badge.repeat" in css
