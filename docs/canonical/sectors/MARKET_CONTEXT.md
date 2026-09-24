@@ -124,15 +124,65 @@ ready_mutation     = false
 execution_effect   = NONE
 ```
 
-The non-authoritative shadow classifier labels each context:
+The original V1 opposition-oriented classifier is retained only as legacy
+compatibility telemetry and is no longer the active research/promotion model.
+
+## Market Pressure → Coin Response → Resilience — V2
+
+BTC and USDT.D are context, not a blanket hard gate.
+
+The active research interpretation is:
 
 ```text
-ALIGNED
-NEUTRAL
-MIXED
-IMMATURE
-UNAVAILABLE
-STRONG_OPPOSITION
+BTC pressure + USDT.D direction
+→ observe coin response
+→ measure coin-vs-BTC relative strength
+→ classify resilience / leadership
 ```
 
-`STRONG_OPPOSITION` is evidence only until a separate explicit promotion.
+Timeframe policy:
+
+```text
+5M  = primary / earliest response
+15M = tactical confirmation
+1H  = context confirmation
+```
+
+The 5M coin/BTC return is derived from the same already-fetched closed 5M
+candles. No additional per-symbol Binance request is introduced.
+
+When BTC is down while USDT.D is rising, response classes are observational:
+
+```text
+RISING_AGAINST_PRESSURE
+HOLDING_AGAINST_PRESSURE
+DECLINING_LESS_THAN_BTC
+TRACKING_BTC
+UNDERPERFORMING_BTC
+```
+
+These are summarized into:
+
+```text
+COUNTER_MARKET_LEADER
+DEFENSIVE_OUTPERFORMER
+RELATIVE_OUTPERFORMER
+MARKET_FOLLOWER
+UNDERPERFORMER
+NOT_TESTED_RISK_OFF
+```
+
+Authority remains:
+
+```text
+hard_gate          = false
+ranking_hint_only  = true
+used_for_decision  = false
+decision_authority = NONE
+ready_mutation     = false
+execution_effect   = NONE
+```
+
+The former `SPOT_V4_USDTD_SHADOW_QUALITY_EVIDENCE_V1` forward cohort is
+frozen for audit history and is not continued toward its old opposition
+promotion gate.
