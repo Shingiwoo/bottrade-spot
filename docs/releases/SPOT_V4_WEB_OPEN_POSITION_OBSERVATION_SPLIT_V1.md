@@ -133,3 +133,97 @@ market fetch                = NO
 
 Deployment closeout must record exact Git SHA, runtime parity, service/HTTP
 acceptance, Open Position count, Observation Active count, receipt, and rollback.
+
+
+## Production deployment closeout — 2026-09-24
+
+Exact implementation/deployment SHA:
+
+```text
+d62ad500c8f3452c6fa9d2ddf7d4abf9abb5630f
+```
+
+Production runtime acceptance:
+
+```text
+FINAL_STATUS=PASS_WEB_OPEN_OBSERVATION_SPLIT
+fresh-rotation-web.service = active/running
+Result                     = success
+ExecMainStatus             = 0
+RUNTIME_PARITY             = PASS
+HTTP_ACCEPTANCE            = PASS
+API_STATUS                 = FRESH
+CACHE_VERSION              = 10a9
+```
+
+The production HTTP surface confirms:
+
+- `Open PAPER Positions` panel is active;
+- `Observation Monitoring` panel is active;
+- `Observation Active` metric is active;
+- the Observation table is rendered from `observationRows`;
+- `app.js?v=10a9` and `app.css?v=10a9` are served.
+
+Point-in-time production split at closeout:
+
+```text
+OPEN_POSITIONS         = 12
+OBSERVATION_ACTIVE     = 46
+OBSERVATION_MONITORING = 34
+
+MONITORING_STATES:
+  CLOSED_TP1                           = 19
+  CLOSED_PRE_TP1_FAILURE               = 13
+  CLOSED_DUPLICATE_OWNER_RECONCILIATION = 2
+```
+
+Economic OPEN symbols at closeout:
+
+```text
+UNIUSDT
+TAOUSDT
+XNOUSDT
+GIGGLEUSDT
+AVAUSDT
+0GUSDT
+ZAMAUSDT
+FLUXUSDT
+KERNELUSDT
+ATMUSDT
+RUNEUSDT
+SENTUSDT
+```
+
+The counts are lifecycle-driven and may change on later Signal Dev cycles. The
+important invariant is that the Web `Open Positions` count is now sourced from
+`position_state=OPEN`, while `Observation Active` remains the broader
+non-terminal monitoring cohort.
+
+Safety boundary remained unchanged:
+
+```text
+CHANGE_TYPE                 = PRESENTATION_ONLY
+BS_DECISION_CHANGE          = NO
+CANONICAL_READY_CHANGE      = NO
+SIGNAL_DEV_LIFECYCLE_CHANGE = NO
+PAPER_EXECUTION_CHANGE      = NO
+BE_MUTATION                 = NO
+LIVE_ORDER_CHANGE           = NO
+MARKET_FETCH                = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_OPEN_OBSERVATION_SPLIT-d62ad500-20260924T172039Z/
+deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_WEB_OPEN_OBSERVATION_SPLIT-d62ad500-20260924T172039Z/
+rollback.sh
+```
