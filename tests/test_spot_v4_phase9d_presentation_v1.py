@@ -553,8 +553,8 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
-    assert "/static/app.js?v=10a7" in html
-    assert "/static/app.css?v=10a7" in html
+    assert "/static/app.js?v=10a8" in html
+    assert "/static/app.css?v=10a8" in html
     assert "/static/performance.js?v=10a5" in performance_html
     assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
@@ -570,6 +570,12 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "function renderMarketMovers(payload)" in js
     assert "moverWindow" in js
     assert ".mover-grid" in css
+    assert ".mover-card .table-wrap" in css
+    assert "min-width:0 !important;" in css
+    assert "table-layout:fixed;" in css
+    assert ".mover-table th:nth-child(7)" in css
+    assert ".mover-table td:nth-child(7)" in css
+    assert "width:28%" in css
     assert "function canonicalLane(s)" in performance_js
     assert 'const laneFilter = $("laneFilter")?.value || "all";' in performance_js
     assert "lane-badge" in css
