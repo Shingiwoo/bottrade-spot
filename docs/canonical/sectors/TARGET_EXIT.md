@@ -2,7 +2,7 @@
 
 PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
-VERSION: **1.2.0**
+VERSION: **1.3.0**
 
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
@@ -207,3 +207,35 @@ capital to the symbol.
 Historical signals created before policy activation have no
 `paper_position_management_policy` field and are intentionally unaffected.
 Live orders remain unchanged.
+
+
+## PAPER PRE_TP1_FAILURE_V2 — 2026-09-24
+
+V2 keeps the existing 30m/60m no-follow-through gates and adds one strict
+stall-after-progress gate:
+
+```text
+180m+:
+  TP1 not hit
+  invalidation not hit
+  MFE >= 1.00%
+  MFE < 2.00%
+  current move <= +0.50%
+  MFE - current move >= 0.75pp
+  => close PAPER exposure
+```
+
+This is a PAPER execution overlay, not a BS target rewrite and not a hard
+three-hour timeout. Stronger or retained progress remains open.
+
+V2 activation may migrate currently economically OPEN pre-TP1 PAPER records
+into the V2 management metadata. Closed history is not reopened.
+
+Historical same-symbol owner violations are reconciled separately: if a
+currently open PAPER record was originally admitted while an earlier filled
+owner for that symbol was still economically active, its economic exposure is
+closed as `CLOSED_DUPLICATE_OWNER_RECONCILIATION`. Observation history remains
+available.
+
+The existing future admission guard remains
+`TRIGGER_ONLY_NO_NEW_POSITION`.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import UTC, datetime
 import fcntl
 import json
@@ -21,6 +22,7 @@ from screener_v33.client import BinancePublicClient  # noqa: E402
 from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     MODEL,
     SCHEMA_VERSION,
+    PAPER_POSITION_MANAGEMENT_POLICY,
     PAPER_POSITION_MANAGEMENT_POLICY_ID,
     TERMINAL_STATES,
     baseline_activation,
@@ -462,6 +464,178 @@ def _save_trigger(state_root: Path, trigger: Mapping[str, Any]) -> None:
     _atomic_json(path, dict(trigger))
 
 
+
+def _economic_close_at(signal: Mapping[str, Any]) -> datetime | None:
+    for key in (
+        "duplicate_owner_reconciliation_at",
+        "pre_tp1_failure_exit_at",
+        "position_closed_at",
+        "invalid_at",
+    ):
+        value = parse_timestamp(signal.get(key))
+        if value is not None:
+            return value
+    first_hit = (
+        signal.get("first_hit_at")
+        if isinstance(signal.get("first_hit_at"), Mapping)
+        else {}
+    )
+    tp1 = parse_timestamp(first_hit.get("TP1"))
+    if tp1 is not None:
+        return tp1
+    return None
+
+
+def _reconcile_historical_duplicate_owners(
+    state_root: Path,
+    signals: list[dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Close still-open PAPER records that violated symbol ownership at admission."""
+    ordered = sorted(
+        signals,
+        key=lambda row: (
+            str(row.get("admitted_at") or row.get("decision_at") or ""),
+            str(row.get("signal_id") or ""),
+        ),
+    )
+    intervals: dict[str, list[dict[str, Any]]] = {}
+    reconciled: list[dict[str, Any]] = []
+    replacements: dict[str, dict[str, Any]] = {}
+
+    for row in ordered:
+        symbol = str(row.get("symbol") or "").upper()
+        admitted_at = parse_timestamp(row.get("admitted_at") or row.get("decision_at"))
+        fill_at = parse_timestamp(row.get("fill_at"))
+        if not symbol or admitted_at is None:
+            continue
+
+        owners = []
+        for prior in intervals.get(symbol, []):
+            prior_fill = prior["fill_at"]
+            prior_close = prior["close_at"]
+            if prior_fill <= admitted_at and (
+                prior_close is None or admitted_at < prior_close
+            ):
+                owners.append(prior)
+
+        if owners and position_state(row) == "OPEN":
+            mutable = dict(row)
+            owner_ids = [str(item["signal_id"]) for item in owners]
+            closed_at = _utc_iso(now)
+            mutable["duplicate_owner_reconciliation_at"] = closed_at
+            mutable["duplicate_owner_reconciliation_reason"] = (
+                "HISTORICAL_ADMISSION_WHILE_SYMBOL_OWNER_ACTIVE"
+            )
+            mutable["duplicate_owner_signal_ids"] = owner_ids
+            mutable["position_closed_at"] = closed_at
+            mutable["position_state"] = "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
+            _save_signal(state_root, mutable)
+            event = {
+                "event": "PAPER_DUPLICATE_OWNER_RECONCILED",
+                "at": closed_at,
+                "signal_id": mutable.get("signal_id"),
+                "symbol": symbol,
+                "owner_signal_ids": owner_ids,
+                "admitted_at": mutable.get("admitted_at"),
+                "fill_at": mutable.get("fill_at"),
+                "position_state": mutable["position_state"],
+                "decision_authority": "PAPER_EXECUTION",
+                "canonical_plan_mutation": False,
+                "live_order_change": False,
+            }
+            _append_jsonl(state_root / "events" / "position_management.jsonl", event)
+            reconciled.append(event)
+            replacements[str(mutable.get("signal_id") or "")] = mutable
+            row = mutable
+
+        if fill_at is not None:
+            intervals.setdefault(symbol, []).append(
+                {
+                    "signal_id": str(row.get("signal_id") or ""),
+                    "fill_at": fill_at,
+                    "close_at": _economic_close_at(row),
+                }
+            )
+
+    updated = [
+        replacements.get(str(row.get("signal_id") or ""), row)
+        for row in signals
+    ]
+    return updated, reconciled
+
+
+def _migrate_open_position_management_policy(
+    state_root: Path,
+    signals: list[dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Apply V2 PAPER management metadata to currently open exposure only."""
+    migrated: list[dict[str, Any]] = []
+    replacements: dict[str, dict[str, Any]] = {}
+    for row in signals:
+        if position_state(row) != "OPEN":
+            continue
+        if int(row.get("highest_tp_hit") or 0) > 0 or row.get("invalid_at"):
+            continue
+        current_policy = (
+            row.get("paper_position_management_policy")
+            if isinstance(row.get("paper_position_management_policy"), Mapping)
+            else {}
+        )
+        old_policy_id = str(current_policy.get("policy_id") or "") or None
+        if old_policy_id == PAPER_POSITION_MANAGEMENT_POLICY_ID:
+            continue
+        mutable = dict(row)
+        mutable["paper_position_management_policy"] = deepcopy(
+            PAPER_POSITION_MANAGEMENT_POLICY
+        )
+        mutable.setdefault("pre_tp1_failure_exit_giveback_pct", None)
+        mutable.setdefault("pre_tp1_failure_exit_mode", None)
+        mutable.setdefault("duplicate_owner_reconciliation_at", None)
+        mutable.setdefault("duplicate_owner_reconciliation_reason", None)
+        mutable.setdefault("duplicate_owner_signal_ids", [])
+        _save_signal(state_root, mutable)
+        event = {
+            "event": "PAPER_POSITION_POLICY_MIGRATED",
+            "at": _utc_iso(now),
+            "signal_id": mutable.get("signal_id"),
+            "symbol": mutable.get("symbol"),
+            "old_policy_id": old_policy_id,
+            "new_policy_id": PAPER_POSITION_MANAGEMENT_POLICY_ID,
+            "scope": "ECONOMIC_OPEN_PRE_TP1_ONLY",
+            "canonical_plan_mutation": False,
+            "live_order_change": False,
+        }
+        _append_jsonl(state_root / "events" / "position_management.jsonl", event)
+        migrated.append(event)
+        replacements[str(mutable.get("signal_id") or "")] = mutable
+
+    updated = [
+        replacements.get(str(row.get("signal_id") or ""), row)
+        for row in signals
+    ]
+    return updated, migrated
+
+
+def _duplicate_open_symbols(signals: list[dict[str, Any]]) -> dict[str, list[str]]:
+    by_symbol: dict[str, list[str]] = {}
+    for row in signals:
+        if position_state(row) != "OPEN":
+            continue
+        symbol = str(row.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        by_symbol.setdefault(symbol, []).append(str(row.get("signal_id") or ""))
+    return {
+        symbol: ids
+        for symbol, ids in by_symbol.items()
+        if len(ids) > 1
+    }
+
+
 def _active_position_owner(signals: list[dict[str, Any]], symbol: str) -> dict[str, Any] | None:
     candidates = [
         row for row in signals
@@ -849,6 +1023,21 @@ def _settle_one(
                 "pre_tp1_failure_exit_mfe_pct": current.get(
                     "pre_tp1_failure_exit_mfe_pct"
                 ),
+                "pre_tp1_failure_exit_current_move_pct": current.get(
+                    "pre_tp1_failure_exit_current_move_pct"
+                ),
+                "pre_tp1_failure_exit_giveback_pct": current.get(
+                    "pre_tp1_failure_exit_giveback_pct"
+                ),
+                "pre_tp1_failure_exit_mode": current.get(
+                    "pre_tp1_failure_exit_mode"
+                ),
+                "duplicate_owner_reconciliation_at": current.get(
+                    "duplicate_owner_reconciliation_at"
+                ),
+                "duplicate_owner_reconciliation_reason": current.get(
+                    "duplicate_owner_reconciliation_reason"
+                ),
                 "pre_tp1_failure_exit_trigger_count": current.get(
                     "pre_tp1_failure_exit_trigger_count"
                 ),
@@ -909,6 +1098,22 @@ def run_cycle(
 
     activation = _json(activation_path, {})
     signals = _all_signals(state_root)
+    signals, duplicate_owner_reconciled = _reconcile_historical_duplicate_owners(
+        state_root,
+        signals,
+        now=now,
+    )
+    signals, position_policy_migrated = _migrate_open_position_management_policy(
+        state_root,
+        signals,
+        now=now,
+    )
+    duplicate_open_before_admission = _duplicate_open_symbols(signals)
+    if duplicate_open_before_admission:
+        raise RuntimeError(
+            "DUPLICATE_OPEN_POSITION_INVARIANT:"
+            + json.dumps(duplicate_open_before_admission, sort_keys=True)
+        )
     triggers = _all_triggers(state_root)
     already = {str(row.get("signal_id") or "") for row in signals}
     already.update(str(row.get("trigger_signal_id") or "") for row in triggers)
@@ -1011,6 +1216,12 @@ def run_cycle(
             })
 
     current_signals = _all_signals(state_root)
+    duplicate_open_after_cycle = _duplicate_open_symbols(current_signals)
+    if duplicate_open_after_cycle:
+        raise RuntimeError(
+            "DUPLICATE_OPEN_POSITION_INVARIANT:"
+            + json.dumps(duplicate_open_after_cycle, sort_keys=True)
+        )
     trigger_evaluation = _trigger_evaluation(
         state_root,
         current_signals,
@@ -1052,8 +1263,17 @@ def run_cycle(
         "active_position_count": len(active_positions),
         "closed_position_count": len(closed_positions),
         "pre_tp1_failure_closed_count": len(pre_tp1_failure_closed),
+        "stall_after_progress_closed_count": sum(
+            1 for row in current_signals
+            if str(row.get("pre_tp1_failure_exit_mode") or "") == "STALL_AFTER_PROGRESS"
+        ),
+        "duplicate_owner_reconciled_count": len(duplicate_owner_reconciled),
+        "duplicate_owner_reconciled": duplicate_owner_reconciled,
+        "position_policy_migrated_count": len(position_policy_migrated),
+        "position_policy_migrated": position_policy_migrated,
+        "duplicate_open_symbol_count": 0,
         "paper_position_management_policy_id": PAPER_POSITION_MANAGEMENT_POLICY_ID,
-        "paper_position_management_scope": "NEW_SIGNAL_ONLY",
+        "paper_position_management_scope": "OPEN_POSITION_MIGRATION_PLUS_NEW_SIGNAL",
         "one_symbol_one_active_position": True,
         "same_symbol_trigger_action": "TRIGGER_ONLY_NO_NEW_POSITION",
         "terminal_signal_count": len(terminal),

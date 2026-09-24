@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
@@ -26,17 +26,26 @@ POSITION_TERMINAL_STATES = {
     "CLOSED_INVALID",
     "CLOSED",
     "CLOSED_PRE_TP1_FAILURE",
+    "CLOSED_DUPLICATE_OWNER_RECONCILIATION",
 }
 
-PAPER_POSITION_MANAGEMENT_POLICY_ID = "PRE_TP1_FAILURE_V1"
+PAPER_POSITION_MANAGEMENT_POLICY_ID = "PRE_TP1_FAILURE_V2"
 PAPER_POSITION_MANAGEMENT_POLICY = {
     "policy_id": PAPER_POSITION_MANAGEMENT_POLICY_ID,
-    "activation_scope": "NEW_SIGNAL_ONLY",
+    "activation_scope": "OPEN_POSITION_MIGRATION_PLUS_NEW_SIGNAL",
     "authority": "PAPER_EXECUTION",
     "tp1_required_before_exit": False,
     "checkpoints": [
         {"minutes": 30, "max_mfe_pct_exclusive": 0.30},
         {"minutes": 60, "max_mfe_pct_exclusive": 1.00},
+        {
+            "minutes": 180,
+            "mode": "STALL_AFTER_PROGRESS",
+            "min_mfe_pct_inclusive": 1.00,
+            "max_mfe_pct_exclusive": 2.00,
+            "max_current_move_pct_inclusive": 0.50,
+            "min_giveback_pct_inclusive": 0.75,
+        },
     ],
     "same_symbol_trigger_role": "SUPPORTING_EVIDENCE_ONLY",
     "additional_position_allowed": False,
@@ -48,6 +57,8 @@ PAPER_POSITION_MANAGEMENT_POLICY = {
 def position_state(signal: Mapping[str, Any]) -> str:
     """Derive real PAPER exposure state without stopping post-exit observation."""
     state = str(signal.get("state") or "")
+    if signal.get("duplicate_owner_reconciliation_at"):
+        return "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
     if signal.get("pre_tp1_failure_exit_at"):
         return "CLOSED_PRE_TP1_FAILURE"
     if signal.get("invalid_at") or state == "INVALID":
@@ -302,12 +313,17 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "pre_tp1_failure_exit_mfe_pct": None,
         "pre_tp1_failure_exit_mae_pct": None,
         "pre_tp1_failure_exit_current_move_pct": None,
+        "pre_tp1_failure_exit_giveback_pct": None,
+        "pre_tp1_failure_exit_mode": None,
         "pre_tp1_failure_exit_trigger_count": 0,
         "pre_tp1_failure_exit_trigger_signal_ids": [],
         "pre_tp1_failure_exit_same_symbol_trigger": False,
         "trigger_count": 0,
         "trigger_signal_ids": [],
         "last_trigger_at": None,
+        "duplicate_owner_reconciliation_at": None,
+        "duplicate_owner_reconciliation_reason": None,
+        "duplicate_owner_signal_ids": [],
         "observed_at": str(row["ready_at"]),
         "exit_profile": plan.get("exit_profile"),
         "exit_plan": deepcopy(plan.get("exit_plan") or {}),
@@ -359,16 +375,37 @@ def _apply_pre_tp1_failure_policy(
     if mfe_pct is None:
         return updated
 
+    current_move_pct = _float(updated.get("current_move_pct"))
+    giveback_pct = (
+        mfe_pct - current_move_pct
+        if current_move_pct is not None
+        else None
+    )
+
     checkpoint_minutes: int | None = None
     threshold_pct: float | None = None
+    exit_mode: str | None = None
     if 30.0 <= elapsed_minutes < 60.0 and mfe_pct < 0.30:
         checkpoint_minutes = 30
         threshold_pct = 0.30
+        exit_mode = "NO_FOLLOW_THROUGH"
     elif elapsed_minutes >= 60.0 and mfe_pct < 1.00:
         checkpoint_minutes = 60
         threshold_pct = 1.00
+        exit_mode = "NO_FOLLOW_THROUGH"
+    elif (
+        elapsed_minutes >= 180.0
+        and 1.00 <= mfe_pct < 2.00
+        and current_move_pct is not None
+        and current_move_pct <= 0.50
+        and giveback_pct is not None
+        and giveback_pct >= 0.75
+    ):
+        checkpoint_minutes = 180
+        threshold_pct = 2.00
+        exit_mode = "STALL_AFTER_PROGRESS"
 
-    if checkpoint_minutes is None or threshold_pct is None:
+    if checkpoint_minutes is None or threshold_pct is None or exit_mode is None:
         return updated
 
     close_price = _float(bar.get("close"))
@@ -380,7 +417,11 @@ def _apply_pre_tp1_failure_policy(
         if str(value or "")
     ]
     trigger_count = int(updated.get("trigger_count") or len(trigger_ids))
-    reason = f"PRE_TP1_NO_FOLLOW_THROUGH_{checkpoint_minutes}M"
+    reason = (
+        f"PRE_TP1_STALL_AFTER_PROGRESS_{checkpoint_minutes}M"
+        if exit_mode == "STALL_AFTER_PROGRESS"
+        else f"PRE_TP1_NO_FOLLOW_THROUGH_{checkpoint_minutes}M"
+    )
 
     updated["pre_tp1_failure_exit_at"] = bar_at.isoformat().replace("+00:00", "Z")
     updated["pre_tp1_failure_exit_price"] = close_price
@@ -389,9 +430,9 @@ def _apply_pre_tp1_failure_policy(
     updated["pre_tp1_failure_exit_elapsed_minutes"] = round(elapsed_minutes, 6)
     updated["pre_tp1_failure_exit_mfe_pct"] = mfe_pct
     updated["pre_tp1_failure_exit_mae_pct"] = _float(updated.get("mae_pct"))
-    updated["pre_tp1_failure_exit_current_move_pct"] = _float(
-        updated.get("current_move_pct")
-    )
+    updated["pre_tp1_failure_exit_current_move_pct"] = current_move_pct
+    updated["pre_tp1_failure_exit_giveback_pct"] = giveback_pct
+    updated["pre_tp1_failure_exit_mode"] = exit_mode
     updated["pre_tp1_failure_exit_trigger_count"] = trigger_count
     updated["pre_tp1_failure_exit_trigger_signal_ids"] = trigger_ids
     updated["pre_tp1_failure_exit_same_symbol_trigger"] = trigger_count > 0
@@ -437,6 +478,8 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         signal.get("position_closed_at"),
         signal.get("pre_tp1_failure_exit_at"),
         signal.get("pre_tp1_failure_exit_reason"),
+        signal.get("pre_tp1_failure_exit_mode"),
+        signal.get("duplicate_owner_reconciliation_at"),
     )
 
 
@@ -563,6 +606,19 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "pre_tp1_failure_exit_mae_pct": signal.get("pre_tp1_failure_exit_mae_pct"),
             "pre_tp1_failure_exit_current_move_pct": signal.get(
                 "pre_tp1_failure_exit_current_move_pct"
+            ),
+            "pre_tp1_failure_exit_giveback_pct": signal.get(
+                "pre_tp1_failure_exit_giveback_pct"
+            ),
+            "pre_tp1_failure_exit_mode": signal.get("pre_tp1_failure_exit_mode"),
+            "duplicate_owner_reconciliation_at": signal.get(
+                "duplicate_owner_reconciliation_at"
+            ),
+            "duplicate_owner_reconciliation_reason": signal.get(
+                "duplicate_owner_reconciliation_reason"
+            ),
+            "duplicate_owner_signal_ids": list(
+                signal.get("duplicate_owner_signal_ids") or []
             ),
             "pre_tp1_failure_exit_trigger_count": int(
                 signal.get("pre_tp1_failure_exit_trigger_count") or 0
