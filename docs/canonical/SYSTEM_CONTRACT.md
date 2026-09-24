@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.3.0**
+Version: **2.4.0**
 
 ## Boundary
 
@@ -127,20 +127,22 @@ zero eligible candidates. Source failure/staleness is `FAIL_CLOSED`; it must
 not overwrite the previous latest opportunity state with a fabricated empty
 set, and downstream processing skips that cycle.
 
-### Default lane target ladder
+### Canonical Lane ownership and default target ladder
 
-Target depth for a newly qualified Unified BS generation is defined even while
-Lane/Strategy/Profile canonical promotion remains incomplete.
+For newly qualified Unified BS generations, Lane is canonical and required:
 
 ```text
-lane null / unknown -> effective FAST capacity -> max TP3
-FAST                -> max TP3
-MEDIUM              -> max TP5
-SWING               -> max TP10
+FAST   -> max TP3
+MEDIUM -> max TP5
+SWING  -> max TP10
 ```
 
-The effective FAST fallback is a Target/Exit capacity rule only. It does not
-write `lane=FAST` into the canonical plan.
+Lane is adopted only from exact-generation causal evidence. Missing or invalid
+Lane evidence fails closed at Final Qualification as `WAIT_LANE_EVIDENCE`.
+
+The legacy/null FAST fallback remains a defensive Target/Exit compatibility
+guard for non-canonical or historical inputs; it is not the intended path for
+new Canonical READY generations after Lane promotion.
 
 TP1 remains `max(4%, 2R)`. For later default milestones:
 
