@@ -238,12 +238,14 @@
     },
     "sop_analysis_data_packet_v2": {
       "version": "2.1.0",
-      "runtime_authority": "READ_ONLY_CANDIDATE",
-      "deployed": false,
-      "forward_verified": false,
+      "runtime_authority": "READ_ONLY_ACTIVE",
+      "deployed": true,
+      "forward_verified": true,
       "requirements_document": "SOP-ANALISIS-CRYPTO-v2.0.md",
       "doc": "docs/releases/SOP_ANALYSIS_DATA_PACKET_V2.md",
-      "schema": "docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json"
+      "schema": "docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json",
+      "deployed_git_sha": "b16ef7cfb142730a03c8542deb595d7941f60a54",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_data_packet_v2/deployment_receipt.json"
     }
   }
 }
