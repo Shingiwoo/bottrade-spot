@@ -1,6 +1,6 @@
 # Spot V4 — Strategy Forward Validation V1
 
-**Status:** IMPLEMENTATION / RESEARCH-ONLY FORWARD VALIDATION
+**Status:** PASS_PRODUCTION_RESEARCH_ACTIVATION
 **Date:** 2026-09-24
 
 ## Objective
@@ -14,7 +14,7 @@ Dev PAPER lifecycle.
 
 ## Authority
 
-```text
+```tex
 Lane     = CANONICAL_ACTIVE
 Strategy = UNPROMOTED / null
 Profile  = UNPROMOTED / null
@@ -34,7 +34,7 @@ Promotion Audit V3.
 
 After activation, new registrations require:
 
-```text
+```tex
 new Canonical READY after activation
 + exact generation_id
 + immutable Canonical READY plan_hash
@@ -51,7 +51,7 @@ There is no outcome-dependent pruning.
 
 Outcome source is the existing Signal Dev PAPER lifecycle only.
 
-```text
+```tex
 TP1 first     -> TP1_FIRST
 Invalid first -> STOP_FIRST
 same 1m bar TP1 + stop -> AMBIGUOUS_TP1_STOP_SAME_BAR
@@ -65,7 +65,7 @@ The validation observer does not request Binance market data itself.
 
 From Strategy Promotion Audit V3:
 
-```text
+```tex
 review cells:
   FAST_BREAKOUT
   FAST_MOMENTUM
@@ -87,7 +87,7 @@ the observer fail-open after its normal pipeline.
 
 ## Safety
 
-```text
+```tex
 STRATEGY_MUTATION = NO
 PROFILE_MUTATION  = NO
 READY_MUTATION    = NO
@@ -105,7 +105,7 @@ NEW_SHADOW        = NO
 Executed against current VPS Canonical READY + Signal Dev PAPER state using a
 temporary output root; production state was not mutated.
 
-```text
+```tex
 BOOTSTRAP_REGISTERED = 9
 DECISIVE             = 3
 INTEGRITY_ERRORS     = 0
@@ -124,3 +124,74 @@ LIVE_ORDER_CHANGE   = false
 
 This is the first outcome join after the Audit V3 identities were frozen
 outcome-free. It is not sufficient for promotion.
+
+
+## Production activation
+
+Deployed from exact merged SHA:
+
+```tex
+DEPLOY_SHA             = 006ff9b84a9d9e5b7a7aabe3742246fc603af050
+RUNTIME_BLOB_PARITY    = 4/4 PASS
+PYTHON_COMPILE         = PASS
+MANUAL_ACTIVATION      = PASS
+NEW_TIMER              = NO
+NEW_SERVICE            = NO
+NEW_SHADOW             = NO
+MARKET_FETCH           = NO
+```
+
+First automatic Unified BS cycle after deployment:
+
+```tex
+START_UTC              = 2026-09-24T08:20:08Z
+EXIT_UTC               = 2026-09-24T08:20:50Z
+RESULT                 = success
+EXEC_MAIN_STATUS       = 0
+VALIDATOR_REFRESH      = PASS
+```
+
+Forward validation state on that natural cycle:
+
+```tex
+REGISTERED             = 9
+DECISIVE               = 3
+INTEGRITY_ERRORS       = 0
+CELLS_PASSING_GATE     = 0
+AUTOMATIC_PROMOTION    = false
+
+FAST_BREAKOUT          = 1 TP1 / 0 STOP
+FAST_PULLBACK          = 1 TP1 / 0 STOP / 5 waiting (control)
+MEDIUM_PULLBACK        = 0 TP1 / 1 STOP (control)
+SWING_MOMENTUM         = 0 decisive / 1 waiting
+```
+
+Canonical authority remained unchanged:
+
+```tex
+LATEST_READY_NON_NULL_STRATEGY = 0
+LATEST_READY_NON_NULL_PROFILE  = 0
+STRATEGY_MUTATION              = false
+PROFILE_MUTATION               = false
+READY_MUTATION                 = false
+PAPER_MUTATION                 = false
+TELEGRAM_MUTATION              = false
+BE_MUTATION                    = false
+LIVE_ORDER_CHANGE              = false
+```
+
+Deployment receipt:
+
+```tex
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1-006ff9b8/deploy.receipt.tx
+
+SHA256 =
+cffe3a77501a9c937841c19d3760c458054015278d218327d38ae44886584dba
+```
+
+Final runtime verdict:
+
+```tex
+FINAL_STATUS = PASS_STRATEGY_FORWARD_VALIDATION_V1_PRODUCTION_RESEARCH
+```

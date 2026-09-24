@@ -6,7 +6,7 @@
 - Settles TP1_FIRST / STOP_FIRST from the existing Signal Dev PAPER lifecycle; same-1m-bar TP1+stop remains non-decisive and reported.
 - Performs no Binance market fetch; no new service, timer, or shadow.
 - Frozen review gate remains 30 decisive exact-plan outcomes per candidate cell and TP1_FIRST >=65%; automatic promotion is false.
-- Strategy/Profile remain unpromoted; no READY, Paper, Telegram, BE, or live-order mutation.
+- Strategy/Profile remain unpromoted; no READY, Paper, Telegram, BE, or live-order mutation.\n- Production research activation PASS at exact SHA `006ff9b84a9d9e5b7a7aabe3742246fc603af050`: runtime blob parity 4/4, first natural Unified BS cycle PASS, validator refreshed automatically with 9 registered / 3 decisive / 0 integrity errors, and no cell passed the frozen gate.
 
 ## 2026-09-24 — Market Pressure Resilience V2
 
