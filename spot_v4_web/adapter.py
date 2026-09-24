@@ -323,6 +323,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             and isinstance(opportunity.get("opportunities"), list)
             and isinstance(canonical.get("contexts"), list)
             and isinstance(discovery.get("candidates"), list), "SOURCE_ROWS_INVALID")
+    candidate_pool = discovery.get("candidate_pool")
+    if candidate_pool is not None:
+        require(isinstance(candidate_pool, list), "DISCOVERY_CANDIDATE_POOL_INVALID")
     activation = read(paper_root / "activation.json")
     require(status.get("activation_watermark") == activation.get("activated_at"),
             "ACTIVATION_MISMATCH")
@@ -396,7 +399,73 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "research_marker": explainability["research_marker"],
             "canonical_gate_bypassed": explainability["canonical_gate_bypassed"],
         }
+        row.update(
+            presentation_scope="UNIFIED_OPPORTUNITY",
+            canonical_identity_available=True,
+            reserve_discovery=False,
+            source_rotation_rank=opp["fresh_rotation_rank"],
+        )
         candidates.append(row)
+
+    # Refill presentation-only vacancies from the exact Fresh Rotation snapshot
+    # reserve pool. Reserve rows are deliberately NOT promoted into Unified
+    # Opportunity: they have no opportunity_id, no canonical identity, and no
+    # decision authority. This keeps the visible Rotation Candidates surface
+    # populated without fabricating BS state or bypassing canonical gates.
+    source_top_count = len(discovery["candidates"])
+    requested_top_n = discovery.get("metadata", {}).get("top_n")
+    try:
+        presentation_target = int(requested_top_n)
+    except (TypeError, ValueError):
+        presentation_target = source_top_count
+    presentation_target = max(0, presentation_target)
+    reserve_backfill_count = 0
+    reserve_pool_count = 0
+    if isinstance(candidate_pool, list):
+        reserve_rows = [
+            row
+            for row in candidate_pool[source_top_count:]
+            if isinstance(row, dict) and row.get("symbol")
+        ]
+        reserve_pool_count = len(reserve_rows)
+        visible_symbols = {row.get("symbol") for row in candidates if row.get("symbol")}
+        for offset, raw in enumerate(reserve_rows, start=source_top_count + 1):
+            if len(candidates) >= presentation_target:
+                break
+            symbol = raw.get("symbol")
+            if not symbol or symbol in visible_symbols:
+                continue
+            row = deepcopy(raw)
+            row.update(
+                symbol=symbol,
+                rotation_rank=offset,
+                source_rotation_rank=offset,
+                opportunity_id=None,
+                presentation_scope="FRESH_ROTATION_RESERVE",
+                canonical_identity_available=False,
+                reserve_discovery=True,
+            )
+            row["bs_dev"] = {
+                "bs_dev_state": "RESERVE_DISCOVERY",
+                "bs_plan_state": None,
+                "failures": [],
+                "root_blocker": None,
+                "blocker_chain": [],
+                "blocker_class": "INFO",
+                "taxonomy_source": None,
+                "explainability_complete": False,
+                "missing_evidence_phases": ["UNIFIED_OPPORTUNITY"],
+                "research_tracking": "RESERVE_NOT_YET_UNIFIED",
+                "research_marker": None,
+                "canonical_gate_bypassed": False,
+            }
+            candidates.append(row)
+            visible_symbols.add(symbol)
+            reserve_backfill_count += 1
+
+    for index, row in enumerate(candidates, start=1):
+        row["presentation_rank"] = index
+
     degraded = bool(status.get("lifecycle_error_count") or status.get("rejected_count"))
     return {
         "metadata": deepcopy(discovery["metadata"]),
@@ -410,11 +479,20 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "model": "SPOT_V4_CANONICAL_PRESENTATION_V1",
             "rotation_ready_excluded_count": ready_rotation_excluded,
             "rotation_candidate_count": len(candidates),
+            "rotation_target_count": presentation_target,
+            "rotation_reserve_pool_count": reserve_pool_count,
+            "rotation_reserve_backfill_count": reserve_backfill_count,
             "status": "DEGRADED" if degraded else "FRESH",
             "served_at_utc": now.isoformat(),
             "source_evaluated_at": status["evaluated_at"],
-            "message": ("Sebagian lifecycle tertunda; periksa waktu pengamatan setiap sinyal."
-                        if degraded else "Sumber canonical aktif. Kandidat discovery bukan instruksi entry."),
+            "message": (
+                "Sebagian lifecycle tertunda; periksa waktu pengamatan setiap sinyal."
+                if degraded
+                else (
+                    f"Sumber canonical aktif. Rotation terisi {len(candidates)}/{presentation_target}; "
+                    f"reserve discovery {reserve_backfill_count}. Kandidat discovery bukan instruksi entry."
+                )
+            ),
             "decision_authority": "NONE", "execution_effect": "NONE",
             "be_connected": False, "legacy_fallback": False,
         },
