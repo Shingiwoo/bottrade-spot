@@ -1,6 +1,6 @@
 # Spot V4 Active Symbol Exposure Trigger V1
 
-Status: **IMPLEMENTED_CANDIDATE**
+Status: **DEPLOYED**
 Date: 2026-09-24
 
 ## Problem
@@ -67,3 +67,32 @@ Targeted Signal Dev tests cover baseline/post-activation admission, immutable
 plan hash, canonical geometry, same-bar invalidation, Telegram route
 preservation, FULL_TP1 position-close with continuing TP2+ observation, and
 same-symbol trigger-only zero-additional-capital behavior.
+
+
+## Runtime closeout
+
+Deployed exact Git SHA:
+
+a59852a2cb9388c3369b0474e64cc76edcdf43f3
+
+Runtime source parity passed for both the Signal Dev core module and runner.
+No service/timer restart was required. BE and LIVE-order behavior were unchanged.
+
+Natural post-deploy acceptance:
+
+- evaluated_at: 2026-09-24T06:40:49.115072Z
+- status: PASS
+- schema_version: 1.2.0
+- lifecycle_error_count: 0
+- active economic PAPER positions: 40
+- observation-active signals: 66
+- trigger_count at acceptance boundary: 0
+
+The 40 vs 66 split is expected: FULL_TP1 positions are economically closed at
+TP1 while later target observation continues. Forward natural trigger-only
+evidence remains to be collected when a later same-symbol READY arrives while
+an owner position is still active.
+
+Deployment receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deploy_active_symbol_exposure_trigger_v1_20260924T063903Z/deploy.receipt.txt
