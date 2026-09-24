@@ -225,6 +225,14 @@
       "deployed": true,
       "doc": "docs/releases/TELEGRAM_BF_STYLE_V2_2_RUNTIME_CLOSEOUT.md",
       "deployed_git_sha": "6b0399d4d662ba333334bfdad0e8a2af655b15bc"
+    },
+    "sop_analysis_packet_v2": {
+      "version": "2.0.0",
+      "runtime_authority": "READ_ONLY_ACTIVE",
+      "deployed": false,
+      "forward_verified": false,
+      "doc": "docs/releases/SOP_ANALYSIS_PACKET_V2.md",
+      "source_branch": "feat/sop-analysis-web-parity-v2"
     }
   }
 }
