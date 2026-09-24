@@ -1,3 +1,11 @@
+## 2026-09-24 — Signal Dev Trigger Sonar + Evaluation V1 candidate
+
+- Repeat same-symbol READY while the PAPER owner is active remains trigger-only with zero additional capital.
+- The existing owner Telegram card is edited to show Trigger x2/x3/x4/...; no second entry card is sent.
+- Forward evaluation groups exact trigger events by multiplier and measures TP1 vs INVALID outcomes after the trigger.
+- Evaluation is observational only; no automatic promotion, BE mutation, or LIVE-order change.
+- See docs/releases/SPOT_V4_SIGNAL_DEV_TRIGGER_SONAR_EVALUATION_V1.md.
+
 ## 2026-09-24 — Active-symbol exposure trigger guard deployed
 
 - Same-symbol Canonical READY no longer implies another Signal Dev PAPER position while an earlier position is economically active.

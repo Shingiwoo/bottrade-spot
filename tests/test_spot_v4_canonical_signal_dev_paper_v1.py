@@ -181,6 +181,15 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
     assert "TP1: <code>1.05</code>" in text
     assert "23-09-26 | 07:01 WIB" in text
     assert "Sumber: Unified BS Canonical Plan" in text
+    assert "Trigger:" not in text
+
+    triggered_signal = dict(signal)
+    triggered_signal["trigger_count"] = 1
+    triggered_text = runner_mod._dev_text(triggered_signal, "BS#900000123")
+    assert "Trigger: <b>x2</b>" in triggered_text
+    triggered_signal["trigger_count"] = 3
+    triggered_text = runner_mod._dev_text(triggered_signal, "BS#900000123")
+    assert "Trigger: <b>x4</b>" in triggered_text
 
     old_legacy = runner_mod.LEGACY_SIGNAL_DEV_ROOT
     try:
@@ -241,12 +250,57 @@ def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
     assert trigger["owner_signal_id"] == "BSP-owner"
     assert trigger["trigger_signal_id"] == "BSP-trigger"
     assert trigger["additional_capital"] == 0
+    assert trigger["trigger_multiplier"] == 2
+    assert trigger["trigger_label"] == "x2"
+
+    owner_with_trigger = dict(owner)
+    owner_with_trigger["trigger_count"] = 1
+    trigger2 = runner_mod._build_trigger_only(
+        trigger_row, owner_with_trigger, triggered_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC)
+    )
+    assert trigger2["trigger_multiplier"] == 3
+    assert trigger2["trigger_label"] == "x3"
 
     owner = mod.apply_bar(owner, {
         "open_time": "2026-09-23T00:06:00Z", "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
     })
     assert not mod.position_is_active(owner)
     assert runner_mod._active_position_owner([owner], "AAAUSDT") is None
+
+def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
+    owner = mod.make_paper_signal(
+        _row("BSP-owner-eval", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    owner["first_hit_at"]["TP1"] = "2026-09-23T00:20:00Z"
+    owner["position_state"] = "CLOSED_TP1"
+    owner["position_closed_at"] = "2026-09-23T00:20:00Z"
+    trigger = {
+        "event": "SIGNAL_DEV_TRIGGER_ONLY",
+        "schema_version": mod.SCHEMA_VERSION,
+        "triggered_at": "2026-09-23T00:10:00Z",
+        "trigger_multiplier": 2,
+        "trigger_label": "x2",
+        "trigger_signal_id": "BSP-trigger-eval",
+        "owner_signal_id": "BSP-owner-eval",
+        "symbol": "AAAUSDT",
+        "plan_hash": "test",
+    }
+    runner_mod._save_trigger(tmp_path, trigger)
+    result = runner_mod._trigger_evaluation(
+        tmp_path,
+        [owner],
+        evaluated_at=datetime(2026, 9, 23, 0, 21, tzinfo=UTC),
+    )
+    assert result["sample_count"] == 1
+    assert result["decisive_count"] == 1
+    assert result["tp1_count"] == 1
+    assert result["invalid_count"] == 0
+    assert result["by_multiplier"]["x2"]["tp1_rate_decisive_pct"] == 100.0
+    assert result["rows"][0]["trigger_to_close_minutes"] == 10.0
+    assert result["automatic_promotion"] is False
+    assert (tmp_path / "trigger_evaluation" / "latest.json").is_file()
+
 
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
@@ -271,8 +325,10 @@ def run_all(repo_root: Path):
     test_active_symbol_owner_becomes_trigger_only(runner_mod, mod)
     with tempfile.TemporaryDirectory() as d:
         test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, Path(d))
+    with tempfile.TemporaryDirectory() as d:
+        test_trigger_evaluation_forward_outcomes(runner_mod, mod, Path(d))
 
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=8/8 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=9/9 PASS")
