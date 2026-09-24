@@ -67,7 +67,9 @@
       "dependencies": [
         "opportunity",
         "market_context"
-      ]
+      ],
+      "deployed_git_sha": "1be607f14f3b8088e6199ad4aafc5bfeebd53bbe",
+      "production_status": "PASS_PRODUCTION_ACTIVATION"
     },
     "profile": {
       "version": "1.0.0",
