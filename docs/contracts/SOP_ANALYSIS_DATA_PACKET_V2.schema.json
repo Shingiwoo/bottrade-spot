@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json",
+  "title": "BOTTRADE-SPOT SOP Analysis Data Packet V2",
+  "description": "Read-only data packet derived directly from SOP-ANALISIS-CRYPTO-v2.0.md requirements. Reasoning and trade decisions remain outside the packet.",
+  "type": "object",
+  "required": [
+    "packet_version",
+    "schema_version",
+    "packet_class",
+    "symbol",
+    "generated_at",
+    "requirements",
+    "authority",
+    "source_policy",
+    "market_regime",
+    "candidate_stage_inputs",
+    "fundamental_catalyst",
+    "technical_smc",
+    "relative_strength_vs_btc",
+    "flow_positioning",
+    "entry_quality_inputs",
+    "astronacci_inputs",
+    "astro_bazi",
+    "magnitude_inputs",
+    "hyper_pump_inputs",
+    "target_inputs",
+    "invalidation_inputs",
+    "unified_bs_context",
+    "completeness",
+    "external_enrichment_requests",
+    "source_errors",
+    "provenance"
+  ],
+  "$defs": {
+    "sectionStatus": {
+      "type": "string",
+      "enum": [
+        "COMPLETE",
+        "PARTIAL",
+        "UNAVAILABLE",
+        "REQUIRES_REASONING",
+        "REQUIRES_EXTERNAL_VERIFICATION"
+      ]
+    },
+    "section": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"$ref": "#/$defs/sectionStatus"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "packet_version": {"const": "SOP_ANALYSIS_DATA_PACKET_V2"},
+    "schema_version": {"const": "2.1.0"},
+    "packet_class": {"const": "SOP_V2_DATA_REQUIREMENTS_PACKET"},
+    "symbol": {"type": "string", "minLength": 3},
+    "generated_at": {"type": "string"},
+    "generated_at_wib": {"type": ["string", "null"]},
+    "requirements": {
+      "type": "object",
+      "required": ["document", "document_date", "derivation", "section_order", "manifest"],
+      "properties": {
+        "document": {"const": "SOP-ANALISIS-CRYPTO-v2.0.md"},
+        "document_date": {"const": "2026-09-24"},
+        "derivation": {
+          "const": "DIRECT_FROM_CANONICAL_SOP_V2_AND_24_SEP_PRECISION_ADDENDUM"
+        },
+        "section_order": {
+          "type": "array",
+          "prefixItems": [
+            {"const": "market_regime"},
+            {"const": "candidate_stage_inputs"},
+            {"const": "fundamental_catalyst"},
+            {"const": "technical_smc"},
+            {"const": "relative_strength_vs_btc"},
+            {"const": "flow_positioning"},
+            {"const": "entry_quality_inputs"},
+            {"const": "astronacci_inputs"},
+            {"const": "astro_bazi"},
+            {"const": "magnitude_inputs"},
+            {"const": "hyper_pump_inputs"},
+            {"const": "target_inputs"},
+            {"const": "invalidation_inputs"}
+          ],
+          "items": false,
+          "minItems": 13,
+          "maxItems": 13
+        },
+        "manifest": {"type": "object"}
+      }
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "read_only",
+        "data_only",
+        "reasoning_authority",
+        "decision_authority",
+        "execution_effect",
+        "runtime_market_fetch_allowed",
+        "decision_feedback_allowed"
+      ],
+      "properties": {
+        "read_only": {"const": true},
+        "data_only": {"const": true},
+        "reasoning_authority": {"const": "ASSISTANT"},
+        "decision_authority": {"const": "NONE"},
+        "execution_effect": {"const": "NONE"},
+        "changes_bs_decision": {"const": false},
+        "changes_canonical_ready": {"const": false},
+        "changes_signal_lifecycle": {"const": false},
+        "changes_paper_execution": {"const": false},
+        "changes_be": {"const": false},
+        "changes_live_order": {"const": false},
+        "runtime_market_fetch_allowed": {"const": true},
+        "decision_feedback_allowed": {"const": false}
+      }
+    },
+    "source_policy": {
+      "type": "object",
+      "required": [
+        "primary_live_market_source",
+        "public_market_context_source",
+        "unified_bs_role",
+        "external_research_role",
+        "missing_data_rule",
+        "all_operational_times"
+      ],
+      "properties": {
+        "primary_live_market_source": {
+          "const": "BINANCE_PUBLIC_SPOT_AND_USDM_FUTURES"
+        },
+        "public_market_context_source": {
+          "const": "COINGECKO_GLOBAL_WHEN_AVAILABLE"
+        },
+        "unified_bs_role": {"const": "SUPPLEMENTAL_CONTEXT_ONLY"},
+        "external_research_role": {
+          "const": "MACRO_CATALYST_ASTRO_BAZI_VERIFICATION"
+        },
+        "missing_data_rule": {
+          "const": "EXPLICIT_UNAVAILABLE_OR_EXTERNAL_VERIFICATION_REQUIRED_NEVER_INFER"
+        },
+        "all_operational_times": {"const": "WIB"}
+      }
+    },
+    "market_regime": {"$ref": "#/$defs/section"},
+    "candidate_stage_inputs": {"$ref": "#/$defs/section"},
+    "fundamental_catalyst": {"$ref": "#/$defs/section"},
+    "technical_smc": {
+      "allOf": [
+        {"$ref": "#/$defs/section"},
+        {
+          "type": "object",
+          "required": ["timeframes", "required_order"],
+          "properties": {
+            "timeframes": {"type": "object"},
+            "required_order": {
+              "const": ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"]
+            }
+          }
+        }
+      ]
+    },
+    "relative_strength_vs_btc": {"$ref": "#/$defs/section"},
+    "flow_positioning": {"$ref": "#/$defs/section"},
+    "entry_quality_inputs": {"$ref": "#/$defs/section"},
+    "astronacci_inputs": {"$ref": "#/$defs/section"},
+    "astro_bazi": {"$ref": "#/$defs/section"},
+    "magnitude_inputs": {"$ref": "#/$defs/section"},
+    "hyper_pump_inputs": {"$ref": "#/$defs/section"},
+    "target_inputs": {"$ref": "#/$defs/section"},
+    "invalidation_inputs": {"$ref": "#/$defs/section"},
+    "unified_bs_context": {
+      "type": "object",
+      "required": ["status", "role", "symbol"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETE", "PARTIAL", "UNAVAILABLE"]
+        },
+        "role": {"const": "SUPPLEMENTAL_CONTEXT_ONLY"},
+        "symbol": {"type": "string"}
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "required": [
+        "section_status",
+        "complete_count",
+        "total_count",
+        "incomplete_or_external_sections",
+        "analysis_ready"
+      ],
+      "properties": {
+        "total_count": {"const": 13},
+        "analysis_ready": {"type": "boolean"}
+      }
+    },
+    "external_enrichment_requests": {"type": "array"},
+    "source_errors": {"type": "array"},
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_contract",
+        "requirements_document",
+        "consumer_can_mutate_source",
+        "decision_feedback_allowed",
+        "packet_sha256"
+      ],
+      "properties": {
+        "source_contract": {"const": "SOP_ANALYSIS_DATA_PACKET_V2"},
+        "requirements_document": {"const": "SOP-ANALISIS-CRYPTO-v2.0.md"},
+        "consumer_can_mutate_source": {"const": false},
+        "decision_feedback_allowed": {"const": false},
+        "packet_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
