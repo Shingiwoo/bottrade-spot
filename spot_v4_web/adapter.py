@@ -466,9 +466,25 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     for index, row in enumerate(candidates, start=1):
         row["presentation_rank"] = index
 
+    # Market mover telemetry is presentation-only and optional. Invalid
+    # authority flags suppress this panel rather than affecting the canonical
+    # signal/rotation surfaces.
+    raw_market_movers = discovery.get("market_movers")
+    market_movers = {}
+    if isinstance(raw_market_movers, dict):
+        safe_movers = (
+            raw_market_movers.get("decision_authority") == "NONE"
+            and raw_market_movers.get("execution_effect") == "NONE"
+            and raw_market_movers.get("changes_admission") is False
+            and raw_market_movers.get("changes_score") is False
+        )
+        if safe_movers:
+            market_movers = deepcopy(raw_market_movers)
+
     degraded = bool(status.get("lifecycle_error_count") or status.get("rejected_count"))
     return {
         "metadata": deepcopy(discovery["metadata"]),
+        "market_movers": market_movers,
         "candidates": candidates, "rotation_candidates": candidates,
         "active_signals": active, "signal_history": signals,
         "unified_counts": deepcopy(opportunity.get("counts", {})),
@@ -482,6 +498,8 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "rotation_target_count": presentation_target,
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,
+            "market_mover_model": market_movers.get("model"),
+            "market_mover_multi_window_complete": market_movers.get("multi_window_complete"),
             "status": "DEGRADED" if degraded else "FRESH",
             "served_at_utc": now.isoformat(),
             "source_evaluated_at": status["evaluated_at"],
