@@ -1,3 +1,12 @@
+## 2026-09-25 — Market Pressure V2 propagation repair / V2.1 forward epoch
+
+- Fixed the Canonical READY safe market-context projection to preserve the already-causal `market_pressure_resilience` research payload for newly created immutable READY plans.
+- Bumped Canonical READY schema 2.1.0 -> 2.1.1; no decision/admission/entry/target/exit policy change.
+- Diagnosed pre-repair V2 evidence as 59 forward rows / 0 causal eligible even though Unified Market Context carried the V2 payload on 68/68 current contexts.
+- Historical READY plans remain immutable and are not backfilled.
+- The old V2 evidence root is frozen; Unified BS now targets a fresh `spot_v4_market_pressure_resilience_evidence_v2_1` no-backfill state root.
+- No new timer/service/shadow; no Strategy/Profile/BE/LIVE mutation.
+
 ## 2026-09-25 — Lane no-reviewable false-HARD repair V1
 
 - Fixed Phase-6 explainability so exact causal `NO_REVIEWABLE_MATCH` Lane evidence is no longer collapsed into generic unverified-integrity semantics.
