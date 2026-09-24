@@ -4,7 +4,7 @@
 RELEASE                         = SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1
 STATUS                          = PRE_DEPLOY_VALIDATED
 CHANGE_TYPE                     = FORWARD_RESEARCH_OBSERVABILITY
-BASE_SHA                        = d62ad500c8f3452c6fa9d2ddf7d4abf9abb5630f
+BASE_SHA                        = 91017d5008fd7c2d74dfc9dc76dca028167141f4
 MODEL                           = SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1
 SCHEMA_VERSION                  = 1.0.0
 NO_BACKFILL_FORWARD             = YES
