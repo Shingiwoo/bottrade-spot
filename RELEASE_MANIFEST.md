@@ -2,7 +2,7 @@
 
 ```text
 RELEASE                         = SPOT_V4_COINGECKO_DEMO_KEY_SECRET_ENV_V1
-STATUS                          = IMPLEMENTATION_CANDIDATE
+STATUS                          = PASS_PRODUCTION_ACTIVATION
 CHANGE_TYPE                     = PROVIDER_CREDENTIAL_PLUMBING
 CANONICAL_BEHAVIOR_CHANGE       = NO
 
@@ -23,6 +23,24 @@ TARGET_CHANGE                   = NO
 PAPER_SIGNAL_CHANGE             = NO
 BE_CHANGE                       = NO
 LIVE_ORDER_CHANGE               = NO
+
+IMPLEMENTATION_PR                 = 270
+MERGE_SHA                         = 9a4b7aeb13f66cead12b9236a649c7e8c106d777
+UNIT_GIT_BLOB                     = 2121983b7193b568e3de6d0e92ad48588a78a429
+INSTALLED_UNIT_BLOB               = 2121983b7193b568e3de6d0e92ad48588a78a429
+RUNTIME_BLOB_PARITY               = PASS
+SECRET_FILE_PRESENT               = NO
+TIMER_ENABLED                     = enabled
+TIMER_ACTIVE                      = active
+SERVICE_RESTART                   = NO
+UNIFIED_BS_CYCLE_FORCED           = NO
+NATURAL_POSTDEPLOY_CYCLE          = PASS
+NATURAL_CONTEXT_COMPLETE          = 70/70
+NATURAL_USDTD_MODE                = KEYLESS_COMPAT
+NATURAL_USDTD_GATE_APPLIED        = 0
+NATURAL_1D_STATUS                 = WAIT_CONTINUITY
+FORWARD_CAUSAL_ELIGIBLE           = 49
+FORWARD_TERMINAL_ELIGIBLE         = 15
 ```
 
 Detailed release: `docs/releases/SPOT_V4_COINGECKO_DEMO_KEY_SECRET_ENV_V1.md`.
