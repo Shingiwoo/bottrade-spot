@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.3**
+Version: **2.5.4**
 
 ## Boundary
 
@@ -168,6 +168,71 @@ The mover board has no score-fusion or overlap bonus and may not change
 admission, Strategy, Entry, Qualification, READY, Paper, Telegram, BE, or live
 orders. Rank velocity remains causal observational telemetry until a separate
 promotion explicitly changes that authority.
+
+### Market Mover V2 forward-evidence boundary
+
+`SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1` is a forward-only research
+observer invoked by the existing Unified BS cycle. It does not add a timer,
+scanner, or trading authority.
+
+The observer freezes Market Mover V2 evidence before outcome inspection:
+
+```text
+Unified Opportunity Fresh Rotation provenance
+  -> causal mover observation
+  -> frozen category tags
+  -> future Canonical READY exact opportunity/generation
+  -> exact Signal Dev signal_id outcome
+  -> category-vs-baseline evidence
+```
+
+The first activation is a no-backfill watermark. Existing Canonical READY
+signals are baseline exclusions. A later READY generation may join only to the
+latest frozen observation for the same exact `opportunity_id` whose
+`observed_at <= ready_at`. The final lifecycle join additionally requires the
+exact `signal_id + opportunity_id + generation_id`. Symbol-only joining is
+forbidden.
+
+Pre-registered non-exclusive tags are:
+
+```text
+EARLY_RANK_ACCELERATION
+MATURE_GAINER
+LOSER_RECOVERY
+WINDOW_ALIGNED_UP
+WINDOW_ALIGNED_DOWN
+WINDOW_MIXED
+WINDOW_PARTIAL
+NO_PRIMARY_MOVER_TAG
+```
+
+Outcome classification is observational:
+
+```text
+highest_tp_hit >= 1 -> TP1_FIRST
+invalid_at present and no TP1 -> SL_FIRST
+otherwise -> WAIT
+```
+
+Each category is compared with `ALL_CAUSAL_MOVER_READY` and may report TP1
+rate uplift, SL-rate delta, median MFE/MAE, and median time-to-TP1.
+
+First evidence review requires at least 30 decisive outcomes per category.
+Review eligibility does not perform promotion.
+
+```text
+decision_authority       = NONE
+execution_effect         = NONE
+changes_admission        = false
+changes_score            = false
+ranking_hint_applied     = false
+automatic_promotion      = false
+ready_mutation           = false
+paper_mutation           = false
+telegram_mutation        = false
+be_mutation              = false
+live_order_change        = false
+```
 
 ### Canonical Lane ownership and default target ladder
 
