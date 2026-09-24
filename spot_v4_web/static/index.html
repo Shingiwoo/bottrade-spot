@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a5">
+  <link rel="stylesheet" href="/static/app.css?v=10a7">
 </head>
 <body>
   <div class="shell">
@@ -39,6 +39,45 @@
       <article><span>1H Flow Pool</span><strong id="flowpool">—</strong></article>
       <article><span>Top Rotation</span><strong id="topn">—</strong></article>
       <article><span>Active Signals</span><strong id="activeCount">—</strong></article>
+    </section>
+
+    <section class="panel mover-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Market Movers · Gainer / Loser</h2>
+          <p class="muted">Rolling window Binance Spot. Observational only — bukan BUY / SELL / READY.</p>
+        </div>
+        <div class="mover-window-tabs" role="group" aria-label="Market mover window">
+          <button class="btn mini secondary mover-window-btn active" data-mover-window="1h">1H</button>
+          <button class="btn mini secondary mover-window-btn" data-mover-window="4h">4H</button>
+          <button class="btn mini secondary mover-window-btn" data-mover-window="24h">24H</button>
+        </div>
+      </div>
+      <p id="moverStatus" class="performance-note">Memuat Market Movers…</p>
+      <div class="mover-grid">
+        <div class="mover-card">
+          <div class="mover-card-head"><strong>Top Gainers</strong><span class="mover-up">▲</span></div>
+          <div class="table-wrap">
+            <table class="mover-table">
+              <thead>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+              </thead>
+              <tbody id="gainerRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mover-card">
+          <div class="mover-card-head"><strong>Top Losers</strong><span class="mover-down">▼</span></div>
+          <div class="table-wrap">
+            <table class="mover-table">
+              <thead>
+                <tr><th>#</th><th>Coin</th><th>1H</th><th>4H</th><th>24H</th><th>Δ Rank</th><th>State</th></tr>
+              </thead>
+              <tbody id="loserRows"><tr><td colspan="7" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="panel">
@@ -157,6 +196,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a6"></script>
+  <script src="/static/app.js?v=10a7"></script>
 </body>
 </html>
