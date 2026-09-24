@@ -7,6 +7,9 @@
 - No Entry/Qualification/READY/Target/Paper/BE/LIVE-order mutation.
 - Production activation PASS at exact SHA `9a4b7aeb13f66cead12b9236a649c7e8c106d777`: installed unit blob matches Git, optional env file is active with secret absent, timer remained enabled/active, and no restart/manual cycle was used.
 - First natural post-deploy cycle completed successfully with 70/70 Market Context complete, CoinGecko `KEYLESS_COMPAT`, USDT.D gate 0, 1D still correctly PARTIAL, and forward shadow advanced to 15/30 terminal rows.
+- Demo key installation PASS using the exact Git installer blob `c160ed39e108c3bf25559b4b8f5a65130414a91e`; acceptance reported CoinGecko `DEMO_KEY`, key configured true, and the secret value was never logged.
+- First natural post-key cycle PASS with 70/70 Market Context complete, USDT.D decision authority NONE/gate 0, Final Qualification still research-only, Signal Dev admitted 0, BE mutation false, and live-order change false.
+- USDT.D forward evidence advanced to 51 signals / 50 causal eligible / 21 terminal; promotion remains WAIT_SAMPLE against the frozen minimum of 30 with automatic promotion disabled.
 
 ## 2026-09-24 — Unified Lane Promotion V1
 
