@@ -36,6 +36,11 @@ def performance():
     return FileResponse(STATIC / "performance.html")
 
 
+@app.get("/observation")
+def observation():
+    return FileResponse(STATIC / "observation.html")
+
+
 @app.get("/api/latest")
 def latest():
     try:
