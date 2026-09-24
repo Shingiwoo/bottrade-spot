@@ -25,7 +25,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -90,12 +90,14 @@ def _relative_strength_from_features(
     btc: Mapping[str, Any],
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
+        "coin_ret_5m_pct": coin.get("ret_5m_pct"),
         "coin_ret_15m_pct": coin.get("ret_15m_pct"),
         "coin_ret_1h_pct": coin.get("ret_1h_pct"),
         "coin_ret_4h_pct": coin.get("ret_4h_pct"),
         "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
     }
     for label, coin_key, btc_key in (
+        ("5m", "ret_5m_pct", "btc_ret_5m_pct"),
         ("15m", "ret_15m_pct", "btc_ret_15m_pct"),
         ("1h", "ret_1h_pct", "btc_ret_1h_pct"),
         ("4h", "ret_4h_pct", "btc_ret_4h_pct"),
@@ -106,6 +108,16 @@ def _relative_strength_from_features(
             coin_return - btc_return
             if coin_return is not None and btc_return is not None
             else None
+        )
+
+    for label in ("5m", "15m", "1h"):
+        rs_value = _float(result.get(f"coin_vs_btc_{label}_pct_points"))
+        result[f"relative_strength_{label}_state"] = (
+            "OUTPERFORMING"
+            if rs_value is not None and rs_value > 0.0
+            else "UNDERPERFORMING"
+            if rs_value is not None and rs_value < 0.0
+            else "FLAT_OR_UNKNOWN"
         )
 
     rs_1h = _float(result.get("coin_vs_btc_1h_pct_points"))
@@ -246,6 +258,138 @@ def _usdt_shadow_quality(
     }
 
 
+PRESSURE_TIMEFRAME_WEIGHTS = {"5m": 0.50, "15m": 0.30, "1h": 0.20}
+PRESSURE_HOLD_TOLERANCE_PCT = {"5m": 0.10, "15m": 0.20, "1h": 0.35}
+PRESSURE_TRACKING_RS_TOLERANCE_PP = {"5m": 0.10, "15m": 0.15, "1h": 0.25}
+
+
+def _market_pressure_resilience_v2(
+    *,
+    btc: Mapping[str, Any],
+    usdt: Mapping[str, Any],
+    strength: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Describe how a coin responds when BTC and USDT.D create risk-off pressure.
+
+    This is ranking telemetry only. It never blocks a candidate and has no
+    READY/entry/execution authority. 5M is primary for early response,
+    15M is tactical confirmation and 1H is context confirmation.
+    """
+
+    frames = (
+        usdt.get("usdt_d_frames")
+        if isinstance(usdt.get("usdt_d_frames"), Mapping)
+        else {}
+    )
+    response_scores = {
+        "RISING_AGAINST_PRESSURE": 100.0,
+        "HOLDING_AGAINST_PRESSURE": 82.0,
+        "DECLINING_LESS_THAN_BTC": 65.0,
+        "TRACKING_BTC": 45.0,
+        "UNDERPERFORMING_BTC": 20.0,
+    }
+    by_timeframe: dict[str, dict[str, Any]] = {}
+    weighted_score = 0.0
+    used_weight = 0.0
+    risk_off_frames: list[str] = []
+
+    for label in ("5m", "15m", "1h"):
+        frame = frames.get(label) if isinstance(frames.get(label), Mapping) else {}
+        btc_return = _float(btc.get(f"btc_ret_{label}_pct"))
+        coin_return = _float(strength.get(f"coin_ret_{label}_pct"))
+        rs_pp = _float(strength.get(f"coin_vs_btc_{label}_pct_points"))
+        usdt_trend = str(frame.get("trend") or "UNKNOWN")
+        ready = bool(frame.get("ready"))
+
+        if btc_return is None or coin_return is None or rs_pp is None or not ready:
+            pressure_state = "INSUFFICIENT"
+            response_state = "INSUFFICIENT"
+        elif btc_return < 0.0 and usdt_trend == "UP":
+            pressure_state = "RISK_OFF"
+            risk_off_frames.append(label)
+            hold_tol = PRESSURE_HOLD_TOLERANCE_PCT[label]
+            tracking_tol = PRESSURE_TRACKING_RS_TOLERANCE_PP[label]
+            if coin_return > hold_tol:
+                response_state = "RISING_AGAINST_PRESSURE"
+            elif abs(coin_return) <= hold_tol:
+                response_state = "HOLDING_AGAINST_PRESSURE"
+            elif rs_pp > tracking_tol:
+                response_state = "DECLINING_LESS_THAN_BTC"
+            elif abs(rs_pp) <= tracking_tol:
+                response_state = "TRACKING_BTC"
+            else:
+                response_state = "UNDERPERFORMING_BTC"
+
+            weight = PRESSURE_TIMEFRAME_WEIGHTS[label]
+            weighted_score += weight * response_scores[response_state]
+            used_weight += weight
+        elif btc_return > 0.0 and usdt_trend == "DOWN":
+            pressure_state = "RISK_ON"
+            response_state = "RISK_ON_NOT_RESILIENCE_TEST"
+        elif btc_return < 0.0:
+            pressure_state = "BTC_ONLY_PRESSURE"
+            response_state = "PARTIAL_PRESSURE_CONTEXT"
+        elif usdt_trend == "UP":
+            pressure_state = "USDTD_ONLY_PRESSURE"
+            response_state = "PARTIAL_PRESSURE_CONTEXT"
+        else:
+            pressure_state = "MIXED_OR_NEUTRAL"
+            response_state = "NO_RISK_OFF_TEST"
+
+        by_timeframe[label] = {
+            "btc_return_pct": btc_return,
+            "usdt_d_trend": usdt_trend,
+            "usdt_d_ready": ready,
+            "coin_return_pct": coin_return,
+            "coin_vs_btc_pp": rs_pp,
+            "pressure_state": pressure_state,
+            "response_state": response_state,
+        }
+
+    score = round(weighted_score / used_weight, 4) if used_weight > 0 else None
+    if score is None:
+        resilience_class = "NOT_TESTED_RISK_OFF"
+    elif score >= 85.0:
+        resilience_class = "COUNTER_MARKET_LEADER"
+    elif score >= 72.0:
+        resilience_class = "DEFENSIVE_OUTPERFORMER"
+    elif score >= 55.0:
+        resilience_class = "RELATIVE_OUTPERFORMER"
+    elif score >= 35.0:
+        resilience_class = "MARKET_FOLLOWER"
+    else:
+        resilience_class = "UNDERPERFORMER"
+
+    if risk_off_frames == ["5m"]:
+        confirmation_state = "EARLY_5M_ONLY"
+    elif "1h" in risk_off_frames:
+        confirmation_state = "CONFIRMED_WITH_1H"
+    elif "5m" in risk_off_frames and "15m" in risk_off_frames:
+        confirmation_state = "TACTICAL_5M_15M"
+    elif risk_off_frames:
+        confirmation_state = "PARTIAL_PRESSURE"
+    else:
+        confirmation_state = "NO_RISK_OFF_PRESSURE"
+
+    return {
+        "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
+        "schema_version": "2.0.0",
+        "primary_timeframe": "5m",
+        "confirmation_timeframes": ["15m", "1h"],
+        "resilience_class": resilience_class,
+        "resilience_score": score,
+        "confirmation_state": confirmation_state,
+        "risk_off_frames": risk_off_frames,
+        "timeframes": by_timeframe,
+        "ranking_hint_only": True,
+        "hard_gate": False,
+        "decision_authority": "NONE",
+        "used_for_decision": False,
+        "ready_mutation": False,
+        "execution_effect": "NONE",
+    }
+
+
 def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
     btc = row.get("btc") if isinstance(row.get("btc"), Mapping) else {}
     usdt = row.get("usdt_d") if isinstance(row.get("usdt_d"), Mapping) else {}
@@ -254,11 +398,18 @@ def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         if isinstance(row.get("relative_strength"), Mapping)
         else {}
     )
+    resilience = (
+        row.get("market_pressure_resilience")
+        if isinstance(row.get("market_pressure_resilience"), Mapping)
+        else {}
+    )
     return (
         row.get("macro_regime"),
         btc.get("btc_stress_state"),
         bool(usdt.get("usdt_d_available")),
         rs.get("relative_strength_1h_state"),
+        resilience.get("resilience_class"),
+        resilience.get("confirmation_state"),
         bool(row.get("context_complete")),
         row.get("error_code"),
     )
@@ -399,6 +550,11 @@ def build_market_context_registry(
                 usdt=usdt,
                 strength=strength,
             )
+            market_pressure_resilience = _market_pressure_resilience_v2(
+                btc=btc,
+                usdt=usdt,
+                strength=strength,
+            )
             complete = bool(completeness["context_complete"])
             error_code = None
             causal_verified = True
@@ -415,6 +571,11 @@ def build_market_context_registry(
             }
             shadow_quality = _usdt_shadow_quality(
                 side=opportunity.get("side"),
+                btc=btc,
+                usdt=usdt,
+                strength=strength,
+            )
+            market_pressure_resilience = _market_pressure_resilience_v2(
                 btc=btc,
                 usdt=usdt,
                 strength=strength,
@@ -461,6 +622,7 @@ def build_market_context_registry(
                 "relative_strength": strength,
                 "macro_regime": macro,
                 "usdt_d_shadow_quality": shadow_quality,
+                "market_pressure_resilience": market_pressure_resilience,
                 "context_complete": complete,
                 "core_context_complete": completeness["core_context_complete"],
                 "telemetry_context_complete": completeness["telemetry_context_complete"],
@@ -498,6 +660,10 @@ def build_market_context_registry(
         str((row.get("usdt_d_shadow_quality") or {}).get("label") or "UNKNOWN")
         for row in contexts
     )
+    resilience_counts = Counter(
+        str((row.get("market_pressure_resilience") or {}).get("resilience_class") or "UNKNOWN")
+        for row in contexts
+    )
     errors = Counter(
         str(row.get("error_code"))
         for row in contexts
@@ -524,6 +690,7 @@ def build_market_context_registry(
             "macro_regimes": dict(sorted(regimes.items())),
             "source_classes": dict(sorted(source_classes.items())),
             "usdt_d_shadow_quality": dict(sorted(shadow_quality_counts.items())),
+            "market_pressure_resilience": dict(sorted(resilience_counts.items())),
             "errors": dict(sorted(errors.items())),
         },
         "global_errors": global_errors,
