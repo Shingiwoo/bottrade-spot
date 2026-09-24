@@ -1,3 +1,13 @@
+## 2026-09-24 — Strategy Forward Validation V1
+
+- Added research-only exact-generation Strategy forward validation using the frozen Strategy Promotion Audit V3 gate.
+- Bootstraps only the nine outcome-free post-Lane identities frozen by Audit V3, then registers only new post-activation Canonical READY rows.
+- Registration requires exact generation identity, canonical Lane authority, Lane parity with research Strategy annotation, immutable plan hash, and outcome-independent Strategy identity.
+- Settles TP1_FIRST / STOP_FIRST from the existing Signal Dev PAPER lifecycle; same-1m-bar TP1+stop remains non-decisive and reported.
+- Performs no Binance market fetch; no new service, timer, or shadow.
+- Frozen review gate remains 30 decisive exact-plan outcomes per candidate cell and TP1_FIRST >=65%; automatic promotion is false.
+- Strategy/Profile remain unpromoted; no READY, Paper, Telegram, BE, or live-order mutation.
+
 ## 2026-09-24 — Market Pressure Resilience V2
 
 - Reframed BTC + USDT.D from an opposition/hard-gate hypothesis into market-pressure context used to measure coin strength and resilience.
