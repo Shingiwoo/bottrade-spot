@@ -494,6 +494,20 @@ must not replace an upstream root cause when one exists.
 
 Unknown taxonomy codes fail closed as `HARD / FIX_REQUIRED`.
 
+A current exact-generation Lane that has valid causal evidence but no
+reviewable Strategy Matrix/Arbitrator owner is not an integrity defect:
+
+```text
+CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE
+  blocker_class         = RESEARCH
+  canonical_block       = true
+  research_continuation = CONTINUE
+```
+
+The canonical Lane gate remains closed until a later exact-generation
+requalification produces a reviewable owner. By contrast, genuinely
+unverified/invalid Lane evidence remains `HARD / FIX_REQUIRED`.
+
 Phase 10A runs after Canonical READY as a fail-open research sidecar. Failure of
 the observer may reduce explainability but may not mutate, revoke, create, or
 promote Canonical READY, Signal Dev, BE, or live orders.
