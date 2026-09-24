@@ -1,6 +1,6 @@
 # Spot V4 Market Mover Forward Evidence V1
 
-Status: **IMPLEMENTED / PRE-DEPLOY VALIDATION PASS**  
+Status: **IMPLEMENTED / PRE-DEPLOY VALIDATION PASS**
 Date: 2026-09-24
 
 ## Purpose
