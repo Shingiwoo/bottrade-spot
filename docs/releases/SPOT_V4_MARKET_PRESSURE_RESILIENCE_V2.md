@@ -276,3 +276,52 @@ Final production verdict:
 ```text
 FINAL_STATUS = PASS_MARKET_PRESSURE_RESILIENCE_V2_PRODUCTION
 ```
+
+
+## Propagation repair / fresh cohort V2.1 — 2026-09-25
+
+Runtime audit found that the V2 classifier remained healthy in Unified Market Context,
+but the Canonical READY safe-market-context whitelist omitted
+`market_pressure_resilience`.
+
+Observed defect before repair:
+
+```text
+Unified Market Context rows                    = 68
+market_pressure_resilience present upstream    = 68/68
+
+V2 forward signals                             = 59
+V2 causal eligible                             = 0
+V2 causal unavailable                          = 59
+terminal causal eligible                       = 0
+```
+
+The affected 59 rows are not reconstructed retrospectively. Their decision-time
+Canonical READY plans are immutable and did not contain the V2 object.
+
+Repair contract:
+
+```text
+Canonical READY schema                         = 2.1.1
+new field                                      = market_context.market_pressure_resilience
+classification logic change                    = NO
+admission / qualification change               = NO
+entry / target / exit change                   = NO
+hard gate                                      = NO
+used_for_decision                              = false
+decision_authority                             = NONE
+historical READY mutation                      = FORBIDDEN
+```
+
+A fresh no-backfill evidence epoch uses:
+
+```text
+research/spot_v4_market_pressure_resilience_evidence_v2_1
+```
+
+The prior root `spot_v4_market_pressure_resilience_evidence_v2` remains frozen
+for audit history. The existing Unified BS timer continues to run the collector;
+no timer, service, or additional shadow workload is added.
+
+Production deployment and first natural-cycle acceptance are required before
+this repair is closed.
