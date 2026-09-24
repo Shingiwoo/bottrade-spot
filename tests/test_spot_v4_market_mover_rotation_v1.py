@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 from screener_v33.spot_v4.unified_opportunity_v1 import normalize_fresh_rotation
@@ -14,6 +15,7 @@ SCANNER = (
 SPEC = importlib.util.spec_from_file_location("market_mover_scanner_tested", SCANNER)
 assert SPEC and SPEC.loader
 MOD = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MOD
 SPEC.loader.exec_module(MOD)
 
 
