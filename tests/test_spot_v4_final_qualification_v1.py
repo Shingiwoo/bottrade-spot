@@ -299,11 +299,14 @@ def test_phase6_scheduler_hook_uses_existing_runner_and_isolated_state_root():
     assert 'script = app_root / "app" / "scripts" / "spot_v4_unified_final_qualification_v1.py"' not in text
 
 
-def test_phase6_research_annotation_does_not_change_decision_signature():
-    with_research = _build()
-    without_research = _build(evidence=None)
-    assert with_research["contexts"][0]["qualification_status"] == without_research["contexts"][0]["qualification_status"]
-    assert classify_qualification_changes(without_research, with_research) == []
-    annotation = with_research["contexts"][0]["research_annotations"]["strategy_profile"]
+def test_phase6_lane_promotion_requires_exact_lane_evidence():
+    with_lane = _build()
+    without_lane = _build(evidence=None)
+    assert with_lane["contexts"][0]["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert without_lane["contexts"][0]["qualification_status"] == "WAIT_LANE_EVIDENCE"
+    changed = classify_qualification_changes(without_lane, with_lane)
+    assert len(changed) == 1
+    annotation = with_lane["contexts"][0]["research_annotations"]["strategy_profile"]
     assert annotation["status"] == "AVAILABLE_EXACT_IDENTITY"
     assert annotation["used_for_decision"] is False
+    assert annotation["lane_used_for_decision"] is True
