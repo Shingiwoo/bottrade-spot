@@ -171,6 +171,12 @@ Branch base:
 a77150e75b4585f0b4d5e2d711082246cdd8b66a
 ```
 
+Implementation PR:
+
+```text
+PR = #291
+```
+
 Scanner source blob after implementation:
 
 ```text
