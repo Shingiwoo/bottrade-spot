@@ -1,3 +1,40 @@
+## Market Mover Forward Evidence V1
+
+```text
+RELEASE                         = SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1
+STATUS                          = PRE_DEPLOY_VALIDATED
+CHANGE_TYPE                     = FORWARD_RESEARCH_OBSERVABILITY
+BASE_SHA                        = d62ad500c8f3452c6fa9d2ddf7d4abf9abb5630f
+MODEL                           = SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1
+SCHEMA_VERSION                  = 1.0.0
+NO_BACKFILL_FORWARD             = YES
+CLASSIFICATION_BEFORE_OUTCOME   = YES
+SYMBOL_ONLY_JOIN                = FORBIDDEN
+EXACT_OPPORTUNITY_JOIN          = REQUIRED
+EXACT_SIGNAL_GENERATION_JOIN    = REQUIRED
+MIN_DECISIVE_SAMPLE_FOR_REVIEW  = 30
+
+MOVER_FORWARD_TESTS             = 5/5_PASS
+MOVER_EXISTING_TESTS            = 8/8_PASS
+UNIFIED_OPPORTUNITY_TESTS       = 13/13_PASS
+PYTHON_COMPILE                  = PASS
+
+DECISION_AUTHORITY              = NONE
+CHANGES_ADMISSION               = NO
+CHANGES_SCORE                   = NO
+RANKING_HINT_APPLIED            = NO
+AUTOMATIC_PROMOTION             = NO
+NEW_TIMER                       = NO
+NEW_SERVICE                     = NO
+READY_CHANGE                    = NO
+PAPER_EXECUTION_CHANGE          = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1.md`.
+
 ## Market Mover table fit V1
 
 ```text
