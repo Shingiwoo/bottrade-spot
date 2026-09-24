@@ -5,10 +5,14 @@
 - V2 timeframe policy is 5M primary, 15M tactical confirmation, 1H context confirmation.
 - Added non-authoritative response states under BTC-down + USDT.D-up pressure: rising, holding, declining less than BTC, tracking BTC, and underperforming BTC.
 - Added ranking-only resilience classes: COUNTER_MARKET_LEADER, DEFENSIVE_OUTPERFORMER, RELATIVE_OUTPERFORMER, MARKET_FOLLOWER, UNDERPERFORMER, NOT_TESTED_RISK_OFF.
-- V1 opposition evidence is frozen at 74 forward signals / 73 causal eligible / 27 terminal with automatic promotion false; no V1 decision is carried into V2.
+- V1 opposition evidence is frozen at 74 forward signals / 73 causal eligible / 28 terminal with automatic promotion false; no V1 decision is carried into V2.
 - Replaced the Unified BS V1 evidence sidecar call with V2 evidence collection on a new no-backfill state root; no new timer or additional shadow workload.
 - V2 is explicitly hard_gate=false, ranking_hint_only=true, used_for_decision=false, decision_authority=NONE.
 - No Entry/Qualification/Strategy/Profile/READY/Target/Paper/Telegram/BE/LIVE-order mutation.
+- Production activation PASS at exact SHA `d81a64eee157dcd1bdfe203e8022ac76651cbd5d` with runtime blob parity 4/4 and no service restart/manual Unified BS cycle.
+- First natural V2 cycle PASS: Market Context schema 1.3.0, 69/69 complete, 5M return/coin-vs-BTC telemetry 69/69, resilience field 69/69, hard gate false 69/69, and READY registry unchanged at 189.
+- V2 no-backfill cohort activated naturally at `2026-09-24T07:28:55.473396Z` with 177 baseline Signal Dev IDs and zero forward rows at activation.
+- V1 collector is retired from Unified BS at final frozen state 74 forward / 73 causal eligible / 28 terminal; no V1 promotion decision was made.
 
 ## 2026-09-24 — Strategy Promotion Audit V3
 
