@@ -167,3 +167,109 @@ additional position          = FORBIDDEN
 observation after close      = YES
 PAPER execution mutation     = YES
 ```
+
+
+## Production deployment closeout — 2026-09-24
+
+Exact implementation/deployment SHA:
+
+```text
+e8c28add7f2b9aa4458fc56ecdca2801917168e3
+```
+
+Pre-deploy validation:
+
+```text
+targeted Signal Dev tests = 18/18 PASS
+Python compile            = PASS
+production-state dry-run  = PASS
+full settle dry-run       = PASS
+dry-run lifecycle errors  = 0
+```
+
+Runtime parity:
+
+```text
+module Git/runtime blob = a62d707d47909385c37b57b26a4d396f7ccfe5c5
+runner Git/runtime blob = 8f859e6257b776583911bf7d3bbf073776a3bced
+runtime parity          = PASS
+```
+
+First natural post-deploy Signal Dev cycle:
+
+```text
+status                              = PASS
+policy                              = PRE_TP1_FAILURE_V2
+policy scope                        = OPEN_POSITION_MIGRATION_PLUS_NEW_SIGNAL
+position policy migrated            = 16
+duplicate owner reconciled          = 2
+stall-after-progress closed         = 2
+duplicate OPEN symbol count         = 0
+lifecycle error count               = 0
+active position count after cycle   = 14
+```
+
+Historical DOLO violations reconciled:
+
+```text
+BSP-12127022e9f0357bdcca0a4b
+  -> CLOSED_DUPLICATE_OWNER_RECONCILIATION
+  earlier owner = BSP-5c1bd1131e88f9d94e986de4
+
+BSP-6fcdc53d0af62e0106650ac6
+  -> CLOSED_DUPLICATE_OWNER_RECONCILIATION
+  earlier owners =
+     BSP-5c1bd1131e88f9d94e986de4
+     BSP-12127022e9f0357bdcca0a4b
+```
+
+The actual causal stall decisions in the first production cycle were:
+
+```text
+ALLOUSDT
+  reason   = PRE_TP1_STALL_AFTER_PROGRESS_180M
+  MFE      = 1.3342456380%
+  current  = -0.7526513856%
+  giveback = 2.0868970236pp
+
+KITEUSDT
+  reason   = PRE_TP1_STALL_AFTER_PROGRESS_180M
+  MFE      = 1.9726858877%
+  current  = 0.3793626707%
+  giveback = 1.5933232170pp
+```
+
+PORTO had matched an earlier read-only snapshot but did not meet the strict
+causal rule by the production evaluation point, so it was not closed. The
+policy therefore acted on current point-in-time state rather than replaying a
+stale audit snapshot.
+
+Runtime service remained:
+
+```text
+spot-v4-canonical-signal-dev-paper-v1.timer = active
+service Result                              = success
+ExecMainStatus                              = 0
+service restart                             = NO
+live order change                           = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PAPER_STALL_OWNER_V2-e8c28add/deploy.receipt.txt
+```
+
+Backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/backups/
+paper_stall_owner_v2_e8c28add
+```
+
+Final runtime status:
+
+```text
+FINAL_STATUS=PASS_PAPER_STALL_OWNER_V2_DEPLOY
+```
