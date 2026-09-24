@@ -325,3 +325,76 @@ no timer, service, or additional shadow workload is added.
 
 Production deployment and first natural-cycle acceptance are required before
 this repair is closed.
+
+
+## V2.1 propagation repair production activation — PASS
+
+Implementation PR #318 was squash-merged and deployed from exact SHA:
+
+```text
+DEPLOY_SHA                         = d26720766d85366ab18cd0b878d6908ec73461a1
+CANONICAL_READY_MODULE_BLOB        = ab7b76924d0ba287cff250e7d17cd24f9ea193f3
+UNIFIED_BS_RUNNER_BLOB             = e01b4bf359ef0e8ac4e2891c853fb5bc9cb9a0fd
+RUNTIME_BLOB_PARITY                = 2/2 PASS
+PYTHON_COMPILE                     = PASS
+SERVICE_RESTART                    = NO
+NEW_TIMER                          = NO
+NEW_SERVICE                        = NO
+NEW_SHADOW                         = NO
+```
+
+The first natural post-deploy Unified BS cycle ran:
+
+```text
+START_UTC                          = 2026-09-24T22:35:00Z
+EXIT_UTC                           = 2026-09-24T22:35:35Z
+RESULT                             = success
+EXIT_STATUS                        = 0
+```
+
+Fresh V2.1 evidence epoch activation:
+
+```text
+STATE_ROOT                         = research/spot_v4_market_pressure_resilience_evidence_v2_1
+ACTIVATION_AT                      = 2026-09-24T22:35:35.026285Z
+BASELINE_SIGNAL_IDS                = 236
+FORWARD_SIGNALS_AT_ACTIVATION      = 0
+CAUSAL_UNAVAILABLE_AT_ACTIVATION   = 0
+NO_BACKFILL                        = true
+AUTOMATIC_PROMOTION                = false
+HARD_GATE                          = false
+```
+
+End-to-end propagation proof from the same natural cycle:
+
+```text
+signal_id                          = BSP-12356b208405896fe84f8177
+symbol                             = CVCUSDT
+ready_at                           = 2026-09-24T22:35:32.779152Z
+READY contract                     = SPOT_V4_CANONICAL_BS_PLAN_READY_V1@2.1.1:CANONICAL_ACTIVE
+READY market_pressure_resilience   = PRESENT
+Signal Dev market_pressure         = PRESENT
+source model                       = SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2
+resilience class                   = COUNTER_MARKET_LEADER
+```
+
+This CVC row predates the fresh evidence activation by approximately 2.25 seconds
+and is therefore correctly part of the no-backfill baseline rather than the
+forward cohort.
+
+The pre-repair V2 evidence root remains frozen byte-for-byte:
+
+```text
+PRE_REPAIR_V2_LATEST_SHA256_BEFORE = 64abd377779e8975967739403633ec7c7d8109038c6895db92d6546e49769a6f
+PRE_REPAIR_V2_LATEST_SHA256_AFTER  = 64abd377779e8975967739403633ec7c7d8109038c6895db92d6546e49769a6f
+OLD_V2_UNCHANGED                   = true
+```
+
+Final repair verdict:
+
+```text
+FINAL_STATUS = PASS_MARKET_PRESSURE_PROPAGATION_V2_1_PRODUCTION
+```
+
+Forward evidence collection now proceeds only from post-activation Signal Dev
+PAPER rows that already contain the immutable decision-time V2 payload.
