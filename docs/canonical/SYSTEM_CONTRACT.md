@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.2**
+Version: **2.5.3**
 
 ## Boundary
 
@@ -258,6 +258,67 @@ position. After the owner is closed, only a subsequently admissible fresh BS
 plan may acquire the symbol slot.
 
 This release changes PAPER execution only:
+
+```text
+BS plan mutation  = false
+live order change = false
+additional position = forbidden
+```
+
+### PAPER execution ownership — PRE_TP1_FAILURE_V2
+
+V2 supersedes V1 for PAPER position management. Immutable Canonical BS plans
+remain unchanged.
+
+The V1 no-follow-through checkpoints remain:
+
+```text
+30m: MFE < 0.30% -> close PAPER exposure
+60m+: MFE < 1.00% -> close PAPER exposure
+```
+
+V2 adds a conservative stall-after-progress checkpoint:
+
+```text
+180m+ after fill
+AND TP1 not hit
+AND structural invalidation not hit
+AND 1.00% <= cumulative MFE < 2.00%
+AND current move <= +0.50%
+AND giveback from cumulative MFE >= 0.75 percentage points
+-> close PAPER exposure
+```
+
+This is not a fixed three-hour timeout. Positions with stronger MFE or retained
+progress remain open.
+
+V2 may migrate **currently economically OPEN pre-TP1 PAPER positions** from V1
+or pre-policy metadata into V2 so stale capital slots already present at
+activation can be revalidated. This migration changes PAPER management metadata
+only; it does not mutate plan hash, targets, entry, invalidation, Lane,
+Strategy, Profile, or Canonical READY.
+
+The one-symbol-one-position invariant is also reconciled for historical PAPER
+records. A still-open record that can be proven to have been admitted while an
+earlier filled owner for the same symbol was economically active is closed as:
+
+```text
+CLOSED_DUPLICATE_OWNER_RECONCILIATION
+```
+
+Observation may continue after reconciliation. The historical record is not
+deleted and the immutable BS plan is not rewritten.
+
+Future same-symbol READY remains:
+
+```text
+TRIGGER_ONLY_NO_NEW_POSITION
+additional_capital = 0
+1 symbol = 1 active position
+```
+
+After reconciliation, any remaining duplicate economic OPEN symbol is a hard
+runtime invariant failure.
 
 ```text
 BS plan mutation  = false
