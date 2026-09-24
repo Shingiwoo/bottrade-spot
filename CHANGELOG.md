@@ -8,6 +8,13 @@
 - Final Qualification schema `1.2.0 -> 1.2.1`; Blocker Taxonomy schema `1.0.0 -> 1.0.1`.
 - Direct assertion harness and Python compile PASS. Host runtime venv does not include pytest, so validation used direct module assertions plus exact production-state replay.
 - No Discovery/Lane inference/Strategy/Profile/Entry/Target/READY/Paper/Telegram/BE/live-order authority change.
+- Production deploy PASS from exact SHA `da43232d2aecef1c497baebbc028a132b34b6c6c`; runtime parity/compile 2/2 PASS and natural Unified BS cycle exit 0.
+- ACHUSDT naturally remained `WAIT_LANE_EVIDENCE` but now exposes `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE` instead of false `HARD/FIX_REQUIRED`; Lane stays null and Canonical READY stays false.
+- PIXELUSDT naturally requalified to exact `FAST` Lane and Canonical READY after its evidence producer changed to `IDENTITY_EVIDENCE_VERIFIED`; the repair did not infer or inject Lane.
+- Current post-deploy reason count: 3 `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE`, 0 generic `CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED`.
+- Runtime taxonomy replay confirmed current no-reviewable examples are `RESEARCH/CONTINUE` with `canonical_block=true`; true unverified Lane evidence remains `HARD/FIX_REQUIRED`.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_LANE_NO_REVIEWABLE_FALSE_HARD_REPAIR_V1.deploy.receipt.txt`.
+
 ## 2026-09-24 — Market Mover Forward Evidence V1
 
 - Added forward-only `SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1` inside the existing Unified BS cycle; no new timer/service/scanner.
