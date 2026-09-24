@@ -10,6 +10,11 @@
 - Unified Opportunity now preserves window-specific mover states/prior ranks required by the forward evidence freezer.
 - Regression: Market Mover Forward Evidence 5/5 PASS, existing Market Mover 8/8 PASS, Unified Opportunity 13/13 PASS; Python compile PASS.
 - Explicitly unchanged: Discovery admission/score, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, Canonical READY, Paper execution, Telegram, BE and live orders.
+- Production activation PASS from exact SHA `e4822f0204eb974d051aecf2e0cb25e15bb5316e`; runtime parity/compile 3/3 PASS and no new timer/service/root action.
+- Natural no-backfill activation at `2026-09-24T17:35:46.539779Z` baseline-excluded 232 pre-existing READY signals and registered 0 historical READY.
+- The next natural Unified BS cycle collected 10 causal mover observations with 0 missing opportunity IDs, 0 outcome-selected rows, 0 symbol-only joins, and 0 mutation rows.
+- Initial forward tags: 1 EARLY_RANK_ACCELERATION observation and 10 WINDOW_MIXED observations. No post-activation READY existed at closeout, so outcome cohort correctly remains `WAIT_NEW_POST_ACTIVATION_CANONICAL_READY`.
+- Deployment receipt: `research/frix_ops/deployments/SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1.deploy.receipt.txt`.
 
 ## 2026-09-24 — Market Mover table fit V1
 

@@ -1,6 +1,6 @@
 # Spot V4 Market Mover Forward Evidence V1
 
-Status: **IMPLEMENTED / PRE-DEPLOY VALIDATION PASS**
+Status: **PASS_PRODUCTION_ACTIVATION / FORWARD COLLECTION ACTIVE**
 Date: 2026-09-24
 
 ## Purpose
@@ -294,4 +294,111 @@ natural Unified BS invocation PASS
 all mutation flags remain false
 deployment receipt written
 Git closeout updated
+```
+
+
+## Production activation closeout
+
+Exact implementation/deployment:
+
+```text
+IMPLEMENTATION_PR = 304
+DEPLOY_SHA        = e4822f0204eb974d051aecf2e0cb25e15bb5316e
+FINAL_STATUS      = PASS_PRODUCTION_ACTIVATION_FORWARD_COLLECTION_ACTIVE
+```
+
+Runtime acceptance:
+
+```text
+RUNTIME_PARITY    = 3/3 PASS
+RUNTIME_COMPILE   = 3/3 PASS
+TARGETED_TESTS    = 26/26 PASS
+NEW_TIMER         = NO
+NEW_SERVICE       = NO
+SERVICE_RESTART   = NO
+ROOT_REQUIRED     = NO
+```
+
+Natural activation through the existing Unified BS timer:
+
+```text
+activation_at                    = 2026-09-24T17:35:46.539779Z
+baseline READY signal IDs        = 232
+no_backfill_forward              = true
+classification_before_outcome    = true
+activation registered READY      = 0
+activation observations          = 0
+```
+
+The zero-observation activation cycle is intentional. The Market Mover snapshot
+for that same cycle existed before the activation watermark and therefore was
+not retroactively admitted.
+
+The next natural Unified BS cycle completed successfully and started forward
+collection:
+
+```text
+observed_at                      = 2026-09-24T17:44:29.804326Z
+new forward observations         = 10
+total forward observations       = 10
+missing opportunity_id           = 0
+outcome-selected observations    = 0
+symbol-only joins                = 0
+mutation rows                    = 0
+
+EARLY_RANK_ACCELERATION          = 1 observation
+WINDOW_MIXED                     = 10 observations
+```
+
+Unified Opportunity provenance in the same natural cycle:
+
+```text
+evaluated_at                     = 2026-09-24T17:43:50.099085+00:00
+Fresh Rotation rows              = 10
+Market Mover V2 rows             = 10
+1H mover-state rows              = 10
+prior-rank rows                  = 10
+```
+
+No new post-activation Canonical READY had appeared at closeout:
+
+```text
+registered_ready_count           = 0
+paper_signal_joined_count        = 0
+decisive_count                   = 0
+sample_status                    = WAIT_NEW_POST_ACTIVATION_CANONICAL_READY
+minimum_decisive_per_category    = 30
+promotion_decision               = NOT_PERFORMED
+```
+
+This is the required forward-only behavior; the system must wait for future
+READY/outcome events rather than pull historical READY signals into the cohort.
+
+Production state:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_market_mover_forward_evidence_v1/
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1.deploy.receipt.txt
+```
+
+Final authority remains:
+
+```text
+decision_authority       = NONE
+changes_admission        = false
+changes_score            = false
+ranking_hint_applied     = false
+automatic_promotion      = false
+ready_mutation           = false
+paper_mutation           = false
+telegram_mutation        = false
+be_mutation              = false
+live_order_change        = false
 ```
