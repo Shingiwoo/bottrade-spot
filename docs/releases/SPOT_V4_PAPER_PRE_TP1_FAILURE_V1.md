@@ -133,3 +133,64 @@ exit gate.
 - service result remains success;
 - first natural post-deploy cycle must expose the policy in new PAPER signals;
 - deployment receipt records exact SHA and runtime blob parity.
+
+
+## Production PAPER deployment closeout
+
+Deployment completed on 2026-09-24.
+
+```text
+implementation / deploy SHA = ea7125cfecb034946d848c74dd8ba956367d8820
+targeted tests             = 14/14 PASS
+py_compile                 = PASS
+
+runtime module blob        = 7ac0f7e0e3ab35823460603d0e8828374fc20084
+Git module blob            = 7ac0f7e0e3ab35823460603d0e8828374fc20084
+
+runtime runner blob        = d6cb872562ed197bde5654e9211b1d6a70e35a6c
+Git runner blob            = d6cb872562ed197bde5654e9211b1d6a70e35a6c
+
+runtime blob parity        = PASS
+Signal Dev timer           = active
+service Result             = success
+ExecMainStatus             = 0
+service restart            = NO
+live order change          = NO
+```
+
+First natural post-deploy cycle:
+
+```text
+evaluated_at                        = 2026-09-24T11:10:47.246439Z
+status                              = PASS
+signal_count                        = 187
+active_position_count               = 16
+closed_position_count               = 171
+pre_tp1_failure_closed_count        = 0
+paper_position_management_policy_id = PRE_TP1_FAILURE_V1
+paper_position_management_scope     = NEW_SIGNAL_ONLY
+one_symbol_one_active_position      = true
+same_symbol_trigger_action          = TRIGGER_ONLY_NO_NEW_POSITION
+lifecycle_error_count               = 0
+trigger_count                       = 4
+```
+
+No new Signal Dev position was admitted between deployment and the first
+natural acceptance cycle, therefore `POLICY_SIGNAL_COUNT=0` at closeout.
+This is expected and confirms the forward-only contract: historical positions
+were not backfilled or force-closed. The first newly admitted PAPER position
+will carry `PRE_TP1_FAILURE_V1`.
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PAPER_PRE_TP1_FAILURE_V1-ea7125cf/deploy.receipt.txt
+```
+
+Backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/backups/
+paper_pre_tp1_failure_ea7125cf
+```
