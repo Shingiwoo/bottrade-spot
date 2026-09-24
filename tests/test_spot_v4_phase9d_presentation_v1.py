@@ -294,6 +294,75 @@ def test_rotation_candidates_refill_from_reserve_without_fabricating_identity(so
     assert data["ui"]["rotation_candidate_count"] == 3
 
 
+def test_market_mover_v2_is_projected_read_only_to_web(sources):
+    root, discovery, _ = sources
+    payload = json.loads(discovery.read_text())
+    payload["market_movers"] = {
+        "model": "SPOT_V4_MARKET_MOVER_ROTATION_V2",
+        "schema_version": "2.0.0",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "changes_admission": False,
+        "changes_score": False,
+        "multi_window_complete": True,
+        "eligible_count": 2,
+        "windows": {
+            "1h": {
+                "window": "1h",
+                "available_count": 2,
+                "complete": True,
+                "fetch_error": None,
+                "gainers": [{"symbol": "AAAUSDT", "change_1h_pct": 4.0}],
+                "losers": [{"symbol": "BBBUSDT", "change_1h_pct": -3.0}],
+            },
+            "4h": {
+                "window": "4h",
+                "available_count": 2,
+                "complete": True,
+                "fetch_error": None,
+                "gainers": [],
+                "losers": [],
+            },
+            "24h": {
+                "window": "24h",
+                "available_count": 2,
+                "complete": True,
+                "fetch_error": None,
+                "gainers": [],
+                "losers": [],
+            },
+        },
+    }
+    write(discovery, payload)
+
+    before = discovery.read_bytes()
+    data = snapshot(root, discovery, now=NOW)
+
+    assert data["market_movers"]["model"] == "SPOT_V4_MARKET_MOVER_ROTATION_V2"
+    assert data["market_movers"]["decision_authority"] == "NONE"
+    assert data["market_movers"]["windows"]["1h"]["gainers"][0]["symbol"] == "AAAUSDT"
+    assert data["ui"]["market_mover_model"] == "SPOT_V4_MARKET_MOVER_ROTATION_V2"
+    assert data["ui"]["market_mover_multi_window_complete"] is True
+    assert discovery.read_bytes() == before
+
+
+def test_unsafe_market_mover_payload_is_suppressed_from_web(sources):
+    root, discovery, _ = sources
+    payload = json.loads(discovery.read_text())
+    payload["market_movers"] = {
+        "model": "BAD",
+        "decision_authority": "TRADING",
+        "execution_effect": "LIVE",
+        "changes_admission": True,
+        "changes_score": True,
+    }
+    write(discovery, payload)
+
+    data = snapshot(root, discovery, now=NOW)
+    assert data["market_movers"] == {}
+    assert data["ui"]["market_mover_model"] is None
+
+
 def test_api_failure_and_legacy_route_are_closed(sources, monkeypatch):
     from fastapi.testclient import TestClient
     import spot_v4_web.app as module
@@ -484,8 +553,8 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
-    assert "/static/app.js?v=10a6" in html
-    assert "/static/app.css?v=10a5" in html
+    assert "/static/app.js?v=10a7" in html
+    assert "/static/app.css?v=10a7" in html
     assert "/static/performance.js?v=10a5" in performance_html
     assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
@@ -493,6 +562,14 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "Lane: ${canonicalLane(s)}" in js
     assert "RESERVE DISCOVERY" in js
     assert "presentation_scope" in js
+    assert 'id="gainerRows"' in html
+    assert 'id="loserRows"' in html
+    assert 'data-mover-window="1h"' in html
+    assert 'data-mover-window="4h"' in html
+    assert 'data-mover-window="24h"' in html
+    assert "function renderMarketMovers(payload)" in js
+    assert "moverWindow" in js
+    assert ".mover-grid" in css
     assert "function canonicalLane(s)" in performance_js
     assert 'const laneFilter = $("laneFilter")?.value || "all";' in performance_js
     assert "lane-badge" in css
