@@ -1,0 +1,191 @@
+{
+  "schema_version": "3.0.0",
+  "model": "SPOT_V4_STRATEGY_PROMOTION_AUDIT_V3",
+  "status": "COMPLETE_RESEARCH_AUDIT_NO_PROMOTION",
+  "evaluated_git_main": "39599a7502367a0305e888e60436026904dc1fbf",
+  "oos_detection_cutoff": "2026-09-11T00:00:00Z",
+  "baseline": {
+    "n": 613,
+    "plus4_hits": 362,
+    "plus4_rate_pct": 59.0538,
+    "plus4_ci95_pct": [
+      55.1164,
+      62.8785
+    ]
+  },
+  "registry": {
+    "QUALIFIED_RESEARCH": [
+      "FAST_BREAKOUT",
+      "FAST_MOMENTUM",
+      "MEDIUM_MOMENTUM",
+      "SWING_MOMENTUM"
+    ],
+    "VALIDATION": [
+      "MEDIUM_BREAKOUT",
+      "SWING_BREAKOUT"
+    ],
+    "REJECT_CURRENT_V3": [
+      "FAST_PULLBACK",
+      "MEDIUM_PULLBACK",
+      "MEDIUM_TREND_FOLLOWING",
+      "SWING_PULLBACK",
+      "SWING_TREND_FOLLOWING"
+    ],
+    "EVIDENCE_MISSING": [
+      "FAST_REVERSAL_EXHAUSTION",
+      "MEDIUM_REVERSAL_EXHAUSTION",
+      "SWING_REVERSAL_RECLAIM"
+    ]
+  },
+  "exact_plan_veto": {
+    "observed_at": "2026-09-24T06:45:00Z",
+    "planner_admissible": {
+      "row_count": 10,
+      "decisive_count": 9,
+      "tp1_first_count": 4,
+      "stop_first_count": 5,
+      "ambiguous_count": 1,
+      "tp1_first_rate_pct_decisive": 44.444444
+    },
+    "by_cell": {
+      "FAST_MOMENTUM": {
+        "rows": 4,
+        "tp1_first": 2,
+        "stop_first": 2,
+        "tp1_rate_pct": 50
+      },
+      "MEDIUM_MOMENTUM": {
+        "rows": 1,
+        "tp1_first": 0,
+        "stop_first": 1,
+        "tp1_rate_pct": 0
+      },
+      "MEDIUM_TREND_FOLLOWING": {
+        "rows": 5,
+        "tp1_first": 2,
+        "stop_first": 2,
+        "ambiguous": 1,
+        "tp1_rate_pct": 50
+      }
+    },
+    "promotion_authorized": false
+  },
+  "forward_validation_preregister": {
+    "historical_backfill": false,
+    "admit_all_exact_generation_strategy_annotations_for_unbiased_controls": true,
+    "promotion_review_scope": [
+      "FAST_BREAKOUT",
+      "FAST_MOMENTUM",
+      "MEDIUM_MOMENTUM",
+      "SWING_MOMENTUM"
+    ],
+    "minimum_decisive_exact_plan_outcomes_per_cell": 30,
+    "minimum_tp1_first_rate_pct": 65,
+    "exact_generation_identity_required": true,
+    "canonical_lane_match_required": true,
+    "immutable_plan_hash_required": true,
+    "ambiguous_same_bar_is_non_decisive_but_reported": true,
+    "outcome_feedback_into_strategy_identity": "FORBIDDEN",
+    "automatic_promotion": false,
+    "promotion_after_gate": "SEPARATE_CHANGE_CONTROL_REVIEW_REQUIRED"
+  },
+  "post_lane_forward_freeze": [
+    [
+      "BSP-d6e3df77c4418adbe8f3de2d",
+      "METUSDT",
+      "UG-d4b87e6d5063c30509b8",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "26b5f913e204b9e1103f344f7e132886d872068f092ceeb53222085bea496f5f"
+    ],
+    [
+      "BSP-841e0062e7a47c47f1aaa1b9",
+      "SXTUSDT",
+      "UG-da5f468a9fdd809d044f",
+      "MEDIUM",
+      "MEDIUM_PULLBACK",
+      "PULLBACK",
+      "2b18e35513481c5522eaea159ecf0f10fcd216053a097db70067f3c62c6b21e3"
+    ],
+    [
+      "BSP-ebf97ca92ed8b2a276afd681",
+      "FORMUSDT",
+      "UG-106d3473e3285ffe64bb",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "4e6efce29f7628ab69b14fa387fc443100a8d235440d3c3cf59564778b10d9be"
+    ],
+    [
+      "BSP-cab9684a29dfaf173448a0eb",
+      "ZKCUSDT",
+      "UG-ee14772b5dbc01469670",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "877ea0fef155a763adbce738b565e180fc35e7c1f346ecbc934839a93def2da8"
+    ],
+    [
+      "BSP-6fcdc53d0af62e0106650ac6",
+      "DOLOUSDT",
+      "UG-04d80305e5cd883c93e4",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "6cdfb97631ce2c3d9f23d4324f5b3eee6d972adcd3bd39cee1c41e46d61f92e7"
+    ],
+    [
+      "BSP-4a5bf6fba93b543f500e77c7",
+      "CHRUSDT",
+      "UG-13e7476d1262eb24f8f5",
+      "FAST",
+      "FAST_BREAKOUT",
+      "BREAKOUT",
+      "67282d14191c68fdffe97abb4add8d1761803a4fe3c00f131dac6389cdb70786"
+    ],
+    [
+      "BSP-4e89ff186ff25272102f1ba4",
+      "WIFUSDT",
+      "UG-a345e2f86eb88ce8ae7f",
+      "SWING",
+      "SWING_MOMENTUM",
+      "MOMENTUM",
+      "912c5edc38a08698968a3840faf33487c1ddb5c9882a5f44cd0be2ba0cebf186"
+    ],
+    [
+      "BSP-24b3f5d4c1f05d0374f3bd40",
+      "FLOKIUSDT",
+      "UG-94092b50efb93c1e6a84",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "cb4107fe95b52b9a2c4150f3aff1ceef7192d304be58d3062d97e5d2776286f0"
+    ],
+    [
+      "BSP-ce4bc5d164b6a75d1bf7cfa0",
+      "SAGAUSDT",
+      "UG-e93eb167f8076c0b4da9",
+      "FAST",
+      "FAST_PULLBACK",
+      "PULLBACK",
+      "71dd446b4713a61f0733b5802e68476dfb913bcab7652acb808bb5cce384ca97"
+    ]
+  ],
+  "source_hashes": {
+    "vps_full_audit_sha256": "d524754e7bfa4eae2eeb450bd10b2afd5ec28ea3e3d2b59ce49241898ce03f76",
+    "eplr_maturity_v3_sha256": "148a9e500358b9537fde216abcf9a6e5d4897a42a6d4a5076698a1f4f6b9c575",
+    "strategy_matrix_latest_summary_sha256": "c0d453c1061ba2384bb3d5eaaf79789a3b750436791a04b4252461ae063f9056",
+    "final_qualification_inputs_latest_sha256": "14dc53fa8bce7bc6777f29d3572ffa5e9ea3a6681cfde111f08b697df9f6226f",
+    "canonical_ready_feed_sha256": "7e6791d043d4d7567c6f55f06ae22cc177b23197509c37bb48cb3f4761060e3a"
+  },
+  "safety": {
+    "strategy_mutation": false,
+    "profile_mutation": false,
+    "ready_mutation": false,
+    "paper_mutation": false,
+    "telegram_mutation": false,
+    "be_mutation": false,
+    "live_order_change": false
+  }
+}
