@@ -1,6 +1,6 @@
 # Spot V4 Signal Dev Trigger Sonar + Evaluation V1
 
-Status: **IMPLEMENTED_CANDIDATE — FORWARD BASELINE HARDENED**
+Status: **DEPLOYED**
 Date: 2026-09-24
 
 ## Purpose
@@ -65,3 +65,38 @@ automatic promotion      = false
 
 The Binance Spot exchange contract remains unchanged; this feature introduces
 no exchange order type, filter, quantity, price, or account-operation change.
+
+
+## Runtime closeout
+
+Final deployed code SHA:
+
+cfe1becba450a071d3394372acd3f1e1565681be
+
+Validation and runtime acceptance:
+
+- targeted Signal Dev tests: 10/10 PASS;
+- exact-SHA predeploy: PASS;
+- runtime source parity: PASS;
+- natural post-deploy cycle: PASS;
+- lifecycle_error_count: 0;
+- service/timer restart: NO;
+- Canonical READY mutation: NO;
+- BE mutation: NO;
+- LIVE order change: NO.
+
+Natural evaluation activation:
+
+- activated_at: 2026-09-24T07:04:46.865736Z;
+- one trigger-only artifact already existed before evaluation activation;
+- baseline_trigger_count: 1;
+- retroactive_evaluation: false;
+- forward evaluation sample_count at activation: 0.
+
+The pre-activation trigger is retained as operational evidence but excluded from
+xN outcome statistics. New post-activation trigger-only events will enter x2,
+x3, x4, and later buckets automatically.
+
+Deployment receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deploy_trigger_sonar_eval_v1_20260924T070353Z/deploy.receipt.txt
