@@ -2,7 +2,7 @@
 
 OWNER: `V4 native discovery`
 
-VERSION: **1.1.0**
+VERSION: **1.2.0**
 
 INPUT: Binance Spot public market data + crypto-only universe eligibility.
 
@@ -56,3 +56,57 @@ A multi-day setup may remain eligible while it continues to be observed.
 The native tracker freshness threshold is distinct from this candidate recency
 rule. Registry source acceptance may include an explicit post-refresh tolerance;
 that tolerance is not a setup-age timeout.
+
+
+## Market Mover Rotation V1
+
+Fresh Rotation may emit an observational market-mover board from the same
+canonical Binance Spot public ticker snapshot used by BS Discovery.
+
+```text
+SPOT_V4_MARKET_MOVER_ROTATION_V1
+
+24h gainer rank
+24h loser rank
+prior rank
+rank delta
+gainer / loser state
+```
+
+The mover board is computed across the eligible liquid crypto-only USDT universe
+**before** the Fresh Rotation anti-chase admission gates are applied. Therefore a
+symbol may remain visible as a market mover even when it is correctly rejected
+from Fresh Rotation candidate admission, for example by
+`CHANGE24_GT_10PCT`.
+
+Rank-delta semantics are:
+
+```text
+OLD_RANK - NEW_RANK
+
+positive = strengthened
+negative = weakened
+```
+
+State labels are observational:
+
+```text
+NEW_GAINER / GAINER_ACCELERATING / GAINER_STABLE / GAINER_DECELERATING
+NEW_LOSER  / LOSER_ACCELERATING  / LOSER_STABLE  / LOSER_DECELERATING
+```
+
+The telemetry contract is strict:
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+changes_admission  = false
+changes_score      = false
+ready_mutation     = false
+strategy_mutation  = false
+be_mutation        = false
+```
+
+Mover rank must not be fused into canonical discovery score, Lane, Strategy,
+Profile, Entry, Qualification, READY, or BE execution without a separate
+evidence/promotion change.

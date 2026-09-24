@@ -361,6 +361,170 @@ def _reject_evidence(
     }
 
 
+
+MARKET_MOVER_MODEL = "SPOT_V4_MARKET_MOVER_ROTATION_V1"
+MARKET_MOVER_SCHEMA_VERSION = "1.0.0"
+MARKET_MOVER_DEFAULT_TOP_N = 20
+MARKET_MOVER_ACCEL_RANK_DELTA = 10
+
+
+def _prior_mover_index(payload: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(payload, dict):
+        return {}
+    movers = payload.get("market_movers")
+    if not isinstance(movers, dict):
+        return {}
+    index = movers.get("rank_index")
+    if not isinstance(index, dict):
+        return {}
+    return {
+        str(symbol).upper(): dict(row)
+        for symbol, row in index.items()
+        if isinstance(row, dict)
+    }
+
+
+def _mover_state(
+    *,
+    side: str,
+    rank: int,
+    prior_rank: int | None,
+    top_n: int,
+    bootstrap: bool,
+) -> str:
+    prefix = "GAINER" if side == "GAINER" else "LOSER"
+    if rank > top_n:
+        return f"{prefix}_OUTSIDE_TOP_N"
+    if prior_rank is None:
+        return f"{prefix}_BASELINE" if bootstrap else f"NEW_{prefix}"
+    if prior_rank > top_n:
+        return f"NEW_{prefix}"
+    delta = prior_rank - rank
+    if delta >= MARKET_MOVER_ACCEL_RANK_DELTA:
+        return f"{prefix}_ACCELERATING"
+    if delta <= -MARKET_MOVER_ACCEL_RANK_DELTA:
+        return f"{prefix}_DECELERATING"
+    return f"{prefix}_STABLE"
+
+
+def build_market_mover_rotation(
+    tickers: list[dict[str, Any]],
+    *,
+    prior_payload: Any,
+    captured_at_utc: str,
+    min_quote_volume: float,
+    is_excluded_spot_symbol: Any,
+    top_n: int = MARKET_MOVER_DEFAULT_TOP_N,
+) -> dict[str, Any]:
+    """Build observational 24h gainer/loser ranks from the canonical ticker snapshot.
+
+    This telemetry is intentionally computed from the full eligible USDT snapshot,
+    before Fresh Rotation anti-chase admission. It can therefore observe a symbol
+    that has already expanded strongly without turning that symbol into a candidate.
+    """
+    eligible: list[dict[str, Any]] = []
+    for ticker in tickers:
+        symbol = ticker_symbol(ticker)
+        base = ticker_base(ticker)
+        if not symbol.endswith("USDT") or not base or symbol == "BTCUSDT":
+            continue
+        if bool(is_excluded_spot_symbol(symbol)):
+            continue
+        quote_volume = finite(ticker.get("quoteVolume"))
+        if quote_volume < float(min_quote_volume):
+            continue
+        eligible.append(
+            {
+                "symbol": symbol,
+                "price": finite(ticker.get("lastPrice") or ticker.get("price")),
+                "change_24h_pct": finite(ticker.get("priceChangePercent")),
+                "quote_volume_24h": quote_volume,
+            }
+        )
+
+    gainers_all = sorted(
+        eligible,
+        key=lambda row: (row["change_24h_pct"], row["quote_volume_24h"]),
+        reverse=True,
+    )
+    losers_all = sorted(
+        eligible,
+        key=lambda row: (row["change_24h_pct"], -row["quote_volume_24h"]),
+    )
+    gainer_rank = {row["symbol"]: idx for idx, row in enumerate(gainers_all, start=1)}
+    loser_rank = {row["symbol"]: idx for idx, row in enumerate(losers_all, start=1)}
+
+    prior_index = _prior_mover_index(prior_payload)
+    bootstrap = not bool(prior_index)
+    rank_index: dict[str, dict[str, Any]] = {}
+    for row in eligible:
+        symbol = row["symbol"]
+        prior = prior_index.get(symbol) or {}
+        prior_gainer = prior.get("gainer_rank")
+        prior_loser = prior.get("loser_rank")
+        prior_gainer = int(prior_gainer) if prior_gainer not in (None, "") else None
+        prior_loser = int(prior_loser) if prior_loser not in (None, "") else None
+        current_gainer = gainer_rank[symbol]
+        current_loser = loser_rank[symbol]
+        rank_index[symbol] = {
+            **row,
+            "gainer_rank": current_gainer,
+            "loser_rank": current_loser,
+            "prior_gainer_rank": prior_gainer,
+            "prior_loser_rank": prior_loser,
+            "gainer_rank_delta": (
+                prior_gainer - current_gainer if prior_gainer is not None else None
+            ),
+            "loser_rank_delta": (
+                prior_loser - current_loser if prior_loser is not None else None
+            ),
+            "gainer_state": _mover_state(
+                side="GAINER",
+                rank=current_gainer,
+                prior_rank=prior_gainer,
+                top_n=top_n,
+                bootstrap=bootstrap,
+            ),
+            "loser_state": _mover_state(
+                side="LOSER",
+                rank=current_loser,
+                prior_rank=prior_loser,
+                top_n=top_n,
+                bootstrap=bootstrap,
+            ),
+        }
+
+    def _ranked(rows: list[dict[str, Any]], side: str) -> list[dict[str, Any]]:
+        key = "gainer_rank" if side == "GAINER" else "loser_rank"
+        return [
+            rank_index[row["symbol"]]
+            for row in rows[:top_n]
+            if row["symbol"] in rank_index
+        ]
+
+    return {
+        "model": MARKET_MOVER_MODEL,
+        "schema_version": MARKET_MOVER_SCHEMA_VERSION,
+        "captured_at_utc": captured_at_utc,
+        "source": "BINANCE_SPOT_PUBLIC_24H_TICKER",
+        "window": "24H_ROLLING",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "changes_admission": False,
+        "changes_score": False,
+        "ready_mutation": False,
+        "strategy_mutation": False,
+        "be_mutation": False,
+        "rank_delta_semantics": "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED",
+        "bootstrap": bootstrap,
+        "top_n": int(top_n),
+        "eligible_count": len(eligible),
+        "gainers": _ranked(gainers_all, "GAINER"),
+        "losers": _ranked(losers_all, "LOSER"),
+        "rank_index": rank_index,
+    }
+
+
 def choose_stage1_tickers_with_evidence(
     tickers: list[dict[str, Any]],
     *,
@@ -944,6 +1108,23 @@ def main() -> int:
     )
     top = candidates[: args.limit]
     captured_at_utc = datetime.now(timezone.utc).isoformat()
+    prior_payload: dict[str, Any] = {}
+    prior_output_path = Path(args.json_out)
+    if prior_output_path.is_file():
+        try:
+            loaded_prior = json.loads(prior_output_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_prior, dict):
+                prior_payload = loaded_prior
+        except (OSError, json.JSONDecodeError):
+            prior_payload = {}
+
+    market_movers = build_market_mover_rotation(
+        tickers,
+        prior_payload=prior_payload,
+        captured_at_utc=captured_at_utc,
+        min_quote_volume=args.min_quote_volume,
+        is_excluded_spot_symbol=is_excluded_spot_symbol,
+    )
     rejection_rows = [
         *prefilter_rejections,
         *stage1_rejections,
@@ -967,7 +1148,7 @@ def main() -> int:
             evidence_write_error = type(exc).__name__
 
     metadata = {
-        "schema_version": "1.3.0",
+        "schema_version": "1.4.0",
         "model": "FRESH_ROTATION_TOP10_V1_2",
         "captured_at_utc": captured_at_utc,
         "execution_effect": "NONE",
@@ -975,6 +1156,12 @@ def main() -> int:
         "service_effect": "NONE",
         "source": "BINANCE_SPOT_PUBLIC",
         "quote": "USDT",
+        "market_mover_model": MARKET_MOVER_MODEL,
+        "market_mover_schema_version": MARKET_MOVER_SCHEMA_VERSION,
+        "market_mover_eligible_count": market_movers["eligible_count"],
+        "market_mover_top_n": market_movers["top_n"],
+        "market_mover_changes_admission": False,
+        "market_mover_changes_score": False,
         "universe_owner": "BOTTRADE_SPOT_BINANCE_PUBLIC_CLIENT",
         "spot_root": str(Path(args.spot_root).resolve()),
         "excluded_base_assets_count": len(excluded_assets),
@@ -1022,6 +1209,7 @@ def main() -> int:
 
     payload = {
         "metadata": metadata,
+        "market_movers": market_movers,
         # Backward-compatible raw discovery Top-N.
         "candidates": [asdict(item) for item in top],
         # Ranked reserve pool for Signal Dev backfill. Scoring/admission is

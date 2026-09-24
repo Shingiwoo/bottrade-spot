@@ -1,3 +1,48 @@
+## Market Mover Rotation V1
+
+```text
+RELEASE                         = SPOT_V4_MARKET_MOVER_ROTATION_V1
+STATUS                          = PRE_DEPLOY_VALIDATED
+CHANGE_TYPE                     = DISCOVERY_OBSERVABILITY_OUTPUT
+CANONICAL_BEHAVIOR_CHANGE       = NO
+
+SOURCE                          = BINANCE_SPOT_PUBLIC_24H_TICKER
+WINDOW                          = 24H_ROLLING
+FRESH_ROTATION_SCHEMA_BEFORE    = 1.3.0
+FRESH_ROTATION_SCHEMA_AFTER     = 1.4.0
+DISCOVERY_CONTRACT_BEFORE       = 1.1.0
+DISCOVERY_CONTRACT_AFTER        = 1.2.0
+RANK_DELTA_SEMANTICS            = OLD_RANK_MINUS_NEW_RANK
+BOOTSTRAP_FORWARD_ONLY          = YES
+
+DECISION_AUTHORITY              = NONE
+CHANGES_ADMISSION               = NO
+CHANGES_SCORE                   = NO
+NEW_TIMER                       = NO
+NEW_SERVICE                     = NO
+STRATEGY_CHANGE                 = NO
+PROFILE_CHANGE                  = NO
+ENTRY_CHANGE                    = NO
+QUALIFICATION_CHANGE            = NO
+READY_CHANGE                    = NO
+PAPER_SIGNAL_CHANGE             = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+
+BASE_SHA                        = a77150e75b4585f0b4d5e2d711082246cdd8b66a
+SCANNER_BLOB                    = 4e1e689faac2f1d54b132cdf0a4233c7370cc1d5
+PYTHON_COMPILE                  = PASS
+MARKET_MOVER_TARGETED           = 4/4_PASS
+FRESH_ROTATION_REFRESH_TARGETED = 5/5_PASS
+UNIFIED_OPPORTUNITY_REGRESSION  = 13/13_PASS
+LIVE_BINANCE_SMOKE              = PASS
+LIVE_SMOKE_ELIGIBLE             = 282
+LIVE_SMOKE_FRESH_TOP_N          = 10
+```
+
+Detailed release: `docs/SPOT_V4_MARKET_MOVER_ROTATION_V1.md`.
+
 ## Market Pressure Resilience V2
 
 ```text

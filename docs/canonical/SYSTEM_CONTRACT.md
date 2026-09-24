@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.0**
+Version: **2.5.1**
 
 ## Boundary
 
@@ -126,6 +126,27 @@ A valid empty opportunity set requires both discovery sources to be fresh with
 zero eligible candidates. Source failure/staleness is `FAIL_CLOSED`; it must
 not overwrite the previous latest opportunity state with a fabricated empty
 set, and downstream processing skips that cycle.
+
+### Market-mover observational boundary
+
+Unified Discovery may preserve Binance Spot 24h gainer/loser rank telemetry
+through Fresh Rotation and Unified Opportunity.
+
+```text
+MARKET MOVER
+!=
+BUY / READY authority
+```
+
+`SPOT_V4_MARKET_MOVER_ROTATION_V1` observes the liquid crypto-only USDT
+universe before Fresh Rotation anti-chase admission. This allows BS to know that
+a symbol has suddenly entered or left the gainer/loser ranks even when the
+symbol is not admissible as a Fresh Rotation candidate.
+
+The mover board has no score-fusion or overlap bonus and may not change
+admission, Strategy, Entry, Qualification, READY, Paper, Telegram, BE, or live
+orders. Rank velocity remains causal observational telemetry until a separate
+promotion explicitly changes that authority.
 
 ### Canonical Lane ownership and default target ladder
 

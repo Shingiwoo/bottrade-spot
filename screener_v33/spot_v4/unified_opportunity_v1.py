@@ -214,11 +214,26 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
     if observed is None:
         raise ValueError("FRESH_ROTATION_CAPTURED_AT_INVALID")
     top_rows = [x for x in (snapshot.get("candidates") or []) if isinstance(x, Mapping)]
+    market_movers = (
+        snapshot.get("market_movers")
+        if isinstance(snapshot.get("market_movers"), Mapping)
+        else {}
+    )
+    mover_index = (
+        market_movers.get("rank_index")
+        if isinstance(market_movers.get("rank_index"), Mapping)
+        else {}
+    )
     rows: list[dict[str, Any]] = []
     for rank, raw in enumerate(top_rows, start=1):
         symbol = _symbol(raw.get("symbol"))
         if not symbol:
             continue
+        mover = (
+            mover_index.get(symbol)
+            if isinstance(mover_index.get(symbol), Mapping)
+            else {}
+        )
         # Fresh Rotation is snapshot based; captured_at is the earliest causal
         # timestamp available in this contract. Persistent first_seen is kept by
         # the registry state once the symbol first appears.
@@ -240,6 +255,16 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
                     "room_to_30d_high_pct": raw.get("room_to_30d_high_pct"),
                     "change_24h_pct": raw.get("change_24h_pct"),
                     "rs_24h_vs_btc_pct": raw.get("rs_24h_vs_btc_pct"),
+                    "market_mover_model": market_movers.get("model"),
+                    "market_mover_observational_only": True,
+                    "gainer_rank": mover.get("gainer_rank"),
+                    "loser_rank": mover.get("loser_rank"),
+                    "prior_gainer_rank": mover.get("prior_gainer_rank"),
+                    "prior_loser_rank": mover.get("prior_loser_rank"),
+                    "gainer_rank_delta": mover.get("gainer_rank_delta"),
+                    "loser_rank_delta": mover.get("loser_rank_delta"),
+                    "gainer_state": mover.get("gainer_state"),
+                    "loser_state": mover.get("loser_state"),
                     "structure_1h": raw.get("structure_1h"),
                     "structure_4h": raw.get("structure_4h"),
                     "reasons": list(raw.get("reasons") or []),
