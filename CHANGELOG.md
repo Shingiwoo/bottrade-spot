@@ -5,6 +5,8 @@
 - Added root-only secret installer that reads the key with terminal echo disabled, writes mode 0600, runs one Unified BS cycle, and verifies `credential_mode=DEMO_KEY` without printing the key.
 - USDT.D remains telemetry-only; 1D continuity and the >=30 forward-terminal promotion gate are unchanged.
 - No Entry/Qualification/READY/Target/Paper/BE/LIVE-order mutation.
+- Production activation PASS at exact SHA `9a4b7aeb13f66cead12b9236a649c7e8c106d777`: installed unit blob matches Git, optional env file is active with secret absent, timer remained enabled/active, and no restart/manual cycle was used.
+- First natural post-deploy cycle completed successfully with 70/70 Market Context complete, CoinGecko `KEYLESS_COMPAT`, USDT.D gate 0, 1D still correctly PARTIAL, and forward shadow advanced to 15/30 terminal rows.
 
 ## 2026-09-24 — Unified Lane Promotion V1
 
