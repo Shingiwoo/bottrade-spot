@@ -242,7 +242,13 @@ function render({preserveScroll=true}={}) {
   }
   predicate = predicate || filters.all;
 
-  const visible = rows.filter(predicate);
+  const laneFilter = $("laneFilter")?.value || "all";
+  const lanePredicate = laneFilter === "all"
+    ? () => true
+    : laneFilter === "legacy"
+      ? s => canonicalLane(s) === "—"
+      : s => canonicalLane(s) === laneFilter;
+  const visible = rows.filter(predicate).filter(lanePredicate);
   $("shown").textContent = visible.length + " sinyal ditampilkan";
   $("watermark").textContent = "Aktivasi: " + time(payload.activation_watermark);
 
@@ -342,5 +348,6 @@ async function load({manual=false}={}) {
 $("refresh").addEventListener("click", () => load({manual:true}));
 $("period").addEventListener("change", () => render({preserveScroll:true}));
 $("filter").addEventListener("change", () => render({preserveScroll:true}));
+$("laneFilter")?.addEventListener("change", () => render({preserveScroll:true}));
 load();
 setInterval(() => load(), 30000);
