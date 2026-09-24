@@ -8,6 +8,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import time
 from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,9 @@ DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top1
 DEFAULT_WEB_ADAPTER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/presentation/current/spot_v4_web/adapter.py"
 )
+TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
+TRANSIENT_SNAPSHOT_ATTEMPTS = 10
+TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
 
 
 def _load_module(path: Path, name: str):
@@ -49,10 +53,22 @@ def build_from_runtime(
     web_adapter_path: Path,
 ) -> dict[str, Any]:
     adapter = _load_adapter(web_adapter_path)
-    source = adapter.snapshot(research_root, discovery_path)
-    if not isinstance(source, Mapping):
-        raise RuntimeError("SOP_V2_WEB_SNAPSHOT_INVALID")
-    return MODEL.build_packet(source)
+    unavailable = getattr(adapter, "Unavailable", Exception)
+    last_exc = None
+    for attempt in range(TRANSIENT_SNAPSHOT_ATTEMPTS):
+        try:
+            source = adapter.snapshot(research_root, discovery_path)
+            if not isinstance(source, Mapping):
+                raise RuntimeError("SOP_V2_WEB_SNAPSHOT_INVALID")
+            return MODEL.build_packet(source)
+        except unavailable as exc:
+            last_exc = exc
+            if str(exc) != TRANSIENT_SNAPSHOT_REASON:
+                raise
+            if attempt >= TRANSIENT_SNAPSHOT_ATTEMPTS - 1:
+                raise
+            time.sleep(TRANSIENT_SNAPSHOT_DELAY_SECONDS)
+    raise last_exc or RuntimeError(TRANSIENT_SNAPSHOT_REASON)
 
 
 def _write(path: Path | None, payload: Mapping[str, Any]) -> None:
