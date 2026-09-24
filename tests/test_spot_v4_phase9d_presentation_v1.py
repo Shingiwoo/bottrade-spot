@@ -143,6 +143,47 @@ def test_stale_and_future_sources_rejected(sources, minutes):
         snapshot(root, discovery, now=NOW+timedelta(minutes=minutes))
 
 
+def test_open_positions_are_distinct_from_observation_active(sources):
+    root, discovery, _ = sources
+    signal_path = root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json"
+
+    mutate(
+        signal_path,
+        state="OPEN",
+        position_state="OPEN",
+        fill_at=TS,
+        fill_price=10.0,
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert len(data["active_signals"]) == 1
+    assert len(data["observation_active_signals"]) == 1
+    assert len(data["open_positions"]) == 1
+    assert data["open_positions"][0]["signal_id"] == "BSP-test"
+    assert data["observation_monitoring"] == []
+    assert data["ui"]["open_position_count"] == 1
+    assert data["ui"]["observation_active_count"] == 1
+    assert data["ui"]["observation_monitoring_count"] == 0
+
+    mutate(
+        signal_path,
+        state="OPEN",
+        position_state="CLOSED_PRE_TP1_FAILURE",
+        position_closed_at=TS,
+        pre_tp1_failure_exit_reason="PRE_TP1_STALL_AFTER_PROGRESS_180M",
+        pre_tp1_failure_exit_mode="STALL_AFTER_PROGRESS",
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert len(data["active_signals"]) == 1
+    assert data["open_positions"] == []
+    assert len(data["observation_monitoring"]) == 1
+    row = data["observation_monitoring"][0]
+    assert row["position_state"] == "CLOSED_PRE_TP1_FAILURE"
+    assert row["pre_tp1_failure_exit_reason"] == "PRE_TP1_STALL_AFTER_PROGRESS_180M"
+    assert data["ui"]["open_position_count"] == 0
+    assert data["ui"]["observation_active_count"] == 1
+    assert data["ui"]["observation_monitoring_count"] == 1
+
+
 def test_closed_is_terminal_and_history_survives(sources):
     root, discovery, _ = sources
     mutate(root/"spot_v4_signal_dev_paper_v1/signals/BSP-test.json", state="CLOSED")
@@ -553,13 +594,20 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert "<th>Lane</th>" in html
     assert "<th>Lane</th>" in performance_html
     assert 'id="laneFilter"' in performance_html
-    assert "/static/app.js?v=10a8" in html
-    assert "/static/app.css?v=10a8" in html
+    assert "/static/app.js?v=10a9" in html
+    assert "/static/app.css?v=10a9" in html
     assert "/static/performance.js?v=10a5" in performance_html
     assert "/static/app.css?v=10a5" in performance_html
     assert "function triggerLabel(s)" in js
     assert "function canonicalLane(s)" in js
     assert "Lane: ${canonicalLane(s)}" in js
+    assert "function openPositionRows(payload)" in js
+    assert "function observationRows(payload)" in js
+    assert "function renderObservationRows(payload)" in js
+    assert 'id="observationRows"' in html
+    assert 'id="observationCount"' in html
+    assert "Open PAPER Positions" in html
+    assert "Observation Monitoring" in html
     assert "RESERVE DISCOVERY" in js
     assert "presentation_scope" in js
     assert 'id="gainerRows"' in html
