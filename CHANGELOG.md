@@ -11,6 +11,10 @@
 - Added Web Gainer/Loser panel with 1H/4H/24H selector, defaulting to 1H for earlier visibility. The panel is presentation-only and suppresses mover payloads with unsafe authority flags.
 - Regression: rolling client 3/3, mover 8/8, refresh provenance 6/6, Unified Opportunity 13/13, Web mover 3/3; Python compile and JavaScript syntax PASS.
 - Explicitly unchanged: candidate score/admission, Opportunity identity, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, READY, Paper, Telegram, BE, and live orders.
+- Production activation PASS at exact SHA `9e51c9036ce8b4a2d681c931794de1212ad3e490`: runtime parity 4/4, forced Fresh Rotation V2 refresh PASS, production mover coverage 280/280 on 1H/4H/24H, Top-10 remained 10, and candidate pool was 52.
+- First observed natural Unified Opportunity cycle after the V2 refresh propagated Market Mover V2 plus window annotations on 10/10 Fresh Rotation opportunities at `2026-09-24T16:45:11.832678+00:00`.
+- Web cutover PASS at `2026-09-24T16:45:23Z`: canonical presentation remained FRESH, cache version `10a7`, Gainer/Loser panel exposed 1H/4H/24H selectors, and HTTP/API acceptance confirmed V2 with 280 rows per window.
+- Backend receipt: `research/frix_ops/deployments/SPOT_V4_MARKET_MOVER_ROTATION_V2.deploy.receipt.txt`; Web receipt/rollback stored under `research/sentinelx/deployments/SPOT_V4_WEB_MARKET_MOVER_V2-9e51c903/`.
 
 ## 2026-09-24 — Market Mover Rotation V1
 
