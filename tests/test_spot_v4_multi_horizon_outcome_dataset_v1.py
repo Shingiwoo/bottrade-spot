@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import importlib.util
 from pathlib import Path
 import sys
+import tempfile
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_multi_horizon_outcome_dataset_v1.py"
@@ -195,3 +196,15 @@ def test_build_dataset_preserves_identity_lane_and_ignores_lifecycle():
     assert summary["ready_mutation"] is False
     assert dataset[0]["horizons"]["6h"]["mfe_pct"] == 25.0
     assert dataset[1]["horizons"]["6h"]["mfe_pct"] == 90.0
+
+
+def test_bar_cache_roundtrip_is_deterministic_and_deduplicated():
+    start = datetime(2026, 9, 22, 0, 1, tzinfo=UTC)
+    rows = _bars(start=start, minutes=3)
+    duplicated = [rows[0], rows[1], rows[1], rows[2]]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "AAAUSDT.jsonl"
+        MOD._write_bar_cache(path, duplicated)
+        loaded = MOD._read_bar_cache(path)
+    assert len(loaded) == 3
+    assert [row["open_ms"] for row in loaded] == sorted({row["open_ms"] for row in rows})
