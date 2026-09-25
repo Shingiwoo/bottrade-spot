@@ -1,3 +1,15 @@
+## 2026-09-25 — H2.2 Binance Spot 1m Historical Archive Downloader V1
+
+- Added archive-driven Binance Spot USDT 1m downloader for 2024-01-01 onward.
+- Historical symbol discovery uses public S3 archive prefixes, not current exchangeInfo; live discovery found 748 archived USDT symbols.
+- Added monthly/full-month preference plus daily partial/fallback coverage.
+- Added official .CHECKSUM SHA-256 verification, ZIP CRC verification, resumable .part downloads, quarantine of invalid finals, bounded retries, single-instance lock, and 120 GiB disk guard.
+- Added bounded batch semantics where SKIP_VALID does not consume a work slot.
+- Live BTCUSDT Jan-2024 pilot PASS; immediate rerun SKIP_VALID PASS; Jan->Feb bounded progression PASS.
+- Raw 2025+ microsecond timestamps are preserved and normalization is deferred to H2.3.
+- Production storage initialization is prepared but pending one root operator step for bounded SentinelX ACL access.
+- No scheduler and no READY/PAPER/Telegram/BE/live mutation.
+
 ## 2026-09-25 — S1 Exact-SHA Deployment Closeout
 
 - Deployed merged SHA `593d5a7db9846282f8565f457260d08a97ac7257` as an on-demand read-only adapter.
