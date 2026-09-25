@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[1]
+
+def load(path,name):
+    spec=importlib.util.spec_from_file_location(name,path)
+    assert spec and spec.loader
+    m=importlib.util.module_from_spec(spec); sys.modules[spec.name]=m; spec.loader.exec_module(m); return m
+
+BASE=load(ROOT/"scripts"/"spot_v4_multi_horizon_outcome_dataset_v1.py","a2_base_f3_test")
+MOD=load(ROOT/"scripts"/"spot_v4_multi_horizon_outcome_incremental_refresh_v1.py","a2_f3_test")
+
+def raw(signal="BSP-A",symbol="AAAUSDT",ready="2026-09-01T00:00:05Z",lane="FAST",plan_hash="p1"):
+    plan={"canonical_ready":True,"immutable":True,"ready_owner":BASE.EXPECTED_READY_OWNER,
+          "symbol":symbol,"side":"LONG","lane":lane,"strategy":None,"profile":None,
+          "entry_plan":{"entry_reference":100.0}}
+    return {"signal_id":signal,"opportunity_id":"UO-"+signal,"generation_id":"UG-"+signal,
+            "plan_hash":plan_hash,"symbol":symbol,"side":"LONG","ready_at":ready,
+            "ready_owner":BASE.EXPECTED_READY_OWNER,"canonical_ready":True,"immutable":True,"plan":plan}
+
+def feed(rows):
+    return {"ready_owner":BASE.EXPECTED_READY_OWNER,"authority_mode":"CANONICAL_ACTIVE","signals":rows}
+
+def bars(start,end):
+    out=[]; cur=start
+    while cur<end:
+        close=cur+timedelta(minutes=1)-timedelta(milliseconds=1)
+        idx=int((cur-start).total_seconds()//60)
+        price=100.0*(1.0+min(idx,1000)*0.00001)
+        out.append({"open_ms":int(cur.timestamp()*1000),"close_ms":int(close.timestamp()*1000),
+                    "high":price*1.001,"low":price*0.999,"close":price})
+        cur+=timedelta(minutes=1)
+    return out
+
+def test_warm_cache_fetches_only_missing_right_tail():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); cache=root/"AAAUSDT.jsonl"
+        start=datetime(2026,9,1,0,0,tzinfo=UTC)
+        BASE._write_bar_cache(cache,bars(start,start+timedelta(minutes=10)))
+        calls=[]
+        def fetcher(symbol,s,e,**kw):
+            calls.append((symbol,s,e)); return bars(s,e)
+        provider=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+        got=provider("AAAUSDT",start,start+timedelta(minutes=15))
+        assert len(got)==15
+        assert len(calls)==1
+        assert calls[0][1]==start+timedelta(minutes=10)
+        assert calls[0][2]==start+timedelta(minutes=15)
+
+def test_warm_cache_inside_window_does_zero_fetch():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); start=datetime(2026,9,1,0,0,tzinfo=UTC)
+        BASE._write_bar_cache(root/"AAAUSDT.jsonl",bars(start,start+timedelta(minutes=20)))
+        calls=[]
+        def fetcher(*a,**kw): calls.append(a); return []
+        provider=BASE.cached_binance_1m_provider(root,fetcher=fetcher)
+        assert len(provider("AAAUSDT",start+timedelta(minutes=2),start+timedelta(minutes=18)))==16
+        assert calls==[]
+
+def test_incremental_adds_new_and_preserves_final_rows():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        def fake_provider(_cache_root,**kwargs):
+            def provider(symbol,s,e): return bars(s,e)
+            return provider
+        old=MOD.BASE.cached_binance_1m_provider
+        MOD.BASE.cached_binance_1m_provider=fake_provider
+        try:
+            ready.write_text(json.dumps(feed([raw()])))
+            s1=MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,9,0,1,tzinfo=UTC),source_git_sha="x",
+                api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            first=[json.loads(x) for x in (state/"dataset.jsonl").read_text().splitlines()]
+            assert len(first)==1 and first[0]["horizons"]["7d"]["state"]=="MATURE_COMPLETE"
+            old_hash=first[0]["row_sha256"]
+
+            ready.write_text(json.dumps(feed([
+                raw(),
+                raw(signal="BSP-B",symbol="BBBUSDT",ready="2026-09-08T00:00:05Z",plan_hash="p2")
+            ])))
+            s2=MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,9,1,1,tzinfo=UTC),source_git_sha="x",
+                api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            second=[json.loads(x) for x in (state/"dataset.jsonl").read_text().splitlines()]
+            assert len(second)==2
+            byid={r["identity"]["signal_id"]:r for r in second}
+            assert byid["BSP-A"]["row_sha256"]==old_hash
+            assert s2["incremental_refresh"]["preserved_final_7d_rows"]==1
+            assert s2["incremental_refresh"]["new_anchor_rows"]==1
+            assert s2["incremental_refresh"]["refreshed_existing_rows"]==0
+        finally:
+            MOD.BASE.cached_binance_1m_provider=old
+
+def test_previous_only_row_is_not_dropped():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        def fake_provider(_cache_root,**kwargs):
+            return lambda symbol,s,e: bars(s,e)
+        old=MOD.BASE.cached_binance_1m_provider; MOD.BASE.cached_binance_1m_provider=fake_provider
+        try:
+            ready.write_text(json.dumps(feed([raw()])))
+            MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,2,tzinfo=UTC),source_git_sha="x",
+                api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            ready.write_text(json.dumps(feed([])))
+            s=MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,3,tzinfo=UTC),source_git_sha="x",
+                api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            assert s["dataset_row_count"]==1
+            assert s["incremental_refresh"]["previous_only_anchor_rows"]==1
+        finally: MOD.BASE.cached_binance_1m_provider=old
+
+def test_identity_drift_fails_closed_before_rewrite():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        def fake_provider(_cache_root,**kwargs): return lambda symbol,s,e: bars(s,e)
+        old=MOD.BASE.cached_binance_1m_provider; MOD.BASE.cached_binance_1m_provider=fake_provider
+        try:
+            ready.write_text(json.dumps(feed([raw(plan_hash="p1")])))
+            MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,2,tzinfo=UTC),source_git_sha="x",
+                api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            before=(state/"dataset.jsonl").read_bytes()
+            ready.write_text(json.dumps(feed([raw(plan_hash="CHANGED")])))
+            try:
+                MOD.run_incremental(ready_feed_path=ready,state_root=state,
+                    evaluated_at=datetime(2026,9,3,tzinfo=UTC),source_git_sha="x",
+                    api_base="x",request_timeout=1,sleep_seconds=0,cache_root=cache)
+            except ValueError as exc:
+                assert "IDENTITY_DRIFT" in str(exc)
+            else: raise AssertionError("identity drift must fail")
+            assert (state/"dataset.jsonl").read_bytes()==before
+        finally: MOD.BASE.cached_binance_1m_provider=old

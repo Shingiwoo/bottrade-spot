@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Spot V4 A2 incremental outcome refresh approximately hourly
+
+[Timer]
+OnCalendar=*-*-* *:17:00
+Persistent=false
+RandomizedDelaySec=180
+AccuracySec=1min
+Unit=spot-v4-a2-incremental-refresh-v1.service
+
+[Install]
+WantedBy=timers.target

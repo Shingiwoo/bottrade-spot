@@ -484,22 +484,32 @@ def cached_binance_1m_provider(
     api_base: str = "https://api.binance.com",
     timeout: float = 15.0,
     sleep_seconds: float = 0.02,
+    fetcher: Callable[..., list[dict[str, Any]]] | None = None,
 ) -> Callable[[str, datetime, datetime], list[dict[str, Any]]]:
-    """Return a resumable provider backed by a local per-symbol 1m cache."""
+    """Return a resumable provider backed by a local per-symbol 1m cache.
+
+    Incremental policy:
+    - cold cache: fetch the requested window;
+    - warm cache: fetch only missing left/right tails;
+    - never re-download the already covered middle range.
+
+    Internal historical gaps are intentionally not fabricated. Coverage checks
+    remain responsible for classifying an incomplete mature horizon.
+    """
     cache_root.mkdir(parents=True, exist_ok=True)
+    effective_fetcher = fetcher or fetch_binance_1m
 
     def provider(symbol: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        if end <= start:
+            return []
         cache_path = cache_root / f"{symbol.upper()}.jsonl"
         cached = _read_bar_cache(cache_path)
         start_ms = int(start.timestamp() * 1000)
         end_ms = int(end.timestamp() * 1000)
+        fetched_any = False
 
-        has_left = bool(cached) and int(cached[0]["open_ms"]) <= start_ms
-        # A cached bar whose close reaches the requested end proves right coverage.
-        has_right = bool(cached) and int(cached[-1]["close_ms"]) >= end_ms - 1
-
-        if not (has_left and has_right):
-            fetched = fetch_binance_1m(
+        if not cached:
+            fetched = effective_fetcher(
                 symbol,
                 start,
                 end,
@@ -507,7 +517,42 @@ def cached_binance_1m_provider(
                 timeout=timeout,
                 sleep_seconds=sleep_seconds,
             )
-            cached = [*cached, *fetched]
+            cached = [*fetched]
+            fetched_any = bool(fetched)
+        else:
+            first_open_ms = int(cached[0]["open_ms"])
+            last_open_ms = int(cached[-1]["open_ms"])
+            last_close_ms = int(cached[-1]["close_ms"])
+
+            if first_open_ms > start_ms:
+                left_end_ms = min(first_open_ms, end_ms)
+                if left_end_ms > start_ms:
+                    fetched = effective_fetcher(
+                        symbol,
+                        start,
+                        datetime.fromtimestamp(left_end_ms / 1000.0, tz=UTC),
+                        api_base=api_base,
+                        timeout=timeout,
+                        sleep_seconds=sleep_seconds,
+                    )
+                    cached = [*fetched, *cached]
+                    fetched_any = fetched_any or bool(fetched)
+
+            if last_close_ms < end_ms - 1:
+                right_start_ms = max(start_ms, last_open_ms + BAR_INTERVAL_MS)
+                if right_start_ms < end_ms:
+                    fetched = effective_fetcher(
+                        symbol,
+                        datetime.fromtimestamp(right_start_ms / 1000.0, tz=UTC),
+                        end,
+                        api_base=api_base,
+                        timeout=timeout,
+                        sleep_seconds=sleep_seconds,
+                    )
+                    cached = [*cached, *fetched]
+                    fetched_any = fetched_any or bool(fetched)
+
+        if fetched_any:
             _write_bar_cache(cache_path, cached)
             cached = _read_bar_cache(cache_path)
 

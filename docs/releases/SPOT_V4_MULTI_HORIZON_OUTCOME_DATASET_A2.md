@@ -291,3 +291,10 @@ LIVE_ORDER_CHANGE    = false
 A3 must not fit Expected Move thresholds from this immature snapshot alone. It
 may consume the row-level A2 labels while preserving time-based train/holdout
 separation and horizon maturity.
+
+
+## F3 A2.1 incremental refresh — 2026-09-25
+
+A2 is no longer intended to remain one-off. F3 adds an approximately hourly, research-only refresher with tail-incremental 1m cache, single-instance lock, resource limits, timeout, 120 GiB disk guard, and fail-stale semantics. Fully complete 7d rows are preserved; partial rows mature; new lane-valid READY anchors are appended; prior rows are never silently dropped if the current feed compacts. See `docs/releases/SPOT_V4_A2_INCREMENTAL_REFRESH_F3.md`.
+
+F3 does not change A2 outcome definitions, A1 horizon semantics, or any trading authority.

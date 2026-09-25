@@ -1,0 +1,33 @@
+[Unit]
+Description=Spot V4 A2 incremental multi-horizon outcome refresh V1
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_multi_horizon_outcome_incremental_refresh_v1.py
+ConditionPathExists=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/incremental_refresh.env
+
+[Service]
+Type=oneshot
+User=sentinelx
+Group=sentinelx
+EnvironmentFile=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/incremental_refresh.env
+ExecStart=/usr/bin/python3 /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_multi_horizon_outcome_incremental_refresh_v1.py --source-git-sha ${F3_DEPLOY_SHA} --runtime-max-sec 840 --min-free-gib 120 --sleep-seconds 0.05
+
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+MemoryMax=256M
+TimeoutStartSec=900
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0022
+
+[Install]
+# Timer owns scheduling.

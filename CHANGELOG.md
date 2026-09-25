@@ -1,3 +1,12 @@
+## 2026-09-25 — F3 A2.1 Incremental Refresh V1
+
+- Added tail-incremental Binance Spot 1m cache behavior for A2.
+- Added single-instance incremental A2 refresher that preserves 7d-final rows, matures partial rows, appends new READY anchors, and preserves previous-only denominator rows.
+- Added identity-drift fail-closed and fetch-failure stale preservation.
+- Added 120 GiB disk guard, internal timeout, Nice/ionice-compatible systemd resource controls, and approximately hourly timer units.
+- Targeted tests: 12 PASS; real Binance isolated scratch refresh: 136 -> 160 rows, 24 new, 0 fetch errors, ~44 sec.
+- No READY/PAPER/Telegram/BE/live mutation; A2 remains outside the critical path.
+
 ## 2026-09-25 — F2 PRECALIBRATION Exact-SHA Deployment Closeout
 
 - Deployed merged SHA `d22c92b1265c0e02a7e14a1a697054e8f69d2341` research-only.
