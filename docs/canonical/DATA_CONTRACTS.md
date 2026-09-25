@@ -1107,3 +1107,25 @@ live_order_change = false
 ```
 
 Evidence quality is capped at MEDIUM until H7 temporal validation and A3.2.
+
+
+## F3 A2.1 incremental refresh contract — 2026-09-25
+
+`SPOT_V4_MULTI_HORIZON_OUTCOME_INCREMENTAL_REFRESH_V1` may update only A2 research artifacts. It must preserve the A2 identity/market-path schema and the no-trading-authority contract.
+
+Hard rules:
+
+```text
+current READY anchors UNION previous A2 anchors
+7d MATURE_COMPLETE rows -> immutable preserve
+partial/incomplete rows -> refresh from raw market cache
+new lane-valid READY -> append
+identity drift -> fail closed
+fetch/data error -> preserve previous published dataset
+cache -> fetch missing tails only
+single instance -> mandatory
+minimum free disk -> 120 GiB by default
+READY/PAPER/Telegram/BE/live mutation -> forbidden
+```
+
+The refresher is not a source of decision evidence for the same trade. A2 remains evaluation evidence only.
