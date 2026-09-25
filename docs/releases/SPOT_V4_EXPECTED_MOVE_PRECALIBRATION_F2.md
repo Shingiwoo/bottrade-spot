@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / PRECALIBRATION / RESEARCH_ONLY**
+Status: **DEPLOYED_RESEARCH_ONLY / PRECALIBRATION / RUNTIME_PARITY_PASS**
 
 Parent contracts:
 
@@ -209,3 +209,76 @@ before A3.2.
 F2 may be deployed as research-only output. It must not enter canonical READY,
 targets, exit, Telegram, BE, or live execution before A3.2/H7 validation and a
 separate promotion review.
+
+
+## Post-deploy closeout — 2026-09-25
+
+Exact merged/deployed Git SHA:
+
+```text
+d22c92b1265c0e02a7e14a1a697054e8f69d2341
+```
+
+Runtime files:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/expected_move_research_v1.py
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_expected_move_research_v1.py
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_expected_move_precalibration_evaluation_v1.py
+```
+
+Frozen runtime artifacts:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/expected_move.jsonl
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/summary.json
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/precalibration_evaluation.json
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/receipt.txt
+```
+
+Runtime acceptance:
+
+```text
+source F1 rows = 153
+F2 output rows = 153
+errors = 0
+runtime hash parity = PASS
+runtime acceptance = PASS
+
+F1 input SHA256 =
+cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44
+
+F2 prediction dataset SHA256 =
+d12c88f5136b0c6acf006be66a18213c3d81f26615f65353da157cb02d08970d
+```
+
+Post-freeze A2 evaluation source file SHA256:
+
+```text
+1098afcdd78446bc63042153735b1aabcd7c8828987b7a9623db747c72421b98
+```
+
+A2's own manifest uses its canonical JSON-object digest, so that value is not
+the same as the raw `dataset.jsonl` file-byte SHA256 above. F2 records the
+raw file SHA actually consumed by the evaluator.
+
+Safety remained unchanged:
+
+```text
+FUTURE_DATA_READ=NO
+OUTCOME_SOURCE_READ_FOR_PREDICTION=NO
+OUTCOME_READ_AFTER_PREDICTION_FREEZE=YES
+CALIBRATION_CHANGE_ALLOWED=NO
+DECISION_AUTHORITY=NONE
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+SERVICE_RESTART=NO
+NEW_TIMER=NO
+```
+
+F2 PRECALIBRATION is now frozen as a research baseline. Its low same-cohort
+FAST case-hit rates are not a reason to retune this cohort. F3 remains the next
+planned phase, while calibrated Expected Move remains deferred to H7/A3.2.
