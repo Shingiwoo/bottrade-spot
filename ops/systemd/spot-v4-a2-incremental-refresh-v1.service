@@ -16,7 +16,6 @@ Nice=10
 IOSchedulingClass=idle
 CPUQuota=20%
 MemoryMax=256M
-RuntimeMaxSec=900
 TimeoutStartSec=900
 
 NoNewPrivileges=true
