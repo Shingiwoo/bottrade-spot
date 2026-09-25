@@ -1,6 +1,6 @@
 # Lane + Strategy Contract
 
-VERSION: **1.1.0**
+VERSION: **1.2.0**
 
 PRE-CUTOVER LEGACY OWNER: `current V4 RC1 paper strategy/routing path`
 UNIFIED BS LANE OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting exact Phase-6 generation Lane evidence
@@ -53,3 +53,71 @@ canonical profile  = null
 
 Already-emitted Canonical READY plans remain immutable and are never rewritten
 by this promotion.
+
+
+## A1 Analytical Horizon semantics — 2026-09-25
+
+This section freezes **semantic meaning only**. It does not change the current
+Lane owner, lane-selection algorithm, Final Qualification, Target/Exit,
+Canonical READY, PAPER, BE, or exchange execution.
+
+Lane represents the **capture horizon / expected price-path tempo** of an
+opportunity. Lane is not defined by the number of target milestones and is not
+a fixed-profit bucket.
+
+Research calibration bands are:
+
+| Lane | Primary capture horizon | Research objective band |
+|---|---:|---:|
+| FAST | 0–6 hours after qualified entry | approximately +20% to +50% |
+| MEDIUM | approximately 1–2 days | approximately +80% to +150% |
+| SWING | up to approximately 7 days | approximately +300% to +500% |
+
+These percentages are **research objectives, not guarantees or hard
+qualification thresholds**. A valid FAST opportunity may realize less than
++20% or more than +50%; a valid SWING opportunity may fail long before +300%.
+The future realized move may never be used to retroactively select the lane.
+
+The intended future analytical relation is:
+
+```text
+causal structural horizon
++ expected velocity
++ setup/strategy character
++ movement profile
++ causal expected-move estimate
+-> lane
+```
+
+Strategy and Profile remain unpromoted today, so this A1 contract does not
+authorize them to change canonical Lane.
+
+Timeframe roles also remain distinct from Lane identity. A 15M or 5M trigger
+does not automatically make an opportunity FAST; lower timeframes may refine
+execution for a MEDIUM or SWING thesis whose structural authority is higher.
+
+The existing default milestone capacities:
+
+```text
+FAST   -> TP1..TP3
+MEDIUM -> TP1..TP5
+SWING  -> TP1..TP10
+```
+
+remain current compatibility behavior. They are **milestone capacity**, not the
+definition of FAST/MEDIUM/SWING and not evidence that the full move objective
+ends at the last default milestone.
+
+Authority impact:
+
+```text
+LANE_DECISION_CHANGE   = NO
+STRATEGY_CHANGE        = NO
+PROFILE_CHANGE         = NO
+ENTRY_CHANGE           = NO
+TARGET_EXIT_CHANGE     = NO
+READY_CHANGE           = NO
+PAPER_CHANGE           = NO
+BE_CHANGE              = NO
+LIVE_ORDER_CHANGE      = NO
+```
