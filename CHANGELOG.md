@@ -1,3 +1,17 @@
+## 2026-09-25 — H2.1 Existing Futures Cache Shared Adoption
+
+- H1 filesystem activation completed PASS at `/mnt/bottrade-data`.
+- Audited Bottrade Futures replay storage: two reusable Binance USDⓈ-M cache
+  roots total 7,985,400,801 logical bytes.
+- Confirmed source endpoint family is `fapi.binance.com/fapi/v1`; these files
+  are Futures data and are never substituted for Spot OHLC.
+- Added root adoption helper using same-filesystem hardlinks, so the shared
+  mirror consumes effectively zero duplicate file payload while the original
+  `/mnt/future/...` paths remain intact.
+- Added full inode-parity verifier and manifest receipt.
+- No BF cache rename/delete, no service restart, and no READY/PAPER/BE/live
+  mutation.
+
 ## 2026-09-25 — H1 Shared Historical Market Data Foundation V1
 
 - Added `SHARED_MARKET_DATA_CONTRACT_V1` for shared VPS path `/mnt/bottrade-data`.
