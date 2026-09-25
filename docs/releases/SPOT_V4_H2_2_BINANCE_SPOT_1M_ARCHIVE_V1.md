@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / LIVE PILOT PASS / STORAGE ACTIVATION PENDING ROOT**
+Status: **DEPLOYED_RUNTIME / LIVE PILOT PASS / STORAGE ACTIVATION PENDING ROOT**
 
 ## Purpose
 
@@ -300,3 +300,51 @@ BOUNDED_BATCH_ADVANCE = PASS
 
 `SKIP_VALID` does not consume the batch work slot. This allows repeated
 `--max-files N` runs to progress naturally through the historical archive.
+
+
+## Exact-SHA runtime deployment closeout — 2026-09-25
+
+Merged/deployed Git SHA:
+
+```text
+23b4ced2e5ed772c402f1050f6aa42dc4bb62ee2
+```
+
+Runtime files:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_h2_2_binance_spot_1m_archive_v1.py
+/home/coin_screener_v4_0_0_rc1_1/app/ops/install/spot-v4-h2-2-binance-archive-storage-v1-install.sh
+```
+
+Runtime SHA256:
+
+```text
+downloader =
+ae142d91b0d6943606c91dbea8ea44f9e49baa257fbc268e69ecd3fa727ba364
+
+storage installer =
+3af7d820355bfb668cc5c6fcee77632373404bce875553262593a70747528875
+```
+
+Runtime acceptance:
+
+```text
+RUNTIME_HASH_PARITY = PASS
+RUNTIME_DISCOVERY_SMOKE = PASS
+ARCHIVE_USDT_SYMBOL_COUNT = 748
+PRODUCTION_STORAGE_ACTIVE = NO
+ROOT_STORAGE_INITIALIZATION_REQUIRED = YES
+BULK_DOWNLOAD_STARTED = NO
+SCHEDULER_ADDED = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/h2_2_binance_spot_1m_archive_v1/deployment_receipt.txt
+```
+
+The production downloader is installed and ready, but the target historical
+storage remains intentionally inactive until the bounded root ACL initializer is
+run. No bulk historical transfer has started.

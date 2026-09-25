@@ -1,3 +1,12 @@
+## 2026-09-25 — H2.2 Exact-SHA Runtime Deployment Closeout
+
+- Deployed merged SHA `23b4ced2e5ed772c402f1050f6aa42dc4bb62ee2`.
+- Downloader/installer runtime SHA parity PASS.
+- Runtime archive discovery smoke PASS with 748 historical USDT symbols.
+- Production historical storage remains intentionally inactive pending one root ACL initializer.
+- No bulk download started and no scheduler added.
+- READY/PAPER/Telegram/BE/live mutation remains NO.
+
 ## 2026-09-25 — H2.2 Binance Spot 1m Historical Archive Downloader V1
 
 - Added archive-driven Binance Spot USDT 1m downloader for 2024-01-01 onward.
