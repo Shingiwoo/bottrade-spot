@@ -319,8 +319,8 @@
     },
     "spot_v4_analytical_research_presentation_v1": {
       "version": "1.0.0",
-      "runtime_authority": "PRESENTATION_ONLY_PREDEPLOY",
-      "deployed": false,
+      "runtime_authority": "PRESENTATION_ONLY_ACTIVE",
+      "deployed": true,
       "routes": [
         "/research",
         "/api/research/latest"
@@ -333,7 +333,28 @@
       "decision_authority": "NONE",
       "market_fetch": false,
       "legacy_fallback": false,
-      "doc": "docs/releases/SPOT_V4_ANALYTICAL_RESEARCH_WEB_UI_F4.md"
+      "doc": "docs/releases/SPOT_V4_ANALYTICAL_RESEARCH_WEB_UI_F4.md",
+      "forward_verified": true,
+      "deployed_git_sha": "c255909c384fe3b23a57d09630366861e6778d16",
+      "production_http_verified": true
+    },
+    "sop_v2_analytical_adapter_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "READ_ONLY_PREDEPLOY",
+      "deployed": false,
+      "forward_verified": false,
+      "parent_packet": "sop_analysis_data_packet_v2",
+      "source_research": "spot_v4_expected_move_research_v1",
+      "target_sections": [
+        "candidate_stage_inputs",
+        "magnitude_inputs",
+        "target_inputs",
+        "hyper_pump_inputs",
+        "invalidation_inputs"
+      ],
+      "a2_outcome_read": false,
+      "decision_authority": "NONE",
+      "doc": "docs/releases/SPOT_V4_SOP_V2_ANALYTICAL_ADAPTER_S1.md"
     }
   }
 }

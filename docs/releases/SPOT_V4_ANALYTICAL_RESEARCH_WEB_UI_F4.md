@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / REAL_SOURCE_HTTP_SMOKE_PASS / PREDEPLOY**
+Status: **DEPLOYED_PRESENTATION_ONLY / PRODUCTION_HTTP_PASS**
 
 ## Purpose
 
@@ -226,3 +226,34 @@ healthy, and preserve an immediate rollback symlink.
 
 The release switch requires root because the presentation release tree and
 systemd service are root-owned.
+
+
+## Production activation closeout — 2026-09-25
+
+Operator deployment completed successfully with:
+
+```text
+FINAL_STATUS=PASS_F4_ANALYTICAL_RESEARCH_UI
+DEPLOY_SHA=c255909c384fe3b23a57d09630366861e6778d16
+```
+
+Post-activation verification from SentinelX:
+
+```text
+/research              = HTTP 200
+/api/research/latest   = HTTP 200
+/health                = HTTP 200
+
+current presentation =
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/c255909c384fe3b23a57d09630366861e6778d16
+
+research status = FRESH
+A2 rows = 161
+A3 rows = 153
+exact overlap = 153
+decision authority = NONE
+fresh-rotation-web.service = active
+A2 incremental timer = active
+```
+
+F4 is therefore production-active as presentation-only observability.
