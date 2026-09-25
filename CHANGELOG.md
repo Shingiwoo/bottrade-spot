@@ -1,3 +1,14 @@
+## 2026-09-25 — F4 Analytical Research Web UI V1
+
+- Added read-only `/research` and `/api/research/latest` to the canonical presentation service.
+- Added A1 horizon cards, A2 maturity/MFE/MAE/threshold evidence, A3 PRECALIBRATION summaries, and maturity-aware predicted-vs-actual comparison.
+- Prediction error and case-hit flags are emitted only for the lane endpoint after `MATURE_COMPLETE`.
+- Added A2/F2 source digest and authority validation; contaminated or inconsistent research sources fail closed.
+- A failed/stale A2 refresh is surfaced as STALE while preserving the last valid research dataset; no legacy fallback.
+- Real-source adapter verification: A2 161 rows, A3 153 predictions, 153 exact overlaps.
+- Deterministic tests: 5/5 PASS; temporary loopback HTTP smoke PASS for /research, /api/research/latest, and /health.
+- No market fetch, READY/PAPER/Telegram/BE/live mutation, A2 calibration change, or F2 retuning.
+
 ## 2026-09-25 — F3 Scheduler Activation Closeout
 
 - Root installer executed successfully; timer is now enabled and active.
