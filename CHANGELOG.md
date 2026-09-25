@@ -1,3 +1,12 @@
+## 2026-09-25 — H2.3 BTC Pilot Exact-SHA Deployment
+
+- Merged/deployed SHA `635958a4983d375c2ed25e5b0b49881e962fc0cb`.
+- Runtime hash parity PASS for normalizer, environment installer, shared contract, and bootstrap.
+- Isolated runtime environment verified at NumPy 2.5.3 / PyArrow 25.0.1.
+- Runtime dry-run PASS with clean load/memory/disk/critical-workload guards.
+- ETHUSDT was selected only as the next dry-run candidate and was not processed.
+- H2.3 remains bounded at BTCUSDT 1/10; H3 remains not started.
+
 ## 2026-09-25 — H2.3 Normalize + Derive V1 BTC Pilot PASS
 
 - Added H2.3 deterministic normalization from Binance Spot raw 1m archives to epoch-ms UTC Parquet.
