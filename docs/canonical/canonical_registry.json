@@ -450,7 +450,32 @@
       "production_batch_5_errors": 0,
       "production_batch_5_bytes": 60724206,
       "production_batch_5_summary_sha256": "f46921acf87c581a61140059244116f0ec51e420abbbe100d70d0c22c113a243",
-      "production_batch_5_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch5_solusdt_complete_2024_to_2026_09_24.receipt.txt"
+      "production_batch_5_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch5_solusdt_complete_2024_to_2026_09_24.receipt.txt",
+      "collection_scope": "PHASE_A_TOP10_THEN_PHASE_B_TOTAL_40",
+      "all_time_archive_symbol_count_role": "REFERENCE_ONLY",
+      "immediate_download_target_count": 10
+    },
+    "spot_v4_h2_2_archive_autocollector_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "RESEARCH_DATA_INGEST_PREDEPLOY",
+      "deployed": false,
+      "scheduler_active": false,
+      "parent_contract": "spot_v4_h2_2_binance_spot_1m_archive_v1",
+      "cohort_contract": "SPOT_V4_H2_2_ANCHOR_COHORT_V1",
+      "cohort_phase": "PHASE_A_TOP10",
+      "cohort_symbols_sha256": "03a1a5ef42b16830e01f4fbd85ca5ad8f03c57edb52b6f52e87f2174e4956b64",
+      "target_total_now": 10,
+      "target_total_later": 40,
+      "max_symbols_per_cycle": 2,
+      "execution_parallelism": 1,
+      "sleep_between_symbols_seconds": 30,
+      "disk_guard_gib": 120,
+      "max_load1": 1.5,
+      "min_available_memory_gib": 3,
+      "cpu_quota_percent": 15,
+      "memory_max_mib": 384,
+      "decision_authority": "NONE",
+      "doc": "docs/releases/SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1.md"
     }
   }
 }
