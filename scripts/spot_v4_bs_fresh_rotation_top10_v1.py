@@ -95,6 +95,38 @@ class Candidate:
     reasons: list[str]
 
 
+@dataclass
+class EarlyExpansionCandidate:
+    symbol: str
+    base_asset: str
+    price: float
+    quote_volume_24h: float
+    change_24h_pct: float
+    candidate_class: str
+    state: str
+    ema13_15m: float
+    ema21_15m: float
+    ema50_15m: float
+    base_bars_15m: int
+    base_hours: float
+    base_range_pct: float
+    breakout_resistance: float
+    breakout_volume_ratio: float
+    hold_candles_15m: int
+    post_breakout_volume_ratio: float
+    rs_1h_vs_btc_pct: float
+    btc_1h_return_pct: float
+    room_to_4h_supply_pct: float | None
+    futures_data_state: str
+    confirmation_path: str
+    decision_authority: str
+    execution_effect: str
+    ready_mutation: bool
+    be_mutation: bool
+    live_order_change: bool
+    reasons: list[str]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Top-10 Binance Spot crypto-native fresh rotation detector"
@@ -290,6 +322,231 @@ def liquidity_score(quote_volume: float) -> float:
     if quote_volume >= 5_000_000:
         return 2.0
     return 1.0
+
+
+
+EARLY_EXPANSION_MODEL = "SPOT_V4_EARLY_SPOT_EXPANSION_V1"
+EARLY_EXPANSION_SCHEMA_VERSION = "1.0.0"
+EARLY_EXPANSION_CHANGE24_MIN = -8.0
+EARLY_EXPANSION_CHANGE24_MAX = 10.0
+EARLY_EXPANSION_DISCOVERY_MIN_QUOTE_VOLUME = 100_000.0
+EARLY_EXPANSION_BASE_BARS_15M = 12
+EARLY_EXPANSION_BASE_MAX_RANGE_PCT = 6.0
+EARLY_EXPANSION_BREAKOUT_VOLUME_MIN = 3.0
+EARLY_EXPANSION_ARMED_VOLUME_MIN = 2.0
+EARLY_EXPANSION_RS_1H_VS_BTC_MIN = 1.5
+EARLY_EXPANSION_HTF_ROOM_MIN = 4.0
+EARLY_EXPANSION_BTC_1H_MIN = -1.5
+EARLY_EXPANSION_STRONG_RS_BTC_OVERRIDE = 3.0
+
+
+def room_to_nearest_prior_high(frame: Any, price: float, lookback: int = 60) -> float | None:
+    if price <= 0 or len(frame) < 2:
+        return None
+    highs = [
+        value
+        for value in series_values(frame.iloc[-(lookback + 1):-1], "high")
+        if value > price
+    ]
+    if not highs:
+        return None
+    return pct_change(price, min(highs))
+
+
+def ema_series(values: list[float], period: int) -> list[float]:
+    if not values:
+        return []
+    alpha = 2.0 / (period + 1.0)
+    out = [values[0]]
+    for item in values[1:]:
+        out.append(alpha * item + (1.0 - alpha) * out[-1])
+    return out
+
+
+def _early_15m_core(
+    h15: Any,
+    btc15: Any,
+    *,
+    change_24h_pct: float,
+) -> dict[str, Any] | None:
+    if len(h15) < 60 or len(btc15) < 8:
+        return None
+    closes = series_values(h15, "close")
+    btc_closes = series_values(btc15, "close")
+    ema13s = ema_series(closes, 13)
+    ema21s = ema_series(closes, 21)
+    ema50s = ema_series(closes, 50)
+    if not (ema13s[-1] > ema21s[-1] > ema50s[-1]):
+        return None
+    if not (EARLY_EXPANSION_CHANGE24_MIN <= change_24h_pct <= EARLY_EXPANSION_CHANGE24_MAX):
+        return None
+
+    coin_1h = pct_change(closes[-5], closes[-1])
+    btc_1h = pct_change(btc_closes[-5], btc_closes[-1])
+    rs_1h = coin_1h - btc_1h
+    if rs_1h < EARLY_EXPANSION_RS_1H_VS_BTC_MIN:
+        return None
+
+    breakout_index = None
+    resistance = None
+    breakout_volume_ratio = None
+    baseline_volume = None
+    base_range_pct = None
+    base_bars = EARLY_EXPANSION_BASE_BARS_15M
+    first_index = max(base_bars + 20, len(h15) - 4)
+    for idx in range(first_index, len(h15)):
+        prior = h15.iloc[:idx]
+        base = prior.tail(base_bars)
+        if len(base) < base_bars:
+            continue
+        local_resistance = max(series_values(base, "high"))
+        close = finite(h15.iloc[idx]["close"])
+        if close <= local_resistance:
+            continue
+        qv_base = average(series_values(prior.tail(20), "quote_volume"))
+        qv = finite(h15.iloc[idx]["quote_volume"])
+        volume_ratio = qv / qv_base if qv_base > 0 else 0.0
+        low = min(series_values(base, "low"))
+        high = max(series_values(base, "high"))
+        range_pct = pct_change(low, high) if low > 0 else 999.0
+        if (
+            volume_ratio >= EARLY_EXPANSION_BREAKOUT_VOLUME_MIN
+            and range_pct <= EARLY_EXPANSION_BASE_MAX_RANGE_PCT
+        ):
+            breakout_index = idx
+            resistance = local_resistance
+            breakout_volume_ratio = volume_ratio
+            baseline_volume = qv_base
+            base_range_pct = range_pct
+            break
+    if breakout_index is None:
+        return None
+
+    hold_count = len(h15) - breakout_index
+    hold_rows = h15.iloc[breakout_index:]
+    holds_resistance = all(
+        finite(value) > float(resistance)
+        for value in hold_rows["close"].tolist()
+    )
+    no_loss_ema13 = all(
+        closes[idx] > ema13s[idx]
+        for idx in range(breakout_index, len(closes))
+    )
+    post_qv = average(series_values(hold_rows, "quote_volume"))
+    post_volume_ratio = (
+        post_qv / float(baseline_volume)
+        if baseline_volume and baseline_volume > 0
+        else 0.0
+    )
+    btc_acceptable = (
+        btc_1h >= EARLY_EXPANSION_BTC_1H_MIN
+        or rs_1h >= EARLY_EXPANSION_STRONG_RS_BTC_OVERRIDE
+    )
+    armed = (
+        2 <= hold_count <= 4
+        and holds_resistance
+        and post_volume_ratio >= EARLY_EXPANSION_ARMED_VOLUME_MIN
+        and no_loss_ema13
+        and btc_acceptable
+    )
+    return {
+        "state": "HYPER_ARMED" if armed else "EARLY_HYPER_WATCH",
+        "ema13_15m": ema13s[-1],
+        "ema21_15m": ema21s[-1],
+        "ema50_15m": ema50s[-1],
+        "base_bars_15m": base_bars,
+        "base_hours": base_bars * 0.25,
+        "base_range_pct": base_range_pct,
+        "breakout_resistance": resistance,
+        "breakout_volume_ratio": breakout_volume_ratio,
+        "hold_candles_15m": hold_count,
+        "post_breakout_volume_ratio": post_volume_ratio,
+        "rs_1h_vs_btc_pct": rs_1h,
+        "btc_1h_return_pct": btc_1h,
+        "holds_breakout_resistance": holds_resistance,
+        "no_loss_ema13": no_loss_ema13,
+        "btc_reaction_acceptable": btc_acceptable,
+    }
+
+
+def analyze_early_spot_expansion(
+    client: Any,
+    ticker: dict[str, Any],
+    btc15: Any,
+    is_excluded_spot_symbol: Any,
+) -> EarlyExpansionCandidate | None:
+    symbol = ticker_symbol(ticker)
+    base = ticker_base(ticker)
+    if not symbol.endswith("USDT") or not base or symbol == "BTCUSDT":
+        return None
+    if bool(is_excluded_spot_symbol(symbol)):
+        return None
+    quote_volume = finite(ticker.get("quoteVolume"))
+    change24 = finite(ticker.get("priceChangePercent"))
+    if quote_volume < EARLY_EXPANSION_DISCOVERY_MIN_QUOTE_VOLUME:
+        return None
+    if not (EARLY_EXPANSION_CHANGE24_MIN <= change24 <= EARLY_EXPANSION_CHANGE24_MAX):
+        return None
+
+    try:
+        h15 = client.get_klines(symbol, "15m", 120)
+    except Exception:
+        return None
+    core = _early_15m_core(h15, btc15, change_24h_pct=change24)
+    if core is None:
+        return None
+
+    price = finite(h15.iloc[-1]["close"])
+    try:
+        h4 = client.get_klines(symbol, "4h", 90)
+    except Exception:
+        return None
+    room_4h = room_to_nearest_prior_high(h4, price, lookback=60)
+    if room_4h is not None and room_4h < EARLY_EXPANSION_HTF_ROOM_MIN:
+        return None
+
+    state = str(core["state"])
+    reasons = [
+        "EARLY_SPOT_EXPANSION_CANDIDATE",
+        state,
+        "15M_EMA13_GT_EMA21_GT_EMA50",
+        "15M_BASE_COMPRESSION_3H",
+        "15M_LOCAL_RESISTANCE_BREAK",
+        "15M_QUOTE_VOLUME_GTE_3X",
+        "RS_1H_VS_BTC_STRONG",
+        "HTF_SUPPLY_ROOM_SUFFICIENT",
+        "FUTURES_DATA_UNAVAILABLE_SPOT_CONFIRMATION",
+    ]
+    return EarlyExpansionCandidate(
+        symbol=symbol,
+        base_asset=base,
+        price=price,
+        quote_volume_24h=quote_volume,
+        change_24h_pct=change24,
+        candidate_class="EARLY_SPOT_EXPANSION_CANDIDATE",
+        state=state,
+        ema13_15m=float(core["ema13_15m"]),
+        ema21_15m=float(core["ema21_15m"]),
+        ema50_15m=float(core["ema50_15m"]),
+        base_bars_15m=int(core["base_bars_15m"]),
+        base_hours=float(core["base_hours"]),
+        base_range_pct=float(core["base_range_pct"]),
+        breakout_resistance=float(core["breakout_resistance"]),
+        breakout_volume_ratio=float(core["breakout_volume_ratio"]),
+        hold_candles_15m=int(core["hold_candles_15m"]),
+        post_breakout_volume_ratio=float(core["post_breakout_volume_ratio"]),
+        rs_1h_vs_btc_pct=float(core["rs_1h_vs_btc_pct"]),
+        btc_1h_return_pct=float(core["btc_1h_return_pct"]),
+        room_to_4h_supply_pct=room_4h,
+        futures_data_state="UNAVAILABLE",
+        confirmation_path="SPOT_ONLY",
+        decision_authority="DISCOVERY_ONLY",
+        execution_effect="NONE",
+        ready_mutation=False,
+        be_mutation=False,
+        live_order_change=False,
+        reasons=reasons,
+    )
 
 
 def status_for(score: float) -> str:
@@ -1152,8 +1409,36 @@ def main() -> int:
 
     btc_d1 = client.get_klines("BTCUSDT", "1d", 70)
     btc_4h = client.get_klines("BTCUSDT", "4h", 90)
-    if len(btc_d1) < 55 or len(btc_4h) < 35:
+    btc_15m = client.get_klines("BTCUSDT", "15m", 120)
+    if len(btc_d1) < 55 or len(btc_4h) < 35 or len(btc_15m) < 60:
         raise RuntimeError("BTC reference candles tidak cukup")
+
+    early_candidates: list[EarlyExpansionCandidate] = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        early_futures = {
+            pool.submit(
+                analyze_early_spot_expansion,
+                client,
+                ticker,
+                btc_15m,
+                is_excluded_spot_symbol,
+            ): ticker
+            for ticker in tickers
+        }
+        for future in as_completed(early_futures):
+            row = future.result()
+            if row is not None:
+                early_candidates.append(row)
+    early_priority = {"HYPER_ARMED": 2, "EARLY_HYPER_WATCH": 1}
+    early_candidates.sort(
+        key=lambda row: (
+            early_priority.get(row.state, 0),
+            row.rs_1h_vs_btc_pct,
+            row.breakout_volume_ratio,
+            row.quote_volume_24h,
+        ),
+        reverse=True,
+    )
 
     stage1_tickers, prefilter_rejections = choose_stage1_tickers_with_evidence(
         tickers,
@@ -1261,7 +1546,7 @@ def main() -> int:
             evidence_write_error = type(exc).__name__
 
     metadata = {
-        "schema_version": "1.5.0",
+        "schema_version": "1.6.0",
         "model": "FRESH_ROTATION_TOP10_V1_2",
         "captured_at_utc": captured_at_utc,
         "execution_effect": "NONE",
@@ -1289,6 +1574,13 @@ def main() -> int:
         "top_n": len(top),
         "candidate_pool_n": len(candidates),
         "reserve_pool_n": max(0, len(candidates) - len(top)),
+        "early_spot_expansion_model": EARLY_EXPANSION_MODEL,
+        "early_spot_expansion_schema_version": EARLY_EXPANSION_SCHEMA_VERSION,
+        "early_spot_expansion_count": len(early_candidates),
+        "early_hyper_watch_count": sum(1 for row in early_candidates if row.state == "EARLY_HYPER_WATCH"),
+        "hyper_armed_count": sum(1 for row in early_candidates if row.state == "HYPER_ARMED"),
+        "early_spot_expansion_min_quote_volume": EARLY_EXPANSION_DISCOVERY_MIN_QUOTE_VOLUME,
+        "early_spot_expansion_futures_policy": "UNAVAILABLE_DOES_NOT_REJECT_SPOT_CONFIRMATION",
         "min_quote_volume": args.min_quote_volume,
         "stage1_pass_rate_pct": (
             round(len(stage1_rows) / len(stage1_tickers) * 100.0, 4)
@@ -1331,6 +1623,7 @@ def main() -> int:
         # Ranked reserve pool for Signal Dev backfill. Scoring/admission is
         # identical to Top-N; only the output depth differs.
         "candidate_pool": [asdict(item) for item in candidates],
+        "early_spot_expansion_candidates": [asdict(item) for item in early_candidates],
         "funnel_evidence": {
             "model": "SPOT_V4_FRESH_ROTATION_FUNNEL_EVIDENCE_V1",
             "schema_version": "1.0.0",

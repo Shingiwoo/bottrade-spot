@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 EXECUTION_EFFECT = "NONE"
 READY_MUTATION = False
 STRATEGY_MUTATION = False
@@ -214,6 +214,17 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
     if observed is None:
         raise ValueError("FRESH_ROTATION_CAPTURED_AT_INVALID")
     top_rows = [x for x in (snapshot.get("candidates") or []) if isinstance(x, Mapping)]
+    early_rows = [
+        x
+        for x in (snapshot.get("early_spot_expansion_candidates") or [])
+        if isinstance(x, Mapping)
+    ]
+    early_by_symbol = {
+        _symbol(row.get("symbol")): row
+        for row in early_rows
+        if _symbol(row.get("symbol"))
+    }
+    top_symbols = {_symbol(row.get("symbol")) for row in top_rows if _symbol(row.get("symbol"))}
     market_movers = (
         snapshot.get("market_movers")
         if isinstance(snapshot.get("market_movers"), Mapping)
@@ -234,6 +245,7 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
             if isinstance(mover_index.get(symbol), Mapping)
             else {}
         )
+        early = early_by_symbol.get(symbol) or {}
         # Fresh Rotation is snapshot based; captured_at is the earliest causal
         # timestamp available in this contract. Persistent first_seen is kept by
         # the registry state once the symbol first appears.
@@ -294,6 +306,51 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
                     "window_alignment": mover.get("window_alignment"),
                     "structure_1h": raw.get("structure_1h"),
                     "structure_4h": raw.get("structure_4h"),
+                    "reasons": list(raw.get("reasons") or []),
+                    "early_spot_expansion_candidate": bool(early),
+                    "early_spot_expansion_state": early.get("state"),
+                    "early_spot_expansion_model": (
+                        "SPOT_V4_EARLY_SPOT_EXPANSION_V1" if early else None
+                    ),
+                    "early_spot_expansion_evidence": dict(early) if early else None,
+                    "futures_data_state": early.get("futures_data_state"),
+                    "confirmation_path": early.get("confirmation_path"),
+                },
+            )
+        )
+
+    for raw in early_rows:
+        symbol = _symbol(raw.get("symbol"))
+        if not symbol or symbol in top_symbols:
+            continue
+        rows.append(
+            _source_record(
+                "FRESH_ROTATION",
+                symbol=symbol,
+                seen_at=observed,
+                native_first_seen_at=observed,
+                price=raw.get("price"),
+                rank=None,
+                active=True,
+                payload={
+                    "top10": False,
+                    "total_score": None,
+                    "rotation_state": raw.get("state"),
+                    "freshness_state": "EARLY_SPOT_EXPANSION",
+                    "room_state": (
+                        "NO_OVERHEAD_4H_SUPPLY"
+                        if raw.get("room_to_4h_supply_pct") is None
+                        else "HTF_SUPPLY_ROOM"
+                    ),
+                    "change_24h_pct": raw.get("change_24h_pct"),
+                    "market_mover_model": market_movers.get("model"),
+                    "market_mover_observational_only": True,
+                    "early_spot_expansion_candidate": True,
+                    "early_spot_expansion_state": raw.get("state"),
+                    "early_spot_expansion_model": "SPOT_V4_EARLY_SPOT_EXPANSION_V1",
+                    "early_spot_expansion_evidence": dict(raw),
+                    "futures_data_state": raw.get("futures_data_state"),
+                    "confirmation_path": raw.get("confirmation_path"),
                     "reasons": list(raw.get("reasons") or []),
                 },
             )
@@ -472,6 +529,20 @@ def build_registry(
 
         current_pure_rank = pure.get("rank") if pure else None
         current_fresh_rank = fresh.get("rank") if fresh else None
+        fresh_payload = (
+            fresh.get("payload")
+            if fresh and isinstance(fresh.get("payload"), Mapping)
+            else {}
+        )
+        fresh_top10 = bool(fresh_payload.get("top10")) if fresh else False
+        early_spot_expansion = bool(
+            fresh_payload.get("early_spot_expansion_candidate")
+        )
+        early_spot_expansion_state = (
+            fresh_payload.get("early_spot_expansion_state")
+            if early_spot_expansion
+            else None
+        )
 
         def _rank_delta(old: Any, new: Any) -> int | None:
             if old in (None, "") or new in (None, ""):
@@ -504,9 +575,13 @@ def build_registry(
             "pure_bs_selected": pure is not None,
             "pure_bs_rank": current_pure_rank,
             "pure_bs_rank_delta": pure_rank_delta,
-            "fresh_rotation_top10": fresh is not None,
+            "fresh_rotation_top10": fresh_top10,
             "fresh_rotation_rank": current_fresh_rank,
             "fresh_rotation_rank_delta": fresh_rank_delta,
+            "early_spot_expansion": early_spot_expansion,
+            "early_spot_expansion_state": early_spot_expansion_state,
+            "futures_data_state": fresh_payload.get("futures_data_state"),
+            "confirmation_path": fresh_payload.get("confirmation_path"),
             "rank_delta_semantics": "OLD_RANK_MINUS_NEW_RANK_POSITIVE_STRENGTHENED",
             "source_provenance": source_rows,
             "identity_event": identity_event,
@@ -568,7 +643,24 @@ def build_registry(
 
     counts = {
         "pure_bs_selected": len(pure_rows),
-        "fresh_rotation_top10": len(fresh_rows),
+        "fresh_rotation_top10": sum(
+            bool((row.get("payload") or {}).get("top10"))
+            for row in fresh_rows
+        ),
+        "early_spot_expansion": sum(
+            bool((row.get("payload") or {}).get("early_spot_expansion_candidate"))
+            for row in fresh_rows
+        ),
+        "early_hyper_watch": sum(
+            (row.get("payload") or {}).get("early_spot_expansion_state")
+            == "EARLY_HYPER_WATCH"
+            for row in fresh_rows
+        ),
+        "hyper_armed": sum(
+            (row.get("payload") or {}).get("early_spot_expansion_state")
+            == "HYPER_ARMED"
+            for row in fresh_rows
+        ),
         "union": len(opportunities),
         "both": sum(r["source_class"] == "BOTH" for r in opportunities),
         "pure_bs_only": sum(r["source_class"] == "PURE_BS_ONLY" for r in opportunities),

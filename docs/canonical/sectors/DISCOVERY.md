@@ -2,7 +2,7 @@
 
 OWNER: `V4 native discovery`
 
-VERSION: **1.3.0**
+VERSION: **1.4.0**
 
 INPUT: Binance Spot public market data + crypto-only universe eligibility.
 
@@ -225,3 +225,74 @@ WINDOW_ALIGNMENT:
 
 These tags are non-exclusive. They are research cohorts, not strategies,
 profiles, entry rules, or READY gates.
+
+
+## Early Spot Expansion V1
+
+Fresh Rotation owns an additional Spot-only discovery path:
+
+```text
+EARLY_SPOT_EXPANSION_CANDIDATE
+  -> EARLY_HYPER_WATCH
+  -> HYPER_ARMED
+```
+
+This path detects pre-expansion Spot behavior that can be hidden by the standard
+Fresh Rotation D1/7D/absolute-liquidity prefilters. It is a Discovery contract
+change only; it does not grant READY or execution authority.
+
+Initial causal requirements:
+
+```text
+24H return                     = -8% .. +10%
+15M EMA stack                  = EMA13 > EMA21 > EMA50
+base/compression               = >=12 closed 15M bars (~3h)
+base range                     <=6%
+closed 15M local breakout      = required
+breakout quote-volume          >=3.0x prior 20-bar 15M mean
+RS 1H vs BTC                   >=+1.5 percentage points
+room to nearest prior 4H high  >=4%, or no overhead 4H high
+```
+
+The early path uses a discovery-only absolute 24H quote-volume floor of
+`100,000 USDT`. This is a resource/noise bound, not execution-liquidity
+approval. Canonical liquidity/executability remains downstream-owned.
+
+Upgrade to `HYPER_ARMED` requires:
+
+```text
+2..4 closed 15M bars since breakout
+AND all closes retain breakout resistance
+AND post-breakout quote-volume average >=2.0x pre-breakout baseline
+AND no closed candle loses its contemporaneous EMA13
+AND (
+  BTC 1H return >= -1.5%
+  OR RS 1H vs BTC >= +3.0pp
+)
+```
+
+Futures data is explicitly optional:
+
+```text
+FUTURES_DATA = UNAVAILABLE
+-> DO NOT REJECT
+-> confirmation_path = SPOT_ONLY
+```
+
+No Futures endpoint is called by this detector. The path uses causal, closed
+Binance Spot 15M candles and fetches 4H supply context only after the 15M
+precursor qualifies.
+
+Output is persisted separately from standard Fresh Rotation Top-10:
+
+```text
+early_spot_expansion_candidates[]
+```
+
+Unified Opportunity consumes this array under the existing `FRESH_ROTATION`
+source identity. An early-only row may enter the opportunity union without being
+marked `fresh_rotation_top10=true`.
+
+The path may change Discovery admission. It may not change Lane, Strategy,
+Profile, Entry, Target/Exit, Canonical READY, PAPER execution, Telegram
+authority, BE, or live orders.
