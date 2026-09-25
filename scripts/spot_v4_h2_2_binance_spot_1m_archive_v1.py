@@ -439,9 +439,6 @@ def main() -> int:
             timeout=args.timeout,
             retries=args.retries,
         )
-        if args.max_files > 0:
-            plan = plan[: args.max_files]
-
         plan_payload = {
             "model": MODEL,
             "schema_version": SCHEMA_VERSION,
@@ -453,6 +450,7 @@ def main() -> int:
             "end": end.isoformat(),
             "symbol_count": len(symbols),
             "file_count": len(plan),
+            "batch_max_new_or_error_files": args.max_files if args.max_files > 0 else None,
             "timestamp_semantics": {
                 "through_2024_12_31": "MILLISECONDS",
                 "from_2025_01_01": "MICROSECONDS",
@@ -474,8 +472,13 @@ def main() -> int:
         counts = {"DOWNLOADED": 0, "SKIP_VALID": 0, "ERROR": 0}
         bytes_downloaded = 0
         errors: list[dict[str, Any]] = []
+        visited_files = 0
+        work_attempted_files = 0
         min_free_bytes = int(args.min_free_gib * (1024 ** 3))
         for item in plan:
+            if args.max_files > 0 and work_attempted_files >= args.max_files:
+                break
+            visited_files += 1
             try:
                 event = _download_one(
                     item,
@@ -487,6 +490,7 @@ def main() -> int:
                 counts[event["status"]] += 1
                 if event["status"] == "DOWNLOADED":
                     bytes_downloaded += int(event["bytes"])
+                    work_attempted_files += 1
             except Exception as exc:
                 event = {
                     "status": "ERROR",
@@ -499,6 +503,7 @@ def main() -> int:
                     "finished_at": _iso_now(),
                 }
                 counts["ERROR"] += 1
+                work_attempted_files += 1
                 errors.append(event)
             _append_jsonl(events_path, {"run_id": run_id, **event})
 
@@ -514,6 +519,9 @@ def main() -> int:
             "end": end.isoformat(),
             "symbol_count": len(symbols),
             "planned_files": len(plan),
+            "visited_files": visited_files,
+            "work_attempted_files": work_attempted_files,
+            "batch_max_new_or_error_files": args.max_files if args.max_files > 0 else None,
             "counts": counts,
             "bytes_downloaded": bytes_downloaded,
             "errors": errors[:100],
