@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analytical Research · Unified BS</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a12">
+</head>
+<body>
+<div class="shell research-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">UNIFIED BS · A1 / A2 / A3 · RESEARCH ONLY</div>
+      <h1>Analytical Research</h1>
+      <p id="researchStatus" class="muted" role="status">Memuat evidence A1/A2/A3…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn secondary" href="/observation">Observation</a>
+        <a class="btn secondary" href="/performance">Signal Performance</a>
+        <a class="btn primary" href="/research">Analytical Research</a>
+      </nav>
+      <button class="btn secondary" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <p class="performance-note research-warning">
+    Observability only. A1 adalah horizon contract, A2 adalah realized market path setelah decision,
+    dan A3/F2 adalah PRECALIBRATION expected-move research. Halaman ini tidak memberi BUY/SELL/READY,
+    tidak mengubah target canonical, dan tidak boleh memakai outcome same-signal sebagai input prediksi.
+  </p>
+
+  <section class="metrics research-metrics">
+    <article><span>Research Status</span><strong id="metricStatus">—</strong></article>
+    <article><span>A2 Outcome Rows</span><strong id="metricA2Rows">—</strong></article>
+    <article><span>A3 Predictions</span><strong id="metricPredictions">—</strong></article>
+    <article><span>A2 ↔ A3 Overlap</span><strong id="metricOverlap">—</strong></article>
+    <article><span>Mature Comparisons</span><strong id="metricMature">—</strong></article>
+    <article><span>A2 Age</span><strong id="metricAge">—</strong></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>A1 · Analytical Horizon</h2>
+        <p class="muted">Research objective band, bukan fixed TP dan bukan hard qualification gate.</p>
+      </div>
+      <span class="pill early">CONTRACT FROZEN</span>
+    </div>
+    <div id="a1Cards" class="research-lane-grid"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>A2 · Actual Market Path</h2>
+        <p class="muted">Raw Binance Spot closed 1m path; independent dari PAPER exit policy.</p>
+      </div>
+      <span id="a2RefreshBadge" class="pill low">—</span>
+    </div>
+    <div class="research-section-pad">
+      <div class="table-wrap research-table-wrap">
+        <table class="research-table">
+          <thead>
+            <tr><th>Horizon</th><th>Mature Complete</th><th>Partial</th><th>Incomplete</th><th>Median MFE</th><th>Median MAE</th></tr>
+          </thead>
+          <tbody id="a2HorizonRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="research-subsection">
+      <h3>Threshold path evidence</h3>
+      <div id="a2Thresholds" class="research-chip-row"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>A3 · Expected Move PRECALIBRATION</h2>
+        <p class="muted">Base / primary / stretch berasal dari frozen causal F1 evidence. Belum historically calibrated.</p>
+      </div>
+      <span class="pill discovery">PRECALIBRATION</span>
+    </div>
+    <div class="metrics research-inner-metrics">
+      <article><span>Median Base</span><strong id="medianBase">—</strong></article>
+      <article><span>Median Primary</span><strong id="medianPrimary">—</strong></article>
+      <article><span>Median Stretch</span><strong id="medianStretch">—</strong></article>
+      <article><span>Evidence Quality</span><strong id="evidenceQuality">—</strong></article>
+      <article><span>Calibration</span><strong id="calibrationStatus">—</strong></article>
+    </div>
+    <div class="research-subsection">
+      <h3>Continuation state</h3>
+      <div id="continuationStates" class="research-chip-row"></div>
+    </div>
+    <div class="research-subsection">
+      <h3>Magnitude candidates</h3>
+      <div id="magnitudeCandidates" class="research-chip-row"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head performance-table-head">
+      <div>
+        <h2>Predicted vs Actual</h2>
+        <p class="muted">Error dan case-hit hanya dihitung setelah lane endpoint MATURE_COMPLETE.</p>
+      </div>
+      <div class="research-filter-row">
+        <label>Lane
+          <select id="laneFilter">
+            <option value="all">Semua</option>
+            <option value="FAST">FAST</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="SWING">SWING</option>
+          </select>
+        </label>
+        <label>Maturity
+          <select id="maturityFilter">
+            <option value="all">Semua</option>
+            <option value="mature">Mature Complete</option>
+            <option value="partial">Partial / Pending</option>
+            <option value="no_overlap">No A2 Overlap</option>
+          </select>
+        </label>
+        <label>Rows
+          <select id="rowLimit">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="1000">Semua</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="research-comparison-summary" id="comparisonSummary"></div>
+
+    <div class="table-wrap">
+      <table class="performance-table research-comparison-table">
+        <thead>
+          <tr>
+            <th>Coin</th><th>Lane</th><th>Decision</th><th>Window</th>
+            <th>Base</th><th>Primary</th><th>Stretch</th><th>Evidence</th><th>Continuation</th>
+            <th>A2 Endpoint</th><th>Maturity</th><th>Actual MFE</th><th>Actual MAE</th>
+            <th>Primary Error</th><th>Cases Hit</th><th>Signal ID</th>
+          </tr>
+        </thead>
+        <tbody id="comparisonRows"><tr><td colspan="16" class="loading">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Provenance & Safety</h2>
+        <p class="muted">Shared analytical evidence boundary.</p>
+      </div>
+    </div>
+    <div class="research-provenance-grid">
+      <div><span>A2 Dataset</span><code id="a2Digest">—</code></div>
+      <div><span>A3 Dataset</span><code id="a3Digest">—</code></div>
+      <div><span>F1 Input</span><code id="f1Digest">—</code></div>
+      <div><span>Authority</span><strong id="authority">—</strong></div>
+      <div><span>Market Fetch by UI</span><strong id="marketFetch">—</strong></div>
+      <div><span>Legacy Fallback</span><strong id="legacyFallback">—</strong></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Presentation only · research evidence does not mutate BS/BE</span>
+    <span id="researchWatermark">—</span>
+  </footer>
+</div>
+<script src="/static/research.js?v=10a12"></script>
+</body>
+</html>
