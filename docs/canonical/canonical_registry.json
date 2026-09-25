@@ -360,6 +360,20 @@
       "acceptance_symbol": "DYMUSDT",
       "acceptance_status": "PASS",
       "acceptance_a3_signal_id": "BSP-4d0587b0dbf03c4a1087ee02"
+    },
+    "spot_v4_h2_2_binance_spot_1m_archive_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "RESEARCH_DATA_INGEST_PREDEPLOY",
+      "deployed": false,
+      "storage_active": false,
+      "source": "BINANCE_PUBLIC_DATA_ARCHIVE",
+      "symbol_discovery": "ARCHIVE_DRIVEN_USDT",
+      "start_date": "2024-01-01",
+      "interval": "1m",
+      "timestamp_normalization": "DEFERRED_TO_H2_3",
+      "decision_authority": "NONE",
+      "scheduler_active": false,
+      "doc": "docs/releases/SPOT_V4_H2_2_BINANCE_SPOT_1M_ARCHIVE_V1.md"
     }
   }
 }
