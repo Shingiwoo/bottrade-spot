@@ -225,3 +225,44 @@ EXECUTION_EFFECT           = NONE
 LIVE_ORDER_CHANGE          = NO
 DECISION_FEEDBACK_ALLOWED  = NO
 ```
+
+
+## S1 analytical adapter — 2026-09-25
+
+The canonical packet may now be additively enriched by
+`SOP_V2_ANALYTICAL_ADAPTER_V1`.
+
+Architecture:
+
+```text
+live/public SOP data requirements
+        +
+Unified BS supplemental context
+        ↓
+SOP_ANALYSIS_DATA_PACKET_V2
+        +
+frozen A3/F2 PRECALIBRATION research evidence
+        ↓
+five section-local analytical_research blocks
+        ↓
+assistant reasoning
+        ↓
+FORMAT ANALISIS STANDARD V2
+```
+
+Only these sections may receive S1 research evidence:
+
+```text
+candidate_stage_inputs
+magnitude_inputs
+target_inputs
+hyper_pump_inputs
+invalidation_inputs
+```
+
+The adapter does not alter existing section status/verdict/input values and
+does not read A2 outcomes. It cannot set final stage, canonical TP, final
+magnitude, hyper phase/status, or selected invalidation.
+
+See:
+`docs/releases/SPOT_V4_SOP_V2_ANALYTICAL_ADAPTER_S1.md`.
