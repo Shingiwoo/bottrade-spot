@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RUNTIME / LIVE PILOT PASS / STORAGE ACTIVATION PENDING ROOT**
+Status: **DEPLOYED_RUNTIME / STORAGE ACTIVE / PRODUCTION BATCH 1 PASS**
 
 ## Purpose
 
@@ -348,3 +348,104 @@ Deployment receipt:
 The production downloader is installed and ready, but the target historical
 storage remains intentionally inactive until the bounded root ACL initializer is
 run. No bulk historical transfer has started.
+
+
+## Production storage activation and batch 1 — 2026-09-25
+
+The root storage initializer was executed. Effective least-privilege access was
+verified at the actual H2.2 working subtree:
+
+```text
+/mnt/bottrade-data/market/binance/spot
+```
+
+SentinelX has traverse access through the project root and read/write ACL on the
+Spot subtree and descendants. It does not require broad write access to sibling
+historical trees.
+
+Storage verification:
+
+```text
+2024 directory = present / writable
+2025 directory = present / writable
+2026 directory = present / writable
+free disk before batch ~= 198.13 GiB
+120 GiB disk guard = PASS
+```
+
+### Production batch 1
+
+Bounded command semantics:
+
+```text
+symbol = BTCUSDT
+start = 2024-01-01
+max new/error files = 24
+scheduler = none
+```
+
+A transient tool-level duplicate-session response occurred while the original
+batch process was already running. The H2.2 flock correctly rejected the second
+attempt with `SKIP_LOCKED`; no duplicate downloader was created.
+
+The original production process completed:
+
+```text
+FINAL_STATUS = PASS_H2_2_PRODUCTION_BATCH1
+run_id = 20260925T101304Z-1128455
+
+planned archive files = 56
+visited files = 24
+work attempted = 24
+
+DOWNLOADED = 24
+SKIP_VALID = 0
+ERROR = 0
+
+bytes downloaded = 51,211,883
+ZIP files = 24
+CHECKSUM files = 24
+PART files remaining = 0
+
+coverage downloaded =
+BTCUSDT 2024-01 through 2025-12
+
+free disk after ~= 197.92 GiB
+```
+
+This batch intentionally stops after 24 files. BTCUSDT 2026 and the remaining
+historical USDT universe have not yet been collected.
+
+Production manifest:
+
+```text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/latest_summary.json
+```
+
+Batch receipt:
+
+```text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch1_btcusdt_2024_2025.receipt.txt
+```
+
+Summary SHA256:
+
+```text
+a42dd81c531a535acd23ce02c9061fd862e5dd9cfd9e9f1845e8a97574584adf
+```
+
+Trading-path safety remained unchanged:
+
+```text
+DECISION_AUTHORITY = NONE
+READY_MUTATION = NO
+PAPER_MUTATION = NO
+TELEGRAM_MUTATION = NO
+BE_MUTATION = NO
+LIVE_ORDER_CHANGE = NO
+SCHEDULER_ADDED = NO
+```
+
+The next H2.2 operation should be another bounded production batch. H2.3
+normalization must not begin until sufficient raw coverage and integrity
+evidence are available.

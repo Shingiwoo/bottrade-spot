@@ -365,7 +365,7 @@
       "version": "1.0.0",
       "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE",
       "deployed": true,
-      "storage_active": false,
+      "storage_active": true,
       "source": "BINANCE_PUBLIC_DATA_ARCHIVE",
       "symbol_discovery": "ARCHIVE_DRIVEN_USDT",
       "start_date": "2024-01-01",
@@ -378,9 +378,17 @@
       "runtime_parity": "PASS",
       "runtime_discovery_smoke": "PASS",
       "archive_usdt_symbol_count": 748,
-      "root_storage_initialization_required": true,
-      "bulk_download_started": false,
-      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_binance_spot_1m_archive_v1/deployment_receipt.txt"
+      "root_storage_initialization_required": false,
+      "bulk_download_started": true,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_binance_spot_1m_archive_v1/deployment_receipt.txt",
+      "production_batch_1_status": "PASS",
+      "production_batch_1_symbol": "BTCUSDT",
+      "production_batch_1_period": "2024-01..2025-12",
+      "production_batch_1_files": 24,
+      "production_batch_1_bytes": 51211883,
+      "production_batch_1_errors": 0,
+      "production_batch_1_summary_sha256": "a42dd81c531a535acd23ce02c9061fd862e5dd9cfd9e9f1845e8a97574584adf",
+      "production_batch_1_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch1_btcusdt_2024_2025.receipt.txt"
     }
   }
 }
