@@ -533,7 +533,7 @@
       "final_symbol_part_count": 0,
       "final_symbol_errors": 0,
       "final_collector_status": "COMPLETE",
-      "h2_3_status": "NOT_STARTED",
+      "h2_3_status": "BTCUSDT_PILOT_PASS",
       "scheduler_required_for_phase_a": false,
       "scheduler_retirement_recommended": true,
       "phase_b_40_status": "DEFER_UNTIL_PHASE_A_ANALYSIS",
@@ -542,6 +542,58 @@
       "timer_retirement_reason": "PHASE_A_COMPLETE_10_OF_10",
       "auto_collector_process_count_after_retirement": 0,
       "downloader_process_count_after_retirement": 0
+    },
+    "spot_v4_h2_3_normalize_derive_v1": {
+      "version": "1.0.0",
+      "status": "BTCUSDT_PILOT_PASS",
+      "implementation_git_sha": "9803ad1c9023a572976586c3a2760ac49c6775bd",
+      "phase_a_target_count": 10,
+      "processed_count": 1,
+      "processed_symbols": [
+        "BTCUSDT"
+      ],
+      "remaining_symbols": [
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "BNBUSDT",
+        "DOGEUSDT",
+        "PEPEUSDT",
+        "ADAUSDT",
+        "TRXUSDT",
+        "AVAXUSDT"
+      ],
+      "canonical_timestamp_unit": "MILLISECONDS_UTC",
+      "source_timestamp_boundary": "2024_MS_2025_PLUS_US",
+      "derived_intervals": [
+        "5m",
+        "15m",
+        "1h",
+        "4h",
+        "1d",
+        "W1"
+      ],
+      "weekly_anchor": "MONDAY_00_00_UTC",
+      "partial_bucket_policy": "DROP_AND_COUNT",
+      "parquet_engine": {
+        "numpy": "2.5.3",
+        "pyarrow": "25.0.1",
+        "isolated_env": "/home/coin_screener_v4_0_0_rc1_1/research/h2_3_pyarrow_env_v1"
+      },
+      "btc_pilot": {
+        "normalized_rows": 1437120,
+        "missing_1m_bars": 0,
+        "5m": 287424,
+        "15m": 95808,
+        "1h": 23952,
+        "4h": 5988,
+        "1d": 998,
+        "W1": 142,
+        "W1_incomplete_skipped": 1
+      },
+      "decision_authority": "NONE",
+      "h3_status": "NOT_STARTED",
+      "doc": "docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md"
     }
   }
 }
