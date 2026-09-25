@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / BTCUSDT PILOT PASS / 9 COINS PENDING**
+Status: **DEPLOYED RUNTIME / BTCUSDT PILOT PASS / 9 COINS PENDING**
 
 ## Purpose
 
@@ -270,3 +270,46 @@ H3 = NOT STARTED
 
 The next H2.3 session should process a small additional batch only after this
 pilot is merged/deployed and runtime parity is verified.
+
+
+## Exact-SHA runtime deployment closeout — 2026-09-25
+
+Merged/deployed SHA:
+
+~~~text
+635958a4983d375c2ed25e5b0b49881e962fc0cb
+~~~
+
+Runtime hash parity passed for the H2.3 normalizer, isolated environment installer, shared market-data contract, and shared storage bootstrap.
+
+Runtime data environment:
+
+~~~text
+NumPy = 2.5.3
+PyArrow = 25.0.1
+~~~
+
+Runtime dry-run PASS selected ETHUSDT as the next candidate but did not process it. Observed guard state:
+
+~~~text
+Spot dataset bytes = 721,059,178
+filesystem free bytes = 207,229,497,344
+load1 = 0.6187
+MemAvailable = 10,610,597,888
+guard reasons = []
+critical services active = []
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/h2_3_normalize_derive_v1/deployment_receipt.txt
+~~~
+
+Final checkpoint for this session:
+
+~~~text
+H2.3 processed = BTCUSDT only
+H2.3 remaining Phase-A coins = 9
+H3 = NOT STARTED
+~~~
