@@ -1129,3 +1129,64 @@ READY/PAPER/Telegram/BE/live mutation -> forbidden
 ```
 
 The refresher is not a source of decision evidence for the same trade. A2 remains evaluation evidence only.
+
+
+## F4 Analytical Research presentation contract — 2026-09-25
+
+Model:
+
+```text
+SPOT_V4_ANALYTICAL_RESEARCH_PRESENTATION_V1
+```
+
+Routes:
+
+```text
+/research
+/api/research/latest
+```
+
+The API is presentation-only and may read:
+
+```text
+A1 frozen horizon semantics
+A2 persisted raw market-path outcomes
+A3/F2 frozen PRECALIBRATION predictions
+```
+
+Hard boundary:
+
+```text
+A3 prediction evidence
+        ↓ exact signal_id join
+A2 outcome evidence
+        ↓
+presentation / observability only
+```
+
+For predicted-vs-actual:
+
+```text
+FAST   endpoint = 6h
+MEDIUM endpoint = 48h
+SWING  endpoint = 7d
+```
+
+Prediction error and case-hit fields are valid only when the lane endpoint is
+`MATURE_COMPLETE`. Partial endpoints must expose those fields as null.
+
+The presentation adapter must verify persisted source digests and trading
+authority flags before displaying data. A failed A2 refresh may produce
+`ui.status=STALE` while preserving the last valid A2 dataset; it must not
+fabricate data or use legacy fallback.
+
+Authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+market_fetch = false
+presentation_only = true
+legacy_fallback = false
+READY/PAPER/Telegram/BE/live mutation = false
+```
