@@ -363,8 +363,8 @@
     },
     "spot_v4_h2_2_binance_spot_1m_archive_v1": {
       "version": "1.0.0",
-      "runtime_authority": "RESEARCH_DATA_INGEST_PREDEPLOY",
-      "deployed": false,
+      "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE",
+      "deployed": true,
       "storage_active": false,
       "source": "BINANCE_PUBLIC_DATA_ARCHIVE",
       "symbol_discovery": "ARCHIVE_DRIVEN_USDT",
@@ -373,7 +373,14 @@
       "timestamp_normalization": "DEFERRED_TO_H2_3",
       "decision_authority": "NONE",
       "scheduler_active": false,
-      "doc": "docs/releases/SPOT_V4_H2_2_BINANCE_SPOT_1M_ARCHIVE_V1.md"
+      "doc": "docs/releases/SPOT_V4_H2_2_BINANCE_SPOT_1M_ARCHIVE_V1.md",
+      "deployed_git_sha": "23b4ced2e5ed772c402f1050f6aa42dc4bb62ee2",
+      "runtime_parity": "PASS",
+      "runtime_discovery_smoke": "PASS",
+      "archive_usdt_symbol_count": 748,
+      "root_storage_initialization_required": true,
+      "bulk_download_started": false,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_binance_spot_1m_archive_v1/deployment_receipt.txt"
     }
   }
 }
