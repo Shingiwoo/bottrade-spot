@@ -1,3 +1,12 @@
+## 2026-09-25 — F3 Exact-SHA Deployment Closeout
+
+- Deployed merged SHA `a1b0df42418828d63efec6eb540b0c2190f66b38` research-only.
+- Runtime source/unit/installer hash parity PASS.
+- First production incremental refresh PASS: A2 136 -> 161 rows; 25 new anchors; 0 fetch errors; 41 sec.
+- Pre-deploy A2 dataset/summary/manifest backed up.
+- Scheduler files staged but timer activation remains pending root operator command.
+- No READY/PAPER/Telegram/BE/live mutation or service restart.
+
 ## 2026-09-25 — F3 A2.1 Incremental Refresh V1
 
 - Added tail-incremental Binance Spot 1m cache behavior for A2.

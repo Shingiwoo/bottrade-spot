@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / REAL_BINANCE_SMOKE_PASS / SCHEDULER_PREPARED**
+Status: **DEPLOYED_RESEARCH_ONLY / FIRST_REFRESH_PASS / SCHEDULER_STAGED_PENDING_ROOT**
 
 Parent: A1 Analytical Horizon Contract + A2 Multi-Horizon Outcome Dataset V1.
 
@@ -118,3 +118,57 @@ A2_IN_CRITICAL_PATH = NO
 ## Deployment boundary
 
 The Python runtime can be exact-SHA deployed without root. Installing/enabling the systemd service/timer requires root because units live under /etc/systemd/system. Until that operator step is completed, F3 is scheduler-prepared, not scheduler-active.
+
+## Exact-SHA deployment closeout — 2026-09-25
+
+Deployed Git SHA:
+
+```text
+a1b0df42418828d63efec6eb540b0c2190f66b38
+```
+
+Runtime hash parity: PASS for base A2 builder, incremental refresher, service unit, timer unit, and installer.
+
+First production incremental refresh:
+
+```text
+source READY rows = 315
+eligible anchors = 161
+previous A2 rows = 136
+new anchors = 25
+refreshed existing = 136
+output rows = 161
+fetch errors = 0
+FAST = 146
+MEDIUM = 11
+SWING = 4
+duration = 41 sec
+```
+
+Dataset canonical digest:
+
+```text
+95da5f9f9f3065bd364f34f8fa0f4109518523f2e3867404b3fdd0004c753360
+```
+
+Pre-deploy A2 backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/backups/f3_predeploy_a1b0df424188
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/f3_incremental_refresh.deploy.receipt.txt
+```
+
+The scheduler files are staged under the runtime app tree, but the timer is not yet installed into /etc/systemd/system because that step requires root operator approval.
+
+Operator activation command:
+
+```text
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install/spot-v4-a2-incremental-refresh-v1-install.sh
+```
+
+Until that command succeeds, F3 must be treated as manual-refresh-capable but not hourly-scheduled.

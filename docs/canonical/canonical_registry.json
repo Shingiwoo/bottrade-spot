@@ -296,13 +296,20 @@
     },
     "spot_v4_multi_horizon_outcome_incremental_refresh_v1": {
       "version": "1.0.0",
-      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
-      "deployed": false,
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
       "scheduler_active": false,
       "schedule": "~60m",
       "parent_contract": "SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1",
       "decision_authority": "NONE",
-      "doc": "docs/releases/SPOT_V4_A2_INCREMENTAL_REFRESH_F3.md"
+      "doc": "docs/releases/SPOT_V4_A2_INCREMENTAL_REFRESH_F3.md",
+      "scheduler_staged": true,
+      "deployed_git_sha": "a1b0df42418828d63efec6eb540b0c2190f66b38",
+      "first_refresh_status": "PASS",
+      "first_refresh_dataset_rows": 161,
+      "first_refresh_dataset_sha256": "95da5f9f9f3065bd364f34f8fa0f4109518523f2e3867404b3fdd0004c753360",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/f3_incremental_refresh.deploy.receipt.txt",
+      "root_activation_required": true
     }
   }
 }
