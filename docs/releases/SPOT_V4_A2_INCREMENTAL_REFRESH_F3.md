@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RESEARCH_ONLY / FIRST_REFRESH_PASS / SCHEDULER_STAGED_PENDING_ROOT**
+Status: **DEPLOYED_RESEARCH_ONLY / SCHEDULER_ACTIVE / NATURAL_REFRESH_PASS**
 
 Parent: A1 Analytical Horizon Contract + A2 Multi-Horizon Outcome Dataset V1.
 
@@ -172,3 +172,57 @@ sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install/spot-v4-a2-incremental-ref
 ```
 
 Until that command succeeds, F3 must be treated as manual-refresh-capable but not hourly-scheduled.
+
+## Scheduler activation closeout — 2026-09-25
+
+The root installer was executed successfully. The staged systemd units are now installed under `/etc/systemd/system` and match the staged Git/runtime hashes.
+
+Activation state:
+
+```text
+timer enabled = enabled
+timer active = active
+natural trigger = PASS
+service result = success
+service exec status = 0
+```
+
+First natural scheduler-triggered refresh:
+
+```text
+triggered at = 2026-09-25T09:17:27Z
+finished at = 2026-09-25T09:19:13.378327Z
+previous dataset rows = 161
+current feed eligible rows = 161
+new anchors = 0
+refreshed existing = 161
+output rows = 161
+fetch errors = 0
+```
+
+Maturity advanced naturally:
+
+```text
+1h mature-complete = 153
+3h mature-complete = 137
+6h mature-complete = 117
+12h mature-complete = 96
+24h mature-complete = 42
++4% hits = 75
+```
+
+Next trigger was scheduled approximately one hour later.
+
+Post-natural-refresh canonical dataset digest:
+
+```text
+7d0cf6fbba0a27e0a0362ffac0ddf04227330cf1fda75a8081af8595e5ed97fe
+```
+
+Activation receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_multi_horizon_outcome_dataset_v1/f3_incremental_refresh.activation.receipt.txt
+```
+
+F3 is now scheduler-active and closed. The next planned phase is F4 — Analytical Research Web UI.
