@@ -1,0 +1,213 @@
+# H2.2 Archive Auto-Collector V1 — Top-10 Anchor Phase
+
+Date: 2026-09-25
+
+Status: **IMPLEMENTED / PRODUCTION DRY-RUN PASS / SCHEDULER PREPARED**
+
+## Scope decision
+
+H2.2 no longer attempts to collect all 748 all-time USDT archive symbols before
+analysis.
+
+Research rollout is now:
+
+```text
+Phase A = 10 anchor coins
+Phase B = expand to 40 coins only after Phase A analysis
+All-time archive discovery = reference only
+```
+
+This reduces elapsed time, network traffic, disk consumption, and operational
+risk while preserving a high-liquidity market baseline for H2.3/H3/H4.
+
+The 748 value is **not** interpreted as "748 coins with continuous data from
+2024". It is the all-time archive discovery count observed from Binance public
+archive prefixes. Historical availability/reconstruction remains a separate
+H3 concern.
+
+## Phase A selection
+
+20 major USDT Spot candidates were audited over:
+
+```text
+2024-01-01 -> 2026-09-24
+998 daily observations
+```
+
+Eligibility:
+
+- Binance Spot USDT;
+- daily history beginning 2024-01-01;
+- data present through 2026-09-24;
+- major liquid crypto asset;
+- no stablecoin/fiat pair;
+- no leveraged token.
+
+All 20 audited candidates met continuity. Ranking uses **median daily quote
+volume across the complete audit window**, not a single current-day snapshot.
+
+Frozen top 10:
+
+| Rank | Symbol | Median daily quote volume (USDT) |
+|---:|---|---:|
+| 1 | BTCUSDT | 1,641,855,015.77 |
+| 2 | ETHUSDT | 1,031,727,490.72 |
+| 3 | SOLUSDT | 470,227,396.03 |
+| 4 | XRPUSDT | 223,606,400.24 |
+| 5 | BNBUSDT | 142,895,805.08 |
+| 6 | DOGEUSDT | 135,163,473.39 |
+| 7 | PEPEUSDT | 120,451,572.61 |
+| 8 | ADAUSDT | 52,674,995.29 |
+| 9 | TRXUSDT | 50,110,217.33 |
+| 10 | AVAXUSDT | 48,086,077.73 |
+
+Frozen cohort file:
+
+```text
+config/spot_v4_h2_2_anchor_cohort_v1.json
+```
+
+Cohort symbol digest:
+
+```text
+03a1a5ef42b16830e01f4fbd85ca5ad8f03c57edb52b6f52e87f2174e4956b64
+```
+
+At auto-collector implementation time:
+
+```text
+COMPLETE = BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT
+REMAINING = XRPUSDT, DOGEUSDT, PEPEUSDT, ADAUSDT, TRXUSDT, AVAXUSDT
+```
+
+Phase B target count is 40, but the additional 30 symbols are deliberately not
+selected until the Phase A normalized/replay analysis is reviewed.
+
+## Auto-collector model
+
+```text
+SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1
+schema_version = 1.0.0
+```
+
+The collector orchestrates the already-deployed checksum-validating downloader:
+
+```text
+SPOT_V4_H2_2_BINANCE_SPOT_1M_ARCHIVE_DOWNLOADER_V1
+```
+
+It does not implement another downloader and does not bypass existing integrity
+guards.
+
+### Per-cycle workload
+
+```text
+max symbols per cycle = 2
+parallel symbols = 0
+execution = sequential
+max archive files per symbol = 64
+sleep between symbols = 30 sec
+runtime ceiling = 1500 sec
+```
+
+With six remaining Phase-A symbols, the normal path is approximately three
+cycles.
+
+## System protection
+
+Application guards:
+
+```text
+minimum free disk = 120 GiB
+max load1 = 1.5
+minimum MemAvailable = 3 GiB
+global auto-collector flock = yes
+downloader flock = yes
+```
+
+The collector also skips the entire cycle if any critical workload is active:
+
+```text
+spot-v4-a2-incremental-refresh-v1.service
+spot-v4-unified-bs-v1.service
+spot-v4-canonical-signal-dev-paper-v1.service
+```
+
+Systemd resource controls:
+
+```text
+Nice = 15
+IOSchedulingClass = idle
+CPUQuota = 15%
+CPUWeight = 10
+IOWeight = 10
+MemoryMax = 384M
+TasksMax = 64
+TimeoutStartSec = 1800
+```
+
+Timer policy:
+
+```text
+initial trigger = 15 min after timer activation
+next cycle = 2h after previous service becomes inactive
+random delay = up to 10 min
+Persistent = false
+```
+
+Therefore missed cycles do not create a catch-up storm after reboot.
+
+## Completion state
+
+State is stored under:
+
+```text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_2_autocollector_v1/
+```
+
+Existing H2.2 receipts seed already-complete anchor symbols, so BTC/ETH/SOL/BNB
+are not re-downloaded.
+
+A successful symbol is persisted in `state.json`. Subsequent cycles select only
+remaining cohort members.
+
+## Verification
+
+Static/runtime-predeploy verification:
+
+```text
+Python compile = PASS
+installer bash syntax = PASS
+systemd-analyze verify = PASS
+dependency-free auto-collector tests = 5/5 PASS
+production dry-run = PASS
+```
+
+Production dry-run observed:
+
+```text
+target_total_now = 10
+target_total_later = 40
+completed_count = 4
+remaining_count = 6
+next selected = XRPUSDT, DOGEUSDT
+resource_guard_pass = true
+active_critical_services = []
+```
+
+No market archive transfer is performed by dry-run.
+
+## Safety
+
+```text
+DECISION_AUTHORITY = NONE
+READY_MUTATION = NO
+PAPER_MUTATION = NO
+TELEGRAM_MUTATION = NO
+BE_MUTATION = NO
+LIVE_ORDER_CHANGE = NO
+STRATEGY_MUTATION = NO
+H2.3_NORMALIZATION = NOT STARTED
+```
+
+The collector is historical research infrastructure only.
