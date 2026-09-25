@@ -1,3 +1,13 @@
+## 2026-09-25 — H2.2 Auto-Collector Timer Activated
+
+- Root installer completed successfully; service/timer units are loaded and timer is enabled+active.
+- The oneshot service correctly remains inactive before the first natural trigger.
+- Effective first trigger verified at 2026-09-25 20:15:37 WIB.
+- Empty installer `NEXT=` was only a property-selection issue: monotonic timer scheduling uses `NextElapseUSecMonotonic`, while `NextElapseUSecRealtime` remains empty.
+- Production resource controls verified: Nice=15, I/O idle, CPUQuota=15%, MemoryMax=384 MiB, CPU/IO weight=10, TasksMax=64.
+- A2, Unified BS, Signal Dev timers and F4 Web remained active.
+- No manual first cycle was forced; timer now owns scheduling.
+
 ## 2026-09-25 — H2.2 Auto-Collector Exact-SHA Deployment
 
 - Deployed merged SHA `55af36abdb618120fd12405a0ad210ce68f18118`.

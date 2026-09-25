@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RUNTIME / PRODUCTION DRY-RUN PASS / ROOT TIMER ACTIVATION PENDING**
+Status: **DEPLOYED_RUNTIME / TIMER ACTIVE / FIRST NATURAL CYCLE PENDING**
 
 ## Scope decision
 
@@ -272,3 +272,75 @@ sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install/spot-v4-h2-2-archive-autoc
 
 Once activated, the timer owns scheduling. Manual per-symbol download sessions
 are no longer required for the Phase-A cohort.
+
+
+## Root timer activation closeout — 2026-09-25
+
+Operator activation result:
+
+```text
+SERVICE_LOAD=loaded
+TIMER_LOAD=loaded
+TIMER_ACTIVE=active
+TIMER_ENABLED=enabled
+SERVICE_ACTIVE=inactive
+FINAL_STATUS=PASS_H2_2_AUTOCOLLECTOR_TIMER_ARMED
+```
+
+Post-activation SentinelX verification:
+
+```text
+timer state = active (waiting)
+timer enabled = yes
+service type = oneshot
+service state before first trigger = inactive/dead
+service result = success
+```
+
+The inactive service state is expected before the first timer trigger.
+
+The installer originally printed an empty `NEXT=` because it queried
+`NextElapseUSecRealtime`. This timer uses monotonic scheduling
+(`OnActiveSec` / `OnUnitInactiveSec`), so the realtime field is empty.
+
+The effective next trigger was verified through systemd:
+
+```text
+next trigger = 2026-09-25 15:15:37 CEST
+             = 2026-09-25 20:15:37 WIB
+```
+
+Resource controls loaded from the production service:
+
+```text
+Nice = 15
+IOSchedulingClass = idle
+CPUQuota = 15%
+CPUWeight = 10
+IOWeight = 10
+MemoryMax = 384 MiB
+TasksMax = 64
+```
+
+No H2.2 process was running at verification time.
+
+Critical services remained healthy:
+
+```text
+A2 timer = active
+Unified BS timer = active
+Signal Dev timer = active
+F4 Web = active
+```
+
+The state file still reflects the pre-activation dry-run:
+
+```text
+completed = 4 / 10
+remaining = 6
+next = XRPUSDT, DOGEUSDT
+resource guard = PASS
+```
+
+The first natural cycle was intentionally **not** triggered manually. The timer
+will own scheduling from this point onward.
