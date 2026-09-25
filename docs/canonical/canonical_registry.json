@@ -545,18 +545,18 @@
     },
     "spot_v4_h2_3_normalize_derive_v1": {
       "version": "1.0.0",
-      "status": "DEPLOYED_PHASE_A_3_OF_10_PASS",
+      "status": "DEPLOYED_PHASE_A_5_OF_10_PASS",
       "implementation_git_sha": "9803ad1c9023a572976586c3a2760ac49c6775bd",
       "phase_a_target_count": 10,
-      "processed_count": 3,
+      "processed_count": 5,
       "processed_symbols": [
         "BTCUSDT",
         "ETHUSDT",
-        "SOLUSDT"
+        "SOLUSDT",
+        "XRPUSDT",
+        "BNBUSDT"
       ],
       "remaining_symbols": [
-        "XRPUSDT",
-        "BNBUSDT",
         "DOGEUSDT",
         "PEPEUSDT",
         "ADAUSDT",
@@ -602,13 +602,15 @@
       "next_candidate": "ETHUSDT",
       "next_candidate_processed": false,
       "next_candidates": [
-        "XRPUSDT",
-        "BNBUSDT"
+        "DOGEUSDT",
+        "PEPEUSDT"
       ],
       "eth_status": "PASS",
       "sol_status": "PASS",
       "reuse_provenance_fix_status": "PASS",
-      "sol_reused_normalized_partitions": 33
+      "sol_reused_normalized_partitions": 33,
+      "xrp_status": "PASS",
+      "bnb_status": "PASS"
     }
   }
 }
