@@ -494,3 +494,33 @@ required timestamp boundary =
   <= 2024-12-31: milliseconds
   >= 2025-01-01: microseconds
 ```
+
+
+## Phase A timer retirement — 2026-09-25
+
+After Phase-A completion reached 10/10, the H2.2 auto-collector timer was
+retired to prevent periodic no-op collection cycles.
+
+Verified production state:
+
+```text
+TIMER_ACTIVE=inactive
+TIMER_ENABLED=disabled
+SERVICE_ACTIVE=inactive
+AUTO_PROCESS_COUNT=0
+DOWNLOADER_PROCESS_COUNT=0
+```
+
+Critical production workloads remained healthy:
+
+```text
+A2 timer = active
+Unified BS timer = active
+Signal Dev timer = active
+F4 Web = active
+```
+
+H2.2 Phase A is fully closed. No historical archive collector is scheduled.
+
+Next research stage remains H2.3 historical normalization for the frozen 10-coin
+Phase-A cohort.
