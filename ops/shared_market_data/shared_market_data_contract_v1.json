@@ -1,0 +1,96 @@
+{
+  "contract_id": "SHARED_MARKET_DATA_CONTRACT_V1",
+  "schema_version": "1.0.0",
+  "shared_root": "/mnt/bottrade-data",
+  "owner_user": "root",
+  "reader_group": "bottrade-data",
+  "reader_accounts": [
+    "bottrade-dev",
+    "bottrade-execute",
+    "alpha-coin",
+    "sentinelx"
+  ],
+  "access_policy": {
+    "producer_write_only": true,
+    "consumers_read_only": true,
+    "root_directory_mode": "2750",
+    "directory_mode": "2750",
+    "file_mode": "0640",
+    "umask": "0027",
+    "forced_service_restart": false
+  },
+  "storage_guard": {
+    "shared_dataset_budget_gib": 60,
+    "shared_dataset_budget_bytes": 64424509440,
+    "minimum_filesystem_free_gib": 120,
+    "minimum_filesystem_free_bytes": 128849018880,
+    "fail_closed": true
+  },
+  "market_source": {
+    "provider": "BINANCE",
+    "product": "SPOT",
+    "quote_asset_primary": "USDT",
+    "raw_interval": "1m",
+    "official_bulk_base": "https://data.binance.vision",
+    "rest_api_base": "https://api.binance.com",
+    "historical_start": "2024-01-01T00:00:00Z",
+    "usdt_d_required": false
+  },
+  "required_directories": [
+    "market/binance/spot/raw/klines/1m/2024",
+    "market/binance/spot/raw/klines/1m/2025",
+    "market/binance/spot/raw/klines/1m/2026",
+    "market/binance/spot/normalized/parquet",
+    "market/binance/spot/derived/5m",
+    "market/binance/spot/derived/15m",
+    "market/binance/spot/derived/1h",
+    "market/binance/spot/derived/4h",
+    "market/binance/spot/derived/1d",
+    "universe/spot-usdt",
+    "replay/anchors",
+    "replay/features",
+    "replay/outcomes",
+    "metadata/checksums",
+    "metadata/manifests",
+    "metadata/provenance",
+    "tmp"
+  ],
+  "manifest_contract": {
+    "format": "JSON",
+    "schema_id": "SHARED_MARKET_DATA_MANIFEST_V1",
+    "required_fields": [
+      "manifest_id",
+      "schema_version",
+      "provider",
+      "product",
+      "symbol",
+      "interval",
+      "period_start",
+      "period_end",
+      "source_url",
+      "source_file",
+      "source_sha256",
+      "source_checksum_verified",
+      "downloaded_at",
+      "byte_size",
+      "row_count",
+      "first_open_time",
+      "last_open_time",
+      "causal_usage",
+      "provenance"
+    ],
+    "causal_usage_values": [
+      "MARKET_DATA_ONLY",
+      "REPLAY_FEATURE_SOURCE",
+      "OUTCOME_LABEL_SOURCE"
+    ]
+  },
+  "safety": {
+    "canonical_ready_mutation": false,
+    "paper_mutation": false,
+    "telegram_mutation": false,
+    "be_mutation": false,
+    "live_order_change": false,
+    "automatic_promotion": false
+  }
+}
