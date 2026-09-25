@@ -279,16 +279,20 @@
     "spot_v4_expected_move_research_v1": {
       "version": "1.0.0",
       "mode": "PRECALIBRATION",
-      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
-      "deployed": false,
-      "forward_verified": false,
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
+      "forward_verified": true,
       "parent_contracts": [
         "SPOT_V4_ANALYTICAL_HORIZON_CONTRACT",
         "SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1"
       ],
       "a2_role": "POST_FREEZE_EVALUATION_ONLY",
       "h7_required_for_calibration": true,
-      "doc": "docs/releases/SPOT_V4_EXPECTED_MOVE_PRECALIBRATION_F2.md"
+      "doc": "docs/releases/SPOT_V4_EXPECTED_MOVE_PRECALIBRATION_F2.md",
+      "deployed_git_sha": "d22c92b1265c0e02a7e14a1a697054e8f69d2341",
+      "frozen_f1_input_sha256": "cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44",
+      "frozen_prediction_dataset_sha256": "d12c88f5136b0c6acf006be66a18213c3d81f26615f65353da157cb02d08970d",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/receipt.txt"
     }
   }
 }
