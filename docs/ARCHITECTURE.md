@@ -89,6 +89,30 @@ No research component may write canonical READY unless promoted under [CHANGE_CO
 
 BS ends at the immutable plan. BE owns exchange mechanics only. See [docs/canonical/sectors/BE_HANDOFF.md](canonical/sectors/BE_HANDOFF.md).
 
+
+
+## Shared historical market-data plane — H1
+
+Historical/replay market data is not owned by Spot, Futures, Alpha-Coin, or BE.
+
+```text
+BINANCE PUBLIC MARKET DATA
+          ↓
+/mnt/bottrade-data
+          ↓
+read-only consumers
+├─ Spot BS research/replay
+├─ Futures/BF research
+├─ Bottrade Execute/BE research
+└─ Alpha-Coin research
+```
+
+The producer is write-controlled; consumers are read-only. Raw Spot 1m is the
+historical source layer and higher timeframes are derived deterministically.
+The shared layer has no trading authority. See
+`docs/SHARED_MARKET_DATA_CONTRACT_V1.md`.
+
+
 ## Historical architecture detail
 
 Pre-G0 architecture text is preserved at the exact pre-G0 commit referenced in [archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md](archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md). Feature-specific historical/research documents remain under `docs/`.
