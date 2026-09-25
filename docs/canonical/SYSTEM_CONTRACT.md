@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.4**
+Version: **2.5.5**
 
 ## Boundary
 
@@ -260,6 +260,63 @@ TPn = max(previous * 1.04, entry + (n+1)R)
 Strategy/Profile null values do not block this default ladder. Exit allocation
 remains 100% TP1, with runner/trailing disabled. Existing Canonical READY plans
 remain immutable and are never rewritten by a later target-policy release.
+
+
+
+### A1 analytical-horizon contract — semantic freeze
+
+A1 establishes the semantic boundary required for the next analytical research
+without changing current trading authority.
+
+```text
+LANE
+= capture horizon / expected price-path tempo
+
+EXPECTED MOVE
+= causal estimate of move capacity inside that horizon
+
+TARGET
+= structural milestones along the possible move
+
+EXIT
+= thesis/capture completion policy
+```
+
+Research calibration objectives are:
+
+```text
+FAST   : 0–6h, approximately +20% to +50%
+MEDIUM : ~1–2d, approximately +80% to +150%
+SWING  : <=7d, approximately +300% to +500%
+```
+
+The percentage bands are research objectives only: no guarantee, no fixed TP,
+no hard acceptance gate, and no retroactive lane label from realized future
+returns.
+
+The canonical +4%/2R TP1 rule remains a minimum first edge, not the complete
+trade objective.
+
+Existing milestone capacity (FAST TP3 / MEDIUM TP5 / SWING TP10) and
+`FULL_TP1_V1` remain current runtime behavior until a separately validated and
+explicitly promoted Target/Exit contract supersedes them.
+
+A1 changes documentation semantics only:
+
+```text
+runtime source mutation = false
+scheduler change        = false
+service restart         = false
+READY mutation          = false
+PAPER mutation          = false
+BE mutation             = false
+live-order change       = false
+```
+
+A2 may now build causal multi-horizon outcomes against this frozen meaning; A3
+may build Expected Move research; A4 may integrate Strategy/Profile only as
+research until their own promotion gates pass.
+
 
 ### Signal Dev paper consumer
 
