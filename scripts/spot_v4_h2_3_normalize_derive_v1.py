@@ -266,6 +266,13 @@ def iter_archive_rows(path: Path) -> Iterator[tuple[Candle, str]]:
                     yield parse_raw_row(fields)
 
 
+
+
+def expected_source_timestamp_unit(month: str) -> str:
+    if not re.fullmatch(r"\d{4}-\d{2}", month):
+        raise ValueError(f"MONTH_KEY_INVALID:{month}")
+    return "MILLISECONDS" if month < "2025-01" else "MICROSECONDS"
+
 def month_key(open_time_ms: int) -> str:
     return datetime.fromtimestamp(open_time_ms / 1000, tz=UTC).strftime("%Y-%m")
 
@@ -539,35 +546,38 @@ def process_symbol(
 
     for month in sorted(grouped):
         out = root / "market/binance/spot/normalized/parquet" / symbol / f"{symbol}-1m-{month}.parquet"
+        expected_unit = expected_source_timestamp_unit(month)
         if out.exists() and not overwrite:
             normalized_files.append(out)
             pf = pq.ParquetFile(out)
-            total_rows += pf.metadata.num_rows
-            normalized_meta.append({"path": str(out), "sha256": sha256_file(out), "byte_size": out.stat().st_size, "row_count": pf.metadata.num_rows, "reused": True})
+            partition_rows = pf.metadata.num_rows
+            total_rows += partition_rows
+            units[expected_unit] += partition_rows
+            normalized_meta.append({"path": str(out), "sha256": sha256_file(out), "byte_size": out.stat().st_size, "row_count": partition_rows, "reused": True})
             continue
         rows, month_units = normalized_rows_from_month(grouped[month], start_ms=start_ms, end_ms=end_ms)
         if not rows:
             continue
-        for k, v in month_units.items():
-            units[k] += v
-        if first_open is None:
-            first_open = rows[0]["open_time_ms"]
-        last_open = rows[-1]["open_time_ms"]
+        unexpected = sum(v for k, v in month_units.items() if k != expected_unit)
+        if unexpected:
+            raise RuntimeError(f"SOURCE_TIMESTAMP_UNIT_UNEXPECTED:{symbol}:{month}:{month_units}")
+        partition_rows = len(rows)
+        units[expected_unit] += partition_rows
         meta = write_rows(out, symbol, rows, derived=False)
         normalized_meta.append(meta)
         normalized_files.append(out)
-        total_rows += len(rows)
+        total_rows += partition_rows
 
     normalized_files = sorted(normalized_files)
     if not normalized_files:
         raise RuntimeError(f"NORMALIZED_EMPTY:{symbol}")
 
-    # Re-read first/last from parquet if outputs were reused.
-    if first_open is None:
-        first_table = pq.read_table(normalized_files[0], columns=["open_time_ms"])
-        last_table = pq.read_table(normalized_files[-1], columns=["open_time_ms"])
-        first_open = int(first_table.column(0)[0].as_py())
-        last_open = int(last_table.column(0)[-1].as_py())
+    # Canonical first/last are always re-read from persisted normalized output
+    # so fresh/reused/mixed partition paths have identical provenance.
+    first_table = pq.read_table(normalized_files[0], columns=["open_time_ms"])
+    last_table = pq.read_table(normalized_files[-1], columns=["open_time_ms"])
+    first_open = int(first_table.column(0)[0].as_py())
+    last_open = int(last_table.column(0)[-1].as_py())
 
     derived_stats, derived_files = derive_symbol(root, symbol, normalized_files)
 

@@ -70,3 +70,8 @@ def test_critical_workload_contract_is_exact():
         "spot-v4-unified-bs-v1.service",
         "spot-v4-canonical-signal-dev-paper-v1.service",
     )
+
+def test_expected_source_timestamp_unit_boundary():
+    assert M.expected_source_timestamp_unit("2024-12") == "MILLISECONDS"
+    assert M.expected_source_timestamp_unit("2025-01") == "MICROSECONDS"
+    assert M.expected_source_timestamp_unit("2026-09") == "MICROSECONDS"
