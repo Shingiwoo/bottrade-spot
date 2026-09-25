@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **H1 IMPLEMENTED / ROOT ACTIVATION REQUIRED**
+Status: **H1 ACTIVATED / H2.1 FUTURES CACHE ADOPTION PREPARED**
 
 ## Purpose
 
@@ -177,4 +177,103 @@ SERVICE_RESTART      = NO
 HISTORICAL_DOWNLOAD  = NO
 ```
 
-H2 begins only after the root bootstrap and verifier both pass.
+H1 root activation passed on 2026-09-25. H2.1 adopts existing BF USDⓈ-M caches into the shared layer using same-filesystem hardlinks; legacy BF paths remain preserved.
+
+
+## H1 activation receipt — 2026-09-25
+
+Operator root activation completed successfully:
+
+```text
+FINAL_STATUS=PASS_H1_SHARED_MARKET_DATA_FOUNDATION
+verifier status=PASS
+usage_bytes=281
+filesystem_free_bytes=214964768768
+failures=[]
+```
+
+No service restart or trading mutation occurred.
+
+## H2.1 existing Bottrade Futures cache adoption
+
+Existing BF research cache is already Binance USDⓈ-M Futures market data, sourced
+from `fapi.binance.com/fapi/v1`. It is not Spot data and must remain product-
+separated.
+
+Legacy roots:
+
+```text
+/mnt/future/research/bf_production_parity_replay_20260906_15_v1/cache
+/mnt/future/research/bf_production_parity_replay_20260906_15_v1/cache_character_train_v1
+```
+
+Observed logical sizes:
+
+```text
+cache                    = 2,648,490,349 bytes
+cache_character_train_v1 = 5,336,910,452 bytes
+combined                 = 7,985,400,801 bytes
+```
+
+The shared adoption target is:
+
+```text
+/mnt/bottrade-data/market/binance/futures/usdm/imported/
+  bf_production_parity_replay_20260906_15_v1/
+    cache/
+    cache_character_train_v1/
+```
+
+Adoption mode:
+
+```text
+HARDLINK_ZERO_COPY
+```
+
+Both source and shared roots are on the same filesystem device, so regular
+files can share the same inode. The legacy BF directories are not renamed,
+deleted, or rewritten. This preserves current BF consumers while exposing the
+same bytes through the shared market-data layer.
+
+Important constraints:
+
+```text
+legacy_path_preserved      = true
+physical duplicate target  = ~0 bytes
+file content mutation      = forbidden
+hardlinked file chmod/chown = forbidden
+shared directories only    = root:bottrade-data / 2750
+```
+
+The adoption manifest is:
+
+```text
+/mnt/bottrade-data/metadata/manifests/
+  futures_usdm_existing_cache_adoption_v1.json
+```
+
+The manifest records every source root, shared root, logical bytes, file count,
+and full inode parity result.
+
+Current cache coverage observed before adoption:
+
+```text
+BF cache:
+  klines symbols = 528
+  1m ~= 2026-09-05 .. 2026-09-15
+  5m ~= 2026-09-03 .. 2026-09-15
+  1h ~= 2026-08-29 .. 2026-09-15
+  4h ~= 2026-08-12 .. 2026-09-15
+  1d ~= 2026-05-18 .. 2026-09-15
+
+BF character-training cache:
+  klines symbols = 533
+  1m ~= 2026-07-31 .. 2026-09-12
+  5m ~= 2026-07-29 .. 2026-09-12
+  1h ~= 2026-07-24 .. 2026-09-12
+  4h ~= 2026-07-07 .. 2026-09-12
+  1d ~= 2026-04-12 .. 2026-09-12
+```
+
+Mark-price, funding, and cached exchange-info artifacts remain clearly
+identified as Futures data and are never exposed as Spot OHLC.
