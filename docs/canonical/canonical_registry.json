@@ -459,7 +459,7 @@
       "version": "1.0.0",
       "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE",
       "deployed": true,
-      "scheduler_active": true,
+      "scheduler_active": false,
       "parent_contract": "spot_v4_h2_2_binance_spot_1m_archive_v1",
       "cohort_contract": "SPOT_V4_H2_2_ANCHOR_COHORT_V1",
       "cohort_phase": "PHASE_A_TOP10",
@@ -487,7 +487,7 @@
       ],
       "root_timer_activation_required": false,
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_archive_autocollector_v1/deployment_receipt.txt",
-      "timer_enabled": true,
+      "timer_enabled": false,
       "first_natural_cycle_status": "PASS",
       "first_natural_cycle_expected_at_wib": "2026-09-25T20:15:37+07:00",
       "service_state_before_first_trigger": "inactive",
@@ -536,7 +536,12 @@
       "h2_3_status": "NOT_STARTED",
       "scheduler_required_for_phase_a": false,
       "scheduler_retirement_recommended": true,
-      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_ANALYSIS"
+      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_ANALYSIS",
+      "timer_retired": true,
+      "timer_retired_at": "2026-09-25",
+      "timer_retirement_reason": "PHASE_A_COMPLETE_10_OF_10",
+      "auto_collector_process_count_after_retirement": 0,
+      "downloader_process_count_after_retirement": 0
     }
   }
 }
