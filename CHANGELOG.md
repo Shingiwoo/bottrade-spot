@@ -1,3 +1,10 @@
+## 2026-09-25 — H2.3 Phase A 5/10 PASS
+
+- Processed XRPUSDT and BNBUSDT sequentially with the deployed H2.3 runtime.
+- Both produced 1,437,120 normalized 1m rows, zero missing bars, exact derived counts, correct timestamp-unit provenance, and January-2025 Parquet boundary readback PASS.
+- H2.3 progress is now 5/10; next candidates DOGEUSDT + PEPEUSDT; H3 remains not started.
+- Runtime health remained clean; free disk ~192.41 GiB and Spot dataset ~1.153 GB.
+
 ## 2026-09-25 — H2.3 Phase A 3/10 PASS
 
 - Processed ETHUSDT and SOLUSDT sequentially after BTC; both produced 1,437,120 normalized 1m rows with zero missing bars and exact derived counts.
