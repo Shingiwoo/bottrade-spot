@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / PRODUCTION DRY-RUN PASS / SCHEDULER PREPARED**
+Status: **DEPLOYED_RUNTIME / PRODUCTION DRY-RUN PASS / ROOT TIMER ACTIVATION PENDING**
 
 ## Scope decision
 
@@ -211,3 +211,64 @@ H2.3_NORMALIZATION = NOT STARTED
 ```
 
 The collector is historical research infrastructure only.
+
+
+## Exact-SHA runtime deployment closeout — 2026-09-25
+
+Merged/deployed Git SHA:
+
+```text
+55af36abdb618120fd12405a0ad210ce68f18118
+```
+
+Runtime parity:
+
+```text
+auto-collector script = PASS
+cohort config = PASS
+systemd service = PASS
+systemd timer = PASS
+root installer = PASS
+```
+
+Runtime production dry-run:
+
+```text
+status = DRY_RUN
+target_total_now = 10
+target_total_later = 40
+completed_count = 4
+remaining_count = 6
+next symbols = XRPUSDT, DOGEUSDT
+
+load1 = 0.35
+MemAvailable ~= 9.58 GiB
+free disk ~= 195.82 GiB
+resource guard = PASS
+critical workload conflict = NONE
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/h2_2_archive_autocollector_v1/deployment_receipt.txt
+```
+
+Current scheduler state:
+
+```text
+timer installed = NO
+timer active = NO
+root activation required = YES
+```
+
+No archive transfer was started by the deployment dry-run.
+
+Root activation command:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install/spot-v4-h2-2-archive-autocollector-v1-install.sh
+```
+
+Once activated, the timer owns scheduling. Manual per-symbol download sessions
+are no longer required for the Phase-A cohort.

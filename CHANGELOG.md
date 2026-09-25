@@ -1,3 +1,12 @@
+## 2026-09-25 — H2.2 Auto-Collector Exact-SHA Deployment
+
+- Deployed merged SHA `55af36abdb618120fd12405a0ad210ce68f18118`.
+- Runtime parity PASS for collector, frozen cohort config, systemd units, and installer.
+- Production dry-run PASS: 4/10 complete, 6 remaining, next XRPUSDT + DOGEUSDT.
+- Dry-run guards PASS at load1 0.35, MemAvailable ~9.58 GiB, free disk ~195.82 GiB.
+- Scheduler remains inactive pending one root installer command; no download was started by deployment.
+- Phase A target is 10 anchors; Phase B total target is 40 after Phase A analysis.
+
 ## 2026-09-25 — H2.2 Top-10 Archive Auto-Collector V1
 
 - Narrowed historical collection from all-time archive discovery to Phase A top-10 anchors; Phase B target is 40 total coins after Phase A analysis.
