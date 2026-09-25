@@ -220,3 +220,95 @@ NEW_TIMER=NO
 
 F1 is now available as a deployed research input for F2/A3.1. No automatic
 full-cohort refresh or A3 Expected Move prediction is activated by this deploy.
+
+
+## Full-cohort freeze closeout — 2026-09-25
+
+F1 was closed with an immutable full-cohort snapshot before F2/A3.1 work.
+
+The active Canonical READY feed was copied first and all processing used only
+that frozen copy. Unified BS continued running and advanced from 307 to 309
+READY records during the collection, while the F1 cohort remained fixed at
+307 source records.
+
+Frozen source:
+
+```text
+source READY rows = 307
+source READY SHA256 = d8272323429a19cd7e0ae2fa158429075425aa72e7851a5af3da1f681fc0aed5
+eligible lane-valid anchors = 153
+excluded historical lane=null = 154
+eligible unique symbols = 83
+```
+
+Lane distribution:
+
+```text
+FAST   = 138
+MEDIUM = 11
+SWING  = 4
+```
+
+Source provenance distribution:
+
+```text
+PURE_BS_ONLY        = 133
+FRESH_ROTATION_ONLY = 18
+BOTH                = 2
+```
+
+Full frozen dataset:
+
+```text
+snapshot rows = 153 / 153 eligible
+dataset SHA256 = cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44
+manifest SHA256 = e98286f609040becc9db29473d642d81983629bf56ad7479c285d962410cab8b
+```
+
+Audit:
+
+```text
+identity set parity          = PASS
+lane distribution parity     = PASS
+technical COMPLETE           = 153 / 153
+relative strength COMPLETE   = 153 / 153
+timeframe incomplete rows    = 0
+feature cutoff violations    = 0
+bar cutoff violations        = 0
+snapshot hash mismatches     = 0
+runtime errors               = 0
+strategy non-null            = 0
+profile non-null             = 0
+```
+
+`structural_capacity.status=PARTIAL` for all 153 rows is intentional. F1 does
+not invent historical order-book liquidity or broad-market breadth when an
+exact causal historical source is unavailable.
+
+Immutable runtime artifacts:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/source_ready_feed.json
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/feature_snapshots.jsonl
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/manifest.json
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/receipt.txt
+```
+
+The frozen files are read-only at the filesystem level for accidental-mutation
+protection. No timer/service was added.
+
+Final F1 boundary:
+
+```text
+FULL_COHORT_FREEZE = PASS
+FUTURE_DATA_READ   = NO
+OUTCOME_SOURCE_READ= NO
+PAPER_LIFECYCLE_READ = NO
+DECISION_AUTHORITY = NONE
+READY/PAPER/TELEGRAM/BE/LIVE mutation = NO
+```
+
+F1 is now closed for this cohort. The next allowed analytical implementation is
+F2 / A3.1 Expected Move PRECALIBRATION, which may read this frozen F1 dataset
+as decision evidence and must keep A2 future outcomes separated as
+evaluation/calibration labels.
