@@ -293,6 +293,16 @@
       "frozen_f1_input_sha256": "cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44",
       "frozen_prediction_dataset_sha256": "d12c88f5136b0c6acf006be66a18213c3d81f26615f65353da157cb02d08970d",
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_expected_move_research_v1/frozen/precalibration_v1_20260925/receipt.txt"
+    },
+    "spot_v4_multi_horizon_outcome_incremental_refresh_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
+      "deployed": false,
+      "scheduler_active": false,
+      "schedule": "~60m",
+      "parent_contract": "SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1",
+      "decision_authority": "NONE",
+      "doc": "docs/releases/SPOT_V4_A2_INCREMENTAL_REFRESH_F3.md"
     }
   }
 }
