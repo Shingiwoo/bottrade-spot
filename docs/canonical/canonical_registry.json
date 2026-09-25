@@ -402,12 +402,13 @@
       "production_batch_2_bytes": 18520742,
       "production_batch_2_summary_sha256": "4f90fd35158b8e0e39ef034ce42843845ddcdf1f7433c7dc314c6899bdc7b69e",
       "production_batch_2_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch2_btcusdt_complete_2024_to_2026_09_24.receipt.txt",
-      "remaining_archive_usdt_symbols": 746,
+      "remaining_archive_usdt_symbols": 745,
       "completed_archive_symbols": [
         "BTCUSDT",
-        "ETHUSDT"
+        "ETHUSDT",
+        "BNBUSDT"
       ],
-      "completed_archive_symbol_count": 2,
+      "completed_archive_symbol_count": 3,
       "ethusdt_archive_status": "COMPLETE_TO_CURRENT_COMPLETED_DAY",
       "ethusdt_archive_end": "2026-09-24",
       "ethusdt_total_archive_files": 56,
@@ -421,7 +422,21 @@
       "production_batch_3_errors": 0,
       "production_batch_3_bytes": 67100182,
       "production_batch_3_summary_sha256": "02c6ea2010da404dcd8737abc7b4a0019a10262f5f596d618073cd67596ba8e5",
-      "production_batch_3_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch3_ethusdt_complete_2024_to_2026_09_24.receipt.txt"
+      "production_batch_3_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch3_ethusdt_complete_2024_to_2026_09_24.receipt.txt",
+      "bnbusdt_archive_status": "COMPLETE_TO_CURRENT_COMPLETED_DAY",
+      "bnbusdt_archive_end": "2026-09-24",
+      "bnbusdt_total_archive_files": 56,
+      "bnbusdt_total_checksum_files": 56,
+      "bnbusdt_residual_part_files": 0,
+      "bnbusdt_timestamp_boundary_verified": true,
+      "production_batch_4_status": "PASS",
+      "production_batch_4_symbol": "BNBUSDT",
+      "production_batch_4_downloaded_files": 56,
+      "production_batch_4_skip_valid_files": 0,
+      "production_batch_4_errors": 0,
+      "production_batch_4_bytes": 57522665,
+      "production_batch_4_summary_sha256": "066a482cbe8114b1cc90312a53a4ba25a900dd399f5c4cb00c03675946007a1d",
+      "production_batch_4_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch4_bnbusdt_complete_2024_to_2026_09_24.receipt.txt"
     }
   }
 }
