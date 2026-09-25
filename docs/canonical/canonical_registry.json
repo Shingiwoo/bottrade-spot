@@ -545,10 +545,10 @@
     },
     "spot_v4_h2_3_normalize_derive_v1": {
       "version": "1.0.0",
-      "status": "DEPLOYED_PHASE_A_7_OF_10_PASS",
+      "status": "PHASE_A_COMPLETE_10_OF_10",
       "implementation_git_sha": "9803ad1c9023a572976586c3a2760ac49c6775bd",
       "phase_a_target_count": 10,
-      "processed_count": 7,
+      "processed_count": 10,
       "processed_symbols": [
         "BTCUSDT",
         "ETHUSDT",
@@ -556,13 +556,12 @@
         "XRPUSDT",
         "BNBUSDT",
         "DOGEUSDT",
-        "PEPEUSDT"
-      ],
-      "remaining_symbols": [
+        "PEPEUSDT",
         "ADAUSDT",
         "TRXUSDT",
         "AVAXUSDT"
       ],
+      "remaining_symbols": [],
       "canonical_timestamp_unit": "MILLISECONDS_UTC",
       "source_timestamp_boundary": "2024_MS_2025_PLUS_US",
       "derived_intervals": [
@@ -601,10 +600,7 @@
       "deployment_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_3_normalize_derive_v1/deployment_receipt.txt",
       "next_candidate": "ETHUSDT",
       "next_candidate_processed": false,
-      "next_candidates": [
-        "ADAUSDT",
-        "TRXUSDT"
-      ],
+      "next_candidates": [],
       "eth_status": "PASS",
       "sol_status": "PASS",
       "reuse_provenance_fix_status": "PASS",
@@ -612,7 +608,23 @@
       "xrp_status": "PASS",
       "bnb_status": "PASS",
       "doge_status": "PASS",
-      "pepe_status": "PASS"
+      "pepe_status": "PASS",
+      "phase_a_status": "COMPLETE",
+      "ada_status": "PASS",
+      "trx_status": "PASS",
+      "avax_status": "PASS",
+      "cohort_acceptance": "PASS",
+      "total_normalized_1m_rows": 14371200,
+      "total_5m_rows": 2874240,
+      "total_15m_rows": 958080,
+      "total_1h_rows": 239520,
+      "total_4h_rows": 59880,
+      "total_1d_rows": 9980,
+      "total_W1_complete_rows": 1420,
+      "missing_1m_bars_all_symbols": 0,
+      "normalized_partitions_per_symbol": 33,
+      "h2_3_closed": true,
+      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS"
     }
   }
 }
