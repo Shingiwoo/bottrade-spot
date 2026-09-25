@@ -402,13 +402,14 @@
       "production_batch_2_bytes": 18520742,
       "production_batch_2_summary_sha256": "4f90fd35158b8e0e39ef034ce42843845ddcdf1f7433c7dc314c6899bdc7b69e",
       "production_batch_2_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch2_btcusdt_complete_2024_to_2026_09_24.receipt.txt",
-      "remaining_archive_usdt_symbols": 745,
+      "remaining_archive_usdt_symbols": 744,
       "completed_archive_symbols": [
         "BTCUSDT",
         "ETHUSDT",
-        "BNBUSDT"
+        "BNBUSDT",
+        "SOLUSDT"
       ],
-      "completed_archive_symbol_count": 3,
+      "completed_archive_symbol_count": 4,
       "ethusdt_archive_status": "COMPLETE_TO_CURRENT_COMPLETED_DAY",
       "ethusdt_archive_end": "2026-09-24",
       "ethusdt_total_archive_files": 56,
@@ -436,7 +437,20 @@
       "production_batch_4_errors": 0,
       "production_batch_4_bytes": 57522665,
       "production_batch_4_summary_sha256": "066a482cbe8114b1cc90312a53a4ba25a900dd399f5c4cb00c03675946007a1d",
-      "production_batch_4_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch4_bnbusdt_complete_2024_to_2026_09_24.receipt.txt"
+      "production_batch_4_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch4_bnbusdt_complete_2024_to_2026_09_24.receipt.txt",
+      "solusdt_archive_status": "COMPLETE_TO_CURRENT_COMPLETED_DAY",
+      "solusdt_archive_end": "2026-09-24",
+      "solusdt_total_archive_files": 56,
+      "solusdt_total_checksum_files": 56,
+      "solusdt_residual_part_files": 0,
+      "solusdt_timestamp_boundary_verified": true,
+      "production_batch_5_status": "PASS",
+      "production_batch_5_symbol": "SOLUSDT",
+      "production_batch_5_downloaded_files": 56,
+      "production_batch_5_errors": 0,
+      "production_batch_5_bytes": 60724206,
+      "production_batch_5_summary_sha256": "f46921acf87c581a61140059244116f0ec51e420abbbe100d70d0c22c113a243",
+      "production_batch_5_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch5_solusdt_complete_2024_to_2026_09_24.receipt.txt"
     }
   }
 }
