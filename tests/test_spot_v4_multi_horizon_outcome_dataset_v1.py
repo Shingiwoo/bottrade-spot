@@ -144,7 +144,7 @@ def test_mature_missing_bar_is_incomplete_not_fabricated_complete():
     anchor, _ = MOD.extract_anchor(_row())
     assert anchor is not None
     start = datetime(2026, 9, 22, 0, 1, tzinfo=UTC)
-    bars = _bars(start=start, minutes=59)
+    bars = _bars(start=start, minutes=58)
     evaluated = datetime(2026, 9, 22, 1, 0, 5, tzinfo=UTC)
     outcome = MOD.compute_outcome_row(anchor, bars, evaluated_at=evaluated)
     assert outcome["horizons"]["1h"]["mature"] is True
