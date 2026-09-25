@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RUNTIME / STORAGE ACTIVE / BTC+ETH+BNB ARCHIVE COMPLETE**
+Status: **DEPLOYED_RUNTIME / STORAGE ACTIVE / BTC+ETH+BNB+SOL ARCHIVE COMPLETE**
 
 ## Purpose
 
@@ -684,3 +684,33 @@ remaining archive USDT symbols = 745
 ```
 
 H2.3 normalization remains intentionally not started.
+
+
+## SOLUSDT complete archive closeout — 2026-09-25
+
+```text
+range = 2024-01-01 -> 2026-09-24
+DOWNLOADED = 56
+ERROR = 0
+bytes downloaded = 60,724,206
+ZIP = 56
+CHECKSUM = 56
+PART = 0
+2026 Jan-Aug = 8 monthly
+2026 Sep 01-24 = 24 daily
+raw 2024 timestamp = milliseconds
+raw 2025 timestamp = microseconds
+summary SHA256 = f46921acf87c581a61140059244116f0ec51e420abbbe100d70d0c22c113a243
+receipt = /mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch5_solusdt_complete_2024_to_2026_09_24.receipt.txt
+```
+
+Progress:
+
+```text
+BTCUSDT = COMPLETE
+ETHUSDT = COMPLETE
+BNBUSDT = COMPLETE
+SOLUSDT = COMPLETE
+remaining historical archive symbols = 744
+H2.3 = NOT STARTED
+```
