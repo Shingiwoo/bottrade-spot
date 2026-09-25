@@ -275,6 +275,20 @@
       "full_cohort_dataset_sha256": "cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44",
       "full_cohort_manifest_sha256": "e98286f609040becc9db29473d642d81983629bf56ad7479c285d962410cab8b",
       "full_cohort_runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/receipt.txt"
+    },
+    "spot_v4_expected_move_research_v1": {
+      "version": "1.0.0",
+      "mode": "PRECALIBRATION",
+      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
+      "deployed": false,
+      "forward_verified": false,
+      "parent_contracts": [
+        "SPOT_V4_ANALYTICAL_HORIZON_CONTRACT",
+        "SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1"
+      ],
+      "a2_role": "POST_FREEZE_EVALUATION_ONLY",
+      "h7_required_for_calibration": true,
+      "doc": "docs/releases/SPOT_V4_EXPECTED_MOVE_PRECALIBRATION_F2.md"
     }
   }
 }
