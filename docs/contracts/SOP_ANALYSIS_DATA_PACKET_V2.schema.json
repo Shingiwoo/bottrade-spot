@@ -45,51 +45,160 @@
     },
     "section": {
       "type": "object",
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "properties": {
-        "status": {"$ref": "#/$defs/sectionStatus"}
+        "status": {
+          "$ref": "#/$defs/sectionStatus"
+        },
+        "analytical_research": {
+          "$ref": "#/$defs/analyticalResearch"
+        }
+      },
+      "additionalProperties": true
+    },
+    "analyticalResearch": {
+      "type": "object",
+      "required": [
+        "adapter_model",
+        "adapter_schema_version",
+        "status",
+        "source_model",
+        "source_mode",
+        "role",
+        "decision_authority",
+        "execution_effect",
+        "reasoning_required"
+      ],
+      "properties": {
+        "adapter_model": {
+          "const": "SOP_V2_ANALYTICAL_ADAPTER_V1"
+        },
+        "adapter_schema_version": {
+          "const": "1.0.0"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "AVAILABLE",
+            "UNAVAILABLE"
+          ]
+        },
+        "source_model": {
+          "const": "SPOT_V4_EXPECTED_MOVE_RESEARCH_V1"
+        },
+        "source_mode": {
+          "const": "PRECALIBRATION"
+        },
+        "role": {
+          "const": "RESEARCH_EVIDENCE_ONLY"
+        },
+        "decision_authority": {
+          "const": "NONE"
+        },
+        "execution_effect": {
+          "const": "NONE"
+        },
+        "reasoning_required": {
+          "const": true
+        }
       },
       "additionalProperties": true
     }
   },
   "properties": {
-    "packet_version": {"const": "SOP_ANALYSIS_DATA_PACKET_V2"},
-    "schema_version": {"const": "2.1.0"},
-    "packet_class": {"const": "SOP_V2_DATA_REQUIREMENTS_PACKET"},
-    "symbol": {"type": "string", "minLength": 3},
-    "generated_at": {"type": "string"},
-    "generated_at_wib": {"type": ["string", "null"]},
+    "packet_version": {
+      "const": "SOP_ANALYSIS_DATA_PACKET_V2"
+    },
+    "schema_version": {
+      "const": "2.1.0"
+    },
+    "packet_class": {
+      "const": "SOP_V2_DATA_REQUIREMENTS_PACKET"
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 3
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "generated_at_wib": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "requirements": {
       "type": "object",
-      "required": ["document", "document_date", "derivation", "section_order", "manifest"],
+      "required": [
+        "document",
+        "document_date",
+        "derivation",
+        "section_order",
+        "manifest"
+      ],
       "properties": {
-        "document": {"const": "SOP-ANALISIS-CRYPTO-v2.0.md"},
-        "document_date": {"const": "2026-09-24"},
+        "document": {
+          "const": "SOP-ANALISIS-CRYPTO-v2.0.md"
+        },
+        "document_date": {
+          "const": "2026-09-24"
+        },
         "derivation": {
           "const": "DIRECT_FROM_CANONICAL_SOP_V2_AND_24_SEP_PRECISION_ADDENDUM"
         },
         "section_order": {
           "type": "array",
           "prefixItems": [
-            {"const": "market_regime"},
-            {"const": "candidate_stage_inputs"},
-            {"const": "fundamental_catalyst"},
-            {"const": "technical_smc"},
-            {"const": "relative_strength_vs_btc"},
-            {"const": "flow_positioning"},
-            {"const": "entry_quality_inputs"},
-            {"const": "astronacci_inputs"},
-            {"const": "astro_bazi"},
-            {"const": "magnitude_inputs"},
-            {"const": "hyper_pump_inputs"},
-            {"const": "target_inputs"},
-            {"const": "invalidation_inputs"}
+            {
+              "const": "market_regime"
+            },
+            {
+              "const": "candidate_stage_inputs"
+            },
+            {
+              "const": "fundamental_catalyst"
+            },
+            {
+              "const": "technical_smc"
+            },
+            {
+              "const": "relative_strength_vs_btc"
+            },
+            {
+              "const": "flow_positioning"
+            },
+            {
+              "const": "entry_quality_inputs"
+            },
+            {
+              "const": "astronacci_inputs"
+            },
+            {
+              "const": "astro_bazi"
+            },
+            {
+              "const": "magnitude_inputs"
+            },
+            {
+              "const": "hyper_pump_inputs"
+            },
+            {
+              "const": "target_inputs"
+            },
+            {
+              "const": "invalidation_inputs"
+            }
           ],
           "items": false,
           "minItems": 13,
           "maxItems": 13
         },
-        "manifest": {"type": "object"}
+        "manifest": {
+          "type": "object"
+        }
       }
     },
     "authority": {
@@ -104,19 +213,45 @@
         "decision_feedback_allowed"
       ],
       "properties": {
-        "read_only": {"const": true},
-        "data_only": {"const": true},
-        "reasoning_authority": {"const": "ASSISTANT"},
-        "decision_authority": {"const": "NONE"},
-        "execution_effect": {"const": "NONE"},
-        "changes_bs_decision": {"const": false},
-        "changes_canonical_ready": {"const": false},
-        "changes_signal_lifecycle": {"const": false},
-        "changes_paper_execution": {"const": false},
-        "changes_be": {"const": false},
-        "changes_live_order": {"const": false},
-        "runtime_market_fetch_allowed": {"const": true},
-        "decision_feedback_allowed": {"const": false}
+        "read_only": {
+          "const": true
+        },
+        "data_only": {
+          "const": true
+        },
+        "reasoning_authority": {
+          "const": "ASSISTANT"
+        },
+        "decision_authority": {
+          "const": "NONE"
+        },
+        "execution_effect": {
+          "const": "NONE"
+        },
+        "changes_bs_decision": {
+          "const": false
+        },
+        "changes_canonical_ready": {
+          "const": false
+        },
+        "changes_signal_lifecycle": {
+          "const": false
+        },
+        "changes_paper_execution": {
+          "const": false
+        },
+        "changes_be": {
+          "const": false
+        },
+        "changes_live_order": {
+          "const": false
+        },
+        "runtime_market_fetch_allowed": {
+          "const": true
+        },
+        "decision_feedback_allowed": {
+          "const": false
+        }
       }
     },
     "source_policy": {
@@ -136,53 +271,109 @@
         "public_market_context_source": {
           "const": "COINGECKO_GLOBAL_WHEN_AVAILABLE"
         },
-        "unified_bs_role": {"const": "SUPPLEMENTAL_CONTEXT_ONLY"},
+        "unified_bs_role": {
+          "const": "SUPPLEMENTAL_CONTEXT_ONLY"
+        },
         "external_research_role": {
           "const": "MACRO_CATALYST_ASTRO_BAZI_VERIFICATION"
         },
         "missing_data_rule": {
           "const": "EXPLICIT_UNAVAILABLE_OR_EXTERNAL_VERIFICATION_REQUIRED_NEVER_INFER"
         },
-        "all_operational_times": {"const": "WIB"}
+        "all_operational_times": {
+          "const": "WIB"
+        }
       }
     },
-    "market_regime": {"$ref": "#/$defs/section"},
-    "candidate_stage_inputs": {"$ref": "#/$defs/section"},
-    "fundamental_catalyst": {"$ref": "#/$defs/section"},
+    "market_regime": {
+      "$ref": "#/$defs/section"
+    },
+    "candidate_stage_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "fundamental_catalyst": {
+      "$ref": "#/$defs/section"
+    },
     "technical_smc": {
       "allOf": [
-        {"$ref": "#/$defs/section"},
+        {
+          "$ref": "#/$defs/section"
+        },
         {
           "type": "object",
-          "required": ["timeframes", "required_order"],
+          "required": [
+            "timeframes",
+            "required_order"
+          ],
           "properties": {
-            "timeframes": {"type": "object"},
+            "timeframes": {
+              "type": "object"
+            },
             "required_order": {
-              "const": ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"]
+              "const": [
+                "D1",
+                "12H",
+                "8H",
+                "6H",
+                "4H",
+                "1H",
+                "15M",
+                "5M"
+              ]
             }
           }
         }
       ]
     },
-    "relative_strength_vs_btc": {"$ref": "#/$defs/section"},
-    "flow_positioning": {"$ref": "#/$defs/section"},
-    "entry_quality_inputs": {"$ref": "#/$defs/section"},
-    "astronacci_inputs": {"$ref": "#/$defs/section"},
-    "astro_bazi": {"$ref": "#/$defs/section"},
-    "magnitude_inputs": {"$ref": "#/$defs/section"},
-    "hyper_pump_inputs": {"$ref": "#/$defs/section"},
-    "target_inputs": {"$ref": "#/$defs/section"},
-    "invalidation_inputs": {"$ref": "#/$defs/section"},
+    "relative_strength_vs_btc": {
+      "$ref": "#/$defs/section"
+    },
+    "flow_positioning": {
+      "$ref": "#/$defs/section"
+    },
+    "entry_quality_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "astronacci_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "astro_bazi": {
+      "$ref": "#/$defs/section"
+    },
+    "magnitude_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "hyper_pump_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "target_inputs": {
+      "$ref": "#/$defs/section"
+    },
+    "invalidation_inputs": {
+      "$ref": "#/$defs/section"
+    },
     "unified_bs_context": {
       "type": "object",
-      "required": ["status", "role", "symbol"],
+      "required": [
+        "status",
+        "role",
+        "symbol"
+      ],
       "properties": {
         "status": {
           "type": "string",
-          "enum": ["COMPLETE", "PARTIAL", "UNAVAILABLE"]
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "UNAVAILABLE"
+          ]
         },
-        "role": {"const": "SUPPLEMENTAL_CONTEXT_ONLY"},
-        "symbol": {"type": "string"}
+        "role": {
+          "const": "SUPPLEMENTAL_CONTEXT_ONLY"
+        },
+        "symbol": {
+          "type": "string"
+        }
       }
     },
     "completeness": {
@@ -195,12 +386,20 @@
         "analysis_ready"
       ],
       "properties": {
-        "total_count": {"const": 13},
-        "analysis_ready": {"type": "boolean"}
+        "total_count": {
+          "const": 13
+        },
+        "analysis_ready": {
+          "type": "boolean"
+        }
       }
     },
-    "external_enrichment_requests": {"type": "array"},
-    "source_errors": {"type": "array"},
+    "external_enrichment_requests": {
+      "type": "array"
+    },
+    "source_errors": {
+      "type": "array"
+    },
     "provenance": {
       "type": "object",
       "required": [
@@ -211,13 +410,69 @@
         "packet_sha256"
       ],
       "properties": {
-        "source_contract": {"const": "SOP_ANALYSIS_DATA_PACKET_V2"},
-        "requirements_document": {"const": "SOP-ANALISIS-CRYPTO-v2.0.md"},
-        "consumer_can_mutate_source": {"const": false},
-        "decision_feedback_allowed": {"const": false},
+        "source_contract": {
+          "const": "SOP_ANALYSIS_DATA_PACKET_V2"
+        },
+        "requirements_document": {
+          "const": "SOP-ANALISIS-CRYPTO-v2.0.md"
+        },
+        "consumer_can_mutate_source": {
+          "const": false
+        },
+        "decision_feedback_allowed": {
+          "const": false
+        },
         "packet_sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "analytical_adapter": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "const": "SOP_V2_ANALYTICAL_ADAPTER_V1"
+            },
+            "schema_version": {
+              "const": "1.0.0"
+            },
+            "source_model": {
+              "const": "SPOT_V4_EXPECTED_MOVE_RESEARCH_V1"
+            },
+            "source_mode": {
+              "const": "PRECALIBRATION"
+            },
+            "a2_outcome_read": {
+              "const": false
+            },
+            "same_cohort_retuning": {
+              "const": false
+            },
+            "changes_section_status": {
+              "const": false
+            },
+            "changes_verdict": {
+              "const": false
+            },
+            "changes_entry": {
+              "const": false
+            },
+            "changes_canonical_ready": {
+              "const": false
+            },
+            "changes_paper": {
+              "const": false
+            },
+            "changes_be": {
+              "const": false
+            },
+            "changes_live_order": {
+              "const": false
+            },
+            "decision_feedback_allowed": {
+              "const": false
+            }
+          },
+          "additionalProperties": true
         }
       }
     }
