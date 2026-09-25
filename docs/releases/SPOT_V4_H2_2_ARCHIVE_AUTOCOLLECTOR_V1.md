@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RUNTIME / TIMER ACTIVE / FIRST NATURAL CYCLE PENDING**
+Status: **PHASE A COMPLETE 10/10 / H2.2 TOP-10 CLOSED / TIMER RETIREMENT RECOMMENDED**
 
 ## Scope decision
 
@@ -414,3 +414,83 @@ The next timer-owned cycle is scheduled around:
 ```
 
 No manual follow-up is required.
+
+
+## Phase A Top-10 final closeout — 2026-09-25
+
+Final runtime evidence supplied from the production VPS:
+
+```text
+status = COMPLETE
+completed_count = 10
+remaining_count = 0
+remaining_symbols = []
+
+AVAXUSDT:
+  ZIP = 56
+  CHECKSUM = 56
+  PART = 0
+  DOWNLOADED = 56
+  ERROR = 0
+  downloader_status = PASS
+  returncode = 0
+  status = COMPLETE
+```
+
+Final frozen Phase-A cohort:
+
+```text
+BTCUSDT   COMPLETE
+ETHUSDT   COMPLETE
+SOLUSDT   COMPLETE
+XRPUSDT   COMPLETE
+BNBUSDT   COMPLETE
+DOGEUSDT  COMPLETE
+PEPEUSDT  COMPLETE
+ADAUSDT   COMPLETE
+TRXUSDT   COMPLETE
+AVAXUSDT  COMPLETE
+```
+
+Final AVAX collector run:
+
+```text
+cycle_started_at = 2026-09-25T14:09:15.368716Z
+finished_at = 2026-09-25T14:12:57.893994Z
+runtime_seconds = 222.525
+source_git_sha = 55af36abdb618120fd12405a0ad210ce68f18118
+```
+
+Final safety evidence:
+
+```text
+decision_authority = NONE
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+
+load1 = 0.27001953125
+max_load1 = 1.5
+MemAvailable = 10,271,674,368 bytes
+free disk = 208,878,895,104 bytes
+resource guard reasons = []
+```
+
+Phase A H2.2 is therefore closed.
+
+The timer is no longer needed for Phase A because every frozen cohort member is
+complete. It should be disabled before H2.3 to avoid periodic no-op collector
+runs. Phase B expansion to 40 total coins remains intentionally unselected until
+Phase-A normalization/replay analysis has been reviewed.
+
+Next phase:
+
+```text
+H2.3 = normalize raw 1m historical data
+derive = 5m, 15m, 1h, 4h, 1d, W1
+required timestamp boundary =
+  <= 2024-12-31: milliseconds
+  >= 2025-01-01: microseconds
+```
