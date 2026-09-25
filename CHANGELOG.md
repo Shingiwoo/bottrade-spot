@@ -1,3 +1,13 @@
+## 2026-09-25 — H2.2 SOLUSDT Archive Complete
+
+- Completed SOLUSDT Spot 1m archives from 2024-01-01 through 2026-09-24.
+- Downloaded 56 archive files / 60,724,206 bytes with 0 errors.
+- Stored 56 ZIP + 56 CHECKSUM files; no residual .part files.
+- Verified 2026 Jan-Aug monthly plus Sep 01-24 daily coverage.
+- BTC, ETH, BNB, SOL are complete; 744 historical archive symbols remain.
+- Current Binance USDT Spot/TRADING count is 496, while current Pure BS eligible count is 363; H2.2 historical archive discovery count remains 748.
+- No scheduler or trading-path mutation.
+
 ## 2026-09-25 — H2.2 BNBUSDT Archive Complete
 
 - Completed all currently available BNBUSDT Spot 1m archives from 2024-01-01 through 2026-09-24.
