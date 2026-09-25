@@ -1,3 +1,11 @@
+## 2026-09-25 — F3 Scheduler Activation Closeout
+
+- Root installer executed successfully; timer is now enabled and active.
+- First natural scheduler-triggered refresh completed with service result `success` and exit status 0.
+- Natural refresh preserved 161-row denominator, refreshed all 161 partial rows, produced 0 fetch errors, and advanced 1h maturity to 153 rows.
+- Post-refresh canonical dataset SHA256: `7d0cf6fbba0a27e0a0362ffac0ddf04227330cf1fda75a8081af8595e5ed97fe`.
+- F3 is fully closed; F4 Analytical Research Web UI is next.
+
 ## 2026-09-25 — F3 Exact-SHA Deployment Closeout
 
 - Deployed merged SHA `a1b0df42418828d63efec6eb540b0c2190f66b38` research-only.
