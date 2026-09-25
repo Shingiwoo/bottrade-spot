@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -41,6 +42,10 @@ CRITICAL_SERVICES = (
 
 def _iso_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _symbols_sha256(symbols: list[str]) -> str:
+    return hashlib.sha256(("\n".join(symbols) + "\n").encode("utf-8")).hexdigest()
 
 
 def _atomic_json(path: Path, value: Mapping[str, Any]) -> None:
@@ -262,6 +267,7 @@ def main() -> int:
         raise SystemExit("COHORT_COUNT_MISMATCH")
     if len(set(symbols)) != len(symbols):
         raise SystemExit("COHORT_DUPLICATE_SYMBOL")
+    cohort_symbols_sha256 = _symbols_sha256(symbols)
 
     args.state_root.mkdir(parents=True, exist_ok=True)
     lock_path = args.state_root / "collector.lock"
@@ -300,6 +306,7 @@ def main() -> int:
                 "schema_version": SCHEMA_VERSION,
                 "status": "DRY_RUN",
                 "cohort_phase": cohort.get("phase"),
+                "cohort_symbols_sha256": cohort_symbols_sha256,
                 "target_total_now": len(symbols),
                 "target_total_later": cohort.get("target_total_later"),
                 "target_end": end,
@@ -322,6 +329,7 @@ def main() -> int:
                 "status": "SKIP_CRITICAL_WORKLOAD",
                 "cycle_started_at": cycle_started,
                 "cohort_phase": cohort.get("phase"),
+                "cohort_symbols_sha256": cohort_symbols_sha256,
                 "completed_count": len(state["completed"]),
                 "remaining_count": len(remaining),
                 "active_critical_services": active_critical,
@@ -355,6 +363,7 @@ def main() -> int:
                 "status": "COMPLETE",
                 "cycle_started_at": cycle_started,
                 "cohort_phase": cohort.get("phase"),
+                "cohort_symbols_sha256": cohort_symbols_sha256,
                 "target_total_now": len(symbols),
                 "target_total_later": cohort.get("target_total_later"),
                 "completed_symbols": symbols,
@@ -460,6 +469,7 @@ def main() -> int:
             "source_git_sha": args.source_git_sha,
             "cohort_model": cohort.get("model"),
             "cohort_phase": cohort.get("phase"),
+            "cohort_symbols_sha256": cohort_symbols_sha256,
             "target_total_now": len(symbols),
             "target_total_later": cohort.get("target_total_later"),
             "target_start": start,
