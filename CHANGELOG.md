@@ -1,3 +1,20 @@
+## 2026-09-25 — H1 Shared Historical Market Data Foundation V1
+
+- Added `SHARED_MARKET_DATA_CONTRACT_V1` for shared VPS path `/mnt/bottrade-data`.
+- Frozen read-shared/write-controlled ownership model with reader group
+  `bottrade-data` and accounts bottrade-dev, bottrade-execute, alpha-coin and
+  sentinelx; existing root-run Spot services require no additional access.
+- Frozen 60 GiB shared-data budget and 120 GiB minimum filesystem-free guard.
+- Added deterministic tree for Binance raw 1m, normalized/derived timeframes,
+  historical universe, replay anchors/features/outcomes, checksums/manifests.
+- Added idempotent root bootstrap and read-only verifier.
+- USDT.D is explicitly optional/not inferred; it does not block historical OHLC
+  storage or later replay.
+- No historical data is downloaded by H1.
+- READY/PAPER/Telegram/BE/live-order behavior is unchanged.
+- VPS activation requires one operator root command because SentinelX runs as
+  non-root `sentinelx`.
+
 ## 2026-09-25 — A2 Multi-Horizon Outcome Dataset V1
 
 - Added research-only `scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`.
