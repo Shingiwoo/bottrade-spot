@@ -249,15 +249,17 @@
     },
     "spot_v4_causal_feature_snapshot_v1": {
       "version": "1.0.0",
-      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
-      "deployed": false,
-      "forward_verified": false,
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
+      "forward_verified": true,
       "parent_contracts": [
         "SPOT_V4_ANALYTICAL_HORIZON_CONTRACT",
         "SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1"
       ],
       "sop_compatibility": "SOP_ANALYSIS_DATA_PACKET_V2@2.1.0",
-      "doc": "docs/releases/SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_F1.md"
+      "doc": "docs/releases/SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_F1.md",
+      "deployed_git_sha": "b21f686828be340b07cef5be2275fd3bd7a7da48",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/deploy.receipt.txt"
     }
   }
 }

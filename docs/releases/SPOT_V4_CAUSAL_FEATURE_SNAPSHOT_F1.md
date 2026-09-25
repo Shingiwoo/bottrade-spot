@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / TARGETED_PASS / REAL_BINANCE_SMOKE_PASS / RESEARCH_ONLY**
+Status: **DEPLOYED_RESEARCH_ONLY / RUNTIME_PARITY_PASS / POSTDEPLOY_SMOKE_PASS**
 
 Parent contracts:
 
@@ -160,3 +160,63 @@ SERVICE_RESTART      = NO
 F1 may become an input to A3.1 only after exact Git/runtime provenance is
 recorded. A3.1 must not use A2 outcome labels as input features. Outcome labels
 remain evaluation/calibration data joined only after the F1 snapshot is frozen.
+
+
+## Post-deploy closeout — 2026-09-25
+
+Exact merged/deployed Git SHA:
+
+```text
+b21f686828be340b07cef5be2275fd3bd7a7da48
+```
+
+Runtime paths:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/causal_feature_snapshot_v1.py
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_causal_feature_snapshot_v1.py
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/deploy.receipt.txt
+```
+
+Runtime parity:
+
+```text
+model SHA256  = e3d8424166bedbea590ebfc7173f743858421e76cfcb1302b291812ba01a3cab
+runner SHA256 = 05e54b209252fd2fe449d47d55737a107510f0adec8cb913be5f8389e6eee0bd
+RUNTIME_HASH_PARITY = PASS
+```
+
+Post-deploy bounded collection:
+
+```text
+source READY signals = 307
+eligible lane-valid anchors = 153
+historical lane=null excluded = 154
+processed = 3
+snapshots = 3
+unique symbols = 3
+errors = 0
+future_data_read = false
+outcome_source_read = false
+decision_authority = NONE
+```
+
+Operational effects remain zero:
+
+```text
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+SERVICE_RESTART=NO
+NEW_TIMER=NO
+```
+
+F1 is now available as a deployed research input for F2/A3.1. No automatic
+full-cohort refresh or A3 Expected Move prediction is activated by this deploy.
