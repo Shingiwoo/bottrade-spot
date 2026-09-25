@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED RUNTIME / PHASE A 5 OF 10 PASS / 5 COINS PENDING**
+Status: **DEPLOYED RUNTIME / PHASE A 7 OF 10 PASS / 3 COINS PENDING**
 
 ## Purpose
 
@@ -451,3 +451,37 @@ F4 Web = active
 free disk ~= 192.41 GiB
 Spot dataset bytes = 1,153,162,108
 ~~~
+
+
+## Phase-A DOGE + PEPE closeout — 2026-09-25
+
+DOGEUSDT and PEPEUSDT were processed sequentially under the deployed H2.3 guards.
+
+Both produced:
+
+~~~text
+normalized 1m rows = 1,437,120
+missing 1m bars = 0
+5m = 287,424
+15m = 95,808
+1h = 23,952
+4h = 5,988
+1d = 998
+W1 = 142 complete
+W1 partial skipped = 1
+2024 milliseconds rows = 527,040
+2025+ microseconds rows = 910,080
+~~~
+
+January-2025 Parquet boundary readback passed for both symbols.
+
+Current progress:
+
+~~~text
+processed = 7 / 10
+remaining = ADAUSDT, TRXUSDT, AVAXUSDT
+next candidates = ADAUSDT, TRXUSDT
+H3 = NOT STARTED
+~~~
+
+Post-run health remained clean: H2.3 process count 0, A2/Unified BS/Signal Dev timers active, F4 Web active, free disk about 190.92 GiB, Spot dataset about 1.355 GB.
