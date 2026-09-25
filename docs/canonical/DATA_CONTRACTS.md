@@ -1190,3 +1190,59 @@ presentation_only = true
 legacy_fallback = false
 READY/PAPER/Telegram/BE/live mutation = false
 ```
+
+
+## S1 SOP V2 Analytical Adapter contract — 2026-09-25
+
+Model:
+
+```text
+SOP_V2_ANALYTICAL_ADAPTER_V1
+schema_version = 1.0.0
+```
+
+Parent packet remains:
+
+```text
+SOP_ANALYSIS_DATA_PACKET_V2
+schema_version = 2.1.0
+```
+
+S1 may add optional `analytical_research` evidence only to:
+
+```text
+candidate_stage_inputs
+magnitude_inputs
+target_inputs
+hyper_pump_inputs
+invalidation_inputs
+```
+
+Hard rules:
+
+```text
+source A3 = SPOT_V4_EXPECTED_MOVE_RESEARCH_V1 / PRECALIBRATION
+selection = latest exact symbol match by decision_at
+A2 outcome read = false
+future-data read = false
+PAPER lifecycle read = false
+decision authority = NONE
+execution effect = NONE
+
+existing section status/verdict fields = unchanged
+final candidate stage = not set
+final magnitude bucket = not set
+canonical target = not overridden
+hyper phase/status = not set
+selected invalidation = not overridden
+
+no exact A3 match
+-> analytical_research.status = UNAVAILABLE
+-> never fabricate evidence
+```
+
+The adapted packet must recompute its packet SHA256 after enrichment.
+
+A3 PRECALIBRATION evidence is research context for assistant reasoning only. It
+must not become a decision-feedback path from A2 outcomes into current SOP
+analysis.
