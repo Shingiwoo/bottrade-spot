@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTATION CANDIDATE**
+Status: **PASS_PRODUCTION_ACTIVATION**
 
 ## Purpose
 
@@ -197,3 +197,130 @@ Futures unavailable fail-open       = PASS
 Production deployment must use the exact merged Git SHA, refresh the pinned
 scanner provenance, force a Fresh Rotation refresh, prove Unified Opportunity
 propagation, write a deployment receipt, and close out this document afterward.
+
+
+## Production activation closeout — 2026-09-25
+
+Exact implementation/deployment:
+
+```text
+IMPLEMENTATION_PR = 322
+DEPLOY_SHA        = ea380f47eb2561118865b6bb10f79b65386d997b
+FINAL_STATUS      = PASS_EARLY_SPOT_EXPANSION_V1_PRODUCTION_ACTIVATION
+```
+
+Runtime source parity:
+
+```text
+Fresh Rotation scanner
+= bae1834f286d7361c1d74d18a9d8b27dbdcdd9f3
+
+Fresh Rotation refresh wrapper
+= ef1c858fa26c57272356e49c3b2a13e6257f4f06
+
+Unified Opportunity
+= 94b6101b383f4ede5d6d68b0ecdc1c60d02df0d7
+
+RUNTIME_PARITY = PASS
+PY_COMPILE     = PASS
+targeted tests = 5/5 PASS
+```
+
+Forced production Fresh Rotation refresh:
+
+```text
+status                     = PASS
+snapshot schema            = 1.6.0
+Top-10                     = 10
+candidate pool             = 25
+early spot expansion       = 1
+EARLY_HYPER_WATCH          = 0
+HYPER_ARMED                = 1
+```
+
+A real production candidate appeared immediately under the new path:
+
+```text
+symbol                     = JUVUSDT
+state                      = HYPER_ARMED
+24H return                 = +3.883%
+breakout quote-volume      = 12.031358x baseline
+RS 1H vs BTC               = +1.880267pp
+FUTURES_DATA               = UNAVAILABLE
+confirmation_path          = SPOT_ONLY
+```
+
+This was not a fixture or manually inserted candidate.
+
+Natural Unified BS propagation then completed successfully:
+
+```text
+Unified Opportunity schema = 1.3.0
+early_spot_expansion       = 1
+hyper_armed                = 1
+
+JUVUSDT:
+  source_class             = FRESH_ROTATION_ONLY
+  fresh_rotation_top10     = false
+  early_spot_expansion     = true
+  state                    = HYPER_ARMED
+  futures_data_state       = UNAVAILABLE
+  confirmation_path        = SPOT_ONLY
+```
+
+This proves the new path can add a discovery opportunity without falsely
+claiming standard Fresh Rotation Top-10 membership.
+
+Downstream canonical gates remained authoritative. At production closeout JUV
+was present through the BS pipeline but was **not** Canonical READY:
+
+```text
+Final Entry Policy         = WAIT_GEOMETRY
+Final Qualification        = WAIT_ENTRY_POLICY
+Target/Exit                = WAIT_FINAL_QUALIFICATION
+Canonical plan             = WAIT_TARGET_EXIT_PLAN
+canonical_ready            = false
+```
+
+Therefore `HYPER_ARMED` is a discovery state, not a READY override.
+
+Operational acceptance:
+
+```text
+spot-v4-unified-bs-v1.service Result         = success
+spot-v4-unified-bs-v1.service ExecMainStatus = 0
+SERVICE_RESTART                              = NO
+NEW_SERVICE                                  = NO
+LIVE_ORDER_CHANGE                            = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EARLY_SPOT_EXPANSION_V1-ea380f47-20260925T015918Z/
+deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EARLY_SPOT_EXPANSION_V1-ea380f47-20260925T015918Z/
+rollback.sh
+```
+
+Final authority boundary:
+
+```text
+DISCOVERY_ADMISSION_CHANGE = YES
+LANE_CHANGE                = NO
+STRATEGY_CHANGE            = NO
+PROFILE_CHANGE             = NO
+ENTRY_CHANGE               = NO
+TARGET_EXIT_CHANGE         = NO
+READY_CHANGE               = NO
+PAPER_CHANGE               = NO
+BE_CHANGE                  = NO
+LIVE_ORDER_CHANGE          = NO
+```
