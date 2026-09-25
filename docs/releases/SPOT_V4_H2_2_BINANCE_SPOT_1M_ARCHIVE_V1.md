@@ -714,3 +714,38 @@ SOLUSDT = COMPLETE
 remaining historical archive symbols = 744
 H2.3 = NOT STARTED
 ```
+
+
+## Scope revision — Top-10 then 40
+
+On 2026-09-25 the H2.2 rollout was intentionally narrowed for efficiency:
+
+```text
+Phase A = 10 anchor coins
+Phase B = total 40 coins after Phase A analysis
+748 archive symbols = all-time discovery reference, not immediate download target
+```
+
+The frozen Phase-A cohort is:
+
+```text
+BTCUSDT
+ETHUSDT
+SOLUSDT
+XRPUSDT
+BNBUSDT
+DOGEUSDT
+PEPEUSDT
+ADAUSDT
+TRXUSDT
+AVAXUSDT
+```
+
+Selection is based on continuity from 2024-01-01 through 2026-09-24 and median
+daily quote volume across the full window.
+
+Automation and resource limits are documented in:
+
+```text
+docs/releases/SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1.md
+```
