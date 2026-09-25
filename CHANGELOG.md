@@ -1,3 +1,14 @@
+## 2026-09-25 — H2.2 Top-10 Archive Auto-Collector V1
+
+- Narrowed historical collection from all-time archive discovery to Phase A top-10 anchors; Phase B target is 40 total coins after Phase A analysis.
+- Frozen top-10 by 2024-01-01..2026-09-24 continuity and median daily quote volume: BTC, ETH, SOL, XRP, BNB, DOGE, PEPE, ADA, TRX, AVAX.
+- Added sequential auto-collector with max 2 symbols/cycle, 30s inter-symbol delay, 120 GiB disk guard, load1 <=1.5 and MemAvailable >=3 GiB.
+- Added critical-workload deferral for A2 refresh, Unified BS and Signal Dev.
+- Prepared systemd controls: Nice=15, idle I/O, CPUQuota=15%, MemoryMax=384M, 2h low-cadence timer.
+- Tests 5/5 PASS; systemd-analyze PASS; production dry-run seeds 4/10 completed and selects XRP+DOGE next.
+- 748 all-time archive symbols are now reference-only, not the immediate download target.
+- No READY/PAPER/Telegram/BE/live mutation; H2.3 remains not started.
+
 ## 2026-09-25 — H2.2 SOLUSDT Archive Complete
 
 - Completed SOLUSDT Spot 1m archives from 2024-01-01 through 2026-09-24.
