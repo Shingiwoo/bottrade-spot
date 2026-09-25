@@ -1,3 +1,14 @@
+## 2026-09-25 — H2.2 Production Storage + Batch 1
+
+- Root storage initialization verified with bounded SentinelX access to the Binance Spot subtree.
+- Disk guard precheck PASS with ~198.13 GiB free.
+- First bounded production batch completed for BTCUSDT with 24 new archive files covering Jan-2024 through Dec-2025.
+- Downloaded 51,211,883 bytes; 24 ZIP + 24 CHECKSUM files; 0 errors; 0 residual .part files.
+- A concurrent retry was correctly rejected by the downloader flock as SKIP_LOCKED.
+- Post-batch free disk remained ~197.92 GiB.
+- No scheduler and no READY/PAPER/Telegram/BE/live mutation.
+- BTCUSDT 2026 and the remaining historical USDT archive universe remain for later bounded H2.2 sessions.
+
 ## 2026-09-25 — H2.2 Exact-SHA Runtime Deployment Closeout
 
 - Deployed merged SHA `23b4ced2e5ed772c402f1050f6aa42dc4bb62ee2`.
