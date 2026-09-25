@@ -2,7 +2,7 @@
 
 OWNER: `V4 tracker/admission/generation/rearm`
 
-VERSION: **1.2.0**
+VERSION: **1.3.0**
 
 INPUT: eligible discovery observations.
 
@@ -157,3 +157,32 @@ source stale / source refresh failure
 -> do not overwrite latest opportunity state with fabricated empty union
 -> downstream skips that cycle
 ```
+
+
+## Early Spot Expansion continuity
+
+`SPOT_V4_EARLY_SPOT_EXPANSION_V1` is transported through the existing
+`FRESH_ROTATION` source identity rather than creating a third source class.
+
+```text
+Fresh Rotation Top-10
+        \
+         -> source = FRESH_ROTATION -> opportunity_id
+        /
+Early Spot Expansion
+```
+
+Opportunity fields distinguish the two semantics:
+
+```text
+fresh_rotation_top10
+early_spot_expansion
+early_spot_expansion_state
+futures_data_state
+confirmation_path
+```
+
+An early-only candidate may therefore create or continue an opportunity while
+`fresh_rotation_top10=false`. A transition between early-only and Top-10 does
+not mint a new opportunity while the existing identity-continuity rules
+otherwise remain satisfied.
