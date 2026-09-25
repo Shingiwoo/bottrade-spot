@@ -11,8 +11,8 @@ import tempfile
 from typing import Any, Callable
 
 MODEL = "SPOT_V4_BS_FRESH_ROTATION_REFRESH_V2"
-SCHEMA_VERSION = "2.1.0"
-EXPECTED_SCANNER_BLOB = "7b576b03f6a5a739bfef6c7aa36977a024b0edef"
+SCHEMA_VERSION = "2.2.0"
+EXPECTED_SCANNER_BLOB = "bae1834f286d7361c1d74d18a9d8b27dbdcdd9f3"
 EXPECTED_CLIENT_BLOB = "c6759777d92df97503c741c718d8164edb49d32c"
 DEFAULT_SCANNER = Path(
     "/home/coin_screener_v4_0_0_rc1_1/app/scripts/"
@@ -137,7 +137,7 @@ def run(
         "be_mutation": False,
         "live_order_change": False,
         "discovery_owner": "SPOT_V4_UNIFIED_BS",
-        "source_component": "FRESH_ROTATION_TOP10_V1_2",
+        "source_component": "FRESH_ROTATION_TOP10_V1_2+EARLY_SPOT_EXPANSION_V1",
         "source_ownership": "BOTTRADE_SPOT_INTERNAL",
         "external_market_intelligence_runtime_dependency": False,
         "scanner_path": str(scanner_path),
@@ -186,6 +186,9 @@ def run(
                 "fresh_model": meta.get("model"),
                 "top_n": len(before.get("candidates") or []),
                 "candidate_pool_n": len(before.get("candidate_pool") or []),
+                "early_spot_expansion_count": int(meta.get("early_spot_expansion_count") or 0),
+                "early_hyper_watch_count": int(meta.get("early_hyper_watch_count") or 0),
+                "hyper_armed_count": int(meta.get("hyper_armed_count") or 0),
             }
         )
         _atomic_json(state_root / "latest_summary.json", summary)
@@ -248,6 +251,9 @@ def run(
             "fresh_model": meta.get("model"),
             "top_n": len(after.get("candidates") or []),
             "candidate_pool_n": len(after.get("candidate_pool") or []),
+            "early_spot_expansion_count": int(meta.get("early_spot_expansion_count") or 0),
+            "early_hyper_watch_count": int(meta.get("early_hyper_watch_count") or 0),
+            "hyper_armed_count": int(meta.get("hyper_armed_count") or 0),
         }
     )
     _atomic_json(state_root / "latest_summary.json", summary)
