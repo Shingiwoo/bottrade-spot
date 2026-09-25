@@ -388,7 +388,21 @@
       "production_batch_1_bytes": 51211883,
       "production_batch_1_errors": 0,
       "production_batch_1_summary_sha256": "a42dd81c531a535acd23ce02c9061fd862e5dd9cfd9e9f1845e8a97574584adf",
-      "production_batch_1_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch1_btcusdt_2024_2025.receipt.txt"
+      "production_batch_1_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch1_btcusdt_2024_2025.receipt.txt",
+      "btcusdt_archive_status": "COMPLETE_TO_CURRENT_COMPLETED_DAY",
+      "btcusdt_archive_end": "2026-09-24",
+      "btcusdt_total_archive_files": 56,
+      "btcusdt_total_checksum_files": 56,
+      "btcusdt_residual_part_files": 0,
+      "btcusdt_timestamp_boundary_verified": true,
+      "production_batch_2_status": "PASS",
+      "production_batch_2_downloaded_files": 32,
+      "production_batch_2_skip_valid_files": 24,
+      "production_batch_2_errors": 0,
+      "production_batch_2_bytes": 18520742,
+      "production_batch_2_summary_sha256": "4f90fd35158b8e0e39ef034ce42843845ddcdf1f7433c7dc314c6899bdc7b69e",
+      "production_batch_2_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch2_btcusdt_complete_2024_to_2026_09_24.receipt.txt",
+      "remaining_archive_usdt_symbols": 747
     }
   }
 }
