@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.3**
+Version: **2.6.4**
 
 ## Identity
 
@@ -864,3 +864,111 @@ review_eligible
 
 `review_eligible=true` requires at least 30 decisive samples for that category
 and grants no automatic promotion or ranking authority.
+
+
+## A2 Multi-Horizon Outcome Dataset research contract — 2026-09-25
+
+Model:
+
+```text
+SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1
+```
+
+Authority:
+
+```text
+decision_authority = NONE
+execution_effect   = NONE
+automatic_promotion = false
+ready_mutation      = false
+paper_mutation      = false
+telegram_mutation   = false
+be_mutation         = false
+live_order_change   = false
+```
+
+The A2 dataset is anchored only to an immutable Canonical READY identity:
+
+```text
+signal_id
+opportunity_id
+generation_id
+plan_hash
+symbol
+ready_at / decision_at
+canonical entry_reference
+canonical lane
+```
+
+Historical rows whose canonical Lane is unavailable remain excluded. A later
+realized move may not be used to reconstruct or guess a missing Lane.
+
+Outcome market path is recomputed from Binance Spot public **closed 1m klines**.
+The partial 1m candle containing a non-boundary READY timestamp is excluded.
+PAPER fill, PAPER exit, TP lifecycle, pre-TP1 failure close, and current
+`FULL_TP1_V1` behavior are not read as A2 outcome truth.
+
+Required horizon fields:
+
+```text
+1h
+3h
+6h
+12h
+24h
+48h
+72h
+5d
+7d
+```
+
+Each horizon records at minimum:
+
+```text
+state = PARTIAL | MATURE_COMPLETE | MATURE_INCOMPLETE
+mfe_pct
+mae_pct
+close_return_pct
+max_high
+min_low
+last_close
+expected_closed_bars
+observed_closed_bars
+coverage_ratio
+data_complete
+```
+
+Threshold path fields are pre-registered at:
+
+```text
++4%
++10%
++20%
++30%
++50%
++80%
++100%
++150%
++300%
++500%
+```
+
+with status:
+
+```text
+HIT
+NOT_HIT_7D
+PENDING_7D
+UNRESOLVED_DATA_INCOMPLETE
+```
+
+and first-hit time measured at the close timestamp of the first 1m bar whose
+high reaches the threshold. This is bounded candle precision; A2 does not claim
+intrabar tick ordering.
+
+OHLC storage may use a resumable local Binance cache or official Binance bulk
+historical archives. Bulk history alone is never sufficient to create a causal
+training row: an exact pre-outcome decision/observation anchor must also exist.
+
+A2 outcomes are labels/research evidence only. They must not be read by the
+decision path that created the same signal.

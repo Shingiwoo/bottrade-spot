@@ -1,3 +1,20 @@
+## 2026-09-25 — A2 Multi-Horizon Outcome Dataset V1
+
+- Added research-only `scripts/spot_v4_multi_horizon_outcome_dataset_v1.py`.
+- A2 binds immutable Canonical READY identity + entry reference to raw Binance
+  Spot closed-1m market path and measures MFE/MAE at 1h/3h/6h/12h/24h/48h/72h/5d/7d.
+- Added first-hit timing for +4/+10/+20/+30/+50/+80/+100/+150/+300/+500 percent.
+- PAPER fill/exit/lifecycle is explicitly excluded from outcome truth, so
+  `FULL_TP1_V1` cannot truncate the analytical move measurement.
+- Added local per-symbol resumable OHLC cache. Official Binance bulk archives
+  are allowed for large 2024–2026 history, but only rows with valid causal
+  pre-outcome anchors may enter the analytical dataset.
+- Rows with missing historical canonical Lane fail closed rather than being
+  retrospectively classified.
+- Targeted A2 tests: 7/7 PASS; live Binance 1m smoke on 3 actual Canonical READY
+  signals: PASS, zero fetch errors.
+- No READY/PAPER/Telegram/BE/live-order authority change.
+
 ## 2026-09-25 — Market Pressure V2 propagation repair / V2.1 forward epoch
 
 - Fixed the Canonical READY safe market-context projection to preserve the already-causal `market_pressure_resilience` research payload for newly created immutable READY plans.
