@@ -259,7 +259,22 @@
       "sop_compatibility": "SOP_ANALYSIS_DATA_PACKET_V2@2.1.0",
       "doc": "docs/releases/SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_F1.md",
       "deployed_git_sha": "b21f686828be340b07cef5be2275fd3bd7a7da48",
-      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/deploy.receipt.txt"
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/deploy.receipt.txt",
+      "full_cohort_frozen": true,
+      "full_cohort_status": "PASS",
+      "full_cohort_source_ready_count": 307,
+      "full_cohort_eligible_count": 153,
+      "full_cohort_excluded_lane_null_count": 154,
+      "full_cohort_lane_counts": {
+        "FAST": 138,
+        "MEDIUM": 11,
+        "SWING": 4
+      },
+      "full_cohort_unique_symbols": 83,
+      "full_cohort_source_ready_sha256": "d8272323429a19cd7e0ae2fa158429075425aa72e7851a5af3da1f681fc0aed5",
+      "full_cohort_dataset_sha256": "cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44",
+      "full_cohort_manifest_sha256": "e98286f609040becc9db29473d642d81983629bf56ad7479c285d962410cab8b",
+      "full_cohort_runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_causal_feature_snapshot_v1/frozen/full_cohort_v1_20260925/receipt.txt"
     }
   }
 }
