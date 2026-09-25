@@ -51,7 +51,7 @@ the shared reader group. H1 does not force service restarts.
 /mnt/bottrade-data/
 ├── market/binance/spot/raw/klines/1m/{2024,2025,2026}
 ├── market/binance/spot/normalized/parquet
-├── market/binance/spot/derived/{5m,15m,1h,4h,1d}
+├── market/binance/spot/derived/{5m,15m,1h,4h,1d,W1}
 ├── universe/spot-usdt
 ├── replay/{anchors,features,outcomes}
 ├── metadata/{checksums,manifests,provenance}
@@ -277,3 +277,17 @@ BF character-training cache:
 
 Mark-price, funding, and cached exchange-info artifacts remain clearly
 identified as Futures data and are never exposed as Spot OHLC.
+
+
+## H2.3 normalization addendum — 2026-09-25
+
+H2.3 adds W1 to the deterministic Spot derived interval set. W1 is anchored
+Monday 00:00 UTC.
+
+Canonical normalized Spot timestamps are epoch milliseconds UTC. 2024 archive
+timestamps are retained as milliseconds; 2025+ archive microseconds are
+integer-divided by 1000. Raw archives remain immutable.
+
+H2.3 product-local manifests live below
+market/binance/spot/manifests/h2_3_normalize_derive_v1, consistent with the
+H2.2 operational manifest convention.

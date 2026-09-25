@@ -1,0 +1,272 @@
+# Spot V4 H2.3 Normalize + Derive V1
+
+Date: 2026-09-25
+
+Status: **IMPLEMENTED / BTCUSDT PILOT PASS / 9 COINS PENDING**
+
+## Purpose
+
+Normalize the frozen H2.2 Phase-A raw Spot 1m archives into one canonical
+timestamp representation and deterministically derive the shared candle
+timeframes required by historical replay.
+
+Phase-A cohort remains:
+
+1. BTCUSDT
+2. ETHUSDT
+3. SOLUSDT
+4. XRPUSDT
+5. BNBUSDT
+6. DOGEUSDT
+7. PEPEUSDT
+8. ADAUSDT
+9. TRXUSDT
+10. AVAXUSDT
+
+Phase-B expansion to 40 coins is still deferred until Phase-A replay analysis.
+
+## Source semantics
+
+Official Binance public-data documentation states that Spot archive timestamps
+from 2025-01-01 onward are microseconds. Stored 2024 archives use milliseconds.
+
+Canonical H2.3 time unit:
+
+~~~text
+epoch milliseconds UTC
+~~~
+
+Normalization:
+
+~~~text
+2024 source milliseconds -> unchanged
+2025+ source microseconds -> integer floor divide by 1000
+~~~
+
+Raw ZIPs remain immutable. Before normalization each ZIP is checked again
+against the stored official .CHECKSUM and ZIP CRC.
+
+## Storage
+
+Normalized 1m:
+
+~~~text
+/mnt/bottrade-data/market/binance/spot/normalized/parquet/<SYMBOL>/
+  <SYMBOL>-1m-YYYY-MM.parquet
+~~~
+
+Derived:
+
+~~~text
+/mnt/bottrade-data/market/binance/spot/derived/
+  5m/<SYMBOL>/
+  15m/<SYMBOL>/
+  1h/<SYMBOL>/
+  4h/<SYMBOL>/
+  1d/<SYMBOL>/
+  W1/<SYMBOL>/
+~~~
+
+H2.3 operational manifests:
+
+~~~text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_3_normalize_derive_v1/
+~~~
+
+## Aggregation contract
+
+All derived candles come only from normalized 1m.
+
+~~~text
+open  = first open
+high  = max high
+low   = min low
+close = last close
+
+volume                 = sum
+quote asset volume     = sum
+trade count            = sum
+taker-buy base volume  = sum
+taker-buy quote volume = sum
+~~~
+
+Intervals:
+
+~~~text
+5m  = 5 source bars
+15m = 15
+1h  = 60
+4h  = 240
+1d  = 1440
+W1  = 10080
+~~~
+
+W1 anchor is Monday 00:00 UTC.
+
+A derived bucket is written only if its source bars are complete, contiguous,
+and start/end exactly on the expected bucket boundaries. Partial buckets are
+dropped and counted in the manifest; missing source bars are never synthesized.
+
+## Parquet runtime isolation
+
+System Python remains unchanged.
+
+H2.3 uses an isolated environment:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/h2_3_pyarrow_env_v1
+~~~
+
+Pinned packages:
+
+~~~text
+numpy==2.5.3
+pyarrow==25.0.1
+~~~
+
+This prevents the historical data builder from mutating the dependencies used
+by BS, BE, A2, Signal Dev, or the Web UI.
+
+## Workload protection
+
+The H2.3 runner is intended to execute with nice/ionice and has built-in
+fail-closed guards:
+
+~~~text
+minimum filesystem free = 120 GiB
+Spot subtree budget = 60 GiB
+max load1 = 1.5
+minimum MemAvailable = 3 GiB
+single-process flock = yes
+~~~
+
+It also skips a run when any of these critical services is active:
+
+~~~text
+spot-v4-a2-incremental-refresh-v1.service
+spot-v4-unified-bs-v1.service
+spot-v4-canonical-signal-dev-paper-v1.service
+~~~
+
+The 60 GiB H2.3 budget is evaluated on the Spot subtree because H1 intentionally
+grants the sentinelx producer traverse-only access at the shared root. The
+120 GiB filesystem free-space guard still protects the entire filesystem.
+
+## Unit tests
+
+Dependency-free pure-function tests:
+
+~~~text
+7 / 7 PASS
+~~~
+
+Covered:
+
+- millisecond timestamp normalization;
+- microsecond timestamp normalization;
+- 2025 close-time floor semantics;
+- fixed interval bucket alignment;
+- W1 Monday UTC alignment;
+- exact OHLCV aggregation;
+- partial-bucket drop policy;
+- critical workload contract.
+
+## BTCUSDT production pilot
+
+Implementation source SHA:
+
+~~~text
+9803ad1c9023a572976586c3a2760ac49c6775bd
+~~~
+
+Pilot range:
+
+~~~text
+2024-01-01 through 2026-09-24
+~~~
+
+Acceptance:
+
+~~~text
+normalized 1m rows = 1,437,120
+missing 1m bars = 0
+
+5m  = 287,424 complete
+15m = 95,808 complete
+1h  = 23,952 complete
+4h  = 5,988 complete
+1d  = 998 complete
+W1  = 142 complete
+
+W1 partial buckets skipped = 1
+all other incomplete buckets = 0
+~~~
+
+Timestamp evidence:
+
+~~~text
+2024 milliseconds rows = 527,040
+2025+ microseconds rows = 910,080
+
+first open = 1704067200000
+last open  = 1790294340000
+~~~
+
+The January 2025 normalized Parquet partition was read back and verified:
+
+~~~text
+first open_time_ms  = 1735689600000
+first close_time_ms = 1735689659999
+rows                = 44,640
+~~~
+
+Output partition counts:
+
+~~~text
+normalized 1m = 33 files
+5m            = 33
+15m           = 33
+1h            = 33
+4h            = 33
+1d            = 33
+W1            = 33
+~~~
+
+Approximate BTC storage:
+
+~~~text
+normalized = 100 MiB
+5m         = 19 MiB
+15m        = 6.5 MiB
+1h         = 1.8 MiB
+4h         = 660 KiB
+1d         = 268 KiB
+W1         = 268 KiB
+~~~
+
+Free filesystem space after pilot remained approximately 193 GiB.
+
+## Safety
+
+~~~text
+DECISION_AUTHORITY = NONE
+READY_MUTATION = NO
+PAPER_MUTATION = NO
+TELEGRAM_MUTATION = NO
+BE_MUTATION = NO
+LIVE_ORDER_CHANGE = NO
+AUTOMATIC_PROMOTION = NO
+~~~
+
+H2.3 is historical research infrastructure only.
+
+## Current boundary
+
+~~~text
+BTCUSDT = H2.3 PILOT PASS
+other 9 Phase-A coins = NOT YET PROCESSED
+H3 = NOT STARTED
+~~~
+
+The next H2.3 session should process a small additional batch only after this
+pilot is merged/deployed and runtime parity is verified.

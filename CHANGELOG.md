@@ -1,3 +1,14 @@
+## 2026-09-25 — H2.3 Normalize + Derive V1 BTC Pilot PASS
+
+- Added H2.3 deterministic normalization from Binance Spot raw 1m archives to epoch-ms UTC Parquet.
+- Added derived 5m / 15m / 1h / 4h / 1d / W1 candles from normalized 1m only.
+- W1 is Monday 00:00 UTC; partial/non-contiguous buckets are dropped and counted.
+- Isolated data environment uses NumPy 2.5.3 + PyArrow 25.0.1; system Python remains unchanged.
+- Added load, memory, disk, Spot-budget, flock, and critical-workload guards.
+- BTCUSDT pilot PASS: 1,437,120 normalized 1m rows, zero missing 1m bars, exact derived counts through 2026-09-24.
+- Verified 2024 ms / 2025+ us timestamp normalization and January 2025 Parquet readback.
+- H3 remains not started; 9 Phase-A coins remain for later bounded H2.3 sessions.
+
 ## 2026-09-25 — H2.2 Phase-A Timer Retired
 
 - Disabled and stopped `spot-v4-h2-2-archive-autocollector-v1.timer` after Phase-A reached 10/10 complete.
