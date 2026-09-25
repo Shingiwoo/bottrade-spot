@@ -1,3 +1,15 @@
+## 2026-09-25 — F2 A3.1 Expected Move PRECALIBRATION V1
+
+- Added research-only Expected Move hypotheses from frozen F1 causal feature snapshots.
+- Lane controls capture window only; base/primary/stretch magnitude cases are row-local structural/range hypotheses, not lane constants.
+- Preserved A1 4% analytical minimum-edge floor without replacing canonical max(4%,2R) target semantics.
+- Added uncalibrated continuation evidence from EMA acceptance, structure, RS, velocity and rVol.
+- Evidence quality is capped at MEDIUM until H7 temporal validation/A3.2.
+- Added post-freeze A2 evaluator that cannot regenerate or modify F2 predictions.
+- Initial frozen-F1 run: 153/153 rows, 0 errors; targeted tests 6/6 PASS.
+- Existing A2 descriptive baseline remains immature and is not used for same-cohort retuning.
+- No READY/PAPER/Telegram/BE/live mutation and no automatic promotion.
+
 ## 2026-09-25 — F1 Full-Cohort Causal Freeze Closeout
 
 - Froze an immutable copy of the 307-row Canonical READY feed before collection; active READY advanced independently to 309 during the run.
