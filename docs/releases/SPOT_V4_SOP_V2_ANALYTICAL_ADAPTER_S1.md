@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **IMPLEMENTED / REAL_PACKET_PASS / PREDEPLOY**
+Status: **DEPLOYED_READ_ONLY / RUNTIME_PARITY_PASS / REAL_PACKET_PASS**
 
 ## Purpose
 
@@ -321,3 +321,80 @@ BE_MUTATION                = NO
 LIVE_ORDER_CHANGE          = NO
 NEW_SCHEDULER              = NO
 ```
+
+
+## Exact-SHA deployment closeout — 2026-09-25
+
+Merged and deployed Git SHA:
+
+```text
+593d5a7db9846282f8565f457260d08a97ac7257
+```
+
+Runtime files:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sop_v2_analytical_adapter_v1.py
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sop_v2_analytical_adapter_v1.py
+```
+
+Runtime SHA256 parity:
+
+```text
+adapter core =
+5c5b88485e3da767ed446b55b16e7c943e6a00b640ac11325a7d44fc7f5c3522
+
+adapter runner =
+870abdcf8f25befb3be14b71d8b5647654b71e6a6af02a97c91ad2b4b21bc69b
+
+base packet runtime parity = PASS
+```
+
+Production acceptance:
+
+```text
+symbol = DYMUSDT
+status = PASS
+analysis_ready = true
+complete sections = 10 / 13
+A3 exact match = true
+A3 selected signal = BSP-4d0587b0dbf03c4a1087ee02
+A2 outcome read = false
+same-cohort retuning = false
+decision authority = NONE
+execution effect = NONE
+source errors = 0
+```
+
+Acceptance output:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sop_v2_analytical_adapter_v1/DYMUSDT.latest.json
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sop_v2_analytical_adapter_v1/deployment_receipt.json
+```
+
+Receipt output-file SHA256:
+
+```text
+27010628e76b5356438460f4558226a2b05d57facf3f0f383b6c4b75364f822f
+```
+
+Runtime checks after deployment:
+
+```text
+F4 research UI = FRESH
+A2 incremental timer = active
+fresh-rotation-web.service = active
+service restart = NO
+scheduler added = NO
+READY/PAPER/Telegram/BE/live mutation = NO
+```
+
+S1 is now active as an on-demand read-only analytical adapter. It remains a
+data/evidence bridge only; assistant reasoning still owns the final SOP V2
+analysis and FORMAT ANALISIS STANDARD V2.
