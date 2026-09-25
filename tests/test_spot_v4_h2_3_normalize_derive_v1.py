@@ -63,3 +63,10 @@ def test_incomplete_bucket_is_dropped():
     c,_=M.parse_raw_row(raw(1704067260000,1704067319999))
     a=M.start_agg(c,"5m")
     assert M.finalize_agg(a,"5m") is None
+
+def test_critical_workload_contract_is_exact():
+    assert M.CRITICAL_SERVICES == (
+        "spot-v4-a2-incremental-refresh-v1.service",
+        "spot-v4-unified-bs-v1.service",
+        "spot-v4-canonical-signal-dev-paper-v1.service",
+    )

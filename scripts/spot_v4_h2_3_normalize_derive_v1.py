@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 from typing import Any, Iterable, Iterator
 import zipfile
@@ -40,6 +41,13 @@ DEFAULT_START_MS = 1704067200000  # 2024-01-01T00:00:00Z
 DEFAULT_END_MS = 1790294399999    # 2026-09-24T23:59:59.999Z
 MIN_FREE_GIB_DEFAULT = 120.0
 DATASET_BUDGET_GIB_DEFAULT = 60.0
+MAX_LOAD1_DEFAULT = 1.5
+MIN_AVAILABLE_MEMORY_GIB_DEFAULT = 3.0
+CRITICAL_SERVICES = (
+    "spot-v4-a2-incremental-refresh-v1.service",
+    "spot-v4-unified-bs-v1.service",
+    "spot-v4-canonical-signal-dev-paper-v1.service",
+)
 MINUTE_MS = 60_000
 DAY_MS = 86_400_000
 MONDAY_EPOCH_DAY = 4  # 1970-01-05
@@ -439,7 +447,35 @@ def derive_symbol(root: Path, symbol: str, normalized_files: list[Path]) -> tupl
     return {"missing_1m_bars": missing_1m_bars, "intervals": stats}, files
 
 
-def disk_guard(root: Path, min_free_gib: float, budget_gib: float) -> dict[str, Any]:
+def available_memory_bytes() -> int:
+    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    return 0
+
+
+def active_critical_services() -> list[str]:
+    active: list[str] = []
+    for service in CRITICAL_SERVICES:
+        proc = subprocess.run(
+            ["systemctl", "is-active", "--quiet", service],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+            check=False,
+        )
+        if proc.returncode == 0:
+            active.append(service)
+    return active
+
+
+def disk_guard(
+    root: Path,
+    min_free_gib: float,
+    budget_gib: float,
+    max_load1: float,
+    min_available_memory_gib: float,
+) -> dict[str, Any]:
     usage = shutil.disk_usage(root)
     scope = root / "market/binance/spot"
     total = 0
@@ -449,16 +485,26 @@ def disk_guard(root: Path, min_free_gib: float, budget_gib: float) -> dict[str, 
                 total += (Path(base) / name).stat().st_size
             except FileNotFoundError:
                 pass
+    load1 = os.getloadavg()[0]
+    mem_available = available_memory_bytes()
     reasons: list[str] = []
     if usage.free < int(min_free_gib * 1024**3):
         reasons.append("MIN_FREE_GUARD")
     if total > int(budget_gib * 1024**3):
         reasons.append("SPOT_DATASET_BUDGET_GUARD")
+    if load1 > max_load1:
+        reasons.append("LOAD1_GUARD")
+    if mem_available and mem_available < int(min_available_memory_gib * 1024**3):
+        reasons.append("MEMORY_GUARD")
     return {
         "free_bytes": usage.free,
         "dataset_bytes": total,
         "dataset_scope": str(scope),
         "budget_gib": budget_gib,
+        "load1": load1,
+        "max_load1": max_load1,
+        "mem_available_bytes": mem_available,
+        "min_available_memory_gib": min_available_memory_gib,
         "reasons": reasons,
     }
 
@@ -584,6 +630,8 @@ def main() -> int:
     p.add_argument("--end-ms", type=int, default=DEFAULT_END_MS)
     p.add_argument("--min-free-gib", type=float, default=MIN_FREE_GIB_DEFAULT)
     p.add_argument("--dataset-budget-gib", type=float, default=DATASET_BUDGET_GIB_DEFAULT)
+    p.add_argument("--max-load1", type=float, default=MAX_LOAD1_DEFAULT)
+    p.add_argument("--min-available-memory-gib", type=float, default=MIN_AVAILABLE_MEMORY_GIB_DEFAULT)
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
@@ -596,7 +644,14 @@ def main() -> int:
         raise SystemExit(f"SYMBOL_NOT_IN_FROZEN_COHORT:{','.join(unknown)}")
     selected = requested[: max(0, args.max_symbols)]
 
-    guard = disk_guard(args.root, args.min_free_gib, args.dataset_budget_gib)
+    guard = disk_guard(
+        args.root, args.min_free_gib, args.dataset_budget_gib,
+        args.max_load1, args.min_available_memory_gib,
+    )
+    active_critical = active_critical_services()
+    if active_critical:
+        print(json.dumps({"model": MODEL, "status": "SKIP_CRITICAL_WORKLOAD", "active_critical_services": active_critical}))
+        return 0
     if guard["reasons"]:
         print(json.dumps({"model": MODEL, "status": "SKIP_RESOURCE_GUARD", "resource_guard": guard}))
         return 0
@@ -609,6 +664,7 @@ def main() -> int:
             "selected_symbols": selected,
             "cohort_count": len(cohort_symbols),
             "resource_guard": guard,
+            "active_critical_services": active_critical,
             "pyarrow_available": pa is not None,
             "intervals": list(INTERVALS),
             "decision_authority": "NONE",
