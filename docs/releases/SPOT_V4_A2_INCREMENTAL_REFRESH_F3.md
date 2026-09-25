@@ -1,0 +1,120 @@
+# SPOT V4 — F3 A2.1 Incremental Refresh V1
+
+Date: 2026-09-25
+
+Status: **IMPLEMENTED / REAL_BINANCE_SMOKE_PASS / SCHEDULER_PREPARED**
+
+Parent: A1 Analytical Horizon Contract + A2 Multi-Horizon Outcome Dataset V1.
+
+## Purpose
+
+A2 V1 was a one-off forward collection. F3 makes it refreshable approximately every 60 minutes without placing research work in the Unified BS critical path.
+
+Required controls: single-instance lock, Nice, ionice, timeout, incremental cache, disk guard, and sequential Binance requests.
+
+Failure semantics: a refresh error preserves the previous published A2 dataset; Unified BS and Signal Dev continue, while research consumers may mark A2 STALE.
+
+## Incremental cache
+
+The original cache could re-download the whole requested window when its right edge became stale. F3 changes this to cold-cache full requested window, then warm-cache missing left/right tails only. The already-covered middle range is not re-downloaded.
+
+Internal historical gaps are never fabricated. A mature horizon with missing bars remains MATURE_INCOMPLETE.
+
+## Incremental outcome rows
+
+Each refresh takes the union of current canonical lane-valid READY anchors and previous A2 anchors. READY-feed compaction therefore cannot silently reset the research denominator.
+
+A previous row with 7d.state=MATURE_COMPLETE and 7d.data_complete=true is preserved exactly. Other previous rows are recomputed from the incrementally extended cache; new READY anchors are appended.
+
+If an existing signal_id changes opportunity/generation/plan hash/symbol/side/lane/ready timestamp/entry, F3 fails closed with IDENTITY_DRIFT.
+
+## Resource controls
+
+Defaults:
+
+```text
+single-instance flock = yes
+process Nice = 10
+systemd IOSchedulingClass = idle
+CPUQuota = 20%
+MemoryMax = 256M
+internal runtime max = 840 sec
+systemd RuntimeMaxSec = 900 sec
+minimum filesystem free = 120 GiB
+Binance requests = sequential
+request timeout = 15 sec
+sleep between paginated requests = 0.05 sec
+```
+
+Timer:
+
+```text
+OnCalendar = *-*-* *:17:00
+RandomizedDelaySec = 180
+Persistent = false
+```
+
+This avoids a top-of-hour burst and avoids catch-up request storms after downtime.
+
+## Binance semantics
+
+F3 keeps the A2 Binance Spot public 1m kline source, bounded startTime/endTime, limit=1000 pagination, and IP request-weight discipline. Network/429 failures fail the refresh rather than fabricate outcomes.
+
+## Verification
+
+Targeted deterministic suite: existing A2 7 PASS + F3 5 PASS = **12 PASS**; Python compile PASS.
+
+Coverage includes warm-cache tail-only fetch, zero-fetch for an already-covered window, new-anchor append, 7d-final preservation, previous-only denominator preservation, and identity-drift fail closed.
+
+## Real Binance scratch acceptance
+
+Baseline runtime before smoke: A2 136 rows; no A2 scheduler; filesystem free about 200 GiB.
+
+The live READY feed advanced during the session. An isolated scratch refresh from a copy of production A2 state completed:
+
+```text
+source READY rows = 314
+current eligible anchors = 160
+previous A2 rows = 136
+new anchors = 24
+refreshed existing = 136
+7d-final preserved = 0
+output rows = 160
+fetch errors = 0
+
+FAST = 145
+MEDIUM = 11
+SWING = 4
+
+runtime ~= 44 sec
+```
+
+Maturity after the scratch refresh:
+
+```text
+1h complete  = 142
+3h complete  = 136
+6h complete  = 117
+12h complete = 96
+24h complete = 42
+48h+ complete = 0
+```
+
+This is operational acceptance, not a trading-performance conclusion.
+
+## Safety
+
+```text
+DECISION_AUTHORITY = NONE
+AUTOMATIC_PROMOTION = NO
+READY_MUTATION = NO
+PAPER_MUTATION = NO
+TELEGRAM_MUTATION = NO
+BE_MUTATION = NO
+LIVE_ORDER_CHANGE = NO
+A2_IN_CRITICAL_PATH = NO
+```
+
+## Deployment boundary
+
+The Python runtime can be exact-SHA deployed without root. Installing/enabling the systemd service/timer requires root because units live under /etc/systemd/system. Until that operator step is completed, F3 is scheduler-prepared, not scheduler-active.
