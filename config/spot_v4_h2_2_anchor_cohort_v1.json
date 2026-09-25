@@ -1,0 +1,79 @@
+{
+  "model": "SPOT_V4_H2_2_ANCHOR_COHORT_V1",
+  "schema_version": "1.0.0",
+  "phase": "PHASE_A_TOP10",
+  "target_total_later": 40,
+  "target_total_now": 10,
+  "audit_window": {
+    "start": "2024-01-01",
+    "end": "2026-09-24",
+    "days": 998
+  },
+  "selection_metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
+  "eligibility": [
+    "BINANCE_SPOT_USDT",
+    "CONTINUOUS_DAILY_DATA_FROM_2024_01_01",
+    "DATA_PRESENT_THROUGH_2026_09_24",
+    "MAJOR_LIQUID_CRYPTO_ASSET",
+    "EXCLUDE_STABLECOIN_FIAT_AND_LEVERAGED_TOKEN"
+  ],
+  "symbols": [
+    {
+      "rank": 1,
+      "symbol": "BTCUSDT",
+      "median_daily_quote_volume_usdt": 1641855015.77
+    },
+    {
+      "rank": 2,
+      "symbol": "ETHUSDT",
+      "median_daily_quote_volume_usdt": 1031727490.72
+    },
+    {
+      "rank": 3,
+      "symbol": "SOLUSDT",
+      "median_daily_quote_volume_usdt": 470227396.03
+    },
+    {
+      "rank": 4,
+      "symbol": "XRPUSDT",
+      "median_daily_quote_volume_usdt": 223606400.24
+    },
+    {
+      "rank": 5,
+      "symbol": "BNBUSDT",
+      "median_daily_quote_volume_usdt": 142895805.08
+    },
+    {
+      "rank": 6,
+      "symbol": "DOGEUSDT",
+      "median_daily_quote_volume_usdt": 135163473.39
+    },
+    {
+      "rank": 7,
+      "symbol": "PEPEUSDT",
+      "median_daily_quote_volume_usdt": 120451572.61
+    },
+    {
+      "rank": 8,
+      "symbol": "ADAUSDT",
+      "median_daily_quote_volume_usdt": 52674995.29
+    },
+    {
+      "rank": 9,
+      "symbol": "TRXUSDT",
+      "median_daily_quote_volume_usdt": 50110217.33
+    },
+    {
+      "rank": 10,
+      "symbol": "AVAXUSDT",
+      "median_daily_quote_volume_usdt": 48086077.73
+    }
+  ],
+  "completed_at_selection": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT"
+  ],
+  "phase_b_40_status": "NOT_SELECTED_UNTIL_PHASE_A_ANALYSIS"
+}
