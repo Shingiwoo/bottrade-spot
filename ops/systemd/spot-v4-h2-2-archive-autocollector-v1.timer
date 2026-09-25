@@ -1,0 +1,13 @@
+[Unit]
+Description=Run Spot V4 H2.2 archive auto-collector at low cadence
+
+[Timer]
+OnActiveSec=15min
+OnUnitInactiveSec=2h
+RandomizedDelaySec=10min
+AccuracySec=1min
+Persistent=false
+Unit=spot-v4-h2-2-archive-autocollector-v1.service
+
+[Install]
+WantedBy=timers.target
