@@ -246,6 +246,18 @@
       "schema": "docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json",
       "deployed_git_sha": "b16ef7cfb142730a03c8542deb595d7941f60a54",
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_analysis_data_packet_v2/deployment_receipt.json"
+    },
+    "spot_v4_causal_feature_snapshot_v1": {
+      "version": "1.0.0",
+      "runtime_authority": "RESEARCH_ONLY_PREDEPLOY",
+      "deployed": false,
+      "forward_verified": false,
+      "parent_contracts": [
+        "SPOT_V4_ANALYTICAL_HORIZON_CONTRACT",
+        "SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1"
+      ],
+      "sop_compatibility": "SOP_ANALYSIS_DATA_PACKET_V2@2.1.0",
+      "doc": "docs/releases/SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_F1.md"
     }
   }
 }

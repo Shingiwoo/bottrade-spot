@@ -972,3 +972,77 @@ training row: an exact pre-outcome decision/observation anchor must also exist.
 
 A2 outcomes are labels/research evidence only. They must not be read by the
 decision path that created the same signal.
+
+
+## F1 A3.0 Causal Feature Snapshot research contract — 2026-09-25
+
+Model:
+
+```text
+SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1
+```
+
+F1 freezes decision-time mechanical evidence before A3 Expected Move is
+allowed to inspect A2 labels.
+
+Hard causality:
+
+```text
+market_bar.close_time <= decision_at
+canonical_source_observed_at <= decision_at
+feature_cutoff_at <= decision_at
+
+future_data_read = false
+outcome_source_read = false
+paper_lifecycle_read = false
+current_market_replacement_for_history = false
+```
+
+Required snapshot identity:
+
+```text
+signal_id
+opportunity_id
+generation_id
+plan_hash
+symbol
+decision_at
+feature_cutoff_at
+feature_snapshot_sha256
+```
+
+Feature namespaces may include closed-bar multi-timeframe structure,
+EMA/RSI/ATR, volume/rVol, BTC-relative strength, structural room, and immutable
+Canonical READY context/provenance. A mechanical HH/HL/LH/LL/BOS/reclaim input
+is not a final SMC verdict.
+
+Missing historical evidence must remain explicit `UNAVAILABLE`; F1 must not
+substitute a current order book, current breadth, current strategy/profile
+research output, or any post-decision outcome.
+
+SOP compatibility target:
+
+```text
+SOP_ANALYSIS_DATA_PACKET_V2@2.1.0
+```
+
+Compatibility means F1 fields can supplement causal packet requirements. It
+does not grant F1 reasoning, READY, target, strategy, profile, exit, or
+execution authority.
+
+F1 authority is permanently research-only until an explicit promotion:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+```
+
+A2 outcome labels may be joined only after the F1 snapshot is frozen and only
+for evaluation/calibration. They may never become source features for their own
+decision timestamp.
