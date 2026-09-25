@@ -449,3 +449,80 @@ SCHEDULER_ADDED = NO
 The next H2.2 operation should be another bounded production batch. H2.3
 normalization must not begin until sufficient raw coverage and integrity
 evidence are available.
+
+
+## BTCUSDT complete archive closeout — 2026-09-25
+
+A second bounded production batch completed the currently available BTCUSDT
+archive through the latest completed archive day:
+
+```text
+range = 2024-01-01 -> 2026-09-24
+planned files = 56
+visited files = 56
+work attempted this batch = 32
+
+DOWNLOADED this batch = 32
+SKIP_VALID from batch 1 = 24
+ERROR = 0
+
+bytes downloaded this batch = 18,520,742
+total ZIP files = 56
+total CHECKSUM files = 56
+residual .part files = 0
+```
+
+Coverage now consists of:
+
+```text
+2024 = 12 monthly archives
+2025 = 12 monthly archives
+2026 Jan-Aug = 8 monthly archives
+2026 Sep 01-24 = 24 daily archives
+```
+
+The daily boundary was verified explicitly:
+
+```text
+first daily = BTCUSDT-1m-2026-09-01.zip
+last daily  = BTCUSDT-1m-2026-09-24.zip
+```
+
+Raw archive timestamp semantics were also verified directly from the stored ZIP
+content without normalization:
+
+```text
+2024 first timestamp = 1704067200000
+digits = 13
+=> milliseconds
+
+2025 first timestamp = 1735689600000000
+digits = 16
+=> microseconds
+```
+
+This confirms the H2.2 raw-preservation design and leaves conversion to H2.3.
+
+Batch receipt:
+
+```text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch2_btcusdt_complete_2024_to_2026_09_24.receipt.txt
+```
+
+Latest summary SHA256:
+
+```text
+4f90fd35158b8e0e39ef034ce42843845ddcdf1f7433c7dc314c6899bdc7b69e
+```
+
+After BTCUSDT closeout:
+
+```text
+BTCUSDT archive coverage = COMPLETE through 2026-09-24
+historical USDT universe remaining = 747 symbols
+scheduler = none
+trading-path mutations = none
+```
+
+H2.2 remains in progress for the broader archive universe. H2.3 normalization
+has not started.
