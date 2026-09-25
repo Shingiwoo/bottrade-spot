@@ -1,3 +1,14 @@
+## 2026-09-25 — F1 Full-Cohort Causal Freeze Closeout
+
+- Froze an immutable copy of the 307-row Canonical READY feed before collection; active READY advanced independently to 309 during the run.
+- Closed F1 with 153/153 lane-valid causal feature snapshots across 83 symbols: FAST 138, MEDIUM 11, SWING 4.
+- Preserved 154 historical lane-null rows as excluded; no future lane reconstruction.
+- Verified identity-set parity, lane parity, per-row feature hash parity, all closed-bar cutoffs, and feature cutoff <= decision_at.
+- Full audit: technical COMPLETE 153/153, relative strength COMPLETE 153/153, 0 timeframe gaps, 0 cutoff violations, 0 snapshot hash mismatches, 0 runtime errors.
+- Frozen dataset SHA256: `cd7ea3aa876faa919fad70c14c798813787969ea3348edb94ec18e27c72e1b44`.
+- Frozen source READY SHA256: `d8272323429a19cd7e0ae2fa158429075425aa72e7851a5af3da1f681fc0aed5`.
+- No READY/PAPER/Telegram/BE/live mutation, service restart, or timer addition. F2/A3.1 remains the next phase.
+
 ## 2026-09-25 — F1 A3.0 Causal Feature Snapshot V1
 
 - Added research-only point-in-time feature snapshots for canonical READY anchors.
