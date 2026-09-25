@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED RUNTIME / BTCUSDT PILOT PASS / 9 COINS PENDING**
+Status: **DEPLOYED RUNTIME / PHASE A 3 OF 10 PASS / 7 COINS PENDING**
 
 ## Purpose
 
@@ -312,4 +312,85 @@ Final checkpoint for this session:
 H2.3 processed = BTCUSDT only
 H2.3 remaining Phase-A coins = 9
 H3 = NOT STARTED
+~~~
+
+
+## Phase-A ETH + SOL closeout — 2026-09-25
+
+ETHUSDT and SOLUSDT were processed sequentially with the production H2.3 runtime and the same resource/critical-workload guards used for BTC.
+
+### ETHUSDT
+
+~~~text
+normalized 1m rows = 1,437,120
+missing 1m bars = 0
+5m = 287,424
+15m = 95,808
+1h = 23,952
+4h = 5,988
+1d = 998
+W1 = 142 complete
+W1 partial skipped = 1
+~~~
+
+ETH January-2025 Parquet readback passed with 44,640 rows and canonical first open/close times `1735689600000 / 1735689659999`.
+
+### SOLUSDT
+
+~~~text
+normalized 1m rows = 1,437,120
+missing 1m bars = 0
+5m = 287,424
+15m = 95,808
+1h = 23,952
+4h = 5,988
+1d = 998
+W1 = 142 complete
+W1 partial skipped = 1
+~~~
+
+During the first SOL audit, candle counts were correct but `timestamp_unit_row_counts` was `0/0` because all 33 normalized monthly partitions were reused. This exposed a provenance-only bug in the reuse path.
+
+The fix was merged and deployed at:
+
+~~~text
+a54fea510f5897254459ddf33967a3823b6eb67c
+~~~
+
+After rerunning SOL through the reuse path:
+
+~~~text
+reused normalized partitions = 33 / 33
+2024 milliseconds rows = 527,040
+2025+ microseconds rows = 910,080
+first open = 1704067200000
+last open = 1790294340000
+SOL_REUSE_PROVENANCE_ACCEPTANCE = PASS
+~~~
+
+The fix also forces canonical first/last times to be read from persisted normalized Parquet so fresh, reused, and mixed paths have identical provenance.
+
+### Current Phase-A progress
+
+~~~text
+BTCUSDT = PASS
+ETHUSDT = PASS
+SOLUSDT = PASS
+
+processed = 3 / 10
+remaining = 7
+next candidates = XRPUSDT, BNBUSDT
+H3 = NOT STARTED
+~~~
+
+Runtime health after closeout:
+
+~~~text
+H2.3 process count = 0
+A2 timer = active
+Unified BS timer = active
+Signal Dev timer = active
+F4 Web = active
+free disk ~= 192.6 GiB
+Spot dataset bytes = 951,293,141
 ~~~

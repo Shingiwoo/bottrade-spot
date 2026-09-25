@@ -1,3 +1,13 @@
+## 2026-09-25 — H2.3 Phase A 3/10 PASS
+
+- Processed ETHUSDT and SOLUSDT sequentially after BTC; both produced 1,437,120 normalized 1m rows with zero missing bars and exact derived counts.
+- ETH Parquet boundary readback PASS.
+- SOL audit exposed a provenance-only reuse bug: timestamp-unit counts were zero when normalized partitions were reused.
+- PR #355 fixed reuse provenance and canonical first/last time handling; deployed SHA `a54fea510f5897254459ddf33967a3823b6eb67c`.
+- SOL reuse-path validation PASS with 33/33 normalized partitions reused and correct 527,040 ms / 910,080 µs row provenance.
+- H2.3 progress is now 3/10; next candidates XRPUSDT + BNBUSDT; H3 remains not started.
+- Runtime health remained clean and free disk ~192.6 GiB.
+
 ## 2026-09-25 — H2.3 BTC Pilot Exact-SHA Deployment
 
 - Merged/deployed SHA `635958a4983d375c2ed25e5b0b49881e962fc0cb`.
