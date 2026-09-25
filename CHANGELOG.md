@@ -1,3 +1,13 @@
+## 2026-09-25 — H2.2 BTCUSDT Archive Complete
+
+- Second bounded production batch completed all currently available BTCUSDT Spot 1m archives through 2026-09-24.
+- Batch 2 downloaded 32 files, reused 24 valid files from batch 1, and produced 0 errors.
+- BTCUSDT now has 56 ZIP + 56 CHECKSUM files with no residual .part files.
+- Verified 2026 daily coverage through Sep 24.
+- Verified raw timestamp boundary directly from stored archives: 13-digit milliseconds in 2024 and 16-digit microseconds in 2025.
+- H2.2 remains open for the remaining 747 historical USDT symbols; H2.3 normalization has not started.
+- No scheduler and no READY/PAPER/Telegram/BE/live mutation.
+
 ## 2026-09-25 — H2.2 Production Storage + Batch 1
 
 - Root storage initialization verified with bounded SentinelX access to the Binance Spot subtree.
