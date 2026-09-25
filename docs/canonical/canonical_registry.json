@@ -508,15 +508,35 @@
         "DOGEUSDT"
       ],
       "first_natural_cycle_errors": 0,
-      "completed_count": 6,
-      "remaining_count": 4,
-      "remaining_symbols": [
+      "completed_count": 10,
+      "remaining_count": 0,
+      "remaining_symbols": [],
+      "next_natural_cycle_expected_wib": "2026-09-25T22:24:58+07:00",
+      "phase_a_status": "COMPLETE",
+      "phase_a_completed_at": "2026-09-25T14:12:57.893994Z",
+      "completed_symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "BNBUSDT",
+        "DOGEUSDT",
         "PEPEUSDT",
         "ADAUSDT",
         "TRXUSDT",
         "AVAXUSDT"
       ],
-      "next_natural_cycle_expected_wib": "2026-09-25T22:24:58+07:00"
+      "final_symbol": "AVAXUSDT",
+      "final_symbol_status": "COMPLETE",
+      "final_symbol_zip_count": 56,
+      "final_symbol_checksum_count": 56,
+      "final_symbol_part_count": 0,
+      "final_symbol_errors": 0,
+      "final_collector_status": "COMPLETE",
+      "h2_3_status": "NOT_STARTED",
+      "scheduler_required_for_phase_a": false,
+      "scheduler_retirement_recommended": true,
+      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_ANALYSIS"
     }
   }
 }
