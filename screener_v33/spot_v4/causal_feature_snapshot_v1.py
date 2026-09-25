@@ -374,7 +374,11 @@ def build_feature_snapshot(
             "current_market_replacement_for_history": False,
         },
         "technical_smc": {
-            "status": "COMPLETE",
+            "status": (
+                "COMPLETE"
+                if all(tf_snapshots[tf].get("status") == "COMPLETE" for tf in TF_ORDER)
+                else "PARTIAL"
+            ),
             "required_order_sop_v2": ["D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M"],
             "additional_research_timeframes": ["W1"],
             "timeframes": tf_snapshots,
