@@ -344,3 +344,73 @@ resource guard = PASS
 
 The first natural cycle was intentionally **not** triggered manually. The timer
 will own scheduling from this point onward.
+
+
+## First natural cycle closeout — 2026-09-25
+
+The first timer-owned cycle executed naturally without manual forcing:
+
+```text
+timer trigger = 2026-09-25 20:15:37 WIB
+service exit  = 2026-09-25 20:22:26 WIB
+ExecMainStatus = 0
+Result = success
+```
+
+Cycle result:
+
+```text
+selected = XRPUSDT, DOGEUSDT
+
+XRPUSDT:
+  DOWNLOADED = 56
+  ERROR = 0
+  bytes = 56,811,426
+  status = COMPLETE
+
+DOGEUSDT:
+  DOWNLOADED = 56
+  ERROR = 0
+  bytes = 58,229,071
+  status = COMPLETE
+```
+
+Phase-A progress after the first natural cycle:
+
+```text
+completed = 6 / 10
+
+BTCUSDT  = COMPLETE
+ETHUSDT  = COMPLETE
+SOLUSDT  = COMPLETE
+XRPUSDT  = COMPLETE
+BNBUSDT  = COMPLETE
+DOGEUSDT = COMPLETE
+
+remaining:
+PEPEUSDT
+ADAUSDT
+TRXUSDT
+AVAXUSDT
+```
+
+Post-cycle safety:
+
+```text
+collector process = 0
+downloader process = 0
+A2 timer = active
+Unified BS timer = active
+Signal Dev timer = active
+F4 Web = active
+free disk ~= 195.10 GiB
+failures = 0
+```
+
+The next timer-owned cycle is scheduled around:
+
+```text
+2026-09-25 22:24:58 WIB
+```
+
+No manual follow-up is required.
