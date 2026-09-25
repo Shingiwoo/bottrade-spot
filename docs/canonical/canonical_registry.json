@@ -545,7 +545,7 @@
     },
     "spot_v4_h2_3_normalize_derive_v1": {
       "version": "1.0.0",
-      "status": "BTCUSDT_PILOT_PASS",
+      "status": "DEPLOYED_BTCUSDT_PILOT_PASS",
       "implementation_git_sha": "9803ad1c9023a572976586c3a2760ac49c6775bd",
       "phase_a_target_count": 10,
       "processed_count": 1,
@@ -593,7 +593,14 @@
       },
       "decision_authority": "NONE",
       "h3_status": "NOT_STARTED",
-      "doc": "docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md"
+      "doc": "docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md",
+      "deployed": true,
+      "deployed_git_sha": "635958a4983d375c2ed25e5b0b49881e962fc0cb",
+      "runtime_hash_parity": "PASS",
+      "runtime_dry_run": "PASS",
+      "deployment_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_3_normalize_derive_v1/deployment_receipt.txt",
+      "next_candidate": "ETHUSDT",
+      "next_candidate_processed": false
     }
   }
 }
