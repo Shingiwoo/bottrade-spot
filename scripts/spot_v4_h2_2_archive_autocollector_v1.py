@@ -32,6 +32,11 @@ DEFAULT_RUNTIME_MAX_SEC = 1500
 DEFAULT_MIN_FREE_GIB = 120.0
 DEFAULT_MAX_LOAD1 = 1.5
 DEFAULT_MIN_AVAILABLE_MEMORY_GIB = 3.0
+CRITICAL_SERVICES = (
+    "spot-v4-a2-incremental-refresh-v1.service",
+    "spot-v4-unified-bs-v1.service",
+    "spot-v4-canonical-signal-dev-paper-v1.service",
+)
 
 
 def _iso_now() -> str:
@@ -98,6 +103,24 @@ def _resource_guard(
         "min_available_memory_gib": min_available_memory_gib,
         "reasons": reasons,
     }
+
+
+def _active_critical_services() -> list[str]:
+    active: list[str] = []
+    for service in CRITICAL_SERVICES:
+        try:
+            proc = subprocess.run(
+                ["systemctl", "is-active", "--quiet", service],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if proc.returncode == 0:
+            active.append(service)
+    return active
 
 
 def _parse_receipt(path: Path) -> dict[str, str]:
@@ -269,6 +292,7 @@ def main() -> int:
         )
         remaining = [s for s in symbols if s not in state["completed"]]
         selected = remaining[: max(0, args.max_symbols_per_cycle)]
+        active_critical = _active_critical_services()
 
         if args.dry_run:
             summary = {
@@ -284,6 +308,23 @@ def main() -> int:
                 "selected_symbols": selected,
                 "resource_guard": guard,
                 "resource_guard_pass": guard_ok,
+                "active_critical_services": active_critical,
+                "decision_authority": "NONE",
+            }
+            _atomic_json(summary_path, summary)
+            print(json.dumps(summary, sort_keys=True))
+            return 0
+
+        if active_critical:
+            summary = {
+                "model": MODEL,
+                "schema_version": SCHEMA_VERSION,
+                "status": "SKIP_CRITICAL_WORKLOAD",
+                "cycle_started_at": cycle_started,
+                "cohort_phase": cohort.get("phase"),
+                "completed_count": len(state["completed"]),
+                "remaining_count": len(remaining),
+                "active_critical_services": active_critical,
                 "decision_authority": "NONE",
             }
             _atomic_json(summary_path, summary)
