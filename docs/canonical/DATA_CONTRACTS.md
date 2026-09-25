@@ -1046,3 +1046,64 @@ live_order_change = false
 A2 outcome labels may be joined only after the F1 snapshot is frozen and only
 for evaluation/calibration. They may never become source features for their own
 decision timestamp.
+
+
+## F2 A3.1 Expected Move PRECALIBRATION research contract — 2026-09-25
+
+Model:
+
+```text
+SPOT_V4_EXPECTED_MOVE_RESEARCH_V1
+mode = PRECALIBRATION
+```
+
+Prediction input is restricted to one already-frozen
+`SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1` row. F2 must not read A2 outcomes,
+PAPER lifecycle, Telegram state, current market data, or any source whose
+timestamp is after the F1 decision boundary.
+
+Lane supplies capture-window semantics only:
+
+```text
+FAST   -> 0-6H
+MEDIUM -> ~1-2D
+SWING  -> <=7D
+```
+
+Magnitude cases are not lane constants. In PRECALIBRATION they are row-local
+hypotheses derived from causal structural-room and recent-range evidence.
+`minimum_edge_pct=4` is the A1 analytical floor and does not replace the
+canonical `max(4%,2R)` target rule.
+
+F2 may emit:
+
+```text
+base_case_pct
+primary_case_pct
+stretch_case_pct
+magnitude_candidates
+structural_target_evidence
+continuation_capacity
+evidence_quality
+```
+
+but may not set canonical magnitude, target, exit, READY, or execution state.
+
+A2 may be joined only after the F2 prediction dataset is frozen and only for
+descriptive evaluation/calibration research. Same-cohort A2 results may not be
+used to retune F2 and then be reported as validation.
+
+Authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+```
+
+Evidence quality is capped at MEDIUM until H7 temporal validation and A3.2.
