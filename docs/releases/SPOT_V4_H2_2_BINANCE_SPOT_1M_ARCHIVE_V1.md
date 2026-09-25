@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED_RUNTIME / STORAGE ACTIVE / BTC+ETH ARCHIVE COMPLETE**
+Status: **DEPLOYED_RUNTIME / STORAGE ACTIVE / BTC+ETH+BNB ARCHIVE COMPLETE**
 
 ## Purpose
 
@@ -599,6 +599,88 @@ Historical archive progress:
 BTCUSDT = COMPLETE through 2026-09-24
 ETHUSDT = COMPLETE through 2026-09-24
 remaining archive USDT symbols = 746
+```
+
+H2.3 normalization remains intentionally not started.
+
+
+## BNBUSDT complete archive closeout — 2026-09-25
+
+The next bounded H2.2 production batch completed BNBUSDT through the latest
+completed archive day:
+
+```text
+range = 2024-01-01 -> 2026-09-24
+planned files = 56
+visited files = 56
+work attempted = 56
+
+DOWNLOADED = 56
+SKIP_VALID = 0
+ERROR = 0
+
+bytes downloaded = 57,522,665
+total ZIP files = 56
+total CHECKSUM files = 56
+residual .part files = 0
+```
+
+Coverage:
+
+```text
+2024 = 12 monthly archives
+2025 = 12 monthly archives
+2026 Jan-Aug = 8 monthly archives
+2026 Sep 01-24 = 24 daily archives
+```
+
+Daily coverage boundary:
+
+```text
+first daily = BNBUSDT-1m-2026-09-01.zip
+last daily  = BNBUSDT-1m-2026-09-24.zip
+```
+
+Raw timestamp semantics were verified directly from stored BNBUSDT archives:
+
+```text
+2024 first timestamp = 1704067200000
+digits = 13
+=> milliseconds
+
+2025 first timestamp = 1735689600000000
+digits = 16
+=> microseconds
+```
+
+Receipt:
+
+```text
+/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch4_bnbusdt_complete_2024_to_2026_09_24.receipt.txt
+```
+
+Latest summary SHA256:
+
+```text
+066a482cbe8114b1cc90312a53a4ba25a900dd399f5c4cb00c03675946007a1d
+```
+
+Runtime health after completion:
+
+```text
+H2.2 downloader processes = 0
+A2 incremental timer = active
+F4 Web service = active
+free disk ~= 197.44 GiB
+```
+
+Historical archive progress:
+
+```text
+BTCUSDT = COMPLETE through 2026-09-24
+ETHUSDT = COMPLETE through 2026-09-24
+BNBUSDT = COMPLETE through 2026-09-24
+remaining archive USDT symbols = 745
 ```
 
 H2.3 normalization remains intentionally not started.
