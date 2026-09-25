@@ -1,3 +1,10 @@
+## 2026-09-25 — H2.2 Phase-A Timer Retired
+
+- Disabled and stopped `spot-v4-h2-2-archive-autocollector-v1.timer` after Phase-A reached 10/10 complete.
+- Verified timer inactive+disabled, service inactive, collector/downloader process counts both zero.
+- A2, Unified BS, Signal Dev and F4 Web remained active.
+- H2.2 Phase A is now fully closed; H2.3 historical normalization is next.
+
 ## 2026-09-25 — H2.2 Phase A Top-10 COMPLETE
 
 - Final AVAXUSDT run completed with 56 ZIP + 56 CHECKSUM files, 0 residual .part files, and 0 downloader errors.
