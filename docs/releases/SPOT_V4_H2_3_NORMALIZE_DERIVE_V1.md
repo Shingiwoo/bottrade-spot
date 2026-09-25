@@ -2,7 +2,7 @@
 
 Date: 2026-09-25
 
-Status: **DEPLOYED RUNTIME / PHASE A 7 OF 10 PASS / 3 COINS PENDING**
+Status: **PHASE A COMPLETE 10 OF 10 / H2.3 CLOSED / H3 NEXT**
 
 ## Purpose
 
@@ -485,3 +485,68 @@ H3 = NOT STARTED
 ~~~
 
 Post-run health remained clean: H2.3 process count 0, A2/Unified BS/Signal Dev timers active, F4 Web active, free disk about 190.92 GiB, Spot dataset about 1.355 GB.
+
+
+## Phase-A final closeout 10/10 — 2026-09-26
+
+The final bounded batch processed ADAUSDT, TRXUSDT, and AVAXUSDT sequentially under the production H2.3 guards. Each symbol passed normalization, derived aggregation, timestamp provenance, and January-2025 Parquet boundary validation.
+
+Final Phase-A cohort:
+
+~~~text
+BTCUSDT  PASS
+ETHUSDT  PASS
+SOLUSDT  PASS
+XRPUSDT  PASS
+BNBUSDT  PASS
+DOGEUSDT PASS
+PEPEUSDT PASS
+ADAUSDT  PASS
+TRXUSDT  PASS
+AVAXUSDT PASS
+~~~
+
+Cohort-wide acceptance:
+
+~~~text
+symbol count = 10
+normalized 1m rows = 14,371,200
+5m rows = 2,874,240
+15m rows = 958,080
+1h rows = 239,520
+4h rows = 59,880
+1d rows = 9,980
+W1 complete rows = 1,420
+missing 1m bars = 0
+normalized monthly partitions per symbol = 33
+~~~
+
+All 10 manifests use canonical epoch-milliseconds UTC and preserve the source-unit boundary:
+
+~~~text
+2024 source = milliseconds
+2025+ source = microseconds normalized by floor-divide 1000
+~~~
+
+The previously fixed reused-partition provenance path remains PASS. Partial W1 buckets remain dropped-and-counted; no synthetic candles are introduced.
+
+Final runtime health after H2.3 completion:
+
+~~~text
+H2.3 process count = 0
+A2 timer = active
+Unified BS timer = active
+Signal Dev timer = active
+F4 Web = active
+free disk ~= 187.02 GiB
+Spot dataset bytes = 1,641,436,337
+~~~
+
+Final receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/h2_3_normalize_derive_v1/deployment_receipt.txt
+FINAL_STATUS=PASS_H2_3_PHASE_A_COMPLETE_10_OF_10
+~~~
+
+H2.3 Phase A is closed. H3 Historical Universe Reconstruction is the next research stage. Phase-B expansion to 40 coins remains deferred until Phase-A replay analysis is reviewed.
