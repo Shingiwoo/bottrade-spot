@@ -1,3 +1,11 @@
+## 2026-09-25 — F2 PRECALIBRATION Exact-SHA Deployment Closeout
+
+- Deployed merged SHA `d22c92b1265c0e02a7e14a1a697054e8f69d2341` research-only.
+- Runtime source/hash parity PASS; 153/153 frozen F1 rows produced F2 outputs with 0 errors.
+- Frozen prediction SHA256: `d12c88f5136b0c6acf006be66a18213c3d81f26615f65353da157cb02d08970d`.
+- A2 was read only after prediction freeze; same-cohort calibration changes remain forbidden.
+- No READY/PAPER/Telegram/BE/live mutation, service restart, or timer addition.
+
 ## 2026-09-25 — F2 A3.1 Expected Move PRECALIBRATION V1
 
 - Added research-only Expected Move hypotheses from frozen F1 causal feature snapshots.
