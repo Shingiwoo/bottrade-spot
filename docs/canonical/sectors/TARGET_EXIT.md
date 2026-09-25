@@ -2,7 +2,7 @@
 
 PRE-CUTOVER LEGACY OWNER: `current V4 target/paper-management authority`\nUNIFIED BS POST-CUTOVER OWNER: `SPOT_V4_CANONICAL_BS_PLAN_READY_V1` adopting Phase-7 core target/exit plan
 
-VERSION: **1.3.0**
+VERSION: **1.4.0**
 
 INPUT: qualified entry geometry, structure, volatility, resistance/liquidity room, lane/strategy/profile.
 
@@ -239,3 +239,79 @@ available.
 
 The existing future admission guard remains
 `TRIGGER_ONLY_NO_NEW_POSITION`.
+
+
+## A1 Target-vs-Capture semantic boundary — 2026-09-25
+
+A1 freezes the distinction between **minimum edge, target map, expected move,
+and exit/capture policy**.
+
+```text
+minimum edge
+!= expected move
+!= target ladder
+!= exit decision
+```
+
+The existing canonical TP1 floor:
+
+```text
+TP1 >= max(4%, 2R)
+```
+
+is a **minimum first tradable edge / first milestone**. It is not the complete
+profit objective of FAST, MEDIUM, or SWING and must not be interpreted as
+"trade finished because +4% exists."
+
+Analytical definitions for subsequent research are:
+
+```text
+EXPECTED MOVE
+= causal estimate of how far the current opportunity can plausibly travel
+  inside its capture horizon.
+
+TARGET MAP
+= structural/liquidity milestones along that possible path.
+
+EXIT / CAPTURE
+= policy describing when the thesis or capture is complete, invalid, exhausted,
+  or horizon-expired.
+```
+
+A future Expected Move model must emit at least:
+
+```text
+minimum_edge
+base_case
+primary_case
+stretch_case
+expected_window
+```
+
+without using future outcome data at decision time.
+
+The research objective bands are:
+
+```text
+FAST   : approximately +20% to +50% within 0–6h
+MEDIUM : approximately +80% to +150% within ~1–2d
+SWING  : approximately +300% to +500% within <=7d
+```
+
+These are calibration objectives only. They are not fixed TPs, not promises,
+not mandatory acceptance thresholds, and may not be hardcoded as canonical
+returns before A2/A3 validation.
+
+Current runtime behavior remains unchanged:
+
+```text
+default target ladder = existing lane milestone policy
+exit policy           = FULL_TP1_V1
+allocation            = 100% at TP1
+runner                 = false
+trailing               = false
+```
+
+That behavior remains the current canonical baseline until a later evidence-
+backed Target/Exit promotion explicitly supersedes it. A1 itself performs no
+target or exit-policy cutover.
