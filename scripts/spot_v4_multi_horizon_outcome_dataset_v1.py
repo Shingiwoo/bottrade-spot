@@ -455,6 +455,67 @@ def compute_outcome_row(
     return result
 
 
+def _read_bar_cache(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict) and value.get("open_ms") is not None:
+            rows.append(dict(value))
+    unique = {int(row["open_ms"]): row for row in rows}
+    return [unique[key] for key in sorted(unique)]
+
+
+def _write_bar_cache(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    unique = {int(row["open_ms"]): dict(row) for row in rows}
+    _atomic_jsonl(path, [unique[key] for key in sorted(unique)])
+
+
+def cached_binance_1m_provider(
+    cache_root: Path,
+    *,
+    api_base: str = "https://api.binance.com",
+    timeout: float = 15.0,
+    sleep_seconds: float = 0.02,
+) -> Callable[[str, datetime, datetime], list[dict[str, Any]]]:
+    """Return a resumable provider backed by a local per-symbol 1m cache."""
+    cache_root.mkdir(parents=True, exist_ok=True)
+
+    def provider(symbol: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        cache_path = cache_root / f"{symbol.upper()}.jsonl"
+        cached = _read_bar_cache(cache_path)
+        start_ms = int(start.timestamp() * 1000)
+        end_ms = int(end.timestamp() * 1000)
+
+        has_left = bool(cached) and int(cached[0]["open_ms"]) <= start_ms
+        # A cached bar whose close reaches the requested end proves right coverage.
+        has_right = bool(cached) and int(cached[-1]["close_ms"]) >= end_ms - 1
+
+        if not (has_left and has_right):
+            fetched = fetch_binance_1m(
+                symbol,
+                start,
+                end,
+                api_base=api_base,
+                timeout=timeout,
+                sleep_seconds=sleep_seconds,
+            )
+            cached = [*cached, *fetched]
+            _write_bar_cache(cache_path, cached)
+            cached = _read_bar_cache(cache_path)
+
+        return _window_bars(cached, start_at=start, end_at=end)
+
+    return provider
+
+
 BarProvider = Callable[[str, datetime, datetime], list[dict[str, Any]]]
 
 
@@ -585,21 +646,20 @@ def run(
     api_base: str,
     timeout: float,
     sleep_seconds: float,
+    cache_root: Path | None = None,
 ) -> dict[str, Any]:
     raw_bytes = ready_feed_path.read_bytes()
     feed = json.loads(raw_bytes.decode("utf-8"))
     if not isinstance(feed, dict):
         raise ValueError("READY_FEED_OBJECT_REQUIRED")
 
-    def provider(symbol: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
-        return fetch_binance_1m(
-            symbol,
-            start,
-            end,
-            api_base=api_base,
-            timeout=timeout,
-            sleep_seconds=sleep_seconds,
-        )
+    effective_cache_root = cache_root or (state_root / "cache" / "binance_spot_1m")
+    provider = cached_binance_1m_provider(
+        effective_cache_root,
+        api_base=api_base,
+        timeout=timeout,
+        sleep_seconds=sleep_seconds,
+    )
 
     dataset, summary = build_dataset(
         feed,
@@ -610,6 +670,8 @@ def run(
     summary["source_ready_feed_sha256"] = _sha256_bytes(raw_bytes)
     summary["source_git_sha"] = source_git_sha
     summary["dataset_sha256"] = _sha256_json(dataset)
+    summary["bar_cache_root"] = str(effective_cache_root)
+    summary["bar_cache_policy"] = "RESUMABLE_LOCAL_PER_SYMBOL_JSONL"
     summary["horizon_contract"] = {
         "FAST": {"capture_horizon": "0-6h", "research_objective_pct": "20-50"},
         "MEDIUM": {"capture_horizon": "~1-2d", "research_objective_pct": "80-150"},
@@ -644,6 +706,12 @@ def main() -> int:
     parser.add_argument("--api-base", default="https://api.binance.com")
     parser.add_argument("--timeout", type=float, default=15.0)
     parser.add_argument("--sleep-seconds", type=float, default=0.02)
+    parser.add_argument(
+        "--cache-root",
+        type=Path,
+        default=None,
+        help="Optional persistent 1m bar cache root; defaults under state-root.",
+    )
     args = parser.parse_args()
 
     evaluated_at = _parse_dt(args.evaluated_at) if args.evaluated_at else datetime.now(UTC)
@@ -658,6 +726,7 @@ def main() -> int:
         api_base=args.api_base,
         timeout=args.timeout,
         sleep_seconds=max(0.0, args.sleep_seconds),
+        cache_root=args.cache_root,
     )
     print(
         "A2_MULTI_HORIZON_OUTCOME_DATASET="
