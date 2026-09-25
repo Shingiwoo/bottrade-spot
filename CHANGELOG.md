@@ -1,3 +1,15 @@
+## 2026-09-25 — S1 SOP V2 Analytical Adapter V1
+
+- Added `SOP_V2_ANALYTICAL_ADAPTER_V1` between frozen A3/F2 PRECALIBRATION evidence and `SOP_ANALYSIS_DATA_PACKET_V2`.
+- Adapter enriches only candidate-stage, magnitude, target, hyper-pump, and invalidation sections with optional `analytical_research` evidence.
+- Existing live/public section values and statuses remain unchanged.
+- Exact-symbol latest A3 row is selected deterministically; missing match is explicit UNAVAILABLE.
+- A2 outcomes are never read; future/outcome/PAPER-contaminated A3 rows fail closed.
+- A3 cannot set final stage, canonical TP, final magnitude, hyper status, or structural invalidation.
+- End-to-end DYMUSDT acceptance PASS: A3 match BSP-4d0587b0dbf03c4a1087ee02, FAST 0-6H, source errors 0.
+- Dependency-free equivalent assertions: 6/6 PASS; no new VPS package installed.
+- No READY/PAPER/Telegram/BE/live mutation and no scheduler.
+
 ## 2026-09-25 — F4 Analytical Research Web UI V1
 
 - Added read-only `/research` and `/api/research/latest` to the canonical presentation service.
