@@ -457,8 +457,8 @@
     },
     "spot_v4_h2_2_archive_autocollector_v1": {
       "version": "1.0.0",
-      "runtime_authority": "RESEARCH_DATA_INGEST_PREDEPLOY",
-      "deployed": false,
+      "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE_PENDING_TIMER",
+      "deployed": true,
       "scheduler_active": false,
       "parent_contract": "spot_v4_h2_2_binance_spot_1m_archive_v1",
       "cohort_contract": "SPOT_V4_H2_2_ANCHOR_COHORT_V1",
@@ -475,7 +475,18 @@
       "cpu_quota_percent": 15,
       "memory_max_mib": 384,
       "decision_authority": "NONE",
-      "doc": "docs/releases/SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1.md"
+      "doc": "docs/releases/SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1.md",
+      "deployed_git_sha": "55af36abdb618120fd12405a0ad210ce68f18118",
+      "runtime_parity": "PASS",
+      "production_dry_run": "PASS",
+      "completed_at_deploy": 4,
+      "remaining_at_deploy": 6,
+      "next_symbols": [
+        "XRPUSDT",
+        "DOGEUSDT"
+      ],
+      "root_timer_activation_required": true,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_archive_autocollector_v1/deployment_receipt.txt"
     }
   }
 }
