@@ -277,3 +277,26 @@ No historical bulk download is started by the installer.
 - temporal calibration.
 
 Those remain H2.3+.
+
+
+## Bounded-batch progression acceptance
+
+A second live BTCUSDT pilot verified that bounded sessions advance rather than
+loop over already valid files:
+
+```text
+requested range = 2024-01-01 -> 2024-02-29
+planned files = 2
+max new/error files = 1
+
+Jan 2024 = SKIP_VALID
+Feb 2024 = DOWNLOADED
+
+visited files = 2
+work attempted files = 1
+errors = 0
+BOUNDED_BATCH_ADVANCE = PASS
+```
+
+`SKIP_VALID` does not consume the batch work slot. This allows repeated
+`--max-files N` runs to progress naturally through the historical archive.
