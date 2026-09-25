@@ -340,9 +340,9 @@
     },
     "sop_v2_analytical_adapter_v1": {
       "version": "1.0.0",
-      "runtime_authority": "READ_ONLY_PREDEPLOY",
-      "deployed": false,
-      "forward_verified": false,
+      "runtime_authority": "READ_ONLY_ACTIVE",
+      "deployed": true,
+      "forward_verified": true,
       "parent_packet": "sop_analysis_data_packet_v2",
       "source_research": "spot_v4_expected_move_research_v1",
       "target_sections": [
@@ -354,7 +354,12 @@
       ],
       "a2_outcome_read": false,
       "decision_authority": "NONE",
-      "doc": "docs/releases/SPOT_V4_SOP_V2_ANALYTICAL_ADAPTER_S1.md"
+      "doc": "docs/releases/SPOT_V4_SOP_V2_ANALYTICAL_ADAPTER_S1.md",
+      "deployed_git_sha": "593d5a7db9846282f8565f457260d08a97ac7257",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/sop_v2_analytical_adapter_v1/deployment_receipt.json",
+      "acceptance_symbol": "DYMUSDT",
+      "acceptance_status": "PASS",
+      "acceptance_a3_signal_id": "BSP-4d0587b0dbf03c4a1087ee02"
     }
   }
 }
