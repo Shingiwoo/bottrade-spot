@@ -545,16 +545,16 @@
     },
     "spot_v4_h2_3_normalize_derive_v1": {
       "version": "1.0.0",
-      "status": "DEPLOYED_BTCUSDT_PILOT_PASS",
+      "status": "DEPLOYED_PHASE_A_3_OF_10_PASS",
       "implementation_git_sha": "9803ad1c9023a572976586c3a2760ac49c6775bd",
       "phase_a_target_count": 10,
-      "processed_count": 1,
+      "processed_count": 3,
       "processed_symbols": [
-        "BTCUSDT"
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
       ],
       "remaining_symbols": [
-        "ETHUSDT",
-        "SOLUSDT",
         "XRPUSDT",
         "BNBUSDT",
         "DOGEUSDT",
@@ -595,12 +595,20 @@
       "h3_status": "NOT_STARTED",
       "doc": "docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md",
       "deployed": true,
-      "deployed_git_sha": "635958a4983d375c2ed25e5b0b49881e962fc0cb",
+      "deployed_git_sha": "a54fea510f5897254459ddf33967a3823b6eb67c",
       "runtime_hash_parity": "PASS",
       "runtime_dry_run": "PASS",
       "deployment_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_3_normalize_derive_v1/deployment_receipt.txt",
       "next_candidate": "ETHUSDT",
-      "next_candidate_processed": false
+      "next_candidate_processed": false,
+      "next_candidates": [
+        "XRPUSDT",
+        "BNBUSDT"
+      ],
+      "eth_status": "PASS",
+      "sol_status": "PASS",
+      "reuse_provenance_fix_status": "PASS",
+      "sol_reused_normalized_partitions": 33
     }
   }
 }
