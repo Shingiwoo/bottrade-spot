@@ -1,3 +1,12 @@
+## 2026-09-25 — S1 Exact-SHA Deployment Closeout
+
+- Deployed merged SHA `593d5a7db9846282f8565f457260d08a97ac7257` as an on-demand read-only adapter.
+- Runtime core/runner hash parity PASS; base SOP V2 packet runtime parity PASS.
+- Live DYMUSDT acceptance PASS with exact frozen A3 match `BSP-4d0587b0dbf03c4a1087ee02`.
+- A2 outcome read=false, same-cohort retuning=false, decision_authority=NONE, source_errors=0.
+- F4 remained FRESH; A2 timer and Web remained active.
+- No service restart, scheduler addition, READY/PAPER/Telegram/BE/live mutation.
+
 ## 2026-09-25 — S1 SOP V2 Analytical Adapter V1
 
 - Added `SOP_V2_ANALYTICAL_ADAPTER_V1` between frozen A3/F2 PRECALIBRATION evidence and `SOP_ANALYSIS_DATA_PACKET_V2`.
