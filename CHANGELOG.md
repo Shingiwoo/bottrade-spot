@@ -1,3 +1,13 @@
+## 2026-09-25 — H2.2 ETHUSDT Archive Complete
+
+- Completed all currently available ETHUSDT Spot 1m archives from 2024-01-01 through 2026-09-24.
+- Downloaded 56 archive files / 67,100,182 bytes with 0 errors.
+- Stored 56 ZIP + 56 official CHECKSUM files with no residual .part files.
+- Verified 2026 monthly Jan-Aug plus daily Sep 01-24 coverage.
+- Verified raw timestamp boundary directly from ETH archives: 2024 milliseconds, 2025 microseconds.
+- BTCUSDT and ETHUSDT are now both complete; 746 historical USDT archive symbols remain.
+- A2 timer and F4 Web remained active; no scheduler or trading-path mutation was introduced.
+
 ## 2026-09-25 — H2.2 BTCUSDT Archive Complete
 
 - Second bounded production batch completed all currently available BTCUSDT Spot 1m archives through 2026-09-24.
