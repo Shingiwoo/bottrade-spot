@@ -1,3 +1,13 @@
+## 2026-09-25 — F1 A3.0 Causal Feature Snapshot V1
+
+- Added research-only point-in-time feature snapshots for canonical READY anchors.
+- Enforced closed-bar/source timestamp cutoffs at or before `decision_at`; future/outcome/PAPER reads fail closed.
+- Added W1/D1/12H/8H/6H/4H/1H/15M/5M mechanical features, BTC-relative strength, structural room, and provenance.
+- Preserved missing historical order-book/breadth/strategy/profile evidence as explicit unavailable data.
+- Added SOP_ANALYSIS_DATA_PACKET_V2 compatibility mapping without changing reasoning or trading authority.
+- Targeted equivalent tests: 4/4 PASS; real Binance bounded smoke: 3/3 PASS, 0 errors.
+- No READY/PAPER/Telegram/BE/live mutation and no timer/service added.
+
 ## 2026-09-25 — H2.1 Existing Futures Cache Shared Adoption
 
 - H1 filesystem activation completed PASS at `/mnt/bottrade-data`.
