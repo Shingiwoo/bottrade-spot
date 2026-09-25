@@ -14,6 +14,12 @@
 - Targeted A2 tests: 7/7 PASS; live Binance 1m smoke on 3 actual Canonical READY
   signals: PASS, zero fetch errors.
 - No READY/PAPER/Telegram/BE/live-order authority change.
+- Post-deploy: exact merged SHA `7a8b2d9c6dde7dcc9127db6f070c19fa5d5f5cd2`
+  deployed research-only with runtime hash parity PASS and no timer/service.
+  First full A2 run produced 136/136 eligible rows across 76 symbols with zero
+  fetch errors; 154 pre-Lane rows remained excluded. No row is yet 48h/72h/5d/7d
+  mature, so target-band calibration remains pending.
+
 
 ## 2026-09-25 — Market Pressure V2 propagation repair / V2.1 forward epoch
 
