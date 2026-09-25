@@ -50,6 +50,7 @@ dirs=(
   "$ROOT/market/binance/spot/derived/1h"
   "$ROOT/market/binance/spot/derived/4h"
   "$ROOT/market/binance/spot/derived/1d"
+  "$ROOT/market/binance/spot/derived/W1"
   "$ROOT/universe/spot-usdt"
   "$ROOT/replay/anchors"
   "$ROOT/replay/features"

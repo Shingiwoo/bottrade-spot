@@ -46,6 +46,7 @@
     "market/binance/spot/derived/1h",
     "market/binance/spot/derived/4h",
     "market/binance/spot/derived/1d",
+    "market/binance/spot/derived/W1",
     "universe/spot-usdt",
     "replay/anchors",
     "replay/features",
