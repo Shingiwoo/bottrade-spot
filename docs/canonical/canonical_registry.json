@@ -457,9 +457,9 @@
     },
     "spot_v4_h2_2_archive_autocollector_v1": {
       "version": "1.0.0",
-      "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE_PENDING_TIMER",
+      "runtime_authority": "RESEARCH_DATA_INGEST_ACTIVE",
       "deployed": true,
-      "scheduler_active": false,
+      "scheduler_active": true,
       "parent_contract": "spot_v4_h2_2_binance_spot_1m_archive_v1",
       "cohort_contract": "SPOT_V4_H2_2_ANCHOR_COHORT_V1",
       "cohort_phase": "PHASE_A_TOP10",
@@ -485,8 +485,22 @@
         "XRPUSDT",
         "DOGEUSDT"
       ],
-      "root_timer_activation_required": true,
-      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_archive_autocollector_v1/deployment_receipt.txt"
+      "root_timer_activation_required": false,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/h2_2_archive_autocollector_v1/deployment_receipt.txt",
+      "timer_enabled": true,
+      "first_natural_cycle_status": "PENDING",
+      "first_natural_cycle_expected_at_wib": "2026-09-25T20:15:37+07:00",
+      "service_state_before_first_trigger": "inactive",
+      "service_state_before_first_trigger_expected": true,
+      "resource_controls_verified": {
+        "nice": 15,
+        "io_scheduling_class": "idle",
+        "cpu_quota_percent": 15,
+        "cpu_weight": 10,
+        "io_weight": 10,
+        "memory_max_mib": 384,
+        "tasks_max": 64
+      }
     }
   }
 }
