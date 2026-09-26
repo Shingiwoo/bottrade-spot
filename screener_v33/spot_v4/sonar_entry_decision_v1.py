@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+from collections import Counter
+from copy import deepcopy
+from datetime import UTC, datetime
+import hashlib
+from typing import Any, Mapping
+
+MODEL = "SPOT_V4_SONAR_ENTRY_DECISION_V1"
+SCHEMA_VERSION = "1.0.0"
+DECISION_AUTHORITY = "NONE"
+EXECUTION_EFFECT = "NONE"
+
+ACTIONABLE = {"DIRECT_ENTRY", "BREAKOUT_CONFIRMATION"}
+VALID_ACTIONS = {
+    "DIRECT_ENTRY",
+    "BREAKOUT_CONFIRMATION",
+    "WAIT_RETEST",
+    "WAIT_PULLBACK",
+    "WAIT_RECLAIM",
+    "CHASE",
+    "INVALID",
+}
+
+
+def _map(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _iso(value: datetime | None = None) -> str:
+    stamp = value or datetime.now(UTC)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _decision_lane(row: Mapping[str, Any]) -> str:
+    sonar = _map(row.get("sonar_context"))
+    activity = str(sonar.get("activity_state") or "")
+    motion = str(sonar.get("motion_lane") or "")
+    status = str(row.get("qualification_status") or "")
+    if activity == "SECOND_LEG" or status == "SECOND_LEG_ARMED":
+        return "SECOND_LEG"
+    if activity == "REACCELERATION" or motion == "REACCEL" or status == "REACCEL_WATCH":
+        return "REACCEL"
+    return "FRESH"
+
+
+def _action_for(row: Mapping[str, Any]) -> tuple[str, str]:
+    status = str(row.get("qualification_status") or "")
+    mapping = {
+        "EARLY_ENTRY_VALID": ("DIRECT_ENTRY", "EARLY"),
+        "BREAKOUT_CONFIRMATION": ("BREAKOUT_CONFIRMATION", "CONFIRMATION"),
+        "SECOND_LEG_ARMED": ("DIRECT_ENTRY", "SECOND_LEG"),
+        "REACCEL_WATCH": ("WAIT_RETEST", "REACCEL"),
+        "WAIT_RETEST": ("WAIT_RETEST", "RETEST"),
+        "WAIT_PULLBACK": ("WAIT_PULLBACK", "PULLBACK"),
+        "WAIT_RECLAIM": ("WAIT_RECLAIM", "RECLAIM"),
+        "CHASE": ("CHASE", "CHASE"),
+        "INVALID": ("INVALID", "INVALID"),
+    }
+    action, mode = mapping.get(status, ("INVALID", "UNMAPPED"))
+
+    sr = _map(row.get("support_resistance"))
+    rs = _map(row.get("relative_strength"))
+    btc = _map(row.get("btc_context"))
+    stage = str(row.get("candidate_stage") or "")
+
+    if action in ACTIONABLE and bool(sr.get("inside_active_resistance")):
+        return "WAIT_RECLAIM", "ACTIVE_RESISTANCE_RECLAIM"
+    if action in ACTIONABLE and str(rs.get("verdict") or "") == "WEAK":
+        return "WAIT_RETEST", "RS_REVALIDATION"
+    if action in ACTIONABLE and str(btc.get("verdict") or "") == "FAIL":
+        return "WAIT_RETEST", "BTC_CONTEXT_REVALIDATION"
+    if action in ACTIONABLE and stage in {"POST_EXPANSION_RETEST", "FAILED_RECLAIM", "VERTICAL_CHASE"}:
+        return ("CHASE", "POST_EXPANSION_CHASE") if stage == "VERTICAL_CHASE" else ("WAIT_RECLAIM", "POST_EXPANSION_RECLAIM")
+    return action, mode
+
+
+def _decision_id(symbol: str, seq: int) -> str:
+    raw = f"{MODEL}|{symbol}|{seq}".encode()
+    return "SD-" + hashlib.sha256(raw).hexdigest()[:20]
+
+
+def build_decision_snapshot(
+    qualification_payload: Mapping[str, Any],
+    *,
+    prior_state: Mapping[str, Any] | None = None,
+    evaluated_at: datetime | None = None,
+) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
+    now = evaluated_at or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    observed_at = _iso(now)
+
+    prior = deepcopy(dict(prior_state or {}))
+    contexts = dict(prior.get("contexts") or {})
+    events: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+
+    for raw in qualification_payload.get("rows") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        action, mode = _action_for(raw)
+        if action not in VALID_ACTIONS:
+            raise ValueError("ENTRY_DECISION_ACTION_INVALID")
+        lane = _decision_lane(raw)
+        qualification_status = str(raw.get("qualification_status") or "")
+        decision_key = f"{action}|{mode}|{lane}|{qualification_status}"
+
+        old = _map(contexts.get(symbol))
+        old_key = str(old.get("decision_key") or "")
+        if old_key == decision_key and old.get("decision_id"):
+            seq = int(old.get("decision_seq") or 1)
+            decision_id = str(old.get("decision_id"))
+            decision_at = str(old.get("decision_at") or observed_at)
+            anchor_price = old.get("anchor_price")
+        else:
+            seq = int(old.get("decision_seq") or 0) + 1
+            decision_id = _decision_id(symbol, seq)
+            decision_at = observed_at
+            anchor_price = _map(raw.get("decision_snapshot")).get("price_at_decision")
+            events.append({
+                "model": f"{MODEL}_EVENT",
+                "schema_version": SCHEMA_VERSION,
+                "observed_at": observed_at,
+                "symbol": symbol,
+                "event": "ENTRY_DECISION_CHANGED",
+                "from": old.get("action"),
+                "to": action,
+                "decision_id": decision_id,
+                "decision_authority": DECISION_AUTHORITY,
+                "execution_effect": EXECUTION_EFFECT,
+            })
+
+        actionable = action in ACTIONABLE
+        reason_codes = sorted(set(str(x) for x in (raw.get("reason_codes") or [])))
+        if not actionable and action.startswith("WAIT"):
+            reason_codes.append("WAIT_IS_ACTIONABLE_DECISION_NOT_ENTRY")
+
+        row = {
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "decision_id": decision_id,
+            "decision_seq": seq,
+            "decision_at": decision_at,
+            "evaluated_at": observed_at,
+            "symbol": symbol,
+            "action": action,
+            "entry_mode": mode,
+            "decision_lane": lane,
+            "actionable_entry_shadow": actionable,
+            "anchor_price": anchor_price,
+            "qualification_status": qualification_status,
+            "candidate_stage": raw.get("candidate_stage"),
+            "reason_codes": sorted(set(reason_codes)),
+            "decision_snapshot": deepcopy(_map(raw.get("decision_snapshot"))),
+            "relative_strength": deepcopy(_map(raw.get("relative_strength"))),
+            "flow": deepcopy(_map(raw.get("flow"))),
+            "extension": deepcopy(_map(raw.get("extension"))),
+            "support_resistance": deepcopy(_map(raw.get("support_resistance"))),
+            "target_feasibility": deepcopy(_map(raw.get("target_feasibility"))),
+            "btc_context": deepcopy(_map(raw.get("btc_context"))),
+            "sonar_context": deepcopy(_map(raw.get("sonar_context"))),
+            "forward_validation_checkpoints_pct": [3.0, 5.0, 8.0, 10.0],
+            "active_target_path": (
+                "SHADOW_FORWARD_PATH_ACTIVATED"
+                if actionable
+                else "NOT_ACTIVATED_WAIT_OR_AVOID"
+            ),
+            "decision_authority": DECISION_AUTHORITY,
+            "execution_effect": EXECUTION_EFFECT,
+            "shadow_only": True,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+        rows.append(row)
+        contexts[symbol] = {
+            "symbol": symbol,
+            "decision_id": decision_id,
+            "decision_seq": seq,
+            "decision_key": decision_key,
+            "decision_at": decision_at,
+            "anchor_price": anchor_price,
+            "action": action,
+            "entry_mode": mode,
+            "decision_lane": lane,
+            "qualification_status": qualification_status,
+            "last_evaluated_at": observed_at,
+            "actionable_entry_shadow": actionable,
+        }
+
+    rows.sort(key=lambda row: (
+        0 if row["actionable_entry_shadow"] else 1,
+        row["action"],
+        row["symbol"],
+    ))
+    counts = Counter(row["action"] for row in rows)
+    snapshot = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": observed_at,
+        "upstream_model": qualification_payload.get("model"),
+        "upstream_evaluated_at": qualification_payload.get("evaluated_at"),
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "shadow_only": True,
+        "automatic_promotion": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "counts": {
+            "decisions_this_cycle": len(rows),
+            "actionable_this_cycle": sum(bool(row["actionable_entry_shadow"]) for row in rows),
+            "actions": dict(sorted(counts.items())),
+        },
+        "rows": rows,
+    }
+    state = {
+        "model": f"{MODEL}_STATE",
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": observed_at,
+        "contexts": contexts,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+    return snapshot, state, events
