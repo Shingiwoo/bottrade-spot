@@ -318,10 +318,15 @@ def cached_parallel_stage(
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))
                 if cached.get("ok"):
                     values.append(dict(cached["value"]))
-                else:
-                    errors.append(dict(cached["error"]))
-            else:
-                pending.append(symbol)
+                    continue
+                cached_error = dict(cached.get("error") or {})
+                error_text = str(cached_error.get("error") or "")
+                structural = bool(cached_error.get("structural_absence")) or "HTTPError:HTTP Error 404" in error_text
+                if structural:
+                    cached_error["structural_absence"] = True
+                    errors.append(cached_error)
+                    continue
+            pending.append(symbol)
 
         if not pending:
             continue
@@ -336,11 +341,14 @@ def cached_parallel_stage(
                     atomic_json(cache_path, {"ok": True, "value": value})
                     values.append(dict(value))
                 except Exception as exc:
+                    structural = isinstance(exc, HTTPError) and exc.code == 404
                     error = {
                         "symbol": symbol,
                         "error": f"{type(exc).__name__}:{str(exc)[:300]}",
+                        "structural_absence": structural,
                     }
-                    atomic_json(cache_path, {"ok": False, "error": error})
+                    if structural:
+                        atomic_json(cache_path, {"ok": False, "error": error})
                     errors.append(error)
 
     last_guard = resource_guard(
@@ -399,12 +407,26 @@ def main() -> int:
         min_free_gib=args.min_free_gib,
     )
     sampled.sort(key=lambda x: (-float(x["sample_median_daily_quote_volume_usdt"]), x["symbol"]))
+    sample_transient_errors = [x for x in sample_errors if not x.get("structural_absence")]
+    if sample_transient_errors:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_TRANSIENT_SOURCE_ERROR_DURING_PREFILTER",
+            "sample_pass_count": len(sampled),
+            "sample_structural_absence_count": len(sample_errors) - len(sample_transient_errors),
+            "sample_transient_error_count": len(sample_transient_errors),
+            "transient_errors": sample_transient_errors[:20],
+            "cache_dir": str(cache_dir),
+        }, sort_keys=True))
+        return 0
     if not sample_complete:
         print(json.dumps({
             "model": MODEL,
             "status": "DEFER_RESOURCE_GUARD_DURING_PREFILTER",
             "sample_pass_count": len(sampled),
             "sample_error_count": len(sample_errors),
+        "sample_structural_absence_count": sum(1 for x in sample_errors if x.get("structural_absence")),
+        "sample_transient_error_count": sum(1 for x in sample_errors if not x.get("structural_absence")),
             "cache_dir": str(cache_dir),
             "resource_guard": guard_after_prefilter,
         }, sort_keys=True))
@@ -430,12 +452,28 @@ def main() -> int:
     full_errors = [x for x in full_values if x.get("status") != "PASS"] + [
         {"status": "ERROR", **x} for x in full_exceptions
     ]
+    full_transient_errors = [
+        x for x in full_exceptions if not x.get("structural_absence")
+    ]
+    if full_transient_errors:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_TRANSIENT_SOURCE_ERROR_DURING_FULL_AUDIT",
+            "full_window_pass_count": len(audited),
+            "full_structural_absence_count": len(full_exceptions) - len(full_transient_errors),
+            "full_transient_error_count": len(full_transient_errors),
+            "transient_errors": full_transient_errors[:20],
+            "cache_dir": str(cache_dir),
+        }, sort_keys=True))
+        return 0
     if not full_complete:
         print(json.dumps({
             "model": MODEL,
             "status": "DEFER_RESOURCE_GUARD_DURING_FULL_AUDIT",
             "full_window_pass_count": len(audited),
             "full_window_error_count": len(full_errors),
+        "full_structural_absence_count": sum(1 for x in full_exceptions if x.get("structural_absence")),
+        "full_transient_error_count": sum(1 for x in full_exceptions if not x.get("structural_absence")),
             "cache_dir": str(cache_dir),
             "resource_guard": guard_after_full,
         }, sort_keys=True))
