@@ -1,3 +1,23 @@
+## 2026-09-26 — A4 Strategy/Profile Integration COMPLETE (research)
+
+- Added immutable research overlay over the frozen canonical READY feed.
+- Frozen READY snapshot: 401 signals; A4 overlay: 401 unique rows.
+- Canonical plan/entry/invalidation/targets/exit parity audit: 0 failures.
+- Exact usable strategy/profile research annotations: 247.
+- Fail-closed annotations: 154 = 126 IGNORED_UNVERIFIED + 28 older READY plans
+  whose canonical lane remains null/unpromoted.
+- A4 never substitutes research lane for a missing canonical lane.
+- A3.2 integration: 183 distribution-only below-edge overlays, 14 provisional
+  low-N overlays, 48 precalibration integration overlays, 2 forward-only/no
+  historical-cell overlays.
+- Frozen F2 overlap: 153/153 exact plan_hash parity.
+- Target distribution annotations are emitted only for STRONG/MODERATE A3.2
+  support; canonical target values remain unchanged.
+- Canonical FULL_TP1_V1 exit remains unchanged; no runner/target/exit promotion.
+- Expected Move runtime remains PRECALIBRATION.
+- Final Production Review gate is READY_WITH_ZERO_AUTO_PROMOTION.
+- No READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — A3.2 Support-Aware Expected Move Calibration COMPLETE (research)
 
 - Added development-only Expected Move fitting using H7 temporal splits.
