@@ -7,6 +7,30 @@
 
 New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
 
+
+## Current Phase-B execution checkpoint — 2026-09-26
+
+The Phase-B priority is now actively in progress, but the cohort is **not yet frozen**.
+
+```text
+PHASE_B_40_STATUS = IN_PROGRESS_SAFE_CHECKPOINT
+COHORT_FREEZER_IMPLEMENTED = YES
+COHORT_INVARIANT_TESTS = 6/6 PASS
+CURRENT_PAIRLIST_USED = NO
+COHORT_FROZEN = NO
+NEW_PHASE_B_1M_DOWNLOAD = NOT_STARTED
+```
+
+The first full archive probe was stopped on the operational resource guard.
+No partial result may be used as the frozen cohort.
+
+Canonical checkpoint details:
+
+```text
+docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md
+```
+
+
 ---
 
 ## 1. Business boundary
