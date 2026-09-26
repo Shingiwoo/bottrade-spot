@@ -1,6 +1,6 @@
 # Spot V4 H4 Historical Causal Replay V1
 
-Status: **2024-2025 COMPLETE / 2026 PHASE-A REPLAY PENDING**
+Status: **H4 COMPLETE / FULL PHASE-A PASS / H5 READY TO START**
 
 Date: 2026-09-26
 
@@ -412,3 +412,43 @@ REPLAY_LOCK_PRESENT = NO
 H4 is still not complete: the remaining Phase-A period is
 2026-01-01 through 2026-09-24. H5 remains blocked until 2026 is replayed and a
 single 2024-2026 Phase-A merge passes.
+
+
+## Full Phase-A closeout — 2026-09-26
+
+H4 is now complete for the entire frozen Phase-A period.
+
+```text
+2024-01-01T00:59:59.999Z
+through
+2026-09-24T23:59:59.999Z
+
+shards                         = 11
+source snapshots               = 23,952
+processed snapshots            = 19,621
+decision rows                  = 63,430
+historical causal anchors      = 323
+unique exact-generation keys   = 323
+exact duplicate decisions      = 0
+future cutoff violations       = 0
+anchor hash audit failures     = 0
+forbidden outcome key hits     = 0
+H3 source count parity         = PASS
+checkpoint chain               = PASS
+```
+
+Full artifact hashes:
+
+```text
+anchors =
+24f213c5d7d13bea98abe714fd25753ae7e371602734c122a58740c9659bbb44
+
+decision ledger =
+79ab9c6c1ccf146a5c2c4a102091c8edd8df2cabefc82a98c81e0dba9fd742bc
+```
+
+Detailed evidence and provenance are frozen in
+`docs/releases/SPOT_V4_H4_FULL_PHASE_A_CLOSEOUT_2026-09-26.md`.
+
+H4 is closed. H5 Lookahead Audit is now the next permitted phase. H6 remains
+blocked until H5 passes.
