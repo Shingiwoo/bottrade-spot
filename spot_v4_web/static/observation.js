@@ -15,7 +15,7 @@ function fmtPct(v, digits=1) {
   if (v === null || v === undefined || v === "") return "—";
   const n = Number(v);
   if (!Number.isFinite(n)) return "—";
-  return `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;
+  return (n > 0 ? "+" : "") + n.toFixed(digits) + "%";
 }
 
 function localTime(iso) {
@@ -30,7 +30,7 @@ function localTime(iso) {
 }
 
 function canonicalLane(row) {
-  const lane = String(row?.lane || "").toUpperCase();
+  const lane = String((row && row.lane) || "").toUpperCase();
   return ["FAST","MEDIUM","SWING"].includes(lane) ? lane : "—";
 }
 
@@ -40,7 +40,7 @@ function laneClass(row) {
 }
 
 function sourceNowMs() {
-  const raw = payload?.ui?.source_evaluated_at || payload?.ui?.served_at_utc;
+  const raw = payload && payload.ui && (payload.ui.source_evaluated_at || payload.ui.served_at_utc);
   const ms = raw ? new Date(raw).getTime() : Date.now();
   return Number.isFinite(ms) ? ms : Date.now();
 }
@@ -55,15 +55,13 @@ function observationAgeHours(row) {
 function ageText(row) {
   const hours = observationAgeHours(row);
   if (hours == null) return "—";
-  if (hours < 1) return `${Math.floor(hours * 60)}m`;
+  if (hours < 1) return Math.floor(hours * 60) + "m";
   if (hours < 24) {
     const whole = Math.floor(hours);
     const mins = Math.floor((hours - whole) * 60);
-    return `${whole}j ${String(mins).padStart(2,"0")}m`;
+    return whole + "j " + String(mins).padStart(2,"0") + "m";
   }
-  const days = Math.floor(hours / 24);
-  const remain = Math.floor(hours % 24);
-  return `${days}h ${remain}j`;
+  return Math.floor(hours / 24) + "h " + Math.floor(hours % 24) + "j";
 }
 
 function tpAtClose(row) {
@@ -74,8 +72,8 @@ function counterfactualLabel(row) {
   const highest = Number(row.highest_tp_hit || 0);
   const baseline = tpAtClose(row);
   if (highest <= baseline) return "NO_EXTENSION";
-  if (baseline === 0) return `TP${highest}+ AFTER EARLY CLOSE`;
-  return `TP${highest} AFTER TP1 CLOSE`;
+  if (baseline === 0) return "TP" + highest + "+ AFTER EARLY CLOSE";
+  return "TP" + highest + " AFTER TP1 CLOSE";
 }
 
 function closeReason(row) {
@@ -85,61 +83,18 @@ function closeReason(row) {
   return "—";
 }
 
-function ageMatches(row, filter) {
-  if (filter === "all") return true;
-  const hours = observationAgeHours(row);
-  if (hours == null) return false;
-  if (filter === "lt1") return hours < 1;
-  if (filter === "1to6") return hours >= 1 && hours < 6;
-  if (filter === "6to12") return hours >= 6 && hours < 12;
-  if (filter === "12to24") return hours >= 12 && hours < 24;
-  if (filter === "gt24") return hours >= 24;
-  return true;
-}
-
-function counterfactualMatches(row, filter) {
-  if (filter === "all") return true;
-  const highest = Number(row.highest_tp_hit || 0);
-  const baseline = tpAtClose(row);
-  if (filter === "no_extension") return highest <= baseline;
-  if (filter === "tp1_after_early_close") return baseline === 0 && highest >= 1;
-  if (filter === "tp2plus") return highest >= 2;
-  if (filter === "tp3plus") return highest >= 3;
-  if (filter === "tp4plus") return highest >= 4;
-  return true;
-}
-
-function filteredRows() {
-  if (!payload) return [];
-  const stateFilter = $("stateFilter").value;
-  const laneFilter = $("laneFilter").value;
-  const ageFilter = $("ageFilter").value;
-  const cfFilter = $("cfFilter").value;
-
-  return [...(payload.observation_monitoring || [])]
-    .filter(row => stateFilter === "all" || String(row.position_state || "") === stateFilter)
-    .filter(row => {
-      if (laneFilter === "all") return true;
-      if (laneFilter === "legacy") return canonicalLane(row) === "—";
-      return canonicalLane(row) === laneFilter;
-    })
-    .filter(row => ageMatches(row, ageFilter))
-    .filter(row => counterfactualMatches(row, cfFilter))
-    .sort((a,b) => String(b.position_closed_at || "").localeCompare(String(a.position_closed_at || "")));
-}
-
 function renderMetrics() {
-  if (!payload) {
+  const s = payload && payload.summary;
+  if (!s) {
     ["obsActive","obsMonitoring","closedTp1","closedPreTp1","reconciled","tp2Plus"].forEach(id => $(id).textContent = "—");
     return;
   }
-  const rows = payload.observation_monitoring || [];
-  $("obsActive").textContent = payload.ui?.observation_active_count ?? (payload.observation_active_signals || []).length;
-  $("obsMonitoring").textContent = rows.length;
-  $("closedTp1").textContent = rows.filter(r => r.position_state === "CLOSED_TP1").length;
-  $("closedPreTp1").textContent = rows.filter(r => r.position_state === "CLOSED_PRE_TP1_FAILURE").length;
-  $("reconciled").textContent = rows.filter(r => r.position_state === "CLOSED_DUPLICATE_OWNER_RECONCILIATION").length;
-  $("tp2Plus").textContent = rows.filter(r => Number(r.highest_tp_hit || 0) >= 2).length;
+  $("obsActive").textContent = s.observation_active == null ? "—" : s.observation_active;
+  $("obsMonitoring").textContent = s.monitoring_rows == null ? "—" : s.monitoring_rows;
+  $("closedTp1").textContent = s.closed_tp1 == null ? "—" : s.closed_tp1;
+  $("closedPreTp1").textContent = s.closed_pre_tp1 == null ? "—" : s.closed_pre_tp1;
+  $("reconciled").textContent = s.reconciled == null ? "—" : s.reconciled;
+  $("tp2Plus").textContent = s.counterfactual_tp2_plus == null ? "—" : s.counterfactual_tp2_plus;
 }
 
 function render() {
@@ -154,74 +109,67 @@ function render() {
   }
 
   renderMetrics();
-  const rows = filteredRows();
-  const pageSize = Number($("pageSize").value || 25);
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  currentPage = Math.min(Math.max(1, currentPage), pageCount);
-  const start = (currentPage - 1) * pageSize;
-  const pageRows = rows.slice(start, start + pageSize);
-
+  const rows = payload.rows || [];
+  const p = payload.pagination || {page:1,pages:1,total:0,from:0,to:0};
+  currentPage = Number(p.page || 1);
   tbody.innerHTML = "";
-  pageRows.forEach((row, idx) => {
+
+  rows.forEach((row, idx) => {
     const tr = document.createElement("tr");
     const nowClass = Number(row.current_move_pct || 0) > 0 ? "pos" : Number(row.current_move_pct || 0) < 0 ? "neg" : "";
-    tr.innerHTML = `
-      <td>${start + idx + 1}</td>
-      <td class="coin">${esc(row.symbol || "—")}</td>
-      <td><span class="lane-badge ${laneClass(row)}">${canonicalLane(row)}</span></td>
-      <td><strong>${esc(row.position_state || "—")}</strong></td>
-      <td>${esc(row.lifecycle_state || "—")}</td>
-      <td title="${esc(closeReason(row))}">${esc(closeReason(row))}</td>
-      <td>${localTime(row.position_closed_at)}</td>
-      <td><strong>${ageText(row)}</strong></td>
-      <td>TP${tpAtClose(row)}</td>
-      <td>TP${Number(row.highest_tp_hit || 0)}</td>
-      <td>${esc(counterfactualLabel(row))}</td>
-      <td class="${nowClass}">${fmtPct(row.current_move_pct,1)}</td>
-      <td>${fmtPct(row.mfe_pct,1)} / ${fmtPct(row.mae_pct,1)}</td>
-      <td class="mono">${esc(row.public_signal_id || row.signal_id || "—")}</td>
-    `;
+    tr.innerHTML =
+      "<td>" + (Number(p.from || 1) + idx) + "</td>" +
+      '<td class="coin">' + esc(row.symbol || "—") + "</td>" +
+      '<td><span class="lane-badge ' + laneClass(row) + '">' + canonicalLane(row) + "</span></td>" +
+      "<td><strong>" + esc(row.position_state || "—") + "</strong></td>" +
+      "<td>" + esc(row.lifecycle_state || "—") + "</td>" +
+      '<td title="' + esc(closeReason(row)) + '">' + esc(closeReason(row)) + "</td>" +
+      "<td>" + localTime(row.position_closed_at) + "</td>" +
+      "<td><strong>" + ageText(row) + "</strong></td>" +
+      "<td>TP" + tpAtClose(row) + "</td>" +
+      "<td>TP" + Number(row.highest_tp_hit || 0) + "</td>" +
+      "<td>" + esc(counterfactualLabel(row)) + "</td>" +
+      '<td class="' + nowClass + '">' + fmtPct(row.current_move_pct,1) + "</td>" +
+      "<td>" + fmtPct(row.mfe_pct,1) + " / " + fmtPct(row.mae_pct,1) + "</td>" +
+      '<td class="mono">' + esc(row.public_signal_id || row.signal_id || "—") + "</td>";
     tbody.appendChild(tr);
   });
 
-  if (!pageRows.length) {
+  if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="14" class="loading">Tidak ada observation yang cocok dengan filter.</td></tr>';
   }
 
-  const from = rows.length ? start + 1 : 0;
-  const to = Math.min(start + pageRows.length, rows.length);
-  $("shown").textContent = `${rows.length} observation cocok filter`;
-  $("pageLabel").textContent = `Page ${currentPage} / ${pageCount}`;
-  $("rangeLabel").textContent = `Menampilkan ${from}–${to} dari ${rows.length}`;
-
-  const prevDisabled = currentPage <= 1;
-  const nextDisabled = currentPage >= pageCount;
-  ["prevPage","prevPageBottom"].forEach(id => $(id).disabled = prevDisabled);
-  ["nextPage","nextPageBottom"].forEach(id => $(id).disabled = nextDisabled);
-  $("watermark").textContent = `Source: ${localTime(payload.ui?.source_evaluated_at)}`;
+  $("shown").textContent = (p.total || 0) + " observation cocok filter";
+  $("pageLabel").textContent = "Page " + (p.page || 1) + " / " + (p.pages || 1);
+  $("rangeLabel").textContent = "Menampilkan " + (p.from || 0) + "–" + (p.to || 0) + " dari " + (p.total || 0);
+  ["prevPage","prevPageBottom"].forEach(id => $(id).disabled = Number(p.page || 1) <= 1);
+  ["nextPage","nextPageBottom"].forEach(id => $(id).disabled = Number(p.page || 1) >= Number(p.pages || 1));
+  $("watermark").textContent = "Source: " + localTime(payload.ui && payload.ui.source_evaluated_at);
 }
 
-function resetPageAndRender() {
-  currentPage = 1;
-  render();
-}
-
-function changePage(delta) {
-  currentPage += delta;
-  render();
-  window.scrollTo({top: 0, behavior: "smooth"});
+function query() {
+  return new URLSearchParams({
+    page: String(currentPage),
+    page_size: $("pageSize").value || "25",
+    state: $("stateFilter").value || "all",
+    lane: $("laneFilter").value || "all",
+    age: $("ageFilter").value || "all",
+    counterfactual: $("cfFilter").value || "all"
+  });
 }
 
 async function load() {
   if (refreshInFlight) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/latest", {cache:"no-store"});
+    const response = await fetch("/api/v2/observation?" + query().toString(), {cache:"no-store"});
     if (!response.ok) throw new Error("unavailable");
     payload = await response.json();
+    const ui = payload.ui || {};
     $("obsStatus").textContent =
-      `${payload.ui?.status || "UNKNOWN"} · ${localTime(payload.ui?.source_evaluated_at)} · ` +
-      `Open ${payload.ui?.open_position_count ?? "—"} · Observation ${payload.ui?.observation_active_count ?? "—"}`;
+      (ui.status || "UNKNOWN") + " · " + localTime(ui.source_evaluated_at) + " · Open " +
+      (ui.open_position_count == null ? "—" : ui.open_position_count) + " · Observation " +
+      (payload.summary && payload.summary.observation_active != null ? payload.summary.observation_active : "—");
     render();
   } catch (_) {
     payload = null;
@@ -232,8 +180,18 @@ async function load() {
   }
 }
 
+function resetPageAndLoad() {
+  currentPage = 1;
+  load();
+}
+
+function changePage(delta) {
+  currentPage = Math.max(1, currentPage + delta);
+  load().then(() => window.scrollTo({top:0, behavior:"smooth"}));
+}
+
 ["stateFilter","laneFilter","ageFilter","cfFilter","pageSize"].forEach(id => {
-  $(id).addEventListener("change", resetPageAndRender);
+  $(id).addEventListener("change", resetPageAndLoad);
 });
 $("prevPage").addEventListener("click", () => changePage(-1));
 $("prevPageBottom").addEventListener("click", () => changePage(-1));

@@ -1,11 +1,14 @@
 from datetime import datetime, timezone
+import math
 import os
 from pathlib import Path
+import threading
 import time
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from .adapter import Unavailable, snapshot
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
@@ -21,14 +24,20 @@ TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
 
 app = FastAPI(title="Unified BS presentation", docs_url=None, redoc_url=None, openapi_url=None)
-# This directory contains source assets only. No static/runtime mount or fallback.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 @app.middleware("http")
 async def response_headers(request, call_next):
     response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
+    path = request.url.path
+    if path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    else:
+        response.headers["Cache-Control"] = "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
@@ -54,7 +63,6 @@ def research():
 
 
 def _snapshot_with_transient_retry():
-    """Wait for producer commit windows without ever serving an older snapshot."""
     last_exc = None
     for attempt in range(TRANSIENT_SNAPSHOT_ATTEMPTS):
         try:
@@ -69,6 +77,54 @@ def _snapshot_with_transient_retry():
     raise last_exc or Unavailable(TRANSIENT_SNAPSHOT_REASON)
 
 
+_SNAPSHOT_CACHE_LOCK = threading.Lock()
+_SNAPSHOT_CACHE = {"fingerprint": None, "value": None}
+
+
+def _stat_token(path: Path):
+    try:
+        stat = path.stat()
+        return stat.st_mtime_ns, stat.st_size
+    except OSError:
+        return -1, -1
+
+
+def _producer_fingerprint():
+    ready_root = RESEARCH / "spot_v4_canonical_bs_plan_ready_v1"
+    paper_root = RESEARCH / "spot_v4_signal_dev_paper_v1"
+    paths = (
+        RESEARCH / "spot_v4_unified_opportunity_v1/latest.json",
+        ready_root / "latest.json",
+        ready_root / "ready_feed.json",
+        paper_root / "latest_status.json",
+        paper_root / "activation.json",
+        paper_root / "telegram/public_signal_ids_v1.json",
+        paper_root / "signals",
+        RESEARCH / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json",
+        RESEARCH / "spot_v4_final_entry_policy_v1/latest.json",
+        RESEARCH / "spot_v4_unified_final_qualification_v1/latest.json",
+        RESEARCH / "spot_v4_final_target_exit_plan_v1/latest.json",
+        RESEARCH / "spot_v4_blocker_taxonomy_research_v1/latest.json",
+        DISCOVERY,
+    )
+    return tuple(_stat_token(path) for path in paths)
+
+
+def _snapshot_cached():
+    fingerprint = _producer_fingerprint()
+    cached = _SNAPSHOT_CACHE
+    if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+        return cached["value"]
+    with _SNAPSHOT_CACHE_LOCK:
+        fingerprint = _producer_fingerprint()
+        if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+            return cached["value"]
+        value = _snapshot_with_transient_retry()
+        cached["fingerprint"] = _producer_fingerprint()
+        cached["value"] = value
+        return value
+
+
 def _unavailable_response(reason):
     return JSONResponse(status_code=503, content={
         "detail": reason, "active_signals": [], "signal_history": [],
@@ -77,6 +133,96 @@ def _unavailable_response(reason):
             "served_at_utc": datetime.now(timezone.utc).isoformat(),
         },
     })
+
+
+def _v2_unavailable_response(reason, model):
+    return JSONResponse(status_code=503, content={
+        "model": model,
+        "detail": reason,
+        "rows": [],
+        "summary": {},
+        "pagination": {"page": 1, "page_size": 25, "total": 0, "pages": 1},
+        "ui": {
+            "status": "UNAVAILABLE",
+            "legacy_fallback": False,
+            "served_at_utc": datetime.now(timezone.utc).isoformat(),
+        },
+    })
+
+
+def _stamp_or_none(value):
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            return None
+        return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _canonical_lane(row):
+    lane = str(row.get("lane") or "").upper()
+    return lane if lane in {"FAST", "MEDIUM", "SWING"} else None
+
+
+def _page(rows, page, page_size):
+    page_size = max(10, min(int(page_size or 25), 100))
+    total = len(rows)
+    pages = max(1, math.ceil(total / page_size))
+    page = max(1, min(int(page or 1), pages))
+    start = (page - 1) * page_size
+    return rows[start:start + page_size], {
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "pages": pages,
+        "from": start + 1 if total else 0,
+        "to": min(start + page_size, total),
+    }
+
+
+def _observation_age_hours(row, source_now):
+    closed = _stamp_or_none(row.get("position_closed_at"))
+    if closed is None:
+        return None
+    return max(0.0, (source_now - closed).total_seconds() / 3600.0)
+
+
+def _observation_age_matches(row, filter_value, source_now):
+    if filter_value == "all":
+        return True
+    hours = _observation_age_hours(row, source_now)
+    if hours is None:
+        return False
+    return {
+        "lt1": hours < 1,
+        "1to6": 1 <= hours < 6,
+        "6to12": 6 <= hours < 12,
+        "12to24": 12 <= hours < 24,
+        "gt24": hours >= 24,
+    }.get(filter_value, True)
+
+
+def _tp_at_close(row):
+    return 1 if str(row.get("position_state") or "") == "CLOSED_TP1" else 0
+
+
+def _counterfactual_matches(row, filter_value):
+    if filter_value == "all":
+        return True
+    highest = int(row.get("highest_tp_hit") or 0)
+    baseline = _tp_at_close(row)
+    if filter_value == "no_extension":
+        return highest <= baseline
+    if filter_value == "tp1_after_early_close":
+        return baseline == 0 and highest >= 1
+    if filter_value == "tp2plus":
+        return highest >= 2
+    if filter_value == "tp3plus":
+        return highest >= 3
+    if filter_value == "tp4plus":
+        return highest >= 4
+    return True
 
 
 RESEARCH_TRANSIENT_REASONS = {
@@ -131,10 +277,146 @@ def research_latest():
 @app.get("/api/latest")
 def latest():
     try:
-        return _snapshot_with_transient_retry()
+        return _snapshot_cached()
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _unavailable_response(reason)
+
+
+@app.get("/api/v2/observation")
+def observation_latest(
+    page: int = 1,
+    page_size: int = 25,
+    state: str = "all",
+    lane: str = "all",
+    age: str = "all",
+    counterfactual: str = "all",
+):
+    model = "SPOT_V4_WEB_OBSERVATION_READ_MODEL_V2"
+    try:
+        source = _snapshot_cached()
+        all_rows = list(source.get("observation_monitoring") or [])
+        source_now = (
+            _stamp_or_none((source.get("ui") or {}).get("source_evaluated_at"))
+            or _stamp_or_none((source.get("ui") or {}).get("served_at_utc"))
+            or datetime.now(timezone.utc)
+        )
+        summary = {
+            "observation_active": (source.get("ui") or {}).get(
+                "observation_active_count", len(source.get("observation_active_signals") or [])
+            ),
+            "monitoring_rows": len(all_rows),
+            "closed_tp1": sum(r.get("position_state") == "CLOSED_TP1" for r in all_rows),
+            "closed_pre_tp1": sum(r.get("position_state") == "CLOSED_PRE_TP1_FAILURE" for r in all_rows),
+            "reconciled": sum(
+                r.get("position_state") == "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
+                for r in all_rows
+            ),
+            "counterfactual_tp2_plus": sum(int(r.get("highest_tp_hit") or 0) >= 2 for r in all_rows),
+        }
+        rows = [
+            row for row in all_rows
+            if (state == "all" or str(row.get("position_state") or "") == state)
+            and (
+                lane == "all"
+                or (lane == "legacy" and _canonical_lane(row) is None)
+                or _canonical_lane(row) == lane
+            )
+            and _observation_age_matches(row, age, source_now)
+            and _counterfactual_matches(row, counterfactual)
+        ]
+        rows.sort(key=lambda row: str(row.get("position_closed_at") or ""), reverse=True)
+        rows, pagination = _page(rows, page, page_size)
+        return {
+            "model": model,
+            "schema_version": "2.0.0",
+            "summary": summary,
+            "rows": rows,
+            "pagination": pagination,
+            "ui": source.get("ui") or {},
+        }
+    except (Unavailable, KeyError, TypeError, ValueError) as exc:
+        reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
+        return _v2_unavailable_response(reason, model)
+
+
+def _performance_status_matches(row, status):
+    if status == "all":
+        return True
+    if status == "active":
+        return not bool(row.get("terminal"))
+    if status == "ready":
+        return row.get("ui_status") == "SIGNAL_READY"
+    if status == "terminal":
+        return bool(row.get("terminal"))
+    if status == "invalid":
+        return row.get("lifecycle_state") == "INVALID"
+    if status.startswith("tp") and status[2:].isdigit():
+        return int(row.get("highest_tp_hit") or 0) >= int(status[2:])
+    return True
+
+
+@app.get("/api/v2/performance")
+def performance_latest(
+    page: int = 1,
+    page_size: int = 25,
+    period: str = "all",
+    status: str = "all",
+    lane: str = "all",
+):
+    model = "SPOT_V4_WEB_PERFORMANCE_READ_MODEL_V2"
+    try:
+        source = _snapshot_cached()
+        all_rows = list(source.get("signal_history") or [])
+        if period != "all":
+            try:
+                hours = max(1, int(period))
+            except ValueError:
+                hours = 0
+            if hours:
+                source_now = (
+                    _stamp_or_none((source.get("ui") or {}).get("source_evaluated_at"))
+                    or datetime.now(timezone.utc)
+                )
+                cutoff = source_now.timestamp() - hours * 3600
+                epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+                all_rows = [
+                    row for row in all_rows
+                    if (_stamp_or_none(row.get("decision_at")) or epoch).timestamp() >= cutoff
+                ]
+
+        filled = [row for row in all_rows if row.get("fill_at") is not None]
+        tp1_count = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in filled)
+        summary = {
+            "total": len(all_rows),
+            "filled": len(filled),
+            "active": sum(not bool(row.get("terminal")) for row in all_rows),
+            "terminal": sum(bool(row.get("terminal")) for row in all_rows),
+            "tp1_count": tp1_count,
+            "tp1_rate_pct": (100.0 * tp1_count / len(filled)) if filled else None,
+        }
+        rows = [
+            row for row in all_rows
+            if _performance_status_matches(row, status)
+            and (
+                lane == "all"
+                or (lane == "legacy" and _canonical_lane(row) is None)
+                or _canonical_lane(row) == lane
+            )
+        ]
+        rows, pagination = _page(rows, page, page_size)
+        return {
+            "model": model,
+            "schema_version": "2.0.0",
+            "activation_watermark": source.get("activation_watermark"),
+            "summary": summary,
+            "rows": rows,
+            "pagination": pagination,
+            "ui": source.get("ui") or {},
+        }
+    except (Unavailable, KeyError, TypeError, ValueError) as exc:
+        reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
+        return _v2_unavailable_response(reason, model)
 
 
 @app.get("/health")
