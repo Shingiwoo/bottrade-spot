@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Spot V4 Micro Sonar Observer V1 every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:10
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=spot-v4-micro-sonar-observer-v1.service
+
+[Install]
+WantedBy=timers.target
