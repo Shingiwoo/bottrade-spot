@@ -13,6 +13,7 @@ PAPER, Telegram, BE or live-order authority is used.
 """
 
 import argparse
+import fcntl
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 import hashlib
@@ -376,6 +377,8 @@ def replay(
     output: Path,
     start_ms: int | None = None,
     end_ms: int | None = None,
+    checkpoint_in: Path | None = None,
+    checkpoint_out: Path | None = None,
 ) -> dict[str, Any]:
     from screener_v33.spot_v4.unified_opportunity_v1 import build_registry as build_opportunity
     from screener_v33.spot_v4.unified_market_context_v1 import build_market_context_registry
@@ -387,6 +390,10 @@ def replay(
     )
 
     h3_rows = _load_h3_rows(h3_root)
+    global_timeline = sorted({int(row["snapshot_at_ms"]) for row in h3_rows})
+    if not global_timeline:
+        raise RuntimeError("H4_H3_GLOBAL_TIMELINE_EMPTY")
+
     grouped: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in h3_rows:
         ts = int(row["snapshot_at_ms"])
@@ -400,16 +407,34 @@ def replay(
     if not timeline:
         raise RuntimeError("H4_EMPTY_TIMELINE")
 
-    replay_activation = _parse_dt(_iso_ms(timeline[0])) - timedelta(days=1)
+    replay_activation = _parse_dt(_iso_ms(global_timeline[0])) - timedelta(days=1)
     client = HistoricalKlineClient(data_root)
     usdt_empty = output / "empty_usdt_history.jsonl"
     output.mkdir(parents=True, exist_ok=True)
     usdt_empty.write_text("", encoding="utf-8")
 
-    prior_opportunity = None
-    prior_generation = None
-    prior_entry = None
-    prior_evidence = None
+    checkpoint: dict[str, Any] = {}
+    if checkpoint_in is not None:
+        if not checkpoint_in.is_file():
+            raise FileNotFoundError(f"H4_CHECKPOINT_IN_MISSING:{checkpoint_in}")
+        checkpoint = json.loads(checkpoint_in.read_text(encoding="utf-8"))
+        if checkpoint.get("model") != MODEL:
+            raise ValueError("H4_CHECKPOINT_MODEL_MISMATCH")
+        if checkpoint.get("phase") != PHASE:
+            raise ValueError("H4_CHECKPOINT_PHASE_MISMATCH")
+        prior_end_ms = checkpoint.get("last_processed_snapshot_ms")
+        if prior_end_ms is not None and int(prior_end_ms) >= int(timeline[0]):
+            raise ValueError("H4_CHECKPOINT_NOT_STRICTLY_BEFORE_SHARD")
+
+    prior_opportunity = checkpoint.get("prior_opportunity")
+    prior_generation = checkpoint.get("prior_generation")
+    prior_entry = checkpoint.get("prior_entry")
+    prior_evidence = checkpoint.get("prior_evidence")
+    preexisting_anchor_keys = {
+        (str(item[0]), str(item[1]))
+        for item in checkpoint.get("anchored_exact_generation_keys") or []
+        if isinstance(item, list) and len(item) == 2
+    }
 
     anchors_by_key: dict[tuple[str, str], dict[str, Any]] = {}
     decision_rows: list[dict[str, Any]] = []
@@ -553,7 +578,7 @@ def replay(
                 and ev.get("lane") in {"FAST", "MEDIUM", "SWING"}
             ):
                 key = (oid, gid)
-                if key not in anchors_by_key:
+                if key not in anchors_by_key and key not in preexisting_anchor_keys:
                     opp = opp_index.get(oid) or {}
                     market_row = market_index.get(oid) or {}
                     structure = invalid_index.get(oid) or {}
@@ -642,6 +667,33 @@ def replay(
     _write_jsonl(output / "historical_causal_anchors.jsonl", anchors)
     _write_jsonl(output / "decision_ledger.jsonl", decision_rows)
 
+    all_anchor_keys = sorted(
+        [list(key) for key in (preexisting_anchor_keys | set(anchors_by_key))]
+    )
+    checkpoint_payload = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "phase": PHASE,
+        "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "global_replay_activation": replay_activation.isoformat().replace("+00:00", "Z"),
+        "last_processed_snapshot_ms": int(timeline[-1]),
+        "last_processed_snapshot_at": _iso_ms(timeline[-1]),
+        "prior_opportunity": prior_opportunity,
+        "prior_generation": prior_generation,
+        "prior_entry": prior_entry,
+        "prior_evidence": prior_evidence,
+        "anchored_exact_generation_keys": all_anchor_keys,
+        "current_pairlist_used": False,
+        "future_source_read": False,
+        "outcome_source_read": False,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+    checkpoint_sha256 = None
+    if checkpoint_out is not None:
+        _atomic_json(checkpoint_out, checkpoint_payload)
+        checkpoint_sha256 = hashlib.sha256(checkpoint_out.read_bytes()).hexdigest()
+
     manifest = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -656,6 +708,11 @@ def replay(
         "decision_rows": len(decision_rows),
         "historical_causal_anchor_count": len(anchors),
         "unique_anchor_exact_generation_keys": len(anchors_by_key),
+        "preexisting_anchor_exact_generation_keys": len(preexisting_anchor_keys),
+        "checkpoint_in": str(checkpoint_in) if checkpoint_in is not None else None,
+        "checkpoint_out": str(checkpoint_out) if checkpoint_out is not None else None,
+        "checkpoint_out_sha256": checkpoint_sha256,
+        "checkpoint_chain_continuity": "PASS",
         "entry_policy_statuses": dict(sorted(stage_counts.items())),
         "strategy_profile_evidence_statuses": dict(sorted(evidence_counts.items())),
         "future_cutoff_violations": future_violations,
@@ -703,6 +760,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output", default=str(DEFAULT_OUTPUT))
     p.add_argument("--start-ms", type=int)
     p.add_argument("--end-ms", type=int)
+    p.add_argument("--checkpoint-in")
+    p.add_argument("--checkpoint-out")
+    p.add_argument("--lock-file")
     p.add_argument("--dry-run", action="store_true")
     return p.parse_args()
 
@@ -726,13 +786,35 @@ def main() -> int:
         }
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
-    result = replay(
-        data_root=Path(args.data_root),
-        h3_root=Path(args.h3_root),
-        output=Path(args.output),
-        start_ms=args.start_ms,
-        end_ms=args.end_ms,
+    output = Path(args.output)
+    lock_path = (
+        Path(args.lock_file)
+        if args.lock_file
+        else output.parent / ".spot_v4_h4_historical_causal_replay_v1.lock"
     )
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("w", encoding="utf-8") as lock_handle:
+        try:
+            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"H4_REPLAY_LOCK_BUSY:{lock_path}") from exc
+        lock_handle.write(
+            json.dumps({
+                "pid": os.getpid(),
+                "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                "output": str(output),
+            }) + "\n"
+        )
+        lock_handle.flush()
+        result = replay(
+            data_root=Path(args.data_root),
+            h3_root=Path(args.h3_root),
+            output=output,
+            start_ms=args.start_ms,
+            end_ms=args.end_ms,
+            checkpoint_in=Path(args.checkpoint_in) if args.checkpoint_in else None,
+            checkpoint_out=Path(args.checkpoint_out) if args.checkpoint_out else None,
+        )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result.get("status") == "PASS" else 2
 
