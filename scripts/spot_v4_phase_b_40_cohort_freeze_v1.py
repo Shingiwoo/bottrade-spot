@@ -266,13 +266,109 @@ def resource_guard(root: Path, *, max_load1: float, min_available_memory_gib: fl
     }
 
 
+def atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def cached_parallel_stage(
+    symbols: list[str],
+    *,
+    stage: str,
+    worker_fn,
+    cache_dir: Path,
+    workers: int,
+    chunk_size: int,
+    guard_root: Path,
+    max_load1: float,
+    min_available_memory_gib: float,
+    min_free_gib: float,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], bool]:
+    values: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    last_guard = resource_guard(
+        guard_root,
+        max_load1=max_load1,
+        min_available_memory_gib=min_available_memory_gib,
+        min_free_gib=min_free_gib,
+    )
+    if last_guard["reasons"]:
+        return values, errors, last_guard, False
+
+    stage_dir = cache_dir / stage
+    stage_dir.mkdir(parents=True, exist_ok=True)
+
+    for offset in range(0, len(symbols), max(1, chunk_size)):
+        last_guard = resource_guard(
+            guard_root,
+            max_load1=max_load1,
+            min_available_memory_gib=min_available_memory_gib,
+            min_free_gib=min_free_gib,
+        )
+        if last_guard["reasons"]:
+            return values, errors, last_guard, False
+
+        chunk = symbols[offset : offset + max(1, chunk_size)]
+        pending: list[str] = []
+        for symbol in chunk:
+            cache_path = stage_dir / f"{symbol}.json"
+            if cache_path.exists():
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                if cached.get("ok"):
+                    values.append(dict(cached["value"]))
+                    continue
+                cached_error = dict(cached.get("error") or {})
+                error_text = str(cached_error.get("error") or "")
+                structural = bool(cached_error.get("structural_absence")) or "HTTPError:HTTP Error 404" in error_text
+                if structural:
+                    cached_error["structural_absence"] = True
+                    errors.append(cached_error)
+                    continue
+            pending.append(symbol)
+
+        if not pending:
+            continue
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(worker_fn, symbol): symbol for symbol in pending}
+            for future in as_completed(futures):
+                symbol = futures[future]
+                cache_path = stage_dir / f"{symbol}.json"
+                try:
+                    value = future.result()
+                    atomic_json(cache_path, {"ok": True, "value": value})
+                    values.append(dict(value))
+                except Exception as exc:
+                    structural = isinstance(exc, HTTPError) and exc.code == 404
+                    error = {
+                        "symbol": symbol,
+                        "error": f"{type(exc).__name__}:{str(exc)[:300]}",
+                        "structural_absence": structural,
+                    }
+                    if structural:
+                        atomic_json(cache_path, {"ok": False, "error": error})
+                    errors.append(error)
+
+    last_guard = resource_guard(
+        guard_root,
+        max_load1=max_load1,
+        min_available_memory_gib=min_available_memory_gib,
+        min_free_gib=min_free_gib,
+    )
+    return values, errors, last_guard, not last_guard["reasons"]
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=float, default=15.0)
     p.add_argument("--retries", type=int, default=3)
-    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--chunk-size", type=int, default=20)
     p.add_argument("--prefilter-limit", type=int, default=120)
+    p.add_argument("--cache-dir", type=Path, default=None)
     p.add_argument("--guard-root", type=Path, default=Path("/mnt/bottrade-data"))
     p.add_argument("--max-load1", type=float, default=1.5)
     p.add_argument("--min-available-memory-gib", type=float, default=3.0)
@@ -281,6 +377,9 @@ def main() -> int:
 
     if args.prefilter_limit < 60:
         raise SystemExit("PREFILTER_LIMIT_TOO_SMALL")
+    if args.workers < 1 or args.chunk_size < 1:
+        raise SystemExit("WORKERS_AND_CHUNK_SIZE_MUST_BE_POSITIVE")
+    cache_dir = args.cache_dir or args.output.with_suffix(".cache")
     started_at = iso_now()
     guard_before = resource_guard(
         args.guard_root,
@@ -295,33 +394,40 @@ def main() -> int:
     discovered_all = discover_archive_usdt_symbols(args.timeout, args.retries)
     discovered = [s for s in discovered_all if symbol_allowed(s)]
 
-    sampled: list[dict[str, Any]] = []
-    sample_errors: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {
-            pool.submit(sample_liquidity, s, timeout=args.timeout, retries=args.retries): s
-            for s in discovered
-        }
-        for future in as_completed(futures):
-            symbol = futures[future]
-            try:
-                sampled.append(future.result())
-            except Exception as exc:
-                sample_errors.append({"symbol": symbol, "error": f"{type(exc).__name__}:{str(exc)[:300]}"})
-
-    sampled.sort(key=lambda x: (-float(x["sample_median_daily_quote_volume_usdt"]), x["symbol"]))
-    guard_after_prefilter = resource_guard(
-        args.guard_root,
+    sampled, sample_errors, guard_after_prefilter, sample_complete = cached_parallel_stage(
+        discovered,
+        stage="sample",
+        worker_fn=lambda s: sample_liquidity(s, timeout=args.timeout, retries=args.retries),
+        cache_dir=cache_dir,
+        workers=args.workers,
+        chunk_size=args.chunk_size,
+        guard_root=args.guard_root,
         max_load1=args.max_load1,
         min_available_memory_gib=args.min_available_memory_gib,
         min_free_gib=args.min_free_gib,
     )
-    if guard_after_prefilter["reasons"]:
+    sampled.sort(key=lambda x: (-float(x["sample_median_daily_quote_volume_usdt"]), x["symbol"]))
+    sample_transient_errors = [x for x in sample_errors if not x.get("structural_absence")]
+    if sample_transient_errors:
         print(json.dumps({
             "model": MODEL,
-            "status": "DEFER_RESOURCE_GUARD_AFTER_PREFILTER",
+            "status": "DEFER_TRANSIENT_SOURCE_ERROR_DURING_PREFILTER",
+            "sample_pass_count": len(sampled),
+            "sample_structural_absence_count": len(sample_errors) - len(sample_transient_errors),
+            "sample_transient_error_count": len(sample_transient_errors),
+            "transient_errors": sample_transient_errors[:20],
+            "cache_dir": str(cache_dir),
+        }, sort_keys=True))
+        return 0
+    if not sample_complete:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_RESOURCE_GUARD_DURING_PREFILTER",
             "sample_pass_count": len(sampled),
             "sample_error_count": len(sample_errors),
+        "sample_structural_absence_count": sum(1 for x in sample_errors if x.get("structural_absence")),
+        "sample_transient_error_count": sum(1 for x in sample_errors if not x.get("structural_absence")),
+            "cache_dir": str(cache_dir),
             "resource_guard": guard_after_prefilter,
         }, sort_keys=True))
         return 0
@@ -330,23 +436,48 @@ def main() -> int:
         if symbol not in prefilter:
             prefilter.append(symbol)
 
-    audited: list[dict[str, Any]] = []
-    full_errors: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {
-            pool.submit(full_window_liquidity, s, timeout=args.timeout, retries=args.retries): s
-            for s in prefilter
-        }
-        for future in as_completed(futures):
-            symbol = futures[future]
-            try:
-                result = future.result()
-                if result["status"] == "PASS":
-                    audited.append(result)
-                else:
-                    full_errors.append(result)
-            except Exception as exc:
-                full_errors.append({"symbol": symbol, "status": "ERROR", "error": f"{type(exc).__name__}:{str(exc)[:300]}"})
+    full_values, full_exceptions, guard_after_full, full_complete = cached_parallel_stage(
+        prefilter,
+        stage="full",
+        worker_fn=lambda s: full_window_liquidity(s, timeout=args.timeout, retries=args.retries),
+        cache_dir=cache_dir,
+        workers=args.workers,
+        chunk_size=max(4, args.chunk_size // 2),
+        guard_root=args.guard_root,
+        max_load1=args.max_load1,
+        min_available_memory_gib=args.min_available_memory_gib,
+        min_free_gib=args.min_free_gib,
+    )
+    audited = [x for x in full_values if x.get("status") == "PASS"]
+    full_errors = [x for x in full_values if x.get("status") != "PASS"] + [
+        {"status": "ERROR", **x} for x in full_exceptions
+    ]
+    full_transient_errors = [
+        x for x in full_exceptions if not x.get("structural_absence")
+    ]
+    if full_transient_errors:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_TRANSIENT_SOURCE_ERROR_DURING_FULL_AUDIT",
+            "full_window_pass_count": len(audited),
+            "full_structural_absence_count": len(full_exceptions) - len(full_transient_errors),
+            "full_transient_error_count": len(full_transient_errors),
+            "transient_errors": full_transient_errors[:20],
+            "cache_dir": str(cache_dir),
+        }, sort_keys=True))
+        return 0
+    if not full_complete:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_RESOURCE_GUARD_DURING_FULL_AUDIT",
+            "full_window_pass_count": len(audited),
+            "full_window_error_count": len(full_errors),
+        "full_structural_absence_count": sum(1 for x in full_exceptions if x.get("structural_absence")),
+        "full_transient_error_count": sum(1 for x in full_exceptions if not x.get("structural_absence")),
+            "cache_dir": str(cache_dir),
+            "resource_guard": guard_after_full,
+        }, sort_keys=True))
+        return 0
 
     audited.sort(key=lambda x: (-float(x["median_daily_quote_volume_usdt"]), x["symbol"]))
     by_symbol = {x["symbol"]: x for x in audited}
@@ -409,6 +540,10 @@ def main() -> int:
         "full_window_error_count": len(full_errors),
         "resource_guard_before": guard_before,
         "resource_guard_after_prefilter": guard_after_prefilter,
+        "resource_guard_after_full_audit": guard_after_full,
+        "cache_dir": str(cache_dir),
+        "workers": args.workers,
+        "chunk_size": args.chunk_size,
         "symbol_digest_sha256": symbols_digest(symbols),
         "symbols": selected,
         "full_audit_top60": [{"rank": i + 1, **row} for i, row in enumerate(audited[:60])],
