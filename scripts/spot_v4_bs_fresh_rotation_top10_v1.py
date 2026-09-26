@@ -712,11 +712,7 @@ def _rank_trajectory(
             "rank": int(rank),
             "state": str(state or ""),
         }
-        if (
-            not history
-            or history[-1]["rank"] != point["rank"]
-            or history[-1]["state"] != point["state"]
-        ):
+        if not history or history[-1]["rank"] != point["rank"]:
             history.append(point)
 
     return history[-MARKET_MOVER_TRAJECTORY_MAX_POINTS:]
