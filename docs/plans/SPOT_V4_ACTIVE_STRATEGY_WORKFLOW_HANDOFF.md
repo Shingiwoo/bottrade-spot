@@ -1038,3 +1038,25 @@ raw 1m, H2.3, and Strategy replay remain explicit later checkpoints.
 
 Nominal task ceiling is 3960. Structural absence can produce legitimate
 terminal COMPLETE below 3960 cached files.
+
+
+---
+
+# 25. Phase-B guarded daemon deployed
+
+Manual monthly-audit cycles are now retired while the daemon is active.
+
+```text
+deploy SHA = b1915e912c45653fec880102e8309a167a78af23
+daemon = RUNNING
+detached PPID = 1
+reboot cron = INSTALLED
+root = NOT REQUIRED
+
+live progress authority:
+phase_b_40_monthly_guarded_daemon_state.json
+```
+
+Do not launch additional manual monthly runners while this daemon is active.
+Read its state file for progress. At terminal COMPLETE, verify the audit output
+before any finalizer/cohort freeze/raw-1m action.
