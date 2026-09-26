@@ -1,3 +1,15 @@
+## 2026-09-26 — H4 sharded replay hardening
+
+- Replaced advisory replay lock with atomic exclusive-create lock.
+- Added checkpoint continuity across historical replay shards.
+- Added deterministic shard merger and causal merge guards.
+- Adjacent two-day checkpoint/merge smoke PASS: 48 source snapshots, 18
+  decision rows, zero exact duplicate decisions, zero future-cutoff violations.
+- Full 2024 shard remained CPU-active beyond the session boundary and was
+  terminated intentionally; no 2024 manifest/checkpoint was accepted.
+- Final process state clean: H4_PROCESS_RUNNING=NO.
+- H4 remains pending; H5 remains blocked.
+
 ## 2026-09-26 — H4 Historical Causal Replay V1 pilot
 
 - Added H4 Phase-A historical causal replay adapter using current Unified BS
