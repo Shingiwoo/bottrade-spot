@@ -131,3 +131,68 @@ def test_cached_parallel_stage_stops_before_work_when_guard_fails():
         assert values == []
         assert errors == []
         assert calls == []
+
+
+def test_cached_transient_error_is_retried_not_reused():
+    import json
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cache = root / "cache" / "sample"
+        cache.mkdir(parents=True)
+        (cache / "AAAUSDT.json").write_text(json.dumps({
+            "ok": False,
+            "error": {"symbol": "AAAUSDT", "error": "RuntimeError:HTTP_RETRY_EXHAUSTED:test"},
+        }))
+        calls = []
+        def worker(symbol):
+            calls.append(symbol)
+            return {"symbol": symbol, "value": 7}
+        values, errors, guard, complete = MOD.cached_parallel_stage(
+            ["AAAUSDT"],
+            stage="sample",
+            worker_fn=worker,
+            cache_dir=root / "cache",
+            workers=1,
+            chunk_size=1,
+            guard_root=root,
+            max_load1=999.0,
+            min_available_memory_gib=0.0,
+            min_free_gib=0.0,
+        )
+        assert complete is True
+        assert calls == ["AAAUSDT"]
+        assert values == [{"symbol": "AAAUSDT", "value": 7}]
+        assert errors == []
+
+
+def test_cached_404_is_structural_and_reused_without_worker_call():
+    import json
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cache = root / "cache" / "sample"
+        cache.mkdir(parents=True)
+        (cache / "LATEUSDT.json").write_text(json.dumps({
+            "ok": False,
+            "error": {"symbol": "LATEUSDT", "error": "HTTPError:HTTP Error 404: Not Found"},
+        }))
+        calls = []
+        def worker(symbol):
+            calls.append(symbol)
+            return {"symbol": symbol}
+        values, errors, guard, complete = MOD.cached_parallel_stage(
+            ["LATEUSDT"],
+            stage="sample",
+            worker_fn=worker,
+            cache_dir=root / "cache",
+            workers=1,
+            chunk_size=1,
+            guard_root=root,
+            max_load1=999.0,
+            min_available_memory_gib=0.0,
+            min_free_gib=0.0,
+        )
+        assert complete is True
+        assert calls == []
+        assert values == []
+        assert len(errors) == 1
+        assert errors[0]["structural_absence"] is True
