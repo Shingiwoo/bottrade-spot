@@ -660,7 +660,7 @@
     },
     "spot_v4_h4_historical_causal_replay_v1": {
       "version": "1.0.0",
-      "status": "IMPLEMENTED_PILOT_PASS_FULL_PHASE_A_PENDING",
+      "status": "IMPLEMENTED_PILOT_PASS_SHARD_INFRA_PASS_FULL_PHASE_A_PENDING",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -685,7 +685,16 @@
       "full_run_incident": "BLOCKING_TOOL_TIMEOUT_DUPLICATE_PROCESSES_TERMINATED_NO_MANIFEST_ACCEPTED",
       "h4_process_running": false,
       "h5_status": "BLOCKED_UNTIL_H4_FULL_COMPLETE",
-      "doc": "docs/releases/SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1.md"
+      "doc": "docs/releases/SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1.md",
+      "replay_lock": "ATOMIC_EXCLUSIVE_CREATE_V1_PASS",
+      "checkpoint_continuity": "PASS_ADJACENT_SHARD_SMOKE",
+      "deterministic_shard_merge": "PASS_ADJACENT_SHARD_SMOKE",
+      "adjacent_shard_source_snapshots": 48,
+      "adjacent_shard_decision_rows": 18,
+      "adjacent_shard_duplicate_decisions": 0,
+      "adjacent_shard_future_cutoff_violations": 0,
+      "full_2024_shard_status": "TERMINATED_AT_SESSION_LIMIT_NO_MANIFEST_ACCEPTED",
+      "next_action": "OPTIMIZE_OR_SMALLER_CHECKPOINTED_SHARDS_THEN_COMPLETE_PHASE_A"
     }
   }
 }
