@@ -497,6 +497,8 @@ def reconstruct(
             first_t, last_t = first_last[symbol]
             existed = first_t <= snapshot_ms <= last_t
             h1 = full1.slice_to(snapshot_ms, 140)
+            h4_cutoff = frames[symbol]["4h"].slice_to(snapshot_ms, 100)
+            d1_cutoff = frames[symbol]["1d"].slice_to(snapshot_ms, 70)
             market_available = bool(
                 h1.close_time and h1.close_time[-1] == snapshot_ms
             )
@@ -517,6 +519,12 @@ def reconstruct(
                 "market_data_available": market_available,
                 "source_1h_close_time_ms": (
                     h1.close_time[-1] if h1.close_time else None
+                ),
+                "source_4h_close_time_ms": (
+                    h4_cutoff.close_time[-1] if h4_cutoff.close_time else None
+                ),
+                "source_1d_close_time_ms": (
+                    d1_cutoff.close_time[-1] if d1_cutoff.close_time else None
                 ),
                 "return_1h_pct": r1,
                 "return_4h_pct": r4,
