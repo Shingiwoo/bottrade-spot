@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "CONTINUE_MONTHLY_CHUNKED_FULL_AUDIT_FROM_320_CACHED_PERIOD_TASKS_WHEN_RESOURCE_GUARD_PASSES"
+      "phase_b_40_next_action": "DEPLOY_AND_LEAVE_MONTHLY_GUARDED_DAEMON_RUNNING_TO_TERMINAL_COMPLETE"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "CONTINUE_MONTHLY_CHUNKED_FULL_AUDIT_FROM_320_CACHED_PERIOD_TASKS_WHEN_RESOURCE_GUARD_PASSES",
+      "next_action": "DEPLOY_AND_LEAVE_MONTHLY_GUARDED_DAEMON_RUNNING_TO_TERMINAL_COMPLETE",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1276,7 +1276,16 @@
       ],
       "full_audit_last_load1": 2.03,
       "full_audit_tmp_files": 0,
-      "full_audit_bad_json_files": 0
+      "full_audit_bad_json_files": 0,
+      "monthly_guarded_daemon": "SPOT_V4_PHASE_B_40_MONTHLY_GUARDED_DAEMON_V1",
+      "monthly_guarded_daemon_tests": "36/36_PASS_COMBINED",
+      "monthly_guarded_daemon_runner_period_tasks": 3,
+      "monthly_guarded_daemon_max_load1": 1.5,
+      "monthly_guarded_daemon_guard_wait_seconds": 20,
+      "monthly_guarded_daemon_transient_wait_seconds": 120,
+      "monthly_guarded_daemon_terminal_action": "STOP_AT_MONTHLY_AUDIT_COMPLETE",
+      "monthly_guarded_daemon_auto_finalizer": false,
+      "monthly_guarded_daemon_auto_raw_1m": false
     }
   }
 }
