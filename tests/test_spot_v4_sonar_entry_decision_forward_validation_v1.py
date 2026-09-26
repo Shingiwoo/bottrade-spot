@@ -217,3 +217,60 @@ def test_forward_episode_keeps_decision_context_for_future_forensic():
     assert registration["flow"]["pass"] is True
     assert registration["decision_snapshot"]["price_at_decision"] == 1.0
     assert snapshot["forward_measurement"]["decision_context_fields_persisted"] is True
+
+
+def test_promotion_gate_excludes_pre_calibration_history():
+    old = {}
+    index = 0
+    for lane, count in (("FRESH", 40), ("REACCEL", 40), ("SECOND_LEG", 20)):
+        for _ in range(count):
+            index += 1
+            old[f"OLD-A-{index}"] = {
+                "decision_id": f"OLD-A-{index}",
+                "symbol": f"OLDA{index}USDT",
+                "action": "DIRECT_ENTRY",
+                "decision_lane": lane,
+                "anchor_price": 1.0,
+                "decision_at": (NOW - timedelta(minutes=300)).isoformat(),
+                "actionable": True,
+                "hard_control": False,
+                "resolved_180m": True,
+                "outcome_plus3": True,
+                "max_return_pct": 4.0,
+                "min_return_pct": -1.0,
+            }
+    for _ in range(30):
+        index += 1
+        old[f"OLD-C-{index}"] = {
+            "decision_id": f"OLD-C-{index}",
+            "symbol": f"OLDC{index}USDT",
+            "action": "INVALID",
+            "decision_lane": "FRESH",
+            "anchor_price": 1.0,
+            "decision_at": (NOW - timedelta(minutes=300)).isoformat(),
+            "actionable": False,
+            "hard_control": True,
+            "resolved_180m": True,
+            "outcome_plus3": False,
+            "max_return_pct": 0.5,
+            "min_return_pct": -2.0,
+        }
+
+    q = {"rows": [qual_row(symbol="NEWCALUSDT", price=1.0)]}
+    decisions, _, _ = build_decision_snapshot(q, evaluated_at=NOW)
+    snapshot, _, _ = build_forward_snapshot(
+        decisions,
+        micro(symbol="NEWCALUSDT", price=1.0),
+        prior_state={"registrations": old},
+        evaluated_at=NOW,
+    )
+
+    assert snapshot["summary"]["resolved_180m"] == 130
+    assert snapshot["summary"]["sample_gate"]["scope"] == "CURRENT_CALIBRATION_ONLY"
+    assert snapshot["summary"]["sample_gate"]["pass"] is False
+    cohort = snapshot["summary"]["calibration_cohort"]
+    assert cohort["calibration_version"] == "ACTIONABLE_CALIBRATION_V1_2026-09-27"
+    assert cohort["registered_episodes"] == 1
+    assert cohort["resolved_180m"] == 0
+    assert cohort["actionable_registered"] == 1
+    assert snapshot["summary"]["promotion_status"] == "FORWARD_COLLECTION_ONLY"

@@ -7,7 +7,7 @@ from statistics import mean
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_FORWARD_VALIDATION_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -258,17 +258,6 @@ def build_forward_snapshot(
         lanes[str(row.get("decision_lane") or "UNKNOWN")].append(row)
         actions[str(row.get("action") or "UNKNOWN")].append(row)
 
-    fresh_n = _group_summary(lanes.get("FRESH", []))["resolved_180m"]
-    reaccel_n = _group_summary(lanes.get("REACCEL", []))["resolved_180m"]
-    second_n = _group_summary(lanes.get("SECOND_LEG", []))["resolved_180m"]
-    sample_gate = (
-        len(resolved_actionable) >= MIN_ACTIONABLE_RESOLVED
-        and fresh_n >= MIN_FRESH_RESOLVED
-        and reaccel_n >= MIN_REACCEL_RESOLVED
-        and second_n >= MIN_SECOND_LEG_RESOLVED
-        and len(resolved_controls) >= MIN_HARD_CONTROL_RESOLVED
-    )
-
     actionable_plus3 = sum(bool(r.get("outcome_plus3")) for r in resolved_actionable)
     non_actionable_resolved = [
         r for r in rows
@@ -276,6 +265,99 @@ def build_forward_snapshot(
     ]
     non_actionable_plus5 = sum(bool(r.get("outcome_plus5")) for r in non_actionable_resolved)
     control_plus5 = sum(bool(r.get("outcome_plus5")) for r in resolved_controls)
+
+    current_calibration = str(decision_payload.get("calibration_version") or "")
+    calibration_rows = [
+        r for r in rows
+        if current_calibration
+        and str(r.get("calibration_version") or "") == current_calibration
+    ]
+    calibration_actionable = [
+        r for r in calibration_rows if bool(r.get("actionable"))
+    ]
+    calibration_controls = [
+        r for r in calibration_rows if bool(r.get("hard_control"))
+    ]
+    calibration_resolved_actionable = [
+        r for r in calibration_actionable if bool(r.get("resolved_180m"))
+    ]
+    calibration_resolved_controls = [
+        r for r in calibration_controls if bool(r.get("resolved_180m"))
+    ]
+    calibration_lanes: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    calibration_actions: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for row in calibration_rows:
+        calibration_lanes[str(row.get("decision_lane") or "UNKNOWN")].append(row)
+        calibration_actions[str(row.get("action") or "UNKNOWN")].append(row)
+
+    calibration_fresh_n = _group_summary(
+        calibration_lanes.get("FRESH", [])
+    )["resolved_180m"]
+    calibration_reaccel_n = _group_summary(
+        calibration_lanes.get("REACCEL", [])
+    )["resolved_180m"]
+    calibration_second_n = _group_summary(
+        calibration_lanes.get("SECOND_LEG", [])
+    )["resolved_180m"]
+    calibration_sample_gate = bool(
+        current_calibration
+        and len(calibration_resolved_actionable) >= MIN_ACTIONABLE_RESOLVED
+        and calibration_fresh_n >= MIN_FRESH_RESOLVED
+        and calibration_reaccel_n >= MIN_REACCEL_RESOLVED
+        and calibration_second_n >= MIN_SECOND_LEG_RESOLVED
+        and len(calibration_resolved_controls) >= MIN_HARD_CONTROL_RESOLVED
+    )
+
+    calibration_actionable_plus3 = sum(
+        bool(r.get("outcome_plus3")) for r in calibration_resolved_actionable
+    )
+    calibration_non_actionable_resolved = [
+        r for r in calibration_rows
+        if not bool(r.get("actionable")) and bool(r.get("resolved_180m"))
+    ]
+    calibration_non_actionable_plus5 = sum(
+        bool(r.get("outcome_plus5"))
+        for r in calibration_non_actionable_resolved
+    )
+    calibration_control_plus5 = sum(
+        bool(r.get("outcome_plus5")) for r in calibration_resolved_controls
+    )
+
+    calibration_summary = {
+        "calibration_version": current_calibration or None,
+        "registered_episodes": len(calibration_rows),
+        "resolved_180m": sum(
+            bool(r.get("resolved_180m")) for r in calibration_rows
+        ),
+        "actionable_registered": len(calibration_actionable),
+        "actionable_resolved_180m": len(calibration_resolved_actionable),
+        "hard_control_registered": len(calibration_controls),
+        "hard_control_resolved_180m": len(calibration_resolved_controls),
+        "precision_plus3_180m_pct": _pct(
+            calibration_actionable_plus3,
+            len(calibration_resolved_actionable),
+        ),
+        "false_positive_proxy_pct": _pct(
+            len(calibration_resolved_actionable) - calibration_actionable_plus3,
+            len(calibration_resolved_actionable),
+        ),
+        "non_actionable_plus5_miss_proxy_pct": _pct(
+            calibration_non_actionable_plus5,
+            len(calibration_non_actionable_resolved),
+        ),
+        "hard_control_plus5_miss_proxy_pct": _pct(
+            calibration_control_plus5,
+            len(calibration_resolved_controls),
+        ),
+        "by_lane": {
+            key: _group_summary(value)
+            for key, value in sorted(calibration_lanes.items())
+        },
+        "by_action": {
+            key: _group_summary(value)
+            for key, value in sorted(calibration_actions.items())
+        },
+    }
 
     summary = {
         "registered_episodes": len(rows),
@@ -296,18 +378,21 @@ def build_forward_snapshot(
         "hard_control_plus5_miss_proxy_pct": _pct(control_plus5, len(resolved_controls)),
         "by_lane": {key: _group_summary(value) for key, value in sorted(lanes.items())},
         "by_action": {key: _group_summary(value) for key, value in sorted(actions.items())},
+        "calibration_cohort": calibration_summary,
         "sample_gate": {
             "source": "OPERATOR_RECOMMENDED_FORWARD_GATE_2026-09-26_NOT_SOP_CANONICAL",
+            "scope": "CURRENT_CALIBRATION_ONLY",
+            "calibration_version": current_calibration or None,
             "minimum_actionable_resolved": MIN_ACTIONABLE_RESOLVED,
             "minimum_fresh_resolved": MIN_FRESH_RESOLVED,
             "minimum_reaccel_resolved": MIN_REACCEL_RESOLVED,
             "minimum_second_leg_resolved": MIN_SECOND_LEG_RESOLVED,
             "minimum_hard_control_resolved": MIN_HARD_CONTROL_RESOLVED,
-            "pass": sample_gate,
+            "pass": calibration_sample_gate,
         },
         "promotion_status": (
             "SAMPLE_READY_MANUAL_REVIEW"
-            if sample_gate
+            if calibration_sample_gate
             else "FORWARD_COLLECTION_ONLY"
         ),
         "automatic_promotion": False,
