@@ -1,0 +1,63 @@
+from __future__ import annotations
+from datetime import UTC, datetime
+import importlib.util
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+P=ROOT/"research"/"spot_v4_h7_temporal_validation_v1.py"
+spec=importlib.util.spec_from_file_location("h7",P)
+assert spec and spec.loader
+M=importlib.util.module_from_spec(spec);sys.modules[spec.name]=M;spec.loader.exec_module(M)
+
+
+def test_split_contract_is_chronological_and_non_random():
+    f=datetime(2026,9,24,2,44,10,tzinfo=UTC)
+    s=M._split_contract(f)
+    assert [x["id"] for x in s]==[
+        "DEVELOPMENT_2024","VALIDATION_2025",
+        "HOLDOUT_EARLY_2026","OOS_RECENT_2026",
+    ]
+    assert all(a["end"]<=b["start"] for a,b in zip(s,s[1:]))
+    assert s[-1]["end"]==f
+
+
+def test_split_assignment_uses_decision_time_only():
+    f=datetime(2026,9,24,tzinfo=UTC)
+    s=M._split_contract(f)
+    assert M._assign_split(datetime(2024,6,1,tzinfo=UTC),s)=="DEVELOPMENT_2024"
+    assert M._assign_split(datetime(2025,6,1,tzinfo=UTC),s)=="VALIDATION_2025"
+    assert M._assign_split(datetime(2026,3,1,tzinfo=UTC),s)=="HOLDOUT_EARLY_2026"
+    assert M._assign_split(datetime(2026,8,1,tzinfo=UTC),s)=="OOS_RECENT_2026"
+
+
+def test_horizon_eligibility_requires_complete_and_no_boundary_cross():
+    row={"horizons":{"7d":{
+        "data_complete":True,
+        "end_at":"2025-01-03T00:00:00Z",
+    }}}
+    ok,reason=M._usable_for_horizon(
+        row,horizon="7d",split_end=datetime(2025,1,1,tzinfo=UTC)
+    )
+    assert ok is False and reason=="PURGED_CROSSES_SPLIT_END"
+    row["horizons"]["7d"]["end_at"]="2024-12-30T00:00:00Z"
+    ok,reason=M._usable_for_horizon(
+        row,horizon="7d",split_end=datetime(2025,1,1,tzinfo=UTC)
+    )
+    assert ok is True and reason=="USABLE"
+
+
+def test_incomplete_horizon_is_never_usable():
+    row={"horizons":{"1h":{
+        "data_complete":False,
+        "end_at":"2024-06-01T01:00:00Z",
+    }}}
+    ok,reason=M._usable_for_horizon(
+        row,horizon="1h",split_end=datetime(2025,1,1,tzinfo=UTC)
+    )
+    assert ok is False and reason=="NOT_MATURE_COMPLETE"
+
+
+def test_h7_has_no_trading_authority():
+    assert M.DECISION_AUTHORITY=="NONE"
+    assert M.EXECUTION_EFFECT=="NONE"
