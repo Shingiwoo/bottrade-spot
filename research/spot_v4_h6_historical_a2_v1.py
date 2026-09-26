@@ -402,58 +402,55 @@ def build(
     evaluated_at = _discover_data_end(data_root, symbols)
     provider = HistoricalOneMinuteProvider(data_root)
 
-    by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in mapped:
-        by_symbol[str(row["symbol"])].append(row)
-
     dataset: list[dict[str, Any]] = []
     fetch_errors: dict[str, str] = {}
-    for symbol in sorted(by_symbol):
-        symbol_rows = sorted(by_symbol[symbol], key=lambda x: str(x["ready_at"]))
-        symbol_start = min(_parse_dt(row["first_full_bar_at"]) for row in symbol_rows)
-        symbol_end = min(
+    for anchor in mapped:
+        symbol = str(anchor["symbol"])
+        start_at = _parse_dt(anchor["first_full_bar_at"])
+        end_at = min(
             evaluated_at,
-            max(_parse_dt(row["ready_at"]) + timedelta(hours=168) for row in symbol_rows),
+            _parse_dt(anchor["ready_at"]) + timedelta(hours=168),
         )
         try:
-            bars = provider(symbol, symbol_start, symbol_end)
+            bars = provider(symbol, start_at, end_at)
         except Exception as exc:
-            fetch_errors[symbol] = f"{type(exc).__name__}:{exc}"
+            fetch_errors[str(anchor["historical_causal_anchor_id"])] = (
+                f"{type(exc).__name__}:{exc}"
+            )
             continue
 
-        for anchor in symbol_rows:
-            base = a2.compute_outcome_row(
-                anchor,
-                bars,
-                evaluated_at=evaluated_at,
-            )
-            base["model"] = MODEL
-            base["schema_version"] = SCHEMA_VERSION
-            base["forward_schema_model"] = a2.MODEL
-            base["identity"]["historical_causal_anchor_id"] = anchor["historical_causal_anchor_id"]
-            base["identity"]["historical_causal_anchor_sha256"] = anchor[
-                "historical_causal_anchor_sha256"
-            ]
-            base["decision"]["decision_at"] = anchor["decision_at"]
-            base["outcome_source"].update({
-                "provider": "BINANCE_SPOT_PUBLIC_ARCHIVE_H2_3_LOCAL",
-                "archive_normalization": "H2_3_CANONICAL_MILLISECONDS",
-                "historical_future_only": True,
-                "h4_anchor_fields_mutated": False,
-                "paper_fill_read": False,
-                "paper_lifecycle_read": False,
-            })
-            base["research_boundary"] = {
-                "source_anchor_model": SOURCE_ANCHOR_MODEL,
-                "source_anchor_immutable": True,
-                "future_data_allowed_only_after_anchor": True,
-                "feeds_back_into_h4": False,
-                "calibration_authority": False,
-                "phase": PHASE,
-            }
-            base.pop("row_sha256", None)
-            base["row_sha256"] = _sha(base)
-            dataset.append(base)
+        base = a2.compute_outcome_row(
+            anchor,
+            bars,
+            evaluated_at=evaluated_at,
+        )
+        base["model"] = MODEL
+        base["schema_version"] = SCHEMA_VERSION
+        base["forward_schema_model"] = a2.MODEL
+        base["identity"]["historical_causal_anchor_id"] = anchor["historical_causal_anchor_id"]
+        base["identity"]["historical_causal_anchor_sha256"] = anchor[
+            "historical_causal_anchor_sha256"
+        ]
+        base["decision"]["decision_at"] = anchor["decision_at"]
+        base["outcome_source"].update({
+            "provider": "BINANCE_SPOT_PUBLIC_ARCHIVE_H2_3_LOCAL",
+            "archive_normalization": "H2_3_CANONICAL_MILLISECONDS",
+            "historical_future_only": True,
+            "h4_anchor_fields_mutated": False,
+            "paper_fill_read": False,
+            "paper_lifecycle_read": False,
+        })
+        base["research_boundary"] = {
+            "source_anchor_model": SOURCE_ANCHOR_MODEL,
+            "source_anchor_immutable": True,
+            "future_data_allowed_only_after_anchor": True,
+            "feeds_back_into_h4": False,
+            "calibration_authority": False,
+            "phase": PHASE,
+        }
+        base.pop("row_sha256", None)
+        base["row_sha256"] = _sha(base)
+    dataset.append(base)
 
     dataset.sort(
         key=lambda row: (
@@ -502,7 +499,7 @@ def build(
         "unique_exact_generation_count": len(set(ids)),
         "duplicate_exact_generation_rows": duplicate_rows,
         "unique_symbol_count": len({row["identity"]["symbol"] for row in dataset}),
-        "fetch_error_symbol_count": len(fetch_errors),
+        "fetch_error_anchor_count": len(fetch_errors),
         "fetch_errors": fetch_errors,
         "provider_read_count": len(provider.read_audit),
         "provider_boundary_violations": provider_boundary_violations,
@@ -543,7 +540,7 @@ def build(
         "dataset_file_sha256": summary["dataset_file_sha256"],
         "source_h4_anchor_sha256": summary["source_h4_anchor_sha256"],
         "provider_boundary_violations": provider_boundary_violations,
-        "fetch_error_symbol_count": len(fetch_errors),
+        "fetch_error_anchor_count": len(fetch_errors),
         "h7_gate": "READY_TO_START" if status == "PASS" else "BLOCKED",
         **MUTATION_CONTRACT,
     })
