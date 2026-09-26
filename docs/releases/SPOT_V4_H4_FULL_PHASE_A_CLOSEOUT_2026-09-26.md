@@ -189,7 +189,7 @@ VPS closeout receipt =
 /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h4_historical_causal_replay_v1/full_phase_a_qtr/H4_FULL_PHASE_A_CLOSEOUT_RECEIPT.txt
 
 receipt SHA256 =
-3971e9c2819312b638f036cef8b81a00b5082e3df3adc62e991f131efe69cc6f
+313d002864678c1cfedb8629c9bcc1699549e3e98fe0f46529e885c294ec9e42
 ```
 
 Official Binance Spot API documentation and the public-data contract were
@@ -233,3 +233,12 @@ H5 must compare the same decision timestamp using:
 Feature snapshot, discovery identity, lane, strategy/profile evidence and entry
 plan must match. Any material difference is `LOOKAHEAD_FAIL` and must be
 excluded from calibration.
+
+
+Post-closeout documentation provenance:
+
+```text
+DOCUMENTATION_PR=371
+DOCUMENTATION_MERGE_SHA=df188de83555c742f6e380e127554d0fb304d6f7
+POST_CLOSEOUT_DOCUMENTATION_SYNC=PASS
+```

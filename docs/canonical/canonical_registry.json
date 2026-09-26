@@ -758,9 +758,12 @@
       "replay_script_sha256": "06d456cff0965e5d1ab6b1e90bf3da7236084d9172c1bbacaf173e2e9157d911",
       "shard_merger_sha256": "7cded460eb3f5aa7dcef22d962c3c128b45d110de7964af5c2e415aec6dfe88a",
       "closeout_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h4_historical_causal_replay_v1/full_phase_a_qtr/H4_FULL_PHASE_A_CLOSEOUT_RECEIPT.txt",
-      "closeout_receipt_sha256": "3971e9c2819312b638f036cef8b81a00b5082e3df3adc62e991f131efe69cc6f",
+      "closeout_receipt_sha256": "313d002864678c1cfedb8629c9bcc1699549e3e98fe0f46529e885c294ec9e42",
       "h6_status": "BLOCKED_UNTIL_H5_PASS",
-      "closeout_doc": "docs/releases/SPOT_V4_H4_FULL_PHASE_A_CLOSEOUT_2026-09-26.md"
+      "closeout_doc": "docs/releases/SPOT_V4_H4_FULL_PHASE_A_CLOSEOUT_2026-09-26.md",
+      "documentation_pr": 371,
+      "documentation_merge_sha": "df188de83555c742f6e380e127554d0fb304d6f7",
+      "post_closeout_documentation_sync": "PASS"
     }
   }
 }
