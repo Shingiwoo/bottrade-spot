@@ -659,3 +659,55 @@ than three new period files; the resulting 314-task checkpoint is valid.
 
 No current exchangeInfo/current pairlist was used. Cohort remains NOT FROZEN
 and raw Phase-B 1m remains NOT STARTED.
+
+
+## Monthly audit continuation checkpoint — 317 cached tasks
+
+This continuation started from the canonical 314-task checkpoint.
+
+Runtime observations:
+
+```text
+starting cache = 314
+new validated period tasks = 3
+current cache = 317 / 3960
+completed 998/998 symbols = 9
+remaining nominal period tasks = 3643
+transient source errors = 0
+temporary cache files = 0
+```
+
+The VPS was dominated by production/research bursts during most of this
+session. Observed load1 moved through approximately:
+
+```text
+2.47 -> 2.20 -> 1.60 -> 1.40 PASS
+audit cycle -> 1.579 DEFER_RESOURCE_GUARD
+later 1.48 PASS -> 1.877 SKIP_RESOURCE_GUARD
+later 1.43 PASS -> 1.633 SKIP_RESOURCE_GUARD
+```
+
+No production workload was stopped or modified. The frozen Phase-B load guard
+remained at load1 <= 1.5 and was not relaxed.
+
+The single successful cycle added exactly three atomic monthly period tasks.
+No completed-symbol membership changed from the 314-task checkpoint:
+
+```text
+BTCUSDT
+ETHUSDT
+SOLUSDT
+XRPUSDT
+BNBUSDT
+PEPEUSDT
+DOGEUSDT
+SUIUSDT
+ADAUSDT
+```
+
+Binance public-data documentation was rechecked during this continuation:
+daily/monthly archives remain supported, Spot archive timestamps from
+2025-01-01 onward are microseconds, and ZIP files have companion SHA-256
+.CHECKSUM files.
+
+Cohort remains NOT FROZEN and raw Phase-B 1m remains NOT STARTED.
