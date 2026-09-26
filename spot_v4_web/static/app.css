@@ -1457,6 +1457,15 @@ footer {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.live-metrics article > span,
+.live-metrics article > strong {
+  width: 100%;
+  text-align: center;
 }
 
 .live-sonar-card {
