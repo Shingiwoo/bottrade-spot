@@ -1,3 +1,18 @@
+## 2026-09-26 — H4 Phase-A 2024 quarterly replay COMPLETE
+
+- Replayed 2024 as four sequential checkpoint-continuous quarterly shards.
+- Deterministic merged result: 8,784 source snapshots, 5,939 processed
+  snapshots, 17,259 decision rows and 100 unique HISTORICAL_CAUSAL_ANCHOR rows.
+- Exact duplicate decision rows = 0 and future-cutoff violations = 0.
+- Current pairlist, future source and outcome source usage all remain false.
+- Merged anchor SHA256:
+  `0d243379c5fb75f9e1bd0b24c8d4a62e85691df0794728796514128d378b548a`.
+- Merged decision-ledger SHA256:
+  `9eb1c9f6960a6dcb6ffb5c9d872fc3e40c93c276307c1c11a4fe5866c4a0eaf4`.
+- Final VPS state clean: no H4 replay process and no replay lock.
+- H4 remains incomplete until 2025 and 2026-01-01..2026-09-24 complete;
+  H5 remains blocked.
+
 ## 2026-09-26 — H4 sharded replay hardening
 
 - Replaced advisory replay lock with atomic exclusive-create lock.
