@@ -497,3 +497,47 @@ status = DEFER_RESOURCE_GUARD_DURING_PREFILTER
 ```
 
 No partial prefilter or monthly result is authorized as cohort membership.
+
+
+## Continuation checkpoint — prefilter complete + monthly audit started
+
+The archive-only prefilter is now complete:
+
+```text
+archive USDT discovered = 748
+allowed after static exclusions = 676
+sample cache rows = 676 / 676
+prefilter execution profile = 1 worker / chunk 5
+```
+
+During this session a duplicate-process race was detected after a tool timeout.
+Both duplicate Phase-B processes created by the session were explicitly stopped.
+Cache integrity validation after cleanup:
+
+```text
+temporary files = 0
+bad JSON files = 0
+valid sample cache JSON = 645 at cleanup checkpoint
+```
+
+The resume was then protected with host-side `flock`, completed the remaining
+sample tasks, and entered the bounded monthly audit.
+
+Monthly audit first bounded cycle:
+
+```text
+status = IN_PROGRESS_BOUNDED
+periods per symbol = 33
+processed period tasks this run = 3
+cached period tasks = 3
+total period tasks = 3960
+remaining period tasks = 3957
+completed symbols = 0
+structural absence this run = 0
+transient source errors = 0
+resource guard PASS
+load1 = 0.6919
+```
+
+Cohort remains NOT FROZEN. Raw Phase-B 1m remains NOT STARTED.
+Next action is to continue bounded monthly period tasks from the 3-period cache.
