@@ -233,3 +233,79 @@ H3 point-in-time historical universe
 
 Do not start Strategy conclusions until the Phase-B 40 historical foundation is
 complete enough for replay.
+
+
+## Continuation — resumable exact cohort freeze
+
+The exact Phase-B cohort freezer was hardened before accepting any membership result.
+
+New operational properties:
+
+```text
+default workers = 4
+chunk size = 20
+cache = per-symbol / per-stage JSON
+resume = YES
+resource guard checked between chunks = YES
+partial result accepted as frozen cohort = NO
+```
+
+Source-error policy is fail-closed:
+
+```text
+HTTP 404 from a historical archive period
+= structural absence / historical non-continuity evidence
+= may be cached
+
+timeout / 5xx / DNS / transport / retry exhaustion
+= transient source error
+= must NOT become a membership decision
+= must be retried
+= freezes are deferred while such errors remain
+```
+
+A fail-closed finalizer was added:
+
+```text
+scripts/spot_v4_phase_b_40_cohort_finalize_v1.py
+```
+
+It refuses to emit canonical config unless all of the following are true:
+
+```text
+freeze status = PASS_PHASE_B_40_COHORT_FROZEN
+exact symbols = 40
+Phase-A frozen prefix = exact 10
+Phase-B additions = exact 30
+audit window = 2024-01-01 -> 2026-09-24 = 998 days
+every selected row = 998 observed days
+current_pairlist_used = false
+current_exchangeinfo_used = false
+symbol digest = exact recomputation
+```
+
+The H2.2 archive collector was also generalized to accept the future frozen
+`SPOT_V4_PHASE_B_40_COHORT_V1` model without changing the existing Phase-A
+cohort contract.
+
+Static dependency-free verification after these changes:
+
+```text
+Phase-B freezer / cache / source-error tests = PASS
+Phase-B finalizer tests = PASS
+H2.2 Phase-B cohort contract tests = PASS
+combined = 20/20 PASS
+```
+
+Latest Binance public-data documentation was rechecked during this continuation.
+The project contract remains aligned with the upstream source:
+
+```text
+source = data.binance.vision
+daily + monthly public archives = supported
+Spot timestamps from 2025-01-01 onward = microseconds
+ZIP integrity companion = .CHECKSUM / SHA-256
+```
+
+The exact 40-symbol membership and digest are intentionally not recorded here
+until the full guarded audit reaches PASS.
