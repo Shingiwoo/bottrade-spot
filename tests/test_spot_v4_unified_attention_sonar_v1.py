@@ -1,0 +1,131 @@
+from copy import deepcopy
+from datetime import datetime, timezone
+
+from screener_v33.spot_v4.unified_attention_sonar_v1 import (
+    build_snapshot,
+    extract_evidence,
+    summarize_legacy_monitoring,
+    summarize_mover_registrations,
+)
+
+
+NOW = datetime(2026, 9, 26, 1, 0, tzinfo=timezone.utc)
+
+
+def opportunity(*, armed=False, rank_delta=0, rank=50, state="GAINER_OUTSIDE_TOP_N"):
+    early_state = "HYPER_ARMED" if armed else None
+    reasons = ["VOLUME_ACCELERATION", "TAKER_BUY_DOMINANT"]
+    payload = {
+        "change_1h_pct": 1.2,
+        "change_4h_pct": 2.0,
+        "change_24h_pct": 5.0,
+        "gainer_rank_1h": rank,
+        "gainer_rank_delta_1h": rank_delta,
+        "gainer_rank_delta_4h": 12,
+        "gainer_state_1h": state,
+        "window_alignment": "UP_1H_4H_24H",
+        "reasons": reasons,
+        "early_spot_expansion_state": early_state,
+        "early_spot_expansion_evidence": {
+            "rs_1h_vs_btc_pct": 2.1,
+            "breakout_volume_ratio": 4.0,
+            "post_breakout_volume_ratio": 2.5,
+            "hold_candles_15m": 2 if armed else 0,
+        } if armed else None,
+    }
+    return {
+        "opportunity_id": "UO-1",
+        "symbol": "ONEUSDT",
+        "episode_index": 1,
+        "source_count": 1,
+        "source_class": "FRESH_ROTATION_ONLY",
+        "sources": ["FRESH_ROTATION"],
+        "identity_event": "OPPORTUNITY_CONTINUED",
+        "fresh_rotation_rank_delta": 0,
+        "pure_bs_rank_delta": None,
+        "early_spot_expansion_state": early_state,
+        "source_provenance": [{
+            "source": "FRESH_ROTATION",
+            "payload": payload,
+        }],
+    }
+
+
+def test_extracts_rank_and_flow_evidence():
+    e = extract_evidence(opportunity(rank_delta=25, rank=9, state="NEW_GAINER"))
+    assert "EARLY_RANK_ACCELERATION" in e["evidence_flags"]
+    assert "GAINER_RANK_ACCEL_1H" in e["evidence_flags"]
+    assert "VOLUME_ACCELERATION" in e["evidence_flags"]
+    assert "TAKER_BUY_DOMINANT" in e["evidence_flags"]
+    assert e["attention_score"] > 0
+
+
+def test_activation_freezes_existing_evidence_and_refresh_does_not_increment():
+    payload = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    snap1, state1, events1 = build_snapshot(payload, now=NOW)
+    assert events1 == []
+    assert snap1["rows"][0]["attention_trigger_count"] == 0
+
+    snap2, state2, events2 = build_snapshot(payload, prior_state=state1, now=NOW)
+    assert events2 == []
+    assert snap2["rows"][0]["attention_trigger_count"] == 0
+    assert state2["episodes"]["UO-1"]["appearance_cycles"] == 2
+
+
+def test_false_to_true_transition_adds_trigger_only_once():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _ = build_snapshot(base, now=NOW)
+
+    changed = deepcopy(base)
+    changed["opportunities"] = [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER")]
+    snap2, state2, events2 = build_snapshot(changed, prior_state=state1, now=NOW)
+    assert events2
+    assert "HYPER_ARMED" in {e["trigger_key"] for e in events2}
+    count = snap2["rows"][0]["attention_trigger_count"]
+
+    snap3, _, events3 = build_snapshot(changed, prior_state=state2, now=NOW)
+    assert events3 == []
+    assert snap3["rows"][0]["attention_trigger_count"] == count
+
+
+def test_legacy_monitoring_is_explicitly_noncanonical():
+    summary = summarize_legacy_monitoring([
+        {"event": "V4_STAGE_CHANGE", "symbol": "ONEUSDT", "state": "V4_WATCH"},
+        {"event": "V4_STAGE_CHANGE", "symbol": "ONEUSDT", "state": "V4_ARMED"},
+        {"event": "V4_STAGE_CHANGE", "symbol": "ONEUSDT", "state": "V4_SHADOW_READY"},
+    ])
+    assert summary["source_class"] == "LEGACY_EVIDENCE_ONLY"
+    assert summary["top_recurrence"][0]["monitoring_events"] == 2
+    assert "10PCT_20PCT" in summary["limitation"]
+
+
+def test_mover_registration_outcome_summary():
+    payload = {
+        "model": "SPOT_V4_MARKET_MOVER_FORWARD_EVIDENCE_V1",
+        "registrations": {
+            "A": {
+                "category_tags": ["EARLY_RANK_ACCELERATION"],
+                "outcome": {
+                    "decisive": True,
+                    "outcome": "TP1_FIRST",
+                    "mfe_pct": 8.5,
+                    "mae_pct": -1.0,
+                    "time_to_tp1_min": 10,
+                },
+            },
+            "B": {
+                "category_tags": ["EARLY_RANK_ACCELERATION"],
+                "outcome": {
+                    "decisive": True,
+                    "outcome": "INVALID_FIRST",
+                    "mfe_pct": 1.0,
+                    "mae_pct": -3.0,
+                },
+            },
+        },
+    }
+    out = summarize_mover_registrations(payload)
+    row = out["category_summary"]["EARLY_RANK_ACCELERATION"]
+    assert row["sample_count"] == 2
+    assert row["decisive_count"] == 2
+    assert row["tp1_rate_decisive_pct"] == 50.0

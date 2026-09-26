@@ -1,0 +1,123 @@
+# Spot V4 Unified Attention Sonar V1
+
+Status: **RESEARCH / SHADOW-ONLY**
+Date: 2026-09-26
+
+## Purpose
+
+This model is distinct from `Signal Dev Trigger Sonar`.
+
+- Signal Dev Trigger Sonar counts repeat Canonical READY confirmations on an already-active Signal Dev owner.
+- Unified Attention Sonar observes pre-READY discovery/attention evidence and is intended to identify symbols whose attention velocity is increasing before they become mature gainers.
+
+Canonical inputs are reused; no new Binance request is introduced.
+
+## Sources
+
+Current architecture evidence:
+
+- Unified Opportunity episode identity and source provenance;
+- Market Mover Rotation V2 1H/4H/24H telemetry;
+- Early Spot Expansion (`EARLY_HYPER_WATCH`, `HYPER_ARMED`);
+- Pure BS / Fresh Rotation rank changes;
+- Fresh Rotation reasons such as volume acceleration and taker-buy dominance.
+
+Historical supplemental evidence:
+
+- legacy `V4_WATCH` / `V4_ARMED` monitoring recurrence;
+- Market Mover forward registrations and later Signal outcomes.
+
+Legacy monitoring is explicitly `LEGACY_EVIDENCE_ONLY`. The old stage event ledger does not contain forward +10%/+20% magnitude fields, so it is not used to claim magnitude conversion.
+
+## Trigger semantics
+
+A browser/server refresh is not a trigger.
+
+The first activation freezes all evidence already present as baseline. After activation, `attention_trigger_count` increases only when a mechanical evidence key transitions from false to true. Persistent evidence across repeated cycles does not increment xN.
+
+Examples of meaningful evidence keys:
+
+- `EARLY_RANK_ACCELERATION`;
+- `GAINER_RANK_ACCEL_1H`;
+- `GAINER_RANK_ACCEL_4H`;
+- `VOLUME_ACCELERATION`;
+- `TAKER_BUY_DOMINANT`;
+- `RS_1H_STRONG`;
+- `BREAKOUT_VOLUME_GTE_3X`;
+- `BREAKOUT_HOLD`;
+- `EARLY_HYPER_WATCH`;
+- `HYPER_ARMED`;
+- source overlap / opportunity reappearance.
+
+## Research V0 score
+
+The score is bounded to 0..100 and is **not canonical ranking authority**.
+
+- `<15` NORMAL
+- `15..29` WATCH
+- `30..49` BUILDING
+- `50..69` ARMED
+- `>=70` IGNITION
+
+The weights are calibration candidates only. They must be validated against forward outcomes before any attention/admission promotion.
+
+## Safety boundary
+
+decision_authority = NONE
+execution_effect = NONE
+changes_admission = false
+changes_score = false
+ready_mutation = false
+paper_mutation = false
+be_mutation = false
+live_order_change = false
+automatic_promotion = false
+new_binance_request = false
+
+## Initial production-data smoke
+
+One-shot execution against live persisted evidence:
+
+rows = 71
+WATCH = 3
+BUILDING = 5
+ARMED = 0
+IGNITION = 0
+new trigger events = 0
+
+Top Research V0 attention rows at activation included:
+
+BIGTIMEUSDT 46 BUILDING
+ADXUSDT 41 BUILDING
+HMSTRUSDT 41 BUILDING
+TLMUSDT 41 BUILDING
+TRUMPUSDT 31 BUILDING
+
+The zero trigger-event count is expected because activation freezes existing evidence rather than retroactively fabricating trigger history.
+
+Legacy monitoring audit:
+
+V4_WATCH = 7189
+V4_ARMED = 773
+V4_SHADOW_READY = 312
+V4_POSITION_ACTIVE_SHADOW = 495
+symbols with monitoring evidence = 442
+
+Current Market Mover forward evidence at smoke time:
+
+EARLY_RANK_ACCELERATION: sample=3 decisive=1 TP1_FIRST=1
+WINDOW_ALIGNED_UP: sample=15 decisive=12 TP1_FIRST=6
+WINDOW_MIXED: sample=4 decisive=3 TP1_FIRST=0
+
+Sample sizes are still too small for promotion conclusions.
+
+## Runtime integration status
+
+No scheduler or production mutation is installed by this release. The smoke artifacts are written only under `/mnt/spot/ext/tmp/unified-attention-sonar-v1-smoke`.
+
+Next gate:
+
+1. forward shadow scheduler/observer;
+2. accumulate evidence-transition events;
+3. calibrate Research V0 score against MFE/MAE and +5/+10/+20 movement;
+4. only then expose read-only Sonar Web API/UI.
