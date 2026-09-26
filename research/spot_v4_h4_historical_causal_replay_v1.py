@@ -414,12 +414,23 @@ def replay(
     anchors_by_key: dict[tuple[str, str], dict[str, Any]] = {}
     decision_rows: list[dict[str, Any]] = []
     stage_counts: Counter[str] = Counter()
+    processed_snapshots = 0
+    skipped_inactive_snapshots = 0
     evidence_counts: Counter[str] = Counter()
     future_violations = 0
 
     for ts in timeline:
         observed = _iso_ms(ts)
         pure, fresh = _snapshot_inputs(grouped[ts], ts)
+        has_discovery = bool(fresh.get("candidates"))
+        prior_had_active = bool(
+            isinstance(prior_opportunity, Mapping)
+            and prior_opportunity.get("opportunities")
+        )
+        if not has_discovery and not prior_had_active:
+            skipped_inactive_snapshots += 1
+            continue
+        processed_snapshots += 1
         opportunity = build_opportunity(
             pure_snapshot=pure,
             fresh_snapshot=fresh,
@@ -639,7 +650,9 @@ def replay(
         "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "timeline_start": _iso_ms(timeline[0]),
         "timeline_end": _iso_ms(timeline[-1]),
-        "snapshot_count": len(timeline),
+        "source_snapshot_count": len(timeline),
+        "processed_snapshot_count": processed_snapshots,
+        "skipped_inactive_snapshot_count": skipped_inactive_snapshots,
         "decision_rows": len(decision_rows),
         "historical_causal_anchor_count": len(anchors),
         "unique_anchor_exact_generation_keys": len(anchors_by_key),
