@@ -660,7 +660,7 @@
     },
     "spot_v4_h4_historical_causal_replay_v1": {
       "version": "1.0.0",
-      "status": "PHASE_A_2024_COMPLETE_2025_2026_PENDING",
+      "status": "PHASE_A_2024_2025_COMPLETE_2026_PENDING",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -694,7 +694,7 @@
       "adjacent_shard_duplicate_decisions": 0,
       "adjacent_shard_future_cutoff_violations": 0,
       "full_2024_shard_status": "TERMINATED_AT_SESSION_LIMIT_NO_MANIFEST_ACCEPTED",
-      "next_action": "RUN_2025_QUARTER_SHARDS_WITH_2024Q4_CHECKPOINT_THEN_2026_AND_FULL_MERGE",
+      "next_action": "RUN_2026_Q1_Q2_Q3_PARTIAL_FROM_2025Q4_CHECKPOINT_THEN_FULL_2024_2026_MERGE",
       "phase_a_2024_status": "PASS",
       "phase_a_2024_shards": 4,
       "phase_a_2024_source_snapshots": 8784,
@@ -711,9 +711,22 @@
       "phase_a_2024_decision_ledger_sha256": "9eb1c9f6960a6dcb6ffb5c9d872fc3e40c93c276307c1c11a4fe5866c4a0eaf4",
       "replay_lock_present": false,
       "remaining_periods": [
-        "2025-01-01/2025-12-31",
         "2026-01-01/2026-09-24"
-      ]
+      ],
+      "phase_a_2025_status": "PASS",
+      "phase_a_2025_shards": 4,
+      "phase_a_2025_source_snapshots": 8760,
+      "phase_a_2025_processed_snapshots": 7760,
+      "phase_a_2025_decision_rows": 25314,
+      "phase_a_2025_historical_causal_anchors": 157,
+      "phase_a_2025_unique_exact_generation_anchors": 157,
+      "phase_a_2025_duplicate_decision_rows": 0,
+      "phase_a_2025_future_cutoff_violations": 0,
+      "phase_a_2025_current_pairlist_used": false,
+      "phase_a_2025_future_source_read": false,
+      "phase_a_2025_outcome_source_read": false,
+      "phase_a_2025_anchors_sha256": "16d7b3cd80ad6eba517e48949f85729fb1bbff47d9151d0f1b680e6c5c0631c9",
+      "phase_a_2025_decision_ledger_sha256": "e13d8fc9fa59c7e3b4adb028fb317124da7f62037fe4fd62b9a6de48c9c77c39"
     }
   }
 }
