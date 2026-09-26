@@ -121,3 +121,38 @@ Next gate:
 2. accumulate evidence-transition events;
 3. calibrate Research V0 score against MFE/MAE and +5/+10/+20 movement;
 4. only then expose read-only Sonar Web API/UI.
+
+## Forward-shadow Unified BS integration — 2026-09-26
+
+Integration owner: existing `spot-v4-unified-bs-v1.timer` (5-minute cadence).
+
+The Sonar observer is appended at the end of the existing Unified BS sidecar chain, after Market Mover forward evidence. It is fail-open and cannot change the exit status or authority of discovery, READY, PAPER, BE, or LIVE paths.
+
+Runtime inputs per cycle:
+
+- `research/spot_v4_unified_opportunity_v1/latest.json`;
+- optional `research/spot_v4_market_mover_forward_evidence_v1/registrations.json`.
+
+Runtime outputs:
+
+- `research/spot_v4_unified_attention_sonar_v1/latest.json`;
+- `state.json`;
+- append-only `events.jsonl`;
+- `audit.json`.
+
+The legacy `/paper/events.jsonl` ledger is deliberately excluded from the recurring 5-minute path because it is large historical evidence. Its recurrence audit remains one-shot/forensic only.
+
+Operational bounds:
+
+- subprocess timeout = 15 seconds;
+- new Binance requests = 0;
+- scheduler/unit addition = 0;
+- service restart required = NO;
+- failure mode = FAIL_OPEN / decision authority NONE.
+
+Predeploy validation:
+
+- Sonar targeted tests: 6/6 PASS;
+- Python compile: PASS;
+- git diff check: PASS;
+- active runtime Unified BS runner matched origin/main before this change.

@@ -810,6 +810,69 @@ def _run_market_mover_forward_evidence_sidecar(app_root: Path) -> dict[str, Any]
     }
 
 
+def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
+    """Observe pre-READY attention transitions after discovery evidence refresh."""
+    script = app_root / "app" / "scripts" / "spot_v4_unified_attention_sonar_v1.py"
+    unified = app_root / "research" / "spot_v4_unified_opportunity_v1" / "latest.json"
+    state_root = app_root / "research" / "spot_v4_unified_attention_sonar_v1"
+    mover_registrations = (
+        app_root
+        / "research"
+        / "spot_v4_market_mover_forward_evidence_v1"
+        / "registrations.json"
+    )
+    if not script.is_file() or not unified.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+
+    command = [
+        sys.executable,
+        str(script),
+        "--unified-latest",
+        str(unified),
+        "--state",
+        str(state_root / "state.json"),
+        "--latest",
+        str(state_root / "latest.json"),
+        "--events",
+        str(state_root / "events.jsonl"),
+        "--audit-output",
+        str(state_root / "audit.json"),
+    ]
+    if mover_registrations.is_file():
+        command.extend(["--mover-registrations", str(mover_registrations)])
+
+    # Deliberately omit legacy paper/events.jsonl here. The 28 MB historical
+    # ledger is forensic evidence only and must not be rescanned every 5 min.
+    try:
+        proc = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect 5M-primary market-pressure resilience evidence without decision authority."""
     script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
@@ -1022,6 +1085,9 @@ def main() -> int:
 
     market_mover_forward_sidecar = _run_market_mover_forward_evidence_sidecar(args.app_root)
     print("MARKET_MOVER_FORWARD_EVIDENCE_SIDECAR=" + json.dumps(market_mover_forward_sidecar, ensure_ascii=False, sort_keys=True))
+
+    attention_sonar_sidecar = _run_unified_attention_sonar_sidecar(args.app_root)
+    print("UNIFIED_ATTENTION_SONAR_SIDECAR=" + json.dumps(attention_sonar_sidecar, ensure_ascii=False, sort_keys=True))
 
     strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
     print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
