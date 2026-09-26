@@ -283,7 +283,9 @@ def extract_evidence(
         reasons.update(str(x) for x in (source_payload.get("reasons") or []))
 
     def value(key: str) -> Any:
-        return _first_value(key, fresh_payload, mover_payload, *fallback_payloads)
+        # Market Mover telemetry is the freshest authority for rank/change/window.
+        # Opportunity source payloads remain fallback evidence only.
+        return _first_value(key, mover_payload, fresh_payload, *fallback_payloads)
 
     rank_1h = _as_int(value("gainer_rank_1h"))
     delta_1h = _as_int(value("gainer_rank_delta_1h"))
