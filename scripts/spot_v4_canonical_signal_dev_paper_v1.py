@@ -1432,6 +1432,78 @@ def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
+    """Map fast qualification into a stable research-only entry decision episode."""
+    script = APP_ROOT / "scripts" / "spot_v4_sonar_entry_decision_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1600:],
+            "stderr_tail": (proc.stderr or "")[-1600:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+
+def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
+    """Update episode-level +3/+5/+8/+10 and 15/30/60/180m forward evidence."""
+    script = APP_ROOT / "scripts" / "spot_v4_sonar_forward_validation_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1600:],
+            "stderr_tail": (proc.stderr or "")[-1600:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ready-feed", type=Path, default=DEFAULT_READY_FEED)
@@ -1501,6 +1573,34 @@ def main() -> int:
     print(
         "SONAR_FAST_QUALIFICATION_SIDECAR="
         + json.dumps(fast_qualification, ensure_ascii=False, sort_keys=True)
+    )
+
+    if fast_qualification.get("status") == "PASS":
+        entry_decision = _run_sonar_entry_decision_sidecar()
+    else:
+        entry_decision = {
+            "status": "SKIP_FAST_QUALIFICATION_NOT_PASS",
+            "fast_qualification_status": fast_qualification.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    print(
+        "SONAR_ENTRY_DECISION_SIDECAR="
+        + json.dumps(entry_decision, ensure_ascii=False, sort_keys=True)
+    )
+
+    if entry_decision.get("status") == "PASS":
+        forward_validation = _run_sonar_forward_validation_sidecar()
+    else:
+        forward_validation = {
+            "status": "SKIP_ENTRY_DECISION_NOT_PASS",
+            "entry_decision_status": entry_decision.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    print(
+        "SONAR_FORWARD_VALIDATION_SIDECAR="
+        + json.dumps(forward_validation, ensure_ascii=False, sort_keys=True)
     )
     return primary_rc
 
