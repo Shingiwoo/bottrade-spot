@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Attention Sonar · Unified BS</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a13">
+</head>
+<body>
+<div class="shell sonar-shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">UNIFIED BS · RESEARCH / SHADOW ONLY</div>
+      <h1>Attention Sonar</h1>
+      <p id="sonarStatus" class="muted" role="status">Memuat Sonar read model…</p>
+    </div>
+    <div class="action-block">
+      <nav class="page-tabs">
+        <a class="btn secondary" href="/">Live Monitor</a>
+        <a class="btn secondary" href="/observation">Observation</a>
+        <a class="btn secondary" href="/performance">Signal Performance</a>
+        <a class="btn primary" href="/sonar">Sonar</a>
+        <a class="btn secondary" href="/research">Analytical Research</a>
+      </nav>
+      <div class="actions">
+        <button class="btn secondary" id="refresh">Refresh</button>
+      </div>
+      <div class="refresh-status">
+        <span class="live-dot"></span><span id="refreshMode">Auto 30s · paused when hidden</span>
+      </div>
+    </div>
+  </header>
+
+  <p class="performance-note">
+    Attention Sonar adalah observability / research-only. <strong>Sonar xN</strong> hanya menghitung
+    meaningful pulse; <strong>raw xN</strong> adalah evidence transition forensic. Tidak memberi
+    BUY/SELL/READY dan tidak mengubah canonical BS, PAPER, BE, atau live order.
+  </p>
+
+  <section class="metrics sonar-metrics">
+    <article><span>Total</span><strong id="mTotal">—</strong></article>
+    <article><span>Watch</span><strong id="mWatch">—</strong></article>
+    <article><span>Building</span><strong id="mBuilding">—</strong></article>
+    <article><span>Armed</span><strong id="mArmed">—</strong></article>
+    <article><span>Ignition</span><strong id="mIgnition">—</strong></article>
+    <article><span>Pulse Qualified</span><strong id="mQualified">—</strong></article>
+    <article><span>Forward Samples</span><strong id="mForward">—</strong></article>
+  </section>
+
+  <section class="panel performance-controls sonar-controls">
+    <label>State
+      <select id="stateFilter">
+        <option value="all">Semua</option>
+        <option value="watch">WATCH</option>
+        <option value="building">BUILDING</option>
+        <option value="armed">ARMED</option>
+        <option value="ignition">IGNITION</option>
+        <option value="normal">NORMAL</option>
+      </select>
+    </label>
+    <label>Minimum Score
+      <select id="scoreFilter">
+        <option value="0">0+</option>
+        <option value="15">15+ WATCH</option>
+        <option value="30" selected>30+ BUILDING</option>
+        <option value="50">50+ ARMED</option>
+        <option value="70">70+ IGNITION</option>
+      </select>
+    </label>
+    <label>Pulse
+      <select id="pulseFilter">
+        <option value="all">Semua</option>
+        <option value="pulse">Pernah Sonar Pulse</option>
+      </select>
+    </label>
+    <label>Per Page
+      <select id="pageSize">
+        <option value="10">10</option>
+        <option value="25" selected>25</option>
+        <option value="50">50</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head performance-table-head">
+      <div>
+        <h2>Sonar Queue</h2>
+        <p class="muted" id="shown">—</p>
+      </div>
+      <div class="pagination-actions">
+        <button class="btn secondary" id="prevPage">← Prev</button>
+        <span class="muted" id="pageLabel">Page —</span>
+        <button class="btn secondary" id="nextPage">Next →</button>
+      </div>
+    </div>
+    <div class="table-wrap sonar-table-wrap">
+      <table class="performance-table sonar-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Coin</th><th>Score</th><th>State</th><th>Sonar</th><th>Raw</th>
+            <th>1H</th><th>4H</th><th>24H</th><th>Rank 1H</th><th>Δ Rank 1H</th>
+            <th>Window</th><th>Source</th><th>Last Seen</th><th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="sonarRows"><tr><td colspan="15" class="loading">Memuat Sonar…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Coin Detail</h2>
+        <p class="muted">Lazy-loaded hanya saat coin dipilih.</p>
+      </div>
+    </div>
+    <div id="detail" class="detail-empty">Pilih coin untuk melihat evidence dan forward outcome.</div>
+  </section>
+
+  <footer>
+    <span>Presentation only · no market fetch by UI</span>
+    <span id="watermark">—</span>
+  </footer>
+</div>
+<script src="/static/sonar.js?v=1"></script>
+</body>
+</html>

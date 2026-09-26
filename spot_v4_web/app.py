@@ -58,6 +58,11 @@ def observation():
     return FileResponse(STATIC / "observation.html")
 
 
+@app.get("/sonar")
+def sonar():
+    return FileResponse(STATIC / "sonar.html")
+
+
 @app.get("/research")
 def research():
     return FileResponse(STATIC / "research.html")
