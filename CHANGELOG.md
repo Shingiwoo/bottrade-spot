@@ -1,3 +1,15 @@
+## 2026-09-26 — SGT-2 origin Strategy lineage diagnostic
+
+- Split current Strategy Matrix rules into technical pattern versus RS-vs-BTC selection overlay without inventing new thresholds.
+- RS-vs-BTC materially improves precision and remains a selection filter; it is no longer treated as intrinsic semantic Strategy identity in the research decomposition.
+- Benchmark-neutral Momentum remains explicitly under-specified after the RS split.
+- BTC can now serve as a technical Breakout/Trend positive control; 2024 SWING_BREAKOUT and SWING_TREND_FOLLOWING technical patterns show ~60-62% +4% lane-horizon MFE.
+- Preserved causal origin Strategy lineage through each origin cell's lane horizon.
+- 153/301 H6 Pullback anchors (50.83%) have a valid pre-entry Breakout/Momentum/Trend origin.
+- PEPE 2024-04-19 re-confirmed: H6 FAST_PULLBACK entry state retains Medium/Swing Breakout/Momentum/Trend origins.
+- Next action: SGT-3 forward Origin Strategy Shadow on current broad pre-admission discovery inputs; Phase-B 40 historical replay follows after forward validation.
+- No production/READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — SGT-1 historical Strategy ground-truth diagnostic
 
 - Added pre-admission multi-label Strategy Matrix replay for Phase-A altcoins across 2024-2026.
