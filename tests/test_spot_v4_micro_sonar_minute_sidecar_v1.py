@@ -33,3 +33,19 @@ def test_sidecar_runs_after_primary_cycle_result_and_preserves_primary_rc():
     assert main.index("primary_rc = (") < main.index("_run_micro_sonar_sidecar()")
     assert "SKIP_PRIMARY_NOT_RUNNABLE" in main
     assert "return primary_rc" in main
+
+
+
+def test_detached_worktree_sha_guard_does_not_invoke_git_command():
+    text = SOURCE.read_text(encoding="utf-8")
+    helper = text.split("def _detached_worktree_head", 1)[1].split(
+        "def _run_micro_sonar_sidecar", 1
+    )[0]
+    assert '".git"' in helper
+    assert '"HEAD"' in helper
+    assert "subprocess.run" not in helper
+    sidecar = text.split("def _run_micro_sonar_sidecar", 1)[1].split(
+        "def main()", 1
+    )[0]
+    assert "_detached_worktree_head(MICRO_SONAR_RUNTIME)" in sidecar
+    assert '["git"' not in sidecar
