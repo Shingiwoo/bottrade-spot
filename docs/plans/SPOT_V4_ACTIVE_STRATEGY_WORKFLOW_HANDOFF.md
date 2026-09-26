@@ -889,3 +889,40 @@ Next:
 ```
 
 This sequence supersedes the earlier assumption that long-running shadow evidence is the main path to promotion.
+
+
+---
+
+# 19. Phase-B monthly chunk audit update — 2026-09-26
+
+The Phase-B full-window acceptance requirement remains 998/998 calendar days,
+but execution is now monthly-chunked and resumable.
+
+```text
+33 atomic periods per symbol
+= 2024-01 .. 2026-08
++ 2026-09-partial
+
+default max period tasks / invocation = 3
+resource guard = before every period task
+resume = exact next missing period
+final median = all 998 daily values concatenated, then one global median
+```
+
+Do not interpret "998-day audit" as one long-running 998-day process.
+
+Current next task:
+
+```text
+finish archive-only prefilter from existing cache
+↓
+run monthly chunked full audit
+↓
+require exact 998/998 daily coverage
+↓
+fail-closed finalizer
+↓
+freeze exact Phase-B total-40 cohort
+↓
+only then begin bounded raw 1m collection
+```
