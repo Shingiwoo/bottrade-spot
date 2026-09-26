@@ -1,9 +1,10 @@
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     build_snapshot,
     extract_evidence,
+    extract_fresh_rotation_market_prices,
     summarize_legacy_monitoring,
     summarize_mover_registrations,
     update_forward_tracker,
@@ -150,6 +151,8 @@ def test_unified_bs_scheduler_sidecar_is_fail_open_and_lightweight():
     assert '"decision_authority": "NONE"' in section
     assert "--legacy-events" not in section
     assert "paper/events.jsonl" in section  # comment documents the deliberate omission
+    assert "--fresh-rotation-latest" in section
+    assert "fresh_rotation_top10_latest.json" in section
     assert "timeout=15" in section
 
 
@@ -202,7 +205,9 @@ def test_forward_tracker_anchors_pulse_and_measures_5_10_20_without_market_fetch
         "opportunities": [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER", price=1.0)],
     }
     snap2, state2, _, pulses2 = build_snapshot(qualified, prior_state=state1, now=NOW)
-    forward2, forward_state2 = update_forward_tracker(snap2, pulses2)
+    forward2, forward_state2 = update_forward_tracker(
+        snap2, pulses2, market_prices={"ONEUSDT": 1.0}
+    )
     assert forward2["counts"]["registrations"] == 1
     assert forward2["policy"]["new_binance_request"] is False
 
@@ -215,9 +220,110 @@ def test_forward_tracker_anchors_pulse_and_measures_5_10_20_without_market_fetch
         snap3,
         pulses3,
         prior_state=forward_state2,
+        market_prices={"ONEUSDT": 1.21},
     )
     row = forward3["rows"][0]
     assert row["max_return_pct"] >= 20.0
     assert row["first_5pct_at"] is not None
     assert row["first_10pct_at"] is not None
     assert row["first_20pct_at"] is not None
+
+
+def test_forward_tracker_captures_time_to_thresholds_and_horizon_milestones():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _, _ = build_snapshot(base, now=NOW)
+    qualified = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [
+            opportunity(
+                armed=True,
+                rank_delta=25,
+                rank=9,
+                state="NEW_GAINER",
+                price=1.0,
+            )
+        ],
+    }
+    snap2, state2, _, pulses2 = build_snapshot(qualified, prior_state=state1, now=NOW)
+    _, forward_state2 = update_forward_tracker(
+        snap2, pulses2, market_prices={"ONEUSDT": 1.0}
+    )
+
+    later_16 = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [
+            opportunity(
+                armed=True,
+                rank_delta=25,
+                rank=9,
+                state="NEW_GAINER",
+                price=1.21,
+            )
+        ],
+    }
+    snap3, state3, _, pulses3 = build_snapshot(
+        later_16,
+        prior_state=state2,
+        now=NOW + timedelta(minutes=16),
+    )
+    forward3, forward_state3 = update_forward_tracker(
+        snap3,
+        pulses3,
+        prior_state=forward_state2,
+        market_prices={"ONEUSDT": 1.21},
+    )
+    row3 = forward3["rows"][0]
+    assert row3["time_to_5pct_min"] == 16.0
+    assert row3["time_to_10pct_min"] == 16.0
+    assert row3["time_to_20pct_min"] == 16.0
+    assert row3["milestones"]["15m"]["captured_age_min"] == 16.0
+    assert row3["milestones"]["15m"]["late_by_min"] == 1.0
+    assert forward3["milestone_counts"]["15m"] == 1
+    assert forward3["milestone_counts"]["30m"] == 0
+
+    later_31 = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [
+            opportunity(
+                armed=True,
+                rank_delta=25,
+                rank=9,
+                state="NEW_GAINER",
+                price=0.95,
+            )
+        ],
+    }
+    snap4, _, _, pulses4 = build_snapshot(
+        later_31,
+        prior_state=state3,
+        now=NOW + timedelta(minutes=31),
+    )
+    forward4, _ = update_forward_tracker(
+        snap4,
+        pulses4,
+        prior_state=forward_state3,
+        market_prices={"ONEUSDT": 0.95},
+    )
+    row4 = forward4["rows"][0]
+    assert row4["milestones"]["15m"]["return_pct"] >= 20.0
+    assert row4["milestones"]["30m"]["captured_age_min"] == 31.0
+    assert row4["milestones"]["30m"]["mfe_pct"] >= 20.0
+    assert row4["milestones"]["30m"]["mae_pct"] <= -5.0
+    assert forward4["milestone_counts"]["30m"] == 1
+
+
+def test_extract_fresh_rotation_market_prices_uses_rank_index_only():
+    payload = {
+        "metadata": {"captured_at_utc": "2026-09-26T03:50:00+00:00"},
+        "candidates": [{"symbol": "ONEUSDT", "price": 1.0}],
+        "market_movers": {
+            "captured_at_utc": "2026-09-26T03:50:11+00:00",
+            "rank_index": {
+                "ONEUSDT": {"symbol": "ONEUSDT", "price": 1.05},
+                "BAD": {"symbol": "BAD", "price": None},
+            },
+        },
+    }
+    prices, observed_at = extract_fresh_rotation_market_prices(payload)
+    assert prices == {"ONEUSDT": 1.05}
+    assert observed_at == "2026-09-26T03:50:11+00:00"

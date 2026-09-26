@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     MODEL,
     build_snapshot,
+    extract_fresh_rotation_market_prices,
     summarize_legacy_monitoring,
     summarize_mover_registrations,
     update_forward_tracker,
@@ -77,6 +78,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--forward-latest", type=Path)
     p.add_argument("--legacy-events", type=Path)
     p.add_argument("--mover-registrations", type=Path)
+    p.add_argument("--fresh-rotation-latest", type=Path)
     p.add_argument("--audit-output", type=Path)
     return p
 
@@ -99,11 +101,18 @@ def main() -> int:
         prior_state=prior_state or None,
     )
 
+    fresh_rotation = load_json(args.fresh_rotation_latest)
+    market_prices, market_price_observed_at = extract_fresh_rotation_market_prices(
+        fresh_rotation
+    ) if fresh_rotation else ({}, None)
+
     prior_forward_state = load_json(forward_state_path)
     forward_snapshot, forward_state = update_forward_tracker(
         snapshot,
         pulse_events,
         prior_state=prior_forward_state or None,
+        market_prices=market_prices,
+        market_price_observed_at=market_price_observed_at,
     )
 
     atomic_json(args.latest, snapshot)
@@ -129,13 +138,16 @@ def main() -> int:
         ),
         "sonar_forward_outcome": {
             "counts": forward_snapshot.get("counts"),
+            "milestone_counts": forward_snapshot.get("milestone_counts"),
+            "market_price_rows": len(market_prices),
+            "market_price_observed_at": market_price_observed_at,
             "selection_uses_outcome": False,
             "new_binance_request": False,
         },
         "limitations": [
             "LEGACY_STAGE_EVENTS_HAVE_NO_FORWARD_10PCT_20PCT_MAGNITUDE_FIELDS",
             "RESEARCH_V0_WEIGHTS_ARE_NOT_PROMOTION_AUTHORITY",
-            "FORWARD_OUTCOME_ONLY_UPDATES_WHILE_PRICE_REMAINS_IN_EXISTING_UNIFIED_OPPORTUNITY_PROVENANCE",
+            "FORWARD_PRICE_USES_EXISTING_FRESH_ROTATION_MARKET_MOVER_BOARD_WITHOUT_NEW_FETCH",
             "NO_CANONICAL_READY_OR_ADMISSION_MUTATION",
         ],
         "decision_authority": "NONE",
@@ -157,6 +169,8 @@ def main() -> int:
     print(f"FORWARD_HIT_5PCT={forward_snapshot['counts']['hit_5pct']}")
     print(f"FORWARD_HIT_10PCT={forward_snapshot['counts']['hit_10pct']}")
     print(f"FORWARD_HIT_20PCT={forward_snapshot['counts']['hit_20pct']}")
+    print("FORWARD_MILESTONES=" + json.dumps(forward_snapshot.get("milestone_counts") or {}, sort_keys=True))
+    print(f"FORWARD_MARKET_PRICE_ROWS={len(market_prices)}")
     print(f"LATEST={args.latest}")
     print(f"STATE={args.state}")
     print(f"FORWARD_LATEST={forward_latest_path}")
