@@ -1,3 +1,18 @@
+## 2026-09-26 — Active Strategy workflow changed to Historical -> Short Shadow -> Production-Paper
+
+- Added canonical handoff: `docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md`.
+- Historical causal replay is now the primary design/threshold/no-lookahead screening layer.
+- Shadow is now a short implementation/runtime verification stage, normally 2-5 natural cycles, not the long-term edge laboratory.
+- Production-paper becomes the primary forward experimentation laboratory after historical and short-shadow gates pass.
+- Promotion states are explicit: RESEARCH_DESIGN -> HISTORICAL_VALIDATED -> SHADOW_VERIFIED -> PAPER_PROMOTED -> LIVE_PROMOTED.
+- Origin Strategy must remain separate from later entry-state Strategy.
+- RS-vs-BTC remains a selection overlay; it must not be deleted or conflated with semantic Strategy identity.
+- Momentum remains under-specified after the RS split; Reversal remains deferred.
+- Phase-B Total-40 is now UNBLOCKED_NOT_STARTED because Phase-A Strategy diagnosis is complete enough to proceed.
+- Phase-B must freeze its cohort before download/replay and must never use a current pair list as historical membership.
+- Next priorities: Phase-B 40 data foundation -> Strategy replay -> finalize Strategy definitions -> no-lookahead/temporal gate -> 2-5 cycle shadow -> PAPER promotion -> production-paper evidence loop.
+- SGT-3 may continue accumulating while Phase-B is built, but must be retired after a clean paper cutover; shadow is not the permanent evidence plane.
+
 ## 2026-09-26 — SGT-3 Forward Origin Strategy Shadow ACTIVE
 
 - Added stateful forward Origin Strategy shadow over Fresh Rotation flow-admitted, flow-rejected and Early Spot Expansion sources.
