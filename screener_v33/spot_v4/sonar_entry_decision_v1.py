@@ -7,9 +7,11 @@ import hashlib
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_ENTRY_DECISION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
+CALIBRATION_VERSION = "ACTIONABLE_CALIBRATION_V1_2026-09-27"
+BREAKOUT_RS1_SLOPE_MIN_PP = 0.8
 
 ACTIONABLE = {"DIRECT_ENTRY", "BREAKOUT_CONFIRMATION"}
 VALID_ACTIONS = {
@@ -25,6 +27,15 @@ VALID_ACTIONS = {
 
 def _map(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
+
+
+def _float(value: Any) -> float | None:
+    try:
+        if value in (None, ""):
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _iso(value: datetime | None = None) -> str:
@@ -74,6 +85,22 @@ def _action_for(row: Mapping[str, Any]) -> tuple[str, str]:
         return "WAIT_RETEST", "BTC_CONTEXT_REVALIDATION"
     if action in ACTIONABLE and stage in {"POST_EXPANSION_RETEST", "FAILED_RECLAIM", "VERTICAL_CHASE"}:
         return ("CHASE", "POST_EXPANSION_CHASE") if stage == "VERTICAL_CHASE" else ("WAIT_RECLAIM", "POST_EXPANSION_RECLAIM")
+
+    lane = _decision_lane(row)
+    if action in ACTIONABLE and lane == "REACCEL":
+        return "WAIT_RETEST", "REACCEL_RETEST_REQUIRED_V1"
+
+    rs_slope_1h = _float(rs.get("rs_slope_1h_pp"))
+    if (
+        action == "BREAKOUT_CONFIRMATION"
+        and lane == "FRESH"
+        and (
+            rs_slope_1h is None
+            or rs_slope_1h < BREAKOUT_RS1_SLOPE_MIN_PP
+        )
+    ):
+        return "WAIT_RETEST", "BREAKOUT_RS_SLOPE_REVALIDATION_V1"
+
     return action, mode
 
 
@@ -138,6 +165,10 @@ def build_decision_snapshot(
 
         actionable = action in ACTIONABLE
         reason_codes = sorted(set(str(x) for x in (raw.get("reason_codes") or [])))
+        if mode == "REACCEL_RETEST_REQUIRED_V1":
+            reason_codes.append("CALIBRATION_REACCEL_REQUIRES_RETEST")
+        if mode == "BREAKOUT_RS_SLOPE_REVALIDATION_V1":
+            reason_codes.append("CALIBRATION_BREAKOUT_RS1_SLOPE_LT_0P8_OR_MISSING")
         if not actionable and action.startswith("WAIT"):
             reason_codes.append("WAIT_IS_ACTIONABLE_DECISION_NOT_ENTRY")
 
@@ -152,6 +183,12 @@ def build_decision_snapshot(
             "action": action,
             "entry_mode": mode,
             "decision_lane": lane,
+            "calibration_version": CALIBRATION_VERSION,
+            "calibration": {
+                "breakout_rs1_slope_min_pp": BREAKOUT_RS1_SLOPE_MIN_PP,
+                "reaccel_actionable_requires_retest": True,
+                "source_evidence": "50_RESOLVED_ACTIONABLE_EPISODES_2026-09-27",
+            },
             "actionable_entry_shadow": actionable,
             "anchor_price": anchor_price,
             "qualification_status": qualification_status,
@@ -212,6 +249,18 @@ def build_decision_snapshot(
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
         "automatic_promotion": False,
+        "calibration_version": CALIBRATION_VERSION,
+        "calibration_policy": {
+            "breakout_rs1_slope_min_pp": BREAKOUT_RS1_SLOPE_MIN_PP,
+            "reaccel_actionable_requires_retest": True,
+            "historical_actionable_n": 50,
+            "historical_plus3_winners": 8,
+            "historical_breakout_n": 39,
+            "historical_breakout_plus3": 5,
+            "historical_reaccel_n": 7,
+            "historical_reaccel_plus3": 0,
+            "shadow_only": True,
+        },
         "ready_mutation": False,
         "paper_mutation": False,
         "telegram_mutation": False,
