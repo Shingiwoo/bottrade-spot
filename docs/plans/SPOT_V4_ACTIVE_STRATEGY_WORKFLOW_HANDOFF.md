@@ -992,3 +992,26 @@ raw Phase-B 1m = NOT STARTED
 Only three new period tasks were accepted in this session because production
 load repeatedly crossed the frozen load1 <= 1.5 guard. Resume from 317 only
 when the guard passes; do not relax the threshold or restart prefilter.
+
+
+---
+
+# 23. Phase-B monthly audit checkpoint — 320 tasks
+
+Current canonical state:
+
+```text
+prefilter = COMPLETE 676/676
+monthly audit cached = 320 / 3960 period tasks
+completed 998/998 symbols = 9
+BTC, ETH, SOL, XRP, BNB, PEPE, DOGE, SUI, ADA
+transient errors = 0
+cache tmp files = 0
+bad cache JSON = 0
+cohort frozen = NO
+raw Phase-B 1m = NOT STARTED
+```
+
+Only one 3-task bounded cycle was accepted in this session because production
+load repeatedly crossed the frozen load1 <= 1.5 guard. Resume from 320 only
+when the guard passes. Do not relax the threshold and do not restart prefilter.
