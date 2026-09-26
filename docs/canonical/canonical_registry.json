@@ -1015,6 +1015,46 @@
       "live_order_change": false,
       "next_action": "EVIDENCE_ACCUMULATION_AGAINST_FROZEN_PROMOTION_GATES",
       "doc": "docs/releases/SPOT_V4_FINAL_PRODUCTION_REVIEW_V1.md"
+    },
+    "spot_v4_sgt1_historical_strategy_ground_truth_v1": {
+      "version": "1.0.0",
+      "status": "PASS_DIAGNOSTIC_ROOT_CAUSE_IDENTIFIED",
+      "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "years": [
+        2024,
+        2025,
+        2026
+      ],
+      "scope": "PHASE_A_ALT9_PRE_ADMISSION_MULTI_LABEL_DIAGNOSTIC",
+      "total_match_start_events": 18090,
+      "h6_frozen_anchors": 323,
+      "h6_strategy_counts": {
+        "PULLBACK": 301,
+        "BREAKOUT": 21,
+        "MOMENTUM": 1,
+        "TREND_FOLLOWING": 0
+      },
+      "btc_unmodified_positive_control_compatible": false,
+      "all_reviewable_cells_require_positive_rs_vs_btc": true,
+      "strategy_origin_entry_state_conflation_identified": true,
+      "historical_discovery_delay_identified": true,
+      "h3_fresh_rotation_full_market_parity": false,
+      "next_action": "SGT2_ORIGIN_STRATEGY_LINEAGE_AND_BENCHMARK_NEUTRAL_PATTERN_LAYER",
+      "production_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "implementation_git_sha": "6b2a25cacb2c7c4be7afb4934b6659f7d9e0d140",
+      "script_sha256": "6b279606abaf50e87e88ec5ad6268a1229df0b210f28b6c33c9bebe3f07bcc80",
+      "summary_2024_sha256": "533b08d62a490ff10056ed3342e7c7604f299f5f4c25da43b8d63e20ca2d26ab",
+      "summary_2025_sha256": "f95462a574da738ebd9d731058797660bf7b86ef7013a8e452fd0a3e298b3695",
+      "summary_2026_sha256": "4f2926ee2a2bfb1b9e0d9d3077997e2ee094e0d8eb64cfc2fcb1b12b67e77b3a",
+      "doc": "docs/releases/SPOT_V4_SGT1_HISTORICAL_STRATEGY_GROUND_TRUTH_V1.md"
     }
   }
 }
