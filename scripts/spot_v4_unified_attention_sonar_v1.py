@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 from typing import Any, Iterable, Mapping
@@ -27,6 +28,29 @@ def load_json(path: Path | None) -> Mapping[str, Any]:
         return {}
     value = json.loads(path.read_text(encoding="utf-8"))
     return value if isinstance(value, Mapping) else {}
+
+
+def load_fresh_json(
+    path: Path | None,
+    *,
+    max_age_minutes: float = 3.0,
+    now: datetime | None = None,
+) -> Mapping[str, Any]:
+    value = load_json(path)
+    if not value:
+        return {}
+    raw = value.get("evaluated_at")
+    try:
+        stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return {}
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    ref = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    age_min = (ref - stamp.astimezone(timezone.utc)).total_seconds() / 60.0
+    if age_min < 0 or age_min > max_age_minutes:
+        return {}
+    return value
 
 
 def load_jsonl(path: Path | None) -> Iterable[Mapping[str, Any]]:
@@ -79,6 +103,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--legacy-events", type=Path)
     p.add_argument("--mover-registrations", type=Path)
     p.add_argument("--fresh-rotation-latest", type=Path)
+    p.add_argument("--micro-sonar-latest", type=Path)
     p.add_argument("--audit-output", type=Path)
     return p
 
@@ -96,11 +121,13 @@ def main() -> int:
     forward_latest_path = args.forward_latest or (state_root / "forward_latest.json")
 
     fresh_rotation = load_json(args.fresh_rotation_latest)
+    micro_sonar = load_fresh_json(args.micro_sonar_latest)
     prior_state = load_json(args.state)
     snapshot, state, raw_events, pulse_events = build_snapshot(
         unified,
         prior_state=prior_state or None,
         market_mover_payload=fresh_rotation or None,
+        micro_sonar_payload=micro_sonar or None,
     )
 
     market_prices, market_price_observed_at = extract_fresh_rotation_market_prices(
@@ -144,6 +171,8 @@ def main() -> int:
             "market_price_observed_at": market_price_observed_at,
             "selection_uses_outcome": False,
             "new_binance_request": False,
+            "micro_sonar_source_available": bool(micro_sonar),
+            "micro_sonar_source_model": micro_sonar.get("model") if micro_sonar else None,
         },
         "limitations": [
             "LEGACY_STAGE_EVENTS_HAVE_NO_FORWARD_10PCT_20PCT_MAGNITUDE_FIELDS",

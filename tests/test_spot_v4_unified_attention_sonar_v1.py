@@ -390,3 +390,115 @@ def test_pure_bs_only_candidate_receives_market_mover_rank_evidence_source_agnos
     assert row["features"]["market_mover_source_agnostic"] is True
     assert row["decision_authority"] == "NONE"
     assert row["changes_admission"] is False
+
+
+def _micro_payload(*, state="EARLY_ARMED", flags=None):
+    return {
+        "model": "SPOT_V4_MICRO_SONAR_OBSERVER_V1",
+        "rows": [{
+            "symbol": "ONEUSDT",
+            "micro_state": state,
+            "rank_1m": 4,
+            "rank_delta_1m": 25,
+            "volume_ratio_vs_prior_median": 3.0,
+            "persistence_5m": {"persistent_up": True},
+            "evidence_flags": flags or [
+                "RANK_ACCELERATION_1M",
+                "RELATIVE_VOLUME_GTE_2X",
+                "PERSISTENCE_UP_5M",
+            ],
+        }],
+    }
+
+
+def _mover_payload(**overrides):
+    row = {
+        "change_1h_pct": 2.0,
+        "change_4h_pct": 4.0,
+        "change_24h_pct": 8.0,
+        "gainer_rank_1h": 8,
+        "gainer_rank_delta_1h": 15,
+        "gainer_rank_delta_4h": 4,
+        "gainer_state_1h": "GAINER_ACCELERATING",
+        "loser_state_1h": "LOSER_OUTSIDE_TOP_N",
+        "window_alignment": "UP_1H_4H_24H",
+        "leader_memory": {
+            "prior_top10_leader": False,
+            "fresh_acceleration_context": True,
+            "reacceleration_context": False,
+        },
+    }
+    row.update(overrides)
+    return {"market_movers": {"rank_index": {"ONEUSDT": row}}}
+
+
+def test_micro_sonar_can_create_active_pulse_without_changing_authority():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _, _ = build_snapshot(base, now=NOW)
+
+    snap2, state2, _, pulses2 = build_snapshot(
+        base,
+        prior_state=state1,
+        market_mover_payload=_mover_payload(),
+        micro_sonar_payload=_micro_payload(),
+        now=NOW + timedelta(minutes=1),
+    )
+    row2 = snap2["rows"][0]
+    assert len(pulses2) == 1
+    assert row2["lifetime_pulse"] == 1
+    assert row2["active_pulse_15m"] == 1
+    assert row2["active_pulse_60m"] == 1
+    assert row2["activity_state"] == "FRESH_ACCELERATION"
+    assert row2["features"]["micro_sonar_observed"] is True
+    assert "MICRO_RANK_ACCEL_1M" in row2["evidence_flags"]
+    assert "MICRO_PERSISTENCE_UP_5M" in row2["evidence_flags"]
+    assert row2["decision_authority"] == "NONE"
+    assert row2["ready_mutation"] is False
+
+    snap3, state3, _, pulses3 = build_snapshot(
+        base,
+        prior_state=state2,
+        market_mover_payload=_mover_payload(),
+        micro_sonar_payload=_micro_payload(),
+        now=NOW + timedelta(minutes=17),
+    )
+    row3 = snap3["rows"][0]
+    assert pulses3 == []
+    assert row3["lifetime_pulse"] == 1
+    assert row3["active_pulse_15m"] == 0
+    assert row3["active_pulse_60m"] == 1
+
+    snap4, _, _, pulses4 = build_snapshot(
+        base,
+        prior_state=state3,
+        market_mover_payload=_mover_payload(
+            gainer_rank_delta_1h=-12,
+            gainer_state_1h="GAINER_DECELERATING",
+            loser_state_1h="NEW_LOSER",
+            window_alignment="DOWN_1H_4H_24H",
+        ),
+        now=NOW + timedelta(minutes=63),
+    )
+    row4 = snap4["rows"][0]
+    assert pulses4 == []
+    assert row4["active_pulse_15m"] == 0
+    assert row4["active_pulse_60m"] == 0
+    assert row4["activity_state"] == "DECAY"
+    assert "MOVER_1H_DETERIORATION" in row4["decay_flags"]
+    assert "MOVER_LOSER_TRANSITION" in row4["decay_flags"]
+    assert "WINDOW_ALIGNED_DOWN" in row4["decay_flags"]
+    assert row4["attention_decay"] > 0
+
+
+def test_scheduler_passes_micro_sonar_latest_when_available():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "scripts/spot_v4_strategy_matrix_shadow_v1.py").read_text(encoding="utf-8")
+    section = text.split(
+        "def _run_unified_attention_sonar_sidecar", 1
+    )[1].split(
+        "def _run_market_pressure_resilience_evidence_sidecar", 1
+    )[0]
+    assert "spot_v4_micro_sonar_observer_v1" in section
+    assert "--micro-sonar-latest" in section

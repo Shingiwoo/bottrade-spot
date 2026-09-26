@@ -824,6 +824,12 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
     fresh_rotation_latest = Path(
         "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
     )
+    micro_sonar_latest = (
+        app_root
+        / "research"
+        / "spot_v4_micro_sonar_observer_v1"
+        / "latest.json"
+    )
     if not script.is_file() or not unified.is_file():
         return {
             "status": "SKIP_SOURCE_MISSING",
@@ -849,6 +855,8 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
         command.extend(["--mover-registrations", str(mover_registrations)])
     if fresh_rotation_latest.is_file():
         command.extend(["--fresh-rotation-latest", str(fresh_rotation_latest)])
+    if micro_sonar_latest.is_file():
+        command.extend(["--micro-sonar-latest", str(micro_sonar_latest)])
 
     # Deliberately omit legacy paper/events.jsonl here. The 28 MB historical
     # ledger is forensic evidence only and must not be rescanned every 5 min.
