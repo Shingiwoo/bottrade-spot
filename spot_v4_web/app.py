@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 import math
 import os
 from pathlib import Path
@@ -123,6 +124,83 @@ def _snapshot_cached():
         cached["fingerprint"] = _producer_fingerprint()
         cached["value"] = value
         return value
+
+
+
+
+_SONAR_CACHE_LOCK = threading.Lock()
+_SONAR_CACHE = {"fingerprint": None, "latest": None, "forward": None}
+
+
+def _load_json_file(path: Path):
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("JSON_OBJECT_REQUIRED")
+    return value
+
+
+def _sonar_snapshot_cached():
+    root = RESEARCH / "spot_v4_unified_attention_sonar_v1"
+    latest_path = root / "latest.json"
+    forward_path = root / "forward_latest.json"
+    fingerprint = (_stat_token(latest_path), _stat_token(forward_path))
+    cached = _SONAR_CACHE
+    if (
+        cached["latest"] is not None
+        and cached["forward"] is not None
+        and cached["fingerprint"] == fingerprint
+    ):
+        return cached["latest"], cached["forward"]
+
+    with _SONAR_CACHE_LOCK:
+        fingerprint = (_stat_token(latest_path), _stat_token(forward_path))
+        if (
+            cached["latest"] is not None
+            and cached["forward"] is not None
+            and cached["fingerprint"] == fingerprint
+        ):
+            return cached["latest"], cached["forward"]
+        latest = _load_json_file(latest_path)
+        forward = _load_json_file(forward_path)
+        if latest.get("model") != "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1":
+            raise ValueError("SONAR_MODEL_INVALID")
+        cached["fingerprint"] = fingerprint
+        cached["latest"] = latest
+        cached["forward"] = forward
+        return latest, forward
+
+
+def _sonar_row_projection(row):
+    features = row.get("features") or {}
+    return {
+        "symbol": row.get("symbol"),
+        "opportunity_id": row.get("opportunity_id"),
+        "attention_score": row.get("attention_score"),
+        "sonar_state": row.get("sonar_state"),
+        "sonar_pulse_count": row.get("sonar_pulse_count"),
+        "sonar_pulse_label": row.get("sonar_pulse_label"),
+        "raw_evidence_transition_count": row.get("raw_evidence_transition_count"),
+        "pulse_qualified": bool(row.get("pulse_qualified")),
+        "new_pulse": bool(row.get("new_pulse")),
+        "new_pulse_reason_keys": list(row.get("new_pulse_reason_keys") or []),
+        "current_price": row.get("current_price"),
+        "price_source": row.get("price_source"),
+        "source_class": row.get("source_class"),
+        "identity_event": row.get("identity_event"),
+        "appearance_cycles": row.get("appearance_cycles"),
+        "reappearance_count": row.get("reappearance_count"),
+        "extension_flag": row.get("extension_flag"),
+        "change_1h_pct": features.get("change_1h_pct"),
+        "change_4h_pct": features.get("change_4h_pct"),
+        "change_24h_pct": features.get("change_24h_pct"),
+        "gainer_rank_1h": features.get("gainer_rank_1h"),
+        "gainer_rank_delta_1h": features.get("gainer_rank_delta_1h"),
+        "gainer_rank_delta_4h": features.get("gainer_rank_delta_4h"),
+        "window_alignment": features.get("window_alignment"),
+        "rs_1h_vs_btc_pct": features.get("rs_1h_vs_btc_pct"),
+        "breakout_volume_ratio": features.get("breakout_volume_ratio"),
+        "last_seen_at": row.get("last_seen_at"),
+    }
 
 
 def _unavailable_response(reason):
@@ -417,6 +495,122 @@ def performance_latest(
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _v2_unavailable_response(reason, model)
+
+
+@app.get("/api/v2/sonar")
+def sonar_latest(
+    page: int = 1,
+    page_size: int = 25,
+    state: str = "all",
+    min_score: int = 0,
+    pulse_only: bool = False,
+):
+    model = "SPOT_V4_WEB_SONAR_READ_MODEL_V1"
+    try:
+        source, forward = _sonar_snapshot_cached()
+        min_score = max(0, min(int(min_score or 0), 100))
+        rows = [
+            row for row in (source.get("rows") or [])
+            if int(row.get("attention_score") or 0) >= min_score
+            and (state == "all" or str(row.get("sonar_state") or "").lower() == state.lower())
+            and (not pulse_only or int(row.get("sonar_pulse_count") or 0) > 0)
+        ]
+        rows.sort(
+            key=lambda row: (
+                -int(row.get("sonar_pulse_count") or 0),
+                -int(row.get("attention_score") or 0),
+                str(row.get("symbol") or ""),
+            )
+        )
+        projected = [_sonar_row_projection(row) for row in rows]
+        projected, pagination = _page(projected, page, page_size)
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_schema_version": source.get("schema_version"),
+            "source_evaluated_at": source.get("evaluated_at"),
+            "pulse_tracking_activation_watermark": source.get(
+                "pulse_tracking_activation_watermark"
+            ),
+            "summary": {
+                **(source.get("counts") or {}),
+                "forward": forward.get("counts") or {},
+            },
+            "rows": projected,
+            "pagination": pagination,
+            "ui": {
+                "status": "FRESH",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+            },
+        }
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return _v2_unavailable_response(
+            f"SONAR_SOURCE_UNAVAILABLE:{type(exc).__name__}",
+            model,
+        )
+
+
+@app.get("/api/v2/sonar/{symbol}")
+def sonar_symbol(symbol: str):
+    model = "SPOT_V4_WEB_SONAR_SYMBOL_READ_MODEL_V1"
+    try:
+        source, forward = _sonar_snapshot_cached()
+        wanted = str(symbol or "").upper()
+        row = next(
+            (
+                item for item in (source.get("rows") or [])
+                if str(item.get("symbol") or "").upper() == wanted
+            ),
+            None,
+        )
+        if row is None:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "detail": "SONAR_SYMBOL_NOT_FOUND",
+                    "symbol": wanted,
+                },
+            )
+        forward_rows = [
+            item for item in (forward.get("rows") or [])
+            if str(item.get("symbol") or "").upper() == wanted
+        ]
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_schema_version": source.get("schema_version"),
+            "source_evaluated_at": source.get("evaluated_at"),
+            "row": row,
+            "forward": {
+                "rows": forward_rows,
+                "counts": {
+                    "registrations": len(forward_rows),
+                    "hit_5pct": sum(bool(item.get("first_5pct_at")) for item in forward_rows),
+                    "hit_10pct": sum(bool(item.get("first_10pct_at")) for item in forward_rows),
+                    "hit_20pct": sum(bool(item.get("first_20pct_at")) for item in forward_rows),
+                },
+            },
+            "ui": {
+                "status": "FRESH",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+            },
+        }
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"SONAR_SOURCE_UNAVAILABLE:{type(exc).__name__}",
+                "symbol": str(symbol or "").upper(),
+            },
+        )
 
 
 @app.get("/health")
