@@ -1,6 +1,6 @@
 # Spot V4 H4 Historical Causal Replay V1
 
-Status: **IMPLEMENTED / PILOT PASS / FULL PHASE-A REPLAY PENDING**
+Status: **2024 COMPLETE / 2025-2026 PHASE-A REPLAY PENDING**
 
 Date: 2026-09-26
 
@@ -255,3 +255,82 @@ No partial 2024 artifact is accepted as evidence.
 Next session must resume from the merged lock/checkpoint/shard-merger code and
 either optimize bounded replay performance with parity proof or use smaller
 sequential checkpointed shards. H4 remains incomplete and H5 remains blocked.
+
+
+## 2024 quarterly replay closeout — 2026-09-26
+
+The first complete historical year is now frozen from four sequential,
+checkpoint-continuous quarterly shards.
+
+```text
+2024Q1 -> checkpoint -> 2024Q2 -> checkpoint
+       -> 2024Q3 -> checkpoint -> 2024Q4
+       -> deterministic merge
+```
+
+Quarter evidence:
+
+| Shard | Source snapshots | Processed | Decision rows | New anchors | Preexisting anchors | Future-cutoff violations |
+|---|---:|---:|---:|---:|---:|---:|
+| 2024Q1 | 2,184 | 529 | 860 | 5 | 0 | 0 |
+| 2024Q2 | 2,184 | 1,908 | 5,858 | 35 | 5 | 0 |
+| 2024Q3 | 2,208 | 1,986 | 6,657 | 34 | 40 | 0 |
+| 2024Q4 | 2,208 | 1,516 | 3,884 | 26 | 74 | 0 |
+
+Merged 2024 result:
+
+```text
+STATUS                              = PASS
+SHARD_COUNT                         = 4
+SOURCE_SNAPSHOT_COUNT               = 8,784
+PROCESSED_SNAPSHOT_COUNT            = 5,939
+DECISION_ROWS                       = 17,259
+HISTORICAL_CAUSAL_ANCHOR_COUNT      = 100
+UNIQUE_EXACT_GENERATION_ANCHORS     = 100
+EXACT_DUPLICATE_DECISION_ROWS       = 0
+FUTURE_CUTOFF_VIOLATIONS            = 0
+CHECKPOINT_CHAIN_VERIFIED           = true
+CURRENT_PAIRLIST_USED               = false
+FUTURE_SOURCE_READ                  = false
+OUTCOME_SOURCE_READ                 = false
+```
+
+Merged artifacts:
+
+```text
+anchors_sha256 =
+0d243379c5fb75f9e1bd0b24c8d4a62e85691df0794728796514128d378b548a
+
+decision_ledger_sha256 =
+9eb1c9f6960a6dcb6ffb5c9d872fc3e40c93c276307c1c11a4fe5866c4a0eaf4
+```
+
+Checkpoint hashes:
+
+```text
+2024Q1 dd37115c89f43b6bb7490bcb9273135cccb9d4f12a5ece3ed1bd3c4c38ec5c0a
+2024Q2 417254dc9c51c00098d0ceaaf91e4e304a8a8a5ce40b27311734c0d278a0764a
+2024Q3 6ced1c9b1e4849c43e64f47cf76617f92464c50b880a07a8f4d9c83c32170846
+2024Q4 32fc0c59cc3d372d1b9a1b5b6e2720b7fec61b708b6c21d581b2bb79aab928cb
+```
+
+Representative Q1 anchors were independently rehashed from their canonical
+payload; all hashes matched. The Q1 examples included DOGEUSDT, SOLUSDT,
+XRPUSDT and ETHUSDT under the current research evidence contract.
+
+Operational closeout:
+
+```text
+H4_PROCESS_RUNNING = NO
+REPLAY_LOCK_PRESENT = NO
+```
+
+The latest Binance documentation was rechecked before this replay session.
+The official Spot API documentation remains current on millisecond/microsecond
+time-unit handling, and the Binance public-data contract still states that Spot
+archive timestamps from 2025-01-01 onward use microseconds. H2.3 remains the
+normalized millisecond source consumed by H4.
+
+H4 is **not complete yet**. Remaining Phase-A periods are 2025 and
+2026-01-01 through 2026-09-24. H5 Lookahead Audit remains blocked until those
+periods are replayed, merged with 2024, and the full Phase-A manifest passes.

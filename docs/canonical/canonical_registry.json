@@ -660,7 +660,7 @@
     },
     "spot_v4_h4_historical_causal_replay_v1": {
       "version": "1.0.0",
-      "status": "IMPLEMENTED_PILOT_PASS_SHARD_INFRA_PASS_FULL_PHASE_A_PENDING",
+      "status": "PHASE_A_2024_COMPLETE_2025_2026_PENDING",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -684,17 +684,36 @@
       "full_phase_a_status": "PENDING_SHARDED_RUN",
       "full_run_incident": "BLOCKING_TOOL_TIMEOUT_DUPLICATE_PROCESSES_TERMINATED_NO_MANIFEST_ACCEPTED",
       "h4_process_running": false,
-      "h5_status": "BLOCKED_UNTIL_H4_FULL_COMPLETE",
+      "h5_status": "BLOCKED_UNTIL_H4_FULL_PHASE_A_COMPLETE",
       "doc": "docs/releases/SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1.md",
       "replay_lock": "ATOMIC_EXCLUSIVE_CREATE_V1_PASS",
-      "checkpoint_continuity": "PASS_ADJACENT_SHARD_SMOKE",
-      "deterministic_shard_merge": "PASS_ADJACENT_SHARD_SMOKE",
+      "checkpoint_continuity": "PASS_2024_Q1_Q4",
+      "deterministic_shard_merge": "PASS_2024",
       "adjacent_shard_source_snapshots": 48,
       "adjacent_shard_decision_rows": 18,
       "adjacent_shard_duplicate_decisions": 0,
       "adjacent_shard_future_cutoff_violations": 0,
       "full_2024_shard_status": "TERMINATED_AT_SESSION_LIMIT_NO_MANIFEST_ACCEPTED",
-      "next_action": "OPTIMIZE_OR_SMALLER_CHECKPOINTED_SHARDS_THEN_COMPLETE_PHASE_A"
+      "next_action": "RUN_2025_QUARTER_SHARDS_WITH_2024Q4_CHECKPOINT_THEN_2026_AND_FULL_MERGE",
+      "phase_a_2024_status": "PASS",
+      "phase_a_2024_shards": 4,
+      "phase_a_2024_source_snapshots": 8784,
+      "phase_a_2024_processed_snapshots": 5939,
+      "phase_a_2024_decision_rows": 17259,
+      "phase_a_2024_historical_causal_anchors": 100,
+      "phase_a_2024_unique_exact_generation_anchors": 100,
+      "phase_a_2024_duplicate_decision_rows": 0,
+      "phase_a_2024_future_cutoff_violations": 0,
+      "phase_a_2024_current_pairlist_used": false,
+      "phase_a_2024_future_source_read": false,
+      "phase_a_2024_outcome_source_read": false,
+      "phase_a_2024_anchors_sha256": "0d243379c5fb75f9e1bd0b24c8d4a62e85691df0794728796514128d378b548a",
+      "phase_a_2024_decision_ledger_sha256": "9eb1c9f6960a6dcb6ffb5c9d872fc3e40c93c276307c1c11a4fe5866c4a0eaf4",
+      "replay_lock_present": false,
+      "remaining_periods": [
+        "2025-01-01/2025-12-31",
+        "2026-01-01/2026-09-24"
+      ]
     }
   }
 }
