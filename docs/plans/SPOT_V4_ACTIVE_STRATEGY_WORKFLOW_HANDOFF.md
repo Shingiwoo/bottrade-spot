@@ -1,0 +1,867 @@
+# Spot V4 — Active Strategy Workflow & Handoff
+
+**Status:** ACTIVE_CANONICAL_WORK_PLAN  
+**Date:** 2026-09-26  
+**Repository:** `Shingiwoo/bottrade-spot`  
+**Purpose:** starting point for the next engineering chat/session.
+
+New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
+
+---
+
+## 1. Business boundary
+
+BOTTRADE remains split into:
+
+```text
+BS
+determines what is worth trading
+and produces the complete immutable trading plan
+
+BE
+executes that immutable BS plan on the exchange
+```
+
+Current work is on BS research and production-paper. Nothing in this plan grants live-order authority.
+
+---
+
+## 2. Current canonical baseline
+
+```text
+Lane authority  = CANONICAL_ACTIVE
+Strategy/Profile = RESEARCH_ONLY / UNPROMOTED
+Expected Move   = PRECALIBRATION
+Target          = default lane ladder; TP1 >= max(4%, 2R)
+Exit            = FULL_TP1_V1; 100% TP1; no runner; no trailing; no stop widening
+```
+
+The prior Final Production Review remains valid for the evidence available at that time:
+
+```text
+PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION
+```
+
+Subsequent SGT-1/2/3 work did not invalidate the production safety decision. It changed the diagnosis of why Strategy evidence looked weak.
+
+---
+
+## 3. Why Strategy validation was reopened
+
+H4-H7 produced 323 historical anchors:
+
+```text
+PULLBACK        = 301
+BREAKOUT        = 21
+MOMENTUM        = 1
+TREND_FOLLOWING = 0
+```
+
+This distribution was inconsistent with obvious 2024-2026 expansion periods.
+
+SGT-1 replayed the current Strategy Matrix before Discovery/Admission and before single-owner arbitration.
+
+```text
+pre-admission multi-label MATCH_START events = 18,090
+post-admission H6 anchors                    =    323
+```
+
+Selected pre-admission lane-horizon MFE diagnostics:
+
+```text
+MEDIUM_BREAKOUT        +4% = 61.01%
+MEDIUM_MOMENTUM        +4% = 66.73%
+MEDIUM_TREND_FOLLOWING +4% = 60.83%
+
+SWING_BREAKOUT         +4% = 74.46%
+SWING_MOMENTUM         +4% = 78.20%
+SWING_TREND_FOLLOWING  +4% = 74.03%
+```
+
+These are detection-potential MFE diagnostics, not trade win rates.
+
+Key conclusion:
+
+```text
+the Strategy Matrix does see expansion strategies historically
+but many are lost or relabelled before H6 freezes Strategy identity
+```
+
+---
+
+## 4. Root causes already identified
+
+### 4.1 Strategy origin was classified too late
+
+Old effective order:
+
+```text
+Discovery
+-> Opportunity
+-> Generation / Retest
+-> Phase-5 entryability
+-> Strategy Matrix recomputation
+-> freeze Strategy/Profile
+```
+
+A move could start as BREAKOUT / MOMENTUM / TREND_FOLLOWING, then be frozen later as PULLBACK when the entry occurs on retest.
+
+This conflates `origin Strategy` with `entry state`.
+
+### 4.2 Discovery can admit after the origin move has started
+
+SGT-1 found many successful Medium/Swing expansion matches begin before the H3 historical Fresh Rotation approximation becomes eligible.
+
+Approximate share of successful +4% events beginning before historical Fresh Rotation eligibility:
+
+```text
+MEDIUM_BREAKOUT        72.07%
+MEDIUM_MOMENTUM        78.72%
+MEDIUM_TREND_FOLLOWING 71.41%
+SWING_BREAKOUT         68.61%
+SWING_MOMENTUM         74.37%
+SWING_TREND_FOLLOWING  68.51%
+```
+
+H3 Fresh Rotation is only `CLOSED_BAR_PHASE_A_APPROXIMATION_V1` with `full_market_parity=false`, so these percentages diagnose the historical H4 path, not the exact live miss rate.
+
+### 4.3 Strategy semantics were mixed with RS-vs-BTC selection
+
+All 11 current reviewable Strategy cells include positive RS-vs-BTC rules.
+
+SGT-2 separated existing rules without inventing new thresholds.
+
+RS-vs-BTC materially improves precision and must remain a selection filter.
+
+Examples:
+
+```text
+FAST_BREAKOUT
+pattern-only +4% =  6.77%
+full Matrix +4%  = 31.27%
+RS overlay lift  = +24.50 pp
+
+MEDIUM_BREAKOUT
+pattern-only +4% = 37.32%
+full Matrix +4%  = 61.01%
+RS overlay lift  = +23.69 pp
+
+SWING_BREAKOUT
+pattern-only +4% = 61.83%
+full Matrix +4%  = 74.46%
+RS overlay lift  = +12.62 pp
+```
+
+Correct semantic direction:
+
+```text
+TECHNICAL STRATEGY PATTERN
+↓
+SELECTION OVERLAYS
+├─ RS vs BTC
+├─ BTC regime
+├─ USDT.D
+├─ flow
+└─ liquidity
+↓
+SETUP / ENTRY LIFECYCLE
+```
+
+---
+
+## 5. Required Origin Strategy vs Entry State architecture
+
+Preserve both layers.
+
+Origin fields:
+
+```text
+origin_strategy_matches[]
+origin_strategy_first_seen_at
+origin_strategy_valid_until
+origin_pattern_snapshot
+```
+
+Selection overlays:
+
+```text
+selection_overlays.relative_strength_vs_btc
+selection_overlays.btc_regime
+selection_overlays.usdt_d
+selection_overlays.flow
+selection_overlays.liquidity
+```
+
+Later entry state:
+
+```text
+entry_state_strategy
+entry_state_observed_at
+entry_mode / retest / pullback / continuation / reclaim
+```
+
+A later Pullback/retest may improve execution geometry but must not overwrite an earlier valid Breakout/Momentum/Trend origin.
+
+SGT-2 causal lineage result:
+
+```text
+H6 Pullback anchors = 301
+Pullback anchors with valid pre-entry Breakout/Momentum/Trend origin = 153 / 301 = 50.83%
+```
+
+---
+
+## 6. Strategy families not yet resolved
+
+### Momentum
+
+After extracting RS-vs-BTC, benchmark-neutral Momentum is under-specified.
+
+```text
+FAST_MOMENTUM   = UNDER_SPECIFIED_AFTER_RS_SPLIT
+MEDIUM_MOMENTUM = UNDER_SPECIFIED_AFTER_RS_SPLIT
+SWING_MOMENTUM  = UNDER_SPECIFIED_AFTER_RS_SPLIT
+```
+
+Do not invent Momentum thresholds by fitting future winners.
+
+Design from technical semantics first, predeclare thresholds, then validate causally.
+
+### Reversal
+
+Current Reversal cells remain under-specified and deferred until an explicit testable technical definition exists.
+
+---
+
+## 7. SGT-3 current forward state
+
+SGT-3 is an active research-only forward Origin Strategy shadow.
+
+Runtime script:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sgt3_forward_origin_strategy_shadow_v1.py
+```
+
+State:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_sgt3_forward_origin_strategy_shadow_v1
+```
+
+Scheduler:
+
+```text
+owner = sentinelx
+cron = every 5 minutes
+flock = enabled
+max source age = 20 minutes
+```
+
+Inputs:
+
+```text
+Fresh Rotation flow-admitted pool
+Fresh Rotation flow-rejected rows
+Early Spot Expansion candidates
+```
+
+Causal candle boundary:
+
+```text
+close_time <= Fresh Rotation captured_at_utc
+```
+
+At handoff creation, latest observed forward state was:
+
+```text
+SGT3 = ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS
+source snapshot = 2026-09-26T08:48:39.265671Z
+SGT3 observed   = 2026-09-26T08:50:02.374617Z
+source symbols  = 52
+feature errors  = 0
+new origins in latest cycle = 16
+persisted origin events = 88
+persisted READY lineage rows = 1
+```
+
+Early cycles already showed expansion-origin matches while Fresh Rotation was still flow-rejected, including BBUSDT and FLOWUSDT.
+
+SGT-3 is not intended to remain the long-term laboratory.
+
+---
+
+# 8. NEW WORKFLOW POLICY
+
+The preferred workflow is now:
+
+```text
+IDEA / FIX
+↓
+HISTORICAL CAUSAL REPLAY
+↓
+NO-LOOKAHEAD + TEMPORAL VALIDATION
+↓
+SHORT SHADOW VERIFICATION
+↓
+PAPER_PROMOTED
+↓
+PRODUCTION-PAPER LAB
+↓
+NATURAL MARKET EVIDENCE
+↓
+FORENSIC REVIEW / ITERATION
+```
+
+Live promotion is a separate later decision.
+
+Long-running shadow is no longer the default place to collect edge evidence.
+
+---
+
+## 9. Role of Historical Causal Replay
+
+Historical replay is the primary tool for:
+
+```text
+Strategy design
+threshold screening
+positive-control sanity checks
+causal feature verification
+lookahead detection
+temporal stability
+failure-mode discovery
+```
+
+It should answer:
+
+1. Does the Strategy detect the move before the outcome?
+2. Does the definition work across development/validation/OOS periods?
+3. Does the result survive no-lookahead reconstruction?
+4. Is the event distribution plausible?
+5. Does the Strategy work before Discovery/Admission?
+6. What is lost separately at Discovery, Entry, and Arbitration?
+
+Historical replay is not the final proof of production-paper behavior.
+
+---
+
+## 10. Explicit promotion states
+
+Use:
+
+```text
+RESEARCH_DESIGN
+↓
+HISTORICAL_VALIDATED
+↓
+SHADOW_VERIFIED
+↓
+PAPER_PROMOTED
+↓
+LIVE_PROMOTED
+```
+
+Do not use one ambiguous word `promotion` for both paper and live.
+
+### RESEARCH_DESIGN
+
+Logic is still being designed. No PAPER authority.
+
+### HISTORICAL_VALIDATED
+
+Minimum requirements:
+
+```text
+causal features only
+no future candle
+no current-pairlist leakage
+no outcome used in feature/Strategy selection
+temporal validation / OOS available
+positive-control sanity checks pass
+Strategy/event distribution plausible
+```
+
+Numerical edge thresholds must be predeclared per Strategy/lane before promotion evaluation.
+
+### SHADOW_VERIFIED
+
+Shadow is for implementation/runtime verification only.
+
+Default target:
+
+```text
+2–5 natural cycles
+```
+
+Required checks:
+
+```text
+0 causal timestamp violations
+0 duplicate identity
+0 unexpected state reset
+0 scheduler overlap
+exact Git/runtime parity
+source freshness fail-safe works
+expected Strategy/origin fields appear
+no unintended READY/PAPER/Telegram/BE mutation
+```
+
+Shadow should not become a permanent holding area.
+
+### PAPER_PROMOTED
+
+After historical and short-shadow gates pass:
+
+```text
+PAPER authority = new contract enabled
+LIVE authority  = unchanged / blocked
+```
+
+Production-paper becomes the main experimental laboratory.
+
+### LIVE_PROMOTED
+
+Separate later change-control. Not the current priority.
+
+---
+
+# 11. Production-Paper is the main forward laboratory
+
+After PAPER promotion, the new BS logic should participate in the natural market decision path.
+
+Main questions:
+
+```text
+Does BS find the right symbols early enough?
+Is Strategy origin correct?
+Does RS overlay improve selection?
+Does Discovery reject good expansion?
+Does entry wait too long?
+Does Pullback represent entry state rather than origin Strategy?
+Does the plan have enough room?
+Does TP1 occur before invalidation?
+```
+
+Paper is allowed to be experimental. Live is not.
+
+---
+
+## 12. Data Production-Paper must persist
+
+Discovery:
+
+```text
+source
+source_at
+symbol
+candidate rank
+flow state
+Early Expansion state
+market context
+```
+
+Origin Strategy:
+
+```text
+origin_strategy_matches[]
+origin_strategy_first_seen_at
+origin_strategy_valid_until
+technical-pattern facts
+```
+
+Selection overlays:
+
+```text
+RS vs BTC
+BTC regime
+USDT.D
+flow
+liquidity
+room
+anti-chase
+```
+
+Setup lifecycle:
+
+```text
+generation_id
+opportunity_id
+requalification
+retest / pullback / continuation state
+```
+
+Entry state:
+
+```text
+entry_state_strategy
+entry_state_observed_at
+entry mode
+entry geometry
+```
+
+Immutable PAPER plan:
+
+```text
+plan_hash
+lane
+entry
+SL / invalidation
+targets
+target ladder
+exit policy
+```
+
+Outcome only after plan freeze:
+
+```text
+MFE
+MAE
+TP1-first
+SL/INVALID-first
+time-to-TP1
+time-to-invalidation
+peak move
+final paper outcome
+```
+
+Rejected / waiting opportunities must also persist:
+
+```text
+FLOW_REJECT
+ROOM_REJECT
+ANTI_CHASE
+WAIT_RETEST
+WAIT_GEOMETRY
+WAIT_THESIS_RESET
+STRATEGY_FAIL
+UNVERIFIED
+```
+
+This is required to answer: `coin moved +20%, but BS rejected it — at which gate?`
+
+---
+
+# 13. Shadow retirement policy
+
+Once a contract is PAPER_PROMOTED and production-paper has completed a clean natural cutover:
+
+1. Freeze the last shadow artifact and receipt.
+2. Preserve Git SHA and hashes.
+3. Disable/retire the shadow scheduler.
+4. Keep the data read-only for forensic comparison.
+5. Use production-paper as the ongoing evidence source.
+
+Shadow may be re-enabled temporarily for a new implementation change or parity investigation.
+
+SGT-3 therefore should not remain active for weeks merely to accumulate edge.
+
+---
+
+# 14. PRIORITY ROADMAP
+
+## Priority 1 — Phase-B 40 historical data foundation
+
+Phase-A analysis is complete enough to unblock Phase-B.
+
+Old state:
+
+```text
+DEFER_UNTIL_PHASE_A_ANALYSIS
+```
+
+New planning state:
+
+```text
+UNBLOCKED_NOT_STARTED
+```
+
+Important: Phase-B data is not yet complete. Historical archive/normalize foundation is complete only for Phase-A Top-10.
+
+Before Phase-B replay:
+
+1. Freeze the exact Phase-B 40-symbol cohort.
+2. Never derive the Phase-B cohort from the current pair list.
+3. Document how symbols were selected.
+4. Download/verify Binance historical 1m archive to the same historical end.
+5. Verify checksums.
+6. Normalize timestamps.
+7. Derive 5m / 15m / 1h / 4h / 1d / W1.
+8. Verify missing-bar status or document exceptions.
+9. Build an H3-style point-in-time historical universe.
+10. Preserve `current_pairlist_used=false`.
+
+Do not start Strategy conclusions on a partially populated 40-symbol dataset.
+
+## Priority 2 — Phase-B 40 Strategy Ground-Truth Replay
+
+Run SGT before Discovery/Admission:
+
+```text
+technical pattern
++
+RS selection overlay
++
+multi-label full Strategy match
+```
+
+Keep lane horizons:
+
+```text
+FAST   = 6h
+MEDIUM = 48h
+SWING  = 7d
+```
+
+Keep development, validation, holdout and OOS separate.
+
+Outputs should include:
+
+```text
+per-cell event count
+MFE / MAE
++4 / +8 / +10 / +20 / +30 / +50
+Fresh Rotation admitted vs rejected at origin
+Early Expansion origin
+origin-to-entry lineage
+```
+
+## Priority 3 — Finalize Strategy definitions
+
+Breakout / Trend Following: use Phase-A + Phase-B evidence to determine whether current technical semantics are sufficiently specific.
+
+Momentum: highest unresolved priority. Build benchmark-neutral technical Momentum without copying winners. Candidate dimensions may include impulse/acceleration, EMA acceptance/slope, HH-HL/BOS progression, relative volume/volume acceleration, range expansion and anti-exhaustion. Thresholds must be predeclared before validation.
+
+Reversal remains deferred until explicitly defined.
+
+## Priority 4 — No-lookahead / temporal validation
+
+Before paper promotion, compare:
+
+```text
+full history logically truncated at t
+vs
+dataset physically ending at t
+```
+
+Any difference in pattern facts, origin Strategy match, selection overlay or lineage timestamps is `LOOKAHEAD_FAIL`.
+
+## Priority 5 — Short shadow verification
+
+Use SGT-3 or successor for only 2–5 natural cycles after the selected contract is implemented.
+
+Verify runtime integrity, not long-term edge.
+
+## Priority 6 — PAPER_PROMOTION
+
+If historical + no-lookahead + short-shadow pass:
+
+```text
+PAPER_TRADING / paper BS uses new contract
+LIVE / BE live authority unchanged
+```
+
+Do not wait for weeks of shadow data.
+
+## Priority 7 — Production-Paper evidence loop
+
+Review natural market evidence:
+
+```text
+Discovery misses
+origin Strategy
+entry-state Strategy
+READY rate
+reject reasons
+TP1-first
+invalid-first
+MFE / MAE
+time-to-target
+room
+anti-chase
+```
+
+Iteration loop:
+
+```text
+paper evidence
+→ hypothesis
+→ historical causal replay
+→ short shadow
+→ paper update
+```
+
+## Priority 8 — Expected Move / Target / Exit after Strategy stabilizes
+
+Do not calibrate downstream sectors against a Strategy identity that is still changing.
+
+Current baseline remains:
+
+```text
+Expected Move = PRECALIBRATION
+Target = default lane ladder
+Exit = FULL_TP1_V1
+```
+
+---
+
+# 15. Exact next-session checklist
+
+### Step 1 — Read current truth
+
+Read:
+
+```text
+docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md
+docs/releases/SPOT_V4_SGT1_HISTORICAL_STRATEGY_GROUND_TRUTH_V1.md
+docs/releases/SPOT_V4_SGT2_ORIGIN_STRATEGY_LINEAGE_V1.md
+docs/releases/SPOT_V4_SGT3_FORWARD_ORIGIN_STRATEGY_SHADOW_V1.md
+docs/canonical/canonical_registry.json
+```
+
+Do not rely only on chat memory.
+
+### Step 2 — Verify runtime
+
+Use Frix Ops first if available; SentinelX fallback.
+
+Verify:
+
+```text
+Git main SHA
+SGT-3 cron active
+source freshness
+no process overlap
+no feature errors
+production baseline unchanged
+```
+
+### Step 3 — Freeze Phase-B cohort
+
+Find the intended Phase-B Total-40 cohort contract. If the exact list is not already frozen in Git, freeze it before downloading.
+
+Do not invent a 40-symbol list from live Binance rankings.
+
+### Step 4 — Build Phase-B historical data
+
+Reuse H2.2/H2.3 patterns with resource guards. Work incrementally.
+
+### Step 5 — Phase-B Strategy replay
+
+Do not route Phase-B through old post-entry Strategy attribution. Run pre-admission, multi-label SGT first.
+
+### Step 6 — Strategy design decision
+
+Only after Phase-B evidence decide:
+
+```text
+keep / adjust Breakout
+keep / adjust Trend
+design Momentum
+defer or design Reversal
+```
+
+### Step 7 — Causal/no-lookahead test
+
+Mandatory before paper authority.
+
+### Step 8 — Short natural shadow
+
+2–5 cycles.
+
+### Step 9 — PAPER_PROMOTE
+
+If gates pass, enable the Strategy contract in production-paper, then retire the long-running Strategy shadow after clean cutover and frozen receipt.
+
+---
+
+# 16. What new chats must NOT do
+
+Do not:
+
+```text
+conclude Strategy is bad from H6 301-Pullback distribution
+delete RS-vs-BTC
+treat RS-vs-BTC as Strategy identity itself
+overwrite origin Strategy with entry-state Pullback
+invent Momentum thresholds from future winners
+use current pair list for historical Phase-B
+use future candles in Strategy selection
+keep a verified change in shadow for weeks by default
+promote paper evidence directly to live
+recalibrate Target/Exit before Strategy semantics stabilize
+```
+
+---
+
+# 17. Operational rules
+
+Project engineering remains Git-first.
+
+For repairs:
+
+```text
+read Git docs
+verify latest implementation
+check Binance documentation/source when exchange semantics matter
+Frix Ops first when available
+SentinelX fallback
+exact Git SHA
+tests
+runtime parity
+receipt
+Git documentation update
+```
+
+If root is required, provide the exact command to the user.
+
+VPS Git CLI auth and Git SSH are already available.
+
+Work incrementally, maximum roughly 20 minutes per repair session.
+
+At session end report:
+
+```text
+DONE
+NOT DONE
+CURRENT SHA
+RUNTIME STATUS
+NEXT EXACT TASK
+```
+
+---
+
+# 18. Current roadmap summary
+
+Completed:
+
+```text
+H2 Phase-A historical data    COMPLETE
+H3 historical universe       COMPLETE
+H4 causal replay              COMPLETE
+H5 no-lookahead               COMPLETE
+H6 outcomes                   COMPLETE
+H7 temporal validation        COMPLETE
+A3.2 Expected Move research   COMPLETE
+A4 research integration       COMPLETE
+Final Production Review       COMPLETE / zero promotion
+SGT-1 Strategy diagnosis      COMPLETE
+SGT-2 origin lineage          COMPLETE
+SGT-3 forward shadow          ACTIVE / natural-cycle PASS
+```
+
+Next:
+
+```text
+1. Phase-B 40 data foundation
+2. Phase-B 40 Strategy replay
+3. finalize Strategy definitions
+4. no-lookahead / temporal gate
+5. short shadow verification
+6. PAPER_PROMOTION
+7. production-paper as main forward lab
+8. retire temporary Strategy shadow after paper cutover
+9. downstream Expected Move / Target / Exit recalibration later
+```
+
+This sequence supersedes the earlier assumption that long-running shadow evidence is the main path to promotion.
