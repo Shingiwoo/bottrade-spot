@@ -8,6 +8,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from typing import Any, Mapping
@@ -58,6 +59,14 @@ PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
 TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
 TRIGGER_EVALUATION_SCHEMA_VERSION = "1.1.0"
+
+MICRO_SONAR_RUNTIME = Path(
+    "/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1"
+)
+MICRO_SONAR_EXPECTED_SHA = "994abf0419d26959135771616f858107d65877b7"
+MICRO_SONAR_RUNNER = (
+    MICRO_SONAR_RUNTIME / "scripts" / "spot_v4_micro_sonar_observer_v1.py"
+)
 
 
 def _utc_iso(value: datetime | None = None) -> str:
@@ -1313,6 +1322,61 @@ def run_cycle(
     return result
 
 
+def _run_micro_sonar_sidecar() -> dict[str, Any]:
+    """Run research-only Micro Sonar after a successful primary paper cycle."""
+    if not MICRO_SONAR_RUNNER.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        head_proc = subprocess.run(
+            ["git", "-C", str(MICRO_SONAR_RUNTIME), "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        head = (head_proc.stdout or "").strip()
+        if head_proc.returncode != 0 or head != MICRO_SONAR_EXPECTED_SHA:
+            return {
+                "status": "FAIL_OPEN_SHA_MISMATCH",
+                "runtime_sha": head or None,
+                "expected_sha": MICRO_SONAR_EXPECTED_SHA,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
+
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(MICRO_SONAR_RUNTIME)
+        proc = subprocess.run(
+            [sys.executable, str(MICRO_SONAR_RUNNER)],
+            cwd=str(MICRO_SONAR_RUNTIME),
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "runtime_sha": head,
+            "stdout_tail": (proc.stdout or "")[-1200:],
+            "stderr_tail": (proc.stderr or "")[-1200:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ready-feed", type=Path, default=DEFAULT_READY_FEED)
@@ -1350,7 +1414,26 @@ def main() -> int:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
     print(json.dumps(result, sort_keys=True, default=str))
-    return 0 if str(result.get("status") or "").startswith(("PASS", "ACTIVATED")) else 2
+    primary_rc = (
+        0
+        if str(result.get("status") or "").startswith(("PASS", "ACTIVATED"))
+        else 2
+    )
+    if primary_rc == 0 and not args.activate_only:
+        sidecar = _run_micro_sonar_sidecar()
+    else:
+        sidecar = {
+            "status": "SKIP_PRIMARY_NOT_RUNNABLE",
+            "primary_returncode": primary_rc,
+            "activate_only": bool(args.activate_only),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    print(
+        "MICRO_SONAR_MINUTE_SIDECAR="
+        + json.dumps(sidecar, ensure_ascii=False, sort_keys=True)
+    )
+    return primary_rc
 
 
 if __name__ == "__main__":
