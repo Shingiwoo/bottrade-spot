@@ -541,3 +541,32 @@ load1 = 0.6919
 
 Cohort remains NOT FROZEN. Raw Phase-B 1m remains NOT STARTED.
 Next action is to continue bounded monthly period tasks from the 3-period cache.
+
+
+## Cached-prefilter monthly runner
+
+After the prefilter reached 676/676, repeated freezer invocations were still
+paying unnecessary S3 discovery/prefilter overhead. A dedicated bounded runner
+now advances only the monthly audit from the immutable completed sample cache:
+
+```text
+scripts/spot_v4_phase_b_40_monthly_runner_v1.py
+```
+
+Fail-closed input contract:
+
+```text
+sample cache rows = exactly 676
+sample transient cached errors = 0
+sample PASS = 228
+sample structural absence = 448
+prefilter limit = 120
+all Phase-A symbols present
+prefilter digest = 3b38d4e0da6c9d956ea5a4655bbeb1d9cdcdb3581daf6a765af42a48f68171d6
+```
+
+The runner uses the same internal lock as the canonical freezer and the same
+monthly cache. It does not use current exchangeInfo/current pairlist and does
+not change Strategy or execution authority.
+
+Combined Phase-B verification after this addition: 31/31 PASS.
