@@ -34,3 +34,26 @@ def test_compare_rows_accepts_exact_parity():
 def test_h5_is_research_only():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+
+def test_all_h4_market_reads_require_as_of():
+    import ast
+    modules = [
+        ROOT/"screener_v33"/"spot_v4"/"unified_market_context_v1.py",
+        ROOT/"screener_v33"/"spot_v4"/"unified_invalidation_research_v1.py",
+        ROOT/"screener_v33"/"spot_v4"/"final_qualification_evidence_v1.py",
+    ]
+    calls = 0
+    violations = []
+    for path in modules:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if isinstance(func, ast.Attribute) and func.attr == "get_klines":
+                calls += 1
+                if not any(kw.arg == "as_of" for kw in node.keywords):
+                    violations.append((str(path.relative_to(ROOT)), node.lineno))
+    assert calls == 6
+    assert violations == []
