@@ -886,6 +886,57 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
     }
 
 
+def _run_sonar_threshold_shadow_sidecar(app_root: Path) -> dict[str, Any]:
+    """Evaluate EMA50/Change24 threshold matrix on detected Sonar rows only."""
+    script = app_root / "app" / "scripts" / "spot_v4_sonar_threshold_shadow_v1.py"
+    sonar = (
+        app_root
+        / "research"
+        / "spot_v4_unified_attention_sonar_v1"
+        / "latest.json"
+    )
+    fresh_rotation = Path(
+        "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
+    )
+    if not script.is_file() or not sonar.is_file() or not fresh_rotation.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--runtime-root",
+                str(app_root),
+                "--fresh-rotation-latest",
+                str(fresh_rotation),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_market_pressure_resilience_evidence_sidecar(app_root: Path) -> dict[str, Any]:
     """Collect 5M-primary market-pressure resilience evidence without decision authority."""
     script = app_root / "app" / "scripts" / "spot_v4_market_pressure_resilience_evidence_v2.py"
@@ -1101,6 +1152,9 @@ def main() -> int:
 
     attention_sonar_sidecar = _run_unified_attention_sonar_sidecar(args.app_root)
     print("UNIFIED_ATTENTION_SONAR_SIDECAR=" + json.dumps(attention_sonar_sidecar, ensure_ascii=False, sort_keys=True))
+
+    threshold_shadow_sidecar = _run_sonar_threshold_shadow_sidecar(args.app_root)
+    print("SONAR_THRESHOLD_SHADOW_SIDECAR=" + json.dumps(threshold_shadow_sidecar, ensure_ascii=False, sort_keys=True))
 
     strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
     print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
