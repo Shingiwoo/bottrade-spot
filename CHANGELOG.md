@@ -1,3 +1,19 @@
+## 2026-09-26 — SGT-3 Forward Origin Strategy Shadow ACTIVE
+
+- Added stateful forward Origin Strategy shadow over Fresh Rotation flow-admitted, flow-rejected and Early Spot Expansion sources.
+- Causal market facts use only closed candles bounded by Fresh Rotation captured_at_utc.
+- First cycle: 55 symbols, 0 feature errors, 50 current full Matrix matches and 50 new origin events.
+- BBUSDT and FLOWUSDT were FLOW_REJECTED while already carrying expansion-family Strategy matches.
+- All three Early Spot Expansion candidates (ALICE, IMX, T) carried expansion-family origins.
+- Exact causal READY lineage is persisted separately from later entry-state Strategy.
+- Runtime script deployed from exact Git SHA 0f30887a100e0ea94d3a1150441df6a0250005f2 with hash parity PASS.
+- Research-only sentinelx cron runs every 5 minutes under flock; stale sources over 20 minutes fail safe.
+- No Strategy/Profile/READY/PAPER/Telegram/BE/live-order mutation and no production service restart.
+- Natural cron second cycle PASS: Fresh Rotation 08:18:34Z was consumed at 08:20:02Z with 0 feature errors, 7 new origin events and no process overlap.
+- BBUSDT and FLOWUSDT remained expansion-origin matches while FLOW_REJECTED on the natural cycle.
+- SGT-3 status is ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS.
+- Next: Phase-B 40 historical Strategy replay while SGT-3 continues accumulating forward evidence.
+
 ## 2026-09-26 — SGT-2 origin Strategy lineage diagnostic
 
 - Split current Strategy Matrix rules into technical pattern versus RS-vs-BTC selection overlay without inventing new thresholds.
