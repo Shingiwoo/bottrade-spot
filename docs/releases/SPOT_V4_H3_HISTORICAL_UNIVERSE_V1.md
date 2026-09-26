@@ -107,7 +107,7 @@ Missing USDT.D never blocks H3.
 Default output:
 
 ```text
-/mnt/spot/research/spot_v4_h3_historical_universe_v1/
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/
 ├── h3_phase_a_2024.parquet
 ├── h3_phase_a_2025.parquet
 ├── h3_phase_a_2026.parquet
