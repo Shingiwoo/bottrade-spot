@@ -141,3 +141,25 @@ def test_actionable_guard_downgrades_active_resistance():
     snap, _, _ = build_decision_snapshot(q, evaluated_at=NOW)
     assert snap["rows"][0]["action"] == "WAIT_RECLAIM"
     assert snap["rows"][0]["actionable_entry_shadow"] is False
+
+
+
+def test_minute_chain_orders_fast_then_decision_then_forward_and_preserves_primary_rc():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "scripts/spot_v4_canonical_signal_dev_paper_v1.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def _run_sonar_entry_decision_sidecar()" in text
+    assert "def _run_sonar_forward_validation_sidecar()" in text
+    main = text.split("def main() -> int:", 1)[1]
+    assert main.index("_run_sonar_fast_qualification_sidecar()") < main.index(
+        "_run_sonar_entry_decision_sidecar()"
+    )
+    assert main.index("_run_sonar_entry_decision_sidecar()") < main.index(
+        "_run_sonar_forward_validation_sidecar()"
+    )
+    assert "SONAR_ENTRY_DECISION_SIDECAR=" in main
+    assert "SONAR_FORWARD_VALIDATION_SIDECAR=" in main
+    assert "return primary_rc" in main
