@@ -202,7 +202,7 @@ def test_cached_404_is_structural_and_reused_without_worker_call():
 
 def test_direct_entrypoint_help_imports_monthly_audit():
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "spot_v4_phase_b_40_cohort_freeze_v1.py"), "--help"],
+        [sys.executable, str(SCRIPT), "--help"],
         text=True,
         capture_output=True,
         check=False,
