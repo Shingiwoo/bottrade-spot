@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from screener_v33.spot_v4.micro_sonar_observer_v1 import build_snapshot
+from screener_v33.spot_v4.micro_sonar_observer_v1 import build_snapshot, fetch_live_rolling_1m
 
 
 NOW = datetime(2026, 9, 26, 9, 40, tzinfo=timezone.utc)
@@ -81,3 +81,33 @@ def test_micro_observer_history_is_bounded():
             observed_at=NOW + timedelta(minutes=index),
         )
     assert len(state["symbols"]["AAAUSDT"]["history"]) == 20
+
+
+def test_live_fetch_is_lightweight_and_defers_deep_symbol_requests():
+    class FakeClient:
+        def __init__(self):
+            self.calls = []
+
+        def get_all_tickers(self, quote):
+            self.calls.append(("all", quote))
+            return [
+                {"symbol": "AAAUSDT"},
+                {"symbol": "BBBUSDT"},
+            ]
+
+        def get_rolling_tickers(self, symbols, window):
+            self.calls.append(("rolling", tuple(symbols), window))
+            return {
+                symbol: row(symbol, 0.1, 100.0)
+                for symbol in symbols
+            }
+
+    client = FakeClient()
+    rolling, telemetry = fetch_live_rolling_1m(client)
+    assert set(rolling) == {"AAAUSDT", "BBBUSDT"}
+    assert client.calls == [
+        ("all", "USDT"),
+        ("rolling", ("AAAUSDT", "BBBUSDT"), "1m"),
+    ]
+    assert telemetry["deep_symbol_fetch_count"] == 0
+    assert telemetry["decision_authority"] == "NONE"
