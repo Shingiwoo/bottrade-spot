@@ -1,6 +1,7 @@
 "use strict";
 let payload = null;
 let selectedSignalKey = null;
+let currentPage = 1;
 let refreshInFlight = false;
 const $ = id => document.getElementById(id);
 
@@ -14,7 +15,7 @@ function signalKey(s) {
 
 function selectedSignal() {
   if (!payload || !selectedSignalKey) return null;
-  return (payload.signal_history || []).find(s => signalKey(s) === selectedSignalKey) || null;
+  return (payload.rows || []).find(s => signalKey(s) === selectedSignalKey) || null;
 }
 
 function resetDetail(message="Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.") {
@@ -207,50 +208,27 @@ function render({preserveScroll=true}={}) {
   if (!payload) {
     history.replaceChildren();
     resetDetail("Data canonical tidak tersedia.");
-
     ["total","filled","active","terminal","tp1","shown","watermark"].forEach(id => $(id).textContent = "—");
     return;
   }
 
-  const hours = $("period").value;
-  const cutoff = hours === "all" ? -Infinity : Date.now() - Number(hours)*3600000;
-  const rows = payload.signal_history.filter(s => new Date(s.decision_at).getTime() >= cutoff);
-  const filled = rows.filter(s => s.fill_at != null);
-  const tp1 = filled.filter(s => Number(s.highest_tp_hit || 0) >= 1);
-
-  $("total").textContent = rows.length;
-  $("filled").textContent = filled.length;
-  $("active").textContent = rows.filter(s => !s.terminal).length;
-  $("terminal").textContent = rows.filter(s => s.terminal).length;
-  $("tp1").textContent = filled.length
-    ? tp1.length + "/" + filled.length + " (" + (100*tp1.length/filled.length).toFixed(1) + "%)"
+  const summary = payload.summary || {};
+  $("total").textContent = summary.total == null ? "—" : summary.total;
+  $("filled").textContent = summary.filled == null ? "—" : summary.filled;
+  $("active").textContent = summary.active == null ? "—" : summary.active;
+  $("terminal").textContent = summary.terminal == null ? "—" : summary.terminal;
+  $("tp1").textContent = summary.filled
+    ? String(summary.tp1_count || 0) + "/" + summary.filled + " (" + Number(summary.tp1_rate_pct || 0).toFixed(1) + "%)"
     : "— (0 filled)";
 
-  const filterValue = $("filter").value;
-  const filters = {
-    all: () => true,
-    active: s => !s.terminal,
-    ready: s => s.ui_status === "SIGNAL_READY",
-    terminal: s => s.terminal,
-    invalid: s => s.lifecycle_state === "INVALID",
-  };
-  let predicate = filters[filterValue];
-  const tpMatch = /^tp(10|[1-9])$/.exec(filterValue);
-  if (tpMatch) {
-    const level = Number(tpMatch[1]);
-    predicate = s => Number(s.highest_tp_hit || 0) >= level;
-  }
-  predicate = predicate || filters.all;
-
-  const laneFilter = $("laneFilter")?.value || "all";
-  const lanePredicate = laneFilter === "all"
-    ? () => true
-    : laneFilter === "legacy"
-      ? s => canonicalLane(s) === "—"
-      : s => canonicalLane(s) === laneFilter;
-  const visible = rows.filter(predicate).filter(lanePredicate);
-  $("shown").textContent = visible.length + " sinyal ditampilkan";
+  const visible = payload.rows || [];
+  const p = payload.pagination || {page:1,pages:1,total:0,from:0,to:0};
+  currentPage = Number(p.page || 1);
+  $("shown").textContent = String(p.total || 0) + " sinyal cocok filter · " + String(p.from || 0) + "–" + String(p.to || 0);
   $("watermark").textContent = "Aktivasi: " + time(payload.activation_watermark);
+  if ($("perfPageLabel")) $("perfPageLabel").textContent = "Page " + String(p.page || 1) + " / " + String(p.pages || 1);
+  if ($("perfPrev")) $("perfPrev").disabled = Number(p.page || 1) <= 1;
+  if ($("perfNext")) $("perfNext").disabled = Number(p.page || 1) >= Number(p.pages || 1);
 
   for (const s of visible) {
     const tr = document.createElement("tr");
@@ -277,7 +255,7 @@ function render({preserveScroll=true}={}) {
       tr.append(td);
     });
     if (tr.children[1]) {
-      tr.children[1].innerHTML = `<span class="lane-badge ${laneClass(s)}">${canonicalLane(s)}</span>`;
+      tr.children[1].innerHTML = '<span class="lane-badge ' + laneClass(s) + '">' + canonicalLane(s) + "</span>";
     }
     const td = document.createElement("td");
     const button = document.createElement("button");
@@ -317,7 +295,7 @@ function render({preserveScroll=true}={}) {
     renderDetail(keep);
   } else if (selectedSignalKey) {
     selectedSignalKey = null;
-    resetDetail("Sinyal yang dipilih sudah tidak ada di canonical history.");
+    resetDetail("Sinyal yang dipilih tidak ada di halaman ini.");
   } else {
     resetDetail();
   }
@@ -327,14 +305,24 @@ function render({preserveScroll=true}={}) {
   }
 }
 
+function performanceQuery() {
+  return new URLSearchParams({
+    page: String(currentPage),
+    page_size: "25",
+    period: $("period").value || "all",
+    status: $("filter").value || "all",
+    lane: $("laneFilter") ? $("laneFilter").value : "all"
+  });
+}
+
 async function load({manual=false}={}) {
   if (refreshInFlight) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/latest", {cache:"no-store"});
+    const response = await fetch("/api/v2/performance?" + performanceQuery().toString(), {cache:"no-store"});
     if (!response.ok) throw new Error("unavailable");
     payload=await response.json();
-    $("perfStatus").textContent = payload.ui.status + " · " + time(payload.ui.source_evaluated_at) + " · " + payload.ui.message;
+    $("perfStatus").textContent = (payload.ui.status || "UNKNOWN") + " · " + time(payload.ui.source_evaluated_at) + " · " + (payload.ui.message || "");
     render({preserveScroll:true});
   } catch (_) {
     payload=null;
@@ -345,9 +333,23 @@ async function load({manual=false}={}) {
   }
 }
 
+function resetPerformancePage() {
+  currentPage = 1;
+  selectedSignalKey = null;
+  load();
+}
+
+function changePerformancePage(delta) {
+  currentPage = Math.max(1, currentPage + delta);
+  selectedSignalKey = null;
+  load();
+}
+
 $("refresh").addEventListener("click", () => load({manual:true}));
-$("period").addEventListener("change", () => render({preserveScroll:true}));
-$("filter").addEventListener("change", () => render({preserveScroll:true}));
-$("laneFilter")?.addEventListener("change", () => render({preserveScroll:true}));
+$("period").addEventListener("change", resetPerformancePage);
+$("filter").addEventListener("change", resetPerformancePage);
+$("laneFilter")?.addEventListener("change", resetPerformancePage);
+$("perfPrev")?.addEventListener("click", () => changePerformancePage(-1));
+$("perfNext")?.addEventListener("click", () => changePerformancePage(1));
 load();
 setInterval(() => load(), 30000);
