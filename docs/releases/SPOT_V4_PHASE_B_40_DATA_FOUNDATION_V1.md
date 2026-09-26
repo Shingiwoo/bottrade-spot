@@ -444,3 +444,56 @@ ZIP files have companion .CHECKSUM SHA-256 evidence.
 This change reduces runtime pressure only. It does not relax the exact
 historical coverage requirement and does not mutate Strategy, READY, PAPER,
 Telegram, BE, or live trading.
+
+
+## Continuation checkpoint — direct-entrypoint fix + prefilter progress
+
+A runtime integration issue was found before any new archive work was accepted:
+
+```text
+python3 scripts/spot_v4_phase_b_40_cohort_freeze_v1.py
+-> ModuleNotFoundError: No module named 'scripts'
+```
+
+Cause: the monthly audit helper was imported as if `scripts/` were a Python
+package. The freezer is invoked as a direct script in operations, so sibling
+module loading must be path-safe.
+
+Fix:
+
+```text
+load spot_v4_phase_b_40_monthly_chunk_audit_v1.py
+by exact sibling Path(__file__) via importlib
+```
+
+Regression verification:
+
+```text
+direct --help entrypoint = PASS
+combined Phase-B suite = 26/26 PASS
+merge = PR #398
+merge SHA = daf63f8dc82551f3aa37eb4c58d3300308594c98
+```
+
+After the fix, the archive-only prefilter resumed from the existing cache.
+The guarded cycle advanced:
+
+```text
+sample cache rows: 180 -> 200
+sample PASS: 73
+sample structural absence: 127
+sample transient source errors: 0
+full monthly audit cache: 0
+cohort frozen: NO
+raw Phase-B 1m: NOT STARTED
+```
+
+The cycle stopped automatically when:
+
+```text
+load1 = 1.9150
+max load1 guard = 1.5
+status = DEFER_RESOURCE_GUARD_DURING_PREFILTER
+```
+
+No partial prefilter or monthly result is authorized as cohort membership.
