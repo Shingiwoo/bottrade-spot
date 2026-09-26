@@ -620,8 +620,9 @@ def _reject_evidence(
 
 
 MARKET_MOVER_MODEL = "SPOT_V4_MARKET_MOVER_ROTATION_V2"
-MARKET_MOVER_SCHEMA_VERSION = "2.0.0"
+MARKET_MOVER_SCHEMA_VERSION = "2.1.0"
 MARKET_MOVER_DEFAULT_TOP_N = 20
+MARKET_MOVER_TRAJECTORY_MAX_POINTS = 16
 MARKET_MOVER_ACCEL_RANK_DELTA = 10
 MARKET_MOVER_WINDOWS = ("1h", "4h", "24h")
 
@@ -673,6 +674,58 @@ def _prior_rank(row: dict[str, Any], key: str, legacy_key: str | None = None) ->
         return int(raw) if raw not in (None, "") else None
     except (TypeError, ValueError):
         return None
+
+
+def _rank_trajectory(
+    prior: dict[str, Any],
+    *,
+    key: str,
+    rank: int | None,
+    state: str,
+    captured_at_utc: str,
+) -> list[dict[str, Any]]:
+    """Carry a bounded changed-rank trajectory through latest snapshots.
+
+    Only rank/state transitions are appended, so the memory stays compact even
+    though Fresh Rotation runs frequently. This is observational context only.
+    """
+    raw = prior.get(key)
+    history: list[dict[str, Any]] = []
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            item_rank = _prior_rank(item, "rank")
+            if item_rank is None:
+                continue
+            history.append(
+                {
+                    "captured_at_utc": str(item.get("captured_at_utc") or ""),
+                    "rank": item_rank,
+                    "state": str(item.get("state") or ""),
+                }
+            )
+
+    if rank is not None:
+        point = {
+            "captured_at_utc": captured_at_utc,
+            "rank": int(rank),
+            "state": str(state or ""),
+        }
+        if (
+            not history
+            or history[-1]["rank"] != point["rank"]
+            or history[-1]["state"] != point["state"]
+        ):
+            history.append(point)
+
+    return history[-MARKET_MOVER_TRAJECTORY_MAX_POINTS:]
+
+
+def _best_rank(prior: dict[str, Any], key: str, current_rank: int | None) -> int | None:
+    prior_best = _prior_rank(prior, key)
+    values = [value for value in (prior_best, current_rank) if value is not None]
+    return min(values) if values else None
 
 
 def _window_alignment(row: dict[str, Any]) -> str:
@@ -813,6 +866,56 @@ def build_market_mover_rotation(
                 if current_loser is not None
                 else "WINDOW_UNAVAILABLE"
             )
+
+            trajectory_key = f"gainer_rank_trajectory_{window}"
+            enriched[trajectory_key] = _rank_trajectory(
+                prior,
+                key=trajectory_key,
+                rank=current_gainer,
+                state=enriched[f"gainer_state_{window}"],
+                captured_at_utc=captured_at_utc,
+            )
+            enriched[f"best_gainer_rank_{window}"] = _best_rank(
+                prior,
+                f"best_gainer_rank_{window}",
+                current_gainer,
+            )
+            prior_ever_top10 = bool(prior.get(f"ever_top10_{window}"))
+            current_top10 = current_gainer is not None and current_gainer <= 10
+            enriched[f"ever_top10_{window}"] = prior_ever_top10 or current_top10
+            enriched[f"last_top10_at_{window}_utc"] = (
+                captured_at_utc
+                if current_top10
+                else prior.get(f"last_top10_at_{window}_utc")
+            )
+
+        prior_leader = any(
+            bool(prior.get(f"ever_top10_{window}"))
+            for window in MARKET_MOVER_WINDOWS
+        )
+        current_or_historical_leader = any(
+            bool(enriched.get(f"ever_top10_{window}"))
+            for window in MARKET_MOVER_WINDOWS
+        )
+        rank_1h = _prior_rank(enriched, "gainer_rank_1h")
+        delta_1h = _prior_rank(enriched, "gainer_rank_delta_1h")
+        one_hour_accelerating = (
+            rank_1h is not None
+            and rank_1h <= 20
+            and delta_1h is not None
+            and delta_1h >= MARKET_MOVER_ACCEL_RANK_DELTA
+        )
+        enriched["leader_memory"] = {
+            "prior_top10_leader": prior_leader,
+            "ever_top10_leader": current_or_historical_leader,
+            "fresh_acceleration_context": bool(
+                not prior_leader and one_hour_accelerating
+            ),
+            "reacceleration_context": bool(
+                prior_leader and one_hour_accelerating
+            ),
+            "observational_only": True,
+        }
 
         # Backward-compatible V1 aliases remain 24h-based.
         enriched["gainer_rank"] = enriched["gainer_rank_24h"]
