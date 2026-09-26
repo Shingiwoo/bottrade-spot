@@ -1,3 +1,23 @@
+## 2026-09-26 — H4 Full Phase-A Historical Causal Replay COMPLETE
+
+- Completed 2026 Q1, Q2 and Q3-partial through 2026-09-24 from the frozen
+  2025Q4 checkpoint.
+- Merged the complete 11-shard Phase-A chain covering 2024-01-01 through
+  2026-09-24.
+- Full result: 23,952 source snapshots, 19,621 processed snapshots, 63,430
+  decision rows and 323 unique HISTORICAL_CAUSAL_ANCHOR rows.
+- H3 source snapshot parity = PASS.
+- Exact duplicate decisions = 0; future-cutoff violations = 0.
+- Independent audit: all 323 anchor hashes valid; forbidden outcome-key hits = 0.
+- Current pairlist, future-source and outcome-source usage remain false.
+- Full anchors SHA256:
+  `24f213c5d7d13bea98abe714fd25753ae7e371602734c122a58740c9659bbb44`.
+- Full decision-ledger SHA256:
+  `79ab9c6c1ccf146a5c2c4a102091c8edd8df2cabefc82a98c81e0dba9fd742bc`.
+- Final VPS state clean: no H4 replay process and no replay lock.
+- H4 is closed. H5 Lookahead Audit is now READY_TO_START; H6 remains blocked
+  until H5 passes.
+
 ## 2026-09-26 — H4 Phase-A 2025 quarterly replay COMPLETE
 
 - Continued directly from the frozen 2024Q4 checkpoint; no lifecycle reset.
