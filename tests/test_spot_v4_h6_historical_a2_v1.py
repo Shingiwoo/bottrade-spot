@@ -75,3 +75,29 @@ def test_month_keys_cross_year():
 def test_h6_has_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+
+def test_dataset_append_remains_inside_anchor_loop():
+    import ast
+    source=P.read_text(encoding="utf-8")
+    tree=ast.parse(source)
+    parents={}
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            parents[child]=node
+    appends=[]
+    for node in ast.walk(tree):
+        if not isinstance(node,ast.Call):
+            continue
+        f=node.func
+        if isinstance(f,ast.Attribute) and f.attr=="append" and isinstance(f.value,ast.Name) and f.value.id=="dataset":
+            appends.append(node)
+    assert len(appends)==1
+    cur=appends[0]
+    inside_anchor_loop=False
+    while cur in parents:
+        cur=parents[cur]
+        if isinstance(cur,ast.For) and isinstance(cur.target,ast.Name) and cur.target.id=="anchor":
+            inside_anchor_loop=True
+            break
+    assert inside_anchor_loop is True
