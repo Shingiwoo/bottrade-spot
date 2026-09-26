@@ -1,6 +1,6 @@
 # Spot V4 H3 Historical Universe Reconstruction V1
 
-Status: **IMPLEMENTED — Phase-A validation pending runtime full reconstruction**
+Status: **PHASE_A_COMPLETE — full reconstruction PASS**
 
 Date: 2026-09-26
 
@@ -149,3 +149,52 @@ historical trade decisions. H4 will consume data no newer than timestamp t to
 build HISTORICAL_CAUSAL_ANCHOR. H5 must still prove logical truncation and
 physical truncation produce identical decisions before historical A2 outcomes
 are trusted.
+
+
+## Phase-A closeout evidence
+
+Full reconstruction was executed from the Git branch implementation and passed:
+
+```text
+snapshots                  = 23,952
+symbols                    = 10
+rows                       = 239,520
+unique (timestamp,symbol)  = 239,520
+duplicates                 = 0
+future cutoff violations   = 0
+market_data_available      = 239,520
+symbol_existed             = 239,520
+USDT.D policy violations   = 0
+Fresh Rotation eligible    = 63,430
+full_market_parity=true    = 0
+```
+
+Timeline:
+
+```text
+2024-01-01T00:59:59.999Z
+→ 2026-09-24T23:59:59.999Z
+```
+
+Frozen artifacts:
+
+```text
+2024 rows 87,840
+sha256 4640ae0b614d8ffe4eae9ed3709ddd2bd51177164cc33b3d8b2225c886dfbc9b
+
+2025 rows 87,600
+sha256 cc6d0f60da14cd3c826c4b026e2d57493f278eaf00754d820dc0fcdd9c628c92
+
+2026 rows 64,080
+sha256 59e8da003ef4f3e61a4e8e9f42780408b67a55a628cc85888c7fe1cadedd2636
+```
+
+Runtime evidence directory:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_h3_historical_universe_v1/full_phase_a/
+```
+
+The result is explicitly **Phase-A causal reconstruction**, not full-market
+production parity. Phase B remains deferred. H4 is now the next roadmap step.
