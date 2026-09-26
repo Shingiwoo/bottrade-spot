@@ -129,3 +129,23 @@ def test_mover_registration_outcome_summary():
     assert row["sample_count"] == 2
     assert row["decisive_count"] == 2
     assert row["tp1_rate_decisive_pct"] == 50.0
+
+
+def test_unified_bs_scheduler_sidecar_is_fail_open_and_lightweight():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "scripts/spot_v4_strategy_matrix_shadow_v1.py").read_text(encoding="utf-8")
+    assert "def _run_unified_attention_sonar_sidecar" in text
+    assert "UNIFIED_ATTENTION_SONAR_SIDECAR=" in text
+
+    section = text.split(
+        "def _run_unified_attention_sonar_sidecar", 1
+    )[1].split(
+        "def _run_market_pressure_resilience_evidence_sidecar", 1
+    )[0]
+    assert '"status": "FAIL_OPEN"' in section
+    assert '"decision_authority": "NONE"' in section
+    assert "--legacy-events" not in section
+    assert "paper/events.jsonl" in section  # comment documents the deliberate omission
+    assert "timeout=15" in section
