@@ -3,15 +3,20 @@ from __future__ import annotations
 
 """Freeze the Phase-B total-40 historical cohort from Binance public archives.
 
-Important invariants:
-- no current exchangeInfo / current pairlist;
-- archive-driven historical symbol discovery only;
-- Phase-A frozen 10 symbols are preserved;
-- 30 additions require full 2024-01-01..2026-09-24 daily coverage;
-- ranking uses median daily quote volume over the complete window;
-- stable/fiat/leveraged-token bases are excluded before ranking.
+Governance invariants:
+- NEVER use current exchangeInfo/current pairlist for membership.
+- Discover candidates from Binance public archive prefixes.
+- Preserve the already-frozen Phase-A 10 exactly.
+- Select 30 additions by historical liquidity with full-window verification.
+- Require 998 daily observations from 2024-01-01 through 2026-09-24.
+- Exclude stable/fiat and leveraged-token bases deterministically.
 
-This script is RESEARCH_ONLY and has no trading authority.
+The expensive full-window audit is bounded by an archive-only prefilter:
+several 1d archive months distributed over 2024-2026 are sampled for every
+archive-discovered candidate; the top-N sample-liquidity candidates are then
+recomputed over all 998 days. This is a cohort-design rule, not a trading rule.
+
+RESEARCH_ONLY. No READY/PAPER/Telegram/BE/live authority.
 """
 
 import argparse
@@ -24,45 +29,39 @@ import json
 from pathlib import Path
 import re
 import statistics
-from typing import Any
+import time
+from typing import Any, Iterable
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zipfile
 
 MODEL = "SPOT_V4_PHASE_B_40_COHORT_FREEZE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 S3_LIST_BASE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 DATA_BASE = "https://data.binance.vision/"
-USER_AGENT = "bottrade-spot-phase-b-40-freeze/1.0"
+USER_AGENT = "bottrade-spot-phase-b-40-freeze/1.1"
 START = date(2024, 1, 1)
 END = date(2026, 9, 24)
 EXPECTED_DAYS = (END - START).days + 1
+PREFILTER_MONTHS = ("2024-01", "2024-07", "2025-01", "2025-07", "2026-01", "2026-08")
+PREFILTER_DAY = "2026-09-24"
+
 PHASE_A = (
-    "BTCUSDT",
-    "ETHUSDT",
-    "SOLUSDT",
-    "XRPUSDT",
-    "BNBUSDT",
-    "DOGEUSDT",
-    "PEPEUSDT",
-    "ADAUSDT",
-    "TRXUSDT",
-    "AVAXUSDT",
+    "BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT",
+    "DOGEUSDT", "PEPEUSDT", "ADAUSDT", "TRXUSDT", "AVAXUSDT",
 )
-STABLE_FIAT_BASES = frozenset(
-    {
-        "BUSD", "USDC", "TUSD", "USDP", "DAI", "FDUSD", "USDS", "USDSB",
-        "UST", "USTC", "PAX", "GUSD", "VAI", "EUR", "AEUR", "EURI", "TRY",
-        "BRL", "GBP", "AUD", "RUB", "UAH", "NGN", "BIDR", "IDRT", "ZAR",
-        "RON", "PLN", "CZK", "JPY", "USD1", "BFUSD", "RLUSD",
-    }
-)
+
+STABLE_FIAT_BASES = frozenset({
+    "BUSD", "USDC", "TUSD", "USDP", "DAI", "FDUSD", "USDS", "USDSB",
+    "UST", "USTC", "PAX", "GUSD", "VAI", "EUR", "AEUR", "EURI", "TRY",
+    "BRL", "GBP", "AUD", "RUB", "UAH", "NGN", "BIDR", "IDRT", "ZAR",
+    "RON", "PLN", "CZK", "JPY", "USD1", "BFUSD", "RLUSD",
+})
 EXPLICIT_BLOCK_BASES = frozenset({"BTCST"})
 LEVERAGED_BASE_RE = re.compile(r".*(?:UP|DOWN|BULL|BEAR)$")
 USDT_SYMBOL_RE = re.compile(r"^[A-Z0-9]+USDT$")
-MONTH_RE = re.compile(r"^(?P<symbol>[A-Z0-9]+)-1d-(?P<period>\d{4}-\d{2})\.zip$")
-DAY_RE = re.compile(r"^(?P<symbol>[A-Z0-9]+)-1d-(?P<period>\d{4}-\d{2}-\d{2})\.zip$")
 S3_NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
 
 
@@ -70,13 +69,23 @@ def iso_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
 
-def http_bytes(url: str, timeout: float) -> bytes:
-    req = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+def http_bytes(url: str, *, timeout: float, retries: int) -> bytes:
+    last: Exception | None = None
+    for attempt in range(retries):
+        try:
+            req = Request(url, headers={"User-Agent": USER_AGENT})
+            with urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except (HTTPError, URLError, TimeoutError, OSError) as exc:
+            last = exc
+            if isinstance(exc, HTTPError) and exc.code == 404:
+                raise
+            if attempt + 1 < retries:
+                time.sleep(min(2.0, 0.25 * (2 ** attempt)))
+    raise RuntimeError(f"HTTP_RETRY_EXHAUSTED:{url}:{type(last).__name__}:{last}")
 
 
-def list_s3(prefix: str, *, delimiter: str | None = None, timeout: float = 20.0) -> tuple[list[str], list[str]]:
+def list_s3(prefix: str, *, delimiter: str | None, timeout: float, retries: int) -> tuple[list[str], list[str]]:
     keys: list[str] = []
     common: list[str] = []
     marker: str | None = None
@@ -86,7 +95,7 @@ def list_s3(prefix: str, *, delimiter: str | None = None, timeout: float = 20.0)
             params["delimiter"] = delimiter
         if marker:
             params["marker"] = marker
-        root = ET.fromstring(http_bytes(S3_LIST_BASE + "?" + urlencode(params), timeout))
+        root = ET.fromstring(http_bytes(S3_LIST_BASE + "?" + urlencode(params), timeout=timeout, retries=retries))
         keys.extend(x.text or "" for x in root.findall("s3:Contents/s3:Key", S3_NS))
         common.extend(x.text or "" for x in root.findall("s3:CommonPrefixes/s3:Prefix", S3_NS))
         truncated = (root.findtext("s3:IsTruncated", default="false", namespaces=S3_NS) or "false").lower() == "true"
@@ -97,10 +106,15 @@ def list_s3(prefix: str, *, delimiter: str | None = None, timeout: float = 20.0)
         )
 
 
-def discover_archive_usdt_symbols(timeout: float) -> list[str]:
+def discover_archive_usdt_symbols(timeout: float, retries: int) -> list[str]:
     symbols: set[str] = set()
     for cadence in ("monthly", "daily"):
-        _keys, common = list_s3(f"data/spot/{cadence}/klines/", delimiter="/", timeout=timeout)
+        _keys, common = list_s3(
+            f"data/spot/{cadence}/klines/",
+            delimiter="/",
+            timeout=timeout,
+            retries=retries,
+        )
         for value in common:
             symbol = value.rstrip("/").split("/")[-1].upper()
             if USDT_SYMBOL_RE.fullmatch(symbol):
@@ -118,50 +132,21 @@ def symbol_allowed(symbol: str) -> bool:
     base = base_asset(symbol)
     if base in STABLE_FIAT_BASES or base in EXPLICIT_BLOCK_BASES:
         return False
-    if LEVERAGED_BASE_RE.fullmatch(base):
-        return False
-    return True
+    return LEVERAGED_BASE_RE.fullmatch(base) is None
 
 
-def required_months() -> list[str]:
+def required_months() -> tuple[str, ...]:
     out: list[str] = []
     cur = date(2024, 1, 1)
     last = date(2026, 8, 1)
     while cur <= last:
         out.append(cur.strftime("%Y-%m"))
         cur = date(cur.year + 1, 1, 1) if cur.month == 12 else date(cur.year, cur.month + 1, 1)
-    return out
+    return tuple(out)
 
 
-def required_days() -> list[str]:
-    return [date(2026, 9, day).isoformat() for day in range(1, 25)]
-
-
-REQ_MONTHS = tuple(required_months())
-REQ_DAYS = tuple(required_days())
-
-
-def inspect_archive_coverage(symbol: str, timeout: float) -> dict[str, Any]:
-    monthly_keys, _ = list_s3(f"data/spot/monthly/klines/{symbol}/1d/", timeout=timeout)
-    daily_keys, _ = list_s3(f"data/spot/daily/klines/{symbol}/1d/", timeout=timeout)
-    months: set[str] = set()
-    days: set[str] = set()
-    for key in monthly_keys:
-        match = MONTH_RE.fullmatch(key.rsplit("/", 1)[-1])
-        if match and match.group("symbol") == symbol:
-            months.add(match.group("period"))
-    for key in daily_keys:
-        match = DAY_RE.fullmatch(key.rsplit("/", 1)[-1])
-        if match and match.group("symbol") == symbol:
-            days.add(match.group("period"))
-    missing_months = [x for x in REQ_MONTHS if x not in months]
-    missing_days = [x for x in REQ_DAYS if x not in days]
-    return {
-        "symbol": symbol,
-        "archive_coverage_complete": not missing_months and not missing_days,
-        "missing_months": missing_months,
-        "missing_days": missing_days,
-    }
+REQ_MONTHS = required_months()
+REQ_DAYS = tuple(date(2026, 9, d).isoformat() for d in range(1, 25))
 
 
 def normalize_epoch_ms(value: int) -> int:
@@ -172,180 +157,199 @@ def normalize_epoch_ms(value: int) -> int:
     raise ValueError(f"UNSUPPORTED_TIMESTAMP:{value}")
 
 
-def zip_csv_rows(url: str, timeout: float) -> list[list[str]]:
-    raw = http_bytes(url, timeout)
+def zip_csv_rows(url: str, *, timeout: float, retries: int) -> list[list[str]]:
+    raw = http_bytes(url, timeout=timeout, retries=retries)
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
         names = [name for name in zf.namelist() if not name.endswith("/")]
         if len(names) != 1:
             raise RuntimeError(f"ZIP_MEMBER_COUNT:{url}:{len(names)}")
-        with zf.open(names[0]) as raw_member:
-            text = io.TextIOWrapper(raw_member, encoding="utf-8", newline="")
+        with zf.open(names[0]) as member:
+            text = io.TextIOWrapper(member, encoding="utf-8", newline="")
             return [row for row in csv.reader(text) if row]
 
 
-def load_daily_quote_volume(symbol: str, timeout: float) -> dict[str, Any]:
-    by_day: dict[date, float] = {}
-    for period in REQ_MONTHS:
-        url = f"{DATA_BASE}data/spot/monthly/klines/{symbol}/1d/{symbol}-1d-{period}.zip"
-        rows = zip_csv_rows(url, timeout)
-        for row in rows:
-            if len(row) < 8:
-                raise RuntimeError(f"SHORT_ROW:{symbol}:{period}:{len(row)}")
-            day = datetime.fromtimestamp(normalize_epoch_ms(int(row[0])) / 1000, tz=UTC).date()
-            if START <= day <= END:
-                by_day[day] = float(row[7])
-    for period in REQ_DAYS:
-        url = f"{DATA_BASE}data/spot/daily/klines/{symbol}/1d/{symbol}-1d-{period}.zip"
-        rows = zip_csv_rows(url, timeout)
-        for row in rows:
-            if len(row) < 8:
-                raise RuntimeError(f"SHORT_ROW:{symbol}:{period}:{len(row)}")
-            day = datetime.fromtimestamp(normalize_epoch_ms(int(row[0])) / 1000, tz=UTC).date()
-            if START <= day <= END:
-                by_day[day] = float(row[7])
+def archive_url(symbol: str, period: str) -> str:
+    if len(period) == 7:
+        cadence = "monthly"
+    elif len(period) == 10:
+        cadence = "daily"
+    else:
+        raise ValueError(f"PERIOD_INVALID:{period}")
+    return f"{DATA_BASE}data/spot/{cadence}/klines/{symbol}/1d/{symbol}-1d-{period}.zip"
 
+
+def daily_quote_volumes(symbol: str, periods: Iterable[str], *, timeout: float, retries: int) -> dict[date, float]:
+    out: dict[date, float] = {}
+    for period in periods:
+        rows = zip_csv_rows(archive_url(symbol, period), timeout=timeout, retries=retries)
+        for row in rows:
+            if len(row) < 8:
+                raise RuntimeError(f"SHORT_ROW:{symbol}:{period}:{len(row)}")
+            day = datetime.fromtimestamp(normalize_epoch_ms(int(row[0])) / 1000, tz=UTC).date()
+            if START <= day <= END:
+                out[day] = float(row[7])
+    return out
+
+
+def sample_liquidity(symbol: str, *, timeout: float, retries: int) -> dict[str, Any]:
+    periods = (*PREFILTER_MONTHS, PREFILTER_DAY)
+    values = daily_quote_volumes(symbol, periods, timeout=timeout, retries=retries)
+    if not values:
+        raise RuntimeError(f"SAMPLE_EMPTY:{symbol}")
+    return {
+        "symbol": symbol,
+        "sample_days": len(values),
+        "sample_median_daily_quote_volume_usdt": statistics.median(values.values()),
+    }
+
+
+def full_window_liquidity(symbol: str, *, timeout: float, retries: int) -> dict[str, Any]:
+    values = daily_quote_volumes(symbol, (*REQ_MONTHS, *REQ_DAYS), timeout=timeout, retries=retries)
     missing: list[str] = []
     cur = START
     while cur <= END:
-        if cur not in by_day:
+        if cur not in values:
             missing.append(cur.isoformat())
         cur += timedelta(days=1)
-    if missing:
+    if missing or len(values) != EXPECTED_DAYS:
         return {
             "symbol": symbol,
-            "status": "MISSING_DAILY_ROWS",
-            "observed_days": len(by_day),
+            "status": "INCOMPLETE",
+            "observed_days": len(values),
             "expected_days": EXPECTED_DAYS,
             "missing_days": missing[:20],
         }
-
-    values = [by_day[START + timedelta(days=i)] for i in range(EXPECTED_DAYS)]
     return {
         "symbol": symbol,
         "status": "PASS",
         "observed_days": len(values),
         "expected_days": EXPECTED_DAYS,
-        "median_daily_quote_volume_usdt": statistics.median(values),
+        "median_daily_quote_volume_usdt": statistics.median(values.values()),
     }
 
 
-def symbol_digest(symbols: list[str]) -> str:
-    payload = ("\n".join(symbols) + "\n").encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+def symbols_digest(symbols: list[str]) -> str:
+    return hashlib.sha256(("\n".join(symbols) + "\n").encode("utf-8")).hexdigest()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--timeout", type=float, default=20.0)
-    parser.add_argument("--coverage-workers", type=int, default=24)
-    parser.add_argument("--volume-workers", type=int, default=12)
-    args = parser.parse_args()
+    p = argparse.ArgumentParser()
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--timeout", type=float, default=15.0)
+    p.add_argument("--retries", type=int, default=3)
+    p.add_argument("--workers", type=int, default=20)
+    p.add_argument("--prefilter-limit", type=int, default=120)
+    args = p.parse_args()
 
-    started = iso_now()
-    discovered = [s for s in discover_archive_usdt_symbols(args.timeout) if symbol_allowed(s)]
+    if args.prefilter_limit < 60:
+        raise SystemExit("PREFILTER_LIMIT_TOO_SMALL")
+    started_at = iso_now()
 
-    coverage_complete: list[str] = []
-    coverage_errors: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=args.coverage_workers) as pool:
-        futures = {pool.submit(inspect_archive_coverage, s, args.timeout): s for s in discovered}
+    discovered_all = discover_archive_usdt_symbols(args.timeout, args.retries)
+    discovered = [s for s in discovered_all if symbol_allowed(s)]
+
+    sampled: list[dict[str, Any]] = []
+    sample_errors: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(sample_liquidity, s, timeout=args.timeout, retries=args.retries): s
+            for s in discovered
+        }
         for future in as_completed(futures):
             symbol = futures[future]
             try:
-                result = future.result()
-                if result["archive_coverage_complete"]:
-                    coverage_complete.append(symbol)
+                sampled.append(future.result())
             except Exception as exc:
-                coverage_errors.append(
-                    {"symbol": symbol, "error": f"{type(exc).__name__}:{str(exc)[:400]}"}
-                )
+                sample_errors.append({"symbol": symbol, "error": f"{type(exc).__name__}:{str(exc)[:300]}"})
 
-    ranked: list[dict[str, Any]] = []
-    row_errors: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=args.volume_workers) as pool:
-        futures = {pool.submit(load_daily_quote_volume, s, args.timeout): s for s in sorted(coverage_complete)}
+    sampled.sort(key=lambda x: (-float(x["sample_median_daily_quote_volume_usdt"]), x["symbol"]))
+    prefilter = [x["symbol"] for x in sampled[: args.prefilter_limit]]
+    for symbol in PHASE_A:
+        if symbol not in prefilter:
+            prefilter.append(symbol)
+
+    audited: list[dict[str, Any]] = []
+    full_errors: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = {
+            pool.submit(full_window_liquidity, s, timeout=args.timeout, retries=args.retries): s
+            for s in prefilter
+        }
         for future in as_completed(futures):
             symbol = futures[future]
             try:
                 result = future.result()
                 if result["status"] == "PASS":
-                    ranked.append(result)
+                    audited.append(result)
                 else:
-                    row_errors.append(result)
+                    full_errors.append(result)
             except Exception as exc:
-                row_errors.append(
-                    {"symbol": symbol, "status": "ERROR", "error": f"{type(exc).__name__}:{str(exc)[:400]}"}
-                )
+                full_errors.append({"symbol": symbol, "status": "ERROR", "error": f"{type(exc).__name__}:{str(exc)[:300]}"})
 
-    ranked.sort(key=lambda row: (-float(row["median_daily_quote_volume_usdt"]), row["symbol"]))
-    ranked_by_symbol = {row["symbol"]: row for row in ranked}
-
-    missing_phase_a = [s for s in PHASE_A if s not in ranked_by_symbol]
+    audited.sort(key=lambda x: (-float(x["median_daily_quote_volume_usdt"]), x["symbol"]))
+    by_symbol = {x["symbol"]: x for x in audited}
+    missing_phase_a = [s for s in PHASE_A if s not in by_symbol]
     if missing_phase_a:
-        raise SystemExit("PHASE_A_CONTINUITY_REPRODUCTION_FAIL:" + ",".join(missing_phase_a))
+        raise SystemExit("PHASE_A_REPRODUCTION_FAIL:" + ",".join(missing_phase_a))
 
-    additions = [row for row in ranked if row["symbol"] not in PHASE_A][:30]
+    additions = [x for x in audited if x["symbol"] not in PHASE_A][:30]
     if len(additions) != 30:
-        raise SystemExit(f"INSUFFICIENT_PHASE_B_ADDITIONS:{len(additions)}")
+        raise SystemExit(f"INSUFFICIENT_ADDITIONS:{len(additions)}")
 
-    final_rows: list[dict[str, Any]] = []
+    selected: list[dict[str, Any]] = []
     for symbol in PHASE_A:
-        final_rows.append(
-            {
-                "phase_b_rank": len(final_rows) + 1,
-                "membership": "PHASE_A_FROZEN",
-                **ranked_by_symbol[symbol],
-            }
-        )
+        selected.append({
+            "phase_b_rank": len(selected) + 1,
+            "membership": "PHASE_A_FROZEN",
+            **by_symbol[symbol],
+        })
     for row in additions:
-        final_rows.append(
-            {
-                "phase_b_rank": len(final_rows) + 1,
-                "membership": "PHASE_B_ADDITION",
-                "global_liquidity_rank_among_eligible": ranked.index(row) + 1,
-                **row,
-            }
-        )
+        selected.append({
+            "phase_b_rank": len(selected) + 1,
+            "membership": "PHASE_B_ADDITION",
+            "full_audit_liquidity_rank": audited.index(row) + 1,
+            **row,
+        })
 
-    symbols = [row["symbol"] for row in final_rows]
+    symbols = [x["symbol"] for x in selected]
     payload = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "status": "PASS_PHASE_B_40_COHORT_FROZEN",
         "created_at": iso_now(),
-        "started_at": started,
+        "started_at": started_at,
         "source_policy": "BINANCE_PUBLIC_ARCHIVE_ONLY",
         "current_pairlist_used": False,
-        "historical_exchangeinfo_used": False,
+        "current_exchangeinfo_used": False,
         "archive_symbol_discovery": "S3_PREFIX_LISTING",
-        "selection_policy": "PHASE_A_FROZEN_10_PLUS_TOP30_HISTORICAL_MEDIAN_DAILY_QUOTE_VOLUME",
-        "audit_window": {
+        "selection_policy": "PHASE_A_FROZEN_10_PLUS_ARCHIVE_LIQUIDITY_TWO_STAGE_TOP30",
+        "prefilter_policy": {
+            "periods": [*PREFILTER_MONTHS, PREFILTER_DAY],
+            "metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
+            "limit": args.prefilter_limit,
+        },
+        "full_audit_policy": {
             "start": START.isoformat(),
             "end": END.isoformat(),
             "days": EXPECTED_DAYS,
+            "metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
+            "require_every_daily_row": True,
         },
-        "eligibility": [
-            "BINANCE_PUBLIC_ARCHIVE_USDT_SYMBOL",
-            "FULL_1D_ARCHIVE_COVERAGE_2024_01_01_THROUGH_2026_09_24",
-            "ALL_998_DAILY_ROWS_PRESENT",
-            "EXCLUDE_STABLECOIN_FIAT_BASES",
-            "EXCLUDE_LEVERAGED_TOKEN_BASES",
-        ],
         "phase_a_preserved": list(PHASE_A),
-        "archive_usdt_allowed_discovered": len(discovered),
-        "full_window_archive_eligible": len(ranked),
-        "coverage_error_count": len(coverage_errors),
-        "row_error_count": len(row_errors),
         "target_total": 40,
         "phase_a_count": 10,
         "phase_b_addition_count": 30,
-        "symbol_digest_sha256": symbol_digest(symbols),
-        "symbols": final_rows,
-        "global_liquidity_top50_for_audit": [
-            {"global_rank": i + 1, **row} for i, row in enumerate(ranked[:50])
-        ],
-        "coverage_errors": coverage_errors[:50],
-        "row_errors": row_errors[:50],
+        "archive_usdt_discovered_all": len(discovered_all),
+        "archive_usdt_after_static_asset_exclusions": len(discovered),
+        "sample_pass_count": len(sampled),
+        "sample_error_count": len(sample_errors),
+        "full_window_pass_count": len(audited),
+        "full_window_error_count": len(full_errors),
+        "symbol_digest_sha256": symbols_digest(symbols),
+        "symbols": selected,
+        "full_audit_top60": [{"rank": i + 1, **row} for i, row in enumerate(audited[:60])],
+        "sample_errors": sample_errors[:80],
+        "full_window_errors": full_errors[:80],
         "decision_authority": "NONE",
         "execution_effect": "NONE",
         "ready_mutation": False,
@@ -356,11 +360,16 @@ def main() -> int:
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({k: payload[k] for k in (
-        "model", "status", "created_at", "archive_usdt_allowed_discovered",
-        "full_window_archive_eligible", "coverage_error_count", "row_error_count",
-        "target_total", "symbol_digest_sha256"
-    )}, sort_keys=True))
+
+    print(json.dumps({
+        "model": MODEL,
+        "status": payload["status"],
+        "created_at": payload["created_at"],
+        "archive_usdt_discovered_all": len(discovered_all),
+        "sample_pass_count": len(sampled),
+        "full_window_pass_count": len(audited),
+        "symbol_digest_sha256": payload["symbol_digest_sha256"],
+    }, sort_keys=True))
     print("SYMBOLS=" + ",".join(symbols))
     return 0
 
