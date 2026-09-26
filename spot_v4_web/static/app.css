@@ -1428,3 +1428,153 @@ footer {
   font-size: 8.5px;
   white-space: nowrap;
 }
+
+
+/* Live Monitor summary + pre-READY Sonar Watch */
+.live-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(430px, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+  align-items: stretch;
+}
+
+.live-metric-stack {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+
+.live-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+}
+
+.live-metrics article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.live-sonar-card {
+  min-width: 0;
+  background: rgba(17,24,33,.94);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.live-sonar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px 5px;
+}
+
+.live-sonar-head h2 {
+  margin-top: 1px;
+}
+
+.live-sonar-status {
+  margin: 0;
+  padding: 0 9px 5px;
+  color: var(--muted);
+  font-size: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-sonar-table-head,
+.live-sonar-row {
+  display: grid;
+  grid-template-columns: 22px minmax(92px, 1.4fr) 48px 44px minmax(82px, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.live-sonar-table-head {
+  padding: 3px 9px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  background: rgba(21,30,41,.48);
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+
+.live-sonar-list {
+  min-height: 0;
+}
+
+.live-sonar-row {
+  padding: 3px 9px;
+  min-height: 20px;
+  border-bottom: 1px solid rgba(37,49,64,.62);
+  font-size: 8.5px;
+  cursor: pointer;
+}
+
+.live-sonar-row:last-child {
+  border-bottom: 0;
+}
+
+.live-sonar-row:hover {
+  background: rgba(102,217,239,.06);
+}
+
+.live-sonar-rank {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-sonar-coin {
+  color: var(--text);
+  font-weight: 850;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-sonar-pulse {
+  justify-self: start;
+}
+
+.live-sonar-score {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-sonar-empty {
+  padding: 14px 9px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 8.5px;
+}
+
+@media (max-width: 1180px) {
+  .live-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .live-sonar-card {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .live-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live-sonar-table-head,
+  .live-sonar-row {
+    grid-template-columns: 20px minmax(80px, 1.3fr) 44px 40px minmax(70px, 1fr);
+    gap: 4px;
+  }
+}
