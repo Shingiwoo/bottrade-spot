@@ -1,0 +1,143 @@
+from datetime import UTC, datetime, timedelta
+
+from screener_v33.spot_v4.sonar_entry_decision_v1 import build_decision_snapshot
+from screener_v33.spot_v4.sonar_forward_validation_v1 import build_forward_snapshot
+
+
+NOW = datetime(2026, 9, 26, 12, 45, tzinfo=UTC)
+
+
+def qual_row(status="EARLY_ENTRY_VALID", symbol="AAAUSDT", price=1.0, activity="ACTIVE", motion="FRESH"):
+    return {
+        "symbol": symbol,
+        "qualification_status": status,
+        "candidate_stage": "HEALTHY_CONTINUATION",
+        "reason_codes": ["TEST"],
+        "decision_snapshot": {
+            "price_at_decision": price,
+            "recent_expansion_high": price * 1.01,
+            "drawdown_from_high_pct": -0.99,
+            "ema13_15m_acceptance": True,
+        },
+        "relative_strength": {"verdict": "STRONG"},
+        "flow": {"pass": True},
+        "extension": {"chase": False},
+        "support_resistance": {"inside_active_resistance": False},
+        "target_feasibility": {"status": "STRUCTURALLY_FEASIBLE"},
+        "btc_context": {"verdict": "PASS"},
+        "sonar_context": {
+            "sonar_state": "IGNITION",
+            "activity_state": activity,
+            "motion_lane": motion,
+            "attention_score": 70,
+            "source_class": "MICRO_ONLY",
+            "micro_state": "EARLY_ARMED",
+        },
+    }
+
+
+def micro(symbol="AAAUSDT", price=1.0, at=NOW):
+    return {
+        "model": "SPOT_V4_MICRO_SONAR_OBSERVER_V1",
+        "evaluated_at": at.isoformat(),
+        "rows": [{"symbol": symbol, "price": price}],
+    }
+
+
+def test_entry_decision_episode_is_stable_until_action_changes():
+    q1 = {
+        "model": "SPOT_V4_SONAR_FAST_QUALIFICATION_V1",
+        "evaluated_at": NOW.isoformat(),
+        "rows": [qual_row()],
+    }
+    snap1, state1, events1 = build_decision_snapshot(q1, evaluated_at=NOW)
+    row1 = snap1["rows"][0]
+    assert row1["action"] == "DIRECT_ENTRY"
+    assert row1["decision_lane"] == "FRESH"
+    assert row1["actionable_entry_shadow"] is True
+    assert len(events1) == 1
+
+    snap2, state2, events2 = build_decision_snapshot(
+        q1, prior_state=state1, evaluated_at=NOW + timedelta(minutes=1)
+    )
+    row2 = snap2["rows"][0]
+    assert row2["decision_id"] == row1["decision_id"]
+    assert row2["decision_at"] == row1["decision_at"]
+    assert events2 == []
+
+    q3 = {
+        "model": q1["model"],
+        "evaluated_at": (NOW + timedelta(minutes=2)).isoformat(),
+        "rows": [qual_row(status="WAIT_RETEST")],
+    }
+    snap3, _, events3 = build_decision_snapshot(
+        q3, prior_state=state2, evaluated_at=NOW + timedelta(minutes=2)
+    )
+    assert snap3["rows"][0]["action"] == "WAIT_RETEST"
+    assert snap3["rows"][0]["decision_id"] != row1["decision_id"]
+    assert len(events3) == 1
+
+
+def test_second_leg_and_reaccel_mapping():
+    q = {
+        "rows": [
+            qual_row(status="SECOND_LEG_ARMED", symbol="SECONDUSDT", activity="SECOND_LEG"),
+            qual_row(status="REACCEL_WATCH", symbol="REACCELUSDT", activity="REACCELERATION", motion="REACCEL"),
+        ]
+    }
+    snap, _, _ = build_decision_snapshot(q, evaluated_at=NOW)
+    by_symbol = {r["symbol"]: r for r in snap["rows"]}
+    assert by_symbol["SECONDUSDT"]["action"] == "DIRECT_ENTRY"
+    assert by_symbol["SECONDUSDT"]["decision_lane"] == "SECOND_LEG"
+    assert by_symbol["REACCELUSDT"]["action"] == "WAIT_RETEST"
+    assert by_symbol["REACCELUSDT"]["decision_lane"] == "REACCEL"
+
+
+def test_forward_validation_registers_once_and_resolves_180m():
+    q = {"rows": [qual_row(price=1.0)]}
+    decisions, _, _ = build_decision_snapshot(q, evaluated_at=NOW)
+
+    snap1, state1, events1 = build_forward_snapshot(
+        decisions, micro(price=1.0), evaluated_at=NOW
+    )
+    assert snap1["summary"]["registered_episodes"] == 1
+    assert len(events1) == 1
+    assert snap1["summary"]["promotion_status"] == "FORWARD_COLLECTION_ONLY"
+
+    snap2, state2, events2 = build_forward_snapshot(
+        decisions,
+        micro(price=1.04, at=NOW + timedelta(minutes=60)),
+        prior_state=state1,
+        evaluated_at=NOW + timedelta(minutes=60),
+    )
+    assert snap2["summary"]["registered_episodes"] == 1
+    assert events2 == []
+    reg2 = snap2["registrations"][0]
+    assert reg2["first_3pct_at"] is not None
+    assert reg2["first_5pct_at"] is None
+    assert reg2["milestones"]["60"] is not None
+
+    snap3, _, _ = build_forward_snapshot(
+        decisions,
+        micro(price=1.06, at=NOW + timedelta(minutes=181)),
+        prior_state=state2,
+        evaluated_at=NOW + timedelta(minutes=181),
+    )
+    reg3 = snap3["registrations"][0]
+    assert reg3["resolved_180m"] is True
+    assert reg3["outcome_plus3"] is True
+    assert reg3["outcome_plus5"] is True
+    assert reg3["outcome_plus8"] is False
+    assert snap3["summary"]["actionable_resolved_180m"] == 1
+    assert snap3["summary"]["precision_plus3_180m_pct"] == 100.0
+    assert snap3["summary"]["sample_gate"]["pass"] is False
+    assert snap3["summary"]["automatic_promotion"] is False
+
+
+def test_actionable_guard_downgrades_active_resistance():
+    row = qual_row()
+    row["support_resistance"]["inside_active_resistance"] = True
+    q = {"rows": [row]}
+    snap, _, _ = build_decision_snapshot(q, evaluated_at=NOW)
+    assert snap["rows"][0]["action"] == "WAIT_RECLAIM"
+    assert snap["rows"][0]["actionable_entry_shadow"] is False
