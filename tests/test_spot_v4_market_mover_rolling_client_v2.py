@@ -61,3 +61,22 @@ def test_rolling_ticker_client_rejects_unsupported_window():
         assert "tidak didukung" in str(exc)
     else:
         raise AssertionError("expected unsupported window rejection")
+
+
+def test_rolling_ticker_client_accepts_1m_for_micro_observer():
+    client = BinancePublicClient()
+    seen = {}
+
+    def fake_get_json(path, params=None):
+        seen.update(dict(params or {}))
+        return [{
+            "symbol": "AAAUSDT",
+            "lastPrice": "1.01",
+            "priceChangePercent": "1.0",
+            "quoteVolume": "12345",
+        }]
+
+    client._get_json = fake_get_json
+    result = client.get_rolling_tickers(["AAAUSDT"], "1m")
+    assert seen["windowSize"] == "1m"
+    assert result["AAAUSDT"]["lastPrice"] == "1.01"
