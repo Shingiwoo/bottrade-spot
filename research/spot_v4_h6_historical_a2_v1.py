@@ -450,7 +450,7 @@ def build(
         }
         base.pop("row_sha256", None)
         base["row_sha256"] = _sha(base)
-    dataset.append(base)
+        dataset.append(base)
 
     dataset.sort(
         key=lambda row: (
