@@ -711,3 +711,49 @@ daily/monthly archives remain supported, Spot archive timestamps from
 .CHECKSUM files.
 
 Cohort remains NOT FROZEN and raw Phase-B 1m remains NOT STARTED.
+
+
+## Monthly audit continuation checkpoint — 320 cached tasks
+
+Continuation from the canonical 317-task checkpoint accepted one bounded cycle:
+
+```text
+starting cache = 317
+new validated period tasks = 3
+current cache = 320 / 3960
+completed 998/998 symbols = 9
+remaining nominal period tasks = 3640
+transient source errors = 0
+temporary cache files = 0
+bad cache JSON files = 0
+```
+
+No completed-symbol membership changed in this session. The nine completed
+998/998 PASS symbols remain:
+
+```text
+BTCUSDT
+ETHUSDT
+SOLUSDT
+XRPUSDT
+BNBUSDT
+PEPEUSDT
+DOGEUSDT
+SUIUSDT
+ADAUSDT
+```
+
+Most of this session was resource-guard blocked by production/research bursts.
+Observed load1 included values above the frozen 1.5 threshold, including
+approximately 3.16, 2.92, 1.91, 1.69, 1.59 and 1.66. The successful cycle ran
+when the guard passed and advanced exactly three atomic monthly period tasks.
+
+The worktree was normalized to exact main SHA
+`e01025432b4983485101a026642b38177c8d33b0` before the accepted cycle.
+
+Binance public-data documentation was rechecked: daily/monthly archives remain
+supported, Spot archive timestamps from 2025-01-01 onward are microseconds, and
+ZIP files have companion SHA-256 .CHECKSUM files.
+
+No production workload was stopped or modified. Cohort remains NOT FROZEN and
+raw Phase-B 1m remains NOT STARTED.
