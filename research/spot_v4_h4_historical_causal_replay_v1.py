@@ -13,7 +13,6 @@ PAPER, Telegram, BE or live-order authority is used.
 """
 
 import argparse
-import fcntl
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 import hashlib
@@ -793,19 +792,30 @@ def main() -> int:
         else output.parent / ".spot_v4_h4_historical_causal_replay_v1.lock"
     )
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("w", encoding="utf-8") as lock_handle:
-        try:
-            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise RuntimeError(f"H4_REPLAY_LOCK_BUSY:{lock_path}") from exc
-        lock_handle.write(
-            json.dumps({
-                "pid": os.getpid(),
-                "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-                "output": str(output),
-            }) + "\n"
+    try:
+        lock_fd = os.open(
+            lock_path,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+            0o644,
         )
-        lock_handle.flush()
+    except FileExistsError as exc:
+        holder = None
+        try:
+            holder = lock_path.read_text(encoding="utf-8").strip()
+        except Exception:
+            pass
+        raise RuntimeError(
+            f"H4_REPLAY_LOCK_BUSY:{lock_path}:holder={holder}"
+        ) from exc
+
+    try:
+        payload = json.dumps({
+            "pid": os.getpid(),
+            "acquired_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            "output": str(output),
+        }) + "\n"
+        os.write(lock_fd, payload.encode("utf-8"))
+        os.fsync(lock_fd)
         result = replay(
             data_root=Path(args.data_root),
             h3_root=Path(args.h3_root),
@@ -815,6 +825,12 @@ def main() -> int:
             checkpoint_in=Path(args.checkpoint_in) if args.checkpoint_in else None,
             checkpoint_out=Path(args.checkpoint_out) if args.checkpoint_out else None,
         )
+    finally:
+        os.close(lock_fd)
+        try:
+            lock_path.unlink()
+        except FileNotFoundError:
+            pass
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result.get("status") == "PASS" else 2
 
