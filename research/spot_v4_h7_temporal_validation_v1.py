@@ -105,14 +105,14 @@ def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00","Z")
 
 
-def _read_snapshot(path: Path) -> tuple[list[dict[str, Any]], str]:
+def _read_snapshot(path: Path) -> tuple[list[dict[str, Any]], str, bytes]:
     raw = path.read_bytes()
     rows = [
         json.loads(line)
         for line in raw.decode("utf-8").splitlines()
         if line.strip()
     ]
-    return rows, _sha_bytes(raw)
+    return rows, _sha_bytes(raw), raw
 
 
 def _percentile(values: list[float], p: float) -> float | None:
@@ -358,8 +358,8 @@ def build(
     forward_dataset_path: Path,
     output_root: Path,
 ) -> dict[str, Any]:
-    historical,h6_sha=_read_snapshot(h6_dataset_path)
-    forward,forward_sha=_read_snapshot(forward_dataset_path)
+    historical,h6_sha,_h6_raw=_read_snapshot(h6_dataset_path)
+    forward,forward_sha,forward_raw=_read_snapshot(forward_dataset_path)
 
     if not historical:
         raise RuntimeError("H7_H6_EMPTY")
@@ -463,6 +463,10 @@ def build(
     ) else "FAIL_H7_TEMPORAL_VALIDATION"
 
     output_root.mkdir(parents=True,exist_ok=True)
+    forward_snapshot_path=output_root/"forward_a2_snapshot.jsonl"
+    forward_snapshot_path.write_bytes(forward_raw)
+    if _sha_bytes(forward_snapshot_path.read_bytes()) != forward_sha:
+        raise RuntimeError("H7_FORWARD_SNAPSHOT_HASH_MISMATCH")
     assignment_path=output_root/"assignment.jsonl"
     _write_jsonl(assignment_path,assignment_rows)
 
@@ -484,6 +488,8 @@ def build(
             "h6_row_count":len(historical),
             "forward_dataset_path":str(forward_dataset_path),
             "forward_dataset_sha256":forward_sha,
+            "forward_snapshot_path":str(forward_snapshot_path),
+            "forward_snapshot_sha256":_sha_bytes(forward_snapshot_path.read_bytes()),
             "forward_row_count":len(forward),
             "forward_first_decision_at":_iso(forward_start),
             "historical_last_decision_at":_iso(historical_last),
@@ -509,6 +515,8 @@ def build(
         "status":status,
         "h6_dataset_sha256":h6_sha,
         "forward_dataset_sha256":forward_sha,
+        "forward_snapshot_path":str(forward_snapshot_path),
+        "forward_snapshot_sha256":_sha_bytes(forward_snapshot_path.read_bytes()),
         "historical_row_count":len(historical),
         "forward_row_count":len(forward),
         "partition_counts":partition_counts,

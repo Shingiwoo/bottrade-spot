@@ -61,3 +61,13 @@ def test_incomplete_horizon_is_never_usable():
 def test_h7_has_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+
+def test_snapshot_reader_returns_exact_bytes_and_hash(tmp_path):
+    p=tmp_path/"x.jsonl"
+    raw=b'{"x":1}\n{"x":2}\n'
+    p.write_bytes(raw)
+    rows,digest,got=M._read_snapshot(p)
+    assert got==raw
+    assert len(rows)==2
+    assert digest==M._sha_bytes(raw)
