@@ -452,6 +452,7 @@ def build_snapshot(
     *,
     prior_state: Mapping[str, Any] | None = None,
     market_mover_payload: Mapping[str, Any] | None = None,
+    micro_sonar_payload: Mapping[str, Any] | None = None,
     now: datetime | None = None,
 ) -> tuple[
     dict[str, Any],
@@ -477,6 +478,11 @@ def build_snapshot(
         _as_mapping(market_mover_payload).get("market_movers")
     )
     market_mover_index = _as_mapping(market_movers.get("rank_index"))
+    micro_sonar_index = {
+        str(_as_mapping(item).get("symbol") or ""): _as_mapping(item)
+        for item in (_as_mapping(micro_sonar_payload).get("rows") or [])
+        if str(_as_mapping(item).get("symbol") or "")
+    }
 
     for row_raw in unified_payload.get("opportunities") or []:
         row = _as_mapping(row_raw)
@@ -489,6 +495,7 @@ def build_snapshot(
         evidence = extract_evidence(
             row,
             market_mover_row=_as_mapping(market_mover_index.get(symbol)),
+            micro_sonar_row=_as_mapping(micro_sonar_index.get(symbol)),
         )
         current_price, price_source = _price_from_row(row)
         current_flags = set(evidence["evidence_flags"])
@@ -507,6 +514,7 @@ def build_snapshot(
                 "attention_trigger_count": 0,
                 "raw_evidence_transition_count": 0,
                 "sonar_pulse_count": 0,
+                "pulse_history": [],
                 "active_evidence": [],
                 "baseline_evidence": sorted(current_flags),
                 "active_last_cycle": False,
@@ -596,6 +604,33 @@ def build_snapshot(
             pulse_events.append(pulse_event)
             memory["last_pulse_at"] = observed_at
             memory["last_pulse_state"] = evidence["sonar_state"]
+            pulse_history = list(memory.get("pulse_history") or [])
+            pulse_history.append(observed_at)
+            memory["pulse_history"] = pulse_history[-PULSE_HISTORY_LIMIT:]
+
+        active_pulse_15m, active_pulse_60m, pulse_history = _active_pulse_counts(
+            memory.get("pulse_history") or [],
+            observed_at,
+        )
+        memory["pulse_history"] = pulse_history
+        if evidence["decay_flags"] and active_pulse_15m == 0:
+            activity_state = "DECAY"
+        elif evidence["motion_lane"] == "REACCEL" and active_pulse_15m > 0:
+            activity_state = "REACCELERATION"
+        elif evidence["motion_lane"] == "SECOND_LEG" and active_pulse_15m > 0:
+            activity_state = "SECOND_LEG"
+        elif evidence["motion_lane"] == "FRESH" and active_pulse_15m > 0:
+            activity_state = "FRESH_ACCELERATION"
+        elif active_pulse_15m > 0:
+            activity_state = "ACTIVE"
+        elif evidence["extension_flag"]:
+            activity_state = "EXTENDED"
+        else:
+            activity_state = "DORMANT"
+
+        memory["active_pulse_15m"] = active_pulse_15m
+        memory["active_pulse_60m"] = active_pulse_60m
+        memory["activity_state"] = activity_state
 
         memory["attention_trigger_count"] = raw_count  # compatibility alias
         memory["raw_evidence_transition_count"] = raw_count
@@ -627,6 +662,10 @@ def build_snapshot(
             "attention_trigger_label": f"raw x{raw_count}",
             "sonar_pulse_count": pulse_count,
             "sonar_pulse_label": f"x{pulse_count}" if pulse_count else "—",
+            "lifetime_pulse": pulse_count,
+            "active_pulse_15m": active_pulse_15m,
+            "active_pulse_60m": active_pulse_60m,
+            "activity_state": activity_state,
             "pulse_qualified": pulse_qualified,
             "pulse_qualification_reasons": pulse_qualification_reasons,
             "new_trigger_keys": new_flags,
@@ -649,7 +688,16 @@ def build_snapshot(
             memory["active_evidence"] = []
             memory["pulse_active_last_cycle"] = False
 
-    rows.sort(key=lambda item: (-int(item["attention_score"]), item["symbol"]))
+    rows.sort(
+        key=lambda item: (
+            -int(item["active_pulse_15m"]),
+            -int(item["active_pulse_60m"]),
+            -int(item["attention_score"]),
+            -int(_as_int(_as_mapping(item.get("features")).get("micro_rank_delta_1m")) or 0),
+            -int(_as_int(_as_mapping(item.get("features")).get("gainer_rank_delta_1h")) or 0),
+            item["symbol"],
+        )
+    )
     state["last_evaluated_at"] = observed_at
     state["episodes"] = episodes
 
@@ -678,11 +726,17 @@ def build_snapshot(
             "new_evidence_transitions": len(raw_events),
             "new_trigger_events": len(raw_events),  # compatibility alias
             "new_pulse_events": len(pulse_events),
+            "active_pulse_15m": sum(int(row["active_pulse_15m"] > 0) for row in rows),
+            "active_pulse_60m": sum(int(row["active_pulse_60m"] > 0) for row in rows),
+            "decay": sum(row["activity_state"] == "DECAY" for row in rows),
         },
         "policy": {
             "score_profile": "RESEARCH_V0",
             "score_cap": 100,
             "weights": TRIGGER_WEIGHTS,
+            "decay_weights": DECAY_WEIGHTS,
+            "active_pulse_windows_min": list(ACTIVE_PULSE_WINDOWS_MIN),
+            "ranking_order": "ACTIVE_15M_THEN_ACTIVE_60M_THEN_SCORE_THEN_RANK_ACCEL_THEN_RECENCY",
             "raw_evidence_semantics": "FALSE_TO_TRUE_EVIDENCE_TRANSITION_ONLY",
             "sonar_pulse_semantics": (
                 "QUALIFIED_MOMENTUM_PLUS_FUEL_ENTRY_OR_STATE_ESCALATION_ONLY"
