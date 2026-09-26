@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "RESUME_PREFILTER_FROM_CACHE_THEN_MONTHLY_CHUNKED_FULL_AUDIT"
+      "phase_b_40_next_action": "RESUME_PREFILTER_FROM_CACHE_WITH_LIGHT_PROFILE_WHEN_RESOURCE_GUARD_PASSES"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,12 +1231,12 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "RESUME_PREFILTER_FROM_CACHE_THEN_RUN_MONTHLY_CHUNKED_FULL_AUDIT",
+      "next_action": "RESUME_PREFILTER_FROM_CACHE_WITH_LIGHT_PROFILE_WHEN_RESOURCE_GUARD_PASSES",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
-      "sample_cache_rows": 180,
-      "sample_pass_rows": 65,
-      "sample_structural_absence_rows": 115,
+      "sample_cache_rows": 200,
+      "sample_pass_rows": 73,
+      "sample_structural_absence_rows": 127,
       "sample_transient_error_rows": 0,
       "full_audit_cache_rows": 0,
       "full_audit_execution_mode": "MONTHLY_CHUNKED_RESUMABLE",
@@ -1246,7 +1246,11 @@
       "full_audit_final_metric_policy": "CONCATENATE_ALL_DAILY_VALUES_THEN_GLOBAL_MEDIAN",
       "full_audit_period_cache": true,
       "full_audit_resource_guard_each_period": true,
-      "monthly_chunk_audit_tests": "25/25_PASS_COMBINED"
+      "monthly_chunk_audit_tests": "25/25_PASS_COMBINED",
+      "direct_entrypoint_fix_merge_sha": "daf63f8dc82551f3aa37eb4c58d3300308594c98",
+      "direct_entrypoint_tests": "26/26_PASS_COMBINED",
+      "last_runtime_status": "DEFER_RESOURCE_GUARD_DURING_PREFILTER",
+      "last_runtime_load1": 1.9150390625
     }
   }
 }
