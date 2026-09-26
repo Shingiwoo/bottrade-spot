@@ -1,3 +1,18 @@
+## 2026-09-26 — A3.2 Support-Aware Expected Move Calibration COMPLETE (research)
+
+- Added development-only Expected Move fitting using H7 temporal splits.
+- Frozen lane endpoints: FAST=6h, MEDIUM=48h, SWING=7d.
+- Validation, holdout, OOS and Forward evidence are evaluation-only and never used to fit P50/P75/P90.
+- Six historical cells evaluated: 1 STRONG, 1 MODERATE, 4 INSUFFICIENT.
+- FAST/PULLBACK/PULLBACK_EXPANSION is FORWARD_MONITORED_STRONG as a distribution, but development 6h MFE P50=2.15% and P75=3.34%; +4% is above P75, so no calibrated tradable case contract is promoted.
+- MEDIUM/PULLBACK/PULLBACK_EXPANSION is HOLDOUT_VALIDATED_PROVISIONAL with research cases 4.85% / 9.77% / 21.68%, but remains low-N and unpromoted.
+- Four cells remain PRECALIBRATION_INSUFFICIENT_SUPPORT.
+- Exact Forward strategy/profile monitoring recovered by immutable signal/opportunity/generation/plan identity against canonical READY research annotations: 243/243 matched, 0 missing, 0 invalid; annotation used_for_decision=false and evidence_as_of <= ready_at.
+- No calibrated case contract is currently eligible for runtime promotion.
+- Existing Expected Move runtime remains PRECALIBRATION.
+- A4 research integration is READY_WITH_FALLBACKS; A4 was not started.
+- No READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — H7 Temporal Validation Phase-A COMPLETE
 
 - Added deterministic non-random temporal partitions:
