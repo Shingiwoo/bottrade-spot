@@ -1060,3 +1060,38 @@ phase_b_40_monthly_guarded_daemon_state.json
 Do not launch additional manual monthly runners while this daemon is active.
 Read its state file for progress. At terminal COMPLETE, verify the audit output
 before any finalizer/cohort freeze/raw-1m action.
+
+
+---
+
+# 26. Phase-B total-40 cohort frozen
+
+Monthly historical cohort design is complete.
+
+```text
+monthly audit = COMPLETE
+full-window PASS symbols = 116
+canonical selected total = 40
+Phase-A prefix = exact frozen 10
+Phase-B additions = 30
+all selected coverage = 998 / 998 days
+symbol digest = 46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684
+config = config/spot_v4_phase_b_40_cohort_v1.json
+status = FROZEN
+```
+
+The daemon reboot entry has been retired because the monthly audit is terminal.
+
+Next:
+
+```text
+bounded H2.2 raw 1m archive collection for exact frozen 40
+↓
+checksum verification
+↓
+H2.3 timestamp normalization / derived TFs
+↓
+only after all 40 complete: Phase-B Strategy Ground-Truth Replay
+```
+
+Do not alter membership using current pairlist/exchangeInfo.
