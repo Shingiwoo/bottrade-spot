@@ -944,3 +944,49 @@ The completed monthly daemon reboot cron was retired after terminal COMPLETE.
 The existing SGT-3 user cron was preserved unchanged.
 
 Raw Phase-B 1m collection remains NOT STARTED at this freeze checkpoint.
+
+
+## H2.2 raw-1m collection started + guarded daemon
+
+Canonical Phase-B total-40 is frozen and merged. H2.2 dry-run from exact
+canonical config returned:
+
+```text
+critical services active = none
+resource guard = PASS
+seeded completed = 4 / 40
+remaining = 36
+```
+
+First bounded live cycle completed XRPUSDT:
+
+```text
+status = PASS
+completed = 5 / 40
+remaining = 35
+XRP downloader status = PASS
+XRP counts = DOWNLOADED 0 / ERROR 0 / SKIP_VALID 56
+```
+
+A persistent guarded H2.2 daemon is added:
+
+```text
+scripts/spot_v4_phase_b_h2_2_guarded_daemon_v1.py
+```
+
+Contract:
+
+```text
+max symbols / cycle = 1
+max files / symbol = 8
+runtime max / cycle = 300s
+load1 guard = <= 1.5
+critical-service guard remains canonical
+PASS -> continue
+SKIP_CRITICAL_WORKLOAD / SKIP_RESOURCE_GUARD -> wait
+PARTIAL_ERROR -> bounded retry
+COMPLETE -> daemon exits
+no auto H2.3
+```
+
+Relevant verification: 9/9 PASS.
