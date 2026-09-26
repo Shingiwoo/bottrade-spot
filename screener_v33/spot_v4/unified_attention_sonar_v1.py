@@ -7,7 +7,7 @@ from statistics import median
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
 
@@ -179,6 +179,29 @@ def _state_rank(value: Any) -> int:
     return STATE_ORDER.get(str(value or "NORMAL"), 0)
 
 
+def _source_payloads(row: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    payloads: list[Mapping[str, Any]] = []
+    for source in row.get("source_provenance") or []:
+        source_map = _as_mapping(source)
+        payload = _as_mapping(source_map.get("payload"))
+        if payload:
+            payloads.append(payload)
+    return payloads
+
+
+def _first_value(
+    key: str,
+    *sources: Mapping[str, Any],
+) -> Any:
+    for source in sources:
+        if not source:
+            continue
+        value = source.get(key)
+        if value not in (None, ""):
+            return value
+    return None
+
+
 def _fresh_source(row: Mapping[str, Any]) -> Mapping[str, Any]:
     for source in row.get("source_provenance") or []:
         source_map = _as_mapping(source)
@@ -195,24 +218,50 @@ def _early_evidence(payload: Mapping[str, Any]) -> Mapping[str, Any]:
     return _as_mapping(payload.get("early_spot_expansion_evidence"))
 
 
-def extract_evidence(row: Mapping[str, Any]) -> dict[str, Any]:
-    payload = _fresh_payload(row)
-    early = _early_evidence(payload)
-    reasons = {str(x) for x in (payload.get("reasons") or [])}
+def extract_evidence(
+    row: Mapping[str, Any],
+    market_mover_row: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    fresh_payload = _fresh_payload(row)
+    mover_payload = _as_mapping(market_mover_row)
+    source_payloads = _source_payloads(row)
+    fallback_payloads = [
+        payload
+        for payload in source_payloads
+        if payload is not fresh_payload
+    ]
 
-    rank_1h = _as_int(payload.get("gainer_rank_1h"))
-    delta_1h = _as_int(payload.get("gainer_rank_delta_1h"))
-    delta_4h = _as_int(payload.get("gainer_rank_delta_4h"))
-    change_1h = _as_float(payload.get("change_1h_pct"))
-    change_4h = _as_float(payload.get("change_4h_pct"))
-    change_24h = _as_float(payload.get("change_24h_pct"))
-    state_1h = str(payload.get("gainer_state_1h") or "")
-    window_alignment = str(payload.get("window_alignment") or "")
-    early_state = str(
-        row.get("early_spot_expansion_state")
-        or payload.get("early_spot_expansion_state")
-        or ""
-    )
+    reasons: set[str] = set()
+    for source_payload in source_payloads:
+        reasons.update(str(x) for x in (source_payload.get("reasons") or []))
+
+    def value(key: str) -> Any:
+        return _first_value(
+            key,
+            fresh_payload,
+            mover_payload,
+            *fallback_payloads,
+        )
+
+    rank_1h = _as_int(value("gainer_rank_1h"))
+    delta_1h = _as_int(value("gainer_rank_delta_1h"))
+    delta_4h = _as_int(value("gainer_rank_delta_4h"))
+    change_1h = _as_float(value("change_1h_pct"))
+    change_4h = _as_float(value("change_4h_pct"))
+    change_24h = _as_float(value("change_24h_pct"))
+    state_1h = str(value("gainer_state_1h") or "")
+    window_alignment = str(value("window_alignment") or "")
+
+    early_state = str(row.get("early_spot_expansion_state") or "")
+    if not early_state:
+        early_state = str(value("early_spot_expansion_state") or "")
+
+    early: Mapping[str, Any] = {}
+    for source_payload in [fresh_payload, *fallback_payloads]:
+        candidate = _early_evidence(source_payload)
+        if candidate:
+            early = candidate
+            break
 
     rs_1h = _as_float(early.get("rs_1h_vs_btc_pct"))
     breakout_volume_ratio = _as_float(early.get("breakout_volume_ratio"))
@@ -306,6 +355,10 @@ def extract_evidence(row: Mapping[str, Any]) -> dict[str, Any]:
             "post_breakout_volume_ratio": post_breakout_volume_ratio,
             "hold_candles_15m": hold_candles,
             "rs_1h_vs_btc_pct": rs_1h,
+            "market_mover_observed": bool(mover_payload),
+            "market_mover_source_agnostic": bool(
+                mover_payload and not fresh_payload
+            ),
         },
     }
 
@@ -325,6 +378,7 @@ def build_snapshot(
     unified_payload: Mapping[str, Any],
     *,
     prior_state: Mapping[str, Any] | None = None,
+    market_mover_payload: Mapping[str, Any] | None = None,
     now: datetime | None = None,
 ) -> tuple[
     dict[str, Any],
@@ -346,6 +400,10 @@ def build_snapshot(
     raw_events: list[dict[str, Any]] = []
     pulse_events: list[dict[str, Any]] = []
     current_ids: set[str] = set()
+    market_movers = _as_mapping(
+        _as_mapping(market_mover_payload).get("market_movers")
+    )
+    market_mover_index = _as_mapping(market_movers.get("rank_index"))
 
     for row_raw in unified_payload.get("opportunities") or []:
         row = _as_mapping(row_raw)
@@ -355,7 +413,10 @@ def build_snapshot(
             continue
         current_ids.add(opportunity_id)
 
-        evidence = extract_evidence(row)
+        evidence = extract_evidence(
+            row,
+            market_mover_row=_as_mapping(market_mover_index.get(symbol)),
+        )
         current_price, price_source = _price_from_row(row)
         current_flags = set(evidence["evidence_flags"])
         pulse_qualified, pulse_qualification_reasons = _pulse_qualified(evidence)

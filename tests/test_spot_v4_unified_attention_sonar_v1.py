@@ -327,3 +327,66 @@ def test_extract_fresh_rotation_market_prices_uses_rank_index_only():
     prices, observed_at = extract_fresh_rotation_market_prices(payload)
     assert prices == {"ONEUSDT": 1.05}
     assert observed_at == "2026-09-26T03:50:11+00:00"
+
+
+def test_pure_bs_only_candidate_receives_market_mover_rank_evidence_source_agnostically():
+    pure_bs = {
+        "opportunity_id": "UO-RARE",
+        "symbol": "RAREUSDT",
+        "episode_index": 1,
+        "source_count": 1,
+        "source_class": "PURE_BS_ONLY",
+        "sources": ["PURE_BS"],
+        "identity_event": "OPPORTUNITY_CONTINUED",
+        "fresh_rotation_rank_delta": None,
+        "pure_bs_rank_delta": 1,
+        "source_provenance": [
+            {
+                "source": "PURE_BS",
+                "price": 0.10,
+                "payload": {
+                    "reasons": [
+                        "VOLUME_ACCELERATION",
+                        "TAKER_BUY_DOMINANT",
+                    ],
+                },
+            }
+        ],
+    }
+    fresh_rotation_market = {
+        "market_movers": {
+            "rank_index": {
+                "RAREUSDT": {
+                    "change_1h_pct": 4.0,
+                    "change_4h_pct": 7.0,
+                    "change_24h_pct": 18.0,
+                    "gainer_rank_1h": 7,
+                    "gainer_rank_delta_1h": 18,
+                    "gainer_rank_delta_4h": 12,
+                    "gainer_state_1h": "GAINER_ACCELERATING",
+                    "window_alignment": "UP_1H_4H_24H",
+                }
+            }
+        }
+    }
+
+    snap, _, _, _ = build_snapshot(
+        {
+            "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+            "opportunities": [pure_bs],
+        },
+        market_mover_payload=fresh_rotation_market,
+        now=NOW,
+    )
+    row = snap["rows"][0]
+    flags = set(row["evidence_flags"])
+    assert "GAINER_RANK_ACCEL_1H" in flags
+    assert "GAINER_RANK_ACCEL_4H" in flags
+    assert "EARLY_RANK_ACCELERATION" in flags
+    assert "VOLUME_ACCELERATION" in flags
+    assert "TAKER_BUY_DOMINANT" in flags
+    assert row["attention_score"] >= 30
+    assert row["features"]["market_mover_observed"] is True
+    assert row["features"]["market_mover_source_agnostic"] is True
+    assert row["decision_authority"] == "NONE"
+    assert row["changes_admission"] is False

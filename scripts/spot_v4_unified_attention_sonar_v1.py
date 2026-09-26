@@ -95,13 +95,14 @@ def main() -> int:
     forward_state_path = args.forward_state or (state_root / "forward_state.json")
     forward_latest_path = args.forward_latest or (state_root / "forward_latest.json")
 
+    fresh_rotation = load_json(args.fresh_rotation_latest)
     prior_state = load_json(args.state)
     snapshot, state, raw_events, pulse_events = build_snapshot(
         unified,
         prior_state=prior_state or None,
+        market_mover_payload=fresh_rotation or None,
     )
 
-    fresh_rotation = load_json(args.fresh_rotation_latest)
     market_prices, market_price_observed_at = extract_fresh_rotation_market_prices(
         fresh_rotation
     ) if fresh_rotation else ({}, None)
