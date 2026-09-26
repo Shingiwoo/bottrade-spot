@@ -251,6 +251,8 @@ def main()->int:
     stage_counts=Counter()
     full_counts=Counter()
     pattern_counts=Counter()
+    full_by_stage={}
+    expansion_symbols_by_stage={}
     fetch_errors=Counter()
 
     for symbol,row in sorted(sources.items()):
@@ -267,8 +269,20 @@ def main()->int:
             sp=split_eval(cell,facts,CELL_RULES)
             key=f"{symbol}|{cell}"
             prev=cells_state.get(key) or {"full_match":False,"pattern_match":False}
+            # A stale origin must not suppress a future independent origin event.
+            if prev.get("full_match") and prev.get("origin_valid_until"):
+                try:
+                    if parse_dt(prev["origin_valid_until"]) < captured:
+                        prev={**prev,"full_match":False}
+                except Exception:
+                    prev={**prev,"full_match":False}
             if sp["pattern_match"]:pattern_counts[cell]+=1
-            if sp["full_match"]:full_counts[cell]+=1
+            if sp["full_match"]:
+                full_counts[cell]+=1
+                for st in row["source_stages"]:
+                    full_by_stage.setdefault(st,Counter())[cell]+=1
+                    if strategy in {"BREAKOUT","MOMENTUM","TREND_FOLLOWING"}:
+                        expansion_symbols_by_stage.setdefault(st,set()).add(symbol)
             if sp["full_match"] and not prev.get("full_match"):
                 eid=hashlib.sha256(f"{symbol}|{cell}|{iso(captured)}|FULL_MATCH_START".encode()).hexdigest()[:24]
                 event={
@@ -353,6 +367,12 @@ def main()->int:
       "current_pattern_match_counts":dict(pattern_counts),
       "current_full_match_counts":dict(full_counts),
       "current_full_match_total":sum(full_counts.values()),
+      "current_full_match_counts_by_source_stage":{
+        st:dict(counts) for st,counts in sorted(full_by_stage.items())
+      },
+      "current_expansion_symbols_by_source_stage":{
+        st:len(symbols) for st,symbols in sorted(expansion_symbols_by_stage.items())
+      },
       "new_origin_event_count":len(new_events),
       "ready_lineage_links_new":len(links),
       "feature_error_counts":dict(fetch_errors),

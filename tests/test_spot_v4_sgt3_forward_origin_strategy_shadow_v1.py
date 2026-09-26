@@ -27,3 +27,8 @@ def test_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
     assert all(v is False for v in M.MUTATION_CONTRACT.values())
+
+
+def test_parse_cell_expansion_family_is_stable():
+    assert M.parse_cell("SWING_TREND_FOLLOWING")==("SWING","TREND_FOLLOWING")
+    assert M.parse_cell("MEDIUM_BREAKOUT")==("MEDIUM","BREAKOUT")
