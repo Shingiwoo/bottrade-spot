@@ -1015,3 +1015,26 @@ raw Phase-B 1m = NOT STARTED
 Only one 3-task bounded cycle was accepted in this session because production
 load repeatedly crossed the frozen load1 <= 1.5 guard. Resume from 320 only
 when the guard passes. Do not relax the threshold and do not restart prefilter.
+
+
+---
+
+# 24. Phase-B persistent guarded monthly daemon
+
+Monthly full-audit continuation no longer requires manual sessions.
+
+```text
+daemon stays alive
+↓
+load1 > 1.5        -> WAIT only
+load1 <= 1.5       -> invoke canonical runner
+canonical runner   -> max 3 period tasks
+resource/transient -> pause and retry
+terminal COMPLETE  -> daemon exits
+```
+
+The daemon must stop at monthly audit COMPLETE. Finalizer, exact cohort freeze,
+raw 1m, H2.3, and Strategy replay remain explicit later checkpoints.
+
+Nominal task ceiling is 3960. Structural absence can produce legitimate
+terminal COMPLETE below 3960 cached files.
