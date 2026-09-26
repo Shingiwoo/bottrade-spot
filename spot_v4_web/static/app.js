@@ -51,6 +51,7 @@ const BLOCKER_ID = {
 const GLOSSARY = [
   ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
   ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
+  ["Sonar Watch", "Top meaningful Attention Sonar pulse pre-READY di Live Monitor. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
   ["Δ Rank", "Perubahan rank dibanding snapshot mover sebelumnya pada window yang sama. Positif berarti rank menguat (nomor rank mengecil)."],
   ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
   ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
@@ -457,6 +458,114 @@ function top10Text() {
   return lines.join("\n");
 }
 
+
+
+let liveSonarRefreshInFlight = false;
+
+function liveSonarSeenMs(row) {
+  const value = row?.last_seen_at;
+  if (!value) return 0;
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function liveSonarRankedRows(payload) {
+  return [...(payload?.rows || [])]
+    .filter(row => Number(row?.sonar_pulse_count || 0) > 0)
+    .sort((a, b) => {
+      const pulse = Number(b.sonar_pulse_count || 0) - Number(a.sonar_pulse_count || 0);
+      if (pulse) return pulse;
+      const score = Number(b.attention_score || 0) - Number(a.attention_score || 0);
+      if (score) return score;
+      return liveSonarSeenMs(b) - liveSonarSeenMs(a);
+    })
+    .slice(0, 8);
+}
+
+function renderLiveSonar(payload) {
+  const target = $("liveSonarRows");
+  const status = $("liveSonarStatus");
+  if (!target || !status) return;
+
+  const rows = liveSonarRankedRows(payload);
+  target.replaceChildren();
+
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "live-sonar-empty";
+    empty.textContent = "Belum ada meaningful Sonar pulse.";
+    target.appendChild(empty);
+    status.textContent = "Menunggu x1+ · ranking x terbesar → score → terbaru";
+    return;
+  }
+
+  rows.forEach((row, index) => {
+    const item = document.createElement("div");
+    item.className = "live-sonar-row";
+    item.title = (row.symbol || "—") + " · " + (row.sonar_state || "—")
+      + " · score " + (row.attention_score ?? "—")
+      + " · " + (row.sonar_pulse_label || "—");
+
+    const rank = document.createElement("span");
+    rank.className = "live-sonar-rank";
+    rank.textContent = String(index + 1);
+
+    const coin = document.createElement("span");
+    coin.className = "live-sonar-coin";
+    coin.textContent = row.symbol || "—";
+
+    const pulse = document.createElement("span");
+    pulse.className = "trigger-badge repeat live-sonar-pulse";
+    pulse.textContent = row.sonar_pulse_label || ("x" + Number(row.sonar_pulse_count || 0));
+
+    const score = document.createElement("span");
+    score.className = "live-sonar-score";
+    score.textContent = row.attention_score == null ? "—" : String(row.attention_score);
+
+    const sonarState = document.createElement("span");
+    sonarState.className = "sonar-state " + String(row.sonar_state || "normal").toLowerCase();
+    sonarState.textContent = row.sonar_state || "—";
+
+    item.append(rank, coin, pulse, score, sonarState);
+    item.addEventListener("click", () => {
+      window.location.href = "/sonar";
+    });
+    target.appendChild(item);
+  });
+
+  const totalPulseRows = Number(payload?.pagination?.total || rows.length);
+  const sourceTime = payload?.source_evaluated_at ? localTime(payload.source_evaluated_at) : "—";
+  status.textContent = rows.length + "/" + totalPulseRows
+    + " pulse · x terbesar → score → terbaru · " + sourceTime;
+}
+
+async function loadLiveSonarWatch() {
+  if (liveSonarRefreshInFlight) return;
+  liveSonarRefreshInFlight = true;
+  try {
+    const response = await fetch(
+      "/api/v2/sonar?page=1&page_size=25&state=all&min_score=0&pulse_only=true",
+      { cache: "no-store" }
+    );
+    if (!response.ok) throw new Error("sonar unavailable");
+    renderLiveSonar(await response.json());
+  } catch (_) {
+    const target = $("liveSonarRows");
+    const status = $("liveSonarStatus");
+    if (target) {
+      target.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "live-sonar-empty";
+      empty.textContent = "Sonar Watch sementara tidak tersedia.";
+      target.appendChild(empty);
+    }
+    if (status) status.textContent = "Sonar unavailable · Live Monitor canonical tetap aktif";
+  } finally {
+    liveSonarRefreshInFlight = false;
+  }
+}
+
+
 function renderMeta(payload) {
   const m = payload.metadata || {};
   $("captured").textContent = localTime(m.captured_at_utc);
@@ -828,6 +937,7 @@ function selectCandidate(c, rank) {
 }
 
 async function loadData(show=false) {
+  void loadLiveSonarWatch();
   try {
     const response = await fetch("/api/latest", { cache: "no-store" });
     if (!response.ok) throw new Error(await response.text());

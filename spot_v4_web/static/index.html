@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a12">
+  <link rel="stylesheet" href="/static/app.css?v=10a14">
 </head>
 <body>
   <div class="shell">
@@ -34,15 +34,38 @@
     </header>
 
     <p id="sourceStatus" class="performance-note" role="status" aria-live="polite"></p>
-    <section class="metrics" id="metrics">
-      <article><span>Captured</span><strong id="captured">—</strong></article>
-      <article><span>Universe</span><strong id="universe">—</strong></article>
-      <article><span>Prefilter</span><strong id="stage1">—</strong></article>
-      <article><span>D1/4H Qualified</span><strong id="stage2">—</strong></article>
-      <article><span>1H Flow Pool</span><strong id="flowpool">—</strong></article>
-      <article><span>Top Rotation</span><strong id="topn">—</strong></article>
-      <article><span>Open Positions</span><strong id="activeCount">—</strong></article>
-      <article><span>Observation Active</span><strong id="observationCount">—</strong></article>
+    <section class="live-summary-grid" aria-label="Unified BS live summary">
+      <div class="live-metric-stack">
+        <section class="metrics live-metrics" id="metrics">
+          <article><span>Captured</span><strong id="captured">—</strong></article>
+          <article><span>Universe</span><strong id="universe">—</strong></article>
+          <article><span>Prefilter</span><strong id="stage1">—</strong></article>
+          <article><span>D1/4H Qualified</span><strong id="stage2">—</strong></article>
+        </section>
+        <section class="metrics live-metrics live-metrics-secondary" aria-label="Operational live metrics">
+          <article><span>1H Flow Pool</span><strong id="flowpool">—</strong></article>
+          <article><span>Top Rotation</span><strong id="topn">—</strong></article>
+          <article><span>Open Positions</span><strong id="activeCount">—</strong></article>
+          <article><span>Observation Active</span><strong id="observationCount">—</strong></article>
+        </section>
+      </div>
+
+      <aside class="live-sonar-card" aria-labelledby="liveSonarTitle">
+        <div class="live-sonar-head">
+          <div>
+            <div class="eyebrow">PRE-READY ATTENTION</div>
+            <h2 id="liveSonarTitle">Sonar Watch · Top 8</h2>
+          </div>
+          <a class="btn mini secondary" href="/sonar">Detail</a>
+        </div>
+        <p id="liveSonarStatus" class="live-sonar-status">Memuat meaningful pulse…</p>
+        <div class="live-sonar-table-head" aria-hidden="true">
+          <span>#</span><span>Coin</span><span>Sonar</span><span>Score</span><span>State</span>
+        </div>
+        <div id="liveSonarRows" class="live-sonar-list">
+          <div class="live-sonar-empty">Memuat Sonar…</div>
+        </div>
+      </aside>
     </section>
 
     <section class="panel mover-panel">
@@ -210,6 +233,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a9"></script>
+  <script src="/static/app.js?v=10a10"></script>
 </body>
 </html>
