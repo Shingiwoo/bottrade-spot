@@ -49,3 +49,24 @@ def test_forward_annotation_join_rejects_future_evidence(tmp_path):
     assert enriched==[]
     assert audit["invalid_count"]==1
     assert audit["exact_join_complete"] is False
+
+
+def test_forward_annotation_exact_identity_join_accepts_causal_annotation(tmp_path):
+    import json
+    f=[{
+      "identity":{"signal_id":"S","opportunity_id":"O","generation_id":"G","plan_hash":"P","symbol":"XUSDT"},
+      "decision":{"lane":"FAST","ready_at":"2026-09-24T02:44:10Z"},
+    }]
+    feed={"signals":[{
+      "signal_id":"S","opportunity_id":"O","generation_id":"G","plan_hash":"P",
+      "plan":{"research_annotations":{"strategy_profile":{
+        "status":"AVAILABLE_EXACT_IDENTITY","used_for_decision":False,
+        "lane":"FAST","strategy_id":"PULLBACK","profile_id":"PULLBACK_EXPANSION",
+        "evidence_as_of":"2026-09-24T02:43:00Z"
+      }}}
+    }]}
+    p=tmp_path/"feed.json"; p.write_text(json.dumps(feed))
+    enriched,audit=M.enrich_forward_exact(f,p)
+    assert len(enriched)==1
+    assert audit["exact_join_complete"] is True
+    assert enriched[0]["_a3_2_forward_annotation"]["strategy"]=="PULLBACK"

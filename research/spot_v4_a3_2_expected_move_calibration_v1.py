@@ -214,6 +214,19 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
         continue
       rows_by_cell.setdefault(combo(r),{}).setdefault(a["split"],[]).append(r)
 
+    annotation_snapshot=[]
+    for row in forward_enriched:
+      i=row["identity"]; a=row["_a3_2_forward_annotation"]
+      annotation_snapshot.append({
+        "signal_id":i.get("signal_id"),"opportunity_id":i.get("opportunity_id"),
+        "generation_id":i.get("generation_id"),"plan_hash":i.get("plan_hash"),
+        "symbol":i.get("symbol"),"ready_at":row["decision"].get("ready_at"),
+        "lane":a.get("lane"),"strategy":a.get("strategy"),"profile":a.get("profile"),
+        "status":a.get("status"),"used_for_decision":a.get("used_for_decision"),
+        "evidence_as_of":a.get("evidence_as_of"),
+      })
+    annotation_snapshot.sort(key=lambda x:(str(x["ready_at"]),str(x["signal_id"])))
+
     results=[]
     for cell in sorted(set(combo(r) for r in h6)):
       lane,strategy,profile=cell; horizon=LANE_HORIZON[lane]
@@ -347,6 +360,7 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
     status="PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH"
     out.mkdir(parents=True,exist_ok=True)
     write_jsonl(out/"cell_calibration.jsonl",results)
+    write_jsonl(out/"forward_annotation_snapshot.jsonl",annotation_snapshot)
     summary={
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":status,
       "generated_at":datetime.now(UTC).isoformat().replace("+00:00","Z"),
@@ -354,6 +368,8 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
       "source_h7_assignment_sha256":sha_file(assign_path),
       "source_forward_snapshot_sha256":sha_file(forward_path),
       "source_ready_feed_sha256":forward_join_audit["ready_feed_sha256"],
+      "forward_annotation_snapshot_rows":len(annotation_snapshot),
+      "forward_annotation_snapshot_sha256":sha_file(out/"forward_annotation_snapshot.jsonl"),
       "forward_exact_identity_join":forward_join_audit,
       "source_h6_rows":len(h6),"cell_count":len(results),
       "support_policy":SUPPORT_POLICY,
