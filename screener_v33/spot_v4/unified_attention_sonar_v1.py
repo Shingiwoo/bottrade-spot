@@ -138,6 +138,31 @@ def _parse_iso(value: Any) -> datetime | None:
     return stamp.astimezone(timezone.utc)
 
 
+def _active_pulse_counts(
+    history: Iterable[Any],
+    observed_at: str,
+) -> tuple[int, int, list[str]]:
+    now = _parse_iso(observed_at)
+    if now is None:
+        return 0, 0, []
+    kept: list[str] = []
+    active15 = 0
+    active60 = 0
+    for raw in history:
+        stamp = _parse_iso(raw)
+        if stamp is None:
+            continue
+        age_min = (now - stamp).total_seconds() / 60.0
+        if age_min < 0:
+            continue
+        if age_min <= 60.0:
+            kept.append(stamp.isoformat())
+            active60 += 1
+            if age_min <= 15.0:
+                active15 += 1
+    return active15, active60, kept[-PULSE_HISTORY_LIMIT:]
+
+
 def _price_from_row(row: Mapping[str, Any]) -> tuple[float | None, str | None]:
     sources = [
         _as_mapping(source)
