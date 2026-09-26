@@ -9,7 +9,10 @@
 - Runtime script deployed from exact Git SHA 0f30887a100e0ea94d3a1150441df6a0250005f2 with hash parity PASS.
 - Research-only sentinelx cron runs every 5 minutes under flock; stale sources over 20 minutes fail safe.
 - No Strategy/Profile/READY/PAPER/Telegram/BE/live-order mutation and no production service restart.
-- Next: natural forward accumulation, then Phase-B 40 historical replay.
+- Natural cron second cycle PASS: Fresh Rotation 08:18:34Z was consumed at 08:20:02Z with 0 feature errors, 7 new origin events and no process overlap.
+- BBUSDT and FLOWUSDT remained expansion-origin matches while FLOW_REJECTED on the natural cycle.
+- SGT-3 status is ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS.
+- Next: Phase-B 40 historical Strategy replay while SGT-3 continues accumulating forward evidence.
 
 ## 2026-09-26 — SGT-2 origin Strategy lineage diagnostic
 

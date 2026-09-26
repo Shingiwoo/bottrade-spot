@@ -2,7 +2,7 @@
 
 Date: 2026-09-26
 
-Status: ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS
+Status: ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS
 
 ## Purpose
 
@@ -220,3 +220,43 @@ Before Phase-B 40 historical expansion:
 
 Phase-B 40 remains the next historical expansion after this forward shadow is
 operationally stable.
+
+
+## Natural cron validation
+
+A later Fresh Rotation snapshot advanced naturally to:
+
+2026-09-26T08:18:34.339066Z
+
+The sentinelx cron consumed it at:
+
+2026-09-26T08:20:02.023311Z
+
+Second-cycle evidence:
+
+- source age = 1.461404 minutes;
+- unique source symbols = 55;
+- flow admitted = 21;
+- flow rejected = 30;
+- Early Spot Expansion = 4;
+- feature errors = 0;
+- current full Matrix matches = 31;
+- new origin events = 7;
+- process overlap = NO.
+
+Expansion-family symbols remained visible before flow admission:
+
+- BBUSDT: SWING_MOMENTUM while FLOW_REJECTED.
+- FLOWUSDT: MEDIUM_MOMENTUM while FLOW_REJECTED.
+
+Flow-admitted expansion symbols included STGUSDT and TLMUSDT.
+
+Early Spot Expansion included expansion origins for ENJUSDT, IMXUSDT and
+TUSDT.
+
+Natural-cycle receipt SHA256:
+
+f36fe5dc47fc6d2ee3219b91e1f4551edcac2eac9574c4530f6ecae3ac9eb312
+
+This validates scheduler progression, upstream freshness, closed-bar evaluation,
+and state re-use without manual invocation.
