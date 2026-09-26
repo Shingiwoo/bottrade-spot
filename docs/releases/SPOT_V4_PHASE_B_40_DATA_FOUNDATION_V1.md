@@ -619,3 +619,43 @@ status = PASS
 
 The audit stopped rather than overriding the frozen load1 <= 1.5 guard.
 Cohort remains NOT FROZEN and raw Phase-B 1m remains NOT STARTED.
+
+
+## Monthly audit continuation checkpoint — 314 cached tasks
+
+Continuation from the 225-task checkpoint used the cached-prefilter runner with
+the internal nonblocking lock and the same 3-period bounded cycle.
+
+Observed progress:
+
+```text
+cached period tasks = 314 / 3960
+completed 998/998 symbol results = 9
+remaining nominal period tasks = 3646
+transient source errors = 0
+temporary cache files = 0
+bad cache JSON files = 0
+last stop = DEFER_RESOURCE_GUARD
+last stop load1 = 1.82177734375
+```
+
+Completed 998/998 PASS symbols:
+
+```text
+BTCUSDT
+ETHUSDT
+SOLUSDT
+XRPUSDT
+BNBUSDT
+PEPEUSDT
+DOGEUSDT
+SUIUSDT
+ADAUSDT
+```
+
+The latest completed additions are DOGEUSDT, SUIUSDT and ADAUSDT. The cache
+remains atomic per period, so the guard may stop a 3-task cycle after fewer
+than three new period files; the resulting 314-task checkpoint is valid.
+
+No current exchangeInfo/current pairlist was used. Cohort remains NOT FROZEN
+and raw Phase-B 1m remains NOT STARTED.
