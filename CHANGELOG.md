@@ -1,3 +1,27 @@
+## 2026-09-26 — H6 Historical A2 Phase-A COMPLETE
+
+- Implemented Historical A2 over all 323 immutable H4 causal anchors.
+- Reuses current A2 Forward `compute_outcome_row()` semantics for MFE/MAE,
+  close return, nine horizons, maturity/coverage and +4%..+500% time-to-hit.
+- Historical source is H2.3 normalized local Binance Spot 1m data.
+- Every read is bounded to the first full minute after the anchor through at
+  most anchor+7d.
+- Accepted run: 323 source anchors -> 323 rows; 323 unique exact generations;
+  0 duplicates; 0 fetch errors; 0 pre-anchor rows; 0 requested-end violations;
+  0 row-hash failures.
+- 1h through 72h: 323/323 mature-complete.
+- 5d and 7d: 321 mature-complete + 2 partial; no incomplete horizon is
+  fabricated as complete.
+- First implementation attempt correctly failed because a refactor append was
+  outside the anchor loop (323 reads -> 1 row). The failed artifact was
+  rejected, code fixed, and cardinality-loop regression coverage added.
+- Dataset SHA256:
+  `50109a22ba6b6783707f340650870a83c6ca6313c5c5144b88006dab796527b3`.
+- Dataset file SHA256:
+  `8b22e9362681c1f7268b9e956ddc83f567c98b246ebd9b80824e4a43c1e2c09d`.
+- No READY/PAPER/Telegram/BE/live-order mutation and no H4 feedback.
+- H7 Temporal Validation is READY_TO_START but was not started in this session.
+
 ## 2026-09-26 — H5 Lookahead Audit Phase-A COMPLETE
 
 - Implemented physical-vs-logical historical lookahead audit.
