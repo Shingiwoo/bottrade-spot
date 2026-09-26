@@ -84,4 +84,18 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
     assert "/static/app.js?v=10a10" in html
-    assert "/static/app.css?v=10a14" in html
+    assert "/static/app.css?v=10a15" in html
+
+
+def test_live_metric_cards_are_center_aligned():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    assert ".live-metrics article {" in css
+    section = css.split(".live-metrics article {", 1)[1].split("}", 1)[0]
+    assert "justify-content: center;" in section
+    assert "align-items: center;" in section
+    assert "text-align: center;" in section
+    assert "gap: 4px;" in section
+    assert ".live-metrics article > span" in css
+    assert ".live-metrics article > strong" in css
+    assert "/static/app.css?v=10a15" in html
