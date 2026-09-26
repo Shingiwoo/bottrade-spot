@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "spot_v4_phase_b_40_cohort_freeze_v1.py"
@@ -196,3 +198,14 @@ def test_cached_404_is_structural_and_reused_without_worker_call():
         assert values == []
         assert len(errors) == 1
         assert errors[0]["structural_absence"] is True
+
+
+def test_direct_entrypoint_help_imports_monthly_audit():
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT), "--help"],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "--audit-periods-per-cycle" in proc.stdout
