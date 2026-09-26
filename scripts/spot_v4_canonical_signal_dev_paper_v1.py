@@ -1322,6 +1322,24 @@ def run_cycle(
     return result
 
 
+def _detached_worktree_head(path: Path) -> str | None:
+    """Read a detached worktree HEAD without invoking git/safe.directory."""
+    try:
+        raw = (path / ".git").read_text(encoding="utf-8").strip()
+        prefix = "gitdir: "
+        if not raw.startswith(prefix):
+            return None
+        gitdir = Path(raw[len(prefix):].strip())
+        if not gitdir.is_absolute():
+            gitdir = (path / gitdir).resolve()
+        head = (gitdir / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if len(head) == 40 and all(ch in "0123456789abcdef" for ch in head.lower()):
+        return head.lower()
+    return None
+
+
 def _run_micro_sonar_sidecar() -> dict[str, Any]:
     """Run research-only Micro Sonar after a successful primary paper cycle."""
     if not MICRO_SONAR_RUNNER.is_file():
@@ -1331,18 +1349,11 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
             "execution_effect": "NONE",
         }
     try:
-        head_proc = subprocess.run(
-            ["git", "-C", str(MICRO_SONAR_RUNTIME), "rev-parse", "HEAD"],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=3,
-        )
-        head = (head_proc.stdout or "").strip()
-        if head_proc.returncode != 0 or head != MICRO_SONAR_EXPECTED_SHA:
+        head = _detached_worktree_head(MICRO_SONAR_RUNTIME)
+        if head != MICRO_SONAR_EXPECTED_SHA:
             return {
                 "status": "FAIL_OPEN_SHA_MISMATCH",
-                "runtime_sha": head or None,
+                "runtime_sha": head,
                 "expected_sha": MICRO_SONAR_EXPECTED_SHA,
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
