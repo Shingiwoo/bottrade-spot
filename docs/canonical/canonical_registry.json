@@ -1231,12 +1231,12 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "CONTINUE_MONTHLY_CHUNKED_FULL_AUDIT_FROM_3_CACHED_PERIOD_TASKS",
+      "next_action": "CONTINUE_MONTHLY_CHUNKED_FULL_AUDIT_WITH_CACHED_PREFILTER_RUNNER",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
-      "sample_pass_rows": 73,
-      "sample_structural_absence_rows": 127,
+      "sample_pass_rows": 228,
+      "sample_structural_absence_rows": 448,
       "sample_transient_error_rows": 0,
       "full_audit_cache_rows": 3,
       "full_audit_execution_mode": "MONTHLY_CHUNKED_RESUMABLE",
@@ -1258,7 +1258,11 @@
       "full_audit_remaining_period_tasks": 3957,
       "full_audit_completed_symbol_count": 0,
       "full_audit_transient_error_count": 0,
-      "full_audit_last_status": "IN_PROGRESS_BOUNDED"
+      "full_audit_last_status": "IN_PROGRESS_BOUNDED",
+      "prefilter_symbol_count": 120,
+      "prefilter_digest_sha256": "3b38d4e0da6c9d956ea5a4655bbeb1d9cdcdb3581daf6a765af42a48f68171d6",
+      "monthly_cached_prefilter_runner": "SPOT_V4_PHASE_B_40_MONTHLY_RUNNER_V1",
+      "monthly_cached_prefilter_runner_tests": "31/31_PASS_COMBINED"
     }
   }
 }
