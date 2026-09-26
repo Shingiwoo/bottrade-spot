@@ -238,6 +238,7 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
     seen=set()
     identity_failures=[]
     annotation_counts=Counter()
+    annotation_reason_counts=Counter()
     expected_counts=Counter()
     integration_counts=Counter()
     calibration_cell_hits=Counter()
@@ -265,6 +266,7 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
 
         ann=validate_annotation(signal)
         annotation_counts["USABLE" if ann["usable"] else "UNUSABLE"]+=1
+        annotation_reason_counts[ann["reason"]]+=1
         lane=str(plan.get("lane") or "") or None
         f2=f2map.get(sid)
         if f2 is not None:
@@ -297,7 +299,7 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
                 if b and b not in mags:mags.append(b)
 
         devdist=None
-        if calibration is not None:
+        if calibration is not None and calibration.get("support_tier") in {"STRONG","MODERATE"}:
             devdist=calibration.get("development_distribution")
 
         target_map=[]
@@ -361,7 +363,8 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
           },
           "expected_move":expected,
           "magnitude":{
-            "candidates":mags,
+            "selected_candidates":mags,
+            "f2_precalibration_context_candidates":deepcopy((f2 or {}).get("magnitude_candidates")),
             "authority":"RESEARCH_ONLY",
             "promotion_allowed":False,
           },
@@ -373,9 +376,9 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
             "target_authority_change":False,
           },
           "continuation_capacity":{
-            "source":"F2_PRECALIBRATION" if expected.get("f2_continuation_capacity") is not None else "UNAVAILABLE",
-            "value":deepcopy(expected.get("f2_continuation_capacity")),
-            "calibrated":False if expected.get("f2_continuation_capacity") is not None else None,
+            "source":"F2_PRECALIBRATION" if f2 is not None else "UNAVAILABLE",
+            "value":deepcopy((f2 or {}).get("continuation_capacity")),
+            "calibrated":False if f2 is not None else None,
           },
           "exit_capture":{
             "canonical_exit_plan":exit_plan,
@@ -412,6 +415,7 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
       "f2_plan_hash_mismatch":f2_plan_hash_mismatch,
       "identity_failures":identity_failures,
       "strategy_profile_annotation_counts":dict(annotation_counts),
+      "strategy_profile_annotation_reason_counts":dict(annotation_reason_counts),
       "expected_move_selection_counts":dict(expected_counts),
       "integration_status_counts":dict(integration_counts),
       "calibration_cell_ready_hits":dict(calibration_cell_hits),

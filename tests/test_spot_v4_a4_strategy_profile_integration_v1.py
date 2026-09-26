@@ -55,3 +55,9 @@ def test_insufficient_cell_can_use_f2_only_as_precalibration_fallback():
 def test_a4_has_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+
+def test_target_distribution_band_only_uses_supplied_calibrated_distribution():
+    d={"mfe_pct":{"p50":3.0,"p75":5.0,"p90":8.0}}
+    assert M.target_distribution_band(4.0,d)=="P50_TO_P75"
+    assert M.target_distribution_band(4.0,None) is None
