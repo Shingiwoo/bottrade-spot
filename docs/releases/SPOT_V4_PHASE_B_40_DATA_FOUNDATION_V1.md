@@ -990,3 +990,52 @@ no auto H2.3
 ```
 
 Relevant verification: 9/9 PASS.
+
+
+## H2.2 guarded daemon deployed
+
+Deployment was normalized to an immutable exact-Git directory:
+
+```text
+deploy SHA = ac944e9b1cb69e09bd217bc28145e4b185acc55a
+deploy root = /mnt/spot/ext/tmp/phaseb-h22-daemon-ac944e9b
+launcher = /mnt/spot/ext/tmp/phaseb-h22-daemon-ac944e9b/launch_h22_daemon.sh
+launcher sha256 = ee8f7edd34a8b0a0c681959a3b70cc2bcdead8907ca404043c78b82f503c2bb8
+daemon pid at immutable deploy = 1878490
+root required = NO
+```
+
+The original mutable-worktree daemon was stopped gracefully after completing
+ADAUSDT. H2.2 progress at handoff:
+
+```text
+completed = 8 / 40
+remaining = 32
+completed new symbols reconciled in this session:
+XRPUSDT, DOGEUSDT, PEPEUSDT, ADAUSDT
+all observed downloader errors = 0
+```
+
+Reboot resilience is installed via a short user-cron entry:
+
+```text
+@reboot sleep 60 && /mnt/spot/ext/tmp/phaseb-h22-daemon-ac944e9b/launch_h22_daemon.sh
+```
+
+Existing SGT-3 cron was preserved. Pre-change crontab backup:
+
+```text
+/mnt/spot/ext/tmp/phaseb40-freeze-20260926/crontab.before-h22-immutable-reboot.txt
+```
+
+Daemon runtime state:
+
+```text
+/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h2_2_guarded_daemon_state.json
+```
+
+At immutable launch the daemon correctly entered WAIT_GUARD when load1 was
+1.6621 > 1.5. It resumes automatically when the canonical guards pass.
+
+Do not run parallel manual H2.2 collector cycles while this daemon is active.
+At H2.2 COMPLETE, verify receipts before starting H2.3.
