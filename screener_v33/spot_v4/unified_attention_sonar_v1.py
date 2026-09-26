@@ -7,7 +7,7 @@ from statistics import median
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
 
@@ -61,6 +61,7 @@ STATE_ORDER = {
     "IGNITION": 4,
 }
 FORWARD_THRESHOLDS = (5.0, 10.0, 20.0)
+FORWARD_MILESTONES_MIN = (15, 30, 60, 180)
 
 LEGACY_MONITORING_STATES = {
     "V4_WATCH",
@@ -134,6 +135,30 @@ def _price_from_row(row: Mapping[str, Any]) -> tuple[float | None, str | None]:
         if price is not None and price > 0:
             return price, str(source.get("source") or "UNKNOWN")
     return None, None
+
+
+
+
+def extract_fresh_rotation_market_prices(
+    payload: Mapping[str, Any],
+) -> tuple[dict[str, float], str | None]:
+    movers = _as_mapping(payload.get("market_movers"))
+    rank_index = _as_mapping(movers.get("rank_index"))
+    prices: dict[str, float] = {}
+    for symbol_raw, row_raw in rank_index.items():
+        symbol = str(symbol_raw or "")
+        row = _as_mapping(row_raw)
+        price = _as_float(row.get("price"))
+        if symbol and price is not None and price > 0:
+            prices[symbol] = price
+
+    metadata = _as_mapping(payload.get("metadata"))
+    observed_at = (
+        movers.get("captured_at_utc")
+        or metadata.get("captured_at_utc")
+        or None
+    )
+    return prices, str(observed_at) if observed_at else None
 
 
 def _pulse_qualified(evidence: Mapping[str, Any]) -> tuple[bool, list[str]]:
@@ -543,6 +568,8 @@ def update_forward_tracker(
     pulse_events: Iterable[Mapping[str, Any]],
     *,
     prior_state: Mapping[str, Any] | None = None,
+    market_prices: Mapping[str, Any] | None = None,
+    market_price_observed_at: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     observed_at = str(snapshot.get("evaluated_at") or _now_iso())
     pulse_event_rows = [dict(event) for event in pulse_events]
@@ -551,10 +578,10 @@ def update_forward_tracker(
     state["schema_version"] = SCHEMA_VERSION
     registrations = state.setdefault("registrations", {})
 
-    rows_by_id = {
-        str(row.get("opportunity_id")): row
-        for row in (snapshot.get("rows") or [])
-        if row.get("opportunity_id")
+    price_board = {
+        str(symbol): price
+        for symbol, raw_price in (market_prices or {}).items()
+        if (price := _as_float(raw_price)) is not None and price > 0
     }
 
     for event_raw in pulse_event_rows:
@@ -584,18 +611,27 @@ def update_forward_tracker(
             "first_5pct_at": None,
             "first_10pct_at": None,
             "first_20pct_at": None,
+            "time_to_5pct_min": None,
+            "time_to_10pct_min": None,
+            "time_to_20pct_min": None,
+            "milestones": {},
             "status": "REGISTERED",
         })
 
     for registration in registrations.values():
-        opportunity_id = str(registration.get("opportunity_id") or "")
-        row = _as_mapping(rows_by_id.get(opportunity_id))
-        price = _as_float(row.get("current_price"))
+        registration.setdefault("milestones", {})
+        for threshold in FORWARD_THRESHOLDS:
+            registration.setdefault(f"time_to_{int(threshold)}pct_min", None)
+        symbol = str(registration.get("symbol") or "")
+        price = _as_float(price_board.get(symbol))
         anchor = _as_float(registration.get("anchor_price"))
         if price is None or price <= 0 or anchor is None or anchor <= 0:
-            registration["status"] = "SOURCE_NOT_CURRENT"
+            registration["status"] = "MARKET_PRICE_UNAVAILABLE"
+            registration["last_market_price_observed_at"] = market_price_observed_at
             continue
 
+        registration["forward_price_source"] = "FRESH_ROTATION_MARKET_MOVERS_RANK_INDEX"
+        registration["last_market_price_observed_at"] = market_price_observed_at
         return_pct = (price / anchor - 1.0) * 100.0
         registration["last_observed_at"] = observed_at
         registration["last_price"] = price
@@ -611,15 +647,46 @@ def update_forward_tracker(
         registration["observation_count"] = int(registration.get("observation_count") or 0) + 1
         pulse_at = _parse_iso(registration.get("pulse_at"))
         current_at = _parse_iso(observed_at)
+        age_min: float | None = None
         if pulse_at and current_at:
-            registration["age_min"] = round(
-                max(0.0, (current_at - pulse_at).total_seconds() / 60.0),
-                6,
-            )
+            age_min = max(0.0, (current_at - pulse_at).total_seconds() / 60.0)
+            registration["age_min"] = round(age_min, 6)
+
         for threshold in FORWARD_THRESHOLDS:
-            key = f"first_{int(threshold)}pct_at"
-            if registration.get(key) is None and return_pct >= threshold:
-                registration[key] = observed_at
+            suffix = int(threshold)
+            first_key = f"first_{suffix}pct_at"
+            time_key = f"time_to_{suffix}pct_min"
+            if registration.get(first_key) is None and return_pct >= threshold:
+                registration[first_key] = observed_at
+                if age_min is not None:
+                    registration[time_key] = round(age_min, 6)
+            elif registration.get(first_key) and registration.get(time_key) is None:
+                first_at = _parse_iso(registration.get(first_key))
+                if pulse_at and first_at:
+                    registration[time_key] = round(
+                        max(0.0, (first_at - pulse_at).total_seconds() / 60.0),
+                        6,
+                    )
+
+        milestones = registration.setdefault("milestones", {})
+        if age_min is not None:
+            for target_min in FORWARD_MILESTONES_MIN:
+                milestone_key = f"{target_min}m"
+                if age_min < target_min or milestone_key in milestones:
+                    continue
+                milestones[milestone_key] = {
+                    "target_min": target_min,
+                    "captured_at": observed_at,
+                    "captured_age_min": round(age_min, 6),
+                    "late_by_min": round(max(0.0, age_min - target_min), 6),
+                    "price": price,
+                    "return_pct": round(return_pct, 6),
+                    "mfe_pct": registration["max_return_pct"],
+                    "mae_pct": registration["min_return_pct"],
+                    "hit_5pct": bool(registration.get("first_5pct_at")),
+                    "hit_10pct": bool(registration.get("first_10pct_at")),
+                    "hit_20pct": bool(registration.get("first_20pct_at")),
+                }
         registration["status"] = "TRACKING"
 
     state["last_evaluated_at"] = observed_at
@@ -628,6 +695,12 @@ def update_forward_tracker(
     rows.sort(key=lambda row: str(row.get("pulse_at") or ""), reverse=True)
 
     tracked = [row for row in rows if row.get("observation_count")]
+    milestone_counts = {
+        f"{target_min}m": sum(
+            f"{target_min}m" in (row.get("milestones") or {}) for row in rows
+        )
+        for target_min in FORWARD_MILESTONES_MIN
+    }
     summary = {
         "model": f"{MODEL}_FORWARD_OUTCOME_V1",
         "schema_version": SCHEMA_VERSION,
@@ -639,17 +712,28 @@ def update_forward_tracker(
         "counts": {
             "registrations": len(rows),
             "tracked": len(tracked),
-            "source_not_current": sum(row.get("status") == "SOURCE_NOT_CURRENT" for row in rows),
+            "source_not_current": sum(
+                row.get("status") in {"SOURCE_NOT_CURRENT", "MARKET_PRICE_UNAVAILABLE"}
+                for row in rows
+            ),
+            "market_price_unavailable": sum(
+                row.get("status") == "MARKET_PRICE_UNAVAILABLE" for row in rows
+            ),
             "hit_5pct": sum(bool(row.get("first_5pct_at")) for row in rows),
             "hit_10pct": sum(bool(row.get("first_10pct_at")) for row in rows),
             "hit_20pct": sum(bool(row.get("first_20pct_at")) for row in rows),
         },
+        "milestone_counts": milestone_counts,
         "rows": rows,
         "policy": {
             "anchor": "MEANINGFUL_SONAR_PULSE_PRICE",
-            "price_source": "EXISTING_UNIFIED_OPPORTUNITY_PROVENANCE_ONLY",
+            "anchor_price_source": "UNIFIED_OPPORTUNITY_PROVENANCE_AT_PULSE",
+            "forward_price_source": "FRESH_ROTATION_MARKET_MOVERS_RANK_INDEX",
+            "continues_after_opportunity_exit": True,
             "new_binance_request": False,
             "thresholds_pct": list(FORWARD_THRESHOLDS),
+            "milestones_min": list(FORWARD_MILESTONES_MIN),
+            "milestone_capture": "FIRST_OBSERVATION_AT_OR_AFTER_TARGET_MINUTE",
             "outcome_changes_selection": False,
         },
     }

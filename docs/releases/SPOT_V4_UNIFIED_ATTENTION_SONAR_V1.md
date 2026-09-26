@@ -237,3 +237,32 @@ First genuine V1.1 pulse cohort appeared at 2026-09-26T03:34:01Z:
 - 币安人生USDT BUILDING x1, anchor 0.5059.
 
 All four are newly registered forward samples; no +5/+10/+20 outcome was available at registration time. No calibration or threshold change is authorized from this sample.
+
+## V1.2 — current-price forward milestones — 2026-09-26
+
+V1.2 fixes a forensic issue found during the first pulse cohort: `Unified Opportunity.source_provenance.price` is the episode/detection price and can remain frozen while an opportunity persists. It is valid as the pulse anchor, but not as a forward observation price.
+
+Forward observation price now comes from the already-refreshed Fresh Rotation Market Mover V2 `market_movers.rank_index`. This source is produced by the existing Unified BS discovery refresh and therefore adds zero Binance requests.
+
+Price roles are now explicit:
+
+- anchor price: Unified Opportunity provenance at meaningful pulse;
+- forward current price: Fresh Rotation `market_movers.rank_index`;
+- forward tracking can continue after the opportunity leaves the current Unified Opportunity set as long as the market mover board still contains the symbol.
+
+V1.2 also records:
+
+- `time_to_5pct_min`, `time_to_10pct_min`, `time_to_20pct_min`;
+- immutable first-observation milestones at 15m, 30m, 60m, and 180m;
+- milestone return, MFE, MAE, threshold-hit flags, and capture lateness.
+
+Milestones are captured at the first existing five-minute observation at or after the target horizon. `late_by_min` makes scheduler granularity explicit; no interpolation is fabricated.
+
+Migration smoke against the four first genuine pulses produced zero new pulse events and 276 market-price rows. At about 22 minutes after pulse, current returns were no longer falsely flat:
+
+- TRUMPUSDT: -0.140318%;
+- RUNEUSDT: -0.446429%;
+- 币安人生USDT: -0.296501%;
+- HMSTRUSDT: -0.447427%.
+
+All four had a 15m milestone by the smoke run; no +5/+10/+20 hit was observed. This cohort is far too small for threshold/weight calibration.
