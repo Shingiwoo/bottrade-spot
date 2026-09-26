@@ -1,3 +1,24 @@
+## 2026-09-26 — H7 Temporal Validation Phase-A COMPLETE
+
+- Added deterministic non-random temporal partitions:
+  2024 development, 2025 validation, Jan-Jun 2026 holdout, Jul-2026 through
+  pre-Forward-A2 recent OOS.
+- All 323 H6 historical rows are assigned exactly once.
+- Duplicate exact generations = 0; historical/Forward decision overlap = 0;
+  horizon leakage violations = 0; maturity-rule violations = 0.
+- Added horizon-specific purge: a label is usable only when mature-complete and
+  its horizon end remains inside the temporal split.
+- Threshold validation uses only split-purged 7d mature-complete labels.
+- Frozen exact current Forward A2 snapshot: 243 rows, SHA256
+  `0df92f9825a6391a256f108848c2620523fe61cb6498af3552f7c276c2a9cde3`.
+- Temporal cell support is uneven: 3 MULTI_SPLIT, 2 LIMITED, 1
+  DEVELOPMENT_ONLY. A3.2 must not force standalone calibration on unsupported
+  cells.
+- H7 status = PASS_H7_TEMPORAL_VALIDATION.
+- Expected Move remains PRECALIBRATION.
+- A3.2 gate = READY_WITH_SUPPORT_AWARE_CELL_POLICY; calibration was not started.
+- No READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — H6 Historical A2 Phase-A COMPLETE
 
 - Implemented Historical A2 over all 323 immutable H4 causal anchors.
