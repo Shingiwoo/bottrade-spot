@@ -463,7 +463,9 @@
       "production_batch_5_receipt": "/mnt/bottrade-data/market/binance/spot/manifests/h2_2_archive_v1/batch5_solusdt_complete_2024_to_2026_09_24.receipt.txt",
       "collection_scope": "PHASE_A_TOP10_THEN_PHASE_B_TOTAL_40",
       "all_time_archive_symbol_count_role": "REFERENCE_ONLY",
-      "immediate_download_target_count": 10
+      "immediate_download_target_count": 10,
+      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
+      "phase_b_40_next_action": "FREEZE_COHORT_THEN_BUILD_DATA_FOUNDATION"
     },
     "spot_v4_h2_2_archive_autocollector_v1": {
       "version": "1.0.0",
@@ -546,12 +548,13 @@
       "h2_3_status": "BTCUSDT_PILOT_PASS",
       "scheduler_required_for_phase_a": false,
       "scheduler_retirement_recommended": true,
-      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_ANALYSIS",
+      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
       "timer_retired": true,
       "timer_retired_at": "2026-09-25",
       "timer_retirement_reason": "PHASE_A_COMPLETE_10_OF_10",
       "auto_collector_process_count_after_retirement": 0,
-      "downloader_process_count_after_retirement": 0
+      "downloader_process_count_after_retirement": 0,
+      "phase_b_40_next_action": "FREEZE_COHORT_THEN_BUILD_DATA_FOUNDATION"
     },
     "spot_v4_h2_3_normalize_derive_v1": {
       "version": "1.0.0",
@@ -634,7 +637,8 @@
       "missing_1m_bars_all_symbols": 0,
       "normalized_partitions_per_symbol": 33,
       "h2_3_closed": true,
-      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS"
+      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
+      "phase_b_40_next_action": "FREEZE_COHORT_THEN_BUILD_DATA_FOUNDATION"
     },
     "spot_v4_h3_historical_universe_v1": {
       "version": "1.0.0",
@@ -656,7 +660,7 @@
       "full_market_parity": false,
       "future_cutoff_violations": 0,
       "duplicate_rows": 0,
-      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS",
+      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
       "implementation_git_sha": "f8faf899f1c97ce4eea18d2ef768ea44e8305462",
       "doc": "docs/releases/SPOT_V4_H3_HISTORICAL_UNIVERSE_V1.md",
       "runtime_output": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/full_phase_a/manifest.json",
@@ -666,7 +670,8 @@
       "runtime_source_sha256": "4a8476c0a38af389a01ed876c62fc7e5c9e3993db89f2af67b9999d5817074ac",
       "postdeploy_smoke": "PASS",
       "scheduler_installed": false,
-      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/deployment_receipt.txt"
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/deployment_receipt.txt",
+      "phase_b_40_next_action": "FREEZE_COHORT_THEN_BUILD_DATA_FOUNDATION"
     },
     "spot_v4_h4_historical_causal_replay_v1": {
       "version": "1.0.0",
@@ -1014,7 +1019,9 @@
       "be_mutation": false,
       "live_order_change": false,
       "next_action": "EVIDENCE_ACCUMULATION_AGAINST_FROZEN_PROMOTION_GATES",
-      "doc": "docs/releases/SPOT_V4_FINAL_PRODUCTION_REVIEW_V1.md"
+      "doc": "docs/releases/SPOT_V4_FINAL_PRODUCTION_REVIEW_V1.md",
+      "subsequent_strategy_diagnosis": "SGT1_SGT2_IDENTIFIED_ATTRIBUTION_AND_DISCOVERY_BIAS",
+      "current_next_workflow": "HISTORICAL_TO_SHORT_SHADOW_TO_PRODUCTION_PAPER"
     },
     "spot_v4_sgt1_historical_strategy_ground_truth_v1": {
       "version": "1.0.0",
@@ -1139,7 +1146,7 @@
       "telegram_mutation": false,
       "be_mutation": false,
       "live_order_change": false,
-      "next_action": "PHASE_B_40_HISTORICAL_STRATEGY_REPLAY_WITH_SGT3_FORWARD_ACCUMULATING",
+      "next_action": "PHASE_B_40_DATA_FOUNDATION_THEN_STRATEGY_REPLAY_THEN_SHORT_SHADOW_THEN_PAPER_PROMOTION",
       "doc": "docs/releases/SPOT_V4_SGT3_FORWARD_ORIGIN_STRATEGY_SHADOW_V1.md",
       "natural_cycle_source_captured_at": "2026-09-26T08:18:34.339066Z",
       "natural_cycle_observed_at": "2026-09-26T08:20:02.023311Z",
@@ -1150,7 +1157,48 @@
       "natural_cycle_expansion_flow_rejected": 2,
       "natural_cycle_expansion_early_spot_expansion": 3,
       "natural_cycle_process_overlap": false,
-      "natural_cycle_receipt_sha256": "f36fe5dc47fc6d2ee3219b91e1f4551edcac2eac9574c4530f6ecae3ac9eb312"
+      "natural_cycle_receipt_sha256": "f36fe5dc47fc6d2ee3219b91e1f4551edcac2eac9574c4530f6ecae3ac9eb312",
+      "long_running_shadow_is_primary_lab": false,
+      "paper_is_primary_forward_lab": true,
+      "retire_shadow_after_clean_paper_cutover": true
+    },
+    "spot_v4_active_strategy_workflow_handoff_v1": {
+      "version": "1.0.0",
+      "status": "ACTIVE_CANONICAL_WORK_PLAN",
+      "runtime_authority": "DOCUMENTATION_WORKFLOW_POLICY",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "workflow": [
+        "RESEARCH_DESIGN",
+        "HISTORICAL_VALIDATED",
+        "SHADOW_VERIFIED",
+        "PAPER_PROMOTED",
+        "LIVE_PROMOTED"
+      ],
+      "historical_role": "DESIGN_THRESHOLD_SCREENING_CAUSAL_VALIDATION",
+      "shadow_role": "SHORT_RUNTIME_VERIFICATION_2_TO_5_NATURAL_CYCLES",
+      "paper_role": "PRIMARY_FORWARD_EXPERIMENT_LAB",
+      "live_role": "SEPARATE_LATER_CHANGE_CONTROL",
+      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
+      "phase_b_requires_frozen_cohort": true,
+      "phase_b_current_pairlist_forbidden": true,
+      "strategy_origin_separate_from_entry_state": true,
+      "rs_vs_btc_role": "SELECTION_OVERLAY",
+      "momentum_status": "UNDER_SPECIFIED_AFTER_RS_SPLIT",
+      "reversal_status": "UNDER_SPECIFIED_DEFERRED",
+      "sgt3_status": "ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS",
+      "shadow_retirement_after_paper_cutover": true,
+      "next_priority": [
+        "PHASE_B_40_DATA_FOUNDATION",
+        "PHASE_B_40_STRATEGY_REPLAY",
+        "FINALIZE_STRATEGY_DEFINITIONS",
+        "NO_LOOKAHEAD_TEMPORAL_GATE",
+        "SHORT_SHADOW_VERIFICATION",
+        "PAPER_PROMOTION",
+        "PRODUCTION_PAPER_EVIDENCE_LOOP"
+      ],
+      "doc": "docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md"
     }
   }
 }
