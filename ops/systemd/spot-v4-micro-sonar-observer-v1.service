@@ -1,0 +1,24 @@
+[Unit]
+Description=Spot V4 Micro Sonar Observer V1 Research Shadow
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONPATH=/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1
+ExecStart=/home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/sentinelx-bot-worktrees/micro-sonar-runtime-v1/scripts/spot_v4_micro_sonar_observer_v1.py
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_micro_sonar_observer_v1
+TimeoutStartSec=45
+MemoryMax=256M
+CPUQuota=25%
+UMask=0027
