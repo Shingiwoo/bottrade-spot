@@ -591,7 +591,7 @@
         "W1_incomplete_skipped": 1
       },
       "decision_authority": "NONE",
-      "h3_status": "NOT_STARTED",
+      "h3_status": "PHASE_A_COMPLETE",
       "doc": "docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md",
       "deployed": true,
       "deployed_git_sha": "a54fea510f5897254459ddf33967a3823b6eb67c",
@@ -625,6 +625,32 @@
       "normalized_partitions_per_symbol": 33,
       "h2_3_closed": true,
       "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS"
+    },
+    "spot_v4_h3_historical_universe_v1": {
+      "version": "1.0.0",
+      "status": "PHASE_A_COMPLETE",
+      "runtime_authority": "RESEARCH_ONLY",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "phase": "PHASE_A_TOP10",
+      "symbol_count": 10,
+      "snapshot_count": 23952,
+      "row_count": 239520,
+      "timeline_start": "2024-01-01T00:59:59.999000Z",
+      "timeline_end": "2026-09-24T23:59:59.999000Z",
+      "source": "H2_3_DERIVED_PARQUET_ONLY",
+      "current_pairlist_used": false,
+      "usdt_d_policy": "NOT_AVAILABLE_NON_BLOCKING",
+      "fresh_rotation_reconstruction": "CLOSED_BAR_PHASE_A_APPROXIMATION_V1",
+      "full_market_parity": false,
+      "future_cutoff_violations": 0,
+      "duplicate_rows": 0,
+      "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS",
+      "implementation_git_sha": "f8faf899f1c97ce4eea18d2ef768ea44e8305462",
+      "doc": "docs/releases/SPOT_V4_H3_HISTORICAL_UNIVERSE_V1.md",
+      "runtime_output": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/full_phase_a/manifest.json",
+      "next_phase": "H4_HISTORICAL_CAUSAL_REPLAY"
     }
   }
 }
