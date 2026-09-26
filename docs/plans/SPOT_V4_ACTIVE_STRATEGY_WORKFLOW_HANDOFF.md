@@ -1095,3 +1095,20 @@ only after all 40 complete: Phase-B Strategy Ground-Truth Replay
 ```
 
 Do not alter membership using current pairlist/exchangeInfo.
+
+
+---
+
+# 27. Phase-B H2.2 raw-1m collection active
+
+Canonical total-40 is frozen. Raw 1m collection has started:
+
+```text
+completed = 5 / 40
+remaining = 35
+first reconciled new symbol = XRPUSDT
+XRP archive files = 56 SKIP_VALID, 0 ERROR
+```
+
+Use the guarded H2.2 daemon to continue one symbol per cycle. It must stop at
+H2.2 COMPLETE. H2.3 remains a separate explicit checkpoint.
