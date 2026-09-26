@@ -1,0 +1,189 @@
+from datetime import datetime, timezone
+from unittest.mock import patch
+
+import pandas as pd
+
+from screener_v33.spot_v4.sonar_fast_qualification_v1 import (
+    MAX_SYMBOLS_PER_CYCLE,
+    qualify_candidate,
+    select_candidates,
+)
+
+
+NOW = datetime(2026, 9, 26, 11, 20, tzinfo=timezone.utc)
+
+
+def frame(
+    timeframe: str,
+    count: int,
+    *,
+    start: float,
+    step: float,
+    volume: float = 100.0,
+    last_volume_mult: float = 2.0,
+    taker_ratio: float = 0.60,
+) -> pd.DataFrame:
+    freq = {
+        "4h": "4h",
+        "1h": "1h",
+        "15m": "15min",
+        "5m": "5min",
+    }[timeframe]
+    times = pd.date_range(end=pd.Timestamp(NOW), periods=count, freq=freq, tz="UTC")
+    closes = [start + step * i for i in range(count)]
+    opens = [value - step * 0.25 for value in closes]
+    highs = [max(o, c) + abs(step) * 0.5 + 0.01 for o, c in zip(opens, closes)]
+    lows = [min(o, c) - abs(step) * 0.5 - 0.01 for o, c in zip(opens, closes)]
+    quote = [volume for _ in range(count)]
+    quote[-1] = volume * last_volume_mult
+    return pd.DataFrame(
+        {
+            "open_time": times,
+            "open": opens,
+            "high": highs,
+            "low": lows,
+            "close": closes,
+            "volume": quote,
+            "quote_volume": quote,
+            "taker_buy_quote": [value * taker_ratio for value in quote],
+        }
+    )
+
+
+def trending_frames():
+    return {
+        "4h": frame("4h", 80, start=80.0, step=0.15),
+        "1h": frame("1h", 100, start=90.0, step=0.10),
+        "15m": frame("15m", 120, start=96.0, step=0.05),
+        "5m": frame("5m", 150, start=98.0, step=0.025),
+    }
+
+
+def flat_btc_frames():
+    return {
+        "1h": frame("1h", 80, start=100.0, step=0.0, last_volume_mult=1.0, taker_ratio=0.5),
+        "15m": frame("15m", 100, start=100.0, step=0.0, last_volume_mult=1.0, taker_ratio=0.5),
+        "5m": frame("5m", 120, start=100.0, step=0.0, last_volume_mult=1.0, taker_ratio=0.5),
+    }
+
+
+def sr_open_room():
+    return {
+        "available": True,
+        "inside_active_resistance": False,
+        "nearest_resistance_room_pct": 8.0,
+        "nearest_support": {"bottom": 99.0},
+        "nearest_resistance": {"bottom": 110.0, "top": 111.0},
+        "structural_invalid": 98.5,
+    }
+
+
+def test_breakout_confirmation_requires_structure_rs_flow_and_execution():
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=sr_open_room(),
+    ):
+        result = qualify_candidate(
+            symbol="AAAUSDT",
+            frames=trending_frames(),
+            btc_frames=flat_btc_frames(),
+            sonar_row={
+                "sonar_state": "IGNITION",
+                "activity_state": "ACTIVE",
+                "attention_score": 75,
+                "source_class": "MICRO_ONLY",
+                "features": {"change_24h_pct": 8.0},
+            },
+            micro_row={"micro_state": "EARLY_ARMED"},
+            threshold_observation={
+                "ema50_d1_distance_pct": 8.0,
+                "change_24h_pct": 8.0,
+            },
+            observed_at=NOW,
+        )
+    assert result["qualification_status"] == "BREAKOUT_CONFIRMATION"
+    assert result["setup_1h"]["pass"] is True
+    assert result["structure_15m"]["pass"] is True
+    assert result["execution_5m"]["pass"] is True
+    assert result["relative_strength"]["verdict"] == "STRONG"
+    assert result["flow"]["pass"] is True
+    assert result["decision_authority"] == "NONE"
+    assert result["ready_mutation"] is False
+
+
+def test_inside_active_resistance_waits_for_reclaim_not_ready():
+    blocked = dict(sr_open_room())
+    blocked["inside_active_resistance"] = True
+    blocked["nearest_resistance_room_pct"] = 0.0
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=blocked,
+    ):
+        result = qualify_candidate(
+            symbol="AAAUSDT",
+            frames=trending_frames(),
+            btc_frames=flat_btc_frames(),
+            sonar_row={"sonar_state": "IGNITION", "activity_state": "ACTIVE", "attention_score": 75},
+            micro_row={"micro_state": "EARLY_ARMED"},
+            observed_at=NOW,
+        )
+    assert result["qualification_status"] == "WAIT_RECLAIM"
+    assert "INSIDE_ACTIVE_RESISTANCE" in result["reason_codes"]
+    assert result["target_feasibility"]["status"] == "BLOCKED_INSIDE_ACTIVE_RESISTANCE"
+
+
+def test_ema13_hold_is_anti_chase_override():
+    frames = trending_frames()
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=sr_open_room(),
+    ):
+        result = qualify_candidate(
+            symbol="AAAUSDT",
+            frames=frames,
+            btc_frames=flat_btc_frames(),
+            sonar_row={"sonar_state": "ARMED", "activity_state": "ACTIVE", "attention_score": 60},
+            micro_row={"micro_state": "EARLY_ARMED"},
+            threshold_observation={
+                "ema50_d1_distance_pct": 18.0,
+                "change_24h_pct": 18.0,
+            },
+            observed_at=NOW,
+        )
+    assert result["extension"]["anti_chase_override_15m_acceptance"] is True
+    assert result["qualification_status"] != "CHASE"
+    assert "EMA50_D1_EXTENSION_CONTEXT" in result["reason_codes"]
+    assert "CHANGE24_EXTENSION_CONTEXT" in result["reason_codes"]
+
+
+def test_selection_is_bounded_and_includes_micro_only_hot_candidates():
+    sonar_rows = []
+    micro_rows = []
+    for i in range(12):
+        symbol = f"C{i:02d}USDT"
+        sonar_rows.append(
+            {
+                "symbol": symbol,
+                "sonar_state": "BUILDING",
+                "attention_score": 30 + i,
+                "active_pulse_15m": 1 if i >= 10 else 0,
+                "active_pulse_60m": 1,
+                "pulse_qualified": True,
+            }
+        )
+    micro_rows.append(
+        {
+            "symbol": "MICROXUSDT",
+            "micro_state": "EARLY_ARMED",
+            "rank_delta_1m": 50,
+        }
+    )
+    selected = select_candidates(
+        {"rows": sonar_rows},
+        {"rows": micro_rows},
+        max_symbols=MAX_SYMBOLS_PER_CYCLE,
+    )
+    assert len(selected) == MAX_SYMBOLS_PER_CYCLE
+    symbols = {row["symbol"] for row in selected}
+    assert "MICROXUSDT" in symbols
+    assert "BTCUSDT" not in symbols
