@@ -949,3 +949,25 @@ raw Phase-B 1m = NOT STARTED
 
 Continue only while resource guard passes. Do not repeat prefilter and do not
 use current Binance membership to alter the historical cohort.
+
+
+---
+
+# 21. Phase-B monthly audit checkpoint — 314 tasks
+
+Current canonical state:
+
+```text
+prefilter = COMPLETE 676/676
+monthly audit cached = 314 / 3960 period tasks
+completed 998/998 symbols = 9
+BTC, ETH, SOL, XRP, BNB, PEPE, DOGE, SUI, ADA
+transient errors = 0
+cache tmp files = 0
+bad cache JSON = 0
+cohort frozen = NO
+raw Phase-B 1m = NOT STARTED
+```
+
+The last cycle stopped on the frozen load guard at load1 1.8218. Resume from
+the existing 314 period-task cache only when the resource guard passes.
