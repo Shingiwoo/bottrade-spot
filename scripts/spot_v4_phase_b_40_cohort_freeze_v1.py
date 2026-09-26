@@ -22,6 +22,7 @@ RESEARCH_ONLY. No READY/PAPER/Telegram/BE/live authority.
 import argparse
 import importlib.util
 import csv
+import fcntl
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, date, datetime, timedelta
 import hashlib
@@ -286,6 +287,17 @@ def atomic_json(path: Path, payload: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
+def acquire_run_lock(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        return None
+    return handle
+
+
 def cached_parallel_stage(
     symbols: list[str],
     *,
@@ -383,6 +395,7 @@ def main() -> int:
     p.add_argument("--prefilter-limit", type=int, default=120)
     p.add_argument("--audit-periods-per-cycle", type=int, default=3)
     p.add_argument("--cache-dir", type=Path, default=None)
+    p.add_argument("--lock-file", type=Path, default=None)
     p.add_argument("--guard-root", type=Path, default=Path("/mnt/bottrade-data"))
     p.add_argument("--max-load1", type=float, default=1.5)
     p.add_argument("--min-available-memory-gib", type=float, default=3.0)
@@ -396,6 +409,15 @@ def main() -> int:
     if args.audit_periods_per_cycle < 1:
         raise SystemExit("AUDIT_PERIODS_PER_CYCLE_MUST_BE_POSITIVE")
     cache_dir = args.cache_dir or args.output.with_suffix(".cache")
+    lock_path = args.lock_file or (cache_dir.parent / "phase_b_40_cohort_freeze_v1.lock")
+    run_lock = acquire_run_lock(lock_path)
+    if run_lock is None:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "SKIP_LOCKED",
+            "lock_file": str(lock_path),
+        }, sort_keys=True))
+        return 0
     started_at = iso_now()
     guard_before = resource_guard(
         args.guard_root,
