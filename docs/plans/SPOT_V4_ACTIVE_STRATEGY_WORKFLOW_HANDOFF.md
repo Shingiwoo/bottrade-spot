@@ -1112,3 +1112,22 @@ XRP archive files = 56 SKIP_VALID, 0 ERROR
 
 Use the guarded H2.2 daemon to continue one symbol per cycle. It must stop at
 H2.2 COMPLETE. H2.3 remains a separate explicit checkpoint.
+
+
+---
+
+# 28. Phase-B H2.2 guarded daemon deployed
+
+Manual H2.2 cycles are retired while the guarded daemon is active.
+
+```text
+deploy SHA = ac944e9b1cb69e09bd217bc28145e4b185acc55a
+immutable deploy root = /mnt/spot/ext/tmp/phaseb-h22-daemon-ac944e9b
+current checkpoint = 8 / 40 complete
+remaining = 32
+reboot resilience = installed
+root = not required
+```
+
+Read the daemon state file for live progress. Start H2.3 only after terminal
+H2.2 COMPLETE has been independently verified.
