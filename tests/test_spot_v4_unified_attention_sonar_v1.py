@@ -6,13 +6,14 @@ from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     extract_evidence,
     summarize_legacy_monitoring,
     summarize_mover_registrations,
+    update_forward_tracker,
 )
 
 
 NOW = datetime(2026, 9, 26, 1, 0, tzinfo=timezone.utc)
 
 
-def opportunity(*, armed=False, rank_delta=0, rank=50, state="GAINER_OUTSIDE_TOP_N"):
+def opportunity(*, armed=False, rank_delta=0, rank=50, state="GAINER_OUTSIDE_TOP_N", price=1.0):
     early_state = "HYPER_ARMED" if armed else None
     reasons = ["VOLUME_ACCELERATION", "TAKER_BUY_DOMINANT"]
     payload = {
@@ -46,6 +47,7 @@ def opportunity(*, armed=False, rank_delta=0, rank=50, state="GAINER_OUTSIDE_TOP
         "early_spot_expansion_state": early_state,
         "source_provenance": [{
             "source": "FRESH_ROTATION",
+            "price": price,
             "payload": payload,
         }],
     }
@@ -62,11 +64,11 @@ def test_extracts_rank_and_flow_evidence():
 
 def test_activation_freezes_existing_evidence_and_refresh_does_not_increment():
     payload = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
-    snap1, state1, events1 = build_snapshot(payload, now=NOW)
+    snap1, state1, events1, pulses1 = build_snapshot(payload, now=NOW)
     assert events1 == []
     assert snap1["rows"][0]["attention_trigger_count"] == 0
 
-    snap2, state2, events2 = build_snapshot(payload, prior_state=state1, now=NOW)
+    snap2, state2, events2, pulses2 = build_snapshot(payload, prior_state=state1, now=NOW)
     assert events2 == []
     assert snap2["rows"][0]["attention_trigger_count"] == 0
     assert state2["episodes"]["UO-1"]["appearance_cycles"] == 2
@@ -74,16 +76,16 @@ def test_activation_freezes_existing_evidence_and_refresh_does_not_increment():
 
 def test_false_to_true_transition_adds_trigger_only_once():
     base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
-    _, state1, _ = build_snapshot(base, now=NOW)
+    _, state1, _, _ = build_snapshot(base, now=NOW)
 
     changed = deepcopy(base)
     changed["opportunities"] = [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER")]
-    snap2, state2, events2 = build_snapshot(changed, prior_state=state1, now=NOW)
+    snap2, state2, events2, pulses2 = build_snapshot(changed, prior_state=state1, now=NOW)
     assert events2
     assert "HYPER_ARMED" in {e["trigger_key"] for e in events2}
     count = snap2["rows"][0]["attention_trigger_count"]
 
-    snap3, _, events3 = build_snapshot(changed, prior_state=state2, now=NOW)
+    snap3, _, events3, pulses3 = build_snapshot(changed, prior_state=state2, now=NOW)
     assert events3 == []
     assert snap3["rows"][0]["attention_trigger_count"] == count
 
@@ -149,3 +151,73 @@ def test_unified_bs_scheduler_sidecar_is_fail_open_and_lightweight():
     assert "--legacy-events" not in section
     assert "paper/events.jsonl" in section  # comment documents the deliberate omission
     assert "timeout=15" in section
+
+
+def test_pulse_is_separate_from_raw_evidence_and_deduplicated():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _, pulses1 = build_snapshot(base, now=NOW)
+    assert pulses1 == []
+
+    changed = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER")],
+    }
+    snap2, state2, raw2, pulses2 = build_snapshot(changed, prior_state=state1, now=NOW)
+    assert raw2
+    assert len(pulses2) == 1
+    assert snap2["rows"][0]["sonar_pulse_count"] == 1
+    assert snap2["rows"][0]["sonar_pulse_label"] == "x1"
+
+    snap3, _, raw3, pulses3 = build_snapshot(changed, prior_state=state2, now=NOW)
+    assert raw3 == []
+    assert pulses3 == []
+    assert snap3["rows"][0]["sonar_pulse_count"] == 1
+
+
+def test_v1_state_migration_freezes_existing_qualified_state_without_fake_pulse():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _, _ = build_snapshot(base, now=NOW)
+    legacy = deepcopy(state1)
+    legacy.pop("pulse_tracking_activated_at", None)
+    for memory in legacy["episodes"].values():
+        memory.pop("pulse_active_last_cycle", None)
+        memory.pop("sonar_pulse_count", None)
+
+    qualified = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER")],
+    }
+    snap, state2, raw, pulses = build_snapshot(qualified, prior_state=legacy, now=NOW)
+    assert raw
+    assert pulses == []
+    assert snap["counts"]["new_pulse_events"] == 0
+    assert state2["pulse_tracking_activated_at"]
+
+
+def test_forward_tracker_anchors_pulse_and_measures_5_10_20_without_market_fetch():
+    base = {"model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1", "opportunities": [opportunity()]}
+    _, state1, _, _ = build_snapshot(base, now=NOW)
+    qualified = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER", price=1.0)],
+    }
+    snap2, state2, _, pulses2 = build_snapshot(qualified, prior_state=state1, now=NOW)
+    forward2, forward_state2 = update_forward_tracker(snap2, pulses2)
+    assert forward2["counts"]["registrations"] == 1
+    assert forward2["policy"]["new_binance_request"] is False
+
+    later = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "opportunities": [opportunity(armed=True, rank_delta=25, rank=9, state="NEW_GAINER", price=1.21)],
+    }
+    snap3, _, _, pulses3 = build_snapshot(later, prior_state=state2, now=NOW)
+    forward3, _ = update_forward_tracker(
+        snap3,
+        pulses3,
+        prior_state=forward_state2,
+    )
+    row = forward3["rows"][0]
+    assert row["max_return_pct"] >= 20.0
+    assert row["first_5pct_at"] is not None
+    assert row["first_10pct_at"] is not None
+    assert row["first_20pct_at"] is not None

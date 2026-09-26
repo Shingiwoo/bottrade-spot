@@ -17,6 +17,7 @@ from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     build_snapshot,
     summarize_legacy_monitoring,
     summarize_mover_registrations,
+    update_forward_tracker,
 )
 
 
@@ -71,6 +72,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--state", type=Path, required=True)
     p.add_argument("--latest", type=Path, required=True)
     p.add_argument("--events", type=Path, required=True)
+    p.add_argument("--pulse-events", type=Path)
+    p.add_argument("--forward-state", type=Path)
+    p.add_argument("--forward-latest", type=Path)
     p.add_argument("--legacy-events", type=Path)
     p.add_argument("--mover-registrations", type=Path)
     p.add_argument("--audit-output", type=Path)
@@ -84,19 +88,34 @@ def main() -> int:
         print("ERROR=UNIFIED_OPPORTUNITY_UNAVAILABLE")
         return 2
 
+    state_root = args.state.parent
+    pulse_events_path = args.pulse_events or (state_root / "pulse_events.jsonl")
+    forward_state_path = args.forward_state or (state_root / "forward_state.json")
+    forward_latest_path = args.forward_latest or (state_root / "forward_latest.json")
+
     prior_state = load_json(args.state)
-    snapshot, state, events = build_snapshot(
+    snapshot, state, raw_events, pulse_events = build_snapshot(
         unified,
         prior_state=prior_state or None,
     )
 
+    prior_forward_state = load_json(forward_state_path)
+    forward_snapshot, forward_state = update_forward_tracker(
+        snapshot,
+        pulse_events,
+        prior_state=prior_forward_state or None,
+    )
+
     atomic_json(args.latest, snapshot)
     atomic_json(args.state, state)
-    event_count = append_jsonl(args.events, events)
+    atomic_json(forward_latest_path, forward_snapshot)
+    atomic_json(forward_state_path, forward_state)
+    raw_event_count = append_jsonl(args.events, raw_events)
+    pulse_event_count = append_jsonl(pulse_events_path, pulse_events)
 
     audit = {
         "model": f"{MODEL}_EVIDENCE_AUDIT",
-        "schema_version": "1.0.0",
+        "schema_version": snapshot.get("schema_version"),
         "evaluated_at": snapshot["evaluated_at"],
         "legacy_monitoring": (
             summarize_legacy_monitoring(load_jsonl(args.legacy_events))
@@ -108,9 +127,15 @@ def main() -> int:
             if args.mover_registrations
             else {"status": "NOT_PROVIDED"}
         ),
+        "sonar_forward_outcome": {
+            "counts": forward_snapshot.get("counts"),
+            "selection_uses_outcome": False,
+            "new_binance_request": False,
+        },
         "limitations": [
             "LEGACY_STAGE_EVENTS_HAVE_NO_FORWARD_10PCT_20PCT_MAGNITUDE_FIELDS",
             "RESEARCH_V0_WEIGHTS_ARE_NOT_PROMOTION_AUTHORITY",
+            "FORWARD_OUTCOME_ONLY_UPDATES_WHILE_PRICE_REMAINS_IN_EXISTING_UNIFIED_OPPORTUNITY_PROVENANCE",
             "NO_CANONICAL_READY_OR_ADMISSION_MUTATION",
         ],
         "decision_authority": "NONE",
@@ -125,11 +150,17 @@ def main() -> int:
     print(f"BUILDING={snapshot['counts']['building']}")
     print(f"ARMED={snapshot['counts']['armed']}")
     print(f"IGNITION={snapshot['counts']['ignition']}")
-    print(f"NEW_TRIGGER_EVENTS={event_count}")
+    print(f"PULSE_QUALIFIED={snapshot['counts']['pulse_qualified']}")
+    print(f"NEW_EVIDENCE_TRANSITIONS={raw_event_count}")
+    print(f"NEW_PULSE_EVENTS={pulse_event_count}")
+    print(f"FORWARD_REGISTRATIONS={forward_snapshot['counts']['registrations']}")
+    print(f"FORWARD_HIT_5PCT={forward_snapshot['counts']['hit_5pct']}")
+    print(f"FORWARD_HIT_10PCT={forward_snapshot['counts']['hit_10pct']}")
+    print(f"FORWARD_HIT_20PCT={forward_snapshot['counts']['hit_20pct']}")
     print(f"LATEST={args.latest}")
     print(f"STATE={args.state}")
+    print(f"FORWARD_LATEST={forward_latest_path}")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
