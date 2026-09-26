@@ -1,0 +1,77 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import importlib.util
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+P=ROOT/"research"/"spot_v4_h6_historical_a2_v1.py"
+spec=importlib.util.spec_from_file_location("h6",P)
+assert spec and spec.loader
+M=importlib.util.module_from_spec(spec);sys.modules[spec.name]=M;spec.loader.exec_module(M)
+
+
+class A2Stub:
+    MODEL="SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1"
+    @staticmethod
+    def _ceil_minute(v):
+        floor=v.replace(second=0,microsecond=0)
+        from datetime import timedelta
+        return floor if v==floor else floor+timedelta(minutes=1)
+
+
+def anchor():
+    return {
+        "model":"HISTORICAL_CAUSAL_ANCHOR",
+        "anchor_id":"HCA-1",
+        "anchor_sha256":"abc",
+        "decision_at":"2024-01-01T00:59:59.999000Z",
+        "identity":{
+            "opportunity_id":"UO-1","generation_id":"UG-1",
+            "symbol":"AAAUSDT","side":"LONG",
+        },
+        "freeze":{
+            "immutable":True,
+            "future_source_read":False,
+            "outcome_source_read":False,
+        },
+        "entry_plan":{"candidate_entry_reference":100.0},
+        "lane_strategy_profile_research":{
+            "lane":"FAST","strategy_id":"BREAKOUT","profile_id":"FAST_EXPLOSIVE",
+        },
+    }
+
+
+def test_h4_anchor_maps_to_forward_a2_shape_without_outcome_input():
+    x=M._anchor_to_a2(anchor(),A2Stub())
+    assert x["entry_reference"]==100.0
+    assert x["ready_at"]=="2024-01-01T00:59:59.999000Z"
+    assert x["first_full_bar_at"]=="2024-01-01T01:00:00Z"
+    assert x["lane"]=="FAST"
+    assert x["strategy"]=="BREAKOUT"
+    assert x["profile"]=="FAST_EXPLOSIVE"
+    assert x["anchor_policy"]=="HISTORICAL_CAUSAL_ENTRY_REFERENCE"
+
+
+def test_source_anchor_with_prior_future_read_fails_closed():
+    a=anchor(); a["freeze"]["future_source_read"]=True
+    try:
+        M._anchor_to_a2(a,A2Stub())
+    except ValueError as exc:
+        assert "H6_H4_FUTURE_SOURCE_ALREADY_READ" in str(exc)
+    else:
+        raise AssertionError("prior future read must fail")
+
+
+def test_month_keys_cross_year():
+    got=M._month_keys(
+        datetime(2024,12,31,tzinfo=UTC),
+        datetime(2025,1,2,tzinfo=UTC),
+    )
+    assert got==["2024-12","2025-01"]
+
+
+def test_h6_has_no_trading_authority():
+    assert M.DECISION_AUTHORITY=="NONE"
+    assert M.EXECUTION_EFFECT=="NONE"
