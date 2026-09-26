@@ -204,3 +204,36 @@ Production-data benchmark from isolated source:
 - Web Sonar targeted tests: 2/2 PASS.
 
 This API is source-ready but not production-cut-over while `fresh-rotation-web.service` remains outside current SentinelX lifecycle policy.
+
+## Lightweight Sonar Web UI source — 2026-09-26
+
+Source UI adds `/sonar` with:
+
+- server-side paginated Sonar list;
+- default minimum score 30;
+- explicit Sonar pulse xN vs raw evidence xN;
+- lazy-loaded per-symbol detail;
+- no chart or full history at initial load;
+- one bounded 30-second timer while visible;
+- timer cancelled while the browser tab is hidden;
+- timer cancelled on pagehide;
+- maximum 25 rows by default and DOM replaced per refresh.
+
+Staged HTTP smoke against production research state:
+
+- `/sonar`: 200, ~1.6 KB gzip;
+- default `/api/v2/sonar` response with four score>=30 rows: ~1.15 KB gzip;
+- lazy TRUMPUSDT detail: ~1.11 KB gzip;
+- Observation and Performance pages: 200;
+- sonar.js and app.css: immutable static cache;
+- Web Sonar targeted tests: 4/4 PASS;
+- JavaScript syntax: PASS.
+
+First genuine V1.1 pulse cohort appeared at 2026-09-26T03:34:01Z:
+
+- TRUMPUSDT BUILDING x1, anchor 2.138;
+- HMSTRUSDT BUILDING x1, anchor 0.0001788;
+- RUNEUSDT BUILDING x1, anchor 0.672;
+- 币安人生USDT BUILDING x1, anchor 0.5059.
+
+All four are newly registered forward samples; no +5/+10/+20 outcome was available at registration time. No calibration or threshold change is authorized from this sample.
