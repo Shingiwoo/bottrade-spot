@@ -1,0 +1,235 @@
+# Spot V4 — Phase-B 40 Data Foundation V1
+
+**Date:** 2026-09-26  
+**Status:** IN_PROGRESS_SAFE_CHECKPOINT  
+**Decision authority:** NONE  
+**Trading-path mutation:** NONE
+
+## Purpose
+
+Start Priority 1 from the active Strategy workflow:
+
+```text
+FREEZE PHASE-B TOTAL-40 COHORT
+↓
+BUILD HISTORICAL 1M DATA FOUNDATION
+↓
+CHECKSUM / NORMALIZE / DERIVE
+↓
+HISTORICAL UNIVERSE
+↓
+STRATEGY GROUND-TRUTH REPLAY
+```
+
+This work remains historical research only. It does not mutate Strategy,
+Canonical READY, paper decisions, Telegram, BE, or live-order authority.
+
+## Source-of-truth recheck
+
+The active workflow handoff from PR #387 remains the governing plan, but the
+repository moved after that merge.
+
+Session starting Git state:
+
+```text
+PR #387 merge       = 2a4c2dbf50598cdddd99043e8eea11faa0490e87
+main observed start = b72d543a2098c2573707f9470e454841f59697bb
+```
+
+The intervening commits are research changes around Market Mover / Fresh
+Rotation and do not revoke the Phase-B workflow contract.
+
+VPS:
+
+```text
+host = vmi3305168 / control-plane
+runtime = /home/coin_screener_v4_0_0_rc1_1
+/home/bottrade-spot-sync = stale preparation checkout; not source of current main
+```
+
+SGT-3 was also rechecked during this session:
+
+```text
+status = PASS
+source_captured_at = 2026-09-26T09:28:35.072413Z
+observed_at = 2026-09-26T09:30:01.997594Z
+source_age_min = 1.448753
+source_symbol_count = 52
+feature_error_counts = {}
+decision_authority = NONE
+READY/PAPER/Telegram/BE mutations = false
+```
+
+## Frozen selection policy
+
+The Phase-A ten symbols remain immutable:
+
+```text
+BTCUSDT
+ETHUSDT
+SOLUSDT
+XRPUSDT
+BNBUSDT
+DOGEUSDT
+PEPEUSDT
+ADAUSDT
+TRXUSDT
+AVAXUSDT
+```
+
+Phase-B will be total 40, not a replacement top-40.
+
+The intended membership rule is:
+
+```text
+Phase-A frozen 10
++
+30 archive-derived historical additions
+```
+
+Forbidden:
+
+```text
+current exchangeInfo pairlist
+current live ranking as historical membership
+future outcome labels
+```
+
+Implemented selection source:
+
+```text
+Binance public data archive S3 prefixes
+1d historical archive
+2024-01-01 -> 2026-09-24
+```
+
+A bounded two-stage historical-liquidity method is used:
+
+1. archive-only candidate discovery;
+2. deterministic stable/fiat/leveraged-token exclusion;
+3. distributed 2024-2026 archive sample for liquidity prefilter;
+4. top-120 prefilter candidates;
+5. exact 998-day full-window verification;
+6. full-window median daily quote-volume ranking;
+7. preserve Phase-A 10 and add the top 30 qualifying symbols.
+
+The prefilter is a cohort-design optimization only. It has no trading authority.
+
+## Implementation
+
+Added:
+
+```text
+scripts/spot_v4_phase_b_40_cohort_freeze_v1.py
+tests/test_spot_v4_phase_b_40_cohort_freeze_v1.py
+```
+
+The freezer explicitly persists:
+
+```text
+current_pairlist_used = false
+current_exchangeinfo_used = false
+source_policy = BINANCE_PUBLIC_ARCHIVE_ONLY
+audit window = 998 days
+Phase-A preserved = true
+```
+
+It also now enforces the same operational resource boundaries used by the
+historical pipeline:
+
+```text
+max load1 = 1.5
+minimum MemAvailable = 3 GiB
+minimum free disk = 120 GiB
+default workers = 6
+```
+
+## Verification
+
+Static/dependency-free verification:
+
+```text
+Python compile = PASS
+cohort invariant tests = 6/6 PASS
+```
+
+Covered:
+
+- exact 998-day boundary;
+- exact frozen Phase-A membership;
+- stable/fiat/leveraged-token exclusions;
+- Binance archive timestamp normalization;
+- required archive periods;
+- deterministic order-sensitive cohort digest.
+
+The VPS system Python and runtime venv do not include pytest, so the same test
+functions were executed through a dependency-free assertion runner. This is an
+environment fact, not a test failure.
+
+## Resource-guard incident and safe stop
+
+The first prototype used too much concurrency. Tool timeouts also left three
+duplicate research processes alive. All three were identified by exact
+command-line match and terminated. No production process was touched.
+
+The optimized detached probe was then stopped when:
+
+```text
+load1 = 1.73
+historical project guard = 1.5
+```
+
+No Phase-B cohort was accepted from that interrupted run.
+
+At session closeout:
+
+```text
+Phase-B freezer process = 0
+Phase-B cohort JSON = NOT CREATED / NOT FROZEN
+new Phase-B raw 1m archive = NOT STARTED
+Phase-B H2.3 normalization = NOT STARTED
+Phase-B H3 historical universe = NOT STARTED
+Strategy replay = NOT STARTED
+production mutation = false
+```
+
+The host load remained above the historical guard after the research process
+was stopped, so this session deliberately did not restart the workload.
+
+## Binance archive contract retained
+
+The existing H2.2/H2.3 contract remains unchanged:
+
+```text
+raw source = data.binance.vision
+ZIP checksum = official .CHECKSUM / SHA-256
+raw ZIP = immutable after validation
+through 2024-12-31 timestamp source unit = milliseconds
+from 2025-01-01 timestamp source unit = microseconds
+canonical normalized unit = epoch milliseconds UTC
+derived = 5m / 15m / 1h / 4h / 1d / W1
+synthetic missing candles = forbidden
+```
+
+## Exact next step
+
+Only when the normal historical resource guard passes:
+
+```text
+run cohort freezer at bounded concurrency
+↓
+verify exact 40 + digest + 998-day coverage
+↓
+commit frozen cohort config
+↓
+bounded H2.2 raw 1m collection for Phase-B additions
+↓
+checksum verification
+↓
+H2.3 normalize/derive
+↓
+H3 point-in-time historical universe
+```
+
+Do not start Strategy conclusions until the Phase-B 40 historical foundation is
+complete enough for replay.

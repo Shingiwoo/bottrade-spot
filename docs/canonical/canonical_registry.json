@@ -1180,7 +1180,7 @@
       "shadow_role": "SHORT_RUNTIME_VERIFICATION_2_TO_5_NATURAL_CYCLES",
       "paper_role": "PRIMARY_FORWARD_EXPERIMENT_LAB",
       "live_role": "SEPARATE_LATER_CHANGE_CONTROL",
-      "phase_b_40_status": "UNBLOCKED_NOT_STARTED",
+      "phase_b_40_status": "IN_PROGRESS_SAFE_CHECKPOINT",
       "phase_b_requires_frozen_cohort": true,
       "phase_b_current_pairlist_forbidden": true,
       "strategy_origin_separate_from_entry_state": true,
@@ -1198,7 +1198,39 @@
         "PAPER_PROMOTION",
         "PRODUCTION_PAPER_EVIDENCE_LOOP"
       ],
-      "doc": "docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md"
+      "doc": "docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md",
+      "phase_b_40_cohort_freezer_implemented": true,
+      "phase_b_40_cohort_frozen": false,
+      "phase_b_40_new_raw_1m_started": false,
+      "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md"
+    },
+    "spot_v4_phase_b_40_data_foundation_v1": {
+      "version": "1.0.0",
+      "status": "IN_PROGRESS_SAFE_CHECKPOINT",
+      "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "source_policy": "BINANCE_PUBLIC_ARCHIVE_ONLY",
+      "current_pairlist_used": false,
+      "phase_a_preserved_count": 10,
+      "target_total": 40,
+      "cohort_freezer_implemented": true,
+      "cohort_freezer_tests": "6/6_PASS",
+      "cohort_frozen": false,
+      "new_raw_1m_started": false,
+      "normalization_started": false,
+      "historical_universe_started": false,
+      "strategy_replay_started": false,
+      "resource_guard_max_load1": 1.5,
+      "production_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
+      "next_action": "FREEZE_PHASE_B_40_COHORT_WHEN_RESOURCE_GUARD_PASSES"
     }
   }
 }
