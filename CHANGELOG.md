@@ -1,3 +1,21 @@
+## 2026-09-26 — H5 Lookahead Audit Phase-A COMPLETE
+
+- Implemented physical-vs-logical historical lookahead audit.
+- Each audited timestamp starts from the same pre-t causal checkpoint.
+- Physical branch uses separately materialized 5m/15m Parquet data with no
+  candle later than t.
+- Seven audits PASS across all six lane-strategy-profile combinations observed
+  in the 323 H4 Phase-A anchors and across 2024, 2025 and 2026.
+- Decision mismatches = 0, anchor mismatches = 0, stage mismatches = 0,
+  physical future-row violations = 0.
+- Static causal guard found six H4 market reads and all six require explicit
+  as_of boundaries.
+- Scope is stratified contract parity, not exhaustive 323-anchor physical
+  re-materialization.
+- H5 status = LOOKAHEAD_PASS_PHASE_A.
+- H6 Historical A2 is now READY_TO_START but was not started in this session.
+- No READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — H4 Full Phase-A Historical Causal Replay COMPLETE
 
 - Completed 2026 Q1, Q2 and Q3-partial through 2026-09-24 from the frozen
