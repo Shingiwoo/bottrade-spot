@@ -149,6 +149,8 @@ def future_mfe(snapshot_ms:int,entry:float,frames:Mapping[str,Any],hours:int)->f
     f=frames["1h"]
     start=bisect.bisect_right(f["close_time_ms"],snapshot_ms)
     end_ms=snapshot_ms+hours*3600_000
+    if not f["close_time_ms"] or int(f["close_time_ms"][-1]) < end_ms:
+        return None
     end=bisect.bisect_right(f["close_time_ms"],end_ms)
     if start>=len(f["high"]) or end<=start:return None
     highs=[float(x) for x in f["high"][start:end]]

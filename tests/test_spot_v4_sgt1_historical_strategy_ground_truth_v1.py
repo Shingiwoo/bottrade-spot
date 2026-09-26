@@ -17,3 +17,12 @@ def test_reviewable_cells_exclude_under_specified_reversal():
 def test_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+
+def test_future_mfe_requires_full_horizon():
+    frames={"1h":{
+      "close_time_ms":[1000,2000,3000],
+      "high":[100.0,110.0,120.0],
+      "close":[100.0,105.0,110.0],
+    }}
+    assert M.future_mfe(1000,100.0,frames,1) is None
