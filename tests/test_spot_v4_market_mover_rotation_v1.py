@@ -189,7 +189,7 @@ def test_multitimeframe_board_ranks_1h_4h_24h_independently():
         top_n=3,
     )
     assert movers["model"] == "SPOT_V4_MARKET_MOVER_ROTATION_V2"
-    assert movers["schema_version"] == "2.0.0"
+    assert movers["schema_version"] == "2.1.0"
     assert movers["multi_window_complete"] is True
     assert [x["symbol"] for x in movers["windows"]["1h"]["gainers"]] == [
         "AAAUSDT", "BBBUSDT", "CCCUSDT"
@@ -314,3 +314,71 @@ def test_unified_opportunity_preserves_v2_window_annotations_only():
     assert payload["gainer_state_24h"] == "GAINER_STABLE"
     assert payload["prior_gainer_rank_1h"] == 13
     assert payload["window_alignment"] == "UP_1H_4H_24H"
+
+
+def test_market_mover_memory_persists_changed_rank_trajectory_and_reaccel_context():
+    tickers = [_ticker("AAAUSDT", 3.0), _ticker("BBBUSDT", 2.0)]
+    rolling = {
+        "1h": {
+            "AAAUSDT": _rolling("AAAUSDT", 8.0),
+            "BBBUSDT": _rolling("BBBUSDT", 1.0),
+        },
+        "4h": {
+            "AAAUSDT": _rolling("AAAUSDT", 4.0),
+            "BBBUSDT": _rolling("BBBUSDT", 2.0),
+        },
+    }
+    prior = {
+        "market_movers": {
+            "rank_index": {
+                "AAAUSDT": {
+                    "gainer_rank_1h": 15,
+                    "gainer_rank_4h": 2,
+                    "gainer_rank_24h": 2,
+                    "loser_rank_1h": 1,
+                    "loser_rank_4h": 1,
+                    "loser_rank_24h": 1,
+                    "ever_top10_24h": True,
+                    "last_top10_at_24h_utc": "2026-09-24T00:00:00+00:00",
+                    "best_gainer_rank_24h": 2,
+                    "gainer_rank_trajectory_1h": [
+                        {
+                            "captured_at_utc": "2026-09-24T00:00:00+00:00",
+                            "rank": 15,
+                            "state": "GAINER_STABLE",
+                        }
+                    ],
+                }
+            }
+        }
+    }
+
+    movers = MOD.build_market_mover_rotation(
+        tickers,
+        prior_payload=prior,
+        captured_at_utc="2026-09-24T01:10:00+00:00",
+        min_quote_volume=500_000.0,
+        is_excluded_spot_symbol=lambda symbol: False,
+        rolling_tickers=rolling,
+        top_n=20,
+    )
+    aaa = movers["rank_index"]["AAAUSDT"]
+    assert [point["rank"] for point in aaa["gainer_rank_trajectory_1h"]] == [15, 1]
+    assert aaa["ever_top10_24h"] is True
+    assert aaa["best_gainer_rank_24h"] == 1
+    assert aaa["leader_memory"]["prior_top10_leader"] is True
+    assert aaa["leader_memory"]["reacceleration_context"] is True
+    assert aaa["leader_memory"]["observational_only"] is True
+
+    second = MOD.build_market_mover_rotation(
+        tickers,
+        prior_payload={"market_movers": movers},
+        captured_at_utc="2026-09-24T01:15:00+00:00",
+        min_quote_volume=500_000.0,
+        is_excluded_spot_symbol=lambda symbol: False,
+        rolling_tickers=rolling,
+        top_n=20,
+    )
+    aaa2 = second["rank_index"]["AAAUSDT"]
+    assert [point["rank"] for point in aaa2["gainer_rank_trajectory_1h"]] == [15, 1]
+    assert len(aaa2["gainer_rank_trajectory_1h"]) <= MOD.MARKET_MOVER_TRAJECTORY_MAX_POINTS
