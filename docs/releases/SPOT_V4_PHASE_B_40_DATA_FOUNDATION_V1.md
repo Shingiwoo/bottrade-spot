@@ -859,3 +859,88 @@ file above, not the static Git checkpoint count.
 The daemon stops at terminal monthly-audit COMPLETE and does not automatically
 run the cohort finalizer, raw 1m collection, H2.3, Strategy replay, or any
 trading-authority mutation.
+
+
+## Phase-B total-40 cohort frozen and finalized
+
+The persistent monthly audit reached terminal COMPLETE:
+
+```text
+daemon status = COMPLETE
+runner status = COMPLETE
+nominal period tasks = 3960
+cached period files = 3839
+terminal structural-absence skipped periods = 121
+completed symbol summaries = 120
+transient source errors = 0
+```
+
+The canonical freezer was then rerun from the completed archive cache on exact
+Git SHA:
+
+```text
+3ad0ccabae11413815e2f3898beec7bfd4d48631
+```
+
+Freezer result:
+
+```text
+status = PASS_PHASE_B_40_COHORT_FROZEN
+archive USDT discovered = 748
+sample PASS = 228
+full-window PASS = 116
+full-window terminal non-PASS = 4
+selected total = 40
+Phase-A frozen = 10
+Phase-B additions = 30
+symbol digest = 46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684
+freeze file sha256 = baf786423763b9d4afac5a7cca4af42d4c9c7fd026d0a45c5ccdb992aad7f7b4
+```
+
+Fail-closed finalizer result:
+
+```text
+status = PASS_PHASE_B_40_CANONICAL_CONFIG_FINALIZED
+config model = SPOT_V4_PHASE_B_40_COHORT_V1
+config status = FROZEN
+target total = 40
+all selected rows observed_days = 998
+current pairlist used = false
+current exchangeInfo used = false
+config file sha256 = 8325c02fbaaf9e133108fa1738ac2287600f39121d3502f9f65ab1e2b8e879c8
+```
+
+Canonical config:
+
+```text
+config/spot_v4_phase_b_40_cohort_v1.json
+```
+
+Exact cohort:
+
+```text
+BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, BNBUSDT,
+DOGEUSDT, PEPEUSDT, ADAUSDT, TRXUSDT, AVAXUSDT,
+SUIUSDT, LINKUSDT, NEARUSDT, WLDUSDT, LTCUSDT,
+ARBUSDT, BONKUSDT, FETUSDT, UNIUSDT, AAVEUSDT,
+SHIBUSDT, SEIUSDT, DOTUSDT, BCHUSDT, APTUSDT,
+FILUSDT, FLOKIUSDT, OPUSDT, RUNEUSDT, HBARUSDT,
+TIAUSDT, INJUSDT, CRVUSDT, ORDIUSDT, PENDLEUSDT,
+ICPUSDT, XLMUSDT, GALAUSDT, LDOUSDT, CAKEUSDT
+```
+
+Independent invariants verified:
+
+```text
+40 unique symbols = PASS
+Phase-A exact first-10 prefix = PASS
+membership labels 10 + 30 = PASS
+all selected status PASS = PASS
+all selected observed_days 998 = PASS
+freeze/config symbol digest parity = PASS
+```
+
+The completed monthly daemon reboot cron was retired after terminal COMPLETE.
+The existing SGT-3 user cron was preserved unchanged.
+
+Raw Phase-B 1m collection remains NOT STARTED at this freeze checkpoint.
