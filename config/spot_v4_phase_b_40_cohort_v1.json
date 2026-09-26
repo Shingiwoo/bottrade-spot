@@ -1,0 +1,350 @@
+{
+  "audit_window": {
+    "days": 998,
+    "end": "2026-09-24",
+    "start": "2024-01-01"
+  },
+  "current_exchangeinfo_used": false,
+  "current_pairlist_used": false,
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "model": "SPOT_V4_PHASE_B_40_COHORT_V1",
+  "phase": "PHASE_B_TOTAL40",
+  "phase_a_frozen_count": 10,
+  "phase_b_addition_count": 30,
+  "prefilter_policy": {
+    "limit": 120,
+    "metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
+    "periods": [
+      "2024-01",
+      "2024-07",
+      "2025-01",
+      "2025-07",
+      "2026-01",
+      "2026-08",
+      "2026-09-24"
+    ]
+  },
+  "schema_version": "1.0.0",
+  "selection_metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
+  "selection_policy": "PHASE_A_FROZEN_10_PLUS_ARCHIVE_LIQUIDITY_TWO_STAGE_TOP30",
+  "source_freeze_created_at": "2026-09-26T22:11:25.809391Z",
+  "source_freeze_model": "SPOT_V4_PHASE_B_40_COHORT_FREEZE_V1",
+  "source_git_sha": "3ad0ccabae11413815e2f3898beec7bfd4d48631",
+  "source_policy": "BINANCE_PUBLIC_ARCHIVE_ONLY",
+  "status": "FROZEN",
+  "symbol_digest_sha256": "46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684",
+  "symbols": [
+    {
+      "median_daily_quote_volume_usdt": 1641855015.7708979,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 1,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 1031727490.716545,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 2,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 470227396.032515,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 3,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 223606400.24040002,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 4,
+      "symbol": "XRPUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 142895805.084865,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 5,
+      "symbol": "BNBUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 135163473.39144498,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 6,
+      "symbol": "DOGEUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 120451572.61260504,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 7,
+      "symbol": "PEPEUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 52674995.28661,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 8,
+      "symbol": "ADAUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 50110217.326185,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 9,
+      "symbol": "TRXUSDT"
+    },
+    {
+      "median_daily_quote_volume_usdt": 48086077.734400004,
+      "membership": "PHASE_A_FROZEN",
+      "observed_days": 998,
+      "rank": 10,
+      "symbol": "AVAXUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 8,
+      "median_daily_quote_volume_usdt": 88035230.83981499,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 11,
+      "symbol": "SUIUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 12,
+      "median_daily_quote_volume_usdt": 41615227.321384996,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 12,
+      "symbol": "LINKUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 13,
+      "median_daily_quote_volume_usdt": 37663733.2785,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 13,
+      "symbol": "NEARUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 14,
+      "median_daily_quote_volume_usdt": 36163849.03545,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 14,
+      "symbol": "WLDUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 15,
+      "median_daily_quote_volume_usdt": 31340754.94126,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 15,
+      "symbol": "LTCUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 16,
+      "median_daily_quote_volume_usdt": 28315680.810255,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 16,
+      "symbol": "ARBUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 17,
+      "median_daily_quote_volume_usdt": 24702400.105917513,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 17,
+      "symbol": "BONKUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 18,
+      "median_daily_quote_volume_usdt": 23635010.521945,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 18,
+      "symbol": "FETUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 19,
+      "median_daily_quote_volume_usdt": 22572010.071265,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 19,
+      "symbol": "UNIUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 20,
+      "median_daily_quote_volume_usdt": 22121861.576465003,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 20,
+      "symbol": "AAVEUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 21,
+      "median_daily_quote_volume_usdt": 21020032.976005107,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 21,
+      "symbol": "SHIBUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 22,
+      "median_daily_quote_volume_usdt": 20560313.599464998,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 22,
+      "symbol": "SEIUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 23,
+      "median_daily_quote_volume_usdt": 19555956.656735,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 23,
+      "symbol": "DOTUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 24,
+      "median_daily_quote_volume_usdt": 19247753.8588,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 24,
+      "symbol": "BCHUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 25,
+      "median_daily_quote_volume_usdt": 18779305.57349,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 25,
+      "symbol": "APTUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 26,
+      "median_daily_quote_volume_usdt": 17564173.865835,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 26,
+      "symbol": "FILUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 27,
+      "median_daily_quote_volume_usdt": 16919969.2116133,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 27,
+      "symbol": "FLOKIUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 28,
+      "median_daily_quote_volume_usdt": 16663815.313265,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 28,
+      "symbol": "OPUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 29,
+      "median_daily_quote_volume_usdt": 16478038.91185,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 29,
+      "symbol": "RUNEUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 30,
+      "median_daily_quote_volume_usdt": 16200263.6191,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 30,
+      "symbol": "HBARUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 31,
+      "median_daily_quote_volume_usdt": 15791360.311804999,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 31,
+      "symbol": "TIAUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 32,
+      "median_daily_quote_volume_usdt": 14143855.479600001,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 32,
+      "symbol": "INJUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 33,
+      "median_daily_quote_volume_usdt": 13812977.144735001,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 33,
+      "symbol": "CRVUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 34,
+      "median_daily_quote_volume_usdt": 13459534.01815,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 34,
+      "symbol": "ORDIUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 35,
+      "median_daily_quote_volume_usdt": 13026114.15635,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 35,
+      "symbol": "PENDLEUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 36,
+      "median_daily_quote_volume_usdt": 12694786.186495,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 36,
+      "symbol": "ICPUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 37,
+      "median_daily_quote_volume_usdt": 11513905.078049999,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 37,
+      "symbol": "XLMUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 38,
+      "median_daily_quote_volume_usdt": 11477623.611505,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 38,
+      "symbol": "GALAUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 39,
+      "median_daily_quote_volume_usdt": 11169286.82663,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 39,
+      "symbol": "LDOUSDT"
+    },
+    {
+      "full_audit_liquidity_rank": 40,
+      "median_daily_quote_volume_usdt": 8683452.580755,
+      "membership": "PHASE_B_ADDITION",
+      "observed_days": 998,
+      "rank": 40,
+      "symbol": "CAKEUSDT"
+    }
+  ],
+  "target_total": 40
+}
