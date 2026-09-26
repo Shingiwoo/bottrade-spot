@@ -298,7 +298,9 @@
       "a3_2_status": "PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH",
       "a3_2_runtime_promotion": false,
       "a3_2_calibrated_case_contract_ready_cells": 0,
-      "a4_gate": "READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS"
+      "a4_gate": "READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS",
+      "a4_status": "PASS_A4_RESEARCH_INTEGRATION",
+      "final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION"
     },
     "spot_v4_multi_horizon_outcome_incremental_refresh_v1": {
       "version": "1.0.0",
@@ -930,8 +932,44 @@
       "oos_used_for_fit": false,
       "forward_used_for_fit": false,
       "a4_gate": "READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS",
-      "a4_started": false,
-      "doc": "docs/releases/SPOT_V4_A3_2_EXPECTED_MOVE_CALIBRATION_V1.md"
+      "a4_started": true,
+      "doc": "docs/releases/SPOT_V4_A3_2_EXPECTED_MOVE_CALIBRATION_V1.md",
+      "a4_status": "PASS_A4_RESEARCH_INTEGRATION"
+    },
+    "spot_v4_a4_strategy_profile_integration_v1": {
+      "version": "1.0.0",
+      "status": "PASS_A4_RESEARCH_INTEGRATION",
+      "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "source_ready_signal_count": 401,
+      "overlay_row_count": 401,
+      "identity_failures": 0,
+      "strategy_profile_usable": 247,
+      "strategy_profile_unusable": 154,
+      "ignored_unverified": 126,
+      "canonical_lane_missing_fail_closed": 28,
+      "f2_rows": 153,
+      "f2_overlap": 153,
+      "f2_plan_hash_mismatch": 0,
+      "distribution_only_below_edge": 183,
+      "provisional_low_n": 14,
+      "precalibration_integration": 48,
+      "forward_only_or_no_historical_cell": 2,
+      "canonical_only_unverified": 154,
+      "source_ready_feed_sha256": "bd8e0131bb6acaa763fefd7ed8b79c96814f2a9119d25f48470da8afc4be1b11",
+      "overlay_file_sha256": "5b3d746c4337e4e30e18beac1fd545b41ca44759f7579a3f6cd4de4c0a158b82",
+      "summary_sha256": "f813dcaca5a1a212e78a71d089dd6ddced59516051348a4d38d0485f19127edf",
+      "manifest_sha256": "75deddef7ab051838f2d4cc6bdf530ce524f92bfbd479509833b3c128b389a72",
+      "closeout_receipt_sha256": "a3c8a75934475d6f86608fee34f905769fcffd5247e98f6ba5f24c0bf3d44f6c",
+      "implementation_git_sha": "3837b05be20edfef9fb5c900ab4402d01d7d7ca4",
+      "script_sha256": "6bfa513652c846d20850f1c7d36ab43c5a34a43625bc8e26e14b65bb898a5851",
+      "runtime_expected_move_mode": "PRECALIBRATION",
+      "runtime_expected_move_mode_change": false,
+      "production_promotion_performed": false,
+      "final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION",
+      "doc": "docs/releases/SPOT_V4_A4_STRATEGY_PROFILE_INTEGRATION_V1.md"
     }
   }
 }
