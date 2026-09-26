@@ -757,3 +757,50 @@ ZIP files have companion SHA-256 .CHECKSUM files.
 
 No production workload was stopped or modified. Cohort remains NOT FROZEN and
 raw Phase-B 1m remains NOT STARTED.
+
+
+## Persistent guarded monthly audit daemon
+
+To remove the need for manual continuation sessions, Phase-B now has a
+persistent guarded daemon:
+
+```text
+scripts/spot_v4_phase_b_40_monthly_guarded_daemon_v1.py
+```
+
+Contract:
+
+```text
+runner = SPOT_V4_PHASE_B_40_MONTHLY_RUNNER_V1
+runner budget = 3 period tasks / invocation
+load1 precheck = <= 1.5
+runner resource guard = still authoritative
+guard wait = 20 seconds
+transient-source wait = 120 seconds
+prefilter digest = fail-closed exact match
+nominal total period tasks = 3960
+daemon singleton lock = required
+explicit stop-file = supported
+```
+
+The daemon remains alive while resource guard is blocked, pauses without doing
+archive work, resumes automatically from existing cache when the guard passes,
+and exits on terminal monthly-audit `COMPLETE`.
+
+Important: 3960 is the nominal maximum (120 symbols x 33 periods). A symbol
+that becomes terminal `STRUCTURAL_ABSENCE` may cause the canonical audit to
+reach `COMPLETE` with fewer than 3960 cached period files because remaining
+periods for that symbol are intentionally skipped fail-closed.
+
+Terminal COMPLETE does NOT automatically run:
+
+```text
+cohort finalizer
+exact Phase-B 40 freeze
+raw 1m collection
+H2.3 normalization
+Strategy replay
+PAPER/READY/Telegram/BE/live changes
+```
+
+Combined Phase-B verification after daemon addition: 36/36 PASS.
