@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import sys
 from typing import Any, Iterable, Mapping
@@ -27,6 +28,29 @@ def load_json(path: Path | None) -> Mapping[str, Any]:
         return {}
     value = json.loads(path.read_text(encoding="utf-8"))
     return value if isinstance(value, Mapping) else {}
+
+
+def load_fresh_json(
+    path: Path | None,
+    *,
+    max_age_minutes: float = 3.0,
+    now: datetime | None = None,
+) -> Mapping[str, Any]:
+    value = load_json(path)
+    if not value:
+        return {}
+    raw = value.get("evaluated_at")
+    try:
+        stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return {}
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    ref = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    age_min = (ref - stamp.astimezone(timezone.utc)).total_seconds() / 60.0
+    if age_min < 0 or age_min > max_age_minutes:
+        return {}
+    return value
 
 
 def load_jsonl(path: Path | None) -> Iterable[Mapping[str, Any]]:
@@ -97,7 +121,7 @@ def main() -> int:
     forward_latest_path = args.forward_latest or (state_root / "forward_latest.json")
 
     fresh_rotation = load_json(args.fresh_rotation_latest)
-    micro_sonar = load_json(args.micro_sonar_latest)
+    micro_sonar = load_fresh_json(args.micro_sonar_latest)
     prior_state = load_json(args.state)
     snapshot, state, raw_events, pulse_events = build_snapshot(
         unified,
