@@ -570,3 +570,52 @@ monthly cache. It does not use current exchangeInfo/current pairlist and does
 not change Strategy or execution authority.
 
 Combined Phase-B verification after this addition: 31/31 PASS.
+
+
+## Monthly audit continuation checkpoint — 225 cached tasks
+
+The cached-prefilter runner was used from exact Git main after PR #406.
+
+Operational fixes active during this checkpoint:
+
+```text
+internal freezer lock = active (PR #405)
+cached-prefilter monthly runner = active (PR #406)
+current pairlist / exchangeInfo = NOT USED
+period tasks per cycle = 3
+resource guard checked before every period task
+```
+
+Observed progress:
+
+```text
+cached period tasks = 225 / 3960
+completed symbol results = 6
+remaining nominal period tasks = 3735
+transient source errors = 0
+last guard stop = LOAD1_GUARD
+last observed load1 at stop = 1.6118
+```
+
+Exact completed 998/998 PASS symbols and global daily median quote volume:
+
+```text
+BTCUSDT  1,641,855,015.7708979
+ETHUSDT  1,031,727,490.716545
+SOLUSDT    470,227,396.032515
+XRPUSDT    223,606,400.24040002
+BNBUSDT    142,895,805.084865
+PEPEUSDT   120,451,572.61260504
+```
+
+Each PASS above has:
+
+```text
+observed_days = 998
+expected_days = 998
+period_count = 33
+status = PASS
+```
+
+The audit stopped rather than overriding the frozen load1 <= 1.5 guard.
+Cohort remains NOT FROZEN and raw Phase-B 1m remains NOT STARTED.
