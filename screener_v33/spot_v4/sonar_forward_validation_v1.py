@@ -7,7 +7,7 @@ from statistics import mean
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_FORWARD_VALIDATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
