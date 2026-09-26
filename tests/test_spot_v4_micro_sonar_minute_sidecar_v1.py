@@ -49,3 +49,16 @@ def test_detached_worktree_sha_guard_does_not_invoke_git_command():
     )[0]
     assert "_detached_worktree_head(MICRO_SONAR_RUNTIME)" in sidecar
     assert '["git"' not in sidecar
+
+
+
+def test_fast_qualification_runs_after_micro_and_preserves_primary_rc():
+    text = SOURCE.read_text(encoding="utf-8")
+    assert "def _run_sonar_fast_qualification_sidecar()" in text
+    main = text.split("def main() -> int:", 1)[1]
+    assert main.index("_run_micro_sonar_sidecar()") < main.index(
+        "_run_sonar_fast_qualification_sidecar()"
+    )
+    assert 'if sidecar.get("status") == "PASS":' in main
+    assert "SONAR_FAST_QUALIFICATION_SIDECAR=" in main
+    assert "return primary_rc" in main
