@@ -20,6 +20,7 @@ RESEARCH_ONLY. No READY/PAPER/Telegram/BE/live authority.
 """
 
 import argparse
+import importlib.util
 import csv
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, date, datetime, timedelta
@@ -31,6 +32,7 @@ from pathlib import Path
 import shutil
 import re
 import statistics
+import sys
 import time
 from typing import Any, Iterable
 from urllib.error import HTTPError, URLError
@@ -39,7 +41,16 @@ from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zipfile
 
-from scripts import spot_v4_phase_b_40_monthly_chunk_audit_v1 as monthly_audit
+_MONTHLY_AUDIT_PATH = Path(__file__).with_name("spot_v4_phase_b_40_monthly_chunk_audit_v1.py")
+_MONTHLY_AUDIT_SPEC = importlib.util.spec_from_file_location(
+    "spot_v4_phase_b_40_monthly_chunk_audit_v1",
+    _MONTHLY_AUDIT_PATH,
+)
+if _MONTHLY_AUDIT_SPEC is None or _MONTHLY_AUDIT_SPEC.loader is None:
+    raise RuntimeError(f"MONTHLY_AUDIT_IMPORT_SPEC_FAIL:{_MONTHLY_AUDIT_PATH}")
+monthly_audit = importlib.util.module_from_spec(_MONTHLY_AUDIT_SPEC)
+sys.modules[_MONTHLY_AUDIT_SPEC.name] = monthly_audit
+_MONTHLY_AUDIT_SPEC.loader.exec_module(monthly_audit)
 
 MODEL = "SPOT_V4_PHASE_B_40_COHORT_FREEZE_V1"
 SCHEMA_VERSION = "1.2.0"
