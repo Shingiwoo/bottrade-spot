@@ -204,7 +204,7 @@ class BinancePublicClient:
             return {}
         if batch_size <= 0 or batch_size > 100:
             raise ValueError("batch_size harus 1..100")
-        allowed = {"1h", "4h", "1d"}
+        allowed = {"1m", "1h", "4h", "1d"}
         if window_size not in allowed:
             raise ValueError(
                 f"rolling window tidak didukung untuk mover telemetry: {window_size}"
