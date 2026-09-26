@@ -502,3 +502,105 @@ def test_scheduler_passes_micro_sonar_latest_when_available():
     )[0]
     assert "spot_v4_micro_sonar_observer_v1" in section
     assert "--micro-sonar-latest" in section
+
+
+def test_micro_only_early_armed_symbol_is_admitted_to_sonar_shadow():
+    unified = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "evaluated_at": NOW.isoformat(),
+        "opportunities": [],
+    }
+    micro = {
+        "model": "SPOT_V4_MICRO_SONAR_OBSERVER_V1",
+        "evaluated_at": NOW.isoformat(),
+        "rows": [{
+            "symbol": "QUICKUSDT",
+            "price": 0.123,
+            "micro_state": "EARLY_ARMED",
+            "rank_1m": 4,
+            "rank_delta_1m": 28,
+            "volume_ratio_vs_prior_median": 3.2,
+            "persistence_5m": {"persistent_up": True},
+            "evidence_flags": [
+                "RANK_ACCELERATION_1M",
+                "RELATIVE_VOLUME_GTE_2X",
+                "PERSISTENCE_UP_5M",
+            ],
+        }],
+    }
+    mover = {
+        "market_movers": {
+            "rank_index": {
+                "QUICKUSDT": {
+                    "change_1h_pct": 2.0,
+                    "change_4h_pct": 4.0,
+                    "change_24h_pct": 7.0,
+                    "gainer_rank_1h": 9,
+                    "gainer_rank_delta_1h": 12,
+                    "gainer_rank_delta_4h": 3,
+                    "gainer_state_1h": "GAINER_ACCELERATING",
+                    "window_alignment": "UP_1H_4H_24H",
+                    "leader_memory": {
+                        "prior_top10_leader": False,
+                        "fresh_acceleration_context": True,
+                        "reacceleration_context": False,
+                    },
+                }
+            }
+        }
+    }
+
+    snapshot, _, _, _ = build_snapshot(
+        unified,
+        market_mover_payload=mover,
+        micro_sonar_payload=micro,
+        now=NOW,
+    )
+    assert snapshot["counts"]["total"] == 1
+    row = snapshot["rows"][0]
+    assert row["symbol"] == "QUICKUSDT"
+    assert row["opportunity_id"] == "MICRO:QUICKUSDT"
+    assert row["source_class"] == "MICRO_ONLY"
+    assert row["current_price"] == 0.123
+    assert row["price_source"] == "MICRO_SONAR"
+    assert row["features"]["micro_sonar_observed"] is True
+    assert row["sonar_state"] in {"BUILDING", "ARMED", "IGNITION"}
+    assert row["decision_authority"] == "NONE"
+    assert row["ready_mutation"] is False
+    assert snapshot["micro_only_admission"]["enabled"] is True
+
+
+def test_micro_only_watch_and_btc_reference_are_not_admitted():
+    unified = {
+        "model": "SPOT_V4_UNIFIED_OPPORTUNITY_V1",
+        "evaluated_at": NOW.isoformat(),
+        "opportunities": [],
+    }
+    micro = {
+        "model": "SPOT_V4_MICRO_SONAR_OBSERVER_V1",
+        "evaluated_at": NOW.isoformat(),
+        "rows": [
+            {
+                "symbol": "AAAUSDT",
+                "price": 1.0,
+                "micro_state": "MICRO_WATCH",
+                "evidence_flags": ["PRICE_VELOCITY_TOP_RANK"],
+            },
+            {
+                "symbol": "BTCUSDT",
+                "price": 100000.0,
+                "micro_state": "EARLY_ARMED",
+                "evidence_flags": [
+                    "RANK_ACCELERATION_1M",
+                    "RELATIVE_VOLUME_GTE_2X",
+                    "PERSISTENCE_UP_5M",
+                ],
+            },
+        ],
+    }
+    snapshot, _, _, _ = build_snapshot(
+        unified,
+        micro_sonar_payload=micro,
+        now=NOW,
+    )
+    assert snapshot["rows"] == []

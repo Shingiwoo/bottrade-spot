@@ -449,6 +449,59 @@ def new_state(*, activated_at: str) -> dict[str, Any]:
     }
 
 
+def _synthetic_micro_opportunities(
+    unified_payload: Mapping[str, Any],
+    micro_sonar_payload: Mapping[str, Any] | None,
+) -> list[dict[str, Any]]:
+    existing = {
+        str(_as_mapping(row).get("symbol") or "").upper()
+        for row in (unified_payload.get("opportunities") or [])
+        if str(_as_mapping(row).get("symbol") or "")
+    }
+    observed_at = str(_as_mapping(micro_sonar_payload).get("evaluated_at") or "")
+    synthetic: list[dict[str, Any]] = []
+    for raw in (_as_mapping(micro_sonar_payload).get("rows") or []):
+        row = _as_mapping(raw)
+        symbol = str(row.get("symbol") or "").upper()
+        state = str(row.get("micro_state") or "")
+        price = _as_float(row.get("price"))
+        if (
+            not symbol
+            or symbol in existing
+            or symbol == "BTCUSDT"
+            or state not in {"BUILDING", "EARLY_ARMED"}
+            or price is None
+            or price <= 0
+        ):
+            continue
+        synthetic.append(
+            {
+                "opportunity_id": f"MICRO:{symbol}",
+                "symbol": symbol,
+                "episode_index": 1,
+                "source_class": "MICRO_ONLY",
+                "sources": ["MICRO_SONAR"],
+                "identity_event": "MICRO_ONLY_DETECTED",
+                "first_seen_at": observed_at or None,
+                "last_seen_at": observed_at or None,
+                "source_count": 1,
+                "source_provenance": [
+                    {
+                        "source": "MICRO_SONAR",
+                        "price": price,
+                        "payload": {
+                            "micro_state": state,
+                            "micro_rank_1m": row.get("rank_1m"),
+                            "micro_rank_delta_1m": row.get("rank_delta_1m"),
+                        },
+                    }
+                ],
+            }
+        )
+    synthetic.sort(key=lambda row: row["symbol"])
+    return synthetic
+
+
 def build_snapshot(
     unified_payload: Mapping[str, Any],
     *,
@@ -486,7 +539,12 @@ def build_snapshot(
         if str(_as_mapping(item).get("symbol") or "")
     }
 
-    for row_raw in unified_payload.get("opportunities") or []:
+    candidate_rows = [
+        *list(unified_payload.get("opportunities") or []),
+        *_synthetic_micro_opportunities(unified_payload, micro_sonar_payload),
+    ]
+
+    for row_raw in candidate_rows:
         row = _as_mapping(row_raw)
         opportunity_id = str(row.get("opportunity_id") or "")
         symbol = str(row.get("symbol") or "")
@@ -716,6 +774,13 @@ def build_snapshot(
         "execution_effect": EXECUTION_EFFECT,
         "source_model": unified_payload.get("model"),
         "source_evaluated_at": unified_payload.get("evaluated_at"),
+        "micro_only_admission": {
+            "enabled": True,
+            "eligible_micro_states": ["BUILDING", "EARLY_ARMED"],
+            "btc_reference_excluded": True,
+            "decision_authority": DECISION_AUTHORITY,
+            "execution_effect": EXECUTION_EFFECT,
+        },
         "rows": rows,
         "counts": {
             "total": len(rows),
