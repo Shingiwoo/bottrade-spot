@@ -39,11 +39,13 @@ from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zipfile
 
+from scripts import spot_v4_phase_b_40_monthly_chunk_audit_v1 as monthly_audit
+
 MODEL = "SPOT_V4_PHASE_B_40_COHORT_FREEZE_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 S3_LIST_BASE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 DATA_BASE = "https://data.binance.vision/"
-USER_AGENT = "bottrade-spot-phase-b-40-freeze/1.1"
+USER_AGENT = "bottrade-spot-phase-b-40-freeze/1.2"
 START = date(2024, 1, 1)
 END = date(2026, 9, 24)
 EXPECTED_DAYS = (END - START).days + 1
@@ -368,6 +370,7 @@ def main() -> int:
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--chunk-size", type=int, default=20)
     p.add_argument("--prefilter-limit", type=int, default=120)
+    p.add_argument("--audit-periods-per-cycle", type=int, default=3)
     p.add_argument("--cache-dir", type=Path, default=None)
     p.add_argument("--guard-root", type=Path, default=Path("/mnt/bottrade-data"))
     p.add_argument("--max-load1", type=float, default=1.5)
@@ -379,6 +382,8 @@ def main() -> int:
         raise SystemExit("PREFILTER_LIMIT_TOO_SMALL")
     if args.workers < 1 or args.chunk_size < 1:
         raise SystemExit("WORKERS_AND_CHUNK_SIZE_MUST_BE_POSITIVE")
+    if args.audit_periods_per_cycle < 1:
+        raise SystemExit("AUDIT_PERIODS_PER_CYCLE_MUST_BE_POSITIVE")
     cache_dir = args.cache_dir or args.output.with_suffix(".cache")
     started_at = iso_now()
     guard_before = resource_guard(
@@ -436,48 +441,43 @@ def main() -> int:
         if symbol not in prefilter:
             prefilter.append(symbol)
 
-    full_values, full_exceptions, guard_after_full, full_complete = cached_parallel_stage(
+    monthly_state = monthly_audit.run_bounded_audit(
         prefilter,
-        stage="full",
-        worker_fn=lambda s: full_window_liquidity(s, timeout=args.timeout, retries=args.retries),
-        cache_dir=cache_dir,
-        workers=args.workers,
-        chunk_size=max(4, args.chunk_size // 2),
-        guard_root=args.guard_root,
-        max_load1=args.max_load1,
-        min_available_memory_gib=args.min_available_memory_gib,
-        min_free_gib=args.min_free_gib,
+        cache_root=cache_dir / "full_monthly",
+        start=START,
+        end=END,
+        max_period_tasks=args.audit_periods_per_cycle,
+        loader=lambda symbol, periods: daily_quote_volumes(
+            symbol, periods, timeout=args.timeout, retries=args.retries
+        ),
+        guard=lambda: resource_guard(
+            args.guard_root,
+            max_load1=args.max_load1,
+            min_available_memory_gib=args.min_available_memory_gib,
+            min_free_gib=args.min_free_gib,
+        ),
     )
+    monthly_status = str(monthly_state.get("status") or "")
+    if monthly_status in {
+        "SKIP_RESOURCE_GUARD",
+        "DEFER_RESOURCE_GUARD",
+        "IN_PROGRESS_BOUNDED",
+        "DEFER_TRANSIENT_SOURCE_ERROR",
+    }:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_MONTHLY_CHUNK_FULL_AUDIT",
+            "monthly_audit": monthly_state,
+            "cache_dir": str(cache_dir),
+        }, sort_keys=True))
+        return 0
+    if monthly_status != "COMPLETE":
+        raise SystemExit(f"MONTHLY_AUDIT_STATUS_INVALID:{monthly_status}")
+
+    full_values = list(monthly_state.get("symbol_results") or [])
     audited = [x for x in full_values if x.get("status") == "PASS"]
-    full_errors = [x for x in full_values if x.get("status") != "PASS"] + [
-        {"status": "ERROR", **x} for x in full_exceptions
-    ]
-    full_transient_errors = [
-        x for x in full_exceptions if not x.get("structural_absence")
-    ]
-    if full_transient_errors:
-        print(json.dumps({
-            "model": MODEL,
-            "status": "DEFER_TRANSIENT_SOURCE_ERROR_DURING_FULL_AUDIT",
-            "full_window_pass_count": len(audited),
-            "full_structural_absence_count": len(full_exceptions) - len(full_transient_errors),
-            "full_transient_error_count": len(full_transient_errors),
-            "transient_errors": full_transient_errors[:20],
-            "cache_dir": str(cache_dir),
-        }, sort_keys=True))
-        return 0
-    if not full_complete:
-        print(json.dumps({
-            "model": MODEL,
-            "status": "DEFER_RESOURCE_GUARD_DURING_FULL_AUDIT",
-            "full_window_pass_count": len(audited),
-            "full_window_error_count": len(full_errors),
-        "full_structural_absence_count": sum(1 for x in full_exceptions if x.get("structural_absence")),
-        "full_transient_error_count": sum(1 for x in full_exceptions if not x.get("structural_absence")),
-            "cache_dir": str(cache_dir),
-            "resource_guard": guard_after_full,
-        }, sort_keys=True))
-        return 0
+    full_errors = [x for x in full_values if x.get("status") != "PASS"]
+    guard_after_full = dict(monthly_state.get("resource_guard") or {})
 
     audited.sort(key=lambda x: (-float(x["median_daily_quote_volume_usdt"]), x["symbol"]))
     by_symbol = {x["symbol"]: x for x in audited}
@@ -527,6 +527,10 @@ def main() -> int:
             "days": EXPECTED_DAYS,
             "metric": "MEDIAN_DAILY_QUOTE_VOLUME_USDT",
             "require_every_daily_row": True,
+            "execution_mode": "MONTHLY_CHUNKED_RESUMABLE",
+            "atomic_period_count": len(monthly_audit.month_periods(START, END)),
+            "max_period_tasks_per_cycle": args.audit_periods_per_cycle,
+            "final_metric_policy": "CONCATENATE_ALL_DAILY_VALUES_THEN_GLOBAL_MEDIAN",
         },
         "phase_a_preserved": list(PHASE_A),
         "target_total": 40,
@@ -538,6 +542,7 @@ def main() -> int:
         "sample_error_count": len(sample_errors),
         "full_window_pass_count": len(audited),
         "full_window_error_count": len(full_errors),
+        "monthly_audit_state": monthly_state,
         "resource_guard_before": guard_before,
         "resource_guard_after_prefilter": guard_after_prefilter,
         "resource_guard_after_full_audit": guard_after_full,
