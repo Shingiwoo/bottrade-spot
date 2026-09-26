@@ -1,3 +1,15 @@
+## 2026-09-26 — SGT-1 historical Strategy ground-truth diagnostic
+
+- Added pre-admission multi-label Strategy Matrix replay for Phase-A altcoins across 2024-2026.
+- Current Matrix is confirmed altcoin-relative-to-BTC: all 11 reviewable cells require positive RS versus BTC, so BTC cannot be an unmodified positive control.
+- 18,090 pre-admission MATCH_START events were observed versus 323 H6 post-admission frozen anchors.
+- H6 collapsed to 301 Pullback / 21 Breakout / 1 Momentum / 0 Trend while pre-admission Medium/Swing Breakout, Momentum and Trend cells show substantial lane-horizon MFE potential.
+- Historical-discovery loss is material in the H3 replay: about 69-79% of successful +4% Medium/Swing expansion events begin before H3 Fresh Rotation eligibility.
+- Concrete PEPE 2024-04-19 lineage case confirms early Swing Breakout/Momentum/Trend -> FLOW_REJECT -> later FAST_PULLBACK frozen H6 identity.
+- Root diagnostic: origin Strategy is classified too late after Phase-5 entryability and is conflated with entry/retest state.
+- Next action: SGT-2 origin-Strategy lineage and benchmark-neutral pattern layer.
+- No production/READY/PAPER/Telegram/BE/live-order mutation.
+
 ## 2026-09-26 — Final Production Review COMPLETE / zero new promotion
 
 - Final status: PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION.
