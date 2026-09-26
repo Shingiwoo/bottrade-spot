@@ -804,3 +804,58 @@ PAPER/READY/Telegram/BE/live changes
 ```
 
 Combined Phase-B verification after daemon addition: 36/36 PASS.
+
+
+## Persistent guarded daemon deployed
+
+Deployment:
+
+```text
+deploy SHA = b1915e912c45653fec880102e8309a167a78af23
+daemon model = SPOT_V4_PHASE_B_40_MONTHLY_GUARDED_DAEMON_V1
+PID at deploy = 1743916
+PPID after detach = 1
+runner budget = 3 period tasks / invocation
+load1 guard = <= 1.5
+reboot resilience = user @reboot cron
+root required = NO
+```
+
+Runtime files:
+
+```text
+state  = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_40_monthly_guarded_daemon_state.json
+pid    = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_40_monthly_guarded_daemon.pid
+log    = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_40_monthly_guarded_daemon.log
+lock   = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_40_monthly_guarded_daemon_v1.lock
+stop   = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_40_monthly_guarded_daemon.stop
+cron backup = /mnt/spot/ext/tmp/phaseb40-freeze-20260926/crontab.before-phaseb-daemon-reboot.txt
+```
+
+Independent post-launch verification confirmed the daemon survived its launch
+shell and was adopted by PID 1. Initial live progress after deployment:
+
+```text
+status = RUNNING
+accepted cycles = 8
+state cached period tasks = 344
+state remaining period tasks = 3616
+completed symbol count = 10
+transient error count = 0
+state load1 = 0.6796875
+actual cache files at same inspection = 346
+```
+
+The difference between state-cache and filesystem-cache is expected while a
+3-task runner invocation is in progress; state is atomically updated after the
+runner cycle returns.
+
+User crontab was preserved and one marked `@reboot` line was appended. The
+daemon singleton lock prevents duplicate runtime after reconnect/reboot.
+
+From this deployment onward, live audit progress authority is the daemon state
+file above, not the static Git checkpoint count.
+
+The daemon stops at terminal monthly-audit COMPLETE and does not automatically
+run the cohort finalizer, raw 1m collection, H2.3, Strategy replay, or any
+trading-authority mutation.
