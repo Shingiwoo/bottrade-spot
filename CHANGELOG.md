@@ -1,3 +1,15 @@
+## 2026-09-26 — H4 Historical Causal Replay V1 pilot
+
+- Added H4 Phase-A historical causal replay adapter using current Unified BS
+  Phase 1-6 research modules over H2.3 local candles.
+- 24h and 7d pilots PASS with zero future-cutoff violations.
+- 7d replay preserved exact decision-ledger parity after inactive-snapshot
+  optimization.
+- Full Phase-A run is not closed: connector timeout produced two duplicate
+  processes; both were terminated and no full manifest was accepted.
+- H4 remains research-only, not deployed, with no READY/PAPER/Telegram/BE/live
+  mutation. H5 remains blocked until H4 full sharded replay completes.
+
 ## 2026-09-26 — H3 Historical Universe Reconstruction Phase A
 
 - Added `SPOT_V4_H3_HISTORICAL_UNIVERSE_V1`.
