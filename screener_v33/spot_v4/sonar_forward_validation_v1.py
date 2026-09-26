@@ -336,6 +336,7 @@ def build_forward_snapshot(
         "live_order_change": False,
         "forward_measurement": {
             "price_source": "MICRO_SONAR_1M_SNAPSHOT",
+            "decision_context_fields_persisted": True,
             "mfe_mae_semantics": "SNAPSHOT_BASED_NOT_INTRABAR_EXTREME",
             "hit_thresholds_pct": list(HITS),
             "milestones_min": list(MILESTONES),
