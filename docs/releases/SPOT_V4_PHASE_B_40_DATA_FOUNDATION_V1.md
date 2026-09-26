@@ -242,7 +242,7 @@ The exact Phase-B cohort freezer was hardened before accepting any membership re
 New operational properties:
 
 ```text
-default workers = 4
+default workers = 2
 chunk size = 20
 cache = per-symbol / per-stage JSON
 resume = YES
