@@ -106,6 +106,8 @@ def test_breakout_confirmation_requires_structure_rs_flow_and_execution():
     assert result["structure_15m"]["pass"] is True
     assert result["execution_5m"]["pass"] is True
     assert result["relative_strength"]["verdict"] == "STRONG"
+    assert result["relative_strength"]["rs_slope_1h_pp"] is not None
+    assert result["relative_strength"]["rs_slope_15m_pp"] is not None
     assert result["flow"]["pass"] is True
     assert result["decision_authority"] == "NONE"
     assert result["ready_mutation"] is False

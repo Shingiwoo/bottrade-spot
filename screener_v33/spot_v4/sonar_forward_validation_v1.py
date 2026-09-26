@@ -7,7 +7,7 @@ from statistics import mean
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_FORWARD_VALIDATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -102,7 +102,16 @@ def _register(decision: Mapping[str, Any], observed_at: str) -> dict[str, Any] |
         "hard_control": action in HARD_CONTROLS,
         "qualification_status": decision.get("qualification_status"),
         "candidate_stage": decision.get("candidate_stage"),
+        "calibration_version": decision.get("calibration_version"),
         "source_reason_codes": list(decision.get("reason_codes") or []),
+        "decision_snapshot": deepcopy(_map(decision.get("decision_snapshot"))),
+        "relative_strength": deepcopy(_map(decision.get("relative_strength"))),
+        "flow": deepcopy(_map(decision.get("flow"))),
+        "extension": deepcopy(_map(decision.get("extension"))),
+        "support_resistance": deepcopy(_map(decision.get("support_resistance"))),
+        "target_feasibility": deepcopy(_map(decision.get("target_feasibility"))),
+        "btc_context": deepcopy(_map(decision.get("btc_context"))),
+        "sonar_context": deepcopy(_map(decision.get("sonar_context"))),
         "max_return_pct": 0.0,
         "min_return_pct": 0.0,
         "current_return_pct": 0.0,
@@ -327,6 +336,7 @@ def build_forward_snapshot(
         "live_order_change": False,
         "forward_measurement": {
             "price_source": "MICRO_SONAR_1M_SNAPSHOT",
+            "decision_context_fields_persisted": True,
             "mfe_mae_semantics": "SNAPSHOT_BASED_NOT_INTRABAR_EXTREME",
             "hit_thresholds_pct": list(HITS),
             "milestones_min": list(MILESTONES),

@@ -10,7 +10,7 @@ import pandas as pd
 from screener_v33.support_resistance import extract_support_resistance
 
 MODEL = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -362,6 +362,23 @@ def qualify_candidate(
     rs_1h = None if coin1 is None or btc1 is None else coin1 - btc1
     rs_15m = None if coin15 is None or btc15 is None else coin15 - btc15
     rs_4h = None if coin4h is None or btc4h is None else coin4h - btc4h
+
+    coin1_prev = _return_pct(close1[:-1], 1)
+    btc1_prev = _return_pct(_series(b1, "close")[:-1], 1)
+    coin15_prev = _return_pct(close15[:-1], 1)
+    btc15_prev = _return_pct(_series(b15, "close")[:-1], 1)
+    rs_1h_prev = (
+        None if coin1_prev is None or btc1_prev is None else coin1_prev - btc1_prev
+    )
+    rs_15m_prev = (
+        None if coin15_prev is None or btc15_prev is None else coin15_prev - btc15_prev
+    )
+    rs_slope_1h = (
+        None if rs_1h is None or rs_1h_prev is None else rs_1h - rs_1h_prev
+    )
+    rs_slope_15m = (
+        None if rs_15m is None or rs_15m_prev is None else rs_15m - rs_15m_prev
+    )
     rs_strong = bool((rs_1h or 0.0) > 0.0 and (rs_15m or 0.0) >= -0.1 and (rs_4h or 0.0) > 0.0)
     rs_weak = bool((rs_1h or 0.0) < 0.0 and (rs_15m or 0.0) < 0.0)
 
@@ -548,6 +565,10 @@ def qualify_candidate(
             "rs_15m_vs_btc_pp": rs_15m,
             "rs_1h_vs_btc_pp": rs_1h,
             "rs_4h_vs_btc_pp": rs_4h,
+            "rs_15m_prev_vs_btc_pp": rs_15m_prev,
+            "rs_1h_prev_vs_btc_pp": rs_1h_prev,
+            "rs_slope_15m_pp": rs_slope_15m,
+            "rs_slope_1h_pp": rs_slope_1h,
             "verdict": "STRONG" if rs_strong else "WEAK" if rs_weak else "NEUTRAL",
         },
         "flow": {
