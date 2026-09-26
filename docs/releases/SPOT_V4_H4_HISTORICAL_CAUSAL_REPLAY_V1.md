@@ -199,3 +199,59 @@ BE_MUTATION=false
 LIVE_ORDER_CHANGE=false
 SCHEDULER_INSTALLED=false
 ```
+
+
+## Sharded full-run hardening — session closeout
+
+The previous advisory-lock approach was not sufficient under connector timeout
+replay because the wrapper cleanup could remove/recreate the lock path. H4 now
+uses an atomic exclusive-create lock (`O_CREAT|O_EXCL`) outside the shard output
+directory.
+
+Validation:
+
+```text
+ATOMIC_LOCK_NEGATIVE_TEST=PASS
+duplicate retry -> H4_REPLAY_LOCK_BUSY
+single holder PID preserved
+```
+
+Checkpoint continuity was added for:
+
+```text
+prior Opportunity state
+prior Generation state
+prior Entry state
+prior Strategy/Profile evidence state
+already-frozen exact-generation anchor keys
+global replay activation watermark
+```
+
+Two adjacent daily shards plus deterministic merge passed:
+
+```text
+checkpoint chain verified = true
+source snapshots          = 48
+decision rows             = 18
+exact duplicate decisions = 0
+future cutoff violations  = 0
+```
+
+A full 2024 shard was then attempted under the atomic lock. Only one process
+owned the replay, confirming the duplicate-process repair. The single process
+remained CPU-active for more than ten minutes and did not finish before the
+user-mandated session limit, so it was terminated intentionally.
+
+Final session state:
+
+```text
+H4_PROCESS_RUNNING=NO
+SHARD_2024_MANIFEST=NO
+SHARD_2024_CHECKPOINT=NO
+```
+
+No partial 2024 artifact is accepted as evidence.
+
+Next session must resume from the merged lock/checkpoint/shard-merger code and
+either optimize bounded replay performance with parity proof or use smaller
+sequential checkpointed shards. H4 remains incomplete and H5 remains blocked.
