@@ -1,3 +1,20 @@
+## 2026-09-26 — H3 Historical Universe Reconstruction Phase A
+
+- Added `SPOT_V4_H3_HISTORICAL_UNIVERSE_V1`.
+- Reconstructed 23,952 closed-1H historical timestamps for the frozen 10-symbol
+  Phase-A cohort: 239,520 rows across 2024-01-01 through 2026-09-24.
+- Added causal 1H/4H/24H returns, quote volume/rVol, BTC regime, coin-vs-BTC
+  relative strength, Phase-A breadth, historical mover ranks/rank deltas, and
+  historical Fresh Rotation evidence.
+- H3 never uses the current pair list for historical timestamps; USDT.D is
+  explicitly NOT_AVAILABLE and non-blocking.
+- Full validation: 0 duplicate keys, 0 future-cutoff violations across stored
+  1H/4H/1D cutoffs, 0 USDT.D policy violations.
+- Phase-A Fresh Rotation is labelled closed-bar approximation and
+  `full_market_parity=false`; Phase B remains deferred.
+- No READY/PAPER/Telegram/BE/live-order mutation.
+- Next roadmap phase: H4 Historical Causal Replay.
+
 ## 2026-09-26 — H2.3 Phase A COMPLETE 10/10
 
 - Processed final ADAUSDT, TRXUSDT, and AVAXUSDT under the production H2.3 resource/critical-workload guards.
