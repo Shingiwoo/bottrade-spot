@@ -133,7 +133,7 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
         "reason_codes":[
           "PREREGISTERED_EXACT_PLAN_GATE_NOT_MET",
           "CURRENT_PAPER_OUTCOME_SCHEMA_NOT_EQUIVALENT_TO_TP1_FIRST_STOP_FIRST_GATE",
-          f"A4_UNUSABLE_OR_FAIL_CLOSED_ROWS_{int(a4.get('strategy_profile_unusable',0))}",
+          f"A4_UNUSABLE_OR_FAIL_CLOSED_ROWS_{int((a4.get('strategy_profile_annotation_counts') or {}).get('UNUSABLE',0))}",
           "PROFILE_HAS_NO_INDEPENDENT_PRODUCTION_PROMOTION_GATE",
         ],
       },
@@ -142,10 +142,10 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
         "review_verdict":"HOLD_PRECALIBRATION",
         "new_promotion":False,
         "reason_codes":[
-          f"A3_2_READY_CASE_CONTRACTS_{int(a32.get('calibrated_case_contract_ready_cells',0))}",
-          f"A3_2_BELOW_EDGE_CELLS_{int(a32.get('below_minimum_edge_floor_cells',0))}",
-          f"A3_2_PROVISIONAL_LOW_N_CELLS_{int(a32.get('provisional_low_n_no_promotion_cells',0))}",
-          f"A3_2_INSUFFICIENT_SUPPORT_CELLS_{int(a32.get('insufficient_support_cells',0))}",
+          f"A3_2_READY_CASE_CONTRACTS_{int((a32.get('case_contract_status_counts') or {}).get('CALIBRATED_CASE_CONTRACT_READY_RESEARCH',0))}",
+          f"A3_2_BELOW_EDGE_CELLS_{int((a32.get('case_contract_status_counts') or {}).get('CALIBRATED_DISTRIBUTION_BELOW_MINIMUM_EDGE_FLOOR',0))}",
+          f"A3_2_PROVISIONAL_LOW_N_CELLS_{int((a32.get('case_contract_status_counts') or {}).get('PROVISIONAL_LOW_N_NO_PROMOTION',0))}",
+          f"A3_2_INSUFFICIENT_SUPPORT_CELLS_{int((a32.get('distribution_status_counts') or {}).get('PRECALIBRATION_INSUFFICIENT_SUPPORT',0))}",
         ],
       },
       "MAGNITUDE":{
