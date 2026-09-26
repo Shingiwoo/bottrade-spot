@@ -19,7 +19,11 @@ def qual_row(status="EARLY_ENTRY_VALID", symbol="AAAUSDT", price=1.0, activity="
             "drawdown_from_high_pct": -0.99,
             "ema13_15m_acceptance": True,
         },
-        "relative_strength": {"verdict": "STRONG"},
+        "relative_strength": {
+            "verdict": "STRONG",
+            "rs_slope_1h_pp": 1.0,
+            "rs_slope_15m_pp": 0.5,
+        },
         "flow": {"pass": True},
         "extension": {"chase": False},
         "support_resistance": {"inside_active_resistance": False},
@@ -163,3 +167,53 @@ def test_minute_chain_orders_fast_then_decision_then_forward_and_preserves_prima
     assert "SONAR_ENTRY_DECISION_SIDECAR=" in main
     assert "SONAR_FORWARD_VALIDATION_SIDECAR=" in main
     assert "return primary_rc" in main
+
+
+def test_fresh_breakout_requires_positive_rs1_slope_calibration():
+    strong = qual_row(status="BREAKOUT_CONFIRMATION", symbol="STRONGUSDT")
+    strong["relative_strength"]["rs_slope_1h_pp"] = 0.9
+    weak = qual_row(status="BREAKOUT_CONFIRMATION", symbol="WEAKUSDT")
+    weak["relative_strength"]["rs_slope_1h_pp"] = 0.3
+    snap, _, _ = build_decision_snapshot(
+        {"rows": [strong, weak]},
+        evaluated_at=NOW,
+    )
+    by_symbol = {row["symbol"]: row for row in snap["rows"]}
+    assert by_symbol["STRONGUSDT"]["action"] == "BREAKOUT_CONFIRMATION"
+    assert by_symbol["STRONGUSDT"]["actionable_entry_shadow"] is True
+    assert by_symbol["WEAKUSDT"]["action"] == "WAIT_RETEST"
+    assert by_symbol["WEAKUSDT"]["entry_mode"] == "BREAKOUT_RS_SLOPE_REVALIDATION_V1"
+    assert "CALIBRATION_BREAKOUT_RS1_SLOPE_LT_0P8_OR_MISSING" in by_symbol["WEAKUSDT"]["reason_codes"]
+
+
+def test_reaccel_breakout_requires_retest_even_with_strong_rs_slope():
+    row = qual_row(
+        status="BREAKOUT_CONFIRMATION",
+        symbol="REACCELBREAKUSDT",
+        activity="REACCELERATION",
+        motion="REACCEL",
+    )
+    row["relative_strength"]["rs_slope_1h_pp"] = 2.0
+    snap, _, _ = build_decision_snapshot({"rows": [row]}, evaluated_at=NOW)
+    decision = snap["rows"][0]
+    assert decision["decision_lane"] == "REACCEL"
+    assert decision["action"] == "WAIT_RETEST"
+    assert decision["entry_mode"] == "REACCEL_RETEST_REQUIRED_V1"
+    assert "CALIBRATION_REACCEL_REQUIRES_RETEST" in decision["reason_codes"]
+
+
+def test_forward_episode_keeps_decision_context_for_future_forensic():
+    row = qual_row(status="BREAKOUT_CONFIRMATION", symbol="FORENSICUSDT")
+    row["relative_strength"]["rs_slope_1h_pp"] = 1.2
+    decisions, _, _ = build_decision_snapshot({"rows": [row]}, evaluated_at=NOW)
+    snapshot, _, _ = build_forward_snapshot(
+        decisions,
+        micro(symbol="FORENSICUSDT", price=1.0),
+        evaluated_at=NOW,
+    )
+    registration = snapshot["registrations"][0]
+    assert registration["calibration_version"] == "ACTIONABLE_CALIBRATION_V1_2026-09-27"
+    assert registration["relative_strength"]["rs_slope_1h_pp"] == 1.2
+    assert registration["flow"]["pass"] is True
+    assert registration["decision_snapshot"]["price_at_decision"] == 1.0
+    assert snapshot["forward_measurement"]["decision_context_fields_persisted"] is True
