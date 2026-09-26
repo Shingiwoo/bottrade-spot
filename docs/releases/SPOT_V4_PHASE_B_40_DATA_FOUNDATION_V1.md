@@ -373,3 +373,74 @@ wait for resource guard PASS
 ```
 
 No partial cache state is authorized as historical membership.
+
+
+## Monthly-chunked 998-day audit — 2026-09-26
+
+The full-window acceptance requirement remains unchanged:
+
+```text
+2024-01-01 -> 2026-09-24
+required calendar coverage = 998 / 998 days
+```
+
+The execution model is now changed from one large per-symbol full-window job to
+bounded monthly checkpoints.
+
+Atomic audit layout:
+
+```text
+2024-01 ... 2024-12
+2025-01 ... 2025-12
+2026-01 ... 2026-08
+2026-09-partial (01 -> 24)
+
+atomic period count = 33
+```
+
+Default runtime budget:
+
+```text
+max period tasks per invocation = 3
+period task execution = sequential
+resource guard = checked before every period task
+cache = per-symbol / per-period JSON
+resume = exact next missing period
+```
+
+Each successful period stores the daily quote-volume values for that period.
+The final liquidity statistic is explicitly **not** a median of monthly
+medians. After all required periods pass, all daily values are concatenated in
+calendar order, exact 998/998 coverage and duplicate-day absence are checked,
+and only then is the global median daily quote volume computed.
+
+A structural historical 404 terminates that symbol as incomplete. Transient
+HTTP/network/timeout errors are not accepted as historical membership evidence
+and defer the audit for retry.
+
+Implementation:
+
+```text
+scripts/spot_v4_phase_b_40_monthly_chunk_audit_v1.py
+scripts/spot_v4_phase_b_40_cohort_freeze_v1.py schema 1.2
+```
+
+Verification:
+
+```text
+33 atomic periods                         PASS
+atomic days sum to 998                    PASS
+3-period bounded cycle + resume           PASS
+global daily median, not monthly medians  PASS
+resource guard stops before work          PASS
+
+combined Phase-B freezer/finalizer/H2.2 tests = 25/25 PASS
+```
+
+Latest Binance public-data documentation was rechecked. Public Spot archives
+remain daily/monthly; Spot timestamps from 2025-01-01 onward are microseconds;
+ZIP files have companion .CHECKSUM SHA-256 evidence.
+
+This change reduces runtime pressure only. It does not relax the exact
+historical coverage requirement and does not mutate Strategy, READY, PAPER,
+Telegram, BE, or live trading.
