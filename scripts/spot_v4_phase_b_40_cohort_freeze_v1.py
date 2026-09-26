@@ -26,7 +26,9 @@ from datetime import UTC, date, datetime, timedelta
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
+import shutil
 import re
 import statistics
 import time
@@ -232,18 +234,63 @@ def symbols_digest(symbols: list[str]) -> str:
     return hashlib.sha256(("\n".join(symbols) + "\n").encode("utf-8")).hexdigest()
 
 
+def available_memory_bytes() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except OSError:
+        return 0
+    return 0
+
+
+def resource_guard(root: Path, *, max_load1: float, min_available_memory_gib: float, min_free_gib: float) -> dict[str, Any]:
+    usage = shutil.disk_usage(root)
+    load1 = os.getloadavg()[0]
+    available = available_memory_bytes()
+    reasons: list[str] = []
+    if load1 > max_load1:
+        reasons.append("LOAD1_GUARD")
+    if available and available < int(min_available_memory_gib * 1024**3):
+        reasons.append("MEMORY_GUARD")
+    if usage.free < int(min_free_gib * 1024**3):
+        reasons.append("MIN_FREE_GUARD")
+    return {
+        "load1": load1,
+        "max_load1": max_load1,
+        "mem_available_bytes": available,
+        "min_available_memory_gib": min_available_memory_gib,
+        "free_bytes": usage.free,
+        "min_free_gib": min_free_gib,
+        "reasons": reasons,
+    }
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=float, default=15.0)
     p.add_argument("--retries", type=int, default=3)
-    p.add_argument("--workers", type=int, default=20)
+    p.add_argument("--workers", type=int, default=6)
     p.add_argument("--prefilter-limit", type=int, default=120)
+    p.add_argument("--guard-root", type=Path, default=Path("/mnt/bottrade-data"))
+    p.add_argument("--max-load1", type=float, default=1.5)
+    p.add_argument("--min-available-memory-gib", type=float, default=3.0)
+    p.add_argument("--min-free-gib", type=float, default=120.0)
     args = p.parse_args()
 
     if args.prefilter_limit < 60:
         raise SystemExit("PREFILTER_LIMIT_TOO_SMALL")
     started_at = iso_now()
+    guard_before = resource_guard(
+        args.guard_root,
+        max_load1=args.max_load1,
+        min_available_memory_gib=args.min_available_memory_gib,
+        min_free_gib=args.min_free_gib,
+    )
+    if guard_before["reasons"]:
+        print(json.dumps({"model": MODEL, "status": "SKIP_RESOURCE_GUARD", "resource_guard": guard_before}, sort_keys=True))
+        return 0
 
     discovered_all = discover_archive_usdt_symbols(args.timeout, args.retries)
     discovered = [s for s in discovered_all if symbol_allowed(s)]
@@ -263,6 +310,21 @@ def main() -> int:
                 sample_errors.append({"symbol": symbol, "error": f"{type(exc).__name__}:{str(exc)[:300]}"})
 
     sampled.sort(key=lambda x: (-float(x["sample_median_daily_quote_volume_usdt"]), x["symbol"]))
+    guard_after_prefilter = resource_guard(
+        args.guard_root,
+        max_load1=args.max_load1,
+        min_available_memory_gib=args.min_available_memory_gib,
+        min_free_gib=args.min_free_gib,
+    )
+    if guard_after_prefilter["reasons"]:
+        print(json.dumps({
+            "model": MODEL,
+            "status": "DEFER_RESOURCE_GUARD_AFTER_PREFILTER",
+            "sample_pass_count": len(sampled),
+            "sample_error_count": len(sample_errors),
+            "resource_guard": guard_after_prefilter,
+        }, sort_keys=True))
+        return 0
     prefilter = [x["symbol"] for x in sampled[: args.prefilter_limit]]
     for symbol in PHASE_A:
         if symbol not in prefilter:
@@ -345,6 +407,8 @@ def main() -> int:
         "sample_error_count": len(sample_errors),
         "full_window_pass_count": len(audited),
         "full_window_error_count": len(full_errors),
+        "resource_guard_before": guard_before,
+        "resource_guard_after_prefilter": guard_after_prefilter,
         "symbol_digest_sha256": symbols_digest(symbols),
         "symbols": selected,
         "full_audit_top60": [{"rank": i + 1, **row} for i, row in enumerate(audited[:60])],
