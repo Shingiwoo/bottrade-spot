@@ -1,6 +1,6 @@
 # Spot V4 H4 Historical Causal Replay V1
 
-Status: **2024 COMPLETE / 2025-2026 PHASE-A REPLAY PENDING**
+Status: **2024-2025 COMPLETE / 2026 PHASE-A REPLAY PENDING**
 
 Date: 2026-09-26
 
@@ -334,3 +334,81 @@ normalized millisecond source consumed by H4.
 H4 is **not complete yet**. Remaining Phase-A periods are 2025 and
 2026-01-01 through 2026-09-24. H5 Lookahead Audit remains blocked until those
 periods are replayed, merged with 2024, and the full Phase-A manifest passes.
+
+
+## 2025 quarterly replay closeout — 2026-09-26
+
+Replay continued causally from the frozen 2024Q4 checkpoint; the lifecycle was
+not reset at the calendar boundary.
+
+```text
+2024Q4 checkpoint
+→ 2025Q1 → checkpoint
+→ 2025Q2 → checkpoint
+→ 2025Q3 → checkpoint
+→ 2025Q4 → deterministic 2025 merge
+```
+
+Quarter evidence:
+
+| Shard | Source snapshots | Processed | Decision rows | New anchors | Preexisting anchors | Future-cutoff violations |
+|---|---:|---:|---:|---:|---:|---:|
+| 2025Q1 | 2,160 | 1,957 | 6,324 | 52 | 100 | 0 |
+| 2025Q2 | 2,184 | 1,926 | 6,116 | 36 | 152 | 0 |
+| 2025Q3 | 2,208 | 1,882 | 5,428 | 43 | 188 | 0 |
+| 2025Q4 | 2,208 | 1,995 | 7,446 | 26 | 231 | 0 |
+
+Merged 2025 result:
+
+```text
+STATUS                              = PASS
+SHARD_COUNT                         = 4
+SOURCE_SNAPSHOT_COUNT               = 8,760
+PROCESSED_SNAPSHOT_COUNT            = 7,760
+SKIPPED_INACTIVE_SNAPSHOT_COUNT     = 1,000
+DECISION_ROWS                       = 25,314
+HISTORICAL_CAUSAL_ANCHOR_COUNT      = 157
+UNIQUE_EXACT_GENERATION_ANCHORS     = 157
+EXACT_DUPLICATE_DECISION_ROWS       = 0
+FUTURE_CUTOFF_VIOLATIONS            = 0
+CHECKPOINT_CHAIN_VERIFIED           = true
+CURRENT_PAIRLIST_USED               = false
+FUTURE_SOURCE_READ                  = false
+OUTCOME_SOURCE_READ                 = false
+```
+
+Merged artifacts:
+
+```text
+anchors_sha256 =
+16d7b3cd80ad6eba517e48949f85729fb1bbff47d9151d0f1b680e6c5c0631c9
+
+decision_ledger_sha256 =
+e13d8fc9fa59c7e3b4adb028fb317124da7f62037fe4fd62b9a6de48c9c77c39
+```
+
+Checkpoint hashes:
+
+```text
+2025Q1 7aee87c7975444571253eb43e7adef95ec7c9fd7490c0d506f3dbcae31c87c37
+2025Q2 01a3a83750951de1a05f47a7003f23c2445640331613f648500a5e86cc2abd60
+2025Q3 28064a331312283afea291e65e8dee6909ac59f574a0c1f62ce56af19f28e433
+2025Q4 296347c2c19c7978fb6f1135ee9348f4386ea9b8eae0cca05d14f706f3a92278
+```
+
+The official Binance Spot documentation and public-data contract were rechecked
+before this session. Spot REST timestamps remain milliseconds by default with
+microsecond support, while Spot public archive data from 2025-01-01 onward is
+documented in microseconds. H4 continues to consume H2.3 normalized millisecond
+timestamps.
+
+Operational closeout:
+
+```text
+H4_PROCESS_RUNNING = NO
+REPLAY_LOCK_PRESENT = NO
+```
+
+H4 is still not complete: the remaining Phase-A period is
+2026-01-01 through 2026-09-24. H5 remains blocked until 2026 is replayed and a
+single 2024-2026 Phase-A merge passes.

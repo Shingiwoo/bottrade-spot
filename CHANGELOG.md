@@ -1,3 +1,19 @@
+## 2026-09-26 — H4 Phase-A 2025 quarterly replay COMPLETE
+
+- Continued directly from the frozen 2024Q4 checkpoint; no lifecycle reset.
+- Replayed 2025 as four sequential checkpoint-continuous quarterly shards.
+- Deterministic merged result: 8,760 source snapshots, 7,760 processed
+  snapshots, 25,314 decision rows and 157 unique HISTORICAL_CAUSAL_ANCHOR rows.
+- Exact duplicate decision rows = 0 and future-cutoff violations = 0.
+- Current pairlist, future source and outcome source usage all remain false.
+- Merged anchor SHA256:
+  `16d7b3cd80ad6eba517e48949f85729fb1bbff47d9151d0f1b680e6c5c0631c9`.
+- Merged decision-ledger SHA256:
+  `e13d8fc9fa59c7e3b4adb028fb317124da7f62037fe4fd62b9a6de48c9c77c39`.
+- Final VPS state clean: no H4 replay process and no replay lock.
+- Remaining H4 Phase-A period: 2026-01-01 through 2026-09-24.
+- H5 remains blocked.
+
 ## 2026-09-26 — H4 Phase-A 2024 quarterly replay COMPLETE
 
 - Replayed 2024 as four sequential checkpoint-continuous quarterly shards.
