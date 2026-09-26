@@ -300,7 +300,9 @@
       "a3_2_calibrated_case_contract_ready_cells": 0,
       "a4_gate": "READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS",
       "a4_status": "PASS_A4_RESEARCH_INTEGRATION",
-      "final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION"
+      "final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION",
+      "final_production_review_status": "PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION",
+      "production_promotion_performed": false
     },
     "spot_v4_multi_horizon_outcome_incremental_refresh_v1": {
       "version": "1.0.0",
@@ -969,7 +971,50 @@
       "runtime_expected_move_mode_change": false,
       "production_promotion_performed": false,
       "final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION",
-      "doc": "docs/releases/SPOT_V4_A4_STRATEGY_PROFILE_INTEGRATION_V1.md"
+      "doc": "docs/releases/SPOT_V4_A4_STRATEGY_PROFILE_INTEGRATION_V1.md",
+      "final_production_review_status": "PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION"
+    },
+    "spot_v4_final_production_review_v1": {
+      "version": "1.0.0",
+      "status": "PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION",
+      "runtime_authority": "REVIEW_ONLY_NOT_DEPLOYED",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "new_promotion_count": 0,
+      "production_change_required": false,
+      "lane_verdict": "KEEP_CURRENT_CANONICAL",
+      "strategy_profile_verdict": "HOLD_RESEARCH_ONLY",
+      "expected_move_verdict": "HOLD_PRECALIBRATION",
+      "magnitude_verdict": "HOLD_RESEARCH_ONLY",
+      "target_verdict": "KEEP_BASELINE_HOLD_NEW_STRUCTURAL_PROMOTION",
+      "exit_verdict": "KEEP_FULL_TP1_V1_HOLD_NEW_EXIT_PROMOTION",
+      "strategy_fast_breakout_decisive_sample_ceiling": 5,
+      "strategy_fast_breakout_tp1_proxy_rate_pct": 40,
+      "strategy_minimum_decisive_required": 30,
+      "strategy_minimum_tp1_first_rate_pct": 65,
+      "strategy_current_outcome_schema_equivalent": false,
+      "a3_2_ready_case_contracts": 0,
+      "a3_2_below_edge_cells": 1,
+      "a3_2_provisional_low_n_cells": 1,
+      "a3_2_insufficient_support_cells": 4,
+      "target_exit_research_candidates": 2,
+      "runtime_expected_move_mode": "PRECALIBRATION",
+      "canonical_target_baseline": "DEFAULT_LANE_LADDER_WITH_TP1_MAX_4PCT_OR_2R",
+      "canonical_exit_baseline": "FULL_TP1_V1",
+      "implementation_git_sha": "07433c194b3cca41ec89ec97c70c533143e1ee15",
+      "script_sha256": "1720ba3a6626bde4c9661740fb2e9c38a4ad85c270e5d1382cd4f21faf7ee38f",
+      "final_review_sha256": "4354c8c1af3b2d7a9d2a25bb20c5dd9c5aa27e910790e430cf483b3a6a67b82b",
+      "manifest_sha256": "4794e07a7c025770510d31d50961bdc6021e45c5ba410a771dae48aa11f5f44f",
+      "closeout_receipt_sha256": "760a8fc483c08a3be0b0bf537ad06e573e1e2a6e08bf496a409b0e483c9f1ba9",
+      "production_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "next_action": "EVIDENCE_ACCUMULATION_AGAINST_FROZEN_PROMOTION_GATES",
+      "doc": "docs/releases/SPOT_V4_FINAL_PRODUCTION_REVIEW_V1.md"
     }
   }
 }
