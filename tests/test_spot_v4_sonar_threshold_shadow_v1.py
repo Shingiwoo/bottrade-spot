@@ -190,3 +190,19 @@ def test_missing_ema_requests_only_detected_symbols_inside_max_change24():
         now=NOW,
     )
     assert missing == ["CUSDT"]
+
+
+
+def test_strategy_matrix_runs_threshold_shadow_after_sonar():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "scripts/spot_v4_strategy_matrix_shadow_v1.py").read_text(
+        encoding="utf-8"
+    )
+    assert "def _run_sonar_threshold_shadow_sidecar" in text
+    main = text.split("def main() -> int:", 1)[1]
+    assert main.index("_run_unified_attention_sonar_sidecar") < main.index(
+        "_run_sonar_threshold_shadow_sidecar"
+    )
+    assert "SONAR_THRESHOLD_SHADOW_SIDECAR=" in main
