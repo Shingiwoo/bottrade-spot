@@ -198,3 +198,40 @@ spot_v4_h3_historical_universe_v1/full_phase_a/
 
 The result is explicitly **Phase-A causal reconstruction**, not full-market
 production parity. Phase B remains deferred. H4 is now the next roadmap step.
+
+
+## Runtime deployment closeout
+
+Exact Git-first research deployment:
+
+```text
+DEPLOYED_GIT_SHA=
+7e60937c6b1b969ef9ba0fbe8b64c6decba17023
+
+SOURCE_SHA256=
+4a8476c0a38af389a01ed876c62fc7e5c9e3993db89f2af67b9999d5817074ac
+
+RUNTIME_SHA256=
+4a8476c0a38af389a01ed876c62fc7e5c9e3993db89f2af67b9999d5817074ac
+
+RUNTIME_HASH_PARITY=PASS
+POSTDEPLOY_SMOKE=PASS
+SCHEDULER_INSTALLED=false
+```
+
+Runtime source:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app/scripts/
+spot_v4_h3_historical_universe_v1.py
+```
+
+Receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_h3_historical_universe_v1/deployment_receipt.txt
+```
+
+No canonical service restart was required. H3 remains research-only and has no
+decision or execution authority.

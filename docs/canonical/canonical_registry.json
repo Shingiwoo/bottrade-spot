@@ -629,8 +629,8 @@
     "spot_v4_h3_historical_universe_v1": {
       "version": "1.0.0",
       "status": "PHASE_A_COMPLETE",
-      "runtime_authority": "RESEARCH_ONLY",
-      "deployed": false,
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
       "decision_authority": "NONE",
       "execution_effect": "NONE",
       "phase": "PHASE_A_TOP10",
@@ -650,7 +650,13 @@
       "implementation_git_sha": "f8faf899f1c97ce4eea18d2ef768ea44e8305462",
       "doc": "docs/releases/SPOT_V4_H3_HISTORICAL_UNIVERSE_V1.md",
       "runtime_output": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/full_phase_a/manifest.json",
-      "next_phase": "H4_HISTORICAL_CAUSAL_REPLAY"
+      "next_phase": "H4_HISTORICAL_CAUSAL_REPLAY",
+      "deployed_git_sha": "7e60937c6b1b969ef9ba0fbe8b64c6decba17023",
+      "runtime_hash_parity": "PASS",
+      "runtime_source_sha256": "4a8476c0a38af389a01ed876c62fc7e5c9e3993db89f2af67b9999d5817074ac",
+      "postdeploy_smoke": "PASS",
+      "scheduler_installed": false,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_h3_historical_universe_v1/deployment_receipt.txt"
     }
   }
 }
