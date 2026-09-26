@@ -72,3 +72,9 @@ def test_critical_services_contract_is_exact():
         "spot-v4-unified-bs-v1.service",
         "spot-v4-canonical-signal-dev-paper-v1.service",
     )
+
+
+def test_phase_b_cohort_model_and_target_total_are_accepted():
+    assert "SPOT_V4_PHASE_B_40_COHORT_V1" in MOD.ALLOWED_COHORT_MODELS
+    assert MOD._cohort_target_total({"target_total": 40}) == 40
+    assert MOD._cohort_target_total({"target_total_now": 10, "target_total": 40}) == 10
