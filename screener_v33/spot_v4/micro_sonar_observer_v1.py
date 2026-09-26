@@ -379,3 +379,45 @@ def build_snapshot(
         "rows": rows,
     }
     return snapshot, state
+
+
+
+def fetch_live_rolling_1m(client: Any = None) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    if client is None:
+        from screener_v33.client import BinancePublicClient
+
+        client = BinancePublicClient()
+
+    tickers = client.get_all_tickers("USDT")
+    symbols = [
+        str(row.get("symbol") or "").upper()
+        for row in tickers
+        if str(row.get("symbol") or "").upper().endswith("USDT")
+    ]
+    rolling = client.get_rolling_tickers(symbols, "1m")
+    telemetry = {
+        "spot_universe_count": len(symbols),
+        "rolling_1m_count": len(rolling),
+        "rolling_batch_size": 100,
+        "rolling_batch_count": ceil(len(symbols) / 100) if symbols else 0,
+        "deep_symbol_fetch_count": 0,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+    return rolling, telemetry
+
+
+def build_live_snapshot(
+    *,
+    prior_state: Mapping[str, Any] | None = None,
+    observed_at: datetime | str | None = None,
+    client: Any = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    rolling, telemetry = fetch_live_rolling_1m(client)
+    snapshot, state = build_snapshot(
+        rolling,
+        prior_state=prior_state,
+        observed_at=observed_at,
+    )
+    snapshot["fetch_telemetry"] = telemetry
+    return snapshot, state
