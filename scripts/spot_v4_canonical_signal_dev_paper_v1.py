@@ -1388,6 +1388,50 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
+    """Run bounded research-only fast qualification after fresh Micro Sonar."""
+    runtime_root = APP_ROOT.parent
+    script = APP_ROOT / "scripts" / "spot_v4_sonar_fast_qualification_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--runtime-root",
+                str(runtime_root),
+                "--max-symbols",
+                "6",
+            ],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=25,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1800:],
+            "stderr_tail": (proc.stderr or "")[-1800:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ready-feed", type=Path, default=DEFAULT_READY_FEED)
@@ -1443,6 +1487,20 @@ def main() -> int:
     print(
         "MICRO_SONAR_MINUTE_SIDECAR="
         + json.dumps(sidecar, ensure_ascii=False, sort_keys=True)
+    )
+
+    if sidecar.get("status") == "PASS":
+        fast_qualification = _run_sonar_fast_qualification_sidecar()
+    else:
+        fast_qualification = {
+            "status": "SKIP_MICRO_NOT_PASS",
+            "micro_status": sidecar.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    print(
+        "SONAR_FAST_QUALIFICATION_SIDECAR="
+        + json.dumps(fast_qualification, ensure_ascii=False, sort_keys=True)
     )
     return primary_rc
 
