@@ -309,3 +309,67 @@ ZIP integrity companion = .CHECKSUM / SHA-256
 
 The exact 40-symbol membership and digest are intentionally not recorded here
 until the full guarded audit reaches PASS.
+
+
+## Guarded runtime checkpoint — continuation session
+
+The exact freezer was executed against the production VPS only while the
+historical resource guard allowed it.
+
+Observed progression:
+
+```text
+attempt 1:
+  cache reached = 120 symbols
+  load1 crossed guard = 1.5376 > 1.5
+  result = DEFER_RESOURCE_GUARD_DURING_PREFILTER
+
+attempt 2:
+  cache reached = 180 symbols
+  sample PASS = 65
+  structural 404 = 115
+  transient source errors = 0
+  load1 crossed guard = 1.7397 > 1.5
+  result = DEFER_RESOURCE_GUARD_DURING_PREFILTER
+
+two-worker resume:
+  start guard observed = 1.8711 > 1.5
+  result = SKIP_RESOURCE_GUARD
+  archive work performed = none
+```
+
+The load spikes were traced to concurrent production/research workloads,
+including the main discovery screener and canonical paper cycle. Those
+workloads were not stopped or altered for Phase-B.
+
+Persistent resumable cache:
+
+```text
+/mnt/spot/ext/tmp/phaseb40-freeze-20260926/
+  phase_b_40_cohort.cache/
+```
+
+Current safe checkpoint:
+
+```text
+sample cache rows = 180
+sample pass = 65
+sample structural absence = 115
+sample transient errors = 0
+full-audit cache rows = 0
+cohort frozen = NO
+Phase-B raw 1m started = NO
+```
+
+Next action is intentionally:
+
+```text
+wait for resource guard PASS
+-> resume from existing cache with 2 workers
+-> complete archive-only prefilter
+-> complete exact 998-day audit of prefilter cohort
+-> run fail-closed finalizer
+-> commit frozen 40-symbol config
+```
+
+No partial cache state is authorized as historical membership.
