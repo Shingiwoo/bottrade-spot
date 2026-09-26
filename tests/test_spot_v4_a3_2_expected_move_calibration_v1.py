@@ -28,3 +28,24 @@ def test_gate_accepts_stable_distribution():
     dev={"n":50,"mfe_pct":{"p50":10},"minimum_edge_hit_rate_pct":50}
     ok={"n":50,"mfe_pct":{"p50":9},"minimum_edge_hit_rate_pct":45}
     assert M.gate(dev,ok,"validation")["pass"] is True
+
+
+def test_forward_annotation_join_rejects_future_evidence(tmp_path):
+    import json
+    f=[{
+      "identity":{"signal_id":"S","opportunity_id":"O","generation_id":"G","plan_hash":"P"},
+      "decision":{"lane":"FAST","ready_at":"2026-09-24T02:44:10Z"},
+    }]
+    feed={"signals":[{
+      "signal_id":"S","opportunity_id":"O","generation_id":"G","plan_hash":"P",
+      "plan":{"research_annotations":{"strategy_profile":{
+        "status":"AVAILABLE_EXACT_IDENTITY","used_for_decision":False,
+        "lane":"FAST","strategy_id":"PULLBACK","profile_id":"PULLBACK_EXPANSION",
+        "evidence_as_of":"2026-09-24T02:45:00Z"
+      }}}
+    }]}
+    p=tmp_path/"feed.json"; p.write_text(json.dumps(feed))
+    enriched,audit=M.enrich_forward_exact(f,p)
+    assert enriched==[]
+    assert audit["invalid_count"]==1
+    assert audit["exact_join_complete"] is False

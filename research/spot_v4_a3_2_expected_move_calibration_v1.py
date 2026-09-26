@@ -19,6 +19,7 @@ DEFAULT_RUNTIME=Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_H6=DEFAULT_RUNTIME/"research/spot_v4_h6_historical_a2_v1/dataset.jsonl"
 DEFAULT_H7_ASSIGN=DEFAULT_RUNTIME/"research/spot_v4_h7_temporal_validation_v1/assignment.jsonl"
 DEFAULT_FORWARD=DEFAULT_RUNTIME/"research/spot_v4_h7_temporal_validation_v1/forward_a2_snapshot.jsonl"
+DEFAULT_READY_FEED=DEFAULT_RUNTIME/"research/spot_v4_canonical_bs_plan_ready_v1/ready_feed.json"
 DEFAULT_OUT=DEFAULT_RUNTIME/"research/spot_v4_a3_2_expected_move_calibration_v1"
 
 SUPPORT_POLICY={
@@ -73,6 +74,60 @@ def combo(row:Mapping[str,Any])->tuple[str,str,str]:
 def exact_key(row:Mapping[str,Any])->tuple[str,str]:
     i=row["identity"]
     return str(i["opportunity_id"]),str(i["generation_id"])
+
+
+
+def parse_dt(value:Any)->datetime:
+    d=datetime.fromisoformat(str(value).replace("Z","+00:00"))
+    if d.tzinfo is None:d=d.replace(tzinfo=UTC)
+    return d.astimezone(UTC)
+
+def enrich_forward_exact(forward:list[dict[str,Any]], ready_feed_path:Path)->tuple[list[dict[str,Any]],dict[str,Any]]:
+    raw=ready_feed_path.read_bytes(); feed=json.loads(raw)
+    idx={}
+    for s in feed.get("signals",[]):
+        p=s.get("plan") or {}
+        k=(str(s.get("signal_id") or p.get("signal_id") or ""),
+           str(s.get("opportunity_id") or p.get("opportunity_id") or ""),
+           str(s.get("generation_id") or p.get("generation_id") or ""),
+           str(s.get("plan_hash") or p.get("plan_hash") or ""))
+        idx[k]=s
+    out=[]; missing=[]; invalid=[]
+    for row in forward:
+        i=row["identity"]
+        k=(str(i.get("signal_id") or ""),str(i.get("opportunity_id") or ""),
+           str(i.get("generation_id") or ""),str(i.get("plan_hash") or ""))
+        sig=idx.get(k)
+        if sig is None:
+            missing.append(k); continue
+        plan=sig.get("plan") or {}
+        ann=((plan.get("research_annotations") or {}).get("strategy_profile") or {})
+        ev=ann.get("evidence_as_of")
+        ok=True
+        ok &= ann.get("status")=="AVAILABLE_EXACT_IDENTITY"
+        ok &= ann.get("used_for_decision") is False
+        ok &= ann.get("lane")==row["decision"].get("lane")
+        ok &= bool(ev)
+        if ev:
+            ok &= parse_dt(ev)<=parse_dt(row["decision"]["ready_at"])
+        if not ok:
+            invalid.append({"key":list(k),"annotation":ann}); continue
+        item=dict(row)
+        item["_a3_2_forward_annotation"]={
+            "lane":ann.get("lane"),"strategy":ann.get("strategy_id"),"profile":ann.get("profile_id"),
+            "status":ann.get("status"),"used_for_decision":ann.get("used_for_decision"),
+            "evidence_as_of":ann.get("evidence_as_of"),
+        }
+        out.append(item)
+    audit={
+      "ready_feed_sha256":hashlib.sha256(raw).hexdigest(),
+      "ready_feed_signal_count":len(feed.get("signals",[])),
+      "forward_row_count":len(forward),
+      "matched_count":len(out),"missing_count":len(missing),"invalid_count":len(invalid),
+      "exact_join_complete":len(out)==len(forward) and not missing and not invalid,
+      "missing_keys":[list(x) for x in missing],"invalid":invalid,
+    }
+    return out,audit
 
 def support_tier(counts:Mapping[str,int])->str:
     s=SUPPORT_POLICY["STRONG"]
@@ -143,8 +198,11 @@ def gate(dev:Mapping[str,Any], test:Mapping[str,Any], kind:str)->dict[str,Any]:
       "ratio_ok":ratio_ok,"hit_rate_ok":hit_ok,
     }
 
-def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str,Any]:
+def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Path, out:Path)->dict[str,Any]:
     h6=read_jsonl(h6_path); assignments=read_jsonl(assign_path); forward=read_jsonl(forward_path)
+    forward_enriched,forward_join_audit=enrich_forward_exact(forward,ready_feed_path)
+    if not forward_join_audit["exact_join_complete"]:
+        raise ValueError("A3_2_FORWARD_EXACT_IDENTITY_JOIN_INCOMPLETE")
     amap={(x["opportunity_id"],x["generation_id"]):x for x in assignments}
     if len(amap)!=len(assignments): raise ValueError("A3_2_DUP_ASSIGNMENT")
     rows_by_cell={}
@@ -220,6 +278,23 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str
       else:
         case_status="NO_CALIBRATED_CASE_CONTRACT"
 
+      frows=[r for r in forward_enriched if (
+        r["_a3_2_forward_annotation"]["lane"],
+        r["_a3_2_forward_annotation"]["strategy"],
+        r["_a3_2_forward_annotation"]["profile"],
+      )==cell]
+      fmetrics=metrics(frows,horizon,cases)
+      if fmetrics["n"]>=30:
+        fstatus="AVAILABLE_STRONG"
+      elif fmetrics["n"]>=10:
+        fstatus="AVAILABLE_MODERATE"
+      elif fmetrics["n"]>0:
+        fstatus="LOW_N"
+      else:
+        fstatus="NOT_MATURE_OR_ABSENT"
+      if distribution_status=="HOLDOUT_VALIDATED_STRONG" and fstatus=="AVAILABLE_STRONG":
+        distribution_status="FORWARD_MONITORED_STRONG"
+
       results.append({
         "cell":{"lane":lane,"strategy":strategy,"profile":profile},
         "expected_window":LANE_WINDOW[lane],"endpoint_horizon":horizon,
@@ -233,10 +308,16 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str
         "distribution_status":distribution_status,
         "case_contract_status":case_status,
         "split_metrics":split_metrics,
+        "forward_exact_monitor":{
+          "status":fstatus,"rows_total":len(frows),"metrics":fmetrics,
+          "annotation_source":"CANONICAL_READY_RESEARCH_ANNOTATION_EXACT_IDENTITY",
+          "annotation_used_for_decision":False,
+        },
         "promotion_allowed":False,
       })
 
-    # Forward snapshot has lane only; strategy/profile are absent. Monitor lane proxy only.
+    # Lane proxy remains as a broader monitor; exact-cell monitor comes from
+    # causal research annotations joined by immutable READY identity.
     forward_proxy={}
     for lane,horizon in LANE_HORIZON.items():
       rr=[r for r in forward if str(r["decision"].get("lane"))==lane]
@@ -250,6 +331,17 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str
         "reason":"FORWARD_A2_SNAPSHOT_DOES_NOT_CARRY_STRATEGY_PROFILE",
       }
 
+    historical_cells={tuple((r["cell"][k] for k in ("lane","strategy","profile"))) for r in results}
+    forward_combo_counts=Counter((
+      r["_a3_2_forward_annotation"]["lane"],
+      r["_a3_2_forward_annotation"]["strategy"],
+      r["_a3_2_forward_annotation"]["profile"],
+    ) for r in forward_enriched)
+    forward_only_cells=[
+      {"lane":c[0],"strategy":c[1],"profile":c[2],"row_count":n,
+       "status":"FORWARD_ONLY_UNCALIBRATED_NO_HISTORICAL_CELL"}
+      for c,n in sorted(forward_combo_counts.items()) if c not in historical_cells
+    ]
     counts=Counter(r["distribution_status"] for r in results)
     case_counts=Counter(r["case_contract_status"] for r in results)
     status="PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH"
@@ -261,6 +353,8 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str
       "source_h6_sha256":sha_file(h6_path),
       "source_h7_assignment_sha256":sha_file(assign_path),
       "source_forward_snapshot_sha256":sha_file(forward_path),
+      "source_ready_feed_sha256":forward_join_audit["ready_feed_sha256"],
+      "forward_exact_identity_join":forward_join_audit,
       "source_h6_rows":len(h6),"cell_count":len(results),
       "support_policy":SUPPORT_POLICY,
       "lane_horizon":LANE_HORIZON,
@@ -276,7 +370,8 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, out:Path)->dict[str
       "distribution_status_counts":dict(counts),
       "case_contract_status_counts":dict(case_counts),
       "forward_lane_proxy":forward_proxy,
-      "forward_exact_cell_monitoring_available":False,
+      "forward_exact_cell_monitoring_available":True,
+      "forward_only_cells":forward_only_cells,
       "calibration_dataset_sha256":sha(results),
       "runtime_expected_move_mode_change":False,
       "runtime_expected_move_mode":"PRECALIBRATION",
@@ -298,9 +393,10 @@ def main()->int:
     p.add_argument("--h6",type=Path,default=DEFAULT_H6)
     p.add_argument("--assignment",type=Path,default=DEFAULT_H7_ASSIGN)
     p.add_argument("--forward",type=Path,default=DEFAULT_FORWARD)
+    p.add_argument("--ready-feed",type=Path,default=DEFAULT_READY_FEED)
     p.add_argument("--output",type=Path,default=DEFAULT_OUT)
     a=p.parse_args()
-    r=build(a.h6,a.assignment,a.forward,a.output)
+    r=build(a.h6,a.assignment,a.forward,a.ready_feed,a.output)
     print(json.dumps(r,indent=2,sort_keys=True))
     return 0 if r["status"].startswith("PASS") else 2
 
