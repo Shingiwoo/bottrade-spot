@@ -365,7 +365,7 @@ def main() -> int:
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=float, default=15.0)
     p.add_argument("--retries", type=int, default=3)
-    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--workers", type=int, default=2)
     p.add_argument("--chunk-size", type=int, default=20)
     p.add_argument("--prefilter-limit", type=int, default=120)
     p.add_argument("--cache-dir", type=Path, default=None)
