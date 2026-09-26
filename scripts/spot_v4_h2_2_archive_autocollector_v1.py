@@ -18,7 +18,8 @@ import time
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_H2_2_ARCHIVE_AUTOCOLLECTOR_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
+ALLOWED_COHORT_MODELS = frozenset({"SPOT_V4_H2_2_ANCHOR_COHORT_V1", "SPOT_V4_PHASE_B_40_COHORT_V1"})
 
 DEFAULT_ROOT = Path("/mnt/bottrade-data")
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
@@ -68,6 +69,16 @@ def _read_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise RuntimeError(f"JSON_OBJECT_REQUIRED:{path}")
     return value
+
+
+def _cohort_target_total(cohort: Mapping[str, Any]) -> int:
+    value = cohort.get("target_total_now")
+    if value is None:
+        value = cohort.get("target_total")
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise RuntimeError("COHORT_TARGET_TOTAL_INVALID")
 
 
 def _available_memory_bytes() -> int:
@@ -252,7 +263,7 @@ def main() -> int:
     args = p.parse_args()
 
     cohort = _read_json(args.cohort)
-    if cohort.get("model") != "SPOT_V4_H2_2_ANCHOR_COHORT_V1":
+    if cohort.get("model") not in ALLOWED_COHORT_MODELS:
         raise SystemExit("COHORT_MODEL_INVALID")
     audit_window = cohort.get("audit_window")
     if not isinstance(audit_window, dict):
@@ -263,7 +274,7 @@ def main() -> int:
     if not isinstance(rows, list) or not rows:
         raise SystemExit("COHORT_SYMBOLS_INVALID")
     symbols = [str(row.get("symbol")) for row in rows if isinstance(row, dict) and row.get("symbol")]
-    if len(symbols) != int(cohort.get("target_total_now") or 0):
+    if len(symbols) != _cohort_target_total(cohort):
         raise SystemExit("COHORT_COUNT_MISMATCH")
     if len(set(symbols)) != len(symbols):
         raise SystemExit("COHORT_DUPLICATE_SYMBOL")
