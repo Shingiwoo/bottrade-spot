@@ -926,3 +926,26 @@ freeze exact Phase-B total-40 cohort
 ↓
 only then begin bounded raw 1m collection
 ```
+
+
+---
+
+# 20. Phase-B monthly audit checkpoint — 225 tasks
+
+Current canonical data-foundation state:
+
+```text
+prefilter = COMPLETE 676/676
+prefilter top cohort = 120 symbols
+prefilter digest = 3b38d4e0da6c9d956ea5a4655bbeb1d9cdcdb3581daf6a765af42a48f68171d6
+
+monthly audit cached = 225 / 3960 period tasks
+completed 998/998 symbols = 6
+BTC, ETH, SOL, XRP, BNB, PEPE
+transient errors = 0
+cohort frozen = NO
+raw Phase-B 1m = NOT STARTED
+```
+
+Continue only while resource guard passes. Do not repeat prefilter and do not
+use current Binance membership to alter the historical cohort.
