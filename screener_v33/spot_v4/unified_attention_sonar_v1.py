@@ -7,7 +7,7 @@ from statistics import median
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
 
@@ -28,6 +28,39 @@ TRIGGER_WEIGHTS: dict[str, int] = {
     "HYPER_ARMED": 20,
     "WINDOW_ALIGNED_UP": 5,
 }
+
+PULSE_MIN_SCORE = 30
+PULSE_DYNAMIC_FLAGS = {
+    "GAINER_RANK_ACCEL_1H",
+    "GAINER_RANK_ACCEL_4H",
+    "EARLY_RANK_ACCELERATION",
+    "BREAKOUT_HOLD",
+    "EARLY_HYPER_WATCH",
+    "HYPER_ARMED",
+}
+PULSE_FUEL_FLAGS = {
+    "VOLUME_ACCELERATION",
+    "TAKER_BUY_DOMINANT",
+    "RS_1H_STRONG",
+    "BREAKOUT_VOLUME_GTE_3X",
+    "BREAKOUT_HOLD",
+    "EARLY_HYPER_WATCH",
+    "HYPER_ARMED",
+}
+PULSE_ESCALATION_FLAGS = {
+    "EARLY_RANK_ACCELERATION",
+    "BREAKOUT_HOLD",
+    "EARLY_HYPER_WATCH",
+    "HYPER_ARMED",
+}
+STATE_ORDER = {
+    "NORMAL": 0,
+    "WATCH": 1,
+    "BUILDING": 2,
+    "ARMED": 3,
+    "IGNITION": 4,
+}
+FORWARD_THRESHOLDS = (5.0, 10.0, 20.0)
 
 LEGACY_MONITORING_STATES = {
     "V4_WATCH",
@@ -66,6 +99,59 @@ def _now_iso(now: datetime | None = None) -> str:
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
     return stamp.astimezone(timezone.utc).isoformat()
+
+
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def _price_from_row(row: Mapping[str, Any]) -> tuple[float | None, str | None]:
+    sources = [
+        _as_mapping(source)
+        for source in (row.get("source_provenance") or [])
+        if isinstance(source, Mapping)
+    ]
+    priority = ("FRESH_ROTATION", "PURE_BS")
+    for wanted in priority:
+        for source in sources:
+            if str(source.get("source") or "") != wanted:
+                continue
+            price = _as_float(source.get("price"))
+            if price is not None and price > 0:
+                return price, wanted
+    for source in sources:
+        price = _as_float(source.get("price"))
+        if price is not None and price > 0:
+            return price, str(source.get("source") or "UNKNOWN")
+    return None, None
+
+
+def _pulse_qualified(evidence: Mapping[str, Any]) -> tuple[bool, list[str]]:
+    flags = {str(flag) for flag in (evidence.get("evidence_flags") or [])}
+    score = int(evidence.get("attention_score") or 0)
+    dynamic = sorted(flags & PULSE_DYNAMIC_FLAGS)
+    fuel = sorted(flags & PULSE_FUEL_FLAGS)
+    qualifies = score >= PULSE_MIN_SCORE and bool(dynamic) and bool(fuel)
+    reasons = []
+    if qualifies:
+        reasons.append("SCORE_GTE_30")
+        reasons.extend(f"DYNAMIC:{flag}" for flag in dynamic)
+        reasons.extend(f"FUEL:{flag}" for flag in fuel)
+    return qualifies, reasons
+
+
+def _state_rank(value: Any) -> int:
+    return STATE_ORDER.get(str(value or "NORMAL"), 0)
 
 
 def _fresh_source(row: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -205,6 +291,7 @@ def new_state(*, activated_at: str) -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         "activated_at": activated_at,
         "retroactive_trigger_counting": False,
+        "pulse_tracking_activated_at": activated_at,
         "episodes": {},
     }
 
@@ -214,13 +301,25 @@ def build_snapshot(
     *,
     prior_state: Mapping[str, Any] | None = None,
     now: datetime | None = None,
-) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
+) -> tuple[
+    dict[str, Any],
+    dict[str, Any],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
     observed_at = _now_iso(now)
+    prior = dict(prior_state or {})
     first_activation = not prior_state
-    state = deepcopy(dict(prior_state or new_state(activated_at=observed_at)))
+    pulse_activation_cycle = not bool(prior.get("pulse_tracking_activated_at"))
+    state = deepcopy(prior or new_state(activated_at=observed_at))
+    if pulse_activation_cycle:
+        state["pulse_tracking_activated_at"] = observed_at
+    state["schema_version"] = SCHEMA_VERSION
+
     episodes = state.setdefault("episodes", {})
     rows: list[dict[str, Any]] = []
-    trigger_events: list[dict[str, Any]] = []
+    raw_events: list[dict[str, Any]] = []
+    pulse_events: list[dict[str, Any]] = []
     current_ids: set[str] = set()
 
     for row_raw in unified_payload.get("opportunities") or []:
@@ -232,7 +331,10 @@ def build_snapshot(
         current_ids.add(opportunity_id)
 
         evidence = extract_evidence(row)
+        current_price, price_source = _price_from_row(row)
         current_flags = set(evidence["evidence_flags"])
+        pulse_qualified, pulse_qualification_reasons = _pulse_qualified(evidence)
+
         memory = episodes.get(opportunity_id)
         is_new_memory = not isinstance(memory, Mapping)
         if is_new_memory:
@@ -244,45 +346,108 @@ def build_snapshot(
                 "appearance_cycles": 0,
                 "reappearance_count": 0,
                 "attention_trigger_count": 0,
+                "raw_evidence_transition_count": 0,
+                "sonar_pulse_count": 0,
                 "active_evidence": [],
                 "baseline_evidence": sorted(current_flags),
                 "active_last_cycle": False,
+                "pulse_active_last_cycle": False,
             }
             episodes[opportunity_id] = memory
 
+        raw_count = int(
+            memory.get(
+                "raw_evidence_transition_count",
+                memory.get("attention_trigger_count", 0),
+            )
+            or 0
+        )
+        pulse_count = int(memory.get("sonar_pulse_count") or 0)
         prior_flags = set(memory.get("active_evidence") or [])
         was_active = bool(memory.get("active_last_cycle"))
+        prior_pulse_active = bool(memory.get("pulse_active_last_cycle"))
+        prior_sonar_state = str(memory.get("last_sonar_state") or "NORMAL")
+
         memory["appearance_cycles"] = int(memory.get("appearance_cycles") or 0) + 1
         memory["last_observed_at"] = observed_at
 
         if was_active is False and int(memory["appearance_cycles"]) > 1:
             memory["reappearance_count"] = int(memory.get("reappearance_count") or 0) + 1
 
-        # The activation cycle freezes already-present evidence as baseline.
-        # Later cycles count only false->true evidence transitions.
-        should_count = not first_activation and not is_new_memory
-        new_flags = sorted(current_flags - prior_flags) if should_count else []
+        # Raw evidence is forensic telemetry. The activation cycle freezes the
+        # evidence already present and existing behaviour remains compatible.
+        should_count_raw = not first_activation and not is_new_memory
+        new_flags = sorted(current_flags - prior_flags) if should_count_raw else []
         for flag in new_flags:
-            memory["attention_trigger_count"] = int(memory.get("attention_trigger_count") or 0) + 1
-            event = {
-                "model": f"{MODEL}_TRIGGER_EVENT",
+            raw_count += 1
+            raw_events.append({
+                "model": f"{MODEL}_EVIDENCE_TRANSITION",
                 "schema_version": SCHEMA_VERSION,
                 "observed_at": observed_at,
                 "opportunity_id": opportunity_id,
                 "symbol": symbol,
                 "trigger_key": flag,
-                "trigger_sequence": memory["attention_trigger_count"],
+                "trigger_sequence": raw_count,
                 "attention_score": evidence["attention_score"],
                 "sonar_state": evidence["sonar_state"],
                 "decision_authority": DECISION_AUTHORITY,
                 "execution_effect": EXECUTION_EFFECT,
-            }
-            trigger_events.append(event)
+            })
 
+        # Sonar xN is deliberately stricter than raw evidence xN.
+        # Existing evidence is frozen when V1.1 pulse tracking activates.
+        pulse_reason_keys: list[str] = []
+        if not pulse_activation_cycle and pulse_qualified:
+            entered_qualified = is_new_memory or not prior_pulse_active
+            state_escalated = (
+                _state_rank(evidence["sonar_state"]) > _state_rank(prior_sonar_state)
+                and _state_rank(evidence["sonar_state"]) >= _state_rank("BUILDING")
+            )
+            escalation_flags = sorted(set(new_flags) & PULSE_ESCALATION_FLAGS)
+            if entered_qualified:
+                pulse_reason_keys.append(
+                    "NEW_QUALIFYING_EPISODE" if is_new_memory else "QUALIFICATION_ENTERED"
+                )
+            if state_escalated:
+                pulse_reason_keys.append(
+                    f"STATE_ESCALATION:{prior_sonar_state}->{evidence['sonar_state']}"
+                )
+            pulse_reason_keys.extend(f"EVIDENCE_ESCALATION:{flag}" for flag in escalation_flags)
+
+        if pulse_reason_keys:
+            pulse_count += 1
+            pulse_event = {
+                "model": f"{MODEL}_PULSE_EVENT",
+                "schema_version": SCHEMA_VERSION,
+                "observed_at": observed_at,
+                "opportunity_id": opportunity_id,
+                "symbol": symbol,
+                "pulse_sequence": pulse_count,
+                "pulse_label": f"x{pulse_count}",
+                "pulse_reason_keys": sorted(set(pulse_reason_keys)),
+                "qualification_reasons": pulse_qualification_reasons,
+                "attention_score": evidence["attention_score"],
+                "sonar_state": evidence["sonar_state"],
+                "evidence_flags": sorted(current_flags),
+                "anchor_price": current_price,
+                "price_source": price_source,
+                "decision_authority": DECISION_AUTHORITY,
+                "execution_effect": EXECUTION_EFFECT,
+            }
+            pulse_events.append(pulse_event)
+            memory["last_pulse_at"] = observed_at
+            memory["last_pulse_state"] = evidence["sonar_state"]
+
+        memory["attention_trigger_count"] = raw_count  # compatibility alias
+        memory["raw_evidence_transition_count"] = raw_count
+        memory["sonar_pulse_count"] = pulse_count
         memory["active_evidence"] = sorted(current_flags)
         memory["active_last_cycle"] = True
+        memory["pulse_active_last_cycle"] = pulse_qualified
         memory["last_attention_score"] = evidence["attention_score"]
         memory["last_sonar_state"] = evidence["sonar_state"]
+        memory["last_price"] = current_price
+        memory["last_price_source"] = price_source
 
         rows.append({
             "opportunity_id": opportunity_id,
@@ -295,9 +460,19 @@ def build_snapshot(
             "last_seen_at": row.get("last_seen_at"),
             "appearance_cycles": memory["appearance_cycles"],
             "reappearance_count": memory["reappearance_count"],
-            "attention_trigger_count": memory["attention_trigger_count"],
-            "attention_trigger_label": f"x{1 + int(memory['attention_trigger_count'])}",
+            "current_price": current_price,
+            "price_source": price_source,
+            "raw_evidence_transition_count": raw_count,
+            "raw_evidence_transition_label": f"raw x{raw_count}",
+            "attention_trigger_count": raw_count,
+            "attention_trigger_label": f"raw x{raw_count}",
+            "sonar_pulse_count": pulse_count,
+            "sonar_pulse_label": f"x{pulse_count}" if pulse_count else "—",
+            "pulse_qualified": pulse_qualified,
+            "pulse_qualification_reasons": pulse_qualification_reasons,
             "new_trigger_keys": new_flags,
+            "new_pulse": bool(pulse_reason_keys),
+            "new_pulse_reason_keys": sorted(set(pulse_reason_keys)),
             **evidence,
             "decision_authority": DECISION_AUTHORITY,
             "execution_effect": EXECUTION_EFFECT,
@@ -313,6 +488,7 @@ def build_snapshot(
         if opportunity_id not in current_ids:
             memory["active_last_cycle"] = False
             memory["active_evidence"] = []
+            memory["pulse_active_last_cycle"] = False
 
     rows.sort(key=lambda item: (-int(item["attention_score"]), item["symbol"]))
     state["last_evaluated_at"] = observed_at
@@ -324,7 +500,9 @@ def build_snapshot(
         "schema_version": SCHEMA_VERSION,
         "evaluated_at": observed_at,
         "activation_watermark": state.get("activated_at"),
+        "pulse_tracking_activation_watermark": state.get("pulse_tracking_activated_at"),
         "retroactive_trigger_counting": False,
+        "retroactive_pulse_counting": False,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "source_model": unified_payload.get("model"),
@@ -337,19 +515,145 @@ def build_snapshot(
             "building": counts.get("BUILDING", 0),
             "armed": counts.get("ARMED", 0),
             "ignition": counts.get("IGNITION", 0),
-            "new_trigger_events": len(trigger_events),
+            "pulse_qualified": sum(bool(row["pulse_qualified"]) for row in rows),
+            "new_evidence_transitions": len(raw_events),
+            "new_trigger_events": len(raw_events),  # compatibility alias
+            "new_pulse_events": len(pulse_events),
         },
         "policy": {
             "score_profile": "RESEARCH_V0",
             "score_cap": 100,
             "weights": TRIGGER_WEIGHTS,
-            "trigger_semantics": "FALSE_TO_TRUE_EVIDENCE_TRANSITION_ONLY",
+            "raw_evidence_semantics": "FALSE_TO_TRUE_EVIDENCE_TRANSITION_ONLY",
+            "sonar_pulse_semantics": (
+                "QUALIFIED_MOMENTUM_PLUS_FUEL_ENTRY_OR_STATE_ESCALATION_ONLY"
+            ),
+            "pulse_min_score": PULSE_MIN_SCORE,
             "refresh_increments_trigger": False,
             "initial_evidence_is_baseline": True,
+            "initial_pulse_state_is_baseline": True,
             "automatic_promotion": False,
         },
     }
-    return snapshot, state, trigger_events
+    return snapshot, state, raw_events, pulse_events
+
+
+def update_forward_tracker(
+    snapshot: Mapping[str, Any],
+    pulse_events: Iterable[Mapping[str, Any]],
+    *,
+    prior_state: Mapping[str, Any] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    observed_at = str(snapshot.get("evaluated_at") or _now_iso())
+    pulse_event_rows = [dict(event) for event in pulse_events]
+    state = deepcopy(dict(prior_state or {}))
+    state.setdefault("model", f"{MODEL}_FORWARD_STATE")
+    state["schema_version"] = SCHEMA_VERSION
+    registrations = state.setdefault("registrations", {})
+
+    rows_by_id = {
+        str(row.get("opportunity_id")): row
+        for row in (snapshot.get("rows") or [])
+        if row.get("opportunity_id")
+    }
+
+    for event_raw in pulse_event_rows:
+        event = _as_mapping(event_raw)
+        opportunity_id = str(event.get("opportunity_id") or "")
+        sequence = int(event.get("pulse_sequence") or 0)
+        anchor_price = _as_float(event.get("anchor_price"))
+        if not opportunity_id or sequence <= 0 or anchor_price is None or anchor_price <= 0:
+            continue
+        pulse_id = f"{opportunity_id}:P{sequence}"
+        registrations.setdefault(pulse_id, {
+            "pulse_id": pulse_id,
+            "opportunity_id": opportunity_id,
+            "symbol": event.get("symbol"),
+            "pulse_sequence": sequence,
+            "pulse_at": event.get("observed_at"),
+            "anchor_price": anchor_price,
+            "price_source": event.get("price_source"),
+            "anchor_attention_score": event.get("attention_score"),
+            "anchor_sonar_state": event.get("sonar_state"),
+            "pulse_reason_keys": list(event.get("pulse_reason_keys") or []),
+            "evidence_flags": list(event.get("evidence_flags") or []),
+            "observation_count": 0,
+            "max_return_pct": 0.0,
+            "min_return_pct": 0.0,
+            "current_return_pct": 0.0,
+            "first_5pct_at": None,
+            "first_10pct_at": None,
+            "first_20pct_at": None,
+            "status": "REGISTERED",
+        })
+
+    for registration in registrations.values():
+        opportunity_id = str(registration.get("opportunity_id") or "")
+        row = _as_mapping(rows_by_id.get(opportunity_id))
+        price = _as_float(row.get("current_price"))
+        anchor = _as_float(registration.get("anchor_price"))
+        if price is None or price <= 0 or anchor is None or anchor <= 0:
+            registration["status"] = "SOURCE_NOT_CURRENT"
+            continue
+
+        return_pct = (price / anchor - 1.0) * 100.0
+        registration["last_observed_at"] = observed_at
+        registration["last_price"] = price
+        registration["current_return_pct"] = round(return_pct, 6)
+        registration["max_return_pct"] = round(
+            max(float(registration.get("max_return_pct") or 0.0), return_pct),
+            6,
+        )
+        registration["min_return_pct"] = round(
+            min(float(registration.get("min_return_pct") or 0.0), return_pct),
+            6,
+        )
+        registration["observation_count"] = int(registration.get("observation_count") or 0) + 1
+        pulse_at = _parse_iso(registration.get("pulse_at"))
+        current_at = _parse_iso(observed_at)
+        if pulse_at and current_at:
+            registration["age_min"] = round(
+                max(0.0, (current_at - pulse_at).total_seconds() / 60.0),
+                6,
+            )
+        for threshold in FORWARD_THRESHOLDS:
+            key = f"first_{int(threshold)}pct_at"
+            if registration.get(key) is None and return_pct >= threshold:
+                registration[key] = observed_at
+        registration["status"] = "TRACKING"
+
+    state["last_evaluated_at"] = observed_at
+    state["registrations"] = registrations
+    rows = list(registrations.values())
+    rows.sort(key=lambda row: str(row.get("pulse_at") or ""), reverse=True)
+
+    tracked = [row for row in rows if row.get("observation_count")]
+    summary = {
+        "model": f"{MODEL}_FORWARD_OUTCOME_V1",
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": observed_at,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "selection_uses_outcome": False,
+        "new_pulse_registrations": len(pulse_event_rows),
+        "counts": {
+            "registrations": len(rows),
+            "tracked": len(tracked),
+            "source_not_current": sum(row.get("status") == "SOURCE_NOT_CURRENT" for row in rows),
+            "hit_5pct": sum(bool(row.get("first_5pct_at")) for row in rows),
+            "hit_10pct": sum(bool(row.get("first_10pct_at")) for row in rows),
+            "hit_20pct": sum(bool(row.get("first_20pct_at")) for row in rows),
+        },
+        "rows": rows,
+        "policy": {
+            "anchor": "MEANINGFUL_SONAR_PULSE_PRICE",
+            "price_source": "EXISTING_UNIFIED_OPPORTUNITY_PROVENANCE_ONLY",
+            "new_binance_request": False,
+            "thresholds_pct": list(FORWARD_THRESHOLDS),
+            "outcome_changes_selection": False,
+        },
+    }
+    return summary, state
 
 
 def summarize_legacy_monitoring(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:

@@ -156,3 +156,32 @@ Predeploy validation:
 - Python compile: PASS;
 - git diff check: PASS;
 - active runtime Unified BS runner matched origin/main before this change.
+
+## V1.1 — meaningful pulse + forward outcome tracker — 2026-09-26
+
+V1.1 separates two counters that must not be conflated:
+
+- `raw_evidence_transition_count`: every false→true evidence transition, forensic only;
+- `sonar_pulse_count`: user-facing Sonar xN candidate, only when momentum/structure and fuel jointly qualify.
+
+A meaningful pulse requires score >=30 plus at least one dynamic evidence flag and at least one fuel evidence flag. Repeated refreshes do not increment xN. A new pulse is emitted only when a qualifying episode enters qualification, escalates into a higher Sonar state, or adds a high-impact escalation evidence key.
+
+Existing V1 state is migrated with a fresh `pulse_tracking_activation_watermark`. Evidence already active at migration is frozen as baseline so deployment cannot fabricate retroactive Sonar pulses.
+
+Forward outcome tracking is anchored only on meaningful pulse price. It reuses existing Unified Opportunity provenance prices and records current return, MFE, MAE, first +5%, first +10%, and first +20% timestamps. It performs zero additional Binance requests and outcome data never feeds selection or canonical scoring.
+
+Artifacts added under the existing state root:
+
+- `pulse_events.jsonl`
+- `forward_state.json`
+- `forward_latest.json`
+
+Migration smoke against current production state:
+
+- schema 1.1.0;
+- one currently qualified row (ALGOUSDT, score 46) frozen without a fake pulse;
+- migration cycle new pulse events = 0;
+- identical second cycle new pulse events = 0;
+- forward registrations = 0 until the first genuinely new meaningful pulse.
+
+Validation: targeted tests 9/9 PASS; Python compile PASS; git diff check PASS.
