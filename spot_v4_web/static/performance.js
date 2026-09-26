@@ -3,6 +3,7 @@ let payload = null;
 let selectedSignalKey = null;
 let currentPage = 1;
 let refreshInFlight = false;
+let refreshTimer = null;
 const $ = id => document.getElementById(id);
 
 function signalKey(s) {
@@ -316,7 +317,7 @@ function performanceQuery() {
 }
 
 async function load({manual=false}={}) {
-  if (refreshInFlight) return;
+  if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
     const response = await fetch("/api/v2/performance?" + performanceQuery().toString(), {cache:"no-store"});
@@ -330,6 +331,15 @@ async function load({manual=false}={}) {
     render({preserveScroll:true});
   } finally {
     refreshInFlight = false;
+    scheduleRefresh();
+  }
+}
+
+function scheduleRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+  if (!document.hidden) {
+    refreshTimer = setTimeout(() => load(), 30000);
   }
 }
 
@@ -351,5 +361,19 @@ $("filter").addEventListener("change", resetPerformancePage);
 $("laneFilter")?.addEventListener("change", resetPerformancePage);
 $("perfPrev")?.addEventListener("click", () => changePerformancePage(-1));
 $("perfNext")?.addEventListener("click", () => changePerformancePage(1));
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = null;
+  } else {
+    load();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+});
+
 load();
-setInterval(() => load(), 30000);

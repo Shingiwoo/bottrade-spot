@@ -3,6 +3,7 @@
 let payload = null;
 let currentPage = 1;
 let refreshInFlight = false;
+let refreshTimer = null;
 const $ = id => document.getElementById(id);
 
 function esc(v) {
@@ -159,7 +160,7 @@ function query() {
 }
 
 async function load() {
-  if (refreshInFlight) return;
+  if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
     const response = await fetch("/api/v2/observation?" + query().toString(), {cache:"no-store"});
@@ -177,6 +178,15 @@ async function load() {
     render();
   } finally {
     refreshInFlight = false;
+    scheduleRefresh();
+  }
+}
+
+function scheduleRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+  if (!document.hidden) {
+    refreshTimer = setTimeout(load, 30000);
   }
 }
 
@@ -199,5 +209,18 @@ $("nextPage").addEventListener("click", () => changePage(1));
 $("nextPageBottom").addEventListener("click", () => changePage(1));
 $("refresh").addEventListener("click", load);
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = null;
+  } else {
+    load();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+});
+
 load();
-setInterval(load, 30000);

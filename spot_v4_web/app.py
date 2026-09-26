@@ -621,7 +621,7 @@ def sonar_symbol(symbol: str):
 @app.get("/health")
 def health():
     try:
-        result = snapshot(RESEARCH, DISCOVERY)
+        result = _snapshot_cached()
     except Unavailable as exc:
         reason = str(exc)
         if reason == TRANSIENT_SNAPSHOT_REASON:
