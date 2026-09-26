@@ -209,3 +209,18 @@ def test_direct_entrypoint_help_imports_monthly_audit():
     )
     assert proc.returncode == 0, proc.stderr
     assert "--audit-periods-per-cycle" in proc.stdout
+
+
+def test_internal_run_lock_is_nonblocking_and_exclusive():
+    with tempfile.TemporaryDirectory() as td:
+        lock_path = Path(td) / "phaseb.lock"
+        first = MOD.acquire_run_lock(lock_path)
+        assert first is not None
+        try:
+            second = MOD.acquire_run_lock(lock_path)
+            assert second is None
+        finally:
+            first.close()
+        third = MOD.acquire_run_lock(lock_path)
+        assert third is not None
+        third.close()
