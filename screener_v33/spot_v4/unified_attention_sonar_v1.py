@@ -243,14 +243,14 @@ def _early_evidence(payload: Mapping[str, Any]) -> Mapping[str, Any]:
 def extract_evidence(
     row: Mapping[str, Any],
     market_mover_row: Mapping[str, Any] | None = None,
+    micro_sonar_row: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     fresh_payload = _fresh_payload(row)
     mover_payload = _as_mapping(market_mover_row)
+    micro_payload = _as_mapping(micro_sonar_row)
     source_payloads = _source_payloads(row)
     fallback_payloads = [
-        payload
-        for payload in source_payloads
-        if payload is not fresh_payload
+        payload for payload in source_payloads if payload is not fresh_payload
     ]
 
     reasons: set[str] = set()
@@ -258,12 +258,7 @@ def extract_evidence(
         reasons.update(str(x) for x in (source_payload.get("reasons") or []))
 
     def value(key: str) -> Any:
-        return _first_value(
-            key,
-            fresh_payload,
-            mover_payload,
-            *fallback_payloads,
-        )
+        return _first_value(key, fresh_payload, mover_payload, *fallback_payloads)
 
     rank_1h = _as_int(value("gainer_rank_1h"))
     delta_1h = _as_int(value("gainer_rank_delta_1h"))
@@ -272,7 +267,9 @@ def extract_evidence(
     change_4h = _as_float(value("change_4h_pct"))
     change_24h = _as_float(value("change_24h_pct"))
     state_1h = str(value("gainer_state_1h") or "")
+    loser_state_1h = str(value("loser_state_1h") or "")
     window_alignment = str(value("window_alignment") or "")
+    leader_memory = _as_mapping(mover_payload.get("leader_memory"))
 
     early_state = str(row.get("early_spot_expansion_state") or "")
     if not early_state:
@@ -289,6 +286,13 @@ def extract_evidence(
     breakout_volume_ratio = _as_float(early.get("breakout_volume_ratio"))
     post_breakout_volume_ratio = _as_float(early.get("post_breakout_volume_ratio"))
     hold_candles = _as_int(early.get("hold_candles_15m"))
+
+    micro_flags = {str(x) for x in (micro_payload.get("evidence_flags") or [])}
+    micro_state = str(micro_payload.get("micro_state") or "")
+    micro_rank = _as_int(micro_payload.get("rank_1m"))
+    micro_rank_delta = _as_int(micro_payload.get("rank_delta_1m"))
+    micro_volume_ratio = _as_float(micro_payload.get("volume_ratio_vs_prior_median"))
+    micro_persistence = _as_mapping(micro_payload.get("persistence_5m"))
 
     flags: list[str] = []
 
@@ -307,29 +311,12 @@ def extract_evidence(
         and (change_1h or 0.0) > 0.0,
         "EARLY_RANK_ACCELERATION",
     )
-    add(
-        delta_1h is not None
-        and delta_1h >= 10
-        and (change_1h or 0.0) > 0.0,
-        "GAINER_RANK_ACCEL_1H",
-    )
-    add(
-        delta_4h is not None
-        and delta_4h >= 10
-        and (change_4h or 0.0) > 0.0,
-        "GAINER_RANK_ACCEL_4H",
-    )
+    add(delta_1h is not None and delta_1h >= 10 and (change_1h or 0.0) > 0.0, "GAINER_RANK_ACCEL_1H")
+    add(delta_4h is not None and delta_4h >= 10 and (change_4h or 0.0) > 0.0, "GAINER_RANK_ACCEL_4H")
     add("VOLUME_ACCELERATION" in reasons, "VOLUME_ACCELERATION")
     add("TAKER_BUY_DOMINANT" in reasons, "TAKER_BUY_DOMINANT")
-    add(
-        "RS_1H_VS_BTC_STRONG" in reasons
-        or (rs_1h is not None and rs_1h >= 1.5),
-        "RS_1H_STRONG",
-    )
-    add(
-        breakout_volume_ratio is not None and breakout_volume_ratio >= 3.0,
-        "BREAKOUT_VOLUME_GTE_3X",
-    )
+    add("RS_1H_VS_BTC_STRONG" in reasons or (rs_1h is not None and rs_1h >= 1.5), "RS_1H_STRONG")
+    add(breakout_volume_ratio is not None and breakout_volume_ratio >= 3.0, "BREAKOUT_VOLUME_GTE_3X")
     add(
         hold_candles is not None
         and hold_candles >= 2
@@ -339,9 +326,27 @@ def extract_evidence(
     add(early_state == "EARLY_HYPER_WATCH", "EARLY_HYPER_WATCH")
     add(early_state == "HYPER_ARMED", "HYPER_ARMED")
     add(window_alignment.startswith("UP_"), "WINDOW_ALIGNED_UP")
+    add("RANK_ACCELERATION_1M" in micro_flags, "MICRO_RANK_ACCEL_1M")
+    add("RELATIVE_VOLUME_GTE_2X" in micro_flags, "MICRO_RELATIVE_VOLUME_GTE_2X")
+    add("PERSISTENCE_UP_5M" in micro_flags, "MICRO_PERSISTENCE_UP_5M")
+    add(micro_state == "EARLY_ARMED", "MICRO_EARLY_ARMED")
+
+    decay_flags: list[str] = []
+    def decay(condition: bool, name: str) -> None:
+        if condition:
+            decay_flags.append(name)
+
+    decay(state_1h == "GAINER_DECELERATING" or (delta_1h is not None and delta_1h <= -10), "MOVER_1H_DETERIORATION")
+    decay(loser_state_1h in {"NEW_LOSER", "LOSER_ACCELERATING"}, "MOVER_LOSER_TRANSITION")
+    decay(window_alignment.startswith("DOWN_"), "WINDOW_ALIGNED_DOWN")
+    decay("BREAKOUT_FAILED" in reasons or "FAILED_BREAKOUT" in reasons, "FAILED_BREAKOUT")
 
     flags = sorted(set(flags))
-    score = min(100, sum(TRIGGER_WEIGHTS.get(flag, 0) for flag in flags))
+    decay_flags = sorted(set(decay_flags))
+    gross_score = min(100, sum(TRIGGER_WEIGHTS.get(flag, 0) for flag in flags))
+    attention_decay = sum(DECAY_WEIGHTS.get(flag, 0) for flag in decay_flags)
+    score = max(0, gross_score - attention_decay)
+
     if score >= 70:
         state = "IGNITION"
     elif score >= 50:
@@ -359,10 +364,25 @@ def extract_evidence(
     elif change_24h is not None and change_24h >= 10.0:
         extension_flag = "EXTENDED_24H"
 
+    if bool(leader_memory.get("reacceleration_context")):
+        motion_lane = "REACCEL"
+    elif bool(leader_memory.get("fresh_acceleration_context")):
+        motion_lane = "FRESH"
+    elif bool(leader_memory.get("prior_top10_leader")) and micro_state == "EARLY_ARMED":
+        motion_lane = "SECOND_LEG"
+    elif "EARLY_RANK_ACCELERATION" in flags or "MICRO_RANK_ACCEL_1M" in flags:
+        motion_lane = "FRESH_OR_CONTINUATION"
+    else:
+        motion_lane = "UNCLASSIFIED"
+
     return {
         "evidence_flags": flags,
+        "decay_flags": decay_flags,
+        "gross_attention_score": gross_score,
+        "attention_decay": attention_decay,
         "attention_score": score,
         "sonar_state": state,
+        "motion_lane": motion_lane,
         "extension_flag": extension_flag,
         "features": {
             "change_1h_pct": change_1h,
@@ -372,15 +392,21 @@ def extract_evidence(
             "gainer_rank_delta_1h": delta_1h,
             "gainer_rank_delta_4h": delta_4h,
             "gainer_state_1h": state_1h or None,
+            "loser_state_1h": loser_state_1h or None,
             "window_alignment": window_alignment or None,
             "breakout_volume_ratio": breakout_volume_ratio,
             "post_breakout_volume_ratio": post_breakout_volume_ratio,
             "hold_candles_15m": hold_candles,
             "rs_1h_vs_btc_pct": rs_1h,
             "market_mover_observed": bool(mover_payload),
-            "market_mover_source_agnostic": bool(
-                mover_payload and not fresh_payload
-            ),
+            "market_mover_source_agnostic": bool(mover_payload and not fresh_payload),
+            "micro_sonar_observed": bool(micro_payload),
+            "micro_state": micro_state or None,
+            "micro_rank_1m": micro_rank,
+            "micro_rank_delta_1m": micro_rank_delta,
+            "micro_volume_ratio": micro_volume_ratio,
+            "micro_persistence_up_5m": bool(micro_persistence.get("persistent_up")),
+            "leader_memory": dict(leader_memory),
         },
     }
 
