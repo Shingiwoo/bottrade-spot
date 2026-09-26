@@ -185,3 +185,22 @@ Migration smoke against current production state:
 - forward registrations = 0 until the first genuinely new meaningful pulse.
 
 Validation: targeted tests 9/9 PASS; Python compile PASS; git diff check PASS.
+
+## Read-only Web API source — 2026-09-26
+
+Source-only API contract prepared for the lightweight Web foundation:
+
+- `GET /api/v2/sonar` — server-side pagination/filtering, projected fields only;
+- `GET /api/v2/sonar/{symbol}` — lazy-load full detail + forward registrations.
+
+The list endpoint does not return the full evidence blob. It reuses a stat-fingerprinted in-process cache of `latest.json` and `forward_latest.json`; there is no market fetch.
+
+Production-data benchmark from isolated source:
+
+- 25-row list payload: ~19 KB uncompressed;
+- first read: ~1.0 ms;
+- same-generation cache hits: ~0.12–0.15 ms;
+- symbol detail: ~2 KB / ~0.02 ms;
+- Web Sonar targeted tests: 2/2 PASS.
+
+This API is source-ready but not production-cut-over while `fresh-rotation-web.service` remains outside current SentinelX lifecycle policy.
