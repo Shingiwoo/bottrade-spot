@@ -1844,3 +1844,391 @@ separate change-control review
 
 Historical SGT evidence is diagnostic and must not be counted toward the
 forward promotion gate.
+
+
+---
+
+# 47. Canonical Strategy Repair Plan — Origin Preservation to Promotion
+
+This section is the canonical implementation plan after Phase-B SGT-2 / SGT-3
+confirmed origin-lineage loss.
+
+Do not restart diagnosis from Phase-A. Do not repeat the 2,140-anchor root-cause
+exercise unless a regression check is explicitly needed.
+
+## Evidence already accepted
+
+```text
+Phase-B H6 anchors = 2,140
+entry-state PULLBACK = 1,965
+PULLBACK with causal BREAKOUT/MOMENTUM/TREND origin = 1,311
+relabel share = 66.71755725%
+
+2024 relabel = 71.02177554%
+2025 relabel = 70.31070196%
+2026 relabel = 55.31062124%
+
+Forward SGT-3:
+READY lineage links = 33
+links with expansion origin = 19
+expansion-origin -> entry-state PULLBACK = 15
+share = 78.94736842%
+```
+
+Accepted SGT-2 implementation:
+
+```text
+PR #445
+SHA = b4211084ca5bfad0d455f48de9203205b590501e
+```
+
+The root cause is considered CONFIRMED:
+
+```text
+origin Strategy exists before Admission
+↓
+Discovery / Admission / Entry lifecycle advances
+↓
+Phase-6 Matrix recomputes later
+↓
+market often becomes retest / pullback
+↓
+late Strategy identity freezes as PULLBACK
+↓
+origin BREAKOUT / MOMENTUM / TREND_FOLLOWING lineage is lost
+```
+
+Single-owner arbitration is not the primary cause. The loss occurs before owner
+selection.
+
+---
+
+## Repair sequence
+
+### R1 — ORIGIN_STRATEGY_PRESERVATION_V1
+
+This is the next exact task.
+
+Capture Strategy origin before Discovery / Admission can erase it.
+
+Required persisted fields:
+
+```text
+origin_strategy_matches[]
+origin_strategy_first_seen_at
+origin_strategy_last_valid_at
+origin_strategy_evidence
+
+origin_pattern_snapshot
+origin_matrix_snapshot
+
+selection_overlays:
+  relative_strength_vs_btc
+  flow
+  liquidity
+  market_regime
+  btc_context
+  usdt_d_context
+
+source_snapshot_id
+source_snapshot_sha256
+closed_bar_cutoff
+
+future_source_read = false
+outcome_source_read = false
+```
+
+Hard rule:
+
+```text
+origin Strategy != entry-state Strategy
+```
+
+Example:
+
+```text
+origin_primary_strategy = BREAKOUT
+entry_state_strategy    = PULLBACK
+```
+
+The entry-state strategy may describe execution/retest state but must never
+overwrite the preserved origin Strategy.
+
+Required regression:
+
+```text
+Given:
+  origin Strategy = BREAKOUT
+  later READY state = PULLBACK
+
+Then:
+  origin Strategy remains BREAKOUT
+  entry_state_strategy = PULLBACK
+
+Fail if origin Strategy becomes PULLBACK.
+```
+
+R1 must be shadow/research first. No canonical Strategy authority mutation.
+
+---
+
+### R2 — EXACT_LINEAGE_BRIDGE_V1
+
+Carry preserved origin through exact identity lineage:
+
+```text
+origin_event_id
+↓
+opportunity_id
+↓
+generation_id
+↓
+market_context_id
+↓
+entry_plan_id
+↓
+signal_id
+```
+
+Forbidden:
+
+```text
+symbol-only join
+future join
+outcome-based Strategy selection
+retrospective nearest-event join without exact generation proof
+```
+
+READY research annotation should be able to expose both:
+
+```text
+origin_strategy_matches
+origin_primary_strategy
+origin_first_seen_at
+
+entry_state_strategy
+entry_state_observed_at
+```
+
+without changing canonical production Strategy yet.
+
+---
+
+### R3 — STRATEGY_OWNER_V2
+
+Origin evidence is intentionally multi-label. Production still requires a
+deterministic owner.
+
+Owner V2 must be causal and may use only evidence available at decision time:
+
+```text
+origin evidence strength
+lane compatibility
+strategy-family compatibility
+first-seen chronology
+pattern completeness
+selection-overlay pass
+confidence / evidence completeness
+```
+
+Forbidden:
+
+```text
+future MFE
+future TP/SL result
+outcome labels
+post-decision market movement
+```
+
+Owner V2 must be replayed against the frozen Phase-B 2,140 anchors before any
+forward promotion cohort starts.
+
+No target distribution is imposed. BREAKOUT / MOMENTUM / TREND / PULLBACK
+shares are data-driven.
+
+Special requirement:
+
+```text
+MOMENTUM remains UNDER_SPECIFIED after RS-vs-BTC is separated.
+```
+
+Momentum technical-pattern semantics must be improved before Momentum can
+receive production authority.
+
+Reversal stays fail-closed until causal technical semantics are sufficient.
+
+---
+
+### R4 — EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1
+
+Current PAPER schema:
+
+```text
+TP1
+INVALID
+WAIT
+```
+
+is not promotion-compatible.
+
+New exact-plan outcome schema:
+
+```text
+TP1_FIRST
+STOP_FIRST
+AMBIGUOUS
+WAIT_MATURITY
+```
+
+Every reviewed signal must use immutable:
+
+```text
+decision_at
+entry
+SL
+TP1
+exact generation
+exact plan hash
+post-decision price path
+```
+
+If TP1 and SL are both touched inside the same candle and intrabar ordering
+cannot be proven:
+
+```text
+AMBIGUOUS
+```
+
+Do not relabel INVALID as STOP_FIRST.
+
+Promotion WR is calculated only from the preregistered decisive schema.
+
+---
+
+### R5 — REBUILD_FORWARD_PROMOTION_COHORT_V1
+
+After R1-R4 are active:
+
+```text
+cutover SHA
+↓
+correct preserved origin identity
+↓
+deterministic causal owner
+↓
+exact immutable entry plan
+↓
+TP1_FIRST / STOP_FIRST / AMBIGUOUS
+↓
+cell-level forward evidence
+```
+
+The existing 2,140 historical anchors remain:
+
+```text
+design evidence
+causal replay evidence
+owner-policy validation evidence
+coverage evidence
+lookahead-audit evidence
+```
+
+They must NOT be counted as forward promotion wins.
+
+---
+
+### R6 — STRATEGY_PROMOTION_REVIEW_V2
+
+Frozen gate remains strict:
+
+```text
+>= 30 decisive exact-plan outcomes per review cell
+TP1_FIRST >= 65%
+exact corrected Strategy identity
+no lookahead
+no outcome feedback into Strategy identity
+temporal / OOS stability
+separate production change control
+```
+
+Do not lower the gate to make Strategy pass.
+
+Promotion requires a separate PR/change-control review.
+
+---
+
+## Important architectural boundaries
+
+```text
+Technical Strategy
+↓
+Selection overlays
+  RS vs BTC
+  BTC regime
+  USDT.D
+  flow
+  liquidity
+↓
+Origin Strategy Preservation
+↓
+Admission / Setup lifecycle
+↓
+Entry-state Strategy
+↓
+Entry Plan
+↓
+Outcome adjudication
+↓
+Promotion evidence
+```
+
+RS-vs-BTC remains a selection overlay, not Strategy identity.
+
+Do not remove RS blindly. Phase-B SGT-2 shows the full Matrix remains materially
+more selective than technical-pattern-only evidence.
+
+---
+
+## Execution order for next sessions
+
+Do not skip ahead.
+
+```text
+SESSION 1:
+Implement ORIGIN_STRATEGY_PRESERVATION_V1
++ unit/regression tests
++ historical replay parity
++ forward shadow only
+
+SESSION 2:
+Implement EXACT_LINEAGE_BRIDGE_V1
++ exact generation propagation to READY research annotation
++ no symbol-only join
+
+SESSION 3:
+Design and replay STRATEGY_OWNER_V2
++ Phase-B 2,140 anchor replay
++ distribution/coverage audit
++ no outcome use
+
+SESSION 4:
+Implement EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1
++ TP1_FIRST / STOP_FIRST / AMBIGUOUS
++ immutable plan/path provenance
+
+SESSION 5+:
+Start new forward promotion cohort
++ accumulate decisive exact-plan samples
++ rerun promotion review only when frozen gates materially change
+```
+
+Operational rule remains:
+
+```text
+one repair session <= 20 minutes
+stop at a safe checkpoint
+document DONE / NOT DONE
+update Git docs after each accepted repair
+```
+
+No production Strategy mutation is authorized by this plan.
