@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "ADAPT_H7_TEMPORAL_VALIDATION_FOR_PHASE_B_40_USING_TIME_BASED_SPLITS_AND_MATURE_LABELS_ONLY"
+      "phase_b_40_next_action": "ADAPT_A3_2_CALIBRATED_EXPECTED_MOVE_FOR_PHASE_B_40_WITH_SUPPORT_AWARE_TEMPORAL_POLICY"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H6_COMPLETE_H7_READY",
+      "status": "PHASE_B_H7_COMPLETE_A3_2_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "ADAPT_H7_TEMPORAL_VALIDATION_FOR_PHASE_B_40_USING_TIME_BASED_SPLITS_AND_MATURE_LABELS_ONLY",
+      "next_action": "ADAPT_A3_2_CALIBRATED_EXPECTED_MOVE_FOR_PHASE_B_40_WITH_SUPPORT_AWARE_TEMPORAL_POLICY",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1537,7 +1537,36 @@
       "h6_phase_b_provider_audit_sha256": "197812123e721b02538277f450b06ab8c069393c77c1e05ac141e057ab113ca7",
       "h6_phase_b_feeds_back_into_h4": false,
       "h6_phase_b_h7_gate": "READY_TO_START",
-      "h6_phase_b_h7_auto_start": false
+      "h6_phase_b_h7_auto_start": false,
+      "h7_phase_b_started": true,
+      "h7_phase_b_terminal_complete": true,
+      "h7_phase_b_status": "PASS_H7_PHASE_B_TEMPORAL_VALIDATION",
+      "h7_phase_b_source_git_sha": "24c926265a9be79f7332a980efb3710f6e160b93",
+      "h7_phase_b_historical_row_count": 2140,
+      "h7_phase_b_partition_counts": {
+        "DEVELOPMENT_2024": 661,
+        "VALIDATION_2025": 940,
+        "HOLDOUT_EARLY_2026": 355,
+        "OOS_RECENT_2026": 184
+      },
+      "h7_phase_b_random_split_used": false,
+      "h7_phase_b_duplicate_exact_generation_rows": 0,
+      "h7_phase_b_historical_forward_overlap_rows": 0,
+      "h7_phase_b_horizon_leakage_violations": 0,
+      "h7_phase_b_maturity_rule_violations": 0,
+      "h7_phase_b_forward_source_rows": 377,
+      "h7_phase_b_forward_overlap_rows_excluded": 89,
+      "h7_phase_b_forward_nonoverlap_rows": 288,
+      "h7_phase_b_forward_source_sha256": "ec10bd62be5508903e69eca40eecb6d9e1ba4523a2ba53c78e00a807136d3d10",
+      "h7_phase_b_forward_nonoverlap_sha256": "e4b309085000ce41edf0f2ac4c0c367fa6e30814cb595fea7ce3f90e6558bce8",
+      "h7_phase_b_runner_summary_sha256": "48f910686bbdf4f959722ad40a962b56236f2f4ff092eba096f3de63164de3a0",
+      "h7_phase_b_core_summary_sha256": "8395632595dbbe6e286d22ea63a63db0cc48d88648c660e0ca2ee1b5c6b79a70",
+      "h7_phase_b_core_manifest_sha256": "88e5652245bff4e5fb5dc8692ee0707f767a9df2bb905a3140e706545951fe4d",
+      "h7_phase_b_assignment_sha256": "950e349683395f165da3ee7d4e6ade5e9e27985c10fb482db8ed659f747161ac",
+      "h7_phase_b_forward_trim_receipt_sha256": "7acf8b5569e18966f0121198cbd51d37312117825f227de62fa53360661dedca",
+      "h7_phase_b_calibration_performed": false,
+      "h7_phase_b_a3_2_gate": "READY_WITH_SUPPORT_AWARE_CELL_POLICY",
+      "h7_phase_b_a3_2_auto_start": false
     }
   }
 }
