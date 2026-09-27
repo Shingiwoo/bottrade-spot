@@ -1156,3 +1156,30 @@ remaining = 30
 blocked symbol = SUIUSDT
 raw data already downloaded remains immutable/reusable
 ```
+
+
+---
+
+# 30. H2.2 bounded-progress fix deployed
+
+The false PARTIAL_ERROR loop is resolved.
+
+Runtime evidence:
+
+```text
+SUI 48/56 -> IN_PROGRESS_BOUNDED
+SUI 56/56 -> COMPLETE
+ERROR = 0
+```
+
+Current H2.2 checkpoint:
+
+```text
+complete = 11 / 40
+remaining = 29
+daemon = guarded + persistent
+manual H2.2 cycles = DO NOT RUN
+```
+
+Continue reading the daemon state until H2.2 terminal COMPLETE. H2.3 remains
+blocked until all 40 are complete and receipts are independently verified.
