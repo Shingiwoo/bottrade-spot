@@ -1239,3 +1239,73 @@ derived parquet files = 198
 Combined H2.3 + guarded-daemon regression suite: **14 / 14 PASS**.
 
 No Strategy replay, PAPER, READY, Telegram, BE, or live authority is introduced.
+
+
+## H2.3 guarded daemon deployed
+
+Deployment:
+
+```text
+merge / deploy SHA = 90c1ddcf7eabbdb81d045ad8efcc3ed1562eb212
+deploy root = /mnt/spot/ext/tmp/phaseb-h23-daemon-90c1ddcf
+launcher = /mnt/spot/ext/tmp/phaseb-h23-daemon-90c1ddcf/launch_h23_daemon.sh
+launcher sha256 = 1f6a1bb5e1ed1398fdd87297ed8a3e4bb1a94916e6df5ff3cddfde0417b29e75
+pid at deployment = 2033681
+root required = NO
+```
+
+User reboot cron:
+
+```text
+@reboot sleep 60 && /mnt/spot/ext/tmp/phaseb-h23-daemon-90c1ddcf/launch_h23_daemon.sh
+```
+
+Existing SGT-3 cron was preserved. Pre-change crontab backup:
+
+```text
+/mnt/spot/ext/tmp/phaseb40-freeze-20260926/crontab.before-h23-deploy-20260927T053107Z.txt
+```
+
+Runtime state:
+
+```text
+/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h2_3_guarded_daemon_state.json
+```
+
+The daemon immediately reused the 10 valid Phase-A manifests and processed
+SUIUSDT as the first missing Phase-B symbol.
+
+SUIUSDT runtime acceptance:
+
+```text
+status = PASS
+source checksum verified = true
+normalized 1m rows = 1,437,120
+first open = 1704067200000
+last open = 1790294340000
+missing 1m bars = 0
+
+5m  = 287,424 complete / 0 incomplete
+15m = 95,808 complete / 0 incomplete
+1h  = 23,952 complete / 0 incomplete
+4h  = 5,988 complete / 0 incomplete
+1d  = 998 complete / 0 incomplete
+W1  = 142 complete / 1 partial skipped
+
+normalized parquet partitions = 33
+derived parquet files = 198
+manifest source Git SHA = 90c1ddcf7eabbdb81d045ad8efcc3ed1562eb212
+```
+
+Current H2.3 checkpoint after SUI runtime proof:
+
+```text
+complete = 11 / 40
+remaining = 29
+invalid manifests = 0
+daemon = active
+auto H3 = false
+```
+
+The daemon pauses on resource/critical-workload guards and resumes automatically.
+Do not run parallel manual H2.3 normalization while the daemon is active.

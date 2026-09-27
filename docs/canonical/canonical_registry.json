@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "MERGE_AND_DEPLOY_PHASE_B_H2_3_GUARDED_DAEMON_FROM_EXACT_GIT_SHA"
+      "phase_b_40_next_action": "DO_NOT_RUN_MANUAL_H2_3_ALLOW_GUARDED_DAEMON_TO_CONTINUE_FROM_11_OF_40"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H2_2_COMPLETE_H2_3_READY",
+      "status": "PHASE_B_H2_3_RUNNING_GUARDED",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "MERGE_AND_DEPLOY_PHASE_B_H2_3_GUARDED_DAEMON_FROM_EXACT_GIT_SHA",
+      "next_action": "DO_NOT_RUN_MANUAL_H2_3_ALLOW_GUARDED_DAEMON_TO_CONTINUE_FROM_11_OF_40",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1366,7 +1366,24 @@
       "h2_3_guarded_daemon": "SPOT_V4_PHASE_B_H2_3_GUARDED_DAEMON_V1",
       "h2_3_guarded_daemon_tests": "14/14_PASS_COMBINED",
       "h2_3_guarded_daemon_auto_h3": false,
-      "h2_3_started": false
+      "h2_3_started": true,
+      "h2_3_guarded_daemon_deployed": true,
+      "h2_3_guarded_daemon_deploy_sha": "90c1ddcf7eabbdb81d045ad8efcc3ed1562eb212",
+      "h2_3_guarded_daemon_deploy_root": "/mnt/spot/ext/tmp/phaseb-h23-daemon-90c1ddcf",
+      "h2_3_guarded_daemon_launcher": "/mnt/spot/ext/tmp/phaseb-h23-daemon-90c1ddcf/launch_h23_daemon.sh",
+      "h2_3_guarded_daemon_launcher_sha256": "1f6a1bb5e1ed1398fdd87297ed8a3e4bb1a94916e6df5ff3cddfde0417b29e75",
+      "h2_3_guarded_daemon_pid_at_deploy": 2033681,
+      "h2_3_guarded_daemon_reboot_cron": true,
+      "h2_3_guarded_daemon_state_file": "/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h2_3_guarded_daemon_state.json",
+      "h2_3_completed_count": 11,
+      "h2_3_remaining_count": 29,
+      "h2_3_first_phase_b_symbol": "SUIUSDT",
+      "h2_3_first_phase_b_symbol_status": "PASS",
+      "h2_3_first_phase_b_symbol_row_count": 1437120,
+      "h2_3_first_phase_b_symbol_missing_1m_bars": 0,
+      "h2_3_first_phase_b_symbol_normalized_file_count": 33,
+      "h2_3_first_phase_b_symbol_derived_file_count": 198,
+      "h2_3_status_snapshot": "WAIT_GUARD_AFTER_SUI_COMPLETE"
     }
   }
 }
