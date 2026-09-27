@@ -1276,3 +1276,29 @@ full_market_parity = false
 Full H3 should run through the guarded yearly-shard daemon and stop at terminal
 Phase-B H3 COMPLETE. H4 remains blocked until the final 958,080-row H3 artifact
 is independently validated.
+
+
+---
+
+# 34. Phase-B H3 historical universe running
+
+Phase-B H3 is deployed from exact Git SHA:
+
+```text
+4387225079b1dfacec274666c687fa2f3b0f3a6b
+```
+
+Runtime:
+
+```text
+yearly shards = 2024 -> 2025 -> 2026
+current shard = 2024
+daemon = persistent guarded
+nice = 10
+reboot resilience = installed
+auto H4 = false
+```
+
+Do not run a second H3 process. When the daemon reaches terminal COMPLETE,
+retire its reboot entry, verify the final 958,080-row artifact, and only then
+adapt/start H4 for the Phase-B 40 universe.
