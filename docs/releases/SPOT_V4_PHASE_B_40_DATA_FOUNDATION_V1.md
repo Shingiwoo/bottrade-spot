@@ -1662,3 +1662,26 @@ accepted as natural-forward evidence.
 A3.2 gate = READY_WITH_SUPPORT_AWARE_CELL_POLICY
 calibration performed = false
 ```
+
+
+## Phase-B A3.2 terminal completion
+
+Support-aware Expected Move calibration research is complete.
+
+```text
+historical cells = 9
+Forward exact identity join = 288 / 288
+research-ready calibrated case contracts = 1
+below-minimum-edge distributions = 1
+recent-OOS-failed historical distributions = 1
+insufficient-support cells = 6
+runtime Expected Move = PRECALIBRATION
+automatic promotion = false
+```
+
+The only research-ready cell is
+`MEDIUM / PULLBACK / PULLBACK_EXPANSION`, with development 48h MFE
+P50/P75/P90 of approximately 5.54% / 10.91% / 18.23%.
+
+This remains research evidence only. A4 must preserve fallback and promotion
+boundaries.
