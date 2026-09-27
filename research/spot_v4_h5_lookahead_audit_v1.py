@@ -22,7 +22,10 @@ import sys
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_H5_LOOKAHEAD_AUDIT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
+PHASE_A = "PHASE_A_TOP10"
+PHASE_B = "PHASE_B_TOTAL40"
+SUPPORTED_PHASES = {PHASE_A, PHASE_B}
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -41,6 +44,43 @@ DEFAULT_SYMBOLS = (
 )
 INTERVALS = ("5m", "15m")
 TAIL_ROWS = 256
+
+
+def _load_h3_contract(root: Path) -> dict[str, Any]:
+    manifest_path = Path(root) / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"H5_H3_MANIFEST_MISSING:{manifest_path}")
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    phase = str(payload.get("phase") or "")
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"H5_H3_PHASE_UNSUPPORTED:{phase}")
+
+    if phase == PHASE_A:
+        if payload.get("status") != "PASS":
+            raise ValueError("H5_H3_PHASE_A_NOT_PASS")
+        symbols = tuple(payload.get("symbols") or DEFAULT_SYMBOLS)
+        if len(symbols) != 10:
+            raise ValueError("H5_H3_PHASE_A_SYMBOL_COUNT")
+    else:
+        if payload.get("status") != "PASS_PHASE_B_H3_COMPLETE":
+            raise ValueError("H5_H3_PHASE_B_NOT_COMPLETE")
+        symbols = tuple(str(x) for x in (payload.get("symbols") or []))
+        if int(payload.get("symbol_count") or 0) != 40 or len(symbols) != 40:
+            raise ValueError("H5_H3_PHASE_B_SYMBOL_COUNT")
+        if payload.get("current_pairlist_used") is not False:
+            raise ValueError("H5_H3_PHASE_B_CURRENT_PAIRLIST_USED")
+        if payload.get("current_exchangeinfo_used") is not False:
+            raise ValueError("H5_H3_PHASE_B_CURRENT_EXCHANGEINFO_USED")
+        if payload.get("full_market_parity") is not False:
+            raise ValueError("H5_H3_PHASE_B_PARITY_INVALID")
+
+    return {
+        "manifest": payload,
+        "manifest_path": str(manifest_path),
+        "phase": phase,
+        "symbols": symbols,
+        "cohort_digest_sha256": payload.get("cohort_symbol_digest_sha256"),
+    }
 
 STAGE_PATHS = {
     "feature_snapshot": ("lane_strategy_profile_research", "facts_snapshot"),
@@ -272,6 +312,9 @@ def audit_target(
     expected_generation_id: str | None = None,
 ) -> dict[str, Any]:
     h4 = _load_h4(repo_root)
+    h3_contract = _load_h3_contract(h3_root)
+    if tuple(symbols) != tuple(h3_contract["symbols"]):
+        raise ValueError("H5_SYMBOL_SCOPE_MISMATCH")
     target_dir = output_root / str(target_ms)
     logical_out = target_dir / "logical"
     physical_out = target_dir / "physical"
@@ -385,6 +428,10 @@ def audit_target(
         "schema_version": SCHEMA_VERSION,
         "status": "LOOKAHEAD_PASS" if not fail_reasons else "LOOKAHEAD_FAIL",
         "target_ms": target_ms,
+        "h3_source_phase": h3_contract["phase"],
+        "h3_source_manifest": h3_contract["manifest_path"],
+        "h3_source_cohort_digest_sha256": h3_contract["cohort_digest_sha256"],
+        "symbol_count": len(symbols),
         "checkpoint_in": str(checkpoint_in),
         "checkpoint_in_sha256": _sha_file(checkpoint_in),
         "physical_data": {
@@ -430,6 +477,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    h3_contract = _load_h3_contract(Path(args.h3_root))
     result = audit_target(
         repo_root=Path(args.repo_root),
         source_root=Path(args.data_root),
@@ -437,7 +485,7 @@ def main() -> int:
         checkpoint_in=Path(args.checkpoint_in),
         target_ms=args.target_ms,
         output_root=Path(args.output_root),
-        symbols=DEFAULT_SYMBOLS,
+        symbols=tuple(h3_contract["symbols"]),
         expected_symbol=args.expected_symbol,
         expected_opportunity_id=args.expected_opportunity_id,
         expected_generation_id=args.expected_generation_id,
