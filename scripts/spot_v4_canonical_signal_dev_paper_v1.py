@@ -1388,6 +1388,51 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_major_mover_context_sidecar() -> dict[str, Any]:
+    """Refresh bounded OI/funding/positioning context; fail-open and cached."""
+    runtime_root = APP_ROOT.parent
+    script = APP_ROOT / "scripts" / "spot_v4_major_mover_context_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--runtime-root",
+                str(runtime_root),
+            ],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1800:],
+            "stderr_tail": (proc.stderr or "")[-1400:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+
+
 def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
     """Classify non-blocking Pre-Hyper/Major-Mover precursor context."""
     runtime_root = APP_ROOT.parent
@@ -1606,6 +1651,23 @@ def main() -> int:
         + json.dumps(sidecar, ensure_ascii=False, sort_keys=True)
     )
 
+    if sidecar.get("status") == "PASS":
+        major_mover_context = _run_major_mover_context_sidecar()
+    else:
+        major_mover_context = {
+            "status": "SKIP_MICRO_NOT_PASS",
+            "micro_status": sidecar.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    print(
+        "MAJOR_MOVER_CONTEXT_SIDECAR="
+        + json.dumps(major_mover_context, ensure_ascii=False, sort_keys=True)
+    )
+
+    # Context collection is optional enrichment. A failure here is deliberately
+    # ignored by the precursor and normal qualification paths.
     if sidecar.get("status") == "PASS":
         major_mover_precursor = _run_major_mover_precursor_sidecar()
     else:

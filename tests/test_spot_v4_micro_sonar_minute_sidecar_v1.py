@@ -77,3 +77,18 @@ def test_major_mover_precursor_runs_between_micro_and_fast_without_becoming_gate
     fast_gate = main[precursor_pos:fast_pos + 200]
     assert 'if sidecar.get("status") == "PASS":' in fast_gate
     assert 'if major_mover_precursor.get("status") == "PASS":' not in fast_gate
+
+
+def test_major_mover_context_precedes_precursor_and_is_not_fast_gate():
+    text = SOURCE.read_text(encoding="utf-8")
+    assert "def _run_major_mover_context_sidecar()" in text
+    main = text.split("def main() -> int:", 1)[1]
+    micro_pos = main.index("_run_micro_sonar_sidecar()")
+    context_pos = main.index("_run_major_mover_context_sidecar()")
+    precursor_pos = main.index("_run_major_mover_precursor_sidecar()")
+    fast_pos = main.index("_run_sonar_fast_qualification_sidecar()")
+    assert micro_pos < context_pos < precursor_pos < fast_pos
+    assert "MAJOR_MOVER_CONTEXT_SIDECAR=" in main
+    assert "Context collection is optional enrichment" in main
+    between = main[context_pos:fast_pos + 200]
+    assert 'if major_mover_context.get("status") == "PASS":' not in between

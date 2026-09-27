@@ -65,6 +65,7 @@ const GLOSSARY = [
   ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
   ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
   ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
+  ["BTC↓ LEADER / STRONG / RS+", "Badge Market Pressure Resilience. Muncul hanya ketika BTC benar-benar turun pada timeframe risk-off dan coin bertahan/outperform. Ranking hint only; bukan BUY/READY."],
   ["Vol 1H", "Percepatan volume 1 jam relatif terhadap baseline."],
   ["Taker Buy", "Proporsi transaksi market-buy pada observasi 1 jam."],
   ["4H / 1H", "Ringkasan struktur harga pada timeframe 4 jam / 1 jam."],
@@ -247,6 +248,48 @@ function localTime(iso) {
     year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", second: "2-digit"
   }) + " WIB";
+}
+
+function capturedMarkup(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const date = d.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  const time = d.toLocaleTimeString("id-ID", {
+    timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+  return `<span class="captured-date">${date}</span><span class="captured-time">${time} WIB</span>`;
+}
+
+function resilienceBadge(row) {
+  const badge = row?.btc_resilience_badge;
+  if (!badge?.label) return "";
+  const frames = (badge.risk_off_frames || []).map(x => String(x).toUpperCase()).join("/");
+  const score = badge.resilience_score == null ? "—" : Number(badge.resilience_score).toFixed(0);
+  const tfs = badge.timeframes || {};
+  const parts = ["5m","15m","1h"].map(tf => {
+    const r = tfs[tf] || {};
+    return `${tf.toUpperCase()} BTC ${fmtPct(r.btc_return_pct)} · Coin ${fmtPct(r.coin_return_pct)} · RS ${fmtPct(r.coin_vs_btc_pp)}`;
+  });
+  const title = `Kuat saat BTC turun · score ${score} · pressure ${frames || "—"} · ${badge.confirmation_state || "—"} · ${parts.join(" | ")}`;
+  return `<span class="btc-resilience-badge ${badge.level || "relative"}" title="${title}">${badge.label}</span>`;
+}
+
+function renderMarketReference(payload) {
+  const ref = payload?.market_reference || {};
+  const btc = $("btcRefPrice");
+  const btcMove = $("btcRefMove");
+  const usdt = $("usdtRef");
+  const usdtMove = $("usdtRefMove");
+  const refTime = $("marketRefTime");
+  if (btc) btc.textContent = ref.btc_usdt_price == null ? "—" : `$${Number(ref.btc_usdt_price).toLocaleString("en-US",{maximumFractionDigits:2})}`;
+  const btc1h = ref?.btc_context?.btc_ret_1h_pct;
+  if (btcMove) btcMove.textContent = btc1h == null ? "1H —" : `1H ${fmtPct(btc1h)}`;
+  if (usdt) usdt.textContent = ref.usdt_d_pct == null ? "—" : `${Number(ref.usdt_d_pct).toFixed(4)}%`;
+  const u1h = ref.usdt_d_1h_change_pct ?? ref?.usdt_d_context?.usdt_d_frames?.["1h"]?.change_pct;
+  if (usdtMove) usdtMove.textContent = u1h == null ? "1H —" : `1H ${fmtPct(u1h)}`;
+  if (refTime) refTime.textContent = ref.updated_at ? `ref ${localTime(ref.updated_at)}` : "ref —";
 }
 
 function signalTerminalAt(s) {
@@ -568,7 +611,7 @@ async function loadLiveSonarWatch() {
 
 function renderMeta(payload) {
   const m = payload.metadata || {};
-  $("captured").textContent = localTime(m.captured_at_utc);
+  $("captured").innerHTML = capturedMarkup(m.captured_at_utc);
   $("universe").textContent = m.canonical_crypto_universe ?? "—";
   $("stage1").textContent = m.stage1_selected ?? "—";
   const stage1Pass = m.stage1_pass_rate_pct == null ? "" : ` · ${Number(m.stage1_pass_rate_pct).toFixed(1)}%`;
@@ -581,6 +624,7 @@ function renderMeta(payload) {
   $("subtitle").textContent = `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`;
   $("sourceStatus").textContent = payload.ui?.message || "";
   $("servedAt").textContent = `UI served: ${localTime(payload.ui?.served_at_utc)}`;
+  renderMarketReference(payload);
 }
 
 function moverWindowData(payload, windowName) {
@@ -647,7 +691,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     const stateText = moverState(row, side, windowName);
     tr.innerHTML = `
       <td>${moverRank(row, side, windowName) ?? "—"}</td>
-      <td class="coin">${row.symbol || "—"}</td>
+      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}</td>
       <td class="${pctClass(row.change_1h_pct)}">${fmtPct(row.change_1h_pct)}</td>
       <td class="${pctClass(row.change_4h_pct)}">${fmtPct(row.change_4h_pct)}</td>
       <td class="${pctClass(row.change_24h_pct)}">${fmtPct(row.change_24h_pct)}</td>
@@ -696,7 +740,7 @@ function renderRows(payload) {
     if (state.selected?.symbol === c.symbol) tr.classList.add("selected");
     tr.innerHTML = `
       <td>${c.presentation_rank ?? (idx + 1)}</td>
-      <td class="coin">${c.symbol}</td>
+      <td class="coin">${c.symbol}${resilienceBadge(c)}</td>
       <td class="score">${fmtNum(c.total_score, 1)}</td>
       <td><span class="pill ${statusClass(c.status)}">${statusLabel(c.status)}</span></td>
       <td>
@@ -880,6 +924,7 @@ function selectCandidate(c, rank) {
       <div><span>24H / 7D</span><strong>${fmtPct(c.change_24h_pct)} / ${fmtPct(c.return_7d_pct)}</strong></div>
       <div><span>D1 / EMA50</span><strong>${fmtPct(c.ema50_d1_distance_pct)}</strong></div>
       <div><span>RS24 / RS7 BTC</span><strong>${fmtPct(c.rs_24h_vs_btc_pct)} / ${fmtPct(c.rs_7d_vs_btc_pct)}</strong></div>
+      <div><span>BTC Downside Resilience</span><strong>${resilienceBadge(c) || "—"}</strong></div>
 
       <div><span>Market</span><strong>${c.bs_dev?.market_state || "—"} · ${c.bs_dev?.market_reason || "—"}</strong></div>
       <div><span>Nearest R Room (obs)</span><strong>${c.bs_dev?.room_available_pct == null ? "—" : fmtPct(c.bs_dev.room_available_pct)}</strong></div>
