@@ -1542,3 +1542,30 @@ future-cutoff errors = 0 in completed shard
 daemon = persistent / reboot resilient
 no auto H5
 ```
+
+
+## Phase-B H4 terminal completion
+
+Phase-B H4 Historical Causal Replay is now terminal COMPLETE.
+
+```text
+33 / 33 monthly shards PASS
+23,952 source snapshots
+22,048 processed snapshots
+261,367 decision rows
+2,140 immutable causal anchors
+0 exact duplicate decision rows
+0 future-cutoff violations
+checkpoint chain = VERIFIED
+H5 ready = true
+```
+
+Final manifest SHA256:
+
+```text
+3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795
+```
+
+The final validator zero-value false halt was fixed in PR #428. No H4 evidence
+was regenerated. Reboot continuation is retired and H5 remains explicitly
+manual/change-controlled.

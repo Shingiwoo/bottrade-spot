@@ -650,3 +650,86 @@ Reboot resilience:
 ```
 
 Do not run parallel manual H4 shards while the daemon is active.
+
+
+---
+
+## Phase-B H4 terminal closeout — 2026-09-27
+
+All monthly replay shards and the final canonical merge are complete.
+
+```text
+status = COMPLETE
+terminal note = TERMINAL_PHASE_B_H4_COMPLETE_NO_AUTO_H5
+completed shards = 33 / 33
+remaining shards = 0
+
+source snapshots = 23,952
+processed snapshots = 22,048
+skipped inactive snapshots = 1,904
+
+decision rows = 261,367
+historical causal anchors = 2,140
+unique anchor exact-generation keys = 2,140
+exact duplicate decision rows = 0
+
+future cutoff violations = 0
+checkpoint chain verified = true
+current_pairlist_used = false
+future_source_read = false
+outcome_source_read = false
+full_market_parity = false
+h5_ready = true
+```
+
+Entry-policy distribution:
+
+```text
+ENTRYABLE_RESEARCH_CANDIDATE = 21,171
+WAIT_GEOMETRY = 39,407
+WAIT_REBASE = 16
+WAIT_REQUALIFICATION = 23,985
+WAIT_RETEST = 142,736
+WAIT_THESIS_RESET = 34,052
+```
+
+Strategy/profile evidence distribution:
+
+```text
+IDENTITY_EVIDENCE_VERIFIED = 4,596
+WAIT_STRATEGY_PROFILE = 16,575
+NOT_AVAILABLE = 240,196
+```
+
+Final artifacts:
+
+```text
+manifest =
+/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final/manifest.json
+sha256 = 3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795
+
+anchors =
+/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final/historical_causal_anchors.jsonl
+sha256 = d97f7c612f4633c74ce1546709a48e6dc7aac3e64654ac7c23a5be6f08345e4c
+
+decision ledger =
+/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final/decision_ledger.jsonl
+sha256 = 5cb18a269fd991a3d1daca838ade590b3e73cfe4b96fcb983f8bf5af8e83c2d3
+```
+
+A second zero-value validator defect was found only in the terminal final-manifest
+gate. The final artifact itself was already PASS. The fix is recorded in PR
+#428:
+
+```text
+merge SHA = defd592b5c4f5fc6502998c0150dd2482b0de8a0
+H4 regression suite = 19 / 19 PASS
+real final manifest contract = PASS
+```
+
+The terminal daemon was then executed once from that exact merged Git SHA. It
+reused the already frozen 33 shards and final merge without replaying or
+rewriting evidence, and transitioned the daemon state to COMPLETE.
+
+The H4 reboot cron was retired after terminal validation. Existing SGT-3 cron
+was preserved. H5 did not auto-start.
