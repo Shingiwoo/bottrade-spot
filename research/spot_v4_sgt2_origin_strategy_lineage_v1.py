@@ -13,7 +13,10 @@ import sys
 from typing import Any, Mapping
 
 MODEL="SPOT_V4_SGT2_ORIGIN_STRATEGY_LINEAGE_V1"
-SCHEMA_VERSION="1.0.0"
+SCHEMA_VERSION="1.1.0"
+PHASE_A="PHASE_A_TOP10"
+PHASE_B="PHASE_B_TOTAL40"
+SUPPORTED_PHASES={PHASE_A,PHASE_B}
 DECISION_AUTHORITY="NONE"
 EXECUTION_EFFECT="NONE"
 
@@ -138,10 +141,27 @@ def summarize(events:list[dict[str,Any]])->dict[str,Any]:
       },
     }
 
-def build(years:tuple[int,...],out:Path)->dict[str,Any]:
+def _h3_file(h3_root:Path,phase:str,year:int)->Path:
+    if phase==PHASE_A:
+        return h3_root/f"h3_phase_a_{year}.parquet"
+    if phase==PHASE_B:
+        return h3_root/f"h3_phase_b_40_{year}.parquet"
+    raise ValueError(f"SGT2_PHASE_UNSUPPORTED:{phase}")
+
+
+def build(
+    years:tuple[int,...],
+    out:Path,
+    *,
+    phase:str=PHASE_A,
+    h3_root:Path=H3_ROOT,
+    h6_dataset:Path=H6_DATASET,
+)->dict[str,Any]:
     import pyarrow.parquet as pq
     from screener_v33.spot_v4.strategy_matrix_shadow import CELL_RULES
 
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"SGT2_PHASE_UNSUPPORTED:{phase}")
     pattern_events=[]
     full_events=[]
     current_states={}
@@ -149,7 +169,10 @@ def build(years:tuple[int,...],out:Path)->dict[str,Any]:
     btc_positive={}
 
     for year in years:
-        rows=pq.read_table(H3_ROOT/f"h3_phase_a_{year}.parquet").to_pylist()
+        h3_path=_h3_file(h3_root,phase,year)
+        if not h3_path.is_file():
+            raise FileNotFoundError(f"SGT2_H3_MISSING:{h3_path}")
+        rows=pq.read_table(h3_path).to_pylist()
         rows=[r for r in rows if r.get("symbol_existed") and r.get("market_data_available")]
         h3_rows_by_year[year]=len(rows)
         by_symbol=defaultdict(list)
@@ -223,7 +246,14 @@ def build(years:tuple[int,...],out:Path)->dict[str,Any]:
     # Origin lineage: current full-matrix origin events are valid through their
     # lane horizon. This is deliberately conservative and does not use future
     # outcome to choose an origin.
-    h6=[json.loads(x) for x in H6_DATASET.read_text().splitlines() if x.strip()]
+    if not h6_dataset.is_file():
+        raise FileNotFoundError(f"SGT2_H6_MISSING:{h6_dataset}")
+    h6=[json.loads(x) for x in h6_dataset.read_text().splitlines() if x.strip()]
+    selected_years=set(int(y) for y in years)
+    h6=[
+      row for row in h6
+      if parse_dt((row.get("decision") or {}).get("ready_at")).year in selected_years
+    ]
     by_symbol=defaultdict(list)
     for e in full_events:
         if e["symbol"]!="BTCUSDT":
@@ -290,7 +320,14 @@ def build(years:tuple[int,...],out:Path)->dict[str,Any]:
       "model":MODEL,"schema_version":SCHEMA_VERSION,
       "status":"PASS_SGT2_RESEARCH_DIAGNOSTIC",
       "years":list(years),
-      "scope":"PHASE_A_TOP10_PATTERN_OVERLAY_SPLIT_AND_ORIGIN_LINEAGE",
+      "phase":phase,
+      "scope":(
+        "PHASE_A_TOP10_PATTERN_OVERLAY_SPLIT_AND_ORIGIN_LINEAGE"
+        if phase==PHASE_A else
+        "PHASE_B_40_PATTERN_OVERLAY_SPLIT_AND_ORIGIN_LINEAGE"
+      ),
+      "h3_root":str(h3_root),
+      "h6_dataset":str(h6_dataset),
       "rule_split_contract":{
         "selection_overlay_keys":sorted(OVERLAY_RULE_KEYS),
         "no_new_thresholds_invented":True,
@@ -333,8 +370,16 @@ def main()->int:
     p=argparse.ArgumentParser()
     p.add_argument("--output",type=Path,default=DEFAULT_OUT)
     p.add_argument("--years",nargs="+",type=int,default=[2024,2025,2026])
+    p.add_argument("--phase",choices=sorted(SUPPORTED_PHASES),default=PHASE_A)
+    p.add_argument("--h3-root",type=Path,default=H3_ROOT)
+    p.add_argument("--h6-dataset",type=Path,default=H6_DATASET)
     a=p.parse_args()
-    r=build(tuple(a.years),a.output)
+    r=build(
+      tuple(a.years),a.output,
+      phase=a.phase,
+      h3_root=a.h3_root,
+      h6_dataset=a.h6_dataset,
+    )
     print(json.dumps(r,indent=2,sort_keys=True))
     return 0
 

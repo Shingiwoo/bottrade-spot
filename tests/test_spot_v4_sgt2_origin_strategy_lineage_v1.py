@@ -21,3 +21,30 @@ def test_lane_horizon_lineage_contract():
 def test_no_trading_authority():
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+def test_supported_phases_include_phase_b():
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+
+
+def test_phase_specific_h3_filename():
+    from pathlib import Path
+    root=Path("/x")
+    assert M._h3_file(root,M.PHASE_A,2025)==root/"h3_phase_a_2025.parquet"
+    assert M._h3_file(root,M.PHASE_B,2025)==root/"h3_phase_b_40_2025.parquet"
+
+
+def test_phase_b_real_inputs_exist_if_runtime_available():
+    from pathlib import Path
+    h3=Path("/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1/final")
+    h6=Path("/mnt/spot/ext/research/spot_v4_h6_phase_b_40_v1/dataset.jsonl")
+    if not h3.exists():
+        return
+    assert all((h3/f"h3_phase_b_40_{y}.parquet").is_file() for y in (2024,2025,2026))
+    assert h6.is_file()
+
+def test_subset_replay_filters_h6_by_selected_year():
+    import inspect
+    source=inspect.getsource(M.build)
+    assert "selected_years=set(int(y) for y in years)" in source
+    assert "ready_at" in source
+
