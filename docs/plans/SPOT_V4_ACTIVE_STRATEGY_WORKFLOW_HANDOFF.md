@@ -1131,3 +1131,28 @@ root = not required
 
 Read the daemon state file for live progress. Start H2.3 only after terminal
 H2.2 COMPLETE has been independently verified.
+
+
+---
+
+# 29. H2.2 bounded-progress fix
+
+Do not treat a successful bounded downloader batch as a symbol failure merely
+because the complete archive plan has not yet been visited.
+
+```text
+PASS + ERROR=0 + visited<planned + work_attempted>0
+=> IN_PROGRESS_BOUNDED
+=> resume same symbol next cycle
+```
+
+A genuine no-progress or downloader error remains fail-closed.
+
+Checkpoint before redeploy:
+
+```text
+H2.2 complete = 10 / 40
+remaining = 30
+blocked symbol = SUIUSDT
+raw data already downloaded remains immutable/reusable
+```

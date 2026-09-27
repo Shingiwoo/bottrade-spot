@@ -78,3 +78,47 @@ def test_phase_b_cohort_model_and_target_total_are_accepted():
     assert "SPOT_V4_PHASE_B_40_COHORT_V1" in MOD.ALLOWED_COHORT_MODELS
     assert MOD._cohort_target_total({"target_total": 40}) == 40
     assert MOD._cohort_target_total({"target_total_now": 10, "target_total": 40}) == 10
+
+def test_bounded_downloader_progress_is_not_error():
+    payload={
+        "status":"PASS",
+        "counts":{"DOWNLOADED":8,"SKIP_VALID":32,"ERROR":0},
+        "planned_files":56,
+        "visited_files":40,
+        "work_attempted_files":8,
+    }
+    assert MOD._classify_downloader_result(0,payload)=="IN_PROGRESS_BOUNDED"
+
+
+def test_downloader_complete_requires_all_planned_files_visited():
+    payload={
+        "status":"PASS",
+        "counts":{"DOWNLOADED":0,"SKIP_VALID":56,"ERROR":0},
+        "planned_files":56,
+        "visited_files":56,
+        "work_attempted_files":0,
+    }
+    assert MOD._classify_downloader_result(0,payload)=="COMPLETE"
+
+
+def test_downloader_no_progress_remains_fail_closed():
+    payload={
+        "status":"PASS",
+        "counts":{"DOWNLOADED":0,"SKIP_VALID":32,"ERROR":0},
+        "planned_files":56,
+        "visited_files":32,
+        "work_attempted_files":0,
+    }
+    assert MOD._classify_downloader_result(0,payload)=="ERROR"
+
+
+def test_downloader_reported_error_remains_error():
+    payload={
+        "status":"PARTIAL_ERROR",
+        "counts":{"DOWNLOADED":7,"SKIP_VALID":32,"ERROR":1},
+        "planned_files":56,
+        "visited_files":40,
+        "work_attempted_files":8,
+    }
+    assert MOD._classify_downloader_result(2,payload)=="ERROR"
+
