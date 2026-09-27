@@ -159,7 +159,7 @@ def test_phase_b_contract_requires_h5_pass():
         else:
             raise AssertionError("H6 must fail closed until H5 passes")
 
-def test_historical_provider_month_cache_is_bounded(tmp_path=None):
+def test_historical_provider_month_cache_is_bounded():
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         p=M.HistoricalOneMinuteProvider(Path(td),max_cache_months=2)
