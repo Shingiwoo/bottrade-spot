@@ -1039,3 +1039,47 @@ At immutable launch the daemon correctly entered WAIT_GUARD when load1 was
 
 Do not run parallel manual H2.2 collector cycles while this daemon is active.
 At H2.2 COMPLETE, verify receipts before starting H2.3.
+
+
+## H2.2 bounded-progress classification fix
+
+Observed production defect on SUIUSDT:
+
+```text
+downloader_status = PASS
+counts.DOWNLOADED = 8
+counts.ERROR = 0
+planned_files = 56
+visited_files = 40
+work_attempted_files = 8
+```
+
+The H2.2 autocollector incorrectly classified this valid bounded batch as
+`ERROR` solely because `visited_files != planned_files`. The guarded daemon
+then accumulated five false `PARTIAL_ERROR` cycles and halted.
+
+Fixed classification:
+
+```text
+downloader PASS
++ ERROR = 0
++ visited == planned
+  => COMPLETE
+
+downloader PASS
++ ERROR = 0
++ visited < planned
++ work_attempted_files > 0
+  => IN_PROGRESS_BOUNDED
+
+otherwise
+  => ERROR (fail closed)
+```
+
+`IN_PROGRESS_BOUNDED` is non-terminal, does not enter the failure map, and
+allows the guarded daemon to continue the same symbol in later bounded cycles.
+
+The fix does not relax resource guards, checksum validation, critical-service
+guards, archive immutability, cohort membership, or H2.3 gating.
+
+Relevant regression suite: 13/13 PASS.
