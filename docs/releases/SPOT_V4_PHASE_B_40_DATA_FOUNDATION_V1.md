@@ -1446,3 +1446,54 @@ but final merge excludes overlap rows.
 Do not run parallel manual Phase-B H3 while the daemon is active. H4 remains
 blocked until final H3 manifest is terminal PASS with 23,952 snapshots /
 958,080 unique rows and zero future-cutoff violations.
+
+
+## Phase-B H3 terminal closeout
+
+The guarded yearly-shard reconstruction reached terminal completion:
+
+```text
+status = PASS_PHASE_B_H3_COMPLETE
+shards = 3 / 3
+snapshots = 23,952
+symbols = 40
+rows = 958,080
+unique (snapshot,symbol) rows = 958,080
+future cutoff violations = 0
+current_pairlist_used = false
+current_exchangeinfo_used = false
+full_market_parity = false
+auto H4 = false
+```
+
+Shard results:
+
+```text
+2024 rows = 351,360
+sha256 = 26fc5a18ff48604d4713f0ce4457f00b33ddb4cf0cfd1e6793d63207809effa4
+
+2025 rows = 350,400
+sha256 = 22fcec76822f4b37716c2225f677bd260551d6b462a1eb56d3967cdb78f63299
+first target snapshot prior-rank non-null alt count = 39
+
+2026 rows = 256,320
+sha256 = 89bf78f2be96259ccda6010b78a2c5e91cbbfa26e682a16e421cf94ed1f0a883
+first target snapshot prior-rank non-null alt count = 39
+```
+
+Final manifest:
+
+```text
+/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1/final/manifest.json
+sha256 = 769e2f5dd74d10e5577bb3b6ea6aa194c8815993361cf57d2c278633d59063ce
+```
+
+Independent final validation reread all target Parquet source-cutoff columns and
+confirmed zero future-cutoff violations.
+
+The H3 reboot cron was retired after terminal validation. Existing SGT-3 cron
+remained unchanged.
+
+Phase-B data-foundation/H3 sequence is now complete. Next canonical stage is
+Phase-B adaptation of H4 Historical Causal Replay. H4 must not reuse Phase-A
+scope labels or assume Phase-A H3 paths.

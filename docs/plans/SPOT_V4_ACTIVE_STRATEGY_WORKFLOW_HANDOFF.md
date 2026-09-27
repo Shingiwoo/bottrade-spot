@@ -1302,3 +1302,39 @@ auto H4 = false
 Do not run a second H3 process. When the daemon reaches terminal COMPLETE,
 retire its reboot entry, verify the final 958,080-row artifact, and only then
 adapt/start H4 for the Phase-B 40 universe.
+
+
+---
+
+# 35. Phase-B H3 COMPLETE / H4 ready
+
+H3 historical universe is terminal:
+
+```text
+23,952 snapshots
+40 symbols
+958,080 unique rows
+0 future-cutoff violations
+current pairlist = not used
+current exchangeInfo = not used
+full-market parity = false
+```
+
+H3 reboot continuation is retired.
+
+Next exact task:
+
+```text
+adapt H4 Historical Causal Replay to PHASE_B_TOTAL40
+↓
+consume Phase-B H3 final artifacts
+↓
+preserve no-current-pairlist / no-future / no-outcome contracts
+↓
+bounded checkpoint-continuous replay shards
+↓
+only after H4/H5 gates: Strategy Ground-Truth expansion
+```
+
+Do not run the Phase-A H4 unchanged against Phase-B artifacts because its input
+scope/path/provenance contract was frozen for Phase-A.

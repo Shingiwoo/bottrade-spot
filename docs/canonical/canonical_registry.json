@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H3_ALLOW_GUARDED_YEARLY_SHARDS_TO_COMPLETE"
+      "phase_b_40_next_action": "ADAPT_H4_HISTORICAL_CAUSAL_REPLAY_FOR_FROZEN_PHASE_B_40_THEN_RUN_BOUNDED_SHARDS"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H3_RUNNING_GUARDED",
+      "status": "PHASE_B_H3_COMPLETE_H4_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H3_ALLOW_GUARDED_YEARLY_SHARDS_TO_COMPLETE",
+      "next_action": "ADAPT_H4_HISTORICAL_CAUSAL_REPLAY_FOR_FROZEN_PHASE_B_40_THEN_RUN_BOUNDED_SHARDS",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1409,12 +1409,24 @@
       "h3_phase_b_launcher": "/mnt/spot/ext/tmp/phaseb-h3-daemon-43872250/launch_h3_daemon.sh",
       "h3_phase_b_launcher_sha256": "dc24dd3f5d826a81afcdbafcccbf4c42bb7885bd38ad3ab8a1af7dd8fef841cd",
       "h3_phase_b_pid_at_deploy": 2062794,
-      "h3_phase_b_reboot_cron": true,
+      "h3_phase_b_reboot_cron": false,
       "h3_phase_b_state_file": "/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h3_guarded_daemon_state.json",
-      "h3_phase_b_completed_shard_count": 0,
-      "h3_phase_b_remaining_shard_count": 3,
+      "h3_phase_b_completed_shard_count": 3,
+      "h3_phase_b_remaining_shard_count": 0,
       "h3_phase_b_current_shard": "2024",
-      "h3_phase_b_status_snapshot": "RUNNING"
+      "h3_phase_b_status_snapshot": "RUNNING",
+      "h3_phase_b_terminal_complete": true,
+      "h3_phase_b_status": "PASS_PHASE_B_H3_COMPLETE",
+      "h3_phase_b_snapshot_count": 23952,
+      "h3_phase_b_row_count": 958080,
+      "h3_phase_b_unique_snapshot_symbol_rows": 958080,
+      "h3_phase_b_future_cutoff_violations": 0,
+      "h3_phase_b_artifact_sha256": {
+        "2024": "26fc5a18ff48604d4713f0ce4457f00b33ddb4cf0cfd1e6793d63207809effa4",
+        "2025": "22fcec76822f4b37716c2225f677bd260551d6b462a1eb56d3967cdb78f63299",
+        "2026": "89bf78f2be96259ccda6010b78a2c5e91cbbfa26e682a16e421cf94ed1f0a883"
+      },
+      "h3_phase_b_manifest_sha256": "769e2f5dd74d10e5577bb3b6ea6aa194c8815993361cf57d2c278633d59063ce"
     }
   }
 }
