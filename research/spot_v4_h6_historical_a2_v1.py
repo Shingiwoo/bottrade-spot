@@ -630,7 +630,7 @@ def build(
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "status": status,
-        "phase": PHASE,
+        "phase": phase,
         "generated_at": summary["generated_at"],
         "evaluated_at": summary["evaluated_at"],
         "dataset_path": str(dataset_path),
