@@ -692,10 +692,10 @@ def reconstruct(
                     above_btc / len(vals) * 100.0 if vals else None
                 )
         for row in rows:
-            row["breadth_universe_alt_count"] = breadth_universe
             if universe_scope == "PHASE_A_TOP10":
                 row["breadth_phase_a_alt_count"] = breadth_universe
             else:
+                row["breadth_universe_alt_count"] = breadth_universe
                 row["breadth_phase_b_alt_count"] = breadth_universe
 
         fresh_rows: list[tuple[str, float]] = []
@@ -729,12 +729,12 @@ def reconstruct(
         }
         for row in rows:
             rank = fr_rank.get(row["symbol"])
-            row["fresh_rotation_rank_universe"] = rank
-            row["fresh_rotation_top10_universe"] = rank is not None and rank <= top_n
             if universe_scope == "PHASE_A_TOP10":
                 row["fresh_rotation_rank_phase_a"] = rank
                 row["fresh_rotation_top10_phase_a"] = row["symbol"] in fr_rank
             else:
+                row["fresh_rotation_rank_universe"] = rank
+                row["fresh_rotation_top10_universe"] = rank is not None and rank <= top_n
                 row["fresh_rotation_rank_phase_b"] = rank
                 row["fresh_rotation_top10_phase_b"] = rank is not None and rank <= top_n
             row["fresh_rotation_reconstruction"] = fresh_reconstruction
@@ -784,10 +784,6 @@ def reconstruct(
         "fresh_rotation_reconstruction": fresh_reconstruction,
         "full_market_parity": False,
         "phase_b_40_status": cohort_contract["phase_b_40_status"],
-        "cohort_model": cohort_payload.get("model"),
-        "cohort_status": cohort_payload.get("status"),
-        "cohort_symbol_digest_sha256": cohort_payload.get("symbol_digest_sha256"),
-        "current_exchangeinfo_used": False,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "ready_mutation": False,
@@ -797,6 +793,15 @@ def reconstruct(
         "live_order_change": False,
         "artifacts": artifacts,
     }
+    if universe_scope == PHASE_B_SCOPE:
+        manifest.update(
+            {
+                "cohort_model": cohort_payload.get("model"),
+                "cohort_status": cohort_payload.get("status"),
+                "cohort_symbol_digest_sha256": cohort_payload.get("symbol_digest_sha256"),
+                "current_exchangeinfo_used": False,
+            }
+        )
     _atomic_json(output / "manifest.json", manifest)
     return manifest
 
