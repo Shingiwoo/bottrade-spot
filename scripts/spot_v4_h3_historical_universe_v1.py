@@ -29,8 +29,10 @@ except ImportError:
 
 MODEL = "SPOT_V4_H3_HISTORICAL_UNIVERSE_V1"
 SCHEMA_VERSION = "1.0.0"
-UNIVERSE_SCOPE = "PHASE_A_TOP10"
+UNIVERSE_SCOPE = "PHASE_A_TOP10"  # legacy/default Phase-A scope
 FULL_MARKET_PARITY = False
+PHASE_B_SCOPE = "PHASE_B_TOTAL40"
+PHASE_B_COHORT_MODEL = "SPOT_V4_PHASE_B_40_COHORT_V1"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 DEFAULT_ROOT = Path("/mnt/bottrade-data")
@@ -255,14 +257,58 @@ def _read_parquet_series(root: Path, interval: str, symbol: str) -> Series:
     )
 
 
-def _load_cohort(path: Path) -> list[str]:
+def _load_cohort_contract(path: Path) -> dict[str, Any]:
     payload = json.loads(path.read_text(encoding="utf-8"))
-    if payload.get("phase") != "PHASE_A_TOP10":
-        raise RuntimeError("COHORT_PHASE_MISMATCH")
+    phase = str(payload.get("phase") or "")
+    model = str(payload.get("model") or "")
     symbols = [str(x["symbol"]).upper() for x in payload.get("symbols", [])]
-    if len(symbols) != 10 or "BTCUSDT" not in symbols:
+    if "BTCUSDT" not in symbols or len(set(symbols)) != len(symbols):
         raise RuntimeError("COHORT_INVALID")
-    return symbols
+
+    if phase == "PHASE_A_TOP10":
+        if len(symbols) != 10:
+            raise RuntimeError("COHORT_INVALID")
+        return {
+            "payload": payload,
+            "symbols": symbols,
+            "universe_scope": "PHASE_A_TOP10",
+            "rank_scope": rank_scope,
+            "fresh_rotation_reconstruction": "CLOSED_BAR_PHASE_A_APPROXIMATION_V1",
+            "fresh_rotation_reason": "PHASE_A_HISTORICAL_CLOSED_BAR_RECONSTRUCTION",
+            "output_stem": "h3_phase_a",
+            "phase_b_40_status": cohort_contract["phase_b_40_status"],
+        "cohort_model": cohort_payload.get("model"),
+        "cohort_status": cohort_payload.get("status"),
+        "cohort_symbol_digest_sha256": cohort_payload.get("symbol_digest_sha256"),
+        "current_exchangeinfo_used": False,
+            "top_n": 10,
+        }
+
+    if phase == PHASE_B_SCOPE and model == PHASE_B_COHORT_MODEL:
+        if payload.get("status") != "FROZEN" or len(symbols) != 40:
+            raise RuntimeError("PHASE_B_COHORT_NOT_FROZEN_40")
+        if payload.get("current_pairlist_used") is not False:
+            raise RuntimeError("PHASE_B_CURRENT_PAIRLIST_LEAKAGE")
+        if payload.get("current_exchangeinfo_used") is not False:
+            raise RuntimeError("PHASE_B_CURRENT_EXCHANGEINFO_LEAKAGE")
+        return {
+            "payload": payload,
+            "symbols": symbols,
+            "universe_scope": PHASE_B_SCOPE,
+            "rank_scope": "PHASE_B_40_ALTS_EXCLUDING_BTC_REFERENCE",
+            "fresh_rotation_reconstruction": "CLOSED_BAR_PHASE_B_40_APPROXIMATION_V1",
+            "fresh_rotation_reason": "PHASE_B_40_HISTORICAL_CLOSED_BAR_RECONSTRUCTION",
+            "output_stem": "h3_phase_b_40",
+            "phase_b_40_status": "ACTIVE_FROZEN_40",
+            "top_n": 10,
+        }
+
+    raise RuntimeError("COHORT_PHASE_MISMATCH")
+
+
+def _load_cohort(path: Path) -> list[str]:
+    """Backward-compatible symbol loader used by existing tests/callers."""
+    return list(_load_cohort_contract(path)["symbols"])
 
 
 def _ret(closes: list[float], bars: int) -> float | None:
@@ -294,6 +340,7 @@ def _fresh_rotation_candidate(
     btc_d1: Series,
     change24: float | None,
     quote24: float | None,
+    reconstruction_reason: str = "PHASE_A_HISTORICAL_CLOSED_BAR_RECONSTRUCTION",
 ) -> dict[str, Any]:
     base = {
         "fresh_rotation_eligible": False,
@@ -426,7 +473,7 @@ def _fresh_rotation_candidate(
             "fresh_rotation_status": status,
             "fresh_rotation_score": round(total, 4),
             "fresh_rotation_reasons": [
-                "PHASE_A_HISTORICAL_CLOSED_BAR_RECONSTRUCTION"
+                reconstruction_reason
             ],
         }
     )
@@ -450,7 +497,15 @@ def reconstruct(
     if pa is None or pq is None:
         raise RuntimeError("PYARROW_REQUIRED")
 
-    symbols = _load_cohort(cohort_path)
+    cohort_contract = _load_cohort_contract(cohort_path)
+    cohort_payload = cohort_contract["payload"]
+    symbols = list(cohort_contract["symbols"])
+    universe_scope = str(cohort_contract["universe_scope"])
+    rank_scope = str(cohort_contract["rank_scope"])
+    fresh_reconstruction = str(cohort_contract["fresh_rotation_reconstruction"])
+    fresh_reason = str(cohort_contract["fresh_rotation_reason"])
+    output_stem = str(cohort_contract["output_stem"])
+    top_n = int(cohort_contract["top_n"])
     frames: dict[str, dict[str, Series]] = {}
     for symbol in symbols:
         frames[symbol] = {
@@ -510,7 +565,7 @@ def reconstruct(
             row = {
                 "model": MODEL,
                 "schema_version": SCHEMA_VERSION,
-                "universe_scope": UNIVERSE_SCOPE,
+                "universe_scope": universe_scope,
                 "full_market_parity": FULL_MARKET_PARITY,
                 "snapshot_at_ms": snapshot_ms,
                 "snapshot_at": iso_ms(snapshot_ms),
@@ -641,7 +696,11 @@ def reconstruct(
                     above_btc / len(vals) * 100.0 if vals else None
                 )
         for row in rows:
-            row["breadth_phase_a_alt_count"] = breadth_universe
+            row["breadth_universe_alt_count"] = breadth_universe
+            if universe_scope == "PHASE_A_TOP10":
+                row["breadth_phase_a_alt_count"] = breadth_universe
+            else:
+                row["breadth_phase_b_alt_count"] = breadth_universe
 
         fresh_rows: list[tuple[str, float]] = []
         for row in rows:
@@ -658,6 +717,7 @@ def reconstruct(
                 btcd,
                 row.get("return_24h_pct"),
                 row.get("quote_volume_24h"),
+                fresh_reason,
             )
             row.update(fr)
             if (
@@ -672,11 +732,16 @@ def reconstruct(
             s: i for i, (s, _) in enumerate(fresh_rows, 1)
         }
         for row in rows:
-            row["fresh_rotation_rank_phase_a"] = fr_rank.get(row["symbol"])
-            row["fresh_rotation_top10_phase_a"] = row["symbol"] in fr_rank
-            row["fresh_rotation_reconstruction"] = (
-                "CLOSED_BAR_PHASE_A_APPROXIMATION_V1"
-            )
+            rank = fr_rank.get(row["symbol"])
+            row["fresh_rotation_rank_universe"] = rank
+            row["fresh_rotation_top10_universe"] = rank is not None and rank <= top_n
+            if universe_scope == "PHASE_A_TOP10":
+                row["fresh_rotation_rank_phase_a"] = rank
+                row["fresh_rotation_top10_phase_a"] = row["symbol"] in fr_rank
+            else:
+                row["fresh_rotation_rank_phase_b"] = rank
+                row["fresh_rotation_top10_phase_b"] = rank is not None and rank <= top_n
+            row["fresh_rotation_reconstruction"] = fresh_reconstruction
             row["fresh_rotation_full_market_parity"] = False
             year = datetime.fromtimestamp(
                 snapshot_ms / 1000.0, tz=UTC
@@ -688,7 +753,7 @@ def reconstruct(
     artifacts: list[dict[str, Any]] = []
     total_rows = 0
     for year, rows in sorted(output_rows.items()):
-        path = output / f"h3_phase_a_{year}.parquet"
+        path = output / f"{output_stem}_{year}.parquet"
         table = pa.Table.from_pylist(rows)
         pq.write_table(table, path, compression="zstd")
         total_rows += len(rows)
@@ -708,7 +773,7 @@ def reconstruct(
         "schema_version": SCHEMA_VERSION,
         "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "status": "PASS" if snapshots else "NO_SNAPSHOTS",
-        "phase": UNIVERSE_SCOPE,
+        "phase": universe_scope,
         "symbols": symbols,
         "symbol_count": len(symbols),
         "snapshot_count": snapshots,
@@ -720,9 +785,7 @@ def reconstruct(
         "current_pairlist_used": False,
         "usdt_d_policy": "NOT_AVAILABLE_NON_BLOCKING",
         "rank_scope": "PHASE_A_ALTS_EXCLUDING_BTC_REFERENCE",
-        "fresh_rotation_reconstruction": (
-            "CLOSED_BAR_PHASE_A_APPROXIMATION_V1"
-        ),
+        "fresh_rotation_reconstruction": fresh_reconstruction,
         "full_market_parity": False,
         "phase_b_40_status": "DEFER_UNTIL_PHASE_A_REPLAY_ANALYSIS",
         "decision_authority": DECISION_AUTHORITY,
@@ -754,13 +817,17 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     if args.dry_run:
-        symbols = _load_cohort(Path(args.cohort))
+        contract = _load_cohort_contract(Path(args.cohort))
+        symbols = list(contract["symbols"])
         print(
             json.dumps(
                 {
                     "model": MODEL,
                     "status": "DRY_RUN_PASS",
                     "symbols": symbols,
+                    "universe_scope": contract["universe_scope"],
+                    "rank_scope": contract["rank_scope"],
+                    "fresh_rotation_reconstruction": contract["fresh_rotation_reconstruction"],
                     "root": args.root,
                     "output": args.output,
                     "current_pairlist_used": False,
