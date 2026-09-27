@@ -155,6 +155,74 @@ One UTC hour in the audited window admitted:
 
 FAST should not require a fixed daily signal quota or hard cap, but this burst is evidence that admission is too permissive. Signal count should be an outcome of qualified leadership, not a target.
 
+
+### 2.6 Multi-day canonical Signal Dev baseline
+
+A second audit used a rolling 7-day query ending at the current runtime snapshot:
+
+```text
+NOW      = 2026-09-28 06:29:47 WIB
+7D CUT   = 2026-09-21 06:29:47 WIB
+```
+
+However, the current canonical Signal Dev dataset only begins admitting rows at:
+
+```text
+EARLIEST CURRENT ADMISSION = 2026-09-23 16:46:47 WIB
+OBSERVED DATA SPAN         = 109.58 hours ≈ 4.57 days
+```
+
+Therefore the runtime value `signal_count=534` must **not** be described as “534 FAST signals in seven complete days”.
+
+Actual lane distribution for the current 534-signal cohort:
+
+```text
+ALL SIGNALS = 534
+
+FAST        = 355
+MEDIUM      = 24
+SWING       = 12
+UNKNOWN     = 143
+```
+
+FAST outcome classification:
+
+```text
+FAST TOTAL                 = 355
+TP1_PLUS                   = 146
+INVALID_BEFORE_TP1         = 174
+CLOSED_BEFORE_TP1          = 25
+OPEN_NO_TP1                = 10
+
+NEVER_HIT_TP1_AT_SNAPSHOT  = 209 / 355 = 58.87%
+
+RESOLVED_FAST              = 345
+RESOLVED_NO_TP1            = 199
+RESOLVED_TP1_PLUS          = 146
+
+RESOLVED_NO_TP1_RATE       = 57.68%
+RESOLVED_TP1_PLUS_RATE     = 42.32%
+```
+
+Important terminology:
+
+- `174` are literally terminal `INVALID` before TP1.
+- `25` additional FAST positions were closed by PRE_TP1_FAILURE without TP1.
+- `10` were still open without TP1 at the audit snapshot.
+- Therefore “200+ FAST that never hit TP1” is directionally correct **only when grouping all no-TP1 states**, but the resolved failure count is `199`, while the snapshot no-TP1 count including still-open positions is `209`.
+
+Observed FAST production rate over the available 109.58-hour cohort is approximately:
+
+```text
+355 FAST / 4.57 days ≈ 77.7 FAST signals/day
+534 ALL  / 4.57 days ≈ 116.9 signals/day
+```
+
+This strengthens the architectural conclusion: the current FAST lane is not selective enough for a quick-scalping/current-leader mandate.
+
+No fixed daily quota should be introduced; the required repair is admission quality, not an arbitrary rate limiter.
+
+
 ---
 
 ## 3. Current runtime already has most required components
@@ -681,15 +749,28 @@ for audit even after paper enforcement.
 
 ## 15. Acceptance metrics
 
-Baseline frozen by this document:
+Baselines frozen by this document:
 
 ```text
+24H:
 FAST_24H_N                  = 95
 FAST_TP1_PLUS_ALL           = 21.05%
 FAST_RESOLVED_TP1_PLUS      = 22.47%
 FAST_RESOLVED_NO_TP1        = 77.53%
 FAST_INVALID_BEFORE_TP1     = 49
 FAST_PRE_TP1_CLOSED         = 20
+
+CURRENT MULTI-DAY COHORT (109.58h):
+ALL_SIGNAL_COUNT            = 534
+FAST_SIGNAL_COUNT           = 355
+FAST_TP1_PLUS               = 146
+FAST_INVALID_BEFORE_TP1     = 174
+FAST_PRE_TP1_CLOSED         = 25
+FAST_OPEN_NO_TP1            = 10
+FAST_NEVER_TP1_SNAPSHOT     = 209
+FAST_RESOLVED_NO_TP1        = 199
+FAST_RESOLVED_TP1_RATE      = 42.32%
+FAST_RESOLVED_NO_TP1_RATE   = 57.68%
 ```
 
 Promotion quality must be evaluated on resolved outcomes, not raw signal count.
