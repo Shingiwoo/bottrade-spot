@@ -73,3 +73,16 @@ def test_validate_existing_zero_future_cutoff_shard_if_present():
     assert value["future_cutoff_violations"]==0
     assert value["source_snapshot_count"]==744
 
+def test_final_manifest_explicit_zero_future_cutoff_if_present():
+    p=Path("/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final/manifest.json")
+    if not p.exists():
+        return
+    import json
+    x=json.loads(p.read_text())
+    assert x["status"]=="PASS"
+    assert x["phase"]=="PHASE_B_TOTAL40"
+    assert x["source_snapshot_count"]==23952
+    assert x["future_cutoff_violations"]==0
+    assert x["exact_duplicate_decision_rows"]==0
+    assert x["checkpoint_chain_verified"] is True
+
