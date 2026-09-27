@@ -62,3 +62,18 @@ def test_fast_qualification_runs_after_micro_and_preserves_primary_rc():
     assert 'if sidecar.get("status") == "PASS":' in main
     assert "SONAR_FAST_QUALIFICATION_SIDECAR=" in main
     assert "return primary_rc" in main
+
+
+def test_major_mover_precursor_runs_between_micro_and_fast_without_becoming_gate():
+    text = SOURCE.read_text(encoding="utf-8")
+    assert "def _run_major_mover_precursor_sidecar()" in text
+    main = text.split("def main() -> int:", 1)[1]
+    micro_pos = main.index("_run_micro_sonar_sidecar()")
+    precursor_pos = main.index("_run_major_mover_precursor_sidecar()")
+    fast_pos = main.index("_run_sonar_fast_qualification_sidecar()")
+    assert micro_pos < precursor_pos < fast_pos
+    assert "MAJOR_MOVER_PRECURSOR_SIDECAR=" in main
+    assert "Major-Mover is additive observability only" in main
+    fast_gate = main[precursor_pos:fast_pos + 200]
+    assert 'if sidecar.get("status") == "PASS":' in fast_gate
+    assert 'if major_mover_precursor.get("status") == "PASS":' not in fast_gate

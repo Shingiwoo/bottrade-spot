@@ -8,9 +8,13 @@ from typing import Any, Mapping
 import pandas as pd
 
 from screener_v33.support_resistance import extract_support_resistance
+from screener_v33.spot_v4.major_mover_precursor_v1 import (
+    is_major_mover_candidate,
+    state_rank as major_mover_state_rank,
+)
 
 MODEL = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -152,6 +156,7 @@ def _candidate_priority(
     symbol: str,
     sonar: Mapping[str, Any],
     micro: Mapping[str, Any],
+    precursor: Mapping[str, Any],
     prior_context: Mapping[str, Any] | None,
 ) -> tuple[Any, ...]:
     active15 = int(sonar.get("active_pulse_15m") or 0)
@@ -160,11 +165,13 @@ def _candidate_priority(
     micro_state = str(micro.get("micro_state") or "")
     micro_rank = 2 if micro_state == "EARLY_ARMED" else 1 if micro_state == "BUILDING" else 0
     score = int(sonar.get("attention_score") or 0)
+    precursor_rank = major_mover_state_rank(precursor.get("state"))
     rank_delta = int(micro.get("rank_delta_1m") or 0)
     last = _parse_iso(_map(prior_context).get("last_qualified_at"))
     last_ts = last.timestamp() if last else 0.0
     return (
         active15,
+        precursor_rank,
         max(sonar_rank, micro_rank + 1),
         active60,
         score,
@@ -178,6 +185,7 @@ def select_candidates(
     sonar_payload: Mapping[str, Any],
     micro_payload: Mapping[str, Any],
     *,
+    precursor_payload: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     max_symbols: int = MAX_SYMBOLS_PER_CYCLE,
 ) -> list[dict[str, Any]]:
@@ -189,6 +197,11 @@ def select_candidates(
     micro_by_symbol = {
         str(_map(row).get("symbol") or "").upper(): _map(row)
         for row in (micro_payload.get("rows") or [])
+        if str(_map(row).get("symbol") or "")
+    }
+    precursor_by_symbol = {
+        str(_map(row).get("symbol") or "").upper(): _map(row)
+        for row in (_map(precursor_payload).get("rows") or [])
         if str(_map(row).get("symbol") or "")
     }
     state_contexts = _map(_map(prior_state).get("contexts"))
@@ -207,20 +220,26 @@ def select_candidates(
     for symbol, row in micro_by_symbol.items():
         if symbol != "BTCUSDT" and str(row.get("micro_state") or "") in {"BUILDING", "EARLY_ARMED"}:
             symbols.add(symbol)
+    for symbol, row in precursor_by_symbol.items():
+        if symbol != "BTCUSDT" and is_major_mover_candidate(row.get("state")):
+            symbols.add(symbol)
 
     candidates: list[dict[str, Any]] = []
     for symbol in symbols:
         sonar = sonar_by_symbol.get(symbol, {})
         micro = micro_by_symbol.get(symbol, {})
+        precursor = precursor_by_symbol.get(symbol, {})
         candidates.append(
             {
                 "symbol": symbol,
                 "sonar": dict(sonar),
                 "micro": dict(micro),
+                "major_mover_precursor": dict(precursor),
                 "priority": _candidate_priority(
                     symbol,
                     sonar,
                     micro,
+                    precursor,
                     _map(state_contexts.get(symbol)),
                 ),
             }
@@ -257,11 +276,13 @@ def qualify_candidate(
     sonar_row: Mapping[str, Any] | None = None,
     micro_row: Mapping[str, Any] | None = None,
     threshold_observation: Mapping[str, Any] | None = None,
+    major_mover_row: Mapping[str, Any] | None = None,
     observed_at: datetime | None = None,
 ) -> dict[str, Any]:
     sonar = _map(sonar_row)
     micro = _map(micro_row)
     threshold = _map(threshold_observation)
+    major_mover = _map(major_mover_row)
     stamp = observed_at or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
@@ -614,7 +635,10 @@ def qualify_candidate(
             "attention_score": sonar.get("attention_score"),
             "source_class": sonar.get("source_class"),
             "micro_state": micro_state,
+            "major_mover_state": major_mover.get("state"),
         },
+        "major_mover_precursor": dict(major_mover),
+        "major_mover_non_blocking": True,
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
@@ -680,6 +704,10 @@ def build_snapshot(
             "room_distance_hard_gate": False,
             "ema13_acceptance_is_anti_chase_input": True,
             "automatic_promotion": False,
+            "major_mover_precursor_non_blocking": True,
+            "major_mover_required_for_normal_ready": False,
+            "missing_major_mover_context_policy": "FAIL_OPEN",
+            "normal_10_20_30pct_path_preserved": True,
         },
         "counts": {
             "qualified_this_cycle": len(rows),

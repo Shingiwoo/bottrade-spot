@@ -189,3 +189,45 @@ def test_selection_is_bounded_and_includes_micro_only_hot_candidates():
     symbols = {row["symbol"] for row in selected}
     assert "MICROXUSDT" in symbols
     assert "BTCUSDT" not in symbols
+
+
+def test_major_mover_precursor_is_priority_context_not_qualification_blocker():
+    kwargs = dict(
+        symbol="AAAUSDT",
+        frames=trending_frames(),
+        btc_frames=flat_btc_frames(),
+        sonar_row={
+            "sonar_state": "IGNITION",
+            "activity_state": "ACTIVE",
+            "attention_score": 75,
+            "source_class": "MICRO_ONLY",
+            "features": {"change_24h_pct": 8.0},
+        },
+        micro_row={"micro_state": "EARLY_ARMED"},
+        threshold_observation={
+            "ema50_d1_distance_pct": 8.0,
+            "change_24h_pct": 8.0,
+        },
+        observed_at=NOW,
+    )
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=sr_open_room(),
+    ):
+        baseline = qualify_candidate(**kwargs)
+        enriched = qualify_candidate(
+            **kwargs,
+            major_mover_row={
+                "model": "SPOT_V4_MAJOR_MOVER_PRECURSOR_V1",
+                "state": "HYPER_ARMED",
+                "non_blocking_contract": {
+                    "major_mover_required_for_normal_ready": False,
+                    "normal_10_20_30pct_path_preserved": True,
+                },
+            },
+        )
+    assert enriched["qualification_status"] == baseline["qualification_status"]
+    assert enriched["major_mover_precursor"]["state"] == "HYPER_ARMED"
+    assert enriched["major_mover_non_blocking"] is True
+    assert enriched["changes_admission"] is False
+    assert enriched["ready_mutation"] is False

@@ -97,6 +97,12 @@ def main() -> int:
         / "spot_v4_sonar_threshold_shadow_v1"
         / "latest.json"
     )
+    precursor_path = (
+        runtime_root
+        / "research"
+        / "spot_v4_major_mover_precursor_v1"
+        / "latest.json"
+    )
     state_path = state_root / "state.json"
     latest_path = state_root / "latest.json"
     events_path = state_root / "events.jsonl"
@@ -104,6 +110,7 @@ def main() -> int:
     sonar = load_json(sonar_path)
     micro = load_json(micro_path)
     threshold = load_json(threshold_path)
+    precursor = load_json(precursor_path)
     prior_state = load_json(state_path)
 
     if not sonar or not micro:
@@ -113,6 +120,7 @@ def main() -> int:
     selected = select_candidates(
         sonar,
         micro,
+        precursor_payload=precursor or None,
         prior_state=prior_state or None,
         max_symbols=max(1, min(int(args.max_symbols), MAX_SYMBOLS_PER_CYCLE)),
     )
@@ -125,6 +133,11 @@ def main() -> int:
     micro_by_symbol = {
         str(row.get("symbol") or "").upper(): row
         for row in (micro.get("rows") or [])
+        if isinstance(row, Mapping) and row.get("symbol")
+    }
+    precursor_by_symbol = {
+        str(row.get("symbol") or "").upper(): row
+        for row in (precursor.get("rows") or [])
         if isinstance(row, Mapping) and row.get("symbol")
     }
 
@@ -188,7 +201,10 @@ def main() -> int:
                         "attention_score": item["sonar"].get("attention_score"),
                         "source_class": item["sonar"].get("source_class"),
                         "micro_state": item["micro"].get("micro_state"),
+                        "major_mover_state": item.get("major_mover_precursor", {}).get("state"),
                     },
+                    "major_mover_precursor": dict(item.get("major_mover_precursor") or {}),
+                    "major_mover_non_blocking": True,
                 }
             )
             continue
@@ -201,6 +217,10 @@ def main() -> int:
                 sonar_row=sonar_by_symbol.get(symbol) or item["sonar"],
                 micro_row=micro_by_symbol.get(symbol) or item["micro"],
                 threshold_observation=threshold_by_symbol.get(symbol),
+                major_mover_row=(
+                    precursor_by_symbol.get(symbol)
+                    or item.get("major_mover_precursor")
+                ),
             )
         )
 
@@ -209,6 +229,7 @@ def main() -> int:
             select_candidates(
                 sonar,
                 micro,
+                precursor_payload=precursor or None,
                 prior_state=prior_state or None,
                 max_symbols=1000,
             )
@@ -222,6 +243,10 @@ def main() -> int:
         "detected_symbols_only": True,
         "btc_shared_once_per_cycle": True,
         "max_symbols_per_cycle": MAX_SYMBOLS_PER_CYCLE,
+        "major_mover_precursor_available": bool(precursor),
+        "major_mover_precursor_model": precursor.get("model") if precursor else None,
+        "major_mover_precursor_non_blocking": True,
+        "normal_10_20_30pct_path_preserved": True,
         "decision_authority": "NONE",
         "execution_effect": "NONE",
     }
