@@ -278,3 +278,35 @@ years = 2024, 2025, 2026
 ```
 
 H3 remains research-only and does not auto-start H4.
+
+
+---
+
+## Phase-B 40 terminal closeout — 2026-09-27
+
+Phase-B H3 is complete.
+
+```text
+status = PASS_PHASE_B_H3_COMPLETE
+snapshot_count = 23,952
+symbol_count = 40
+row_count = 958,080
+unique_snapshot_symbol_rows = 958,080
+future_cutoff_violations = 0
+```
+
+Final artifact hashes:
+
+```text
+2024 26fc5a18ff48604d4713f0ce4457f00b33ddb4cf0cfd1e6793d63207809effa4
+2025 22fcec76822f4b37716c2225f677bd260551d6b462a1eb56d3967cdb78f63299
+2026 89bf78f2be96259ccda6010b78a2c5e91cbbfa26e682a16e421cf94ed1f0a883
+manifest 769e2f5dd74d10e5577bb3b6ea6aa194c8815993361cf57d2c278633d59063ce
+```
+
+The 2025 and 2026 target-year first snapshots each retained prior 1H rank
+evidence for all 39 alt symbols, proving the one-hour overlap preserved
+rank-delta continuity across calendar boundaries.
+
+The daemon/reboot continuation was retired after terminal validation. H4 may
+now be adapted for the frozen Phase-B 40 universe, but is not started by H3.
