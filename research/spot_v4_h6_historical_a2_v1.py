@@ -12,7 +12,7 @@ definitions remain directly comparable.
 """
 
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, OrderedDict
 from datetime import UTC, datetime, timedelta
 import hashlib
 import importlib.util
@@ -296,9 +296,12 @@ def _month_keys(start_at: datetime, end_at: datetime) -> list[str]:
 class HistoricalOneMinuteProvider:
     """Local H2.3 1m provider with explicit post-anchor time windows."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, max_cache_months: int = 128):
         self.root = Path(root)
-        self.cache: dict[tuple[str, str], Any] = {}
+        if max_cache_months <= 0:
+            raise ValueError("H6_CACHE_LIMIT_INVALID")
+        self.max_cache_months = int(max_cache_months)
+        self.cache: OrderedDict[tuple[str, str], Any] = OrderedDict()
         self.read_audit: list[dict[str, Any]] = []
 
     def _load_month(self, symbol: str, month: str):
@@ -306,7 +309,9 @@ class HistoricalOneMinuteProvider:
 
         key = (symbol, month)
         if key in self.cache:
-            return self.cache[key]
+            value = self.cache.pop(key)
+            self.cache[key] = value
+            return value
         path = (
             self.root
             / "market/binance/spot/normalized/parquet"
@@ -315,12 +320,16 @@ class HistoricalOneMinuteProvider:
         )
         if not path.is_file():
             self.cache[key] = None
+            while len(self.cache) > self.max_cache_months:
+                self.cache.popitem(last=False)
             return None
         table = pq.read_table(
             path,
             columns=["open_time_ms", "close_time_ms", "high", "low", "close"],
         )
         self.cache[key] = table
+        while len(self.cache) > self.max_cache_months:
+            self.cache.popitem(last=False)
         return table
 
     def __call__(
@@ -590,6 +599,8 @@ def build(
         "fetch_error_anchor_count": len(fetch_errors),
         "fetch_errors": fetch_errors,
         "provider_read_count": len(provider.read_audit),
+        "provider_cache_max_months": provider.max_cache_months,
+        "provider_cache_final_months": len(provider.cache),
         "provider_boundary_violations": provider_boundary_violations,
         "outcome_schema_parity": {
             "forward_model": a2.MODEL,
