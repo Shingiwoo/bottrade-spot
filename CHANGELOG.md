@@ -1,3 +1,15 @@
+## 2026-09-28 — BTC Downside Resilience UI + Major-Mover Context V1
+
+- Live Monitor now exposes existing Market Pressure Resilience as non-blocking `BTC↓ LEADER`, `BTC↓ STRONG`, and `BTC↓ RS+` badges on Rotation Candidates and Market Movers.
+- Badges require actual BTC/USDT.D risk-off frames; no badge is fabricated from static 24H return alone.
+- Captured date/time is split into two lines, summary cards are compacted, and a BTC/USDT + USDT.D reference strip is added below the eight cards.
+- Added cached `SPOT_V4_MAJOR_MOVER_CONTEXT_V1` for bounded OI/funding/positioning/taker enrichment on at most six Sonar/Micro candidates per refresh.
+- OI/funding/positioning now feed Major-Mover Precursor before classification while remaining research-only and fail-open.
+- Catalyst remains verified-external-only; unavailable catalyst does not reject or downgrade normal candidates.
+- Normal +10/+20/+30% path, Canonical READY, Paper, Telegram, BE and live orders are unchanged.
+- Targeted regression 38/38 PASS; Python compile and JavaScript syntax checks PASS.
+- See `docs/releases/SPOT_V4_BTC_RESILIENCE_UI_MAJOR_MOVER_CONTEXT_V1.md`.
+
 ## 2026-09-28 — Major-Mover Early Detector V1
 
 - Added research-only SPOT_V4_MAJOR_MOVER_PRECURSOR_V1 between Micro Sonar and bounded Fast Qualification.

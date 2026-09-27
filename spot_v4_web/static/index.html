@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a15">
+  <link rel="stylesheet" href="/static/app.css?v=10a16">
 </head>
 <body>
   <div class="shell">
@@ -47,6 +47,11 @@
           <article><span>Top Rotation</span><strong id="topn">—</strong></article>
           <article><span>Open Positions</span><strong id="activeCount">—</strong></article>
           <article><span>Observation Active</span><strong id="observationCount">—</strong></article>
+        </section>
+        <section class="market-reference-strip" aria-label="BTC dan USDT dominance reference">
+          <div><span>BTC/USDT</span><strong id="btcRefPrice">—</strong><small id="btcRefMove">1H —</small></div>
+          <div><span>USDT.D</span><strong id="usdtRef">—</strong><small id="usdtRefMove">1H —</small></div>
+          <div class="market-ref-time"><span>Reference</span><small id="marketRefTime">ref —</small></div>
         </section>
       </div>
 
@@ -233,6 +238,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a10"></script>
+  <script src="/static/app.js?v=10a16"></script>
 </body>
 </html>

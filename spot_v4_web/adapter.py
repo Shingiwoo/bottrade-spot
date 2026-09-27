@@ -82,6 +82,125 @@ def phase_evidence(path, now):
         return {}, str(exc)
 
 
+def _resilience_badge(resilience):
+    if not isinstance(resilience, dict):
+        return None
+    risk_frames = list(resilience.get("risk_off_frames") or [])
+    score = resilience.get("resilience_score")
+    klass = str(resilience.get("resilience_class") or "")
+    if not risk_frames or score is None:
+        return None
+    labels = {
+        "COUNTER_MARKET_LEADER": ("BTC↓ LEADER", "leader"),
+        "DEFENSIVE_OUTPERFORMER": ("BTC↓ STRONG", "strong"),
+        "RELATIVE_OUTPERFORMER": ("BTC↓ RS+", "relative"),
+    }
+    if klass not in labels:
+        return None
+    label, level = labels[klass]
+    return {
+        "label": label,
+        "level": level,
+        "resilience_class": klass,
+        "resilience_score": score,
+        "confirmation_state": resilience.get("confirmation_state"),
+        "risk_off_frames": risk_frames,
+        "timeframes": deepcopy(resilience.get("timeframes") or {}),
+        "ranking_hint_only": True,
+        "hard_gate": False,
+        "decision_authority": "NONE",
+    }
+
+
+def _optional_resilience_context(research_root, now):
+    path = research_root / "spot_v4_unified_market_context_v1/latest.json"
+    try:
+        value = read(path)
+        fresh(value, now, "observed_at")
+        rows = value.get("contexts")
+        if not isinstance(rows, list):
+            raise Unavailable("MARKET_CONTEXT_ROWS_INVALID")
+    except Unavailable as exc:
+        return {}, None, str(exc)
+
+    index = {}
+    for raw in rows:
+        if not isinstance(raw, dict) or not raw.get("symbol"):
+            continue
+        symbol = str(raw["symbol"]).upper()
+        existing = index.get(symbol)
+        if existing is None:
+            index[symbol] = raw
+            continue
+        try:
+            if stamp(raw.get("observed_at")) > stamp(existing.get("observed_at")):
+                index[symbol] = raw
+        except Unavailable:
+            pass
+
+    reference = None
+    if rows:
+        first = rows[0]
+        usdt = deepcopy(first.get("usdt_d") or {})
+        reference = {
+            "observed_at": value.get("observed_at"),
+            "updated_at": value.get("observed_at"),
+            "btc": deepcopy(first.get("btc") or {}),
+            "usdt_d": usdt,
+            "usdt_d_pct": usdt.get("usdt_d_pct"),
+            "usdt_d_1h_change_pct": (
+                ((usdt.get("usdt_d_frames") or {}).get("1h") or {}).get("change_pct")
+            ),
+            "source": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+        }
+    return index, reference, None
+
+
+def _optional_major_mover_reference(research_root, now):
+    path = research_root / "spot_v4_major_mover_context_v1/latest.json"
+    try:
+        value = read(path)
+        fresh(value, now, "observed_at")
+    except Unavailable as exc:
+        return None, str(exc)
+    ref = value.get("market_reference")
+    return (deepcopy(ref) if isinstance(ref, dict) else None), None
+
+
+def _attach_resilience(row, resilience_index):
+    symbol = str(row.get("symbol") or "").upper()
+    context = resilience_index.get(symbol)
+    if not context:
+        return
+    resilience = context.get("market_pressure_resilience")
+    if not isinstance(resilience, dict):
+        return
+    row["market_pressure_resilience"] = deepcopy(resilience)
+    row["btc_resilience_badge"] = _resilience_badge(resilience)
+
+
+def _annotate_market_movers(market_movers, resilience_index):
+    if not isinstance(market_movers, dict):
+        return
+    for key in ("gainers", "losers"):
+        rows = market_movers.get(key)
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict):
+                    _attach_resilience(row, resilience_index)
+    windows = market_movers.get("windows")
+    if isinstance(windows, dict):
+        for payload in windows.values():
+            if not isinstance(payload, dict):
+                continue
+            for key in ("gainers", "losers"):
+                rows = payload.get(key)
+                if isinstance(rows, list):
+                    for row in rows:
+                        if isinstance(row, dict):
+                            _attach_resilience(row, resilience_index)
+
+
 def _codes(value):
     if isinstance(value, list):
         return [str(item) for item in value if item not in (None, "")]
@@ -290,6 +409,13 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     refresh = read(research_root / "spot_v4_bs_fresh_rotation_refresh_v1/latest_summary.json")
     discovery = read(discovery_path)
 
+    resilience_index, resilience_reference, resilience_error = _optional_resilience_context(
+        research_root, now
+    )
+    major_reference, major_reference_error = _optional_major_mover_reference(
+        research_root, now
+    )
+
     phase_paths = {
         "P5": research_root / "spot_v4_final_entry_policy_v1/latest.json",
         "P6": research_root / "spot_v4_unified_final_qualification_v1/latest.json",
@@ -417,6 +543,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "research_marker": explainability["research_marker"],
             "canonical_gate_bypassed": explainability["canonical_gate_bypassed"],
         }
+        _attach_resilience(row, resilience_index)
         row.update(
             presentation_scope="UNIFIED_OPPORTUNITY",
             canonical_identity_available=True,
@@ -463,6 +590,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
                 canonical_identity_available=False,
                 reserve_discovery=True,
             )
+            _attach_resilience(row, resilience_index)
             row["bs_dev"] = {
                 "bs_dev_state": "RESERVE_DISCOVERY",
                 "bs_plan_state": None,
@@ -498,11 +626,29 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         )
         if safe_movers:
             market_movers = deepcopy(raw_market_movers)
+            _annotate_market_movers(market_movers, resilience_index)
+
+    market_reference = major_reference or resilience_reference or {}
+    if isinstance(market_reference, dict) and resilience_reference:
+        # Preserve richer absolute reference from Major-Mover context while
+        # carrying BTC/USDT.D return context from Unified Market Context.
+        market_reference.setdefault("btc_context", deepcopy(resilience_reference.get("btc") or {}))
+        market_reference.setdefault("usdt_d_context", deepcopy(resilience_reference.get("usdt_d") or {}))
 
     degraded = bool(status.get("lifecycle_error_count") or status.get("rejected_count"))
     return {
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
+        "market_reference": market_reference,
+        "market_pressure": {
+            "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
+            "source_error": resilience_error,
+            "major_reference_error": major_reference_error,
+            "indexed_symbols": len(resilience_index),
+            "ranking_hint_only": True,
+            "hard_gate": False,
+            "decision_authority": "NONE",
+        },
         "candidates": candidates, "rotation_candidates": candidates,
         "active_signals": active,
         "observation_active_signals": active,
