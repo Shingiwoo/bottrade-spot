@@ -1,0 +1,108 @@
+{
+  "model": "SPOT_V4_PHASE_B_H5_TARGETS_V1",
+  "schema_version": "1.0.0",
+  "phase": "PHASE_B_TOTAL40",
+  "status": "PREREGISTERED",
+  "source_h4_manifest_sha256": "3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795",
+  "source_h4_anchor_count": 2140,
+  "required_years": [
+    2024,
+    2025,
+    2026
+  ],
+  "required_combo_count": 9,
+  "target_selection_policy": "MINIMIZE_AUDIT_COUNT_AND_PRETARGET_REPLAY_WHILE_COVERING_ALL_OBSERVED_LANE_STRATEGY_PROFILE_COMBOS_AND_ALL_YEARS",
+  "target_count": 7,
+  "targets": [
+    {
+      "target_ms": 1709971199999,
+      "target_at": "2024-03-09T07:59:59.999Z",
+      "expected_combos": [
+        [
+          "FAST",
+          "MOMENTUM",
+          "SWING_EXPANSION"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1717271999999,
+      "target_at": "2024-06-01T19:59:59.999Z",
+      "expected_combos": [
+        [
+          "SWING",
+          "MOMENTUM",
+          "SWING_EXPANSION"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1754326799999,
+      "target_at": "2025-08-04T16:59:59.999Z",
+      "expected_combos": [
+        [
+          "FAST",
+          "PULLBACK",
+          "PULLBACK_EXPANSION"
+        ],
+        [
+          "MEDIUM",
+          "BREAKOUT",
+          "SWING_EXPANSION"
+        ],
+        [
+          "MEDIUM",
+          "PULLBACK",
+          "PULLBACK_EXPANSION"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1761980399999,
+      "target_at": "2025-11-01T06:59:59.999Z",
+      "expected_combos": [
+        [
+          "FAST",
+          "BREAKOUT",
+          "FAST_EXPLOSIVE"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1778057999999,
+      "target_at": "2026-05-06T08:59:59.999Z",
+      "expected_combos": [
+        [
+          "MEDIUM",
+          "BREAKOUT",
+          "MAJOR_MOVER_CANDIDATE"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1778943599999,
+      "target_at": "2026-05-16T14:59:59.999Z",
+      "expected_combos": [
+        [
+          "FAST",
+          "BREAKOUT",
+          "MAJOR_MOVER_CANDIDATE"
+        ]
+      ]
+    },
+    {
+      "target_ms": 1785646799999,
+      "target_at": "2026-08-02T04:59:59.999Z",
+      "expected_combos": [
+        [
+          "FAST",
+          "BREAKOUT",
+          "SWING_EXPANSION"
+        ]
+      ]
+    }
+  ],
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "h6_auto_start": false
+}

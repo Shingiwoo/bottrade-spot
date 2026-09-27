@@ -57,3 +57,18 @@ def test_all_h4_market_reads_require_as_of():
                     violations.append((str(path.relative_to(ROOT)), node.lineno))
     assert calls == 6
     assert violations == []
+
+def test_phase_b_h3_contract_uses_frozen_40_symbols_if_present():
+    root=Path("/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1/final")
+    if not root.exists():
+        return
+    c=M._load_h3_contract(root)
+    assert c["phase"]=="PHASE_B_TOTAL40"
+    assert len(c["symbols"])==40
+    assert c["symbols"][0]=="BTCUSDT"
+    assert c["cohort_digest_sha256"]=="46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684"
+
+
+def test_supported_h5_phases_include_phase_a_and_phase_b():
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+

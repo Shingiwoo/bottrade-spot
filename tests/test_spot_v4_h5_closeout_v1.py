@@ -20,3 +20,19 @@ def test_required_combo_contract_matches_h4_observed_cells():
 
 def test_required_years_cover_phase_a():
     assert M.REQUIRED_YEARS == {2024,2025,2026}
+
+def test_phase_b_required_combos_derive_from_real_h4_anchors_if_present():
+    p=Path("/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final/historical_causal_anchors.jsonl")
+    if not p.exists():
+        return
+    combos=M._combos_from_h4_anchors(p)
+    assert len(combos)==9
+    assert ("FAST","MOMENTUM","SWING_EXPANSION") in combos
+    assert ("FAST","BREAKOUT","MAJOR_MOVER_CANDIDATE") in combos
+    assert ("MEDIUM","BREAKOUT","MAJOR_MOVER_CANDIDATE") in combos
+
+
+def test_phase_b_status_constant_supported():
+    assert M.PHASE_B=="PHASE_B_TOTAL40"
+    assert M.PHASE_B in M.SUPPORTED_PHASES
+
