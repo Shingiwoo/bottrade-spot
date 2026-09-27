@@ -366,7 +366,8 @@ def main() -> int:
                 or merged.get("status") != "PASS"
                 or merged.get("phase") != PHASE
                 or int(merged.get("source_snapshot_count") or 0) != EXPECTED_TOTAL_SNAPSHOTS
-                or int(merged.get("future_cutoff_violations") or -1) != 0
+                or merged.get("future_cutoff_violations") is None
+                or int(merged.get("future_cutoff_violations")) != 0
                 or merged.get("current_pairlist_used") is not False
                 or merged.get("future_source_read") is not False
                 or merged.get("outcome_source_read") is not False
