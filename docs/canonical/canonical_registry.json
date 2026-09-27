@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "MERGE_PHASE_B_H6_THEN_RUN_FULL_2140_ANCHOR_POST_OUTCOME_EVALUATION"
+      "phase_b_40_next_action": "ADAPT_H7_TEMPORAL_VALIDATION_FOR_PHASE_B_40_USING_TIME_BASED_SPLITS_AND_MATURE_LABELS_ONLY"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H6_READY_TO_RUN",
+      "status": "PHASE_B_H6_COMPLETE_H7_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "MERGE_PHASE_B_H6_THEN_RUN_FULL_2140_ANCHOR_POST_OUTCOME_EVALUATION",
+      "next_action": "ADAPT_H7_TEMPORAL_VALIDATION_FOR_PHASE_B_40_USING_TIME_BASED_SPLITS_AND_MATURE_LABELS_ONLY",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1517,7 +1517,27 @@
       "h6_phase_b_pilot_rows": 25,
       "h6_phase_b_pilot_boundary_violations": 0,
       "h6_phase_b_pilot_dataset_sha256": "083f1fc3fe9b4ac93f76e6f112dd6c81d41212340d57e7af77381467d1b7b696",
-      "h6_phase_b_started": false
+      "h6_phase_b_started": true,
+      "h6_phase_b_terminal_complete": true,
+      "h6_phase_b_status": "PASS",
+      "h6_phase_b_source_git_sha": "ba705626e45d29c908d6a846617971bc991c47a2",
+      "h6_phase_b_manifest_phase": "PHASE_B_TOTAL40",
+      "h6_phase_b_eligible_anchor_count": 2140,
+      "h6_phase_b_dataset_row_count": 2140,
+      "h6_phase_b_unique_exact_generation_count": 2140,
+      "h6_phase_b_duplicate_exact_generation_rows": 0,
+      "h6_phase_b_unique_symbol_count": 39,
+      "h6_phase_b_provider_read_count": 2140,
+      "h6_phase_b_fetch_error_anchor_count": 0,
+      "h6_phase_b_provider_boundary_violations": 0,
+      "h6_phase_b_dataset_semantic_sha256": "1c2ca8381a8997853f537c598b62a1f5365ea15f56e20abc49b93ea60ff96998",
+      "h6_phase_b_dataset_file_sha256": "500e5e13ce40d4681c7cac1ca5509f6cad9a117800a0a1f300bd0a2f44b6e8b4",
+      "h6_phase_b_summary_sha256": "d8afc603ba3ce35dc2659c56c45ddd084763c884bf18692020ae3100452f4ed2",
+      "h6_phase_b_manifest_sha256": "5ba7224a68eb17ddc0c4ae8b0eb4bbdbaca4ea390ba2550fb401224c3593da22",
+      "h6_phase_b_provider_audit_sha256": "197812123e721b02538277f450b06ab8c069393c77c1e05ac141e057ab113ca7",
+      "h6_phase_b_feeds_back_into_h4": false,
+      "h6_phase_b_h7_gate": "READY_TO_START",
+      "h6_phase_b_h7_auto_start": false
     }
   }
 }

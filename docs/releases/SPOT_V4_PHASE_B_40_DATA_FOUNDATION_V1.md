@@ -1612,3 +1612,30 @@ semantic parity across cache hardening = PASS
 
 Full H6 has not yet been accepted; it must run after merge from the exact Git
 SHA.
+
+
+## Phase-B H6 terminal completion
+
+H6 post-anchor outcome evaluation is complete:
+
+```text
+2,140 / 2,140 anchors
+2,140 unique exact-generation rows
+39 symbols
+0 duplicates
+0 fetch errors
+0 provider-boundary violations
+H7 gate = READY_TO_START
+```
+
+Accepted source SHA:
+
+```text
+ba705626e45d29c908d6a846617971bc991c47a2
+```
+
+The full dataset was regenerated after PR #433 corrected the final H6 manifest
+phase from the legacy Phase-A constant to `PHASE_B_TOTAL40`.
+
+H6 does not feed future outcome evidence back into H4 and did not auto-start
+H7.

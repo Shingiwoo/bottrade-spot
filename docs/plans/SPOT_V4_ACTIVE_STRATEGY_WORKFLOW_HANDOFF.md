@@ -1518,3 +1518,44 @@ only then mark H6 COMPLETE / H7 ready
 ```
 
 Do not start H7 before the full H6 closeout.
+
+
+---
+
+# 41. Phase-B H6 COMPLETE / H7 ready
+
+H6 Historical A2 post-anchor evaluation is terminal:
+
+```text
+2,140 / 2,140 rows
+39 symbols
+0 duplicate exact generations
+0 fetch errors
+0 provider-boundary violations
+future outcomes = evaluation only
+feeds back into H4 = false
+```
+
+Accepted implementation:
+
+```text
+PR #432 = Phase-B H6 adaptation
+PR #433 = dynamic manifest phase hotfix
+SHA = ba705626e45d29c908d6a846617971bc991c47a2
+```
+
+Next exact task:
+
+```text
+adapt H7 Temporal Validation to PHASE_B_TOTAL40
+↓
+time-based split only; never random
+↓
+respect horizon maturity / partial labels
+↓
+use H6 outcomes as evaluation labels only
+↓
+do not calibrate from immature rows
+```
+
+H7 was not started in the H6 session.
