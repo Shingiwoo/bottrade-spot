@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "ADAPT_H5_LOOKAHEAD_AUDIT_FOR_PHASE_B_40_THEN_RUN_PHYSICAL_VS_LOGICAL_NO_LOOKAHEAD_AUDIT"
+      "phase_b_40_next_action": "ADAPT_H6_HISTORICAL_A2_FOR_PHASE_B_40_THEN_RUN_POST_ANCHOR_OUTCOME_EVALUATION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H4_COMPLETE_H5_READY",
+      "status": "PHASE_B_H5_COMPLETE_H6_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "ADAPT_H5_LOOKAHEAD_AUDIT_FOR_PHASE_B_40_THEN_RUN_PHYSICAL_VS_LOGICAL_NO_LOOKAHEAD_AUDIT",
+      "next_action": "ADAPT_H6_HISTORICAL_A2_FOR_PHASE_B_40_THEN_RUN_POST_ANCHOR_OUTCOME_EVALUATION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1483,7 +1483,29 @@
       "h4_phase_b_final_anchors_sha256": "d97f7c612f4633c74ce1546709a48e6dc7aac3e64654ac7c23a5be6f08345e4c",
       "h4_phase_b_final_decisions_sha256": "5cb18a269fd991a3d1daca838ade590b3e73cfe4b96fcb983f8bf5af8e83c2d3",
       "h4_phase_b_final_validator_hotfix_pr": 428,
-      "h4_phase_b_final_validator_hotfix_sha": "defd592b5c4f5fc6502998c0150dd2482b0de8a0"
+      "h4_phase_b_final_validator_hotfix_sha": "defd592b5c4f5fc6502998c0150dd2482b0de8a0",
+      "h5_phase_b_started": true,
+      "h5_phase_b_terminal_complete": true,
+      "h5_phase_b_status": "LOOKAHEAD_PASS_PHASE_B",
+      "h5_phase_b_source_git_sha": "f3d201c177fbe71935d02788af1b46fe1a5a0c07",
+      "h5_phase_b_target_count": 7,
+      "h5_phase_b_covered_combo_count": 9,
+      "h5_phase_b_required_combo_count": 9,
+      "h5_phase_b_covered_years": [
+        2024,
+        2025,
+        2026
+      ],
+      "h5_phase_b_decision_mismatches": 0,
+      "h5_phase_b_anchor_mismatches": 0,
+      "h5_phase_b_stage_mismatches": 0,
+      "h5_phase_b_physical_future_row_violations": 0,
+      "h5_phase_b_missing_combos": [],
+      "h5_phase_b_missing_years": [],
+      "h5_phase_b_runner_summary_sha256": "2d1bb699180528f55ea3d73a12ddaae03e6be784e49e919290c8782dca804d11",
+      "h5_phase_b_closeout_sha256": "a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020",
+      "h5_phase_b_h6_gate": "READY_TO_START",
+      "h5_phase_b_h6_auto_start": false
     }
   }
 }
