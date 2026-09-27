@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL="SPOT_V4_A4_STRATEGY_PROFILE_INTEGRATION_V1"
-SCHEMA_VERSION="1.0.0"
+SCHEMA_VERSION="1.1.0"
+PHASE_A="PHASE_A_TOP10"
+PHASE_B="PHASE_B_TOTAL40"
+SUPPORTED_PHASES={PHASE_A,PHASE_B}
 DECISION_AUTHORITY="NONE"
 EXECUTION_EFFECT="NONE"
 
@@ -77,6 +80,40 @@ def atomic_json(p:Path,v:Mapping[str,Any])->None:
     t=p.with_suffix(p.suffix+".tmp")
     t.write_text(json.dumps(dict(v),indent=2,sort_keys=True)+"\n")
     os.replace(t,p)
+
+def load_a32_contract(
+    *,
+    phase:str,
+    a32_path:Path,
+    a32_manifest_path:Path|None,
+)->dict[str,Any]:
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"A4_PHASE_UNSUPPORTED:{phase}")
+    out={
+      "phase":phase,
+      "a3_2_manifest_path":str(a32_manifest_path) if a32_manifest_path else None,
+      "a3_2_manifest_sha256":None,
+    }
+    if phase==PHASE_A:
+        return out
+    if a32_manifest_path is None or not a32_manifest_path.is_file():
+        raise FileNotFoundError("A4_PHASE_B_A3_2_MANIFEST_REQUIRED")
+    m=json.loads(a32_manifest_path.read_text())
+    rows=read_jsonl(a32_path)
+    if (
+      m.get("status")!="PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH"
+      or m.get("phase")!=PHASE_B
+      or int(m.get("cell_count") or 0)!=9
+      or m.get("runtime_expected_move_mode_change") is not False
+      or m.get("a4_gate")!="READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS"
+      or m.get("calibration_dataset_sha256")!=sha(rows)
+    ):
+        raise ValueError("A4_PHASE_B_A3_2_CONTRACT_INVALID")
+    out["a3_2_manifest_sha256"]=sha_file(a32_manifest_path)
+    out["a3_2_calibration_semantic_sha256"]=m.get("calibration_dataset_sha256")
+    out["a3_2_cell_count"]=len(rows)
+    return out
+
 
 def bucket(value:Any)->str|None:
     try:v=float(value)
@@ -170,7 +207,9 @@ def select_expected_move(
               "tradable_case_contract_usable":False,
               "fallback_reason":"A4_RESEARCH_ONLY_NO_PROMOTION",
             }
-        # Insufficient A3.2 cell may still use frozen row-local F2 as hypothesis.
+        # Unsupported or recent-OOS-failed A3.2 cells may still use frozen
+        # row-local F2 as PRECALIBRATION hypothesis only.
+        oos_failed=(dist_status=="HISTORICALLY_CALIBRATED_OOS_FAIL")
         if f2 is not None:
             return {
               **base,
@@ -185,14 +224,22 @@ def select_expected_move(
               "f2_magnitude_candidates":deepcopy(f2.get("magnitude_candidates")),
               "f2_continuation_capacity":deepcopy(f2.get("continuation_capacity")),
               "tradable_case_contract_usable":False,
-              "fallback_reason":"A3_2_INSUFFICIENT_SUPPORT",
+              "fallback_reason":"A3_2_OOS_FAIL" if oos_failed else "A3_2_INSUFFICIENT_SUPPORT",
             }
         return {
           **base,
-          "selection_status":"NO_CASE_CONTRACT_A3_2_INSUFFICIENT_AND_NO_F2",
+          "selection_status":(
+            "NO_CASE_CONTRACT_A3_2_OOS_FAIL_AND_NO_F2"
+            if oos_failed else
+            "NO_CASE_CONTRACT_A3_2_INSUFFICIENT_AND_NO_F2"
+          ),
           "research_cases_pct":None,
           "tradable_case_contract_usable":False,
-          "fallback_reason":"A3_2_INSUFFICIENT_SUPPORT_NO_F2_OVERLAP",
+          "fallback_reason":(
+            "A3_2_OOS_FAIL_NO_F2_OVERLAP"
+            if oos_failed else
+            "A3_2_INSUFFICIENT_SUPPORT_NO_F2_OVERLAP"
+          ),
         }
     if f2 is not None:
         return {
@@ -221,7 +268,20 @@ def select_expected_move(
       "fallback_reason":"NO_A3_2_CELL_AND_NO_F2",
     }
 
-def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
+def build(
+    ready_path:Path,
+    a32_path:Path,
+    f2_path:Path,
+    out:Path,
+    *,
+    phase:str=PHASE_A,
+    a32_manifest_path:Path|None=None,
+)->dict[str,Any]:
+    phase_contract=load_a32_contract(
+      phase=phase,
+      a32_path=a32_path,
+      a32_manifest_path=a32_manifest_path,
+    )
     ready_raw=ready_path.read_bytes()
     ready=json.loads(ready_raw)
     signals=ready.get("signals") if isinstance(ready.get("signals"),list) else []
@@ -399,6 +459,10 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
 
     summary={
       "model":MODEL,"schema_version":SCHEMA_VERSION,
+      "phase":phase,
+      "source_a3_2_manifest_path":phase_contract.get("a3_2_manifest_path"),
+      "source_a3_2_manifest_sha256":phase_contract.get("a3_2_manifest_sha256"),
+      "source_a3_2_calibration_semantic_sha256":phase_contract.get("a3_2_calibration_semantic_sha256"),
       "status":"PASS_A4_RESEARCH_INTEGRATION" if (
         len(overlays)==len(signals) and not identity_failures and f2_plan_hash_mismatch==0
       ) else "FAIL_A4_RESEARCH_INTEGRATION",
@@ -430,6 +494,8 @@ def build(ready_path:Path,a32_path:Path,f2_path:Path,out:Path)->dict[str,Any]:
     atomic_json(out/"summary.json",summary)
     atomic_json(out/"manifest.json",{
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":summary["status"],
+      "phase":phase,
+      "source_a3_2_manifest_sha256":summary.get("source_a3_2_manifest_sha256"),
       "source_ready_feed_sha256":summary["source_ready_feed_sha256"],
       "overlay_row_count":len(overlays),
       "overlay_semantic_sha256":summary["overlay_semantic_sha256"],
@@ -446,8 +512,14 @@ def main()->int:
     p.add_argument("--a3-2",type=Path,default=DEFAULT_A32)
     p.add_argument("--f2",type=Path,default=DEFAULT_F2)
     p.add_argument("--output",type=Path,default=DEFAULT_OUT)
+    p.add_argument("--phase",choices=sorted(SUPPORTED_PHASES),default=PHASE_A)
+    p.add_argument("--a3-2-manifest",type=Path)
     a=p.parse_args()
-    r=build(a.ready_feed,a.a3_2,a.f2,a.output)
+    r=build(
+      a.ready_feed,a.a3_2,a.f2,a.output,
+      phase=a.phase,
+      a32_manifest_path=a.a3_2_manifest,
+    )
     print(json.dumps(r,indent=2,sort_keys=True))
     return 0 if r["status"].startswith("PASS") else 2
 
