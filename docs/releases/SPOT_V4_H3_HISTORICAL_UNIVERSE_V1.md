@@ -235,3 +235,46 @@ spot_v4_h3_historical_universe_v1/deployment_receipt.txt
 
 No canonical service restart was required. H3 remains research-only and has no
 decision or execution authority.
+
+
+---
+
+## Phase-B 40 extension — 2026-09-27
+
+H3 V1 now accepts the exact frozen Phase-B 40 cohort while retaining the
+legacy Phase-A Top-10 behavior.
+
+Phase-B contract:
+
+```text
+phase = PHASE_B_TOTAL40
+symbol_count = 40
+BTC = reference asset
+ranked alt universe = 39 symbols
+full_market_parity = false
+current_pairlist_used = false
+current_exchangeinfo_used = false
+Fresh Rotation = CLOSED_BAR_PHASE_B_40_APPROXIMATION_V1
+```
+
+The 40-symbol universe remains a frozen research cohort, not a claim of full
+historical Binance Spot market parity.
+
+A 1-week Phase-B pilot passed with 6,720 unique rows and zero future-cutoff
+violations.
+
+Full reconstruction is executed as yearly shards. 2025 and 2026 begin one
+closed 1H snapshot before their target year so the first target snapshot keeps
+causal prior-rank continuity. Overlap rows are never included in the final
+merged target-year artifacts.
+
+Expected final shape:
+
+```text
+snapshots = 23,952
+symbols = 40
+rows = 958,080
+years = 2024, 2025, 2026
+```
+
+H3 remains research-only and does not auto-start H4.

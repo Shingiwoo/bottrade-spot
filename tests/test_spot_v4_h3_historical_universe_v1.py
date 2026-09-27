@@ -78,3 +78,22 @@ def test_safety_and_scope_contract():
     assert M.FULL_MARKET_PARITY is False
     assert M.DECISION_AUTHORITY == "NONE"
     assert M.EXECUTION_EFFECT == "NONE"
+
+def test_phase_b_40_cohort_contract():
+    c=M._load_cohort_contract(ROOT/"config"/"spot_v4_phase_b_40_cohort_v1.json")
+    assert c["universe_scope"]=="PHASE_B_TOTAL40"
+    assert c["rank_scope"]=="PHASE_B_40_ALTS_EXCLUDING_BTC_REFERENCE"
+    assert c["fresh_rotation_reconstruction"]=="CLOSED_BAR_PHASE_B_40_APPROXIMATION_V1"
+    assert c["output_stem"]=="h3_phase_b_40"
+    assert len(c["symbols"])==40
+    assert c["symbols"][0]=="BTCUSDT"
+
+
+def test_phase_a_contract_remains_backward_compatible():
+    c=M._load_cohort_contract(ROOT/"config"/"spot_v4_h2_2_anchor_cohort_v1.json")
+    assert c["universe_scope"]=="PHASE_A_TOP10"
+    assert c["rank_scope"]=="PHASE_A_ALTS_EXCLUDING_BTC_REFERENCE"
+    assert c["fresh_rotation_reconstruction"]=="CLOSED_BAR_PHASE_A_APPROXIMATION_V1"
+    assert c["output_stem"]=="h3_phase_a"
+    assert M._load_cohort(ROOT/"config"/"spot_v4_h2_2_anchor_cohort_v1.json")==c["symbols"]
+

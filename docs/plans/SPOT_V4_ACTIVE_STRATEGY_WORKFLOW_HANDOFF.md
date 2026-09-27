@@ -1240,3 +1240,39 @@ SUI derived files = 198
 Manual H2.3 runs are retired while the guarded daemon is active. Read the
 daemon state until terminal 40/40. At terminal H2.3 COMPLETE, retire its reboot
 entry and independently verify all 40 manifests before starting H3.
+
+
+---
+
+# 33. Phase-B H2.3 complete / H3 historical universe ready
+
+H2.3 is terminal and strictly verified:
+
+```text
+40 / 40 valid
+0 invalid
+0 missing
+H2.3 reboot cron retired
+```
+
+Canonical order is:
+
+```text
+H3 Historical Universe Reconstruction
+→ H4 Historical Causal Replay
+→ SGT Historical Strategy Ground Truth
+```
+
+Do not skip the H3 point-in-time universe gate.
+
+Phase-B H3 pilot passed:
+
+```text
+168 snapshots x 40 = 6,720 rows
+future cutoff violations = 0
+full_market_parity = false
+```
+
+Full H3 should run through the guarded yearly-shard daemon and stop at terminal
+Phase-B H3 COMPLETE. H4 remains blocked until the final 958,080-row H3 artifact
+is independently validated.
