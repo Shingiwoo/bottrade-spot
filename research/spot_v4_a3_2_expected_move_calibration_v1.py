@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL="SPOT_V4_A3_2_EXPECTED_MOVE_CALIBRATION_V1"
-SCHEMA_VERSION="1.0.0"
+SCHEMA_VERSION="1.1.0"
+PHASE_A="PHASE_A_TOP10"
+PHASE_B="PHASE_B_TOTAL40"
+SUPPORTED_PHASES={PHASE_A,PHASE_B}
 DECISION_AUTHORITY="NONE"
 EXECUTION_EFFECT="NONE"
 MINIMUM_EDGE_PCT=4.0
@@ -43,6 +46,70 @@ def sha(v:Any)->str:
 
 def sha_file(p:Path)->str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+def load_phase_contract(
+    *,
+    phase:str,
+    h6_path:Path,
+    h6_manifest_path:Path|None,
+    h7_summary_path:Path|None,
+    assign_path:Path,
+    forward_path:Path,
+)->dict[str,Any]:
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"A3_2_PHASE_UNSUPPORTED:{phase}")
+    out={
+      "phase":phase,
+      "h6_manifest_path":str(h6_manifest_path) if h6_manifest_path else None,
+      "h6_manifest_sha256":None,
+      "h7_summary_path":str(h7_summary_path) if h7_summary_path else None,
+      "h7_summary_sha256":None,
+    }
+    if phase==PHASE_A:
+        return out
+
+    if h6_manifest_path is None or not h6_manifest_path.is_file():
+        raise FileNotFoundError("A3_2_PHASE_B_H6_MANIFEST_REQUIRED")
+    h6m=json.loads(h6_manifest_path.read_text())
+    if (
+      h6m.get("status")!="PASS"
+      or h6m.get("phase")!=PHASE_B
+      or int(h6m.get("dataset_row_count") or 0)!=2140
+      or h6m.get("h7_gate")!="READY_TO_START"
+      or h6m.get("dataset_file_sha256")!=sha_file(h6_path)
+    ):
+        raise ValueError("A3_2_PHASE_B_H6_CONTRACT_INVALID")
+
+    if h7_summary_path is None or not h7_summary_path.is_file():
+        raise FileNotFoundError("A3_2_PHASE_B_H7_SUMMARY_REQUIRED")
+    h7=json.loads(h7_summary_path.read_text())
+    integ=h7.get("integrity") or {}
+    if (
+      h7.get("status")!="PASS_H7_PHASE_B_TEMPORAL_VALIDATION"
+      or h7.get("phase")!=PHASE_B
+      or sum(int(v) for v in (h7.get("partition_counts") or {}).values())!=2140
+      or integ.get("random_split_used") is not False
+      or integ.get("chronological_non_overlapping") is not True
+      or integ.get("historical_rows_assigned_exactly_once") is not True
+      or int(integ.get("duplicate_exact_generation_rows") or 0)!=0
+      or int(integ.get("historical_forward_decision_overlap_rows") or 0)!=0
+      or int(integ.get("horizon_leakage_violations") or 0)!=0
+      or int(integ.get("maturity_rule_violations") or 0)!=0
+      or h7.get("a3_2_gate")!="READY_WITH_SUPPORT_AWARE_CELL_POLICY"
+      or h7.get("calibration_performed") is not False
+    ):
+        raise ValueError("A3_2_PHASE_B_H7_CONTRACT_INVALID")
+    if h7.get("assignment_sha256")!=sha_file(assign_path):
+        raise ValueError("A3_2_PHASE_B_ASSIGNMENT_SHA_MISMATCH")
+    if h7.get("forward_nonoverlap_sha256")!=sha_file(forward_path):
+        raise ValueError("A3_2_PHASE_B_FORWARD_SHA_MISMATCH")
+
+    out["h6_manifest_sha256"]=sha_file(h6_manifest_path)
+    out["h7_summary_sha256"]=sha_file(h7_summary_path)
+    out["historical_rows"]=2140
+    out["forward_rows"]=int(h7.get("forward_nonoverlap_rows") or 0)
+    return out
+
 
 def read_jsonl(p:Path)->list[dict[str,Any]]:
     return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
@@ -198,7 +265,55 @@ def gate(dev:Mapping[str,Any], test:Mapping[str,Any], kind:str)->dict[str,Any]:
       "ratio_ok":ratio_ok,"hit_rate_ok":hit_ok,
     }
 
-def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Path, out:Path)->dict[str,Any]:
+def distribution_status_for_phase(
+    *,
+    tier:str,
+    validation_gate:Mapping[str,Any],
+    holdout_gate:Mapping[str,Any],
+    oos_gate:Mapping[str,Any],
+    phase:str,
+)->str:
+    if tier=="INSUFFICIENT":
+        return "PRECALIBRATION_INSUFFICIENT_SUPPORT"
+    oos_required=(phase==PHASE_B)
+    temporal_gates_pass=bool(
+      validation_gate.get("pass")
+      and holdout_gate.get("pass")
+      and (oos_gate.get("pass") if oos_required else True)
+    )
+    if tier=="STRONG" and temporal_gates_pass:
+        return "HOLDOUT_VALIDATED_STRONG"
+    if tier=="MODERATE" and temporal_gates_pass:
+        return "HOLDOUT_VALIDATED_PROVISIONAL"
+    if (
+      oos_required
+      and validation_gate.get("pass")
+      and holdout_gate.get("pass")
+      and not oos_gate.get("pass")
+    ):
+        return "HISTORICALLY_CALIBRATED_OOS_FAIL"
+    return "HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
+
+
+def build(
+    h6_path:Path,
+    assign_path:Path,
+    forward_path:Path,
+    ready_feed_path:Path,
+    out:Path,
+    *,
+    phase:str=PHASE_A,
+    h6_manifest_path:Path|None=None,
+    h7_summary_path:Path|None=None,
+)->dict[str,Any]:
+    phase_contract=load_phase_contract(
+      phase=phase,
+      h6_path=h6_path,
+      h6_manifest_path=h6_manifest_path,
+      h7_summary_path=h7_summary_path,
+      assign_path=assign_path,
+      forward_path=forward_path,
+    )
     h6=read_jsonl(h6_path); assignments=read_jsonl(assign_path); forward=read_jsonl(forward_path)
     forward_enriched,forward_join_audit=enrich_forward_exact(forward,ready_feed_path)
     if not forward_join_audit["exact_join_complete"]:
@@ -273,14 +388,13 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
       floor_supported=bool(p50 is not None and float(p50)>=MINIMUM_EDGE_PCT)
       case_collapse=bool(cases and (cases["base"]==cases["primary"] or cases["primary"]==cases["stretch"]))
 
-      if tier=="STRONG" and vg.get("pass") and hg.get("pass"):
-        distribution_status="HOLDOUT_VALIDATED_STRONG"
-      elif tier=="MODERATE" and vg.get("pass") and hg.get("pass"):
-        distribution_status="HOLDOUT_VALIDATED_PROVISIONAL"
-      elif tier!="INSUFFICIENT":
-        distribution_status="HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
-      else:
-        distribution_status="PRECALIBRATION_INSUFFICIENT_SUPPORT"
+      distribution_status=distribution_status_for_phase(
+        tier=tier,
+        validation_gate=vg,
+        holdout_gate=hg,
+        oos_gate=og,
+        phase=phase,
+      )
 
       if distribution_status=="HOLDOUT_VALIDATED_STRONG" and floor_supported:
         case_status="CALIBRATED_CASE_CONTRACT_READY_RESEARCH"
@@ -363,7 +477,12 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
     write_jsonl(out/"forward_annotation_snapshot.jsonl",annotation_snapshot)
     summary={
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":status,
+      "phase":phase,
       "generated_at":datetime.now(UTC).isoformat().replace("+00:00","Z"),
+      "source_h6_manifest_path":phase_contract.get("h6_manifest_path"),
+      "source_h6_manifest_sha256":phase_contract.get("h6_manifest_sha256"),
+      "source_h7_summary_path":phase_contract.get("h7_summary_path"),
+      "source_h7_summary_sha256":phase_contract.get("h7_summary_sha256"),
       "source_h6_sha256":sha_file(h6_path),
       "source_h7_assignment_sha256":sha_file(assign_path),
       "source_forward_snapshot_sha256":sha_file(forward_path),
@@ -398,6 +517,9 @@ def build(h6_path:Path, assign_path:Path, forward_path:Path, ready_feed_path:Pat
     atomic_json(out/"summary.json",summary)
     atomic_json(out/"manifest.json",{
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":status,
+      "phase":phase,
+      "source_h6_manifest_sha256":summary.get("source_h6_manifest_sha256"),
+      "source_h7_summary_sha256":summary.get("source_h7_summary_sha256"),
       "cell_count":len(results),"calibration_dataset_sha256":summary["calibration_dataset_sha256"],
       "runtime_expected_move_mode_change":False,"a4_gate":summary["a4_gate"],
       **MUTATION_CONTRACT,
@@ -411,8 +533,16 @@ def main()->int:
     p.add_argument("--forward",type=Path,default=DEFAULT_FORWARD)
     p.add_argument("--ready-feed",type=Path,default=DEFAULT_READY_FEED)
     p.add_argument("--output",type=Path,default=DEFAULT_OUT)
+    p.add_argument("--phase",choices=sorted(SUPPORTED_PHASES),default=PHASE_A)
+    p.add_argument("--h6-manifest",type=Path)
+    p.add_argument("--h7-summary",type=Path)
     a=p.parse_args()
-    r=build(a.h6,a.assignment,a.forward,a.ready_feed,a.output)
+    r=build(
+      a.h6,a.assignment,a.forward,a.ready_feed,a.output,
+      phase=a.phase,
+      h6_manifest_path=a.h6_manifest,
+      h7_summary_path=a.h7_summary,
+    )
     print(json.dumps(r,indent=2,sort_keys=True))
     return 0 if r["status"].startswith("PASS") else 2
 
