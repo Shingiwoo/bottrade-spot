@@ -71,6 +71,29 @@ def _read_json(path: Path) -> dict[str, Any]:
     return value
 
 
+def _classify_downloader_result(code: int, payload: Mapping[str, Any] | None) -> str:
+    """Classify one bounded downloader invocation without treating progress as failure."""
+    if code != 0 or not payload or payload.get("status") != "PASS":
+        return "ERROR"
+    counts = payload.get("counts")
+    if not isinstance(counts, Mapping):
+        return "ERROR"
+    try:
+        error_count = int(counts.get("ERROR", -1))
+        planned = int(payload.get("planned_files", -1))
+        visited = int(payload.get("visited_files", -1))
+        work_attempted = int(payload.get("work_attempted_files", -1))
+    except (TypeError, ValueError):
+        return "ERROR"
+    if error_count != 0 or planned < 0 or visited < 0 or work_attempted < 0:
+        return "ERROR"
+    if visited == planned:
+        return "COMPLETE"
+    if visited < planned and work_attempted > 0:
+        return "IN_PROGRESS_BOUNDED"
+    return "ERROR"
+
+
 def _cohort_target_total(cohort: Mapping[str, Any]) -> int:
     value = cohort.get("target_total_now")
     if value is None:
@@ -432,14 +455,13 @@ def main() -> int:
                 "downloader_status": payload.get("status") if payload else None,
                 "counts": payload.get("counts") if payload else None,
             }
-            if (
-                code == 0
-                and payload
-                and payload.get("status") == "PASS"
-                and int(payload.get("counts", {}).get("ERROR", -1)) == 0
-                and int(payload.get("planned_files", -1)) == int(payload.get("visited_files", -2))
-            ):
-                result["status"] = "COMPLETE"
+            classification = _classify_downloader_result(code, payload)
+            result["status"] = classification
+            if payload:
+                result["planned_files"] = payload.get("planned_files")
+                result["visited_files"] = payload.get("visited_files")
+                result["work_attempted_files"] = payload.get("work_attempted_files")
+            if classification == "COMPLETE":
                 state["completed"][symbol] = {
                     "status": "COMPLETE",
                     "completed_at": _iso_now(),
@@ -450,8 +472,9 @@ def main() -> int:
                     "run_id": payload.get("run_id"),
                 }
                 state["failures"].pop(symbol, None)
+            elif classification == "IN_PROGRESS_BOUNDED":
+                state["failures"].pop(symbol, None)
             else:
-                result["status"] = "ERROR"
                 result["output_tail"] = tail
                 state["failures"][symbol] = result
             cycle_results.append(result)
