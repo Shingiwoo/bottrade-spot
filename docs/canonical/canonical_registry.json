@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "MERGE_AND_DEPLOY_PHASE_B_H4_GUARDED_MONTHLY_REPLAY"
+      "phase_b_40_next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H4_ALLOW_GUARDED_MONTHLY_REPLAY_TO_CONTINUE"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H4_READY_TO_DEPLOY",
+      "status": "PHASE_B_H4_RUNNING_GUARDED",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "MERGE_AND_DEPLOY_PHASE_B_H4_GUARDED_MONTHLY_REPLAY",
+      "next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H4_ALLOW_GUARDED_MONTHLY_REPLAY_TO_CONTINUE",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1446,7 +1446,23 @@
       "h4_phase_b_shard_count": 33,
       "h4_phase_b_shard_timeout_sec": 1200,
       "h4_phase_b_auto_h5": false,
-      "h4_phase_b_started": false
+      "h4_phase_b_started": true,
+      "h4_phase_b_guarded_daemon_deployed": true,
+      "h4_phase_b_initial_deploy_sha": "d2940e07adfdf95c582bebb415fe03e834ab8550",
+      "h4_phase_b_validator_hotfix_pr": 426,
+      "h4_phase_b_deploy_sha": "3e05b7538d00795360fb5ec2cc3d6c5347297eda",
+      "h4_phase_b_deploy_root": "/mnt/spot/ext/tmp/phaseb-h4-daemon-3e05b753",
+      "h4_phase_b_output_root": "/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1",
+      "h4_phase_b_launcher": "/mnt/spot/ext/tmp/phaseb-h4-daemon-3e05b753/launch_h4_daemon.sh",
+      "h4_phase_b_launcher_sha256": "83300a19ac0723771eea4bc900c9133add104f0c6587a1c328e8580d41a27558",
+      "h4_phase_b_pid_at_deploy": 2071394,
+      "h4_phase_b_reboot_cron": true,
+      "h4_phase_b_completed_shard_count": 1,
+      "h4_phase_b_remaining_shard_count": 32,
+      "h4_phase_b_current_shard": "2024-02",
+      "h4_phase_b_status_snapshot": "RUNNING",
+      "h4_phase_b_january_manifest_sha256": "18c8a7d75e4d1a43d2803b099af82cc8f25ca48e86d2164327556c5f386ed179",
+      "h4_phase_b_january_checkpoint_sha256": "dbeca0710b4be6926b694cc2e1fd12083d6d1b6a866ebe2fc7857ffd2da9a19f"
     }
   }
 }

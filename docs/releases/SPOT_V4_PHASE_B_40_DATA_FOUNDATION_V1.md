@@ -1519,3 +1519,26 @@ outcome source read = false
 
 Full replay will run through 33 monthly checkpoint-continuous shards with a hard
 20-minute cap per shard and no automatic H5 transition.
+
+
+## Phase-B H4 runtime deployment
+
+H4 guarded monthly replay is now active from exact Git SHA:
+
+```text
+3e05b7538d00795360fb5ec2cc3d6c5347297eda
+```
+
+The first 2024-01 shard is frozen PASS and reused. A validator-only false halt
+was corrected in PR #426; no historical evidence artifact was rewritten.
+
+Current checkpoint:
+
+```text
+completed = 1 / 33 monthly shards
+current = 2024-02
+remaining = 32
+future-cutoff errors = 0 in completed shard
+daemon = persistent / reboot resilient
+no auto H5
+```
