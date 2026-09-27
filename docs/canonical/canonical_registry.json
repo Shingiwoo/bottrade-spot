@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "RUN_PHASE_B_FINAL_PRODUCTION_REVIEW_WITH_ZERO_AUTO_PROMOTION_AND_EXPLICIT_SECTOR_GATES"
+      "phase_b_40_next_action": "ACCUMULATE_EVIDENCE_AGAINST_FROZEN_PHASE_B_PROMOTION_GATES_NO_AUTO_PROMOTION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_A4_COMPLETE_FINAL_REVIEW_READY",
+      "status": "PHASE_B_FINAL_PRODUCTION_REVIEW_COMPLETE_ZERO_PROMOTION",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "RUN_PHASE_B_FINAL_PRODUCTION_REVIEW_WITH_ZERO_AUTO_PROMOTION_AND_EXPLICIT_SECTOR_GATES",
+      "next_action": "ACCUMULATE_EVIDENCE_AGAINST_FROZEN_PHASE_B_PROMOTION_GATES_NO_AUTO_PROMOTION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1639,7 +1639,30 @@
       "a4_phase_b_runtime_expected_move_mode": "PRECALIBRATION",
       "a4_phase_b_runtime_mode_change": false,
       "a4_phase_b_production_promotion_performed": false,
-      "a4_phase_b_final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION"
+      "a4_phase_b_final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION",
+      "final_review_phase_b_started": true,
+      "final_review_phase_b_terminal_complete": true,
+      "final_review_phase_b_status": "PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION",
+      "final_review_phase_b_source_git_sha": "2d09e54977b9cea06896fe685762fe15d4f5988d",
+      "final_review_phase_b_ready_rows": 579,
+      "final_review_phase_b_paper_rows": 36,
+      "final_review_phase_b_target_exit_opportunities": 72,
+      "final_review_phase_b_target_exit_candidates": 2,
+      "final_review_phase_b_strategy_passed_cell_count": 0,
+      "final_review_phase_b_fast_breakout_decisive_ceiling": 6,
+      "final_review_phase_b_fast_breakout_minimum_required": 30,
+      "final_review_phase_b_expected_move_research_ready_cells": 1,
+      "final_review_phase_b_expected_move_forward_supported_cells": 0,
+      "final_review_phase_b_expected_move_forward_mature_n": 8,
+      "final_review_phase_b_expected_move_forward_required_n": 30,
+      "final_review_phase_b_eligible_sector_count": 0,
+      "final_review_phase_b_new_promotion_count": 0,
+      "final_review_phase_b_production_change_required": false,
+      "final_review_phase_b_final_review_sha256": "5847034abf0ac68b477e57d5d5054aba7f2ca3e41077c466fbacd48ae84e1ea8",
+      "final_review_phase_b_manifest_sha256": "e848d2ab281bc0e7e8924897f1fffeda36725e415195c1138daa157bad62ffdd",
+      "final_review_phase_b_ready_snapshot_sha256": "36f1a3f87316a458b350abd29aaa9b909f8cf50e6415d9673d303f86b0819fcf",
+      "final_review_phase_b_paper_snapshot_sha256": "022ea4382d41b656c59d907488b4e261777505bb404f9e71ab89785adf254281",
+      "final_review_phase_b_target_exit_snapshot_sha256": "69b4903a26719ca5c9ebc59a15e0e3edfe9ba9fcaf66464f31daf64a38d464f1"
     }
   }
 }

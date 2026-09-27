@@ -74,3 +74,232 @@ Runtime directory: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_final_prod
 Official Binance Spot API and public-data repositories were rechecked before the review. The review performs no market fetch and no exchange action.
 
 Final roadmap state: H3, H4, H5, H6, H7, A3.2, A4 and Final Production Review are complete. Next action is evidence accumulation against the frozen promotion gates.
+
+
+---
+
+## Phase-B 40 Final Production Review — 2026-09-28
+
+Phase-B final review is complete.
+
+```text
+status = PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION
+phase = PHASE_B_TOTAL40
+eligible sectors for separate change control = 0
+new promotion count = 0
+production change required = false
+```
+
+The accepted review was run from exact merged Git SHA:
+
+```text
+implementation PR = #442
+source Git SHA =
+2d09e54977b9cea06896fe685762fe15d4f5988d
+```
+
+### Frozen review evidence
+
+```text
+READY rows = 579
+PAPER outcome rows = 36
+Target/Exit opportunities = 72
+Target/Exit research candidates = 2
+```
+
+Accepted snapshot hashes:
+
+```text
+READY snapshot SHA256 =
+36f1a3f87316a458b350abd29aaa9b909f8cf50e6415d9673d303f86b0819fcf
+
+PAPER snapshot SHA256 =
+022ea4382d41b656c59d907488b4e261777505bb404f9e71ab89785adf254281
+
+Target/Exit snapshot SHA256 =
+69b4903a26719ca5c9ebc59a15e0e3edfe9ba9fcaf66464f31daf64a38d464f1
+```
+
+### Sector verdicts
+
+| Sector | Gate | Verdict | Production action |
+|---|---|---|---|
+| Lane | existing authority retained | KEEP_CURRENT_CANONICAL | none |
+| Strategy/Profile | FAIL | HOLD_RESEARCH_ONLY | none |
+| Expected Move | FAIL | HOLD_PRECALIBRATION | none |
+| Magnitude | FAIL | HOLD_RESEARCH_ONLY | none |
+| Target | FAIL | KEEP_BASELINE_HOLD_NEW_STRUCTURAL_PROMOTION | none |
+| Exit | FAIL | KEEP_FULL_TP1_V1_HOLD_NEW_EXIT_PROMOTION | none |
+
+No sector is eligible for separate promotion change control at this snapshot.
+
+### Strategy/Profile gate
+
+Preregistered review still requires:
+
+```text
+exact generation / exact plan
+>= 30 decisive outcomes per review cell
+TP1_FIRST >= 65%
+outcome schema compatible with the preregistered gate
+separate change control after gate
+```
+
+Current PAPER schema remains:
+
+```text
+TP1 / INVALID / WAIT
+```
+
+and is not silently relabeled to
+`TP1_FIRST / STOP_FIRST / AMBIGUOUS`.
+
+Current review-cell evidence:
+
+```text
+FAST_BREAKOUT:
+TP1 = 3
+INVALID = 3
+WAIT = 1
+decisive sample ceiling = 6 / 30
+proxy TP1 rate if INVALID were stop = 50%
+schema-equivalent = false
+promotion gate = false
+
+FAST_MOMENTUM decisive ceiling = 0
+MEDIUM_MOMENTUM decisive ceiling = 0
+SWING_MOMENTUM decisive ceiling = 0
+```
+
+Therefore Strategy/Profile remains research-only.
+
+### Expected Move gate
+
+A3.2 has one research-ready historical cell:
+
+```text
+MEDIUM / PULLBACK / PULLBACK_EXPANSION
+support tier = STRONG
+validation = PASS
+holdout = PASS
+recent OOS = PASS
+minimum edge P50 = supported
+```
+
+But its exact Forward endpoint evidence remains:
+
+```text
+status = LOW_N
+mature 48h rows = 8
+required for Final Review = AVAILABLE_STRONG and mature N >= 30
+```
+
+Therefore:
+
+```text
+research-ready cells = 1
+forward-supported reviewable cells = 0
+Expected Move promotion gate = false
+runtime mode = PRECALIBRATION
+```
+
+### Magnitude gate
+
+Magnitude remains research-only because:
+
+```text
+no standalone temporally validated Magnitude authority contract
+Expected Move is not production-authoritative
+A4 magnitude promotion is forbidden
+```
+
+### Target gate
+
+Latest target/exit research snapshot:
+
+```text
+opportunities = 72
+target/exit research candidates = 2
+WAIT_FINAL_QUALIFICATION = 70
+target mutation = false
+```
+
+There is still no validated structural/liquidity supersession contract.
+
+Canonical target baseline remains the default lane ladder with:
+
+```text
+TP1 >= max(4%, 2R)
+```
+
+### Exit gate
+
+Canonical exit remains:
+
+```text
+FULL_TP1_V1
+100% at TP1
+no production runner promotion
+no trailing promotion
+no stop widening
+```
+
+No profile-specific exit/capture policy has passed a separate production gate.
+
+### Final mutation boundary
+
+```text
+production mutation = false
+strategy mutation = false
+profile mutation = false
+Expected Move mutation = false
+Magnitude mutation = false
+target mutation = false
+exit mutation = false
+READY mutation = false
+PAPER mutation = false
+Telegram mutation = false
+BE mutation = false
+live order change = false
+```
+
+No deploy or service restart is required.
+
+### Accepted artifacts
+
+```text
+runtime output =
+/mnt/spot/ext/research/spot_v4_final_production_review_phase_b_40_v1
+
+final_review.json SHA256 =
+5847034abf0ac68b477e57d5d5054aba7f2ca3e41077c466fbacd48ae84e1ea8
+
+manifest.json SHA256 =
+e848d2ab281bc0e7e8924897f1fffeda36725e415195c1138daa157bad62ffdd
+```
+
+### Next state
+
+Phase-B research roadmap through Final Production Review is closed.
+
+Next work is evidence accumulation against the frozen gates, not automatic
+promotion:
+
+```text
+Strategy/Profile:
+  collect preregistered exact-plan decisive outcomes
+
+Expected Move:
+  collect mature exact Forward endpoint evidence
+  until at least 30 mature rows for a review-ready cell
+
+Magnitude:
+  build standalone temporally validated authority contract only after
+  Expected Move becomes reviewable
+
+Target:
+  accumulate validated structural/liquidity supersession evidence
+
+Exit:
+  validate profile-specific capture/runner policy under separate gate
+```
