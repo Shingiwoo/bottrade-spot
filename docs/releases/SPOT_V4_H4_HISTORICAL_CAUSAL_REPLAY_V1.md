@@ -573,3 +573,80 @@ no H5 auto-start
 ```
 
 Combined H4 / merger / guarded-daemon regression suite: **17 / 17 PASS**.
+
+
+---
+
+## Phase-B guarded H4 deployment + zero-validation hotfix
+
+Initial deployment source:
+
+```text
+PR #425
+merge SHA = d2940e07adfdf95c582bebb415fe03e834ab8550
+```
+
+The first monthly shard, 2024-01, completed successfully:
+
+```text
+source snapshots = 744
+processed snapshots = 0
+skipped inactive = 744
+decision rows = 0
+anchors = 0
+future cutoff violations = 0
+status = PASS
+checkpoint sha256 = dbeca0710b4be6926b694cc2e1fd12083d6d1b6a866ebe2fc7857ffd2da9a19f
+manifest sha256 = 18c8a7d75e4d1a43d2803b099af82cc8f25ca48e86d2164327556c5f386ed179
+```
+
+The daemon then falsely reported `HALT_SHARD_VALIDATION_ERROR`. Root cause was
+a validator expression that treated explicit numeric zero as missing:
+
+```text
+int(future_cutoff_violations or -1)
+```
+
+Therefore valid `0` became `-1`.
+
+Hotfix:
+
+```text
+PR #426
+merge / redeploy SHA = 3e05b7538d00795360fb5ec2cc3d6c5347297eda
+combined H4 tests = 18 / 18 PASS
+real 2024-01 shard validation = PASS
+```
+
+No H4 artifact was modified by the hotfix. The valid January shard and its
+checkpoint were reused unchanged.
+
+Immutable deployment:
+
+```text
+deploy root = /mnt/spot/ext/tmp/phaseb-h4-daemon-3e05b753
+output root = /mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1
+launcher = /mnt/spot/ext/tmp/phaseb-h4-daemon-3e05b753/launch_h4_daemon.sh
+launcher sha256 = 83300a19ac0723771eea4bc900c9133add104f0c6587a1c328e8580d41a27558
+pid at redeploy = 2071394
+root required = NO
+```
+
+Runtime after hotfix redeploy:
+
+```text
+completed shards = 1 / 33
+current shard = 2024-02
+remaining shards = 32
+checkpoint input = 2024-01/checkpoint.json
+resource guard = PASS
+auto H5 = false
+```
+
+Reboot resilience:
+
+```text
+@reboot sleep 60 && /mnt/spot/ext/tmp/phaseb-h4-daemon-3e05b753/launch_h4_daemon.sh
+```
+
+Do not run parallel manual H4 shards while the daemon is active.
