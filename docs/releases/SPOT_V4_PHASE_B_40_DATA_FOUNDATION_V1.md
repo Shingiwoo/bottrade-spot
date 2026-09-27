@@ -1142,3 +1142,100 @@ trading-authority guard was relaxed.
 Binance public-data contract was rechecked before the fix: Spot archives remain
 daily/monthly, Spot timestamps from 2025-01-01 are microseconds, and archive ZIP
 files have companion SHA-256 CHECKSUM files.
+
+
+## H2.2 terminal completion and H2.3 Phase-B continuation
+
+H2.2 guarded collection reached terminal completion:
+
+```text
+status = COMPLETE
+completed = 40 / 40
+remaining = 0
+failures = 0
+partial errors = 0
+target end = 2026-09-24 for all 40
+cohort digest = 46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684
+```
+
+The H2.2 reboot cron was retired after terminal verification. Existing SGT-3
+cron remained unchanged.
+
+H2.3 canonical implementation already exists:
+
+```text
+scripts/spot_v4_h2_3_normalize_derive_v1.py
+docs/releases/SPOT_V4_H2_3_NORMALIZE_DERIVE_V1.md
+```
+
+H2.3 preflight against the exact frozen Phase-B 40:
+
+```text
+isolated python = 3.14.4
+numpy = 2.5.3
+pyarrow = 25.0.1
+canonical H2.3 tests = 8 / 8 PASS
+existing valid manifests = 10 / 40
+invalid existing manifests = 0
+missing Phase-B additions = 30
+critical services active = none
+resource guard = PASS
+Spot dataset size ≈ 3.18 GB
+filesystem free ≈ 181 GB
+```
+
+The existing Phase-A 10 manifests satisfy the Phase-B H2.3 completion contract
+and therefore must be reused rather than recomputed.
+
+A guarded Phase-B H2.3 daemon is added:
+
+```text
+scripts/spot_v4_phase_b_h2_3_guarded_daemon_v1.py
+```
+
+Contract:
+
+```text
+frozen cohort exact digest required
+seed existing valid H2.3 manifests
+one missing symbol per cycle
+isolated pyarrow environment only
+ionice class 2 priority 7
+nice priority 10
+load1 guard <= 1.5
+minimum MemAvailable = 3 GiB
+minimum filesystem free = 120 GiB
+Spot dataset budget = 60 GiB
+critical-service guard retained
+raw CHECKSUM + ZIP CRC revalidated by canonical H2.3 runner
+manifest must pass exact row/derived-count invariants after each PASS
+invalid existing manifest = HALT fail closed
+symbol timeout = HALT fail closed
+terminal 40/40 = daemon exits
+no automatic H3
+```
+
+Manifest acceptance requires:
+
+```text
+normalized 1m rows = 1,437,120
+first open = 1704067200000
+last open = 1790294340000
+missing 1m bars = 0
+
+5m  = 287,424 complete
+15m = 95,808 complete
+1h  = 23,952 complete
+4h  = 5,988 complete
+1d  = 998 complete
+W1  = 142 complete
+
+W1 incomplete buckets skipped = 1
+all other incomplete buckets = 0
+normalized parquet partitions = 33
+derived parquet files = 198
+```
+
+Combined H2.3 + guarded-daemon regression suite: **14 / 14 PASS**.
+
+No Strategy replay, PAPER, READY, Telegram, BE, or live authority is introduced.
