@@ -25,7 +25,9 @@ from typing import Any, Iterable, Mapping
 MODEL = "SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1"
 SCHEMA_VERSION = "1.0.0"
 ANCHOR_MODEL = "HISTORICAL_CAUSAL_ANCHOR"
-PHASE = "PHASE_A_TOP10"
+PHASE = "PHASE_A_TOP10"  # legacy/default Phase-A scope
+PHASE_B = "PHASE_B_TOTAL40"
+SUPPORTED_PHASES = {PHASE, PHASE_B}
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 CURRENT_PAIRLIST_USED = False
@@ -280,21 +282,86 @@ class HistoricalKlineClient:
         return result
 
 
-def _load_h3_rows(root: Path) -> list[dict[str, Any]]:
+def _load_h3_contract(root: Path) -> dict[str, Any]:
+    root = Path(root)
+    manifest_path = root / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"H4_H3_MANIFEST_MISSING:{manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    phase = str(manifest.get("phase") or "")
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"H4_H3_PHASE_UNSUPPORTED:{phase}")
+
+    if phase == PHASE:
+        if manifest.get("status") != "PASS":
+            raise ValueError("H4_H3_PHASE_A_NOT_PASS")
+        pattern = "h3_phase_a_*.parquet"
+        rank_field = "fresh_rotation_rank_phase_a"
+        discovery_source = "H3_PHASE_A_FRESH_ROTATION_RECONSTRUCTION"
+        reconstruction = "CLOSED_BAR_PHASE_A_APPROXIMATION_V1"
+        expected_symbol_count = 10
+    else:
+        if manifest.get("status") != "PASS_PHASE_B_H3_COMPLETE":
+            raise ValueError("H4_H3_PHASE_B_NOT_COMPLETE")
+        if int(manifest.get("symbol_count") or 0) != 40:
+            raise ValueError("H4_H3_PHASE_B_SYMBOL_COUNT")
+        if manifest.get("current_pairlist_used") is not False:
+            raise ValueError("H4_H3_PHASE_B_CURRENT_PAIRLIST_USED")
+        if manifest.get("current_exchangeinfo_used") is not False:
+            raise ValueError("H4_H3_PHASE_B_CURRENT_EXCHANGEINFO_USED")
+        if manifest.get("full_market_parity") is not False:
+            raise ValueError("H4_H3_PHASE_B_PARITY_INVALID")
+        pattern = "h3_phase_b_40_*.parquet"
+        rank_field = "fresh_rotation_rank_phase_b"
+        discovery_source = "H3_PHASE_B_40_FRESH_ROTATION_RECONSTRUCTION"
+        reconstruction = "CLOSED_BAR_PHASE_B_40_APPROXIMATION_V1"
+        expected_symbol_count = 40
+
+    files = sorted(root.glob(pattern))
+    if not files:
+        raise FileNotFoundError("H4_H3_INPUT_MISSING")
+    return {
+        "manifest": manifest,
+        "phase": phase,
+        "files": files,
+        "rank_field": rank_field,
+        "discovery_source": discovery_source,
+        "fresh_rotation_reconstruction": reconstruction,
+        "expected_symbol_count": expected_symbol_count,
+    }
+
+
+def _load_h3_rows(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    files = sorted(Path(root).glob("h3_phase_a_*.parquet"))
-    if not files:
-        raise FileNotFoundError("H4_H3_INPUT_MISSING")
-    table = pa.concat_tables([pq.read_table(path) for path in files])
+    contract = _load_h3_contract(root)
+    table = pa.concat_tables([pq.read_table(path) for path in contract["files"]])
     rows = table.to_pylist()
     rows.sort(key=lambda r: (int(r["snapshot_at_ms"]), str(r["symbol"])))
-    return rows
+    phases = {str(r.get("universe_scope") or "") for r in rows}
+    if phases != {contract["phase"]}:
+        raise ValueError(f"H4_H3_ROW_PHASE_MISMATCH:{sorted(phases)}")
+    symbols = {str(r.get("symbol") or "") for r in rows}
+    if len(symbols) != int(contract["expected_symbol_count"]):
+        raise ValueError(
+            f"H4_H3_ROW_SYMBOL_COUNT:{len(symbols)}:{contract['expected_symbol_count']}"
+        )
+    return contract, rows
 
 
-def _snapshot_inputs(rows: list[Mapping[str, Any]], timestamp_ms: int) -> tuple[dict[str, Any], dict[str, Any]]:
+def _snapshot_inputs(
+    rows: list[Mapping[str, Any]],
+    timestamp_ms: int,
+    *,
+    phase: str = PHASE,
+    rank_field: str | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     observed = _iso_ms(timestamp_ms)
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"H4_SNAPSHOT_PHASE_UNSUPPORTED:{phase}")
+    if rank_field is None:
+        rank_field = "fresh_rotation_rank_phase_b" if phase == PHASE_B else "fresh_rotation_rank_phase_a"
     eligible = [
         row for row in rows
         if row.get("fresh_rotation_eligible") is True
@@ -302,7 +369,7 @@ def _snapshot_inputs(rows: list[Mapping[str, Any]], timestamp_ms: int) -> tuple[
     ]
     eligible.sort(
         key=lambda r: (
-            int(r.get("fresh_rotation_rank_phase_a") or 999),
+            int(r.get(rank_field) or 999),
             str(r.get("symbol") or ""),
         )
     )
@@ -316,7 +383,7 @@ def _snapshot_inputs(rows: list[Mapping[str, Any]], timestamp_ms: int) -> tuple[
             "model": "FRESH_ROTATION_TOP10_V1_2",
             "captured_at_utc": observed,
             "historical_replay": True,
-            "universe_scope": PHASE,
+            "universe_scope": phase,
             "full_market_parity": False,
         },
         "candidates": [
@@ -388,7 +455,11 @@ def replay(
         build_qualification_evidence_registry,
     )
 
-    h3_rows = _load_h3_rows(h3_root)
+    h3_contract, h3_rows = _load_h3_rows(h3_root)
+    phase = str(h3_contract["phase"])
+    h3_manifest = h3_contract["manifest"]
+    rank_field = str(h3_contract["rank_field"])
+    discovery_source = str(h3_contract["discovery_source"])
     global_timeline = sorted({int(row["snapshot_at_ms"]) for row in h3_rows})
     if not global_timeline:
         raise RuntimeError("H4_H3_GLOBAL_TIMELINE_EMPTY")
@@ -419,7 +490,7 @@ def replay(
         checkpoint = json.loads(checkpoint_in.read_text(encoding="utf-8"))
         if checkpoint.get("model") != MODEL:
             raise ValueError("H4_CHECKPOINT_MODEL_MISMATCH")
-        if checkpoint.get("phase") != PHASE:
+        if checkpoint.get("phase") != phase:
             raise ValueError("H4_CHECKPOINT_PHASE_MISMATCH")
         prior_end_ms = checkpoint.get("last_processed_snapshot_ms")
         if prior_end_ms is not None and int(prior_end_ms) >= int(timeline[0]):
@@ -445,7 +516,7 @@ def replay(
 
     for ts in timeline:
         observed = _iso_ms(ts)
-        pure, fresh = _snapshot_inputs(grouped[ts], ts)
+        pure, fresh = _snapshot_inputs(grouped[ts], ts, phase=phase, rank_field=rank_field)
         has_discovery = bool(fresh.get("candidates"))
         prior_had_active = bool(
             isinstance(prior_opportunity, Mapping)
@@ -588,7 +659,7 @@ def replay(
                         "schema_version": SCHEMA_VERSION,
                         "anchor_id": _anchor_id(oid, gid),
                         "replay_model": MODEL,
-                        "phase": PHASE,
+                        "phase": phase,
                         "decision_at": observed,
                         "market_data_as_of": market_row.get("market_data_as_of"),
                         "identity": {
@@ -600,10 +671,12 @@ def replay(
                             "side": entry_row.get("side"),
                         },
                         "discovery": {
-                            "source": "H3_PHASE_A_FRESH_ROTATION_RECONSTRUCTION",
+                            "source": discovery_source,
+                            "h3_phase": phase,
+                            "h3_fresh_rotation_reconstruction": h3_contract["fresh_rotation_reconstruction"],
                             "fresh_rotation_status": source_h3.get("fresh_rotation_status"),
                             "fresh_rotation_score": source_h3.get("fresh_rotation_score"),
-                            "fresh_rotation_rank_phase_a": source_h3.get("fresh_rotation_rank_phase_a"),
+                            "fresh_rotation_rank": source_h3.get(rank_field),
                             "gainer_rank_1h": source_h3.get("gainer_rank_1h"),
                             "gainer_rank_4h": source_h3.get("gainer_rank_4h"),
                             "gainer_rank_24h": source_h3.get("gainer_rank_24h"),
@@ -672,7 +745,7 @@ def replay(
     checkpoint_payload = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
-        "phase": PHASE,
+        "phase": phase,
         "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "global_replay_activation": replay_activation.isoformat().replace("+00:00", "Z"),
         "last_processed_snapshot_ms": int(timeline[-1]),
@@ -697,7 +770,7 @@ def replay(
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "status": "PASS" if future_violations == 0 else "FAIL_FUTURE_SOURCE",
-        "phase": PHASE,
+        "phase": phase,
         "created_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "timeline_start": _iso_ms(timeline[0]),
         "timeline_end": _iso_ms(timeline[-1]),
@@ -737,6 +810,12 @@ def replay(
         "telegram_mutation": False,
         "be_mutation": False,
         "live_order_change": False,
+        "h3_source_phase": phase,
+        "h3_source_manifest": str(Path(h3_root) / "manifest.json"),
+        "h3_source_status": h3_manifest.get("status"),
+        "h3_source_row_count": h3_manifest.get("row_count"),
+        "h3_source_snapshot_count": h3_manifest.get("snapshot_count"),
+        "h3_source_cohort_digest_sha256": h3_manifest.get("cohort_symbol_digest_sha256"),
         "h5_required_before_h6": True,
         "artifacts": {
             "anchors": str(output / "historical_causal_anchors.jsonl"),
@@ -769,15 +848,17 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     if args.dry_run:
-        h3 = Path(args.h3_root) / "manifest.json"
-        payload = json.loads(h3.read_text(encoding="utf-8"))
+        contract = _load_h3_contract(Path(args.h3_root))
+        payload = contract["manifest"]
         result = {
             "model": MODEL,
             "status": "DRY_RUN_PASS",
             "h3_status": payload.get("status"),
             "h3_rows": payload.get("row_count"),
             "h3_snapshots": payload.get("snapshot_count"),
-            "phase": payload.get("phase"),
+            "phase": contract["phase"],
+            "h3_rank_field": contract["rank_field"],
+            "h3_discovery_source": contract["discovery_source"],
             "current_pairlist_used": False,
             "future_source_read": False,
             "outcome_source_read": False,
