@@ -1685,3 +1685,28 @@ P50/P75/P90 of approximately 5.54% / 10.91% / 18.23%.
 
 This remains research evidence only. A4 must preserve fallback and promotion
 boundaries.
+
+
+## Phase-B A4 terminal completion
+
+A4 research integration is complete:
+
+```text
+READY snapshot rows = 576
+analytical overlays = 576
+usable strategy/profile annotations = 422
+fail-closed/unusable annotations = 154
+
+research-ready Expected Move overlays = 19
+OOS-fail overlays blocked = 63
+below-edge-floor overlays = 311
+
+entry/invalidation/target/exit copy failures = 0
+plan/overlay hash failures = 0
+
+runtime Expected Move = PRECALIBRATION
+automatic promotion = false
+```
+
+Final Production Review may now run under separate change control. No production
+promotion has occurred.

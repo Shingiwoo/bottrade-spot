@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "ADAPT_A4_STRATEGY_PROFILE_INTEGRATION_FOR_PHASE_B_40_WITH_EXPLICIT_EXPECTED_MOVE_FALLBACKS"
+      "phase_b_40_next_action": "RUN_PHASE_B_FINAL_PRODUCTION_REVIEW_WITH_ZERO_AUTO_PROMOTION_AND_EXPLICIT_SECTOR_GATES"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_A3_2_COMPLETE_A4_READY",
+      "status": "PHASE_B_A4_COMPLETE_FINAL_REVIEW_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "ADAPT_A4_STRATEGY_PROFILE_INTEGRATION_FOR_PHASE_B_40_WITH_EXPLICIT_EXPECTED_MOVE_FALLBACKS",
+      "next_action": "RUN_PHASE_B_FINAL_PRODUCTION_REVIEW_WITH_ZERO_AUTO_PROMOTION_AND_EXPLICIT_SECTOR_GATES",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1608,7 +1608,38 @@
       "a3_2_phase_b_manifest_sha256": "256dabb4aee3b74961535f8ae93beb7a06ee344e435686b15b1f22db731ed7ea",
       "a3_2_phase_b_runtime_expected_move_mode": "PRECALIBRATION",
       "a3_2_phase_b_runtime_mode_change": false,
-      "a3_2_phase_b_automatic_promotion": false
+      "a3_2_phase_b_automatic_promotion": false,
+      "a4_phase_b_started": true,
+      "a4_phase_b_terminal_complete": true,
+      "a4_phase_b_status": "PASS_A4_RESEARCH_INTEGRATION",
+      "a4_phase_b_source_git_sha": "9b27339a76f95447ef43ac4701bb3eef6cd037c5",
+      "a4_phase_b_ready_row_count": 576,
+      "a4_phase_b_overlay_row_count": 576,
+      "a4_phase_b_usable_annotation_count": 422,
+      "a4_phase_b_unusable_annotation_count": 154,
+      "a4_phase_b_research_ready_overlay_count": 19,
+      "a4_phase_b_oos_fail_blocked_count": 63,
+      "a4_phase_b_below_floor_overlay_count": 311,
+      "a4_phase_b_f2_overlap": 153,
+      "a4_phase_b_f2_plan_hash_mismatch": 0,
+      "a4_phase_b_identity_failures": 0,
+      "a4_phase_b_immutability_failures": {
+        "canonical_plan_snapshot_hash": 0,
+        "overlay_hash": 0,
+        "entry_copy": 0,
+        "invalidation_copy": 0,
+        "target_copy": 0,
+        "exit_copy": 0
+      },
+      "a4_phase_b_ready_snapshot_sha256": "775c9d69ba27f52b999e6852b49e18ec9719f4c84705a8762c60e771f164fb27",
+      "a4_phase_b_overlay_semantic_sha256": "9ae688965f44e0b5cccb0a056cc5c124eea920dffe9da9e7786ce7077633a5f1",
+      "a4_phase_b_overlay_file_sha256": "1006c33120d2db8c39ab6cf75784d929cc1dff70bf81007ba3981ace08c492b2",
+      "a4_phase_b_summary_sha256": "6df65bebc11929c2f53c700391e63db6f3da92f19b7592803728efb9c213e514",
+      "a4_phase_b_manifest_sha256": "92c5f2b18f3b1bd9425b4d1102546a3676c39e97747edce68a2493d2ce7072ff",
+      "a4_phase_b_runtime_expected_move_mode": "PRECALIBRATION",
+      "a4_phase_b_runtime_mode_change": false,
+      "a4_phase_b_production_promotion_performed": false,
+      "a4_phase_b_final_production_review_gate": "READY_WITH_ZERO_AUTO_PROMOTION"
     }
   }
 }
