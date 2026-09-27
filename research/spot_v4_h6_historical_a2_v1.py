@@ -27,7 +27,9 @@ from typing import Any, Iterable, Mapping
 MODEL = "SPOT_V4_H6_HISTORICAL_A2_V1"
 SCHEMA_VERSION = "1.0.0"
 SOURCE_ANCHOR_MODEL = "HISTORICAL_CAUSAL_ANCHOR"
-PHASE = "PHASE_A_TOP10"
+PHASE = "PHASE_A_TOP10"  # legacy/default Phase-A scope
+PHASE_B = "PHASE_B_TOTAL40"
+SUPPORTED_PHASES = {PHASE, PHASE_B}
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -113,6 +115,68 @@ def _parse_dt(value: Any) -> datetime:
 
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _load_phase_contract(
+    *,
+    phase: str,
+    h4_anchors_path: Path,
+    h4_manifest_path: Path | None,
+    h5_closeout_path: Path | None,
+) -> dict[str, Any]:
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"H6_PHASE_UNSUPPORTED:{phase}")
+
+    contract: dict[str, Any] = {
+        "phase": phase,
+        "h4_manifest_path": str(h4_manifest_path) if h4_manifest_path else None,
+        "h4_manifest_sha256": None,
+        "h5_closeout_path": str(h5_closeout_path) if h5_closeout_path else None,
+        "h5_closeout_sha256": None,
+    }
+
+    if phase == PHASE:
+        return contract
+
+    if h4_manifest_path is None or not h4_manifest_path.is_file():
+        raise FileNotFoundError("H6_PHASE_B_H4_MANIFEST_REQUIRED")
+    h4 = json.loads(h4_manifest_path.read_text(encoding="utf-8"))
+    if (
+        h4.get("status") != "PASS"
+        or h4.get("phase") != PHASE_B
+        or int(h4.get("historical_causal_anchor_count") or 0) <= 0
+        or int(h4.get("future_cutoff_violations") or -1) != 0
+        or int(h4.get("exact_duplicate_decision_rows") or -1) != 0
+        or h4.get("checkpoint_chain_verified") is not True
+        or h4.get("h5_ready") is not True
+    ):
+        raise ValueError("H6_PHASE_B_H4_CONTRACT_INVALID")
+    expected_anchor_path = h4_manifest_path.parent / "historical_causal_anchors.jsonl"
+    if expected_anchor_path.resolve() != h4_anchors_path.resolve():
+        raise ValueError("H6_PHASE_B_H4_ANCHOR_PATH_MISMATCH")
+    contract["h4_manifest_sha256"] = _sha_file(h4_manifest_path)
+    contract["h4_anchor_count"] = int(h4["historical_causal_anchor_count"])
+    contract["h4_anchor_sha256"] = _sha_file(h4_anchors_path)
+
+    if h5_closeout_path is None or not h5_closeout_path.is_file():
+        raise FileNotFoundError("H6_PHASE_B_H5_CLOSEOUT_REQUIRED")
+    h5 = json.loads(h5_closeout_path.read_text(encoding="utf-8"))
+    if (
+        h5.get("status") != "LOOKAHEAD_PASS_PHASE_B"
+        or h5.get("phase") != PHASE_B
+        or h5.get("h6_gate") != "READY_TO_START"
+        or int(h5.get("decision_mismatches") or 0) != 0
+        or int(h5.get("anchor_mismatches") or 0) != 0
+        or int(h5.get("stage_mismatches") or 0) != 0
+        or int(h5.get("physical_future_row_violations") or 0) != 0
+        or (h5.get("missing_combos") or [])
+        or (h5.get("missing_years") or [])
+    ):
+        raise ValueError("H6_PHASE_B_H5_CONTRACT_INVALID")
+    contract["h5_closeout_sha256"] = _sha_file(h5_closeout_path)
+    contract["h5_audit_count"] = int(h5.get("audit_count") or 0)
+    contract["h5_covered_combo_count"] = len(h5.get("covered_combos") or [])
+    return contract
 
 
 def _load_h4_anchors(path: Path) -> list[dict[str, Any]]:
@@ -383,9 +447,23 @@ def build(
     data_root: Path,
     h4_anchors_path: Path,
     output_root: Path,
+    phase: str = PHASE,
+    h4_manifest_path: Path | None = None,
+    h5_closeout_path: Path | None = None,
+    max_anchors: int | None = None,
 ) -> dict[str, Any]:
     a2 = _load_a2(repo_root)
+    phase_contract = _load_phase_contract(
+        phase=phase,
+        h4_anchors_path=h4_anchors_path,
+        h4_manifest_path=h4_manifest_path,
+        h5_closeout_path=h5_closeout_path,
+    )
     h4_anchors = _load_h4_anchors(h4_anchors_path)
+    if max_anchors is not None:
+        if max_anchors <= 0:
+            raise ValueError("H6_MAX_ANCHORS_INVALID")
+        h4_anchors = h4_anchors[:max_anchors]
 
     exact_keys = [
         (
@@ -446,7 +524,7 @@ def build(
             "future_data_allowed_only_after_anchor": True,
             "feeds_back_into_h4": False,
             "calibration_authority": False,
-            "phase": PHASE,
+            "phase": phase,
         }
         base.pop("row_sha256", None)
         base["row_sha256"] = _sha(base)
@@ -488,11 +566,17 @@ def build(
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "status": status,
-        "phase": PHASE,
+        "phase": phase,
         "generated_at": _iso(datetime.now(UTC)),
         "evaluated_at": _iso(evaluated_at),
         "source_h4_anchor_path": str(h4_anchors_path),
         "source_h4_anchor_sha256": _sha_file(h4_anchors_path),
+        "source_h4_manifest_path": phase_contract.get("h4_manifest_path"),
+        "source_h4_manifest_sha256": phase_contract.get("h4_manifest_sha256"),
+        "source_h5_closeout_path": phase_contract.get("h5_closeout_path"),
+        "source_h5_closeout_sha256": phase_contract.get("h5_closeout_sha256"),
+        "source_h5_audit_count": phase_contract.get("h5_audit_count"),
+        "source_h5_covered_combo_count": phase_contract.get("h5_covered_combo_count"),
         "source_h4_anchor_count": len(h4_anchors),
         "eligible_anchor_count": len(mapped),
         "dataset_row_count": len(dataset),
@@ -539,6 +623,8 @@ def build(
         "dataset_sha256": summary["dataset_sha256"],
         "dataset_file_sha256": summary["dataset_file_sha256"],
         "source_h4_anchor_sha256": summary["source_h4_anchor_sha256"],
+        "source_h4_manifest_sha256": summary.get("source_h4_manifest_sha256"),
+        "source_h5_closeout_sha256": summary.get("source_h5_closeout_sha256"),
         "provider_boundary_violations": provider_boundary_violations,
         "fetch_error_anchor_count": len(fetch_errors),
         "h7_gate": "READY_TO_START" if status == "PASS" else "BLOCKED",
@@ -553,12 +639,20 @@ def main() -> int:
     p.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
     p.add_argument("--h4-anchors", type=Path, default=DEFAULT_H4_ANCHORS)
     p.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT)
+    p.add_argument("--phase", choices=sorted(SUPPORTED_PHASES), default=PHASE)
+    p.add_argument("--h4-manifest", type=Path)
+    p.add_argument("--h5-closeout", type=Path)
+    p.add_argument("--max-anchors", type=int)
     args = p.parse_args()
     result = build(
         repo_root=args.repo_root,
         data_root=args.data_root,
         h4_anchors_path=args.h4_anchors,
         output_root=args.output_root,
+        phase=args.phase,
+        h4_manifest_path=args.h4_manifest,
+        h5_closeout_path=args.h5_closeout,
+        max_anchors=args.max_anchors,
     )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0 if result["status"] == "PASS" else 2
