@@ -267,3 +267,82 @@ H7 TEMPORAL VALIDATION = READY_TO_START
 
 H7 must use time-based splits, never random split, and must only use labels that
 are mature-complete for the horizon being evaluated.
+
+
+---
+
+## Phase-B 40 adaptation — 2026-09-27
+
+H6 V1 now supports the frozen Phase-B 40 research scope while retaining the
+legacy Phase-A default.
+
+Phase-B adds mandatory provenance gates before any post-anchor future candles
+may be read:
+
+```text
+H4 final status = PASS
+H4 phase = PHASE_B_TOTAL40
+H4 checkpoint chain = VERIFIED
+H4 duplicate decisions = 0
+H4 future-cutoff violations = 0
+H4 H5-ready = true
+
+H5 closeout status = LOOKAHEAD_PASS_PHASE_B
+H5 h6_gate = READY_TO_START
+H5 decision/anchor/stage mismatches = 0
+H5 physical future rows = 0
+H5 missing combos/years = 0
+```
+
+The accepted source provenance is frozen to the current Phase-B artifacts:
+
+```text
+H4 anchors = 2,140
+H4 manifest SHA256 =
+3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795
+
+H4 anchors SHA256 =
+d97f7c612f4633c74ce1546709a48e6dc7aac3e64654ac7c23a5be6f08345e4c
+
+H5 closeout SHA256 =
+a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020
+```
+
+### Scale hardening
+
+The Phase-A provider retained every loaded symbol-month Parquet table forever.
+That was acceptable for the smaller Phase-A population but is unsafe for the
+Phase-B 39-symbol outcome population across multiple years.
+
+The provider now uses a bounded LRU cache:
+
+```text
+max cached symbol-month tables = 128
+eviction = oldest least-recently-used table
+outcome semantics = unchanged
+```
+
+A 25-anchor Phase-B pilot passed:
+
+```text
+dataset rows = 25
+provider reads = 25
+fetch errors = 0
+provider boundary violations = 0
+unique exact generation = 25
+duplicate exact generation = 0
+source H5 audits = 7
+source H5 covered combos = 9
+```
+
+The pilot semantic dataset hash remained identical before and after the bounded
+cache hardening:
+
+```text
+083f1fc3fe9b4ac93f76e6f112dd6c81d41212340d57e7af77381467d1b7b696
+```
+
+This proves the cache change did not alter the outcome rows for the pilot.
+
+Full Phase-B execution must still run from an exact merged Git SHA, with
+`nice/ionice`, no scheduler, no auto H7, and no production mutations.

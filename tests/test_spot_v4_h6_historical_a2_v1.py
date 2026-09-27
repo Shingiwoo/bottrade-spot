@@ -101,3 +101,82 @@ def test_dataset_append_remains_inside_anchor_loop():
             inside_anchor_loop=True
             break
     assert inside_anchor_loop is True
+
+def test_supported_phases_include_phase_b():
+    assert M.PHASE=="PHASE_A_TOP10"
+    assert M.PHASE_B=="PHASE_B_TOTAL40"
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+
+
+def test_phase_b_contract_accepts_real_h4_h5_if_present():
+    h4=Path("/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/final")
+    h5=Path("/mnt/spot/ext/research/spot_v4_h5_phase_b_40_v1")
+    if not (h4/"manifest.json").exists() or not (h5/"H5_PHASE_B_CLOSEOUT.json").exists():
+        return
+    c=M._load_phase_contract(
+        phase=M.PHASE_B,
+        h4_anchors_path=h4/"historical_causal_anchors.jsonl",
+        h4_manifest_path=h4/"manifest.json",
+        h5_closeout_path=h5/"H5_PHASE_B_CLOSEOUT.json",
+    )
+    assert c["phase"]=="PHASE_B_TOTAL40"
+    assert c["h4_anchor_count"]==2140
+    assert c["h5_audit_count"]==7
+    assert c["h5_covered_combo_count"]==9
+    assert c["h4_manifest_sha256"]=="3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795"
+    assert c["h5_closeout_sha256"]=="a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020"
+
+
+def test_phase_b_contract_requires_h5_pass():
+    import tempfile,json
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td)
+        anchors=root/"historical_causal_anchors.jsonl"
+        anchors.write_text("{}\n")
+        h4=root/"manifest.json"
+        h4.write_text(json.dumps({
+            "status":"PASS","phase":"PHASE_B_TOTAL40",
+            "historical_causal_anchor_count":1,
+            "future_cutoff_violations":0,
+            "exact_duplicate_decision_rows":0,
+            "checkpoint_chain_verified":True,
+            "h5_ready":True,
+        }))
+        h5=root/"h5.json"
+        h5.write_text(json.dumps({
+            "status":"LOOKAHEAD_FAIL","phase":"PHASE_B_TOTAL40",
+            "h6_gate":"BLOCKED",
+        }))
+        try:
+            M._load_phase_contract(
+                phase=M.PHASE_B,
+                h4_anchors_path=anchors,
+                h4_manifest_path=h4,
+                h5_closeout_path=h5,
+            )
+        except ValueError as exc:
+            assert "H6_PHASE_B_H5_CONTRACT_INVALID" in str(exc)
+        else:
+            raise AssertionError("H6 must fail closed until H5 passes")
+
+def test_historical_provider_month_cache_is_bounded():
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        p=M.HistoricalOneMinuteProvider(Path(td),max_cache_months=2)
+        assert p._load_month("AAAUSDT","2024-01") is None
+        assert p._load_month("AAAUSDT","2024-02") is None
+        assert p._load_month("AAAUSDT","2024-03") is None
+        assert len(p.cache)==2
+        assert ("AAAUSDT","2024-01") not in p.cache
+
+
+def test_historical_provider_rejects_invalid_cache_limit():
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        try:
+            M.HistoricalOneMinuteProvider(Path(td),max_cache_months=0)
+        except ValueError as exc:
+            assert "H6_CACHE_LIMIT_INVALID" in str(exc)
+        else:
+            raise AssertionError("invalid cache limit must fail closed")
+

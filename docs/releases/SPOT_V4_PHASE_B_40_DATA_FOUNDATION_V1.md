@@ -1594,3 +1594,21 @@ Phase-B H5 closeout:
 /mnt/spot/ext/research/spot_v4_h5_phase_b_40_v1/H5_PHASE_B_CLOSEOUT.json
 sha256 = a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020
 ```
+
+
+## Phase-B H6 adaptation ready
+
+H6 Historical A2 now has Phase-B H4/H5 provenance gates and a bounded
+symbol-month Parquet cache for the larger 2,140-anchor population.
+
+Pilot:
+
+```text
+25 / 25 rows PASS
+provider boundary violations = 0
+fetch errors = 0
+semantic parity across cache hardening = PASS
+```
+
+Full H6 has not yet been accepted; it must run after merge from the exact Git
+SHA.

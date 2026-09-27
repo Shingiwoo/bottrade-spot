@@ -1486,3 +1486,35 @@ compute MFE / MAE / realized move / time-to-target
 ↓
 never feed future outcome data back into H4 decisions
 ```
+
+
+---
+
+# 40. Phase-B H6 adapted / full run pending
+
+H6 now enforces Phase-B H4 + H5 provenance before future outcome candles are
+read.
+
+```text
+H4 anchors = 2,140
+H5 status = LOOKAHEAD_PASS_PHASE_B
+bounded month cache = 128
+pilot = 25 / 25 PASS
+boundary violations = 0
+```
+
+Next exact task:
+
+```text
+merge H6 adaptation
+↓
+run full 2,140 anchors from exact merged SHA
+↓
+validate 2,140 unique outcome rows
+↓
+validate zero fetch/boundary/duplicate/hash failures
+↓
+only then mark H6 COMPLETE / H7 ready
+```
+
+Do not start H7 before the full H6 closeout.

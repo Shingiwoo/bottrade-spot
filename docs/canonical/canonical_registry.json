@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "ADAPT_H6_HISTORICAL_A2_FOR_PHASE_B_40_THEN_RUN_POST_ANCHOR_OUTCOME_EVALUATION"
+      "phase_b_40_next_action": "MERGE_PHASE_B_H6_THEN_RUN_FULL_2140_ANCHOR_POST_OUTCOME_EVALUATION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H5_COMPLETE_H6_READY",
+      "status": "PHASE_B_H6_READY_TO_RUN",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "ADAPT_H6_HISTORICAL_A2_FOR_PHASE_B_40_THEN_RUN_POST_ANCHOR_OUTCOME_EVALUATION",
+      "next_action": "MERGE_PHASE_B_H6_THEN_RUN_FULL_2140_ANCHOR_POST_OUTCOME_EVALUATION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1505,7 +1505,19 @@
       "h5_phase_b_runner_summary_sha256": "2d1bb699180528f55ea3d73a12ddaae03e6be784e49e919290c8782dca804d11",
       "h5_phase_b_closeout_sha256": "a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020",
       "h5_phase_b_h6_gate": "READY_TO_START",
-      "h5_phase_b_h6_auto_start": false
+      "h5_phase_b_h6_auto_start": false,
+      "h6_phase_b_model": "SPOT_V4_H6_HISTORICAL_A2_V1",
+      "h6_phase_b_phase": "PHASE_B_TOTAL40",
+      "h6_phase_b_source_h4_anchor_count": 2140,
+      "h6_phase_b_source_h4_manifest_sha256": "3447e4c4994a6b24acdf845c575a0c15a57b488d398937fc129e5f7708503795",
+      "h6_phase_b_source_h4_anchors_sha256": "d97f7c612f4633c74ce1546709a48e6dc7aac3e64654ac7c23a5be6f08345e4c",
+      "h6_phase_b_source_h5_closeout_sha256": "a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020",
+      "h6_phase_b_provider_cache_max_months": 128,
+      "h6_phase_b_pilot_status": "PASS",
+      "h6_phase_b_pilot_rows": 25,
+      "h6_phase_b_pilot_boundary_violations": 0,
+      "h6_phase_b_pilot_dataset_sha256": "083f1fc3fe9b4ac93f76e6f112dd6c81d41212340d57e7af77381467d1b7b696",
+      "h6_phase_b_started": false
     }
   }
 }
