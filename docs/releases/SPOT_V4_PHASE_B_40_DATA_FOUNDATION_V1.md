@@ -1569,3 +1569,28 @@ Final manifest SHA256:
 The final validator zero-value false halt was fixed in PR #428. No H4 evidence
 was regenerated. Reboot continuation is retired and H5 remains explicitly
 manual/change-controlled.
+
+
+## Phase-B H5 terminal completion
+
+H5 physical-vs-logical no-lookahead audit is complete.
+
+```text
+LOOKAHEAD_PASS_PHASE_B
+7 / 7 targets PASS
+9 / 9 observed lane-strategy-profile combinations covered
+2024 / 2025 / 2026 covered
+decision mismatches = 0
+anchor mismatches = 0
+stage mismatches = 0
+physical future rows = 0
+```
+
+No H6 auto-start occurred.
+
+Phase-B H5 closeout:
+
+```text
+/mnt/spot/ext/research/spot_v4_h5_phase_b_40_v1/H5_PHASE_B_CLOSEOUT.json
+sha256 = a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020
+```
