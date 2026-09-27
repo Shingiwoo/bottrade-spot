@@ -1338,3 +1338,33 @@ only after H4/H5 gates: Strategy Ground-Truth expansion
 
 Do not run the Phase-A H4 unchanged against Phase-B artifacts because its input
 scope/path/provenance contract was frozen for Phase-A.
+
+
+---
+
+# 36. Phase-B H4 causal replay ready to deploy
+
+H4 has been adapted for the frozen Phase-B 40 scope.
+
+```text
+dry-run = PASS
+tests = 17 / 17 PASS
+active pilot = 49 snapshots / 504 decision rows / 5 anchors
+future cutoff violations = 0
+current pairlist used = false
+outcome source read = false
+```
+
+Full replay policy:
+
+```text
+33 monthly shards
+strict checkpoint chain
+one exclusive H4 replay lock
+20-minute hard cap per shard
+guarded persistent daemon
+no automatic H5
+```
+
+Deploy only from the merged exact Git SHA. Do not run parallel manual H4 replay
+while the guarded daemon is active.
