@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "ADAPT_H4_HISTORICAL_CAUSAL_REPLAY_FOR_FROZEN_PHASE_B_40_THEN_RUN_BOUNDED_SHARDS"
+      "phase_b_40_next_action": "MERGE_AND_DEPLOY_PHASE_B_H4_GUARDED_MONTHLY_REPLAY"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H3_COMPLETE_H4_READY",
+      "status": "PHASE_B_H4_READY_TO_DEPLOY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "ADAPT_H4_HISTORICAL_CAUSAL_REPLAY_FOR_FROZEN_PHASE_B_40_THEN_RUN_BOUNDED_SHARDS",
+      "next_action": "MERGE_AND_DEPLOY_PHASE_B_H4_GUARDED_MONTHLY_REPLAY",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1426,7 +1426,27 @@
         "2025": "22fcec76822f4b37716c2225f677bd260551d6b462a1eb56d3967cdb78f63299",
         "2026": "89bf78f2be96259ccda6010b78a2c5e91cbbfa26e682a16e421cf94ed1f0a883"
       },
-      "h3_phase_b_manifest_sha256": "769e2f5dd74d10e5577bb3b6ea6aa194c8815993361cf57d2c278633d59063ce"
+      "h3_phase_b_manifest_sha256": "769e2f5dd74d10e5577bb3b6ea6aa194c8815993361cf57d2c278633d59063ce",
+      "h4_phase_b_model": "SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1",
+      "h4_phase_b_phase": "PHASE_B_TOTAL40",
+      "h4_phase_b_dry_run": "PASS",
+      "h4_phase_b_active_pilot": {
+        "source_snapshots": 49,
+        "processed_snapshots": 49,
+        "decision_rows": 504,
+        "historical_causal_anchors": 5,
+        "future_cutoff_violations": 0,
+        "current_pairlist_used": false,
+        "future_source_read": false,
+        "outcome_source_read": false
+      },
+      "h4_phase_b_tests": "17/17_PASS_COMBINED",
+      "h4_phase_b_guarded_daemon": "SPOT_V4_PHASE_B_H4_GUARDED_DAEMON_V1",
+      "h4_phase_b_shard_mode": "MONTHLY_CHECKPOINT_CONTINUOUS",
+      "h4_phase_b_shard_count": 33,
+      "h4_phase_b_shard_timeout_sec": 1200,
+      "h4_phase_b_auto_h5": false,
+      "h4_phase_b_started": false
     }
   }
 }

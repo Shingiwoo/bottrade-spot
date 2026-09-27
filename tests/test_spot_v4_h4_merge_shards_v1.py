@@ -49,3 +49,8 @@ def test_cutoff_audit_rejects_future():
 def test_models_are_phase_a_research_only():
     assert M.MODEL=="SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1"
     assert M.PHASE=="PHASE_A_TOP10"
+
+def test_merger_supports_phase_b_constant():
+    assert "PHASE_B_TOTAL40" in M.SUPPORTED_PHASES
+    assert M.PHASE=="PHASE_A_TOP10"
+

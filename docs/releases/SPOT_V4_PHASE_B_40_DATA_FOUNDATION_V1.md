@@ -1497,3 +1497,25 @@ remained unchanged.
 Phase-B data-foundation/H3 sequence is now complete. Next canonical stage is
 Phase-B adaptation of H4 Historical Causal Replay. H4 must not reuse Phase-A
 scope labels or assume Phase-A H3 paths.
+
+
+## Phase-B H4 causal replay adaptation
+
+H3 terminal completion unblocked H4. The existing H4 replay and shard merger
+were made multi-scope while preserving Phase-A behavior.
+
+Validation:
+
+```text
+combined tests = 17 / 17 PASS
+Phase-B H4 dry-run = PASS
+active causal pilot = PASS
+active pilot decision rows = 504
+active pilot anchors = 5
+future cutoff violations = 0
+current pairlist used = false
+outcome source read = false
+```
+
+Full replay will run through 33 monthly checkpoint-continuous shards with a hard
+20-minute cap per shard and no automatic H5 transition.

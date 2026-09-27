@@ -42,3 +42,35 @@ def test_safety_constants():
     assert M.FUTURE_SOURCE_READ is False
     assert M.DECISION_AUTHORITY=="NONE"
     assert M.EXECUTION_EFFECT=="NONE"
+
+def test_phase_b_snapshot_inputs_use_phase_b_rank():
+    rows=[
+        {"symbol":"BTCUSDT","fresh_rotation_eligible":True,"fresh_rotation_rank_phase_b":1},
+        {"symbol":"SUIUSDT","fresh_rotation_eligible":True,"fresh_rotation_rank_phase_b":2,"fresh_rotation_score":71},
+        {"symbol":"LINKUSDT","fresh_rotation_eligible":True,"fresh_rotation_rank_phase_b":1,"fresh_rotation_score":75},
+    ]
+    pure,fresh=M._snapshot_inputs(
+        rows,1709254799999,phase=M.PHASE_B,rank_field="fresh_rotation_rank_phase_b"
+    )
+    assert pure["candidates"]==[]
+    assert fresh["metadata"]["universe_scope"]=="PHASE_B_TOTAL40"
+    assert [r["symbol"] for r in fresh["candidates"]]==["LINKUSDT","SUIUSDT"]
+
+
+def test_phase_b_h3_contract_accepts_terminal_final_manifest():
+    root=Path("/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1/final")
+    if not root.exists():
+        return
+    c=M._load_h3_contract(root)
+    assert c["phase"]=="PHASE_B_TOTAL40"
+    assert c["rank_field"]=="fresh_rotation_rank_phase_b"
+    assert c["discovery_source"]=="H3_PHASE_B_40_FRESH_ROTATION_RECONSTRUCTION"
+    assert len(c["files"])==3
+    assert c["expected_symbol_count"]==40
+
+
+def test_supported_phases_include_legacy_and_phase_b():
+    assert M.PHASE=="PHASE_A_TOP10"
+    assert M.PHASE_B=="PHASE_B_TOTAL40"
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+

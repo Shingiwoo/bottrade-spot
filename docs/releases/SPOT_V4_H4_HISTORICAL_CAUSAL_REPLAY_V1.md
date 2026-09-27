@@ -452,3 +452,124 @@ Detailed evidence and provenance are frozen in
 
 H4 is closed. H5 Lookahead Audit is now the next permitted phase. H6 remains
 blocked until H5 passes.
+
+
+---
+
+## Phase-B 40 adaptation — 2026-09-27
+
+H4 V1 now accepts both the legacy Phase-A Top-10 H3 artifact and the frozen
+Phase-B 40 H3 artifact. Phase-A remains backward-compatible.
+
+Phase-B input contract:
+
+```text
+H3 status = PASS_PHASE_B_H3_COMPLETE
+phase = PHASE_B_TOTAL40
+symbols = 40
+snapshots = 23,952
+rows = 958,080
+cohort digest = 46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684
+current_pairlist_used = false
+current_exchangeinfo_used = false
+full_market_parity = false
+```
+
+Phase-B H4 uses:
+
+```text
+fresh_rotation_rank_phase_b
+H3_PHASE_B_40_FRESH_ROTATION_RECONSTRUCTION
+checkpoint phase = PHASE_B_TOTAL40
+anchor phase = PHASE_B_TOTAL40
+```
+
+The shard merger now derives phase/provenance from the first shard and rejects
+mixed Phase-A/Phase-B shard sets or mismatched H3 cohort digests.
+
+### Runtime validation
+
+24h causal pilot from 2024-01-01:
+
+```text
+source snapshots = 24
+processed = 0
+skipped inactive = 24
+decision rows = 0
+anchors = 0
+future cutoff violations = 0
+```
+
+This verified the inactive fast path but did not exercise the active pipeline.
+
+An active pilot was therefore run across the first Phase-B Fresh Rotation
+window, 2024-02-24 23:59:59.999Z through 2024-02-26 23:59:59.999Z:
+
+```text
+source snapshots = 49
+processed snapshots = 49
+decision rows = 504
+historical causal anchors = 5
+future cutoff violations = 0
+current_pairlist_used = false
+future_source_read = false
+outcome_source_read = false
+```
+
+Entry-policy distribution:
+
+```text
+ENTRYABLE_RESEARCH_CANDIDATE = 48
+WAIT_GEOMETRY = 65
+WAIT_REQUALIFICATION = 37
+WAIT_RETEST = 302
+WAIT_THESIS_RESET = 52
+```
+
+Evidence distribution:
+
+```text
+IDENTITY_EVIDENCE_VERIFIED = 10
+WAIT_STRATEGY_PROFILE = 38
+NOT_AVAILABLE = 456
+```
+
+The active pilot produced five immutable Phase-B H4 anchors and all anchor
+discovery provenance was
+`H3_PHASE_B_40_FRESH_ROTATION_RECONSTRUCTION`.
+
+### Full-run policy
+
+Phase-B H4 uses monthly checkpoint-continuous shards rather than quarterly
+shards because the 40-symbol active replay is materially heavier.
+
+```text
+monthly shards = 33
+2024-01 through 2026-09-partial
+total source snapshots = 23,952
+hard timeout per shard = 1,200 seconds
+checkpoint continuity required
+one global H4 replay lock
+final canonical shard merge only after every shard PASS
+```
+
+Guarded daemon:
+
+```text
+research/spot_v4_phase_b_h4_guarded_daemon_v1.py
+```
+
+Resource and safety gates remain:
+
+```text
+load1 <= 1.5 before each shard
+MemAvailable >= 3 GiB
+filesystem free >= 120 GiB
+critical-service guard
+nice = 10
+ionice = class2 priority7
+decision/execution authority = NONE
+no H5 auto-start
+```
+
+Combined H4 / merger / guarded-daemon regression suite: **17 / 17 PASS**.
