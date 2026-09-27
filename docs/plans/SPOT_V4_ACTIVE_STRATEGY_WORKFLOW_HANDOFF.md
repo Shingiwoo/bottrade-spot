@@ -1213,3 +1213,30 @@ critical workload guard = PASS
 Deploy the guarded H2.3 daemon from exact merged Git SHA. It must reuse the
 existing Phase-A 10, process only the 30 missing symbols, and stop at terminal
 H2.3 40/40. Do not start H3 automatically.
+
+
+---
+
+# 32. Phase-B H2.3 guarded daemon deployed
+
+H2.3 is now active from exact merged Git SHA:
+
+```text
+90c1ddcf7eabbdb81d045ad8efcc3ed1562eb212
+```
+
+Current validated progress:
+
+```text
+complete = 11 / 40
+remaining = 29
+invalid manifests = 0
+latest completed Phase-B symbol = SUIUSDT
+SUI missing 1m bars = 0
+SUI normalized partitions = 33
+SUI derived files = 198
+```
+
+Manual H2.3 runs are retired while the guarded daemon is active. Read the
+daemon state until terminal 40/40. At terminal H2.3 COMPLETE, retire its reboot
+entry and independently verify all 40 manifests before starting H3.
