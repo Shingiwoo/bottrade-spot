@@ -1368,3 +1368,36 @@ no automatic H5
 
 Deploy only from the merged exact Git SHA. Do not run parallel manual H4 replay
 while the guarded daemon is active.
+
+
+---
+
+# 37. Phase-B H4 guarded monthly replay active
+
+Deployment source:
+
+```text
+3e05b7538d00795360fb5ec2cc3d6c5347297eda
+```
+
+Current accepted evidence:
+
+```text
+2024-01 = PASS
+744 source snapshots
+0 future cutoff violations
+checkpoint frozen
+```
+
+The initial validator false-halt on explicit zero was fixed and regression
+tested (18/18 PASS). January was not rerun or rewritten.
+
+Current runtime:
+
+```text
+completed shards = 1 / 33
+current shard = 2024-02
+remaining = 32
+manual H4 replay = DO NOT RUN
+H5 = BLOCKED until terminal full H4 PASS
+```
