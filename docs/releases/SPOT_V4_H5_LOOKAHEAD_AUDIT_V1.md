@@ -222,3 +222,95 @@ H6 may now use future candles only after the immutable H4 anchor timestamp to
 calculate evaluation evidence such as MFE/MAE, multi-horizon realized move and
 time-to-target. Those future values remain evaluation evidence and must never
 feed back into H4 decisions.
+
+
+---
+
+## Phase-B 40 closeout — 2026-09-27
+
+Phase-B H5 is complete.
+
+```text
+status = LOOKAHEAD_PASS_PHASE_B
+audit targets = 7 / 7 PASS
+covered lane/strategy/profile combos = 9 / 9
+covered years = 2024, 2025, 2026
+
+decision mismatches = 0
+anchor mismatches = 0
+stage mismatches = 0
+physical future-row violations = 0
+missing combos = 0
+missing years = 0
+```
+
+Phase-B H5 consumed the frozen Phase-B 40 H3/H4 lineage and physically
+materialized only 5m/15m rows with `close_time_ms <= t` for every audit
+timestamp. Every logical-vs-physical replay used the same causal checkpoint
+immediately before the target timestamp.
+
+The Phase-B H4 anchor population contained nine observed lane/strategy/profile
+combinations, all covered by the preregistered seven target timestamps:
+
+```text
+FAST / BREAKOUT / FAST_EXPLOSIVE
+FAST / BREAKOUT / MAJOR_MOVER_CANDIDATE
+FAST / BREAKOUT / SWING_EXPANSION
+FAST / MOMENTUM / SWING_EXPANSION
+FAST / PULLBACK / PULLBACK_EXPANSION
+MEDIUM / BREAKOUT / MAJOR_MOVER_CANDIDATE
+MEDIUM / BREAKOUT / SWING_EXPANSION
+MEDIUM / PULLBACK / PULLBACK_EXPANSION
+SWING / MOMENTUM / SWING_EXPANSION
+```
+
+One target covered three combinations simultaneously; the remaining rare
+combinations were audited at dedicated timestamps.
+
+Runtime provenance:
+
+```text
+implementation PR = #430
+source Git SHA = f3d201c177fbe71935d02788af1b46fe1a5a0c07
+output root = /mnt/spot/ext/research/spot_v4_h5_phase_b_40_v1
+
+runner summary SHA256 =
+2d1bb699180528f55ea3d73a12ddaae03e6be784e49e919290c8782dca804d11
+
+Phase-B closeout SHA256 =
+a12315b43b07a7e28c982e302ae7513f31af81ab68016c3bc0c03c6638aa6020
+
+audit script SHA256 =
+ac7d1bc30f013e041f3a2ee79c482b353399b8953eb8df9112d8038a966378df
+
+closeout script SHA256 =
+081da0d262129d743dd73b85195fda28a95c1e6ea01d1f1e3657bb7b30ed0ef7
+
+Phase-B runner SHA256 =
+ee5f5d5c84813103c07b25ae553680e628a69978c4a2603af11cf5071c39be44
+
+target config SHA256 =
+934f894e037f989201b7ff0929d06d1b26ccaa5f9b8b24e0305ac6f209180fee
+```
+
+Safety:
+
+```text
+DECISION_AUTHORITY = NONE
+EXECUTION_EFFECT = NONE
+READY_MUTATION = false
+PAPER_MUTATION = false
+TELEGRAM_MUTATION = false
+BE_MUTATION = false
+LIVE_ORDER_CHANGE = false
+H6_AUTO_START = false
+```
+
+Final process state:
+
+```text
+H5_PROCESS_RUNNING = NO
+H4_REPLAY_PROCESS_RUNNING = NO
+```
+
+H6 is now permitted to start under separate change control.
