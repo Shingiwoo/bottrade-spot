@@ -71,3 +71,21 @@ def test_snapshot_reader_returns_exact_bytes_and_hash(tmp_path):
     assert got==raw
     assert len(rows)==2
     assert digest==M._sha_bytes(raw)
+
+def test_phase_b_h6_contract_accepts_real_final_if_present():
+    d=Path("/mnt/spot/ext/research/spot_v4_h6_phase_b_40_v1")
+    if not (d/"dataset.jsonl").exists() or not (d/"manifest.json").exists():
+        return
+    c=M._load_h6_contract(
+        phase=M.PHASE_B,
+        h6_dataset_path=d/"dataset.jsonl",
+        h6_manifest_path=d/"manifest.json",
+    )
+    assert c["phase"]=="PHASE_B_TOTAL40"
+    assert c["h6_manifest_sha256"]=="5ba7224a68eb17ddc0c4ae8b0eb4bbdbaca4ea390ba2550fb401224c3593da22"
+    assert c["h6_dataset_file_sha256"]=="500e5e13ce40d4681c7cac1ca5509f6cad9a117800a0a1f300bd0a2f44b6e8b4"
+
+
+def test_supported_phases_include_phase_b():
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+
