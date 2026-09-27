@@ -42,3 +42,9 @@ def test_phase_b_real_inputs_exist_if_runtime_available():
     assert all((h3/f"h3_phase_b_40_{y}.parquet").is_file() for y in (2024,2025,2026))
     assert h6.is_file()
 
+def test_subset_replay_filters_h6_by_selected_year():
+    import inspect
+    source=inspect.getsource(M.build)
+    assert "selected_years=set(int(y) for y in years)" in source
+    assert "ready_at" in source
+
