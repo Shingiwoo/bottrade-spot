@@ -111,3 +111,18 @@ def test_phase_a_contract_remains_legacy_without_extra_manifests(tmp_path):
     assert c["h6_manifest_sha256"] is None
     assert c["h7_summary_sha256"] is None
 
+def test_phase_b_requires_oos_gate_for_calibrated_distribution():
+    good={"pass":True}
+    bad={"pass":False}
+    assert M.distribution_status_for_phase(
+        tier="STRONG",validation_gate=good,holdout_gate=good,oos_gate=bad,phase=M.PHASE_B
+    )=="HISTORICALLY_CALIBRATED_OOS_FAIL"
+
+
+def test_phase_a_preserves_legacy_no_oos_requirement():
+    good={"pass":True}
+    bad={"pass":False}
+    assert M.distribution_status_for_phase(
+        tier="STRONG",validation_gate=good,holdout_gate=good,oos_gate=bad,phase=M.PHASE_A
+    )=="HOLDOUT_VALIDATED_STRONG"
+
