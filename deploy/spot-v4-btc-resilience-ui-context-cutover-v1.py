@@ -36,18 +36,23 @@ def source_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
-def git_sha(root: Path) -> str:
+def _git(root: Path, *args: str) -> str:
+    # The worktree is owned by the SentinelX operator account while this
+    # deployment helper is intentionally executed as root. Scope the Git
+    # trust exception to this invocation instead of mutating root's global
+    # safe.directory configuration.
     return subprocess.check_output(
-        ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+        ["git", "-c", f"safe.directory={root}", "-C", str(root), *args],
+        text=True,
     ).strip()
 
 
+def git_sha(root: Path) -> str:
+    return _git(root, "rev-parse", "HEAD")
+
+
 def git_dirty(root: Path) -> bool:
-    return bool(
-        subprocess.check_output(
-            ["git", "-C", str(root), "status", "--porcelain=v1"], text=True
-        ).strip()
-    )
+    return bool(_git(root, "status", "--porcelain=v1"))
 
 
 def manifest(root: Path) -> dict[str, str]:
