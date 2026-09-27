@@ -358,12 +358,22 @@ def build(
       floor_supported=bool(p50 is not None and float(p50)>=MINIMUM_EDGE_PCT)
       case_collapse=bool(cases and (cases["base"]==cases["primary"] or cases["primary"]==cases["stretch"]))
 
-      if tier=="STRONG" and vg.get("pass") and hg.get("pass"):
+      phase_oos_required=(phase==PHASE_B)
+      temporal_gates_pass=bool(
+        vg.get("pass") and hg.get("pass") and (
+          og.get("pass") if phase_oos_required else True
+        )
+      )
+      if tier=="STRONG" and temporal_gates_pass:
         distribution_status="HOLDOUT_VALIDATED_STRONG"
-      elif tier=="MODERATE" and vg.get("pass") and hg.get("pass"):
+      elif tier=="MODERATE" and temporal_gates_pass:
         distribution_status="HOLDOUT_VALIDATED_PROVISIONAL"
       elif tier!="INSUFFICIENT":
-        distribution_status="HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
+        distribution_status=(
+          "HISTORICALLY_CALIBRATED_OOS_FAIL"
+          if phase_oos_required and vg.get("pass") and hg.get("pass") and not og.get("pass")
+          else "HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
+        )
       else:
         distribution_status="PRECALIBRATION_INSUFFICIENT_SUPPORT"
 
