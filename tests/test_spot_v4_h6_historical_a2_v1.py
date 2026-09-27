@@ -180,3 +180,8 @@ def test_historical_provider_rejects_invalid_cache_limit():
         else:
             raise AssertionError("invalid cache limit must fail closed")
 
+def test_manifest_phase_is_dynamic_not_legacy_constant():
+    source=P.read_text(encoding="utf-8")
+    assert '"phase": phase' in source
+    assert source.count('"phase": PHASE,')==0
+
