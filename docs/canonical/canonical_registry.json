@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "MERGE_AND_DEPLOY_GUARDED_PHASE_B_H3_YEARLY_SHARDS"
+      "phase_b_40_next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H3_ALLOW_GUARDED_YEARLY_SHARDS_TO_COMPLETE"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_H2_3_COMPLETE_H3_READY",
+      "status": "PHASE_B_H3_RUNNING_GUARDED",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "MERGE_AND_DEPLOY_GUARDED_PHASE_B_H3_YEARLY_SHARDS",
+      "next_action": "DO_NOT_RUN_MANUAL_PHASE_B_H3_ALLOW_GUARDED_YEARLY_SHARDS_TO_COMPLETE",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1400,8 +1400,21 @@
       "h3_phase_b_expected_rows": 958080,
       "h3_phase_b_guarded_daemon": "SPOT_V4_PHASE_B_H3_GUARDED_DAEMON_V1",
       "h3_phase_b_tests": "15/15_PASS_COMBINED",
-      "h3_phase_b_started": false,
-      "h3_phase_b_auto_h4": false
+      "h3_phase_b_started": true,
+      "h3_phase_b_auto_h4": false,
+      "h3_phase_b_guarded_daemon_deployed": true,
+      "h3_phase_b_deploy_sha": "4387225079b1dfacec274666c687fa2f3b0f3a6b",
+      "h3_phase_b_deploy_root": "/mnt/spot/ext/tmp/phaseb-h3-daemon-43872250",
+      "h3_phase_b_output_root": "/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1",
+      "h3_phase_b_launcher": "/mnt/spot/ext/tmp/phaseb-h3-daemon-43872250/launch_h3_daemon.sh",
+      "h3_phase_b_launcher_sha256": "dc24dd3f5d826a81afcdbafcccbf4c42bb7885bd38ad3ab8a1af7dd8fef841cd",
+      "h3_phase_b_pid_at_deploy": 2062794,
+      "h3_phase_b_reboot_cron": true,
+      "h3_phase_b_state_file": "/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h3_guarded_daemon_state.json",
+      "h3_phase_b_completed_shard_count": 0,
+      "h3_phase_b_remaining_shard_count": 3,
+      "h3_phase_b_current_shard": "2024",
+      "h3_phase_b_status_snapshot": "RUNNING"
     }
   }
 }
