@@ -249,6 +249,11 @@ def build(
     if not h6_dataset.is_file():
         raise FileNotFoundError(f"SGT2_H6_MISSING:{h6_dataset}")
     h6=[json.loads(x) for x in h6_dataset.read_text().splitlines() if x.strip()]
+    selected_years=set(int(y) for y in years)
+    h6=[
+      row for row in h6
+      if parse_dt((row.get("decision") or {}).get("ready_at")).year in selected_years
+    ]
     by_symbol=defaultdict(list)
     for e in full_events:
         if e["symbol"]!="BTCUSDT":
