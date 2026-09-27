@@ -1083,3 +1083,62 @@ The fix does not relax resource guards, checksum validation, critical-service
 guards, archive immutability, cohort membership, or H2.3 gating.
 
 Relevant regression suite: 13/13 PASS.
+
+
+## H2.2 bounded-progress fix deployed and runtime-verified
+
+Fix PR:
+
+```text
+PR #418
+merged SHA = 38559649f44d45dff4de4bd501ff8935fe60849f
+```
+
+Immutable deployment:
+
+```text
+deploy root = /mnt/spot/ext/tmp/phaseb-h22-daemon-38559649
+launcher = /mnt/spot/ext/tmp/phaseb-h22-daemon-38559649/launch_h22_daemon.sh
+launcher sha256 = 3ec5bf438147712615dbe433907574a61fb5cd89d819ded0812c59eb41466cfd
+pid at deployment = 1971402
+root required = NO
+```
+
+User reboot cron was updated to the new immutable launcher. Existing non-Phase-B
+cron entries were preserved.
+
+Runtime proof on SUIUSDT:
+
+```text
+old false-error state:
+PASS / DOWNLOADED=8 / ERROR=0 / visited=40 / planned=56
+=> incorrectly ERROR
+
+after fix:
+PASS / DOWNLOADED=8 / ERROR=0 / visited=48 / planned=56
+=> IN_PROGRESS_BOUNDED
+
+next bounded cycle:
+PASS / DOWNLOADED=8 / ERROR=0 / visited=56 / planned=56
+=> COMPLETE
+```
+
+The SUI failure entry was removed during bounded progress and SUIUSDT is now
+terminal COMPLETE.
+
+H2.2 progress after runtime verification:
+
+```text
+completed = 11 / 40
+remaining = 29
+partial error counter after redeploy = 0
+daemon = active
+resource guard remains load1 <= 1.5
+```
+
+No checksum, archive immutability, critical-service, resource, cohort, H2.3, or
+trading-authority guard was relaxed.
+
+Binance public-data contract was rechecked before the fix: Spot archives remain
+daily/monthly, Spot timestamps from 2025-01-01 are microseconds, and archive ZIP
+files have companion SHA-256 CHECKSUM files.
