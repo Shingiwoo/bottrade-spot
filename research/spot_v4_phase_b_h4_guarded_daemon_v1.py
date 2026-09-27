@@ -198,7 +198,8 @@ def validate_shard(
             return None
         if int(m.get("source_snapshot_count") or 0) != int(shard["expected_snapshots"]):
             return None
-        if int(m.get("future_cutoff_violations") or -1) != 0:
+        future_cutoff_violations = m.get("future_cutoff_violations")
+        if future_cutoff_violations is None or int(future_cutoff_violations) != 0:
             return None
         if m.get("current_pairlist_used") is not False:
             return None

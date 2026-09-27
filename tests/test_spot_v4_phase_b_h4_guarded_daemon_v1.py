@@ -63,3 +63,13 @@ def test_h3_manifest_contract_against_frozen_phase_b_artifact():
     assert x["phase"]=="PHASE_B_TOTAL40"
     assert x["snapshot_count"]==23952
     assert x["row_count"]==958080
+
+def test_validate_existing_zero_future_cutoff_shard_if_present():
+    shard=Path("/mnt/spot/ext/research/spot_v4_h4_phase_b_40_v1/shards/2024-01")
+    if not shard.exists():
+        return
+    value=M.validate_shard(shard,M.SHARDS[0],prior_checkpoint=None)
+    assert value is not None
+    assert value["future_cutoff_violations"]==0
+    assert value["source_snapshot_count"]==744
+
