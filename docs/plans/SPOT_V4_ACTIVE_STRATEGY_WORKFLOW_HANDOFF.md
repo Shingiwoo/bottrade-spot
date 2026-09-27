@@ -1773,3 +1773,74 @@ rerun sector review only when a frozen gate materially changes
 ```
 
 No production deploy/restart is required.
+
+
+---
+
+# 46. Strategy promotion remediation reopened after Phase-B SGT-2
+
+The zero-promotion Final Production Review remains valid, but passive Strategy
+sample accumulation is paused because the Strategy identity itself is biased by
+late freeze.
+
+Phase-B SGT-2:
+
+```text
+H6 anchors = 2,140
+entry-state PULLBACK = 1,965
+PULLBACK with causal expansion origin = 1,311
+relabel share = 66.7176%
+
+2024 = 71.02%
+2025 = 70.31%
+2026 = 55.31%
+```
+
+Forward SGT-3:
+
+```text
+origin events = 671
+READY lineage links = 33
+links with expansion origin = 19
+expansion origin -> entry PULLBACK = 15
+share = 78.95%
+```
+
+This confirms:
+
+```text
+origin Strategy != entry-state Strategy
+```
+
+and current Phase-6 identity freeze happens too late for Strategy-origin
+promotion.
+
+Next exact repair:
+
+```text
+ORIGIN_STRATEGY_PRESERVATION_V1
+↓
+capture causal origin Strategy before Discovery/Admission loss
+↓
+persist origin_strategy_matches[] + origin timing/provenance
+↓
+keep entry_state_strategy separate
+↓
+do not replace canonical Strategy yet
+↓
+add exact forward outcome adjudicator:
+TP1_FIRST / STOP_FIRST / AMBIGUOUS
+↓
+rebuild promotion cohort from corrected identity
+```
+
+Promotion gate remains frozen:
+
+```text
+>=30 decisive exact-plan outcomes / review cell
+TP1_FIRST >=65%
+separate change-control review
+```
+
+Historical SGT evidence is diagnostic and must not be counted toward the
+forward promotion gate.
