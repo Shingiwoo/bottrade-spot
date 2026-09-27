@@ -1183,3 +1183,33 @@ manual H2.2 cycles = DO NOT RUN
 
 Continue reading the daemon state until H2.2 terminal COMPLETE. H2.3 remains
 blocked until all 40 are complete and receipts are independently verified.
+
+
+---
+
+# 31. Phase-B H2.2 complete / H2.3 ready
+
+H2.2 is terminal:
+
+```text
+complete = 40 / 40
+remaining = 0
+failures = 0
+target end = 2026-09-24 for all 40
+H2.2 reboot cron = retired
+```
+
+H2.3 preflight:
+
+```text
+existing valid = 10 / 40
+invalid = 0
+missing = 30
+tests = 14 / 14 PASS
+resource guard = PASS
+critical workload guard = PASS
+```
+
+Deploy the guarded H2.3 daemon from exact merged Git SHA. It must reuse the
+existing Phase-A 10, process only the 30 missing symbols, and stop at terminal
+H2.3 40/40. Do not start H3 automatically.
