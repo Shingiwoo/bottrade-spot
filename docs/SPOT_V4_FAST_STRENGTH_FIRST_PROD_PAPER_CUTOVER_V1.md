@@ -323,6 +323,8 @@ FAST is not:
 - a repeated signal generator while the same setup remains technically valid;
 - a late top-gainer chase lane.
 
+FAST **may** trade an already-active major mover when a fresh/retest/reacceleration/second-leg scalp entry remains valid. Major-mover status does not automatically imply CHASE.
+
 ### 4.2 FAST must work in both BTC directions
 
 FAST candidate discovery must be relative, not directional.
@@ -664,6 +666,143 @@ They must not create a new public/paper FAST position.
 
 `REACCEL_WATCH` remains WAIT until its retest/acceptance contract becomes actionable.
 
+
+## 12A. Major-Mover FAST entry badge
+
+FAST is allowed to enter a symbol that is already a recognized major mover, including patterns represented by QNT / ONE / LSK, **when the entry is still valid for a quick scalp**.
+
+Being a major mover is not itself a rejection reason.
+
+The correct distinction is:
+
+~~~text
+MAJOR MOVER + VALID SCALP ENTRY
+→ FAST may admit
+
+MAJOR MOVER + VERTICAL / CHASE
+→ FAST must suppress / WAIT
+
+MAJOR MOVER + FAILED RECLAIM
+→ FAST must suppress / WAIT_RECLAIM
+
+MAJOR MOVER + REACCEL / SECOND LEG + accepted retest
+→ FAST may admit
+~~~
+
+This follows the SOP V2.1 distinction between **correct mover identification** and **valid entry location**.
+
+### Badge
+
+Any admitted FAST signal whose current decision is backed by Major-Mover / Pre-Hyper evidence should carry:
+
+~~~text
+⚡ MAJOR MOVER FAST
+~~~
+
+The badge is a presentation/provenance label, not an additional decision authority.
+
+Recommended subtypes:
+
+~~~text
+FRESH_IGNITION
+REACCELERATION
+SECOND_LEG
+SQUEEZE
+CATALYST_BREAKOUT
+~~~
+
+Examples:
+
+~~~text
+QNTUSDT
+FAST
+⚡ MAJOR MOVER FAST · CATALYST_BREAKOUT
+
+ONEUSDT
+FAST
+⚡ MAJOR MOVER FAST · SQUEEZE / REACCELERATION
+~~~
+
+### Badge eligibility
+
+The badge may be attached only when:
+
+~~~text
+lane == FAST
+AND
+signal is actually admitted
+AND
+major_mover_precursor state is one of:
+  HYPER_ARMED
+  IGNITION_READY
+  IGNITION_ACTIVE
+  ACCELERATION
+  REACCELERATION_READY
+  SECOND_LEG
+AND
+entry decision is actionable
+AND
+chase == false
+~~~
+
+PRE_HYPER_WATCH alone is not enough for the badge on an entry signal.
+
+### Badge must not bypass anti-chase
+
+The badge must never convert:
+
+~~~text
+CHASE
+VERTICAL
+FAILED_RECLAIM
+EXHAUSTION
+~~~
+
+into an entry.
+
+A symbol can therefore be:
+
+~~~text
+MAJOR MOVER = YES
+FAST ENTRY  = NO
+~~~
+
+or:
+
+~~~text
+MAJOR MOVER = YES
+FAST ENTRY  = YES
+BADGE       = ⚡ MAJOR MOVER FAST
+~~~
+
+### Signal payload
+
+Persist provenance:
+
+~~~json
+{
+  "fast_signal_badges": [
+    {
+      "code": "MAJOR_MOVER_FAST",
+      "label": "⚡ MAJOR MOVER FAST",
+      "subtype": "FRESH_IGNITION|REACCELERATION|SECOND_LEG|SQUEEZE|CATALYST_BREAKOUT",
+      "source_model": "SPOT_V4_MAJOR_MOVER_PRECURSOR_V1",
+      "source_state": "IGNITION_READY",
+      "decision_id": "...",
+      "entry_authority_changed": false
+    }
+  ]
+}
+~~~
+
+UI / Telegram should show the badge next to the FAST lane label.
+
+This allows operators to distinguish:
+
+- ordinary strength-first FAST scalps;
+- FAST entries on current major movers;
+- late/vertical movers that were correctly detected but intentionally not entered.
+
 ---
 
 ## 13. Paper signal evidence payload
@@ -917,6 +1056,7 @@ No database/state destructive migration is required.
 This change does **not**:
 
 - make all top gainers FAST entries;
+- ban QNT/ONE/LSK-style major movers from FAST; valid non-chase scalp entries remain eligible and receive a dedicated Major-Mover FAST badge;
 - turn Major-Mover Precursor into a BUY signal;
 - require BTC to be falling;
 - block FAST whenever BTC is falling;
