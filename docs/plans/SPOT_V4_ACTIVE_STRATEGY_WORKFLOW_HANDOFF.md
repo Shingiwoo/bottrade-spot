@@ -1446,3 +1446,43 @@ only after H5 PASS may the next historical Strategy Ground-Truth stage proceed
 ```
 
 Do not rerun H4.
+
+
+---
+
+# 39. Phase-B H5 COMPLETE / H6 ready
+
+H5 physical-vs-logical no-lookahead audit is terminal:
+
+```text
+7 / 7 audit targets PASS
+9 / 9 observed lane-strategy-profile combinations covered
+2024 / 2025 / 2026 covered
+decision mismatch = 0
+anchor mismatch = 0
+stage mismatch = 0
+physical future rows = 0
+```
+
+Implementation:
+
+```text
+PR #430
+SHA = f3d201c177fbe71935d02788af1b46fe1a5a0c07
+```
+
+H6 did not auto-start.
+
+Next exact task:
+
+```text
+adapt H6 Historical A2 to PHASE_B_TOTAL40
+↓
+consume immutable H4 anchors only after H5 PASS
+↓
+use future candles strictly as evaluation evidence after anchor timestamp
+↓
+compute MFE / MAE / realized move / time-to-target
+↓
+never feed future outcome data back into H4 decisions
+```
