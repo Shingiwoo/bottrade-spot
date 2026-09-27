@@ -159,3 +159,24 @@ def test_phase_b_contract_requires_h5_pass():
         else:
             raise AssertionError("H6 must fail closed until H5 passes")
 
+def test_historical_provider_month_cache_is_bounded(tmp_path=None):
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        p=M.HistoricalOneMinuteProvider(Path(td),max_cache_months=2)
+        assert p._load_month("AAAUSDT","2024-01") is None
+        assert p._load_month("AAAUSDT","2024-02") is None
+        assert p._load_month("AAAUSDT","2024-03") is None
+        assert len(p.cache)==2
+        assert ("AAAUSDT","2024-01") not in p.cache
+
+
+def test_historical_provider_rejects_invalid_cache_limit():
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        try:
+            M.HistoricalOneMinuteProvider(Path(td),max_cache_months=0)
+        except ValueError as exc:
+            assert "H6_CACHE_LIMIT_INVALID" in str(exc)
+        else:
+            raise AssertionError("invalid cache limit must fail closed")
+
