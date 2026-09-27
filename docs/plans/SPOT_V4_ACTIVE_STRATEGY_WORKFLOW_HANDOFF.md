@@ -1667,3 +1667,53 @@ without separate promotion change control
 ```
 
 A4 was not started in this A3.2 session.
+
+
+---
+
+# 44. Phase-B A4 COMPLETE / Final Production Review ready
+
+A4 research integration is terminal:
+
+```text
+READY rows = 576
+overlays = 576
+
+usable strategy/profile annotations = 422
+unusable/fail-closed = 154
+
+research-ready calibrated cases not promoted = 19
+OOS-fail cells blocked = 63
+below-floor distributions = 311
+
+canonical mutation failures = 0
+production promotion performed = false
+runtime Expected Move = PRECALIBRATION
+```
+
+Accepted implementation:
+
+```text
+PR #439
+SHA = 9b27339a76f95447ef43ac4701bb3eef6cd037c5
+```
+
+Next exact task:
+
+```text
+Phase-B Final Production Review
+↓
+review Strategy/Profile
+↓
+review Expected Move
+↓
+review Magnitude
+↓
+review Target / Exit
+↓
+apply explicit promotion gates per sector
+↓
+zero automatic promotion
+```
+
+A4 did not start Final Production Review in this session.
