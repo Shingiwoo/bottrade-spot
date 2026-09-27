@@ -1639,3 +1639,26 @@ phase from the legacy Phase-A constant to `PHASE_B_TOTAL40`.
 
 H6 does not feed future outcome evidence back into H4 and did not auto-start
 H7.
+
+
+## Phase-B H7 terminal completion
+
+H7 temporal validation is complete:
+
+```text
+2,140 historical rows assigned exactly once
+random split = false
+duplicate rows = 0
+historical/forward overlap = 0
+horizon leakage = 0
+maturity-rule violations = 0
+```
+
+Current Forward A2 snapshot contained 377 rows. Because 89 decisions overlapped
+the historical H6 time range, only the 288 decision-time non-overlap rows were
+accepted as natural-forward evidence.
+
+```text
+A3.2 gate = READY_WITH_SUPPORT_AWARE_CELL_POLICY
+calibration performed = false
+```

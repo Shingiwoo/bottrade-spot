@@ -1559,3 +1559,61 @@ do not calibrate from immature rows
 ```
 
 H7 was not started in the H6 session.
+
+
+---
+
+# 42. Phase-B H7 COMPLETE / A3.2 ready
+
+H7 Temporal Validation is terminal:
+
+```text
+historical rows = 2,140
+development 2024 = 661
+validation 2025 = 940
+holdout early-2026 = 355
+OOS recent-2026 = 184
+
+random split = false
+duplicates = 0
+historical/forward overlap = 0
+horizon leakage = 0
+maturity violations = 0
+```
+
+Forward A2 overlap handling:
+
+```text
+source rows = 377
+overlap rows excluded = 89
+non-overlap natural-forward rows = 288
+```
+
+Accepted implementation:
+
+```text
+PR #435
+SHA = 24c926265a9be79f7332a980efb3710f6e160b93
+```
+
+Next exact task:
+
+```text
+adapt A3.2 Calibrated Expected Move to PHASE_B_TOTAL40
+↓
+fit DEVELOPMENT only
+↓
+validate on 2025
+↓
+check early-2026 HOLDOUT
+↓
+check recent-2026 OOS
+↓
+respect H7 support labels
+↓
+do not force standalone calibration for DEVELOPMENT_ONLY / insufficient-N cells
+↓
+natural Forward only at horizons that are actually mature
+```
+
+A3.2 was not started in the H7 session.
