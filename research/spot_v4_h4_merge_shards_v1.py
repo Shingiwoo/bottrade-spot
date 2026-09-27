@@ -12,7 +12,8 @@ from typing import Any, Mapping
 
 MODEL="SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_V1"
 MERGE_MODEL="SPOT_V4_H4_HISTORICAL_CAUSAL_REPLAY_MERGE_V1"
-PHASE="PHASE_A_TOP10"
+PHASE="PHASE_A_TOP10"  # legacy Phase-A constant
+SUPPORTED_PHASES={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
 FORBIDDEN_KEYS={
     "mfe","mae","outcome","settlement","future_return","future_high",
     "future_low","tp_hit","sl_hit","time_to","peak_move_pct",
@@ -98,12 +99,26 @@ def merge(shards:list[Path],output:Path)->dict[str,Any]:
     source_snapshots=processed=skipped=future=0
     prior_end=None
     prior_checkpoint=None
+    phase=None
+    h3_source_phase=None
+    h3_source_cohort_digest_sha256=None
 
     for shard in shards:
         mpath=shard/"manifest.json"
         manifest=json.loads(mpath.read_text(encoding="utf-8"))
-        if manifest.get("model")!=MODEL or manifest.get("phase")!=PHASE:
+        shard_phase=str(manifest.get("phase") or "")
+        if manifest.get("model")!=MODEL or shard_phase not in SUPPORTED_PHASES:
             raise ValueError(f"H4_SHARD_CONTRACT_MISMATCH:{shard}")
+        if phase is None:
+            phase=shard_phase
+            h3_source_phase=manifest.get("h3_source_phase")
+            h3_source_cohort_digest_sha256=manifest.get("h3_source_cohort_digest_sha256")
+        elif shard_phase!=phase:
+            raise ValueError("H4_SHARD_PHASE_MISMATCH")
+        if manifest.get("h3_source_phase")!=h3_source_phase:
+            raise ValueError("H4_SHARD_H3_PHASE_MISMATCH")
+        if manifest.get("h3_source_cohort_digest_sha256")!=h3_source_cohort_digest_sha256:
+            raise ValueError("H4_SHARD_H3_DIGEST_MISMATCH")
         if manifest.get("status")!="PASS":
             raise ValueError(f"H4_SHARD_NOT_PASS:{shard}")
         if manifest.get("current_pairlist_used") is not False:
@@ -193,7 +208,7 @@ def merge(shards:list[Path],output:Path)->dict[str,Any]:
         "source_model":MODEL,
         "schema_version":"1.0.0",
         "status":"PASS",
-        "phase":PHASE,
+        "phase":phase,
         "created_at":datetime.now(UTC).isoformat().replace("+00:00","Z"),
         "timeline_start":records[0]["timeline_start"],
         "timeline_end":records[-1]["timeline_end"],
@@ -215,6 +230,8 @@ def merge(shards:list[Path],output:Path)->dict[str,Any]:
         "outcome_source_read":False,
         "usdt_d_policy":"NOT_AVAILABLE_NON_BLOCKING",
         "full_market_parity":False,
+        "h3_source_phase":h3_source_phase,
+        "h3_source_cohort_digest_sha256":h3_source_cohort_digest_sha256,
         "h5_ready":True,
         "h6_blocked_until_h5_pass":True,
         "decision_authority":"NONE",
