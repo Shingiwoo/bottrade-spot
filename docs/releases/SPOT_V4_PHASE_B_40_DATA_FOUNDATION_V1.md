@@ -1735,3 +1735,32 @@ The closest Expected Move cell remains
 `AVAILABLE_STRONG` support.
 
 No production mutation or service restart was performed.
+
+
+## Post-Final-Review Strategy root-cause confirmation
+
+After the zero-promotion Final Production Review, Strategy remediation was
+reopened because Phase-B SGT-2 proves that the observed H6 Strategy mix is
+materially affected by late identity freeze.
+
+```text
+H6 anchors = 2,140
+entry-state PULLBACK = 1,965
+PULLBACK with valid expansion origin = 1,311
+relabel share = 66.72%
+```
+
+Forward SGT-3 independently shows 15 of 19 READY links with expansion origin
+later appear as entry-state PULLBACK.
+
+Therefore the next Strategy task is not passive sample accumulation. It is:
+
+```text
+ORIGIN_STRATEGY_PRESERVATION_V1
++
+exact forward TP1_FIRST / STOP_FIRST / AMBIGUOUS adjudication
+```
+
+before promotion evidence is accumulated again.
+
+No production mutation has occurred.

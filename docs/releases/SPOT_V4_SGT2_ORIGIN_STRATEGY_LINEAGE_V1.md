@@ -246,3 +246,249 @@ c318eb25cab6c5e05fe68f9d7aa83c6b545de1bf43f58d659d7aada0ef92e7b3
 
 H6 origin lineage SHA256:
 0a48f5eb64e5cf726a07c7aca4f2505bf3be280d3c5eaa42e021af5e73f83c57
+
+
+---
+
+## Phase-B 40 extension — 2026-09-28
+
+SGT-2 has now been replayed against the complete frozen Phase-B 40 historical
+scope and the final 2,140 H6 anchors.
+
+Accepted implementation:
+
+```text
+PR #445
+Git SHA = b4211084ca5bfad0d455f48de9203205b590501e
+phase = PHASE_B_TOTAL40
+status = PASS_SGT2_RESEARCH_DIAGNOSTIC
+```
+
+The Phase-B replay uses the exact frozen sources:
+
+```text
+H3 =
+/mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1/final
+
+H6 =
+/mnt/spot/ext/research/spot_v4_h6_phase_b_40_v1/dataset.jsonl
+```
+
+### Phase-B lineage result
+
+```text
+H6 anchors = 2,140
+
+entry-state Strategy:
+PULLBACK = 1,965
+BREAKOUT = 162
+MOMENTUM = 13
+
+anchors with any valid expansion origin = 1,486
+
+PULLBACK anchors with a causal
+BREAKOUT / MOMENTUM / TREND_FOLLOWING origin = 1,311
+
+PULLBACK expansion-origin relabel share =
+1,311 / 1,965
+= 66.71755725%
+```
+
+By H6 READY year:
+
+```text
+2024:
+PULLBACK = 597
+expansion-origin -> PULLBACK = 424
+share = 71.02177554%
+
+2025:
+PULLBACK = 869
+expansion-origin -> PULLBACK = 611
+share = 70.31070196%
+
+2026:
+PULLBACK = 499
+expansion-origin -> PULLBACK = 276
+share = 55.31062124%
+```
+
+The result is stable across all three years and materially larger than the
+Phase-A diagnostic. Therefore the final H6 Strategy distribution is not a
+faithful representation of setup-origin Strategy.
+
+### Expansion-origin cell counts
+
+Counts are multi-label and intentionally overlap:
+
+```text
+FAST_BREAKOUT              = 301
+FAST_MOMENTUM              = 48
+MEDIUM_BREAKOUT            = 736
+MEDIUM_MOMENTUM            = 391
+MEDIUM_TREND_FOLLOWING     = 665
+SWING_BREAKOUT             = 1,414
+SWING_MOMENTUM             = 1,027
+SWING_TREND_FOLLOWING      = 1,367
+```
+
+Among only the 1,311 PULLBACK anchors that lost an expansion origin:
+
+```text
+FAST_BREAKOUT              = 157
+FAST_MOMENTUM              = 37
+MEDIUM_BREAKOUT            = 630
+MEDIUM_MOMENTUM            = 325
+MEDIUM_TREND_FOLLOWING     = 569
+SWING_BREAKOUT             = 1,268
+SWING_MOMENTUM             = 926
+SWING_TREND_FOLLOWING      = 1,227
+```
+
+These counts do not mean that one trade owns multiple production Strategy
+identities. They prove that pre-admission origin evidence is multi-label and is
+being lost before the current single-owner entry-state freeze.
+
+### Phase-B pattern / selection-overlay evidence
+
+Current Matrix full-match evidence remains materially more selective than the
+technical-pattern-only layer.
+
+Selected +4% diagnostic MFE hit rates:
+
+```text
+FAST_BREAKOUT:
+pattern = 10.43%
+full Matrix = 32.39%
+
+FAST_MOMENTUM:
+pattern = 10.42%
+full Matrix = 41.33%
+
+MEDIUM_BREAKOUT:
+pattern = 46.14%
+full Matrix = 62.75%
+
+MEDIUM_MOMENTUM:
+pattern = 46.37%
+full Matrix = 67.67%
+
+MEDIUM_TREND_FOLLOWING:
+pattern = 47.06%
+full Matrix = 62.11%
+
+SWING_BREAKOUT:
+pattern = 68.17%
+full Matrix = 75.99%
+
+SWING_MOMENTUM:
+pattern = 68.04%
+full Matrix = 78.85%
+
+SWING_TREND_FOLLOWING:
+pattern = 68.14%
+full Matrix = 76.27%
+```
+
+Therefore RS-vs-BTC remains useful as a selection overlay. The repair must not
+simply delete it.
+
+Momentum technical-pattern semantics remain
+`UNDER_SPECIFIED_AFTER_RS_SPLIT` and must not be promoted merely by removing
+RS constraints.
+
+### Forward SGT-3 confirmation
+
+At the closeout snapshot:
+
+```text
+SGT-3 origin events = 671
+READY lineage links = 33
+READY links with expansion origin = 19
+expansion-origin links whose entry-state Strategy is PULLBACK = 15
+
+forward expansion-origin -> PULLBACK share =
+15 / 19 = 78.94736842%
+```
+
+This forward observation independently confirms the historical lineage-loss
+mechanism. Future outcomes are not used to select any origin.
+
+### Root cause conclusion
+
+The Strategy problem is not primarily lack of historical signal.
+
+The dominant defect is:
+
+```text
+pre-admission expansion Strategy exists
+↓
+Discovery / Admission / Entry lifecycle advances
+↓
+Phase-6 recomputes Matrix only after ENTRYABLE state
+↓
+market state is now often a retest / pullback
+↓
+first verified Strategy identity freezes as PULLBACK
+↓
+origin BREAKOUT / MOMENTUM / TREND_FOLLOWING lineage is lost
+```
+
+The current single-owner arbitrator is not the primary cause. When Pullback and
+an expansion family coexist in the same Phase-6 Matrix evaluation, the owner
+logic fails closed on incompatible families instead of automatically choosing
+Pullback. The bias therefore occurs before owner selection.
+
+### Promotion implication
+
+The previous Final Production Review remains correct to return zero promotion,
+but Strategy evidence accumulation must not continue unchanged against the
+late entry-state label as if it represented the setup origin.
+
+Required remediation sequence:
+
+```text
+1. ORIGIN STRATEGY PRESERVATION
+   Freeze causal multi-label origin Strategy before Discovery/Admission loss.
+
+2. KEEP ENTRY STATE SEPARATE
+   entry_state_strategy remains the later execution/retest description.
+   It must never overwrite origin Strategy.
+
+3. PRESERVE SELECTION OVERLAYS
+   RS-vs-BTC, flow, liquidity and market regime remain separate evidence.
+
+4. EXACT FORWARD OUTCOME ADJUDICATOR
+   Produce the preregistered:
+   TP1_FIRST / STOP_FIRST / AMBIGUOUS
+   schema from exact immutable plan price paths.
+
+5. REBUILD PROMOTION EVIDENCE
+   Promotion samples must reference preserved origin identity and exact plan
+   outcome. Historical backfill remains diagnostic only.
+
+6. SEPARATE CHANGE CONTROL
+   Only after the frozen >=30 decisive / cell and TP1_FIRST >=65% gate is met
+   may Strategy authority be reviewed for production.
+```
+
+No production Strategy authority is changed by this SGT-2 closeout.
+
+### Accepted artifacts
+
+```text
+runtime root =
+/mnt/spot/ext/research/spot_v4_sgt2_phase_b_40_v1
+
+summary SHA256 =
+0dce0f5c05c84865e18c8c695398f032457a794540fd45e6a669f2b6fdb8bb10
+
+H6 origin-lineage SHA256 =
+8718993e9ab2be87c14ae9c41bb8626e858937e3dc484678a9dc84b0c05cf21d
+
+full Matrix origin-events SHA256 =
+2c69d1053a130790172ab68c0b833dbd0bcfa4899d7af9fd217d3b1e506856f5
+
+pattern-events SHA256 =
+05dc742c9086150fab9768cabd0715c47c11353cde4750b22c2c1e5e8fc420c1
+```
