@@ -1203,11 +1203,11 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "DO_NOT_RUN_MANUAL_H2_2_CYCLES_ALLOW_GUARDED_DAEMON_TO_CONTINUE_FROM_11_OF_40"
+      "phase_b_40_next_action": "MERGE_AND_DEPLOY_PHASE_B_H2_3_GUARDED_DAEMON_FROM_EXACT_GIT_SHA"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
-      "status": "PHASE_B_TOTAL40_FROZEN",
+      "status": "PHASE_B_H2_2_COMPLETE_H2_3_READY",
       "runtime_authority": "RESEARCH_ONLY_NOT_DEPLOYED",
       "deployed": false,
       "decision_authority": "NONE",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "DO_NOT_RUN_MANUAL_H2_2_CYCLES_ALLOW_GUARDED_DAEMON_TO_CONTINUE_FROM_11_OF_40",
+      "next_action": "MERGE_AND_DEPLOY_PHASE_B_H2_3_GUARDED_DAEMON_FROM_EXACT_GIT_SHA",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1311,8 +1311,8 @@
       "cohort_config_file_sha256": "8325c02fbaaf9e133108fa1738ac2287600f39121d3502f9f65ab1e2b8e879c8",
       "cohort_freeze_source_git_sha": "3ad0ccabae11413815e2f3898beec7bfd4d48631",
       "monthly_guarded_daemon_terminal_complete": true,
-      "h2_2_completed_count": 11,
-      "h2_2_remaining_count": 29,
+      "h2_2_completed_count": 40,
+      "h2_2_remaining_count": 0,
       "h2_2_first_live_symbol": "XRPUSDT",
       "h2_2_first_live_status": "COMPLETE",
       "h2_2_first_live_downloader_counts": {
@@ -1332,7 +1332,7 @@
       "h2_2_guarded_daemon_launcher": "/mnt/spot/ext/tmp/phaseb-h22-daemon-38559649/launch_h22_daemon.sh",
       "h2_2_guarded_daemon_launcher_sha256": "3ec5bf438147712615dbe433907574a61fb5cd89d819ded0812c59eb41466cfd",
       "h2_2_guarded_daemon_pid_at_deploy": 1971402,
-      "h2_2_guarded_daemon_reboot_cron": true,
+      "h2_2_guarded_daemon_reboot_cron": false,
       "h2_2_guarded_daemon_root_required": false,
       "h2_2_guarded_daemon_state_file": "/mnt/spot/ext/tmp/phaseb40-freeze-20260926/phase_b_h2_2_guarded_daemon_state.json",
       "h2_2_status_snapshot": "RUNNING_GUARDED_AFTER_SUI_COMPLETE",
@@ -1353,7 +1353,20 @@
         "terminal_planned_files": 56,
         "terminal_downloaded": 8,
         "terminal_errors": 0
-      }
+      },
+      "h2_2_terminal_complete": true,
+      "h2_2_failure_count": 0,
+      "h2_2_partial_error_count": 0,
+      "h2_3_existing_valid_manifest_count": 10,
+      "h2_3_invalid_manifest_count": 0,
+      "h2_3_missing_symbol_count": 30,
+      "h2_3_isolated_python": "/home/coin_screener_v4_0_0_rc1_1/research/h2_3_pyarrow_env_v1/bin/python",
+      "h2_3_numpy_version": "2.5.3",
+      "h2_3_pyarrow_version": "25.0.1",
+      "h2_3_guarded_daemon": "SPOT_V4_PHASE_B_H2_3_GUARDED_DAEMON_V1",
+      "h2_3_guarded_daemon_tests": "14/14_PASS_COMBINED",
+      "h2_3_guarded_daemon_auto_h3": false,
+      "h2_3_started": false
     }
   }
 }
