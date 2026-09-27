@@ -236,3 +236,172 @@ A3.2 CALIBRATED EXPECTED MOVE
 Expected Move remains `PRECALIBRATION` until A3.2 explicitly fits development
 data, checks 2025 validation, early-2026 holdout, recent-2026 OOS, and then
 monitors the natural Forward A2 cohort at horizons that are actually mature.
+
+
+---
+
+## Phase-B 40 terminal closeout — 2026-09-27
+
+Phase-B H7 is complete.
+
+```text
+status = PASS_H7_PHASE_B_TEMPORAL_VALIDATION
+phase = PHASE_B_TOTAL40
+historical rows = 2,140
+random split used = false
+chronological non-overlap = true
+historical rows assigned exactly once = true
+duplicate exact-generation rows = 0
+historical/forward decision overlap rows = 0
+horizon leakage violations = 0
+maturity-rule violations = 0
+calibration performed = false
+A3.2 started = false
+```
+
+### Phase-B Forward A2 overlap handling
+
+The Phase-B H6 historical population ends later than the first current Forward
+A2 decision:
+
+```text
+H6 historical last decision =
+2026-09-24T19:59:59.999000Z
+
+current Forward A2 first decision =
+2026-09-24T02:44:10.996705Z
+```
+
+Therefore the Phase-A assumption of zero overlap could not be reused.
+
+The accepted Phase-B runner first froze the exact current Forward A2 bytes,
+then excluded Forward rows whose decision timestamp was less than or equal to
+the final H6 historical decision. The non-overlap subset preserves the original
+source-line bytes.
+
+Accepted frozen Forward snapshot:
+
+```text
+source rows = 377
+overlap/equal rows excluded = 89
+natural-forward rows used = 288
+
+first non-overlap Forward decision =
+2026-09-24T20:14:19.192312Z
+
+last non-overlap Forward decision =
+2026-09-27T13:05:43.726058Z
+
+source SHA256 =
+ec10bd62be5508903e69eca40eecb6d9e1ba4523a2ba53c78e00a807136d3d10
+
+non-overlap subset SHA256 =
+e4b309085000ce41edf0f2ac4c0c367fa6e30814cb595fea7ce3f90e6558bce8
+```
+
+### Accepted historical partition
+
+```text
+DEVELOPMENT_2024       = 661
+VALIDATION_2025        = 940
+HOLDOUT_EARLY_2026     = 355
+OOS_RECENT_2026        = 184
+--------------------------------
+TOTAL                  = 2,140
+```
+
+Seven-day mature/purged diagnostics:
+
+| Split | Assigned | 7d usable | MFE P50 | MAE P50 | +4% hit | +10% hit |
+|---|---:|---:|---:|---:|---:|---:|
+| Development 2024 | 661 | 644 | 9.5502% | -8.3258% | 79.66% | 48.91% |
+| Validation 2025 | 940 | 923 | 8.5246% | -9.1530% | 79.74% | 42.25% |
+| Holdout early-2026 | 355 | 342 | 7.2041% | -6.7899% | 70.76% | 36.26% |
+| OOS recent-2026 | 184 | 177 | 9.4256% | -3.9744% | 79.10% | 48.59% |
+
+These remain validation diagnostics, not calibrated Expected Move targets.
+
+### Temporal support by observed cell
+
+```text
+FAST / BREAKOUT / FAST_EXPLOSIVE
+  = MULTI_SPLIT
+
+FAST / BREAKOUT / MAJOR_MOVER_CANDIDATE
+  = MULTI_SPLIT, very low N
+
+FAST / BREAKOUT / SWING_EXPANSION
+  = MULTI_SPLIT, low N
+
+FAST / MOMENTUM / SWING_EXPANSION
+  = DEVELOPMENT_ONLY
+
+FAST / PULLBACK / PULLBACK_EXPANSION
+  = MULTI_SPLIT
+
+MEDIUM / BREAKOUT / MAJOR_MOVER_CANDIDATE
+  = MULTI_SPLIT, very low N
+
+MEDIUM / BREAKOUT / SWING_EXPANSION
+  = MULTI_SPLIT
+
+MEDIUM / PULLBACK / PULLBACK_EXPANSION
+  = MULTI_SPLIT
+
+SWING / MOMENTUM / SWING_EXPANSION
+  = MULTI_SPLIT, low N
+```
+
+The DEVELOPMENT_ONLY FAST/MOMENTUM/SWING_EXPANSION cell must not receive a
+standalone calibrated policy from H7.
+
+### Natural Forward maturity at accepted snapshot
+
+```text
+rows = 288
+
+1h  mature = 283
+3h  mature = 280
+6h  mature = 265
+12h mature = 234
+24h mature = 187
+48h mature = 90
+72h mature = 0
+5d  mature = 0
+7d  mature = 0
+```
+
+Therefore natural Forward evidence can currently validate up to 48h for a
+subset of rows, but cannot yet validate 72h/5d/7d claims.
+
+### Provenance
+
+```text
+implementation PR = #435
+accepted source Git SHA =
+24c926265a9be79f7332a980efb3710f6e160b93
+
+runtime output =
+/mnt/spot/ext/research/spot_v4_h7_phase_b_40_v1
+
+runner summary SHA256 =
+48f910686bbdf4f959722ad40a962b56236f2f4ff092eba096f3de63164de3a0
+
+core summary SHA256 =
+8395632595dbbe6e286d22ea63a63db0cc48d88648c660e0ca2ee1b5c6b79a70
+
+core manifest SHA256 =
+88e5652245bff4e5fb5dc8692ee0707f767a9df2bb905a3140e706545951fe4d
+
+assignment SHA256 =
+950e349683395f165da3ee7d4e6ade5e9e27985c10fb482db8ed659f747161ac
+
+forward trim receipt SHA256 =
+7acf8b5569e18966f0121198cbd51d37312117825f227de62fa53360661dedca
+```
+
+No scheduler was installed. No A3.2 auto-start occurred.
+
+```text
+A3.2 gate = READY_WITH_SUPPORT_AWARE_CELL_POLICY
+```
