@@ -1388,6 +1388,51 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_major_mover_precursor_sidecar() -> dict[str, Any]:
+    """Classify non-blocking Pre-Hyper/Major-Mover precursor context."""
+    runtime_root = APP_ROOT.parent
+    script = APP_ROOT / "scripts" / "spot_v4_major_mover_precursor_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--runtime-root",
+                str(runtime_root),
+            ],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1600:],
+            "stderr_tail": (proc.stderr or "")[-1600:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+
+
 def _run_sonar_fast_qualification_sidecar() -> dict[str, Any]:
     """Run bounded research-only fast qualification after fresh Micro Sonar."""
     runtime_root = APP_ROOT.parent
@@ -1561,6 +1606,23 @@ def main() -> int:
         + json.dumps(sidecar, ensure_ascii=False, sort_keys=True)
     )
 
+    if sidecar.get("status") == "PASS":
+        major_mover_precursor = _run_major_mover_precursor_sidecar()
+    else:
+        major_mover_precursor = {
+            "status": "SKIP_MICRO_NOT_PASS",
+            "micro_status": sidecar.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "non_blocking": True,
+        }
+    print(
+        "MAJOR_MOVER_PRECURSOR_SIDECAR="
+        + json.dumps(major_mover_precursor, ensure_ascii=False, sort_keys=True)
+    )
+
+    # Major-Mover is additive observability only. Failure here MUST NOT block
+    # normal +10/+20/+30% candidates from the existing Fast Qualification path.
     if sidecar.get("status") == "PASS":
         fast_qualification = _run_sonar_fast_qualification_sidecar()
     else:

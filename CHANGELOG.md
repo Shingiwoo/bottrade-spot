@@ -1,3 +1,17 @@
+## 2026-09-28 — Major-Mover Early Detector V1
+
+- Added research-only SPOT_V4_MAJOR_MOVER_PRECURSOR_V1 between Micro Sonar and bounded Fast Qualification.
+- New states: PRE_HYPER_WATCH, HYPER_ARMED, IGNITION_READY, IGNITION_ACTIVE.
+- Added LSK/ONE/QNT-style evidence families: structure, velocity, RS, reservoir flow, positioning asymmetry, immediate flow, trigger proximity, catalyst and supply room.
+- Optional futures/OI/funding/catalyst inputs fail open when unavailable; no data is synthesized.
+- Major-Mover can boost candidate priority but cannot reject, downgrade or replace the normal Spot path.
+- Explicit invariant: +10/+20/+30% candidates remain eligible when Major-Mover state is NONE.
+- Major-Mover sidecar failure does not block Fast Qualification.
+- No Canonical READY, Paper, Telegram, BE or live-order authority change.
+- No new global Binance scan; precursor consumes existing local Sonar/Micro artifacts and optional local context.
+- Added regression coverage for non-blocking behavior and ONE/QNT-style fixture states.
+- See docs/releases/SPOT_V4_MAJOR_MOVER_EARLY_DETECTOR_V1.md.
+
 ## 2026-09-26 — Active Strategy workflow changed to Historical -> Short Shadow -> Production-Paper
 
 - Added canonical handoff: `docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md`.
