@@ -1309,3 +1309,94 @@ auto H3 = false
 
 The daemon pauses on resource/critical-workload guards and resumes automatically.
 Do not run parallel manual H2.3 normalization while the daemon is active.
+
+
+## H2.3 terminal closeout / Phase-B H3 start
+
+H2.3 reached terminal COMPLETE and was independently revalidated:
+
+```text
+H2.3 daemon terminal = PASS
+strict manifests = 40 / 40 PASS
+missing manifests = 0
+invalid manifests = 0
+cohort digest = 46ae23c0484a7ae136746a3e78e9d2c9c0ac300939991ba372d230f7a13dd684
+```
+
+Every selected symbol satisfies:
+
+```text
+normalized 1m rows = 1,437,120
+first open = 1704067200000
+last open = 1790294340000
+missing 1m bars = 0
+5m/15m/1h/4h/1d/W1 exact accepted counts
+33 normalized partitions
+198 derived files
+```
+
+The H2.3 reboot cron was retired after terminal verification; the existing
+SGT-3 cron remained unchanged.
+
+### Phase-B H3 support
+
+Canonical H3 V1 was extended without changing the legacy Phase-A cohort
+contract. Phase-B 40 now has explicit provenance:
+
+```text
+universe_scope = PHASE_B_TOTAL40
+rank_scope = PHASE_B_40_ALTS_EXCLUDING_BTC_REFERENCE
+fresh_rotation_reconstruction = CLOSED_BAR_PHASE_B_40_APPROXIMATION_V1
+full_market_parity = false
+current_pairlist_used = false
+current_exchangeinfo_used = false
+```
+
+Phase-A keeps its legacy scope/field contract.
+
+Phase-B one-week pilot:
+
+```text
+snapshots = 168
+symbols = 40
+rows = 6,720
+future cutoff violations = 0
+pilot artifact sha256 = af8a4f29bb3513f3a2742a4b03d739308b192d7caac8ef4855fd765227ceba89
+```
+
+Full Phase-B H3 uses three bounded yearly shards:
+
+```text
+2024 target snapshots = 8,784
+2025 target snapshots = 8,760 (+ one prior-hour overlap for rank continuity)
+2026 target snapshots = 6,408 (+ one prior-hour overlap for rank continuity)
+
+final snapshots = 23,952
+final rows = 958,080
+```
+
+Only target-year Parquet is merged; overlap rows are excluded from final output.
+The shard validator requires zero duplicate (snapshot,symbol) rows, zero future
+source cutoffs, Phase-B scope labels, and prior-rank continuity at 2025/2026
+boundaries.
+
+Guarded runner:
+
+```text
+scripts/spot_v4_phase_b_h3_guarded_daemon_v1.py
+```
+
+Safety:
+
+```text
+nice = 10
+ionice = class2 priority7
+load1 start guard <= 1.5
+MemAvailable >= 3 GiB
+filesystem free >= 120 GiB
+critical-service guard retained
+auto H4 = false
+decision/execution authority = NONE
+```
+
+Combined H3 tests: **15 / 15 PASS**.
