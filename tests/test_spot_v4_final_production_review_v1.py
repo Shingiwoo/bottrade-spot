@@ -30,3 +30,57 @@ def test_strategy_gate_does_not_silently_relabel_paper_outcomes():
     assert c["decisive_sample_ceiling"]==1
     assert c["outcome_schema_equivalent_to_preregistered_gate"] is False
     assert c["promotion_gate_pass"] is False
+
+def test_supported_phases_include_phase_b():
+    assert M.SUPPORTED_PHASES=={"PHASE_A_TOP10","PHASE_B_TOTAL40"}
+
+
+def test_phase_b_contract_accepts_real_a4_a32_if_present():
+    a4=Path("/mnt/spot/ext/research/spot_v4_a4_phase_b_40_v1")
+    a32=Path("/mnt/spot/ext/research/spot_v4_a3_2_phase_b_40_v1")
+    if not (a4/"summary.json").exists() or not (a32/"cell_calibration.jsonl").exists():
+        return
+    c=M.load_phase_b_contract(
+        phase=M.PHASE_B,
+        a4_path=a4/"summary.json",
+        a4_manifest_path=a4/"manifest.json",
+        a32_path=a32/"summary.json",
+        a32_manifest_path=a32/"manifest.json",
+        a32_cells_path=a32/"cell_calibration.jsonl",
+    )
+    assert c["phase"]=="PHASE_B_TOTAL40"
+    assert len(c["a3_2_cells"])==9
+    assert c["a4_manifest_sha256"]=="92c5f2b18f3b1bd9425b4d1102546a3676c39e97747edce68a2493d2ce7072ff"
+    assert c["a3_2_manifest_sha256"]=="256dabb4aee3b74961535f8ae93beb7a06ee344e435686b15b1f22db731ed7ea"
+
+
+def test_expected_move_gate_requires_strong_forward_maturity():
+    row={
+      "cell":{"lane":"MEDIUM","strategy":"PULLBACK","profile":"PULLBACK_EXPANSION"},
+      "case_contract_status":"CALIBRATED_CASE_CONTRACT_READY_RESEARCH",
+      "support_tier":"STRONG",
+      "validation_gate":{"pass":True},
+      "holdout_gate":{"pass":True},
+      "oos_gate":{"pass":True},
+      "minimum_edge_supported_at_p50":True,
+      "forward_exact_monitor":{"status":"LOW_N","metrics":{"n":8}},
+    }
+    x=M.expected_move_gate_snapshot([row])
+    assert x["research_ready_cell_count"]==1
+    assert x["eligible_for_separate_change_control_count"]==0
+    assert len(x["blocked_ready_cells"])==1
+
+
+def test_expected_move_gate_can_mark_reviewable_without_promoting():
+    row={
+      "cell":{"lane":"MEDIUM","strategy":"PULLBACK","profile":"PULLBACK_EXPANSION"},
+      "case_contract_status":"CALIBRATED_CASE_CONTRACT_READY_RESEARCH",
+      "support_tier":"STRONG",
+      "validation_gate":{"pass":True},
+      "holdout_gate":{"pass":True},
+      "oos_gate":{"pass":True},
+      "minimum_edge_supported_at_p50":True,
+      "forward_exact_monitor":{"status":"AVAILABLE_STRONG","metrics":{"n":30}},
+    }
+    x=M.expected_move_gate_snapshot([row])
+    assert x["eligible_for_separate_change_control_count"]==1

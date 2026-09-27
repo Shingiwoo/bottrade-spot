@@ -9,7 +9,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 MODEL="SPOT_V4_FINAL_PRODUCTION_REVIEW_V1"
-SCHEMA_VERSION="1.0.0"
+SCHEMA_VERSION="1.1.0"
+PHASE_A="PHASE_A_TOP10"
+PHASE_B="PHASE_B_TOTAL40"
+SUPPORTED_PHASES={PHASE_A,PHASE_B}
 DECISION_AUTHORITY="NONE"
 EXECUTION_EFFECT="NONE"
 
@@ -47,6 +50,121 @@ def atomic_json(p:Path,v:Mapping[str,Any])->None:
 
 def load(p:Path)->Any:
     return json.loads(p.read_text())
+
+def read_jsonl(p:Path)->list[dict[str,Any]]:
+    return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+
+
+def load_phase_b_contract(
+    *,
+    phase:str,
+    a4_path:Path,
+    a4_manifest_path:Path|None,
+    a32_path:Path,
+    a32_manifest_path:Path|None,
+    a32_cells_path:Path|None,
+)->dict[str,Any]:
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"FINAL_REVIEW_PHASE_UNSUPPORTED:{phase}")
+    out={
+      "phase":phase,
+      "a4_manifest_sha256":None,
+      "a3_2_manifest_sha256":None,
+      "a3_2_cells_sha256":None,
+    }
+    if phase==PHASE_A:
+        return out
+    if a4_manifest_path is None or not a4_manifest_path.is_file():
+        raise FileNotFoundError("FINAL_REVIEW_PHASE_B_A4_MANIFEST_REQUIRED")
+    if a32_manifest_path is None or not a32_manifest_path.is_file():
+        raise FileNotFoundError("FINAL_REVIEW_PHASE_B_A3_2_MANIFEST_REQUIRED")
+    if a32_cells_path is None or not a32_cells_path.is_file():
+        raise FileNotFoundError("FINAL_REVIEW_PHASE_B_A3_2_CELLS_REQUIRED")
+
+    a4=load(a4_path); a4m=load(a4_manifest_path)
+    a32=load(a32_path); a32m=load(a32_manifest_path)
+    cells=read_jsonl(a32_cells_path)
+
+    if (
+      a4.get("status")!="PASS_A4_RESEARCH_INTEGRATION"
+      or a4.get("phase")!=PHASE_B
+      or a4m.get("status")!="PASS_A4_RESEARCH_INTEGRATION"
+      or a4m.get("phase")!=PHASE_B
+      or a4.get("runtime_expected_move_mode")!="PRECALIBRATION"
+      or a4.get("runtime_expected_move_mode_change") is not False
+      or a4.get("production_promotion_performed") is not False
+      or a4.get("final_production_review_gate")!="READY_WITH_ZERO_AUTO_PROMOTION"
+    ):
+        raise ValueError("FINAL_REVIEW_PHASE_B_A4_CONTRACT_INVALID")
+
+    if (
+      a32.get("status")!="PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH"
+      or a32.get("phase")!=PHASE_B
+      or a32m.get("status")!="PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH"
+      or a32m.get("phase")!=PHASE_B
+      or int(a32.get("cell_count") or 0)!=9
+      or len(cells)!=9
+      or a32.get("runtime_expected_move_mode")!="PRECALIBRATION"
+      or a32.get("runtime_expected_move_mode_change") is not False
+      or a32m.get("a4_gate")!="READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS"
+    ):
+        raise ValueError("FINAL_REVIEW_PHASE_B_A3_2_CONTRACT_INVALID")
+
+    if a4.get("source_a3_2_sha256")!=sha_file(a32_cells_path):
+        raise ValueError("FINAL_REVIEW_PHASE_B_A4_A3_2_SHA_MISMATCH")
+    if a4.get("source_a3_2_manifest_sha256")!=sha_file(a32_manifest_path):
+        raise ValueError("FINAL_REVIEW_PHASE_B_A4_A3_2_MANIFEST_SHA_MISMATCH")
+
+    out.update({
+      "a4_manifest_sha256":sha_file(a4_manifest_path),
+      "a3_2_manifest_sha256":sha_file(a32_manifest_path),
+      "a3_2_cells_sha256":sha_file(a32_cells_path),
+      "a3_2_cells":cells,
+    })
+    return out
+
+
+def expected_move_gate_snapshot(cells:list[dict[str,Any]])->dict[str,Any]:
+    ready=[]
+    reviewable=[]
+    blocked=[]
+    for row in cells:
+        cell=row.get("cell") or {}
+        case_status=str(row.get("case_contract_status") or "")
+        fwd=row.get("forward_exact_monitor") or {}
+        metrics=fwd.get("metrics") or {}
+        n=int(metrics.get("n") or 0)
+        temporal_pass=bool(
+          (row.get("validation_gate") or {}).get("pass")
+          and (row.get("holdout_gate") or {}).get("pass")
+          and (row.get("oos_gate") or {}).get("pass")
+        )
+        base={
+          "cell":cell,
+          "case_contract_status":case_status,
+          "support_tier":row.get("support_tier"),
+          "temporal_gates_pass":temporal_pass,
+          "minimum_edge_supported_at_p50":row.get("minimum_edge_supported_at_p50") is True,
+          "forward_status":fwd.get("status"),
+          "forward_mature_n":n,
+        }
+        if case_status=="CALIBRATED_CASE_CONTRACT_READY_RESEARCH":
+            ready.append(base)
+            strong_forward=bool(fwd.get("status")=="AVAILABLE_STRONG" and n>=30)
+            item={**base,"forward_promotion_support_pass":strong_forward}
+            if temporal_pass and base["minimum_edge_supported_at_p50"] and strong_forward:
+                reviewable.append(item)
+            else:
+                blocked.append(item)
+    return {
+      "research_ready_cell_count":len(ready),
+      "research_ready_cells":ready,
+      "eligible_for_separate_change_control_count":len(reviewable),
+      "eligible_for_separate_change_control_cells":reviewable,
+      "blocked_ready_cells":blocked,
+      "forward_requirement":"AVAILABLE_STRONG_AND_MATURE_N_GTE_30_AT_LANE_ENDPOINT",
+    }
+
 
 def strategy_forward_snapshot(ready:Mapping[str,Any], outcomes:Mapping[str,Any], prereg:Mapping[str,Any])->dict[str,Any]:
     idx={str(s.get("signal_id") or ""):s for s in ready.get("signals") or []}
@@ -114,21 +232,53 @@ def strategy_forward_snapshot(ready:Mapping[str,Any], outcomes:Mapping[str,Any],
       "note":"PAPER registry TP1/INVALID labels are supplemental and are not silently re-labeled as TP1_FIRST/STOP_FIRST.",
     }
 
-def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:Path,target_exit_path:Path,out:Path)->dict[str,Any]:
+def build(
+    repo_root:Path,
+    a4_path:Path,
+    a32_path:Path,
+    ready_path:Path,
+    paper_path:Path,
+    target_exit_path:Path,
+    out:Path,
+    *,
+    phase:str=PHASE_A,
+    a4_manifest_path:Path|None=None,
+    a32_manifest_path:Path|None=None,
+    a32_cells_path:Path|None=None,
+)->dict[str,Any]:
+    phase_contract=load_phase_b_contract(
+      phase=phase,
+      a4_path=a4_path,
+      a4_manifest_path=a4_manifest_path,
+      a32_path=a32_path,
+      a32_manifest_path=a32_manifest_path,
+      a32_cells_path=a32_cells_path,
+    )
     a4=load(a4_path); a32=load(a32_path); ready=load(ready_path); paper=load(paper_path); target_exit=load(target_exit_path)
     prereg=load(repo_root/"research/fixtures/spot_v4_strategy_promotion_audit_v3_20260924.json")
     strategy_snapshot=strategy_forward_snapshot(ready,paper,prereg)
+    expected_snapshot=expected_move_gate_snapshot(phase_contract.get("a3_2_cells") or []) if phase==PHASE_B else {
+      "research_ready_cell_count":int((a32.get("case_contract_status_counts") or {}).get("CALIBRATED_CASE_CONTRACT_READY_RESEARCH",0)),
+      "eligible_for_separate_change_control_count":0,
+      "eligible_for_separate_change_control_cells":[],
+      "blocked_ready_cells":[],
+      "forward_requirement":"LEGACY_PHASE_A_REVIEW",
+    }
 
     sectors={
       "LANE":{
         "current_authority":"CANONICAL_ACTIVE",
         "review_verdict":"KEEP_CURRENT_CANONICAL",
+        "promotion_gate_pass":True,
+        "eligible_for_separate_change_control":False,
         "new_promotion":False,
         "reason_codes":["ALREADY_PROMOTED_PRIOR_CONTRACT","NOT_REOPENED_BY_FINAL_REVIEW"],
       },
       "STRATEGY_PROFILE":{
         "current_authority":"UNPROMOTED_RESEARCH_ANNOTATION",
         "review_verdict":"HOLD_RESEARCH_ONLY",
+        "promotion_gate_pass":strategy_snapshot["passed_cell_count"]>0,
+        "eligible_for_separate_change_control":strategy_snapshot["passed_cell_count"]>0,
         "new_promotion":False,
         "reason_codes":[
           "PREREGISTERED_EXACT_PLAN_GATE_NOT_MET",
@@ -140,9 +290,12 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
       "EXPECTED_MOVE":{
         "current_authority":"PRECALIBRATION_RESEARCH_ONLY",
         "review_verdict":"HOLD_PRECALIBRATION",
+        "promotion_gate_pass":expected_snapshot["eligible_for_separate_change_control_count"]>0,
+        "eligible_for_separate_change_control":expected_snapshot["eligible_for_separate_change_control_count"]>0,
         "new_promotion":False,
         "reason_codes":[
-          f"A3_2_READY_CASE_CONTRACTS_{int((a32.get('case_contract_status_counts') or {}).get('CALIBRATED_CASE_CONTRACT_READY_RESEARCH',0))}",
+          f"A3_2_READY_CASE_CONTRACTS_{expected_snapshot['research_ready_cell_count']}",
+          f"A3_2_FORWARD_SUPPORTED_REVIEWABLE_CELLS_{expected_snapshot['eligible_for_separate_change_control_count']}",
           f"A3_2_BELOW_EDGE_CELLS_{int((a32.get('case_contract_status_counts') or {}).get('CALIBRATED_DISTRIBUTION_BELOW_MINIMUM_EDGE_FLOOR',0))}",
           f"A3_2_PROVISIONAL_LOW_N_CELLS_{int((a32.get('case_contract_status_counts') or {}).get('PROVISIONAL_LOW_N_NO_PROMOTION',0))}",
           f"A3_2_INSUFFICIENT_SUPPORT_CELLS_{int((a32.get('distribution_status_counts') or {}).get('PRECALIBRATION_INSUFFICIENT_SUPPORT',0))}",
@@ -151,6 +304,8 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
       "MAGNITUDE":{
         "current_authority":"RESEARCH_ONLY_DERIVED_CONTEXT",
         "review_verdict":"HOLD_RESEARCH_ONLY",
+        "promotion_gate_pass":False,
+        "eligible_for_separate_change_control":False,
         "new_promotion":False,
         "reason_codes":[
           "NO_STANDALONE_CALIBRATED_MAGNITUDE_CONTRACT",
@@ -161,6 +316,8 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
       "TARGET":{
         "current_authority":"CANONICAL_DEFAULT_LANE_LADDER",
         "review_verdict":"KEEP_BASELINE_HOLD_NEW_STRUCTURAL_PROMOTION",
+        "promotion_gate_pass":False,
+        "eligible_for_separate_change_control":False,
         "new_promotion":False,
         "reason_codes":[
           "CURRENT_CANONICAL_TP1_MAX_4PCT_OR_2R_REMAINS_ACTIVE",
@@ -173,6 +330,8 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
       "EXIT":{
         "current_authority":"FULL_TP1_V1_CANONICAL_BASELINE",
         "review_verdict":"KEEP_FULL_TP1_V1_HOLD_NEW_EXIT_PROMOTION",
+        "promotion_gate_pass":False,
+        "eligible_for_separate_change_control":False,
         "new_promotion":False,
         "reason_codes":[
           "FULL_TP1_V1_REMAINS_FAIL_CLOSED_CANONICAL_BASELINE",
@@ -184,11 +343,18 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
     }
 
     promoted=[k for k,v in sectors.items() if v["new_promotion"]]
+    eligible=[k for k,v in sectors.items() if v.get("eligible_for_separate_change_control")]
     review_status="PASS_FINAL_PRODUCTION_REVIEW_ZERO_PROMOTION" if not promoted else "PASS_FINAL_PRODUCTION_REVIEW_WITH_PROMOTION"
 
     result={
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":review_status,
+      "phase":phase,
       "generated_at":datetime.now(UTC).isoformat().replace("+00:00","Z"),
+      "phase_contract":{
+        "a4_manifest_sha256":phase_contract.get("a4_manifest_sha256"),
+        "a3_2_manifest_sha256":phase_contract.get("a3_2_manifest_sha256"),
+        "a3_2_cells_sha256":phase_contract.get("a3_2_cells_sha256"),
+      },
       "sources":{
         "a4_summary_sha256":sha_file(a4_path),
         "a3_2_summary_sha256":sha_file(a32_path),
@@ -198,7 +364,10 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
         "strategy_preregister_sha256":sha_file(repo_root/"research/fixtures/spot_v4_strategy_promotion_audit_v3_20260924.json"),
       },
       "strategy_forward_review":strategy_snapshot,
+      "expected_move_forward_review":expected_snapshot,
       "sectors":sectors,
+      "eligible_for_separate_change_control_count":len(eligible),
+      "eligible_for_separate_change_control_sectors":eligible,
       "new_promotion_count":len(promoted),
       "new_promoted_sectors":promoted,
       "production_change_required":False,
@@ -220,9 +389,14 @@ def build(repo_root:Path,a4_path:Path,a32_path:Path,ready_path:Path,paper_path:P
       **MUTATION_CONTRACT,
     }
     out.mkdir(parents=True,exist_ok=True)
+    (out/"ready_feed_snapshot.json").write_bytes(ready_path.read_bytes())
+    (out/"paper_outcome_registry_snapshot.json").write_bytes(paper_path.read_bytes())
+    (out/"target_exit_summary_snapshot.json").write_bytes(target_exit_path.read_bytes())
     atomic_json(out/"final_review.json",result)
     atomic_json(out/"manifest.json",{
       "model":MODEL,"schema_version":SCHEMA_VERSION,"status":review_status,
+      "phase":phase,
+      "eligible_for_separate_change_control_count":len(eligible),
       "new_promotion_count":len(promoted),
       "production_change_required":False,
       "final_review_sha256":sha_file(out/"final_review.json"),
@@ -234,13 +408,23 @@ def main()->int:
     p=argparse.ArgumentParser()
     p.add_argument("--repo-root",type=Path,default=Path(__file__).resolve().parents[1])
     p.add_argument("--a4",type=Path,default=DEFAULT_A4)
+    p.add_argument("--a4-manifest",type=Path)
     p.add_argument("--a3-2",type=Path,default=DEFAULT_A32)
+    p.add_argument("--a3-2-manifest",type=Path)
+    p.add_argument("--a3-2-cells",type=Path)
     p.add_argument("--ready",type=Path,default=DEFAULT_READY)
     p.add_argument("--paper",type=Path,default=DEFAULT_PAPER)
     p.add_argument("--target-exit",type=Path,default=DEFAULT_TARGET_EXIT)
     p.add_argument("--output",type=Path,default=DEFAULT_OUT)
+    p.add_argument("--phase",choices=sorted(SUPPORTED_PHASES),default=PHASE_A)
     a=p.parse_args()
-    r=build(a.repo_root,a.a4,a.a3_2,a.ready,a.paper,a.target_exit,a.output)
+    r=build(
+      a.repo_root,a.a4,a.a3_2,a.ready,a.paper,a.target_exit,a.output,
+      phase=a.phase,
+      a4_manifest_path=a.a4_manifest,
+      a32_manifest_path=a.a3_2_manifest,
+      a32_cells_path=a.a3_2_cells,
+    )
     print(json.dumps(r,indent=2,sort_keys=True))
     return 0 if r["status"].startswith("PASS") else 2
 
