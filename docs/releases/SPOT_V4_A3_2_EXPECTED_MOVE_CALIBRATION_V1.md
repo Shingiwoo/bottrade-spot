@@ -361,3 +361,164 @@ A4 Strategy/Profile Integration
 
 A4 must not convert insufficient or provisional cells into canonical strategy,
 profile, target or exit authority without a separate promotion gate.
+
+
+---
+
+## Phase-B 40 closeout — 2026-09-28
+
+Phase-B A3.2 support-aware Expected Move calibration research is complete.
+
+```text
+status = PASS_A3_2_SUPPORT_AWARE_CALIBRATION_RESEARCH
+phase = PHASE_B_TOTAL40
+historical H6 rows = 2,140
+H7 assignment rows = 2,140
+historical cells = 9
+Forward H7 rows = 288
+Forward exact identity matches = 288
+Forward missing = 0
+Forward invalid = 0
+runtime Expected Move = PRECALIBRATION
+runtime Expected Move mode change = false
+automatic promotion = false
+```
+
+### Phase-B temporal hardening
+
+Phase-A computed an OOS gate but did not require it to classify a calibrated
+historical distribution. Phase-B explicitly requires:
+
+```text
+validation PASS
+AND holdout PASS
+AND OOS PASS
+```
+
+before a STRONG or MODERATE cell can remain in the temporally validated
+distribution classes.
+
+This preserves Phase-A backward compatibility while preventing recent-OOS
+failure from being ignored in Phase-B.
+
+### Final Phase-B matrix summary
+
+```text
+cells total = 9
+
+FORWARD_MONITORED_STRONG            = 1
+HOLDOUT_VALIDATED_STRONG            = 1
+HISTORICALLY_CALIBRATED_OOS_FAIL    = 1
+PRECALIBRATION_INSUFFICIENT_SUPPORT = 6
+
+CALIBRATED_CASE_CONTRACT_READY_RESEARCH       = 1
+CALIBRATED_DISTRIBUTION_BELOW_MINIMUM_EDGE_FLOOR = 1
+NO_CALIBRATED_CASE_CONTRACT                   = 7
+```
+
+The single research-ready cell is:
+
+```text
+MEDIUM / PULLBACK / PULLBACK_EXPANSION
+
+support:
+development = 105
+validation  = 184
+holdout     = 85
+OOS         = 31
+tier        = STRONG
+
+validation gate = PASS
+holdout gate    = PASS
+OOS gate        = PASS
+
+development 48h MFE:
+P50 = 5.53822153%
+P75 = 10.90814196%
+P90 = 18.22983600%
+
+research cases:
+base    = 5.53822153%
+primary = 10.90814196%
+stretch = 18.22983600%
+```
+
+Forward exact-cell monitor currently has only eight mature 48h rows, so Forward
+monitoring remains LOW_N. This does not permit automatic promotion.
+
+### Phase-B blocked / fallback cells
+
+FAST / BREAKOUT / FAST_EXPLOSIVE has STRONG historical sample support but fails
+the recent OOS gate. Its development median MFE is below the 4% floor and the
+cell is now classified:
+
+```text
+distribution = HISTORICALLY_CALIBRATED_OOS_FAIL
+case contract = NO_CALIBRATED_CASE_CONTRACT
+```
+
+FAST / PULLBACK / PULLBACK_EXPANSION remains temporally strong but its
+development median MFE is below the 4% analytical edge floor:
+
+```text
+distribution = FORWARD_MONITORED_STRONG
+case contract = CALIBRATED_DISTRIBUTION_BELOW_MINIMUM_EDGE_FLOOR
+promotion = FORBIDDEN
+```
+
+The remaining six historical cells are
+`PRECALIBRATION_INSUFFICIENT_SUPPORT`.
+
+### Forward exact identity provenance
+
+A3.2 consumed the exact H7 non-overlap Forward snapshot:
+
+```text
+rows = 288
+matched = 288
+missing = 0
+invalid = 0
+exact join complete = true
+
+READY feed SHA256 =
+2a9c1ae111a6214a5d8cff49cab49b0bc20dd7c5bc574b2245e5e31675bb7513
+```
+
+### Accepted provenance
+
+```text
+implementation PR = #437
+accepted source Git SHA =
+464f041762f5619ea980b358aeb8502f9bc73cfe
+
+runtime output =
+/mnt/spot/ext/research/spot_v4_a3_2_phase_b_40_v1
+
+calibration semantic SHA256 =
+69cd9cbe2bdabdbf8c5158b8ef9327b538ac78ae390a40c26f73ca7e5186b6fc
+
+cell calibration file SHA256 =
+f154fccca636c8967bf52e415fc9da6a588e8745ff794d510f272aa9be11d73c
+
+forward annotation snapshot SHA256 =
+7382f832b51a216cd74ef5e17f69e6eaf8b645fb3a7456fc14004daa4938c66e
+
+summary SHA256 =
+c5738823f02be6eed89427a64c3504e24cd226a77f1daa7b68fd9511695411f1
+
+manifest SHA256 =
+256dabb4aee3b74961535f8ae93beb7a06ee344e435686b15b1f22db731ed7ea
+```
+
+### Runtime boundary
+
+```text
+Expected Move runtime mode = PRECALIBRATION
+runtime mode change = false
+automatic promotion = false
+READY/PAPER/Telegram/BE/live mutation = false
+```
+
+A4 may consume the Phase-B research matrix only with explicit fallback
+semantics and must not convert the single research-ready cell into canonical
+target/exit authority without separate promotion change control.

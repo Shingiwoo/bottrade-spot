@@ -1617,3 +1617,53 @@ natural Forward only at horizons that are actually mature
 ```
 
 A3.2 was not started in the H7 session.
+
+
+---
+
+# 43. Phase-B A3.2 COMPLETE / A4 ready
+
+A3.2 support-aware calibration research is terminal:
+
+```text
+historical cells = 9
+Forward exact identity = 288 / 288
+research-ready case contracts = 1
+runtime Expected Move = PRECALIBRATION
+automatic promotion = false
+```
+
+Only:
+
+```text
+MEDIUM / PULLBACK / PULLBACK_EXPANSION
+```
+
+reaches `CALIBRATED_CASE_CONTRACT_READY_RESEARCH`, with:
+
+```text
+base    = 5.5382%
+primary = 10.9081%
+stretch = 18.2298%
+```
+
+It passes validation, holdout and recent-OOS gates, but Forward exact-cell
+monitoring remains LOW_N (8 mature 48h rows), therefore no runtime promotion is
+performed.
+
+Next exact task:
+
+```text
+adapt A4 Strategy/Profile Integration to PHASE_B_TOTAL40
+↓
+consume A3.2 research matrix
+↓
+preserve PRECALIBRATION fallback for unsupported cells
+↓
+preserve below-floor and OOS-fail blocks
+↓
+do not promote research-ready cases into canonical target/exit authority
+without separate promotion change control
+```
+
+A4 was not started in this A3.2 session.
