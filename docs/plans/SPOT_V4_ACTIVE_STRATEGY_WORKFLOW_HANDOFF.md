@@ -1401,3 +1401,48 @@ remaining = 32
 manual H4 replay = DO NOT RUN
 H5 = BLOCKED until terminal full H4 PASS
 ```
+
+
+---
+
+# 38. Phase-B H4 COMPLETE / H5 ready
+
+H4 Historical Causal Replay is now terminal:
+
+```text
+33 / 33 monthly shards
+23,952 source snapshots
+261,367 decision rows
+2,140 immutable causal anchors
+0 duplicate decision rows
+0 future-cutoff violations
+checkpoint chain verified
+current pairlist not used
+outcome/future source not read
+```
+
+Final validator hotfix:
+
+```text
+PR #428
+SHA = defd592b5c4f5fc6502998c0150dd2482b0de8a0
+tests = 19 / 19 PASS
+```
+
+H4 reboot continuation is retired. H5 did not auto-start.
+
+Next exact task:
+
+```text
+adapt H5 Lookahead Audit V1 from Phase-A to PHASE_B_TOTAL40
+↓
+consume final H4 anchors/decision ledger
+↓
+compare logical truncation vs physical truncation at identical decision timestamps
+↓
+fail closed on any material pattern / strategy / overlay / lineage mismatch
+↓
+only after H5 PASS may the next historical Strategy Ground-Truth stage proceed
+```
+
+Do not rerun H4.
