@@ -141,12 +141,16 @@ def _load_phase_contract(
     if h4_manifest_path is None or not h4_manifest_path.is_file():
         raise FileNotFoundError("H6_PHASE_B_H4_MANIFEST_REQUIRED")
     h4 = json.loads(h4_manifest_path.read_text(encoding="utf-8"))
+    h4_future = h4.get("future_cutoff_violations")
+    h4_duplicates = h4.get("exact_duplicate_decision_rows")
     if (
         h4.get("status") != "PASS"
         or h4.get("phase") != PHASE_B
         or int(h4.get("historical_causal_anchor_count") or 0) <= 0
-        or int(h4.get("future_cutoff_violations") or -1) != 0
-        or int(h4.get("exact_duplicate_decision_rows") or -1) != 0
+        or h4_future is None
+        or int(h4_future) != 0
+        or h4_duplicates is None
+        or int(h4_duplicates) != 0
         or h4.get("checkpoint_chain_verified") is not True
         or h4.get("h5_ready") is not True
     ):
