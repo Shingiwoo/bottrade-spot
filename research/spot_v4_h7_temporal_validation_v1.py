@@ -22,7 +22,10 @@ import statistics
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_H7_TEMPORAL_VALIDATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
+PHASE_A = "PHASE_A_TOP10"
+PHASE_B = "PHASE_B_TOTAL40"
+SUPPORTED_PHASES = {PHASE_A, PHASE_B}
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -103,6 +106,43 @@ def _parse_dt(value: Any) -> datetime:
 
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00","Z")
+
+
+def _sha_file(path: Path) -> str:
+    return _sha_bytes(path.read_bytes())
+
+
+def _load_h6_contract(
+    *,
+    phase: str,
+    h6_dataset_path: Path,
+    h6_manifest_path: Path | None,
+) -> dict[str, Any]:
+    if phase not in SUPPORTED_PHASES:
+        raise ValueError(f"H7_PHASE_UNSUPPORTED:{phase}")
+    result = {
+        "phase": phase,
+        "h6_manifest_path": str(h6_manifest_path) if h6_manifest_path else None,
+        "h6_manifest_sha256": None,
+    }
+    if phase == PHASE_A:
+        return result
+    if h6_manifest_path is None or not h6_manifest_path.is_file():
+        raise FileNotFoundError("H7_PHASE_B_H6_MANIFEST_REQUIRED")
+    m = json.loads(h6_manifest_path.read_text(encoding="utf-8"))
+    if (
+        m.get("status") != "PASS"
+        or m.get("phase") != PHASE_B
+        or int(m.get("dataset_row_count") or 0) != 2140
+        or m.get("h7_gate") != "READY_TO_START"
+        or int(m.get("provider_boundary_violations") or 0) != 0
+        or int(m.get("fetch_error_anchor_count") or 0) != 0
+        or m.get("dataset_file_sha256") != _sha_file(h6_dataset_path)
+    ):
+        raise ValueError("H7_PHASE_B_H6_CONTRACT_INVALID")
+    result["h6_manifest_sha256"] = _sha_file(h6_manifest_path)
+    result["h6_dataset_file_sha256"] = _sha_file(h6_dataset_path)
+    return result
 
 
 def _read_snapshot(path: Path) -> tuple[list[dict[str, Any]], str, bytes]:
@@ -357,7 +397,14 @@ def build(
     h6_dataset_path: Path,
     forward_dataset_path: Path,
     output_root: Path,
+    phase: str = PHASE_A,
+    h6_manifest_path: Path | None = None,
 ) -> dict[str, Any]:
+    h6_contract=_load_h6_contract(
+        phase=phase,
+        h6_dataset_path=h6_dataset_path,
+        h6_manifest_path=h6_manifest_path,
+    )
     historical,h6_sha,_h6_raw=_read_snapshot(h6_dataset_path)
     forward,forward_sha,forward_raw=_read_snapshot(forward_dataset_path)
 
@@ -474,6 +521,9 @@ def build(
         "model":MODEL,
         "schema_version":SCHEMA_VERSION,
         "status":status,
+        "phase":phase,
+        "h6_manifest_path":h6_contract.get("h6_manifest_path"),
+        "h6_manifest_sha256":h6_contract.get("h6_manifest_sha256"),
         "generated_at":_iso(datetime.now(UTC)),
         "split_policy":{
             "random_split_used":False,
@@ -513,6 +563,8 @@ def build(
         "model":MODEL,
         "schema_version":SCHEMA_VERSION,
         "status":status,
+        "phase":phase,
+        "h6_manifest_sha256":h6_contract.get("h6_manifest_sha256"),
         "h6_dataset_sha256":h6_sha,
         "forward_dataset_sha256":forward_sha,
         "forward_snapshot_path":str(forward_snapshot_path),
@@ -534,11 +586,15 @@ def main()->int:
     p.add_argument("--h6-dataset",type=Path,default=DEFAULT_H6_DATASET)
     p.add_argument("--forward-dataset",type=Path,default=DEFAULT_FORWARD_DATASET)
     p.add_argument("--output-root",type=Path,default=DEFAULT_OUTPUT)
+    p.add_argument("--phase",choices=sorted(SUPPORTED_PHASES),default=PHASE_A)
+    p.add_argument("--h6-manifest",type=Path)
     args=p.parse_args()
     result=build(
         h6_dataset_path=args.h6_dataset,
         forward_dataset_path=args.forward_dataset,
         output_root=args.output_root,
+        phase=args.phase,
+        h6_manifest_path=args.h6_manifest,
     )
     print(json.dumps(result,indent=2,sort_keys=True))
     return 0 if result["status"]=="PASS_H7_TEMPORAL_VALIDATION" else 2
