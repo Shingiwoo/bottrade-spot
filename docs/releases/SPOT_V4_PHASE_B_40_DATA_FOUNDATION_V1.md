@@ -1400,3 +1400,49 @@ decision/execution authority = NONE
 ```
 
 Combined H3 tests: **15 / 15 PASS**.
+
+
+## Phase-B H3 guarded yearly-shard deployment
+
+Deployment:
+
+```text
+PR = #422
+deploy SHA = 4387225079b1dfacec274666c687fa2f3b0f3a6b
+deploy root = /mnt/spot/ext/tmp/phaseb-h3-daemon-43872250
+output root = /mnt/spot/ext/research/spot_v4_h3_phase_b_40_v1
+launcher = /mnt/spot/ext/tmp/phaseb-h3-daemon-43872250/launch_h3_daemon.sh
+launcher sha256 = dc24dd3f5d826a81afcdbafcccbf4c42bb7885bd38ad3ab8a1af7dd8fef841cd
+pid at deploy = 2062794
+root required = NO
+```
+
+Reboot resilience:
+
+```text
+@reboot sleep 60 && /mnt/spot/ext/tmp/phaseb-h3-daemon-43872250/launch_h3_daemon.sh
+```
+
+Existing SGT-3 cron was preserved.
+
+Initial runtime proof:
+
+```text
+daemon status = RUNNING
+current shard = 2024
+completed shards = 0 / 3
+resource guard = PASS
+load1 at start = 0.4517
+child nice = 10
+child source = spot_v4_h3_historical_universe_v1.py
+child cohort = frozen Phase-B 40
+auto H4 = false
+```
+
+The H3 daemon is persistent and resumes after reboot. It validates every target
+year before advancing. 2025/2026 use one prior-hour overlap for rank continuity,
+but final merge excludes overlap rows.
+
+Do not run parallel manual Phase-B H3 while the daemon is active. H4 remains
+blocked until final H3 manifest is terminal PASS with 23,952 snapshots /
+958,080 unique rows and zero future-cutoff violations.
