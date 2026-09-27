@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "IMPLEMENT_ORIGIN_STRATEGY_PRESERVATION_V1_THEN_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1"
+      "phase_b_40_next_action": "IMPLEMENT_R1_ORIGIN_STRATEGY_PRESERVATION_V1_NO_PRODUCTION_MUTATION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "IMPLEMENT_ORIGIN_STRATEGY_PRESERVATION_V1_THEN_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1",
+      "next_action": "IMPLEMENT_R1_ORIGIN_STRATEGY_PRESERVATION_V1_NO_PRODUCTION_MUTATION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1682,7 +1682,35 @@
       "strategy_sgt3_expansion_origin_to_pullback_pct": 78.94736842,
       "strategy_phase_b_sgt2_summary_sha256": "0dce0f5c05c84865e18c8c695398f032457a794540fd45e6a669f2b6fdb8bb10",
       "strategy_phase_b_sgt2_lineage_sha256": "8718993e9ab2be87c14ae9c41bb8626e858937e3dc484678a9dc84b0c05cf21d",
-      "strategy_promotion_evidence_accumulation_paused_for_lineage_repair": true
+      "strategy_promotion_evidence_accumulation_paused_for_lineage_repair": true,
+      "strategy_repair_plan_version": "ORIGIN_TO_PROMOTION_V1",
+      "strategy_repair_plan_frozen": true,
+      "strategy_repair_root_cause": "ORIGIN_LINEAGE_LOSS_DUE_TO_LATE_STRATEGY_FREEZE",
+      "strategy_repair_sequence": [
+        "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
+        "R2_EXACT_LINEAGE_BRIDGE_V1",
+        "R3_STRATEGY_OWNER_V2",
+        "R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1",
+        "R5_REBUILD_FORWARD_PROMOTION_COHORT_V1",
+        "R6_STRATEGY_PROMOTION_REVIEW_V2"
+      ],
+      "strategy_repair_current_step": "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
+      "strategy_repair_do_not_repeat": [
+        "PHASE_B_SGT2_ROOT_CAUSE_DIAGNOSIS",
+        "PHASE_B_H6_2140_ANCHOR_LINEAGE_ROOT_CAUSE_REPLAY",
+        "SGT3_EXPANSION_TO_PULLBACK_ROOT_CAUSE_CONFIRMATION"
+      ],
+      "strategy_repair_forward_promotion_gate": {
+        "minimum_decisive_per_cell": 30,
+        "minimum_tp1_first_pct": 65,
+        "required_outcome_schema": [
+          "TP1_FIRST",
+          "STOP_FIRST",
+          "AMBIGUOUS"
+        ],
+        "historical_rows_count_as_forward_promotion_evidence": false,
+        "separate_change_control_required": true
+      }
     }
   }
 }
