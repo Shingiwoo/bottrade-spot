@@ -265,6 +265,36 @@ def gate(dev:Mapping[str,Any], test:Mapping[str,Any], kind:str)->dict[str,Any]:
       "ratio_ok":ratio_ok,"hit_rate_ok":hit_ok,
     }
 
+def distribution_status_for_phase(
+    *,
+    tier:str,
+    validation_gate:Mapping[str,Any],
+    holdout_gate:Mapping[str,Any],
+    oos_gate:Mapping[str,Any],
+    phase:str,
+)->str:
+    if tier=="INSUFFICIENT":
+        return "PRECALIBRATION_INSUFFICIENT_SUPPORT"
+    oos_required=(phase==PHASE_B)
+    temporal_gates_pass=bool(
+      validation_gate.get("pass")
+      and holdout_gate.get("pass")
+      and (oos_gate.get("pass") if oos_required else True)
+    )
+    if tier=="STRONG" and temporal_gates_pass:
+        return "HOLDOUT_VALIDATED_STRONG"
+    if tier=="MODERATE" and temporal_gates_pass:
+        return "HOLDOUT_VALIDATED_PROVISIONAL"
+    if (
+      oos_required
+      and validation_gate.get("pass")
+      and holdout_gate.get("pass")
+      and not oos_gate.get("pass")
+    ):
+        return "HISTORICALLY_CALIBRATED_OOS_FAIL"
+    return "HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
+
+
 def build(
     h6_path:Path,
     assign_path:Path,
@@ -358,24 +388,13 @@ def build(
       floor_supported=bool(p50 is not None and float(p50)>=MINIMUM_EDGE_PCT)
       case_collapse=bool(cases and (cases["base"]==cases["primary"] or cases["primary"]==cases["stretch"]))
 
-      phase_oos_required=(phase==PHASE_B)
-      temporal_gates_pass=bool(
-        vg.get("pass") and hg.get("pass") and (
-          og.get("pass") if phase_oos_required else True
-        )
+      distribution_status=distribution_status_for_phase(
+        tier=tier,
+        validation_gate=vg,
+        holdout_gate=hg,
+        oos_gate=og,
+        phase=phase,
       )
-      if tier=="STRONG" and temporal_gates_pass:
-        distribution_status="HOLDOUT_VALIDATED_STRONG"
-      elif tier=="MODERATE" and temporal_gates_pass:
-        distribution_status="HOLDOUT_VALIDATED_PROVISIONAL"
-      elif tier!="INSUFFICIENT":
-        distribution_status=(
-          "HISTORICALLY_CALIBRATED_OOS_FAIL"
-          if phase_oos_required and vg.get("pass") and hg.get("pass") and not og.get("pass")
-          else "HISTORICALLY_CALIBRATED_VALIDATION_FAIL"
-        )
-      else:
-        distribution_status="PRECALIBRATION_INSUFFICIENT_SUPPORT"
 
       if distribution_status=="HOLDOUT_VALIDATED_STRONG" and floor_supported:
         case_status="CALIBRATED_CASE_CONTRACT_READY_RESEARCH"
