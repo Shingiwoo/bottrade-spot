@@ -346,3 +346,129 @@ This proves the cache change did not alter the outcome rows for the pilot.
 
 Full Phase-B execution must still run from an exact merged Git SHA, with
 `nice/ionice`, no scheduler, no auto H7, and no production mutations.
+
+
+---
+
+## Phase-B 40 terminal closeout — 2026-09-27
+
+Phase-B H6 is complete.
+
+```text
+status = PASS
+phase = PHASE_B_TOTAL40
+source H4 anchors = 2,140
+eligible anchors = 2,140
+dataset rows = 2,140
+unique exact generations = 2,140
+duplicate exact generations = 0
+unique symbols = 39
+
+provider reads = 2,140
+fetch error anchors = 0
+provider boundary violations = 0
+pre-anchor row violations = 0
+requested-end violations = 0
+
+future values used for evaluation only = true
+feeds back into H4 = false
+H7 gate = READY_TO_START
+```
+
+The accepted run used:
+
+```text
+implementation PR = #432
+manifest-phase hotfix PR = #433
+accepted source Git SHA =
+ba705626e45d29c908d6a846617971bc991c47a2
+```
+
+The first full Phase-B dataset run was rejected for closeout because
+`manifest.json` still wrote the legacy `PHASE_A_TOP10` constant even though
+the dataset rows and summary carried `PHASE_B_TOTAL40`. No such artifact was
+accepted as final. PR #433 changed the manifest to use the runtime phase and
+added a regression test preventing the legacy hard-code.
+
+The full 2,140-anchor dataset was then regenerated from the exact hotfix SHA and
+independently revalidated.
+
+### Accepted artifact hashes
+
+```text
+dataset semantic SHA256 =
+1c2ca8381a8997853f537c598b62a1f5365ea15f56e20abc49b93ea60ff96998
+
+dataset file SHA256 =
+500e5e13ce40d4681c7cac1ca5509f6cad9a117800a0a1f300bd0a2f44b6e8b4
+
+summary SHA256 =
+d8afc603ba3ce35dc2659c56c45ddd084763c884bf18692020ae3100452f4ed2
+
+manifest SHA256 =
+5ba7224a68eb17ddc0c4ae8b0eb4bbdbaca4ea390ba2550fb401224c3593da22
+
+provider read audit SHA256 =
+197812123e721b02538277f450b06ab8c069393c77c1e05ac141e057ab113ca7
+```
+
+Runtime output:
+
+```text
+/mnt/spot/ext/research/spot_v4_h6_phase_b_40_v1
+```
+
+### Population preservation
+
+```text
+Lane:
+FAST = 1,685
+MEDIUM = 443
+SWING = 12
+
+Strategy:
+PULLBACK = 1,965
+BREAKOUT = 162
+MOMENTUM = 13
+
+Profile:
+PULLBACK_EXPANSION = 1,965
+FAST_EXPLOSIVE = 115
+SWING_EXPANSION = 53
+MAJOR_MOVER_CANDIDATE = 7
+```
+
+These are descriptive H6 outcome-population counts, not promotion conclusions.
+
+### Raw outcome examples
+
+At 24h:
+
+```text
+mature complete = 2,137
+partial = 3
+median MFE = 4.06330541%
+median MAE = -2.11069418%
+```
+
+At 7d:
+
+```text
+mature complete = 2,133
+partial = 7
+median MFE = 8.84608525%
+median MAE = -7.67676768%
+```
+
+Threshold raw labels:
+
+```text
++4%  HIT = 1,678 / NOT_HIT_7D = 458 / PENDING_7D = 4
++10% HIT = 944   / NOT_HIT_7D = 1,192 / PENDING_7D = 4
++20% HIT = 364   / NOT_HIT_7D = 1,771 / PENDING_7D = 5
+```
+
+These remain raw evaluation labels. H7 must apply temporal validation and
+horizon-specific maturity before any calibration or strategy conclusion.
+
+No scheduler was installed and no H7 auto-start occurred.
