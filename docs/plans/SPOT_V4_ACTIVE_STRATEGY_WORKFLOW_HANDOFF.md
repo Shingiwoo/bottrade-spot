@@ -2372,3 +2372,129 @@ DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION
 
 R3 must choose a deterministic causal owner from preserved multi-label origin evidence using only decision-time evidence. Future MFE, TP/SL outcome, post-decision movement, or any R4 outcome label remain forbidden. Phase-B 2,140 anchors must be replayed before production authority review.
 
+---
+
+## R3 closeout — 2026-09-28
+
+`R3_STRATEGY_OWNER_V2` is implemented, replayed, deployed, and active as a research-only forward shadow.
+
+Accepted implementation:
+
+```text
+PR #458
+runtime import-path hotfix PR #459
+deploy SHA = dd9b77969efcac6ebd3642c54c63dada6d0fac3e
+runtime hash parity = PASS
+focused tests = 43 / 43 PASS
+hotfix targeted tests = 23 / 23 PASS
+runtime-path smoke = PASS
+```
+
+Owner V2 is causal and deterministic. Selection order is:
+
+```text
+exact canonical lane required
+→ complete origin evidence only
+→ Momentum semantic completeness guard
+→ meaningful pattern completeness
+→ earliest causal origin first_seen
+→ technical rule-count specificity tie-break
+→ stable Strategy Matrix order final tie-break
+```
+
+Forbidden inputs remain absent:
+
+```text
+future MFE
+TP/SL outcome
+post-decision movement
+R4 outcome labels
+target distribution fitting
+```
+
+Full Phase-B replay result:
+
+```text
+anchors = 2,140
+resolved owners = 2,140
+unresolved = 0
+multi-candidate anchors = 638
+owner differs from later entry-state Strategy = 191
+
+FAST_BREAKOUT = 188
+FAST_PULLBACK = 1,497
+MEDIUM_BREAKOUT = 91
+MEDIUM_PULLBACK = 352
+SWING_BREAKOUT = 12
+
+family totals:
+BREAKOUT = 291
+PULLBACK = 1,849
+```
+
+No target distribution was imposed. The replay produced zero Momentum and zero Trend owner rows under this preregistered policy. This does not remove those Strategy families. Momentum remains blocked from promotion authority by the accepted `UNDER_SPECIFIED_AFTER_RS_SPLIT` technical-semantics condition; Trend remains available but did not win the causal same-lane chronology/specificity owner rule in this frozen replay.
+
+Leakage audit:
+
+```text
+mutate every historical future_mfe_pct to extreme alternating values
+→ owner tuple unchanged for all 2,140 anchors
+→ PASS
+owner tuple SHA256 = f21bac86201298462b33cf402892ca6dd217e1bcfa28fa45b73aa6f9f8d26d56
+```
+
+Historical replay remains owner-policy validation only and does not count as forward promotion evidence.
+
+R2 now has an exact forward chain, allowing a real forward R3 owner:
+
+```text
+symbol = ACMUSDT
+signal_id = BSP-763f4dfd54688048ab485ede
+origin_event_id = 174d0d489ffb81a1b3086305
+canonical lane = FAST
+owner cell = FAST_PULLBACK
+origin_primary_strategy = PULLBACK
+status = OWNER_RESOLVED_RESEARCH_ONLY
+```
+
+Scheduler is deliberately lightweight:
+
+```text
+full 2,140 replay = deploy/review only
+cron = every 5 minutes with flock
+cron mode = --forward-only
+forward-only smoke ≈ 580 ms
+natural scheduler cycle = PASS_FORWARD_ONLY
+```
+
+The original implementation passed repository tests but failed a real cron-path smoke because `screener_v33` was not importable without interactive `PYTHONPATH`. PR #459 made the R3 script self-contained by adding its repository root to `sys.path`; exact cron-path invocation then passed before runtime activation.
+
+Safety:
+
+```text
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+OUTCOME_USED=false
+FUTURE_MFE_USED=false
+TARGET_DISTRIBUTION_IMPOSED=false
+HISTORICAL_ROWS_COUNT_AS_FORWARD_PROMOTION_EVIDENCE=false
+PRODUCTION_MUTATION=false
+STRATEGY_MUTATION=false
+PROFILE_MUTATION=false
+READY_MUTATION=false
+PAPER_MUTATION=false
+TELEGRAM_MUTATION=false
+BE_MUTATION=false
+LIVE_ORDER_CHANGE=false
+SERVICE_RESTART=false
+```
+
+### Next exact task
+
+```text
+R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1
+IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION
+```
+
+R4 must use immutable exact-plan identity and post-decision price path to produce only `TP1_FIRST / STOP_FIRST / AMBIGUOUS / WAIT_MATURITY`. Same-candle TP1+SL without provable intrabar order remains `AMBIGUOUS`; current legacy `INVALID` must not be silently relabeled as `STOP_FIRST`.
+

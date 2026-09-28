@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION"
+      "phase_b_40_next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION",
+      "next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1694,7 +1694,7 @@
         "R5_REBUILD_FORWARD_PROMOTION_COHORT_V1",
         "R6_STRATEGY_PROMOTION_REVIEW_V2"
       ],
-      "strategy_repair_current_step": "R3_STRATEGY_OWNER_V2",
+      "strategy_repair_current_step": "R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1",
       "strategy_repair_do_not_repeat": [
         "PHASE_B_SGT2_ROOT_CAUSE_DIAGNOSIS",
         "PHASE_B_H6_2140_ANCHOR_LINEAGE_ROOT_CAUSE_REPLAY",
@@ -1711,10 +1711,11 @@
         "historical_rows_count_as_forward_promotion_evidence": false,
         "separate_change_control_required": true
       },
-      "strategy_repair_last_completed_step": "R2_EXACT_LINEAGE_BRIDGE_V1",
+      "strategy_repair_last_completed_step": "R3_STRATEGY_OWNER_V2",
       "strategy_repair_completed_steps": [
         "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
-        "R2_EXACT_LINEAGE_BRIDGE_V1"
+        "R2_EXACT_LINEAGE_BRIDGE_V1",
+        "R3_STRATEGY_OWNER_V2"
       ]
     },
     "spot_v4_r1_origin_strategy_preservation_v1": {
@@ -1799,6 +1800,77 @@
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r2_exact_lineage_bridge_v1/R2_DEPLOYMENT_RECEIPT.txt",
       "doc": "docs/releases/SPOT_V4_R2_EXACT_LINEAGE_BRIDGE_V1.md",
       "next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION"
+    },
+    "spot_v4_r3_strategy_owner_v2": {
+      "version": "1.0.0",
+      "status": "ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS",
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "implementation_pr": 458,
+      "runtime_import_hotfix_pr": 459,
+      "deploy_source_git_sha": "dd9b77969efcac6ebd3642c54c63dada6d0fac3e",
+      "script_sha256": "62eebdd08ea9589d2d858ccf35a893b55229b9486ffb25d4996c5dd534f1df75",
+      "runtime_hash_parity": "PASS",
+      "focused_tests": "43/43_PASS",
+      "hotfix_targeted_tests": "23/23_PASS",
+      "runtime_path_smoke": "PASS",
+      "phase_b_anchor_count": 2140,
+      "phase_b_resolved_owner_count": 2140,
+      "phase_b_unresolved_owner_count": 0,
+      "phase_b_multi_candidate_count": 638,
+      "phase_b_owner_differs_entry_state_count": 191,
+      "phase_b_owner_cell_counts": {
+        "FAST_BREAKOUT": 188,
+        "FAST_PULLBACK": 1497,
+        "MEDIUM_BREAKOUT": 91,
+        "MEDIUM_PULLBACK": 352,
+        "SWING_BREAKOUT": 12
+      },
+      "phase_b_owner_family_counts": {
+        "BREAKOUT": 291,
+        "PULLBACK": 1849
+      },
+      "phase_b_momentum_owner_count": 0,
+      "phase_b_future_mfe_invariance": "PASS",
+      "phase_b_owner_tuple_sha256": "f21bac86201298462b33cf402892ca6dd217e1bcfa28fa45b73aa6f9f8d26d56",
+      "owner_policy_sha256": "107c6c29045861817b60614544a34bf1752f01d7949006c6b540bf0a74dfaa2f",
+      "target_distribution_imposed": false,
+      "momentum_semantics_policy": "UNDER_SPECIFIED_AFTER_RS_SPLIT_BLOCKS_PROMOTION_AUTHORITY",
+      "trend_family_removed": false,
+      "momentum_family_removed": false,
+      "forward_exact_lineage_owner_count_at_closeout": 1,
+      "forward_exact_owner_example": {
+        "symbol": "ACMUSDT",
+        "signal_id": "BSP-763f4dfd54688048ab485ede",
+        "origin_event_id": "174d0d489ffb81a1b3086305",
+        "canonical_lane": "FAST",
+        "owner_cell": "FAST_PULLBACK",
+        "origin_primary_strategy": "PULLBACK"
+      },
+      "scheduler_owner": "sentinelx",
+      "scheduler": "cron_every_5m_with_flock_forward_only",
+      "scheduler_mode": "FORWARD_ONLY_NO_PHASE_B_REPLAY",
+      "forward_only_smoke": "PASS",
+      "forward_only_runtime_ms": 580,
+      "natural_scheduler_cycle": "PASS_FORWARD_ONLY",
+      "natural_scheduler_observed_at": "2026-09-28T02:30:02.208703Z",
+      "outcome_used": false,
+      "future_mfe_used": false,
+      "historical_rows_count_as_forward_promotion_evidence": false,
+      "production_mutation": false,
+      "strategy_mutation": false,
+      "profile_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "service_restart": false,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r3_strategy_owner_v2/R3_DEPLOYMENT_RECEIPT.txt",
+      "doc": "docs/releases/SPOT_V4_R3_STRATEGY_OWNER_V2.md",
+      "next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION"
     }
   }
 }
