@@ -1,3 +1,20 @@
+## 2026-09-28 — Sonar Forward Repair R1–R6 Runtime Closeout
+
+- PR #473 merged and exact SHA `76e3a18cee697d8a8a5762a55dcd175d1cbf3692` was deployed to the active Spot V4 core and canonical presentation release.
+- R1 causal Forward Tracker V2 is active with `historical_backfill=false`, timestamp-valid post-pulse anchoring, no new Binance request, and no outcome-to-selection feedback.
+- R2 Sonar UI semantics are live: Pulse Registrations, Unique Opportunities, Decision Samples, Resolved 180m, and Current Calibration all passed HTTP/UI acceptance.
+- R3 lane-aware INVALID repair is active; REACCEL/SECOND_LEG deep pullback is no longer terminal by old-high drawdown alone, while FRESH, anti-chase, mature resistance and structural invalidation protections remain.
+- R4 fixed Major-Mover derivative-context consumption without making missing optional context blocking.
+- R5 outcome-blind replay + negative controls passed; 41 positive-fixture recovery episodes were proven non-terminal from frozen decision evidence, while negative-control reclassification remained 0. Outcome inspection after classification found 21 later +5% and 11 later +10%.
+- R6 clean forward detector/decision cohort is active with `historical_backfill=false`, `outcome_feedback_to_selection=false`, separate detector/decision quality, and no automatic promotion.
+- Core runtime exact-blob parity: **10/10 PASS**. Presentation immutable release parity: **15/15 PASS**.
+- Natural Unified BS and Canonical Signal Dev PAPER cycles completed with exit 0 after cutover.
+- Canonical presentation now points to `presentation/releases/76e3a18cee697d8a8a5762a55dcd175d1cbf3692`; `/health`, `/api/latest`, `/sonar`, and `/` all returned HTTP 200.
+- Existing FAST_STRENGTH production-PAPER path remains the sole PAPER path; old duplicate-paper R7 is superseded and was not implemented.
+- Unified BS and Signal Dev were not restarted for presentation cutover; only `fresh-rotation-web.service` was restarted as required by the canonical presentation deployment contract.
+- BE enabled timers remain 0; no MEDIUM/SWING, BE, READY-owner or live-order authority change.
+- Deployment receipts/rollback and full closeout: `docs/releases/SPOT_V4_SONAR_FORWARD_REPAIR_R1_R6_RUNTIME_CLOSEOUT_20260928.md`.
+
 ## 2026-09-28 — FAST Strength Bounded Ingress Hardening V1
 
 - Production-PAPER natural cycles exposed over-broad FAST ingress: a single Sonar BUILDING/current-strength flag or a single Micro EARLY_ARMED flag could mint canonical opportunity episodes.
