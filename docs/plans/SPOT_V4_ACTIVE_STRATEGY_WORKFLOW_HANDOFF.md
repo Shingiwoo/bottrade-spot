@@ -2628,3 +2628,45 @@ ACMUSDT remains WAIT_MATURITY
 
 The cron path therefore preserves the frozen R4 activation boundary and does not duplicate the pre-cutover validation registration.
 
+---
+
+## R4.1 closeout — unified TP-depth + Profile evidence
+
+R4.1 was inserted before R5 to avoid repeating the same forward market-path work for Strategy precision, target-depth and Profile evaluation.
+
+Accepted runtime:
+
+```text
+PR #463
+deploy SHA = 51ab5c44f633254b1b0a964438d4b0fd4a12bc27
+R4.1 activated_at = 2026-09-28T03:27:42.367754Z
+75 / 75 combined tests PASS
+first-cycle runtime = 216 ms
+network fetch = 0
+cycle errors = 0
+```
+
+One row now carries:
+
+```text
+corrected R3 Strategy owner
++ R4 first-edge outcome
++ immutable TP1..TP10 ladder
++ highest_tp_hit / target_leader
++ per-target hit time
++ MFE / MAE / later invalidation
++ causal aligned Profile annotation
++ exact A2 1h..7d horizons and threshold timing
+```
+
+Profile evidence is counted only when it is pre-decision and aligned to the corrected R3 Strategy/Lane. Misaligned Profile labels are retained for forensic visibility but excluded from Profile evaluation.
+
+R4.1 reads the existing A2 closed-1m cache, so it does not duplicate Binance requests. The new R5 cohort boundary is the R4.1 activation time, not the earlier R4 activation.
+
+Next task:
+
+```text
+R5_REBUILD_FORWARD_PROMOTION_COHORT_V1
+INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_FROM_R4_1_CUTOVER
+```
+
