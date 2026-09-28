@@ -263,3 +263,23 @@ def test_no_mutation_or_strategy_feedback():
     assert M.DECISION_AUTHORITY == "NONE"
     assert M.EXECUTION_EFFECT == "NONE"
     assert all(v is False for v in M.MUTATION_CONTRACT.values())
+
+
+def test_cumulative_path_extrema_are_preserved_across_pages():
+    reg = registration()
+    start = M.first_full_minute_open_ms(M.parse_dt(reg["decision_at"]))
+    first = M.adjudicate_bars(
+        reg,
+        [bar(start, high=108.0, low=97.0)],
+    )
+    assert first["outcome_state"] == "WAIT_MATURITY"
+    second = M.adjudicate_bars(
+        reg,
+        [bar(start + 60_000, high=106.0, low=98.0)],
+        prior_max_high=first["path_max_high"],
+        prior_min_low=first["path_min_low"],
+    )
+    assert second["path_max_high"] == 108.0
+    assert second["path_min_low"] == 97.0
+    assert second["mfe_pct"] == 8.0
+    assert second["mae_pct"] == -3.0
