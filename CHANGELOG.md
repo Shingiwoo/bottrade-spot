@@ -1,3 +1,15 @@
+## 2026-09-28 — BTC Resilience Persistence / Hysteresis V1
+
+- Fixed Live Monitor resilience badges disappearing immediately when a short BTC risk-off pulse cleared on the next market-context refresh.
+- Unified Market Context schema bumped from 1.3.0 to 1.4.0 with research-only `SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1`.
+- Qualifying resilience is retained as `RECENT_PROVEN` with confirmation-aware TTL: 20m for 5M-only, 45m for 5M+15M, 30m partial, 120m confirmed 1H.
+- A fresh risk-off test that no longer qualifies invalidates previous positive memory immediately.
+- Memory follows symbol across opportunity/source refreshes; it does not mutate candidate identity or canonical state.
+- Web badges add a `RECENT` suffix and dashed styling for retained evidence.
+- Arti Istilah now documents BTC↓ LEADER, BTC↓ STRONG, BTC↓ RS+, ACTIVE and RECENT.
+- No Canonical READY, Paper, Telegram, BE or live-order authority change.
+- See `docs/releases/SPOT_V4_BTC_RESILIENCE_PERSISTENCE_V1.md`.
+
 ## 2026-09-28 — BTC Downside Resilience UI + Major-Mover Context V1
 
 - Live Monitor now exposes existing Market Pressure Resilience as non-blocking `BTC↓ LEADER`, `BTC↓ STRONG`, and `BTC↓ RS+` badges on Rotation Candidates and Market Movers.

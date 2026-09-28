@@ -13,6 +13,7 @@ import pytest
 
 from screener_v33.spot_v4.unified_market_context_v1 import (
     MODEL,
+    apply_resilience_memory,
     build_market_context_registry,
     classify_context_changes,
 )
@@ -246,3 +247,100 @@ def test_phase2_runner_serializes_state_writers(tmp_path):
     with lock_path.open("a+", encoding="utf-8") as second:
         fcntl.flock(second.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         fcntl.flock(second.fileno(), fcntl.LOCK_UN)
+
+
+def _memory_state(observed_at: datetime, *, resilience: dict) -> dict:
+    return {
+        "model": MODEL,
+        "schema_version": "1.4.0",
+        "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+        "counts": {},
+        "contexts": [{
+            "opportunity_id": "UO-AAA",
+            "symbol": "AAAUSDT",
+            "observed_at": observed_at.isoformat().replace("+00:00", "Z"),
+            "market_pressure_resilience": resilience,
+        }],
+    }
+
+
+def test_resilience_memory_retains_recent_proven_after_pressure_clears():
+    active_resilience = {
+        "resilience_class": "DEFENSIVE_OUTPERFORMER",
+        "resilience_score": 82.0,
+        "confirmation_state": "TACTICAL_5M_15M",
+        "risk_off_frames": ["5m", "15m"],
+        "timeframes": {"5m": {"btc_return_pct": -0.4, "coin_return_pct": 0.1}},
+    }
+    first = apply_resilience_memory(
+        None,
+        _memory_state(NOW, resilience=active_resilience),
+    )
+    memory = first["contexts"][0]["market_pressure_resilience_memory"]
+    assert memory["state"] == "ACTIVE"
+    assert memory["ttl_minutes"] == 45.0
+
+    neutral_resilience = {
+        "resilience_class": "NOT_TESTED_RISK_OFF",
+        "resilience_score": None,
+        "confirmation_state": "NO_RISK_OFF_PRESSURE",
+        "risk_off_frames": [],
+        "timeframes": {},
+    }
+    second = apply_resilience_memory(
+        first,
+        _memory_state(NOW + timedelta(minutes=10), resilience=neutral_resilience),
+    )
+    recent = second["contexts"][0]["market_pressure_resilience_memory"]
+    assert recent["state"] == "RECENT_PROVEN"
+    assert recent["resilience_class"] == "DEFENSIVE_OUTPERFORMER"
+    assert recent["age_minutes"] == pytest.approx(10.0)
+
+
+def test_resilience_memory_confirmed_1h_survives_neutral_refresh_for_two_hours():
+    active_resilience = {
+        "resilience_class": "COUNTER_MARKET_LEADER",
+        "resilience_score": 100.0,
+        "confirmation_state": "CONFIRMED_WITH_1H",
+        "risk_off_frames": ["1h"],
+        "timeframes": {},
+    }
+    first = apply_resilience_memory(None, _memory_state(NOW, resilience=active_resilience))
+    neutral = {
+        "resilience_class": "NOT_TESTED_RISK_OFF",
+        "resilience_score": None,
+        "confirmation_state": "NO_RISK_OFF_PRESSURE",
+        "risk_off_frames": [],
+        "timeframes": {},
+    }
+    second = apply_resilience_memory(
+        first,
+        _memory_state(NOW + timedelta(minutes=90), resilience=neutral),
+    )
+    memory = second["contexts"][0]["market_pressure_resilience_memory"]
+    assert memory["state"] == "RECENT_PROVEN"
+    assert memory["ttl_minutes"] == 120.0
+
+
+def test_resilience_memory_is_invalidated_by_new_failed_risk_off_test():
+    active_resilience = {
+        "resilience_class": "RELATIVE_OUTPERFORMER",
+        "resilience_score": 65.0,
+        "confirmation_state": "EARLY_5M_ONLY",
+        "risk_off_frames": ["5m"],
+        "timeframes": {},
+    }
+    first = apply_resilience_memory(None, _memory_state(NOW, resilience=active_resilience))
+    failed = {
+        "resilience_class": "UNDERPERFORMER",
+        "resilience_score": 20.0,
+        "confirmation_state": "EARLY_5M_ONLY",
+        "risk_off_frames": ["5m"],
+        "timeframes": {},
+    }
+    second = apply_resilience_memory(
+        first,
+        _memory_state(NOW + timedelta(minutes=5), resilience=failed),
+    )
+    memory = second["contexts"][0]["market_pressure_resilience_memory"]
+    assert memory["state"] == "INVALIDATED_BY_NEW_PRESSURE"

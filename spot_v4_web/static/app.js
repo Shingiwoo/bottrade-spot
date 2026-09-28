@@ -65,7 +65,11 @@ const GLOSSARY = [
   ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
   ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
   ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
-  ["BTC↓ LEADER / STRONG / RS+", "Badge Market Pressure Resilience. Muncul hanya ketika BTC benar-benar turun pada timeframe risk-off dan coin bertahan/outperform. Ranking hint only; bukan BUY/READY."],
+  ["BTC↓ LEADER", "Counter-Market Leader. Coin naik atau bertahan paling kuat saat BTC turun dan USDT.D memberi tekanan risk-off. Bukti relative strength terhadap tekanan pasar; bukan instruksi BUY/READY."],
+  ["BTC↓ STRONG", "Defensive Outperformer. Coin bertahan sangat baik atau turun jauh lebih kecil daripada BTC saat risk-off. Ranking hint only; bukan BUY/READY."],
+  ["BTC↓ RS+", "Relative Outperformer. Coin masih mengungguli BTC saat risk-off, tetapi kekuatannya di bawah kategori STRONG/LEADER. Ranking hint only; bukan BUY/READY."],
+  ["ACTIVE (BTC Resilience)", "Tes risk-off sedang aktif pada snapshot terbaru: BTC turun, USDT.D naik pada timeframe terkait, dan response coin sedang diukur langsung."],
+  ["RECENT (BTC Resilience)", "Bukti resilience terbaru dipertahankan sementara agar tidak hilang ketika BTC berhenti turun sesaat. TTL: 5M-only 20 menit, 5M+15M 45 menit, confirmed 1H 120 menit. RECENT langsung gugur bila tes risk-off baru menunjukkan coin gagal bertahan."],
   ["Vol 1H", "Percepatan volume 1 jam relatif terhadap baseline."],
   ["Taker Buy", "Proporsi transaksi market-buy pada observasi 1 jam."],
   ["4H / 1H", "Ringkasan struktur harga pada timeframe 4 jam / 1 jam."],
@@ -272,8 +276,13 @@ function resilienceBadge(row) {
     const r = tfs[tf] || {};
     return `${tf.toUpperCase()} BTC ${fmtPct(r.btc_return_pct)} · Coin ${fmtPct(r.coin_return_pct)} · RS ${fmtPct(r.coin_vs_btc_pp)}`;
   });
-  const title = `Kuat saat BTC turun · score ${score} · pressure ${frames || "—"} · ${badge.confirmation_state || "—"} · ${parts.join(" | ")}`;
-  return `<span class="btc-resilience-badge ${badge.level || "relative"}" title="${title}">${badge.label}</span>`;
+  const evidenceState = badge.evidence_state || "ACTIVE";
+  const age = badge.age_minutes == null ? "" : ` · age ${Number(badge.age_minutes).toFixed(0)}m`;
+  const ttl = badge.ttl_minutes == null ? "" : `/${Number(badge.ttl_minutes).toFixed(0)}m TTL`;
+  const title = `Kuat saat BTC turun · ${evidenceState}${age}${ttl} · score ${score} · pressure ${frames || "—"} · ${badge.confirmation_state || "—"} · ${parts.join(" | ")}`;
+  const recent = evidenceState === "RECENT_PROVEN";
+  const suffix = recent ? " · RECENT" : "";
+  return `<span class="btc-resilience-badge ${badge.level || "relative"} ${recent ? "recent" : "active"}" title="${title}">${badge.label}${suffix}</span>`;
 }
 
 function renderMarketReference(payload) {

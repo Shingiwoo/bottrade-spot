@@ -1643,3 +1643,13 @@ footer {
   .market-reference-strip { grid-template-columns: 1fr 1fr; }
   .market-reference-strip .market-ref-time { grid-column: 1 / -1; }
 }
+
+
+/* V10A17 resilience hysteresis: active vs recent proven evidence */
+.btc-resilience-badge.active {
+  box-shadow: 0 0 0 1px rgba(69,217,165,.08);
+}
+.btc-resilience-badge.recent {
+  border-style: dashed;
+  opacity: .82;
+}
