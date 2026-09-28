@@ -95,3 +95,14 @@ def test_glossary_explains_badge_classes_and_recent_hysteresis():
     assert '["RECENT (BTC Resilience)"' in js
     assert "5M-only 20 menit" in js
     assert "confirmed 1H 120 menit" in js
+
+
+def test_market_mover_badge_is_visibly_fitted_in_coin_column():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    assert "/static/app.css?v=10a18" in html
+    assert ".mover-table td:nth-child(2) { width:30%;" in css
+    assert ".mover-table td:nth-child(7) { width:20%;" in css
+    assert ".mover-table td.coin .btc-resilience-badge" in css
+    assert "font-size: 6.75px;" in css
+    assert "overflow: visible;" in css

@@ -1062,7 +1062,7 @@ footer {
 .mover-table th:nth-child(1),
 .mover-table td:nth-child(1) { width:5%; }
 .mover-table th:nth-child(2),
-.mover-table td:nth-child(2) { width:22%; text-align:left; }
+.mover-table td:nth-child(2) { width:30%; text-align:left; }
 .mover-table th:nth-child(3),
 .mover-table td:nth-child(3),
 .mover-table th:nth-child(4),
@@ -1072,7 +1072,7 @@ footer {
 .mover-table th:nth-child(6),
 .mover-table td:nth-child(6) { width:12%; }
 .mover-table th:nth-child(7),
-.mover-table td:nth-child(7) { width:28%; text-align:left; }
+.mover-table td:nth-child(7) { width:20%; text-align:left; }
 .mover-table tbody tr:last-child td { border-bottom:0; }
 .mover-state {
   display:block;
@@ -1652,4 +1652,21 @@ footer {
 .btc-resilience-badge.recent {
   border-style: dashed;
   opacity: .82;
+}
+
+
+/* V10A18 Market Mover resilience badge fit */
+.mover-table td.coin {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.15;
+}
+.mover-table td.coin .btc-resilience-badge {
+  margin-left: 3px;
+  padding: 0 3px;
+  font-size: 6.75px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  vertical-align: middle;
 }

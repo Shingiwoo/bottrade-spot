@@ -1,4 +1,4 @@
-## 2026-09-28 — BTC Resilience Persistence / Hysteresis V1
+## 2026-09-28 — Market Mover BTC Resilience Badge Fit V1\n\n- Fixed BTC-resilience badges in Top Gainers / Market Movers being present for hover but visually clipped in the Coin column.\n- Market Mover Coin width 22% -> 30%; State width 28% -> 20%.\n- Market Mover badge font reduced from 9px to 6.75px and Coin-cell clipping removed.\n- CSS cache version bumped from 10a17 to 10a18.\n- Presentation-only; no trading authority changes.\n- See `docs/releases/SPOT_V4_MARKET_MOVER_RESILIENCE_BADGE_FIT_V1.md`.\n\n## 2026-09-28 — BTC Resilience Persistence / Hysteresis V1
 
 - Fixed Live Monitor resilience badges disappearing immediately when a short BTC risk-off pulse cleared on the next market-context refresh.
 - Unified Market Context schema bumped from 1.3.0 to 1.4.0 with research-only `SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1`.
