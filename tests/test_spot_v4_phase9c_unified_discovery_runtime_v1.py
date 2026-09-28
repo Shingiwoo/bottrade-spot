@@ -170,8 +170,9 @@ def test_unified_scheduler_orders_both_discovery_modules(repo_root: Path):
     src = (repo_root / "scripts" / "spot_v4_strategy_matrix_shadow_v1.py").read_text()
     pure = src.index("pure_discovery_sidecar = _run_bs_pure_discovery_sidecar")
     fresh = src.index("fresh_discovery_sidecar = _run_bs_fresh_rotation_sidecar")
+    fast_strength = src.index("fast_strength_ingress_sidecar = _run_fast_strength_ingress_sidecar")
     phase1 = src.index("sidecar = _run_unified_opportunity_sidecar")
-    assert pure < fresh < phase1
+    assert pure < fresh < fast_strength < phase1
     assert 'str(pure_discovery_sidecar.get("status") or "") == "PASS"' in src
     assert 'str(fresh_discovery_sidecar.get("status") or "") == "PASS"' in src
 

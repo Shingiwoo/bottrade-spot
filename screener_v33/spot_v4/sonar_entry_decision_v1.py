@@ -77,7 +77,16 @@ def _action_for(row: Mapping[str, Any]) -> tuple[str, str]:
     btc = _map(row.get("btc_context"))
     stage = str(row.get("candidate_stage") or "")
 
-    if action in ACTIONABLE and bool(sr.get("inside_active_resistance")):
+    resistance_authority = _map(sr.get("fast_resistance_authority"))
+    resistance_breakout_accepted = bool(
+        resistance_authority.get("state") == "BREAKOUT_ACCEPTED"
+        and sr.get("fast_resistance_gate_pass") is True
+    )
+    if (
+        action in ACTIONABLE
+        and bool(sr.get("inside_active_resistance"))
+        and not resistance_breakout_accepted
+    ):
         return "WAIT_RECLAIM", "ACTIVE_RESISTANCE_RECLAIM"
     if action in ACTIONABLE and str(rs.get("verdict") or "") == "WEAK":
         return "WAIT_RETEST", "RS_REVALIDATION"

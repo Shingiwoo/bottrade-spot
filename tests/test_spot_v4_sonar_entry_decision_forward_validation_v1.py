@@ -148,6 +148,41 @@ def test_actionable_guard_downgrades_active_resistance():
 
 
 
+def test_actionable_fresh_resistance_breakout_is_not_downgraded():
+    row = qual_row(status="SECOND_LEG_ARMED", symbol="MARSCOINUSDT", activity="SECOND_LEG")
+    row["support_resistance"] = {
+        "inside_active_resistance": True,
+        "fast_resistance_gate_pass": True,
+        "fast_resistance_authority": {
+            "state": "BREAKOUT_ACCEPTED",
+            "fresh_breakout_zone": True,
+            "hard_block": False,
+        },
+    }
+    snap, _, _ = build_decision_snapshot({"rows": [row]}, evaluated_at=NOW)
+    decision = snap["rows"][0]
+    assert decision["action"] == "DIRECT_ENTRY"
+    assert decision["entry_mode"] == "SECOND_LEG"
+    assert decision["actionable_entry_shadow"] is True
+
+
+def test_mature_resistance_still_downgrades_actionable():
+    row = qual_row(status="SECOND_LEG_ARMED", symbol="BLOCKEDUSDT", activity="SECOND_LEG")
+    row["support_resistance"] = {
+        "inside_active_resistance": True,
+        "fast_resistance_gate_pass": False,
+        "fast_resistance_authority": {
+            "state": "HARD_BLOCK_MATURE_RESISTANCE",
+            "fresh_breakout_zone": False,
+            "hard_block": True,
+        },
+    }
+    snap, _, _ = build_decision_snapshot({"rows": [row]}, evaluated_at=NOW)
+    decision = snap["rows"][0]
+    assert decision["action"] == "WAIT_RECLAIM"
+    assert decision["actionable_entry_shadow"] is False
+
+
 def test_minute_chain_orders_fast_then_decision_then_forward_and_preserves_primary_rc():
     from pathlib import Path
 

@@ -283,6 +283,54 @@ def _run_bs_fresh_rotation_sidecar(app_root: Path) -> dict[str, Any]:
     }
 
 
+
+def _run_fast_strength_ingress_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Refresh FAST-only current-strength ingress before Phase-1 union."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
+    state_root = app_root / "research" / "spot_v4_fast_strength_ingress_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--state-root",
+                str(state_root),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
 def _run_unified_opportunity_sidecar(
     app_root: Path,
     *,
@@ -1083,6 +1131,16 @@ def main() -> int:
         and str(fresh_discovery_sidecar.get("status") or "") == "PASS"
         else "FAIL_CLOSED"
     )
+    fast_strength_ingress_sidecar = _run_fast_strength_ingress_sidecar(
+        args.app_root,
+        upstream_status=discovery_status,
+    )
+    print(
+        "FAST_STRENGTH_INGRESS_SIDECAR="
+        + json.dumps(fast_strength_ingress_sidecar, ensure_ascii=False, sort_keys=True)
+    )
+    # FAST ingress is additive/fail-open. Core Unified Opportunity remains
+    # gated only by the two canonical discovery refreshes.
     sidecar = _run_unified_opportunity_sidecar(
         args.app_root,
         upstream_status=discovery_status,

@@ -67,6 +67,84 @@ def _map(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+def classify_fast_resistance_authority(
+    snr: Mapping[str, Any],
+    *,
+    breakout_5m: bool,
+    breakout_15m: bool,
+    breakout_1h: bool,
+    accepted_15m: bool,
+    execution_5m_pass: bool,
+    rs_strong: bool,
+    flow_pass: bool,
+    chase: bool,
+    failed_reclaim: bool,
+) -> dict[str, Any]:
+    """Classify S/R authority for FAST without weakening global S/R policy.
+
+    A just-created resistance pivot with no causal touch/retest history is not
+    allowed to hard-block a live breakout when structure + RS + immediate flow
+    already confirm ignition. Mature/retested resistance remains a hard block.
+    """
+    inside = bool(snr.get("inside_active_resistance"))
+    nearest = _map(snr.get("nearest_resistance"))
+    if not inside:
+        return {
+            "state": "NO_ACTIVE_RESISTANCE",
+            "gate_pass": True,
+            "fresh_breakout_zone": False,
+            "breakout_evidence": False,
+            "hard_block": False,
+        }
+
+    duration_bars = int(nearest.get("duration_bars") or 0)
+    touch_episodes = int(nearest.get("touch_episodes") or 0)
+    accepted_retest = nearest.get("accepted_retest") is True
+    last_touch_at = nearest.get("last_touch_at")
+    fresh_zone = bool(
+        duration_bars <= 1
+        and touch_episodes == 0
+        and not accepted_retest
+        and not last_touch_at
+    )
+    breakout_evidence = bool(
+        (breakout_5m or breakout_15m or breakout_1h)
+        and accepted_15m
+        and execution_5m_pass
+        and rs_strong
+        and flow_pass
+        and not chase
+        and not failed_reclaim
+    )
+
+    if fresh_zone and breakout_evidence:
+        state = "BREAKOUT_ACCEPTED"
+        gate_pass = True
+        hard_block = False
+    elif fresh_zone:
+        state = "SOFT_BLOCK_FRESH_ZONE"
+        gate_pass = False
+        hard_block = False
+    else:
+        state = "HARD_BLOCK_MATURE_RESISTANCE"
+        gate_pass = False
+        hard_block = True
+
+    return {
+        "state": state,
+        "gate_pass": gate_pass,
+        "fresh_breakout_zone": fresh_zone,
+        "breakout_evidence": breakout_evidence,
+        "hard_block": hard_block,
+        "zone_timeframe": nearest.get("timeframe"),
+        "zone_method": nearest.get("method"),
+        "duration_bars": duration_bars,
+        "touch_episodes": touch_episodes,
+        "accepted_retest": accepted_retest,
+        "strength_score": _float(nearest.get("strength_score")),
+    }
+
+
 def _series(frame: pd.DataFrame, column: str) -> list[float]:
     if frame is None or frame.empty or column not in frame.columns:
         return []
@@ -157,6 +235,7 @@ def _candidate_priority(
     sonar: Mapping[str, Any],
     micro: Mapping[str, Any],
     precursor: Mapping[str, Any],
+    fast_strength: Mapping[str, Any],
     prior_context: Mapping[str, Any] | None,
 ) -> tuple[Any, ...]:
     active15 = int(sonar.get("active_pulse_15m") or 0)
@@ -167,9 +246,36 @@ def _candidate_priority(
     score = int(sonar.get("attention_score") or 0)
     precursor_rank = major_mover_state_rank(precursor.get("state"))
     rank_delta = int(micro.get("rank_delta_1m") or 0)
+    strength = _map(fast_strength.get("current_strength"))
+    strength_reasons = {
+        str(reason) for reason in (fast_strength.get("reason_codes") or [])
+    }
+    fast_active = 1 if fast_strength.get("active") is True else 0
+    fast_evidence_rank = (
+        (4 if "MAJOR_MOVER_PRECURSOR_ACTIVE" in strength_reasons else 0)
+        + (3 if "MICRO_EARLY_ARMED" in strength_reasons else 0)
+        + (2 if "MARKET_MOVER_TOP10_STRENGTH" in strength_reasons else 0)
+        + (1 if "SONAR_CURRENT_STRENGTH_ACTIVE" in strength_reasons else 0)
+    )
+    mover_ranks = [
+        int(value)
+        for value in (
+            strength.get("gainer_rank_1h"),
+            strength.get("gainer_rank_4h"),
+        )
+        if value not in (None, "")
+    ]
+    mover_rank_priority = (
+        max(0, 1000 - min(mover_ranks))
+        if mover_ranks
+        else 0
+    )
     last = _parse_iso(_map(prior_context).get("last_qualified_at"))
     last_ts = last.timestamp() if last else 0.0
     return (
+        fast_active,
+        fast_evidence_rank,
+        mover_rank_priority,
         active15,
         precursor_rank,
         max(sonar_rank, micro_rank + 1),
@@ -186,6 +292,7 @@ def select_candidates(
     micro_payload: Mapping[str, Any],
     *,
     precursor_payload: Mapping[str, Any] | None = None,
+    fast_strength_payload: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     max_symbols: int = MAX_SYMBOLS_PER_CYCLE,
 ) -> list[dict[str, Any]]:
@@ -203,6 +310,11 @@ def select_candidates(
         str(_map(row).get("symbol") or "").upper(): _map(row)
         for row in (_map(precursor_payload).get("rows") or [])
         if str(_map(row).get("symbol") or "")
+    }
+    fast_strength_by_symbol = {
+        str(_map(row).get("symbol") or "").upper(): _map(row)
+        for row in (_map(fast_strength_payload).get("rows") or [])
+        if str(_map(row).get("symbol") or "") and _map(row).get("active") is True
     }
     state_contexts = _map(_map(prior_state).get("contexts"))
 
@@ -223,23 +335,29 @@ def select_candidates(
     for symbol, row in precursor_by_symbol.items():
         if symbol != "BTCUSDT" and is_major_mover_candidate(row.get("state")):
             symbols.add(symbol)
+    for symbol in fast_strength_by_symbol:
+        if symbol != "BTCUSDT":
+            symbols.add(symbol)
 
     candidates: list[dict[str, Any]] = []
     for symbol in symbols:
         sonar = sonar_by_symbol.get(symbol, {})
         micro = micro_by_symbol.get(symbol, {})
         precursor = precursor_by_symbol.get(symbol, {})
+        fast_strength = fast_strength_by_symbol.get(symbol, {})
         candidates.append(
             {
                 "symbol": symbol,
                 "sonar": dict(sonar),
                 "micro": dict(micro),
                 "major_mover_precursor": dict(precursor),
+                "fast_strength": dict(fast_strength),
                 "priority": _candidate_priority(
                     symbol,
                     sonar,
                     micro,
                     precursor,
+                    fast_strength,
                     _map(state_contexts.get(symbol)),
                 ),
             }
@@ -426,9 +544,6 @@ def qualify_candidate(
     tp1_floor_pct = 4.0
     target_edge_pct = max(tp1_floor_pct, (risk_pct or 0.0) * 2.0)
     room_pct = _float(snr.get("nearest_resistance_room_pct"))
-    target_feasibility = "BLOCKED_INSIDE_ACTIVE_RESISTANCE" if inside_resistance else "STRUCTURALLY_FEASIBLE"
-    if not inside_resistance and room_pct is not None and room_pct < target_edge_pct:
-        target_feasibility = "FINITE_ROOM_BELOW_TARGET_OBSERVATIONAL"
 
     ema13_extension_15m = (price / ema13_15[-1] - 1.0) * 100.0
     ema50_d1_distance = _float(threshold.get("ema50_d1_distance_pct"))
@@ -459,6 +574,27 @@ def qualify_candidate(
         )
     )
 
+    resistance_authority = classify_fast_resistance_authority(
+        snr,
+        breakout_5m=bool(break5),
+        breakout_15m=bool(breakout_15m),
+        breakout_1h=bool(breakout_1h),
+        accepted_15m=accepted_15m,
+        execution_5m_pass=execution_5m_pass,
+        rs_strong=rs_strong,
+        flow_pass=flow_pass,
+        chase=chase,
+        failed_reclaim=failed_reclaim,
+    )
+    resistance_gate_pass = resistance_authority.get("gate_pass") is True
+    target_feasibility = "STRUCTURALLY_FEASIBLE"
+    if resistance_authority.get("hard_block") is True:
+        target_feasibility = "BLOCKED_MATURE_ACTIVE_RESISTANCE"
+    elif resistance_authority.get("state") == "BREAKOUT_ACCEPTED":
+        target_feasibility = "BREAKOUT_ACCEPTED_FRESH_RESISTANCE"
+    elif not inside_resistance and room_pct is not None and room_pct < target_edge_pct:
+        target_feasibility = "FINITE_ROOM_BELOW_TARGET_OBSERVATIONAL"
+
     activity = str(sonar.get("activity_state") or "")
     motion_lane = str(sonar.get("motion_lane") or "")
     micro_state = str(micro.get("micro_state") or _map(sonar.get("features")).get("micro_state") or "")
@@ -470,7 +606,7 @@ def qualify_candidate(
         and rs_strong
         and flow_pass
         and btc_context != "FAIL"
-        and not inside_resistance
+        and resistance_gate_pass
         and (risk_pct is None or risk_pct <= 5.0)
     )
 
@@ -479,21 +615,33 @@ def qualify_candidate(
     if severe_failure:
         status = "INVALID"
         reasons.append("STRUCTURE_RS_FLOW_FAILURE")
-    elif failed_reclaim or inside_resistance:
+    elif failed_reclaim:
         status = "WAIT_RECLAIM"
-        reasons.append("FAILED_RECLAIM" if failed_reclaim else "INSIDE_ACTIVE_RESISTANCE")
+        reasons.append("FAILED_RECLAIM")
     elif chase:
         status = "CHASE"
         reasons.append("EMA13_EXTENSION_WITHOUT_ACCEPTANCE_OVERRIDE")
+    elif resistance_authority.get("hard_block") is True:
+        status = "WAIT_RECLAIM"
+        reasons.append("MATURE_ACTIVE_RESISTANCE_HARD_BLOCK")
     elif activity == "SECOND_LEG" and direct_ready:
         status = "SECOND_LEG_ARMED"
         reasons.append("SECOND_LEG_WITH_ACCEPTED_STRUCTURE")
+        if resistance_authority.get("state") == "BREAKOUT_ACCEPTED":
+            reasons.append("FRESH_RESISTANCE_BREAKOUT_ACCEPTED")
     elif breakout_confirmed and direct_ready:
         status = "BREAKOUT_CONFIRMATION"
         reasons.append("BREAKOUT_ACCEPTED_WITH_FLOW_RS")
+        if resistance_authority.get("state") == "BREAKOUT_ACCEPTED":
+            reasons.append("FRESH_RESISTANCE_BREAKOUT_ACCEPTED")
     elif micro_state == "EARLY_ARMED" and direct_ready:
         status = "EARLY_ENTRY_VALID"
         reasons.append("MICRO_EARLY_ARMED_AND_FAST_GATES_PASS")
+        if resistance_authority.get("state") == "BREAKOUT_ACCEPTED":
+            reasons.append("FRESH_RESISTANCE_BREAKOUT_ACCEPTED")
+    elif inside_resistance and not resistance_gate_pass:
+        status = "WAIT_RECLAIM"
+        reasons.append("FRESH_RESISTANCE_BREAKOUT_NOT_CONFIRMED")
     elif activity == "REACCELERATION" or motion_lane == "REACCEL":
         status = "REACCEL_WATCH"
         reasons.append("REACCELERATION_CONTEXT_REQUIRES_FULL_CONFIRMATION")
@@ -517,6 +665,8 @@ def qualify_candidate(
 
     if btc_context == "FAIL":
         reasons.append("BTC_INTRADAY_CONTEXT_FAIL")
+    if risk_pct is not None and risk_pct > 5.0:
+        reasons.append("FAST_STRUCTURAL_RISK_GT_5PCT")
     if target_feasibility == "FINITE_ROOM_BELOW_TARGET_OBSERVATIONAL":
         reasons.append("FINITE_ROOM_BELOW_TARGET_OBSERVATIONAL_ONLY")
     if ema50_d1_distance is not None and ema50_d1_distance >= 15.0:
@@ -611,6 +761,8 @@ def qualify_candidate(
             "nearest_resistance_room_pct": room_pct,
             "nearest_support": snr.get("nearest_support"),
             "nearest_resistance": snr.get("nearest_resistance"),
+            "fast_resistance_authority": dict(resistance_authority),
+            "fast_resistance_gate_pass": resistance_gate_pass,
         },
         "target_feasibility": {
             "status": target_feasibility,

@@ -69,6 +69,7 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=MODEL)
     p.add_argument("--runtime-root", type=Path, default=DEFAULT_RUNTIME_ROOT)
     p.add_argument("--state-root", type=Path)
+    p.add_argument("--fast-strength-latest", type=Path)
     p.add_argument("--max-symbols", type=int, default=MAX_SYMBOLS_PER_CYCLE)
     return p
 
@@ -103,6 +104,12 @@ def main() -> int:
         / "spot_v4_major_mover_precursor_v1"
         / "latest.json"
     )
+    fast_strength_path = args.fast_strength_latest or (
+        runtime_root
+        / "research"
+        / "spot_v4_fast_strength_ingress_v1"
+        / "latest.json"
+    )
     state_path = state_root / "state.json"
     latest_path = state_root / "latest.json"
     events_path = state_root / "events.jsonl"
@@ -111,6 +118,7 @@ def main() -> int:
     micro = load_json(micro_path)
     threshold = load_json(threshold_path)
     precursor = load_json(precursor_path)
+    fast_strength = load_json(fast_strength_path)
     prior_state = load_json(state_path)
 
     if not sonar or not micro:
@@ -121,6 +129,7 @@ def main() -> int:
         sonar,
         micro,
         precursor_payload=precursor or None,
+        fast_strength_payload=fast_strength or None,
         prior_state=prior_state or None,
         max_symbols=max(1, min(int(args.max_symbols), MAX_SYMBOLS_PER_CYCLE)),
     )
@@ -230,6 +239,7 @@ def main() -> int:
                 sonar,
                 micro,
                 precursor_payload=precursor or None,
+                fast_strength_payload=fast_strength or None,
                 prior_state=prior_state or None,
                 max_symbols=1000,
             )
@@ -246,6 +256,9 @@ def main() -> int:
         "major_mover_precursor_available": bool(precursor),
         "major_mover_precursor_model": precursor.get("model") if precursor else None,
         "major_mover_precursor_non_blocking": True,
+        "fast_strength_ingress_available": bool(fast_strength),
+        "fast_strength_ingress_model": fast_strength.get("model") if fast_strength else None,
+        "fast_strength_ingress_priority_only": True,
         "normal_10_20_30pct_path_preserved": True,
         "decision_authority": "NONE",
         "execution_effect": "NONE",
