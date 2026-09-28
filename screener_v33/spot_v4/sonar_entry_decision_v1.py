@@ -104,6 +104,59 @@ def _action_for(row: Mapping[str, Any]) -> tuple[str, str]:
     return action, mode
 
 
+def _major_mover_fast_provenance(
+    row: Mapping[str, Any],
+    *,
+    action: str,
+    lane: str,
+) -> dict[str, Any]:
+    precursor = _map(row.get("major_mover_precursor"))
+    precursor_state = str(
+        precursor.get("state")
+        or _map(row.get("sonar_context")).get("major_mover_state")
+        or "NONE"
+    )
+    eligible_state = precursor_state in {
+        "PRE_HYPER_WATCH",
+        "HYPER_ARMED",
+        "IGNITION_READY",
+        "IGNITION_ACTIVE",
+    }
+    stage = str(row.get("candidate_stage") or "")
+    eligible = bool(
+        action in ACTIONABLE
+        and eligible_state
+        and stage not in {"VERTICAL_CHASE", "FAILED_RECLAIM", "POST_EXPANSION_RETEST"}
+    )
+    subtype = None
+    if eligible:
+        families = {str(x) for x in (precursor.get("feature_families") or [])}
+        catalyst = _map(precursor.get("catalyst"))
+        positioning = _map(precursor.get("positioning"))
+        if lane == "SECOND_LEG":
+            subtype = "SECOND_LEG"
+        elif lane == "REACCEL":
+            subtype = "REACCELERATION"
+        elif bool(catalyst.get("fresh")) or "CATALYST" in families:
+            subtype = "CATALYST_BREAKOUT"
+        elif (
+            "POSITIONING_ASYMMETRY" in families
+            or str(positioning.get("state") or "") == "ASYMMETRIC"
+        ):
+            subtype = "SQUEEZE"
+        else:
+            subtype = "FRESH_IGNITION"
+    return {
+        "eligible": eligible,
+        "badge": "⚡ MAJOR MOVER FAST" if eligible else None,
+        "subtype": subtype,
+        "precursor_state": precursor_state,
+        "provenance_only": True,
+        "changes_decision_authority": False,
+        "changes_chase_guard": False,
+    }
+
+
 def _decision_id(symbol: str, seq: int) -> str:
     raw = f"{MODEL}|{symbol}|{seq}".encode()
     return "SD-" + hashlib.sha256(raw).hexdigest()[:20]
@@ -202,6 +255,12 @@ def build_decision_snapshot(
             "target_feasibility": deepcopy(_map(raw.get("target_feasibility"))),
             "btc_context": deepcopy(_map(raw.get("btc_context"))),
             "sonar_context": deepcopy(_map(raw.get("sonar_context"))),
+            "major_mover_precursor": deepcopy(_map(raw.get("major_mover_precursor"))),
+            "major_mover_fast": _major_mover_fast_provenance(
+                raw,
+                action=action,
+                lane=lane,
+            ),
             "forward_validation_checkpoints_pct": [3.0, 5.0, 8.0, 10.0],
             "active_target_path": (
                 "SHADOW_FORWARD_PATH_ACTIVATED"

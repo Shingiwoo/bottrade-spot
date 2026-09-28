@@ -121,3 +121,45 @@ PAPER_CHANGE           = NO
 BE_CHANGE              = NO
 LIVE_ORDER_CHANGE      = NO
 ```
+
+## FAST Strength-First production-PAPER admission — 2026-09-28
+
+Canonical Lane selection remains owned by Unified BS. This change does not
+relabel a READY generation.
+
+For new Signal Dev PAPER admissions, FAST now has an additional execution
+meaning: it is the current-leader / quick-scalping lane. A technically valid
+FAST READY plan is not by itself sufficient to create a new PAPER signal.
+Current strength discovery must also be present through either:
+
+~~~text
+normal FAST:
+  Sonar actionable
+  + FRESH decision lane
+  + Micro Sonar EARLY_ARMED
+  + immediate flow PASS
+  + RS STRONG
+
+major-mover FAST:
+  Sonar actionable
+  + eligible Major-Mover precursor provenance
+  + immediate flow PASS
+  + RS STRONG
+~~~
+
+This gate works while BTC is rising, sideways, or correcting; BTC-downside
+resilience is useful evidence but is not a mandatory regime.
+
+Major movers are not blocked because their 24H return is already large.
+Location still controls execution: valid fresh/retest/reacceleration/second-leg
+locations may pass; VERTICAL/CHASE and failed reclaim may not.
+
+~~~text
+CANONICAL_LANE_OWNER_CHANGE = NO
+READY_PLAN_MUTATION          = NO
+FAST_PAPER_ADMISSION_CHANGE  = YES
+MEDIUM_CHANGE                = NO
+SWING_CHANGE                 = NO
+BE_CHANGE                    = NO
+LIVE_ORDER_CHANGE            = NO
+~~~

@@ -327,6 +327,40 @@ entry, invalidation, target, exit, strategy, lane, or profile.
 The consumer is non-retroactive and Telegram delivery requires an explicit
 Signal Dev forum topic/thread. Generic chat/General fallback is forbidden.
 
+#### FAST Strength-First PAPER admission — 2026-09-28
+
+For lane=FAST only, Signal Dev may suppress creation of a new PAPER signal
+unless the current strength-discovery chain also authorizes the entry. This is
+an admission filter over an immutable READY plan, not a recomputation of READY
+geometry and not a change to Lane ownership.
+
+Production-PAPER enforcement requires:
+
+~~~text
+fresh SPOT_V4_SONAR_ENTRY_DECISION_V1 snapshot
+AND action in {DIRECT_ENTRY, BREAKOUT_CONFIRMATION}
+AND actionable_entry_shadow = true
+AND immediate flow pass = true
+AND RS verdict = STRONG
+AND (
+      FRESH decision + MICRO EARLY_ARMED
+      OR eligible Major-Mover precursor provenance
+    )
+AND exact READY generation bound to the current Sonar decision episode
+AND one-symbol-one-position guard still passes
+~~~
+
+WAIT_RETEST, WAIT_PULLBACK, WAIT_RECLAIM, CHASE, INVALID, missing decision
+data, or stale decision evaluation do not create a new FAST PAPER signal. They
+remain observable. Stable decision episodes may remain older than the freshness
+window while evaluated_at is freshly revalidated; the episode id is identity,
+not a freshness clock.
+
+MEDIUM and SWING are not subject to this gate. Canonical READY is not deleted
+or rewritten. BE and LIVE-order authority remain unchanged. Major-Mover
+classification is provenance, never an override: a detected mover that is
+VERTICAL/CHASE or failed-reclaim remains non-entryable.
+
 
 ### PAPER execution ownership — PRE_TP1_FAILURE_V1
 

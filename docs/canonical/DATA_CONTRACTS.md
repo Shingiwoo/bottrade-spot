@@ -1246,3 +1246,49 @@ The adapted packet must recompute its packet SHA256 after enrichment.
 A3 PRECALIBRATION evidence is research context for assistant reasoning only. It
 must not become a decision-feedback path from A2 outcomes into current SOP
 analysis.
+
+## FAST Strength-First Signal Dev provenance V1 — 2026-09-28
+
+New FAST PAPER rows may persist two additive evidence objects:
+
+~~~text
+fast_strength_first:
+  model
+  schema_version
+  mode
+  symbol
+  generation_id
+  decision_id
+  decision_action
+  decision_lane
+  decision_snapshot_age_seconds
+  decision_episode_age_seconds
+  episode_binding
+  strength_discovery_authority
+  strength_discovery_path
+  immediate_flow_pass
+  relative_strength_verdict
+  reason_codes
+  gate_admitted
+  shadow_would_admit
+  legacy_would_admit
+  live_order_change=false
+
+major_mover_fast:
+  eligible
+  badge="⚡ MAJOR MOVER FAST"
+  subtype=FRESH_IGNITION|REACCELERATION|SECOND_LEG|SQUEEZE|CATALYST_BREAKOUT
+  precursor_state
+  provenance_only=true
+  changes_decision_authority=false
+  changes_chase_guard=false
+~~~
+
+episode_binding is the immutable READY generation id bound to the currently
+fresh Sonar decision episode id. The binding is forensic provenance; it does
+not mutate plan_hash, target geometry, structural invalidation, Lane, Strategy,
+Profile, BE state, or exchange execution.
+
+A missing/stale Sonar decision under PAPER_ENFORCE is represented as a
+suppressed FAST admission and is not backfilled later as though the original
+entry had occurred.
