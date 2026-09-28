@@ -193,4 +193,33 @@ network fetch by R4.1 = false
 ```
 
 The scheduled path therefore preserves the immutable R4.1 cutover and reuses the A2 market-path cache without creating duplicate registrations or extra Binance traffic.
+## Source-lag parity hardening — 2026-09-28
 
+Before R5 activation, live runtime exposed an asynchronous-source condition:
+
+```text
+R4 STOP_FIRST event_at       = 2026-09-28T05:34:59.999000Z
+R4.1 A2 cache evaluated thru = 2026-09-28T05:18:59.999000Z
+```
+
+The old parity code labeled this as a failure although R4.1 had not yet observed the event candle. PR #466 separates source lag from a true mismatch:
+
+```text
+R4 terminal newer than R4.1/A2 coverage -> WAIT_A2_SOURCE_LAG
+R4.1 terminal newer than R4 coverage    -> WAIT_R4_SOURCE_LAG
+both cover event and disagree           -> FAIL
+both terminal and agree                 -> PASS
+```
+
+Accepted hotfix:
+
+```text
+PR #466
+deploy SHA = f6d30935dd4a3277eb81a0b1f505181e4d2d70ae
+runtime SHA256 = 94cb5c0027ac75f5bf58dfec62fca434994ce400296aa47604178c4e16c586c4
+69 / 69 regression PASS
+validation parity = WAIT_A2_SOURCE_LAG
+false parity failure = removed
+```
+
+Source lag remains non-decisive. It cannot become a win, loss, or promotion sample until both exact evidence planes synchronize.
