@@ -92,6 +92,7 @@ def classify_major_mover_precursor(
     context = _map(context_row)
     features = _map(sonar.get("features"))
     derivatives = _map(context.get("derivatives"))
+    derivatives_available = str(derivatives.get("availability") or "").upper() == "AVAILABLE"
     catalyst = _map(context.get("catalyst"))
     trigger = _map(context.get("trigger"))
     room = _map(context.get("room"))
@@ -192,6 +193,7 @@ def classify_major_mover_precursor(
     taker_ratio = _first_float(
         context.get("taker_buy_sell_ratio"),
         context.get("taker_ratio"),
+        derivatives.get("taker_buy_sell_ratio") if derivatives_available else None,
     )
     immediate_active = bool(
         _bool(context.get("immediate_flow_pass"))
@@ -373,7 +375,7 @@ def classify_major_mover_precursor(
         },
         "base": dict(base),
         "availability": {
-            "derivatives": "AVAILABLE" if derivatives else "UNAVAILABLE",
+            "derivatives": "AVAILABLE" if derivatives_available else "UNAVAILABLE",
             "catalyst": "AVAILABLE" if catalyst else "UNAVAILABLE",
             "trigger": "AVAILABLE" if trigger_distance is not None else "UNAVAILABLE",
             "room": "AVAILABLE" if room_pct is not None or room_blocked else "UNAVAILABLE",

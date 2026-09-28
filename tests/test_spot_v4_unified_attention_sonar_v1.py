@@ -8,6 +8,7 @@ from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     summarize_legacy_monitoring,
     summarize_mover_registrations,
     update_forward_tracker,
+    update_forward_tracker_v2,
 )
 
 
@@ -604,3 +605,89 @@ def test_micro_only_watch_and_btc_reference_are_not_admitted():
         now=NOW,
     )
     assert snapshot["rows"] == []
+
+
+def test_forward_v2_rejects_pre_pulse_source_and_waits_for_current_price():
+    pulse_at = NOW.isoformat()
+    snapshot = {"evaluated_at": pulse_at}
+    pulse = {
+        "opportunity_id": "UO-CAUSAL",
+        "symbol": "ONEUSDT",
+        "pulse_sequence": 1,
+        "observed_at": pulse_at,
+        "anchor_price": 0.10,  # legacy provenance must be ignored by V2
+    }
+    first, state = update_forward_tracker_v2(
+        snapshot,
+        [pulse],
+        micro_prices={"ONEUSDT": 0.20},
+        micro_price_observed_at=(NOW - timedelta(seconds=1)).isoformat(),
+        market_prices={"ONEUSDT": 0.21},
+        market_price_observed_at=(NOW - timedelta(seconds=2)).isoformat(),
+        activation_git_sha="test-sha",
+    )
+    row = first["rows"][0]
+    assert row["status"] == "WAIT_SOURCE_CURRENT"
+    assert row["anchor_price"] is None
+    assert row["observation_count"] == 0
+    assert first["counts"]["wait_source_current"] == 1
+
+    later_at = NOW + timedelta(minutes=2)
+    second, _ = update_forward_tracker_v2(
+        {"evaluated_at": later_at.isoformat()},
+        [],
+        prior_state=state,
+        micro_prices={"ONEUSDT": 0.22},
+        micro_price_observed_at=(NOW + timedelta(minutes=1)).isoformat(),
+    )
+    row = second["rows"][0]
+    assert row["anchor_price"] == 0.22
+    assert row["anchor_price_source"] == "MICRO_SONAR_1M_SNAPSHOT"
+    assert row["anchor_price"] != 0.10
+    assert row["anchor_price_observed_at"] >= row["pulse_at"]
+    assert row["source_valid_at_registration"] is False
+    assert row["observation_count"] == 1
+
+
+def test_forward_v2_uses_micro_priority_and_does_not_backfill_before_activation():
+    _, state = update_forward_tracker_v2(
+        {"evaluated_at": NOW.isoformat()},
+        [],
+        activation_git_sha="test-sha",
+    )
+    old_pulse = {
+        "opportunity_id": "UO-OLD",
+        "symbol": "ONEUSDT",
+        "pulse_sequence": 1,
+        "observed_at": (NOW - timedelta(minutes=5)).isoformat(),
+    }
+    rejected, _ = update_forward_tracker_v2(
+        {"evaluated_at": (NOW + timedelta(minutes=1)).isoformat()},
+        [old_pulse],
+        prior_state=state,
+        micro_prices={"ONEUSDT": 2.0},
+        micro_price_observed_at=(NOW + timedelta(minutes=1)).isoformat(),
+    )
+    assert rejected["counts"]["pulse_registrations"] == 0
+    assert rejected["retroactive_registration_rejected"] == 1
+
+    fresh_pulse = {
+        "opportunity_id": "UO-NEW",
+        "symbol": "ONEUSDT",
+        "pulse_sequence": 1,
+        "observed_at": (NOW + timedelta(minutes=2)).isoformat(),
+    }
+    valid, _ = update_forward_tracker_v2(
+        {"evaluated_at": (NOW + timedelta(minutes=2)).isoformat()},
+        [fresh_pulse],
+        prior_state=state,
+        micro_prices={"ONEUSDT": 2.0},
+        micro_price_observed_at=(NOW + timedelta(minutes=2)).isoformat(),
+        market_prices={"ONEUSDT": 1.5},
+        market_price_observed_at=(NOW + timedelta(minutes=2)).isoformat(),
+    )
+    row = valid["rows"][0]
+    assert row["anchor_price"] == 2.0
+    assert row["anchor_price_source"] == "MICRO_SONAR_1M_SNAPSHOT"
+    assert valid["historical_backfill"] is False
+    assert valid["policy"]["pre_pulse_outcome_update_allowed"] is False

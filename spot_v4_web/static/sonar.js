@@ -55,7 +55,7 @@ function query() {
 function renderMetrics() {
   const s = payload && payload.summary;
   if (!s) {
-    ["mTotal","mWatch","mBuilding","mArmed","mIgnition","mQualified","mForward"]
+    ["mTotal","mWatch","mBuilding","mArmed","mIgnition","mQualified","mPulseRegistrations","mUniqueOpportunities","mDecisionSamples","mResolved180","mCalibration"]
       .forEach(id => $(id).textContent = "—");
     return;
   }
@@ -65,7 +65,13 @@ function renderMetrics() {
   $("mArmed").textContent = s.armed ?? "—";
   $("mIgnition").textContent = s.ignition ?? "—";
   $("mQualified").textContent = s.pulse_qualified ?? "—";
-  $("mForward").textContent = s.forward?.registrations ?? "—";
+  $("mPulseRegistrations").textContent = s.forward?.pulse_registrations ?? "—";
+  $("mUniqueOpportunities").textContent = s.forward?.unique_opportunities ?? "—";
+  $("mDecisionSamples").textContent = s.decision_forward?.registered_episodes ?? "—";
+  $("mResolved180").textContent = s.decision_forward?.resolved_180m ?? s.forward?.resolved_180m ?? "—";
+  const calibration = s.decision_forward?.calibration_cohort || {};
+  $("mCalibration").textContent = calibration.actionable_resolved_180m ?? "—";
+  $("mCalibration").title = s.decision_calibration_version || "Current calibration cohort";
 }
 
 function renderRows() {
@@ -159,9 +165,10 @@ async function selectSymbol(symbol, tr) {
           "<span>Now " + pct(item.current_return_pct) + "</span>" +
           "<span>MFE " + pct(item.max_return_pct) + "</span>" +
           "<span>MAE " + pct(item.min_return_pct) + "</span>" +
+          "<span>+3 " + esc(item.first_3pct_at ? "✓" : "—") + "</span>" +
           "<span>+5 " + esc(item.first_5pct_at ? "✓" : "—") + "</span>" +
+          "<span>+8 " + esc(item.first_8pct_at ? "✓" : "—") + "</span>" +
           "<span>+10 " + esc(item.first_10pct_at ? "✓" : "—") + "</span>" +
-          "<span>+20 " + esc(item.first_20pct_at ? "✓" : "—") + "</span>" +
           "</div>"
         ).join("")
       : '<span class="muted">Belum ada forward registration.</span>';

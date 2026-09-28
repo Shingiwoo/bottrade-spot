@@ -7,6 +7,12 @@
 
 New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
 
+For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
+
+`docs/plans/SPOT_V4_MICRO_SONAR_FORWARD_REPAIR_HANDOFF_20260928.md`
+
+Current repair scope is R1–R6; the old duplicate-paper R7 is superseded by the existing FAST_STRENGTH canonical PAPER path.
+
 
 ## Current Phase-B execution checkpoint — 2026-09-26
 

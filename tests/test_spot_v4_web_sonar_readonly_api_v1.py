@@ -83,8 +83,8 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert 'pulse_only=true' in js
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
-    assert "/static/app.js?v=10a10" in html
-    assert "/static/app.css?v=10a15" in html
+    assert "/static/app.js?v=10a21" in html
+    assert "/static/app.css?v=10a20" in html
 
 
 def test_live_metric_cards_are_center_aligned():
@@ -98,4 +98,25 @@ def test_live_metric_cards_are_center_aligned():
     assert "gap: 4px;" in section
     assert ".live-metrics article > span" in css
     assert ".live-metrics article > strong" in css
-    assert "/static/app.css?v=10a15" in html
+    assert "/static/app.css?v=10a20" in html
+
+
+def test_sonar_metrics_use_explicit_causal_forward_semantics():
+    html = (ROOT / "spot_v4_web/static/sonar.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/sonar.js").read_text(encoding="utf-8")
+    app = (ROOT / "spot_v4_web/app.py").read_text(encoding="utf-8")
+    assert "Forward Samples" not in html
+    for label in (
+        "Pulse Registrations",
+        "Unique Opportunities",
+        "Decision Samples",
+        "Resolved 180m",
+        "Current Calibration",
+    ):
+        assert label in html
+    assert "forward_v2_latest.json" in app
+    assert "summary_latest.json" in app
+    assert "forward_legacy" in app
+    assert "pulse_registrations" in js
+    assert "unique_opportunities" in js
+    assert "registered_episodes" in js

@@ -134,7 +134,13 @@ def _snapshot_cached():
 
 
 _SONAR_CACHE_LOCK = threading.Lock()
-_SONAR_CACHE = {"fingerprint": None, "latest": None, "forward": None}
+_SONAR_CACHE = {
+    "fingerprint": None,
+    "latest": None,
+    "forward_legacy": None,
+    "forward_v2": None,
+    "decision_forward_summary": None,
+}
 
 
 def _load_json_file(path: Path):
@@ -144,35 +150,69 @@ def _load_json_file(path: Path):
     return value
 
 
+def _load_json_optional(path: Path):
+    if not path.is_file():
+        return {}
+    return _load_json_file(path)
+
+
 def _sonar_snapshot_cached():
     root = RESEARCH / "spot_v4_unified_attention_sonar_v1"
     latest_path = root / "latest.json"
-    forward_path = root / "forward_latest.json"
-    fingerprint = (_stat_token(latest_path), _stat_token(forward_path))
+    forward_legacy_path = root / "forward_latest.json"
+    forward_v2_path = root / "forward_v2_latest.json"
+    decision_summary_path = (
+        RESEARCH / "spot_v4_sonar_forward_validation_v1" / "summary_latest.json"
+    )
+    fingerprint = (
+        _stat_token(latest_path),
+        _stat_token(forward_legacy_path),
+        _stat_token(forward_v2_path),
+        _stat_token(decision_summary_path),
+    )
     cached = _SONAR_CACHE
     if (
         cached["latest"] is not None
-        and cached["forward"] is not None
+        and cached["forward_legacy"] is not None
         and cached["fingerprint"] == fingerprint
     ):
-        return cached["latest"], cached["forward"]
+        return (
+            cached["latest"],
+            cached["forward_legacy"],
+            cached["forward_v2"] or {},
+            cached["decision_forward_summary"] or {},
+        )
 
     with _SONAR_CACHE_LOCK:
-        fingerprint = (_stat_token(latest_path), _stat_token(forward_path))
+        fingerprint = (
+            _stat_token(latest_path),
+            _stat_token(forward_legacy_path),
+            _stat_token(forward_v2_path),
+            _stat_token(decision_summary_path),
+        )
         if (
             cached["latest"] is not None
-            and cached["forward"] is not None
+            and cached["forward_legacy"] is not None
             and cached["fingerprint"] == fingerprint
         ):
-            return cached["latest"], cached["forward"]
+            return (
+                cached["latest"],
+                cached["forward_legacy"],
+                cached["forward_v2"] or {},
+                cached["decision_forward_summary"] or {},
+            )
         latest = _load_json_file(latest_path)
-        forward = _load_json_file(forward_path)
+        forward_legacy = _load_json_file(forward_legacy_path)
+        forward_v2 = _load_json_optional(forward_v2_path)
+        decision_forward_summary = _load_json_optional(decision_summary_path)
         if latest.get("model") != "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1":
             raise ValueError("SONAR_MODEL_INVALID")
         cached["fingerprint"] = fingerprint
         cached["latest"] = latest
-        cached["forward"] = forward
-        return latest, forward
+        cached["forward_legacy"] = forward_legacy
+        cached["forward_v2"] = forward_v2
+        cached["decision_forward_summary"] = decision_forward_summary
+        return latest, forward_legacy, forward_v2, decision_forward_summary
 
 
 def _sonar_row_projection(row):
@@ -512,7 +552,7 @@ def sonar_latest(
 ):
     model = "SPOT_V4_WEB_SONAR_READ_MODEL_V1"
     try:
-        source, forward = _sonar_snapshot_cached()
+        source, forward_legacy, forward_v2, decision_forward = _sonar_snapshot_cached()
         min_score = max(0, min(int(min_score or 0), 100))
         rows = [
             row for row in (source.get("rows") or [])
@@ -539,7 +579,10 @@ def sonar_latest(
             ),
             "summary": {
                 **(source.get("counts") or {}),
-                "forward": forward.get("counts") or {},
+                "forward": forward_v2.get("counts") or {},
+                "forward_legacy": forward_legacy.get("counts") or {},
+                "decision_forward": decision_forward.get("summary") or {},
+                "decision_calibration_version": decision_forward.get("calibration_version"),
             },
             "rows": projected,
             "pagination": pagination,
@@ -562,7 +605,7 @@ def sonar_latest(
 def sonar_symbol(symbol: str):
     model = "SPOT_V4_WEB_SONAR_SYMBOL_READ_MODEL_V1"
     try:
-        source, forward = _sonar_snapshot_cached()
+        source, forward_legacy, forward_v2, decision_forward = _sonar_snapshot_cached()
         wanted = str(symbol or "").upper()
         row = next(
             (
@@ -581,7 +624,7 @@ def sonar_symbol(symbol: str):
                 },
             )
         forward_rows = [
-            item for item in (forward.get("rows") or [])
+            item for item in (forward_v2.get("rows") or [])
             if str(item.get("symbol") or "").upper() == wanted
         ]
         return {
@@ -593,11 +636,14 @@ def sonar_symbol(symbol: str):
             "forward": {
                 "rows": forward_rows,
                 "counts": {
-                    "registrations": len(forward_rows),
+                    "pulse_registrations": len(forward_rows),
+                    "hit_3pct": sum(bool(item.get("first_3pct_at")) for item in forward_rows),
                     "hit_5pct": sum(bool(item.get("first_5pct_at")) for item in forward_rows),
+                    "hit_8pct": sum(bool(item.get("first_8pct_at")) for item in forward_rows),
                     "hit_10pct": sum(bool(item.get("first_10pct_at")) for item in forward_rows),
-                    "hit_20pct": sum(bool(item.get("first_20pct_at")) for item in forward_rows),
                 },
+                "legacy_v1_counts": forward_legacy.get("counts") or {},
+                "decision_summary": decision_forward.get("summary") or {},
             },
             "ui": {
                 "status": "FRESH",

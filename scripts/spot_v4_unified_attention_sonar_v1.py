@@ -17,9 +17,11 @@ from screener_v33.spot_v4.unified_attention_sonar_v1 import (
     MODEL,
     build_snapshot,
     extract_fresh_rotation_market_prices,
+    extract_micro_sonar_market_prices,
     summarize_legacy_monitoring,
     summarize_mover_registrations,
     update_forward_tracker,
+    update_forward_tracker_v2,
 )
 
 
@@ -100,6 +102,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--pulse-events", type=Path)
     p.add_argument("--forward-state", type=Path)
     p.add_argument("--forward-latest", type=Path)
+    p.add_argument("--forward-v2-state", type=Path)
+    p.add_argument("--forward-v2-latest", type=Path)
     p.add_argument("--legacy-events", type=Path)
     p.add_argument("--mover-registrations", type=Path)
     p.add_argument("--fresh-rotation-latest", type=Path)
@@ -119,6 +123,8 @@ def main() -> int:
     pulse_events_path = args.pulse_events or (state_root / "pulse_events.jsonl")
     forward_state_path = args.forward_state or (state_root / "forward_state.json")
     forward_latest_path = args.forward_latest or (state_root / "forward_latest.json")
+    forward_v2_state_path = args.forward_v2_state or (state_root / "forward_v2_state.json")
+    forward_v2_latest_path = args.forward_v2_latest or (state_root / "forward_v2_latest.json")
 
     fresh_rotation = load_json(args.fresh_rotation_latest)
     micro_sonar = load_fresh_json(args.micro_sonar_latest)
@@ -133,6 +139,9 @@ def main() -> int:
     market_prices, market_price_observed_at = extract_fresh_rotation_market_prices(
         fresh_rotation
     ) if fresh_rotation else ({}, None)
+    micro_prices, micro_price_observed_at = extract_micro_sonar_market_prices(
+        micro_sonar
+    ) if micro_sonar else ({}, None)
 
     prior_forward_state = load_json(forward_state_path)
     forward_snapshot, forward_state = update_forward_tracker(
@@ -142,11 +151,27 @@ def main() -> int:
         market_prices=market_prices,
         market_price_observed_at=market_price_observed_at,
     )
+    prior_forward_v2_state = load_json(forward_v2_state_path)
+    forward_v2_snapshot, forward_v2_state = update_forward_tracker_v2(
+        snapshot,
+        pulse_events,
+        prior_state=prior_forward_v2_state or None,
+        micro_prices=micro_prices,
+        micro_price_observed_at=micro_price_observed_at,
+        market_prices=market_prices,
+        market_price_observed_at=market_price_observed_at,
+        activation_git_sha=(
+            os.environ.get("SPOT_V4_DEPLOY_SHA")
+            or os.environ.get("GIT_SHA")
+        ),
+    )
 
     atomic_json(args.latest, snapshot)
     atomic_json(args.state, state)
     atomic_json(forward_latest_path, forward_snapshot)
     atomic_json(forward_state_path, forward_state)
+    atomic_json(forward_v2_latest_path, forward_v2_snapshot)
+    atomic_json(forward_v2_state_path, forward_v2_state)
     raw_event_count = append_jsonl(args.events, raw_events)
     pulse_event_count = append_jsonl(pulse_events_path, pulse_events)
 
@@ -165,7 +190,9 @@ def main() -> int:
             else {"status": "NOT_PROVIDED"}
         ),
         "sonar_forward_outcome": {
-            "counts": forward_snapshot.get("counts"),
+            "legacy_v1_counts": forward_snapshot.get("counts"),
+            "causal_v2_counts": forward_v2_snapshot.get("counts"),
+            "counts": forward_v2_snapshot.get("counts"),
             "milestone_counts": forward_snapshot.get("milestone_counts"),
             "market_price_rows": len(market_prices),
             "market_price_observed_at": market_price_observed_at,
@@ -201,9 +228,13 @@ def main() -> int:
     print(f"FORWARD_HIT_20PCT={forward_snapshot['counts']['hit_20pct']}")
     print("FORWARD_MILESTONES=" + json.dumps(forward_snapshot.get("milestone_counts") or {}, sort_keys=True))
     print(f"FORWARD_MARKET_PRICE_ROWS={len(market_prices)}")
+    print(f"FORWARD_V2_REGISTRATIONS={forward_v2_snapshot['counts']['pulse_registrations']}")
+    print(f"FORWARD_V2_WAIT_SOURCE={forward_v2_snapshot['counts']['wait_source_current']}")
+    print(f"FORWARD_V2_RESOLVED_180M={forward_v2_snapshot['counts']['resolved_180m']}")
     print(f"LATEST={args.latest}")
     print(f"STATE={args.state}")
     print(f"FORWARD_LATEST={forward_latest_path}")
+    print(f"FORWARD_V2_LATEST={forward_v2_latest_path}")
     return 0
 
 if __name__ == "__main__":

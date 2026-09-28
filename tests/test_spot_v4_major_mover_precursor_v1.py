@@ -127,3 +127,43 @@ def test_snapshot_keeps_none_rows_instead_of_filtering_normal_candidates():
     rows = {row["symbol"]: row for row in snapshot["rows"]}
     assert rows["NORMALUSDT"]["state"] == "NONE"
     assert snapshot["non_blocking_contract"]["normal_10_20_30pct_path_preserved"] is True
+
+
+def test_real_derivatives_taker_context_is_consumed_and_unavailable_is_not_misreported():
+    active = classify_major_mover_precursor(
+        symbol="COWUSDT",
+        sonar_row={
+            "sonar_state": "BUILDING",
+            "evidence_flags": ["MICRO_RANK_ACCEL_1M"],
+            "features": {"rs_1h_vs_btc_pct": 0.4},
+        },
+        micro_row={
+            "micro_state": "BUILDING",
+            "evidence_flags": ["RANK_ACCELERATION_1M"],
+        },
+        context_row={
+            "derivatives": {
+                "availability": "AVAILABLE",
+                "taker_buy_sell_ratio": 1.2166,
+                "funding_rate_pct": -0.012,
+            }
+        },
+    )
+    assert active["availability"]["derivatives"] == "AVAILABLE"
+    assert active["immediate_flow"]["taker_buy_sell_ratio"] == 1.2166
+    assert active["immediate_flow"]["state"] == "ACTIVE"
+
+    unavailable = classify_major_mover_precursor(
+        symbol="NOPERPUSDT",
+        sonar_row={"sonar_state": "WATCH"},
+        micro_row={"micro_state": "MICRO_WATCH"},
+        context_row={
+            "derivatives": {
+                "availability": "UNAVAILABLE",
+                "taker_buy_sell_ratio": None,
+                "funding_rate_pct": None,
+            }
+        },
+    )
+    assert unavailable["availability"]["derivatives"] == "UNAVAILABLE"
+    assert unavailable["immediate_flow"]["taker_buy_sell_ratio"] is None

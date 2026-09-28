@@ -1,0 +1,314 @@
+{
+  "automatic_promotion": false,
+  "by_lane": {
+    "REACCEL": {
+      "avg_mae_pct": -5.548379,
+      "avg_mfe_pct": 4.9562,
+      "hit_10pct": 3,
+      "hit_3pct": 13,
+      "hit_5pct": 11,
+      "hit_8pct": 4,
+      "requalified_wait": 24,
+      "resolved": 24
+    },
+    "SECOND_LEG": {
+      "avg_mae_pct": -3.241706,
+      "avg_mfe_pct": 9.814263,
+      "hit_10pct": 8,
+      "hit_3pct": 14,
+      "hit_5pct": 10,
+      "hit_8pct": 8,
+      "requalified_wait": 17,
+      "resolved": 17
+    }
+  },
+  "by_symbol": {
+    "2ZUSDT": {
+      "fixture_class": "NEGATIVE_CONTROL",
+      "old_invalid": 11,
+      "requalified_outcomes": {
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null,
+        "hit_10pct": 0,
+        "hit_3pct": 0,
+        "hit_5pct": 0,
+        "hit_8pct": 0,
+        "resolved": 0
+      },
+      "requalified_wait": 0,
+      "resolved_rows": 26,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 8,
+        "KEEP_INVALID_NOT_DEEP": 3,
+        "UNCHANGED_NON_INVALID": 15
+      }
+    },
+    "BABYUSDT": {
+      "fixture_class": "NEGATIVE_CONTROL",
+      "old_invalid": 1,
+      "requalified_outcomes": {
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null,
+        "hit_10pct": 0,
+        "hit_3pct": 0,
+        "hit_5pct": 0,
+        "hit_8pct": 0,
+        "resolved": 0
+      },
+      "requalified_wait": 0,
+      "resolved_rows": 11,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 1,
+        "UNCHANGED_NON_INVALID": 10
+      }
+    },
+    "GLMRUSDT": {
+      "fixture_class": "POSITIVE",
+      "old_invalid": 33,
+      "requalified_outcomes": {
+        "avg_mae_pct": -4.186364,
+        "avg_mfe_pct": 6.817757,
+        "hit_10pct": 3,
+        "hit_3pct": 11,
+        "hit_5pct": 6,
+        "hit_8pct": 3,
+        "resolved": 16
+      },
+      "requalified_wait": 16,
+      "resolved_rows": 54,
+      "verdict_counts": {
+        "KEEP_INVALID_CONSERVATIVE_INCOMPLETE": 1,
+        "KEEP_INVALID_FRESH_OR_OTHER": 15,
+        "KEEP_INVALID_NOT_DEEP": 1,
+        "REQUALIFY_WAIT_PROVEN_NONTERMINAL": 16,
+        "UNCHANGED_NON_INVALID": 21
+      }
+    },
+    "IOUSDT": {
+      "fixture_class": "NEGATIVE_CONTROL",
+      "old_invalid": 3,
+      "requalified_outcomes": {
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null,
+        "hit_10pct": 0,
+        "hit_3pct": 0,
+        "hit_5pct": 0,
+        "hit_8pct": 0,
+        "resolved": 0
+      },
+      "requalified_wait": 0,
+      "resolved_rows": 17,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 3,
+        "UNCHANGED_NON_INVALID": 14
+      }
+    },
+    "ONEUSDT": {
+      "fixture_class": "POSITIVE",
+      "old_invalid": 9,
+      "requalified_outcomes": {
+        "avg_mae_pct": -1.342539,
+        "avg_mfe_pct": 13.656474,
+        "hit_10pct": 2,
+        "hit_3pct": 2,
+        "hit_5pct": 2,
+        "hit_8pct": 2,
+        "resolved": 2
+      },
+      "requalified_wait": 2,
+      "resolved_rows": 23,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 7,
+        "REQUALIFY_WAIT_PROVEN_NONTERMINAL": 2,
+        "UNCHANGED_NON_INVALID": 14
+      }
+    },
+    "QIUSDT": {
+      "fixture_class": "POSITIVE",
+      "old_invalid": 15,
+      "requalified_outcomes": {
+        "avg_mae_pct": -4.116003,
+        "avg_mfe_pct": 8.072287,
+        "hit_10pct": 2,
+        "hit_3pct": 4,
+        "hit_5pct": 4,
+        "hit_8pct": 2,
+        "resolved": 6
+      },
+      "requalified_wait": 6,
+      "resolved_rows": 23,
+      "verdict_counts": {
+        "KEEP_INVALID_CONSERVATIVE_INCOMPLETE": 2,
+        "KEEP_INVALID_FRESH_OR_OTHER": 6,
+        "KEEP_INVALID_NOT_DEEP": 1,
+        "REQUALIFY_WAIT_PROVEN_NONTERMINAL": 6,
+        "UNCHANGED_NON_INVALID": 8
+      }
+    },
+    "QNTUSDT": {
+      "fixture_class": "POSITIVE",
+      "old_invalid": 15,
+      "requalified_outcomes": {
+        "avg_mae_pct": -6.702823,
+        "avg_mfe_pct": 7.105929,
+        "hit_10pct": 2,
+        "hit_3pct": 5,
+        "hit_5pct": 5,
+        "hit_8pct": 3,
+        "resolved": 7
+      },
+      "requalified_wait": 7,
+      "resolved_rows": 39,
+      "verdict_counts": {
+        "KEEP_INVALID_CONSERVATIVE_INCOMPLETE": 1,
+        "KEEP_INVALID_FRESH_OR_OTHER": 7,
+        "REQUALIFY_WAIT_PROVEN_NONTERMINAL": 7,
+        "UNCHANGED_NON_INVALID": 24
+      }
+    },
+    "RAREUSDT": {
+      "fixture_class": "POSITIVE",
+      "old_invalid": 27,
+      "requalified_outcomes": {
+        "avg_mae_pct": -4.698741,
+        "avg_mfe_pct": 5.121897,
+        "hit_10pct": 2,
+        "hit_3pct": 5,
+        "hit_5pct": 4,
+        "hit_8pct": 2,
+        "resolved": 10
+      },
+      "requalified_wait": 10,
+      "resolved_rows": 37,
+      "verdict_counts": {
+        "KEEP_INVALID_CONSERVATIVE_INCOMPLETE": 3,
+        "KEEP_INVALID_FRESH_OR_OTHER": 12,
+        "KEEP_INVALID_NOT_DEEP": 2,
+        "REQUALIFY_WAIT_PROVEN_NONTERMINAL": 10,
+        "UNCHANGED_NON_INVALID": 10
+      }
+    },
+    "RESOLVUSDT": {
+      "fixture_class": "NEGATIVE_CONTROL",
+      "old_invalid": 5,
+      "requalified_outcomes": {
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null,
+        "hit_10pct": 0,
+        "hit_3pct": 0,
+        "hit_5pct": 0,
+        "hit_8pct": 0,
+        "resolved": 0
+      },
+      "requalified_wait": 0,
+      "resolved_rows": 14,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 5,
+        "UNCHANGED_NON_INVALID": 9
+      }
+    },
+    "TNSRUSDT": {
+      "fixture_class": "NEGATIVE_CONTROL",
+      "old_invalid": 3,
+      "requalified_outcomes": {
+        "avg_mae_pct": null,
+        "avg_mfe_pct": null,
+        "hit_10pct": 0,
+        "hit_3pct": 0,
+        "hit_5pct": 0,
+        "hit_8pct": 0,
+        "resolved": 0
+      },
+      "requalified_wait": 0,
+      "resolved_rows": 14,
+      "verdict_counts": {
+        "KEEP_INVALID_FRESH_OR_OTHER": 3,
+        "UNCHANGED_NON_INVALID": 11
+      }
+    }
+  },
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "forbidden_selection_fields": [
+    "outcome_plus3",
+    "outcome_plus5",
+    "outcome_plus8",
+    "outcome_plus10",
+    "max_return_pct",
+    "min_return_pct",
+    "time_to_*"
+  ],
+  "historical_state_mutation": false,
+  "limitations": [
+    "HISTORICAL_PRE_R3_ROWS_MAY_LACK_SETUP_1H_AND_STRUCTURE_15M_FLAGS",
+    "INCOMPLETE_ROWS_ARE_KEPT_INVALID_CONSERVATIVELY",
+    "OUTCOMES_ARE_USED_ONLY_AFTER_CLASSIFICATION_FOR_EVALUATION"
+  ],
+  "model": "SPOT_V4_SONAR_LANE_INVALID_CAUSAL_REPLAY_V1",
+  "negative_control_gate": {
+    "pass": true,
+    "symbols": [
+      "2ZUSDT",
+      "BABYUSDT",
+      "IOUSDT",
+      "RESOLVUSDT",
+      "TNSRUSDT"
+    ],
+    "unexpected_requalified_wait": 0
+  },
+  "negative_control_outcomes": {
+    "avg_mae_pct": null,
+    "avg_mfe_pct": null,
+    "hit_10pct": 0,
+    "hit_3pct": 0,
+    "hit_5pct": 0,
+    "hit_8pct": 0,
+    "resolved": 0
+  },
+  "positive_fixture_outcomes": {
+    "avg_mae_pct": -4.591954,
+    "avg_mfe_pct": 6.970518,
+    "hit_10pct": 11,
+    "hit_3pct": 27,
+    "hit_5pct": 21,
+    "hit_8pct": 12,
+    "resolved": 41
+  },
+  "requalified_outcomes": {
+    "avg_mae_pct": -4.591954,
+    "avg_mfe_pct": 6.970518,
+    "hit_10pct": 11,
+    "hit_3pct": 27,
+    "hit_5pct": 21,
+    "hit_8pct": 12,
+    "resolved": 41
+  },
+  "schema_version": "1.0.0",
+  "selection_fields": [
+    "action",
+    "decision_lane",
+    "decision_snapshot.drawdown_from_high_pct",
+    "decision_snapshot.deep_pullback_from_prior_expansion",
+    "decision_snapshot.price_at_decision",
+    "decision_snapshot.reclaim_5m",
+    "decision_snapshot.ema13_15m_acceptance",
+    "decision_snapshot.current_*_failure",
+    "setup_1h.pass",
+    "structure_15m.pass",
+    "relative_strength.verdict",
+    "flow.pass",
+    "target_feasibility.structural_invalidation"
+  ],
+  "selection_is_outcome_blind": true,
+  "source_model": "SPOT_V4_SONAR_FORWARD_VALIDATION_V1",
+  "summary": {
+    "negative_control_requalified_wait": 0,
+    "old_false_invalid_plus5_proxy": 55,
+    "old_invalid": 122,
+    "positive_requalified_wait": 41,
+    "repaired_requalified_plus10": 11,
+    "repaired_requalified_plus5": 21,
+    "requalified_wait": 41,
+    "resolved_fixture_rows": 258
+  }
+}
