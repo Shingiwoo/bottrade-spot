@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION"
+      "phase_b_40_next_action": "INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION",
+      "next_action": "INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1694,7 +1694,7 @@
         "R5_REBUILD_FORWARD_PROMOTION_COHORT_V1",
         "R6_STRATEGY_PROMOTION_REVIEW_V2"
       ],
-      "strategy_repair_current_step": "R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1",
+      "strategy_repair_current_step": "R5_REBUILD_FORWARD_PROMOTION_COHORT_V1",
       "strategy_repair_do_not_repeat": [
         "PHASE_B_SGT2_ROOT_CAUSE_DIAGNOSIS",
         "PHASE_B_H6_2140_ANCHOR_LINEAGE_ROOT_CAUSE_REPLAY",
@@ -1711,11 +1711,12 @@
         "historical_rows_count_as_forward_promotion_evidence": false,
         "separate_change_control_required": true
       },
-      "strategy_repair_last_completed_step": "R3_STRATEGY_OWNER_V2",
+      "strategy_repair_last_completed_step": "R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1",
       "strategy_repair_completed_steps": [
         "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
         "R2_EXACT_LINEAGE_BRIDGE_V1",
-        "R3_STRATEGY_OWNER_V2"
+        "R3_STRATEGY_OWNER_V2",
+        "R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1"
       ]
     },
     "spot_v4_r1_origin_strategy_preservation_v1": {
@@ -1871,6 +1872,75 @@
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r3_strategy_owner_v2/R3_DEPLOYMENT_RECEIPT.txt",
       "doc": "docs/releases/SPOT_V4_R3_STRATEGY_OWNER_V2.md",
       "next_action": "IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION"
+    },
+    "spot_v4_r4_exact_forward_outcome_adjudicator_v1": {
+      "version": "1.0.0",
+      "status": "ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS",
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "implementation_pr": 461,
+      "deploy_source_git_sha": "10d8a54cf407e7d4bd29dfba45ed3773a87fb5de",
+      "script_sha256": "b9479942a8950881b99cf817c155969fa0ad78d83b71c2d47b55a4d1226ace68",
+      "runtime_hash_parity": "PASS",
+      "focused_tests": "39/39_PASS",
+      "broader_suite": "85/85_PASS",
+      "binance_docs_check": "PASS_OFFICIAL_SPOT_KLINES",
+      "market_source": "BINANCE_SPOT_PUBLIC_KLINES_1M",
+      "kline_request_weight_per_candidate": 2,
+      "kline_limit": 1000,
+      "max_candidates_per_cycle": 4,
+      "max_request_weight_per_cycle": 8,
+      "activated_at": "2026-09-28T03:04:39.708076Z",
+      "outcome_schema": [
+        "TP1_FIRST",
+        "STOP_FIRST",
+        "AMBIGUOUS",
+        "WAIT_MATURITY"
+      ],
+      "decision_candle_evidence_excluded": true,
+      "same_candle_policy": "AMBIGUOUS",
+      "forced_maturity_horizon": null,
+      "legacy_paper_outcome_read": false,
+      "invalid_relabelled_as_stop_first": false,
+      "outcome_feedback_to_strategy": false,
+      "historical_rows_count_as_forward_promotion_evidence": false,
+      "first_cycle_runtime_ms": 467,
+      "first_cycle_registration_count": 1,
+      "first_cycle_promotion_cohort_eligible_registration_count": 0,
+      "first_cycle_pre_activation_validation_registration_count": 1,
+      "first_cycle_wait_maturity_count": 1,
+      "first_cycle_decisive_count": 0,
+      "first_cycle_ambiguous_count": 0,
+      "first_cycle_cycle_error_count": 0,
+      "validation_example": {
+        "symbol": "ACMUSDT",
+        "signal_id": "BSP-763f4dfd54688048ab485ede",
+        "promotion_cohort_eligible": false,
+        "outcome_state": "WAIT_MATURITY",
+        "decision_at": "2026-09-28T01:04:00.853582Z",
+        "entry_reference": 0.29,
+        "structural_stop": 0.284,
+        "tp1": 0.302,
+        "processed_bar_count_at_first_cycle": 119,
+        "mfe_pct": 3.10344828,
+        "mae_pct": -1.37931034
+      },
+      "scheduler_owner": "sentinelx",
+      "scheduler": "cron_every_5m_with_flock",
+      "production_mutation": false,
+      "strategy_mutation": false,
+      "profile_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "service_restart": false,
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r4_exact_forward_outcome_adjudicator_v1/R4_DEPLOYMENT_RECEIPT.txt",
+      "doc": "docs/releases/SPOT_V4_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1.md",
+      "next_action": "INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER"
     }
   }
 }
