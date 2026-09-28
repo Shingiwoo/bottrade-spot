@@ -533,6 +533,16 @@ def decision_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             "strategy": signal.get("strategy_id") or "N/A",
             "lane": signal.get("lane") or "N/A",
             "profile": signal.get("profile_id") or "N/A",
+            "major_mover_fast": deepcopy(
+                dict(signal.get("major_mover_fast"))
+                if isinstance(signal.get("major_mover_fast"), Mapping)
+                else {}
+            ),
+            "fast_strength_first": deepcopy(
+                dict(signal.get("fast_strength_first"))
+                if isinstance(signal.get("fast_strength_first"), Mapping)
+                else {}
+            ),
         },
         "price": {
             "entry_reference": signal.get("entry_reference"),

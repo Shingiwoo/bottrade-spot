@@ -296,6 +296,15 @@ def render_ready_lifecycle(
     decision_at = identity.get("decision_at")
     strategy = html.escape(str(state.get("strategy") or "UNKNOWN"))
     lane = html.escape(str(state.get("lane") or "N/A"))
+    major_mover_fast = (
+        state.get("major_mover_fast")
+        if isinstance(state.get("major_mover_fast"), Mapping)
+        else {}
+    )
+    major_mover_badge = ""
+    if major_mover_fast.get("eligible") is True:
+        subtype = html.escape(str(major_mover_fast.get("subtype") or "FRESH_IGNITION"))
+        major_mover_badge = f"⚡ <b>MAJOR MOVER FAST · {subtype}</b>"
     entry_reference = price.get("entry_reference")
     display_decimals = _display_decimals(entry_reference)
 
@@ -337,6 +346,7 @@ def render_ready_lifecycle(
         "Arah: <b>LONG — SPOT</b>",
         f"Strategi: <b>{strategy}</b>",
         f"Jalur: <b>{lane}</b>",
+        *([major_mover_badge] if major_mover_badge else []),
         f"Entry: <code>{_price(entry_reference)}</code>",
         f"Waktu: <code>{render_entry_time(decision_at)}</code>",
         sl_line,

@@ -1,3 +1,15 @@
+## 2026-09-28 — FAST Strength-First Production-PAPER Admission V1
+
+- FAST Signal Dev admission now requires fresh Sonar entry authority plus current strength-discovery evidence; structure-only FAST READY rows no longer automatically create PAPER signals.
+- Normal FAST authority requires FRESH + MICRO EARLY_ARMED, immediate-flow PASS and RS STRONG; eligible Major-Mover provenance is an alternate strength path.
+- WAIT_RETEST, WAIT_PULLBACK, WAIT_RECLAIM, CHASE, INVALID, missing and stale Sonar decisions remain observable but cannot create a new FAST PAPER signal under PAPER_ENFORCE.
+- Stable Sonar episode ids may persist while the decision snapshot is freshly revalidated; generation + episode binding is persisted for forensic provenance.
+- Major-Mover FAST signals carry a presentation-only ⚡ MAJOR MOVER FAST subtype badge; the badge cannot override chase/failed-reclaim guards.
+- MEDIUM/SWING, BE and LIVE-order behavior are unchanged.
+- Current-calibration resolved forward replay: raw actionable 45 / +4 proxy 2; Strength-First 6 / +4 proxy 2; suppressed +4 winners 0; +4 winner recall 100%; median 180m MFE 0.6116% -> 2.3449%.
+- Replay is Sonar-episode evidence, not a one-to-one reconstruction of historical paper admissions; this limitation is retained explicitly.
+- Targeted validation: FAST/Sonar 28/28 PASS; Canonical Signal Dev harness 18/18 PASS; Phase9C consumer harness 4/4 PASS.
+
 ## 2026-09-28 — BTC Resilience Persistence / Hysteresis V1
 
 - Fixed Live Monitor resilience badges disappearing immediately when a short BTC risk-off pulse cleared on the next market-context refresh.

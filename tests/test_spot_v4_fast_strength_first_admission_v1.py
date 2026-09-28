@@ -1,0 +1,276 @@
+from datetime import UTC, datetime, timedelta
+
+from screener_v33.spot_v4.fast_strength_first_admission_v1 import (
+    FastStrengthFirstConfig,
+    MODE_PAPER_ENFORCE,
+    MODE_SHADOW,
+    evaluate_fast_admission,
+)
+from screener_v33.spot_v4.sonar_entry_decision_v1 import build_decision_snapshot
+from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle
+from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import decision_packet, update_packet
+
+
+NOW = datetime(2026, 9, 28, 1, 0, tzinfo=UTC)
+
+
+def ready(lane="FAST", symbol="AAAUSDT", generation="UG-1"):
+    return {
+        "symbol": symbol,
+        "generation_id": generation,
+        "plan": {"lane": lane, "generation_id": generation},
+    }
+
+
+def decision(
+    action="DIRECT_ENTRY",
+    *,
+    symbol="AAAUSDT",
+    age=30,
+    actionable=True,
+    stage="HEALTHY_CONTINUATION",
+    major=None,
+):
+    at = NOW - timedelta(seconds=age)
+    row = {
+        "symbol": symbol,
+        "action": action,
+        "actionable_entry_shadow": actionable,
+        "decision_id": "SD-1",
+        "decision_at": at.isoformat(),
+        "evaluated_at": at.isoformat(),
+        "decision_lane": "FRESH",
+        "candidate_stage": stage,
+        "flow": {"pass": True},
+        "relative_strength": {"verdict": "STRONG"},
+        "sonar_context": {
+            "micro_state": "EARLY_ARMED",
+            "activity_state": "ACTIVE",
+            "sonar_state": "ARMED",
+        },
+    }
+    if major:
+        row["major_mover_fast"] = major
+    return {
+        "model": "SPOT_V4_SONAR_ENTRY_DECISION_V1",
+        "evaluated_at": at.isoformat(),
+        "rows": [row],
+    }
+
+
+def cfg(mode=MODE_PAPER_ENFORCE):
+    return FastStrengthFirstConfig(
+        mode=mode,
+        require_sonar_actionable=True,
+        decision_max_age_seconds=120,
+        fail_closed_on_decision_missing=True,
+    )
+
+
+def test_fast_direct_entry_admits():
+    out = evaluate_fast_admission(ready(), decision(), now=NOW, config=cfg())
+    assert out["gate_admitted"] is True
+    assert out["episode_binding"] == "UG-1|SD-1"
+
+
+def test_fast_breakout_confirmation_admits():
+    out = evaluate_fast_admission(
+        ready(), decision("BREAKOUT_CONFIRMATION"), now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is True
+
+
+def test_fast_wait_retest_suppresses():
+    out = evaluate_fast_admission(
+        ready(), decision("WAIT_RETEST", actionable=False), now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_ACTION_NOT_ENTRY" in out["reason_codes"]
+
+
+def test_fast_wait_reclaim_suppresses():
+    out = evaluate_fast_admission(
+        ready(), decision("WAIT_RECLAIM", actionable=False), now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is False
+
+
+def test_fast_chase_suppresses():
+    out = evaluate_fast_admission(
+        ready(), decision("CHASE", actionable=False, stage="VERTICAL_CHASE"),
+        now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_STAGE_NOT_ENTRYABLE" in out["reason_codes"]
+
+
+def test_fast_invalid_suppresses():
+    out = evaluate_fast_admission(
+        ready(), decision("INVALID", actionable=False), now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is False
+
+
+def test_fast_stale_decision_suppresses():
+    out = evaluate_fast_admission(
+        ready(), decision(age=121), now=NOW, config=cfg()
+    )
+    assert out["gate_admitted"] is False
+    assert "SONAR_DECISION_EVALUATION_STALE" in out["reason_codes"]
+
+
+def test_stable_old_episode_with_fresh_revalidation_admits():
+    payload = decision(age=10)
+    payload["rows"][0]["decision_at"] = (NOW - timedelta(minutes=15)).isoformat()
+    out = evaluate_fast_admission(ready(), payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is True
+    assert out["decision_episode_age_seconds"] == 900.0
+
+
+def test_fast_missing_decision_fail_closed():
+    out = evaluate_fast_admission(ready(), {}, now=NOW, config=cfg())
+    assert out["gate_admitted"] is False
+    assert "SONAR_DECISION_MISSING" in out["reason_codes"]
+
+
+
+
+def test_actionable_without_current_leader_strength_is_suppressed():
+    payload = decision()
+    payload["rows"][0]["sonar_context"]["micro_state"] = "NORMAL"
+    out = evaluate_fast_admission(ready(), payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is False
+    assert "FAST_CURRENT_LEADER_STRENGTH_MISSING" in out["reason_codes"]
+
+
+def test_major_mover_strength_can_admit_without_micro_early_armed():
+    payload = decision(
+        major={
+            "eligible": True,
+            "badge": "⚡ MAJOR MOVER FAST",
+            "subtype": "SQUEEZE",
+            "provenance_only": True,
+        }
+    )
+    payload["rows"][0]["sonar_context"]["micro_state"] = "NORMAL"
+    out = evaluate_fast_admission(ready(), payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is True
+    assert out["strength_discovery_path"] == "MAJOR_MOVER"
+    assert out["major_mover_fast"]["subtype"] == "SQUEEZE"
+
+
+def test_immediate_flow_and_rs_are_required_for_fast_authority():
+    payload = decision()
+    payload["rows"][0]["flow"]["pass"] = False
+    out = evaluate_fast_admission(ready(), payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is False
+    assert "FAST_IMMEDIATE_FLOW_NOT_ACTIVE" in out["reason_codes"]
+
+    payload = decision()
+    payload["rows"][0]["relative_strength"]["verdict"] = "NEUTRAL"
+    out = evaluate_fast_admission(ready(), payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is False
+    assert "FAST_RS_NOT_STRONG" in out["reason_codes"]
+
+
+def test_medium_and_swing_unchanged():
+    for lane in ("MEDIUM", "SWING"):
+        out = evaluate_fast_admission(ready(lane=lane), {}, now=NOW, config=cfg())
+        assert out["gate_applies"] is False
+        assert out["gate_admitted"] is True
+        assert out["reason_codes"] == ["NON_FAST_UNCHANGED"]
+
+
+def test_shadow_observes_but_does_not_suppress():
+    out = evaluate_fast_admission(
+        ready(),
+        decision("WAIT_RETEST", actionable=False),
+        now=NOW,
+        config=cfg(MODE_SHADOW),
+    )
+    assert out["gate_admitted"] is True
+    assert out["shadow_would_admit"] is False
+
+
+def _qual(status="EARLY_ENTRY_VALID", stage="HEALTHY_CONTINUATION", precursor_state="HYPER_ARMED", activity="ACTIVE"):
+    return {
+        "symbol": "QNTUSDT",
+        "qualification_status": status,
+        "candidate_stage": stage,
+        "reason_codes": [],
+        "decision_snapshot": {"price_at_decision": 190.0},
+        "relative_strength": {"verdict": "STRONG", "rs_slope_1h_pp": 1.2},
+        "flow": {"pass": True},
+        "extension": {"chase": False},
+        "support_resistance": {"inside_active_resistance": False},
+        "target_feasibility": {"status": "STRUCTURALLY_FEASIBLE"},
+        "btc_context": {"verdict": "PASS"},
+        "sonar_context": {"activity_state": activity, "motion_lane": "FRESH", "major_mover_state": precursor_state},
+        "major_mover_precursor": {
+            "state": precursor_state,
+            "feature_families": ["CATALYST", "IMMEDIATE_FLOW", "RELATIVE_STRENGTH"],
+            "catalyst": {"fresh": True},
+            "positioning": {"state": "NOT_CONFIRMED"},
+        },
+    }
+
+
+def test_qnt_like_actionable_major_mover_gets_badge():
+    snap, _, _ = build_decision_snapshot({"rows": [_qual()]}, evaluated_at=NOW)
+    row = snap["rows"][0]
+    assert row["action"] == "DIRECT_ENTRY"
+    assert row["major_mover_fast"]["eligible"] is True
+    assert row["major_mover_fast"]["subtype"] == "CATALYST_BREAKOUT"
+    assert row["major_mover_fast"]["badge"] == "⚡ MAJOR MOVER FAST"
+
+
+def test_major_mover_vertical_chase_never_badged_actionable():
+    q = _qual(status="CHASE", stage="VERTICAL_CHASE")
+    snap, _, _ = build_decision_snapshot({"rows": [q]}, evaluated_at=NOW)
+    row = snap["rows"][0]
+    assert row["action"] == "CHASE"
+    assert row["major_mover_fast"]["eligible"] is False
+
+
+def test_major_mover_failed_reclaim_never_badged_actionable():
+    q = _qual(status="WAIT_RECLAIM", stage="FAILED_RECLAIM")
+    snap, _, _ = build_decision_snapshot({"rows": [q]}, evaluated_at=NOW)
+    row = snap["rows"][0]
+    assert row["action"] == "WAIT_RECLAIM"
+    assert row["major_mover_fast"]["eligible"] is False
+
+
+def test_second_leg_actionable_gets_second_leg_badge():
+    q = _qual(status="SECOND_LEG_ARMED", activity="SECOND_LEG")
+    snap, _, _ = build_decision_snapshot({"rows": [q]}, evaluated_at=NOW)
+    row = snap["rows"][0]
+    assert row["action"] == "DIRECT_ENTRY"
+    assert row["major_mover_fast"]["eligible"] is True
+    assert row["major_mover_fast"]["subtype"] == "SECOND_LEG"
+
+
+def test_telegram_renders_major_mover_badge_as_presentation_only():
+    signal = {
+        "signal_id": "BSP-test",
+        "symbol": "QNTUSDT",
+        "decision_at": NOW.isoformat(),
+        "strategy_id": "BREAKOUT",
+        "lane": "FAST",
+        "profile_id": "FAST_EXPLOSIVE",
+        "entry_reference": 190.0,
+        "invalid_below": 180.0,
+        "targets": [{"level": 1, "label": "TP1", "price": 200.0}],
+        "first_hit_at": {"TP1": None},
+        "state": "READY",
+        "highest_tp_hit": 0,
+        "major_mover_fast": {
+            "eligible": True,
+            "badge": "⚡ MAJOR MOVER FAST",
+            "subtype": "CATALYST_BREAKOUT",
+            "provenance_only": True,
+        },
+    }
+    rendered = render_ready_lifecycle(
+        decision_packet(signal), update_packet(signal), public_signal_id="BS#1"
+    )
+    assert "MAJOR MOVER FAST · CATALYST_BREAKOUT" in rendered

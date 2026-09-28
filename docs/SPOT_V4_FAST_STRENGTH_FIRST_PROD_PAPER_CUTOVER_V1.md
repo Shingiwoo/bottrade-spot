@@ -1082,3 +1082,89 @@ DETECT STRENGTH FIRST
 ```
 
 This is the direct architectural repair for the observed 24H failure pattern.
+
+---
+
+## 21. Implementation evidence — 28 Sep 2026
+
+Implementation is built from canonical Git base:
+
+~~~text
+BASE_SHA = 1ace396a7cf3b5658fdcfc22f640e22d7e3dae66
+~~~
+
+The admission bridge is SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1.
+
+Production service configuration is Git-owned:
+
+~~~text
+SPOT_V4_FAST_STRENGTH_FIRST_MODE=PAPER_ENFORCE
+SPOT_V4_FAST_REQUIRE_SONAR_ACTIONABLE=true
+SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS=120
+SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING=true
+~~~
+
+The implementation deliberately adds one additional current-leader requirement
+because forward evidence showed that raw Sonar actionable was not selective
+enough. The normal path requires Sonar actionable, DIRECT_ENTRY or
+BREAKOUT_CONFIRMATION, flow PASS, RS STRONG, decision_lane FRESH, and Micro
+Sonar EARLY_ARMED.
+
+Major-Mover FAST uses the same actionable/flow/RS requirements but eligible
+Major-Mover precursor provenance may satisfy strength discovery even when the
+normal Micro state is not EARLY_ARMED. No daily quota is used.
+
+Stable Sonar decision episodes may be older than 120 seconds when their
+decision snapshot is freshly re-evaluated. decision_at is episode identity;
+evaluated_at is freshness authority.
+
+### Validation
+
+~~~text
+FAST + Sonar targeted tests     = 28/28 PASS
+Canonical Signal Dev harness    = 18/18 PASS
+Phase9C consumer harness        = 4/4 PASS
+~~~
+
+### Frozen forward replay
+
+Source: research/spot_v4_sonar_forward_validation_v1/latest.json
+with ACTIONABLE_CALIBRATION_V1_2026-09-27.
+
+~~~text
+RAW SONAR ACTIONABLE
+N                         = 45
++4% proxy                 = 2 / 45 = 4.44%
++3%                       = 4
++5%                       = 2
+median MFE 30m            = 0.3326%
+median MFE 60m            = 0.3356%
+median MFE 180m           = 0.6116%
+median MAE 30m            = -0.9239%
+median MAE 60m            = -1.4381%
+median MAE 180m           = -2.1194%
+median time to +3%        = 105.963m
+
+STRENGTH-FIRST ACTIONABLE
+N                         = 6
++4% proxy                 = 2 / 6 = 33.33%
++3%                       = 2
++5%                       = 2
+median MFE 30m            = 0.5362%
+median MFE 60m            = 0.7921%
+median MFE 180m           = 2.3449%
+median MAE 30m            = -0.4791%
+median MAE 60m            = -1.1935%
+median MAE 180m           = -1.7703%
+median time to +3%        = 72.500m
+
+SUPPRESSED RAW ACTIONABLE
+N                         = 39
+suppressed +4% winners    = 0
++4% winner recall         = 100%
+~~~
+
+Limitations remain explicit: +4% is a 180-minute maximum-return proxy rather
+than exact READY TP1 geometry; Sonar registrations are decision episodes rather
+than one-to-one paper signals; and historical rows predate the new persisted
+Major-Mover badge object. Post-cutover PAPER evidence remains required.

@@ -720,3 +720,22 @@ TELEGRAM_ROUTING_CHANGE = NO
 
 The correction does not alter Telegram messages, signal lifecycle, public IDs,
 topics, delivery, or trading authority.
+
+## Major-Mover FAST provenance badge — 2026-09-28
+
+A newly admitted FAST Signal Dev card may display:
+
+~~~text
+⚡ MAJOR MOVER FAST · <SUBTYPE>
+~~~
+
+where subtype is one of FRESH_IGNITION, REACCELERATION, SECOND_LEG, SQUEEZE,
+or CATALYST_BREAKOUT.
+
+The badge is rendered only from persisted major_mover_fast provenance on the
+admitted PAPER signal. Presentation cannot create it from price change, cannot
+upgrade WAIT/CHASE/INVALID into an entry, and cannot fetch independent market
+data to infer it.
+
+Normal FAST signals remain labeled simply FAST. MEDIUM/SWING presentation is
+unchanged.

@@ -39,6 +39,10 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     apply_bar,
 )
 from screener_v33.spot_v4.multi_strategy_paper import parse_timestamp  # noqa: E402
+from screener_v33.spot_v4.fast_strength_first_admission_v1 import (  # noqa: E402
+    FastStrengthFirstConfig,
+    evaluate_fast_admission,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -59,6 +63,10 @@ PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
 TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
 TRIGGER_EVALUATION_SCHEMA_VERSION = "1.1.0"
+SONAR_ENTRY_DECISION_LATEST = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_sonar_entry_decision_v1/latest.json"
+)
 
 MICRO_SONAR_RUNTIME = Path(
     "/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1"
@@ -1130,9 +1138,17 @@ def run_cycle(
         feed, activation, already_admitted=already
     )
 
+    fast_strength_cfg = FastStrengthFirstConfig.from_env()
+    sonar_entry_decisions = _json(SONAR_ENTRY_DECISION_LATEST, {})
+    sonar_entry_decisions = (
+        dict(sonar_entry_decisions)
+        if isinstance(sonar_entry_decisions, Mapping)
+        else {}
+    )
     admitted = []
     trigger_only = []
     rejected = []
+    fast_strength_gate_events = []
     current_signals = list(signals)
     for row in candidates:
         valid, reasons = validate_ready_row(row)
@@ -1143,6 +1159,30 @@ def run_cycle(
                 "reasons": reasons,
             })
             continue
+        fast_gate = evaluate_fast_admission(
+            row,
+            sonar_entry_decisions,
+            now=now,
+            config=fast_strength_cfg,
+        )
+        if fast_gate.get("is_fast"):
+            gate_event = {
+                "event": "FAST_STRENGTH_FIRST_GATE",
+                "at": _utc_iso(now),
+                "signal_id": row.get("signal_id"),
+                **fast_gate,
+            }
+            fast_strength_gate_events.append(gate_event)
+            _append_jsonl(state_root / "events" / "fast_strength_first.jsonl", gate_event)
+            if fast_gate.get("gate_admitted") is not True:
+                rejected.append({
+                    "signal_id": row.get("signal_id"),
+                    "symbol": row.get("symbol"),
+                    "reasons": list(fast_gate.get("reason_codes") or ["FAST_STRENGTH_FIRST_SUPPRESSED"]),
+                    "fast_strength_first": fast_gate,
+                })
+                continue
+
         owner = _active_position_owner(current_signals, str(row.get("symbol") or ""))
         if owner is not None:
             trigger = _build_trigger_only(row, owner, triggered_at=now)
@@ -1176,6 +1216,11 @@ def run_cycle(
             continue
 
         signal = make_paper_signal(row, admitted_at=now)
+        if fast_gate.get("is_fast"):
+            signal["fast_strength_first"] = deepcopy(fast_gate)
+            major_mover_fast = fast_gate.get("major_mover_fast")
+            if isinstance(major_mover_fast, Mapping) and major_mover_fast.get("eligible"):
+                signal["major_mover_fast"] = deepcopy(dict(major_mover_fast))
         _save_signal(state_root, signal)
         current_signals.append(signal)
         telegram = _telegram_delivery(
@@ -1264,6 +1309,27 @@ def run_cycle(
         "trigger_only": trigger_only,
         "rejected_count": len(rejected),
         "rejected": rejected,
+        "fast_strength_first": {
+            "mode": fast_strength_cfg.mode,
+            "require_sonar_actionable": fast_strength_cfg.require_sonar_actionable,
+            "decision_max_age_seconds": fast_strength_cfg.decision_max_age_seconds,
+            "fail_closed_on_decision_missing": fast_strength_cfg.fail_closed_on_decision_missing,
+            "fast_candidates_evaluated": len(fast_strength_gate_events),
+            "gate_admitted": sum(
+                1 for event in fast_strength_gate_events
+                if event.get("gate_admitted") is True
+            ),
+            "gate_suppressed": sum(
+                1 for event in fast_strength_gate_events
+                if event.get("gate_admitted") is not True
+            ),
+            "shadow_would_admit": sum(
+                1 for event in fast_strength_gate_events
+                if event.get("shadow_would_admit") is True
+            ),
+            "legacy_would_admit": len(fast_strength_gate_events),
+            "live_order_change": False,
+        },
         "lifecycle_update_count": lifecycle_updates,
         "lifecycle_error_count": len(lifecycle_errors),
         "lifecycle_errors": lifecycle_errors,

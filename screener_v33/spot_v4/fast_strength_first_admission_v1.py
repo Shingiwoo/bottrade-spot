@@ -1,0 +1,288 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+import os
+from typing import Any, Mapping
+
+MODEL = "SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1"
+SCHEMA_VERSION = "1.0.0"
+
+MODE_OFF = "OFF"
+MODE_SHADOW = "SHADOW"
+MODE_PAPER_ENFORCE = "PAPER_ENFORCE"
+VALID_MODES = {MODE_OFF, MODE_SHADOW, MODE_PAPER_ENFORCE}
+ACTIONABLE_ACTIONS = {"DIRECT_ENTRY", "BREAKOUT_CONFIRMATION"}
+
+
+def _map(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _bool_env(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(UTC)
+
+
+def _age_seconds(value: Any, now: datetime) -> float | None:
+    stamp = _parse_ts(value)
+    if stamp is None:
+        return None
+    return (now - stamp).total_seconds()
+
+
+def ready_lane(row: Mapping[str, Any]) -> str:
+    plan = _map(row.get("plan"))
+    lane = str(plan.get("lane") or "").upper()
+    if lane:
+        return lane
+    annotation = _map(_map(plan.get("research_annotations")).get("strategy_profile"))
+    return str(annotation.get("lane") or "").upper()
+
+
+@dataclass(frozen=True)
+class FastStrengthFirstConfig:
+    mode: str = MODE_OFF
+    require_sonar_actionable: bool = True
+    decision_max_age_seconds: int = 120
+    fail_closed_on_decision_missing: bool = True
+
+    @classmethod
+    def from_env(cls) -> "FastStrengthFirstConfig":
+        mode = str(os.environ.get("SPOT_V4_FAST_STRENGTH_FIRST_MODE", MODE_OFF)).strip().upper()
+        if mode not in VALID_MODES:
+            mode = MODE_OFF
+        try:
+            max_age = int(os.environ.get("SPOT_V4_FAST_DECISION_MAX_AGE_SECONDS", "120"))
+        except ValueError:
+            max_age = 120
+        return cls(
+            mode=mode,
+            require_sonar_actionable=_bool_env(
+                "SPOT_V4_FAST_REQUIRE_SONAR_ACTIONABLE", True
+            ),
+            decision_max_age_seconds=max(1, max_age),
+            fail_closed_on_decision_missing=_bool_env(
+                "SPOT_V4_FAST_FAIL_CLOSED_ON_DECISION_MISSING", True
+            ),
+        )
+
+
+def decision_by_symbol(payload: Mapping[str, Any] | None) -> dict[str, Mapping[str, Any]]:
+    return {
+        str(_map(row).get("symbol") or "").upper(): _map(row)
+        for row in (_map(payload).get("rows") or [])
+        if str(_map(row).get("symbol") or "")
+    }
+
+
+def evaluate_fast_admission(
+    ready_row: Mapping[str, Any],
+    decision_payload: Mapping[str, Any] | None,
+    *,
+    now: datetime | None = None,
+    config: FastStrengthFirstConfig | None = None,
+) -> dict[str, Any]:
+    cfg = config or FastStrengthFirstConfig.from_env()
+    stamp = now or datetime.now(UTC)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    stamp = stamp.astimezone(UTC)
+
+    lane = ready_lane(ready_row)
+    symbol = str(ready_row.get("symbol") or "").upper()
+    generation_id = str(ready_row.get("generation_id") or _map(ready_row.get("plan")).get("generation_id") or "")
+    is_fast = lane == "FAST"
+
+    base = {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "mode": cfg.mode,
+        "symbol": symbol,
+        "lane": lane or None,
+        "generation_id": generation_id or None,
+        "legacy_would_admit": True,
+        "is_fast": is_fast,
+        "require_sonar_actionable": cfg.require_sonar_actionable,
+        "decision_max_age_seconds": cfg.decision_max_age_seconds,
+        "fail_closed_on_decision_missing": cfg.fail_closed_on_decision_missing,
+        "live_order_change": False,
+    }
+    if not is_fast:
+        return {
+            **base,
+            "gate_applies": False,
+            "gate_admitted": True,
+            "shadow_would_admit": True,
+            "reason_codes": ["NON_FAST_UNCHANGED"],
+            "decision_id": None,
+            "episode_binding": None,
+            "major_mover_fast": None,
+        }
+    if cfg.mode == MODE_OFF:
+        return {
+            **base,
+            "gate_applies": False,
+            "gate_admitted": True,
+            "shadow_would_admit": None,
+            "reason_codes": ["FAST_STRENGTH_FIRST_OFF_LEGACY_ADMIT"],
+            "decision_id": None,
+            "episode_binding": None,
+            "major_mover_fast": None,
+        }
+
+    payload = _map(decision_payload)
+    decisions = decision_by_symbol(payload)
+    decision = decisions.get(symbol)
+    reasons: list[str] = []
+    payload_age = _age_seconds(payload.get("evaluated_at"), stamp)
+    if payload_age is None:
+        reasons.append("SONAR_DECISION_SNAPSHOT_TIMESTAMP_MISSING")
+    elif payload_age < -5:
+        reasons.append("SONAR_DECISION_SNAPSHOT_FROM_FUTURE")
+    elif payload_age > cfg.decision_max_age_seconds:
+        reasons.append("SONAR_DECISION_SNAPSHOT_STALE")
+
+    if not decision:
+        reasons.append("SONAR_DECISION_MISSING")
+        shadow_admit = not cfg.fail_closed_on_decision_missing
+        gate_admit = shadow_admit if cfg.mode == MODE_PAPER_ENFORCE else True
+        return {
+            **base,
+            "gate_applies": True,
+            "gate_admitted": gate_admit,
+            "shadow_would_admit": shadow_admit,
+            "reason_codes": sorted(set(reasons)),
+            "decision_id": None,
+            "decision_action": None,
+            "decision_snapshot_age_seconds": payload_age,
+            "decision_episode_age_seconds": None,
+            "episode_binding": None,
+            "major_mover_fast": None,
+        }
+
+    action = str(decision.get("action") or "")
+    actionable = decision.get("actionable_entry_shadow") is True
+    decision_lane = str(decision.get("decision_lane") or "")
+    flow = _map(decision.get("flow"))
+    relative_strength = _map(decision.get("relative_strength"))
+    sonar_context = _map(decision.get("sonar_context"))
+    major_mover_candidate = decision.get("major_mover_fast")
+    major_mover_candidate = (
+        _map(major_mover_candidate)
+        if isinstance(major_mover_candidate, Mapping)
+        else {}
+    )
+    normal_fresh_strength = bool(
+        decision_lane == "FRESH"
+        and str(sonar_context.get("micro_state") or "") == "EARLY_ARMED"
+    )
+    major_mover_strength = major_mover_candidate.get("eligible") is True
+    strength_discovery_authority = bool(
+        normal_fresh_strength or major_mover_strength
+    )
+    evaluated_age = _age_seconds(decision.get("evaluated_at"), stamp)
+    episode_age = _age_seconds(decision.get("decision_at"), stamp)
+    decision_id = str(decision.get("decision_id") or "")
+
+    if evaluated_age is None:
+        reasons.append("SONAR_DECISION_EVALUATED_AT_MISSING")
+    elif evaluated_age < -5:
+        reasons.append("SONAR_DECISION_EVALUATED_AT_FROM_FUTURE")
+    elif evaluated_age > cfg.decision_max_age_seconds:
+        reasons.append("SONAR_DECISION_EVALUATION_STALE")
+
+    # decision_at identifies the stable episode. It is intentionally allowed
+    # to be older than the freshness window while evaluated_at remains fresh:
+    # the same episode can be revalidated every minute without changing id.
+    # Stale rearm is prevented by fresh snapshot/evaluation requirements plus
+    # the explicit generation+episode binding below.
+    if episode_age is None:
+        reasons.append("SONAR_DECISION_EPISODE_TIMESTAMP_MISSING")
+    elif episode_age < -5:
+        reasons.append("SONAR_DECISION_EPISODE_FROM_FUTURE")
+
+    if not decision_id:
+        reasons.append("SONAR_DECISION_ID_MISSING")
+    if not generation_id:
+        reasons.append("READY_GENERATION_ID_MISSING")
+    if cfg.require_sonar_actionable and not actionable:
+        reasons.append("SONAR_NOT_ACTIONABLE")
+    if action not in ACTIONABLE_ACTIONS:
+        reasons.append("SONAR_ACTION_NOT_ENTRY")
+    if flow.get("pass") is not True:
+        reasons.append("FAST_IMMEDIATE_FLOW_NOT_ACTIVE")
+    if str(relative_strength.get("verdict") or "") != "STRONG":
+        reasons.append("FAST_RS_NOT_STRONG")
+    if not strength_discovery_authority:
+        reasons.append("FAST_CURRENT_LEADER_STRENGTH_MISSING")
+    if str(decision.get("candidate_stage") or "") in {
+        "VERTICAL_CHASE", "FAILED_RECLAIM", "POST_EXPANSION_RETEST"
+    }:
+        reasons.append("SONAR_STAGE_NOT_ENTRYABLE")
+
+    episode_binding = (
+        f"{generation_id}|{decision_id}"
+        if generation_id and decision_id
+        else None
+    )
+    hard_fail = bool(reasons)
+    shadow_admit = not hard_fail
+    gate_admit = shadow_admit if cfg.mode == MODE_PAPER_ENFORCE else True
+    if shadow_admit:
+        reasons.append("FAST_STRENGTH_FIRST_ACTIONABLE_FRESH")
+    elif cfg.mode == MODE_PAPER_ENFORCE:
+        reasons.append("FAST_STRENGTH_FIRST_SUPPRESSED")
+
+    major = decision.get("major_mover_fast")
+    if not isinstance(major, Mapping) or not major.get("eligible"):
+        major = None
+    else:
+        major = dict(major)
+
+    return {
+        **base,
+        "gate_applies": True,
+        "gate_admitted": gate_admit,
+        "shadow_would_admit": shadow_admit,
+        "reason_codes": sorted(set(reasons)),
+        "decision_id": decision_id or None,
+        "decision_action": action or None,
+        "decision_actionable": actionable,
+        "decision_lane": decision_lane or None,
+        "strength_discovery_authority": strength_discovery_authority,
+        "strength_discovery_path": (
+            "MAJOR_MOVER"
+            if major_mover_strength
+            else "FRESH_MICRO_EARLY_ARMED"
+            if normal_fresh_strength
+            else None
+        ),
+        "immediate_flow_pass": flow.get("pass") is True,
+        "relative_strength_verdict": relative_strength.get("verdict"),
+        "decision_snapshot_age_seconds": (
+            round(float(evaluated_age if evaluated_age is not None else payload_age), 3)
+            if (evaluated_age is not None or payload_age is not None)
+            else None
+        ),
+        "decision_episode_age_seconds": (
+            round(float(episode_age), 3) if episode_age is not None else None
+        ),
+        "episode_binding": episode_binding,
+        "episode_binding_policy": "READY_GENERATION_PLUS_FRESH_SONAR_EPISODE_V1",
+        "major_mover_fast": major,
+    }
