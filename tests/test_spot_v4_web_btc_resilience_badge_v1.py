@@ -1,6 +1,8 @@
+from datetime import UTC, datetime
+import json
 from pathlib import Path
 
-from spot_v4_web.adapter import _resilience_badge
+from spot_v4_web.adapter import _optional_resilience_context, _resilience_badge
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -122,3 +124,60 @@ def test_rotation_candidate_resilience_badge_matches_market_mover_font_size():
     assert "/static/app.css?v=10a19" in html
     assert ".rotation-table td.coin .btc-resilience-badge" in css
     assert "font-size: 6.75px;" in css
+
+
+def test_adapter_merges_market_mover_fallback_for_non_unified_symbols(tmp_path):
+    now = datetime.now(UTC)
+    iso = now.isoformat()
+    primary_root = tmp_path / "spot_v4_unified_market_context_v1"
+    fallback_root = tmp_path / "spot_v4_market_mover_resilience_context_v1"
+    primary_root.mkdir(parents=True)
+    fallback_root.mkdir(parents=True)
+    primary = {
+        "observed_at": iso,
+        "contexts": [{
+            "symbol": "AUDIOUSDT",
+            "observed_at": iso,
+            "btc": {"btc_ret_1h_pct": -0.2},
+            "usdt_d": {
+                "usdt_d_pct": 6.4,
+                "usdt_d_frames": {"1h": {"change_pct": 0.3, "trend": "UP"}},
+            },
+            "market_pressure_resilience": {
+                "resilience_class": "COUNTER_MARKET_LEADER",
+                "resilience_score": 100.0,
+                "risk_off_frames": ["1h"],
+            },
+        }],
+    }
+    fallback = {
+        "observed_at": iso,
+        "contexts": [{
+            "symbol": "MARSCOINUSDT",
+            "observed_at": iso,
+            "market_pressure_resilience": {
+                "resilience_class": "COUNTER_MARKET_LEADER",
+                "resilience_score": 100.0,
+                "confirmation_state": "CONFIRMED_WITH_1H",
+                "risk_off_frames": ["1h"],
+                "timeframes": {},
+            },
+            "market_pressure_resilience_memory": {
+                "state": "ACTIVE",
+                "resilience_class": "COUNTER_MARKET_LEADER",
+                "resilience_score": 100.0,
+                "confirmation_state": "CONFIRMED_WITH_1H",
+                "risk_off_frames": ["1h"],
+                "timeframes": {},
+                "ttl_minutes": 120.0,
+            },
+        }],
+    }
+    (primary_root / "latest.json").write_text(json.dumps(primary), encoding="utf-8")
+    (fallback_root / "latest.json").write_text(json.dumps(fallback), encoding="utf-8")
+
+    index, reference, error = _optional_resilience_context(tmp_path, now)
+    assert error is None
+    assert "AUDIOUSDT" in index
+    assert "MARSCOINUSDT" in index
+    assert reference["market_mover_resilience_fallback_error"] is None

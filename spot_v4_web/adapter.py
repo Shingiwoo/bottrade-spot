@@ -166,6 +166,25 @@ def _optional_resilience_context(research_root, now):
         except Unavailable:
             pass
 
+    fallback_error = None
+    fallback_path = (
+        research_root / "spot_v4_market_mover_resilience_context_v1/latest.json"
+    )
+    try:
+        fallback = read(fallback_path)
+        fresh(fallback, now, "observed_at")
+        fallback_rows = fallback.get("contexts")
+        if not isinstance(fallback_rows, list):
+            raise Unavailable("MARKET_MOVER_RESILIENCE_ROWS_INVALID")
+        for raw in fallback_rows:
+            if not isinstance(raw, dict) or not raw.get("symbol"):
+                continue
+            symbol = str(raw["symbol"]).upper()
+            # Unified Opportunity context remains preferred when both exist.
+            index.setdefault(symbol, raw)
+    except Unavailable as exc:
+        fallback_error = str(exc)
+
     reference = None
     if rows:
         first = rows[0]
@@ -180,6 +199,7 @@ def _optional_resilience_context(research_root, now):
                 ((usdt.get("usdt_d_frames") or {}).get("1h") or {}).get("change_pct")
             ),
             "source": "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1",
+            "market_mover_resilience_fallback_error": fallback_error,
         }
     return index, reference, None
 

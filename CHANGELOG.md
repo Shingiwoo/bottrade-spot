@@ -1,3 +1,16 @@
+## 2026-09-28 — Market Mover Resilience Coverage Fallback V1
+
+- Fixed missing BTC-resilience badges for Market Movers that are not currently inside Unified Opportunity.
+- Root cause was coverage, not classifier logic: Web UI previously indexed resilience only from Unified Market Context.
+- Added research-only `SPOT_V4_MARKET_MOVER_RESILIENCE_CONTEXT_V1` for missing Market Mover symbols.
+- Fallback reuses existing BTC/USDT.D context and Market Mover 1H return; it makes zero extra Binance/network requests.
+- Market Mover snapshots older than 15 minutes are rejected; fallback is fail-open.
+- Primary Unified Market Context remains preferred whenever the symbol exists there.
+- Controlled runtime proof: MARSCOINUSDT and 牛来USDT classify as `COUNTER_MARKET_LEADER` score 100; AUDIOUSDT remains primary-owned.
+- No Canonical READY, Paper, Telegram, BE or live-order change.
+- Targeted validation: 23/23 PASS.
+- See `docs/releases/SPOT_V4_MARKET_MOVER_RESILIENCE_COVERAGE_FALLBACK_V1.md`.
+
 ## 2026-09-28 — Rotation Candidates PRE-SIGNAL Scope + Badge Fit V1
 
 - Live Monitor now states explicitly that Rotation Candidates shows PRE-SIGNAL opportunities only.
