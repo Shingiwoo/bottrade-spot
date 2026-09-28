@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-Status: **ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS**
+Status: **ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS**
 
 ## Accepted implementation
 
@@ -81,7 +81,7 @@ receipt:
 /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r1_origin_strategy_preservation_v1/R1_DEPLOYMENT_RECEIPT.txt
 ```
 
-Scheduler is installed under the SentinelX user every five minutes with `flock`. Exact deploy first cycle passed. Natural scheduler cycle was not yet observable at documentation closeout and is therefore recorded as pending.
+Scheduler is installed under the SentinelX user every five minutes with `flock`. Exact deploy first cycle passed. A natural scheduler tick was then observed as `NOOP_SAME_SOURCE_SNAPSHOT`, confirming autonomous scheduling and idempotency on an unchanged source snapshot.
 
 ## Safety
 
