@@ -533,7 +533,13 @@ def qualify_candidate(
         entry_reference=price,
     )
     inside_resistance = bool(snr.get("inside_active_resistance"))
-    structural_invalid = _float(snr.get("structural_invalid"))
+    raw_structural_invalid = _float(snr.get("structural_invalid"))
+    structural_invalidation_broken = bool(
+        raw_structural_invalid is not None
+        and raw_structural_invalid > 0
+        and price <= raw_structural_invalid
+    )
+    structural_invalid = raw_structural_invalid
     if structural_invalid is None or structural_invalid <= 0 or structural_invalid >= price:
         structural_invalid = min(low15[-6:])
     risk_pct = (
@@ -563,14 +569,40 @@ def qualify_candidate(
         or (ema50_d1_distance is not None and ema50_d1_distance >= 15.0)
         or (change24 is not None and change24 >= 15.0)
     )
+    activity = str(sonar.get("activity_state") or "")
+    motion_lane = str(sonar.get("motion_lane") or "")
+    recovery_lane = bool(
+        activity in {"REACCELERATION", "SECOND_LEG"}
+        or motion_lane in {"REACCEL", "SECOND_LEG"}
+    )
     failed_reclaim = bool(drawdown_from_high <= -4.5 and close15[-1] < ema13_15[-1])
-    severe_failure = bool(
-        drawdown_from_high <= -8.0
+    deep_pullback = bool(drawdown_from_high <= -8.0)
+    current_structure_failure = bool(
+        not structure_1h_pass and not structure_15m_pass
+    )
+    current_rs_failure = bool(rs_weak)
+    current_flow_failure = bool(not flow_pass)
+    current_reclaim_failure = bool(failed_reclaim)
+    current_multifactor_failure = bool(
+        current_structure_failure
+        and current_rs_failure
+        and current_flow_failure
+    )
+
+    # Old-high drawdown is terminal only for the stricter FRESH/default path.
+    # REACCEL/SECOND_LEG must be judged on the current base/reclaim/RS/flow
+    # state so a valid post-expansion reset can requalify instead of becoming
+    # INVALID solely because the first leg was >8% above current price.
+    terminal_invalid = bool(
+        structural_invalidation_broken
         or (
-            not structure_1h_pass
-            and not structure_15m_pass
-            and rs_weak
-            and not flow_pass
+            recovery_lane
+            and current_multifactor_failure
+            and current_reclaim_failure
+        )
+        or (
+            not recovery_lane
+            and (deep_pullback or current_multifactor_failure)
         )
     )
 
@@ -595,8 +627,6 @@ def qualify_candidate(
     elif not inside_resistance and room_pct is not None and room_pct < target_edge_pct:
         target_feasibility = "FINITE_ROOM_BELOW_TARGET_OBSERVATIONAL"
 
-    activity = str(sonar.get("activity_state") or "")
-    motion_lane = str(sonar.get("motion_lane") or "")
     micro_state = str(micro.get("micro_state") or _map(sonar.get("features")).get("micro_state") or "")
     breakout_confirmed = bool((breakout_1h or breakout_15m or break5) and accepted_15m and execution_5m_pass)
     direct_ready = bool(
@@ -611,10 +641,27 @@ def qualify_candidate(
     )
 
     reasons: list[str] = []
+    if deep_pullback:
+        reasons.append("DEEP_PULLBACK_FROM_PRIOR_EXPANSION")
+    if current_structure_failure:
+        reasons.append("CURRENT_STRUCTURE_FAILURE")
+    if current_rs_failure:
+        reasons.append("CURRENT_RS_FAILURE")
+    if current_flow_failure:
+        reasons.append("CURRENT_FLOW_FAILURE")
+    if current_reclaim_failure:
+        reasons.append("CURRENT_RECLAIM_FAILURE")
+    if structural_invalidation_broken:
+        reasons.append("STRUCTURAL_INVALIDATION_BROKEN")
+
     status: str
-    if severe_failure:
+    if terminal_invalid:
         status = "INVALID"
-        reasons.append("STRUCTURE_RS_FLOW_FAILURE")
+        reasons.append(
+            "CURRENT_TERMINAL_FAILURE"
+            if current_multifactor_failure or structural_invalidation_broken
+            else "FRESH_DEEP_PULLBACK_INVALID"
+        )
     elif failed_reclaim:
         status = "WAIT_RECLAIM"
         reasons.append("FAILED_RECLAIM")
@@ -703,6 +750,13 @@ def qualify_candidate(
             "recent_expansion_high": recent_high_1h,
             "bars_1h_since_high": bars_since_high,
             "drawdown_from_high_pct": round(drawdown_from_high, 6),
+            "deep_pullback_from_prior_expansion": deep_pullback,
+            "recovery_lane": recovery_lane,
+            "current_structure_failure": current_structure_failure,
+            "current_rs_failure": current_rs_failure,
+            "current_flow_failure": current_flow_failure,
+            "current_reclaim_failure": current_reclaim_failure,
+            "structural_invalidation_broken": structural_invalidation_broken,
             "breakout_1h": breakout_1h,
             "breakout_15m": breakout_15m,
             "breakout_5m": break5,
