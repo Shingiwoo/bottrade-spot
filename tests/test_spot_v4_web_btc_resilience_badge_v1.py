@@ -194,19 +194,19 @@ def test_top_gainers_copy_all_and_individual_are_icon_only():
     assert 'id="gainerCopyAll"' in html
     assert 'aria-label="Copy semua nama Top Gainers"' in html
     assert ">⧉</button>" in html
-    assert "/static/app.js?v=10a20" in html
+    assert "/static/app.js?v=10a21" in html
     assert "/static/app.css?v=10a20" in html
 
-    assert "function baseCoinName(symbol)" in js
-    assert 'replace(/USDT$/i, "")' in js
+    assert "function copyCoinSymbol(symbol)" in js
+    assert 'replace(/USDT$/i, "")' not in js
     assert 'class="btn mini icon-only mover-copy-one"' in js
-    assert 'copyText(baseCoinName(row.symbol))' in js
+    assert 'copyText(copyCoinSymbol(row.symbol))' in js
     assert 'copyText(topNames.join("\\n"))' in js
     assert ".slice(0, 10)" in js
 
     assert ".mover-copy-all.btn.icon-only" in css
     assert ".mover-copy-one.btn.icon-only" in css
-    assert '"app.js?v=10a20"' in helper
+    assert '"app.js?v=10a21"' in helper
     assert '"app.css?v=10a20"' in helper
     assert '"TOP_GAINERS_COPY_ALL=PASS"' in helper
     assert '"TOP_GAINERS_COPY_INDIVIDUAL=PASS"' in helper

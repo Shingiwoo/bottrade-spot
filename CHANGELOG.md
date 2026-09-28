@@ -1,3 +1,14 @@
+## 2026-09-28 — Full Pair Copy + RLUSD Stablecoin Exclusion V1
+
+- Top Gainers copy-all and per-row copy now preserve the full pair symbol, including the trailing `USDT` quote (for example `UUSDT` remains `UUSDT`).
+- This supersedes the earlier copy behavior that removed `USDT`.
+- Added `RLUSD` to canonical `STABLECOINS`; therefore `RLUSDUSDT` is blocked by the shared `is_excluded_spot_symbol` gate.
+- Existing Phase-B historical stable/fiat exclusion already contained `RLUSD`; runtime canonical eligibility is now aligned with that classification.
+- Exclusion uses exact base membership only; unrelated symbols such as `RLUSDXUSDT` remain eligible.
+- JS cache version advances from `10a20` to `10a21`.
+- No strategy score, READY rule, Paper, Telegram semantics for eligible crypto assets, BE, or live-order authority change.
+- See `docs/releases/SPOT_V4_FULL_PAIR_COPY_RLUSD_STABLECOIN_EXCLUSION_V1.md`.
+
 ## 2026-09-28 — Top Gainers Copy Controls V1
 
 - Added an icon-only header control to copy all visible Top Gainers coin names for the selected Market Mover window (up to 10).

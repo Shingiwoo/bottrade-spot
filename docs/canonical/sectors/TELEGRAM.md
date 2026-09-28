@@ -739,3 +739,23 @@ data to infer it.
 
 Normal FAST signals remain labeled simply FAST. MEDIUM/SWING presentation is
 unchanged.
+
+
+## Crypto-only transport alignment — RLUSD exclusion
+
+Status: **CANONICAL**
+
+Telegram transport consumes the shared `is_excluded_spot_symbol` crypto-only
+eligibility gate. `RLUSD` is a stablecoin base asset and is included in the
+canonical `STABLECOINS` exclusion set.
+
+Therefore:
+
+```text
+RLUSDUSDT -> NOOP_EXCLUDED_ASSET
+```
+
+This is exact base-asset membership, not a suffix heuristic. Eligible crypto
+symbols are unaffected. Telegram remains presentation/lifecycle transport only
+and gains no READY, strategy, entry, BE, or live-order authority from this
+filter alignment.

@@ -345,7 +345,7 @@ CONFIG: dict[str, Any] = {
 STABLECOINS = {
     "USDC", "BUSD", "DAI", "TUSD", "USDP", "USDD", "FRAX", "LUSD",
     "GUSD", "FDUSD", "PYUSD", "SUSD", "USDE", "USDS", "EUR", "PAX",
-    "USD1", "XUSD", "USUAL", "BFUSD", "AEUR", "EURI", "EURITE",
+    "USD1", "XUSD", "USUAL", "BFUSD", "RLUSD", "AEUR", "EURI", "EURITE",
 }
 NON_CRYPTO_BACKED_ASSETS = {"PAXG", "XAUT"}
 

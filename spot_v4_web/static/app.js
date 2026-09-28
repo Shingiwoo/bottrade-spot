@@ -689,8 +689,8 @@ function fmtRankDelta(value) {
   return `${number > 0 ? "+" : ""}${number}`;
 }
 
-function baseCoinName(symbol) {
-  return String(symbol || "").replace(/USDT$/i, "");
+function copyCoinSymbol(symbol) {
+  return String(symbol || "").trim().toUpperCase();
 }
 
 function renderMoverSide(rows, side, windowName, targetId) {
@@ -704,7 +704,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     const stateText = moverState(row, side, windowName);
     tr.innerHTML = `
       <td>${moverRank(row, side, windowName) ?? "—"}</td>
-      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}${side === "gainer" ? `<button class="btn mini icon-only mover-copy-one" title="Copy ${baseCoinName(row.symbol)}" aria-label="Copy ${baseCoinName(row.symbol)}">⧉</button>` : ""}</td>
+      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}${side === "gainer" ? `<button class="btn mini icon-only mover-copy-one" title="Copy ${copyCoinSymbol(row.symbol)}" aria-label="Copy ${copyCoinSymbol(row.symbol)}">⧉</button>` : ""}</td>
       <td class="${pctClass(row.change_1h_pct)}">${fmtPct(row.change_1h_pct)}</td>
       <td class="${pctClass(row.change_4h_pct)}">${fmtPct(row.change_4h_pct)}</td>
       <td class="${pctClass(row.change_24h_pct)}">${fmtPct(row.change_24h_pct)}</td>
@@ -716,7 +716,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     if (copyOne) {
       copyOne.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        copyText(baseCoinName(row.symbol));
+        copyText(copyCoinSymbol(row.symbol));
       });
     }
     tbody.appendChild(tr);
@@ -737,7 +737,7 @@ function renderMarketMovers(payload) {
   if (copyAll) {
     const topNames = (selected.gainers || [])
       .slice(0, 10)
-      .map((row) => baseCoinName(row?.symbol))
+      .map((row) => copyCoinSymbol(row?.symbol))
       .filter(Boolean);
     copyAll.disabled = topNames.length === 0;
     copyAll.title = `Copy ${topNames.length} nama Top Gainers ${windowName.toUpperCase()}`;
