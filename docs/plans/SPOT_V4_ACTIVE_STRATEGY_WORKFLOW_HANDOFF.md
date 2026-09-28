@@ -2232,3 +2232,53 @@ update Git docs after each accepted repair
 ```
 
 No production Strategy mutation is authorized by this plan.
+
+---
+
+## R1 closeout — 2026-09-28
+
+`R1_ORIGIN_STRATEGY_PRESERVATION_V1` is implemented and active as a research-only forward shadow.
+
+```text
+PR #450
+deploy / merge SHA = b7bf02a8b1c5ddfe1acefaac54f5c8b2b49d786f
+runtime hash parity = PASS
+targeted tests = 19 / 19 PASS
+broader Strategy / provenance suite = 78 / 78 PASS
+Phase-B replay: 2,140 / 2,140 origins preserved
+expansion-origin -> PULLBACK = 1,311
+origin overwrite failures = 0
+forward pilot exact SGT-3 snapshot parity = PASS
+```
+
+R1 now persists the pre-admission multi-label Strategy origin separately from later entry state. Missing market-regime or USDT.D evidence remains explicit `UNAVAILABLE_AT_ORIGIN_SNAPSHOT`; future/outcome data is not used.
+
+The required regression passes:
+
+```text
+origin Strategy = BREAKOUT
+later entry_state_strategy = PULLBACK
+=> origin Strategy remains BREAKOUT
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r1_origin_strategy_preservation_v1/R1_DEPLOYMENT_RECEIPT.txt
+```
+
+SentinelX-user cron is installed every five minutes with `flock`. Exact deploy first cycle passed. At documentation closeout a natural cron tick had not yet emitted a new log row, so that verification is recorded as pending rather than inferred.
+
+Safety remains `DECISION_AUTHORITY=NONE`, `EXECUTION_EFFECT=NONE`, and all production/Strategy/Profile/READY/Paper/Telegram/BE/live mutation flags remain false.
+
+### Next exact task
+
+```text
+R2_EXACT_LINEAGE_BRIDGE_V1
+IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION
+```
+
+R2 must carry exact identity `origin_event_id -> opportunity_id -> generation_id -> market_context_id -> entry_plan_id -> signal_id`. Symbol-only, future, outcome-based, or retrospective nearest-event joins without exact-generation proof remain forbidden.
+
+Do not repeat SGT2/SGT3 diagnosis. The frozen promotion gate remains >=30 decisive exact-plan outcomes/cell, TP1_FIRST >=65%, historical rows excluded from forward wins, and separate production change control required.
+
