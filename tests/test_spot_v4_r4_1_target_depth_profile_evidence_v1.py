@@ -272,3 +272,44 @@ def test_mutation_and_network_boundaries_are_zero():
     assert M.DECISION_AUTHORITY == "NONE"
     assert M.EXECUTION_EFFECT == "NONE"
     assert all(v is False for v in M.MUTATION_CONTRACT.values())
+
+
+def test_r4_terminal_ahead_of_a2_cache_is_source_lag_not_failure():
+    row = reg()
+    depth = M.advance_depth(row, None, [bar(1, 103.0, 99.0)])
+    out = M.build_evaluation_row(
+        row,
+        depth,
+        r4_terminal={
+            "outcome_state": "STOP_FIRST",
+            "event_at": "2026-09-28T10:10:59.999Z",
+            "evaluated_through": "2026-09-28T10:10:59.999Z",
+        },
+        r4_current={},
+        a2_row=None,
+        observed_at=M.parse_dt("2026-09-28T10:11:00Z"),
+    )
+    assert out["first_edge"]["r4_parity"] == "WAIT_A2_SOURCE_LAG"
+
+
+def test_true_parity_mismatch_after_both_cover_event_is_failure():
+    row = reg()
+    depth = M.new_depth_state(row)
+    depth.update({
+        "first_edge_outcome": "TP1_FIRST",
+        "first_edge_event_at": "2026-09-28T10:05:59.999Z",
+        "evaluated_through": "2026-09-28T10:10:59.999Z",
+    })
+    out = M.build_evaluation_row(
+        row,
+        depth,
+        r4_terminal={
+            "outcome_state": "STOP_FIRST",
+            "event_at": "2026-09-28T10:06:59.999Z",
+            "evaluated_through": "2026-09-28T10:10:59.999Z",
+        },
+        r4_current={},
+        a2_row=None,
+        observed_at=M.parse_dt("2026-09-28T10:11:00Z"),
+    )
+    assert out["first_edge"]["r4_parity"] == "FAIL"
