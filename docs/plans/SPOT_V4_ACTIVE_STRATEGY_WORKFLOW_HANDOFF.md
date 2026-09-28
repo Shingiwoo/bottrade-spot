@@ -7,6 +7,9 @@
 
 New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
 
+> **Parallel active repair lane — Micro Sonar / Market-Mover / Fast Qualification:**
+> For Sonar early-detection, forward-measurement, false-INVALID, Major-Mover context, and future production-paper fastpath work, read `docs/plans/SPOT_V4_MICRO_SONAR_FORWARD_REPAIR_HANDOFF_20260928.md` before implementation.
+
 
 ## Current Phase-B execution checkpoint — 2026-09-26
 
