@@ -334,3 +334,57 @@ def test_major_mover_precursor_is_priority_context_not_qualification_blocker():
     assert enriched["major_mover_non_blocking"] is True
     assert enriched["changes_admission"] is False
     assert enriched["ready_mutation"] is False
+
+
+def test_second_leg_deep_pullback_from_old_high_is_not_terminal_invalid_by_itself():
+    frames = trending_frames()
+    frames["1h"].loc[frames["1h"].index[-3], "high"] = 120.0
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=sr_open_room(),
+    ):
+        result = qualify_candidate(
+            symbol="REACCELUSDT",
+            frames=frames,
+            btc_frames=flat_btc_frames(),
+            sonar_row={
+                "sonar_state": "ARMED",
+                "activity_state": "SECOND_LEG",
+                "motion_lane": "SECOND_LEG",
+                "attention_score": 70,
+                "features": {"change_24h_pct": 8.0},
+            },
+            micro_row={"micro_state": "EARLY_ARMED"},
+            observed_at=NOW,
+        )
+    assert result["decision_snapshot"]["drawdown_from_high_pct"] <= -8.0
+    assert result["decision_snapshot"]["recovery_lane"] is True
+    assert "DEEP_PULLBACK_FROM_PRIOR_EXPANSION" in result["reason_codes"]
+    assert result["qualification_status"] != "INVALID"
+
+
+def test_fresh_deep_pullback_remains_strict_invalid():
+    frames = trending_frames()
+    frames["1h"].loc[frames["1h"].index[-3], "high"] = 120.0
+    with patch(
+        "screener_v33.spot_v4.sonar_fast_qualification_v1.extract_support_resistance",
+        return_value=sr_open_room(),
+    ):
+        result = qualify_candidate(
+            symbol="FRESHUSDT",
+            frames=frames,
+            btc_frames=flat_btc_frames(),
+            sonar_row={
+                "sonar_state": "ARMED",
+                "activity_state": "ACTIVE",
+                "motion_lane": "FRESH",
+                "attention_score": 70,
+                "features": {"change_24h_pct": 8.0},
+            },
+            micro_row={"micro_state": "EARLY_ARMED"},
+            observed_at=NOW,
+        )
+    assert result["decision_snapshot"]["drawdown_from_high_pct"] <= -8.0
+    assert result["decision_snapshot"]["recovery_lane"] is False
+    assert result["qualification_status"] == "INVALID"
+    assert "FRESH_DEEP_PULLBACK_INVALID" in result["reason_codes"]
