@@ -2498,3 +2498,133 @@ IMPLEMENT_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1_NO_PRODUCTION_MUTATION
 
 R4 must use immutable exact-plan identity and post-decision price path to produce only `TP1_FIRST / STOP_FIRST / AMBIGUOUS / WAIT_MATURITY`. Same-candle TP1+SL without provable intrabar order remains `AMBIGUOUS`; current legacy `INVALID` must not be silently relabeled as `STOP_FIRST`.
 
+---
+
+## R4 closeout — 2026-09-28
+
+`R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1` is implemented and active as a research-only exact-plan outcome plane.
+
+Accepted implementation:
+
+```text
+PR #461
+deploy SHA = 10d8a54cf407e7d4bd29dfba45ed3773a87fb5de
+runtime hash parity = PASS
+focused tests = 39 / 39 PASS
+broader outcome + exact-plan suite = 85 / 85 PASS
+```
+
+R4 freezes and verifies this exact chain before any market-path observation:
+
+```text
+R3 owner
++ R2 exact lineage
++ immutable Canonical READY
++ canonical plan_hash verification
+↓
+exact decision_at
+exact entry
+exact structural SL
+exact TP1
+exact opportunity_id
+generation_id + generation_instance_id
+market_context_id
+entry_plan_id
+signal_id
+```
+
+Outcome schema is frozen to:
+
+```text
+TP1_FIRST
+STOP_FIRST
+AMBIGUOUS
+WAIT_MATURITY
+```
+
+R4 never reads legacy PAPER `TP1 / INVALID / WAIT`, and legacy `INVALID` is never relabelled as `STOP_FIRST`.
+
+### Market-path contract
+
+Settlement uses Binance Spot public closed `1m` klines. The partially elapsed decision candle is excluded, so no pre-decision price movement can leak into outcome adjudication.
+
+```text
+first eligible evidence = first full closed 1m candle after decision_at
+TP1 only touched first  -> TP1_FIRST
+SL only touched first   -> STOP_FIRST
+TP1 + SL same closed 1m -> AMBIGUOUS
+neither                 -> WAIT_MATURITY
+```
+
+No forced maturity horizon was invented because the canonical R4 handoff specifies no terminal time horizon. `WAIT_MATURITY` persists until exact first-touch evidence becomes available.
+
+Kline evidence is contiguous and fail-closed. Current Binance REST contract supports `1m`, maximum limit 1000, explicit open/close time, and request weight 2. R4 processes at most four candidates per five-minute cycle, bounding added request weight to 8/cycle.
+
+### R4 cohort boundary
+
+Runtime activation:
+
+```text
+R4 activated_at = 2026-09-28T03:04:39.708076Z
+```
+
+Only exact plans whose `decision_at >= activated_at` are marked promotion-cohort eligible. Earlier exact plans may be used only as R4 validation evidence.
+
+The existing ACMUSDT exact chain is therefore explicitly validation-only:
+
+```text
+signal_id = BSP-763f4dfd54688048ab485ede
+owner = FAST_PULLBACK
+entry = 0.290
+SL = 0.284
+TP1 = 0.302
+promotion_cohort_eligible = false
+outcome = WAIT_MATURITY
+MFE at first runtime cycle = +3.10344828%
+MAE at first runtime cycle = -1.37931034%
+cycle errors = 0
+```
+
+It must not become an R5 promotion win after the fact.
+
+### Safety
+
+```text
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+LEGACY_PAPER_OUTCOME_READ=false
+INVALID_RELABELLED_AS_STOP_FIRST=false
+OUTCOME_FEEDBACK_TO_STRATEGY=false
+HISTORICAL_ROWS_COUNT_AS_FORWARD_PROMOTION_EVIDENCE=false
+PRODUCTION_MUTATION=false
+STRATEGY_MUTATION=false
+PROFILE_MUTATION=false
+READY_MUTATION=false
+PAPER_MUTATION=false
+TELEGRAM_MUTATION=false
+BE_MUTATION=false
+LIVE_ORDER_CHANGE=false
+SERVICE_RESTART=false
+```
+
+### Next exact task
+
+```text
+R5_REBUILD_FORWARD_PROMOTION_COHORT_V1
+INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER
+```
+
+R5 must start a new cohort after the R4 cutover and may count only post-cutover exact plans with corrected R1 origin, R2 lineage, R3 owner, and R4 terminal schema. Pre-R4 validation rows and the 2,140 historical anchors remain excluded from forward promotion wins.
+
+### R4 natural scheduler verification
+
+```text
+natural scheduler observed_at = 2026-09-28T03:05:01.891836Z
+cycle = PASS
+new registrations = 0
+cycle errors = 0
+ACMUSDT remains WAIT_MATURITY
+```
+
+The cron path therefore preserves the frozen R4 activation boundary and does not duplicate the pre-cutover validation registration.
+
