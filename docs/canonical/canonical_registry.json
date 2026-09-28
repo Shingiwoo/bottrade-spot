@@ -1875,7 +1875,7 @@
     },
     "spot_v4_r4_exact_forward_outcome_adjudicator_v1": {
       "version": "1.0.0",
-      "status": "ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS",
+      "status": "ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS",
       "runtime_authority": "RESEARCH_ONLY_ACTIVE",
       "deployed": true,
       "decision_authority": "NONE",
@@ -1940,7 +1940,11 @@
       "service_restart": false,
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r4_exact_forward_outcome_adjudicator_v1/R4_DEPLOYMENT_RECEIPT.txt",
       "doc": "docs/releases/SPOT_V4_R4_EXACT_FORWARD_OUTCOME_ADJUDICATOR_V1.md",
-      "next_action": "INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER"
+      "next_action": "INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER",
+      "natural_scheduler_cycle": "PASS",
+      "natural_scheduler_observed_at": "2026-09-28T03:05:01.891836Z",
+      "natural_scheduler_new_registration_count": 0,
+      "natural_scheduler_cycle_error_count": 0
     }
   }
 }
