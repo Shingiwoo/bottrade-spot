@@ -2267,7 +2267,7 @@ Runtime receipt:
 /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r1_origin_strategy_preservation_v1/R1_DEPLOYMENT_RECEIPT.txt
 ```
 
-SentinelX-user cron is installed every five minutes with `flock`. Exact deploy first cycle passed. At documentation closeout a natural cron tick had not yet emitted a new log row, so that verification is recorded as pending rather than inferred.
+SentinelX-user cron is installed every five minutes with `flock`. Exact deploy first cycle passed, and the first natural scheduler tick was observed as `NOOP_SAME_SOURCE_SNAPSHOT`, confirming the scheduler path without duplicating an origin event.
 
 Safety remains `DECISION_AUTHORITY=NONE`, `EXECUTION_EFFECT=NONE`, and all production/Strategy/Profile/READY/Paper/Telegram/BE/live mutation flags remain false.
 
