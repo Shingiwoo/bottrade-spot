@@ -1718,7 +1718,7 @@
     },
     "spot_v4_r1_origin_strategy_preservation_v1": {
       "version": "1.0.0",
-      "status": "ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS",
+      "status": "ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS",
       "runtime_authority": "RESEARCH_ONLY_ACTIVE",
       "deployed": true,
       "decision_authority": "NONE",
@@ -1750,10 +1750,11 @@
       "live_order_change": false,
       "scheduler_owner": "sentinelx",
       "scheduler": "cron_every_5m_with_flock",
-      "natural_scheduler_cycle_verified_at_closeout": false,
+      "natural_scheduler_cycle_verified_at_closeout": true,
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r1_origin_strategy_preservation_v1/R1_DEPLOYMENT_RECEIPT.txt",
       "doc": "docs/releases/SPOT_V4_R1_ORIGIN_STRATEGY_PRESERVATION_V1.md",
-      "next_action": "IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION"
+      "next_action": "IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION",
+      "natural_scheduler_cycle_status": "PASS_NOOP_SAME_SOURCE_SNAPSHOT"
     }
   }
 }
