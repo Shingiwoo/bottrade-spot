@@ -1,3 +1,12 @@
+## 2026-09-28 — Web UI Health Semantics V1
+
+- Fixed Live Monitor falsely showing `DEGRADED` merely because Signal Dev/Paper had expected admission-gate rejected rows.
+- UI health now degrades only when `lifecycle_error_count > 0`.
+- `PASS_WITH_BLOCKED_ROWS` + zero lifecycle errors remains `FRESH`; rejected rows are reported separately as `blocked_signal_count`.
+- Current runtime proof: 21 blocked FAST Strength-First rows, 0 lifecycle errors -> projected UI `FRESH`.
+- Presentation-only; no admission/READY/Paper/Telegram/BE/live-order behavior changed.
+- See `docs/releases/SPOT_V4_WEB_UI_HEALTH_SEMANTICS_V1.md`.
+
 ## 2026-09-28 — Full Pair Copy + RLUSD Stablecoin Exclusion V1
 
 - Top Gainers copy-all and per-row copy now preserve the full pair symbol, including the trailing `USDT` quote (for example `UUSDT` remains `UUSDT`).

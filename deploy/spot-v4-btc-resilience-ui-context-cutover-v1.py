@@ -239,6 +239,7 @@ def main() -> int:
                 "TOP_GAINERS_COPY_INDIVIDUAL=PASS",
                 "TOP_GAINERS_COPY_PRESERVES_USDT=PASS",
                 "RLUSD_STABLECOIN_BLOCK=PASS",
+                "UI_HEALTH_REJECTS_NOT_DEGRADED=PASS",
                 "BTC_USDT_REFERENCE=PASS",
                 "USDTD_REFERENCE=PASS",
                 "CAPTURED_SPLIT_WIB=PASS",

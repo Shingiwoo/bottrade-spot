@@ -689,7 +689,12 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         market_reference.setdefault("btc_context", deepcopy(resilience_reference.get("btc") or {}))
         market_reference.setdefault("usdt_d_context", deepcopy(resilience_reference.get("usdt_d") or {}))
 
-    degraded = bool(status.get("lifecycle_error_count") or status.get("rejected_count"))
+    lifecycle_error_count = int(status.get("lifecycle_error_count") or 0)
+    blocked_signal_count = int(status.get("rejected_count") or 0)
+    # Admission-gate rejects are an expected filtering outcome, not a UI
+    # health failure. Only actual lifecycle processing errors make the
+    # presentation DEGRADED.
+    degraded = lifecycle_error_count > 0
     return {
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
@@ -725,17 +730,28 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "ready_pending_position_count": len(ready_pending_positions),
             "observation_active_count": len(active),
             "observation_monitoring_count": len(observation_monitoring),
+            "blocked_signal_count": blocked_signal_count,
+            "lifecycle_error_count": lifecycle_error_count,
+            "paper_status": status.get("status"),
             "market_mover_model": market_movers.get("model"),
             "market_mover_multi_window_complete": market_movers.get("multi_window_complete"),
             "status": "DEGRADED" if degraded else "FRESH",
             "served_at_utc": now.isoformat(),
             "source_evaluated_at": status["evaluated_at"],
             "message": (
-                "Sebagian lifecycle tertunda; periksa waktu pengamatan setiap sinyal."
+                f"Lifecycle error terdeteksi ({lifecycle_error_count}); periksa waktu pengamatan setiap sinyal."
                 if degraded
                 else (
-                    f"Sumber canonical aktif. Rotation terisi {len(candidates)}/{presentation_target}; "
-                    f"reserve discovery {reserve_backfill_count}. Kandidat discovery bukan instruksi entry."
+                    (
+                        f"Sumber canonical sehat. {blocked_signal_count} kandidat ditahan admission gate "
+                        f"(bukan lifecycle error); Rotation {len(candidates)}/{presentation_target}, "
+                        f"reserve discovery {reserve_backfill_count}."
+                    )
+                    if blocked_signal_count
+                    else (
+                        f"Sumber canonical aktif. Rotation terisi {len(candidates)}/{presentation_target}; "
+                        f"reserve discovery {reserve_backfill_count}. Kandidat discovery bukan instruksi entry."
+                    )
                 )
             ),
             "decision_authority": "NONE", "execution_effect": "NONE",
