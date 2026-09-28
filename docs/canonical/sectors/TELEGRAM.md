@@ -759,3 +759,26 @@ This is exact base-asset membership, not a suffix heuristic. Eligible crypto
 symbols are unaffected. Telegram remains presentation/lifecycle transport only
 and gains no READY, strategy, entry, BE, or live-order authority from this
 filter alignment.
+
+
+## Web presentation health semantics alignment
+
+Status: **CANONICAL PRESENTATION CONTRACT**
+
+The web presentation layer may expose Signal Dev/Paper health telemetry, but
+expected admission-gate blocked rows are not lifecycle failures.
+
+Health mapping:
+
+```text
+lifecycle_error_count > 0
+→ web UI DEGRADED
+
+rejected_count > 0 AND lifecycle_error_count = 0
+→ web UI FRESH
+→ blocked rows reported separately as admission-gate filtering
+```
+
+This presentation mapping does not change Telegram lifecycle semantics,
+admission decisions, READY, Paper execution, BE authority, or live-order
+eligibility.

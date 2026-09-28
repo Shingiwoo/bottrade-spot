@@ -1,3 +1,26 @@
+## Web UI Health Semantics V1
+
+```text
+RELEASE                       = SPOT_V4_WEB_UI_HEALTH_SEMANTICS_V1
+STATUS                        = IMPLEMENTED_PENDING_CUTOVER
+CHANGE_TYPE                   = PRESENTATION_ONLY
+CANONICAL_BEHAVIOR_CHANGE     = NO
+OLD_DEGRADED_CONDITION        = lifecycle_error_count OR rejected_count
+NEW_DEGRADED_CONDITION        = lifecycle_error_count > 0
+BLOCKED_ROWS_EXPOSED          = YES
+PAPER_STATUS_EXPOSED          = YES
+CURRENT_BLOCKED_ROWS          = 21
+CURRENT_LIFECYCLE_ERRORS      = 0
+CURRENT_PROJECTED_UI_STATUS   = FRESH
+READY_CHANGE                  = NO
+PAPER_BEHAVIOR_CHANGE         = NO
+TELEGRAM_CHANGE               = NO
+BE_CHANGE                     = NO
+LIVE_ORDER_CHANGE             = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_WEB_UI_HEALTH_SEMANTICS_V1.md`.
+
 ## Full Pair Copy + RLUSD Stablecoin Exclusion V1
 
 ```text

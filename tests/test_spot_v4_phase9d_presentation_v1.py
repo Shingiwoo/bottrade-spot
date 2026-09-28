@@ -692,3 +692,41 @@ def test_active_signal_web_surface_contains_trigger_and_lane_badges():
     assert ".lane-badge.swing" in css
     assert "trigger-badge" in css
     assert ".trigger-badge.repeat" in css
+
+
+def test_expected_admission_rejects_do_not_mark_ui_degraded(sources):
+    root, discovery, _ = sources
+    status_path = root / "spot_v4_signal_dev_paper_v1/latest_status.json"
+    mutate(
+        status_path,
+        status="PASS_WITH_BLOCKED_ROWS",
+        rejected_count=21,
+        lifecycle_error_count=0,
+        rejected=[
+            {"symbol": "ACMUSDT", "reasons": ["SONAR_DECISION_MISSING"]},
+        ],
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert data["ui"]["status"] == "FRESH"
+    assert data["ui"]["blocked_signal_count"] == 21
+    assert data["ui"]["lifecycle_error_count"] == 0
+    assert data["ui"]["paper_status"] == "PASS_WITH_BLOCKED_ROWS"
+    assert "admission gate" in data["ui"]["message"]
+    assert "bukan lifecycle error" in data["ui"]["message"]
+
+
+def test_actual_lifecycle_errors_still_mark_ui_degraded(sources):
+    root, discovery, _ = sources
+    status_path = root / "spot_v4_signal_dev_paper_v1/latest_status.json"
+    mutate(
+        status_path,
+        status="PASS_WITH_BLOCKED_ROWS",
+        rejected_count=0,
+        lifecycle_error_count=2,
+        lifecycle_errors=[{"symbol": "TESTUSDT", "error": "TEST_ERROR"}],
+    )
+    data = snapshot(root, discovery, now=NOW)
+    assert data["ui"]["status"] == "DEGRADED"
+    assert data["ui"]["blocked_signal_count"] == 0
+    assert data["ui"]["lifecycle_error_count"] == 2
+    assert "Lifecycle error terdeteksi (2)" in data["ui"]["message"]
