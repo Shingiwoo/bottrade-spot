@@ -12,6 +12,7 @@ import time
 
 from screener_v33.client import BinancePublicClient
 from screener_v33.spot_v4.unified_market_context_v1 import (
+    apply_resilience_memory,
     build_market_context_registry,
     classify_context_changes,
 )
@@ -112,6 +113,7 @@ def _run_once(args) -> int:
         usdt_history_path=args.usdt_d_history,
         upstream_max_age_minutes=args.upstream_max_age_minutes,
     )
+    current = apply_resilience_memory(prior, current)
     events = classify_context_changes(prior, current)
     runtime_seconds = time.monotonic() - started
 

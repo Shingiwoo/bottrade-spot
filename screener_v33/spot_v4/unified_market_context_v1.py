@@ -11,6 +11,7 @@ strategy, entry, READY, paper signals, Telegram, BE handoff or live orders.
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from copy import deepcopy
 import hashlib
 import math
 from pathlib import Path
@@ -25,7 +26,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -392,6 +393,255 @@ def _market_pressure_resilience_v2(
     }
 
 
+RESILIENCE_MEMORY_TTL_MINUTES = {
+    "EARLY_5M_ONLY": 20.0,
+    "TACTICAL_5M_15M": 45.0,
+    "PARTIAL_PRESSURE": 30.0,
+    "CONFIRMED_WITH_1H": 120.0,
+}
+RESILIENCE_MEMORY_DEFAULT_TTL_MINUTES = 30.0
+RESILIENCE_BADGE_CLASSES = {
+    "COUNTER_MARKET_LEADER",
+    "DEFENSIVE_OUTPERFORMER",
+    "RELATIVE_OUTPERFORMER",
+}
+
+
+def _resilience_memory_source(
+    row: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    memory = (
+        row.get("market_pressure_resilience_memory")
+        if isinstance(row.get("market_pressure_resilience_memory"), Mapping)
+        else {}
+    )
+    if memory.get("last_proven_at") and memory.get("resilience_class"):
+        return dict(memory)
+
+    resilience = (
+        row.get("market_pressure_resilience")
+        if isinstance(row.get("market_pressure_resilience"), Mapping)
+        else {}
+    )
+    klass = str(resilience.get("resilience_class") or "")
+    risk_frames = list(resilience.get("risk_off_frames") or [])
+    observed_at = row.get("observed_at")
+    if (
+        klass in RESILIENCE_BADGE_CLASSES
+        and risk_frames
+        and observed_at
+        and resilience.get("resilience_score") is not None
+    ):
+        confirmation = str(resilience.get("confirmation_state") or "PARTIAL_PRESSURE")
+        return {
+            "state": "ACTIVE",
+            "first_proven_at": observed_at,
+            "last_proven_at": observed_at,
+            "age_minutes": 0.0,
+            "ttl_minutes": RESILIENCE_MEMORY_TTL_MINUTES.get(
+                confirmation, RESILIENCE_MEMORY_DEFAULT_TTL_MINUTES
+            ),
+            "resilience_class": klass,
+            "resilience_score": resilience.get("resilience_score"),
+            "confirmation_state": confirmation,
+            "risk_off_frames": risk_frames,
+            "timeframes": deepcopy(resilience.get("timeframes") or {}),
+        }
+    return None
+
+
+def apply_resilience_memory(
+    prior_state: Mapping[str, Any] | None,
+    current_state: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Persist recent proven BTC-downside resilience with bounded hysteresis.
+
+    A new risk-off test that no longer qualifies invalidates memory immediately.
+    Neutral/risk-on refreshes retain the most recent qualifying observation only
+    for the confirmation-specific TTL. This is research/presentation telemetry
+    only and never changes READY, qualification or execution authority.
+    """
+
+    observed = _parse_dt(current_state.get("observed_at"))
+    if observed is None:
+        raise ValueError("CURRENT_MARKET_CONTEXT_OBSERVED_AT_INVALID")
+
+    prior_by_symbol: dict[str, Mapping[str, Any]] = {}
+    for raw in ((prior_state or {}).get("contexts") or []):
+        if not isinstance(raw, Mapping):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        existing = prior_by_symbol.get(symbol)
+        if existing is None:
+            prior_by_symbol[symbol] = raw
+            continue
+        old_dt = _parse_dt(existing.get("observed_at"))
+        new_dt = _parse_dt(raw.get("observed_at"))
+        if new_dt is not None and (old_dt is None or new_dt > old_dt):
+            prior_by_symbol[symbol] = raw
+
+    active = recent = invalidated = expired = 0
+    for row in current_state.get("contexts") or []:
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("symbol") or "").upper()
+        resilience = (
+            row.get("market_pressure_resilience")
+            if isinstance(row.get("market_pressure_resilience"), Mapping)
+            else {}
+        )
+        klass = str(resilience.get("resilience_class") or "")
+        risk_frames = list(resilience.get("risk_off_frames") or [])
+        qualifies_now = bool(
+            klass in RESILIENCE_BADGE_CLASSES
+            and risk_frames
+            and resilience.get("resilience_score") is not None
+        )
+
+        if qualifies_now:
+            confirmation = str(
+                resilience.get("confirmation_state") or "PARTIAL_PRESSURE"
+            )
+            prior_source = _resilience_memory_source(prior_by_symbol.get(symbol, {}))
+            first_proven_at = (
+                prior_source.get("first_proven_at")
+                if prior_source
+                and prior_source.get("resilience_class") == klass
+                else current_state.get("observed_at")
+            )
+            row["market_pressure_resilience_memory"] = {
+                "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+                "schema_version": "1.0.0",
+                "state": "ACTIVE",
+                "first_proven_at": first_proven_at,
+                "last_proven_at": current_state.get("observed_at"),
+                "age_minutes": 0.0,
+                "ttl_minutes": RESILIENCE_MEMORY_TTL_MINUTES.get(
+                    confirmation, RESILIENCE_MEMORY_DEFAULT_TTL_MINUTES
+                ),
+                "resilience_class": klass,
+                "resilience_score": resilience.get("resilience_score"),
+                "confirmation_state": confirmation,
+                "risk_off_frames": risk_frames,
+                "timeframes": deepcopy(resilience.get("timeframes") or {}),
+                "ranking_hint_only": True,
+                "hard_gate": False,
+                "decision_authority": "NONE",
+                "used_for_decision": False,
+                "execution_effect": "NONE",
+            }
+            active += 1
+            continue
+
+        prior_source = _resilience_memory_source(prior_by_symbol.get(symbol, {}))
+
+        # A fresh risk-off test is stronger evidence than stale memory. If the
+        # coin fails the new test, clear the badge immediately.
+        if risk_frames:
+            row["market_pressure_resilience_memory"] = {
+                "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+                "schema_version": "1.0.0",
+                "state": "INVALIDATED_BY_NEW_PRESSURE",
+                "invalidated_at": current_state.get("observed_at"),
+                "resilience_class": klass,
+                "resilience_score": resilience.get("resilience_score"),
+                "confirmation_state": resilience.get("confirmation_state"),
+                "risk_off_frames": risk_frames,
+                "ranking_hint_only": True,
+                "hard_gate": False,
+                "decision_authority": "NONE",
+                "used_for_decision": False,
+                "execution_effect": "NONE",
+            }
+            invalidated += 1
+            continue
+
+        if prior_source:
+            last_dt = _parse_dt(prior_source.get("last_proven_at"))
+            ttl = float(
+                prior_source.get("ttl_minutes")
+                or RESILIENCE_MEMORY_TTL_MINUTES.get(
+                    str(prior_source.get("confirmation_state") or ""),
+                    RESILIENCE_MEMORY_DEFAULT_TTL_MINUTES,
+                )
+            )
+            age = (
+                max(0.0, (observed - last_dt).total_seconds() / 60.0)
+                if last_dt is not None
+                else ttl + 1.0
+            )
+            if age <= ttl:
+                memory = deepcopy(prior_source)
+                memory.update(
+                    {
+                        "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+                        "schema_version": "1.0.0",
+                        "state": "RECENT_PROVEN",
+                        "age_minutes": round(age, 3),
+                        "ttl_minutes": ttl,
+                        "ranking_hint_only": True,
+                        "hard_gate": False,
+                        "decision_authority": "NONE",
+                        "used_for_decision": False,
+                        "execution_effect": "NONE",
+                    }
+                )
+                row["market_pressure_resilience_memory"] = memory
+                recent += 1
+                continue
+
+            row["market_pressure_resilience_memory"] = {
+                "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+                "schema_version": "1.0.0",
+                "state": "EXPIRED",
+                "last_proven_at": prior_source.get("last_proven_at"),
+                "age_minutes": round(age, 3),
+                "ttl_minutes": ttl,
+                "resilience_class": prior_source.get("resilience_class"),
+                "ranking_hint_only": True,
+                "hard_gate": False,
+                "decision_authority": "NONE",
+                "used_for_decision": False,
+                "execution_effect": "NONE",
+            }
+            expired += 1
+            continue
+
+        row["market_pressure_resilience_memory"] = {
+            "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+            "schema_version": "1.0.0",
+            "state": "NONE",
+            "ranking_hint_only": True,
+            "hard_gate": False,
+            "decision_authority": "NONE",
+            "used_for_decision": False,
+            "execution_effect": "NONE",
+        }
+
+    counts = current_state.setdefault("counts", {})
+    counts["market_pressure_resilience_memory"] = {
+        "ACTIVE": active,
+        "RECENT_PROVEN": recent,
+        "INVALIDATED_BY_NEW_PRESSURE": invalidated,
+        "EXPIRED": expired,
+    }
+    current_state["market_pressure_resilience_memory_policy"] = {
+        "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1",
+        "schema_version": "1.0.0",
+        "ttl_minutes": dict(RESILIENCE_MEMORY_TTL_MINUTES),
+        "default_ttl_minutes": RESILIENCE_MEMORY_DEFAULT_TTL_MINUTES,
+        "new_risk_off_failure_invalidates_immediately": True,
+        "ranking_hint_only": True,
+        "hard_gate": False,
+        "decision_authority": "NONE",
+        "used_for_decision": False,
+        "execution_effect": "NONE",
+    }
+    return current_state
+
+
 def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
     btc = row.get("btc") if isinstance(row.get("btc"), Mapping) else {}
     usdt = row.get("usdt_d") if isinstance(row.get("usdt_d"), Mapping) else {}
@@ -405,6 +655,11 @@ def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         if isinstance(row.get("market_pressure_resilience"), Mapping)
         else {}
     )
+    resilience_memory = (
+        row.get("market_pressure_resilience_memory")
+        if isinstance(row.get("market_pressure_resilience_memory"), Mapping)
+        else {}
+    )
     return (
         row.get("macro_regime"),
         btc.get("btc_stress_state"),
@@ -412,6 +667,9 @@ def _context_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         rs.get("relative_strength_1h_state"),
         resilience.get("resilience_class"),
         resilience.get("confirmation_state"),
+        resilience_memory.get("state"),
+        resilience_memory.get("resilience_class"),
+        resilience_memory.get("last_proven_at"),
         bool(row.get("context_complete")),
         row.get("error_code"),
     )
@@ -779,6 +1037,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "build_market_context_registry",
     "classify_context_changes",
+    "apply_resilience_memory",
     "_context_completeness",
     "USDTD_TELEMETRY_ONLY_POLICY",
 ]

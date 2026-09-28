@@ -82,30 +82,58 @@ def phase_evidence(path, now):
         return {}, str(exc)
 
 
-def _resilience_badge(resilience):
-    if not isinstance(resilience, dict):
-        return None
-    risk_frames = list(resilience.get("risk_off_frames") or [])
-    score = resilience.get("resilience_score")
-    klass = str(resilience.get("resilience_class") or "")
-    if not risk_frames or score is None:
-        return None
+def _resilience_badge(resilience, memory=None):
+    resilience = resilience if isinstance(resilience, dict) else {}
+    memory = memory if isinstance(memory, dict) else {}
     labels = {
         "COUNTER_MARKET_LEADER": ("BTC↓ LEADER", "leader"),
         "DEFENSIVE_OUTPERFORMER": ("BTC↓ STRONG", "strong"),
         "RELATIVE_OUTPERFORMER": ("BTC↓ RS+", "relative"),
     }
-    if klass not in labels:
+
+    current_frames = list(resilience.get("risk_off_frames") or [])
+    current_class = str(resilience.get("resilience_class") or "")
+    current_score = resilience.get("resilience_score")
+    current_valid = bool(
+        current_frames
+        and current_score is not None
+        and current_class in labels
+    )
+
+    if current_valid:
+        source = resilience
+        evidence_state = "ACTIVE"
+        age_minutes = 0.0
+        ttl_minutes = memory.get("ttl_minutes")
+        last_proven_at = memory.get("last_proven_at")
+    elif str(memory.get("state") or "") == "RECENT_PROVEN":
+        source = memory
+        evidence_state = "RECENT_PROVEN"
+        age_minutes = memory.get("age_minutes")
+        ttl_minutes = memory.get("ttl_minutes")
+        last_proven_at = memory.get("last_proven_at")
+    else:
         return None
+
+    klass = str(source.get("resilience_class") or "")
+    score = source.get("resilience_score")
+    risk_frames = list(source.get("risk_off_frames") or [])
+    if klass not in labels or score is None or not risk_frames:
+        return None
+
     label, level = labels[klass]
     return {
         "label": label,
         "level": level,
+        "evidence_state": evidence_state,
         "resilience_class": klass,
         "resilience_score": score,
-        "confirmation_state": resilience.get("confirmation_state"),
+        "confirmation_state": source.get("confirmation_state"),
         "risk_off_frames": risk_frames,
-        "timeframes": deepcopy(resilience.get("timeframes") or {}),
+        "timeframes": deepcopy(source.get("timeframes") or {}),
+        "age_minutes": age_minutes,
+        "ttl_minutes": ttl_minutes,
+        "last_proven_at": last_proven_at,
         "ranking_hint_only": True,
         "hard_gate": False,
         "decision_authority": "NONE",
@@ -175,8 +203,14 @@ def _attach_resilience(row, resilience_index):
     resilience = context.get("market_pressure_resilience")
     if not isinstance(resilience, dict):
         return
+    memory = (
+        context.get("market_pressure_resilience_memory")
+        if isinstance(context.get("market_pressure_resilience_memory"), dict)
+        else {}
+    )
     row["market_pressure_resilience"] = deepcopy(resilience)
-    row["btc_resilience_badge"] = _resilience_badge(resilience)
+    row["market_pressure_resilience_memory"] = deepcopy(memory)
+    row["btc_resilience_badge"] = _resilience_badge(resilience, memory)
 
 
 def _annotate_market_movers(market_movers, resilience_index):

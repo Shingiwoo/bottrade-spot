@@ -1,3 +1,43 @@
+## BTC Resilience Persistence / Hysteresis V1
+
+```text
+RELEASE                         = SPOT_V4_BTC_RESILIENCE_PERSISTENCE_V1
+STATUS                          = IMPLEMENTED_PENDING_PRODUCTION_CUTOVER
+CHANGE_TYPE                     = RESEARCH_TELEMETRY_AND_PRESENTATION_FIX
+CANONICAL_BEHAVIOR_CHANGE       = NO
+BASE_SHA                        = 9a83db6455508f87213bbcadac73e4964080512f
+UNIFIED_MARKET_CONTEXT_BEFORE   = 1.3.0
+UNIFIED_MARKET_CONTEXT_AFTER    = 1.4.0
+RESILIENCE_MEMORY_MODEL         = SPOT_V4_MARKET_PRESSURE_RESILIENCE_MEMORY_V1
+RESILIENCE_MEMORY_SCHEMA        = 1.0.0
+TTL_EARLY_5M_ONLY_MIN           = 20
+TTL_TACTICAL_5M_15M_MIN         = 45
+TTL_PARTIAL_PRESSURE_MIN        = 30
+TTL_CONFIRMED_WITH_1H_MIN       = 120
+NEW_FAILED_PRESSURE_INVALIDATES = YES
+SYMBOL_SCOPED_MEMORY            = YES
+TARGETED_TESTS                  = 20/20_PASS
+REAL_RUNTIME_INTEGRATION        = 72/72_MEMORY_ROWS
+PYTHON_COMPILE                  = PASS
+JAVASCRIPT_SYNTAX               = PASS
+WEB_CACHE_BEFORE                = 10a16
+WEB_CACHE_AFTER                 = 10a17
+IMPLEMENTATION_PR               = 449
+DEPLOY_SHA                      = PENDING_MERGE
+RUNTIME_PARITY                  = PENDING
+HTTP_ACCEPTANCE                 = PENDING
+DECISION_AUTHORITY              = NONE
+RANKING_HINT_ONLY               = YES
+HARD_GATE                       = NO
+READY_CHANGE                    = NO
+PAPER_CHANGE                    = NO
+TELEGRAM_CHANGE                 = NO
+BE_CHANGE                       = NO
+LIVE_ORDER_CHANGE               = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_BTC_RESILIENCE_PERSISTENCE_V1.md`.
+
 ## Lane no-reviewable false-HARD repair V1
 
 ```text
