@@ -65,6 +65,7 @@ def main() -> int:
     state_path = STATE_ROOT / "state.json"
     latest_path = STATE_ROOT / "latest.json"
     events_path = STATE_ROOT / "events.jsonl"
+    summary_latest_path = STATE_ROOT / "summary_latest.json"
 
     decisions = load_json(decision_path)
     micro = load_json(micro_path)
@@ -82,6 +83,21 @@ def main() -> int:
     append_jsonl(events_path, events)
 
     summary = snapshot["summary"]
+    atomic_json(
+        summary_latest_path,
+        {
+            "model": f"{MODEL}_SUMMARY_V1",
+            "schema_version": snapshot.get("schema_version"),
+            "evaluated_at": snapshot.get("evaluated_at"),
+            "calibration_version": snapshot.get("calibration_version"),
+            "summary": summary,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "paper_mutation": False,
+            "ready_mutation": False,
+            "live_order_change": False,
+        },
+    )
     print(f"MODEL={MODEL}")
     print(f"REGISTERED={summary['registered_episodes']}")
     print(f"RESOLVED_180M={summary['resolved_180m']}")
@@ -91,6 +107,7 @@ def main() -> int:
     print("DECISION_AUTHORITY=NONE")
     print("EXECUTION_EFFECT=NONE")
     print(f"LATEST={latest_path}")
+    print(f"SUMMARY_LATEST={summary_latest_path}")
     return 0
 
 
