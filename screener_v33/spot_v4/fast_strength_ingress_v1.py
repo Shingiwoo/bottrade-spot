@@ -165,19 +165,27 @@ def _candidate_evidence(
     if _map(micro.get("persistence_5m")).get("persistent_up") is True:
         reasons.append("MICRO_PERSISTENCE_UP_5M")
 
-    # Do not admit a plain top-gainer rank by itself. Current-strength ingress
-    # requires Sonar/Micro evidence, or a Major-Mover precursor. This keeps
-    # discovery broad enough for MARS-like ignition without turning all gainers
-    # into canonical opportunities.
-    active = bool(
-        "MAJOR_MOVER_PRECURSOR_ACTIVE" in reasons
-        or "MICRO_EARLY_ARMED" in reasons
-        or "SONAR_CURRENT_STRENGTH_ACTIVE" in reasons
-        or (
-            "MARKET_MOVER_TOP10_STRENGTH" in reasons
-            and "MICRO_PERSISTENCE_UP_5M" in reasons
-        )
-    )
+    # Ingress is intentionally narrower than observation. A single broad
+    # Sonar BUILDING flag or Micro EARLY_ARMED flag is not enough to mint a
+    # canonical opportunity episode. Require an explicit Major-Mover precursor,
+    # a Top-10 mover confirmed by another current-strength family, or mutual
+    # Micro+Sonar confirmation. This keeps current leaders visible without
+    # turning the observer universe into downstream canonical workload.
+    has_major = "MAJOR_MOVER_PRECURSOR_ACTIVE" in reasons
+    has_micro = "MICRO_EARLY_ARMED" in reasons
+    has_sonar = "SONAR_CURRENT_STRENGTH_ACTIVE" in reasons
+    has_top10 = "MARKET_MOVER_TOP10_STRENGTH" in reasons
+    has_persistence = "MICRO_PERSISTENCE_UP_5M" in reasons
+
+    if has_major:
+        ingress_path = "MAJOR_MOVER_PRECURSOR"
+    elif has_top10 and (has_micro or has_sonar or has_persistence):
+        ingress_path = "MARKET_MOVER_CONFIRMED"
+    elif has_micro and has_sonar:
+        ingress_path = "MICRO_SONAR_CONFIRMED"
+    else:
+        ingress_path = None
+    active = ingress_path is not None
 
     price = (
         _f(micro.get("price"))
@@ -197,6 +205,7 @@ def _candidate_evidence(
         "change_4h_pct": change_4h,
         "price": price,
         "micro_persistent_up_5m": _map(micro.get("persistence_5m")).get("persistent_up") is True,
+        "ingress_path": ingress_path,
     }
     return active, sorted(set(reasons)), telemetry
 

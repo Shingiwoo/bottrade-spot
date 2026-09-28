@@ -1376,3 +1376,18 @@ support_resistance.fast_resistance_authority:
 
 support_resistance.fast_resistance_gate_pass
 ~~~
+
+
+### FAST Strength ingress_path hardening — 2026-09-28
+
+`current_strength.ingress_path` is one of:
+
+~~~text
+MAJOR_MOVER_PRECURSOR
+MARKET_MOVER_CONFIRMED
+MICRO_SONAR_CONFIRMED
+~~~
+
+Rows with `ingress_path=null` are not emitted as active FAST-strength ingress
+rows. Individual reason codes remain observable even when their combination is
+insufficient for canonical ingress.
