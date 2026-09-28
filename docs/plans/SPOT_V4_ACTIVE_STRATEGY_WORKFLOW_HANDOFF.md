@@ -11,7 +11,7 @@ For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 
 `docs/plans/SPOT_V4_MICRO_SONAR_FORWARD_REPAIR_HANDOFF_20260928.md`
 
-Current repair scope is R1–R6; the old duplicate-paper R7 is superseded by the existing FAST_STRENGTH canonical PAPER path.
+Current repair scope R1–R6 is now deployed and runtime-verified at merge SHA `76e3a18cee697d8a8a5762a55dcd175d1cbf3692`; the old duplicate-paper R7 remains superseded by the existing FAST_STRENGTH canonical PAPER path. Deployment evidence: `docs/releases/SPOT_V4_SONAR_FORWARD_REPAIR_R1_R6_RUNTIME_CLOSEOUT_20260928.md`.
 
 
 ## Current Phase-B execution checkpoint — 2026-09-26

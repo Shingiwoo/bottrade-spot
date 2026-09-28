@@ -971,7 +971,7 @@ coin begins abnormal movement
 -> forward evaluation uses only point-in-time data after decision/pulse
 -> UI distinguishes pulse counts from decision samples
 -> clean forward evidence accumulates
--> parallel paper fastpath can be enabled without touching LIVE
+-> existing FAST_STRENGTH canonical PAPER path remains the sole production-PAPER owner without touching LIVE
 ```
 
 The goal is not more READY. The goal is earlier detection + correct stage + correct ENTRY/WAIT/INVALID semantics + causally valid forward measurement.
@@ -987,7 +987,54 @@ R1 Forward Tracker V2
 -> R4 current-main/runtime Major-Mover parity/context
 -> R5 causal replay + negative controls
 -> R6 clean forward cohort
--> R7 parallel production-paper fastpath
+-> R7 SUPERSEDED by existing FAST_STRENGTH canonical PAPER path
 ```
 
 Do not start by widening thresholds.
+
+---
+
+# 21. Runtime deployment closeout — 2026-09-28 UTC / 2026-09-29 WIB
+
+R1–R6 are no longer pending implementation or deployment.
+
+```text
+IMPLEMENTATION_PR            = 473
+DEPLOYED_GIT_SHA             = 76e3a18cee697d8a8a5762a55dcd175d1cbf3692
+CORE_RUNTIME_PARITY          = 10/10 PASS
+PRESENTATION_RELEASE_PARITY  = 15/15 PASS
+UNIFIED_BS_NATURAL_CYCLE     = PASS
+SIGNAL_DEV_NATURAL_CYCLE     = PASS
+HTTP /health                 = 200
+HTTP /api/latest             = 200
+HTTP /sonar                  = 200
+BE_ENABLED_TIMERS            = 0
+LIVE_ORDER_CHANGE            = NO
+R7                           = SUPERSEDED / NOT IMPLEMENTED
+FINAL_STATUS                 = PASS_PR473_FULL_RUNTIME_CLOSEOUT
+```
+
+R1 causal Forward V2 activation:
+
+```text
+ACTIVATION_AT         = 2026-09-28T15:19:10.465680Z
+ACTIVATION_GIT_SHA    = 76e3a18cee697d8a8a5762a55dcd175d1cbf3692
+HISTORICAL_BACKFILL   = false
+```
+
+R6 clean cohort activation:
+
+```text
+ACTIVATION_AT                 = 2026-09-28T15:15:18.546584Z
+ACTIVATION_GIT_SHA            = 76e3a18cee697d8a8a5762a55dcd175d1cbf3692
+HISTORICAL_BACKFILL           = false
+OUTCOME_FEEDBACK_TO_SELECTION = false
+```
+
+Canonical deployment/rollback evidence is recorded in:
+
+```text
+docs/releases/SPOT_V4_SONAR_FORWARD_REPAIR_R1_R6_RUNTIME_CLOSEOUT_20260928.md
+```
+
+Future work is forward evidence accumulation/evaluation, not another R1–R6 implementation pass.
