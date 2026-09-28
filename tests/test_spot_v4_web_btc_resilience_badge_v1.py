@@ -100,9 +100,25 @@ def test_glossary_explains_badge_classes_and_recent_hysteresis():
 def test_market_mover_badge_is_visibly_fitted_in_coin_column():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a18" in html
+    assert "/static/app.css?v=10a19" in html
     assert ".mover-table td:nth-child(2) { width:30%;" in css
     assert ".mover-table td:nth-child(7) { width:20%;" in css
     assert ".mover-table td.coin .btc-resilience-badge" in css
     assert "font-size: 6.75px;" in css
     assert "overflow: visible;" in css
+
+
+def test_rotation_candidates_explains_presignal_only_scope():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    assert "PRE-SIGNAL only." in html
+    assert "PROMOTED / CANONICAL READY" in html
+    assert "sudah SIGNAL DEV tidak ditampilkan" in html
+    assert "jumlah RC dapat lebih kecil dari Top Rotation" in html
+
+
+def test_rotation_candidate_resilience_badge_matches_market_mover_font_size():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    assert "/static/app.css?v=10a19" in html
+    assert ".rotation-table td.coin .btc-resilience-badge" in css
+    assert "font-size: 6.75px;" in css

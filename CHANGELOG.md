@@ -1,3 +1,12 @@
+## 2026-09-28 — Rotation Candidates PRE-SIGNAL Scope + Badge Fit V1
+
+- Live Monitor now states explicitly that Rotation Candidates shows PRE-SIGNAL opportunities only.
+- Opportunities already PROMOTED / CANONICAL READY or already emitted as SIGNAL DEV are not shown in Rotation Candidates.
+- The note explains why RC count can be lower than Top Rotation.
+- Rotation Candidates BTC-resilience badge font is reduced to 6.75px, matching Top Gainers / Market Movers.
+- CSS cache version advances from 10a18 to 10a19.
+- Presentation-only; no candidate filtering or trading-authority behavior changed.
+
 ## 2026-09-28 — FAST Strength-First Production-PAPER Admission V1
 
 - FAST Signal Dev admission now requires fresh Sonar entry authority plus current strength-discovery evidence; structure-only FAST READY rows no longer automatically create PAPER signals.

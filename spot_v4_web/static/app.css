@@ -1670,3 +1670,14 @@ footer {
   letter-spacing: 0;
   vertical-align: middle;
 }
+
+
+/* V10A19 Rotation Candidate resilience badge fit */
+.rotation-table td.coin .btc-resilience-badge {
+  margin-left: 3px;
+  padding: 0 3px;
+  font-size: 6.75px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
