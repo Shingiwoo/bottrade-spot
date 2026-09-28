@@ -739,3 +739,46 @@ data to infer it.
 
 Normal FAST signals remain labeled simply FAST. MEDIUM/SWING presentation is
 unchanged.
+
+
+## Crypto-only transport alignment — RLUSD exclusion
+
+Status: **CANONICAL**
+
+Telegram transport consumes the shared `is_excluded_spot_symbol` crypto-only
+eligibility gate. `RLUSD` is a stablecoin base asset and is included in the
+canonical `STABLECOINS` exclusion set.
+
+Therefore:
+
+```text
+RLUSDUSDT -> NOOP_EXCLUDED_ASSET
+```
+
+This is exact base-asset membership, not a suffix heuristic. Eligible crypto
+symbols are unaffected. Telegram remains presentation/lifecycle transport only
+and gains no READY, strategy, entry, BE, or live-order authority from this
+filter alignment.
+
+
+## Web presentation health semantics alignment
+
+Status: **CANONICAL PRESENTATION CONTRACT**
+
+The web presentation layer may expose Signal Dev/Paper health telemetry, but
+expected admission-gate blocked rows are not lifecycle failures.
+
+Health mapping:
+
+```text
+lifecycle_error_count > 0
+→ web UI DEGRADED
+
+rejected_count > 0 AND lifecycle_error_count = 0
+→ web UI FRESH
+→ blocked rows reported separately as admission-gate filtering
+```
+
+This presentation mapping does not change Telegram lifecycle semantics,
+admission decisions, READY, Paper execution, BE authority, or live-order
+eligibility.

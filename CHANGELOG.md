@@ -12,6 +12,49 @@
 - MEDIUM/SWING, BE and LIVE-order behavior remain unchanged.
 - See `docs/releases/SPOT_V4_FAST_STRENGTH_INGRESS_RESISTANCE_AUTHORITY_V1.md`.
 
+## 2026-09-28 — Web UI Health Semantics V1
+
+- Fixed Live Monitor falsely showing `DEGRADED` merely because Signal Dev/Paper had expected admission-gate rejected rows.
+- UI health now degrades only when `lifecycle_error_count > 0`.
+- `PASS_WITH_BLOCKED_ROWS` + zero lifecycle errors remains `FRESH`; rejected rows are reported separately as `blocked_signal_count`.
+- Current runtime proof: 21 blocked FAST Strength-First rows, 0 lifecycle errors -> projected UI `FRESH`.
+- Presentation-only; no admission/READY/Paper/Telegram/BE/live-order behavior changed.
+- See `docs/releases/SPOT_V4_WEB_UI_HEALTH_SEMANTICS_V1.md`.
+
+## 2026-09-28 — Full Pair Copy + RLUSD Stablecoin Exclusion V1
+
+- Top Gainers copy-all and per-row copy now preserve the full pair symbol, including the trailing `USDT` quote (for example `UUSDT` remains `UUSDT`).
+- This supersedes the earlier copy behavior that removed `USDT`.
+- Added `RLUSD` to canonical `STABLECOINS`; therefore `RLUSDUSDT` is blocked by the shared `is_excluded_spot_symbol` gate.
+- Existing Phase-B historical stable/fiat exclusion already contained `RLUSD`; runtime canonical eligibility is now aligned with that classification.
+- Exclusion uses exact base membership only; unrelated symbols such as `RLUSDXUSDT` remain eligible.
+- JS cache version advances from `10a20` to `10a21`.
+- No strategy score, READY rule, Paper, Telegram semantics for eligible crypto assets, BE, or live-order authority change.
+- See `docs/releases/SPOT_V4_FULL_PAIR_COPY_RLUSD_STABLECOIN_EXCLUSION_V1.md`.
+
+## 2026-09-28 — Top Gainers Copy Controls V1
+
+- Added an icon-only header control to copy all visible Top Gainers coin names for the selected Market Mover window (up to 10).
+- Added an icon-only per-row control to copy one Top Gainer coin name.
+- Copy output uses base coin names with trailing `USDT` removed and newline-separated output for copy-all.
+- Top Losers is unchanged.
+- Web cache version advances to `10a20`.
+- Presentation-only; no trading-authority behavior changed.
+- See `docs/releases/SPOT_V4_TOP_GAINERS_COPY_CONTROLS_V1.md`.
+
+## 2026-09-28 — Market Mover Resilience Coverage Fallback V1
+
+- Fixed missing BTC-resilience badges for Market Movers that are not currently inside Unified Opportunity.
+- Root cause was coverage, not classifier logic: Web UI previously indexed resilience only from Unified Market Context.
+- Added research-only `SPOT_V4_MARKET_MOVER_RESILIENCE_CONTEXT_V1` for missing Market Mover symbols.
+- Fallback reuses existing BTC/USDT.D context and Market Mover 1H return; it makes zero extra Binance/network requests.
+- Market Mover snapshots older than 15 minutes are rejected; fallback is fail-open.
+- Primary Unified Market Context remains preferred whenever the symbol exists there.
+- Controlled runtime proof: MARSCOINUSDT and 牛来USDT classify as `COUNTER_MARKET_LEADER` score 100; AUDIOUSDT remains primary-owned.
+- No Canonical READY, Paper, Telegram, BE or live-order change.
+- Targeted validation: 23/23 PASS.
+- See `docs/releases/SPOT_V4_MARKET_MOVER_RESILIENCE_COVERAGE_FALLBACK_V1.md`.
+
 ## 2026-09-28 — Rotation Candidates PRE-SIGNAL Scope + Badge Fit V1
 
 - Live Monitor now states explicitly that Rotation Candidates shows PRE-SIGNAL opportunities only.

@@ -28,7 +28,7 @@ def test_ready_transport_blocks_non_crypto_assets(tmp_path: Path):
         calls.append((args, kwargs))
         raise AssertionError("excluded asset reached Telegram transport")
 
-    for symbol in ("CRWVBUSDT", "WDCBUSDT", "PAXGUSDT", "XAUTUSDT"):
+    for symbol in ("CRWVBUSDT", "WDCBUSDT", "PAXGUSDT", "XAUTUSDT", "RLUSDUSDT"):
         assert is_excluded_spot_symbol(symbol)
         result = dispatch_signal_lifecycle(
             signal=_signal(symbol),

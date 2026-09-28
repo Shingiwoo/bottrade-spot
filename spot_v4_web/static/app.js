@@ -689,6 +689,10 @@ function fmtRankDelta(value) {
   return `${number > 0 ? "+" : ""}${number}`;
 }
 
+function copyCoinSymbol(symbol) {
+  return String(symbol || "").trim().toUpperCase();
+}
+
 function renderMoverSide(rows, side, windowName, targetId) {
   const tbody = $(targetId);
   if (!tbody) return;
@@ -700,7 +704,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     const stateText = moverState(row, side, windowName);
     tr.innerHTML = `
       <td>${moverRank(row, side, windowName) ?? "—"}</td>
-      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}</td>
+      <td class="coin">${row.symbol || "—"}${resilienceBadge(row)}${side === "gainer" ? `<button class="btn mini icon-only mover-copy-one" title="Copy ${copyCoinSymbol(row.symbol)}" aria-label="Copy ${copyCoinSymbol(row.symbol)}">⧉</button>` : ""}</td>
       <td class="${pctClass(row.change_1h_pct)}">${fmtPct(row.change_1h_pct)}</td>
       <td class="${pctClass(row.change_4h_pct)}">${fmtPct(row.change_4h_pct)}</td>
       <td class="${pctClass(row.change_24h_pct)}">${fmtPct(row.change_24h_pct)}</td>
@@ -708,6 +712,13 @@ function renderMoverSide(rows, side, windowName, targetId) {
       <td><span class="mover-state">${statusLabel(stateText)}</span></td>
     `;
     tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
+    const copyOne = tr.querySelector(".mover-copy-one");
+    if (copyOne) {
+      copyOne.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        copyText(copyCoinSymbol(row.symbol));
+      });
+    }
     tbody.appendChild(tr);
   });
   if (!visible.length) {
@@ -721,6 +732,24 @@ function renderMarketMovers(payload) {
   const selected = moverWindowData(payload, windowName);
   renderMoverSide(selected.gainers, "gainer", windowName, "gainerRows");
   renderMoverSide(selected.losers, "loser", windowName, "loserRows");
+
+  const copyAll = $("gainerCopyAll");
+  if (copyAll) {
+    const topNames = (selected.gainers || [])
+      .slice(0, 10)
+      .map((row) => copyCoinSymbol(row?.symbol))
+      .filter(Boolean);
+    copyAll.disabled = topNames.length === 0;
+    copyAll.title = `Copy ${topNames.length} nama Top Gainers ${windowName.toUpperCase()}`;
+    copyAll.setAttribute(
+      "aria-label",
+      `Copy ${topNames.length} nama Top Gainers ${windowName.toUpperCase()}`
+    );
+    copyAll.onclick = (ev) => {
+      ev.stopPropagation();
+      copyText(topNames.join("\n"));
+    };
+  }
 
   document.querySelectorAll("[data-mover-window]").forEach((button) => {
     button.classList.toggle("active", button.dataset.moverWindow === windowName);

@@ -1,4 +1,5 @@
 from screener_v33.config import (
+    STABLECOINS,
     TOKENIZED_EQUITY_ASSETS,
     is_excluded_spot_symbol,
 )
@@ -46,3 +47,9 @@ def test_telegram_canonical_observations_drop_non_crypto_tracker_rows():
         _row("PAXGUSDT"),
     ])
     assert set(observations) == {"BTCUSDT", "ARBUSDT", "MUBARAKUSDT"}
+
+
+def test_rlusd_is_canonical_stablecoin_exclusion():
+    assert "RLUSD" in STABLECOINS
+    assert is_excluded_spot_symbol("RLUSDUSDT")
+    assert not is_excluded_spot_symbol("RLUSDXUSDT")
