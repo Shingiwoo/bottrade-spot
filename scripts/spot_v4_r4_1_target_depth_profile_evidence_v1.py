@@ -615,15 +615,32 @@ def build_evaluation_row(
     r4_reference = r4_terminal if isinstance(r4_terminal, Mapping) and r4_terminal else r4_current
     r4_first_edge = str((r4_reference or {}).get("outcome_state") or "")
     depth_first_edge = str(depth.get("first_edge_outcome") or "")
-    parity = (
-        "PASS"
-        if r4_first_edge in {"TP1_FIRST", "STOP_FIRST", "AMBIGUOUS"} and r4_first_edge == depth_first_edge
-        else "WAIT_R4_TERMINAL"
-        if r4_first_edge in {"", "WAIT_MATURITY"} and depth_first_edge == "WAIT_MATURITY"
-        else "NOT_COMPARABLE"
-        if r4_first_edge in {"", "WAIT_MATURITY"}
-        else "FAIL"
-    )
+    terminal_states = {"TP1_FIRST", "STOP_FIRST", "AMBIGUOUS"}
+    r4_event_at = parse_dt((r4_reference or {}).get("event_at"))
+    r4_evaluated_through = parse_dt((r4_reference or {}).get("evaluated_through"))
+    depth_event_at = parse_dt(depth.get("first_edge_event_at"))
+    depth_evaluated_through = parse_dt(depth.get("evaluated_through"))
+
+    if r4_first_edge in terminal_states and depth_first_edge in terminal_states:
+        parity = "PASS" if r4_first_edge == depth_first_edge else "FAIL"
+    elif r4_first_edge in terminal_states and depth_first_edge == "WAIT_MATURITY":
+        parity = (
+            "WAIT_A2_SOURCE_LAG"
+            if r4_event_at is not None
+            and (depth_evaluated_through is None or depth_evaluated_through < r4_event_at)
+            else "FAIL"
+        )
+    elif r4_first_edge in {"", "WAIT_MATURITY"} and depth_first_edge in terminal_states:
+        parity = (
+            "WAIT_R4_SOURCE_LAG"
+            if depth_event_at is not None
+            and (r4_evaluated_through is None or r4_evaluated_through < depth_event_at)
+            else "FAIL"
+        )
+    elif r4_first_edge in {"", "WAIT_MATURITY"} and depth_first_edge == "WAIT_MATURITY":
+        parity = "PASS_WAIT_BOTH_NONTERMINAL"
+    else:
+        parity = "NOT_COMPARABLE"
 
     horizons = dict(exact_a2.get("horizons") or {}) if exact_a2 else {}
     thresholds = dict(exact_a2.get("thresholds") or {}) if exact_a2 else {}
@@ -819,6 +836,10 @@ def run_once(
     r5_leaders = Counter(str((x.get("target_depth") or {}).get("target_leader") or "NONE") for x in r5_rows)
     profile_eligible = [x for x in evaluation_rows if (x.get("cohort") or {}).get("profile_evaluation_eligible") is True]
     r4_parity_fail = [x for x in evaluation_rows if (x.get("first_edge") or {}).get("r4_parity") == "FAIL"]
+    r4_parity_lag = [
+        x for x in evaluation_rows
+        if str((x.get("first_edge") or {}).get("r4_parity") or "").startswith("WAIT_")
+    ]
 
     summary = {
         "model": MODEL,
@@ -836,6 +857,7 @@ def run_once(
         "target_leader_distribution": dict(sorted(leaders.items())),
         "r5_target_leader_distribution": dict(sorted(r5_leaders.items())),
         "r4_first_edge_parity_fail_count": len(r4_parity_fail),
+        "r4_first_edge_parity_source_lag_count": len(r4_parity_lag),
         "a2_exact_join_count": sum((x.get("multi_horizon") or {}).get("a2_status") == "A2_EXACT_IDENTITY_PASS" for x in evaluation_rows),
         "a2_7d_complete_count": sum((x.get("multi_horizon") or {}).get("seven_day_complete") is True for x in evaluation_rows),
         "market_path_source": "A2_BINANCE_SPOT_1M_CACHE",
