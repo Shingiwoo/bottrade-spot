@@ -1292,3 +1292,87 @@ Profile, BE state, or exchange execution.
 A missing/stale Sonar decision under PAPER_ENFORCE is represented as a
 suppressed FAST admission and is not backfilled later as though the original
 entry had occurred.
+
+
+## FAST Strength Ingress provenance V1 — 2026-09-28
+
+~~~text
+SPOT_V4_FAST_STRENGTH_INGRESS_V1:
+  evaluated_at
+  source = FAST_STRENGTH
+  counts.active
+  source_freshness:
+    sonar:
+      status
+      observed_at
+      age_seconds
+      max_age_seconds=600
+    micro:
+      status
+      observed_at
+      age_seconds
+      max_age_seconds=180
+    fresh_rotation:
+      status
+      observed_at
+      age_seconds
+      max_age_seconds=1800
+  rows[]:
+    symbol
+    active=true
+    episode_id
+    episode_seq
+    episode_started_at
+    observed_at
+    price
+    reason_codes[]
+    current_strength:
+      micro_state
+      sonar_state
+      activity_state
+      major_mover_state
+      attention_score
+      gainer_rank_1h
+      gainer_rank_4h
+      change_1h_pct
+      change_4h_pct
+      micro_persistent_up_5m
+    decision_authority=NONE
+    execution_effect=NONE
+    live_order_change=false
+~~~
+
+Unified Opportunity V1 schema 1.4.0 may carry:
+
+~~~text
+fast_strength_active
+fast_strength_episode_id
+fast_strength_first_seen_at
+fast_strength_evidence
+source_class = FAST_STRENGTH_ONLY | MULTI_SOURCE | existing classes
+~~~
+
+A changed FAST-strength episode id is an explicit opportunity identity/rearm
+event. It can trigger fresh downstream canonical recomputation, but cannot
+itself create READY. Missing/stale FAST-strength input is fail-open for the
+existing Pure-BS + Fresh-Rotation union and cannot be converted into fresh
+strength evidence.
+
+Sonar Fast Qualification may persist:
+
+~~~text
+support_resistance.fast_resistance_authority:
+  state
+  gate_pass
+  fresh_breakout_zone
+  breakout_evidence
+  hard_block
+  zone_timeframe
+  zone_method
+  duration_bars
+  touch_episodes
+  accepted_retest
+  strength_score
+
+support_resistance.fast_resistance_gate_pass
+~~~

@@ -20,6 +20,7 @@ DEFAULT_PURE = Path(
     "spot_v4_bs_pure_discovery_refresh_v1/latest.json"
 )
 DEFAULT_FRESH = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
+DEFAULT_FAST_STRENGTH = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_fast_strength_ingress_v1/latest.json")
 DEFAULT_STATE_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_opportunity_v1")
 
 
@@ -87,9 +88,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pure-bs-ledger", type=Path, default=DEFAULT_PURE)
     parser.add_argument("--fresh-rotation-snapshot", type=Path, default=DEFAULT_FRESH)
+    parser.add_argument("--fast-strength-snapshot", type=Path, default=DEFAULT_FAST_STRENGTH)
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
     parser.add_argument("--pure-max-age-minutes", type=float, default=20.0)
     parser.add_argument("--fresh-max-age-minutes", type=float, default=30.0)
+    parser.add_argument("--fast-strength-max-age-minutes", type=float, default=10.0)
     parser.add_argument("--reentry-reset-hours", type=float, default=DEFAULT_REENTRY_RESET_HOURS)
     args = parser.parse_args()
 
@@ -108,9 +111,11 @@ def main() -> int:
         current = build_registry(
             pure_snapshot=pure,
             fresh_snapshot=fresh,
+            fast_strength_snapshot=_read_json(args.fast_strength_snapshot) if args.fast_strength_snapshot.is_file() else None,
             prior_state=prior,
             pure_max_age_minutes=args.pure_max_age_minutes,
             fresh_max_age_minutes=args.fresh_max_age_minutes,
+            fast_strength_max_age_minutes=args.fast_strength_max_age_minutes,
             reentry_reset_hours=args.reentry_reset_hours,
         )
     except ValueError as exc:

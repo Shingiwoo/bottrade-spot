@@ -266,3 +266,33 @@ UNKNOWN_EVENT=0
 
 The service remained `Result=success`, exit status 0, with every authority and
 execution mutation guard still false.
+
+
+## FAST Strength ingress extension — 28 Sep 2026
+
+Phase-1 source preservation is extended additively with
+`SPOT_V4_FAST_STRENGTH_INGRESS_V1`. The original Pure-BS and Fresh-Rotation
+contracts remain unchanged and fail-closed on their own freshness rules.
+FAST-strength is optional/fail-open and cannot reduce or replace the existing
+union.
+
+An active FAST-strength row can create or rearm an opportunity identity when
+its `episode_id` changes. This is specifically intended to prevent a current
+Sonar leader from being trapped behind a days-old Canonical READY generation.
+
+New source classes are additive:
+
+```text
+FAST_STRENGTH_ONLY
+MULTI_SOURCE
+```
+
+The legacy exact Pure-BS + Fresh-Rotation overlap continues to emit `BOTH`
+for compatibility.
+
+FAST-strength source freshness is checked twice: original evidence freshness is
+enforced by the ingress producer, and the resulting ingress snapshot must be no
+older than 10 minutes when consumed by Unified Opportunity.
+
+No direct strategy, entry, READY, Paper, Telegram, BE, or LIVE authority is
+introduced.

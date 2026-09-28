@@ -1,3 +1,17 @@
+## 2026-09-28 — FAST Strength Ingress + Resistance Authority V1
+
+- Added `SPOT_V4_FAST_STRENGTH_INGRESS_V1` so current leaders from Market Movers/Micro Sonar/Unified Attention/Major-Mover can open or rearm a FAST opportunity episode before canonical planning.
+- Unified Opportunity schema advances to 1.4.0 and persists FAST-strength episode provenance; a changed FAST-strength episode can create a fresh opportunity identity instead of reusing a stale multi-day READY generation.
+- Original evidence freshness is enforced: Sonar 10m, Micro 3m, Fresh Rotation 30m; stale evidence cannot be minted as a fresh episode.
+- FAST-strength provenance is lane-isolated during final qualification and cannot promote MEDIUM/SWING.
+- Sonar Fast Qualification remains bounded at 6 symbols (4 hot + 2 fairness) but now prioritizes active FAST-strength episodes, closing the Sonar/READY population starvation gap.
+- Added FAST-local resistance authority: fresh zero-touch breakout zones can become BREAKOUT_ACCEPTED only with accepted structure, 5M execution, RS STRONG, immediate-flow PASS and non-chase state; mature resistance remains WAIT_RECLAIM.
+- MARS false-negative and JST stale-generation/false-positive episodes are retained as forensic fixtures, not hard-coded symbol rules.
+- Pre-cutover validation: 104/104 affected pytest PASS; Phase9C consumer 4/4 PASS; Phase9C discovery 6/6 PASS; Canonical Signal Dev 18/18 PASS.
+- Live temp-state smoke: 23 FAST-strength episodes; MARS becomes FAST_STRENGTH_ONLY Unified Opportunity and is selected #1 in patched Sonar Fast hot slots; current MARS remains WAIT_RECLAIM on mature resistance + neutral RS.
+- MEDIUM/SWING, BE and LIVE-order behavior remain unchanged.
+- See `docs/releases/SPOT_V4_FAST_STRENGTH_INGRESS_RESISTANCE_AUTHORITY_V1.md`.
+
 ## 2026-09-28 — Web UI Health Semantics V1
 
 - Fixed Live Monitor falsely showing `DEGRADED` merely because Signal Dev/Paper had expected admission-gate rejected rows.

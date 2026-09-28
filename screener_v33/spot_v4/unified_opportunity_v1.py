@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 EXECUTION_EFFECT = "NONE"
 READY_MUTATION = False
 STRATEGY_MUTATION = False
@@ -27,6 +27,7 @@ LIVE_ORDER_CHANGE = False
 
 PURE_BS_MODEL = "SPOT_V4_SCHEDULER_POINT_IN_TIME_LEDGER_V1"
 FRESH_ROTATION_MODEL_PREFIX = "FRESH_ROTATION_TOP10_"
+FAST_STRENGTH_MODEL = "SPOT_V4_FAST_STRENGTH_INGRESS_V1"
 DEFAULT_REENTRY_RESET_HOURS = 24.0
 
 
@@ -71,10 +72,13 @@ def _episode_id(symbol: str, episode_index: int, created_at: datetime) -> str:
 
 
 def _provenance_first_seen(row: Mapping[str, Any], source: str) -> datetime | None:
-    explicit_key = (
-        "pure_bs_first_seen_at" if source == "PURE_BS"
-        else "fresh_rotation_first_seen_at"
-    )
+    explicit_key = {
+        "PURE_BS": "pure_bs_first_seen_at",
+        "FRESH_ROTATION": "fresh_rotation_first_seen_at",
+        "FAST_STRENGTH": "fast_strength_first_seen_at",
+    }.get(source)
+    if explicit_key is None:
+        return None
     explicit = _ts(row.get(explicit_key))
     if explicit is not None:
         return explicit
@@ -110,6 +114,8 @@ def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[
         if symbol in records:
             records[symbol]["last_pure_bs_rank"] = row.get("pure_bs_rank")
             records[symbol]["last_fresh_rotation_rank"] = row.get("fresh_rotation_rank")
+            records[symbol]["fast_strength_episode_id"] = row.get("fast_strength_episode_id")
+            records[symbol]["fast_strength_first_seen_at"] = row.get("fast_strength_first_seen_at")
             records[symbol]["active_last_cycle"] = True
             continue
         first_seen = _ts(row.get("first_seen_at"))
@@ -124,6 +130,7 @@ def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[
             continue
         pure_first = _provenance_first_seen(row, "PURE_BS")
         fresh_first = _provenance_first_seen(row, "FRESH_ROTATION")
+        fast_first = _provenance_first_seen(row, "FAST_STRENGTH")
         records[symbol] = {
             "symbol": symbol,
             "opportunity_id": str(row.get("opportunity_id")),
@@ -137,6 +144,8 @@ def _bootstrap_lineage(prior_state: Mapping[str, Any] | None) -> dict[str, dict[
             "fresh_rotation_first_seen_at": (
                 fresh_first.isoformat() if fresh_first else None
             ),
+            "fast_strength_first_seen_at": fast_first.isoformat() if fast_first else None,
+            "fast_strength_episode_id": row.get("fast_strength_episode_id"),
             "last_source_class": row.get("source_class"),
             "last_pure_bs_rank": row.get("pure_bs_rank"),
             "last_fresh_rotation_rank": row.get("fresh_rotation_rank"),
@@ -358,14 +367,59 @@ def normalize_fresh_rotation(snapshot: Mapping[str, Any]) -> list[dict[str, Any]
     return rows
 
 
+
+def normalize_fast_strength(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
+    if str(snapshot.get("model") or "") != FAST_STRENGTH_MODEL:
+        raise ValueError("FAST_STRENGTH_MODEL_MISMATCH")
+    observed = _ts(snapshot.get("evaluated_at"))
+    if observed is None:
+        raise ValueError("FAST_STRENGTH_EVALUATED_AT_INVALID")
+    rows: list[dict[str, Any]] = []
+    for raw in snapshot.get("rows") or []:
+        if not isinstance(raw, Mapping) or raw.get("active") is not True:
+            continue
+        symbol = _symbol(raw.get("symbol"))
+        episode_id = str(raw.get("episode_id") or "")
+        first = _ts(raw.get("episode_started_at")) or observed
+        if not symbol or not episode_id:
+            continue
+        current_strength = (
+            raw.get("current_strength")
+            if isinstance(raw.get("current_strength"), Mapping)
+            else {}
+        )
+        rows.append(
+            _source_record(
+                "FAST_STRENGTH",
+                symbol=symbol,
+                seen_at=observed,
+                native_first_seen_at=first,
+                price=raw.get("price"),
+                rank=current_strength.get("gainer_rank_1h"),
+                active=True,
+                payload={
+                    "episode_id": episode_id,
+                    "episode_seq": raw.get("episode_seq"),
+                    "reason_codes": list(raw.get("reason_codes") or []),
+                    "current_strength": dict(current_strength),
+                    "fast_only": True,
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                },
+            )
+        )
+    return rows
+
 def build_registry(
     *,
     pure_snapshot: Mapping[str, Any],
     fresh_snapshot: Mapping[str, Any],
+    fast_strength_snapshot: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     evaluated_at: Any = None,
     pure_max_age_minutes: float = 20.0,
     fresh_max_age_minutes: float = 30.0,
+    fast_strength_max_age_minutes: float = 10.0,
     reentry_reset_hours: float = DEFAULT_REENTRY_RESET_HOURS,
 ) -> dict[str, Any]:
     """Build the current union while preserving explicit opportunity episodes.
@@ -378,6 +432,24 @@ def build_registry(
     now = _ts(evaluated_at) or datetime.now(UTC)
     pure_rows = normalize_pure_bs(pure_snapshot)
     fresh_rows = normalize_fresh_rotation(fresh_snapshot)
+    fast_strength_rows: list[dict[str, Any]] = []
+    fast_strength_observed = None
+    fast_strength_status = "ABSENT_FAIL_OPEN"
+    if isinstance(fast_strength_snapshot, Mapping) and fast_strength_snapshot:
+        try:
+            fast_strength_observed = _ts(fast_strength_snapshot.get("evaluated_at"))
+            if fast_strength_observed is None:
+                fast_strength_status = "TIMESTAMP_INVALID_FAIL_OPEN"
+            elif (now - fast_strength_observed).total_seconds() > float(fast_strength_max_age_minutes) * 60:
+                fast_strength_status = "STALE_FAIL_OPEN"
+            elif (now - fast_strength_observed).total_seconds() < -5:
+                fast_strength_status = "FROM_FUTURE_FAIL_OPEN"
+            else:
+                fast_strength_rows = normalize_fast_strength(fast_strength_snapshot)
+                fast_strength_status = "ACTIVE"
+        except ValueError:
+            fast_strength_rows = []
+            fast_strength_status = "CONTRACT_INVALID_FAIL_OPEN"
 
     pure_observed = _ts(pure_snapshot.get("observed_at"))
     fresh_meta = fresh_snapshot.get("metadata") if isinstance(fresh_snapshot.get("metadata"), Mapping) else {}
@@ -405,7 +477,7 @@ def build_registry(
         record["active_last_cycle"] = False
 
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for row in [*pure_rows, *fresh_rows]:
+    for row in [*pure_rows, *fresh_rows, *fast_strength_rows]:
         grouped.setdefault(row["symbol"], []).append(row)
 
     reset_seconds = max(1.0, float(reentry_reset_hours)) * 3600.0
@@ -418,10 +490,22 @@ def build_registry(
         source_map = {r["source"]: r for r in source_rows}
         pure = source_map.get("PURE_BS")
         fresh = source_map.get("FRESH_ROTATION")
+        fast = source_map.get("FAST_STRENGTH")
         pure_native = _ts(pure.get("native_first_seen_at")) if pure else None
         fresh_native = _ts(fresh.get("native_first_seen_at")) if fresh else None
+        fast_native = _ts(fast.get("native_first_seen_at")) if fast else None
         current_anchor = min(
-            stamp for stamp in (pure_native, fresh_native) if stamp is not None
+            stamp
+            for stamp in (pure_native, fresh_native, fast_native)
+            if stamp is not None
+        )
+        fast_payload = (
+            fast.get("payload")
+            if fast and isinstance(fast.get("payload"), Mapping)
+            else {}
+        )
+        current_fast_episode = (
+            str(fast_payload.get("episode_id") or "") if fast else ""
         )
 
         identity_event = "OPPORTUNITY_CREATED"
@@ -433,18 +517,32 @@ def build_registry(
             _ts((prior or {}).get("pure_bs_first_seen_at"))
             or _ts(base.get("pure_bs_first_seen_at"))
         )
+        historical_fast_episode = str(
+            (prior or {}).get("fast_strength_episode_id")
+            or base.get("fast_strength_episode_id")
+            or ""
+        )
         pure_episode_changed = (
             pure_native is not None
             and historical_pure is not None
             and pure_native != historical_pure
         )
+        fast_episode_changed = bool(
+            current_fast_episode
+            and current_fast_episode != historical_fast_episode
+        )
 
-        if prior and prior.get("opportunity_id") and not pure_episode_changed:
+        identity_reset = bool(pure_episode_changed or fast_episode_changed)
+        if prior and prior.get("opportunity_id") and not identity_reset:
             preserve = True
             identity_event = "OPPORTUNITY_CONTINUED"
             identity_reason = "CURRENT_UNION_CONTINUITY"
-        elif prior and prior.get("opportunity_id") and pure_episode_changed:
-            identity_reason = "PURE_NATIVE_EPISODE_CHANGED"
+        elif prior and prior.get("opportunity_id") and identity_reset:
+            identity_reason = (
+                "FAST_STRENGTH_EPISODE_CHANGED"
+                if fast_episode_changed
+                else "PURE_NATIVE_EPISODE_CHANGED"
+            )
         elif historical and historical.get("opportunity_id"):
             last_seen = _ts(historical.get("last_seen_at"))
             gap_seconds = (
@@ -452,13 +550,15 @@ def build_registry(
                 if last_seen is not None
                 else float("inf")
             )
-            if gap_seconds <= reset_seconds and not pure_episode_changed:
+            if gap_seconds <= reset_seconds and not identity_reset:
                 preserve = True
                 identity_event = "OPPORTUNITY_REAPPEARED"
                 identity_reason = "REENTRY_WITHIN_IDENTITY_GRACE"
             else:
                 identity_reason = (
-                    "PURE_NATIVE_EPISODE_CHANGED"
+                    "FAST_STRENGTH_EPISODE_CHANGED"
+                    if fast_episode_changed
+                    else "PURE_NATIVE_EPISODE_CHANGED"
                     if pure_episode_changed
                     else "REENTRY_GAP_EXCEEDED"
                 )
@@ -496,6 +596,11 @@ def build_registry(
                 or _ts(base.get("fresh_rotation_first_seen_at"))
                 or fresh_native
             )
+            fast_first = (
+                _ts((prior or {}).get("fast_strength_first_seen_at"))
+                or _ts(base.get("fast_strength_first_seen_at"))
+                or fast_native
+            )
         else:
             previous_index = int(base.get("episode_index") or 0)
             episode_index = previous_index + 1 if previous_index else 1
@@ -503,15 +608,15 @@ def build_registry(
             episode_anchor = current_anchor
             pure_first = pure_native
             fresh_first = fresh_native
+            fast_first = fast_native
             opportunity_id = _episode_id(symbol, episode_index, created_at)
 
-        source_class = (
-            "BOTH"
-            if len(sources) == 2
-            else "PURE_BS_ONLY"
-            if "PURE_BS" in sources
-            else "FRESH_ROTATION_ONLY"
-        )
+        if sources == ["FRESH_ROTATION", "PURE_BS"]:
+            source_class = "BOTH"
+        elif len(sources) == 1:
+            source_class = f"{sources[0]}_ONLY"
+        else:
+            source_class = "MULTI_SOURCE"
 
         previous_pure_rank = None
         previous_fresh_rank = None
@@ -569,6 +674,10 @@ def build_registry(
             "fresh_rotation_first_seen_at": (
                 fresh_first.isoformat() if fresh_first else None
             ),
+            "fast_strength_first_seen_at": fast_first.isoformat() if fast_first else None,
+            "fast_strength_active": fast is not None,
+            "fast_strength_episode_id": current_fast_episode or None,
+            "fast_strength_evidence": dict(fast_payload) if fast else None,
             "sources": sources,
             "source_count": len(sources),
             "source_class": source_class,
@@ -607,6 +716,8 @@ def build_registry(
             "fresh_rotation_first_seen_at": (
                 fresh_first.isoformat() if fresh_first else None
             ),
+            "fast_strength_first_seen_at": fast_first.isoformat() if fast_first else None,
+            "fast_strength_episode_id": current_fast_episode or None,
             "last_source_class": source_class,
             "last_pure_bs_rank": current_pure_rank,
             "last_fresh_rotation_rank": current_fresh_rank,
@@ -661,10 +772,13 @@ def build_registry(
             == "HYPER_ARMED"
             for row in fresh_rows
         ),
+        "fast_strength_active": len(fast_strength_rows),
         "union": len(opportunities),
         "both": sum(r["source_class"] == "BOTH" for r in opportunities),
         "pure_bs_only": sum(r["source_class"] == "PURE_BS_ONLY" for r in opportunities),
         "fresh_rotation_only": sum(r["source_class"] == "FRESH_ROTATION_ONLY" for r in opportunities),
+        "fast_strength_only": sum(r["source_class"] == "FAST_STRENGTH_ONLY" for r in opportunities),
+        "multi_source": sum(r["source_class"] == "MULTI_SOURCE" for r in opportunities),
         "lineage_records": len(lineage_records),
         "reappeared_preserved": sum(
             r["identity_event"] == "OPPORTUNITY_REAPPEARED"
@@ -684,15 +798,19 @@ def build_registry(
         "source_freshness": {
             "pure_bs_observed_at": pure_observed.isoformat(),
             "fresh_rotation_captured_at": fresh_observed.isoformat(),
+            "fast_strength_evaluated_at": fast_strength_observed.isoformat() if fast_strength_observed else None,
+            "fast_strength_status": fast_strength_status,
             "pure_max_age_minutes": float(pure_max_age_minutes),
             "fresh_max_age_minutes": float(fresh_max_age_minutes),
+            "fast_strength_max_age_minutes": float(fast_strength_max_age_minutes),
             "pure_tracker_refresh_max_age_minutes": pure_tracker_refresh_max,
             "pure_refresh_to_registry_tolerance_minutes": pure_refresh_tolerance,
             "pure_age_semantics": "REGISTRY_ACCEPTANCE_ENVELOPE_AFTER_REFRESH",
         },
         "source_combination_policy": {
-            "model": "SPOT_V4_SOURCE_PRESERVING_UNION_V1",
+            "model": "SPOT_V4_SOURCE_PRESERVING_UNION_V2",
             "mode": "SOURCE_PRESERVING_UNION_NO_SCORE_FUSION",
+            "fast_strength_ingress": "FAST_ONLY_DISCOVERY_REARM_NO_DIRECT_READY_AUTHORITY",
             "both_means": "INDEPENDENT_SOURCE_PROVENANCE_AGREEMENT",
             "unified_priority_score_authority": "NONE",
             "overlap_bonus": False,

@@ -163,3 +163,37 @@ SWING_CHANGE                 = NO
 BE_CHANGE                    = NO
 LIVE_ORDER_CHANGE            = NO
 ~~~
+
+
+## FAST current-strength ingress isolation — 2026-09-28
+
+`FAST_STRENGTH` is an additive discovery/rearm provenance source for the FAST
+lane. It does not relabel an existing MEDIUM/SWING generation and it cannot
+become a MEDIUM/SWING owner during Phase-6 qualification.
+
+The bounded Sonar Fast Qualification scheduler remains six symbols per cycle
+with four hot slots and two fairness slots. Active FAST-strength episodes are
+used as priority evidence so current leaders are not starved behind unrelated
+legacy candidates; the bound and fairness slots remain intact.
+
+FAST resistance execution authority is classified locally as:
+
+~~~text
+NO_ACTIVE_RESISTANCE
+SOFT_BLOCK_FRESH_ZONE
+BREAKOUT_ACCEPTED
+HARD_BLOCK_MATURE_RESISTANCE
+~~~
+
+`BREAKOUT_ACCEPTED` is not an anti-chase bypass. It requires accepted
+structure + execution + RS + immediate flow and is unavailable after failed
+reclaim or CHASE.
+
+~~~text
+FAST_DISCOVERY_REARM_CHANGE = YES
+FAST_QUAL_PRIORITY_CHANGE   = YES
+MEDIUM_CHANGE               = NO
+SWING_CHANGE                = NO
+BE_CHANGE                   = NO
+LIVE_ORDER_CHANGE           = NO
+~~~

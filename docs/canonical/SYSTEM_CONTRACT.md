@@ -720,3 +720,30 @@ UNIFIED BS
 
 This ownership repair does not promote USDT.D into READY authority. Shadow
 quality evidence is collected in PROD PAPER with automatic promotion forbidden.
+
+
+#### FAST current-strength ingress and resistance authority — 2026-09-28
+
+FAST Strength-First admission is preceded by an additive current-strength
+ingress. The ingress may create or rearm a Unified Opportunity episode from
+fresh Market Movers, Micro Sonar, Unified Attention Sonar, or Major-Mover
+evidence, but it has no direct READY, PAPER, BE, Telegram, or LIVE authority.
+
+~~~text
+current-strength evidence
+-> SPOT_V4_FAST_STRENGTH_INGRESS_V1
+-> fresh/rearmed Unified Opportunity episode
+-> existing generation/entry/qualification/target/READY chain
+-> Sonar Entry Decision
+-> FAST Strength-First PAPER gate
+~~~
+
+A FAST-strength source is lane-isolated: downstream qualification may consider
+only reviewable FAST strategy cells. It cannot promote MEDIUM or SWING.
+
+For FAST Sonar qualification, a just-created resistance pivot is not
+automatically a hard blocker. A fresh zero-touch zone can be classified
+`BREAKOUT_ACCEPTED` only when accepted 15M structure, 5M execution, RS STRONG,
+immediate-flow PASS, non-chase state and no failed reclaim are already present.
+Mature/retested resistance remains a hard `WAIT_RECLAIM` blocker. Global
+support/resistance and anti-chase contracts are unchanged.

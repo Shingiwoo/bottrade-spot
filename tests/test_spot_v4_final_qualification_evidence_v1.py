@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 
 import pandas as pd
 import pytest
@@ -144,6 +145,27 @@ def test_usdtd_rising_marks_context_incompatible_but_preserves_identity():
     assert row["market_context_compatible"] is False
     assert "USDTD_RISING" in row["context_compatibility_reasons"]
 
+
+
+def test_fast_strength_source_cannot_promote_medium_or_swing_owner():
+    entry = _entry_state()
+    entry["contexts"][0]["sources"] = ["FAST_STRENGTH"]
+    with patch(
+        "screener_v33.spot_v4.final_qualification_evidence_v1.evaluate_matrix",
+        return_value={
+            "FAST_BREAKOUT": {"matched": False},
+            "FAST_PULLBACK": {"matched": False},
+            "FAST_MOMENTUM": {"matched": False},
+            "MEDIUM_MOMENTUM": {"matched": True},
+            "SWING_MOMENTUM": {"matched": True},
+        },
+    ):
+        row = _build(entry=entry)["contexts"][0]
+    assert row["lane"] is None
+    assert row["strategy_id"] is None
+    assert row["reviewable_matches"] == []
+    assert row["evidence_status"] == "WAIT_STRATEGY_PROFILE"
+    assert "NO_REVIEWABLE_MATCH" in row["reason_codes"]
 
 def test_no_promotable_strategy_fails_closed():
     state = _build(

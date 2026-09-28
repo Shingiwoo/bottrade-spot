@@ -492,6 +492,13 @@ def _evidence_for_row(
         cell for cell, payload in matrix.items()
         if isinstance(payload, Mapping) and payload.get("matched") is True
     )
+    fast_strength_ingress = "FAST_STRENGTH" in {
+        str(source or "").upper() for source in (row.get("sources") or [])
+    }
+    if fast_strength_ingress:
+        # FAST Strength ingress is discovery/rearm authority for the FAST lane
+        # only. It must never silently promote a MEDIUM/SWING owner.
+        matched = [cell for cell in matched if str(cell).startswith("FAST_")]
     owner = _reviewable_owner(matched)
     profile = _classify_profile(matched, facts)
     profile_id = str(profile.get("primary_profile") or "")
