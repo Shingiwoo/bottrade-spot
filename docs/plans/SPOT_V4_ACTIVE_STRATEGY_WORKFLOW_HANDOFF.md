@@ -2616,3 +2616,15 @@ INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER
 
 R5 must start a new cohort after the R4 cutover and may count only post-cutover exact plans with corrected R1 origin, R2 lineage, R3 owner, and R4 terminal schema. Pre-R4 validation rows and the 2,140 historical anchors remain excluded from forward promotion wins.
 
+### R4 natural scheduler verification
+
+```text
+natural scheduler observed_at = 2026-09-28T03:05:01.891836Z
+cycle = PASS
+new registrations = 0
+cycle errors = 0
+ACMUSDT remains WAIT_MATURITY
+```
+
+The cron path therefore preserves the frozen R4 activation boundary and does not duplicate the pre-cutover validation registration.
+
