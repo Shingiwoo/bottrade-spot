@@ -2281,3 +2281,4 @@ IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION
 R2 must carry exact identity `origin_event_id -> opportunity_id -> generation_id -> market_context_id -> entry_plan_id -> signal_id`. Symbol-only, future, outcome-based, or retrospective nearest-event joins without exact-generation proof remain forbidden.
 
 Do not repeat SGT2/SGT3 diagnosis. The frozen promotion gate remains >=30 decisive exact-plan outcomes/cell, TP1_FIRST >=65%, historical rows excluded from forward wins, and separate production change control required.
+
