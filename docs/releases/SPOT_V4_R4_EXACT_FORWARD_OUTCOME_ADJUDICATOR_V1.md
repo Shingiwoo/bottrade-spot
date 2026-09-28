@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-Status: **ACTIVE_FORWARD_SHADOW_FIRST_CYCLE_PASS**
+Status: **ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS**
 
 ## Purpose
 
@@ -215,3 +215,21 @@ INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_POST_R4_CUTOVER
 ```
 
 R5 starts fresh. It may count only post-R4 activation exact plans carrying corrected R1 origin, R2 exact lineage, R3 deterministic owner, and R4 exact-plan terminal state. The 2,140 historical anchors and every pre-R4 validation registration remain excluded from forward promotion evidence.
+
+## Natural scheduler verification
+
+The first natural cron cycle after activation completed successfully:
+
+```text
+observed_at = 2026-09-28T03:05:01.891836Z
+status = PASS_R4_FORWARD_OUTCOME
+new_registration_count = 0
+cycle_error_count = 0
+registration_count = 1
+promotion_cohort_eligible = 0
+pre_activation_validation = 1
+current outcome = WAIT_MATURITY
+```
+
+This confirms that the scheduled path respects the immutable R4 activation boundary and does not duplicate already-frozen registrations.
+
