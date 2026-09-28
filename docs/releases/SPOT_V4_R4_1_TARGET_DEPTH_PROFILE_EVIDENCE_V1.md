@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-Status: **ACTIVE_FIRST_CYCLE_PASS**
+Status: **ACTIVE_NATURAL_CYCLE_PASS**
 
 ## Purpose
 
@@ -178,3 +178,19 @@ INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_FROM_R4_1_CUTOVER
 ```
 
 R5 should consume the unified R4.1 rows rather than building separate Strategy-only, TP-only and Profile-only market-path cohorts.
+
+## Natural scheduler verification
+
+The first scheduled 15-minute cycle completed successfully:
+
+```text
+observed_at = 2026-09-28T03:30:02.169523Z
+status = PASS_R4_1_UNIFIED_EVALUATION
+new_registration_count = 0
+R4 first-edge parity failures = 0
+cycle errors = 0
+network fetch by R4.1 = false
+```
+
+The scheduled path therefore preserves the immutable R4.1 cutover and reuses the A2 market-path cache without creating duplicate registrations or extra Binance traffic.
+
