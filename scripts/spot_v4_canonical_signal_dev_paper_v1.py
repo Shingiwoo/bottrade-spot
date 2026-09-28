@@ -1660,6 +1660,48 @@ def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_sonar_clean_forward_cohort_v2_sidecar() -> dict[str, Any]:
+    """Update the clean forward-only detector/decision cohort; fail-open."""
+    script = APP_ROOT / "scripts" / "spot_v4_sonar_clean_forward_cohort_v2.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "historical_backfill": False,
+        }
+    try:
+        env = dict(os.environ)
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(APP_ROOT),
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1800:],
+            "stderr_tail": (proc.stderr or "")[-1600:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ready-feed", type=Path, default=DEFAULT_READY_FEED)
@@ -1791,6 +1833,24 @@ def main() -> int:
     print(
         "SONAR_FORWARD_VALIDATION_SIDECAR="
         + json.dumps(forward_validation, ensure_ascii=False, sort_keys=True)
+    )
+
+    # R6 is evidence collection only: no new scheduler/timer, no READY/PAPER/LIVE
+    # authority. It starts empty at deploy activation and never imports V1 state.
+    if entry_decision.get("status") == "PASS":
+        clean_forward = _run_sonar_clean_forward_cohort_v2_sidecar()
+    else:
+        clean_forward = {
+            "status": "SKIP_ENTRY_DECISION_NOT_PASS",
+            "entry_decision_status": entry_decision.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+        }
+    print(
+        "SONAR_CLEAN_FORWARD_COHORT_V2_SIDECAR="
+        + json.dumps(clean_forward, ensure_ascii=False, sort_keys=True)
     )
     return primary_rc
 

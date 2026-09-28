@@ -309,3 +309,25 @@ def test_promotion_gate_excludes_pre_calibration_history():
     assert cohort["resolved_180m"] == 0
     assert cohort["actionable_registered"] == 1
     assert snapshot["summary"]["promotion_status"] == "FORWARD_COLLECTION_ONLY"
+
+
+def test_repair_context_fields_persist_into_decision_and_forward_registration():
+    row = qual_row(symbol="CONTEXTUSDT")
+    row["setup_1h"] = {"pass": True, "close": 1.0}
+    row["structure_15m"] = {"pass": False, "accepted": False}
+    row["execution_5m"] = {"pass": True, "reclaim": True}
+    decisions, _, _ = build_decision_snapshot({"rows": [row]}, evaluated_at=NOW)
+    decision = decisions["rows"][0]
+    assert decision["setup_1h"]["pass"] is True
+    assert decision["structure_15m"]["pass"] is False
+    assert decision["execution_5m"]["reclaim"] is True
+
+    forward, _, _ = build_forward_snapshot(
+        decisions,
+        micro(symbol="CONTEXTUSDT", price=1.0),
+        evaluated_at=NOW,
+    )
+    registration = forward["registrations"][0]
+    assert registration["setup_1h"]["pass"] is True
+    assert registration["structure_15m"]["pass"] is False
+    assert registration["execution_5m"]["reclaim"] is True
