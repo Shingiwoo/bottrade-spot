@@ -2669,4 +2669,78 @@ Next task:
 R5_REBUILD_FORWARD_PROMOTION_COHORT_V1
 INITIALIZE_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1_FROM_R4_1_CUTOVER
 ```
+---
 
+## R5 closeout — rebuilt forward promotion cohort
+
+R5 is implemented and active from the R4.1 cutover.
+
+```text
+implementation PR = #467
+deploy SHA = 6a1578225d958dfda52c4d19678d2ee87c23f823
+runtime hash parity = PASS
+combined regression = 96 / 96 PASS
+first-cycle runtime = 136 ms
+network / market fetch = 0
+```
+
+Cohort membership is frozen before outcome use from R4.1 immutable registrations only:
+
+```text
+r5_cohort_eligible = true
+R4 promotion eligible = true
+decision_at >= 2026-09-28T03:27:42.367754Z
+exact R1/R2/R3/R4/R4.1 identity
+↓
+immutable R5 member
+↓
+only then join current R4.1 outcome / TP-depth / Profile / A2 horizon
+```
+
+Historical rows, pre-cutover validation rows, outcome-visible retrospective joins, and the 2,140 replay anchors cannot enter membership.
+
+The R5 matrix tracks all 14 Strategy cells. Frozen review gate remains:
+
+```text
+>= 30 decisive exact-plan outcomes / cell
+TP1_FIRST >= 65%
+Strategy semantics eligible
+exact corrected Strategy identity
+no lookahead
+no outcome feedback into membership or Strategy/Profile identity
+```
+
+Passing the gate means review eligible only. Automatic promotion remains false.
+
+R5 also aggregates from the same unified evidence row:
+
+```text
+highest_tp_hit / target_leader
+TP1..TP10 reach and conversion
+Profile outcome summaries when causal/aligned
+A2 mature-horizon MFE / MAE / close-return summaries
+```
+
+This does not create separate TP or Profile cohorts and adds no Binance request.
+
+First production-path R5 cycle:
+
+```text
+R4.1 registrations = 1
+R5 eligible source registrations = 0
+R5 members = 0
+decisive = 0
+integrity errors = 0
+cycle errors = 0
+cells passing gate = 0
+```
+
+The empty cohort is expected and correct: ACMUSDT predates the R4.1 cutover and remains validation-only.
+
+### Current next step
+
+```text
+R6_STRATEGY_PROMOTION_REVIEW_V2
+status = WAIT_R5_FORWARD_SAMPLE
+do not run promotion review until a review cell reaches >=30 decisive exact-plan outcomes
+```
