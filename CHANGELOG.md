@@ -1,3 +1,14 @@
+## 2026-09-28 — FAST Strength Bounded Ingress Hardening V1
+
+- Production-PAPER natural cycles exposed over-broad FAST ingress: a single Sonar BUILDING/current-strength flag or a single Micro EARLY_ARMED flag could mint canonical opportunity episodes.
+- The first two natural cycles expanded FAST-strength activity from 30 to 65 rows; the second cycle opened 52 and closed 17 strength episodes and pushed Unified Opportunity union to 121.
+- Ingress is now bounded to three explicit confirmation paths: MAJOR_MOVER_PRECURSOR, MARKET_MOVER_CONFIRMED, or MICRO_SONAR_CONFIRMED.
+- Plain Sonar-only, plain Micro-only, and plain Top-Gainer-only observations remain observable but no longer create/rearm canonical opportunities.
+- Current live temp-state smoke after hardening: 11 active ingress rows (9 MARKET_MOVER_CONFIRMED + 2 MICRO_SONAR_CONFIRMED), down from the over-broad 65-row natural snapshot without imposing a hard quota.
+- Sonar Fast remains bounded at 6 symbols with 4 hot + 2 fairness slots; no READY bypass, MEDIUM/SWING, BE, or LIVE-order change.
+- Targeted FAST/Sonar tests now 47/47 PASS.
+- This hardening is evidence-family confirmation, not a symbol-specific or fixed-count filter.
+
 ## 2026-09-28 — FAST Strength Ingress + Resistance Authority V1
 
 - Added `SPOT_V4_FAST_STRENGTH_INGRESS_V1` so current leaders from Market Movers/Micro Sonar/Unified Attention/Major-Mover can open or rearm a FAST opportunity episode before canonical planning.

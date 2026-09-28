@@ -747,3 +747,22 @@ automatically a hard blocker. A fresh zero-touch zone can be classified
 immediate-flow PASS, non-chase state and no failed reclaim are already present.
 Mature/retested resistance remains a hard `WAIT_RECLAIM` blocker. Global
 support/resistance and anti-chase contracts are unchanged.
+
+
+#### FAST bounded ingress confirmation — 2026-09-28
+
+FAST current-strength observation is broader than FAST canonical ingress.
+A single observer family must not mint/rearm a canonical opportunity episode.
+
+~~~text
+entry to FAST_STRENGTH ingress =
+    active Major-Mover precursor
+ OR Top-10 Market Mover + at least one current-strength confirmation
+ OR Micro EARLY_ARMED + Sonar current-strength confirmation
+~~~
+
+Plain Sonar-only, plain Micro-only, and plain Top-Gainer-only states remain
+observable and may continue through their research observers, but they do not
+create `FAST_STRENGTH` opportunity episodes. This is a confirmation rule, not
+a hard symbol quota. The downstream Sonar Fast six-symbol bound remains
+unchanged.

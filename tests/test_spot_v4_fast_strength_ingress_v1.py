@@ -122,6 +122,64 @@ def test_plain_top_gainer_without_sonar_or_micro_strength_does_not_ingress():
     assert snap["rows"] == []
 
 
+
+def test_plain_sonar_current_strength_alone_does_not_ingress():
+    snap, _, _ = build_fast_strength_ingress(
+        sonar_payload=sonar(major="NONE"),
+        micro_payload=micro(state="NORMAL", persistent=False),
+        fresh_rotation=fresh(rank=200, change=-1.0),
+        evaluated_at=NOW,
+    )
+    assert snap["counts"]["active"] == 0
+
+
+def test_plain_micro_early_armed_alone_does_not_ingress():
+    snap, _, _ = build_fast_strength_ingress(
+        sonar_payload=sonar(state="NORMAL", activity="NORMAL", score=0, major="NONE"),
+        micro_payload=micro(state="EARLY_ARMED", persistent=False),
+        fresh_rotation=fresh(rank=200, change=-1.0),
+        evaluated_at=NOW,
+    )
+    assert snap["counts"]["active"] == 0
+
+
+def test_micro_plus_sonar_confirmation_ingresses_without_top10():
+    snap, _, _ = build_fast_strength_ingress(
+        sonar_payload=sonar(major="NONE"),
+        micro_payload=micro(state="EARLY_ARMED", persistent=False),
+        fresh_rotation=fresh(rank=200, change=-1.0),
+        evaluated_at=NOW,
+    )
+    assert snap["counts"]["active"] == 1
+    assert snap["rows"][0]["current_strength"]["ingress_path"] == "MICRO_SONAR_CONFIRMED"
+
+
+def test_top10_plus_persistence_confirmation_ingresses():
+    snap, _, _ = build_fast_strength_ingress(
+        sonar_payload=sonar(state="NORMAL", activity="NORMAL", score=0, major="NONE"),
+        micro_payload=micro(state="NORMAL", persistent=True),
+        fresh_rotation=fresh(rank=1, change=5.0),
+        evaluated_at=NOW,
+    )
+    assert snap["counts"]["active"] == 1
+    assert snap["rows"][0]["current_strength"]["ingress_path"] == "MARKET_MOVER_CONFIRMED"
+
+
+def test_major_mover_precursor_can_ingress_without_top10_or_micro_sonar_pair():
+    snap, _, _ = build_fast_strength_ingress(
+        sonar_payload=sonar(
+            state="NORMAL",
+            activity="NORMAL",
+            score=0,
+            major="PRE_HYPER_WATCH",
+        ),
+        micro_payload=micro(state="NORMAL", persistent=False),
+        fresh_rotation=fresh(rank=200, change=-1.0),
+        evaluated_at=NOW,
+    )
+    assert snap["counts"]["active"] == 1
+    assert snap["rows"][0]["current_strength"]["ingress_path"] == "MAJOR_MOVER_PRECURSOR"
+
 def test_reactivation_opens_new_fast_episode():
     first, state, _ = build_fast_strength_ingress(
         sonar_payload=sonar(),

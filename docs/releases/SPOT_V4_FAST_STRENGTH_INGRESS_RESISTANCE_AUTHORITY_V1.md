@@ -154,3 +154,41 @@ LIVE_ORDER_CHANGE  = NO
 DIRECT_READY_BYPASS= NO
 ANTI_CHASE_REMOVED = NO
 ```
+
+
+## Production-PAPER bounded-ingress hardening
+
+The first production-PAPER natural cycle after cutover produced 30 active
+FAST-strength episodes. A later natural cycle produced 65 active rows, opening
+52 and closing 17 strength episodes, with Unified Opportunity union reaching
+121. This exposed that single-family Sonar or Micro observer states were too
+broad for canonical-ingress authority.
+
+The ingress rule is therefore tightened before final closeout:
+
+```text
+MAJOR_MOVER_PRECURSOR:
+  active Major-Mover precursor
+
+MARKET_MOVER_CONFIRMED:
+  Top-10 mover
+  + (Micro EARLY_ARMED OR Sonar current-strength OR Micro 5M persistence)
+
+MICRO_SONAR_CONFIRMED:
+  Micro EARLY_ARMED
+  + Sonar current-strength
+```
+
+Plain Sonar-only, plain Micro-only and plain Top-Gainer-only rows remain
+observable but do not mint/rearm Unified Opportunity identities.
+
+A live temp-state smoke against the post-cycle sources reduced active ingress
+from the over-broad 65-row natural snapshot to 11 rows:
+
+```text
+MARKET_MOVER_CONFIRMED = 9
+MICRO_SONAR_CONFIRMED   = 2
+TOTAL                   = 11
+```
+
+This is not a hard quota; the count may vary with market conditions.

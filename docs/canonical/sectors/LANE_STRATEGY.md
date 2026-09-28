@@ -197,3 +197,19 @@ SWING_CHANGE                = NO
 BE_CHANGE                   = NO
 LIVE_ORDER_CHANGE           = NO
 ~~~
+
+
+### FAST Strength ingress confirmation paths — 2026-09-28
+
+Allowed ingress paths are:
+
+~~~text
+MAJOR_MOVER_PRECURSOR
+MARKET_MOVER_CONFIRMED
+MICRO_SONAR_CONFIRMED
+~~~
+
+`MARKET_MOVER_CONFIRMED` requires Top-10 current mover status plus Micro,
+Sonar, or 5M persistence confirmation. `MICRO_SONAR_CONFIRMED` requires
+Micro EARLY_ARMED and Sonar current-strength simultaneously. No single broad
+observer flag is sufficient.
