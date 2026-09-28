@@ -352,12 +352,15 @@ def freeze_registration(
 def adjudicate_bars(
     registration: Mapping[str, Any],
     bars: list[Mapping[str, Any]],
+    *,
+    prior_max_high: float | None = None,
+    prior_min_low: float | None = None,
 ) -> dict[str, Any]:
     entry = float(registration["entry_reference"])
     stop = float(registration["structural_stop"])
     tp1 = float(registration["tp1"])
-    max_high = entry
-    min_low = entry
+    max_high = max(entry, float(prior_max_high)) if prior_max_high is not None else entry
+    min_low = min(entry, float(prior_min_low)) if prior_min_low is not None else entry
 
     for row in bars:
         high = float(row["high"])
@@ -376,6 +379,8 @@ def adjudicate_bars(
                 "same_candle_ambiguous": True,
                 "mfe_pct": round((max_high / entry - 1.0) * 100.0, 8),
                 "mae_pct": round((min_low / entry - 1.0) * 100.0, 8),
+                "path_max_high": max_high,
+                "path_min_low": min_low,
             }
         if hit_tp:
             return {
@@ -386,6 +391,8 @@ def adjudicate_bars(
                 "same_candle_ambiguous": False,
                 "mfe_pct": round((max_high / entry - 1.0) * 100.0, 8),
                 "mae_pct": round((min_low / entry - 1.0) * 100.0, 8),
+                "path_max_high": max_high,
+                "path_min_low": min_low,
             }
         if hit_stop:
             return {
@@ -396,6 +403,8 @@ def adjudicate_bars(
                 "same_candle_ambiguous": False,
                 "mfe_pct": round((max_high / entry - 1.0) * 100.0, 8),
                 "mae_pct": round((min_low / entry - 1.0) * 100.0, 8),
+                "path_max_high": max_high,
+                "path_min_low": min_low,
             }
 
     return {
@@ -406,6 +415,8 @@ def adjudicate_bars(
         "same_candle_ambiguous": False,
         "mfe_pct": round((max_high / entry - 1.0) * 100.0, 8),
         "mae_pct": round((min_low / entry - 1.0) * 100.0, 8),
+        "path_max_high": max_high,
+        "path_min_low": min_low,
     }
 
 
@@ -565,7 +576,12 @@ def observe_registration(
             "market_evidence_page_sha256": digest([]),
         }
 
-    outcome = adjudicate_bars(registration, bars)
+    outcome = adjudicate_bars(
+        registration,
+        bars,
+        prior_max_high=fnum(prior.get("path_max_high")),
+        prior_min_low=fnum(prior.get("path_min_low")),
+    )
     last = bars[-1]
     return {
         **base,
