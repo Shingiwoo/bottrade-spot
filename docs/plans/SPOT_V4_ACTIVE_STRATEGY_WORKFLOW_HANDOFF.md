@@ -2282,3 +2282,93 @@ R2 must carry exact identity `origin_event_id -> opportunity_id -> generation_id
 
 Do not repeat SGT2/SGT3 diagnosis. The frozen promotion gate remains >=30 decisive exact-plan outcomes/cell, TP1_FIRST >=65%, historical rows excluded from forward wins, and separate production change control required.
 
+---
+
+## R2 closeout — 2026-09-28
+
+`R2_EXACT_LINEAGE_BRIDGE_V1` is implemented and active as a research-only sidecar.
+
+Accepted implementation:
+
+```text
+PR #456
+merge/deploy SHA = f69fa37bfdc05d8441d5c8768e3c04d5c58cee27
+runtime hash parity = PASS
+focused tests = 48 / 48 PASS
+broader suite = 95 PASS + 1 pre-existing baseline failure
+```
+
+The one broader-suite failure is the existing Canonical READY runner fixture missing `consumer_state`; it reproduces unchanged on exact pre-R2 main `37ff179994973264b3dcb550b20a488f4b78d957` and is not an R2 regression.
+
+R2 now enforces exact lineage semantics:
+
+```text
+origin_event_id
+→ exact Fresh Rotation source observation proof
+→ opportunity_id
+→ generation_id + generation_started_at instance proof
+→ market_context_id
+→ entry_plan_id
+→ signal_id
+```
+
+The current Unified BS native field is `entry_policy_id`. R2 exposes it under the repair-plan generic name `entry_plan_id` only with an explicit alias marker; the native identity is retained and not silently renamed.
+
+Important live finding: the same deterministic `generation_id` can reappear across lifecycle resets. One current opportunity/generation pair appeared in 11 generation events across multiple dates. Therefore R2 requires `generation_id + generation_started_at` instance proof and rejects a READY that predates that generation instance.
+
+First live cycle:
+
+```text
+R1 origin events = 7
+exact opportunity bindings = 2
+exact generation-instance bindings = 0
+READY exact lineage = 0
+
+status:
+WAIT_EXACT_OPPORTUNITY = 5
+WAIT_POST_ORIGIN_GENERATION = 2
+```
+
+This is expected fail-closed behavior, not a failure. The two exact opportunity bindings already had generation instances that began before the R1 Strategy origin, so R2 correctly refused retrospective attachment. The forward bridge remains active and will bind only a post-origin exact generation.
+
+READY research annotation sidecars can expose:
+
+```text
+origin_strategy_matches
+origin_primary_strategy = null
+origin_primary_strategy_status = DEFERRED_TO_R3_STRATEGY_OWNER_V2
+origin_first_seen_at
+entry_state_strategy
+entry_state_observed_at
+```
+
+Canonical READY is not mutated.
+
+Safety remains:
+
+```text
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+SYMBOL_ONLY_JOIN=false
+RETROSPECTIVE_NEAREST_EVENT_JOIN=false
+FUTURE_SOURCE_READ=false
+OUTCOME_SOURCE_READ=false
+PRODUCTION_MUTATION=false
+STRATEGY_MUTATION=false
+PROFILE_MUTATION=false
+READY_MUTATION=false
+PAPER_MUTATION=false
+TELEGRAM_MUTATION=false
+BE_MUTATION=false
+LIVE_ORDER_CHANGE=false
+```
+
+### Next exact task
+
+```text
+R3_STRATEGY_OWNER_V2
+DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION
+```
+
+R3 must choose a deterministic causal owner from preserved multi-label origin evidence using only decision-time evidence. Future MFE, TP/SL outcome, post-decision movement, or any R4 outcome label remain forbidden. Phase-B 2,140 anchors must be replayed before production authority review.
+

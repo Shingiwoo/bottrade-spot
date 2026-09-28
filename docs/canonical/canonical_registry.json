@@ -1203,7 +1203,7 @@
       "phase_b_40_cohort_frozen": false,
       "phase_b_40_new_raw_1m_started": false,
       "phase_b_40_checkpoint_doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "phase_b_40_next_action": "IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION"
+      "phase_b_40_next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION"
     },
     "spot_v4_phase_b_40_data_foundation_v1": {
       "version": "1.0.0",
@@ -1231,7 +1231,7 @@
       "be_mutation": false,
       "live_order_change": false,
       "doc": "docs/releases/SPOT_V4_PHASE_B_40_DATA_FOUNDATION_V1.md",
-      "next_action": "IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION",
+      "next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION",
       "cohort_freezer_resumable": true,
       "cohort_freezer_workers": 2,
       "sample_cache_rows": 676,
@@ -1694,7 +1694,7 @@
         "R5_REBUILD_FORWARD_PROMOTION_COHORT_V1",
         "R6_STRATEGY_PROMOTION_REVIEW_V2"
       ],
-      "strategy_repair_current_step": "R2_EXACT_LINEAGE_BRIDGE_V1",
+      "strategy_repair_current_step": "R3_STRATEGY_OWNER_V2",
       "strategy_repair_do_not_repeat": [
         "PHASE_B_SGT2_ROOT_CAUSE_DIAGNOSIS",
         "PHASE_B_H6_2140_ANCHOR_LINEAGE_ROOT_CAUSE_REPLAY",
@@ -1711,9 +1711,10 @@
         "historical_rows_count_as_forward_promotion_evidence": false,
         "separate_change_control_required": true
       },
-      "strategy_repair_last_completed_step": "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
+      "strategy_repair_last_completed_step": "R2_EXACT_LINEAGE_BRIDGE_V1",
       "strategy_repair_completed_steps": [
-        "R1_ORIGIN_STRATEGY_PRESERVATION_V1"
+        "R1_ORIGIN_STRATEGY_PRESERVATION_V1",
+        "R2_EXACT_LINEAGE_BRIDGE_V1"
       ]
     },
     "spot_v4_r1_origin_strategy_preservation_v1": {
@@ -1755,6 +1756,49 @@
       "doc": "docs/releases/SPOT_V4_R1_ORIGIN_STRATEGY_PRESERVATION_V1.md",
       "next_action": "IMPLEMENT_R2_EXACT_LINEAGE_BRIDGE_V1_NO_PRODUCTION_MUTATION",
       "natural_scheduler_cycle_status": "PASS_NOOP_SAME_SOURCE_SNAPSHOT"
+    },
+    "spot_v4_r2_exact_lineage_bridge_v1": {
+      "version": "1.0.0",
+      "status": "ACTIVE_FORWARD_SHADOW_CHAIN_ACCUMULATION",
+      "runtime_authority": "RESEARCH_ONLY_ACTIVE",
+      "deployed": true,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "deploy_source_git_sha": "f69fa37bfdc05d8441d5c8768e3c04d5c58cee27",
+      "script_sha256": "ea156a6a6359f9aeda087ab202f4e9ad6a6fe9a5ce87b7e90ace7210a831feec",
+      "runtime_hash_parity": "PASS",
+      "focused_tests": "48/48_PASS",
+      "broader_suite": "95_PASS_1_PREEXISTING_BASELINE_FAIL",
+      "preexisting_baseline_fail": "CANONICAL_READY_RUNNER_CONSUMER_STATE_FIXTURE",
+      "preexisting_baseline_main_sha": "37ff179994973264b3dcb550b20a488f4b78d957",
+      "origin_event_count_first_cycle": 7,
+      "exact_opportunity_bound_first_cycle": 2,
+      "exact_generation_instance_bound_first_cycle": 0,
+      "ready_exact_lineage_count_first_cycle": 0,
+      "forward_full_chain_observed_at_closeout": false,
+      "generation_id_reuse_guard": "generation_id + generation_started_at instance proof",
+      "generation_id_reuse_forward_evidence_events": 11,
+      "generation_id_reuse_forward_evidence_opportunity": "UO-7a102205759a36e48232",
+      "generation_id_reuse_forward_evidence_generation": "UG-09b3ba39156bba812c1b",
+      "entry_plan_identity_semantics": "entry_plan_id explicitly aliases current Unified BS native entry_policy_id",
+      "origin_primary_strategy": "DEFERRED_TO_R3_STRATEGY_OWNER_V2",
+      "symbol_only_join": false,
+      "retrospective_nearest_event_join": false,
+      "future_source_read": false,
+      "outcome_source_read": false,
+      "production_mutation": false,
+      "strategy_mutation": false,
+      "profile_mutation": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "telegram_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false,
+      "scheduler_owner": "sentinelx",
+      "scheduler": "cron_every_5m_with_flock",
+      "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r2_exact_lineage_bridge_v1/R2_DEPLOYMENT_RECEIPT.txt",
+      "doc": "docs/releases/SPOT_V4_R2_EXACT_LINEAGE_BRIDGE_V1.md",
+      "next_action": "DESIGN_AND_REPLAY_R3_STRATEGY_OWNER_V2_NO_PRODUCTION_MUTATION"
     }
   }
 }
