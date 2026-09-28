@@ -995,6 +995,330 @@ def update_forward_tracker(
     return summary, state
 
 
+FORWARD_V2_THRESHOLDS = (3.0, 5.0, 8.0, 10.0)
+FORWARD_V2_MILESTONES_MIN = (15, 30, 60, 180)
+FORWARD_V2_MODEL = "SPOT_V4_UNIFIED_ATTENTION_SONAR_FORWARD_V2"
+FORWARD_V2_SCHEMA_VERSION = "2.0.0"
+
+
+def extract_micro_sonar_market_prices(
+    payload: Mapping[str, Any],
+) -> tuple[dict[str, float], str | None]:
+    prices: dict[str, float] = {}
+    for row_raw in payload.get("rows") or []:
+        row = _as_mapping(row_raw)
+        symbol = str(row.get("symbol") or "")
+        price = _as_float(row.get("price"))
+        if symbol and price is not None and price > 0:
+            prices[symbol] = price
+    observed_at = payload.get("evaluated_at") or None
+    return prices, str(observed_at) if observed_at else None
+
+
+def _forward_v2_source(
+    *,
+    symbol: str,
+    pulse_at: datetime,
+    micro_prices: Mapping[str, Any],
+    micro_price_observed_at: str | None,
+    market_prices: Mapping[str, Any],
+    market_price_observed_at: str | None,
+    after: datetime | None = None,
+) -> tuple[float, datetime, str] | None:
+    candidates = (
+        (
+            "MICRO_SONAR_1M_SNAPSHOT",
+            micro_prices,
+            micro_price_observed_at,
+        ),
+        (
+            "FRESH_ROTATION_MARKET_MOVERS_RANK_INDEX",
+            market_prices,
+            market_price_observed_at,
+        ),
+    )
+    for source_name, board, observed_raw in candidates:
+        observed = _parse_iso(observed_raw)
+        price = _as_float(board.get(symbol))
+        if observed is None or price is None or price <= 0:
+            continue
+        if observed < pulse_at:
+            continue
+        if after is not None and observed <= after:
+            continue
+        return price, observed, source_name
+    return None
+
+
+def update_forward_tracker_v2(
+    snapshot: Mapping[str, Any],
+    pulse_events: Iterable[Mapping[str, Any]],
+    *,
+    prior_state: Mapping[str, Any] | None = None,
+    micro_prices: Mapping[str, Any] | None = None,
+    micro_price_observed_at: str | None = None,
+    market_prices: Mapping[str, Any] | None = None,
+    market_price_observed_at: str | None = None,
+    activation_git_sha: str | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Causal, forward-only Sonar pulse tracker.
+
+    V2 is intentionally additive. It never imports/backfills V1 registrations and
+    it never uses Unified Opportunity provenance as a market-price anchor.
+    """
+    evaluated_at = str(snapshot.get("evaluated_at") or _now_iso())
+    pulse_rows = [dict(event) for event in pulse_events]
+    state = deepcopy(dict(prior_state or {}))
+    state.setdefault("model", f"{FORWARD_V2_MODEL}_STATE")
+    state["schema_version"] = FORWARD_V2_SCHEMA_VERSION
+    state.setdefault("activation_at", evaluated_at)
+    state.setdefault("activation_git_sha", activation_git_sha)
+    state["historical_backfill"] = False
+    registrations = state.setdefault("registrations", {})
+
+    activation_at = _parse_iso(state.get("activation_at"))
+    micro_board = {
+        str(symbol): price
+        for symbol, raw_price in (micro_prices or {}).items()
+        if (price := _as_float(raw_price)) is not None and price > 0
+    }
+    market_board = {
+        str(symbol): price
+        for symbol, raw_price in (market_prices or {}).items()
+        if (price := _as_float(raw_price)) is not None and price > 0
+    }
+
+    newly_registered: set[str] = set()
+    retroactive_rejected = 0
+    duplicate_pulses = 0
+
+    for event_raw in pulse_rows:
+        event = _as_mapping(event_raw)
+        opportunity_id = str(event.get("opportunity_id") or "")
+        sequence = int(event.get("pulse_sequence") or 0)
+        pulse_raw = event.get("observed_at")
+        pulse_at = _parse_iso(pulse_raw)
+        if not opportunity_id or sequence <= 0 or pulse_at is None:
+            continue
+        if activation_at is not None and pulse_at < activation_at:
+            retroactive_rejected += 1
+            continue
+
+        pulse_id = f"{opportunity_id}:P{sequence}"
+        if pulse_id in registrations:
+            duplicate_pulses += 1
+            continue
+
+        registrations[pulse_id] = {
+            "pulse_id": pulse_id,
+            "opportunity_id": opportunity_id,
+            "decision_id": event.get("decision_id"),
+            "symbol": event.get("symbol"),
+            "pulse_sequence": sequence,
+            "pulse_at": pulse_at.isoformat(),
+            "anchor_price": None,
+            "anchor_price_observed_at": None,
+            "anchor_price_source": None,
+            "anchor_source_age_sec": None,
+            "source_valid_at_registration": False,
+            "anchor_attention_score": event.get("attention_score"),
+            "anchor_sonar_state": event.get("sonar_state"),
+            "pulse_reason_keys": list(event.get("pulse_reason_keys") or []),
+            "evidence_flags": list(event.get("evidence_flags") or []),
+            "observation_count": 0,
+            "max_return_pct": 0.0,
+            "min_return_pct": 0.0,
+            "current_return_pct": 0.0,
+            "milestones": {},
+            "status": "WAIT_SOURCE_CURRENT",
+        }
+        for threshold in FORWARD_V2_THRESHOLDS:
+            suffix = int(threshold)
+            registrations[pulse_id][f"first_{suffix}pct_at"] = None
+            registrations[pulse_id][f"time_to_{suffix}pct_min"] = None
+        newly_registered.add(pulse_id)
+
+    for pulse_id, registration in registrations.items():
+        pulse_at = _parse_iso(registration.get("pulse_at"))
+        symbol = str(registration.get("symbol") or "")
+        if pulse_at is None or not symbol:
+            registration["status"] = "INVALID_REGISTRATION"
+            continue
+
+        anchor = _as_float(registration.get("anchor_price"))
+        if anchor is None or anchor <= 0:
+            source = _forward_v2_source(
+                symbol=symbol,
+                pulse_at=pulse_at,
+                micro_prices=micro_board,
+                micro_price_observed_at=micro_price_observed_at,
+                market_prices=market_board,
+                market_price_observed_at=market_price_observed_at,
+            )
+            if source is None:
+                registration["status"] = "WAIT_SOURCE_CURRENT"
+                continue
+            anchor, anchor_at, anchor_source = source
+            registration["anchor_price"] = anchor
+            registration["anchor_price_observed_at"] = anchor_at.isoformat()
+            registration["anchor_price_source"] = anchor_source
+            registration["anchor_source_age_sec"] = round(
+                max(0.0, (anchor_at - pulse_at).total_seconds()), 6
+            )
+            registration["source_valid_at_registration"] = pulse_id in newly_registered
+            last_source_at = None
+        else:
+            last_source_at = _parse_iso(registration.get("last_source_observed_at"))
+
+        source = _forward_v2_source(
+            symbol=symbol,
+            pulse_at=pulse_at,
+            micro_prices=micro_board,
+            micro_price_observed_at=micro_price_observed_at,
+            market_prices=market_board,
+            market_price_observed_at=market_price_observed_at,
+            after=last_source_at,
+        )
+        if source is None:
+            if registration.get("observation_count"):
+                registration["status"] = (
+                    "RESOLVED_180M"
+                    if "180m" in (registration.get("milestones") or {})
+                    else "TRACKING"
+                )
+            else:
+                registration["status"] = "WAIT_SOURCE_CURRENT"
+            continue
+
+        price, source_at, source_name = source
+        anchor = _as_float(registration.get("anchor_price"))
+        anchor_at = _parse_iso(registration.get("anchor_price_observed_at"))
+        if (
+            anchor is None
+            or anchor <= 0
+            or anchor_at is None
+            or source_at < pulse_at
+            or source_at < anchor_at
+        ):
+            registration["status"] = "WAIT_SOURCE_CURRENT"
+            continue
+
+        return_pct = (price / anchor - 1.0) * 100.0
+        age_min = max(0.0, (source_at - pulse_at).total_seconds() / 60.0)
+        registration["last_source_observed_at"] = source_at.isoformat()
+        registration["last_price_source"] = source_name
+        registration["last_price"] = price
+        registration["last_observed_at"] = source_at.isoformat()
+        registration["age_min"] = round(age_min, 6)
+        registration["current_return_pct"] = round(return_pct, 6)
+        registration["max_return_pct"] = round(
+            max(float(registration.get("max_return_pct") or 0.0), return_pct), 6
+        )
+        registration["min_return_pct"] = round(
+            min(float(registration.get("min_return_pct") or 0.0), return_pct), 6
+        )
+        registration["observation_count"] = int(
+            registration.get("observation_count") or 0
+        ) + 1
+
+        for threshold in FORWARD_V2_THRESHOLDS:
+            suffix = int(threshold)
+            first_key = f"first_{suffix}pct_at"
+            time_key = f"time_to_{suffix}pct_min"
+            if registration.get(first_key) is None and return_pct >= threshold:
+                registration[first_key] = source_at.isoformat()
+                registration[time_key] = round(age_min, 6)
+
+        milestones = registration.setdefault("milestones", {})
+        for target_min in FORWARD_V2_MILESTONES_MIN:
+            milestone_key = f"{target_min}m"
+            if age_min < target_min or milestone_key in milestones:
+                continue
+            milestones[milestone_key] = {
+                "target_min": target_min,
+                "captured_at": source_at.isoformat(),
+                "captured_age_min": round(age_min, 6),
+                "late_by_min": round(max(0.0, age_min - target_min), 6),
+                "price": price,
+                "return_pct": round(return_pct, 6),
+                "mfe_pct": registration["max_return_pct"],
+                "mae_pct": registration["min_return_pct"],
+                **{
+                    f"hit_{int(threshold)}pct": bool(
+                        registration.get(f"first_{int(threshold)}pct_at")
+                    )
+                    for threshold in FORWARD_V2_THRESHOLDS
+                },
+            }
+        registration["status"] = (
+            "RESOLVED_180M" if "180m" in milestones else "TRACKING"
+        )
+
+    state["last_evaluated_at"] = evaluated_at
+    state["registrations"] = registrations
+    rows = list(registrations.values())
+    rows.sort(key=lambda row: str(row.get("pulse_at") or ""), reverse=True)
+
+    counts = {
+        "pulse_registrations": len(rows),
+        "unique_opportunities": len(
+            {str(row.get("opportunity_id")) for row in rows if row.get("opportunity_id")}
+        ),
+        "unique_symbols": len(
+            {str(row.get("symbol")) for row in rows if row.get("symbol")}
+        ),
+        "unique_decision_ids": len(
+            {str(row.get("decision_id")) for row in rows if row.get("decision_id")}
+        ),
+        "tracked": sum(bool(row.get("observation_count")) for row in rows),
+        "wait_source_current": sum(
+            row.get("status") == "WAIT_SOURCE_CURRENT" for row in rows
+        ),
+        "resolved_15m": sum("15m" in (row.get("milestones") or {}) for row in rows),
+        "resolved_30m": sum("30m" in (row.get("milestones") or {}) for row in rows),
+        "resolved_60m": sum("60m" in (row.get("milestones") or {}) for row in rows),
+        "resolved_180m": sum("180m" in (row.get("milestones") or {}) for row in rows),
+    }
+    for threshold in FORWARD_V2_THRESHOLDS:
+        suffix = int(threshold)
+        counts[f"hit_{suffix}pct"] = sum(
+            bool(row.get(f"first_{suffix}pct_at")) for row in rows
+        )
+
+    snapshot_v2 = {
+        "model": FORWARD_V2_MODEL,
+        "schema_version": FORWARD_V2_SCHEMA_VERSION,
+        "evaluated_at": evaluated_at,
+        "activation_at": state.get("activation_at"),
+        "activation_git_sha": state.get("activation_git_sha"),
+        "historical_backfill": False,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "selection_uses_outcome": False,
+        "new_pulse_registrations": len(newly_registered),
+        "retroactive_registration_rejected": retroactive_rejected,
+        "duplicate_pulse_registration_attempts": duplicate_pulses,
+        "counts": counts,
+        "rows": rows,
+        "policy": {
+            "anchor": "FIRST_TIMESTAMP_VALID_MARKET_PRICE_AT_OR_AFTER_PULSE",
+            "anchor_source_priority": [
+                "MICRO_SONAR_1M_SNAPSHOT",
+                "FRESH_ROTATION_MARKET_MOVERS_RANK_INDEX",
+            ],
+            "stale_provenance_anchor_allowed": False,
+            "pre_pulse_outcome_update_allowed": False,
+            "historical_backfill": False,
+            "continues_after_opportunity_exit": True,
+            "new_binance_request": False,
+            "thresholds_pct": list(FORWARD_V2_THRESHOLDS),
+            "milestones_min": list(FORWARD_V2_MILESTONES_MIN),
+            "outcome_changes_selection": False,
+        },
+    }
+    return snapshot_v2, state
+
+
 def summarize_legacy_monitoring(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     by_symbol: dict[str, Counter[str]] = defaultdict(Counter)
     total = Counter()
