@@ -1,3 +1,24 @@
+## Rotation Candidates PRE-SIGNAL Scope + Badge Fit V1
+
+```text
+RELEASE                    = SPOT_V4_RC_PRESIGNAL_SCOPE_BADGE_FIT_V1
+STATUS                     = IMPLEMENTED_PENDING_ROOT_CUTOVER
+CHANGE_TYPE                = PRESENTATION_ONLY
+CANONICAL_BEHAVIOR_CHANGE  = NO
+RC_SCOPE                    = PRE_SIGNAL_ONLY
+PROMOTED_READY_VISIBLE_RC   = NO
+SIGNALED_VISIBLE_RC         = NO
+RC_BADGE_FONT               = 6.75px
+MOVER_BADGE_FONT            = 6.75px
+WEB_CACHE_BEFORE            = 10a18
+WEB_CACHE_AFTER             = 10a19
+READY_CHANGE               = NO
+PAPER_CHANGE               = NO
+TELEGRAM_CHANGE            = NO
+BE_CHANGE                  = NO
+LIVE_ORDER_CHANGE          = NO
+```
+
 ## FAST Strength-First Production-PAPER Admission V1
 
 ~~~text
