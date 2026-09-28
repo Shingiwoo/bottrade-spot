@@ -134,7 +134,7 @@ def smoke() -> list[str]:
         "BTC/USDT",
         "USDT.D",
         "app.js?v=10a17",
-        "app.css?v=10a17",
+        "app.css?v=10a18",
     )
     missing = [marker for marker in required if marker not in page]
     if missing:
@@ -222,7 +222,7 @@ def main() -> int:
 
         receipt = "\n".join(
             [
-                "FINAL_STATUS=PASS_BTC_RESILIENCE_PERSISTENCE_UI_CUTOVER",
+                "FINAL_STATUS=PASS_BTC_RESILIENCE_BADGE_FIT_UI_CUTOVER",
                 f"DEPLOY_SHA={sha}",
                 f"PREVIOUS_RELEASE={previous}",
                 f"CURRENT_RELEASE={release}",
@@ -232,6 +232,7 @@ def main() -> int:
                 "BTC_RESILIENCE_UI=PASS",
                 "BTC_RESILIENCE_PERSISTENCE=PASS",
                 "GLOSSARY_RESILIENCE_TERMS=PASS",
+                "MOVER_BADGE_VISIBLE=PASS",
                 "BTC_USDT_REFERENCE=PASS",
                 "USDTD_REFERENCE=PASS",
                 "CAPTURED_SPLIT_WIB=PASS",

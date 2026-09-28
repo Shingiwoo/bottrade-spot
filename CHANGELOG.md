@@ -1,3 +1,9 @@
+## 2026-09-28 — Market Mover Resilience Badge Fit Cutover Helper V1
+
+- Updated the root presentation cutover helper to accept CSS cache `10a18` for the Market Mover badge-fit release.
+- Added explicit `MOVER_BADGE_VISIBLE=PASS` receipt marker.
+- Presentation deployment helper only; no trading behavior change.
+
 ## 2026-09-28 — Market Mover BTC Resilience Badge Fit V1\n\n- Fixed BTC-resilience badges in Top Gainers / Market Movers being present for hover but visually clipped in the Coin column.\n- Market Mover Coin width 22% -> 30%; State width 28% -> 20%.\n- Market Mover badge font reduced from 9px to 6.75px and Coin-cell clipping removed.\n- CSS cache version bumped from 10a17 to 10a18.\n- Presentation-only; no trading authority changes.\n- See `docs/releases/SPOT_V4_MARKET_MOVER_RESILIENCE_BADGE_FIT_V1.md`.\n\n## 2026-09-28 — BTC Resilience Persistence / Hysteresis V1
 
 - Fixed Live Monitor resilience badges disappearing immediately when a short BTC risk-off pulse cleared on the next market-context refresh.
