@@ -1,3 +1,13 @@
+## 2026-09-28 — Top Gainers Copy Controls V1
+
+- Added an icon-only header control to copy all visible Top Gainers coin names for the selected Market Mover window (up to 10).
+- Added an icon-only per-row control to copy one Top Gainer coin name.
+- Copy output uses base coin names with trailing `USDT` removed and newline-separated output for copy-all.
+- Top Losers is unchanged.
+- Web cache version advances to `10a20`.
+- Presentation-only; no trading-authority behavior changed.
+- See `docs/releases/SPOT_V4_TOP_GAINERS_COPY_CONTROLS_V1.md`.
+
 ## 2026-09-28 — Market Mover Resilience Coverage Fallback V1
 
 - Fixed missing BTC-resilience badges for Market Movers that are not currently inside Unified Opportunity.

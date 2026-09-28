@@ -102,7 +102,7 @@ def test_glossary_explains_badge_classes_and_recent_hysteresis():
 def test_market_mover_badge_is_visibly_fitted_in_coin_column():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a19" in html
+    assert "/static/app.css?v=10a20" in html
     assert ".mover-table td:nth-child(2) { width:30%;" in css
     assert ".mover-table td:nth-child(7) { width:20%;" in css
     assert ".mover-table td.coin .btc-resilience-badge" in css
@@ -121,7 +121,7 @@ def test_rotation_candidates_explains_presignal_only_scope():
 def test_rotation_candidate_resilience_badge_matches_market_mover_font_size():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a19" in html
+    assert "/static/app.css?v=10a20" in html
     assert ".rotation-table td.coin .btc-resilience-badge" in css
     assert "font-size: 6.75px;" in css
 
@@ -181,3 +181,32 @@ def test_adapter_merges_market_mover_fallback_for_non_unified_symbols(tmp_path):
     assert "AUDIOUSDT" in index
     assert "MARSCOINUSDT" in index
     assert reference["market_mover_resilience_fallback_error"] is None
+
+
+def test_top_gainers_copy_all_and_individual_are_icon_only():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    helper = (
+        ROOT / "deploy/spot-v4-btc-resilience-ui-context-cutover-v1.py"
+    ).read_text(encoding="utf-8")
+
+    assert 'id="gainerCopyAll"' in html
+    assert 'aria-label="Copy semua nama Top Gainers"' in html
+    assert ">⧉</button>" in html
+    assert "/static/app.js?v=10a20" in html
+    assert "/static/app.css?v=10a20" in html
+
+    assert "function baseCoinName(symbol)" in js
+    assert 'replace(/USDT$/i, "")' in js
+    assert 'class="btn mini icon-only mover-copy-one"' in js
+    assert 'copyText(baseCoinName(row.symbol))' in js
+    assert 'copyText(topNames.join("\\n"))' in js
+    assert ".slice(0, 10)" in js
+
+    assert ".mover-copy-all.btn.icon-only" in css
+    assert ".mover-copy-one.btn.icon-only" in css
+    assert '"app.js?v=10a20"' in helper
+    assert '"app.css?v=10a20"' in helper
+    assert '"TOP_GAINERS_COPY_ALL=PASS"' in helper
+    assert '"TOP_GAINERS_COPY_INDIVIDUAL=PASS"' in helper

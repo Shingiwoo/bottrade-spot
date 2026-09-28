@@ -1681,3 +1681,34 @@ footer {
   letter-spacing: 0;
   vertical-align: middle;
 }
+
+
+/* V10A20 Top Gainers icon-only copy controls */
+.mover-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mover-copy-all.btn.icon-only,
+.mover-copy-one.btn.icon-only {
+  min-width: 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+  vertical-align: middle;
+}
+.mover-copy-all {
+  margin-right: 1px;
+}
+.mover-table td.coin .mover-copy-one {
+  margin-left: 3px;
+  opacity: .72;
+}
+.mover-table td.coin .mover-copy-one:hover,
+.mover-copy-all:hover {
+  opacity: 1;
+}

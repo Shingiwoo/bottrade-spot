@@ -133,8 +133,8 @@ def smoke() -> list[str]:
         'id="usdtRef"',
         "BTC/USDT",
         "USDT.D",
-        "app.js?v=10a17",
-        "app.css?v=10a19",
+        "app.js?v=10a20",
+        "app.css?v=10a20",
     )
     missing = [marker for marker in required if marker not in page]
     if missing:
@@ -235,6 +235,8 @@ def main() -> int:
                 "MOVER_BADGE_VISIBLE=PASS",
                 "RC_PRESIGNAL_NOTE=PASS",
                 "RC_BADGE_FONT_MATCH=PASS",
+                "TOP_GAINERS_COPY_ALL=PASS",
+                "TOP_GAINERS_COPY_INDIVIDUAL=PASS",
                 "BTC_USDT_REFERENCE=PASS",
                 "USDTD_REFERENCE=PASS",
                 "CAPTURED_SPLIT_WIB=PASS",

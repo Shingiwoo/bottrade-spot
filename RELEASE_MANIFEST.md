@@ -1,3 +1,29 @@
+## Top Gainers Copy Controls V1
+
+```text
+RELEASE                     = SPOT_V4_TOP_GAINERS_COPY_CONTROLS_V1
+STATUS                      = IMPLEMENTED_PENDING_CUTOVER
+CHANGE_TYPE                 = PRESENTATION_ONLY
+CANONICAL_BEHAVIOR_CHANGE   = NO
+COPY_ALL_TOP_GAINERS        = YES
+COPY_INDIVIDUAL_TOP_GAINER  = YES
+COPY_CONTROL_STYLE          = ICON_ONLY
+COPY_VALUE                  = BASE_COIN_NAME_WITHOUT_USDT
+COPY_ALL_SEPARATOR          = NEWLINE
+MAX_COPY_ALL_ROWS           = 10
+WINDOW_AWARE                = YES
+TOP_LOSERS_CHANGE           = NO
+WEB_CACHE_BEFORE            = 10a19
+WEB_CACHE_AFTER             = 10a20
+READY_CHANGE                = NO
+PAPER_CHANGE                = NO
+TELEGRAM_CHANGE             = NO
+BE_CHANGE                   = NO
+LIVE_ORDER_CHANGE           = NO
+```
+
+Detailed release: `docs/releases/SPOT_V4_TOP_GAINERS_COPY_CONTROLS_V1.md`.
+
 ## Market Mover Resilience Coverage Fallback V1
 
 ```text
