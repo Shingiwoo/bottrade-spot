@@ -377,15 +377,25 @@ def main() -> int:
     p.add_argument("--phase-b-full", type=Path, default=DEFAULT_PHASE_B_FULL)
     p.add_argument("--phase-b-h6", type=Path, default=DEFAULT_PHASE_B_H6)
     p.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    p.add_argument("--forward-only", action="store_true")
     args = p.parse_args()
 
-    replay = phase_b_replay(_load_jsonl(args.phase_b_full), _load_jsonl(args.phase_b_h6))
+    args.state_root.mkdir(parents=True, exist_ok=True)
+    if args.forward_only:
+        latest_path = args.state_root / "latest.json"
+        if not latest_path.is_file():
+            raise RuntimeError("R3_FORWARD_ONLY_REQUIRES_FROZEN_REPLAY_BASELINE")
+        summary = _load_json(latest_path)
+        replay = None
+    else:
+        replay = phase_b_replay(_load_jsonl(args.phase_b_full), _load_jsonl(args.phase_b_h6))
+        summary = dict(replay["summary"])
+
     forward = forward_owner_rows(
         origins=_load_jsonl(args.r1_events),
         r2_lineage=_load_jsonl(args.r2_lineage),
         ready_state=_load_json(args.ready),
     )
-    summary = dict(replay["summary"])
     summary.update({
         "observed_at": _iso(datetime.now(UTC)),
         "forward_exact_lineage_owner_count": len(forward),
@@ -394,6 +404,7 @@ def main() -> int:
             if forward
             else "WAIT_R2_POST_ORIGIN_EXACT_READY"
         ),
+        "scheduler_mode": "FORWARD_ONLY_NO_PHASE_B_REPLAY" if args.forward_only else "FULL_REPLAY_AND_FORWARD",
         "owner_policy_sha256": _sha({
             "matrix_order": list(MATRIX_CELLS),
             "momentum_status": MOMENTUM_STATUS,
@@ -402,9 +413,9 @@ def main() -> int:
         }),
     })
 
-    args.state_root.mkdir(parents=True, exist_ok=True)
     _atomic_json(args.state_root / "latest.json", summary)
-    _write_jsonl(args.state_root / "phase_b_owner_replay.jsonl", replay["rows"])
+    if replay is not None:
+        _write_jsonl(args.state_root / "phase_b_owner_replay.jsonl", replay["rows"])
     _write_jsonl(args.state_root / "forward_owners.jsonl", forward)
     print(json.dumps(summary, sort_keys=True))
     return 0
