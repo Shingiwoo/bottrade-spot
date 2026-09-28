@@ -1,0 +1,3 @@
+# Research-only R3 Strategy Owner V2 forward shadow.
+# Full Phase-B replay is frozen at deploy/review; scheduler only processes exact forward lineage.
+*/5 * * * * flock -n /tmp/spot-v4-r3-strategy-owner-v2.lock /home/coin_screener_v4_0_0_rc1_1/.venv/bin/python /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_r3_strategy_owner_v2.py --state-root /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r3_strategy_owner_v2 --forward-only >> /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r3_strategy_owner_v2/cron.log 2>&1
