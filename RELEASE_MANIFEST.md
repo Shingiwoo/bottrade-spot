@@ -1,3 +1,19 @@
+## Market Mover Resilience Badge Fit Cutover Helper V1
+
+```text
+RELEASE                    = SPOT_V4_MARKET_MOVER_RESILIENCE_BADGE_FIT_CUTOVER_HELPER_V1
+STATUS                     = IMPLEMENTED_PENDING_ROOT_CUTOVER
+CHANGE_TYPE                = DEPLOYMENT_HELPER_ONLY
+CANONICAL_BEHAVIOR_CHANGE  = NO
+EXPECTED_CSS_CACHE         = 10a18
+MOVER_BADGE_VISIBLE_CHECK  = YES
+READY_CHANGE               = NO
+PAPER_CHANGE               = NO
+TELEGRAM_CHANGE            = NO
+BE_CHANGE                  = NO
+LIVE_ORDER_CHANGE          = NO
+```
+
 ## Market Mover BTC Resilience Badge Fit V1\n\n```text\nRELEASE                    = SPOT_V4_MARKET_MOVER_RESILIENCE_BADGE_FIT_V1\nSTATUS                     = IMPLEMENTED_PENDING_CUTOVER\nCHANGE_TYPE                = PRESENTATION_ONLY\nCANONICAL_BEHAVIOR_CHANGE  = NO\nWEB_CACHE_BEFORE           = 10a17\nWEB_CACHE_AFTER            = 10a18\nCOIN_COLUMN_BEFORE         = 22%\nCOIN_COLUMN_AFTER          = 30%\nSTATE_COLUMN_BEFORE        = 28%\nSTATE_COLUMN_AFTER         = 20%\nMOVER_BADGE_FONT_BEFORE    = 9px\nMOVER_BADGE_FONT_AFTER     = 6.75px\nREADY_CHANGE               = NO\nPAPER_CHANGE               = NO\nTELEGRAM_CHANGE            = NO\nBE_CHANGE                  = NO\nLIVE_ORDER_CHANGE          = NO\n```\n\nDetailed release: `docs/releases/SPOT_V4_MARKET_MOVER_RESILIENCE_BADGE_FIT_V1.md`.\n\n## BTC Resilience Persistence / Hysteresis V1
 
 ```text
