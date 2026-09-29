@@ -1,6 +1,6 @@
 # Spot V4 FAST Decision Fresh Registry V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / PHASE 1 RUNTIME PASS / FINAL COVERAGE PENDING PHASE 2**
 
 Date: 2026-09-29
 
@@ -90,7 +90,7 @@ Phase 1 code acceptance:
 - current FAST episode with missing decision episode identity fails closed;
 - PAPER consumes the fresh registry and current FAST ingress.
 
-Runtime acceptance is still pending because the SentinelX control-plane host was offline during this repair session. No runtime deploy is claimed until exact-SHA parity and natural-cycle evidence are collected.
+Runtime acceptance for Phase 1 is now complete. Exact merge SHA `6152fad9289b12e0e2c90c39227dc49d9e99acb8` was deployed to the active Spot V4 runtime with 6/6 blob parity and no service restart. Final decision-coverage acceptance is intentionally not claimed yet because the current bounded scheduler still leaves fresh FAST-strength READY candidates without a Sonar decision; that is Phase 2 scope.
 
 ## Next phase
 
@@ -116,3 +116,96 @@ The six-symbol maximum remains unchanged unless later evidence proves capacity i
 - Official Binance Spot documentation was rechecked. This repair does not alter Binance endpoints, order semantics, authentication, request weights, or exchange execution behavior.
 - PR #480 remains deliberately unmerged until executable validation is available.
 - No Phase-2 pending queue or Sonar slot-allocation change was started.
+
+
+## Runtime closeout — 2026-09-29
+
+Executable validation on the VPS used the exact PR head before merge and did not install any production dependency.
+
+```text
+py_compile                         = PASS
+direct targeted tests             = 48/48 PASS
+PR #480                            = MERGED
+MERGE_SHA                          = 6152fad9289b12e0e2c90c39227dc49d9e99acb8
+runtime files                      = 6
+runtime blob parity                = 6/6 PASS
+service restart                    = NO
+BE change                          = NO
+LIVE order change                  = NO
+MAX_SYMBOLS_PER_CYCLE change       = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FAST_DECISION_FRESH_REGISTRY_V1-6152fad9-20260929T052551Z/
+deploy.receipt.txt
+```
+
+Backup:
+
+```text
+/mnt/spot/backup/release/
+20260929T052551Z_fast_decision_fresh_registry_v1_predeploy
+```
+
+Three consecutive natural Canonical Signal Dev PAPER cycles after cutover completed with:
+
+```text
+service result                     = success
+ExecMainStatus                     = 0
+decision_source                    = FRESH_REGISTRY
+lifecycle_error_count              = 0
+identity_mismatch                  = 0
+```
+
+The fresh registry was created naturally and retained roughly 8–10 still-fresh decisions across bounded six-symbol cycles. The 120-second row-age rule remained active.
+
+### Coverage evidence after Phase 1
+
+Current read-only join after deploy:
+
+```text
+POST_ACTIVATION_FAST_CANDIDATES          = 186
+POST_ACTIVATION_FAST_UNIQUE_SYMBOLS      = 98
+FRESH_REGISTRY_SYMBOLS                   = bounded / rotating
+CURRENT_FAST_STRENGTH_PENDING_DECISION   = 7
+
+ALICEUSDT
+AUDIOUSDT
+NIGHTUSDT
+ONEUSDT
+RUNEUSDT
+WUSDT
+ZECUSDT
+```
+
+During the observed natural cycles the exact post-activation candidate set had zero registry overlap, so the current consumer still reported:
+
+```text
+SONAR_DECISION_MISSING = 186
+```
+
+This is **not** classified as a Fresh Registry regression. The registry works and ages correctly; the unresolved issue is scheduler coverage. Fresh FAST-strength READY candidates are not yet guaranteed an evaluation slot before the 120-second window expires.
+
+Therefore:
+
+```text
+PHASE1_REGISTRY_RUNTIME          = PASS
+FINAL_COVERAGE_OBJECTIVE         = NOT_YET_MET
+NEXT_REQUIRED_CHANGE             = PHASE2_FAST_READY_PENDING_DECISION
+QUALITY_THRESHOLD_LOOSENING      = NO
+SONAR_CAPACITY_INCREASE          = NO
+```
+
+Phase 2 should prioritize the exact population:
+
+```text
+Canonical FAST READY
++ current active FAST-strength episode
++ no fresh exact-identity Sonar decision
+→ FAST_READY_PENDING_DECISION
+```
+
+while keeping the total Sonar Fast allocation bounded at six symbols per cycle.

@@ -7,7 +7,8 @@
 - Canonical Signal Dev PAPER consumes fresh_registry.json first with latest.json as transitional empty-registry fallback.
 - Sonar capacity remains 6 symbols/cycle (4 hot + 2 fairness); no RS/flow/anti-chase/resistance threshold, MEDIUM/SWING, BE, or LIVE-order change.
 - Phase 2 FAST_READY_PENDING_DECISION queue is intentionally not part of this change.
-- Runtime deploy/forward acceptance remains pending until the control-plane host is connected again.
+- Runtime closeout PASS: PR #480 merged as `6152fad9289b12e0e2c90c39227dc49d9e99acb8`, 48/48 targeted executable tests PASS, 6/6 runtime blob parity PASS, and three natural PAPER cycles completed with `decision_source=FRESH_REGISTRY` and `lifecycle_error_count=0`.
+- Final coverage objective remains pending Phase 2: current read-only join found 7 active FAST-strength post-activation candidates without a fresh exact decision (`ALICE`, `AUDIO`, `NIGHT`, `ONE`, `RUNE`, `W`, `ZEC`); current `SONAR_DECISION_MISSING` remains dominated by scheduling coverage, not registry aging.
 - See docs/releases/SPOT_V4_FAST_DECISION_FRESH_REGISTRY_V1.md.
 
 ## 2026-09-29 — PAPER Admission Fill Boundary V1
