@@ -1,6 +1,6 @@
 # Spot V4 FAST READY Pending Decision V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / R1 MANUAL RUNTIME PASS / NATURAL END-TO-END VALIDATION PENDING**
 
 Date: 2026-09-29
 
@@ -146,3 +146,38 @@ R1 predeploy validation:
 py_compile             = PASS
 targeted direct tests  = 52/52 PASS
 ```
+
+
+## Runtime closeout status
+
+Phase 2 PR #482 was merged and deployed:
+
+```text
+MERGE_SHA                     = 1ef91c403b0a2b0b9e7435648a211a008109559a
+runtime files                 = 3
+runtime blob parity           = 3/3 PASS
+service restart               = NO
+```
+
+The first runtime cycle exposed the R1 telemetry regression documented above. PR #483 was then merged and R1 deployed:
+
+```text
+R1_SHA                        = 77c743727d83bc647c5f38254cdd849f79c92385
+R1 runtime blob parity        = 1/1 PASS
+targeted tests                = 52/52 PASS
+```
+
+Post-R1 manual execution of the exact production qualification runner succeeded:
+
+```text
+qualification schema          = 1.4.0
+selected_count                = 6
+pending_decision_selected     = 2
+pending symbols               = PHAUSDT, CELOUSDT
+candidate_pool_detected       = 108
+allocation policy             = 2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS_WITH_UNUSED_PENDING_RETURN_V1
+```
+
+This proves the Phase-2 scheduler can consume the queue and reserve two slots without exceeding the six-symbol cycle cap.
+
+Natural end-to-end validation is still pending. The final acceptance step must confirm a subsequent natural sidecar chain refreshes qualification/decision registry and that the following PAPER cycle consumes those decisions. Until that is observed, Phase 2 is not marked final coverage PASS.
