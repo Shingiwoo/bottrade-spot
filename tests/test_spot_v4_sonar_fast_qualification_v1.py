@@ -529,7 +529,7 @@ def test_phase2_runners_publish_and_consume_pending_decision_queue():
     assert "pending_decision_reason_codes" in paper
     assert "fast_ready_pending_decision.json" in qualification
     assert "pending_decision_payload=pending_decision or None" in qualification
-    assert "2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS" in qualification
+    assert "2_PENDING_PLUS_1_WAIT_RETEST_REQUAL_PLUS_2_HOT_PLUS_1_FAIRNESS" in qualification
 
 
 
@@ -538,6 +538,161 @@ def test_phase2_snapshot_policy_reports_new_slot_layout_without_legacy_hot_name(
     policy = snap["policy"]
     assert policy["max_symbols_per_cycle"] == 6
     assert policy["pending_ready_slots"] == 2
-    assert policy["hot_slots"] == 3
+    assert policy["wait_retest_requalification_slots"] == 1
+    assert policy["wait_retest_requalification_after_seconds"] == 120
+    assert policy["hot_slots"] == 2
     assert policy["fairness_slots"] == 1
     assert policy["unused_pending_capacity_returns_to_hot"] is True
+    assert policy["unused_requalification_capacity_returns_to_hot"] is True
+
+
+
+def test_overdue_wait_retest_gets_reserved_requalification_slot_after_pending():
+    sonar = {
+        "rows": [
+            {
+                "symbol": f"HOT{i}USDT",
+                "sonar_state": "IGNITION",
+                "attention_score": 100 - i,
+                "active_pulse_15m": 1,
+                "active_pulse_60m": 1,
+                "pulse_qualified": True,
+            }
+            for i in range(8)
+        ]
+    }
+    strength = {
+        "rows": [
+            {
+                "symbol": "PEND1USDT",
+                "active": True,
+                "episode_id": "FSI-P1",
+                "reason_codes": ["MICRO_EARLY_ARMED"],
+                "current_strength": {"gainer_rank_1h": 50},
+            },
+            {
+                "symbol": "PEND2USDT",
+                "active": True,
+                "episode_id": "FSI-P2",
+                "reason_codes": ["MICRO_EARLY_ARMED"],
+                "current_strength": {"gainer_rank_1h": 60},
+            },
+            {
+                "symbol": "RETESTUSDT",
+                "active": True,
+                "episode_id": "FSI-R1",
+                "reason_codes": ["MARKET_MOVER_TOP10_STRENGTH"],
+                "current_strength": {"gainer_rank_1h": 99},
+            },
+        ]
+    }
+    pending = {
+        "rows": [
+            {
+                "state": "FAST_READY_PENDING_DECISION",
+                "symbol": "PEND1USDT",
+                "generation_id": "UG-P1",
+                "fast_strength_episode_id": "FSI-P1",
+                "ready_decision_at": "2026-09-26T11:00:00Z",
+            },
+            {
+                "state": "FAST_READY_PENDING_DECISION",
+                "symbol": "PEND2USDT",
+                "generation_id": "UG-P2",
+                "fast_strength_episode_id": "FSI-P2",
+                "ready_decision_at": "2026-09-26T11:01:00Z",
+            },
+        ]
+    }
+    prior = {
+        "contexts": {
+            "RETESTUSDT": {
+                "qualification_status": "WAIT_RETEST",
+                "last_qualified_at": "2026-09-26T11:10:00Z",
+            }
+        }
+    }
+    selected = select_candidates(
+        sonar,
+        {"rows": []},
+        fast_strength_payload=strength,
+        pending_decision_payload=pending,
+        prior_state=prior,
+        max_symbols=MAX_SYMBOLS_PER_CYCLE,
+        evaluated_at=NOW,
+    )
+    assert len(selected) == 6
+    assert [row["symbol"] for row in selected[:2]] == [
+        "PEND1USDT",
+        "PEND2USDT",
+    ]
+    assert selected[2]["symbol"] == "RETESTUSDT"
+    assert (
+        selected[2]["wait_retest_requalification"]["state"]
+        == "WAIT_RETEST_REQUALIFICATION_DUE"
+    )
+    assert selected[2]["wait_retest_requalification"]["age_seconds"] == 600.0
+
+
+def test_recent_wait_retest_is_not_marked_requalification_due():
+    prior = {
+        "contexts": {
+            "RETESTUSDT": {
+                "qualification_status": "WAIT_RETEST",
+                "last_qualified_at": "2026-09-26T11:19:00Z",
+            }
+        }
+    }
+    selected = select_candidates(
+        {"rows": []},
+        {"rows": []},
+        fast_strength_payload={
+            "rows": [
+                {
+                    "symbol": "RETESTUSDT",
+                    "active": True,
+                    "episode_id": "FSI-R1",
+                    "reason_codes": ["MARKET_MOVER_TOP10_STRENGTH"],
+                    "current_strength": {"gainer_rank_1h": 1},
+                }
+            ]
+        },
+        prior_state=prior,
+        max_symbols=20,
+        evaluated_at=NOW,
+    )
+    row = next(item for item in selected if item["symbol"] == "RETESTUSDT")
+    assert row["wait_retest_requalification"] == {}
+
+
+def test_wait_retest_requalification_slot_does_not_raise_max_six():
+    strength_rows = []
+    contexts = {}
+    for i in range(5):
+        symbol = f"R{i}USDT"
+        strength_rows.append(
+            {
+                "symbol": symbol,
+                "active": True,
+                "episode_id": f"FSI-R{i}",
+                "reason_codes": ["MARKET_MOVER_TOP10_STRENGTH"],
+                "current_strength": {"gainer_rank_1h": 20 + i},
+            }
+        )
+        contexts[symbol] = {
+            "qualification_status": "WAIT_RETEST",
+            "last_qualified_at": "2026-09-26T10:00:00Z",
+        }
+    selected = select_candidates(
+        {"rows": []},
+        {"rows": []},
+        fast_strength_payload={"rows": strength_rows},
+        prior_state={"contexts": contexts},
+        max_symbols=MAX_SYMBOLS_PER_CYCLE,
+        evaluated_at=NOW,
+    )
+    assert len(selected) <= MAX_SYMBOLS_PER_CYCLE
+    reserved = [
+        row for row in selected if row.get("wait_retest_requalification")
+    ]
+    assert len(reserved) >= 1
