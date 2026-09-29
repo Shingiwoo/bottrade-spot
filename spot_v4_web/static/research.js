@@ -1,7 +1,9 @@
 "use strict";
 
 let payload = null;
+let evidencePayload = null;
 let refreshInFlight = false;
+let refreshTimer = null;
 const $ = id => document.getElementById(id);
 
 function esc(value) {
@@ -56,6 +58,107 @@ function statusPill(status) {
   else if (s === "PARTIAL") cls = "discovery";
   else if (s.includes("ERROR") || s.includes("INCOMPLETE")) cls = "hot";
   return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+
+function evidencePill(value, kind="health") {
+  const s = String(value || "UNKNOWN");
+  let cls = "low";
+  if (kind === "health") {
+    if (s === "FRESH") cls = "early";
+    else if (s === "BROKEN") cls = "hot";
+    else if (s === "STALE") cls = "discovery";
+  } else if (kind === "maturity") {
+    if (s === "READY_FOR_EVALUATION") cls = "early";
+    else if (s === "NEAR_REVIEW") cls = "discovery";
+    else if (s === "REVIEWED_WAIT_MORE") cls = "low";
+  } else if (kind === "governance") {
+    if (s === "READY_FOR_REVIEW") cls = "early";
+    else if (s === "WAIT_DEPENDENCY") cls = "hot";
+  }
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+
+function filteredEvidence() {
+  const rows = evidencePayload?.items || [];
+  const health = $("evidenceHealthFilter").value;
+  const maturity = $("evidenceMaturityFilter").value;
+  const scope = $("evidenceScopeFilter").value;
+  return rows.filter(row => health === "all" || row.technical_health === health)
+    .filter(row => maturity === "all" || row.maturity === maturity)
+    .filter(row => scope === "all" || row.scope === scope);
+}
+
+function renderEvidenceOverview() {
+  const counts = evidencePayload?.counts || {};
+  $("evidenceTotal").textContent = counts.total ?? "—";
+  $("evidenceFresh").textContent = counts.fresh ?? "—";
+  $("evidenceBroken").textContent = counts.broken ?? "—";
+  $("evidenceReady").textContent = counts.ready_for_review ?? "—";
+  $("evidenceWait").textContent = counts.wait_dependency ?? "—";
+  $("evidenceAutoPromotion").textContent =
+    evidencePayload?.automatic_promotion === false ? "OFF" : "UNKNOWN";
+}
+
+function attentionEvidence() {
+  return (evidencePayload?.items || []).filter(row =>
+    row.technical_health === "BROKEN"
+    || row.technical_health === "STALE"
+    || row.governance_state === "WAIT_DEPENDENCY"
+    || row.governance_state === "READY_FOR_REVIEW"
+  );
+}
+
+function renderEvidenceAttention() {
+  const rows = attentionEvidence();
+  const badge = $("evidenceAttentionBadge");
+  badge.className = "pill " + (rows.some(r => r.technical_health === "BROKEN") ? "hot" : rows.length ? "discovery" : "early");
+  badge.textContent = rows.length ? `${rows.length} NEED ATTENTION` : "CLEAR";
+  $("evidenceAttention").innerHTML = rows.map(row => `
+    <article class="evidence-attention-card">
+      <div class="evidence-attention-top">
+        <strong>${esc(row.label || row.evidence_id)}</strong>
+        ${evidencePill(row.technical_health, "health")}
+      </div>
+      <div class="evidence-attention-meta">
+        ${evidencePill(row.maturity, "maturity")}
+        ${evidencePill(row.governance_state, "governance")}
+      </div>
+      <p>${esc(row.purpose || "—")}</p>
+      <div class="evidence-next"><span>Next</span><b>${esc(row.next_action || "WAIT")}</b></div>
+      ${row.health_reason ? `<small>${esc(row.health_reason)}</small>` : ""}
+    </article>
+  `).join("") || '<div class="muted evidence-empty">Tidak ada evidence yang membutuhkan perhatian.</div>';
+}
+
+function renderEvidenceQueue() {
+  const rows = filteredEvidence();
+  $("evidenceRows").innerHTML = rows.map(row => {
+    const ready = row.review_ready === true ? "YES · REVIEW" : "NO";
+    return `<tr>
+      <td class="evidence-name"><strong>${esc(row.label || row.evidence_id)}</strong><small>${esc(row.purpose || "—")}</small></td>
+      <td>${esc(row.scope || "—")}</td>
+      <td>${evidencePill(row.technical_health, "health")}</td>
+      <td>${evidencePill(row.maturity, "maturity")}</td>
+      <td>${evidencePill(row.governance_state, "governance")}</td>
+      <td>${fmtNumber(row.sample_count)}</td>
+      <td>${row.required_decisive != null ? `${fmtNumber(row.decisive_count)} / ${fmtNumber(row.required_decisive)}` : fmtNumber(row.decisive_count)}</td>
+      <td>${esc(row.maturity_horizon || "—")}${row.mature_count != null ? ` · n=${fmtNumber(row.mature_count)}` : ""}</td>
+      <td>${localTime(row.last_sample_at || row.last_evaluation_at)}</td>
+      <td><span class="pill ${row.review_ready ? "early" : "low"}">${ready}</span></td>
+      <td class="evidence-next-cell"><strong>${esc(row.next_action || "WAIT")}</strong>${row.promotion_ready ? '<small class="neg">promotion_ready=true</small>' : '<small>promotion_ready=false</small>'}</td>
+    </tr>`;
+  }).join("") || '<tr><td colspan="11" class="loading">Tidak ada evidence yang cocok dengan filter.</td></tr>';
+}
+
+function renderEvidence() {
+  if (!evidencePayload) {
+    $("evidenceRows").innerHTML = '<tr><td colspan="11" class="loading">Evidence API tidak tersedia.</td></tr>';
+    $("evidenceAttention").innerHTML = '<div class="loading">Evidence API tidak tersedia.</div>';
+    return;
+  }
+  renderEvidenceOverview();
+  renderEvidenceAttention();
+  renderEvidenceQueue();
 }
 
 function renderA1() {
@@ -226,6 +329,7 @@ function render() {
     $("comparisonRows").innerHTML = '<tr><td colspan="16" class="loading">Research API tidak tersedia.</td></tr>';
     return;
   }
+  renderEvidence();
   renderMetrics();
   renderA1();
   renderA2();
@@ -236,31 +340,63 @@ function render() {
   $("researchWatermark").textContent = `A2 evaluated ${localTime(payload.a2?.evaluated_at)} · served ${localTime(payload.ui?.served_at_utc)}`;
 }
 
+function scheduleRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if (!document.hidden) void load();
+  }, 60000);
+}
+
 async function load() {
   if (refreshInFlight) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/research/latest", {cache:"no-store"});
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
+    const [researchResponse, evidenceResponse] = await Promise.all([
+      fetch("/api/research/latest", {cache:"no-store"}),
+      fetch("/api/v2/research/evidence", {cache:"no-store"}),
+    ]);
+    if (!researchResponse.ok) {
+      const detail = await researchResponse.json().catch(() => ({}));
       throw new Error(detail.detail || "research unavailable");
     }
-    payload = await response.json();
+    if (!evidenceResponse.ok) {
+      const detail = await evidenceResponse.json().catch(() => ({}));
+      throw new Error(detail.detail || "evidence registry unavailable");
+    }
+    payload = await researchResponse.json();
+    evidencePayload = await evidenceResponse.json();
     const status = payload.ui?.status || "UNKNOWN";
+    const counts = evidencePayload.counts || {};
     $("researchStatus").textContent =
-      `${status} · A2 ${payload.a2?.dataset_row_count ?? "—"} rows · A3 ${payload.a3?.summary?.row_count ?? "—"} predictions · authority NONE`;
+      `${status} · Evidence ${counts.total ?? "—"} · broken ${counts.broken ?? "—"} · review ${counts.ready_for_review ?? "—"} · authority NONE`;
     render();
   } catch (err) {
     payload = null;
-    $("researchStatus").textContent = `Research data unavailable · ${err?.message || "unknown error"}`;
+    evidencePayload = null;
+    $("researchStatus").textContent = `Research/Evidence data unavailable · ${err?.message || "unknown error"}`;
     render();
   } finally {
     refreshInFlight = false;
+    scheduleRefresh();
   }
 }
 
 ["laneFilter","maturityFilter","rowLimit"].forEach(id => $(id).addEventListener("change", renderComparisons));
-$("refresh").addEventListener("click", load);
+["evidenceHealthFilter","evidenceMaturityFilter","evidenceScopeFilter"].forEach(
+  id => $(id).addEventListener("change", renderEvidenceQueue)
+);
+$("refresh").addEventListener("click", () => void load());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = null;
+  } else {
+    void load();
+  }
+});
+window.addEventListener("pagehide", () => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+});
 
-load();
-setInterval(load, 60000);
+void load();

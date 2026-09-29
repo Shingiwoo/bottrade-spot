@@ -1,3 +1,13 @@
+## 2026-09-30 — Evidence Control Center V1 / E3 Research UI
+
+- Converted `/research` into an additive Evidence Control Center while preserving all existing A1/A2/A3 and Predicted-vs-Actual research sections.
+- Added evidence health counters, Needs Attention cards, filterable evidence queue, and explicit What/Ready/Next operator semantics.
+- UI consumes `/api/v2/research/evidence` and does not calculate promotion thresholds or promotion readiness in JavaScript.
+- Replaced unconditional 60s interval refresh with visibility-aware bounded timeout refresh.
+- Bumped research JS/CSS asset versions for immutable static caching.
+- No scheduler, market fetch, BS/READY/PAPER/Telegram/BE/LIVE mutation or production deploy in this phase.
+- See `docs/releases/SPOT_V4_EVIDENCE_CONTROL_CENTER_V1.md`.
+
 ## 2026-09-30 — Evidence Control Center V1 / E2 Read-Only API
 
 - Added `GET /api/v2/research/evidence` as a presentation-only API over `SPOT_V4_EVIDENCE_REGISTRY_V1`.

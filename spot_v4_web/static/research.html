@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Analytical Research · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a12">
+  <title>Evidence Control Center · Unified BS</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a30">
 </head>
 <body>
 <div class="shell research-shell">
   <header class="topbar">
     <div>
-      <div class="eyebrow">UNIFIED BS · A1 / A2 / A3 · RESEARCH ONLY</div>
-      <h1>Analytical Research</h1>
-      <p id="researchStatus" class="muted" role="status">Memuat evidence A1/A2/A3…</p>
+      <div class="eyebrow">UNIFIED BS · EVIDENCE CONTROL CENTER · RESEARCH ONLY</div>
+      <h1>Evidence Control Center</h1>
+      <p id="researchStatus" class="muted" role="status">Memuat registry evidence + A1/A2/A3…</p>
     </div>
     <div class="action-block">
       <nav class="page-tabs">
@@ -31,6 +31,81 @@
     dan A3/F2 adalah PRECALIBRATION expected-move research. Halaman ini tidak memberi BUY/SELL/READY,
     tidak mengubah target canonical, dan tidak boleh memakai outcome same-signal sebagai input prediksi.
   </p>
+
+  <section class="metrics evidence-overview">
+    <article><span>Evidence Items</span><strong id="evidenceTotal">—</strong></article>
+    <article><span>Fresh</span><strong id="evidenceFresh">—</strong></article>
+    <article><span>Broken</span><strong id="evidenceBroken">—</strong></article>
+    <article><span>Ready for Review</span><strong id="evidenceReady">—</strong></article>
+    <article><span>Wait Dependency</span><strong id="evidenceWait">—</strong></article>
+    <article><span>Auto Promotion</span><strong id="evidenceAutoPromotion">OFF</strong></article>
+  </section>
+
+  <section class="panel evidence-attention-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Needs Attention</h2>
+        <p class="muted">Broken/stale source, wait dependency, atau evidence yang sudah siap direview. Ini bukan promotion queue.</p>
+      </div>
+      <span id="evidenceAttentionBadge" class="pill low">—</span>
+    </div>
+    <div id="evidenceAttention" class="evidence-attention-grid">
+      <div class="loading">Memuat evidence registry…</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head evidence-queue-head">
+      <div>
+        <h2>Evidence Queue</h2>
+        <p class="muted">WHAT IS IT · IS IT READY · WHAT NEXT — seluruh state berasal dari server-side registry.</p>
+      </div>
+      <div class="research-filter-row">
+        <label>Health
+          <select id="evidenceHealthFilter">
+            <option value="all">Semua</option>
+            <option value="FRESH">Fresh</option>
+            <option value="STALE">Stale</option>
+            <option value="BROKEN">Broken</option>
+          </select>
+        </label>
+        <label>Maturity
+          <select id="evidenceMaturityFilter">
+            <option value="all">Semua</option>
+            <option value="NO_SAMPLE">No Sample</option>
+            <option value="COLLECTING">Collecting</option>
+            <option value="NEAR_REVIEW">Near Review</option>
+            <option value="READY_FOR_EVALUATION">Ready for Evaluation</option>
+            <option value="REVIEWED_WAIT_MORE">Reviewed · Wait More</option>
+          </select>
+        </label>
+        <label>Scope
+          <select id="evidenceScopeFilter">
+            <option value="all">Semua</option>
+            <option value="FAST">FAST</option>
+            <option value="ALL_LANES">All Lanes</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="table-wrap evidence-table-wrap">
+      <table class="evidence-table">
+        <thead>
+          <tr>
+            <th>Evidence</th><th>Scope</th><th>Health</th><th>Maturity</th>
+            <th>Governance</th><th>Sample</th><th>Decisive</th><th>Horizon</th>
+            <th>Last Sample</th><th>Ready?</th><th>Next Action</th>
+          </tr>
+        </thead>
+        <tbody id="evidenceRows"><tr><td colspan="11" class="loading">Memuat evidence registry…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="research-legacy-divider">
+    <span>Analytical Research · A1 / A2 / A3</span>
+    <small>Existing research view dipertahankan di bawah Evidence Control Center.</small>
+  </div>
 
   <section class="metrics research-metrics">
     <article><span>Research Status</span><strong id="metricStatus">—</strong></article>
@@ -174,6 +249,6 @@
     <span id="researchWatermark">—</span>
   </footer>
 </div>
-<script src="/static/research.js?v=10a12"></script>
+<script src="/static/research.js?v=10a30"></script>
 </body>
 </html>
