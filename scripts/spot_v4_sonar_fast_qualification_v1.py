@@ -110,6 +110,12 @@ def main() -> int:
         / "spot_v4_fast_strength_ingress_v1"
         / "latest.json"
     )
+    pending_decision_path = (
+        runtime_root
+        / "research"
+        / "spot_v4_signal_dev_paper_v1"
+        / "fast_ready_pending_decision.json"
+    )
     state_path = state_root / "state.json"
     latest_path = state_root / "latest.json"
     events_path = state_root / "events.jsonl"
@@ -119,6 +125,7 @@ def main() -> int:
     threshold = load_json(threshold_path)
     precursor = load_json(precursor_path)
     fast_strength = load_json(fast_strength_path)
+    pending_decision = load_json(pending_decision_path)
     prior_state = load_json(state_path)
 
     if not sonar or not micro:
@@ -130,6 +137,7 @@ def main() -> int:
         micro,
         precursor_payload=precursor or None,
         fast_strength_payload=fast_strength or None,
+        pending_decision_payload=pending_decision or None,
         prior_state=prior_state or None,
         max_symbols=max(1, min(int(args.max_symbols), MAX_SYMBOLS_PER_CYCLE)),
     )
@@ -242,12 +250,22 @@ def main() -> int:
                 micro,
                 precursor_payload=precursor or None,
                 fast_strength_payload=fast_strength or None,
+                pending_decision_payload=pending_decision or None,
                 prior_state=prior_state or None,
                 max_symbols=1000,
             )
         ),
         "selected_count": len(selected_symbols),
         "selected_symbols": selected_symbols,
+        "pending_decision_queue_available": bool(pending_decision),
+        "pending_decision_queue_count": len(pending_decision.get("rows") or []) if pending_decision else 0,
+        "pending_decision_selected_count": sum(bool(item.get("pending_decision")) for item in selected),
+        "pending_decision_selected_symbols": [
+            str(item.get("symbol") or "")
+            for item in selected
+            if item.get("pending_decision")
+        ],
+        "allocation_policy": "2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS_WITH_UNUSED_PENDING_RETURN_V1",
         "binance_kline_requests": requests,
         "fetch_error_count": len(fetch_errors),
         "fetch_errors": fetch_errors,
