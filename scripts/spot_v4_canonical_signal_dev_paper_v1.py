@@ -991,7 +991,12 @@ def _settle_one(
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if str(signal.get("state") or "") in TERMINAL_STATES:
         return dict(signal), None
-    anchor = parse_timestamp(signal.get("observed_at") or signal.get("decision_at"))
+    anchor = parse_timestamp(
+        signal.get("execution_eligible_at")
+        or signal.get("admitted_at")
+        or signal.get("observed_at")
+        or signal.get("decision_at")
+    )
     if anchor is None:
         raise ValueError("PAPER_SIGNAL_ANCHOR_INVALID")
     gap = max(2, int((now - anchor).total_seconds() // 60) + 3)
