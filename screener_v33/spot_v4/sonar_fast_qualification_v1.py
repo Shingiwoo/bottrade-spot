@@ -380,7 +380,7 @@ def select_candidates(
         )
 
     candidates.sort(key=lambda row: row["priority"], reverse=True)
-    max_symbols = max(1, min(int(max_symbols), MAX_SYMBOLS_PER_CYCLE))
+    max_symbols = max(1, int(max_symbols))
     fairness_slots = min(FAIRNESS_SLOTS, max(0, max_symbols - 1))
     pre_fair_target = max_symbols - fairness_slots
 
