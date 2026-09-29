@@ -1,3 +1,13 @@
+## 2026-09-29 — FAST Market Mover False-Negative Audit V1
+
+- Added a forward-only research observer for suppressed latest-generation FAST READY candidates that are current Top-20 1H/4H Market Movers.
+- Freezes exact generation + FAST-strength episode identity, gate classification/reasons, mover ranks/returns, and causal anchor price at first registration.
+- Tracks snapshot-based MFE/MAE and +4/+6/+8/+10% milestones through 2h/6h/12h, aligned with Lane Capture Objectives V2.
+- Read-only VPS dry-run registered current NIGHTUSDT (WAIT_RETEST, 1H rank 4 / 4H rank 11) and AMPUSDT (WAIT_RECLAIM, 1H rank 8 / 4H rank 9).
+- Predeploy validation: py_compile PASS, 76/76 targeted direct tests PASS.
+- No admission/quality/Sonar-capacity/READY/PAPER/Telegram/MEDIUM/SWING/BE/LIVE mutation and no outcome feedback.
+- See docs/releases/SPOT_V4_FAST_MARKET_MOVER_FALSE_NEGATIVE_AUDIT_V1.md.
+
 ## 2026-09-29 — FAST Strength Minute Refresh V1
 
 - Fixed a verified cadence mismatch: FAST-strength ingress was refreshed by the 5-minute Unified BS timer while PAPER/decision freshness is 120 seconds and PAPER runs every minute.
