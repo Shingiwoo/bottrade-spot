@@ -8,6 +8,7 @@
 - Existing historical CRV/NMR records are not rewritten; repair is forward-only.
 - Canonical BS plan, Sonar bounded capacity, Web presentation semantics, MEDIUM/SWING, BE, and LIVE orders are unchanged.
 - See docs/releases/SPOT_V4_PAPER_ADMISSION_FILL_BOUNDARY_V1.md.
+- R1 natural-cycle correction preserves incremental observed_at settlement for already-filled historical records; admission boundary applies only before first fill.
 
 ## 2026-09-28 — Sonar Forward Repair R1–R6 Runtime Closeout
 

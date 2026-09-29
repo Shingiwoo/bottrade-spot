@@ -981,6 +981,21 @@ def _bar_timestamp(row: Mapping[str, Any]) -> datetime | None:
     )
 
 
+def _settlement_anchor(signal: Mapping[str, Any]) -> datetime | None:
+    if signal.get("fill_at"):
+        return parse_timestamp(
+            signal.get("observed_at")
+            or signal.get("fill_at")
+            or signal.get("decision_at")
+        )
+    return parse_timestamp(
+        signal.get("execution_eligible_at")
+        or signal.get("admitted_at")
+        or signal.get("observed_at")
+        or signal.get("decision_at")
+    )
+
+
 def _settle_one(
     state_root: Path,
     signal: Mapping[str, Any],
@@ -991,12 +1006,7 @@ def _settle_one(
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if str(signal.get("state") or "") in TERMINAL_STATES:
         return dict(signal), None
-    anchor = parse_timestamp(
-        signal.get("execution_eligible_at")
-        or signal.get("admitted_at")
-        or signal.get("observed_at")
-        or signal.get("decision_at")
-    )
+    anchor = _settlement_anchor(signal)
     if anchor is None:
         raise ValueError("PAPER_SIGNAL_ANCHOR_INVALID")
     gap = max(2, int((now - anchor).total_seconds() // 60) + 3)

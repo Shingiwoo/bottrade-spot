@@ -174,6 +174,18 @@ def test_delayed_admission_never_backfills_fill_before_admission(mod):
     assert filled["position_state"] == "OPEN"
 
 
+def test_filled_signal_settlement_anchor_remains_incremental(runner_mod, mod):
+    signal = mod.make_paper_signal(
+        _row("BSP-existing-filled", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 4, 30, tzinfo=UTC),
+    )
+    signal["fill_at"] = "2026-09-23T04:31:00Z"
+    signal["observed_at"] = "2026-09-29T04:10:00Z"
+    assert runner_mod._settlement_anchor(signal) == datetime(
+        2026, 9, 29, 4, 10, tzinfo=UTC
+    )
+
+
 def test_conservative_same_bar_invalid_first(mod):
     row = _row()
     signal = mod.make_paper_signal(
