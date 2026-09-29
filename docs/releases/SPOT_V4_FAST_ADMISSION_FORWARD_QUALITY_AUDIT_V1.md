@@ -241,5 +241,8 @@ R1 validation:
 
 ```text
 py_compile             = PASS
-targeted direct tests  = 67/67 PASS
+targeted direct tests  = 68/68 PASS
 ```
+
+
+R1 final hardening: missing/unknown qualification snapshots fail closed for queue-selection attribution. `pending_selected_applies_to_current_queue` is true only when the embedded qualification timestamp is same-or-later than the current queue timestamp.
