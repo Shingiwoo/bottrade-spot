@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SPOT_V4_EVIDENCE_REGISTRY_V1",
+  "title": "Spot V4 Evidence Registry V1",
+  "type": "object",
+  "required": [
+    "model",
+    "schema_version",
+    "evaluated_at",
+    "decision_authority",
+    "automatic_promotion",
+    "market_fetch",
+    "trading_mutation",
+    "readiness_policy",
+    "counts",
+    "items"
+  ],
+  "properties": {
+    "model": {"const": "SPOT_V4_EVIDENCE_REGISTRY_V1"},
+    "schema_version": {"const": "1.0.0"},
+    "decision_authority": {"const": "NONE"},
+    "automatic_promotion": {"const": false},
+    "market_fetch": {"const": false},
+    "trading_mutation": {"const": false},
+    "readiness_policy": {
+      "const": "PRODUCER_CONTRACT_SPECIFIC_NO_UNIVERSAL_THRESHOLD"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "technical_health",
+          "maturity",
+          "governance_state",
+          "review_ready",
+          "promotion_ready",
+          "automatic_promotion",
+          "decision_authority",
+          "next_action"
+        ],
+        "properties": {
+          "technical_health": {
+            "enum": ["FRESH", "STALE", "BROKEN"]
+          },
+          "maturity": {
+            "enum": [
+              "NO_SAMPLE",
+              "COLLECTING",
+              "NEAR_REVIEW",
+              "READY_FOR_EVALUATION",
+              "REVIEWED_WAIT_MORE"
+            ]
+          },
+          "governance_state": {
+            "enum": [
+              "ACTIVE_REQUIRED",
+              "ACTIVE_COLLECTING",
+              "READY_FOR_REVIEW",
+              "WAIT_DEPENDENCY",
+              "SUPERSEDED",
+              "RETIRED"
+            ]
+          },
+          "automatic_promotion": {"const": false},
+          "decision_authority": {"const": "NONE"},
+          "promotion_ready": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}
