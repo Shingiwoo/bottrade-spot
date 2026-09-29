@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
@@ -253,6 +253,7 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         raise ValueError("CANONICAL_READY_ROW_INVALID:" + ",".join(failures))
 
     plan = deepcopy(dict(row["plan"]))
+    admitted_iso = admitted_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
     entry_plan = plan["entry_plan"]
     invalidation = plan["invalidation"]
     raw_targets = plan["targets"]
@@ -280,7 +281,9 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "side": str(row.get("side") or "LONG").upper(),
         "decision_at": str(row["ready_at"]),
         "ready_at": str(row["ready_at"]),
-        "admitted_at": admitted_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "admitted_at": admitted_iso,
+        "execution_eligible_at": admitted_iso,
+        "execution_eligibility_policy": "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION_V1",
         "strategy_id": plan.get("strategy"),
         "lane": plan.get("lane"),
         "profile_id": plan.get("profile"),
@@ -445,7 +448,29 @@ def _apply_pre_tp1_failure_policy(
 def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, Any]:
     before_plan_hash = str(signal.get("plan_hash") or "")
     before_targets_hash = str(signal.get("targets_sha256") or "")
+    prior_fill_at = signal.get("fill_at")
+    bar_at = _parse_ts(
+        bar.get("open_time")
+        or bar.get("timestamp")
+        or bar.get("time")
+        or bar.get("close_time")
+    )
+    execution_eligible_at = _parse_ts(
+        signal.get("execution_eligible_at")
+        or signal.get("admitted_at")
+        or signal.get("decision_at")
+    )
+    if (
+        prior_fill_at is None
+        and execution_eligible_at is not None
+        and bar_at is not None
+        and bar_at < execution_eligible_at
+    ):
+        return deepcopy(dict(signal))
+
     updated = apply_1m_bar(signal, bar)
+    if prior_fill_at is None and updated.get("fill_at") is not None:
+        updated["paper_fill_model"] = "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
     updated["schema_version"] = SCHEMA_VERSION
     updated["observation_state"] = str(updated.get("state") or "")
     updated = _apply_pre_tp1_failure_policy(updated, bar)

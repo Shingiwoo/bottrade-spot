@@ -1,3 +1,14 @@
+## 2026-09-29 — PAPER Admission Fill Boundary V1
+
+- Fixed a forward-causality defect where a delayed FAST Strength-First PAPER admission could backfill its 1m fill/lifecycle from the older Canonical READY timestamp.
+- CRVUSDT forensic fixture: Telegram admission at 2026-09-29T03:21:49Z, but old lifecycle filled at 2026-09-28T22:36:00Z and credited TP1 at 2026-09-28T23:19:00Z before the signal was sent.
+- Read-only audit: 549 Signal Dev records; 209 fills were earlier than admission at sub-minute bar granularity, but only CRVUSDT (~285.82m) and NMRUSDT (~57.80m) exceeded five minutes.
+- New Signal Dev PAPER records use admission time as execution eligibility; bars before admission cannot fill or advance lifecycle.
+- FAST Strength-First now fails closed when the current causal decision price is already at/above the immutable TP1 or at/below structural invalidation.
+- Existing historical CRV/NMR records are not rewritten; repair is forward-only.
+- Canonical BS plan, Sonar bounded capacity, Web presentation semantics, MEDIUM/SWING, BE, and LIVE orders are unchanged.
+- See docs/releases/SPOT_V4_PAPER_ADMISSION_FILL_BOUNDARY_V1.md.
+
 ## 2026-09-28 — Sonar Forward Repair R1–R6 Runtime Closeout
 
 - PR #473 merged and exact SHA `76e3a18cee697d8a8a5762a55dcd175d1cbf3692` was deployed to the active Spot V4 core and canonical presentation release.

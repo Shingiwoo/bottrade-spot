@@ -73,6 +73,17 @@ def test_fast_direct_entry_admits():
     assert out["episode_binding"] == "UG-1|SD-1"
 
 
+def test_fast_plan_already_past_tp1_is_suppressed_at_admission():
+    payload = decision()
+    payload["rows"][0]["decision_snapshot"] = {"price_at_decision": 1.05}
+    row = ready()
+    row["plan"]["targets"] = [{"level": 1, "price": 1.04}]
+    row["plan"]["invalidation"] = {"structural_price": 0.97}
+    out = evaluate_fast_admission(row, payload, now=NOW, config=cfg())
+    assert out["gate_admitted"] is False
+    assert "FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION" in out["reason_codes"]
+
+
 def test_fast_breakout_confirmation_admits():
     out = evaluate_fast_admission(
         ready(), decision("BREAKOUT_CONFIRMATION"), now=NOW, config=cfg()

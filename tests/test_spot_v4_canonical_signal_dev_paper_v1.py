@@ -152,6 +152,28 @@ def test_paper_signal_uses_canonical_geometry(mod):
     assert signal["market_context"]["market_pressure_resilience"]["resilience_class"] == "RELATIVE_OUTPERFORMER"
 
 
+def test_delayed_admission_never_backfills_fill_before_admission(mod):
+    row = _row("BSP-delayed", "2026-09-23T00:01:00Z")
+    admitted = datetime(2026, 9, 23, 4, 30, 30, tzinfo=UTC)
+    signal = mod.make_paper_signal(row, admitted_at=admitted)
+    assert signal["execution_eligible_at"] == "2026-09-23T04:30:30Z"
+
+    before = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T04:30:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    assert before["fill_at"] is None
+    assert before["position_state"] == "READY"
+
+    filled = mod.apply_bar(before, {
+        "open_time": "2026-09-23T04:31:00Z",
+        "open": 1.02, "high": 1.03, "low": 1.01, "close": 1.02,
+    })
+    assert filled["fill_at"] == "2026-09-23T04:31:00Z"
+    assert filled["paper_fill_model"] == "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
+    assert filled["position_state"] == "OPEN"
+
+
 def test_conservative_same_bar_invalid_first(mod):
     row = _row()
     signal = mod.make_paper_signal(

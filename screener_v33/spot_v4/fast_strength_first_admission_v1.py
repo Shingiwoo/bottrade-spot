@@ -6,7 +6,7 @@ import os
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 MODE_OFF = "OFF"
 MODE_SHADOW = "SHADOW"
@@ -17,6 +17,15 @@ ACTIONABLE_ACTIONS = {"DIRECT_ENTRY", "BREAKOUT_CONFIRMATION"}
 
 def _map(value: Any) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
+
+
+def _float(value: Any) -> float | None:
+    try:
+        if value in (None, ""):
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _bool_env(name: str, default: bool) -> bool:
@@ -198,6 +207,11 @@ def evaluate_fast_admission(
     evaluated_age = _age_seconds(decision.get("evaluated_at"), stamp)
     episode_age = _age_seconds(decision.get("decision_at"), stamp)
     decision_id = str(decision.get("decision_id") or "")
+    decision_price = _float(_map(decision.get("decision_snapshot")).get("price_at_decision"))
+    plan = _map(ready_row.get("plan"))
+    targets = plan.get("targets") if isinstance(plan.get("targets"), list) else []
+    tp1_price = _float(_map(targets[0]).get("price")) if targets else None
+    invalid_price = _float(_map(plan.get("invalidation")).get("structural_price"))
 
     if evaluated_age is None:
         reasons.append("SONAR_DECISION_EVALUATED_AT_MISSING")
@@ -220,6 +234,10 @@ def evaluate_fast_admission(
         reasons.append("SONAR_DECISION_ID_MISSING")
     if not generation_id:
         reasons.append("READY_GENERATION_ID_MISSING")
+    if decision_price is not None and tp1_price is not None and decision_price >= tp1_price:
+        reasons.append("FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION")
+    if decision_price is not None and invalid_price is not None and decision_price <= invalid_price:
+        reasons.append("FAST_PLAN_INVALIDATION_ALREADY_BREACHED_BEFORE_ADMISSION")
     if cfg.require_sonar_actionable and not actionable:
         reasons.append("SONAR_NOT_ACTIONABLE")
     if action not in ACTIONABLE_ACTIONS:
@@ -274,6 +292,9 @@ def evaluate_fast_admission(
         ),
         "immediate_flow_pass": flow.get("pass") is True,
         "relative_strength_verdict": relative_strength.get("verdict"),
+        "decision_price": decision_price,
+        "plan_tp1_price": tp1_price,
+        "plan_invalidation_price": invalid_price,
         "decision_snapshot_age_seconds": (
             round(float(evaluated_age if evaluated_age is not None else payload_age), 3)
             if (evaluated_age is not None or payload_age is not None)
