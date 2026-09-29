@@ -296,3 +296,48 @@ Validation:
 py_compile            = PASS
 targeted direct tests = 78/78 PASS
 ```
+
+
+## R1 runtime closeout
+
+R1 deployed from exact SHA:
+
+```text
+DEPLOY_SHA                    = 23a7a2d5a00162a19177eb70372429436f883bed
+runtime blob parity           = 1/1 PASS
+service restart               = NO
+```
+
+Natural production cycle:
+
+```text
+cycle                         = 2026-09-29T15:37:47.920274Z
+observer status               = PASS
+observer schema               = 1.1.0
+lifecycle_error_count         = 0
+
+registered                    = 212
+resolved 2h                   = 116
+unique symbols 2h             = 28
+unique symbol episodes 2h     = 115
+
++4% within 2h                 = 16 / 116 = 13.79%
++6% within 2h                 = 10 / 116 = 8.62%
++8% within 2h                 =  7 / 116 = 6.03%
++10% within 2h                =  2 / 116 = 1.72%
+
+WAIT_RETEST resolved 2h       = 29
+WAIT_RETEST +4% 2h            = 17.24%
+
+DECISION_MISSING resolved 2h  = 61
+DECISION_MISSING +4% 2h       = 13.11%
+```
+
+Interpretation:
+
+- some current Market Movers rejected or waiting at the FAST boundary do continue into the +4–10% business objective;
+- false negatives are therefore real, not hypothetical;
+- however, the current decision-coverage snapshot has separately reached 100% and 6h/12h cohorts are not yet mature;
+- no capacity increase or WAIT-state promotion is justified from the 2h cohort alone.
+
+R1 closes the 2h reporting gap. The next evidence checkpoint is the 6h horizon.
