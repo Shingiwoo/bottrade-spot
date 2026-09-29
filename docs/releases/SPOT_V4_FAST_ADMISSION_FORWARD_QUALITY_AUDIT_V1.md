@@ -179,3 +179,67 @@ outcome feedback selection   = NO
 The zero outcome cohort is the correct result, not a failure. No causally valid FAST Strength-First PAPER admission has yet occurred after the conservative fill-boundary acceptance cutoff.
 
 Therefore this session makes **no capacity or quality-policy change**. Future evaluation should wait for an actual causal forward cohort and then compare TP1 / INVALID / PRE_TP1_FAILURE plus MFE/MAE using this audit.
+
+
+## R1 — Sample sufficiency and scheduler snapshot semantics
+
+The first several natural journal cycles remained outcome-empty but exposed an interpretation risk: the PAPER audit is written before the downstream Sonar Qualification sidecar refreshes, so the qualification snapshot embedded in the same audit row may belong to the previous cycle.
+
+R1 makes that relation explicit.
+
+Scheduler fields now include:
+
+```text
+current_queue_evaluated_at
+qualification_evaluated_at
+qualification_relation_to_current_queue
+pending_selected_applies_to_current_queue
+pipeline_contract
+```
+
+When qualification is older than the current PAPER queue:
+
+```text
+qualification_relation_to_current_queue = PREVIOUS_QUALIFICATION_SNAPSHOT
+pending_selected_applies_to_current_queue = false
+```
+
+This avoids incorrectly comparing the current pending queue with the prior cycle's selected pending symbols.
+
+R1 also adds explicit sample-sufficiency states:
+
+```text
+NO_FORWARD_SAMPLE
+WAIT_DECISIVE_OUTCOMES
+WAIT_SAMPLE
+INITIAL_EVIDENCE
+```
+
+The initial-evidence reporting threshold is:
+
+```text
+minimum decisive outcomes = 10
+```
+
+This threshold is reporting-only. It does not alter selection, admission, READY, PAPER lifecycle, Sonar capacity, or execution.
+
+Current journal before R1:
+
+```text
+journal cycles                  = 8
+official forward signal max     = 0
+official decisive max           = 0
+active denominator peak         = 9
+active missing peak             = 3
+pending queue peak observed     = 4
+Sonar selected per cycle        = 6
+```
+
+Therefore the correct quality status is `NO_FORWARD_SAMPLE`, not a win-rate or capacity verdict.
+
+R1 validation:
+
+```text
+py_compile             = PASS
+targeted direct tests  = 67/67 PASS
+```
