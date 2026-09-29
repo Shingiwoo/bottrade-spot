@@ -1377,6 +1377,7 @@ def run_cycle(
         fast_strength_gate_events,
         fast_strength_ingress,
         evaluated_at=now,
+        max_strength_age_seconds=fast_strength_cfg.decision_max_age_seconds,
     )
     _atomic_json(
         state_root / "fast_admission_lifecycle.json",
