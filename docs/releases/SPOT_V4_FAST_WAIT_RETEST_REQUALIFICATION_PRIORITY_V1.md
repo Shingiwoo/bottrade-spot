@@ -1,6 +1,6 @@
 # Spot V4 FAST WAIT_RETEST Requalification Priority V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / NATURAL RUNTIME PASS / R1 INTEGRATION PASS**
 
 Date: 2026-09-30
 
@@ -191,3 +191,65 @@ allocation policy           = new WAIT_RETEST layout
 The isolated run used an empty temporary state-root, so it correctly reported
 zero overdue requalification rows. The earlier production-state dry-run remains
 the direct evidence that MUBARAKUSDT is selected when overdue context exists.
+
+
+## Final runtime closeout
+
+V1 scheduler merge:
+
+```text
+V1_SHA                        = 07aa74802bcfad5f2e6f0c53fce6da11868961b0
+runtime parity                = 2/2 PASS
+initial natural acceptance    = NOT PASS
+reason                        = runner-local _map helper missing
+primary PAPER                 = success
+lifecycle_error_count         = 0
+```
+
+R1 runner integration fix:
+
+```text
+R1_SHA                        = e7707cbb0f0a889054542becc146a5fc12558487
+runtime parity                = 1/1 PASS
+targeted tests                = 82/82 PASS
+isolated runner execution     = PASS
+```
+
+Natural R1 acceptance:
+
+```text
+qualification_at              = 2026-09-29T22:36:05.761544Z
+qualification schema          = 1.5.0
+selected_count                = 6
+allocation                    = 2 pending + 1 WAIT_RETEST requal + 2 hot + 1 fairness
+
+requalification symbols       = MUBARAKUSDT, ZROUSDT
+
+MUBARAKUSDT:
+  qualification               = WAIT_RETEST
+  15m EMA13 acceptance        = PASS
+  5m execution                = PASS
+  RS                          = STRONG
+  immediate flow              = FAIL
+  fresh Entry Decision        = WAIT_RETEST
+
+ZROUSDT:
+  qualification               = REACCEL_WATCH
+  fresh Entry Decision        = WAIT_RETEST
+
+entry_decision_at             = 2026-09-29T22:36:06.288657Z
+lifecycle_error_count         = 0
+service result                = success
+```
+
+This is the intended behavior: overdue WAIT_RETEST candidates are now revisited
+promptly, but a requalification slot does not weaken the entry rules.
+
+MUBARAK is an especially useful runtime proof: the scheduler found it again,
+15m/5m structure and RS were already valid, but insufficient immediate flow
+kept it in WAIT_RETEST. The repair therefore improves timing without converting
+WAIT into automatic PAPER admission.
+
+The 6h false-negative evidence remains the motivation for this scheduler repair,
+while the unchanged gates continue to decide whether the retest is actually
+complete.
