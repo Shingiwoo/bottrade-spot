@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E2 READ-ONLY API IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **E3 RESEARCH EVIDENCE CONTROL CENTER IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 Date: 2026-09-30
 
@@ -166,3 +166,29 @@ as `BROKEN / WAIT_DEPENDENCY` evidence rather than disappearing silently.
 E2 adds no scheduler and performs no Binance request. The production Web release
 is intentionally unchanged in this phase; deployment and the `/research` UI
 integration remain separate controlled phases.
+
+## E3 `/research` Evidence Control Center UI
+
+E3 preserves the existing A1/A2/A3 analytical research sections and adds a
+read-only Evidence Control Center above them.
+
+The new presentation includes:
+
+- evidence overview counters;
+- Needs Attention cards for BROKEN/STALE/WAIT_DEPENDENCY/READY_FOR_REVIEW;
+- a filterable evidence queue;
+- WHAT IS IT / IS IT READY / WHAT NEXT semantics;
+- explicit `promotion_ready=false` visibility;
+- server-derived health, maturity, governance and next-action states.
+
+The browser does not compare sample counts to promotion thresholds and does not
+derive promotion status. All readiness semantics come from
+`GET /api/v2/research/evidence`.
+
+Research refresh now uses a bounded `setTimeout` loop and pauses when the page
+is hidden, matching the existing Observation/Performance resource policy.
+
+Existing A1/A2/A3 and Predicted-vs-Actual views remain intact below the new
+control-center sections.
+
+Production deployment remains a separate controlled phase.
