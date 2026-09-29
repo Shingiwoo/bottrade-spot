@@ -1,3 +1,13 @@
+## 2026-09-30 — Evidence Control Center V1 / E1 Registry Contract
+
+- Added read-only \`SPOT_V4_EVIDENCE_REGISTRY_V1\` server-side projection for active research/shadow evidence.
+- Separates technical health, evidence maturity, and governance state; no universal sample threshold is introduced.
+- Registered FAST admission quality, horizon-specific false-negative evidence, A2, A3.2, SGT3, R1, R2, R3, R4, R4.1 and R5 sources.
+- Producer-reported cycle errors, authority violations, stale/missing sources fail visibly as evidence health problems; they never auto-promote.
+- Runtime Web source was verified as the versioned \`presentation/current\` release consumed by the canonical systemd drop-in.
+- No new scheduler, market fetch, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- See \`docs/releases/SPOT_V4_EVIDENCE_CONTROL_CENTER_V1.md\`.
+
 ## 2026-09-30 — FAST WAIT_RETEST Requalification Priority V1
 
 - Added one bounded priority slot for overdue current-strength `WAIT_RETEST` requalification; max Sonar capacity remains 6.
