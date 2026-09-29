@@ -954,8 +954,10 @@ def build_snapshot(
         "policy": {
             "scope": "SONAR_AND_MICRO_DETECTED_ONLY",
             "max_symbols_per_cycle": MAX_SYMBOLS_PER_CYCLE,
-            "hot_slots": HOT_SLOTS,
+            "pending_ready_slots": PENDING_READY_SLOTS,
+            "hot_slots": STRENGTH_HOT_SLOTS,
             "fairness_slots": FAIRNESS_SLOTS,
+            "unused_pending_capacity_returns_to_hot": True,
             "timeframes": ["4h", "1h", "15m", "5m"],
             "btc_context": "INTRADAY_ONLY_FULL_MARKET_REGIME_DEFER_PHASE7",
             "room_distance_hard_gate": False,
