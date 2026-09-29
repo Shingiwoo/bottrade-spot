@@ -210,3 +210,89 @@ resolved 12h                  = 0
 The initial cohort is intentionally unresolved because it was registered prospectively at runtime activation. No historical outcomes were imported.
 
 This phase therefore closes the **instrumentation gap**, not the policy decision. The next valid decision point is after the 2h/6h/12h horizons begin maturing.
+
+
+## R1 — Horizon-specific reporting
+
+The original V1 state correctly stored 2h / 6h / 12h boundary snapshots, but its compact summary only calculated hit rates after 12h resolution. This hid already-mature 2h evidence.
+
+R1 schema `1.1.0` adds:
+
+```text
+summary.horizon_summary.120m
+summary.horizon_summary.360m
+summary.horizon_summary.720m
+```
+
+Each horizon reports:
+
+```text
+resolved registrations
+unique resolved symbols
+unique resolved symbol+FAST-strength episodes
+avg MFE / MAE at that boundary
++4 / +6 / +8 / +10 hit count and rate
+breakdown by frozen registration classification
+```
+
+Critically, hit rates use the stored `snapshot_<horizon>m.mfe_pct`, not a later global first-hit field. A move occurring after 2h therefore cannot retroactively count as a 2h hit.
+
+### Current causal 2h evidence before R1 deployment
+
+Read-only R1 dry-run against production state:
+
+```text
+resolved registrations       = 113
+unique symbols               = 27
+unique symbol episodes       = 112
+
+ALL FALSE NEGATIVES
++4%  = 15 / 113 = 13.27%
++6%  = 10 / 113 = 8.85%
++8%  =  7 / 113 = 6.19%
++10% =  2 / 113 = 1.77%
+
+DECISION_MISSING
+n    = 61
++4%  = 13.11%
++6%  =  8.20%
++8%  =  6.56%
++10% =  1.64%
+
+WAIT_RETEST
+n    = 28
++4%  = 17.86%
++6%  = 10.71%
++8%  =  7.14%
++10% =  3.57%
+
+WAIT_RECLAIM
+n    = 16
++4%  = 6.25%
++6%  = 6.25%
++8%  = 6.25%
++10% = 0%
+
+WAIT_PULLBACK
+n    = 5
++4%  = 20.00%
++6%  = 20.00%
++8%  = 0%
++10% = 0%
+```
+
+Examples of genuine 2h false negatives include PUMPUSDT and 0GUSDT above +8/+10%, plus NIGHTUSDT above +4/+6%.
+
+This is evidence that some rejected/waiting Market Movers continue materially. It is **not** sufficient evidence to auto-promote WAIT states or increase Sonar capacity, because:
+- 6h / 12h cohorts are not yet mature;
+- no accepted-control comparator is attached to this exact cohort;
+- current active decision coverage has since reached 100% on at least the latest natural snapshot.
+
+R1 remains reporting-only.
+
+Validation:
+
+```text
+py_compile            = PASS
+targeted direct tests = 78/78 PASS
+```
