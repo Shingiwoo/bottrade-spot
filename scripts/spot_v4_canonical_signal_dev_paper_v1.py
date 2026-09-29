@@ -49,6 +49,9 @@ from screener_v33.spot_v4.fast_admission_lifecycle_v1 import (  # noqa: E402
 from screener_v33.spot_v4.fast_admission_forward_quality_v1 import (  # noqa: E402
     build_forward_quality_snapshot,
 )
+from screener_v33.spot_v4.fast_market_mover_false_negative_v1 import (  # noqa: E402
+    build_false_negative_snapshot,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -84,6 +87,9 @@ SONAR_FAST_QUALIFICATION_LATEST = Path(
 FAST_STRENGTH_INGRESS_LATEST = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_fast_strength_ingress_v1/latest.json"
+)
+FRESH_ROTATION_TOP10_LATEST = Path(
+    "/home/market-intelligence-research/fresh_rotation_top10_latest.json"
 )
 
 MICRO_SONAR_RUNTIME = Path(
@@ -1626,6 +1632,47 @@ def run_cycle(
             "error": str(exc)[:240],
             "outcome_feedback_to_selection": False,
             "admission_authority_change": False,
+            "live_order_change": False,
+        }
+
+    try:
+        false_negative_root = (
+            state_root.parent / "spot_v4_fast_market_mover_false_negative_v1"
+        )
+        false_negative_state_path = false_negative_root / "state.json"
+        false_negative_snapshot, false_negative_state, false_negative_events = (
+            build_false_negative_snapshot(
+                fast_admission_lifecycle,
+                fast_strength_ingress,
+                _json(FRESH_ROTATION_TOP10_LATEST, {}),
+                prior_state=_json(false_negative_state_path, {}),
+                evaluated_at=now,
+            )
+        )
+        _atomic_json(false_negative_state_path, false_negative_state)
+        _atomic_json(false_negative_root / "latest.json", false_negative_snapshot)
+        for event in false_negative_events:
+            _append_jsonl(false_negative_root / "events.jsonl", event)
+        result["fast_market_mover_false_negative"] = {
+            "status": "PASS",
+            "model": false_negative_snapshot.get("model"),
+            "schema_version": false_negative_snapshot.get("schema_version"),
+            "summary": false_negative_snapshot.get("summary"),
+            "latest_path": str(false_negative_root / "latest.json"),
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    except Exception as exc:
+        result["fast_market_mover_false_negative"] = {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:240],
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
             "live_order_change": False,
         }
 
