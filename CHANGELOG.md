@@ -5,6 +5,7 @@
 - Tracks snapshot-based MFE/MAE and +4/+6/+8/+10% milestones through 2h/6h/12h, aligned with Lane Capture Objectives V2.
 - Read-only VPS dry-run registered current NIGHTUSDT (WAIT_RETEST, 1H rank 4 / 4H rank 11) and AMPUSDT (WAIT_RECLAIM, 1H rank 8 / 4H rank 9).
 - Predeploy validation: py_compile PASS, 76/76 targeted direct tests PASS.
+- Runtime closeout PASS at `6e47c43392b21a3e7b849d6d9f2f0fc790d41580`: first natural cycle registered 10 forward-only false-negative candidates (6 DECISION_MISSING, 3 WAIT_RETEST, 1 WAIT_RECLAIM), lifecycle_error_count=0, historical backfill disabled, and no policy/capacity mutation.
 - No admission/quality/Sonar-capacity/READY/PAPER/Telegram/MEDIUM/SWING/BE/LIVE mutation and no outcome feedback.
 - See docs/releases/SPOT_V4_FAST_MARKET_MOVER_FALSE_NEGATIVE_AUDIT_V1.md.
 
