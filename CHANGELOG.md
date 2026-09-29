@@ -8,7 +8,7 @@
 - No RS/flow/anti-chase/resistance threshold change; no MEDIUM/SWING, BE, or LIVE-order change.
 - Predeploy VPS validation: py_compile PASS and 51/51 targeted direct tests PASS.
 - R1 fixes a post-deploy `NameError: HOT_SLOTS is not defined` in qualification snapshot telemetry; policy now reports 2 pending + 3 hot + 1 fairness directly. R1 validation: 52/52 targeted tests PASS.
-- Runtime: PR #482 deployed as `1ef91c403b0a2b0b9e7435648a211a008109559a` at 3/3 parity; R1 PR #483 deployed as `77c743727d83bc647c5f38254cdd849f79c92385` at 1/1 parity. Manual production-runner validation selected exactly 6 symbols with 2 pending (`PHAUSDT`, `CELOUSDT`) from a 108-symbol pool. Natural end-to-end coverage validation remains pending.
+- Runtime: PR #482 deployed as `1ef91c403b0a2b0b9e7435648a211a008109559a` at 3/3 parity; R1 PR #483 deployed as `77c743727d83bc647c5f38254cdd849f79c92385` at 1/1 parity. Manual production-runner validation selected exactly 6 symbols with 2 pending (`PHAUSDT`, `CELOUSDT`) from a 108-symbol pool. Natural end-to-end scheduler validation PASS: WUSDT rotated from pending queue into exact decision `SD-292498108efcb8a0e360` (`WAIT_RECLAIM`) and left `SONAR_DECISION_MISSING`; a second natural rotation selected 2ZUSDT + STGUSDT and the next PAPER cycle consumed exact `WAIT_RETEST` decisions for both with zero missing-decision rows. Remaining 184 missing rows are dominated by backlog: 178 have no current FAST-strength episode and 51 symbols carry duplicate generations. Phase 3 backlog/suppression lifecycle remains pending.
 - See docs/releases/SPOT_V4_FAST_READY_PENDING_DECISION_V1.md.
 
 ## 2026-09-29 — FAST Decision Fresh Registry V1
