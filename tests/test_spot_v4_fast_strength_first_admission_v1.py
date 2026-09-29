@@ -285,3 +285,60 @@ def test_telegram_renders_major_mover_badge_as_presentation_only():
         decision_packet(signal), update_packet(signal), public_signal_id="BS#1"
     )
     assert "MAJOR MOVER FAST · CATALYST_BREAKOUT" in rendered
+
+
+def _strength_payload(episode_id="FSI-1", *, age=20):
+    at = NOW - timedelta(seconds=age)
+    return {
+        "model": "SPOT_V4_FAST_STRENGTH_INGRESS_V1",
+        "evaluated_at": at.isoformat(),
+        "rows": [{
+            "symbol": "AAAUSDT",
+            "active": True,
+            "episode_id": episode_id,
+            "episode_seq": 1,
+        }],
+    }
+
+
+def test_fast_episode_identity_match_admits_and_extends_binding():
+    payload = decision()
+    payload["rows"][0]["fast_strength_episode_id"] = "FSI-1"
+    payload["rows"][0]["fast_strength_context"] = {"active": True, "episode_id": "FSI-1"}
+    out = evaluate_fast_admission(
+        ready(),
+        payload,
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is True
+    assert out["episode_binding"] == "UG-1|FSI-1|SD-1"
+    assert out["decision_fast_strength_episode_id"] == "FSI-1"
+
+
+def test_fast_episode_identity_mismatch_fails_closed():
+    payload = decision()
+    payload["rows"][0]["fast_strength_episode_id"] = "FSI-OLD"
+    payload["rows"][0]["fast_strength_context"] = {"active": True, "episode_id": "FSI-OLD"}
+    out = evaluate_fast_admission(
+        ready(),
+        payload,
+        fast_strength_payload=_strength_payload("FSI-NEW"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "FAST_STRENGTH_EPISODE_IDENTITY_MISMATCH" in out["reason_codes"]
+
+
+def test_current_fast_episode_requires_decision_identity():
+    out = evaluate_fast_admission(
+        ready(),
+        decision(),
+        fast_strength_payload=_strength_payload("FSI-1"),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "FAST_STRENGTH_EPISODE_IDENTITY_MISSING" in out["reason_codes"]
