@@ -1,6 +1,6 @@
 # Spot V4 FAST READY Pending Decision V1
 
-Status: **DEPLOYED / R1 MANUAL RUNTIME PASS / NATURAL END-TO-END VALIDATION PENDING**
+Status: **DEPLOYED / R1 NATURAL END-TO-END PASS / BACKLOG LIFECYCLE PENDING PHASE 3**
 
 Date: 2026-09-29
 
@@ -180,4 +180,81 @@ allocation policy             = 2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS_WITH_UNUSED
 
 This proves the Phase-2 scheduler can consume the queue and reserve two slots without exceeding the six-symbol cycle cap.
 
-Natural end-to-end validation is still pending. The final acceptance step must confirm a subsequent natural sidecar chain refreshes qualification/decision registry and that the following PAPER cycle consumes those decisions. Until that is observed, Phase 2 is not marked final coverage PASS.
+Natural end-to-end validation is now complete for the Phase-2 scheduler. Natural cycles proved queue → bounded qualification → entry decision/fresh registry → following PAPER consumption with exact FAST-strength episode identity.
+
+Phase 2 therefore passes its scheduler-coverage contract. The repository-wide final coverage objective is still not complete because historical/multi-generation FAST backlog rows remain in Signal Dev and continue to be counted as `SONAR_DECISION_MISSING`; that is Phase 3 backlog/suppression-lifecycle scope.
+
+
+## Natural end-to-end acceptance — 2026-09-29
+
+The deployed R1 chain was observed without manual qualification intervention for the acceptance samples below.
+
+### Evidence A — WUSDT
+
+```text
+PAPER queue state       = FAST_READY_PENDING_DECISION
+natural qualification   = selected WUSDT
+natural decision        = SD-292498108efcb8a0e360
+decision action         = WAIT_RECLAIM
+FAST episode identity   = exact match
+next PAPER missing      = NO
+queue exit              = YES
+lifecycle errors        = 0
+```
+
+The next PAPER cycle did not admit WUSDT automatically. It correctly evaluated the Sonar decision and suppressed on real quality evidence such as WAIT_RECLAIM / immediate flow / RS instead of `SONAR_DECISION_MISSING`.
+
+### Evidence B — repeated rotation
+
+The next queue contained multiple pending symbols. Natural qualification reserved exactly two slots:
+
+```text
+pending selected        = 2ZUSDT, STGUSDT
+total selected          = 6
+```
+
+Natural Entry Decision then produced fresh exact decisions:
+
+```text
+2ZUSDT = SD-6e361f80f0d6bbb07916 / WAIT_RETEST
+STGUSDT = SD-696ffd5ad1bf448c0ffa / WAIT_RETEST
+```
+
+The following PAPER cycle consumed both decisions:
+
+```text
+2ZUSDT SONAR_DECISION_MISSING rows = 0
+STGUSDT SONAR_DECISION_MISSING rows = 0
+lifecycle_error_count                = 0
+```
+
+This demonstrates repeatable queue rotation rather than a single-symbol coincidence.
+
+### Remaining backlog diagnosis
+
+A read-only audit after Phase-2 acceptance found:
+
+```text
+SONAR_DECISION_MISSING rows              = 184
+unique symbols                           = 95
+rows with current FAST-strength          = 6
+symbols with current FAST-strength       = 2
+rows without current FAST-strength       = 178
+symbols with duplicate missing generations = 51
+```
+
+The dominant remaining count is therefore historical/multi-generation backlog without a current FAST-strength episode, not failure of the Phase-2 pending scheduler.
+
+Phase 3 should separate lifecycle classes such as:
+
+```text
+CURRENT_EVALUABLE
+TEMPORARY_WAIT
+EPISODE_SUPPRESSED
+HISTORICAL_GENERATION_INACTIVE
+FAST_ADMISSION_EVALUATED
+```
+
+so old generations do not continuously inflate the active decision-coverage denominator.
+
+No Sonar capacity increase or quality-threshold loosening is justified by this evidence.
