@@ -1,3 +1,13 @@
+## 2026-09-29 — Lane Capture Objectives V2 Semantic Freeze
+
+- Added the mandatory future-design Lane contract: FAST ~2–12h / +4–10%, MEDIUM ~1–2d / +20–40%, SWING <=~7d / +50–100%+.
+- Added asymmetric BTC-regime semantics: FAST can operate on strong relative leaders across regimes; MEDIUM strongly prefers bullish BTC; normal SWING LONG requires bullish support and is default-disabled in bearish/risk-off conditions except confirmed reversal-transition candidates.
+- Clarified that prior 1H/4H appreciation is neither automatic CHASE nor automatic entry; FAST must evaluate current location, causal remaining room, 1H setup, 15M structure, 5M execution, RS/flow and anti-chase evidence.
+- Market Mover 1H/4H/24H remains non-authoritative today; future FAST work may explicitly promote it only as bounded candidate-priority/context through separate change control.
+- Historical A1 research bands remain preserved for provenance and are not retroactively rewritten. V2 supersedes them only as the objective for new design/calibration work.
+- Documentation-only: no Lane/Strategy/Profile/Entry/Target/Exit/READY/PAPER/BE/LIVE runtime mutation.
+- See `docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md`.
+
 ## 2026-09-29 — FAST Admission Forward Quality Audit V1
 
 - Added research-only forward quality evidence for the corrected Phase-3 active denominator.
