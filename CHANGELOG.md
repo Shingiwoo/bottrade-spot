@@ -9,6 +9,7 @@
 - Canonical BS plan, Sonar bounded capacity, Web presentation semantics, MEDIUM/SWING, BE, and LIVE orders are unchanged.
 - See docs/releases/SPOT_V4_PAPER_ADMISSION_FILL_BOUNDARY_V1.md.
 - R1 natural-cycle correction preserves incremental observed_at settlement for already-filled historical records; admission boundary applies only before first fill.
+- Runtime closeout: PR #477 merge 1d5b2077... deployed at 3/3 blob parity; R1 PR #478 merge 8fe7bec4... deployed at 1/1 parity; next natural cycle returned lifecycle_error_count=0.
 
 ## 2026-09-28 — Sonar Forward Repair R1–R6 Runtime Closeout
 
