@@ -116,3 +116,33 @@ identity mismatch remains fail-closed
 ```
 
 The goal is coverage, not a forced entry count. WAIT/CHASE/INVALID remain valid outcomes after evaluation.
+
+
+## R1 runtime correction — allocation telemetry
+
+Immediately after the first Phase-2 deploy, the Sonar Fast Qualification sidecar exposed a compatibility regression:
+
+```text
+NameError: HOT_SLOTS is not defined
+```
+
+Cause: the scheduler constants were renamed to the Phase-2 layout, but `build_snapshot()` still referenced the removed legacy `HOT_SLOTS` name.
+
+R1 corrects policy telemetry to report the actual Phase-2 layout directly:
+
+```text
+pending_ready_slots = 2
+hot_slots           = 3
+fairness_slots      = 1
+unused pending      = returned to hot
+max symbols/cycle   = 6
+```
+
+This correction changes telemetry only; it does not change qualification thresholds, queue eligibility, admission logic, or exchange behavior.
+
+R1 predeploy validation:
+
+```text
+py_compile             = PASS
+targeted direct tests  = 52/52 PASS
+```
