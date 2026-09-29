@@ -1147,7 +1147,10 @@ def run_cycle(
             "execution_effect": "PAPER_ONLY",
             "live_order_change": False,
         }
-        _atomic_json(state_root / "latest_summary.json", result)\n        return result\n\n    activation = _json(activation_path, {})
+        _atomic_json(state_root / "latest_summary.json", result)
+        return result
+
+    activation = _json(activation_path, {})
     signals = _all_signals(state_root)
     signals, duplicate_owner_reconciled = _reconcile_historical_duplicate_owners(
         state_root,
