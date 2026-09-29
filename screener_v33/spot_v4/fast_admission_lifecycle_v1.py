@@ -63,6 +63,7 @@ def build_fast_admission_lifecycle(
     fast_strength_payload: Mapping[str, Any] | None,
     *,
     evaluated_at: datetime | None = None,
+    max_strength_age_seconds: int = 120,
 ) -> dict[str, Any]:
     """Classify FAST admission backlog without changing admission authority.
 
@@ -75,15 +76,40 @@ def build_fast_admission_lifecycle(
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=UTC)
 
-    fast_rows = [dict(row) for row in candidates if _lane(row) == "FAST"]
     gate_by_signal = {
         str(row.get("signal_id") or ""): dict(row)
         for row in gate_events
         if row.get("signal_id")
     }
+    fast_rows = [
+        dict(row)
+        for row in candidates
+        if _lane(row) == "FAST"
+        and str(row.get("signal_id") or "") in gate_by_signal
+    ]
+
+    strength_payload = _map(fast_strength_payload)
+    strength_evaluated_at = _parse_iso(strength_payload.get("evaluated_at"))
+    strength_snapshot_age_seconds = (
+        (stamp - strength_evaluated_at).total_seconds()
+        if strength_evaluated_at is not None
+        else None
+    )
+    strength_snapshot_fresh = bool(
+        strength_snapshot_age_seconds is not None
+        and -5.0 <= strength_snapshot_age_seconds <= float(max_strength_age_seconds)
+    )
     active_strength = {
         str(row.get("symbol") or "").upper(): dict(row)
-        for row in (_map(fast_strength_payload).get("rows") or [])
+        for row in (strength_payload.get("rows") or [])
+        if strength_snapshot_fresh
+        and row.get("symbol")
+        and row.get("active") is True
+        and row.get("episode_id")
+    }
+    raw_active_strength = {
+        str(row.get("symbol") or "").upper(): dict(row)
+        for row in (strength_payload.get("rows") or [])
         if row.get("symbol") and row.get("active") is True and row.get("episode_id")
     }
 
@@ -104,7 +130,9 @@ def build_fast_admission_lifecycle(
         reasons = sorted({str(x) for x in (gate.get("reason_codes") or []) if x})
         pending_reasons = sorted(PENDING_REASON_CODES.intersection(reasons))
         current_strength = active_strength.get(symbol)
+        raw_current_strength = raw_active_strength.get(symbol)
         current_episode = str(_map(current_strength).get("episode_id") or "")
+        observed_episode = str(_map(raw_current_strength).get("episode_id") or "")
         latest = latest_by_symbol.get(symbol)
         is_latest = bool(
             latest
@@ -114,7 +142,11 @@ def build_fast_admission_lifecycle(
         gate_admitted = gate.get("gate_admitted") is True
 
         if not current_episode:
-            lifecycle_state = HISTORICAL_GENERATION_INACTIVE
+            lifecycle_state = (
+                EPISODE_SUPPRESSED
+                if observed_episode
+                else HISTORICAL_GENERATION_INACTIVE
+            )
             active_denominator = False
         elif not is_latest:
             lifecycle_state = EPISODE_SUPPRESSED
@@ -152,6 +184,9 @@ def build_fast_admission_lifecycle(
                     or _map(candidate.get("plan")).get("decision_at")
                 ),
                 "current_fast_strength_episode_id": current_episode or None,
+                "observed_fast_strength_episode_id": observed_episode or None,
+                "fast_strength_snapshot_fresh": strength_snapshot_fresh,
+                "fast_strength_snapshot_age_seconds": strength_snapshot_age_seconds,
                 "decision_id": decision_id or None,
                 "decision_action": gate.get("decision_action"),
                 "gate_admitted": gate_admitted,
@@ -202,7 +237,11 @@ def build_fast_admission_lifecycle(
             else None
         ),
         "coverage_contract": {
-            "denominator": "LATEST_FAST_READY_GENERATION_WITH_CURRENT_FAST_STRENGTH_EPISODE",
+            "denominator": "LATEST_FAST_READY_GENERATION_WITH_FRESH_CURRENT_FAST_STRENGTH_EPISODE",
+            "fast_strength_max_age_seconds": int(max_strength_age_seconds),
+            "fast_strength_snapshot_fresh": strength_snapshot_fresh,
+            "fast_strength_snapshot_age_seconds": strength_snapshot_age_seconds,
+            "pre_gate_invalid_ready_rows_in_denominator": False,
             "historical_generations_in_denominator": False,
             "older_duplicate_generations_in_denominator": False,
             "raw_gate_reason_codes_preserved": True,
