@@ -265,7 +265,19 @@ def main() -> int:
             for item in selected
             if item.get("pending_decision")
         ],
-        "allocation_policy": "2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS_WITH_UNUSED_PENDING_RETURN_V1",
+        "wait_retest_requalification_selected_count": sum(
+            bool(item.get("wait_retest_requalification"))
+            for item in selected
+        ),
+        "wait_retest_requalification_selected_symbols": [
+            str(item.get("symbol") or "")
+            for item in selected
+            if item.get("wait_retest_requalification")
+        ],
+        "allocation_policy": (
+            "2_PENDING_PLUS_1_WAIT_RETEST_REQUAL_PLUS_2_HOT_PLUS_1_FAIRNESS_"
+            "WITH_UNUSED_RETURN_V1"
+        ),
         "binance_kline_requests": requests,
         "fetch_error_count": len(fetch_errors),
         "fetch_errors": fetch_errors,
@@ -312,6 +324,9 @@ def main() -> int:
             "qualification_status": new_status,
             "candidate_stage": row.get("candidate_stage"),
             "reason_codes": row.get("reason_codes") or [],
+            "fast_strength_episode_id": _map(
+                row.get("fast_strength_context")
+            ).get("episode_id"),
             "decision_authority": "NONE",
             "execution_effect": "NONE",
         }

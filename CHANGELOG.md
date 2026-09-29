@@ -1,3 +1,13 @@
+## 2026-09-30 — FAST WAIT_RETEST Requalification Priority V1
+
+- Added one bounded priority slot for overdue current-strength `WAIT_RETEST` requalification; max Sonar capacity remains 6.
+- Full-slot layout is now 2 pending-decision + 1 overdue WAIT_RETEST requalification + 2 hot + 1 fairness; unused reserved capacity returns to hot.
+- Requalification becomes due after 120 seconds since the last Sonar qualification and only causes a fresh evaluation through unchanged 15m/5m/RS/flow/resistance gates.
+- Runtime audit found MUBARAKUSDT active in WAIT_RETEST but not requalified for ~606–768 seconds; branch dry-run correctly selected it as `WAIT_RETEST_REQUALIFICATION_DUE`.
+- Mature 6h false-negative evidence supports auditing timing: WAIT_RETEST n=53, +4% 24.53%, +6% 15.09%, +8% 9.43%, +10% 5.66%.
+- No auto-entry, threshold, max-capacity, READY/PAPER/Telegram/MEDIUM/SWING/BE/LIVE change.
+- See docs/releases/SPOT_V4_FAST_WAIT_RETEST_REQUALIFICATION_PRIORITY_V1.md.
+
 ## 2026-09-29 — FAST Market Mover False-Negative Audit R1
 
 - Added horizon-specific 2h/6h/12h summaries using the stored boundary MFE/MAE snapshot, preventing later moves from retroactively inflating earlier hit rates.

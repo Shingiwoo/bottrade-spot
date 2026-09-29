@@ -14,7 +14,7 @@ from screener_v33.spot_v4.major_mover_precursor_v1 import (
 )
 
 MODEL = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -32,7 +32,9 @@ STATUSES = (
 
 MAX_SYMBOLS_PER_CYCLE = 6
 PENDING_READY_SLOTS = 2
-STRENGTH_HOT_SLOTS = 3
+WAIT_RETEST_REQUALIFICATION_SLOTS = 1
+WAIT_RETEST_REQUALIFICATION_AFTER_SECONDS = 120
+STRENGTH_HOT_SLOTS = 2
 FAIRNESS_SLOTS = 1
 
 
@@ -297,6 +299,7 @@ def select_candidates(
     pending_decision_payload: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     max_symbols: int = MAX_SYMBOLS_PER_CYCLE,
+    evaluated_at: datetime | None = None,
 ) -> list[dict[str, Any]]:
     sonar_by_symbol = {
         str(_map(row).get("symbol") or "").upper(): _map(row)
@@ -319,6 +322,10 @@ def select_candidates(
         if str(_map(row).get("symbol") or "") and _map(row).get("active") is True
     }
     state_contexts = _map(_map(prior_state).get("contexts"))
+    stamp = evaluated_at or datetime.now(timezone.utc)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    stamp = stamp.astimezone(timezone.utc)
     pending_by_symbol: dict[str, Mapping[str, Any]] = {}
     for raw in (_map(pending_decision_payload).get("rows") or []):
         row = _map(raw)
@@ -360,6 +367,29 @@ def select_candidates(
         micro = micro_by_symbol.get(symbol, {})
         precursor = precursor_by_symbol.get(symbol, {})
         fast_strength = fast_strength_by_symbol.get(symbol, {})
+        prior_context = _map(state_contexts.get(symbol))
+        last_qualified_at = _parse_iso(prior_context.get("last_qualified_at"))
+        requalification_age_seconds = (
+            max(0.0, (stamp - last_qualified_at).total_seconds())
+            if last_qualified_at is not None
+            else None
+        )
+        wait_retest_requalification = {}
+        if (
+            fast_strength
+            and str(prior_context.get("qualification_status") or "") == "WAIT_RETEST"
+            and requalification_age_seconds is not None
+            and requalification_age_seconds
+            >= WAIT_RETEST_REQUALIFICATION_AFTER_SECONDS
+        ):
+            wait_retest_requalification = {
+                "state": "WAIT_RETEST_REQUALIFICATION_DUE",
+                "last_qualified_at": prior_context.get("last_qualified_at"),
+                "age_seconds": round(requalification_age_seconds, 6),
+                "current_fast_strength_episode_id": fast_strength.get("episode_id"),
+                "selection_priority_only": True,
+                "changes_admission": False,
+            }
         candidates.append(
             {
                 "symbol": symbol,
@@ -368,13 +398,14 @@ def select_candidates(
                 "major_mover_precursor": dict(precursor),
                 "fast_strength": dict(fast_strength),
                 "pending_decision": dict(pending_by_symbol.get(symbol) or {}),
+                "wait_retest_requalification": wait_retest_requalification,
                 "priority": _candidate_priority(
                     symbol,
                     sonar,
                     micro,
                     precursor,
                     fast_strength,
-                    _map(state_contexts.get(symbol)),
+                    prior_context,
                 ),
             }
         )
@@ -394,6 +425,29 @@ def select_candidates(
     )
     selected = pending[: min(PENDING_READY_SLOTS, pre_fair_target)]
     selected_symbols = {row["symbol"] for row in selected}
+
+    requalification = [
+        row
+        for row in candidates
+        if row["symbol"] not in selected_symbols
+        and row.get("wait_retest_requalification")
+    ]
+    requalification.sort(
+        key=lambda row: (
+            _parse_iso(
+                _map(row.get("wait_retest_requalification")).get(
+                    "last_qualified_at"
+                )
+            )
+            or datetime.min.replace(tzinfo=timezone.utc),
+            row["symbol"],
+        )
+    )
+    for row in requalification[:WAIT_RETEST_REQUALIFICATION_SLOTS]:
+        if len(selected) >= pre_fair_target:
+            break
+        selected.append(row)
+        selected_symbols.add(row["symbol"])
 
     hot_remaining = [
         row for row in candidates
@@ -955,9 +1009,12 @@ def build_snapshot(
             "scope": "SONAR_AND_MICRO_DETECTED_ONLY",
             "max_symbols_per_cycle": MAX_SYMBOLS_PER_CYCLE,
             "pending_ready_slots": PENDING_READY_SLOTS,
+            "wait_retest_requalification_slots": WAIT_RETEST_REQUALIFICATION_SLOTS,
+            "wait_retest_requalification_after_seconds": WAIT_RETEST_REQUALIFICATION_AFTER_SECONDS,
             "hot_slots": STRENGTH_HOT_SLOTS,
             "fairness_slots": FAIRNESS_SLOTS,
             "unused_pending_capacity_returns_to_hot": True,
+            "unused_requalification_capacity_returns_to_hot": True,
             "timeframes": ["4h", "1h", "15m", "5m"],
             "btc_context": "INTRADAY_ONLY_FULL_MARKET_REGIME_DEFER_PHASE7",
             "room_distance_hard_gate": False,
