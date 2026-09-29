@@ -1,3 +1,15 @@
+## 2026-09-29 — FAST Admission Forward Quality Audit V1
+
+- Added research-only forward quality evidence for the corrected Phase-3 active denominator.
+- Official FAST Strength-First outcome cohort starts at the PAPER Fill Boundary R1 natural acceptance cutoff `2026-09-29T04:18:48.129254Z`.
+- Historical CRV/NMR pre-boundary records are excluded from official TP1/INVALID rates but remain preserved for forensic audit.
+- Per-cycle evidence records active coverage, scheduler load, TP1/INVALID/PRE_TP1_FAILURE, MFE/MAE and decision-action mix with no outcome feedback to selection.
+- Observer writes a full latest snapshot plus compact JSONL journal and is fail-open to the primary PAPER cycle.
+- Current dry-run official forward cohort = 0 signals / 0 decisive outcomes; no evidence yet supports Sonar capacity increase or quality-threshold loosening.
+- Final predeploy validation after two caught predeploy source-integration errors: py_compile PASS, 64/64 targeted direct tests PASS.
+- No admission/READY/quality/Sonar-capacity/MEDIUM/SWING/BE/LIVE change.
+- See docs/releases/SPOT_V4_FAST_ADMISSION_FORWARD_QUALITY_AUDIT_V1.md.
+
 ## 2026-09-29 — FAST Admission Backlog Lifecycle V1
 
 - Added observability-only FAST admission lifecycle states: `CURRENT_EVALUABLE`, `TEMPORARY_WAIT`, `EPISODE_SUPPRESSED`, `HISTORICAL_GENERATION_INACTIVE`, and `FAST_ADMISSION_EVALUATED`.
