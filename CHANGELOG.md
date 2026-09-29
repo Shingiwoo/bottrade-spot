@@ -7,6 +7,7 @@
 - Old-episode pending rows are not given reserved priority.
 - No RS/flow/anti-chase/resistance threshold change; no MEDIUM/SWING, BE, or LIVE-order change.
 - Predeploy VPS validation: py_compile PASS and 51/51 targeted direct tests PASS.
+- R1 fixes a post-deploy `NameError: HOT_SLOTS is not defined` in qualification snapshot telemetry; policy now reports 2 pending + 3 hot + 1 fairness directly. R1 validation: 52/52 targeted tests PASS.
 - See docs/releases/SPOT_V4_FAST_READY_PENDING_DECISION_V1.md.
 
 ## 2026-09-29 — FAST Decision Fresh Registry V1
