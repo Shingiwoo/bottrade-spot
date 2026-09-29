@@ -318,6 +318,30 @@ may build Expected Move research; A4 may integrate Strategy/Profile only as
 research until their own promotion gates pass.
 
 
+### Lane Capture Objectives V2 — target semantics for subsequent repairs
+
+The mandatory forward-design reference is:
+
+`docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md`
+
+For new work after 2026-09-29, intended capture semantics are:
+
+```text
+FAST   : ~2–12h, ~+4% to +10%
+MEDIUM : ~1–2d,  ~+20% to +40%
+SWING  : <=~7d,  ~+50% to +100%+
+```
+
+This supersedes the older A1 percentage objective bands for **future design and calibration only**. Historical A1 evidence remains frozen and must not be relabelled.
+
+Longer lanes have stronger BTC-regime dependence: FAST may operate on strong relative leaders across regimes; MEDIUM strongly prefers bullish BTC; standard SWING LONG normally requires bullish BTC and is default-disabled in bearish/risk-off conditions except for separately confirmed reversal-transition candidates.
+
+A prior 1H/4H gain is not automatically CHASE and not automatically an entry. Future FAST repairs must evaluate causal remaining move from the proposed entry using current structure/location, RS/flow, anti-chase, and execution evidence.
+
+Market Mover data remains non-authoritative until a separate explicit promotion. This semantic freeze itself changes no runtime decision or execution authority.
+
+
+
 ### Signal Dev paper consumer
 
 Signal Dev is the PAPER representation of a post-activation immutable Canonical

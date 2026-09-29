@@ -13,6 +13,25 @@ For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 
 Current repair scope R1–R6 is now deployed and runtime-verified at merge SHA `76e3a18cee697d8a8a5762a55dcd175d1cbf3692`; the old duplicate-paper R7 remains superseded by the existing FAST_STRENGTH canonical PAPER path. Deployment evidence: `docs/releases/SPOT_V4_SONAR_FORWARD_REPAIR_R1_R6_RUNTIME_CLOSEOUT_20260928.md`.
 
+### Mandatory Lane semantics for new repair work — 2026-09-29
+
+Before changing Lane, Strategy, Profile, Expected Move, Market Mover/Sonar admission, Target, or Exit, read:
+
+`docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md`
+
+New target semantics are:
+
+```text
+FAST   = 2–12h  / capture ~+4% to +10%
+MEDIUM = 1–2d   / capture ~+20% to +40%
+SWING  = <=7d   / capture ~+50% to +100%+
+```
+
+BTC regime dependence increases with holding horizon: FAST may trade relative leaders across regimes; MEDIUM is mainly bullish-regime; SWING LONG is normally bullish-regime and bearish continuation is default-disabled. Do not use the older A1 +20–50 / +80–150 / +300–500 bands as new implementation objectives. Preserve them only for historical research provenance.
+
+This is a documentation-only semantic freeze. Current runtime authority remains unchanged until separately implemented, tested, promoted, deployed from exact Git SHA, and verified.
+
+
 
 ## Current Phase-B execution checkpoint — 2026-09-26
 

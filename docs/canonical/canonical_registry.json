@@ -2086,6 +2086,39 @@
       "runtime_receipt": "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_r5_rebuild_forward_promotion_cohort_v1/R5_DEPLOYMENT_RECEIPT.txt",
       "doc": "docs/releases/SPOT_V4_R5_REBUILD_FORWARD_PROMOTION_COHORT_V1.md",
       "next_action": "WAIT_R5_FORWARD_SAMPLE_THEN_RUN_R6_STRATEGY_PROMOTION_REVIEW_V2"
+    },
+    "spot_v4_lane_capture_objectives_v2": {
+      "status": "DOCUMENTATION_ONLY_TARGET_SEMANTIC_FREEZE",
+      "runtime_authority": "NONE_UNTIL_EXPLICIT_IMPLEMENTATION_AND_PROMOTION",
+      "deployed": false,
+      "decision_authority": "NONE",
+      "execution_effect": "NONE",
+      "doc": "docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md",
+      "semantics_version": "2.0.0",
+      "supersedes_for_future_design": "A1_RESEARCH_OBJECTIVE_BANDS_ONLY",
+      "historical_a1_relabel": false,
+      "fast": {
+        "horizon": "2H_TO_12H",
+        "capture_objective": "+4_TO_10PCT",
+        "btc_role": "CONTEXT_STRICTNESS_RELATIVE_LEADER_ALLOWED"
+      },
+      "medium": {
+        "horizon": "1_TO_2D",
+        "capture_objective": "+20_TO_40PCT",
+        "btc_role": "BULLISH_STRONGLY_PREFERRED_BEARISH_EXCEPTIONAL"
+      },
+      "swing": {
+        "horizon": "UP_TO_7D",
+        "capture_objective": "+50_TO_100PCT_PLUS",
+        "btc_role": "BULLISH_NORMALLY_REQUIRED_BEARISH_CONTINUATION_DEFAULT_DISABLED"
+      },
+      "market_mover_future_role": "FAST_CANDIDATE_PRIORITY_CONTEXT_ONLY_NOT_AUTO_ENTRY",
+      "future_outcome_lane_feedback": false,
+      "automatic_promotion": false,
+      "ready_mutation": false,
+      "paper_mutation": false,
+      "be_mutation": false,
+      "live_order_change": false
     }
   }
 }
