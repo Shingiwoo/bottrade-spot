@@ -155,3 +155,39 @@ any transition to actionable must come from existing qualification predicates
 lifecycle_error_count = 0
 no policy threshold or execution mutation
 ```
+
+
+## R1 runtime integration fix
+
+The first natural acceptance attempt after V1 deployment exposed a runner-only integration defect:
+
+```text
+qualification latest remained schema 1.4.0
+new telemetry was absent
+primary PAPER service remained success
+lifecycle_error_count remained 0
+```
+
+Root cause: the runner used `_map(...)` while persisting
+`fast_strength_episode_id` into qualification state but had not defined the
+local helper.
+
+The defect affected the new qualification sidecar completion path, not the
+primary PAPER authority. It was detected before claiming runtime acceptance.
+
+R1 adds the missing mapping helper and adds a regression assertion.
+
+R1 validation is stronger than V1 validation:
+
+```text
+py_compile                  = PASS
+targeted direct tests       = 82/82 PASS
+isolated runner execution   = PASS
+isolated schema             = 1.5.0
+isolated selected_count     = 6
+allocation policy           = new WAIT_RETEST layout
+```
+
+The isolated run used an empty temporary state-root, so it correctly reported
+zero overdue requalification rows. The earlier production-state dry-run remains
+the direct evidence that MUBARAKUSDT is selected when overdue context exists.

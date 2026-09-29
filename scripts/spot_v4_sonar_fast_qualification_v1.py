@@ -24,6 +24,10 @@ from screener_v33.spot_v4.sonar_fast_qualification_v1 import (
 DEFAULT_RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
 
 
+def _map(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
 def load_json(path: Path) -> Mapping[str, Any]:
     if not path.is_file():
         return {}

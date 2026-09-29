@@ -696,3 +696,15 @@ def test_wait_retest_requalification_slot_does_not_raise_max_six():
         row for row in selected if row.get("wait_retest_requalification")
     ]
     assert len(reserved) >= 1
+
+
+
+def test_qualification_runner_defines_mapping_helper_for_state_context():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (
+        root / "scripts/spot_v4_sonar_fast_qualification_v1.py"
+    ).read_text(encoding="utf-8")
+    assert "def _map(value: Any) -> Mapping[str, Any]:" in text
+    assert '"fast_strength_episode_id": _map(' in text
