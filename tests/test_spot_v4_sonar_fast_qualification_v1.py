@@ -410,3 +410,122 @@ def test_fast_strength_episode_identity_is_preserved_even_on_data_invalid():
     assert out["fast_strength_context"]["episode_id"] == "FSI-TEST-1"
     assert out["fast_strength_context"]["episode_seq"] == 7
     assert out["fast_strength_context"]["ingress_path"] == "MICRO_SONAR_CONFIRMED"
+
+
+
+def test_fast_ready_pending_decision_reserves_two_slots_without_exceeding_six():
+    sonar = {
+        "rows": [
+            {
+                "symbol": f"HOT{i}USDT",
+                "sonar_state": "IGNITION",
+                "attention_score": 100 - i,
+                "active_pulse_15m": 1,
+                "active_pulse_60m": 1,
+                "pulse_qualified": True,
+            }
+            for i in range(8)
+        ]
+    }
+    strength = {
+        "rows": [
+            {
+                "symbol": "PEND1USDT",
+                "active": True,
+                "episode_id": "FSI-P1",
+                "reason_codes": ["MICRO_EARLY_ARMED"],
+                "current_strength": {"gainer_rank_1h": 50},
+            },
+            {
+                "symbol": "PEND2USDT",
+                "active": True,
+                "episode_id": "FSI-P2",
+                "reason_codes": ["MICRO_EARLY_ARMED"],
+                "current_strength": {"gainer_rank_1h": 60},
+            },
+        ]
+    }
+    pending = {
+        "model": "SPOT_V4_FAST_READY_PENDING_DECISION_V1",
+        "rows": [
+            {
+                "state": "FAST_READY_PENDING_DECISION",
+                "symbol": "PEND1USDT",
+                "generation_id": "UG-P1",
+                "fast_strength_episode_id": "FSI-P1",
+                "ready_decision_at": "2026-09-29T05:00:00Z",
+            },
+            {
+                "state": "FAST_READY_PENDING_DECISION",
+                "symbol": "PEND2USDT",
+                "generation_id": "UG-P2",
+                "fast_strength_episode_id": "FSI-P2",
+                "ready_decision_at": "2026-09-29T05:01:00Z",
+            },
+        ],
+    }
+    selected = select_candidates(
+        sonar,
+        {"rows": []},
+        fast_strength_payload=strength,
+        pending_decision_payload=pending,
+        max_symbols=MAX_SYMBOLS_PER_CYCLE,
+    )
+    assert len(selected) == MAX_SYMBOLS_PER_CYCLE
+    assert [row["symbol"] for row in selected[:2]] == [
+        "PEND1USDT",
+        "PEND2USDT",
+    ]
+    assert all(row["pending_decision"] for row in selected[:2])
+
+
+def test_pending_decision_episode_mismatch_is_not_reserved():
+    strength = {
+        "rows": [
+            {
+                "symbol": "OLDUSDT",
+                "active": True,
+                "episode_id": "FSI-NEW",
+                "reason_codes": ["MICRO_EARLY_ARMED"],
+                "current_strength": {"gainer_rank_1h": 1},
+            }
+        ]
+    }
+    pending = {
+        "rows": [
+            {
+                "state": "FAST_READY_PENDING_DECISION",
+                "symbol": "OLDUSDT",
+                "generation_id": "UG-OLD",
+                "fast_strength_episode_id": "FSI-OLD",
+                "ready_decision_at": "2026-09-29T05:00:00Z",
+            }
+        ]
+    }
+    selected = select_candidates(
+        {"rows": []},
+        {"rows": []},
+        fast_strength_payload=strength,
+        pending_decision_payload=pending,
+        max_symbols=MAX_SYMBOLS_PER_CYCLE,
+    )
+    old = next(row for row in selected if row["symbol"] == "OLDUSDT")
+    assert old["pending_decision"] == {}
+
+
+def test_phase2_runners_publish_and_consume_pending_decision_queue():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    paper = (
+        root / "scripts/spot_v4_canonical_signal_dev_paper_v1.py"
+    ).read_text(encoding="utf-8")
+    qualification = (
+        root / "scripts/spot_v4_sonar_fast_qualification_v1.py"
+    ).read_text(encoding="utf-8")
+    assert "FAST_READY_PENDING_DECISION" in paper
+    assert "fast_ready_pending_decision.json" in paper
+    assert "pending_decision_reason_codes" in paper
+    assert "fast_ready_pending_decision.json" in qualification
+    assert "pending_decision_payload=pending_decision or None" in qualification
+    assert "2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS" in qualification
