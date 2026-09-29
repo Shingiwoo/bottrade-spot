@@ -4,7 +4,7 @@
 - Current causal 2h cohort before deployment: 113 resolved registrations / 27 unique symbols; +4% 13.27%, +6% 8.85%, +8% 6.19%, +10% 1.77%.
 - 2h WAIT_RETEST subset: n=28, +4% 17.86%, +6% 10.71%, +8% 7.14%, +10% 3.57%. DECISION_MISSING: n=61, +4% 13.11%.
 - Latest active decision coverage separately reached 100% (3/3), so no Sonar-capacity or quality-policy change is made from the transitional false-negative cohort.
-- R1 validation: py_compile PASS, 78/78 targeted direct tests PASS.
+- R1 validation: py_compile PASS, 78/78 targeted direct tests PASS. Runtime closeout PASS at `23a7a2d5a00162a19177eb70372429436f883bed`: 116 resolved 2h / 28 unique symbols, +4% 13.79%, +6% 8.62%, +8% 6.03%, +10% 1.72%; WAIT_RETEST +4% 17.24%, DECISION_MISSING +4% 13.11%, lifecycle errors 0.
 - Reporting-only; no admission/quality/capacity/READY/PAPER/Telegram/MEDIUM/SWING/BE/LIVE mutation.
 
 ## 2026-09-29 — FAST Market Mover False-Negative Audit V1
