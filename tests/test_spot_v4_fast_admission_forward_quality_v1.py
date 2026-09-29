@@ -168,3 +168,61 @@ def test_runner_publishes_latest_and_compact_journal_fail_open():
     assert 'fast_admission_forward_quality.jsonl"' in text
     assert '"status": "FAIL_OPEN"' in text
     assert '"outcome_feedback_to_selection": False' in text
+
+
+
+def test_empty_forward_cohort_is_explicitly_no_sample():
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue={
+            **queue(),
+            "evaluated_at": "2026-09-29T08:10:00Z",
+        },
+        qualification_payload=qualification(),
+        signals=[],
+    )
+    evidence = out["evidence_sufficiency"]
+    assert evidence["status"] == "NO_FORWARD_SAMPLE"
+    assert evidence["quality_policy_change_supported"] is False
+    assert evidence["sonar_capacity_change_supported"] is False
+
+
+def test_small_decisive_sample_is_wait_sample_not_quality_verdict():
+    signals = [
+        signal("AAAUSDT", "2026-09-29T05:00:00Z", tp1=True),
+        signal("BBBUSDT", "2026-09-29T05:10:00Z", invalid=True),
+    ]
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue=queue(),
+        qualification_payload=qualification(),
+        signals=signals,
+    )
+    evidence = out["evidence_sufficiency"]
+    assert evidence["status"] == "WAIT_SAMPLE"
+    assert evidence["decisive_count"] == 2
+    assert evidence["minimum_decisive_for_initial_evidence"] == 10
+
+
+def test_scheduler_marks_previous_qualification_snapshot_as_lagged():
+    current_queue = queue()
+    current_queue["evaluated_at"] = "2026-09-29T08:10:00Z"
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue=current_queue,
+        qualification_payload=qualification(),
+        signals=[],
+    )
+    scheduler = out["scheduler"]
+    assert (
+        scheduler["qualification_relation_to_current_queue"]
+        == "PREVIOUS_QUALIFICATION_SNAPSHOT"
+    )
+    assert scheduler["pending_selected_applies_to_current_queue"] is False
+    assert (
+        scheduler["pipeline_contract"]
+        == "PAPER_WRITES_CURRENT_QUEUE_THEN_DOWNSTREAM_QUALIFICATION_REFRESHES"
+    )
