@@ -7,6 +7,8 @@
 - Canonical Signal Dev publishes `fast_admission_lifecycle.json` and nested `fast_strength_first.active_coverage` metrics; admission behavior is unchanged.
 - Sonar capacity remains 6/cycle; no RS/flow/anti-chase/resistance, MEDIUM/SWING, BE, or LIVE-order change.
 - Predeploy VPS validation: py_compile PASS and 58/58 targeted direct tests PASS.
+- Initial runtime lifecycle classification PASS at merge `787dd1d913ee6454975353df8380bc5c905d6e2b`: 182 raw missing rows were separated from active coverage; the observed 270.6s-old FAST-strength snapshot correctly produced active denominator 0 and lifecycle_error_count 0.
+- R1 fixes pending-queue freshness parity discovered by that cycle: stale FAST-strength snapshots can no longer create `FAST_READY_PENDING_DECISION` rows. R1 targeted validation: 59/59 PASS.
 - See docs/releases/SPOT_V4_FAST_ADMISSION_BACKLOG_LIFECYCLE_V1.md.
 
 ## 2026-09-29 — FAST READY Pending Decision V1
