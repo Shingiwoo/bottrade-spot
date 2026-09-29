@@ -1,3 +1,12 @@
+## 2026-09-29 — FAST Strength Minute Refresh V1
+
+- Fixed a verified cadence mismatch: FAST-strength ingress was refreshed by the 5-minute Unified BS timer while PAPER/decision freshness is 120 seconds and PAPER runs every minute.
+- Runtime evidence: BIOUSDT was DIRECT_ENTRY + actionable + flow PASS + RS STRONG + exact episode identity; once its decision became FRESH/Micro-authorized, its only hard fail was stale FAST-strength (~150–210s > 120s).
+- Canonical PAPER minute chain now refreshes the existing observational FAST-strength ingress after Micro Sonar and before Sonar Fast Qualification, for consumption on the next PAPER cycle.
+- Freshness TTL remains 120s; Sonar capacity remains 6; no Strength-First predicate, RS/flow, anti-chase, resistance, Market Mover authority, MEDIUM/SWING, BE, or LIVE change.
+- Predeploy VPS validation: py_compile PASS and 72/72 targeted direct tests PASS.
+- See docs/releases/SPOT_V4_FAST_STRENGTH_MINUTE_REFRESH_V1.md.
+
 ## 2026-09-29 — Lane Capture Objectives V2 Semantic Freeze
 
 - Added the mandatory future-design Lane contract: FAST ~2–12h / +4–10%, MEDIUM ~1–2d / +20–40%, SWING <=~7d / +50–100%+.
