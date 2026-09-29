@@ -1,6 +1,6 @@
 # Spot V4 FAST Market Mover False-Negative Audit V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / NATURAL RUNTIME PASS / FORWARD COHORT COLLECTING**
 
 Date: 2026-09-29
 
@@ -171,3 +171,42 @@ no trading-authority mutation
 ```
 
 A new PAPER FAST signal is not required for this observer acceptance.
+
+
+## Runtime closeout
+
+Feature PR #496 was merged and deployed from exact SHA:
+
+```text
+DEPLOY_SHA                    = 6e47c43392b21a3e7b849d6d9f2f0fc790d41580
+runtime blob parity           = 2/2 PASS
+service restart               = NO
+```
+
+Natural acceptance cycle:
+
+```text
+cycle                         = 2026-09-29T11:19:48.424614Z
+service result                = success
+ExecMainStatus                = 0
+PAPER status                  = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count         = 0
+
+observer status               = PASS
+observer schema               = 1.0.0
+historical backfill           = NO
+outcome feedback selection    = NO
+
+registered cohort             = 10
+DECISION_MISSING              = 6
+WAIT_RETEST                   = 3
+WAIT_RECLAIM                  = 1
+
+resolved 2h                   = 0
+resolved 6h                   = 0
+resolved 12h                  = 0
+```
+
+The initial cohort is intentionally unresolved because it was registered prospectively at runtime activation. No historical outcomes were imported.
+
+This phase therefore closes the **instrumentation gap**, not the policy decision. The next valid decision point is after the 2h/6h/12h horizons begin maturing.
