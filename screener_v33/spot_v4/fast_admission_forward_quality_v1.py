@@ -6,7 +6,7 @@ from statistics import median
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_FAST_ADMISSION_FORWARD_QUALITY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 # Conservative forward-only cohort cutoff: natural scheduler acceptance after
 # PAPER Admission Fill Boundary V1 R1. Historical CRV/NMR evidence remains
@@ -19,6 +19,13 @@ INVALID = "INVALID"
 WINDOW_COMPLETE_NO_TP1 = "WINDOW_COMPLETE_NO_TP1"
 FILLED_OPEN = "FILLED_OPEN"
 READY_UNFILLED = "READY_UNFILLED"
+
+MIN_DECISIVE_INITIAL_EVIDENCE = 10
+
+NO_FORWARD_SAMPLE = "NO_FORWARD_SAMPLE"
+WAIT_DECISIVE_OUTCOMES = "WAIT_DECISIVE_OUTCOMES"
+WAIT_SAMPLE = "WAIT_SAMPLE"
+INITIAL_EVIDENCE = "INITIAL_EVIDENCE"
 
 
 def _map(value: Any) -> Mapping[str, Any]:
@@ -132,6 +139,15 @@ def build_forward_quality_snapshot(
 
     qual_at = _parse_ts(qualification.get("evaluated_at"))
     qual_age = (stamp - qual_at).total_seconds() if qual_at else None
+    queue_at = _parse_ts(queue.get("evaluated_at"))
+    if qual_at is None:
+        qualification_relation = "QUALIFICATION_SNAPSHOT_MISSING"
+    elif queue_at is not None and qual_at < queue_at:
+        qualification_relation = "PREVIOUS_QUALIFICATION_SNAPSHOT"
+    elif queue_at is not None and qual_at >= queue_at:
+        qualification_relation = "SAME_OR_LATER_QUALIFICATION_SNAPSHOT"
+    else:
+        qualification_relation = "QUALIFICATION_RELATION_UNKNOWN"
 
     cohort = [
         dict(signal)
@@ -149,6 +165,14 @@ def build_forward_quality_snapshot(
     }
     decisive_count = sum(outcome_counts[name] for name in decisive_names)
     tp1_count = outcome_counts[TP1_REACHED]
+    if not cohort:
+        evidence_status = NO_FORWARD_SAMPLE
+    elif decisive_count == 0:
+        evidence_status = WAIT_DECISIVE_OUTCOMES
+    elif decisive_count < MIN_DECISIVE_INITIAL_EVIDENCE:
+        evidence_status = WAIT_SAMPLE
+    else:
+        evidence_status = INITIAL_EVIDENCE
 
     mfe_values = [
         value for value in (_float(row.get("mfe_pct")) for row in cohort)
@@ -222,8 +246,16 @@ def build_forward_quality_snapshot(
                 for row in (queue.get("rows") or [])
                 if row.get("symbol")
             ],
+            "current_queue_evaluated_at": queue.get("evaluated_at"),
             "qualification_evaluated_at": qualification.get("evaluated_at"),
             "qualification_age_seconds": qual_age,
+            "qualification_relation_to_current_queue": qualification_relation,
+            "pending_selected_applies_to_current_queue": (
+                qualification_relation != "PREVIOUS_QUALIFICATION_SNAPSHOT"
+            ),
+            "pipeline_contract": (
+                "PAPER_WRITES_CURRENT_QUEUE_THEN_DOWNSTREAM_QUALIFICATION_REFRESHES"
+            ),
             "selected_count": telemetry.get("selected_count"),
             "pending_selected_count": telemetry.get(
                 "pending_decision_selected_count"
@@ -232,6 +264,23 @@ def build_forward_quality_snapshot(
                 "pending_decision_selected_symbols"
             ) or [],
             "max_symbols_per_cycle": telemetry.get("max_symbols_per_cycle", 6),
+        },
+        "evidence_sufficiency": {
+            "status": evidence_status,
+            "minimum_decisive_for_initial_evidence": MIN_DECISIVE_INITIAL_EVIDENCE,
+            "signal_count": len(cohort),
+            "decisive_count": decisive_count,
+            "quality_policy_change_supported": False,
+            "sonar_capacity_change_supported": False,
+            "reason": (
+                "NO_CAUSAL_FORWARD_SIGNALS"
+                if evidence_status == NO_FORWARD_SAMPLE
+                else "NO_DECISIVE_OUTCOMES"
+                if evidence_status == WAIT_DECISIVE_OUTCOMES
+                else "DECISIVE_SAMPLE_BELOW_INITIAL_THRESHOLD"
+                if evidence_status == WAIT_SAMPLE
+                else "INITIAL_OUTCOME_SAMPLE_AVAILABLE_REVIEW_STILL_REQUIRED"
+            ),
         },
         "forward_outcomes": {
             "signal_count": len(cohort),
