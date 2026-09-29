@@ -136,3 +136,59 @@ def test_tracks_4_6_8_10_and_2h_6h_12h_without_policy_effect():
     assert snap2["summary"]["all"]["hit_10pct_rate"] == 100.0
     assert snap2["sonar_capacity_change"] is False
     assert snap2["quality_threshold_change"] is False
+
+
+
+def test_horizon_summary_uses_boundary_snapshot_not_later_global_hit():
+    snap, state, _ = build_false_negative_snapshot(
+        {"rows": [lifecycle()]},
+        strength(price=1.0),
+        movers(price=1.0),
+        evaluated_at=NOW,
+    )
+    at_2h = datetime(2026, 9, 29, 14, 1, tzinfo=UTC)
+    snap2, state2, _ = build_false_negative_snapshot(
+        {"rows": []},
+        strength(price=1.03),
+        movers(price=1.03),
+        prior_state=state,
+        evaluated_at=at_2h,
+    )
+    at_6h = datetime(2026, 9, 29, 18, 1, tzinfo=UTC)
+    snap3, _, _ = build_false_negative_snapshot(
+        {"rows": []},
+        strength(price=1.08),
+        movers(price=1.08),
+        prior_state=state2,
+        evaluated_at=at_6h,
+    )
+    two = snap3["summary"]["horizon_summary"]["120m"]["all"]
+    six = snap3["summary"]["horizon_summary"]["360m"]["all"]
+    assert two["resolved"] == 1
+    assert two["hit_4pct"] == 0
+    assert two["hit_4pct_rate"] == 0.0
+    assert six["hit_4pct"] == 1
+    assert six["hit_6pct"] == 1
+    assert six["hit_8pct"] == 1
+    assert six["measurement"] == "SNAPSHOT_360M_MFE_MAE"
+
+
+def test_horizon_summary_reports_unique_symbols_and_episodes():
+    snap, state, _ = build_false_negative_snapshot(
+        {"rows": [lifecycle("AAAUSDT")]},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        evaluated_at=NOW,
+    )
+    later = datetime(2026, 9, 29, 14, 1, tzinfo=UTC)
+    snap2, _, _ = build_false_negative_snapshot(
+        {"rows": []},
+        strength("AAAUSDT", 1.05),
+        movers("AAAUSDT", 1.05),
+        prior_state=state,
+        evaluated_at=later,
+    )
+    group = snap2["summary"]["horizon_summary"]["120m"]["all"]
+    assert group["unique_symbols_resolved"] == 1
+    assert group["unique_symbol_episodes_resolved"] == 1
+    assert group["hit_4pct_rate"] == 100.0
