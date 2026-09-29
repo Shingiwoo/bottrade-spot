@@ -246,3 +246,39 @@ targeted direct tests  = 68/68 PASS
 
 
 R1 final hardening: missing/unknown qualification snapshots fail closed for queue-selection attribution. `pending_selected_applies_to_current_queue` is true only when the embedded qualification timestamp is same-or-later than the current queue timestamp.
+
+
+## R1 runtime closeout
+
+R1 PR #491 was merged and deployed:
+
+```text
+R1_SHA                        = 48b99d0173c5f748e837de13c8eead1372b40a5c
+runtime blob parity           = 1/1 PASS
+service restart               = NO
+targeted direct tests         = 68/68 PASS
+```
+
+Natural acceptance:
+
+```text
+cycle                         = 2026-09-29T08:28:47.945692Z
+service result                = success
+ExecMainStatus                = 0
+lifecycle_error_count         = 0
+observer status               = PASS
+schema_version                = 1.1.0
+
+evidence status               = NO_FORWARD_SAMPLE
+minimum decisive initial      = 10
+evidence reason               = NO_CAUSAL_FORWARD_SIGNALS
+forward signal count          = 0
+forward decisive count        = 0
+
+qualification relation        = PREVIOUS_QUALIFICATION_SNAPSHOT
+pending selected applies now  = NO
+Sonar selected count          = 6
+pending queue count           = 0
+```
+
+This confirms the audit now distinguishes pipeline timing correctly and does not convert an empty forward cohort into a quality or capacity verdict.
