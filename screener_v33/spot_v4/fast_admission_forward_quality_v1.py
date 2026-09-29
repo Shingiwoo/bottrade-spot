@@ -251,7 +251,7 @@ def build_forward_quality_snapshot(
             "qualification_age_seconds": qual_age,
             "qualification_relation_to_current_queue": qualification_relation,
             "pending_selected_applies_to_current_queue": (
-                qualification_relation != "PREVIOUS_QUALIFICATION_SNAPSHOT"
+                qualification_relation == "SAME_OR_LATER_QUALIFICATION_SNAPSHOT"
             ),
             "pipeline_contract": (
                 "PAPER_WRITES_CURRENT_QUEUE_THEN_DOWNSTREAM_QUALIFICATION_REFRESHES"
