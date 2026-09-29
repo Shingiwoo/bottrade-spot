@@ -9,6 +9,7 @@
 - Predeploy VPS validation: py_compile PASS and 58/58 targeted direct tests PASS.
 - Initial runtime lifecycle classification PASS at merge `787dd1d913ee6454975353df8380bc5c905d6e2b`: 182 raw missing rows were separated from active coverage; the observed 270.6s-old FAST-strength snapshot correctly produced active denominator 0 and lifecycle_error_count 0.
 - R1 fixes pending-queue freshness parity discovered by that cycle: stale FAST-strength snapshots can no longer create `FAST_READY_PENDING_DECISION` rows. R1 targeted validation: 59/59 PASS.
+- Runtime closeout PASS: Phase 3 `787dd1d9...` deployed at 2/2 parity and R1 `9f637022...` at 1/1 parity. Natural R1 cycle had 187 raw missing rows but only 5 active-coverage rows (4 CURRENT_EVALUABLE + 1 TEMPORARY_WAIT), with 188 historical inactive and 5 episode-suppressed rows; lifecycle errors remained 0.
 - See docs/releases/SPOT_V4_FAST_ADMISSION_BACKLOG_LIFECYCLE_V1.md.
 
 ## 2026-09-29 — FAST READY Pending Decision V1
