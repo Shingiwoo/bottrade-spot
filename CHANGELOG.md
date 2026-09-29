@@ -1,3 +1,14 @@
+## 2026-09-29 — FAST Admission Backlog Lifecycle V1
+
+- Added observability-only FAST admission lifecycle states: `CURRENT_EVALUABLE`, `TEMPORARY_WAIT`, `EPISODE_SUPPRESSED`, `HISTORICAL_GENERATION_INACTIVE`, and `FAST_ADMISSION_EVALUATED`.
+- Active decision coverage now uses only the latest FAST READY generation per symbol that actually reached the FAST gate and still has a fresh current FAST-strength episode.
+- Older duplicate generations, no-current-strength backlog, stale strength snapshots, and pre-gate-invalid READY rows no longer inflate the active coverage denominator.
+- Raw FAST gate reason codes, including `SONAR_DECISION_MISSING`, remain preserved for forensic audit.
+- Canonical Signal Dev publishes `fast_admission_lifecycle.json` and nested `fast_strength_first.active_coverage` metrics; admission behavior is unchanged.
+- Sonar capacity remains 6/cycle; no RS/flow/anti-chase/resistance, MEDIUM/SWING, BE, or LIVE-order change.
+- Predeploy VPS validation: py_compile PASS and 58/58 targeted direct tests PASS.
+- See docs/releases/SPOT_V4_FAST_ADMISSION_BACKLOG_LIFECYCLE_V1.md.
+
 ## 2026-09-29 — FAST READY Pending Decision V1
 
 - Added canonical `FAST_READY_PENDING_DECISION` queue for post-activation FAST candidates that have a current FAST-strength episode but no fresh exact Sonar decision.

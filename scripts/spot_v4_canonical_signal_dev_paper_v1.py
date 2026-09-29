@@ -43,6 +43,9 @@ from screener_v33.spot_v4.fast_strength_first_admission_v1 import (  # noqa: E40
     FastStrengthFirstConfig,
     evaluate_fast_admission,
 )
+from screener_v33.spot_v4.fast_admission_lifecycle_v1 import (  # noqa: E402
+    build_fast_admission_lifecycle,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -1369,6 +1372,35 @@ def run_cycle(
         fast_ready_pending_payload,
     )
 
+    fast_admission_lifecycle = build_fast_admission_lifecycle(
+        candidates,
+        fast_strength_gate_events,
+        fast_strength_ingress,
+        evaluated_at=now,
+        max_strength_age_seconds=fast_strength_cfg.decision_max_age_seconds,
+    )
+    _atomic_json(
+        state_root / "fast_admission_lifecycle.json",
+        fast_admission_lifecycle,
+    )
+    lifecycle_by_signal = {
+        str(item.get("signal_id") or ""): item
+        for item in (fast_admission_lifecycle.get("rows") or [])
+        if item.get("signal_id")
+    }
+    for item in rejected:
+        lifecycle_row = lifecycle_by_signal.get(str(item.get("signal_id") or ""))
+        if lifecycle_row:
+            item["fast_admission_lifecycle_state"] = lifecycle_row.get(
+                "lifecycle_state"
+            )
+            item["fast_admission_active_coverage_denominator"] = lifecycle_row.get(
+                "active_coverage_denominator"
+            )
+            item["fast_admission_evaluated"] = lifecycle_row.get(
+                "admission_evaluated"
+            )
+
     client = BinancePublicClient()
     lifecycle_updates = 0
     lifecycle_errors = []
@@ -1460,6 +1492,20 @@ def run_cycle(
                 if event.get("shadow_would_admit") is True
             ),
             "legacy_would_admit": len(fast_strength_gate_events),
+            "active_coverage": {
+                "model": fast_admission_lifecycle.get("model"),
+                "schema_version": fast_admission_lifecycle.get("schema_version"),
+                "lifecycle_path": str(
+                    state_root / "fast_admission_lifecycle.json"
+                ),
+                "counts": fast_admission_lifecycle.get("counts"),
+                "active_decision_coverage_pct": fast_admission_lifecycle.get(
+                    "active_decision_coverage_pct"
+                ),
+                "coverage_contract": fast_admission_lifecycle.get(
+                    "coverage_contract"
+                ),
+            },
             "live_order_change": False,
         },
         "lifecycle_update_count": lifecycle_updates,
