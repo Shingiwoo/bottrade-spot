@@ -13,6 +13,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from .adapter import Unavailable, snapshot
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
+from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -371,6 +372,71 @@ def _research_snapshot_with_transient_retry():
                 raise
             time.sleep(RESEARCH_TRANSIENT_DELAY_SECONDS)
     raise last_exc or ResearchUnavailable("RESEARCH_SOURCE_UNAVAILABLE")
+
+
+_EVIDENCE_CACHE_LOCK = threading.Lock()
+_EVIDENCE_CACHE = {"fingerprint": None, "value": None}
+
+
+def _evidence_producer_fingerprint():
+    paths = (
+        RESEARCH / "spot_v4_signal_dev_paper_v1" / "fast_admission_forward_quality.json",
+        RESEARCH / "spot_v4_fast_market_mover_false_negative_v1" / "latest.json",
+        RESEARCH / "spot_v4_multi_horizon_outcome_dataset_v1" / "latest_summary.json",
+        RESEARCH / "spot_v4_a3_2_expected_move_calibration_v1" / "summary.json",
+        RESEARCH / "spot_v4_sgt3_forward_origin_strategy_shadow_v1" / "latest.json",
+        RESEARCH / "spot_v4_r1_origin_strategy_preservation_v1" / "latest.json",
+        RESEARCH / "spot_v4_r2_exact_lineage_bridge_v1" / "latest.json",
+        RESEARCH / "spot_v4_r3_strategy_owner_v2" / "latest.json",
+        RESEARCH / "spot_v4_r4_exact_forward_outcome_adjudicator_v1" / "latest.json",
+        RESEARCH / "spot_v4_r4_1_target_depth_profile_evidence_v1" / "latest_summary.json",
+        RESEARCH / "spot_v4_r5_rebuild_forward_promotion_cohort_v1" / "latest_summary.json",
+    )
+    return tuple(_stat_token(path) for path in paths)
+
+
+def _evidence_snapshot_cached():
+    fingerprint = _evidence_producer_fingerprint()
+    cached = _EVIDENCE_CACHE
+    if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+        return cached["value"]
+
+    with _EVIDENCE_CACHE_LOCK:
+        fingerprint = _evidence_producer_fingerprint()
+        if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+            return cached["value"]
+        value = evidence_snapshot(RESEARCH)
+        cached["fingerprint"] = _evidence_producer_fingerprint()
+        cached["value"] = value
+        return value
+
+
+@app.get("/api/v2/research/evidence")
+def research_evidence_latest():
+    try:
+        return _evidence_snapshot_cached()
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": EVIDENCE_MODEL,
+            "schema_version": "1.0.0",
+            "detail": f"EVIDENCE_REGISTRY_UNAVAILABLE:{type(exc).__name__}",
+            "decision_authority": "NONE",
+            "automatic_promotion": False,
+            "market_fetch": False,
+            "trading_mutation": False,
+            "readiness_policy": "PRODUCER_CONTRACT_SPECIFIC_NO_UNIVERSAL_THRESHOLD",
+            "counts": {
+                "total": 0,
+                "fresh": 0,
+                "stale": 0,
+                "broken": 1,
+                "ready_for_review": 0,
+                "near_review": 0,
+                "collecting": 0,
+                "wait_dependency": 1,
+            },
+            "items": [],
+        })
 
 
 @app.get("/api/research/latest")
