@@ -14,7 +14,7 @@ from statistics import mean
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_MARKET_MOVER_FALSE_NEGATIVE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 LANE_SEMANTICS_ID = "SPOT_V4_LANE_CAPTURE_OBJECTIVES_V2"
 HIT_THRESHOLDS = (4.0, 6.0, 8.0, 10.0)
 HORIZONS_MIN = (120, 360, 720)
@@ -217,34 +217,111 @@ def _avg(rows: list[Mapping[str, Any]], key: str) -> float | None:
     return round(mean(vals), 6) if vals else None
 
 
+def _horizon_group(
+    items: list[Mapping[str, Any]],
+    horizon_min: int,
+) -> dict[str, Any]:
+    done = [r for r in items if bool(r.get(_horizon_key(horizon_min)))]
+    snapshots = [
+        _map(r.get(f"snapshot_{horizon_min}m"))
+        for r in done
+    ]
+    mfes = [
+        value
+        for value in (_float(s.get("mfe_pct")) for s in snapshots)
+        if value is not None
+    ]
+    maes = [
+        value
+        for value in (_float(s.get("mae_pct")) for s in snapshots)
+        if value is not None
+    ]
+    out: dict[str, Any] = {
+        "registered": len(items),
+        "resolved": len(done),
+        "unique_symbols_resolved": len(
+            {str(r.get("symbol") or "") for r in done if r.get("symbol")}
+        ),
+        "unique_symbol_episodes_resolved": len(
+            {
+                (
+                    str(r.get("symbol") or ""),
+                    str(r.get("fast_strength_episode_id") or ""),
+                )
+                for r in done
+                if r.get("symbol") and r.get("fast_strength_episode_id")
+            }
+        ),
+        "avg_mfe_pct": round(mean(mfes), 6) if mfes else None,
+        "avg_mae_pct": round(mean(maes), 6) if maes else None,
+        "measurement": f"SNAPSHOT_{horizon_min}M_MFE_MAE",
+    }
+    for hit in HIT_THRESHOLDS:
+        n = sum(
+            (_float(snapshot.get("mfe_pct")) or 0.0) >= hit
+            for snapshot in snapshots
+        )
+        out[f"hit_{int(hit)}pct"] = n
+        out[f"hit_{int(hit)}pct_rate"] = _pct(n, len(done))
+    return out
+
+
 def _summarize(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
-    resolved = [r for r in rows if bool(r.get(_horizon_key(720)))]
     by_class: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for row in rows:
         by_class[str(row.get("classification") or "UNKNOWN")].append(row)
 
-    def group(items: list[Mapping[str, Any]]) -> dict[str, Any]:
-        done = [r for r in items if bool(r.get(_horizon_key(720)))]
-        out = {
-            "registered": len(items),
-            "resolved_12h": len(done),
-            "avg_mfe_pct_12h": _avg(done, "max_return_pct"),
-            "avg_mae_pct_12h": _avg(done, "min_return_pct"),
+    horizons: dict[str, Any] = {}
+    for horizon in HORIZONS_MIN:
+        horizons[f"{horizon}m"] = {
+            "all": _horizon_group(rows, horizon),
+            "by_classification": {
+                key: _horizon_group(value, horizon)
+                for key, value in sorted(by_class.items())
+            },
         }
-        for hit in HIT_THRESHOLDS:
-            n = sum(r.get(_hit_key(hit)) is not None for r in done)
-            out[f"hit_{int(hit)}pct"] = n
-            out[f"hit_{int(hit)}pct_rate"] = _pct(n, len(done))
-        return out
+
+    resolved_12h = [r for r in rows if bool(r.get(_horizon_key(720)))]
+    legacy_all = _horizon_group(rows, 720)
+    legacy_by_class = {
+        key: _horizon_group(value, 720)
+        for key, value in sorted(by_class.items())
+    }
 
     return {
         "registered": len(rows),
         "resolved_2h": sum(bool(r.get(_horizon_key(120))) for r in rows),
         "resolved_6h": sum(bool(r.get(_horizon_key(360))) for r in rows),
-        "resolved_12h": len(resolved),
-        "classification_counts": dict(Counter(str(r.get("classification") or "UNKNOWN") for r in rows)),
-        "all": group(rows),
-        "by_classification": {key: group(value) for key, value in sorted(by_class.items())},
+        "resolved_12h": len(resolved_12h),
+        "classification_counts": dict(
+            Counter(str(r.get("classification") or "UNKNOWN") for r in rows)
+        ),
+        "horizon_summary": horizons,
+        "all": {
+            "registered": legacy_all["registered"],
+            "resolved_12h": legacy_all["resolved"],
+            "avg_mfe_pct_12h": legacy_all["avg_mfe_pct"],
+            "avg_mae_pct_12h": legacy_all["avg_mae_pct"],
+            **{
+                key: value
+                for key, value in legacy_all.items()
+                if key.startswith("hit_")
+            },
+        },
+        "by_classification": {
+            key: {
+                "registered": value["registered"],
+                "resolved_12h": value["resolved"],
+                "avg_mfe_pct_12h": value["avg_mfe_pct"],
+                "avg_mae_pct_12h": value["avg_mae_pct"],
+                **{
+                    metric: metric_value
+                    for metric, metric_value in value.items()
+                    if metric.startswith("hit_")
+                },
+            }
+            for key, value in legacy_by_class.items()
+        },
     }
 
 
