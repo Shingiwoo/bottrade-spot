@@ -90,6 +90,10 @@ def _utc_iso(value: datetime | None = None) -> str:
     return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
+def _map(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
 def _json(path: Path, default: Any = None) -> Any:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
