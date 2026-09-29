@@ -1,0 +1,173 @@
+# Spot V4 FAST Market Mover False-Negative Audit V1
+
+Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+
+Date: 2026-09-29
+
+## Purpose
+
+Measure whether FAST candidates that are current Market Movers but are suppressed by
+Decision Coverage / WAIT / BLOCK later deliver the Lane V2 capture objective anyway.
+
+This observer is the evidence bridge for the question:
+
+```text
+Did a current 1H/4H mover that was not admitted
+still move +4 / +6 / +8 / +10% after the rejection boundary?
+```
+
+It does not create signals and does not change any trading authority.
+
+## Canonical semantic basis
+
+Mandatory reference:
+
+```text
+docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md
+```
+
+FAST target semantics:
+
+```text
+holding horizon     = about 2–12h
+capture objective   = about +4% to +10%
+Market Mover role   = candidate priority/context, not automatic entry
+```
+
+## Cohort
+
+Forward-only; no historical backfill.
+
+A registration requires all of:
+
+```text
+latest FAST generation for symbol
+lifecycle state = CURRENT_EVALUABLE or TEMPORARY_WAIT
+gate_admitted = false
+current FAST-strength episode exists
+Market Mover current rank:
+    Top-20 1H with positive 1H change
+    OR
+    Top-20 4H with positive 4H change
+causal current price available
+```
+
+Registration identity:
+
+```text
+generation_id | fast_strength_episode_id
+```
+
+This prevents symbol-only historical joins.
+
+## Classification frozen at registration
+
+```text
+DECISION_MISSING
+WAIT_RETEST
+WAIT_RECLAIM
+WAIT_PULLBACK
+CHASE
+INVALID
+ACTIONABLE_BUT_SUPPRESSED
+OTHER_SUPPRESSED
+```
+
+The original gate reason codes and Market Mover ranks/returns are frozen with the row.
+
+## Forward measurement
+
+Milestones:
+
+```text
++4%
++6%
++8%
++10%
+```
+
+Horizon checkpoints:
+
+```text
+2h  = 120 minutes
+6h  = 360 minutes
+12h = 720 minutes
+```
+
+MFE/MAE are currently snapshot-based, not intrabar high/low extremes. This is deliberate
+for a low-cost first evidence pass and therefore may understate short-lived excursions.
+
+The observer reports this limitation explicitly and must not be used as automatic
+promotion evidence.
+
+## Safety
+
+```text
+DECISION_AUTHORITY_CHANGE = NO
+ADMISSION_CHANGE          = NO
+QUALITY_THRESHOLD_CHANGE  = NO
+SONAR_CAPACITY_CHANGE     = NO
+READY_CHANGE              = NO
+PAPER_CHANGE              = NO
+TELEGRAM_CHANGE           = NO
+MEDIUM_CHANGE             = NO
+SWING_CHANGE              = NO
+BE_CHANGE                 = NO
+LIVE_ORDER_CHANGE         = NO
+OUTCOME_FEEDBACK          = NO
+AUTOMATIC_PROMOTION       = NO
+```
+
+Observer failure is fail-open and cannot fail the primary PAPER cycle.
+
+## Predeploy validation
+
+```text
+py_compile            = PASS
+targeted direct tests = 76/76 PASS
+```
+
+Read-only VPS dry-run against current natural state:
+
+```text
+registered = 2
+
+NIGHTUSDT
+  Market Mover 1H rank = 4
+  Market Mover 4H rank = 11
+  classification       = WAIT_RETEST
+  anchor               = 0.02995
+
+AMPUSDT
+  Market Mover 1H rank = 8
+  Market Mover 4H rank = 9
+  classification       = WAIT_RECLAIM
+  anchor               = 0.000656
+```
+
+This proves the observer targets the intended current false-negative population rather
+than the legacy historical backlog.
+
+## Runtime outputs
+
+```text
+research/spot_v4_fast_market_mover_false_negative_v1/state.json
+research/spot_v4_fast_market_mover_false_negative_v1/latest.json
+research/spot_v4_fast_market_mover_false_negative_v1/events.jsonl
+```
+
+## Acceptance
+
+After exact-SHA deployment:
+
+```text
+observer status = PASS
+historical_backfill = false
+at least current eligible mover rows may register
+PAPER lifecycle_error_count = 0
+outcome_feedback_to_selection = false
+Sonar max remains 6
+no trading-authority mutation
+```
+
+A new PAPER FAST signal is not required for this observer acceptance.
