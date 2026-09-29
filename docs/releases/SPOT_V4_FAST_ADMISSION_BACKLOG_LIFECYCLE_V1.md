@@ -1,6 +1,6 @@
 # Spot V4 FAST Admission Backlog Lifecycle V1
 
-Status: **DEPLOYED / RUNTIME LIFECYCLE PASS / R1 QUEUE FRESHNESS FIX PENDING DEPLOY**
+Status: **DEPLOYED / NATURAL RUNTIME PASS / R1 QUEUE FRESHNESS PASS**
 
 Date: 2026-09-29
 
@@ -194,3 +194,59 @@ R1 validation:
 py_compile             = PASS
 targeted direct tests  = 59/59 PASS
 ```
+
+
+## Final runtime closeout
+
+Phase 3 lifecycle merge:
+
+```text
+PHASE3_SHA                    = 787dd1d913ee6454975353df8380bc5c905d6e2b
+runtime blob parity           = 2/2 PASS
+service restart               = NO
+```
+
+R1 queue freshness correction:
+
+```text
+R1_SHA                        = 9f63702281d42d641591085ded5ca6ab0a16782c
+runtime blob parity           = 1/1 PASS
+targeted direct tests         = 59/59 PASS
+```
+
+Natural R1 acceptance cycle:
+
+```text
+cycle                         = 2026-09-29T07:48:46.674154Z
+service result                = success
+ExecMainStatus                = 0
+lifecycle_error_count         = 0
+
+raw SONAR_DECISION_MISSING    = 187
+
+FAST-strength snapshot fresh  = YES
+snapshot age seconds          = -0.090669
+
+pending queue count           = 4
+pending symbols               = MORPHOUSDT,SYRUPUSDT,WLDUSDT,PUMPUSDT
+
+active coverage denominator   = 5
+active decision covered       = 1
+active decision missing       = 3
+
+CURRENT_EVALUABLE             = 4
+TEMPORARY_WAIT                = 1
+EPISODE_SUPPRESSED            = 5
+HISTORICAL_GENERATION_INACTIVE= 188
+```
+
+Interpretation:
+
+- raw historical/multi-generation gate reasons remain available for forensic audit;
+- the active denominator is now small and causal instead of being dominated by historical READY backlog;
+- pending queue and lifecycle classification use the same FAST-strength freshness snapshot;
+- stale FAST-strength cannot mint pending evaluation work;
+- quality WAIT remains counted as evaluated coverage rather than missing coverage;
+- no evidence supports increasing Sonar capacity or loosening quality thresholds.
+
+Phase 3 is therefore closed as a runtime PASS. Further work should evaluate forward quality/outcomes using the corrected active denominator rather than raw historical rejection counts.
