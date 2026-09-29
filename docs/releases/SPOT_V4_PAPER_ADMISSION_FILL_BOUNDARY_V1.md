@@ -52,3 +52,19 @@ This repair changes only local PAPER timing/admission semantics. No Binance
 endpoint, account request, order behavior, request weight, BE logic, or LIVE
 execution changes. Official Binance Spot REST documentation was rechecked before
 implementation.
+
+## R1 natural-cycle correction
+
+The first natural cycle after the initial runtime cutover exposed 8
+LIFECYCLE_GAP_EXCEEDS_SAFE_CATCHUP errors on already-filled historical
+observation records. The cause was using admitted_at as the settlement anchor
+for both unfilled and already-filled records.
+
+R1 narrows the rule:
+
+- unfilled signal: execution_eligible_at/admitted_at is the earliest anchor;
+- already-filled signal: continue incrementally from observed_at (fallback
+  fill_at/decision_at), preserving prior lifecycle behavior.
+
+This keeps the CRV causality repair while avoiding replaying old filled
+observation records from their original admission timestamp.
