@@ -8,6 +8,7 @@
 - Current dry-run official forward cohort = 0 signals / 0 decisive outcomes; no evidence yet supports Sonar capacity increase or quality-threshold loosening.
 - Final predeploy validation after two caught predeploy source-integration errors: py_compile PASS, 64/64 targeted direct tests PASS.
 - Runtime closeout PASS: PR #489 merged/deployed as `1db27817f9ddb1b5425e87ebb2e52b769aec7766` with 2/2 runtime parity. First natural observer cycle returned PASS, lifecycle_error_count=0, selected_count=6, compact journal append PASS, and official causal forward cohort remained 0 signals / 0 decisive outcomes.
+- R1 adds reporting-only sample sufficiency (`NO_FORWARD_SAMPLE`, `WAIT_DECISIVE_OUTCOMES`, `WAIT_SAMPLE`, `INITIAL_EVIDENCE`) with 10 decisive outcomes required for initial evidence, and labels prior-cycle qualification snapshots explicitly so pending selection is not misread as applying to the current queue. R1 validation: 68/68 PASS; missing/unknown qualification snapshots now fail closed for current-queue attribution.
 - No admission/READY/quality/Sonar-capacity/MEDIUM/SWING/BE/LIVE change.
 - See docs/releases/SPOT_V4_FAST_ADMISSION_FORWARD_QUALITY_AUDIT_V1.md.
 
