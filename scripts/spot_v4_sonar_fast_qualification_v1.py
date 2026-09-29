@@ -214,6 +214,7 @@ def main() -> int:
                     },
                     "major_mover_precursor": dict(item.get("major_mover_precursor") or {}),
                     "major_mover_non_blocking": True,
+                    "fast_strength_context": dict(item.get("fast_strength") or {}),
                 }
             )
             continue
@@ -230,6 +231,7 @@ def main() -> int:
                     precursor_by_symbol.get(symbol)
                     or item.get("major_mover_precursor")
                 ),
+                fast_strength_row=item.get("fast_strength"),
             )
         )
 

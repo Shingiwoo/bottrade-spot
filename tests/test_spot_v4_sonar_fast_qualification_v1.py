@@ -388,3 +388,25 @@ def test_fresh_deep_pullback_remains_strict_invalid():
     assert result["decision_snapshot"]["recovery_lane"] is False
     assert result["qualification_status"] == "INVALID"
     assert "FRESH_DEEP_PULLBACK_INVALID" in result["reason_codes"]
+
+
+def test_fast_strength_episode_identity_is_preserved_even_on_data_invalid():
+    out = qualify_candidate(
+        symbol="EPISODEUSDT",
+        frames={},
+        btc_frames={},
+        fast_strength_row={
+            "active": True,
+            "episode_id": "FSI-TEST-1",
+            "episode_seq": 7,
+            "episode_started_at": NOW.isoformat(),
+            "observed_at": NOW.isoformat(),
+            "reason_codes": ["MICRO_SONAR_CONFIRMED"],
+            "current_strength": {"ingress_path": "MICRO_SONAR_CONFIRMED"},
+        },
+        observed_at=NOW,
+    )
+    assert out["qualification_status"] == "INVALID"
+    assert out["fast_strength_context"]["episode_id"] == "FSI-TEST-1"
+    assert out["fast_strength_context"]["episode_seq"] == 7
+    assert out["fast_strength_context"]["ingress_path"] == "MICRO_SONAR_CONFIRMED"

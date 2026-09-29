@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from screener_v33.spot_v4.sonar_entry_decision_v1 import (
     MODEL,
     build_decision_snapshot,
+    build_fresh_registry,
 )
 
 RUNTIME_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1")
@@ -59,6 +60,7 @@ def main() -> int:
     state_path = STATE_ROOT / "state.json"
     latest_path = STATE_ROOT / "latest.json"
     events_path = STATE_ROOT / "events.jsonl"
+    fresh_registry_path = STATE_ROOT / "fresh_registry.json"
 
     qualification = load_json(qualification_path)
     if not qualification:
@@ -69,8 +71,13 @@ def main() -> int:
         qualification,
         prior_state=load_json(state_path) or None,
     )
+    fresh_registry = build_fresh_registry(
+        snapshot,
+        prior_registry=load_json(fresh_registry_path) or None,
+    )
     atomic_json(latest_path, snapshot)
     atomic_json(state_path, state)
+    atomic_json(fresh_registry_path, fresh_registry)
     append_jsonl(events_path, events)
 
     print(f"MODEL={MODEL}")
@@ -79,6 +86,8 @@ def main() -> int:
     print("DECISION_AUTHORITY=NONE")
     print("EXECUTION_EFFECT=NONE")
     print(f"LATEST={latest_path}")
+    print(f"FRESH_REGISTRY={fresh_registry_path}")
+    print(f"FRESH_DECISIONS={fresh_registry['counts']['fresh_decisions']}")
     return 0
 
 

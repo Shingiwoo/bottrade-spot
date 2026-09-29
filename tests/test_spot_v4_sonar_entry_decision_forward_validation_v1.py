@@ -1,6 +1,9 @@
 from datetime import UTC, datetime, timedelta
 
-from screener_v33.spot_v4.sonar_entry_decision_v1 import build_decision_snapshot
+from screener_v33.spot_v4.sonar_entry_decision_v1 import (
+    build_decision_snapshot,
+    build_fresh_registry,
+)
 from screener_v33.spot_v4.sonar_forward_validation_v1 import build_forward_snapshot
 
 
@@ -331,3 +334,64 @@ def test_repair_context_fields_persist_into_decision_and_forward_registration():
     assert registration["setup_1h"]["pass"] is True
     assert registration["structure_15m"]["pass"] is False
     assert registration["execution_5m"]["reclaim"] is True
+
+
+def test_fresh_registry_keeps_rotated_symbol_only_until_row_age_limit():
+    q1 = {"model": "SPOT_V4_SONAR_FAST_QUALIFICATION_V1", "rows": [qual_row(symbol="AAAUSDT")]}
+    snap1, _, _ = build_decision_snapshot(q1, evaluated_at=NOW)
+    reg1 = build_fresh_registry(snap1, evaluated_at=NOW)
+    assert [row["symbol"] for row in reg1["rows"]] == ["AAAUSDT"]
+
+    q2 = {"model": "SPOT_V4_SONAR_FAST_QUALIFICATION_V1", "rows": [qual_row(symbol="BBBUSDT")]}
+    snap2, _, _ = build_decision_snapshot(q2, evaluated_at=NOW + timedelta(seconds=60))
+    reg2 = build_fresh_registry(
+        snap2,
+        prior_registry=reg1,
+        evaluated_at=NOW + timedelta(seconds=60),
+    )
+    assert {row["symbol"] for row in reg2["rows"]} == {"AAAUSDT", "BBBUSDT"}
+
+    reg3 = build_fresh_registry(
+        {"rows": [], "evaluated_at": (NOW + timedelta(seconds=121)).isoformat()},
+        prior_registry=reg2,
+        evaluated_at=NOW + timedelta(seconds=121),
+    )
+    assert [row["symbol"] for row in reg3["rows"]] == ["BBBUSDT"]
+    assert reg3["freshness_basis"] == "ROW_EVALUATED_AT_NOT_REGISTRY_REFRESH_TIME"
+
+
+def test_fast_strength_episode_change_rolls_decision_identity():
+    first = qual_row(symbol="EPISODEUSDT")
+    first["fast_strength_context"] = {
+        "active": True,
+        "episode_id": "FSI-EP-1",
+        "episode_seq": 1,
+        "ingress_path": "MICRO_SONAR_CONFIRMED",
+    }
+    snap1, state1, _ = build_decision_snapshot({"rows": [first]}, evaluated_at=NOW)
+
+    second = qual_row(symbol="EPISODEUSDT")
+    second["fast_strength_context"] = {
+        "active": True,
+        "episode_id": "FSI-EP-2",
+        "episode_seq": 2,
+        "ingress_path": "MARKET_MOVER_CONFIRMED",
+    }
+    snap2, _, events2 = build_decision_snapshot(
+        {"rows": [second]},
+        prior_state=state1,
+        evaluated_at=NOW + timedelta(seconds=30),
+    )
+    assert snap1["rows"][0]["decision_id"] != snap2["rows"][0]["decision_id"]
+    assert snap2["rows"][0]["fast_strength_episode_id"] == "FSI-EP-2"
+    assert len(events2) == 1
+
+
+def test_paper_runner_consumes_fresh_registry_and_current_fast_episode():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "scripts/spot_v4_canonical_signal_dev_paper_v1.py").read_text(encoding="utf-8")
+    assert "SONAR_ENTRY_DECISION_FRESH_REGISTRY" in text
+    assert "FAST_STRENGTH_INGRESS_LATEST" in text
+    assert "fast_strength_payload=fast_strength_ingress" in text

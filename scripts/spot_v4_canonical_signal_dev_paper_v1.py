@@ -67,6 +67,14 @@ SONAR_ENTRY_DECISION_LATEST = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_sonar_entry_decision_v1/latest.json"
 )
+SONAR_ENTRY_DECISION_FRESH_REGISTRY = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_sonar_entry_decision_v1/fresh_registry.json"
+)
+FAST_STRENGTH_INGRESS_LATEST = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_fast_strength_ingress_v1/latest.json"
+)
 
 MICRO_SONAR_RUNTIME = Path(
     "/home/sentinelx-bot-worktrees/micro-sonar-runtime-v1"
@@ -1154,10 +1162,20 @@ def run_cycle(
     )
 
     fast_strength_cfg = FastStrengthFirstConfig.from_env()
-    sonar_entry_decisions = _json(SONAR_ENTRY_DECISION_LATEST, {})
+    sonar_entry_decisions = _json(SONAR_ENTRY_DECISION_FRESH_REGISTRY, {})
+    sonar_decision_source = "FRESH_REGISTRY"
+    if not isinstance(sonar_entry_decisions, Mapping) or not (sonar_entry_decisions.get("rows") or []):
+        sonar_entry_decisions = _json(SONAR_ENTRY_DECISION_LATEST, {})
+        sonar_decision_source = "LATEST_FALLBACK"
     sonar_entry_decisions = (
         dict(sonar_entry_decisions)
         if isinstance(sonar_entry_decisions, Mapping)
+        else {}
+    )
+    fast_strength_ingress = _json(FAST_STRENGTH_INGRESS_LATEST, {})
+    fast_strength_ingress = (
+        dict(fast_strength_ingress)
+        if isinstance(fast_strength_ingress, Mapping)
         else {}
     )
     admitted = []
@@ -1177,6 +1195,7 @@ def run_cycle(
         fast_gate = evaluate_fast_admission(
             row,
             sonar_entry_decisions,
+            fast_strength_payload=fast_strength_ingress,
             now=now,
             config=fast_strength_cfg,
         )
@@ -1329,6 +1348,8 @@ def run_cycle(
             "require_sonar_actionable": fast_strength_cfg.require_sonar_actionable,
             "decision_max_age_seconds": fast_strength_cfg.decision_max_age_seconds,
             "fail_closed_on_decision_missing": fast_strength_cfg.fail_closed_on_decision_missing,
+            "decision_source": sonar_decision_source,
+            "fresh_registry_path": str(SONAR_ENTRY_DECISION_FRESH_REGISTRY),
             "fast_candidates_evaluated": len(fast_strength_gate_events),
             "gate_admitted": sum(
                 1 for event in fast_strength_gate_events

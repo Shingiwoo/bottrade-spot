@@ -14,7 +14,7 @@ from screener_v33.spot_v4.major_mover_precursor_v1 import (
 )
 
 MODEL = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -395,12 +395,24 @@ def qualify_candidate(
     micro_row: Mapping[str, Any] | None = None,
     threshold_observation: Mapping[str, Any] | None = None,
     major_mover_row: Mapping[str, Any] | None = None,
+    fast_strength_row: Mapping[str, Any] | None = None,
     observed_at: datetime | None = None,
 ) -> dict[str, Any]:
     sonar = _map(sonar_row)
     micro = _map(micro_row)
     threshold = _map(threshold_observation)
     major_mover = _map(major_mover_row)
+    fast_strength = _map(fast_strength_row)
+    fast_strength_current = _map(fast_strength.get("current_strength"))
+    fast_strength_context = {
+        "active": fast_strength.get("active") is True,
+        "episode_id": fast_strength.get("episode_id"),
+        "episode_seq": fast_strength.get("episode_seq"),
+        "episode_started_at": fast_strength.get("episode_started_at"),
+        "observed_at": fast_strength.get("observed_at"),
+        "ingress_path": fast_strength_current.get("ingress_path"),
+        "reason_codes": list(fast_strength.get("reason_codes") or []),
+    }
     stamp = observed_at or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
@@ -416,6 +428,7 @@ def qualify_candidate(
             "evaluated_at": _iso(stamp),
             "qualification_status": "INVALID",
             "reason_codes": ["INSUFFICIENT_CLOSED_CANDLE_DATA"],
+            "fast_strength_context": fast_strength_context,
             "missing_timeframes": missing,
             "btc_missing_timeframes": btc_missing,
             "decision_authority": DECISION_AUTHORITY,
@@ -744,6 +757,7 @@ def qualify_candidate(
         "evaluated_at": _iso(stamp),
         "qualification_status": status,
         "reason_codes": sorted(set(reasons)),
+        "fast_strength_context": fast_strength_context,
         "candidate_stage": stage,
         "decision_snapshot": {
             "price_at_decision": price,

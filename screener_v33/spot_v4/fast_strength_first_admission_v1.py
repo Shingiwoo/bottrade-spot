@@ -6,7 +6,7 @@ import os
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 MODE_OFF = "OFF"
 MODE_SHADOW = "SHADOW"
@@ -103,6 +103,7 @@ def evaluate_fast_admission(
     ready_row: Mapping[str, Any],
     decision_payload: Mapping[str, Any] | None,
     *,
+    fast_strength_payload: Mapping[str, Any] | None = None,
     now: datetime | None = None,
     config: FastStrengthFirstConfig | None = None,
 ) -> dict[str, Any]:
@@ -157,6 +158,11 @@ def evaluate_fast_admission(
     payload = _map(decision_payload)
     decisions = decision_by_symbol(payload)
     decision = decisions.get(symbol)
+    strength_payload = _map(fast_strength_payload)
+    strength_by_symbol = decision_by_symbol(strength_payload)
+    current_strength = strength_by_symbol.get(symbol)
+    current_strength_episode_id = str(_map(current_strength).get("episode_id") or "")
+    fast_strength_payload_age = _age_seconds(strength_payload.get("evaluated_at"), stamp)
     reasons: list[str] = []
     payload_age = _age_seconds(payload.get("evaluated_at"), stamp)
     if payload_age is None:
@@ -182,6 +188,8 @@ def evaluate_fast_admission(
             "decision_episode_age_seconds": None,
             "episode_binding": None,
             "major_mover_fast": None,
+            "fast_strength_episode_id": current_strength_episode_id or None,
+            "decision_fast_strength_episode_id": None,
         }
 
     action = str(decision.get("action") or "")
@@ -207,6 +215,11 @@ def evaluate_fast_admission(
     evaluated_age = _age_seconds(decision.get("evaluated_at"), stamp)
     episode_age = _age_seconds(decision.get("decision_at"), stamp)
     decision_id = str(decision.get("decision_id") or "")
+    decision_fast_strength_episode_id = str(
+        decision.get("fast_strength_episode_id")
+        or _map(decision.get("fast_strength_context")).get("episode_id")
+        or ""
+    )
     decision_price = _float(_map(decision.get("decision_snapshot")).get("price_at_decision"))
     plan = _map(ready_row.get("plan"))
     targets = plan.get("targets") if isinstance(plan.get("targets"), list) else []
@@ -234,6 +247,19 @@ def evaluate_fast_admission(
         reasons.append("SONAR_DECISION_ID_MISSING")
     if not generation_id:
         reasons.append("READY_GENERATION_ID_MISSING")
+    if current_strength_episode_id:
+        if fast_strength_payload_age is None:
+            reasons.append("FAST_STRENGTH_INGRESS_TIMESTAMP_MISSING")
+        elif fast_strength_payload_age < -5:
+            reasons.append("FAST_STRENGTH_INGRESS_FROM_FUTURE")
+        elif fast_strength_payload_age > cfg.decision_max_age_seconds:
+            reasons.append("FAST_STRENGTH_INGRESS_SNAPSHOT_STALE")
+        if not decision_fast_strength_episode_id:
+            reasons.append("FAST_STRENGTH_EPISODE_IDENTITY_MISSING")
+        elif decision_fast_strength_episode_id != current_strength_episode_id:
+            reasons.append("FAST_STRENGTH_EPISODE_IDENTITY_MISMATCH")
+    elif decision_fast_strength_episode_id:
+        reasons.append("FAST_STRENGTH_CURRENT_EPISODE_MISSING")
     if decision_price is not None and tp1_price is not None and decision_price >= tp1_price:
         reasons.append("FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION")
     if decision_price is not None and invalid_price is not None and decision_price <= invalid_price:
@@ -253,11 +279,13 @@ def evaluate_fast_admission(
     }:
         reasons.append("SONAR_STAGE_NOT_ENTRYABLE")
 
-    episode_binding = (
-        f"{generation_id}|{decision_id}"
-        if generation_id and decision_id
-        else None
-    )
+    episode_binding = None
+    if generation_id and decision_id:
+        episode_binding = (
+            f"{generation_id}|{decision_fast_strength_episode_id}|{decision_id}"
+            if decision_fast_strength_episode_id
+            else f"{generation_id}|{decision_id}"
+        )
     hard_fail = bool(reasons)
     shadow_admit = not hard_fail
     gate_admit = shadow_admit if cfg.mode == MODE_PAPER_ENFORCE else True
@@ -304,6 +332,13 @@ def evaluate_fast_admission(
             round(float(episode_age), 3) if episode_age is not None else None
         ),
         "episode_binding": episode_binding,
-        "episode_binding_policy": "READY_GENERATION_PLUS_FRESH_SONAR_EPISODE_V1",
+        "episode_binding_policy": "READY_GENERATION_PLUS_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V1",
+        "fast_strength_episode_id": current_strength_episode_id or None,
+        "decision_fast_strength_episode_id": decision_fast_strength_episode_id or None,
+        "fast_strength_snapshot_age_seconds": (
+            round(float(fast_strength_payload_age), 3)
+            if fast_strength_payload_age is not None
+            else None
+        ),
         "major_mover_fast": major,
     }

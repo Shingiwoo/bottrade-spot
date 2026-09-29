@@ -1,3 +1,15 @@
+## 2026-09-29 — FAST Decision Fresh Registry V1
+
+- Added a per-symbol Sonar decision registry that carries decisions across bounded cycles only while each row's own evaluated_at remains within the existing 120-second freshness limit.
+- Registry refresh does not refresh retained row age; stale decisions still fail closed.
+- FAST-strength ingress episode identity now propagates through Sonar Qualification into Entry Decision; a changed FAST episode rolls decision identity.
+- FAST Strength-First PAPER admission now binds READY generation + current FAST-strength episode + fresh Sonar decision and suppresses episode mismatch or missing identity.
+- Canonical Signal Dev PAPER consumes fresh_registry.json first with latest.json as transitional empty-registry fallback.
+- Sonar capacity remains 6 symbols/cycle (4 hot + 2 fairness); no RS/flow/anti-chase/resistance threshold, MEDIUM/SWING, BE, or LIVE-order change.
+- Phase 2 FAST_READY_PENDING_DECISION queue is intentionally not part of this change.
+- Runtime deploy/forward acceptance remains pending until the control-plane host is connected again.
+- See docs/releases/SPOT_V4_FAST_DECISION_FRESH_REGISTRY_V1.md.
+
 ## 2026-09-29 — PAPER Admission Fill Boundary V1
 
 - Fixed a forward-causality defect where a delayed FAST Strength-First PAPER admission could backfill its 1m fill/lifecycle from the older Canonical READY timestamp.

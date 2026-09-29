@@ -7,7 +7,8 @@ import hashlib
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_ENTRY_DECISION_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
+FRESH_DECISION_MAX_AGE_SECONDS = 120
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 CALIBRATION_VERSION = "ACTIONABLE_CALIBRATION_V1_2026-09-27"
@@ -43,6 +44,18 @@ def _iso(value: datetime | None = None) -> str:
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=UTC)
     return stamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _parse_ts(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp.astimezone(UTC)
 
 
 def _decision_lane(row: Mapping[str, Any]) -> str:
@@ -198,7 +211,11 @@ def build_decision_snapshot(
             raise ValueError("ENTRY_DECISION_ACTION_INVALID")
         lane = _decision_lane(raw)
         qualification_status = str(raw.get("qualification_status") or "")
-        decision_key = f"{action}|{mode}|{lane}|{qualification_status}"
+        fast_strength_context = deepcopy(_map(raw.get("fast_strength_context")))
+        fast_strength_episode_id = str(fast_strength_context.get("episode_id") or "")
+        decision_key = (
+            f"{action}|{mode}|{lane}|{qualification_status}|{fast_strength_episode_id}"
+        )
 
         old = _map(contexts.get(symbol))
         old_key = str(old.get("decision_key") or "")
@@ -242,6 +259,8 @@ def build_decision_snapshot(
             "decision_at": decision_at,
             "evaluated_at": observed_at,
             "symbol": symbol,
+            "fast_strength_context": fast_strength_context,
+            "fast_strength_episode_id": fast_strength_episode_id or None,
             "action": action,
             "entry_mode": mode,
             "decision_lane": lane,
@@ -300,6 +319,7 @@ def build_decision_snapshot(
             "entry_mode": mode,
             "decision_lane": lane,
             "qualification_status": qualification_status,
+            "fast_strength_episode_id": fast_strength_episode_id or None,
             "last_evaluated_at": observed_at,
             "actionable_entry_shadow": actionable,
         }
@@ -353,3 +373,73 @@ def build_decision_snapshot(
         "execution_effect": EXECUTION_EFFECT,
     }
     return snapshot, state, events
+
+
+def build_fresh_registry(
+    decision_snapshot: Mapping[str, Any],
+    *,
+    prior_registry: Mapping[str, Any] | None = None,
+    evaluated_at: datetime | None = None,
+    max_age_seconds: int = FRESH_DECISION_MAX_AGE_SECONDS,
+) -> dict[str, Any]:
+    """Merge current-cycle decisions with still-fresh prior per-symbol decisions.
+
+    Freshness is always measured from each row's own evaluated_at. Retaining a
+    row never refreshes its timestamp, so bounded Sonar coverage cannot turn a
+    stale decision into a fresh one merely by carrying it forward.
+    """
+    now = evaluated_at or _parse_ts(decision_snapshot.get("evaluated_at")) or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    now = now.astimezone(UTC)
+    max_age_seconds = max(1, int(max_age_seconds))
+
+    by_symbol: dict[str, dict[str, Any]] = {}
+    for raw in _map(prior_registry).get("rows") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        stamp = _parse_ts(raw.get("evaluated_at"))
+        if not symbol or stamp is None:
+            continue
+        age = (now - stamp).total_seconds()
+        if -5.0 <= age <= float(max_age_seconds):
+            by_symbol[symbol] = deepcopy(dict(raw))
+
+    for raw in decision_snapshot.get("rows") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        stamp = _parse_ts(raw.get("evaluated_at"))
+        if not symbol or stamp is None:
+            continue
+        age = (now - stamp).total_seconds()
+        if -5.0 <= age <= float(max_age_seconds):
+            by_symbol[symbol] = deepcopy(dict(raw))
+        else:
+            by_symbol.pop(symbol, None)
+
+    rows = list(by_symbol.values())
+    rows.sort(key=lambda row: (
+        0 if row.get("actionable_entry_shadow") is True else 1,
+        str(row.get("action") or ""),
+        str(row.get("symbol") or ""),
+    ))
+    return {
+        "model": f"{MODEL}_FRESH_REGISTRY",
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": _iso(now),
+        "max_age_seconds": max_age_seconds,
+        "freshness_basis": "ROW_EVALUATED_AT_NOT_REGISTRY_REFRESH_TIME",
+        "counts": {
+            "fresh_decisions": len(rows),
+            "actionable": sum(row.get("actionable_entry_shadow") is True for row in rows),
+        },
+        "rows": rows,
+        "decision_authority": DECISION_AUTHORITY,
+        "execution_effect": EXECUTION_EFFECT,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
