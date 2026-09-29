@@ -1,3 +1,14 @@
+## 2026-09-29 — FAST READY Pending Decision V1
+
+- Added canonical `FAST_READY_PENDING_DECISION` queue for post-activation FAST candidates that have a current FAST-strength episode but no fresh exact Sonar decision.
+- Queue is emitted by the PAPER owner, deduplicates multiple READY generations to the newest generation per symbol, and carries current FAST-strength episode identity.
+- Sonar Fast now consumes the queue with bounded allocation: up to 2 pending + 3 hot + 1 fairness, with unused pending capacity returned to hot selection.
+- Total Sonar Fast capacity remains 6 symbols/cycle.
+- Old-episode pending rows are not given reserved priority.
+- No RS/flow/anti-chase/resistance threshold change; no MEDIUM/SWING, BE, or LIVE-order change.
+- Predeploy VPS validation: py_compile PASS and 51/51 targeted direct tests PASS.
+- See docs/releases/SPOT_V4_FAST_READY_PENDING_DECISION_V1.md.
+
 ## 2026-09-29 — FAST Decision Fresh Registry V1
 
 - Added a per-symbol Sonar decision registry that carries decisions across bounded cycles only while each row's own evaluated_at remains within the existing 120-second freshness limit.
