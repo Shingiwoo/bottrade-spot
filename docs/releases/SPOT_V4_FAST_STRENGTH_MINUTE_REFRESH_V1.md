@@ -1,6 +1,6 @@
 # Spot V4 FAST Strength Minute Refresh V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / NATURAL RUNTIME PASS / NEXT BOTTLENECK = DECISION COVERAGE**
 
 Date: 2026-09-29
 
@@ -152,3 +152,66 @@ no MEDIUM/SWING/BE/LIVE mutation
 ```
 
 A new FAST signal is not required for acceptance; quality predicates may still correctly return WAIT/BLOCK.
+
+
+## Runtime closeout
+
+PR #494 was merged and deployed from exact SHA:
+
+```text
+DEPLOY_SHA                    = aad7cb740402b0dc712de81996ad555fe1ea9df8
+runtime blob parity           = 1/1 PASS
+service restart               = NO
+```
+
+Natural acceptance proved the intended one-cycle cadence:
+
+```text
+cycle 1 PAPER                 = 2026-09-29T10:03:48.437614Z
+minute FAST-strength refresh  = 2026-09-29T10:03:49.044347Z
+
+cycle 2 PAPER                 = 2026-09-29T10:04:48.416776Z
+consumed FAST-strength        = 2026-09-29T10:03:56.095922Z
+approx strength age           = 52s
+```
+
+Latest verification:
+
+```text
+PAPER cycle                   = 2026-09-29T10:05:48.937045Z
+FAST-strength snapshot age    = 35.39s
+FAST_STRENGTH_*_STALE rejects = 0
+lifecycle_error_count         = 0
+```
+
+Therefore the 5-minute-producer / 120-second-freshness contradiction is closed.
+
+### Bottleneck exposed after cadence repair
+
+Once FAST-strength freshness was no longer suppressing the active population:
+
+```text
+active coverage denominator   = 11
+active decision covered       = 2
+active decision missing       = 9
+active coverage               = 18.18%
+pending decision symbols      = 9
+```
+
+The pending symbols at that snapshot were:
+
+```text
+GALAUSDT
+NMRUSDT
+JUVUSDT
+SYRUPUSDT
+ALGOUSDT
+RAYUSDT
+RUNEUSDT
+NIGHTUSDT
+BIOUSDT
+```
+
+This means the immediate next bottleneck is decision coverage / quality resolution, not stale FAST-strength evidence.
+
+No Sonar capacity or quality threshold was changed in this repair.

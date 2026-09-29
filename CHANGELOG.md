@@ -5,6 +5,7 @@
 - Canonical PAPER minute chain now refreshes the existing observational FAST-strength ingress after Micro Sonar and before Sonar Fast Qualification, for consumption on the next PAPER cycle.
 - Freshness TTL remains 120s; Sonar capacity remains 6; no Strength-First predicate, RS/flow, anti-chase, resistance, Market Mover authority, MEDIUM/SWING, BE, or LIVE change.
 - Predeploy VPS validation: py_compile PASS and 72/72 targeted direct tests PASS.
+- Runtime closeout PASS at `aad7cb740402b0dc712de81996ad555fe1ea9df8`: next PAPER consumed ~52s-old FAST-strength, latest age was 35.39s, stale-strength rejections fell to 0 and lifecycle errors remained 0. With freshness fixed, active coverage was 2/11 (18.18%) with 9 pending decisions, identifying decision coverage as the next bottleneck.
 - See docs/releases/SPOT_V4_FAST_STRENGTH_MINUTE_REFRESH_V1.md.
 
 ## 2026-09-29 — Lane Capture Objectives V2 Semantic Freeze
