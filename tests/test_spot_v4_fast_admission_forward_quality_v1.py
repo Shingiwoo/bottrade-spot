@@ -226,3 +226,22 @@ def test_scheduler_marks_previous_qualification_snapshot_as_lagged():
         scheduler["pipeline_contract"]
         == "PAPER_WRITES_CURRENT_QUEUE_THEN_DOWNSTREAM_QUALIFICATION_REFRESHES"
     )
+
+
+
+def test_missing_qualification_snapshot_does_not_claim_current_queue_selection():
+    current_queue = queue()
+    current_queue["evaluated_at"] = "2026-09-29T08:10:00Z"
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue=current_queue,
+        qualification_payload={},
+        signals=[],
+    )
+    scheduler = out["scheduler"]
+    assert (
+        scheduler["qualification_relation_to_current_queue"]
+        == "QUALIFICATION_SNAPSHOT_MISSING"
+    )
+    assert scheduler["pending_selected_applies_to_current_queue"] is False
