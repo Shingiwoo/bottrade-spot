@@ -14,7 +14,7 @@ from screener_v33.spot_v4.major_mover_precursor_v1 import (
 )
 
 MODEL = "SPOT_V4_SONAR_FAST_QUALIFICATION_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 DECISION_AUTHORITY = "NONE"
 EXECUTION_EFFECT = "NONE"
 
@@ -31,8 +31,9 @@ STATUSES = (
 )
 
 MAX_SYMBOLS_PER_CYCLE = 6
-HOT_SLOTS = 4
-FAIRNESS_SLOTS = 2
+PENDING_READY_SLOTS = 2
+STRENGTH_HOT_SLOTS = 3
+FAIRNESS_SLOTS = 1
 
 
 def _float(value: Any) -> float | None:
@@ -293,6 +294,7 @@ def select_candidates(
     *,
     precursor_payload: Mapping[str, Any] | None = None,
     fast_strength_payload: Mapping[str, Any] | None = None,
+    pending_decision_payload: Mapping[str, Any] | None = None,
     prior_state: Mapping[str, Any] | None = None,
     max_symbols: int = MAX_SYMBOLS_PER_CYCLE,
 ) -> list[dict[str, Any]]:
@@ -317,6 +319,19 @@ def select_candidates(
         if str(_map(row).get("symbol") or "") and _map(row).get("active") is True
     }
     state_contexts = _map(_map(prior_state).get("contexts"))
+    pending_by_symbol: dict[str, Mapping[str, Any]] = {}
+    for raw in (_map(pending_decision_payload).get("rows") or []):
+        row = _map(raw)
+        symbol = str(row.get("symbol") or "").upper()
+        if not symbol or str(row.get("state") or "") != "FAST_READY_PENDING_DECISION":
+            continue
+        strength = fast_strength_by_symbol.get(symbol)
+        if not strength:
+            continue
+        current_episode = str(_map(strength).get("episode_id") or "")
+        pending_episode = str(row.get("fast_strength_episode_id") or "")
+        if current_episode and pending_episode == current_episode:
+            pending_by_symbol[symbol] = row
 
     symbols: set[str] = set()
     for symbol, row in sonar_by_symbol.items():
@@ -352,6 +367,7 @@ def select_candidates(
                 "micro": dict(micro),
                 "major_mover_precursor": dict(precursor),
                 "fast_strength": dict(fast_strength),
+                "pending_decision": dict(pending_by_symbol.get(symbol) or {}),
                 "priority": _candidate_priority(
                     symbol,
                     sonar,
@@ -365,9 +381,30 @@ def select_candidates(
 
     candidates.sort(key=lambda row: row["priority"], reverse=True)
     max_symbols = max(1, int(max_symbols))
-    hot_slots = min(HOT_SLOTS, max_symbols)
-    selected = candidates[:hot_slots]
+    fairness_slots = min(FAIRNESS_SLOTS, max(0, max_symbols - 1))
+    pre_fair_target = max_symbols - fairness_slots
+
+    pending = [row for row in candidates if row.get("pending_decision")]
+    pending.sort(
+        key=lambda row: (
+            _parse_iso(_map(row.get("pending_decision")).get("ready_decision_at"))
+            or datetime.min.replace(tzinfo=timezone.utc),
+            row["symbol"],
+        )
+    )
+    selected = pending[: min(PENDING_READY_SLOTS, pre_fair_target)]
     selected_symbols = {row["symbol"] for row in selected}
+
+    hot_remaining = [
+        row for row in candidates
+        if row["symbol"] not in selected_symbols
+    ]
+    hot_remaining.sort(key=lambda row: row["priority"], reverse=True)
+    for row in hot_remaining:
+        if len(selected) >= pre_fair_target:
+            break
+        selected.append(row)
+        selected_symbols.add(row["symbol"])
 
     remaining = [row for row in candidates if row["symbol"] not in selected_symbols]
     remaining.sort(
