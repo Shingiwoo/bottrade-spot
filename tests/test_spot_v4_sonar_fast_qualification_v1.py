@@ -5,6 +5,7 @@ import pandas as pd
 
 from screener_v33.spot_v4.sonar_fast_qualification_v1 import (
     MAX_SYMBOLS_PER_CYCLE,
+    build_snapshot,
     qualify_candidate,
     select_candidates,
 )
@@ -529,3 +530,14 @@ def test_phase2_runners_publish_and_consume_pending_decision_queue():
     assert "fast_ready_pending_decision.json" in qualification
     assert "pending_decision_payload=pending_decision or None" in qualification
     assert "2_PENDING_PLUS_3_HOT_PLUS_1_FAIRNESS" in qualification
+
+
+
+def test_phase2_snapshot_policy_reports_new_slot_layout_without_legacy_hot_name():
+    snap = build_snapshot([], evaluated_at=NOW, fetch_telemetry={})
+    policy = snap["policy"]
+    assert policy["max_symbols_per_cycle"] == 6
+    assert policy["pending_ready_slots"] == 2
+    assert policy["hot_slots"] == 3
+    assert policy["fairness_slots"] == 1
+    assert policy["unused_pending_capacity_returns_to_hot"] is True
