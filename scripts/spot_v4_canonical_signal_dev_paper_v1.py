@@ -1709,6 +1709,62 @@ def _run_micro_sonar_sidecar() -> dict[str, Any]:
         }
 
 
+def _run_fast_strength_ingress_minute_sidecar() -> dict[str, Any]:
+    """Refresh observational FAST-strength ingress on the minute sidecar cadence.
+
+    The primary PAPER cycle consumes the snapshot produced by the prior minute.
+    This keeps the existing causal one-cycle boundary while preventing the
+    5-minute Unified-BS cadence from violating the 120-second freshness contract.
+    """
+    runtime_root = APP_ROOT.parent
+    script = APP_ROOT / "scripts" / "spot_v4_fast_strength_ingress_v1.py"
+    state_root = runtime_root / "research" / "spot_v4_fast_strength_ingress_v1"
+    if not script.is_file():
+        return {
+            "status": "SKIP_RUNNER_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--state-root",
+                str(state_root),
+            ],
+            cwd=str(APP_ROOT),
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return {
+            "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+            "returncode": int(proc.returncode),
+            "stdout_tail": (proc.stdout or "")[-1600:],
+            "stderr_tail": (proc.stderr or "")[-1200:],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "live_order_change": False,
+            "cadence_role": "REFRESH_FOR_NEXT_PAPER_CYCLE",
+        }
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "live_order_change": False,
+            "cadence_role": "REFRESH_FOR_NEXT_PAPER_CYCLE",
+        }
+
+
 def _run_major_mover_context_sidecar() -> dict[str, Any]:
     """Refresh bounded OI/funding/positioning context; fail-open and cached."""
     runtime_root = APP_ROOT.parent
@@ -2012,6 +2068,24 @@ def main() -> int:
     print(
         "MICRO_SONAR_MINUTE_SIDECAR="
         + json.dumps(sidecar, ensure_ascii=False, sort_keys=True)
+    )
+
+    if sidecar.get("status") == "PASS":
+        fast_strength_minute = _run_fast_strength_ingress_minute_sidecar()
+    else:
+        fast_strength_minute = {
+            "status": "SKIP_MICRO_NOT_PASS",
+            "micro_status": sidecar.get("status"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "live_order_change": False,
+            "cadence_role": "REFRESH_FOR_NEXT_PAPER_CYCLE",
+        }
+    print(
+        "FAST_STRENGTH_MINUTE_SIDECAR="
+        + json.dumps(fast_strength_minute, ensure_ascii=False, sort_keys=True)
     )
 
     if sidecar.get("status") == "PASS":
