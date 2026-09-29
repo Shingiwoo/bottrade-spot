@@ -46,6 +46,9 @@ from screener_v33.spot_v4.fast_strength_first_admission_v1 import (  # noqa: E40
 from screener_v33.spot_v4.fast_admission_lifecycle_v1 import (  # noqa: E402
     build_fast_admission_lifecycle,
 )
+from screener_v33.spot_v4.fast_admission_forward_quality_v1 import (  # noqa: E402
+    build_forward_quality_snapshot,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -73,6 +76,10 @@ SONAR_ENTRY_DECISION_LATEST = Path(
 SONAR_ENTRY_DECISION_FRESH_REGISTRY = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_sonar_entry_decision_v1/fresh_registry.json"
+)
+SONAR_FAST_QUALIFICATION_LATEST = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_sonar_fast_qualification_v1/latest.json"
 )
 FAST_STRENGTH_INGRESS_LATEST = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
@@ -1140,7 +1147,57 @@ def run_cycle(
             "execution_effect": "PAPER_ONLY",
             "live_order_change": False,
         }
-        _atomic_json(state_root / "latest_summary.json", result)
+        try:
+        forward_quality = build_forward_quality_snapshot(
+            evaluated_at=now,
+            fast_admission_lifecycle=fast_admission_lifecycle,
+            pending_queue=fast_ready_pending_payload,
+            qualification_payload=_json(SONAR_FAST_QUALIFICATION_LATEST, {}),
+            signals=current_signals,
+        )
+        _atomic_json(
+            state_root / "fast_admission_forward_quality.json",
+            forward_quality,
+        )
+        forward_quality_event = {
+            key: value
+            for key, value in forward_quality.items()
+            if key != "rows"
+        }
+        forward_quality_event["row_count"] = len(
+            forward_quality.get("rows") or []
+        )
+        _append_jsonl(
+            state_root / "events" / "fast_admission_forward_quality.jsonl",
+            forward_quality_event,
+        )
+        result["fast_admission_forward_quality"] = {
+            "status": "PASS",
+            "model": forward_quality.get("model"),
+            "schema_version": forward_quality.get("schema_version"),
+            "cohort_cutoff": forward_quality.get("cohort_cutoff"),
+            "active_coverage": forward_quality.get("active_coverage"),
+            "scheduler": forward_quality.get("scheduler"),
+            "forward_outcomes": forward_quality.get("forward_outcomes"),
+            "latest_path": str(
+                state_root / "fast_admission_forward_quality.json"
+            ),
+            "journal_path": str(
+                state_root / "events" / "fast_admission_forward_quality.jsonl"
+            ),
+            "outcome_feedback_to_selection": False,
+        }
+    except Exception as exc:
+        result["fast_admission_forward_quality"] = {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:240],
+            "outcome_feedback_to_selection": False,
+            "admission_authority_change": False,
+            "live_order_change": False,
+        }
+
+    _atomic_json(state_root / "latest_summary.json", result)
         return result
 
     activation = _json(activation_path, {})
