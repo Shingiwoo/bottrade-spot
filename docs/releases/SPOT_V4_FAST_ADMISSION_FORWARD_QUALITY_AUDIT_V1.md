@@ -1,6 +1,6 @@
 # Spot V4 FAST Admission Forward Quality Audit V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / NATURAL RUNTIME PASS / FORWARD COHORT COLLECTING**
 
 Date: 2026-09-29
 
@@ -131,3 +131,51 @@ Signal Dev lifecycle_error_count = 0
 Sonar selected_count <= 6
 outcome_feedback_to_selection = false
 ```
+
+
+## Runtime closeout
+
+Feature PR #489 was merged and deployed from exact SHA:
+
+```text
+MERGE_SHA                    = 1db27817f9ddb1b5425e87ebb2e52b769aec7766
+runtime files                = 2
+runtime blob parity          = 2/2 PASS
+service restart              = NO
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FAST_ADMISSION_FORWARD_QUALITY_V1-1db27817-20260929T081507Z/
+deploy.receipt.txt
+```
+
+Natural acceptance cycle:
+
+```text
+cycle                        = 2026-09-29T08:15:47.730788Z
+service result               = success
+ExecMainStatus               = 0
+lifecycle_error_count        = 0
+
+observer status              = PASS
+latest snapshot created      = YES
+compact journal appended     = YES
+journal contains signal rows = NO
+
+cohort cutoff                = 2026-09-29T04:18:48.129254Z
+official forward signals     = 0
+official decisive outcomes   = 0
+official TP1 rate            = N/A
+
+Sonar selected count         = 6
+pending queue count          = 0
+qualification age seconds    = 43.155842
+outcome feedback selection   = NO
+```
+
+The zero outcome cohort is the correct result, not a failure. No causally valid FAST Strength-First PAPER admission has yet occurred after the conservative fill-boundary acceptance cutoff.
+
+Therefore this session makes **no capacity or quality-policy change**. Future evaluation should wait for an actual causal forward cohort and then compare TP1 / INVALID / PRE_TP1_FAILURE plus MFE/MAE using this audit.
