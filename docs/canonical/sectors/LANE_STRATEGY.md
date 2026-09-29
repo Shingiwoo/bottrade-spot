@@ -122,6 +122,48 @@ BE_CHANGE              = NO
 LIVE_ORDER_CHANGE      = NO
 ```
 
+
+## Lane Capture Objectives V2 target semantic freeze — 2026-09-29
+
+For all **new repair/design/calibration work after this date**, use:
+
+```text
+FAST   = about 2–12h | primary capture objective about +4% to +10%
+MEDIUM = about 1–2d  | primary capture objective about +20% to +40%
+SWING  = up to ~7d   | primary capture objective about +50% to +100%+
+```
+
+Detailed mandatory reference:
+
+`docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md`
+
+This V2 contract supersedes the older A1 percentage objective bands **for future design only**. Historical A1 datasets and conclusions remain frozen under their original semantics and must not be rewritten or retroactively relabelled.
+
+BTC-regime dependence is asymmetric:
+
+```text
+FAST   -> BTC context/strictness modifier; bearish allowed only for strong relative leaders/recovery
+MEDIUM -> bullish strongly preferred; bearish exceptional only
+SWING  -> bullish normally required; bearish continuation default disabled
+```
+
+Market Mover 1H/4H/24H evidence may be used by a future explicit repair as bounded FAST candidate-priority/context, but this documentation change does not promote current mover telemetry into READY/PAPER authority.
+
+Past price appreciation is not itself CHASE. For FAST, a coin that already moved on 4H may remain valid when current location, 1H setup, 15M structure, 5M execution, flow/RS, anti-chase state, and causal remaining room still support a 4–10% capture.
+
+Authority remains unchanged:
+
+```text
+RUNTIME_SOURCE_CHANGE = NO
+LANE_DECISION_CHANGE  = NO
+TARGET_EXIT_CHANGE    = NO
+READY_CHANGE          = NO
+PAPER_CHANGE          = NO
+BE_CHANGE             = NO
+LIVE_ORDER_CHANGE     = NO
+```
+
+
 ## FAST Strength-First production-PAPER admission — 2026-09-28
 
 Canonical Lane selection remains owned by Unified BS. This change does not
