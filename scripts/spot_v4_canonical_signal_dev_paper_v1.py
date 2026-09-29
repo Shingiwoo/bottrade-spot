@@ -1178,6 +1178,13 @@ def run_cycle(
         if isinstance(fast_strength_ingress, Mapping)
         else {}
     )
+    fast_ready_pending_by_symbol: dict[str, dict[str, Any]] = {}
+    pending_decision_reason_codes = {
+        "SONAR_DECISION_MISSING",
+        "SONAR_DECISION_EVALUATION_STALE",
+        "FAST_STRENGTH_EPISODE_IDENTITY_MISSING",
+        "FAST_STRENGTH_EPISODE_IDENTITY_MISMATCH",
+    }
     admitted = []
     trigger_only = []
     rejected = []
@@ -1209,10 +1216,52 @@ def run_cycle(
             fast_strength_gate_events.append(gate_event)
             _append_jsonl(state_root / "events" / "fast_strength_first.jsonl", gate_event)
             if fast_gate.get("gate_admitted") is not True:
+                gate_reasons = list(
+                    fast_gate.get("reason_codes")
+                    or ["FAST_STRENGTH_FIRST_SUPPRESSED"]
+                )
+                current_episode_id = str(
+                    fast_gate.get("fast_strength_episode_id") or ""
+                )
+                if (
+                    current_episode_id
+                    and pending_decision_reason_codes.intersection(gate_reasons)
+                ):
+                    symbol = str(row.get("symbol") or "").upper()
+                    ready_decision_at = str(
+                        row.get("decision_at")
+                        or _map(row.get("plan")).get("decision_at")
+                        or _utc_iso(now)
+                    )
+                    pending_row = {
+                        "state": "FAST_READY_PENDING_DECISION",
+                        "symbol": symbol,
+                        "signal_id": row.get("signal_id"),
+                        "opportunity_id": row.get("opportunity_id"),
+                        "generation_id": (
+                            row.get("generation_id")
+                            or _map(row.get("plan")).get("generation_id")
+                        ),
+                        "ready_decision_at": ready_decision_at,
+                        "fast_strength_episode_id": current_episode_id,
+                        "reason_codes": sorted(
+                            pending_decision_reason_codes.intersection(gate_reasons)
+                        ),
+                        "observed_at": _utc_iso(now),
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                    }
+                    prior_pending = fast_ready_pending_by_symbol.get(symbol)
+                    if (
+                        prior_pending is None
+                        or ready_decision_at
+                        >= str(prior_pending.get("ready_decision_at") or "")
+                    ):
+                        fast_ready_pending_by_symbol[symbol] = pending_row
                 rejected.append({
                     "signal_id": row.get("signal_id"),
                     "symbol": row.get("symbol"),
-                    "reasons": list(fast_gate.get("reason_codes") or ["FAST_STRENGTH_FIRST_SUPPRESSED"]),
+                    "reasons": gate_reasons,
                     "fast_strength_first": fast_gate,
                 })
                 continue
@@ -1280,6 +1329,41 @@ def run_cycle(
                 "telegram": telegram,
             },
         )
+
+    fast_ready_pending_rows = sorted(
+        fast_ready_pending_by_symbol.values(),
+        key=lambda item: (
+            str(item.get("ready_decision_at") or ""),
+            str(item.get("symbol") or ""),
+        ),
+    )
+    fast_ready_pending_payload = {
+        "model": "SPOT_V4_FAST_READY_PENDING_DECISION_V1",
+        "schema_version": "1.0.0",
+        "evaluated_at": _utc_iso(now),
+        "source_owner": "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1",
+        "state": "FAST_READY_PENDING_DECISION",
+        "counts": {
+            "pending_symbols": len(fast_ready_pending_rows),
+        },
+        "rows": fast_ready_pending_rows,
+        "allocation_contract": {
+            "pending_slots": 2,
+            "strength_hot_slots": 3,
+            "fairness_slots": 1,
+            "max_symbols_per_cycle": 6,
+            "unused_pending_capacity_returns_to_hot": True,
+        },
+        "quality_threshold_change": False,
+        "ready_mutation": False,
+        "paper_admission_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+    _atomic_json(
+        state_root / "fast_ready_pending_decision.json",
+        fast_ready_pending_payload,
+    )
 
     client = BinancePublicClient()
     lifecycle_updates = 0
@@ -1350,6 +1434,14 @@ def run_cycle(
             "fail_closed_on_decision_missing": fast_strength_cfg.fail_closed_on_decision_missing,
             "decision_source": sonar_decision_source,
             "fresh_registry_path": str(SONAR_ENTRY_DECISION_FRESH_REGISTRY),
+            "pending_decision_queue_path": str(
+                state_root / "fast_ready_pending_decision.json"
+            ),
+            "pending_decision_count": len(fast_ready_pending_rows),
+            "pending_decision_symbols": [
+                row.get("symbol") for row in fast_ready_pending_rows
+            ],
+            "pending_decision_state": "FAST_READY_PENDING_DECISION",
             "fast_candidates_evaluated": len(fast_strength_gate_events),
             "gate_admitted": sum(
                 1 for event in fast_strength_gate_events
