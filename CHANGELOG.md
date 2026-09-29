@@ -1,3 +1,12 @@
+## 2026-09-30 — Evidence Control Center V1 / E2 Read-Only API
+
+- Added `GET /api/v2/research/evidence` as a presentation-only API over `SPOT_V4_EVIDENCE_REGISTRY_V1`.
+- Added server-side source fingerprint caching across every registered evidence producer; API responses remain `Cache-Control: no-store`.
+- API returns producer-derived registry state without recalculating readiness or promotion semantics.
+- Systemic failures return fail-closed HTTP 503 with decision authority NONE, automatic promotion false, market fetch false and trading mutation false.
+- Added E2 API regression coverage. No UI, scheduler, Binance request, BS/READY/PAPER/Telegram/BE/LIVE mutation or production deploy in this phase.
+- See `docs/releases/SPOT_V4_EVIDENCE_CONTROL_CENTER_V1.md`.
+
 ## 2026-09-30 — Evidence Control Center V1 / E1 Registry Contract
 
 - Added read-only \`SPOT_V4_EVIDENCE_REGISTRY_V1\` server-side projection for active research/shadow evidence.

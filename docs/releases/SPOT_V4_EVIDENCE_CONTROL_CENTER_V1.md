@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1 IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **E2 READ-ONLY API IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 Date: 2026-09-30
 
@@ -134,3 +134,35 @@ E2 should expose this registry through a read-only API. E3 may then make
 \`/research\` the Evidence Control Center landing page. Browser JavaScript must
 render server-provided state and must not independently decide review or
 promotion status.
+
+## E2 read-only Evidence API
+
+E2 exposes the Registry V1 projection through:
+
+```text
+GET /api/v2/research/evidence
+```
+
+The endpoint uses a server-side fingerprint cache covering every registered
+producer artifact. The cache is invalidated when any source mtime/size changes.
+HTTP API responses remain `Cache-Control: no-store`.
+
+The endpoint returns the registry state verbatim. It does not recalculate
+maturity, review readiness, promotion readiness, or next action in the browser
+or API layer.
+
+Systemic API/registry errors fail closed with HTTP 503 while preserving:
+
+```text
+DECISION_AUTHORITY  = NONE
+AUTOMATIC_PROMOTION = false
+MARKET_FETCH        = false
+TRADING_MUTATION    = false
+```
+
+Individual missing/invalid producer sources remain represented by Registry V1
+as `BROKEN / WAIT_DEPENDENCY` evidence rather than disappearing silently.
+
+E2 adds no scheduler and performs no Binance request. The production Web release
+is intentionally unchanged in this phase; deployment and the `/research` UI
+integration remain separate controlled phases.
