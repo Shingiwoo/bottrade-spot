@@ -105,3 +105,14 @@ FAST READY
 ```
 
 The six-symbol maximum remains unchanged unless later evidence proves capacity itself is the bottleneck.
+
+
+## Validation session 2 — 2026-09-29
+
+- Git main remained `7e71f79acf00bf566bc0581e8cffc45a7627f89f`; PR #480 remained mergeable and based on that exact main.
+- SentinelX `control-plane` / `vmi3305168` remained offline, so no runtime mutation or exact-SHA deploy was attempted.
+- Frix Ops was not available in the current connected tool set; no alternative authenticated VPS integration was present.
+- GitHub Actions `Canonical Governance` and `Documentation Sync` were retried. Both again failed before exposing executable steps/logs, so the result is classified as CI infrastructure/pre-step failure rather than code-pass evidence.
+- Official Binance Spot documentation was rechecked. This repair does not alter Binance endpoints, order semantics, authentication, request weights, or exchange execution behavior.
+- PR #480 remains deliberately unmerged until executable validation is available.
+- No Phase-2 pending queue or Sonar slot-allocation change was started.
