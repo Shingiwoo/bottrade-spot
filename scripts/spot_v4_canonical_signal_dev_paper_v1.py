@@ -1185,6 +1185,19 @@ def run_cycle(
         if isinstance(fast_strength_ingress, Mapping)
         else {}
     )
+    fast_strength_ingress_at = parse_timestamp(
+        fast_strength_ingress.get("evaluated_at")
+    )
+    fast_strength_ingress_age_seconds = (
+        (now - fast_strength_ingress_at).total_seconds()
+        if fast_strength_ingress_at is not None
+        else None
+    )
+    fast_strength_ingress_fresh = bool(
+        fast_strength_ingress_age_seconds is not None
+        and -5.0 <= fast_strength_ingress_age_seconds
+        <= float(fast_strength_cfg.decision_max_age_seconds)
+    )
     fast_ready_pending_by_symbol: dict[str, dict[str, Any]] = {}
     pending_decision_reason_codes = {
         "SONAR_DECISION_MISSING",
@@ -1232,6 +1245,7 @@ def run_cycle(
                 )
                 if (
                     current_episode_id
+                    and fast_strength_ingress_fresh
                     and pending_decision_reason_codes.intersection(gate_reasons)
                 ):
                     symbol = str(row.get("symbol") or "").upper()
@@ -1354,6 +1368,12 @@ def run_cycle(
             "pending_symbols": len(fast_ready_pending_rows),
         },
         "rows": fast_ready_pending_rows,
+        "fast_strength_snapshot": {
+            "evaluated_at": fast_strength_ingress.get("evaluated_at"),
+            "age_seconds": fast_strength_ingress_age_seconds,
+            "fresh": fast_strength_ingress_fresh,
+            "max_age_seconds": fast_strength_cfg.decision_max_age_seconds,
+        },
         "allocation_contract": {
             "pending_slots": 2,
             "strength_hot_slots": 3,

@@ -1,6 +1,6 @@
 # Spot V4 FAST Admission Backlog Lifecycle V1
 
-Status: **IMPLEMENTED IN GIT / RUNTIME DEPLOY PENDING**
+Status: **DEPLOYED / RUNTIME LIFECYCLE PASS / R1 QUEUE FRESHNESS FIX PENDING DEPLOY**
 
 Date: 2026-09-29
 
@@ -143,4 +143,54 @@ active coverage states match current FAST-strength episodes
 lifecycle_error_count = 0
 Phase-2 pending queue remains bounded at 2
 Sonar total selection remains <= 6
+```
+
+
+## Initial runtime evidence
+
+Phase 3 merge `787dd1d913ee6454975353df8380bc5c905d6e2b` was deployed with 2/2 runtime blob parity.
+
+The first natural cycle produced:
+
+```text
+raw rejected rows                 = 198
+raw SONAR_DECISION_MISSING        = 182
+HISTORICAL_GENERATION_INACTIVE    = 187
+EPISODE_SUPPRESSED                = 11
+active coverage denominator       = 0
+active decision missing           = 0
+lifecycle_error_count             = 0
+```
+
+The zero active denominator was correct for that cycle because the FAST-strength ingress snapshot was 270.6 seconds old, beyond the existing 120-second freshness contract.
+
+This natural evidence also exposed a Phase-2 queue inconsistency: the pending queue still contained `KMNOUSDT` and `ALICEUSDT` because the missing-decision early return preserved an episode ID even though the source FAST-strength snapshot was stale.
+
+## R1 — pending queue freshness parity
+
+R1 makes the Phase-2 queue obey the same freshness contract used by admission/lifecycle coverage:
+
+```text
+FAST_READY_PENDING_DECISION requires:
+current episode id
++ pending decision reason
++ FAST-strength snapshot age <= configured max age (120s)
+```
+
+The queue output now records:
+
+```text
+fast_strength_snapshot.evaluated_at
+fast_strength_snapshot.age_seconds
+fast_strength_snapshot.fresh
+fast_strength_snapshot.max_age_seconds
+```
+
+This is a scheduler-eligibility correction only. It cannot admit a trade, weaken a quality gate, or increase Sonar capacity.
+
+R1 validation:
+
+```text
+py_compile             = PASS
+targeted direct tests  = 59/59 PASS
 ```

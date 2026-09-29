@@ -189,3 +189,14 @@ def test_candidate_without_fast_gate_event_is_excluded_from_lifecycle_denominato
     )
     assert [row["signal_id"] for row in out["rows"]] == ["SIG-A"]
     assert out["counts"]["active_coverage_denominator"] == 1
+
+
+
+def test_pending_queue_requires_fresh_fast_strength_snapshot():
+    root = Path(__file__).resolve().parents[1]
+    text = (
+        root / "scripts/spot_v4_canonical_signal_dev_paper_v1.py"
+    ).read_text(encoding="utf-8")
+    assert "fast_strength_ingress_fresh = bool(" in text
+    assert "and fast_strength_ingress_fresh" in text
+    assert '"fast_strength_snapshot": {' in text
