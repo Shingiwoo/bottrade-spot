@@ -5,7 +5,7 @@
 - Requalification becomes due after 120 seconds since the last Sonar qualification and only causes a fresh evaluation through unchanged 15m/5m/RS/flow/resistance gates.
 - Runtime audit found MUBARAKUSDT active in WAIT_RETEST but not requalified for ~606–768 seconds; branch dry-run correctly selected it as `WAIT_RETEST_REQUALIFICATION_DUE`.
 - Mature 6h false-negative evidence supports auditing timing: WAIT_RETEST n=53, +4% 24.53%, +6% 15.09%, +8% 9.43%, +10% 5.66%.
-- Initial natural acceptance exposed a runner-only missing `_map` helper while persisting FAST episode context; primary PAPER remained successful with lifecycle_error_count=0 and runtime acceptance was not claimed. R1 adds the helper and passes py_compile, 82/82 targeted tests, and an isolated end-to-end runner execution at schema 1.5.0 with selected_count=6.
+- Initial natural acceptance exposed a runner-only missing `_map` helper while persisting FAST episode context; primary PAPER remained successful with lifecycle_error_count=0 and runtime acceptance was not claimed. R1 adds the helper and passes py_compile, 82/82 targeted tests, and an isolated end-to-end runner execution at schema 1.5.0 with selected_count=6. Final natural R1 acceptance PASS at `e7707cbb0f0a889054542becc146a5fc12558487`: MUBARAKUSDT and ZROUSDT were requalified within the bounded six-symbol cycle; MUBARAK remained WAIT_RETEST because flow was still not confirmed despite 15m acceptance, 5m execution PASS and RS STRONG, proving scheduler timing improved without weakening the gate.
 - No auto-entry, threshold, max-capacity, READY/PAPER/Telegram/MEDIUM/SWING/BE/LIVE change.
 - See docs/releases/SPOT_V4_FAST_WAIT_RETEST_REQUALIFICATION_PRIORITY_V1.md.
 
