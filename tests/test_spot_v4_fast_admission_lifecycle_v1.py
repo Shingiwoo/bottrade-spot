@@ -149,3 +149,43 @@ def test_runner_publishes_lifecycle_file_and_nested_active_coverage():
     assert 'state_root / "fast_admission_lifecycle.json"' in text
     assert '"active_coverage": {' in text
     assert '"fast_admission_lifecycle_state"' in text
+
+
+
+def test_stale_strength_snapshot_is_not_active_coverage():
+    candidates = [ready("AAAUSDT", "SIG-A", "UG-A", 1)]
+    events = [
+        gate("SIG-A", "AAAUSDT", reasons=["SONAR_DECISION_MISSING"])
+    ]
+    payload = strength(("AAAUSDT", "FSI-A"))
+    payload["evaluated_at"] = (NOW - timedelta(seconds=121)).isoformat()
+    out = build_fast_admission_lifecycle(
+        candidates,
+        events,
+        payload,
+        evaluated_at=NOW,
+        max_strength_age_seconds=120,
+    )
+    row = out["rows"][0]
+    assert row["lifecycle_state"] == EPISODE_SUPPRESSED
+    assert row["active_coverage_denominator"] is False
+    assert row["fast_strength_snapshot_fresh"] is False
+    assert out["counts"]["active_coverage_denominator"] == 0
+
+
+def test_candidate_without_fast_gate_event_is_excluded_from_lifecycle_denominator():
+    candidates = [
+        ready("AAAUSDT", "SIG-A", "UG-A", 1),
+        ready("BBBUSDT", "SIG-B", "UG-B", 1),
+    ]
+    events = [
+        gate("SIG-A", "AAAUSDT", reasons=["SONAR_DECISION_MISSING"])
+    ]
+    out = build_fast_admission_lifecycle(
+        candidates,
+        events,
+        strength(("AAAUSDT", "FSI-A"), ("BBBUSDT", "FSI-B")),
+        evaluated_at=NOW,
+    )
+    assert [row["signal_id"] for row in out["rows"]] == ["SIG-A"]
+    assert out["counts"]["active_coverage_denominator"] == 1
