@@ -20,6 +20,16 @@ Before changing the root Live trading UI, Candidate Detail, Sonar presentation s
 `docs/plans/SPOT_V4_LIVE_UI_TRADING_DECISION_SUPPORT_PLAN_20260930.md`
 
 This is the implementation-ready handoff agreed with the operator. **Revision 2 (2026-09-30)** now defines the Live page as a horizon-aware human trading decision console: FAST ranks likely ignition/reacceleration over 15/30/60m, MEDIUM ranks multi-hour build over 2/4/8h, HOLD/FRESH covers 8/24h healthy same-day opportunities, and Rotation Review compares stalled positions against stronger new opportunities without automatic execution. It also preserves universal click-to-detail, conditional Signal/Risk sections, Sonar Current Pulse vs Recent Strong Detections, Binance-speed market movers, lazy loading, desktop/mobile reading order, human-readable Copy Detail, and <=20-minute staged implementation sessions. The redundant Live-root Observation Monitoring card / duplicate Observation CTA shown in the operator screenshot must be removed while the Observation page/navigation remains intact. It is a plan only until separately implemented, tested, deployed from exact Git SHA, runtime-verified, and documented.
+**Implementation checkpoint 2026-09-30 (UI-0 / UI-1):** baseline audit selesai dari
+`d0dc164762048b5dfff7e911fe819490c0be3aba`, dan source root Live sudah menghapus
+hanya card Observation Monitoring redundant. Runtime production **belum berubah**
+dan masih memakai immutable presentation release
+`5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`. Universal click-to-detail selection shell sekarang juga selesai di source untuk
+Rotation, Market Movers, Sonar Current Pulse, dan Open PAPER Positions, dengan Clear
+yang tidak mereset mover window serta fail-closed source-only detail untuk simbol
+yang bukan current Rotation candidate. Focused UI-1 gate = 9/9 PASS. Runtime belum
+dideploy. Langkah berikutnya adalah UI-2 horizon-aware decision read model.
+
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29
 

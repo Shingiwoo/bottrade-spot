@@ -2045,3 +2045,6 @@ footer {
     grid-template-columns: repeat(2, minmax(90px, 1fr));
   }
 }
+
+/* Live UI Revision 2 · UI-1 shared candidate selection shell */
+.live-sonar-row.selected { background: rgba(102,217,239,.10); box-shadow: inset 3px 0 0 rgba(102,217,239,.55); }
