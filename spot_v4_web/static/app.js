@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, moverWindow: "1h" };
+const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0 };
 const AUTO_REFRESH_MS = 30000;
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -956,6 +956,258 @@ function renderObservationRows(payload) {
   }
 }
 
+function activePlanForSymbol(symbol) {
+  if (!symbol) return null;
+  return openPositionRows(state.payload || {}).find(row => row.symbol === symbol) || null;
+}
+
+function planHasValidGeometry(plan) {
+  if (!plan) return false;
+  const entry = Number(plan.entry_reference);
+  const invalid = Number(plan.invalid_below);
+  const targets = Array.isArray(plan.targets) ? plan.targets : [];
+  return Number.isFinite(entry) && entry > 0
+    && Number.isFinite(invalid) && invalid > 0
+    && targets.some(target => Number.isFinite(Number(target?.price)));
+}
+
+function detailSonarRow(symbol) {
+  const cached = state.detailSonar.get(symbol);
+  if (cached?.row) return cached.row;
+  return currentSonarForSymbol(symbol);
+}
+
+function detailSonarPeak(row) {
+  return {
+    state: row?.peak_sonar_state ?? row?.peak_state ?? null,
+    score: row?.peak_attention_score ?? row?.peak_score ?? null,
+    detectedAt: row?.peak_detected_at ?? row?.peak_at ?? null
+  };
+}
+
+function detailHorizonContext(c, plan, source) {
+  let horizon = null;
+  if (source === "HORIZON_FAST") horizon = "FAST";
+  else if (source === "HORIZON_MEDIUM") horizon = "MEDIUM";
+  else if (source === "HORIZON_HOLD") horizon = "HOLD";
+  else if (plan?.lane === "FAST") horizon = "FAST";
+  else if (plan?.lane === "MEDIUM") horizon = "MEDIUM";
+
+  if (!horizon || !c) return null;
+  const start = horizonExpectedStart(c, horizon);
+  const meta = horizonProjectionMeta(horizon);
+  return { horizon, start, meta };
+}
+
+function detailActionability(c, plan) {
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+    return {
+      entryNow: "NO · POSITION ALREADY OPEN",
+      status: statusLabel(plan.ui_status || plan.lifecycle_state || "OPEN"),
+      reason: "Canonical plan sudah memiliki economic OPEN position; jangan membuat duplicate entry."
+    };
+  }
+
+  if (c) {
+    const blocker = rootBlocker(c);
+    return {
+      entryNow: "NO",
+      status: bsDevLabel(c) || statusLabel(c.status),
+      reason: blocker
+        ? `${blockerPhase(blocker)} ${blockerText(blocker.code)}`
+        : "Belum ada immutable current plan pada presentation source."
+    };
+  }
+
+  return {
+    entryNow: "NO",
+    status: "OBSERVATIONAL ONLY",
+    reason: "Coin belum memiliki current Rotation/BS opportunity pada Live snapshot."
+  };
+}
+
+function detailNextConditions(c, plan) {
+  if (planHasValidGeometry(plan)) {
+    const next = plan.next_target || (plan.targets || [])[0] || {};
+    return [
+      next.price != null ? `Manage existing plan menuju ${next.label || "next target"} ${fmtPrice(next.price)}` : "Manage existing canonical plan",
+      `Invalidation tetap ${fmtPrice(plan.invalid_below)}`,
+      "No duplicate entry while current economic position remains OPEN"
+    ];
+  }
+
+  if (!c) {
+    return [
+      "Tunggu coin masuk current BS / Rotation opportunity set",
+      "Tidak ada plan geometry untuk entry dari surface observasional ini"
+    ];
+  }
+
+  const items = [];
+  const blocker = rootBlocker(c);
+  const trigger = horizonTriggerHint(c);
+  if (blocker?.code) items.push(`${blockerPhase(blocker)} ${blockerText(blocker.code)}`);
+  if (trigger !== "—" && !items.includes(trigger)) items.push(trigger);
+  if (String(c.flow_state || "").toUpperCase() !== "STRONG") items.push(`Flow confirmation · current ${c.flow_state || "—"}`);
+  if (c.freshness_state) items.push(`Maintain/revalidate freshness · current ${c.freshness_state}`);
+  if (!items.length) items.push("Await next canonical BS qualification");
+  return items;
+}
+
+function detailSignalPlanHtml(plan) {
+  if (!planHasValidGeometry(plan)) return "";
+  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)));
+  const t1 = targets[0];
+  const t2 = targets[1];
+  return `
+    <section class="candidate-section signal-plan" data-detail-section="05">
+      <div class="candidate-section-head"><span class="candidate-section-index">05</span><span class="candidate-section-title">SIGNAL / TRADE PLAN</span></div>
+      <div class="candidate-kv">
+        <span>Status</span><strong>${statusLabel(plan.ui_status || plan.lifecycle_state)}</strong>
+        <span>Lane</span><strong>${canonicalLane(plan)}</strong>
+        <span>Strategy</span><strong>${plan.strategy_id || "—"}</strong>
+        <span>Profile</span><strong>${plan.profile_id || "—"}</strong>
+        <span>Entry Reference</span><strong>${fmtPrice(plan.entry_reference)}</strong>
+        <span>Fill</span><strong>${fmtPrice(plan.fill_price)}</strong>
+        <span>Invalidation</span><strong>${fmtPrice(plan.invalid_below)}</strong>
+        <span>TP1</span><strong>${t1 ? `${fmtPrice(t1.price)} · ${fmtPct(t1.return_pct)}` : "—"}</strong>
+        <span>TP2</span><strong>${t2 ? `${fmtPrice(t2.price)} · ${fmtPct(t2.return_pct)}` : "—"}</strong>
+        <span>Plan Observed</span><strong>${localTime(plan.observed_at || plan.decision_at)}</strong>
+      </div>
+    </section>
+  `;
+}
+
+function detailRiskHtml(c, plan) {
+  if (!planHasValidGeometry(plan)) return "";
+  const entry = Number(plan.entry_reference);
+  const invalid = Number(plan.invalid_below);
+  const risk = Math.abs(entry - invalid) / entry * 100;
+  const t1 = (plan.targets || []).find(t => Number.isFinite(Number(t?.price)));
+  const tp1Edge = t1?.return_pct != null
+    ? Number(t1.return_pct)
+    : (Number(t1?.price) - entry) / entry * 100;
+  return `
+    <section class="candidate-section risk-target" data-detail-section="06">
+      <div class="candidate-section-head"><span class="candidate-section-index">06</span><span class="candidate-section-title">RISK / TARGET / ROOM</span></div>
+      <div class="candidate-kv">
+        <span>Structural Risk</span><strong>${fmtPct(risk)}</strong>
+        <span>TP1 Edge</span><strong>${Number.isFinite(tp1Edge) ? fmtPct(tp1Edge) : "—"}</strong>
+        <span>Room (obs)</span><strong>${c?.room_to_30d_high_pct == null ? "—" : fmtPct(c.room_to_30d_high_pct)}</strong>
+        <span>Liquidity Score</span><strong>${c?.score_liquidity == null ? "—" : fmtNum(c.score_liquidity,1)}</strong>
+        <span>TP Progress</span><strong>${plan.highest_tp_hit || 0}/${plan.target_count || (plan.targets || []).length}</strong>
+        <span>MFE / MAE</span><strong>${fmtPct(plan.mfe_pct || 0)} / ${fmtPct(plan.mae_pct || 0)}</strong>
+      </div>
+    </section>
+  `;
+}
+
+function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
+  const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
+  const plan = activePlanForSymbol(symbol);
+  const sonar = detailSonarRow(symbol);
+  const peak = detailSonarPeak(sonar);
+  const action = detailActionability(c, plan);
+  const nextConditions = detailNextConditions(c, plan);
+  const horizon = detailHorizonContext(c, plan, source);
+  const price = plan?.current_price ?? c?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
+  const movement = c?.rotation_state || c?.status || sourceRow?.window_alignment || sourceRow?.sonar_state || "—";
+  const rsText = c
+    ? `24H ${fmtPct(c.rs_24h_vs_btc_pct)} · 7D ${fmtPct(c.rs_7d_vs_btc_pct)}`
+    : sonar?.features?.rs_1h_vs_btc_pct != null
+      ? `1H ${fmtPct(sonar.features.rs_1h_vs_btc_pct)}`
+      : "—";
+  const flowText = c
+    ? `${c.flow_state || "—"} · taker ${fmtPct(Number(c.taker_buy_ratio_1h || 0) * 100)}`
+    : "—";
+
+  $("candidateDetailTitle").textContent = `Candidate Detail — ${symbol}`;
+  $("detail").className = "detail candidate-detail-v2";
+  $("detail").innerHTML = `
+    <section class="candidate-section" data-detail-section="01">
+      <div class="candidate-section-head"><span class="candidate-section-index">01</span><span class="candidate-section-title">CURRENT CONDITION</span></div>
+      <div class="candidate-kv">
+        <span>Price</span><strong>${fmtPrice(price)}</strong>
+        <span>Selected From</span><strong>${selectionSourceLabel(source)}</strong>
+        <span>Movement</span><strong>${statusLabel(movement)}</strong>
+        <span>4H Structure</span><strong>${c?.structure_4h || "—"}</strong>
+        <span>1H Structure</span><strong>${c?.structure_1h || "—"}</strong>
+        <span>RS vs BTC</span><strong>${rsText}</strong>
+        <span>Flow</span><strong>${flowText}</strong>
+        <span>Freshness</span><strong>${c?.freshness_state || "—"}</strong>
+        <span>Room</span><strong>${c?.room_to_30d_high_pct == null ? "—" : fmtPct(c.room_to_30d_high_pct)}</strong>
+        <span>Macro</span><strong>${plan?.macro_regime || "—"}</strong>
+      </div>
+    </section>
+
+    <section class="candidate-section" data-detail-section="02">
+      <div class="candidate-section-head"><span class="candidate-section-index">02</span><span class="candidate-section-title">SONAR / EARLY DETECTION</span></div>
+      <div class="candidate-kv">
+        <span>Detected</span><strong>${localTime(sonar?.first_seen_at)}</strong>
+        <span>Current State</span><strong>${sonar?.sonar_state || "—"}</strong>
+        <span>Current Score</span><strong>${sonar?.attention_score ?? "—"}</strong>
+        <span>Current Pulse</span><strong>${sonar?.sonar_pulse_label || (sonar ? "x" + Number(sonar.sonar_pulse_count || 0) : "—")}</strong>
+        <span>Peak State</span><strong>${peak.state || "—"}</strong>
+        <span>Peak Score</span><strong>${peak.score ?? "—"}</strong>
+        <span>Peak Detected</span><strong>${localTime(peak.detectedAt)}</strong>
+      </div>
+      <p class="candidate-note">${sonar ? "Current Sonar berasal dari read model per-symbol." : "Tidak ada current Sonar row untuk symbol ini."} Peak-memory historis belum tersedia pada source UI-3 dan tidak diinferensikan; akan ditangani pada UI-4.</p>
+    </section>
+
+    <section class="candidate-section" data-detail-section="03">
+      <div class="candidate-section-head"><span class="candidate-section-index">03</span><span class="candidate-section-title">CURRENT ACTIONABILITY</span></div>
+      <div class="candidate-kv">
+        <span>Entry Now</span><strong>${action.entryNow}</strong>
+        <span>Status</span><strong>${action.status}</strong>
+        <span>Reason</span><strong>${action.reason}</strong>
+        <span>BS State</span><strong>${c ? bsDevLabel(c) : "NO CURRENT BS CANDIDATE"}</strong>
+        <span>Capital Role</span><strong>${horizon?.meta?.role || "—"}</strong>
+        <span>Expected Start</span><strong>${horizon?.start?.label || "—"}</strong>
+        <span>Capture Horizon</span><strong>${horizon?.meta?.capture || "—"}</strong>
+        <span>Capital Velocity</span><strong>${horizon?.start?.velocity || "—"}</strong>
+      </div>
+    </section>
+
+    <section class="candidate-section" data-detail-section="04">
+      <div class="candidate-section-head"><span class="candidate-section-index">04</span><span class="candidate-section-title">NEXT CONDITION</span></div>
+      <ul class="candidate-next">
+        ${nextConditions.map(item => `<li>${item}</li>`).join("")}
+      </ul>
+    </section>
+
+    ${detailSignalPlanHtml(plan)}
+    ${detailRiskHtml(c, plan)}
+  `;
+  $("copyDetailBtn").disabled = false;
+  $("clearDetailBtn").disabled = false;
+}
+
+async function loadCandidateSonar(symbol) {
+  if (!symbol) return;
+  const cached = state.detailSonar.get(symbol);
+  if (cached && Date.now() - cached.fetchedAt < AUTO_REFRESH_MS) return;
+
+  const requestSeq = ++state.detailRequestSeq;
+  try {
+    const response = await fetch("/api/v2/sonar/" + encodeURIComponent(symbol), { cache: "no-store" });
+    if (response.status === 404) {
+      state.detailSonar.set(symbol, { row: null, fetchedAt: Date.now(), unavailable: false });
+    } else {
+      if (!response.ok) throw new Error("sonar detail unavailable");
+      const data = await response.json();
+      state.detailSonar.set(symbol, { row: data.row || null, fetchedAt: Date.now(), unavailable: false });
+    }
+  } catch (_) {
+    state.detailSonar.set(symbol, { row: null, fetchedAt: Date.now(), unavailable: true });
+  }
+
+  if (requestSeq !== state.detailRequestSeq || state.selected?.symbol !== symbol) return;
+  const selected = state.selected;
+  const candidate = selected?.external ? rotationCandidateForSymbol(symbol) : selected;
+  const row = selected?.external ? (currentExternalRow(selected) || selected.row) : selected;
+  renderCandidateDetailV2(candidate, selected?.source || "ROTATION", row);
+}
+
 function selectCandidate(c, rank, source="ROTATION") {
   state.selected = { ...c, rank, source, external: false };
   renderRows(state.payload || {});
@@ -963,83 +1215,8 @@ function selectCandidate(c, rank, source="ROTATION") {
   renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
-  const reasons = (c.reasons || []).map(x => `<span class="reason">${x}</span>`).join("");
-  $("detail").className = "detail";
-  $("detail").innerHTML = `
-    <div class="detail-grid">
-      <div><span>Coin</span><strong>${c.symbol}</strong></div>
-      <div><span>Selected From</span><strong>${selectionSourceLabel(source)}</strong></div>
-      <div><span>Display / Source Rank</span><strong>#${rank} / #${c.source_rotation_rank ?? c.rotation_rank ?? "—"} · ${fmtNum(c.total_score,1)}</strong></div>
-      <div><span>Scope</span><strong>${statusLabel(c.presentation_scope || "UNIFIED_OPPORTUNITY")}</strong></div>
-      <div><span>Status</span><strong>${statusLabel(c.status)}</strong></div>
-      <div><span>BS Dev</span><strong>${bsDevLabel(c)}</strong></div>
-      <div><span>BS Plan</span><strong>${c.bs_dev?.bs_plan_state || "—"}</strong></div>
-      <div><span>Signal Dev ID</span><strong>${c.bs_dev?.signal_id || "—"}</strong></div>
-      <div><span>Macro Regime</span><strong>${c.bs_dev?.macro_regime || "—"}</strong></div>
-
-      <div><span>Rotation</span><strong>${c.rotation_state || "—"}</strong></div>
-      <div><span>Flow</span><strong>${c.flow_state || "—"} (${c.flow_admission_count ?? "—"}/4)</strong></div>
-      <div><span>Freshness</span><strong>${c.freshness_state || "—"}</strong></div>
-      <div><span>Room</span><strong>${fmtPct(c.room_to_30d_high_pct)} · ${c.room_state || "—"}</strong></div>
-      <div><span>24H / 7D</span><strong>${fmtPct(c.change_24h_pct)} / ${fmtPct(c.return_7d_pct)}</strong></div>
-      <div><span>D1 / EMA50</span><strong>${fmtPct(c.ema50_d1_distance_pct)}</strong></div>
-      <div><span>RS24 / RS7 BTC</span><strong>${fmtPct(c.rs_24h_vs_btc_pct)} / ${fmtPct(c.rs_7d_vs_btc_pct)}</strong></div>
-      <div><span>BTC Downside Resilience</span><strong>${resilienceBadge(c) || "—"}</strong></div>
-
-      <div><span>Market</span><strong>${c.bs_dev?.market_state || "—"} · ${c.bs_dev?.market_reason || "—"}</strong></div>
-      <div><span>Nearest R Room (obs)</span><strong>${c.bs_dev?.room_available_pct == null ? "—" : fmtPct(c.bs_dev.room_available_pct)}</strong></div>
-      <div><span>Vol 1H / Taker</span><strong>${fmtNum(c.volume_accel_1h,2)}x / ${fmtPct(Number(c.taker_buy_ratio_1h||0)*100)}</strong></div>
-      <div><span>4H</span><strong>${c.structure_4h}</strong></div>
-      <div><span>1H</span><strong>${c.structure_1h}</strong></div>
-      <div><span>Structure Score</span><strong>${fmtNum(c.score_structure,1)}</strong></div>
-      <div><span>Flow Score</span><strong>${fmtNum(c.score_flow,1)}</strong></div>
-    </div>
-
-    <div class="blocker-explainer">
-      <div class="blocker-root">
-        <span class="blocker-kicker">Akar blocker terdekat</span>
-        <strong>${
-          rootBlocker(c)
-            ? `${blockerPhase(rootBlocker(c))} ${blockerText(rootBlocker(c).code)}`
-            : "Tidak ada blocker canonical yang terdeteksi"
-        }</strong>
-        <code>${rootBlocker(c)?.code || "—"}</code>
-        ${rootBlocker(c) ? `<span class="blocker-class class-${blockerClass(c).toLowerCase()}">${blockerClass(c)}</span>` : ""}
-        ${researchMarker(c) ? `<span class="research-marker large class-${blockerClass(c).toLowerCase()}">${researchMarker(c)} ${blockerClass(c)}</span>` : ""}
-      </div>
-      <div class="blocker-chain">
-        ${(c.bs_dev?.blocker_chain || []).map(item => {
-          const codes = (item.codes || []);
-          const meaningful = codes.length || item.status;
-          if (!meaningful) return "";
-          return `
-            <div class="blocker-step ${codes.length ? "blocked" : ""}">
-              <span class="phase-badge">[${item.phase}]</span>
-              <span class="blocker-step-name">${PHASE_NAMES[item.phase] || item.label || item.phase}</span>
-              <span class="blocker-step-status">${item.status || "—"}</span>
-              ${codes.map(code => `<span class="blocker-code" title="${blockerText(code)}">${code}</span>`).join("")}
-            </div>
-          `;
-        }).join("") || '<span class="muted">Evidence blocker belum tersedia.</span>'}
-      </div>
-      <p class="research-note">
-        ${blockerClass(c) === "RESEARCH"
-          ? "*R = research continuation; tetap dipantau/requalifikasi, Canonical READY tidak dilewati."
-          : blockerClass(c) === "HARD"
-            ? "!H = hard blocker; perlu perbaikan/integritas. Tetap tidak ada bypass ke Canonical READY."
-            : blockerClass(c) === "UNKNOWN"
-              ? "!? = taxonomy belum tersedia; UI fail-closed dan tidak melewati Canonical READY."
-              : "INFO / Canonical READY: tidak ada blocker research yang aktif."}
-      </p>
-    </div>
-
-    <div class="reasons">${reasons || '<span class="muted">No reasons</span>'}</div>
-    <div class="reasons" style="margin-top:10px">
-      ${(c.bs_dev?.failures || []).map(x => `<span class="reason">BS akhir: ${x}</span>`).join("") || '<span class="muted">BS blockers: none / pending</span>'}
-    </div>
-  `;
-  $("copyDetailBtn").disabled = false;
-  $("clearDetailBtn").disabled = false;
+  renderCandidateDetailV2(c, source, c);
+  void loadCandidateSonar(c.symbol);
 }
 
 async function loadData(show=false) {
@@ -1342,39 +1519,7 @@ function externalDetailText(row, source) {
 
 function renderExternalCandidate(row, source) {
   const symbol = row?.symbol || state.selected?.symbol || "—";
-  let sourceFields = "";
-  if (source === "MARKET_GAINER" || source === "MARKET_LOSER") {
-    const side = source === "MARKET_LOSER" ? "loser" : "gainer";
-    sourceFields = `
-      <div><span>1H / 4H / 24H</span><strong>${fmtPct(row?.change_1h_pct)} / ${fmtPct(row?.change_4h_pct)} / ${fmtPct(row?.change_24h_pct)}</strong></div>
-      <div><span>Mover State</span><strong>${row ? statusLabel(moverState(row, side, state.moverWindow || "1h")) : "NO LONGER CURRENT"}</strong></div>
-    `;
-  } else if (source === "SONAR_CURRENT_PULSE") {
-    sourceFields = `
-      <div><span>Sonar State</span><strong>${row?.sonar_state || "NO LONGER CURRENT"}</strong></div>
-      <div><span>Score / Pulse</span><strong>${row ? `${row.attention_score ?? "—"} / ${row.sonar_pulse_label || "—"}` : "—"}</strong></div>
-    `;
-  } else if (source === "OPEN_PAPER_POSITION") {
-    sourceFields = `
-      <div><span>Lane / Lifecycle</span><strong>${row ? `${canonicalLane(row)} / ${statusLabel(row.lifecycle_state)}` : "NO LONGER OPEN"}</strong></div>
-      <div><span>Entry / Invalid</span><strong>${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}</strong></div>
-    `;
-  }
-  $("detail").className = "detail";
-  $("detail").innerHTML = `
-    <div class="detail-grid">
-      <div><span>Coin</span><strong>${symbol}</strong></div>
-      <div><span>Selected From</span><strong>${selectionSourceLabel(source)}</strong></div>
-      <div><span>Current Source State</span><strong>${row ? "CURRENT" : "NO LONGER IN CURRENT SNAPSHOT"}</strong></div>
-      <div><span>Current BS Candidate</span><strong>NOT IN CURRENT ROTATION BOARD</strong></div>
-      ${sourceFields}
-    </div>
-    <div class="reasons">
-      <span class="reason">Selection shell only — tidak membuat Entry / SL / TP / READY baru.</span>
-    </div>
-  `;
-  $("copyDetailBtn").disabled = false;
-  $("clearDetailBtn").disabled = false;
+  renderCandidateDetailV2(null, source, { ...(row || {}), symbol });
 }
 
 function selectExternalCandidate(row, source) {
@@ -1393,10 +1538,12 @@ function selectExternalCandidate(row, source) {
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   renderExternalCandidate(row, source);
+  void loadCandidateSonar(row.symbol);
 }
 
 function renderSelectedDetail() {
   if (!state.selected) {
+    $("candidateDetailTitle").textContent = "Candidate Detail";
     $("detail").className = "detail-empty";
     $("detail").textContent = "Belum ada coin dipilih.";
     $("copyDetailBtn").disabled = true;
@@ -1411,6 +1558,7 @@ function renderSelectedDetail() {
 }
 
 function clearCandidateSelection() {
+  state.detailRequestSeq += 1;
   state.selected = null;
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});

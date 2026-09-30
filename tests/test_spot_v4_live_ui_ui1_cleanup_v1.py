@@ -9,7 +9,7 @@ def test_live_root_removes_only_redundant_observation_monitoring_card():
     assert "Buka Observation" not in html
     assert 'href="/observation"' in html
     assert "Open PAPER Positions" in html
-    assert "<h2>Candidate Detail</h2>" in html
+    assert '<h2 id="candidateDetailTitle">Candidate Detail</h2>' in html
 
 
 def test_ui1_shared_selection_shell_covers_live_surfaces_without_new_authority():
@@ -33,5 +33,5 @@ def test_ui1_external_selection_refreshes_detail_without_becoming_rotation_autho
     js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
     assert 'if (state.selected && !state.selected.external)' in js
     assert 'currentExternalRow(state.selected) || state.selected.row' in js
-    assert 'Current BS Candidate</span><strong>NOT IN CURRENT ROTATION BOARD' in js
+    assert 'renderCandidateDetailV2(null, source' in js
     assert 'source="ROTATION"' in js

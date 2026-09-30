@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1582,3 +1582,58 @@ git diff --check                               = PASS
 ```
 
 UI-3 sampai UI-8 belum dikerjakan. Runtime production tetap pada immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
+
+---
+
+## 36. Implementation checkpoint — UI-3 Candidate Detail Revision 2 — 2026-09-30
+
+Session base:
+
+```text
+IMPLEMENTATION_BASE = 5cb5213887c50d95637febee540b4e143ac11c26
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+Candidate Detail source sekarang mengikuti semantic order Revision 2:
+
+```text
+01 CURRENT CONDITION
+02 SONAR / EARLY DETECTION
+03 CURRENT ACTIONABILITY
+04 NEXT CONDITION
+05 SIGNAL / TRADE PLAN     conditional
+06 RISK / TARGET / ROOM    conditional
+```
+
+Desktop memakai dua kolom dalam satu semantic DOM order; mobile menjadi satu kolom tanpa implementasi data terpisah.
+
+`05 SIGNAL / TRADE PLAN` dan `06 RISK / TARGET / ROOM` hanya dirender bila symbol memiliki current economic OPEN plan dengan geometry nyata (`entry_reference`, `invalid_below`, dan target price). Rotation/PRE-READY/market-mover tanpa current plan berhenti di 01–04 dan tidak mendapat Entry/SL/TP sintetis.
+
+Untuk real OPEN plan, UI menampilkan current canonical lane, strategy/profile id, entry reference, fill, invalidation, TP1/TP2 dan plan observed time. Structural risk dan TP1 edge dihitung hanya dari geometry plan nyata; Room dan Liquidity Score hanya ditampilkan bila current candidate evidence tersedia.
+
+Sonar per-symbol sekarang dimuat dari existing read-only `/api/v2/sonar/{symbol}` saat Candidate Detail dibuka. Response lama tidak boleh menimpa symbol baru: request sequence + selected-symbol check diterapkan, dan `Clear` meng-invalidasi request yang masih berjalan.
+
+Existing Sonar source menyediakan `first_seen_at`, current state/score/pulse, tetapi belum menyediakan bounded recent peak-memory fields. Karena itu UI-3 menampilkan Peak State / Peak Score / Peak Detected sebagai `—` bila source tidak memilikinya dan menjelaskan bahwa peak history tidak diinferensikan. Recent Strong Detection / peak-memory tetap scope UI-4.
+
+Actionability fail-closed:
+
+```text
+OPEN plan     -> NO · POSITION ALREADY OPEN / no duplicate entry
+PRE-READY     -> NO + current canonical blocker
+mover-only    -> OBSERVATIONAL ONLY / no plan geometry
+```
+
+Validation:
+
+```text
+focused UI-1 + UI-2 + UI-3 / related regression = 19/19 PASS
+node --check                                         = PASS
+python compile                                       = PASS
+git diff --check                                     = PASS
+```
+
+Binance Spot documentation was re-checked during this session. UI-3 does not add or change any Binance connection; it uses existing web read models only.
+
+UI-4 sampai UI-8 belum dikerjakan. Runtime production tetap belum di-cutover.
