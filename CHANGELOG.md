@@ -1,3 +1,13 @@
+## 2026-09-30 — Evidence Control Center V1 / E6 Performance Integration
+
+- Added read-only `/api/v2/performance/evidence` and expanded `/performance` with lane performance, persisted macro-regime breakdown, A2 multi-horizon MFE/MAE, and Registry readiness.
+- Signal Dev decisive is TP1+ plus CLOSED_INVALID-before-TP1; `CLOSED_PRE_TP1_FAILURE` remains a separate metric.
+- A2 canonical READY research evidence remains a separate cohort with `cohort_mixing=false`; it is not presented as realized Signal Dev PnL.
+- Live replay: FAST 377 signals / 248 decisive; MEDIUM 40 / 27; SWING 17 / 15. A2 has 818 rows; 6h median MFE 2.7636%, MAE -1.6999%.
+- BTC/USDT.D breakdown uses persisted Signal Dev `macro_regime`; no retroactive current-market join.
+- Validation: 43/43 direct regression PASS, JS/Python compile PASS, live-source replay PASS, duplicate DOM IDs 0.
+- No new Binance request, BS/READY/PAPER/Telegram/BE/LIVE mutation. Production deploy remains pending.
+
 ## 2026-09-30 — Evidence Control Center V1 / E5 Production Activation
 
 - Activated E5 `/observation` evidence integration from exact merged SHA `c944eee494ca41fce9ce539ca6ebbe822007d056`.

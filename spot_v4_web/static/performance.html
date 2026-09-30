@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Signal Performance · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a12">
+  <link rel="stylesheet" href="/static/app.css?v=10a60">
 </head>
 <body><div class="shell">
   <header class="topbar">
@@ -43,6 +43,63 @@
     <article><span>TP1+ / Filled</span><strong id="tp1">—</strong></article>
     <article><span>Realized PnL</span><strong>Belum tersedia</strong></article>
   </section>
+  <section class="panel performance-evidence-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Lane Performance Evidence</h2>
+        <p class="muted">Canonical Signal Dev only · decisive = TP1+ atau CLOSED_INVALID sebelum TP1. PRE-TP1 failure dilaporkan terpisah.</p>
+      </div>
+      <span id="perfEvidenceStatus" class="pill low">—</span>
+    </div>
+    <div class="table-wrap">
+      <table class="performance-table lane-performance-table">
+        <thead><tr><th>Lane</th><th>Signals</th><th>Filled</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
+        <tbody id="lanePerformanceRows"><tr><td colspan="8" class="loading">Memuat lane evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel performance-evidence-panel">
+    <div class="panel-head">
+      <div>
+        <h2>BTC / USDT.D Regime Breakdown</h2>
+        <p class="muted">Regime yang tersimpan bersama Signal Dev decision. MEDIUM/SWING ditampilkan tanpa mengubah admission authority.</p>
+      </div>
+    </div>
+    <div class="table-wrap performance-regime-wrap">
+      <table class="performance-table regime-performance-table">
+        <thead><tr><th>Lane</th><th>Macro Regime</th><th>Signals</th><th>Decisive</th><th>TP1+</th><th>Invalid &lt; TP1</th><th>PRE-TP1 Failure</th><th>TP1 / Decisive</th></tr></thead>
+        <tbody id="regimePerformanceRows"><tr><td colspan="8" class="loading">Memuat regime evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel performance-evidence-panel">
+    <div class="panel-head">
+      <div>
+        <h2>A2 Multi-Horizon MFE / MAE</h2>
+        <p class="muted">Cohort terpisah: canonical READY research outcome, independent of exit policy. Bukan realized Signal Dev PnL.</p>
+      </div>
+      <span id="a2CohortBadge" class="pill low">—</span>
+    </div>
+    <div class="table-wrap">
+      <table class="performance-table horizon-performance-table">
+        <thead><tr><th>Horizon</th><th>Mature Complete</th><th>Partial</th><th>Median MFE</th><th>Median MAE</th></tr></thead>
+        <tbody id="horizonPerformanceRows"><tr><td colspan="5" class="loading">Memuat A2 horizon evidence…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel performance-evidence-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Performance Evidence Readiness</h2>
+        <p class="muted">Registry state only. READY_FOR_EVALUATION bukan READY_FOR_PROMOTION.</p>
+      </div>
+    </div>
+    <div id="performanceEvidenceCards" class="performance-evidence-grid"><div class="loading">Memuat Evidence Registry…</div></div>
+  </section>
+
   <section class="panel"><div class="panel-head performance-table-head"><div><h2>Riwayat canonical</h2>
     <span id="shown" class="muted"></span></div><div class="pagination-actions">
       <button class="btn secondary" id="perfPrev">← Prev</button><span id="perfPageLabel" class="muted">Page —</span>
@@ -54,4 +111,4 @@
   <section class="panel"><div class="panel-head"><h2>Detail rencana</h2></div>
     <div id="detail" class="trade-detail-panel detail-empty">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=10b2"></script></body></html>
+</div><script src="/static/performance.js?v=10b3"></script></body></html>
