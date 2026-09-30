@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **UI-0..UI-7 SOURCE COMPLETE / UI-8 PRE-CUTOVER READY / ROOT CUTOVER REQUIRED / NOT DEPLOYED**
+Status: **LIVE UI REVISION 2 DEPLOYED / UI-0..UI-8 COMPLETE / EXACT-SHA CUTOVER PASS**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -2310,3 +2310,144 @@ after atomic symlink switch with successful restore:
 ```
 
 This removes ambiguity between a pre-cutover validation/build failure and an actual post-cutover rollback.
+
+
+---
+
+## 43. UI-8 production closeout — exact-SHA cutover PASS — 2026-10-01
+
+Final deployed presentation SHA:
+
+```text
+DEPLOY_SHA = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+CURRENT_RELEASE = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/a8bd30547b60aa578d748b1ee6e1d6a563f93504
+CUTOVER = PASS
+RUNTIME_SOURCE_PARITY = PASS
+```
+
+Root cutover receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_LIVE_UI_R2_UI8-a8bd3054-20260930T220328Z/deploy.receipt.txt
+```
+
+Rollback script:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_LIVE_UI_R2_UI8-a8bd3054-20260930T220328Z/rollback.sh
+```
+
+Final cutover receipt:
+
+```text
+CUTOVER_SCRIPT_EXACT_SHA = PASS
+STAGE_PARITY = 17/17 PASS
+READ_ONLY_PREFLIGHT = PASS
+UI_R2_CONTRACT = PASS
+RELEASE_PARITY = 17/17 PASS
+HTTP_UI8_ACCEPTANCE = PASS
+UI_STATUS = FRESH
+CANDIDATES = 10
+OPEN_POSITIONS = 1
+MOVER_MAX_EVENT_AGE_MS = 303
+RUNTIME_SOURCE_PARITY = PASS
+FRESH_ROTATION_WEB_RESTART = YES
+UNIFIED_BS_RESTART = NO
+SIGNAL_DEV_RESTART = NO
+BE_TIMERS_ENABLED = 0
+LIVE_ORDER_CHANGE = NO
+FINAL_STATUS = PASS_LIVE_UI_R2_UI8_EXACT_SHA_CUTOVER
+```
+
+Only the presentation service restarted. Unified BS and PAPER timers stayed active; BE execution timers remained disabled.
+
+### Production latency — cutover receipt
+
+```text
+PRE
+/                p50 4.08 ms
+/api/latest      p50 251.06 ms
+/api/v2/sonar    p50 4.67 ms
+
+POST
+/                p50 3.94 ms
+/api/latest      p50 249.40 ms
+/api/v2/sonar    p50 11.08 ms
+live movers      p50 9.07 ms
+candidate detail p50 2.20 ms
+```
+
+The post-cutover Sonar p50 is higher than the immediate pre-cutover p50 but remains low-ms; the previous cold-path ~1s spike did not persist in the post-cutover acceptance set.
+
+### Independent post-cutover audit
+
+A separate read-only VPS audit after the operator command confirmed:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+fresh-rotation-web.service = active/running
+UI model = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI status = FRESH
+decision_authority = NONE
+BE connected = FALSE
+legacy fallback = FALSE
+rotation candidates = 10
+OPEN PAPER positions = 1
+Recent Strong model = SPOT_V4_WEB_SONAR_RECENT_STRONG_V1
+Recent Strong rows = 12
+live mover ready = TRUE
+live mover stale = FALSE
+live mover connected = TRUE
+live mover event age = 173 ms
+backend Binance stream connections = 1
+browser Binance stream connections = 0
+Candidate Deep Detail = PASS
+Observation / Performance / Research / Sonar routes = PASS
+```
+
+Independent five-sample latency after cutover:
+
+```text
+/                p50 2.92 ms
+/api/latest      p50 253.29 ms
+/api/v2/sonar    p50 3.21 ms
+live movers      p50 8.41 ms
+```
+
+Operator screenshot visual sanity also confirms the Revision 2 root sections render together: Current Pulse, Recent Strong, FAST/MEDIUM/HOLD horizons, Rotation Review, live Market Movers, Rotation Candidates, Open PAPER Positions, and Candidate Detail controls.
+
+### First failed SHA retained for forensic trace
+
+The never-activated failed-attempt release still exists:
+
+```text
+presentation/releases/ce4da6f514e66661445c92ee55fc4a7a3f884d06
+```
+
+Post-cutover reference audit found:
+
+```text
+ORPHAN_IS_CURRENT = NO
+ORPHAN_SYMLINK_REFS = 0
+owner = root:root
+```
+
+It is safe from an active-runtime reference perspective but is intentionally retained for forensic trace. No cleanup is required for Live UI R2 closeout.
+
+### Final architecture status
+
+```text
+UI-0 baseline audit                 = COMPLETE
+UI-1 selection shell                = DEPLOYED
+UI-2 horizon decision model         = DEPLOYED
+UI-3 Candidate Detail R2            = DEPLOYED
+UI-4 Recent Strong Sonar memory     = DEPLOYED
+UI-5 Binance-speed market movers    = DEPLOYED
+UI-6 Rotation / Replacement Review  = DEPLOYED
+UI-7 lazy deep detail / Copy Detail = DEPLOYED
+UI-8 exact-SHA cutover              = PASS
+```
+
+Live UI Revision 2 is therefore closed as deployed. Any further changes must start as a new scoped plan/phase rather than extending UI-8.
