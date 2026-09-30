@@ -317,4 +317,3 @@ def test_frozen_plan_stays_frozen_when_source_lifecycle_disappears():
     assert row["wait_reason_codes"] == []
     assert row["shadow_plan"] is not None
     assert row["forward_outcome"]["state"] == "OPEN"
-
