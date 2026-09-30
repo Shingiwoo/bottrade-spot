@@ -527,8 +527,12 @@ def build_consumed_plan_requalification_shadow(
     # observer keeps its forward registration immutable and supplies the same
     # bounded snapshot-price stream used by this research outcome.
     for key, registration in registrations.items():
-        if isinstance(registration, dict):
-            _update_outcome(registration, fn_idx.get(str(key)), now=now)
+        if not isinstance(registration, dict):
+            continue
+        if registration.get("shadow_plan") is not None:
+            registration["state"] = "SHADOW_PLAN_FROZEN"
+            registration["wait_reason_codes"] = []
+        _update_outcome(registration, fn_idx.get(str(key)), now=now)
 
     rows = sorted(
         (r for r in registrations.values() if isinstance(r, Mapping)),
