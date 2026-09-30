@@ -72,3 +72,21 @@ The page also renders Evidence Registry status for A2, R4, R4.1, and R5.
 Browser code does not derive promotion readiness or universal sample thresholds.
 
 Production activation of this E6 extension remains pending.
+
+## Evidence Control Center E6 production closeout — 2026-09-30
+
+E6 is now active in production at exact presentation SHA
+`15c9d675171b4e09c20563805f28c91c5669b7a1`.
+
+Runtime acceptance passed for canonical Performance, Performance Evidence,
+Evidence Registry, and the existing Observation/Sonar/Research pages.
+Presentation parity passed `16/16` before and after cutover.
+
+Signal Dev and A2 remain separate cohorts (`cohort_mixing=false`). The page
+does not reinterpret A2 as realized Signal Dev performance or PnL.
+
+Only `fresh-rotation-web.service` restarted. Unified BS and canonical Signal
+Dev PAPER timers remained active.
+
+No new Binance request and no BS/READY/PAPER/Telegram/BE/LIVE mutation was
+introduced.
