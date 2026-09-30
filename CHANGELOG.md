@@ -1,3 +1,11 @@
+## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
+
+- Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.
+- Runtime hash parity and py_compile PASS for packet core, runner, and S1 adapter.
+- MOVRUSDT and ARKUSDT production packet acceptance PASS with analysis_ready=true, source_errors=0, Sonar evidence present, and unchanged decision authority NONE.
+- S1 Data Packet 2.2 compatibility acceptance PASS; A2 outcome read remains false.
+- No service/timer restart, new scheduler, Sonar detector/capacity change, READY/PAPER/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-30 — Web Project Progress Status V1 Production Closeout
 
 - PR #520 merged at exact SHA `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.

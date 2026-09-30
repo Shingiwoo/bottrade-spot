@@ -298,3 +298,32 @@ packets and preserves both Sonar blocks byte/value-equivalent.
 
 No Sonar detector/capacity, READY, PAPER, Telegram, BE, or live-order change is
 introduced.
+
+
+## V2.2 production activation closeout — 2026-09-30
+
+Status: PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS
+
+Merged and deployed source SHA: da590e3e97a7219cf13ac24c8cb9345b5ecad656 (PR #521).
+
+Runtime files:
+
+- /home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sop_analysis_data_packet_v2.py
+- /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sop_analysis_data_packet_v2.py
+- /home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sop_v2_analytical_adapter_v1.py
+
+Runtime SHA256 parity: PASS. py_compile: PASS.
+
+Production acceptance:
+
+- MOVRUSDT: analysis_ready=true, source_errors=0, sonar detected, REACCEL lane, MARKET_MOVER_CONFIRMED, 15M structure PASS, 5M execution PASS, flow PASS.
+- ARKUSDT: analysis_ready=true, source_errors=0, sonar detected, MARKET_MOVER_CONFIRMED, 15M structure PASS, 5M execution PASS, flow PASS.
+- S1 adapter with Data Packet 2.2.0: PASS; A2 outcome read remains false.
+
+Deployment receipt:
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SOP_ANALYSIS_DATA_PACKET_V2_2-da590e3e-20260930T084038Z/deploy.receipt.txt
+
+Rollback:
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SOP_ANALYSIS_DATA_PACKET_V2_2-da590e3e-20260930T084038Z/rollback.sh
+
+No service/timer restart, no new scheduler, no Sonar detector/capacity change, and no READY/PAPER/Telegram/BE/LIVE-order mutation.
