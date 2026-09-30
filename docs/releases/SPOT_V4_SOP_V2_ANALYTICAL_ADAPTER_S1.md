@@ -398,3 +398,14 @@ READY/PAPER/Telegram/BE/live mutation = NO
 S1 is now active as an on-demand read-only analytical adapter. It remains a
 data/evidence bridge only; assistant reasoning still owns the final SOP V2
 analysis and FORMAT ANALISIS STANDARD V2.
+
+
+## Data Packet V2.2 compatibility — 2026-09-30
+
+S1 now accepts either historical SOP_ANALYSIS_DATA_PACKET_V2 / 2.1.0 or
+current 2.2.0.
+
+For a V2.2 packet, S1 keeps sonar_context and sonar_transition unchanged.
+Its enrichment scope remains exactly the same five analytical sections. This
+compatibility update grants no Sonar, READY, target, entry or execution
+authority.

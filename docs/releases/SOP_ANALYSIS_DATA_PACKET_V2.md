@@ -266,3 +266,35 @@ magnitude, hyper phase/status, or selected invalidation.
 
 See:
 `docs/releases/SPOT_V4_SOP_V2_ANALYTICAL_ADAPTER_S1.md`.
+
+
+## V2.2 Sonar handoff upgrade — 2026-09-30
+
+Status: IMPLEMENTED / PREDEPLOY VALIDATION
+
+    packet_version = SOP_ANALYSIS_DATA_PACKET_V2
+    schema_version = 2.2.0
+    packet_class   = SOP_V2_1_DATA_REQUIREMENTS_PACKET
+    requirements  = SOP-ANALISIS-CRYPTO-v2.1.md
+
+V2.2 fixes an analysis-handoff gap without changing Sonar detection or trading
+authority. New blocks are sonar_context and sonar_transition.
+
+Sources are existing persisted causal artifacts only: Micro Sonar, Unified
+Attention Sonar, FAST Strength Ingress, Major-Mover Precursor, Sonar FAST
+Qualification, and Sonar Entry Decision / Fresh Registry.
+
+The runner remains on-demand and adds no scheduler. Missing/stale detail stays
+explicitly unavailable/null and is never reconstructed from later outcomes.
+
+MOVR/ARK are regression fixtures for the handoff contract. MOVR verifies
+repeated fresh-strength episodes and SECOND_LEG/revalidation evidence can reach
+assistant reasoning. ARK verifies earlier ignition/Market-Mover evidence remains
+auditable while stale live flow/RS/execution detail is not falsely treated as
+current.
+
+The S1 Analytical Adapter accepts both historical 2.1.0 and current 2.2.0 base
+packets and preserves both Sonar blocks byte/value-equivalent.
+
+No Sonar detector/capacity, READY, PAPER, Telegram, BE, or live-order change is
+introduced.
