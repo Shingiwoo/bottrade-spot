@@ -472,6 +472,196 @@ def latest():
         return _unavailable_response(reason)
 
 
+_FALSE_NEGATIVE_CACHE_LOCK = threading.Lock()
+_FALSE_NEGATIVE_CACHE = {"fingerprint": None, "value": None}
+
+
+def _false_negative_snapshot_cached():
+    path = RESEARCH / "spot_v4_fast_market_mover_false_negative_v1" / "latest.json"
+    fingerprint = _stat_token(path)
+    cached = _FALSE_NEGATIVE_CACHE
+    if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+        return cached["value"]
+    with _FALSE_NEGATIVE_CACHE_LOCK:
+        fingerprint = _stat_token(path)
+        if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+            return cached["value"]
+        value = _load_json_file(path)
+        if value.get("model") != "SPOT_V4_FAST_MARKET_MOVER_FALSE_NEGATIVE_V1":
+            raise ValueError("FALSE_NEGATIVE_MODEL_MISMATCH")
+        if value.get("decision_authority") != "NONE":
+            raise ValueError("FALSE_NEGATIVE_AUTHORITY_VIOLATION")
+        if value.get("automatic_promotion") is not False:
+            raise ValueError("FALSE_NEGATIVE_AUTOMATIC_PROMOTION_VIOLATION")
+        if value.get("outcome_feedback_to_selection") is not False:
+            raise ValueError("FALSE_NEGATIVE_OUTCOME_FEEDBACK_VIOLATION")
+        if value.get("execution_effect") != "NONE":
+            raise ValueError("FALSE_NEGATIVE_EXECUTION_EFFECT_VIOLATION")
+        for flag in (
+            "quality_threshold_change",
+            "sonar_capacity_change",
+            "ready_mutation",
+            "paper_mutation",
+            "telegram_mutation",
+            "be_mutation",
+            "live_order_change",
+        ):
+            if value.get(flag) is not False:
+                raise ValueError(f"FALSE_NEGATIVE_MUTATION_VIOLATION:{flag}")
+        cached["fingerprint"] = fingerprint
+        cached["value"] = value
+        return value
+
+
+def _false_negative_outcome(row, horizon):
+    snapshot_key = {
+        "120m": "snapshot_120m",
+        "360m": "snapshot_360m",
+        "720m": "snapshot_720m",
+    }.get(horizon)
+    resolved_key = {
+        "120m": "resolved_120m",
+        "360m": "resolved_360m",
+        "720m": "resolved_720m",
+    }.get(horizon)
+    if snapshot_key is None or resolved_key is None:
+        return "UNAVAILABLE"
+    if not bool(row.get(resolved_key)):
+        return "PENDING"
+    snapshot = row.get(snapshot_key)
+    if not isinstance(snapshot, dict):
+        return "UNAVAILABLE"
+    mfe = snapshot.get("mfe_pct")
+    try:
+        mfe = float(mfe)
+    except (TypeError, ValueError):
+        return "UNAVAILABLE"
+    if mfe >= 10:
+        return "HIT_10"
+    if mfe >= 8:
+        return "HIT_8"
+    if mfe >= 6:
+        return "HIT_6"
+    if mfe >= 4:
+        return "HIT_4"
+    return "NO_4_HIT"
+
+
+def _false_negative_projection(row, horizon):
+    snapshot_key = {
+        "120m": "snapshot_120m",
+        "360m": "snapshot_360m",
+        "720m": "snapshot_720m",
+    }[horizon]
+    resolved_key = {
+        "120m": "resolved_120m",
+        "360m": "resolved_360m",
+        "720m": "resolved_720m",
+    }[horizon]
+    return {
+        "registration_id": row.get("registration_id"),
+        "symbol": row.get("symbol"),
+        "lane": "FAST",
+        "classification": row.get("classification"),
+        "decision_action": row.get("decision_action"),
+        "decision_id": row.get("decision_id"),
+        "signal_id": row.get("signal_id"),
+        "opportunity_id": row.get("opportunity_id"),
+        "generation_id": row.get("generation_id"),
+        "registered_at": row.get("registered_at"),
+        "last_observed_at": row.get("last_observed_at"),
+        "age_min": row.get("age_min"),
+        "horizon": horizon,
+        "resolved": bool(row.get(resolved_key)),
+        "outcome": _false_negative_outcome(row, horizon),
+        "snapshot": row.get(snapshot_key) if isinstance(row.get(snapshot_key), dict) else None,
+        "gate_reason_codes": list(row.get("gate_reason_codes") or []),
+        "fast_strength_reason_codes": list(row.get("fast_strength_reason_codes") or []),
+        "mover_context": dict(row.get("mover_context") or {}),
+        "btc_regime": None,
+        "btc_regime_status": "NOT_RECORDED_IN_SOURCE_V1",
+    }
+
+
+@app.get("/api/v2/observation/false-negative")
+def observation_false_negative_latest(
+    page: int = 1,
+    page_size: int = 25,
+    lane: str = "all",
+    classification: str = "all",
+    btc_regime: str = "all",
+    horizon: str = "120m",
+    outcome: str = "all",
+):
+    model = "SPOT_V4_WEB_FALSE_NEGATIVE_OBSERVATION_V1"
+    try:
+        source = _false_negative_snapshot_cached()
+        if horizon not in {"120m", "360m", "720m"}:
+            horizon = "120m"
+        rows = [_false_negative_projection(row, horizon) for row in (source.get("rows") or [])]
+        rows = [
+            row for row in rows
+            if (lane in {"all", "FAST"})
+            and (classification == "all" or row.get("classification") == classification)
+            and (btc_regime in {"all", "NOT_RECORDED_IN_SOURCE_V1"})
+            and (outcome == "all" or row.get("outcome") == outcome)
+        ]
+        rows.sort(key=lambda row: str(row.get("registered_at") or ""), reverse=True)
+        rows, pagination = _page(rows, page, page_size)
+        horizon_summary = (
+            ((source.get("summary") or {}).get("horizon_summary") or {})
+            .get(horizon, {})
+        )
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_model": source.get("model"),
+            "source_schema_version": source.get("schema_version"),
+            "horizon": horizon,
+            "summary": {
+                "registered": (source.get("summary") or {}).get("registered"),
+                "resolved": (horizon_summary.get("all") or {}).get("resolved"),
+                "horizon": horizon_summary.get("all") or {},
+                "classification_counts": (source.get("summary") or {}).get("classification_counts") or {},
+                "btc_regime_status": "NOT_RECORDED_IN_SOURCE_V1",
+            },
+            "rows": rows,
+            "pagination": pagination,
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": source.get("evaluated_at"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+                "automatic_promotion": False,
+                "outcome_feedback_to_selection": False,
+                "btc_regime_available": False,
+                "btc_regime_status": "NOT_RECORDED_IN_SOURCE_V1",
+            },
+        }
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": model,
+            "schema_version": "1.0.0",
+            "detail": f"FALSE_NEGATIVE_SOURCE_UNAVAILABLE:{type(exc).__name__}",
+            "summary": {},
+            "rows": [],
+            "pagination": _page([], page, page_size)[1],
+            "ui": {
+                "status": "UNAVAILABLE",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+                "automatic_promotion": False,
+                "outcome_feedback_to_selection": False,
+                "btc_regime_available": False,
+                "btc_regime_status": "NOT_RECORDED_IN_SOURCE_V1",
+            },
+        })
+
+
 @app.get("/api/v2/observation")
 def observation_latest(
     page: int = 1,

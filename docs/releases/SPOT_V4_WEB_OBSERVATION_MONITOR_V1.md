@@ -255,3 +255,23 @@ sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
 SPOT_V4_WEB_OBSERVATION_MONITOR-705c5a58-20260924T181754Z/
 rollback.sh
 ```
+
+## Evidence Control Center E5 extension — 2026-09-30
+
+The Observation page now has an implementation-ready second evidence plane for
+`FAST False-Negative Observation` while preserving the existing Post-Exit queue.
+
+New read model:
+
+```text
+/api/v2/observation/false-negative
+```
+
+The false-negative read model is horizon-causal (2h/6h/12h), read-only, and
+filters by FAST lane, producer classification, selected horizon, and outcome.
+BTC regime remains explicitly unavailable because producer V1 does not persist
+a causal regime at registration; the UI shows `NOT_RECORDED_IN_SOURCE_V1`
+instead of backfilling from current market conditions.
+
+Production activation of this E5 extension is pending. The existing production
+Post-Exit Observation page remains unchanged until that cutover.

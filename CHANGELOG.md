@@ -1,3 +1,12 @@
+## 2026-09-30 — Evidence Control Center V1 / E5 Observation Integration
+
+- Split `/observation` into Post-Exit Observation and FAST False-Negative Observation evidence planes while preserving the existing post-exit contract.
+- Added read-only `/api/v2/observation/false-negative` over the persisted FAST false-negative producer with lane/classification/horizon/outcome filtering and horizon-snapshot outcome semantics.
+- Explicitly surface BTC regime as `NOT_RECORDED_IN_SOURCE_V1`; no historical row is joined to current BTC conditions.
+- Added fail-closed checks for authority, automatic promotion, outcome-feedback, execution-effect, quality/capacity change, and trading mutation flags.
+- Live source replay: Post-Exit 18 monitoring rows; False-Negative 758 registered, 659 resolved at 2h, 483 at 6h, 190 at 12h.
+- No new Binance request, producer/scheduler change, BS/READY/PAPER/Telegram/BE/LIVE mutation. Production deploy remains pending.
+
 ## 2026-09-30 — Evidence Control Center V1 / E4 Production Activation
 
 - Activated E4 `/sonar` evidence integration from exact merged SHA `f22226b5260da6b1a9474f0af00a30be39c8110d`.

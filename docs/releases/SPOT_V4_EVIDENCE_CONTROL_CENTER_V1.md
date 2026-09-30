@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1/E2/E3/E4 PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
+Status: **E1/E2/E3/E4 PRODUCTION ACTIVE · E5 OBSERVATION INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 Date: 2026-09-30
 
@@ -414,3 +414,120 @@ SPOT_V4_E4_SONAR_EVIDENCE-f22226b5-20260930T020629Z/ui-cutover.receipt.txt
 
 Next implementation phase is E5 `/observation` evidence integration. E5 is
 not part of this activation closeout.
+
+## E5 `/observation` evidence integration
+
+E5 splits Observation into two read-only evidence planes:
+
+```text
+POST-EXIT OBSERVATION
+  = already-closed Signal Dev economic positions that remain under observation
+
+FAST FALSE-NEGATIVE OBSERVATION
+  = suppressed/rejected FAST candidates measured forward at frozen horizons
+```
+
+The existing Post-Exit Observation contract remains unchanged and continues to
+use `/api/v2/observation`.
+
+E5 adds a new read-only projection:
+
+```text
+GET /api/v2/observation/false-negative
+model = SPOT_V4_WEB_FALSE_NEGATIVE_OBSERVATION_V1
+```
+
+The endpoint reads only the persisted producer:
+
+```text
+research/spot_v4_fast_market_mover_false_negative_v1/latest.json
+```
+
+It adds no Binance request and does not invoke the false-negative producer.
+
+Supported false-negative filters:
+
+- lane: ALL / FAST;
+- classification: ACTIONABLE_BUT_SUPPRESSED, DECISION_MISSING, WAIT_RETEST,
+  WAIT_RECLAIM, WAIT_PULLBACK, CHASE, INVALID;
+- horizon: 120m / 360m / 720m;
+- outcome: HIT_10 / HIT_8 / HIT_6 / HIT_4 / NO_4_HIT / PENDING;
+- BTC regime provenance: ALL / NOT_RECORDED_IN_SOURCE_V1.
+
+Outcome classification is derived only from the frozen MFE snapshot for the
+selected horizon. Later price movement cannot upgrade an earlier horizon.
+
+### BTC regime provenance gap
+
+The current False-Negative V1 producer does not persist a causal BTC regime at
+registration. E5 therefore does **not** join a historical row to the current BTC
+regime and does not infer one from price returns.
+
+Every projected row exposes:
+
+```text
+btc_regime = null
+btc_regime_status = NOT_RECORDED_IN_SOURCE_V1
+```
+
+This is an explicit data-contract gap for a future producer revision, not a UI
+error. Filling it requires causal producer evidence at registration time.
+
+### Fail-closed source validation
+
+The presentation endpoint rejects a source that changes any of:
+
+```text
+decision_authority != NONE
+automatic_promotion != false
+outcome_feedback_to_selection != false
+execution_effect != NONE
+quality_threshold_change != false
+sonar_capacity_change != false
+READY/PAPER/Telegram/BE/live mutation flags != false
+```
+
+### Point-in-time validation
+
+Live source replay during E5 implementation:
+
+```text
+POST-EXIT:
+  observation_active       = 21
+  monitoring_rows          = 18
+  closed_tp1               = 11
+  closed_pre_tp1           = 6
+  reconciled               = 1
+  counterfactual_tp2_plus  = 10
+
+FALSE-NEGATIVE:
+  registered               = 758
+  2h resolved              = 659
+  2h +4%                   = 13.0501%
+  6h resolved              = 483
+  6h +4%                   = 24.2236%
+  12h resolved             = 190
+  12h +4%                  = 28.9474%
+```
+
+These counts are forward-moving runtime evidence and are not frozen acceptance
+thresholds.
+
+Safety boundary:
+
+```text
+DECISION_AUTHORITY = NONE
+AUTOMATIC_PROMOTION = false
+OUTCOME_FEEDBACK_TO_SELECTION = false
+NEW_BINANCE_REQUEST = NO
+FALSE_NEGATIVE_PRODUCER_CHANGE = NO
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+```
+
+E5 production deployment remains pending a separate exact-SHA controlled
+cutover. E6 `/performance` is not part of E5.
