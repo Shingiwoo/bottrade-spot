@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **PLANNED / DOCUMENTED / REVISION 2 / IMPLEMENTATION DEFERRED TO NEXT CHAT**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1471,3 +1471,52 @@ Observation data unchanged = YES
 Candidate Detail remains = YES
 Open PAPER Positions remains = YES
 ```
+
+---
+
+## 34. Implementation checkpoint — UI-0 + UI-1 — 2026-09-30
+
+Session dibatasi sesuai kontrak maksimum 20 menit.
+
+```text
+IMPLEMENTATION_BASE = d0dc164762048b5dfff7e911fe819490c0be3aba
+ACTIVE_PRESENTATION_RELEASE = 5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+UI-0 read-only audit selesai. Baseline aktif:
+
+```text
+/api/latest payload      = 4,250,859 bytes
+/api/latest p50          = ~286.5 ms
+/api/v2/sonar p50        = ~5.5 ms
+root HTML p50            = ~4.4 ms
+Observation HTML p50     = ~3.5 ms
+market-mover source age  = ~378 s pada audit
+BS source age            = ~28 s pada audit
+web MemoryCurrent        = ~775 MB
+```
+
+Browser render latency belum diukur pada checkpoint ini karena VPS tidak memiliki
+binary headless Chromium/Chrome yang didukung. Nilai tersebut tidak diarang dan
+tetap menjadi acceptance item UI-8.
+
+UI-1A source cleanup selesai: hanya card `Observation Monitoring` dan duplicate
+`Buka Observation` pada root Live yang dihapus. Top-nav Observation, halaman
+Observation, backend/data Observation, Open PAPER Positions, dan Candidate Detail
+tetap ada.
+
+UI-1 shared selection shell juga selesai pada sesi lanjutan yang sama: Rotation,
+Top Gainers/Losers, Sonar Current Pulse, dan Open PAPER Positions memilih simbol ke
+Candidate Detail yang sama. `Clear` hanya menghapus selection dan tidak mengubah
+market-mover window. Jika simbol bukan current Rotation candidate, UI hanya
+menampilkan source snapshot dan eksplisit tidak membuat Entry/SL/TP/READY sintetis.
+
+Focused UI-1 gate = 9/9 PASS; `node --check` = PASS; `git diff --check` = PASS.
+Satu monolithic Phase9D test tidak dijadikan gate karena masih membawa assertion
+Observation legacy yang sudah tidak cocok dengan current Observation implementation
+di `main`; file test legacy tidak dimodifikasi oleh UI-1.
+
+UI-2 sampai UI-8 belum dikerjakan. Tidak ada cutover runtime pada checkpoint ini.

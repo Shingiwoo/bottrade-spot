@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a20">
+  <link rel="stylesheet" href="/static/app.css?v=10a21">
 </head>
 <body>
   <div class="shell">
@@ -198,23 +198,16 @@
       </div>
     </section>
 
-    <section class="panel observation-link-panel">
-      <div class="panel-head">
-        <div>
-          <h2>Observation Monitoring</h2>
-          <p class="muted">Closed economic positions tetap diamati di halaman khusus dengan filter dan pagination.</p>
-        </div>
-        <a class="btn secondary" href="/observation">Buka Observation →</a>
-      </div>
-    </section>
-
     <section class="panel">
       <div class="panel-head">
         <div>
           <h2>Candidate Detail</h2>
           <p class="muted">Klik baris coin untuk melihat alasan, akar blocker [P3–P8], dan komponen skor. *R = research only.</p>
         </div>
-        <button id="copyDetailBtn" class="btn secondary" disabled>Copy Detail</button>
+        <div class="actions">
+          <button id="clearDetailBtn" class="btn secondary" disabled>Clear</button>
+          <button id="copyDetailBtn" class="btn secondary" disabled>Copy Detail</button>
+        </div>
       </div>
       <div id="detail" class="detail-empty">Belum ada coin dipilih.</div>
     </section>
@@ -238,6 +231,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a21"></script>
+  <script src="/static/app.js?v=10a22"></script>
 </body>
 </html>

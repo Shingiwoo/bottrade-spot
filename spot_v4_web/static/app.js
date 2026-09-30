@@ -535,6 +535,7 @@ function liveSonarRankedRows(payload) {
 }
 
 function renderLiveSonar(payload) {
+  state.liveSonarPayload = payload;
   const target = $("liveSonarRows");
   const status = $("liveSonarStatus");
   if (!target || !status) return;
@@ -579,8 +580,9 @@ function renderLiveSonar(payload) {
     sonarState.textContent = row.sonar_state || "—";
 
     item.append(rank, coin, pulse, score, sonarState);
+    if (state.selected?.symbol === row.symbol) item.classList.add("selected");
     item.addEventListener("click", () => {
-      window.location.href = "/sonar";
+      selectExternalCandidate(row, "SONAR_CURRENT_PULSE");
     });
     target.appendChild(item);
   });
@@ -601,6 +603,7 @@ async function loadLiveSonarWatch() {
     );
     if (!response.ok) throw new Error("sonar unavailable");
     renderLiveSonar(await response.json());
+    if (state.selected?.external && state.selected.source === "SONAR_CURRENT_PULSE") renderSelectedDetail();
   } catch (_) {
     const target = $("liveSonarRows");
     const status = $("liveSonarStatus");
@@ -712,6 +715,10 @@ function renderMoverSide(rows, side, windowName, targetId) {
       <td><span class="mover-state">${statusLabel(stateText)}</span></td>
     `;
     tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
+    if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
+    tr.addEventListener("click", () => {
+      selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
+    });
     const copyOne = tr.querySelector(".mover-copy-one");
     if (copyOne) {
       copyOne.addEventListener("click", (ev) => {
@@ -879,6 +886,10 @@ function renderActiveRows(payload) {
       <td class="copy-cell"><button class="btn mini active-copy icon-only" title="Copy signal" aria-label="Copy signal">📋</button></td>
     `;
 
+    if (state.selected?.symbol === s.symbol) tr.classList.add("selected");
+    tr.addEventListener("click", () => {
+      selectExternalCandidate(s, "OPEN_PAPER_POSITION");
+    });
     tr.querySelector(".pin-toggle").addEventListener("click", (ev) => {
       ev.stopPropagation();
       toggleActivePin(signalId);
@@ -939,14 +950,18 @@ function renderObservationRows(payload) {
   }
 }
 
-function selectCandidate(c, rank) {
-  state.selected = { ...c, rank };
-  renderRows(state.payload);
+function selectCandidate(c, rank, source="ROTATION") {
+  state.selected = { ...c, rank, source, external: false };
+  renderRows(state.payload || {});
+  renderMarketMovers(state.payload || {});
+  renderActiveRows(state.payload || {});
+  if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   const reasons = (c.reasons || []).map(x => `<span class="reason">${x}</span>`).join("");
   $("detail").className = "detail";
   $("detail").innerHTML = `
     <div class="detail-grid">
       <div><span>Coin</span><strong>${c.symbol}</strong></div>
+      <div><span>Selected From</span><strong>${selectionSourceLabel(source)}</strong></div>
       <div><span>Display / Source Rank</span><strong>#${rank} / #${c.source_rotation_rank ?? c.rotation_rank ?? "—"} · ${fmtNum(c.total_score,1)}</strong></div>
       <div><span>Scope</span><strong>${statusLabel(c.presentation_scope || "UNIFIED_OPPORTUNITY")}</strong></div>
       <div><span>Status</span><strong>${statusLabel(c.status)}</strong></div>
@@ -1017,6 +1032,7 @@ function selectCandidate(c, rank) {
     </div>
   `;
   $("copyDetailBtn").disabled = false;
+  $("clearDetailBtn").disabled = false;
 }
 
 async function loadData(show=false) {
@@ -1028,13 +1044,15 @@ async function loadData(show=false) {
 
     state.payload = payload;
 
-    if (state.selected) {
+    if (state.selected && !state.selected.external) {
       const visible = state.payload.rotation_candidates || state.payload.candidates || [];
       const replacement = visible.find(c => c.symbol === state.selected.symbol);
       if (replacement) {
         state.selected = {
           ...replacement,
-          rank: replacement.presentation_rank ?? (visible.indexOf(replacement) + 1)
+          rank: replacement.presentation_rank ?? (visible.indexOf(replacement) + 1),
+          source: state.selected.source || "ROTATION",
+          external: false
         };
       } else {
         state.selected = null;
@@ -1046,8 +1064,7 @@ async function loadData(show=false) {
     renderRows(state.payload);
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
-    if (state.selected) selectCandidate(state.selected, state.selected.rank);
-    if (!state.selected) { $("detail").textContent = "Belum ada coin dipilih."; $("copyDetailBtn").disabled = true; }
+    renderSelectedDetail();
     if (show) showToast("Data refreshed");
   } catch (err) {
     state.payload = null;
@@ -1059,9 +1076,140 @@ async function loadData(show=false) {
     renderObservationRows({});
     $("detail").textContent = "Data tidak tersedia.";
     $("copyDetailBtn").disabled = true;
+    $("clearDetailBtn").disabled = true;
     $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";
     $("subtitle").textContent = "API unavailable";
   }
+}
+
+function selectionSourceLabel(source) {
+  const labels = {
+    ROTATION: "Rotation Candidates",
+    MARKET_GAINER: "Top Gainers",
+    MARKET_LOSER: "Top Losers",
+    SONAR_CURRENT_PULSE: "Sonar Current Pulse",
+    OPEN_PAPER_POSITION: "Open PAPER Positions"
+  };
+  return labels[source] || statusLabel(source || "LIVE");
+}
+
+function rotationCandidateForSymbol(symbol) {
+  const rows = state.payload?.rotation_candidates || state.payload?.candidates || [];
+  return rows.find(row => row.symbol === symbol) || null;
+}
+
+function currentExternalRow(selection) {
+  if (!selection?.symbol) return null;
+  if (selection.source === "OPEN_PAPER_POSITION") {
+    return openPositionRows(state.payload || {}).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "SONAR_CURRENT_PULSE") {
+    return (state.liveSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "MARKET_GAINER" || selection.source === "MARKET_LOSER") {
+    const side = selection.source === "MARKET_LOSER" ? "losers" : "gainers";
+    const data = moverWindowData(state.payload || {}, state.moverWindow || "1h");
+    return (data?.[side] || []).find(row => row.symbol === selection.symbol) || null;
+  }
+  return null;
+}
+
+function externalDetailText(row, source) {
+  const lines = [
+    "LIVE CANDIDATE SELECTION",
+    `Coin: ${row?.symbol || state.selected?.symbol || "-"}`,
+    `Selected From: ${selectionSourceLabel(source)}`,
+    "Current BS Candidate: NOT IN CURRENT ROTATION BOARD",
+    "",
+    "Selection shell only — tidak membuat Entry / SL / TP / READY baru."
+  ];
+  if (source === "MARKET_GAINER" || source === "MARKET_LOSER") {
+    lines.splice(3, 0, `1H / 4H / 24H: ${fmtPct(row?.change_1h_pct)} / ${fmtPct(row?.change_4h_pct)} / ${fmtPct(row?.change_24h_pct)}`);
+  } else if (source === "SONAR_CURRENT_PULSE") {
+    lines.splice(3, 0, `Sonar: ${row?.sonar_state || "-"} · Score ${row?.attention_score ?? "-"} · ${row?.sonar_pulse_label || "-"}`);
+  } else if (source === "OPEN_PAPER_POSITION") {
+    lines.splice(3, 0, `Lane / Lifecycle: ${canonicalLane(row)} / ${statusLabel(row?.lifecycle_state)}`);
+    lines.splice(4, 0, `Entry / Invalid: ${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}`);
+  }
+  return lines.join("\n");
+}
+
+function renderExternalCandidate(row, source) {
+  const symbol = row?.symbol || state.selected?.symbol || "—";
+  let sourceFields = "";
+  if (source === "MARKET_GAINER" || source === "MARKET_LOSER") {
+    const side = source === "MARKET_LOSER" ? "loser" : "gainer";
+    sourceFields = `
+      <div><span>1H / 4H / 24H</span><strong>${fmtPct(row?.change_1h_pct)} / ${fmtPct(row?.change_4h_pct)} / ${fmtPct(row?.change_24h_pct)}</strong></div>
+      <div><span>Mover State</span><strong>${row ? statusLabel(moverState(row, side, state.moverWindow || "1h")) : "NO LONGER CURRENT"}</strong></div>
+    `;
+  } else if (source === "SONAR_CURRENT_PULSE") {
+    sourceFields = `
+      <div><span>Sonar State</span><strong>${row?.sonar_state || "NO LONGER CURRENT"}</strong></div>
+      <div><span>Score / Pulse</span><strong>${row ? `${row.attention_score ?? "—"} / ${row.sonar_pulse_label || "—"}` : "—"}</strong></div>
+    `;
+  } else if (source === "OPEN_PAPER_POSITION") {
+    sourceFields = `
+      <div><span>Lane / Lifecycle</span><strong>${row ? `${canonicalLane(row)} / ${statusLabel(row.lifecycle_state)}` : "NO LONGER OPEN"}</strong></div>
+      <div><span>Entry / Invalid</span><strong>${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}</strong></div>
+    `;
+  }
+  $("detail").className = "detail";
+  $("detail").innerHTML = `
+    <div class="detail-grid">
+      <div><span>Coin</span><strong>${symbol}</strong></div>
+      <div><span>Selected From</span><strong>${selectionSourceLabel(source)}</strong></div>
+      <div><span>Current Source State</span><strong>${row ? "CURRENT" : "NO LONGER IN CURRENT SNAPSHOT"}</strong></div>
+      <div><span>Current BS Candidate</span><strong>NOT IN CURRENT ROTATION BOARD</strong></div>
+      ${sourceFields}
+    </div>
+    <div class="reasons">
+      <span class="reason">Selection shell only — tidak membuat Entry / SL / TP / READY baru.</span>
+    </div>
+  `;
+  $("copyDetailBtn").disabled = false;
+  $("clearDetailBtn").disabled = false;
+}
+
+function selectExternalCandidate(row, source) {
+  if (!row?.symbol) return;
+  const candidate = rotationCandidateForSymbol(row.symbol);
+  if (candidate) {
+    const rows = state.payload?.rotation_candidates || state.payload?.candidates || [];
+    const rank = candidate.presentation_rank ?? (rows.indexOf(candidate) + 1);
+    selectCandidate(candidate, rank, source);
+    return;
+  }
+  state.selected = { symbol: row.symbol, source, external: true, row: { ...row } };
+  renderRows(state.payload || {});
+  renderMarketMovers(state.payload || {});
+  renderActiveRows(state.payload || {});
+  if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
+  renderExternalCandidate(row, source);
+}
+
+function renderSelectedDetail() {
+  if (!state.selected) {
+    $("detail").className = "detail-empty";
+    $("detail").textContent = "Belum ada coin dipilih.";
+    $("copyDetailBtn").disabled = true;
+    $("clearDetailBtn").disabled = true;
+    return;
+  }
+  if (state.selected.external) {
+    renderExternalCandidate(currentExternalRow(state.selected) || state.selected.row, state.selected.source);
+    return;
+  }
+  selectCandidate(state.selected, state.selected.rank, state.selected.source || "ROTATION");
+}
+
+function clearCandidateSelection() {
+  state.selected = null;
+  renderRows(state.payload || {});
+  renderMarketMovers(state.payload || {});
+  renderActiveRows(state.payload || {});
+  if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
+  renderSelectedDetail();
 }
 
 renderGlossary();
@@ -1075,6 +1223,7 @@ document.querySelectorAll("[data-mover-window]").forEach((button) => {
   button.addEventListener("click", () => {
     state.moverWindow = button.dataset.moverWindow || "1h";
     renderMarketMovers(state.payload || {});
+    if (state.selected?.external && (state.selected.source === "MARKET_GAINER" || state.selected.source === "MARKET_LOSER")) renderSelectedDetail();
   });
 });
 
@@ -1084,8 +1233,14 @@ $("refreshBtn").addEventListener("click", async () => {
 });
 $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
+$("clearDetailBtn").addEventListener("click", clearCandidateSelection);
 $("copyDetailBtn").addEventListener("click", () => {
-  if (state.selected) copyText(detailText(state.selected, state.selected.rank));
+  if (!state.selected) return;
+  if (state.selected.external) {
+    copyText(externalDetailText(currentExternalRow(state.selected) || state.selected.row, state.selected.source));
+    return;
+  }
+  copyText(detailText(state.selected, state.selected.rank));
 });
 
 loadData().finally(scheduleAutoRefresh);

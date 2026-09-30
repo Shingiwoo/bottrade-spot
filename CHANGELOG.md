@@ -1,3 +1,12 @@
+## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 source checkpoint
+
+- Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
+- Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
+- Observation top navigation/page/backend, Open PAPER Positions and Candidate Detail remain unchanged.
+- No runtime deploy/service restart and no BS/READY/PAPER/Telegram/BE/gate/LIVE-order mutation.
+- Shared click-to-detail selection shell is source-complete for Rotation, Top Gainers/Losers, Sonar Current Pulse, and Open PAPER Positions; Clear preserves the mover window and source-only rows cannot synthesize Entry/SL/TP/READY.
+- Focused UI-1 regression gate: 9/9 PASS; Node syntax and diff checks PASS.
+- UI-2 through UI-8 remain pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.
