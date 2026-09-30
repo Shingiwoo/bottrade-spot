@@ -14,6 +14,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from .adapter import Unavailable, snapshot
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
+from .market_stream import MARKET_MOVER_STREAM
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -1318,6 +1319,49 @@ def sonar_symbol(symbol: str):
                 "model": model,
                 "detail": f"SONAR_SOURCE_UNAVAILABLE:{type(exc).__name__}",
                 "symbol": str(symbol or "").upper(),
+            },
+        )
+
+
+@app.get("/api/v2/market-movers/live")
+def market_movers_live(top_n: int = 20):
+    model = "SPOT_V4_WEB_MARKET_MOVER_LIVE_V1"
+    try:
+        payload = _snapshot_cached()
+        producer_movers = payload.get("market_movers") or {}
+        if not isinstance(producer_movers, dict):
+            producer_movers = {}
+        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        movers = MARKET_MOVER_STREAM.snapshot(top_n=top_n)
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_evaluated_at": payload.get("ui", {}).get("source_evaluated_at"),
+            "market_movers": movers,
+            "ui": {
+                "status": "FRESH" if movers.get("freshness", {}).get("ready")
+                    and not movers.get("freshness", {}).get("stale") else "STALE_OR_BOOTSTRAP",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": True,
+                "backend_binance_streams": movers.get("freshness", {}).get("backend_connections", 0),
+                "browser_binance_streams": 0,
+                "fallback_available": bool(producer_movers),
+            },
+        }
+    except (Unavailable, OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"MARKET_MOVER_STREAM_UNAVAILABLE:{type(exc).__name__}",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_streams": 0,
+                },
             },
         )
 

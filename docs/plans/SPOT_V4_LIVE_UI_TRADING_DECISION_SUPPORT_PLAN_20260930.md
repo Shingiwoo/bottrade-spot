@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1730,3 +1730,152 @@ Ephemeral acceptance berjalan pada port loopback terpisah dan dihentikan setelah
 Binance Spot documentation was re-checked during this session. UI-4 menambah zero Binance request/stream karena seluruh recent-memory berasal dari existing Sonar evidence. Market-mover stream work tetap scope UI-5.
 
 UI-5 sampai UI-8 belum dikerjakan. Runtime production masih belum di-cutover.
+
+---
+
+## 38. Implementation checkpoint — UI-5 Binance-speed Top Gainer / Top Loser freshness path — 2026-09-30
+
+Session base:
+
+```text
+IMPLEMENTATION_BASE = 07682b3566b362519deb1564f0fd5254b03332c9
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+Official Binance Spot documentation was re-checked before implementation. The All Market Rolling Window Statistics stream remains:
+
+```text
+!ticker_<window-size>@arr
+window sizes = 1h / 4h / 1d
+update speed = 1000 ms
+only symbols changed in the interval are present in each array
+```
+
+Therefore UI-5 uses a stateful backend merge cache; incoming arrays never replace the full market snapshot.
+
+### UI-5 architecture
+
+```text
+Fresh Rotation market_movers snapshot
+        ↓ bootstrap / crypto-only eligible seed
+single presentation backend process
+        ↓
+ONE Binance combined WebSocket
+!ticker_1h@arr / !ticker_4h@arr / !ticker_1d@arr
+        ↓
+stateful in-memory market cache
+        ↓
+GET /api/v2/market-movers/live?top_n=10
+        ↓
+root browser polls backend every 3s while visible
+```
+
+There is no browser → Binance WebSocket fan-out.
+
+`1d` rolling stream is mapped to the existing UI label `24h`; this preserves the current Live UI terminology while using Binance rolling-window semantics.
+
+### Universe / filter contract
+
+Bootstrap membership comes from the existing upstream `market_movers.rank_index`, which has already passed the project crypto-only / USDT / liquidity universe rules. The stream additionally performs asynchronous official `exchangeInfo` validation for:
+
+```text
+status = TRADING
+quoteAsset = USDT
+isSpotTradingAllowed = true
+MARKET in orderTypes
+LIMIT in orderTypes
+```
+
+`exchangeInfo` is intentionally asynchronous because the public response took ~15.2s during acceptance. Stream connection must not wait for it. Until validation finishes, updates remain restricted to the upstream crypto-only eligible seed; after validation, both filters are intersected.
+
+### Bootstrap / recovery / stale behavior
+
+```text
+bootstrap source     = existing SPOT_V4_MARKET_MOVER_ROTATION_V2 snapshot
+WS reconnect backoff = 1s → 2s → ... → max 30s
+fresh threshold      = <= 5000 ms since last event per window
+stale / bootstrap    = browser uses producer snapshot fallback
+fresh + ready        = browser uses WebSocket cache
+```
+
+The producer mover board remains untouched and is the fail-safe fallback.
+
+### Read-only endpoint
+
+```text
+GET /api/v2/market-movers/live
+model = SPOT_V4_WEB_MARKET_MOVER_LIVE_V1
+stream model = SPOT_V4_WEB_MARKET_MOVER_STREAM_V1
+decision_authority = NONE
+execution_effect = NONE
+changes_admission = FALSE
+changes_score = FALSE
+browser_binance_streams = 0
+backend_binance_streams = 1 per presentation process
+```
+
+Root Live requests only Top-10 because only Top-10 is rendered. This reduced the live endpoint payload from ~150.9 KB at Top-20 to ~76.5 KB.
+
+### Binance parity acceptance
+
+Ephemeral VPS acceptance against official REST rolling ticker used the same window semantics (`1h`, `4h`, `1d`) after the WebSocket cache was fresh.
+
+```text
+Top-10 rank overlap:
+1H  = 10/10
+4H  = 10/10
+24H = 10/10
+
+median absolute priceChangePercent drift:
+1H  = 0.000 percentage point
+4H  = 0.039 percentage point
+24H = 0.113 percentage point
+
+max observed drift:
+1H  = 0.039 pp
+4H  = 0.401 pp
+24H = 0.485 pp
+```
+
+The remaining value drift is consistent with REST sampling occurring seconds after live stream events during a moving market; rank parity was exact in the measured Top-10 cohort.
+
+### Freshness / performance acceptance
+
+```text
+single backend connection = PASS
+browser Binance connection = 0
+stream event age first acceptance = ~184–426 ms
+stream event age final HTTP acceptance = ~36–287 ms
+live Top-10 endpoint payload = 76,536 bytes
+live Top-10 endpoint response = ~11.6 ms
+/api/latest = 4,357,582 bytes / ~327 ms on same ephemeral run
+stale threshold = 5,000 ms
+```
+
+`/api/latest` remains a separate legacy overview payload; UI-5 does not append stream history or full rank index to it.
+
+Process-memory observation during ephemeral acceptance:
+
+```text
+production presentation before UI-5 cutover: VmRSS ~651,708 kB
+isolated UI-5 ephemeral process after stream activation: VmRSS ~146,300 kB
+```
+
+These are different process lifetimes/workloads and are recorded only as an operational sanity check, not a direct apples-to-apples memory reduction claim.
+
+Validation:
+
+```text
+focused UI-1..UI-5 / related regression = 34/34 PASS
+node --check                              = PASS
+python compile                            = PASS
+git diff --check                          = PASS
+WebSocket acceptance                      = PASS
+exchangeInfo filter acceptance            = PASS
+Binance Top-10 parity                     = PASS
+ephemeral loopback HTTP acceptance        = PASS
+```
+
+Production `fresh-rotation-web.service` was not changed. UI-6 through UI-8 remain pending.

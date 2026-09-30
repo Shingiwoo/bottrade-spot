@@ -1,4 +1,4 @@
-## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 source checkpoint
+## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
 - Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
@@ -16,7 +16,11 @@
 - Recent Strong is read-only (`decision_authority=NONE`), excludes Current Top 8 on the root surface, uses a 60-second latest-only cache, and does not change Sonar detector thresholds/capacity or add Binance requests.
 - Current acceptance recovered historical peaks for MOVR/ARK/GTC even after their current Sonar states changed; no historical detection is converted into entry authority.
 - Focused UI-1/UI-2/UI-3/UI-4 regression gate: 27/27 PASS; ephemeral loopback HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
-- UI-5 through UI-8 remain pending; no runtime cutover in this checkpoint.
+- UI-5 adds one presentation-backend Binance Spot combined rolling-window stream (`1h/4h/1d`) with stateful merge cache, async exchangeInfo filtering, 5s stale fallback, and zero browser-to-Binance connections.
+- Root Live consumes Top-10 from `/api/v2/market-movers/live` every 3s while visible; producer mover snapshot remains the fail-safe fallback when stream is stale/bootstrap.
+- Binance parity acceptance showed Top-10 overlap 10/10 for 1H/4H/24H; final stream event age ~36–287ms and Top-10 endpoint ~76.5KB / ~11.6ms.
+- Focused UI-1..UI-5 regression gate: 34/34 PASS; WebSocket/filter/parity/ephemeral HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
+- UI-6 through UI-8 remain pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.
