@@ -1,3 +1,11 @@
+## 2026-09-30 — FAST Consumed-Plan Shadow R1/R1.1 Production Closeout
+
+- R1/R1.1 lifecycle-accounting repair is production-active at exact merge SHA `a25d1ca66c4e3b0225ff112de50220d4b71722ad` with runtime hash parity PASS.
+- Natural PAPER cycle PASS: 13 registrations, 1 frozen PHAUSDT plan, 5 active WAIT, 7 superseded-before-requalification, 0 decisive outcomes, and lifecycle_error_count=0.
+- Frozen PHAUSDT remains correctly `SHADOW_PLAN_FROZEN / OPEN`; obsolete episode registrations no longer masquerade as active WAIT.
+- No service/timer restart and no canonical admission, READY, PAPER, Telegram, BE, gate, or LIVE-order mutation.
+- Forward status remains WAIT SAMPLE; no promotion is authorized.
+
 ## 2026-09-30 — FAST Consumed-Plan Shadow Detached Frozen-State R1.1
 
 - Natural-cycle verification after R1 found a frozen PHAUSDT shadow plan whose source lifecycle row had left the current loop, leaving persisted registration state incorrectly labelled WAIT.

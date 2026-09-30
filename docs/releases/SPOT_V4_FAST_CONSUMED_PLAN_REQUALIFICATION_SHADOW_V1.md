@@ -339,3 +339,94 @@ wait_reason_codes = []
 before continuing forward outcome observation, even when the source lifecycle
 row has disappeared or rolled. No plan geometry, gate, selection, admission,
 or execution behavior changes.
+
+## Production closeout — R1 / R1.1 lifecycle accounting
+
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
+
+R1 and the detached frozen-state R1.1 repair are production-active.
+
+```text
+PR R1                       = #517
+R1 merge / deploy SHA       = c72054b6d2f9568f209fac7ec1062f9426b3450f
+
+PR R1.1                     = #518
+R1.1 merge / final SHA      = a25d1ca66c4e3b0225ff112de50220d4b71722ad
+runtime source SHA256       = 8c01ed13c185169b027e0050f8f154bdf07e417acbacea6d7eed803ebc06d8c6
+runtime hash parity         = PASS
+runtime py_compile          = PASS
+
+targeted regression         = 79/79 PASS
+focused consumed-plan tests = 10/10 PASS
+Canonical Governance local  = PASS
+Documentation Sync local    = PASS
+git diff --check            = PASS
+```
+
+GitHub-hosted Canonical Governance and Documentation Sync again failed before
+job steps were exposed (`steps=null`). The same repository checks were
+executed directly against the exact tree on VPS and passed.
+
+Natural scheduler acceptance:
+
+```text
+evaluated_at                    = 2026-09-30T06:57:45.921915Z
+Signal Dev status               = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count           = 0
+
+registered                      = 13
+shadow_plan_frozen              = 1
+waiting_current_qualification   = 5
+superseded_before_requalification = 7
+TP1_FIRST                       = 0
+STOP_FIRST                      = 0
+OPEN                            = 1
+decisive                        = 0
+
+PHAUSDT:
+  state                         = SHADOW_PLAN_FROZEN
+  forward_outcome               = OPEN
+  frozen_at                     = 2026-09-30T06:45:46.817807Z
+  decision_action               = DIRECT_ENTRY
+```
+
+This confirms obsolete pre-freeze registrations are no longer counted as
+active WAIT once a different current identity is proven, while an immutable
+frozen plan cannot be demoted by later qualification/lifecycle drift.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FAST_CONSUMED_PLAN_REQUAL_SHADOW_R1_1-a25d1ca6-20260930T0657Z/
+deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FAST_CONSUMED_PLAN_REQUAL_SHADOW_R1_1-a25d1ca6-20260930T0657Z/
+rollback.sh
+```
+
+No service or timer restart was performed.
+
+Safety boundary remains:
+
+```text
+DECISION_AUTHORITY = NONE
+EXECUTION_EFFECT   = NONE
+ADMISSION_CHANGE   = false
+READY_MUTATION     = false
+PAPER_MUTATION     = false
+TELEGRAM_MUTATION  = false
+BE_MUTATION        = false
+LIVE_ORDER_CHANGE  = false
+NEW_SCHEDULER      = false
+GATE_CHANGE        = false
+```
+
+The next state is **FORWARD COLLECTION — WAIT SAMPLE**. No promotion decision is
+authorized from the current 1 frozen / 0 decisive sample.
+
