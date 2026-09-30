@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a21">
+  <link rel="stylesheet" href="/static/app.css?v=10a22">
 </head>
 <body>
   <div class="shell">
@@ -71,6 +71,56 @@
           <div class="live-sonar-empty">Memuat Sonar…</div>
         </div>
       </aside>
+    </section>
+
+
+    <section class="panel horizon-panel" aria-labelledby="decisionHorizonsTitle">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">READ-ONLY DECISION PROJECTION · NOT READY AUTHORITY</div>
+          <h2 id="decisionHorizonsTitle">Decision Horizons</h2>
+          <p class="muted">Expected Start ≠ Expected Move ≠ Capture Horizon. Ranking relatif dari evidence current BS; bukan prediksi pasti dan bukan BUY/READY.</p>
+        </div>
+        <span id="horizonModelStatus" class="performance-note">UI_DECISION_PROJECTION_V1</span>
+      </div>
+
+      <div class="horizon-grid">
+        <article class="horizon-card">
+          <div class="horizon-card-head">
+            <div><strong>FAST · NEXT 15–60 MIN</strong><small>Ignition / reacceleration priority</small></div>
+          </div>
+          <div class="table-wrap">
+            <table class="horizon-table">
+              <thead><tr><th>#</th><th>Coin</th><th>Role</th><th>Stage</th><th>Expected Start</th><th>Potential</th><th>Capture</th><th>Trigger / Next</th><th>RS</th><th>Flow · Sonar</th><th>Velocity · Fresh</th></tr></thead>
+              <tbody id="fastHorizonRows"><tr><td colspan="11" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="horizon-card">
+          <div class="horizon-card-head">
+            <div><strong>MEDIUM · NEXT 2–8 HOURS</strong><small>Continuation / multi-hour build</small></div>
+          </div>
+          <div class="table-wrap">
+            <table class="horizon-table">
+              <thead><tr><th>#</th><th>Coin</th><th>Role</th><th>Stage</th><th>Expected Start</th><th>Potential</th><th>Capture</th><th>Trigger / Next</th><th>RS</th><th>Flow · Sonar</th><th>Velocity · Fresh</th></tr></thead>
+              <tbody id="mediumHorizonRows"><tr><td colspan="11" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="horizon-card">
+          <div class="horizon-card-head">
+            <div><strong>HOLD / FRESH TODAY · 8–24H</strong><small>Healthy thesis / room / slower capital role</small></div>
+          </div>
+          <div class="table-wrap">
+            <table class="horizon-table">
+              <thead><tr><th>#</th><th>Coin</th><th>Role</th><th>Stage</th><th>Expected Start</th><th>Potential</th><th>Capture</th><th>Trigger / Next</th><th>RS</th><th>Flow · Sonar</th><th>Velocity · Fresh</th></tr></thead>
+              <tbody id="holdHorizonRows"><tr><td colspan="11" class="loading">Memuat…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section class="panel mover-panel">
@@ -231,6 +281,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a22"></script>
+  <script src="/static/app.js?v=10a23"></script>
 </body>
 </html>
