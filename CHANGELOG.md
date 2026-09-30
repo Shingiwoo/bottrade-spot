@@ -1,3 +1,13 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-2A Source Checkpoint
+
+- Implemented V3 one-screen layout source: Market Movers → side-by-side Trade Decision Board / Rotation Candidates → Open PAPER → Candidate Detail.
+- Trade Decision Board is intentionally fail-closed in FUI-2A: disabled ALL/FAST/MEDIUM/HOLD/ROTATION and ALL/ENTRY/NEAR/WATCH/WAIT controls, no synthetic decision rows, no ENTRY authority.
+- Preserved Rotation Candidates as a distinct source-candidate panel and compacted it to #/Coin/Score/Stage-Status/Flow/Freshness/Move-Room; default visible source rows bounded to 10.
+- Added desktop density contract: mover viewport 220px, two equal comparison columns, 348px comparison panels with internal scroll; stacks below 1100px.
+- Focused compatibility regression = 74/74 PASS; Node syntax, Python compile, diff check, isolated HTTP acceptance PASS.
+- Production runtime remains immutable release `a8bd30547b60aa578d748b1ee6e1d6a563f93504`; no service/BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+- Next: FUI-2B Trade Decision Board read-model under V3 source/authority contract.
+
 ## 2026-10-01 — Final Live UI Simplification · FUI-1 Source Checkpoint
 
 - Simplified root source to compact BTC/USDT.D/Market freshness/BS freshness/Open header plus exactly four primary panels: Market Movers, Rotation Candidates, Open PAPER Positions, Candidate Detail.

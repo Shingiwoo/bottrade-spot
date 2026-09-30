@@ -95,7 +95,7 @@ Operator goal: keep the data system complex but make root Live simple. FUI-0 aud
 
 `docs/plans/SPOT_V4_LIVE_UI_ONE_SCREEN_COMPARISON_BOARD_V3_20261001.md`
 
-Next implementation session is **FUI-2A — One-Screen Comparison Layout**, followed by FUI-2B Trade Decision Board read-model. Hard gates remain: ENTRY NOW requires real current plan geometry; Sonar/horizon/mover rank never create READY; OPEN positions are rotation context only; `active_signals` is never ENTRY authority.
+FUI-2A One-Screen Comparison Layout is source-complete from base `fdfb034c35430bc7b1deabb2ed996219bfb8e45d`: Market Movers stays first, then a desktop comparison row with a fail-closed Trade Decision Board shell beside a compact Rotation Candidates source panel, followed by Open PAPER Positions and Candidate Detail. Trade Decision Board controls are intentionally disabled until FUI-2B, so no synthetic decision row/ENTRY authority exists. Rotation Candidates remains a distinct broader source pool, top 10 by current source order, with compact Stage/Flow/Freshness/Move-Room columns and row-click detail. Focused gate = 74/74 PASS; isolated HTTP acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. Next implementation session is **FUI-2B — Trade Decision Board read-model**. Hard gates remain: ENTRY NOW requires real current plan geometry; Sonar/horizon/mover rank never create READY; OPEN positions are rotation context only; `active_signals` is never ENTRY authority.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29

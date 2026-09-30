@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
-Date: 2026-10-01  
-Status: **FINAL UI SPEC / DOCUMENTED / IMPLEMENTATION NEXT**  
+Date: 2026-10-01
+Status: **FUI-2A SOURCE COMPLETE / FUI-2B NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1126,3 +1126,94 @@ Required startup:
 ```
 
 Do not combine all V3 phases into one session.
+
+---
+
+# FUI-2A implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = fdfb034c35430bc7b1deabb2ed996219bfb8e45d
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Desktop root source now follows the V3 comparison composition:
+
+```text
+Market Movers
+↓
+Comparison Row
+├─ Trade Decision Board
+└─ Rotation Candidates
+↓
+Open PAPER Positions
+↓
+Candidate Detail
+```
+
+Trade Decision Board is deliberately a **fail-closed shell** in FUI-2A. Its mode/action controls are visible but disabled and its body says FUI-2B is not active. No synthetic ENTRY/NEAR/WATCH/WAIT row is generated before the FUI-2B read-model contract is implemented.
+
+Rotation Candidates remains a separate source identity and is compacted to:
+
+```text
+# | Coin | Score | Stage / Status | Flow | Freshness | Move / Room
+```
+
+Only the first 10 source candidates are rendered by default; additional density is handled by the fixed-height comparison panel/internal scroll contract. Row-click Candidate Detail remains intact.
+
+One-screen density source rules:
+
+```text
+Market Mover table viewport max-height = 220px
+Trade Decision / Rotation comparison = 2 equal desktop columns
+Comparison panel height = 348px
+Comparison table body = internal overflow
+<1100px = stacked comparison panels
+```
+
+Isolated loopback acceptance:
+
+```text
+root HTML = 10,525 bytes
+Market Movers = PRESENT
+Trade Decision Board = PRESENT
+Rotation Candidates = PRESENT
+Open PAPER Positions = PRESENT
+Candidate Detail = PRESENT
+comparison row = PRESENT
+Trade Decision Board synthetic rows = ABSENT / fail-closed
+canonical UI model = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI status = FRESH
+decision_authority = NONE
+rotation candidates observed = 10
+ready_pending_positions observed = 0
+open_positions observed = 0
+```
+
+Validation:
+
+```text
+focused FUI-1/FUI-2A + UI-1..UI-7 + Sonar/BTC-resilience = 74/74 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+isolated HTTP acceptance = PASS
+```
+
+Official Binance Spot WebSocket documentation was re-checked in this session: all-market rolling windows remain `!ticker_{windowSize}@arr` with 1h/4h/1d and 1000ms updates; only changed tickers appear. FUI-2A adds no Binance connection/request.
+
+Production remains unchanged on immutable release:
+
+```text
+a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-2B — Trade Decision Board read-model
+```
+
+Hard gates remain: `ENTRY NOW` requires current real plan geometry; `active_signals` is forbidden as ENTRY authority; OPEN positions are rotation context only; Sonar/horizon/mover ranking never creates READY.
