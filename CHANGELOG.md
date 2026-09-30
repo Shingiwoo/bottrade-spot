@@ -36,7 +36,11 @@
 - Production remains on `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19` because SentinelX runs as UID 994 and production lifecycle requires root. No privilege escalation was attempted.
 - First UI-8 root attempt at `ce4da6f514e66661445c92ee55fc4a7a3f884d06` failed safely before the atomic symlink cutover because the script used invalid chmod mode `a+rH`; production remained on `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19` with unchanged presentation service PID/start time.
 - Corrected immutable-release hardening to `chmod -R a+rX,go-w` and hardened failure receipts to distinguish `FAIL_UI8_PRECUTOVER_NO_RUNTIME_CHANGE` from a real `FAIL_UI8_ROLLED_BACK`.
-- Final UI-8 production closeout remains pending a new exact-SHA root command and post-cutover receipt/documentation sync.
+- Corrected UI-8 exact-SHA production cutover PASSED at `a8bd30547b60aa578d748b1ee6e1d6a563f93504`: 17/17 stage parity, 17/17 release parity, HTTP feature acceptance, and runtime-source parity all PASS.
+- Production `presentation/current` now points to immutable release `a8bd30547b60aa578d748b1ee6e1d6a563f93504`; only `fresh-rotation-web.service` restarted. Unified BS/PAPER did not restart, BE timers remain disabled, and live-order behavior did not change.
+- Final receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_LIVE_UI_R2_UI8-a8bd3054-20260930T220328Z/deploy.receipt.txt`; rollback script is retained in the same directory.
+- Independent post-cutover audit confirmed UI `FRESH`, decision authority `NONE`, live mover stream connected with ~173ms event age, zero browser Binance connections, Candidate Deep Detail/Observation/Performance/Research/Sonar all healthy.
+- Live UI Revision 2 UI-0..UI-8 is closed as deployed. The failed never-activated `ce4da6f5...` release remains unreferenced and is retained only for forensic trace.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.
