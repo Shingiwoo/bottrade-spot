@@ -251,3 +251,50 @@ worktree and both passed before merge/deploy.
 
 This closeout authorizes forward evidence collection only. It does not authorize
 promotion into canonical FAST admission.
+
+## R1 — superseded WAIT lifecycle accounting
+
+Forward runtime exposed an observability defect after deployment: a registration
+that had not frozen a shadow plan remained labelled
+`WAIT_CURRENT_QUALIFICATION` even after the same symbol moved to a different
+latest canonical generation / FAST-strength episode.
+
+This did not change trading behavior, but it polluted the research denominator
+because obsolete registrations looked like active waits.
+
+R1 closes an unfrozen waiting registration only when the lifecycle source
+positively proves a different current latest identity for the same symbol:
+
+```text
+old registration = generation_A | episode_A
+current lifecycle = generation_B | episode_B
+        ↓
+SUPERSEDED_BEFORE_REQUALIFICATION
+```
+
+A temporary source gap does **not** supersede a row. Frozen shadow plans remain
+immutable and continue forward outcome observation after later identity rolls.
+
+New reporting:
+
+```text
+waiting_current_qualification
+superseded_before_requalification
+CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED event
+```
+
+Safety remains unchanged:
+
+```text
+DECISION_AUTHORITY = NONE
+ADMISSION_CHANGE = false
+READY_MUTATION = false
+PAPER_MUTATION = false
+TELEGRAM_MUTATION = false
+BE_MUTATION = false
+LIVE_ORDER_CHANGE = false
+NEW_SCHEDULER = false
+```
+
+R1 is lifecycle-accounting correctness only; no RS, flow, anti-chase,
+resistance, structural-risk, WAIT or entry threshold is changed.
