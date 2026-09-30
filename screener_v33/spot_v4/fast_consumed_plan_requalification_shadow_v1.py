@@ -18,7 +18,7 @@ import json
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_CONSUMED_PLAN_REQUALIFICATION_SHADOW_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 CONSUMED_REASON_CODES = {
     "FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION",
@@ -331,6 +331,9 @@ def _summarize(registrations: Mapping[str, Any]) -> dict[str, Any]:
         "waiting_current_qualification": sum(
             r.get("state") == "WAIT_CURRENT_QUALIFICATION" for r in rows
         ),
+        "superseded_before_requalification": sum(
+            r.get("state") == "SUPERSEDED_BEFORE_REQUALIFICATION" for r in rows
+        ),
         "tp1_first": states.get("TP1_FIRST", 0),
         "stop_first": states.get("STOP_FIRST", 0),
         "open": states.get("OPEN", 0),
@@ -363,6 +366,23 @@ def build_consumed_plan_requalification_shadow(
     decision_idx = _symbol_index(decision_payload)
     fn_idx = _false_negative_index(false_negative_payload)
     events: list[dict[str, Any]] = []
+
+    # Track the current latest FAST identity per symbol separately from the
+    # consumed-plan eligibility loop.  This lets us close an older waiting
+    # registration only when the source proves that the symbol has moved to a
+    # different generation/strength episode.  A temporary source gap alone is
+    # not treated as supersession.
+    current_identity_by_symbol: dict[str, str] = {}
+    for lifecycle in lifecycle_payload.get("rows") or []:
+        if not isinstance(lifecycle, Mapping):
+            continue
+        if lifecycle.get("is_latest_generation_for_symbol") is not True:
+            continue
+        symbol = str(lifecycle.get("symbol") or "").upper()
+        generation_id = str(lifecycle.get("generation_id") or "")
+        episode_id = str(lifecycle.get("current_fast_strength_episode_id") or "")
+        if symbol and generation_id and episode_id:
+            current_identity_by_symbol[symbol] = f"{generation_id}|{episode_id}"
 
     for lifecycle in lifecycle_payload.get("rows") or []:
         if not isinstance(lifecycle, Mapping):
@@ -459,6 +479,38 @@ def build_consumed_plan_requalification_shadow(
                 )
 
         _update_outcome(registration, fn_idx.get(key), now=now)
+
+    # A waiting registration is no longer an active WAIT once the canonical
+    # lifecycle proves that the same symbol has moved to another latest
+    # generation/FAST-strength episode.  Close it explicitly so the forward
+    # denominator does not accumulate obsolete waits.  Frozen shadow plans are
+    # immutable and continue outcome observation across later identity rolls.
+    for key, registration in registrations.items():
+        if not isinstance(registration, dict):
+            continue
+        if registration.get("shadow_plan") is not None:
+            continue
+        if registration.get("state") != "WAIT_CURRENT_QUALIFICATION":
+            continue
+        symbol = str(registration.get("symbol") or "").upper()
+        current_key = current_identity_by_symbol.get(symbol)
+        if not current_key or current_key == str(key):
+            continue
+        registration["state"] = "SUPERSEDED_BEFORE_REQUALIFICATION"
+        registration["superseded_at"] = _iso(now)
+        registration["superseded_by_registration_id"] = current_key
+        registration["wait_reason_codes"] = []
+        events.append(
+            {
+                "event": "CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED",
+                "observed_at": _iso(now),
+                "registration_id": str(key),
+                "symbol": symbol,
+                "superseded_by_registration_id": current_key,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
+        )
 
     # Frozen shadow plans remain observable even if the source lifecycle row
     # later disappears from the current candidate set.  The false-negative
