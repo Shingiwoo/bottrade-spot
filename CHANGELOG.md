@@ -1,3 +1,11 @@
+## 2026-09-30 — FAST Consumed-Plan Shadow Superseded Lifecycle R1
+
+- Corrected research-only lifecycle accounting so unfrozen consumed-plan registrations no longer remain active WAIT after the same symbol moves to a different latest generation / FAST-strength episode.
+- New terminal research state: `SUPERSEDED_BEFORE_REQUALIFICATION`; temporary source gaps do not close registrations.
+- Added `superseded_before_requalification` summary telemetry and explicit supersession journal events.
+- Frozen shadow plans remain immutable and continue outcome observation across later identity rolls.
+- No canonical admission, READY, PAPER, Telegram, BE, scheduler, gate, or LIVE-order change.
+
 ## 2026-09-30 — FAST Consumed-Plan Requalification Shadow V1 Production Activation
 
 - Deployed exact merged SHA `2c230cd489cb42b03ea734058263a9a38929250c` with module/runner runtime hash parity PASS using the existing Signal Dev runner lock.
