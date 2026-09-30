@@ -1,5 +1,7 @@
 "use strict";
 let payload = null;
+let performanceEvidence = null;
+let evidencePayload = null;
 let selectedSignalKey = null;
 let currentPage = 1;
 let refreshInFlight = false;
@@ -306,6 +308,89 @@ function render({preserveScroll=true}={}) {
   }
 }
 
+function renderPerformanceEvidence() {
+  const laneBody = $("lanePerformanceRows");
+  const regimeBody = $("regimePerformanceRows");
+  const horizonBody = $("horizonPerformanceRows");
+  if (!performanceEvidence) {
+    laneBody.innerHTML = '<tr><td colspan="8" class="loading">Performance evidence tidak tersedia.</td></tr>';
+    regimeBody.innerHTML = '<tr><td colspan="8" class="loading">Regime evidence tidak tersedia.</td></tr>';
+    horizonBody.innerHTML = '<tr><td colspan="5" class="loading">A2 evidence tidak tersedia.</td></tr>';
+    $("perfEvidenceStatus").textContent = "UNAVAILABLE";
+    $("a2CohortBadge").textContent = "UNAVAILABLE";
+    return;
+  }
+
+  const laneRows = performanceEvidence.signal_dev?.lane_metrics || [];
+  laneBody.innerHTML = laneRows.map(row =>
+    "<tr>" +
+      '<td><span class="lane-badge ' + String(row.lane || "").toLowerCase() + '">' + esc(row.lane || "—") + "</span></td>" +
+      "<td>" + value(row.signals) + "</td>" +
+      "<td>" + value(row.filled) + "</td>" +
+      "<td>" + value(row.decisive) + "</td>" +
+      "<td>" + value(row.tp1_plus) + "</td>" +
+      "<td>" + value(row.invalid_before_tp1) + "</td>" +
+      "<td>" + value(row.pre_tp1_failure) + "</td>" +
+      "<td>" + (row.decisive_tp1_rate_pct == null ? "—" : Number(row.decisive_tp1_rate_pct).toFixed(1) + "%") + "</td>" +
+    "</tr>"
+  ).join("") || '<tr><td colspan="8" class="loading">Lane evidence kosong.</td></tr>';
+
+  const regimeRows = performanceEvidence.signal_dev?.btc_regime_metrics || [];
+  regimeBody.innerHTML = regimeRows.map(row =>
+    "<tr>" +
+      "<td>" + esc(row.lane || "—") + "</td>" +
+      "<td><strong>" + esc(row.macro_regime || "—") + "</strong></td>" +
+      "<td>" + value(row.signals) + "</td>" +
+      "<td>" + value(row.decisive) + "</td>" +
+      "<td>" + value(row.tp1_plus) + "</td>" +
+      "<td>" + value(row.invalid_before_tp1) + "</td>" +
+      "<td>" + value(row.pre_tp1_failure) + "</td>" +
+      "<td>" + (row.decisive_tp1_rate_pct == null ? "—" : Number(row.decisive_tp1_rate_pct).toFixed(1) + "%") + "</td>" +
+    "</tr>"
+  ).join("") || '<tr><td colspan="8" class="loading">Regime evidence kosong.</td></tr>';
+
+  const horizons = performanceEvidence.multi_horizon?.horizons || {};
+  const preferred = ["1h","3h","6h","12h","24h","48h","72h","5d","7d"];
+  horizonBody.innerHTML = preferred.filter(k => horizons[k]).map(k => {
+    const row = horizons[k] || {};
+    return "<tr>" +
+      "<td><strong>" + esc(k) + "</strong></td>" +
+      "<td>" + value(row.mature_complete) + "</td>" +
+      "<td>" + value(row.partial) + "</td>" +
+      '<td class="pos">' + fmtPct(row.median_mfe_pct,2) + "</td>" +
+      '<td class="neg">' + fmtPct(row.median_mae_pct,2) + "</td>" +
+    "</tr>";
+  }).join("") || '<tr><td colspan="5" class="loading">A2 horizon evidence kosong.</td></tr>';
+
+  $("perfEvidenceStatus").className = "pill early";
+  $("perfEvidenceStatus").textContent = "SIGNAL DEV · READ ONLY";
+  const a2 = performanceEvidence.multi_horizon || {};
+  $("a2CohortBadge").className = "pill discovery";
+  $("a2CohortBadge").textContent = "A2 · " + value(a2.dataset_row_count) + " rows";
+}
+
+function renderPerformanceRegistry() {
+  const wanted = new Set([
+    "A2_MULTI_HORIZON_OUTCOME",
+    "R4_FORWARD_OUTCOME",
+    "R4_1_TARGET_PROFILE",
+    "R5_FORWARD_PROMOTION_COHORT",
+  ]);
+  const rows = (evidencePayload?.items || []).filter(row => wanted.has(row.evidence_id));
+  $("performanceEvidenceCards").innerHTML = rows.map(row =>
+    '<article class="sonar-evidence-card">' +
+      '<div class="sonar-evidence-head"><strong>' + esc(row.label || row.evidence_id) + "</strong>" +
+      '<span class="pill ' + (row.technical_health === "FRESH" ? "early" : row.technical_health === "BROKEN" ? "hot" : "discovery") + '">' +
+      esc(row.technical_health || "—") + "</span></div>" +
+      '<div class="sonar-evidence-meta"><span class="pill low">' + esc(row.maturity || "—") + "</span>" +
+      '<span class="muted">sample ' + esc(row.sample_count ?? "—") + " · decisive " + esc(row.decisive_count ?? "—") + "</span></div>" +
+      "<p>" + esc(row.purpose || "—") + "</p>" +
+      '<div class="sonar-evidence-next"><span>Next</span><b>' + esc(row.next_action || "WAIT") + "</b></div>" +
+      '<small>review_ready=' + esc(row.review_ready === true) + " · promotion_ready=" + esc(row.promotion_ready === true) + "</small>" +
+    "</article>"
+  ).join("") || '<div class="loading">Performance registry evidence belum tersedia.</div>';
+}
+
 function performanceQuery() {
   return new URLSearchParams({
     page: String(currentPage),
@@ -320,15 +405,31 @@ async function load({manual=false}={}) {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/v2/performance?" + performanceQuery().toString(), {cache:"no-store"});
-    if (!response.ok) throw new Error("unavailable");
-    payload=await response.json();
-    $("perfStatus").textContent = (payload.ui.status || "UNKNOWN") + " · " + time(payload.ui.source_evaluated_at) + " · " + (payload.ui.message || "");
+    const [perfResult, evidenceResult, registryResult] = await Promise.allSettled([
+      fetch("/api/v2/performance?" + performanceQuery().toString(), {cache:"no-store"}).then(r => {
+        if (!r.ok) throw new Error("performance unavailable");
+        return r.json();
+      }),
+      fetch("/api/v2/performance/evidence?period=" + encodeURIComponent($("period").value || "all"), {cache:"no-store"}).then(r => {
+        if (!r.ok) throw new Error("performance evidence unavailable");
+        return r.json();
+      }),
+      fetch("/api/v2/research/evidence", {cache:"no-store"}).then(r => {
+        if (!r.ok) throw new Error("registry unavailable");
+        return r.json();
+      }),
+    ]);
+    payload = perfResult.status === "fulfilled" ? perfResult.value : null;
+    performanceEvidence = evidenceResult.status === "fulfilled" ? evidenceResult.value : null;
+    evidencePayload = registryResult.status === "fulfilled" ? registryResult.value : null;
+    const ui = payload?.ui || {};
+    $("perfStatus").textContent =
+      (ui.status || "UNAVAILABLE") + " · " + time(ui.source_evaluated_at) +
+      " · Evidence " + (performanceEvidence?.ui?.status || "UNAVAILABLE") +
+      " · authority NONE";
     render({preserveScroll:true});
-  } catch (_) {
-    payload=null;
-    $("perfStatus").textContent="Data canonical tidak tersedia atau kedaluwarsa. Tidak memakai snapshot legacy.";
-    render({preserveScroll:true});
+    renderPerformanceEvidence();
+    renderPerformanceRegistry();
   } finally {
     refreshInFlight = false;
     scheduleRefresh();

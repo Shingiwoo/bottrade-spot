@@ -735,6 +735,150 @@ def _performance_status_matches(row, status):
     return True
 
 
+def _performance_period_rows(source, period):
+    rows = list(source.get("signal_history") or [])
+    if period == "all":
+        return rows
+    try:
+        hours = max(1, int(period))
+    except (TypeError, ValueError):
+        return rows
+    source_now = (
+        _stamp_or_none((source.get("ui") or {}).get("source_evaluated_at"))
+        or datetime.now(timezone.utc)
+    )
+    cutoff = source_now.timestamp() - hours * 3600
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return [
+        row for row in rows
+        if (_stamp_or_none(row.get("decision_at")) or epoch).timestamp() >= cutoff
+    ]
+
+
+def _performance_lane_metric(rows, lane):
+    lane_rows = [row for row in rows if _canonical_lane(row) == lane]
+    filled = [row for row in lane_rows if row.get("fill_at") is not None]
+    tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in lane_rows)
+    invalid_before_tp1 = sum(
+        row.get("position_state") == "CLOSED_INVALID"
+        and int(row.get("highest_tp_hit") or 0) == 0
+        for row in lane_rows
+    )
+    pre_tp1_failure = sum(
+        row.get("position_state") == "CLOSED_PRE_TP1_FAILURE"
+        for row in lane_rows
+    )
+    decisive = tp1_plus + invalid_before_tp1
+    return {
+        "lane": lane,
+        "signals": len(lane_rows),
+        "filled": len(filled),
+        "decisive": decisive,
+        "tp1_plus": tp1_plus,
+        "invalid_before_tp1": invalid_before_tp1,
+        "pre_tp1_failure": pre_tp1_failure,
+        "decisive_tp1_rate_pct": (100.0 * tp1_plus / decisive) if decisive else None,
+    }
+
+
+def _performance_regime_rows(rows):
+    result = []
+    buckets = {}
+    for row in rows:
+        lane = _canonical_lane(row)
+        if lane not in {"FAST", "MEDIUM", "SWING"}:
+            continue
+        regime = str(row.get("macro_regime") or "UNKNOWN")
+        buckets.setdefault((lane, regime), []).append(row)
+    for (lane, regime), group in sorted(buckets.items()):
+        tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in group)
+        invalid_before_tp1 = sum(
+            row.get("position_state") == "CLOSED_INVALID"
+            and int(row.get("highest_tp_hit") or 0) == 0
+            for row in group
+        )
+        pre_tp1_failure = sum(
+            row.get("position_state") == "CLOSED_PRE_TP1_FAILURE"
+            for row in group
+        )
+        decisive = tp1_plus + invalid_before_tp1
+        result.append({
+            "lane": lane,
+            "macro_regime": regime,
+            "signals": len(group),
+            "decisive": decisive,
+            "tp1_plus": tp1_plus,
+            "invalid_before_tp1": invalid_before_tp1,
+            "pre_tp1_failure": pre_tp1_failure,
+            "decisive_tp1_rate_pct": (100.0 * tp1_plus / decisive) if decisive else None,
+        })
+    return result
+
+
+@app.get("/api/v2/performance/evidence")
+def performance_evidence_latest(period: str = "all"):
+    model = "SPOT_V4_WEB_PERFORMANCE_EVIDENCE_V1"
+    try:
+        source = _snapshot_cached()
+        research = _research_snapshot_with_transient_retry()
+        rows = _performance_period_rows(source, period)
+        a2 = research.get("a2") or {}
+        if a2.get("model") != "SPOT_V4_MULTI_HORIZON_OUTCOME_DATASET_V1":
+            raise ValueError("A2_MODEL_MISMATCH")
+        refresh = a2.get("refresh_attempt") or {}
+        if refresh and refresh.get("decision_authority") != "NONE":
+            raise ValueError("A2_AUTHORITY_VIOLATION")
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "period": period,
+            "signal_dev": {
+                "cohort": "POST_ACTIVATION_CANONICAL_SIGNAL_DEV",
+                "lane_metrics": [
+                    _performance_lane_metric(rows, lane)
+                    for lane in ("FAST", "MEDIUM", "SWING")
+                ],
+                "btc_regime_metrics": _performance_regime_rows(rows),
+            },
+            "multi_horizon": {
+                "cohort": "A2_CANONICAL_READY_RESEARCH_OUTCOME_INDEPENDENT_OF_EXIT",
+                "model": a2.get("model"),
+                "evaluated_at": a2.get("evaluated_at"),
+                "dataset_row_count": a2.get("dataset_row_count"),
+                "dataset_sha256": a2.get("dataset_sha256"),
+                "lane_counts": a2.get("lane_counts") or {},
+                "horizons": a2.get("horizons") or {},
+            },
+            "ui": {
+                "status": "FRESH",
+                "source_evaluated_at": (source.get("ui") or {}).get("source_evaluated_at"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+                "automatic_promotion": False,
+                "cohort_mixing": False,
+            },
+        }
+    except (Unavailable, ResearchUnavailable, OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": model,
+            "schema_version": "1.0.0",
+            "detail": f"PERFORMANCE_EVIDENCE_UNAVAILABLE:{type(exc).__name__}",
+            "signal_dev": {"lane_metrics": [], "btc_regime_metrics": []},
+            "multi_horizon": {"horizons": {}, "lane_counts": {}},
+            "ui": {
+                "status": "UNAVAILABLE",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+                "automatic_promotion": False,
+                "cohort_mixing": False,
+            },
+        })
+
+
 @app.get("/api/v2/performance")
 def performance_latest(
     page: int = 1,

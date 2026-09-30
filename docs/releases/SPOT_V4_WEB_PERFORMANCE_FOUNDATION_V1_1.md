@@ -52,3 +52,23 @@ Staged server benchmark:
 - steady-state RSS delta over additional 400 mixed requests: 0 KB.
 
 Occasional Observation/Performance max spikes during the soak corresponded to source-generation refresh; steady-state p95 remained below 10 ms.
+
+## Evidence Control Center E6 extension — 2026-09-30
+
+`/performance` now has an implementation-ready evidence layer above the
+existing canonical Signal Dev history.
+
+New endpoint:
+
+```text
+/api/v2/performance/evidence
+```
+
+It provides Signal Dev lane metrics, persisted macro-regime breakdown, and
+a separately-labelled A2 multi-horizon research cohort. PRE_TP1 failures stay
+separate from decisive invalidation outcomes.
+
+The page also renders Evidence Registry status for A2, R4, R4.1, and R5.
+Browser code does not derive promotion readiness or universal sample thresholds.
+
+Production activation of this E6 extension remains pending.

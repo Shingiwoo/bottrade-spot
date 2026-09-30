@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1/E2/E3/E4/E5 PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
+Status: **E1/E2/E3/E4/E5 PRODUCTION ACTIVE · E6 PERFORMANCE INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 Date: 2026-09-30
 
@@ -626,3 +626,111 @@ SPOT_V4_E5_OBSERVATION_EVIDENCE-c944eee4-20260930T030721Z/ui-cutover.receipt.txt
 
 Next implementation phase is E6 `/performance` evidence integration. E6 is
 not part of this activation closeout.
+
+## E6 `/performance` evidence integration
+
+E6 adds read-only performance evidence while preserving the existing canonical
+Signal Dev history table and detail view.
+
+New read model:
+
+```text
+GET /api/v2/performance/evidence
+model = SPOT_V4_WEB_PERFORMANCE_EVIDENCE_V1
+```
+
+E6 intentionally keeps two evidence cohorts separate:
+
+```text
+POST_ACTIVATION_CANONICAL_SIGNAL_DEV
+  -> lane metrics + persisted macro/BTC regime breakdown
+
+A2_CANONICAL_READY_RESEARCH_OUTCOME_INDEPENDENT_OF_EXIT
+  -> frozen multi-horizon MFE/MAE research evidence
+```
+
+`cohort_mixing=false` is explicit in the API. A2 is not presented as realized
+Signal Dev performance or PnL.
+
+### Signal Dev lane metrics
+
+For FAST / MEDIUM / SWING, E6 reports:
+
+- signals;
+- filled;
+- decisive;
+- TP1+;
+- invalidation before TP1;
+- PRE_TP1 failure exits;
+- TP1 / decisive rate.
+
+Signal Dev decisive is defined from persisted lifecycle state only:
+
+```text
+decisive = TP1+ + CLOSED_INVALID before TP1
+```
+
+`CLOSED_PRE_TP1_FAILURE` remains a separate metric and is not silently counted
+as invalidation/decisive.
+
+Point-in-time live-source replay during E6 implementation:
+
+```text
+FAST   signals=377  decisive=248  TP1+=163  invalid<tp1=85  pre_tp1=197
+MEDIUM signals=40   decisive=27   TP1+=15   invalid<tp1=12  pre_tp1=15
+SWING  signals=17   decisive=15   TP1+=9    invalid<tp1=6   pre_tp1=3
+```
+
+These are observational counts, not promotion decisions.
+
+### Persisted BTC / USDT.D regime breakdown
+
+E6 groups Signal Dev performance by the existing persisted `macro_regime` field.
+No current-market join or retroactive regime inference is introduced.
+
+### A2 multi-horizon evidence
+
+E6 displays A2 validated horizon summaries separately. Live replay:
+
+```text
+dataset rows = 818
+lane counts  = FAST 753 / MEDIUM 48 / SWING 17
+
+6h mature_complete = 758
+6h partial         = 60
+6h median MFE      = 2.76356699%
+6h median MAE      = -1.69991377%
+```
+
+The A2 source is already validated by `research_adapter` against its published
+dataset file/canonical hashes. E6 reuses that validated research projection.
+
+### Performance Evidence Registry
+
+The page also surfaces Registry state for:
+
+- A2 Multi-Horizon Outcome;
+- R4 Forward Outcome;
+- R4.1 Target Profile;
+- R5 Forward Promotion Cohort.
+
+Registry health/readiness is rendered as provided. Browser JavaScript does not
+calculate promotion thresholds, and a BROKEN producer remains visibly BROKEN.
+
+Safety boundary:
+
+```text
+DECISION_AUTHORITY = NONE
+AUTOMATIC_PROMOTION = false
+COHORT_MIXING = false
+NEW_BINANCE_REQUEST = NO
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+```
+
+E6 production deployment remains pending a separate exact-SHA controlled
+cutover.
