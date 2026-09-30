@@ -1,3 +1,12 @@
+## 2026-09-30 — FAST Consumed-Plan Requalification Shadow V1
+
+- Added a forward-only research shadow for current FAST-strength episodes suppressed because their immutable READY plan was already consumed before admission.
+- The shadow requires exact current FAST-strength episode identity in both qualification and Entry Decision and preserves existing RS, immediate-flow, anti-chase, resistance, BTC-context and structural-risk gates.
+- A fresh shadow plan freezes current causal entry/invalidation/target geometry only after the existing qualification and Entry Decision are actionable; the old plan remains provenance-only and is never revived.
+- No historical backfill or new scheduler. Research output has decision authority NONE, automatic promotion false, and no admission/READY/PAPER/Telegram/BE/LIVE mutation.
+- Predeploy validation: py_compile PASS; 76/76 targeted zero-argument tests PASS; current-state dry-run registered four consumed-plan candidates and froze zero plans because current gates still required WAIT.
+- Production deployment remains pending.
+
 ## 2026-09-30 — R4 Waiting-Owner Boundary Repair Production Activation
 
 - Deployed exact merged SHA `7807dd40c809bedf2c2a9b2d1e1898f70a987533` to the R4 runtime with exact blob parity.
