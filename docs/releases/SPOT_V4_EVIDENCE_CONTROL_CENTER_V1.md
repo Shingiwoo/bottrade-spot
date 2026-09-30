@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1/E2/E3/E4/E5 PRODUCTION ACTIVE · E6 PERFORMANCE INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **E1/E2/E3/E4/E5/E6 PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
 
 Date: 2026-09-30
 
@@ -732,5 +732,102 @@ BE_CHANGE = NO
 LIVE_ORDER_CHANGE = NO
 ```
 
-E6 production deployment remains pending a separate exact-SHA controlled
-cutover.
+E6 production deployment completed successfully through the exact-SHA controlled
+cutover documented below.
+
+## E6 production activation closeout — 2026-09-30
+
+Controlled presentation deployment completed successfully from exact merged Git SHA:
+
+```text
+DEPLOY_SHA=15c9d675171b4e09c20563805f28c91c5669b7a1
+OLD_PRESENTATION=c944eee494ca41fce9ce539ca6ebbe822007d056
+NEW_PRESENTATION=15c9d675171b4e09c20563805f28c91c5669b7a1
+STAGE_PARITY=16/16
+RELEASE_PARITY=16/16
+POST_CUTOVER_RELEASE_PARITY=16/16
+FINAL_STATUS=PASS_E6_PERFORMANCE_EVIDENCE_EXACT_SHA_CUTOVER
+```
+
+Post-cutover runtime acceptance:
+
+```text
+/health                         = 200
+/api/v2/performance             = 200
+/api/v2/performance/evidence    = 200
+/api/v2/research/evidence       = 200
+/performance                    = 200
+/observation                    = 200
+/sonar                          = 200
+/research                       = 200
+fresh-rotation-web.service      = active
+spot-v4-unified-bs-v1.timer     = active
+signal-dev-paper timer          = active
+```
+
+Runtime safety remained unchanged:
+
+```text
+decision_authority  = NONE
+execution_effect    = NONE
+presentation_only   = true
+market_fetch         = false
+automatic_promotion = false
+cohort_mixing        = false
+```
+
+Point-in-time Signal Dev lane state:
+
+```text
+FAST   signals=377 decisive=248 tp1+=163 invalid<tp1=85 pre_tp1=197
+MEDIUM signals=40  decisive=27  tp1+=15  invalid<tp1=12 pre_tp1=15
+SWING  signals=17  decisive=15  tp1+=9   invalid<tp1=6  pre_tp1=3
+```
+
+Point-in-time A2 research state:
+
+```text
+dataset_rows=818
+FAST=753
+MEDIUM=48
+SWING=17
+6h_mature_complete=758
+6h_partial=60
+6h_median_MFE=2.76356699%
+6h_median_MAE=-1.69991377%
+```
+
+Small regime cells remain observational only and are not interpreted as
+promotion evidence by the presentation layer.
+
+Evidence Registry health at closeout:
+
+```text
+total             = 13
+fresh             = 12
+stale             = 0
+broken            = 1
+ready_for_review  = 4
+wait_dependency   = 2
+```
+
+The BROKEN evidence producer remains visible by design and is independent from
+E6 deployment health.
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E6_PERFORMANCE_EVIDENCE-15c9d675-20260930T040108Z/rollback.sh
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E6_PERFORMANCE_EVIDENCE-15c9d675-20260930T040108Z/ui-cutover.receipt.txt
+```
+
+E6 closes the planned Evidence Control Center presentation integration through
+`/research`, `/sonar`, `/observation`, and `/performance`. The separate
+`R4_FORWARD_OUTCOME` producer error investigation is not part of this closeout.

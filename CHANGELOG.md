@@ -1,3 +1,15 @@
+## 2026-09-30 — Evidence Control Center V1 / E6 Production Activation
+
+- Activated E6 `/performance` evidence integration from exact merged SHA `15c9d675171b4e09c20563805f28c91c5669b7a1`.
+- Stage, release, and post-cutover presentation parity passed `16/16`; previous release was `c944eee494ca41fce9ce539ca6ebbe822007d056`.
+- `/health`, Performance API, Performance Evidence API, Evidence Registry, `/performance`, `/observation`, `/sonar`, and `/research` all passed runtime acceptance.
+- Signal Dev lane closeout: FAST 377 signals / 248 decisive / 163 TP1+; MEDIUM 40 / 27 / 15; SWING 17 / 15 / 9.
+- A2 closeout: 818 rows; FAST 753 / MEDIUM 48 / SWING 17; 6h median MFE 2.7636%, MAE -1.6999%.
+- `cohort_mixing=false`; small macro-regime cells remain observational and receive no presentation-layer promotion interpretation.
+- Evidence Registry closeout: 13 total, 12 fresh, 0 stale, 1 broken, 4 ready-for-review.
+- Only `fresh-rotation-web.service` restarted; Unified BS and canonical Signal Dev PAPER timers remained active.
+- No new Binance request or BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-30 — Evidence Control Center V1 / E6 Performance Integration
 
 - Added read-only `/api/v2/performance/evidence` and expanded `/performance` with lane performance, persisted macro-regime breakdown, A2 multi-horizon MFE/MAE, and Registry readiness.
