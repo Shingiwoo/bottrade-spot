@@ -2099,3 +2099,18 @@ footer {
 .recent-sonar-gate.blocked { color:var(--warn); }
 .recent-sonar-gate.open-position { color:var(--good); }
 .recent-sonar-gate.observational { color:var(--muted); }
+
+/* Live UI Revision 2 · UI-6 Rotation / Replacement Review */
+.rotation-review-table { min-width:1320px; }
+.rotation-review-table th, .rotation-review-table td { font-size:10px; vertical-align:top; }
+.rotation-review-table td strong { display:block; }
+.rotation-review-sub { display:block; color:var(--muted); font-size:9px; margin-top:2px; }
+.rotation-review-priority { font-weight:800; letter-spacing:.03em; }
+.rotation-review-priority.high { color:var(--warn); }
+.rotation-review-priority.medium { color:var(--accent); }
+.rotation-review-priority.low, .rotation-review-priority.none { color:var(--muted); }
+.rotation-review-health.healthy { color:var(--good); }
+.rotation-review-health.stalled { color:var(--warn); }
+.rotation-review-health.degraded, .rotation-review-health.invalid { color:var(--bad); }
+.rotation-review-panel tr[data-candidate] { cursor:pointer; }
+.rotation-review-panel tr[data-candidate]:hover { background:rgba(102,217,239,.06); }

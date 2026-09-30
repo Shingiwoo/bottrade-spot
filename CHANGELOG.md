@@ -1,4 +1,4 @@
-## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 source checkpoint
+## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 / UI-6 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
 - Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
@@ -20,7 +20,12 @@
 - Root Live consumes Top-10 from `/api/v2/market-movers/live` every 3s while visible; producer mover snapshot remains the fail-safe fallback when stream is stale/bootstrap.
 - Binance parity acceptance showed Top-10 overlap 10/10 for 1H/4H/24H; final stream event age ~36–287ms and Top-10 endpoint ~76.5KB / ~11.6ms.
 - Focused UI-1..UI-5 regression gate: 34/34 PASS; WebSocket/filter/parity/ephemeral HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
-- UI-6 through UI-8 remain pending; no runtime cutover in this checkpoint.
+- UI-6 adds presentation-only Rotation / Replacement Review for OPEN position vs current Rotation candidate using lane capture budget, TP progress, flow, 1H/4H movement, RS24, room, freshness, Expected Start, and anti-chase.
+- HOLD_STALLED / HOLD_DEGRADED remain review states, not SELL authority; candidate BS blocker remains authoritative and no automatic sell/buy or READY promotion is introduced.
+- Exact capital nominal is not present in the current PAPER presentation payload, so UI-6 reports `1 OPEN SLOT` instead of synthesizing USDT capital locked.
+- Current acceptance snapshot had 0 OPEN PAPER positions; deterministic function tests cover LOW/MEDIUM/HIGH and chase-blocked review paths without creating fake production positions.
+- Focused UI-1..UI-6 regression gate: 42/42 PASS; Node syntax, Python compile, and diff checks PASS.
+- UI-7 and UI-8 remain pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.

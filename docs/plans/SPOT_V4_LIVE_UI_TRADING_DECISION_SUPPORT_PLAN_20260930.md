@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 + UI-6 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1879,3 +1879,133 @@ ephemeral loopback HTTP acceptance        = PASS
 ```
 
 Production `fresh-rotation-web.service` was not changed. UI-6 through UI-8 remain pending.
+
+---
+
+## 39. Implementation checkpoint — UI-6 Rotation / Replacement Review — 2026-09-30
+
+Session base:
+
+```text
+IMPLEMENTATION_BASE = 391d2b309a7f21bf1090b3b1f958026110358bfb
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+AUTO_SELL_BUY = NO
+```
+
+UI-6 mengimplementasikan SOP v2.1 `CURRENT_POSITION vs NEW_CANDIDATE` sebagai presentation-only opportunity-cost review.
+
+Root order sekarang:
+
+```text
+Decision Horizons
+→ Rotation / Replacement Review
+→ Market Movers
+```
+
+Review hanya muncul untuk `position_state=OPEN`. Jika tidak ada OPEN position, UI menampilkan eksplisit bahwa replacement review tidak diperlukan dan market-wide discovery tetap berjalan.
+
+### Current-position health
+
+Position state menggunakan structural invalidation + lane capture budget yang sudah canonical:
+
+```text
+FAST   = 12h upper capture budget
+MEDIUM = 48h upper capture budget
+SWING  = 168h upper capture budget
+```
+
+Presentation classification:
+
+```text
+current price <= invalid_below                         -> INVALID
+no TP progress > full lane capture budget              -> HOLD_DEGRADED
+no TP progress > 0.5 x lane capture budget             -> HOLD_STALLED
+within budget OR already has TP progress                -> HOLD_HEALTHY
+```
+
+`HOLD_STALLED` dan `HOLD_DEGRADED` adalah review states, bukan SELL authority. A position with actual TP progress remains `HOLD_HEALTHY` for this time-budget test even if age is beyond the initial capture budget; deeper thesis deterioration remains a later/manual evidence question rather than being invented by UI-6. Unknown lane/time evidence is fail-closed: rotation escalation is suppressed rather than assuming a fallback capture budget.
+
+### Candidate replacement strength
+
+Replacement candidate must be a current Rotation candidate and cannot be the same symbol or another OPEN symbol. Relative strength uses only current evidence already present:
+
+```text
+flow STRONG / BUILDING
+1H and 4H direction
+room
+RS24 vs BTC
+freshness
+FAST Expected Start / Capital Velocity
+anti-chase: 1H > +5% OR room <4% blocks priority escalation
+```
+
+The candidate current BS blocker remains visible and authoritative. Review priority never promotes the candidate to READY.
+
+Presentation output per pair:
+
+```text
+Current Position
+Current Health
+Progress / Time-to-target state
+Capital Locked
+New Candidate
+Candidate Strength
+Expected Start
+Current Gate
+Review Priority
+Why
+```
+
+Current PAPER presentation does not expose exact allocated capital per position. Therefore UI-6 displays:
+
+```text
+1 OPEN SLOT
+nominal unavailable in current presentation payload
+```
+
+No nominal USDT amount is synthesized.
+
+### Review-priority semantics
+
+```text
+HIGH   = INVALID or materially DEGRADED current position + strong non-chase replacement evidence
+MEDIUM = STALLED/DEGRADED + better BUILDING/STRONG non-chase candidate
+LOW    = current thesis still healthy, replacement evidence mixed, or anti-chase/room risk prevents escalation
+NONE   = no replacement candidate
+```
+
+This is `ROTATION_REVIEW`, not `AUTO_SELL_BUY`.
+
+Synthetic deterministic function acceptance:
+
+```text
+FAST position age 4h, no TP progress + strong candidate      -> LOW
+FAST position age 7h, no TP progress + building candidate   -> MEDIUM
+FAST position age 13h, no TP progress + strong candidate    -> HIGH
+FAST degraded + candidate already +6% 1H (chase)            -> LOW
+```
+
+Current production read-only snapshot during the session had:
+
+```text
+OPEN PAPER positions = 0
+Rotation candidates  = 10
+```
+
+Therefore no natural current-vs-new live pair existed during this checkpoint. The empty-state path is intentional and tested; no artificial production pair was created.
+
+Validation:
+
+```text
+focused UI-1..UI-6 / related regression = 42/42 PASS
+node --check                              = PASS
+python compile                            = PASS
+git diff --check                          = PASS
+pure-function rotation scenarios          = PASS
+```
+
+Binance Spot documentation was re-checked at session start. UI-6 itself creates no additional Binance requests/connections and uses the existing presentation snapshot/read models.
+
+Production `fresh-rotation-web.service` was not changed. UI-7 and UI-8 remain pending.
