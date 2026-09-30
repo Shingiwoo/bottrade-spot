@@ -1,3 +1,13 @@
+## 2026-10-01 — Final Live UI Simplification · FUI-1 Source Checkpoint
+
+- Simplified root source to compact BTC/USDT.D/Market freshness/BS freshness/Open header plus exactly four primary panels: Market Movers, Rotation Candidates, Open PAPER Positions, Candidate Detail.
+- Removed standalone root Current Sonar, Recent Strong, FAST/MEDIUM/HOLD horizon tables, Rotation / Replacement Review, and the large operational KPI grid; backend/read models remain intact.
+- `renderMeta()` now tolerates removed legacy metric nodes and mover freshness is mirrored into the compact header without a new Binance connection/request.
+- Root HTML source preview decreased from deployed 15,001 B to 8,854 B; this is HTML-only and does not yet solve the ~4.55MB `/api/latest` payload targeted by FUI-8.
+- Focused FUI-1/UI-1..UI-7/Sonar/BTC-resilience gate: 68/68 PASS; Node syntax, Python compile, diff check and isolated HTTP root acceptance PASS.
+- Production runtime remains immutable release `a8bd30547b60aa578d748b1ee6e1d6a563f93504`; no service restart or BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+- Next: FUI-2 Rotation Main Table read model and filters.
+
 ## 2026-10-01 — Final Live UI Simplification · FUI-0 Audit / Plan
 
 - Added canonical plan `docs/plans/SPOT_V4_FINAL_LIVE_UI_SIMPLIFICATION_PLAN_20261001.md`.

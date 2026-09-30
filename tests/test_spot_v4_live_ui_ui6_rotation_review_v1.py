@@ -16,16 +16,13 @@ def _extract(js, start, end):
     return js.split(start, 1)[1].split(end, 1)[0]
 
 
-def test_ui6_rotation_review_panel_is_after_horizons_and_before_market_movers():
-    html, _, css = _assets()
-    hold = html.index("HOLD / FRESH TODAY · 8–24H")
-    review = html.index("Rotation / Replacement Review")
-    movers = html.index("Market Movers · Gainer / Loser")
-    assert hold < review < movers
-    assert 'id="rotationReviewRows"' in html
-    assert 'id="rotationReviewStatus"' in html
-    assert "CURRENT POSITION vs NEW CANDIDATE" in html
-    assert "Review priority ≠ SELL/BUY instruction" in html
+def test_ui6_rotation_review_read_model_survives_root_simplification():
+    html, js, css = _assets()
+    assert "Rotation / Replacement Review" not in html
+    assert 'id="rotationReviewRows"' not in html
+    assert 'id="rotationReviewStatus"' not in html
+    assert "function renderRotationReview(payload)" in js
+    assert "function rotationReviewPriority(plan, candidate" in js
     assert ".rotation-review-table" in css
 
 
@@ -75,7 +72,7 @@ def test_ui6_candidate_comparison_excludes_open_symbols_and_keeps_anti_chase():
 
 def test_ui6_review_never_claims_execution_authority_or_auto_rotation():
     html, js, _ = _assets()
-    assert "HUMAN DECISION ONLY" in html
+    assert "HUMAN DECISION ONLY" not in html
     assert "review only · no auto rotate" in js
     assert "opportunity-cost only · no automatic sell/buy" in js
     assert "pre-signal gate remains authoritative" in js

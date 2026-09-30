@@ -754,19 +754,34 @@ function scheduleLiveMarketMoverRefresh(delay=MARKET_MOVER_REFRESH_MS) {
 
 function renderMeta(payload) {
   const m = payload.metadata || {};
-  $("captured").innerHTML = capturedMarkup(m.captured_at_utc);
-  $("universe").textContent = m.canonical_crypto_universe ?? "—";
-  $("stage1").textContent = m.stage1_selected ?? "—";
+  const setText = (id, value) => {
+    const node = $(id);
+    if (node) node.textContent = value;
+  };
+  const setHtml = (id, value) => {
+    const node = $(id);
+    if (node) node.innerHTML = value;
+  };
+
+  setHtml("captured", capturedMarkup(m.captured_at_utc));
+  setText("universe", m.canonical_crypto_universe ?? "—");
+  setText("stage1", m.stage1_selected ?? "—");
   const stage1Pass = m.stage1_pass_rate_pct == null ? "" : ` · ${Number(m.stage1_pass_rate_pct).toFixed(1)}%`;
-  $("stage2").textContent = `${m.stage2_selected ?? "—"}${stage1Pass}`;
+  setText("stage2", `${m.stage2_selected ?? "—"}${stage1Pass}`);
   const flowPass = m.flow_pass_rate_pct == null ? "" : ` · ${Number(m.flow_pass_rate_pct).toFixed(1)}%`;
-  $("flowpool").textContent = `${m.flow_qualified ?? "—"}${flowPass}`;
-  $("topn").textContent = m.top_n ?? (payload.candidates || []).length;
-  $("activeCount").textContent = payload.ui?.open_position_count ?? (payload.open_positions || []).length;
-  $("observationCount").textContent = payload.ui?.observation_active_count ?? (payload.observation_active_signals || payload.active_signals || []).length;
-  $("subtitle").textContent = `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`;
-  $("sourceStatus").textContent = payload.ui?.message || "";
-  $("servedAt").textContent = `UI served: ${localTime(payload.ui?.served_at_utc)}`;
+  setText("flowpool", `${m.flow_qualified ?? "—"}${flowPass}`);
+  setText("topn", m.top_n ?? (payload.candidates || []).length);
+  setText("activeCount", payload.ui?.open_position_count ?? (payload.open_positions || []).length);
+  setText("observationCount", payload.ui?.observation_active_count ?? (payload.observation_active_signals || payload.active_signals || []).length);
+  setText("subtitle", `Unified BS · ${payload.ui?.status || "UNKNOWN"} · Signal Dev / PAPER`);
+  setText("bsFreshnessCompact", payload.ui?.status || "UNKNOWN");
+  setText(
+    "sourceStatus",
+    payload.ui?.source_evaluated_at
+      ? `source ${localTime(payload.ui.source_evaluated_at)}`
+      : (payload.ui?.message || "source —")
+  );
+  setText("servedAt", `UI served: ${localTime(payload.ui?.served_at_utc)}`);
   renderMarketReference(payload);
 }
 
@@ -901,9 +916,12 @@ function renderMarketMovers(payload) {
   });
 
   const status = $("moverStatus");
-  if (!status) return;
+  const compact = $("marketFreshnessCompact");
+  const compactDetail = $("marketFreshnessDetail");
   if (!movers.model) {
-    status.textContent = "Market Mover telemetry belum tersedia; tidak memengaruhi pipeline trading.";
+    if (status) status.textContent = "Market Mover telemetry belum tersedia; tidak memengaruhi pipeline trading.";
+    if (compact) compact.textContent = "UNAVAILABLE";
+    if (compactDetail) compactDetail.textContent = "stream —";
     return;
   }
   const shortCoverage = ["1h", "4h"].map((w) => {
@@ -919,8 +937,16 @@ function renderMarketMovers(payload) {
     : state.liveMarketMoverPayload
       ? "PRODUCER FALLBACK · LIVE WS STALE/BOOTSTRAP"
       : "PRODUCER SNAPSHOT";
-  status.textContent =
-    `${transport} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
+  if (status) {
+    status.textContent =
+      `${transport} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
+  }
+  if (compact) {
+    compact.textContent = liveActive
+      ? (freshness.connected && !freshness.stale ? "LIVE" : "RECOVERING")
+      : "FALLBACK";
+  }
+  if (compactDetail) compactDetail.textContent = ageText;
 }
 
 function renderRows(payload) {

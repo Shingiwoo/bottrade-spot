@@ -46,14 +46,14 @@ def test_ui4_peak_selection_is_bounded_and_preserves_state_score_time():
     assert "current_top8" in block
 
 
-def test_ui4_live_root_separates_current_pulse_and_recent_strong():
+def test_ui4_recent_strong_read_model_survives_root_simplification():
     html = _read("spot_v4_web/static/index.html")
     js = _read("spot_v4_web/static/app.js")
     css = _read("spot_v4_web/static/app.css")
-    assert "Sonar · Current Pulse Top 8" in html
-    assert "Sonar · Recent Strong Detections" in html
-    assert 'id="recentSonarRows"' in html
-    assert 'id="recentSonarStatus"' in html
+    assert "Sonar · Current Pulse Top 8" not in html
+    assert "Sonar · Recent Strong Detections" not in html
+    assert 'id="recentSonarRows"' not in html
+    assert 'id="recentSonarStatus"' not in html
     assert "/api/v2/sonar/recent-strong?limit=12&min_peak_score=44&exclude_current_top=true" in js
     assert "function renderRecentStrongSonar(payload)" in js
     assert "function recentStrongGate(row)" in js
