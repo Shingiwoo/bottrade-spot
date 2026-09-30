@@ -200,6 +200,8 @@ def test_frozen_shadow_plan_is_immutable_and_tracks_forward_tp1_only_after_freez
         evaluated_at=later,
     )
     row = snap2["rows"][0]
+    assert row["state"] == "SHADOW_PLAN_FROZEN"
+    assert row["wait_reason_codes"] == []
     assert row["shadow_plan"]["shadow_plan_sha256"] == original_hash
     assert row["forward_outcome"]["state"] == "TP1_FIRST"
     assert snap2["summary"]["tp1_first"] == 1
