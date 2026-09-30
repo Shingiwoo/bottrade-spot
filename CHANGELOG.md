@@ -1,3 +1,14 @@
+## 2026-09-30 — Evidence Control Center V1 / Production Activation
+
+- Activated E1/E2/E3 in production from exact merged SHA `68daba91cd356f5cc57cad5cd62172f183ce17da`.
+- Presentation stage/release/post-cutover parity all passed `16/16`; previous release was `76e3a18cee697d8a8a5762a55dcd175d1cbf3692`.
+- `/health`, `/api/latest`, `/api/research/latest`, `/api/v2/research/evidence`, and `/research` all returned HTTP 200 after cutover.
+- Only `fresh-rotation-web.service` restarted; Unified BS and canonical Signal Dev PAPER timers remained active.
+- Registry closeout: 13 total, 10 fresh, 2 stale, 1 broken, 4 ready-for-review; all items remain `promotion_ready=false`.
+- R4 remains visibly BROKEN due producer cycle errors; SGT3 and R1 were STALE from freshness expiry. These are evidence-health states, not deployment failure or trading authority.
+- Rollback and deployment receipt are retained under the Evidence Control Center deployment directory.
+- No BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-30 — Evidence Control Center V1 / E3 Research UI
 
 - Converted `/research` into an additive Evidence Control Center while preserving all existing A1/A2/A3 and Predicted-vs-Actual research sections.
