@@ -283,3 +283,68 @@ def test_cumulative_path_extrema_are_preserved_across_pages():
     assert second["path_min_low"] == 97.0
     assert second["mfe_pct"] == 8.0
     assert second["mae_pct"] == -3.0
+
+
+
+def test_r3_known_wait_owner_is_observable_skip_not_cycle_error():
+    import json
+    import tempfile
+
+    owner, r2, ready = fixture()
+    owner["status"] = "WAIT_EXACT_LANE_ORIGIN"
+    owner["owner_cell"] = None
+    owner["origin_primary_strategy"] = None
+    owner["promotion_semantics_eligible"] = False
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        r3_path = root / "r3.jsonl"
+        r2_path = root / "r2.jsonl"
+        ready_path = root / "ready.json"
+        r3_path.write_text(json.dumps(owner) + "\n")
+        r2_path.write_text(json.dumps(r2) + "\n")
+        ready_path.write_text(json.dumps({"signals": [ready]}) + "\n")
+
+        out = M.run_once(
+            r3_path=r3_path,
+            r2_path=r2_path,
+            ready_path=ready_path,
+            root=root / "state",
+            now=M.parse_dt("2026-09-30T04:50:00Z"),
+            fetcher=lambda **kwargs: (_ for _ in ()).throw(AssertionError("no fetch expected")),
+        )
+
+        assert out["status"] == "PASS_R4_FORWARD_OUTCOME"
+        assert out["cycle_error_count"] == 0
+        assert out["registration_count"] == 0
+        assert out["new_registration_count"] == 0
+        assert out["r3_waiting_owner_count"] == 1
+        assert out["r3_waiting_owner_status_counts"] == {"WAIT_EXACT_LANE_ORIGIN": 1}
+        assert out["r3_waiting_owner_is_error"] is False
+
+
+def test_unknown_r3_owner_status_remains_fail_closed():
+    import tempfile
+
+    owner, r2, ready = fixture()
+    owner["status"] = "UNEXPECTED_OWNER_STATE"
+    with tempfile.TemporaryDirectory() as td:
+        created, errors, waits = M.ensure_registrations(
+            owners=[owner],
+            r2_rows=[r2],
+            ready_feed={"signals": [ready]},
+            root=Path(td),
+            activation_at=M.parse_dt("2026-09-28T10:00:00Z"),
+            now=M.parse_dt("2026-09-30T04:50:00Z"),
+        )
+        assert created == 0
+        assert waits == {}
+        assert errors == [{"signal_id": "BSP-1", "error": "R3_OWNER_NOT_RESOLVED"}]
+
+
+def test_r3_wait_status_contract_matches_current_producer_states():
+    assert M.R3_WAIT_OWNER_STATUSES == {
+        "WAIT_CANONICAL_LANE",
+        "WAIT_EXACT_LANE_ORIGIN",
+        "WAIT_COMPLETE_ORIGIN_EVIDENCE",
+    }

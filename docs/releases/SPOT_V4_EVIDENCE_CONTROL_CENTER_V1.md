@@ -831,3 +831,16 @@ SPOT_V4_E6_PERFORMANCE_EVIDENCE-15c9d675-20260930T040108Z/ui-cutover.receipt.txt
 E6 closes the planned Evidence Control Center presentation integration through
 `/research`, `/sonar`, `/observation`, and `/performance`. The separate
 `R4_FORWARD_OUTCOME` producer error investigation is not part of this closeout.
+
+## R4 producer error repair note — 2026-09-30
+
+The Evidence Registry `R4_FORWARD_OUTCOME` BROKEN state was traced to R4
+misclassifying valid R3 `WAIT_EXACT_LANE_ORIGIN` rows as cycle errors.
+
+Current R3 source: 11 resolved owners + 2 valid wait rows. The repair keeps the
+wait rows visible as non-error upstream dependency while preserving fail-closed
+behavior for unknown owner states and all exact-plan identity/geometry checks.
+
+Code validation passed; production deployment is pending. Until the exact-SHA
+runtime cutover and natural cycle pass, the current production Registry BROKEN
+state remains authoritative.

@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-Status: **ACTIVE_FORWARD_SHADOW_NATURAL_CYCLE_PASS**
+Status: **ACTIVE_FORWARD_SHADOW · R1 WAIT-OWNER BOUNDARY FIX IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 ## Purpose
 
@@ -233,3 +233,123 @@ current outcome = WAIT_MATURITY
 
 This confirms that the scheduled path respects the immutable R4 activation boundary and does not duplicate already-frozen registrations.
 
+
+## R1 — R3 waiting-owner boundary repair — 2026-09-30
+
+### Runtime defect
+
+R4 was repeatedly reporting two fail-closed cycle errors:
+
+```text
+R4_FORWARD_OUTCOME_WITH_FAIL_CLOSED_ERRORS
+cycle_error_count = 2
+error = R3_OWNER_NOT_RESOLVED
+```
+
+The affected signals were not corrupted exact owners. Current R3 forward state
+showed 13 rows:
+
+```text
+OWNER_RESOLVED_RESEARCH_ONLY = 11
+WAIT_EXACT_LANE_ORIGIN       = 2
+```
+
+The two waiting rows had:
+
+```text
+owner_cell                  = null
+origin_primary_strategy     = null
+promotion_semantics_eligible = false
+```
+
+This is a valid R3 waiting state: the canonical FAST lane had no exact-lane
+origin candidate even though a MEDIUM_PULLBACK origin match existed. R3 must
+not fall back across lanes merely to force an owner.
+
+### Root cause
+
+`ensure_registrations()` sent every R3 row without an existing registration
+into `freeze_registration()`. The latter correctly rejects non-resolved owners,
+but R4 then misclassified a normal upstream WAIT state as a producer error on
+every five-minute cycle.
+
+### Repair
+
+R4 now distinguishes the R3 contract states before exact registration:
+
+```text
+RESOLVED:
+  OWNER_RESOLVED_RESEARCH_ONLY
+  OWNER_RESOLVED_MOMENTUM_SEMANTICS_BLOCKED
+
+WAIT / not yet registration-eligible:
+  WAIT_CANONICAL_LANE
+  WAIT_EXACT_LANE_ORIGIN
+  WAIT_COMPLETE_ORIGIN_EVIDENCE
+```
+
+Known R3 WAIT rows are skipped before registration and surfaced as:
+
+```text
+r3_waiting_owner_count
+r3_waiting_owner_status_counts
+r3_waiting_owner_is_error = false
+```
+
+Unknown or malformed R3 owner statuses are **not** skipped; they still enter
+the fail-closed validation path and produce `R3_OWNER_NOT_RESOLVED`.
+
+Exact identity, plan-hash, canonical READY, geometry, lane, first-touch,
+decision-candle exclusion, and promotion-eligibility gates are unchanged.
+
+### Live-source boundary replay before deployment
+
+Using the current persisted R3/R2/Canonical READY sources in an isolated temp
+state root:
+
+```text
+resolved registrations frozen = 11
+known waiting owners skipped  = 2
+source-chain errors           = 0
+waiting statuses              = {WAIT_EXACT_LANE_ORIGIN: 2}
+```
+
+Targeted/downstream validation:
+
+```text
+R4 direct tests                         = 19/19 PASS
+R4 + R4.1 + R5 + Evidence Registry     = 52 zero-arg tests PASS
+live-source boundary replay             = PASS
+py_compile                              = PASS
+git diff --check                        = PASS
+```
+
+### Binance compatibility recheck
+
+Binance's current Spot REST documentation is now organized under
+`/en/docs/products/spot/rest-api`. It still lists `https://api.binance.com`
+as a valid Spot REST base endpoint and recommends
+`https://data-api.binance.vision` for public-market-data-only usage.
+
+R1 does not change the R4 endpoint, request budget, kline interval, candle
+boundary, or network behavior. Any base-endpoint migration is a separate
+change-control item.
+
+### Authority boundary
+
+```text
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+R3_OWNER_POLICY_CHANGE=NO
+R4_OUTCOME_SEMANTICS_CHANGE=NO
+PROMOTION_GATE_CHANGE=NO
+NEW_BINANCE_REQUEST=NO
+PRODUCTION_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+Production deployment remains pending an exact-SHA controlled cutover.
