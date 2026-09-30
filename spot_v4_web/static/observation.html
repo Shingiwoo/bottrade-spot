@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Observation Monitor · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a12">
+  <link rel="stylesheet" href="/static/app.css?v=10a50">
 </head>
 <body>
 <div class="shell">
@@ -27,10 +27,19 @@
   </header>
 
   <p class="performance-note">
-    Halaman ini hanya menampilkan Signal Dev yang economic position-nya sudah tidak OPEN
-    tetapi observation lifecycle masih aktif. Data digunakan untuk menilai continuation,
-    retrace, dan kualitas exit secara counterfactual; tidak membuka kembali posisi.
+    Observation dipisah menjadi dua evidence plane: <strong>Post-Exit Observation</strong>
+    untuk Signal Dev yang economic position-nya sudah closed, dan <strong>FAST False-Negative
+    Observation</strong> untuk kandidat FAST yang ditekan/ditolak tetapi tetap diukur secara
+    forward. Keduanya read-only dan tidak membuka posisi atau memberi authority baru.
   </p>
+
+  <div class="observation-section-title">
+    <div>
+      <div class="eyebrow">SIGNAL DEV · POST-EXIT</div>
+      <h2>Post-Exit Observation</h2>
+      <p class="muted">Continuation, retrace, dan counterfactual exit setelah economic exposure closed.</p>
+    </div>
+  </div>
 
   <section class="metrics observation-metrics">
     <article><span>Observation Active</span><strong id="obsActive">—</strong></article>
@@ -137,12 +146,117 @@
     </div>
   </section>
 
+  <div class="observation-section-title observation-evidence-title">
+    <div>
+      <div class="eyebrow">FAST · FORWARD FALSE-NEGATIVE</div>
+      <h2>FAST False-Negative Observation</h2>
+      <p class="muted">Snapshot causal 2h / 6h / 12h untuk kandidat FAST yang tidak masuk admission normal.</p>
+    </div>
+    <div id="fnEvidenceStatus" class="observation-evidence-status">Memuat evidence readiness…</div>
+  </div>
+
+  <section class="metrics observation-metrics false-negative-metrics">
+    <article><span>Registered</span><strong id="fnRegistered">—</strong></article>
+    <article><span>Resolved Horizon</span><strong id="fnResolved">—</strong></article>
+    <article><span>Hit +4%</span><strong id="fnHit4">—</strong></article>
+    <article><span>Hit +6%</span><strong id="fnHit6">—</strong></article>
+    <article><span>Hit +8%</span><strong id="fnHit8">—</strong></article>
+    <article><span>Hit +10%</span><strong id="fnHit10">—</strong></article>
+  </section>
+
+  <section class="panel performance-controls observation-controls false-negative-controls">
+    <label>Lane
+      <select id="fnLaneFilter">
+        <option value="all">Semua</option>
+        <option value="FAST" selected>FAST</option>
+      </select>
+    </label>
+    <label>Classification
+      <select id="fnClassFilter">
+        <option value="all">Semua</option>
+        <option value="ACTIONABLE_BUT_SUPPRESSED">ACTIONABLE_BUT_SUPPRESSED</option>
+        <option value="DECISION_MISSING">DECISION_MISSING</option>
+        <option value="WAIT_RETEST">WAIT_RETEST</option>
+        <option value="WAIT_RECLAIM">WAIT_RECLAIM</option>
+        <option value="WAIT_PULLBACK">WAIT_PULLBACK</option>
+        <option value="CHASE">CHASE</option>
+        <option value="INVALID">INVALID</option>
+      </select>
+    </label>
+    <label>BTC Regime
+      <select id="fnBtcFilter">
+        <option value="all">Semua / belum direkam</option>
+        <option value="NOT_RECORDED_IN_SOURCE_V1">NOT_RECORDED_IN_SOURCE_V1</option>
+      </select>
+    </label>
+    <label>Horizon
+      <select id="fnHorizonFilter">
+        <option value="120m">2 jam</option>
+        <option value="360m" selected>6 jam</option>
+        <option value="720m">12 jam</option>
+      </select>
+    </label>
+    <label>Outcome
+      <select id="fnOutcomeFilter">
+        <option value="all">Semua</option>
+        <option value="HIT_10">HIT_10</option>
+        <option value="HIT_8">HIT_8</option>
+        <option value="HIT_6">HIT_6</option>
+        <option value="HIT_4">HIT_4</option>
+        <option value="NO_4_HIT">NO_4_HIT</option>
+        <option value="PENDING">PENDING</option>
+      </select>
+    </label>
+    <label>Per Page
+      <select id="fnPageSize">
+        <option value="10">10</option>
+        <option value="25" selected>25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+  </section>
+
+  <p class="performance-note false-negative-note">
+    <strong>BTC regime belum tersedia secara causal pada producer False-Negative V1.</strong>
+    UI tidak melakukan join ke kondisi BTC sekarang karena itu akan merusak provenance historis.
+    Field akan tetap <code>NOT_RECORDED_IN_SOURCE_V1</code> sampai producer menyimpannya.
+  </p>
+
+  <section class="panel">
+    <div class="panel-head performance-table-head">
+      <div>
+        <h2>False-Negative Queue</h2>
+        <p class="muted" id="fnShown">—</p>
+      </div>
+      <div class="pagination-actions">
+        <button class="btn secondary" id="fnPrevPage">← Prev</button>
+        <span class="muted" id="fnPageLabel">Page —</span>
+        <button class="btn secondary" id="fnNextPage">Next →</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="performance-table false-negative-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Coin</th><th>Class</th><th>Action</th><th>Horizon</th>
+            <th>Outcome</th><th>MFE / MAE</th><th>Return</th><th>Registered</th>
+            <th>1H / 4H / 24H</th><th>BTC Regime</th><th>Generation</th>
+          </tr>
+        </thead>
+        <tbody id="falseNegativeRows">
+          <tr><td colspan="12" class="loading">Memuat false-negative evidence…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <footer>
     <span>Presentation only · economic exposure sudah closed</span>
     <span id="watermark">—</span>
   </footer>
 </div>
 
-<script src="/static/observation.js?v=10b2"></script>
+<script src="/static/observation.js?v=10b3"></script>
 </body>
 </html>

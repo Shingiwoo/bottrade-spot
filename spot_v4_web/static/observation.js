@@ -1,7 +1,10 @@
 "use strict";
 
 let payload = null;
+let fnPayload = null;
+let evidencePayload = null;
 let currentPage = 1;
+let fnCurrentPage = 1;
 let refreshInFlight = false;
 let refreshTimer = null;
 const $ = id => document.getElementById(id);
@@ -148,6 +151,105 @@ function render() {
   $("watermark").textContent = "Source: " + localTime(payload.ui && payload.ui.source_evaluated_at);
 }
 
+function horizonLabel(horizon) {
+  return {"120m":"2h","360m":"6h","720m":"12h"}[horizon] || horizon || "—";
+}
+
+function falseNegativeQuery() {
+  return new URLSearchParams({
+    page: String(fnCurrentPage),
+    page_size: $("fnPageSize").value || "25",
+    lane: $("fnLaneFilter").value || "all",
+    classification: $("fnClassFilter").value || "all",
+    btc_regime: $("fnBtcFilter").value || "all",
+    horizon: $("fnHorizonFilter").value || "360m",
+    outcome: $("fnOutcomeFilter").value || "all"
+  });
+}
+
+function fnOutcomeClass(value) {
+  if (String(value || "").startsWith("HIT_")) return "pos";
+  if (value === "NO_4_HIT") return "neg";
+  return "";
+}
+
+function renderFalseNegativeEvidence() {
+  const rows = (evidencePayload?.items || []).filter(row =>
+    String(row.evidence_id || "").startsWith("FAST_FALSE_NEGATIVE_")
+  );
+  if (!rows.length) {
+    $("fnEvidenceStatus").textContent = "False-negative registry evidence unavailable.";
+    return;
+  }
+  $("fnEvidenceStatus").innerHTML = rows.map(row =>
+    '<span class="pill ' + (row.technical_health === "FRESH" ? "early" : "discovery") + '">' +
+    esc(row.evidence_id.replace("FAST_FALSE_NEGATIVE_","")) + " · " +
+    esc(row.maturity || "—") + " · next " + esc(row.next_action || "WAIT") +
+    "</span>"
+  ).join("");
+}
+
+function renderFalseNegative() {
+  const tbody = $("falseNegativeRows");
+  const s = fnPayload?.summary || {};
+  const h = s.horizon || {};
+  $("fnRegistered").textContent = s.registered ?? "—";
+  $("fnResolved").textContent = h.resolved ?? "—";
+  $("fnHit4").textContent = h.hit_4pct_rate == null ? "—" : fmtPct(h.hit_4pct_rate,1);
+  $("fnHit6").textContent = h.hit_6pct_rate == null ? "—" : fmtPct(h.hit_6pct_rate,1);
+  $("fnHit8").textContent = h.hit_8pct_rate == null ? "—" : fmtPct(h.hit_8pct_rate,1);
+  $("fnHit10").textContent = h.hit_10pct_rate == null ? "—" : fmtPct(h.hit_10pct_rate,1);
+  renderFalseNegativeEvidence();
+
+  if (!fnPayload) {
+    tbody.innerHTML = '<tr><td colspan="12" class="loading">False-negative evidence tidak tersedia.</td></tr>';
+    $("fnShown").textContent = "—";
+    $("fnPageLabel").textContent = "Page —";
+    return;
+  }
+
+  const rows = fnPayload.rows || [];
+  const p = fnPayload.pagination || {page:1,pages:1,total:0,from:0,to:0};
+  fnCurrentPage = Number(p.page || 1);
+  tbody.innerHTML = "";
+
+  rows.forEach((row, idx) => {
+    const snap = row.snapshot || {};
+    const mover = row.mover_context || {};
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + (Number(p.from || 1) + idx) + "</td>" +
+      '<td class="coin">' + esc(row.symbol || "—") + "</td>" +
+      "<td><strong>" + esc(row.classification || "—") + "</strong></td>" +
+      "<td>" + esc(row.decision_action || "—") + "</td>" +
+      "<td>" + esc(horizonLabel(row.horizon)) + "</td>" +
+      '<td class="' + fnOutcomeClass(row.outcome) + '"><strong>' + esc(row.outcome || "—") + "</strong></td>" +
+      "<td>" + fmtPct(snap.mfe_pct,1) + " / " + fmtPct(snap.mae_pct,1) + "</td>" +
+      "<td>" + fmtPct(snap.return_pct,1) + "</td>" +
+      "<td>" + localTime(row.registered_at) + "</td>" +
+      "<td>" + fmtPct(mover.change_1h_pct,1) + " / " + fmtPct(mover.change_4h_pct,1) + " / " + fmtPct(mover.change_24h_pct,1) + "</td>" +
+      '<td title="' + esc(row.btc_regime_status || "—") + '">' + esc(row.btc_regime || "—") + "</td>" +
+      '<td class="mono">' + esc(row.generation_id || "—") + "</td>";
+    tbody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="12" class="loading">Tidak ada false-negative row yang cocok dengan filter.</td></tr>';
+  }
+
+  $("fnShown").textContent = (p.total || 0) + " row cocok filter · BTC regime " +
+    (fnPayload.ui?.btc_regime_status || "—");
+  $("fnPageLabel").textContent = "Page " + (p.page || 1) + " / " + (p.pages || 1);
+  $("fnPrevPage").disabled = Number(p.page || 1) <= 1;
+  $("fnNextPage").disabled = Number(p.page || 1) >= Number(p.pages || 1);
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, {cache:"no-store"});
+  if (!response.ok) throw new Error(url + " unavailable");
+  return response.json();
+}
+
 function query() {
   return new URLSearchParams({
     page: String(currentPage),
@@ -163,19 +265,25 @@ async function load() {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/v2/observation?" + query().toString(), {cache:"no-store"});
-    if (!response.ok) throw new Error("unavailable");
-    payload = await response.json();
-    const ui = payload.ui || {};
+    const [postExitResult, falseNegativeResult, evidenceResult] = await Promise.allSettled([
+      fetchJson("/api/v2/observation?" + query().toString()),
+      fetchJson("/api/v2/observation/false-negative?" + falseNegativeQuery().toString()),
+      fetchJson("/api/v2/research/evidence"),
+    ]);
+
+    payload = postExitResult.status === "fulfilled" ? postExitResult.value : null;
+    fnPayload = falseNegativeResult.status === "fulfilled" ? falseNegativeResult.value : null;
+    evidencePayload = evidenceResult.status === "fulfilled" ? evidenceResult.value : null;
+
+    const postUi = payload?.ui || {};
+    const fnUi = fnPayload?.ui || {};
     $("obsStatus").textContent =
-      (ui.status || "UNKNOWN") + " · " + localTime(ui.source_evaluated_at) + " · Open " +
-      (ui.open_position_count == null ? "—" : ui.open_position_count) + " · Observation " +
-      (payload.summary && payload.summary.observation_active != null ? payload.summary.observation_active : "—");
+      "Post-Exit " + (postUi.status || "UNAVAILABLE") + " · False-Negative " +
+      (fnUi.status || "UNAVAILABLE") + " · authority NONE · " +
+      localTime(postUi.source_evaluated_at || fnUi.source_evaluated_at);
+
     render();
-  } catch (_) {
-    payload = null;
-    $("obsStatus").textContent = "Data canonical tidak tersedia atau kedaluwarsa. Tidak memakai snapshot legacy.";
-    render();
+    renderFalseNegative();
   } finally {
     refreshInFlight = false;
     scheduleRefresh();
@@ -200,13 +308,28 @@ function changePage(delta) {
   load().then(() => window.scrollTo({top:0, behavior:"smooth"}));
 }
 
+function resetFalseNegativeAndLoad() {
+  fnCurrentPage = 1;
+  load();
+}
+
+function changeFalseNegativePage(delta) {
+  fnCurrentPage = Math.max(1, fnCurrentPage + delta);
+  load();
+}
+
 ["stateFilter","laneFilter","ageFilter","cfFilter","pageSize"].forEach(id => {
   $(id).addEventListener("change", resetPageAndLoad);
+});
+["fnLaneFilter","fnClassFilter","fnBtcFilter","fnHorizonFilter","fnOutcomeFilter","fnPageSize"].forEach(id => {
+  $(id).addEventListener("change", resetFalseNegativeAndLoad);
 });
 $("prevPage").addEventListener("click", () => changePage(-1));
 $("prevPageBottom").addEventListener("click", () => changePage(-1));
 $("nextPage").addEventListener("click", () => changePage(1));
 $("nextPageBottom").addEventListener("click", () => changePage(1));
+$("fnPrevPage").addEventListener("click", () => changeFalseNegativePage(-1));
+$("fnNextPage").addEventListener("click", () => changeFalseNegativePage(1));
 $("refresh").addEventListener("click", load);
 
 document.addEventListener("visibilitychange", () => {
