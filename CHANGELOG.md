@@ -1,3 +1,11 @@
+## 2026-09-30 — Web Project Progress Status V1 Production Closeout
+
+- PR #520 merged at exact SHA `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
+- Presentation cutover PASS with `16/16` stage parity, `16/16` release parity, and HTTP acceptance PASS.
+- Production `/research` now exposes server-side project progress semantics and live consumed-plan status.
+- Cutover snapshot: `registered=50`, `frozen=4`, `open=4`, `decisive=0`; validation remains `WAIT_SAMPLE` and promotion remains `NOT_ELIGIBLE_YET`.
+- Only `fresh-rotation-web.service` restarted; Unified BS and Signal Dev PAPER timers stayed active. No BS/READY/PAPER/Telegram/BE/gate/LIVE-order mutation.
+
 ## 2026-09-30 — Web Project Progress Status V1
 
 - Added a server-side project status/control-plane projection to Evidence Control Center with explicit `DONE`, `ACTIVE_COLLECTING`, `WAIT_SAMPLE`, `WAIT_MORE`, `PRECALIBRATION`, `PENDING`, `RETIRED`, and `FINAL_UI` semantics.
