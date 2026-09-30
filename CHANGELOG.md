@@ -1,3 +1,14 @@
+## 2026-09-30 — Evidence Control Center V1 / E4 Production Activation
+
+- Activated E4 `/sonar` evidence integration from exact merged SHA `f22226b5260da6b1a9474f0af00a30be39c8110d`.
+- Stage, release, and post-cutover presentation parity all passed `16/16`; previous release was `68daba91cd356f5cc57cad5cd62172f183ce17da`.
+- `/health`, `/api/v2/sonar`, `/api/v2/research/evidence`, and `/sonar` all returned HTTP 200 after cutover.
+- E4 Sonar markers and decision-forward/Evidence Registry contracts passed runtime acceptance.
+- Closeout decision-forward state: 10,671 registered episodes, 226 actionable registered, 209 actionable resolved 180m, `SAMPLE_READY_MANUAL_REVIEW`, automatic promotion false.
+- Evidence Registry closeout: 13 total, 12 fresh, 0 stale, 1 broken, 4 ready-for-review.
+- Only `fresh-rotation-web.service` restarted; Unified BS and canonical Signal Dev PAPER timers remained active.
+- No Sonar scheduler, market request, BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-30 — Evidence Control Center V1 / E4 Sonar Integration
 
 - Extended `/sonar` with FAST Decision Coverage and FAST Evidence Registry readiness while preserving Sonar as research/presentation-only.

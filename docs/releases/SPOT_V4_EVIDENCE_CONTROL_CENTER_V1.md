@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1/E2/E3 PRODUCTION ACTIVE · E4 SONAR INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **E1/E2/E3/E4 PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
 
 Date: 2026-09-30
 
@@ -332,4 +332,85 @@ BE_CHANGE = NO
 LIVE_ORDER_CHANGE = NO
 ```
 
-E4 production deployment remains pending a later exact-SHA controlled cutover.
+E4 production deployment completed successfully through the exact-SHA controlled cutover documented below.
+
+## E4 production activation closeout — 2026-09-30
+
+Controlled presentation deployment completed successfully from exact merged Git SHA:
+
+```text
+DEPLOY_SHA=f22226b5260da6b1a9474f0af00a30be39c8110d
+OLD_PRESENTATION=68daba91cd356f5cc57cad5cd62172f183ce17da
+NEW_PRESENTATION=f22226b5260da6b1a9474f0af00a30be39c8110d
+STAGE_PARITY=16/16
+RELEASE_PARITY=16/16
+POST_CUTOVER_RELEASE_PARITY=16/16
+FINAL_STATUS=PASS_E4_SONAR_EVIDENCE_EXACT_SHA_CUTOVER
+```
+
+Post-cutover runtime acceptance:
+
+```text
+/health                       = 200
+/api/v2/sonar                 = 200
+/api/v2/research/evidence     = 200
+/sonar                        = 200
+fresh-rotation-web.service    = active
+spot-v4-unified-bs-v1.timer   = active
+signal-dev-paper timer        = active
+```
+
+Runtime safety remained unchanged:
+
+```text
+decision_authority  = NONE
+presentation_only   = true
+market_fetch         = false
+automatic_promotion = false
+trading_mutation     = false
+```
+
+Decision-forward state observed at closeout:
+
+```text
+registered_episodes       = 10671
+actionable_registered     = 226
+actionable_resolved_180m  = 209
+promotion_status          = SAMPLE_READY_MANUAL_REVIEW
+sample_gate.pass          = true
+automatic_promotion       = false
+```
+
+`SAMPLE_READY_MANUAL_REVIEW` is producer review readiness only. It does not
+promote Sonar, Strategy/Profile, READY, Paper, BE, or live-order authority.
+
+Evidence Registry health at closeout:
+
+```text
+total             = 13
+fresh             = 12
+stale             = 0
+broken            = 1
+ready_for_review  = 4
+wait_dependency   = 2
+```
+
+The one BROKEN producer remains visible through the Evidence Control Center
+and is independent from E4 deployment health.
+
+Rollback remains available at:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E4_SONAR_EVIDENCE-f22226b5-20260930T020629Z/rollback.sh
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E4_SONAR_EVIDENCE-f22226b5-20260930T020629Z/ui-cutover.receipt.txt
+```
+
+Next implementation phase is E5 `/observation` evidence integration. E5 is
+not part of this activation closeout.
