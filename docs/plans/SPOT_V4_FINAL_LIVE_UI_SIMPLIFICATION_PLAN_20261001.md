@@ -1,7 +1,7 @@
 # SPOT V4 — FINAL LIVE UI SIMPLIFICATION PLAN
 
 Date: 2026-10-01
-Status: **FUI-0 AUDIT COMPLETE / FUI-1 NEXT / SOURCE PLAN ONLY / NOT DEPLOYED**
+Status: **FUI-0 + FUI-1 SOURCE COMPLETE / FUI-2 NEXT / NOT DEPLOYED**
 Runtime baseline release: a8bd30547b60aa578d748b1ee6e1d6a563f93504
 Git planning base: e21cab4c1e161cb6682b4325a52f07e528937782
 
@@ -397,6 +397,8 @@ Deliverables: root/data-source inventory, latency/payload baseline, mobile/wide-
 
 ## FUI-1 — Simplify root
 
+Status: **SOURCE COMPLETE / NOT DEPLOYED**
+
 - compact header;
 - remove root Current Sonar table;
 - remove root Recent Strong table;
@@ -514,3 +516,93 @@ BE_CHANGE = NO
 LIVE_ORDER_CHANGE = NO
 NEXT_SESSION = FUI-1_SIMPLIFY_ROOT
 ~~~
+
+---
+
+# 14. FUI-1 implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+~~~
+BASE_SHA = 3f7fbab794ffb666c760addafa19172d13e4cfea
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+~~~
+
+Source root has been simplified to:
+
+~~~
+compact context header
+→ Market Movers
+→ Rotation Candidates
+→ Open PAPER Positions
+→ Candidate Detail
+~~~
+
+Compact header now contains only BTC/USDT + 1H, USDT.D + 1H, Market freshness, BS freshness, and Open PAPER count.
+
+Removed from root DOM: large operational KPI grid, Sonar Current Pulse Top 8, Sonar Recent Strong Detections, three Decision Horizon tables, and Rotation / Replacement Review.
+
+The underlying JS read models and read-only endpoints remain present. Sonar current/recent data continues to be available as evidence for Candidate Detail and later FUI stages. Horizon and rotation-review functions remain source-available and were not promoted to trading authority.
+
+`renderMeta()` is now DOM-optional for removed legacy metric IDs. Market stream freshness is mirrored into the compact header from the existing UI-5 mover read model; no new Binance connection/request was added.
+
+Asset versions:
+
+~~~
+app.js  = 10a29
+app.css = 10a28
+~~~
+
+Focused compatibility gate:
+
+~~~
+FUI-1 + UI-1..UI-7 + Sonar + BTC-resilience related tests = 68/68 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+~~~
+
+Isolated loopback source preview:
+
+~~~
+root HTML bytes = 8,854
+prior deployed root HTML bytes = 15,001
+primary panel count = 4
+Market Movers = PRESENT
+Rotation Candidates = PRESENT
+Open PAPER Positions = PRESENT
+Candidate Detail = PRESENT
+standalone Current Sonar = ABSENT
+standalone Recent Strong = ABSENT
+standalone Decision Horizons = ABSENT
+standalone Rotation Review = ABSENT
+all primary navigation links = PRESENT
+canonical UI model/status = SPOT_V4_CANONICAL_PRESENTATION_V1 / FRESH
+decision_authority = NONE
+browser Binance connections = 0
+~~~
+
+The isolated mover WebSocket was still in startup/recovery state at the instant of preview; FUI-1 does not modify the mover backend. Production remains on the previously verified UI-8 runtime.
+
+Production remains unchanged:
+
+~~~
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+~~~
+
+Next session:
+
+~~~
+FUI-2 — Rotation main table
+~~~
+
+FUI-2 must implement the presentation-only decision-board union:
+
+~~~
+rotation_candidates
++ current ready_pending_positions
+- open_positions
+~~~
+
+and must never use `active_signals` as ENTRY authority.

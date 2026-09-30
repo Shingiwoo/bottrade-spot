@@ -10,17 +10,16 @@ def _assets():
     return html, js, css
 
 
-def test_ui2_renders_three_distinct_decision_horizons_in_semantic_order():
-    html, _, _ = _assets()
-    fast = html.index("FAST · NEXT 15–60 MIN")
-    medium = html.index("MEDIUM · NEXT 2–8 HOURS")
-    hold = html.index("HOLD / FRESH TODAY · 8–24H")
-    assert fast < medium < hold
-    assert 'id="fastHorizonRows"' in html
-    assert 'id="mediumHorizonRows"' in html
-    assert 'id="holdHorizonRows"' in html
-    assert "Expected Start ≠ Expected Move ≠ Capture Horizon" in html
-    assert "NOT READY AUTHORITY" in html
+def test_ui2_horizon_read_model_is_preserved_but_standalone_root_tables_are_removed():
+    html, js, _ = _assets()
+    assert "function renderHorizonDecisionModel(payload)" in js
+    assert "function horizonExpectedStart(c, horizon)" in js
+    assert 'id="fastHorizonRows"' not in html
+    assert 'id="mediumHorizonRows"' not in html
+    assert 'id="holdHorizonRows"' not in html
+    assert "FAST · NEXT 15–60 MIN" not in html
+    assert "MEDIUM · NEXT 2–8 HOURS" not in html
+    assert "HOLD / FRESH TODAY · 8–24H" not in html
 
 
 def test_ui2_projection_is_read_only_and_uses_existing_current_evidence():

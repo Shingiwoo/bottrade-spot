@@ -46,35 +46,29 @@ def test_all_primary_pages_link_to_sonar():
         assert "$2" not in text
 
 
-def test_live_monitor_embeds_top8_sonar_watch_next_to_reflowed_metrics():
+def test_live_monitor_demotes_sonar_to_evidence_and_uses_compact_context_header():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
 
-    assert 'class="live-summary-grid"' in html
-    assert 'id="liveSonarRows"' in html
-    assert 'id="liveSonarStatus"' in html
-    assert "Sonar · Current Pulse Top 8" in html
-
+    assert 'class="live-compact-summary"' in html
     for metric_id in (
-        "captured", "universe", "stage1", "stage2",
-        "flowpool", "topn", "activeCount", "observationCount",
+        "btcRefPrice", "btcRefMove", "usdtRef", "usdtRefMove",
+        "marketFreshnessCompact", "marketFreshnessDetail",
+        "bsFreshnessCompact", "sourceStatus", "activeCount", "marketRefTime",
     ):
         assert f'id="{metric_id}"' in html
 
+    assert 'class="live-summary-grid"' not in html
+    assert 'id="liveSonarRows"' not in html
+    assert 'id="liveSonarStatus"' not in html
+    assert "Sonar · Current Pulse Top 8" not in html
+
     assert "/api/v2/sonar?page=1&page_size=25&state=all&min_score=0&pulse_only=true" in js
     assert "Number(row?.sonar_pulse_count || 0) > 0" in js
-    assert ".slice(0, 8)" in js
-    assert "Number(b.sonar_pulse_count || 0) - Number(a.sonar_pulse_count || 0)" in js
-    assert "Number(b.attention_score || 0) - Number(a.attention_score || 0)" in js
-    assert "liveSonarSeenMs(b) - liveSonarSeenMs(a)" in js
     assert "void loadLiveSonarWatch();" in js
-
-    assert ".live-summary-grid" in css
-    assert ".live-metrics" in css
-    assert ".live-sonar-card" in css
-    assert ".live-sonar-row" in css
-
+    assert ".live-compact-summary" in css
+    assert ".compact-context-item" in css
 
 def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
@@ -83,23 +77,19 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert 'pulse_only=true' in js
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
-    assert "/static/app.js?v=10a28" in html
-    assert "/static/app.css?v=10a27" in html
+    assert "/static/app.js?v=10a29" in html
+    assert "/static/app.css?v=10a28" in html
 
 
-def test_live_metric_cards_are_center_aligned():
+def test_live_compact_header_has_mobile_reflow():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert ".live-metrics article {" in css
-    section = css.split(".live-metrics article {", 1)[1].split("}", 1)[0]
-    assert "justify-content: center;" in section
-    assert "align-items: center;" in section
-    assert "text-align: center;" in section
-    assert "gap: 4px;" in section
-    assert ".live-metrics article > span" in css
-    assert ".live-metrics article > strong" in css
-    assert "/static/app.css?v=10a27" in html
-
+    assert 'class="live-compact-summary"' in html
+    assert "grid-template-columns:repeat(5,minmax(0,1fr));" in css
+    assert "@media (max-width:900px)" in css
+    assert "@media (max-width:620px)" in css
+    assert ".page-tabs, .actions { width:100%; overflow-x:auto;" in css
+    assert "/static/app.css?v=10a28" in html
 
 def test_sonar_metrics_use_explicit_causal_forward_semantics():
     html = (ROOT / "spot_v4_web/static/sonar.html").read_text(encoding="utf-8")
