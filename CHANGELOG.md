@@ -3,7 +3,8 @@
 - Corrected research-only lifecycle accounting so unfrozen consumed-plan registrations no longer remain active WAIT after the same symbol moves to a different latest generation / FAST-strength episode.
 - New terminal research state: `SUPERSEDED_BEFORE_REQUALIFICATION`; temporary source gaps do not close registrations.
 - Added `superseded_before_requalification` summary telemetry and explicit supersession journal events.
-- Frozen shadow plans remain immutable and continue outcome observation across later identity rolls.
+- Frozen shadow plans remain immutable and continue outcome observation across later identity rolls; later WAIT snapshots can no longer demote `SHADOW_PLAN_FROZEN` state.
+- Live proof before R1: PHAUSDT had a naturally frozen DIRECT_ENTRY plan but was relabelled WAIT by V1; R1 dry-run restores `SHADOW_PLAN_FROZEN / OPEN`.
 - No canonical admission, READY, PAPER, Telegram, BE, scheduler, gate, or LIVE-order change.
 
 ## 2026-09-30 — FAST Consumed-Plan Requalification Shadow V1 Production Activation
