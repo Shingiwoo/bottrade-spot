@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Attention Sonar · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a13">
+  <link rel="stylesheet" href="/static/app.css?v=10a40">
 </head>
 <body>
 <div class="shell sonar-shell">
@@ -49,6 +49,41 @@
     <article><span>Decision Samples</span><strong id="mDecisionSamples">—</strong></article>
     <article><span>Resolved 180m</span><strong id="mResolved180">—</strong></article>
     <article><span>Current Calibration</span><strong id="mCalibration">—</strong></article>
+  </section>
+
+  <section class="panel sonar-decision-panel">
+    <div class="panel-head">
+      <div>
+        <h2>FAST Decision Coverage</h2>
+        <p class="muted">Current decision-forward cohort. Coverage metrics are observational; no promotion or READY authority.</p>
+      </div>
+      <span id="decisionGateBadge" class="pill low">—</span>
+    </div>
+    <section class="metrics sonar-decision-metrics">
+      <article><span>Registered Episodes</span><strong id="dRegistered">—</strong></article>
+      <article><span>Actionable Registered</span><strong id="dActionable">—</strong></article>
+      <article><span>Actionable Resolved 180m</span><strong id="dResolved">—</strong></article>
+      <article><span>Pending 180m</span><strong id="dPending">—</strong></article>
+      <article><span>Precision +3% / 180m</span><strong id="dPrecision3">—</strong></article>
+      <article><span>Calibration Cohort</span><strong id="dCalibration">—</strong></article>
+    </section>
+    <div class="sonar-decision-layout">
+      <div>
+        <h3>Action distribution</h3>
+        <div class="table-wrap sonar-action-wrap">
+          <table class="sonar-action-table">
+            <thead><tr><th>Action</th><th>Registered</th><th>Resolved</th><th>+3%</th><th>+5%</th><th>MFE</th><th>MAE</th></tr></thead>
+            <tbody id="decisionActionRows"><tr><td colspan="7" class="loading">Memuat decision evidence…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>FAST evidence readiness</h3>
+        <div id="fastEvidenceCards" class="sonar-evidence-grid">
+          <div class="loading">Memuat Evidence Registry…</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="panel performance-controls sonar-controls">
@@ -127,6 +162,6 @@
     <span id="watermark">—</span>
   </footer>
 </div>
-<script src="/static/sonar.js?v=2"></script>
+<script src="/static/sonar.js?v=4"></script>
 </body>
 </html>

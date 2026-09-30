@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 let payload = null;
+let evidencePayload = null;
 let currentPage = 1;
 let selectedSymbol = null;
 let refreshInFlight = false;
@@ -74,9 +75,95 @@ function renderMetrics() {
   $("mCalibration").title = s.decision_calibration_version || "Current calibration cohort";
 }
 
+function evidencePill(value, kind="health") {
+  const s = String(value || "UNKNOWN");
+  let cls = "low";
+  if (kind === "health") {
+    if (s === "FRESH") cls = "early";
+    else if (s === "STALE") cls = "discovery";
+    else if (s === "BROKEN") cls = "hot";
+  } else if (kind === "maturity") {
+    if (s === "READY_FOR_EVALUATION") cls = "early";
+    else if (s === "NEAR_REVIEW") cls = "discovery";
+  }
+  return '<span class="pill ' + cls + '">' + esc(s) + "</span>";
+}
+
+function renderDecisionCoverage() {
+  const d = payload?.summary?.decision_forward || {};
+  const calibration = d.calibration_cohort || {};
+  const actionable = Number(d.actionable_registered);
+  const resolved = Number(d.actionable_resolved_180m);
+  $("dRegistered").textContent = d.registered_episodes ?? "—";
+  $("dActionable").textContent = Number.isFinite(actionable) ? actionable : "—";
+  $("dResolved").textContent = Number.isFinite(resolved) ? resolved : "—";
+  $("dPending").textContent =
+    Number.isFinite(actionable) && Number.isFinite(resolved)
+      ? Math.max(0, actionable - resolved)
+      : "—";
+  $("dPrecision3").textContent =
+    d.precision_plus3_180m_pct == null ? "—" : pct(d.precision_plus3_180m_pct);
+  $("dCalibration").textContent = calibration.actionable_resolved_180m ?? "—";
+
+  const gate = d.sample_gate || {};
+  const badge = $("decisionGateBadge");
+  badge.className = "pill " + (gate.pass === true ? "early" : "discovery");
+  badge.textContent = gate.pass === true ? "SAMPLE READY · MANUAL REVIEW" : "COLLECTING";
+  badge.title = d.promotion_status || "No automatic promotion";
+
+  const preferred = [
+    "DIRECT_ENTRY",
+    "BREAKOUT_CONFIRMATION",
+    "WAIT_RETEST",
+    "WAIT_RECLAIM",
+    "WAIT_PULLBACK",
+    "CHASE",
+    "INVALID",
+  ];
+  const byAction = d.by_action || {};
+  $("decisionActionRows").innerHTML = preferred
+    .filter(action => byAction[action])
+    .map(action => {
+      const row = byAction[action] || {};
+      return "<tr>" +
+        "<td><strong>" + esc(action) + "</strong></td>" +
+        "<td>" + esc(row.registered ?? "—") + "</td>" +
+        "<td>" + esc(row.resolved_180m ?? "—") + "</td>" +
+        "<td>" + pct(row.hit_3pct_rate, 1) + "</td>" +
+        "<td>" + pct(row.hit_5pct_rate, 1) + "</td>" +
+        '<td class="pos">' + pct(row.avg_mfe_pct, 2) + "</td>" +
+        '<td class="neg">' + pct(row.avg_mae_pct, 2) + "</td>" +
+        "</tr>";
+    }).join("") || '<tr><td colspan="7" class="loading">Decision distribution belum tersedia.</td></tr>';
+}
+
+function renderFastEvidence() {
+  const rows = (evidencePayload?.items || []).filter(row =>
+    String(row.evidence_id || "").startsWith("FAST_")
+  );
+  $("fastEvidenceCards").innerHTML = rows.map(row => {
+    const sample = row.mature_count != null
+      ? "mature " + row.mature_count + " / sample " + (row.sample_count ?? "—")
+      : "decisive " + (row.decisive_count ?? "—") + " / sample " + (row.sample_count ?? "—");
+    return '<article class="sonar-evidence-card">' +
+      '<div class="sonar-evidence-head"><strong>' + esc(row.label || row.evidence_id) + "</strong>" +
+      evidencePill(row.technical_health, "health") + "</div>" +
+      '<div class="sonar-evidence-meta">' +
+      evidencePill(row.maturity, "maturity") +
+      '<span class="muted">' + esc(sample) + "</span></div>" +
+      "<p>" + esc(row.purpose || "—") + "</p>" +
+      '<div class="sonar-evidence-next"><span>Next</span><b>' + esc(row.next_action || "WAIT") + "</b></div>" +
+      '<small>review_ready=' + esc(row.review_ready === true) +
+      " · promotion_ready=" + esc(row.promotion_ready === true) + "</small>" +
+      "</article>";
+  }).join("") || '<div class="loading">FAST evidence belum tersedia.</div>';
+}
+
 function renderRows() {
   const tbody = $("sonarRows");
   renderMetrics();
+  renderDecisionCoverage();
+  renderFastEvidence();
   if (!payload) {
     tbody.innerHTML = '<tr><td colspan="15" class="loading">Data Sonar tidak tersedia.</td></tr>';
     return;
@@ -209,17 +296,23 @@ async function load() {
   if (refreshInFlight || document.hidden) return;
   refreshInFlight = true;
   try {
-    const response = await fetch("/api/v2/sonar?" + query().toString(), {cache:"no-store"});
-    if (!response.ok) throw new Error("unavailable");
-    payload = await response.json();
+    const [sonarResponse, evidenceResponse] = await Promise.all([
+      fetch("/api/v2/sonar?" + query().toString(), {cache:"no-store"}),
+      fetch("/api/v2/research/evidence", {cache:"no-store"}),
+    ]);
+    if (!sonarResponse.ok) throw new Error("sonar unavailable");
+    if (!evidenceResponse.ok) throw new Error("evidence unavailable");
+    payload = await sonarResponse.json();
+    evidencePayload = await evidenceResponse.json();
     $("sonarStatus").textContent =
       (payload.ui?.status || "UNKNOWN") + " · " +
-      localTime(payload.source_evaluated_at) + " · schema " +
-      (payload.source_schema_version || "—");
+      localTime(payload.source_evaluated_at) + " · FAST evidence " +
+      (evidencePayload.counts?.ready_for_review ?? "—") + " review-ready · authority NONE";
     renderRows();
   } catch (_) {
     payload = null;
-    $("sonarStatus").textContent = "Sonar read model tidak tersedia.";
+    evidencePayload = null;
+    $("sonarStatus").textContent = "Sonar / Evidence read model tidak tersedia.";
     renderRows();
   } finally {
     refreshInFlight = false;

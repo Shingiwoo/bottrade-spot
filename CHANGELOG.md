@@ -1,3 +1,12 @@
+## 2026-09-30 — Evidence Control Center V1 / E4 Sonar Integration
+
+- Extended `/sonar` with FAST Decision Coverage and FAST Evidence Registry readiness while preserving Sonar as research/presentation-only.
+- Reused existing `decision_forward` fields for registered/actionable/resolved/pending cohort display and action distribution across DIRECT_ENTRY, BREAKOUT_CONFIRMATION, WAIT_RETEST, WAIT_RECLAIM, WAIT_PULLBACK, CHASE and INVALID.
+- Did not invent unsupported eligible/covered/missing coverage semantics; the UI labels only persisted fields actually present in the producer contract.
+- FAST evidence cards render Registry-provided health, maturity, review readiness, promotion readiness and next action without browser-side threshold decisions.
+- No new scheduler, market request, BS/READY/PAPER/Telegram/BE/LIVE mutation. Production deploy remains pending.
+- See `docs/releases/SPOT_V4_EVIDENCE_CONTROL_CENTER_V1.md`.
+
 ## 2026-09-30 — Evidence Control Center V1 / Production Activation
 
 - Activated E1/E2/E3 in production from exact merged SHA `68daba91cd356f5cc57cad5cd62172f183ce17da`.
