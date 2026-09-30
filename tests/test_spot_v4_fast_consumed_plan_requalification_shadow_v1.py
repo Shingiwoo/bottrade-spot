@@ -200,6 +200,8 @@ def test_frozen_shadow_plan_is_immutable_and_tracks_forward_tp1_only_after_freez
         evaluated_at=later,
     )
     row = snap2["rows"][0]
+    assert row["state"] == "SHADOW_PLAN_FROZEN"
+    assert row["wait_reason_codes"] == []
     assert row["shadow_plan"]["shadow_plan_sha256"] == original_hash
     assert row["forward_outcome"]["state"] == "TP1_FIRST"
     assert snap2["summary"]["tp1_first"] == 1
@@ -225,3 +227,68 @@ def test_safety_boundary_is_research_only():
     assert snap["be_mutation"] is False
     assert snap["live_order_change"] is False
     assert snap["new_scheduler"] is False
+
+def test_waiting_registration_closes_when_current_episode_is_superseded():
+    _, state, _ = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        lifecycle(),
+        qualification(status="WAIT_RETEST", flow=False),
+        decision(action="WAIT_RETEST", actionable=False),
+        false_negative(),
+        evaluated_at=NOW,
+    )
+    newer_lifecycle = lifecycle()
+    newer_lifecycle["rows"][0]["current_fast_strength_episode_id"] = "FSI-2"
+    newer_qualification = qualification(status="WAIT_RETEST", episode="FSI-2", flow=False)
+    newer_decision = decision(action="WAIT_RETEST", actionable=False)
+    newer_decision["rows"][0]["fast_strength_episode_id"] = "FSI-2"
+
+    snap, _, events = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        newer_lifecycle,
+        newer_qualification,
+        newer_decision,
+        false_negative(),
+        prior_state=state,
+        evaluated_at=NOW + timedelta(minutes=1),
+    )
+    by_id = {row["registration_id"]: row for row in snap["rows"]}
+    old = by_id["UG-1|FSI-1"]
+    assert old["state"] == "SUPERSEDED_BEFORE_REQUALIFICATION"
+    assert old["superseded_by_registration_id"] == "UG-1|FSI-2"
+    assert snap["summary"]["registered"] == 2
+    assert snap["summary"]["waiting_current_qualification"] == 1
+    assert snap["summary"]["superseded_before_requalification"] == 1
+    assert any(
+        event["event"] == "CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED"
+        and event["registration_id"] == "UG-1|FSI-1"
+        for event in events
+    )
+
+
+def test_source_gap_does_not_falsely_supersede_waiting_registration():
+    _, state, _ = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        lifecycle(),
+        qualification(status="WAIT_RETEST", flow=False),
+        decision(action="WAIT_RETEST", actionable=False),
+        false_negative(),
+        evaluated_at=NOW,
+    )
+    snap, _, events = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        {"rows": []},
+        {},
+        {},
+        false_negative(),
+        prior_state=state,
+        evaluated_at=NOW + timedelta(minutes=1),
+    )
+    row = snap["rows"][0]
+    assert row["state"] == "WAIT_CURRENT_QUALIFICATION"
+    assert snap["summary"]["waiting_current_qualification"] == 1
+    assert snap["summary"]["superseded_before_requalification"] == 0
+    assert not any(
+        event["event"] == "CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED"
+        for event in events
+    )
