@@ -2114,3 +2114,18 @@ footer {
 .rotation-review-health.degraded, .rotation-review-health.invalid { color:var(--bad); }
 .rotation-review-panel tr[data-candidate] { cursor:pointer; }
 .rotation-review-panel tr[data-candidate]:hover { background:rgba(102,217,239,.06); }
+
+/* Live UI Revision 2 · UI-7 lazy deep detail */
+.candidate-deep-shell { grid-column:1 / -1; border:1px dashed var(--border); border-radius:12px; padding:12px; }
+.candidate-deep-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+.candidate-deep-status { color:var(--muted); font-size:9px; }
+.candidate-deep-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.candidate-deep-grid details { border:1px solid var(--border); border-radius:10px; padding:9px; background:rgba(255,255,255,.012); }
+.candidate-deep-grid summary { cursor:pointer; font-weight:800; font-size:10px; }
+.candidate-deep-grid pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; font:inherit; color:var(--text); }
+.deep-target-list { margin:8px 0 0; padding-left:18px; }
+.deep-target-list li + li { margin-top:3px; }
+.deep-empty { color:var(--muted); font-size:10px; }
+@media (max-width:760px) {
+  .candidate-deep-grid { grid-template-columns:1fr; }
+}

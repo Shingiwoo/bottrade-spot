@@ -70,8 +70,18 @@ HIGH/MEDIUM/LOW adalah opportunity-cost review only; current BS blocker tetap
 authoritative dan tidak ada auto SELL/BUY. Exact capital nominal tidak tersedia,
 jadi UI hanya menyatakan `1 OPEN SLOT`. Current snapshot pada sesi ini memiliki
 0 OPEN PAPER positions sehingga natural live pair tidak tersedia; empty state tetap
-fail-closed. Focused gate = 42/42 PASS. Runtime belum dideploy. Langkah berikutnya
-adalah UI-7 lazy deep detail + human-readable Copy Detail.
+fail-closed. Focused gate = 42/42 PASS.
+
+**UI-7 lazy deep detail + human-readable Copy Detail source checkpoint juga selesai**
+dari base `3c2c282a77a86ec0a7556c24ad0d9e365c7b39f7`. Candidate Detail sekarang punya
+on-demand Detection Evidence, Full Structure, Extended Targets, dan Cache/Version
+Identity. Initial Live load tidak melakukan deep fetch; superseded symbol/generation
+dilindungi AbortController + sequence/source guards; Expand All maksimum 4 sections.
+Extended Targets hanya dari current OPEN plan dan dibatasi TP10; PRE-READY tetap
+`NO_CURRENT_PLAN_GEOMETRY`. Real deep payload ~3KB, first post-snapshot fetch ~180ms,
+warm same-generation ~4ms. Copy Detail sekarang plain human-readable text, bukan
+JSON. Focused gate = 50/50 PASS. Runtime belum dideploy. Langkah berikutnya hanya
+UI-8 full regression/performance + immutable exact-SHA production cutover.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29
