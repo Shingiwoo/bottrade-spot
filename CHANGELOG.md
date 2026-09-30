@@ -1,4 +1,4 @@
-## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 source checkpoint
+## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
 - Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
@@ -9,7 +9,10 @@
 - UI-2 adds read-only horizon projections for FAST 15–60m, MEDIUM 2–8h, and HOLD/FRESH 8–24h using current BS evidence only; Expected Start, room/potential, Capture Horizon, and Capital Velocity stay semantically separate.
 - UI-2 does not synthesize Entry/SL/TP/READY, mutate canonical Lane/BS authority, or add browser-side Binance connections.
 - Focused UI-1/UI-2 regression gate: 13/13 PASS; Node syntax, Python compile, and diff checks PASS.
-- UI-3 through UI-8 remain pending; no runtime cutover in this checkpoint.
+- UI-3 replaces the old flat Candidate Detail with Revision 2 semantic order 01–06; Signal/Risk sections are conditional on real OPEN plan geometry only.
+- Candidate Sonar uses the existing per-symbol read model with late-response protection; missing historical peak-memory is shown as unavailable rather than inferred and remains UI-4 scope.
+- Focused UI-1/UI-2/UI-3 regression gate: 19/19 PASS; Node syntax, Python compile, and diff checks PASS.
+- UI-4 through UI-8 remain pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.

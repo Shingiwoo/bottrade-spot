@@ -35,8 +35,17 @@ read-only `UI_DECISION_PROJECTION_V1` untuk FAST 15–60m, MEDIUM 2–8h, dan
 HOLD/FRESH 8–24h. Expected Start, current room/potential, capture horizon,
 trigger/next condition, RS, flow/Sonar, capital velocity, dan freshness tetap
 dipisahkan. Tidak ada synthetic Entry/SL/TP/READY dan tidak ada browser-side
-Binance connection baru. Focused combined gate = 13/13 PASS. Runtime belum
-dideploy. Langkah berikutnya adalah UI-3 Candidate Detail Revision 2.
+Binance connection baru. Focused combined gate = 13/13 PASS.
+
+**UI-3 Candidate Detail Revision 2 source checkpoint juga selesai** dari base
+`5cb5213887c50d95637febee540b4e143ac11c26`. Detail sekarang memakai order
+01 Current Condition → 02 Sonar → 03 Actionability → 04 Next Condition, dengan
+05 Signal Plan dan 06 Risk/Target hanya bila current OPEN plan mempunyai geometry
+nyata. Sonar per-symbol memakai existing read-only endpoint dan stale response
+dilindungi request sequence. Peak-memory historis tidak diinferensikan karena source
+belum menyediakannya; itu tetap pekerjaan UI-4. Focused combined gate = 19/19 PASS.
+Runtime belum dideploy. Langkah berikutnya adalah UI-4 Sonar Current Pulse + Recent
+Strong Detections.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29
