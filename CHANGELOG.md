@@ -1,4 +1,4 @@
-## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 / UI-6 source checkpoint
+## 2026-10-01 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 / UI-6 / UI-7 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
 - Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
@@ -25,7 +25,13 @@
 - Exact capital nominal is not present in the current PAPER presentation payload, so UI-6 reports `1 OPEN SLOT` instead of synthesizing USDT capital locked.
 - Current acceptance snapshot had 0 OPEN PAPER positions; deterministic function tests cover LOW/MEDIUM/HIGH and chase-blocked review paths without creating fake production positions.
 - Focused UI-1..UI-6 regression gate: 42/42 PASS; Node syntax, Python compile, and diff checks PASS.
-- UI-7 and UI-8 remain pending; no runtime cutover in this checkpoint.
+- UI-7 adds lazy per-symbol deep detail with bounded Detection Evidence, Full Structure, Extended Targets, and Cache/Version Identity; initial page load performs no deep fetch.
+- Deep requests are protected by AbortController, request sequence, selected-symbol, and source-generation checks; browser cache is generation-bound.
+- Extended Targets are projected only from current OPEN plan geometry and bounded to TP10; PRE-READY remains `NO_CURRENT_PLAN_GEOMETRY` and magnitude room is not converted into an active target path.
+- Copy Detail now emits one human-readable semantic 01–06 text projection for Rotation/external selection and includes deep evidence only when loaded; no JSON dump.
+- Real deep payload acceptance was ~3KB, ~180ms first post-snapshot fetch and ~4ms warm same-generation; synthetic 12-target OPEN plan correctly returned TP1–TP10 with truncation.
+- Focused UI-1..UI-7 regression gate: 50/50 PASS; ephemeral HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
+- Only UI-8 regression/performance/exact-SHA production cutover remains pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.

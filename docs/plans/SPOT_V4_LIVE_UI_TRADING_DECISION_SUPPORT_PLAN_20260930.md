@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 + UI-6 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 + UI-6 + UI-7 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -2009,3 +2009,116 @@ pure-function rotation scenarios          = PASS
 Binance Spot documentation was re-checked at session start. UI-6 itself creates no additional Binance requests/connections and uses the existing presentation snapshot/read models.
 
 Production `fresh-rotation-web.service` was not changed. UI-7 and UI-8 remain pending.
+
+---
+
+## 40. Implementation checkpoint — UI-7 lazy deep detail + human-readable Copy Detail — 2026-10-01
+
+Session base:
+
+```text
+IMPLEMENTATION_BASE = 3c2c282a77a86ec0a7556c24ad0d9e365c7b39f7
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+UI-7 menambahkan deep evidence **on demand only**. Initial Live load tidak memanggil endpoint deep-detail. Operator harus memilih symbol lalu menekan `Load Deep Detail` atau `Expand All`.
+
+Read-only endpoint baru:
+
+```text
+GET /api/v2/candidate-detail/{symbol}
+model = SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1
+schema = 1.0.0
+decision_authority = NONE
+execution_effect = NONE
+presentation_only = TRUE
+lazy_loaded = TRUE
+history_dump = FALSE
+research_dump = FALSE
+max_sections = 4
+```
+
+Deep-detail sections dibatasi menjadi:
+
+```text
+1. Detection Evidence
+2. Full Structure
+3. Extended Targets
+4. Cache / Version Identity
+```
+
+Bounds projection:
+
+```text
+candidate reasons      <= 24
+peak evidence flags    <= 12
+blocker chain          <= 8
+extended targets       <= TP10
+Expand All sections    <= 4
+```
+
+Detection Evidence membawa current candidate reasons, early-expansion state bila tersedia, current Sonar, bounded 24H Sonar peak-memory, dan producer market-mover rank context. Ini tetap evidence-only; detection/ranking tidak menjadi BUY/READY authority.
+
+Full Structure membawa current 4H/1H structure, score components, RS, flow/freshness, room, volume acceleration, taker ratio, structure reasons, root blocker, dan bounded blocker chain.
+
+Extended Targets hanya berasal dari **current OPEN plan geometry** di `open_positions`. Jika current plan tidak ada, output eksplisit:
+
+```text
+available = FALSE
+reason = NO_CURRENT_PLAN_GEOMETRY
+```
+
+Magnitude room tidak pernah dikonversi menjadi active target path. Historical `signal_history` dan `ready_pending_positions` tidak dipakai untuk membuat target deep-detail.
+
+Synthetic in-memory acceptance dengan OPEN plan 12 target menghasilkan:
+
+```text
+returned targets = 10
+truncated = TRUE
+plan_hash identity preserved = YES
+```
+
+Cache/version identity mengikat:
+
+```text
+model
+symbol
+source_evaluated_at
+opportunity_id
+plan_hash
+```
+
+Browser cache hanya dianggap current bila `source_evaluated_at` sama dengan current `/api/latest` generation. Superseded request memakai `AbortController`, request sequence, selected-symbol guard, dan source-generation guard sehingga response lama tidak dapat menimpa symbol/generation baru.
+
+`Expand All` menggunakan endpoint dan payload yang sama; ia tidak melakukan market-wide expansion. Maksimum empat deep sections dibuka.
+
+`Copy Detail` sekarang menggunakan satu human-readable text projection untuk Rotation maupun external selection. Output mengikuti semantic order Candidate Detail 01–06, menambahkan deep evidence hanya bila sudah dimuat, dan tidak memakai JSON serialization.
+
+Current real PRE-READY acceptance:
+
+```text
+symbol example              = ONGUSDT
+response payload            = ~3,015 bytes
+extended target path        = NOT ACTIVE / NO_CURRENT_PLAN_GEOMETRY
+post-snapshot first fetch   = ~180 ms
+same-generation warm fetch  = ~3.7–4.0 ms
+```
+
+Satu earlier measurement sekitar 1.1s terjadi saat producer/source generation bergerak pada cold acceptance; repeated isolated measurement setelah current snapshot tersedia menunjukkan ~180ms first deep fetch. Nilai ini dicatat apa adanya dan bukan browser-render timing.
+
+Validation:
+
+```text
+focused UI-1..UI-7 / related regression = 50/50 PASS
+node --check                              = PASS
+python compile                            = PASS
+git diff --check                          = PASS
+ephemeral HTTP deep-detail acceptance     = PASS
+synthetic OPEN-plan TP10 bound             = PASS
+```
+
+Official Binance Spot documentation was re-checked at session start. UI-7 adds zero Binance request/stream and uses existing presentation/sonar evidence only.
+
+Production `fresh-rotation-web.service` was not changed. Only UI-8 regression/performance/exact-SHA cutover remains pending.

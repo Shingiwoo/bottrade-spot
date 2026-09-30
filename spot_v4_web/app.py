@@ -1323,6 +1323,175 @@ def sonar_symbol(symbol: str):
         )
 
 
+def _candidate_deep_detail_payload(symbol: str):
+    wanted = str(symbol or "").strip().upper()
+    if not wanted:
+        raise ValueError("SYMBOL_REQUIRED")
+
+    payload = _snapshot_cached()
+    candidates = payload.get("rotation_candidates") or payload.get("candidates") or []
+    candidate = next(
+        (row for row in candidates if str(row.get("symbol") or "").upper() == wanted),
+        None,
+    )
+    plan = next(
+        (
+            row for row in (payload.get("open_positions") or [])
+            if str(row.get("symbol") or "").upper() == wanted
+        ),
+        None,
+    )
+
+    sonar_source = _sonar_latest_only_cached()
+    sonar_row = next(
+        (
+            row for row in (sonar_source.get("rows") or [])
+            if str(row.get("symbol") or "").upper() == wanted
+        ),
+        None,
+    )
+    _, recent_by_symbol = _sonar_recent_cached(sonar_source)
+    peak = recent_by_symbol.get(wanted)
+
+    bs_dev = (candidate or {}).get("bs_dev") or {}
+    root_blocker = bs_dev.get("root_blocker")
+    blocker_chain = list(bs_dev.get("blocker_chain") or [])[:8]
+    reasons = list((candidate or {}).get("reasons") or [])[:24]
+    structure_reasons = [
+        reason for reason in reasons
+        if any(token in str(reason).upper() for token in ("STRUCTURE", "BOS", "HL", "LH", "RECLAIM"))
+    ][:12]
+
+    mover = ((payload.get("market_movers") or {}).get("rank_index") or {}).get(wanted) or {}
+    targets = list((plan or {}).get("targets") or [])
+    extended_targets = [
+        {
+            "label": target.get("label"),
+            "level": target.get("level"),
+            "price": target.get("price"),
+            "return_pct": target.get("return_pct"),
+        }
+        for target in targets[:10]
+        if isinstance(target, dict)
+    ]
+
+    source_evaluated_at = (payload.get("ui") or {}).get("source_evaluated_at")
+    opportunity_id = (candidate or {}).get("opportunity_id")
+    plan_hash = (plan or {}).get("plan_hash")
+    cache_identity = "|".join(
+        [
+            "SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1",
+            wanted,
+            str(source_evaluated_at or "NO_SOURCE_TIME"),
+            str(opportunity_id or "NO_OPPORTUNITY"),
+            str(plan_hash or "NO_PLAN"),
+        ]
+    )
+
+    return {
+        "model": "SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1",
+        "schema_version": "1.0.0",
+        "symbol": wanted,
+        "source_evaluated_at": source_evaluated_at,
+        "cache_identity": cache_identity,
+        "identity": {
+            "symbol": wanted,
+            "opportunity_id": opportunity_id,
+            "generation_id": (candidate or {}).get("generation_id"),
+            "plan_hash": plan_hash,
+            "signal_id": (plan or {}).get("signal_id"),
+            "presentation_rank": (candidate or {}).get("presentation_rank"),
+        },
+        "detection_evidence": {
+            "candidate_present": candidate is not None,
+            "reasons": reasons,
+            "early_spot_expansion_state": (candidate or {}).get("early_spot_expansion_state"),
+            "early_spot_expansion_candidate": (candidate or {}).get("early_spot_expansion_candidate"),
+            "early_spot_expansion_evidence": (candidate or {}).get("early_spot_expansion_evidence"),
+            "sonar": {
+                "current_state": (sonar_row or {}).get("sonar_state"),
+                "current_score": (sonar_row or {}).get("attention_score"),
+                "current_pulse": (sonar_row or {}).get("sonar_pulse_label"),
+                "first_seen_at": (sonar_row or {}).get("first_seen_at"),
+                "last_seen_at": (sonar_row or {}).get("last_seen_at"),
+                "peak_state": (peak or {}).get("peak_state"),
+                "peak_score": (peak or {}).get("peak_score"),
+                "peak_detected_at": (peak or {}).get("peak_detected_at"),
+                "peak_evidence_flags": list((peak or {}).get("peak_evidence_flags") or [])[:12],
+            },
+            "market_mover": {
+                "gainer_rank_1h": mover.get("gainer_rank_1h"),
+                "gainer_rank_4h": mover.get("gainer_rank_4h"),
+                "gainer_rank_24h": mover.get("gainer_rank_24h"),
+                "gainer_rank_delta_1h": mover.get("gainer_rank_delta_1h"),
+                "gainer_rank_delta_4h": mover.get("gainer_rank_delta_4h"),
+                "gainer_rank_delta_24h": mover.get("gainer_rank_delta_24h"),
+                "window_alignment": mover.get("window_alignment"),
+            },
+        },
+        "full_structure": {
+            "structure_4h": (candidate or {}).get("structure_4h"),
+            "structure_1h": (candidate or {}).get("structure_1h"),
+            "score_structure": (candidate or {}).get("score_structure"),
+            "score_flow": (candidate or {}).get("score_flow"),
+            "score_freshness": (candidate or {}).get("score_freshness"),
+            "score_relative_strength": (candidate or {}).get("score_relative_strength"),
+            "score_room": (candidate or {}).get("score_room"),
+            "score_liquidity": (candidate or {}).get("score_liquidity"),
+            "rs_24h_vs_btc_pct": (candidate or {}).get("rs_24h_vs_btc_pct"),
+            "rs_7d_vs_btc_pct": (candidate or {}).get("rs_7d_vs_btc_pct"),
+            "flow_state": (candidate or {}).get("flow_state"),
+            "freshness_state": (candidate or {}).get("freshness_state"),
+            "room_to_30d_high_pct": (candidate or {}).get("room_to_30d_high_pct"),
+            "volume_accel_1h": (candidate or {}).get("volume_accel_1h"),
+            "volume_accel_4h": (candidate or {}).get("volume_accel_4h"),
+            "taker_buy_ratio_1h": (candidate or {}).get("taker_buy_ratio_1h"),
+            "structure_reasons": structure_reasons,
+            "root_blocker": root_blocker,
+            "blocker_chain": blocker_chain,
+        },
+        "extended_targets": {
+            "available": bool(plan and extended_targets),
+            "reason": None if plan and extended_targets else "NO_CURRENT_PLAN_GEOMETRY",
+            "entry_reference": (plan or {}).get("entry_reference"),
+            "invalid_below": (plan or {}).get("invalid_below"),
+            "highest_tp_hit": (plan or {}).get("highest_tp_hit"),
+            "target_count": (plan or {}).get("target_count"),
+            "targets": extended_targets,
+            "truncated": len(targets) > len(extended_targets),
+        },
+        "ui": {
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "presentation_only": True,
+            "lazy_loaded": True,
+            "max_sections": 4,
+            "history_dump": False,
+            "research_dump": False,
+        },
+    }
+
+
+@app.get("/api/v2/candidate-detail/{symbol}")
+def candidate_deep_detail(symbol: str):
+    model = "SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1"
+    try:
+        return _candidate_deep_detail_payload(symbol)
+    except (Unavailable, OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CANDIDATE_DEEP_DETAIL_UNAVAILABLE:{type(exc).__name__}",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                },
+            },
+        )
+
+
 @app.get("/api/v2/market-movers/live")
 def market_movers_live(top_n: int = 20):
     model = "SPOT_V4_WEB_MARKET_MOVER_LIVE_V1"
