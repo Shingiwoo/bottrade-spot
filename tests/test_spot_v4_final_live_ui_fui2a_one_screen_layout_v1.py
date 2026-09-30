@@ -1,0 +1,83 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _assets():
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+    return html, js, css
+
+
+def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
+    html, _, _ = _assets()
+    movers = html.index("Market Movers · Gainer / Loser")
+    decision = html.index("<h2>Trade Decision Board</h2>")
+    rotation = html.index("<h2>Rotation Candidates</h2>")
+    paper = html.index("<h2>Open PAPER Positions</h2>")
+    detail = html.index('id="candidateDetailTitle"')
+    assert movers < decision < rotation < paper < detail
+    assert 'class="comparison-row"' in html
+    assert "Prioritas operator terinterpretasi" in html
+    assert "Source candidate view." in html
+    assert "Broader current BS/Fresh Rotation pool" in html
+
+
+def test_fui2a_trade_decision_shell_is_fail_closed_until_fui2b():
+    html, js, _ = _assets()
+    assert 'id="decisionBoardRows"' in html
+    assert "FUI-2B belum aktif · tidak membuat decision row sintetis." in html
+    assert "FUI-2B pending · fail-closed" in html
+    assert html.count("disabled>") >= 10
+    # No new decision-board ENTRY authority is implemented in FUI-2A.
+    assert "function decisionBoardRows" not in js
+    assert "ready_pending_positions" not in js
+
+
+def test_fui2a_rotation_source_table_is_compact_and_bounded():
+    html, js, _ = _assets()
+    for heading in ("Coin", "Score", "Stage / Status", "Flow", "Freshness", "Move / Room"):
+        assert f"<th>{heading}</th>" in html
+    for removed in ("D1 / EMA50", "RS24/BTC", "RS7/BTC", "Taker Buy"):
+        assert f"<th>{removed}</th>" not in html
+
+    block = js.split("function renderRows(payload)", 1)[1].split("function renderActiveRows(payload)", 1)[0]
+    assert ".slice(0, 10)" in block
+    assert "change_1h_pct" in block
+    assert "change_4h_pct" in block
+    assert "room_to_30d_high_pct" in block
+    assert 'selectCandidate(c, rank)' in block
+    assert 'rotationSourceStatus' in block
+
+
+def test_fui2a_desktop_density_uses_fixed_comparison_height_and_internal_scroll():
+    _, _, css = _assets()
+    assert ".comparison-row {" in css
+    assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
+    assert ".comparison-panel {" in css
+    assert "height:348px;" in css
+    assert ".comparison-table-wrap {" in css
+    assert "overflow:auto;" in css
+    assert ".mover-panel .mover-grid .table-wrap { max-height:220px; }" in css
+    assert "@media (max-width:1100px)" in css
+
+
+def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
+    html, _, _ = _assets()
+    for text in (
+        "Sonar · Current Pulse Top 8",
+        "Sonar · Recent Strong Detections",
+        "Decision Horizons",
+        "FAST · NEXT 15–60 MIN",
+        "MEDIUM · NEXT 2–8 HOURS",
+        "HOLD / FRESH TODAY · 8–24H",
+        "Rotation / Replacement Review",
+    ):
+        assert text not in html
+
+
+def test_fui2a_assets_are_versioned():
+    html, _, _ = _assets()
+    assert "/static/app.js?v=10a30" in html
+    assert "/static/app.css?v=10a29" in html

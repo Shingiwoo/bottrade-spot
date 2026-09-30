@@ -951,53 +951,44 @@ function renderMarketMovers(payload) {
 
 function renderRows(payload) {
   const tbody = $("rows");
+  if (!tbody) return;
   tbody.innerHTML = "";
-  (payload.rotation_candidates || payload.candidates || []).forEach((c, idx) => {
+  const rows = (payload.rotation_candidates || payload.candidates || []).slice(0, 10);
+
+  rows.forEach((c, idx) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === c.symbol) tr.classList.add("selected");
+
+    const movement = [
+      c.change_1h_pct == null ? null : `1H ${fmtPct(c.change_1h_pct)}`,
+      c.change_4h_pct == null ? null : `4H ${fmtPct(c.change_4h_pct)}`,
+      c.room_to_30d_high_pct == null ? null : `Room ${fmtPct(c.room_to_30d_high_pct)}`,
+    ].filter(Boolean).join(" · ") || "—";
+
     tr.innerHTML = `
       <td>${c.presentation_rank ?? (idx + 1)}</td>
       <td class="coin">${c.symbol}${resilienceBadge(c)}</td>
       <td class="score">${fmtNum(c.total_score, 1)}</td>
-      <td><span class="pill ${statusClass(c.status)}">${statusLabel(c.status)}</span></td>
-      <td>
-        <strong>${bsDevLabel(c)}</strong>
-        ${phaseBadge(c) ? `<span class="phase-badge" title="Gate ${PHASE_NAMES[rootBlocker(c)?.phase] || ""}; origin ${rootBlocker(c)?.origin_phase || rootBlocker(c)?.phase || ""}">${phaseBadge(c)}</span>` : ""}
-        ${researchMarker(c) ? `<span class="research-marker class-${blockerClass(c).toLowerCase()}" title="${blockerClass(c)}; Canonical READY tidak dilewati">${researchMarker(c)}</span>` : ""}
-      </td>
-      <td><strong>${c.bs_dev?.market_state || "—"}</strong></td>
+      <td><strong>${statusLabel(c.status)}</strong><span class="rotation-source-sub">${bsDevLabel(c)}</span></td>
       <td>${c.flow_state || "—"}</td>
       <td>${c.freshness_state || "—"}</td>
-      <td class="${pctClass(c.change_24h_pct)}">${fmtPct(c.change_24h_pct)}</td>
-      <td class="${pctClass(c.return_7d_pct)}">${fmtPct(c.return_7d_pct)}</td>
-      <td class="${pctClass(c.ema50_d1_distance_pct)}">${fmtPct(c.ema50_d1_distance_pct)}</td>
-      <td class="${pctClass(c.rs_24h_vs_btc_pct)}">${fmtPct(c.rs_24h_vs_btc_pct)}</td>
-      <td class="${pctClass(c.rs_7d_vs_btc_pct)}">${fmtPct(c.rs_7d_vs_btc_pct)}</td>
-      <td>${fmtPct(c.room_to_30d_high_pct)}</td>
-      <td>${fmtNum(c.volume_accel_1h, 2)}x</td>
-      <td>${fmtPct(Number(c.taker_buy_ratio_1h || 0) * 100)}</td>
-      <td>${c.structure_4h || "—"}</td>
-      <td>${c.structure_1h || "—"}</td>
-      <td class="copy-cell">
-        <button class="btn mini coin-copy">Coin</button>
-        <button class="btn mini detail-copy">Detail</button>
-      </td>
+      <td>${movement}</td>
     `;
+
     const rank = c.presentation_rank ?? (idx + 1);
+    tr.title = "Source candidate view · click for Candidate Detail";
     tr.addEventListener("click", () => selectCandidate(c, rank));
-    tr.querySelector(".coin-copy").addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      copyText(c.symbol);
-    });
-    tr.querySelector(".detail-copy").addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      copyText(detailText(c, rank));
-    });
     tbody.appendChild(tr);
   });
 
-  if (!(payload.rotation_candidates || payload.candidates || []).length) {
-    tbody.innerHTML = '<tr><td colspan="19" class="loading">Belum ada kandidat.</td></tr>';
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="loading">Belum ada Rotation Candidate.</td></tr>';
+  }
+
+  const status = $("rotationSourceStatus");
+  if (status) {
+    const total = (payload.rotation_candidates || payload.candidates || []).length;
+    status.textContent = `${rows.length}/${total} shown · source pool · PRE-SIGNAL`;
   }
 }
 

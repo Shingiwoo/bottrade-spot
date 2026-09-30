@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a28">
+  <link rel="stylesheet" href="/static/app.css?v=10a29">
 </head>
 <body>
   <div class="shell">
@@ -100,51 +100,83 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Rotation Candidates</h2>
-          <p class="muted"><strong>PRE-SIGNAL only.</strong> Kandidat yang sudah PROMOTED / CANONICAL READY atau sudah SIGNAL DEV tidak ditampilkan di Rotation Candidates; karena itu jumlah RC dapat lebih kecil dari Top Rotation.</p>
+    <div class="comparison-row" aria-label="Trade comparison">
+      <section class="panel comparison-panel trade-decision-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Trade Decision Board</h2>
+            <p class="muted">Prioritas operator terinterpretasi. Read-model FUI-2B belum diaktifkan; tidak ada ENTRY sintetis.</p>
+          </div>
+          <span id="decisionBoardStatus" class="performance-note">FUI-2B pending · fail-closed</span>
         </div>
-        <div class="legend">
-          <span class="pill hot">HOT</span>
-          <span class="pill early">EARLY</span>
-          <span class="pill discovery">DISCOVERY</span>
-          <span class="pill low">LOW</span>
-        </div>
-      </div>
 
-      <div class="table-wrap">
-        <table class="rotation-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Coin</th>
-              <th>Score</th>
-              <th>Status</th>
-              <th>BS Dev</th>
-              <th>Market</th>
-              <th>Flow</th>
-              <th>Freshness</th>
-              <th>24H</th>
-              <th>7D</th>
-              <th>D1 / EMA50</th>
-              <th>RS24/BTC</th>
-              <th>RS7/BTC</th>
-              <th>Room (obs)</th>
-              <th>Vol 1H</th>
-              <th>Taker Buy</th>
-              <th>4H</th>
-              <th>1H</th>
-              <th>Copy</th>
-            </tr>
-          </thead>
-          <tbody id="rows">
-            <tr><td colspan="19" class="loading">Memuat…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+        <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
+          <div class="decision-filter-row">
+            <span class="decision-filter-label">Mode</span>
+            <button class="btn mini active" disabled>ALL</button>
+            <button class="btn mini" disabled>FAST</button>
+            <button class="btn mini" disabled>MEDIUM</button>
+            <button class="btn mini" disabled>HOLD</button>
+            <button class="btn mini" disabled>ROTATION</button>
+          </div>
+          <div class="decision-filter-row">
+            <span class="decision-filter-label">Action</span>
+            <button class="btn mini active" disabled>ALL</button>
+            <button class="btn mini" disabled>ENTRY</button>
+            <button class="btn mini" disabled>NEAR</button>
+            <button class="btn mini" disabled>WATCH</button>
+            <button class="btn mini" disabled>WAIT</button>
+          </div>
+        </div>
+
+        <div class="table-wrap comparison-table-wrap">
+          <table class="trade-decision-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Coin / Mode</th>
+                <th>Status / Expected Start</th>
+                <th>Potential</th>
+                <th>Why</th>
+                <th>Next</th>
+              </tr>
+            </thead>
+            <tbody id="decisionBoardRows">
+              <tr><td colspan="6" class="loading">FUI-2B belum aktif · tidak membuat decision row sintetis.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel comparison-panel rotation-source-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Rotation Candidates</h2>
+            <p class="muted"><strong>Source candidate view.</strong> Broader current BS/Fresh Rotation pool; bukan Trade Decision Board dan bukan READY authority.</p>
+          </div>
+          <span id="rotationSourceStatus" class="performance-note">Memuat source pool…</span>
+        </div>
+
+        <div class="table-wrap comparison-table-wrap">
+          <table class="rotation-table rotation-source-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Coin</th>
+                <th>Score</th>
+                <th>Stage / Status</th>
+                <th>Flow</th>
+                <th>Freshness</th>
+                <th>Move / Room</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="7" class="loading">Memuat…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
 
     <section class="panel">
@@ -221,6 +253,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a29"></script>
+  <script src="/static/app.js?v=10a30"></script>
 </body>
 </html>

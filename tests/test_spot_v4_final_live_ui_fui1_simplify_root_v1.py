@@ -10,14 +10,16 @@ def _assets():
     return html, js, css
 
 
-def test_fui1_root_has_exactly_four_primary_panels_in_operator_order():
+def test_fui1_simplification_remains_and_v3_adds_comparison_board_without_diagnostics():
     html, _, _ = _assets()
-    assert html.count('<section class="panel') == 4
+    assert html.count('<section class="panel') == 5
     movers = html.index("Market Movers · Gainer / Loser")
+    decision = html.index("<h2>Trade Decision Board</h2>")
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
     detail = html.index('id="candidateDetailTitle"')
-    assert movers < rotation < paper < detail
+    assert movers < decision < rotation < paper < detail
+    assert 'class="comparison-row"' in html
 
 
 def test_fui1_removes_standalone_diagnostic_surfaces_from_root_only():
@@ -83,5 +85,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a29" in html
-    assert "/static/app.css?v=10a28" in html
+    assert "/static/app.js?v=10a30" in html
+    assert "/static/app.css?v=10a29" in html
