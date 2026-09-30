@@ -60,8 +60,18 @@ single combined Binance Spot rolling-window stream untuk 1h/4h/1d, stateful cach
 producer-snapshot bootstrap/fallback, async `exchangeInfo` TRADING/USDT/Spot filter,
 5s stale failover, dan root polling 3s tanpa browser Binance fan-out. Top-10 parity
 terhadap REST rolling ticker = 10/10 pada 1H/4H/24H; live endpoint ~76.5 KB / ~11.6ms,
-stream event age final acceptance ~36–287ms. Focused gate = 34/34 PASS. Runtime belum
-dideploy. Langkah berikutnya adalah UI-6 Rotation / Replacement Review.
+stream event age final acceptance ~36–287ms. Focused gate = 34/34 PASS.
+
+**UI-6 Rotation / Replacement Review source checkpoint juga selesai** dari base
+`391d2b309a7f21bf1090b3b1f958026110358bfb`. Review membandingkan OPEN position
+vs current Rotation candidate memakai lane capture budget, TP progress, flow,
+1H/4H movement, RS24, room, freshness, Expected Start, dan anti-chase. Priority
+HIGH/MEDIUM/LOW adalah opportunity-cost review only; current BS blocker tetap
+authoritative dan tidak ada auto SELL/BUY. Exact capital nominal tidak tersedia,
+jadi UI hanya menyatakan `1 OPEN SLOT`. Current snapshot pada sesi ini memiliki
+0 OPEN PAPER positions sehingga natural live pair tidak tersedia; empty state tetap
+fail-closed. Focused gate = 42/42 PASS. Runtime belum dideploy. Langkah berikutnya
+adalah UI-7 lazy deep detail + human-readable Copy Detail.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29

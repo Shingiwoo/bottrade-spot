@@ -56,6 +56,9 @@ const GLOSSARY = [
   ["Potential", "Potensi observasional berbasis room yang memang tersedia di current BS snapshot; bukan target profit sintetis."],
   ["Capture Horizon", "Jendela pengelolaan/capture yang terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
   ["Capital Velocity", "Kelas relatif kecepatan modal berdasarkan current activation evidence; bukan alasan otomatis entry/exit."],
+  ["Rotation Review", "Perbandingan opportunity-cost antara OPEN position dan candidate baru. HIGH/MEDIUM/LOW hanya review priority; bukan instruksi SELL/BUY."],
+  ["HOLD_STALLED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati setengah capture budget lane. Tidak otomatis SELL."],
+  ["HOLD_DEGRADED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati capture budget lane; perlu review opportunity-cost."],
   ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
   ["Sonar Current Pulse", "Top meaningful Attention Sonar pulse yang aktif/recent sekarang. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
   ["Sonar Recent Strong", "Bounded 24H memory untuk peak BUILDING/ARMED/IGNITION yang kuat meski coin sudah keluar dari Current Pulse Top 8. Detection history tidak menjadi entry authority."],
@@ -1154,6 +1157,7 @@ function detailHorizonContext(c, plan, source) {
   if (source === "HORIZON_FAST") horizon = "FAST";
   else if (source === "HORIZON_MEDIUM") horizon = "MEDIUM";
   else if (source === "HORIZON_HOLD") horizon = "HOLD";
+  else if (source === "ROTATION_REVIEW") horizon = "FAST";
   else if (plan?.lane === "FAST") horizon = "FAST";
   else if (plan?.lane === "MEDIUM") horizon = "MEDIUM";
 
@@ -1388,6 +1392,7 @@ function selectCandidate(c, rank, source="ROTATION") {
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
+  renderRotationReview(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
@@ -1423,6 +1428,7 @@ async function loadData(show=false) {
     renderMeta(state.payload);
     renderMarketMovers(state.payload);
     renderHorizonDecisionModel(state.payload);
+    renderRotationReview(state.payload);
     renderRows(state.payload);
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
@@ -1435,6 +1441,7 @@ async function loadData(show=false) {
     renderMeta({});
     renderMarketMovers({});
     renderHorizonDecisionModel({});
+    renderRotationReview({});
     renderRows({});
     renderActiveRows({});
     renderObservationRows({});
@@ -1640,6 +1647,163 @@ function renderHorizonDecisionModel(payload) {
 }
 
 
+
+function rotationLaneBudgetHours(lane) {
+  const normalized = String(lane || "").toUpperCase();
+  if (normalized.includes("FAST")) return 12;
+  if (normalized.includes("MEDIUM")) return 48;
+  if (normalized.includes("SWING")) return 168;
+  return null;
+}
+
+function positionAgeHours(plan, nowMs=Date.now()) {
+  const raw = plan?.fill_at || plan?.decision_at || plan?.observed_at;
+  const started = raw ? Date.parse(raw) : NaN;
+  if (!Number.isFinite(started)) return null;
+  return Math.max(0, (nowMs - started) / 3600000);
+}
+
+function positionTimeToTargetState(plan, nowMs=Date.now()) {
+  const highest = Number(plan?.highest_tp_hit || 0);
+  if (highest > 0) return "PROGRESSING";
+  const age = positionAgeHours(plan, nowMs);
+  if (age == null) return "UNKNOWN";
+  const budget = rotationLaneBudgetHours(plan?.lane);
+  if (budget == null) return "UNKNOWN";
+  if (age > budget) return "DETERIORATED";
+  if (age > budget * 0.5) return "SLOWING";
+  return "WITHIN_CAPTURE";
+}
+
+function positionRotationHealth(plan, nowMs=Date.now()) {
+  const current = Number(plan?.current_price);
+  const invalid = Number(plan?.invalid_below);
+  if (Number.isFinite(current) && Number.isFinite(invalid) && current <= invalid) {
+    return { state: "INVALID", className: "invalid", reason: "current price <= structural invalidation" };
+  }
+  const timeState = positionTimeToTargetState(plan, nowMs);
+  if (timeState === "DETERIORATED") {
+    return { state: "HOLD_DEGRADED", className: "degraded", reason: "no TP progress beyond lane capture budget" };
+  }
+  if (timeState === "SLOWING") {
+    return { state: "HOLD_STALLED", className: "stalled", reason: "no TP progress past half lane capture budget" };
+  }
+  if (timeState === "UNKNOWN") {
+    return { state: "HOLD_HEALTHY", className: "healthy", reason: "time/lane evidence unavailable; rotation escalation suppressed" };
+  }
+  return { state: "HOLD_HEALTHY", className: "healthy", reason: "within current capture budget / progressing" };
+}
+
+function candidateRotationStrength(c) {
+  const h1 = horizonNum(c?.change_1h_pct);
+  const h4 = horizonNum(c?.change_4h_pct);
+  const room = horizonNum(c?.room_to_30d_high_pct);
+  const rs24 = horizonNum(c?.rs_24h_vs_btc_pct);
+  const flow = String(c?.flow_state || "").toUpperCase();
+  const freshness = String(c?.freshness_state || "").toUpperCase();
+  const start = horizonExpectedStart(c, "FAST");
+  const antiChase = h1 > 5 || room < 4;
+  let points = 0;
+  if (flow === "STRONG") points += 2;
+  else if (flow === "BUILDING") points += 1;
+  if (h1 > 0) points += 1;
+  if (h4 > 0) points += 1;
+  if (room >= 10) points += 1;
+  if (rs24 > 0) points += 1;
+  if (freshness === "FRESH" || freshness === "DEVELOPING") points += 1;
+  if (start.velocity === "HIGH") points += 2;
+  else if (start.velocity === "MEDIUM") points += 1;
+  if (antiChase) points -= 3;
+
+  const label = points >= 7 ? "STRONG" : points >= 4 ? "BUILDING" : "MIXED";
+  return { points, label, start, antiChase };
+}
+
+function rotationCandidateRankScore(c) {
+  const strength = candidateRotationStrength(c);
+  return horizonProjectionScore(c, "FAST") + horizonProjectionScore(c, "MEDIUM") * 0.35 + strength.points * 4;
+}
+
+function bestReplacementCandidate(payload, currentSymbol) {
+  const openSymbols = new Set(openPositionRows(payload).map(row => row.symbol));
+  const candidates = (payload?.rotation_candidates || payload?.candidates || [])
+    .filter(c => c?.symbol && c.symbol !== currentSymbol && !openSymbols.has(c.symbol))
+    .map(c => ({ c, score: rotationCandidateRankScore(c) }))
+    .sort((a, b) => b.score - a.score);
+  return candidates[0]?.c || null;
+}
+
+function rotationReviewPriority(plan, candidate, nowMs=Date.now()) {
+  const health = positionRotationHealth(plan, nowMs);
+  if (!candidate) {
+    return { priority: "NONE", className: "none", health, why: "No current replacement candidate." };
+  }
+
+  const strength = candidateRotationStrength(candidate);
+  const blocker = rootBlocker(candidate);
+  const gate = blocker?.code
+    ? `${blockerPhase(blocker)} ${blockerText(blocker.code)}`
+    : "Await canonical qualification";
+  let priority = "LOW";
+  if (!strength.antiChase && health.state === "INVALID" && strength.label !== "MIXED") priority = "HIGH";
+  else if (!strength.antiChase && health.state === "HOLD_DEGRADED" && strength.label === "STRONG") priority = "HIGH";
+  else if (!strength.antiChase && ["HOLD_DEGRADED", "HOLD_STALLED"].includes(health.state) && strength.label !== "MIXED") priority = "MEDIUM";
+
+  const reasons = [
+    `current ${health.state}: ${health.reason}`,
+    `candidate ${strength.label} · ${strength.start.label}`,
+    `flow ${candidate.flow_state || "—"} · RS24 ${fmtPct(candidate.rs_24h_vs_btc_pct)} · room ${fmtPct(candidate.room_to_30d_high_pct)}`,
+    strength.antiChase ? "anti-chase/room check prevents priority escalation" : `candidate gate: ${gate}`,
+  ];
+  return { priority, className: priority.toLowerCase(), health, strength, gate, why: reasons.join(" · ") };
+}
+
+function renderRotationReview(payload) {
+  const tbody = $("rotationReviewRows");
+  const status = $("rotationReviewStatus");
+  if (!tbody || !status) return;
+
+  const positions = openPositionRows(payload);
+  tbody.replaceChildren();
+
+  if (!positions.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="loading">Tidak ada OPEN PAPER position. Replacement review tidak diperlukan; market-wide discovery tetap berjalan.</td></tr>';
+    status.textContent = "0 OPEN slots · UI_ROTATION_REVIEW_V1 · no execution authority";
+    return;
+  }
+
+  positions.forEach(plan => {
+    const candidate = bestReplacementCandidate(payload, plan.symbol);
+    const review = rotationReviewPriority(plan, candidate);
+    const timeState = positionTimeToTargetState(plan);
+    const age = positionAgeHours(plan);
+    const blocker = candidate ? rootBlocker(candidate) : null;
+    const currentMove = Number.isFinite(Number(plan.current_move_pct)) ? fmtPct(plan.current_move_pct) : "—";
+    const progress = `${plan.highest_tp_hit || 0}/${plan.target_count || (plan.targets || []).length}`;
+    const tr = document.createElement("tr");
+    if (candidate) tr.dataset.candidate = candidate.symbol;
+    tr.innerHTML = `
+      <td><strong>${plan.symbol || "—"}</strong><span class="rotation-review-sub">${canonicalLane(plan)} · move ${currentMove}</span></td>
+      <td><strong class="rotation-review-health ${review.health.className}">${review.health.state}</strong><span class="rotation-review-sub">${review.health.reason}</span></td>
+      <td><strong>${timeState}</strong><span class="rotation-review-sub">TP ${progress} · ${age == null ? "age —" : age.toFixed(1) + "h"} · MFE ${fmtPct(plan.mfe_pct || 0)} / MAE ${fmtPct(plan.mae_pct || 0)}</span></td>
+      <td><strong>1 OPEN SLOT</strong><span class="rotation-review-sub">nominal unavailable in current presentation payload</span></td>
+      <td><strong>${candidate?.symbol || "—"}</strong><span class="rotation-review-sub">${candidate ? `${candidate.structure_1h || "—"} / ${candidate.structure_4h || "—"}` : "No candidate"}</span></td>
+      <td><strong>${review.strength?.label || "—"}</strong><span class="rotation-review-sub">${candidate ? `flow ${candidate.flow_state || "—"} · RS24 ${fmtPct(candidate.rs_24h_vs_btc_pct)} · room ${fmtPct(candidate.room_to_30d_high_pct)}` : "—"}</span></td>
+      <td><strong>${review.strength?.start?.label || "—"}</strong><span class="rotation-review-sub">Expected Start ≠ exit timing</span></td>
+      <td><strong>${candidate ? (blocker?.code ? blockerText(blocker.code) : bsDevLabel(candidate)) : "—"}</strong><span class="rotation-review-sub">pre-signal gate remains authoritative</span></td>
+      <td><span class="rotation-review-priority ${review.className}">${review.priority}</span><span class="rotation-review-sub">review only · no auto rotate</span></td>
+      <td>${review.why}</td>
+    `;
+    if (candidate) {
+      tr.addEventListener("click", () => selectCandidate(candidate, candidate.presentation_rank || candidate.rotation_rank || 1, "ROTATION_REVIEW"));
+    }
+    tbody.appendChild(tr);
+  });
+
+  status.textContent = `${positions.length} OPEN slot(s) reviewed · opportunity-cost only · no automatic sell/buy`;
+}
+
+
 function selectionSourceLabel(source) {
   const labels = {
     ROTATION: "Rotation Candidates",
@@ -1650,7 +1814,8 @@ function selectionSourceLabel(source) {
     OPEN_PAPER_POSITION: "Open PAPER Positions",
     HORIZON_FAST: "FAST · Next 15–60m",
     HORIZON_MEDIUM: "MEDIUM · Next 2–8h",
-    HORIZON_HOLD: "HOLD / Fresh Today · 8–24h"
+    HORIZON_HOLD: "HOLD / Fresh Today · 8–24h",
+    ROTATION_REVIEW: "Rotation / Replacement Review"
   };
   return labels[source] || statusLabel(source || "LIVE");
 }
@@ -1720,6 +1885,7 @@ function selectExternalCandidate(row, source) {
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
+  renderRotationReview(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
@@ -1749,6 +1915,7 @@ function clearCandidateSelection() {
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
+  renderRotationReview(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);

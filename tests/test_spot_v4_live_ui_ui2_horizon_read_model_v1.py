@@ -25,7 +25,7 @@ def test_ui2_renders_three_distinct_decision_horizons_in_semantic_order():
 
 def test_ui2_projection_is_read_only_and_uses_existing_current_evidence():
     _, js, _ = _assets()
-    block = js.split("function horizonNum", 1)[1].split("function selectionSourceLabel", 1)[0]
+    block = js.split("function horizonNum", 1)[1].split("function rotationLaneBudgetHours", 1)[0]
 
     assert "function horizonProjectionScore(c, horizon)" in js
     assert "function horizonExpectedStart(c, horizon)" in js

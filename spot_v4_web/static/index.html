@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a25">
+  <link rel="stylesheet" href="/static/app.css?v=10a26">
 </head>
 <body>
   <div class="shell">
@@ -140,6 +140,26 @@
             </table>
           </div>
         </article>
+      </div>
+    </section>
+
+
+    <section class="panel rotation-review-panel" aria-labelledby="rotationReviewTitle">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">OPPORTUNITY-COST REVIEW · HUMAN DECISION ONLY</div>
+          <h2 id="rotationReviewTitle">Rotation / Replacement Review</h2>
+          <p class="muted">CURRENT POSITION vs NEW CANDIDATE. Review priority ≠ SELL/BUY instruction; candidate tetap tunduk pada current BS blocker, anti-chase, dan invalidation.</p>
+        </div>
+        <span id="rotationReviewStatus" class="performance-note">UI_ROTATION_REVIEW_V1 · read-only</span>
+      </div>
+      <div class="table-wrap">
+        <table class="rotation-review-table">
+          <thead>
+            <tr><th>Current Position</th><th>Current Health</th><th>Progress / Time</th><th>Capital Locked</th><th>New Candidate</th><th>Candidate Strength</th><th>Expected Start</th><th>Current Gate</th><th>Review Priority</th><th>Why</th></tr>
+          </thead>
+          <tbody id="rotationReviewRows"><tr><td colspan="10" class="loading">Memuat rotation review…</td></tr></tbody>
+        </table>
       </div>
     </section>
 
@@ -301,6 +321,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a26"></script>
+  <script src="/static/app.js?v=10a27"></script>
 </body>
 </html>
