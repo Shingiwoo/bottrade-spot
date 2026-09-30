@@ -1,5 +1,6 @@
-const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null };
+const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null };
 const AUTO_REFRESH_MS = 30000;
+const MARKET_MOVER_REFRESH_MS = 3000;
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
 const PHASE_NAMES = {
@@ -713,6 +714,40 @@ async function loadLiveRecentStrong() {
 }
 
 
+let liveMarketMoverRefreshInFlight = false;
+let liveMarketMoverTimer = null;
+
+async function loadLiveMarketMovers() {
+  if (liveMarketMoverRefreshInFlight) return;
+  liveMarketMoverRefreshInFlight = true;
+  try {
+    const response = await fetch("/api/v2/market-movers/live?top_n=10", { cache: "no-store" });
+    if (!response.ok) throw new Error("live market movers unavailable");
+    state.liveMarketMoverPayload = await response.json();
+    renderMarketMovers(state.payload || {});
+    if (
+      state.selected?.external
+      && (state.selected.source === "MARKET_GAINER" || state.selected.source === "MARKET_LOSER")
+    ) {
+      renderSelectedDetail();
+    }
+  } catch (_) {
+    state.liveMarketMoverPayload = null;
+    renderMarketMovers(state.payload || {});
+  } finally {
+    liveMarketMoverRefreshInFlight = false;
+  }
+}
+
+function scheduleLiveMarketMoverRefresh(delay=MARKET_MOVER_REFRESH_MS) {
+  clearTimeout(liveMarketMoverTimer);
+  liveMarketMoverTimer = setTimeout(async () => {
+    if (!document.hidden) await loadLiveMarketMovers();
+    scheduleLiveMarketMoverRefresh();
+  }, delay);
+}
+
+
 function renderMeta(payload) {
   const m = payload.metadata || {};
   $("captured").innerHTML = capturedMarkup(m.captured_at_utc);
@@ -731,8 +766,15 @@ function renderMeta(payload) {
   renderMarketReference(payload);
 }
 
+function effectiveMarketMovers(payload) {
+  const live = state.liveMarketMoverPayload?.market_movers;
+  const freshness = live?.freshness || {};
+  if (live?.model && freshness.ready && !freshness.stale) return live;
+  return payload?.market_movers || {};
+}
+
 function moverWindowData(payload, windowName) {
-  const movers = payload?.market_movers || {};
+  const movers = effectiveMarketMovers(payload);
   if (movers.windows?.[windowName]) return movers.windows[windowName];
   if (windowName === "24h" && (Array.isArray(movers.gainers) || Array.isArray(movers.losers))) {
     return {
@@ -826,7 +868,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
 }
 
 function renderMarketMovers(payload) {
-  const movers = payload?.market_movers || {};
+  const movers = effectiveMarketMovers(payload);
   const windowName = state.moverWindow || "1h";
   const selected = moverWindowData(payload, windowName);
   renderMoverSide(selected.gainers, "gainer", windowName, "gainerRows");
@@ -865,8 +907,16 @@ function renderMarketMovers(payload) {
     return `${w.toUpperCase()} ${data.available_count ?? 0}${data.complete ? " ✓" : ""}`;
   }).join(" · ");
   const selectedError = selected.fetch_error ? ` · ${windowName.toUpperCase()} error: ${selected.fetch_error}` : "";
+  const freshness = movers.freshness || {};
+  const liveActive = movers.model === "SPOT_V4_WEB_MARKET_MOVER_STREAM_V1";
+  const ageText = freshness.max_event_age_ms == null ? "age —" : `age ${Math.round(Number(freshness.max_event_age_ms))}ms`;
+  const transport = liveActive
+    ? `LIVE WS · ${freshness.connected ? "CONNECTED" : "RECOVERING"} · ${ageText}`
+    : state.liveMarketMoverPayload
+      ? "PRODUCER FALLBACK · LIVE WS STALE/BOOTSTRAP"
+      : "PRODUCER SNAPSHOT";
   status.textContent =
-    `${movers.model} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
+    `${transport} · ${shortCoverage} · 24H ${movers.eligible_count ?? "—"} · selected ${windowName.toUpperCase()}${selectedError} · observational only`;
 }
 
 function renderRows(payload) {
@@ -1720,6 +1770,13 @@ document.querySelectorAll("[data-mover-window]").forEach((button) => {
   });
 });
 
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    void loadLiveMarketMovers();
+    scheduleLiveMarketMoverRefresh();
+  }
+});
+
 $("refreshBtn").addEventListener("click", async () => {
   await loadData(true);
   scheduleAutoRefresh();
@@ -1737,5 +1794,7 @@ $("copyDetailBtn").addEventListener("click", () => {
 });
 
 loadData().finally(scheduleAutoRefresh);
+void loadLiveMarketMovers();
+scheduleLiveMarketMoverRefresh();
 updateAutoRefreshStatus();
 setInterval(updateAutoRefreshStatus, 1000);

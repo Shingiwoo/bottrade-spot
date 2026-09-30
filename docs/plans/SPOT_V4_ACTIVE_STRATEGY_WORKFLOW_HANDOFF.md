@@ -52,8 +52,16 @@ dari existing `pulse_events.jsonl`, current detector/capacity tidak berubah, dan
 Candidate Detail dapat membedakan detected-current-top, detected-gate-blocked,
 detected-no-longer-top, current-position, serta no-detection-in-current-24H-memory.
 Lightweight recent endpoint memakai latest-only cache 60 detik; focused gate =
-27/27 PASS dan ephemeral loopback HTTP acceptance PASS. Runtime belum dideploy.
-Langkah berikutnya adalah UI-5 Top Gainer / Top Loser Binance-speed freshness path.
+27/27 PASS dan ephemeral loopback HTTP acceptance PASS.
+
+**UI-5 Binance-speed Market Mover source checkpoint juga selesai** dari base
+`07682b3566b362519deb1564f0fd5254b03332c9`. Presentation backend sekarang punya
+single combined Binance Spot rolling-window stream untuk 1h/4h/1d, stateful cache,
+producer-snapshot bootstrap/fallback, async `exchangeInfo` TRADING/USDT/Spot filter,
+5s stale failover, dan root polling 3s tanpa browser Binance fan-out. Top-10 parity
+terhadap REST rolling ticker = 10/10 pada 1H/4H/24H; live endpoint ~76.5 KB / ~11.6ms,
+stream event age final acceptance ~36–287ms. Focused gate = 34/34 PASS. Runtime belum
+dideploy. Langkah berikutnya adalah UI-6 Rotation / Replacement Review.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29
