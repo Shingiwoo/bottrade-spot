@@ -1,3 +1,9 @@
+## 2026-09-30 — FAST Consumed-Plan Shadow Detached Frozen-State R1.1
+
+- Natural-cycle verification after R1 found a frozen PHAUSDT shadow plan whose source lifecycle row had left the current loop, leaving persisted registration state incorrectly labelled WAIT.
+- Persisted registrations with an immutable shadow plan are now always normalized to `SHADOW_PLAN_FROZEN` before outcome observation, even when detached from current lifecycle input.
+- Research bookkeeping only; no gate, admission, READY, PAPER, Telegram, BE, scheduler, or LIVE-order change.
+
 ## 2026-09-30 — FAST Consumed-Plan Shadow Superseded Lifecycle R1
 
 - Corrected research-only lifecycle accounting so unfrozen consumed-plan registrations no longer remain active WAIT after the same symbol moves to a different latest generation / FAST-strength episode.
