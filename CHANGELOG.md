@@ -1,3 +1,12 @@
+## 2026-09-30 — R4 Forward Outcome Waiting-Owner Boundary Repair V1
+
+- Root-caused persistent `R3_OWNER_NOT_RESOLVED` cycle errors to two valid R3 `WAIT_EXACT_LANE_ORIGIN` rows, not corrupted owner identities.
+- R4 now skips the three producer-defined R3 WAIT statuses before exact registration and reports waiting-owner counts separately from cycle errors.
+- Unknown/malformed R3 owner states remain fail-closed; exact lineage, immutable READY plan hash, lane, geometry and first-touch semantics are unchanged.
+- Current live-source replay: 11 resolved registrations, 2 waiting owners, 0 source-chain errors.
+- Validation: 19/19 R4 direct tests PASS; 52 zero-arg R4/R4.1/R5/Registry tests PASS; py_compile and git diff check PASS.
+- No promotion gate, R3 policy, Binance request budget, BS/READY/PAPER/Telegram/BE/LIVE mutation. Production deploy pending.
+
 ## 2026-09-30 — Evidence Control Center V1 / E6 Production Activation
 
 - Activated E6 `/performance` evidence integration from exact merged SHA `15c9d675171b4e09c20563805f28c91c5669b7a1`.

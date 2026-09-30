@@ -34,6 +34,15 @@ MAX_CANDIDATES_PER_CYCLE = 4
 EPS = 1e-12
 
 OUTCOME_STATES = {"TP1_FIRST", "STOP_FIRST", "AMBIGUOUS", "WAIT_MATURITY"}
+R3_RESOLVED_OWNER_STATUSES = {
+    "OWNER_RESOLVED_RESEARCH_ONLY",
+    "OWNER_RESOLVED_MOMENTUM_SEMANTICS_BLOCKED",
+}
+R3_WAIT_OWNER_STATUSES = {
+    "WAIT_CANONICAL_LANE",
+    "WAIT_EXACT_LANE_ORIGIN",
+    "WAIT_COMPLETE_ORIGIN_EVIDENCE",
+}
 
 MUTATION_CONTRACT = {
     "production_mutation": False,
@@ -245,10 +254,7 @@ def freeze_registration(
     signal_id = str(owner.get("signal_id") or "")
     if not signal_id or signal_id != str(r2.get("signal_id") or "") or signal_id != str(ready.get("signal_id") or ""):
         raise RuntimeError("SIGNAL_ID_EXACT_MISMATCH")
-    if owner.get("status") not in {
-        "OWNER_RESOLVED_RESEARCH_ONLY",
-        "OWNER_RESOLVED_MOMENTUM_SEMANTICS_BLOCKED",
-    }:
+    if owner.get("status") not in R3_RESOLVED_OWNER_STATUSES:
         raise RuntimeError("R3_OWNER_NOT_RESOLVED")
     if r2.get("status") != "READY_EXACT_LINEAGE":
         raise RuntimeError("R2_LINEAGE_NOT_EXACT_READY")
@@ -440,17 +446,22 @@ def ensure_registrations(
     root: Path,
     activation_at: datetime,
     now: datetime,
-) -> tuple[int, list[dict[str, Any]]]:
+) -> tuple[int, list[dict[str, Any]], dict[str, int]]:
     r2_index = r2_by_signal(r2_rows)
     ready_index = ready_by_signal(ready_feed)
     created = 0
     errors: list[dict[str, Any]] = []
+    waiting_owner_statuses: Counter[str] = Counter()
     for owner in owners:
         signal = str(owner.get("signal_id") or "")
         if not signal:
             continue
         path = registration_path(root, signal)
         if path.is_file():
+            continue
+        owner_status = str(owner.get("status") or "")
+        if owner_status in R3_WAIT_OWNER_STATUSES:
+            waiting_owner_statuses[owner_status] += 1
             continue
         r2 = r2_index.get(signal)
         ready = ready_index.get(signal)
@@ -469,7 +480,7 @@ def ensure_registrations(
                 created += 1
         except RuntimeError as exc:
             errors.append({"signal_id": signal, "error": str(exc)})
-    return created, errors
+    return created, errors, dict(sorted(waiting_owner_statuses.items()))
 
 
 def select_pending(root: Path, max_candidates: int) -> list[dict[str, Any]]:
@@ -621,7 +632,7 @@ def run_once(
     if activation is None:
         raise RuntimeError("R4_ACTIVATION_STATE_INVALID")
 
-    created, source_errors = ensure_registrations(
+    created, source_errors, waiting_owner_statuses = ensure_registrations(
         owners=load_jsonl(r3_path),
         r2_rows=load_jsonl(r2_path),
         ready_feed=load_json(ready_path),
@@ -681,6 +692,9 @@ def run_once(
         "activated_at": state.get("activated_at"),
         "registration_count": len(registrations),
         "new_registration_count": created,
+        "r3_waiting_owner_count": sum(waiting_owner_statuses.values()),
+        "r3_waiting_owner_status_counts": waiting_owner_statuses,
+        "r3_waiting_owner_is_error": False,
         "promotion_cohort_eligible_registration_count": sum(x.get("promotion_cohort_eligible") is True for x in registrations),
         "pre_activation_validation_registration_count": sum(x.get("promotion_cohort_eligible") is False for x in registrations),
         "selected_this_cycle": len(selected),
