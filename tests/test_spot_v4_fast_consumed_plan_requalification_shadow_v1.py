@@ -292,3 +292,29 @@ def test_source_gap_does_not_falsely_supersede_waiting_registration():
         event["event"] == "CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED"
         for event in events
     )
+
+def test_frozen_plan_stays_frozen_when_source_lifecycle_disappears():
+    _, state, _ = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        lifecycle(),
+        qualification(),
+        decision(),
+        false_negative(),
+        evaluated_at=NOW,
+    )
+    later = NOW + timedelta(minutes=5)
+    snap, _, _ = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        {"rows": []},
+        {},
+        {},
+        false_negative(price=1.06, at=later),
+        prior_state=state,
+        evaluated_at=later,
+    )
+    row = snap["rows"][0]
+    assert row["state"] == "SHADOW_PLAN_FROZEN"
+    assert row["wait_reason_codes"] == []
+    assert row["shadow_plan"] is not None
+    assert row["forward_outcome"]["state"] == "OPEN"
+
