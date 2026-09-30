@@ -1,3 +1,11 @@
+## 2026-09-30 — R4 Waiting-Owner Boundary Repair Production Activation
+
+- Deployed exact merged SHA `7807dd40c809bedf2c2a9b2d1e1898f70a987533` to the R4 runtime with exact blob parity.
+- First natural 5-minute cycle passed at `2026-09-30T04:50:01.916489Z`: `PASS_R4_FORWARD_OUTCOME`, 11 registrations, 2 waiting R3 owners, 9 decisive, 0 cycle errors.
+- Evidence Registry reclassified `R4_FORWARD_OUTCOME` from BROKEN to FRESH / ACTIVE_COLLECTING; aggregate Registry health became 11 fresh, 2 stale, 0 broken.
+- Existing R4.1 and R5 artifacts remained PASS with zero cycle errors and no automatic promotion.
+- Deployment used the existing cron flock; no service/timer restart and no R3 policy, promotion gate, Binance request budget, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-09-30 — R4 Forward Outcome Waiting-Owner Boundary Repair V1
 
 - Root-caused persistent `R3_OWNER_NOT_RESOLVED` cycle errors to two valid R3 `WAIT_EXACT_LANE_ORIGIN` rows, not corrupted owner identities.

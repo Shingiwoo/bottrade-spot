@@ -2,7 +2,7 @@
 
 Date: 2026-09-28
 
-Status: **ACTIVE_FORWARD_SHADOW · R1 WAIT-OWNER BOUNDARY FIX IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **ACTIVE_FORWARD_SHADOW · R1 WAIT-OWNER BOUNDARY FIX PRODUCTION ACTIVE / NATURAL CYCLE PASS**
 
 ## Purpose
 
@@ -352,4 +352,94 @@ BE_MUTATION=NO
 LIVE_ORDER_CHANGE=NO
 ```
 
-Production deployment remains pending an exact-SHA controlled cutover.
+Production deployment completed successfully from the exact merged SHA. Runtime closeout is documented below.
+
+## R1 production closeout
+
+Exact merged/deployed Git SHA:
+
+```text
+7807dd40c809bedf2c2a9b2d1e1898f70a987533
+```
+
+Runtime blob parity:
+
+```text
+expected SHA256 = ad484f1b1b3dc87395b866eea9177e0d4e63b617c4ee5177376755965231bae3
+runtime SHA256  = ad484f1b1b3dc87395b866eea9177e0d4e63b617c4ee5177376755965231bae3
+parity          = PASS
+```
+
+Deployment used the existing R4 cron flock and performed an atomic script
+replacement. No service or timer restart was required.
+
+First natural scheduler cycle after deployment:
+
+```text
+observed_at                    = 2026-09-30T04:50:01.916489Z
+status                         = PASS_R4_FORWARD_OUTCOME
+registration_count             = 11
+new_registration_count         = 0
+r3_waiting_owner_count         = 2
+r3_waiting_owner_status_counts = {WAIT_EXACT_LANE_ORIGIN: 2}
+r3_waiting_owner_is_error      = false
+selected_this_cycle            = 2
+terminal_count                 = 9
+decisive_count                 = 9
+TP1_FIRST                      = 2
+STOP_FIRST                     = 7
+cycle_error_count              = 0
+cycle_errors                   = []
+```
+
+Evidence Registry immediately reclassified R4 from BROKEN to:
+
+```text
+technical_health = FRESH
+maturity         = COLLECTING
+governance_state = ACTIVE_COLLECTING
+sample_count     = 11
+decisive_count   = 9
+review_ready     = false
+promotion_ready  = false
+next_action      = CONTINUE_FORWARD_COLLECTION
+```
+
+Registry aggregate after the repair:
+
+```text
+total=13
+fresh=11
+stale=2
+broken=0
+ready_for_review=4
+wait_dependency=1
+```
+
+Existing downstream artifacts remained healthy at closeout:
+
+```text
+R4.1 status             = PASS_R4_1_UNIFIED_EVALUATION
+R4.1 cycle_error_count  = 0
+R4.1 parity_fail_count  = 0
+R5 status               = PASS_R5_COHORT
+R5 cycle_error_count    = 0
+R5 automatic_promotion  = false
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_R4_WAIT_OWNER_FIX-7807dd40-20260930T044849Z/deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_R4_WAIT_OWNER_FIX-7807dd40-20260930T044849Z/rollback.sh
+```
+
+Final authority boundary remains unchanged: R4 is research-only and does not
+alter BS, canonical READY, PAPER admission, Telegram, BE, or live orders.
