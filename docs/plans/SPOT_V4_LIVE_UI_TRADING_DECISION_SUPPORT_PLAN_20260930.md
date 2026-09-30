@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **PLANNED / DOCUMENTED / IMPLEMENTATION DEFERRED TO NEXT CHAT**
+Status: **PLANNED / DOCUMENTED / REVISION 2 / IMPLEMENTATION DEFERRED TO NEXT CHAT**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -20,6 +20,8 @@ LIVE_ORDER_CHANGE = NO
 ```
 
 This document is the implementation handoff for the next engineering chat. It records the agreed Live UI behavior in detail so implementation does not need to reconstruct intent from chat history.
+
+**Revision 2 — 2026-09-30:** the operator clarified that the current hybrid production goal is not merely to display READY/WAIT states. The Live UI must help a human trader answer **which coin is most likely to start moving within a stated horizon**, while keeping `RADAR != READY`, keeping canonical BS gates unchanged, and treating expected start time, expected move, capture horizon, and capital velocity as separate concepts. Where Revision 2 conflicts with an earlier section, Revision 2 wins.
 
 ---
 
@@ -111,27 +113,112 @@ Research evidence may influence a server-side Live read model when explicitly ap
 
 ## 5. Live overview target structure
 
-The root Live UI should converge toward:
+The root Live UI should converge toward a **horizon-aware manual trading decision console**:
 
 ```text
 LIVE
 │
-├── MARKET STATUS
-├── TOP GAINERS / TOP LOSERS
+├── MARKET STATUS / FRESHNESS
+├── OPEN PAPER POSITIONS
 │
-├── ENTRY NOW
-├── NEAR ENTRY
+├── FAST · NEXT 15–60 MIN
+│     └─ which current active opportunity is most likely to ignite first?
+│
+├── MEDIUM · NEXT 2–8 HOURS
+│     └─ which setup is building the stronger multi-hour move?
+│
+├── HOLD / FRESH TODAY · 8–24H
+│     └─ which healthy thesis has meaningful same-day room?
+│
+├── ROTATION / REPLACEMENT REVIEW
+│     └─ is a new opportunity more capital-efficient than a stalled position?
+│
+├── TOP GAINERS / TOP LOSERS
 ├── SONAR · CURRENT PULSE
 ├── SONAR · RECENT STRONG DETECTIONS
-├── WAIT / REQUALIFICATION
-└── EXTENDED / INVALID
-        │
-        └── click any coin / row / relevant column
-                ↓
-          CANDIDATE DETAIL
+├── AVOID / NOT NOW
+│
+└── click any coin / row / relevant column
+        ↓
+   CANDIDATE DETAIL
 ```
 
-The exact number of cards/tables can follow existing visual density. The semantic separation above is the important contract.
+The top decision surfaces are therefore:
+
+```text
+SCALP NOW
+HOLD / FRESH TODAY
+NEXT REPLACEMENT
+```
+
+The exact card/table count may follow existing visual density, but the semantic separation above is the contract.
+
+### 5.1 Prediction horizon is not capture horizon
+
+The UI must not overload `FAST / MEDIUM / SWING` as a single target-size label.
+
+Use three separate concepts:
+
+```text
+EXPECTED START
+= when the current move is likely to begin / reaccelerate
+
+EXPECTED MOVE
+= realistic movement potential from current causal structure
+
+CAPTURE HORIZON
+= how long the thesis may remain valid / capital may remain deployed
+```
+
+Initial operational decision windows:
+
+```text
+FAST decision horizon
+= 15m / 30m / 60m
+
+MEDIUM decision horizon
+= 2h / 4h / 8h
+
+HOLD / SAME-DAY decision horizon
+= 8h / 24h
+
+SWING context
+= 1–3d+ context, while canonical lane capture semantics remain governed
+  by docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md
+```
+
+A FAST candidate may be predicted to ignite within 15–60 minutes while the resulting trade remains valid for multiple hours. Do not turn a prediction window into an automatic exit timer.
+
+### 5.2 Horizon switch
+
+Where practical, expose a compact horizon control:
+
+```text
+[15M] [30M] [60M] [2H] [4H] [8H] [24H]
+```
+
+Changing horizon may change ranking emphasis, but must not mutate canonical BS gates. Horizon ranking is a decision-support projection.
+
+### 5.3 Remove redundant Live-root Observation Monitoring card
+
+The standalone **Observation Monitoring** card/CTA on the Live root should be removed if the global/top navigation already exposes Observation.
+
+This is a presentation cleanup only:
+
+```text
+REMOVE FROM LIVE ROOT:
+Observation Monitoring card
+"Buka Observation" duplicate CTA
+
+KEEP:
+Observation page
+Observation navigation/button already available above
+Observation backend/data
+```
+
+Do not remove Observation functionality; remove only the redundant Live-root block shown in the operator screenshot.
+
+Candidate Detail remains on Live and is not removed.
 
 ---
 
@@ -928,43 +1015,88 @@ Do not implement the entire plan in one unbounded session.
 
 Each engineering session must stop at <=20 minutes and record DONE / NOT DONE.
 
-### UI-0 — read-only audit and exact contract map
+### UI-0 — read-only audit and baseline
 
 - pull latest Git main;
 - read this plan and current active handoff;
-- inspect `spot_v4_web` current code/contracts/tests;
-- inspect canonical presentation release on VPS through SentinelX;
-- map existing Top Gainer/Loser, Rotation Candidates, Sonar and Candidate Detail data sources;
-- record current payload size/latency baseline;
-- no mutation unless the audit is complete.
+- inspect current `spot_v4_web` code/contracts/tests;
+- inspect immutable presentation release on VPS through FrixOps if available, otherwise SentinelX;
+- map existing Top Gainer/Loser, Rotation, Sonar, Open PAPER Positions, Candidate Detail, Observation navigation, and API payloads;
+- record initial payload size, server latency, render latency, and market-data freshness;
+- verify exactly where the redundant Live-root Observation Monitoring block is rendered.
 
-### UI-1 — Candidate Detail compact read model
+### UI-1 — Live-root cleanup + Candidate Detail selection shell
 
-- implement selected-symbol compact summary;
-- Current Condition;
-- Sonar compact summary;
-- Actionability;
-- conditional Next Condition;
-- no synthetic Signal/Risk data;
-- universal click-to-detail from existing Live candidate surfaces.
+- remove only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA;
+- preserve Observation page/navigation/data;
+- keep Open PAPER Positions;
+- keep Candidate Detail;
+- implement universal click-to-detail from relevant Live rows;
+- preserve filters/sort when Candidate Detail is cleared.
 
-### UI-2 — responsive Candidate Detail presentation
+### UI-2 — Horizon-aware decision read model
 
-- desktop two-column order 01→06;
-- mobile one-column same semantic order;
-- no empty unavailable stage cards;
-- Clear behavior;
-- preserve existing Live filters/sort.
+Implement lightweight decision projections for:
 
-### UI-3 — Sonar presentation semantics
+```text
+FAST · NEXT 15/30/60 MIN
+MEDIUM · NEXT 2/4/8 HOURS
+HOLD / FRESH TODAY · 8/24H
+```
 
-- Current Pulse;
-- Recent Strong Detections;
-- current vs peak state;
-- explicit detected-but-no-longer-top semantics;
-- do not modify Sonar detector thresholds/capacity.
+Each row should expose compactly, when evidence exists:
 
-### UI-4 — Top Gainer / Top Loser freshness path
+```text
+rank
+symbol
+role
+current stage/status
+expected start class
+expected move / potential
+capture horizon
+trigger proximity / next condition
+RS
+flow
+Sonar state
+capital velocity
+freshness
+```
+
+This is read-only decision support. Do not create a new canonical READY authority.
+
+### UI-3 — Candidate Detail Revision 2
+
+Preserve the agreed reading order:
+
+```text
+01 CURRENT CONDITION
+02 SONAR / EARLY DETECTION
+03 CURRENT ACTIONABILITY
+04 NEXT CONDITION
+05 SIGNAL / TRADE PLAN    only when actually available
+06 RISK / TARGET / ROOM   only when geometry is valid
+```
+
+Add compact decision fields where supported:
+
+```text
+Capital Role
+Expected Start
+Expected Move
+Capture Horizon
+Capital Velocity
+```
+
+Do not fabricate Signal/SL/TP/Risk for WAIT/PRE-READY/INVALID rows.
+
+### UI-4 — Sonar presentation + recent detection memory
+
+- Current Pulse remains a current/recent activity surface;
+- Recent Strong Detections preserves peak detection memory;
+- current state and peak state must remain distinct;
+- do not change Sonar detector thresholds/capacity merely for UI ranking.
+
+### UI-5 — Top Gainer / Top Loser freshness path
 
 - one backend official Binance market stream;
 - lightweight cache;
@@ -974,14 +1106,26 @@ Each engineering session must stop at <=20 minutes and record DONE / NOT DONE.
 - Binance parity audit;
 - no per-browser Binance fan-out.
 
-### UI-5 — conditional Signal + Risk/Target integration
+### UI-6 — Rotation / replacement review
 
-- current signal snapshot only when it exists;
-- plan freshness/state;
-- geometry only when valid;
-- extended target detail on demand.
+Build decision-support comparison only:
 
-### UI-6 — lazy deep detail + Copy Detail
+```text
+CURRENT POSITION
+vs
+NEW CANDIDATE
+```
+
+Possible output:
+
+```text
+TST -> SAGA
+ROTATION_PRIORITY = HIGH
+```
+
+This is not an automatic sell/buy instruction. It should compare current strength, expected start, time-to-target deterioration, RS slope, flow, capital locked, and new-candidate strength when those fields are available.
+
+### UI-7 — lazy deep detail + Copy Detail
 
 - Show Detection Evidence;
 - Show Full Structure;
@@ -991,7 +1135,7 @@ Each engineering session must stop at <=20 minutes and record DONE / NOT DONE.
 - human-readable Copy Detail;
 - bounded Expand All.
 
-### UI-7 — regression, performance and exact-SHA cutover
+### UI-8 — regression, performance and exact-SHA cutover
 
 - focused web/API regression;
 - JS syntax check;
@@ -1092,25 +1236,238 @@ If current main/runtime has changed since this plan, reconcile the plan against 
 
 ## 29. Final functional contract
 
-The intended operator experience is:
+The intended operator experience is now:
 
 ```text
 open Live UI
     ↓
-see fresh Binance movers + BS status
+see market freshness + Open PAPER Positions
     ↓
-find ENTRY NOW / NEAR ENTRY / early Sonar opportunities
+FAST:
+which coin is most likely to start moving in 15–60 minutes?
     ↓
-click any coin
+MEDIUM:
+which coin is building the better move over the next 2–8 hours?
+    ↓
+HOLD / FRESH:
+which healthy setup has meaningful 8–24h room?
+    ↓
+ROTATION REVIEW:
+is a new opportunity materially more productive than a stalled position?
+    ↓
+click a coin
     ↓
 01 understand current condition
-02 confirm whether Sonar saw it early
+02 see whether Sonar detected it early
 03 know current actionability
-04 know exactly what is missing if not actionable
-05 see Signal only when a current plan actually exists
-06 see Risk/Target only when valid geometry actually exists
+04 know the exact next condition
+05 see Signal only when a real current plan exists
+06 see Risk/Target only when valid geometry exists
     ↓
 request deeper evidence only when needed
+    ↓
+operator makes the capital decision
 ```
 
-The Live UI should help the operator **filter and understand tradable candidates**, not make the operator decode internal telemetry while trading.
+The Live UI should function as a **human-in-the-loop trading decision console**, not merely a Signal Monitor and not an autonomous execution engine.
+
+Core semantic separation:
+
+```text
+RADAR_NEXT_MOVER
+!=
+ENTRY_READY
+
+ROTATION_REVIEW
+!=
+AUTO_SELL_BUY
+
+EXPECTED_START
+!=
+EXPECTED_MOVE
+!=
+CAPTURE_HORIZON
+```
+
+The current hybrid operating model remains valid:
+
+```text
+VPS / BS = sensor + evidence + deterministic gates
+Data Packet = analysis packet
+reasoning/ranking layer = cross-coin comparison / horizon interpretation
+operator = capital decision
+```
+
+Until a separately validated autonomous ranker is promoted, the Web UI should make this hybrid workflow faster, clearer, and lighter rather than pretending that all reasoning has already become canonical.
+
+
+---
+
+## 30. Horizon reasoning contract — Revision 2
+
+The system should rank **relative likelihood / quality of movement**, not claim certainty that a coin "will rise".
+
+### FAST
+
+Primary question:
+
+> Which current active opportunity is most likely to ignite or reaccelerate first over the next 15–60 minutes?
+
+Decision evidence may emphasize:
+
+```text
+5M / 15M ignition
+trigger proximity
+Micro Sonar persistence
+FAST Strength
+current Attention Sonar
+volume / rVol
+RS + RS slope
+immediate flow
+anti-chase
+room / nearby supply
+liquidity
+freshness
+```
+
+### MEDIUM
+
+Primary question:
+
+> Which setup is building the strongest multi-hour continuation/expansion over the next 2–8 hours?
+
+Decision evidence may place more weight on:
+
+```text
+15M / 1H structure
+1H RS / resilience
+flow persistence
+continuation quality
+HTF room
+market context
+liquidity
+expected movement path
+```
+
+### HOLD / FRESH TODAY
+
+Primary question:
+
+> Which healthy thesis can remain deployed for 8–24 hours with meaningful movement potential without requiring immediate ignition?
+
+This surface is useful for the daily "one HOLD/FRESH + rotating SCALP" hybrid operating model.
+
+### SWING
+
+SWING remains larger-horizon context/campaign work and should not block the production-first Live UI. Do not require a fully autonomous SWING engine before the Live decision console is useful.
+
+---
+
+## 31. Capital role and capital velocity
+
+Candidate/position role is presentation/economics context, not an entry gate.
+
+Supported role vocabulary may include:
+
+```text
+FAST_CASHFLOW
+FRESH_EXPANSION
+CONTINUATION_CARRY
+SWING_CORE
+RESERVE
+```
+
+The UI should help distinguish:
+
+```text
+high potential + slow expected start
+vs
+smaller potential + near-term ignition
+```
+
+Possible compact fields:
+
+```text
+Capital Role
+Expected Start
+Expected Move
+Capture Horizon
+Capital Velocity
+```
+
+Do not force nominal profit targets into entry qualification.
+
+Correct ordering:
+
+```text
+setup quality
+→ movement potential
+→ expected start / time-to-target
+→ risk
+→ planned capital
+→ optional nominal economics
+```
+
+Monthly cashflow or Rp/trade objectives are business KPIs, not market-entry triggers.
+
+---
+
+## 32. Production-first UI policy
+
+For the current stage, do not make the Live UI dependent on completion of:
+
+```text
+full autonomous NEXT_MOVER authority
+full MEDIUM/SWING campaign engine
+complex portfolio optimizer
+advanced runner
+automatic replacement execution
+```
+
+The UI should first operationalize the evidence already available:
+
+```text
+Pure BS / Fresh Rotation
++
+Micro Sonar / Attention Sonar / FAST Strength
++
+Data Packet V2.2
++
+current qualification / entry evidence
++
+human reasoning / ranking
+```
+
+Development should be driven by observed trading bottlenecks. New autonomous ranking logic should be historical/forward validated before receiving authority.
+
+---
+
+## 33. Current Live visual cleanup from operator screenshot
+
+The current Live screen shows:
+
+```text
+Open PAPER Positions
+Observation Monitoring  <- redundant
+Candidate Detail
+```
+
+Target:
+
+```text
+Open PAPER Positions
+Candidate Detail
+```
+
+The Observation page remains available through the existing navigation/button above the Live content.
+
+Acceptance:
+
+```text
+Observation Monitoring Live-root card removed = YES
+duplicate Buka Observation CTA removed = YES
+Observation page still reachable = YES
+Observation data unchanged = YES
+Candidate Detail remains = YES
+Open PAPER Positions remains = YES
+```
