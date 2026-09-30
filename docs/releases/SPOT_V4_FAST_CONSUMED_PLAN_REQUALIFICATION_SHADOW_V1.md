@@ -339,4 +339,3 @@ wait_reason_codes = []
 before continuing forward outcome observation, even when the source lifecycle
 row has disappeared or rolled. No plan geometry, gate, selection, admission,
 or execution behavior changes.
-
