@@ -135,14 +135,14 @@ Direct zero-argument targeted regression completed with the VPS runtime Python
 environment:
 
 ```text
-new consumed-plan shadow tests                  6/6 PASS
+new consumed-plan shadow tests                  7/7 PASS
 FAST false-negative tests                       6/6 PASS
 FAST strength-first admission tests            23/23 PASS
 FAST admission lifecycle tests                  7/7 PASS
 Sonar FAST qualification tests                 18/18 PASS
 Sonar entry-decision forward tests             15/15 PASS
 ---------------------------------------------------------
-completed before pytest-only module boundary   75/75 PASS
+completed before pytest-only module boundary   76/76 PASS
 ```
 
 The host does not currently provide the `pytest` package to either system

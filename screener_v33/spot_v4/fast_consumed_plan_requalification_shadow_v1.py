@@ -133,6 +133,18 @@ def _qualification_matches_episode(
     return bool(ctx.get("active") is True and observed and observed == episode_id)
 
 
+def _decision_matches_episode(
+    decision: Mapping[str, Any],
+    episode_id: str,
+) -> bool:
+    observed = str(
+        decision.get("fast_strength_episode_id")
+        or _map(decision.get("fast_strength_context")).get("episode_id")
+        or ""
+    )
+    return bool(observed and observed == episode_id)
+
+
 def _fresh_plan(
     *,
     source: Mapping[str, Any],
@@ -216,6 +228,8 @@ def _fresh_plan(
         "tp1": tp1,
         "nearest_resistance_room_pct": _float(support.get("nearest_resistance_room_pct")),
         "target_feasibility_status": target.get("status"),
+        "research_target_unrounded": True,
+        "exchange_tick_execution_deferred": True,
         "qualification_status": qstatus,
         "decision_id": decision.get("decision_id"),
         "decision_action": action,
@@ -407,6 +421,9 @@ def build_consumed_plan_requalification_shadow(
         if not _qualification_matches_episode(qualification, episode_id):
             registration["state"] = "WAIT_CURRENT_QUALIFICATION"
             registration["wait_reason_codes"] = ["FAST_STRENGTH_EPISODE_IDENTITY_NOT_CURRENT"]
+        elif not _decision_matches_episode(decision, episode_id):
+            registration["state"] = "WAIT_CURRENT_QUALIFICATION"
+            registration["wait_reason_codes"] = ["FAST_DECISION_EPISODE_IDENTITY_NOT_CURRENT"]
         elif registration.get("shadow_plan") is None:
             source = {
                 "signal_id": signal_id,
@@ -442,6 +459,14 @@ def build_consumed_plan_requalification_shadow(
                 )
 
         _update_outcome(registration, fn_idx.get(key), now=now)
+
+    # Frozen shadow plans remain observable even if the source lifecycle row
+    # later disappears from the current candidate set.  The false-negative
+    # observer keeps its forward registration immutable and supplies the same
+    # bounded snapshot-price stream used by this research outcome.
+    for key, registration in registrations.items():
+        if isinstance(registration, dict):
+            _update_outcome(registration, fn_idx.get(str(key)), now=now)
 
     rows = sorted(
         (r for r in registrations.values() if isinstance(r, Mapping)),

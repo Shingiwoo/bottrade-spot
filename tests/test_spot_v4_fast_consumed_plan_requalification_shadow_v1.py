@@ -76,6 +76,7 @@ def decision(action="DIRECT_ENTRY", actionable=True):
         "rows": [{
             "symbol": "AAAUSDT",
             "decision_id": "SD-1",
+            "fast_strength_episode_id": "FSI-1",
             "action": action,
             "actionable_entry_shadow": actionable,
         }]
@@ -142,6 +143,24 @@ def test_non_consumed_plan_is_not_registered():
         evaluated_at=NOW,
     )
     assert snap["summary"]["registered"] == 0
+
+
+
+
+def test_decision_episode_identity_must_match_current_strength_episode():
+    bad = decision()
+    bad["rows"][0]["fast_strength_episode_id"] = "FSI-OLD"
+    snap, _, _ = build_consumed_plan_requalification_shadow(
+        [candidate()],
+        lifecycle(),
+        qualification(),
+        bad,
+        false_negative(),
+        evaluated_at=NOW,
+    )
+    row = snap["rows"][0]
+    assert row["shadow_plan"] is None
+    assert row["wait_reason_codes"] == ["FAST_DECISION_EPISODE_IDENTITY_NOT_CURRENT"]
 
 
 def test_fast_strength_episode_identity_must_match_current_qualification():
