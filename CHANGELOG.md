@@ -1,3 +1,14 @@
+## 2026-10-01 — Final Live UI Simplification · FUI-0 Audit / Plan
+
+- Added canonical plan `docs/plans/SPOT_V4_FINAL_LIVE_UI_SIMPLIFICATION_PLAN_20261001.md`.
+- Final root target is one compact header plus exactly four operator areas: Market Movers, Rotation Candidates, Open PAPER Positions, Candidate Detail.
+- Standalone root Current Sonar, Recent Strong, FAST/MEDIUM/HOLD Horizon tables, and Rotation Review are demoted to evidence/read-model inputs or dedicated-page/detail capability; data is not deleted.
+- FUI-0 read-only runtime audit: root HTML 15,001 B; `/api/latest` 4,545,573 B p50 ~263.69 ms; current Sonar 28,313 B p50 ~6.47 ms; Recent Strong 8,068 B p50 ~3.08 ms; live movers 76,846 B p50 ~11.44 ms.
+- Key first-load resources are ~4.82MB before cache/compression. Full `market_movers` + `signal_history` account for ~93.5% of `/api/latest`, making compact-root projection a required FUI-8 performance target.
+- Identified an authority gap for the final `ENTRY NOW` filter: current `rotation_candidates` is PRE-SIGNAL only. FUI-2 must union PRE-SIGNAL rotation with current `ready_pending_positions`, exclude OPEN positions, and must not treat backward-compatible `active_signals` as entry authority.
+- Re-checked official Binance Spot rolling-window stream contract: `!ticker_{windowSize}@arr`, 1h/4h/1d, 1000ms updates, changed tickers only. Existing UI-5 stateful backend cache remains valid.
+- FUI-0 made no runtime/service/BS/READY/PAPER/Telegram/BE/LIVE-order changes. Next session: FUI-1 Simplify Root.
+
 ## 2026-10-01 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 / UI-5 / UI-6 / UI-7 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
