@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E3 RESEARCH EVIDENCE CONTROL CENTER IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **PRODUCTION ACTIVE — E1/E2/E3 EXACT-SHA CUTOVER PASS**
 
 Date: 2026-09-30
 
@@ -192,3 +192,94 @@ Existing A1/A2/A3 and Predicted-vs-Actual views remain intact below the new
 control-center sections.
 
 Production deployment remains a separate controlled phase.
+
+## Production activation closeout — 2026-09-30
+
+Controlled presentation deployment completed successfully from exact merged Git SHA:
+
+```text
+DEPLOY_SHA=68daba91cd356f5cc57cad5cd62172f183ce17da
+OLD_PRESENTATION=76e3a18cee697d8a8a5762a55dcd175d1cbf3692
+NEW_PRESENTATION=68daba91cd356f5cc57cad5cd62172f183ce17da
+STAGE_PARITY=16/16
+RELEASE_PARITY=16/16
+POST_CUTOVER_RELEASE_PARITY=16/16
+FINAL_STATUS=PASS_EVIDENCE_CONTROL_CENTER_EXACT_SHA_CUTOVER
+```
+
+Only `fresh-rotation-web.service` was restarted. Unified BS and canonical
+Signal Dev PAPER timers remained active and were not restarted.
+
+Post-cutover HTTP acceptance:
+
+```text
+/health                     = 200
+/api/latest                 = 200
+/api/research/latest        = 200
+/api/v2/research/evidence   = 200
+/research                   = 200
+fresh-rotation-web.service  = active
+spot-v4-unified-bs-v1.timer = active
+signal-dev-paper timer      = active
+```
+
+The production Evidence Registry remained presentation/research-only:
+
+```text
+model               = SPOT_V4_EVIDENCE_REGISTRY_V1
+decision_authority  = NONE
+automatic_promotion = false
+market_fetch         = false
+trading_mutation     = false
+```
+
+Evidence state at activation closeout was intentionally recorded as live
+producer health, not as a deployment gate:
+
+```text
+total             = 13
+fresh             = 10
+stale             = 2
+broken            = 1
+ready_for_review  = 4
+wait_dependency   = 2
+
+STALE:
+  SGT3_FORWARD_ORIGIN_STRATEGY      -> CONTINUE_FORWARD_COLLECTION
+  R1_ORIGIN_STRATEGY_PRESERVATION  -> CONTINUE_FORWARD_COLLECTION
+
+BROKEN:
+  R4_FORWARD_OUTCOME
+  reason      = PRODUCER_REPORTED_CYCLE_ERRORS
+  next_action = REVIEW_PRODUCER_ERRORS
+```
+
+`BROKEN`/`STALE` evidence remains visible in the control center by design and
+does not grant or remove trading authority.
+
+Ready-for-review evidence at closeout:
+
+```text
+FAST_ADMISSION_FORWARD_QUALITY  sample=16 decisive=13
+FAST_FALSE_NEGATIVE_2H          sample=702 mature=616
+FAST_FALSE_NEGATIVE_6H          sample=702 mature=423
+FAST_FALSE_NEGATIVE_12H         sample=702 mature=131
+promotion_ready=false for every registry item
+```
+
+Rollback remains available at:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EVIDENCE_CONTROL_CENTER-68daba91-20260930T002555Z/rollback.sh
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EVIDENCE_CONTROL_CENTER-68daba91-20260930T002555Z/ui-cutover.receipt.txt
+```
+
+Next implementation phase is E4 `/sonar` evidence integration. E4 remains a
+separate presentation-only change and is not part of this production closeout.
