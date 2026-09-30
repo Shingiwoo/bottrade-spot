@@ -321,3 +321,21 @@ live read-only dry-run:
   waiting_current_qualification   = 5
   superseded_before_requalification = 4
 ```
+
+### R1.1 — detached frozen-state normalization
+
+The first natural cycle after R1 cutover proved one remaining edge case. A frozen
+PHAUSDT plan was no longer present in the current eligible lifecycle loop, so
+its persisted V1 `state=WAIT_CURRENT_QUALIFICATION` was not normalized by the
+in-loop frozen guard.
+
+R1.1 normalizes **every persisted registration with a frozen shadow plan** to:
+
+```text
+state = SHADOW_PLAN_FROZEN
+wait_reason_codes = []
+```
+
+before continuing forward outcome observation, even when the source lifecycle
+row has disappeared or rolled. No plan geometry, gate, selection, admission,
+or execution behavior changes.
