@@ -1,7 +1,7 @@
 # SPOT V4 — FINAL LIVE UI SIMPLIFICATION PLAN
 
 Date: 2026-10-01
-Status: **FUI-0 + FUI-1 SOURCE COMPLETE / FUI-2 NEXT / NOT DEPLOYED**
+Status: **FUI-0 + FUI-1 SOURCE COMPLETE / V3 ONE-SCREEN SPEC FROZEN / FUI-2A NEXT / NOT DEPLOYED**
 Runtime baseline release: a8bd30547b60aa578d748b1ee6e1d6a563f93504
 Git planning base: e21cab4c1e161cb6682b4325a52f07e528937782
 
@@ -27,6 +27,36 @@ UI LIVE HARUS SEDERHANA
 ~~~
 
 This plan changes presentation/read-model composition only. It must not change BS decision authority, canonical READY ownership, admission/promotion gates, PAPER lifecycle, Telegram semantics, BE execution, live-order behavior, Sonar detector thresholds/capacity, or Fresh Rotation producer authority.
+
+## Revision 3 — one-screen comparison board
+
+The operator has now frozen a stricter visual requirement:
+
+```text
+ONE DESKTOP SCREEN SHOULD LET THE OPERATOR COMPARE:
+
+Top Gainers
+Top Losers
+Trade Decision Board
+Rotation Candidates
+```
+
+The four former decision tables:
+
+```text
+FAST 15–60m
+MEDIUM 2–8h
+HOLD / FRESH 8–24h
+ROTATION / REPLACEMENT REVIEW
+```
+
+must be consolidated into one **Trade Decision Board** with mode/actionability filters. They must not return as separate root tables.
+
+Canonical detailed specification:
+
+`docs/plans/SPOT_V4_LIVE_UI_ONE_SCREEN_COMPARISON_BOARD_V3_20261001.md`
+
+Where this V3 document conflicts with the earlier root-layout wording in this plan, **V3 wins**.
 
 ## 2. Final root architecture
 
@@ -594,15 +624,40 @@ presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
 Next session:
 
 ~~~
-FUI-2 — Rotation main table
+FUI-2A — ONE-SCREEN COMPARISON LAYOUT
 ~~~
 
-FUI-2 must implement the presentation-only decision-board union:
+Do not build another large standalone horizon dashboard.
+
+FUI-2A must preserve the FUI-1 simplification and introduce:
+
+~~~
+Market Movers
+  ├─ Top Gainers
+  └─ Top Losers
+
+Comparison Row
+  ├─ Trade Decision Board
+  └─ Rotation Candidates
+~~~
+
+The Trade Decision Board then continues in FUI-2B using the presentation-only union:
 
 ~~~
 rotation_candidates
 + current ready_pending_positions
-- open_positions
++ open_positions as ROTATION CONTEXT ONLY
+- open_positions as fresh-entry candidates
 ~~~
 
-and must never use `active_signals` as ENTRY authority.
+Hard rules:
+
+~~~
+active_signals is never ENTRY authority
+ENTRY NOW requires real current plan geometry
+Sonar / horizon / mover rank never create READY
+the old FAST/MEDIUM/HOLD/Rotation tables stay absent from root
+~~~
+
+Detailed V3 contract:
+`docs/plans/SPOT_V4_LIVE_UI_ONE_SCREEN_COMPARISON_BOARD_V3_20261001.md`
