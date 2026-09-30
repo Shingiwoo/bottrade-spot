@@ -2153,7 +2153,7 @@ This remains compatible with the UI-5 stateful merge-cache design; UI-8 introduc
 Broad presentation regression was executed against the UI-7 merged source plus UI-8 test maintenance:
 
 ```text
-presentation / Live UI / Evidence / Observation / Performance tests = 113/113 PASS
+presentation / Live UI / Evidence / Observation / Performance tests = 115/115 PASS
 node --check app.js                                             = PASS
 node --check research.js                                        = PASS
 node --check performance.js                                     = PASS
@@ -2251,3 +2251,62 @@ Final production closeout documentation must be appended only after the operator
 ```text
 FINAL_STATUS=PASS_LIVE_UI_R2_UI8_EXACT_SHA_CUTOVER
 ```
+
+
+---
+
+## 42. UI-8 first root attempt failed safely before cutover — 2026-10-01
+
+First operator root attempt used exact merged SHA:
+
+```text
+ATTEMPT_SHA = ce4da6f514e66661445c92ee55fc4a7a3f884d06
+CUTOVER_SCRIPT_EXACT_SHA = PASS
+STAGE_PARITY = 17/17 PASS
+READ_ONLY_PREFLIGHT = PASS
+UI_R2_CONTRACT = PASS
+```
+
+Failure occurred in immutable-release permission hardening before `CUTOVER_STARTED=1`:
+
+```text
+chmod -R a+rH,go-w "$RELEASE"
+             ^
+chmod: invalid operator (expected +, -, or =, but found H)
+```
+
+`H` is not a valid chmod permission bit in this symbolic mode. The intended recursive read + directory traversal mode is:
+
+```text
+chmod -R a+rX,go-w "$RELEASE"
+```
+
+Runtime audit after the failure confirmed:
+
+```text
+presentation/current = 5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+fresh-rotation-web.service = active/running
+service MainPID unchanged = 3784681
+service ActiveEnterTimestamp unchanged = 2026-09-30 10:17:22 CEST
+BS / PAPER / BE runtime mutation = NONE
+```
+
+The failed SHA release directory exists as an orphaned, never-activated immutable directory:
+
+```text
+presentation/releases/ce4da6f514e66661445c92ee55fc4a7a3f884d06
+```
+
+It is not referenced by `presentation/current`. Do not reuse that SHA for production after the cutover-script fix; the corrected script must be merged and deployed under a new exact SHA.
+
+The failure handler is also hardened:
+
+```text
+before atomic symlink switch:
+  FINAL_STATUS=FAIL_UI8_PRECUTOVER_NO_RUNTIME_CHANGE
+
+after atomic symlink switch with successful restore:
+  FINAL_STATUS=FAIL_UI8_ROLLED_BACK
+```
+
+This removes ambiguity between a pre-cutover validation/build failure and an actual post-cutover rollback.

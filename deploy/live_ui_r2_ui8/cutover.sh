@@ -39,10 +39,13 @@ rollback() {
       curl -fsS --max-time 3 http://127.0.0.1:8877/health >/dev/null 2>&1 && break
       sleep 1
     done
+    echo "FINAL_STATUS=FAIL_UI8_ROLLED_BACK"
+    echo "RESTORED_PRESENTATION=$OLD"
+  else
+    echo "FINAL_STATUS=FAIL_UI8_PRECUTOVER_NO_RUNTIME_CHANGE"
+    echo "CURRENT_PRESENTATION=$OLD"
   fi
-  echo "FINAL_STATUS=FAIL_UI8_ROLLED_BACK"
   echo "FAILED_RC=$rc"
-  echo "RESTORED_PRESENTATION=$OLD"
   rm -rf "$STAGE"
   exit "$rc"
 }
@@ -161,7 +164,7 @@ else
   cp -a "$STAGE/spot_v4_web" "$RELEASE/"
 fi
 chown -R root:root "$RELEASE"
-chmod -R a+rH,go-w "$RELEASE"
+chmod -R a+rX,go-w "$RELEASE"
 
 RELEASE_PASS=0
 RELEASE_TOTAL=0
