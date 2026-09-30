@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1637,3 +1637,96 @@ git diff --check                                     = PASS
 Binance Spot documentation was re-checked during this session. UI-3 does not add or change any Binance connection; it uses existing web read models only.
 
 UI-4 sampai UI-8 belum dikerjakan. Runtime production tetap belum di-cutover.
+
+---
+
+## 37. Implementation checkpoint — UI-4 Sonar Current Pulse + Recent Strong Detections — 2026-09-30
+
+Session base:
+
+```text
+IMPLEMENTATION_BASE = b875657b444883cbe2154bd29337eeb3953354ab
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+SONAR_DETECTOR_THRESHOLD_CHANGE = NO
+SONAR_CAPACITY_CHANGE = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+UI-4 memisahkan dua produk Sonar pada Live root:
+
+```text
+SONAR · CURRENT PULSE TOP 8
+SONAR · RECENT STRONG DETECTIONS
+```
+
+Current Pulse tetap memakai current read model dan ranking pulse existing. Recent Strong memakai bounded 24H memory dari existing `spot_v4_unified_attention_sonar_v1/pulse_events.jsonl`; tidak mengubah producer/detector dan tidak membuat authority baru.
+
+Recent Strong contract:
+
+```text
+window_hours        = 24
+min_peak_score UI   = 44
+root rows            = 12
+exclude current top8 = YES
+bounded / exhaustive = YES / NO
+```
+
+`min_peak_score=44` hanya presentation-memory threshold agar contoh BUILDING kuat tetap terlihat; ini bukan perubahan admission/state threshold Sonar canonical. Canonical detector state boundaries tetap berada di producer existing.
+
+Peak per symbol dipilih dari pulse event 24H berdasarkan score tertinggi, lalu state rank, lalu timestamp. Row membawa peak state/score/time/anchor/pulse/evidence serta current Sonar state/score dan flag apakah symbol masih Current Top 8.
+
+Endpoint baru read-only:
+
+```text
+GET /api/v2/sonar/recent-strong
+model = SPOT_V4_WEB_SONAR_RECENT_STRONG_V1
+decision_authority = NONE
+execution_effect = NONE
+market_fetch = FALSE
+```
+
+Recent Strong memakai lightweight latest-only cache, bukan membuka forward-validation blobs besar. Runtime-source benchmark dari worktree:
+
+```text
+recent helper cold     ~= 173 ms
+recent helper warm     ~= 0.14 ms
+ephemeral HTTP cold    ~= 221 ms
+cache TTL              = 60 s
+```
+
+Candidate Detail sekarang menerima bounded peak-memory dari symbol endpoint. Semantic distinction yang tampil:
+
+```text
+SONAR MISSED · NO DETECTION IN CURRENT 24H MEMORY
+SONAR DETECTED · CURRENT TOP
+SONAR DETECTED · CURRENT ENTRY GATE BLOCKED
+SONAR DETECTED · CURRENT POSITION
+SONAR DETECTED · NO LONGER CURRENT TOP
+```
+
+Read-only production evidence saat acceptance menunjukkan historical peaks masih dapat direcover walau current state sudah berubah:
+
+```text
+MOVRUSDT  peak IGNITION 83  @ 2026-09-29T18:35:56Z
+ARKUSDT   peak IGNITION 85  @ 2026-09-29T23:10:54Z
+GTCUSDT   peak ARMED    53  @ 2026-09-30T09:10:55Z
+```
+
+Angka ini adalah current event-history evidence pada acceptance UI-4 dan tidak mengganti fixture historis sebelumnya.
+
+Validation:
+
+```text
+focused UI-1 + UI-2 + UI-3 + UI-4 / related regression = 27/27 PASS
+node --check                                              = PASS
+python compile                                            = PASS
+git diff --check                                          = PASS
+ephemeral loopback HTTP acceptance                        = PASS
+```
+
+Ephemeral acceptance berjalan pada port loopback terpisah dan dihentikan setelah verifikasi; production `fresh-rotation-web.service` tidak disentuh.
+
+Binance Spot documentation was re-checked during this session. UI-4 menambah zero Binance request/stream karena seluruh recent-memory berasal dari existing Sonar evidence. Market-mover stream work tetap scope UI-5.
+
+UI-5 sampai UI-8 belum dikerjakan. Runtime production masih belum di-cutover.

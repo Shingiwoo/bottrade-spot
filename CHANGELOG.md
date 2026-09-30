@@ -1,4 +1,4 @@
-## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 source checkpoint
+## 2026-09-30 — Live UI Revision 2 · UI-0 / UI-1 / UI-2 / UI-3 / UI-4 source checkpoint
 
 - Completed the bounded UI-0 read-only baseline audit against active immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.
 - Removed only the redundant Live-root Observation Monitoring card / duplicate `Buka Observation` CTA in source.
@@ -12,7 +12,11 @@
 - UI-3 replaces the old flat Candidate Detail with Revision 2 semantic order 01–06; Signal/Risk sections are conditional on real OPEN plan geometry only.
 - Candidate Sonar uses the existing per-symbol read model with late-response protection; missing historical peak-memory is shown as unavailable rather than inferred and remains UI-4 scope.
 - Focused UI-1/UI-2/UI-3 regression gate: 19/19 PASS; Node syntax, Python compile, and diff checks PASS.
-- UI-4 through UI-8 remain pending; no runtime cutover in this checkpoint.
+- UI-4 separates Sonar Current Pulse Top 8 from bounded 24H Recent Strong Detections and restores peak state/score/time to Candidate Detail from existing pulse-event history.
+- Recent Strong is read-only (`decision_authority=NONE`), excludes Current Top 8 on the root surface, uses a 60-second latest-only cache, and does not change Sonar detector thresholds/capacity or add Binance requests.
+- Current acceptance recovered historical peaks for MOVR/ARK/GTC even after their current Sonar states changed; no historical detection is converted into entry authority.
+- Focused UI-1/UI-2/UI-3/UI-4 regression gate: 27/27 PASS; ephemeral loopback HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
+- UI-5 through UI-8 remain pending; no runtime cutover in this checkpoint.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.

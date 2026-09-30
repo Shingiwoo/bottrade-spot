@@ -54,7 +54,7 @@ def test_live_monitor_embeds_top8_sonar_watch_next_to_reflowed_metrics():
     assert 'class="live-summary-grid"' in html
     assert 'id="liveSonarRows"' in html
     assert 'id="liveSonarStatus"' in html
-    assert "Sonar Watch · Top 8" in html
+    assert "Sonar · Current Pulse Top 8" in html
 
     for metric_id in (
         "captured", "universe", "stage1", "stage2",
@@ -83,8 +83,8 @@ def test_live_monitor_sonar_is_x1_plus_not_x4_gate_and_assets_are_versioned():
     assert 'pulse_only=true' in js
     assert "sonar_pulse_count || 0) > 0" in js
     assert "sonar_pulse_count || 0) >= 4" not in js
-    assert "/static/app.js?v=10a24" in html
-    assert "/static/app.css?v=10a23" in html
+    assert "/static/app.js?v=10a25" in html
+    assert "/static/app.css?v=10a24" in html
 
 
 def test_live_metric_cards_are_center_aligned():
@@ -98,7 +98,7 @@ def test_live_metric_cards_are_center_aligned():
     assert "gap: 4px;" in section
     assert ".live-metrics article > span" in css
     assert ".live-metrics article > strong" in css
-    assert "/static/app.css?v=10a23" in html
+    assert "/static/app.css?v=10a24" in html
 
 
 def test_sonar_metrics_use_explicit_causal_forward_semantics():

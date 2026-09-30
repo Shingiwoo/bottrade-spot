@@ -44,8 +44,16 @@ Binance connection baru. Focused combined gate = 13/13 PASS.
 nyata. Sonar per-symbol memakai existing read-only endpoint dan stale response
 dilindungi request sequence. Peak-memory historis tidak diinferensikan karena source
 belum menyediakannya; itu tetap pekerjaan UI-4. Focused combined gate = 19/19 PASS.
-Runtime belum dideploy. Langkah berikutnya adalah UI-4 Sonar Current Pulse + Recent
-Strong Detections.
+
+**UI-4 Sonar Current Pulse + Recent Strong Detections source checkpoint juga selesai**
+dari base `b875657b444883cbe2154bd29337eeb3953354ab`. Live root sekarang membedakan
+Current Pulse Top 8 dari bounded 24H Recent Strong memory. Historical peak diambil
+dari existing `pulse_events.jsonl`, current detector/capacity tidak berubah, dan
+Candidate Detail dapat membedakan detected-current-top, detected-gate-blocked,
+detected-no-longer-top, current-position, serta no-detection-in-current-24H-memory.
+Lightweight recent endpoint memakai latest-only cache 60 detik; focused gate =
+27/27 PASS dan ephemeral loopback HTTP acceptance PASS. Runtime belum dideploy.
+Langkah berikutnya adalah UI-5 Top Gainer / Top Loser Binance-speed freshness path.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29

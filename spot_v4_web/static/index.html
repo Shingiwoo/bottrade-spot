@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a23">
+  <link rel="stylesheet" href="/static/app.css?v=10a24">
 </head>
 <body>
   <div class="shell">
@@ -59,7 +59,7 @@
         <div class="live-sonar-head">
           <div>
             <div class="eyebrow">PRE-READY ATTENTION</div>
-            <h2 id="liveSonarTitle">Sonar Watch · Top 8</h2>
+            <h2 id="liveSonarTitle">Sonar · Current Pulse Top 8</h2>
           </div>
           <a class="btn mini secondary" href="/sonar">Detail</a>
         </div>
@@ -73,6 +73,26 @@
       </aside>
     </section>
 
+
+
+    <section class="panel recent-sonar-panel" aria-labelledby="recentSonarTitle">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">BOUNDED 24H MEMORY · DETECTION ≠ ENTRY AUTHORITY</div>
+          <h2 id="recentSonarTitle">Sonar · Recent Strong Detections</h2>
+          <p class="muted">Peak Sonar yang masih relevan walau sudah keluar dari Current Pulse Top 8. Bounded memory, bukan exhaustive history.</p>
+        </div>
+        <span id="recentSonarStatus" class="performance-note">Memuat recent detection memory…</span>
+      </div>
+      <div class="table-wrap">
+        <table class="recent-sonar-table">
+          <thead>
+            <tr><th>#</th><th>Coin</th><th>Peak</th><th>Detected</th><th>Now</th><th>Current Gate</th></tr>
+          </thead>
+          <tbody id="recentSonarRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
     <section class="panel horizon-panel" aria-labelledby="decisionHorizonsTitle">
       <div class="panel-head">
@@ -281,6 +301,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a24"></script>
+  <script src="/static/app.js?v=10a25"></script>
 </body>
 </html>
