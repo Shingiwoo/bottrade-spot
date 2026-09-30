@@ -436,6 +436,16 @@ def build_consumed_plan_requalification_shadow(
                 }
             )
 
+        # Freeze is terminal for plan identity.  Later qualification/decision
+        # snapshots may move back to WAIT or roll, but they cannot demote an
+        # already-frozen immutable research plan.  Outcome observation continues
+        # from the frozen geometry only.
+        if registration.get("shadow_plan") is not None:
+            registration["state"] = "SHADOW_PLAN_FROZEN"
+            registration["wait_reason_codes"] = []
+            _update_outcome(registration, fn_idx.get(key), now=now)
+            continue
+
         qualification = qual_idx.get(symbol, {})
         decision = decision_idx.get(symbol, {})
         if not _qualification_matches_episode(qualification, episode_id):
