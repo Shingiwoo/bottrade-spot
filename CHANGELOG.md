@@ -14,6 +14,15 @@
 - Evidence Registry schema advances to `1.1.0`; existing Evidence Queue and A1/A2/A3 views remain intact.
 - Presentation-only: no BS, READY, PAPER, Telegram, BE, gate, scheduler, or LIVE-order change.
 
+## 2026-09-30 — SOP Analysis Data Packet V2.2 Sonar Handoff
+
+- Upgraded the preferred SOP analysis evidence packet to schema 2.2.0 and bound it to SOP-ANALISIS-CRYPTO-v2.1.md.
+- Added read-only symbol-bounded sonar_context and sonar_transition projections from existing Micro Sonar, Unified Attention Sonar, FAST Strength, Major-Mover, qualification, and Entry Decision artifacts.
+- Preserved raw Binance evidence and assistant reasoning authority; Sonar detection remains distinct from entry/admission.
+- Missing or stale Sonar detail remains PARTIAL/UNAVAILABLE instead of being reconstructed from later outcomes.
+- S1 Analytical Adapter now accepts historical 2.1.0 and current 2.2.0 packets without mutating Sonar handoff blocks.
+- No Sonar detector/capacity, scheduler, READY, PAPER, Telegram, BE, or LIVE-order change.
+
 ## 2026-09-30 — FAST Consumed-Plan Shadow R1/R1.1 Production Closeout
 
 - R1/R1.1 lifecycle-accounting repair is production-active at exact merge SHA `a25d1ca66c4e3b0225ff112de50220d4b71722ad` with runtime hash parity PASS.

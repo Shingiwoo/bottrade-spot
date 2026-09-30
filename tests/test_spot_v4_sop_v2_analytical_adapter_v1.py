@@ -132,6 +132,8 @@ def test_adapter_enriches_only_five_sections_and_preserves_verdict_fields():
     assert adapted["target_inputs"]["tp1"] is None
     assert adapted["hyper_pump_inputs"]["hyper_status"] is None
     assert adapted["invalidation_inputs"]["selected_invalidation"] is None
+    assert adapted["sonar_context"] == before["sonar_context"]
+    assert adapted["sonar_transition"] == before["sonar_transition"]
 
 
 def test_target_and_magnitude_research_cannot_override_canonical_semantics():

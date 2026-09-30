@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Shingiwoo/bottrade-spot/docs/contracts/SOP_ANALYSIS_DATA_PACKET_V2.schema.json",
   "title": "BOTTRADE-SPOT SOP Analysis Data Packet V2",
-  "description": "Read-only data packet derived directly from SOP-ANALISIS-CRYPTO-v2.0.md requirements. Reasoning and trade decisions remain outside the packet.",
+  "description": "Read-only data packet derived directly from SOP-ANALISIS-CRYPTO-v2.1.md requirements, including lossless Sonar handoff evidence. Reasoning and trade decisions remain outside the packet.",
   "type": "object",
   "required": [
     "packet_version",
@@ -27,6 +27,8 @@
     "target_inputs",
     "invalidation_inputs",
     "unified_bs_context",
+    "sonar_context",
+    "sonar_transition",
     "completeness",
     "external_enrichment_requests",
     "source_errors",
@@ -112,10 +114,10 @@
       "const": "SOP_ANALYSIS_DATA_PACKET_V2"
     },
     "schema_version": {
-      "const": "2.1.0"
+      "const": "2.2.0"
     },
     "packet_class": {
-      "const": "SOP_V2_DATA_REQUIREMENTS_PACKET"
+      "const": "SOP_V2_1_DATA_REQUIREMENTS_PACKET"
     },
     "symbol": {
       "type": "string",
@@ -141,13 +143,13 @@
       ],
       "properties": {
         "document": {
-          "const": "SOP-ANALISIS-CRYPTO-v2.0.md"
+          "const": "SOP-ANALISIS-CRYPTO-v2.1.md"
         },
         "document_date": {
-          "const": "2026-09-24"
+          "const": "2026-09-30"
         },
         "derivation": {
-          "const": "DIRECT_FROM_CANONICAL_SOP_V2_AND_24_SEP_PRECISION_ADDENDUM"
+          "const": "DIRECT_FROM_CANONICAL_SOP_V2_1_AND_30_SEP_SONAR_HANDOFF_ADDENDUM"
         },
         "section_order": {
           "type": "array",
@@ -414,7 +416,7 @@
           "const": "SOP_ANALYSIS_DATA_PACKET_V2"
         },
         "requirements_document": {
-          "const": "SOP-ANALISIS-CRYPTO-v2.0.md"
+          "const": "SOP-ANALISIS-CRYPTO-v2.1.md"
         },
         "consumer_can_mutate_source": {
           "const": false
@@ -475,6 +477,80 @@
           "additionalProperties": true
         }
       }
+    },
+    "sonar_context": {
+      "type": "object",
+      "required": [
+        "status",
+        "role",
+        "symbol",
+        "decision_authority",
+        "execution_effect"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "UNAVAILABLE",
+            "STALE"
+          ]
+        },
+        "role": {
+          "const": "SUPPLEMENTAL_CAUSAL_EVIDENCE_ONLY"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "decision_authority": {
+          "const": "NONE"
+        },
+        "execution_effect": {
+          "const": "NONE"
+        },
+        "reasoning_required": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sonar_transition": {
+      "type": "object",
+      "required": [
+        "status",
+        "role",
+        "symbol",
+        "decision_authority",
+        "execution_effect"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "UNAVAILABLE",
+            "STALE"
+          ]
+        },
+        "role": {
+          "const": "SUPPLEMENTAL_CAUSAL_EVIDENCE_ONLY"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "decision_authority": {
+          "const": "NONE"
+        },
+        "execution_effect": {
+          "const": "NONE"
+        },
+        "reasoning_required": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": false

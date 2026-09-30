@@ -57,7 +57,7 @@ def test_packet_is_directly_bound_to_sop_v2_requirements_and_read_only():
     assert packet["schema_version"] == SCHEMA_VERSION
     assert packet["packet_class"] == PACKET_CLASS
     assert packet["symbol"] == "TESTUSDT"
-    assert packet["requirements"]["document"] == "SOP-ANALISIS-CRYPTO-v2.0.md"
+    assert packet["requirements"]["document"] == "SOP-ANALISIS-CRYPTO-v2.1.md"
     assert packet["requirements"]["section_order"] == list(SECTION_ORDER)
     assert packet["authority"]["read_only"] is True
     assert packet["authority"]["data_only"] is True
@@ -113,3 +113,183 @@ def test_supplemental_web_authority_drift_fails_closed():
     web["ui"]["decision_authority"] = "ACTIVE"
     with pytest.raises(ValueError, match="SOP_DATA_PACKET_WEB_DECISION_AUTHORITY_INVALID"):
         build_packet(symbol="TESTUSDT", live_data=live_fixture(), web_snapshot=web)
+
+
+def sonar_sources_fixture():
+    return {
+        "micro_sonar": {
+            "model": "SPOT_V4_MICRO_SONAR_OBSERVER_V1",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "rows": [{
+                "symbol": "TESTUSDT",
+                "micro_state": "EARLY_ARMED",
+                "persistence_5m": {"ready": True, "persistent_up": True, "net_return_pct": 4.17},
+                "evidence_flags": ["RELATIVE_VOLUME_GTE_2X", "PERSISTENCE_UP_5M"],
+                "observed_at": "2026-09-30T06:00:00Z",
+            }],
+        },
+        "attention_sonar": {
+            "model": "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "rows": [{
+                "symbol": "TESTUSDT",
+                "opportunity_id": "UO-TEST",
+                "sonar_state": "BUILDING",
+                "activity_state": "SECOND_LEG",
+                "evidence_flags": ["MICRO_EARLY_ARMED"],
+                "observed_at": "2026-09-30T06:01:00Z",
+            }],
+        },
+        "fast_strength": {
+            "model": "SPOT_V4_FAST_STRENGTH_INGRESS_V1",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "rows": [{
+                "symbol": "TESTUSDT",
+                "active": True,
+                "episode_id": "FSI-TEST",
+                "episode_seq": 7,
+                "episode_started_at": "2026-09-30T06:01:00Z",
+                "ingress_path": "MARKET_MOVER_CONFIRMED",
+                "reason_codes": ["MARKET_MOVER_TOP10_STRENGTH"],
+                "observed_at": "2026-09-30T06:02:00Z",
+            }],
+        },
+        "fast_qualification": {
+            "model": "SPOT_V4_SONAR_FAST_QUALIFICATION_V1",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "rows": [{
+                "symbol": "TESTUSDT",
+                "candidate_stage": "HEALTHY_CONTINUATION",
+                "qualification_status": "WAIT_RETEST",
+                "fast_strength_episode_id": "FSI-TEST",
+                "reason_codes": ["5M_EXECUTION_NOT_CONFIRMED"],
+                "last_qualified_at": "2026-09-30T06:03:00Z",
+            }],
+        },
+        "entry_decision": {
+            "model": "SPOT_V4_SONAR_ENTRY_DECISION_V1",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "rows": [{
+                "symbol": "TESTUSDT",
+                "decision_id": "SD-TEST",
+                "decision_at": "2026-09-30T06:03:01Z",
+                "action": "WAIT_RETEST",
+                "actionable_entry_shadow": False,
+                "decision_lane": "SECOND_LEG",
+                "qualification_status": "WAIT_RETEST",
+                "candidate_stage": "HEALTHY_CONTINUATION",
+                "fast_strength_episode_id": "FSI-TEST",
+                "fast_strength_context": {
+                    "active": True,
+                    "episode_id": "FSI-TEST",
+                    "episode_seq": 7,
+                    "episode_started_at": "2026-09-30T06:01:00Z",
+                    "ingress_path": "MARKET_MOVER_CONFIRMED",
+                },
+                "sonar_context": {
+                    "sonar_state": "BUILDING",
+                    "micro_state": "EARLY_ARMED",
+                    "activity_state": "SECOND_LEG",
+                },
+                "decision_snapshot": {
+                    "breakout_5m": False,
+                    "breakout_15m": True,
+                    "breakout_1h": True,
+                    "reclaim_5m": True,
+                    "micro_higher_low_5m": True,
+                },
+                "structure_15m": {"pass": True},
+                "execution_5m": {"pass": False},
+                "setup_1h": {"pass": True},
+                "flow": {"pass": True},
+                "relative_strength": {
+                    "rs_15m_vs_btc_pp": 2.0,
+                    "rs_1h_vs_btc_pp": 5.0,
+                    "rs_4h_vs_btc_pp": 9.0,
+                    "rs_slope_15m_pp": 1.2,
+                    "rs_slope_1h_pp": 1.5,
+                },
+                "support_resistance": {
+                    "fast_resistance_authority": {"state": "NO_ACTIVE_RESISTANCE", "gate_pass": True}
+                },
+                "target_feasibility": {"target_edge_pct": 18.0},
+                "extension": {"chase": False},
+                "reason_codes": ["WAIT_IS_ACTIONABLE_DECISION_NOT_ENTRY"],
+            }],
+        },
+    }
+
+
+def test_v22_sonar_handoff_is_lossless_evidence_not_entry_authority():
+    events = {
+        "attention_sonar": [
+            {
+                "symbol": "TESTUSDT",
+                "sonar_state": "WATCH",
+                "observed_at": "2026-09-30T05:59:00Z",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+            {
+                "symbol": "TESTUSDT",
+                "sonar_state": "BUILDING",
+                "observed_at": "2026-09-30T06:01:00Z",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        ],
+        "entry_decision": [
+            {
+                "symbol": "TESTUSDT",
+                "from": "WAIT_RECLAIM",
+                "to": "WAIT_RETEST",
+                "observed_at": "2026-09-30T06:03:01Z",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            }
+        ],
+    }
+    packet = build_packet(
+        symbol="TESTUSDT",
+        live_data=live_fixture(),
+        sonar_sources=sonar_sources_fixture(),
+        sonar_events=events,
+    )
+    validate_packet(packet)
+    ctx = packet["sonar_context"]
+    tr = packet["sonar_transition"]
+    assert packet["schema_version"] == "2.2.0"
+    assert packet["packet_class"] == "SOP_V2_1_DATA_REQUIREMENTS_PACKET"
+    assert ctx["detected"] is True
+    assert ctx["decision_lane"] == "SECOND_LEG"
+    assert ctx["ingress_path"] == "MARKET_MOVER_CONFIRMED"
+    assert ctx["structure_15m_pass"] is True
+    assert ctx["flow_pass"] is True
+    assert ctx["rs_slope_1h"] == 1.5
+    assert ctx["resistance_state"] == "NO_ACTIVE_RESISTANCE"
+    assert ctx["target_edge"] == 18.0
+    assert ctx["decision_authority"] == "NONE"
+    assert tr["previous_state"] == "WATCH"
+    assert tr["current_state"] == "BUILDING"
+    assert tr["second_leg_detected"] is True
+    assert tr["reset_revalidation_required"] is True
+    assert tr["decision_authority"] == "NONE"
+
+
+def test_missing_sonar_is_explicit_unavailable_not_fabricated():
+    packet = build_packet(symbol="TESTUSDT", live_data=live_fixture())
+    assert packet["sonar_context"]["status"] == "UNAVAILABLE"
+    assert packet["sonar_context"]["detected"] is False
+    assert packet["sonar_transition"]["status"] == "UNAVAILABLE"
+
+
+def test_unsafe_sonar_authority_fails_closed():
+    sources = sonar_sources_fixture()
+    sources["entry_decision"]["decision_authority"] = "ACTIVE"
+    with pytest.raises(ValueError, match="SOP_DATA_PACKET_SONAR_AUTHORITY_INVALID"):
+        build_packet(symbol="TESTUSDT", live_data=live_fixture(), sonar_sources=sources)

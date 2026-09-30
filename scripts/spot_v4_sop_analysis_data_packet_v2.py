@@ -35,7 +35,7 @@ DEFAULT_WEB_ADAPTER = Path(
 BINANCE_SPOT = "https://api.binance.com"
 BINANCE_FUTURES = "https://fapi.binance.com"
 COINGECKO = "https://api.coingecko.com"
-USER_AGENT = "bottrade-spot-sop-analysis-data-packet-v2/2.1"
+USER_AGENT = "bottrade-spot-sop-analysis-data-packet-v2/2.2"
 HTTP_TIMEOUT_SECONDS = 8
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
@@ -991,6 +991,125 @@ def collect_live_data(
     return live, errors
 
 
+
+def _load_json_mapping(path: Path) -> Mapping[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, Mapping) else None
+
+
+def _merge_source_snapshots(*sources: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
+    present = [dict(x) for x in sources if isinstance(x, Mapping)]
+    if not present:
+        return None
+    base = present[0]
+    merged_rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for src in present:
+        rows = src.get("rows")
+        if isinstance(rows, list):
+            for row in rows:
+                if not isinstance(row, Mapping):
+                    continue
+                key = (
+                    str(row.get("symbol") or "").upper(),
+                    str(row.get("decision_id") or row.get("last_qualified_at") or row.get("observed_at") or ""),
+                )
+                if key not in seen:
+                    seen.add(key)
+                    merged_rows.append(dict(row))
+        for container_key in ("symbols", "by_symbol", "state", "contexts"):
+            container = src.get(container_key)
+            if isinstance(container, Mapping):
+                existing = base.get(container_key)
+                combined = dict(existing) if isinstance(existing, Mapping) else {}
+                combined.update({str(k): dict(v) for k, v in container.items() if isinstance(v, Mapping)})
+                base[container_key] = combined
+    if merged_rows:
+        base["rows"] = merged_rows
+    # Some persisted state files keep symbol rows directly at top-level.
+    for src in present[1:]:
+        for key, value in src.items():
+            if key not in base and isinstance(value, Mapping) and str(value.get("symbol") or "").upper() == str(key).upper():
+                base[key] = dict(value)
+    return base
+
+
+def _read_symbol_events(path: Path, symbol: str, limit: int = 100) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    wanted = symbol.upper()
+    out: list[dict[str, Any]] = []
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(row, Mapping):
+                    continue
+                if str(row.get("symbol") or "").upper() != wanted:
+                    continue
+                if row.get("decision_authority") not in (None, "NONE"):
+                    continue
+                if row.get("execution_effect") not in (None, "NONE"):
+                    continue
+                out.append(dict(row))
+    except OSError:
+        return []
+    return out[-limit:]
+
+
+def _load_sonar_handoff_sources(research_root: Path, symbol: str) -> tuple[dict[str, Mapping[str, Any]], dict[str, list[Mapping[str, Any]]]]:
+    def load(rel: str) -> Mapping[str, Any] | None:
+        return _load_json_mapping(research_root / rel)
+
+    sources: dict[str, Mapping[str, Any]] = {}
+    candidates = {
+        "micro_sonar": _merge_source_snapshots(
+            load("spot_v4_micro_sonar_observer_v1/latest.json"),
+            load("spot_v4_micro_sonar_observer_v1/state.json"),
+        ),
+        "attention_sonar": _merge_source_snapshots(
+            load("spot_v4_unified_attention_sonar_v1/latest.json"),
+            load("spot_v4_unified_attention_sonar_v1/state.json"),
+        ),
+        "fast_strength": _merge_source_snapshots(
+            load("spot_v4_fast_strength_ingress_v1/latest.json"),
+            load("spot_v4_fast_strength_ingress_v1/state.json"),
+        ),
+        "major_mover_precursor": load("spot_v4_major_mover_precursor_v1/latest.json"),
+        "fast_qualification": _merge_source_snapshots(
+            load("spot_v4_sonar_fast_qualification_v1/latest.json"),
+            load("spot_v4_sonar_fast_qualification_v1/state.json"),
+        ),
+        "entry_decision": _merge_source_snapshots(
+            load("spot_v4_sonar_entry_decision_v1/fresh_registry.json"),
+            load("spot_v4_sonar_entry_decision_v1/latest.json"),
+            load("spot_v4_sonar_entry_decision_v1/state.json"),
+        ),
+    }
+    for key, value in candidates.items():
+        if isinstance(value, Mapping):
+            sources[key] = value
+
+    events: dict[str, list[Mapping[str, Any]]] = {
+        "attention_sonar": _read_symbol_events(
+            research_root / "spot_v4_unified_attention_sonar_v1/events.jsonl", symbol
+        ),
+        "entry_decision": _read_symbol_events(
+            research_root / "spot_v4_sonar_entry_decision_v1/events.jsonl", symbol
+        ),
+        "fast_strength": _read_symbol_events(
+            research_root / "spot_v4_fast_strength_ingress_v1/events.jsonl", symbol
+        ),
+    }
+    return sources, events
+
+
 def _write(path: Path | None, payload: Mapping[str, Any]) -> None:
     text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, default=str) + "\n"
     if path is None:
@@ -1015,6 +1134,11 @@ def main() -> int:
         action="store_true",
         help="Skip supplemental Unified BS/VPS context; Binance/public data still load.",
     )
+    parser.add_argument(
+        "--no-sonar-context",
+        action="store_true",
+        help="Skip persisted Sonar/Micro/FAST-strength handoff evidence.",
+    )
     args = parser.parse_args()
 
     snapshot = None
@@ -1037,6 +1161,10 @@ def main() -> int:
 
     live_data, errors = collect_live_data(args.symbol, snapshot)
     source_errors.extend(errors)
+    sonar_sources: Mapping[str, Mapping[str, Any]] | None = None
+    sonar_events: Mapping[str, list[Mapping[str, Any]]] | None = None
+    if not args.no_sonar_context:
+        sonar_sources, sonar_events = _load_sonar_handoff_sources(args.research_root, args.symbol)
     now = datetime.now(UTC)
     packet = MODEL.build_packet(
         symbol=args.symbol,
@@ -1045,6 +1173,8 @@ def main() -> int:
         generated_at=now.isoformat().replace("+00:00", "Z"),
         generated_at_wib=now.astimezone(WIB).isoformat(),
         source_errors=source_errors,
+        sonar_sources=sonar_sources,
+        sonar_events=sonar_events,
     )
     MODEL.validate_packet(packet)
     _write(args.output, packet)

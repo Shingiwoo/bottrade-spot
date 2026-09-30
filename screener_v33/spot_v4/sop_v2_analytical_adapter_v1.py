@@ -16,7 +16,7 @@ from typing import Any, Mapping, Sequence
 MODEL = "SOP_V2_ANALYTICAL_ADAPTER_V1"
 SCHEMA_VERSION = "1.0.0"
 BASE_PACKET_MODEL = "SOP_ANALYSIS_DATA_PACKET_V2"
-BASE_PACKET_SCHEMA = "2.1.0"
+BASE_PACKET_SCHEMAS = {"2.1.0", "2.2.0"}
 A3_MODEL = "SPOT_V4_EXPECTED_MOVE_RESEARCH_V1"
 A3_MODE = "PRECALIBRATION"
 
@@ -55,7 +55,7 @@ def _packet_hash(packet: Mapping[str, Any]) -> str:
 def _validate_base_packet(packet: Mapping[str, Any]) -> None:
     if packet.get("packet_version") != BASE_PACKET_MODEL:
         raise ValueError("SOP_ANALYTICAL_ADAPTER_PACKET_VERSION_INVALID")
-    if packet.get("schema_version") != BASE_PACKET_SCHEMA:
+    if packet.get("schema_version") not in BASE_PACKET_SCHEMAS:
         raise ValueError("SOP_ANALYTICAL_ADAPTER_PACKET_SCHEMA_INVALID")
     authority = _mapping(packet.get("authority"))
     if authority.get("read_only") is not True or authority.get("data_only") is not True:

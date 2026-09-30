@@ -1391,3 +1391,37 @@ MICRO_SONAR_CONFIRMED
 Rows with `ingress_path=null` are not emitted as active FAST-strength ingress
 rows. Individual reason codes remain observable even when their combination is
 insufficient for canonical ingress.
+
+
+## SOP Analysis Data Packet V2.2 Sonar Handoff — 2026-09-30
+
+Current preferred analysis packet:
+
+    SOP_ANALYSIS_DATA_PACKET_V2
+    schema_version = 2.2.0
+    packet_class   = SOP_V2_1_DATA_REQUIREMENTS_PACKET
+    requirements  = SOP-ANALISIS-CRYPTO-v2.1.md
+
+V2.2 is additive over historical V2.1. It introduces two top-level
+read-only evidence blocks: sonar_context and sonar_transition.
+
+The blocks project already-persisted evidence from Micro Sonar, Unified
+Attention Sonar, FAST Strength Ingress, Major-Mover Precursor, Sonar FAST
+Qualification and Sonar Entry Decision. The packet does not re-run detector
+logic and does not promote Sonar into READY or execution authority.
+
+Hard boundary: Sonar detected is not entry; packet transports evidence;
+assistant keeps reasoning authority; raw Binance evidence remains required for
+cross-check.
+
+sonar_transition may use only persisted causal state/event sequences.
+Historical events may explain an earlier ignition/reacceleration/second-leg
+transition, but stale evidence must not be presented as current flow/RS/
+execution confirmation.
+
+Authority remains decision_authority=NONE and execution_effect=NONE. No
+READY/PAPER/Telegram/BE/live mutation is introduced.
+
+Schema 2.1.0 remains historical/backward-readable. Frozen F1/A3 research
+artifacts that explicitly declare SOP_ANALYSIS_DATA_PACKET_V2@2.1.0
+compatibility are not rewritten by this upgrade.
