@@ -1,3 +1,14 @@
+## 2026-09-30 — Evidence Control Center V1 / E5 Production Activation
+
+- Activated E5 `/observation` evidence integration from exact merged SHA `c944eee494ca41fce9ce539ca6ebbe822007d056`.
+- Stage, release, and post-cutover presentation parity passed `16/16`; previous release was `f22226b5260da6b1a9474f0af00a30be39c8110d`.
+- `/health`, Post-Exit API, False-Negative API, Evidence API, `/observation`, `/sonar`, and `/performance` all passed runtime acceptance.
+- Closeout Post-Exit state: observation_active 20, monitoring_rows 18, closed TP1 11, PRE-TP1 closed 6, reconciled 1, counterfactual TP2+ 10.
+- Closeout FAST False-Negative 6h state: 766 registered, 489 resolved, +4% 24.3354%, +10% 8.5890%; BTC regime remains `NOT_RECORDED_IN_SOURCE_V1`.
+- Evidence Registry closeout: 13 total, 12 fresh, 0 stale, 1 broken, 4 ready-for-review.
+- Only `fresh-rotation-web.service` restarted; Unified BS and canonical Signal Dev PAPER timers remained active.
+- No new Binance request, producer/scheduler change, BS/READY/PAPER/Telegram/BE/LIVE-order mutation.
+
 ## 2026-09-30 — Evidence Control Center V1 / E5 Observation Integration
 
 - Split `/observation` into Post-Exit Observation and FAST False-Negative Observation evidence planes while preserving the existing post-exit contract.
