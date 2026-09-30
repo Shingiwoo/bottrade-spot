@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 SOURCE COMPLETE / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -1519,4 +1519,66 @@ Satu monolithic Phase9D test tidak dijadikan gate karena masih membawa assertion
 Observation legacy yang sudah tidak cocok dengan current Observation implementation
 di `main`; file test legacy tidak dimodifikasi oleh UI-1.
 
-UI-2 sampai UI-8 belum dikerjakan. Tidak ada cutover runtime pada checkpoint ini.
+Pada checkpoint UI-1 tersebut, UI-2 sampai UI-8 belum dikerjakan. Tidak ada cutover runtime pada checkpoint itu.
+
+---
+
+## 35. Implementation checkpoint — UI-2 horizon-aware decision read model — 2026-09-30
+
+Session base dan scope:
+
+```text
+IMPLEMENTATION_BASE = f7631959599339a4e32cdd5b540bbdaac5863cad
+MODEL = UI_DECISION_PROJECTION_V1
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BINANCE_CONNECTION_CHANGE = NO
+BS / READY / PAPER / TELEGRAM / BE CHANGE = NO
+```
+
+UI-2 source implementation selesai untuk tiga pertanyaan berbeda:
+
+```text
+FAST · NEXT 15–60 MIN
+MEDIUM · NEXT 2–8 HOURS
+HOLD / FRESH TODAY · 8–24H
+```
+
+Setiap surface memberi relative Top-5 dari current Rotation candidates dan menampilkan rank, symbol, capital role, current stage/BS state, expected start class, potential/current room, capture horizon, trigger proximity/next canonical condition, RS, flow + current Sonar evidence bila tersedia, capital velocity, dan freshness.
+
+Semantics wajib:
+
+```text
+EXPECTED START != EXPECTED MOVE != CAPTURE HORIZON
+UI PROJECTION != CANONICAL LANE OWNERSHIP
+UI PROJECTION != READY
+```
+
+`Expected Start` adalah kelas waktu relatif berdasarkan evidence yang memang ada di current payload (1H/4H movement, volume acceleration, taker ratio, flow, freshness, dan current Sonar state bila tersedia). Ini bukan janji timing exact. Missing 1H/4H timing evidence tidak diperlakukan sebagai nilai nol: UI menampilkan `EVIDENCE GAP` dan memberi penalty ranking agar fail-closed.
+
+`Potential` tidak membuat target baru. UI memakai current `room_to_30d_high_pct` sebagai evidence observasional dan hanya memberi band `HIGH ROOM / MEDIUM ROOM / LIMITED ROOM`.
+
+`Trigger / Next` hanya menyatakan `ACTIVE · 1H BOS` atau `NEAR · 1H BOS` bila evidence eksplisit tersebut ada. Bila tidak ada, UI memakai current canonical root blocker/next condition; bila evidence tidak tersedia, tampil `—`.
+
+Capture context presentation:
+
+```text
+FAST_CASHFLOW       -> 2–12h
+CONTINUATION_CARRY  -> 1–2d
+FRESH_EXPANSION     -> 8–24h review
+```
+
+Ini presentation/economics context saja dan tidak menulis Lane canonical ke BS. Ranking model bersifat read-only relative projection dari current discovery evidence. Ia tidak memanggil Binance langsung dari browser, tidak mengubah candidate object, dan tidak membuat Entry / SL / TP / READY.
+
+Binance Spot documentation re-check pada sesi ini mengonfirmasi official All Market Rolling Window Statistics stream tetap menyediakan 1h / 4h / 1d dengan update speed 1000 ms. UI-2 tidak menambah stream baru; market freshness repair tetap scope UI-5.
+
+Validation:
+
+```text
+focused UI-1 + UI-2 / related asset regression = 13/13 PASS
+node --check                                   = PASS
+python compile                                 = PASS
+git diff --check                               = PASS
+```
+
+UI-3 sampai UI-8 belum dikerjakan. Runtime production tetap pada immutable presentation release `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`.

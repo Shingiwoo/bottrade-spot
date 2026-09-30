@@ -50,6 +50,11 @@ const BLOCKER_ID = {
 
 const GLOSSARY = [
   ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
+  ["Decision Horizons", "Proyeksi ranking relatif untuk Expected Start FAST 15–60m, MEDIUM 2–8h, dan HOLD/FRESH 8–24h. Read-only; bukan Canonical READY authority."],
+  ["Expected Start", "Estimasi kelas waktu relatif kapan ignition/reacceleration dapat mulai bila evidence tetap sehat. Bukan janji waktu exact."],
+  ["Potential", "Potensi observasional berbasis room yang memang tersedia di current BS snapshot; bukan target profit sintetis."],
+  ["Capture Horizon", "Jendela pengelolaan/capture yang terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
+  ["Capital Velocity", "Kelas relatif kecepatan modal berdasarkan current activation evidence; bukan alasan otomatis entry/exit."],
   ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
   ["Sonar Watch", "Top meaningful Attention Sonar pulse pre-READY di Live Monitor. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
   ["Δ Rank", "Perubahan rank dibanding snapshot mover sebelumnya pada window yang sama. Positif berarti rank menguat (nomor rank mengecil)."],
@@ -603,6 +608,7 @@ async function loadLiveSonarWatch() {
     );
     if (!response.ok) throw new Error("sonar unavailable");
     renderLiveSonar(await response.json());
+    if (state.payload) renderHorizonDecisionModel(state.payload);
     if (state.selected?.external && state.selected.source === "SONAR_CURRENT_PULSE") renderSelectedDetail();
   } catch (_) {
     const target = $("liveSonarRows");
@@ -954,6 +960,7 @@ function selectCandidate(c, rank, source="ROTATION") {
   state.selected = { ...c, rank, source, external: false };
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
+  renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   const reasons = (c.reasons || []).map(x => `<span class="reason">${x}</span>`).join("");
@@ -1061,6 +1068,7 @@ async function loadData(show=false) {
 
     renderMeta(state.payload);
     renderMarketMovers(state.payload);
+    renderHorizonDecisionModel(state.payload);
     renderRows(state.payload);
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
@@ -1071,6 +1079,7 @@ async function loadData(show=false) {
     state.selected = null;
     renderMeta({});
     renderMarketMovers({});
+    renderHorizonDecisionModel({});
     renderRows({});
     renderActiveRows({});
     renderObservationRows({});
@@ -1082,13 +1091,210 @@ async function loadData(show=false) {
   }
 }
 
+
+function horizonNum(value, fallback=0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function horizonClamp(value, minValue, maxValue) {
+  return Math.min(maxValue, Math.max(minValue, value));
+}
+
+function currentSonarForSymbol(symbol) {
+  return (state.liveSonarPayload?.rows || []).find(row => row.symbol === symbol) || null;
+}
+
+function horizonTriggerHint(c) {
+  const reasons = new Set(c?.reasons || []);
+  const structure = String(c?.structure_1h || "").toUpperCase();
+  if (reasons.has("1H_BOS") || (structure.includes("BOS") && !structure.includes("NEAR"))) {
+    return "ACTIVE · 1H BOS";
+  }
+  if (reasons.has("1H_NEAR_BOS") || structure.includes("NEAR_BOS")) {
+    return "NEAR · 1H BOS";
+  }
+  const blocker = rootBlocker(c);
+  if (blocker?.code) return blockerText(blocker.code);
+  return "—";
+}
+
+function horizonPotential(c) {
+  const room = horizonNum(c?.room_to_30d_high_pct, NaN);
+  if (!Number.isFinite(room)) return { label: "—", className: "horizon-no-evidence" };
+  const band = room >= 20 ? "HIGH ROOM" : room >= 10 ? "MEDIUM ROOM" : "LIMITED ROOM";
+  return { label: `${band} · ${fmtPct(room)}`, className: "" };
+}
+
+function horizonExpectedStart(c, horizon) {
+  const hasH1 = Number.isFinite(Number(c?.change_1h_pct));
+  const hasH4 = Number.isFinite(Number(c?.change_4h_pct));
+  const h1 = horizonNum(c?.change_1h_pct);
+  const h4 = horizonNum(c?.change_4h_pct);
+  const vol1 = horizonNum(c?.volume_accel_1h, 1);
+  const taker = horizonNum(c?.taker_buy_ratio_1h, 0.5);
+  const sonarState = String(currentSonarForSymbol(c?.symbol)?.sonar_state || "").toUpperCase();
+  const flow = String(c?.flow_state || "").toUpperCase();
+  const freshness = String(c?.freshness_state || "").toUpperCase();
+  const room = horizonNum(c?.room_to_30d_high_pct);
+
+  if (horizon === "FAST") {
+    if (!hasH1) return { label: "15–60m · EVIDENCE GAP", velocity: "LOW" };
+    if (h1 >= 0.5 && vol1 >= 2 && taker >= 0.5) return { label: "15–30m · ACTIVE", velocity: "HIGH" };
+    if ((h1 >= 0 && vol1 >= 1.5) || ["IGNITION", "ARMED", "BUILDING"].includes(sonarState)) {
+      return { label: "30–60m · BUILDING", velocity: "MEDIUM" };
+    }
+    return { label: ">60m · WAIT", velocity: "LOW" };
+  }
+
+  if (horizon === "MEDIUM") {
+    if (!hasH4) return { label: "2–8h · EVIDENCE GAP", velocity: "LOW" };
+    if (h4 >= 0.5 && flow === "STRONG") return { label: "2–4h · ACTIVE", velocity: "MEDIUM" };
+    if (h4 >= 0 || flow === "BUILDING" || flow === "STRONG") return { label: "4–8h · BUILDING", velocity: "MEDIUM" };
+    return { label: ">8h · WAIT", velocity: "LOW" };
+  }
+
+  const healthy = ["FRESH", "DEVELOPING"].includes(freshness) && room >= 10;
+  return { label: healthy ? "8–24h · HEALTHY" : "8–24h · REVIEW", velocity: healthy ? "SLOW" : "LOW" };
+}
+
+function horizonProjectionScore(c, horizon) {
+  const base = horizonNum(c?.total_score);
+  const structure = horizonNum(c?.score_structure);
+  const flowScore = horizonNum(c?.score_flow);
+  const freshnessScore = horizonNum(c?.score_freshness);
+  const rsScore = horizonNum(c?.score_relative_strength);
+  const roomScore = horizonNum(c?.score_room);
+  const hasH1 = Number.isFinite(Number(c?.change_1h_pct));
+  const hasH4 = Number.isFinite(Number(c?.change_4h_pct));
+  const h1 = horizonNum(c?.change_1h_pct);
+  const h4 = horizonNum(c?.change_4h_pct);
+  const h24 = horizonNum(c?.change_24h_pct);
+  const vol1 = horizonNum(c?.volume_accel_1h, 1);
+  const vol4 = horizonNum(c?.volume_accel_4h, 1);
+  const taker = horizonNum(c?.taker_buy_ratio_1h, 0.5);
+  const flow = String(c?.flow_state || "").toUpperCase();
+  const sonar = currentSonarForSymbol(c?.symbol);
+  const sonarBoost = horizonClamp(horizonNum(sonar?.attention_score) / 20, 0, 5);
+
+  if (horizon === "FAST") {
+    const missingImpulsePenalty = hasH1 ? 0 : 8;
+    const negativeImpulsePenalty = Math.max(-h1, 0) * 6;
+    const antiChase = Math.max(h1 - 5, 0) * 2 + Math.max(h24 - 20, 0) * 0.5;
+    return base * 0.35
+      + flowScore * 1.2
+      + freshnessScore * 0.8
+      + rsScore * 0.5
+      + structure * 0.4
+      + horizonClamp(h1, -4, 4) * 4
+      + horizonClamp((vol1 - 1) * 3, -3, 12)
+      + horizonClamp((taker - 0.5) * 20, -4, 4)
+      + sonarBoost
+      - missingImpulsePenalty
+      - negativeImpulsePenalty
+      - antiChase;
+  }
+
+  if (horizon === "MEDIUM") {
+    const missingContinuationPenalty = hasH4 ? 0 : 10;
+    const negativeContinuationPenalty = Math.max(-h4, 0) * 2;
+    const persistentFlowBoost = flow === "STRONG" ? 4 : flow === "BUILDING" ? 1 : 0;
+    return base * 0.35
+      + structure
+      + flowScore * 0.8
+      + rsScore * 0.7
+      + roomScore * 0.3
+      + freshnessScore * 0.3
+      + horizonClamp(h4, -8, 8) * 2
+      + horizonClamp((vol4 - 1) * 1.5, -3, 6)
+      + persistentFlowBoost
+      - missingContinuationPenalty
+      - negativeContinuationPenalty;
+  }
+
+  const extensionPenalty = Math.max(h24 - 15, 0) * 0.8 + Math.max(h1 - 5, 0) * 1.5;
+  const deteriorationPenalty = Math.max(-h4, 0) * 0.8;
+  return base * 0.4
+    + structure
+    + rsScore * 0.7
+    + roomScore * 0.6
+    + freshnessScore * 0.7
+    + flowScore * 0.3
+    - extensionPenalty
+    - deteriorationPenalty;
+}
+
+function horizonProjectionMeta(horizon) {
+  if (horizon === "FAST") {
+    return { role: "FAST_CASHFLOW", capture: "2–12h", source: "HORIZON_FAST", target: "fastHorizonRows" };
+  }
+  if (horizon === "MEDIUM") {
+    return { role: "CONTINUATION_CARRY", capture: "1–2d", source: "HORIZON_MEDIUM", target: "mediumHorizonRows" };
+  }
+  return { role: "FRESH_EXPANSION", capture: "8–24h review", source: "HORIZON_HOLD", target: "holdHorizonRows" };
+}
+
+function renderHorizonRows(payload, horizon) {
+  const meta = horizonProjectionMeta(horizon);
+  const tbody = $(meta.target);
+  if (!tbody) return;
+
+  const rows = [...(payload?.rotation_candidates || payload?.candidates || [])]
+    .map(c => ({ c, score: horizonProjectionScore(c, horizon) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  tbody.replaceChildren();
+  rows.forEach(({ c, score }, index) => {
+    const start = horizonExpectedStart(c, horizon);
+    const potential = horizonPotential(c);
+    const sonar = currentSonarForSymbol(c.symbol);
+    const tr = document.createElement("tr");
+    if (state.selected?.symbol === c.symbol) tr.classList.add("selected");
+    tr.innerHTML = `
+      <td>${index + 1}</td>
+      <td class="coin">${c.symbol}</td>
+      <td>${meta.role}</td>
+      <td>${statusLabel(c.status)}<span class="horizon-score">${bsDevLabel(c)}</span></td>
+      <td><strong>${start.label}</strong></td>
+      <td class="${potential.className}">${potential.label}</td>
+      <td>${meta.capture}</td>
+      <td>${horizonTriggerHint(c)}</td>
+      <td>24H ${fmtPct(c.rs_24h_vs_btc_pct)}<span class="horizon-score">7D ${fmtPct(c.rs_7d_vs_btc_pct)}</span></td>
+      <td>${c.flow_state || "—"} · ${fmtPct(horizonNum(c.taker_buy_ratio_1h) * 100)}<span class="horizon-score">Sonar ${sonar?.sonar_state || "—"} ${sonar?.attention_score ?? ""}</span></td>
+      <td><span class="horizon-velocity ${String(start.velocity).toLowerCase()}">${start.velocity}</span><span class="horizon-score">${c.freshness_state || "—"}</span></td>
+    `;
+    tr.title = "UI decision projection only · Canonical READY authority unchanged";
+    tr.addEventListener("click", () => {
+      selectCandidate(c, c.presentation_rank ?? c.rotation_rank ?? (index + 1), meta.source);
+    });
+    tbody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="11" class="loading">Belum ada evidence candidate untuk horizon ini.</td></tr>';
+  }
+}
+
+function renderHorizonDecisionModel(payload) {
+  renderHorizonRows(payload, "FAST");
+  renderHorizonRows(payload, "MEDIUM");
+  renderHorizonRows(payload, "HOLD");
+  const status = $("horizonModelStatus");
+  if (status) status.textContent = "UI_DECISION_PROJECTION_V1 · relative ranking · no READY mutation";
+}
+
+
 function selectionSourceLabel(source) {
   const labels = {
     ROTATION: "Rotation Candidates",
     MARKET_GAINER: "Top Gainers",
     MARKET_LOSER: "Top Losers",
     SONAR_CURRENT_PULSE: "Sonar Current Pulse",
-    OPEN_PAPER_POSITION: "Open PAPER Positions"
+    OPEN_PAPER_POSITION: "Open PAPER Positions",
+    HORIZON_FAST: "FAST · Next 15–60m",
+    HORIZON_MEDIUM: "MEDIUM · Next 2–8h",
+    HORIZON_HOLD: "HOLD / Fresh Today · 8–24h"
   };
   return labels[source] || statusLabel(source || "LIVE");
 }
@@ -1183,6 +1389,7 @@ function selectExternalCandidate(row, source) {
   state.selected = { symbol: row.symbol, source, external: true, row: { ...row } };
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
+  renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   renderExternalCandidate(row, source);
@@ -1207,6 +1414,7 @@ function clearCandidateSelection() {
   state.selected = null;
   renderRows(state.payload || {});
   renderMarketMovers(state.payload || {});
+  renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   renderSelectedDetail();

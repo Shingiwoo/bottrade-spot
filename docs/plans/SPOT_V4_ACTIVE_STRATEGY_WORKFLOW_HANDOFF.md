@@ -27,8 +27,16 @@ dan masih memakai immutable presentation release
 `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19`. Universal click-to-detail selection shell sekarang juga selesai di source untuk
 Rotation, Market Movers, Sonar Current Pulse, dan Open PAPER Positions, dengan Clear
 yang tidak mereset mover window serta fail-closed source-only detail untuk simbol
-yang bukan current Rotation candidate. Focused UI-1 gate = 9/9 PASS. Runtime belum
-dideploy. Langkah berikutnya adalah UI-2 horizon-aware decision read model.
+yang bukan current Rotation candidate. Focused UI-1 gate = 9/9 PASS.
+
+**UI-2 source checkpoint juga selesai** dari base
+`f7631959599339a4e32cdd5b540bbdaac5863cad`: Live root sekarang memiliki
+read-only `UI_DECISION_PROJECTION_V1` untuk FAST 15–60m, MEDIUM 2–8h, dan
+HOLD/FRESH 8–24h. Expected Start, current room/potential, capture horizon,
+trigger/next condition, RS, flow/Sonar, capital velocity, dan freshness tetap
+dipisahkan. Tidak ada synthetic Entry/SL/TP/READY dan tidak ada browser-side
+Binance connection baru. Focused combined gate = 13/13 PASS. Runtime belum
+dideploy. Langkah berikutnya adalah UI-3 Candidate Detail Revision 2.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29

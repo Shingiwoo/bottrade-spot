@@ -2048,3 +2048,23 @@ footer {
 
 /* Live UI Revision 2 · UI-1 shared candidate selection shell */
 .live-sonar-row.selected { background: rgba(102,217,239,.10); box-shadow: inset 3px 0 0 rgba(102,217,239,.55); }
+
+/* Live UI Revision 2 · UI-2 horizon-aware read model */
+.horizon-grid { display:grid; gap:14px; }
+.horizon-card { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:rgba(255,255,255,.015); }
+.horizon-card-head { display:flex; justify-content:space-between; gap:12px; padding:12px 14px 8px; }
+.horizon-card-head div { display:flex; flex-direction:column; gap:3px; }
+.horizon-card-head small { color:var(--muted); font-size:11px; }
+.horizon-table { min-width:1180px; }
+.horizon-table th, .horizon-table td { font-size:11px; vertical-align:top; }
+.horizon-table td.coin { font-weight:700; }
+.horizon-score { display:block; color:var(--muted); font-size:9px; margin-top:2px; }
+.horizon-velocity { font-weight:700; }
+.horizon-velocity.high { color:var(--good); }
+.horizon-velocity.medium { color:var(--warn); }
+.horizon-velocity.low { color:var(--muted); }
+.horizon-no-evidence { color:var(--muted); }
+@media (max-width: 760px) {
+  .horizon-panel .panel-head { align-items:flex-start; }
+  .horizon-card-head { padding:10px 12px 6px; }
+}

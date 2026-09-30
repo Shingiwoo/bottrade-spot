@@ -102,7 +102,7 @@ def test_glossary_explains_badge_classes_and_recent_hysteresis():
 def test_market_mover_badge_is_visibly_fitted_in_coin_column():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a21" in html
+    assert "/static/app.css?v=10a22" in html
     assert ".mover-table td:nth-child(2) { width:30%;" in css
     assert ".mover-table td:nth-child(7) { width:20%;" in css
     assert ".mover-table td.coin .btc-resilience-badge" in css
@@ -121,7 +121,7 @@ def test_rotation_candidates_explains_presignal_only_scope():
 def test_rotation_candidate_resilience_badge_matches_market_mover_font_size():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
     css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
-    assert "/static/app.css?v=10a21" in html
+    assert "/static/app.css?v=10a22" in html
     assert ".rotation-table td.coin .btc-resilience-badge" in css
     assert "font-size: 6.75px;" in css
 
@@ -194,8 +194,8 @@ def test_top_gainers_copy_all_and_individual_are_icon_only():
     assert 'id="gainerCopyAll"' in html
     assert 'aria-label="Copy semua nama Top Gainers"' in html
     assert ">⧉</button>" in html
-    assert "/static/app.js?v=10a22" in html
-    assert "/static/app.css?v=10a21" in html
+    assert "/static/app.js?v=10a23" in html
+    assert "/static/app.css?v=10a22" in html
 
     assert "function copyCoinSymbol(symbol)" in js
     assert 'replace(/USDT$/i, "")' not in js
