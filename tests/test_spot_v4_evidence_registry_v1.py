@@ -224,3 +224,52 @@ def test_registry_surfaces_fail_closed_producer_errors_as_broken():
         assert r4["next_action"] == "REVIEW_PRODUCER_ERRORS"
         assert r4["review_ready"] is False
         assert result["counts"]["broken"] >= 1
+
+
+def test_registry_exposes_consumed_plan_runtime_and_project_progress():
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        write_json(
+            root,
+            "spot_v4_fast_consumed_plan_requalification_shadow_v1/latest.json",
+            authority(
+                model="SPOT_V4_FAST_CONSUMED_PLAN_REQUALIFICATION_SHADOW_V1",
+                schema_version="1.1.0",
+                evaluated_at="2026-09-29T23:59:30Z",
+                summary={
+                    "registered": 13,
+                    "shadow_plan_frozen": 1,
+                    "waiting_current_qualification": 5,
+                    "superseded_before_requalification": 7,
+                    "open": 1,
+                    "tp1_first": 0,
+                    "stop_first": 0,
+                    "decisive": 0,
+                    "tp1_first_rate": None,
+                },
+            ),
+        )
+
+        result = snapshot(root, now=NOW)
+        by_id = {row["evidence_id"]: row for row in result["items"]}
+        consumed = by_id["FAST_CONSUMED_PLAN_REQUALIFICATION"]
+        assert consumed["technical_health"] == "FRESH"
+        assert consumed["sample_count"] == 13
+        assert consumed["decisive_count"] == 0
+        assert consumed["next_action"] == "WAIT_DECISIVE_OUTCOMES"
+        assert consumed["detail"]["shadow_plan_frozen"] == 1
+
+        progress = result["project_progress"]
+        assert progress["model"] == "SPOT_V4_PROJECT_PROGRESS_STATUS_V1"
+        assert progress["runtime_focus"]["registered"] == 13
+        assert progress["runtime_focus"]["frozen"] == 1
+        assert progress["runtime_focus"]["validation_status"] == "WAIT_SAMPLE"
+        assert progress["runtime_focus"]["promotion_status"] == "NOT_ELIGIBLE_YET"
+        rows = {row["key"]: row for row in progress["items"]}
+        assert rows["R1"]["status"] == "DONE"
+        assert rows["R1_1"]["status"] == "DONE"
+        assert rows["CONSUMED_PLAN_RUNTIME"]["status"] == "ACTIVE_COLLECTING"
+        assert rows["CONSUMED_PLAN_VALIDATION"]["status"] == "WAIT_SAMPLE"
+        assert rows["A3_2"]["status"] == "PRECALIBRATION"
+        assert rows["A4"]["status"] == "PENDING"
+        assert rows["FINAL_UI"]["status"] == "FINAL_UI"

@@ -1,3 +1,11 @@
+## 2026-09-30 — Web Project Progress Status V1
+
+- Added a server-side project status/control-plane projection to Evidence Control Center with explicit `DONE`, `ACTIVE_COLLECTING`, `WAIT_SAMPLE`, `WAIT_MORE`, `PRECALIBRATION`, `PENDING`, `RETIRED`, and `FINAL_UI` semantics.
+- Registered `FAST_CONSUMED_PLAN_REQUALIFICATION` as a first-class evidence source and exposed live registered/frozen/open/TP1_FIRST/STOP_FIRST/decisive metrics.
+- `/research` now shows current roadmap state, consumed-plan runtime focus, validation status, promotion eligibility, next gate, and source without browser-side promotion inference.
+- Evidence Registry schema advances to `1.1.0`; existing Evidence Queue and A1/A2/A3 views remain intact.
+- Presentation-only: no BS, READY, PAPER, Telegram, BE, gate, scheduler, or LIVE-order change.
+
 ## 2026-09-30 — FAST Consumed-Plan Shadow R1/R1.1 Production Closeout
 
 - R1/R1.1 lifecycle-accounting repair is production-active at exact merge SHA `a25d1ca66c4e3b0225ff112de50220d4b71722ad` with runtime hash parity PASS.

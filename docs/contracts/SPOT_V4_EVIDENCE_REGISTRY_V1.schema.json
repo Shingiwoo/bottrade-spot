@@ -13,17 +13,46 @@
     "trading_mutation",
     "readiness_policy",
     "counts",
+    "project_progress",
     "items"
   ],
   "properties": {
     "model": {"const": "SPOT_V4_EVIDENCE_REGISTRY_V1"},
-    "schema_version": {"const": "1.0.0"},
+    "schema_version": {"const": "1.1.0"},
     "decision_authority": {"const": "NONE"},
     "automatic_promotion": {"const": false},
     "market_fetch": {"const": false},
     "trading_mutation": {"const": false},
     "readiness_policy": {
       "const": "PRODUCER_CONTRACT_SPECIFIC_NO_UNIVERSAL_THRESHOLD"
+    },
+    "project_progress": {
+      "type": "object",
+      "required": ["model", "definitions", "counts", "runtime_focus", "items"],
+      "properties": {
+        "model": {"const": "SPOT_V4_PROJECT_PROGRESS_STATUS_V1"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "label", "status", "current", "next_action", "source"],
+            "properties": {
+              "status": {
+                "enum": [
+                  "DONE",
+                  "ACTIVE_COLLECTING",
+                  "WAIT_SAMPLE",
+                  "WAIT_MORE",
+                  "PRECALIBRATION",
+                  "PENDING",
+                  "RETIRED",
+                  "FINAL_UI"
+                ]
+              }
+            }
+          }
+        }
+      }
     },
     "items": {
       "type": "array",

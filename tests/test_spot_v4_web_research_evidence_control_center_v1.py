@@ -41,7 +41,25 @@ def test_research_refresh_pauses_when_hidden():
     assert 'pagehide' in js
 
 
-def test_research_assets_are_version_bumped_for_e3():
+def test_research_assets_are_version_bumped_for_project_progress_v1():
     html = (ROOT / 'spot_v4_web/static/research.html').read_text(encoding='utf-8')
-    assert '/static/app.css?v=10a30' in html
-    assert '/static/research.js?v=10a30' in html
+    assert '/static/app.css?v=10a31' in html
+    assert '/static/research.js?v=10a31' in html
+
+
+def test_project_progress_ui_renders_server_side_status_contract():
+    html = (ROOT / 'spot_v4_web/static/research.html').read_text(encoding='utf-8')
+    js = (ROOT / 'spot_v4_web/static/research.js').read_text(encoding='utf-8')
+    for element_id in (
+        'projectProgressRows', 'consumedPlanFocus', 'progressDone',
+        'progressActive', 'progressWaitSample', 'progressPrecalibration',
+        'progressPending', 'progressFinalUi',
+    ):
+        assert f'id="{element_id}"' in html
+    assert 'evidencePayload?.project_progress' in js
+    assert 'ACTIVE / COLLECTING' in js
+    assert 'WAIT SAMPLE' in js
+    assert 'PRECALIBRATION' in js
+    assert 'FINAL UI' in js
+    assert 'counts.ACTIVE_COLLECTING' in js
+    assert 'focus.validation_status' in js

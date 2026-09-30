@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 MODEL = "SPOT_V4_EVIDENCE_REGISTRY_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 MUTATION_FLAGS = (
     "production_mutation",
@@ -325,6 +325,75 @@ def _a3_2(root: Path, now: datetime) -> list[dict[str, Any]]:
     )]
 
 
+def _consumed_plan_requalification(root: Path, now: datetime) -> list[dict[str, Any]]:
+    rel = "spot_v4_fast_consumed_plan_requalification_shadow_v1/latest.json"
+    value = _read(root / rel)
+    summary = value.get("summary") or {}
+    health, reason, age = _health(
+        value,
+        now=now,
+        timestamp=value.get("evaluated_at"),
+        ttl_seconds=10 * 60,
+    )
+    frozen = int(summary.get("shadow_plan_frozen") or 0)
+    decisive = int(summary.get("decisive") or 0)
+    maturity = "NO_SAMPLE" if frozen == 0 else "COLLECTING"
+    return [_base(
+        evidence_id="FAST_CONSUMED_PLAN_REQUALIFICATION",
+        label="FAST Consumed Plan Requalification",
+        scope="FAST",
+        purpose=(
+            "Forward-only fresh-plan requalification after the prior canonical "
+            "plan has already been consumed before admission."
+        ),
+        owner=str(
+            value.get("model")
+            or "SPOT_V4_FAST_CONSUMED_PLAN_REQUALIFICATION_SHADOW_V1"
+        ),
+        source_path=rel,
+        cadence="PAPER_CYCLE",
+        freshness_mode="SCHEDULED",
+        technical_health=health,
+        health_reason=reason,
+        source_age_seconds=age,
+        maturity=maturity,
+        governance_state=(
+            "WAIT_DEPENDENCY" if health != "FRESH" else "ACTIVE_COLLECTING"
+        ),
+        sample_count=int(summary.get("registered") or 0),
+        decisive_count=decisive,
+        review_ready=False,
+        promotion_ready=False,
+        last_sample_at=value.get("evaluated_at"),
+        last_evaluation_at=value.get("evaluated_at"),
+        next_action=(
+            "WAIT_FIRST_FROZEN_PLAN"
+            if frozen == 0
+            else (
+                "WAIT_DECISIVE_OUTCOMES"
+                if decisive == 0
+                else "CONTINUE_FORWARD_COLLECTION"
+            )
+        ),
+        detail={
+            "schema_version": value.get("schema_version"),
+            "registered": int(summary.get("registered") or 0),
+            "shadow_plan_frozen": frozen,
+            "waiting_current_qualification": int(
+                summary.get("waiting_current_qualification") or 0
+            ),
+            "superseded_before_requalification": int(
+                summary.get("superseded_before_requalification") or 0
+            ),
+            "open": int(summary.get("open") or 0),
+            "tp1_first": int(summary.get("tp1_first") or 0),
+            "stop_first": int(summary.get("stop_first") or 0),
+            "decisive": decisive,
+            "tp1_first_rate": summary.get("tp1_first_rate"),
+        },
+    )]
+
+
 def _scheduled_shadow(
     root: Path,
     now: datetime,
@@ -475,6 +544,201 @@ def _r5(root: Path, now: datetime) -> list[dict[str, Any]]:
     )]
 
 
+def _project_progress(items: list[dict[str, Any]]) -> dict[str, Any]:
+    by_id = {str(item.get("evidence_id")): item for item in items}
+    consumed = by_id.get("FAST_CONSUMED_PLAN_REQUALIFICATION") or {}
+    r4 = by_id.get("R4_FORWARD_OUTCOME") or {}
+    r5 = by_id.get("R5_FORWARD_PROMOTION_COHORT") or {}
+    a3 = by_id.get("A3_2_EXPECTED_MOVE_CALIBRATION") or {}
+    cdetail = consumed.get("detail") or {}
+
+    def row(
+        key: str,
+        label: str,
+        status: str,
+        current: str,
+        next_action: str,
+        source: str,
+        *,
+        evidence_id: str | None = None,
+    ) -> dict[str, Any]:
+        return {
+            "key": key,
+            "label": label,
+            "status": status,
+            "current": current,
+            "next_action": next_action,
+            "source": source,
+            "evidence_id": evidence_id,
+        }
+
+    consumed_active = consumed.get("technical_health") == "FRESH"
+    r4_active = r4.get("technical_health") == "FRESH"
+    r5_active = r5.get("technical_health") == "FRESH"
+
+    rows = [
+        row(
+            "R1",
+            "R1 Lifecycle Accounting",
+            "DONE",
+            "Implemented, tested, deployed, natural-cycle verified, documented.",
+            "NONE",
+            "PR #517 · merge/deploy c72054b6",
+        ),
+        row(
+            "R1_1",
+            "R1.1 Detached Frozen State",
+            "DONE",
+            "Frozen shadow state remains terminal across lifecycle/source drift.",
+            "NONE",
+            "PR #518 · runtime a25d1ca6",
+        ),
+        row(
+            "R1_CLOSEOUT",
+            "Deployment + Docs Closeout",
+            "DONE",
+            "Production closeout and rollback provenance documented.",
+            "NONE",
+            "PR #519 · main 22c0c5a9",
+        ),
+        row(
+            "CONSUMED_PLAN_RUNTIME",
+            "Consumed-plan Requalification Mechanism",
+            "ACTIVE_COLLECTING" if consumed_active else "WAIT_MORE",
+            (
+                f"registered={cdetail.get('registered', 0)} · "
+                f"frozen={cdetail.get('shadow_plan_frozen', 0)} · "
+                f"open={cdetail.get('open', 0)}"
+            ),
+            str(consumed.get("next_action") or "RESTORE_RUNTIME_EVIDENCE"),
+            str(consumed.get("source_path") or "runtime evidence unavailable"),
+            evidence_id="FAST_CONSUMED_PLAN_REQUALIFICATION",
+        ),
+        row(
+            "CONSUMED_PLAN_VALIDATION",
+            "Forward Validation Requalification",
+            "WAIT_SAMPLE",
+            (
+                f"TP1_FIRST={cdetail.get('tp1_first', 0)} · "
+                f"STOP_FIRST={cdetail.get('stop_first', 0)} · "
+                f"decisive={cdetail.get('decisive', 0)}"
+            ),
+            "COLLECT_FORWARD_DECISIVE_OUTCOMES",
+            "FAST consumed-plan forward outcome",
+            evidence_id="FAST_CONSUMED_PLAN_REQUALIFICATION",
+        ),
+        row(
+            "REQUALIFIED_VS_SUPPRESSED",
+            "Requalified vs Suppressed Comparison",
+            "PENDING",
+            "Comparison waits for enough forward outcome.",
+            "WAIT_FORWARD_OUTCOME_DENOMINATOR",
+            "roadmap dependency",
+        ),
+        row(
+            "PROMOTION_DECISION",
+            "Promotion / Repair / Retire Decision",
+            "PENDING",
+            "No promotion decision is authorized from the current sample.",
+            "WAIT_VALIDATED_COMPARISON",
+            "governance dependency",
+        ),
+        row(
+            "R4",
+            "R4 Forward Evidence",
+            "ACTIVE_COLLECTING" if r4_active else "WAIT_MORE",
+            (
+                f"sample={r4.get('sample_count') or 0} · "
+                f"decisive={r4.get('decisive_count') or 0}"
+            ),
+            str(r4.get("next_action") or "RESTORE_R4_EVIDENCE"),
+            str(r4.get("source_path") or "R4 evidence unavailable"),
+            evidence_id="R4_FORWARD_OUTCOME",
+        ),
+        row(
+            "R5",
+            "R5 Forward Promotion Cohort",
+            "ACTIVE_COLLECTING" if r5_active else "WAIT_MORE",
+            (
+                f"members={r5.get('sample_count') or 0} · "
+                f"decisive={r5.get('decisive_count') or 0}"
+            ),
+            str(r5.get("next_action") or "RESTORE_R5_EVIDENCE"),
+            str(r5.get("source_path") or "R5 evidence unavailable"),
+            evidence_id="R5_FORWARD_PROMOTION_COHORT",
+        ),
+        row(
+            "A3_2",
+            "A3.2 Expected Move",
+            "PRECALIBRATION",
+            (
+                f"sample={a3.get('sample_count') or 0} · "
+                f"maturity={a3.get('maturity') or 'UNKNOWN'}"
+            ),
+            str(a3.get("next_action") or "WAIT_CALIBRATION_EVIDENCE"),
+            str(a3.get("source_path") or "A3.2 evidence unavailable"),
+            evidence_id="A3_2_EXPECTED_MOVE_CALIBRATION",
+        ),
+        row(
+            "A4",
+            "A4 Strategy / Profile Integration",
+            "PENDING",
+            "Not final; waits for calibration and validated profile evidence.",
+            "WAIT_A3_2_AND_FORWARD_VALIDATION",
+            "roadmap dependency",
+        ),
+        row(
+            "FINAL_ANALYTICAL_PROMOTION",
+            "Final Analytical BS Plan Promotion",
+            "PENDING",
+            "Controlled canonical promotion is an end-stage gate.",
+            "WAIT_VALIDATED_TRADING_INTELLIGENCE",
+            "roadmap dependency",
+        ),
+        row(
+            "FINAL_UI",
+            "Final Analytical UI Redesign",
+            "FINAL_UI",
+            "Full analytical redesign is deferred until logic/evidence stabilizes.",
+            "DO_AFTER_LOGIC_AND_EVIDENCE_STABILIZE",
+            "UI roadmap",
+        ),
+    ]
+
+    statuses: dict[str, int] = {}
+    for item in rows:
+        status = str(item["status"])
+        statuses[status] = statuses.get(status, 0) + 1
+
+    return {
+        "model": "SPOT_V4_PROJECT_PROGRESS_STATUS_V1",
+        "definitions": {
+            "DONE": "Implementation + test + deploy + natural-cycle verify + docs complete.",
+            "ACTIVE_COLLECTING": "Live in runtime and collecting evidence.",
+            "WAIT_SAMPLE": "Mechanism works but sample is insufficient for a decision.",
+            "WAIT_MORE": "Operational/reviewed but more evidence or repair is required.",
+            "PRECALIBRATION": "Research exists but is not historically calibrated/final.",
+            "PENDING": "Not yet executed.",
+            "RETIRED": "Formally stopped.",
+            "FINAL_UI": "Final analytical UI deferred until logic/evidence stabilizes.",
+        },
+        "counts": statuses,
+        "runtime_focus": {
+            "deploy_sha": "a25d1ca66c4e3b0225ff112de50220d4b71722ad",
+            "main_closeout_sha": "22c0c5a9c2902095ce289816904ab4e3a8e7919a",
+            "registered": int(cdetail.get("registered") or 0),
+            "frozen": int(cdetail.get("shadow_plan_frozen") or 0),
+            "open": int(cdetail.get("open") or 0),
+            "tp1_first": int(cdetail.get("tp1_first") or 0),
+            "stop_first": int(cdetail.get("stop_first") or 0),
+            "decisive": int(cdetail.get("decisive") or 0),
+            "validation_status": "WAIT_SAMPLE",
+            "promotion_status": "NOT_ELIGIBLE_YET",
+        },
+        "items": rows,
+    }
+
+
 def _safe(
     builder: Callable[[Path, datetime], list[dict[str, Any]]],
     root: Path,
@@ -524,6 +788,11 @@ def snapshot(root: Path, *, now: datetime | None = None) -> dict[str, Any]:
     items += _safe(
         _a3_2, root, now,
         "A3_2_EXPECTED_MOVE_CALIBRATION", "A3.2 Expected Move Calibration"
+    )
+    items += _safe(
+        _consumed_plan_requalification, root, now,
+        "FAST_CONSUMED_PLAN_REQUALIFICATION",
+        "FAST Consumed Plan Requalification",
     )
 
     scheduled = (
@@ -634,5 +903,6 @@ def snapshot(root: Path, *, now: datetime | None = None) -> dict[str, Any]:
             "PRODUCER_CONTRACT_SPECIFIC_NO_UNIVERSAL_THRESHOLD"
         ),
         "counts": counts,
+        "project_progress": _project_progress(items),
         "items": items,
     }

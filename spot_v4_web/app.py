@@ -384,6 +384,7 @@ def _evidence_producer_fingerprint():
         RESEARCH / "spot_v4_fast_market_mover_false_negative_v1" / "latest.json",
         RESEARCH / "spot_v4_multi_horizon_outcome_dataset_v1" / "latest_summary.json",
         RESEARCH / "spot_v4_a3_2_expected_move_calibration_v1" / "summary.json",
+        RESEARCH / "spot_v4_fast_consumed_plan_requalification_shadow_v1" / "latest.json",
         RESEARCH / "spot_v4_sgt3_forward_origin_strategy_shadow_v1" / "latest.json",
         RESEARCH / "spot_v4_r1_origin_strategy_preservation_v1" / "latest.json",
         RESEARCH / "spot_v4_r2_exact_lineage_bridge_v1" / "latest.json",
@@ -418,7 +419,7 @@ def research_evidence_latest():
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return JSONResponse(status_code=503, content={
             "model": EVIDENCE_MODEL,
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "detail": f"EVIDENCE_REGISTRY_UNAVAILABLE:{type(exc).__name__}",
             "decision_authority": "NONE",
             "automatic_promotion": False,
@@ -434,6 +435,12 @@ def research_evidence_latest():
                 "near_review": 0,
                 "collecting": 0,
                 "wait_dependency": 1,
+            },
+            "project_progress": {
+                "model": "SPOT_V4_PROJECT_PROGRESS_STATUS_V1",
+                "counts": {},
+                "runtime_focus": {},
+                "items": [],
             },
             "items": [],
         })
