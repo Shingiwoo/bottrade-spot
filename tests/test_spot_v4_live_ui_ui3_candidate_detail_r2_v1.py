@@ -60,7 +60,8 @@ def test_ui3_sonar_uses_symbol_read_model_without_inventing_peak_memory():
     assert "Current Score" in js
     assert "Peak State" in js
     assert "Peak Score" in js
-    assert "Peak-memory historis belum tersedia pada source UI-3 dan tidak diinferensikan" in js
+    assert "Peak memory 24H:" in js
+    assert "History tidak pernah dikonversi menjadi entry authority." in js
     assert "peak_sonar_state" in js
     assert "peak_attention_score" in js
 

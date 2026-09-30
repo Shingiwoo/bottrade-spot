@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0 };
+const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null };
 const AUTO_REFRESH_MS = 30000;
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -56,7 +56,8 @@ const GLOSSARY = [
   ["Capture Horizon", "Jendela pengelolaan/capture yang terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
   ["Capital Velocity", "Kelas relatif kecepatan modal berdasarkan current activation evidence; bukan alasan otomatis entry/exit."],
   ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
-  ["Sonar Watch", "Top meaningful Attention Sonar pulse pre-READY di Live Monitor. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
+  ["Sonar Current Pulse", "Top meaningful Attention Sonar pulse yang aktif/recent sekarang. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
+  ["Sonar Recent Strong", "Bounded 24H memory untuk peak BUILDING/ARMED/IGNITION yang kuat meski coin sudah keluar dari Current Pulse Top 8. Detection history tidak menjadi entry authority."],
   ["Δ Rank", "Perubahan rank dibanding snapshot mover sebelumnya pada window yang sama. Positif berarti rank menguat (nomor rank mengecil)."],
   ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
   ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
@@ -627,6 +628,91 @@ async function loadLiveSonarWatch() {
 }
 
 
+let recentSonarRefreshInFlight = false;
+
+function recentStrongGate(row) {
+  const plan = activePlanForSymbol(row?.symbol);
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+    return { label: "OPEN POSITION · NO DUPLICATE ENTRY", className: "open-position" };
+  }
+
+  const candidate = rotationCandidateForSymbol(row?.symbol);
+  if (candidate) {
+    const blocker = rootBlocker(candidate);
+    if (blocker?.code) {
+      return {
+        label: `ENTRY GATE BLOCKED · ${blockerPhase(blocker)} ${blockerText(blocker.code)}`,
+        className: "blocked"
+      };
+    }
+    return {
+      label: `CURRENT BS CANDIDATE · ${bsDevLabel(candidate)}`,
+      className: "blocked"
+    };
+  }
+
+  return {
+    label: "DETECTED · NO CURRENT BS CANDIDATE",
+    className: "observational"
+  };
+}
+
+function renderRecentStrongSonar(payload) {
+  state.recentSonarPayload = payload;
+  const tbody = $("recentSonarRows");
+  const status = $("recentSonarStatus");
+  if (!tbody || !status) return;
+
+  const rows = payload?.rows || [];
+  tbody.replaceChildren();
+
+  rows.forEach((row, index) => {
+    const gate = recentStrongGate(row);
+    const tr = document.createElement("tr");
+    if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
+    tr.innerHTML = `
+      <td>${index + 1}</td>
+      <td class="coin">${row.symbol || "—"}</td>
+      <td><span class="recent-sonar-peak"><strong>${row.peak_state || "—"}</strong><span>${row.peak_score ?? "—"}</span><span>${row.peak_pulse_label || ""}</span></span></td>
+      <td>${localTime(row.peak_detected_at)}</td>
+      <td><span class="recent-sonar-now"><strong>${row.current_state || "NO CURRENT"}</strong><span>${row.current_score ?? "—"}</span></span></td>
+      <td><span class="recent-sonar-gate ${gate.className}">${gate.label}</span></td>
+    `;
+    tr.title = `${row.symbol || "—"} · peak ${row.peak_state || "—"} ${row.peak_score ?? "—"} · detection history only`;
+    tr.addEventListener("click", () => selectExternalCandidate(row, "SONAR_RECENT_STRONG"));
+    tbody.appendChild(tr);
+  });
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="loading">Belum ada recent strong detection di bounded memory.</td></tr>';
+  }
+
+  const sourceTime = payload?.source_evaluated_at ? localTime(payload.source_evaluated_at) : "—";
+  status.textContent = `${rows.length} shown · ${payload?.window_hours ?? 24}h memory · peak ≥${payload?.min_peak_score ?? 44} · excludes Current Top 8 · ${sourceTime}`;
+}
+
+async function loadLiveRecentStrong() {
+  if (recentSonarRefreshInFlight) return;
+  recentSonarRefreshInFlight = true;
+  try {
+    const response = await fetch(
+      "/api/v2/sonar/recent-strong?limit=12&min_peak_score=44&exclude_current_top=true",
+      { cache: "no-store" }
+    );
+    if (!response.ok) throw new Error("recent sonar unavailable");
+    renderRecentStrongSonar(await response.json());
+    if (state.selected?.external && state.selected.source === "SONAR_RECENT_STRONG") renderSelectedDetail();
+  } catch (_) {
+    const tbody = $("recentSonarRows");
+    const status = $("recentSonarStatus");
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading">Recent Strong sementara tidak tersedia.</td></tr>';
+    if (status) status.textContent = "Recent Strong unavailable · Current Pulse tetap aktif";
+  } finally {
+    recentSonarRefreshInFlight = false;
+  }
+}
+
+
 function renderMeta(payload) {
   const m = payload.metadata || {};
   $("captured").innerHTML = capturedMarkup(m.captured_at_utc);
@@ -974,7 +1060,20 @@ function planHasValidGeometry(plan) {
 function detailSonarRow(symbol) {
   const cached = state.detailSonar.get(symbol);
   if (cached?.row) return cached.row;
-  return currentSonarForSymbol(symbol);
+  const current = currentSonarForSymbol(symbol);
+  if (current) return current;
+  const recent = (state.recentSonarPayload?.rows || []).find(row => row.symbol === symbol);
+  if (!recent) return null;
+  return {
+    symbol: recent.symbol,
+    sonar_state: recent.current_state,
+    attention_score: recent.current_score,
+    sonar_pulse_label: recent.current_pulse_label,
+    last_seen_at: recent.current_last_seen_at,
+    peak_state: recent.peak_state,
+    peak_score: recent.peak_score,
+    peak_detected_at: recent.peak_detected_at
+  };
 }
 
 function detailSonarPeak(row) {
@@ -983,6 +1082,21 @@ function detailSonarPeak(row) {
     score: row?.peak_attention_score ?? row?.peak_score ?? null,
     detectedAt: row?.peak_detected_at ?? row?.peak_at ?? null
   };
+}
+
+
+function detailSonarDetectionStatus(c, plan, sonar, peak) {
+  const symbol = c?.symbol || plan?.symbol || sonar?.symbol;
+  const currentTop = liveSonarRankedRows(state.liveSonarPayload || {})
+    .some(row => row.symbol === symbol);
+
+  if (!sonar && !peak?.state) return "SONAR MISSED · NO DETECTION IN CURRENT 24H MEMORY";
+  if (currentTop) return "SONAR DETECTED · CURRENT TOP";
+  if (c && rootBlocker(c)?.code) return "SONAR DETECTED · CURRENT ENTRY GATE BLOCKED";
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+    return "SONAR DETECTED · CURRENT POSITION";
+  }
+  return "SONAR DETECTED · NO LONGER CURRENT TOP";
 }
 
 function detailHorizonContext(c, plan, source) {
@@ -1107,6 +1221,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const plan = activePlanForSymbol(symbol);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
+  const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
   const action = detailActionability(c, plan);
   const nextConditions = detailNextConditions(c, plan);
   const horizon = detailHorizonContext(c, plan, source);
@@ -1143,6 +1258,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     <section class="candidate-section" data-detail-section="02">
       <div class="candidate-section-head"><span class="candidate-section-index">02</span><span class="candidate-section-title">SONAR / EARLY DETECTION</span></div>
       <div class="candidate-kv">
+        <span>Detection Status</span><strong>${detectionStatus}</strong>
         <span>Detected</span><strong>${localTime(sonar?.first_seen_at)}</strong>
         <span>Current State</span><strong>${sonar?.sonar_state || "—"}</strong>
         <span>Current Score</span><strong>${sonar?.attention_score ?? "—"}</strong>
@@ -1151,7 +1267,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
         <span>Peak Score</span><strong>${peak.score ?? "—"}</strong>
         <span>Peak Detected</span><strong>${localTime(peak.detectedAt)}</strong>
       </div>
-      <p class="candidate-note">${sonar ? "Current Sonar berasal dari read model per-symbol." : "Tidak ada current Sonar row untuk symbol ini."} Peak-memory historis belum tersedia pada source UI-3 dan tidak diinferensikan; akan ditangani pada UI-4.</p>
+      <p class="candidate-note">${peak.state ? `Peak memory 24H: ${peak.state} ${peak.score ?? "—"} @ ${localTime(peak.detectedAt)}.` : "Tidak ada strong peak pada bounded 24H memory."} ${sonar ? "Current Sonar berasal dari read model per-symbol." : "Tidak ada current Sonar row untuk symbol ini."} History tidak pernah dikonversi menjadi entry authority.</p>
     </section>
 
     <section class="candidate-section" data-detail-section="03">
@@ -1195,7 +1311,16 @@ async function loadCandidateSonar(symbol) {
     } else {
       if (!response.ok) throw new Error("sonar detail unavailable");
       const data = await response.json();
-      state.detailSonar.set(symbol, { row: data.row || null, fetchedAt: Date.now(), unavailable: false });
+      const peak = data.peak || {};
+      const row = data.row ? {
+        ...data.row,
+        peak_state: peak.peak_state ?? null,
+        peak_score: peak.peak_score ?? null,
+        peak_detected_at: peak.peak_detected_at ?? null,
+        peak_pulse_label: peak.peak_pulse_label ?? null,
+        peak_current_top8: peak.current_top8 ?? false
+      } : null;
+      state.detailSonar.set(symbol, { row, fetchedAt: Date.now(), unavailable: false });
     }
   } catch (_) {
     state.detailSonar.set(symbol, { row: null, fetchedAt: Date.now(), unavailable: true });
@@ -1215,12 +1340,14 @@ function selectCandidate(c, rank, source="ROTATION") {
   renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
+  if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderCandidateDetailV2(c, source, c);
   void loadCandidateSonar(c.symbol);
 }
 
 async function loadData(show=false) {
   void loadLiveSonarWatch();
+  void loadLiveRecentStrong();
   try {
     const response = await fetch("/api/latest", { cache: "no-store" });
     if (!response.ok) throw new Error(await response.text());
@@ -1249,6 +1376,7 @@ async function loadData(show=false) {
     renderRows(state.payload);
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
+    if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
     renderSelectedDetail();
     if (show) showToast("Data refreshed");
   } catch (err) {
@@ -1468,6 +1596,7 @@ function selectionSourceLabel(source) {
     MARKET_GAINER: "Top Gainers",
     MARKET_LOSER: "Top Losers",
     SONAR_CURRENT_PULSE: "Sonar Current Pulse",
+    SONAR_RECENT_STRONG: "Sonar Recent Strong Detection",
     OPEN_PAPER_POSITION: "Open PAPER Positions",
     HORIZON_FAST: "FAST · Next 15–60m",
     HORIZON_MEDIUM: "MEDIUM · Next 2–8h",
@@ -1488,6 +1617,9 @@ function currentExternalRow(selection) {
   }
   if (selection.source === "SONAR_CURRENT_PULSE") {
     return (state.liveSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "SONAR_RECENT_STRONG") {
+    return (state.recentSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
   }
   if (selection.source === "MARKET_GAINER" || selection.source === "MARKET_LOSER") {
     const side = selection.source === "MARKET_LOSER" ? "losers" : "gainers";
@@ -1510,6 +1642,9 @@ function externalDetailText(row, source) {
     lines.splice(3, 0, `1H / 4H / 24H: ${fmtPct(row?.change_1h_pct)} / ${fmtPct(row?.change_4h_pct)} / ${fmtPct(row?.change_24h_pct)}`);
   } else if (source === "SONAR_CURRENT_PULSE") {
     lines.splice(3, 0, `Sonar: ${row?.sonar_state || "-"} · Score ${row?.attention_score ?? "-"} · ${row?.sonar_pulse_label || "-"}`);
+  } else if (source === "SONAR_RECENT_STRONG") {
+    lines.splice(3, 0, `Peak Sonar: ${row?.peak_state || "-"} · Score ${row?.peak_score ?? "-"} · ${localTime(row?.peak_detected_at)}`);
+    lines.splice(4, 0, `Current Sonar: ${row?.current_state || "NO CURRENT"} · Score ${row?.current_score ?? "-"}`);
   } else if (source === "OPEN_PAPER_POSITION") {
     lines.splice(3, 0, `Lane / Lifecycle: ${canonicalLane(row)} / ${statusLabel(row?.lifecycle_state)}`);
     lines.splice(4, 0, `Entry / Invalid: ${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}`);
@@ -1537,6 +1672,7 @@ function selectExternalCandidate(row, source) {
   renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
+  if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderExternalCandidate(row, source);
   void loadCandidateSonar(row.symbol);
 }
@@ -1565,6 +1701,7 @@ function clearCandidateSelection() {
   renderHorizonDecisionModel(state.payload || {});
   renderActiveRows(state.payload || {});
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
+  if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderSelectedDetail();
 }
 

@@ -2086,3 +2086,16 @@ footer {
   .candidate-detail-v2 { grid-template-columns:1fr; }
   .candidate-kv { grid-template-columns:minmax(92px,.8fr) minmax(0,1.4fr); }
 }
+
+/* Live UI Revision 2 · UI-4 Recent Strong Sonar memory */
+.recent-sonar-table { min-width:820px; }
+.recent-sonar-table th, .recent-sonar-table td { font-size:10px; vertical-align:top; }
+.recent-sonar-table td.coin { font-weight:800; }
+.recent-sonar-table tr { cursor:pointer; }
+.recent-sonar-table tr:hover, .recent-sonar-table tr.selected { background:rgba(102,217,239,.08); }
+.recent-sonar-peak { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.recent-sonar-now { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+.recent-sonar-gate { font-size:9px; }
+.recent-sonar-gate.blocked { color:var(--warn); }
+.recent-sonar-gate.open-position { color:var(--good); }
+.recent-sonar-gate.observational { color:var(--muted); }

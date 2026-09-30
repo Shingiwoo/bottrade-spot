@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import math
 import os
@@ -142,6 +142,194 @@ _SONAR_CACHE = {
     "forward_v2": None,
     "decision_forward_summary": None,
 }
+
+
+SONAR_RECENT_STRONG_WINDOW_HOURS = 24
+SONAR_RECENT_STRONG_MIN_SCORE = 44
+SONAR_RECENT_STRONG_DEFAULT_LIMIT = 12
+SONAR_RECENT_STRONG_MAX_LIMIT = 30
+SONAR_RECENT_CACHE_TTL_SECONDS = 60.0
+_SONAR_RECENT_CACHE_LOCK = threading.Lock()
+_SONAR_RECENT_CACHE = {
+    "fingerprint": None,
+    "expires_at": 0.0,
+    "rows": None,
+    "by_symbol": None,
+    "source_evaluated_at": None,
+}
+
+_SONAR_LATEST_ONLY_LOCK = threading.Lock()
+_SONAR_LATEST_ONLY_CACHE = {"fingerprint": None, "value": None}
+
+
+def _sonar_latest_only_cached():
+    path = RESEARCH / "spot_v4_unified_attention_sonar_v1" / "latest.json"
+    fingerprint = _stat_token(path)
+    cached = _SONAR_LATEST_ONLY_CACHE
+    if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+        return cached["value"]
+    with _SONAR_LATEST_ONLY_LOCK:
+        fingerprint = _stat_token(path)
+        if cached["value"] is not None and cached["fingerprint"] == fingerprint:
+            return cached["value"]
+        value = _load_json_file(path)
+        if value.get("model") != "SPOT_V4_UNIFIED_ATTENTION_SONAR_V1":
+            raise ValueError("SONAR_MODEL_INVALID")
+        cached["fingerprint"] = fingerprint
+        cached["value"] = value
+        return value
+
+
+def _parse_utc(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _sonar_state_rank(value):
+    return {
+        "NORMAL": 0,
+        "WATCH": 1,
+        "BUILDING": 2,
+        "ARMED": 3,
+        "IGNITION": 4,
+    }.get(str(value or "").upper(), -1)
+
+
+def _build_recent_sonar_peaks(pulse_events_path: Path, current_rows, *, now_utc=None, window_hours=24):
+    now_utc = now_utc or datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(hours=max(1, int(window_hours or 24)))
+    peaks = {}
+
+    if pulse_events_path.is_file():
+        with pulse_events_path.open("r", encoding="utf-8", errors="replace") as handle:
+            for raw in handle:
+                raw = raw.strip()
+                if not raw:
+                    continue
+                try:
+                    event = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                observed_at = _parse_utc(event.get("observed_at"))
+                if observed_at is None or observed_at < cutoff:
+                    continue
+                symbol = str(event.get("symbol") or "").upper()
+                if not symbol:
+                    continue
+                score = int(event.get("attention_score") or 0)
+                state = str(event.get("sonar_state") or "NORMAL").upper()
+                if _sonar_state_rank(state) < _sonar_state_rank("BUILDING"):
+                    continue
+                candidate = {
+                    "symbol": symbol,
+                    "opportunity_id": event.get("opportunity_id"),
+                    "peak_state": state,
+                    "peak_score": score,
+                    "peak_detected_at": event.get("observed_at"),
+                    "peak_anchor_price": event.get("anchor_price"),
+                    "peak_pulse_label": event.get("pulse_label"),
+                    "peak_evidence_flags": list(event.get("evidence_flags") or []),
+                    "peak_reason_keys": list(event.get("pulse_reason_keys") or []),
+                }
+                previous = peaks.get(symbol)
+                if previous is None:
+                    peaks[symbol] = candidate
+                    continue
+                previous_at = _parse_utc(previous.get("peak_detected_at")) or cutoff
+                candidate_key = (
+                    score,
+                    _sonar_state_rank(state),
+                    observed_at,
+                )
+                previous_key = (
+                    int(previous.get("peak_score") or 0),
+                    _sonar_state_rank(previous.get("peak_state")),
+                    previous_at,
+                )
+                if candidate_key > previous_key:
+                    peaks[symbol] = candidate
+
+    current_rows = list(current_rows or [])
+    current_by_symbol = {
+        str(row.get("symbol") or "").upper(): row
+        for row in current_rows
+        if row.get("symbol")
+    }
+    current_top8 = {
+        str(row.get("symbol") or "").upper()
+        for row in sorted(
+            [row for row in current_rows if int(row.get("sonar_pulse_count") or 0) > 0],
+            key=lambda row: (
+                -int(row.get("sonar_pulse_count") or 0),
+                -int(row.get("attention_score") or 0),
+                str(row.get("symbol") or ""),
+            ),
+        )[:8]
+    }
+
+    rows = []
+    for symbol, peak in peaks.items():
+        current = current_by_symbol.get(symbol) or {}
+        rows.append({
+            **peak,
+            "current_state": current.get("sonar_state"),
+            "current_score": current.get("attention_score"),
+            "current_pulse_label": current.get("sonar_pulse_label"),
+            "current_last_seen_at": current.get("last_seen_at"),
+            "current_source_class": current.get("source_class"),
+            "current_top8": symbol in current_top8,
+        })
+
+    rows.sort(
+        key=lambda row: (
+            _parse_utc(row.get("peak_detected_at")) or cutoff,
+            int(row.get("peak_score") or 0),
+            _sonar_state_rank(row.get("peak_state")),
+            row.get("symbol") or "",
+        ),
+        reverse=True,
+    )
+    return rows
+
+
+def _sonar_recent_cached(source):
+    root = RESEARCH / "spot_v4_unified_attention_sonar_v1"
+    pulse_events_path = root / "pulse_events.jsonl"
+    latest_path = root / "latest.json"
+    fingerprint = (_stat_token(pulse_events_path), _stat_token(latest_path))
+    cached = _SONAR_RECENT_CACHE
+    now_mono = time.monotonic()
+
+    if cached["rows"] is not None and now_mono < float(cached["expires_at"] or 0):
+        return cached["rows"], cached["by_symbol"] or {}
+
+    with _SONAR_RECENT_CACHE_LOCK:
+        now_mono = time.monotonic()
+        fingerprint = (_stat_token(pulse_events_path), _stat_token(latest_path))
+        if cached["rows"] is not None and now_mono < float(cached["expires_at"] or 0):
+            return cached["rows"], cached["by_symbol"] or {}
+        if cached["rows"] is not None and cached["fingerprint"] == fingerprint:
+            cached["expires_at"] = now_mono + SONAR_RECENT_CACHE_TTL_SECONDS
+            return cached["rows"], cached["by_symbol"] or {}
+
+        rows = _build_recent_sonar_peaks(
+            pulse_events_path,
+            source.get("rows") or [],
+            window_hours=SONAR_RECENT_STRONG_WINDOW_HOURS,
+        )
+        cached["fingerprint"] = fingerprint
+        cached["expires_at"] = now_mono + SONAR_RECENT_CACHE_TTL_SECONDS
+        cached["rows"] = rows
+        cached["by_symbol"] = {row["symbol"]: row for row in rows}
+        cached["source_evaluated_at"] = source.get("evaluated_at")
+        return rows, cached["by_symbol"]
 
 
 def _load_json_file(path: Path):
@@ -1008,6 +1196,53 @@ def sonar_latest(
         )
 
 
+@app.get("/api/v2/sonar/recent-strong")
+def sonar_recent_strong(
+    limit: int = SONAR_RECENT_STRONG_DEFAULT_LIMIT,
+    min_peak_score: int = SONAR_RECENT_STRONG_MIN_SCORE,
+    exclude_current_top: bool = True,
+):
+    model = "SPOT_V4_WEB_SONAR_RECENT_STRONG_V1"
+    try:
+        source = _sonar_latest_only_cached()
+        rows, _ = _sonar_recent_cached(source)
+        limit = max(1, min(int(limit or SONAR_RECENT_STRONG_DEFAULT_LIMIT), SONAR_RECENT_STRONG_MAX_LIMIT))
+        min_peak_score = max(0, min(int(min_peak_score or 0), 100))
+        selected = [
+            row for row in rows
+            if int(row.get("peak_score") or 0) >= min_peak_score
+            and (not exclude_current_top or not bool(row.get("current_top8")))
+        ][:limit]
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_schema_version": source.get("schema_version"),
+            "source_evaluated_at": source.get("evaluated_at"),
+            "window_hours": SONAR_RECENT_STRONG_WINDOW_HOURS,
+            "min_peak_score": min_peak_score,
+            "exclude_current_top": bool(exclude_current_top),
+            "rows": selected,
+            "summary": {
+                "available_recent_peaks": len(rows),
+                "returned": len(selected),
+            },
+            "ui": {
+                "status": "FRESH",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+                "bounded_memory": True,
+                "exhaustive": False,
+            },
+        }
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return _v2_unavailable_response(
+            f"SONAR_RECENT_SOURCE_UNAVAILABLE:{type(exc).__name__}",
+            model,
+        )
+
+
 @app.get("/api/v2/sonar/{symbol}")
 def sonar_symbol(symbol: str):
     model = "SPOT_V4_WEB_SONAR_SYMBOL_READ_MODEL_V1"
@@ -1021,7 +1256,9 @@ def sonar_symbol(symbol: str):
             ),
             None,
         )
-        if row is None:
+        _, recent_by_symbol = _sonar_recent_cached(source)
+        peak = recent_by_symbol.get(wanted)
+        if row is None and peak is None:
             return JSONResponse(
                 status_code=404,
                 content={
@@ -1030,6 +1267,19 @@ def sonar_symbol(symbol: str):
                     "symbol": wanted,
                 },
             )
+        if row is None:
+            row = {
+                "symbol": wanted,
+                "opportunity_id": peak.get("opportunity_id"),
+                "sonar_state": None,
+                "attention_score": None,
+                "sonar_pulse_count": 0,
+                "sonar_pulse_label": None,
+                "first_seen_at": None,
+                "last_seen_at": None,
+                "source_class": None,
+                "features": {},
+            }
         forward_rows = [
             item for item in (forward_v2.get("rows") or [])
             if str(item.get("symbol") or "").upper() == wanted
@@ -1040,6 +1290,7 @@ def sonar_symbol(symbol: str):
             "source_schema_version": source.get("schema_version"),
             "source_evaluated_at": source.get("evaluated_at"),
             "row": row,
+            "peak": peak,
             "forward": {
                 "rows": forward_rows,
                 "counts": {
