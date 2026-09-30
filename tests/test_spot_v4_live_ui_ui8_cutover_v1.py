@@ -68,3 +68,16 @@ def test_ui8_cutover_records_pre_and_post_latency_and_final_receipt():
     assert "CURRENT_RELEASE=$RELEASE" in text
     assert "ROLLBACK_SCRIPT=$ROLLBACK_SCRIPT" in text
     assert "FINAL_STATUS=PASS_LIVE_UI_R2_UI8_EXACT_SHA_CUTOVER" in text
+
+
+def test_ui8_release_permissions_use_valid_recursive_directory_mode():
+    text = _text()
+    assert 'chmod -R a+rX,go-w "$RELEASE"' in text
+    assert 'a+rH' not in text
+
+
+def test_ui8_precutover_failure_reports_no_runtime_change():
+    text = _text()
+    assert "FAIL_UI8_PRECUTOVER_NO_RUNTIME_CHANGE" in text
+    assert 'if [[ "$CUTOVER_STARTED" -eq 1' in text
+    assert "FAIL_UI8_ROLLED_BACK" in text

@@ -31,10 +31,12 @@
 - Copy Detail now emits one human-readable semantic 01–06 text projection for Rotation/external selection and includes deep evidence only when loaded; no JSON dump.
 - Real deep payload acceptance was ~3KB, ~180ms first post-snapshot fetch and ~4ms warm same-generation; synthetic 12-target OPEN plan correctly returned TP1–TP10 with truncation.
 - Focused UI-1..UI-7 regression gate: 50/50 PASS; ephemeral HTTP acceptance, Node syntax, Python compile, and diff checks PASS.
-- UI-8 pre-cutover validation completed: broad presentation regression 113/113 PASS, JS/Python/diff checks PASS, and isolated UI-8 HTTP/freshness/performance acceptance PASS.
+- UI-8 pre-cutover validation completed: broad presentation regression 115/115 PASS, JS/Python/diff checks PASS, and isolated UI-8 HTTP/freshness/performance acceptance PASS.
 - Added `deploy/live_ui_r2_ui8/cutover.sh`: root-only exact-SHA self-verifying immutable presentation cutover with file parity, pre/post latency, UI-1..UI-7 feature acceptance, automatic rollback, and retained receipt.
 - Production remains on `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19` because SentinelX runs as UID 994 and production lifecycle requires root. No privilege escalation was attempted.
-- Final UI-8 production closeout remains pending the operator root command and post-cutover receipt/documentation sync.
+- First UI-8 root attempt at `ce4da6f514e66661445c92ee55fc4a7a3f884d06` failed safely before the atomic symlink cutover because the script used invalid chmod mode `a+rH`; production remained on `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19` with unchanged presentation service PID/start time.
+- Corrected immutable-release hardening to `chmod -R a+rX,go-w` and hardened failure receipts to distinguish `FAIL_UI8_PRECUTOVER_NO_RUNTIME_CHANGE` from a real `FAIL_UI8_ROLLED_BACK`.
+- Final UI-8 production closeout remains pending a new exact-SHA root command and post-cutover receipt/documentation sync.
 ## 2026-09-30 — SOP Analysis Data Packet V2.2 Production Activation
 
 - Deployed exact merged SHA da590e3e97a7219cf13ac24c8cb9345b5ecad656 from PR #521.
