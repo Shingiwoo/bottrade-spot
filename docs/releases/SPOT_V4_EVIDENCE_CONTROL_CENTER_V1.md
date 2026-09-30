@@ -841,6 +841,4 @@ Current R3 source: 11 resolved owners + 2 valid wait rows. The repair keeps the
 wait rows visible as non-error upstream dependency while preserving fail-closed
 behavior for unknown owner states and all exact-plan identity/geometry checks.
 
-Code validation passed; production deployment is pending. Until the exact-SHA
-runtime cutover and natural cycle pass, the current production Registry BROKEN
-state remains authoritative.
+The repair is now production-active from exact SHA `7807dd40c809bedf2c2a9b2d1e1898f70a987533`. The first natural R4 cycle passed with `cycle_error_count=0`, two `WAIT_EXACT_LANE_ORIGIN` rows surfaced as non-error waiting owners, and the Evidence Registry automatically moved `R4_FORWARD_OUTCOME` from BROKEN to FRESH / ACTIVE_COLLECTING. Aggregate Registry health became 11 fresh / 2 stale / 0 broken.
