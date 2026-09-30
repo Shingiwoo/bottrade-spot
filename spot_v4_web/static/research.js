@@ -78,6 +78,68 @@ function evidencePill(value, kind="health") {
   return `<span class="pill ${cls}">${esc(s)}</span>`;
 }
 
+function projectStatusPill(status) {
+  const s = String(status || "UNKNOWN");
+  const labels = {
+    DONE: "DONE",
+    ACTIVE_COLLECTING: "ACTIVE / COLLECTING",
+    WAIT_SAMPLE: "WAIT SAMPLE",
+    WAIT_MORE: "WAIT MORE",
+    PRECALIBRATION: "PRECALIBRATION",
+    PENDING: "PENDING",
+    RETIRED: "RETIRED",
+    FINAL_UI: "FINAL UI"
+  };
+  return '<span class="project-state ' + s.toLowerCase().replaceAll("_","-") + '">' + esc(labels[s] || s) + '</span>';
+}
+
+function renderProjectProgress() {
+  const progress = evidencePayload?.project_progress;
+  if (!progress) {
+    $("projectProgressRows").innerHTML =
+      '<tr><td colspan="5" class="loading">Project progress belum tersedia.</td></tr>';
+    $("consumedPlanFocus").innerHTML =
+      '<div class="loading">Runtime focus belum tersedia.</div>';
+    return;
+  }
+  const counts = progress.counts || {};
+  $("progressDone").textContent = counts.DONE ?? 0;
+  $("progressActive").textContent = counts.ACTIVE_COLLECTING ?? 0;
+  $("progressWaitSample").textContent = counts.WAIT_SAMPLE ?? 0;
+  $("progressPrecalibration").textContent = counts.PRECALIBRATION ?? 0;
+  $("progressPending").textContent = counts.PENDING ?? 0;
+  $("progressFinalUi").textContent = counts.FINAL_UI ?? 0;
+
+  const focus = progress.runtime_focus || {};
+  $("consumedPlanFocus").innerHTML =
+    '<div><span class="project-focus-label">FAST Consumed Plan Requalification</span>' +
+    projectStatusPill("ACTIVE_COLLECTING") + '</div>' +
+    '<div class="project-focus-stats">' +
+      '<span>Deploy <b class="mono">' + esc(String(focus.deploy_sha || "—").slice(0,10)) + '</b></span>' +
+      '<span>Registered <b>' + fmtNumber(focus.registered) + '</b></span>' +
+      '<span>Frozen <b>' + fmtNumber(focus.frozen) + '</b></span>' +
+      '<span>Open <b>' + fmtNumber(focus.open) + '</b></span>' +
+      '<span>TP1_FIRST <b>' + fmtNumber(focus.tp1_first) + '</b></span>' +
+      '<span>STOP_FIRST <b>' + fmtNumber(focus.stop_first) + '</b></span>' +
+      '<span>Decisive <b>' + fmtNumber(focus.decisive) + '</b></span>' +
+    '</div>' +
+    '<div class="project-focus-gates">' +
+      '<span>Validation ' + projectStatusPill(focus.validation_status || "WAIT_SAMPLE") + '</span>' +
+      '<span>Promotion <b>' + esc(focus.promotion_status || "NOT_ELIGIBLE_YET") + '</b></span>' +
+    '</div>';
+
+  $("projectProgressRows").innerHTML = (progress.items || []).map(row =>
+    '<tr>' +
+      '<td class="project-progress-name"><strong>' + esc(row.label || row.key) +
+      '</strong><small>' + esc(row.key || "") + '</small></td>' +
+      '<td>' + projectStatusPill(row.status) + '</td>' +
+      '<td>' + esc(row.current || "—") + '</td>' +
+      '<td><strong>' + esc(row.next_action || "—") + '</strong></td>' +
+      '<td class="mono project-progress-source">' + esc(row.source || "—") + '</td>' +
+    '</tr>'
+  ).join("") || '<tr><td colspan="5" class="loading">Roadmap belum tersedia.</td></tr>';
+}
+
 function filteredEvidence() {
   const rows = evidencePayload?.items || [];
   const health = $("evidenceHealthFilter").value;
@@ -330,6 +392,7 @@ function render() {
     return;
   }
   renderEvidence();
+  renderProjectProgress();
   renderMetrics();
   renderA1();
   renderA2();

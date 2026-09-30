@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Evidence Control Center · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a30">
+  <link rel="stylesheet" href="/static/app.css?v=10a31">
 </head>
 <body>
 <div class="shell research-shell">
@@ -39,6 +39,35 @@
     <article><span>Ready for Review</span><strong id="evidenceReady">—</strong></article>
     <article><span>Wait Dependency</span><strong id="evidenceWait">—</strong></article>
     <article><span>Auto Promotion</span><strong id="evidenceAutoPromotion">OFF</strong></article>
+  </section>
+
+  <section class="panel project-progress-panel" aria-labelledby="projectProgressTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="projectProgressTitle">Project Status · Runtime + Roadmap</h2>
+        <p class="muted">Status server-side dari runtime/evidence dan checkpoint Git. Tidak mengubah trading logic.</p>
+      </div>
+      <span id="projectStatusBadge" class="project-state active-collecting">CONTROL PLANE ACTIVE</span>
+    </div>
+    <div class="metrics project-progress-metrics">
+      <article><span>Done</span><strong id="progressDone">—</strong></article>
+      <article><span>Active / Collecting</span><strong id="progressActive">—</strong></article>
+      <article><span>Wait Sample</span><strong id="progressWaitSample">—</strong></article>
+      <article><span>Precalibration</span><strong id="progressPrecalibration">—</strong></article>
+      <article><span>Pending</span><strong id="progressPending">—</strong></article>
+      <article><span>Final UI</span><strong id="progressFinalUi">—</strong></article>
+    </div>
+    <div id="consumedPlanFocus" class="project-focus-card">
+      <div class="loading">Memuat consumed-plan runtime status…</div>
+    </div>
+    <div class="table-wrap project-progress-table-wrap">
+      <table class="project-progress-table">
+        <thead>
+          <tr><th>Area</th><th>Status</th><th>Current</th><th>Next Gate</th><th>Source</th></tr>
+        </thead>
+        <tbody id="projectProgressRows"><tr><td colspan="5" class="loading">Memuat roadmap aktual…</td></tr></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="panel evidence-attention-panel">
@@ -249,6 +278,6 @@
     <span id="researchWatermark">—</span>
   </footer>
 </div>
-<script src="/static/research.js?v=10a30"></script>
+<script src="/static/research.js?v=10a31"></script>
 </body>
 </html>

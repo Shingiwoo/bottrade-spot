@@ -88,6 +88,7 @@ def test_evidence_api_fingerprint_tracks_all_registry_sources():
         "spot_v4_fast_market_mover_false_negative_v1",
         "spot_v4_multi_horizon_outcome_dataset_v1",
         "spot_v4_a3_2_expected_move_calibration_v1",
+        "spot_v4_fast_consumed_plan_requalification_shadow_v1",
         "spot_v4_sgt3_forward_origin_strategy_shadow_v1",
         "spot_v4_r1_origin_strategy_preservation_v1",
         "spot_v4_r2_exact_lineage_bridge_v1",
