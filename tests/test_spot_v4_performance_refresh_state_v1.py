@@ -10,7 +10,7 @@ def test_performance_auto_refresh_preserves_selected_detail_state():
     assert "function selectedSignal()" in js
     assert "const keep = selectedSignal();" in js
     assert "renderDetail(keep);" in js
-    assert 'resetDetail("Sinyal yang dipilih sudah tidak ada di canonical history.")' in js
+    assert 'resetDetail("Sinyal yang dipilih tidak ada di halaman ini.")' in js
 
 
 def test_performance_auto_refresh_preserves_scroll_position():
@@ -37,18 +37,18 @@ def test_auto_refresh_does_not_scroll_detail_into_view():
 def test_refresh_guard_prevents_overlapping_fetches():
     js = (ROOT / "spot_v4_web/static/performance.js").read_text()
     assert "let refreshInFlight = false;" in js
-    assert "if (refreshInFlight) return;" in js
+    assert "if (refreshInFlight || document.hidden) return;" in js
     assert "finally {" in js
     assert "refreshInFlight = false;" in js
 
 
 def test_filter_and_period_are_not_reset_by_auto_refresh():
     js = (ROOT / "spot_v4_web/static/performance.js").read_text()
-    assert 'const hours = $("period").value;' in js
-    assert 'const filterValue = $("filter").value;' in js
+    assert 'period: $("period").value || "all"' in js
+    assert 'status: $("filter").value || "all"' in js
     assert '.value = "all"' not in js
 
 
 def test_performance_cache_key_is_bumped():
     html = (ROOT / "spot_v4_web/static/performance.html").read_text()
-    assert "/static/performance.js?v=10a4" in html
+    assert "/static/performance.js?v=10b3" in html
