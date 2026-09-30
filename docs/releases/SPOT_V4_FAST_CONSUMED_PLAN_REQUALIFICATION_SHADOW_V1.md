@@ -296,5 +296,28 @@ LIVE_ORDER_CHANGE = false
 NEW_SCHEDULER = false
 ```
 
+R1 also preserves `SHADOW_PLAN_FROZEN` as a terminal plan-identity state.
+A later non-actionable qualification or episode roll cannot demote an already
+frozen immutable plan back to WAIT; only its separate `forward_outcome.state`
+continues to evolve.
+
+Live predeploy proof on 2026-09-30 showed this was not hypothetical:
+`PHAUSDT` had a naturally frozen `DIRECT_ENTRY` shadow plan at
+`2026-09-30T06:45:46.817807Z`, but the V1 registration field had later been
+overwritten to `WAIT_CURRENT_QUALIFICATION`. R1 projects the same row as
+`SHADOW_PLAN_FROZEN / OPEN`.
+
 R1 is lifecycle-accounting correctness only; no RS, flow, anti-chase,
 resistance, structural-risk, WAIT or entry threshold is changed.
+
+Predeploy R1 validation:
+
+```text
+py_compile                         = PASS
+targeted zero-argument regression = 78/78 PASS
+live read-only dry-run:
+  registered                      = 10
+  shadow_plan_frozen              = 1
+  waiting_current_qualification   = 5
+  superseded_before_requalification = 4
+```
