@@ -81,7 +81,7 @@ Extended Targets hanya dari current OPEN plan dan dibatasi TP10; PRE-READY tetap
 `NO_CURRENT_PLAN_GEOMETRY`. Real deep payload ~3KB, first post-snapshot fetch ~180ms,
 warm same-generation ~4ms. Copy Detail sekarang plain human-readable text, bukan
 JSON. Focused gate = 50/50 PASS. Runtime belum dideploy. Langkah berikutnya hanya
-UI-8 full regression/performance + immutable exact-SHA production cutover.
+UI-8 pre-cutover validation is complete: broad presentation regression 113/113 PASS, isolated feature/performance acceptance PASS, and root-only exact-SHA cutover script exists at `deploy/live_ui_r2_ui8/cutover.sh`. SentinelX is UID 994 and cannot mutate production release/service state, so production remains on `5755d12cfb3351c2c3a5bd4047563f49a2bf5f19` until the operator runs the exact merged-SHA sudo command. After that receipt passes, append final deployed SHA/latency/rollback receipt to Git docs.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29

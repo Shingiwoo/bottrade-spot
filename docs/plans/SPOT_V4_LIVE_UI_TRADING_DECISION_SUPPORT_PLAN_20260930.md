@@ -1,6 +1,6 @@
 # Spot V4 Live UI Trading Decision Support Plan — 2026-09-30
 
-Status: **IMPLEMENTATION IN PROGRESS / REVISION 2 / UI-0 + UI-1 + UI-2 + UI-3 + UI-4 + UI-5 + UI-6 + UI-7 SOURCE COMPLETE / NOT DEPLOYED**
+Status: **UI-0..UI-7 SOURCE COMPLETE / UI-8 PRE-CUTOVER READY / ROOT CUTOVER REQUIRED / NOT DEPLOYED**
 
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -2122,3 +2122,132 @@ synthetic OPEN-plan TP10 bound             = PASS
 Official Binance Spot documentation was re-checked at session start. UI-7 adds zero Binance request/stream and uses existing presentation/sonar evidence only.
 
 Production `fresh-rotation-web.service` was not changed. Only UI-8 regression/performance/exact-SHA cutover remains pending.
+
+
+---
+
+## 41. UI-8 pre-cutover checkpoint — 2026-10-01
+
+Current implementation base before the UI-8 cutover-preparation commit:
+
+```text
+SOURCE_BASE = 9ba422000d8b56946a8838392685648ee89276e5
+CURRENT_PRODUCTION_RELEASE = 5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+RUNTIME_MUTATION = NO
+ROOT_CUTOVER = PENDING_OPERATOR_COMMAND
+```
+
+Official Binance Spot WebSocket documentation was re-checked on 2026-10-01. The All Market Rolling Window Statistics stream still documents:
+
+```text
+stream       = !ticker_{windowSize}@arr
+windowSize   = 1h / 4h / 1d
+update speed = 1000ms
+array         = changed tickers only
+```
+
+This remains compatible with the UI-5 stateful merge-cache design; UI-8 introduces no new Binance stream/request.
+
+### Regression
+
+Broad presentation regression was executed against the UI-7 merged source plus UI-8 test maintenance:
+
+```text
+presentation / Live UI / Evidence / Observation / Performance tests = 113/113 PASS
+node --check app.js                                             = PASS
+node --check research.js                                        = PASS
+node --check performance.js                                     = PASS
+node --check observation.js                                     = PASS
+python compile spot_v4_web/*.py                                 = PASS
+git diff --check                                                 = PASS
+```
+
+Four initial failures were stale assertions in `test_spot_v4_performance_refresh_state_v1.py` that still expected the old Performance cache key `10a4` and old refresh syntax. Current Performance implementation is `10b3`, already covered by newer Performance tests. The stale test was updated to assert the current equivalent behavior:
+
+```text
+selected detail preserved
+scroll preserved
+atomic table replace
+refresh overlap guard = refreshInFlight OR document.hidden
+period/status filters read from current controls
+performance.js cache key = 10b3
+```
+
+No Performance runtime source was changed for this repair.
+
+### Production baseline before cutover
+
+Eight-sample production baseline on release `5755d12c...`:
+
+```text
+/                bytes 10,212     min 1.69 ms   p50 4.14 ms    max 17.88 ms
+/api/latest      bytes 4,550,756  min 261.18 ms p50 334.93 ms  max 1,279.41 ms
+/api/v2/sonar    bytes 27,323     min 4.23 ms   p50 5.08 ms    max 6.42 ms
+
+UI_STATUS = FRESH
+rotation candidates = 10
+OPEN PAPER positions observed at baseline = 1
+```
+
+### Isolated UI-8 source acceptance
+
+Ephemeral worktree service on loopback port 8878, without changing production:
+
+```text
+feature acceptance = PASS
+rotation candidates = 10
+OPEN PAPER positions = 1
+live mover max event age = 135 ms
+browser Binance streams = 0
+backend Binance streams = 1
+
+/                bytes 15,001     p50 2.72 ms
+/api/latest      bytes 4,544,798  p50 275.77 ms
+/api/v2/sonar    bytes 27,968     p50 4.56 ms
+live movers      bytes 76,426     p50 7.99 ms
+candidate detail bytes 2,978      p50 4.24 ms
+```
+
+One Sonar max sample was ~1,018 ms during cold bounded-history parsing; subsequent cache-backed calls returned to the low-ms path. This is recorded as a cold-path outlier, not hidden.
+
+Ephemeral process observation:
+
+```text
+VmRSS  ~= 309,776 kB
+VmSize ~= 751,584 kB
+```
+
+This is an isolated process observation, not a direct memory-delta claim versus the long-lived production process.
+
+### Exact-SHA cutover script
+
+A root-only script is now part of Git:
+
+```text
+deploy/live_ui_r2_ui8/cutover.sh
+```
+
+Contract:
+
+- exact 40-character Git SHA required;
+- self-verifies the script blob against that SHA;
+- stages only `spot_v4_web` from Git archive;
+- SHA256 parity checks every presentation file;
+- read-only preflight before mutation;
+- creates immutable `presentation/releases/<SHA>`;
+- atomically switches `presentation/current`;
+- restarts only `fresh-rotation-web.service`;
+- verifies Unified BS and PAPER timers stay active;
+- requires zero enabled `bottrade-execute*.timer`;
+- verifies Recent Strong, Live Movers, Candidate Deep Detail, Observation, Performance, Research, Sonar;
+- records pre/post latency;
+- creates root rollback script and deployment receipt;
+- automatically rolls back presentation symlink if post-cutover acceptance fails.
+
+Root is required because `sentinelx` runs as UID 994 and cannot write production release/drop-in/service lifecycle state. No privilege escalation was attempted from SentinelX.
+
+Final production closeout documentation must be appended only after the operator runs the exact merged-SHA root command and the receipt reports:
+
+```text
+FINAL_STATUS=PASS_LIVE_UI_R2_UI8_EXACT_SHA_CUTOVER
+```
