@@ -13,6 +13,14 @@ For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 
 Current repair scope R1–R6 is now deployed and runtime-verified at merge SHA `76e3a18cee697d8a8a5762a55dcd175d1cbf3692`; the old duplicate-paper R7 remains superseded by the existing FAST_STRENGTH canonical PAPER path. Deployment evidence: `docs/releases/SPOT_V4_SONAR_FORWARD_REPAIR_R1_R6_RUNTIME_CLOSEOUT_20260928.md`.
 
+### Live UI trading decision-support implementation plan — 2026-09-30
+
+Before changing the root Live trading UI, Candidate Detail, Sonar presentation semantics, or Top Gainer/Top Loser freshness path, read:
+
+`docs/plans/SPOT_V4_LIVE_UI_TRADING_DECISION_SUPPORT_PLAN_20260930.md`
+
+This is the implementation-ready handoff agreed with the operator. It defines the Live page as a trading decision-support surface, universal click-to-detail behavior, Candidate Detail reading order, conditional Signal/Risk sections, Sonar Current Pulse vs Recent Strong Detections, Binance-speed market movers, lazy detail loading, responsive desktop/mobile order, human-readable Copy Detail, performance constraints, and staged <=20-minute implementation sessions. It is a plan only until separately implemented, tested, deployed from exact Git SHA, runtime-verified, and documented.
+
 ### Mandatory Lane semantics for new repair work — 2026-09-29
 
 Before changing Lane, Strategy, Profile, Expected Move, Market Mover/Sonar admission, Target, or Exit, read:
