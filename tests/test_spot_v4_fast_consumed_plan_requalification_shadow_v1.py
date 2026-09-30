@@ -292,4 +292,3 @@ def test_source_gap_does_not_falsely_supersede_waiting_registration():
         event["event"] == "CONSUMED_PLAN_REQUALIFICATION_SUPERSEDED"
         for event in events
     )
-
