@@ -1,0 +1,1128 @@
+# SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
+
+Date: 2026-10-01  
+Status: **FINAL UI SPEC / DOCUMENTED / IMPLEMENTATION NEXT**  
+Repository: `Shingiwoo/bottrade-spot`
+
+Source baseline:
+
+```text
+GIT_MAIN_BASE = 5a8907318a2727ef17b099c8f922559d763fded4
+CURRENT_RUNTIME_PRESENTATION = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+```
+
+This document is the operator-approved simplification contract after reviewing the deployed/recent source UI and the previous FUI plan.
+
+The key correction is:
+
+> The Live root must allow the operator to compare **Top Gainers, Top Losers, Rotation Candidates, and one unified Trade Decision Board in one desktop screen**.
+
+The previous design exposed too many independent decision/research tables. V3 keeps the intelligence but collapses the operator-facing surface.
+
+---
+
+# 1. Core design principle
+
+```text
+DATA SYSTEM MAY REMAIN COMPLEX
+LIVE UI MUST REMAIN SIMPLE
+```
+
+The Live page is not a research dashboard.
+
+It is a manual trading decision surface:
+
+```text
+LOOK AT MARKET
+→ COMPARE OPPORTUNITIES
+→ SELECT COIN
+→ UNDERSTAND CURRENT CONDITION
+→ DECIDE MANUAL ACTION
+```
+
+The operator should not need to understand the internal BS producer topology, P3/P4/P5/P6/P7/P8, research lifecycle, Sonar event ledger, or analytical pipeline ownership in order to trade manually.
+
+---
+
+# 2. Final Live root — desktop target
+
+The desktop root is divided into:
+
+```text
+COMPACT HEADER
+
+MARKET MOVERS
+├─ Top Gainers
+└─ Top Losers
+
+COMPARISON ROW
+├─ Trade Decision Board
+└─ Rotation Candidates
+
+BELOW THE COMPARISON VIEW
+├─ Open PAPER Positions
+└─ Candidate Detail
+```
+
+Primary requirement:
+
+> On a normal desktop viewport, the operator must be able to compare Market Movers + Trade Decision Board + Rotation Candidates without scrolling through research/diagnostic tables first.
+
+Recommended visual composition:
+
+```text
+┌────────────────────────────────────────────────────────────────────┐
+│ HEADER                                                             │
+│ BTC | USDT.D | Market Freshness | BS Freshness | Open PAPER Count  │
+└────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────────┐
+│ MARKET MOVERS                                                      │
+│                                                                    │
+│ ┌─────────────────────────────┐ ┌────────────────────────────────┐ │
+│ │ TOP GAINERS                 │ │ TOP LOSERS                     │ │
+│ │ compact 8–10 rows           │ │ compact 8–10 rows              │ │
+│ └─────────────────────────────┘ └────────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────┬─────────────────────────────────┐
+│ TRADE DECISION BOARD             │ ROTATION CANDIDATES             │
+│                                  │                                 │
+│ [ALL FAST MEDIUM HOLD ROTATION]  │ current BS/Fresh Rotation pool  │
+│ [ALL ENTRY NEAR WATCH WAIT]      │ compact top 8–10                │
+│                                  │                                 │
+│ top 8 operator priorities        │ source candidate universe       │
+└──────────────────────────────────┴─────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────────┐
+│ OPEN PAPER POSITIONS                                               │
+└────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────────┐
+│ CANDIDATE DETAIL                                                   │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+# 3. One-screen density contract
+
+The one-screen comparison requirement is more important than maximizing the number of visible columns.
+
+For desktop:
+
+```text
+Header                      = compact
+Market Movers               = fixed compact height
+Trade Decision Board        = fixed compact height
+Rotation Candidates         = fixed compact height
+panel overflow              = internal scroll if needed
+page vertical expansion     = avoided for comparison panels
+```
+
+Recommended default visible rows:
+
+```text
+Top Gainers          8–10
+Top Losers           8–10
+Trade Decision Board 8
+Rotation Candidates  8–10
+```
+
+The comparison panels may use internal vertical scroll for additional rows.
+
+Do not grow the root page to show every candidate simultaneously.
+
+---
+
+# 4. Compact header
+
+The old large KPI grid is not part of the final operator surface.
+
+Default header:
+
+```text
+BTC        current + 1H
+USDT.D     current + 1H
+MARKET     LIVE / WARNING / STALE + age
+BS         FRESH / STALE + age
+OPEN       count
+```
+
+Navigation remains unchanged.
+
+No large cards for Universe, Prefilter, D1/4H Qualified, Flow Pool, Observation count, or research metrics on the Live root.
+
+Those metrics remain available elsewhere if required.
+
+---
+
+# 5. Market Movers
+
+Market Movers remains the first comparison layer.
+
+Its purpose is:
+
+```text
+WHAT IS MOVING IN THE EXCHANGE RIGHT NOW?
+```
+
+It is not an entry signal.
+
+## 5.1 Layout
+
+Keep Top Gainers and Top Losers side-by-side on desktop.
+
+## 5.2 Final primary columns
+
+```text
+Coin | 1H | 4H | 24H | BS State
+```
+
+Optional compact liquidity/freshness indicator may be shown only if it does not materially widen the table.
+
+Remove from the primary mover table:
+
+```text
+raw Δ rank
+internal mover state
+diagnostic-only fields
+large evidence blocks
+```
+
+## 5.3 BS State
+
+Examples:
+
+```text
+ENTRY NOW
+NEAR ENTRY
+WATCH
+WAIT_RETEST
+WAIT_PULLBACK
+EXTENDED
+INVALID
+NOT CURRENT CANDIDATE
+```
+
+A Binance mover that is not present in current BS opportunity data must remain visible as:
+
+```text
+NOT CURRENT CANDIDATE
+```
+
+Do not convert market movement into READY authority.
+
+## 5.4 Click behavior
+
+Any mover row selects the same Candidate Detail surface.
+
+If no current BS candidate exists, Candidate Detail must show market condition plus:
+
+```text
+CURRENT BS CANDIDATE = NO
+CURRENT SIGNAL = NONE
+```
+
+and must not synthesize a plan.
+
+---
+
+# 6. Trade Decision Board — new unified menu
+
+This is the new operator-facing table replacing four separate root tables:
+
+```text
+FAST · NEXT 15–60 MIN
+MEDIUM · NEXT 2–8 HOURS
+HOLD / FRESH TODAY · 8–24H
+ROTATION / REPLACEMENT REVIEW
+```
+
+The old four tables must not remain visible independently on the Live root after this board is implemented.
+
+The board answers:
+
+> Which current opportunities deserve operator attention first, for what operating mode, and what must happen next?
+
+---
+
+# 7. Trade Decision Board source contract
+
+The board is a **presentation/read-model**, not a new trading authority.
+
+Allowed source classes:
+
+```text
+rotation_candidates               PRE-SIGNAL
++
+current ready_pending_positions   current valid plan rows
++
+current OPEN positions            CONTEXT ONLY for rotation comparison
++
+existing read-only Sonar / market / horizon evidence
+```
+
+ENTRY authority is constrained:
+
+```text
+ENTRY NOW
+= only current real plan geometry / canonical presentation evidence
+
+Sonar score
+horizon score
+rotation score
+market mover rank
+= NEVER sufficient to create ENTRY NOW
+```
+
+Forbidden ENTRY source:
+
+```text
+active_signals
+```
+
+because the backward-compatible observation cohort may include economically closed rows.
+
+OPEN positions are not duplicated as fresh entry candidates. They are used only as rotation/opportunity-cost context.
+
+---
+
+# 8. Trade Decision Board operator filters
+
+## 8.1 Mode filter
+
+One compact tab row:
+
+```text
+[ ALL ] [ FAST ] [ MEDIUM ] [ HOLD ] [ ROTATION ]
+```
+
+Definitions:
+
+```text
+FAST
+= current opportunity relevant to near-term ignition/reacceleration
+  approximately 15–60m decision view
+
+MEDIUM
+= current opportunity building over approximately 2–8h
+
+HOLD
+= healthy same-day / 8–24h opportunity
+
+ROTATION
+= new candidate evaluated against current OPEN capital slot
+```
+
+These are decision-support views.
+
+They do not replace canonical Lane semantics.
+
+## 8.2 Actionability filter
+
+Second compact filter row:
+
+```text
+[ ALL ] [ ENTRY ] [ NEAR ] [ WATCH ] [ WAIT ]
+```
+
+AVOID/INVALID may remain visible under ALL using warning styling instead of occupying a separate default filter, unless user evidence later shows a dedicated AVOID filter is useful.
+
+---
+
+# 9. Trade Decision Board final columns
+
+For the half-width desktop panel, use compact two-line cells.
+
+Recommended final schema:
+
+```text
+# |
+Coin / Mode |
+Status / Expected Start |
+Potential |
+Why |
+Next
+```
+
+Example:
+
+```text
+1
+SAGA / FAST
+NEAR ENTRY / 15–30m
++4–8%
+RS↑ FLOW✓ SONAR↑
+break + retest
+
+2
+TOWNS / MEDIUM
+WATCH / 2–4h
+HIGH ROOM
+RS↑ STRUCT✓
+fresh retest
+
+3
+ENA / FAST
+WAIT / 30–60m
+MEDIUM ROOM
+SONAR↑ FLOW△
+flow confirm
+```
+
+This compact form is preferred over ten separate narrow columns.
+
+---
+
+# 10. Trade Decision Board semantics
+
+## 10.1 Mode
+
+Human-facing mode:
+
+```text
+FAST
+MEDIUM
+HOLD
+ROTATION
+```
+
+A candidate may satisfy more than one view. The board stores all relevant view tags, but renders one primary mode under the selected filter.
+
+## 10.2 Status
+
+Allowed compact status vocabulary:
+
+```text
+ENTRY NOW
+NEAR ENTRY
+WATCH
+WAIT
+EXTENDED
+INVALID
+```
+
+Secondary internal state may appear as tooltip/detail, for example:
+
+```text
+WAIT
+WAIT_RETEST
+```
+
+but the root table should not become a raw gate-code dump.
+
+## 10.3 Expected Start
+
+Allowed labels:
+
+```text
+ACTIVE NOW
+<15m
+15–30m
+30–60m
+1–2h
+2–4h
+4–8h
+8–24h
+BUILDING
+UNKNOWN
+```
+
+Do not fabricate clock precision.
+
+Expected Start is a presentation estimate from current causal evidence, not a guarantee.
+
+## 10.4 Potential
+
+For PRE-READY rows without current valid target geometry:
+
+```text
+LIMITED ROOM
+MEDIUM ROOM
+HIGH ROOM
+BUILDING
+```
+
+For a row with current valid plan geometry, numeric current-plan potential may be shown.
+
+Never derive a fake target directly from:
+
+```text
+room_to_30d_high_pct
+historical MFE
+future outcome
+```
+
+## 10.5 Why
+
+This is a compact evidence explanation.
+
+Allowed examples:
+
+```text
+RS↑ FLOW✓ SONAR↑
+RS↑ STRUCT✓
+FLOW✓ RECLAIM✓
+SONAR↑ ROOM✓
+```
+
+Do not expose every raw feature.
+
+## 10.6 Next
+
+This answers:
+
+> What must happen before I can act?
+
+Examples:
+
+```text
+break + retest
+fresh 5M reclaim
+15M hold
+flow confirm
+fresh pullback
+avoid chase
+wait current plan
+```
+
+---
+
+# 11. Ranking contract — no opaque magic score
+
+The board must not introduce an unexplained global score that silently becomes a new decision authority.
+
+Use deterministic ordered priority buckets.
+
+Default ALL ordering:
+
+```text
+1. current real-plan actionable rows
+2. near-entry rows
+3. watch/building rows
+4. wait rows
+5. extended/invalid rows
+```
+
+Within the same bucket:
+
+```text
+freshness
+→ expected-start proximity
+→ anti-chase validity
+→ immediate flow
+→ relative strength
+→ current structure quality
+→ Sonar current/peak support
+→ room/potential
+→ liquidity/executability
+→ existing presentation/source rank
+→ symbol tie-break
+```
+
+This ordering is presentation-only.
+
+It must not mutate canonical BS gate outcomes.
+
+Under FAST/MEDIUM/HOLD filters, horizon relevance moves ahead of expected-start proximity while keeping the same safety ordering.
+
+Under ROTATION filter:
+
+```text
+new candidate strength
+vs
+current OPEN position health / expected continuation
+```
+
+is presented as opportunity-cost review only.
+
+No auto SELL/BUY.
+
+---
+
+# 12. Rotation Candidates — preserve source candidate view
+
+Rotation Candidates remains a separate panel because its job differs from Trade Decision Board.
+
+```text
+Rotation Candidates
+= broader current BS/Fresh Rotation candidate universe
+
+Trade Decision Board
+= smaller interpreted/prioritized operator subset
+```
+
+Do not merge the two data identities.
+
+---
+
+# 13. Rotation Candidates compact desktop schema
+
+For the half-width comparison panel, simplify the current wide table.
+
+Recommended root columns:
+
+```text
+# |
+Coin |
+Score |
+Stage / Status |
+Flow |
+Freshness |
+Move / Room
+```
+
+Optional:
+
+```text
+Detail
+```
+
+may be represented by row-click instead of a dedicated button.
+
+Data moved out of the root table:
+
+```text
+24H / 7D / D1 EMA50
+full RSI metrics
+full volume acceleration details
+all structure columns
+all blocker stages
+generation IDs
+raw gate codes
+research tags
+```
+
+Those are still available in Candidate Detail.
+
+---
+
+# 14. Relationship among the three comparison layers
+
+The root comparison model is:
+
+```text
+MARKET MOVERS
+= what is moving now?
+
+ROTATION CANDIDATES
+= what BS/Fresh Rotation is currently tracking?
+
+TRADE DECISION BOARD
+= from current evidence, what deserves operator attention first?
+```
+
+This distinction must remain visible in headings/subtitles.
+
+No panel should pretend to be another.
+
+---
+
+# 15. Open PAPER Positions
+
+Open PAPER remains below the main comparison area.
+
+It is not removed.
+
+Default compact columns:
+
+```text
+Coin
+Lane
+Status
+Entry
+Now
+Duration
+TP Hit
+Next TP
+MFE
+MAE
+```
+
+If there are no open positions, use a one-line empty state.
+
+Do not allow an empty PAPER panel to consume large vertical space.
+
+Clicking a position selects Candidate Detail.
+
+---
+
+# 16. Candidate Detail
+
+Candidate Detail stays below the comparison board.
+
+Default semantic order:
+
+```text
+01 CURRENT CONDITION
+02 SONAR / EARLY DETECTION
+03 CURRENT ACTIONABILITY
+04 NEXT CONDITION
+05 SIGNAL / TRADE PLAN      only when current real plan exists
+06 RISK / TARGET / ROOM      only when current geometry exists
+```
+
+PRE-READY / WAIT / INVALID candidates stop after section 04 unless additional real data is available.
+
+No empty fake Entry/SL/TP cards.
+
+---
+
+# 17. Candidate Detail desktop layout
+
+```text
+┌──────────────────────────────┬──────────────────────────────┐
+│ 01 CURRENT CONDITION         │ 02 SONAR / EARLY DETECTION   │
+└──────────────────────────────┴──────────────────────────────┘
+
+┌──────────────────────────────┬──────────────────────────────┐
+│ 03 ACTIONABILITY             │ 04 NEXT CONDITION            │
+└──────────────────────────────┴──────────────────────────────┘
+
+only if current plan exists:
+
+┌──────────────────────────────┬──────────────────────────────┐
+│ 05 SIGNAL / TRADE PLAN       │ 06 RISK / TARGET / ROOM      │
+└──────────────────────────────┴──────────────────────────────┘
+```
+
+Short data stays visible.
+
+Only genuinely long detail uses expansion actions:
+
+```text
+Show Detection Evidence
+Show Full Structure
+Show Extended Targets
+```
+
+---
+
+# 18. Universal row click
+
+All of these must select the same Candidate Detail:
+
+```text
+Top Gainers
+Top Losers
+Trade Decision Board
+Rotation Candidates
+Open PAPER Positions
+```
+
+Non-action cells should select the row.
+
+Dedicated controls remain exceptions.
+
+Selection identity must protect against stale asynchronous responses:
+
+```text
+symbol
++ current opportunity identity
++ current generation identity where available
++ request sequence/version
+```
+
+A late response from a previously selected coin must never overwrite the current selection.
+
+---
+
+# 19. Copy Detail
+
+Candidate Detail header:
+
+```text
+Candidate Detail — SYMBOL
+
+[Copy Detail] [Clear]
+```
+
+Copy output is human-readable structured text, never raw JSON.
+
+It should include only data that actually exists.
+
+Example:
+
+```text
+BOTTRADE SPOT — CANDIDATE DETAIL
+
+Symbol: SAGAUSDT
+Observed At: ...
+Market Freshness: ...
+BS Freshness: ...
+
+CURRENT CONDITION
+...
+
+SONAR / EARLY DETECTION
+...
+
+CURRENT ACTIONABILITY
+...
+
+NEXT CONDITION
+...
+
+SIGNAL / TRADE PLAN
+... only if current plan exists ...
+
+RISK / TARGET / ROOM
+... only if valid geometry exists ...
+```
+
+Clear removes selected coin only.
+
+It must not reset:
+- mover window;
+- Trade Decision Board mode;
+- actionability filter;
+- Rotation sort/filter.
+
+---
+
+# 20. Lazy-loading contract
+
+Initial Live load must contain only compact board data.
+
+```text
+INITIAL ROOT
+Market Movers compact
+Trade Decision Board compact
+Rotation Candidates compact
+Open PAPER compact
+Candidate Detail empty
+```
+
+Click coin:
+
+```text
+load compact candidate detail
+```
+
+Only explicit deep actions load:
+
+```text
+Sonar evidence
+full multi-TF structure
+extended targets
+```
+
+Do not:
+- download raw research JSONL;
+- ship all candidate detail for all symbols;
+- rerun BS analysis on Candidate Detail open;
+- create browser-side Binance connections.
+
+---
+
+# 21. Market freshness
+
+The deployed UI-5 architecture already provides a backend Binance rolling-window stream and cache.
+
+V3 does not change this ownership.
+
+The Market Movers panel must continue to expose current freshness.
+
+Suggested states:
+
+```text
+LIVE
+WARNING
+STALE
+```
+
+Stale market data must never silently appear live.
+
+---
+
+# 22. SOP V2.1 alignment
+
+The one-screen board preserves the SOP principles relevant to manual trading:
+
+```text
+NEXT_MOVER != POTENTIAL_MOVER
+Immediate Flow has higher near-term relevance than reservoir flow
+active ignition can outrank latent fuel
+anti-chase always applies
+continuous discovery continues while positions are open
+rotation is opportunity-cost review, never automatic execution
+development is production-first and should answer observed trading bottlenecks
+```
+
+Therefore:
+
+```text
+Sonar
+Horizon projections
+Rotation review
+Market context
+RS
+Flow
+Structure
+Room
+```
+
+remain intelligence inputs, but they do not each receive a separate root dashboard.
+
+---
+
+# 23. Responsive behavior
+
+## Desktop >= 1200px
+
+```text
+Market Movers:
+Gainers | Losers
+
+Comparison row:
+Trade Decision Board | Rotation Candidates
+```
+
+Both comparison panels use compact fixed-height tables with internal scroll.
+
+## Tablet
+
+Market Movers may remain two columns if readable.
+
+Trade Decision Board and Rotation Candidates may stack.
+
+## Mobile
+
+Semantic order:
+
+```text
+Header
+Top Gainers
+Top Losers
+Trade Decision Board
+Rotation Candidates
+Open PAPER
+Candidate Detail
+```
+
+Filters become horizontal scroll chips.
+
+Do not maintain different data semantics between desktop and mobile.
+
+---
+
+# 24. FUI implementation revision
+
+The existing FUI-1 source simplification remains useful.
+
+Do not revert its removal of standalone root Sonar/Horizon/Rotation Review tables.
+
+The next stages are revised as follows.
+
+## FUI-2A — One-screen comparison layout
+
+- keep compact header;
+- keep Market Movers first;
+- make Market Movers fixed compact height;
+- create desktop comparison row:
+  - Trade Decision Board left;
+  - Rotation Candidates right;
+- internal panel scroll;
+- Open PAPER + Candidate Detail remain below.
+
+## FUI-2B — Trade Decision Board read model
+
+- merge the four old operator views into one board;
+- mode tags: ALL/FAST/MEDIUM/HOLD/ROTATION;
+- actionability tabs: ALL/ENTRY/NEAR/WATCH/WAIT;
+- source contract from section 7;
+- hard gate ENTRY NOW from real current plan only;
+- deterministic priority buckets;
+- no opaque magic score.
+
+## FUI-2C — Compact Rotation Candidates
+
+- preserve PRE-SIGNAL source identity;
+- reduce root columns;
+- keep raw details in Candidate Detail;
+- preserve current candidate sort/provenance internally.
+
+## FUI-3 — Universal click
+
+- Gainers;
+- Losers;
+- Trade Decision Board;
+- Rotation Candidates;
+- Open PAPER;
+- all route to one Candidate Detail;
+- stale-selection protection.
+
+## FUI-4 — Candidate Detail compact
+
+- sections 01–04 default;
+- conditional 05–06;
+- no empty plan geometry.
+
+## FUI-5 — Deep lazy detail
+
+- Show Detection Evidence;
+- Show Full Structure;
+- Show Extended Targets;
+- per-symbol lazy fetch only.
+
+## FUI-6 — Copy Detail + Clear
+
+- human-readable copy;
+- preserve root filters;
+- no JSON default.
+
+## FUI-7 — Performance/mobile acceptance
+
+Measure:
+- initial root bytes;
+- request count;
+- render/interaction latency;
+- mover age;
+- board refresh age;
+- per-symbol detail latency;
+- rapid switching behavior;
+- desktop overflow;
+- mobile usability.
+
+## FUI-8 — Exact-SHA cutover + docs
+
+Git-first only:
+
+```text
+merged exact SHA
+→ detached validation
+→ immutable presentation release
+→ presentation-only restart
+→ HTTP/feature/performance acceptance
+→ rollback receipt
+→ Git closeout docs
+```
+
+---
+
+# 25. Performance acceptance
+
+Final root must not regress into a data dump.
+
+Target:
+
+```text
+full signal_history on root        = NO
+full market mover rank index       = NO
+raw research event history         = NO
+browser Binance connection         = 0
+deep detail initial fetch          = NO
+compact decision root payload      < 500 KB uncompressed target
+```
+
+If a feature cannot fit the lightweight root contract, move it behind Candidate Detail or a dedicated page.
+
+---
+
+# 26. Functional acceptance
+
+The UI is accepted only if this workflow is possible:
+
+```text
+OPEN LIVE
+↓
+see Top Gainers + Top Losers
+↓
+simultaneously compare:
+Trade Decision Board
+vs
+Rotation Candidates
+↓
+identify 1–3 coins worth inspection
+↓
+click a coin
+↓
+within seconds understand:
+- what the coin is doing now
+- whether Sonar saw it early
+- whether it is actionable
+- what is missing
+- current signal if one exists
+- risk/target if real geometry exists
+↓
+manual trader decides
+```
+
+No research dashboard should block this path.
+
+---
+
+# 27. Visual acceptance
+
+On desktop, before Open PAPER / Candidate Detail, the operator should see only:
+
+```text
+compact header
+Market Movers
+Trade Decision Board
+Rotation Candidates
+```
+
+Standalone root tables that must remain absent:
+
+```text
+Sonar Current Pulse
+Sonar Recent Strong
+FAST horizon table
+MEDIUM horizon table
+HOLD horizon table
+Rotation Review large table
+Observation duplicate card
+large research/debug KPI grid
+```
+
+Their data remains available as evidence, dedicated-page content, or Candidate Detail input.
+
+---
+
+# 28. Safety invariants
+
+```text
+decision_authority     = unchanged
+Canonical READY owner  = unchanged
+PAPER owner            = unchanged
+Sonar thresholds       = unchanged
+Sonar capacity         = unchanged
+Fresh Rotation owner   = unchanged
+Telegram behavior      = unchanged
+BE behavior            = unchanged
+LIVE order authority   = unchanged
+```
+
+No presentation requirement may be solved by weakening a trading gate.
+
+---
+
+# 29. Next engineering session
+
+Start from the latest merged main, not from the runtime release or a stale mutable checkout.
+
+Required startup:
+
+```text
+1. read this V3 document;
+2. read SPOT_V4_FINAL_LIVE_UI_SIMPLIFICATION_PLAN_20261001.md;
+3. read active strategy workflow handoff;
+4. confirm latest main SHA;
+5. inspect production presentation/current;
+6. verify FUI-1 source state;
+7. measure current source preview dimensions/payload;
+8. implement FUI-2A only within one <=20 minute session;
+9. stop and report DONE / NOT DONE / regression status.
+```
+
+Do not combine all V3 phases into one session.
