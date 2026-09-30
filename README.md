@@ -1,3 +1,10 @@
+## 2026-09-30 — FAST consumed-plan requalification shadow V1 deployed
+
+- Exact merged/deployed SHA: `2c230cd489cb42b03ea734058263a9a38929250c`; runtime module/runner parity PASS.
+- First natural Signal Dev cycle: sidecar PASS, lifecycle errors 0, 5 consumed-plan registrations, 0 fresh shadow plans frozen because current qualification gates still required WAIT.
+- Research-only: decision authority NONE, no historical backfill/new scheduler/automatic promotion, and no admission/READY/PAPER/Telegram/BE/LIVE mutation.
+- See `docs/releases/SPOT_V4_FAST_CONSUMED_PLAN_REQUALIFICATION_SHADOW_V1.md`.
+
 ## 2026-09-30 — FAST consumed-plan requalification shadow V1 candidate
 
 - Adds a forward-only research shadow for FAST candidates suppressed because the immutable old plan is already consumed before admission.

@@ -1,6 +1,6 @@
 # Spot V4 FAST Consumed-Plan Requalification Shadow V1
 
-Status: **IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **PRODUCTION ACTIVE / NATURAL CYCLE PASS**
 
 Date: 2026-09-30
 
@@ -182,3 +182,72 @@ After exact-SHA deployment, require:
 8. no READY/PAPER/Telegram/BE/LIVE mutation;
 9. no new scheduler/service;
 10. deployment receipt and Git closeout documentation.
+
+## Production activation closeout — 2026-09-30
+
+Exact merged/deployed Git SHA:
+
+```text
+2c230cd489cb42b03ea734058263a9a38929250c
+```
+
+Controlled runtime cutover used the existing Signal Dev runner lock and changed
+only the new research module plus the existing runner integration point.
+
+```text
+RUNTIME_HASH_PARITY = PASS
+NEW_SCHEDULER       = NO
+SERVICE_RESTART     = NO
+TIMER_RESTART       = NO
+DECISION_AUTHORITY  = NONE
+AUTOMATIC_PROMOTION = NO
+ADMISSION_CHANGE    = NO
+READY_MUTATION      = NO
+PAPER_MUTATION      = NO
+TELEGRAM_MUTATION   = NO
+BE_MUTATION         = NO
+LIVE_ORDER_CHANGE   = NO
+```
+
+First natural post-cutover Signal Dev cycle:
+
+```text
+evaluated_at                  = 2026-09-30T06:33:47.092952Z
+Signal Dev status             = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count         = 0
+signal_count                  = 579
+
+shadow status                 = PASS
+registered                    = 5
+shadow_plan_frozen            = 0
+waiting_current_qualification = 5
+decisive                      = 0
+TP1_FIRST                     = 0
+STOP_FIRST                    = 0
+```
+
+The zero frozen plans are an intended safety result, not a failure: all five
+current consumed-plan candidates still failed one or more unchanged current
+qualification gates, so no fresh research plan was manufactured merely because
+the old plan was consumed.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FAST_CONSUMED_PLAN_REQUAL_SHADOW-2c230cd4-20260930T063237Z/deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FAST_CONSUMED_PLAN_REQUAL_SHADOW-2c230cd4-20260930T063237Z/rollback.sh
+```
+
+GitHub-hosted Canonical Governance and Documentation Sync runs continued to fail
+before executing any job steps, matching the existing repository Actions
+infrastructure condition seen on recent merged PRs. The exact same governance
+and documentation-sync scripts were executed from the fresh exact-main VPS
+worktree and both passed before merge/deploy.
+
+This closeout authorizes forward evidence collection only. It does not authorize
+promotion into canonical FAST admission.

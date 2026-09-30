@@ -1,3 +1,11 @@
+## 2026-09-30 — FAST Consumed-Plan Requalification Shadow V1 Production Activation
+
+- Deployed exact merged SHA `2c230cd489cb42b03ea734058263a9a38929250c` with module/runner runtime hash parity PASS using the existing Signal Dev runner lock.
+- First natural cycle at `2026-09-30T06:33:47.092952Z` returned Signal Dev `PASS_WITH_BLOCKED_ROWS`, lifecycle errors 0, and shadow status PASS.
+- Shadow cohort started with 5 consumed-plan registrations, 0 fresh plans frozen, and all 5 still waiting under unchanged current qualification gates.
+- No new scheduler, service/timer restart, automatic promotion, admission/READY/PAPER/Telegram/BE/LIVE mutation.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FAST_CONSUMED_PLAN_REQUAL_SHADOW-2c230cd4-20260930T063237Z/deploy.receipt.txt`.
+
 ## 2026-09-30 — FAST Consumed-Plan Requalification Shadow V1
 
 - Added a forward-only research shadow for current FAST-strength episodes suppressed because their immutable READY plan was already consumed before admission.
