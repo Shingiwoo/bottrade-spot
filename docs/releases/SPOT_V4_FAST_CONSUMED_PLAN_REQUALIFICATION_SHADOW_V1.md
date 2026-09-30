@@ -1,0 +1,184 @@
+# Spot V4 FAST Consumed-Plan Requalification Shadow V1
+
+Status: **IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+
+Date: 2026-09-30
+
+## Purpose
+
+Measure whether a current FAST-strength episode deserves a **fresh plan**
+after the immutable canonical READY plan has already been consumed before
+admission.
+
+Primary causal trigger:
+
+```text
+FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION
+```
+
+This is not a room-threshold relaxation and does not turn WAIT_RETEST,
+WAIT_RECLAIM, WAIT_PULLBACK, CHASE, or INVALID into entry.
+
+## R1/R2 evidence basis
+
+The forward false-negative audit showed that after removing historical
+`DECISION_MISSING`, a material share of missed +4% episodes had an old plan
+whose TP1/geometry was already consumed. The repair target is therefore plan
+freshness / generation ownership, not global weakening of RS, flow, anti-chase,
+or retest/reclaim gates.
+
+## Contract
+
+```text
+current FAST-strength episode
++ latest suppressed FAST generation
++ consumed immutable plan reason
+        ↓
+register forward-only shadow lineage
+        ↓
+require CURRENT Sonar qualification
++ exact FAST-strength episode identity
++ CURRENT Entry Decision actionable
++ CURRENT RS strong
++ CURRENT immediate flow active
++ no chase
++ no mature-resistance hard block
++ valid current structural invalidation
+        ↓
+freeze FRESH SHADOW PLAN
+        ↓
+forward outcome observation
+```
+
+The old canonical plan is preserved only as baseline provenance:
+
+```text
+baseline disposition = SUPPRESSED_CONSUMED_PLAN
+scored_as_trade       = false
+```
+
+The shadow plan freezes:
+
+- current decision-time entry reference;
+- current structural invalidation;
+- structural risk;
+- TP1 = max(4%, 2R) from the **fresh entry**;
+- current resistance room;
+- 1H setup, 15M structure, 5M execution;
+- RS, flow, anti-chase/extension, BTC context;
+- exact FAST-strength episode identity;
+- immutable shadow-plan SHA256.
+
+## Forward outcome
+
+Outcome begins only **after shadow-plan freeze**. No historical backfill is
+allowed.
+
+The first pass observes the same bounded current-price snapshots already
+persisted by FAST false-negative evidence and tracks:
+
+```text
+TP1_FIRST
+STOP_FIRST
+OPEN
+2h / 6h / 12h snapshots
+MFE / MAE from post-freeze observations
+```
+
+This is research evidence, not canonical trade PnL.
+
+## Runtime integration
+
+The producer is integrated as a fail-open sidecar inside the existing canonical
+Signal Dev PAPER cycle, immediately after the FAST false-negative observer.
+
+No new timer or service is added.
+
+Runtime output:
+
+```text
+research/spot_v4_fast_consumed_plan_requalification_shadow_v1/state.json
+research/spot_v4_fast_consumed_plan_requalification_shadow_v1/latest.json
+research/spot_v4_fast_consumed_plan_requalification_shadow_v1/events.jsonl
+```
+
+## Safety boundary
+
+```text
+DECISION_AUTHORITY          = NONE
+EXECUTION_EFFECT            = NONE
+AUTOMATIC_PROMOTION         = false
+OUTCOME_FEEDBACK_SELECTION  = false
+ADMISSION_CHANGE            = false
+QUALITY_THRESHOLD_CHANGE    = false
+READY_MUTATION              = false
+PAPER_MUTATION              = false
+TELEGRAM_MUTATION           = false
+BE_MUTATION                 = false
+LIVE_ORDER_CHANGE           = false
+NEW_SCHEDULER               = false
+HISTORICAL_BACKFILL         = false
+```
+
+The current WAIT / RS / flow / anti-chase / resistance / structural-risk gates
+remain unchanged.
+
+## Validation before deployment
+
+Syntax:
+
+```text
+py_compile = PASS
+```
+
+Direct zero-argument targeted regression completed with the VPS runtime Python
+environment:
+
+```text
+new consumed-plan shadow tests                  6/6 PASS
+FAST false-negative tests                       6/6 PASS
+FAST strength-first admission tests            23/23 PASS
+FAST admission lifecycle tests                  7/7 PASS
+Sonar FAST qualification tests                 18/18 PASS
+Sonar entry-decision forward tests             15/15 PASS
+---------------------------------------------------------
+completed before pytest-only module boundary   75/75 PASS
+```
+
+The host does not currently provide the `pytest` package to either system
+Python or the Spot runtime venv; pytest-dependent modules were therefore not
+claimed as executed in this predeploy pass.
+
+Read-only current-state dry-run from exact main inputs:
+
+```text
+registered                     = 4
+shadow_plan_frozen             = 0
+waiting_current_qualification  = 4
+decisive                       = 0
+
+current consumed-plan symbols:
+STGUSDT
+ARKUSDT
+0GUSDT
+GLMRUSDT
+```
+
+All four remained WAIT under current gates. This is the intended safety result:
+the new shadow does not reinterpret a consumed plan as automatic re-entry.
+
+## Deployment acceptance
+
+After exact-SHA deployment, require:
+
+1. runtime blob parity for module + runner;
+2. existing Signal Dev PAPER cycle remains successful;
+3. sidecar status = PASS;
+4. no historical registration backfill;
+5. current WAIT candidates may remain WAIT;
+6. a future shadow plan may freeze only after existing qualification and entry
+   decision become actionable;
+7. lifecycle errors remain zero;
+8. no READY/PAPER/Telegram/BE/LIVE mutation;
+9. no new scheduler/service;
+10. deployment receipt and Git closeout documentation.

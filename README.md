@@ -1,3 +1,11 @@
+## 2026-09-30 — FAST consumed-plan requalification shadow V1 candidate
+
+- Adds a forward-only research shadow for FAST candidates suppressed because the immutable old plan is already consumed before admission.
+- A fresh shadow plan can freeze only after the existing current Sonar qualification/Entry Decision gates are actionable; WAIT/RS/flow/anti-chase/resistance/risk semantics are unchanged.
+- No historical backfill, no new scheduler, no automatic promotion, and no READY/PAPER/Telegram/BE/LIVE mutation.
+- Predeploy targeted zero-argument regression completed 75/75 PASS through the available non-pytest boundary; current-state dry-run registered 4 consumed-plan cases and froze 0 plans because all four still failed current qualification gates.
+- See `docs/releases/SPOT_V4_FAST_CONSUMED_PLAN_REQUALIFICATION_SHADOW_V1.md`.
+
 ## 2026-09-24 — Active Signal web Trigger xN deployed
 
 - Signal Dev Active web table adds a Trigger column: x1 initial, x2/x3/x4/... repeat confirmation.

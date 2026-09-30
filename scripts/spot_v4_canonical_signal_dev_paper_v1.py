@@ -52,6 +52,9 @@ from screener_v33.spot_v4.fast_admission_forward_quality_v1 import (  # noqa: E4
 from screener_v33.spot_v4.fast_market_mover_false_negative_v1 import (  # noqa: E402
     build_false_negative_snapshot,
 )
+from screener_v33.spot_v4.fast_consumed_plan_requalification_shadow_v1 import (  # noqa: E402
+    build_consumed_plan_requalification_shadow,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -1635,6 +1638,7 @@ def run_cycle(
             "live_order_change": False,
         }
 
+    false_negative_snapshot: dict[str, Any] = {}
     try:
         false_negative_root = (
             state_root.parent / "spot_v4_fast_market_mover_false_negative_v1"
@@ -1673,6 +1677,61 @@ def run_cycle(
             "outcome_feedback_to_selection": False,
             "decision_authority": "NONE",
             "execution_effect": "NONE",
+            "live_order_change": False,
+        }
+
+    try:
+        consumed_shadow_root = (
+            state_root.parent / "spot_v4_fast_consumed_plan_requalification_shadow_v1"
+        )
+        consumed_shadow_state_path = consumed_shadow_root / "state.json"
+        consumed_shadow_snapshot, consumed_shadow_state, consumed_shadow_events = (
+            build_consumed_plan_requalification_shadow(
+                candidates,
+                fast_admission_lifecycle,
+                _json(SONAR_FAST_QUALIFICATION_LATEST, {}),
+                sonar_entry_decisions,
+                false_negative_snapshot,
+                prior_state=_json(consumed_shadow_state_path, {}),
+                evaluated_at=now,
+            )
+        )
+        _atomic_json(consumed_shadow_state_path, consumed_shadow_state)
+        _atomic_json(
+            consumed_shadow_root / "latest.json",
+            consumed_shadow_snapshot,
+        )
+        for event in consumed_shadow_events:
+            _append_jsonl(consumed_shadow_root / "events.jsonl", event)
+        result["fast_consumed_plan_requalification_shadow"] = {
+            "status": "PASS",
+            "model": consumed_shadow_snapshot.get("model"),
+            "schema_version": consumed_shadow_snapshot.get("schema_version"),
+            "summary": consumed_shadow_snapshot.get("summary"),
+            "latest_path": str(consumed_shadow_root / "latest.json"),
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except Exception as exc:
+        result["fast_consumed_plan_requalification_shadow"] = {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:240],
+            "historical_backfill": False,
+            "outcome_feedback_to_selection": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
             "live_order_change": False,
         }
 
