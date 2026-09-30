@@ -1,6 +1,6 @@
 # Spot V4 Web Project Progress Status V1
 
-Status: **IMPLEMENTED / PRE-DEPLOY**
+Status: **PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
 
 Date: 2026-09-30
 
@@ -153,3 +153,75 @@ git diff --check                            = PASS
 The production presentation deployment remains exact-SHA and immutable. Only
 the presentation Web service may be restarted during cutover; Unified BS,
 Signal Dev PAPER, BE and trading timers are outside this change.
+
+
+## Production activation closeout — 2026-09-30
+
+Controlled presentation cutover completed from exact merged Git SHA:
+
+```text
+PR            = #520
+DEPLOY_SHA    = 5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+OLD_RELEASE   = 15c9d675171b4e09c20563805f28c91c5669b7a1
+NEW_RELEASE   = 5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+
+STAGE_PARITY   = 16/16 PASS
+RELEASE_PARITY = 16/16 PASS
+HTTP_ACCEPTANCE= PASS
+FINAL_STATUS   = PASS_PROJECT_PROGRESS_STATUS_EXACT_SHA_CUTOVER
+```
+
+Only `fresh-rotation-web.service` was restarted. Unified BS and canonical
+Signal Dev PAPER timers remained active and were not restarted. No BE timer,
+trading gate, READY authority, Telegram path, or LIVE-order behavior changed.
+
+Post-cutover runtime verification:
+
+```text
+presentation/current = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+                       5755d12cfb3351c2c3a5bd4047563f49a2bf5f19
+
+fresh-rotation-web.service                  = active
+spot-v4-unified-bs-v1.timer                 = active
+spot-v4-canonical-signal-dev-paper-v1.timer = active
+
+Evidence Registry schema = 1.1.0
+Project Progress model   = SPOT_V4_PROJECT_PROGRESS_STATUS_V1
+
+DONE                  = 3
+ACTIVE_COLLECTING     = 3
+WAIT_SAMPLE           = 1
+PENDING               = 4
+PRECALIBRATION        = 1
+FINAL_UI              = 1
+```
+
+Consumed-plan runtime snapshot at cutover:
+
+```text
+registered = 50
+frozen     = 4
+open       = 4
+TP1_FIRST  = 0
+STOP_FIRST = 0
+decisive   = 0
+
+validation = WAIT_SAMPLE
+promotion  = NOT_ELIGIBLE_YET
+```
+
+These are runtime evidence counts, not promotion thresholds. The status view
+continues to read them from persisted evidence on refresh.
+
+The root cutover receipt and rollback are:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PROJECT_PROGRESS_STATUS-5755d12c-20260930T081252Z/
+  ui-cutover.receipt.txt
+  rollback.sh
+```
+
+Visual browser QA could not be run on the VPS because Browser/Playwright/
+Chromium were unavailable. HTTP, API, HTML/static-contract acceptance passed,
+including the live `/research` page exposing the Project Status panel.
