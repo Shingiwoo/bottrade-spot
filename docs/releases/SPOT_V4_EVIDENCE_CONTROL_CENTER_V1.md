@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **E1/E2/E3/E4 PRODUCTION ACTIVE · E5 OBSERVATION INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
+Status: **E1/E2/E3/E4/E5 PRODUCTION ACTIVE · EXACT-SHA CUTOVER PASS**
 
 Date: 2026-09-30
 
@@ -529,5 +529,100 @@ BE_CHANGE = NO
 LIVE_ORDER_CHANGE = NO
 ```
 
-E5 production deployment remains pending a separate exact-SHA controlled
-cutover. E6 `/performance` is not part of E5.
+E5 production deployment completed successfully through the exact-SHA controlled
+cutover documented below. E6 `/performance` is not part of E5.
+
+## E5 production activation closeout — 2026-09-30
+
+Controlled presentation deployment completed successfully from exact merged Git SHA:
+
+```text
+DEPLOY_SHA=c944eee494ca41fce9ce539ca6ebbe822007d056
+OLD_PRESENTATION=f22226b5260da6b1a9474f0af00a30be39c8110d
+NEW_PRESENTATION=c944eee494ca41fce9ce539ca6ebbe822007d056
+STAGE_PARITY=16/16
+RELEASE_PARITY=16/16
+POST_CUTOVER_RELEASE_PARITY=16/16
+FINAL_STATUS=PASS_E5_OBSERVATION_EVIDENCE_EXACT_SHA_CUTOVER
+```
+
+Post-cutover runtime acceptance:
+
+```text
+/health                               = 200
+/api/v2/observation                   = 200
+/api/v2/observation/false-negative    = 200
+/api/v2/research/evidence             = 200
+/observation                          = 200
+/sonar                                = 200
+/performance                          = 200
+fresh-rotation-web.service            = active
+spot-v4-unified-bs-v1.timer           = active
+signal-dev-paper timer                = active
+```
+
+Runtime safety remained unchanged:
+
+```text
+decision_authority             = NONE
+presentation_only              = true
+market_fetch                    = false
+automatic_promotion            = false
+outcome_feedback_to_selection  = false
+btc_regime_available           = false
+btc_regime_status              = NOT_RECORDED_IN_SOURCE_V1
+```
+
+Point-in-time Post-Exit state at closeout:
+
+```text
+observation_active       = 20
+monitoring_rows          = 18
+closed_tp1               = 11
+closed_pre_tp1           = 6
+reconciled               = 1
+counterfactual_tp2_plus  = 10
+```
+
+Point-in-time FAST False-Negative 6h state:
+
+```text
+registered               = 766
+resolved_6h              = 489
+hit_4pct_rate            = 24.3354%
+hit_10pct_rate           = 8.5890%
+btc_regime_status        = NOT_RECORDED_IN_SOURCE_V1
+```
+
+These values are forward-moving evidence, not fixed promotion thresholds.
+
+Evidence Registry health at closeout:
+
+```text
+total             = 13
+fresh             = 12
+stale             = 0
+broken            = 1
+ready_for_review  = 4
+wait_dependency   = 2
+```
+
+The one BROKEN producer remains visible by design and is independent from E5
+deployment health.
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E5_OBSERVATION_EVIDENCE-c944eee4-20260930T030721Z/rollback.sh
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_E5_OBSERVATION_EVIDENCE-c944eee4-20260930T030721Z/ui-cutover.receipt.txt
+```
+
+Next implementation phase is E6 `/performance` evidence integration. E6 is
+not part of this activation closeout.

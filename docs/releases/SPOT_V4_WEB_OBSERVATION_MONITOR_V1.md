@@ -273,5 +273,23 @@ BTC regime remains explicitly unavailable because producer V1 does not persist
 a causal regime at registration; the UI shows `NOT_RECORDED_IN_SOURCE_V1`
 instead of backfilling from current market conditions.
 
-Production activation of this E5 extension is pending. The existing production
-Post-Exit Observation page remains unchanged until that cutover.
+This paragraph described the pre-cutover state. E5 production activation is now
+complete; the exact-SHA production closeout is documented below.
+
+## Evidence Control Center E5 production closeout — 2026-09-30
+
+E5 is now active in production at exact presentation SHA
+`c944eee494ca41fce9ce539ca6ebbe822007d056`.
+
+Runtime acceptance passed for Post-Exit Observation, FAST False-Negative
+Observation, the Evidence Registry, and the existing Sonar/Performance pages.
+Presentation parity passed `16/16` before and after cutover.
+
+BTC regime remains intentionally `NOT_RECORDED_IN_SOURCE_V1`; production does
+not backfill historical false-negative rows from current BTC conditions.
+
+Only `fresh-rotation-web.service` restarted. Unified BS and canonical Signal
+Dev PAPER timers remained active.
+
+No new Binance request, producer/scheduler change, BS/READY/PAPER/Telegram/BE/
+LIVE mutation was introduced.
