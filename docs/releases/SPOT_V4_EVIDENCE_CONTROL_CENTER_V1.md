@@ -1,6 +1,6 @@
 # Spot V4 Evidence Control Center V1
 
-Status: **PRODUCTION ACTIVE — E1/E2/E3 EXACT-SHA CUTOVER PASS**
+Status: **E1/E2/E3 PRODUCTION ACTIVE · E4 SONAR INTEGRATION IMPLEMENTED IN GIT / DEPLOYMENT PENDING**
 
 Date: 2026-09-30
 
@@ -283,3 +283,53 @@ SPOT_V4_EVIDENCE_CONTROL_CENTER-68daba91-20260930T002555Z/ui-cutover.receipt.txt
 
 Next implementation phase is E4 `/sonar` evidence integration. E4 remains a
 separate presentation-only change and is not part of this production closeout.
+
+## E4 `/sonar` evidence integration
+
+E4 extends the dedicated Sonar page with decision-forward evidence without
+changing the Sonar producer, qualification scheduler, or trading authority.
+
+The page now surfaces:
+
+- FAST Decision Coverage from the existing `decision_forward` summary;
+- registered episodes, actionable registrations, actionable 180m resolutions,
+  and descriptive pending-180m count;
+- the existing producer sample gate as `SAMPLE READY · MANUAL REVIEW` versus
+  `COLLECTING`; this is not automatic promotion;
+- action-distribution rows for DIRECT_ENTRY, BREAKOUT_CONFIRMATION,
+  WAIT_RETEST, WAIT_RECLAIM, WAIT_PULLBACK, CHASE, and INVALID;
+- FAST-scoped Evidence Registry cards with producer-supplied health, maturity,
+  `review_ready`, `promotion_ready`, and `next_action`.
+
+The UI intentionally does not invent `eligible/covered/missing` metrics because
+the current persisted decision-forward contract does not expose those fields.
+Where the source only supports registered/actionable/resolved counts, E4 labels
+those exact concepts instead of deriving stronger semantics.
+
+`Pending 180m` is descriptive cohort arithmetic only:
+
+```text
+max(0, actionable_registered - actionable_resolved_180m)
+```
+
+It is not a policy gate and does not affect promotion, READY, or execution.
+
+FAST evidence readiness is rendered from `/api/v2/research/evidence`; browser
+JavaScript does not compare sample/decisive/mature counts against thresholds.
+
+Safety boundary:
+
+```text
+DECISION_AUTHORITY = NONE
+AUTOMATIC_PROMOTION = false
+NEW_MARKET_REQUEST = NO
+SONAR_SCHEDULER_CHANGE = NO
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+```
+
+E4 production deployment remains pending a later exact-SHA controlled cutover.
