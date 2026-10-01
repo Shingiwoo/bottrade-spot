@@ -22,7 +22,8 @@ USER_AGENT = "bottrade-spot-external-intelligence-shadow/1.0"
 EVENT_RETENTION_HOURS = 72
 MAX_EVENTS = 2500
 CORRELATION_WINDOW_SECONDS = 6 * 3600
-DEFAULT_TIMEOUT_SECONDS = 12
+DEFAULT_TIMEOUT_SECONDS = 15
+DEFAULT_FETCH_ATTEMPTS = 2
 
 SOURCE_DEFS = (
     {
@@ -657,8 +658,34 @@ def build_snapshot(
     fetched_events: list[dict[str, Any]] = []
 
     def fetch_source(source):
+        payload = None
+        fetch_errors = []
+        attempts_used = 0
+        for attempt in range(1, DEFAULT_FETCH_ATTEMPTS + 1):
+            attempts_used = attempt
+            try:
+                payload = fetcher(source["url"], DEFAULT_TIMEOUT_SECONDS)
+                break
+            except Exception as exc:
+                fetch_errors.append(f"{type(exc).__name__}:{exc}")
+
+        if payload is None:
+            return {
+                "source_key": source["key"],
+                "source_name": source["name"],
+                "family": source["family"],
+                "url": source["url"],
+                "status": "ERROR",
+                "message_count": 0,
+                "parsed_event_count": 0,
+                "latest_event_at": None,
+                "fetch_attempts": attempts_used,
+                "recovered_after_retry": False,
+                "last_fetch_error": fetch_errors[-1] if fetch_errors else None,
+                "error": fetch_errors[-1] if fetch_errors else "FETCH_FAILED",
+            }, []
+
         try:
-            payload = fetcher(source["url"], DEFAULT_TIMEOUT_SECONDS)
             messages = parse_telegram_page(payload)
             parsed = []
             for message in messages:
@@ -675,6 +702,9 @@ def build_snapshot(
                 "message_count": len(messages),
                 "parsed_event_count": len(parsed),
                 "latest_event_at": latest_at,
+                "fetch_attempts": attempts_used,
+                "recovered_after_retry": bool(fetch_errors),
+                "last_fetch_error": fetch_errors[-1] if fetch_errors else None,
                 "error": None,
             }
             return health, parsed
@@ -688,6 +718,9 @@ def build_snapshot(
                 "message_count": 0,
                 "parsed_event_count": 0,
                 "latest_event_at": None,
+                "fetch_attempts": attempts_used,
+                "recovered_after_retry": bool(fetch_errors),
+                "last_fetch_error": fetch_errors[-1] if fetch_errors else None,
                 "error": f"{type(exc).__name__}:{exc}",
             }, []
 
