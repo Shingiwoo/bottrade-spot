@@ -118,3 +118,19 @@ fail-open research sidecar.
 
 CoinSonar V2 is evidence-only. Entry still requires the canonical
 Sonar/FAST-strength plus Binance/raw structure/flow/retest analysis.
+
+
+## Exact-SHA presentation cutover
+
+Cutover helper:
+
+    deploy/sonar_v2_coinsonar_v1/cutover.sh
+
+The script requires root plus one exact Git SHA, verifies its own Git blob,
+stages only spot_v4_web from that SHA, checks stage/release parity, validates
+External Intelligence schema 1.1.0 and CoinSonar source health, performs an
+atomic presentation symlink switch, restarts only fresh-rotation-web.service,
+runs /sonar-v2 and API acceptance, and writes an automatic rollback script.
+
+No Unified BS, Signal Dev, BE, PAPER, Telegram, or LIVE execution service is
+restarted or mutated by this presentation cutover.
