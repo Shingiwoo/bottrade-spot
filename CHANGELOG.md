@@ -1,3 +1,12 @@
+## 2026-10-01 — Market Movers Top-10 cutover preflight grep fix
+
+- First root cutover attempt for Market Movers Top-10 height stopped safely in SOURCE PREFLIGHT before immutable release/cutover.
+- Root cause: basic-regex `grep -q` parsed the literal JavaScript `[]` in `(rows || []).slice(0, 10)` as an invalid character class.
+- All literal source-preflight assertions now use `grep -Fq --`.
+- Added regression preventing the regex-sensitive Top-10 renderer assertion from returning to ordinary `grep -q`.
+- Failed attempt status was `FAIL_MARKET_MOVER_TOP10_HEIGHT_PRECUTOVER_NO_RUNTIME_CHANGE`; production remained on the previous presentation release.
+- No BS/READY/PAPER/Telegram/BE/LIVE-order change.
+
 ## 2026-10-01 — Market Movers Top-10 full-height view
 
 - Removed the 220px desktop height cap from Market Movers so all 10 Top Gainers and all 10 Top Losers are visible without vertical scrolling.

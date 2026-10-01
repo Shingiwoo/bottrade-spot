@@ -99,12 +99,12 @@ done < <(gitc ls-tree -r --name-only "$SHA" -- spot_v4_web)
 echo "STAGE_PARITY=$pass/$total PASS"
 
 echo "=== 4. SOURCE PREFLIGHT ==="
-grep -q '/static/app.css?v=10a34' "$STAGE/spot_v4_web/static/index.html"
-grep -q 'max-height:none;' "$STAGE/spot_v4_web/static/app.css"
-grep -q 'overflow-y:visible;' "$STAGE/spot_v4_web/static/app.css"
-grep -q 'max-height:320px;' "$STAGE/spot_v4_web/static/app.css"
-grep -q 'const visible = (rows || []).slice(0, 10);' "$STAGE/spot_v4_web/static/app.js"
-grep -q 'href="/sonar-v2"' "$STAGE/spot_v4_web/static/index.html"
+grep -Fq -- '/static/app.css?v=10a34' "$STAGE/spot_v4_web/static/index.html"
+grep -Fq -- 'max-height:none;' "$STAGE/spot_v4_web/static/app.css"
+grep -Fq -- 'overflow-y:visible;' "$STAGE/spot_v4_web/static/app.css"
+grep -Fq -- 'max-height:320px;' "$STAGE/spot_v4_web/static/app.css"
+grep -Fq -- 'const visible = (rows || []).slice(0, 10);' "$STAGE/spot_v4_web/static/app.js"
+grep -Fq -- 'href="/sonar-v2"' "$STAGE/spot_v4_web/static/index.html"
 echo "TOP10_VIEW_CONTRACT=PASS"
 
 echo "=== 5. IMMUTABLE RELEASE ==="

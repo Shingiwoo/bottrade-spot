@@ -28,3 +28,27 @@ The Market Movers renderer already returns only Top 10 per side, but Final Live 
 Prepared script: `deploy/market_mover_top10_height_v1/cutover.sh`.
 
 The script is root-only, exact-SHA Git-first, creates an immutable presentation release, verifies file parity, restarts only `fresh-rotation-web.service`, preserves current SonarV2 route, and auto-rolls back on failed acceptance.
+
+## First cutover attempt / preflight fix
+
+The first root cutover attempt stopped before runtime mutation with:
+
+```text
+FINAL_STATUS=FAIL_MARKET_MOVER_TOP10_HEIGHT_PRECUTOVER_NO_RUNTIME_CHANGE
+```
+
+Cause:
+
+```text
+grep: Unmatched [, [^, [:, [., or [=
+```
+
+The script was checking the literal JavaScript renderer expression `(rows || []).slice(0, 10)` using basic-regex `grep -q`. The empty square brackets are valid JavaScript but invalid as a grep character class.
+
+Fix:
+
+```text
+literal source checks -> grep -Fq --
+```
+
+The failed attempt occurred before immutable release creation/cutover. Production remained unchanged. A new merged exact SHA is required for the corrected root cutover.
