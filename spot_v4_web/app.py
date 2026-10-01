@@ -70,6 +70,11 @@ def research():
     return FileResponse(STATIC / "research.html")
 
 
+@app.get("/sonar-v2")
+def sonar_v2():
+    return FileResponse(STATIC / "live-v2.html")
+
+
 @app.get("/live-v2")
 def live_v2():
     return FileResponse(STATIC / "live-v2.html")
@@ -1713,7 +1718,7 @@ def external_intel():
             age_seconds = max(0.0, (datetime.now(timezone.utc) - evaluated_at).total_seconds())
         return {
             "model": model,
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "source": payload,
             "ui": {
                 "status": "FRESH" if age_seconds is not None and age_seconds <= 420 else "STALE",

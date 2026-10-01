@@ -77,3 +77,74 @@ def test_nerdbot_promotional_copy_is_not_promoted_as_event():
         MODULE._parse_dt("2026-10-01T00:00:10Z"),
     )
     assert row is None
+
+
+def test_coinsonar_v2_micro_acceleration_parses_with_persistence():
+    row = MODULE.normalize_message(
+        source("COINSONAR_V2"),
+        {
+            "post": "CoinSonarV2/2082726",
+            "observed_at": "2026-10-01T04:47:02+00:00",
+            "text": (
+                "$ADA | #ADAUSDT | TradingView\n"
+                "Price: 0.2528 (+3.1% in 24h)\n"
+                "└1 min change: +0.6% 📈\n"
+                "229.3K USDT traded in 1 min\n"
+                "└Buys: 186.9K USDT [82%] 🟢\n"
+                "24h Vol: 35.5M USDT (Binance)\n"
+                "Alerts in this hour: 1"
+            ),
+        },
+        MODULE._parse_dt("2026-10-01T04:47:10Z"),
+    )
+    assert row["symbol"] == "ADAUSDT"
+    assert row["event_type"] == "MICRO_ACCELERATION"
+    assert row["direction"] == "UP"
+    assert row["exchange"] == "BINANCE"
+    assert row["market_type"] == "SPOT"
+    assert row["move_pct"] == 0.6
+    assert row["change24h_pct"] == 3.1
+    assert row["micro_window_seconds"] == 60
+    assert row["micro_volume_usdt"] == 229300.0
+    assert row["buy_volume_usdt"] == 186900.0
+    assert row["dominant_side"] == "BUYS"
+    assert row["dominant_pct"] == 82.0
+    assert row["alerts_this_hour"] == 1
+    assert row["observed_at_source"] == "TELEGRAM_PUBLISHED_AT"
+
+
+def test_telegram_post_identity_is_stable_across_fetch_cycles():
+    source_def = source("COINSONAR_V2")
+    message = {
+        "post": "CoinSonarV2/42",
+        "observed_at": None,
+        "text": (
+            "$MOVE | #MOVEUSDT | TradingView\n"
+            "Price: 0.0105 (+15.3% in 24h)\n"
+            "└1 min change: +0.8% 📈\n"
+            "35.3K USDT traded in 1 min\n"
+            "└Buys: 18.7K USDT [53%] 🟢\n"
+            "24h Vol: 1.7M USDT (Binance)\n"
+            "Alerts in this hour: 6"
+        ),
+    }
+    first = MODULE.normalize_message(
+        source_def, message, MODULE._parse_dt("2026-10-01T04:00:00Z")
+    )
+    second = MODULE.normalize_message(
+        source_def, message, MODULE._parse_dt("2026-10-01T04:05:00Z")
+    )
+    assert first["event_id"] == second["event_id"]
+    assert first["symbol"] == "MOVEUSDT"
+
+
+def test_telegram_html_timestamp_is_recovered_after_message_text():
+    payload = """
+    <div class="tgme_widget_message js-widget_message" data-post="CoinSonarV2/99">
+      <div class="tgme_widget_message_text">$ADA | #ADAUSDT | TradingView<br/>Price: 0.25 (+1% in 24h)<br/>1 min change: +0.6%<br/>100K USDT traded in 1 min<br/>Buys: 60K USDT [60%]<br/>Alerts in this hour: 2</div>
+      <time datetime="2026-10-01T04:47:02+00:00" class="time">04:47</time>
+    </div>
+    """
+    rows = MODULE.parse_telegram_page(payload)
+    assert len(rows) == 1
+    assert rows[0]["observed_at"] == "2026-10-01T04:47:02+00:00"
