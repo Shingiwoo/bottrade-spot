@@ -2881,3 +2881,7 @@ Desktop Market Movers previously capped each Gainer/Loser table at 220px even th
 ### Market Movers Top-10 first cutover retry note
 
 The first root cutover attempt failed safely in SOURCE PREFLIGHT because ordinary `grep -q` treated the literal JS `[]` in `slice(0, 10)` as an invalid regex. No runtime cutover occurred. The deployment script is corrected to fixed-string `grep -Fq --`; after merge use the new exact SHA, not the failed `74c83678...` SHA.
+
+### Market Movers Top-10 height production closeout
+
+Deployment `51f50d45d04d7a0dc3420e10704cac06c844515f` PASS. Desktop Market Movers now exposes all Top 10 Gainers and Top 10 Losers simultaneously; mobile remains bounded/scrollable. Independent audit verified 10/10 rows for 1H, 4H and 24H, app.css 10a34, mover age 210ms, backend stream=1, browser stream=0, exact release parity 21/21, Unified BS/PAPER timers active, and BE timers=0. No trading authority or ranking semantics changed.
