@@ -47,7 +47,7 @@ def test_fui2a_rotation_source_table_is_compact_and_bounded():
     assert "change_1h_pct" in block
     assert "change_4h_pct" in block
     assert "room_to_30d_high_pct" in block
-    assert 'selectCandidate(c, rank)' in block
+    assert 'selectCandidate(c, rank, "ROTATION_SOURCE")' in block
     assert 'rotationSourceStatus' in block
 
 
@@ -79,5 +79,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a31" in html
-    assert "/static/app.css?v=10a30" in html
+    assert "/static/app.js?v=10a32" in html
+    assert "/static/app.css?v=10a31" in html

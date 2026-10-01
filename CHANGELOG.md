@@ -1,3 +1,15 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-2C Source Checkpoint
+
+- Hardened Rotation Candidates as a distinct PRE-SIGNAL source panel; it now consumes only `rotation_candidates`, with no generic `candidates` fallback for root rendering or symbol lookup.
+- Valid source contracts are explicit: `UNIFIED_OPPORTUNITY` requires canonical identity + opportunity_id and no reserve flag; `FRESH_ROTATION_RESERVE` requires reserve flag with no canonical identity/opportunity_id. Invalid source rows are excluded fail-closed.
+- Preserved source order without UI re-sort: `presentation_rank` is visible order, `source_rotation_rank` is retained provenance and may contain valid gaps after READY/signaled exclusions.
+- Added compact provenance line (`UNIFIED/RESERVE · SRC#n`) plus DOM/tooltip presentation rank, source rank, scope and opportunity identity.
+- Source selection is explicit `ROTATION_SOURCE`; selected candidate refresh and mover-to-current-candidate lookup reuse the validated source contract.
+- Panel status reports valid/visible counts, UNIFIED/RESERVE mix, source-order state, PRE-SIGNAL scope and invalid exclusions.
+- Source mix remains dynamic: observed 6 Unified + 4 Reserve earlier, then 10 Unified + 0 Reserve after normal upstream refresh; no mix is hard-coded.
+- Focused regression = 94/94 PASS; Node syntax, Python compile, diff check, synthetic contract fixture and isolated HTTP/source acceptance PASS.
+- No runtime/service/BS/READY/PAPER/Telegram/BE/LIVE-order/Binance-stream mutation. Next: FUI-3 Universal Click / stale-selection protection.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-2B Source Checkpoint
 
 - Activated Trade Decision Board read-model with ALL/FAST/MEDIUM/HOLD/ROTATION and ALL/ENTRY/NEAR/WATCH/WAIT filters.
