@@ -2854,3 +2854,20 @@ R6_STRATEGY_PROMOTION_REVIEW_V2
 status = WAIT_R5_FORWARD_SAMPLE
 do not run promotion review until a review cell reaches >=30 decisive exact-plan outcomes
 ```
+---
+
+## Final Live UI V3 production closeout — 2026-10-01
+
+- Status: DEPLOYED / PASS.
+- Deployed exact SHA: `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
+- Previous presentation: `4388badf404322f3072fd3e8878c0c29f17acc40`.
+- Current presentation: `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FINAL_LIVE_UI_V3_FUI8-39cef332-20261001T042134Z/deploy.receipt.txt`.
+- Rollback: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FINAL_LIVE_UI_V3_FUI8-39cef332-20261001T042134Z/rollback.sh`.
+- Stage/release parity: 21/21 PASS; runtime-source parity PASS.
+- Final focused regression: 150/150 PASS.
+- Independent warm audit: root p50 1.88 ms; compact root 11.89 ms; mover 9.79 ms; Candidate Detail 2.36 ms; warm mover age 93 ms.
+- Runtime safety after cutover: Unified BS active, Signal Dev PAPER active, BE timers 0; BS/PAPER/BE/LIVE-order authority unchanged.
+- `fresh-rotation-web.service` is active/running with `Result=success`, `ExecMainStatus=0`.
+- SentinelX cannot read journal text due journal-group permissions; this is an observability limitation only because receipt, systemd state, exact release parity, and independent HTTP acceptance all pass.
+- Do not redeploy merely because later documentation commits move `main`; production remains intentionally pinned to deployed SHA `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
