@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A SOURCE COMPLETE / FUI-2B NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B SOURCE COMPLETE / FUI-2C NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1217,3 +1217,159 @@ FUI-2B — Trade Decision Board read-model
 ```
 
 Hard gates remain: `ENTRY NOW` requires current real plan geometry; `active_signals` is forbidden as ENTRY authority; OPEN positions are rotation context only; Sonar/horizon/mover ranking never creates READY.
+
+---
+
+# FUI-2B implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = 667699b508f7d5d20036ed32b4fb882fa62bbbfb
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Trade Decision Board read-model is now active in source with filters:
+
+```text
+Mode   = ALL | FAST | MEDIUM | HOLD | ROTATION
+Action = ALL | ENTRY | NEAR | WATCH | WAIT
+```
+
+`EXTENDED` and `INVALID` remain visible under ALL with warning styling and do not receive a default AVOID tab, matching the V3 contract.
+
+Source contract:
+
+```text
+rotation_candidates               = PRE-SIGNAL opportunity source
+ready_pending_positions           = current READY rows only
+open_positions                    = ROTATION context only
+active_signals                    = NEVER ENTRY authority
+```
+
+`ready_pending_positions` is accepted only when:
+
+```text
+position_state = READY
+valid entry_reference
+valid invalid_below
+>=1 finite current target
+symbol is not already economic OPEN
+```
+
+Only such a row can map to:
+
+```text
+ENTRY NOW
+```
+
+and Candidate Detail explicitly reports `YES · CURRENT PLAN`, manual decision only, no UI auto-execution.
+
+PRE-SIGNAL mapping is presentation-only:
+
+```text
+WAIT_RETEST / WAIT_REQUALIFICATION + supportive current evidence = NEAR ENTRY
+supportive immediate-flow / RS / structure / Sonar evidence      = WATCH
+insufficient current evidence                                    = WAIT
+anti-chase / narrow room                                         = EXTENDED
+invalid blocker                                                  = INVALID
+```
+
+Expected Start uses only bounded labels from current causal evidence:
+
+```text
+ACTIVE NOW | 15–30m | 30–60m | 2–4h | 4–8h | 8–24h | BUILDING | UNKNOWN
+```
+
+PRE-SIGNAL Potential remains a room class only:
+
+```text
+LIMITED ROOM | MEDIUM ROOM | HIGH ROOM | BUILDING
+```
+
+Numeric potential for READY rows is derived only from the current canonical target ladder. `room_to_30d_high_pct` is never converted into an active target path.
+
+`Why` is compact and uses current evidence:
+
+```text
+FLOW✓ / FLOW△ / FLOW×
+RS↑ / RS↓
+SONAR↑ or STRUCT✓/△
+```
+
+Immediate-flow proxy uses current 1H taker ratio + 1H volume acceleration; this preserves SOP v2.1 priority that Immediate Flow has greater NEXT_MOVER relevance than Reservoir Flow.
+
+Ranking does not use a new global score. It is an explicit lexicographic presentation order:
+
+```text
+1. actionability bucket
+2. horizon relevance under FAST/MEDIUM/HOLD filters
+3. freshness
+4. expected-start proximity
+5. anti-chase validity
+6. immediate flow
+7. RS
+8. structure
+9. Sonar
+10. room
+11. liquidity/executability
+12. existing source rank
+13. symbol tie-break
+```
+
+No `horizonProjectionScore` or `rotationCandidateRankScore` is used by the Trade Decision Board ordering.
+
+ROTATION mode adds OPEN positions as context rows only. Current OPEN health is shown first, while new candidates remain non-executing comparison rows. The weakest current OPEN context is attached to candidate `Next` text as `compare vs SYMBOL · HEALTH_STATE`; no automatic sell/buy exists.
+
+Current live snapshot during acceptance:
+
+```text
+rotation_candidates = 10
+ready_pending_positions = 0
+open_positions = 0
+active_signals observation cohort = 23
+decision_authority = NONE
+```
+
+Because natural READY/OPEN rows were absent, deterministic synthetic acceptance verified:
+
+```text
+valid READY + valid geometry       -> ENTRY NOW
+READY without valid geometry       -> excluded
+READY symbol already OPEN          -> excluded from fresh-entry set
+PRE-SIGNAL retest + evidence       -> NEAR ENTRY
+weak PRE-SIGNAL                    -> WAIT
+anti-chase PRE-SIGNAL              -> EXTENDED
+OPEN position                      -> absent from ALL
+OPEN position under ROTATION       -> OPEN_CONTEXT
+ENTRY filter                       -> only valid READY row
+```
+
+READY selection also fails closed on refresh: if the row disappears from current `ready_pending_positions`, the selected READY plan is cleared instead of keeping a stale ENTRY NOW snapshot.
+
+Current Sonar refresh rerenders the Trade Decision Board so Sonar evidence cannot stay frozen at initial page-load timing.
+
+Validation:
+
+```text
+focused FUI-1/FUI-2A/FUI-2B + UI-1..UI-7 + Sonar/BTC-resilience = 84/84 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+Official Binance Spot docs were re-checked in this session. All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows 1h/4h/1d, update speed 1000ms, changed tickers only. FUI-2B adds no Binance connection/request.
+
+Production remains unchanged:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-2C — Compact Rotation Candidates contract / source-view hardening
+```

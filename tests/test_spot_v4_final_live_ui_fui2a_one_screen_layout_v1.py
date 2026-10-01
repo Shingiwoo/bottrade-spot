@@ -19,20 +19,20 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     detail = html.index('id="candidateDetailTitle"')
     assert movers < decision < rotation < paper < detail
     assert 'class="comparison-row"' in html
-    assert "Prioritas operator terinterpretasi" in html
+    assert "Prioritas operator dari current causal evidence." in html
     assert "Source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
 
 
-def test_fui2a_trade_decision_shell_is_fail_closed_until_fui2b():
+def test_fui2a_shell_is_preserved_and_activated_only_by_fui2b_read_model():
     html, js, _ = _assets()
     assert 'id="decisionBoardRows"' in html
-    assert "FUI-2B belum aktif · tidak membuat decision row sintetis." in html
-    assert "FUI-2B pending · fail-closed" in html
-    assert html.count("disabled>") >= 10
-    # No new decision-board ENTRY authority is implemented in FUI-2A.
-    assert "function decisionBoardRows" not in js
-    assert "ready_pending_positions" not in js
+    assert 'data-decision-mode="ROTATION"' in html
+    assert 'data-decision-action="ENTRY"' in html
+    decision_shell = html.split('class="decision-filter-shell"', 1)[1].split('class="table-wrap comparison-table-wrap"', 1)[0]
+    assert "disabled>" not in decision_shell
+    assert "function decisionBoardView(payload)" in js
+    assert "function renderDecisionBoard(payload)" in js
 
 
 def test_fui2a_rotation_source_table_is_compact_and_bounded():
@@ -79,5 +79,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a30" in html
-    assert "/static/app.css?v=10a29" in html
+    assert "/static/app.js?v=10a31" in html
+    assert "/static/app.css?v=10a30" in html

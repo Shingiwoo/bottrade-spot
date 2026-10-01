@@ -2260,3 +2260,49 @@ footer {
   .decision-filter-row { flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; }
   .decision-filter-label { position:sticky; left:0; z-index:1; background:var(--panel); }
 }
+
+/* Final Live UI V3 · FUI-2B Trade Decision Board read-model */
+.trade-decision-table tr { cursor:pointer; }
+.trade-decision-table tr:hover,
+.trade-decision-table tr.selected { background:rgba(102,217,239,.06); }
+.decision-sub {
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:7.75px;
+  line-height:1.25;
+  white-space:normal;
+}
+.decision-status {
+  display:inline-flex;
+  align-items:center;
+  padding:2px 6px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  font-size:7.75px;
+  font-weight:900;
+  letter-spacing:.035em;
+  white-space:nowrap;
+}
+.decision-status.entry-now {
+  color:var(--good);
+  border-color:rgba(110,231,168,.48);
+  background:rgba(110,231,168,.10);
+}
+.decision-status.near-entry {
+  color:var(--accent);
+  border-color:rgba(102,217,239,.44);
+  background:rgba(102,217,239,.09);
+}
+.decision-status.watch {
+  color:var(--warn);
+  border-color:rgba(244,211,94,.42);
+  background:rgba(244,211,94,.09);
+}
+.decision-status.wait { color:var(--muted); }
+.decision-status.extended,
+.decision-status.invalid {
+  color:var(--bad);
+  border-color:rgba(255,155,138,.40);
+  background:rgba(255,155,138,.08);
+}

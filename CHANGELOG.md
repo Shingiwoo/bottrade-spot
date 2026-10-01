@@ -1,3 +1,17 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-2B Source Checkpoint
+
+- Activated Trade Decision Board read-model with ALL/FAST/MEDIUM/HOLD/ROTATION and ALL/ENTRY/NEAR/WATCH/WAIT filters.
+- ENTRY NOW is hard-bound to current READY rows with valid canonical plan geometry and not-already-OPEN ownership; `active_signals` is never an entry source.
+- PRE-SIGNAL actionability is presentation-only: NEAR ENTRY / WATCH / WAIT / EXTENDED / INVALID from current blocker, immediate-flow, RS, structure, Sonar and anti-chase evidence.
+- Board ranking is explicit lexicographic ordering; no new global/horizon/rotation magic score is used.
+- PRE-SIGNAL Potential remains room-class only; numeric current-plan potential comes only from real READY target geometry.
+- ROTATION mode uses economic OPEN rows as context only and compares candidates against the weakest current OPEN health state; no auto sell/buy.
+- READY selection is fail-closed across refresh and is cleared when the current READY row disappears.
+- Sonar refresh rerenders the board; no additional Binance connection/request is introduced.
+- Current natural snapshot had 10 rotation / 0 READY-pending / 0 OPEN, so deterministic synthetic acceptance covered READY/OPEN/NEAR/WAIT/EXTENDED paths.
+- Focused regression = 84/84 PASS; Node syntax, Python compile, diff check and isolated HTTP/source acceptance PASS.
+- Production remains immutable `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. Next: FUI-2C compact Rotation Candidates hardening.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-2A Source Checkpoint
 
 - Implemented V3 one-screen layout source: Market Movers → side-by-side Trade Decision Board / Rotation Candidates → Open PAPER → Candidate Detail.

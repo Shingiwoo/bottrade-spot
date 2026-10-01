@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a29">
+  <link rel="stylesheet" href="/static/app.css?v=10a30">
 </head>
 <body>
   <div class="shell">
@@ -105,27 +105,27 @@
         <div class="panel-head">
           <div>
             <h2>Trade Decision Board</h2>
-            <p class="muted">Prioritas operator terinterpretasi. Read-model FUI-2B belum diaktifkan; tidak ada ENTRY sintetis.</p>
+            <p class="muted">Prioritas operator dari current causal evidence. Presentation-only; tidak mengubah canonical READY atau execution.</p>
           </div>
-          <span id="decisionBoardStatus" class="performance-note">FUI-2B pending · fail-closed</span>
+          <span id="decisionBoardStatus" class="performance-note">Memuat decision board…</span>
         </div>
 
         <div class="decision-filter-shell" aria-label="Trade Decision Board filters">
           <div class="decision-filter-row">
             <span class="decision-filter-label">Mode</span>
-            <button class="btn mini active" disabled>ALL</button>
-            <button class="btn mini" disabled>FAST</button>
-            <button class="btn mini" disabled>MEDIUM</button>
-            <button class="btn mini" disabled>HOLD</button>
-            <button class="btn mini" disabled>ROTATION</button>
+            <button class="btn mini active" data-decision-mode="ALL">ALL</button>
+            <button class="btn mini" data-decision-mode="FAST">FAST</button>
+            <button class="btn mini" data-decision-mode="MEDIUM">MEDIUM</button>
+            <button class="btn mini" data-decision-mode="HOLD">HOLD</button>
+            <button class="btn mini" data-decision-mode="ROTATION">ROTATION</button>
           </div>
           <div class="decision-filter-row">
             <span class="decision-filter-label">Action</span>
-            <button class="btn mini active" disabled>ALL</button>
-            <button class="btn mini" disabled>ENTRY</button>
-            <button class="btn mini" disabled>NEAR</button>
-            <button class="btn mini" disabled>WATCH</button>
-            <button class="btn mini" disabled>WAIT</button>
+            <button class="btn mini active" data-decision-action="ALL">ALL</button>
+            <button class="btn mini" data-decision-action="ENTRY">ENTRY</button>
+            <button class="btn mini" data-decision-action="NEAR">NEAR</button>
+            <button class="btn mini" data-decision-action="WATCH">WATCH</button>
+            <button class="btn mini" data-decision-action="WAIT">WAIT</button>
           </div>
         </div>
 
@@ -142,7 +142,7 @@
               </tr>
             </thead>
             <tbody id="decisionBoardRows">
-              <tr><td colspan="6" class="loading">FUI-2B belum aktif · tidak membuat decision row sintetis.</td></tr>
+              <tr><td colspan="6" class="loading">Memuat current decision evidence…</td></tr>
             </tbody>
           </table>
         </div>
@@ -253,6 +253,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a30"></script>
+  <script src="/static/app.js?v=10a31"></script>
 </body>
 </html>
