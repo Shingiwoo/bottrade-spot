@@ -1241,3 +1241,44 @@ Next exact task:
 ```text
 SEB-3 — Trade Decision Board bridge
 ```
+
+
+---
+
+## SEB-3 closeout — 2026-10-01
+
+`SEB-3 — Trade Decision Board bridge` is complete and merged.
+
+```text
+implementation PR        = #570
+implementation merge SHA = cde9c1124994f05cfb95533789f8986a9946fb05
+validation                = 130 / 130 PASS
+live-data temp probe      = PASS
+production runtime        = UNCHANGED
+runtime activation        = DEFERRED_TO_SEB7
+```
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB3_CLOSEOUT_20261001.md
+```
+
+SEB-3 freezes:
+
+```text
+external-only = FAST + WATCH/DETECTED only
+external-only NEAR ENTRY = FORBIDDEN
+external-only ENTRY NOW = FORBIDDEN
+ENTRY NOW = current real READY + valid geometry only
+existing current candidate gets annotation, not duplicate row
+OPEN symbol = no standalone early row
+source failure = fail-open for canonical Board
+Candidate Detail = unchanged
+```
+
+Next exact task:
+
+```text
+SEB-4 — Candidate Detail
+```

@@ -3033,3 +3033,47 @@ External-only evidence may surface as WATCH/DETECTED with
 `WAIT CURRENT BS QUALIFICATION`. External evidence alone must not create
 NEAR ENTRY, ENTRY NOW, READY, PAPER, Telegram, BE or LIVE behavior.
 Candidate Detail remains SEB-4.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-3 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+
+SEB-3 implementation PR = #570
+SEB-3 merge SHA = cde9c1124994f05cfb95533789f8986a9946fb05
+production activation = DEFERRED_TO_SEB7
+```
+
+The existing Trade Decision Board now has a source contract for
+`early_evidence_candidates` while preserving BS/READY authority.
+
+External-only:
+
+```text
+FAST
+WATCH or DETECTED
+WAIT CURRENT BS QUALIFICATION
+```
+
+External-only cannot create NEAR ENTRY, ENTRY NOW or READY.
+
+HEMI-class current Rotation rows receive Early Evidence annotations instead of
+duplicates. MOVR-class symbols that are absent from Rotation but have current
+causal BS context may appear as FAST/WATCH attention rows.
+
+Do not repeat SEB-0/1/2/3 unless the source contract changes.
+
+Next exact task:
+
+```text
+SEB-4 — CANDIDATE DETAIL
+```
+
+SEB-4 must remain explanation/presentation-only and must not modify canonical
+entry qualification, READY, PAPER, Telegram, BE or LIVE behavior.
