@@ -934,6 +934,40 @@ def _run_unified_attention_sonar_sidecar(app_root: Path) -> dict[str, Any]:
     }
 
 
+def _run_external_intelligence_shadow_sidecar(app_root: Path) -> dict[str, Any]:
+    """Collect public external-intelligence evidence without decision authority."""
+    script = app_root / "app" / "scripts" / "spot_v4_external_intelligence_shadow_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_sonar_threshold_shadow_sidecar(app_root: Path) -> dict[str, Any]:
     """Evaluate EMA50/Change24 threshold matrix on detected Sonar rows only."""
     script = app_root / "app" / "scripts" / "spot_v4_sonar_threshold_shadow_v1.py"
@@ -1210,6 +1244,9 @@ def main() -> int:
 
     attention_sonar_sidecar = _run_unified_attention_sonar_sidecar(args.app_root)
     print("UNIFIED_ATTENTION_SONAR_SIDECAR=" + json.dumps(attention_sonar_sidecar, ensure_ascii=False, sort_keys=True))
+
+    external_intelligence_sidecar = _run_external_intelligence_shadow_sidecar(args.app_root)
+    print("EXTERNAL_INTELLIGENCE_SHADOW_SIDECAR=" + json.dumps(external_intelligence_sidecar, ensure_ascii=False, sort_keys=True))
 
     threshold_shadow_sidecar = _run_sonar_threshold_shadow_sidecar(args.app_root)
     print("SONAR_THRESHOLD_SHADOW_SIDECAR=" + json.dumps(threshold_shadow_sidecar, ensure_ascii=False, sort_keys=True))
