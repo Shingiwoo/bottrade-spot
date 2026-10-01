@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B + FUI-2C SOURCE COMPLETE / FUI-3 NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 SOURCE COMPLETE / FUI-4 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1499,4 +1499,114 @@ Next session:
 
 ```text
 FUI-3 — Universal click / stale-selection protection
+```
+
+---
+
+# FUI-3 implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = f88b8f690c75a0b642b603a3befb05b09e739b22
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Universal click is now hardened across the five operator surfaces:
+
+```text
+Top Gainers
+Top Losers
+Trade Decision Board
+Rotation Candidates
+Open PAPER Positions
+→ one Candidate Detail
+```
+
+Dedicated action controls remain exceptions and stop row propagation: mover copy, PAPER pin, PAPER copy.
+
+Selection identity is no longer symbol-only. Each selection records:
+
+```text
+source
+symbol
+opportunity_id when available
+generation_id when available
+signal_id when available
+plan_hash when available
+Market Mover window context when applicable
+selectionVersion
+```
+
+Refresh reconciliation is centralized in `reconcileSelectedCurrentRow()`. Current external rows and current Rotation source rows must still match the stored identity. If the symbol remains the same but opportunity/generation/signal/plan identity changes, the old selection is invalidated rather than silently rebound.
+
+External Candidate Detail no longer falls back to the old snapshot row when the current source row disappears. Missing/mismatched current source means selection is cleared fail-closed.
+
+Async Sonar protection now requires all three:
+
+```text
+request sequence match
+selectionVersion match
+selected symbol match
+```
+
+and external rows must still match current selection identity before a late Sonar response may rerender Candidate Detail.
+
+Deep Detail is protected by the same selectionVersion plus current identity. Cached deep detail is reused only when:
+
+```text
+symbol matches current selection
+source_evaluated_at matches current canonical source
+current opportunity/generation/signal/plan identity matches where available
+```
+
+A late response from a previous selection, or from an older same-symbol opportunity/generation, cannot overwrite the current detail surface.
+
+Market Mover selections also carry selected window context. Changing 1H/4H/24H invalidates an external mover selection instead of presenting a stale row from the prior window.
+
+Deterministic identity acceptance verified:
+
+```text
+same symbol + same opportunity/generation = MATCH
+same symbol + new opportunity             = REJECT
+same symbol + new generation              = REJECT
+same mover symbol + changed window        = REJECT
+```
+
+Isolated source acceptance:
+
+```text
+root HTML bytes = 10,803
+app asset = 10a33
+canonical UI model = SPOT_V4_CANONICAL_PRESENTATION_V1
+UI status = FRESH
+decision_authority = NONE
+rotation candidates = 10
+ready_pending_positions = 0
+open_positions = 3
+Top Gainers/Losers + Decision Board + Rotation + Open PAPER + Candidate Detail = PRESENT
+```
+
+Focused validation:
+
+```text
+FUI-1/FUI-2A/FUI-2B/FUI-2C/FUI-3 + UI-1..UI-7 + Sonar/BTC-resilience = 104/104 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+synthetic same-symbol stale identity fixture = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+Production remains unchanged:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-4 — Candidate Detail compact 01–04 + conditional 05–06
 ```

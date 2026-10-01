@@ -97,8 +97,11 @@ def test_fui2b_ready_detail_is_current_plan_and_stale_ready_selection_fails_clos
     assert 'source === "READY_PENDING" && planHasValidGeometry(sourceRow)' in js
     assert 'entryNow: "YES · CURRENT PLAN"' in js
     assert "Manual decision only · no UI auto-execution" in js
-    assert 'state.selected?.external && state.selected.source === "READY_PENDING"' in js
-    assert "state.selected = currentReady ?" in js
+    assert 'if (selection.source === "READY_PENDING")' in js
+    assert "readyPendingRows(state.payload || {})" in js
+    assert "function reconcileSelectedCurrentRow()" in js
+    assert "selectionIdentityMatches" in js
+    assert "invalidateSelection();" in js
 
 
 def test_fui2b_sonar_refresh_updates_decision_evidence():
@@ -162,5 +165,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a32" in html
+    assert "/static/app.js?v=10a33" in html
     assert "/static/app.css?v=10a31" in html

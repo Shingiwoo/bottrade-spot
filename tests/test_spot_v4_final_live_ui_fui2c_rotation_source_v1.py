@@ -114,7 +114,7 @@ def test_fui2c_row_provenance_is_retained_in_metadata_tooltip_and_visual_scope()
 def test_fui2c_selection_refresh_uses_valid_rotation_source_rows_and_source_label():
     _, js, _ = _assets()
     assert 'ROTATION_SOURCE: "Rotation Candidates · Source Pool"' in js
-    assert "const visible = rotationSourceRows(state.payload);" in js
+    assert "const visible = rotationSourceRows(state.payload || {});" in js
     candidate_lookup = js.split("function rotationCandidateForSymbol(symbol)", 1)[1].split("function currentExternalRow", 1)[0]
     assert "rotationSourceRows(state.payload || {})" in candidate_lookup
     assert "state.payload?.candidates" not in candidate_lookup
@@ -147,5 +147,5 @@ def test_fui2c_does_not_create_ready_or_execution_authority():
 
 def test_fui2c_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a32" in html
+    assert "/static/app.js?v=10a33" in html
     assert "/static/app.css?v=10a31" in html

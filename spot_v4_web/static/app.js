@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const DEEP_DETAIL_MAX_SECTIONS = 4;
@@ -1718,9 +1718,10 @@ function detailRiskHtml(c, plan) {
 
 function currentDeepDetail(symbol) {
   const cached = state.deepDetailCache.get(symbol);
-  if (!cached?.payload) return null;
+  if (!cached?.payload || state.selected?.symbol !== symbol) return null;
   const currentSource = state.payload?.ui?.source_evaluated_at || null;
   if (currentSource && cached.sourceEvaluatedAt !== currentSource) return null;
+  if (!deepPayloadMatchesSelection(state.selected, cached.payload)) return null;
   return cached;
 }
 
@@ -1849,6 +1850,7 @@ async function loadCandidateDeepDetail(expandAll=false) {
   const selected = state.selected;
   const symbol = selected?.symbol;
   if (!symbol) return;
+  const selectionVersion = state.selectionVersion;
 
   const cached = currentDeepDetail(symbol);
   if (cached) {
@@ -1870,8 +1872,9 @@ async function loadCandidateDeepDetail(expandAll=false) {
     });
     if (!response.ok) throw new Error("deep detail unavailable");
     const payload = await response.json();
-    if (requestSeq !== state.deepDetailRequestSeq || state.selected?.symbol !== symbol) return;
+    if (requestSeq !== state.deepDetailRequestSeq || selectionVersion !== state.selectionVersion || state.selected?.symbol !== symbol) return;
     if (String(payload.symbol || "").toUpperCase() !== String(symbol).toUpperCase()) return;
+    if (!deepPayloadMatchesSelection(state.selected, payload)) return;
     const currentSource = state.payload?.ui?.source_evaluated_at || null;
     if (currentSource && payload.source_evaluated_at !== currentSource) return;
 
@@ -1883,7 +1886,7 @@ async function loadCandidateDeepDetail(expandAll=false) {
     renderDeepDetailPayload(payload, expandAll);
   } catch (error) {
     if (error?.name === "AbortError") return;
-    if (requestSeq !== state.deepDetailRequestSeq || state.selected?.symbol !== symbol) return;
+    if (requestSeq !== state.deepDetailRequestSeq || selectionVersion !== state.selectionVersion || state.selected?.symbol !== symbol) return;
     const content = $("deepDetailContent");
     if (content) {
       content.className = "deep-empty";
@@ -2060,6 +2063,7 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
 
 async function loadCandidateSonar(symbol) {
   if (!symbol) return;
+  const selectionVersion = state.selectionVersion;
   const cached = state.detailSonar.get(symbol);
   if (cached && Date.now() - cached.fetchedAt < AUTO_REFRESH_MS) return;
 
@@ -2086,16 +2090,33 @@ async function loadCandidateSonar(symbol) {
     state.detailSonar.set(symbol, { row: null, fetchedAt: Date.now(), unavailable: true });
   }
 
-  if (requestSeq !== state.detailRequestSeq || state.selected?.symbol !== symbol) return;
+  if (
+    requestSeq !== state.detailRequestSeq
+    || selectionVersion !== state.selectionVersion
+    || state.selected?.symbol !== symbol
+  ) return;
+
   const selected = state.selected;
-  const candidate = selected?.external ? rotationCandidateForSymbol(symbol) : selected;
-  const row = selected?.external ? (currentExternalRow(selected) || selected.row) : selected;
+  let candidate = selected?.external ? rotationCandidateForSymbol(symbol) : selected;
+  let row = selected;
+  if (selected?.external) {
+    row = currentExternalRow(selected);
+    if (!row || !selectionIdentityMatches(selected.selectionIdentity, row, selected.source)) return;
+  }
   renderCandidateDetailV2(candidate, selected?.source || "ROTATION", row);
 }
 
 function selectCandidate(c, rank, source="ROTATION") {
-  if (state.selected?.symbol !== c.symbol) cancelDeepDetailRequest();
-  state.selected = { ...c, rank, source, external: false };
+  const selectionVersion = nextSelectionVersion();
+  cancelDeepDetailRequest();
+  state.selected = {
+    ...c,
+    rank,
+    source,
+    external: false,
+    selectionIdentity: selectionIdentity(c, source),
+    selectionVersion,
+  };
   renderRows(state.payload || {});
   renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
@@ -2117,26 +2138,7 @@ async function loadData(show=false) {
     const payload = await response.json();
 
     state.payload = payload;
-
-    if (state.selected?.external && state.selected.source === "READY_PENDING") {
-      const currentReady = readyPendingRows(payload).find(row => row.symbol === state.selected.symbol) || null;
-      state.selected = currentReady ? { ...state.selected, row: { ...currentReady } } : null;
-    }
-
-    if (state.selected && !state.selected.external) {
-      const visible = rotationSourceRows(state.payload);
-      const replacement = visible.find(c => c.symbol === state.selected.symbol);
-      if (replacement) {
-        state.selected = {
-          ...replacement,
-          rank: replacement.presentation_rank ?? (visible.indexOf(replacement) + 1),
-          source: state.selected.source || "ROTATION",
-          external: false
-        };
-      } else {
-        state.selected = null;
-      }
-    }
+    reconcileSelectedCurrentRow();
 
     renderMeta(state.payload);
     renderMarketMovers(state.payload);
@@ -2151,7 +2153,7 @@ async function loadData(show=false) {
     if (show) showToast("Data refreshed");
   } catch (err) {
     state.payload = null;
-    state.selected = null;
+    invalidateSelection();
     renderMeta({});
     renderMarketMovers({});
     renderHorizonDecisionModel({});
@@ -2521,6 +2523,93 @@ function renderRotationReview(payload) {
 }
 
 
+
+function selectionIdentity(row, source) {
+  const identity = row?.identity || {};
+  return {
+    source: String(source || "LIVE"),
+    symbol: String(row?.symbol || identity.symbol || "").toUpperCase(),
+    opportunityId: String(row?.opportunity_id || identity.opportunity_id || ""),
+    generationId: String(row?.generation_id || identity.generation_id || ""),
+    signalId: String(row?.signal_id || identity.signal_id || ""),
+    planHash: String(row?.plan_hash || identity.plan_hash || ""),
+    viewContext: source === "MARKET_GAINER" || source === "MARKET_LOSER" ? String(state.moverWindow || "1h") : "",
+  };
+}
+
+function selectionIdentityMatches(expected, row, source) {
+  if (!expected) return false;
+  const current = selectionIdentity(row, source);
+  if (expected.source !== current.source || expected.symbol !== current.symbol || expected.viewContext !== current.viewContext) return false;
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+    if (expected[key] && current[key] !== expected[key]) return false;
+  }
+  return true;
+}
+
+function deepPayloadMatchesSelection(selection, payload) {
+  if (!selection?.selectionIdentity || !payload) return false;
+  const identity = payload.identity || {};
+  const current = {
+    source: selection.selectionIdentity.source,
+    symbol: String(payload.symbol || identity.symbol || "").toUpperCase(),
+    opportunityId: String(identity.opportunity_id || ""),
+    generationId: String(identity.generation_id || ""),
+    signalId: String(identity.signal_id || ""),
+    planHash: String(identity.plan_hash || ""),
+    viewContext: selection.selectionIdentity.viewContext || "",
+  };
+  const expected = selection.selectionIdentity;
+  if (expected.symbol !== current.symbol) return false;
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+    if (expected[key] && current[key] !== expected[key]) return false;
+  }
+  return true;
+}
+
+function nextSelectionVersion() {
+  state.selectionVersion += 1;
+  state.detailRequestSeq += 1;
+  return state.selectionVersion;
+}
+
+function invalidateSelection() {
+  nextSelectionVersion();
+  cancelDeepDetailRequest();
+  state.selected = null;
+}
+
+function reconcileSelectedCurrentRow() {
+  const selected = state.selected;
+  if (!selected) return true;
+
+  if (selected.external) {
+    const current = currentExternalRow(selected);
+    if (!current || !selectionIdentityMatches(selected.selectionIdentity, current, selected.source)) {
+      invalidateSelection();
+      return false;
+    }
+    state.selected = { ...selected, row: { ...current } };
+    return true;
+  }
+
+  const visible = rotationSourceRows(state.payload || {});
+  const replacement = visible.find(row => row.symbol === selected.symbol) || null;
+  if (!replacement || !selectionIdentityMatches(selected.selectionIdentity, replacement, selected.source)) {
+    invalidateSelection();
+    return false;
+  }
+  state.selected = {
+    ...replacement,
+    rank: replacement.presentation_rank ?? (visible.indexOf(replacement) + 1),
+    source: selected.source || "ROTATION_SOURCE",
+    external: false,
+    selectionIdentity: selected.selectionIdentity,
+    selectionVersion: selected.selectionVersion,
+  };
+  return true;
+}
+
 function selectionSourceLabel(source) {
   const labels = {
     ROTATION: "Rotation Candidates",
@@ -2606,13 +2695,22 @@ function selectExternalCandidate(row, source) {
   if (!row?.symbol) return;
   const candidate = rotationCandidateForSymbol(row.symbol);
   if (candidate && source !== "READY_PENDING" && source !== "OPEN_PAPER_POSITION") {
-    const rows = state.payload?.rotation_candidates || state.payload?.candidates || [];
+    const rows = rotationSourceRows(state.payload || {});
     const rank = candidate.presentation_rank ?? (rows.indexOf(candidate) + 1);
     selectCandidate(candidate, rank, source);
     return;
   }
-  if (state.selected?.symbol !== row.symbol) cancelDeepDetailRequest();
-  state.selected = { symbol: row.symbol, source, external: true, row: { ...row } };
+
+  const selectionVersion = nextSelectionVersion();
+  cancelDeepDetailRequest();
+  state.selected = {
+    symbol: row.symbol,
+    source,
+    external: true,
+    row: { ...row },
+    selectionIdentity: selectionIdentity(row, source),
+    selectionVersion,
+  };
   renderRows(state.payload || {});
   renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
@@ -2636,17 +2734,30 @@ function renderSelectedDetail() {
     $("clearDetailBtn").disabled = true;
     return;
   }
+
   if (state.selected.external) {
-    renderExternalCandidate(currentExternalRow(state.selected) || state.selected.row, state.selected.source);
+    const current = currentExternalRow(state.selected);
+    if (!current || !selectionIdentityMatches(state.selected.selectionIdentity, current, state.selected.source)) {
+      invalidateSelection();
+      renderSelectedDetail();
+      return;
+    }
+    state.selected = { ...state.selected, row: { ...current } };
+    renderExternalCandidate(current, state.selected.source);
     return;
   }
-  selectCandidate(state.selected, state.selected.rank, state.selected.source || "ROTATION");
+
+  const current = rotationCandidateForSymbol(state.selected.symbol);
+  if (!current || !selectionIdentityMatches(state.selected.selectionIdentity, current, state.selected.source)) {
+    invalidateSelection();
+    renderSelectedDetail();
+    return;
+  }
+  renderCandidateDetailV2(current, state.selected.source || "ROTATION_SOURCE", current);
 }
 
 function clearCandidateSelection() {
-  state.detailRequestSeq += 1;
-  cancelDeepDetailRequest();
-  state.selected = null;
+  invalidateSelection();
   renderRows(state.payload || {});
   renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
