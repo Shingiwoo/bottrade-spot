@@ -1,3 +1,14 @@
+## 2026-10-01 — Market Movers Top-10 height deployed
+
+- Exact presentation SHA `51f50d45d04d7a0dc3420e10704cac06c844515f` deployed successfully.
+- Desktop Market Movers now shows all 10 Top Gainers and all 10 Top Losers without vertical height clipping.
+- 1H / 4H / 24H each verified at 10 Gainers + 10 Losers.
+- Mobile remains bounded to 320px with vertical scroll.
+- Stage/release parity = 21/21 PASS; HTTP acceptance PASS.
+- Warm mover age = 210ms; backend Binance connection = 1; browser Binance connection = 0.
+- Unified BS and Signal Dev were not restarted; BE timers remain 0.
+- Production remains pinned to the deployed exact SHA; this docs-only closeout does not require redeployment.
+
 ## 2026-10-01 — Market Movers Top-10 cutover preflight grep fix
 
 - First root cutover attempt for Market Movers Top-10 height stopped safely in SOURCE PREFLIGHT before immutable release/cutover.

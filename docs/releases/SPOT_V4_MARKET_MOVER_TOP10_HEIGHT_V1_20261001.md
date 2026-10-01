@@ -1,7 +1,7 @@
 # Spot V4 Market Movers Top-10 Height V1
 
 Date: 2026-10-01
-Status: **SOURCE READY / EXACT-SHA CUTOVER REQUIRED**
+Status: **DEPLOYED / PASS**
 
 ## Problem
 
@@ -52,3 +52,85 @@ literal source checks -> grep -Fq --
 ```
 
 The failed attempt occurred before immutable release creation/cutover. Production remained unchanged. A new merged exact SHA is required for the corrected root cutover.
+
+## Production closeout
+
+Deployed exact SHA:
+
+```text
+51f50d45d04d7a0dc3420e10704cac06c844515f
+```
+
+Previous presentation:
+
+```text
+7e471771b4c4f20dcdbd9e759ebdeaecc6fa080f
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_MARKET_MOVER_TOP10_HEIGHT_V1-51f50d45-20261001T062027Z/deploy.receipt.txt
+```
+
+Rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_MARKET_MOVER_TOP10_HEIGHT_V1-51f50d45-20261001T062027Z/rollback.sh
+```
+
+Final cutover evidence:
+
+```text
+SCRIPT_PROVENANCE = PASS
+STAGE_PARITY = 21/21 PASS
+TOP10_VIEW_CONTRACT = PASS
+RELEASE_PARITY = 21/21 PASS
+HTTP_ACCEPTANCE = PASS
+MOVER_EVENT_AGE_MS = 370
+MOVER_BACKEND_CONNECTIONS = 1
+MOVER_BROWSER_BINANCE_CONNECTIONS = 0
+BE_TIMERS_ENABLED = 0
+FINAL_STATUS = PASS_MARKET_MOVER_TOP10_HEIGHT_V1_EXACT_SHA_CUTOVER
+```
+
+Independent warm audit after cutover:
+
+```text
+root HTTP = 200
+app.js = 10a37
+app.css = 10a34
+desktop Market Movers max-height = none
+desktop Market Movers overflow-y = visible
+mobile Market Movers max-height = 320px
+mobile Market Movers overflow-y = auto
+
+1H = 10 Gainers / 10 Losers
+4H = 10 Gainers / 10 Losers
+24H = 10 Gainers / 10 Losers
+
+warm mover event age = 210ms
+backend Binance connections = 1
+browser Binance connections = 0
+
+root p50 = 2.45ms
+compact root p50 = 10.56ms
+Market Movers p50 = 9.29ms
+SonarV2 p50 = 3.72ms
+```
+
+Service and safety after deployment:
+
+```text
+fresh-rotation-web.service = active/running
+Result = success
+ExecMainStatus = 0
+Unified BS timer = active
+Signal Dev PAPER timer = active
+BE timers enabled = 0
+Unified BS restart = NO
+Signal Dev restart = NO
+fresh-rotation-web restart = YES
+```
+
+The deployed presentation remains pinned to exact SHA `51f50d45d04d7a0dc3420e10704cac06c844515f`. Any later docs-only commit does not require redeployment.
