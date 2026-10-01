@@ -1425,3 +1425,24 @@ READY/PAPER/Telegram/BE/live mutation is introduced.
 Schema 2.1.0 remains historical/backward-readable. Frozen F1/A3 research
 artifacts that explicitly declare SOP_ANALYSIS_DATA_PACKET_V2@2.1.0
 compatibility are not rewritten by this upgrade.
+
+
+## External Intelligence Shadow V1 — 2026-10-01
+
+SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1 is a non-authoritative research observer for public external market-intelligence events.
+
+Primary artifact:
+research/spot_v4_external_intelligence_shadow_v1/latest.json
+
+State/event ledger:
+state.json
+events.jsonl
+
+The model may normalize public source events and compare their timestamps with persisted Sonar / FAST-strength events. It cannot create or mutate canonical opportunity, READY, Signal Dev, PAPER lifecycle, Telegram, BE, or LIVE orders.
+
+Hard authority contract:
+decision_authority = NONE
+execution_effect = NONE
+automatic_promotion = false
+
+External-before-internal timing is observational lead/lag evidence only and is not a causality claim or an entry predicate.
