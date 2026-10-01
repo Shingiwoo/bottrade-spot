@@ -1,3 +1,9 @@
+## 2026-10-01 — Performance calendar-WIB controlled deploy helper
+
+- Added root-only exact-SHA cutover helper for the calendar-WIB/filter-parity UI repair.
+- Acceptance verifies Performance calendar/FILL_AT cohort, filter-aligned summary denominator, Observation filtered summaries, false-negative filtered rates, and Research labels/UI assets.
+- Deployment restarts only fresh-rotation-web.service and auto-rolls back on acceptance failure.
+
 ## 2026-10-01 — Web performance calendar-WIB + filter parity V1
 
 - Signal Performance 24/168/720 presets sekarang memakai batas hari kalender WIB dan fill_at untuk bounded performance cohort; 24 berarti hari ini 00:00–24:00 WIB (end-exclusive).
