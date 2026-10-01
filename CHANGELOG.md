@@ -1,3 +1,14 @@
+## 2026-10-01 — Performance calendar-WIB runtime closeout
+
+- Deployed exact presentation SHA `ea7b9ac8ca5d72b388da02e4e57555b2954210a1`; stage/release parity 21/21 and HTTP filter/cohort acceptance PASS.
+- Production Signal Performance now uses calendar WIB boundaries with `FILL_AT` for bounded periods; 1 Oct FAST first fill verified as TRBUSDT at 00:41 WIB.
+- FAST 1 Oct cohort verified at 20 filled, TP1+ 10/20 = 50.0%.
+- Post-Exit Observation filtered summary matched pagination total (8/8).
+- FAST false-negative WAIT_RETEST 360m summary matched pagination total (657) with rates recomputed from 539 resolved rows.
+- Analytical Research remained FRESH, presentation-only, authority NONE; filter-summary parity code active.
+- fresh-rotation-web restarted only; Unified BS and Signal Dev remained active without restart; BE timers enabled=0.
+- Final deploy status: `PASS_PERFORMANCE_CALENDAR_WIB_FILTER_PARITY_V1_EXACT_SHA_CUTOVER`.
+
 ## 2026-10-01 — Performance cutover durable-path correction
 
 - Corrected the root handoff: temporary /mnt/spot/ext/worktrees paths are not operator-stable and may be cleaned.
