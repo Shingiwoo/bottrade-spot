@@ -129,4 +129,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=10a33" in html
+    assert "/static/app.js?v=10a34" in html

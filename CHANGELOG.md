@@ -1,3 +1,15 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-4 Candidate Detail Compact
+
+- Compacted Candidate Detail default surface to 01 Current Condition, 02 Sonar/Early Detection, 03 Current Actionability, 04 Next Condition.
+- Current Condition now shows only operator-useful Price/Source/Stage/Structure/RS/Flow/Anti-Chase/Horizon/Expected Start/Expected Move fields.
+- Section 05 SIGNAL / TRADE PLAN requires current real READY/OPEN identity and omits missing fields instead of printing fake placeholders.
+- Section 06 RISK / TARGET / ROOM additionally requires valid current entry/invalidation/target geometry.
+- Current plan lookup includes OPEN first and current valid READY second, so universal surface clicks can expose a real current plan without synthesis.
+- PRE-READY/WAIT/INVALID fake-geometry fixture produces no 05/06 sections.
+- Natural lifecycle changed INITUSDT READY→OPEN during the session; final acceptance observed 3 valid OPEN plans and 0 READY.
+- Rebased regression including upstream Live Monitor V2/External Intelligence compatibility = 117/117 PASS; Node syntax, Python compile, diff check and isolated HTTP/source acceptance PASS.
+- No runtime/service/BS/READY/PAPER/Telegram/BE/live-order/Binance-stream mutation. Next: FUI-5 Deep lazy detail V3 alignment.
+
 ## 2026-10-01 — Live Monitor V2 / External Intelligence Shadow V1
 
 - Added SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1, a read-only public-Telegram event collector for whale flow, movers, liquidation, orderbook-source health, and qualifying smart-money/on-chain evidence.

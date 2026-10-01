@@ -2319,3 +2319,32 @@ footer {
 .rotation-source-provenance.unified { color:var(--accent); }
 .rotation-source-provenance.reserve { color:var(--warn); }
 .rotation-source-provenance.invalid { color:var(--bad); }
+
+/* Final Live UI V3 · FUI-4 compact Candidate Detail */
+.candidate-detail-v3 { gap:8px; }
+.candidate-detail-v3 .candidate-section {
+  padding:9px 10px;
+  border-radius:10px;
+}
+.candidate-detail-v3 .candidate-section-head {
+  margin-bottom:6px;
+}
+.candidate-detail-v3 .candidate-kv {
+  grid-template-columns:minmax(92px,.72fr) minmax(0,1.5fr);
+  gap:3px 8px;
+  font-size:9px;
+}
+.candidate-detail-v3 .candidate-note {
+  margin-top:6px;
+  font-size:8.5px;
+}
+.candidate-detail-v3 .candidate-next {
+  font-size:9px;
+  line-height:1.35;
+}
+.candidate-detail-v3 .candidate-next li + li { margin-top:2px; }
+@media (max-width:760px) {
+  .candidate-detail-v3 .candidate-kv {
+    grid-template-columns:minmax(88px,.72fr) minmax(0,1.45fr);
+  }
+}

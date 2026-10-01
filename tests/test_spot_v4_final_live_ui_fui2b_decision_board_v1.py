@@ -94,7 +94,7 @@ def test_fui2b_rotation_is_open_context_only_and_no_auto_rotate():
 def test_fui2b_ready_detail_is_current_plan_and_stale_ready_selection_fails_closed():
     _, js, _ = _assets()
     assert 'READY_PENDING: "Trade Decision Board · Current READY Plan"' in js
-    assert 'source === "READY_PENDING" && planHasValidGeometry(sourceRow)' in js
+    assert 'source === "READY_PENDING" && currentRealPlan(sourceRow)' in js
     assert 'entryNow: "YES · CURRENT PLAN"' in js
     assert "Manual decision only · no UI auto-execution" in js
     assert 'if (selection.source === "READY_PENDING")' in js
@@ -165,5 +165,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a33" in html
-    assert "/static/app.css?v=10a31" in html
+    assert "/static/app.js?v=10a34" in html
+    assert "/static/app.css?v=10a32" in html

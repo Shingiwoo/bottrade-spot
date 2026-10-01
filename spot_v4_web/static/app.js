@@ -1526,6 +1526,20 @@ function activePlanForSymbol(symbol) {
   return openPositionRows(state.payload || {}).find(row => row.symbol === symbol) || null;
 }
 
+function currentRealPlan(plan) {
+  if (!plan) return false;
+  const positionState = String(plan.position_state || "").toUpperCase();
+  const hasIdentity = Boolean(plan.signal_id || plan.plan_hash || plan.generation_id || plan.opportunity_id);
+  return ["READY", "OPEN"].includes(positionState) && hasIdentity;
+}
+
+function currentRealPlanForSymbol(symbol) {
+  if (!symbol) return null;
+  return activePlanForSymbol(symbol)
+    || readyPendingRows(state.payload || {}).find(row => row.symbol === symbol)
+    || null;
+}
+
 function planHasValidGeometry(plan) {
   if (!plan) return false;
   const entry = Number(plan.entry_reference);
@@ -1580,15 +1594,18 @@ function detailSonarDetectionStatus(c, plan, sonar, peak) {
 
 function detailHorizonContext(c, plan, source) {
   let horizon = null;
-  if (source === "HORIZON_FAST") horizon = "FAST";
-  else if (source === "HORIZON_MEDIUM") horizon = "MEDIUM";
-  else if (source === "HORIZON_HOLD") horizon = "HOLD";
+  if (source === "HORIZON_FAST" || source === "DECISION_FAST") horizon = "FAST";
+  else if (source === "HORIZON_MEDIUM" || source === "DECISION_MEDIUM") horizon = "MEDIUM";
+  else if (source === "HORIZON_HOLD" || source === "DECISION_HOLD") horizon = "HOLD";
   else if (source === "ROTATION_REVIEW") horizon = "FAST";
+  else if (source === "DECISION_ROTATION" && c) horizon = decisionPrimaryMode(c);
+  else if (["ROTATION", "ROTATION_SOURCE", "MARKET_GAINER", "MARKET_LOSER"].includes(source) && c) horizon = decisionPrimaryMode(c);
   else if (plan?.lane === "FAST") horizon = "FAST";
   else if (plan?.lane === "MEDIUM") horizon = "MEDIUM";
+  else if (plan?.lane === "SWING") horizon = "HOLD";
 
   if (!horizon) return null;
-  if (!c && planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+  if (!c && currentRealPlan(plan)) {
     return { horizon, start: { label: "ACTIVE NOW", velocity: "CURRENT" }, meta: horizonProjectionMeta(horizon) };
   }
   if (!c) return null;
@@ -1668,50 +1685,86 @@ function detailNextConditions(c, plan) {
   return items;
 }
 
+function detailKvRows(rows) {
+  return rows
+    .filter(([, value]) => value !== null && value !== undefined && value !== "" && value !== "—")
+    .map(([label, value]) => `<span>${label}</span><strong>${value}</strong>`)
+    .join("");
+}
+
+function detailAntiChaseText(c) {
+  if (!c) return null;
+  return candidateRotationStrength(c).antiChase ? "FAIL · EXTENDED / ROOM" : "PASS";
+}
+
+function detailExpectedMoveText(c, plan) {
+  if (c) {
+    const potential = horizonPotential(c)?.label;
+    return potential && potential !== "—" ? potential : null;
+  }
+  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
+    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)));
+    const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
+    if (returns.length) return `CURRENT PLAN · TP1 ${fmtPct(returns[0])} · MAX ${fmtPct(returns[returns.length - 1])}`;
+  }
+  return null;
+}
+
 function detailSignalPlanHtml(plan) {
-  if (!planHasValidGeometry(plan)) return "";
+  if (!currentRealPlan(plan)) return "";
   const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)));
   const t1 = targets[0];
   const t2 = targets[1];
+  const entry = Number(plan.entry_reference);
+  const fill = Number(plan.fill_price);
+  const invalid = Number(plan.invalid_below);
+  const rows = [
+    ["Status", statusLabel(plan.ui_status || plan.lifecycle_state || plan.position_state)],
+    ["Lane", canonicalLane(plan)],
+    ["Public Signal", plan.public_signal_id || null],
+    ["Strategy", plan.strategy_id || null],
+    ["Profile", plan.profile_id || null],
+    ["Entry Reference", Number.isFinite(entry) && entry > 0 ? fmtPrice(entry) : null],
+    ["Fill", Number.isFinite(fill) && fill > 0 ? fmtPrice(fill) : null],
+    ["Invalidation", Number.isFinite(invalid) && invalid > 0 ? fmtPrice(invalid) : null],
+    ["TP1", t1 ? `${fmtPrice(t1.price)} · ${t1.return_pct == null ? "return —" : fmtPct(t1.return_pct)}` : null],
+    ["TP2", t2 ? `${fmtPrice(t2.price)} · ${t2.return_pct == null ? "return —" : fmtPct(t2.return_pct)}` : null],
+    ["Plan Observed", plan.observed_at || plan.decision_at ? localTime(plan.observed_at || plan.decision_at) : null],
+  ];
+  const body = detailKvRows(rows);
+  if (!body) return "";
   return `
     <section class="candidate-section signal-plan" data-detail-section="05">
       <div class="candidate-section-head"><span class="candidate-section-index">05</span><span class="candidate-section-title">SIGNAL / TRADE PLAN</span></div>
-      <div class="candidate-kv">
-        <span>Status</span><strong>${statusLabel(plan.ui_status || plan.lifecycle_state)}</strong>
-        <span>Lane</span><strong>${canonicalLane(plan)}</strong>
-        <span>Strategy</span><strong>${plan.strategy_id || "—"}</strong>
-        <span>Profile</span><strong>${plan.profile_id || "—"}</strong>
-        <span>Entry Reference</span><strong>${fmtPrice(plan.entry_reference)}</strong>
-        <span>Fill</span><strong>${fmtPrice(plan.fill_price)}</strong>
-        <span>Invalidation</span><strong>${fmtPrice(plan.invalid_below)}</strong>
-        <span>TP1</span><strong>${t1 ? `${fmtPrice(t1.price)} · ${fmtPct(t1.return_pct)}` : "—"}</strong>
-        <span>TP2</span><strong>${t2 ? `${fmtPrice(t2.price)} · ${fmtPct(t2.return_pct)}` : "—"}</strong>
-        <span>Plan Observed</span><strong>${localTime(plan.observed_at || plan.decision_at)}</strong>
-      </div>
+      <div class="candidate-kv">${body}</div>
     </section>
   `;
 }
 
 function detailRiskHtml(c, plan) {
-  if (!planHasValidGeometry(plan)) return "";
+  if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";
   const entry = Number(plan.entry_reference);
   const invalid = Number(plan.invalid_below);
   const risk = Math.abs(entry - invalid) / entry * 100;
-  const t1 = (plan.targets || []).find(t => Number.isFinite(Number(t?.price)));
+  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)));
+  const t1 = targets[0];
   const tp1Edge = t1?.return_pct != null
     ? Number(t1.return_pct)
     : (Number(t1?.price) - entry) / entry * 100;
+  const rows = [
+    ["Structural Risk", fmtPct(risk)],
+    ["TP1 Edge", Number.isFinite(tp1Edge) ? fmtPct(tp1Edge) : null],
+    ["Room (obs)", c?.room_to_30d_high_pct == null ? null : fmtPct(c.room_to_30d_high_pct)],
+    ["Liquidity Score", c?.score_liquidity == null ? null : fmtNum(c.score_liquidity, 1)],
+    ["TP Progress", `${plan.highest_tp_hit || 0}/${plan.target_count || targets.length}`],
+    ["MFE / MAE", Number.isFinite(Number(plan.mfe_pct)) && Number.isFinite(Number(plan.mae_pct))
+      ? `${fmtPct(plan.mfe_pct)} / ${fmtPct(plan.mae_pct)}`
+      : null],
+  ];
   return `
     <section class="candidate-section risk-target" data-detail-section="06">
       <div class="candidate-section-head"><span class="candidate-section-index">06</span><span class="candidate-section-title">RISK / TARGET / ROOM</span></div>
-      <div class="candidate-kv">
-        <span>Structural Risk</span><strong>${fmtPct(risk)}</strong>
-        <span>TP1 Edge</span><strong>${Number.isFinite(tp1Edge) ? fmtPct(tp1Edge) : "—"}</strong>
-        <span>Room (obs)</span><strong>${c?.room_to_30d_high_pct == null ? "—" : fmtPct(c.room_to_30d_high_pct)}</strong>
-        <span>Liquidity Score</span><strong>${c?.score_liquidity == null ? "—" : fmtNum(c.score_liquidity,1)}</strong>
-        <span>TP Progress</span><strong>${plan.highest_tp_hit || 0}/${plan.target_count || (plan.targets || []).length}</strong>
-        <span>MFE / MAE</span><strong>${fmtPct(plan.mfe_pct || 0)} / ${fmtPct(plan.mae_pct || 0)}</strong>
-      </div>
+      <div class="candidate-kv">${detailKvRows(rows)}</div>
     </section>
   `;
 }
@@ -1903,9 +1956,9 @@ function candidateHumanReadableDetailText(selection) {
   const symbol = selection.symbol;
   const candidate = selection.external ? rotationCandidateForSymbol(symbol) : selection;
   const sourceRow = selection.external ? (currentExternalRow(selection) || selection.row) : selection;
-  const plan = selection.source === "READY_PENDING" && planHasValidGeometry(sourceRow)
+  const plan = selection.source === "READY_PENDING" && currentRealPlan(sourceRow)
     ? sourceRow
-    : activePlanForSymbol(symbol);
+    : currentRealPlanForSymbol(symbol);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const action = detailActionability(candidate, plan);
@@ -1936,7 +1989,7 @@ function candidateHumanReadableDetailText(selection) {
     ...next.map(item => "• " + item),
   ];
 
-  if (planHasValidGeometry(plan)) {
+  if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
     const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)));
     lines.push(
       "",
@@ -1970,8 +2023,8 @@ function candidateHumanReadableDetailText(selection) {
 
 function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
-  const sourceReadyPlan = source === "READY_PENDING" && planHasValidGeometry(sourceRow) ? sourceRow : null;
-  const plan = sourceReadyPlan || activePlanForSymbol(symbol);
+  const sourceReadyPlan = source === "READY_PENDING" && currentRealPlan(sourceRow) ? sourceRow : null;
+  const plan = sourceReadyPlan || currentRealPlanForSymbol(symbol);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
@@ -1979,62 +2032,70 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const nextConditions = detailNextConditions(c, plan);
   const horizon = detailHorizonContext(c, plan, source);
   const price = plan?.current_price ?? c?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
-  const movement = c?.rotation_state || c?.status || sourceRow?.window_alignment || sourceRow?.sonar_state || "—";
-  const rsText = c
-    ? `24H ${fmtPct(c.rs_24h_vs_btc_pct)} · 7D ${fmtPct(c.rs_7d_vs_btc_pct)}`
-    : sonar?.features?.rs_1h_vs_btc_pct != null
-      ? `1H ${fmtPct(sonar.features.rs_1h_vs_btc_pct)}`
-      : "—";
-  const flowText = c
-    ? `${c.flow_state || "—"} · taker ${fmtPct(Number(c.taker_buy_ratio_1h || 0) * 100)}`
-    : "—";
+  const movement = c?.rotation_state || c?.status || sourceRow?.window_alignment || sourceRow?.sonar_state || null;
+
+  const structureParts = [];
+  if (c?.structure_4h) structureParts.push(`4H ${c.structure_4h}`);
+  if (c?.structure_1h) structureParts.push(`1H ${c.structure_1h}`);
+
+  const rsParts = [];
+  if (c?.rs_24h_vs_btc_pct != null) rsParts.push(`24H ${fmtPct(c.rs_24h_vs_btc_pct)}`);
+  if (c?.rs_7d_vs_btc_pct != null) rsParts.push(`7D ${fmtPct(c.rs_7d_vs_btc_pct)}`);
+  if (!rsParts.length && sonar?.features?.rs_1h_vs_btc_pct != null) {
+    rsParts.push(`1H ${fmtPct(sonar.features.rs_1h_vs_btc_pct)}`);
+  }
+
+  const flowParts = [];
+  if (c?.flow_state) flowParts.push(c.flow_state);
+  if (c?.taker_buy_ratio_1h != null) flowParts.push(`taker ${fmtPct(Number(c.taker_buy_ratio_1h) * 100)}`);
+
+  const conditionRows = [
+    ["Price", price == null ? null : fmtPrice(price)],
+    ["Selected From", selectionSourceLabel(source)],
+    ["Stage", movement ? statusLabel(movement) : null],
+    ["Structure", structureParts.length ? structureParts.join(" · ") : null],
+    ["RS vs BTC", rsParts.length ? rsParts.join(" · ") : null],
+    ["Flow", flowParts.length ? flowParts.join(" · ") : null],
+    ["Anti-Chase", detailAntiChaseText(c)],
+    ["Horizon", horizon?.horizon || null],
+    ["Expected Start", horizon?.start?.label || null],
+    ["Expected Move", detailExpectedMoveText(c, plan)],
+  ];
+
+  const sonarRows = [
+    ["Detection", detectionStatus],
+    ["First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null],
+    ["Peak", peak.state ? `${peak.state}${peak.score == null ? "" : " · score " + peak.score}` : null],
+    ["Peak Detected", peak.detectedAt ? localTime(peak.detectedAt) : null],
+    ["Current", sonar?.sonar_state ? `${sonar.sonar_state}${sonar.attention_score == null ? "" : " · score " + sonar.attention_score}` : null],
+    ["Pulse", sonar?.sonar_pulse_label || (sonar ? "x" + Number(sonar.sonar_pulse_count || 0) : null)],
+  ];
+
+  const actionRows = [
+    ["Entry Now", action.entryNow],
+    ["Status", action.status],
+    ["Main Reason", action.reason],
+  ];
 
   $("candidateDetailTitle").textContent = `Candidate Detail — ${symbol}`;
-  $("detail").className = "detail candidate-detail-v2";
+  $("detail").className = "detail candidate-detail-v2 candidate-detail-v3";
   $("detail").innerHTML = `
     <section class="candidate-section" data-detail-section="01">
       <div class="candidate-section-head"><span class="candidate-section-index">01</span><span class="candidate-section-title">CURRENT CONDITION</span></div>
-      <div class="candidate-kv">
-        <span>Price</span><strong>${fmtPrice(price)}</strong>
-        <span>Selected From</span><strong>${selectionSourceLabel(source)}</strong>
-        <span>Movement</span><strong>${statusLabel(movement)}</strong>
-        <span>4H Structure</span><strong>${c?.structure_4h || "—"}</strong>
-        <span>1H Structure</span><strong>${c?.structure_1h || "—"}</strong>
-        <span>RS vs BTC</span><strong>${rsText}</strong>
-        <span>Flow</span><strong>${flowText}</strong>
-        <span>Freshness</span><strong>${c?.freshness_state || "—"}</strong>
-        <span>Room</span><strong>${c?.room_to_30d_high_pct == null ? "—" : fmtPct(c.room_to_30d_high_pct)}</strong>
-        <span>Macro</span><strong>${plan?.macro_regime || "—"}</strong>
-      </div>
+      <div class="candidate-kv">${detailKvRows(conditionRows)}</div>
     </section>
 
     <section class="candidate-section" data-detail-section="02">
       <div class="candidate-section-head"><span class="candidate-section-index">02</span><span class="candidate-section-title">SONAR / EARLY DETECTION</span></div>
-      <div class="candidate-kv">
-        <span>Detection Status</span><strong>${detectionStatus}</strong>
-        <span>Detected</span><strong>${localTime(sonar?.first_seen_at)}</strong>
-        <span>Current State</span><strong>${sonar?.sonar_state || "—"}</strong>
-        <span>Current Score</span><strong>${sonar?.attention_score ?? "—"}</strong>
-        <span>Current Pulse</span><strong>${sonar?.sonar_pulse_label || (sonar ? "x" + Number(sonar.sonar_pulse_count || 0) : "—")}</strong>
-        <span>Peak State</span><strong>${peak.state || "—"}</strong>
-        <span>Peak Score</span><strong>${peak.score ?? "—"}</strong>
-        <span>Peak Detected</span><strong>${localTime(peak.detectedAt)}</strong>
-      </div>
-      <p class="candidate-note">${peak.state ? `Peak memory 24H: ${peak.state} ${peak.score ?? "—"} @ ${localTime(peak.detectedAt)}.` : "Tidak ada strong peak pada bounded 24H memory."} ${sonar ? "Current Sonar berasal dari read model per-symbol." : "Tidak ada current Sonar row untuk symbol ini."} History tidak pernah dikonversi menjadi entry authority.</p>
+      <div class="candidate-kv">${detailKvRows(sonarRows)}</div>
+      <p class="candidate-note">${sonar || peak.state
+        ? "Sonar evidence is read-only detection context; history never becomes entry authority."
+        : "No current/strong Sonar evidence in bounded memory."}</p>
     </section>
 
     <section class="candidate-section" data-detail-section="03">
       <div class="candidate-section-head"><span class="candidate-section-index">03</span><span class="candidate-section-title">CURRENT ACTIONABILITY</span></div>
-      <div class="candidate-kv">
-        <span>Entry Now</span><strong>${action.entryNow}</strong>
-        <span>Status</span><strong>${action.status}</strong>
-        <span>Reason</span><strong>${action.reason}</strong>
-        <span>BS State</span><strong>${c ? bsDevLabel(c) : "NO CURRENT BS CANDIDATE"}</strong>
-        <span>Capital Role</span><strong>${horizon?.meta?.role || "—"}</strong>
-        <span>Expected Start</span><strong>${horizon?.start?.label || "—"}</strong>
-        <span>Capture Horizon</span><strong>${horizon?.meta?.capture || "—"}</strong>
-        <span>Capital Velocity</span><strong>${horizon?.start?.velocity || "—"}</strong>
-      </div>
+      <div class="candidate-kv">${detailKvRows(actionRows)}</div>
     </section>
 
     <section class="candidate-section" data-detail-section="04">

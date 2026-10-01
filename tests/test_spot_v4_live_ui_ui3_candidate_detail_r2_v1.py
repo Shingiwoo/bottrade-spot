@@ -31,19 +31,19 @@ def test_ui3_candidate_detail_uses_required_01_to_06_reading_order():
     assert "@media (max-width:760px)" in css
 
 
-def test_ui3_signal_and_risk_sections_require_real_open_plan_geometry():
+def test_ui3_signal_and_risk_sections_require_current_real_plan_and_geometry():
     _, js, _ = _assets()
+    assert "function currentRealPlan(plan)" in js
     assert "function planHasValidGeometry(plan)" in js
-    assert 'if (!planHasValidGeometry(plan)) return "";' in js
-    assert "activePlanForSymbol(symbol)" in js
+    assert 'if (!currentRealPlan(plan)) return "";' in js
+    assert 'if (!currentRealPlan(plan) || !planHasValidGeometry(plan)) return "";' in js
+    assert "currentRealPlanForSymbol(symbol)" in js
     assert "entry_reference" in js
     assert "invalid_below" in js
     assert "Array.isArray(plan.targets)" in js
     assert "POSITION ALREADY OPEN" in js
     assert "duplicate entry" in js
 
-
-def test_ui3_pre_ready_actionability_and_next_condition_remain_fail_closed():
     _, js, _ = _assets()
     assert 'entryNow: "NO"' in js
     assert "rootBlocker(c)" in js
@@ -56,17 +56,13 @@ def test_ui3_sonar_uses_symbol_read_model_without_inventing_peak_memory():
     _, js, _ = _assets()
     assert 'fetch("/api/v2/sonar/" + encodeURIComponent(symbol)' in js
     assert "first_seen_at" in js
-    assert "Current State" in js
-    assert "Current Score" in js
-    assert "Peak State" in js
-    assert "Peak Score" in js
-    assert "Peak memory 24H:" in js
-    assert "History tidak pernah dikonversi menjadi entry authority." in js
+    assert '["Detection"' in js
+    assert '["Current"' in js
+    assert '["Peak"' in js
+    assert "Sonar evidence is read-only detection context" in js
     assert "peak_sonar_state" in js
     assert "peak_attention_score" in js
 
-
-def test_ui3_ignores_late_sonar_response_after_symbol_changes_or_clear():
     _, js, _ = _assets()
     assert "const requestSeq = ++state.detailRequestSeq;" in js
     assert "requestSeq !== state.detailRequestSeq" in js
