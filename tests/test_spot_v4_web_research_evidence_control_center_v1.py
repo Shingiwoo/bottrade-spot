@@ -43,7 +43,7 @@ def test_research_refresh_pauses_when_hidden():
 
 def test_research_assets_are_version_bumped_for_project_progress_v1():
     html = (ROOT / 'spot_v4_web/static/research.html').read_text(encoding='utf-8')
-    assert '/static/app.css?v=10a31' in html
+    assert '/static/app.css?v=10a32' in html
     assert '/static/research.js?v=10a31' in html
 
 

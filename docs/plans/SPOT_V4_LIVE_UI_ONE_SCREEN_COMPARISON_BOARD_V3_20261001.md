@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 SOURCE COMPLETE / FUI-4 NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 SOURCE COMPLETE / FUI-5 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1609,4 +1609,150 @@ Next session:
 
 ```text
 FUI-4 — Candidate Detail compact 01–04 + conditional 05–06
+```
+
+---
+
+# FUI-4 implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = 1758e54c526c7b4dfe91dcb90528abd5686924e5
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Candidate Detail is now compact by default.
+
+Default visible semantic layout:
+
+```text
+01 CURRENT CONDITION
+02 SONAR / EARLY DETECTION
+03 CURRENT ACTIONABILITY
+04 NEXT CONDITION
+```
+
+Section 01 is reduced to operator fields only:
+
+```text
+Price
+Selected From
+Stage
+Structure
+RS vs BTC
+Flow
+Anti-Chase
+Horizon
+Expected Start
+Expected Move
+```
+
+`Expected Move` for PRE-SIGNAL candidates is observational room class from existing `horizonPotential`; it is not converted into an active target path.
+
+Section 02 is reduced to bounded Sonar context:
+
+```text
+Detection
+First Detected
+Peak
+Peak Detected
+Current
+Pulse
+```
+
+Section 03 is reduced to:
+
+```text
+Entry Now
+Status
+Main Reason
+```
+
+Section 04 remains the short human-readable list of conditions that must happen next.
+
+Plan visibility now has two distinct contracts:
+
+```text
+05 SIGNAL / TRADE PLAN
+  requires current real plan identity
+  position_state must be READY or OPEN
+  at least one current identity field: signal_id / plan_hash / generation_id / opportunity_id
+
+06 RISK / TARGET / ROOM
+  requires the same current real plan
+  AND valid entry_reference
+  AND valid invalid_below
+  AND at least one finite target price
+```
+
+Section 05 renders only fields that actually exist. Missing READY fill, strategy, profile, TP2, etc. are omitted rather than rendered as fake `—` rows.
+
+Section 06 remains geometry-derived only. Structural risk and TP1 edge are calculated only from real current plan geometry. Observational room/liquidity appear only when current candidate evidence actually provides them.
+
+Current plan lookup for Candidate Detail now checks:
+
+```text
+economic OPEN first
+then current valid ready_pending_positions
+```
+
+so clicking another Live surface for a symbol that currently has a real READY plan can still expose sections 05–06 without inventing a new plan.
+
+PRE-READY / WAIT / INVALID remains fail-closed. A deterministic fixture containing WAIT plus entry/invalidation/target-like fields produced:
+
+```text
+05 SIGNAL / TRADE PLAN = ABSENT
+06 RISK / TARGET / ROOM = ABSENT
+```
+
+Natural lifecycle observation changed during the session:
+
+```text
+early audit: INITUSDT = READY
+final isolated acceptance: INITUSDT = OPEN
+final OPEN cohort: NOMUSDT / KSMUSDT / INITUSDT
+```
+
+This was normal upstream state progression; no status was hard-coded by FUI-4.
+
+Final natural acceptance:
+
+```text
+root HTML bytes = 10,874
+asset versions = app.js 10a34 / app.css 10a32
+UI status = FRESH
+decision_authority = NONE
+READY rows at final acceptance = 0
+OPEN rows at final acceptance = 3
+all three OPEN rows = current real plan PASS
+all three OPEN rows = valid geometry PASS
+```
+
+Focused validation:
+
+```text
+FUI-1..FUI-4 + UI-1..UI-7 + Sonar/BTC-resilience + upstream Live Monitor V2/External Intelligence compatibility = 117/117 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+synthetic WAIT fake-geometry fail-closed fixture = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+SOP v2.1 alignment preserved: historical room/magnitude is not activation confirmation or an active target path; anti-chase remains explicit; real target geometry comes only from the current plan.
+
+Latest official Binance Spot WebSocket docs were re-checked. All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows 1h/4h/1d, 1000ms update speed, changed tickers only. FUI-4 adds no Binance connection/request.
+
+Production remains unchanged:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-5 — Deep lazy detail V3 alignment
 ```

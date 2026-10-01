@@ -70,8 +70,8 @@ def test_ui4_candidate_detail_distinguishes_detection_semantics():
         "SONAR DETECTED · NO LONGER CURRENT TOP",
     ):
         assert label in js
-    assert "Peak memory 24H:" in js
-    assert "History tidak pernah dikonversi menjadi entry authority." in js
+    assert '["Peak"' in js
+    assert "Sonar evidence is read-only detection context; history never becomes entry authority." in js
 
 
 def test_ui4_symbol_detail_merges_historical_peak_without_inference():
