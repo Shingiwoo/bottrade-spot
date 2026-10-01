@@ -1,3 +1,9 @@
+## 2026-10-02 — Storage-housekeeping timer recurrence repair
+
+- First Research Storage Retention V1 cutover successfully archived/compressed eligible evidence, but the legacy timer restored as `active (elapsed)` with no next trigger.
+- Replaced the existing timer's monotonic schedule with `OnActiveSec=10min + OnUnitInactiveSec=1h`; same timer/service owner, no new scheduler.
+- A2 freshness failure during cutover was independent of retention integrity and is recovered separately; the 120 GiB guard remains unchanged.
+
 ## 2026-10-02 — BS research storage retention V1
 
 - Added bounded research retention to the existing hourly Spot storage-housekeeping owner; no new scheduler.
