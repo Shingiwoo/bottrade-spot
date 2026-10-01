@@ -1,3 +1,15 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-6 Copy Detail + Clear
+
+- Copy Detail now emits `BOTTRADE SPOT — CANDIDATE DETAIL` human-readable text from current validated selection only; stale stored external rows are never used.
+- Missing/null/placeholder values are omitted rather than printed as `—`/`-`; no raw JSON, `Loaded: NO`, or cache identity diagnostics are copied.
+- Section 05 is gated by current real READY/OPEN plan; Section 06 additionally requires valid positive entry/invalidation/target geometry.
+- Client target validation now requires finite target price > 0; missing MFE/MAE is not rendered as synthetic 0/0.
+- If deep detail was explicitly loaded, copy includes only the selected Detection / Structure / Targets deep section.
+- Clear removes selected coin only and preserves moverWindow, decisionMode, and decisionAction; hidden Horizon/Rotation Review rerenders were removed from Clear.
+- Focused regression = 136/136 PASS; Node syntax, Python compile, diff check, stale-copy rejection, missing-value filtering, Clear state-preservation and isolated HTTP acceptance PASS.
+- Production changed independently during this source-only session to Live Monitor V2 release `4388badf404322f3072fd3e8878c0c29f17acc40`; receipt PASS, BS/PAPER/BE unaffected. FUI-6 itself was not deployed.
+- Next: FUI-7 Performance / mobile acceptance.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-5 Deep Lazy Detail
 
 - Replaced generic Load Deep Detail / Expand All with three explicit actions: Show Detection Evidence, Show Full Structure, Show Extended Targets.

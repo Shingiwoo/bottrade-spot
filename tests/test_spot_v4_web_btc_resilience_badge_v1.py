@@ -194,7 +194,7 @@ def test_top_gainers_copy_all_and_individual_are_icon_only():
     assert 'id="gainerCopyAll"' in html
     assert 'aria-label="Copy semua nama Top Gainers"' in html
     assert ">⧉</button>" in html
-    assert "/static/app.js?v=10a35" in html
+    assert "/static/app.js?v=10a36" in html
     assert "/static/app.css?v=10a32" in html
 
     assert "function copyCoinSymbol(symbol)" in js

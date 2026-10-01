@@ -98,12 +98,23 @@ def test_ui7_deep_actions_are_exactly_three_and_render_one_explicit_section():
 def test_ui7_copy_detail_is_human_readable_plain_text_not_json():
     js = _read("spot_v4_web/static/app.js")
     block = _block(js, "function candidateHumanReadableDetailText", 'function renderCandidateDetailV2')
-    for label in ("CANDIDATE DETAIL — HUMAN READABLE", "01 CURRENT CONDITION", "02 SONAR / EARLY DETECTION", "03 CURRENT ACTIONABILITY", "04 NEXT CONDITION", "05 SIGNAL / TRADE PLAN", "06 RISK / TARGET / ROOM", "DEEP DETAIL"):
+    for label in (
+        "BOTTRADE SPOT — CANDIDATE DETAIL",
+        "01 CURRENT CONDITION",
+        "02 SONAR / EARLY DETECTION",
+        "03 CURRENT ACTIONABILITY",
+        "04 NEXT CONDITION",
+        "05 SIGNAL / TRADE PLAN",
+        "06 RISK / TARGET / ROOM",
+    ):
         assert label in block
     assert "JSON.stringify" not in block
+    assert "Loaded: NO" not in block
+    assert "Cache Identity:" not in block
     assert "NOT ACTIVE / NO CURRENT PLAN GEOMETRY" in block
     assert "Detection / ranking ≠ BUY / READY / execution" in block
-    assert "copyText(candidateHumanReadableDetailText(state.selected))" in js
+    assert "const text = candidateHumanReadableDetailText(state.selected);" in js
+    assert "copyText(text);" in js
 
 
 def test_ui7_deep_detail_separates_detection_structure_targets_without_identity_panel():

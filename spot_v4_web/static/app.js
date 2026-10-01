@@ -1215,7 +1215,7 @@ function decisionActionForOpen(plan) {
 }
 
 function decisionPlanPotential(plan) {
-  const targets = (plan?.targets || []).filter(target => Number.isFinite(Number(target?.price)));
+  const targets = (plan?.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
   if (!targets.length) return "CURRENT PLAN";
   const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
   if (!returns.length) return "TP1 " + fmtPrice(targets[0]?.price);
@@ -1547,7 +1547,7 @@ function planHasValidGeometry(plan) {
   const targets = Array.isArray(plan.targets) ? plan.targets : [];
   return Number.isFinite(entry) && entry > 0
     && Number.isFinite(invalid) && invalid > 0
-    && targets.some(target => Number.isFinite(Number(target?.price)));
+    && targets.some(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
 }
 
 function detailSonarRow(symbol) {
@@ -1703,7 +1703,7 @@ function detailExpectedMoveText(c, plan) {
     return potential && potential !== "—" ? potential : null;
   }
   if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
-    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)));
+    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
     const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
     if (returns.length) return `CURRENT PLAN · TP1 ${fmtPct(returns[0])} · MAX ${fmtPct(returns[returns.length - 1])}`;
   }
@@ -1712,7 +1712,7 @@ function detailExpectedMoveText(c, plan) {
 
 function detailSignalPlanHtml(plan) {
   if (!currentRealPlan(plan)) return "";
-  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)));
+  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)) && Number(t.price) > 0);
   const t1 = targets[0];
   const t2 = targets[1];
   const entry = Number(plan.entry_reference);
@@ -1746,7 +1746,7 @@ function detailRiskHtml(c, plan) {
   const entry = Number(plan.entry_reference);
   const invalid = Number(plan.invalid_below);
   const risk = Math.abs(entry - invalid) / entry * 100;
-  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)));
+  const targets = (plan.targets || []).filter(t => Number.isFinite(Number(t?.price)) && Number(t.price) > 0);
   const t1 = targets[0];
   const tp1Edge = t1?.return_pct != null
     ? Number(t1.return_pct)
@@ -1757,7 +1757,9 @@ function detailRiskHtml(c, plan) {
     ["Room (obs)", c?.room_to_30d_high_pct == null ? null : fmtPct(c.room_to_30d_high_pct)],
     ["Liquidity Score", c?.score_liquidity == null ? null : fmtNum(c.score_liquidity, 1)],
     ["TP Progress", `${plan.highest_tp_hit || 0}/${plan.target_count || targets.length}`],
-    ["MFE / MAE", Number.isFinite(Number(plan.mfe_pct)) && Number.isFinite(Number(plan.mae_pct))
+    ["MFE / MAE", plan.mfe_pct !== null && plan.mfe_pct !== undefined && plan.mfe_pct !== ""
+      && plan.mae_pct !== null && plan.mae_pct !== undefined && plan.mae_pct !== ""
+      && Number.isFinite(Number(plan.mfe_pct)) && Number.isFinite(Number(plan.mae_pct))
       ? `${fmtPct(plan.mfe_pct)} / ${fmtPct(plan.mae_pct)}`
       : null],
   ];
@@ -1948,72 +1950,226 @@ async function loadCandidateDeepDetail(section) {
   }
 }
 
-function candidateHumanReadableDetailText(selection) {
-  if (!selection?.symbol) return "";
+function copyDetailValuePresent(value) {
+  return value !== null
+    && value !== undefined
+    && value !== ""
+    && value !== "—"
+    && value !== "-";
+}
+
+function copyDetailField(rows, label, value) {
+  if (copyDetailValuePresent(value)) rows.push(`${label}: ${value}`);
+}
+
+function copyDetailSection(lines, title, rows) {
+  const values = rows.filter(copyDetailValuePresent);
+  if (!values.length) return;
+  lines.push("", title, ...values);
+}
+
+function copyDetailCurrentContext(selection) {
+  if (!selection?.symbol) return null;
   const symbol = selection.symbol;
-  const candidate = selection.external ? rotationCandidateForSymbol(symbol) : selection;
-  const sourceRow = selection.external ? (currentExternalRow(selection) || selection.row) : selection;
-  const plan = selection.source === "READY_PENDING" && currentRealPlan(sourceRow)
-    ? sourceRow
-    : currentRealPlanForSymbol(symbol);
+  if (selection.external) {
+    const sourceRow = currentExternalRow(selection);
+    if (!sourceRow || !selectionIdentityMatches(selection.selectionIdentity, sourceRow, selection.source)) return null;
+    return {
+      symbol,
+      candidate: rotationCandidateForSymbol(symbol),
+      sourceRow,
+      plan: selection.source === "READY_PENDING" && currentRealPlan(sourceRow)
+        ? sourceRow
+        : currentRealPlanForSymbol(symbol),
+    };
+  }
+
+  const candidate = rotationCandidateForSymbol(symbol);
+  if (!candidate || !selectionIdentityMatches(selection.selectionIdentity, candidate, selection.source)) return null;
+  return {
+    symbol,
+    candidate,
+    sourceRow: candidate,
+    plan: currentRealPlanForSymbol(symbol),
+  };
+}
+
+function copyDetailMarketFreshness() {
+  const movers = effectiveMarketMovers(state.payload || {});
+  if (!movers?.model) return null;
+  const freshness = movers.freshness || {};
+  if (movers.model === "SPOT_V4_WEB_MARKET_MOVER_STREAM_V1") {
+    const status = freshness.connected && !freshness.stale ? "LIVE" : "RECOVERING";
+    const age = freshness.max_event_age_ms == null ? null : `${Math.round(Number(freshness.max_event_age_ms))}ms`;
+    return [status, age].filter(Boolean).join(" · ");
+  }
+  return "PRODUCER FALLBACK";
+}
+
+function candidateHumanReadableDetailText(selection) {
+  const context = copyDetailCurrentContext(selection);
+  if (!context) return "";
+
+  const { symbol, candidate, sourceRow, plan } = context;
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const action = detailActionability(candidate, plan);
   const next = detailNextConditions(candidate, plan);
-  const deep = currentDeepDetail(symbol)?.payload || null;
-  const lines = [
-    "CANDIDATE DETAIL — HUMAN READABLE",
-    `Coin: ${symbol}`,
-    `Selected From: ${selectionSourceLabel(selection.source)}`,
-    `Price: ${fmtPrice(plan?.current_price ?? candidate?.price ?? sourceRow?.current_price ?? sourceRow?.price)}`,
-    "",
-    "01 CURRENT CONDITION",
-    `4H / 1H: ${candidate?.structure_4h || "—"} / ${candidate?.structure_1h || "—"}`,
-    `Flow / Freshness: ${candidate?.flow_state || "—"} / ${candidate?.freshness_state || "—"}`,
-    `RS24 / RS7 vs BTC: ${fmtPct(candidate?.rs_24h_vs_btc_pct)} / ${fmtPct(candidate?.rs_7d_vs_btc_pct)}`,
-    `Room: ${candidate?.room_to_30d_high_pct == null ? "—" : fmtPct(candidate.room_to_30d_high_pct)}`,
-    "",
-    "02 SONAR / EARLY DETECTION",
-    `Current: ${sonar?.sonar_state || "—"} · score ${sonar?.attention_score ?? "—"} · ${sonar?.sonar_pulse_label || "—"}`,
-    `Peak: ${peak.state || "—"} · score ${peak.score ?? "—"} · ${localTime(peak.detectedAt)}`,
-    "",
-    "03 CURRENT ACTIONABILITY",
-    `Entry Now: ${action.entryNow}`,
-    `Status: ${action.status}`,
-    `Reason: ${action.reason}`,
-    "",
-    "04 NEXT CONDITION",
-    ...next.map(item => "• " + item),
-  ];
+  const horizon = detailHorizonContext(candidate, plan, selection.source);
+  const deepCached = currentDeepDetail(symbol);
+  const deep = deepCached?.payload || null;
+  const deepSection = deepCached?.lastSection || null;
+  const price = plan?.current_price ?? candidate?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
+  const observedAt = plan?.observed_at
+    || plan?.decision_at
+    || candidate?.observed_at
+    || sourceRow?.observed_at
+    || state.payload?.ui?.source_evaluated_at
+    || null;
+
+  const lines = ["BOTTRADE SPOT — CANDIDATE DETAIL", "", `Symbol: ${symbol}`];
+  copyDetailField(lines, "Observed At", observedAt ? localTime(observedAt) : null);
+  copyDetailField(lines, "Market Freshness", copyDetailMarketFreshness());
+  copyDetailField(lines, "BS Freshness", candidate?.freshness_state || state.payload?.ui?.status || null);
+  copyDetailField(lines, "Selected From", selectionSourceLabel(selection.source));
+
+  const structure = [
+    candidate?.structure_4h ? `4H ${candidate.structure_4h}` : null,
+    candidate?.structure_1h ? `1H ${candidate.structure_1h}` : null,
+  ].filter(Boolean).join(" · ");
+  const rs = [
+    candidate?.rs_24h_vs_btc_pct != null ? `24H ${fmtPct(candidate.rs_24h_vs_btc_pct)}` : null,
+    candidate?.rs_7d_vs_btc_pct != null ? `7D ${fmtPct(candidate.rs_7d_vs_btc_pct)}` : null,
+    !candidate && sonar?.features?.rs_1h_vs_btc_pct != null ? `1H ${fmtPct(sonar.features.rs_1h_vs_btc_pct)}` : null,
+  ].filter(Boolean).join(" · ");
+  const flow = [
+    candidate?.flow_state || null,
+    candidate?.taker_buy_ratio_1h != null ? `taker ${fmtPct(Number(candidate.taker_buy_ratio_1h) * 100)}` : null,
+  ].filter(Boolean).join(" · ");
+  const stage = candidate?.rotation_state
+    || candidate?.status
+    || sourceRow?.ui_status
+    || sourceRow?.lifecycle_state
+    || sourceRow?.window_alignment
+    || sourceRow?.sonar_state
+    || null;
+
+  const currentRows = [];
+  copyDetailField(currentRows, "Price", price == null ? null : fmtPrice(price));
+  copyDetailField(currentRows, "Stage", stage ? statusLabel(stage) : null);
+  copyDetailField(currentRows, "Structure", structure || null);
+  copyDetailField(currentRows, "RS vs BTC", rs || null);
+  copyDetailField(currentRows, "Flow", flow || null);
+  copyDetailField(currentRows, "Anti-Chase", detailAntiChaseText(candidate));
+  copyDetailField(currentRows, "Horizon", horizon?.horizon || null);
+  copyDetailField(currentRows, "Expected Start", horizon?.start?.label || null);
+  copyDetailField(currentRows, "Expected Move", detailExpectedMoveText(candidate, plan));
+  copyDetailSection(lines, "01 CURRENT CONDITION", currentRows);
+
+  const sonarRows = [];
+  copyDetailField(sonarRows, "Detection", detailSonarDetectionStatus(candidate, plan, sonar, peak));
+  copyDetailField(sonarRows, "First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null);
+  copyDetailField(sonarRows, "Peak", peak.state
+    ? `${peak.state}${peak.score == null ? "" : " · score " + peak.score}`
+    : null);
+  copyDetailField(sonarRows, "Peak Detected", peak.detectedAt ? localTime(peak.detectedAt) : null);
+  copyDetailField(sonarRows, "Current", sonar?.sonar_state
+    ? `${sonar.sonar_state}${sonar.attention_score == null ? "" : " · score " + sonar.attention_score}`
+    : null);
+  copyDetailField(sonarRows, "Pulse", sonar?.sonar_pulse_label || null);
+  copyDetailSection(lines, "02 SONAR / EARLY DETECTION", sonarRows);
+
+  const actionRows = [];
+  copyDetailField(actionRows, "Entry Now", action.entryNow);
+  copyDetailField(actionRows, "Status", action.status);
+  copyDetailField(actionRows, "Main Reason", action.reason);
+  copyDetailSection(lines, "03 CURRENT ACTIONABILITY", actionRows);
+
+  copyDetailSection(lines, "04 NEXT CONDITION", next.filter(Boolean).map(item => "• " + item));
+
+  if (currentRealPlan(plan)) {
+    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
+    const planRows = [];
+    copyDetailField(planRows, "Status", statusLabel(plan.ui_status || plan.lifecycle_state || plan.position_state));
+    const lane = canonicalLane(plan);
+    copyDetailField(planRows, "Lane", lane === "—" ? null : lane);
+    copyDetailField(planRows, "Public Signal", plan.public_signal_id || null);
+    copyDetailField(planRows, "Signal ID", plan.signal_id || null);
+    copyDetailField(planRows, "Strategy", plan.strategy_id || null);
+    copyDetailField(planRows, "Profile", plan.profile_id || null);
+    const entry = Number(plan.entry_reference);
+    const fill = Number(plan.fill_price);
+    const invalid = Number(plan.invalid_below);
+    copyDetailField(planRows, "Entry Reference", Number.isFinite(entry) && entry > 0 ? fmtPrice(entry) : null);
+    copyDetailField(planRows, "Fill", plan.fill_price != null && Number.isFinite(fill) && fill > 0 ? fmtPrice(fill) : null);
+    copyDetailField(planRows, "Invalidation", Number.isFinite(invalid) && invalid > 0 ? fmtPrice(invalid) : null);
+    targets.slice(0, 2).forEach((target, index) => {
+      const label = target.label || "TP" + (target.level ?? index + 1);
+      const value = target.return_pct == null
+        ? fmtPrice(target.price)
+        : `${fmtPrice(target.price)} · ${fmtPct(target.return_pct)}`;
+      copyDetailField(planRows, label, value);
+    });
+    copyDetailField(planRows, "Plan Observed", plan.observed_at || plan.decision_at ? localTime(plan.observed_at || plan.decision_at) : null);
+    copyDetailSection(lines, "05 SIGNAL / TRADE PLAN", planRows);
+  }
 
   if (currentRealPlan(plan) && planHasValidGeometry(plan)) {
-    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)));
-    lines.push(
-      "",
-      "05 SIGNAL / TRADE PLAN",
-      `Lane / Strategy: ${canonicalLane(plan)} / ${plan.strategy_id || "—"}`,
-      `Entry / Fill / Invalid: ${fmtPrice(plan.entry_reference)} / ${fmtPrice(plan.fill_price)} / ${fmtPrice(plan.invalid_below)}`,
-      `Targets: ${targets.slice(0,2).map(t => `${t.label || "TP"+t.level} ${fmtPrice(t.price)}`).join(" · ") || "—"}`,
-      "",
-      "06 RISK / TARGET / ROOM",
-      `TP Progress: ${plan.highest_tp_hit || 0}/${plan.target_count || targets.length}`,
-      `MFE / MAE: ${fmtPct(plan.mfe_pct || 0)} / ${fmtPct(plan.mae_pct || 0)}`,
-    );
+    const entry = Number(plan.entry_reference);
+    const invalid = Number(plan.invalid_below);
+    const targets = (plan.targets || []).filter(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
+    const t1 = targets[0];
+    const risk = Math.abs(entry - invalid) / entry * 100;
+    const tp1Edge = t1?.return_pct != null
+      ? Number(t1.return_pct)
+      : (Number(t1?.price) - entry) / entry * 100;
+    const riskRows = [];
+    copyDetailField(riskRows, "Structural Risk", fmtPct(risk));
+    copyDetailField(riskRows, "TP1 Edge", Number.isFinite(tp1Edge) ? fmtPct(tp1Edge) : null);
+    copyDetailField(riskRows, "Magnitude Room (obs)", candidate?.room_to_30d_high_pct == null ? null : fmtPct(candidate.room_to_30d_high_pct));
+    copyDetailField(riskRows, "Liquidity Score", candidate?.score_liquidity == null ? null : fmtNum(candidate.score_liquidity, 1));
+    copyDetailField(riskRows, "TP Progress", `${plan.highest_tp_hit ?? 0}/${plan.target_count ?? targets.length}`);
+    const hasMfe = plan.mfe_pct !== null && plan.mfe_pct !== undefined && plan.mfe_pct !== "" && Number.isFinite(Number(plan.mfe_pct));
+    const hasMae = plan.mae_pct !== null && plan.mae_pct !== undefined && plan.mae_pct !== "" && Number.isFinite(Number(plan.mae_pct));
+    copyDetailField(riskRows, "MFE / MAE", hasMfe && hasMae ? `${fmtPct(plan.mfe_pct)} / ${fmtPct(plan.mae_pct)}` : null);
+    copyDetailSection(lines, "06 RISK / TARGET / ROOM", riskRows);
   }
 
-  lines.push("", "DEEP DETAIL", deep ? "Loaded: YES" : "Loaded: NO");
-  if (deep) {
+  if (deep && deepSection === "detection") {
     const d = deep.detection_evidence || {};
+    const s = d.sonar || {};
+    const rows = [];
+    copyDetailField(rows, "Reasons", (d.reasons || []).filter(Boolean).join(", ") || null);
+    copyDetailField(rows, "Early Expansion", d.early_spot_expansion_state || null);
+    copyDetailField(rows, "Sonar Current", s.current_state || null);
+    copyDetailField(rows, "Sonar Peak", s.peak_state || null);
+    copyDetailSection(lines, "DEEP DETAIL — DETECTION EVIDENCE", rows);
+  } else if (deep && deepSection === "structure") {
     const st = deep.full_structure || {};
+    const rows = [];
+    copyDetailField(rows, "4H Structure", st.structure_4h || null);
+    copyDetailField(rows, "1H Structure", st.structure_1h || null);
+    copyDetailField(rows, "Magnitude Room", st.room_to_30d_high_pct == null ? null : fmtPct(st.room_to_30d_high_pct));
+    copyDetailField(rows, "Structure Reasons", (st.structure_reasons || []).filter(Boolean).join(", ") || null);
+    copyDetailField(rows, "Root Blocker", st.root_blocker?.code ? deepBlockerText(st.root_blocker) : null);
+    copyDetailSection(lines, "DEEP DETAIL — FULL STRUCTURE", rows);
+  } else if (deep && deepSection === "targets") {
     const t = deep.extended_targets || {};
-    lines.push(
-      `Cache Identity: ${deep.cache_identity || "—"}`,
-      `Detection Reasons: ${(d.reasons || []).join(", ") || "—"}`,
-      `Structure Reasons: ${(st.structure_reasons || []).join(", ") || "—"}`,
-      `Root Blocker: ${deepBlockerText(st.root_blocker)}`,
-      `Extended Target Path: ${t.available ? (t.targets || []).map(x => `${x.label || "TP"+x.level} ${fmtPrice(x.price)}`).join(" · ") : "NOT ACTIVE / NO CURRENT PLAN GEOMETRY"}`,
-    );
+    const rows = [];
+    copyDetailField(rows, "Plan State", t.plan_state || null);
+    if (t.available) {
+      copyDetailField(rows, "Entry Reference", t.entry_reference == null ? null : fmtPrice(t.entry_reference));
+      copyDetailField(rows, "Invalidation", t.invalid_below == null ? null : fmtPrice(t.invalid_below));
+      copyDetailField(rows, "Active Target Path", (t.targets || []).map(x => {
+        const label = x.label || "TP" + (x.level ?? "");
+        return `${label} ${fmtPrice(x.price)}`;
+      }).join(" · ") || null);
+    } else {
+      copyDetailField(rows, "Active Target Path", "NOT ACTIVE / NO CURRENT PLAN GEOMETRY");
+    }
+    copyDetailSection(lines, "DEEP DETAIL — EXTENDED TARGETS", rows);
   }
+
   lines.push("", "Presentation only · Detection / ranking ≠ BUY / READY / execution.");
   return lines.join("\n");
 }
@@ -2816,11 +2972,7 @@ function clearCandidateSelection() {
   renderRows(state.payload || {});
   renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
-  renderHorizonDecisionModel(state.payload || {});
-  renderRotationReview(state.payload || {});
   renderActiveRows(state.payload || {});
-  if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
-  if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderSelectedDetail();
 }
 
@@ -2872,7 +3024,12 @@ $("showExtendedTargetsBtn").addEventListener("click", () => void loadCandidateDe
 $("clearDetailBtn").addEventListener("click", clearCandidateSelection);
 $("copyDetailBtn").addEventListener("click", () => {
   if (!state.selected) return;
-  copyText(candidateHumanReadableDetailText(state.selected));
+  const text = candidateHumanReadableDetailText(state.selected);
+  if (!text) {
+    renderSelectedDetail();
+    return;
+  }
+  copyText(text);
 });
 
 loadData().finally(scheduleAutoRefresh);
