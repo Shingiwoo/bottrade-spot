@@ -3381,3 +3381,14 @@ Next:
 SEB-6 — freeze a forward cohort and validate lead-lag / false-attention quality.
 Do not tune thresholds from the same cohort.
 ```
+
+
+### SEB-5R final Git provenance
+
+```text
+PR=#581
+SOURCE_COMMIT=a36ceac2c5dffc35b5df72b306de545e0a506b73
+MERGE_SHA=1556529d33b30a4ea870bd0313dfbdad41ff3c4b
+STATUS=MERGED
+RUNTIME_ACTIVATION=NO
+```
