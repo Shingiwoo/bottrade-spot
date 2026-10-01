@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 + FUI-5 + FUI-6 SOURCE COMPLETE / FUI-7 NEXT / NOT DEPLOYED**
+Status: **FUI-2A..FUI-7 SOURCE COMPLETE / FUI-8 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -2028,4 +2028,212 @@ Next session:
 
 ```text
 FUI-7 — Performance / mobile acceptance
+```
+
+---
+
+# FUI-7 performance / mobile acceptance checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = d8b0a4d9e4f2af91a04077e74089f4b38f18ab9d
+RUNTIME_CHANGE_BY_FUI7 = NO
+SERVICE_RESTART_BY_FUI7 = NO
+```
+
+## Compact root bootstrap
+
+The Live root no longer fetches the full `/api/latest` snapshot. A presentation-only endpoint was added:
+
+```text
+GET /api/v3/live-root
+model = SPOT_V4_LIVE_ROOT_COMPACT_V1
+decision_authority = NONE
+execution_effect = NONE
+target = <500,000 uncompressed bytes
+```
+
+`/api/latest` remains unchanged for dedicated/research consumers.
+
+Compact root includes only:
+
+```text
+metadata
+ui
+market_reference
+market_pressure
+unified_counts
+canonical_ready_count
+rotation_candidates top 10
+ready_pending_positions
+open_positions
+compact market_movers
+```
+
+It explicitly excludes:
+
+```text
+signal_history
+active_signals
+observation_monitoring
+market_movers.rank_index
+full mover leader/resilience memory
+```
+
+Market Movers bootstrap rows are capped to Top-10 gainers/losers per 1H/4H/24H window and retain only root-render fields. The backend live stream remains the steady-state mover source after bootstrap.
+
+Measured isolated loopback:
+
+```text
+full /api/latest bytes             ≈ 4,508,279
+full /api/latest p50               ≈ 1,213.56 ms (pre-fix sample)
+
+/api/v3/live-root bytes            = 153,004
+/api/v3/live-root p50              = 11.89 ms
+root HTML                           = 11,030 bytes
+
+initial API request count           = 4
+initial API bytes                   = 265,020
+initial static uncompressed bytes   = 200,090
+observed first-load uncompressed    = 465,110
+initial candidate deep requests     = 0
+```
+
+Initial API requests are:
+
+```text
+1 compact root
+1 Sonar current
+1 Sonar recent strong
+1 backend Market Movers live read
+```
+
+No browser-side Binance WebSocket is introduced.
+
+## Freshness / detail latency
+
+Observed board source age during final isolated sample:
+
+```text
+22.75 seconds
+```
+
+Per-symbol Candidate Detail p50 for five current symbols:
+
+```text
+1.37–2.06 ms
+payload size ≈ 2.6–3.1 KB
+```
+
+Market Mover steady-state:
+
+```text
+production warm stream:
+  connected = true
+  stale = false
+  max_event_age_ms = 113
+  backend_connections = 1
+  browser_binance_connections = 0
+
+isolated source process:
+  bootstrap at T+2s = not connected / stale
+  T+4s = connected / non-stale / event age 530ms
+```
+
+The initial isolated startup is therefore treated as a normal bootstrap state, not silently as LIVE.
+
+## Rapid switching
+
+Existing FUI-3 stale-selection guards remain enforced:
+
+```text
+deep request AbortController
+deep request sequence
+selectionVersion
+selected symbol
+opportunity/generation/signal/plan identity
+Sonar request sequence + selectionVersion
+```
+
+Late responses from a prior selection cannot overwrite the current Candidate Detail.
+
+## Desktop / mobile layout contract
+
+Desktop source contract:
+
+```text
+comparison columns use minmax(0,1fr)
+comparison panels use min-width:0
+Trade Decision / Rotation wide tables scroll inside comparison-table-wrap
+<1100px comparison panels stack vertically
+```
+
+Mobile source contract:
+
+```text
+viewport meta present
+<900px Market Movers stack to one column
+<620px comparison panels become bounded vertical panels
+<620px decision filters use horizontal scroll
+<760px Candidate Detail becomes one column
+<620px Candidate Detail header becomes vertical
+<620px Candidate Detail actions become horizontal-scroll strip
+Open PAPER and other wide tables remain inside overflow:auto wrappers
+```
+
+No Chromium/Chrome/Firefox binary is installed on the VPS. Per existing project constraint, no browser package was installed. Therefore this checkpoint is **responsive source-contract acceptance**, not a pixel/screenshot claim.
+
+## Visual density
+
+Root continues to exclude standalone legacy tables:
+
+```text
+Sonar Current Pulse
+Sonar Recent Strong
+FAST / MEDIUM / HOLD horizon tables
+Rotation Review large table
+Observation duplicate table
+```
+
+Required root surfaces remain:
+
+```text
+Market Movers
+Trade Decision Board
+Rotation Candidates
+Open PAPER Positions
+Candidate Detail
+```
+
+## Regression
+
+```text
+FUI-1..FUI-7 + UI-1..UI-7 + Sonar/BTC-resilience + Live Monitor V2/External Intelligence compatibility = 144/144 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+compact-root synthetic heavy-payload test = PASS
+rapid-switching guard test = PASS
+desktop internal-overflow contract = PASS
+mobile responsive source contract = PASS
+isolated HTTP/performance acceptance = PASS
+steady-state mover freshness = PASS
+```
+
+Production remains the independently deployed Live Monitor V2 release:
+
+```text
+presentation/current = 4388badf404322f3072fd3e8878c0c29f17acc40
+production root asset = app.js 10a29
+```
+
+FUI-2B through FUI-7 remain source-only and are not yet in production presentation.
+
+Official Binance Spot WebSocket documentation was re-checked: All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows `1h / 4h / 1d`, 1000ms update speed, and changed tickers only. FUI-7 changes only the presentation bootstrap read-model; Binance stream ownership is unchanged.
+
+Next session:
+
+```text
+FUI-8 — exact-SHA cutover + final documentation closeout
 ```

@@ -664,12 +664,130 @@ def research_latest():
         })
 
 
+def _compact_market_mover_row(row):
+    if not isinstance(row, dict):
+        return {}
+    keep = (
+        "symbol",
+        "price",
+        "change_1h_pct",
+        "change_4h_pct",
+        "change_24h_pct",
+        "gainer_rank",
+        "gainer_rank_1h",
+        "gainer_rank_4h",
+        "gainer_rank_24h",
+        "gainer_rank_delta",
+        "gainer_rank_delta_1h",
+        "gainer_rank_delta_4h",
+        "gainer_rank_delta_24h",
+        "gainer_state",
+        "gainer_state_1h",
+        "gainer_state_4h",
+        "gainer_state_24h",
+        "loser_rank",
+        "loser_rank_1h",
+        "loser_rank_4h",
+        "loser_rank_24h",
+        "loser_rank_delta",
+        "loser_rank_delta_1h",
+        "loser_rank_delta_4h",
+        "loser_rank_delta_24h",
+        "loser_state",
+        "loser_state_1h",
+        "loser_state_4h",
+        "loser_state_24h",
+        "window_alignment",
+        "btc_resilience_badge",
+    )
+    return {key: row.get(key) for key in keep if key in row}
+
+
+def _compact_market_movers(movers):
+    if not isinstance(movers, dict):
+        return {}
+    windows = {}
+    for window_name in ("1h", "4h", "24h"):
+        source = (movers.get("windows") or {}).get(window_name) or {}
+        windows[window_name] = {
+            "window": source.get("window") or window_name,
+            "available_count": source.get("available_count"),
+            "complete": bool(source.get("complete")),
+            "fetch_error": source.get("fetch_error"),
+            "gainers": [
+                _compact_market_mover_row(row)
+                for row in (source.get("gainers") or [])[:10]
+            ],
+            "losers": [
+                _compact_market_mover_row(row)
+                for row in (source.get("losers") or [])[:10]
+            ],
+        }
+
+    return {
+        "model": movers.get("model"),
+        "schema_version": movers.get("schema_version"),
+        "captured_at_utc": movers.get("captured_at_utc"),
+        "eligible_count": movers.get("eligible_count"),
+        "top_n": min(int(movers.get("top_n") or 10), 10),
+        "multi_window_complete": movers.get("multi_window_complete"),
+        "rolling_fetch_errors": movers.get("rolling_fetch_errors"),
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "windows": windows,
+        "gainers": [
+            _compact_market_mover_row(row)
+            for row in (movers.get("gainers") or [])[:10]
+        ],
+        "losers": [
+            _compact_market_mover_row(row)
+            for row in (movers.get("losers") or [])[:10]
+        ],
+    }
+
+
+def _live_root_payload(snapshot):
+    if not isinstance(snapshot, dict):
+        raise ValueError("ROOT_SOURCE_SCHEMA_INVALID")
+
+    ui = dict(snapshot.get("ui") or {})
+    ui.update({
+        "root_read_model": "SPOT_V4_LIVE_ROOT_COMPACT_V1",
+        "root_payload_target_bytes": 500000,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    })
+
+    return {
+        "metadata": snapshot.get("metadata") or {},
+        "ui": ui,
+        "market_reference": snapshot.get("market_reference") or {},
+        "market_pressure": snapshot.get("market_pressure") or {},
+        "unified_counts": snapshot.get("unified_counts") or {},
+        "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,
+        "rotation_candidates": list(snapshot.get("rotation_candidates") or [])[:10],
+        "ready_pending_positions": list(snapshot.get("ready_pending_positions") or []),
+        "open_positions": list(snapshot.get("open_positions") or []),
+        "market_movers": _compact_market_movers(snapshot.get("market_movers") or {}),
+    }
+
+
 @app.get("/api/latest")
 def latest():
     try:
         return _snapshot_cached()
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
+        return _unavailable_response(reason)
+
+
+@app.get("/api/v3/live-root")
+def live_root():
+    try:
+        return _live_root_payload(_snapshot_cached())
+    except (Unavailable, KeyError, TypeError, ValueError) as exc:
+        reason = str(exc) if isinstance(exc, Unavailable) else "ROOT_SOURCE_SCHEMA_INVALID"
         return _unavailable_response(reason)
 
 

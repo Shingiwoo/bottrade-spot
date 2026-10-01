@@ -2348,3 +2348,23 @@ footer {
     grid-template-columns:minmax(88px,.72fr) minmax(0,1.45fr);
   }
 }
+
+/* Final Live UI V3 · FUI-7 mobile acceptance */
+@media (max-width:620px) {
+  .candidate-detail-panel .panel-head {
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .candidate-detail-panel .panel-head > div:first-child {
+    min-width:0;
+  }
+  .candidate-detail-panel .actions {
+    width:100%;
+    overflow-x:auto;
+    flex-wrap:nowrap;
+    padding-bottom:2px;
+  }
+  .candidate-detail-panel .actions .btn {
+    flex:0 0 auto;
+  }
+}
