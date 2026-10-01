@@ -641,6 +641,152 @@ The research replay must therefore compare the new method **without requiring 1M
 
 ---
 
+### 6.3 1M role refinement: micro-confirmation telemetry for 5M structure
+
+The previous decision that **5M remains the minimum decision-bearing structural timeframe** is preserved.
+
+However, the OPN 1M follow-up fixture demonstrates that 1M can still add useful evidence when it is used as a **microscope for a 5M structural event**, especially around a 5M dynamic trendline test.
+
+The observed qualitative sequence was:
+
+```text
+5M lower trendline test / defense
+        ↓
+1M HL #1
+        ↓
+bounce
+        ↓
+1M HL #2 above HL #1
+        ↓
+upside expansion
+        ↓
+break of nearby micro resistance
+        ↓
+extension through the prior parent candidate-high area
+```
+
+This does **not** change the authority boundary.
+
+Canonical research semantics:
+
+```text
+5M = STRUCTURAL FLOOR / DECISION-BEARING EXECUTION STRUCTURE
+
+1M = MICRO-CONFIRMATION TELEMETRY
+```
+
+Explicit 1M authority remains:
+
+```text
+1M_STRUCTURE_AUTHORITY       = NO
+1M_PARENT_VALIDATION         = NO
+1M_READY_GATE                = NO
+1M_TREND_REVERSAL_AUTHORITY  = NO
+```
+
+But 1M may contribute non-authoritative evidence:
+
+```text
+1M_MICRO_CONFIRMATION              = YES
+1M_TRENDLINE_REACTION_EVIDENCE     = YES
+1M_EXECUTION_TELEMETRY             = YES
+1M_MICRO_HL_SEQUENCE_OBSERVATION   = YES
+```
+
+The intended interpretation is:
+
+> **The 5M trendline defines the dynamic structural level; 1M may show how market participants are defending or rejecting that 5M level.**
+
+For example, a stronger 5M trendline-hold pattern can be described as:
+
+```text
+5M_TRENDLINE_TEST
++
+1M_HL_SEQUENCE
++
+1M_LOCAL_HH / BREAKOUT
++
+no immediate loss of the defended 5M line
+=
+5M_TRENDLINE_HOLD_SUPPORTED_BY_MICRO
+```
+
+A weaker/failing pattern can be described as:
+
+```text
+5M_TRENDLINE_TEST
++
+1M bounce
++
+1M LH
++
+1M LL
++
+failed recovery above the 5M trendline
+=
+5M_TRENDLINE_HOLD_WEAK / FAILURE_WARNING
+```
+
+No 1M pattern may by itself create READY, validate a parent HH/HL/LH/LL, or overturn a hard 5M/15M/HTF invalidation.
+
+#### Optional 1M telemetry fields
+
+If collected during research/replay, preserve fields such as:
+
+```text
+micro_hl_count
+micro_hl_sequence_valid
+micro_hh_count
+micro_structure_direction
+micro_reaction_start_at
+micro_reaction_end_at
+micro_distance_to_5m_trendline_pct
+micro_trendline_defense_observed
+micro_breakout_after_defense
+micro_failed_reclaim_after_break
+micro_evidence_status
+```
+
+Suggested `micro_evidence_status` values:
+
+```text
+NONE
+SUPPORTING
+WEAK
+CONFLICTING
+FAILURE_WARNING
+```
+
+These fields are telemetry only and must be excluded from canonical READY authority in the initial implementation.
+
+#### OPN fixture interpretation
+
+The OPN 1M screenshot is now part of the qualitative fixture set for this rule.
+
+Observed qualitative behavior:
+
+```text
+5M dynamic lower trendline was defended
++
+1M printed two valid higher lows
++
+price expanded upward
++
+the earlier candidate-high area was exceeded
+```
+
+This is an example of why 1M can be useful without becoming a structural owner:
+
+```text
+5M trendline = structural level
+1M HL sequence = quality-of-defense evidence
+5M = final structural resolution layer
+```
+
+The fixture must not be used as retrospective outcome truth. Replay must reconstruct the same evidence using closed candles available at each decision cutoff.
+
+---
+
 ## 7. Parent-child structure inference
 
 ### 7.1 Developing 1H HL
@@ -1673,8 +1819,11 @@ The research is complete only when all are true:
 30. Failed 5M breakout/acceptance alone is insufficient; early parent-HH/LL validation requires a causal lower-timeframe structural reversal, strengthened by trendline break/reclaim and SnR context.
 31. BS should preserve a causal **parent turning zone / candidate high-low zone** so it can identify where price is beginning to stall before the parent 5/5 label appears.
 32. The same resolution logic must be symmetric for HH and LL candidates.
-33. No outcome-based candidate selection.
-34. Research results must be documented in Git before any later promotion work.
+33. 1M may be used as **micro-confirmation telemetry** for a 5M structural event, especially to observe repeated HL/LH behavior around a 5M dynamic trendline test.
+34. 1M remains non-authoritative: it cannot create READY, validate a parent swing by itself, or overturn a hard 5M/15M/HTF invalidation.
+35. The OPN 1M fixture with two valid HLs after a 5M trendline defense is the qualitative reference for this telemetry role.
+36. No outcome-based candidate selection.
+37. Research results must be documented in Git before any later promotion work.
 
 ---
 
