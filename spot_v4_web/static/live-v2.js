@@ -31,7 +31,7 @@ function timeLabel(value) {
 }
 function eventLabel(type) {
   const map = {
-    PUMP:"PUMP", DUMP:"DUMP", WHALE_BUY_ACTIVITY:"WHALE BUY", WHALE_SELL_ACTIVITY:"WHALE SELL",
+    MICRO_ACCELERATION:"MICRO ACCEL", PUMP:"PUMP", DUMP:"DUMP", WHALE_BUY_ACTIVITY:"WHALE BUY", WHALE_SELL_ACTIVITY:"WHALE SELL",
     SHORT_LIQUIDATION:"SHORT LIQ", LONG_LIQUIDATION:"LONG LIQ",
     SMART_MONEY_ONCHAIN:"SMART MONEY", BUY_WALL:"BUY WALL", SELL_WALL:"SELL WALL"
   };
@@ -71,6 +71,12 @@ function renderRadar(source) {
   root.innerHTML = rows.map(function(row){
     const cls = row.latest_direction === "UP" ? "v2-event-up" : row.latest_direction === "DOWN" ? "v2-event-down" : "v2-event-mixed";
     const sources = (row.source_keys_15m || []).join(" · ") || row.latest_source || "—";
+    const microBits = [];
+    if (row.latest_dominant_side) microBits.push(String(row.latest_dominant_side).replace(/S$/, "") + " " + fmt.format(Number(row.latest_dominant_pct)) + "%");
+    if (Number.isFinite(Number(row.latest_alerts_this_hour))) microBits.push("alert " + row.latest_alerts_this_hour + "/h");
+    const microLine = microBits.length
+      ? '<div class="v2-radar-line"><span>Micro</span><strong>' + esc(microBits.join(" · ")) + '</strong></div>'
+      : '';
     return '<article class="v2-radar-card">' +
       '<div class="v2-radar-top"><span class="v2-radar-symbol">' + esc(String(row.symbol || "").replace(/USDT$/, "")) +
       '</span><span class="v2-radar-event ' + cls + '">' + esc(eventLabel(row.latest_event_type)) + '</span></div>' +
@@ -79,6 +85,7 @@ function renderRadar(source) {
       '<span>Age <strong>' + esc(ageLabel(row.latest_observed_at)) + '</strong></span></div>' +
       '<div class="v2-radar-line"><span>Internal</span><strong>' + (row.internal_match ? "MATCH" : "—") +
       '</strong><span>' + leadLabel(row.external_lead_seconds_latest) + '</span></div>' +
+      microLine +
       '<div class="v2-radar-sources" title="' + esc(sources) + '">' + esc(sources) + '</div></article>';
   }).join("");
 }
@@ -103,13 +110,18 @@ function renderEvents(source) {
   body.innerHTML = rows.map(function(row){
     const cls = directionClass(row.direction);
     const internal = row.internal_match ? esc(row.internal_family || "MATCH") + (row.internal_state ? " · " + esc(row.internal_state) : "") : "—";
+    const flowBits = [];
+    if (row.dominant_side) flowBits.push(String(row.dominant_side).replace(/S$/, "") + " " + fmt.format(Number(row.dominant_pct)) + "%");
+    if (Number.isFinite(Number(row.alerts_this_hour))) flowBits.push("alert " + row.alerts_this_hour + "/h");
+    const flowMeta = flowBits.length ? '<br><span class="muted">' + esc(flowBits.join(" · ")) + '</span>' : '';
+    const flowNotional = row.notional_usdt ?? row.micro_volume_usdt;
     return '<tr><td title="' + esc(row.observed_at) + '">' + esc(timeLabel(row.observed_at)) +
       '<br><span class="muted">' + esc(ageLabel(row.observed_at)) + '</span></td>' +
       '<td><strong>' + esc(String(row.symbol || "").replace(/USDT$/, "")) + '</strong></td>' +
       '<td class="' + cls + '">' + esc(eventLabel(row.event_type)) + '</td>' +
-      '<td>' + esc(row.source_name) + '<br><span class="muted">' + esc(row.exchange || row.market_type || "—") + '</span></td>' +
+      '<td>' + esc(row.source_name) + '<br><span class="muted">' + esc(row.exchange || row.market_type || "—") + '</span>' + flowMeta + '</td>' +
       '<td>' + esc(pct(row.move_pct)) + '</td><td>' + esc(pct(row.oi_change_pct)) + '</td>' +
-      '<td>' + esc(compactUsd(row.notional_usdt)) + '</td><td>' + internal + '</td><td>' + leadLabel(row.lead_lag_seconds) + '</td></tr>';
+      '<td>' + esc(compactUsd(flowNotional)) + '</td><td>' + internal + '</td><td>' + leadLabel(row.lead_lag_seconds) + '</td></tr>';
   }).join("");
 }
 function render(payload) {

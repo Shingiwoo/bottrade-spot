@@ -16,7 +16,7 @@ from typing import Any, Callable, Mapping
 from urllib.request import Request, urlopen
 
 MODEL = "SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 MODE = "RESEARCH_SHADOW"
 USER_AGENT = "bottrade-spot-external-intelligence-shadow/1.0"
 EVENT_RETENTION_HOURS = 72
@@ -87,6 +87,15 @@ SOURCE_DEFS = (
         "family": "ORDERBOOK_WALL",
         "bs_relevance": "HIGH",
         "bf_relevance": "HIGH",
+    },
+    {
+        "key": "COINSONAR_V2",
+        "name": "CoinSonar V2",
+        "channel": "CoinSonarV2",
+        "url": "https://t.me/s/CoinSonarV2",
+        "family": "MICRO_ACCELERATION",
+        "bs_relevance": "HIGH",
+        "bf_relevance": "MEDIUM",
     },
     {
         "key": "NERDBOT",
@@ -194,8 +203,19 @@ def parse_telegram_page(payload: str) -> list[dict[str, Any]]:
     parser.feed(payload)
     by_post: dict[str, dict[str, Any]] = {}
     for row in parser.messages:
-        if row.get("post") and row.get("text"):
-            by_post[str(row["post"])] = row
+        post = str(row.get("post") or "")
+        if not post or not row.get("text"):
+            continue
+        if not row.get("observed_at"):
+            marker = f'data-post="{post}"'
+            start = payload.find(marker)
+            if start >= 0:
+                nxt = payload.find('data-post="', start + len(marker))
+                block = payload[start : nxt if nxt >= 0 else len(payload)]
+                match = re.search(r'<time\s+datetime="([^"]+)"', block, re.I)
+                if match:
+                    row["observed_at"] = html.unescape(match.group(1))
+        by_post[post] = row
     return list(by_post.values())
 
 
@@ -211,6 +231,10 @@ def _extract_symbol(text: str, source_key: str | None = None) -> str | None:
         match = regex.search(upper)
         if match:
             symbol = match.group(1).replace("1000000", "1000000")
+            for quote in ("USDT", "USDC", "BUSD"):
+                if symbol.endswith(quote) and len(symbol) > len(quote):
+                    symbol = symbol[: -len(quote)]
+                    break
             if symbol not in {"USDT", "USD", "THE", "AI", "ATH", "ROI"}:
                 return f"{symbol}USDT"
     return None
@@ -247,6 +271,12 @@ def _match_mag(pattern: str, text: str, flags: int = 0) -> float | None:
 
 def _event_type(source_key: str, text: str) -> tuple[str | None, str | None]:
     low = text.lower()
+    if source_key == "COINSONAR_V2":
+        move = _match_float(r"(?:sec|min)\s+change:\s*([+-]?[0-9.,]+)%", text, re.I)
+        if move is None:
+            move = _match_float(r"change:\s*([+-]?[0-9.,]+)%", text, re.I)
+        direction = "UP" if move is not None and move > 0 else "DOWN" if move is not None and move < 0 else "MIXED"
+        return "MICRO_ACCELERATION", direction
     if source_key == "NERDBOT":
         if "smart money" in low or "accumulat" in low or "withdrew from binance" in low or "dca" in low:
             return "SMART_MONEY_ONCHAIN", "MIXED"
@@ -303,8 +333,52 @@ def _parse_metrics(text: str, event_type: str) -> dict[str, Any]:
     oi_change_pct = _match_float(r"OI:[^\n]*\(([+-]?[0-9.,]+)%\)", text, re.I)
     funding_pct = _match_float(r"Funding:\s*([+-]?[0-9.,]+)%", text, re.I)
     change24h_pct = _match_float(r"24h%:\s*([+-]?[0-9.,]+)%", text, re.I)
+    if change24h_pct is None:
+        change24h_pct = _match_float(r"Price:[^\n]*\(([+-]?[0-9.,]+)%\s+in\s+24h\)", text, re.I)
     bid_depth = _match_mag(r"^Bids:\s*\$?([0-9.,]+\s*[KMBT]?)\s*USDT", text, re.I | re.M)
     ask_depth = _match_mag(r"^Asks:\s*\$?([0-9.,]+\s*[KMBT]?)\s*USDT", text, re.I | re.M)
+
+    micro_change_pct = _match_float(
+        r"(?:\d+\s+)?(?:sec|min)\s+change:\s*([+-]?[0-9.,]+)%",
+        text,
+        re.I,
+    )
+    micro_volume_usdt = _match_mag(
+        r"^([0-9.,]+\s*[KMBT]?)\s*USDT\s+traded\s+in\s+(?:\d+\s+)?(?:sec|min)",
+        text,
+        re.I | re.M,
+    )
+    window_match = re.search(
+        r"(\d+)\s*(sec|min)\s+change:",
+        text,
+        re.I,
+    )
+    micro_window_seconds = None
+    if window_match:
+        amount = int(window_match.group(1))
+        micro_window_seconds = amount if window_match.group(2).lower() == "sec" else amount * 60
+
+    side_match = re.search(
+        r"(?:^|\n)[^\n]*?(Buys|Sells):\s*([0-9.,]+\s*[KMBT]?)\s*USDT\s*\[([0-9.,]+)%\]",
+        text,
+        re.I,
+    )
+    dominant_side = None
+    dominant_pct = None
+    buy_volume_usdt = None
+    sell_volume_usdt = None
+    if side_match:
+        dominant_side = side_match.group(1).upper()
+        dominant_pct = float(side_match.group(3).replace(",", ""))
+        side_value = _number(side_match.group(2))
+        if dominant_side == "BUYS":
+            buy_volume_usdt = side_value
+        else:
+            sell_volume_usdt = side_value
+
+    alerts_this_hour = _match_float(r"Alerts\s+in\s+this\s+hour:\s*([0-9]+)", text, re.I)
+    if event_type == "MICRO_ACCELERATION" and micro_change_pct is not None:
+        move_pct = micro_change_pct
 
     return {
         "price": price,
@@ -317,7 +391,32 @@ def _parse_metrics(text: str, event_type: str) -> dict[str, Any]:
         "change24h_pct": change24h_pct,
         "bid_depth_usdt": bid_depth,
         "ask_depth_usdt": ask_depth,
+        "micro_window_seconds": micro_window_seconds,
+        "micro_price_change_pct": micro_change_pct,
+        "micro_volume_usdt": micro_volume_usdt,
+        "buy_volume_usdt": buy_volume_usdt,
+        "sell_volume_usdt": sell_volume_usdt,
+        "dominant_side": dominant_side,
+        "dominant_pct": dominant_pct,
+        "alerts_this_hour": int(alerts_this_hour) if alerts_this_hour is not None else None,
     }
+
+
+def _stable_event_id(source_key: str, post: str, observed_at: datetime, text: str) -> str:
+    identity = f"{source_key}|{post}" if post else f"{source_key}|{observed_at.isoformat()}|{text}"
+    return sha256(identity.encode()).hexdigest()[:24]
+
+
+def _stable_event_id_from_row(row: Mapping[str, Any]) -> str:
+    source_key = str(row.get("source_key") or "")
+    message_url = str(row.get("message_url") or "")
+    post = ""
+    if message_url.startswith("https://t.me/"):
+        candidate = message_url.removeprefix("https://t.me/").strip("/")
+        if re.fullmatch(r"[^/]+/\d+", candidate):
+            post = candidate
+    observed_at = _parse_dt(row.get("observed_at")) or datetime.min.replace(tzinfo=timezone.utc)
+    return _stable_event_id(source_key, post, observed_at, str(row.get("raw_text") or ""))
 
 
 def normalize_message(source: Mapping[str, Any], message: Mapping[str, Any], fetched_at: datetime) -> dict[str, Any] | None:
@@ -328,12 +427,16 @@ def normalize_message(source: Mapping[str, Any], message: Mapping[str, Any], fet
     symbol = _extract_symbol(text, str(source.get("key") or ""))
     if not symbol:
         return None
-    observed_at = _parse_dt(message.get("observed_at")) or fetched_at
+    published_at = _parse_dt(message.get("observed_at"))
+    observed_at = published_at or fetched_at
     post = str(message.get("post") or "")
-    event_id = sha256(f"{source['key']}|{post}|{observed_at.isoformat()}|{text}".encode()).hexdigest()[:24]
+    event_id = _stable_event_id(str(source["key"]), post, observed_at, text)
     exchange = _extract_exchange(text)
     market_type = "UNKNOWN"
-    if event_type in {"LONG_LIQUIDATION", "SHORT_LIQUIDATION"}:
+    if str(source.get("key") or "") == "COINSONAR_V2":
+        exchange = "BINANCE"
+        market_type = "SPOT"
+    elif event_type in {"LONG_LIQUIDATION", "SHORT_LIQUIDATION"}:
         market_type = "FUTURES"
     elif "FUTURES" in str(exchange or "") or "futures" in text.lower():
         market_type = "FUTURES"
@@ -352,6 +455,7 @@ def normalize_message(source: Mapping[str, Any], message: Mapping[str, Any], fet
         "source_url": source["url"],
         "message_url": f"https://t.me/{post}" if post else source["url"],
         "observed_at": _iso(observed_at),
+        "observed_at_source": "TELEGRAM_PUBLISHED_AT" if published_at is not None else "FETCHED_AT_FALLBACK",
         "fetched_at": _iso(fetched_at),
         "symbol": symbol,
         "event_type": event_type,
@@ -496,6 +600,11 @@ def _cluster_rollup(events: list[dict[str, Any]], now: datetime) -> list[dict[st
             "latest_direction": latest.get("direction"),
             "latest_source": latest.get("source_name"),
             "latest_exchange": latest.get("exchange"),
+            "latest_micro_price_change_pct": latest.get("micro_price_change_pct"),
+            "latest_micro_volume_usdt": latest.get("micro_volume_usdt"),
+            "latest_dominant_side": latest.get("dominant_side"),
+            "latest_dominant_pct": latest.get("dominant_pct"),
+            "latest_alerts_this_hour": latest.get("alerts_this_hour"),
             "events_5m": len(recent5),
             "events_15m": len(recent15),
             "source_count_15m": len(source_keys),
@@ -527,11 +636,23 @@ def build_snapshot(
 ) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
     now = now or _utc_now()
     prior_state = dict(prior_state or {})
-    prior_events = [
-        dict(row) for row in prior_state.get("events", [])
-        if isinstance(row, Mapping)
-    ]
-    existing_ids = {str(row.get("event_id")) for row in prior_events}
+    prior_by_id: dict[str, dict[str, Any]] = {}
+    for raw_row in prior_state.get("events", []):
+        if not isinstance(raw_row, Mapping):
+            continue
+        row = dict(raw_row)
+        stable_id = _stable_event_id_from_row(row)
+        row["event_id"] = stable_id
+        existing = prior_by_id.get(stable_id)
+        if existing is None:
+            prior_by_id[stable_id] = row
+            continue
+        existing_at = _parse_dt(existing.get("observed_at"))
+        row_at = _parse_dt(row.get("observed_at"))
+        if row_at is not None and (existing_at is None or row_at < existing_at):
+            prior_by_id[stable_id] = row
+    prior_events = list(prior_by_id.values())
+    existing_ids = set(prior_by_id)
     source_health: list[dict[str, Any]] = []
     fetched_events: list[dict[str, Any]] = []
 
@@ -581,7 +702,17 @@ def build_snapshot(
     new_events = [row for row in fetched_events if str(row.get("event_id")) not in existing_ids]
     merged_by_id = {str(row.get("event_id")): row for row in prior_events if row.get("event_id")}
     for row in fetched_events:
-        merged_by_id[str(row.get("event_id"))] = row
+        event_id = str(row.get("event_id") or "")
+        if not event_id:
+            continue
+        existing = merged_by_id.get(event_id)
+        if existing is None:
+            merged_by_id[event_id] = row
+        elif (
+            row.get("observed_at_source") == "TELEGRAM_PUBLISHED_AT"
+            and existing.get("observed_at_source") != "TELEGRAM_PUBLISHED_AT"
+        ):
+            merged_by_id[event_id] = row
 
     cutoff = now - timedelta(hours=EVENT_RETENTION_HOURS)
     merged = [

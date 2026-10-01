@@ -1446,3 +1446,43 @@ execution_effect = NONE
 automatic_promotion = false
 
 External-before-internal timing is observational lead/lag evidence only and is not a causality claim or an entry predicate.
+
+
+## External Intelligence Shadow V1.1 — CoinSonar V2 and stable Telegram identity — 2026-10-01
+
+Schema:
+
+    model = SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1
+    schema_version = 1.1.0
+
+V1.1 adds public source COINSONAR_V2 with family MICRO_ACCELERATION.
+
+Additional optional event evidence:
+
+    micro_window_seconds
+    micro_price_change_pct
+    micro_volume_usdt
+    buy_volume_usdt
+    sell_volume_usdt
+    dominant_side
+    dominant_pct
+    alerts_this_hour
+    observed_at_source
+
+When a Telegram post id is available, event identity is stable across collection
+cycles and is derived from source_key + post_id. Telegram published time is
+preferred over collector fetch time. Prior duplicate state rows for the same
+public message identity are collapsed before persistence.
+
+The presentation API SPOT_V4_WEB_EXTERNAL_INTELLIGENCE_V1 is version 1.1.0 and
+is exposed on /api/v2/external-intel. Primary page route is /sonar-v2;
+the historical /live-v2 route remains an alias.
+
+Authority is unchanged:
+
+    decision_authority = NONE
+    execution_effect = NONE
+    automatic_promotion = false
+
+MICRO_ACCELERATION and alerts_this_hour are evidence/persistence context only.
+They cannot directly create ENTRY, READY, PAPER, Telegram, BE, or LIVE actions.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Live Monitor V2 · External Intel</title>
+  <title>SonarV2 · External Intel</title>
   <link rel="stylesheet" href="/static/live-v2-base.css?v=5a890">
   <link rel="stylesheet" href="/static/live-v2.css?v=1">
 </head>
@@ -12,13 +12,13 @@
     <header class="topbar">
       <div>
         <div class="eyebrow">BS / BF · EXTERNAL MARKET INTELLIGENCE · SHADOW</div>
-        <h1>Live Monitor V2</h1>
-        <div id="subtitle" class="muted">External flow → ignition → liquidation → internal confirmation</div>
+        <h1>SonarV2</h1>
+        <div id="subtitle" class="muted">Micro acceleration → whale flow → ignition → liquidation → internal confirmation</div>
       </div>
       <div class="action-block">
         <nav class="page-tabs">
           <a class="btn secondary" href="/">Live Monitor</a>
-          <a class="btn primary" href="/live-v2">Live Monitor V2</a>
+          <a class="btn primary" href="/sonar-v2">SonarV2</a>
           <a class="btn secondary" href="/sonar">Sonar</a>
           <a class="btn secondary" href="/performance">Performance</a>
           <a class="btn secondary" href="/research">Research</a>
@@ -93,11 +93,12 @@
       <div class="panel-head">
         <div>
           <h2>Recent External Events</h2>
-          <p class="muted">Event terbaru lintas whale flow, mover, derivatives, liquidation, dan smart-money.</p>
+          <p class="muted">Event terbaru lintas micro acceleration, whale flow, mover, derivatives, liquidation, dan smart-money.</p>
         </div>
         <div class="v2-filter-row">
           <select id="typeFilter" class="v2-select" aria-label="Event type">
             <option value="ALL">Semua Event</option>
+            <option value="MICRO_ACCELERATION">Micro Acceleration</option>
             <option value="PUMP">Pump</option>
             <option value="DUMP">Dump</option>
             <option value="WHALE_BUY_ACTIVITY">Whale Buy</option>
@@ -114,7 +115,7 @@
           <thead>
             <tr>
               <th>Time</th><th>Coin</th><th>Event</th><th>Source / Exchange</th>
-              <th>Move</th><th>OI</th><th>Notional</th><th>Internal</th><th>Lead/Lag</th>
+              <th>Move</th><th>OI</th><th>Flow / Notional</th><th>Internal</th><th>Lead/Lag</th>
             </tr>
           </thead>
           <tbody id="eventRows"><tr><td colspan="9" class="loading">Memuat event…</td></tr></tbody>

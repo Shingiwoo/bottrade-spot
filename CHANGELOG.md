@@ -1,3 +1,12 @@
+## 2026-10-01 — SonarV2 / CoinSonar V2
+
+- Renamed the External Intelligence page label and primary route to **SonarV2** at /sonar-v2; /live-v2 remains a backward-compatible alias.
+- Added public CoinSonar V2 source as MICRO_ACCELERATION evidence with micro price change, micro volume, buy/sell dominance, and alerts-this-hour persistence.
+- Raised External Intelligence Shadow schema to 1.1.0 and web wrapper schema to 1.1.0.
+- Repaired Telegram published-time extraction and stabilized event identity on source + Telegram post id so repeated collector cycles do not inflate persistence.
+- Existing duplicate state rows collapse by stable public-message identity on the next collector write.
+- No new scheduler and no BS/READY/PAPER/Telegram/BE/LIVE authority change.
+
 ## 2026-10-01 — Final Live UI V3 FUI-8 production cutover
 
 - Exact immutable presentation SHA `39cef3323544bdf27e0e3023af4b9a620c19ebfc` deployed successfully; previous release was `4388badf404322f3072fd3e8878c0c29f17acc40`.
