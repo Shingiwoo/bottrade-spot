@@ -1,3 +1,14 @@
+## 2026-10-01 — Comparison no-scroll + equal Market Movers deployed
+
+- Exact presentation SHA `babb063955cbdb80d73413f0aa6bfe1f57460b62` deployed successfully.
+- Desktop Trade Decision Board and Rotation Candidates now expand to bounded content height without internal horizontal/vertical scroll.
+- Rotation Candidates independently verified at 10 rows.
+- Market Movers Gainer/Loser body rows share 27px height; 1H/4H/24H each remain 10 Gainers + 10 Losers.
+- Stage/release parity = 21/21 PASS; HTTP acceptance PASS.
+- Warm mover age = 34ms; backend Binance connection = 1; browser Binance connection = 0.
+- Unified BS and Signal Dev were not restarted; BE timers remain 0.
+- Production remains pinned to deployed exact SHA; this docs-only closeout does not require redeployment.
+
 ## 2026-10-01 — Comparison tables no-scroll + equal Market Mover row height
 
 - Trade Decision Board and Rotation Candidates now expand to content height on desktop instead of using fixed 348px panels with internal vertical scroll.
