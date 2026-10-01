@@ -1334,18 +1334,42 @@ def _candidate_deep_detail_payload(symbol: str):
         raise ValueError("SYMBOL_REQUIRED")
 
     payload = _snapshot_cached()
-    candidates = payload.get("rotation_candidates") or payload.get("candidates") or []
+    candidates = payload.get("rotation_candidates") or []
     candidate = next(
         (row for row in candidates if str(row.get("symbol") or "").upper() == wanted),
         None,
     )
-    plan = next(
+    open_plan = next(
         (
             row for row in (payload.get("open_positions") or [])
             if str(row.get("symbol") or "").upper() == wanted
         ),
         None,
     )
+    ready_plan = next(
+        (
+            row for row in (payload.get("ready_pending_positions") or [])
+            if str(row.get("symbol") or "").upper() == wanted
+            and str(row.get("position_state") or "").upper() == "READY"
+        ),
+        None,
+    )
+    plan = open_plan or ready_plan
+    plan_state = str((plan or {}).get("position_state") or "").upper()
+    plan_has_identity = bool(
+        (plan or {}).get("signal_id")
+        or (plan or {}).get("plan_hash")
+        or (plan or {}).get("generation_id")
+        or (plan or {}).get("opportunity_id")
+    )
+    entry_reference = (plan or {}).get("entry_reference")
+    invalid_below = (plan or {}).get("invalid_below")
+    try:
+        entry_valid = float(entry_reference) > 0
+        invalid_valid = float(invalid_below) > 0
+    except (TypeError, ValueError):
+        entry_valid = False
+        invalid_valid = False
 
     sonar_source = _sonar_latest_only_cached()
     sonar_row = next(
@@ -1368,7 +1392,16 @@ def _candidate_deep_detail_payload(symbol: str):
     ][:12]
 
     mover = ((payload.get("market_movers") or {}).get("rank_index") or {}).get(wanted) or {}
-    targets = list((plan or {}).get("targets") or [])
+    raw_targets = list((plan or {}).get("targets") or [])
+    valid_targets = [
+        target for target in raw_targets
+        if isinstance(target, dict)
+        and isinstance(target.get("price"), (int, float))
+        and float(target.get("price")) > 0
+    ]
+    plan_is_current = plan_state in {"READY", "OPEN"} and plan_has_identity
+    plan_has_geometry = plan_is_current and entry_valid and invalid_valid and bool(valid_targets)
+    targets = valid_targets if plan_has_geometry else []
     extended_targets = [
         {
             "label": target.get("label"),
@@ -1377,19 +1410,22 @@ def _candidate_deep_detail_payload(symbol: str):
             "return_pct": target.get("return_pct"),
         }
         for target in targets[:10]
-        if isinstance(target, dict)
     ]
 
     source_evaluated_at = (payload.get("ui") or {}).get("source_evaluated_at")
-    opportunity_id = (candidate or {}).get("opportunity_id")
+    opportunity_id = (candidate or {}).get("opportunity_id") or (plan or {}).get("opportunity_id")
+    generation_id = (candidate or {}).get("generation_id") or (plan or {}).get("generation_id")
     plan_hash = (plan or {}).get("plan_hash")
+    signal_id = (plan or {}).get("signal_id")
     cache_identity = "|".join(
         [
             "SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1",
             wanted,
             str(source_evaluated_at or "NO_SOURCE_TIME"),
             str(opportunity_id or "NO_OPPORTUNITY"),
+            str(generation_id or "NO_GENERATION"),
             str(plan_hash or "NO_PLAN"),
+            str(signal_id or "NO_SIGNAL"),
         ]
     )
 
@@ -1402,9 +1438,9 @@ def _candidate_deep_detail_payload(symbol: str):
         "identity": {
             "symbol": wanted,
             "opportunity_id": opportunity_id,
-            "generation_id": (candidate or {}).get("generation_id"),
+            "generation_id": generation_id,
             "plan_hash": plan_hash,
-            "signal_id": (plan or {}).get("signal_id"),
+            "signal_id": signal_id,
             "presentation_rank": (candidate or {}).get("presentation_rank"),
         },
         "detection_evidence": {
@@ -1456,12 +1492,13 @@ def _candidate_deep_detail_payload(symbol: str):
             "blocker_chain": blocker_chain,
         },
         "extended_targets": {
-            "available": bool(plan and extended_targets),
-            "reason": None if plan and extended_targets else "NO_CURRENT_PLAN_GEOMETRY",
-            "entry_reference": (plan or {}).get("entry_reference"),
-            "invalid_below": (plan or {}).get("invalid_below"),
-            "highest_tp_hit": (plan or {}).get("highest_tp_hit"),
-            "target_count": (plan or {}).get("target_count"),
+            "available": bool(plan_has_geometry and extended_targets),
+            "reason": None if plan_has_geometry and extended_targets else "NO_CURRENT_PLAN_GEOMETRY",
+            "plan_state": plan_state if plan_is_current else None,
+            "entry_reference": entry_reference if plan_has_geometry else None,
+            "invalid_below": invalid_below if plan_has_geometry else None,
+            "highest_tp_hit": (plan or {}).get("highest_tp_hit") if plan_has_geometry else None,
+            "target_count": (plan or {}).get("target_count") if plan_has_geometry else None,
             "targets": extended_targets,
             "truncated": len(targets) > len(extended_targets),
         },
@@ -1470,7 +1507,8 @@ def _candidate_deep_detail_payload(symbol: str):
             "execution_effect": "NONE",
             "presentation_only": True,
             "lazy_loaded": True,
-            "max_sections": 4,
+            "max_sections": 3,
+            "deep_actions": ["detection", "structure", "targets"],
             "history_dump": False,
             "research_dump": False,
         },
