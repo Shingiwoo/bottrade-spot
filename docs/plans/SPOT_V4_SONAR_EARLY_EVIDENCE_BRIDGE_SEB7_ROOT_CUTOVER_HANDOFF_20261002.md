@@ -2,33 +2,38 @@
 
 Status: **PREDEPLOY PASS / ROOT CUTOVER REQUIRED / NO RUNTIME CHANGE YET**
 
-## Exact deployment identity
+## Exact deployment identity — retry V2
 
 ```text
-DEPLOY_PR=#588
-DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+INITIAL_DEPLOY_PR=#588
+INITIAL_DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+INITIAL_ATTEMPT=ROLLED_BACK_SAFE
+
+RETRY_FIX_PR=#590
+DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
 CUTOVER_SCRIPT=deploy/seb7_early_evidence_bridge_v1/cutover.sh
 ```
 
-The exact SHA is merged and the cutover script is part of that SHA.
+The retry exact SHA is merged and includes the corrected HTTP authority
+acceptance contract.
 
-## Detached exact-SHA validation
+## Detached exact-SHA validation — retry V2
 
-A detached worktree at the exact merged SHA passed:
+A detached worktree at the retry exact merged SHA passed:
 
 ```text
-DETACHED_HEAD=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+DETACHED_HEAD=8d5dffa1a93d0661388916586848bacbba306d40
 DETACHED_BRANCH=<empty>
-NON_ROOT_GUARD=PASS
 
 DETACHED_CORE=40/40 PASS
-DETACHED_UI=21/21 PASS
+DETACHED_UI_SEB7=24/24 PASS
+TOTAL TARGETED=64/64 PASS
 
-Python compile=PASS
-Node syntax=PASS
-git diff check=PASS
-
-TOTAL TARGETED=61/61 PASS
+CUTOVER_SCRIPT_PROVENANCE=PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+SEB7_V2_PRECUTOVER=PASS
 ```
 
 ## Runtime source preflight
@@ -76,16 +81,19 @@ symlink cutover.
 
 No partial runtime deployment was attempted.
 
-## Operator command
+## Operator command — retry V2
+
+**Do not rerun the superseded `dd4fbc3c...` command.**
 
 Run exactly:
 
 ```bash
-sudo bash /mnt/spot/ext/tmp/seb7-detached-dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947/deploy/seb7_early_evidence_bridge_v1/cutover.sh dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+sudo bash /mnt/spot/ext/tmp/seb7-detached-8d5dffa1a93d0661388916586848bacbba306d40/deploy/seb7_early_evidence_bridge_v1/cutover.sh 8d5dffa1a93d0661388916586848bacbba306d40
 ```
 
-The script itself verifies its blob against the supplied exact Git SHA before
-any runtime mutation.
+The script verifies its own blob against the supplied retry exact Git SHA
+before any runtime mutation. The retry creates a new production forward
+activation watermark; the rolled-back `22:52:01Z` watermark is not reused.
 
 ## Cutover behavior
 
