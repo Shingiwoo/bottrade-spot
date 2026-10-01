@@ -2987,3 +2987,49 @@ SEB-2 — CURRENT BS CAUSAL JOIN
 ```
 
 Continue from the dedicated repair plan and the SEB-1 closeout document.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-2 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+
+SEB-2 implementation PR = #567
+SEB-2 merge SHA = af7aafe6d35fbb9655b300a3709401f4c7f7f84a
+production activation = DEFERRED_TO_SEB7
+```
+
+The Early Evidence Ledger can now causally attach an episode to current
+canonical BS identity when source freshness and episode relationship are
+provable. It does not manufacture identity, plan geometry or READY.
+
+Important SEB-2 guards:
+
+```text
+source freshness <= 15m
+symbol-only current join = FORBIDDEN
+pre-opportunity join window = <= 6h
+generation instance includes started_at
+new generation requires post-start evidence
+exact qualification/plan tuple required
+future reads = FORBIDDEN
+outcome reads = FORBIDDEN
+```
+
+Do not repeat SEB-0/1/2 unless their source contract changes.
+
+Next exact task:
+
+```text
+SEB-3 — TRADE DECISION BOARD BRIDGE
+```
+
+SEB-3 scope is presentation/attention admission only.
+External-only evidence may surface as WATCH/DETECTED with
+`WAIT CURRENT BS QUALIFICATION`. External evidence alone must not create
+NEAR ENTRY, ENTRY NOW, READY, PAPER, Telegram, BE or LIVE behavior.
+Candidate Detail remains SEB-4.
