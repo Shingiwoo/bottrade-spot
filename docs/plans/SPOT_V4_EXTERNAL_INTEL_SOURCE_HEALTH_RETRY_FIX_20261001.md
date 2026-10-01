@@ -150,3 +150,46 @@ LIVE order change=NO
 ```
 
 This fix changes source acquisition resilience and observability only.
+
+
+## Runtime deployment closeout
+
+Collector hardening is active in production.
+
+```text
+DEPLOY_SHA=a838f253652f7b9a7878296fdc09e66f4bbff2fc
+RUNTIME_HASH_PARITY=PASS
+
+deployment receipt:
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EXTERNAL_INTEL_RETRY-a838f253-20261001T165943Z/deploy.receipt.txt
+
+first production cycle:
+SOURCES_ERROR=0
+COINTRENDZ_WHALE_STATUS=FRESH
+COINTRENDZ_WHALE_FETCH_ATTEMPTS=1
+COINTRENDZ_WHALE_RECOVERED_AFTER_RETRY=False
+COINTRENDZ_WHALE_ERROR=None
+
+API validation:
+status=FRESH
+source age ~=27s
+```
+
+Safety after cutover:
+
+```text
+spot-v4-unified-bs-v1.timer = active
+spot-v4-canonical-signal-dev-paper-v1.timer = active
+BE_TIMERS_ENABLED=0
+
+service restart=NO
+READY change=NO
+PAPER change=NO
+BE change=NO
+LIVE order change=NO
+```
+
+The SonarV2 tooltip/source asset change is merged in Git but is not separately
+cut over in this repair because the presentation release is root-owned. The
+operational collector fix does not depend on that UI enhancement.
