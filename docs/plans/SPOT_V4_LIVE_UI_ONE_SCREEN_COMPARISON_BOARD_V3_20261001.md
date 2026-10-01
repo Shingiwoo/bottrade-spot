@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 SOURCE COMPLETE / FUI-5 NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 + FUI-5 SOURCE COMPLETE / FUI-6 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1755,4 +1755,127 @@ Next session:
 
 ```text
 FUI-5 — Deep lazy detail V3 alignment
+```
+
+---
+
+# FUI-5 implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = a791e9acac43c41a2afc64c865d113879ec891f2
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Deep detail now follows the V3 explicit-action contract:
+
+```text
+Show Detection Evidence
+Show Full Structure
+Show Extended Targets
+```
+
+The previous generic `Load Deep Detail` and `Expand All` controls are removed from the active root UI. Cache/version identity remains internal response metadata for stale-response protection; it is no longer rendered as a fourth operator-facing deep section.
+
+Lazy-fetch contract:
+
+```text
+initial root                 = zero candidate-detail request
+candidate row selection      = zero candidate-detail request
+first explicit deep action   = one bounded /api/v2/candidate-detail/{symbol} request
+other deep actions same coin = reuse current identity-bound cache
+```
+
+Only one requested deep section is rendered at a time. A cached payload remembers the last explicit section for the current valid selection.
+
+Deep backend hardening:
+
+```text
+candidate evidence source = rotation_candidates only
+current plan priority     = OPEN first, then current READY
+real plan states          = OPEN | READY
+real plan identity        = signal_id / plan_hash / generation_id / opportunity_id
+extended target geometry  = valid entry + valid invalidation + >=1 finite target
+TP cap                    = 10
+```
+
+Opportunity/generation identity now falls back to the current real plan when the symbol is no longer present in Rotation Candidates. This allows OPEN/READY Candidate Detail to pass FUI-3 identity protection without weakening stale-selection guards.
+
+Extended Targets behavior:
+
+```text
+OPEN + real identity + valid geometry   -> ACTIVE TARGET PATH available
+READY + real identity + valid geometry  -> ACTIVE TARGET PATH available
+PRE-SIGNAL / WAIT / invalid geometry    -> NO_CURRENT_PLAN_GEOMETRY
+```
+
+When targets are unavailable, entry/invalidation/targets are returned as null/empty and the UI states:
+
+```text
+MAGNITUDE ROOM bukan ACTIVE TARGET PATH
+```
+
+so observational room cannot be promoted into a target ladder.
+
+Deterministic fixture validation:
+
+```text
+READY with 12 valid targets -> available=true, TP1..TP10 returned, truncated=true
+WAIT with entry/SL/TP-like fields -> available=false, no entry/invalidation/targets exposed
+OPEN without Rotation candidate -> available=true and plan opportunity/generation identity preserved
+```
+
+Natural isolated acceptance:
+
+```text
+root HTML = 11,007 bytes
+asset = app.js 10a35
+UI status = FRESH
+decision_authority = NONE
+rotation_candidates = 10
+ready_pending_positions = 0
+open_positions = 2
+
+NOMUSDT OPEN deep:
+payload = 2,693 bytes
+first request = 187.04 ms
+extended_targets = available
+plan_state = OPEN
+targets = 5
+plan opportunity/generation/hash = PRESENT
+
+RADUSDT PRE-SIGNAL deep:
+payload = 3,074 bytes
+warm request = 2.68 ms
+extended_targets = unavailable
+reason = NO_CURRENT_PLAN_GEOMETRY
+entry / invalidation / targets = null / null / []
+```
+
+Validation:
+
+```text
+FUI-1..FUI-5 + UI-1..UI-7 + Sonar/BTC-resilience + Live Monitor V2/External Intelligence compatibility = 127/127 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+SOP v2.1 alignment remains explicit: MAGNITUDE_ROOM is observational capacity; ACTIVE_TARGET_PATH exists only when a current READY/OPEN plan with valid geometry exists.
+
+Official Binance Spot WebSocket documentation was re-checked in this session. All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows 1h/4h/1d, 1000ms update speed, changed tickers only. FUI-5 adds no Binance connection/request and does not change UI-5 stream ownership.
+
+Production remains unchanged:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-6 — Copy Detail + Clear V3 alignment
 ```

@@ -1,7 +1,7 @@
 const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
-const DEEP_DETAIL_MAX_SECTIONS = 4;
+const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
 const PHASE_NAMES = {
@@ -1796,17 +1796,16 @@ function deepBlockerText(blocker) {
   return `[${blocker.phase || "—"}] ${blocker.code} · ${blocker.label || blockerText(blocker.code)}`;
 }
 
-function renderDeepDetailPayload(payload, expandAll=false) {
+function renderDeepDetailPayload(payload, section="detection") {
   const content = $("deepDetailContent");
   const status = $("deepDetailStatus");
-  if (!content || !status) return;
+  if (!content || !status || !DEEP_DETAIL_ACTIONS.has(section)) return;
 
   const detection = payload?.detection_evidence || {};
   const sonar = detection.sonar || {};
   const mover = detection.market_mover || {};
   const structure = payload?.full_structure || {};
   const targets = payload?.extended_targets || {};
-  const identity = payload?.identity || {};
 
   const detectionText = [
     `Candidate Present: ${detection.candidate_present ? "YES" : "NO"}`,
@@ -1831,7 +1830,7 @@ function renderDeepDetailPayload(payload, expandAll=false) {
     `Score RS / Room / Liquidity: ${structure.score_relative_strength ?? "—"} / ${structure.score_room ?? "—"} / ${structure.score_liquidity ?? "—"}`,
     `RS24 / RS7 vs BTC: ${fmtPct(structure.rs_24h_vs_btc_pct)} / ${fmtPct(structure.rs_7d_vs_btc_pct)}`,
     `Flow / Freshness: ${structure.flow_state || "—"} / ${structure.freshness_state || "—"}`,
-    `Room to 30D high: ${fmtPct(structure.room_to_30d_high_pct)}`,
+    `Magnitude Room (obs): ${fmtPct(structure.room_to_30d_high_pct)}`,
     `Vol accel 1H / 4H: ${fmtNum(structure.volume_accel_1h,2)}x / ${fmtNum(structure.volume_accel_4h,2)}x`,
     `Taker Buy 1H: ${structure.taker_buy_ratio_1h == null ? "—" : fmtPct(Number(structure.taker_buy_ratio_1h) * 100)}`,
     `Structure Reasons:\n${deepListText(structure.structure_reasons)}`,
@@ -1843,6 +1842,7 @@ function renderDeepDetailPayload(payload, expandAll=false) {
   const targetsHtml = targets.available
     ? `
       <div class="candidate-kv">
+        <span>Plan State</span><strong>${targets.plan_state || "—"}</strong>
         <span>Entry Reference</span><strong>${fmtPrice(targets.entry_reference)}</strong>
         <span>Invalidation</span><strong>${fmtPrice(targets.invalid_below)}</strong>
         <span>TP Progress</span><strong>${targets.highest_tp_hit ?? 0}/${targets.target_count ?? targetRows.length}</strong>
@@ -1851,36 +1851,32 @@ function renderDeepDetailPayload(payload, expandAll=false) {
         ${targetRows.map(target => `<li><strong>${target.label || "TP" + (target.level ?? "")}</strong> · ${fmtPrice(target.price)} · ${target.return_pct == null ? "return —" : fmtPct(target.return_pct)}</li>`).join("")}
       </ul>
     `
-    : `<p class="deep-empty">Extended targets tidak tersedia: ${targets.reason || "NO_CURRENT_PLAN_GEOMETRY"}. Magnitude room tidak dikonversi menjadi active target path.</p>`;
+    : `<p class="deep-empty">Extended targets tidak tersedia: ${targets.reason || "NO_CURRENT_PLAN_GEOMETRY"}. MAGNITUDE ROOM bukan ACTIVE TARGET PATH.</p>`;
 
-  const identityText = [
-    `Model: ${payload?.model || "—"}`,
-    `Schema: ${payload?.schema_version || "—"}`,
-    `Source Evaluated: ${payload?.source_evaluated_at || "—"}`,
-    `Symbol: ${identity.symbol || payload?.symbol || "—"}`,
-    `Opportunity: ${identity.opportunity_id || "—"}`,
-    `Generation: ${identity.generation_id || "—"}`,
-    `Plan Hash: ${identity.plan_hash || "—"}`,
-    `Signal ID: ${identity.signal_id || "—"}`,
-    `Cache Identity: ${payload?.cache_identity || "—"}`,
-  ].join("\n");
-
-  content.className = "candidate-deep-grid";
-  content.innerHTML = `
-    <details data-deep-section="detection"><summary>Detection Evidence</summary><pre>${detectionText}</pre></details>
-    <details data-deep-section="structure"><summary>Full Structure</summary><pre>${structureText}</pre></details>
-    <details data-deep-section="targets"><summary>Extended Targets</summary>${targetsHtml}</details>
-    <details data-deep-section="identity"><summary>Cache / Version Identity</summary><pre>${identityText}</pre></details>
-  `;
-  status.textContent = `Loaded · ${payload?.model || "—"} · ${localTime(payload?.source_evaluated_at)} · presentation only`;
-  $("loadDeepDetailBtn").textContent = "Deep Detail Loaded";
-  $("expandAllDetailBtn").disabled = false;
-
-  if (expandAll) {
-    [...content.querySelectorAll("details")].slice(0, DEEP_DETAIL_MAX_SECTIONS).forEach(node => {
-      node.open = true;
-    });
+  let title = "Detection Evidence";
+  let body = `<pre>${detectionText}</pre>`;
+  if (section === "structure") {
+    title = "Full Structure";
+    body = `<pre>${structureText}</pre>`;
+  } else if (section === "targets") {
+    title = "Extended Targets";
+    body = targetsHtml;
   }
+
+  content.className = "candidate-deep-grid candidate-deep-single";
+  content.innerHTML = `
+    <details open data-deep-section="${section}">
+      <summary>${title}</summary>
+      ${body}
+    </details>
+  `;
+  status.textContent = `Loaded · ${title} · ${payload?.model || "—"} · ${localTime(payload?.source_evaluated_at)} · presentation only`;
+}
+
+function setDeepActionButtonsDisabled(disabled) {
+  $("showDetectionEvidenceBtn").disabled = disabled;
+  $("showFullStructureBtn").disabled = disabled;
+  $("showExtendedTargetsBtn").disabled = disabled;
 }
 
 function renderDeepDetailState(symbol) {
@@ -1888,18 +1884,17 @@ function renderDeepDetailState(symbol) {
   const status = $("deepDetailStatus");
   if (!content || !status) return;
   const cached = currentDeepDetail(symbol);
-  if (cached) {
-    renderDeepDetailPayload(cached.payload, false);
+  if (cached?.lastSection && DEEP_DETAIL_ACTIONS.has(cached.lastSection)) {
+    renderDeepDetailPayload(cached.payload, cached.lastSection);
     return;
   }
   content.className = "deep-empty";
-  content.textContent = "Deep detail belum dimuat. Klik Load Deep Detail bila evidence tambahan diperlukan.";
-  status.textContent = "Lazy · not fetched";
-  $("loadDeepDetailBtn").textContent = "Load Deep Detail";
-  $("expandAllDetailBtn").disabled = false;
+  content.textContent = "Deep detail belum dimuat. Gunakan salah satu aksi Detection Evidence / Full Structure / Extended Targets.";
+  status.textContent = "Lazy · no deep request yet";
 }
 
-async function loadCandidateDeepDetail(expandAll=false) {
+async function loadCandidateDeepDetail(section) {
+  if (!DEEP_DETAIL_ACTIONS.has(section)) return;
   const selected = state.selected;
   const symbol = selected?.symbol;
   if (!symbol) return;
@@ -1907,7 +1902,8 @@ async function loadCandidateDeepDetail(expandAll=false) {
 
   const cached = currentDeepDetail(symbol);
   if (cached) {
-    renderDeepDetailPayload(cached.payload, expandAll);
+    cached.lastSection = section;
+    renderDeepDetailPayload(cached.payload, section);
     return;
   }
 
@@ -1916,7 +1912,7 @@ async function loadCandidateDeepDetail(expandAll=false) {
   const controller = new AbortController();
   state.deepDetailAbort = controller;
   const status = $("deepDetailStatus");
-  if (status) status.textContent = "Loading bounded deep detail…";
+  if (status) status.textContent = `Loading ${section} · bounded per-symbol…`;
 
   try {
     const response = await fetch("/api/v2/candidate-detail/" + encodeURIComponent(symbol), {
@@ -1935,8 +1931,9 @@ async function loadCandidateDeepDetail(expandAll=false) {
       payload,
       sourceEvaluatedAt: payload.source_evaluated_at || null,
       fetchedAt: Date.now(),
+      lastSection: section,
     });
-    renderDeepDetailPayload(payload, expandAll);
+    renderDeepDetailPayload(payload, section);
   } catch (error) {
     if (error?.name === "AbortError") return;
     if (requestSeq !== state.deepDetailRequestSeq || selectionVersion !== state.selectionVersion || state.selected?.symbol !== symbol) return;
@@ -2112,11 +2109,10 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
         <strong>Deep Detail</strong>
         <span id="deepDetailStatus" class="candidate-deep-status">Lazy · not fetched</span>
       </div>
-      <div id="deepDetailContent" class="deep-empty">Deep detail belum dimuat. Klik Load Deep Detail bila evidence tambahan diperlukan.</div>
+      <div id="deepDetailContent" class="deep-empty">Deep detail belum dimuat. Pilih Detection Evidence, Full Structure, atau Extended Targets bila diperlukan.</div>
     </section>
   `;
-  $("loadDeepDetailBtn").disabled = false;
-  $("expandAllDetailBtn").disabled = false;
+  setDeepActionButtonsDisabled(false);
   $("copyDetailBtn").disabled = false;
   $("clearDetailBtn").disabled = false;
   renderDeepDetailState(symbol);
@@ -2224,8 +2220,7 @@ async function loadData(show=false) {
     renderActiveRows({});
     renderObservationRows({});
     $("detail").textContent = "Data tidak tersedia.";
-    $("loadDeepDetailBtn").disabled = true;
-    $("expandAllDetailBtn").disabled = true;
+    setDeepActionButtonsDisabled(true);
     $("copyDetailBtn").disabled = true;
     $("clearDetailBtn").disabled = true;
     $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";
@@ -2789,8 +2784,7 @@ function renderSelectedDetail() {
     $("candidateDetailTitle").textContent = "Candidate Detail";
     $("detail").className = "detail-empty";
     $("detail").textContent = "Belum ada coin dipilih.";
-    $("loadDeepDetailBtn").disabled = true;
-    $("expandAllDetailBtn").disabled = true;
+    setDeepActionButtonsDisabled(true);
     $("copyDetailBtn").disabled = true;
     $("clearDetailBtn").disabled = true;
     return;
@@ -2872,8 +2866,9 @@ $("refreshBtn").addEventListener("click", async () => {
 });
 $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
-$("loadDeepDetailBtn").addEventListener("click", () => void loadCandidateDeepDetail(false));
-$("expandAllDetailBtn").addEventListener("click", () => void loadCandidateDeepDetail(true));
+$("showDetectionEvidenceBtn").addEventListener("click", () => void loadCandidateDeepDetail("detection"));
+$("showFullStructureBtn").addEventListener("click", () => void loadCandidateDeepDetail("structure"));
+$("showExtendedTargetsBtn").addEventListener("click", () => void loadCandidateDeepDetail("targets"));
 $("clearDetailBtn").addEventListener("click", clearCandidateSelection);
 $("copyDetailBtn").addEventListener("click", () => {
   if (!state.selected) return;

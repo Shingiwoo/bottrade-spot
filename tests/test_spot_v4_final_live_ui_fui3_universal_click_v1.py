@@ -106,7 +106,7 @@ def test_fui3_deep_detail_requires_selection_version_and_identity():
     cache = js.split("function currentDeepDetail(symbol)", 1)[1].split("function cancelDeepDetailRequest", 1)[0]
     assert "deepPayloadMatchesSelection(state.selected, cached.payload)" in cache
 
-    block = js.split("async function loadCandidateDeepDetail(expandAll=false)", 1)[1].split(
+    block = js.split("async function loadCandidateDeepDetail(section)", 1)[1].split(
         "function candidateHumanReadableDetailText", 1
     )[0]
     assert "const selectionVersion = state.selectionVersion;" in block
@@ -129,4 +129,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=10a34" in html
+    assert "/static/app.js?v=10a35" in html

@@ -1,3 +1,15 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-5 Deep Lazy Detail
+
+- Replaced generic Load Deep Detail / Expand All with three explicit actions: Show Detection Evidence, Show Full Structure, Show Extended Targets.
+- Initial root and normal candidate selection still perform zero candidate-detail request; first explicit action fetches one bounded per-symbol payload and later actions reuse the identity-bound cache.
+- Removed Cache / Version Identity from operator-facing deep sections; identity remains internal response metadata and stale-response guard.
+- Extended Targets now accepts current real OPEN or READY plans, requires valid entry/invalidation/target geometry, and caps the ladder at TP10.
+- Deep opportunity/generation identity falls back to the current plan when a READY/OPEN symbol is no longer in Rotation Candidates.
+- PRE-SIGNAL/WAIT cannot activate targets; unavailable deep targets return no entry/invalidation/target geometry and explicitly preserve MAGNITUDE ROOM != ACTIVE TARGET PATH.
+- Synthetic READY/WAIT/OPEN fixtures PASS; natural NOMUSDT OPEN and RADUSDT PRE-SIGNAL HTTP acceptance PASS.
+- Focused regression including current External Intelligence sidecar compatibility = 127/127 PASS; Node syntax, Python compile and diff check PASS.
+- Production runtime remains immutable `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. Next: FUI-6 Copy Detail + Clear V3 alignment.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-4 Candidate Detail Compact
 
 - Compacted Candidate Detail default surface to 01 Current Condition, 02 Sonar/Early Detection, 03 Current Actionability, 04 Next Condition.
