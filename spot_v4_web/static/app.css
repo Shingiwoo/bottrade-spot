@@ -2306,3 +2306,16 @@ footer {
   border-color:rgba(255,155,138,.40);
   background:rgba(255,155,138,.08);
 }
+
+/* Final Live UI V3 · FUI-2C Rotation source provenance */
+.rotation-source-provenance {
+  display:block;
+  margin-top:2px;
+  font-size:7px;
+  font-weight:850;
+  letter-spacing:.035em;
+  white-space:nowrap;
+}
+.rotation-source-provenance.unified { color:var(--accent); }
+.rotation-source-provenance.reserve { color:var(--warn); }
+.rotation-source-provenance.invalid { color:var(--bad); }

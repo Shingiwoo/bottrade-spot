@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B SOURCE COMPLETE / FUI-2C NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B + FUI-2C SOURCE COMPLETE / FUI-3 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1372,4 +1372,131 @@ Next session:
 
 ```text
 FUI-2C — Compact Rotation Candidates contract / source-view hardening
+```
+
+---
+
+# FUI-2C implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = 4b21fa80499500c20cea3227c0bd64b9b3b51fa4
+RUNTIME_CHANGE = NO
+SERVICE_RESTART = NO
+```
+
+Rotation Candidates is now source-contract hardened as a PRE-SIGNAL source panel distinct from Trade Decision Board.
+
+Accepted source scopes:
+
+```text
+UNIFIED_OPPORTUNITY
+  canonical_identity_available = true
+  reserve_discovery = false
+  opportunity_id = present
+
+FRESH_ROTATION_RESERVE
+  canonical_identity_available = false
+  reserve_discovery = true
+  opportunity_id = absent
+```
+
+Any row violating those paired invariants is excluded from the root Rotation Candidates panel. If all received rows violate the contract, the panel fails closed with `Rotation source contract tidak valid; panel fail-closed.`
+
+The panel now consumes only:
+
+```text
+payload.rotation_candidates
+```
+
+and no longer falls back to generic `payload.candidates` for source-view rendering or symbol lookup. This prevents another presentation alias from silently changing the panel identity.
+
+Ordering contract:
+
+```text
+presentation_rank     = visible root order
+source_rotation_rank  = original Fresh Rotation source rank / provenance
+```
+
+FUI-2C never re-sorts Rotation Candidates. It renders the incoming valid canonical presentation order and checks monotonic `presentation_rank`. Source-rank gaps are valid because READY/signaled opportunities may have been excluded before the presentation rank was compacted.
+
+Each rendered row now retains provenance in DOM metadata and tooltip:
+
+```text
+presentation rank
+source rotation rank
+presentation scope
+opportunity_id
+canonical identity availability
+UNIFIED vs RESERVE scope
+```
+
+Stage / Status remains compact but adds a short visual provenance line:
+
+```text
+UNIFIED · SRC#n
+RESERVE · SRC#n
+```
+
+Raw blocker chains, generation IDs, structure detail, full provenance and research fields remain outside the root table and stay available through Candidate Detail / source data.
+
+Selection source is now explicit:
+
+```text
+ROTATION_SOURCE = Rotation Candidates · Source Pool
+```
+
+and current-candidate lookup plus selected-candidate refresh both use the same validated `rotationSourceRows()` contract. If a selected candidate disappears or becomes source-invalid on refresh, the selection is cleared rather than preserved from a stale/generic alias.
+
+Panel status now reports:
+
+```text
+visible / valid source count
+UNIFIED count
+RESERVE count
+source order preserved / warning
+PRE-SIGNAL scope
+invalid-source exclusion count when present
+```
+
+The source cohort is intentionally dynamic. An earlier audit observed 6 UNIFIED + 4 RESERVE. Later isolated source acceptance observed 10 UNIFIED + 0 RESERVE after normal upstream refresh. FUI-2C does not hard-code either mix; it validates each current row independently.
+
+Isolated source acceptance:
+
+```text
+root HTML bytes = 10,803
+rotation rows = 10
+valid source-contract rows = 10
+observed scope at acceptance = 10 UNIFIED_OPPORTUNITY
+presentation ranks = 1..10
+source ranks = 1..10
+decision_authority = NONE
+```
+
+Focused validation:
+
+```text
+FUI-1/FUI-2A/FUI-2B/FUI-2C + UI-1..UI-7 + Sonar/BTC-resilience = 94/94 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+synthetic Unified/Reserve/invalid source-contract fixture = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+SOP v2.1 alignment is preserved: continuous discovery remains active; Rotation Candidates remains a broader tracked source universe; opportunity-cost/rotation reasoning does not make this panel READY or execution authority.
+
+Official Binance Spot WebSocket documentation was re-checked in this session. All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows 1h/4h/1d, 1000ms update speed, changed tickers only. FUI-2C adds no Binance connection/request and does not change UI-5 ownership.
+
+Production remains unchanged:
+
+```text
+presentation/current = a8bd30547b60aa578d748b1ee6e1d6a563f93504
+```
+
+Next session:
+
+```text
+FUI-3 — Universal click / stale-selection protection
 ```

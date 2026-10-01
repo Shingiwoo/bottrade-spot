@@ -952,13 +952,71 @@ function renderMarketMovers(payload) {
   if (compactDetail) compactDetail.textContent = ageText;
 }
 
+function rotationSourceContract(row) {
+  const scope = String(row?.presentation_scope || "").toUpperCase();
+  const hasCanonicalIdentity = row?.canonical_identity_available === true;
+  const reserve = row?.reserve_discovery === true;
+  const opportunityId = String(row?.opportunity_id || "");
+
+  if (
+    scope === "UNIFIED_OPPORTUNITY"
+    && hasCanonicalIdentity
+    && !reserve
+    && opportunityId
+  ) {
+    return { valid: true, kind: "UNIFIED", className: "unified" };
+  }
+
+  if (
+    scope === "FRESH_ROTATION_RESERVE"
+    && !hasCanonicalIdentity
+    && reserve
+    && !opportunityId
+  ) {
+    return { valid: true, kind: "RESERVE", className: "reserve" };
+  }
+
+  return { valid: false, kind: "INVALID_SOURCE", className: "invalid" };
+}
+
+function rotationSourceRows(payload) {
+  if (!Array.isArray(payload?.rotation_candidates)) return [];
+  return payload.rotation_candidates
+    .filter(row => row?.symbol)
+    .filter(row => rotationSourceContract(row).valid);
+}
+
+function rotationSourceOrderStable(rows) {
+  let previous = 0;
+  for (const row of rows) {
+    const rank = Number(row?.presentation_rank);
+    if (!Number.isFinite(rank) || rank < previous) return false;
+    previous = rank;
+  }
+  return true;
+}
+
+function rotationSourceProvenanceText(c) {
+  const contract = rotationSourceContract(c);
+  const presentationRank = Number(c?.presentation_rank);
+  const sourceRank = Number(c?.source_rotation_rank ?? c?.rotation_rank);
+  const sourceRankText = Number.isFinite(sourceRank) ? `SRC#${sourceRank}` : "SRC#—";
+  const presentationText = Number.isFinite(presentationRank) ? `P#${presentationRank}` : "P#—";
+  const identity = c?.canonical_identity_available ? "CANONICAL ID" : "NO CANONICAL ID";
+  return `${contract.kind} · ${presentationText} · ${sourceRankText} · ${identity}`;
+}
+
 function renderRows(payload) {
   const tbody = $("rows");
   if (!tbody) return;
   tbody.innerHTML = "";
-  const rows = (payload.rotation_candidates || payload.candidates || []).slice(0, 10);
+
+  const rawRows = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
+  const validRows = rotationSourceRows(payload);
+  const rows = validRows.slice(0, 10);
 
   rows.forEach((c, idx) => {
+    const contract = rotationSourceContract(c);
     const tr = document.createElement("tr");
     if (state.selected?.symbol === c.symbol) tr.classList.add("selected");
 
@@ -968,30 +1026,48 @@ function renderRows(payload) {
       c.room_to_30d_high_pct == null ? null : `Room ${fmtPct(c.room_to_30d_high_pct)}`,
     ].filter(Boolean).join(" · ") || "—";
 
+    const presentationRank = c.presentation_rank ?? (idx + 1);
+    const sourceRank = c.source_rotation_rank ?? c.rotation_rank ?? "—";
+    tr.dataset.presentationRank = String(presentationRank);
+    tr.dataset.sourceRotationRank = String(sourceRank);
+    tr.dataset.presentationScope = String(c.presentation_scope || "");
+    tr.dataset.opportunityId = String(c.opportunity_id || "");
+
     tr.innerHTML = `
-      <td>${c.presentation_rank ?? (idx + 1)}</td>
+      <td>${presentationRank}</td>
       <td class="coin">${c.symbol}${resilienceBadge(c)}</td>
       <td class="score">${fmtNum(c.total_score, 1)}</td>
-      <td><strong>${statusLabel(c.status)}</strong><span class="rotation-source-sub">${bsDevLabel(c)}</span></td>
+      <td>
+        <strong>${statusLabel(c.status)}</strong>
+        <span class="rotation-source-sub">${bsDevLabel(c)}</span>
+        <span class="rotation-source-provenance ${contract.className}">${contract.kind} · SRC#${sourceRank}</span>
+      </td>
       <td>${c.flow_state || "—"}</td>
       <td>${c.freshness_state || "—"}</td>
       <td>${movement}</td>
     `;
 
-    const rank = c.presentation_rank ?? (idx + 1);
-    tr.title = "Source candidate view · click for Candidate Detail";
-    tr.addEventListener("click", () => selectCandidate(c, rank));
+    const rank = presentationRank;
+    tr.title = `${rotationSourceProvenanceText(c)} · PRE-SIGNAL source candidate · click for Candidate Detail`;
+    tr.addEventListener("click", () => selectCandidate(c, rank, "ROTATION_SOURCE"));
     tbody.appendChild(tr);
   });
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="loading">Belum ada Rotation Candidate.</td></tr>';
+    const unavailable = rawRows.length && !validRows.length
+      ? "Rotation source contract tidak valid; panel fail-closed."
+      : "Belum ada Rotation Candidate.";
+    tbody.innerHTML = `<tr><td colspan="7" class="loading">${unavailable}</td></tr>`;
   }
 
   const status = $("rotationSourceStatus");
   if (status) {
-    const total = (payload.rotation_candidates || payload.candidates || []).length;
-    status.textContent = `${rows.length}/${total} shown · source pool · PRE-SIGNAL`;
+    const unified = validRows.filter(row => rotationSourceContract(row).kind === "UNIFIED").length;
+    const reserve = validRows.filter(row => rotationSourceContract(row).kind === "RESERVE").length;
+    const invalid = rawRows.length - validRows.length;
+    const order = rotationSourceOrderStable(validRows) ? "source order preserved" : "SOURCE ORDER WARNING";
+    const invalidText = invalid ? ` · ${invalid} invalid source excluded` : "";
+    status.textContent = `${rows.length}/${validRows.length} shown · UNIFIED ${unified} · RESERVE ${reserve} · ${order} · PRE-SIGNAL${invalidText}`;
   }
 }
 
@@ -2048,7 +2124,7 @@ async function loadData(show=false) {
     }
 
     if (state.selected && !state.selected.external) {
-      const visible = state.payload.rotation_candidates || state.payload.candidates || [];
+      const visible = rotationSourceRows(state.payload);
       const replacement = visible.find(c => c.symbol === state.selected.symbol);
       if (replacement) {
         state.selected = {
@@ -2448,6 +2524,7 @@ function renderRotationReview(payload) {
 function selectionSourceLabel(source) {
   const labels = {
     ROTATION: "Rotation Candidates",
+    ROTATION_SOURCE: "Rotation Candidates · Source Pool",
     MARKET_GAINER: "Top Gainers",
     MARKET_LOSER: "Top Losers",
     SONAR_CURRENT_PULSE: "Sonar Current Pulse",
@@ -2467,7 +2544,7 @@ function selectionSourceLabel(source) {
 }
 
 function rotationCandidateForSymbol(symbol) {
-  const rows = state.payload?.rotation_candidates || state.payload?.candidates || [];
+  const rows = rotationSourceRows(state.payload || {});
   return rows.find(row => row.symbol === symbol) || null;
 }
 

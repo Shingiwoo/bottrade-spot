@@ -67,7 +67,7 @@ def test_fui1_navigation_and_four_surface_selection_capability_are_preserved():
     for href in ("/", "/observation", "/performance", "/sonar", "/research"):
         assert f'href="{href}"' in html
     assert 'selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER")' in js
-    assert "selectCandidate(c, rank)" in js
+    assert 'selectCandidate(c, rank, "ROTATION_SOURCE")' in js
     assert 'selectExternalCandidate(s, "OPEN_PAPER_POSITION")' in js
     assert 'id="candidateDetailTitle"' in html
 
@@ -85,5 +85,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a31" in html
-    assert "/static/app.css?v=10a30" in html
+    assert "/static/app.js?v=10a32" in html
+    assert "/static/app.css?v=10a31" in html
