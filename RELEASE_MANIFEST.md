@@ -2604,3 +2604,15 @@ archive expiry   = NONE
 A2 guard         = unchanged 120 GiB
 decision authority = NONE
 ```
+
+
+### Storage-housekeeping timer recurrence repair
+
+```text
+timer owner       = spot-v4-storage-housekeeping.timer
+service owner     = spot-v4-storage-housekeeping.service
+first trigger     = OnActiveSec=10min
+repeat trigger    = OnUnitInactiveSec=1h
+new scheduler     = NO
+trading authority = NONE
+```

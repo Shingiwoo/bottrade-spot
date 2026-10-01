@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Spot V4 storage housekeeping hourly
+
+[Timer]
+OnActiveSec=10min
+OnUnitInactiveSec=1h
+AccuracySec=1min
+Persistent=true
+Unit=spot-v4-storage-housekeeping.service
+
+[Install]
+WantedBy=timers.target

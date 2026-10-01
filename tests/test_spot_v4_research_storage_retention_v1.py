@@ -142,3 +142,13 @@ def test_housekeeping_wrapper_keeps_discovery_retention_and_calls_research_reten
     assert "rm -rf --one-file-system" in text
     assert "spot_v4_research_storage_retention_v1.py" in text
     assert '"$PY" "$RETENTION" --execute' in text
+
+
+def test_housekeeping_timer_has_deterministic_first_and_repeat_schedule():
+    text = (ROOT / "deploy/spot-v4-storage-housekeeping-v2.timer").read_text(
+        encoding="utf-8"
+    )
+    assert "OnActiveSec=10min" in text
+    assert "OnUnitInactiveSec=1h" in text
+    assert "OnUnitActiveSec=" not in text
+    assert "Unit=spot-v4-storage-housekeeping.service" in text

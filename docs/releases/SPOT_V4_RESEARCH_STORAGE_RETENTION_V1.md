@@ -149,3 +149,54 @@ or order semantics.
 
 Rollback restores the prior root housekeeping wrapper. Compressed archives are
 evidence and are not removed during rollback.
+
+
+## Scheduler recurrence repair — 2026-10-02
+
+During first production cutover, retention/archive execution succeeded, but the
+existing timer entered:
+
+```text
+ActiveState = active
+SubState    = elapsed
+NextElapse  = infinity
+```
+
+The legacy timer used `OnBootSec=10min` plus `OnUnitActiveSec=1h`. After
+restoring the previously disabled timer, that combination did not establish a
+future monotonic trigger on this host.
+
+The existing scheduler owner is retained and its timer contract is corrected to:
+
+```ini
+[Timer]
+OnActiveSec=10min
+OnUnitInactiveSec=1h
+AccuracySec=1min
+Persistent=true
+Unit=spot-v4-storage-housekeeping.service
+```
+
+This is not a new scheduler. It guarantees a first trigger after activation and
+then schedules the next run one hour after the housekeeping service becomes
+inactive.
+
+The first cutover already archived the eligible evidence and logs successfully;
+the acceptance failure was caused only by A2 freshness exceeding its threshold
+before the manual recovery refresh.
+
+
+A2 was recovered immediately after the failed freshness assertion using the
+existing F3 incremental refresher and unchanged 120 GiB guard:
+
+```text
+previous rows       = 1178
+current rows        = 1225
+new anchors         = 47
+identity drift      = 0
+status              = PASS
+finished_at         = 2026-10-01T22:19:01.427362Z
+dataset_sha256      = d46adcbd373974ce982bd6c7649691dbb1cf44d15c1d641ba07ff570340240ea
+```
+
+Post-recovery registry returned to `14 FRESH / 0 STALE / 0 BROKEN`.
