@@ -1571,3 +1571,137 @@ No unbounded bridge event log is part of the SEB-1 contract. No new scheduler
 is introduced; source integration is fail-open from the existing External
 Intelligence sidecar. Decision Board and Candidate Detail integration remain
 out of scope until SEB-3 and SEB-4.
+
+
+## Early Evidence Bridge V1.1 — SEB-2 current BS causal join — 2026-10-01
+
+Schema:
+
+    model = SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1
+    schema_version = 1.1.0
+
+SEB-2 adds a read-only current-BS identity join to the bounded early-evidence
+ledger. It does not create, mutate, or replace canonical BS identity.
+
+Authoritative current-BS source models:
+
+    SPOT_V4_UNIFIED_OPPORTUNITY_V1
+    SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1
+    SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1
+    SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+
+Each source must be model-valid, non-future, and no older than 15 minutes at
+the bridge observation time. Missing, stale, invalid, or future source
+provenance fails closed.
+
+### Opportunity join
+
+A bridge episode may link to the one current Unified Opportunity row for the
+same symbol only when the canonical opportunity episode relationship is
+causally supportable.
+
+Allowed relations:
+
+    external episode overlaps/follows current opportunity episode anchor
+    -> EVIDENCE_WITHIN_CURRENT_OPPORTUNITY_EPISODE
+
+    external episode ends before current opportunity episode anchor
+    AND lead <= 6 hours
+    -> EARLY_EVIDENCE_PRECEDES_CURRENT_OPPORTUNITY
+
+Otherwise the bridge may report that a current BS symbol exists, but it must
+not expose that opportunity_id as joined evidence:
+
+    current_bs_present = true
+    current_opportunity_id = null
+    current_bs_status = CURRENT_OPPORTUNITY_CAUSAL_RELATION_NOT_PROVEN
+
+No retrospective nearest-event join is allowed.
+
+### Generation-instance join
+
+generation_id alone is not sufficient because the same deterministic
+generation_id value may reappear across lifecycle resets. The bridge uses:
+
+    generation_instance_id =
+      hash(opportunity_id + generation_id + generation_started_at)
+
+For the first proven generation instance, an early evidence episode may precede
+generation start by at most six hours or overlap/follow the generation.
+
+After a bridge episode has already been bound to one generation instance, a
+different generation instance under the same opportunity is not allowed to
+inherit the old evidence merely because opportunity_id or generation_id looks
+compatible. The new generation binds only after the same evidence episode has
+a causal source event at-or-after the new generation started_at.
+
+This produces:
+
+    NEW_GENERATION_REQUIRES_POST_START_EVIDENCE
+
+until fresh post-start evidence exists.
+
+### Qualification and plan join
+
+Qualification and Canonical BS plan rows are joined only by the exact tuple:
+
+    opportunity_id
+    + generation_id (nullable only when the canonical current row is nullable)
+    + symbol
+
+Symbol-only plan/READY lookup is forbidden.
+
+The bridge may expose current BS facts such as:
+
+    current_bs_status
+    current_blocker
+    current_blockers
+    current_plan_available
+    current_ready
+
+but these are read-only mirrors of current canonical sources. External or
+internal Sonar evidence cannot manufacture entry geometry, a plan, READY,
+PAPER, Telegram, BE, or LIVE state.
+
+### Identity changes
+
+If the current canonical opportunity identity changes, the old bridge binding
+is not silently reused. A bounded binding-history record preserves the prior
+relationship, with a maximum of four historical bindings per early-evidence
+episode.
+
+A new opportunity_id is exposed only if the new relationship independently
+passes the current causal join rules.
+
+### Point-in-time safety
+
+SEB-2 additionally enforces:
+
+    external observed_at <= bridge observed_at
+    external fetched_at  <= bridge observed_at
+    current source evaluated_at <= bridge observed_at
+
+and declares:
+
+    symbol_only_join = false
+    future_source_read = false
+    outcome_source_read = false
+
+No TP, MFE/MAE, later lifecycle result, or outcome label participates in the
+join.
+
+Authority remains unchanged:
+
+    decision_authority = NONE
+    execution_effect = NONE
+    automatic_promotion = false
+    changes_admission = false
+    changes_score = false
+    ready_mutation = false
+    paper_mutation = false
+    telegram_mutation = false
+    be_mutation = false
+    live_order_change = false
+
+SEB-2 does not yet admit early evidence into the Trade Decision Board and does
+not modify Candidate Detail. Those remain SEB-3 and SEB-4.
