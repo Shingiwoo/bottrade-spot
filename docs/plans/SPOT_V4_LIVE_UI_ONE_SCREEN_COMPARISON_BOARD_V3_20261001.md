@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 + FUI-5 SOURCE COMPLETE / FUI-6 NEXT / NOT DEPLOYED**
+Status: **FUI-2A + FUI-2B + FUI-2C + FUI-3 + FUI-4 + FUI-5 + FUI-6 SOURCE COMPLETE / FUI-7 NEXT / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -1878,4 +1878,154 @@ Next session:
 
 ```text
 FUI-6 — Copy Detail + Clear V3 alignment
+```
+
+---
+
+# FUI-6 implementation checkpoint — 2026-10-01
+
+Implementation base:
+
+```text
+BASE_SHA = 1d24e1f386923484086bb7d0e8f2d9f6e1795a4d
+RUNTIME_CHANGE_BY_FUI6 = NO
+SERVICE_RESTART_BY_FUI6 = NO
+```
+
+Copy Detail now follows the V3 human-readable contract.
+
+Header:
+
+```text
+BOTTRADE SPOT — CANDIDATE DETAIL
+```
+
+Copy output is built from current validated selection only. External selections must still exist in their current source and still match FUI-3 selection identity; stored stale row snapshots are never used as a copy fallback.
+
+Missing-value contract:
+
+```text
+null / undefined / empty / — / -
+→ omitted
+```
+
+No JSON is copied and no `Loaded: NO` / cache identity diagnostic is emitted.
+
+Default copy sections:
+
+```text
+01 CURRENT CONDITION
+02 SONAR / EARLY DETECTION
+03 CURRENT ACTIONABILITY
+04 NEXT CONDITION
+```
+
+Section 05 and 06 remain independently gated:
+
+```text
+05 SIGNAL / TRADE PLAN
+  requires current real READY/OPEN plan
+  missing Fill/Strategy/Profile/etc. are omitted
+
+06 RISK / TARGET / ROOM
+  additionally requires valid positive entry/invalidation/target geometry
+  MFE/MAE appears only when both values are actually present and numeric
+```
+
+Target-price validation is also hardened client-side: a target price must be finite and `> 0`; null/zero target placeholders cannot satisfy plan geometry.
+
+If a deep section has been explicitly loaded, Copy Detail includes only that currently selected deep section:
+
+```text
+DEEP DETAIL — DETECTION EVIDENCE
+or
+DEEP DETAIL — FULL STRUCTURE
+or
+DEEP DETAIL — EXTENDED TARGETS
+```
+
+It does not dump the entire cached deep payload and does not expose Cache / Version Identity.
+
+Clear contract is now minimal:
+
+```text
+invalidate selected coin / async selection version
+rerender visible selection-dependent root rows
+render Candidate Detail empty
+```
+
+`Clear` does not write or reset:
+
+```text
+moverWindow
+decisionMode
+decisionAction
+```
+
+and no longer triggers hidden Horizon / Rotation Review rerenders. Deterministic test started from:
+
+```text
+moverWindow   = 4h
+decisionMode  = ROTATION
+decisionAction= NEAR
+```
+
+After Clear all three values remained unchanged while `selected = null`.
+
+Stale-copy protection:
+
+```text
+candidateHumanReadableDetailText(stale selection) = empty
+Copy button refuses the empty result and rerenders current selection state
+```
+
+Isolated HTTP/source acceptance:
+
+```text
+root HTTP = 200
+root HTML = 11,007 bytes
+asset = app.js 10a36
+/live-v2 HTTP = 200
+Copy Detail control = present
+Clear control = present
+three FUI-5 deep actions = present
+decision_authority = NONE
+```
+
+Focused validation:
+
+```text
+FUI-1..FUI-6 + UI-1..UI-7 + Sonar/BTC-resilience + current External Intelligence compatibility = 136/136 PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+synthetic stale-copy context rejection = PASS
+synthetic missing-value filter = PASS
+synthetic Clear state-preservation = PASS
+isolated HTTP/source acceptance = PASS
+```
+
+Production provenance changed independently during this source-only session. FUI-6 did not cause this cutover:
+
+```text
+production/current = 4388badf404322f3072fd3e8878c0c29f17acc40
+deployment model = SPOT_V4_LIVE_MONITOR_V2
+deployment receipt = PASS_LIVE_MONITOR_V2_EXACT_SHA_CUTOVER
+collector runtime SHA = a791e9acac43c41a2afc64c865d113879ec891f2
+fresh-rotation-web restart = YES
+Unified BS restart = NO
+Signal Dev restart = NO
+BE timers enabled = 0
+```
+
+Current production root assets remain `app.js 10a29 / app.css 10a28`; FUI-2B through FUI-6 remain source-only and are not yet part of production presentation.
+
+SOP v2.1 alignment is preserved: unavailable data is omitted rather than inferred; magnitude room remains distinct from active target path; current READY/OPEN plan geometry remains the only source of real trade-plan targets.
+
+Official Binance Spot WebSocket documentation was re-checked. All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`, windows 1h/4h/1d, update speed 1000ms, changed tickers only. FUI-6 adds no Binance connection/request.
+
+Next session:
+
+```text
+FUI-7 — Performance / mobile acceptance
 ```
