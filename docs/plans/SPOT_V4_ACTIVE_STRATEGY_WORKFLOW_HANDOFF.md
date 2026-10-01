@@ -3392,3 +3392,73 @@ MERGE_SHA=1556529d33b30a4ea870bd0313dfbdad41ff3c4b
 STATUS=MERGED
 RUNTIME_ACTIVATION=NO
 ```
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-6 source complete — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = SOURCE COMPLETE / MERGED
+SEB-2  = SOURCE COMPLETE / MERGED
+SEB-3  = SOURCE COMPLETE / MERGED
+SEB-4  = SOURCE COMPLETE / MERGED
+SEB-5  = READ-ONLY AUDIT COMPLETE
+SEB-5R = SOURCE COMPLETE / MERGED
+SEB-6  = SOURCE COMPLETE / PREREGISTERED
+SEB-7  = NEXT / EXACT-SHA ACTIVATION
+
+production forward cohort = NOT STARTED
+```
+
+SEB-6 adds:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1
+```
+
+with immutable post-activation cohort registration:
+
+```text
+external_first_seen_at >= activation_watermark
+```
+
+and explicitly forbids:
+
+```text
+historical backfill as forward
+same-cohort threshold tuning
+automatic promotion
+```
+
+The source reuses the existing external-intelligence cycle; no additional timer
+is shipped.
+
+Isolated VPS acceptance proved the anti-backfill boundary:
+
+```text
+352 existing episodes
+→ 0 forward registrations
+```
+
+Validation:
+
+```text
+61 / 61 PASS
+isolated VPS probe PASS
+runtime mutation NO
+```
+
+Next exact task:
+
+```text
+SEB-7
+merge/exact SHA validation
+→ immutable release
+→ research/presentation-only activation
+→ first real forward watermark
+→ parity/runtime acceptance
+→ receipt
+→ post-deploy docs
+```

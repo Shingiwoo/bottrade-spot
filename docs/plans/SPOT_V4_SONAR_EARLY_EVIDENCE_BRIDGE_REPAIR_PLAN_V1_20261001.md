@@ -1482,3 +1482,77 @@ SEB-6 — forward validation
 ```
 
 SEB-7 remains the exact-SHA production activation stage.
+
+
+---
+
+## SEB-6 source closeout — 2026-10-02
+
+`SEB-6 — forward validation` is source-complete and preregistered.
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB6_FORWARD_VALIDATION_20261002.md
+```
+
+New research-only model:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1@1.0.0
+```
+
+Frozen rules:
+
+```text
+activation watermark is immutable
+historical backfill as forward evidence = forbidden
+same-cohort threshold tuning = forbidden
+exact external anchor event price only
+forward micro-sonar prices only
+automatic promotion = false
+```
+
+The validator measures:
+
+```text
+external/internal detection lead-lag
+board-eligible backend latency
++4% in 2h
++4% in 6h
++8% in 6h
+false attention
+stale attention
+BS / near / READY progression
+EXTENDED-at-surface
+anti-chase block
+```
+
+No new scheduler is added. Source hooks into the existing external-intelligence
+cycle after Early Evidence bridge PASS.
+
+Isolated VPS anti-backfill acceptance:
+
+```text
+existing Early Evidence episodes = 352
+registered as forward             = 0
+verdict                           = KEEP_SHADOW
+reason                            = WAIT_FORWARD_SAMPLE
+```
+
+The isolated watermark is test-only.
+
+Production forward cohort remains:
+
+```text
+NOT STARTED
+```
+
+because runtime activation remains the responsibility of:
+
+```text
+SEB-7 — exact-SHA production activation
+```
+
+At SEB-7 the first successful validator cycle must create and persist the real
+production activation watermark. Do not copy the isolated test watermark.
