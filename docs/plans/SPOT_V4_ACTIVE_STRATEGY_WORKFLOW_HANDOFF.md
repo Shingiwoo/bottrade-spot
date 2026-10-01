@@ -3462,3 +3462,16 @@ merge/exact SHA validation
 → receipt
 → post-deploy docs
 ```
+
+
+### SEB-6 final Git provenance
+
+```text
+PR=#585
+SOURCE_COMMIT=1d46faa916efd397f73903ac5d40610418521665
+MERGE_SHA=c53cb59d534e9013686a79bc5a351de339c84129
+STATUS=MERGED
+RUNTIME_ACTIVATION=NO
+FORWARD_COHORT_STARTED=NO
+NEXT=SEB-7
+```
