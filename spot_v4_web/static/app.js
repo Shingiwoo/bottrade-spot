@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, moverWindow: "1h", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const DEEP_DETAIL_MAX_SECTIONS = 4;
@@ -614,7 +614,10 @@ async function loadLiveSonarWatch() {
     );
     if (!response.ok) throw new Error("sonar unavailable");
     renderLiveSonar(await response.json());
-    if (state.payload) renderHorizonDecisionModel(state.payload);
+    if (state.payload) {
+      renderHorizonDecisionModel(state.payload);
+      renderDecisionBoard(state.payload);
+    }
     if (state.selected?.external && state.selected.source === "SONAR_CURRENT_PULSE") renderSelectedDetail();
   } catch (_) {
     const target = $("liveSonarRows");
@@ -992,6 +995,335 @@ function renderRows(payload) {
   }
 }
 
+function readyPendingRows(payload) {
+  const openSymbols = new Set(openPositionRows(payload).map(row => row.symbol));
+  return (Array.isArray(payload?.ready_pending_positions) ? payload.ready_pending_positions : [])
+    .filter(row => row?.symbol)
+    .filter(row => String(row.position_state || "").toUpperCase() === "READY")
+    .filter(row => !openSymbols.has(row.symbol))
+    .filter(planHasValidGeometry);
+}
+
+function decisionLaneMode(plan) {
+  const lane = String(plan?.lane || "").toUpperCase();
+  if (lane.includes("FAST")) return "FAST";
+  if (lane.includes("MEDIUM")) return "MEDIUM";
+  if (lane.includes("SWING")) return "HOLD";
+  return "HOLD";
+}
+
+function decisionImmediateFlow(c) {
+  const taker = horizonNum(c?.taker_buy_ratio_1h, 0.5);
+  const volume = horizonNum(c?.volume_accel_1h, 1);
+  if (taker >= 0.5 && volume >= 1.5) return { rank: 0, label: "FLOW✓" };
+  if (taker >= 0.5 || volume >= 1.5) return { rank: 1, label: "FLOW△" };
+  return { rank: 2, label: "FLOW×" };
+}
+
+function decisionStructureRank(c) {
+  const structure = String(c?.structure_1h || "").toUpperCase();
+  if (structure.includes("BOS")) return 0;
+  if (structure.includes("HL")) return 1;
+  if (structure.includes("BASE")) return 2;
+  return 3;
+}
+
+function decisionSonarSupport(c) {
+  const sonar = currentSonarForSymbol(c?.symbol);
+  const stateName = String(sonar?.sonar_state || "").toUpperCase();
+  return ["IGNITION", "ARMED", "BUILDING"].some(token => stateName.includes(token));
+}
+
+function decisionFreshnessRank(value) {
+  const stateName = String(value || "").toUpperCase();
+  if (stateName === "FRESH") return 0;
+  if (stateName === "DEVELOPING") return 1;
+  if (stateName === "LATE_FRESH") return 2;
+  if (stateName.includes("STALE")) return 4;
+  return 3;
+}
+
+function decisionPrimaryMode(c) {
+  const fast = horizonExpectedStart(c, "FAST");
+  const medium = horizonExpectedStart(c, "MEDIUM");
+  const hold = horizonExpectedStart(c, "HOLD");
+  if (["HIGH", "MEDIUM"].includes(String(fast?.velocity || ""))) return "FAST";
+  if (String(medium?.velocity || "") === "MEDIUM") return "MEDIUM";
+  if (String(hold?.velocity || "") === "SLOW") return "HOLD";
+  const h1 = horizonNum(c?.change_1h_pct, NaN);
+  const h4 = horizonNum(c?.change_4h_pct, NaN);
+  if (Number.isFinite(h1) && h1 >= 0.25) return "FAST";
+  if (Number.isFinite(h4) && h4 >= 0) return "MEDIUM";
+  return "HOLD";
+}
+
+function decisionCandidateModes(c, payload) {
+  const tags = [];
+  const fast = horizonExpectedStart(c, "FAST");
+  const medium = horizonExpectedStart(c, "MEDIUM");
+  const hold = horizonExpectedStart(c, "HOLD");
+  if (["HIGH", "MEDIUM"].includes(String(fast?.velocity || ""))) tags.push("FAST");
+  if (String(medium?.velocity || "") === "MEDIUM") tags.push("MEDIUM");
+  if (String(hold?.velocity || "") === "SLOW") tags.push("HOLD");
+  if (!tags.length) tags.push(decisionPrimaryMode(c));
+  if (openPositionRows(payload).length) tags.push("ROTATION");
+  return [...new Set(tags)];
+}
+
+function decisionExpectedStart(c, mode) {
+  const effective = mode === "ROTATION" ? decisionPrimaryMode(c) : mode;
+  const label = String(horizonExpectedStart(c, effective)?.label || "");
+  if (effective === "FAST") {
+    if (label.startsWith("15–30m")) return "15–30m";
+    if (label.startsWith("30–60m")) return "30–60m";
+    if (label.includes("EVIDENCE GAP")) return "UNKNOWN";
+    return "BUILDING";
+  }
+  if (effective === "MEDIUM") {
+    if (label.startsWith("2–4h")) return "2–4h";
+    if (label.startsWith("4–8h")) return "4–8h";
+    if (label.includes("EVIDENCE GAP")) return "UNKNOWN";
+    return "BUILDING";
+  }
+  if (effective === "HOLD") return "8–24h";
+  return "UNKNOWN";
+}
+
+function decisionStartRank(label) {
+  const order = {"ACTIVE NOW":0,"<15m":1,"15–30m":2,"30–60m":3,"1–2h":4,"2–4h":5,"4–8h":6,"8–24h":7,"BUILDING":8,"UNKNOWN":9};
+  return order[label] ?? 9;
+}
+
+function decisionRoomRank(c) {
+  const room = horizonNum(c?.room_to_30d_high_pct, NaN);
+  if (!Number.isFinite(room)) return 3;
+  if (room >= 20) return 0;
+  if (room >= 10) return 1;
+  return 2;
+}
+
+function decisionActionForCandidate(c, mode) {
+  const blocker = rootBlocker(c);
+  const code = String(blocker?.code || "").toUpperCase();
+  const gate = String(blocker?.status || "").toUpperCase();
+  if (code.includes("INVALID") || gate.includes("INVALID")) return {status:"INVALID",filter:"OTHER",className:"invalid"};
+
+  const antiChase = candidateRotationStrength(c).antiChase;
+  if (antiChase) return {status:"EXTENDED",filter:"OTHER",className:"extended"};
+
+  const expected = decisionExpectedStart(c, mode);
+  const immediate = decisionImmediateFlow(c);
+  if (["WAIT_RETEST","WAIT_REQUALIFICATION"].includes(gate) && decisionStartRank(expected) <= 5 && immediate.rank <= 1) {
+    return {status:"NEAR ENTRY",filter:"NEAR",className:"near-entry"};
+  }
+
+  const rsPositive = horizonNum(c?.rs_24h_vs_btc_pct) > 0;
+  const structureSupport = decisionStructureRank(c) <= 1;
+  if ((immediate.rank <= 1 && (rsPositive || structureSupport)) || decisionSonarSupport(c)) {
+    return {status:"WATCH",filter:"WATCH",className:"watch"};
+  }
+  return {status:"WAIT",filter:"WAIT",className:"wait"};
+}
+
+function decisionActionForReady(plan) {
+  return planHasValidGeometry(plan) && String(plan?.position_state || "").toUpperCase() === "READY"
+    ? {status:"ENTRY NOW",filter:"ENTRY",className:"entry-now"}
+    : {status:"WAIT",filter:"WAIT",className:"wait"};
+}
+
+function decisionActionForOpen(plan) {
+  const health = positionRotationHealth(plan);
+  if (health.state === "INVALID") return {status:"INVALID",filter:"OTHER",className:"invalid",health};
+  if (["HOLD_DEGRADED","HOLD_STALLED"].includes(health.state)) return {status:"WATCH",filter:"WATCH",className:"watch",health};
+  return {status:"WAIT",filter:"WAIT",className:"wait",health};
+}
+
+function decisionPlanPotential(plan) {
+  const targets = (plan?.targets || []).filter(target => Number.isFinite(Number(target?.price)));
+  if (!targets.length) return "CURRENT PLAN";
+  const returns = targets.map(target => Number(target?.return_pct)).filter(Number.isFinite);
+  if (!returns.length) return "TP1 " + fmtPrice(targets[0]?.price);
+  return "TP1 " + fmtPct(returns[0]) + " · MAX " + fmtPct(returns[returns.length - 1]);
+}
+
+function decisionCandidatePotential(c) {
+  const label = String(horizonPotential(c)?.label || "BUILDING").split(" · ")[0];
+  return label === "—" ? "BUILDING" : label;
+}
+
+function decisionWhy(row) {
+  if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
+  if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
+  const flow = decisionImmediateFlow(row.candidate).label;
+  const rs = horizonNum(row.candidate?.rs_24h_vs_btc_pct);
+  const rsLabel = rs > 0 ? "RS↑" : rs < 0 ? "RS↓" : "RS—";
+  const third = decisionSonarSupport(row.candidate) ? "SONAR↑" : decisionStructureRank(row.candidate) <= 1 ? "STRUCT✓" : "STRUCT△";
+  return flow + " · " + rsLabel + " · " + third;
+}
+
+function decisionNext(row) {
+  if (row.kind === "READY") return "manual entry decision";
+  if (row.kind === "OPEN_CONTEXT") {
+    const health = row.action?.health || positionRotationHealth(row.plan);
+    if (health.state === "INVALID") return "review invalidation / rotation";
+    if (["HOLD_DEGRADED","HOLD_STALLED"].includes(health.state)) return "compare replacement";
+    return "hold current plan";
+  }
+  if (row.action?.status === "EXTENDED") return "avoid chase";
+  if (row.action?.status === "INVALID") return "wait valid setup";
+  if (row.rotationAnchor) return "compare vs " + row.rotationAnchor.plan.symbol + " · " + row.rotationAnchor.health.state;
+  const code = String(rootBlocker(row.candidate)?.code || "").toUpperCase();
+  if (code.includes("FRESH_5M_REQUALIFICATION")) return "fresh 5M reclaim";
+  if (code.includes("MICRO_INVALIDATION")) return "structural stop confirm";
+  if (code.includes("RETEST")) return "break + retest";
+  if (code.includes("PULLBACK")) return "fresh pullback";
+  if (code.includes("FLOW")) return "flow confirm";
+  return "wait canonical gate";
+}
+
+function decisionBoardBaseRows(payload) {
+  const openSymbols = new Set(openPositionRows(payload).map(row => row.symbol));
+  const bySymbol = new Map();
+  (payload?.rotation_candidates || payload?.candidates || [])
+    .filter(c => c?.symbol && !openSymbols.has(c.symbol))
+    .forEach((candidate, index) => {
+      bySymbol.set(candidate.symbol, {
+        kind:"CANDIDATE", symbol:candidate.symbol, candidate, plan:null,
+        modes:decisionCandidateModes(candidate,payload), primaryMode:decisionPrimaryMode(candidate),
+        sourceRank:Number(candidate.presentation_rank ?? candidate.rotation_rank ?? (index + 1))
+      });
+    });
+
+  readyPendingRows(payload).forEach((plan, index) => {
+    const candidate = bySymbol.get(plan.symbol)?.candidate || null;
+    const laneMode = decisionLaneMode(plan);
+    const modes = [laneMode];
+    if (openPositionRows(payload).length) modes.push("ROTATION");
+    bySymbol.set(plan.symbol, {
+      kind:"READY", symbol:plan.symbol, candidate, plan, modes:[...new Set(modes)],
+      primaryMode:laneMode, sourceRank:Number(candidate?.presentation_rank ?? candidate?.rotation_rank ?? (index + 1))
+    });
+  });
+  return [...bySymbol.values()];
+}
+
+function decisionOpenContextRows(payload) {
+  return openPositionRows(payload).map((plan,index) => ({
+    kind:"OPEN_CONTEXT", symbol:plan.symbol, candidate:null, plan, modes:["ROTATION"], primaryMode:"ROTATION", sourceRank:index + 1
+  }));
+}
+
+function decisionRotationAnchor(payload) {
+  const rank = { INVALID: 0, HOLD_DEGRADED: 1, HOLD_STALLED: 2, HOLD_HEALTHY: 3 };
+  return openPositionRows(payload)
+    .map((plan, index) => ({ plan, health: positionRotationHealth(plan), index }))
+    .sort((a, b) => (rank[a.health.state] ?? 9) - (rank[b.health.state] ?? 9) || a.index - b.index)[0] || null;
+}
+
+function decisionActionBucket(status) {
+  if (status === "ENTRY NOW") return 0;
+  if (status === "NEAR ENTRY") return 1;
+  if (status === "WATCH") return 2;
+  if (status === "WAIT") return 3;
+  return 4;
+}
+
+function decisionBoardComparator(mode) {
+  return (a,b) => {
+    if (mode === "ROTATION") {
+      const contextDelta = Number(b.kind === "OPEN_CONTEXT") - Number(a.kind === "OPEN_CONTEXT");
+      if (contextDelta) return contextDelta;
+    }
+    let delta = decisionActionBucket(a.action.status) - decisionActionBucket(b.action.status);
+    if (delta) return delta;
+    if (["FAST","MEDIUM","HOLD"].includes(mode)) {
+      delta = Number(b.primaryMode === mode) - Number(a.primaryMode === mode);
+      if (delta) return delta;
+    }
+    delta = (a.kind === "CANDIDATE" ? decisionFreshnessRank(a.candidate?.freshness_state) : 0) - (b.kind === "CANDIDATE" ? decisionFreshnessRank(b.candidate?.freshness_state) : 0);
+    if (delta) return delta;
+    delta = decisionStartRank(a.expectedStart) - decisionStartRank(b.expectedStart);
+    if (delta) return delta;
+    delta = (a.candidate && candidateRotationStrength(a.candidate).antiChase ? 1 : 0) - (b.candidate && candidateRotationStrength(b.candidate).antiChase ? 1 : 0);
+    if (delta) return delta;
+    delta = (a.candidate ? decisionImmediateFlow(a.candidate).rank : 0) - (b.candidate ? decisionImmediateFlow(b.candidate).rank : 0);
+    if (delta) return delta;
+    delta = (a.candidate && horizonNum(a.candidate.rs_24h_vs_btc_pct) > 0 ? 0 : 1) - (b.candidate && horizonNum(b.candidate.rs_24h_vs_btc_pct) > 0 ? 0 : 1);
+    if (delta) return delta;
+    delta = (a.candidate ? decisionStructureRank(a.candidate) : 0) - (b.candidate ? decisionStructureRank(b.candidate) : 0);
+    if (delta) return delta;
+    delta = (a.candidate && decisionSonarSupport(a.candidate) ? 0 : 1) - (b.candidate && decisionSonarSupport(b.candidate) ? 0 : 1);
+    if (delta) return delta;
+    delta = (a.candidate ? decisionRoomRank(a.candidate) : 0) - (b.candidate ? decisionRoomRank(b.candidate) : 0);
+    if (delta) return delta;
+    const aLiq = Number.isFinite(Number(a.candidate?.score_liquidity)) ? Number(a.candidate.score_liquidity) : -1;
+    const bLiq = Number.isFinite(Number(b.candidate?.score_liquidity)) ? Number(b.candidate.score_liquidity) : -1;
+    delta = bLiq - aLiq;
+    if (delta) return delta;
+    delta = a.sourceRank - b.sourceRank;
+    if (delta) return delta;
+    return String(a.symbol).localeCompare(String(b.symbol));
+  };
+}
+
+function decisionBoardView(payload) {
+  const mode = state.decisionMode || "ALL";
+  const actionFilter = state.decisionAction || "ALL";
+  let rows = decisionBoardBaseRows(payload);
+  if (mode === "ROTATION") rows = [...decisionOpenContextRows(payload), ...rows.filter(row => row.modes.includes("ROTATION"))];
+  else if (mode !== "ALL") rows = rows.filter(row => row.modes.includes(mode));
+
+  const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
+  rows = rows.map(row => {
+    const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
+    const action = row.kind === "READY" ? decisionActionForReady(row.plan) : row.kind === "OPEN_CONTEXT" ? decisionActionForOpen(row.plan) : decisionActionForCandidate(row.candidate,renderMode);
+    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT" ? "ACTIVE NOW" : decisionExpectedStart(row.candidate,renderMode);
+    return {...row,renderMode,action,expectedStart,rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
+  });
+
+  if (actionFilter !== "ALL") rows = rows.filter(row => row.action.filter === actionFilter);
+  rows.sort(decisionBoardComparator(mode));
+  return rows.slice(0,8);
+}
+
+function renderDecisionFilterState() {
+  document.querySelectorAll("[data-decision-mode]").forEach(button => button.classList.toggle("active", button.dataset.decisionMode === state.decisionMode));
+  document.querySelectorAll("[data-decision-action]").forEach(button => button.classList.toggle("active", button.dataset.decisionAction === state.decisionAction));
+}
+
+function renderDecisionBoard(payload) {
+  const tbody = $("decisionBoardRows");
+  if (!tbody) return;
+  const rows = decisionBoardView(payload);
+  tbody.replaceChildren();
+
+  rows.forEach((row,index) => {
+    const tr = document.createElement("tr");
+    if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
+    const potential = row.kind === "READY" ? decisionPlanPotential(row.plan) : row.kind === "OPEN_CONTEXT" ? "OPEN POSITION" : decisionCandidatePotential(row.candidate);
+    tr.innerHTML =
+      "<td>" + (index + 1) + "</td>" +
+      "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + row.renderMode + "</span></td>" +
+      "<td><span class=\"decision-status " + row.action.className + "\">" + row.action.status + "</span><span class=\"decision-sub\">" + row.expectedStart + "</span></td>" +
+      "<td>" + potential + "</td>" +
+      "<td>" + decisionWhy(row) + "</td>" +
+      "<td>" + decisionNext(row) + "</td>";
+
+    tr.title = row.kind === "OPEN_CONTEXT" ? "Current OPEN position · rotation context only" : row.kind === "READY" ? "Current canonical READY plan · manual decision only" : "PRE-SIGNAL decision support · canonical gate unchanged";
+    tr.addEventListener("click", () => {
+      if (row.kind === "READY") selectExternalCandidate(row.plan,"READY_PENDING");
+      else if (row.kind === "OPEN_CONTEXT") selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION");
+      else selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode);
+    });
+    tbody.appendChild(tr);
+  });
+
+  if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">Tidak ada row untuk filter current evidence.</td></tr>';
+  const status = $("decisionBoardStatus");
+  if (status) status.textContent = rows.length + " shown · " + decisionBoardBaseRows(payload).length + " opportunity · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+  renderDecisionFilterState();
+}
+
 function renderActiveRows(payload) {
   const tbody = $("activeRows");
   tbody.innerHTML = "";
@@ -1179,7 +1511,11 @@ function detailHorizonContext(c, plan, source) {
   else if (plan?.lane === "FAST") horizon = "FAST";
   else if (plan?.lane === "MEDIUM") horizon = "MEDIUM";
 
-  if (!horizon || !c) return null;
+  if (!horizon) return null;
+  if (!c && planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    return { horizon, start: { label: "ACTIVE NOW", velocity: "CURRENT" }, meta: horizonProjectionMeta(horizon) };
+  }
+  if (!c) return null;
   const start = horizonExpectedStart(c, horizon);
   const meta = horizonProjectionMeta(horizon);
   return { horizon, start, meta };
@@ -1191,6 +1527,14 @@ function detailActionability(c, plan) {
       entryNow: "NO · POSITION ALREADY OPEN",
       status: statusLabel(plan.ui_status || plan.lifecycle_state || "OPEN"),
       reason: "Canonical plan sudah memiliki economic OPEN position; jangan membuat duplicate entry."
+    };
+  }
+
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    return {
+      entryNow: "YES · CURRENT PLAN",
+      status: statusLabel(plan.ui_status || plan.lifecycle_state || "READY"),
+      reason: "Current canonical READY plan memiliki geometry valid; keputusan entry tetap manual."
     };
   }
 
@@ -1213,12 +1557,20 @@ function detailActionability(c, plan) {
 }
 
 function detailNextConditions(c, plan) {
-  if (planHasValidGeometry(plan)) {
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
     const next = plan.next_target || (plan.targets || [])[0] || {};
     return [
       next.price != null ? `Manage existing plan menuju ${next.label || "next target"} ${fmtPrice(next.price)}` : "Manage existing canonical plan",
       `Invalidation tetap ${fmtPrice(plan.invalid_below)}`,
       "No duplicate entry while current economic position remains OPEN"
+    ];
+  }
+
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    return [
+      `Current canonical entry reference ${fmtPrice(plan.entry_reference)}`,
+      `Invalidation ${fmtPrice(plan.invalid_below)}`,
+      "Manual decision only · no UI auto-execution"
     ];
   }
 
@@ -1472,7 +1824,9 @@ function candidateHumanReadableDetailText(selection) {
   const symbol = selection.symbol;
   const candidate = selection.external ? rotationCandidateForSymbol(symbol) : selection;
   const sourceRow = selection.external ? (currentExternalRow(selection) || selection.row) : selection;
-  const plan = activePlanForSymbol(symbol);
+  const plan = selection.source === "READY_PENDING" && planHasValidGeometry(sourceRow)
+    ? sourceRow
+    : activePlanForSymbol(symbol);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const action = detailActionability(candidate, plan);
@@ -1537,7 +1891,8 @@ function candidateHumanReadableDetailText(selection) {
 
 function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
-  const plan = activePlanForSymbol(symbol);
+  const sourceReadyPlan = source === "READY_PENDING" && planHasValidGeometry(sourceRow) ? sourceRow : null;
+  const plan = sourceReadyPlan || activePlanForSymbol(symbol);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
@@ -1666,6 +2021,7 @@ function selectCandidate(c, rank, source="ROTATION") {
   if (state.selected?.symbol !== c.symbol) cancelDeepDetailRequest();
   state.selected = { ...c, rank, source, external: false };
   renderRows(state.payload || {});
+  renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
   renderRotationReview(state.payload || {});
@@ -1685,6 +2041,11 @@ async function loadData(show=false) {
     const payload = await response.json();
 
     state.payload = payload;
+
+    if (state.selected?.external && state.selected.source === "READY_PENDING") {
+      const currentReady = readyPendingRows(payload).find(row => row.symbol === state.selected.symbol) || null;
+      state.selected = currentReady ? { ...state.selected, row: { ...currentReady } } : null;
+    }
 
     if (state.selected && !state.selected.external) {
       const visible = state.payload.rotation_candidates || state.payload.candidates || [];
@@ -1706,6 +2067,7 @@ async function loadData(show=false) {
     renderHorizonDecisionModel(state.payload);
     renderRotationReview(state.payload);
     renderRows(state.payload);
+    renderDecisionBoard(state.payload);
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
     if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
@@ -1719,6 +2081,7 @@ async function loadData(show=false) {
     renderHorizonDecisionModel({});
     renderRotationReview({});
     renderRows({});
+    renderDecisionBoard({});
     renderActiveRows({});
     renderObservationRows({});
     $("detail").textContent = "Data tidak tersedia.";
@@ -2093,7 +2456,12 @@ function selectionSourceLabel(source) {
     HORIZON_FAST: "FAST · Next 15–60m",
     HORIZON_MEDIUM: "MEDIUM · Next 2–8h",
     HORIZON_HOLD: "HOLD / Fresh Today · 8–24h",
-    ROTATION_REVIEW: "Rotation / Replacement Review"
+    ROTATION_REVIEW: "Rotation / Replacement Review",
+    READY_PENDING: "Trade Decision Board · Current READY Plan",
+    DECISION_FAST: "Trade Decision Board · FAST",
+    DECISION_MEDIUM: "Trade Decision Board · MEDIUM",
+    DECISION_HOLD: "Trade Decision Board · HOLD",
+    DECISION_ROTATION: "Trade Decision Board · ROTATION"
   };
   return labels[source] || statusLabel(source || "LIVE");
 }
@@ -2107,6 +2475,9 @@ function currentExternalRow(selection) {
   if (!selection?.symbol) return null;
   if (selection.source === "OPEN_PAPER_POSITION") {
     return openPositionRows(state.payload || {}).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "READY_PENDING") {
+    return readyPendingRows(state.payload || {}).find(row => row.symbol === selection.symbol) || null;
   }
   if (selection.source === "SONAR_CURRENT_PULSE") {
     return (state.liveSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
@@ -2141,6 +2512,10 @@ function externalDetailText(row, source) {
   } else if (source === "OPEN_PAPER_POSITION") {
     lines.splice(3, 0, `Lane / Lifecycle: ${canonicalLane(row)} / ${statusLabel(row?.lifecycle_state)}`);
     lines.splice(4, 0, `Entry / Invalid: ${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}`);
+  } else if (source === "READY_PENDING") {
+    lines.splice(3, 0, `Status: ENTRY NOW · ${statusLabel(row?.ui_status || row?.lifecycle_state || "READY")}`);
+    lines.splice(4, 0, `Entry / Invalid: ${fmtPrice(row?.entry_reference)} / ${fmtPrice(row?.invalid_below)}`);
+    lines.splice(5, 0, "Current canonical READY plan geometry · manual decision only.");
   }
   return lines.join("\n");
 }
@@ -2153,7 +2528,7 @@ function renderExternalCandidate(row, source) {
 function selectExternalCandidate(row, source) {
   if (!row?.symbol) return;
   const candidate = rotationCandidateForSymbol(row.symbol);
-  if (candidate) {
+  if (candidate && source !== "READY_PENDING" && source !== "OPEN_PAPER_POSITION") {
     const rows = state.payload?.rotation_candidates || state.payload?.candidates || [];
     const rank = candidate.presentation_rank ?? (rows.indexOf(candidate) + 1);
     selectCandidate(candidate, rank, source);
@@ -2162,6 +2537,7 @@ function selectExternalCandidate(row, source) {
   if (state.selected?.symbol !== row.symbol) cancelDeepDetailRequest();
   state.selected = { symbol: row.symbol, source, external: true, row: { ...row } };
   renderRows(state.payload || {});
+  renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
   renderRotationReview(state.payload || {});
@@ -2195,6 +2571,7 @@ function clearCandidateSelection() {
   cancelDeepDetailRequest();
   state.selected = null;
   renderRows(state.payload || {});
+  renderDecisionBoard(state.payload || {});
   renderMarketMovers(state.payload || {});
   renderHorizonDecisionModel(state.payload || {});
   renderRotationReview(state.payload || {});
@@ -2216,6 +2593,20 @@ document.querySelectorAll("[data-mover-window]").forEach((button) => {
     state.moverWindow = button.dataset.moverWindow || "1h";
     renderMarketMovers(state.payload || {});
     if (state.selected?.external && (state.selected.source === "MARKET_GAINER" || state.selected.source === "MARKET_LOSER")) renderSelectedDetail();
+  });
+});
+
+document.querySelectorAll("[data-decision-mode]").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.decisionMode = button.dataset.decisionMode || "ALL";
+    renderDecisionBoard(state.payload || {});
+  });
+});
+
+document.querySelectorAll("[data-decision-action]").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.decisionAction = button.dataset.decisionAction || "ALL";
+    renderDecisionBoard(state.payload || {});
   });
 });
 
