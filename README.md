@@ -358,3 +358,15 @@ docs/canonical/
 ```
 
 Pre-G0 top-level documentation is preserved in Git history and indexed at [docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md](docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md).
+
+
+### BS research storage retention
+
+The existing hourly Spot storage-housekeeping owner also performs bounded
+research evidence retention via
+`scripts/spot_v4_research_storage_retention_v1.py`. Large append-only FAST
+strength audit evidence is rotated under the Signal Dev lock and retained in
+compressed form with checksums; explicitly stale scheduler logs are compressed
+only after age/size/open-file guards pass. No trading authority or A2 disk guard
+is changed. See
+`docs/releases/SPOT_V4_RESEARCH_STORAGE_RETENTION_V1.md`.

@@ -241,3 +241,38 @@ Do not accumulate abandoned version-by-version active-like copies under `/home`.
 Any material storage/path/runtime-topology change must update this file, `README.md`, `RELEASE_MANIFEST.md`, and `CHANGELOG.md` in the same branch/PR before deployment or cleanup.
 
 See [`DOCUMENTATION_SYNC_POLICY.md`](DOCUMENTATION_SYNC_POLICY.md).
+
+
+## Research evidence retention V1 — 2026-10-02
+
+The hourly `spot-v4-storage-housekeeping.timer` also owns bounded BS research
+storage retention. It does **not** change research/trading decisions.
+
+Current rules:
+
+```text
+fast_strength_first.jsonl
+  rotate at >= 512 MiB
+  acquire Signal Dev runner lock for atomic rename/recreate
+  preserve full rotated JSONL as gzip + SHA256 manifest
+  compressed archive expiry: NONE in V1
+
+explicit stale scheduler logs
+  archive only if >= 64 MiB
+  and >= 7 days old
+  and not open by any process
+  preserve gzip + SHA256 manifest
+```
+
+Archives live under:
+
+```text
+/mnt/spot/backup/evidence/spot_v4_research_retention_v1/
+```
+
+Because `/mnt/spot` is on the same filesystem, space is reclaimed by
+compression, not by the path move itself.
+
+V1 does not delete canonical state, active evidence datasets, A2 data, Paper
+state, protected v3.3.35 evidence, or compressed archives. Future archive expiry
+requires a separate reviewed retention decision.
