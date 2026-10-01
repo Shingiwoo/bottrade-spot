@@ -5,7 +5,7 @@
 - Added separate simple page /live-v2 named Live Monitor V2, with compact KPIs, External Radar, Source Health, Correlation legend, and Recent External Events.
 - Live Monitor V2 uses the operator-selected visual baseline 5a8907318a2727ef17b099c8f922559d763fded4 through an isolated baseline stylesheet.
 - Added read-only API /api/v2/external-intel.
-- Collector target cadence is every two minutes; browser performs no external-provider fetch.
+- Collector runs from the existing Unified BS five-minute cycle as a fail-open research sidecar; no new scheduler is added and the browser performs no external-provider fetch.
 - No BS/READY/PAPER/Telegram/BE/LIVE authority changes.
 
 ## 2026-10-01 — Final Live UI Simplification · FUI-1 Source Checkpoint
