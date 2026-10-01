@@ -1,3 +1,9 @@
+## 2026-10-01 — Performance cutover durable-path correction
+
+- Corrected the root handoff: temporary /mnt/spot/ext/worktrees paths are not operator-stable and may be cleaned.
+- Canonical deployment now materializes the exact cutover script from the exact current main SHA into /mnt/spot/ext/tmp, verifies Git blob parity, then executes that file with the same SHA.
+- This also prevents an older merged presentation SHA from being deployed after main advances.
+
 ## 2026-10-01 — Performance calendar-WIB controlled deploy helper
 
 - Added root-only exact-SHA cutover helper for the calendar-WIB/filter-parity UI repair.
