@@ -1,6 +1,6 @@
 # Spot V4 Web Performance Calendar WIB + Filter Parity V1
 
-Status: SOURCE VALIDATED / PRODUCTION DEPLOYMENT PENDING
+Status: DEPLOYED / RUNTIME VERIFIED
 
 Date: 2026-10-01
 
@@ -112,3 +112,76 @@ sudo bash "$OUT" "$SHA"
 This avoids deploying an older presentation SHA after main advances, while preserving exact-SHA provenance.
 
 Expected safety boundary remains unchanged: Unified BS and Signal Dev timers stay active and are not restarted; BE timers remain disabled.
+
+## Production closeout
+
+Runtime verification completed after exact-SHA cutover.
+
+Deployment:
+
+- deployed presentation SHA: `ea7b9ac8ca5d72b388da02e4e57555b2954210a1`
+- previous presentation SHA: `babb063955cbdb80d73413f0aa6bfe1f57460b62`
+- release path: `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/ea7b9ac8ca5d72b388da02e4e57555b2954210a1`
+- receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PERFORMANCE_CALENDAR_WIB_FILTER_PARITY_V1-ea7b9ac8-20261001T162400Z/deploy.receipt.txt`
+- rollback script: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PERFORMANCE_CALENDAR_WIB_FILTER_PARITY_V1-ea7b9ac8-20261001T162400Z/rollback.sh`
+
+Cutover acceptance:
+
+- script provenance: PASS
+- stage parity: 21/21 PASS
+- source filter/cohort contract: PASS
+- release parity: 21/21 PASS
+- HTTP filter/cohort acceptance: PASS
+- final status: `PASS_PERFORMANCE_CALENDAR_WIB_FILTER_PARITY_V1_EXACT_SHA_CUTOVER`
+
+Independent post-cutover runtime verification:
+
+- `presentation/current` resolves to deployed SHA `ea7b9ac8...`
+- `fresh-rotation-web.service`: active
+- `spot-v4-unified-bs-v1.timer`: active
+- `spot-v4-canonical-signal-dev-paper-v1.timer`: active
+- enabled BE timers: 0
+- Unified BS restart: NO
+- Signal Dev restart: NO
+- Research UI status: FRESH
+- Research decision authority: NONE
+- Research execution effect: NONE
+
+Signal Performance verification for 1 Oct 2026:
+
+- mode: `CALENDAR_WIB`
+- timezone: `Asia/Jakarta`
+- cohort basis: `FILL_AT`
+- start: `2026-10-01T00:00:00+07:00`
+- end exclusive: `2026-10-02T00:00:00+07:00`
+- FAST total: 20
+- FAST filled: 20
+- FAST TP1+: 10
+- FAST TP1 rate: 50.0%
+- first FAST fill: `TRBUSDT` at `2026-10-01T00:41:00+07:00`
+
+Observation verification:
+
+- filtered Post-Exit FAST / CLOSED_TP1 summary rows: 8
+- pagination total: 8
+- summary scope: `FILTERED_POST_EXIT_ROWS`
+
+FAST false-negative verification for `WAIT_RETEST`, 360m:
+
+- filtered registered: 657
+- pagination total: 657
+- resolved: 539
+- hit >=4%: 225 / 539 = 41.7439703154%
+- hit >=6%: 159 / 539 = 29.4990723562%
+- hit >=8%: 112 / 539 = 20.7792207792%
+- hit >=10%: 90 / 539 = 16.6975881262%
+- summary scope: `FILTERED_FALSE_NEGATIVE_ROWS`
+
+Analytical Research verification:
+
+- model: `SPOT_V4_ANALYTICAL_RESEARCH_PRESENTATION_V1`
+- status: FRESH
+- global Evidence registry labels are explicit
+- Predicted-vs-Actual client summary uses the filtered Lane + Maturity cohort before display row limit
+
+No BS strategy, canonical READY, PAPER lifecycle, Telegram, BE, LIVE order, or Binance request behavior changed in this repair.
