@@ -1590,3 +1590,18 @@ docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_ROOT_CUTOVER_HANDOFF_2026100
 
 SEB-7 remains incomplete until the receipt proves the exact-SHA cutover,
 production activation watermark, runtime parity and safety gates.
+
+
+### SEB-7 retry V2 note — 2026-10-02
+
+First root attempt at `dd4fbc3c...` auto-rolled back after an over-strict
+HTTP acceptance assertion required `entry_now is False` on a compact
+Early-Evidence row that intentionally has no such field.
+
+Runtime/trading logic was not the failure domain.
+
+V2 acceptance validates the actual authority contract and forbids
+`entry_now == true` while requiring all read-only mutation guards.
+
+The failed-attempt watermark `2026-10-01T22:52:01.846050Z` is invalidated by
+rollback and must not be reused. Retry creates a new forward watermark.
