@@ -1620,3 +1620,52 @@ ROOT_REQUIRED=YES
 
 The retry must create a new forward activation watermark after the safe
 rollback of the first attempt.
+
+
+---
+
+## SEB-7 final closeout — 2026-10-02
+
+```text
+SEB7_FINAL_STATUS=PASS
+DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+
+CORE_RUNTIME_HASH_PARITY=6/6 PASS
+WEB_RUNTIME_HASH_PARITY=21/21 PASS
+
+EARLY_EVIDENCE_RUNTIME=ACTIVE
+FORWARD_VALIDATOR_RUNTIME=ACTIVE
+
+PRODUCTION_FORWARD_WATERMARK=
+2026-10-01T23:09:25.097436Z
+
+WATERMARK_PERSISTENCE=PASS
+HISTORICAL_BACKFILL_AS_FORWARD=NO
+
+HTTP_AUTHORITY=PASS
+UNIFIED_BS_TIMER=active
+PAPER_TIMER=active
+BE_TIMERS_ENABLED=0
+
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+SEB-0 through SEB-7 are complete.
+
+The system now enters the normal forward evidence collection period.
+
+Current state:
+
+```text
+KEEP_SHADOW
+WAIT_FORWARD_SAMPLE
+resolved_6h=0
+review_min_resolved_6h=30
+automatic_promotion=false
+```
+
+No same-cohort threshold tuning is permitted.
