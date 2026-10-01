@@ -661,3 +661,15 @@ the old FAST/MEDIUM/HOLD/Rotation tables stay absent from root
 
 Detailed V3 contract:
 `docs/plans/SPOT_V4_LIVE_UI_ONE_SCREEN_COMPARISON_BOARD_V3_20261001.md`
+
+---
+
+## Production closeout — 2026-10-01
+
+- Final Live UI V3 deployed at exact immutable SHA `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
+- Previous production presentation: `4388badf404322f3072fd3e8878c0c29f17acc40`.
+- Cutover receipt: PASS; stage/release parity 21/21 PASS; final regression 150/150 PASS.
+- Root compact read-model remains below 500 KB and presentation-only.
+- `fresh-rotation-web.service` restarted; Unified BS and Signal Dev did not restart; BE timers remain 0.
+- Canonical release closeout: `docs/releases/SPOT_V4_FINAL_LIVE_UI_V3_FUI8_CLOSEOUT_20261001.md`.
+- Later docs-only commits do not change the deployed source SHA and do not require redeployment.
