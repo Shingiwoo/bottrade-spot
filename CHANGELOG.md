@@ -1,3 +1,8 @@
+## 2026-10-01 — SonarV2 exact-SHA cutover helper
+
+- Added root-only exact-SHA presentation cutover for SonarV2 / CoinSonar V2 with self-blob verification, stage/release parity, HTTP acceptance, and automatic rollback.
+- Cutover restarts only the presentation service; no new scheduler or BS/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-01 — SonarV2 / CoinSonar V2
 
 - Renamed the External Intelligence page label and primary route to **SonarV2** at /sonar-v2; /live-v2 remains a backward-compatible alias.

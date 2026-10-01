@@ -2549,3 +2549,38 @@ Never infer deployment from repository HEAD.
 ## History
 
 Chronology remains in `CHANGELOG.md` and feature/release documents. Pre-G0 top-level history is preserved in Git and indexed by `docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md`.
+
+
+## SonarV2 / CoinSonar V2 Presentation Cutover
+
+~~~text
+RELEASE                       = SPOT_V4_SONAR_V2_COINSONAR_V1
+STATUS                        = IMPLEMENTED_PENDING_ROOT_CUTOVER
+CHANGE_TYPE                   = PRESENTATION_ONLY_CUTOVER
+CANONICAL_BEHAVIOR_CHANGE     = NO
+SOURCE_MODEL                  = SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1
+SOURCE_SCHEMA                 = 1.1.0
+WEB_MODEL                     = SPOT_V4_WEB_EXTERNAL_INTELLIGENCE_V1
+WEB_SCHEMA                    = 1.1.0
+PRIMARY_ROUTE                 = /sonar-v2
+LEGACY_ALIAS                  = /live-v2
+COINSONAR_SOURCE              = COINSONAR_V2
+COINSONAR_FAMILY              = MICRO_ACCELERATION
+EXACT_SHA_REQUIRED            = YES
+SELF_BLOB_VERIFY              = YES
+STAGE_PARITY                  = REQUIRED
+RELEASE_PARITY                = REQUIRED
+HTTP_ACCEPTANCE               = REQUIRED
+ROLLBACK_SCRIPT               = REQUIRED
+FRESH_ROTATION_WEB_RESTART    = YES
+UNIFIED_BS_RESTART            = NO
+SIGNAL_DEV_RESTART            = NO
+NEW_SCHEDULER                 = NO
+READY_CHANGE                  = NO
+PAPER_CHANGE                  = NO
+TELEGRAM_CHANGE               = NO
+BE_CHANGE                     = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
+
+Detailed release: docs/releases/SPOT_V4_SONAR_V2_COINSONAR_V1.md.
