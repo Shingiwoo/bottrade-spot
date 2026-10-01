@@ -1556,3 +1556,37 @@ SEB-7 — exact-SHA production activation
 
 At SEB-7 the first successful validator cycle must create and persist the real
 production activation watermark. Do not copy the isolated test watermark.
+
+
+---
+
+## SEB-7 predeploy checkpoint — 2026-10-02
+
+The exact-SHA cutover harness is merged:
+
+```text
+PR=#588
+DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+```
+
+Detached validation and read-only runtime staging passed:
+
+```text
+targeted regression=61/61 PASS
+core stage parity=6/6 PASS
+web stage parity=21/21 PASS
+presentation read-only preflight=PASS
+```
+
+Production runtime remains unchanged because root is required for the atomic
+research + presentation cutover. SentinelX sudo policy does not authorize that
+operation.
+
+Root handoff:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_ROOT_CUTOVER_HANDOFF_20261002.md
+```
+
+SEB-7 remains incomplete until the receipt proves the exact-SHA cutover,
+production activation watermark, runtime parity and safety gates.

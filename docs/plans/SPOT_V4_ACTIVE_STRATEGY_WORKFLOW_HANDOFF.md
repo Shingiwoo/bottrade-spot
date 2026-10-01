@@ -3475,3 +3475,38 @@ RUNTIME_ACTIVATION=NO
 FORWARD_COHORT_STARTED=NO
 NEXT=SEB-7
 ```
+
+
+---
+
+## SEB-7 predeploy status — root cutover required — 2026-10-02
+
+```text
+DEPLOY_PR=#588
+DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+
+DETACHED_CORE=40/40 PASS
+DETACHED_UI=21/21 PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+
+RUNTIME_CHANGE=NO
+SEB7_COMPLETE=NO
+BLOCKER=ROOT_REQUIRED
+```
+
+SentinelX cannot execute the required root cutover because its sudo allowlist
+does not include `fresh-rotation-web.service` restart or the full SEB-7
+installer.
+
+Canonical operator handoff:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_ROOT_CUTOVER_HANDOFF_20261002.md
+```
+
+Do not partially deploy the core research files through safe-edit.
+
+Run the single exact-SHA cutover command from that handoff, then audit the
+generated receipt and only afterwards write the final SEB-7 closeout.
