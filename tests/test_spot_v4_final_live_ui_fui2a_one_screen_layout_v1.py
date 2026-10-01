@@ -19,7 +19,8 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     detail = html.index('id="candidateDetailTitle"')
     assert movers < decision < rotation < paper < detail
     assert 'class="comparison-row"' in html
-    assert "Prioritas operator dari current causal evidence." in html
+    assert "Prioritas operator dari current causal evidence + Early Evidence attention." in html
+    assert "External-only dibatasi WATCH/DETECTED" in html
     assert "Source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
 
@@ -87,5 +88,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a37" in html
+    assert "/static/app.js?v=10a38" in html
     assert "/static/app.css?v=10a35" in html

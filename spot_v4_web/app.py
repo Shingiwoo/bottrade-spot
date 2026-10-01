@@ -773,6 +773,7 @@ def _live_root_payload(snapshot):
         "unified_counts": snapshot.get("unified_counts") or {},
         "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,
         "rotation_candidates": list(snapshot.get("rotation_candidates") or [])[:10],
+        "early_evidence_candidates": list(snapshot.get("early_evidence_candidates") or [])[:20],
         "ready_pending_positions": list(snapshot.get("ready_pending_positions") or []),
         "open_positions": list(snapshot.get("open_positions") or []),
         "market_movers": _compact_market_movers(snapshot.get("market_movers") or {}),
