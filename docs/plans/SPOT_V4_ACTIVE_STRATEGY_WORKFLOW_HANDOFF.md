@@ -3077,3 +3077,49 @@ SEB-4 — CANDIDATE DETAIL
 
 SEB-4 must remain explanation/presentation-only and must not modify canonical
 entry qualification, READY, PAPER, Telegram, BE or LIVE behavior.
+
+
+---
+
+## External Intelligence transient source-health repair — 2026-10-01
+
+A transient SonarV2 `CoinTrendz Whale Hunter = ERROR` was investigated.
+
+Diagnosis:
+
+```text
+permanent upstream failure = NO
+parser failure              = NO evidence
+current source status       = FRESH
+old collector timeout       = 12s / single attempt
+observed direct fetch       = HTTP 200, with some requests ~12.2-12.3s
+root cause                  = transient network/upstream latency + brittle single-attempt collector
+```
+
+Source repair:
+
+```text
+timeout = 15s
+max attempts = 2
+health metadata:
+- fetch_attempts
+- recovered_after_retry
+- last_fetch_error
+```
+
+SonarV2 source code also adds retry/error detail to Source Health tooltips and
+uses `live-v2.js?v=2`.
+
+No trading authority changes.
+
+Canonical repair note:
+
+```text
+docs/plans/SPOT_V4_EXTERNAL_INTEL_SOURCE_HEALTH_RETRY_FIX_20261001.md
+```
+
+SEB program remains:
+
+```text
+next exact task = SEB-4 — Candidate Detail
+```
