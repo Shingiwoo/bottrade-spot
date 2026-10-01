@@ -1,3 +1,15 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-3 Source Checkpoint
+
+- Hardened universal row-click from Top Gainers, Top Losers, Trade Decision Board, Rotation Candidates, and Open PAPER into one Candidate Detail surface.
+- Added selection identity: source, symbol, opportunity_id, generation_id, signal_id, plan_hash, mover-window context and monotonic selectionVersion.
+- Centralized refresh reconciliation; same-symbol new opportunity/generation and missing current source rows fail closed instead of reusing stale snapshots.
+- External detail no longer falls back to stored stale row data when the current source row disappears.
+- Sonar and lazy deep-detail responses require current request sequence + selectionVersion + symbol; deep detail also validates current opportunity/generation/signal/plan identity where available.
+- Market Mover window changes invalidate prior external mover selection context.
+- Dedicated mover-copy, PAPER pin and PAPER copy controls retain stopPropagation behavior.
+- Focused regression = 104/104 PASS; Node syntax, Python compile, diff check, synthetic same-symbol identity fixture and isolated HTTP/source acceptance PASS.
+- Production remains immutable `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. Next: FUI-4 Candidate Detail compact 01–04 + conditional 05–06.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-2C Source Checkpoint
 
 - Hardened Rotation Candidates as a distinct PRE-SIGNAL source panel; it now consumes only `rotation_candidates`, with no generic `candidates` fallback for root rendering or symbol lookup.

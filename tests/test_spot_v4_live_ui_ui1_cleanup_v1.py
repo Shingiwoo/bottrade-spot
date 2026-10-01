@@ -31,7 +31,10 @@ def test_ui1_shared_selection_shell_covers_live_surfaces_without_new_authority()
 
 def test_ui1_external_selection_refreshes_detail_without_becoming_rotation_authority():
     js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
-    assert 'if (state.selected && !state.selected.external)' in js
-    assert 'currentExternalRow(state.selected) || state.selected.row' in js
+    assert "function reconcileSelectedCurrentRow()" in js
+    assert "currentExternalRow(selected)" in js
+    assert "selectionIdentityMatches" in js
+    assert "invalidateSelection();" in js
+    assert "currentExternalRow(state.selected) || state.selected.row" not in js
     assert 'renderCandidateDetailV2(null, source' in js
     assert 'source="ROTATION"' in js
