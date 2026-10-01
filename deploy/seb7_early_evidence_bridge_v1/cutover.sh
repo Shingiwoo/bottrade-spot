@@ -335,7 +335,15 @@ assert "Trade Decision Board" in html
 assert "Candidate Detail" in html
 for row in root.get("early_evidence_candidates") or []:
     assert row.get("attention_only") is True
-    assert row.get("entry_now") is False
+    assert row.get("entry_now") is not True
+    assert row.get("decision_authority") == "NONE"
+    assert row.get("execution_effect") == "NONE"
+    assert row.get("automatic_promotion") is False
+    assert row.get("ready_mutation") is False
+    assert row.get("paper_mutation") is False
+    assert row.get("telegram_mutation") is False
+    assert row.get("be_mutation") is False
+    assert row.get("live_order_change") is False
 print("HTTP_ACCEPTANCE=PASS")
 print("EARLY_BOARD_ROWS="+str(len(root.get("early_evidence_candidates") or [])))
 print("READY_PENDING="+str(len(root.get("ready_pending_positions") or [])))

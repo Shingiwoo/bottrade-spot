@@ -165,3 +165,97 @@ READY/PAPER/Telegram/BE/LIVE mutation=NO
 
 Only after those checks should SEB-7 be marked fully complete and final
 post-deploy Git closeout be written.
+
+
+---
+
+## SEB-7 retry V2 — HTTP acceptance harness correction — 2026-10-02
+
+The first exact-SHA cutover attempt at:
+
+```text
+dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+```
+
+reached the HTTP acceptance stage and then rolled back automatically.
+
+The failure was caused by a **deployment-harness assertion**, not by trading or
+presentation authority.
+
+Failed assertion:
+
+```python
+assert row.get("entry_now") is False
+```
+
+The bounded `early_evidence_candidates` contract intentionally does not define
+an `entry_now` field. Its authority boundary is expressed by:
+
+```text
+attention_only=true
+decision_authority=NONE
+execution_effect=NONE
+automatic_promotion=false
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+```
+
+The V2 cutover therefore requires:
+
+```python
+row.get("entry_now") is not True
+```
+
+plus every explicit authority/mutation guard above.
+
+The first attempt had already passed:
+
+```text
+CORE_RUNTIME_PARITY=6/6
+EARLY_BRIDGE_RUNTIME_ACCEPTANCE=PASS
+WEB_RELEASE_PARITY=21/21
+```
+
+before the over-strict assertion failed.
+
+Auto-rollback then restored:
+
+```text
+presentation/current=ea7b9ac8ca5d72b388da02e4e57555b2954210a1
+Early Evidence core=ABSENT
+Forward validator core=ABSENT
+Early Evidence state=ABSENT
+Forward state=ABSENT
+BS timer=active
+PAPER timer=active
+web service=active
+```
+
+Therefore the failed attempt's temporary production watermark:
+
+```text
+2026-10-01T22:52:01.846050Z
+```
+
+is **invalidated by rollback and must not be reused**.
+
+The retry must create a new immutable activation watermark.
+
+Regression added:
+
+```text
+tests/test_spot_v4_seb7_cutover_contract_v2.py
+```
+
+Pre-merge V2 validation:
+
+```text
+UI / SEB-7 = 24 / 24 PASS
+Core       = 40 / 40 PASS
+TOTAL      = 64 / 64 PASS
+bash syntax = PASS
+git diff --check = PASS
+```
