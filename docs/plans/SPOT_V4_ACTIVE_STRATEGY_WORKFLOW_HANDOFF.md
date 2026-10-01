@@ -3155,3 +3155,64 @@ No service restart and no trading authority change.
 
 The merged SonarV2 tooltip enhancement remains source-only until the next
 presentation exact-SHA cutover; it is not required for collector resilience.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-4 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+SEB-4 = SOURCE COMPLETE / MERGED
+
+SEB-4 implementation PR = #578
+SEB-4 merge SHA = f23259eccc3350cba7aadcafc2de83da1bd50a95
+validation = 158 / 158 PASS
+production activation = DEFERRED_TO_SEB7
+```
+
+Candidate Detail now explains:
+
+```text
+external first / peak / persistence
+internal first availability / peak / current
+current BS candidate / gate
+Entry Now yes/no
+main reason
+next condition
+```
+
+Hard boundaries:
+
+```text
+internal first timestamp is never guessed
+Early Evidence-only remains attention-only
+mirror READY is not entry authority
+ENTRY NOW still requires current real READY plan geometry
+no synthetic Entry / SL / TP
+```
+
+Important SEB-5 starting fixture:
+
+```text
+HEMI
+bridge mirror = CANONICAL_READY / plan_available / ready
+presentation exact READY geometry = absent at SEB-4 live probe
+Candidate Detail = Entry Now NO
+reason = READY MIRROR · PLAN GEOMETRY NOT AVAILABLE
+```
+
+Do not repair this mismatch inside Candidate Detail. Audit the exact source
+handoff in SEB-5.
+
+Next exact task:
+
+```text
+SEB-5 — MISMATCH AUDIT
+```
+
+SEB-5 remains read-only/audit-first. Do not relax qualification, anti-chase or
+READY authority while classifying the mismatch.

@@ -1282,3 +1282,63 @@ Next exact task:
 ```text
 SEB-4 — Candidate Detail
 ```
+
+
+---
+
+## SEB-4 closeout — 2026-10-01
+
+`SEB-4 — Candidate Detail` is complete and merged.
+
+```text
+implementation PR        = #578
+implementation merge SHA = f23259eccc3350cba7aadcafc2de83da1bd50a95
+validation                = 158 / 158 PASS
+live HEMI/MOVR probe      = PASS
+production runtime        = UNCHANGED
+runtime activation        = DEFERRED_TO_SEB7
+```
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB4_CLOSEOUT_20261001.md
+```
+
+SEB-4 freezes:
+
+```text
+Early Evidence-only Board row may open Candidate Detail
+clickability != authority
+selection identity includes episode_id
+internal first-seen unknown remains NOT_AVAILABLE_CAUSALLY
+peak state and current state remain separate
+Early Evidence mirror READY != ENTRY NOW
+ENTRY NOW still requires exact current real READY plan geometry
+deep detail remains lazy
+raw external history remains off root payload
+```
+
+Live HEMI exposed a mismatch for the next stage:
+
+```text
+bridge current_bs_status=CANONICAL_READY
+bridge current_plan_available=true
+bridge current_ready=true
+but presentation current READY geometry was unavailable
+```
+
+SEB-4 deliberately reports:
+
+```text
+Entry Now=NO
+READY MIRROR · PLAN GEOMETRY NOT AVAILABLE
+```
+
+and does not synthesize geometry.
+
+Next exact task:
+
+```text
+SEB-5 — mismatch audit
+```
