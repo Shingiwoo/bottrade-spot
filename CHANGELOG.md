@@ -1,3 +1,13 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-8 Pre-Cutover
+
+- Added root-only exact-SHA Final Live UI V3 cutover script with self-blob provenance verification, `git archive` staging, per-file SHA256 parity, immutable release, atomic symlink cutover, receipt and rollback.
+- Cutover acceptance is updated to V3: compact `/api/v3/live-root` <500KB, assets 10a37/10a33, three deep actions, max_sections=3, Live Monitor V2 + External Intelligence parity, one backend/zero browser Binance connections.
+- Removed dependence on obsolete UI-R2 assertions and avoided the earlier health-port typo; all service checks use loopback 8877.
+- Release permission handling uses explicit 0755 directories / 0644 files rather than the previously problematic recursive chmod expression.
+- Focused pre-cutover regression = 150/150 PASS; Bash syntax, Node syntax, Python compile, diff check, isolated source acceptance and non-root rc77 guard PASS.
+- Production remains `4388badf404322f3072fd3e8878c0c29f17acc40`; no service restart or runtime mutation in this checkpoint.
+- Next: merge, detached exact-SHA validation, root cutover, independent receipt/runtime audit, then final docs closeout.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-7 Performance / Mobile Acceptance
 
 - Added presentation-only `/api/v3/live-root` compact bootstrap; root no longer downloads full `/api/latest`.
