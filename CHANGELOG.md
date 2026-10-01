@@ -1,3 +1,10 @@
+## 2026-10-01 — SonarV2 cutover acceptance-path fix
+
+- Replaced fixed /tmp SonarV2 HTTP acceptance filenames with a unique acceptance directory inside the deployment receipt directory.
+- This avoids sticky-directory protected_regular ownership collisions when the root cutover follows a sentinelx preflight.
+- Added regression coverage preventing fixed /tmp acceptance filenames from returning.
+- No BS, READY, PAPER, Telegram, BE, LIVE, scheduler, collector, or presentation-source change.
+
 ## 2026-10-01 — SonarV2 cutover staging-path fix
 
 - Fixed the exact-SHA cutover staging path to use explicitly bounded SHORT and STAMP shell variables under set -u.
