@@ -3510,3 +3510,27 @@ Do not partially deploy the core research files through safe-edit.
 
 Run the single exact-SHA cutover command from that handoff, then audit the
 generated receipt and only afterwards write the final SEB-7 closeout.
+
+
+### SEB-7 retry V2 exact SHA
+
+```text
+INITIAL_ATTEMPT_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+INITIAL_ATTEMPT=SAFE_ROLLBACK
+FAILED_WATERMARK=2026-10-01T22:52:01.846050Z
+FAILED_WATERMARK_REUSE=FORBIDDEN
+
+RETRY_FIX_PR=#590
+RETRY_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+
+DETACHED_UI_SEB7=24/24 PASS
+DETACHED_CORE=40/40 PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+
+RUNTIME_CHANGE_AFTER_ROLLBACK=NO
+ROOT_CUTOVER_REQUIRED=YES
+```
+
+Use only the retry V2 command recorded in the canonical SEB-7 root handoff.

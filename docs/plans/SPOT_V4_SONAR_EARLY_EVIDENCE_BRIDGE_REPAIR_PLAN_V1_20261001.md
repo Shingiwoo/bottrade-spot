@@ -1605,3 +1605,18 @@ V2 acceptance validates the actual authority contract and forbids
 
 The failed-attempt watermark `2026-10-01T22:52:01.846050Z` is invalidated by
 rollback and must not be reused. Retry creates a new forward watermark.
+
+
+### SEB-7 retry V2 exact deployment identity
+
+```text
+PR=#590
+DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+PREDEPLOY=64/64 PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+ROOT_REQUIRED=YES
+```
+
+The retry must create a new forward activation watermark after the safe
+rollback of the first attempt.
