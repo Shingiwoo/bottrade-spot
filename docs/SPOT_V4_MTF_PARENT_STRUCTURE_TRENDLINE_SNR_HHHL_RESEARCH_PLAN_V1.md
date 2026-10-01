@@ -526,6 +526,121 @@ The D1 path should use **12H as the first bridge**, then 4H, before moving to 1H
 
 ---
 
+### 6.2 Structural timeframe floor: 5M
+
+The user explicitly decided that the parent-child structural hierarchy should **stop at 5M** for decision-bearing structure.
+
+Rationale:
+
+- 5M already provides meaningful execution structure;
+- 5M HH/HL/LH/LL plus causal CHoCH/BOS is sufficient for micro-structure;
+- dynamic trendline geometry provides continuous trajectory information between discrete 5M pivots;
+- horizontal SnR provides location/obstacle context;
+- EMA/volume/acceptance remain available for execution confirmation;
+- forcing an additional 1M structural layer is expected to add noise, state-flipping, false reversal/invalidation and unnecessary complexity.
+
+Therefore:
+
+```text
+MIN_STRUCTURAL_TF = 5M
+```
+
+and the preferred recursive hierarchy becomes:
+
+```text
+D1
+-> 12H
+-> 4H
+-> 1H
+-> 15M
+-> 5M
+```
+
+with **no mandatory structural child below 5M**.
+
+Examples:
+
+```text
+D1 parent:
+D1 -> 12H -> 4H -> 1H -> 15M -> 5M execution refinement
+
+4H parent:
+4H -> 1H -> 15M -> 5M execution refinement
+
+1H parent:
+1H -> 15M -> 5M
+
+15M parent:
+15M -> 5M
+```
+
+The previous optional concept:
+
+```text
+15M -> 5M -> 1M
+```
+
+is superseded for structural decision authority.
+
+1M may still exist only as non-authoritative telemetry/debug if operationally useful, for example:
+
+```text
+fill timing
+spread/micro-liquidity observation
+very-short-term slippage
+post-entry execution diagnostics
+```
+
+but:
+
+```text
+1M_STRUCTURE_AUTHORITY      = NO
+1M_PARENT_VALIDATION        = NO
+1M_READY_GATE               = NO
+1M_TREND_REVERSAL_AUTHORITY = NO
+```
+
+The reason trendline matters here is that a 5M structural state does not need a new 1M pivot every time price moves between two confirmed 5M pivots.
+
+For example:
+
+```text
+last confirmed 5M HL
+        /
+       /  projected lower trendline
+      /
+ current price
+```
+
+The engine can still observe:
+
+```text
+price above/below projected lower trendline
+trendline slope
+distance to trendline
+trendline hold
+trendline break
+failed reclaim
+compression
+```
+
+without manufacturing a lower structural timeframe.
+
+This is the intended balance:
+
+```text
+5M HH/HL/LH/LL
++ 5M CHoCH/BOS
++ dynamic trendline
++ horizontal SnR
++ EMA/volume/acceptance
+= lowest decision-bearing execution structure
+```
+
+The research replay must therefore compare the new method **without requiring 1M structure**. If 1M is collected, it must be tagged `TELEMETRY_ONLY` and excluded from READY/parent-state inference.
+
+---
+
 ## 7. Parent-child structure inference
 
 ### 7.1 Developing 1H HL
@@ -1356,8 +1471,11 @@ The research is complete only when all are true:
 23. Screenshots are fixtures/context, not retrospective truth labels.
 24. D1 parent inference must use a staged hierarchy: D1 -> 12H -> 4H -> 1H before smaller execution timeframes; do not jump directly from D1 to 5M/1M.
 25. 8H/6H may remain optional intermediate SOP evidence unless replay proves they should become mandatory owners.
-26. No outcome-based candidate selection.
-27. Research results must be documented in Git before any later promotion work.
+26. **5M is the minimum structural/execution timeframe.** No mandatory parent-child structural inference is allowed below 5M.
+27. 1M is optional TELEMETRY_ONLY and has no structure, READY, trend-reversal, or parent-validation authority.
+28. Dynamic trendline is specifically part of the reason 5M can remain the structural floor: it supplies continuous trajectory evidence between discrete 5M pivots.
+29. No outcome-based candidate selection.
+30. Research results must be documented in Git before any later promotion work.
 
 ---
 
