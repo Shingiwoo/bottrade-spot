@@ -3216,3 +3216,86 @@ SEB-5 — MISMATCH AUDIT
 
 SEB-5 remains read-only/audit-first. Do not relax qualification, anti-chase or
 READY authority while classifying the mismatch.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-5 audit complete — 2026-10-02
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+SEB-4 = SOURCE COMPLETE / MERGED
+SEB-5 = READ-ONLY AUDIT COMPLETE / REPAIR REQUIRED
+
+production Early Evidence activation = DEFERRED
+```
+
+Canonical audit:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB5_AUDIT_20261002.md
+```
+
+Critical architecture result:
+
+```text
+Canonical BS READY
+= immutable BS plan exists
+
+PAPER READY / OPEN
+= downstream consumer has admitted/persisted the plan and lifecycle is active
+
+these are not the same state
+```
+
+HEMI:
+
+```text
+external detection = YES
+internal detection = YES
+canonical plan = READY + full geometry
+PAPER admission = SUPPRESSED
+reason = SONAR_DECISION_MISSING
+current FAST episode = NONE
+ready_pending_positions = absent by design
+```
+
+Thus HEMI is not a detection miss and not a missing-plan case.
+
+The defect is that Candidate Detail does not yet receive the exact PAPER
+consumer reason, so the SEB-4 generic READY-mirror explanation is incomplete.
+
+MOVR:
+
+```text
+current market = 1H pullback / 4H+24H major mover
+current BS = WAIT_ENTRY_POLICY
+blocker = PHASE5_NOT_ENTRYABLE
+current Sonar = WAIT_RECLAIM / NOT ACTIONABLE
+historical READY revalidation = safely suppressed
+opportunity identity change = causal rebind with old binding archived
+```
+
+Top-Mover audit:
+
+```text
+44 unique current 1H/4H/24H Top-10 mover symbols
+44 explicit audit classifications
+0 unknown
+```
+
+Do not loosen gates, increase Sonar capacity, or expose canonical geometry as
+ENTRY NOW to solve the presentation mismatch.
+
+Next exact task:
+
+```text
+SEB-5R — Consumer-State Mismatch Explanation Bridge
+```
+
+SEB-5R is presentation/explainability-only. It must exact-identity join the
+PAPER consumer state and reasons without changing BS, READY, PAPER, Telegram,
+BE or LIVE authority.

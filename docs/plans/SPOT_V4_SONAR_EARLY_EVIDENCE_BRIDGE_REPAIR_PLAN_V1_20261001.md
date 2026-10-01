@@ -1342,3 +1342,87 @@ Next exact task:
 ```text
 SEB-5 — mismatch audit
 ```
+
+
+---
+
+## SEB-5 closeout — 2026-10-02
+
+`SEB-5 — mismatch audit` is complete as a read-only audit.
+
+```text
+SEB5_FINAL_STATUS = PASS_READ_ONLY_AUDIT_REPAIR_REQUIRED
+
+audit packet =
+/mnt/spot/ext/tmp/seb5_mismatch_audit_20261002
+
+audit doc =
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB5_AUDIT_20261002.md
+
+code mutation    = NO
+runtime mutation = NO
+```
+
+Primary finding:
+
+```text
+Canonical BS READY != PAPER-active READY
+```
+
+HEMI does have valid canonical geometry:
+
+```text
+Entry   0.00637
+Invalid 0.00626
+TP1     0.00663
+TP2     0.00690
+TP3     0.00718
+```
+
+but its exact current signal was not admitted by PAPER:
+
+```text
+BSP-728cb4772399f040d8f064c4
+PAPER gate_admitted=false
+reason=SONAR_DECISION_MISSING
+current FAST-strength episode=NONE
+```
+
+Therefore absence from `ready_pending_positions` is expected consumer-state
+behavior, not missing canonical plan geometry.
+
+The remaining defect is explanation-only:
+
+```text
+PRESENTATION_EXPLAINABILITY_HANDOFF_MISS
+```
+
+Candidate Detail currently sees canonical READY mirror state but not exact PAPER
+admission/lifecycle state.
+
+MOVR passed the identity and stale-rearm negative controls:
+
+```text
+current BS=WAIT_ENTRY_POLICY / PHASE5_NOT_ENTRYABLE
+current Sonar=WAIT_RECLAIM
+historical READY revalidation=SUPPRESSED
+FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION=ACTIVE
+old Early Evidence binding=ARCHIVED
+new current opportunity rebind=CAUSAL
+```
+
+Current frozen Top-Mover audit:
+
+```text
+unique symbols = 44
+explicit classifications = 44
+unknown = 0
+```
+
+Do not advance directly to SEB-6.
+
+Next exact task:
+
+```text
+SEB-5R — Consumer-State Mismatch Explanation Bridge
+```
