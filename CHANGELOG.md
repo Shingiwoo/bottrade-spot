@@ -1,3 +1,12 @@
+## 2026-10-01 — Sonar atomic-temp hygiene V1 production closeout
+
+- PR #576 merged and deployed from exact SHA `c9d6be39dc6bbd411110bf02dea97f6d9a6ec06a`; runtime parity 3/3 and py_compile PASS.
+- Two natural Signal Dev cycles passed with lifecycle error 0 and no restart.
+- Pre-cutover dead Sonar temp residue (2 forward-validation + 15 clean-forward files, ~706 MiB total) fell to zero after the first natural cycle and remained zero after the second.
+- Large Sonar state/latest files are now compact (~68 MiB forward, ~59 MiB clean) and valid JSON.
+- Evidence Registry remained 14 FRESH / 0 STALE / 0 BROKEN; A2 remained FRESH with 1178 rows.
+- A2's 120 GiB disk guard remains unchanged; no BS gate, READY, PAPER, Telegram, BE, LIVE-order, or scheduler mutation.
+
 ## 2026-10-01 — Sonar atomic-temp hygiene V1
 
 - Root cause of recurring Sonar orphan temp files identified: two research sidecars write 85–96 MiB pretty JSON while the parent enforced a 5-second subprocess timeout.

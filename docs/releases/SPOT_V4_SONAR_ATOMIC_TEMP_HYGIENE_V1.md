@@ -159,3 +159,103 @@ After exact-SHA deployment require:
 7. no new orphan accumulation across at least two natural cycles;
 8. A2 remains FRESH and its 120 GiB disk guard remains unchanged;
 9. documentation closeout records runtime evidence.
+
+
+## Production closeout
+
+Status: **PRODUCTION ACTIVE / NATURAL ACCEPTANCE PASS**
+
+Exact merged/deployed SHA:
+
+```text
+PR        = #576
+DEPLOY_SHA= c9d6be39dc6bbd411110bf02dea97f6d9a6ec06a
+```
+
+Runtime parity:
+
+```text
+changed runtime files = 3
+hash parity           = 3/3 PASS
+runtime py_compile    = PASS
+service restart       = NO
+timer restart         = NO
+new scheduler         = NO
+```
+
+Pre-cutover orphan state observed by the natural-cycle monitor:
+
+```text
+Forward Validation:
+  dead temp count = 2
+  dead temp size  = 95.41 MiB
+
+Clean Forward Cohort:
+  dead temp count = 15
+  dead temp size  = 610.78 MiB
+```
+
+First two natural Signal Dev cycles after deployment:
+
+```text
+cycle 1 = 2026-10-01T17:22:47.198044Z
+cycle 2 = 2026-10-01T17:23:47.374767Z
+
+Signal Dev status             = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count         = 0
+
+Forward Validation dead temp = 0 after cycle 1
+Forward Validation dead temp = 0 after cycle 2
+
+Clean Forward dead temp      = 0 after cycle 1
+Clean Forward dead temp      = 0 after cycle 2
+```
+
+Post-cutover compact state sizes:
+
+```text
+Forward Validation state ~= 67.82 MiB
+Forward Validation latest ~= 67.48 MiB
+
+Clean Forward state ~= 59.04 MiB
+Clean Forward latest ~= 58.60 MiB
+```
+
+All four state/latest files parsed as valid JSON after cycle 2.
+
+Evidence health remained:
+
+```text
+total            = 14
+fresh            = 14
+stale            = 0
+broken           = 0
+ready_for_review = 4
+
+A2 health        = FRESH
+A2 sample        = 1178
+```
+
+The hourly A2 timer had one `SKIP_DISK_GUARD` at
+`2026-10-01T17:17:17Z`, before this cutover, when free bytes were still below
+the unchanged 120 GiB guard. After the Sonar repair removed accumulated orphan
+temps, free space returned above the guard (~120.355 GiB at acceptance). The
+next hourly A2 natural trigger was not accelerated or manually forced as part
+of this storage-hygiene cutover.
+
+Deployment evidence:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_SONAR_ATOMIC_TEMP_HYGIENE-c9d6be39-20261001T172043Z/
+  deploy.receipt.txt
+  natural-cycles.txt
+  rollback.sh
+  backups/
+```
+
+Final status:
+
+```text
+PASS_SONAR_ATOMIC_TEMP_HYGIENE_V1_PRODUCTION
+```
