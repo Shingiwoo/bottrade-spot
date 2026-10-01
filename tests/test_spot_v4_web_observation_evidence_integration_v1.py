@@ -67,4 +67,4 @@ def test_observation_ui_consumes_false_negative_and_registry_read_models_only():
 def test_observation_assets_are_versioned_for_e5():
     html = (ROOT / "spot_v4_web/static/observation.html").read_text(encoding="utf-8")
     assert "/static/app.css?v=10a50" in html
-    assert "/static/observation.js?v=10b3" in html
+    assert "/static/observation.js?v=10b4" in html

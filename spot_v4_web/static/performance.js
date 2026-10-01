@@ -423,10 +423,14 @@ async function load({manual=false}={}) {
     performanceEvidence = evidenceResult.status === "fulfilled" ? evidenceResult.value : null;
     evidencePayload = registryResult.status === "fulfilled" ? registryResult.value : null;
     const ui = payload?.ui || {};
+    const periodMeta = payload?.period || {};
+    const cohortText = periodMeta.mode === "CALENDAR_WIB"
+      ? " · cohort " + (periodMeta.cohort_basis || "—") + " · calendar WIB"
+      : "";
     $("perfStatus").textContent =
       (ui.status || "UNAVAILABLE") + " · " + time(ui.source_evaluated_at) +
       " · Evidence " + (performanceEvidence?.ui?.status || "UNAVAILABLE") +
-      " · authority NONE";
+      cohortText + " · authority NONE";
     render({preserveScroll:true});
     renderPerformanceEvidence();
     renderPerformanceRegistry();
