@@ -1,3 +1,13 @@
+## 2026-10-01 — Live Monitor V2 / External Intelligence Shadow V1
+
+- Added SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1, a read-only public-Telegram event collector for whale flow, movers, liquidation, orderbook-source health, and qualifying smart-money/on-chain evidence.
+- Added timestamp-only observational correlation against existing Sonar and FAST-strength event ledgers.
+- Added separate simple page /live-v2 named Live Monitor V2, with compact KPIs, External Radar, Source Health, Correlation legend, and Recent External Events.
+- Live Monitor V2 uses the operator-selected visual baseline 5a8907318a2727ef17b099c8f922559d763fded4 through an isolated baseline stylesheet while integration remains additive to the active presentation.
+- Added read-only API /api/v2/external-intel.
+- Collector target cadence is every two minutes; browser performs no external-provider fetch.
+- No BS/READY/PAPER/Telegram/BE/LIVE authority changes.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-3 Source Checkpoint
 
 - Hardened universal row-click from Top Gainers, Top Losers, Trade Decision Board, Rotation Candidates, and Open PAPER into one Candidate Detail surface.

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Live Monitor V2 · External Intel</title>
+  <link rel="stylesheet" href="/static/live-v2-base.css?v=5a890">
+  <link rel="stylesheet" href="/static/live-v2.css?v=1">
+</head>
+<body>
+  <div class="shell live-v2-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">BS / BF · EXTERNAL MARKET INTELLIGENCE · SHADOW</div>
+        <h1>Live Monitor V2</h1>
+        <div id="subtitle" class="muted">External flow → ignition → liquidation → internal confirmation</div>
+      </div>
+      <div class="action-block">
+        <nav class="page-tabs">
+          <a class="btn secondary" href="/">Live Monitor</a>
+          <a class="btn primary" href="/live-v2">Live Monitor V2</a>
+          <a class="btn secondary" href="/sonar">Sonar</a>
+          <a class="btn secondary" href="/performance">Performance</a>
+          <a class="btn secondary" href="/research">Research</a>
+        </nav>
+        <div class="refresh-status">
+          <span class="live-dot"></span><span id="refreshStatus">Auto 60s · shadow only</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="v2-kpis" aria-label="External intelligence summary">
+      <article><span>Feed</span><strong id="feedKpi">—</strong><small id="feedMeta">source aktif</small></article>
+      <article><span>Event 15M</span><strong id="eventKpi">—</strong><small>external events</small></article>
+      <article><span>Coin 15M</span><strong id="coinKpi">—</strong><small>symbol unik</small></article>
+      <article><span>Internal Match</span><strong id="matchKpi">—</strong><small>Sonar / FAST</small></article>
+      <article><span>External Lead</span><strong id="leadKpi">—</strong><small>external lebih dulu</small></article>
+    </section>
+
+    <section class="panel v2-radar-panel">
+      <div class="panel-head">
+        <div>
+          <h2>External Radar</h2>
+          <p class="muted">Coin yang baru terdeteksi oleh sumber eksternal. Ini bukan BUY/SHORT signal.</p>
+        </div>
+        <div class="v2-filter-row" role="group" aria-label="Radar relevance">
+          <button class="btn mini active" data-scope="ALL">ALL</button>
+          <button class="btn mini" data-scope="BS">BS</button>
+          <button class="btn mini" data-scope="BF">BF</button>
+        </div>
+      </div>
+      <div id="radarGrid" class="v2-radar-grid">
+        <div class="v2-empty">Memuat radar…</div>
+      </div>
+    </section>
+
+    <div class="v2-two-col">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Source Health</h2>
+            <p class="muted">Collector publik Telegram. Feed kosong tetap ditampilkan, tidak dibuat-buat.</p>
+          </div>
+          <span id="sourceStamp" class="v2-meta">—</span>
+        </div>
+        <div id="sourceGrid" class="v2-source-grid">
+          <div class="v2-empty">Memuat sumber…</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Correlation</h2>
+            <p class="muted">Lead positif = external event muncul sebelum event internal terdekat.</p>
+          </div>
+        </div>
+        <div class="v2-correlation-copy">
+          <div><span class="v2-dot good"></span><strong>External lebih dulu</strong><small>potensi early-warning</small></div>
+          <div><span class="v2-dot accent"></span><strong>Internal lebih dulu</strong><small>external hanya confirmation</small></div>
+          <div><span class="v2-dot muted-dot"></span><strong>Belum match</strong><small>butuh observasi lebih panjang</small></div>
+        </div>
+        <div class="v2-boundary">
+          <strong>Boundary</strong>
+          <span>decision_authority = NONE</span>
+          <span>execution_effect = NONE</span>
+          <span>READY / PAPER / LIVE tidak berubah</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Recent External Events</h2>
+          <p class="muted">Event terbaru lintas whale flow, mover, derivatives, liquidation, dan smart-money.</p>
+        </div>
+        <div class="v2-filter-row">
+          <select id="typeFilter" class="v2-select" aria-label="Event type">
+            <option value="ALL">Semua Event</option>
+            <option value="PUMP">Pump</option>
+            <option value="DUMP">Dump</option>
+            <option value="WHALE_BUY_ACTIVITY">Whale Buy</option>
+            <option value="WHALE_SELL_ACTIVITY">Whale Sell</option>
+            <option value="SHORT_LIQUIDATION">Short Liquidation</option>
+            <option value="LONG_LIQUIDATION">Long Liquidation</option>
+            <option value="SMART_MONEY_ONCHAIN">Smart Money</option>
+          </select>
+          <button id="refreshBtn" class="btn mini secondary">Refresh</button>
+        </div>
+      </div>
+      <div class="table-wrap v2-table-wrap">
+        <table class="v2-table">
+          <thead>
+            <tr>
+              <th>Time</th><th>Coin</th><th>Event</th><th>Source / Exchange</th>
+              <th>Move</th><th>OI</th><th>Notional</th><th>Internal</th><th>Lead/Lag</th>
+            </tr>
+          </thead>
+          <tbody id="eventRows"><tr><td colspan="9" class="loading">Memuat event…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Shadow intelligence · evidence only</span>
+      <span id="servedAt">—</span>
+    </footer>
+  </div>
+
+  <script src="/static/live-v2.js?v=1"></script>
+</body>
+</html>
