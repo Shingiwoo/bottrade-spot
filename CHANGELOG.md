@@ -1,3 +1,15 @@
+## 2026-10-01 — BS data hygiene, A2 recovery, and evidence review
+
+- Recovered A2 Multi-Horizon Outcome from `SKIP_DISK_GUARD` without lowering the 120 GiB guard.
+- Removed only project-scoped disposable/orphan storage: 292 first-pass Sonar temp files (~5.56 GiB), 141 clean+merged worktrees (~2.96 GiB), user-owned `/mnt/spot/ext` scratch (~4.92 GiB), plus the root cleanup approved by the operator.
+- A2 incremental refresh PASS: `940 -> 1178` rows, `238` new anchors, `identity_drift=0`.
+- Evidence Registry returned to `14 fresh / 0 stale / 0 broken`; four evidence items remain READY_FOR_REVIEW.
+- FAST Admission review: 42 decisive, 26 TP1, 61.9% decisive TP1 rate; producer still forbids quality/capacity policy changes.
+- FAST false-negative review: +4% hit rate is 17.80% at 2h, 36.66% at 6h, and 45.95% at 12h.
+- Consumed-plan requalification remains research-only: 24 decisive, 6 TP1_FIRST / 18 STOP_FIRST, 25.0%; diagnostic repair, not promotion.
+- R5 remains WAIT SAMPLE; A3.2 remains PRECALIBRATION / WAIT MORE.
+- Recurring orphan atomic temp files in Sonar writers were identified as the next storage-hardening task. No BS gate, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
 ## 2026-10-01 — Performance calendar-WIB runtime closeout
 
 - Deployed exact presentation SHA `ea7b9ac8ca5d72b388da02e4e57555b2954210a1`; stage/release parity 21/21 and HTTP filter/cohort acceptance PASS.
