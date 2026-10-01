@@ -1,7 +1,7 @@
 # SPOT V4 — LIVE UI ONE-SCREEN COMPARISON BOARD V3
 
 Date: 2026-10-01
-Status: **FUI-2A..FUI-7 SOURCE COMPLETE / FUI-8 NEXT / NOT DEPLOYED**
+Status: **FUI-2A..FUI-7 SOURCE COMPLETE / FUI-8 PRE-CUTOVER READY / ROOT CUTOVER REQUIRED / NOT DEPLOYED**
 Repository: `Shingiwoo/bottrade-spot`
 
 Source baseline:
@@ -2237,3 +2237,107 @@ Next session:
 ```text
 FUI-8 — exact-SHA cutover + final documentation closeout
 ```
+
+---
+
+# FUI-8 pre-cutover checkpoint — 2026-10-01
+
+Base main:
+
+```text
+BASE_SHA = e07102f00678686fdfc295f4b7dcb41d4b1b85dc
+PRODUCTION_BEFORE = 4388badf404322f3072fd3e8878c0c29f17acc40
+RUNTIME_CHANGE_THIS_CHECKPOINT = NO
+SERVICE_RESTART_THIS_CHECKPOINT = NO
+```
+
+Prepared root-only exact-SHA cutover script:
+
+```text
+deploy/final_live_ui_v3_fui8/cutover.sh
+```
+
+Cutover contract:
+
+```text
+root privilege required
+exact 40-char Git SHA required
+script blob must match target Git SHA
+stage only from git archive <SHA> spot_v4_web
+SHA256 parity every presentation file
+immutable presentation/releases/<SHA>
+atomic presentation/current symlink cutover
+restart only fresh-rotation-web.service
+automatic rollback to previous presentation on post-cutover failure
+receipt + root rollback script
+```
+
+Safety boundaries verified before source preparation:
+
+```text
+spot-v4-unified-bs-v1.timer = active
+spot-v4-canonical-signal-dev-paper-v1.timer = active
+fresh-rotation-web.service = active
+BE timers enabled = 0
+```
+
+Final V3 acceptance encoded in the cutover script:
+
+```text
+root assets = app.js 10a37 / app.css 10a33
+Market Movers + Trade Decision Board + Rotation Candidates
+Open PAPER + Candidate Detail
+three explicit deep actions
+/api/v3/live-root < 500 KB
+no signal_history / active_signals / observation_monitoring on compact root
+no market_movers.rank_index on compact root
+Candidate Detail max_sections = 3
+deep_actions = detection / structure / targets
+Live Monitor V2 and External Intelligence remain available
+backend Binance connections = 1
+browser Binance connections = 0
+steady-state mover age < 5000ms
+decision_authority = NONE
+execution_effect = NONE
+```
+
+Old UI-R2 assertions are deliberately not reused. The new script does not look for `Load Deep Detail`, `Expand All`, or `max_sections=4`.
+
+The release permission step uses explicit directory/file modes:
+
+```text
+directories = 0755
+files       = 0644
+```
+
+to avoid the prior recursive chmod parsing failure seen in the earlier UI-8 deployment attempt.
+
+Source/pre-cutover validation:
+
+```text
+FUI-1..FUI-8 focused compatibility regression = 150/150 PASS
+bash -n cutover.sh = PASS
+node --check app.js = PASS
+python compile = PASS
+git diff --check = PASS
+non-root cutover guard = rc 77 PASS
+isolated HTTP/source acceptance = PASS
+```
+
+Latest isolated source observation:
+
+```text
+root HTML = 11,030 bytes
+compact root = 170,368 bytes
+compact root p50 = 13.76ms
+Market Movers live p50 = 8.73ms
+Candidate Detail REZUSDT p50 = 2.51ms
+mover event age = 560ms
+rotation candidates = 10
+READY pending = 0
+OPEN positions = 2
+```
+
+Official Binance Spot WebSocket documentation re-check: All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`; supported windows are 1h/4h/1d; update speed is 1000ms; only changed tickers are present. No browser-side Binance connection is introduced by FUI-8.
+
+Production is still unchanged at this checkpoint. Final deployment SHA will be the merged exact commit containing this cutover script. After merge, detached exact-SHA validation is mandatory before presenting the root command.
