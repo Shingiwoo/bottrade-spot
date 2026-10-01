@@ -70,6 +70,11 @@ def research():
     return FileResponse(STATIC / "research.html")
 
 
+@app.get("/live-v2")
+def live_v2():
+    return FileResponse(STATIC / "live-v2.html")
+
+
 def _snapshot_with_transient_retry():
     last_exc = None
     for attempt in range(TRANSIENT_SNAPSHOT_ATTEMPTS):
@@ -1534,6 +1539,51 @@ def market_movers_live(top_n: int = 20):
             },
         )
 
+
+
+
+@app.get("/api/v2/external-intel")
+def external_intel():
+    model = "SPOT_V4_WEB_EXTERNAL_INTELLIGENCE_V1"
+    path = RESEARCH / "spot_v4_external_intelligence_shadow_v1" / "latest.json"
+    try:
+        payload = _load_json_file(path)
+        if payload.get("model") != "SPOT_V4_EXTERNAL_INTELLIGENCE_SHADOW_V1":
+            raise ValueError("EXTERNAL_INTELLIGENCE_MODEL_INVALID")
+        authority = payload.get("authority") or {}
+        if authority.get("decision_authority") != "NONE" or authority.get("execution_effect") != "NONE":
+            raise ValueError("EXTERNAL_INTELLIGENCE_AUTHORITY_INVALID")
+        evaluated_at = _parse_utc(payload.get("evaluated_at"))
+        age_seconds = None
+        if evaluated_at is not None:
+            age_seconds = max(0.0, (datetime.now(timezone.utc) - evaluated_at).total_seconds())
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source": payload,
+            "ui": {
+                "status": "FRESH" if age_seconds is not None and age_seconds <= 300 else "STALE",
+                "source_age_seconds": age_seconds,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "market_fetch": False,
+            },
+        }
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"EXTERNAL_INTELLIGENCE_UNAVAILABLE:{type(exc).__name__}",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "market_fetch": False,
+                },
+            },
+        )
 
 @app.get("/health")
 def health():
