@@ -1,3 +1,11 @@
+## 2026-10-01 — Sonar atomic-temp hygiene V1
+
+- Root cause of recurring Sonar orphan temp files identified: two research sidecars write 85–96 MiB pretty JSON while the parent enforced a 5-second subprocess timeout.
+- Large Sonar state/latest writes now use compact JSON, dead-PID stale-temp cleanup, and normal-exception `finally` cleanup.
+- Only the two large-state Sonar sidecars receive an 8-second bounded timeout; patched production-size benchmarks are ~4.60s and ~4.90s.
+- A2 120 GiB disk guard is unchanged. No strategy/admission/READY/PAPER/Telegram/BE/LIVE-order change and no new scheduler.
+- Predeploy executed zero-argument regression: 23/23 PASS; pytest-dependent tests were not claimed because pytest is unavailable on the VPS.
+
 ## 2026-10-01 — BS data hygiene, A2 recovery, and evidence review
 
 - Recovered A2 Multi-Horizon Outcome from `SKIP_DISK_GUARD` without lowering the 120 GiB guard.
