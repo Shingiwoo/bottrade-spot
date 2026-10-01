@@ -2958,3 +2958,32 @@ SEB-1 — EARLY EVIDENCE LEDGER V1
 ```
 
 Continue to obey the dedicated repair plan before implementation.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-1 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+implementation PR = #563
+merge SHA = 1fa88cdb1bd2eefc09494909769a91ddf24b3721
+production activation = DEFERRED_TO_SEB7
+```
+
+SEB-1 adds the bounded `SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1` source contract.
+The bridge preserves source event time, runtime ingestion time and bridge
+first-seen time separately. Exact internal episode-first timing remains null
+when not causally available. No Decision Board or Candidate Detail integration
+has been performed.
+
+Do not repeat SEB-0/SEB-1 unless their source contract changes.
+
+Next exact task:
+
+```text
+SEB-2 — CURRENT BS CAUSAL JOIN
+```
+
+Continue from the dedicated repair plan and the SEB-1 closeout document.
