@@ -1197,3 +1197,47 @@ Next exact task:
 ```text
 SEB-2 — current BS causal join
 ```
+
+
+---
+
+## SEB-2 closeout — 2026-10-01
+
+`SEB-2 — current BS causal join` is complete and merged.
+
+```text
+implementation PR        = #567
+implementation merge SHA = af7aafe6d35fbb9655b300a3709401f4c7f7f84a
+schema                    = SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1@1.1.0
+targeted/regression       = 83 / 83 PASS
+post-main-sync core       = 20 / 20 PASS
+live-data temp probe      = PASS
+production runtime        = UNCHANGED
+runtime activation        = DEFERRED_TO_SEB7
+```
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB2_CLOSEOUT_20261001.md
+```
+
+SEB-2 freezes:
+
+```text
+current BS source freshness <= 15m
+pre-opportunity causal lead <= 6h
+generation instance = opportunity_id + generation_id + started_at
+changed generation requires post-start evidence
+qualification/plan join = exact opportunity_id + generation_id + symbol
+symbol-only join = forbidden
+future/outcome source read = forbidden
+```
+
+Trade Decision Board and Candidate Detail remain unchanged.
+
+Next exact task:
+
+```text
+SEB-3 — Trade Decision Board bridge
+```
