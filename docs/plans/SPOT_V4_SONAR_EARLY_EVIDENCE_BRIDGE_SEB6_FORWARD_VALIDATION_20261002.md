@@ -405,3 +405,20 @@ SEB-7 — exact-SHA production activation
 SEB-7 must create the **real** immutable production activation watermark on the
 first successful forward-validator cycle and record it in the deployment
 receipt.
+
+
+---
+
+## Final Git provenance
+
+```text
+IMPLEMENTATION_PR=#585
+IMPLEMENTATION_COMMIT=1d46faa916efd397f73903ac5d40610418521665
+IMPLEMENTATION_MERGE_SHA=c53cb59d534e9013686a79bc5a351de339c84129
+MERGED_TO_MAIN=YES
+
+RUNTIME_CUTOVER=NO
+SERVICE_RESTART=NO
+PRODUCTION_FORWARD_COHORT_STARTED=NO
+NEXT=SEB7_EXACT_SHA_ACTIVATION
+```
