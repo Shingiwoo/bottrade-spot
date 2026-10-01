@@ -88,8 +88,27 @@ deploy/performance_calendar_wib_filter_parity_v1/cutover.sh
 
 The script is root-only, Git-first, verifies its own blob provenance against the exact merged SHA, stages the complete spot_v4_web tree from Git, verifies release parity, atomically switches presentation/current, restarts only fresh-rotation-web.service, runs HTTP acceptance for Performance/Observation/Research cohort parity, and auto-rolls back on failure.
 
-Required root command after this deployment-helper commit is merged:
+Deployment path note:
 
-sudo bash /mnt/spot/ext/worktrees/performance-calendar-wib-deploy-v1/deploy/performance_calendar_wib_filter_parity_v1/cutover.sh <MERGED_SHA>
+The temporary /mnt/spot/ext/worktrees path is not a durable operator path and may be cleaned by host housekeeping. Do not use a worktree path for the root handoff.
+
+Before root cutover, materialize the exact script from the exact current main SHA into the durable operator staging area /mnt/spot/ext/tmp, verify its Git blob hash, then execute that materialized script with the same exact SHA.
+
+Canonical operator sequence:
+
+```bash
+SHA=<CURRENT_MAIN_SHA>
+REPO=/home/bottrade-spot-sync
+OUT=/mnt/spot/ext/tmp/spot_v4_performance_calendar_wib_cutover.sh
+
+git -c safe.directory="$REPO" -C "$REPO" fetch origin main
+test "$(git -c safe.directory="$REPO" -C "$REPO" rev-parse origin/main)" = "$SHA"
+git -c safe.directory="$REPO" -C "$REPO" show "$SHA:deploy/performance_calendar_wib_filter_parity_v1/cutover.sh" > "$OUT"
+chmod 0755 "$OUT"
+test "$(git -c safe.directory="$REPO" -C "$REPO" rev-parse "$SHA:deploy/performance_calendar_wib_filter_parity_v1/cutover.sh")" = "$(git -c safe.directory="$REPO" -C "$REPO" hash-object "$OUT")"
+sudo bash "$OUT" "$SHA"
+```
+
+This avoids deploying an older presentation SHA after main advances, while preserving exact-SHA provenance.
 
 Expected safety boundary remains unchanged: Unified BS and Signal Dev timers stay active and are not restarted; BE timers remain disabled.
