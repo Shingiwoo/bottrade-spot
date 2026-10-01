@@ -215,6 +215,214 @@ def _optional_major_mover_reference(research_root, now):
     return (deepcopy(ref) if isinstance(ref, dict) else None), None
 
 
+
+
+EARLY_EVIDENCE_MODEL = "SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1"
+EARLY_EVIDENCE_SCHEMA = "1.1.0"
+
+
+def _early_evidence_compact_row(raw):
+    persistence = raw.get("external_persistence")
+    persistence = persistence if isinstance(persistence, dict) else {}
+    join = raw.get("current_bs_join")
+    join = join if isinstance(join, dict) else {}
+    current_state = raw.get("external_current_state")
+    current_state = current_state if isinstance(current_state, dict) else {}
+    current_opportunity_id = raw.get("current_opportunity_id")
+    current_bs_joined = bool(
+        raw.get("current_bs_present") is True
+        and current_opportunity_id
+        and join.get("status") == "JOINED_CURRENT_OPPORTUNITY"
+    )
+    freshness_state = str(raw.get("freshness_state") or "").upper()
+    return {
+        "symbol": str(raw.get("symbol") or "").upper(),
+        "episode_id": raw.get("episode_id"),
+        "external_first_seen_at": raw.get("external_first_seen_at"),
+        "external_last_seen_at": raw.get("external_last_seen_at"),
+        "external_peak_at": raw.get("external_peak_at"),
+        "external_event_count": int(raw.get("external_event_count") or 0),
+        "external_persistence": {
+            "persistent": bool(persistence.get("persistent")),
+            "multi_hit": bool(persistence.get("multi_hit")),
+            "event_count": int(persistence.get("event_count") or 0),
+        },
+        "external_peak_micro_move_pct": raw.get("external_peak_micro_move_pct"),
+        "external_peak_alerts_this_hour": raw.get("external_peak_alerts_this_hour"),
+        "external_peak_dominant_side": raw.get("external_peak_dominant_side"),
+        "external_peak_dominant_pct": raw.get("external_peak_dominant_pct"),
+        "external_current_state": {
+            "event_type": current_state.get("event_type"),
+            "direction": current_state.get("direction"),
+            "price": current_state.get("price"),
+            "micro_price_change_pct": current_state.get("micro_price_change_pct"),
+            "alerts_this_hour": current_state.get("alerts_this_hour"),
+            "dominant_side": current_state.get("dominant_side"),
+            "dominant_pct": current_state.get("dominant_pct"),
+        },
+        "internal_peak_state": raw.get("internal_peak_state"),
+        "freshness_state": freshness_state,
+        "evidence_age_sec": raw.get("evidence_age_sec"),
+        "current_opportunity_id": current_opportunity_id,
+        "current_generation_id": raw.get("current_generation_id"),
+        "current_generation_instance_id": raw.get("current_generation_instance_id"),
+        "current_bs_present": raw.get("current_bs_present"),
+        "current_bs_joined": current_bs_joined,
+        "current_bs_status": raw.get("current_bs_status"),
+        "current_blocker": raw.get("current_blocker"),
+        "current_blockers": list(raw.get("current_blockers") or [])[:8],
+        "current_plan_available": bool(raw.get("current_plan_available")),
+        "current_ready": bool(raw.get("current_ready")),
+        "join_relation": join.get("relation"),
+        "generation_binding_status": join.get("generation_binding_status"),
+        "attention_scope": (
+            "CURRENT_BS_CONTEXT" if current_bs_joined else "EXTERNAL_ONLY"
+        ),
+        "standalone_attention_eligible": (
+            freshness_state == "FRESH" or current_bs_joined
+        ),
+        "attention_only": True,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "automatic_promotion": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
+def _optional_early_evidence_candidates(research_root, now):
+    """Presentation-only SEB-3 source. Failure never blocks canonical BS."""
+    path = research_root / "spot_v4_early_evidence_bridge_v1/latest.json"
+    try:
+        value = read(path)
+        fresh(value, now)
+        if value.get("model") != EARLY_EVIDENCE_MODEL:
+            raise Unavailable("EARLY_EVIDENCE_MODEL_MISMATCH")
+        if str(value.get("schema_version") or "") != EARLY_EVIDENCE_SCHEMA:
+            raise Unavailable("EARLY_EVIDENCE_SCHEMA_MISMATCH")
+        authority = value.get("authority")
+        if not isinstance(authority, dict):
+            raise Unavailable("EARLY_EVIDENCE_AUTHORITY_INVALID")
+        if not (
+            authority.get("decision_authority") == "NONE"
+            and authority.get("execution_effect") == "NONE"
+            and authority.get("automatic_promotion") is False
+            and authority.get("changes_admission") is False
+            and authority.get("changes_score") is False
+            and authority.get("ready_mutation") is False
+            and authority.get("paper_mutation") is False
+            and authority.get("telegram_mutation") is False
+            and authority.get("be_mutation") is False
+            and authority.get("live_order_change") is False
+        ):
+            raise Unavailable("EARLY_EVIDENCE_AUTHORITY_INVALID")
+        episodes = value.get("episodes")
+        if not isinstance(episodes, list):
+            raise Unavailable("EARLY_EVIDENCE_ROWS_INVALID")
+    except Unavailable as exc:
+        return [], str(exc)
+
+    grouped = {}
+    for raw in episodes:
+        if not isinstance(raw, dict):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        if raw.get("decision_authority") != "NONE":
+            continue
+        if raw.get("execution_effect") != "NONE":
+            continue
+        if raw.get("automatic_promotion") is not False:
+            continue
+        if raw.get("ready_mutation") is not False:
+            continue
+        if raw.get("paper_mutation") is not False:
+            continue
+        if raw.get("telegram_mutation") is not False:
+            continue
+        if raw.get("be_mutation") is not False:
+            continue
+        if raw.get("live_order_change") is not False:
+            continue
+        try:
+            first = stamp(raw.get("external_first_seen_at"))
+            last = stamp(raw.get("external_last_seen_at"))
+        except Unavailable:
+            continue
+        if first > now or last > now:
+            continue
+        grouped.setdefault(symbol, []).append(raw)
+
+    selected = []
+    for symbol, rows in grouped.items():
+        joined = [
+            row for row in rows
+            if row.get("current_bs_present") is True
+            and row.get("current_opportunity_id")
+            and isinstance(row.get("current_bs_join"), dict)
+            and row["current_bs_join"].get("status") == "JOINED_CURRENT_OPPORTUNITY"
+        ]
+        if joined:
+            current_ids = {
+                str(row.get("current_opportunity_id"))
+                for row in joined
+                if row.get("current_opportunity_id")
+            }
+            if len(current_ids) == 1:
+                chosen = min(
+                    joined,
+                    key=lambda row: (
+                        stamp(row.get("external_first_seen_at")),
+                        str(row.get("episode_id") or ""),
+                    ),
+                )
+            else:
+                # Ambiguous current identity must not be collapsed by symbol.
+                fresh_rows = [
+                    row for row in rows
+                    if str(row.get("freshness_state") or "").upper() == "FRESH"
+                ]
+                if not fresh_rows:
+                    continue
+                chosen = max(
+                    fresh_rows,
+                    key=lambda row: (
+                        stamp(row.get("external_last_seen_at")),
+                        str(row.get("episode_id") or ""),
+                    ),
+                )
+        else:
+            fresh_rows = [
+                row for row in rows
+                if str(row.get("freshness_state") or "").upper() == "FRESH"
+            ]
+            if not fresh_rows:
+                continue
+            chosen = max(
+                fresh_rows,
+                key=lambda row: (
+                    stamp(row.get("external_last_seen_at")),
+                    str(row.get("episode_id") or ""),
+                ),
+            )
+        selected.append(_early_evidence_compact_row(chosen))
+
+    selected.sort(
+        key=lambda row: (
+            0 if row.get("freshness_state") == "FRESH" else 1,
+            0 if row.get("current_bs_joined") else 1,
+            -int((row.get("external_persistence") or {}).get("event_count") or 0),
+            str(row.get("symbol") or ""),
+        )
+    )
+    for index, row in enumerate(selected, start=1):
+        row["early_evidence_rank"] = index
+    return selected[:40], None
+
 def _attach_resilience(row, resilience_index):
     symbol = str(row.get("symbol") or "").upper()
     context = resilience_index.get(symbol)
@@ -469,6 +677,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     major_reference, major_reference_error = _optional_major_mover_reference(
         research_root, now
     )
+    early_evidence_candidates, early_evidence_error = (
+        _optional_early_evidence_candidates(research_root, now)
+    )
 
     phase_paths = {
         "P5": research_root / "spot_v4_final_entry_policy_v1/latest.json",
@@ -709,6 +920,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "decision_authority": "NONE",
         },
         "candidates": candidates, "rotation_candidates": candidates,
+        "early_evidence_candidates": early_evidence_candidates,
         "active_signals": active,
         "observation_active_signals": active,
         "open_positions": open_positions,
@@ -723,6 +935,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "model": "SPOT_V4_CANONICAL_PRESENTATION_V1",
             "rotation_ready_excluded_count": ready_rotation_excluded,
             "rotation_candidate_count": len(candidates),
+            "early_evidence_candidate_count": len(early_evidence_candidates),
+            "early_evidence_source_error": early_evidence_error,
+            "early_evidence_attention_only": True,
             "rotation_target_count": presentation_target,
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,

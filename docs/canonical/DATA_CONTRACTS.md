@@ -1705,3 +1705,239 @@ Authority remains unchanged:
 
 SEB-2 does not yet admit early evidence into the Trade Decision Board and does
 not modify Candidate Detail. Those remain SEB-3 and SEB-4.
+
+
+## Trade Decision Board Early Evidence Bridge — SEB-3 — 2026-10-01
+
+SEB-3 adds `early_evidence_candidates` to the existing web presentation
+snapshot as a **non-authoritative attention source**.
+
+The source is optional and fail-open. Canonical BS, Rotation Candidates,
+Canonical READY, PAPER and OPEN-position presentation must continue when the
+Early Evidence source is missing, stale, malformed, or violates its authority
+contract.
+
+Source:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1
+schema_version = 1.1.0
+```
+
+Required source authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+automatic_promotion = false
+changes_admission = false
+changes_score = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+```
+
+The adapter must not infer missing authority flags.
+
+### SEB-3 compact attention row
+
+The presentation adapter may expose a bounded compact row containing:
+
+```text
+symbol
+episode_id
+
+external_first_seen_at
+external_last_seen_at
+external_peak_at
+external_event_count
+external_persistence
+external_peak_*
+external_current_state
+
+internal_peak_state
+freshness_state
+evidence_age_sec
+
+current_opportunity_id
+current_generation_id
+current_generation_instance_id
+current_bs_present
+current_bs_joined
+current_bs_status
+current_blocker
+current_blockers
+current_plan_available
+current_ready
+join_relation
+generation_binding_status
+
+attention_scope
+standalone_attention_eligible
+attention_only
+early_evidence_rank
+```
+
+The adapter may retain at most one compact Early Evidence row per symbol for the
+Trade Decision Board source.
+
+Selection semantics:
+
+```text
+if exactly one current canonical opportunity identity is causally joined:
+    choose earliest retained external episode for that current opportunity
+    so first detection/persistence remains visible
+
+else:
+    only a FRESH external-only episode may be selected
+    choose latest fresh episode
+
+if current opportunity identities are ambiguous:
+    do not collapse them by symbol into one canonical identity
+```
+
+### Historical early evidence with current BS
+
+A retained external episode may be stale as an external alert and still be
+presented as **historical early evidence context** when SEB-2 proves that it is
+causally joined to the current canonical opportunity.
+
+This is expressed as:
+
+```text
+attention_scope = CURRENT_BS_CONTEXT
+standalone_attention_eligible = true
+```
+
+This does not make the historical event fresh and does not change the current
+BS gate.
+
+A stale external-only row without a causal current-BS join is not eligible for
+standalone Board admission.
+
+### External-only Board contract
+
+A valid fresh external-only row may originate a Trade Decision Board attention
+row with:
+
+```text
+kind = EARLY_EVIDENCE
+mode = FAST
+potential = EARLY EVIDENCE
+expected_start = WAIT BS
+
+persistent episode:
+    status = WATCH
+
+single non-persistent episode:
+    status = DETECTED
+
+action filter = WATCH
+next = WAIT CURRENT BS QUALIFICATION
+```
+
+External-only evidence is prohibited from producing:
+
+```text
+NEAR ENTRY
+ENTRY NOW
+READY
+PAPER
+Telegram signal
+BE
+LIVE order
+```
+
+Even if an Early Evidence payload contains mirrored
+`current_plan_available/current_ready` fields, those fields are not entry
+authority for a standalone Early Evidence Board row.
+
+### Current candidate annotation
+
+If a symbol already exists in the canonical Rotation/BS candidate source, Early
+Evidence does not create a duplicate Board row.
+
+It may annotate the existing current candidate with compact tokens such as:
+
+```text
+EXT↑
+PERSIST✓
+```
+
+The existing candidate continues to use the existing current-BS presentation
+rules for WATCH / NEAR / WAIT / EXTENDED / INVALID.
+
+### ENTRY NOW authority
+
+`ENTRY NOW` remains unchanged:
+
+```text
+current real row from ready_pending_positions
+AND
+position_state = READY
+AND
+planHasValidGeometry(plan) = true
+```
+
+Early Evidence is not consulted by `decisionActionForReady`.
+
+### OPEN / Rotation boundary
+
+Current OPEN positions remain rotation context only.
+
+An Early Evidence row for a symbol already OPEN does not originate a standalone
+Board row.
+
+### Ranking boundary
+
+Within the same action bucket, current canonical candidate evidence ranks ahead
+of an Early Evidence-only row.
+
+Early Evidence does not change canonical candidate score, Rotation source order,
+admission, lane, strategy/profile, or plan geometry.
+
+### Candidate Detail boundary
+
+SEB-3 does not join Early Evidence into Candidate Detail.
+
+Early Evidence-only rows are deliberately non-clickable into Candidate Detail
+until SEB-4 implements that explanation surface.
+
+### Root UI boundary
+
+SEB-3 reuses the existing Trade Decision Board. It does not add another root
+table.
+
+The compact root payload may include:
+
+```text
+early_evidence_candidates
+```
+
+but must not restore `active_signals` as Trade Decision Board entry authority.
+
+### Failure behavior
+
+```text
+Early Evidence missing/stale/unsafe
+-> early_evidence_candidates = []
+-> explicit source error in presentation metadata
+-> canonical Board sources continue
+
+external-only stale
+-> suppressed from standalone Board admission
+
+current-BS causal historical evidence
+-> may remain visible as historical attention context
+-> freshness label remains unchanged
+
+unsafe authority flags
+-> source suppressed
+-> canonical Board continues
+```
+
+No trading threshold, anti-chase rule, canonical gate, READY authority, PAPER
+lifecycle, Telegram delivery, BE behavior, or LIVE order behavior changes in
+SEB-3.

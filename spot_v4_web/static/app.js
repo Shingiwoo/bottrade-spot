@@ -1080,6 +1080,64 @@ function readyPendingRows(payload) {
     .filter(planHasValidGeometry);
 }
 
+
+
+function earlyEvidenceSourceContract(row) {
+  const valid = Boolean(
+    row?.symbol &&
+    row.attention_only === true &&
+    row.decision_authority === "NONE" &&
+    row.execution_effect === "NONE" &&
+    row.automatic_promotion === false &&
+    row.ready_mutation === false &&
+    row.paper_mutation === false &&
+    row.telegram_mutation === false &&
+    row.be_mutation === false &&
+    row.live_order_change === false
+  );
+  return {valid, kind: valid ? "EARLY_EVIDENCE" : "INVALID_EARLY_EVIDENCE"};
+}
+
+function earlyEvidenceRows(payload) {
+  return (Array.isArray(payload?.early_evidence_candidates) ? payload.early_evidence_candidates : [])
+    .filter(row => earlyEvidenceSourceContract(row).valid);
+}
+
+function earlyEvidenceForSymbol(payload, symbol) {
+  const wanted = String(symbol || "").toUpperCase();
+  return earlyEvidenceRows(payload).find(row => String(row.symbol || "").toUpperCase() === wanted) || null;
+}
+
+function earlyEvidencePersistent(row) {
+  return Boolean(row?.external_persistence?.persistent);
+}
+
+function decisionActionForEarlyEvidence(row) {
+  return {
+    status: earlyEvidencePersistent(row) ? "WATCH" : "DETECTED",
+    filter: "WATCH",
+    className: "watch"
+  };
+}
+
+function decisionEarlyEvidenceWhy(row) {
+  const tokens = ["EXT↑"];
+  if (earlyEvidencePersistent(row)) tokens.push("PERSIST✓");
+  tokens.push(row?.current_bs_joined ? "BS✓" : "BS—");
+  if (String(row?.freshness_state || "").toUpperCase() === "FRESH") tokens.push("FRESH✓");
+  return tokens.slice(0,4).join(" · ");
+}
+
+function decisionEarlyEvidenceNext(row) {
+  if (row?.current_bs_joined && row?.current_blocker) return "BS · " + row.current_blocker;
+  return "WAIT CURRENT BS QUALIFICATION";
+}
+
+function decisionEvidenceAuthorityRank(row) {
+  if (row?.kind === "EARLY_EVIDENCE") return 1;
+  return 0;
+}
+
 function decisionLaneMode(plan) {
   const lane = String(plan?.lane || "").toUpperCase();
   if (lane.includes("FAST")) return "FAST";
@@ -1230,15 +1288,20 @@ function decisionCandidatePotential(c) {
 function decisionWhy(row) {
   if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
+  if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
   const flow = decisionImmediateFlow(row.candidate).label;
   const rs = horizonNum(row.candidate?.rs_24h_vs_btc_pct);
   const rsLabel = rs > 0 ? "RS↑" : rs < 0 ? "RS↓" : "RS—";
   const third = decisionSonarSupport(row.candidate) ? "SONAR↑" : decisionStructureRank(row.candidate) <= 1 ? "STRUCT✓" : "STRUCT△";
-  return flow + " · " + rsLabel + " · " + third;
+  const tokens = row.earlyEvidence ? ["EXT↑"] : [];
+  if (row.earlyEvidence && earlyEvidencePersistent(row.earlyEvidence)) tokens.push("PERSIST✓");
+  tokens.push(flow, rsLabel, third);
+  return tokens.slice(0,4).join(" · ");
 }
 
 function decisionNext(row) {
   if (row.kind === "READY") return "manual entry decision";
+  if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
     const health = row.action?.health || positionRotationHealth(row.plan);
     if (health.state === "INVALID") return "review invalidation / rotation";
@@ -1265,18 +1328,36 @@ function decisionBoardBaseRows(payload) {
     .forEach((candidate, index) => {
       bySymbol.set(candidate.symbol, {
         kind:"CANDIDATE", symbol:candidate.symbol, candidate, plan:null,
+        earlyEvidence:earlyEvidenceForSymbol(payload,candidate.symbol),
         modes:decisionCandidateModes(candidate,payload), primaryMode:decisionPrimaryMode(candidate),
         sourceRank:Number(candidate.presentation_rank ?? candidate.rotation_rank ?? (index + 1))
       });
     });
 
+  earlyEvidenceRows(payload).forEach((evidence,index) => {
+    if (!evidence?.symbol || openSymbols.has(evidence.symbol)) return;
+    const existing = bySymbol.get(evidence.symbol);
+    if (existing) {
+      existing.earlyEvidence = evidence;
+      return;
+    }
+    if (evidence.standalone_attention_eligible !== true) return;
+    bySymbol.set(evidence.symbol, {
+      kind:"EARLY_EVIDENCE", symbol:evidence.symbol, candidate:null, plan:null,
+      earlyEvidence:evidence, modes:["FAST"], primaryMode:"FAST",
+      sourceRank:1000 + Number(evidence.early_evidence_rank ?? (index + 1))
+    });
+  });
+
   readyPendingRows(payload).forEach((plan, index) => {
-    const candidate = bySymbol.get(plan.symbol)?.candidate || null;
+    const existing = bySymbol.get(plan.symbol);
+    const candidate = existing?.candidate || null;
+    const earlyEvidence = existing?.earlyEvidence || earlyEvidenceForSymbol(payload,plan.symbol);
     const laneMode = decisionLaneMode(plan);
     const modes = [laneMode];
     if (openPositionRows(payload).length) modes.push("ROTATION");
     bySymbol.set(plan.symbol, {
-      kind:"READY", symbol:plan.symbol, candidate, plan, modes:[...new Set(modes)],
+      kind:"READY", symbol:plan.symbol, candidate, plan, earlyEvidence, modes:[...new Set(modes)],
       primaryMode:laneMode, sourceRank:Number(candidate?.presentation_rank ?? candidate?.rotation_rank ?? (index + 1))
     });
   });
@@ -1299,7 +1380,7 @@ function decisionRotationAnchor(payload) {
 function decisionActionBucket(status) {
   if (status === "ENTRY NOW") return 0;
   if (status === "NEAR ENTRY") return 1;
-  if (status === "WATCH") return 2;
+  if (status === "WATCH" || status === "DETECTED") return 2;
   if (status === "WAIT") return 3;
   return 4;
 }
@@ -1311,6 +1392,8 @@ function decisionBoardComparator(mode) {
       if (contextDelta) return contextDelta;
     }
     let delta = decisionActionBucket(a.action.status) - decisionActionBucket(b.action.status);
+    if (delta) return delta;
+    delta = decisionEvidenceAuthorityRank(a) - decisionEvidenceAuthorityRank(b);
     if (delta) return delta;
     if (["FAST","MEDIUM","HOLD"].includes(mode)) {
       delta = Number(b.primaryMode === mode) - Number(a.primaryMode === mode);
@@ -1352,8 +1435,18 @@ function decisionBoardView(payload) {
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
-    const action = row.kind === "READY" ? decisionActionForReady(row.plan) : row.kind === "OPEN_CONTEXT" ? decisionActionForOpen(row.plan) : decisionActionForCandidate(row.candidate,renderMode);
-    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT" ? "ACTIVE NOW" : decisionExpectedStart(row.candidate,renderMode);
+    const action = row.kind === "READY"
+      ? decisionActionForReady(row.plan)
+      : row.kind === "OPEN_CONTEXT"
+        ? decisionActionForOpen(row.plan)
+        : row.kind === "EARLY_EVIDENCE"
+          ? decisionActionForEarlyEvidence(row.earlyEvidence)
+          : decisionActionForCandidate(row.candidate,renderMode);
+    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT"
+      ? "ACTIVE NOW"
+      : row.kind === "EARLY_EVIDENCE"
+        ? "WAIT BS"
+        : decisionExpectedStart(row.candidate,renderMode);
     return {...row,renderMode,action,expectedStart,rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
   });
 
@@ -1376,7 +1469,13 @@ function renderDecisionBoard(payload) {
   rows.forEach((row,index) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
-    const potential = row.kind === "READY" ? decisionPlanPotential(row.plan) : row.kind === "OPEN_CONTEXT" ? "OPEN POSITION" : decisionCandidatePotential(row.candidate);
+    const potential = row.kind === "READY"
+      ? decisionPlanPotential(row.plan)
+      : row.kind === "OPEN_CONTEXT"
+        ? "OPEN POSITION"
+        : row.kind === "EARLY_EVIDENCE"
+          ? "EARLY EVIDENCE"
+          : decisionCandidatePotential(row.candidate);
     tr.innerHTML =
       "<td>" + (index + 1) + "</td>" +
       "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + row.renderMode + "</span></td>" +
@@ -1385,18 +1484,32 @@ function renderDecisionBoard(payload) {
       "<td>" + decisionWhy(row) + "</td>" +
       "<td>" + decisionNext(row) + "</td>";
 
-    tr.title = row.kind === "OPEN_CONTEXT" ? "Current OPEN position · rotation context only" : row.kind === "READY" ? "Current canonical READY plan · manual decision only" : "PRE-SIGNAL decision support · canonical gate unchanged";
-    tr.addEventListener("click", () => {
-      if (row.kind === "READY") selectExternalCandidate(row.plan,"READY_PENDING");
-      else if (row.kind === "OPEN_CONTEXT") selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION");
-      else selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode);
-    });
+    tr.title = row.kind === "OPEN_CONTEXT"
+      ? "Current OPEN position · rotation context only"
+      : row.kind === "READY"
+        ? "Current canonical READY plan · manual decision only"
+        : row.kind === "EARLY_EVIDENCE"
+          ? "Early evidence attention only · Candidate Detail integration deferred to SEB-4"
+          : "PRE-SIGNAL decision support · canonical gate unchanged";
+    if (row.kind === "READY") {
+      tr.addEventListener("click", () => selectExternalCandidate(row.plan,"READY_PENDING"));
+    } else if (row.kind === "OPEN_CONTEXT") {
+      tr.addEventListener("click", () => selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION"));
+    } else if (row.kind === "CANDIDATE") {
+      tr.addEventListener("click", () => selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode));
+    } else {
+      tr.classList.add("attention-only");
+    }
     tbody.appendChild(tr);
   });
 
   if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">Tidak ada row untuk filter current evidence.</td></tr>';
   const status = $("decisionBoardStatus");
-  if (status) status.textContent = rows.length + " shown · " + decisionBoardBaseRows(payload).length + " opportunity · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+  if (status) {
+    const baseRows = decisionBoardBaseRows(payload);
+    const earlyOnly = baseRows.filter(row => row.kind === "EARLY_EVIDENCE").length;
+    status.textContent = rows.length + " shown · " + baseRows.length + " opportunity/attention · " + earlyOnly + " early-only · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+  }
   renderDecisionFilterState();
 }
 
