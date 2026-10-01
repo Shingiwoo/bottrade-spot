@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import json
 import math
 import os
@@ -931,11 +932,40 @@ def observation_false_negative_latest(
             and (outcome == "all" or row.get("outcome") == outcome)
         ]
         rows.sort(key=lambda row: str(row.get("registered_at") or ""), reverse=True)
+        resolved_rows = [row for row in rows if row.get("resolved") is True]
+        def hit_count(threshold):
+            count = 0
+            for row in resolved_rows:
+                snapshot = row.get("snapshot")
+                if not isinstance(snapshot, dict):
+                    continue
+                try:
+                    mfe = float(snapshot.get("mfe_pct"))
+                except (TypeError, ValueError):
+                    continue
+                if mfe >= threshold:
+                    count += 1
+            return count
+        resolved_count = len(resolved_rows)
+        hits = {threshold: hit_count(threshold) for threshold in (4, 6, 8, 10)}
+        filtered_horizon_summary = {
+            "registered": len(rows),
+            "resolved": resolved_count,
+            "hit_4pct": hits[4],
+            "hit_4pct_rate": (100.0 * hits[4] / resolved_count) if resolved_count else None,
+            "hit_6pct": hits[6],
+            "hit_6pct_rate": (100.0 * hits[6] / resolved_count) if resolved_count else None,
+            "hit_8pct": hits[8],
+            "hit_8pct_rate": (100.0 * hits[8] / resolved_count) if resolved_count else None,
+            "hit_10pct": hits[10],
+            "hit_10pct_rate": (100.0 * hits[10] / resolved_count) if resolved_count else None,
+            "scope": "FILTERED_FALSE_NEGATIVE_ROWS",
+        }
+        classification_counts = {}
+        for row in rows:
+            key = str(row.get("classification") or "UNKNOWN")
+            classification_counts[key] = classification_counts.get(key, 0) + 1
         rows, pagination = _page(rows, page, page_size)
-        horizon_summary = (
-            ((source.get("summary") or {}).get("horizon_summary") or {})
-            .get(horizon, {})
-        )
         return {
             "model": model,
             "schema_version": "1.0.0",
@@ -943,11 +973,12 @@ def observation_false_negative_latest(
             "source_schema_version": source.get("schema_version"),
             "horizon": horizon,
             "summary": {
-                "registered": (source.get("summary") or {}).get("registered"),
-                "resolved": (horizon_summary.get("all") or {}).get("resolved"),
-                "horizon": horizon_summary.get("all") or {},
-                "classification_counts": (source.get("summary") or {}).get("classification_counts") or {},
+                "registered": pagination.get("total"),
+                "resolved": resolved_count,
+                "horizon": filtered_horizon_summary,
+                "classification_counts": classification_counts,
                 "btc_regime_status": "NOT_RECORDED_IN_SOURCE_V1",
+                "scope": "FILTERED_FALSE_NEGATIVE_ROWS",
             },
             "rows": rows,
             "pagination": pagination,
@@ -1004,19 +1035,6 @@ def observation_latest(
             or _stamp_or_none((source.get("ui") or {}).get("served_at_utc"))
             or datetime.now(timezone.utc)
         )
-        summary = {
-            "observation_active": (source.get("ui") or {}).get(
-                "observation_active_count", len(source.get("observation_active_signals") or [])
-            ),
-            "monitoring_rows": len(all_rows),
-            "closed_tp1": sum(r.get("position_state") == "CLOSED_TP1" for r in all_rows),
-            "closed_pre_tp1": sum(r.get("position_state") == "CLOSED_PRE_TP1_FAILURE" for r in all_rows),
-            "reconciled": sum(
-                r.get("position_state") == "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
-                for r in all_rows
-            ),
-            "counterfactual_tp2_plus": sum(int(r.get("highest_tp_hit") or 0) >= 2 for r in all_rows),
-        }
         rows = [
             row for row in all_rows
             if (state == "all" or str(row.get("position_state") or "") == state)
@@ -1028,6 +1046,21 @@ def observation_latest(
             and _observation_age_matches(row, age, source_now)
             and _counterfactual_matches(row, counterfactual)
         ]
+        summary = {
+            "observation_active": (source.get("ui") or {}).get(
+                "observation_active_count", len(source.get("observation_active_signals") or [])
+            ),
+            "observation_active_scope": "GLOBAL_SIGNAL_DEV",
+            "monitoring_rows": len(rows),
+            "closed_tp1": sum(r.get("position_state") == "CLOSED_TP1" for r in rows),
+            "closed_pre_tp1": sum(r.get("position_state") == "CLOSED_PRE_TP1_FAILURE" for r in rows),
+            "reconciled": sum(
+                r.get("position_state") == "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
+                for r in rows
+            ),
+            "counterfactual_tp2_plus": sum(int(r.get("highest_tp_hit") or 0) >= 2 for r in rows),
+            "scope": "FILTERED_POST_EXIT_ROWS",
+        }
         rows.sort(key=lambda row: str(row.get("position_closed_at") or ""), reverse=True)
         rows, pagination = _page(rows, page, page_size)
         return {
@@ -1059,24 +1092,96 @@ def _performance_status_matches(row, status):
     return True
 
 
-def _performance_period_rows(source, period):
-    rows = list(source.get("signal_history") or [])
-    if period == "all":
-        return rows
-    try:
-        hours = max(1, int(period))
-    except (TypeError, ValueError):
-        return rows
-    source_now = (
+PERFORMANCE_WIB = ZoneInfo("Asia/Jakarta")
+PERFORMANCE_CALENDAR_PERIOD_DAYS = {"24": 1, "168": 7, "720": 30}
+
+
+def _performance_source_now(source):
+    return (
         _stamp_or_none((source.get("ui") or {}).get("source_evaluated_at"))
         or datetime.now(timezone.utc)
     )
-    cutoff = source_now.timestamp() - hours * 3600
-    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _performance_period_window(source, period):
+    if period == "all":
+        return {
+            "mode": "ALL",
+            "basis": "ALL_SIGNAL_DEV",
+            "timezone": "Asia/Jakarta",
+            "start": None,
+            "end": None,
+        }
+    source_now = _performance_source_now(source)
+    days = PERFORMANCE_CALENDAR_PERIOD_DAYS.get(str(period))
+    if days is not None:
+        local_now = source_now.astimezone(PERFORMANCE_WIB)
+        end_local = datetime(
+            local_now.year,
+            local_now.month,
+            local_now.day,
+            tzinfo=PERFORMANCE_WIB,
+        ) + timedelta(days=1)
+        start_local = end_local - timedelta(days=days)
+        return {
+            "mode": "CALENDAR_WIB",
+            "basis": "FILL_AT",
+            "timezone": "Asia/Jakarta",
+            "start": start_local.astimezone(timezone.utc),
+            "end": end_local.astimezone(timezone.utc),
+        }
+    try:
+        hours = max(1, int(period))
+    except (TypeError, ValueError):
+        return {
+            "mode": "ALL",
+            "basis": "ALL_SIGNAL_DEV",
+            "timezone": "Asia/Jakarta",
+            "start": None,
+            "end": None,
+        }
+    return {
+        "mode": "ROLLING_HOURS_COMPAT",
+        "basis": "DECISION_AT",
+        "timezone": "UTC",
+        "start": source_now - timedelta(hours=hours),
+        "end": source_now,
+    }
+
+
+def _performance_period_rows(source, period):
+    rows = list(source.get("signal_history") or [])
+    window = _performance_period_window(source, period)
+    if window["mode"] == "ALL":
+        return rows
+    anchor = "fill_at" if window["basis"] == "FILL_AT" else "decision_at"
+    start = window["start"]
+    end = window["end"]
     return [
         row for row in rows
-        if (_stamp_or_none(row.get("decision_at")) or epoch).timestamp() >= cutoff
+        if (stamp := _stamp_or_none(row.get(anchor))) is not None
+        and start <= stamp < end
     ]
+
+
+def _performance_period_metadata(source, period):
+    window = _performance_period_window(source, period)
+    def iso(value):
+        return value.isoformat().replace("+00:00", "Z") if value is not None else None
+    start = window["start"]
+    end = window["end"]
+    start_wib = start.astimezone(PERFORMANCE_WIB).isoformat() if start is not None else None
+    end_wib = end.astimezone(PERFORMANCE_WIB).isoformat() if end is not None else None
+    return {
+        "requested": period,
+        "mode": window["mode"],
+        "cohort_basis": window["basis"],
+        "timezone": window["timezone"],
+        "start_utc": iso(start),
+        "end_utc_exclusive": iso(end),
+        "start_wib": start_wib,
+        "end_wib_exclusive": end_wib,
+    }
 
 
 def _performance_lane_metric(rows, lane):
@@ -1155,7 +1260,7 @@ def performance_evidence_latest(period: str = "all"):
         return {
             "model": model,
             "schema_version": "1.0.0",
-            "period": period,
+            "period": _performance_period_metadata(source, period),
             "signal_dev": {
                 "cohort": "POST_ACTIVATION_CANONICAL_SIGNAL_DEV",
                 "lane_metrics": [
@@ -1214,36 +1319,9 @@ def performance_latest(
     model = "SPOT_V4_WEB_PERFORMANCE_READ_MODEL_V2"
     try:
         source = _snapshot_cached()
-        all_rows = list(source.get("signal_history") or [])
-        if period != "all":
-            try:
-                hours = max(1, int(period))
-            except ValueError:
-                hours = 0
-            if hours:
-                source_now = (
-                    _stamp_or_none((source.get("ui") or {}).get("source_evaluated_at"))
-                    or datetime.now(timezone.utc)
-                )
-                cutoff = source_now.timestamp() - hours * 3600
-                epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
-                all_rows = [
-                    row for row in all_rows
-                    if (_stamp_or_none(row.get("decision_at")) or epoch).timestamp() >= cutoff
-                ]
-
-        filled = [row for row in all_rows if row.get("fill_at") is not None]
-        tp1_count = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in filled)
-        summary = {
-            "total": len(all_rows),
-            "filled": len(filled),
-            "active": sum(not bool(row.get("terminal")) for row in all_rows),
-            "terminal": sum(bool(row.get("terminal")) for row in all_rows),
-            "tp1_count": tp1_count,
-            "tp1_rate_pct": (100.0 * tp1_count / len(filled)) if filled else None,
-        }
+        period_rows = _performance_period_rows(source, period)
         rows = [
-            row for row in all_rows
+            row for row in period_rows
             if _performance_status_matches(row, status)
             and (
                 lane == "all"
@@ -1251,12 +1329,24 @@ def performance_latest(
                 or _canonical_lane(row) == lane
             )
         ]
+        filled = [row for row in rows if row.get("fill_at") is not None]
+        tp1_count = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in filled)
+        summary = {
+            "total": len(rows),
+            "filled": len(filled),
+            "active": sum(not bool(row.get("terminal")) for row in rows),
+            "terminal": sum(bool(row.get("terminal")) for row in rows),
+            "tp1_count": tp1_count,
+            "tp1_rate_pct": (100.0 * tp1_count / len(filled)) if filled else None,
+            "scope": "FILTERED_COHORT",
+        }
         rows, pagination = _page(rows, page, page_size)
         return {
             "model": model,
             "schema_version": "2.0.0",
             "activation_watermark": source.get("activation_watermark"),
             "summary": summary,
+            "period": _performance_period_metadata(source, period),
             "rows": rows,
             "pagination": pagination,
             "ui": source.get("ui") or {},
