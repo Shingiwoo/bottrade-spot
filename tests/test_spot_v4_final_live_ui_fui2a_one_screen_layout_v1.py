@@ -59,7 +59,10 @@ def test_fui2a_desktop_density_uses_fixed_comparison_height_and_internal_scroll(
     assert "height:348px;" in css
     assert ".comparison-table-wrap {" in css
     assert "overflow:auto;" in css
-    assert ".mover-panel .mover-grid .table-wrap { max-height:220px; }" in css
+    assert ".mover-panel .mover-grid .table-wrap {" in css
+    assert "max-height:none;" in css
+    assert "overflow-y:visible;" in css
+    assert "max-height:320px;" in css
     assert "@media (max-width:1100px)" in css
 
 
@@ -80,4 +83,4 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
     assert "/static/app.js?v=10a37" in html
-    assert "/static/app.css?v=10a33" in html
+    assert "/static/app.css?v=10a34" in html

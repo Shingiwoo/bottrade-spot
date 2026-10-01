@@ -2871,3 +2871,9 @@ do not run promotion review until a review cell reaches >=30 decisive exact-plan
 - `fresh-rotation-web.service` is active/running with `Result=success`, `ExecMainStatus=0`.
 - SentinelX cannot read journal text due journal-group permissions; this is an observability limitation only because receipt, systemd state, exact release parity, and independent HTTP acceptance all pass.
 - Do not redeploy merely because later documentation commits move `main`; production remains intentionally pinned to deployed SHA `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
+
+---
+
+## Market Movers Top-10 height fix — 2026-10-01
+
+Desktop Market Movers previously capped each Gainer/Loser table at 220px even though the renderer is already bounded to Top 10. The source fix removes the desktop vertical cap so all 10 rows are visible, while <=900px remains bounded to 320px with scroll. CSS asset is `10a34`. Ranking/data semantics and Binance stream ownership are unchanged. Exact-SHA root cutover is prepared at `deploy/market_mover_top10_height_v1/cutover.sh`.
