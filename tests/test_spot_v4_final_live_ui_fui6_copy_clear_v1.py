@@ -154,4 +154,4 @@ def test_fui6_copy_handler_refuses_empty_stale_copy():
 
 def test_fui6_asset_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=10a36" in html
+    assert "/static/app.js?v=10a37" in html

@@ -1,0 +1,176 @@
+from pathlib import Path
+import json
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def _block(text, start, end):
+    return text.split(start, 1)[1].split(end, 1)[0]
+
+
+def test_fui7_root_uses_compact_read_model_not_full_api_latest():
+    js = _read("spot_v4_web/static/app.js")
+    load = _block(js, "async function loadData(show=false)", "function horizonNum")
+    assert 'fetch("/api/v3/live-root"' in load
+    assert 'fetch("/api/latest"' not in load
+    assert "/api/v2/candidate-detail/" not in load
+
+
+def test_fui7_compact_root_endpoint_excludes_heavy_history_and_rank_index(monkeypatch):
+    import spot_v4_web.app as appmod
+
+    mover_row = {
+        "symbol": "AAAUSDT",
+        "price": 1.0,
+        "change_1h_pct": 1.0,
+        "change_4h_pct": 2.0,
+        "change_24h_pct": 3.0,
+        "gainer_rank_1h": 1,
+        "gainer_rank_delta_1h": 2,
+        "gainer_state_1h": "NEW",
+        "window_alignment": "MULTI",
+        "btc_resilience_badge": {"label": "BTC↓ STRONG", "resilience_score": 80},
+        "leader_memory": {"very": "large"},
+        "market_pressure_resilience_memory": {"very": "large"},
+    }
+    windows = {
+        w: {
+            "window": w,
+            "available_count": 200,
+            "complete": True,
+            "fetch_error": None,
+            "gainers": [dict(mover_row, symbol=f"G{i}{w}USDT") for i in range(20)],
+            "losers": [dict(mover_row, symbol=f"L{i}{w}USDT") for i in range(20)],
+        }
+        for w in ("1h", "4h", "24h")
+    }
+    snapshot = {
+        "metadata": {"captured_at_utc": "2026-10-01T00:00:00Z", "top_n": 10},
+        "ui": {"status": "FRESH", "source_evaluated_at": "2026-10-01T00:00:00Z"},
+        "market_reference": {"btc_usdt_price": 100000},
+        "market_pressure": {},
+        "unified_counts": {},
+        "canonical_ready_count": 0,
+        "rotation_candidates": [{"symbol": f"C{i}USDT", "opportunity_id": f"O{i}"} for i in range(10)],
+        "ready_pending_positions": [],
+        "open_positions": [],
+        "signal_history": [{"blob": "x" * 10000} for _ in range(600)],
+        "active_signals": [{"blob": "x" * 10000} for _ in range(30)],
+        "observation_monitoring": [{"blob": "x" * 10000} for _ in range(30)],
+        "market_movers": {
+            "model": "SPOT_V4_MARKET_MOVER_ROTATION_V2",
+            "schema_version": "2",
+            "captured_at_utc": "2026-10-01T00:00:00Z",
+            "eligible_count": 200,
+            "top_n": 20,
+            "multi_window_complete": True,
+            "rolling_fetch_errors": {},
+            "windows": windows,
+            "rank_index": {f"X{i}": {"blob": "x" * 10000} for i in range(300)},
+            "gainers": windows["24h"]["gainers"],
+            "losers": windows["24h"]["losers"],
+        },
+    }
+    monkeypatch.setattr(appmod, "_snapshot_cached", lambda: snapshot)
+    payload = appmod.live_root()
+
+    assert payload["ui"]["root_read_model"] == "SPOT_V4_LIVE_ROOT_COMPACT_V1"
+    assert payload["ui"]["decision_authority"] == "NONE"
+    assert "signal_history" not in payload
+    assert "active_signals" not in payload
+    assert "observation_monitoring" not in payload
+    assert "rank_index" not in payload["market_movers"]
+    assert len(payload["market_movers"]["windows"]["1h"]["gainers"]) == 10
+    assert "leader_memory" not in payload["market_movers"]["windows"]["1h"]["gainers"][0]
+    assert "market_pressure_resilience_memory" not in payload["market_movers"]["windows"]["1h"]["gainers"][0]
+    assert len(json.dumps(payload, separators=(",", ":")).encode()) < 500000
+
+
+def test_fui7_root_initial_network_contract_has_no_deep_fetch_or_browser_binance():
+    js = _read("spot_v4_web/static/app.js")
+    assert 'fetch("/api/v3/live-root"' in js
+    assert 'fetch("/api/v2/market-movers/live?top_n=10"' in js
+    assert '"/api/v2/sonar?page=1&page_size=25&state=all&min_score=0&pulse_only=true"' in js
+    assert '"/api/v2/sonar/recent-strong?limit=12&min_peak_score=44&exclude_current_top=true"' in js
+    startup = js.split("loadData().finally(scheduleAutoRefresh);", 1)[1]
+    assert "loadCandidateDeepDetail(" not in startup
+    assert "stream.binance.com" not in js
+
+
+def test_fui7_rapid_switching_guards_selection_version_abort_and_identity():
+    js = _read("spot_v4_web/static/app.js")
+    deep = _block(js, "async function loadCandidateDeepDetail(section)", "function copyDetailValuePresent")
+    assert "new AbortController()" in deep
+    assert "requestSeq !== state.deepDetailRequestSeq" in deep
+    assert "selectionVersion !== state.selectionVersion" in deep
+    assert "state.selected?.symbol !== symbol" in deep
+    assert "deepPayloadMatchesSelection(state.selected, payload)" in deep
+
+    sonar = _block(js, "async function loadCandidateSonar(symbol)", "function selectCandidate")
+    assert "requestSeq !== state.detailRequestSeq" in sonar
+    assert "selectionVersion !== state.selectionVersion" in sonar
+    assert "state.selected?.symbol !== symbol" in sonar
+    assert "selectionIdentityMatches" in sonar
+
+
+def test_fui7_desktop_comparison_overflow_is_internal_not_page_width():
+    css = _read("spot_v4_web/static/app.css")
+    assert ".comparison-row" in css
+    assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
+    assert ".comparison-panel {" in css and "min-width:0;" in css
+    comparison = _block(css, ".comparison-table-wrap {", "}")
+    assert "overflow:auto;" in comparison
+    assert ".trade-decision-table { min-width:590px; }" in css
+    assert ".rotation-source-table { min-width:640px; }" in css
+    assert "@media (max-width:1100px)" in css
+    assert ".comparison-row { grid-template-columns:1fr; }" in css
+
+
+def test_fui7_mobile_contract_stacks_movers_comparison_and_candidate_detail():
+    html = _read("spot_v4_web/static/index.html")
+    css = _read("spot_v4_web/static/app.css")
+    assert '<meta name="viewport" content="width=device-width,initial-scale=1">' in html
+    assert "candidate-detail-panel" in html
+    assert "@media (max-width: 900px)" in css
+    assert ".mover-grid { grid-template-columns: 1fr; }" in css
+    assert "@media (max-width:620px)" in css
+    assert ".comparison-panel { height:auto; max-height:410px; }" in css
+    assert ".decision-filter-row { flex-wrap:nowrap; overflow-x:auto;" in css
+    assert ".candidate-detail-panel .panel-head" in css
+    assert "flex-direction:column;" in css
+    assert ".candidate-detail-panel .actions" in css
+    assert "overflow-x:auto;" in css
+    assert ".candidate-detail-v2 { grid-template-columns:1fr; }" in css
+
+
+def test_fui7_root_visual_contract_absent_legacy_standalone_tables():
+    html = _read("spot_v4_web/static/index.html")
+    for forbidden_id in (
+        "liveSonarRows",
+        "recentStrongRows",
+        "fastHorizonRows",
+        "mediumHorizonRows",
+        "holdHorizonRows",
+        "rotationReviewRows",
+        "observationRows",
+    ):
+        assert f'id="{forbidden_id}"' not in html
+    for required in (
+        "gainerRows",
+        "loserRows",
+        "decisionBoardRows",
+        'id="rows"',
+        "activeRows",
+        "candidateDetailTitle",
+    ):
+        assert required in html
+
+
+def test_fui7_assets_versioned():
+    html = _read("spot_v4_web/static/index.html")
+    assert "/static/app.js?v=10a37" in html
+    assert "/static/app.css?v=10a33" in html

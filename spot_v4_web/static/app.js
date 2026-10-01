@@ -2346,7 +2346,7 @@ async function loadData(show=false) {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
   try {
-    const response = await fetch("/api/latest", { cache: "no-store" });
+    const response = await fetch("/api/v3/live-root", { cache: "no-store" });
     if (!response.ok) throw new Error(await response.text());
     const payload = await response.json();
 

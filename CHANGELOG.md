@@ -1,3 +1,17 @@
+## 2026-10-01 — Live UI One-Screen V3 · FUI-7 Performance / Mobile Acceptance
+
+- Added presentation-only `/api/v3/live-root` compact bootstrap; root no longer downloads full `/api/latest`.
+- Compact root measured 153,004 bytes / 11.89ms p50 versus ~4.51MB / ~1.21s p50 full snapshot; heavy signal history, observation payload and Market Mover rank_index are excluded.
+- Initial API footprint measured 4 requests / 265,020 bytes; initial Candidate Detail deep requests remain zero.
+- Candidate Detail p50 measured 1.37–2.06ms for five current symbols.
+- Warm Market Mover stream: connected, non-stale, 113ms event age, one backend Binance connection, zero browser Binance connections. Isolated source reached healthy steady-state at T+4s.
+- Preserved rapid-switch stale-response guards.
+- Hardened mobile Candidate Detail header/actions at <620px; desktop/internal table overflow and mobile stacking/scroll contracts are test-covered.
+- VPS has no browser binary, so mobile acceptance is responsive source-contract validation, not pixel/screenshot validation.
+- Regression = 144/144 PASS; Node syntax, Python compile, diff check, HTTP/performance and mover freshness acceptance PASS.
+- Production remains independent Live Monitor V2 release `4388badf404322f3072fd3e8878c0c29f17acc40`; FUI-7 itself is not deployed.
+- Next: FUI-8 exact-SHA cutover + final docs.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-6 Copy Detail + Clear
 
 - Copy Detail now emits `BOTTRADE SPOT — CANDIDATE DETAIL` human-readable text from current validated selection only; stale stored external rows are never used.

@@ -74,7 +74,7 @@ def test_fui1_navigation_and_four_surface_selection_capability_are_preserved():
 
 def test_fui1_does_not_change_backend_or_trading_authority():
     _, js, _ = _assets()
-    assert 'fetch("/api/latest"' in js
+    assert 'fetch("/api/v3/live-root"' in js
     assert 'fetch("/api/v2/market-movers/live?top_n=10"' in js
     assert '"/api/v2/sonar?page=1&page_size=25&state=all&min_score=0&pulse_only=true"' in js
     assert '"/api/v2/sonar/recent-strong?limit=12&min_peak_score=44&exclude_current_top=true"' in js
@@ -85,5 +85,5 @@ def test_fui1_does_not_change_backend_or_trading_authority():
 
 def test_fui1_assets_are_versioned_after_root_contract_change():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a36" in html
-    assert "/static/app.css?v=10a32" in html
+    assert "/static/app.js?v=10a37" in html
+    assert "/static/app.css?v=10a33" in html
