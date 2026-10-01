@@ -2584,3 +2584,5 @@ LIVE_ORDER_CHANGE             = NO
 ~~~
 
 Detailed release: docs/releases/SPOT_V4_SONAR_V2_COINSONAR_V1.md.
+
+SonarV2 / CoinSonar V2 cutover hardening: STAGE_PATH_BOUNDED_VARIABLES = PASS; REGRESSION_TEST = ADDED; CANONICAL_BEHAVIOR_CHANGE = NO.

@@ -1,3 +1,9 @@
+## 2026-10-01 — SonarV2 cutover staging-path fix
+
+- Fixed the exact-SHA cutover staging path to use explicitly bounded SHORT and STAMP shell variables under set -u.
+- Added regression coverage so the ambiguous $SHORT_ form cannot return.
+- No presentation, BS, READY, PAPER, Telegram, BE, LIVE, or scheduler change from this fix itself.
+
 ## 2026-10-01 — SonarV2 exact-SHA cutover helper
 
 - Added root-only exact-SHA presentation cutover for SonarV2 / CoinSonar V2 with self-blob verification, stage/release parity, HTTP acceptance, and automatic rollback.

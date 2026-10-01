@@ -17,7 +17,7 @@ SHORT="$(printf '%s' "$SHA" | cut -c1-8)"
 DEPLOY_DIR="$BASE/research/sentinelx/deployments/SPOT_V4_SONAR_V2_COINSONAR_UI-$SHORT-$STAMP"
 RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
 ROLLBACK_SCRIPT="$DEPLOY_DIR/rollback.sh"
-STAGE="/mnt/spot/ext/tmp/spot_v4_sonar_v2_coinsonar_$SHORT_$STAMP"
+STAGE="/mnt/spot/ext/tmp/spot_v4_sonar_v2_coinsonar_${SHORT}_${STAMP}"
 OLD="$(readlink -f "$CURRENT" || true)"
 CUTOVER_STARTED=0
 
