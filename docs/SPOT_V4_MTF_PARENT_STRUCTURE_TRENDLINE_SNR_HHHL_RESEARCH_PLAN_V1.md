@@ -431,6 +431,101 @@ but 1M must remain optional because the supplied OPN example demonstrates how qu
 
 ---
 
+### 6.1 Higher-timeframe decomposition is recursive, including D1
+
+The parent-child concept is **not limited to 1H -> 15M -> 5M**.
+
+For higher-timeframe structure, the user explicitly wants the parent swing decomposed through progressively smaller structural layers. In particular, a D1 candidate should not jump directly from D1 to very small execution timeframes.
+
+Preferred hierarchy:
+
+```text
+D1
+-> 12H
+-> 4H
+-> 1H
+-> 15M
+-> 5M
+```
+
+The key interpretation is nested, not voting.
+
+Example for a developing D1 HL:
+
+```text
+D1:
+current low remains above prior structural D1 low
+=> D1_HL_CANDIDATE
+
+inspect 12H:
+is the D1 pullback still making bearish continuation,
+or is 12H beginning to stop/reverse?
+
+inspect 4H:
+does 4H show the internal transition
+LL/LH -> bullish CHoCH -> HH -> HL -> BOS/reclaim?
+
+inspect 1H:
+does the 4H transition contain healthy HH/HL continuation,
+accepted reclaim, and no immediate structural failure?
+
+only then use 15M/5M for execution refinement when relevant.
+```
+
+Therefore a D1 swing can progress through states such as:
+
+```text
+D1_HL_CANDIDATE
+-> D1_HL_12H_REVERSAL
+-> D1_HL_4H_STRUCTURE
+-> D1_HL_1H_CONFIRMATION
+-> D1_HL_EARLY_VALIDATED
+-> D1_HL_CONFIRMED_5X5
+```
+
+The exact state names may be normalized in code, but the hierarchy and causality must be preserved.
+
+For a 4H parent, the corresponding decomposition is:
+
+```text
+4H
+-> 1H
+-> 15M
+-> 5M optional execution refinement
+```
+
+For a 1H parent:
+
+```text
+1H
+-> 15M
+-> 5M
+```
+
+For a 15M parent:
+
+```text
+15M
+-> 5M
+-> 1M optional precision only
+```
+
+This establishes a **recursive structural model**:
+
+```text
+smaller-TF structure
+builds
+larger-TF swing structure
+```
+
+but the implementation must avoid requiring every lower timeframe for every decision. The nearest structural child layers carry the main inference; deeper timeframes are execution/refinement evidence.
+
+The D1 path should use **12H as the first bridge**, then 4H, before moving to 1H and smaller timeframes. This is consistent with the wider SOP technical hierarchy and avoids treating a very small-timeframe fluctuation as direct evidence for a daily swing.
+
+8H and 6H remain available from the wider SOP technical packet as optional intermediate evidence when needed, but they are not mandatory owners in the first parent-structure implementation unless replay evidence shows that one materially improves D1/4H inference.
+
+---
+
 ## 7. Parent-child structure inference
 
 ### 7.1 Developing 1H HL
@@ -1259,8 +1354,10 @@ The research is complete only when all are true:
 21. The primary user objective is better entry timing without losing structural quality.
 22. The expected useful effect is earlier entry closer to developing HTF HL, lower chase, improved RR/room and earlier deterioration detection — but all must be proven by replay.
 23. Screenshots are fixtures/context, not retrospective truth labels.
-24. No outcome-based candidate selection.
-25. Research results must be documented in Git before any later promotion work.
+24. D1 parent inference must use a staged hierarchy: D1 -> 12H -> 4H -> 1H before smaller execution timeframes; do not jump directly from D1 to 5M/1M.
+25. 8H/6H may remain optional intermediate SOP evidence unless replay proves they should become mandatory owners.
+26. No outcome-based candidate selection.
+27. Research results must be documented in Git before any later promotion work.
 
 ---
 
