@@ -44,6 +44,31 @@ ATTENTION_ROOT = Path(
     )
 )
 
+OPPORTUNITY_ROOT = Path(
+    os.environ.get(
+        "SPOT_V4_UNIFIED_OPPORTUNITY_ROOT",
+        str(RESEARCH_ROOT / "spot_v4_unified_opportunity_v1"),
+    )
+)
+GENERATION_ROOT = Path(
+    os.environ.get(
+        "SPOT_V4_UNIFIED_GENERATION_ROOT",
+        str(RESEARCH_ROOT / "spot_v4_unified_generation_requalification_v1"),
+    )
+)
+QUALIFICATION_ROOT = Path(
+    os.environ.get(
+        "SPOT_V4_FINAL_QUALIFICATION_ROOT",
+        str(RESEARCH_ROOT / "spot_v4_unified_final_qualification_v1"),
+    )
+)
+READY_ROOT = Path(
+    os.environ.get(
+        "SPOT_V4_CANONICAL_READY_ROOT",
+        str(RESEARCH_ROOT / "spot_v4_canonical_bs_plan_ready_v1"),
+    )
+)
+
 
 def load_json(path: Path) -> Mapping[str, Any]:
     if not path.is_file():
@@ -71,6 +96,10 @@ def main() -> int:
         external_state=load_json(EXTERNAL_ROOT / "state.json"),
         micro_snapshot=load_json(MICRO_ROOT / "latest.json"),
         attention_snapshot=load_json(ATTENTION_ROOT / "latest.json"),
+        opportunity_state=load_json(OPPORTUNITY_ROOT / "latest.json"),
+        generation_state=load_json(GENERATION_ROOT / "latest.json"),
+        qualification_state=load_json(QUALIFICATION_ROOT / "latest.json"),
+        ready_state=load_json(READY_ROOT / "latest.json"),
         prior_state=load_json(STATE_ROOT / "state.json") or None,
     )
     atomic_json(STATE_ROOT / "latest.json", snapshot)
@@ -82,8 +111,13 @@ def main() -> int:
     print(f"FRESH_EPISODES={counts.get('fresh_episodes', 0)}")
     print(f"PERSISTENT_EPISODES={counts.get('persistent_episodes', 0)}")
     print(f"MULTI_HIT_EPISODES={counts.get('multi_hit_episodes', 0)}")
+    print(f"CURRENT_BS_JOINED={counts.get('current_bs_joined', 0)}")
+    print(f"CURRENT_BS_ABSENT={counts.get('current_bs_absent', 0)}")
+    print(f"CURRENT_BS_UNKNOWN={counts.get('current_bs_unknown', 0)}")
+    print(f"CURRENT_GENERATION_JOINED={counts.get('current_generation_joined', 0)}")
+    print(f"CURRENT_READY={counts.get('current_ready', 0)}")
     print(f"CHANGED_EPISODES={counts.get('changed_episodes', 0)}")
-    print("BS_JOIN=DEFERRED_TO_SEB2")
+    print("BS_JOIN=CURRENT_CAUSAL_JOIN_SEB2")
     print("DECISION_AUTHORITY=NONE")
     print("EXECUTION_EFFECT=NONE")
     return 0

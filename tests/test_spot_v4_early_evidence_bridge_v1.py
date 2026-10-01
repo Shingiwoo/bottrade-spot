@@ -45,6 +45,114 @@ def event(
     }
 
 
+def opportunity_snapshot(
+    *,
+    evaluated_at: str,
+    symbol: str,
+    opportunity_id: str,
+    anchor_at: str,
+    created_at: str | None = None,
+    source_class: str = "FRESH_ROTATION_ONLY",
+):
+    return {
+        "model": MODULE.OPPORTUNITY_MODEL,
+        "evaluated_at": evaluated_at,
+        "opportunities": [{
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "episode_anchor_at": anchor_at,
+            "first_seen_at": anchor_at,
+            "opportunity_id_created_at": created_at or evaluated_at,
+            "last_seen_at": evaluated_at,
+            "source_class": source_class,
+            "sources": ["FRESH_ROTATION"],
+        }],
+    }
+
+
+def generation_snapshot(
+    *,
+    evaluated_at: str,
+    symbol: str,
+    opportunity_id: str,
+    generation_id: str | None = None,
+    started_at: str | None = None,
+    lifecycle_state: str = "WAIT_REQUALIFICATION",
+):
+    active = bool(generation_id and started_at)
+    return {
+        "model": MODULE.GENERATION_MODEL,
+        "evaluated_at": evaluated_at,
+        "contexts": [{
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "generation_alive": active,
+            "lifecycle_state": (
+                "GENERATION_ACTIVE_RESEARCH" if active else lifecycle_state
+            ),
+            "generation": (
+                {
+                    "generation_id": generation_id,
+                    "started_at": started_at,
+                    "status": "ACTIVE_RESEARCH",
+                }
+                if active else None
+            ),
+        }],
+    }
+
+
+def qualification_snapshot(
+    *,
+    evaluated_at: str,
+    symbol: str,
+    opportunity_id: str,
+    generation_id: str | None,
+    status: str = "WAIT_ENTRY_POLICY",
+    reasons: list[str] | None = None,
+):
+    return {
+        "model": MODULE.QUALIFICATION_MODEL,
+        "evaluated_at": evaluated_at,
+        "contexts": [{
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "generation_id": generation_id,
+            "qualification_status": status,
+            "reason_codes": reasons or ["PHASE5_NOT_ENTRYABLE"],
+        }],
+    }
+
+
+def ready_snapshot(
+    *,
+    evaluated_at: str,
+    symbol: str,
+    opportunity_id: str,
+    generation_id: str | None,
+    plan_status: str = "WAIT_TARGET_EXIT_PLAN",
+    reasons: list[str] | None = None,
+    plan_complete: bool = False,
+):
+    return {
+        "model": MODULE.READY_MODEL,
+        "evaluated_at": evaluated_at,
+        "contexts": [{
+            "symbol": symbol,
+            "opportunity_id": opportunity_id,
+            "generation_id": generation_id,
+            "plan_status": plan_status,
+            "reason_codes": reasons or ["PHASE7_NOT_COMPLETE"],
+            "plan_complete": plan_complete,
+            "canonical_ready": plan_status == "CANONICAL_READY",
+            "plan": (
+                {"entry": {"price": 1.0}}
+                if plan_complete else None
+            ),
+        }],
+    }
+
+
 def test_hemi_preserves_three_clocks_persistence_and_internal_unknown():
     external = {
         "events": [
@@ -95,7 +203,7 @@ def test_hemi_preserves_three_clocks_persistence_and_internal_unknown():
     assert row["internal_first_seen_status"] == "NOT_AVAILABLE_CAUSALLY"
     assert row["internal_current_state"]["micro_state"] == "EARLY_ARMED"
     assert row["internal_peak_state"] == "EARLY_ARMED"
-    assert row["current_bs_status"] == "DEFERRED_TO_SEB2"
+    assert row["current_bs_status"] == "CURRENT_OPPORTUNITY_SOURCE_UNAVAILABLE"
     assert row["freshness_state"] == "FRESH"
     assert len(changed) == 1
     assert state["episodes"][0]["episode_id"] == row["episode_id"]
@@ -252,3 +360,408 @@ def test_external_runner_invokes_bridge_fail_open_without_new_scheduler():
     assert '"status": "FAIL_OPEN"' in source
     assert not (ROOT / "ops/systemd/spot-v4-early-evidence-bridge-v1.timer").exists()
     assert not (ROOT / "ops/systemd/spot-v4-early-evidence-bridge-v1.service").exists()
+
+
+def test_seb2_hemi_pre_opportunity_episode_joins_current_bs_causally():
+    external = {"events": [
+        event("h1", "HEMIUSDT", "2026-10-01T10:35:09Z", "2026-10-01T10:39:25Z", price=0.00648, move=1.7, alerts=1),
+        event("h2", "HEMIUSDT", "2026-10-01T10:50:45Z", "2026-10-01T10:54:32Z", price=0.00656, move=0.6, alerts=2),
+        event("h3", "HEMIUSDT", "2026-10-01T11:01:15Z", "2026-10-01T11:09:32Z", price=0.00662, move=0.8, alerts=3),
+    ]}
+    now = "2026-10-01T12:10:00Z"
+    oid = "UO-HEMI"
+    snapshot, _, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at=now,
+            symbol="HEMIUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T12:08:47Z",
+            created_at="2026-10-01T12:08:49Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at=now,
+            symbol="HEMIUSDT",
+            opportunity_id=oid,
+            lifecycle_state="WAIT_REQUALIFICATION",
+        ),
+        qualification_state=qualification_snapshot(
+            evaluated_at=now,
+            symbol="HEMIUSDT",
+            opportunity_id=oid,
+            generation_id=None,
+        ),
+        ready_state=ready_snapshot(
+            evaluated_at=now,
+            symbol="HEMIUSDT",
+            opportunity_id=oid,
+            generation_id=None,
+        ),
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_bs_present"] is True
+    assert row["current_opportunity_id"] == oid
+    assert row["current_generation_id"] is None
+    assert row["current_bs_join"]["status"] == "JOINED_CURRENT_OPPORTUNITY"
+    assert row["current_bs_join"]["relation"] == "EARLY_EVIDENCE_PRECEDES_CURRENT_OPPORTUNITY"
+    assert row["current_bs_join"]["pre_opportunity_lead_seconds"] == 4052.0
+    assert row["current_bs_status"] == "WAIT_TARGET_EXIT_PLAN"
+    assert row["current_blocker"] == "PHASE5_NOT_ENTRYABLE"
+    assert row["current_plan_available"] is False
+    assert row["current_ready"] is False
+
+
+def test_seb2_movr_episode_inside_long_lived_opportunity_joins_exact_identity():
+    external = {"events": [
+        event("m1", "MOVRUSDT", "2026-10-01T04:46:59Z", "2026-10-01T05:10:01Z", price=2.131, move=2.2, alerts=4),
+        event("m2", "MOVRUSDT", "2026-10-01T05:04:08Z", "2026-10-01T05:10:01Z", price=2.321, move=1.8, alerts=11),
+    ]}
+    now = "2026-10-01T05:11:00Z"
+    oid = "UO-MOVR"
+    snapshot, _, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at=now,
+            symbol="MOVRUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-09-28T18:17:35Z",
+            created_at="2026-10-01T04:00:00Z",
+            source_class="PURE_BS_ONLY",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at=now,
+            symbol="MOVRUSDT",
+            opportunity_id=oid,
+            lifecycle_state="WAIT_RETEST_CANDIDATE",
+        ),
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_opportunity_id"] == oid
+    assert row["current_bs_join"]["relation"] == "EVIDENCE_WITHIN_CURRENT_OPPORTUNITY_EPISODE"
+    assert row["current_bs_join"]["symbol_only_join"] is False
+    assert row["current_bs_join"]["outcome_source_read"] is False
+
+
+def test_seb2_fresh_bs_source_without_symbol_reports_no_current_opportunity():
+    now = "2026-10-01T12:00:00Z"
+    snapshot, _, _ = build_ledger(
+        external_state={"events": [
+            event("x", "ABCUSDT", "2026-10-01T11:59:00Z", "2026-10-01T11:59:10Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        opportunity_state={
+            "model": MODULE.OPPORTUNITY_MODEL,
+            "evaluated_at": now,
+            "opportunities": [],
+        },
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_bs_present"] is False
+    assert row["current_opportunity_id"] is None
+    assert row["current_bs_status"] == "NO_CURRENT_OPPORTUNITY"
+
+
+def test_seb2_stale_opportunity_source_fails_closed():
+    snapshot, _, _ = build_ledger(
+        external_state={"events": [
+            event("x", "ABCUSDT", "2026-10-01T11:59:00Z", "2026-10-01T11:59:10Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T11:30:00Z",
+            symbol="ABCUSDT",
+            opportunity_id="UO-ABC",
+            anchor_at="2026-10-01T11:45:00Z",
+            created_at="2026-10-01T11:45:00Z",
+        ),
+        observed_at="2026-10-01T12:00:00Z",
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_bs_present"] is None
+    assert row["current_opportunity_id"] is None
+    assert row["current_bs_status"] == "CURRENT_OPPORTUNITY_SOURCE_STALE"
+
+
+def test_seb2_episode_too_far_before_new_opportunity_does_not_bind():
+    now = "2026-10-01T12:00:00Z"
+    snapshot, _, _ = build_ledger(
+        external_state={"events": [
+            event("x", "ABCUSDT", "2026-10-01T01:00:00Z", "2026-10-01T01:01:00Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        opportunity_state=opportunity_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id="UO-NEW",
+            anchor_at="2026-10-01T08:00:00Z",
+            created_at="2026-10-01T08:00:01Z",
+        ),
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_bs_present"] is True
+    assert row["current_opportunity_id"] is None
+    assert row["current_bs_status"] == "CURRENT_OPPORTUNITY_CAUSAL_RELATION_NOT_PROVEN"
+
+
+def test_seb2_first_generation_may_bind_recent_precursor():
+    now = "2026-10-01T11:00:00Z"
+    oid = "UO-ABC"
+    gid = "UG-1"
+    snapshot, _, _ = build_ledger(
+        external_state={"events": [
+            event("x", "ABCUSDT", "2026-10-01T09:30:00Z", "2026-10-01T09:30:10Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        opportunity_state=opportunity_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T09:00:00Z",
+            created_at="2026-10-01T09:00:01Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id=gid,
+            started_at="2026-10-01T10:00:00Z",
+        ),
+        qualification_state=qualification_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id=gid,
+        ),
+        ready_state=ready_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id=gid,
+        ),
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_generation_id"] == gid
+    assert row["current_generation_instance_id"]
+    assert row["current_bs_join"]["generation_binding_status"] == "BOUND_EARLY_EVIDENCE_PRECEDES_GENERATION"
+
+
+def test_seb2_new_generation_cannot_reuse_old_episode_without_post_start_evidence():
+    oid = "UO-ABC"
+    external = {"events": [
+        event("x", "ABCUSDT", "2026-10-01T09:30:00Z", "2026-10-01T09:30:10Z", price=1.0, move=1.0, alerts=1)
+    ]}
+    first, state, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T10:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T09:00:00Z",
+            created_at="2026-10-01T09:00:01Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at="2026-10-01T10:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id="UG-1",
+            started_at="2026-10-01T10:00:00Z",
+        ),
+        observed_at="2026-10-01T10:10:00Z",
+    )
+    assert first["episodes"][0]["current_generation_id"] == "UG-1"
+
+    second, _, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T11:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T09:00:00Z",
+            created_at="2026-10-01T09:00:01Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at="2026-10-01T11:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id="UG-2",
+            started_at="2026-10-01T11:00:00Z",
+        ),
+        prior_state=state,
+        observed_at="2026-10-01T11:10:00Z",
+    )
+    row = second["episodes"][0]
+    assert row["current_opportunity_id"] == oid
+    assert row["current_generation_id"] is None
+    assert row["current_generation_instance_id"] is None
+    assert row["current_bs_join"]["generation_binding_status"] == "NEW_GENERATION_REQUIRES_POST_START_EVIDENCE"
+
+
+def test_seb2_new_generation_binds_only_after_fresh_post_start_event():
+    oid = "UO-ABC"
+    first_external = {"events": [
+        event("x1", "ABCUSDT", "2026-10-01T10:50:00Z", "2026-10-01T10:50:10Z", price=1.0, move=1.0, alerts=1)
+    ]}
+    _, state, _ = build_ledger(
+        external_state=first_external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T10:58:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T09:00:00Z",
+            created_at="2026-10-01T09:00:01Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at="2026-10-01T10:58:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id="UG-1",
+            started_at="2026-10-01T10:55:00Z",
+        ),
+        observed_at="2026-10-01T10:58:00Z",
+    )
+    second_external = {"events": [
+        *first_external["events"],
+        event("x2", "ABCUSDT", "2026-10-01T11:05:00Z", "2026-10-01T11:05:10Z", price=1.01, move=0.8, alerts=2),
+    ]}
+    second, _, _ = build_ledger(
+        external_state=second_external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T11:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T09:00:00Z",
+            created_at="2026-10-01T09:00:01Z",
+        ),
+        generation_state=generation_snapshot(
+            evaluated_at="2026-10-01T11:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            generation_id="UG-2",
+            started_at="2026-10-01T11:00:00Z",
+        ),
+        prior_state=state,
+        observed_at="2026-10-01T11:10:00Z",
+    )
+    row = second["episodes"][0]
+    assert row["current_generation_id"] == "UG-2"
+    assert row["current_bs_join"]["generation_binding_status"] == "NEW_GENERATION_BOUND_POST_START_EVIDENCE"
+
+
+def test_seb2_symbol_only_ready_row_is_not_joined():
+    now = "2026-10-01T12:00:00Z"
+    oid = "UO-ABC"
+    wrong_ready = ready_snapshot(
+        evaluated_at=now,
+        symbol="ABCUSDT",
+        opportunity_id="UO-WRONG",
+        generation_id=None,
+        plan_status="CANONICAL_READY",
+        plan_complete=True,
+    )
+    snapshot, _, _ = build_ledger(
+        external_state={"events": [
+            event("x", "ABCUSDT", "2026-10-01T11:50:00Z", "2026-10-01T11:50:10Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        opportunity_state=opportunity_snapshot(
+            evaluated_at=now,
+            symbol="ABCUSDT",
+            opportunity_id=oid,
+            anchor_at="2026-10-01T11:40:00Z",
+            created_at="2026-10-01T11:40:01Z",
+        ),
+        ready_state=wrong_ready,
+        observed_at=now,
+    )
+    row = snapshot["episodes"][0]
+    assert row["current_opportunity_id"] == oid
+    assert row["current_plan_available"] is False
+    assert row["current_ready"] is False
+    assert row["current_bs_join"]["ready_join_status"] == "NOT_FOUND"
+
+
+def test_seb2_future_external_event_is_not_read():
+    snapshot, state, changed = build_ledger(
+        external_state={"events": [
+            event("future", "ABCUSDT", "2026-10-01T12:01:00Z", "2026-10-01T12:01:01Z", price=1.0, move=1.0, alerts=1)
+        ]},
+        observed_at="2026-10-01T12:00:00Z",
+    )
+    assert snapshot["episodes"] == []
+    assert state["episodes"] == []
+    assert changed == []
+
+
+def test_seb2_changed_opportunity_identity_does_not_silently_reuse_old_binding():
+    external = {"events": [
+        event("r1", "ABCUSDT", "2026-10-01T10:00:00Z", "2026-10-01T10:00:10Z", price=1.0, move=1.0, alerts=1)
+    ]}
+    first, state, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T10:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id="UO-OLD",
+            anchor_at="2026-10-01T09:50:00Z",
+            created_at="2026-10-01T09:50:01Z",
+        ),
+        observed_at="2026-10-01T10:10:00Z",
+    )
+    assert first["episodes"][0]["current_opportunity_id"] == "UO-OLD"
+
+    second, _, _ = build_ledger(
+        external_state=external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T18:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id="UO-NEW",
+            anchor_at="2026-10-01T18:00:00Z",
+            created_at="2026-10-01T18:00:01Z",
+        ),
+        prior_state=state,
+        observed_at="2026-10-01T18:10:00Z",
+    )
+    row = second["episodes"][0]
+    assert row["current_bs_present"] is True
+    assert row["current_opportunity_id"] is None
+    assert row["current_bs_status"] == "CURRENT_OPPORTUNITY_CAUSAL_RELATION_NOT_PROVEN"
+    assert row["bs_binding_history"][-1]["opportunity_id"] == "UO-OLD"
+    assert row["bs_binding_history"][-1]["end_reason"] == "CURRENT_OPPORTUNITY_IDENTITY_CHANGED"
+
+
+def test_seb2_changed_opportunity_can_rebind_only_when_new_relation_is_causal():
+    first_external = {"events": [
+        event("r1", "ABCUSDT", "2026-10-01T10:00:00Z", "2026-10-01T10:00:10Z", price=1.0, move=1.0, alerts=1)
+    ]}
+    _, state, _ = build_ledger(
+        external_state=first_external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T10:10:00Z",
+            symbol="ABCUSDT",
+            opportunity_id="UO-OLD",
+            anchor_at="2026-10-01T09:50:00Z",
+            created_at="2026-10-01T09:50:01Z",
+        ),
+        observed_at="2026-10-01T10:10:00Z",
+    )
+    second_external = {"events": [
+        *first_external["events"],
+        event("r2", "ABCUSDT", "2026-10-01T10:20:00Z", "2026-10-01T10:20:10Z", price=1.01, move=0.7, alerts=2),
+    ]}
+    second, _, _ = build_ledger(
+        external_state=second_external,
+        opportunity_state=opportunity_snapshot(
+            evaluated_at="2026-10-01T10:25:00Z",
+            symbol="ABCUSDT",
+            opportunity_id="UO-NEW",
+            anchor_at="2026-10-01T10:15:00Z",
+            created_at="2026-10-01T10:15:01Z",
+        ),
+        prior_state=state,
+        observed_at="2026-10-01T10:25:00Z",
+    )
+    row = second["episodes"][0]
+    assert row["current_opportunity_id"] == "UO-NEW"
+    assert row["current_bs_join"]["relation"] == "EVIDENCE_WITHIN_CURRENT_OPPORTUNITY_EPISODE"
+    assert row["bs_binding_history"][-1]["opportunity_id"] == "UO-OLD"
+    assert row["bs_binding_history"][-1]["end_reason"] == "CURRENT_OPPORTUNITY_IDENTITY_CHANGED_CAUSAL_REBIND"
