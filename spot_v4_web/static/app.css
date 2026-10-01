@@ -2182,7 +2182,16 @@ footer {
 }
 
 /* Final Live UI V3 · FUI-2A one-screen comparison layout */
-.mover-panel .mover-grid .table-wrap { max-height:220px; }
+.mover-panel .mover-grid .table-wrap {
+  max-height:none;
+  overflow-y:visible;
+}
+@media (max-width:900px) {
+  .mover-panel .mover-grid .table-wrap {
+    max-height:320px;
+    overflow-y:auto;
+  }
+}
 
 .comparison-row {
   display:grid;

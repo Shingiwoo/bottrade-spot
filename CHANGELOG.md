@@ -1,3 +1,13 @@
+## 2026-10-01 — Market Movers Top-10 full-height view
+
+- Removed the 220px desktop height cap from Market Movers so all 10 Top Gainers and all 10 Top Losers are visible without vertical scrolling.
+- Renderer remains bounded to `slice(0, 10)`; ranking/data semantics are unchanged.
+- Mobile remains bounded at 320px with vertical scrolling to avoid excessive page length.
+- Bumped root CSS asset to `app.css?v=10a34`.
+- Source regression including current SonarV2 compatibility = 154/154 PASS before cutover-script coverage.
+- Production warm mover stream verified healthy: connected, non-stale, backend Binance connection 1, browser Binance connection 0.
+- Change class: presentation-only; no BS/READY/PAPER/Telegram/BE/LIVE-order authority change.
+
 ## 2026-10-01 — SonarV2 cutover acceptance-path fix
 
 - Replaced fixed /tmp SonarV2 HTTP acceptance filenames with a unique acceptance directory inside the deployment receipt directory.
