@@ -160,4 +160,4 @@ console.log(JSON.stringify({p:detailSignalPlanHtml(fake),r:detailRiskHtml(null,f
 def test_fui4_assets_versioned():
     html, _, _ = _assets()
     assert "/static/app.js?v=10a37" in html
-    assert "/static/app.css?v=10a34" in html
+    assert "/static/app.css?v=10a35" in html

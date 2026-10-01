@@ -117,15 +117,19 @@ def test_fui7_rapid_switching_guards_selection_version_abort_and_identity():
     assert "selectionIdentityMatches" in sonar
 
 
-def test_fui7_desktop_comparison_overflow_is_internal_not_page_width():
+def test_fui7_desktop_comparison_has_no_internal_scroll_or_page_width_overflow():
     css = _read("spot_v4_web/static/app.css")
     assert ".comparison-row" in css
     assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
     assert ".comparison-panel {" in css and "min-width:0;" in css
     comparison = _block(css, ".comparison-table-wrap {", "}")
-    assert "overflow:auto;" in comparison
-    assert ".trade-decision-table { min-width:590px; }" in css
-    assert ".rotation-source-table { min-width:640px; }" in css
+    assert "overflow-x:hidden;" in comparison
+    assert "overflow-y:visible;" in comparison
+    assert "max-height:none;" in comparison
+    assert ".trade-decision-table," in css
+    assert ".rotation-source-table {" in css
+    assert "min-width:0 !important;" in css
+    assert "table-layout:fixed;" in css
     assert "@media (max-width:1100px)" in css
     assert ".comparison-row { grid-template-columns:1fr; }" in css
 
@@ -138,7 +142,9 @@ def test_fui7_mobile_contract_stacks_movers_comparison_and_candidate_detail():
     assert "@media (max-width: 900px)" in css
     assert ".mover-grid { grid-template-columns: 1fr; }" in css
     assert "@media (max-width:620px)" in css
-    assert ".comparison-panel { height:auto; max-height:410px; }" in css
+    assert ".comparison-panel { height:auto; max-height:none; }" in css
+    assert "max-height:360px;" in css
+    assert "overflow:auto;" in css
     assert ".decision-filter-row { flex-wrap:nowrap; overflow-x:auto;" in css
     assert ".candidate-detail-panel .panel-head" in css
     assert "flex-direction:column;" in css
@@ -173,4 +179,4 @@ def test_fui7_root_visual_contract_absent_legacy_standalone_tables():
 def test_fui7_assets_versioned():
     html = _read("spot_v4_web/static/index.html")
     assert "/static/app.js?v=10a37" in html
-    assert "/static/app.css?v=10a34" in html
+    assert "/static/app.css?v=10a35" in html

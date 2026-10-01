@@ -1,3 +1,12 @@
+## 2026-10-01 — Comparison tables no-scroll + equal Market Mover row height
+
+- Trade Decision Board and Rotation Candidates now expand to content height on desktop instead of using fixed 348px panels with internal vertical scroll.
+- Desktop comparison tables fit the panel width with `min-width:0` + fixed table layout; horizontal scroll is removed on desktop.
+- Mobile <=620px keeps a bounded 360px scroll fallback and the previous minimum table widths.
+- Market Movers body rows now use a shared 27px height so Top Losers visually matches Top Gainers even though only Top Gainers has per-row copy buttons.
+- Root CSS asset bumped to `app.css?v=10a35`.
+- Presentation-only: no BS/READY/PAPER/Telegram/BE/LIVE-order authority change.
+
 ## 2026-10-01 — Market Movers Top-10 height deployed
 
 - Exact presentation SHA `51f50d45d04d7a0dc3420e10704cac06c844515f` deployed successfully.
