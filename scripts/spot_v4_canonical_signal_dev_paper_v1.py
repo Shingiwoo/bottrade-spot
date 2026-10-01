@@ -2041,6 +2041,9 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         }
 
 
+SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS = 8
+
+
 def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
     """Update episode-level +3/+5/+8/+10 and 15/30/60/180m forward evidence."""
     script = APP_ROOT / "scripts" / "spot_v4_sonar_forward_validation_v1.py"
@@ -2058,7 +2061,7 @@ def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS,
         )
         return {
             "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
@@ -2096,7 +2099,7 @@ def _run_sonar_clean_forward_cohort_v2_sidecar() -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS,
         )
         return {
             "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
