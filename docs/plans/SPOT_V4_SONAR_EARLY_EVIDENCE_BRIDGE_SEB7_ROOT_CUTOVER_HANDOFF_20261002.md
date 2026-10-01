@@ -1,0 +1,167 @@
+# SPOT V4 — SEB-7 ROOT CUTOVER HANDOFF — 2026-10-02
+
+Status: **PREDEPLOY PASS / ROOT CUTOVER REQUIRED / NO RUNTIME CHANGE YET**
+
+## Exact deployment identity
+
+```text
+DEPLOY_PR=#588
+DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+CUTOVER_SCRIPT=deploy/seb7_early_evidence_bridge_v1/cutover.sh
+```
+
+The exact SHA is merged and the cutover script is part of that SHA.
+
+## Detached exact-SHA validation
+
+A detached worktree at the exact merged SHA passed:
+
+```text
+DETACHED_HEAD=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+DETACHED_BRANCH=<empty>
+NON_ROOT_GUARD=PASS
+
+DETACHED_CORE=40/40 PASS
+DETACHED_UI=21/21 PASS
+
+Python compile=PASS
+Node syntax=PASS
+git diff check=PASS
+
+TOTAL TARGETED=61/61 PASS
+```
+
+## Runtime source preflight
+
+Using the production Git source repository at:
+
+```text
+/home/bottrade-spot-sync
+```
+
+the exact merged object is already available and `origin/main` points to the
+deploy SHA at preflight time.
+
+Read-only staging from the exact Git object passed:
+
+```text
+CUTOVER_SCRIPT_EXACT_BLOB=PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+```
+
+No runtime path was modified by this preflight.
+
+## Why automated cutover stopped
+
+SentinelX has no sudo permission for this cutover.
+
+Current allowed sudo commands are limited to SentinelX agent maintenance /
+safe-edit functions and do not include:
+
+```text
+systemctl restart fresh-rotation-web.service
+```
+
+The controlled SEB-7 cutover requires root because:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/app
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases
+```
+
+are root-owned and the presentation service must be restarted after atomic
+symlink cutover.
+
+No partial runtime deployment was attempted.
+
+## Operator command
+
+Run exactly:
+
+```bash
+sudo bash /mnt/spot/ext/tmp/seb7-detached-dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947/deploy/seb7_early_evidence_bridge_v1/cutover.sh dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+```
+
+The script itself verifies its blob against the supplied exact Git SHA before
+any runtime mutation.
+
+## Cutover behavior
+
+The script:
+
+```text
+1. verifies exact SHA + cutover-script provenance;
+2. verifies Unified BS / PAPER / web safety state;
+3. stages exact Git blobs;
+4. verifies core 6/6 + web full-tree stage parity;
+5. performs compile/read-only preflight;
+6. backs up existing runtime core files;
+7. deploys six research-only runtime files;
+8. verifies exact runtime hash parity;
+9. runs the first production Early Evidence research cycle;
+10. creates the real immutable SEB-6 activation watermark;
+11. validates no historical backfill;
+12. builds immutable presentation/releases/<SHA>;
+13. atomically switches presentation/current;
+14. restarts only fresh-rotation-web.service;
+15. performs HTTP/authority acceptance;
+16. verifies BS/PAPER timers and BE disabled state;
+17. writes deployment receipt + rollback script.
+```
+
+If any post-cutover gate fails, automatic rollback restores the prior core
+runtime files and prior presentation release.
+
+## Safety boundary
+
+```text
+BS_AUTHORITY_CHANGE=NO
+READY_CHANGE=NO
+PAPER_CHANGE=NO
+TELEGRAM_CHANGE=NO
+BE_CHANGE=NO
+LIVE_ORDER_CHANGE=NO
+NEW_SCHEDULER=NO
+THRESHOLD_CHANGE=NO
+ANTI_CHASE_CHANGE=NO
+```
+
+Only `fresh-rotation-web.service` is allowed to restart.
+
+## Binance documentation check
+
+Before the deployment phase, the official Binance Spot API changelog was
+rechecked. The latest production changelog remains dated 2026-09-18 and concerns
+SBE/FIX lifecycle retirement notices. SEB-7 introduces no Binance API contract
+change.
+
+## Next action after operator command
+
+Do not change source or thresholds.
+
+The next session must first read the generated receipt under:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_SEB7_EARLY_EVIDENCE-dd4fbc3c-*/
+deploy.receipt.txt
+```
+
+Then verify:
+
+```text
+FINAL_STATUS=PASS_SEB7_EARLY_EVIDENCE_EXACT_SHA_CUTOVER
+real FORWARD_ACTIVATION_WATERMARK
+core runtime parity 6/6
+web release parity
+presentation/current exact SHA
+natural scheduler continuation
+BS/PAPER timers active
+BE timers enabled=0
+READY/PAPER/Telegram/BE/LIVE mutation=NO
+```
+
+Only after those checks should SEB-7 be marked fully complete and final
+post-deploy Git closeout be written.
