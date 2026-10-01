@@ -21,11 +21,10 @@
       <button class="btn secondary" id="refresh">Refresh</button>
     </div>
   </header>
-  <p class="performance-note">Hanya sinyal yang diterima Signal Dev setelah aktivasi.
-    Baseline READY dan riwayat legacy tidak digabung. TP1 hit bukan realized win rate.</p>
+  <p class="performance-note">Hanya sinyal yang diterima Signal Dev setelah aktivasi. Untuk periode terbatas, cohort performance memakai Entry/Fill dan batas hari kalender WIB (end-exclusive). Ringkasan atas mengikuti filter Status + Lane. Baseline READY dan riwayat legacy tidak digabung. TP1 hit bukan realized win rate.</p>
   <section class="panel performance-controls">
-    <label>Periode <select id="period"><option value="all">Semua</option><option value="24">24 jam</option>
-      <option value="168">7 hari</option><option value="720">30 hari</option></select></label>
+    <label>Periode <select id="period"><option value="all">Semua</option><option value="24">Hari ini · 00:00–23:59 WIB</option>
+      <option value="168">7 hari kalender WIB</option><option value="720">30 hari kalender WIB</option></select></label>
     <label>Status <select id="filter"><option value="all">Semua</option><option value="active">Aktif</option>
       <option value="ready">READY / Pending</option><option value="terminal">Terminal</option>
       <option value="tp1">TP1+</option><option value="tp2">TP2+</option><option value="tp3">TP3+</option>
@@ -112,4 +111,4 @@
   <section class="panel"><div class="panel-head"><h2>Detail rencana</h2></div>
     <div id="detail" class="trade-detail-panel detail-empty">Pilih sinyal untuk melihat rencana, waktu lifecycle, dan target.</div></section>
   <footer><span>Presentation only · BE tidak tersambung</span><span id="watermark"></span></footer>
-</div><script src="/static/performance.js?v=10b3"></script></body></html>
+</div><script src="/static/performance.js?v=10b4"></script></body></html>
