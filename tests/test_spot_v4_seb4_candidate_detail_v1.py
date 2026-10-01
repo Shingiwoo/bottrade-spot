@@ -329,4 +329,4 @@ def test_seb4_deep_detection_is_lazy_and_preserves_causal_clocks():
 
 def test_seb4_asset_version():
     html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
-    assert "/static/app.js?v=10a39" in html
+    assert "/static/app.js?v=10a40" in html

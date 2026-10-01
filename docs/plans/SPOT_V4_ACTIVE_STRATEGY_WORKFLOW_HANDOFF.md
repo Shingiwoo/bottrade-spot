@@ -3299,3 +3299,85 @@ SEB-5R — Consumer-State Mismatch Explanation Bridge
 SEB-5R is presentation/explainability-only. It must exact-identity join the
 PAPER consumer state and reasons without changing BS, READY, PAPER, Telegram,
 BE or LIVE authority.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-5R complete — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = SOURCE COMPLETE / MERGED
+SEB-2  = SOURCE COMPLETE / MERGED
+SEB-3  = SOURCE COMPLETE / MERGED
+SEB-4  = SOURCE COMPLETE / MERGED
+SEB-5  = READ-ONLY AUDIT COMPLETE
+SEB-5R = SOURCE COMPLETE / VALIDATED
+SEB-6  = NEXT
+SEB-7  = DEPLOY STAGE / NOT STARTED
+
+production Early Evidence activation = DEFERRED
+```
+
+SEB-5R introduces only a bounded consumer explanation block:
+
+```text
+SPOT_V4_CONSUMER_STATE_EXPLANATION_V1
+```
+
+It exact-joins:
+
+```text
+signal_id
++ opportunity_id
++ generation_id
++ symbol
+```
+
+and can explain:
+
+```text
+canonical plan/READY state
+canonical geometry availability
+PAPER admission state
+PAPER position state
+PAPER rejection reasons
+FAST admission lifecycle
+current FAST episode
+pending-decision state
+consumer actionability state
+```
+
+without creating any entry, invalidation, target, READY or PAPER state.
+
+Current live HEMI read-only acceptance:
+
+```text
+CANONICAL_READY
+geometry available
+PAPER SUPPRESSED
+SONAR_DECISION_MISSING
+current FAST episode NONE
+ENTRY NOW NO
+```
+
+Current MOVR is not READY and does not inherit historical pending state.
+
+Validation:
+
+```text
+124 / 124 PASS
+Node syntax PASS
+Python compile PASS
+git diff --check PASS
+```
+
+No runtime service was restarted and Early Evidence production activation is
+still deferred to SEB-7.
+
+Next:
+
+```text
+SEB-6 — freeze a forward cohort and validate lead-lag / false-attention quality.
+Do not tune thresholds from the same cohort.
+```

@@ -1721,6 +1721,23 @@ function detailEarlyCurrentBsLabel(early) {
   return "UNKNOWN";
 }
 
+function detailConsumerState(early) {
+  const consumer = early?.consumer_state;
+  return consumer && typeof consumer === "object" ? consumer : null;
+}
+
+function detailConsumerReason(consumer) {
+  if (!consumer) return null;
+  const reasons = Array.isArray(consumer.paper_rejection_reasons)
+    ? consumer.paper_rejection_reasons.filter(Boolean)
+    : [];
+  if (reasons.length) return reasons.join(", ");
+  return consumer.consumer_actionability_state
+    || consumer.paper_admission_state
+    || consumer.paper_position_state
+    || null;
+}
+
 function detailEarlyActionability(early, plan) {
   if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
     return detailActionability(null, plan);
@@ -1729,6 +1746,72 @@ function detailEarlyActionability(early, plan) {
     return detailActionability(null, plan);
   }
   if (!early) return detailActionability(null, null);
+
+  const consumer = (
+    early?.consumer_state && typeof early.consumer_state === "object"
+      ? early.consumer_state
+      : null
+  );
+  if (
+    consumer?.exact_identity_complete === true
+    && consumer?.exact_identity_match === true
+    && consumer?.canonical_ready === true
+  ) {
+    const admission = String(consumer.paper_admission_state || "").toUpperCase();
+    const position = String(consumer.paper_position_state || "").toUpperCase();
+    const consumerState = String(consumer.consumer_actionability_state || "").toUpperCase();
+    const rejectionReasons = Array.isArray(consumer.paper_rejection_reasons)
+      ? consumer.paper_rejection_reasons.filter(Boolean)
+      : [];
+    const reason = rejectionReasons.length
+      ? rejectionReasons.join(", ")
+      : consumer.consumer_actionability_state
+        || consumer.paper_admission_state
+        || consumer.paper_position_state
+        || null;
+
+    if (admission === "SUPPRESSED") {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER SUPPRESSED",
+        reason: "PAPER admission suppressed" + (reason ? " · " + reason : "")
+      };
+    }
+    if (consumerState === "PAPER_TERMINAL" || position.startsWith("CLOSED_")) {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER TERMINAL",
+        reason: "PAPER terminal · " + (position || reason || "TERMINAL")
+      };
+    }
+    if (admission === "PENDING_DECISION") {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER DECISION PENDING",
+        reason: reason ? "Pending exact consumer decision · " + reason : "Pending exact consumer decision"
+      };
+    }
+    if (admission === "ADMITTED" && position === "READY") {
+      return {
+        entryNow: "NO",
+        status: "PAPER READY · CURRENT GEOMETRY NOT AVAILABLE",
+        reason: "Exact PAPER READY consumer state exists, tetapi ENTRY NOW tetap membutuhkan current real ready_pending_positions geometry."
+      };
+    }
+    if (admission === "ADMITTED" && position === "OPEN") {
+      return {
+        entryNow: "NO · POSITION ALREADY OPEN",
+        status: "OPEN",
+        reason: "Exact PAPER consumer menunjukkan posisi sudah OPEN."
+      };
+    }
+    return {
+      entryNow: "NO",
+      status: "CANONICAL READY · NOT PAPER-ACTIVE",
+      reason: "Canonical geometry exists, tetapi exact downstream PAPER consumer belum memberi current actionable READY state."
+    };
+  }
+
   if (early.current_ready === true || early.current_plan_available === true) {
     return {
       entryNow: "NO",
@@ -1752,6 +1835,42 @@ function detailEarlyActionability(early, plan) {
 function detailEarlyNextConditions(early, plan) {
   if (planHasValidGeometry(plan)) return detailNextConditions(null, plan);
   if (!early) return detailNextConditions(null, null);
+
+  const consumer = (
+    early?.consumer_state && typeof early.consumer_state === "object"
+      ? early.consumer_state
+      : null
+  );
+  if (
+    consumer?.exact_identity_complete === true
+    && consumer?.exact_identity_match === true
+    && consumer?.canonical_ready === true
+  ) {
+    const admission = String(consumer.paper_admission_state || "").toUpperCase();
+    const position = String(consumer.paper_position_state || "").toUpperCase();
+    const consumerState = String(consumer.consumer_actionability_state || "").toUpperCase();
+    if (admission === "SUPPRESSED") {
+      return [
+        consumer.current_fast_strength_episode_id
+          ? "Wait fresh exact Sonar decision for the current FAST-strength episode"
+          : "Wait a new current FAST-strength episode + fresh exact Sonar decision",
+        "Do not reuse stale Canonical READY; require a new causal/current qualification path"
+      ];
+    }
+    if (consumerState === "PAPER_TERMINAL" || position.startsWith("CLOSED_")) return [
+      "Wait a new opportunity / generation; terminal PAPER state is not re-entry authority",
+      "Require a newly admitted exact current PAPER READY plan before ENTRY NOW"
+    ];
+    if (admission === "PENDING_DECISION") return [
+      "Wait exact pending Sonar / FAST admission evaluation for this identity",
+      "Do not treat pending decision as READY or ENTRY NOW"
+    ];
+    return [
+      "Require exact current PAPER-active READY state for this identity",
+      "Require valid ready_pending_positions geometry before ENTRY NOW"
+    ];
+  }
+
   if (early.current_ready === true || early.current_plan_available === true) return [
     "Require exact current real READY plan from ready_pending_positions",
     "Require valid entry / invalidation / target geometry before ENTRY NOW"
@@ -2025,6 +2144,7 @@ function renderDeepDetailPayload(payload, section="detection") {
 
   const detection = payload?.detection_evidence || {};
   const early = detection.early_evidence || {};
+  const consumer = early.consumer_state || {};
   const sonar = detection.sonar || {};
   const mover = detection.market_mover || {};
   const structure = payload?.full_structure || {};
@@ -2051,6 +2171,14 @@ function renderDeepDetailPayload(payload, section="detection") {
     `Current Gate: ${early.current_bs_status || "—"}`,
     `Current Blocker: ${early.current_blocker || "—"}`,
     `Current Plan / READY: ${early.current_plan_available ? "PLAN YES" : "PLAN NO"} / ${early.current_ready ? "READY YES" : "READY NO"}`,
+    `Canonical Geometry: ${consumer.canonical_plan_geometry_available === true ? "AVAILABLE · NOT ENTRY AUTHORITY" : consumer.available ? "NOT AVAILABLE" : "—"}`,
+    `PAPER Admission / Position: ${consumer.paper_admission_state || "—"} / ${consumer.paper_position_state || "—"}`,
+    `PAPER Rejection Reasons:\n${deepListText(consumer.paper_rejection_reasons)}`,
+    `FAST Admission Lifecycle: ${consumer.fast_admission_lifecycle_state || "—"}`,
+    `Current FAST Episode: ${consumer.available ? consumer.current_fast_strength_episode_id || "NONE" : "—"}`,
+    `Pending Decision: ${consumer.pending_decision_state || "—"}`,
+    `Consumer Actionability: ${consumer.consumer_actionability_state || "—"}`,
+    `Consumer Identity: ${consumer.exact_identity_complete === true && consumer.exact_identity_match === true ? "EXACT" : consumer.available ? "INCOMPLETE / MISMATCH" : "—"}`,
     `Sonar Current: ${sonar.current_state || "—"} · score ${sonar.current_score ?? "—"} · ${sonar.current_pulse || "—"}`,
     `Sonar First / Last: ${localTime(sonar.first_seen_at)} / ${localTime(sonar.last_seen_at)}`,
     `Sonar Peak: ${sonar.peak_state || "—"} · score ${sonar.peak_score ?? "—"} · ${localTime(sonar.peak_detected_at)}`,
@@ -2250,10 +2378,24 @@ function candidateHumanReadableDetailText(selection) {
 
   const { symbol, candidate, sourceRow, plan } = context;
   const early = detailEarlyEvidenceRow(symbol, sourceRow);
+  const consumer = detailConsumerState(early);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
-  const action = candidate ? detailActionability(candidate, plan) : early ? detailEarlyActionability(early, plan) : detailActionability(candidate, plan);
-  const next = candidate ? detailNextConditions(candidate, plan) : early ? detailEarlyNextConditions(early, plan) : detailNextConditions(candidate, plan);
+  const useEarlyActionability = Boolean(early && selection.source === "EARLY_EVIDENCE");
+  const action = useEarlyActionability
+    ? detailEarlyActionability(early, plan)
+    : candidate
+      ? detailActionability(candidate, plan)
+      : early
+        ? detailEarlyActionability(early, plan)
+        : detailActionability(candidate, plan);
+  const next = useEarlyActionability
+    ? detailEarlyNextConditions(early, plan)
+    : candidate
+      ? detailNextConditions(candidate, plan)
+      : early
+        ? detailEarlyNextConditions(early, plan)
+        : detailNextConditions(candidate, plan);
   const horizon = detailHorizonContext(candidate, plan, selection.source);
   const deepCached = currentDeepDetail(symbol);
   const deep = deepCached?.payload || null;
@@ -2328,6 +2470,20 @@ function candidateHumanReadableDetailText(selection) {
   copyDetailField(sonarRows, "Internal Current", detailEarlyInternalCurrent(early));
   copyDetailField(sonarRows, "Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null);
   copyDetailField(sonarRows, "Current Gate", early?.current_bs_status || null);
+  copyDetailField(sonarRows, "Canonical Geometry", consumer
+    ? consumer.canonical_plan_geometry_available === true
+      ? "AVAILABLE · NOT ENTRY AUTHORITY"
+      : "NOT AVAILABLE"
+    : null);
+  copyDetailField(sonarRows, "PAPER Admission", consumer?.paper_admission_state || null);
+  copyDetailField(sonarRows, "PAPER Position", consumer?.paper_position_state || null);
+  copyDetailField(sonarRows, "PAPER Reason", consumer ? detailConsumerReason(consumer) : null);
+  copyDetailField(sonarRows, "FAST Admission Lifecycle", consumer?.fast_admission_lifecycle_state || null);
+  copyDetailField(sonarRows, "Current FAST Episode", consumer
+    ? consumer.current_fast_strength_episode_id || "NONE"
+    : null);
+  copyDetailField(sonarRows, "Pending Decision", consumer?.pending_decision_state || null);
+  copyDetailField(sonarRows, "Consumer State", consumer?.consumer_actionability_state || null);
   copyDetailField(sonarRows, "Detection", detailSonarDetectionStatus(candidate, plan, sonar, peak));
   copyDetailField(sonarRows, "First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null);
   copyDetailField(sonarRows, "Peak", peak.state
@@ -2440,11 +2596,25 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const sourceReadyPlan = source === "READY_PENDING" && currentRealPlan(sourceRow) ? sourceRow : null;
   const plan = sourceReadyPlan || currentRealPlanForSymbol(symbol);
   const early = detailEarlyEvidenceRow(symbol, sourceRow);
+  const consumer = detailConsumerState(early);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
-  const action = c ? detailActionability(c, plan) : early ? detailEarlyActionability(early, plan) : detailActionability(c, plan);
-  const nextConditions = c ? detailNextConditions(c, plan) : early ? detailEarlyNextConditions(early, plan) : detailNextConditions(c, plan);
+  const useEarlyActionability = Boolean(early && source === "EARLY_EVIDENCE");
+  const action = useEarlyActionability
+    ? detailEarlyActionability(early, plan)
+    : c
+      ? detailActionability(c, plan)
+      : early
+        ? detailEarlyActionability(early, plan)
+        : detailActionability(c, plan);
+  const nextConditions = useEarlyActionability
+    ? detailEarlyNextConditions(early, plan)
+    : c
+      ? detailNextConditions(c, plan)
+      : early
+        ? detailEarlyNextConditions(early, plan)
+        : detailNextConditions(c, plan);
   const horizon = detailHorizonContext(c, plan, source);
   const price = plan?.current_price
     ?? c?.price
@@ -2505,6 +2675,20 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     ["Internal Current", detailEarlyInternalCurrent(early)],
     ["Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null],
     ["Current Gate", early?.current_bs_status || null],
+    ["Canonical Geometry", consumer
+      ? consumer.canonical_plan_geometry_available === true
+        ? "AVAILABLE · NOT ENTRY AUTHORITY"
+        : "NOT AVAILABLE"
+      : null],
+    ["PAPER Admission", consumer?.paper_admission_state || null],
+    ["PAPER Position", consumer?.paper_position_state || null],
+    ["PAPER Reason", consumer ? detailConsumerReason(consumer) : null],
+    ["FAST Admission Lifecycle", consumer?.fast_admission_lifecycle_state || null],
+    ["Current FAST Episode", consumer
+      ? consumer.current_fast_strength_episode_id || "NONE"
+      : null],
+    ["Pending Decision", consumer?.pending_decision_state || null],
+    ["Consumer State", consumer?.consumer_actionability_state || null],
     ["Detection", detectionStatus],
     ["First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null],
     ["Peak", peak.state ? `${peak.state}${peak.score == null ? "" : " · score " + peak.score}` : null],

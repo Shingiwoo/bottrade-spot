@@ -2234,3 +2234,103 @@ consumer status/reason codes, but such fields remain read-only and have:
 decision_authority=NONE
 execution_effect=NONE
 ```
+
+
+---
+
+## Consumer-State Explanation Contract V1 — SEB-5R — 2026-10-02
+
+Presentation-only model:
+
+```text
+SPOT_V4_CONSUMER_STATE_EXPLANATION_V1@1.0.0
+```
+
+### Exact identity
+
+A PAPER admission/lifecycle/pending row may describe a current canonical
+opportunity only when all fields match:
+
+```text
+signal_id
+opportunity_id
+generation_id
+symbol
+```
+
+Symbol-only, signal-only, or mixed-generation joins are forbidden.
+
+### Source snapshot parity
+
+Consumer explanation reads:
+
+```text
+SPOT_V4_FAST_ADMISSION_LIFECYCLE_V1
+SPOT_V4_FAST_READY_PENDING_DECISION_V1
+```
+
+only when their `evaluated_at` equals the canonical PAPER
+`latest_status.json.evaluated_at` used by the presentation snapshot.
+
+A missing/mismatched optional explanation source is fail-open for presentation
+explanation only. It cannot modify BS or PAPER.
+
+### Canonical geometry availability
+
+```text
+canonical_plan_geometry_available
+```
+
+is an informational boolean proving that canonical BS owns positive entry,
+structural invalidation and target geometry.
+
+It is explicitly **not** an actionable plan path.
+
+```text
+canonical_plan_geometry_available=true
+!=
+ENTRY NOW
+```
+
+ENTRY authority remains:
+
+```text
+exact current real ready_pending_positions row
++ position_state=READY
++ valid active geometry
+```
+
+### Consumer states
+
+Supported explanation states include:
+
+```text
+NOT_APPLICABLE_CURRENT_BS_NOT_READY
+SUPPRESSED
+PENDING_DECISION
+ADMITTED
+NOT_PAPER_ACTIVE
+```
+
+and actionability classifications include:
+
+```text
+CURRENT_BS_NOT_CANONICAL_READY
+PAPER_ADMISSION_SUPPRESSED
+PAPER_PENDING_DECISION
+PAPER_READY
+PAPER_OPEN
+PAPER_TERMINAL
+PAPER_ACTIVE_OBSERVATION
+CANONICAL_READY_NOT_PAPER_ACTIVE
+```
+
+All fields are read-only:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+presentation_only=true
+```
+
+No canonical READY, PAPER, Telegram, BE, or LIVE semantics change.

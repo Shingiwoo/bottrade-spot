@@ -444,6 +444,264 @@ def _optional_early_evidence_candidates(research_root, now):
         row["early_evidence_rank"] = index
     return selected[:40], None
 
+CONSUMER_STATE_MODEL = "SPOT_V4_CONSUMER_STATE_EXPLANATION_V1"
+CONSUMER_STATE_SCHEMA = "1.0.0"
+FAST_ADMISSION_LIFECYCLE_MODEL = "SPOT_V4_FAST_ADMISSION_LIFECYCLE_V1"
+FAST_READY_PENDING_MODEL = "SPOT_V4_FAST_READY_PENDING_DECISION_V1"
+
+
+def _positive_number(value):
+    try:
+        return float(value) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _canonical_geometry_available(context):
+    context = context if isinstance(context, dict) else {}
+    plan = context.get("plan")
+    if not isinstance(plan, dict):
+        return False
+    entry = (plan.get("entry_plan") or {}).get("entry_reference")
+    invalidation = (plan.get("invalidation") or {}).get("structural_price")
+    targets = plan.get("targets")
+    valid_targets = [
+        target for target in (targets or [])
+        if isinstance(target, dict) and _positive_number(target.get("price"))
+    ]
+    return bool(_positive_number(entry) and _positive_number(invalidation) and valid_targets)
+
+
+def _exact_consumer_identity(row, *, signal_id, symbol, opportunity_id, generation_id):
+    if not isinstance(row, dict):
+        return False
+    return (
+        str(row.get("signal_id") or "") == str(signal_id or "")
+        and str(row.get("symbol") or "").upper() == str(symbol or "").upper()
+        and str(row.get("opportunity_id") or "") == str(opportunity_id or "")
+        and str(row.get("generation_id") or "") == str(generation_id or "")
+    )
+
+
+def _optional_paper_explainability_rows(
+    paper_root,
+    status_evaluated_at,
+    *,
+    filename,
+    expected_model,
+):
+    """Optional exact-identity consumer evidence; never changes PAPER state."""
+    path = paper_root / filename
+    try:
+        value = read(path)
+        require(value.get("model") == expected_model, "CONSUMER_EXPLAIN_MODEL_MISMATCH")
+        require(
+            stamp(value.get("evaluated_at")) == stamp(status_evaluated_at),
+            "CONSUMER_EXPLAIN_SNAPSHOT_MISMATCH",
+        )
+        rows = value.get("rows")
+        require(isinstance(rows, list), "CONSUMER_EXPLAIN_ROWS_INVALID")
+        safe_rows = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            if row.get("decision_authority") != "NONE":
+                continue
+            if row.get("execution_effect") != "NONE":
+                continue
+            safe_rows.append(row)
+        return safe_rows, None
+    except Unavailable as exc:
+        return [], str(exc)
+
+
+def _consumer_state_explanation(
+    early_row,
+    *,
+    canonical_contexts,
+    signals_by_id,
+    lifecycle_rows,
+    pending_rows,
+    lifecycle_error=None,
+    pending_error=None,
+):
+    """Explain current consumer state without creating actionability or plan geometry."""
+    early_row = early_row if isinstance(early_row, dict) else {}
+    symbol = str(early_row.get("symbol") or "").upper()
+    opportunity_id = early_row.get("current_opportunity_id")
+    expected_generation_id = early_row.get("current_generation_id")
+    context = (
+        canonical_contexts.get(opportunity_id)
+        if opportunity_id and isinstance(canonical_contexts, dict)
+        else None
+    )
+    context = context if isinstance(context, dict) else {}
+    context_plan = context.get("plan") if isinstance(context.get("plan"), dict) else {}
+    context_generation_id = context.get("generation_id") or context_plan.get("generation_id")
+    context_symbol = str(context.get("symbol") or context_plan.get("symbol") or "").upper()
+    plan_status = str(context.get("plan_status") or "")
+    canonical_ready = bool(
+        context
+        and plan_status == "CANONICAL_READY"
+        and context.get("canonical_ready") is True
+    )
+
+    base = {
+        "model": CONSUMER_STATE_MODEL,
+        "schema_version": CONSUMER_STATE_SCHEMA,
+        "available": bool(context),
+        "exact_identity_complete": False,
+        "exact_identity_match": False,
+        "symbol": symbol or None,
+        "opportunity_id": opportunity_id,
+        "generation_id": context_generation_id or expected_generation_id,
+        "signal_id": context.get("signal_id"),
+        "plan_hash": context.get("plan_hash"),
+        "canonical_plan_status": plan_status or None,
+        "canonical_ready": canonical_ready,
+        "canonical_plan_geometry_available": (
+            _canonical_geometry_available(context) if canonical_ready else False
+        ),
+        "paper_signal_present": False,
+        "paper_admission_state": (
+            "NOT_APPLICABLE_CURRENT_BS_NOT_READY"
+            if not canonical_ready else "UNKNOWN_EXACT_CONSUMER_STATE"
+        ),
+        "paper_position_state": None,
+        "paper_rejection_reasons": [],
+        "fast_admission_lifecycle_state": None,
+        "current_fast_strength_episode_id": None,
+        "pending_decision_state": "NONE",
+        "consumer_actionability_state": (
+            "CURRENT_BS_NOT_CANONICAL_READY"
+            if not canonical_ready else "CANONICAL_READY_CONSUMER_UNKNOWN"
+        ),
+        "source_errors": [
+            error for error in (lifecycle_error, pending_error) if error
+        ],
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }
+
+    if not context:
+        base["paper_admission_state"] = "NO_EXACT_CURRENT_CANONICAL_IDENTITY"
+        base["consumer_actionability_state"] = "NO_EXACT_CURRENT_CANONICAL_IDENTITY"
+        return base
+    if not symbol or not opportunity_id:
+        base["paper_admission_state"] = "CURRENT_IDENTITY_INCOMPLETE"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_INCOMPLETE"
+        return base
+    if context_symbol != symbol:
+        base["paper_admission_state"] = "CURRENT_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_MISMATCH"
+        return base
+    if (
+        expected_generation_id
+        and context_generation_id
+        and str(expected_generation_id) != str(context_generation_id)
+    ):
+        base["paper_admission_state"] = "CURRENT_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_MISMATCH"
+        return base
+    if not canonical_ready:
+        return base
+
+    signal_id = context.get("signal_id")
+    generation_id = context_generation_id
+    if not all((signal_id, opportunity_id, generation_id, symbol)):
+        base["paper_admission_state"] = "CANONICAL_READY_IDENTITY_INCOMPLETE"
+        base["consumer_actionability_state"] = "CANONICAL_READY_IDENTITY_INCOMPLETE"
+        return base
+
+    base["generation_id"] = generation_id
+    base["signal_id"] = signal_id
+    base["exact_identity_complete"] = True
+    base["exact_identity_match"] = True
+
+    paper_signal = signals_by_id.get(signal_id) if isinstance(signals_by_id, dict) else None
+    if paper_signal is not None and not _exact_consumer_identity(
+        paper_signal,
+        signal_id=signal_id,
+        symbol=symbol,
+        opportunity_id=opportunity_id,
+        generation_id=generation_id,
+    ):
+        base["exact_identity_match"] = False
+        base["paper_admission_state"] = "PAPER_SIGNAL_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "PAPER_SIGNAL_IDENTITY_MISMATCH"
+        return base
+
+    lifecycle = next(
+        (
+            row for row in lifecycle_rows
+            if _exact_consumer_identity(
+                row,
+                signal_id=signal_id,
+                symbol=symbol,
+                opportunity_id=opportunity_id,
+                generation_id=generation_id,
+            )
+        ),
+        None,
+    )
+    pending = next(
+        (
+            row for row in pending_rows
+            if _exact_consumer_identity(
+                row,
+                signal_id=signal_id,
+                symbol=symbol,
+                opportunity_id=opportunity_id,
+                generation_id=generation_id,
+            )
+        ),
+        None,
+    )
+
+    if paper_signal is not None:
+        position_state = str(paper_signal.get("position_state") or "").upper() or None
+        base["paper_signal_present"] = True
+        base["paper_admission_state"] = "ADMITTED"
+        base["paper_position_state"] = position_state
+        if position_state == "READY":
+            base["consumer_actionability_state"] = "PAPER_READY"
+        elif position_state == "OPEN":
+            base["consumer_actionability_state"] = "PAPER_OPEN"
+        elif (
+            bool(paper_signal.get("terminal"))
+            or str(position_state or "").startswith("CLOSED_")
+        ):
+            base["consumer_actionability_state"] = "PAPER_TERMINAL"
+        else:
+            base["consumer_actionability_state"] = "PAPER_ACTIVE_OBSERVATION"
+    elif lifecycle is not None and lifecycle.get("gate_admitted") is False:
+        base["paper_admission_state"] = "SUPPRESSED"
+        base["paper_rejection_reasons"] = list(lifecycle.get("gate_reason_codes") or [])[:16]
+        base["consumer_actionability_state"] = "PAPER_ADMISSION_SUPPRESSED"
+    elif pending is not None:
+        base["paper_admission_state"] = "PENDING_DECISION"
+        base["paper_rejection_reasons"] = list(pending.get("reason_codes") or [])[:16]
+        base["consumer_actionability_state"] = "PAPER_PENDING_DECISION"
+    elif not base["source_errors"]:
+        base["paper_admission_state"] = "NOT_PAPER_ACTIVE"
+        base["consumer_actionability_state"] = "CANONICAL_READY_NOT_PAPER_ACTIVE"
+
+    if lifecycle is not None:
+        base["fast_admission_lifecycle_state"] = lifecycle.get("lifecycle_state")
+        base["current_fast_strength_episode_id"] = lifecycle.get(
+            "current_fast_strength_episode_id"
+        )
+    if pending is not None:
+        base["pending_decision_state"] = pending.get("state") or "PENDING_DECISION"
+        if base["current_fast_strength_episode_id"] is None:
+            base["current_fast_strength_episode_id"] = pending.get(
+                "fast_strength_episode_id"
+            )
+
+    return base
+
+
 def _attach_resilience(row, resilience_index):
     symbol = str(row.get("symbol") or "").upper()
     context = resilience_index.get(symbol)
@@ -786,6 +1044,34 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     # produced a Signal Dev record. This is opportunity-scoped, never a
     # permanent symbol blacklist: a genuinely new opportunity may appear later.
     contexts = {r["opportunity_id"]: r for r in canonical["contexts"]}
+    lifecycle_rows, lifecycle_explain_error = _optional_paper_explainability_rows(
+        paper_root,
+        status.get("evaluated_at"),
+        filename="fast_admission_lifecycle.json",
+        expected_model=FAST_ADMISSION_LIFECYCLE_MODEL,
+    )
+    pending_rows, pending_explain_error = _optional_paper_explainability_rows(
+        paper_root,
+        status.get("evaluated_at"),
+        filename="fast_ready_pending_decision.json",
+        expected_model=FAST_READY_PENDING_MODEL,
+    )
+    signals_by_id = {
+        row.get("signal_id"): row
+        for row in signals
+        if isinstance(row, dict) and row.get("signal_id")
+    }
+    for row in early_evidence_candidates:
+        row["consumer_state"] = _consumer_state_explanation(
+            row,
+            canonical_contexts=contexts,
+            signals_by_id=signals_by_id,
+            lifecycle_rows=lifecycle_rows,
+            pending_rows=pending_rows,
+            lifecycle_error=lifecycle_explain_error,
+            pending_error=pending_explain_error,
+        )
+
     candidates = []
     ready_rotation_excluded = 0
     by_symbol = {r["symbol"]: r for r in discovery["candidates"]}
@@ -959,6 +1245,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "early_evidence_candidate_count": len(early_evidence_candidates),
             "early_evidence_source_error": early_evidence_error,
             "early_evidence_attention_only": True,
+            "early_evidence_consumer_state_model": CONSUMER_STATE_MODEL,
+            "early_evidence_consumer_lifecycle_error": lifecycle_explain_error,
+            "early_evidence_consumer_pending_error": pending_explain_error,
             "rotation_target_count": presentation_target,
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,
