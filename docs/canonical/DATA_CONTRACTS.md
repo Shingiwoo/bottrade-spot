@@ -2171,3 +2171,66 @@ silently rebinding by symbol.
 No threshold, score, lane, strategy/profile, anti-chase, qualification,
 canonical READY, PAPER lifecycle, Telegram delivery, BE or LIVE-order semantics
 change in SEB-4.
+
+
+---
+
+## Canonical READY vs consumer-active READY terminology — SEB-5 clarification — 2026-10-02
+
+The following states are distinct and must not be collapsed by presentation or
+research adapters.
+
+### Canonical BS READY
+
+```text
+SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+plan_status=CANONICAL_READY
+canonical_ready=true
+```
+
+Meaning: BS has produced an immutable canonical plan for the exact current
+opportunity/generation identity.
+
+This state alone is not execution or presentation entry authority.
+
+### PAPER-active READY
+
+```text
+persisted canonical Signal Dev PAPER row
+position_state=READY
+```
+
+Meaning: the downstream PAPER consumer has admitted and persisted the exact
+plan and its economic lifecycle is currently READY.
+
+The Live presentation's `ready_pending_positions` is derived from this
+consumer-active state, not directly from the canonical READY feed.
+
+Therefore:
+
+```text
+canonical_ready=true
+does not imply
+ready_pending_positions contains the symbol
+```
+
+A canonical READY plan may be absent from `ready_pending_positions` because:
+
+```text
+PAPER admission was suppressed
+PAPER lifecycle is already OPEN
+PAPER lifecycle is terminal
+exact consumer identity is absent/stale
+```
+
+Candidate Detail must never turn a canonical READY mirror into `ENTRY NOW`
+without the existing exact current real PAPER-active READY row and valid
+geometry.
+
+For explainability, future presentation work may expose exact downstream
+consumer status/reason codes, but such fields remain read-only and have:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+```
