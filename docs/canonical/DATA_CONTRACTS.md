@@ -1486,3 +1486,88 @@ Authority is unchanged:
 
 MICRO_ACCELERATION and alerts_this_hour are evidence/persistence context only.
 They cannot directly create ENTRY, READY, PAPER, Telegram, BE, or LIVE actions.
+
+
+## Early Evidence Bridge V1 — SEB-1 source contract — 2026-10-01
+
+`SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1` is a bounded, non-authoritative
+research/read-model ledger for early mover evidence.
+
+Primary runtime artifacts when activated:
+
+    research/spot_v4_early_evidence_bridge_v1/latest.json
+    research/spot_v4_early_evidence_bridge_v1/state.json
+
+The ledger does not own discovery, Strategy/Profile selection, canonical
+opportunity identity, entry qualification, READY, PAPER, Telegram, BE, or
+LIVE orders.
+
+Hard authority contract:
+
+    decision_authority = NONE
+    execution_effect = NONE
+    automatic_promotion = false
+    changes_admission = false
+    changes_score = false
+    ready_mutation = false
+    paper_mutation = false
+    telegram_mutation = false
+    be_mutation = false
+    live_order_change = false
+
+SEB-1 external scope is limited to stable CoinSonar V2 Binance Spot
+`MICRO_ACCELERATION` events already persisted by External Intelligence
+Shadow V1.1. Source messages are de-duplicated by their stable `event_id`.
+
+Episode identity is not symbol-only. Before SEB-2 canonical identity linking,
+the bridge uses:
+
+    symbol
+    + bounded episode
+    + stable source-event anchor
+
+A later-arriving earlier source event may correct
+`external_first_seen_at`, but it must not rebind the already established
+bridge `episode_id` or its identity anchor.
+
+The three clocks are intentionally distinct:
+
+    external_first_seen_at / external_last_seen_at
+        = source-observed event time
+
+    external_runtime_first_ingested_at /
+    external_runtime_last_ingested_at
+        = External Intelligence fetched_at
+
+    bridge_first_seen_at / bridge_last_seen_at
+        = time the bounded bridge first/currently observed the episode
+
+Freshness is fail-closed: both source-event recency and runtime-ingestion
+recency must satisfy the bridge freshness window. A recently fetched old
+source event cannot become fresh merely because it was ingested recently.
+
+Internal evidence is current/bridge-observed evidence only in SEB-1.
+`internal_first_seen_at` remains null with
+`internal_first_seen_status=NOT_AVAILABLE_CAUSALLY` unless a future stage
+can reconstruct exact episode-first timing from causal source events.
+Current internal state and bridge-observed internal peak state are retained
+separately so later NORMAL/DECAY/EXTENDED state cannot silently erase a
+stronger state previously observed by the bridge.
+
+Current BS linkage is deliberately deferred:
+
+    current_opportunity_id = null
+    current_generation_id = null
+    current_bs_status = DEFERRED_TO_SEB2
+
+The ledger is bounded:
+
+    retention_hours = 72
+    episode_gap_seconds = 1800
+    max_episodes = 500
+    max_events_per_episode = 64
+
+No unbounded bridge event log is part of the SEB-1 contract. No new scheduler
+is introduced; source integration is fail-open from the existing External
+Intelligence sidecar. Decision Board and Candidate Detail integration remain
+out of scope until SEB-3 and SEB-4.
