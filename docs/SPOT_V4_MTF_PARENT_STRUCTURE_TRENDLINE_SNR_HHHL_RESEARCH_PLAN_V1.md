@@ -745,6 +745,201 @@ Final 1H 5/5 confirmation remains separate.
 
 ---
 
+### 7.5 Resolving a parent HH candidate from 5M behavior
+
+The OPN 1H / 15M / 5M fixture adds an important rule that must be explicit in the implementation.
+
+When 1H has rallied into a new local extreme, the current high is initially a **candidate terminal high**, not yet a confirmed 1H HH.
+
+Example concept:
+
+```text
+1H upswing
+-> current extreme
+-> 1H_HH_CANDIDATE
+```
+
+The system must then inspect the 5M structure around that candidate area.
+
+#### Case A — 5M breaks out and accepts above the candidate high
+
+If 5M produces a causal breakout through the candidate-high area and then demonstrates acceptance/hold above it, the hypothesis that the old level was the **terminal** 1H HH is invalidated.
+
+This does **not** mean the bullish 1H structure failed.
+
+It means the 1H upswing is still extending and the terminal-high candidate must move forward.
+
+State concept:
+
+```text
+1H_HH_CANDIDATE @ old_high
+-> 5M breakout above old_high
+-> accepted close / hold / valid retest above old_high
+-> old terminal-high hypothesis invalidated
+-> 1H_UPSWING_EXTENDING
+-> NEW_1H_HH_CANDIDATE at the later extreme
+```
+
+Suggested explicit reason:
+
+```text
+INVALIDATED_BY_EXTENSION
+```
+
+This distinction is mandatory:
+
+```text
+old HH candidate invalidated
+!=
+bullish parent structure invalidated
+```
+
+#### Case B — 5M fails to break/accept above the candidate high
+
+A single wick or one failed candle is **not enough** to early-confirm a parent HH.
+
+The evidence becomes meaningful when the failure to accept above the candidate high is followed by a lower-timeframe structural reversal, for example:
+
+```text
+5M repeated rejection / failed acceptance
++
+5M lower high
++
+break of a meaningful 5M HL and/or dynamic lower trendline
++
+failed reclaim
++
+bearish CHoCH/BOS or LL continuation
+```
+
+Then the parent state may progress:
+
+```text
+1H_HH_CANDIDATE
+-> 1H_HH_LTF_REVERSAL
+-> 1H_HH_EARLY_VALIDATED
+```
+
+The later 1H 5/5 pivot remains final confirmation:
+
+```text
+1H_HH_CONFIRMED_5X5
+```
+
+#### Candidate turning zone / early resistance localization
+
+This behavior also lets BS identify **where the parent swing is beginning to stall** before the final 1H 5/5 label exists.
+
+The engine should preserve an observational zone such as:
+
+```text
+parent_turning_zone
+candidate_high_zone
+failed_acceptance_zone
+```
+
+derived only from causal lower-timeframe evidence available at the cutoff.
+
+The zone may use confluence from:
+
+```text
+candidate parent extreme
+5M rejection cluster
+5M/15M horizontal SnR
+dynamic trendline interaction
+accepted/failed breakout evidence
+```
+
+but it must remain a **candidate turning zone**, not a retroactively confirmed 1H resistance level.
+
+For the OPN visual fixture discussed with the user, the area around the annotated **0.0641** high is the qualitative example:
+
+```text
+5M accepted breakout above the area
+=> old 1H terminal-HH candidate fails by extension
+
+5M cannot accept above the area
++ structural reversal develops
+=> the area gains evidence as the developing 1H terminal-HH / resistance zone
+```
+
+The numeric OPN level is a screenshot fixture only and must not become a hard-coded threshold.
+
+#### Trendline role at the structural floor
+
+This rule is also one reason 5M is sufficient as the minimum structural timeframe.
+
+After a failed breakout attempt, the engine can observe:
+
+```text
+5M lower-trendline hold
+5M lower-trendline break
+failed reclaim of the line
+distance from the projected line
+5M HH/HL/LH/LL sequence
+```
+
+without dropping to 1M.
+
+A trendline break alone is warning evidence, not sufficient parent-HH confirmation. It becomes stronger when aligned with failed acceptance and the 5M structural reversal described above.
+
+#### Symmetric rule for a parent LL candidate
+
+The same logic must be implemented symmetrically for lows:
+
+```text
+parent LL candidate
++ accepted 5M breakdown below candidate low
+=> old terminal-LL candidate invalidated by downside extension
+=> new lower LL candidate
+
+parent LL candidate
++ failed downside acceptance
++ 5M HL / break of meaningful LH
++ upper-trendline reclaim
++ bullish CHoCH/BOS
+=> parent LL EARLY_VALIDATED
+```
+
+This makes terminal-swing inference bidirectional and prevents a LONG-only implementation.
+
+#### Replay fields required for this rule
+
+At minimum record:
+
+```text
+parent_candidate_type
+parent_candidate_price
+parent_candidate_time
+candidate_zone_low
+candidate_zone_high
+ltf_break_attempted
+ltf_break_accepted
+ltf_retest_hold
+ltf_failed_acceptance
+ltf_structure_reversal
+trendline_break_state
+trendline_reclaim_state
+candidate_resolution
+candidate_resolution_at
+replacement_candidate_price
+replacement_candidate_time
+```
+
+Expected `candidate_resolution` values include:
+
+```text
+OPEN
+INVALIDATED_BY_EXTENSION
+EARLY_VALIDATED_BY_LTF_FAILURE
+FINAL_CONFIRMED_5X5
+PARENT_STRUCTURE_INVALIDATED
+```
+
+All resolution logic must use closed candles available at the decision cutoff.
+
+---
+
 ## 8. Required state model
 
 Minimum generic state vocabulary:
@@ -1474,8 +1669,12 @@ The research is complete only when all are true:
 26. **5M is the minimum structural/execution timeframe.** No mandatory parent-child structural inference is allowed below 5M.
 27. 1M is optional TELEMETRY_ONLY and has no structure, READY, trend-reversal, or parent-validation authority.
 28. Dynamic trendline is specifically part of the reason 5M can remain the structural floor: it supplies continuous trajectory evidence between discrete 5M pivots.
-29. No outcome-based candidate selection.
-30. Research results must be documented in Git before any later promotion work.
+29. A parent HH/LL extreme is initially a **terminal-swing candidate**, not a final pivot. Accepted 5M extension invalidates the old terminal candidate and rolls the candidate forward.
+30. Failed 5M breakout/acceptance alone is insufficient; early parent-HH/LL validation requires a causal lower-timeframe structural reversal, strengthened by trendline break/reclaim and SnR context.
+31. BS should preserve a causal **parent turning zone / candidate high-low zone** so it can identify where price is beginning to stall before the parent 5/5 label appears.
+32. The same resolution logic must be symmetric for HH and LL candidates.
+33. No outcome-based candidate selection.
+34. Research results must be documented in Git before any later promotion work.
 
 ---
 
