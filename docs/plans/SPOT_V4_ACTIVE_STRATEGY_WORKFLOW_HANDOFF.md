@@ -3123,3 +3123,35 @@ SEB program remains:
 ```text
 next exact task = SEB-4 — Candidate Detail
 ```
+
+
+### External Intelligence retry runtime closeout
+
+The collector-side fix is now active from exact Git SHA:
+
+```text
+a838f253652f7b9a7878296fdc09e66f4bbff2fc
+```
+
+Receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EXTERNAL_INTEL_RETRY-a838f253-20261001T165943Z/deploy.receipt.txt
+```
+
+Post-cutover:
+
+```text
+CoinTrendz Whale Hunter = FRESH
+sources_error = 0
+runtime hash parity = PASS
+BS timer = active
+PAPER timer = active
+BE timers enabled = 0
+```
+
+No service restart and no trading authority change.
+
+The merged SonarV2 tooltip enhancement remains source-only until the next
+presentation exact-SHA cutover; it is not required for collector resilience.
