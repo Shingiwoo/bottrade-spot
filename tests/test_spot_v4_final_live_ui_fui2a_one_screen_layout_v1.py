@@ -51,14 +51,19 @@ def test_fui2a_rotation_source_table_is_compact_and_bounded():
     assert 'rotationSourceStatus' in block
 
 
-def test_fui2a_desktop_density_uses_fixed_comparison_height_and_internal_scroll():
+def test_fui2a_desktop_comparison_expands_without_internal_scroll():
     _, _, css = _assets()
     assert ".comparison-row {" in css
     assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
     assert ".comparison-panel {" in css
-    assert "height:348px;" in css
+    assert "height:auto;" in css
     assert ".comparison-table-wrap {" in css
-    assert "overflow:auto;" in css
+    assert "overflow-x:hidden;" in css
+    assert "overflow-y:visible;" in css
+    assert ".trade-decision-table," in css
+    assert ".rotation-source-table {" in css
+    assert "min-width:0 !important;" in css
+    assert "table-layout:fixed;" in css
     assert ".mover-panel .mover-grid .table-wrap {" in css
     assert "max-height:none;" in css
     assert "overflow-y:visible;" in css
@@ -83,4 +88,4 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
     assert "/static/app.js?v=10a37" in html
-    assert "/static/app.css?v=10a34" in html
+    assert "/static/app.css?v=10a35" in html

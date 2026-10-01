@@ -16,7 +16,7 @@ def test_market_mover_top10_cutover_is_exact_sha_and_root_only():
 def test_market_mover_top10_cutover_preserves_view_and_safety_contract():
     s=(ROOT/"deploy/market_mover_top10_height_v1/cutover.sh").read_text()
     for token in (
-        "/static/app.css?v=10a34",
+        "/static/app.css?v=10a35",
         "max-height:none;",
         "overflow-y:visible;",
         "max-height:320px;",

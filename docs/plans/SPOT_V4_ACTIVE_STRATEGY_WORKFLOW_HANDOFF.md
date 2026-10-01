@@ -2885,3 +2885,9 @@ The first root cutover attempt failed safely in SOURCE PREFLIGHT because ordinar
 ### Market Movers Top-10 height production closeout
 
 Deployment `51f50d45d04d7a0dc3420e10704cac06c844515f` PASS. Desktop Market Movers now exposes all Top 10 Gainers and Top 10 Losers simultaneously; mobile remains bounded/scrollable. Independent audit verified 10/10 rows for 1H, 4H and 24H, app.css 10a34, mover age 210ms, backend stream=1, browser stream=0, exact release parity 21/21, Unified BS/PAPER timers active, and BE timers=0. No trading authority or ranking semantics changed.
+
+---
+
+## Comparison no-scroll + equal Market Movers row height — 2026-10-01
+
+Source fix prepared from latest main. Desktop Trade Decision Board and Rotation Candidates now expand to their bounded row counts without internal horizontal/vertical scroll; <=620px retains a bounded scroll fallback. Market Movers Gainer/Loser body rows share a fixed 27px height so both cards align visually. CSS asset is `10a35`. Trading/data authority and Market Movers ranking semantics remain unchanged. Exact-SHA cutover script: `deploy/comparison_noscroll_equal_movers_v1/cutover.sh`.
