@@ -2891,3 +2891,7 @@ Deployment `51f50d45d04d7a0dc3420e10704cac06c844515f` PASS. Desktop Market Mover
 ## Comparison no-scroll + equal Market Movers row height — 2026-10-01
 
 Source fix prepared from latest main. Desktop Trade Decision Board and Rotation Candidates now expand to their bounded row counts without internal horizontal/vertical scroll; <=620px retains a bounded scroll fallback. Market Movers Gainer/Loser body rows share a fixed 27px height so both cards align visually. CSS asset is `10a35`. Trading/data authority and Market Movers ranking semantics remain unchanged. Exact-SHA cutover script: `deploy/comparison_noscroll_equal_movers_v1/cutover.sh`.
+
+### Comparison no-scroll + equal Market Movers production closeout
+
+Deployment `babb063955cbdb80d73413f0aa6bfe1f57460b62` PASS. Desktop Trade Decision Board and Rotation Candidates now use auto-height with no internal horizontal/vertical scroll; mobile retains bounded fallback scrolling. Market Movers Gainer/Loser body rows share 27px height. Independent audit verified Rotation rows=10, Market Movers 10/10 for 1H/4H/24H, CSS 10a35, mover age 34ms, backend stream=1, browser stream=0, exact release parity 21/21, Unified BS/PAPER timers active, and BE timers=0. No trading authority or ranking semantics changed.
