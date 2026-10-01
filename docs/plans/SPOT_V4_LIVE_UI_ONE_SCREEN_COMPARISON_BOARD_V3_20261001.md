@@ -2341,3 +2341,18 @@ OPEN positions = 2
 Official Binance Spot WebSocket documentation re-check: All Market Rolling Window Statistics remains `!ticker_{windowSize}@arr`; supported windows are 1h/4h/1d; update speed is 1000ms; only changed tickers are present. No browser-side Binance connection is introduced by FUI-8.
 
 Production is still unchanged at this checkpoint. Final deployment SHA will be the merged exact commit containing this cutover script. After merge, detached exact-SHA validation is mandatory before presenting the root command.
+
+---
+
+# FUI-8 production closeout — 2026-10-01
+
+- Final deployment SHA: `39cef3323544bdf27e0e3023af4b9a620c19ebfc`.
+- Previous release: `4388badf404322f3072fd3e8878c0c29f17acc40`.
+- Receipt status: `PASS_FINAL_LIVE_UI_V3_FUI8_EXACT_SHA_CUTOVER`.
+- Stage and release parity: 21/21 PASS.
+- Final root assets: app.js 10a37 / app.css 10a33.
+- Compact root: ~173.3 KB; decision authority NONE; execution effect NONE.
+- Candidate Detail deep contract: max_sections=3; detection / structure / targets.
+- Warm mover age 93 ms; backend Binance connections 1; browser Binance connections 0.
+- BS/READY/PAPER/Telegram/BE/LIVE-order/scheduler/gate ownership unchanged.
+- Production remains pinned to deployed SHA even after docs-only closeout commits.
