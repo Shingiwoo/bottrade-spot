@@ -35,3 +35,16 @@ def test_market_mover_top10_cutover_has_atomic_rollback():
     assert 'mv -Tf "$CURRENT.new" "$CURRENT"' in s
     assert 'mv -Tf "$CURRENT.rollback" "$CURRENT"' in s
     assert "FAIL_MARKET_MOVER_TOP10_HEIGHT_ROLLED_BACK" in s
+
+
+def test_market_mover_top10_preflight_uses_fixed_string_grep_for_js_literals():
+    s=(ROOT/"deploy/market_mover_top10_height_v1/cutover.sh").read_text()
+    assert "grep -Fq -- 'const visible = (rows || []).slice(0, 10);'" in s
+    assert "grep -q 'const visible = (rows || []).slice(0, 10);'" not in s
+    source_lines=[
+        line.strip()
+        for line in s.splitlines()
+        if line.strip().startswith("grep ") and "SOURCE PREFLIGHT" not in line
+    ]
+    assert source_lines
+    assert all("grep -Fq -- " in line for line in source_lines[:6])

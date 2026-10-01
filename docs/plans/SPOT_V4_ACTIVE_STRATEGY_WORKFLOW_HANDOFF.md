@@ -2877,3 +2877,7 @@ do not run promotion review until a review cell reaches >=30 decisive exact-plan
 ## Market Movers Top-10 height fix — 2026-10-01
 
 Desktop Market Movers previously capped each Gainer/Loser table at 220px even though the renderer is already bounded to Top 10. The source fix removes the desktop vertical cap so all 10 rows are visible, while <=900px remains bounded to 320px with scroll. CSS asset is `10a34`. Ranking/data semantics and Binance stream ownership are unchanged. Exact-SHA root cutover is prepared at `deploy/market_mover_top10_height_v1/cutover.sh`.
+
+### Market Movers Top-10 first cutover retry note
+
+The first root cutover attempt failed safely in SOURCE PREFLIGHT because ordinary `grep -q` treated the literal JS `[]` in `slice(0, 10)` as an invalid regex. No runtime cutover occurred. The deployment script is corrected to fixed-string `grep -Fq --`; after merge use the new exact SHA, not the failed `74c83678...` SHA.
