@@ -1941,3 +1941,233 @@ unsafe authority flags
 No trading threshold, anti-chase rule, canonical gate, READY authority, PAPER
 lifecycle, Telegram delivery, BE behavior, or LIVE order behavior changes in
 SEB-3.
+
+
+## Candidate Detail Early Evidence Explainability — SEB-4 — 2026-10-01
+
+SEB-4 extends Candidate Detail with the bounded Early Evidence source selected
+by the SEB-3 presentation adapter.
+
+This stage is **explanation-only**. It does not add a decision engine and does
+not change canonical BS, READY, PAPER, Telegram, BE or LIVE authority.
+
+### Source and identity
+
+Candidate Detail consumes only the already-bounded:
+
+```text
+early_evidence_candidates
+```
+
+selected from:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1@1.1.0
+```
+
+The Candidate Detail selection identity is extended with:
+
+```text
+episode_id
+```
+
+in addition to any available:
+
+```text
+opportunity_id
+generation_id
+signal_id
+plan_hash
+```
+
+An Early Evidence-only row must not be reselected or deep-loaded by symbol
+alone when an episode identity is available.
+
+### Required Candidate Detail answers
+
+When Early Evidence exists, the basic Candidate Detail must be able to expose:
+
+```text
+External Detected
+External First Seen
+External Peak
+External Persistence
+External Freshness
+
+Internal Detected
+Internal First Seen
+Internal Peak
+Internal Current
+
+Current BS Candidate
+Current Gate
+
+Entry Now
+Status
+Main Reason
+Next Condition
+```
+
+The lazy Detection Evidence view may additionally expose:
+
+```text
+external source-observed first / last
+external runtime first-ingested
+external peak metrics
+event count / multi-hit state
+internal bridge-first-seen
+current BS causal join
+current blocker
+current plan / READY mirror state
+```
+
+No raw external event history is added to the Live root.
+
+### Internal first-seen causality rule
+
+The bridge may expose:
+
+```text
+internal_first_seen_at = null
+internal_first_seen_status = NOT_AVAILABLE_CAUSALLY
+```
+
+Candidate Detail must preserve that exact meaning.
+
+It must display the timestamp only when `internal_first_seen_at` exists.
+Otherwise it must display the explicit unavailable status. It must not infer,
+backfill, estimate, or substitute:
+
+- bridge first-seen;
+- latest internal snapshot time;
+- peak time;
+- current Sonar time;
+- current BS time.
+
+`internal_bridge_first_seen_at` remains a distinct bridge-observation clock.
+
+### Early-only Board row click behavior
+
+A valid SEB-3 `EARLY_EVIDENCE` Board row may now open Candidate Detail.
+
+The row remains:
+
+```text
+attention_only = true
+decision_authority = NONE
+execution_effect = NONE
+```
+
+Clickability changes explanation access only. It does not upgrade the row's
+action bucket.
+
+### Actionability authority
+
+Candidate Detail may display `ENTRY NOW` only when the existing presentation
+source contains an exact current real canonical plan satisfying:
+
+```text
+position_state = READY
+AND
+current identity exists
+AND
+entry_reference > 0
+AND
+invalid_below > 0
+AND
+at least one valid target
+```
+
+A mirrored bridge state such as:
+
+```text
+current_bs_status = CANONICAL_READY
+current_plan_available = true
+current_ready = true
+```
+
+is not sufficient by itself.
+
+If Early Evidence mirrors READY/plan availability but
+`ready_pending_positions` does not contain the exact current plan geometry,
+Candidate Detail must remain:
+
+```text
+Entry Now = NO
+Status = READY MIRROR · PLAN GEOMETRY NOT AVAILABLE
+```
+
+and explain that exact current real READY geometry is required.
+
+This prevents a read-only evidence mirror from becoming execution authority.
+
+### External-only behavior
+
+For Early Evidence without current BS:
+
+```text
+Entry Now = NO
+Main Reason = WAIT CURRENT BS QUALIFICATION
+```
+
+For a causally joined current BS row with a blocker:
+
+```text
+Entry Now = NO
+Main Reason = Current BS blocker · <blocker>
+Next Condition = resolve/revalidate current BS blocker
+```
+
+External evidence cannot create:
+
+```text
+NEAR ENTRY
+ENTRY NOW
+READY
+PAPER
+Telegram signal
+BE
+LIVE order
+entry geometry
+invalidation geometry
+target geometry
+```
+
+### Peak/current separation
+
+Candidate Detail must keep Early Evidence peak and current state separate.
+
+A current `EXTENDED`, `WATCH`, `NORMAL` or other later state must not erase
+an earlier retained external or internal peak state.
+
+Conversely, an earlier strong peak must not be displayed as if it were the
+current state.
+
+### Lazy deep-detail boundary
+
+The existing `/api/v2/candidate-detail/{symbol}` endpoint remains lazy.
+
+Candidate selection itself does not automatically fetch deep Detection /
+Structure / Extended Target payloads. A deep request occurs only when the
+operator explicitly chooses one of the existing deep-detail actions.
+
+The endpoint may reuse the bounded selected Early Evidence row but must not
+re-read raw Telegram history or add browser external-source connections.
+
+### Failure behavior
+
+If Early Evidence is missing:
+
+```text
+Candidate Detail continues from existing Rotation / Sonar / READY sources
+Early Evidence fields are absent / NO
+canonical actionability remains unchanged
+```
+
+If an Early Evidence episode disappears or its identity changes after
+selection, the selected external row fails identity reconciliation rather than
+silently rebinding by symbol.
+
+No threshold, score, lane, strategy/profile, anti-chase, qualification,
+canonical READY, PAPER lifecycle, Telegram delivery, BE or LIVE-order semantics
+change in SEB-4.

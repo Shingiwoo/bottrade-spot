@@ -147,5 +147,5 @@ def test_fui2c_does_not_create_ready_or_execution_authority():
 
 def test_fui2c_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a38" in html
+    assert "/static/app.js?v=10a39" in html
     assert "/static/app.css?v=10a35" in html

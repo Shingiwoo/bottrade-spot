@@ -1596,6 +1596,16 @@ def _candidate_deep_detail_payload(symbol: str):
     _, recent_by_symbol = _sonar_recent_cached(sonar_source)
     peak = recent_by_symbol.get(wanted)
 
+    early_row = next(
+        (
+            row for row in (payload.get("early_evidence_candidates") or [])
+            if str(row.get("symbol") or "").upper() == wanted
+        ),
+        None,
+    )
+    early_persistence = (early_row or {}).get("external_persistence") or {}
+    early_internal_current = (early_row or {}).get("internal_current_state") or {}
+
     bs_dev = (candidate or {}).get("bs_dev") or {}
     root_blocker = bs_dev.get("root_blocker")
     blocker_chain = list(bs_dev.get("blocker_chain") or [])[:8]
@@ -1627,10 +1637,19 @@ def _candidate_deep_detail_payload(symbol: str):
     ]
 
     source_evaluated_at = (payload.get("ui") or {}).get("source_evaluated_at")
-    opportunity_id = (candidate or {}).get("opportunity_id") or (plan or {}).get("opportunity_id")
-    generation_id = (candidate or {}).get("generation_id") or (plan or {}).get("generation_id")
+    opportunity_id = (
+        (candidate or {}).get("opportunity_id")
+        or (plan or {}).get("opportunity_id")
+        or (early_row or {}).get("current_opportunity_id")
+    )
+    generation_id = (
+        (candidate or {}).get("generation_id")
+        or (plan or {}).get("generation_id")
+        or (early_row or {}).get("current_generation_id")
+    )
     plan_hash = (plan or {}).get("plan_hash")
     signal_id = (plan or {}).get("signal_id")
+    early_episode_id = (early_row or {}).get("episode_id")
     cache_identity = "|".join(
         [
             "SPOT_V4_WEB_CANDIDATE_DEEP_DETAIL_V1",
@@ -1640,6 +1659,7 @@ def _candidate_deep_detail_payload(symbol: str):
             str(generation_id or "NO_GENERATION"),
             str(plan_hash or "NO_PLAN"),
             str(signal_id or "NO_SIGNAL"),
+            str(early_episode_id or "NO_EARLY_EPISODE"),
         ]
     )
 
@@ -1655,6 +1675,7 @@ def _candidate_deep_detail_payload(symbol: str):
             "generation_id": generation_id,
             "plan_hash": plan_hash,
             "signal_id": signal_id,
+            "episode_id": early_episode_id,
             "presentation_rank": (candidate or {}).get("presentation_rank"),
         },
         "detection_evidence": {
@@ -1663,6 +1684,60 @@ def _candidate_deep_detail_payload(symbol: str):
             "early_spot_expansion_state": (candidate or {}).get("early_spot_expansion_state"),
             "early_spot_expansion_candidate": (candidate or {}).get("early_spot_expansion_candidate"),
             "early_spot_expansion_evidence": (candidate or {}).get("early_spot_expansion_evidence"),
+            "early_evidence": {
+                "available": early_row is not None,
+                "episode_id": early_episode_id,
+                "attention_scope": (early_row or {}).get("attention_scope"),
+                "freshness_state": (early_row or {}).get("freshness_state"),
+                "external_detected": early_row is not None,
+                "external_first_seen_at": (early_row or {}).get("external_first_seen_at"),
+                "external_last_seen_at": (early_row or {}).get("external_last_seen_at"),
+                "external_peak_at": (early_row or {}).get("external_peak_at"),
+                "external_runtime_first_ingested_at": (early_row or {}).get("external_runtime_first_ingested_at"),
+                "external_runtime_last_ingested_at": (early_row or {}).get("external_runtime_last_ingested_at"),
+                "external_event_count": int((early_row or {}).get("external_event_count") or 0),
+                "external_persistent": bool(early_persistence.get("persistent")),
+                "external_multi_hit": bool(early_persistence.get("multi_hit")),
+                "external_sources": list((early_row or {}).get("external_sources") or [])[:8],
+                "external_event_types": list((early_row or {}).get("external_event_types") or [])[:8],
+                "external_peak": {
+                    "micro_move_pct": (early_row or {}).get("external_peak_micro_move_pct"),
+                    "alerts_this_hour": (early_row or {}).get("external_peak_alerts_this_hour"),
+                    "dominant_side": (early_row or {}).get("external_peak_dominant_side"),
+                    "dominant_pct": (early_row or {}).get("external_peak_dominant_pct"),
+                },
+                "external_current_state": (early_row or {}).get("external_current_state") or {},
+                "internal_detected_now": (early_row or {}).get("internal_detected_now"),
+                "internal_first_seen_at": (early_row or {}).get("internal_first_seen_at"),
+                "internal_first_seen_status": (early_row or {}).get("internal_first_seen_status"),
+                "internal_bridge_first_seen_at": (early_row or {}).get("internal_bridge_first_seen_at"),
+                "internal_peak_at": (early_row or {}).get("internal_peak_at"),
+                "internal_peak_state": (early_row or {}).get("internal_peak_state"),
+                "internal_current_state": {
+                    "micro_state": early_internal_current.get("micro_state"),
+                    "micro_rank_1m": early_internal_current.get("micro_rank_1m"),
+                    "micro_volume_ratio": early_internal_current.get("micro_volume_ratio"),
+                    "micro_persistent_up": early_internal_current.get("micro_persistent_up"),
+                    "sonar_state": early_internal_current.get("sonar_state"),
+                    "activity_state": early_internal_current.get("activity_state"),
+                    "attention_score": early_internal_current.get("attention_score"),
+                    "extension_flag": early_internal_current.get("extension_flag"),
+                },
+                "current_bs_present": (early_row or {}).get("current_bs_present"),
+                "current_bs_joined": bool((early_row or {}).get("current_bs_joined")),
+                "current_opportunity_id": (early_row or {}).get("current_opportunity_id"),
+                "current_generation_id": (early_row or {}).get("current_generation_id"),
+                "current_generation_instance_id": (early_row or {}).get("current_generation_instance_id"),
+                "current_bs_status": (early_row or {}).get("current_bs_status"),
+                "current_blocker": (early_row or {}).get("current_blocker"),
+                "current_blockers": list((early_row or {}).get("current_blockers") or [])[:8],
+                "current_plan_available": bool((early_row or {}).get("current_plan_available")),
+                "current_ready": bool((early_row or {}).get("current_ready")),
+                "join_relation": (early_row or {}).get("join_relation"),
+                "generation_binding_status": (early_row or {}).get("generation_binding_status"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
             "sonar": {
                 "current_state": (sonar_row or {}).get("sonar_state"),
                 "current_score": (sonar_row or {}).get("attention_score"),
