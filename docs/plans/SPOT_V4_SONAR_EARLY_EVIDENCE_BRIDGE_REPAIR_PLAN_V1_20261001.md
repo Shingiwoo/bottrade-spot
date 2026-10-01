@@ -1162,3 +1162,38 @@ SEB-1 — EARLY EVIDENCE LEDGER V1
 ```
 
 SEB-1 must preserve distinct clocks for source event time, runtime ingestion time and bridge first-seen time. Missing exact internal episode-first timestamps must remain null / NOT_AVAILABLE rather than reconstructed from latest state.
+
+
+---
+
+## SEB-1 closeout — 2026-10-01
+
+`SEB-1 — Early Evidence Ledger V1` source implementation is complete and merged.
+
+```text
+implementation PR        = #563
+implementation merge SHA = 1fa88cdb1bd2eefc09494909769a91ddf24b3721
+targeted validation      = 20 / 20 PASS
+live-data temp probe     = PASS
+production runtime       = UNCHANGED
+runtime activation       = DEFERRED_TO_SEB7
+```
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB1_CLOSEOUT_20261001.md
+```
+
+SEB-1 now provides a bounded research ledger with stable episode identity,
+separate source/runtime/bridge clocks, persistence and peak/current state.
+Exact historical internal first-detection remains
+`NOT_AVAILABLE_CAUSALLY` where it cannot be proven.
+
+Current BS joining remains intentionally absent.
+
+Next exact task:
+
+```text
+SEB-2 — current BS causal join
+```
