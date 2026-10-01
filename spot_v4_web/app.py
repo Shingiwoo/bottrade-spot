@@ -116,6 +116,8 @@ def _producer_fingerprint():
         ready_root / "latest.json",
         ready_root / "ready_feed.json",
         paper_root / "latest_status.json",
+        paper_root / "fast_admission_lifecycle.json",
+        paper_root / "fast_ready_pending_decision.json",
         paper_root / "activation.json",
         paper_root / "telegram/public_signal_ids_v1.json",
         paper_root / "signals",
@@ -1605,6 +1607,7 @@ def _candidate_deep_detail_payload(symbol: str):
     )
     early_persistence = (early_row or {}).get("external_persistence") or {}
     early_internal_current = (early_row or {}).get("internal_current_state") or {}
+    consumer_state = (early_row or {}).get("consumer_state") or {}
 
     bs_dev = (candidate or {}).get("bs_dev") or {}
     root_blocker = bs_dev.get("root_blocker")
@@ -1647,8 +1650,12 @@ def _candidate_deep_detail_payload(symbol: str):
         or (plan or {}).get("generation_id")
         or (early_row or {}).get("current_generation_id")
     )
-    plan_hash = (plan or {}).get("plan_hash")
-    signal_id = (plan or {}).get("signal_id")
+    plan_hash = (plan or {}).get("plan_hash") or consumer_state.get("plan_hash")
+    signal_id = (plan or {}).get("signal_id") or consumer_state.get("signal_id")
+    if generation_id is None:
+        generation_id = consumer_state.get("generation_id")
+    if opportunity_id is None:
+        opportunity_id = consumer_state.get("opportunity_id")
     early_episode_id = (early_row or {}).get("episode_id")
     cache_identity = "|".join(
         [
@@ -1737,6 +1744,43 @@ def _candidate_deep_detail_payload(symbol: str):
                 "generation_binding_status": (early_row or {}).get("generation_binding_status"),
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
+                "consumer_state": {
+                    "available": bool(consumer_state),
+                    "model": consumer_state.get("model"),
+                    "exact_identity_complete": consumer_state.get("exact_identity_complete"),
+                    "exact_identity_match": consumer_state.get("exact_identity_match"),
+                    "signal_id": consumer_state.get("signal_id"),
+                    "opportunity_id": consumer_state.get("opportunity_id"),
+                    "generation_id": consumer_state.get("generation_id"),
+                    "plan_hash": consumer_state.get("plan_hash"),
+                    "canonical_plan_status": consumer_state.get("canonical_plan_status"),
+                    "canonical_ready": consumer_state.get("canonical_ready"),
+                    "canonical_plan_geometry_available": consumer_state.get(
+                        "canonical_plan_geometry_available"
+                    ),
+                    "paper_signal_present": consumer_state.get("paper_signal_present"),
+                    "paper_admission_state": consumer_state.get("paper_admission_state"),
+                    "paper_position_state": consumer_state.get("paper_position_state"),
+                    "paper_rejection_reasons": list(
+                        consumer_state.get("paper_rejection_reasons") or []
+                    )[:16],
+                    "fast_admission_lifecycle_state": consumer_state.get(
+                        "fast_admission_lifecycle_state"
+                    ),
+                    "current_fast_strength_episode_id": consumer_state.get(
+                        "current_fast_strength_episode_id"
+                    ),
+                    "pending_decision_state": consumer_state.get(
+                        "pending_decision_state"
+                    ),
+                    "consumer_actionability_state": consumer_state.get(
+                        "consumer_actionability_state"
+                    ),
+                    "source_errors": list(consumer_state.get("source_errors") or [])[:4],
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                },
             },
             "sonar": {
                 "current_state": (sonar_row or {}).get("sonar_state"),

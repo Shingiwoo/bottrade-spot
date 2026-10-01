@@ -1426,3 +1426,59 @@ Next exact task:
 ```text
 SEB-5R — Consumer-State Mismatch Explanation Bridge
 ```
+
+
+---
+
+## SEB-5R closeout — 2026-10-02
+
+`SEB-5R — Consumer-State Mismatch Explanation Bridge` is source-complete and validated.
+
+```text
+model = SPOT_V4_CONSUMER_STATE_EXPLANATION_V1
+schema = 1.0.0
+
+exact join =
+signal_id
++ opportunity_id
++ generation_id
++ symbol
+
+validation = 124 / 124 PASS
+runtime activation = DEFERRED_TO_SEB7
+```
+
+Canonical closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB5R_CLOSEOUT_20261002.md
+```
+
+HEMI now explains the SEB-5 mismatch without changing actionability:
+
+```text
+Canonical READY = YES
+Canonical Geometry = AVAILABLE · NOT ENTRY AUTHORITY
+PAPER Admission = SUPPRESSED
+PAPER Reason = SONAR_DECISION_MISSING
+Current FAST Episode = NONE
+Entry Now = NO
+```
+
+The full canonical geometry is still not copied into an actionable Candidate
+Detail plan. `ENTRY NOW` continues to require the existing exact current real
+`ready_pending_positions` plan with valid geometry.
+
+Historical/current identity mixing remains fail-closed. MOVR current
+`WAIT_TARGET_EXIT_PLAN` cannot inherit an older pending/READY identity.
+
+No discovery, threshold, anti-chase, qualification, READY, PAPER, Telegram, BE,
+or LIVE behavior changed.
+
+Next exact task:
+
+```text
+SEB-6 — forward validation
+```
+
+SEB-7 remains the exact-SHA production activation stage.

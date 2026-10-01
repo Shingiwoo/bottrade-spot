@@ -88,5 +88,5 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a39" in html
+    assert "/static/app.js?v=10a40" in html
     assert "/static/app.css?v=10a35" in html
