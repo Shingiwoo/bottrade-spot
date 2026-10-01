@@ -2334,3 +2334,139 @@ presentation_only=true
 ```
 
 No canonical READY, PAPER, Telegram, BE, or LIVE semantics change.
+
+
+---
+
+## Early Evidence Forward Validation Contract V1 — SEB-6 — 2026-10-02
+
+Model:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1@1.0.0
+```
+
+Authority:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+automatic_promotion=false
+changes_admission=false
+changes_score=false
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+```
+
+### Cohort registration
+
+The first production run creates an immutable:
+
+```text
+activation_watermark
+```
+
+Only episodes satisfying:
+
+```text
+external_first_seen_at >= activation_watermark
+```
+
+may enter the forward cohort.
+
+Historical pre-watermark episodes are not reconstructed as forward evidence.
+
+### Identity
+
+Forward registration identity:
+
+```text
+episode_id + symbol
+```
+
+Same-symbol later episodes remain distinct.
+
+### Anchor
+
+Outcome geometry uses:
+
+```text
+episode_identity.anchor_source_event_id
+→ exact persisted external event
+→ event.price
+```
+
+No current-price or later-price anchor synthesis is allowed.
+
+### Outcome observation
+
+Forward price observation source:
+
+```text
+SPOT_V4_MICRO_SONAR_OBSERVER_V1
+```
+
+The current frozen reporting horizons are:
+
+```text
++4% within 2h
++4% within 6h
++8% within 6h
+```
+
+False attention for this cohort is:
+
+```text
+resolved_6h=true
+AND
+detected_then_plus4_6h=false
+```
+
+### Review governance
+
+```text
+MIN_REVIEW_RESOLVED_6H=30
+no_threshold_tuning_same_cohort=true
+automatic_promotion=false
+```
+
+Before sample sufficiency:
+
+```text
+KEEP_SHADOW / WAIT_FORWARD_SAMPLE
+```
+
+At sample sufficiency the software still does not promote. It changes only to a
+manual review-ready state.
+
+Potential manual verdicts remain:
+
+```text
+KEEP_SHADOW
+REPAIR
+PROMOTE_PRESENTATION_ONLY
+RETIRE
+```
+
+### Runtime ownership
+
+No dedicated scheduler is introduced.
+
+After production activation, the existing external-intelligence cycle invokes:
+
+```text
+Early Evidence bridge
+→ only on PASS
+→ Early Evidence forward validator
+```
+
+An upstream bridge failure causes:
+
+```text
+SKIP_UPSTREAM_BRIDGE_NOT_PASS
+```
+
+and cannot affect BS/PAPER execution.
