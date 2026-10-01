@@ -3592,3 +3592,14 @@ Do not tune thresholds against this forward cohort.
 
 Next operational action is evidence collection until the existing
 `MIN_REVIEW_RESOLVED_6H=30` review gate is reached.
+
+
+### SEB-7 final Git provenance
+
+```text
+CLOSEOUT_PR=#592
+CLOSEOUT_SOURCE=8f7ff8abc0c6b946a6f5d8f0c7a8037a447b1e41
+CLOSEOUT_MERGE_SHA=bcc9cd6e9c06c5402e2a2e479fe2bfdb3f5c290f
+RUNTIME_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+STATUS=FINAL_PASS
+```
