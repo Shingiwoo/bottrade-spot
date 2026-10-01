@@ -177,14 +177,16 @@ def test_seb3_adapter_fail_open_for_missing_or_unsafe_bridge():
         assert error == "EARLY_EVIDENCE_AUTHORITY_INVALID"
 
 
-def test_seb3_live_root_projects_attention_source_but_candidate_detail_stays_seb4():
+def test_seb3_live_root_projects_attention_source_and_seb4_detail_reuses_same_bounded_source():
     app_source = (ROOT / "spot_v4_web/app.py").read_text(encoding="utf-8")
     root_block = app_source.split("def _live_root_payload(snapshot):", 1)[1].split("@app.get(\"/api/latest\")", 1)[0]
     assert '"early_evidence_candidates"' in root_block
     assert '[:20]' in root_block
 
     detail_block = app_source.split("def _candidate_deep_detail_payload(symbol: str):", 1)[1].split("@app.get(\"/api/v2/candidate-detail/{symbol}\")", 1)[0]
-    assert "early_evidence_candidates" not in detail_block
+    assert 'payload.get("early_evidence_candidates")' in detail_block
+    assert '"episode_id": early_episode_id' in detail_block
+    assert '"decision_authority": "NONE"' in detail_block
 
 
 def test_seb3_decision_board_external_only_never_becomes_near_entry_or_ready():
@@ -294,7 +296,7 @@ console.log(JSON.stringify({all,entry,near,watch,medium,fast}));
     assert "EXTUSDT" in {row["symbol"] for row in data["fast"]}
 
 
-def test_seb3_early_only_rows_are_attention_only_and_not_clickable_into_candidate_detail():
+def test_seb3_early_only_rows_remain_attention_only_after_seb4_detail_click_support():
     js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
     block = js.split("function readyPendingRows(payload)", 1)[1].split("function renderActiveRows(payload)", 1)[0]
     assert 'kind:"EARLY_EVIDENCE"' in block
@@ -302,5 +304,6 @@ def test_seb3_early_only_rows_are_attention_only_and_not_clickable_into_candidat
     assert '"WAIT CURRENT BS QUALIFICATION"' in block
     assert 'row.kind === "EARLY_EVIDENCE"' in block
     assert 'tr.classList.add("attention-only")' in block
+    assert 'selectExternalCandidate(row.earlyEvidence,"EARLY_EVIDENCE")' in block
     assert 'row.kind === "CANDIDATE"' in block
     assert "selectCandidate(row.candidate" in block

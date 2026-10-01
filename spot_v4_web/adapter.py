@@ -228,6 +228,8 @@ def _early_evidence_compact_row(raw):
     join = join if isinstance(join, dict) else {}
     current_state = raw.get("external_current_state")
     current_state = current_state if isinstance(current_state, dict) else {}
+    internal_current = raw.get("internal_current_state")
+    internal_current = internal_current if isinstance(internal_current, dict) else {}
     current_opportunity_id = raw.get("current_opportunity_id")
     current_bs_joined = bool(
         raw.get("current_bs_present") is True
@@ -241,7 +243,11 @@ def _early_evidence_compact_row(raw):
         "external_first_seen_at": raw.get("external_first_seen_at"),
         "external_last_seen_at": raw.get("external_last_seen_at"),
         "external_peak_at": raw.get("external_peak_at"),
+        "external_runtime_first_ingested_at": raw.get("external_runtime_first_ingested_at"),
+        "external_runtime_last_ingested_at": raw.get("external_runtime_last_ingested_at"),
         "external_event_count": int(raw.get("external_event_count") or 0),
+        "external_sources": list(raw.get("external_sources") or [])[:8],
+        "external_event_types": list(raw.get("external_event_types") or [])[:8],
         "external_persistence": {
             "persistent": bool(persistence.get("persistent")),
             "multi_hit": bool(persistence.get("multi_hit")),
@@ -260,7 +266,22 @@ def _early_evidence_compact_row(raw):
             "dominant_side": current_state.get("dominant_side"),
             "dominant_pct": current_state.get("dominant_pct"),
         },
+        "internal_detected_now": raw.get("internal_detected_now"),
+        "internal_first_seen_at": raw.get("internal_first_seen_at"),
+        "internal_first_seen_status": raw.get("internal_first_seen_status"),
+        "internal_bridge_first_seen_at": raw.get("internal_bridge_first_seen_at"),
+        "internal_peak_at": raw.get("internal_peak_at"),
         "internal_peak_state": raw.get("internal_peak_state"),
+        "internal_current_state": {
+            "micro_state": internal_current.get("micro_state"),
+            "micro_rank_1m": internal_current.get("micro_rank_1m"),
+            "micro_volume_ratio": internal_current.get("micro_volume_ratio"),
+            "micro_persistent_up": internal_current.get("micro_persistent_up"),
+            "sonar_state": internal_current.get("sonar_state"),
+            "activity_state": internal_current.get("activity_state"),
+            "attention_score": internal_current.get("attention_score"),
+            "extension_flag": internal_current.get("extension_flag"),
+        },
         "freshness_state": freshness_state,
         "evidence_age_sec": raw.get("evidence_age_sec"),
         "current_opportunity_id": current_opportunity_id,

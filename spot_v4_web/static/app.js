@@ -1489,7 +1489,7 @@ function renderDecisionBoard(payload) {
       : row.kind === "READY"
         ? "Current canonical READY plan · manual decision only"
         : row.kind === "EARLY_EVIDENCE"
-          ? "Early evidence attention only · Candidate Detail integration deferred to SEB-4"
+          ? "Early evidence attention only · click for Candidate Detail explanation"
           : "PRE-SIGNAL decision support · canonical gate unchanged";
     if (row.kind === "READY") {
       tr.addEventListener("click", () => selectExternalCandidate(row.plan,"READY_PENDING"));
@@ -1497,7 +1497,8 @@ function renderDecisionBoard(payload) {
       tr.addEventListener("click", () => selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION"));
     } else if (row.kind === "CANDIDATE") {
       tr.addEventListener("click", () => selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode));
-    } else {
+    } else if (row.kind === "EARLY_EVIDENCE") {
+      tr.addEventListener("click", () => selectExternalCandidate(row.earlyEvidence,"EARLY_EVIDENCE"));
       tr.classList.add("attention-only");
     }
     tbody.appendChild(tr);
@@ -1663,6 +1664,112 @@ function planHasValidGeometry(plan) {
     && targets.some(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
 }
 
+
+
+function detailEarlyEvidenceRow(symbol, sourceRow=null) {
+  if (
+    sourceRow?.attention_only === true
+    && sourceRow?.episode_id
+    && String(sourceRow?.symbol || "").toUpperCase() === String(symbol || "").toUpperCase()
+  ) return sourceRow;
+  return earlyEvidenceForSymbol(state.payload || {}, symbol);
+}
+
+function detailEarlyInternalDetected(early) {
+  if (!early) return "UNKNOWN";
+  if (early.internal_peak_state || early.internal_bridge_first_seen_at) return "YES";
+  if (early.internal_detected_now === true) return "YES";
+  return "UNKNOWN";
+}
+
+function detailEarlyInternalCurrent(early) {
+  const current = early?.internal_current_state || {};
+  const parts = [];
+  if (current.micro_state) parts.push("Micro " + current.micro_state);
+  if (current.sonar_state) parts.push("Sonar " + current.sonar_state);
+  if (current.activity_state) parts.push("Activity " + current.activity_state);
+  if (current.attention_score != null) parts.push("score " + current.attention_score);
+  return parts.join(" · ") || null;
+}
+
+function detailEarlyPeakText(early) {
+  if (!early?.external_peak_at) return null;
+  const parts = [];
+  if (early.external_peak_micro_move_pct != null) parts.push(fmtPct(early.external_peak_micro_move_pct));
+  if (early.external_peak_alerts_this_hour != null) parts.push("alert " + early.external_peak_alerts_this_hour + "/h");
+  if (early.external_peak_dominant_side) {
+    parts.push(String(early.external_peak_dominant_side).replace(/S$/, "") + " " + (early.external_peak_dominant_pct == null ? "" : fmtNum(early.external_peak_dominant_pct, 0) + "%"));
+  }
+  return [localTime(early.external_peak_at), parts.filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+}
+
+function detailEarlyPersistenceText(early) {
+  if (!early) return null;
+  const p = early.external_persistence || {};
+  const count = Number(p.event_count ?? early.external_event_count ?? 0);
+  if (!Number.isFinite(count)) return null;
+  const state = p.multi_hit ? "MULTI-HIT" : p.persistent ? "PERSISTENT" : "SINGLE";
+  return state + " · " + count + " event";
+}
+
+function detailEarlyCurrentBsLabel(early) {
+  if (!early) return "UNKNOWN";
+  if (early.current_bs_present === true) {
+    return early.current_bs_joined ? "YES · CAUSAL JOIN" : "YES · JOIN NOT PROVEN";
+  }
+  if (early.current_bs_present === false) return "NO";
+  return "UNKNOWN";
+}
+
+function detailEarlyActionability(early, plan) {
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+    return detailActionability(null, plan);
+  }
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    return detailActionability(null, plan);
+  }
+  if (!early) return detailActionability(null, null);
+  if (early.current_ready === true || early.current_plan_available === true) {
+    return {
+      entryNow: "NO",
+      status: early.current_ready === true
+        ? "READY MIRROR · PLAN GEOMETRY NOT AVAILABLE"
+        : "PLAN MIRROR · CURRENT GEOMETRY NOT AVAILABLE",
+      reason: "Early Evidence hanya memirror current BS; ENTRY NOW membutuhkan exact current real READY plan dari ready_pending_positions dengan geometry valid."
+    };
+  }
+  return {
+    entryNow: "NO",
+    status: statusLabel(early.current_bs_status || (early.external_persistence?.persistent ? "WATCH" : "DETECTED")),
+    reason: early.current_blocker
+      ? "Current BS blocker · " + early.current_blocker
+      : early.current_bs_present === true
+        ? "Current BS belum menyediakan current actionable plan."
+        : "WAIT CURRENT BS QUALIFICATION"
+  };
+}
+
+function detailEarlyNextConditions(early, plan) {
+  if (planHasValidGeometry(plan)) return detailNextConditions(null, plan);
+  if (!early) return detailNextConditions(null, null);
+  if (early.current_ready === true || early.current_plan_available === true) return [
+    "Require exact current real READY plan from ready_pending_positions",
+    "Require valid entry / invalidation / target geometry before ENTRY NOW"
+  ];
+  if (early.current_blocker) return [
+    "Resolve current BS blocker · " + early.current_blocker,
+    "Revalidate current BS qualification; Early Evidence tetap attention-only"
+  ];
+  if (early.current_bs_present === true) return [
+    "Tunggu current BS menghasilkan qualification / current plan yang valid",
+    "Early Evidence tidak boleh membuat plan geometry"
+  ];
+  return [
+    "WAIT CURRENT BS QUALIFICATION",
+    "Early Evidence tidak boleh membuat NEAR ENTRY / ENTRY NOW / READY"
+  ];
+}
+
 function detailSonarRow(symbol) {
   const cached = state.detailSonar.get(symbol);
   if (cached?.row) return cached.row;
@@ -1710,7 +1817,7 @@ function detailHorizonContext(c, plan, source) {
   if (source === "HORIZON_FAST" || source === "DECISION_FAST") horizon = "FAST";
   else if (source === "HORIZON_MEDIUM" || source === "DECISION_MEDIUM") horizon = "MEDIUM";
   else if (source === "HORIZON_HOLD" || source === "DECISION_HOLD") horizon = "HOLD";
-  else if (source === "ROTATION_REVIEW") horizon = "FAST";
+  else if (source === "ROTATION_REVIEW" || source === "EARLY_EVIDENCE") horizon = "FAST";
   else if (source === "DECISION_ROTATION" && c) horizon = decisionPrimaryMode(c);
   else if (["ROTATION", "ROTATION_SOURCE", "MARKET_GAINER", "MARKET_LOSER"].includes(source) && c) horizon = decisionPrimaryMode(c);
   else if (plan?.lane === "FAST") horizon = "FAST";
@@ -1917,15 +2024,33 @@ function renderDeepDetailPayload(payload, section="detection") {
   if (!content || !status || !DEEP_DETAIL_ACTIONS.has(section)) return;
 
   const detection = payload?.detection_evidence || {};
+  const early = detection.early_evidence || {};
   const sonar = detection.sonar || {};
   const mover = detection.market_mover || {};
   const structure = payload?.full_structure || {};
   const targets = payload?.extended_targets || {};
 
+  const earlyInternal = early.internal_current_state || {};
+  const earlyPeak = early.external_peak || {};
   const detectionText = [
     `Candidate Present: ${detection.candidate_present ? "YES" : "NO"}`,
     `Reasons:\n${deepListText(detection.reasons)}`,
     `Early Expansion: ${detection.early_spot_expansion_state || "—"} · candidate=${detection.early_spot_expansion_candidate ?? "—"}`,
+    `External Detected: ${early.available ? "YES" : "NO"}`,
+    `External First / Last: ${localTime(early.external_first_seen_at)} / ${localTime(early.external_last_seen_at)}`,
+    `External Runtime First Ingested: ${localTime(early.external_runtime_first_ingested_at)}`,
+    `External Peak: ${localTime(early.external_peak_at)} · move ${fmtPct(earlyPeak.micro_move_pct)} · alert ${earlyPeak.alerts_this_hour ?? "—"}/h · ${earlyPeak.dominant_side || "—"} ${earlyPeak.dominant_pct == null ? "—" : fmtPct(earlyPeak.dominant_pct)}`,
+    `External Persistence: ${early.external_persistent ? "YES" : "NO"} · multi_hit=${early.external_multi_hit ? "YES" : "NO"} · count=${early.external_event_count ?? 0}`,
+    `Internal Detected: ${early.internal_peak_state || early.internal_bridge_first_seen_at || early.internal_detected_now === true ? "YES" : "UNKNOWN"}`,
+    `Internal First Seen: ${early.internal_first_seen_at ? localTime(early.internal_first_seen_at) : early.internal_first_seen_status || "NOT AVAILABLE"}`,
+    `Internal Bridge First Seen: ${localTime(early.internal_bridge_first_seen_at)}`,
+    `Internal Peak: ${early.internal_peak_state || "—"} · ${localTime(early.internal_peak_at)}`,
+    `Internal Current: Micro ${earlyInternal.micro_state || "—"} · Sonar ${earlyInternal.sonar_state || "—"} · Activity ${earlyInternal.activity_state || "—"} · score ${earlyInternal.attention_score ?? "—"}`,
+    `Current BS Candidate: ${early.current_bs_present === true ? "YES" : early.current_bs_present === false ? "NO" : "UNKNOWN"}`,
+    `Current BS Join: ${early.current_bs_joined ? "CAUSAL" : "NO"} · ${early.join_relation || "—"}`,
+    `Current Gate: ${early.current_bs_status || "—"}`,
+    `Current Blocker: ${early.current_blocker || "—"}`,
+    `Current Plan / READY: ${early.current_plan_available ? "PLAN YES" : "PLAN NO"} / ${early.current_ready ? "READY YES" : "READY NO"}`,
     `Sonar Current: ${sonar.current_state || "—"} · score ${sonar.current_score ?? "—"} · ${sonar.current_pulse || "—"}`,
     `Sonar First / Last: ${localTime(sonar.first_seen_at)} / ${localTime(sonar.last_seen_at)}`,
     `Sonar Peak: ${sonar.peak_state || "—"} · score ${sonar.peak_score ?? "—"} · ${localTime(sonar.peak_detected_at)}`,
@@ -2124,15 +2249,21 @@ function candidateHumanReadableDetailText(selection) {
   if (!context) return "";
 
   const { symbol, candidate, sourceRow, plan } = context;
+  const early = detailEarlyEvidenceRow(symbol, sourceRow);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
-  const action = detailActionability(candidate, plan);
-  const next = detailNextConditions(candidate, plan);
+  const action = candidate ? detailActionability(candidate, plan) : early ? detailEarlyActionability(early, plan) : detailActionability(candidate, plan);
+  const next = candidate ? detailNextConditions(candidate, plan) : early ? detailEarlyNextConditions(early, plan) : detailNextConditions(candidate, plan);
   const horizon = detailHorizonContext(candidate, plan, selection.source);
   const deepCached = currentDeepDetail(symbol);
   const deep = deepCached?.payload || null;
   const deepSection = deepCached?.lastSection || null;
-  const price = plan?.current_price ?? candidate?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
+  const price = plan?.current_price
+    ?? candidate?.price
+    ?? sourceRow?.current_price
+    ?? sourceRow?.price
+    ?? sourceRow?.external_current_state?.price
+    ?? null;
   const observedAt = plan?.observed_at
     || plan?.decision_at
     || candidate?.observed_at
@@ -2163,6 +2294,7 @@ function candidateHumanReadableDetailText(selection) {
     || candidate?.status
     || sourceRow?.ui_status
     || sourceRow?.lifecycle_state
+    || sourceRow?.current_bs_status
     || sourceRow?.window_alignment
     || sourceRow?.sonar_state
     || null;
@@ -2180,6 +2312,22 @@ function candidateHumanReadableDetailText(selection) {
   copyDetailSection(lines, "01 CURRENT CONDITION", currentRows);
 
   const sonarRows = [];
+  copyDetailField(sonarRows, "External Detected", early ? "YES" : "NO");
+  copyDetailField(sonarRows, "External First Seen", early?.external_first_seen_at ? localTime(early.external_first_seen_at) : null);
+  copyDetailField(sonarRows, "External Peak", detailEarlyPeakText(early));
+  copyDetailField(sonarRows, "External Persistence", detailEarlyPersistenceText(early));
+  copyDetailField(sonarRows, "Internal Detected", early ? detailEarlyInternalDetected(early) : null);
+  copyDetailField(sonarRows, "Internal First Seen", early
+    ? early.internal_first_seen_at
+      ? localTime(early.internal_first_seen_at)
+      : early.internal_first_seen_status || "NOT AVAILABLE"
+    : null);
+  copyDetailField(sonarRows, "Internal Peak", early?.internal_peak_state
+    ? `${early.internal_peak_state}${early.internal_peak_at ? " · " + localTime(early.internal_peak_at) : ""}`
+    : null);
+  copyDetailField(sonarRows, "Internal Current", detailEarlyInternalCurrent(early));
+  copyDetailField(sonarRows, "Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null);
+  copyDetailField(sonarRows, "Current Gate", early?.current_bs_status || null);
   copyDetailField(sonarRows, "Detection", detailSonarDetectionStatus(candidate, plan, sonar, peak));
   copyDetailField(sonarRows, "First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null);
   copyDetailField(sonarRows, "Peak", peak.state
@@ -2291,14 +2439,25 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
   const sourceReadyPlan = source === "READY_PENDING" && currentRealPlan(sourceRow) ? sourceRow : null;
   const plan = sourceReadyPlan || currentRealPlanForSymbol(symbol);
+  const early = detailEarlyEvidenceRow(symbol, sourceRow);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
-  const action = detailActionability(c, plan);
-  const nextConditions = detailNextConditions(c, plan);
+  const action = c ? detailActionability(c, plan) : early ? detailEarlyActionability(early, plan) : detailActionability(c, plan);
+  const nextConditions = c ? detailNextConditions(c, plan) : early ? detailEarlyNextConditions(early, plan) : detailNextConditions(c, plan);
   const horizon = detailHorizonContext(c, plan, source);
-  const price = plan?.current_price ?? c?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
-  const movement = c?.rotation_state || c?.status || sourceRow?.window_alignment || sourceRow?.sonar_state || null;
+  const price = plan?.current_price
+    ?? c?.price
+    ?? sourceRow?.current_price
+    ?? sourceRow?.price
+    ?? sourceRow?.external_current_state?.price
+    ?? null;
+  const movement = c?.rotation_state
+    || c?.status
+    || sourceRow?.current_bs_status
+    || sourceRow?.window_alignment
+    || sourceRow?.sonar_state
+    || null;
 
   const structureParts = [];
   if (c?.structure_4h) structureParts.push(`4H ${c.structure_4h}`);
@@ -2329,6 +2488,23 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   ];
 
   const sonarRows = [
+    ["External Detected", early ? "YES" : "NO"],
+    ["External First Seen", early?.external_first_seen_at ? localTime(early.external_first_seen_at) : null],
+    ["External Peak", detailEarlyPeakText(early)],
+    ["External Persistence", detailEarlyPersistenceText(early)],
+    ["External Freshness", early?.freshness_state || null],
+    ["Internal Detected", early ? detailEarlyInternalDetected(early) : null],
+    ["Internal First Seen", early
+      ? early.internal_first_seen_at
+        ? localTime(early.internal_first_seen_at)
+        : early.internal_first_seen_status || "NOT AVAILABLE"
+      : null],
+    ["Internal Peak", early?.internal_peak_state
+      ? `${early.internal_peak_state}${early.internal_peak_at ? " · " + localTime(early.internal_peak_at) : ""}`
+      : null],
+    ["Internal Current", detailEarlyInternalCurrent(early)],
+    ["Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null],
+    ["Current Gate", early?.current_bs_status || null],
     ["Detection", detectionStatus],
     ["First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null],
     ["Peak", peak.state ? `${peak.state}${peak.score == null ? "" : " · score " + peak.score}` : null],
@@ -2354,9 +2530,11 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     <section class="candidate-section" data-detail-section="02">
       <div class="candidate-section-head"><span class="candidate-section-index">02</span><span class="candidate-section-title">SONAR / EARLY DETECTION</span></div>
       <div class="candidate-kv">${detailKvRows(sonarRows)}</div>
-      <p class="candidate-note">${sonar || peak.state
-        ? "Sonar evidence is read-only detection context; history never becomes entry authority."
-        : "No current/strong Sonar evidence in bounded memory."}</p>
+      <p class="candidate-note">${early
+        ? "Early Evidence + Sonar are read-only detection context; historical detection never becomes entry authority."
+        : sonar || peak.state
+          ? "Sonar evidence is read-only detection context; history never becomes entry authority."
+          : "No bounded Early Evidence / current strong Sonar evidence."}</p>
     </section>
 
     <section class="candidate-section" data-detail-section="03">
@@ -2858,6 +3036,7 @@ function selectionIdentity(row, source) {
     generationId: String(row?.generation_id || identity.generation_id || ""),
     signalId: String(row?.signal_id || identity.signal_id || ""),
     planHash: String(row?.plan_hash || identity.plan_hash || ""),
+    episodeId: String(row?.episode_id || identity.episode_id || ""),
     viewContext: source === "MARKET_GAINER" || source === "MARKET_LOSER" ? String(state.moverWindow || "1h") : "",
   };
 }
@@ -2866,7 +3045,7 @@ function selectionIdentityMatches(expected, row, source) {
   if (!expected) return false;
   const current = selectionIdentity(row, source);
   if (expected.source !== current.source || expected.symbol !== current.symbol || expected.viewContext !== current.viewContext) return false;
-  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash", "episodeId"]) {
     if (expected[key] && current[key] !== expected[key]) return false;
   }
   return true;
@@ -2882,11 +3061,12 @@ function deepPayloadMatchesSelection(selection, payload) {
     generationId: String(identity.generation_id || ""),
     signalId: String(identity.signal_id || ""),
     planHash: String(identity.plan_hash || ""),
+    episodeId: String(identity.episode_id || ""),
     viewContext: selection.selectionIdentity.viewContext || "",
   };
   const expected = selection.selectionIdentity;
   if (expected.symbol !== current.symbol) return false;
-  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash", "episodeId"]) {
     if (expected[key] && current[key] !== expected[key]) return false;
   }
   return true;
@@ -2952,7 +3132,8 @@ function selectionSourceLabel(source) {
     DECISION_FAST: "Trade Decision Board · FAST",
     DECISION_MEDIUM: "Trade Decision Board · MEDIUM",
     DECISION_HOLD: "Trade Decision Board · HOLD",
-    DECISION_ROTATION: "Trade Decision Board · ROTATION"
+    DECISION_ROTATION: "Trade Decision Board · ROTATION",
+    EARLY_EVIDENCE: "Trade Decision Board · Early Evidence"
   };
   return labels[source] || statusLabel(source || "LIVE");
 }
@@ -2969,6 +3150,14 @@ function currentExternalRow(selection) {
   }
   if (selection.source === "READY_PENDING") {
     return readyPendingRows(state.payload || {}).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "EARLY_EVIDENCE") {
+    const rows = earlyEvidenceRows(state.payload || {});
+    const expectedEpisode = selection.selectionIdentity?.episodeId || "";
+    return rows.find(row =>
+      row.symbol === selection.symbol
+      && (!expectedEpisode || String(row.episode_id || "") === expectedEpisode)
+    ) || null;
   }
   if (selection.source === "SONAR_CURRENT_PULSE") {
     return (state.liveSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
