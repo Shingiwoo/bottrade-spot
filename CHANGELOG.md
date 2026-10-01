@@ -1,3 +1,14 @@
+## 2026-10-01 — Final Live UI V3 FUI-8 production cutover
+
+- Exact immutable presentation SHA `39cef3323544bdf27e0e3023af4b9a620c19ebfc` deployed successfully; previous release was `4388badf404322f3072fd3e8878c0c29f17acc40`.
+- Stage/release parity = 21/21 PASS; runtime-source parity PASS; rollback artifact generated.
+- Final V3 HTTP acceptance PASS: compact root 173,299 bytes; 10 Rotation candidates; 0 READY; 2 OPEN; mover age 703 ms; backend Binance connection 1; browser Binance connection 0.
+- Independent warm audit PASS: root p50 1.88 ms; compact root 11.89 ms; mover 9.79 ms; Candidate Detail 2.36 ms; warm mover age 93 ms.
+- `fresh-rotation-web.service` restarted successfully; Unified BS and Signal Dev were not restarted; BE timers remain 0.
+- Final regression before deployment = 150/150 PASS.
+- Canonical closeout: `docs/releases/SPOT_V4_FINAL_LIVE_UI_V3_FUI8_CLOSEOUT_20261001.md`.
+- Deployed source SHA remains `39cef3323544bdf27e0e3023af4b9a620c19ebfc`; this docs-only closeout does not require redeployment.
+
 ## 2026-10-01 — Live UI One-Screen V3 · FUI-8 Pre-Cutover
 
 - Added root-only exact-SHA Final Live UI V3 cutover script with self-blob provenance verification, `git archive` staging, per-file SHA256 parity, immutable release, atomic symlink cutover, receipt and rollback.
