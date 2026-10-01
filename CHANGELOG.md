@@ -1,3 +1,11 @@
+## 2026-10-02 — BS research storage retention V1
+
+- Added bounded research retention to the existing hourly Spot storage-housekeeping owner; no new scheduler.
+- `fast_strength_first.jsonl` rotates at 512 MiB under the Signal Dev runner lock and is retained as gzip with SHA256/line-count manifest.
+- Four explicit stale scheduler logs are archived only when >=64 MiB, >=7 days old, and not open by a process.
+- Production dry-run identified ~1.48 GB FAST audit evidence plus ~748 MB stale scheduler logs eligible for compression.
+- No canonical state/evidence deletion, A2 guard change, BS gate, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
 ## 2026-10-02 — Osiris reference + MI/BS ownership + dynamic market-window design V1
 
 - Added docs/OSIRIS_REFERENCE_MI_BS_MARKET_WINDOWS_V1.md as a research/design reference.

@@ -2588,3 +2588,19 @@ Detailed release: docs/releases/SPOT_V4_SONAR_V2_COINSONAR_V1.md.
 SonarV2 / CoinSonar V2 cutover hardening: STAGE_PATH_BOUNDED_VARIABLES = PASS; REGRESSION_TEST = ADDED; CANONICAL_BEHAVIOR_CHANGE = NO.
 
 SonarV2 cutover hardening: HTTP_ACCEPTANCE_DIR = DEPLOY_RECEIPT_SCOPED; FIXED_TMP_FILENAMES = NO; PROTECTED_REGULAR_COLLISION = AVOIDED; CANONICAL_BEHAVIOR_CHANGE = NO.
+
+
+## Research storage retention V1 — 2026-10-02
+
+```text
+owner timer      = spot-v4-storage-housekeeping.timer
+new timer        = NO
+runtime script   = scripts/spot_v4_research_storage_retention_v1.py
+root wrapper     = deploy/spot_v4_storage_housekeeping_v2
+archive root     = /mnt/spot/backup/evidence/spot_v4_research_retention_v1
+FAST rotate      = >= 512 MiB
+stale log guard  = >= 64 MiB AND >= 7d AND not open
+archive expiry   = NONE
+A2 guard         = unchanged 120 GiB
+decision authority = NONE
+```
