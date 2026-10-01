@@ -203,17 +203,22 @@ done
 
 echo
 echo "=== 8. HTTP ACCEPTANCE ==="
-curl -fsS http://127.0.0.1:8877/ >/tmp/sonar-v2-root.html
-curl -fsS http://127.0.0.1:8877/sonar-v2 >/tmp/sonar-v2-page.html
-curl -fsS http://127.0.0.1:8877/live-v2 >/tmp/sonar-v2-alias.html
-curl -fsS http://127.0.0.1:8877/api/v2/external-intel >/tmp/sonar-v2-api.json
-python3 - <<'PY'
+ACCEPTANCE_DIR="$DEPLOY_DIR/acceptance"
+mkdir -p "$ACCEPTANCE_DIR"
+chmod 0700 "$ACCEPTANCE_DIR"
+curl -fsS http://127.0.0.1:8877/ >"$ACCEPTANCE_DIR/root.html"
+curl -fsS http://127.0.0.1:8877/sonar-v2 >"$ACCEPTANCE_DIR/sonar-v2.html"
+curl -fsS http://127.0.0.1:8877/live-v2 >"$ACCEPTANCE_DIR/live-v2-alias.html"
+curl -fsS http://127.0.0.1:8877/api/v2/external-intel >"$ACCEPTANCE_DIR/external-intel.json"
+ACCEPTANCE_DIR="$ACCEPTANCE_DIR" python3 - <<'PY'
 import json
+import os
 from pathlib import Path
-root=Path('/tmp/sonar-v2-root.html').read_text()
-page=Path('/tmp/sonar-v2-page.html').read_text()
-alias=Path('/tmp/sonar-v2-alias.html').read_text()
-api=json.load(open('/tmp/sonar-v2-api.json'))
+acceptance = Path(os.environ['ACCEPTANCE_DIR'])
+root=(acceptance / 'root.html').read_text()
+page=(acceptance / 'sonar-v2.html').read_text()
+alias=(acceptance / 'live-v2-alias.html').read_text()
+api=json.load(open(acceptance / 'external-intel.json'))
 assert 'href="/sonar-v2">SonarV2</a>' in root
 assert '<h1>SonarV2</h1>' in page
 assert '<h1>SonarV2</h1>' in alias
