@@ -79,3 +79,17 @@ Regression ini membekukan calendar WIB boundary, fill_at cohort basis, filtered 
 - Live-source replay for 1 Oct 2026 calendar WIB, Lane FAST: 20 filled rows, first fill TRBUSDT at 00:41 WIB; filtered summary total=20, filled=20, TP1+=10 (50.0%).
 - Post-Exit Observation filtered summary matched pagination total in live replay.
 - FAST false-negative filtered summary matched pagination total and recomputed hit-rate denominator from the same filtered rows.
+
+## Controlled production deployment helper
+
+Dedicated exact-SHA cutover script:
+
+deploy/performance_calendar_wib_filter_parity_v1/cutover.sh
+
+The script is root-only, Git-first, verifies its own blob provenance against the exact merged SHA, stages the complete spot_v4_web tree from Git, verifies release parity, atomically switches presentation/current, restarts only fresh-rotation-web.service, runs HTTP acceptance for Performance/Observation/Research cohort parity, and auto-rolls back on failure.
+
+Required root command after this deployment-helper commit is merged:
+
+sudo bash /mnt/spot/ext/worktrees/performance-calendar-wib-deploy-v1/deploy/performance_calendar_wib_filter_parity_v1/cutover.sh <MERGED_SHA>
+
+Expected safety boundary remains unchanged: Unified BS and Signal Dev timers stay active and are not restarted; BE timers remain disabled.
