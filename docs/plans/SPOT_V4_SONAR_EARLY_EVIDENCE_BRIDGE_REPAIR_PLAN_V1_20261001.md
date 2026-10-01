@@ -1112,3 +1112,53 @@ detect earlier
 → surface clearly
 → keep authority boundaries intact
 ~~~
+
+
+---
+
+## SEB-0 closeout — 2026-10-01
+
+SEB-0 is complete as a read-only causal timeline audit.
+
+Canonical audit document:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB0_AUDIT_20261001.md
+```
+
+Accepted findings:
+
+```text
+SEB0_FINAL_STATUS = PASS_READ_ONLY_AUDIT
+
+HEMI external source timeline = VERIFIED
+MOVR external source timeline = VERIFIED
+
+internal episode-first timestamp:
+HEMI = NOT AVAILABLE CAUSALLY from retained Micro/Threshold state
+MOVR = NOT AVAILABLE CAUSALLY from retained Micro/Threshold state
+
+external source observed_at != runtime fetched_at
+must remain separate
+
+external intelligence:
+persisted + /api/v2/external-intel
+but NOT a Trade Decision Board source
+
+internal Sonar:
+can annotate an existing candidate
+but does NOT originate a Trade Decision Board candidate
+
+Candidate Detail:
+does not currently join external intelligence
+```
+
+No threshold, anti-chase, canonical gate, READY, PAPER, Telegram, BE or LIVE behavior changed.
+
+Next exact task:
+
+```text
+SEB-1 — EARLY EVIDENCE LEDGER V1
+```
+
+SEB-1 must preserve distinct clocks for source event time, runtime ingestion time and bridge first-seen time. Missing exact internal episode-first timestamps must remain null / NOT_AVAILABLE rather than reconstructed from latest state.

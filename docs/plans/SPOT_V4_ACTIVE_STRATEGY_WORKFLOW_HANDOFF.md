@@ -2926,3 +2926,35 @@ Source fix prepared from latest main. Desktop Trade Decision Board and Rotation 
 ### Comparison no-scroll + equal Market Movers production closeout
 
 Deployment `babb063955cbdb80d73413f0aa6bfe1f57460b62` PASS. Desktop Trade Decision Board and Rotation Candidates now use auto-height with no internal horizontal/vertical scroll; mobile retains bounded fallback scrolling. Market Movers Gainer/Loser body rows share 27px height. Independent audit verified Rotation rows=10, Market Movers 10/10 for 1H/4H/24H, CSS 10a35, mover age 34ms, backend stream=1, browser stream=0, exact release parity 21/21, Unified BS/PAPER timers active, and BE timers=0. No trading authority or ranking semantics changed.
+
+
+---
+
+## Sonar Early Evidence Bridge current status — 2026-10-01
+
+The dedicated repair plan is now past SEB-0.
+
+```text
+SEB-0 read-only HEMI/MOVR audit = COMPLETE / PASS
+audit doc =
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB0_AUDIT_20261001.md
+```
+
+Key diagnosis:
+
+- external CoinSonar evidence is persisted and exposed through `/api/v2/external-intel`, but is not admitted into the Trade Decision Board candidate universe;
+- current Internal Sonar can support/annotate a candidate already present in Rotation/BS, but does not itself originate a Decision Board row;
+- retained Micro/Threshold state cannot causally prove the exact Oct-1 episode-first internal timestamp for HEMI or MOVR;
+- source event time and runtime ingestion time must remain distinct.
+
+No trading authority changed.
+
+Do **not** repeat SEB-0 unless source/runtime materially changes.
+
+Next exact task:
+
+```text
+SEB-1 — EARLY EVIDENCE LEDGER V1
+```
+
+Continue to obey the dedicated repair plan before implementation.
