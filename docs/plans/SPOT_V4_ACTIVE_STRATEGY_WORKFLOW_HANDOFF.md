@@ -3534,3 +3534,61 @@ ROOT_CUTOVER_REQUIRED=YES
 ```
 
 Use only the retry V2 command recorded in the canonical SEB-7 root handoff.
+
+
+---
+
+## Sonar Early Evidence Bridge — SEB-7 FINAL — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = COMPLETE / MERGED
+SEB-2  = COMPLETE / MERGED
+SEB-3  = COMPLETE / MERGED
+SEB-4  = COMPLETE / MERGED
+SEB-5  = COMPLETE / AUDITED
+SEB-5R = COMPLETE / MERGED
+SEB-6  = COMPLETE / FORWARD VALIDATOR PREREGISTERED
+SEB-7  = COMPLETE / EXACT-SHA PRODUCTION ACTIVATED
+
+FINAL_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+FINAL_STATUS=PASS_SEB7_EARLY_EVIDENCE_EXACT_SHA_CUTOVER
+```
+
+Canonical final closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_FINAL_CLOSEOUT_20261002.md
+```
+
+Production forward watermark:
+
+```text
+2026-10-01T23:09:25.097436Z
+```
+
+The failed first-attempt watermark `2026-10-01T22:52:01.846050Z` is invalid
+and excluded from the cohort.
+
+Post-deploy:
+
+```text
+core runtime hash parity=6/6 PASS
+web runtime hash parity=21/21 PASS
+watermark persistence after later cycles=PASS
+historical backfill as forward=NO
+live HTTP authority=PASS
+
+Unified BS timer=active
+PAPER timer=active
+BE timers enabled=0
+
+Early Evidence runtime=ACTIVE
+Forward validator runtime=ACTIVE
+Current forward verdict=KEEP_SHADOW / WAIT_FORWARD_SAMPLE
+```
+
+Do not tune thresholds against this forward cohort.
+
+Next operational action is evidence collection until the existing
+`MIN_REVIEW_RESOLVED_6H=30` review gate is reached.
