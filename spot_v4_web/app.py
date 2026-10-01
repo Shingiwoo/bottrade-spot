@@ -1560,7 +1560,7 @@ def external_intel():
             "schema_version": "1.0.0",
             "source": payload,
             "ui": {
-                "status": "FRESH" if age_seconds is not None and age_seconds <= 300 else "STALE",
+                "status": "FRESH" if age_seconds is not None and age_seconds <= 420 else "STALE",
                 "source_age_seconds": age_seconds,
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",

@@ -80,7 +80,8 @@ The page uses a frozen CSS copy from visual baseline 5a8907318a2727ef17b099c8f92
 
 ## Runtime cadence
 
-Collector target cadence: every 2 minutes.
+Collector cadence: existing Unified BS cycle (every 5 minutes) as a fail-open research sidecar.
+No new scheduler or timer is added.
 Browser refresh: every 60 seconds.
 Browser code does not fetch Telegram, Binance, or another external provider.
 
