@@ -1,3 +1,13 @@
+## 2026-10-02 — Osiris reference + MI/BS ownership + dynamic market-window design V1
+
+- Added docs/OSIRIS_REFERENCE_MI_BS_MARKET_WINDOWS_V1.md as a research/design reference.
+- Separates EXISTING M1-M5 capabilities from genuine MI gaps (whole-market breadth, persistent density, unified cross-sectional intelligence, formalized macro-risk evidence) and BS gaps (dynamic market-window decision and market-state interpretation).
+- Freezes historical WIB activity priors from forward_high_mover_v4.jsonl: 06-08, 12-14, 18-20 and 21-23 WIB are candidate activity windows, not fixed trading schedules.
+- Explicitly rejects BTC bullish = morning / BTC bearish = night as a system rule; macro, liquidity, breadth, flow and regime must be evaluated causally.
+- Captures operator-provided Osiris Screener/Densities/Market concepts as design reference only; no third-party scoring/algorithm is adopted.
+- Defines staged implementation order MI breadth -> cross-sectional intelligence -> bounded density -> read-only MI->BS contract -> BS dynamic-window research -> reviewed decision integration -> Web UI presentation.
+- Documentation-only: no canonical behavior, runtime, READY, PAPER, Telegram, BE, LIVE-order or scheduler change.
+
 ## 2026-10-01 — Sonar atomic-temp hygiene V1 production closeout
 
 - PR #576 merged and deployed from exact SHA `c9d6be39dc6bbd411110bf02dea97f6d9a6ec06a`; runtime parity 3/3 and py_compile PASS.
