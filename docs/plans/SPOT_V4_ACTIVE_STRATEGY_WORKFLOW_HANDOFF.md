@@ -129,6 +129,74 @@ Existing PR #551 safety remains authoritative: CoinSonar V2 / External Intellige
 Required first session is **SEB-0 read-only timeline audit** only. Reconstruct HEMI and MOVR from raw causal timestamps, identify the exact handoff point where operator visibility is lost, and do not change thresholds, READY authority, anti-chase, or canonical gates in that session.
 
 
+### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
+
+Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:
+
+docs/plans/SPOT_V4_CANDIDATE_WORKSPACE_MULTICHART_ALERT_PLAN_V1_20261002.md
+
+This 2026-10-02 operator freeze supersedes the older V3 visual requirement where Trade Decision Board and Rotation Candidates share a 50/50 comparison row and Candidate Detail remains on the root.
+
+Final target:
+
+~~~text
+HEADER
+BTC | USDT.D | MARKET | BS | OPEN
+
+MARKET MOVERS
+Top Gainers | Top Losers
+
+TRADE DECISION BOARD
+full-width / compact
+
+ROTATION CANDIDATES
+full-width / detailed
+
+OPEN PAPER
+compact
+~~~
+
+Selected-coin analysis moves to a dedicated Candidate Workspace. Final root Candidate Detail is removed after workspace acceptance. The fastest transitional cut may keep current Candidate Detail only long enough to add Open Chart.
+
+Candidate Workspace requirements:
+
+~~~text
+/candidate?symbol=SYMBOL
+
+BTC + USDT.D remain visible
+candidate search accepts COIN or COINUSDT
+Candidate Detail / BS Plan is collapsed by default
+
+3 same-symbol charts:
+A = 5M
+B = 15M
+C = 1H
+
+each chart independently selectable:
+5M / 15M / 30M / 1H / 4H / 1D
+
+chart overlays:
+SnR + HH / HL / LH / LL only
+
+canonical BS Entry / SL / TP remain in dropdown only
+and are never drawn on chart
+~~~
+
+Create Alert is also frozen into this plan with three separate classes:
+
+~~~text
+PRICE / MOVE ALERT
+BS ENTRY ALERT
+CUSTOM ENTRY ALERT
+~~~
+
+Custom ChatGPT/manual plans use the planned SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 import contract, require strict validation + explicit ARM, are labeled CUSTOM PLAN, and cannot mutate READY/PAPER/canonical Telegram/BE/LIVE.
+
+This UI/chart/alert work must not reset or alter the active SEB forward cohort or its activation watermark.
+
+Implementation is staged CW-0..CW-6 then ALERT-1..ALERT-3, maximum 20 minutes per engineering session. The required next session is CW-0 read-only audit only.
+
+
 ### Mandatory Lane semantics for new repair work — 2026-09-29
 
 Before changing Lane, Strategy, Profile, Expected Move, Market Mover/Sonar admission, Target, or Exit, read:
