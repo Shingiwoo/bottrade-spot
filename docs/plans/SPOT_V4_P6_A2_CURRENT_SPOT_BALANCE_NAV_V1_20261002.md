@@ -208,6 +208,7 @@ signal or cause an execution.
 screener_v33/spot_v4/binance_account_current_snapshot_v1.py
 scripts/spot_v4_binance_account_current_snapshot_v1.py
 tests/test_spot_v4_binance_account_current_snapshot_v1.py
+ops/run_spot_v4_binance_account_current_snapshot_v1.sh
 ```
 
 ## 9. Validation
@@ -257,3 +258,28 @@ status = PASS_A2_CURRENT_SPOT_BALANCE_NAV
 If valuation is partial, A2 remains operationally incomplete until the
 unvalued asset path is resolved. A3 history ingestion does not begin from an
 unreviewed partial A2 snapshot.
+
+
+## 11. Operator live-run command
+
+After exact-SHA runtime deployment:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_current_snapshot_v1.sh
+```
+
+The wrapper sources only:
+
+```text
+/data/binance/account-intelligence.env
+```
+
+for the process lifetime, unsets credential variables afterward, and writes the
+sanitized current snapshot to:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_binance_account_current_snapshot_v1/latest.json
+```
+
+No credential value is written to the snapshot.
