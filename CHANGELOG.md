@@ -1,3 +1,13 @@
+## 2026-10-02 — P6 A2 LD / Simple Earn reconciliation repair
+
+- First live A2 snapshot correctly returned PARTIAL: 22 nonzero account rows, 17 unvalued `LD*` rows, available cash 242.13414666 USDT and currently valued subtotal 508.6244506267783 USDT.
+- Added signed read-only `GET /sapi/v1/simple-earn/flexible/position` as authoritative Flexible Earn position evidence.
+- A2 does not blindly strip the `LD` prefix. An unpriced LD row becomes a Simple Earn receipt only when its underlying asset is present in the official Flexible Position response.
+- Reconciled receipts are excluded from Spot NAV to prevent double-counting; Simple Earn `totalAmount` is valued separately and combined into account NAV.
+- Output now separates available Spot cash, Spot NAV, Flexible Earn NAV, combined account NAV and LD receipt reconciliation.
+- Schema advanced to `1.1.0`; focused tests 11/11 PASS, py_compile PASS, wrapper syntax PASS, diff-check PASS.
+- No Earn subscribe/redeem, history ingestion, order/cancel/transfer/withdraw, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-02 — P6 A2 exact-SHA runtime cutover
 
 - P6 A2 current Spot balance/NAV source deployed from exact SHA `fd52096e8f54ca2955553c034acced7fd7091f59`.
