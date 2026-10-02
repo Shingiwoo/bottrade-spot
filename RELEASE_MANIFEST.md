@@ -36,7 +36,7 @@ TELEGRAM_MUTATION               = NO
 BE_MUTATION                     = NO
 LIVE_ORDER_CHANGE               = NO
 
-IMPLEMENTATION_PR               = PENDING
+IMPLEMENTATION_PR               = 639
 DEPLOY_SHA                      = PENDING
 RUNTIME_PARITY                  = PENDING
 NATURAL_UNIFIED_BS_CYCLE        = PENDING
