@@ -1,3 +1,12 @@
+## 2026-10-02 — Consumed-plan requalification comparison V1
+
+- Added research-only comparison keyed by immutable suppressed baseline plan `signal_id + generation_id + plan_hash`.
+- The earliest frozen shadow per baseline is classified as `PRIMARY_REQUALIFICATION`; later shadows are `REPEAT_REQUALIFICATION`. Raw source rows remain unchanged.
+- Current dry-run: 42 frozen rows across 24 baseline plans; primary 17 decisive = 8 TP1 / 9 STOP (47.06%), repeat 13 decisive = 2 TP1 / 11 STOP (15.38%).
+- All 42/42 frozen rows had the old baseline TP1 already consumed at fresh freeze; suppressed baseline remains provenance and is not scored as a trade.
+- Comparison is derived inside the existing Signal Dev PAPER cycle with no new scheduler or market request.
+- No admission/quality threshold/READY/PAPER/Telegram/BE/LIVE-order change.
+
 ## 2026-10-02 — R4 multi-origin exact-lineage production closeout
 
 - PR #596 merged/deployed at exact SHA `589e00996e219c1ee83f399169e31fc9a9d44acb`; runtime R4 hash parity and py_compile PASS.
