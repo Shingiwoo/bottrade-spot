@@ -245,3 +245,70 @@ def test_missing_qualification_snapshot_does_not_claim_current_queue_selection()
         == "QUALIFICATION_SNAPSHOT_MISSING"
     )
     assert scheduler["pending_selected_applies_to_current_queue"] is False
+
+
+def test_actual_fill_capture_is_separate_from_immutable_plan_tp1_touch():
+    row = signal(
+        "CAPTUREUSDT",
+        "2026-09-29T05:00:00Z",
+        tp1=True,
+        mfe=6.0,
+        mae=-1.0,
+    )
+    row.update({
+        "entry_reference": 100.0,
+        "fill_price": 103.0,
+        "invalid_below": 97.0,
+        "targets": [{"price": 104.0}],
+        "fill_at": "2026-09-29T05:01:00Z",
+        "first_hit_at": {"TP1": "2026-09-29T05:10:00Z"},
+    })
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue=queue(),
+        qualification_payload=qualification(),
+        signals=[row],
+    )
+    capture = out["rows"][0]
+    assert capture["planned_entry"] == 100.0
+    assert capture["actual_fill"] == 103.0
+    assert capture["fill_vs_planned_entry_pct"] == 3.0
+    assert round(capture["tp1_remaining_from_actual_fill_pct"], 6) == round(
+        (104.0 / 103.0 - 1.0) * 100.0, 6
+    )
+    assert capture["minimum_capture_floor_met_at_fill"] is False
+    assert capture["plan_geometry_consumed_at_fill"] is False
+    assert capture["post_fill_tp1_hit"] is True
+    summary = out["actual_fill_capture"]
+    assert summary["rows_with_actual_fill_geometry"] == 1
+    assert summary["minimum_capture_floor_met_count"] == 0
+    assert summary["reported_tp1_with_capture_floor_met_count"] == 0
+    assert summary["changes_admission"] is False
+    assert summary["changes_paper_management"] is False
+
+
+def test_consumed_geometry_at_fill_is_explicit_not_reclassified():
+    row = signal(
+        "CONSUMEDUSDT",
+        "2026-09-29T05:00:00Z",
+        tp1=True,
+    )
+    row.update({
+        "entry_reference": 100.0,
+        "fill_price": 105.0,
+        "invalid_below": 97.0,
+        "targets": [{"price": 104.0}],
+        "fill_at": "2026-09-29T05:01:00Z",
+        "first_hit_at": {"TP1": "2026-09-29T05:02:00Z"},
+    })
+    out = build_forward_quality_snapshot(
+        evaluated_at=NOW,
+        fast_admission_lifecycle=lifecycle(),
+        pending_queue=queue(),
+        qualification_payload=qualification(),
+        signals=[row],
+    )
+    assert out["forward_outcomes"]["tp1_count"] == 1
+    assert out["rows"][0]["plan_geometry_consumed_at_fill"] is True
+    assert out["rows"][0]["minimum_capture_floor_met_at_fill"] is False
