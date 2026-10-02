@@ -1599,6 +1599,264 @@ Primary question:
 
 > Could 15M/5M have causally validated a developing 1H HL/continuation earlier than the final 1H 5/5 label?
 
+### INITUSDT — TradingView vs current BS comparison fixture
+
+INITUSDT is added as a dedicated comparison fixture for the exact question:
+
+> For HH/HL/LH/LL and SnR, which representation is more useful for earlier entry: the user's TradingView reference or the current BS presentation/engine?
+
+The user corrected the TradingView values manually. These values are the fixture reference for this screenshot set.
+
+#### TradingView 5M reference values
+
+```text
+R1    = 0.10567
+Lower = 0.10447
+R3    = 0.10405
+Upper = 0.10223
+S1    = 0.10181
+R2    = 0.10145
+S2    = 0.10003
+S3    = 0.10001
+```
+
+#### TradingView 15M reference values
+
+```text
+Lower = 0.10801
+R2    = 0.10710
+R1    = 0.10670
+R3    = 0.10548
+Upper = 0.10503
+S2    = 0.10256
+S1    = 0.10001
+S3    = 0.09891
+```
+
+#### TradingView 1H reference values
+
+```text
+R3    = 0.11659
+R2    = 0.10720
+R1    = 0.10710
+Upper = 0.10560
+Lower = 0.10132
+S1    = 0.09891
+S2    = 0.09568
+```
+
+These values are screenshot-fixture values only. They must not be hard-coded as reusable thresholds.
+
+#### Important semantic correction: R/S labels are provenance families, not guaranteed price ordering
+
+The fixture demonstrates that TradingView labels such as R1/R2/R3 and S1/S2/S3 must **not** be sorted or reinterpreted merely by their current numeric position.
+
+Example from 5M:
+
+```text
+S1 = 0.10181
+R2 = 0.10145
+```
+
+Therefore:
+
+```text
+R1/R2/R3
+!=
+"all resistance levels must currently sit above all support levels"
+
+S1/S2/S3
+!=
+"all support levels must currently sit below all resistance levels"
+```
+
+The implementation must preserve the **source swing / level family provenance** first, then determine the current practical role from price position, break, retest, acceptance and role reversal.
+
+Required fields for the reference comparator should include:
+
+```text
+reference_level_family
+reference_level_index
+reference_level_price
+reference_level_origin
+reference_level_available_at
+current_price_side
+broken
+retest_state
+current_practical_role
+```
+
+Suggested practical-role states:
+
+```text
+ACTIVE_RESISTANCE
+BROKEN_RESISTANCE
+ROLE_REVERSED_SUPPORT
+ACTIVE_SUPPORT
+BROKEN_SUPPORT
+ROLE_REVERSED_RESISTANCE
+HISTORICAL_REFERENCE_ONLY
+```
+
+#### Important semantic correction: Upper/Lower trendline names are anchor families, not permanent spatial roles
+
+INIT reinforces the SCR/ENSO conclusion.
+
+For 15M:
+
+```text
+Lower = 0.10801
+R2    = 0.10710
+R1    = 0.10670
+R3    = 0.10548
+Upper = 0.10503
+```
+
+At the displayed cutoff, the projected Lower line can sit above several horizontal resistance-family levels.
+
+Therefore:
+
+```text
+Lower
+!=
+"must always be below price / below Upper"
+
+Upper
+!=
+"must always be above price / above Lower"
+```
+
+The implementation must preserve:
+
+```text
+trendline_family
+anchor_1
+anchor_2
+slope
+projected_price
+current_line_order
+price_side
+break_state
+retest/reclaim_state
+```
+
+and derive the current role dynamically.
+
+#### Why TradingView is useful for earlier entry on INIT
+
+The TradingView map preserves intermediate structural/breakout levels that are highly useful before expansion.
+
+15M sequence:
+
+```text
+Upper 0.10503
+-> R3 0.10548
+-> R1 0.10670
+-> R2 0.10710
+-> projected Lower 0.10801
+-> expansion above
+```
+
+1H sequence:
+
+```text
+Upper 0.10560
+-> R1 0.10710
+-> R2 0.10720
+-> current expansion area
+-> next major structural level R3 0.11659
+```
+
+This is the desired **structural roadmap** behavior:
+
+```text
+break level A
+-> acceptance
+-> break level B
+-> retest / role reversal
+-> next structural objective
+```
+
+The research hypothesis is that this map can help BS identify entry and breakout progression earlier than a presentation that only emphasizes the nearest current support and next current resistance after expansion has already happened.
+
+#### Why current BS S/R must still be preserved
+
+The current BS S/R engine provides information the TradingView line map does not provide directly:
+
+```text
+ATR-normalized zone width
+touch episodes
+sweep episodes
+traded quote volume
+duration / age
+strength score
+role reversal
+accepted retest / maturity
+multi-timeframe weighting
+structural invalidation
+available_at causal provenance
+```
+
+Therefore the intended design is not a replacement.
+
+```text
+TradingView Swing HiLo20 reference
+= STRUCTURAL LEVEL MAP / BREAKOUT ROADMAP
+
+Current BS S/R zone engine
+= ZONE QUALITY / MATURITY / RISK / INVALIDATION
+```
+
+#### HH/HL comparison on INIT
+
+For major structural readability, the user's 5/5 HH/HL reference is treated as the comparator for a cleaner structural map.
+
+Current BS causal SMC remains the faster execution layer:
+
+```text
+TV-like HHHL 5/5
+= major structural reference
+
+BS setup/internal SMC 3/2 + 2/2
+= early causal transition / trigger
+```
+
+The research must not discard the current SMC merely because the TradingView visual swing map is cleaner.
+
+#### Desired combined interpretation for INIT
+
+A future combined output should be able to express something like:
+
+```text
+1H:
+major structure preserved
+R1/R2 breakout cluster 0.10710-0.10720 broken
+next major structural reference 0.11659
+
+15M:
+intermediate breakout path 0.10503 -> 0.10548 -> 0.10670 -> 0.10710
+projected Lower TL 0.10801
+continuation / retest state derived causally
+
+5M:
+execution structure and trendline defense/break
+micro continuation evidence
+
+BS S/R:
+zone maturity
+touch/sweep quality
+role reversal
+ATR width
+structural invalidation
+
+RESULT:
+structural roadmap + causal trigger + zone-quality evidence
+```
+
+This fixture is specifically intended to test whether the combined model improves **entry timing before vertical expansion**, rather than merely explaining the move afterward.
+
+---
+
 ### DIAUSDT
 
 Use to verify:
@@ -1822,8 +2080,13 @@ The research is complete only when all are true:
 33. 1M may be used as **micro-confirmation telemetry** for a 5M structural event, especially to observe repeated HL/LH behavior around a 5M dynamic trendline test.
 34. 1M remains non-authoritative: it cannot create READY, validate a parent swing by itself, or overturn a hard 5M/15M/HTF invalidation.
 35. The OPN 1M fixture with two valid HLs after a 5M trendline defense is the qualitative reference for this telemetry role.
-36. No outcome-based candidate selection.
-37. Research results must be documented in Git before any later promotion work.
+36. INITUSDT is the dedicated TradingView-vs-current-BS comparison fixture for HH/HL readability, intermediate SnR breakout levels and trendline geometry.
+37. INIT corrected TradingView fixture levels must preserve their original R/S and Upper/Lower family labels; do not numerically re-sort them into new semantic identities.
+38. R1/R2/R3 and S1/S2/S3 are source/provenance families first; their current practical support/resistance role must be derived from break/retest/role-reversal state.
+39. Upper/Lower trendline names are anchor families first; their current spatial order and practical role must be derived dynamically.
+40. The intended combined design is: TV-like 5/5 structural map + Swing HiLo20 breakout roadmap + Trendline20 geometry + existing BS 2/2–3/2 causal SMC + existing BS ATR-zone maturity/risk engine.
+41. No outcome-based candidate selection.
+42. Research results must be documented in Git before any later promotion work.
 
 ---
 
