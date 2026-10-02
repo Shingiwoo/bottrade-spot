@@ -11,6 +11,13 @@
 - No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
 - Production cutover pending exact merged SHA.
 
+## 2026-10-03 — P6 A3.1 empty-transfer compatibility runtime cutover
+
+- PR #656 merged and exact SHA `b7f6eb79bc1977febfa64064c6fc8b6824849ee9` deployed to A3.1 runtime.
+- Source/runtime parity 3/3 PASS; focused tests 13/13 PASS; py_compile and wrapper syntax PASS.
+- No service restart or scheduler change.
+- Live 30-day root rerun remains the acceptance gate; A3.2 remains NOT STARTED.
+
 ## 2026-10-03 — P6 A3.1 empty universal-transfer page compatibility
 
 - Fixes the live A3.1 failure `TRANSFER_ROWS_NOT_LIST` observed after the first bounded 30-day root run.

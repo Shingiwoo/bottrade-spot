@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.1 Binance Cashflow Ledger V1
 
-Status: SOURCE READY / LIVE ROOT RUN FAILED ON EMPTY TRANSFER PAGE / COMPATIBILITY REPAIR IN PROGRESS
+Status: COMPATIBILITY REPAIR DEPLOYED / LIVE ROOT RERUN PENDING
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -211,3 +211,36 @@ Diagnosis:
   `rows` only when `total == 0`; every other non-list shape remains fail-closed.
 
 A3.2 remains NOT STARTED until the repaired A3.1 live root run passes.
+
+
+## Empty-transfer compatibility runtime cutover — 2026-10-03
+
+```text
+DEPLOY_SHA=b7f6eb79bc1977febfa64064c6fc8b6824849ee9
+PR=656
+SOURCE_RUNTIME_PARITY=3/3 PASS
+RUNTIME_FOCUSED_TESTS=13/13 PASS
+RUNTIME_PY_COMPILE=PASS
+ROOT_WRAPPER_SYNTAX=PASS
+SERVICE_RESTART=NO
+SCHEDULER_CHANGE=NO
+LIVE_ROOT_RERUN=PENDING_OPERATOR
+A3_2=NOT_STARTED
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A3_1_EMPTY_TRANSFER_ROWS-b7f6eb79-20261002T215602Z/
+deploy.receipt.json
+```
+
+Next gate remains the same bounded live read:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_cashflow_ledger_v1.sh --lookback-days 30
+```
+
+Do not begin A3.2 until this rerun is reviewed and A3.1 reaches
+`PASS_A3_1_CASHFLOW_LEDGER`.
