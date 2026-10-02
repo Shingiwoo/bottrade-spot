@@ -1,3 +1,11 @@
+## 2026-10-02 — Candidate Workspace CW-1 root layout
+
+- Implemented CW-1 presentation-only root layout on top of latest main: Trade Decision Board is now a full-width compact surface and Rotation Candidates a full-width detailed surface.
+- Preserved current Candidate Detail, canonical candidate ordering/identity, READY/PAPER/Telegram/BE/LIVE authority boundaries, and SEB forward cohort.
+- No Candidate Workspace route, chart/OHLC endpoint, browser Binance connection, or alert subsystem was introduced in CW-1.
+- Added dedicated CW-1 regression coverage and updated the superseded FUI-2A 50/50 layout expectation; isolated VPS static regression run: 8/8 PASS.
+- Production exact-SHA cutover remains pending; see `docs/releases/SPOT_V4_CANDIDATE_WORKSPACE_CW1_ROOT_LAYOUT_V1.md`.
+
 ## 2026-10-02 — P1 evidence-semantics correction
 
 - Deepened the P1.1 FAST Admission review with actual PAPER fill geometry: median fill markup versus immutable planned entry is +2.14%, median TP1 remaining from fill is +2.17%, 37/47 decisive rows have <4% TP1 remaining, and 4/47 have TP1 at/below fill.
