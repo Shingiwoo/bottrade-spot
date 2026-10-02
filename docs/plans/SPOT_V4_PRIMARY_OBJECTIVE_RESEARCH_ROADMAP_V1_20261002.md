@@ -562,6 +562,34 @@ production promotion = NO
 next = P4 repair/promotion work using P3 evidence
 ```
 
+### P4 FAST_PULLBACK repair checkpoint — 2026-10-02
+
+```text
+R5 FAST_PULLBACK:
+registered = 18
+decisive   = 16
+TP1 / STOP = 2 / 14
+rate       = 12.50%
+gate       = WAIT_SAMPLE
+
+failure decomposition:
+STOP rows reaching +4% before stop = 0 / 14
+STOP rows reaching +3% before stop = 0 / 14
+fixed +4% TP1 rescue               = 0
+
+development hypotheses frozen:
+H0 current                         = 2 / 16 = 12.50%
+H1 risk <=2%                       = 2 / 8  = 25.00%
+H2 risk<=2% + 15M pullback + 1H RS = 2 / 4 = 50.00%
+
+canonical mutation = NONE
+forward holdout required = 30 decisive per hypothesis
+```
+
+Document:
+`docs/plans/SPOT_V4_P4_FAST_PULLBACK_REPAIR_SHADOW_V1_20261002.md`
+
+
 ### Phase P4 — Promotion / repair
 
 ```text
@@ -569,6 +597,28 @@ P4.1 continue R5 exact forward cohort
 P4.2 immediate FAST_PULLBACK failure decomposition
 P4.3 no canonical promotion before per-cell gate
 P4.4 promote / repair / keep / retire each supported cell
+```
+
+### P4 exact-SHA closeout — 2026-10-02
+
+```text
+P4 FAST_PULLBACK decomposition = COMPLETE
+DEPLOY_SHA = f38b7abe9fa7435e2fdec2aacf70311fa7f80f75
+
+holdout watermark = 2026-10-02T06:57:51.549203Z
+
+H0 current         = 0 / 30 independent decisive
+H1 risk <=2%       = 0 / 30 independent decisive
+H2 risk<=2% + pullback15 + 1H leadership
+                  = 0 / 30 independent decisive
+
+development-only:
+H0 = 12.50%
+H1 = 25.00%
+H2 = 50.00%
+
+fixed +4% TP1 rescue = 0 / 14 STOP rows
+canonical promotion = NONE
 ```
 
 ### Phase P5 — bounded MI capability

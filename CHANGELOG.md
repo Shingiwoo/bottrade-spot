@@ -1,3 +1,23 @@
+## 2026-10-02 — P4 FAST_PULLBACK exact-SHA runtime closeout
+
+- Deployed P4 FAST_PULLBACK Repair Shadow V1 from exact SHA `f38b7abe9fa7435e2fdec2aacf70311fa7f80f75`; source parity 2/2 PASS, tests 6/6 PASS and runtime compile PASS.
+- Frozen independent holdout watermark at `2026-10-02T06:57:51.549203Z`; only later canonical decisions count.
+- Holdout starts 0/30 decisive for H0 current, H1 risk<=2%, and H2 risk<=2% + 15M pullback + preserved 1H relative leadership.
+- Development cohort remains isolated: H0 12.5%, H1 25%, H2 50%; none may close the holdout gate.
+- No STOP_FIRST row in development reached +4% or even +3% before structural stop; fixed +4% TP1 rescue remains 0, so target geometry is not the primary repair target.
+- No Lane/Strategy/Profile/Entry/Qualification/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no restart, scheduler, or new market request.
+
+## 2026-10-02 — P4 FAST_PULLBACK failure decomposition / repair shadow V1
+
+- R5 FAST_PULLBACK development cohort: 18 registered, 16 decisive, 2 TP1_FIRST / 14 STOP_FIRST (12.50%).
+- Exact counterfactual shows none of the 14 STOP_FIRST rows reached +4% before structural stop, and none reached +3%; changing TP1 to fixed +4% would rescue 0 rows.
+- Target geometry is therefore not the primary repair target; entry/setup selection remains the repair candidate.
+- Development hypotheses frozen before forward holdout: H0 current 12.5%, H1 structural risk <=2% 25%, H2 risk<=2% + 15M pullback + preserved 1H relative leadership 50%.
+- Legacy room proxy <4% occurs in all 16 decisive rows including both winners and remains excluded from canonical decision authority; no room hard gate is promoted.
+- Independent holdout requires 30 decisive rows per hypothesis and >=65% TP1_FIRST for review; same-cohort tuning forbidden.
+- Focused tests 6/6 PASS and live dry run PASS.
+- No Lane/Strategy/Profile/Entry/Qualification/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no scheduler or new market request.
+
 ## 2026-10-02 — Candidate Workspace CW-3 production cutover
 
 - Activated CW-3 presentation release at exact merged SHA `3c107e966e91bbc56a7f5ecf680d6b7f19470c46`.
