@@ -829,6 +829,33 @@ live permission verification = PENDING ROOT
 A2 = BLOCKED UNTIL A1 PASS
 ```
 
+### P6 A2 current Spot balance/NAV source — 2026-10-02
+
+```text
+A1 live strict read-only = PASS
+key fingerprint = 85e4ba0b444d
+
+A2 source = READY
+focused tests = 10/10 PASS
+compile = PASS
+
+signed account read = GET /api/v3/account
+public valuation = GET /api/v3/ticker/price
+
+valuation:
+USDT par
+ASSETUSDT direct
+ASSETBTC -> BTCUSDT fallback
+unknown nonzero asset -> PARTIAL / fail-complete
+
+history ingestion = false
+order/cancel/transfer/withdraw = FORBIDDEN
+exact-SHA runtime snapshot = PENDING
+```
+
+Document:
+`docs/plans/SPOT_V4_P6_A2_CURRENT_SPOT_BALANCE_NAV_V1_20261002.md`
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
