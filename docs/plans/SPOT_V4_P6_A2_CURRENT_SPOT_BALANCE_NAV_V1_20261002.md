@@ -283,3 +283,15 @@ spot_v4_binance_account_current_snapshot_v1/latest.json
 ```
 
 No credential value is written to the snapshot.
+
+
+## 12. Governance impact note
+
+```text
+INDIRECTLY_AFFECTED:
+- future P6 A3 historical ledger may consume accepted A2 account identity/current balance evidence
+- future Account UI may display accepted A2 snapshot fields
+
+CURRENT AUTHORITY CHANGE:
+NONE
+```
