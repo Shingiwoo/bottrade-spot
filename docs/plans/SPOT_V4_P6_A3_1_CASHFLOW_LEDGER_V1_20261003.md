@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.1 Binance Cashflow Ledger V1
 
-Status: COMPATIBILITY REPAIR DEPLOYED / LIVE ROOT RERUN PENDING
+Status: COMPLETE / LIVE ACCEPTANCE PASS
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -244,3 +244,51 @@ sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_cashfl
 
 Do not begin A3.2 until this rerun is reviewed and A3.1 reaches
 `PASS_A3_1_CASHFLOW_LEDGER`.
+
+
+## Final live acceptance — 2026-10-03
+
+The repaired bounded 30-day live run completed successfully:
+
+```text
+status=PASS_A3_1_CASHFLOW_LEDGER
+FINAL_STATUS=PASS_P6_A3_1_CASHFLOW_LEDGER
+event_count=1
+deposits=0
+withdrawals=0
+internal_transfers=1
+FUNDING_MAIN=1
+```
+
+Post-run artifact checks:
+
+```text
+ARTIFACT_STATUS=PASS
+UNIQUE_EVENT_IDS=1
+SOURCE_COUNT_RECONCILIATION=PASS
+PERMISSION_RECHECK=PASS
+INTERNAL_TRANSFER_CLASSIFICATION=PASS
+TRADE_HISTORY_INGESTION_DISABLED=PASS
+```
+
+The internal transfer remains classified as `flow_scope=INTERNAL` and
+`effective_for_external_flow=false`; it does not count as trading profit or
+external cash flow.
+
+No account amount, balance, NAV, or live holding list is recorded in Git.
+
+Final A3.1 verdict:
+
+```text
+P6_A3_1=COMPLETE
+LIVE_ACCEPTANCE=PASS
+```
+
+The next account-intelligence tranche must be named explicitly:
+
+```text
+P6 A3.2 Account Trade/Fill Ledger
+```
+
+to avoid confusion with the pre-existing research component named
+`A3.2 Expected Move`.

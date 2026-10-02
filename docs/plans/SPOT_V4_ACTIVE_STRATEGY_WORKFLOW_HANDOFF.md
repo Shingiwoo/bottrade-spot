@@ -1,3 +1,27 @@
+## P6 A3.1 final live acceptance — 2026-10-03
+
+```text
+PASS_A3_1_CASHFLOW_LEDGER
+FINAL_STATUS=PASS_P6_A3_1_CASHFLOW_LEDGER
+event_count=1
+deposit_count=0
+withdrawal_count=0
+internal_transfer_count=1
+artifact_integrity=PASS
+permission_recheck=PASS
+```
+
+A3.1 is COMPLETE. Exact live account amounts remain runtime-private.
+
+Naming rule for the next tranche:
+
+```text
+P6 A3.2 Account Trade/Fill Ledger
+```
+
+This name is mandatory in handoff/docs because `A3.2 Expected Move` already
+exists as a separate research component.
+
 
 ## P6 A3.1 operator gate — 2026-10-03
 
@@ -14,7 +38,7 @@ Remaining operator gate:
 sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_cashflow_ledger_v1.sh --lookback-days 30
 ```
 
-A3.2 remains NOT STARTED until the resulting A3.1 artifact is reviewed.
+A3.1 live artifact has now been reviewed and passes. P6 A3.2 Account Trade/Fill Ledger remains NOT STARTED.
 
 # Spot V4 — Active Strategy Workflow & Handoff
 
@@ -224,8 +248,9 @@ live exact-SHA run = PENDING
 
 DEPLOY_SHA = b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
 A3.1 runtime source = ACTIVE
-live root history query = PENDING
-A3.2 fills/trades = NOT STARTED
+live root history query = PASS
+A3.1 final status = COMPLETE
+P6 A3.2 Account Trade/Fill Ledger = NOT STARTED
 
 ### Primary-objective research roadmap audit — 2026-10-02
 

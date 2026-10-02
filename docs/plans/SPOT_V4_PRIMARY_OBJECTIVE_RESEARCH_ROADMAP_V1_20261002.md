@@ -925,8 +925,9 @@ exact-SHA runtime cutover = PENDING
 DEPLOY_SHA = b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
 source/runtime parity = 3/3 PASS
 tests = 10/10 PASS
-live 30-day cashflow query = PENDING ROOT
-A3.2 trade/fill ingestion = NOT STARTED
+live 30-day cashflow query = PASS
+P6 A3.1 = COMPLETE
+P6 A3.2 Account Trade/Fill Ledger = NOT STARTED
 
 ### Phase P6 — actual capture / capital loop
 
@@ -1099,3 +1100,21 @@ canonical behavior mutation      = NONE
 ```
 
 Do not mark the P1.5 evidence objective FINAL until at least one genuinely post-watermark eligible episode is registered through the natural runtime chain. Historical or synthetic rows cannot satisfy this gate.
+
+
+### P6 A3.1 final live acceptance — 2026-10-03
+
+```text
+P6 A3.1 cashflow ledger = COMPLETE
+live status = PASS_A3_1_CASHFLOW_LEDGER
+final wrapper status = PASS_P6_A3_1_CASHFLOW_LEDGER
+event count = 1
+source-count reconciliation = PASS
+permission recheck = PASS
+internal-flow classification = PASS
+trade fills = NOT INCLUDED
+```
+
+Next account-intelligence work is **P6 A3.2 Account Trade/Fill Ledger**.
+Do not confuse it with the already-existing **A3.2 Expected Move** research
+component elsewhere in this roadmap.
