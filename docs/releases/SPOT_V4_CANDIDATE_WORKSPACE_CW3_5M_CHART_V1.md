@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-3 5M Chart V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**  
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**  
 Date: **2026-10-02**  
 Scope: **P7 Candidate Workspace / CW-3 only**
 
@@ -116,10 +116,46 @@ P1-P5 work
 
 ## Deployment
 
-Production remains on CW-2 exact SHA until CW-3 is merged and activated through exact-SHA cutover with:
-- full `spot_v4_web` parity;
-- read-only authority preflight;
-- 5M HTTP acceptance;
-- invalid interval/limit fail-closed checks;
-- SEB watermark preservation;
-- automatic rollback receipt.
+CW-3 production activation completed from exact merged SHA:
+
+`3c107e966e91bbc56a7f5ecf680d6b7f19470c46`
+
+Deployment evidence:
+
+~~~text
+PRODUCTION_PRESENTATION_BEFORE = f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+DEPLOY_SHA = 3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+STAGE_PARITY = 25/25 PASS
+CW3_STATIC_PREFLIGHT = PASS
+READ_ONLY_CHART_PREFLIGHT = PASS
+RELEASE_PARITY = 25/25 PASS
+CW3_HTTP_ACCEPTANCE = PASS
+CW3_CANDLES = 180
+CW3_15M_BLOCKED = PASS
+CW3_LIMIT_BOUND = PASS
+CW3_INVALID_PAIR_FAIL_CLOSED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+HEALTH = PASS / FRESH / decision_authority=NONE
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+~~~
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW3-3c107e96-20261002T064725Z/deploy.receipt.txt`
+
+Post-deploy verification confirmed the 5M chart route, MOVR 180-candle response, 15M block, limit guard, invalid-pair fail-closed behavior, and zero browser Binance connections.
+
+SEB remained unchanged in authority and cohort watermark:
+
+~~~text
+activation_watermark = 2026-10-01T23:09:25.097436Z
+decision_authority = NONE
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+~~~

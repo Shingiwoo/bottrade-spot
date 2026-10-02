@@ -1,3 +1,12 @@
+## 2026-10-02 — Candidate Workspace CW-3 production cutover
+
+- Activated CW-3 presentation release at exact merged SHA `3c107e966e91bbc56a7f5ecf680d6b7f19470c46`.
+- Cutover checks passed: stage parity 25/25, CW3 static preflight, read-only chart preflight, release parity 25/25, 5M HTTP acceptance, and SEB watermark preservation.
+- Post-deploy verification passed: service health FRESH, MOVR 5M returns 180 candles from backend Binance Spot REST klines, 15M remains blocked in CW-3, limit >240 remains blocked, invalid pairs fail closed, browser Binance connections remain 0.
+- Current presentation points to `presentation/releases/3c107e966e91bbc56a7f5ecf680d6b7f19470c46`; rollback target remains CW-2 release `f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2`.
+- No BS, READY, PAPER, Telegram, BE, LIVE-order, alert, overlay, or SEB authority mutation was introduced.
+- CW-3 is closed; next P7 step is CW-4 full 3-chart workspace.
+
 ## 2026-10-02 — Candidate Workspace CW-3 one-chart backend
 
 - Added backend-only `/api/v2/candidate-chart/{symbol}` using Binance Spot `GET /api/v3/klines`.
