@@ -460,6 +460,74 @@ CW-5 exact-SHA production cutover is accepted. Post-deploy verification confirms
 
 Next P7 step: **CW-6 — final root navigation cutover**.
 
+### Candidate Workspace CW-6 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = PRODUCTION_ACTIVE
+CW-5 = PRODUCTION_ACTIVE
+CW-6 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Root navigation contract:
+
+~~~text
+all candidate-context row clicks
+→ /candidate?symbol=<SYMBOL>&source=<PRESENTATION_SOURCE>
+
+root Candidate Detail panel = removed
+root Open Chart transition button = removed
+root deep-detail action buttons = removed
+root candle preload = none
+~~~
+
+Covered root surfaces:
+
+~~~text
+Sonar Current Pulse
+Sonar Recent Strong
+Market Gainers
+Market Losers
+Rotation Source
+Trade Decision Board READY / OPEN_CONTEXT / CANDIDATE / EARLY_EVIDENCE
+Open PAPER Positions
+FAST / MEDIUM / HOLD horizon projection
+Rotation Review replacement candidate
+~~~
+
+Dedicated row controls preserve stopPropagation, so copy/pin operations do not navigate.
+
+Candidate Workspace keeps CW-5 state:
+
+~~~text
+3 charts
+5M / 15M / 1H defaults
+independent TF selectors
+SnR + HH/HL/LH/LL presentation overlays
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+~~~
+
+Validation:
+
+~~~text
+Node syntax = PASS
+CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 45 PASS
+isolated root HTTP = PASS
+Candidate Workspace CW-5 preservation = PASS
+health decision_authority = NONE
+~~~
+
+Binance Spot changelog was rechecked before CW-6. CW-6 adds no Binance endpoint, websocket, market-data, account, or execution contract.
+
+Next P7 stage after CW-6 production acceptance: **ALERT-1 — Price/Move + BS Entry alert**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:

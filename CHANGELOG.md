@@ -1,3 +1,15 @@
+## 2026-10-02 — Candidate Workspace CW-6 final root navigation
+
+- Finalized root navigation so every candidate-context row click opens the dedicated Candidate Workspace with symbol + presentation-source provenance.
+- Covered Sonar Current/Recent, market gainers/losers, Rotation Source, Trade Decision Board READY/OPEN/CANDIDATE/EARLY_EVIDENCE, Open PAPER Positions, horizon projection, and Rotation Review replacement candidates.
+- Removed the legacy Candidate Detail panel, transitional Open Chart button, and root deep-detail controls from index.html.
+- Removed unconditional root-detail rendering from loadData() so root startup no longer depends on removed Candidate Detail DOM.
+- Preserved copy/pin controls with stopPropagation() so dedicated controls do not navigate.
+- Root still performs no candidate chart preload and has no browser Binance connection.
+- Candidate Workspace CW-5 charts/overlays remain unchanged.
+- Scoped regression 45 PASS; isolated root HTTP and Candidate Workspace preservation PASS.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — Candidate Workspace CW-5 production cutover
 
 - CW-5 is production active at exact SHA `b78c028d9e45f5e09bb909a24281de9602d6e1a8`.
