@@ -826,3 +826,22 @@ A1 permissions on every live run.
 
 Document:
 docs/plans/SPOT_V4_P6_A3_1_CASHFLOW_LEDGER_V1_20261003.md
+
+
+## A3.1 live empty-page compatibility note — 2026-10-03
+
+The first live A3.1 bounded cashflow run exposed a response-shape edge case on
+`GET /sapi/v1/asset/transfer`: the decoder received a non-list `rows` value
+for an empty transfer page and failed with `TRANSFER_ROWS_NOT_LIST`.
+
+The canonical compatibility rule is intentionally narrow:
+
+```text
+total == 0 AND rows is null/missing
+=> normalize rows to []
+
+otherwise rows must be a list
+=> fail closed
+```
+
+This does not relax permission, identity, dedupe, or mutation safety rules.
