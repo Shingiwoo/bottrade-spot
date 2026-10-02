@@ -16,6 +16,34 @@ New sessions must first read:
 
 Current program priority is to make research and observation converge into measurable BS decision improvement. Every continuing research stream must map to a declared decision target and end in `PROMOTE_CANDIDATE`, `REPAIR`, `KEEP_COLLECTING_UNTIL_DECLARED_GATE`, `RETIRE`, or `CONSOLIDATE_WITH_EXISTING_RESEARCH`. Technical freshness alone is not a reason to keep a research stream indefinitely.
 
+### P1.4 SEB manual review closeout — 2026-10-02
+
+```text
+P1.4 gate >=30 resolved6h = PASSED
+frozen review resolved6h = 39
+
++4% 6h = 15 / 39 = 38.46%
++8% 6h = 3 / 39 = 7.69%
+false attention = 24 / 39 = 61.54%
+
+internal match = 178 / 181 = 98.34%
+median external lead = 3.8516 min
+
+VERDICT = KEEP_SHADOW_AS_ATTENTION_ONLY
+BS/READY/Entry authority change = NONE
+automatic promotion = NO
+```
+
+Persistence at registration is a future hypothesis only: 6/8 +4% within 6h,
+but n=8 and same-cohort validation forbid promotion.
+
+Canonical review:
+`docs/plans/SPOT_V4_P1_4_SEB_MANUAL_REVIEW_20261002.md`
+
+Next core-BS task: refresh P1.3 consumed-plan exact Binance 1m forensic against
+the advanced comparison cohort.
+
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:
