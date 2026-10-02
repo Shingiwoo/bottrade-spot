@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=layout1a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=lwc1a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -278,7 +278,8 @@
           <span class="performance-note">3 BACKEND CHARTS</span>
           <span class="overlay-chip">SnR</span>
           <span class="overlay-chip">HH / HL / LH / LL</span>
-          <span class="overlay-chip overlay-provenance">CANDLE PROJECTION · NO BS AUTHORITY</span>
+          <span class="overlay-chip overlay-provenance">CANDLE PROJECTION · NO BS AUTHORITY</span>\n          <span class="overlay-chip">WHEEL ZOOM · DRAG PAN</span>
+          <a class="chart-attribution" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™ · © 2025 TradingView, Inc.</a>
         </div>
       </div>
       <div class="candidate-multichart-grid">
@@ -303,7 +304,7 @@
           </div>
         </div>
         <div id="chartAFrame" class="candidate-chart-frame">
-          <canvas id="candidateChartA" aria-label="Chart A candlestick"></canvas>
+          <div id="candidateChartA" class="candidate-chart-surface" role="img" aria-label="Chart A interactive candlestick"></div>
           <div id="chartAEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
         </div>
         <div class="candidate-chart-meta">
@@ -333,7 +334,7 @@
           </div>
         </div>
         <div id="chartBFrame" class="candidate-chart-frame">
-          <canvas id="candidateChartB" aria-label="Chart B candlestick"></canvas>
+          <div id="candidateChartB" class="candidate-chart-surface" role="img" aria-label="Chart B interactive candlestick"></div>
           <div id="chartBEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
         </div>
         <div class="candidate-chart-meta">
@@ -363,7 +364,7 @@
           </div>
         </div>
         <div id="chartCFrame" class="candidate-chart-frame">
-          <canvas id="candidateChartC" aria-label="Chart C candlestick"></canvas>
+          <div id="candidateChartC" class="candidate-chart-surface" role="img" aria-label="Chart C interactive candlestick"></div>
           <div id="chartCEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
         </div>
         <div class="candidate-chart-meta">
@@ -380,6 +381,7 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=layout1a1"></script>
+  <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
+  <script src="/static/candidate-workspace.js?v=lwc1a1"></script>
 </body>
 </html>
