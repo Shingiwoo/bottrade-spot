@@ -17,6 +17,7 @@ from .research_adapter import Unavailable as ResearchUnavailable, snapshot as re
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
+from .alert_data import AlertPriceError, SPOT_ALERT_PRICE_CACHE
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -1948,7 +1949,8 @@ def candidate_workspace_context(symbol: str):
                 "execution_effect": "NONE",
                 "presentation_only": True,
                 "charts_active": False,
-                "alerts_active": False,
+                "alerts_active": True,
+                "alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1",
                 "browser_binance_connections": 0,
             },
         }
@@ -1982,6 +1984,154 @@ def candidate_workspace_context(symbol: str):
                 },
             },
         )
+
+
+@app.get("/api/v2/candidate-alert-snapshot/{symbol}")
+def candidate_alert_snapshot(symbol: str):
+    model = "SPOT_V4_CANDIDATE_ALERT_SNAPSHOT_V1"
+    try:
+        normalized = _normalize_workspace_symbol(symbol)
+        payload = _snapshot_cached()
+        producer_movers = payload.get("market_movers") or {}
+        if not isinstance(producer_movers, dict):
+            producer_movers = {}
+        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+        if not symbol_status.get("universe_ready"):
+            return JSONResponse(status_code=503, content={
+                "model": model,
+                "symbol": normalized,
+                "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            })
+        if not symbol_status.get("supported"):
+            return JSONResponse(status_code=404, content={
+                "model": model,
+                "symbol": normalized,
+                "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            })
+
+        try:
+            market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
+        except AlertPriceError as exc:
+            market = {
+                "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
+                "schema_version": "1.0.0",
+                "symbol": normalized,
+                "price": None,
+                "observed_at_utc": None,
+                "age_ms": None,
+                "stale": True,
+                "fetch_error": str(exc),
+                "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+                "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "browser_binance_connections": 0,
+                "cache": {
+                    "hit": False,
+                    "ttl_seconds": 2.0,
+                    "stale_after_seconds": 10.0,
+                },
+            }
+        candidates = payload.get("rotation_candidates") or []
+        ready_rows = payload.get("ready_pending_positions") or []
+        open_rows = payload.get("open_positions") or []
+        candidate = next(
+            (row for row in candidates if str(row.get("symbol") or "").upper() == normalized),
+            None,
+        )
+        ready = next(
+            (
+                row for row in ready_rows
+                if str(row.get("symbol") or "").upper() == normalized
+                and str(row.get("position_state") or "").upper() == "READY"
+            ),
+            None,
+        )
+        opened = next(
+            (
+                row for row in open_rows
+                if str(row.get("symbol") or "").upper() == normalized
+                and str(row.get("position_state") or "").upper() == "OPEN"
+            ),
+            None,
+        )
+        current = opened or ready or candidate or {}
+        state = "OPEN" if opened else "READY" if ready else "CANDIDATE" if candidate else "NONE"
+        source_ui = payload.get("ui") or {}
+        source_status = str(source_ui.get("status") or "").upper()
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "symbol": normalized,
+            "captured_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "market": market,
+            "bs": {
+                "state": state,
+                "candidate_present": candidate is not None,
+                "ready_present": ready is not None,
+                "open_present": opened is not None,
+                "source_status": source_status or "UNKNOWN",
+                "source_evaluated_at": source_ui.get("source_evaluated_at"),
+                "stale": source_status != "FRESH",
+                "signal_id": current.get("signal_id"),
+                "plan_hash": current.get("plan_hash"),
+                "generation_id": current.get("generation_id"),
+                "opportunity_id": current.get("opportunity_id"),
+                "entry_reference": current.get("entry_reference") if ready else None,
+                "invalid_below": current.get("invalid_below") if ready else None,
+            },
+            "ui": {
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "alert_storage": "BROWSER_LOCAL_ONLY",
+                "supported_bs_alert_states": ["READY"],
+                "browser_binance_connections": 0,
+                "bs_mutation": False,
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "telegram_mutation": False,
+                "be_mutation": False,
+                "live_order_mutation": False,
+            },
+        }
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={
+            "model": model,
+            "symbol": str(symbol or "").upper(),
+            "detail": str(exc),
+            "ui": {
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "browser_binance_connections": 0,
+            },
+        })
+    except (AlertPriceError, Unavailable, OSError, json.JSONDecodeError, TypeError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": model,
+            "symbol": str(symbol or "").upper(),
+            "detail": f"CANDIDATE_ALERT_SNAPSHOT_UNAVAILABLE:{type(exc).__name__}",
+            "ui": {
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "browser_binance_connections": 0,
+            },
+        })
 
 
 @app.get("/api/v2/candidate-chart/{symbol}")

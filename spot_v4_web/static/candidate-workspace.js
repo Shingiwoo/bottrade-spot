@@ -8,6 +8,11 @@ const workspaceState = {
     B: {interval:"15m", requestVersion:0, abort:null, payload:null},
     C: {interval:"1h", requestVersion:0, abort:null, payload:null},
   },
+  alerts: {
+    rows: [],
+    pollTimer: null,
+    pollInFlight: false,
+  },
 };
 
 function escapeHtml(value) {
@@ -384,6 +389,458 @@ function loadAllCharts(symbol, selectionVersion) {
   CHART_SLOTS.forEach(slot => void loadChart(slot, symbol, selectionVersion));
 }
 
+
+const ALERT_STORAGE_KEY = "spot_v4_alert1_rows_v1";
+const ALERT_SCHEMA_VERSION = "1.0.0";
+const ALERT_POLL_MS = 5000;
+const ALERT_MAX_ROWS = 50;
+const ALERT_MAX_ARMED = 20;
+const ALERT_MAX_ACTIVE_SYMBOLS = 8;
+const ALERT_EXPIRIES = new Set([900, 3600, 14400, 86400]);
+const ALERT_TYPES = {
+  PRICE: [
+    ["ABOVE", "Price ≥ target"],
+    ["BELOW", "Price ≤ target"],
+    ["ENTER_ZONE", "Enter zone"],
+  ],
+  MOVE: [
+    ["UP_PCT", "Move up ≥ %"],
+    ["DOWN_PCT", "Move down ≥ %"],
+  ],
+  BS_ENTRY: [
+    ["READY", "Canonical BS state = READY"],
+  ],
+};
+
+function loadAlertRows() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ALERT_STORAGE_KEY) || "[]");
+    workspaceState.alerts.rows = Array.isArray(raw)
+      ? raw.filter(row =>
+          row
+          && row.schema_version === ALERT_SCHEMA_VERSION
+          && typeof row.id === "string"
+          && typeof row.symbol === "string"
+          && ["PRICE","MOVE","BS_ENTRY"].includes(row.alert_type)
+          && ["ARMED","TRIGGERED","CANCELLED","EXPIRED"].includes(row.status)
+        ).slice(0, ALERT_MAX_ROWS)
+      : [];
+  } catch (_) {
+    workspaceState.alerts.rows = [];
+  }
+}
+
+function persistAlertRows() {
+  workspaceState.alerts.rows = workspaceState.alerts.rows.slice(0, ALERT_MAX_ROWS);
+  localStorage.setItem(ALERT_STORAGE_KEY, JSON.stringify(workspaceState.alerts.rows));
+}
+
+function alertConditionAllowed(type, condition) {
+  return (ALERT_TYPES[type] || []).some(([value]) => value === condition);
+}
+
+function configureAlertForm() {
+  const type = $("alertType").value;
+  const options = ALERT_TYPES[type] || [];
+  const current = $("alertCondition").value;
+  $("alertCondition").replaceChildren(...options.map(([value,label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    return option;
+  }));
+  if (options.some(([value]) => value === current)) $("alertCondition").value = current;
+
+  const condition = $("alertCondition").value;
+  const needsValue = type !== "BS_ENTRY";
+  $("alertValueWrap").hidden = !needsValue;
+  $("alertValue2Wrap").hidden = !(type === "PRICE" && condition === "ENTER_ZONE");
+  $("alertRepeat").disabled = false;
+  $("alertValue").placeholder = type === "MOVE" ? "Percent > 0" : condition === "ENTER_ZONE" ? "Zone low" : "Target price";
+  renderAlertDraftPreview();
+}
+
+function buildAlertDraft() {
+  const symbol = normalizeCandidateSymbol(workspaceState.symbol || "");
+  if (!symbol) return {ok:false, error:"SELECT_VALID_SYMBOL"};
+
+  const alertType = String($("alertType").value || "");
+  const condition = String($("alertCondition").value || "");
+  if (!ALERT_TYPES[alertType] || !alertConditionAllowed(alertType, condition)) {
+    return {ok:false, error:"UNSUPPORTED_ALERT_CONDITION"};
+  }
+
+  const expirySeconds = Number($("alertExpiry").value);
+  if (!ALERT_EXPIRIES.has(expirySeconds)) return {ok:false, error:"UNSUPPORTED_EXPIRY"};
+
+  const spec = {
+    schema_version: ALERT_SCHEMA_VERSION,
+    model: "SPOT_V4_BROWSER_LOCAL_ALERT1_V1",
+    symbol,
+    alert_type: alertType,
+    condition,
+    repeat: $("alertRepeat").checked === true,
+    expires_in_seconds: expirySeconds,
+    decision_authority: "NONE",
+    execution_effect: "NONE",
+  };
+
+  if (alertType === "PRICE") {
+    const value = Number($("alertValue").value);
+    if (!(value > 0)) return {ok:false, error:"PRICE_TARGET_REQUIRED"};
+    if (condition === "ENTER_ZONE") {
+      const high = Number($("alertValue2").value);
+      if (!(high > value)) return {ok:false, error:"ZONE_HIGH_MUST_EXCEED_LOW"};
+      spec.threshold = {zone_low:value, zone_high:high};
+    } else {
+      spec.threshold = {price:value};
+    }
+  } else if (alertType === "MOVE") {
+    const pct = Number($("alertValue").value);
+    if (!(pct > 0) || pct > 1000) return {ok:false, error:"MOVE_PCT_OUT_OF_RANGE"};
+    spec.threshold = {pct};
+  } else if (alertType === "BS_ENTRY") {
+    if (condition !== "READY") return {ok:false, error:"UNSUPPORTED_BS_STATE"};
+    spec.target_bs_state = "READY";
+  }
+
+  return {ok:true, spec};
+}
+
+function renderAlertDraftPreview() {
+  const built = buildAlertDraft();
+  $("alertJsonPreview").textContent = JSON.stringify(
+    built.ok ? built.spec : {valid:false, error:built.error},
+    null,
+    2
+  );
+  $("armAlertBtn").disabled = !built.ok;
+}
+
+function alertId() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return "A1-" + Date.now().toString(36) + "-" + String(workspaceState.alerts.rows.length + 1);
+}
+
+function alertRuleText(row) {
+  const t = row.threshold || {};
+  if (row.alert_type === "PRICE") {
+    if (row.condition === "ABOVE") return "Price ≥ " + fmtPrice(t.price);
+    if (row.condition === "BELOW") return "Price ≤ " + fmtPrice(t.price);
+    return "Zone " + fmtPrice(t.zone_low) + " – " + fmtPrice(t.zone_high);
+  }
+  if (row.alert_type === "MOVE") {
+    return (row.condition === "UP_PCT" ? "Move up ≥ " : "Move down ≥ ") + Number(t.pct).toFixed(2) + "%";
+  }
+  return "Canonical BS = READY";
+}
+
+function renderAlertRows() {
+  const rows = workspaceState.alerts.rows;
+  const target = $("alertRows");
+  if (!target) return;
+  if (!rows.length) {
+    target.innerHTML = '<div class="detail-empty">Belum ada alert.</div>';
+  } else {
+    target.innerHTML = rows.slice(0, 20).map(row => {
+      const stateClass = String(row.status || "").toLowerCase();
+      const triggerText = Number(row.trigger_count || 0) > 0 ? " · triggers " + Number(row.trigger_count) : "";
+      const evalText = row.last_eval_result ? row.last_eval_result : "NOT_EVALUATED";
+      const cancel = row.status === "ARMED"
+        ? '<button class="btn secondary" type="button" data-alert-cancel="' + escapeHtml(row.id) + '">Cancel</button>'
+        : "";
+      return '<div class="candidate-alert-row">' +
+        '<div><strong>' + escapeHtml(row.symbol + " · " + alertRuleText(row)) + '</strong>' +
+          '<small>' + escapeHtml(row.alert_type + " · " + (row.repeat ? "REPEAT" : "ONE-SHOT")) + '</small></div>' +
+        '<div><span class="candidate-alert-state ' + escapeHtml(stateClass) + '">' + escapeHtml(row.status) + '</span>' +
+          '<small>' + escapeHtml(evalText + triggerText) + '</small></div>' +
+        '<div><strong>' + escapeHtml(row.expires_at ? new Date(row.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "—") + '</strong>' +
+          '<small>' + escapeHtml(row.notification_permission || "notification —") + '</small></div>' +
+        '<div>' + cancel + '</div>' +
+      '</div>';
+    }).join("");
+  }
+  const armed = rows.filter(row => row.status === "ARMED").length;
+  const triggered = rows.filter(row => row.status === "TRIGGERED").length;
+  const staleSkipped = rows.filter(row => String(row.last_eval_result || "").includes("STALE")).length;
+  $("alertStatusLabel").textContent = "ALERT-1 · " + armed + " ARMED";
+  $("alertEngineStatus").textContent =
+    armed + " armed · " + triggered + " triggered · " + staleSkipped +
+    " stale-skipped · poll " + (ALERT_POLL_MS / 1000) + "s · tab must remain open";
+}
+
+async function requestWebNotificationPermission() {
+  if (!("Notification" in window)) return "UNSUPPORTED";
+  if (Notification.permission !== "default") return Notification.permission.toUpperCase();
+  try {
+    return String(await Notification.requestPermission()).toUpperCase();
+  } catch (_) {
+    return "ERROR";
+  }
+}
+
+function emitWebNotification(row, snapshot) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const price = snapshot?.market?.price;
+  const body = row.alert_type === "BS_ENTRY"
+    ? row.symbol + " canonical BS READY"
+    : row.symbol + " " + alertRuleText(row) + " · price " + fmtPrice(price);
+  try {
+    new Notification("BOTTRADE Alert · " + row.symbol, {
+      body,
+      tag: "bottrade-alert-" + row.id,
+      renotify: Boolean(row.repeat),
+    });
+  } catch (_) {}
+}
+
+async function fetchAlertSnapshot(symbol) {
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!normalized) throw new Error("INVALID_SYMBOL");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(
+      "/api/v2/candidate-alert-snapshot/" + encodeURIComponent(normalized),
+      {cache:"no-store", signal:controller.signal}
+    );
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) throw new Error("SYMBOL_MISMATCH");
+    const ui = payload?.ui || {};
+    if (
+      ui.decision_authority !== "NONE"
+      || ui.execution_effect !== "NONE"
+      || ui.browser_binance_connections !== 0
+      || ui.bs_mutation !== false
+      || ui.ready_mutation !== false
+      || ui.paper_mutation !== false
+      || ui.telegram_mutation !== false
+      || ui.be_mutation !== false
+      || ui.live_order_mutation !== false
+    ) throw new Error("ALERT_AUTHORITY_INVARIANT");
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function alertConditionTrue(row, snapshot) {
+  if (row.alert_type === "BS_ENTRY") {
+    return snapshot?.bs?.stale === false && snapshot?.bs?.state === "READY";
+  }
+  const price = Number(snapshot?.market?.price);
+  if (snapshot?.market?.stale !== false || !(price > 0)) return null;
+  const threshold = row.threshold || {};
+  if (row.alert_type === "PRICE") {
+    if (row.condition === "ABOVE") return price >= Number(threshold.price);
+    if (row.condition === "BELOW") return price <= Number(threshold.price);
+    if (row.condition === "ENTER_ZONE") {
+      return price >= Number(threshold.zone_low) && price <= Number(threshold.zone_high);
+    }
+  }
+  if (row.alert_type === "MOVE") {
+    const base = Number(row.baseline_price);
+    const pct = Number(threshold.pct);
+    if (!(base > 0) || !(pct > 0)) return null;
+    const move = 100 * (price / base - 1);
+    return row.condition === "UP_PCT" ? move >= pct : move <= -pct;
+  }
+  return null;
+}
+
+function markExpiredAlerts(nowMs=Date.now()) {
+  let changed = false;
+  workspaceState.alerts.rows.forEach(row => {
+    if (row.status === "ARMED" && Number(row.expires_at_ms) <= nowMs) {
+      row.status = "EXPIRED";
+      row.expired_at = new Date(nowMs).toISOString();
+      row.last_eval_result = "EXPIRED";
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function triggerAlert(row, snapshot, nowMs) {
+  row.trigger_count = Number(row.trigger_count || 0) + 1;
+  row.last_triggered_at = new Date(nowMs).toISOString();
+  row.last_eval_result = "TRIGGERED";
+  row.latched = true;
+  emitWebNotification(row, snapshot);
+  if (!row.repeat) row.status = "TRIGGERED";
+}
+
+async function evaluateAlertEngine() {
+  if (workspaceState.alerts.pollInFlight) return;
+  workspaceState.alerts.pollInFlight = true;
+  let changed = markExpiredAlerts();
+  try {
+    const armed = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+    const symbols = [...new Set(armed.map(row => row.symbol))].slice(0, ALERT_MAX_ACTIVE_SYMBOLS);
+    const snapshots = new Map();
+    await Promise.all(symbols.map(async symbol => {
+      try {
+        snapshots.set(symbol, await fetchAlertSnapshot(symbol));
+      } catch (err) {
+        snapshots.set(symbol, {error:String(err?.message || err)});
+      }
+    }));
+
+    const nowMs = Date.now();
+    for (const row of armed) {
+      if (row.status !== "ARMED") continue;
+      if (Number(row.expires_at_ms) <= nowMs) {
+        row.status = "EXPIRED";
+        row.expired_at = new Date(nowMs).toISOString();
+        row.last_eval_result = "EXPIRED";
+        changed = true;
+        continue;
+      }
+      const snapshot = snapshots.get(row.symbol);
+      if (!snapshot || snapshot.error) {
+        row.last_eval_at = new Date(nowMs).toISOString();
+        row.last_eval_result = "SOURCE_UNAVAILABLE_SKIPPED";
+        changed = true;
+        continue;
+      }
+
+      row.last_eval_at = new Date(nowMs).toISOString();
+      row.last_price = snapshot?.market?.price ?? null;
+      row.last_bs_state = snapshot?.bs?.state || "UNKNOWN";
+
+      if (row.alert_type === "BS_ENTRY" && snapshot?.bs?.stale !== false) {
+        row.last_eval_result = "STALE_BS_SKIPPED";
+        changed = true;
+        continue;
+      }
+      if (row.alert_type !== "BS_ENTRY" && snapshot?.market?.stale !== false) {
+        row.last_eval_result = "STALE_MARKET_SKIPPED";
+        changed = true;
+        continue;
+      }
+
+      const condition = alertConditionTrue(row, snapshot);
+      if (condition === null) {
+        row.last_eval_result = "INVALID_SOURCE_SKIPPED";
+        changed = true;
+        continue;
+      }
+      if (condition && !row.latched) {
+        triggerAlert(row, snapshot, nowMs);
+        changed = true;
+      } else if (!condition && row.latched) {
+        row.latched = false;
+        row.last_eval_result = "REARMED_AFTER_RECROSS";
+        changed = true;
+      } else {
+        row.last_eval_result = condition ? "CONDITION_TRUE_LATCHED" : "WAIT_CONDITION";
+        changed = true;
+      }
+    }
+  } finally {
+    if (changed) persistAlertRows();
+    renderAlertRows();
+    workspaceState.alerts.pollInFlight = false;
+  }
+}
+
+function scheduleAlertPolling() {
+  clearInterval(workspaceState.alerts.pollTimer);
+  workspaceState.alerts.pollTimer = setInterval(() => void evaluateAlertEngine(), ALERT_POLL_MS);
+}
+
+async function armAlertFromForm(event) {
+  event.preventDefault();
+  const built = buildAlertDraft();
+  if (!built.ok) {
+    $("alertEngineStatus").textContent = built.error + " · ARM rejected.";
+    return;
+  }
+
+  const armedRows = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+  if (armedRows.length >= ALERT_MAX_ARMED) {
+    $("alertEngineStatus").textContent = "MAX_ARMED_ALERTS_REACHED · ARM rejected.";
+    return;
+  }
+  const activeSymbols = new Set(armedRows.map(row => row.symbol));
+  activeSymbols.add(built.spec.symbol);
+  if (activeSymbols.size > ALERT_MAX_ACTIVE_SYMBOLS) {
+    $("alertEngineStatus").textContent = "MAX_ACTIVE_SYMBOLS_REACHED · ARM rejected.";
+    return;
+  }
+
+  $("armAlertBtn").disabled = true;
+  $("alertEngineStatus").textContent = "ARMING · validating fresh backend snapshot…";
+  try {
+    const permissionPromise = requestWebNotificationPermission();
+    const snapshotPromise = fetchAlertSnapshot(built.spec.symbol);
+    const [permission, snapshot] = await Promise.all([permissionPromise, snapshotPromise]);
+
+    const marketPrice = Number(snapshot?.market?.price);
+    if (built.spec.alert_type !== "BS_ENTRY") {
+      if (snapshot?.market?.stale !== false || !(marketPrice > 0)) {
+        throw new Error("STALE_OR_INVALID_MARKET_SOURCE");
+      }
+    } else {
+      if (snapshot?.bs?.stale !== false) throw new Error("STALE_BS_SOURCE");
+      if (snapshot?.bs?.state === "READY") throw new Error("BS_READY_ALREADY_TRUE");
+    }
+
+    const t = built.spec.threshold || {};
+    if (built.spec.alert_type === "PRICE") {
+      if (built.spec.condition === "ABOVE" && !(Number(t.price) > marketPrice)) {
+        throw new Error("ABOVE_TARGET_MUST_EXCEED_ARM_PRICE");
+      }
+      if (built.spec.condition === "BELOW" && !(Number(t.price) < marketPrice)) {
+        throw new Error("BELOW_TARGET_MUST_BE_BELOW_ARM_PRICE");
+      }
+      if (
+        built.spec.condition === "ENTER_ZONE"
+        && marketPrice >= Number(t.zone_low)
+        && marketPrice <= Number(t.zone_high)
+      ) throw new Error("CURRENT_PRICE_ALREADY_INSIDE_ZONE");
+    }
+
+    const nowMs = Date.now();
+    const row = {
+      ...built.spec,
+      id: alertId(),
+      status: "ARMED",
+      created_at: new Date(nowMs).toISOString(),
+      armed_at: new Date(nowMs).toISOString(),
+      expires_at_ms: nowMs + built.spec.expires_in_seconds * 1000,
+      expires_at: new Date(nowMs + built.spec.expires_in_seconds * 1000).toISOString(),
+      baseline_price: built.spec.alert_type === "MOVE" ? marketPrice : null,
+      arm_price: marketPrice > 0 ? marketPrice : null,
+      arm_bs_state: snapshot?.bs?.state || "UNKNOWN",
+      notification_permission: permission,
+      trigger_count: 0,
+      latched: false,
+      last_eval_at: null,
+      last_eval_result: "ARMED_WAITING",
+    };
+    workspaceState.alerts.rows.unshift(row);
+    persistAlertRows();
+    renderAlertRows();
+    void evaluateAlertEngine();
+  } catch (err) {
+    $("alertEngineStatus").textContent = String(err?.message || err) + " · ARM rejected.";
+  } finally {
+    renderAlertDraftPreview();
+  }
+}
+
+function cancelAlert(id) {
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (!row || row.status !== "ARMED") return;
+  row.status = "CANCELLED";
+  row.cancelled_at = new Date().toISOString();
+  row.last_eval_result = "CANCELLED";
+  persistAlertRows();
+  renderAlertRows();
+}
+
 function renderWorkspace(payload, source) {
   workspaceState.symbol = payload.symbol;
   workspaceState.source = source || "SEARCH";
@@ -398,6 +855,8 @@ function renderWorkspace(payload, source) {
   $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
   renderMarketContext(payload);
   renderCandidateDetail(payload);
+  configureAlertForm();
+  renderAlertRows();
   renderError("");
 }
 
@@ -428,6 +887,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       $("cwBsCandidate").textContent = "—";
       $("cwCurrentPlan").textContent = "—";
       workspaceState.symbol = normalized;
+      $("armAlertBtn").disabled = true;
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
       return;
     }
@@ -438,6 +898,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
     renderError("CANDIDATE WORKSPACE UNAVAILABLE · fail closed.");
     $("cwValidation").textContent = "UNAVAILABLE";
     workspaceState.symbol = normalized;
+    $("armAlertBtn").disabled = true;
     resetAllCharts("Charts unavailable · workspace fail closed.");
   }
 }
@@ -447,6 +908,28 @@ $("candidateSearchForm").addEventListener("submit", (event) => {
   const value = $("candidateSearchInput").value;
   void loadWorkspaceSymbol(value, "SEARCH", {updateUrl:true});
 });
+
+
+$("alertForm").addEventListener("submit", event => void armAlertFromForm(event));
+$("alertType").addEventListener("change", configureAlertForm);
+$("alertCondition").addEventListener("change", configureAlertForm);
+$("alertValue").addEventListener("input", renderAlertDraftPreview);
+$("alertValue2").addEventListener("input", renderAlertDraftPreview);
+$("alertExpiry").addEventListener("change", renderAlertDraftPreview);
+$("alertRepeat").addEventListener("change", renderAlertDraftPreview);
+$("alertRows").addEventListener("click", event => {
+  const button = event.target.closest("[data-alert-cancel]");
+  if (!button) return;
+  cancelAlert(button.dataset.alertCancel);
+});
+
+loadAlertRows();
+markExpiredAlerts();
+persistAlertRows();
+configureAlertForm();
+renderAlertRows();
+scheduleAlertPolling();
+void evaluateAlertEngine();
 
 const initialParams = new URLSearchParams(window.location.search);
 const initialSymbol = initialParams.get("symbol");

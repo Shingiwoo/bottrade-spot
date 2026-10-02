@@ -70,7 +70,8 @@ def test_cw2_chart_only_symbol_never_synthesizes_plan():
     assert '"current_plan": "AVAILABLE" if plan_available else "NONE"' in app
     assert "CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis." in js
     assert '"charts_active": False' in app
-    assert '"alerts_active": False' in app
+    assert '"alerts_active": True' in app
+    assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app
 
 
 def test_cw2_has_stale_request_protection():
