@@ -247,3 +247,78 @@ A2 balance/history ingestion = BLOCKED UNTIL LIVE A1 PASS
 
 This note exists to keep the security-gate evidence explicit in both the PR
 manifest and the durable implementation document.
+
+
+## 12. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS =
+PASS_P6_A1_SOURCE_EXACT_SHA_CUTOVER_CREDENTIAL_PENDING
+
+DEPLOY_SHA =
+e380bc0d6fc9ea7aa27070540416a53cbfc57557
+
+DEPLOYED_AT =
+2026-10-02T09:18:55Z
+
+source parity = 3 / 3 PASS
+focused tests = 8 / 8 PASS
+runtime py_compile = PASS
+installer bash syntax = PASS
+service restart = NO
+scheduler change = NO
+```
+
+Runtime config-only acceptance:
+
+```text
+status = A1_NOT_CONFIGURED
+
+api_key_configured = false
+secret_key_configured = false
+credential_pair_complete = false
+secret_value_exposed = false
+
+permission_contract = NOT_RUN
+
+balance_ingestion_enabled = false
+history_ingestion_enabled = false
+
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER = FORBIDDEN
+WITHDRAW = FORBIDDEN
+```
+
+This is the correct pre-credential state. A2 remains blocked.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P6_A1_ACCOUNT_SECURITY_V1-e380bc0d-20261002T091855Z/
+deploy.receipt.json
+```
+
+## 13. Operator gate before A2
+
+A dedicated Binance API key must be created with reading enabled and all
+write/trade/transfer/withdrawal permissions disabled.
+
+The root-only installation command is:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install_spot_v4_binance_account_intelligence_key_v1.sh
+```
+
+The installer prompts interactively with echo disabled, writes only to the
+root-owned mode-0600 secret file, and immediately runs the live
+`apiRestrictions` verifier.
+
+Required final result:
+
+```text
+FINAL_STATUS=PASS_BINANCE_ACCOUNT_INTELLIGENCE_A1_READ_ONLY_CONNECTION
+```
+
+A2 current balance/NAV ingestion remains forbidden until that exact PASS state.
