@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-5 Overlays V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-02**
 Scope: **P7 Candidate Workspace / CW-5 only**
 
@@ -91,7 +91,39 @@ P1-P5 changes
 
 ## Deployment
 
-Production remains on CW-4 until exact-SHA CW-5 cutover passes source/release parity, overlay provenance tests, live overlay acceptance, zero browser Binance connections, SEB watermark preservation, and rollback safety.
+CW-5 production activation completed from exact merged SHA:
+
+`b78c028d9e45f5e09bb909a24281de9602d6e1a8`
+
+Successful cutover evidence:
+
+~~~text
+timestamp = 2026-10-02T07:50:14Z
+OLD_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/b78c028d9e45f5e09bb909a24281de9602d6e1a8
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd
+
+STAGE_PARITY = 26/26 PASS
+CW5_STATIC_PREFLIGHT = PASS
+CW5_SYNTHETIC_OVERLAY = PASS
+READ_ONLY_OVERLAY_PREFLIGHT = PASS
+RELEASE_PARITY = 26/26 PASS
+CW5_HTTP_ACCEPTANCE = PASS
+CW5_DEFAULT_OVERLAYS_5M_15M_1H = PASS
+CW5_ALT_SELECTOR_OVERLAY_CONTRACT = PASS
+CW5_FAIL_CLOSED_GUARDS = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+FINAL_STATUS = PASS_CW5_EXACT_SHA_CUTOVER
+~~~
+
+Canonical receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW5-b78c028d-20261002T075014Z/deploy.receipt.txt`
+
+Post-deploy verification confirmed all six selector intervals, overlay provenance, fail-closed guards, and zero browser Binance connections.
+
+SEB activation watermark remained `2026-10-01T23:09:25.097436Z`. Forward evidence naturally advanced to `review_sample_sufficient=true`, but verdict remains `KEEP_SHADOW`, `automatic_promotion=false`, and all READY/PAPER/Telegram/BE/LIVE mutation flags remain false. This is evidence progression, not a CW-5 authority change.
 
 
 ## First production cutover attempt — safe rollback after cold-fetch timeout
@@ -128,4 +160,4 @@ A production CW-4 probe also observed a 13.228s first 5M request followed by ~0.
 
 The deployment acceptance timeout for chart fetches was therefore raised from 20 seconds to 45 seconds. This changes only the deployment verification budget; application source, Binance upstream timeouts, fail-closed rules, chart semantics, overlay semantics, and trading authority are unchanged.
 
-Production remains on CW-4 until the same exact CW-5 SHA is rerun successfully.
+The same exact CW-5 SHA was rerun successfully at 2026-10-02T07:50:14Z; the prior rollback remains documented as part of the deployment audit trail.
