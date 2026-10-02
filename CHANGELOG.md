@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace CW-5 production cutover
+
+- CW-5 is production active at exact SHA `b78c028d9e45f5e09bb909a24281de9602d6e1a8`.
+- Successful cutover at `2026-10-02T07:50:14Z` moved presentation from CW-4 `113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd` to CW-5; stage/release parity 26/26 and all CW-5 preflight/HTTP acceptance checks passed.
+- Post-deploy verification passed for 5M/15M/30M/1H/4H/1D, SnR + HH/HL/LH/LL overlay provenance, invalid interval/limit/symbol fail-closed guards, and browser Binance connections 0.
+- Overlay remains `PRESENTATION_CANDLE_PROJECTION_V1` with `decision_authority=NONE`, `execution_effect=NONE`, `overlay_bs_authority=false`, and no BS Entry/SL/TP chart lines.
+- SEB watermark remained `2026-10-01T23:09:25.097436Z`; forward sample independently reached review sufficiency, but verdict remains KEEP_SHADOW with automatic_promotion=false and no READY/PAPER/Telegram/BE/LIVE mutations.
+- Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW5-b78c028d-20261002T075014Z/deploy.receipt.txt`.
+- CW-5 is closed; next P7 step is CW-6 final root navigation cutover.
+
 ## 2026-10-02 — CW-5 cutover cold-fetch acceptance repair
 
 - First exact-SHA CW-5 cutover passed stage/release parity and overlay preflights, then timed out on the first post-restart chart HTTP request and rolled back cleanly to CW-4.
