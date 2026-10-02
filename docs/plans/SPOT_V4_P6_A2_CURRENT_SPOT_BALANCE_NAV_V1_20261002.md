@@ -440,3 +440,37 @@ git diff --check = PASS
 ```
 
 A3 remains blocked until the repaired live A2 snapshot is rerun and reviewed.
+
+
+## 15. A2 v1.1 exact-SHA runtime closeout — 2026-10-02
+
+```text
+FINAL_STATUS =
+PASS_P6_A2_LD_SIMPLE_EARN_RECON_SOURCE_CUTOVER_LIVE_RERUN_PENDING_ROOT
+
+DEPLOY_SHA =
+6221a0bf2c9e9accc5356fba4cfd51546da43c72
+
+schema = 1.1.0
+source parity = 3/3 PASS
+focused tests = 11/11 PASS
+runtime py_compile = PASS
+root wrapper bash syntax = PASS
+
+service restart = NO
+scheduler change = NO
+history ingestion = DISABLED
+ORDER/CANCEL/TRANSFER/WITHDRAW = FORBIDDEN
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P6_A2_LD_EARN_RECON-6221a0bf-20261002T130352Z/
+deploy.receipt.json
+```
+
+The live repaired snapshot remains pending the existing root wrapper. A3 remains
+blocked until the resulting LD receipt reconciliation and combined NAV are
+reviewed.
