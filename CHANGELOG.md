@@ -1,3 +1,13 @@
+## 2026-10-02 — P2 A4 exact integration runtime closeout
+
+- Deployed exact SHA `2963a24cd50f193c2a359e42b88b4412ff80400b`; source parity 2/2 PASS, focused tests 5/5 PASS, runtime compile PASS.
+- Canonical A4 V2 manual run integrated 25/25 R4.1 frozen registrations with zero R3 identity/owner parity failures.
+- Expected Move evidence states: 20 exact-cell case contracts, 3 exact-cell monitor/no-contract, 2 lane-proxy fallbacks.
+- R4/R4.1 outcomes remain observation-only: 5 TP1_FIRST, 18 STOP_FIRST, 2 WAIT_MATURITY.
+- P2 provenance/fallback integration is complete; unsupported Strategy families remain explicit and are not inferred.
+- No Strategy/Profile/Expected-Move/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation, no restart, no scheduler, no new market request.
+- Deployment receipt: `research/sentinelx/deployments/SPOT_V4_P2_A4_EXACT_V2-2963a24c-20261002T054402Z/deploy.receipt.json` on runtime host.
+
 ## 2026-10-02 — P2 A4 exact Strategy/Profile integration V2 source
 
 - Replaced the research-integration path conceptually from legacy ready-feed/F2 A4 Phase A with exact R3 owner + R4.1 frozen profile evidence.
