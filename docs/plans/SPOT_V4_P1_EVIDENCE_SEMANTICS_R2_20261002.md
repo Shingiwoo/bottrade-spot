@@ -126,3 +126,61 @@ P1.1R/P1.2R = COMPLETE
 P1.3 = PRIMARY consumed-plan STOP forensic
 P1.4 = continue to >=30 resolved 6h
 ```
+
+
+## Runtime closeout — 2026-10-02
+
+```text
+FINAL_STATUS = PASS_P1_EVIDENCE_SEMANTICS_R2_EXACT_SHA_CUTOVER
+DEPLOY_SHA   = 85c4dc75f9d9d1ffe0b5da5b8e85d77c2dad7e4c
+focused regression = 19/19 PASS
+runtime source parity = 3/3 PASS
+runtime py_compile = PASS
+service restart = NO
+scheduler change = NO
+```
+
+First natural Signal Dev cycle:
+
+```text
+evaluated_at = 2026-10-02T04:48:46.216292Z
+
+FAST Admission schema = 1.2.0
+actual-fill rows = 49
+median fill markup = +2.137735%
+median TP1 remaining from fill = +2.172473%
+capture floor >=4% = 12 / 49
+plan geometry consumed at fill = 4 / 49
+reported TP1 = 31
+reported TP1 with >=4% remaining from fill = 5
+
+FAST False-Negative schema = 1.2.0
+registered = 4120
+exact reconciled decisions = 5
+legacy DECISION_MISSING = 1881
+analysis DECISION_MISSING = 1876
+symbol-only rebind = false
+outcome fields in reconciliation = false
+```
+
+The five exact reconciliations prove the overlay is operating prospectively
+without rewriting historical registration classification.
+
+P1 status after runtime acceptance:
+
+```text
+P1.1R = COMPLETE / ACTIVE EVIDENCE
+P1.2R = COMPLETE / ACTIVE EVIDENCE
+P1.3  = NEXT — PRIMARY consumed-plan STOP forensic
+P1.4  = KEEP_SHADOW; resolved 6h = 0 / 30
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P1_EVIDENCE_SEMANTICS_R2-85c4dc75-20261002T044814Z/deploy.receipt.json
+```
+
+Authority remains unchanged: no admission threshold change, READY mutation,
+PAPER-management mutation, Telegram mutation, BE mutation, or LIVE-order change.
