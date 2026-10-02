@@ -924,7 +924,7 @@ ALERT-2 exact-SHA production cutover is accepted. Post-deploy verification confi
 
 ALERT-3 is **HOLD BY OPERATOR** until Candidate Workspace visual refinement is completed and accepted.
 
-### Candidate Workspace UI Refinement V1 — source checkpoint — 2026-10-02
+### Candidate Workspace UI Refinement V1 — production closeout — 2026-10-03
 
 Status:
 
@@ -934,10 +934,10 @@ ALERT-1 = PRODUCTION_ACTIVE
 ALERT-2 = PRODUCTION_ACTIVE
 ALERT-3 = HOLD
 
-UI_REFINEMENT_V1 = SOURCE_IMPLEMENTED
+UI_REFINEMENT_V1 = PRODUCTION_ACTIVE
 STATIC_VALIDATION = PASS
 RENDERED_VISUAL_QA = PASS_CHROMIUM_DESKTOP_MOBILE
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_4ec279660cfb5f07843e7e757dcd8cb72c6736e3
 ~~~
 
 User-supplied annotated screenshots are the visual source of truth.
@@ -1055,6 +1055,23 @@ Next exact action:
 - keep ALERT-3 HOLD unless operator explicitly resumes it.
 
 ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
+
+Production closeout:
+
+~~~text
+FINAL_STATUS = PASS_UI_REFINEMENT_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = 4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/79a61731cdad77d8b49acc41007e12970254d47d
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_UI_REFINEMENT_V1-4ec27966-20261002T202620Z/deploy.receipt.txt
+STAGE_PARITY = 32/32 PASS
+RELEASE_PARITY = 32/32 PASS
+UNICODE_SYMBOL_WORKSPACE = PASS
+UNICODE_SYMBOL_ALERT_SOURCE = PASS
+UNICODE_SYMBOL_CHARTS_5M_15M_1H = PASS
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
