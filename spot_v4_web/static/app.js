@@ -593,7 +593,7 @@ function renderLiveSonar(payload) {
     item.append(rank, coin, pulse, score, sonarState);
     if (state.selected?.symbol === row.symbol) item.classList.add("selected");
     item.addEventListener("click", () => {
-      selectExternalCandidate(row, "SONAR_CURRENT_PULSE");
+      openCandidateWorkspace(row, "SONAR_CURRENT_PULSE");
     });
     target.appendChild(item);
   });
@@ -687,7 +687,7 @@ function renderRecentStrongSonar(payload) {
       <td><span class="recent-sonar-gate ${gate.className}">${gate.label}</span></td>
     `;
     tr.title = `${row.symbol || "—"} · peak ${row.peak_state || "—"} ${row.peak_score ?? "—"} · detection history only`;
-    tr.addEventListener("click", () => selectExternalCandidate(row, "SONAR_RECENT_STRONG"));
+    tr.addEventListener("click", () => openCandidateWorkspace(row, "SONAR_RECENT_STRONG"));
     tbody.appendChild(tr);
   });
 
@@ -873,7 +873,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
     tr.addEventListener("click", () => {
-      selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
+      openCandidateWorkspace(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
     });
     const copyOne = tr.querySelector(".mover-copy-one");
     if (copyOne) {
@@ -1048,8 +1048,8 @@ function renderRows(payload) {
     `;
 
     const rank = presentationRank;
-    tr.title = `${rotationSourceProvenanceText(c)} · PRE-SIGNAL source candidate · click for Candidate Detail`;
-    tr.addEventListener("click", () => selectCandidate(c, rank, "ROTATION_SOURCE"));
+    tr.title = `${rotationSourceProvenanceText(c)} · PRE-SIGNAL source candidate · open Candidate Workspace`;
+    tr.addEventListener("click", () => openCandidateWorkspace(c, "ROTATION_SOURCE"));
     tbody.appendChild(tr);
   });
 
@@ -1489,16 +1489,16 @@ function renderDecisionBoard(payload) {
       : row.kind === "READY"
         ? "Current canonical READY plan · manual decision only"
         : row.kind === "EARLY_EVIDENCE"
-          ? "Early evidence attention only · click for Candidate Detail explanation"
+          ? "Early evidence attention only · open Candidate Workspace explanation"
           : "PRE-SIGNAL decision support · canonical gate unchanged";
     if (row.kind === "READY") {
-      tr.addEventListener("click", () => selectExternalCandidate(row.plan,"READY_PENDING"));
+      tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"READY_PENDING"));
     } else if (row.kind === "OPEN_CONTEXT") {
-      tr.addEventListener("click", () => selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION"));
+      tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"OPEN_PAPER_POSITION"));
     } else if (row.kind === "CANDIDATE") {
-      tr.addEventListener("click", () => selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode));
+      tr.addEventListener("click", () => openCandidateWorkspace(row.candidate,"DECISION_" + row.renderMode));
     } else if (row.kind === "EARLY_EVIDENCE") {
-      tr.addEventListener("click", () => selectExternalCandidate(row.earlyEvidence,"EARLY_EVIDENCE"));
+      tr.addEventListener("click", () => openCandidateWorkspace(row.earlyEvidence,"EARLY_EVIDENCE"));
       tr.classList.add("attention-only");
     }
     tbody.appendChild(tr);
@@ -1573,7 +1573,7 @@ function renderActiveRows(payload) {
 
     if (state.selected?.symbol === s.symbol) tr.classList.add("selected");
     tr.addEventListener("click", () => {
-      selectExternalCandidate(s, "OPEN_PAPER_POSITION");
+      openCandidateWorkspace(s, "OPEN_PAPER_POSITION");
     });
     tr.querySelector(".pin-toggle").addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -2838,7 +2838,6 @@ async function loadData(show=false) {
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
     if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
-    renderSelectedDetail();
     if (show) showToast("Data refreshed");
   } catch (err) {
     state.payload = null;
@@ -2851,10 +2850,6 @@ async function loadData(show=false) {
     renderDecisionBoard({});
     renderActiveRows({});
     renderObservationRows({});
-    $("detail").textContent = "Data tidak tersedia.";
-    setDeepActionButtonsDisabled(true);
-    $("copyDetailBtn").disabled = true;
-    $("clearDetailBtn").disabled = true;
     $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";
     $("subtitle").textContent = "API unavailable";
   }
@@ -3035,7 +3030,7 @@ function renderHorizonRows(payload, horizon) {
     `;
     tr.title = "UI decision projection only · Canonical READY authority unchanged";
     tr.addEventListener("click", () => {
-      selectCandidate(c, c.presentation_rank ?? c.rotation_rank ?? (index + 1), meta.source);
+      openCandidateWorkspace(c, meta.source);
     });
     tbody.appendChild(tr);
   });
@@ -3202,7 +3197,7 @@ function renderRotationReview(payload) {
       <td>${review.why}</td>
     `;
     if (candidate) {
-      tr.addEventListener("click", () => selectCandidate(candidate, candidate.presentation_rank || candidate.rotation_rank || 1, "ROTATION_REVIEW"));
+      tr.addEventListener("click", () => openCandidateWorkspace(candidate, "ROTATION_REVIEW"));
     }
     tbody.appendChild(tr);
   });
@@ -3464,6 +3459,13 @@ function candidateWorkspaceUrl(selection) {
   return "/candidate?" + params.toString();
 }
 
+function openCandidateWorkspace(row, source) {
+  const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
+  const href = candidateWorkspaceUrl({ symbol, source });
+  if (!href) return;
+  window.location.assign(href);
+}
+
 function syncCandidateWorkspaceButton() {
   const button = $("openCandidateWorkspaceBtn");
   if (!button) return;
@@ -3523,23 +3525,7 @@ $("refreshBtn").addEventListener("click", async () => {
 });
 $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
-$("openCandidateWorkspaceBtn")?.addEventListener("click", () => {
-  const href = candidateWorkspaceUrl(state.selected);
-  if (href) window.location.assign(href);
-});
-$("showDetectionEvidenceBtn").addEventListener("click", () => void loadCandidateDeepDetail("detection"));
-$("showFullStructureBtn").addEventListener("click", () => void loadCandidateDeepDetail("structure"));
-$("showExtendedTargetsBtn").addEventListener("click", () => void loadCandidateDeepDetail("targets"));
-$("clearDetailBtn").addEventListener("click", clearCandidateSelection);
-$("copyDetailBtn").addEventListener("click", () => {
-  if (!state.selected) return;
-  const text = candidateHumanReadableDetailText(state.selected);
-  if (!text) {
-    renderSelectedDetail();
-    return;
-  }
-  copyText(text);
-});
+
 
 loadData().finally(scheduleAutoRefresh);
 void loadLiveMarketMovers();

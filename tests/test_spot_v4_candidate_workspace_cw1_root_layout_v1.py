@@ -14,20 +14,19 @@ def test_cw1_root_surfaces_are_stacked_full_width_and_ordered():
     decision = html.index("<h2>Trade Decision Board</h2>")
     rotation = html.index("<h2>Rotation Candidates</h2>")
     paper = html.index("<h2>Open PAPER Positions</h2>")
-    detail = html.index('id="candidateDetailTitle"')
-    assert decision < rotation < paper < detail
+    assert decision < rotation < paper
     assert 'class="comparison-row candidate-workflow-stack"' in html
     assert "grid-template-columns:minmax(0,1fr);" in css
     assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" not in css
     assert ".candidate-workflow-stack > .comparison-panel {" in css
 
 
-def test_cw1_is_presentation_only_and_does_not_start_cw2_or_charts():
+def test_cw1_layout_remains_presentation_only_after_cw6_navigation_cutover():
     html, css = _assets()
     assert "Full-width decision surface." in html
     assert "Full-width detailed source candidate view." in html
-    assert 'id="candidateDetailTitle"' in html
-    assert "/candidate?symbol=" not in html
+    assert 'id="candidateDetailTitle"' not in html
+    assert "candidate-detail-panel" not in html
     assert "candlestick" not in html.lower()
     assert "kline" not in html.lower()
     assert "candidate-workspace-chart" not in css.lower()

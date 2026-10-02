@@ -81,15 +81,16 @@ def test_cw2_has_stale_request_protection():
     assert 'String(payload?.symbol || "").toUpperCase() !== normalized' in js
 
 
-def test_cw2_root_candidate_detail_has_transitional_open_chart():
-    _, _, root_html, root_js, _, _, _ = _assets()
-    assert 'id="openCandidateWorkspaceBtn"' in root_html
-    assert ">Open Chart</button>" in root_html
+def test_cw2_workspace_survives_cw6_root_detail_retirement():
+    _, _, root_html, root_js, candidate_html, _, _ = _assets()
+    assert 'id="openCandidateWorkspaceBtn"' not in root_html
+    assert "candidate-detail-panel" not in root_html
     assert "function candidateWorkspaceUrl(selection)" in root_js
+    assert "function openCandidateWorkspace(row, source)" in root_js
     assert 'return "/candidate?" + params.toString();' in root_js
-    assert "syncCandidateWorkspaceButton();" in root_js
     assert "window.location.assign(href);" in root_js
-    assert "/static/app.js?v=10a42" in root_html
+    assert "/static/app.js?v=10a43" in root_html
+    assert 'id="candidateSearchForm"' in candidate_html
 
 
 def test_cw2_responsive_shell_still_has_no_three_chart_grid():
