@@ -333,3 +333,110 @@ sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_curren
 ```
 
 A3 must not start until the live A2 output is reviewed.
+
+
+## 14. Live partial snapshot forensic — 2026-10-02
+
+The first live A2 run completed the account read but correctly returned PARTIAL:
+
+```text
+evaluated_at = 2026-10-02T12:50:44.145376Z
+status = PARTIAL_A2_CURRENT_SPOT_BALANCE_NAV
+
+raw nonzero account rows = 22
+available_cash_usdt = 242.13414666
+locked_usdt = 0
+currently valued subtotal = 508.6244506267783
+
+unvalued rows = 17
+```
+
+All 17 unvalued symbols shared the `LD*` shape:
+
+```text
+LDAPE
+LDBNB
+LDDOGE
+LDETH
+LDLUNA
+LDLUNC
+LDNEAR
+LDPENDLE
+LDQI
+LDTRX
+LDUSDC
+LDUSDT
+LDUSTC
+LDWLFI
+LDXLM
+LDXRP
+LDZEC
+```
+
+The existing A2 price-only model was therefore incomplete for this real account.
+
+The repair does **not** assume that stripping `LD` is always valid. Current
+official Binance Simple Earn documentation exposes the read-only signed endpoint:
+
+```text
+GET /sapi/v1/simple-earn/flexible/position
+IP weight = 150
+page size max = 100
+response fields include:
+  asset
+  totalAmount
+  productId
+  canRedeem
+  collateralAmount
+```
+
+A2 schema `1.1.0` now uses that endpoint as the authoritative underlying
+position source.
+
+Receipt classification is fail-closed:
+
+```text
+LD-prefixed Spot row
+AND no real Spot USDT/BTC mark
+AND matching Simple Earn underlying asset exists
+→ SIMPLE_EARN_FLEXIBLE_RECEIPT
+→ exclude receipt from Spot economic NAV
+→ value Binance Simple Earn underlying totalAmount instead
+```
+
+If no matching Simple Earn position exists, the LD row remains unvalued and A2
+stays PARTIAL. A real market asset such as `LDO` is not classified as a receipt
+when its Spot market mark exists.
+
+The output is separated into:
+
+```text
+spot_nav_usdt
+flexible_earn_nav_usdt
+account_nav_usdt
+available_cash_usdt
+
+spot.balances
+simple_earn_flexible.positions
+ld_receipt_reconciliation.receipts
+```
+
+This prevents:
+
+```text
+LD receipt + Earn position double-count
+heuristic LD prefix stripping
+Earn balance being mistaken for tradeable Spot cash
+```
+
+Validation:
+
+```text
+schema = 1.1.0
+focused tests = 11/11 PASS
+py_compile = PASS
+wrapper bash syntax = PASS
+git diff --check = PASS
+```
+
+A3 remains blocked until the repaired live A2 snapshot is rerun and reviewed.
