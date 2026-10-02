@@ -324,13 +324,15 @@ class BinanceCashflowReadOnlyClient(BinanceAccountReadOnlyClient):
             if not isinstance(body, Mapping):
                 raise CashflowLedgerError("TRANSFER_RESPONSE_NOT_OBJECT")
             page_rows = body.get("rows")
-            if not isinstance(page_rows, list):
-                raise CashflowLedgerError("TRANSFER_ROWS_NOT_LIST")
-            rows.extend(page_rows)
             try:
                 total = int(body.get("total"))
             except (TypeError, ValueError) as exc:
                 raise CashflowLedgerError("TRANSFER_TOTAL_INVALID") from exc
+            if page_rows is None and total == 0:
+                page_rows = []
+            elif not isinstance(page_rows, list):
+                raise CashflowLedgerError("TRANSFER_ROWS_NOT_LIST")
+            rows.extend(page_rows)
             if current * TRANSFER_PAGE_SIZE >= total:
                 return rows
             current += 1

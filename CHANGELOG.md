@@ -1,3 +1,10 @@
+## 2026-10-03 — P6 A3.1 empty universal-transfer page compatibility
+
+- Fixes the live A3.1 failure `TRANSFER_ROWS_NOT_LIST` observed after the first bounded 30-day root run.
+- Treats `GET /sapi/v1/asset/transfer` with `total=0` and missing/null `rows` as an empty page only.
+- Preserves fail-closed behavior for non-list `rows` whenever `total>0` or the total is invalid.
+- Adds focused regression coverage. No A1/A2, BS/READY/PAPER/Telegram, BE/LIVE, scheduler, order, transfer-create, or withdrawal-create behavior changes.
+
 ## 2026-10-03 — Candidate Workspace chart layout V1 production active
 
 - Exact-SHA V2 cutover passed for `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59`.
