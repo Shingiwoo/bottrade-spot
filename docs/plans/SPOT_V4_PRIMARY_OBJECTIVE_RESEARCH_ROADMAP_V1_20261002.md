@@ -307,26 +307,60 @@ Immediate work: forensic `9 PRIMARY STOP_FIRST` against `8 PRIMARY TP1_FIRST` co
 
 Before any canonical retry rule, preregister an independent closure gate for PRIMARY and REPEAT requalification.
 
-## 6. Early detection track — KEEP TO DECLARED GATE
+## 6. Early detection track — MANUAL REVIEW COMPLETE
 
-SEB-7 is production-active research/presentation evidence.
+P1.4 has now crossed its declared forward gate and completed manual review.
 
 ```text
-external detections = 52
-internal detections = 50
-matched             = 50
+review snapshot = 2026-10-02T08:04:00.048584Z
+activation watermark = 2026-10-01T23:09:25.097436Z
 
-resolved 2h         = 24
-detected then +4%   = 4 / 24 = 16.67%
+external detections = 181
+internal matched    = 178 = 98.34%
 
-resolved 6h         = 0
-declared review gate = resolved 6h >= 30
+resolved 2h = 141
+resolved 6h = 39
+declared gate = 30 = PASSED
 
-verdict              = KEEP_SHADOW
-reason               = WAIT_FORWARD_SAMPLE
++4% within 2h = 7 / 39  = 17.95%
++4% within 6h = 15 / 39 = 38.46%
++8% within 6h = 3 / 39  = 7.69%
+false attention = 24 / 39 = 61.54%
+
+median external lead vs internal = 3.8516 min
+median board latency = 17.48 sec
 ```
 
-This is valid `KEEP_COLLECTING_UNTIL_DECLARED_GATE`. Do not create another early-detection shadow before this gate unless a causal defect is found.
+Registration-time persistence is promising but low-N:
+
+```text
+persistent n=8:
++4% 6h = 6 / 8 = 75%
+false attention = 2 / 8 = 25%
+
+not persistent n=31:
++4% 6h = 9 / 31 = 29.03%
+false attention = 22 / 31 = 70.97%
+```
+
+This same cohort cannot promote the persistence subset.
+
+Final P1.4 decision:
+
+```text
+VERDICT = KEEP_SHADOW_AS_ATTENTION_ONLY
+PROMOTE_TO_BS_AUTHORITY = NO
+PROMOTE_TO_READY_ENTRY_AUTHORITY = NO
+AUTOMATIC_PROMOTION = NO
+NEW_EARLY_DETECTION_SHADOW = NO
+P1.4 ROADMAP BLOCKER = CLOSED
+```
+
+Document:
+`docs/plans/SPOT_V4_P1_4_SEB_MANUAL_REVIEW_20261002.md`
+
+Next core-BS evidence task is the P1.3 consumed-plan 1m forensic refresh.
+
 
 ## 7. Expected Move / Strategy-Profile dependency
 
