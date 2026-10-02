@@ -137,7 +137,7 @@ BINANCE_ACCOUNT_INTELLIGENCE_AUTH_SCHEME=HMAC_SHA256
 Planned secret file:
 
 ```text
-/etc/bottrade-spot/spot-v4-account-intelligence.env
+/data/binance/account-intelligence.env
 owner = root:root
 mode  = 0600
 ```
@@ -322,3 +322,44 @@ FINAL_STATUS=PASS_BINANCE_ACCOUNT_INTELLIGENCE_A1_READ_ONLY_CONNECTION
 ```
 
 A2 current balance/NAV ingestion remains forbidden until that exact PASS state.
+
+
+## 14. Canonical secret-path normalization — 2026-10-02
+
+The operator moved the dedicated Account Intelligence credential from the
+temporary A1 path into the existing Binance secret zone:
+
+```text
+OLD = /etc/bottrade-spot/spot-v4-account-intelligence.env
+NEW = /data/binance/account-intelligence.env
+```
+
+Migration acceptance reported by the operator:
+
+```text
+MOVE_STATUS = PASS
+OLD_PATH_EXISTS = NO
+NEW_PATH_EXISTS = YES
+mode = 0600
+uid = 0
+gid = 0
+size = 260 bytes
+```
+
+This normalization keeps Binance credentials under one host secret boundary
+without sharing BE execution credentials:
+
+```text
+/data/binance/binance-api.md
+= BE credential store
+
+/data/binance/account-intelligence.env
+= dedicated Account Intelligence read-only credential
+```
+
+The A1 installer must not chmod/chown or recreate the existing
+`/data/binance` directory. It may only create/replace
+`account-intelligence.env` as root:root mode 0600.
+
+Live permission acceptance remains a separate gate. The move itself does not
+prove the new key is read-only.
