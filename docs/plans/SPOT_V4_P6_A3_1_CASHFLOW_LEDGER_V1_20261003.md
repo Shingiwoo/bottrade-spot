@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.1 Binance Cashflow Ledger V1
 
-Status: SOURCE READY / LIVE ROOT RUN PENDING
+Status: SOURCE READY / LIVE ROOT RUN FAILED ON EMPTY TRANSFER PAGE / COMPATIBILITY REPAIR IN PROGRESS
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -187,3 +187,27 @@ Live A3.1 history read remains pending the explicit root wrapper because the
 canonical credential is root-owned mode 0600.
 
 A3.2 Spot fill/trade ingestion remains NOT STARTED.
+
+
+## Live acceptance defect found — 2026-10-03
+
+The first bounded live root run returned:
+
+```text
+status=FAIL_A3_1_CASHFLOW_LEDGER
+error=TRANSFER_ROWS_NOT_LIST
+FINAL_STATUS=FAIL_P6_A3_1_CASHFLOW_LEDGER
+```
+
+Diagnosis:
+
+- A1 permission recheck completed before the failure.
+- deposit/withdraw history did not surface as the failing contract.
+- the failure occurred while decoding `GET /sapi/v1/asset/transfer`.
+- V1 checked `rows` before interpreting `total`, so an empty response represented
+  as `total=0` with `rows=null` or omitted was rejected.
+- Official Binance documentation still defines `rows` as an array and `total`
+  as an integer. The compatibility repair therefore accepts a missing/null
+  `rows` only when `total == 0`; every other non-list shape remains fail-closed.
+
+A3.2 remains NOT STARTED until the repaired A3.1 live root run passes.
