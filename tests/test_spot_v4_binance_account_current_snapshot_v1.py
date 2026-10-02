@@ -1,8 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-import pytest
-
 from screener_v33.spot_v4.binance_account_intelligence_security_v1 import (
     AccountIntelligenceCredentials,
 )
@@ -77,15 +75,23 @@ def test_balance_parser_omits_zero_rows_and_sorts():
 def test_balance_parser_rejects_duplicate_asset():
     payload = account_payload()
     payload["balances"].append({"asset": "USDT", "free": "1", "locked": "0"})
-    with pytest.raises(AccountSnapshotError, match="DUPLICATE_BALANCE_ASSET"):
+    try:
         parse_nonzero_balances(payload)
+    except AccountSnapshotError as exc:
+        assert "DUPLICATE_BALANCE_ASSET" in str(exc)
+    else:
+        raise AssertionError("duplicate balance asset must fail")
 
 
 def test_balance_parser_rejects_non_spot():
     payload = account_payload()
     payload["accountType"] = "MARGIN"
-    with pytest.raises(AccountSnapshotError, match="UNEXPECTED_ACCOUNT_TYPE"):
+    try:
         parse_nonzero_balances(payload)
+    except AccountSnapshotError as exc:
+        assert "UNEXPECTED_ACCOUNT_TYPE" in str(exc)
+    else:
+        raise AssertionError("non-SPOT account must fail")
 
 
 def test_price_map_parses_positive_prices():
