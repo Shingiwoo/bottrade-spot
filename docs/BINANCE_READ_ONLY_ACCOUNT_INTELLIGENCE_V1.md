@@ -738,3 +738,24 @@ history_ingestion_enabled = false
 Canonical implementation document:
 
 `docs/plans/SPOT_V4_P6_A1_BINANCE_ACCOUNT_SECURITY_V1_20261002.md`
+
+
+## 23. Canonical Binance secret zone — 2026-10-02
+
+P6 A1 credential storage is normalized to:
+
+```text
+/data/binance/account-intelligence.env
+owner = root:root
+mode = 0600
+```
+
+This is distinct from the BE credential store:
+
+```text
+/data/binance/binance-api.md
+```
+
+Account Intelligence must continue using its own dedicated read-only key; BE
+execution credentials are not an implicit fallback. The existing
+`/data/binance` directory ownership/mode is not mutated by the A1 installer.
