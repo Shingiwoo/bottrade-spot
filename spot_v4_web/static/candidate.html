@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw5a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=alert1a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -88,8 +88,73 @@
         </div>
         <div>
           <span>Alerts</span>
-          <strong>NOT ACTIVE</strong>
+          <strong id="alertStatusLabel">ALERT-1 · BROWSER LOCAL</strong>
         </div>
+      </div>
+    </section>
+
+    <section class="panel candidate-alert-panel" aria-label="Candidate alerts">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">ALERT-1 · READ-ONLY</div>
+          <h2>Create Alert</h2>
+          <p class="muted">Price / Move / canonical BS Entry (READY). Browser-local state; evaluation uses BOTTRADE backend only.</p>
+        </div>
+        <span class="performance-note">NO BS / BE AUTHORITY</span>
+      </div>
+
+      <form id="alertForm" class="candidate-alert-form">
+        <label>Type
+          <select id="alertType">
+            <option value="PRICE">Price / Zone</option>
+            <option value="MOVE">Percent Move</option>
+            <option value="BS_ENTRY">BS Entry</option>
+          </select>
+        </label>
+        <label>Condition
+          <select id="alertCondition"></select>
+        </label>
+        <label id="alertValueWrap">Value
+          <input id="alertValue" type="number" min="0" step="any" placeholder="Target">
+        </label>
+        <label id="alertValue2Wrap" hidden>Zone High
+          <input id="alertValue2" type="number" min="0" step="any" placeholder="Zone high">
+        </label>
+        <label>Expires
+          <select id="alertExpiry">
+            <option value="900">15 min</option>
+            <option value="3600" selected>1 hour</option>
+            <option value="14400">4 hours</option>
+            <option value="86400">24 hours</option>
+          </select>
+        </label>
+        <label class="alert-repeat">
+          <input id="alertRepeat" type="checkbox">
+          Repeat after re-cross
+        </label>
+        <button id="armAlertBtn" class="btn primary" type="submit" disabled>ARM</button>
+      </form>
+
+      <div class="candidate-alert-preview-grid">
+        <div>
+          <div class="eyebrow">STRICT JSON PREVIEW</div>
+          <pre id="alertJsonPreview" class="candidate-alert-json">{}</pre>
+        </div>
+        <div>
+          <div class="eyebrow">ENGINE STATUS</div>
+          <div id="alertEngineStatus" class="candidate-alert-engine-status">No alerts armed.</div>
+          <p class="muted">Web Notification diminta hanya saat ARM. Jika permission ditolak, lifecycle tetap tercatat in-page.</p>
+        </div>
+      </div>
+
+      <div class="panel-head candidate-alert-list-head">
+        <div>
+          <h3>Alert Lifecycle</h3>
+          <p class="muted">ARMED → TRIGGERED / CANCELLED / EXPIRED. One-shot default.</p>
+        </div>
+      </div>
+      <div id="alertRows" class="candidate-alert-rows">
+        <div class="detail-empty">Belum ada alert.</div>
       </div>
     </section>
 
@@ -213,6 +278,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=cw5a1"></script>
+  <script src="/static/candidate-workspace.js?v=alert1a1"></script>
 </body>
 </html>
