@@ -1,3 +1,11 @@
+## 2026-10-02 — R4 multi-origin exact-lineage production closeout
+
+- PR #596 merged/deployed at exact SHA `589e00996e219c1ee83f399169e31fc9a9d44acb`; runtime R4 hash parity and py_compile PASS.
+- First natural R4 cron returned `PASS_R4_FORWARD_OUTCOME` with cycle_error_count=0 and registered BICO exactly once from deterministic earliest FAST_PULLBACK origin.
+- R4 moved from STALE back to FRESH; Evidence Registry returned to 14 FRESH / 0 STALE / 0 BROKEN.
+- R4.1 remained FRESH with sample 25; R5 remained FRESH with 23 members / 22 decisive.
+- No cron/service/timer restart and no strategy/profile/admission/READY/PAPER/Telegram/BE/LIVE-order change.
+
 ## 2026-10-02 — R4 multi-origin exact-lineage repair V1
 
 - Identified R4 STALE root cause: cron remained healthy, but each cycle crashed on `R2_DUPLICATE_EXACT_SIGNAL` after one immutable BICO signal acquired two valid causal FAST_PULLBACK origin events.
