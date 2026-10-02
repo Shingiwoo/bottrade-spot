@@ -1110,6 +1110,32 @@ No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
 ALERT-3 remains HOLD.
 Production deploy = PENDING_EXACT_SHA_CUTOVER.
 
+First cutover attempt reached stage/release parity 32/32 and all preflight gates, then timed out on the first post-restart Unicode Candidate Workspace request at 45s. Rollback restored UI Refinement V1 successfully.
+
+Cold probe evidence:
+
+~~~text
+first workspace call = 28.133s
+second = 0.010s
+third = 0.007s
+
+BTC warm-up = 32.922s
+Unicode workspace after warm-up = 0.005s
+5M/15M/1H chart fetch = ~0.26-0.28s
+~~~
+
+Retry policy:
+
+~~~text
+same DEPLOY_SHA = 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+V2 cutover adds BTCUSDT cold warm-up
+timeout = 120s
+attempts = 2
+then original Unicode acceptance
+~~~
+
+No strategy/runtime code change; production remains 4ec279660cfb5f07843e7e757dcd8cb72c6736e3 until V2 passes.
+
 
 Production closeout:
 
