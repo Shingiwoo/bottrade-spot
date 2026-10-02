@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace ALERT-1 production cutover
+
+- ALERT-1 is production active at exact SHA `a6d54b473fd57d931aa26f71b6a6522b9c828abc`.
+- Successful cutover at `2026-10-02T09:29:07Z` moved presentation from CW-6 `c2d939a76ada7086ecf7dac9e6865631a13f3b78` to ALERT-1; stage/release parity 27/27 and all ALERT-1 preflight/HTTP acceptance checks passed.
+- Post-deploy verification confirmed health FRESH, ALERT-1 UI/endpoint live, fresh MOVR price snapshot, READY-only canonical BS contract, invalid pair fail closed, CW-6 root preserved, and CW-5 workspace/charts preserved.
+- Browser Binance connections remain 0 and all BS/READY/PAPER/Telegram/BE/LIVE mutation flags remain false.
+- SEB watermark remains `2026-10-01T23:09:25.097436Z`; verdict remains KEEP_SHADOW with review_sample_sufficient=true and automatic_promotion=false.
+- Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_ALERT1-a6d54b47-20261002T092907Z/deploy.receipt.txt`.
+- ALERT-1 is closed; next P7 stage is ALERT-2 Custom Plan import / strict JSON validation / preview / explicit ARM.
+
 ## 2026-10-02 — Sonar-to-Signal conversion forensic V1
 
 - Audited SAND/MANA/ENJ/MINA/AXS/ALGO from internal Sonar through generation, entry policy, final qualification, Canonical READY and Signal Dev PAPER.

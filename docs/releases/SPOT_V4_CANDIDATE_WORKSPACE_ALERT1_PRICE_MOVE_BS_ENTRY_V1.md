@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace ALERT-1 Price/Move + BS Entry V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-02**
 Scope: **P7 / ALERT-1 only**
 
@@ -181,4 +181,46 @@ P1-P5 changes
 
 ## Deployment
 
-Production remains on CW-6 until ALERT-1 exact-SHA cutover passes parity, alert endpoint acceptance, static/authority invariants, Candidate Workspace preservation, browser Binance zero-connection guard, SEB watermark preservation, and rollback safety.
+ALERT-1 production activation completed from exact merged SHA:
+
+`a6d54b473fd57d931aa26f71b6a6522b9c828abc`
+
+Successful cutover evidence:
+
+~~~text
+timestamp = 2026-10-02T09:29:07Z
+OLD_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/c2d939a76ada7086ecf7dac9e6865631a13f3b78
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/a6d54b473fd57d931aa26f71b6a6522b9c828abc
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/c2d939a76ada7086ecf7dac9e6865631a13f3b78
+
+STAGE_PARITY = 27/27 PASS
+ALERT1_STATIC_PREFLIGHT = PASS
+READ_ONLY_ALERT1_PREFLIGHT = PASS
+RELEASE_PARITY = 27/27 PASS
+ALERT1_HTTP_ACCEPTANCE = PASS
+ALERT1_PRICE_FRESH = PASS
+ALERT1_BS_READY_CONTRACT = PASS
+ALERT1_INVALID_PAIR_FAIL_CLOSED = PASS
+CW6_ROOT_PRESERVED = PASS
+CW5_WORKSPACE_PRESERVED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+FINAL_STATUS = PASS_ALERT1_EXACT_SHA_CUTOVER
+~~~
+
+Canonical receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_ALERT1-a6d54b47-20261002T092907Z/deploy.receipt.txt`
+
+Post-deploy verification confirmed:
+- health FRESH / decision_authority NONE;
+- Candidate Workspace ALERT-1 form and strict JSON preview are live;
+- alert snapshot price is fresh;
+- BS alert contract remains READY-only;
+- invalid pair remains fail closed;
+- CW-6 root and CW-5 workspace/chart behavior remain preserved;
+- browser Binance connections remain 0.
+
+SEB activation watermark remains `2026-10-01T23:09:25.097436Z`; current verdict remains `KEEP_SHADOW` with `review_sample_sufficient=true` and `automatic_promotion=false`.
+
+Git main continued to advance after deployment through unrelated P6/P1 forensic documentation. The deployed ALERT-1 SHA remains an ancestor of current main.
