@@ -192,3 +192,72 @@ new scheduler = false
 new market request = false
 same-cohort tuning = false
 ```
+
+
+## 9. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS = PASS_P4_FAST_PULLBACK_REPAIR_SHADOW_EXACT_SHA_CUTOVER
+DEPLOY_SHA   = f38b7abe9fa7435e2fdec2aacf70311fa7f80f75
+DEPLOYED_AT  = 2026-10-02T06:57:51.549203Z
+
+source parity   = 2 / 2 PASS
+focused tests   = 6 / 6 PASS
+runtime compile = PASS
+service restart = NO
+scheduler change = NO
+new market request = NO
+```
+
+Independent holdout watermark:
+
+```text
+2026-10-02T06:57:51.549203Z
+```
+
+Only FAST_PULLBACK rows with canonical `decision_at` strictly after this
+timestamp may count.
+
+Current holdout:
+
+```text
+H0_CURRENT_ALL
+= 0 / 30 decisive
+
+H1_RISK_LE_2PCT
+= 0 / 30 decisive
+
+H2_RISK_LE_2PCT_PLUS_PULLBACK15_1H_LEADERSHIP
+= 0 / 30 decisive
+```
+
+Development cohort remains:
+
+```text
+H0 = 2 / 16 = 12.50%
+H1 = 2 / 8  = 25.00%
+H2 = 2 / 4  = 50.00%
+```
+
+These development rates are hypothesis-discovery evidence only.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P4_FAST_PULLBACK_REPAIR_SHADOW_V1-f38b7abe-20261002T065751Z/
+deploy.receipt.json
+```
+
+## 10. Final P4 tranche state
+
+```text
+P4.1 continue R5 exact forward cohort        = ACTIVE
+P4.2 FAST_PULLBACK failure decomposition     = COMPLETE
+P4.3 canonical promotion before gate         = BLOCKED
+P4.4 cell review                             = HOLDOUT COLLECTING
+
+FAST_PULLBACK canonical change = NONE
+target repair                 = NOT SUPPORTED
+entry/setup repair hypothesis = ACTIVE RESEARCH ONLY
+```

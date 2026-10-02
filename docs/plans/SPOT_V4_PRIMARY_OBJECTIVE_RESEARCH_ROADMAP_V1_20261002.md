@@ -599,6 +599,28 @@ P4.3 no canonical promotion before per-cell gate
 P4.4 promote / repair / keep / retire each supported cell
 ```
 
+### P4 exact-SHA closeout — 2026-10-02
+
+```text
+P4 FAST_PULLBACK decomposition = COMPLETE
+DEPLOY_SHA = f38b7abe9fa7435e2fdec2aacf70311fa7f80f75
+
+holdout watermark = 2026-10-02T06:57:51.549203Z
+
+H0 current         = 0 / 30 independent decisive
+H1 risk <=2%       = 0 / 30 independent decisive
+H2 risk<=2% + pullback15 + 1H leadership
+                  = 0 / 30 independent decisive
+
+development-only:
+H0 = 12.50%
+H1 = 25.00%
+H2 = 50.00%
+
+fixed +4% TP1 rescue = 0 / 14 STOP rows
+canonical promotion = NONE
+```
+
 ### Phase P5 — bounded MI capability
 
 ```text
