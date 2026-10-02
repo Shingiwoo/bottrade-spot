@@ -633,8 +633,9 @@ Status:
 
 ~~~text
 CW-1..CW-6 = PRODUCTION_ACTIVE
-ALERT-1 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+ALERT-1 = PRODUCTION_ACTIVE
+DEPLOY_SHA = a6d54b473fd57d931aa26f71b6a6522b9c828abc
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Alert types:
@@ -714,7 +715,9 @@ workspace alerts_active = PASS
 invalid Spot symbol fail closed = PASS
 ~~~
 
-Next P7 stage after exact-SHA ALERT-1 production acceptance: **ALERT-2 — Custom Plan import / strict JSON validation / preview / explicit ARM**.
+ALERT-1 exact-SHA production cutover is accepted. Post-deploy verification confirms fresh backend price snapshots, READY-only canonical BS alert contract, fail-closed invalid-symbol handling, browser Binance connections 0, CW-6 root preservation, CW-5 workspace preservation, and unchanged SEB authority.
+
+Next P7 stage: **ALERT-2 — Custom Plan import / strict JSON validation / preview / explicit ARM**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
