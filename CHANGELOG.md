@@ -1,3 +1,14 @@
+## 2026-10-02 — Candidate Workspace CW-5 presentation overlays
+
+- Added presentation-only SnR + HH/HL/LH/LL overlays to all three Candidate Workspace charts.
+- Overlay model is PRESENTATION_CANDLE_PROJECTION_V1, source CHART_CANDLES_ONLY, provenance PRESENTATION_ONLY_NOT_BS_STRUCTURE.
+- Confirmed swing pivots require 2 candles on both sides; same-kind confirmed pivots produce HH/LH and HL/LL labels.
+- SnR clusters confirmed pivots over the most recent 120 candles using adaptive tolerance and caps output at 3 support + 3 resistance levels.
+- Overlay code does not read canonical BS structure_1h / structure_4h and does not emit BS Entry/SL/TP chart lines.
+- No READY/PAPER/Telegram/BE/LIVE mutation, browser Binance connection, alert path, or CW-6 navigation change.
+- Scoped regression 38 PASS; live MOVR 5M/15M/1H overlays produced SnR plus HH/HL/LH/LL labels.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — Candidate Workspace CW-4 production cutover
 
 - CW-4 is production active at exact SHA `113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd`.

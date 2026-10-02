@@ -395,6 +395,68 @@ CW-4 exact-SHA production cutover is accepted. The canonical production-changing
 
 Next P7 step: **CW-5 — SnR + HH/HL/LH/LL presentation overlays only**.
 
+### Candidate Workspace CW-5 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = PRODUCTION_ACTIVE
+CW-5 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Overlay contract:
+
+~~~text
+model = PRESENTATION_CANDLE_PROJECTION_V1
+source = CHART_CANDLES_ONLY
+provenance = PRESENTATION_ONLY_NOT_BS_STRUCTURE
+decision_authority = NONE
+execution_effect = NONE
+overlay_bs_authority = false
+~~~
+
+Method:
+
+~~~text
+confirmed pivot span = 2 candles left + 2 candles right
+HH/LH compare confirmed pivot highs
+HL/LL compare confirmed pivot lows
+
+SnR lookback = 120 candles
+tolerance = max(current close * 0.25%, median candle range * 0.75)
+max = 3 support + 3 resistance
+multi-touch clusters preferred
+~~~
+
+Boundary:
+
+~~~text
+chart overlay != BS structure_1h / structure_4h
+chart overlay != Entry / SL / TP
+chart overlay != READY decision
+chart overlay is never consumed by BS/BE
+~~~
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 38 PASS
+MOVR live 5M/15M/1H = PASS
+HH / HL / LH / LL observed
+SnR observed
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+Next P7 step after exact-SHA CW-5 production acceptance: **CW-6 — final root navigation cutover**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:
