@@ -1,3 +1,12 @@
+## 2026-10-02 — P4 FAST_PULLBACK exact-SHA runtime closeout
+
+- Deployed P4 FAST_PULLBACK Repair Shadow V1 from exact SHA `f38b7abe9fa7435e2fdec2aacf70311fa7f80f75`; source parity 2/2 PASS, tests 6/6 PASS and runtime compile PASS.
+- Frozen independent holdout watermark at `2026-10-02T06:57:51.549203Z`; only later canonical decisions count.
+- Holdout starts 0/30 decisive for H0 current, H1 risk<=2%, and H2 risk<=2% + 15M pullback + preserved 1H relative leadership.
+- Development cohort remains isolated: H0 12.5%, H1 25%, H2 50%; none may close the holdout gate.
+- No STOP_FIRST row in development reached +4% or even +3% before structural stop; fixed +4% TP1 rescue remains 0, so target geometry is not the primary repair target.
+- No Lane/Strategy/Profile/Entry/Qualification/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no restart, scheduler, or new market request.
+
 ## 2026-10-02 — P4 FAST_PULLBACK failure decomposition / repair shadow V1
 
 - R5 FAST_PULLBACK development cohort: 18 registered, 16 decisive, 2 TP1_FIRST / 14 STOP_FIRST (12.50%).
