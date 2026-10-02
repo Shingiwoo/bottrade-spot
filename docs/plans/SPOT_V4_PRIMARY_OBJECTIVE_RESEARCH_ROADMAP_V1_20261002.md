@@ -480,6 +480,28 @@ P2.3 keep R1/R2/R3/SGT3 as provenance infrastructure
 P2.4 use R4 exact outcomes as ground truth
 ```
 
+### P2 exact-SHA closeout — 2026-10-02
+
+```text
+P2 integration = COMPLETE
+DEPLOY_SHA = 2963a24cd50f193c2a359e42b88b4412ff80400b
+
+A4 V2 registrations = 25
+integrated           = 25
+integrity failures   = 0
+
+exact case contract = 20
+exact monitor only  = 3
+lane proxy fallback = 2
+
+Strategy/Profile canonical authority = NONE
+Expected Move mode change = NONE
+```
+
+Unsupported Strategy families remain explicit; they are not backfilled by
+outcome or proxy labels.
+
+
 ### Phase P3 — Target / Expected Move / capture
 
 ```text
