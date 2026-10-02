@@ -1,3 +1,12 @@
+## 2026-10-02 — Primary System Objective V1
+
+- Canonicalized the current first BOTTRADE-SPOT program objective: detect useful opportunities early enough, select what is worth trading, estimate causal remaining move / realistic capture, create the complete immutable BS plan, and close the loop with measured outcomes.
+- README now starts with system purpose, BS/BE boundary, capture objectives, success criteria and research-closure rules instead of historical release chronology.
+- Research/observation must map to a declared decision target and close as promote candidate, repair, declared-gate collection, retire or consolidate; technical freshness/sample accumulation alone is not an end goal.
+- Signal count is explicitly not the primary KPI; lead time, decision quality, capturable move, MAE/risk quality, capital velocity, actual capture efficiency and realized result are the target measurement families.
+- Existing historical README release notes are preserved below the current system overview.
+- Documentation/governance only; no runtime, READY, PAPER, Telegram, BE or LIVE-order mutation.
+
 ## 2026-10-02 — Consumed-plan comparison V1 production closeout
 
 - PR #598 deployed at exact SHA `943cd63b7c671aaf4e194e231fbaa7c418253c33`; comparison module + Signal Dev runner runtime hash parity PASS.

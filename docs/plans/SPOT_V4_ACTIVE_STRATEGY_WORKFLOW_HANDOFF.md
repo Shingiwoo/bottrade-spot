@@ -5,7 +5,15 @@
 **Repository:** `Shingiwoo/bottrade-spot`  
 **Purpose:** starting point for the next engineering chat/session.
 
-New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
+New sessions must first read:
+
+1. `README.md`;
+2. `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`;
+3. `docs/canonical/SYSTEM_CONTRACT.md`;
+4. this Active Strategy Workflow handoff;
+5. the relevant SGT/research/release documents and canonical registry.
+
+Current program priority is to make research and observation converge into measurable BS decision improvement. Every continuing research stream must map to a declared decision target and end in `PROMOTE_CANDIDATE`, `REPAIR`, `KEEP_COLLECTING_UNTIL_DECLARED_GATE`, `RETIRE`, or `CONSOLIDATE_WITH_EXISTING_RESEARCH`. Technical freshness alone is not a reason to keep a research stream indefinitely.
 
 For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 

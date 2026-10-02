@@ -4,6 +4,20 @@ Status: **CANONICAL GOVERNANCE V1**
 
 This directory is the only normative documentation surface for active BOTTRADE-SPOT (BS) rules after G0.
 
+The current first program objective is defined in:
+
+`docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`
+
+That objective governs why research, observation, decision-quality and capture-efficiency work exists. It does not itself override sector authority or deployed runtime behavior.
+
+Recommended read order:
+
+1. `PRIMARY_SYSTEM_OBJECTIVE_V1.md` — what the system must achieve;
+2. `SYSTEM_CONTRACT.md` — canonical BS pipeline and authority;
+3. `LANE_CAPTURE_OBJECTIVES_V2.md` — current design/calibration capture semantics;
+4. `SECTOR_REGISTRY.md` / `GLOBAL_INVARIANTS.md` — ownership and invariants;
+5. `CHANGE_CONTROL.md` — how research may become canonical.
+
 Precedence:
 
 1. deployed exact Git SHA + deployment receipt + runtime parity;
