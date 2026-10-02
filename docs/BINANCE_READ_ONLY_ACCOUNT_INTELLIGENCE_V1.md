@@ -870,3 +870,45 @@ No account nominal amounts are copied into Git.
 The next tranche is explicitly named **P6 A3.2 Account Trade/Fill Ledger**.
 This disambiguates it from the unrelated historical/research module
 **A3.2 Expected Move**.
+
+
+## 29. P6 A3.2 Account Trade/Fill Ledger source checkpoint — 2026-10-03
+
+P6 A3.2 now has a bounded read-only source implementation.
+
+Canonical model:
+
+```text
+SPOT_V4_BINANCE_ACCOUNT_TRADE_FILL_LEDGER_V1@1.0.0
+```
+
+The name **P6 A3.2 Account Trade/Fill Ledger** is used deliberately to avoid
+confusion with the pre-existing research module **A3.2 Expected Move**.
+
+Binance Spot trade history is per-symbol, so V1 does not scan the entire
+exchange. Candidate symbols are seeded from A2 current account evidence, A3.1
+cashflow assets, bounded SPOT daily account snapshots, current open orders,
+existing ledger symbols, and optional explicit operator symbols.
+
+Hard safety/budget controls:
+
+```text
+max candidate symbols = 40
+max myTrades requests = 80
+max lookback           = 29 days
+default derived quote  = USDT
+```
+
+V1 explicitly keeps:
+
+```text
+account_wide_trade_history_complete = false
+```
+
+until symbol-discovery completeness can be independently proven.
+
+Fill commission is preserved, while realized PnL/cost basis remains deferred to
+P6 A4 Accounting Reconciliation.
+
+Plan:
+`docs/plans/SPOT_V4_P6_A3_2_ACCOUNT_TRADE_FILL_LEDGER_V1_20261003.md`
