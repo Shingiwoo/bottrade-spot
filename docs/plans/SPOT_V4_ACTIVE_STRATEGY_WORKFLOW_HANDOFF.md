@@ -1,3 +1,41 @@
+## P6 A3.2 Account Trade/Fill Ledger source — 2026-10-03
+
+A3.1 is COMPLETE. The next Account Intelligence tranche is now source-ready:
+
+```text
+P6 A3.2 Account Trade/Fill Ledger
+model = SPOT_V4_BINANCE_ACCOUNT_TRADE_FILL_LEDGER_V1@1.0.0
+status = SOURCE READY / LIVE ROOT RUN PENDING
+focused tests = 11/11 PASS
+```
+
+Bounded discovery only; no exchange-wide brute-force:
+
+```text
+A2 account assets/valuation paths
++ A3.1 cashflow assets
++ <=29d SPOT daily account snapshots
++ current open orders
++ existing ledger
++ operator explicit symbols
+        ↓
+max 40 candidate symbols
+        ↓
+myTrades recent probe
+        ↓
+<=24h fallback windows only when needed
+max 80 myTrades requests
+```
+
+V1 does not claim full account-wide symbol coverage. Realized PnL remains
+deferred to P6 A4.
+
+Live gate after exact-SHA deployment:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_trade_fill_ledger_v1.sh --lookback-days 29
+```
+
 ## P6 A3.1 final live acceptance — 2026-10-03
 
 ```text
