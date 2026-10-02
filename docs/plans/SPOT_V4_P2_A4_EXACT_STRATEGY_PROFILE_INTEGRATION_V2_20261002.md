@@ -153,3 +153,30 @@ P2.4 R4 exact outcomes remain observation ground truth = PRESERVED
 It does not solve missing Strategy families. That remains a separate semantics
 research problem and must not be solved by relabelling existing BREAKOUT/PULLBACK
 rows.
+
+
+## 8. Governance / rollback contract
+
+```text
+PLAN:
+ADD_EXACT_R3_R41_A32_RESEARCH_INTEGRATION_WITH_FAIL_CLOSED_FALLBACKS
+
+SECTOR_OWNER:
+RESEARCH_OBSERVABILITY
+
+INPUT_CONTRACT_CHANGE:
+additive research reads from R3, R4.1 and A3.2 only
+
+OUTPUT_CONTRACT_CHANGE:
+new A4 V2 research artifact only
+
+REPLACED_RULE:
+none
+
+RETIRED_COMPONENT:
+none
+
+ROLLBACK:
+remove A4 V2 module, runner and generated artifact;
+do not alter R3, R4, R4.1, A3.2 or canonical READY/PAPER state
+```
