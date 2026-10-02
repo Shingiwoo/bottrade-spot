@@ -18,7 +18,7 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     paper = html.index("<h2>Open PAPER Positions</h2>")
     detail = html.index('id="candidateDetailTitle"')
     assert movers < decision < rotation < paper < detail
-    assert 'class="comparison-row"' in html
+    assert 'class="comparison-row candidate-workflow-stack"' in html
     assert "Prioritas operator dari current causal evidence + Early Evidence attention." in html
     assert "External-only dibatasi WATCH/DETECTED" in html
     assert "Source candidate view." in html
@@ -52,10 +52,11 @@ def test_fui2a_rotation_source_table_is_compact_and_bounded():
     assert 'rotationSourceStatus' in block
 
 
-def test_fui2a_desktop_comparison_expands_without_internal_scroll():
+def test_fui2a_desktop_stack_expands_full_width_without_internal_scroll():
     _, _, css = _assets()
     assert ".comparison-row {" in css
-    assert "grid-template-columns:minmax(0,1fr) minmax(0,1fr);" in css
+    assert "grid-template-columns:minmax(0,1fr);" in css
+    assert ".candidate-workflow-stack > .comparison-panel {" in css
     assert ".comparison-panel {" in css
     assert "height:auto;" in css
     assert ".comparison-table-wrap {" in css
@@ -89,4 +90,4 @@ def test_fui2a_keeps_old_diagnostic_tables_absent_from_root():
 def test_fui2a_assets_are_versioned():
     html, _, _ = _assets()
     assert "/static/app.js?v=10a40" in html
-    assert "/static/app.css?v=10a35" in html
+    assert "/static/app.css?v=10a41" in html
