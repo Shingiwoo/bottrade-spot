@@ -218,18 +218,120 @@ def parse_closed_1m(rows: list[Any], *, start_ms: int, end_ms: int) -> list[dict
     return parsed
 
 
-def r2_by_signal(rows: list[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    out = {}
+R2_EXACT_IDENTITY_FIELDS = (
+    "signal_id",
+    "opportunity_id",
+    "generation_id",
+    "generation_instance_id",
+    "market_context_id",
+    "entry_plan_id",
+    "plan_hash",
+)
+
+R3_OWNER_IDENTITY_FIELDS = (
+    "signal_id",
+    "opportunity_id",
+    "generation_id",
+    "generation_instance_id",
+    "market_context_id",
+    "entry_plan_id",
+)
+
+R3_OWNER_SEMANTIC_FIELDS = (
+    "origin_primary_strategy",
+    "owner_cell",
+    "owner_lane",
+    "canonical_lane",
+    "promotion_semantics_eligible",
+)
+
+
+def _signature(row: Mapping[str, Any], fields: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(str(row.get(field) if row.get(field) is not None else "") for field in fields)
+
+
+def _owner_sort_key(row: Mapping[str, Any]) -> tuple[str, str]:
+    return (
+        iso(row.get("owner_first_seen_at")) or "9999-12-31T23:59:59Z",
+        str(row.get("origin_event_id") or ""),
+    )
+
+
+def r2_rows_by_signal(rows: list[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {}
     for raw in rows:
         if raw.get("status") != "READY_EXACT_LINEAGE":
             continue
         signal = str(raw.get("signal_id") or "")
         if not signal:
             continue
-        if signal in out:
-            raise RuntimeError(f"R2_DUPLICATE_EXACT_SIGNAL:{signal}")
-        out[signal] = dict(raw)
+        out.setdefault(signal, []).append(dict(raw))
     return out
+
+
+def select_exact_source_pair(
+    *,
+    signal: str,
+    owners: list[Mapping[str, Any]],
+    r2_rows: list[Mapping[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    if not r2_rows:
+        raise RuntimeError("EXACT_SOURCE_CHAIN_MISSING")
+
+    r2_identity = {_signature(row, R2_EXACT_IDENTITY_FIELDS) for row in r2_rows}
+    if len(r2_identity) != 1:
+        raise RuntimeError(f"R2_CONFLICTING_EXACT_SIGNAL:{signal}")
+
+    resolved = [
+        dict(owner)
+        for owner in owners
+        if owner.get("status") in R3_RESOLVED_OWNER_STATUSES
+    ]
+    if not resolved:
+        raise RuntimeError("R3_OWNER_NOT_RESOLVED")
+
+    owner_identity = {_signature(row, R3_OWNER_IDENTITY_FIELDS) for row in resolved}
+    if len(owner_identity) != 1:
+        raise RuntimeError(f"R3_CONFLICTING_EXACT_SIGNAL_IDENTITY:{signal}")
+
+    owner_semantics = {_signature(row, R3_OWNER_SEMANTIC_FIELDS) for row in resolved}
+    if len(owner_semantics) != 1:
+        raise RuntimeError(f"R3_CONFLICTING_OWNER_FOR_SIGNAL:{signal}")
+
+    r2_by_origin: dict[str, dict[str, Any]] = {}
+    for row in r2_rows:
+        origin = str(row.get("origin_event_id") or "")
+        if not origin:
+            raise RuntimeError(f"R2_ORIGIN_EVENT_MISSING:{signal}")
+        if origin in r2_by_origin:
+            raise RuntimeError(f"R2_DUPLICATE_ORIGIN_EVENT:{signal}:{origin}")
+        r2_by_origin[origin] = dict(row)
+
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    seen_owner_origins: set[str] = set()
+    for owner in resolved:
+        origin = str(owner.get("origin_event_id") or "")
+        if not origin:
+            raise RuntimeError(f"R3_ORIGIN_EVENT_MISSING:{signal}")
+        if origin in seen_owner_origins:
+            raise RuntimeError(f"R3_DUPLICATE_OWNER_ORIGIN:{signal}:{origin}")
+        seen_owner_origins.add(origin)
+        r2 = r2_by_origin.get(origin)
+        if r2 is not None:
+            pairs.append((owner, r2))
+
+    if not pairs:
+        raise RuntimeError(f"R3_R2_ORIGIN_PAIR_MISSING:{signal}")
+
+    pairs.sort(key=lambda pair: _owner_sort_key(pair[0]))
+    owner, r2 = pairs[0]
+
+    owner_identity_value = _signature(owner, R3_OWNER_IDENTITY_FIELDS)
+    r2_identity_value = _signature(r2, R2_EXACT_IDENTITY_FIELDS[:-1])
+    if owner_identity_value != r2_identity_value:
+        raise RuntimeError(f"R3_R2_EXACT_IDENTITY_MISMATCH:{signal}")
+
+    return owner, r2
 
 
 def ready_by_signal(feed: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -267,6 +369,18 @@ def freeze_registration(
     plan_hash = str(ready.get("plan_hash") or "")
     if not plan_hash or digest(plan) != plan_hash:
         raise RuntimeError("READY_PLAN_HASH_MISMATCH")
+    if str(r2.get("plan_hash") or "") != plan_hash:
+        raise RuntimeError("R2_READY_PLAN_HASH_MISMATCH")
+
+    owner_origin = str(owner.get("origin_event_id") or "")
+    r2_origin = str(r2.get("origin_event_id") or "")
+    if not owner_origin or owner_origin != r2_origin:
+        raise RuntimeError("R3_R2_ORIGIN_EVENT_MISMATCH")
+
+    owner_generation_instance = str(owner.get("generation_instance_id") or "")
+    r2_generation_instance = str(r2.get("generation_instance_id") or "")
+    if not owner_generation_instance or owner_generation_instance != r2_generation_instance:
+        raise RuntimeError("R3_R2_GENERATION_INSTANCE_MISMATCH")
 
     identity_pairs = (
         ("opportunity_id", owner.get("opportunity_id"), r2.get("opportunity_id"), plan.get("opportunity_id")),
@@ -447,28 +561,61 @@ def ensure_registrations(
     activation_at: datetime,
     now: datetime,
 ) -> tuple[int, list[dict[str, Any]], dict[str, int]]:
-    r2_index = r2_by_signal(r2_rows)
+    r2_index = r2_rows_by_signal(r2_rows)
     ready_index = ready_by_signal(ready_feed)
+    owner_groups: dict[str, list[dict[str, Any]]] = {}
+    for raw in owners:
+        signal = str(raw.get("signal_id") or "")
+        if signal:
+            owner_groups.setdefault(signal, []).append(dict(raw))
+
     created = 0
     errors: list[dict[str, Any]] = []
     waiting_owner_statuses: Counter[str] = Counter()
-    for owner in owners:
-        signal = str(owner.get("signal_id") or "")
-        if not signal:
-            continue
+
+    for signal in sorted(owner_groups):
         path = registration_path(root, signal)
         if path.is_file():
             continue
-        owner_status = str(owner.get("status") or "")
-        if owner_status in R3_WAIT_OWNER_STATUSES:
-            waiting_owner_statuses[owner_status] += 1
+
+        signal_owners = owner_groups[signal]
+        for owner in signal_owners:
+            owner_status = str(owner.get("status") or "")
+            if owner_status in R3_WAIT_OWNER_STATUSES:
+                waiting_owner_statuses[owner_status] += 1
+
+        unknown_statuses = sorted({
+            str(owner.get("status") or "")
+            for owner in signal_owners
+            if owner.get("status") not in R3_RESOLVED_OWNER_STATUSES
+            and owner.get("status") not in R3_WAIT_OWNER_STATUSES
+        })
+        if unknown_statuses:
+            errors.append({
+                "signal_id": signal,
+                "error": "R3_OWNER_NOT_RESOLVED",
+            })
             continue
-        r2 = r2_index.get(signal)
+
+        resolved = [
+            owner
+            for owner in signal_owners
+            if owner.get("status") in R3_RESOLVED_OWNER_STATUSES
+        ]
+        if not resolved:
+            continue
+
         ready = ready_index.get(signal)
-        if r2 is None or ready is None:
+        if ready is None:
             errors.append({"signal_id": signal, "error": "EXACT_SOURCE_CHAIN_MISSING"})
             continue
+
         try:
+            owner, r2 = select_exact_source_pair(
+                signal=signal,
+                owners=resolved,
+                r2_rows=r2_index.get(signal) or [],
+            )
             registration = freeze_registration(
                 owner=owner,
                 r2=r2,
@@ -480,6 +627,7 @@ def ensure_registrations(
                 created += 1
         except RuntimeError as exc:
             errors.append({"signal_id": signal, "error": str(exc)})
+
     return created, errors, dict(sorted(waiting_owner_statuses.items()))
 
 
