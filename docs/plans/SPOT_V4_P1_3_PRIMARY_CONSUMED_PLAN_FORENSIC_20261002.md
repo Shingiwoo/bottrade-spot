@@ -233,3 +233,87 @@ P1.3 = COMPLETE / HOLDOUT COLLECTING
 P1.4 = continues independently until >=30 resolved 6h
 P2 = next engineering phase; no P1.3 retry rule before holdout closure
 ```
+
+
+## 9. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS = PASS_P1_3_1M_FORENSIC_EXACT_SHA_CUTOVER
+DEPLOY_SHA   = d3442e1ce104d3c7c0f7d8c01abb58cb89ad247f
+DEPLOYED_AT  = 2026-10-02T05:19:29.953264Z
+
+source parity   = 2 / 2 PASS
+focused tests   = 7 / 7 PASS
+runtime compile = PASS
+service restart = NO
+scheduler change = NO
+```
+
+Canonical manual forensic artifact:
+
+```text
+evaluated_at = 2026-10-02T05:19:56.525312Z
+
+PRIMARY development forensic
+rows      = 27
+decisive  = 22
+TP1/STOP  = 11 / 11
+OPEN      = 5
+observer mismatch = 5
+
+REPEAT development forensic
+rows      = 18
+decisive  = 17
+TP1/STOP  = 4 / 13
+OPEN      = 1
+observer mismatch = 4
+
+total audited = 45
+total mismatch = 9
+```
+
+Independent policy holdout watermark is frozen at:
+
+```text
+2026-10-02T05:19:29.953264Z
+```
+
+Only plans with `fresh_frozen_at` strictly after that timestamp can count.
+
+Current holdout:
+
+```text
+PRIMARY new verified decisive = 0 / 30
+REPEAT  new verified decisive = 0 / 30
+
+policy_gate_state =
+KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P1_3_1M_FORENSIC_V1-d3442e1c-20261002T051929Z/deploy.receipt.json
+```
+
+### Operational note
+
+The manual runner emits a pandas `DeprecationWarning` around the Timedelta
+constructor on the current runtime. The forensic run exits 0 and the resulting
+artifact is valid. This is a non-blocking maintenance cleanup; it does not alter
+P1.3 semantics and is intentionally not expanded into another repair during
+this bounded session.
+
+## 10. Final P1.3 state
+
+```text
+P1.3 forensic                = COMPLETE
+1m evidence overlay          = ACTIVE MANUAL / BOUNDED
+development cohort           = FROZEN FOR HYPOTHESIS DISCOVERY
+independent holdout          = COLLECTING 0/30 + 0/30
+canonical retry rule         = NONE
+stop widening                = NONE
+risk threshold mutation      = NONE
+next policy review           = only after independent holdout gates
+```

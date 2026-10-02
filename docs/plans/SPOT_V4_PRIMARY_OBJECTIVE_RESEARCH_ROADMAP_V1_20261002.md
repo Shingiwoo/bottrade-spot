@@ -89,6 +89,30 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1.3 exact-SHA closeout — 2026-10-02
+
+```text
+P1.3 = COMPLETE / HOLDOUT COLLECTING
+DEPLOY_SHA = d3442e1ce104d3c7c0f7d8c01abb58cb89ad247f
+
+verified development:
+PRIMARY = 11 TP1 / 11 STOP / 5 OPEN
+REPEAT  = 4 TP1 / 13 STOP / 1 OPEN
+observer mismatches = 9 / 45
+
+independent holdout watermark
+= 2026-10-02T05:19:29.953264Z
+
+PRIMARY holdout = 0 / 30 new verified decisive
+REPEAT holdout  = 0 / 30 new verified decisive
+
+canonical retry/stop/risk mutation = NONE
+```
+
+P1.4 remains independent KEEP_SHADOW; latest resolved 6h remains below its
+declared 30-row gate.
+
+
 ## P1.3 forensic source checkpoint — 2026-10-02
 
 ```text
