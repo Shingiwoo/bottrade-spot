@@ -1073,7 +1073,7 @@ Next exact action:
 
 ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
 
-### Candidate Workspace Chart Layout Correction V1 — source checkpoint — 2026-10-03
+### Candidate Workspace Chart Layout Correction V1 — production closeout — 2026-10-03
 
 Operator-approved desktop geometry:
 
@@ -1108,7 +1108,7 @@ default 5M/15M/1H = PASS
 
 No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
 ALERT-3 remains HOLD.
-Production deploy = PENDING_EXACT_SHA_CUTOVER.
+Production deploy = PASS_EXACT_SHA_95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59.
 
 First cutover attempt reached stage/release parity 32/32 and all preflight gates, then timed out on the first post-restart Unicode Candidate Workspace request at 45s. Rollback restored UI Refinement V1 successfully.
 
@@ -4824,3 +4824,24 @@ Signal Dev lifecycle errors = 0
 ```
 
 Engineering implementation/deployment is complete. Forward validation is still `ACTIVE_COLLECTING`; the next evidence milestone is the first naturally eligible post-watermark registration, then continued collection toward 30 resolved-6h rows.
+
+
+Chart Layout V1 production closeout:
+
+~~~text
+FINAL_STATUS = PASS_CHART_LAYOUT_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+COLD_WARMUP_ATTEMPT_1 = PASS 23.984s
+STAGE_PARITY = 32/32 PASS
+RELEASE_PARITY = 32/32 PASS
+PRODUCTION_RENDERED_GEOMETRY = PASS
+C:A WIDTH RATIO = 2.000031417889346
+UNICODE_SYMBOL_PRESERVED = PASS
+ALERT1_ALERT2_PRESERVED = PASS
+CW5_OVERLAYS_PRESERVED = PASS
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+ALERT-3 remains HOLD.

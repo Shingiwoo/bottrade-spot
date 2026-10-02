@@ -1,3 +1,15 @@
+## 2026-10-03 — Candidate Workspace chart layout V1 production active
+
+- Exact-SHA V2 cutover passed for `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59`.
+- Cold warm-up BTCUSDT passed on attempt 1 in 23.984s; the original Unicode workspace/alert/chart acceptance then passed.
+- Stage parity and release parity both passed 32/32.
+- Production presentation is now `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59`; rollback target remains UI Refinement V1 `4ec279660cfb5f07843e7e757dcd8cb72c6736e3`.
+- Independent Chromium verification against production measured A=497.328125x351.5, B=497.328125x351.5 and C=994.671875x711 with C:A width ratio 2.0000314; geometry PASS.
+- Unicode workspace and 5M/15M/1H chart endpoints passed post-deploy; browser Binance connections remain 0.
+- ALERT-1/ALERT-2, CW-6 root, CW-5 overlays and SEB watermark remain preserved; no BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CHART_LAYOUT_V1-95c89ca3-20261002T214436Z/deploy.receipt.txt`.
+- ALERT-3 remains HOLD.
+
 ## 2026-10-03 — Candidate Workspace chart layout cutover retry
 
 - First exact-SHA cutover for `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59` passed stage/release parity 32/32 and all preflight gates, then timed out on the first post-restart `candidate-workspace/币安人生USDT` request at 45 seconds.
