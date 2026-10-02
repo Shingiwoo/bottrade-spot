@@ -1152,3 +1152,66 @@ body.modal-open {
     transform:translateY(0);
   }
 }
+
+
+/* Chart layout correction v1 — operator-approved geometry:
+   left stack = 5M over 15M, right = full-height 1H. */
+@media (min-width:1001px) {
+  .candidate-multichart-grid {
+    grid-template-columns:minmax(300px,1fr) minmax(0,2fr);
+    grid-template-rows:minmax(270px,1fr) minmax(270px,1fr);
+    grid-template-areas:
+      "chart-a chart-c"
+      "chart-b chart-c";
+    height:clamp(620px,72vh,860px);
+    align-items:stretch;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="A"] {
+    grid-area:chart-a;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="B"] {
+    grid-area:chart-b;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="C"] {
+    grid-area:chart-c;
+  }
+
+  .candidate-workspace-chart-slot {
+    display:flex;
+    min-height:0;
+    flex-direction:column;
+  }
+
+  .candidate-workspace-chart-slot .candidate-chart-frame {
+    flex:1 1 auto;
+    min-height:0;
+    height:auto;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="A"] .candidate-chart-frame,
+  .candidate-workspace-chart-slot[data-chart-slot="B"] .candidate-chart-frame {
+    min-height:200px;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="C"] .candidate-chart-frame {
+    min-height:500px;
+  }
+}
+
+@media (max-width:1000px) {
+  .candidate-multichart-grid {
+    grid-template-columns:1fr;
+    grid-template-rows:none;
+    grid-template-areas:none;
+    height:auto;
+  }
+
+  .candidate-workspace-chart-slot[data-chart-slot="A"],
+  .candidate-workspace-chart-slot[data-chart-slot="B"],
+  .candidate-workspace-chart-slot[data-chart-slot="C"] {
+    grid-area:auto;
+  }
+}

@@ -1056,6 +1056,44 @@ Next exact action:
 
 ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
 
+### Candidate Workspace Chart Layout Correction V1 — source checkpoint — 2026-10-03
+
+Operator-approved desktop geometry:
+
+~~~text
+5M left-top + 15M left-bottom
+1H right full-height
+left:right width = 1:2
+~~~
+
+Implementation is presentation-only CSS grid.
+
+Rendered Chromium 1600x1000:
+
+~~~text
+A = 497.3 x 351.5
+B = 497.3 x 351.5
+C = 994.7 x 711.0
+C:A width ratio = 2.00003
+alignment = PASS
+~~~
+
+Mobile <=1000px remains vertical A -> B -> C.
+
+Validation:
+
+~~~text
+scoped regression = 77/77 PASS
+desktop rendered geometry = PASS
+mobile rendered geometry = PASS
+default 5M/15M/1H = PASS
+~~~
+
+No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+ALERT-3 remains HOLD.
+Production deploy = PENDING_EXACT_SHA_CUTOVER.
+
+
 Production closeout:
 
 ~~~text
