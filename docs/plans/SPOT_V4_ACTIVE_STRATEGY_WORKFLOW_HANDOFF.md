@@ -92,6 +92,26 @@ Credential installation is a separate explicit operator action because the
 secret file is root-owned 0600. No credential value belongs in Git/chat/logs.
 
 
+### P6 A1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = e380bc0d6fc9ea7aa27070540416a53cbfc57557
+runtime source parity = 3/3 PASS
+tests = 8/8 PASS
+
+current status = A1_NOT_CONFIGURED
+live Binance permission verification = PENDING
+
+A2 balance/NAV ingestion = BLOCKED
+history ingestion = BLOCKED
+ORDER/CANCEL/TRANSFER/WITHDRAW = FORBIDDEN
+```
+
+Operator root action required before P6 can continue:
+
+`sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install_spot_v4_binance_account_intelligence_key_v1.sh`
+
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:
