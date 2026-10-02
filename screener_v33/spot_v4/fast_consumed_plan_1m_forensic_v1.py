@@ -110,6 +110,7 @@ def audit_row(
         "baseline_key": comparison_row.get("baseline_key"),
         "registration_id": comparison_row.get("registration_id"),
         "symbol": comparison_row.get("symbol"),
+        "fresh_frozen_at": comparison_row.get("fresh_frozen_at"),
         "observer_state": observer_state,
         "verified_1m_state": verified_state,
         "raw_1m_state": raw_state,
