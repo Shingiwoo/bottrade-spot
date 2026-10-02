@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.2 Account Trade/Fill Ledger V1
 
-Status: COMPATIBILITY REPAIR IN PROGRESS / FIRST LIVE RUN EXPOSED 103-SYMBOL BACKLOG
+Status: BACKLOG COMPATIBILITY REPAIR DEPLOYED / LIVE ROOT RERUN PENDING
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -290,3 +290,47 @@ symbols. A new moving 29-day window starts only after completion or explicit
 
 `candidate_symbol_trade_history_complete` becomes true only when the backlog
 is zero. `account_wide_trade_history_complete` remains false by design.
+
+
+## Backlog repair exact-SHA runtime cutover — 2026-10-03
+
+```text
+PR = 663
+DEPLOY_SHA = 98cacb56885c2b42ca0f874866ab30c4d645fbac
+previous live error = SYMBOL_BUDGET_EXCEEDED:103>40
+
+source/runtime parity = 3/3 PASS
+focused tests = 13/13 PASS
+runtime py_compile = PASS
+root wrapper syntax = PASS
+root wrapper mode = 0755
+service restart = NO
+scheduler change = NO
+
+live root rerun = PENDING_OPERATOR
+P6 A4 = BLOCKED
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A3_2_SYMBOL_BACKLOG_FIX-98cacb56-20261002T231911Z/
+deploy.receipt.json
+```
+
+Expected first repaired live result may be either:
+
+```text
+PARTIAL_A3_2_SYMBOL_BACKLOG
+```
+
+or, if the discovered universe fits in one batch:
+
+```text
+PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER
+```
+
+For PARTIAL, rerun the same wrapper. The runner reuses the frozen original
+window and skips completed symbols. Do not use `--reset-progress` while
+closing the current backlog.
