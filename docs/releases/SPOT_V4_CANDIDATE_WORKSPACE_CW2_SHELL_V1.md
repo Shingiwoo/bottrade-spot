@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-2 Shell V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**  
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**  
 Date: **2026-10-02**  
 Scope: **P7 Candidate Workspace / CW-2 only**
 
@@ -114,8 +114,45 @@ P1-P5 work
 
 ## Deployment
 
-Production currently remains on CW-1 presentation SHA:
+CW-2 production activation completed from exact merged SHA:
 
-`ce12d9d0273c8d752d8bcd33fb678436fc14f69e`
+`f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2`
 
-CW-2 must be activated only from the exact merged Git SHA with immutable release parity, read-only preflight, HTTP acceptance, SEB watermark preservation, and rollback receipt.
+Deployment evidence:
+
+~~~text
+PRODUCTION_PRESENTATION_BEFORE = ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+DEPLOY_SHA = f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+STAGE_PARITY = 24/24 PASS
+CW2_STATIC_PREFLIGHT = PASS
+READ_ONLY_APP_PREFLIGHT = PASS
+RELEASE_PARITY = 24/24 PASS
+CW2_HTTP_ACCEPTANCE = PASS
+HEALTH = PASS / FRESH / decision_authority=NONE
+CW2_ROUTE = PASS
+CW2_MOVR = PASS
+CW2_INVALID_PAIR_FAIL_CLOSED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+~~~
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW2-f39917e0-20261002T062526Z/deploy.receipt.txt`
+
+Post-deploy verification confirmed `/candidate`, MOVR symbol validation, invalid-pair fail-closed behavior, and zero browser Binance connections. Git main had advanced to `2e557555ae0d71e5110a24c3213310447c3be8ff`; deployed CW-2 SHA remains an ancestor of current main, so no Git divergence was introduced.
+
+SEB remains unchanged in authority and cohort watermark:
+
+~~~text
+activation_watermark = 2026-10-01T23:09:25.097436Z
+decision_authority = NONE
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
