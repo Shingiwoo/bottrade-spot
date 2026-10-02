@@ -621,6 +621,36 @@ fixed +4% TP1 rescue = 0 / 14 STOP rows
 canonical promotion = NONE
 ```
 
+### P5 bounded MI checkpoint — 2026-10-02
+
+```text
+MI-R0 source/resource audit = COMPLETE
+legacy CQMI services = inactive/static
+legacy MI stack reactivation = NO
+
+MI-R1 breadth = READY
+market cross-section = 265 symbols
+
+MI-R2 cross-sectional = READY
+BS opportunities = 73
+exact current-snapshot overlays = 68
+fail-closed missing overlays = 5
+
+MI-R4 exact MI->BS contract = READY
+required BS identity = opportunity_id + market_context_id + symbol
+
+new market request = 0
+new scheduler = 0
+decision authority = NONE
+
+Dynamic Market Window = DEFERRED
+persistent density = DEFERRED
+```
+
+Document:
+`docs/plans/SPOT_V4_P5_BOUNDED_MARKET_INTELLIGENCE_V1_20261002.md`
+
+
 ### Phase P5 — bounded MI capability
 
 ```text
