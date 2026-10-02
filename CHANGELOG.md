@@ -1,3 +1,12 @@
+## 2026-10-02 — Sonar-to-Signal conversion forensic V1
+
+- Audited SAND/MANA/ENJ/MINA/AXS/ALGO from internal Sonar through generation, entry policy, final qualification, Canonical READY and Signal Dev PAPER.
+- Internal Sonar detected all six; the failure domain is conversion/persistence rather than basic detection.
+- SAND is the positive persistent-chain control. MANA shows late promotion, ENJ/AXS show persistent identity/generation continuity gaps, MINA shows entryable-to-final-qualification loss, and ALGO shows intentional post-READY FAST PAPER suppression.
+- Binance public forward bars confirm strong remaining move after first ARMED for MANA/ENJ/MINA/AXS, while matched ARMED controls COTI/PENDLE/PYTH/GRT stayed below +4% within 6h.
+- Global ARMED/IGNITION auto-entry, WAIT_RETEST/WAIT_RECLAIM removal, broad RS/flow weakening, and disabling FAST Strength-First PAPER admission are rejected by the controls.
+- Next bounded task is P1.5 Sonar→BS Conversion Attribution V1 using existing SEB/P1 evidence with no new scheduler/market request.
+- Documentation/forensic only; no READY/PAPER/Telegram/BE/MI/LIVE mutation.
 ## 2026-10-02 — P6 A1 exact-SHA runtime closeout
 
 - Deployed P6 A1 Binance Account Intelligence security source from exact SHA `e380bc0d6fc9ea7aa27070540416a53cbfc57557`; source parity 3/3 PASS, focused tests 8/8 PASS, runtime compile PASS and installer bash syntax PASS.

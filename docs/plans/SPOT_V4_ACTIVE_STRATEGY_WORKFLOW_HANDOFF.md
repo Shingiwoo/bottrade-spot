@@ -4304,3 +4304,33 @@ P1.2R EXACT DECISION RECONCILIATION
 
 No admission threshold, READY, PAPER, Telegram, BE or LIVE rule changes are
 authorized by this correction.
+
+### P1.5 Sonar→BS conversion forensic — 2026-10-02
+
+Same-wave fixtures `SAND/MANA/ENJ/MINA/AXS/ALGO` were audited end-to-end from internal Sonar through Signal Dev.
+
+Key result:
+
+```text
+internal Sonar detection = PASS for all six
+global Sonar threshold defect = NOT PROVEN
+persistent conversion gap = PROVEN BY FIXTURES
+direct gate relaxation = REJECTED
+```
+
+SAND is the positive control: exact opportunity/generation continuity → entryable → qualified → target/exit → Canonical READY → PAPER signal.
+
+MANA, ENJ, MINA and AXS are distinct missed-conversion fixtures. ALGO is different: it emitted Canonical READY but FAST Strength-First PAPER admission suppressed it; available post-IGNITION MFE was only about +2.15%, so this is not evidence to remove that consumer gate.
+
+Matched negative ARMED controls (COTI/PENDLE/PYTH/GRT) remained below +4% within 6h, so `ARMED`/`IGNITION` cannot become automatic entry authority.
+
+Next exact task:
+
+```text
+P1.5 SONAR→BS CONVERSION ATTRIBUTION V1
+```
+
+Reuse existing SEB/P1 evidence. No new scheduler or market request. Measure exact stage continuity and latency from BUILDING/ARMED/IGNITION through opportunity/generation/entryable/qualified/READY/PAPER, plus bounded +4/+8 MFE/MAE.
+
+Canonical forensic:
+`docs/plans/SPOT_V4_SONAR_TO_SIGNAL_CONVERSION_FORENSIC_V1_20261002.md`
