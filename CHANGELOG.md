@@ -1,3 +1,14 @@
+## 2026-10-02 — Candidate Workspace CW-2 shell
+
+- Added dedicated `/candidate?symbol=` Candidate Workspace presentation shell with BTC/USDT + USDT.D context, current market/BS freshness, open-position count, universal symbol search, and collapsed Candidate Detail / BS Plan.
+- Added fail-closed backend Binance Spot USDT symbol validation using the existing backend `exchangeInfo` cache; browser Binance connections remain zero.
+- Search normalizes `MOVR` → `MOVRUSDT`, accepts already-normalized pairs, and rejects invalid/unsupported/delisted pairs without synthesizing a plan.
+- Chart-only valid pairs can open the workspace while explicitly showing `CURRENT BS CANDIDATE = NO` and `CURRENT PLAN = NONE`.
+- Added request-version stale-response protection and transitional root Candidate Detail `Open Chart` action.
+- No chart/OHLC endpoint, chart fetch, alert subsystem, BS/READY/PAPER/Telegram/BE/LIVE mutation, or P6 Account Intelligence work is included.
+- Isolated VPS validation: Python/Node syntax PASS, 19 scoped static/regression tests PASS, app import/symbol-status PASS, live BTC/MOVR/invalid-pair checks PASS.
+- Production cutover remains pending exact merged SHA; see `docs/releases/SPOT_V4_CANDIDATE_WORKSPACE_CW2_SHELL_V1.md`.
+
 ## 2026-10-02 — P1.3 exact-SHA runtime closeout
 
 - Deployed manual consumed-plan 1m forensic from exact SHA `d3442e1ce104d3c7c0f7d8c01abb58cb89ad247f`; source parity 2/2 PASS, tests 7/7 PASS and runtime compile PASS.

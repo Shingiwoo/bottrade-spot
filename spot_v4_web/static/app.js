@@ -2814,6 +2814,7 @@ function selectCandidate(c, rank, source="ROTATION") {
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderCandidateDetailV2(c, source, c);
+  syncCandidateWorkspaceButton();
   void loadCandidateSonar(c.symbol);
 }
 
@@ -3418,6 +3419,7 @@ function selectExternalCandidate(row, source) {
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderExternalCandidate(row, source);
+  syncCandidateWorkspaceButton();
   void loadCandidateSonar(row.symbol);
 }
 
@@ -3429,6 +3431,7 @@ function renderSelectedDetail() {
     setDeepActionButtonsDisabled(true);
     $("copyDetailBtn").disabled = true;
     $("clearDetailBtn").disabled = true;
+    syncCandidateWorkspaceButton();
     return;
   }
 
@@ -3451,6 +3454,22 @@ function renderSelectedDetail() {
     return;
   }
   renderCandidateDetailV2(current, state.selected.source || "ROTATION_SOURCE", current);
+}
+
+function candidateWorkspaceUrl(selection) {
+  const symbol = String(selection?.symbol || "").toUpperCase();
+  if (!symbol) return null;
+  const params = new URLSearchParams({ symbol });
+  if (selection?.source) params.set("source", String(selection.source));
+  return "/candidate?" + params.toString();
+}
+
+function syncCandidateWorkspaceButton() {
+  const button = $("openCandidateWorkspaceBtn");
+  if (!button) return;
+  const href = candidateWorkspaceUrl(state.selected);
+  button.disabled = !href;
+  button.dataset.href = href || "";
 }
 
 function clearCandidateSelection() {
@@ -3504,6 +3523,10 @@ $("refreshBtn").addEventListener("click", async () => {
 });
 $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
+$("openCandidateWorkspaceBtn")?.addEventListener("click", () => {
+  const href = candidateWorkspaceUrl(state.selected);
+  if (href) window.location.assign(href);
+});
 $("showDetectionEvidenceBtn").addEventListener("click", () => void loadCandidateDeepDetail("detection"));
 $("showFullStructureBtn").addEventListener("click", () => void loadCandidateDeepDetail("structure"));
 $("showExtendedTargetsBtn").addEventListener("click", () => void loadCandidateDeepDetail("targets"));

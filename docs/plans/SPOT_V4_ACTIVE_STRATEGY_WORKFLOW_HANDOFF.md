@@ -205,6 +205,63 @@ CW-1 exact-SHA production cutover is accepted and post-deploy health/root-marker
 
 Next Candidate Workspace step: **CW-2 — Candidate Workspace shell**.
 
+### Candidate Workspace CW-2 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+/candidate?symbol=
+workspace header with BTC + USDT.D
+backend-only Binance Spot USDT symbol validation
+MOVR -> MOVRUSDT normalization
+universal symbol search
+collapsed Candidate Detail / BS Plan
+chart-only symbol semantics:
+  CURRENT BS CANDIDATE = NO when absent
+  CURRENT PLAN = NONE when absent
+stale request sequence guard
+transitional root Open Chart action
+~~~
+
+Explicitly not implemented:
+
+~~~text
+CW-3 candle/chart backend
+CW-4 three-chart grid
+CW-5 SnR + HH/HL/LH/LL overlays
+CW-6 root row click cutover
+ALERT-1..3
+P6 Account Intelligence
+~~~
+
+Validation on isolated VPS Git archive:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW-2 + CW-1 + FUI-3 static/regression = 19 PASS
+app import + symbol status = PASS
+live backend validation:
+  BTC -> BTCUSDT supported
+  MOVR -> MOVRUSDT supported / current BS candidate YES / plan AVAILABLE
+  nonexistent pair -> 404 fail closed
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+Project venv does not currently contain pytest, so no full pytest-suite claim is made.
+
+Next P7 step after exact-SHA CW-2 production acceptance: **CW-3 — backend chart endpoint + one 5M chart**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:

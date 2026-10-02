@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Candidate Workspace · Unified BS</title>
+  <link rel="stylesheet" href="/static/app.css?v=10a41">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw2a1">
+</head>
+<body>
+  <div class="shell candidate-workspace-shell">
+    <header class="topbar candidate-workspace-topbar">
+      <div>
+        <div class="eyebrow">P7 · CANDIDATE WORKSPACE · PRESENTATION ONLY</div>
+        <h1 id="workspaceTitle">Candidate Workspace</h1>
+        <div id="workspaceSubtitle" class="muted">Pilih Binance Spot USDT symbol.</div>
+      </div>
+      <div class="action-block">
+        <nav class="page-tabs">
+          <a class="btn secondary" href="/">← Live Monitor</a>
+          <a class="btn secondary" href="/sonar-v2">SonarV2</a>
+          <a class="btn secondary" href="/performance">Performance</a>
+        </nav>
+      </div>
+    </header>
+
+    <form id="candidateSearchForm" class="candidate-search-panel" novalidate>
+      <label for="candidateSearchInput">Symbol</label>
+      <div class="candidate-search-row">
+        <input id="candidateSearchInput" name="symbol" type="text" inputmode="text"
+               autocomplete="off" spellcheck="false" placeholder="MOVR atau MOVRUSDT"
+               aria-describedby="candidateSearchHint">
+        <button class="btn primary" type="submit">Open Candidate</button>
+      </div>
+      <small id="candidateSearchHint" class="muted">Binance Spot USDT only · trim + uppercase · MOVR → MOVRUSDT</small>
+      <div id="candidateSearchError" class="workspace-error" role="alert" hidden></div>
+    </form>
+
+    <div class="live-compact-summary candidate-workspace-context" aria-label="Candidate market context">
+      <div class="compact-context-item">
+        <span>BTC/USDT</span>
+        <strong id="cwBtcPrice">—</strong>
+        <small id="cwBtcMove">1H —</small>
+      </div>
+      <div class="compact-context-item">
+        <span>USDT.D</span>
+        <strong id="cwUsdtD">—</strong>
+        <small id="cwUsdtDMove">1H —</small>
+      </div>
+      <div class="compact-context-item">
+        <span>Market</span>
+        <strong id="cwMarketStatus">—</strong>
+        <small id="cwMarketAge">age —</small>
+      </div>
+      <div class="compact-context-item">
+        <span>BS</span>
+        <strong id="cwBsStatus">—</strong>
+        <small id="cwBsAge">age —</small>
+      </div>
+      <div class="compact-context-item">
+        <span>Open</span>
+        <strong id="cwOpenCount">—</strong>
+        <small id="cwSource">source —</small>
+      </div>
+    </div>
+
+    <section class="panel candidate-workspace-summary">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">SELECTED SYMBOL</div>
+          <h2 id="cwSymbol">—</h2>
+          <p id="cwProvenance" class="muted">source —</p>
+        </div>
+        <span id="cwValidation" class="performance-note">Belum divalidasi</span>
+      </div>
+      <div class="candidate-workspace-status-grid">
+        <div>
+          <span>Current BS Candidate</span>
+          <strong id="cwBsCandidate">—</strong>
+        </div>
+        <div>
+          <span>Current Plan</span>
+          <strong id="cwCurrentPlan">—</strong>
+        </div>
+        <div>
+          <span>Charts</span>
+          <strong>NOT ACTIVE · CW-3</strong>
+        </div>
+        <div>
+          <span>Alerts</span>
+          <strong>NOT ACTIVE</strong>
+        </div>
+      </div>
+    </section>
+
+    <details id="candidateDetailDisclosure" class="panel candidate-workspace-detail">
+      <summary>
+        <span id="candidateDetailSummary">Candidate Detail / BS Plan — pilih symbol</span>
+        <small>collapsed by default</small>
+      </summary>
+      <div id="workspaceDetail" class="candidate-workspace-detail-body">
+        <div class="detail-empty">Belum ada symbol valid dipilih.</div>
+      </div>
+    </details>
+
+    <section class="panel candidate-workspace-chart-pending" aria-label="Chart activation status">
+      <div class="panel-head">
+        <div>
+          <h2>Multi-chart Workspace</h2>
+          <p class="muted">CW-2 hanya membangun routing dan symbol shell. Candle/chart backend dimulai pada CW-3.</p>
+        </div>
+        <span class="performance-note">NO CHART FETCH</span>
+      </div>
+    </section>
+
+    <footer>
+      <span>Decision authority: NONE · Execution effect: NONE</span>
+      <span id="cwUpdatedAt">—</span>
+    </footer>
+  </div>
+  <script src="/static/candidate-workspace.js?v=cw2a1"></script>
+</body>
+</html>
