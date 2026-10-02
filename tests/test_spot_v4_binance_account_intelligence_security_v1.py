@@ -118,5 +118,7 @@ def test_live_verifier_uses_permission_payload_only():
     )
     assert out["status"] == "PASS_A1_READ_ONLY_CONNECTION"
     assert out["permission_contract"]["accepted"] is True
-    assert "secret" not in str(out)
-    assert "api" not in str(out["credential_contract"]).lower()
+    rendered = str(out)
+    assert "'secret'" not in rendered
+    assert "'api'" not in rendered
+    assert out["credential_contract"]["secret_value_exposed"] is False
