@@ -4523,3 +4523,21 @@ Runtime cutover remains pending exact merged SHA.
 
 Canonical release:
 `docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`
+
+### P1.5 production runtime handoff — 2026-10-02
+
+Exact SHA `7006b2904e8ebe82b973f6b664f94ef5d1d66ceb` is production-active for the P1.5 research sidecar.
+
+```text
+runtime compile/parity = PASS / 3-of-3
+natural Unified BS cycle = PASS
+activation watermark = 2026-10-02T10:44:55.234722Z
+cohort = 0
+verdict = WAIT_FORWARD_SAMPLE
+historical backfill = PASS / none
+Evidence Registry = 14 fresh / 0 stale / 0 broken
+A2 = FRESH / 1328 rows
+Signal Dev lifecycle errors = 0
+```
+
+Engineering implementation/deployment is complete. Forward validation is still `ACTIVE_COLLECTING`; the next evidence milestone is the first naturally eligible post-watermark registration, then continued collection toward 30 resolved-6h rows.
