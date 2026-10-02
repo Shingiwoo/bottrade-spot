@@ -1,3 +1,13 @@
+## 2026-10-03 — Candidate Workspace chart layout cutover retry
+
+- First exact-SHA cutover for `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59` passed stage/release parity 32/32 and all preflight gates, then timed out on the first post-restart `candidate-workspace/币安人生USDT` request at 45 seconds.
+- Automatic rollback restored presentation `4ec279660cfb5f07843e7e757dcd8cb72c6736e3`; no BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation occurred.
+- Exact-SHA cold probing measured 28.133s for the first workspace call and 10ms/7ms for subsequent calls.
+- BTCUSDT warm-up measured 32.922s; afterward the Unicode workspace returned in 5ms and 5M/15M/1H chart calls in about 0.26-0.28s.
+- Cutover V2 preserves the same deploy SHA and adds a 120s, two-attempt BTCUSDT post-health warm-up before the original Unicode acceptance.
+- V2 script: `/mnt/spot/ext/tmp/spot_v4_candidate_workspace_chart_layout_cutover_v2_95c89ca3.sh`.
+- Production remains on UI Refinement V1 until V2 passes.
+
 ## 2026-10-03 — P6 A3.1 exact-SHA runtime cutover
 
 - Deployed P6 A3.1 from exact SHA `b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4`.
