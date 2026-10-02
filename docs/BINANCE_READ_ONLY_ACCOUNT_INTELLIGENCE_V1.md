@@ -912,3 +912,37 @@ P6 A4 Accounting Reconciliation.
 
 Plan:
 `docs/plans/SPOT_V4_P6_A3_2_ACCOUNT_TRADE_FILL_LEDGER_V1_20261003.md`
+
+
+## 30. P6 A3.2 symbol-backlog compatibility repair — 2026-10-03
+
+The first live A3.2 run exposed a local discovery-budget mismatch:
+
+```text
+SYMBOL_BUDGET_EXCEEDED:103>40
+```
+
+This happened before `myTrades` ingestion and did not indicate credential,
+permission, or Binance endpoint failure.
+
+The corrected contract separates total discovered universe from per-run
+workload:
+
+```text
+MAX_DISCOVERED_SYMBOLS = 200
+MAX_SYMBOLS_PER_RUN = 40
+MAX_TRADE_REQUESTS = 80
+MAX_LOOKBACK = 29d
+```
+
+Partial progress is now persisted with a frozen original time window and
+resumed on the next run. Completed symbols are not queried again.
+
+Exact deployed repair SHA:
+
+```text
+98cacb56885c2b42ca0f874866ab30c4d645fbac
+```
+
+A3.2 still does not claim full account-wide historical symbol completeness,
+and realized PnL remains deferred to P6 A4.

@@ -1,3 +1,41 @@
+## P6 A3.2 symbol-backlog repair deployed — 2026-10-03
+
+First live A3.2 query failed locally with:
+
+```text
+SYMBOL_BUDGET_EXCEEDED:103>40
+```
+
+Repair is deployed at exact SHA:
+
+```text
+98cacb56885c2b42ca0f874866ab30c4d645fbac
+```
+
+Validation:
+
+```text
+source/runtime parity = 3/3 PASS
+focused tests = 13/13 PASS
+py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+```
+
+New bounded behavior:
+
+```text
+discovered universe <= 200
+query batch/run <= 40
+myTrades requests/run <= 80
+partial window = FROZEN
+next run = RESUME remaining symbols
+```
+
+Live root rerun remains pending. P6 A4 remains blocked until A3.2 reaches
+`PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER`.
+
 ## P6 A3.2 Account Trade/Fill Ledger source — 2026-10-03
 
 A3.1 is COMPLETE. The next Account Intelligence tranche is now source-ready:
