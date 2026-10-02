@@ -1,3 +1,48 @@
+## P1.5 Sonar→BS Conversion Attribution V1
+
+```text
+RELEASE                         = SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1
+STATUS                          = SOURCE_COMPLETE_PREDEPLOY_PASS
+MODEL                           = SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1
+SCHEMA_VERSION                  = 1.0.0
+CHANGE_TYPE                     = RESEARCH_ATTRIBUTION_SIDECAR
+BASE_SHA                        = 79a61731cdad77d8b49acc41007e12970254d47d
+
+REGISTRATION                    = FORWARD_ONLY_POST_P1_5_WATERMARK
+COHORT_MAX                      = 60
+REVIEW_MIN_RESOLVED_6H          = 30
+IDENTITY                        = EARLY_EVIDENCE_EPISODE_PLUS_EXACT_OPPORTUNITY_GENERATION
+SYMBOL_ONLY_JOIN                = NO
+HISTORICAL_BACKFILL             = NO
+MARKET_REQUEST                  = NO
+OUTCOME_SOURCE                  = EXISTING_SEB_FORWARD_VALIDATION
+NEW_TIMER                       = NO
+EXISTING_SCHEDULER_HOOK         = EXTERNAL_INTELLIGENCE_SIDECAR_CHAIN
+AUTOMATIC_PROMOTION             = NO
+
+FOCUSED_TESTS                   = 14/14 PASS
+EXPANDED_ZERO_ARG_REGRESSION    = 42/42 PASS
+EXTERNAL_FIXTURE_TESTS          = 2/2 PASS
+PYTHON_COMPILE                  = PASS
+ISOLATED_LIVE_SOURCE_RUNTIME_MS = 921.480
+ISOLATED_FIRST_COHORT_COUNT     = 0
+ISOLATED_HISTORICAL_BACKFILL    = 0
+
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+IMPLEMENTATION_PR               = PENDING
+DEPLOY_SHA                      = PENDING
+RUNTIME_PARITY                  = PENDING
+NATURAL_UNIFIED_BS_CYCLE        = PENDING
+```
+
+Detailed release: `docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`.
 ## FAST Strength Bounded Ingress Hardening V1
 
 ```text

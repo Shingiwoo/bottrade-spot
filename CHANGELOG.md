@@ -12,6 +12,17 @@
 - Scoped regression 62 PASS; isolated Candidate Workspace, alert source, chart source, and metadata acceptance PASS.
 - Production cutover remains pending exact merged SHA.
 
+## 2026-10-02 — P1.5 Sonar→BS Conversion Attribution V1 source
+
+- Added bounded forward-only `SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0` to attribute internal Sonar progression through exact opportunity/generation, Entry, Qualification, Canonical READY, and Signal Dev PAPER.
+- Reuses the existing Early Evidence bridge/forward-validation cohort and its +4/+8/MFE/MAE outcome state; P1.5 makes no Binance/market request.
+- Exact downstream joins require symbol + opportunity_id + generation_id; PAPER uses canonical signal_id and verifies exact identity when available. No symbol-only fallback.
+- Cohort is capped at 60 post-watermark episodes; manual review gate is 30 resolved-6h rows; historical fixtures are not backfilled and automatic promotion is disabled.
+- Existing External Intelligence scheduler chain is reused; no new timer/cron is added.
+- Predeploy validation: 14/14 focused P1.5+SEB tests, 42/42 expanded zero-arg regression, 2/2 external tmp_path fixture tests, py_compile PASS, isolated live-source first cycle 0 rows as expected, ~0.92s runtime.
+- No Sonar threshold, admission, Strategy, Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+- Runtime exact-SHA cutover remains pending merge.
+
 ## 2026-10-02 — Candidate Workspace ALERT-1 production cutover
 
 - ALERT-1 is production active at exact SHA `a6d54b473fd57d931aa26f71b6a6522b9c828abc`.
