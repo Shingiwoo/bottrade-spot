@@ -170,6 +170,7 @@ function resetChart(slot, message="No chart data") {
   $("chart" + slot + "Empty").hidden = false;
   $("chart" + slot + "Empty").textContent = message;
   $("chart" + slot + "Status").textContent = message;
+  $("chart" + slot + "Overlay").textContent = "Overlay —";
   $("chart" + slot + "Range").textContent = "—";
   $("chart" + slot + "Title").textContent =
     intervalLabel(chart.interval) + " Price · " + (workspaceState.symbol || "—");
@@ -242,6 +243,27 @@ function drawChart(slot, payload) {
     ctx.fillText(priceLabel(price), width - pad.right + 5, py + 3);
   }
 
+  const overlay = payload?.presentation_overlays || {};
+  const snrLevels = Array.isArray(overlay.snr_levels) ? overlay.snr_levels : [];
+  snrLevels.forEach(level => {
+    const price = Number(level.price);
+    if (!Number.isFinite(price) || price < minP || price > maxP) return;
+    const py = y(price);
+    const support = level.side === "SUPPORT";
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = level.touch_count >= 2 ? 1.5 : 1;
+    ctx.strokeStyle = support ? "rgba(56,217,150,.72)" : "rgba(255,184,76,.72)";
+    ctx.fillStyle = support ? "rgba(56,217,150,.9)" : "rgba(255,184,76,.9)";
+    ctx.beginPath();
+    ctx.moveTo(pad.left, py);
+    ctx.lineTo(width - pad.right, py);
+    ctx.stroke();
+    const prefix = support ? "S" : "R";
+    ctx.fillText(prefix + String(level.rank || "") + " " + priceLabel(price), pad.left + 4, Math.max(10, py - 3));
+    ctx.restore();
+  });
+
   const step = plotW / candles.length;
   const bodyW = Math.max(1.2, Math.min(6, step * 0.68));
   candles.forEach((row, index) => {
@@ -260,6 +282,23 @@ function drawChart(slot, payload) {
     const top = Math.min(y(open), y(close));
     const bottom = Math.max(y(open), y(close));
     ctx.fillRect(x - bodyW / 2, top, bodyW, Math.max(1, bottom - top));
+  });
+
+  const pivots = Array.isArray(overlay.pivots) ? overlay.pivots : [];
+  ctx.font = "bold 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+  pivots.forEach(point => {
+    const index = Number(point.index);
+    const price = Number(point.price);
+    if (!Number.isInteger(index) || index < 0 || index >= candles.length || !Number.isFinite(price)) return;
+    if (!["HH", "HL", "LH", "LL"].includes(point.label)) return;
+    const x = pad.left + step * index + step / 2;
+    const py = y(price);
+    const highPivot = point.kind === "HIGH";
+    ctx.fillStyle = highPivot ? "rgba(255,214,102,.96)" : "rgba(118,208,255,.96)";
+    ctx.beginPath();
+    ctx.arc(x, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(point.label, Math.max(pad.left, x - 7), highPivot ? Math.max(10, py - 6) : Math.min(height - pad.bottom - 2, py + 13));
   });
 
   const tickCount = Math.min(5, candles.length);
@@ -286,6 +325,9 @@ function drawChart(slot, payload) {
     payload.candle_count + " candles · " +
     (payload.cache?.hit ? "cache" : "Binance REST") +
     " · backend " + Number(payload.source_latency_ms || 0).toFixed(0) + "ms";
+  $("chart" + slot + "Overlay").textContent =
+    "SnR " + snrLevels.length + " · HHHL " + pivots.length +
+    " · " + (overlay.provenance || "projection unavailable");
   $("chart" + slot + "Range").textContent =
     priceLabel(candles[0]?.open) + " → " + priceLabel(candles[candles.length - 1]?.close);
   $("refreshChart" + slot + "Btn").disabled = false;
@@ -324,6 +366,9 @@ async function loadChart(slot, symbol, selectionVersion) {
     if (payload.interval !== chart.interval) return;
     if (payload?.ui?.browser_binance_connections !== 0) return;
     if (payload?.ui?.decision_authority !== "NONE") return;
+    if (payload?.ui?.overlay_provenance !== "PRESENTATION_CANDLE_PROJECTION_V1") return;
+    if (payload?.ui?.overlay_bs_authority !== false) return;
+    if (payload?.presentation_overlays?.decision_authority !== "NONE") return;
     drawChart(slot, payload);
   } catch (err) {
     if (controller.signal.aborted) return;

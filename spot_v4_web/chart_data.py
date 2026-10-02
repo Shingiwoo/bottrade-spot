@@ -9,6 +9,8 @@ from typing import Any, Callable
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from .chart_overlays import build_presentation_overlays
+
 MODEL = "SPOT_V4_CANDIDATE_CHART_DATA_V1"
 SCHEMA_VERSION = "1.0.0"
 KLINES_URL = "https://api.binance.com/api/v3/klines"
@@ -130,6 +132,7 @@ class SpotKlineCache:
         if open_times != sorted(open_times) or len(open_times) != len(set(open_times)):
             raise ChartDataError("NON_MONOTONIC_KLINES")
 
+        presentation_overlays = build_presentation_overlays(candles)
         payload = {
             "model": MODEL,
             "schema_version": SCHEMA_VERSION,
@@ -142,6 +145,7 @@ class SpotKlineCache:
             "source_endpoint_class": "GET_API_V3_KLINES",
             "source_latency_ms": latency_ms,
             "candles": candles,
+            "presentation_overlays": presentation_overlays,
             "cache": {"hit": False, "ttl_seconds": CACHE_TTL_SECONDS},
             "ui": {
                 "decision_authority": "NONE",
@@ -150,7 +154,9 @@ class SpotKlineCache:
                 "backend_market_fetch": True,
                 "browser_binance_connections": 0,
                 "bs_price_lines": False,
-                "overlays": [],
+                "overlays": ["SNR", "HH_HL_LH_LL"],
+                "overlay_provenance": "PRESENTATION_CANDLE_PROJECTION_V1",
+                "overlay_bs_authority": False,
             },
         }
         with self._lock:

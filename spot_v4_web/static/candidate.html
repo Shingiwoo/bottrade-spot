@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw4a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw5a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -84,7 +84,7 @@
         </div>
         <div>
           <span>Charts</span>
-          <strong>3 CHARTS ACTIVE · CW-4</strong>
+          <strong>3 CHARTS + OVERLAYS · CW-5</strong>
         </div>
         <div>
           <span>Alerts</span>
@@ -108,9 +108,14 @@
         <div>
           <div class="eyebrow">CW-4 · SAME SYMBOL MULTI-CHART</div>
           <h2>Multi-chart Workspace</h2>
-          <p class="muted">Default 5M / 15M / 1H · selector independen 5M / 15M / 30M / 1H / 4H / 1D · backend only · no BS Entry/SL/TP lines · no overlays.</p>
+          <p class="muted">Default 5M / 15M / 1H · selector independen 5M / 15M / 30M / 1H / 4H / 1D · SnR + HH/HL/LH/LL adalah presentation candle projection · no BS Entry/SL/TP lines.</p>
         </div>
-        <span class="performance-note">3 BACKEND CHARTS</span>
+        <div class="candidate-overlay-legend">
+          <span class="performance-note">3 BACKEND CHARTS</span>
+          <span class="overlay-chip">SnR</span>
+          <span class="overlay-chip">HH / HL / LH / LL</span>
+          <span class="overlay-chip overlay-provenance">CANDLE PROJECTION · NO BS AUTHORITY</span>
+        </div>
       </div>
       <div class="candidate-multichart-grid">
       <section class="candidate-workspace-chart candidate-workspace-chart-slot" data-chart-slot="A">
@@ -138,6 +143,7 @@
         </div>
         <div class="candidate-chart-meta">
           <span id="chartAStatus">No chart data</span>
+          <span id="chartAOverlay">Overlay —</span>
           <span id="chartARange">—</span>
         </div>
       </section>
@@ -166,6 +172,7 @@
         </div>
         <div class="candidate-chart-meta">
           <span id="chartBStatus">No chart data</span>
+          <span id="chartBOverlay">Overlay —</span>
           <span id="chartBRange">—</span>
         </div>
       </section>
@@ -194,6 +201,7 @@
         </div>
         <div class="candidate-chart-meta">
           <span id="chartCStatus">No chart data</span>
+          <span id="chartCOverlay">Overlay —</span>
           <span id="chartCRange">—</span>
         </div>
       </section>
@@ -205,6 +213,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=cw4a1"></script>
+  <script src="/static/candidate-workspace.js?v=cw5a1"></script>
 </body>
 </html>

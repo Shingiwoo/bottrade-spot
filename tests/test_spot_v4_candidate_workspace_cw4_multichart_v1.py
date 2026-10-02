@@ -34,7 +34,7 @@ def test_cw4_has_three_same_symbol_chart_slots_with_frozen_defaults():
     assert '<option value="5m" selected>5M</option>' in html
     assert '<option value="15m" selected>15M</option>' in html
     assert '<option value="1h" selected>1H</option>' in html
-    assert "3 CHARTS ACTIVE · CW-4" in html
+    assert "3 CHARTS + OVERLAYS · CW-5" in html
 
 
 def test_cw4_every_selector_has_exact_frozen_interval_set():
@@ -60,7 +60,7 @@ def test_cw4_frontend_uses_independent_per_slot_request_state():
     assert "payload.interval !== chart.interval" in js
 
 
-def test_cw4_frontend_never_fetches_binance_directly_and_has_no_overlays():
+def test_cw4_frontend_never_fetches_binance_directly_and_keeps_no_bs_price_lines():
     _, _, html, js, _ = _assets()
     lower = js.lower()
     assert "api.binance.com" not in lower
@@ -68,9 +68,6 @@ def test_cw4_frontend_never_fetches_binance_directly_and_has_no_overlays():
     assert "wss://stream.binance" not in lower
     assert "websocket(" not in lower
     assert "no BS Entry/SL/TP lines" in html
-    assert "no overlays" in html
-    assert "SnR" not in html
-    assert "HH/HL" not in html
 
 
 def test_cw4_backend_fake_fetch_works_for_all_intervals():
