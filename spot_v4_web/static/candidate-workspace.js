@@ -27,8 +27,8 @@ function escapeHtml(value) {
 }
 
 function normalizeCandidateSymbol(value) {
-  let raw = String(value || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!raw || !/^[A-Z0-9]+$/.test(raw) || raw.length > 32) return null;
+  let raw = String(value || "").trim().toUpperCase().replace(/\s+/gu, "");
+  if (!raw || !/^[\p{L}\p{N}]+$/u.test(raw) || raw.length > 32) return null;
   if (!raw.endsWith("USDT")) raw += "USDT";
   if (raw === "USDT" || raw.length <= 4) return null;
   return raw;
@@ -62,6 +62,159 @@ function renderError(message) {
   el.hidden = !message;
   el.textContent = message || "";
 }
+
+function openWorkspaceModal(id, focusSelector=null) {
+  const modal = $(id);
+  if (!modal) return;
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  if (focusSelector) requestAnimationFrame(() => modal.querySelector(focusSelector)?.focus());
+}
+
+function closeWorkspaceModal(id) {
+  const modal = $(id);
+  if (!modal) return;
+  modal.hidden = true;
+  if (!document.querySelector(".workspace-modal:not([hidden])")) {
+    document.body.classList.remove("modal-open");
+  }
+}
+
+function selectAlertTab(name) {
+  document.querySelectorAll("[data-alert-tab]").forEach(button => {
+    const active = button.dataset.alertTab === name;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll("[data-alert-panel]").forEach(panel => {
+    const active = panel.dataset.alertPanel === name;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  });
+}
+
+function closeUiSelects(except=null) {
+  document.querySelectorAll(".ui-select.is-open").forEach(wrapper => {
+    if (wrapper === except) return;
+    wrapper.classList.remove("is-open");
+    wrapper.querySelector(".ui-select-menu")?.setAttribute("hidden", "");
+    wrapper.querySelector(".ui-select-trigger")?.setAttribute("aria-expanded", "false");
+  });
+}
+
+function syncUiSelect(select) {
+  const wrapper = select?._uiSelectWrapper;
+  if (!wrapper) return;
+  const label = wrapper.querySelector(".ui-select-label");
+  const menu = wrapper.querySelector(".ui-select-menu");
+  const selected = select.options[select.selectedIndex] || select.options[0] || null;
+  label.textContent = selected?.textContent || "—";
+  menu.replaceChildren(...Array.from(select.options).map(option => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.value = option.value;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", option.value === select.value ? "true" : "false");
+    button.textContent = option.textContent;
+    button.disabled = option.disabled;
+    return button;
+  }));
+}
+
+function enhanceUiSelect(select) {
+  if (!select || select.dataset.uiEnhanced === "true") return;
+  select.dataset.uiEnhanced = "true";
+  select.classList.add("native-select-source");
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "ui-select";
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "ui-select-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+
+  const label = document.createElement("span");
+  label.className = "ui-select-label";
+  const icon = document.createElement("img");
+  icon.src = "/static/icons/chevron-down.svg";
+  icon.alt = "";
+  trigger.append(label, icon);
+
+  const menu = document.createElement("div");
+  menu.className = "ui-select-menu";
+  menu.setAttribute("role", "listbox");
+  menu.hidden = true;
+  wrapper.append(trigger, menu);
+  select.insertAdjacentElement("afterend", wrapper);
+  select._uiSelectWrapper = wrapper;
+
+  trigger.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const nextOpen = !wrapper.classList.contains("is-open");
+    closeUiSelects(wrapper);
+    wrapper.classList.toggle("is-open", nextOpen);
+    menu.hidden = !nextOpen;
+    trigger.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  });
+
+  menu.addEventListener("click", event => {
+    const option = event.target.closest("[data-value]");
+    if (!option || option.disabled) return;
+    select.value = option.dataset.value;
+    select.dispatchEvent(new Event("change", {bubbles:true}));
+    syncUiSelect(select);
+    closeUiSelects();
+  });
+
+  syncUiSelect(select);
+}
+
+function enhanceUiSelects() {
+  document.querySelectorAll("select[data-ui-select]").forEach(enhanceUiSelect);
+}
+
+function closeChartTfMenus(exceptSlot=null) {
+  document.querySelectorAll("[data-chart-tf-menu]").forEach(menu => {
+    const slot = menu.dataset.chartTfMenu;
+    if (slot === exceptSlot) return;
+    menu.hidden = true;
+    const trigger = document.querySelector('[data-chart-tf-trigger="' + slot + '"]');
+    trigger?.setAttribute("aria-expanded", "false");
+    trigger?.closest(".chart-tf-control")?.classList.remove("is-open");
+  });
+}
+
+function syncChartTfControl(slot, interval) {
+  const label = document.querySelector('[data-chart-tf-label="' + slot + '"]');
+  if (label) label.textContent = String(interval).toUpperCase();
+  document.querySelectorAll('[data-chart-interval-option="' + slot + '"]').forEach(option => {
+    option.setAttribute("aria-selected", option.dataset.value === interval ? "true" : "false");
+  });
+}
+
+function setChartInterval(slot, interval) {
+  const chart = workspaceState.charts[slot];
+  if (!chart || !CHART_INTERVALS.has(interval)) return;
+  chart.interval = interval;
+  syncChartTfControl(slot, interval);
+  resetChart(slot, "Timeframe changed · loading…");
+  if (workspaceState.symbol) void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".ui-select")) closeUiSelects();
+  if (!event.target.closest(".chart-tf-control")) closeChartTfMenus();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeUiSelects();
+    closeChartTfMenus();
+    document.querySelectorAll(".workspace-modal:not([hidden])").forEach(modal => closeWorkspaceModal(modal.id));
+  }
+});
 
 function renderMarketContext(payload) {
   const ref = payload?.market_reference || {};
@@ -841,6 +994,9 @@ function configureAlertForm() {
   $("alertValue2Wrap").hidden = !(type === "PRICE" && condition === "ENTER_ZONE");
   $("alertRepeat").disabled = false;
   $("alertValue").placeholder = type === "MOVE" ? "Percent > 0" : condition === "ENTER_ZONE" ? "Zone low" : "Target price";
+  syncUiSelect($("alertType"));
+  syncUiSelect($("alertCondition"));
+  syncUiSelect($("alertExpiry"));
   renderAlertDraftPreview();
 }
 
@@ -935,9 +1091,11 @@ function renderAlertRows() {
       const stateClass = String(row.status || "").toLowerCase();
       const triggerText = Number(row.trigger_count || 0) > 0 ? " · triggers " + Number(row.trigger_count) : "";
       const evalText = row.last_eval_result ? row.last_eval_result : "NOT_EVALUATED";
-      const cancel = row.status === "ARMED"
+      const actions = row.status === "ARMED"
         ? '<button class="btn secondary" type="button" data-alert-cancel="' + escapeHtml(row.id) + '">Cancel</button>'
-        : "";
+        : '<button class="alert-action-icon delete" type="button" data-alert-delete="' + escapeHtml(row.id) + '" aria-label="Delete saved alert">' +
+            '<img src="/static/icons/trash3.svg" alt="">' +
+          '</button>';
       return '<div class="candidate-alert-row">' +
         '<div><strong>' + escapeHtml(row.symbol + " · " + alertRuleText(row)) + '</strong>' +
           '<small>' + escapeHtml(
@@ -948,14 +1106,20 @@ function renderAlertRows() {
           '<small>' + escapeHtml(evalText + triggerText) + '</small></div>' +
         '<div><strong>' + escapeHtml(row.expires_at ? new Date(row.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "—") + '</strong>' +
           '<small>' + escapeHtml(row.notification_permission || "notification —") + '</small></div>' +
-        '<div>' + cancel + '</div>' +
+        '<div class="alert-row-actions">' + actions + '</div>' +
       '</div>';
     }).join("");
   }
   const armed = rows.filter(row => row.status === "ARMED").length;
   const triggered = rows.filter(row => row.status === "TRIGGERED").length;
   const staleSkipped = rows.filter(row => String(row.last_eval_result || "").includes("STALE")).length;
-  $("alertStatusLabel").textContent = "ALERT-1 + ALERT-2 · " + armed + " ARMED";
+  $("alertStatusLabel").textContent = armed + " ARMED · " + rows.length + " SAVED";
+  const badge = $("alertBadge");
+  if (badge) {
+    badge.textContent = String(rows.length);
+    badge.hidden = rows.length === 0;
+    $("openAlertModalBtn").title = rows.length + " saved alert(s) · " + armed + " armed";
+  }
   $("alertEngineStatus").textContent =
     armed + " armed · " + triggered + " triggered · " + staleSkipped +
     " stale-skipped · poll " + (ALERT_POLL_MS / 1000) + "s · tab must remain open";
@@ -1376,6 +1540,14 @@ function cancelAlert(id) {
   renderAlertRows();
 }
 
+function deleteAlert(id) {
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (!row || row.status === "ARMED") return;
+  workspaceState.alerts.rows = workspaceState.alerts.rows.filter(item => item.id !== id);
+  persistAlertRows();
+  renderAlertRows();
+}
+
 function renderWorkspace(payload, source) {
   workspaceState.symbol = payload.symbol;
   workspaceState.source = source || "SEARCH";
@@ -1388,6 +1560,7 @@ function renderWorkspace(payload, source) {
   $("cwValidation").textContent = payload?.symbol_status?.supported ? "BINANCE SPOT USDT · VALID" : "FAIL CLOSED";
   $("cwBsCandidate").textContent = payload?.bs?.current_candidate ? "YES" : "NO";
   $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
+  $("openCandidateDetailBtn").disabled = false;
   renderMarketContext(payload);
   renderCandidateDetail(payload);
   configureAlertForm();
@@ -1421,6 +1594,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       $("cwValidation").textContent = "FAIL CLOSED";
       $("cwBsCandidate").textContent = "—";
       $("cwCurrentPlan").textContent = "—";
+      $("openCandidateDetailBtn").disabled = true;
       workspaceState.symbol = normalized;
       $("armAlertBtn").disabled = true;
       resetAllCharts("Charts blocked · invalid/unsupported symbol.");
@@ -1432,6 +1606,7 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
     if (requestVersion !== workspaceState.requestVersion) return;
     renderError("CANDIDATE WORKSPACE UNAVAILABLE · fail closed.");
     $("cwValidation").textContent = "UNAVAILABLE";
+    $("openCandidateDetailBtn").disabled = true;
     workspaceState.symbol = normalized;
     $("armAlertBtn").disabled = true;
     resetAllCharts("Charts unavailable · workspace fail closed.");
@@ -1457,10 +1632,34 @@ $("alertValue2").addEventListener("input", renderAlertDraftPreview);
 $("alertExpiry").addEventListener("change", renderAlertDraftPreview);
 $("alertRepeat").addEventListener("change", renderAlertDraftPreview);
 $("alertRows").addEventListener("click", event => {
-  const button = event.target.closest("[data-alert-cancel]");
-  if (!button) return;
-  cancelAlert(button.dataset.alertCancel);
+  const cancel = event.target.closest("[data-alert-cancel]");
+  if (cancel) {
+    cancelAlert(cancel.dataset.alertCancel);
+    return;
+  }
+  const remove = event.target.closest("[data-alert-delete]");
+  if (remove) deleteAlert(remove.dataset.alertDelete);
 });
+
+document.querySelectorAll("[data-modal-close]").forEach(button => {
+  button.addEventListener("click", () => closeWorkspaceModal(button.dataset.modalClose));
+});
+
+$("openCandidateDetailBtn").addEventListener("click", () => {
+  if ($("openCandidateDetailBtn").disabled) return;
+  openWorkspaceModal("candidateDetailModal", ".workspace-modal-head [data-modal-close]");
+});
+
+$("openAlertModalBtn").addEventListener("click", () => {
+  selectAlertTab(workspaceState.alerts.rows.length ? "saved" : "create");
+  openWorkspaceModal("alertModal", "[data-alert-tab].is-active");
+});
+
+document.querySelectorAll("[data-alert-tab]").forEach(button => {
+  button.addEventListener("click", () => selectAlertTab(button.dataset.alertTab));
+});
+
+enhanceUiSelects();
 
 loadAlertRows();
 markExpiredAlerts();
@@ -1479,19 +1678,30 @@ if (initialSymbol) {
   $("candidateSearchInput").focus();
 }
 
-document.querySelectorAll("[data-chart-interval]").forEach(select => {
-  select.addEventListener("change", () => {
-    const slot = select.dataset.chartInterval;
-    const chart = workspaceState.charts[slot];
-    const interval = String(select.value || "");
-    if (!chart || !CHART_INTERVALS.has(interval)) return;
-    chart.interval = interval;
-    resetChart(slot, "Timeframe changed · loading…");
-    if (workspaceState.symbol) {
-      void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
-    }
+document.querySelectorAll("[data-chart-tf-trigger]").forEach(trigger => {
+  trigger.addEventListener("click", event => {
+    event.stopPropagation();
+    const slot = trigger.dataset.chartTfTrigger;
+    const menu = document.querySelector('[data-chart-tf-menu="' + slot + '"]');
+    if (!menu) return;
+    const open = menu.hidden;
+    closeChartTfMenus(slot);
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    trigger.closest(".chart-tf-control")?.classList.toggle("is-open", open);
   });
 });
+
+document.querySelectorAll("[data-chart-interval-option]").forEach(option => {
+  option.addEventListener("click", () => {
+    const slot = option.dataset.chartIntervalOption;
+    const interval = String(option.dataset.value || "");
+    setChartInterval(slot, interval);
+    closeChartTfMenus();
+  });
+});
+
+CHART_SLOTS.forEach(slot => syncChartTfControl(slot, workspaceState.charts[slot].interval));
 
 document.querySelectorAll("[data-chart-refresh]").forEach(button => {
   button.addEventListener("click", () => {

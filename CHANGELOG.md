@@ -1,3 +1,18 @@
+## 2026-10-02 — Candidate Workspace UI Refinement V1 rendered QA
+
+- Reworked Candidate Workspace into a chart-dominant operational workspace from operator-annotated screenshots: compact symbol command bar, five market-context metrics preserved, Selected Symbol compacted, and redundant Charts/Alerts status cards removed.
+- ALERT-1 / ALERT-2 moved into modal tabs (Create Alert / Custom Plan / Saved Alerts); bell icon shows locally saved alert count.
+- Saved terminal alerts (TRIGGERED/CANCELLED/EXPIRED) can be deleted from browser localStorage; ARMED alerts still require Cancel first.
+- Candidate Detail / BS Plan moved into a dedicated modal.
+- Native alert dropdown presentation and chart timeframe selects replaced with dark custom menus; 5M/15M/30M/1H/4H/1D behavior preserved.
+- Chart viewport enlarged for price-structure readability.
+- Fixed Candidate Workspace symbol normalization to accept Unicode letters/numbers. 币安人生 and 币安人生USDT now normalize to 币安人生USDT; Binance live exchangeInfo confirms the pair is TRADING and runtime workspace/alert/chart endpoints return 200.
+- Fixed UI timeframe-label ReferenceError found during rendered browser QA.
+- Scoped source regression 72/72 PASS. Chromium desktop/mobile interaction QA 2/2 PASS, plus dark-dropdown/timeframe-menu and Saved Alerts visual proof PASS.
+- No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation; browser Binance connections remain 0.
+- ALERT-3 remains HOLD by operator request.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — P6 A2 v1.1 LD / Simple Earn runtime cutover
 
 - Deployed A2 schema `1.1.0` from exact SHA `6221a0bf2c9e9accc5356fba4cfd51546da43c72`.

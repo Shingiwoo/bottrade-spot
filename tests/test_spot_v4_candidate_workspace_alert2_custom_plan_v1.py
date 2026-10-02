@@ -19,8 +19,8 @@ def _validator_js():
     block = block.split("function invalidateCustomPlanImport", 1)[0]
     normalize = r'''
 function normalizeCandidateSymbol(value) {
-  let raw = String(value || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!raw || !/^[A-Z0-9]+$/.test(raw) || raw.length > 32) return null;
+  let raw = String(value || "").trim().toUpperCase().replace(/\s+/gu, "");
+  if (!raw || !/^[\p{L}\p{N}]+$/u.test(raw) || raw.length > 32) return null;
   if (!raw.endsWith("USDT")) raw += "USDT";
   if (raw === "USDT" || raw.length <= 4) return null;
   return raw;
@@ -194,9 +194,10 @@ def test_alert2_custom_rows_local_only_and_never_browser_binance():
 
 def test_alert2_assets_versioned_and_alert1_preserved():
     app, html, js = _assets()
-    assert "/static/candidate-workspace.js?v=alert2a1" in html
-    assert "/static/candidate-workspace.css?v=alert2a1" in html
-    assert "ALERT-1 + ALERT-2 · BROWSER LOCAL" in html
+    assert "/static/candidate-workspace.js?v=ui1a1" in html
+    assert "/static/candidate-workspace.css?v=ui1a1" in html
+    assert "P7 · BROWSER LOCAL ALERTS" in html
+    assert 'id="alertStatusLabel"' in html
     assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app
     assert "function buildAlertDraft()" in js
     assert "async function armAlertFromForm(event)" in js

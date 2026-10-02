@@ -922,7 +922,139 @@ browser Binance connections = 0
 
 ALERT-2 exact-SHA production cutover is accepted. Post-deploy verification confirms Custom Plan UI and internal read-only sources live, ALERT-1/CW-6/CW-5 preserved, invalid-symbol fail-closed behavior intact, browser Binance connections 0, and unchanged SEB authority.
 
-Next P7 stage: **ALERT-3 — repeat + separate custom Telegram delivery / delivery receipts / failure state**.
+ALERT-3 is **HOLD BY OPERATOR** until Candidate Workspace visual refinement is completed and accepted.
+
+### Candidate Workspace UI Refinement V1 — source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = PRODUCTION_ACTIVE
+ALERT-2 = PRODUCTION_ACTIVE
+ALERT-3 = HOLD
+
+UI_REFINEMENT_V1 = SOURCE_IMPLEMENTED
+STATIC_VALIDATION = PASS
+RENDERED_VISUAL_QA = PASS_CHROMIUM_DESKTOP_MOBILE
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+User-supplied annotated screenshots are the visual source of truth.
+
+UI contract implemented:
+
+~~~text
+top symbol command bar = compact
+visible SYMBOL label = removed
+large Open Candidate button = removed
+symbol helper = tooltip
+five market-context metrics = preserved
+
+Selected Symbol:
+  provenance = visually hidden
+  Binance validation = symbol-adjacent
+  BS Candidate = compact
+  Current Plan = compact
+  redundant Charts card = removed
+  redundant Alerts card = removed
+
+Alerts:
+  main-page alert panel = removed
+  bell icon + saved-alert counter = added
+  Create Alert = modal tab
+  Custom Plan = modal tab
+  Saved Alerts = modal tab
+  ARMED = Cancel only
+  TRIGGERED/CANCELLED/EXPIRED = deletable from browser localStorage
+
+Candidate Detail / BS Plan:
+  old inline disclosure = removed
+  compact Candidate Detail trigger = added
+  detail content = modal
+
+Charts:
+  3 same-symbol charts preserved
+  chart viewport enlarged
+  native timeframe select = removed
+  custom dark timeframe button/menu = added
+  5M / 15M / 30M / 1H / 4H / 1D preserved
+~~~
+
+The alert Type / Condition / Expiry controls now use a custom dark select surface while preserving the original native select as hidden state. This avoids Chromium/Linux native option popup styling that rendered a light gray menu against the dark workspace.
+
+Local icon assets use Bootstrap Icons upstream SVG files:
+
+~~~text
+bell
+chevron-down
+x-lg
+trash3
+info-circle
+~~~
+
+Safety / authority:
+
+~~~text
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+ALERT_SEMANTICS_CHANGE = NO
+browser Binance connections = 0
+~~~
+
+Validation:
+
+~~~text
+candidate-workspace.js node --check = PASS
+py_compile = PASS
+UI1/ALERT2/ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 72/72 PASS
+
+isolated HTTP:
+  Candidate Workspace markers = PASS
+  icon assets = PASS
+  ALERT-2 source preserved = PASS
+  CW-5 chart source preserved = PASS
+  browser Binance connections = 0
+~~~
+
+Rendered QA status:
+
+~~~text
+Playwright = 1.63.0
+Chromium = INSTALLED FOR QA
+desktop 1600x1000 = PASS
+mobile 390x844 = PASS
+Alert modal = PASS
+dark custom dropdown = PASS
+Candidate Detail modal = PASS
+Saved Alerts delete = PASS
+chart timeframe menu = PASS
+browser interaction suite = 2/2 PASS
+~~~
+
+Unicode symbol compatibility was also repaired during QA:
+
+~~~text
+币安人生 -> 币安人生USDT
+Binance live exchangeInfo = TRADING
+workspace endpoint = 200
+alert snapshot endpoint = 200
+chart endpoint = 200
+Chromium search = VALID
+~~~
+
+One UI refactor ReferenceError (CHART_LABELS) was found by browser QA and corrected; 72/72 scoped regression remained PASS.
+
+Next exact action:
+- merge UI Refinement V1 after latest-main parity check;
+- prepare exact-SHA presentation cutover with rollback;
+- keep ALERT-3 HOLD unless operator explicitly resumes it.
+
+ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
