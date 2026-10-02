@@ -2616,3 +2616,24 @@ repeat trigger    = OnUnitInactiveSec=1h
 new scheduler     = NO
 trading authority = NONE
 ```
+
+
+### Research storage retention V1 production provenance
+
+```text
+implementation SHA  = cdab0779c1ea9aa890f711c79e3521192bce8c4a
+timer repair SHA    = 09cef8d298f42091d06717b50a6141f4091d4f36
+
+archive integrity   = 5/5 PASS
+natural timer fire  = 2026-10-02 02:04:02 CEST
+next timer fire     = 2026-10-02 03:04:02 CEST
+timer state         = enabled / active / waiting
+
+evidence registry   = 14 FRESH / 0 STALE / 0 BROKEN
+A2                  = FRESH / 1236 rows
+free disk           ~= 224.67 GiB
+
+new scheduler       = NO
+A2 guard change     = NO
+decision authority  = NONE
+```

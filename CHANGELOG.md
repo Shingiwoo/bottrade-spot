@@ -1,3 +1,13 @@
+## 2026-10-02 — BS research storage retention V1 production closeout
+
+- Research Storage Retention V1 is production-active: implementation PR #584 at `cdab0779c1ea9aa890f711c79e3521192bce8c4a`; timer recurrence PR #587 at `09cef8d298f42091d06717b50a6141f4091d4f36`.
+- First controlled run preserved 2,351,611,525 source bytes / 1,813,044 lines into 5 gzip archives + 5 manifests; all archives passed decompression and SHA256/byte/line parity checks.
+- Compression independently saved 2,132,557,227 bytes; whole housekeeping also executed the existing discovery retention path.
+- A2 freshness was recovered without lowering its 120 GiB guard; live A2 later advanced to 1236 rows and remained FRESH.
+- Repaired existing housekeeping timer fired naturally at 02:04:02 CEST, service exit 0, discovery returned to 24 retained runs, and the next trigger was scheduled for 03:04:02 CEST.
+- Final registry: 14 FRESH / 0 STALE / 0 BROKEN; free disk ~224.67 GiB.
+- No BS gate, READY, PAPER, Telegram, BE, LIVE-order, or new-scheduler change.
+
 ## 2026-10-02 — Storage-housekeeping timer recurrence repair
 
 - First Research Storage Retention V1 cutover successfully archived/compressed eligible evidence, but the legacy timer restored as `active (elapsed)` with no next trigger.
