@@ -237,6 +237,43 @@ class FakeClient:
         }
 
 
+def test_build_ledger_backlog_batches_and_resumes():
+    creds = AccountIntelligenceCredentials("unit-test-key", "unit-test-hmac")
+    first = build_trade_fill_ledger(
+        creds,
+        start_ms=1704000000000,
+        end_ms=1704300000000,
+        a2_payload=a2_payload(),
+        a31_payload=a31_payload(),
+        max_symbols_per_run=2,
+        client=FakeClient(),
+        evaluated_at=datetime(2026, 10, 3, tzinfo=UTC),
+    )
+    assert first["status"] == "PARTIAL_A3_2_SYMBOL_BACKLOG"
+    assert first["coverage"]["candidate_symbol_trade_history_complete"] is False
+    assert first["symbol_progress"]["completed_after_count"] == 2
+    assert first["symbol_progress"]["remaining_count"] > 0
+
+    second = build_trade_fill_ledger(
+        creds,
+        start_ms=1704000000000,
+        end_ms=1704300000000,
+        a2_payload=a2_payload(),
+        a31_payload=a31_payload(),
+        existing_events=first["events"],
+        existing_symbol_coverage=first["symbol_coverage"],
+        completed_symbols=first["symbol_progress"]["completed_symbols"],
+        max_symbols_per_run=2,
+        client=FakeClient(),
+        evaluated_at=datetime(2026, 10, 3, tzinfo=UTC),
+    )
+    assert second["symbol_progress"]["completed_before_count"] == 2
+    assert second["symbol_progress"]["completed_after_count"] == 4
+    assert set(first["symbol_progress"]["selected_this_run"]).isdisjoint(
+        second["symbol_progress"]["selected_this_run"]
+    )
+
+
 def test_build_ledger_pass_and_preserves_partial_account_claim():
     creds = AccountIntelligenceCredentials("unit-test-key", "unit-test-hmac")
     out = build_trade_fill_ledger(
@@ -270,6 +307,24 @@ def test_permission_drift_blocks_trade_history():
     )
     assert out["status"] == "FAIL_A3_2_A1_PERMISSION_RECHECK"
     assert out["trade_history_ingestion_enabled"] is False
+
+
+def test_invalid_batch_size_fails_closed():
+    creds = AccountIntelligenceCredentials("unit-test-key", "unit-test-hmac")
+    try:
+        build_trade_fill_ledger(
+            creds,
+            start_ms=1704000000000,
+            end_ms=1704300000000,
+            a2_payload=a2_payload(),
+            a31_payload=a31_payload(),
+            max_symbols_per_run=0,
+            client=FakeClient(),
+        )
+    except TradeFillLedgerError as exc:
+        assert str(exc) == "INVALID_SYMBOL_BATCH_SIZE:0"
+    else:
+        raise AssertionError("invalid batch size must fail")
 
 
 def test_window_must_not_exceed_29_days():
