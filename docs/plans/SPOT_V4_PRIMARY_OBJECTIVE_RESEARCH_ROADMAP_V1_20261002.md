@@ -856,6 +856,17 @@ exact-SHA runtime snapshot = PENDING
 Document:
 `docs/plans/SPOT_V4_P6_A2_CURRENT_SPOT_BALANCE_NAV_V1_20261002.md`
 
+### P6 A2 exact-SHA runtime cutover — 2026-10-02
+
+```text
+DEPLOY_SHA = fd52096e8f54ca2955553c034acced7fd7091f59
+source parity = 3/3 PASS
+tests = 10/10 PASS
+runtime compile = PASS
+live A2 snapshot = PENDING ROOT RUN
+A3 = BLOCKED
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
