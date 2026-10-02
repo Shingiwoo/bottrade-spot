@@ -1,3 +1,13 @@
+## 2026-10-02 — P1.3 consumed-plan exact 1m forensic refresh
+
+- Refreshed P1.3 against a frozen 50-row comparison snapshot and 1,662-row shadow snapshot using Binance Spot closed 1m candles.
+- PRIMARY: 30 rows, 24 verified decisive, 12 TP1_FIRST / 12 STOP_FIRST / 6 OPEN; REPEAT: 20 rows, 18 decisive, 5 TP1_FIRST / 13 STOP_FIRST / 2 OPEN.
+- Independent holdout after `2026-10-02T05:19:29.953264Z` is now PRIMARY 2/30 decisive and REPEAT 1/30 decisive; policy gate remains KEEP_COLLECTING.
+- HUMAUSDT is the first new holdout observer mismatch: sampled observer still OPEN while exact Binance 1m recorded STOP_FIRST at 07:51 UTC; direct Binance spot-check confirms low 0.03281 below structural invalidation 0.03375048.
+- Total observer mismatch remains 9/50 because an older RESOLVUSDT observer lag has since caught up; mismatch count is therefore not monotonic and exact 1m adjudication remains required.
+- No retry rule, stop widening, risk threshold, READY/PAPER/Telegram/BE/LIVE mutation, restart, or scheduler change.
+- Audit receipt: `research/sentinelx/audits/SPOT_V4_P1_3_1M_FORENSIC_REFRESH-20261002T090118Z/refresh.receipt.json` on runtime host.
+
 ## 2026-10-02 — Candidate Workspace CW-6 production cutover
 
 - CW-6 is production active at exact SHA `c2d939a76ada7086ecf7dac9e6865631a13f3b78`.

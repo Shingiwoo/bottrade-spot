@@ -44,6 +44,34 @@ Next core-BS task: refresh P1.3 consumed-plan exact Binance 1m forensic against
 the advanced comparison cohort.
 
 
+### P1.3 consumed-plan forensic refresh — 2026-10-02
+
+```text
+exact Binance 1m rows audited = 50
+
+PRIMARY = 12 TP1 / 12 STOP / 6 OPEN
+REPEAT  = 5 TP1 / 13 STOP / 2 OPEN
+
+holdout watermark = 2026-10-02T05:19:29.953264Z
+PRIMARY independent decisive = 2 / 30
+REPEAT independent decisive  = 1 / 30
+
+HUMA holdout:
+observer = OPEN
+exact 1m = STOP_FIRST
+first stop = 2026-10-02 07:51 UTC
+
+policy gate = KEEP_COLLECTING
+canonical retry/stop/risk mutation = NONE
+```
+
+P1.3 evidence refresh is complete and no longer blocks engineering. P1.4 manual
+review is also closed. P3/R5/P4 remain forward-evidence collecting.
+
+Next core-BS implementation phase: **P6 Account Intelligence / actual capture
+attribution**, beginning read-only and preserving the BS/BE authority boundary.
+
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

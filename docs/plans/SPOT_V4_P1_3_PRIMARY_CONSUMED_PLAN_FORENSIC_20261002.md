@@ -317,3 +317,135 @@ stop widening                = NONE
 risk threshold mutation      = NONE
 next policy review           = only after independent holdout gates
 ```
+
+
+## 11. Forensic refresh — 2026-10-02
+
+P1.3 exact 1m adjudication was refreshed after the comparison source advanced
+from 45 to 50 frozen rows.
+
+Frozen input snapshot:
+
+```text
+comparison evaluated_at = 2026-10-02T09:00:49.808084Z
+comparison rows = 50
+comparison SHA256 = f689ebfe5055988ee528fa5caaec9d5bcbf172fb063a123be176ed70c8afeda2
+
+shadow evaluated_at = 2026-10-02T09:00:49.808084Z
+shadow rows = 1662
+shadow SHA256 = 3d3e59dfd9277e9f880ae151d3e50d3ac6357df22bf58a2613c2910dd2ec31da
+```
+
+Exact Binance Spot 1m result:
+
+```text
+PRIMARY
+rows              = 30
+verified decisive = 24
+TP1_FIRST         = 12
+STOP_FIRST        = 12
+OPEN              = 6
+verified TP1 rate = 50.00%
+observer mismatch = 5
+
+REPEAT
+rows              = 20
+verified decisive = 18
+TP1_FIRST         = 5
+STOP_FIRST        = 13
+OPEN              = 2
+verified TP1 rate = 27.78%
+observer mismatch = 4
+
+TOTAL
+rows audited      = 50
+observer mismatch = 9
+```
+
+Independent holdout progress after the immutable watermark
+`2026-10-02T05:19:29.953264Z`:
+
+```text
+PRIMARY holdout
+rows      = 3
+decisive  = 2 / 30 required
+TP1/STOP  = 1 / 1
+OPEN      = 1
+
+REPEAT holdout
+rows      = 2
+decisive  = 1 / 30 required
+TP1/STOP  = 1 / 0
+OPEN      = 1
+
+policy_gate_state =
+KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT
+```
+
+The first exact holdout mismatch is HUMAUSDT:
+
+```text
+fresh_frozen_at = 2026-10-02T06:09:46.414315Z
+entry            = 0.03503
+structural stop  = 0.03375048
+TP1              = 0.03758904
+
+sampled observer = OPEN
+verified 1m      = STOP_FIRST
+first stop candle = 2026-10-02 07:51 UTC
+```
+
+Independent Binance Spot 1m spot-check confirmed that the 07:51 UTC candle low
+was `0.03281`, below the frozen structural invalidation `0.03375048`.
+
+This reinforces the existing evidence contract:
+
+```text
+sampled observer = operational observation
+Binance Spot closed 1m high/low = exact forensic ordering authority
+```
+
+The mismatch count remains 9/50 because one prior lagging observer mismatch
+(RESOLVUSDT OPEN vs exact STOP_FIRST) has since caught up while HUMAUSDT adds a
+new lagging observer mismatch. Therefore raw mismatch count is not a monotonic
+quality metric; exact 1m adjudication remains required.
+
+Audit receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/audits/
+SPOT_V4_P1_3_1M_FORENSIC_REFRESH-20261002T090118Z/
+refresh.receipt.json
+```
+
+Canonical forensic output SHA256:
+
+```text
+d5dfd3dd38c0ed126122b3da3d1bb22979113bdea11fba9a8004019c93ce2e65
+```
+
+Safety state remains unchanged:
+
+```text
+canonical retry rule = NONE
+stop widening = NONE
+risk threshold mutation = NONE
+READY/PAPER/Telegram/BE/LIVE mutation = NONE
+new scheduler = NONE
+```
+
+The existing pandas `Timedelta` deprecation warning remains non-blocking and
+was not expanded into a code-change tranche during this evidence refresh.
+
+## 12. Current P1.3 state after refresh
+
+```text
+P1.3 forensic = COMPLETE / REFRESHED
+PRIMARY independent holdout = 2 / 30 verified decisive
+REPEAT independent holdout  = 1 / 30 verified decisive
+policy gate = KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT
+canonical policy mutation = NONE
+```
+
+P1.3 is no longer an immediate engineering blocker. The holdout continues while
+the next core-BS implementation phase can proceed independently.
