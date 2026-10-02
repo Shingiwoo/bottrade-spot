@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace CW-1 production cutover
+
+- Activated Candidate Workspace CW-1 presentation from merged exact SHA `ce12d9d0273c8d752d8bcd33fb678436fc14f69e`.
+- Exact stage parity: 21/21 PASS; CW-1 static preflight PASS; read-only app preflight PASS; release parity PASS.
+- Post-deploy root markers PASS; `/health` reports FRESH with `decision_authority=NONE`; `fresh-rotation-web.service` active; enabled BE timers = 0.
+- SEB activation watermark preserved at `2026-10-01T23:09:25.097436Z`; no BS/READY/PAPER/Telegram/BE/LIVE-order authority change.
+- Rollback target retained at presentation release `8d5dffa1a93d0661388916586848bacbba306d40`.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW1-ce12d9d0-20261002T050110Z/deploy.receipt.txt`.
+- P7 may now proceed to CW-2; P1-P5 remain outside this chat's scope.
+
 ## 2026-10-02 — P1.1R/P1.2R exact-SHA runtime closeout
 
 - Deployed P1 evidence-semantics repair from exact SHA `85c4dc75f9d9d1ffe0b5da5b8e85d77c2dad7e4c`.
