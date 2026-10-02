@@ -1,3 +1,12 @@
+## 2026-10-02 — P1 evidence-semantics correction
+
+- Deepened the P1.1 FAST Admission review with actual PAPER fill geometry: median fill markup versus immutable planned entry is +2.14%, median TP1 remaining from fill is +2.17%, 37/47 decisive rows have <4% TP1 remaining, and 4/47 have TP1 at/below fill.
+- All reported TP1 timestamps remain post-admission; the issue is remaining-capture erosion, not outcome backfill.
+- Reclassified the P1.1 63.83% TP1 statistic as immutable-plan target-touch evidence, not realistic +4% capture from actual fill.
+- Verified P1.2 scheduler sequencing: false-negative registration occurs before same-cycle Sonar qualification/entry decision; immutable `DECISION_MISSING` is therefore a registration-phase state until exact decision reconciliation.
+- Current active decision coverage is 6/6 with zero active missing; historical raw SONAR_DECISION_MISSING rows remain auditable but cannot be treated as confirmed current BS misses.
+- Next bounded tasks are P1.1R actual-fill capture semantics and P1.2R exact decision reconciliation. No trading-policy mutation.
+
 ## 2026-10-02 — P1 FAST Admission / False-Negative review closeout
 
 - Closed P1.1 FAST Admission first review: verdict `PREREGISTER_NEW_FORWARD_TEST`; no global admission/quality threshold change.

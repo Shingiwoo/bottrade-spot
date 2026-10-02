@@ -3712,3 +3712,49 @@ CLOSEOUT_MERGE_SHA=bcc9cd6e9c06c5402e2a2e479fe2bfdb3f5c290f
 RUNTIME_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
 STATUS=FINAL_PASS
 ```
+
+
+### P1 evidence-semantics correction — 2026-10-02
+
+A deeper post-review forensic found that P1.1/P1.2 require bounded evidence
+repairs before their statistics are used for a new policy experiment.
+
+P1.1 FAST Admission:
+
+```text
+47 decisive rows
+median fill vs planned entry   = +2.1377%
+median TP1 remaining from fill = +2.1725%
+TP1 remaining <4%              = 37/47
+TP1 remaining <=0%             = 4/47
+reported TP1 with >=4% remaining from fill = 4/30
+```
+
+All TP1 timestamps were post-admission, so this is not outcome backfill. The
+issue is actual-fill edge erosion against older immutable plan geometry.
+Current TP1 rate must not be interpreted as realistic captured +4% from fill.
+
+P1.2 False Negative:
+
+```text
+current active decision coverage = 6/6 = 100%
+active missing                   = 0
+raw SONAR_DECISION_MISSING       = 719 historical inactive rows
+```
+
+Primary Signal Dev builds false-negative registrations before same-cycle Sonar
+qualification/entry-decision sidecars. The registration classification is then
+kept immutable while price/outcome updates continue. Therefore
+`DECISION_MISSING` means registration-phase decision unavailable until an exact
+decision reconciliation proves otherwise.
+
+Next exact task:
+
+```text
+P1.1R ACTUAL-FILL CAPTURE SEMANTICS
++
+P1.2R EXACT DECISION RECONCILIATION
+```
+
+No admission threshold, READY, PAPER, Telegram, BE or LIVE rule changes are
+authorized by this correction.
