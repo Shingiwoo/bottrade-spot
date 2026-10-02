@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace Chart Layout Correction V1
 
-Status: **SOURCE IMPLEMENTED / STATIC + RENDERED QA PASS / PRODUCTION CUTOVER PENDING**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-03**
 Scope: **P7 presentation-only chart geometry**
 
@@ -153,3 +153,66 @@ V2 script:
 ~~~
 
 ALERT-3 remains HOLD.
+
+
+## Production closeout
+
+Exact-SHA V2 cutover completed successfully:
+
+~~~text
+FINAL_STATUS = PASS_CHART_LAYOUT_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CHART_LAYOUT_V1-95c89ca3-20261002T214436Z/deploy.receipt.txt
+~~~
+
+V2 acceptance:
+
+~~~text
+STAGE_PARITY = 32/32 PASS
+CHART_LAYOUT_STATIC_PREFLIGHT = PASS
+READ_ONLY_CHART_LAYOUT_PREFLIGHT = PASS
+RELEASE_PARITY = 32/32 PASS
+
+COLD_WARMUP_SYMBOL = BTCUSDT
+COLD_WARMUP_TIMEOUT_SECONDS = 120
+COLD_WARMUP_ATTEMPTS = 2
+COLD_WARMUP_ATTEMPT_1 = PASS elapsed=23.984s
+COLD_WARMUP = PASS
+
+CHART_LAYOUT_HTTP_ACCEPTANCE = PASS
+DEFAULT_CHARTS_5M_15M_1H = PASS
+UNICODE_SYMBOL_PRESERVED = PASS
+ALERT1_ALERT2_PRESERVED = PASS
+CW6_ROOT_PRESERVED = PASS
+CW5_OVERLAYS_PRESERVED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+Independent post-deploy Chromium verification against production port 8877:
+
+~~~text
+Chart A = x 50.0 / y 343.203125 / width 497.328125 / height 351.5
+Chart B = x 50.0 / y 702.703125 / width 497.328125 / height 351.5
+Chart C = x 555.328125 / y 343.203125 / width 994.671875 / height 711.0
+C:A width ratio = 2.000031417889346
+PRODUCTION_RENDERED_GEOMETRY = PASS
+~~~
+
+Independent post-deploy HTTP verification also reconfirmed:
+
+~~~text
+health = FRESH
+Unicode workspace = PASS
+5M / 15M / 1H chart endpoints = PASS
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+SEB activation watermark = 2026-10-01T23:09:25.097436Z
+automatic_promotion = false
+READY/PAPER/Telegram/BE/LIVE mutation = false
+~~~
+
+ALERT-3 remains HOLD by operator request.
