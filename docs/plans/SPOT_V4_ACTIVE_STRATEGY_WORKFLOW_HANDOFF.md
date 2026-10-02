@@ -328,8 +328,9 @@ Status:
 CW-1 = PRODUCTION_ACTIVE
 CW-2 = PRODUCTION_ACTIVE
 CW-3 = PRODUCTION_ACTIVE
-CW-4 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-4 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Implemented:
@@ -390,7 +391,9 @@ browser Binance connections = 0
 
 The presentation venv still does not include pytest, so no full pytest-suite claim is made.
 
-Next P7 step after exact-SHA CW-4 production acceptance: **CW-5 — SnR + HH/HL/LH/LL presentation overlays only**.
+CW-4 exact-SHA production cutover is accepted. The canonical production-changing receipt is `SPOT_V4_CANDIDATE_WORKSPACE_CW4-113730b5-20261002T071540Z`; the later `072429Z` run is an idempotent verification because CW-4 was already active. Post-deploy health, all six intervals, fail-closed guards, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-5 — SnR + HH/HL/LH/LL presentation overlays only**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 

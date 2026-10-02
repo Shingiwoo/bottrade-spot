@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-4 Multi-Chart V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-02**
 Scope: **P7 Candidate Workspace / CW-4 only**
 
@@ -147,16 +147,72 @@ P1-P5 work
 
 ## Deployment
 
-Production remains on CW-3 exact SHA until CW-4 is merged and exact-SHA cutover passes:
+CW-4 production activation completed from exact merged SHA:
 
-- full `spot_v4_web` parity;
-- read-only authority preflight;
-- all selector intervals backend acceptance;
-- default 5M/15M/1H triple HTTP acceptance;
-- invalid interval / limit / symbol fail-closed checks;
-- browser Binance connections = 0;
-- SEB watermark preservation;
-- rollback receipt.
+`113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd`
+
+The first successful production-changing run was:
+
+~~~text
+timestamp = 2026-10-02T07:15:40Z
+OLD_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+
+STAGE_PARITY = 25/25 PASS
+CW4_STATIC_PREFLIGHT = PASS
+READ_ONLY_MULTICHART_PREFLIGHT = PASS
+CW4_ALL_SELECTOR_INTERVALS = PASS
+RELEASE_PARITY = 25/25 PASS
+CW4_HTTP_ACCEPTANCE = PASS
+CW4_DEFAULT_TRIPLE_5M_15M_1H = PASS
+CW4_ALTERNATE_SELECTORS_30M_4H_1D = PASS
+CW4_INVALID_INTERVAL_BLOCKED = PASS
+CW4_LIMIT_BOUND = PASS
+CW4_INVALID_PAIR_FAIL_CLOSED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+FINAL_STATUS = PASS_CW4_EXACT_SHA_CUTOVER
+~~~
+
+Canonical production-changing receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW4-113730b5-20261002T071540Z/deploy.receipt.txt`
+
+A later operator rerun at `2026-10-02T07:24:29Z` also passed, but its `OLD_PRESENTATION` and `ROLLBACK_TARGET` already equal the CW-4 release because CW-4 was active before that rerun. It is an idempotent verification run, not the original production transition.
+
+Idempotent verification receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW4-113730b5-20261002T072429Z/deploy.receipt.txt`
+
+Post-deploy verification after the rerun confirmed:
+
+~~~text
+health = PASS / FRESH
+CW4 page = PASS
+all six intervals = PASS
+invalid interval / limit / symbol guards = PASS
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+bs_price_lines = false
+overlays = []
+~~~
+
+SEB remained unchanged in authority and activation cohort:
+
+~~~text
+activation_watermark = 2026-10-01T23:09:25.097436Z
+decision_authority = NONE
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+Git main later advanced through P5 to `7f8f0d22357a4dc757b34a2adb149efe1dad3879`. Deployed CW-4 SHA remains an ancestor of current main, so there is no Git divergence.
 
 
 ## First production cutover attempt — safe pre-cutover failure
