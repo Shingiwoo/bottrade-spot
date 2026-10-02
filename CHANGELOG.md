@@ -1,3 +1,11 @@
+## 2026-10-02 — CW-5 cutover cold-fetch acceptance repair
+
+- First exact-SHA CW-5 cutover passed stage/release parity and overlay preflights, then timed out on the first post-restart chart HTTP request and rolled back cleanly to CW-4.
+- Forensic line mapping identified the timeout at the first candidate-chart fetch, not health or static Candidate Workspace rendering.
+- Exact CW-5 isolated cold-start reproduced successfully at 17.237s for first 5M request; subsequent 15M/1H requests were ~1.4s. Current CW-4 also showed a 13.228s first 5M request, proving this is cold upstream/cache latency rather than overlay computation.
+- Cutover acceptance chart timeout was raised from 20s to 45s. No application source, upstream timeout, BS/READY/PAPER/Telegram/BE/LIVE authority, overlay semantics, or fail-closed policy changed.
+- Production remains CW-4 until the same exact CW-5 SHA is rerun.
+
 ## 2026-10-02 — Candidate Workspace CW-5 presentation overlays
 
 - Added presentation-only SnR + HH/HL/LH/LL overlays to all three Candidate Workspace charts.

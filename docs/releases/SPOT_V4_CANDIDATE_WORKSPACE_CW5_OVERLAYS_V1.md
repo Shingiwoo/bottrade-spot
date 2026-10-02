@@ -92,3 +92,40 @@ P1-P5 changes
 ## Deployment
 
 Production remains on CW-4 until exact-SHA CW-5 cutover passes source/release parity, overlay provenance tests, live overlay acceptance, zero browser Binance connections, SEB watermark preservation, and rollback safety.
+
+
+## First production cutover attempt — safe rollback after cold-fetch timeout
+
+The first exact-SHA production cutover for `b78c028d9e45f5e09bb909a24281de9602d6e1a8` passed source/release validation, then timed out on the first post-restart chart HTTP request:
+
+~~~text
+STAGE_PARITY = 26/26 PASS
+CW5_STATIC_PREFLIGHT = PASS
+CW5_SYNTHETIC_OVERLAY = PASS
+READ_ONLY_OVERLAY_PREFLIGHT = PASS
+RELEASE_PARITY = 26/26 PASS
+TimeoutError on candidate-chart HTTP acceptance
+FINAL_STATUS = FAIL_CW5_ROLLED_BACK
+RESTORED_PRESENTATION = CW-4
+~~~
+
+Forensic line mapping proved the timeout occurred on the first `/api/v2/candidate-chart/MOVR?...limit=180` fetch, not on health or Candidate Workspace HTML.
+
+The chart endpoint cold path can perform two bounded upstream operations serially:
+- Binance Spot `exchangeInfo` symbol-universe refresh, timeout up to 10 seconds;
+- Binance Spot `klines` fetch, timeout up to 8 seconds.
+
+An isolated exact-SHA CW-5 cold-start reproduction succeeded with:
+
+~~~text
+5M first request = 17.237s PASS
+15M next request = 1.409s PASS
+1H next request = 1.364s PASS
+overlay provenance = PASS
+~~~
+
+A production CW-4 probe also observed a 13.228s first 5M request followed by ~0.26s requests, confirming cold-cache/upstream latency exists independently of CW-5 overlay calculation.
+
+The deployment acceptance timeout for chart fetches was therefore raised from 20 seconds to 45 seconds. This changes only the deployment verification budget; application source, Binance upstream timeouts, fail-closed rules, chart semantics, overlay semantics, and trading authority are unchanged.
+
+Production remains on CW-4 until the same exact CW-5 SHA is rerun successfully.
