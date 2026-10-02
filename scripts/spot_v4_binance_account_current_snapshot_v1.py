@@ -45,7 +45,7 @@ def main() -> int:
     except AccountSnapshotError as exc:
         result = {
             "model": "SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1",
-            "schema_version": "1.0.0",
+            "schema_version": "1.1.0",
             "status": "FAIL_A2_CURRENT_SPOT_SNAPSHOT",
             "error": str(exc),
             "decision_authority": "NONE",
@@ -59,7 +59,11 @@ def main() -> int:
         }
         exit_code = 4
     else:
-        exit_code = 0 if result["status"] == "PASS_A2_CURRENT_SPOT_BALANCE_NAV" else 5
+        exit_code = (
+            0
+            if result["status"] == "PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV"
+            else 5
+        )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

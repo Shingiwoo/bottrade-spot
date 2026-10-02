@@ -783,3 +783,28 @@ No history ingestion is enabled and no execution authority is introduced.
 Canonical A2 document:
 
 `docs/plans/SPOT_V4_P6_A2_CURRENT_SPOT_BALANCE_NAV_V1_20261002.md`
+
+
+## 25. A2 live-partial repair — Simple Earn receipt reconciliation
+
+The first real A2 snapshot exposed 17 nonzero `LD*` account rows that have no
+ordinary Spot market mark. A2 must not price these by blindly removing the
+prefix.
+
+Schema `1.1.0` adds read-only Simple Earn Flexible Position evidence using
+`GET /sapi/v1/simple-earn/flexible/position`. An unpriced LD row is treated as
+a Simple Earn receipt only when the underlying asset is present in the official
+Flexible Position response. Receipt rows are excluded from Spot NAV, while the
+authoritative underlying `totalAmount` is valued separately as Flexible Earn
+NAV.
+
+This creates explicit current-value scopes:
+
+```text
+available_cash_usdt = tradeable free Spot USDT only
+spot_nav_usdt = economic Spot balances excluding reconciled Earn receipts
+flexible_earn_nav_usdt = marked Simple Earn Flexible positions
+account_nav_usdt = spot_nav_usdt + flexible_earn_nav_usdt
+```
+
+No Earn subscribe/redeem endpoint is allowed.

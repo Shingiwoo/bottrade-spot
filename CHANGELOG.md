@@ -1,18 +1,36 @@
-## 2026-10-02 — Candidate Workspace UI Refinement V1 source checkpoint
+## 2026-10-02 — Candidate Workspace UI Refinement V1 rendered QA
 
-- Reworked Candidate Workspace from a stacked configuration-heavy page into a chart-dominant operational workspace based on the operator's annotated screenshots.
-- Compact symbol command bar: removed visible SYMBOL label and large Open Candidate button; Enter remains submit; format guidance moved to an info tooltip.
-- Preserved five market-context metrics while compacting Selected Symbol, BS Candidate, Current Plan and validation state; redundant Charts/Alerts status cards were removed.
-- Moved ALERT-1 / ALERT-2 controls into one modal with Create Alert, Custom Plan and Saved Alerts tabs. A bell icon shows total locally saved alerts.
-- Added terminal alert deletion: TRIGGERED/CANCELLED/EXPIRED rows can be removed from browser localStorage; ARMED rows must be cancelled before deletion.
-- Moved Candidate Detail / BS Plan into a dedicated modal.
-- Replaced alert native dropdown presentation with a custom dark menu while preserving original select state and change events.
-- Replaced all three native chart timeframe selects with custom dark timeframe button menus; all six CW-4 intervals remain supported.
-- Increased chart viewport height to prioritize price structure/SnR/HHHL readability.
-- Added local Bootstrap Icon assets for bell, chevron, close, trash and info controls.
+- Reworked Candidate Workspace into a chart-dominant operational workspace from operator-annotated screenshots: compact symbol command bar, five market-context metrics preserved, Selected Symbol compacted, and redundant Charts/Alerts status cards removed.
+- ALERT-1 / ALERT-2 moved into modal tabs (Create Alert / Custom Plan / Saved Alerts); bell icon shows locally saved alert count.
+- Saved terminal alerts (TRIGGERED/CANCELLED/EXPIRED) can be deleted from browser localStorage; ARMED alerts still require Cancel first.
+- Candidate Detail / BS Plan moved into a dedicated modal.
+- Native alert dropdown presentation and chart timeframe selects replaced with dark custom menus; 5M/15M/30M/1H/4H/1D behavior preserved.
+- Chart viewport enlarged for price-structure readability.
+- Fixed Candidate Workspace symbol normalization to accept Unicode letters/numbers. 币安人生 and 币安人生USDT now normalize to 币安人生USDT; Binance live exchangeInfo confirms the pair is TRADING and runtime workspace/alert/chart endpoints return 200.
+- Fixed UI timeframe-label ReferenceError found during rendered browser QA.
+- Scoped source regression 72/72 PASS. Chromium desktop/mobile interaction QA 2/2 PASS, plus dark-dropdown/timeframe-menu and Saved Alerts visual proof PASS.
 - No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation; browser Binance connections remain 0.
-- Scoped regression 72/72 PASS and isolated HTTP acceptance PASS.
-- Rendered visual QA is blocked because no Browser plugin or local browser runtime is available. Playwright CLI exists but no browser binary is installed. No production cutover or visual sign-off is claimed.
+- ALERT-3 remains HOLD by operator request.
+- Production cutover remains pending exact merged SHA.
+
+## 2026-10-02 — P6 A2 v1.1 LD / Simple Earn runtime cutover
+
+- Deployed A2 schema `1.1.0` from exact SHA `6221a0bf2c9e9accc5356fba4cfd51546da43c72`.
+- Runtime parity 3/3 PASS, focused tests 11/11 PASS, runtime compile PASS and root wrapper syntax PASS.
+- Runtime now reads Simple Earn Flexible Position as read-only underlying evidence and reconciles matched unpriced LD receipts without heuristic prefix stripping or double-counting.
+- No service restart, scheduler, history ingestion, Earn subscribe/redeem, order/cancel/transfer/withdraw, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Live repaired snapshot remains pending root rerun; A3 remains blocked.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A2_LD_EARN_RECON-6221a0bf-20261002T130352Z/deploy.receipt.json`.
+
+## 2026-10-02 — P6 A2 LD / Simple Earn reconciliation repair
+
+- First live A2 snapshot correctly returned PARTIAL: 22 nonzero account rows, 17 unvalued `LD*` rows, available cash 242.13414666 USDT and currently valued subtotal 508.6244506267783 USDT.
+- Added signed read-only `GET /sapi/v1/simple-earn/flexible/position` as authoritative Flexible Earn position evidence.
+- A2 does not blindly strip the `LD` prefix. An unpriced LD row becomes a Simple Earn receipt only when its underlying asset is present in the official Flexible Position response.
+- Reconciled receipts are excluded from Spot NAV to prevent double-counting; Simple Earn `totalAmount` is valued separately and combined into account NAV.
+- Output now separates available Spot cash, Spot NAV, Flexible Earn NAV, combined account NAV and LD receipt reconciliation.
+- Schema advanced to `1.1.0`; focused tests 11/11 PASS, py_compile PASS, wrapper syntax PASS, diff-check PASS.
+- No Earn subscribe/redeem, history ingestion, order/cancel/transfer/withdraw, BS/READY/PAPER/Telegram/BE/LIVE mutation.
 
 ## 2026-10-02 — P6 A2 exact-SHA runtime cutover
 

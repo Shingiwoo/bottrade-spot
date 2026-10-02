@@ -163,6 +163,35 @@ live balance/NAV snapshot = PENDING ROOT RUN
 A3 history = NOT STARTED
 ```
 
+### P6 A2 LD / Simple Earn reconciliation — 2026-10-02
+
+```text
+first live A2 = PARTIAL
+raw rows = 22
+LD unvalued = 17
+
+repair source = READY
+schema = 1.1.0
+Simple Earn flexible position = read-only source
+LD receipt heuristic stripping = FORBIDDEN
+double-count = BLOCKED
+focused tests = 11/11 PASS
+
+live repaired snapshot = PENDING
+A3 = BLOCKED
+```
+
+### P6 A2 v1.1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 6221a0bf2c9e9accc5356fba4cfd51546da43c72
+schema = 1.1.0
+LD receipt reconciliation = ACTIVE
+Simple Earn Flexible Position read = ACTIVE
+live rerun = PENDING ROOT
+A3 = BLOCKED
+```
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

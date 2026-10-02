@@ -867,6 +867,39 @@ live A2 snapshot = PENDING ROOT RUN
 A3 = BLOCKED
 ```
 
+### P6 A2 live partial repair — 2026-10-02
+
+```text
+first live A2:
+22 nonzero raw rows
+17 unvalued = all LD*
+available cash = 242.13414666 USDT
+valued subtotal = 508.6244506267783 USDT
+status = PARTIAL
+
+repair:
+schema 1.1.0
+Simple Earn Flexible Position read = ADD
+LD heuristic stripping = NO
+LD receipt requires authoritative Earn underlying match
+receipt double-count = BLOCKED
+
+tests = 11/11 PASS
+live repaired snapshot = PENDING exact-SHA deploy/root rerun
+A3 = BLOCKED
+```
+
+### P6 A2 v1.1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 6221a0bf2c9e9accc5356fba4cfd51546da43c72
+schema = 1.1.0
+LD/Simple Earn reconciliation runtime = ACTIVE
+tests = 11/11 PASS
+live repaired snapshot = PENDING ROOT RERUN
+A3 = BLOCKED
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
