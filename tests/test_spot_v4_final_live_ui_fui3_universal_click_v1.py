@@ -11,15 +11,20 @@ def _assets():
     return html, js
 
 
-def test_fui3_all_five_operator_surfaces_route_to_shared_candidate_detail_selection():
+def test_fui3_operator_surfaces_route_to_candidate_workspace_after_cw6():
     _, js = _assets()
-    assert 'selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER")' in js
-    assert 'selectCandidate(c, rank, "ROTATION_SOURCE")' in js
-    assert 'selectExternalCandidate(s, "OPEN_PAPER_POSITION")' in js
-    assert 'selectExternalCandidate(row.plan,"READY_PENDING")' in js
-    assert 'selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION")' in js
-    assert 'selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode)' in js
-    assert "function renderCandidateDetailV2" in js
+    assert 'openCandidateWorkspace(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER")' in js
+    assert 'openCandidateWorkspace(c, "ROTATION_SOURCE")' in js
+    assert 'openCandidateWorkspace(s, "OPEN_PAPER_POSITION")' in js
+    assert 'openCandidateWorkspace(row.plan,"READY_PENDING")' in js
+    assert 'openCandidateWorkspace(row.plan,"OPEN_PAPER_POSITION")' in js
+    assert 'openCandidateWorkspace(row.candidate,"DECISION_" + row.renderMode)' in js
+    assert 'openCandidateWorkspace(row.earlyEvidence,"EARLY_EVIDENCE")' in js
+    assert 'openCandidateWorkspace(row, "SONAR_CURRENT_PULSE")' in js
+    assert 'openCandidateWorkspace(row, "SONAR_RECENT_STRONG")' in js
+    assert 'openCandidateWorkspace(c, meta.source)' in js
+    assert 'openCandidateWorkspace(candidate, "ROTATION_REVIEW")' in js
+    assert 'window.location.assign(href);' in js
 
 
 def test_fui3_dedicated_row_controls_do_not_trigger_selection():
@@ -129,4 +134,4 @@ def test_fui3_clear_invalidates_async_selection_version_and_deep_request():
 
 def test_fui3_assets_versioned():
     html, _ = _assets()
-    assert "/static/app.js?v=10a42" in html
+    assert "/static/app.js?v=10a43" in html
