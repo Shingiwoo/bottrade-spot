@@ -2196,9 +2196,16 @@ footer {
 
 .comparison-row {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:8px;
-  align-items:stretch;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  align-items:start;
+}
+.candidate-workflow-stack > .comparison-panel {
+  width:100%;
+}
+.trade-decision-panel,
+.rotation-source-panel {
+  width:100%;
 }
 .comparison-panel {
   min-width:0;
