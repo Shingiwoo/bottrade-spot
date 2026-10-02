@@ -1,3 +1,12 @@
+## 2026-10-02 — P6 A2 v1.1 LD / Simple Earn runtime cutover
+
+- Deployed A2 schema `1.1.0` from exact SHA `6221a0bf2c9e9accc5356fba4cfd51546da43c72`.
+- Runtime parity 3/3 PASS, focused tests 11/11 PASS, runtime compile PASS and root wrapper syntax PASS.
+- Runtime now reads Simple Earn Flexible Position as read-only underlying evidence and reconciles matched unpriced LD receipts without heuristic prefix stripping or double-counting.
+- No service restart, scheduler, history ingestion, Earn subscribe/redeem, order/cancel/transfer/withdraw, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Live repaired snapshot remains pending root rerun; A3 remains blocked.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A2_LD_EARN_RECON-6221a0bf-20261002T130352Z/deploy.receipt.json`.
+
 ## 2026-10-02 — P6 A2 LD / Simple Earn reconciliation repair
 
 - First live A2 snapshot correctly returned PARTIAL: 22 nonzero account rows, 17 unvalued `LD*` rows, available cash 242.13414666 USDT and currently valued subtotal 508.6244506267783 USDT.

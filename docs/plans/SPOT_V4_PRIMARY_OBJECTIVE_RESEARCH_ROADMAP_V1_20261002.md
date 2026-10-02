@@ -889,6 +889,17 @@ live repaired snapshot = PENDING exact-SHA deploy/root rerun
 A3 = BLOCKED
 ```
 
+### P6 A2 v1.1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 6221a0bf2c9e9accc5356fba4cfd51546da43c72
+schema = 1.1.0
+LD/Simple Earn reconciliation runtime = ACTIVE
+tests = 11/11 PASS
+live repaired snapshot = PENDING ROOT RERUN
+A3 = BLOCKED
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
