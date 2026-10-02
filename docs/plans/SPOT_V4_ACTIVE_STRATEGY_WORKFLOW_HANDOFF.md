@@ -753,8 +753,9 @@ Status:
 ~~~text
 CW-1..CW-6 = PRODUCTION_ACTIVE
 ALERT-1 = PRODUCTION_ACTIVE
-ALERT-2 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+ALERT-2 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 79a61731cdad77d8b49acc41007e12970254d47d
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Custom plan model:
@@ -866,7 +867,9 @@ custom-plan metadata = PASS
 browser Binance connections = 0
 ~~~
 
-Next P7 stage after exact-SHA ALERT-2 production acceptance: **ALERT-3 — repeat + separate custom Telegram delivery / delivery receipts / failure state**.
+ALERT-2 exact-SHA production cutover is accepted. Post-deploy verification confirms Custom Plan UI and internal read-only sources live, ALERT-1/CW-6/CW-5 preserved, invalid-symbol fail-closed behavior intact, browser Binance connections 0, and unchanged SEB authority.
+
+Next P7 stage: **ALERT-3 — repeat + separate custom Telegram delivery / delivery receipts / failure state**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
