@@ -133,6 +133,29 @@
 .candidate-multichart-panel {
   overflow:hidden;
 }
+.candidate-overlay-legend {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  align-items:center;
+  gap:6px;
+}
+.overlay-chip {
+  display:inline-flex;
+  align-items:center;
+  min-height:24px;
+  padding:4px 7px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  color:var(--text);
+  background:rgba(255,255,255,.025);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.overlay-provenance {
+  color:var(--muted);
+}
 .candidate-multichart-grid {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
@@ -225,6 +248,9 @@
   }
   .candidate-search-row {
     flex-direction:column;
+  }
+  .candidate-overlay-legend {
+    justify-content:flex-start;
   }
   .candidate-multichart-grid {
     grid-template-columns:1fr;
