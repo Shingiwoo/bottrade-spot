@@ -1,3 +1,11 @@
+## 2026-10-02 — P6 A2 exact-SHA runtime cutover
+
+- P6 A2 current Spot balance/NAV source deployed from exact SHA `fd52096e8f54ca2955553c034acced7fd7091f59`.
+- Runtime parity 3/3 PASS, focused tests 10/10 PASS, runtime compile PASS, root wrapper syntax PASS.
+- No service restart, scheduler, history ingestion, order/cancel/transfer/withdraw capability, or BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Live current balance/NAV acceptance remains pending root execution because the canonical Account Intelligence credential is root-owned 0600.
+- Runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A2_CURRENT_SPOT_NAV-fd52096e-20261002T112640Z/deploy.receipt.json`.
+
 ## 2026-10-02 — P6 A2 current Binance Spot balance/NAV source
 
 - A1 dedicated key fingerprint `85e4ba0b444d` passed strict live read-only permission verification before A2 work began.
