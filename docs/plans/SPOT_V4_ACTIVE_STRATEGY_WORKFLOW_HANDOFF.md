@@ -265,6 +265,58 @@ CW-2 exact-SHA production cutover is accepted. Post-deploy health, route, MOVR v
 
 Next P7 step: **CW-3 — backend chart endpoint + one 5M chart**.
 
+### Candidate Workspace CW-3 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+/api/v2/candidate-chart/{symbol}
+Binance Spot REST /api/v3/klines
+5M only
+default candles = 180
+bounded candles = 60..240
+backend cache = 5s
+backend-only market fetch
+same CW-2 Spot-USDT symbol validation
+one 5M candlestick chart
+manual Refresh 5M
+stale request + AbortController protection
+no BS Entry/SL/TP lines
+no SnR / HHHL overlays
+browser Binance connections = 0
+~~~
+
+Official Binance Spot documentation rechecked 2026-10-02: `GET /api/v3/klines` supports 5m, has request weight 2, maximum limit 1000, and returns the canonical 12-field OHLCV tuple. CW-3 deliberately caps the presentation endpoint to 240 candles and enables only 5m.
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW3/CW2/CW1/FUI3 zero-fixture regression = 25 PASS
+live direct MOVR 5M = PASS / 60 candles
+15M blocked in CW-3 = PASS
+limit >240 blocked = PASS
+ephemeral HTTP /candidate = PASS
+ephemeral HTTP MOVR 5M = PASS / 180 candles
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+No full pytest-suite claim: the presentation venv currently has no pytest module.
+
+Next P7 step after exact-SHA CW-3 production acceptance: **CW-4 — full 3-chart workspace (5M / 15M / 1H + independent selectors)**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:

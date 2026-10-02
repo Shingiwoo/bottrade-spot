@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw2a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw3a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -84,7 +84,7 @@
         </div>
         <div>
           <span>Charts</span>
-          <strong>NOT ACTIVE · CW-3</strong>
+          <strong>5M ACTIVE · CW-3</strong>
         </div>
         <div>
           <span>Alerts</span>
@@ -103,13 +103,25 @@
       </div>
     </details>
 
-    <section class="panel candidate-workspace-chart-pending" aria-label="Chart activation status">
+    <section class="panel candidate-workspace-chart candidate-workspace-chart-5m" aria-label="5 minute candidate chart">
       <div class="panel-head">
         <div>
-          <h2>Multi-chart Workspace</h2>
-          <p class="muted">CW-2 hanya membangun routing dan symbol shell. Candle/chart backend dimulai pada CW-3.</p>
+          <div class="eyebrow">CW-3 · ONE CHART ONLY</div>
+          <h2 id="chart5mTitle">5M Price · —</h2>
+          <p class="muted">Binance Spot candles via BOTTRADE backend only · no BS Entry/SL/TP lines · no overlays.</p>
         </div>
-        <span class="performance-note">NO CHART FETCH</span>
+        <div class="actions">
+          <span id="chart5mSource" class="performance-note">BACKEND REST · 5M</span>
+          <button id="refreshChart5mBtn" class="btn secondary" type="button" disabled>Refresh 5M</button>
+        </div>
+      </div>
+      <div id="chart5mFrame" class="candidate-chart-frame">
+        <canvas id="candidateChart5m" aria-label="5 minute candlestick chart"></canvas>
+        <div id="chart5mEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle 5M.</div>
+      </div>
+      <div class="candidate-chart-meta">
+        <span id="chart5mStatus">No chart data</span>
+        <span id="chart5mRange">—</span>
       </div>
     </section>
 
@@ -118,6 +130,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=cw2a1"></script>
+  <script src="/static/candidate-workspace.js?v=cw3a1"></script>
 </body>
 </html>

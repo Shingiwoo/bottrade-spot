@@ -16,6 +16,7 @@ from .adapter import Unavailable, snapshot
 from .research_adapter import Unavailable as ResearchUnavailable, snapshot as research_snapshot
 from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_snapshot
 from .market_stream import MARKET_MOVER_STREAM
+from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -1973,6 +1974,83 @@ def candidate_workspace_context(symbol: str):
                 "model": model,
                 "symbol": str(symbol or "").upper(),
                 "detail": f"CANDIDATE_WORKSPACE_UNAVAILABLE:{type(exc).__name__}",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            },
+        )
+
+
+@app.get("/api/v2/candidate-chart/{symbol}")
+def candidate_chart(symbol: str, interval: str = "5m", limit: int = 180):
+    model = "SPOT_V4_CANDIDATE_CHART_ENDPOINT_V1"
+    try:
+        normalized = _normalize_workspace_symbol(symbol)
+        payload = _snapshot_cached()
+        producer_movers = payload.get("market_movers") or {}
+        if not isinstance(producer_movers, dict):
+            producer_movers = {}
+        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+        if not symbol_status.get("universe_ready"):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                },
+            )
+        if not symbol_status.get("supported"):
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                },
+            )
+        return {
+            **SPOT_KLINE_CACHE.snapshot(normalized, interval=interval, limit=limit),
+            "symbol_status": symbol_status,
+        }
+    except (ValueError, ChartDataError) as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": model,
+                "detail": str(exc),
+                "symbol": str(symbol or "").upper(),
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            },
+        )
+    except (OSError, json.JSONDecodeError, TypeError, TimeoutError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CANDIDATE_CHART_UNAVAILABLE:{type(exc).__name__}",
+                "symbol": str(symbol or "").upper(),
                 "ui": {
                     "decision_authority": "NONE",
                     "execution_effect": "NONE",

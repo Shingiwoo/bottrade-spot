@@ -130,8 +130,47 @@
   margin:6px 0 0;
   padding-left:18px;
 }
-.candidate-workspace-chart-pending {
-  min-height:88px;
+.candidate-workspace-chart {
+  overflow:hidden;
+}
+.candidate-chart-frame {
+  position:relative;
+  min-height:390px;
+  height:min(48vh,520px);
+  margin:0 12px 8px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+  background:rgba(0,0,0,.18);
+}
+.candidate-chart-frame canvas {
+  display:block;
+  width:100%;
+  height:100%;
+}
+.candidate-chart-empty {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  color:var(--muted);
+  text-align:center;
+  pointer-events:none;
+}
+.candidate-chart-empty[hidden] {
+  display:none;
+}
+.candidate-chart-meta {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 14px 12px;
+  color:var(--muted);
+  font-size:9px;
+}
+.candidate-workspace-chart .panel-head .actions {
+  align-items:center;
 }
 @media (max-width:760px) {
   .candidate-search-panel {
@@ -147,5 +186,15 @@
   }
   .candidate-search-row {
     flex-direction:column;
+  }
+  .candidate-chart-frame {
+    min-height:300px;
+    height:44vh;
+    margin-left:8px;
+    margin-right:8px;
+  }
+  .candidate-chart-meta {
+    flex-direction:column;
+    gap:3px;
   }
 }

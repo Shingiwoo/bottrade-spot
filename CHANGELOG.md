@@ -1,3 +1,14 @@
+## 2026-10-02 — Candidate Workspace CW-3 one-chart backend
+
+- Added backend-only `/api/v2/candidate-chart/{symbol}` using Binance Spot `GET /api/v3/klines`.
+- CW-3 enables only 5M, defaults to 180 candles, bounds requests to 60–240 candles, and caches backend candle responses for 5 seconds.
+- Reuses CW-2 Spot-USDT symbol validation and fails closed for unsupported symbols, unavailable symbol universe, unsupported intervals, and out-of-range limits.
+- Candidate Workspace now renders one responsive 5M candlestick chart from BOTTRADE backend data with manual refresh.
+- Added stale-request sequence + AbortController protection; a late symbol response cannot overwrite the current symbol.
+- No browser Binance connection, no BS Entry/SL/TP chart lines, no overlays, no alert path, and no BS/READY/PAPER/Telegram/BE/LIVE authority mutation.
+- Scoped regression = 25 PASS; live direct MOVR 5M, bounded interval/limit checks, and isolated HTTP acceptance all PASS.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — P3 exact-SHA runtime closeout
 
 - Deployed P3 Expected Move / Capture Alignment V1 from exact SHA `91bcb914d12a1d6915c722c98040de46c4dd42f2`; source parity 2/2 PASS, tests 6/6 PASS and runtime compile PASS.
