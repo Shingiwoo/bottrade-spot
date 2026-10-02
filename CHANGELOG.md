@@ -1,3 +1,14 @@
+## 2026-10-03 — Candidate Workspace Lightweight Charts V1 production active
+
+- Exact-SHA cutover passed for `febf84d2f496ab49d75760943e415c13f5471cd4`.
+- Production presentation is now `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/febf84d2f496ab49d75760943e415c13f5471cd4`; rollback target is Chart Layout V1 `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59`.
+- TradingView Lightweight Charts 5.2.1 runtime assets, Unicode workspace, alert source, 5M/15M/1H endpoints, browser Binance=0 and SEB watermark all passed post-deploy verification.
+- Independent Chromium production QA passed wheel zoom, drag pan, mobile timeframe change and preserved 1:2 chart geometry.
+- Production vendor resource measured 63,243 bytes transfer, 62,943 bytes encoded and 197,922 bytes decoded; one local bundle is shared by all three charts.
+- Direct browser Binance/CDN runtime requests remain 0; no BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_LWC_V1-febf84d2-20261002T221810Z/deploy.receipt.txt`.
+- ALERT-3 remains HOLD.
+
 ## 2026-10-03 — P6 A3.1 live acceptance COMPLETE
 
 - Repaired A3.1 30-day live run now passes: `PASS_A3_1_CASHFLOW_LEDGER` / `PASS_P6_A3_1_CASHFLOW_LEDGER`.

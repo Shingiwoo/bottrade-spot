@@ -4889,7 +4889,7 @@ SEB_WATERMARK_PRESERVED = PASS
 
 ALERT-3 remains HOLD.
 
-### Candidate Workspace Lightweight Charts V1 — source checkpoint — 2026-10-03
+### Candidate Workspace Lightweight Charts V1 — production closeout — 2026-10-03
 
 Renderer migration only:
 
@@ -4925,6 +4925,27 @@ vendor transfer ~= 63 KB compressed
 ~~~
 
 No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
-Production deploy = PENDING_EXACT_SHA_CUTOVER.
+Production deploy = PASS_EXACT_SHA_febf84d2f496ab49d75760943e415c13f5471cd4.
 ALERT-3 remains HOLD.
 
+
+
+Lightweight Charts V1 production closeout:
+
+~~~text
+FINAL_STATUS = PASS_LWC_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = febf84d2f496ab49d75760943e415c13f5471cd4
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/febf84d2f496ab49d75760943e415c13f5471cd4
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_LWC_V1-febf84d2-20261002T221810Z/deploy.receipt.txt
+PRODUCTION_RENDERED_QA = PASS
+WHEEL_ZOOM = PASS
+DRAG_PAN = PASS
+MOBILE_TF_CHANGE = PASS
+DIRECT_BINANCE_BROWSER_REQUESTS = 0
+DIRECT_CDN_RUNTIME_REQUESTS = 0
+VENDOR_TRANSFER_BYTES = 63243
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+ALERT-3 remains HOLD.
