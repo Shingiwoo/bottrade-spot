@@ -1,3 +1,13 @@
+## 2026-10-02 — Binance Read-Only Account Intelligence V1 design
+
+- Added `docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md` as a separate design for actual Binance account balance, trade/fill/fee history, deposit/withdrawal/internal-transfer ledger, and daily/weekly/monthly reporting.
+- Account balance/NAV must follow actual Binance data; a BUY cash decrease is not treated as loss, withdrawal is not treated as trading loss, and deposit is not treated as trading profit.
+- Defines external-flow-adjusted account result separately from realized fill-based trading PnL and explicitly supports monthly withdrawable-profit/business-target reporting.
+- Adds a Binance-account calendar distinct from the existing Signal Performance calendar; WD/deposit markers are shown separately from trading-day PnL.
+- Requires a dedicated read-only API key, backend-only secret handling, permission verification, and rejection of mutation-capable keys.
+- Future exact BS capture attribution may compare first-visible opportunity/plan evidence with actual fills, but remains observational and forbids symbol-only joins.
+- Design-only: no runtime, credential, API connection, BS/READY/PAPER/Telegram/BE/LIVE-order or scheduler change.
+
 ## 2026-10-02 — BS research storage retention V1 production closeout
 
 - Research Storage Retention V1 is production-active: implementation PR #584 at `cdab0779c1ea9aa890f711c79e3521192bce8c4a`; timer recurrence PR #587 at `09cef8d298f42091d06717b50a6141f4091d4f36`.

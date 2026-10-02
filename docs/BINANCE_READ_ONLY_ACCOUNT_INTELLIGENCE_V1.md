@@ -1,0 +1,701 @@
+# Binance Read-Only Account Intelligence V1
+
+Status: **DESIGN / DOCUMENTATION ONLY / NOT IMPLEMENTED**
+Date: **2026-10-02**
+
+## 1. Purpose
+
+Define a strictly read-only Binance account-observability layer for Bottrade Spot.
+
+The purpose is to measure what actually happens to operator capital after trades,
+fees, deposits, withdrawals and valuation changes, without giving BS, Web UI, MI
+or this component any authority to place/cancel orders, transfer funds or
+withdraw assets.
+
+This component is intended to answer:
+
+~~~text
+what is the current actual Binance Spot balance?
+how much capital is currently free versus held in assets?
+why did account value increase or decrease?
+what was daily / weekly / monthly trading performance?
+how much was deposited or withdrawn?
+how much profit is actually withdrawable?
+how much of BS opportunity was captured in the real account?
+~~~
+
+It is an accounting/performance plane, not a trading-decision plane.
+
+## 2. System boundary
+
+~~~text
+BINANCE ACCOUNT
+      |
+      | signed USER_DATA / wallet history
+      | READ ONLY
+      v
+BINANCE ACCOUNT INTELLIGENCE
+      |
+      +--> account balance snapshots
+      +--> trade/fill ledger
+      +--> fee ledger
+      +--> deposit/withdrawal ledger
+      +--> internal-transfer classification
+      +--> daily/weekly/monthly performance
+      +--> optional BS opportunity/capture attribution
+      |
+      v
+WEB UI / REPORTING ONLY
+~~~
+
+Authority is fixed:
+
+~~~text
+BS_DECISION_EFFECT = NONE
+MI_DECISION_EFFECT = NONE
+READY_MUTATION     = false
+PAPER_MUTATION     = false
+TELEGRAM_MUTATION  = false
+BE_MUTATION        = false
+ORDER_CREATE       = FORBIDDEN
+ORDER_CANCEL       = FORBIDDEN
+TRANSFER           = FORBIDDEN
+WITHDRAW           = FORBIDDEN
+LIVE_ORDER_CHANGE  = false
+~~~
+
+No account result may automatically modify strategy, qualification, sizing,
+entry, target, exit or BE execution.
+
+## 3. Binance permission contract
+
+Implementation must use a dedicated read-only Binance API key.
+
+Connection acceptance requires, at minimum:
+
+~~~text
+enableReading = true
+~~~
+
+Mutation permissions must be disabled. The implementation must verify Binance
+API-key permission state before accepting the connection and fail closed when
+a mutation capability is enabled.
+
+Examples of mutation capabilities that must not be accepted include:
+
+~~~text
+enableSpotAndMarginTrading
+enableWithdrawals
+enableInternalTransfer
+permitsUniversalTransfer
+enableMargin
+enableFutures
+enablePortfolioMarginTrading
+other future write/trade/transfer permissions
+~~~
+
+The exact permission-field set must be revalidated against current official
+Binance documentation at implementation time.
+
+Recommended operational hardening:
+
+~~~text
+dedicated API key for Account Intelligence only
+IP whitelist to the intended VPS/backend
+secret stored backend-only
+secret never returned to browser
+secret never written to Git
+secret never written to logs
+secret never included in telemetry/receipts
+rotation/revocation procedure documented
+~~~
+
+Official Binance USER_DATA endpoints are signed. Current Binance documentation
+also exposes an API-key restriction endpoint that reports read/trade/withdraw/
+transfer-related permissions. Implementation must use official Binance
+semantics rather than infer permission safety from UI labels.
+
+## 4. Source-of-truth balance model
+
+The primary account values must come from Binance. The project must not invent
+a synthetic account balance.
+
+Two concepts must remain separate:
+
+~~~text
+AVAILABLE CASH
+= actual free balance available in Binance Spot
+
+NET ASSET VALUE (NAV)
+= current marked value of all included Spot assets
+  including available cash + held assets
+~~~
+
+A BUY may reduce free USDT while leaving NAV approximately unchanged before
+fees and market movement. Therefore:
+
+~~~text
+USDT decrease after BUY != trading loss
+asset increase after BUY != deposit
+withdrawal != trading loss
+deposit != trading profit
+~~~
+
+## 5. Ledger model
+
+Minimum normalized event classes:
+
+~~~text
+TRADE_FILL_BUY
+TRADE_FILL_SELL
+TRADING_FEE
+
+DEPOSIT_EXTERNAL
+WITHDRAWAL_EXTERNAL
+
+TRANSFER_INTERNAL_IN
+TRANSFER_INTERNAL_OUT
+
+BALANCE_SNAPSHOT
+VALUATION_SNAPSHOT
+~~~
+
+A valuation change is derived account-value evidence, not a Binance cash-flow
+transaction.
+
+Minimum event fields should include when available:
+
+~~~text
+event_id
+event_at
+event_type
+source = BINANCE
+
+asset
+amount
+base_value_usdt
+optional_display_value_idr
+valuation_price
+valuation_at
+
+symbol
+order_id
+trade_id
+side
+fill_price
+fill_qty
+commission
+commission_asset
+
+transaction_id
+network
+address_or_reference_redacted
+
+balance_before
+balance_after
+nav_before
+nav_after
+
+source_record_id
+source_timestamp
+ingested_at
+dedupe_key
+~~~
+
+Sensitive wallet/address information should be redacted or omitted from the Web
+UI unless it is operationally necessary.
+
+## 6. External cash flow versus internal transfer
+
+External flows affect business cash extraction:
+
+~~~text
+DEPOSIT_EXTERNAL
+WITHDRAWAL_EXTERNAL
+~~~
+
+Internal Binance movements must not be treated as external profit/loss:
+
+~~~text
+Spot -> Funding
+Funding -> Spot
+Spot -> Earn
+Earn -> Spot
+other account-to-account internal transfers
+~~~
+
+These are classified as internal transfers.
+
+When the same asset leaves one internal Binance wallet and enters another, the
+system must avoid interpreting that movement as economic withdrawal/deposit.
+
+## 7. Performance accounting
+
+### 7.1 External-flow-adjusted account result
+
+For a consistent account scope and valuation currency:
+
+~~~text
+EXTERNAL_FLOW_ADJUSTED_ACCOUNT_RESULT
+=
+ending_nav
++ external_withdrawals_value
+- external_deposits_value
+- starting_nav
+~~~
+
+This measures account-value change after neutralizing external capital flows.
+
+It is not identical to realized trading PnL because it may include unrealized
+mark-to-market changes.
+
+### 7.2 Realized trading result
+
+A separate fill-based metric should report:
+
+~~~text
+REALIZED_TRADING_RESULT
+=
+realized_trade_pnl
+- trading_fees
+- other included execution costs
+~~~
+
+Exact realized-cost-basis methodology must be frozen before implementation and
+must not be inferred inconsistently per page.
+
+### 7.3 Withdrawable cash
+
+The business question is different from mark-to-market performance:
+
+~~~text
+MONTHLY_WITHDRAWABLE_PROFIT
+= cash that can be withdrawn while preserving the chosen working-capital floor
+~~~
+
+The working-capital floor is an operator/business setting, not a BS trading
+signal and not an automatic withdrawal instruction.
+
+The current business objective remains observational:
+
+~~~text
+MONTHLY_COST_TARGET_IDR = 7,000,000
+~~~
+
+No automatic withdrawal or transfer is permitted.
+
+## 8. Valuation rules
+
+Reports may display USDT and IDR, but must preserve the source valuation.
+
+Recommended model:
+
+~~~text
+canonical accounting/display base = USDT
+optional operator display          = IDR
+~~~
+
+For deposits/withdrawals in non-USDT assets, event value should use an explicit
+timestamped valuation policy so historical cash flows are not valued using a
+future/current price.
+
+The exact valuation source and fallback policy must be documented before
+implementation.
+
+## 9. Reporting periods
+
+The Account Intelligence UI should support:
+
+~~~text
+TODAY
+7 DAYS / WEEK
+MONTH
+CUSTOM RANGE
+~~~
+
+Calendar boundaries for operator-facing reporting should use WIB consistently.
+
+Period summaries should expose at least:
+
+~~~text
+opening_nav
+closing_nav
+available_cash
+held_asset_value
+
+gross_realized_profit
+gross_realized_loss
+trading_fees
+net_realized_trading_result
+
+external_deposits
+external_withdrawals
+internal_transfers_in
+internal_transfers_out
+
+external_flow_adjusted_account_result
+return_pct
+max_drawdown
+
+trade_count
+positive_trade_count
+negative_trade_count
+win_rate
+profit_factor
+capital_utilization
+turnover
+~~~
+
+Metrics must state whether they are realized-only or include unrealized
+mark-to-market value.
+
+## 10. Calendar UI
+
+The calendar concept may visually resemble a familiar exchange PnL calendar, but
+the semantics must be explicit.
+
+Each day may show:
+
+~~~text
+NET TRADING PNL
+RETURN %
+TRADE COUNT
+optional DEPOSIT / WD marker
+~~~
+
+Example:
+
+~~~text
+28 SEP
++Rp1.05M
++10.8%
+T 4
+WD Rp300K
+~~~
+
+The primary positive/negative day state must follow the selected trading/account
+performance metric, not raw balance change.
+
+Example:
+
+~~~text
+trading result  +Rp600K
+withdrawal      -Rp1.0M
+
+calendar trading result remains +Rp600K
+withdrawal is shown separately
+~~~
+
+This prevents a withdrawal from being rendered as a losing trading day.
+
+## 11. Daily detail
+
+Clicking a calendar day should expose a bounded detail view:
+
+~~~text
+opening NAV
+closing NAV
+available cash
+
+gross trading PnL
+fees
+net realized trading result
+
+deposit
+withdrawal
+internal transfer
+
+external-flow-adjusted account result
+~~~
+
+Trade rows:
+
+| Field | Meaning |
+|---|---|
+| symbol | traded pair |
+| entry/fills | actual Binance fills |
+| exit/fills | actual Binance fills |
+| quantity/notional | actual size |
+| fee | actual commission |
+| realized PnL | fill-based result |
+| holding time | actual elapsed time |
+| BS attribution | optional exact-plan/opportunity link |
+
+## 12. Weekly report
+
+Weekly reporting should summarize:
+
+~~~text
+trading days
+positive days
+negative days
+
+gross profit
+gross loss
+fees
+net realized trading result
+
+deposit
+withdrawal
+external-flow-adjusted account result
+
+ending NAV
+available cash
+
+trade count
+win rate
+average win
+average loss
+profit factor
+max drawdown
+capital utilization
+turnover
+~~~
+
+## 13. Monthly report and business target
+
+Monthly view should include:
+
+~~~text
+starting NAV
+ending/current NAV
+
+external deposits
+external withdrawals
+external-flow-adjusted account result
+
+realized trading result
+fees
+
+monthly target IDR
+target coverage
+remaining target
+~~~
+
+The current business target is observational only:
+
+~~~text
+MONTHLY_COST_TARGET_IDR = 7,000,000
+target_coverage_ratio =
+    selected_period_business_result_idr / 7,000,000
+~~~
+
+The UI must not encourage additional trades merely because the remaining target
+is non-zero.
+
+## 14. BS capture attribution
+
+A later phase may join real Binance fills to exact BS evidence:
+
+~~~text
+BS first-visible opportunity
+-> BS opportunity/generation
+-> immutable BS plan if one exists
+-> actual Binance fill
+-> actual exit
+-> actual captured move
+~~~
+
+Candidate metrics:
+
+~~~text
+available_forward_move_from_first_visible
+BS_expected_move
+BS_realistic_capture
+actual_account_capture
+capture_efficiency
+entry_latency
+exit_efficiency
+missed_opportunity
+non-BS discretionary_trade
+~~~
+
+This join must use exact identity/time evidence. Symbol-only joins are
+insufficient when multiple generations exist.
+
+The Account Intelligence plane remains observational even after attribution.
+
+## 15. Relationship to existing Performance Calendar
+
+The current Spot Web UI already has Signal Performance calendar-WIB reporting.
+
+That surface and this proposed Account Intelligence are different evidence
+domains:
+
+~~~text
+SIGNAL PERFORMANCE CALENDAR
+= BS/PAPER/signal research performance
+
+BINANCE ACCOUNT CALENDAR
+= actual operator Binance account performance and cash flow
+~~~
+
+They must not share labels that imply they are the same result.
+
+A future UI may show both side by side for comparison, but should preserve
+source identity.
+
+## 16. Proposed UI information architecture
+
+A future read-only Account page may use:
+
+~~~text
+ACCOUNT
+  Overview
+  Calendar
+  Trades
+  Cash Flow
+  Performance
+~~~
+
+Compact overview cards:
+
+~~~text
+Net Asset Value
+Available Cash
+Trading PnL for selected period
+Withdrawals for selected period
+~~~
+
+Recommended primary visualizations:
+
+~~~text
+1. NAV / equity curve
+2. cumulative trading PnL excluding external cash-flow distortion
+3. monthly cash extraction / withdrawals
+~~~
+
+Avoid adding charts that do not help answer capital, performance or BS-capture
+questions.
+
+## 17. Sync and storage
+
+The backend should use bounded incremental synchronization rather than full
+history downloads on every page load.
+
+Required design properties:
+
+~~~text
+cursor / last-successful-sync state
+idempotent dedupe
+source timestamps preserved
+bounded API weight
+retry/backoff
+partial-sync state explicit
+last_successful_sync_at
+source health
+no browser-direct Binance secret usage
+~~~
+
+Historical import and forward live sync must be distinguishable.
+
+A partial or stale account snapshot must never be presented as current without
+an explicit stale/incomplete state.
+
+## 18. Implementation phases
+
+### A0 — documentation freeze
+
+This document only.
+
+### A1 — security/permission connection contract
+
+Implement backend-only credential storage and permission verification.
+No history ingestion until the connection is proven read-only.
+
+### A2 — current balance snapshot
+
+Read actual current account balances/NAV with no transaction mutation.
+
+### A3 — historical ledger
+
+Incrementally ingest trades, fees, deposits, withdrawals and internal transfers.
+
+### A4 — accounting reconciliation
+
+Freeze valuation/cost-basis rules and verify:
+
+~~~text
+ledger
+<-> Binance current balances
+<-> external flow
+<-> period result
+~~~
+
+### A5 — daily/weekly/monthly UI
+
+Add Overview, Calendar, Trades, Cash Flow and Performance views.
+
+### A6 — BS capture attribution
+
+Join account fills to exact BS opportunity/generation/plan evidence where a
+valid exact join exists.
+
+No automatic BS-policy adaptation is authorized.
+
+## 19. Acceptance principles
+
+Implementation is not complete merely because the API connection succeeds.
+
+Minimum acceptance should include:
+
+~~~text
+read-only permission verification PASS
+mutation permissions disabled
+secret exposure test PASS
+current balance parity PASS
+trade-history sample parity PASS
+deposit/withdrawal sample parity PASS
+internal-transfer classification tested
+dedupe/idempotency PASS
+WIB period-boundary PASS
+calendar-summary/detail parity PASS
+withdrawal not counted as trading loss
+deposit not counted as trading profit
+BUY cash decrease not counted as immediate loss
+stale/partial sync visibly marked
+BS/READY/BE/LIVE mutation = NONE
+~~~
+
+## 20. Non-goals
+
+~~~text
+NO order placement
+NO order cancellation
+NO fund transfer
+NO withdrawal
+NO auto sizing from account performance
+NO auto strategy change from account outcome
+NO automatic target-chasing behavior
+NO automatic capital-recycling execution
+NO direct MI authority
+NO direct BE credential sharing
+~~~
+
+## 21. Final design status
+
+~~~text
+COMPONENT = BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1
+STATUS = DOCUMENTED_NOT_IMPLEMENTED
+
+BALANCE_SOURCE = BINANCE_ACTUAL
+ACCOUNT_LEDGER = PLANNED
+DAILY_REPORT = PLANNED
+WEEKLY_REPORT = PLANNED
+MONTHLY_REPORT = PLANNED
+CALENDAR_UI = PLANNED
+TRADE_HISTORY = PLANNED
+DEPOSIT_HISTORY = PLANNED
+WITHDRAWAL_HISTORY = PLANNED
+INTERNAL_TRANSFER_CLASSIFICATION = PLANNED
+BS_CAPTURE_ATTRIBUTION = FUTURE
+
+READ_ONLY_REQUIRED = YES
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER = FORBIDDEN
+WITHDRAW = FORBIDDEN
+BS_DECISION_EFFECT = NONE
+BE_MUTATION = NONE
+LIVE_ORDER_CHANGE = NONE
+~~~
