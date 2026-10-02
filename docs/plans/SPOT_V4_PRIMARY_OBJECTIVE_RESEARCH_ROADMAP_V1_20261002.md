@@ -807,6 +807,69 @@ Implement the designed Binance Read-Only Account Intelligence after BS decision/
 
 Candidate Workspace / multi-chart / alert and Evidence Control Center should present the resulting decision model and roadmap. UI is not the source of trading semantics.
 
+### P1.5 Sonar-to-Signal conversion forensic checkpoint — 2026-10-02
+
+User-selected same-wave fixtures:
+
+```text
+SAND = positive control / actual PAPER signal
+MANA = missed late conversion
+ENJ  = missed persistent conversion
+MINA = entryable geometry lost before READY
+AXS  = early Sonar without early active generation
+ALGO = Canonical READY but FAST PAPER suppression
+```
+
+Internal Sonar detection = PASS for all six.
+
+Forward evidence from first qualifying internal Sonar pulse:
+
+| Symbol | First state | Score | MFE | MAE | Timing note |
+|---|---|---:|---:|---:|---|
+| SAND | ARMED | 67 | +4.151% / 6h | -1.731% | +4 around 355m; READY in ~16m |
+| MANA | ARMED | 57 | +17.021% | -1.064% | +4 around 5.7m, +10 around 55.7m |
+| ENJ | ARMED | 67 | +8.949% / 6h | -0.265% | +4 around 264m |
+| MINA | ARMED | 53 | +7.579% / 6h | -1.413% | +4 around 265m |
+| AXS | ARMED | 56 | +8.049% / 6h | -0.612% | +4 around 311m |
+| ALGO | IGNITION | 85 | +2.147% available | -0.613% | no +4 after late pulse |
+
+Matched negative controls exist at similar ARMED scores: COTI, PENDLE, PYTH and GRT all remained below +4% within 6h. ACT barely reached +4% with about -3.97% MAE. Therefore ARMED/IGNITION score alone is not an entry rule.
+
+Root classification:
+
+```text
+A  persistent early evidence → exact Unified identity continuity gap  = ENJ / AXS
+B  generation/entryability → final qualification continuity gap       = MINA
+C  promotion/revalidation arrives too late for capture                = MANA
+D  Canonical READY → FAST PAPER suppression is distinct by contract   = ALGO
+positive persistent chain                                            = SAND
+```
+
+Direct global gate relaxation is rejected.
+
+Current-main prerequisites are already active:
+
+```text
+P1.1R = COMPLETE / ACTIVE
+P1.2R = COMPLETE / ACTIVE
+P1.3  = COMPLETE / HOLDOUT COLLECTING
+P1.4  = REVIEW COMPLETE / KEEP_SHADOW
+P2 A4 = COMPLETE
+P5 bounded MI current scope = COMPLETE
+```
+
+Next bounded task:
+
+```text
+P1.5 SONAR→BS CONVERSION ATTRIBUTION V1
+```
+
+It must reuse existing SEB/P1 evidence, add no new market request/scheduler, preserve exact opportunity/generation/episode identity, and measure BUILDING→ARMED→IGNITION→generation→entryable→qualified→READY→PAPER plus stage latency and +4/+8 MFE/MAE.
+
+Only after bounded forward evidence may a semantic repair alter persistent Sonar→BS conversion.
+
+Document:
+`docs/plans/SPOT_V4_SONAR_TO_SIGNAL_CONVERSION_FORENSIC_V1_20261002.md`
 ## 11. Explicit non-actions now
 
 ```text
@@ -825,12 +888,20 @@ no LIVE order change
 
 ## 12. Next exact engineering session
 
-Next review session:
+Current autonomous next task:
 
 ```text
-FAST ADMISSION + FALSE-NEGATIVE CONSOLIDATED REVIEW
+P1.5 SONAR→BS CONVERSION ATTRIBUTION V1
 ```
 
-Both are already `READY_FOR_REVIEW` and directly address P1/P2.
+Reason:
 
-In parallel, prepare A4 design from A3.2 because R5 cannot populate the blocked Strategy-semantic cells by waiting alone.
+- P1.1R/P1.2R are already active;
+- P1.3 is in independent holdout collection;
+- P1.4 has completed its declared review;
+- P2/P3/P4 engineering integrations are already deployed/research-only;
+- P5 bounded MI current scope is active read-only;
+- P6 Account Intelligence is blocked on the explicit operator-key A1 gate;
+- the current same-wave forensic proves a concrete conversion-quality question that can be measured without changing trading authority.
+
+P1.5 must reuse existing evidence infrastructure and must not create a new open-ended collector.
