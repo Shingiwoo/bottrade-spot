@@ -2,7 +2,7 @@
 
 Date: 2026-10-02
 
-Status: **IMPLEMENTED / PREDEPLOY**
+Status: **PRODUCTION ACTIVE / NATURAL R4 ACCEPTANCE PASS**
 
 ## Scope
 
@@ -204,3 +204,92 @@ After exact-SHA deployment require:
 7. Evidence Registry moves R4 back to FRESH;
 8. R4.1/R5 continue without integrity errors;
 9. documentation closeout records final runtime evidence.
+
+
+## Production closeout
+
+Implementation PR:
+
+```text
+PR          = #596
+DEPLOY_SHA  = 589e00996e219c1ee83f399169e31fc9a9d44acb
+```
+
+Runtime deployment replaced only:
+
+```text
+app/scripts/spot_v4_r4_exact_forward_outcome_adjudicator_v1.py
+```
+
+Runtime parity:
+
+```text
+old SHA256 = ad484f1b1b3dc87395b866eea9177e0d4e63b617c4ee5177376755965231bae3
+new SHA256 = bdb6947e696e456f2c5eca51f0c1c318e803245a9d3c463c15b35a7ee333e661
+parity     = PASS
+py_compile = PASS
+```
+
+No cron, service, timer, or trading owner was restarted or changed.
+
+First natural R4 cron after deployment:
+
+```text
+observed_at             = 2026-10-02T01:45:01.620013Z
+status                  = PASS_R4_FORWARD_OUTCOME
+cycle_error_count       = 0
+
+registration_count      = 25
+new_registration_count  = 1
+decisive_count          = 23
+TP1_FIRST               = 5
+STOP_FIRST              = 18
+
+BICO registration       = YES
+BICO origin_event_id    = f9e28d5d2a54608270fb7091
+BICO owner_cell         = FAST_PULLBACK
+```
+
+This confirms the equivalent multi-origin signal was reconciled once and the
+deterministic earliest exact origin pair was frozen.
+
+Evidence Registry after the same natural cycle:
+
+```text
+total             = 14
+fresh             = 14
+stale             = 0
+broken            = 0
+ready_for_review  = 4
+
+R4_FORWARD_OUTCOME
+  health          = FRESH
+  sample          = 25
+  decisive        = 23
+
+R4_1_TARGET_PROFILE
+  health          = FRESH
+  sample          = 25
+
+R5_FORWARD_PROMOTION_COHORT
+  health          = FRESH
+  sample          = 23
+  decisive        = 22
+```
+
+Runtime evidence and rollback:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_R4_MULTI_ORIGIN_EXACT_LINEAGE-589e0099-20261002T014102Z/
+  deploy.receipt.txt
+  natural-cycle.txt
+  rollback.sh
+  backups/
+```
+
+Final status:
+
+```text
+PASS_R4_MULTI_ORIGIN_EXACT_LINEAGE_REPAIR_V1_PRODUCTION
+```

@@ -443,3 +443,24 @@ SPOT_V4_R4_WAIT_OWNER_FIX-7807dd40-20260930T044849Z/rollback.sh
 
 Final authority boundary remains unchanged: R4 is research-only and does not
 alter BS, canonical READY, PAPER admission, Telegram, BE, or live orders.
+
+
+## Multi-origin exact-lineage repair — 2026-10-02
+
+R4 later encountered a valid topology where one immutable canonical signal had
+two causal R2/R3 origin rows with identical plan identity and identical
+FAST_PULLBACK owner semantics. The former signal-only uniqueness assertion
+caused repeated `R2_DUPLICATE_EXACT_SIGNAL` crashes and made R4 STALE.
+
+Production repair is active from exact SHA
+`589e00996e219c1ee83f399169e31fc9a9d44acb`. Equivalent multi-origin evidence
+may now collapse only after immutable identity, owner semantics, exact
+origin-event pairing, generation-instance parity, and R2-vs-READY plan-hash
+parity pass. Conflicts remain fail-closed.
+
+First natural post-deploy cycle:
+`PASS_R4_FORWARD_OUTCOME`, `cycle_error_count=0`, one new BICO registration,
+and Evidence Registry returned to 14 FRESH / 0 STALE / 0 BROKEN.
+
+Detailed repair contract:
+`docs/releases/SPOT_V4_R4_MULTI_ORIGIN_EXACT_LINEAGE_REPAIR_V1.md`.
