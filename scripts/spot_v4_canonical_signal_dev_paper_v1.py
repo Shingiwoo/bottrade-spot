@@ -1622,6 +1622,7 @@ def run_cycle(
             "cohort_cutoff": forward_quality.get("cohort_cutoff"),
             "active_coverage": forward_quality.get("active_coverage"),
             "scheduler": forward_quality.get("scheduler"),
+            "actual_fill_capture": forward_quality.get("actual_fill_capture"),
             "forward_outcomes": forward_quality.get("forward_outcomes"),
             "latest_path": str(
                 state_root / "fast_admission_forward_quality.json"
