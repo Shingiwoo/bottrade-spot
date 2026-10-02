@@ -817,6 +817,18 @@ live read-only permission verification = PENDING
 A2 balance/history ingestion = BLOCKED UNTIL A1 PASS
 ```
 
+### P6 A1 secret-path runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 435d8586b08f8e87b0ac82037fce9236414e7144
+canonical secret path = /data/binance/account-intelligence.env
+runtime installer parity = PASS
+focused tests = 9/9 PASS
+legacy /etc installer path = REMOVED
+live permission verification = PENDING ROOT
+A2 = BLOCKED UNTIL A1 PASS
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.

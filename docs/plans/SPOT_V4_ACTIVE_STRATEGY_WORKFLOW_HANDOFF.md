@@ -128,6 +128,17 @@ The Account Intelligence key remains separate from
 still required before A2.
 
 
+### P6 A1 canonical secret-path runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 435d8586b08f8e87b0ac82037fce9236414e7144
+/data/binance/account-intelligence.env = CANONICAL
+/etc/bottrade-spot/spot-v4-account-intelligence.env = RETIRED
+runtime path regression = 9/9 PASS
+live read-only permission = PENDING ROOT VERIFICATION
+A2 = BLOCKED
+```
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

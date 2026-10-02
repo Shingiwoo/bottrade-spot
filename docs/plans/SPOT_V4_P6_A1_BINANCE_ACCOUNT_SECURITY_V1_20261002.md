@@ -363,3 +363,44 @@ The A1 installer must not chmod/chown or recreate the existing
 
 Live permission acceptance remains a separate gate. The move itself does not
 prove the new key is read-only.
+
+
+## 15. Canonical secret-path runtime cutover closeout
+
+```text
+FINAL_STATUS = PASS_P6_A1_CANONICAL_SECRET_PATH_CUTOVER
+
+DEPLOY_SHA =
+435d8586b08f8e87b0ac82037fce9236414e7144
+
+runtime installer =
+/home/coin_screener_v4_0_0_rc1_1/app/ops/
+install_spot_v4_binance_account_intelligence_key_v1.sh
+
+runtime installer SHA256 =
+536d0963120271d15fab12d3bd068003b76fac218044e35b587950036b68ff15
+
+canonical secret =
+/data/binance/account-intelligence.env
+
+legacy /etc path in installer = NO
+
+focused tests = 9/9 PASS
+installer bash syntax = PASS
+service restart = NO
+scheduler change = NO
+credential value read/logged during cutover = NO
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P6_A1_SECRET_PATH-435d8586-20261002T104745Z/
+deploy.receipt.json
+```
+
+The operator-moved mode-0600 credential is intentionally not readable by the
+SentinelX runtime user. Live permission verification therefore remains an
+explicit root/operator step. P6 A2 stays blocked until
+`PASS_A1_READ_ONLY_CONNECTION`.

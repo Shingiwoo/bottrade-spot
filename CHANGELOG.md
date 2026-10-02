@@ -1,3 +1,12 @@
+## 2026-10-02 — P6 A1 canonical secret-path runtime cutover
+
+- Exact-SHA `435d8586b08f8e87b0ac82037fce9236414e7144` installer cutover completed.
+- Runtime installer now resolves Account Intelligence credential only from `/data/binance/account-intelligence.env`; legacy `/etc/bottrade-spot/spot-v4-account-intelligence.env` is absent from installer logic.
+- Runtime installer SHA256 `536d0963120271d15fab12d3bd068003b76fac218044e35b587950036b68ff15`; focused tests 9/9 PASS and bash syntax PASS.
+- No credential value was read or logged during cutover; no service restart, scheduler, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- A2 remains blocked until root/operator live permission verification returns `PASS_A1_READ_ONLY_CONNECTION`.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A1_SECRET_PATH-435d8586-20261002T104745Z/deploy.receipt.json`.
+
 ## 2026-10-02 — P6 A1 canonical Binance secret-path normalization
 
 - Operator moved the dedicated Account Intelligence credential from `/etc/bottrade-spot/spot-v4-account-intelligence.env` to `/data/binance/account-intelligence.env`; reported move PASS, old path absent, new path present, mode 0600, uid/gid 0:0.
