@@ -900,6 +900,26 @@ live repaired snapshot = PENDING ROOT RERUN
 A3 = BLOCKED
 ```
 
+### P6 A3.1 cashflow ledger source — 2026-10-03
+
+A3.1 source = READY
+model = SPOT_V4_BINANCE_ACCOUNT_CASHFLOW_LEDGER_V1@1.0.0
+
+coverage:
+- deposits = account-wide
+- withdrawals = account-wide
+- internal transfers = Spot-adjacent universal transfer types
+- trade fills = NOT INCLUDED / A3.2
+
+dedupe/idempotency = HARD
+A1 permission recheck = EACH RUN
+WIB conversion = only verified epoch-ms source fields
+withdrawal string timezone = unresolved / no inference
+focused tests = 10/10 PASS
+
+exact account values = runtime-only
+exact-SHA runtime cutover = PENDING
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
