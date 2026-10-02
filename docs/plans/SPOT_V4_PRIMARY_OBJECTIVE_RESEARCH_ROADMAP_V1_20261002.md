@@ -95,17 +95,19 @@ P1.1 and P1.2 have now completed their first declared review:
 
 ```text
 P1.1 FAST Admission
-= COMPLETE
-= PREREGISTER_NEW_FORWARD_TEST
+= COMPLETE REVIEW
+= EVIDENCE SEMANTICS REPAIR REQUIRED
+= actual-fill remaining capture must be explicit
 = no canonical threshold/admission mutation
 
 P1.2 FAST False-Negative 2h/6h/12h
-= COMPLETE
-= REPAIR: decision continuity + causal requalification
+= COMPLETE REVIEW
+= EXACT DECISION RECONCILIATION REPAIR REQUIRED
+= DECISION_MISSING is registration-phase state until reconciled
 = no INVALID/CHASE gate weakening
 
 P1.3 Primary consumed-plan STOP forensic
-= NEXT
+= QUEUED AFTER BOUNDED P1.1R/P1.2R EVIDENCE REPAIR
 
 P1.4 SEB
 = KEEP_COLLECTING_UNTIL_DECLARED_GATE
@@ -113,6 +115,19 @@ P1.4 SEB
 
 Canonical review:
 `docs/plans/SPOT_V4_P1_FAST_ADMISSION_FALSE_NEGATIVE_REVIEW_20261002.md`
+
+Evidence-semantics addendum:
+
+```text
+P1.1R = actual-fill capture semantics
+P1.2R = exact decision reconciliation
+
+P1.1 reported TP1 rate must not be treated as realistic capture from actual fill
+until remaining TP1 edge is measured from fill.
+
+P1.2 DECISION_MISSING must not be treated as a confirmed BS miss until the
+registration-phase row is reconciled with the exact downstream decision.
+```
 
 
 ### 5.1 FAST Admission — REVIEW NOW
@@ -340,8 +355,8 @@ First MI task is **MI-R0/MI-R1 design/audit**, not `systemctl enable` on legacy 
 ### Phase P1 — close ready reviews first
 
 ```text
-P1.1 FAST Admission forward-quality review
-P1.2 Consolidated FAST False-Negative 2h/6h/12h review
+P1.1R FAST Admission actual-fill capture semantics repair
+P1.2R False-Negative exact decision reconciliation repair
 P1.3 Primary consumed-plan STOP forensic
 P1.4 SEB continue until >=30 resolved 6h
 ```

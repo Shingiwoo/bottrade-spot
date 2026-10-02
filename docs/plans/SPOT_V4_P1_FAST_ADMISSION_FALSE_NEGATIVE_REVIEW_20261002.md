@@ -1,6 +1,6 @@
 # Spot V4 — P1.1 FAST Admission + P1.2 False-Negative Consolidated Review
 
-Status: **REVIEW COMPLETE / NO CANONICAL MUTATION**
+Status: **REVIEW COMPLETE / EVIDENCE-SEMANTICS REPAIR REQUIRED / NO CANONICAL MUTATION**
 Date: **2026-10-02**
 Base main: `a549c5bc8cc548df34afa48666df1ca02cb8f793`
 Primary roadmap: `docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`
@@ -226,3 +226,244 @@ vs
 ```
 
 After P1.3, check whether P1.1/P1.2 repair implementation should be bundled with A4 inputs or handled as a bounded pre-P2 repair. P1.4 continues independently until its declared >=30 resolved-6h gate.
+
+
+## 9. Evidence-semantics addendum — 2026-10-02 11:15 WIB
+
+A deeper temporal/geometry audit found two evidence-contract issues that must be
+repaired before P1.1/P1.2 statistics are used for a new policy experiment.
+
+### 9.1 P1.1 actual-fill capture erosion
+
+The admission cohort is causal with respect to `admitted_at` and
+`execution_eligible_at`, and all 30 reported TP1 timestamps occurred after
+admission. Therefore this is **not** a pre-admission outcome-backfill defect.
+
+However the immutable canonical plan can be much older than PAPER admission.
+
+Current 49-row cohort:
+
+```text
+canonical plan decision age at admission:
+min    = 0.27 min
+median = 513.56 min  (~8.56h)
+p75    = 1,479.03 min (~24.65h)
+max    = 5,091.30 min (~84.86h)
+```
+
+The FAST-strength decision snapshot itself is fresh. The problem is that fresh
+strength admission can attach to older immutable plan geometry.
+
+Actual PAPER fill versus immutable plan:
+
+```text
+decisive rows                     = 47
+median fill vs planned entry      = +2.1377%
+median TP1 remaining from fill    = +2.1725%
+
+TP1 remaining < +4%               = 37 / 47
+TP1 remaining <= 0%               =  4 / 47
+fill markup >= +4% vs plan entry  =  9 / 47
+
+reported TP1                      = 30
+reported TP1 with >=4% remaining
+from actual fill                  = 4 / 30
+```
+
+Four signals were admitted with plan TP1 already at or below the actual fill
+price. Their TP1 timestamp still occurred after admission because the subsequent
+paper bar satisfied an already-consumed target.
+
+Therefore the current reported `TP1 rate = 63.83%` is valid only as
+"immutable-plan TP1 touched after admission". It is **not** a valid estimate of
+the Primary Objective metric:
+
+```text
+realistic capturable move from actual entry/fill
+```
+
+No admission threshold may be promoted from this metric until actual-fill
+remaining edge is explicit.
+
+### 9.2 Required P1.1 evidence repair
+
+Keep the existing immutable-plan outcome for audit compatibility, but add an
+independent actual-fill capture view:
+
+```text
+planned_entry
+actual_fill
+fill_vs_planned_entry_pct
+planned_tp1
+tp1_remaining_from_actual_fill_pct
+structural_invalidation_from_actual_fill_pct
+minimum_capture_floor_met_at_fill
+plan_geometry_consumed_at_fill
+post_fill_tp1_hit
+```
+
+The repair must be research/observability only first.
+
+It must not automatically:
+
+```text
+reject READY
+change admission
+reprice the canonical plan
+move SL/TP
+change PAPER management
+change BE
+change LIVE orders
+```
+
+If the corrected observer proves that stale geometry materially reduces
+capturable edge, a separate canonical requalification proposal is required.
+
+### 9.3 P1.2 DECISION_MISSING is not yet a confirmed miss class
+
+Current active lifecycle coverage at the same review checkpoint is:
+
+```text
+active coverage denominator = 6
+active covered              = 6
+active missing              = 0
+coverage                    = 100%
+
+raw SONAR_DECISION_MISSING rows = 719
+state                         = HISTORICAL_GENERATION_INACTIVE
+```
+
+The scheduler contract also reports:
+
+```text
+PAPER_WRITES_CURRENT_QUEUE_THEN_DOWNSTREAM_QUALIFICATION_REFRESHES
+
+current queue evaluated_at
+> qualification evaluated_at
+
+qualification relation
+= PREVIOUS_QUALIFICATION_SNAPSHOT
+```
+
+Source-order verification confirms:
+
+```text
+run_cycle()
+  → builds admission lifecycle / false-negative registration
+  → returns
+
+then:
+  Micro Sonar
+  → Fast Strength
+  → Sonar Fast Qualification
+  → Sonar Entry Decision
+```
+
+The false-negative producer classifies a row as `DECISION_MISSING` when the
+registration-time lifecycle has no decision ID / carries
+`SONAR_DECISION_MISSING`.
+
+That classification is persisted in the immutable registration and
+`_update()` updates price/outcome only; it does not reconcile the later exact
+decision.
+
+Therefore:
+
+> `DECISION_MISSING` currently means **decision unavailable at registration
+> phase**, not necessarily **BS failed to produce a decision for that episode**.
+
+The label continues to occupy roughly 40–55% of registrations across successive
+6h blocks because of this scheduler phase relation. It must not be interpreted
+as the largest confirmed false-negative root cause until reconciled.
+
+### 9.4 Required P1.2 evidence repair
+
+Preserve the immutable registration classification, then add a separate exact
+reconciliation overlay keyed by the same generation + Fast Strength episode.
+
+Required semantics:
+
+```text
+initial_classification
+initial_decision_id
+registration_at
+
+reconciled_decision_status
+reconciled_decision_id
+reconciled_decision_action
+reconciled_at
+decision_latency_from_registration
+analysis_classification
+```
+
+Rules:
+
+- no symbol-only rebind;
+- no historical rewrite of the immutable registration;
+- no outcome field may influence reconciliation;
+- same/next-cycle exact decision may refine the analysis classification;
+- unresolved decision absence must remain explicit rather than silently
+  converted into a gate failure.
+
+### 9.5 False-negative findings that remain usable
+
+The non-`DECISION_MISSING` horizon measurements remain useful as outcome
+evidence.
+
+In particular, the independent consumed-plan reason remains material:
+
+```text
+FAST_PLAN_TP1_ALREADY_REACHED_BEFORE_ADMISSION
+
+registrations = 1,092
+
+2h:
++4% rate   = 34.87%
+median MFE = +2.3116%
+median MAE = -1.3087%
+
+6h:
++4% rate   = 51.28%
+median MFE = +4.1638%
+median MAE = -3.0616%
+
+12h:
++4% rate   = 61.50%
+median MFE = +6.1332%
+median MAE = -4.1221%
+```
+
+The worsening MAE confirms that this does **not** justify immediate entry on the
+old plan. It supports fresh causal requalification / new-generation research.
+
+### 9.6 Corrected P1 status
+
+```text
+P1.1 review
+= COMPLETE
+= INITIAL POLICY VERDICT REMAINS NO THRESHOLD CHANGE
+= EVIDENCE SEMANTICS REPAIR REQUIRED BEFORE NEW FORWARD TEST
+
+P1.2 consolidated review
+= COMPLETE
+= INVALID / CHASE protections remain
+= DECISION_MISSING ROOT-CAUSE CLAIM DOWNGRADED
+= EXACT DECISION RECONCILIATION REPAIR REQUIRED
+
+P1.3 consumed-plan PRIMARY forensic
+= QUEUED AFTER BOUNDED P1.1R/P1.2R EVIDENCE REPAIR
+
+P1.4 SEB
+= CONTINUES TO DECLARED GATE
+```
+
+Next exact engineering task:
+
+```text
+P1.1R ACTUAL-FILL CAPTURE SEMANTICS
++
+P1.2R EXACT DECISION RECONCILIATION
+```
+
+Both repairs are evidence-only first. No canonical trading mutation is
+authorized by this addendum.
