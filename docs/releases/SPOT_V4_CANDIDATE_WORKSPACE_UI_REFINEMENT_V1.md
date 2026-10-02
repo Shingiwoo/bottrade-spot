@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace UI Refinement V1
 
-Status: **SOURCE IMPLEMENTED / STATIC + RENDERED QA PASS / NOT DEPLOYED**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-02**
 Scope: **P7 Candidate Workspace UI only**
 
@@ -324,18 +324,37 @@ Binance validation = VALID
 5M / 15M / 1H charts = loaded
 ~~~
 
-## Deployment gate
+## Production exact-SHA cutover
 
-Rendered visual and interaction gates are complete.
+Production activation completed successfully from exact merged SHA:
 
-Before production activation, only the normal Git-first exact-SHA flow remains:
+~~~text
+DEPLOY_SHA = 4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+FINAL_STATUS = PASS_UI_REFINEMENT_V1_EXACT_SHA_CUTOVER
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/79a61731cdad77d8b49acc41007e12970254d47d
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_UI_REFINEMENT_V1-4ec27966-20261002T202620Z/deploy.receipt.txt
+~~~
 
-1. merge the reviewed feature branch;
-2. stage exact merged SHA;
-3. verify presentation parity;
-4. run UI HTTP acceptance;
-5. preserve ALERT-2, CW-6, CW-5 and SEB safety invariants;
-6. cut over presentation symlink with rollback target.
+Cutover acceptance:
+
+~~~text
+STAGE_PARITY = 32/32 PASS
+UI_REFINEMENT_STATIC_PREFLIGHT = PASS
+READ_ONLY_UI_UNICODE_PREFLIGHT = PASS
+RELEASE_PARITY = 32/32 PASS
+UI_REFINEMENT_HTTP_ACCEPTANCE = PASS
+UNICODE_SYMBOL_WORKSPACE = PASS
+UNICODE_SYMBOL_ALERT_SOURCE = PASS
+UNICODE_SYMBOL_CHARTS_5M_15M_1H = PASS
+ALERT1_ALERT2_PRESERVED = PASS
+CW6_ROOT_PRESERVED = PASS
+CW5_CHARTS_PRESERVED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+Post-deploy verification independently reconfirmed health FRESH, decision_authority NONE, Unicode workspace/alert/chart PASS, browser Binance connections 0, and unchanged SEB safety invariants.
 
 ALERT-3 remains HOLD by operator request.
 

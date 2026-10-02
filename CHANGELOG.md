@@ -1,3 +1,15 @@
+## 2026-10-03 — Candidate Workspace UI Refinement V1 production cutover
+
+- Candidate Workspace UI Refinement V1 is production active from exact merged SHA 4ec279660cfb5f07843e7e757dcd8cb72c6736e3.
+- Exact-SHA cutover passed stage parity 32/32, release parity 32/32, static/read-only preflight, HTTP acceptance, Unicode workspace/alert/chart checks, ALERT-1/ALERT-2 preservation, CW-6 root preservation and CW-5 chart preservation.
+- 币安人生USDT is accepted end-to-end in Candidate Workspace; workspace, alert snapshot and 5M/15M/1H chart endpoints passed after deployment.
+- Browser Binance connections remain 0; decision authority and execution effect remain NONE.
+- SEB activation watermark remains 2026-10-01T23:09:25.097436Z; automatic promotion and READY/PAPER/Telegram/BE/LIVE mutations remain false.
+- Current presentation: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3.
+- Rollback target: /home/coin_screener_v4_0_0_rc1_1/presentation/releases/79a61731cdad77d8b49acc41007e12970254d47d.
+- Receipt: /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_UI_REFINEMENT_V1-4ec27966-20261002T202620Z/deploy.receipt.txt.
+- ALERT-3 remains HOLD by operator request.
+
 ## 2026-10-02 — Candidate Workspace UI Refinement V1 rendered QA
 
 - Reworked Candidate Workspace into a chart-dominant operational workspace from operator-annotated screenshots: compact symbol command bar, five market-context metrics preserved, Selected Symbol compacted, and redundant Charts/Alerts status cards removed.
