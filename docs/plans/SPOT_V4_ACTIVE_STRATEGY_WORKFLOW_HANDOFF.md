@@ -192,6 +192,16 @@ live rerun = PENDING ROOT
 A3 = BLOCKED
 ```
 
+### P6 A3.1 cashflow ledger — 2026-10-03
+
+A3.1 source = READY
+deposits/withdrawals = account-wide read-only
+internal transfers = Spot-adjacent read-only
+trade fills = deferred A3.2
+idempotent event ledger = YES
+account values in Git = NO
+live exact-SHA run = PENDING
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

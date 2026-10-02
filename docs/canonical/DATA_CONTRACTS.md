@@ -2704,3 +2704,66 @@ An incomplete snapshot must never be presented as complete account NAV.
 
 No Account Intelligence result may alter BS qualification, READY, PAPER,
 Telegram, BE, or LIVE execution.
+
+
+---
+
+## Account Intelligence Cashflow Ledger Contract V1 — P6 A3.1 — 2026-10-03
+
+Model:
+
+SPOT_V4_BINANCE_ACCOUNT_CASHFLOW_LEDGER_V1@1.0.0
+
+Authority:
+
+decision_authority = NONE
+execution_effect = NONE
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER_CREATE = FORBIDDEN
+WITHDRAW_CREATE = FORBIDDEN
+trade_history_ingestion_enabled = false
+
+A3.1 sources are signed read-only Binance USER_DATA GET endpoints:
+
+GET /sapi/v1/capital/deposit/hisrec
+GET /sapi/v1/capital/withdraw/history
+GET /sapi/v1/asset/transfer
+
+Every run must first re-check:
+
+GET /sapi/v1/account/apiRestrictions
+
+and fail before history reads if strict read-only permission no longer passes.
+
+Event identity:
+
+DEPOSIT:<deposit id>
+WITHDRAWAL:<withdrawal id>
+INTERNAL_TRANSFER:<tranId>:<transfer type>
+
+Same-id same-content events dedupe idempotently.
+Same-id conflicting content fails closed.
+
+Accounting classification:
+
+deposit/withdrawal = EXTERNAL flow
+Spot-adjacent wallet transfer = INTERNAL flow
+
+Internal transfers must never be counted as external deposits/withdrawals or
+trading PnL.
+
+Timestamp policy:
+
+- Binance epoch-ms source time may be normalized to UTC and WIB.
+- withdrawal string time must remain timezone-unresolved until a verified
+  source timezone rule is frozen.
+- no inferred timezone is permitted.
+
+Privacy:
+
+account event amounts/assets/ids remain in protected runtime artifacts and are
+not Git documentation content.
+
+A3.1 does not authorize trade/fill history backfill. Binance Spot fills remain
+A3.2 and require a bounded per-symbol discovery strategy.

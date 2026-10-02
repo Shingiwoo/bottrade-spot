@@ -808,3 +808,21 @@ account_nav_usdt = spot_nav_usdt + flexible_earn_nav_usdt
 ```
 
 No Earn subscribe/redeem endpoint is allowed.
+
+
+## 27. P6 A3.1 cashflow ledger source checkpoint — 2026-10-03
+
+A3 begins with a bounded account-wide cashflow ledger:
+
+- deposits;
+- withdrawals;
+- Spot-adjacent internal/universal transfers.
+
+Trade/fill history is deferred to A3.2 because Binance Spot myTrades is
+per-symbol and should not be discovered using an unbounded exchange-wide sweep.
+
+A3.1 source is read-only, idempotent, privacy-preserving in Git, and re-checks
+A1 permissions on every live run.
+
+Document:
+docs/plans/SPOT_V4_P6_A3_1_CASHFLOW_LEDGER_V1_20261003.md

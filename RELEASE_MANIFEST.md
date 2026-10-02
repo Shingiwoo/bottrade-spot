@@ -2717,3 +2717,27 @@ unchanged:
 - order/cancel/transfer/withdraw
 - A3 historical ledger
 ```
+
+
+## 2026-10-03 — P6 A3.1 Cashflow Ledger V1
+
+CHANGE_ID = SPOT_V4_P6_A3_1_CASHFLOW_LEDGER_V1
+MODEL = SPOT_V4_BINANCE_ACCOUNT_CASHFLOW_LEDGER_V1
+SCHEMA = 1.0.0
+CANONICAL_BEHAVIOR_CHANGE = YES_ACCOUNT_OBSERVABILITY
+
+canonical contract:
+docs/canonical/DATA_CONTRACTS.md
+
+scope:
+- read-only deposit history
+- read-only withdrawal history
+- read-only Spot-adjacent universal transfer history
+- A1 permission recheck
+- idempotent normalized event ledger
+
+not included:
+- Spot fills/trades (A3.2)
+- realized PnL
+- A4 reconciliation
+- any account mutation
