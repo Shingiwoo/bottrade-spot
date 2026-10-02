@@ -1,3 +1,15 @@
+## 2026-10-02 — Candidate Workspace CW-4 full 3-chart workspace
+
+- Expanded the read-only candidate chart backend from CW-3 5M-only to the frozen CW-4 selector set: 5M, 15M, 30M, 1H, 4H, and 1D.
+- Candidate Workspace now renders three same-symbol chart slots with defaults 5M / 15M / 1H.
+- Every chart has an independent timeframe selector and independent refresh/request state.
+- Each chart has its own AbortController and request-version guard in addition to the workspace symbol/version guard.
+- Retained strict backend candle bounds (60..240, default 180), 5-second backend cache, backend-only Binance REST access, and zero browser Binance connections.
+- Desktop uses a three-column chart grid; mobile collapses to one column.
+- No SnR/HHHL overlays, no BS Entry/SL/TP chart lines, no alerts, and no BS/READY/PAPER/Telegram/BE/LIVE authority mutation.
+- Post-main-merge scoped regression = 32 PASS; all six backend intervals and the default 5M/15M/1H HTTP triple acceptance passed.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — P4 FAST_PULLBACK exact-SHA runtime closeout
 
 - Deployed P4 FAST_PULLBACK Repair Shadow V1 from exact SHA `f38b7abe9fa7435e2fdec2aacf70311fa7f80f75`; source parity 2/2 PASS, tests 6/6 PASS and runtime compile PASS.
