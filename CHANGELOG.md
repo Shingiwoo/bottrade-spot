@@ -1,3 +1,18 @@
+## 2026-10-02 — Candidate Workspace ALERT-1 Price/Move + BS Entry alerts
+
+- Added browser-local ALERT-1 lifecycle to Candidate Workspace with strict JSON preview and explicit ARM.
+- PRICE supports ABOVE, BELOW, and ENTER_ZONE; MOVE supports UP_PCT and DOWN_PCT with baseline captured at ARM.
+- BS_ENTRY supports canonical READY only and reads actual current BS state from the canonical snapshot; already-READY at ARM is rejected.
+- One-shot is default; repeat requires explicit opt-in and uses a re-cross latch to avoid repeated firing while a condition remains true.
+- Added CANCEL and bounded TTL EXPIRED lifecycle states.
+- Added backend-only Binance Spot symbol price snapshot using GET /api/v3/ticker/price with 2-second cache and 10-second stale threshold.
+- Stale market data cannot trigger PRICE/MOVE; stale BS data cannot trigger BS_ENTRY.
+- Browser Notification permission is requested only on ARM; denied/unsupported notification capability leaves lifecycle visible in-page.
+- Alert definitions persist only in browser localStorage; ALERT-1 engine runs while Candidate Workspace tab is open.
+- No BS/READY/PAPER/Telegram/BE/LIVE mutation and no browser Binance connection.
+- Scoped regression 54 PASS; live MOVR alert snapshot and invalid-symbol fail-closed checks PASS.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — P1.3 consumed-plan exact 1m forensic refresh
 
 - Refreshed P1.3 against a frozen 50-row comparison snapshot and 1,662-row shadow snapshot using Binance Spot closed 1m candles.
