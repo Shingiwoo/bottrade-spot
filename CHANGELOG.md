@@ -1,3 +1,12 @@
+## 2026-10-02 — P3 exact-SHA runtime closeout
+
+- Deployed P3 Expected Move / Capture Alignment V1 from exact SHA `91bcb914d12a1d6915c722c98040de46c4dd42f2`; source parity 2/2 PASS, tests 6/6 PASS and runtime compile PASS.
+- Runtime artifact integrates 25/25 rows with zero integrity failures; 23 lane horizons are mature and only 3/23 reach the lane-objective floor, while all 25 defined target paths reach at least the lane floor.
+- FAST_PULLBACK remains diagnostic repair candidate: 17 exact mature rows, Primary +4% hit 2/17 and median 6h MFE +0.9682%.
+- MEDIUM_PULLBACK remains below semantic support: Primary +9.7712% versus +20% MEDIUM floor; only Stretch +21.6826% enters the objective and current lane-floor hit is 0/2.
+- P3 engineering integration is complete; production promotion remains blocked until the preregistered 30 exact-mature-row per-cell review gate.
+- No Lane/Strategy/Profile/Expected-Move-mode/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no restart, scheduler, or new market request.
+
 ## 2026-10-02 — P3 Expected Move / realistic capture alignment V1
 
 - Added exact P3 integration across A4 V2, A3.2 Expected Move, R4.1 target-depth, A2 lane-horizon outcomes and Lane Capture Objectives V2.
