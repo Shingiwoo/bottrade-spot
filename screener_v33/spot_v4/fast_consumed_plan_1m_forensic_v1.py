@@ -189,6 +189,7 @@ def build_forensic_snapshot(
     audited_rows: list[dict[str, Any]],
     *,
     evaluated_at: datetime | None = None,
+    holdout_watermark: datetime | None = None,
 ) -> dict[str, Any]:
     now = evaluated_at or datetime.now(UTC)
     if now.tzinfo is None:
@@ -201,6 +202,37 @@ def build_forensic_snapshot(
         row for row in audited_rows
         if row.get("comparison_class") == "REPEAT_REQUALIFICATION"
     ]
+
+    watermark = holdout_watermark
+    if watermark is not None and watermark.tzinfo is None:
+        watermark = watermark.replace(tzinfo=UTC)
+    if watermark is not None:
+        watermark = watermark.astimezone(UTC)
+
+    def _is_holdout(row: Mapping[str, Any]) -> bool:
+        if watermark is None:
+            return False
+        frozen = _parse(row.get("fresh_frozen_at"))
+        return frozen is not None and frozen > watermark
+
+    primary_holdout = [row for row in primary if _is_holdout(row)]
+    repeat_holdout = [row for row in repeat if _is_holdout(row)]
+    primary_holdout_summary = _class_summary(
+        primary_holdout,
+        minimum_decisive=PRIMARY_MIN_NEW_HOLDOUT_DECISIVE,
+    )
+    repeat_holdout_summary = _class_summary(
+        repeat_holdout,
+        minimum_decisive=REPEAT_MIN_NEW_HOLDOUT_DECISIVE,
+    )
+    policy_gate_ready = bool(
+        watermark is not None
+        and primary_holdout_summary["verified_decisive"]
+        >= PRIMARY_MIN_NEW_HOLDOUT_DECISIVE
+        and repeat_holdout_summary["verified_decisive"]
+        >= REPEAT_MIN_NEW_HOLDOUT_DECISIVE
+    )
+
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -220,6 +252,18 @@ def build_forensic_snapshot(
             "historical_backfill": "FORENSIC_ONLY_NOT_FORWARD_EVIDENCE",
             "source_shadow_rewritten": False,
         },
+        "holdout_contract": {
+            "watermark": _iso(watermark) if watermark is not None else None,
+            "only_rows_frozen_after_watermark_count": True,
+            "primary_min_new_verified_decisive": PRIMARY_MIN_NEW_HOLDOUT_DECISIVE,
+            "repeat_min_new_verified_decisive": REPEAT_MIN_NEW_HOLDOUT_DECISIVE,
+            "same_development_cohort_cannot_close_policy_gate": True,
+            "policy_gate_state": (
+                "READY_FOR_INDEPENDENT_POLICY_REVIEW"
+                if policy_gate_ready
+                else "KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT"
+            ),
+        },
         "summary": {
             "primary": _class_summary(
                 primary,
@@ -229,6 +273,8 @@ def build_forensic_snapshot(
                 repeat,
                 minimum_decisive=REPEAT_MIN_VERIFIED_DECISIVE,
             ),
+            "primary_independent_holdout": primary_holdout_summary,
+            "repeat_independent_holdout": repeat_holdout_summary,
             "total_rows_audited": len(audited_rows),
             "total_observer_mismatch_count": sum(
                 row["observer_matches_verified_1m"] is False
@@ -257,6 +303,8 @@ __all__ = [
     "SCHEMA_VERSION",
     "PRIMARY_MIN_VERIFIED_DECISIVE",
     "REPEAT_MIN_VERIFIED_DECISIVE",
+    "PRIMARY_MIN_NEW_HOLDOUT_DECISIVE",
+    "REPEAT_MIN_NEW_HOLDOUT_DECISIVE",
     "audit_row",
     "build_forensic_snapshot",
 ]
