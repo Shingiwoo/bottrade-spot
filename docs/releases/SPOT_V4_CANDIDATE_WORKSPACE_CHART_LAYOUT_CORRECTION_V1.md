@@ -89,3 +89,67 @@ ALERT-3 remains HOLD by operator request.
 ## Deployment
 
 Production remains on UI Refinement V1 SHA 4ec279660cfb5f07843e7e757dcd8cb72c6736e3 until exact-SHA presentation cutover passes.
+
+### First cutover attempt — rolled back safely
+
+The first exact-SHA cutover of `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59` reached:
+
+~~~text
+STAGE_PARITY = 32/32 PASS
+CHART_LAYOUT_STATIC_PREFLIGHT = PASS
+READ_ONLY_CHART_LAYOUT_PREFLIGHT = PASS
+RELEASE_PARITY = 32/32 PASS
+~~~
+
+The first post-restart request to:
+
+~~~text
+/api/v2/candidate-workspace/币安人生USDT
+~~~
+
+timed out at the 45-second acceptance timeout. Automatic rollback restored:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+~~~
+
+No runtime/source corruption occurred.
+
+Exact-SHA isolated cold-start probing then measured:
+
+~~~text
+cold candidate workspace call = 28.133s
+second call = 0.010s
+third call = 0.007s
+~~~
+
+A separate cold probe using BTCUSDT first measured:
+
+~~~text
+BTCUSDT warm-up = 32.922s
+币安人生USDT after warm-up = 0.005s
+5M chart = 0.278s
+15M chart = 0.265s
+1H chart = 0.259s
+~~~
+
+Conclusion: the rollback was caused by transient post-restart cold-start/cache latency, not by the chart-layout source.
+
+Cutover V2 keeps the same deploy SHA and adds a post-health backend warm-up:
+
+~~~text
+symbol = BTCUSDT
+timeout = 120s
+attempts = 2
+retry delay = 5s
+~~~
+
+After warm-up, the original Unicode workspace/alert/chart acceptance remains unchanged.
+
+V2 script:
+
+~~~text
+/mnt/spot/ext/tmp/spot_v4_candidate_workspace_chart_layout_cutover_v2_95c89ca3.sh
+~~~
+
+ALERT-3 remains HOLD.
