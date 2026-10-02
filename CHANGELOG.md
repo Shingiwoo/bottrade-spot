@@ -1,3 +1,17 @@
+## 2026-10-02 — Candidate Workspace ALERT-2 Custom Plan import
+
+- Added SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 import with strict JSON validation, normalized preview, and explicit ARM CUSTOM PLAN.
+- Imported plans are USER_MANUAL_ALERT artifacts with decision_authority=NONE, execution_effect=NONE, canonical_ready=false, automatic_promotion=false, and all READY/PAPER/Telegram/BE/LIVE mutation flags false.
+- V1 supports ZONE entry geometry for LONG/SHORT, 1-10 monotonic targets, bounded invalidation geometry, 0.25-72h expiry, repeat boolean, and note <=500 chars.
+- Enabled deterministic conditions: PRICE_IN_ZONE, PRICE_ABOVE/BELOW, CANDLE_CLOSE_ABOVE/BELOW, MOVE_UP/DOWN_PCT, HH/HL/LH/LL_CONFIRMED, BS_STATUS_IN.
+- SNR_BREAK/SNR_RECLAIM/SNR_RETEST/BLOCKER_CLEARED are explicitly rejected in V1; unknown conditions and unknown JSON keys fail validation.
+- PRICE_IN_ZONE is required exactly once; candle-close conditions use only fully closed candles; confirmed structure uses CW-5 presentation projection with bounded within_bars recency.
+- Editing imported JSON after validation invalidates preview and disables ARM until re-validation.
+- Custom plan ARM re-verifies fresh internal market/BS/chart sources and rejects an already-true full condition set.
+- No eval/Function/free-form expression path exists; browser Binance connections remain 0.
+- Scoped regression 62 PASS; isolated Candidate Workspace, alert source, chart source, and metadata acceptance PASS.
+- Production cutover remains pending exact merged SHA.
+
 ## 2026-10-02 — Candidate Workspace ALERT-1 production cutover
 
 - ALERT-1 is production active at exact SHA `a6d54b473fd57d931aa26f71b6a6522b9c828abc`.

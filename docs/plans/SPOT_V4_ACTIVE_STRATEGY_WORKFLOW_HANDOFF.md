@@ -719,6 +719,128 @@ ALERT-1 exact-SHA production cutover is accepted. Post-deploy verification confi
 
 Next P7 stage: **ALERT-2 — Custom Plan import / strict JSON validation / preview / explicit ARM**.
 
+### ALERT-2 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = PRODUCTION_ACTIVE
+ALERT-2 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Custom plan model:
+
+~~~text
+SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1
+authority = USER_MANUAL_ALERT
+decision_authority = NONE
+execution_effect = NONE
+canonical_ready = false
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+canonical_telegram_signal_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+V1 geometry:
+
+~~~text
+side = LONG / SHORT
+timeframe = 5M / 15M / 30M / 1H / 4H / 1D
+entry.type = ZONE
+LONG invalidation < entry.low
+SHORT invalidation > entry.high
+targets = 1..10 and monotonic in trade direction
+expires_in_hours = 0.25..72
+repeat = boolean
+note <= 500 chars
+~~~
+
+Enabled conditions:
+
+~~~text
+PRICE_IN_ZONE
+PRICE_ABOVE
+PRICE_BELOW
+CANDLE_CLOSE_ABOVE
+CANDLE_CLOSE_BELOW
+MOVE_UP_PCT
+MOVE_DOWN_PCT
+HH_CONFIRMED
+HL_CONFIRMED
+LH_CONFIRMED
+LL_CONFIRMED
+BS_STATUS_IN
+~~~
+
+Explicitly rejected in V1:
+
+~~~text
+SNR_BREAK
+SNR_RECLAIM
+SNR_RETEST
+BLOCKER_CLEARED
+unknown conditions
+unknown object keys
+free-form expressions/code
+~~~
+
+Causal rules:
+
+~~~text
+PRICE_IN_ZONE required exactly once
+MOVE baseline captured at ARM
+CANDLE_CLOSE uses latest fully closed candle only
+HH/HL/LH/LL uses confirmed CW-5 projection
+within_bars = 1..20, default 6
+BS_STATUS_IN reads current canonical BS state
+stale market / stale BS / unavailable chart = no trigger
+~~~
+
+Operator flow:
+
+~~~text
+paste JSON
+→ Validate Import
+→ normalized strict JSON preview
+→ explicit ARM CUSTOM PLAN
+→ fresh internal source verification
+→ browser-local ARMED lifecycle
+~~~
+
+Editing JSON after validation clears validation and disables ARM.
+
+ALERT-1 limits remain:
+
+~~~text
+poll = 5s
+max armed = 20
+max active symbols = 8
+max retained rows = 50
+one-shot default / repeat explicit
+CANCEL / EXPIRED preserved
+~~~
+
+ALERT-2 adds no Binance endpoint and no browser Binance connection; it reuses BOTTRADE internal alert-snapshot and chart endpoints.
+
+Validation:
+
+~~~text
+Node syntax = PASS
+ALERT2/ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 62 PASS
+isolated Candidate Workspace ALERT-2 page = PASS
+live internal alert source = PASS
+live internal 15M chart source = PASS
+custom-plan metadata = PASS
+browser Binance connections = 0
+~~~
+
+Next P7 stage after exact-SHA ALERT-2 production acceptance: **ALERT-3 — repeat + separate custom Telegram delivery / delivery receipts / failure state**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:

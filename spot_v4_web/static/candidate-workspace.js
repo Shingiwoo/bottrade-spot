@@ -12,6 +12,8 @@ const workspaceState = {
     rows: [],
     pollTimer: null,
     pollInFlight: false,
+    validatedCustomPlan: null,
+    customValidationSeq: 0,
   },
 };
 
@@ -412,6 +414,388 @@ const ALERT_TYPES = {
   ],
 };
 
+const CUSTOM_PLAN_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1";
+const CUSTOM_PLAN_MODEL = "SPOT_V4_BROWSER_LOCAL_ALERT2_V1";
+const CUSTOM_PLAN_TF = new Map([
+  ["5M","5m"], ["15M","15m"], ["30M","30m"],
+  ["1H","1h"], ["4H","4h"], ["1D","1d"],
+]);
+const CUSTOM_PLAN_BS_STATES = new Set(["NONE","CANDIDATE","READY","OPEN"]);
+const CUSTOM_PLAN_CONDITIONS = new Set([
+  "PRICE_IN_ZONE",
+  "PRICE_ABOVE",
+  "PRICE_BELOW",
+  "CANDLE_CLOSE_ABOVE",
+  "CANDLE_CLOSE_BELOW",
+  "MOVE_UP_PCT",
+  "MOVE_DOWN_PCT",
+  "HH_CONFIRMED",
+  "HL_CONFIRMED",
+  "LH_CONFIRMED",
+  "LL_CONFIRMED",
+  "BS_STATUS_IN",
+]);
+const CUSTOM_PLAN_UNSUPPORTED_CANDIDATE_CONDITIONS = new Set([
+  "SNR_BREAK", "SNR_RECLAIM", "SNR_RETEST", "BLOCKER_CLEARED",
+]);
+
+function plainObject(value) {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function strictKeys(obj, allowed, required, path) {
+  if (!plainObject(obj)) return path + "_MUST_BE_OBJECT";
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) return path + "_UNKNOWN_KEY_" + key;
+  }
+  for (const key of required) {
+    if (!(key in obj)) return path + "_MISSING_" + key;
+  }
+  return null;
+}
+
+function finitePositive(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+function normalizeCustomTimeframe(value) {
+  const tf = String(value || "").trim().toUpperCase();
+  return CUSTOM_PLAN_TF.has(tf) ? tf : null;
+}
+
+function validateCustomCondition(raw, planTimeframe) {
+  if (!plainObject(raw)) return {ok:false, error:"CONDITION_MUST_BE_OBJECT"};
+  const type = String(raw.type || "").trim().toUpperCase();
+  if (!type) return {ok:false, error:"CONDITION_TYPE_REQUIRED"};
+  if (CUSTOM_PLAN_UNSUPPORTED_CANDIDATE_CONDITIONS.has(type)) {
+    return {ok:false, error:"CONDITION_NOT_ENABLED_V1_" + type};
+  }
+  if (!CUSTOM_PLAN_CONDITIONS.has(type)) {
+    return {ok:false, error:"UNKNOWN_CONDITION_" + type};
+  }
+
+  if (type === "PRICE_IN_ZONE") {
+    const err = strictKeys(raw, ["type"], ["type"], "CONDITION_" + type);
+    return err ? {ok:false,error:err} : {ok:true, condition:{type}};
+  }
+
+  if (type === "PRICE_ABOVE" || type === "PRICE_BELOW") {
+    const err = strictKeys(raw, ["type","price"], ["type","price"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const price = finitePositive(raw.price);
+    if (price == null) return {ok:false,error:type + "_PRICE_INVALID"};
+    return {ok:true, condition:{type,price}};
+  }
+
+  if (type === "CANDLE_CLOSE_ABOVE" || type === "CANDLE_CLOSE_BELOW") {
+    const err = strictKeys(raw, ["type","price","timeframe"], ["type","price"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const price = finitePositive(raw.price);
+    const timeframe = normalizeCustomTimeframe(raw.timeframe || planTimeframe);
+    if (price == null) return {ok:false,error:type + "_PRICE_INVALID"};
+    if (!timeframe) return {ok:false,error:type + "_TIMEFRAME_INVALID"};
+    return {ok:true, condition:{type,price,timeframe}};
+  }
+
+  if (type === "MOVE_UP_PCT" || type === "MOVE_DOWN_PCT") {
+    const err = strictKeys(raw, ["type","pct"], ["type","pct"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const pct = Number(raw.pct);
+    if (!Number.isFinite(pct) || pct <= 0 || pct > 1000) {
+      return {ok:false,error:type + "_PCT_OUT_OF_RANGE"};
+    }
+    return {ok:true, condition:{type,pct}};
+  }
+
+  if (["HH_CONFIRMED","HL_CONFIRMED","LH_CONFIRMED","LL_CONFIRMED"].includes(type)) {
+    const err = strictKeys(raw, ["type","timeframe","within_bars"], ["type"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const timeframe = normalizeCustomTimeframe(raw.timeframe || planTimeframe);
+    const withinBars = raw.within_bars == null ? 6 : Number(raw.within_bars);
+    if (!timeframe) return {ok:false,error:type + "_TIMEFRAME_INVALID"};
+    if (!Number.isInteger(withinBars) || withinBars < 1 || withinBars > 20) {
+      return {ok:false,error:type + "_WITHIN_BARS_OUT_OF_RANGE"};
+    }
+    return {ok:true, condition:{type,timeframe,within_bars:withinBars}};
+  }
+
+  if (type === "BS_STATUS_IN") {
+    const err = strictKeys(raw, ["type","states"], ["type","states"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    if (!Array.isArray(raw.states) || raw.states.length < 1 || raw.states.length > 4) {
+      return {ok:false,error:"BS_STATUS_IN_STATES_INVALID"};
+    }
+    const states = [...new Set(raw.states.map(value => String(value || "").trim().toUpperCase()))];
+    if (!states.length || states.some(value => !CUSTOM_PLAN_BS_STATES.has(value))) {
+      return {ok:false,error:"BS_STATUS_IN_UNKNOWN_STATE"};
+    }
+    return {ok:true, condition:{type,states}};
+  }
+  return {ok:false,error:"UNKNOWN_CONDITION_" + type};
+}
+
+function validateCustomPlanObject(raw) {
+  const topError = strictKeys(
+    raw,
+    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat","note"],
+    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat"],
+    "PLAN"
+  );
+  if (topError) return {ok:false,error:topError};
+  if (raw.schema !== CUSTOM_PLAN_SCHEMA) return {ok:false,error:"SCHEMA_MISMATCH"};
+
+  const symbol = normalizeCandidateSymbol(raw.symbol);
+  if (!symbol) return {ok:false,error:"SYMBOL_INVALID"};
+  const side = String(raw.side || "").trim().toUpperCase();
+  if (!["LONG","SHORT"].includes(side)) return {ok:false,error:"SIDE_MUST_BE_LONG_OR_SHORT"};
+  const timeframe = normalizeCustomTimeframe(raw.timeframe);
+  if (!timeframe) return {ok:false,error:"TIMEFRAME_UNSUPPORTED"};
+
+  const entryError = strictKeys(raw.entry, ["type","low","high"], ["type","low","high"], "ENTRY");
+  if (entryError) return {ok:false,error:entryError};
+  if (String(raw.entry.type || "").toUpperCase() !== "ZONE") {
+    return {ok:false,error:"ENTRY_TYPE_ONLY_ZONE_V1"};
+  }
+  const low = finitePositive(raw.entry.low);
+  const high = finitePositive(raw.entry.high);
+  if (low == null || high == null || !(high > low)) {
+    return {ok:false,error:"ENTRY_ZONE_GEOMETRY_INVALID"};
+  }
+
+  const invalidation = finitePositive(raw.invalidation);
+  if (invalidation == null) return {ok:false,error:"INVALIDATION_INVALID"};
+  if (side === "LONG" && !(invalidation < low)) {
+    return {ok:false,error:"LONG_INVALIDATION_MUST_BE_BELOW_ENTRY"};
+  }
+  if (side === "SHORT" && !(invalidation > high)) {
+    return {ok:false,error:"SHORT_INVALIDATION_MUST_BE_ABOVE_ENTRY"};
+  }
+
+  if (!Array.isArray(raw.targets) || raw.targets.length < 1 || raw.targets.length > 10) {
+    return {ok:false,error:"TARGETS_COUNT_INVALID"};
+  }
+  const targets = raw.targets.map(finitePositive);
+  if (targets.some(value => value == null)) return {ok:false,error:"TARGET_PRICE_INVALID"};
+  if (side === "LONG") {
+    if (targets.some(value => !(value > high))) return {ok:false,error:"LONG_TARGET_MUST_BE_ABOVE_ENTRY"};
+    for (let i=1;i<targets.length;i+=1) {
+      if (!(targets[i] > targets[i-1])) return {ok:false,error:"LONG_TARGETS_MUST_ASCEND"};
+    }
+  } else {
+    if (targets.some(value => !(value < low))) return {ok:false,error:"SHORT_TARGET_MUST_BE_BELOW_ENTRY"};
+    for (let i=1;i<targets.length;i+=1) {
+      if (!(targets[i] < targets[i-1])) return {ok:false,error:"SHORT_TARGETS_MUST_DESCEND"};
+    }
+  }
+
+  const conditionsError = strictKeys(raw.conditions, ["all"], ["all"], "CONDITIONS");
+  if (conditionsError) return {ok:false,error:conditionsError};
+  if (!Array.isArray(raw.conditions.all) || raw.conditions.all.length < 1 || raw.conditions.all.length > 8) {
+    return {ok:false,error:"CONDITIONS_ALL_COUNT_INVALID"};
+  }
+  const conditions = [];
+  let zoneConditionCount = 0;
+  const seen = new Set();
+  for (const item of raw.conditions.all) {
+    const checked = validateCustomCondition(item, timeframe);
+    if (!checked.ok) return checked;
+    const condition = checked.condition;
+    const identity = condition.type + ":" + (condition.timeframe || "") + ":" +
+      (condition.price ?? "") + ":" + JSON.stringify(condition.states || []);
+    if (seen.has(identity)) return {ok:false,error:"DUPLICATE_CONDITION_" + condition.type};
+    seen.add(identity);
+    if (condition.type === "PRICE_IN_ZONE") zoneConditionCount += 1;
+    conditions.push(condition);
+  }
+  if (zoneConditionCount !== 1) return {ok:false,error:"PRICE_IN_ZONE_REQUIRED_EXACTLY_ONCE"};
+
+  const expiresHours = Number(raw.expires_in_hours);
+  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > 72) {
+    return {ok:false,error:"EXPIRES_IN_HOURS_OUT_OF_RANGE"};
+  }
+  if (typeof raw.repeat !== "boolean") return {ok:false,error:"REPEAT_MUST_BE_BOOLEAN"};
+  const note = raw.note == null ? "" : String(raw.note);
+  if (note.length > 500) return {ok:false,error:"NOTE_TOO_LONG"};
+
+  return {ok:true,plan:{
+    schema:CUSTOM_PLAN_SCHEMA,
+    symbol,
+    side,
+    timeframe,
+    entry:{type:"ZONE",low,high},
+    conditions:{all:conditions},
+    invalidation,
+    targets,
+    expires_in_hours:expiresHours,
+    repeat:raw.repeat,
+    note,
+    authority:"USER_MANUAL_ALERT",
+    decision_authority:"NONE",
+    execution_effect:"NONE",
+    canonical_ready:false,
+    automatic_promotion:false,
+    ready_mutation:false,
+    paper_mutation:false,
+    canonical_telegram_signal_mutation:false,
+    be_mutation:false,
+    live_order_change:false,
+  }};
+}
+
+function parseAndValidateCustomPlan(text) {
+  let raw;
+  try {
+    raw = JSON.parse(String(text || ""));
+  } catch (_) {
+    return {ok:false,error:"MALFORMED_JSON"};
+  }
+  return validateCustomPlanObject(raw);
+}
+
+function invalidateCustomPlanImport(message="NOT VALIDATED") {
+  workspaceState.alerts.customValidationSeq += 1;
+  workspaceState.alerts.validatedCustomPlan = null;
+  $("customPlanValidationStatus").textContent = message;
+  $("armCustomPlanBtn").disabled = true;
+  $("customPlanPreview").textContent = JSON.stringify({valid:false,status:message}, null, 2);
+}
+
+function validateCustomPlanImport() {
+  const result = parseAndValidateCustomPlan($("customPlanInput").value);
+  workspaceState.alerts.customValidationSeq += 1;
+  if (!result.ok) {
+    workspaceState.alerts.validatedCustomPlan = null;
+    $("customPlanValidationStatus").textContent = "REJECTED · " + result.error;
+    $("customPlanPreview").textContent = JSON.stringify({valid:false,error:result.error}, null, 2);
+    $("armCustomPlanBtn").disabled = true;
+    return result;
+  }
+  const frozen = JSON.parse(JSON.stringify(result.plan));
+  workspaceState.alerts.validatedCustomPlan = frozen;
+  $("customPlanValidationStatus").textContent = "VALIDATED · REVIEW BEFORE ARM";
+  $("customPlanPreview").textContent = JSON.stringify(frozen, null, 2);
+  $("armCustomPlanBtn").disabled = false;
+  return {ok:true,plan:frozen};
+}
+
+function customPlanChartIntervals(plan) {
+  const intervals = new Set();
+  for (const condition of plan?.conditions?.all || []) {
+    if (condition.timeframe && (
+      condition.type.startsWith("CANDLE_CLOSE_") || condition.type.endsWith("_CONFIRMED")
+    )) {
+      const interval = CUSTOM_PLAN_TF.get(condition.timeframe);
+      if (interval) intervals.add(interval);
+    }
+  }
+  return [...intervals];
+}
+
+async function fetchCustomChartSnapshot(symbol, interval) {
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!normalized || ![...CUSTOM_PLAN_TF.values()].includes(interval)) {
+    throw new Error("CUSTOM_CHART_REQUEST_INVALID");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const query = new URLSearchParams({interval,limit:"180"});
+    const response = await fetch(
+      "/api/v2/candidate-chart/" + encodeURIComponent(normalized) + "?" + query.toString(),
+      {cache:"no-store",signal:controller.signal}
+    );
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) throw new Error("CUSTOM_CHART_SYMBOL_MISMATCH");
+    if (payload?.interval !== interval) throw new Error("CUSTOM_CHART_INTERVAL_MISMATCH");
+    if (
+      payload?.ui?.decision_authority !== "NONE"
+      || payload?.ui?.execution_effect !== "NONE"
+      || payload?.ui?.browser_binance_connections !== 0
+      || payload?.ui?.overlay_bs_authority !== false
+    ) throw new Error("CUSTOM_CHART_AUTHORITY_INVARIANT");
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function latestClosedCandle(chart, nowMs=Date.now()) {
+  const candles = Array.isArray(chart?.candles) ? chart.candles : [];
+  for (let i=candles.length-1;i>=0;i-=1) {
+    const closeTime = Number(candles[i]?.close_time_ms);
+    if (Number.isFinite(closeTime) && closeTime < nowMs) return candles[i];
+  }
+  return null;
+}
+
+function customPlanConditionResult(condition, row, snapshot, charts, nowMs=Date.now()) {
+  const plan = row.custom_plan;
+  const price = Number(snapshot?.market?.price);
+  if (condition.type !== "BS_STATUS_IN" && snapshot?.market?.stale !== false) {
+    return {ok:false,unavailable:true,reason:"STALE_MARKET"};
+  }
+  if (condition.type !== "BS_STATUS_IN" && !(price > 0)) {
+    return {ok:false,unavailable:true,reason:"INVALID_MARKET"};
+  }
+  if (condition.type === "PRICE_IN_ZONE") {
+    return {ok:true,value:price >= plan.entry.low && price <= plan.entry.high};
+  }
+  if (condition.type === "PRICE_ABOVE") return {ok:true,value:price >= condition.price};
+  if (condition.type === "PRICE_BELOW") return {ok:true,value:price <= condition.price};
+  if (condition.type === "MOVE_UP_PCT" || condition.type === "MOVE_DOWN_PCT") {
+    const base = Number(row.baseline_price);
+    if (!(base > 0)) return {ok:false,unavailable:true,reason:"BASELINE_UNAVAILABLE"};
+    const move = 100 * (price / base - 1);
+    return {ok:true,value:condition.type === "MOVE_UP_PCT" ? move >= condition.pct : move <= -condition.pct};
+  }
+  if (condition.type === "BS_STATUS_IN") {
+    if (snapshot?.bs?.stale !== false) return {ok:false,unavailable:true,reason:"STALE_BS"};
+    return {ok:true,value:condition.states.includes(snapshot?.bs?.state)};
+  }
+
+  const interval = CUSTOM_PLAN_TF.get(condition.timeframe || plan.timeframe);
+  const chart = charts.get(row.symbol + "|" + interval);
+  if (!chart || chart.error) return {ok:false,unavailable:true,reason:"CHART_UNAVAILABLE"};
+
+  if (condition.type === "CANDLE_CLOSE_ABOVE" || condition.type === "CANDLE_CLOSE_BELOW") {
+    const candle = latestClosedCandle(chart, nowMs);
+    const close = Number(candle?.close);
+    if (!(close > 0)) return {ok:false,unavailable:true,reason:"CLOSED_CANDLE_UNAVAILABLE"};
+    return {ok:true,value:condition.type === "CANDLE_CLOSE_ABOVE" ? close >= condition.price : close <= condition.price};
+  }
+
+  if (condition.type.endsWith("_CONFIRMED")) {
+    const expected = condition.type.replace("_CONFIRMED","");
+    const pivots = Array.isArray(chart?.presentation_overlays?.pivots)
+      ? chart.presentation_overlays.pivots : [];
+    const candleCount = Number(chart?.candle_count || 0);
+    if (!candleCount) return {ok:false,unavailable:true,reason:"PIVOT_SOURCE_UNAVAILABLE"};
+    const floor = Math.max(0, candleCount - Number(condition.within_bars || 6));
+    const matched = pivots.some(point =>
+      point?.label === expected
+      && Number.isInteger(Number(point?.index))
+      && Number(point.index) >= floor
+    );
+    return {ok:true,value:matched};
+  }
+  return {ok:false,unavailable:true,reason:"CONDITION_NOT_IMPLEMENTED"};
+}
+
+function evaluateCustomPlan(row, snapshot, charts, nowMs=Date.now()) {
+  if (!row?.custom_plan) return {ok:false,unavailable:true,reason:"CUSTOM_PLAN_MISSING"};
+  const details = [];
+  for (const condition of row.custom_plan.conditions.all) {
+    const result = customPlanConditionResult(condition,row,snapshot,charts,nowMs);
+    if (!result.ok) return result;
+    details.push({type:condition.type,value:Boolean(result.value)});
+    if (!result.value) return {ok:true,value:false,details};
+  }
+  return {ok:true,value:true,details};
+}
+
+
 function loadAlertRows() {
   try {
     const raw = JSON.parse(localStorage.getItem(ALERT_STORAGE_KEY) || "[]");
@@ -421,7 +805,7 @@ function loadAlertRows() {
           && row.schema_version === ALERT_SCHEMA_VERSION
           && typeof row.id === "string"
           && typeof row.symbol === "string"
-          && ["PRICE","MOVE","BS_ENTRY"].includes(row.alert_type)
+          && ["PRICE","MOVE","BS_ENTRY","CUSTOM_PLAN"].includes(row.alert_type)
           && ["ARMED","TRIGGERED","CANCELLED","EXPIRED"].includes(row.status)
         ).slice(0, ALERT_MAX_ROWS)
       : [];
@@ -532,6 +916,11 @@ function alertRuleText(row) {
   if (row.alert_type === "MOVE") {
     return (row.condition === "UP_PCT" ? "Move up ≥ " : "Move down ≥ ") + Number(t.pct).toFixed(2) + "%";
   }
+  if (row.alert_type === "CUSTOM_PLAN") {
+    const plan = row.custom_plan || {};
+    return "CUSTOM PLAN · " + String(plan.side || "—") + " · ZONE " +
+      fmtPrice(plan?.entry?.low) + " – " + fmtPrice(plan?.entry?.high);
+  }
   return "Canonical BS = READY";
 }
 
@@ -551,7 +940,10 @@ function renderAlertRows() {
         : "";
       return '<div class="candidate-alert-row">' +
         '<div><strong>' + escapeHtml(row.symbol + " · " + alertRuleText(row)) + '</strong>' +
-          '<small>' + escapeHtml(row.alert_type + " · " + (row.repeat ? "REPEAT" : "ONE-SHOT")) + '</small></div>' +
+          '<small>' + escapeHtml(
+            (row.alert_type === "CUSTOM_PLAN" ? "CUSTOM PLAN · USER_MANUAL_ALERT" : row.alert_type) +
+            " · " + (row.repeat ? "REPEAT" : "ONE-SHOT")
+          ) + '</small></div>' +
         '<div><span class="candidate-alert-state ' + escapeHtml(stateClass) + '">' + escapeHtml(row.status) + '</span>' +
           '<small>' + escapeHtml(evalText + triggerText) + '</small></div>' +
         '<div><strong>' + escapeHtml(row.expires_at ? new Date(row.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "—") + '</strong>' +
@@ -563,7 +955,7 @@ function renderAlertRows() {
   const armed = rows.filter(row => row.status === "ARMED").length;
   const triggered = rows.filter(row => row.status === "TRIGGERED").length;
   const staleSkipped = rows.filter(row => String(row.last_eval_result || "").includes("STALE")).length;
-  $("alertStatusLabel").textContent = "ALERT-1 · " + armed + " ARMED";
+  $("alertStatusLabel").textContent = "ALERT-1 + ALERT-2 · " + armed + " ARMED";
   $("alertEngineStatus").textContent =
     armed + " armed · " + triggered + " triggered · " + staleSkipped +
     " stale-skipped · poll " + (ALERT_POLL_MS / 1000) + "s · tab must remain open";
@@ -584,13 +976,18 @@ function emitWebNotification(row, snapshot) {
   const price = snapshot?.market?.price;
   const body = row.alert_type === "BS_ENTRY"
     ? row.symbol + " canonical BS READY"
-    : row.symbol + " " + alertRuleText(row) + " · price " + fmtPrice(price);
+    : row.alert_type === "CUSTOM_PLAN"
+      ? row.symbol + " CUSTOM PLAN condition met · Canonical BS READY: NO"
+      : row.symbol + " " + alertRuleText(row) + " · price " + fmtPrice(price);
   try {
-    new Notification("BOTTRADE Alert · " + row.symbol, {
-      body,
-      tag: "bottrade-alert-" + row.id,
-      renotify: Boolean(row.repeat),
-    });
+    new Notification(
+      (row.alert_type === "CUSTOM_PLAN" ? "CUSTOM ENTRY ALERT · " : "BOTTRADE Alert · ") + row.symbol,
+      {
+        body,
+        tag: "bottrade-alert-" + row.id,
+        renotify: Boolean(row.repeat),
+      }
+    );
   } catch (_) {}
 }
 
@@ -687,6 +1084,23 @@ async function evaluateAlertEngine() {
       }
     }));
 
+    const chartKeys = new Set();
+    for (const row of armed) {
+      if (row.alert_type !== "CUSTOM_PLAN" || !row.custom_plan) continue;
+      for (const interval of customPlanChartIntervals(row.custom_plan)) {
+        chartKeys.add(row.symbol + "|" + interval);
+      }
+    }
+    const charts = new Map();
+    await Promise.all([...chartKeys].map(async key => {
+      const [symbol, interval] = key.split("|");
+      try {
+        charts.set(key, await fetchCustomChartSnapshot(symbol, interval));
+      } catch (err) {
+        charts.set(key, {error:String(err?.message || err)});
+      }
+    }));
+
     const nowMs = Date.now();
     for (const row of armed) {
       if (row.status !== "ARMED") continue;
@@ -697,6 +1111,7 @@ async function evaluateAlertEngine() {
         changed = true;
         continue;
       }
+
       const snapshot = snapshots.get(row.symbol);
       if (!snapshot || snapshot.error) {
         row.last_eval_at = new Date(nowMs).toISOString();
@@ -709,18 +1124,30 @@ async function evaluateAlertEngine() {
       row.last_price = snapshot?.market?.price ?? null;
       row.last_bs_state = snapshot?.bs?.state || "UNKNOWN";
 
-      if (row.alert_type === "BS_ENTRY" && snapshot?.bs?.stale !== false) {
-        row.last_eval_result = "STALE_BS_SKIPPED";
-        changed = true;
-        continue;
-      }
-      if (row.alert_type !== "BS_ENTRY" && snapshot?.market?.stale !== false) {
-        row.last_eval_result = "STALE_MARKET_SKIPPED";
-        changed = true;
-        continue;
+      let condition = null;
+      if (row.alert_type === "CUSTOM_PLAN") {
+        const result = evaluateCustomPlan(row, snapshot, charts, nowMs);
+        if (!result.ok) {
+          row.last_eval_result = "CUSTOM_" + String(result.reason || "SOURCE_UNAVAILABLE") + "_SKIPPED";
+          changed = true;
+          continue;
+        }
+        row.last_condition_detail = result.details || [];
+        condition = Boolean(result.value);
+      } else {
+        if (row.alert_type === "BS_ENTRY" && snapshot?.bs?.stale !== false) {
+          row.last_eval_result = "STALE_BS_SKIPPED";
+          changed = true;
+          continue;
+        }
+        if (row.alert_type !== "BS_ENTRY" && snapshot?.market?.stale !== false) {
+          row.last_eval_result = "STALE_MARKET_SKIPPED";
+          changed = true;
+          continue;
+        }
+        condition = alertConditionTrue(row, snapshot);
       }
 
-      const condition = alertConditionTrue(row, snapshot);
       if (condition === null) {
         row.last_eval_result = "INVALID_SOURCE_SKIPPED";
         changed = true;
@@ -831,6 +1258,114 @@ async function armAlertFromForm(event) {
   }
 }
 
+async function armValidatedCustomPlan() {
+  const plan = workspaceState.alerts.validatedCustomPlan
+    ? JSON.parse(JSON.stringify(workspaceState.alerts.validatedCustomPlan))
+    : null;
+  if (!plan) {
+    $("customPlanValidationStatus").textContent = "VALIDATE IMPORT BEFORE ARM";
+    return;
+  }
+
+  const armedRows = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+  if (armedRows.length >= ALERT_MAX_ARMED) {
+    $("customPlanValidationStatus").textContent = "MAX_ARMED_ALERTS_REACHED";
+    return;
+  }
+  const activeSymbols = new Set(armedRows.map(row => row.symbol));
+  activeSymbols.add(plan.symbol);
+  if (activeSymbols.size > ALERT_MAX_ACTIVE_SYMBOLS) {
+    $("customPlanValidationStatus").textContent = "MAX_ACTIVE_SYMBOLS_REACHED";
+    return;
+  }
+
+  const validationSeq = workspaceState.alerts.customValidationSeq;
+  $("armCustomPlanBtn").disabled = true;
+  $("customPlanValidationStatus").textContent = "ARMING · VERIFYING SOURCES";
+  try {
+    const permissionPromise = requestWebNotificationPermission();
+    const snapshotPromise = fetchAlertSnapshot(plan.symbol);
+    const chartIntervals = customPlanChartIntervals(plan);
+    const chartsPromise = Promise.all(chartIntervals.map(async interval => [
+      plan.symbol + "|" + interval,
+      await fetchCustomChartSnapshot(plan.symbol, interval),
+    ]));
+    const [permission, snapshot, chartPairs] = await Promise.all([
+      permissionPromise,
+      snapshotPromise,
+      chartsPromise,
+    ]);
+    if (validationSeq !== workspaceState.alerts.customValidationSeq) {
+      throw new Error("CUSTOM_IMPORT_CHANGED_DURING_ARM");
+    }
+
+    const marketPrice = Number(snapshot?.market?.price);
+    if (snapshot?.market?.stale !== false || !(marketPrice > 0)) {
+      throw new Error("STALE_OR_INVALID_MARKET_SOURCE");
+    }
+    const needsBs = plan.conditions.all.some(condition => condition.type === "BS_STATUS_IN");
+    if (needsBs && snapshot?.bs?.stale !== false) throw new Error("STALE_BS_SOURCE");
+
+    const nowMs = Date.now();
+    const draftRow = {
+      symbol:plan.symbol,
+      alert_type:"CUSTOM_PLAN",
+      custom_plan:plan,
+      baseline_price:marketPrice,
+    };
+    const current = evaluateCustomPlan(draftRow, snapshot, new Map(chartPairs), nowMs);
+    if (!current.ok) throw new Error("CUSTOM_SOURCE_UNAVAILABLE_" + String(current.reason || "UNKNOWN"));
+    if (current.value) throw new Error("CUSTOM_CONDITION_ALREADY_TRUE");
+
+    const expiresSeconds = Math.round(Number(plan.expires_in_hours) * 3600);
+    const row = {
+      schema_version:ALERT_SCHEMA_VERSION,
+      model:CUSTOM_PLAN_MODEL,
+      id:alertId(),
+      symbol:plan.symbol,
+      alert_type:"CUSTOM_PLAN",
+      source:"USER_CUSTOM_PLAN",
+      authority:"USER_MANUAL_ALERT",
+      decision_authority:"NONE",
+      execution_effect:"NONE",
+      canonical_ready:false,
+      automatic_promotion:false,
+      ready_mutation:false,
+      paper_mutation:false,
+      canonical_telegram_signal_mutation:false,
+      be_mutation:false,
+      live_order_change:false,
+      custom_plan:plan,
+      repeat:plan.repeat,
+      expires_in_seconds:expiresSeconds,
+      status:"ARMED",
+      created_at:new Date(nowMs).toISOString(),
+      armed_at:new Date(nowMs).toISOString(),
+      expires_at_ms:nowMs + expiresSeconds * 1000,
+      expires_at:new Date(nowMs + expiresSeconds * 1000).toISOString(),
+      baseline_price:marketPrice,
+      arm_price:marketPrice,
+      arm_bs_state:snapshot?.bs?.state || "UNKNOWN",
+      notification_permission:permission,
+      trigger_count:0,
+      latched:false,
+      last_eval_at:null,
+      last_eval_result:"ARMED_WAITING",
+      last_condition_detail:current.details || [],
+    };
+    workspaceState.alerts.rows.unshift(row);
+    persistAlertRows();
+    renderAlertRows();
+    $("customPlanValidationStatus").textContent = "ARMED · CUSTOM PLAN";
+    workspaceState.alerts.validatedCustomPlan = null;
+    $("armCustomPlanBtn").disabled = true;
+    void evaluateAlertEngine();
+  } catch (err) {
+    $("customPlanValidationStatus").textContent = "ARM REJECTED · " + String(err?.message || err);
+    $("armCustomPlanBtn").disabled = workspaceState.alerts.validatedCustomPlan == null;
+  }
+}
+
 function cancelAlert(id) {
   const row = workspaceState.alerts.rows.find(item => item.id === id);
   if (!row || row.status !== "ARMED") return;
@@ -909,6 +1444,10 @@ $("candidateSearchForm").addEventListener("submit", (event) => {
   void loadWorkspaceSymbol(value, "SEARCH", {updateUrl:true});
 });
 
+
+$("customPlanInput").addEventListener("input", () => invalidateCustomPlanImport("INPUT CHANGED · REVALIDATE"));
+$("validateCustomPlanBtn").addEventListener("click", validateCustomPlanImport);
+$("armCustomPlanBtn").addEventListener("click", () => void armValidatedCustomPlan());
 
 $("alertForm").addEventListener("submit", event => void armAlertFromForm(event));
 $("alertType").addEventListener("change", configureAlertForm);
