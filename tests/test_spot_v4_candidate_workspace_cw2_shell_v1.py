@@ -32,7 +32,7 @@ def test_cw2_candidate_route_and_shell_are_explicit():
 
 def test_cw2_symbol_normalization_and_search_are_universal():
     _, _, _, _, _, js, _ = _assets()
-    block = js.split("function normalizeCandidateSymbol", 1)[1].split("function fmtPrice", 1)[0]
+    block = "function normalizeCandidateSymbol" + js.split("function normalizeCandidateSymbol", 1)[1].split("function fmtPrice", 1)[0]
     script = block + """
 console.log(JSON.stringify({
   movr: normalizeCandidateSymbol(" movr "),
