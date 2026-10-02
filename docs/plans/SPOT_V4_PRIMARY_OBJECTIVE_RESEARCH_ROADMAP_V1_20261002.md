@@ -543,6 +543,25 @@ P3.3 R4.1 target-depth/profile analysis
 P3.4 align with Lane Capture Objectives V2
 ```
 
+### P3 exact-SHA closeout — 2026-10-02
+
+```text
+P3 engineering integration = COMPLETE
+DEPLOY_SHA = 91bcb914d12a1d6915c722c98040de46c4dd42f2
+
+25/25 rows integrated
+0 integrity failures
+23 mature lane horizons
+3/23 lane-floor hits
+25/25 target paths cover lane floor
+
+FAST_PULLBACK exact mature = 17 / review gate 30
+MEDIUM_PULLBACK exact mature = 2 / review gate 30
+
+production promotion = NO
+next = P4 repair/promotion work using P3 evidence
+```
+
 ### Phase P4 — Promotion / repair
 
 ```text

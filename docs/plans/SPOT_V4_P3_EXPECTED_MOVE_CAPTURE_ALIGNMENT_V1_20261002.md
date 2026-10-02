@@ -308,3 +308,65 @@ P3.4 Lane Capture Objectives V2        = ALIGNED
 P3 engineering layer = READY
 P3 evidence gate      = COLLECTING / NO PROMOTION
 ```
+
+
+## 11. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS = PASS_P3_CAPTURE_ALIGNMENT_EXACT_SHA_CUTOVER
+DEPLOY_SHA   = 91bcb914d12a1d6915c722c98040de46c4dd42f2
+DEPLOYED_AT  = 2026-10-02T06:33:47Z
+
+source parity   = 2 / 2 PASS
+focused tests   = 6 / 6 PASS
+runtime compile = PASS
+service restart = NO
+scheduler change = NO
+new market request = NO
+```
+
+Canonical runtime artifact:
+
+```text
+evaluated_at = 2026-10-02T06:33:47.585103Z
+
+integrated rows = 25
+integrity failures = 0
+mature lane horizons = 23
+lane-floor hits = 3 / 23 = 13.04%
+target paths covering lane floor = 25 / 25
+
+FAST_PULLBACK exact mature = 17
+Primary +4% hit = 2 / 17 = 11.76%
+Stretch +5.6617% hit = 1 / 17 = 5.88%
+median 6h MFE = +0.9682%
+
+MEDIUM_PULLBACK exact mature = 2
+Primary = +9.7712%
+Stretch = +21.6826%
+lane floor = +20%
+lane-floor hit = 0 / 2
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P3_CAPTURE_ALIGNMENT_V1-91bcb914-20261002T063347Z/deploy.receipt.json
+```
+
+## 12. Final P3 state
+
+```text
+P3 engineering integration = COMPLETE
+P3 production promotion    = NOT AUTHORIZED
+P3 review gate             = 30 exact mature rows per cell
+
+current diagnostic:
+TARGET_DEPTH_SHORTAGE = NO
+FAST_PULLBACK_EXPECTED_MOVE_OR_SELECTION_REPAIR = CANDIDATE
+MEDIUM_EXPECTED_MOVE_LANE_ALIGNMENT = INSUFFICIENT / STRETCH_ONLY
+```
+
+P4 must consume this result rather than treating the existing target ladder as
+proof of realistic capture.
