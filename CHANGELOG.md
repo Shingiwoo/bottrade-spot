@@ -1,3 +1,12 @@
+## 2026-10-02 — R4 multi-origin exact-lineage repair V1
+
+- Identified R4 STALE root cause: cron remained healthy, but each cycle crashed on `R2_DUPLICATE_EXACT_SIGNAL` after one immutable BICO signal acquired two valid causal FAST_PULLBACK origin events.
+- R4 now collapses multi-origin evidence only when immutable R2 identity and R3 owner semantics are identical; conflicting identity/owner evidence remains fail-closed.
+- Exact R3/R2 origin pairing, generation-instance parity, and R2-vs-READY plan-hash parity are now enforced before registration.
+- Equivalent origins are selected deterministically by earliest owner first-seen time, then origin event ID.
+- Current-source isolated replay created exactly one BICO registration with zero errors; source/downstream zero-arg regression 57/57 PASS.
+- No strategy/profile/admission/READY/PAPER/Telegram/BE/LIVE-order/scheduler change.
+
 ## 2026-10-02 — Binance Read-Only Account Intelligence V1 design
 
 - Added `docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md` as a separate design for actual Binance account balance, trade/fill/fee history, deposit/withdrawal/internal-transfer ledger, and daily/weekly/monthly reporting.

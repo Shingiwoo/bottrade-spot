@@ -46,6 +46,7 @@ def fixture(decision="2026-09-28T10:04:00.853582Z"):
     r2 = {
         "status": "READY_EXACT_LINEAGE",
         "signal_id": "BSP-1",
+        "origin_event_id": "O-1",
         "opportunity_id": "UO-1",
         "generation_id": "UG-1",
         "generation_instance_id": "GI-1",
@@ -57,6 +58,7 @@ def fixture(decision="2026-09-28T10:04:00.853582Z"):
         "status": "OWNER_RESOLVED_RESEARCH_ONLY",
         "signal_id": "BSP-1",
         "origin_event_id": "O-1",
+        "owner_first_seen_at": "2026-09-28T09:55:00Z",
         "origin_primary_strategy": "BREAKOUT",
         "owner_cell": "FAST_BREAKOUT",
         "owner_lane": "FAST",
@@ -348,3 +350,114 @@ def test_r3_wait_status_contract_matches_current_producer_states():
         "WAIT_EXACT_LANE_ORIGIN",
         "WAIT_COMPLETE_ORIGIN_EVIDENCE",
     }
+
+
+def test_equivalent_multi_origin_same_signal_collapses_to_earliest_exact_pair():
+    import tempfile
+
+    owner1, r21, ready = fixture()
+    owner1["owner_first_seen_at"] = "2026-10-01T21:08:40Z"
+    r21["origin_first_seen_at"] = "2026-10-01T21:08:40Z"
+
+    owner2 = dict(owner1)
+    owner2["origin_event_id"] = "O-2"
+    owner2["owner_first_seen_at"] = "2026-10-02T01:08:39Z"
+    r22 = dict(r21)
+    r22["origin_event_id"] = "O-2"
+    r22["origin_first_seen_at"] = "2026-10-02T01:08:39Z"
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        created, errors, waits = M.ensure_registrations(
+            owners=[owner2, owner1],
+            r2_rows=[r22, r21],
+            ready_feed={"signals": [ready]},
+            root=root,
+            activation_at=M.parse_dt("2026-09-28T10:00:00Z"),
+            now=M.parse_dt("2026-10-02T01:35:00Z"),
+        )
+
+        assert created == 1
+        assert errors == []
+        assert waits == {}
+        frozen = M.load_json(M.registration_path(root, "BSP-1"))
+        assert frozen["origin_event_id"] == "O-1"
+        assert frozen["owner_cell"] == "FAST_BREAKOUT"
+
+
+def test_multi_origin_conflicting_r2_identity_fails_closed():
+    import tempfile
+
+    owner1, r21, ready = fixture()
+    owner2 = dict(owner1)
+    owner2["origin_event_id"] = "O-2"
+    owner2["owner_first_seen_at"] = "2026-10-02T01:08:39Z"
+    r22 = dict(r21)
+    r22["origin_event_id"] = "O-2"
+    r22["entry_plan_id"] = "EP-CONFLICT"
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        created, errors, waits = M.ensure_registrations(
+            owners=[owner1, owner2],
+            r2_rows=[r21, r22],
+            ready_feed={"signals": [ready]},
+            root=root,
+            activation_at=M.parse_dt("2026-09-28T10:00:00Z"),
+            now=M.parse_dt("2026-10-02T01:35:00Z"),
+        )
+
+        assert created == 0
+        assert waits == {}
+        assert errors == [{
+            "signal_id": "BSP-1",
+            "error": "R2_CONFLICTING_EXACT_SIGNAL:BSP-1",
+        }]
+
+
+def test_multi_origin_conflicting_owner_semantics_fails_closed():
+    import tempfile
+
+    owner1, r21, ready = fixture()
+    owner2 = dict(owner1)
+    owner2["origin_event_id"] = "O-2"
+    owner2["owner_first_seen_at"] = "2026-10-02T01:08:39Z"
+    owner2["origin_primary_strategy"] = "PULLBACK"
+    owner2["owner_cell"] = "FAST_PULLBACK"
+    r22 = dict(r21)
+    r22["origin_event_id"] = "O-2"
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        created, errors, waits = M.ensure_registrations(
+            owners=[owner1, owner2],
+            r2_rows=[r21, r22],
+            ready_feed={"signals": [ready]},
+            root=root,
+            activation_at=M.parse_dt("2026-09-28T10:00:00Z"),
+            now=M.parse_dt("2026-10-02T01:35:00Z"),
+        )
+
+        assert created == 0
+        assert waits == {}
+        assert errors == [{
+            "signal_id": "BSP-1",
+            "error": "R3_CONFLICTING_OWNER_FOR_SIGNAL:BSP-1",
+        }]
+
+
+def test_freeze_registration_requires_exact_origin_pair():
+    owner, r2, ready = fixture()
+    r2["origin_event_id"] = "O-DIFFERENT"
+    try:
+        M.freeze_registration(
+            owner=owner,
+            r2=r2,
+            ready=ready,
+            activation_at=M.parse_dt("2026-09-28T10:00:00Z"),
+            registered_at=M.parse_dt("2026-10-02T01:35:00Z"),
+        )
+    except RuntimeError as exc:
+        assert str(exc) == "R3_R2_ORIGIN_EVENT_MISMATCH"
+    else:
+        raise AssertionError("expected exact origin mismatch")
