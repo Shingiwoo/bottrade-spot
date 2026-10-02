@@ -91,6 +91,35 @@ BS ends at the immutable plan. BE owns exchange mechanics only. See [docs/canoni
 
 
 
+## Planned read-only account-observability plane — A0
+
+Account/performance reporting is intentionally separate from both canonical BS
+decision authority and BE execution.
+
+~~~text
+BINANCE ACCOUNT
+      |
+      | READ ONLY
+      v
+BINANCE READ-ONLY ACCOUNT INTELLIGENCE
+      |
+      +--> actual balance / NAV
+      +--> fills / fees
+      +--> deposit / withdrawal / internal-transfer ledger
+      +--> daily / weekly / monthly reports
+      +--> optional exact BS capture attribution
+      |
+      v
+WEB UI / REPORTING ONLY
+~~~
+
+This is a planned non-authoritative component. It may not create/cancel orders,
+transfer/withdraw funds, mutate READY or influence BE execution. It is also
+distinct from the existing Signal Performance calendar, which measures
+BS/PAPER/signal evidence rather than actual Binance account cash flow.
+
+See `docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md`.
+
 ## Shared historical market-data plane — H1
 
 Historical/replay market data is not owned by Spot, Futures, Alpha-Coin, or BE.
