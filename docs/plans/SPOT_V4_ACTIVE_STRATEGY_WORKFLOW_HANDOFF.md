@@ -587,6 +587,95 @@ CW-6 exact-SHA production cutover is accepted. Root Candidate Detail is retired,
 
 Next P7 stage: **ALERT-1 — Price/Move + BS Entry alert**.
 
+### ALERT-1 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Alert types:
+
+~~~text
+PRICE: ABOVE / BELOW / ENTER_ZONE
+MOVE: UP_PCT / DOWN_PCT, baseline captured at ARM
+BS_ENTRY: READY only, reads canonical ready_pending_positions
+~~~
+
+Lifecycle:
+
+~~~text
+explicit ARM required
+one-shot default
+repeat explicit only
+repeat uses re-cross latch
+CANCEL manual
+EXPIRED by TTL
+TRIGGERED one-shot terminal
+~~~
+
+Storage / notification:
+
+~~~text
+browser localStorage only
+engine runs while Candidate Workspace tab is open
+web Notification permission requested only on ARM
+permission denied/unsupported -> lifecycle remains visible in-page
+no service worker
+no Telegram delivery
+~~~
+
+Market source:
+
+~~~text
+backend GET /api/v3/ticker/price
+single-symbol IP weight = 2
+Binance data source = Memory
+BOTTRADE cache TTL = 2s
+stale after = 10s
+stale market cannot trigger PRICE/MOVE
+browser Binance connections = 0
+~~~
+
+BS Entry:
+
+~~~text
+canonical snapshot only
+supported target = READY
+stale BS source cannot trigger
+already-READY at ARM is rejected
+alert never creates or mutates READY
+~~~
+
+Authority:
+
+~~~text
+decision_authority = NONE
+execution_effect = NONE
+bs_mutation = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_mutation = false
+~~~
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 54 PASS
+live MOVR alert snapshot = PASS
+workspace alerts_active = PASS
+invalid Spot symbol fail closed = PASS
+~~~
+
+Next P7 stage after exact-SHA ALERT-1 production acceptance: **ALERT-2 — Custom Plan import / strict JSON validation / preview / explicit ARM**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:
