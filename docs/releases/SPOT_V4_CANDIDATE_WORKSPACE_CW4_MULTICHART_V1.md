@@ -1,7 +1,7 @@
 # Spot V4 — Candidate Workspace CW-4 Multi-Chart V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**  
-Date: **2026-10-02**  
+Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**
+Date: **2026-10-02**
 Scope: **P7 Candidate Workspace / CW-4 only**
 
 ## Operator-frozen target
