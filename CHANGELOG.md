@@ -1,3 +1,19 @@
+## 2026-10-02 — Candidate Workspace UI Refinement V1 source checkpoint
+
+- Reworked Candidate Workspace from a stacked configuration-heavy page into a chart-dominant operational workspace based on the operator's annotated screenshots.
+- Compact symbol command bar: removed visible SYMBOL label and large Open Candidate button; Enter remains submit; format guidance moved to an info tooltip.
+- Preserved five market-context metrics while compacting Selected Symbol, BS Candidate, Current Plan and validation state; redundant Charts/Alerts status cards were removed.
+- Moved ALERT-1 / ALERT-2 controls into one modal with Create Alert, Custom Plan and Saved Alerts tabs. A bell icon shows total locally saved alerts.
+- Added terminal alert deletion: TRIGGERED/CANCELLED/EXPIRED rows can be removed from browser localStorage; ARMED rows must be cancelled before deletion.
+- Moved Candidate Detail / BS Plan into a dedicated modal.
+- Replaced alert native dropdown presentation with a custom dark menu while preserving original select state and change events.
+- Replaced all three native chart timeframe selects with custom dark timeframe button menus; all six CW-4 intervals remain supported.
+- Increased chart viewport height to prioritize price structure/SnR/HHHL readability.
+- Added local Bootstrap Icon assets for bell, chevron, close, trash and info controls.
+- No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation; browser Binance connections remain 0.
+- Scoped regression 72/72 PASS and isolated HTTP acceptance PASS.
+- Rendered visual QA is blocked because no Browser plugin or local browser runtime is available. Playwright CLI exists but no browser binary is installed. No production cutover or visual sign-off is claimed.
+
 ## 2026-10-02 — P6 A2 exact-SHA runtime cutover
 
 - P6 A2 current Spot balance/NAV source deployed from exact SHA `fd52096e8f54ca2955553c034acced7fd7091f59`.
