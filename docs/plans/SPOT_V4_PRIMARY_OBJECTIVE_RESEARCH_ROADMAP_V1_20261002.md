@@ -89,6 +89,24 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1.3 forensic source checkpoint — 2026-10-02
+
+```text
+P1.3 PRIMARY consumed-plan STOP forensic
+= FORENSIC COMPLETE
+= EVIDENCE SEMANTICS DEFECT FOUND
+= 9 / 45 frozen rows differ from Binance Spot 1m candle truth
+= verified PRIMARY 11 TP1 / 11 STOP / 5 OPEN
+= verified REPEAT 4 TP1 / 13 STOP / 1 OPEN
+= no retry/stop/risk policy change
+= manual 1m forensic source ready
+= independent holdout preregistered: 30 NEW decisive per PRIMARY and REPEAT
+```
+
+Document:
+`docs/plans/SPOT_V4_P1_3_PRIMARY_CONSUMED_PLAN_FORENSIC_20261002.md`
+
+
 ## P1.1R / P1.2R runtime closeout — 2026-10-02
 
 ```text
