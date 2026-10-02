@@ -233,3 +233,17 @@ After exact-SHA source deployment:
 3. live apiRestrictions verification must PASS
 4. only then P6 A2 current balance / NAV work may begin
 ```
+
+
+## 11. Governance evidence note
+
+```text
+RESEARCH_EVIDENCE:
+official Binance permission endpoint semantics rechecked 2026-10-02
+focused tests = 8 / 8 PASS
+config-only runtime state = A1_NOT_CONFIGURED
+A2 balance/history ingestion = BLOCKED UNTIL LIVE A1 PASS
+```
+
+This note exists to keep the security-gate evidence explicit in both the PR
+manifest and the durable implementation document.
