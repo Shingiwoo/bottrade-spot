@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace ALERT-2 production cutover
+
+- ALERT-2 is production active at exact SHA `79a61731cdad77d8b49acc41007e12970254d47d`.
+- Successful cutover at `2026-10-02T10:47:52Z` moved presentation from ALERT-1 `a6d54b473fd57d931aa26f71b6a6522b9c828abc` to ALERT-2; stage/release parity 27/27 and all ALERT-2 preflight/HTTP acceptance checks passed.
+- Post-deploy verification confirmed health FRESH, Custom Plan UI live, internal alert/chart sources read-only, invalid pair fail closed, ALERT-1 preserved, CW-6 root preserved, and CW-5 workspace preserved.
+- Browser Binance connections remain 0 and all BS/READY/PAPER/Telegram/BE/LIVE mutation flags remain false.
+- SEB watermark remains `2026-10-01T23:09:25.097436Z`; verdict remains KEEP_SHADOW with review_sample_sufficient=true and automatic_promotion=false.
+- Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_ALERT2-79a61731-20261002T104752Z/deploy.receipt.txt`.
+- ALERT-2 is closed; next P7 stage is ALERT-3 custom Telegram delivery / delivery receipts / failure state.
+
 ## 2026-10-02 — P6 A1 canonical secret-path runtime cutover
 
 - Exact-SHA `435d8586b08f8e87b0ac82037fce9236414e7144` installer cutover completed.
