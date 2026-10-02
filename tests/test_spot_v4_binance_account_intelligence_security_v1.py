@@ -1,3 +1,4 @@
+from pathlib import Path
 from datetime import UTC, datetime
 
 from screener_v33.spot_v4.binance_account_intelligence_security_v1 import (
@@ -122,3 +123,15 @@ def test_live_verifier_uses_permission_payload_only():
     assert "'secret'" not in rendered
     assert "'api'" not in rendered
     assert out["credential_contract"]["secret_value_exposed"] is False
+
+
+def test_installer_uses_canonical_binance_secret_zone():
+    installer = (
+        Path(__file__).resolve().parents[1]
+        / "ops"
+        / "install_spot_v4_binance_account_intelligence_key_v1.sh"
+    ).read_text(encoding="utf-8")
+    assert 'ENV_DIR="/data/binance"' in installer
+    assert 'ENV_FILE="${ENV_DIR}/account-intelligence.env"' in installer
+    assert "/etc/bottrade-spot" not in installer
+    assert "install -d -o root -g root" not in installer

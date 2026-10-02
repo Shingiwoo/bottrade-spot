@@ -10,8 +10,8 @@ RUNTIME_ROOT="${SPOT_V4_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
 APP_ROOT="${RUNTIME_ROOT}/app"
 PY="${RUNTIME_ROOT}/.venv/bin/python"
 VERIFY="${APP_ROOT}/scripts/spot_v4_binance_account_intelligence_security_v1.py"
-ENV_DIR="/etc/bottrade-spot"
-ENV_FILE="${ENV_DIR}/spot-v4-account-intelligence.env"
+ENV_DIR="/data/binance"
+ENV_FILE="${ENV_DIR}/account-intelligence.env"
 OUTPUT="${RUNTIME_ROOT}/research/spot_v4_binance_account_intelligence_security_v1/latest.json"
 
 if [[ ! -x "${PY}" || ! -f "${VERIFY}" ]]; then
@@ -33,8 +33,12 @@ if [[ "${API_KEY}" == *$'\n'* || "${API_KEY}" == *$'\r'* || "${SECRET_KEY}" == *
   exit 5
 fi
 
-install -d -o root -g root -m 0700 "${ENV_DIR}"
-tmp="$(mktemp "${ENV_DIR}/.spot-v4-account-intelligence.env.XXXXXX")"
+if [[ ! -d "${ENV_DIR}" ]]; then
+  echo "ERROR: canonical Binance secret directory is missing: ${ENV_DIR}" >&2
+  exit 6
+fi
+
+tmp="$(mktemp "${ENV_DIR}/.account-intelligence.env.XXXXXX")"
 trap 'rm -f "${tmp}"' EXIT
 chmod 0600 "${tmp}"
 {

@@ -799,6 +799,24 @@ next gate =
 PASS_BINANCE_ACCOUNT_INTELLIGENCE_A1_READ_ONLY_CONNECTION
 ```
 
+### P6 A1 canonical secret-path normalization — 2026-10-02
+
+```text
+old temporary path = /etc/bottrade-spot/spot-v4-account-intelligence.env
+canonical path      = /data/binance/account-intelligence.env
+
+operator move = PASS
+old path absent = YES
+new path present = YES
+new mode/owner = 0600 root:root
+
+BE credential store remains separate:
+  /data/binance/binance-api.md
+
+live read-only permission verification = PENDING
+A2 balance/history ingestion = BLOCKED UNTIL A1 PASS
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.

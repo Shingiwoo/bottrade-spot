@@ -112,6 +112,22 @@ Operator root action required before P6 can continue:
 `sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install_spot_v4_binance_account_intelligence_key_v1.sh`
 
 
+### P6 A1 canonical secret path — 2026-10-02
+
+```text
+/data/binance/account-intelligence.env
+owner = root
+mode = 0600
+
+old /etc/bottrade-spot/spot-v4-account-intelligence.env = REMOVED
+operator move = PASS
+```
+
+The Account Intelligence key remains separate from
+`/data/binance/binance-api.md` used by BE. Live A1 permission verification is
+still required before A2.
+
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:
