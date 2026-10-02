@@ -272,8 +272,9 @@ Status:
 ~~~text
 CW-1 = PRODUCTION_ACTIVE
 CW-2 = PRODUCTION_ACTIVE
-CW-3 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-3 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Implemented:
@@ -315,7 +316,9 @@ execution_effect = NONE
 
 No full pytest-suite claim: the presentation venv currently has no pytest module.
 
-Next P7 step after exact-SHA CW-3 production acceptance: **CW-4 — full 3-chart workspace (5M / 15M / 1H + independent selectors)**.
+CW-3 exact-SHA production cutover is accepted. Post-deploy health, MOVR 5M/180 candle response, 15M block, candle-limit guard, invalid-pair fail-closed behavior, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-4 — full 3-chart workspace (5M / 15M / 1H + independent selectors)**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
