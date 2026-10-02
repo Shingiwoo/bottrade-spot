@@ -404,8 +404,9 @@ CW-1 = PRODUCTION_ACTIVE
 CW-2 = PRODUCTION_ACTIVE
 CW-3 = PRODUCTION_ACTIVE
 CW-4 = PRODUCTION_ACTIVE
-CW-5 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-5 = PRODUCTION_ACTIVE
+DEPLOY_SHA = b78c028d9e45f5e09bb909a24281de9602d6e1a8
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Overlay contract:
@@ -455,7 +456,9 @@ decision_authority = NONE
 execution_effect = NONE
 ~~~
 
-Next P7 step after exact-SHA CW-5 production acceptance: **CW-6 — final root navigation cutover**.
+CW-5 exact-SHA production cutover is accepted. Post-deploy verification confirms all six chart intervals, SnR + HH/HL/LH/LL projection provenance, fail-closed guards, zero browser Binance connections, and SEB watermark preservation. Forward evidence has independently reached manual review sufficiency but remains KEEP_SHADOW with no automatic promotion.
+
+Next P7 step: **CW-6 — final root navigation cutover**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
