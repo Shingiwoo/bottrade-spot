@@ -1,3 +1,14 @@
+## 2026-10-02 — P1.3 consumed-plan 1m forensic source
+
+- Audited all 45 frozen consumed-plan requalification rows against Binance Spot closed 1m candle high/low over the bounded 12h window.
+- Found 9/45 outcome mismatches versus the sampled-price observer.
+- Verified PRIMARY = 11 TP1 / 11 STOP / 5 OPEN; REPEAT = 4 TP1 / 13 STOP / 1 OPEN.
+- Added a manual research-only 1m forensic overlay; source shadow remains immutable.
+- Same-1m TP+STOP touch is scored STOP_FIRST conservatively.
+- Preregistered independent holdout of 30 NEW verified decisive PRIMARY and 30 NEW verified decisive REPEAT after an immutable deployment watermark.
+- Current structural-risk association is development evidence only; no stop widening, risk threshold, retry, admission, READY, PAPER, Telegram, BE, scheduler, or LIVE-order change.
+- Focused tests 7/7 PASS; py_compile and diff-check PASS.
+
 ## 2026-10-02 — Candidate Workspace CW-1 production cutover
 
 - Activated CW-1 presentation release at exact merged SHA `ce12d9d0273c8d752d8bcd33fb678436fc14f69e`.
