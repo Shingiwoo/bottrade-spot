@@ -26,8 +26,8 @@ def test_cw2_candidate_route_and_shell_are_explicit():
     assert 'id="candidateDetailDisclosure"' in html
     disclosure = html.split('id="candidateDetailDisclosure"', 1)[1].split(">", 1)[0]
     assert " open" not in disclosure
-    assert "NOT ACTIVE · CW-3" in html
-    assert "NO CHART FETCH" in html
+    assert "5M ACTIVE · CW-3" in html
+    assert 'id="candidateChart5m"' in html
 
 
 def test_cw2_symbol_normalization_and_search_are_universal():
@@ -92,9 +92,9 @@ def test_cw2_root_candidate_detail_has_transitional_open_chart():
     assert "/static/app.js?v=10a42" in root_html
 
 
-def test_cw2_responsive_shell_has_no_page_level_chart_grid_yet():
+def test_cw2_responsive_shell_still_has_no_three_chart_grid():
     _, _, _, _, _, _, css = _assets()
     assert ".candidate-workspace-status-grid" in css
     assert "@media (max-width:760px)" in css
     assert ".workspace-detail-grid" in css
-    assert "candlestick" not in css.lower()
+    assert css.count(".candidate-workspace-chart-") <= 1
