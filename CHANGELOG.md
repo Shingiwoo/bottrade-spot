@@ -1,3 +1,11 @@
+## 2026-10-02 — P6 A1 canonical Binance secret-path normalization
+
+- Operator moved the dedicated Account Intelligence credential from `/etc/bottrade-spot/spot-v4-account-intelligence.env` to `/data/binance/account-intelligence.env`; reported move PASS, old path absent, new path present, mode 0600, uid/gid 0:0.
+- Updated the A1 installer to use the existing `/data/binance` secret zone without recreating or mutating directory ownership/mode.
+- Account Intelligence credential remains separate from BE `/data/binance/binance-api.md`; no automatic BE credential fallback is introduced.
+- Live read-only permission verification remains mandatory before P6 A2 balance/history ingestion.
+- No BS/READY/PAPER/Telegram/BE/LIVE authority mutation.
+
 ## 2026-10-02 — Candidate Workspace ALERT-2 Custom Plan import
 
 - Added SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 import with strict JSON validation, normalized preview, and explicit ARM CUSTOM PLAN.
