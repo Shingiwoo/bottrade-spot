@@ -58,6 +58,11 @@ def main() -> int:
     parser.add_argument("--comparison", type=Path, default=DEFAULT_COMPARISON)
     parser.add_argument("--shadow", type=Path, default=DEFAULT_SHADOW)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--holdout-watermark",
+        required=True,
+        help="Immutable UTC ISO timestamp; only later frozen plans count toward policy holdout.",
+    )
     args = parser.parse_args()
 
     comparison = _json(args.comparison)
@@ -97,11 +102,17 @@ def main() -> int:
         )
         audited.append(audit_row(row, source, _bars(frame)))
 
+    holdout_watermark = datetime.fromisoformat(
+        str(args.holdout_watermark).replace("Z", "+00:00")
+    )
+    if holdout_watermark.tzinfo is None:
+        holdout_watermark = holdout_watermark.replace(tzinfo=UTC)
     snapshot = build_forensic_snapshot(
         comparison,
         shadow,
         audited,
         evaluated_at=datetime.now(UTC),
+        holdout_watermark=holdout_watermark,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
