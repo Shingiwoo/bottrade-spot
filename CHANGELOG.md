@@ -1,3 +1,13 @@
+## 2026-10-02 — P1.4 SEB manual review closeout
+
+- P1.4 crossed its declared >=30 resolved-6h gate and was manually reviewed from a frozen 39-row resolved-6h cohort.
+- Frozen review: 181 external detections, 178 internal matches (98.34%), median external lead 3.8516 minutes and median presentation latency 17.48 seconds.
+- Common 6h denominator: +4% 15/39 (38.46%), +8% 3/39 (7.69%), false-attention 24/39 (61.54%).
+- Registration-time persistence is promising but low-N: persistent 6/8 +4% within 6h versus 9/31 non-persistent; this same cohort cannot validate or promote the subset.
+- Final verdict: `KEEP_SHADOW_AS_ATTENTION_ONLY`; no BS admission, READY, Entry, PAPER, Telegram, BE or LIVE authority change, no new early-detection shadow and no automatic promotion.
+- P1.4 is closed as a primary-roadmap blocker; next core-BS evidence task is the P1.3 consumed-plan exact Binance 1m forensic refresh.
+- Runtime manual-review receipt: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_p1_4_seb_manual_review_v1/20261002T080400Z/review.json`.
+
 ## 2026-10-02 — Candidate Workspace CW-6 final root navigation
 
 - Finalized root navigation so every candidate-context row click opens the dedicated Candidate Workspace with symbol + presentation-source provenance.
