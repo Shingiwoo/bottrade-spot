@@ -1,3 +1,15 @@
+## 2026-10-03 — P6 A3.1 read-only cashflow ledger source
+
+- Added bounded read-only account-wide deposit and withdrawal history ingestion plus Spot-adjacent universal/internal transfer history.
+- Every run rechecks the A1 strict read-only permission contract before any history request.
+- Added immutable event identities, idempotent merge, and conflicting-duplicate fail-closed behavior.
+- Internal Spot wallet transfers are explicitly classified as INTERNAL and never treated as external deposits/withdrawals or trading PnL.
+- Epoch-ms source times receive UTC/WIB normalization; withdrawal string times remain timezone-unresolved rather than inferred.
+- Spot fill/trade history is intentionally deferred to A3.2 because Binance myTrades is per-symbol.
+- Runtime account amounts and holdings are excluded from Git docs.
+- Focused tests 10/10 PASS; py_compile, wrapper syntax and diff-check PASS.
+- No order/cancel/transfer/withdraw creation, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-03 — Candidate Workspace chart layout correction V1
 
 - Corrected desktop chart geometry to Chart A/5M top-left, Chart B/15M bottom-left, and Chart C/1H full-height on the right.
