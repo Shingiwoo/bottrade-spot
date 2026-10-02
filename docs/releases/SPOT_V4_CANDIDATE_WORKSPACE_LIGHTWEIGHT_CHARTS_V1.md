@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace Lightweight Charts V1
 
-Status: SOURCE IMPLEMENTED / STATIC + RENDERED QA PASS / PRODUCTION CUTOVER PENDING
+Status: PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS
 Date: 2026-10-03
 Scope: P7 presentation-only chart renderer migration
 
@@ -152,3 +152,48 @@ ALERT-3 remains HOLD.
 ## Deployment
 
 Production remains on Chart Layout V1 SHA 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59 until exact-SHA renderer cutover passes.
+
+
+## Production closeout
+
+Exact-SHA cutover completed successfully:
+
+~~~text
+FINAL_STATUS = PASS_LWC_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = febf84d2f496ab49d75760943e415c13f5471cd4
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/febf84d2f496ab49d75760943e415c13f5471cd4
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_LWC_V1-febf84d2-20261002T221810Z/deploy.receipt.txt
+~~~
+
+Post-deploy runtime verification:
+
+~~~text
+health = FRESH
+decision_authority = NONE
+LWC runtime assets = PASS
+Unicode workspace = PASS
+Alert source = PASS
+5M / 15M / 1H chart endpoints = PASS
+browser Binance connections = 0
+SEB watermark preserved = PASS
+~~~
+
+Independent Chromium verification against production port 8877:
+
+~~~text
+production LWC renderer = PASS
+desktop wheel zoom = PASS
+desktop drag pan = PASS
+mobile TF change = PASS
+page runtime errors = 0
+direct Binance/CDN requests = 0
+C:A geometry ratio = 2.000031417889346
+vendor transferSize = 63243 bytes
+vendor encodedBodySize = 62943 bytes
+vendor decodedBodySize = 197922 bytes
+~~~
+
+The local vendored bundle is shared by all three chart instances.
+
+ALERT-3 remains HOLD by operator request.
