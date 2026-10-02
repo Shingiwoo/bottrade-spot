@@ -33,6 +33,18 @@ def _float(value: Any) -> float | None:
         return None
 
 
+def _parse(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        out = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if out.tzinfo is None:
+        out = out.replace(tzinfo=UTC)
+    return out.astimezone(UTC)
+
+
 def _iso(value: datetime) -> str:
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
