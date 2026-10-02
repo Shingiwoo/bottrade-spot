@@ -1951,6 +1951,8 @@ def candidate_workspace_context(symbol: str):
                 "charts_active": False,
                 "alerts_active": True,
                 "alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1",
+                "custom_plan_active": True,
+                "custom_plan_model": "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",
                 "browser_binance_connections": 0,
             },
         }

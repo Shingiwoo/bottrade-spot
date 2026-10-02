@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=alert1a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=alert2a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -88,7 +88,7 @@
         </div>
         <div>
           <span>Alerts</span>
-          <strong id="alertStatusLabel">ALERT-1 · BROWSER LOCAL</strong>
+          <strong id="alertStatusLabel">ALERT-1 + ALERT-2 · BROWSER LOCAL</strong>
         </div>
       </div>
     </section>
@@ -146,6 +146,45 @@
           <p class="muted">Web Notification diminta hanya saat ARM. Jika permission ditolak, lifecycle tetap tercatat in-page.</p>
         </div>
       </div>
+
+      <section class="candidate-custom-plan" aria-label="Import Custom Plan">
+        <div class="candidate-custom-plan-head">
+          <div>
+            <div class="eyebrow">ALERT-2 · USER MANUAL ALERT</div>
+            <h3>Import Custom Plan</h3>
+            <p class="muted">Paste SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 JSON. Validate first, review normalized preview, then explicitly ARM CUSTOM PLAN.</p>
+          </div>
+          <span class="overlay-chip custom-plan-label">CUSTOM PLAN · NOT CANONICAL READY</span>
+        </div>
+
+        <label class="candidate-custom-plan-input">
+          Custom Plan JSON
+          <textarea id="customPlanInput" rows="14" spellcheck="false" placeholder='{"schema":"SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",...}'></textarea>
+        </label>
+
+        <div class="candidate-custom-plan-actions">
+          <button id="validateCustomPlanBtn" class="btn secondary" type="button">Validate Import</button>
+          <button id="armCustomPlanBtn" class="btn primary" type="button" disabled>ARM CUSTOM PLAN</button>
+          <span id="customPlanValidationStatus" class="performance-note">NOT VALIDATED</span>
+        </div>
+
+        <div class="candidate-alert-preview-grid candidate-custom-plan-preview">
+          <div>
+            <div class="eyebrow">NORMALIZED STRICT JSON PREVIEW</div>
+            <pre id="customPlanPreview" class="candidate-alert-json">{}</pre>
+          </div>
+          <div>
+            <div class="eyebrow">AUTHORITY BOUNDARY</div>
+            <div class="candidate-alert-engine-status">
+              authority = USER_MANUAL_ALERT<br>
+              decision_authority = NONE<br>
+              canonical_ready = false<br>
+              automatic_promotion = false<br>
+              execution_effect = NONE
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div class="panel-head candidate-alert-list-head">
         <div>
@@ -278,6 +317,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=alert1a1"></script>
+  <script src="/static/candidate-workspace.js?v=alert2a1"></script>
 </body>
 </html>
