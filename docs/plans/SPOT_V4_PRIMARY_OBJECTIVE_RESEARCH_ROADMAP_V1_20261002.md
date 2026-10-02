@@ -663,6 +663,28 @@ P5.5 Dynamic Market Window only after evidence exists
 
 Persistent density is deferred until its resource/correctness contract is frozen.
 
+### P5 exact-SHA closeout — 2026-10-02
+
+```text
+P5 bounded MI = COMPLETE FOR CURRENT ROADMAP SCOPE
+DEPLOY_SHA = 0b142fd4127212898f22e11d8a0785d98d1ca3bb
+
+market cross-section = 265
+BS opportunities = 73
+exact overlays = 68
+fail-closed = 5
+
+MI-R0 = COMPLETE
+MI-R1 = ACTIVE READ-ONLY
+MI-R2 = ACTIVE READ-ONLY
+MI-R4 = ACTIVE EXACT CONTRACT
+
+legacy MI reactivation = NO
+new market request = NO
+new scheduler = NO
+Dynamic Market Window = DEFERRED
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
