@@ -1,3 +1,14 @@
+## 2026-10-02 — P6 A1 Binance Account Intelligence security gate source
+
+- Implemented the first Account Intelligence tranche as a strict read-only security gate; no balance/history ingestion is enabled.
+- Added a narrow signed GET client for Binance server time and `/sapi/v1/account/apiRestrictions` only.
+- Permission acceptance requires `enableReading=true` and rejects enabled withdrawal/internal-transfer/margin/futures/universal-transfer/options/FIX-trade/spot-margin-trade/portfolio-margin permissions.
+- Unknown future boolean permission-like fields that are true fail closed.
+- Added backend-only HMAC credential environment contract and a root-owned mode-0600 installer that never prints the API key or secret.
+- Config-only validation currently reports `A1_NOT_CONFIGURED`, which is expected before the operator installs a dedicated read-only key.
+- Focused tests 8/8 PASS, py_compile PASS, installer bash syntax PASS.
+- ORDER_CREATE/ORDER_CANCEL/TRANSFER/WITHDRAW remain forbidden; no BS/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-02 — P1.3 consumed-plan exact 1m forensic refresh
 
 - Refreshed P1.3 against a frozen 50-row comparison snapshot and 1,662-row shadow snapshot using Binance Spot closed 1m candles.
