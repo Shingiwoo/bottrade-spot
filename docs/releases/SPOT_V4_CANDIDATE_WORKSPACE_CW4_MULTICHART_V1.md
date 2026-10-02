@@ -157,3 +157,28 @@ Production remains on CW-3 exact SHA until CW-4 is merged and exact-SHA cutover 
 - browser Binance connections = 0;
 - SEB watermark preservation;
 - rollback receipt.
+
+
+## First production cutover attempt — safe pre-cutover failure
+
+First root cutover attempt for exact SHA `113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd` stopped safely after:
+
+~~~text
+STAGE_PARITY = 25/25 PASS
+FINAL_STATUS = FAIL_CW4_PRECUTOVER_NO_RUNTIME_CHANGE
+FAILED_RC = 1
+~~~
+
+Production remained on CW-3. Forensic reproduction against the same exact SHA showed all CW-4 source markers were valid. The failure was in the deployment assertion:
+
+~~~text
+grep -q 'const CHART_SLOTS = ["A", "B", "C"];'
+~~~
+
+Because basic `grep` treats `[...]` as a regular-expression character class, the valid JavaScript literal did not match. The cutover gate was corrected outside runtime to use fixed-string matching:
+
+~~~text
+grep -Fq 'const CHART_SLOTS = ["A", "B", "C"];'
+~~~
+
+No application source, strategy, BS authority, runtime symlink, service state, or production release was changed by the failed attempt. A rerun of the same exact SHA is required.

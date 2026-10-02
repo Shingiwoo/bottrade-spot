@@ -1,3 +1,11 @@
+## 2026-10-02 — CW-4 cutover gate fix
+
+- First exact-SHA CW-4 production attempt stopped safely before runtime cutover after stage parity 25/25 PASS.
+- Root cause was deployment-script-only: a `grep` regex interpreted the JavaScript `CHART_SLOTS = ["A", "B", "C"]` brackets as a regex character class.
+- Reproducing the preflight against exact SHA `113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd` showed all CW-4 source markers valid.
+- Cutover script assertion was corrected to fixed-string `grep -Fq`; production remains on CW-3 until the operator reruns the same exact-SHA cutover.
+- No BS/READY/PAPER/Telegram/BE/LIVE, service, symlink, or production release mutation occurred.
+
 ## 2026-10-02 — Candidate Workspace CW-4 full 3-chart workspace
 
 - Expanded the read-only candidate chart backend from CW-3 5M-only to the frozen CW-4 selector set: 5M, 15M, 30M, 1H, 4H, and 1D.
