@@ -19,8 +19,8 @@ def _validator_js():
     block = block.split("function invalidateCustomPlanImport", 1)[0]
     normalize = r'''
 function normalizeCandidateSymbol(value) {
-  let raw = String(value || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!raw || !/^[A-Z0-9]+$/.test(raw) || raw.length > 32) return null;
+  let raw = String(value || "").trim().toUpperCase().replace(/\s+/gu, "");
+  if (!raw || !/^[\p{L}\p{N}]+$/u.test(raw) || raw.length > 32) return null;
   if (!raw.endsWith("USDT")) raw += "USDT";
   if (raw === "USDT" || raw.length <= 4) return null;
   return raw;

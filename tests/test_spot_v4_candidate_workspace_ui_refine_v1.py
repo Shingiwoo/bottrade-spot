@@ -18,7 +18,7 @@ def test_ui1_compacts_search_and_moves_helper_to_tooltip():
     assert "Open Candidate" not in search
     assert 'class="sr-only" type="submit"' in search
     assert 'id="candidateSearchHelpBtn"' in search
-    assert 'data-tooltip="Binance Spot USDT only' in search
+    assert 'data-tooltip="Binance Spot USDT · Unicode symbol supported' in search
     assert 'id="candidateSearchHint" class="sr-only"' in search
 
 

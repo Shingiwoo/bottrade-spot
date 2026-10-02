@@ -27,8 +27,8 @@ function escapeHtml(value) {
 }
 
 function normalizeCandidateSymbol(value) {
-  let raw = String(value || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!raw || !/^[A-Z0-9]+$/.test(raw) || raw.length > 32) return null;
+  let raw = String(value || "").trim().toUpperCase().replace(/\s+/gu, "");
+  if (!raw || !/^[\p{L}\p{N}]+$/u.test(raw) || raw.length > 32) return null;
   if (!raw.endsWith("USDT")) raw += "USDT";
   if (raw === "USDT" || raw.length <= 4) return null;
   return raw;
@@ -188,7 +188,7 @@ function closeChartTfMenus(exceptSlot=null) {
 
 function syncChartTfControl(slot, interval) {
   const label = document.querySelector('[data-chart-tf-label="' + slot + '"]');
-  if (label) label.textContent = CHART_LABELS[interval] || String(interval).toUpperCase();
+  if (label) label.textContent = String(interval).toUpperCase();
   document.querySelectorAll('[data-chart-interval-option="' + slot + '"]').forEach(option => {
     option.setAttribute("aria-selected", option.dataset.value === interval ? "true" : "false");
   });

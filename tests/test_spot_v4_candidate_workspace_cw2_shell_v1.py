@@ -38,6 +38,8 @@ console.log(JSON.stringify({
   movr: normalizeCandidateSymbol(" movr "),
   full: normalizeCandidateSymbol("MOVRUSDT"),
   hemi: normalizeCandidateSymbol("hemi"),
+  unicodeBase: normalizeCandidateSymbol("币安人生"),
+  unicodeFull: normalizeCandidateSymbol("币安人生USDT"),
   bad: normalizeCandidateSymbol("MOVR/USDT"),
 }));
 """
@@ -46,6 +48,8 @@ console.log(JSON.stringify({
         "movr": "MOVRUSDT",
         "full": "MOVRUSDT",
         "hemi": "HEMIUSDT",
+        "unicodeBase": "币安人生USDT",
+        "unicodeFull": "币安人生USDT",
         "bad": None,
     }
     assert 'fetch("/api/v2/candidate-workspace/"' in js
