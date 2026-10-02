@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A3.2 bounded symbol-backlog repair
+
+- First live A3.2 run exposed `SYMBOL_BUDGET_EXCEEDED:103>40` before trade-history ingestion.
+- Splits discovery safety from per-run workload: max 200 discovered symbols, 40 queried symbols/run, 80 `myTrades` requests/run.
+- Adds resumable `PARTIAL_A3_2_SYMBOL_BACKLOG` state with a frozen time window.
+- Completed symbols are skipped on subsequent runs; `--reset-progress` explicitly starts a new cohort.
+- Exact runtime deploy SHA: `98cacb56885c2b42ca0f874866ab30c4d645fbac`.
+- Runtime parity 3/3 PASS; focused tests 13/13 PASS; no service restart or scheduler change.
+- P6 A4 remains blocked pending A3.2 live acceptance.
+
 ## 2026-10-03 — Candidate Workspace Lightweight Charts V1 production active
 
 - Exact-SHA cutover passed for `febf84d2f496ab49d75760943e415c13f5471cd4`.
