@@ -920,6 +920,14 @@ focused tests = 10/10 PASS
 exact account values = runtime-only
 exact-SHA runtime cutover = PENDING
 
+### P6 A3.1 exact-SHA runtime cutover — 2026-10-03
+
+DEPLOY_SHA = b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
+source/runtime parity = 3/3 PASS
+tests = 10/10 PASS
+live 30-day cashflow query = PENDING ROOT
+A3.2 trade/fill ingestion = NOT STARTED
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.

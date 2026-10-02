@@ -159,3 +159,31 @@ The output summary prints only counts/coverage/status; detailed cashflow rows
 remain in the protected JSON artifact.
 
 A3.2 trade/fill ingestion does not begin until A3.1 live behavior is reviewed.
+
+
+## Exact-SHA runtime cutover — 2026-10-03
+
+FINAL_STATUS:
+PASS_P6_A3_1_SOURCE_EXACT_SHA_CUTOVER_LIVE_QUERY_PENDING_ROOT
+
+DEPLOY_SHA:
+b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
+
+Validation:
+- source/runtime parity: 3/3 PASS
+- focused tests: 10/10 PASS
+- runtime py_compile: PASS
+- root wrapper bash syntax: PASS
+- service restart: NO
+- scheduler change: NO
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P6_A3_1_CASHFLOW_LEDGER-b9f7ca80-20261002T210708Z/
+deploy.receipt.json
+
+Live A3.1 history read remains pending the explicit root wrapper because the
+canonical credential is root-owned mode 0600.
+
+A3.2 Spot fill/trade ingestion remains NOT STARTED.

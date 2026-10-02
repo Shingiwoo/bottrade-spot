@@ -202,6 +202,13 @@ idempotent event ledger = YES
 account values in Git = NO
 live exact-SHA run = PENDING
 
+### P6 A3.1 runtime cutover — 2026-10-03
+
+DEPLOY_SHA = b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
+A3.1 runtime source = ACTIVE
+live root history query = PENDING
+A3.2 fills/trades = NOT STARTED
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:
