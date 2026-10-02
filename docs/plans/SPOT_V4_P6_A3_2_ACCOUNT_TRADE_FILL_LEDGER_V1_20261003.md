@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.2 Account Trade/Fill Ledger V1
 
-Status: SOURCE READY / LIVE ROOT RUN PENDING
+Status: COMPATIBILITY REPAIR IN PROGRESS / FIRST LIVE RUN EXPOSED 103-SYMBOL BACKLOG
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -61,9 +61,10 @@ Additional quote assets can be supplied explicitly using `--quote-asset`.
 Hard limits:
 
 ```text
-MAX_SYMBOLS        = 40
-MAX_TRADE_REQUESTS = 80
-LOOKBACK_MAX       = 29 days
+MAX_DISCOVERED_SYMBOLS = 200
+MAX_SYMBOLS_PER_RUN     = 40
+MAX_TRADE_REQUESTS      = 80
+LOOKBACK_MAX            = 29 days
 ```
 
 The symbol budget prevents the Account Intelligence reader from becoming an
@@ -249,3 +250,43 @@ is reviewed, especially:
 - candidate-symbol coverage;
 - request budget;
 - explicit coverage limitations.
+
+
+## First live-run finding — 2026-10-03
+
+The first production query failed before any `myTrades` call with:
+
+```text
+SYMBOL_BUDGET_EXCEEDED:103>40
+```
+
+This was a local V1 budget failure, not a Binance permission or endpoint
+failure.
+
+The 40-symbol cap was incorrectly applied to the **discovered universe**.
+For an account with long-lived/dust historical holdings, the bounded daily
+snapshot evidence can legitimately discover more than 40 candidate pairs.
+
+Repair contract:
+
+```text
+discovered universe hard cap = 200
+per-run query batch           = 40
+myTrades request cap/run      = 80
+window                        = frozen across partial resume
+```
+
+A partial run writes:
+
+```text
+status = PARTIAL_A3_2_SYMBOL_BACKLOG
+completed_symbols
+remaining_symbols
+```
+
+The next invocation resumes the same frozen window and skips already-completed
+symbols. A new moving 29-day window starts only after completion or explicit
+`--reset-progress`.
+
+`candidate_symbol_trade_history_complete` becomes true only when the backlog
+is zero. `account_wide_trade_history_complete` remains false by design.
