@@ -72,6 +72,26 @@ Next core-BS implementation phase: **P6 Account Intelligence / actual capture
 attribution**, beginning read-only and preserving the BS/BE authority boundary.
 
 
+### P6 A1 Account Intelligence security gate — 2026-10-02
+
+```text
+source = READY
+credential connection = NOT_CONFIGURED
+
+permission endpoint = /sapi/v1/account/apiRestrictions
+permission authority = SECURITY GATE ONLY
+
+balance/history ingestion = false
+order/cancel/transfer/withdraw = FORBIDDEN
+
+A2 must not start until:
+PASS_A1_READ_ONLY_CONNECTION
+```
+
+Credential installation is a separate explicit operator action because the
+secret file is root-owned 0600. No credential value belongs in Git/chat/logs.
+
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

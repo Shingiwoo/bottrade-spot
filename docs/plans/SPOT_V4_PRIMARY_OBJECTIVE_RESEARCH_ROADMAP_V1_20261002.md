@@ -752,6 +752,33 @@ new scheduler = NO
 Dynamic Market Window = DEFERRED
 ```
 
+### P6 A1 security checkpoint — 2026-10-02
+
+```text
+A1 security/permission source = READY
+live credential acceptance   = PENDING
+
+strict signed endpoint:
+GET /sapi/v1/account/apiRestrictions
+
+read permission required = true
+trade/withdraw/transfer/margin/futures permissions = must be false
+unknown true permission-like field = FAIL CLOSED
+
+focused tests = 8 / 8 PASS
+config-only = A1_NOT_CONFIGURED
+
+balance ingestion = BLOCKED UNTIL A1 PASS
+history ingestion = BLOCKED UNTIL A1 PASS
+
+ORDER / CANCEL / TRANSFER / WITHDRAW = FORBIDDEN
+BS/READY/BE/LIVE authority change = NONE
+```
+
+Document:
+`docs/plans/SPOT_V4_P6_A1_BINANCE_ACCOUNT_SECURITY_V1_20261002.md`
+
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.

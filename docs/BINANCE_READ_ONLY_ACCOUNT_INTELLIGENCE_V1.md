@@ -699,3 +699,42 @@ BS_DECISION_EFFECT = NONE
 BE_MUTATION = NONE
 LIVE_ORDER_CHANGE = NONE
 ~~~
+
+
+## 22. Implementation checkpoint — P6 A1 security gate — 2026-10-02
+
+The first implementation tranche now exists:
+
+```text
+A1 source implementation = READY
+live credential acceptance = PENDING OPERATOR READ-ONLY KEY
+
+component:
+SPOT_V4_BINANCE_ACCOUNT_INTELLIGENCE_SECURITY_V1
+schema = 1.0.0
+```
+
+A1 implements only:
+
+```text
+GET /api/v3/time
+GET /sapi/v1/account/apiRestrictions
+strict read-only permission evaluator
+backend-only HMAC credential contract
+root-owned 0600 installer
+sanitized verifier output
+```
+
+No A2/A3 ingestion is enabled.
+
+Current pre-credential state:
+
+```text
+A1_NOT_CONFIGURED
+balance_ingestion_enabled = false
+history_ingestion_enabled = false
+```
+
+Canonical implementation document:
+
+`docs/plans/SPOT_V4_P6_A1_BINANCE_ACCOUNT_SECURITY_V1_20261002.md`
