@@ -1,3 +1,11 @@
+## 2026-10-03 — P6 A3.1 exact-SHA runtime cutover
+
+- Deployed P6 A3.1 from exact SHA `b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4`.
+- Runtime parity 3/3 PASS, focused tests 10/10 PASS, runtime compile PASS, root wrapper syntax PASS.
+- No service restart, scheduler, trade/fill ingestion, order/cancel/transfer/withdraw creation, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Live bounded cashflow history query remains pending root execution.
+- Runtime receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A3_1_CASHFLOW_LEDGER-b9f7ca80-20261002T210708Z/deploy.receipt.json`.
+
 ## 2026-10-03 — P6 A3.1 read-only cashflow ledger source
 
 - Added bounded read-only account-wide deposit and withdrawal history ingestion plus Spot-adjacent universal/internal transfer history.
