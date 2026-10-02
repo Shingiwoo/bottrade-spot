@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=alert2a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=ui1a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -24,15 +24,30 @@
       </div>
     </header>
 
-    <form id="candidateSearchForm" class="candidate-search-panel" novalidate>
-      <label for="candidateSearchInput">Symbol</label>
-      <div class="candidate-search-row">
-        <input id="candidateSearchInput" name="symbol" type="text" inputmode="text"
-               autocomplete="off" spellcheck="false" placeholder="MOVR atau MOVRUSDT"
-               aria-describedby="candidateSearchHint">
-        <button class="btn primary" type="submit">Open Candidate</button>
+    <form id="candidateSearchForm" class="candidate-commandbar" novalidate>
+      <div class="candidate-commandbar-search">
+        <div class="candidate-search-input-wrap">
+          <input id="candidateSearchInput" name="symbol" type="text" inputmode="text"
+                 autocomplete="off" spellcheck="false" placeholder="MOVR / MOVRUSDT"
+                 aria-describedby="candidateSearchHint">
+          <button class="icon-btn tooltip-anchor" id="candidateSearchHelpBtn" type="button"
+                  aria-label="Format symbol" data-tooltip="Binance Spot USDT only · trim + uppercase · MOVR → MOVRUSDT">
+            <img src="/static/icons/info-circle.svg" alt="">
+          </button>
+        </div>
+        <button class="sr-only" type="submit" tabindex="-1">Open symbol</button>
       </div>
-      <small id="candidateSearchHint" class="muted">Binance Spot USDT only · trim + uppercase · MOVR → MOVRUSDT</small>
+      <div class="candidate-commandbar-actions">
+        <button id="openCandidateDetailBtn" class="btn secondary candidate-detail-trigger" type="button" disabled>
+          Candidate Detail
+          <img src="/static/icons/chevron-down.svg" alt="">
+        </button>
+        <button id="openAlertModalBtn" class="icon-btn alert-bell-btn" type="button" aria-label="Open alerts">
+          <img src="/static/icons/bell.svg" alt="">
+          <span id="alertBadge" class="alert-badge" hidden>0</span>
+        </button>
+      </div>
+      <small id="candidateSearchHint" class="sr-only">Binance Spot USDT only · trim + uppercase · MOVR menjadi MOVRUSDT.</small>
       <div id="candidateSearchError" class="workspace-error" role="alert" hidden></div>
     </form>
 
@@ -64,55 +79,70 @@
       </div>
     </div>
 
-    <section class="panel candidate-workspace-summary">
-      <div class="panel-head">
-        <div>
+    <section class="panel candidate-workspace-summary candidate-workspace-summary-compact">
+      <div class="candidate-symbol-strip">
+        <div class="candidate-symbol-main">
           <div class="eyebrow">SELECTED SYMBOL</div>
-          <h2 id="cwSymbol">—</h2>
-          <p id="cwProvenance" class="muted">source —</p>
+          <div class="candidate-symbol-line">
+            <h2 id="cwSymbol">—</h2>
+            <span id="cwValidation" class="performance-note">Belum divalidasi</span>
+          </div>
+          <span id="cwProvenance" class="sr-only">source —</span>
         </div>
-        <span id="cwValidation" class="performance-note">Belum divalidasi</span>
-      </div>
-      <div class="candidate-workspace-status-grid">
-        <div>
-          <span>Current BS Candidate</span>
-          <strong id="cwBsCandidate">—</strong>
-        </div>
-        <div>
-          <span>Current Plan</span>
-          <strong id="cwCurrentPlan">—</strong>
-        </div>
-        <div>
-          <span>Charts</span>
-          <strong>3 CHARTS + OVERLAYS · CW-5</strong>
-        </div>
-        <div>
-          <span>Alerts</span>
-          <strong id="alertStatusLabel">ALERT-1 + ALERT-2 · BROWSER LOCAL</strong>
+        <div class="candidate-inline-status" aria-label="Selected symbol BS status">
+          <div>
+            <span>BS Candidate</span>
+            <strong id="cwBsCandidate">—</strong>
+          </div>
+          <div>
+            <span>Current Plan</span>
+            <strong id="cwCurrentPlan">—</strong>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="panel candidate-alert-panel" aria-label="Candidate alerts">
-      <div class="panel-head">
-        <div>
-          <div class="eyebrow">ALERT-1 · READ-ONLY</div>
-          <h2>Create Alert</h2>
-          <p class="muted">Price / Move / canonical BS Entry (READY). Browser-local state; evaluation uses BOTTRADE backend only.</p>
-        </div>
-        <span class="performance-note">NO BS / BE AUTHORITY</span>
-      </div>
-
+    <div id="alertModal" class="workspace-modal" role="dialog" aria-modal="true"
+         aria-labelledby="alertModalTitle" hidden>
+      <button class="workspace-modal-backdrop" type="button" data-modal-close="alertModal" aria-label="Close alerts"></button>
+      <section class="workspace-modal-card workspace-modal-card-wide">
+        <header class="workspace-modal-head">
+          <div>
+            <div class="eyebrow">P7 · BROWSER LOCAL ALERTS</div>
+            <h2 id="alertModalTitle">Alerts</h2>
+            <p class="muted">Price / Move / BS Entry / Custom Plan · no BS or BE authority.</p>
+          </div>
+          <div class="workspace-modal-head-actions">
+            <span id="alertStatusLabel" class="performance-note">0 ARMED</span>
+            <button class="icon-btn" type="button" data-modal-close="alertModal" aria-label="Close alerts">
+              <img src="/static/icons/x-lg.svg" alt="">
+            </button>
+          </div>
+        </header>
+        <nav class="modal-tabs" aria-label="Alert sections">
+          <button class="modal-tab is-active" type="button" data-alert-tab="create">Create Alert</button>
+          <button class="modal-tab" type="button" data-alert-tab="custom">Custom Plan</button>
+          <button class="modal-tab" type="button" data-alert-tab="saved">Saved Alerts</button>
+        </nav>
+        <div class="workspace-modal-body">
+          <section class="alert-modal-panel is-active" data-alert-panel="create">
+            <div class="modal-section-head">
+              <div>
+                <div class="eyebrow">ALERT-1 · READ-ONLY</div>
+                <h3>Create Alert</h3>
+              </div>
+              <span class="performance-note">NO BS / BE AUTHORITY</span>
+            </div>
       <form id="alertForm" class="candidate-alert-form">
         <label>Type
-          <select id="alertType">
+          <select id="alertType" data-ui-select="alert">
             <option value="PRICE">Price / Zone</option>
             <option value="MOVE">Percent Move</option>
             <option value="BS_ENTRY">BS Entry</option>
           </select>
         </label>
         <label>Condition
-          <select id="alertCondition"></select>
+          <select id="alertCondition" data-ui-select="alert"></select>
         </label>
         <label id="alertValueWrap">Value
           <input id="alertValue" type="number" min="0" step="any" placeholder="Target">
@@ -121,7 +151,7 @@
           <input id="alertValue2" type="number" min="0" step="any" placeholder="Zone high">
         </label>
         <label>Expires
-          <select id="alertExpiry">
+          <select id="alertExpiry" data-ui-select="alert">
             <option value="900">15 min</option>
             <option value="3600" selected>1 hour</option>
             <option value="14400">4 hours</option>
@@ -135,18 +165,16 @@
         <button id="armAlertBtn" class="btn primary" type="submit" disabled>ARM</button>
       </form>
 
-      <div class="candidate-alert-preview-grid">
-        <div>
-          <div class="eyebrow">STRICT JSON PREVIEW</div>
-          <pre id="alertJsonPreview" class="candidate-alert-json">{}</pre>
-        </div>
-        <div>
-          <div class="eyebrow">ENGINE STATUS</div>
-          <div id="alertEngineStatus" class="candidate-alert-engine-status">No alerts armed.</div>
-          <p class="muted">Web Notification diminta hanya saat ARM. Jika permission ditolak, lifecycle tetap tercatat in-page.</p>
-        </div>
-      </div>
 
+            <div class="candidate-alert-preview-grid candidate-alert-preview-single">
+              <div>
+                <div class="eyebrow">STRICT JSON PREVIEW</div>
+                <pre id="alertJsonPreview" class="candidate-alert-json">{}</pre>
+              </div>
+            </div>
+
+          </section>
+          <section class="alert-modal-panel" data-alert-panel="custom" hidden>
       <section class="candidate-custom-plan" aria-label="Import Custom Plan">
         <div class="candidate-custom-plan-head">
           <div>
@@ -186,6 +214,25 @@
         </div>
       </section>
 
+
+          </section>
+          <section class="alert-modal-panel" data-alert-panel="saved" hidden>
+            <div class="modal-section-head">
+              <div>
+                <div class="eyebrow">BROWSER LOCAL STORAGE</div>
+                <h3>Saved Alerts</h3>
+                <p class="muted">ARMED dapat di-cancel. TRIGGERED / CANCELLED / EXPIRED dapat dihapus.</p>
+              </div>
+            </div>
+            <div class="candidate-alert-preview-grid candidate-alert-engine-grid">
+              <div>
+                <div class="eyebrow">ENGINE STATUS</div>
+                <div id="alertEngineStatus" class="candidate-alert-engine-status">No alerts armed.</div>
+              </div>
+              <div class="alert-engine-note">
+                <p class="muted">Web Notification diminta hanya saat ARM. Lifecycle tetap tersimpan di browser walau permission ditolak.</p>
+              </div>
+            </div>
       <div class="panel-head candidate-alert-list-head">
         <div>
           <h3>Alert Lifecycle</h3>
@@ -195,24 +242,37 @@
       <div id="alertRows" class="candidate-alert-rows">
         <div class="detail-empty">Belum ada alert.</div>
       </div>
-    </section>
 
-    <details id="candidateDetailDisclosure" class="panel candidate-workspace-detail">
-      <summary>
-        <span id="candidateDetailSummary">Candidate Detail / BS Plan — pilih symbol</span>
-        <small>collapsed by default</small>
-      </summary>
-      <div id="workspaceDetail" class="candidate-workspace-detail-body">
-        <div class="detail-empty">Belum ada symbol valid dipilih.</div>
-      </div>
-    </details>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div id="candidateDetailModal" class="workspace-modal" role="dialog" aria-modal="true"
+         aria-labelledby="candidateDetailSummary" hidden>
+      <button class="workspace-modal-backdrop" type="button" data-modal-close="candidateDetailModal" aria-label="Close candidate detail"></button>
+      <section class="workspace-modal-card workspace-modal-card-detail">
+        <header class="workspace-modal-head">
+          <div>
+            <div class="eyebrow">CANONICAL READ-ONLY DETAIL</div>
+            <h2 id="candidateDetailSummary">Candidate Detail / BS Plan — pilih symbol</h2>
+          </div>
+          <button class="icon-btn" type="button" data-modal-close="candidateDetailModal" aria-label="Close candidate detail">
+            <img src="/static/icons/x-lg.svg" alt="">
+          </button>
+        </header>
+        <div id="workspaceDetail" class="candidate-workspace-detail-body workspace-modal-body">
+          <div class="detail-empty">Belum ada symbol valid dipilih.</div>
+        </div>
+      </section>
+    </div>
 
     <section class="panel candidate-multichart-panel" aria-label="Candidate multi chart workspace">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">CW-4 · SAME SYMBOL MULTI-CHART</div>
-          <h2>Multi-chart Workspace</h2>
-          <p class="muted">Default 5M / 15M / 1H · selector independen 5M / 15M / 30M / 1H / 4H / 1D · SnR + HH/HL/LH/LL adalah presentation candle projection · no BS Entry/SL/TP lines.</p>
+          <div class="eyebrow">MULTI-CHART · SAME SYMBOL</div>
+          <h2>Price Structure</h2>
+          <p class="muted">3 backend charts · SnR + HH/HL/LH/LL presentation projection · no BS Entry/SL/TP lines.</p>
         </div>
         <div class="candidate-overlay-legend">
           <span class="performance-note">3 BACKEND CHARTS</span>
@@ -229,16 +289,17 @@
             <h2 id="chartATitle">5M Price · —</h2>
           </div>
           <div class="candidate-chart-controls">
-            <label for="chartAInterval">TF</label>
-            <select id="chartAInterval" data-chart-interval="A">
-                <option value="5m" selected>5M</option>
-                <option value="15m">15M</option>
-                <option value="30m">30M</option>
-                <option value="1h">1H</option>
-                <option value="4h">4H</option>
-                <option value="1d">1D</option>
-            </select>
-            <button id="refreshChartABtn" class="btn secondary" data-chart-refresh="A" type="button" disabled>Refresh</button>
+            <div class="chart-tf-control">
+              <button class="chart-tf-trigger" type="button" data-chart-tf-trigger="A"
+                      aria-haspopup="listbox" aria-expanded="false">
+                <span data-chart-tf-label="A">5M</span>
+                <img src="/static/icons/chevron-down.svg" alt="">
+              </button>
+              <div class="chart-tf-menu" data-chart-tf-menu="A" role="listbox" hidden>
+                <button type="button" role="option" data-chart-interval-option="A" data-value="5m" aria-selected="true">5M</button><button type="button" role="option" data-chart-interval-option="A" data-value="15m" aria-selected="false">15M</button><button type="button" role="option" data-chart-interval-option="A" data-value="30m" aria-selected="false">30M</button><button type="button" role="option" data-chart-interval-option="A" data-value="1h" aria-selected="false">1H</button><button type="button" role="option" data-chart-interval-option="A" data-value="4h" aria-selected="false">4H</button><button type="button" role="option" data-chart-interval-option="A" data-value="1d" aria-selected="false">1D</button>
+              </div>
+            </div>
+            <button id="refreshChartABtn" class="btn secondary chart-refresh-btn" data-chart-refresh="A" type="button" disabled>Refresh</button>
           </div>
         </div>
         <div id="chartAFrame" class="candidate-chart-frame">
@@ -258,16 +319,17 @@
             <h2 id="chartBTitle">15M Price · —</h2>
           </div>
           <div class="candidate-chart-controls">
-            <label for="chartBInterval">TF</label>
-            <select id="chartBInterval" data-chart-interval="B">
-                <option value="5m">5M</option>
-                <option value="15m" selected>15M</option>
-                <option value="30m">30M</option>
-                <option value="1h">1H</option>
-                <option value="4h">4H</option>
-                <option value="1d">1D</option>
-            </select>
-            <button id="refreshChartBBtn" class="btn secondary" data-chart-refresh="B" type="button" disabled>Refresh</button>
+            <div class="chart-tf-control">
+              <button class="chart-tf-trigger" type="button" data-chart-tf-trigger="B"
+                      aria-haspopup="listbox" aria-expanded="false">
+                <span data-chart-tf-label="B">15M</span>
+                <img src="/static/icons/chevron-down.svg" alt="">
+              </button>
+              <div class="chart-tf-menu" data-chart-tf-menu="B" role="listbox" hidden>
+                <button type="button" role="option" data-chart-interval-option="B" data-value="5m" aria-selected="false">5M</button><button type="button" role="option" data-chart-interval-option="B" data-value="15m" aria-selected="true">15M</button><button type="button" role="option" data-chart-interval-option="B" data-value="30m" aria-selected="false">30M</button><button type="button" role="option" data-chart-interval-option="B" data-value="1h" aria-selected="false">1H</button><button type="button" role="option" data-chart-interval-option="B" data-value="4h" aria-selected="false">4H</button><button type="button" role="option" data-chart-interval-option="B" data-value="1d" aria-selected="false">1D</button>
+              </div>
+            </div>
+            <button id="refreshChartBBtn" class="btn secondary chart-refresh-btn" data-chart-refresh="B" type="button" disabled>Refresh</button>
           </div>
         </div>
         <div id="chartBFrame" class="candidate-chart-frame">
@@ -287,16 +349,17 @@
             <h2 id="chartCTitle">1H Price · —</h2>
           </div>
           <div class="candidate-chart-controls">
-            <label for="chartCInterval">TF</label>
-            <select id="chartCInterval" data-chart-interval="C">
-                <option value="5m">5M</option>
-                <option value="15m">15M</option>
-                <option value="30m">30M</option>
-                <option value="1h" selected>1H</option>
-                <option value="4h">4H</option>
-                <option value="1d">1D</option>
-            </select>
-            <button id="refreshChartCBtn" class="btn secondary" data-chart-refresh="C" type="button" disabled>Refresh</button>
+            <div class="chart-tf-control">
+              <button class="chart-tf-trigger" type="button" data-chart-tf-trigger="C"
+                      aria-haspopup="listbox" aria-expanded="false">
+                <span data-chart-tf-label="C">1H</span>
+                <img src="/static/icons/chevron-down.svg" alt="">
+              </button>
+              <div class="chart-tf-menu" data-chart-tf-menu="C" role="listbox" hidden>
+                <button type="button" role="option" data-chart-interval-option="C" data-value="5m" aria-selected="false">5M</button><button type="button" role="option" data-chart-interval-option="C" data-value="15m" aria-selected="false">15M</button><button type="button" role="option" data-chart-interval-option="C" data-value="30m" aria-selected="false">30M</button><button type="button" role="option" data-chart-interval-option="C" data-value="1h" aria-selected="true">1H</button><button type="button" role="option" data-chart-interval-option="C" data-value="4h" aria-selected="false">4H</button><button type="button" role="option" data-chart-interval-option="C" data-value="1d" aria-selected="false">1D</button>
+              </div>
+            </div>
+            <button id="refreshChartCBtn" class="btn secondary chart-refresh-btn" data-chart-refresh="C" type="button" disabled>Refresh</button>
           </div>
         </div>
         <div id="chartCFrame" class="candidate-chart-frame">
@@ -317,6 +380,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=alert2a1"></script>
+  <script src="/static/candidate-workspace.js?v=ui1a1"></script>
 </body>
 </html>

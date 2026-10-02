@@ -23,10 +23,10 @@ def test_cw2_candidate_route_and_shell_are_explicit():
     assert 'id="candidateSearchForm"' in html
     assert "BTC/USDT" in html
     assert "USDT.D" in html
-    assert 'id="candidateDetailDisclosure"' in html
-    disclosure = html.split('id="candidateDetailDisclosure"', 1)[1].split(">", 1)[0]
-    assert " open" not in disclosure
-    assert "3 CHARTS + OVERLAYS · CW-5" in html
+    assert 'id="candidateDetailDisclosure"' not in html
+    assert 'id="candidateDetailModal"' in html
+    assert 'id="openCandidateDetailBtn"' in html
+    assert "3 backend charts" in html
     assert 'id="candidateChartA"' in html
 
 

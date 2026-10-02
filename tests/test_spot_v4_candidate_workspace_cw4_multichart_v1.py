@@ -29,23 +29,23 @@ def test_cw4_has_three_same_symbol_chart_slots_with_frozen_defaults():
     for slot in ("A", "B", "C"):
         assert f'data-chart-slot="{slot}"' in html
         assert f'id="candidateChart{slot}"' in html
-        assert f'data-chart-interval="{slot}"' in html
+        assert f'data-chart-tf-trigger="{slot}"' in html
         assert f'data-chart-refresh="{slot}"' in html
-    assert '<option value="5m" selected>5M</option>' in html
-    assert '<option value="15m" selected>15M</option>' in html
-    assert '<option value="1h" selected>1H</option>' in html
-    assert "3 CHARTS + OVERLAYS · CW-5" in html
+    assert 'data-chart-tf-label="A">5M</span>' in html
+    assert 'data-chart-tf-label="B">15M</span>' in html
+    assert 'data-chart-tf-label="C">1H</span>' in html
+    assert "3 backend charts" in html
 
 
 def test_cw4_every_selector_has_exact_frozen_interval_set():
     _, _, html, _, _ = _assets()
     intervals = [("5m","5M"),("15m","15M"),("30m","30M"),("1h","1H"),("4h","4H"),("1d","1D")]
     for slot in ("A", "B", "C"):
-        block = html.split(f'id="chart{slot}Interval"', 1)[1].split("</select>", 1)[0]
+        block = html.split(f'data-chart-tf-menu="{slot}"', 1)[1].split("</div>", 1)[0]
         for value, label in intervals:
-            assert f'value="{value}"' in block
-            assert f'>{label}</option>' in block
-        assert block.count("<option ") == 6
+            assert f'data-value="{value}"' in block
+            assert f'>{label}</button>' in block
+        assert block.count('data-chart-interval-option=') == 6
 
 
 def test_cw4_frontend_uses_independent_per_slot_request_state():

@@ -33,7 +33,8 @@ def test_cw3_backend_endpoint_remains_bounded_and_read_only_after_cw4():
 def test_cw3_5m_chart_capability_remains_present_after_cw4():
     _, _, html, js, css = _assets()
     assert 'data-chart-slot="A"' in html
-    assert '<option value="5m" selected>5M</option>' in html
+    assert 'data-chart-tf-label="A">5M</span>' in html
+    assert 'data-chart-interval-option="A" data-value="5m" aria-selected="true"' in html
     assert "no BS Entry/SL/TP lines" in html
     assert "no BS Entry/SL/TP lines" in html
     assert ".candidate-chart-frame" in css
