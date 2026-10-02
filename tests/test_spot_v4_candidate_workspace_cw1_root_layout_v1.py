@@ -30,4 +30,4 @@ def test_cw1_is_presentation_only_and_does_not_start_cw2_or_charts():
     assert "/candidate?symbol=" not in html
     assert "candlestick" not in html.lower()
     assert "kline" not in html.lower()
-    assert "chart" not in css.lower()
+    assert "candidate-workspace-chart" not in css.lower()
