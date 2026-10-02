@@ -1,11 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const workspaceState = {
   requestVersion: 0,
-  chartRequestVersion: 0,
-  chartAbort: null,
-  chartPayload: null,
   symbol: null,
   source: null,
+  charts: {
+    A: {interval:"5m", requestVersion:0, abort:null, payload:null},
+    B: {interval:"15m", requestVersion:0, abort:null, payload:null},
+    C: {interval:"1h", requestVersion:0, abort:null, payload:null},
+  },
 };
 
 function escapeHtml(value) {
@@ -145,22 +147,37 @@ function renderCandidateDetail(payload) {
   `;
 }
 
-function resetChart5m(message="No chart data") {
-  workspaceState.chartRequestVersion += 1;
-  if (workspaceState.chartAbort) {
-    workspaceState.chartAbort.abort();
-    workspaceState.chartAbort = null;
+const CHART_SLOTS = ["A", "B", "C"];
+const CHART_INTERVALS = new Set(["5m", "15m", "30m", "1h", "4h", "1d"]);
+const CHART_LIMIT = 180;
+
+function intervalLabel(interval) {
+  return String(interval || "").toUpperCase();
+}
+
+function resetChart(slot, message="No chart data") {
+  const chart = workspaceState.charts[slot];
+  if (!chart) return;
+  chart.requestVersion += 1;
+  if (chart.abort) {
+    chart.abort.abort();
+    chart.abort = null;
   }
-  workspaceState.chartPayload = null;
-  const canvas = $("candidateChart5m");
+  chart.payload = null;
+  const canvas = $("candidateChart" + slot);
   const ctx = canvas?.getContext?.("2d");
   if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
-  $("chart5mEmpty").hidden = false;
-  $("chart5mEmpty").textContent = message;
-  $("chart5mStatus").textContent = message;
-  $("chart5mRange").textContent = "—";
-  $("chart5mTitle").textContent = "5M Price · " + (workspaceState.symbol || "—");
-  $("refreshChart5mBtn").disabled = !workspaceState.symbol;
+  $("chart" + slot + "Empty").hidden = false;
+  $("chart" + slot + "Empty").textContent = message;
+  $("chart" + slot + "Status").textContent = message;
+  $("chart" + slot + "Range").textContent = "—";
+  $("chart" + slot + "Title").textContent =
+    intervalLabel(chart.interval) + " Price · " + (workspaceState.symbol || "—");
+  $("refreshChart" + slot + "Btn").disabled = !workspaceState.symbol;
+}
+
+function resetAllCharts(message="No chart data") {
+  CHART_SLOTS.forEach(slot => resetChart(slot, message));
 }
 
 function priceLabel(value) {
@@ -172,31 +189,32 @@ function priceLabel(value) {
   return n.toFixed(8);
 }
 
-function drawChart5m(payload) {
-  const canvas = $("candidateChart5m");
-  const frame = $("chart5mFrame");
+function drawChart(slot, payload) {
+  const chart = workspaceState.charts[slot];
+  const canvas = $("candidateChart" + slot);
+  const frame = $("chart" + slot + "Frame");
   const candles = Array.isArray(payload?.candles) ? payload.candles : [];
-  if (!canvas || !frame || !candles.length) {
-    resetChart5m("Candle 5M tidak tersedia.");
+  if (!chart || !canvas || !frame || !candles.length) {
+    resetChart(slot, "Candle tidak tersedia.");
     return;
   }
 
   const rect = frame.getBoundingClientRect();
-  const width = Math.max(320, Math.floor(rect.width));
-  const height = Math.max(260, Math.floor(rect.height));
+  const width = Math.max(280, Math.floor(rect.width));
+  const height = Math.max(250, Math.floor(rect.height));
   const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const pad = {left:12, right:68, top:16, bottom:28};
+  const pad = {left:10, right:62, top:12, bottom:26};
   const plotW = Math.max(10, width - pad.left - pad.right);
   const plotH = Math.max(10, height - pad.top - pad.bottom);
   const lows = candles.map(row => Number(row.low)).filter(Number.isFinite);
   const highs = candles.map(row => Number(row.high)).filter(Number.isFinite);
   if (!lows.length || !highs.length) {
-    resetChart5m("OHLC 5M invalid.");
+    resetChart(slot, "OHLC invalid.");
     return;
   }
 
@@ -209,7 +227,7 @@ function drawChart5m(payload) {
   const y = price => pad.top + (maxP - Number(price)) / range * plotH;
 
   ctx.clearRect(0, 0, width, height);
-  ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.lineWidth = 1;
   ctx.strokeStyle = "rgba(148,163,184,.16)";
   ctx.fillStyle = "rgba(148,163,184,.72)";
@@ -221,11 +239,11 @@ function drawChart5m(payload) {
     ctx.moveTo(pad.left, py);
     ctx.lineTo(width - pad.right, py);
     ctx.stroke();
-    ctx.fillText(priceLabel(price), width - pad.right + 7, py + 3);
+    ctx.fillText(priceLabel(price), width - pad.right + 5, py + 3);
   }
 
   const step = plotW / candles.length;
-  const bodyW = Math.max(1.5, Math.min(8, step * 0.68));
+  const bodyW = Math.max(1.2, Math.min(6, step * 0.68));
   candles.forEach((row, index) => {
     const x = pad.left + step * index + step / 2;
     const open = Number(row.open);
@@ -244,71 +262,81 @@ function drawChart5m(payload) {
     ctx.fillRect(x - bodyW / 2, top, bodyW, Math.max(1, bottom - top));
   });
 
-  const tickCount = Math.min(6, candles.length);
+  const tickCount = Math.min(5, candles.length);
   ctx.fillStyle = "rgba(148,163,184,.72)";
   for (let i = 0; i < tickCount; i += 1) {
     const index = Math.round(i * (candles.length - 1) / Math.max(1, tickCount - 1));
     const row = candles[index];
     const x = pad.left + step * index + step / 2;
     const d = new Date(Number(row.open_time_ms));
-    const label = d.toLocaleTimeString("id-ID", {
-      timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit"
+    const label = d.toLocaleString("id-ID", {
+      timeZone:"Asia/Jakarta",
+      hour:"2-digit",
+      minute:"2-digit",
+      day: chart.interval === "1d" ? "2-digit" : undefined,
+      month: chart.interval === "1d" ? "2-digit" : undefined,
     });
-    ctx.fillText(label, Math.max(pad.left, Math.min(x - 18, width - pad.right - 38)), height - 8);
+    ctx.fillText(label, Math.max(pad.left, Math.min(x - 22, width - pad.right - 46)), height - 7);
   }
 
-  workspaceState.chartPayload = payload;
-  $("chart5mEmpty").hidden = true;
-  $("chart5mTitle").textContent = "5M Price · " + payload.symbol;
-  $("chart5mStatus").textContent =
+  chart.payload = payload;
+  $("chart" + slot + "Empty").hidden = true;
+  $("chart" + slot + "Title").textContent = intervalLabel(payload.interval) + " Price · " + payload.symbol;
+  $("chart" + slot + "Status").textContent =
     payload.candle_count + " candles · " +
     (payload.cache?.hit ? "cache" : "Binance REST") +
     " · backend " + Number(payload.source_latency_ms || 0).toFixed(0) + "ms";
-  $("chart5mRange").textContent =
+  $("chart" + slot + "Range").textContent =
     priceLabel(candles[0]?.open) + " → " + priceLabel(candles[candles.length - 1]?.close);
-  $("refreshChart5mBtn").disabled = false;
+  $("refreshChart" + slot + "Btn").disabled = false;
 }
 
-async function loadChart5m(symbol, selectionVersion) {
+async function loadChart(slot, symbol, selectionVersion) {
+  const chart = workspaceState.charts[slot];
   const normalized = normalizeCandidateSymbol(symbol);
-  if (!normalized) {
-    resetChart5m("Symbol chart invalid.");
+  if (!chart || !normalized || !CHART_INTERVALS.has(chart.interval)) {
+    resetChart(slot, "Chart request invalid.");
     return;
   }
 
-  workspaceState.chartRequestVersion += 1;
-  const chartRequestVersion = workspaceState.chartRequestVersion;
-  if (workspaceState.chartAbort) workspaceState.chartAbort.abort();
+  chart.requestVersion += 1;
+  const chartRequestVersion = chart.requestVersion;
+  if (chart.abort) chart.abort.abort();
   const controller = new AbortController();
-  workspaceState.chartAbort = controller;
-  $("chart5mStatus").textContent = "Loading 5M candles…";
-  $("chart5mEmpty").hidden = false;
-  $("chart5mEmpty").textContent = "Loading 5M candles…";
-  $("refreshChart5mBtn").disabled = true;
+  chart.abort = controller;
+  $("chart" + slot + "Status").textContent = "Loading " + intervalLabel(chart.interval) + " candles…";
+  $("chart" + slot + "Empty").hidden = false;
+  $("chart" + slot + "Empty").textContent = "Loading " + intervalLabel(chart.interval) + " candles…";
+  $("refreshChart" + slot + "Btn").disabled = true;
 
   try {
+    const query = new URLSearchParams({interval: chart.interval, limit:String(CHART_LIMIT)});
     const response = await fetch(
-      "/api/v2/candidate-chart/" + encodeURIComponent(normalized) + "?interval=5m&limit=180",
+      "/api/v2/candidate-chart/" + encodeURIComponent(normalized) + "?" + query.toString(),
       {cache:"no-store", signal:controller.signal}
     );
     const payload = await response.json();
-    if (chartRequestVersion !== workspaceState.chartRequestVersion) return;
+    if (chartRequestVersion !== chart.requestVersion) return;
     if (selectionVersion !== workspaceState.requestVersion) return;
     if (workspaceState.symbol !== normalized) return;
     if (String(payload?.symbol || "").toUpperCase() !== normalized) return;
     if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
-    if (payload.interval !== "5m") return;
+    if (payload.interval !== chart.interval) return;
     if (payload?.ui?.browser_binance_connections !== 0) return;
     if (payload?.ui?.decision_authority !== "NONE") return;
-    drawChart5m(payload);
+    drawChart(slot, payload);
   } catch (err) {
     if (controller.signal.aborted) return;
-    if (chartRequestVersion !== workspaceState.chartRequestVersion) return;
+    if (chartRequestVersion !== chart.requestVersion) return;
     if (selectionVersion !== workspaceState.requestVersion) return;
-    resetChart5m("Chart 5M unavailable · fail closed.");
+    resetChart(slot, "Chart " + intervalLabel(chart.interval) + " unavailable · fail closed.");
   } finally {
-    if (workspaceState.chartAbort === controller) workspaceState.chartAbort = null;
+    if (chart.abort === controller) chart.abort = null;
   }
+}
+
+function loadAllCharts(symbol, selectionVersion) {
+  CHART_SLOTS.forEach(slot => void loadChart(slot, symbol, selectionVersion));
 }
 
 function renderWorkspace(payload, source) {
@@ -355,17 +383,17 @@ async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={})
       $("cwBsCandidate").textContent = "—";
       $("cwCurrentPlan").textContent = "—";
       workspaceState.symbol = normalized;
-      resetChart5m("Chart 5M blocked · invalid/unsupported symbol.");
+      resetAllCharts("Charts blocked · invalid/unsupported symbol.");
       return;
     }
     renderWorkspace(payload, source);
-    void loadChart5m(payload.symbol, requestVersion);
+    loadAllCharts(payload.symbol, requestVersion);
   } catch (err) {
     if (requestVersion !== workspaceState.requestVersion) return;
     renderError("CANDIDATE WORKSPACE UNAVAILABLE · fail closed.");
     $("cwValidation").textContent = "UNAVAILABLE";
     workspaceState.symbol = normalized;
-    resetChart5m("Chart 5M unavailable · workspace fail closed.");
+    resetAllCharts("Charts unavailable · workspace fail closed.");
   }
 }
 
@@ -384,14 +412,35 @@ if (initialSymbol) {
   $("candidateSearchInput").focus();
 }
 
-$("refreshChart5mBtn").addEventListener("click", () => {
-  if (!workspaceState.symbol) return;
-  void loadChart5m(workspaceState.symbol, workspaceState.requestVersion);
+document.querySelectorAll("[data-chart-interval]").forEach(select => {
+  select.addEventListener("change", () => {
+    const slot = select.dataset.chartInterval;
+    const chart = workspaceState.charts[slot];
+    const interval = String(select.value || "");
+    if (!chart || !CHART_INTERVALS.has(interval)) return;
+    chart.interval = interval;
+    resetChart(slot, "Timeframe changed · loading…");
+    if (workspaceState.symbol) {
+      void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
+    }
+  });
+});
+
+document.querySelectorAll("[data-chart-refresh]").forEach(button => {
+  button.addEventListener("click", () => {
+    const slot = button.dataset.chartRefresh;
+    if (!workspaceState.symbol || !workspaceState.charts[slot]) return;
+    void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
+  });
 });
 
 let chartResizeFrame = null;
 window.addEventListener("resize", () => {
-  if (!workspaceState.chartPayload) return;
   if (chartResizeFrame) cancelAnimationFrame(chartResizeFrame);
-  chartResizeFrame = requestAnimationFrame(() => drawChart5m(workspaceState.chartPayload));
+  chartResizeFrame = requestAnimationFrame(() => {
+    CHART_SLOTS.forEach(slot => {
+      const payload = workspaceState.charts[slot]?.payload;
+      if (payload) drawChart(slot, payload);
+    });
+  });
 });

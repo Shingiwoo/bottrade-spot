@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw3a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=cw4a1">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -84,7 +84,7 @@
         </div>
         <div>
           <span>Charts</span>
-          <strong>5M ACTIVE · CW-3</strong>
+          <strong>3 CHARTS ACTIVE · CW-4</strong>
         </div>
         <div>
           <span>Alerts</span>
@@ -103,25 +103,100 @@
       </div>
     </details>
 
-    <section class="panel candidate-workspace-chart candidate-workspace-chart-5m" aria-label="5 minute candidate chart">
+    <section class="panel candidate-multichart-panel" aria-label="Candidate multi chart workspace">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">CW-3 · ONE CHART ONLY</div>
-          <h2 id="chart5mTitle">5M Price · —</h2>
-          <p class="muted">Binance Spot candles via BOTTRADE backend only · no BS Entry/SL/TP lines · no overlays.</p>
+          <div class="eyebrow">CW-4 · SAME SYMBOL MULTI-CHART</div>
+          <h2>Multi-chart Workspace</h2>
+          <p class="muted">Default 5M / 15M / 1H · selector independen 5M / 15M / 30M / 1H / 4H / 1D · backend only · no BS Entry/SL/TP lines · no overlays.</p>
         </div>
-        <div class="actions">
-          <span id="chart5mSource" class="performance-note">BACKEND REST · 5M</span>
-          <button id="refreshChart5mBtn" class="btn secondary" type="button" disabled>Refresh 5M</button>
+        <span class="performance-note">3 BACKEND CHARTS</span>
+      </div>
+      <div class="candidate-multichart-grid">
+      <section class="candidate-workspace-chart candidate-workspace-chart-slot" data-chart-slot="A">
+        <div class="candidate-chart-head">
+          <div>
+            <div class="eyebrow">CHART A</div>
+            <h2 id="chartATitle">5M Price · —</h2>
+          </div>
+          <div class="candidate-chart-controls">
+            <label for="chartAInterval">TF</label>
+            <select id="chartAInterval" data-chart-interval="A">
+                <option value="5m" selected>5M</option>
+                <option value="15m">15M</option>
+                <option value="30m">30M</option>
+                <option value="1h">1H</option>
+                <option value="4h">4H</option>
+                <option value="1d">1D</option>
+            </select>
+            <button id="refreshChartABtn" class="btn secondary" data-chart-refresh="A" type="button" disabled>Refresh</button>
+          </div>
         </div>
-      </div>
-      <div id="chart5mFrame" class="candidate-chart-frame">
-        <canvas id="candidateChart5m" aria-label="5 minute candlestick chart"></canvas>
-        <div id="chart5mEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle 5M.</div>
-      </div>
-      <div class="candidate-chart-meta">
-        <span id="chart5mStatus">No chart data</span>
-        <span id="chart5mRange">—</span>
+        <div id="chartAFrame" class="candidate-chart-frame">
+          <canvas id="candidateChartA" aria-label="Chart A candlestick"></canvas>
+          <div id="chartAEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
+        </div>
+        <div class="candidate-chart-meta">
+          <span id="chartAStatus">No chart data</span>
+          <span id="chartARange">—</span>
+        </div>
+      </section>
+      <section class="candidate-workspace-chart candidate-workspace-chart-slot" data-chart-slot="B">
+        <div class="candidate-chart-head">
+          <div>
+            <div class="eyebrow">CHART B</div>
+            <h2 id="chartBTitle">15M Price · —</h2>
+          </div>
+          <div class="candidate-chart-controls">
+            <label for="chartBInterval">TF</label>
+            <select id="chartBInterval" data-chart-interval="B">
+                <option value="5m">5M</option>
+                <option value="15m" selected>15M</option>
+                <option value="30m">30M</option>
+                <option value="1h">1H</option>
+                <option value="4h">4H</option>
+                <option value="1d">1D</option>
+            </select>
+            <button id="refreshChartBBtn" class="btn secondary" data-chart-refresh="B" type="button" disabled>Refresh</button>
+          </div>
+        </div>
+        <div id="chartBFrame" class="candidate-chart-frame">
+          <canvas id="candidateChartB" aria-label="Chart B candlestick"></canvas>
+          <div id="chartBEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
+        </div>
+        <div class="candidate-chart-meta">
+          <span id="chartBStatus">No chart data</span>
+          <span id="chartBRange">—</span>
+        </div>
+      </section>
+      <section class="candidate-workspace-chart candidate-workspace-chart-slot" data-chart-slot="C">
+        <div class="candidate-chart-head">
+          <div>
+            <div class="eyebrow">CHART C</div>
+            <h2 id="chartCTitle">1H Price · —</h2>
+          </div>
+          <div class="candidate-chart-controls">
+            <label for="chartCInterval">TF</label>
+            <select id="chartCInterval" data-chart-interval="C">
+                <option value="5m">5M</option>
+                <option value="15m">15M</option>
+                <option value="30m">30M</option>
+                <option value="1h" selected>1H</option>
+                <option value="4h">4H</option>
+                <option value="1d">1D</option>
+            </select>
+            <button id="refreshChartCBtn" class="btn secondary" data-chart-refresh="C" type="button" disabled>Refresh</button>
+          </div>
+        </div>
+        <div id="chartCFrame" class="candidate-chart-frame">
+          <canvas id="candidateChartC" aria-label="Chart C candlestick"></canvas>
+          <div id="chartCEmpty" class="candidate-chart-empty">Pilih symbol valid untuk memuat candle.</div>
+        </div>
+        <div class="candidate-chart-meta">
+          <span id="chartCStatus">No chart data</span>
+          <span id="chartCRange">—</span>
+        </div>
+      </section>
       </div>
     </section>
 
@@ -130,6 +205,6 @@
       <span id="cwUpdatedAt">—</span>
     </footer>
   </div>
-  <script src="/static/candidate-workspace.js?v=cw3a1"></script>
+  <script src="/static/candidate-workspace.js?v=cw4a1"></script>
 </body>
 </html>

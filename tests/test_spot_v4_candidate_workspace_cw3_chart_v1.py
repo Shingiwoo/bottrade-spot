@@ -14,12 +14,12 @@ def _assets():
     return app, chart, html, js, css
 
 
-def test_cw3_backend_endpoint_is_5m_only_bounded_and_read_only():
+def test_cw3_backend_endpoint_remains_bounded_and_read_only_after_cw4():
     app, chart, _, _, _ = _assets()
     assert '@app.get("/api/v2/candidate-chart/{symbol}")' in app
     assert 'interval: str = "5m"' in app
     assert 'limit: int = 180' in app
-    assert 'ALLOWED_INTERVALS = {"5m"}' in chart
+    assert '"5m"' in chart
     assert "MIN_LIMIT = 60" in chart
     assert "MAX_LIMIT = 240" in chart
     assert 'KLINES_URL = "https://api.binance.com/api/v3/klines"' in chart
@@ -30,19 +30,14 @@ def test_cw3_backend_endpoint_is_5m_only_bounded_and_read_only():
     assert '"overlays": []' in chart
 
 
-def test_cw3_ui_has_exactly_one_5m_chart_and_no_selector_yet():
+def test_cw3_5m_chart_capability_remains_present_after_cw4():
     _, _, html, js, css = _assets()
-    assert 'id="candidateChart5m"' in html
-    assert 'id="refreshChart5mBtn"' in html
-    assert "5M ACTIVE · CW-3" in html
+    assert 'data-chart-slot="A"' in html
+    assert '<option value="5m" selected>5M</option>' in html
     assert "no BS Entry/SL/TP lines" in html
     assert "no overlays" in html
-    assert 'id="candidateChart15m"' not in html
-    assert 'id="candidateChart1h"' not in html
-    assert "data-chart-timeframe" not in html
-    assert "candidate-workspace-chart-5m" in html
     assert ".candidate-chart-frame" in css
-    assert 'fetch(\n      "/api/v2/candidate-chart/"' in js
+    assert '"/api/v2/candidate-chart/"' in js
 
 
 def test_cw3_browser_never_connects_to_binance_directly():
@@ -54,26 +49,26 @@ def test_cw3_browser_never_connects_to_binance_directly():
     assert "websocket(" not in lower
 
 
-def test_cw3_chart_request_is_bound_to_symbol_and_workspace_version():
+def test_cw3_chart_request_guards_survive_cw4_generalization():
     _, _, _, js, _ = _assets()
-    block = js.split("async function loadChart5m", 1)[1].split("function renderWorkspace", 1)[0]
-    assert "workspaceState.chartRequestVersion" in block
+    block = js.split("async function loadChart", 1)[1].split("function loadAllCharts", 1)[0]
+    assert "chart.requestVersion" in block
     assert "AbortController" in block
     assert "selectionVersion !== workspaceState.requestVersion" in block
     assert "workspaceState.symbol !== normalized" in block
     assert 'String(payload?.symbol || "").toUpperCase() !== normalized' in block
-    assert 'payload.interval !== "5m"' in block
+    assert "payload.interval !== chart.interval" in block
     assert 'payload?.ui?.browser_binance_connections !== 0' in block
     assert 'payload?.ui?.decision_authority !== "NONE"' in block
 
 
-def test_cw3_chart_fetch_starts_only_after_valid_workspace_response():
+def test_cw3_chart_fetch_still_starts_only_after_valid_workspace_response():
     _, _, _, js, _ = _assets()
     workspace = js.split("async function loadWorkspaceSymbol", 1)[1].split('$("candidateSearchForm")', 1)[0]
     ok = workspace.index("renderWorkspace(payload, source);")
-    chart = workspace.index("void loadChart5m(payload.symbol, requestVersion);")
+    chart = workspace.index("loadAllCharts(payload.symbol, requestVersion);")
     assert ok >= 0 and chart > ok
-    assert 'resetChart5m("Chart 5M blocked · invalid/unsupported symbol.")' in workspace
+    assert 'resetAllCharts("Charts blocked · invalid/unsupported symbol.")' in workspace
 
 
 def test_cw3_chart_module_fake_fetch_parser_and_cache():
