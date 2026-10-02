@@ -502,6 +502,38 @@ Unsupported Strategy families remain explicit; they are not backfilled by
 outcome or proxy labels.
 
 
+### P3 engineering checkpoint — 2026-10-02
+
+```text
+P3 Expected Move / Capture Alignment V1 = SOURCE READY
+
+A4 exact rows = 25
+integrity failures = 0
+mature lane horizons = 23
+lane-floor hits = 3 / 23 = 13.04%
+target ladders covering lane floor = 25 / 25
+
+FAST_PULLBACK:
+exact mature = 17
+Primary +4% hit = 2 / 17 = 11.76%
+median 6h MFE = +0.9682%
+diagnostic = EXPECTED_MOVE_CALIBRATION_OR_SELECTION_REPAIR_CANDIDATE
+
+MEDIUM_PULLBACK:
+Primary = +9.7712%
+MEDIUM floor = +20%
+only Stretch +21.6826% reaches lane objective
+lane-floor hit = 0 / 2
+
+review gate = 30 exact mature rows per cell
+same-cohort tuning = NO
+production promotion = NO
+```
+
+Document:
+`docs/plans/SPOT_V4_P3_EXPECTED_MOVE_CAPTURE_ALIGNMENT_V1_20261002.md`
+
+
 ### Phase P3 — Target / Expected Move / capture
 
 ```text

@@ -1,3 +1,13 @@
+## 2026-10-02 — P3 Expected Move / realistic capture alignment V1
+
+- Added exact P3 integration across A4 V2, A3.2 Expected Move, R4.1 target-depth, A2 lane-horizon outcomes and Lane Capture Objectives V2.
+- Current dry run: 25/25 rows integrated, 0 integrity failures, 23 mature lane horizons and only 3/23 (13.04%) reaching the lane objective floor, while all 25 target ladders extend to at least the lane floor.
+- FAST_PULLBACK: 17 exact mature rows, Primary +4% hit 2/17 (11.76%), Stretch hit 1/17 (5.88%), median 6h MFE +0.9682%; diagnostic points to Expected Move / selection quality rather than insufficient target depth.
+- MEDIUM_PULLBACK: Primary +9.7712% is below the +20% MEDIUM floor; only Stretch +21.6826% reaches lane semantics; current 2-row mature cohort has zero +20% hits.
+- Preregistered P3 review gate of 30 exact mature rows per Strategy/Profile cell; same-cohort threshold tuning and production promotion remain forbidden.
+- Focused tests 6/6 PASS; py_compile and live dry run PASS.
+- No Lane/Strategy/Profile/Expected-Move-mode/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no scheduler or market request added.
+
 ## 2026-10-02 — Candidate Workspace CW-2 production cutover
 
 - Activated CW-2 presentation release at exact merged SHA `f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2`.
