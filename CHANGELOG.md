@@ -1,3 +1,12 @@
+## 2026-10-02 — P1 FAST Admission / False-Negative review closeout
+
+- Closed P1.1 FAST Admission first review: verdict `PREREGISTER_NEW_FORWARD_TEST`; no global admission/quality threshold change.
+- Closed P1.2 consolidated 2h/6h/12h False-Negative review: verdict `REPAIR` focused on decision continuity and causal requalification, not weakening INVALID/CHASE gates.
+- Current evidence shows DECISION_MISSING + WAIT_RECLAIM + WAIT_RETEST account for ~89% of observed 12h +4% false-negative hits.
+- Preserved P1.4 SEB `KEEP_SHADOW / WAIT_FORWARD_SAMPLE` until the existing >=30 resolved-6h gate.
+- Next exact P1 task is P1.3 Primary consumed-plan STOP forensic.
+- Documentation/research review only; no READY, PAPER, Telegram, BE, scheduler or LIVE-order mutation.
+
 ## 2026-10-02 — Primary-objective research roadmap audit V1
 
 - Audited the 14 Evidence Control Center items plus active SEB Early Evidence and Consumed-Plan Comparison against `PRIMARY_SYSTEM_OBJECTIVE_V1`.
