@@ -141,6 +141,7 @@ P7  presentation refinement that helps the operator use the above
 - Change control: [docs/canonical/CHANGE_CONTROL.md](docs/canonical/CHANGE_CONTROL.md)
 - Machine registry: [docs/canonical/canonical_registry.json](docs/canonical/canonical_registry.json)
 - Architecture map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Primary-objective research roadmap:** [docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md](docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md)
 - Active engineering handoff: [docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md](docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md)
 - Current release state: [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md)
 - Historical chronology: [CHANGELOG.md](CHANGELOG.md)

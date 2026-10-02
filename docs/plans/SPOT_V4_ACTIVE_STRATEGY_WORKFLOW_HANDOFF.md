@@ -10,10 +10,43 @@ New sessions must first read:
 1. `README.md`;
 2. `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`;
 3. `docs/canonical/SYSTEM_CONTRACT.md`;
-4. this Active Strategy Workflow handoff;
-5. the relevant SGT/research/release documents and canonical registry.
+4. `docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`;
+5. this Active Strategy Workflow handoff;
+6. the relevant SGT/research/release documents and canonical registry.
 
 Current program priority is to make research and observation converge into measurable BS decision improvement. Every continuing research stream must map to a declared decision target and end in `PROMOTE_CANDIDATE`, `REPAIR`, `KEEP_COLLECTING_UNTIL_DECLARED_GATE`, `RETIRE`, or `CONSOLIDATE_WITH_EXISTING_RESEARCH`. Technical freshness alone is not a reason to keep a research stream indefinitely.
+
+### Primary-objective research roadmap audit — 2026-10-02
+
+The current roadmap is now frozen in:
+
+`docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`
+
+Immediate order:
+
+```text
+P1.1 FAST Admission review
+P1.2 consolidated FAST False-Negative 2h/6h/12h review
+P1.3 consumed-plan PRIMARY STOP forensic
+P1.4 SEB keep until declared >=30 resolved 6h gate
+
+P2   A4 Strategy/Profile research integration from A3.2
+P3   Expected Move / R4.1 target-depth integration
+P4   R5 forward promotion + early FAST_PULLBACK repair diagnostic
+P5   bounded MI capability, starting with MI-R0/MI-R1 audit/design
+P6   Account Intelligence / actual capture attribution
+P7   final presentation
+```
+
+Market Intelligence verdict at this checkpoint:
+
+```text
+MI_CAPABILITY_NEEDED         = YES
+LEGACY_MI_STACK_REACTIVATION = NO
+FULL_MI_REACTIVATION_NOW     = NO
+```
+
+The standalone `/home/market-intelligence` services remain disabled. MI should return only as a bounded read-only capability under current `bottrade-spot` ownership and exact opportunity/generation identity; the Phase-9 retired external dependency must not be restored.
 
 For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 
