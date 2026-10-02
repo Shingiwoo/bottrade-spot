@@ -180,3 +180,73 @@ ROLLBACK:
 remove A4 V2 module, runner and generated artifact;
 do not alter R3, R4, R4.1, A3.2 or canonical READY/PAPER state
 ```
+
+
+## 9. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS = PASS_P2_A4_EXACT_V2_CUTOVER
+DEPLOY_SHA   = 2963a24cd50f193c2a359e42b88b4412ff80400b
+DEPLOYED_AT  = 2026-10-02T05:44:02Z
+
+source parity   = 2 / 2 PASS
+focused tests   = 5 / 5 PASS
+runtime compile = PASS
+service restart = NO
+scheduler change = NO
+new market request = NO
+```
+
+Canonical A4 V2 artifact:
+
+```text
+evaluated_at       = 2026-10-02T05:44:03.261993Z
+source registrations = 25
+integrated rows      = 25
+integrity failures   = 0
+
+Expected Move evidence:
+exact cell case contract = 20
+exact cell monitor only  = 3
+lane proxy fallback      = 2
+
+owner cells:
+FAST_BREAKOUT   = 3
+FAST_PULLBACK   = 19
+MEDIUM_BREAKOUT = 1
+MEDIUM_PULLBACK = 2
+
+profiles:
+FAST_EXPLOSIVE     = 3
+PULLBACK_EXPANSION = 20
+UNSUPPORTED        = 2
+
+observed first edge:
+TP1_FIRST     = 5
+STOP_FIRST    = 18
+WAIT_MATURITY = 2
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P2_A4_EXACT_V2-2963a24c-20261002T054402Z/deploy.receipt.json
+```
+
+## 10. Final P2 integration state
+
+```text
+P2.1 A4 exact integration              = COMPLETE
+P2.2 explicit unsupported-cell fallback = COMPLETE
+P2.3 R1/R2/R3 provenance preserved      = COMPLETE
+P2.4 R4 exact outcome observation        = COMPLETE
+
+canonical Strategy/Profile authority = UNCHANGED
+Expected Move production mode        = PRECALIBRATION / UNCHANGED
+automatic promotion                  = NONE
+```
+
+Strategy-family coverage is deliberately not fabricated. Current exact forward
+owner evidence still covers BREAKOUT/PULLBACK families only; missing MOMENTUM,
+TREND_FOLLOWING and REVERSAL semantics remain unsupported rather than inferred.
