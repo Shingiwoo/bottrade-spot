@@ -1,3 +1,12 @@
+## 2026-10-02 — Consumed-plan comparison V1 production closeout
+
+- PR #598 deployed at exact SHA `943cd63b7c671aaf4e194e231fbaa7c418253c33`; comparison module + Signal Dev runner runtime hash parity PASS.
+- First natural Signal Dev cycle passed with lifecycle_error_count=0; existing consumed shadow and new comparison sidecar both PASS.
+- Source/derived parity is exact: 42 frozen, 30 decisive, 10 TP1_FIRST, 20 STOP_FIRST, zero missing baseline identity.
+- Comparison unit exposes 24 immutable baseline plans: PRIMARY 8/17 TP1 (47.06%) versus REPEAT 2/13 (15.38%), a descriptive +31.67 pp gap.
+- All 42 fresh freezes occurred after baseline TP1 was already consumed; suppressed baseline remains provenance-only, not counterfactual PnL.
+- No scheduler/service restart, market request, admission/quality threshold, READY/PAPER/Telegram/BE/LIVE-order change.
+
 ## 2026-10-02 — Consumed-plan requalification comparison V1
 
 - Added research-only comparison keyed by immutable suppressed baseline plan `signal_id + generation_id + plan_hash`.

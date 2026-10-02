@@ -2,7 +2,7 @@
 
 Date: 2026-10-02
 
-Status: **IMPLEMENTED / PREDEPLOY**
+Status: **PRODUCTION ACTIVE / NATURAL SIGNAL DEV ACCEPTANCE PASS**
 
 ## Purpose
 
@@ -185,3 +185,107 @@ It does **not** yet authorize:
 - changing RS/flow/anti-chase/resistance/risk thresholds.
 
 Those decisions require forward evidence using the primary-vs-repeat split.
+
+
+## Production closeout — 2026-10-02
+
+Implementation:
+
+```text
+PR         = #598
+DEPLOY_SHA = 943cd63b7c671aaf4e194e231fbaa7c418253c33
+```
+
+Runtime parity:
+
+```text
+comparison module SHA256 = 7e2bc25b5ed741a7b99d0bb7d303d6b1383f8b184dc49bcc9303c93b6b8195b9
+Signal Dev runner SHA256 = 34e05bc38c6397f8a48b2b0bf0565667bd888c48c63d0d3a5fedbd0bf385547b
+runtime parity            = PASS
+py_compile                = PASS
+```
+
+No service or timer restart was performed. The existing Signal Dev runner lock
+was used for the two-file cutover.
+
+First natural Signal Dev cycle after deployment:
+
+```text
+evaluated_at             = 2026-10-02T02:01:48.701420Z
+Signal Dev status        = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count    = 0
+consumed shadow status   = PASS
+comparison status        = PASS
+comparison schema        = 1.0.0
+Signal Dev timer         = active
+BE enabled timers        = 0
+```
+
+Source-to-derived reconciliation:
+
+```text
+source frozen            = 42
+comparison rows          = 42
+source decisive          = 30
+comparison decisive      = 30
+source TP1_FIRST         = 10
+comparison TP1_FIRST     = 10
+source STOP_FIRST        = 20
+comparison STOP_FIRST    = 20
+missing baseline identity = 0
+baseline scored as trade  = 0
+```
+
+Natural production comparison:
+
+```text
+unique baseline plans = 24
+
+PRIMARY
+  frozen             = 24
+  open               = 7
+  decisive           = 17
+  TP1_FIRST          = 8
+  STOP_FIRST         = 9
+  TP1 rate           = 47.0588%
+  median MFE         = +6.701031%
+  median MAE         = -3.349344%
+
+REPEAT
+  frozen             = 18
+  open               = 5
+  decisive           = 13
+  TP1_FIRST          = 2
+  STOP_FIRST         = 11
+  TP1 rate           = 15.3846%
+  median MFE         = +4.397835%
+  median MAE         = -5.741349%
+
+primary - repeat TP1 rate = +31.6742 pp
+```
+
+All 42 frozen observations had the old baseline TP1 already behind the fresh
+entry. This confirms that comparison against the old plan must remain provenance
+comparison, not invented counterfactual trade PnL.
+
+Runtime evidence:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_CONSUMED_PLAN_COMPARISON-943cd63b-20261002T020124Z/
+  deploy.receipt.txt
+  natural-cycle.txt
+  rollback.sh
+  backups/
+```
+
+Final status:
+
+```text
+PASS_FAST_CONSUMED_PLAN_REQUALIFICATION_COMPARISON_V1_PRODUCTION
+```
+
+No policy decision is authorized from this closeout. The next research decision
+is whether repeated requalification under the same immutable baseline should be
+prevented or further forward-validated. Primary requalification itself is still
+below the existing quality target and remains research-only.
