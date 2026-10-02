@@ -89,6 +89,39 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1.3 1m forensic refresh — 2026-10-02
+
+```text
+comparison frozen rows = 50
+
+PRIMARY verified:
+rows = 30
+decisive = 24
+TP1 / STOP = 12 / 12
+OPEN = 6
+
+REPEAT verified:
+rows = 20
+decisive = 18
+TP1 / STOP = 5 / 13
+OPEN = 2
+
+holdout watermark = 2026-10-02T05:19:29.953264Z
+
+PRIMARY independent holdout = 2 / 30 decisive
+REPEAT independent holdout  = 1 / 30 decisive
+
+new exact mismatch:
+HUMA observer OPEN
+vs Binance 1m STOP_FIRST at 07:51 UTC
+
+policy gate = KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT
+canonical mutation = NONE
+```
+
+Audit:
+`research/sentinelx/audits/SPOT_V4_P1_3_1M_FORENSIC_REFRESH-20261002T090118Z/refresh.receipt.json`
+
 ## P1.3 exact-SHA closeout — 2026-10-02
 
 ```text
