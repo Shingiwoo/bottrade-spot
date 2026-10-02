@@ -211,8 +211,9 @@ Status:
 
 ~~~text
 CW-1 = PRODUCTION_ACTIVE
-CW-2 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-2 = PRODUCTION_ACTIVE
+DEPLOY_SHA = f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Implemented:
@@ -260,7 +261,9 @@ execution_effect = NONE
 
 Project venv does not currently contain pytest, so no full pytest-suite claim is made.
 
-Next P7 step after exact-SHA CW-2 production acceptance: **CW-3 — backend chart endpoint + one 5M chart**.
+CW-2 exact-SHA production cutover is accepted. Post-deploy health, route, MOVR validation, invalid-pair fail-closed behavior, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-3 — backend chart endpoint + one 5M chart**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
