@@ -1,0 +1,396 @@
+# Spot V4 — Primary Objective Research Roadmap V1
+
+Status: **ACTIVE PROGRAM ROADMAP**
+Date: **2026-10-02**
+Primary objective: `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`
+
+## 1. Purpose
+
+This roadmap converts active BOTTRADE-SPOT observation/research into explicit decision work.
+
+The roadmap exists to prevent:
+
+```text
+producer healthy
+→ collect
+→ collect
+→ WAIT SAMPLE
+→ create another producer
+```
+
+without a defined decision.
+
+Every continuing research stream must close as one of:
+
+```text
+PROMOTE_CANDIDATE
+REPAIR
+KEEP_COLLECTING_UNTIL_DECLARED_GATE
+RETIRE
+CONSOLIDATE_WITH_EXISTING_RESEARCH
+```
+
+Evidence infrastructure may remain active without being treated as an independent edge hypothesis.
+
+## 2. Audit snapshot
+
+```text
+Git main = 23f0a3b3f2aa1aea31dfb7c29e4c29781efa8f55
+
+Evidence Control Center:
+total             = 14
+fresh             = 14
+stale             = 0
+broken            = 0
+ready_for_review  = 4
+collecting        = 9
+wait_dependency   = 1
+```
+
+Additional active research outside the 14 registry items:
+
+```text
+Sonar Early Evidence Bridge / Forward Validation
+Consumed-Plan Requalification Comparison V1
+```
+
+## 3. Classification
+
+### Decision research
+
+A hypothesis whose result can change a BS/business decision after canonical change-control.
+
+### Evidence infrastructure
+
+A producer whose main purpose is causal identity, provenance, settlement, or shared outcome measurement. It must stay healthy while downstream research needs it, but it does not need a standalone edge verdict.
+
+### Presentation / observability
+
+A read-only operator surface. It is not decision authority.
+
+## 4. Evidence Control Center audit
+
+| Evidence | Role | Primary-objective target | Current state | Roadmap decision |
+|---|---|---|---|---|
+| A2 Multi-Horizon Outcome | shared evidence foundation | P3 remaining move / horizon / MFE-MAE | FRESH, 1,279 rows | **KEEP AS FOUNDATION; consume through A3.2/R4.1** |
+| A3.2 Expected Move | decision research | P3 expected remaining move / realistic capture | PRECALIBRATION, 243 forward annotations; A4 gate ready with fallbacks | **START A4 RESEARCH INTEGRATION NOW; keep unsupported cells collecting** |
+| FAST Admission Forward Quality | decision research | P2 opportunity/admission precision | READY_FOR_REVIEW, 47 decisive | **REVIEW NOW** |
+| FAST Consumed Plan Requalification | source producer | P2 fresh second-leg entry | 30 decisive raw; Comparison V1 active | **CONSOLIDATE decision review into Comparison V1; keep source producer** |
+| FAST False Negative 2H | same research question / horizon | P1/P2 missed opportunity | READY_FOR_REVIEW | **CONSOLIDATE with 6H/12H and REVIEW NOW** |
+| FAST False Negative 6H | same research question / horizon | P1/P2 missed opportunity | READY_FOR_REVIEW | **CONSOLIDATE with 2H/12H and REVIEW NOW** |
+| FAST False Negative 12H | same research question / horizon | P1/P2 missed opportunity | READY_FOR_REVIEW | **CONSOLIDATE with 2H/6H and REVIEW NOW** |
+| R1 Origin Strategy Preservation | evidence infrastructure | P4 causal Strategy provenance | FRESH, current sample 0 | **KEEP as lineage infrastructure; no standalone promotion KPI** |
+| R2 Exact Lineage Bridge | evidence infrastructure | P4 exact decision identity | FRESH, 30 exact lineages | **KEEP as lineage infrastructure** |
+| R3 Strategy Owner V2 | research-owner infrastructure | P4 deterministic research Strategy owner | FRESH, 30 rows | **KEEP; feeds R4/R5/A4** |
+| R4 Forward Outcome | outcome infrastructure | P4/P5 exact TP1_FIRST/STOP_FIRST ground truth | FRESH, 25 plans / 23 decisive | **KEEP as ground-truth infrastructure** |
+| R4.1 Target/Profile | decision research | P4 target depth / exit profile | FRESH, 25 rows / 23 eligible | **KEEP WITH R5; review by supported cell, not globally** |
+| R5 Forward Promotion Cohort | promotion research | P5 promote / repair / remain out of canonical | 24 members / 22 decisive; no passing cells | **KEEP TO 30-DECISIVE/CELL GATE + EARLY REPAIR DIAGNOSTIC NOW** |
+| SGT3 Origin Strategy Shadow | provenance source | P4 Strategy origin evidence | FRESH, current sample 0 | **CONSOLIDATE operationally with R1→R3 lineage program** |
+
+## 5. Immediate review queue
+
+### 5.1 FAST Admission — REVIEW NOW
+
+```text
+decisive          = 47
+TP1_REACHED       = 30
+PRE_TP1_FAILURE   = 13
+INVALID           = 4
+TP1 decisive rate = 63.83%
+median MFE        = +2.9762%
+median MAE        = -2.9885%
+```
+
+The producer does not authorize admission/capacity changes.
+
+Review target:
+
+```text
+30 TP1 controls
+vs
+13 PRE_TP1_FAILURE
+vs
+4 INVALID
+
+decompose by:
+decision action
+entry timing
+room
+RS
+flow
+anti-chase
+structure
+generation freshness
+```
+
+Allowed result: `REPAIR`, `KEEP_CURRENT_POLICY`, or `PREREGISTER_NEW_FORWARD_TEST`.
+
+### 5.2 FAST False Negative — CONSOLIDATED REVIEW NOW
+
+Treat 2h/6h/12h as one research question with three horizons.
+
+```text
+registered = 3,978
+
+2h resolved  = 3,857
++4%          = 18.20%
++6%          = 10.11%
++8%          =  6.59%
++10%         =  5.00%
+
+6h resolved  = 3,547
++4%          = 35.89%
++6%          = 24.27%
++8%          = 17.34%
++10%         = 13.50%
+
+12h resolved = 3,070
++4%          = 45.44%
++6%          = 33.81%
++8%          = 26.94%
++10%         = 23.03%
+```
+
+Review first by classification: `DECISION_MISSING`, `ACTIONABLE_BUT_SUPPRESSED`, `WAIT_RETEST`, `WAIT_RECLAIM`, `WAIT_PULLBACK`, `CHASE`, `INVALID`, and compare MFE against MAE.
+
+The question is why opportunity was missed, not whether all gates should be weakened.
+
+### 5.3 Consumed-plan Primary vs Repeat — DIAGNOSTIC REVIEW NOW
+
+```text
+unique immutable baseline plans = 24
+
+PRIMARY
+  frozen   = 24
+  open     = 7
+  decisive = 17
+  TP1/STOP = 8 / 9
+  TP1 rate = 47.0588%
+  median MFE = +6.7010%
+  median MAE = -3.3493%
+
+REPEAT
+  frozen   = 18
+  open     = 5
+  decisive = 13
+  TP1/STOP = 2 / 11
+  TP1 rate = 15.3846%
+  median MFE = +4.3978%
+  median MAE = -5.7413%
+```
+
+Immediate work: forensic `9 PRIMARY STOP_FIRST` against `8 PRIMARY TP1_FIRST` controls.
+
+Before any canonical retry rule, preregister an independent closure gate for PRIMARY and REPEAT requalification.
+
+## 6. Early detection track — KEEP TO DECLARED GATE
+
+SEB-7 is production-active research/presentation evidence.
+
+```text
+external detections = 52
+internal detections = 50
+matched             = 50
+
+resolved 2h         = 24
+detected then +4%   = 4 / 24 = 16.67%
+
+resolved 6h         = 0
+declared review gate = resolved 6h >= 30
+
+verdict              = KEEP_SHADOW
+reason               = WAIT_FORWARD_SAMPLE
+```
+
+This is valid `KEEP_COLLECTING_UNTIL_DECLARED_GATE`. Do not create another early-detection shadow before this gate unless a causal defect is found.
+
+## 7. Expected Move / Strategy-Profile dependency
+
+A3.2 must not remain passive WAIT MORE.
+
+Its artifact already declares:
+
+```text
+A4 gate = READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS
+runtime Expected Move = PRECALIBRATION
+automatic promotion = false
+```
+
+Therefore roadmap action is `START A4 STRATEGY / PROFILE RESEARCH INTEGRATION` with explicit fallback behavior for unsupported cells.
+
+## 8. R5 is not only a sample problem
+
+```text
+members  = 24
+decisive = 22
+required = 30 decisive PER exact cell
+```
+
+| Cell | Decisive | TP1 | STOP | TP1 rate | State |
+|---|---:|---:|---:|---:|---|
+| FAST_BREAKOUT | 3 | 2 | 1 | 66.67% | WAIT_SAMPLE |
+| FAST_PULLBACK | 16 | 2 | 14 | 12.50% | WAIT_SAMPLE |
+| MEDIUM_BREAKOUT | 1 | 0 | 1 | 0% | WAIT_SAMPLE |
+| MEDIUM_PULLBACK | 2 | 1 | 1 | 50% | WAIT_SAMPLE |
+
+The other 10 exact Strategy cells are `WAIT_STRATEGY_SEMANTICS`, not merely low-N.
+
+Therefore:
+
+1. keep the frozen 30-decisive-per-cell promotion gate;
+2. do not expect waiting alone to populate all cells;
+3. start A4 Strategy/Profile integration research;
+4. run immediate non-authoritative failure decomposition on `FAST_PULLBACK 2 TP1 / 14 STOP`;
+5. no promotion verdict before the declared R5 gate.
+
+## 9. Market Intelligence activation audit
+
+### Current canonical state
+
+Unified BS no longer depends on a standalone Market Intelligence worktree. Fresh Rotation Top-10 was moved into `bottrade-spot`; the legacy standalone Fresh Rotation scheduler is retired.
+
+All standalone MI services/timers inspected are disabled. Only `fresh-rotation-web.service` remains active as presentation/UI.
+
+### Legacy MI runtime
+
+The disabled stack contains the old live provider, Phase-1/1B observers, dynamic provider/history observers and Candidate Quality + MI shadows.
+
+The old provider is a root service with a 1-second frame, fixed 12-symbol baseline and dynamic provider up to 48 symbols. Several observers still reference pre-Unified-BS paths such as `paper/events.jsonl` and `paper/ready_feed.json`.
+
+The separate `/home/market-intelligence` checkout is currently at:
+
+```text
+ef592f233a0801d7ecc3d55cc24cdb5b111536dc
+2026-09-04
+```
+
+Stored standalone MI artifacts are mostly from 2026-09-22 or earlier.
+
+### Verdict
+
+```text
+MI_CAPABILITY_NEEDED          = YES
+LEGACY_MI_STACK_REACTIVATION  = NO
+FULL_MI_REACTIVATION_NOW      = NO
+```
+
+Primary Objective needs breadth, cross-sectional participation, market-state, liquidity/room and dynamic-window evidence. Canonical docs still mark MI breadth MISSING, cross-sectional ranking PARTIAL, persistent density MISSING, and MI→BS contract NOT_PROMOTED.
+
+But re-enabling the old stack would restore a separate dependency removed by Phase 9 and reuse stale pre-cutover assumptions/paths.
+
+### Correct MI roadmap
+
+MI should return as a bounded read-only capability, not by resurrecting the legacy stack:
+
+```text
+MI-R0  current-source/resource audit
+MI-R1  breadth / participation
+MI-R2  cross-sectional intelligence using existing collectors
+MI-R3  persistent density / wall lifecycle after resource design
+MI-R4  exact MI → BS read-only evidence contract
+MI-R5  Dynamic Market Window research
+MI-R6  BS decision integration after independent evidence
+MI-R7  UI presentation
+```
+
+Before any MI service is enabled require:
+
+```text
+current bottrade-spot ownership
+exact current opportunity/generation identity
+no duplicate Fresh Rotation/discovery owner
+decision_authority=NONE
+resource budget + retention defined
+no stale paper/READY paths
+no symbol-only joins
+no automatic READY/ranking mutation
+exact Git SHA deploy + rollback
+```
+
+First MI task is **MI-R0/MI-R1 design/audit**, not `systemctl enable` on legacy units.
+
+## 10. Updated work roadmap
+
+### Phase P1 — close ready reviews first
+
+```text
+P1.1 FAST Admission forward-quality review
+P1.2 Consolidated FAST False-Negative 2h/6h/12h review
+P1.3 Primary consumed-plan STOP forensic
+P1.4 SEB continue until >=30 resolved 6h
+```
+
+### Phase P2 — Strategy / Profile integration
+
+```text
+P2.1 start A4 from A3.2 READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS
+P2.2 preserve explicit unsupported cells
+P2.3 keep R1/R2/R3/SGT3 as provenance infrastructure
+P2.4 use R4 exact outcomes as ground truth
+```
+
+### Phase P3 — Target / Expected Move / capture
+
+```text
+P3.1 A2 remains shared foundation
+P3.2 A3.2 supported-cell integration
+P3.3 R4.1 target-depth/profile analysis
+P3.4 align with Lane Capture Objectives V2
+```
+
+### Phase P4 — Promotion / repair
+
+```text
+P4.1 continue R5 exact forward cohort
+P4.2 immediate FAST_PULLBACK failure decomposition
+P4.3 no canonical promotion before per-cell gate
+P4.4 promote / repair / keep / retire each supported cell
+```
+
+### Phase P5 — bounded MI capability
+
+```text
+P5.1 MI-R0 current-source/resource audit
+P5.2 MI-R1 breadth / participation
+P5.3 MI-R2 cross-sectional intelligence
+P5.4 MI-R4 exact MI→BS read-only contract
+P5.5 Dynamic Market Window only after evidence exists
+```
+
+Persistent density is deferred until its resource/correctness contract is frozen.
+
+### Phase P6 — actual capture / capital loop
+
+Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.
+
+### Phase P7 — final presentation
+
+Candidate Workspace / multi-chart / alert and Evidence Control Center should present the resulting decision model and roadmap. UI is not the source of trading semantics.
+
+## 11. Explicit non-actions now
+
+```text
+no legacy MI service activation
+no new MI scheduler
+no research promotion
+no threshold weakening
+no R5 promotion
+no Strategy/Profile canonical authority change
+no READY mutation
+no PAPER mutation
+no Telegram mutation
+no BE connection
+no LIVE order change
+```
+
+## 12. Next exact engineering session
+
+Next review session:
+
+```text
+FAST ADMISSION + FALSE-NEGATIVE CONSOLIDATED REVIEW
+```
+
+Both are already `READY_FOR_REVIEW` and directly address P1/P2.
+
+In parallel, prepare A4 design from A3.2 because R5 cannot populate the blocked Strategy-semantic cells by waiting alone.

@@ -325,6 +325,10 @@ This is why the planned Binance Read-Only Account Intelligence plane is
 separate but strategically important: it closes the measurement loop without
 giving account telemetry trading authority.
 
+Implementation roadmap:
+
+`docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`
+
 ## 12. Current program priority
 
 Until this objective is materially achieved, engineering and research work

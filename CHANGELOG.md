@@ -1,3 +1,15 @@
+## 2026-10-02 — Primary-objective research roadmap audit V1
+
+- Audited the 14 Evidence Control Center items plus active SEB Early Evidence and Consumed-Plan Comparison against `PRIMARY_SYSTEM_OBJECTIVE_V1`.
+- Split decision research from causal/provenance infrastructure so R1/R2/R3/R4/SGT3 are not incorrectly treated as independent edge hypotheses.
+- FAST Admission and the consolidated FAST False-Negative 2h/6h/12h program are now the immediate review queue.
+- Consumed-plan raw outcome is consolidated into Primary-vs-Repeat Comparison for decision review; next diagnostic is 9 PRIMARY STOP_FIRST vs 8 PRIMARY TP1 controls.
+- A3.2 already declares `READY_FOR_RESEARCH_INTEGRATION_WITH_FALLBACKS`; roadmap now starts A4 Strategy/Profile research integration instead of passive WAIT MORE.
+- R5 remains at the frozen 30-decisive-per-cell gate, but 10 exact cells are blocked by Strategy semantics; FAST_PULLBACK 2/16 TP1 receives early non-authoritative repair diagnostic.
+- SEB remains KEEP_SHADOW until its preregistered >=30 resolved 6h review gate.
+- MI capability is required for the Primary Objective, but the legacy standalone MI stack remains OFF. Future MI work starts with bounded MI-R0/MI-R1 current-source/resource + breadth/participation design, not reactivation of stale Phase-1/1B services.
+- Documentation/governance only; no runtime, scheduler, READY, PAPER, Telegram, BE or LIVE-order change.
+
 ## 2026-10-02 — Primary System Objective V1
 
 - Canonicalized the current first BOTTRADE-SPOT program objective: detect useful opportunities early enough, select what is worth trading, estimate causal remaining move / realistic capture, create the complete immutable BS plan, and close the loop with measured outcomes.
