@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace CW-4 production cutover
+
+- CW-4 is production active at exact SHA `113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd`.
+- The canonical production-changing run at `2026-10-02T07:15:40Z` moved presentation from CW-3 `3c107e966e91bbc56a7f5ecf680d6b7f19470c46` to CW-4; stage/release parity 25/25, all six selector intervals, default 5M/15M/1H triple, alternate 30M/4H/1D selectors, fail-closed guards, and SEB watermark checks all passed.
+- The later `2026-10-02T07:24:29Z` PASS was an idempotent rerun; its OLD_PRESENTATION and ROLLBACK_TARGET already point to the CW-4 release because CW-4 was active before that invocation.
+- Post-deploy verification confirmed health FRESH, all six chart intervals PASS, invalid interval/limit/symbol fail closed, browser Binance connections 0, decision_authority NONE, execution_effect NONE, no BS price lines, and no overlays.
+- Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW4-113730b5-20261002T071540Z/deploy.receipt.txt`.
+- No BS/READY/PAPER/Telegram/BE/LIVE-order/alert/overlay authority mutation was introduced.
+- CW-4 is closed; next P7 step is CW-5 presentation-only SnR + HH/HL/LH/LL overlays.
+
 ## 2026-10-02 — P5 bounded MI exact-SHA runtime closeout
 
 - Deployed P5 Bounded Market Intelligence V1 from exact SHA `0b142fd4127212898f22e11d8a0785d98d1ca3bb`; source parity 2/2 PASS, focused tests 6/6 PASS and runtime compile PASS.
