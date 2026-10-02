@@ -1,3 +1,12 @@
+## 2026-10-02 — Candidate Workspace CW-2 production cutover
+
+- Activated CW-2 presentation release at exact merged SHA `f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2`.
+- Exact-SHA cutover checks passed: stage parity 24/24, CW2 static preflight, read-only app preflight, release parity 24/24, HTTP acceptance, and SEB watermark preservation.
+- Post-deploy verification passed: service health FRESH, `/candidate` route active, MOVR resolves to valid `MOVRUSDT`, nonexistent pair remains 404 fail-closed, browser Binance connections remain 0.
+- Current presentation points to `presentation/releases/f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2`; rollback target remains CW-1 release `ce12d9d0273c8d752d8bcd33fb678436fc14f69e`.
+- No BS, READY, PAPER, Telegram, BE, LIVE-order, chart-backend, alert, or SEB authority mutation was introduced.
+- CW-2 is closed; next P7 step is CW-3 backend chart endpoint + one 5M chart.
+
 ## 2026-10-02 — P2 A4 exact integration runtime closeout
 
 - Deployed exact SHA `2963a24cd50f193c2a359e42b88b4412ff80400b`; source parity 2/2 PASS, focused tests 5/5 PASS, runtime compile PASS.
