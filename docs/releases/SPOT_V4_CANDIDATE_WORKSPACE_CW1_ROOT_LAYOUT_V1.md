@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-1 Root Layout V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**  
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**  
 Date: **2026-10-02**  
 Scope owner: **P7 Candidate Workspace / Presentation**  
 Base Git main: `d0dbb73e11e4e49a3fdfc44593d757a58d38948a`
@@ -53,7 +53,7 @@ CW-2, chart work and alert work are not part of this change.
 
 ## Validation
 
-VPS validation used an isolated Git archive of the feature branch; production runtime was not modified.
+Pre-cutover validation used an isolated Git archive of the feature branch. Production activation was then completed through a root operator cutover pinned to the merged exact SHA.
 
 ~~~text
 CW1 dedicated regression functions = 2/2 PASS
@@ -67,8 +67,18 @@ The host system Python currently has no `pytest` module, so this document does n
 
 ~~~text
 PRODUCTION_PRESENTATION_BEFORE = 8d5dffa1a93d0661388916586848bacbba306d40
-PRODUCTION_CUTOVER = PENDING
-SERVICE_RESTART = NO_ACTION_TAKEN_YET
+DEPLOY_SHA                    = ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+CURRENT_PRESENTATION          = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+PRODUCTION_CUTOVER            = PASS
+SERVICE_ACTIVE                = PASS
+HEALTH_STATUS                 = FRESH
+BE_TIMERS_ENABLED             = 0
+SEB_WATERMARK_PRESERVED       = PASS
+SEB_ACTIVATION_WATERMARK      = 2026-10-01T23:09:25.097436Z
+ROLLBACK_TARGET               = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/8d5dffa1a93d0661388916586848bacbba306d40
+RECEIPT                       = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW1-ce12d9d0-20261002T050110Z/deploy.receipt.txt
 ~~~
 
-Production activation must use an exact merged Git SHA and preserve rollback to the currently active presentation release.
+Post-deploy verification confirmed the root page serves the CW-1 markers, `/health` is FRESH with `decision_authority=NONE`, the presentation service is active, and no BE timer is enabled.
+
+Next P7 step: **CW-2 Candidate Workspace shell**. CW-1 must remain the rollback-safe presentation baseline while CW-2 is developed.
