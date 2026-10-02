@@ -779,6 +779,26 @@ Document:
 `docs/plans/SPOT_V4_P6_A1_BINANCE_ACCOUNT_SECURITY_V1_20261002.md`
 
 
+### P6 A1 exact-SHA closeout — 2026-10-02
+
+```text
+A1 source/runtime = DEPLOYED
+DEPLOY_SHA = e380bc0d6fc9ea7aa27070540416a53cbfc57557
+
+config-only status = A1_NOT_CONFIGURED
+live permission verification = PENDING OPERATOR KEY
+
+source parity = 3/3
+tests = 8/8
+compile = PASS
+
+balance/history ingestion = BLOCKED
+A2 = NOT STARTED
+
+next gate =
+PASS_BINANCE_ACCOUNT_INTELLIGENCE_A1_READ_ONLY_CONNECTION
+```
+
 ### Phase P6 — actual capture / capital loop
 
 Implement the designed Binance Read-Only Account Intelligence after BS decision/capture semantics are stable enough for clean attribution.

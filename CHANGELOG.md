@@ -1,3 +1,12 @@
+## 2026-10-02 — P6 A1 exact-SHA runtime closeout
+
+- Deployed P6 A1 Binance Account Intelligence security source from exact SHA `e380bc0d6fc9ea7aa27070540416a53cbfc57557`; source parity 3/3 PASS, focused tests 8/8 PASS, runtime compile PASS and installer bash syntax PASS.
+- Config-only runtime state is correctly `A1_NOT_CONFIGURED`; no API key or secret is present in the Account Intelligence environment and live permission verification has not been attempted.
+- Balance and history ingestion remain disabled and P6 A2 is blocked until a dedicated Binance read-only key passes `/sapi/v1/account/apiRestrictions`.
+- Root-owned credential installer is deployed at `/home/coin_screener_v4_0_0_rc1_1/app/ops/install_spot_v4_binance_account_intelligence_key_v1.sh`.
+- No service restart, scheduler, order/cancel/transfer/withdraw capability, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P6_A1_ACCOUNT_SECURITY_V1-e380bc0d-20261002T091855Z/deploy.receipt.json`.
+
 ## 2026-10-02 — P6 A1 Binance Account Intelligence security gate source
 
 - Implemented the first Account Intelligence tranche as a strict read-only security gate; no balance/history ingestion is enabled.
