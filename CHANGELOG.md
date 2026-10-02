@@ -1,3 +1,13 @@
+## 2026-10-02 — P2 A4 exact Strategy/Profile integration V2 source
+
+- Replaced the research-integration path conceptually from legacy ready-feed/F2 A4 Phase A with exact R3 owner + R4.1 frozen profile evidence.
+- Added fail-closed identity parity across signal, opportunity, generation, generation-instance, market-context and entry-plan ids.
+- Added explicit A3.2 Expected Move states: exact case contract, exact monitor/no contract, lane-proxy fallback, unsupported.
+- Current VPS dry run: 25/25 R4.1 registrations integrated, 0 integrity failures; 20 exact case contracts, 3 exact monitor-only, 2 lane fallbacks.
+- R4/R4.1 outcomes are observation-only and cannot feed Strategy/Profile selection.
+- No Strategy/Profile/Expected Move/Target/Exit/READY/PAPER/Telegram/BE/LIVE mutation; no scheduler and no new market request.
+- Focused tests 5/5 PASS and py_compile PASS.
+
 ## 2026-10-02 — Candidate Workspace CW-2 shell
 
 - Added dedicated `/candidate?symbol=` Candidate Workspace presentation shell with BTC/USDT + USDT.D context, current market/BS freshness, open-position count, universal symbol search, and collapsed Candidate Detail / BS Plan.

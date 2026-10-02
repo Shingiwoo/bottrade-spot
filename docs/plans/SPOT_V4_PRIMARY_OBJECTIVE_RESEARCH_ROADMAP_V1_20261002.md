@@ -444,6 +444,33 @@ P1.3 Primary consumed-plan STOP forensic
 P1.4 SEB continue until >=30 resolved 6h
 ```
 
+### P2 engineering checkpoint — A4 V2 source — 2026-10-02
+
+```text
+A4 legacy Phase A = superseded for new research integration
+A4 V2 = SOURCE READY
+
+R3 exact owner parity       = REQUIRED
+R4.1 frozen profile         = REQUIRED
+A3.2 support-aware evidence = INTEGRATED WITH EXPLICIT FALLBACKS
+R4 exact outcome            = OBSERVATION ONLY / NO SELECTION FEEDBACK
+
+live dry run:
+registrations = 25
+integrated    = 25
+integrity fail = 0
+
+exact case contract = 20
+exact monitor only  = 3
+lane proxy fallback = 2
+
+canonical authority change = NONE
+```
+
+Document:
+`docs/plans/SPOT_V4_P2_A4_EXACT_STRATEGY_PROFILE_INTEGRATION_V2_20261002.md`
+
+
 ### Phase P2 — Strategy / Profile integration
 
 ```text
