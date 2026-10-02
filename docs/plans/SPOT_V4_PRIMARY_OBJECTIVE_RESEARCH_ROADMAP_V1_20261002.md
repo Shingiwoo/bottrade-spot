@@ -970,3 +970,33 @@ runtime cutover = PENDING exact merged SHA
 
 Document:
 `docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`
+
+### P1.5 runtime cutover checkpoint — 2026-10-02
+
+```text
+P1.5 source implementation       = DONE
+P1.5 exact-SHA runtime cutover   = DONE
+P1.5 natural Unified BS cycle    = DONE
+deploy SHA                       = 7006b2904e8ebe82b973f6b664f94ef5d1d66ceb
+activation watermark             = 2026-10-02T10:44:55.234722Z
+runtime parity                   = 3/3 PASS
+
+current cohort                   = 0
+resolved 6h                      = 0
+evidence state                   = ACTIVE_COLLECTING / WAIT_FORWARD_SAMPLE
+first eligible forward row       = PENDING
+manual review gate               = PENDING >=30 resolved-6h
+
+Evidence Registry                = 14 FRESH / 0 STALE / 0 BROKEN
+A2                               = FRESH / 1328 rows
+SEB                              = KEEP_SHADOW / 120 resolved-6h
+Signal Dev lifecycle errors      = 0
+
+historical backfill              = NO
+market request                   = NO
+new scheduler                    = NO
+automatic promotion              = NO
+canonical behavior mutation      = NONE
+```
+
+Do not mark the P1.5 evidence objective FINAL until at least one genuinely post-watermark eligible episode is registered through the natural runtime chain. Historical or synthetic rows cannot satisfy this gate.

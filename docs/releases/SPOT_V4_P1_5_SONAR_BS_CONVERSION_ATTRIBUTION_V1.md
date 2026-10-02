@@ -278,3 +278,129 @@ READY/PAPER/Telegram/BE/LIVE mutation = false
 ```
 
 Final status remains runtime-pending until exact-SHA deployment and natural-cycle verification complete.
+
+## Runtime cutover closeout — 2026-10-02
+
+Exact merged deployment:
+
+```text
+IMPLEMENTATION_PR                = 639
+DEPLOY_SHA                       = 7006b2904e8ebe82b973f6b664f94ef5d1d66ceb
+DEPLOY_STARTED_AT                = 2026-10-02T10:42:21Z
+INSTALL_AT                       = 2026-10-02T10:42:22Z
+DEPLOY_FINISHED_AT               = 2026-10-02T10:46:35Z
+FINAL_STATUS                     = PASS_P1_5_RUNTIME_CUTOVER
+
+STAGE_HASH_PARITY                = PASS
+RUNTIME_HASH_PARITY              = 3/3 PASS
+RUNTIME_COMPILE                  = PASS
+SERVICE_RESTART                  = NO
+NEW_TIMER                        = NO
+MARKET_REQUEST                   = NO
+LIVE_ORDER_CHANGE                = NO
+```
+
+Runtime source hashes:
+
+```text
+sonar_bs_conversion_attribution_v1.py
+58ecd73860aa88ada49378e24951fc3d161d344d64d399a1efbe0f7f0c9dbacd
+
+spot_v4_sonar_bs_conversion_attribution_v1.py
+4b0e1a88a4b4494b64c6f79901da326b35bc59a331522e40e8035ccebbb14684
+
+spot_v4_external_intelligence_shadow_v1.py
+6d3a1205bcfea67e6c62509eb5395ad3f1eb63e7967bd38c427c03266734b9f7
+```
+
+### Natural-cycle acceptance
+
+The cutover did not manually start Unified BS. The existing timer remained enabled and active.
+
+```text
+PRE_LAST_TRIGGER                 = 2026-10-02 12:40:09 CEST
+POST_LAST_TRIGGER                = 2026-10-02 12:45:05 CEST
+NATURAL_UNIFIED_BS_CYCLE         = PASS
+UNIFIED_BS_SERVICE_RESULT        = success
+UNIFIED_BS_SERVICE_EXIT          = 0
+UNIFIED_BS_TIMER                 = active / waiting
+```
+
+P1.5 state was created by the natural runtime chain.
+
+```text
+ACTIVATION_WATERMARK             = 2026-10-02T10:44:55.234722Z
+FIRST_VERIFIED_EVALUATED_AT      = 2026-10-02T10:46:23.930663Z
+COHORT_COUNT                     = 0
+RESOLVED_6H_COUNT                = 0
+VERDICT                          = WAIT_FORWARD_SAMPLE
+NO_HISTORICAL_BACKFILL           = PASS
+EXACT_IDENTITY_CONTRACT          = PASS
+MARKET_REQUEST                   = FALSE
+AUTOMATIC_PROMOTION              = FALSE
+DECISION_AUTHORITY               = NONE
+EXECUTION_EFFECT                 = NONE
+```
+
+`COHORT_COUNT=0` is expected at this checkpoint. No qualifying Early-Evidence/Sonar episode with `bridge_first_seen_at >= activation_watermark` had appeared yet. Existing pre-watermark episodes were correctly excluded.
+
+### Adjacent pipeline health after cutover
+
+Evidence Registry remained healthy after the deployment:
+
+```text
+total             = 14
+fresh             = 14
+stale             = 0
+broken            = 0
+ready_for_review  = 4
+collecting        = 9
+wait_dependency   = 1
+```
+
+A2 remained healthy and continued collecting:
+
+```text
+A2 technical_health = FRESH
+A2 sample_count      = 1328
+A2 last_evaluation   = 2026-10-02T10:18:36.102070Z
+A2 timer             = active / waiting
+A2 service result    = success / 0
+```
+
+SEB forward validation also remained healthy:
+
+```text
+external_detection_count = 254
+internal_detection_count = 247
+resolved_6h_count         = 120
+review_sample_sufficient  = true
+verdict                   = KEEP_SHADOW
+automatic_promotion       = false
+```
+
+Signal Dev PAPER remained healthy after cutover:
+
+```text
+evaluated_at          = 2026-10-02T10:49:48.751250Z
+status                = PASS_WITH_BLOCKED_ROWS
+lifecycle_error_count = 0
+live_order_change     = false
+```
+
+### Status semantics
+
+```text
+P1.5 source implementation       = DONE
+P1.5 exact-SHA runtime cutover   = DONE
+P1.5 natural scheduler cycle     = DONE
+P1.5 forward evidence cohort     = ACTIVE_COLLECTING / WAIT_FORWARD_SAMPLE
+P1.5 first eligible registration = PENDING
+P1.5 manual conversion review    = PENDING >=30 resolved-6h rows
+```
+
+The engineering repair is deployed and operating. Full P1.5 evidence acceptance is intentionally not marked final until the first genuinely post-watermark eligible episode is registered once; no synthetic or historical episode will be used to satisfy that gate.
+
+Canonical runtime receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P1_5_SONAR_BS_CONVERSION-7006b290-20261002T101600Z/deploy.receipt.txt`

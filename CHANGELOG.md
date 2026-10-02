@@ -8,6 +8,15 @@
 - Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_ALERT2-79a61731-20261002T104752Z/deploy.receipt.txt`.
 - ALERT-2 is closed; next P7 stage is ALERT-3 custom Telegram delivery / delivery receipts / failure state.
 
+## 2026-10-02 — P1.5 Sonar→BS runtime cutover closeout
+
+- Deployed `SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0` from exact merged SHA `7006b2904e8ebe82b973f6b664f94ef5d1d66ceb`; stage/runtime hash parity 3/3 PASS and runtime compile PASS.
+- Existing Unified BS timer remained enabled/active; no service restart and no new scheduler were introduced. A natural Unified BS cycle advanced from 12:40:09 CEST to 12:45:05 CEST with service `success` / exit 0.
+- P1.5 activation watermark is `2026-10-02T10:44:55.234722Z`. The first verified runtime snapshot remained cohort 0 / resolved-6h 0 / `WAIT_FORWARD_SAMPLE`, which correctly proves no historical backfill; no qualifying post-watermark episode had appeared yet.
+- Post-cutover Evidence Registry remained 14 FRESH / 0 STALE / 0 BROKEN; A2 remained FRESH at 1,328 rows; SEB remained KEEP_SHADOW with 120 resolved-6h rows; Signal Dev reported zero lifecycle errors.
+- Engineering source/deploy/natural-cycle work is complete. Forward evidence remains `ACTIVE_COLLECTING / WAIT_FORWARD_SAMPLE`; first eligible post-watermark registration is still pending and will not be synthesized from historical data.
+- No Sonar threshold, admission, Strategy/Profile, Entry, Qualification, Canonical READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
 ## 2026-10-02 — P6 A1 canonical secret-path runtime cutover
 
 - Exact-SHA `435d8586b08f8e87b0ac82037fce9236414e7144` installer cutover completed.
