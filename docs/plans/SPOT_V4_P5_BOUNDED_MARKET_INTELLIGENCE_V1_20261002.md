@@ -323,3 +323,86 @@ P5.4 MI-R4 exact MI->BS read-only contract = READY
 P5.5 Dynamic Market Window             = DEFERRED
 persistent density                     = DEFERRED
 ```
+
+
+## 13. Exact-SHA runtime closeout
+
+```text
+FINAL_STATUS = PASS_P5_BOUNDED_MI_EXACT_SHA_CUTOVER
+DEPLOY_SHA   = 0b142fd4127212898f22e11d8a0785d98d1ca3bb
+DEPLOYED_AT  = 2026-10-02T07:19:19Z
+
+source parity   = 2 / 2 PASS
+focused tests   = 6 / 6 PASS
+runtime compile = PASS
+
+source contract failures = 0
+service restart = NO
+scheduler change = NO
+new market request = NO
+legacy MI reactivation = NO
+```
+
+Canonical runtime snapshot:
+
+```text
+market cross-section = 265 symbols
+BS opportunities     = 73
+exact MI overlays    = 68 / 73 = 93.15%
+fail-closed overlays = 5
+
+1h breadth:
+positive 30.57%
+negative 65.28%
+median -0.357%
+
+4h breadth:
+positive 60.00%
+negative 38.87%
+median +0.396%
+
+24h breadth:
+positive 49.06%
+negative 50.94%
+median -0.023%
+
+multi-window:
+UP all windows   = 48
+DOWN all windows = 57
+MIXED            = 160
+```
+
+Five missing current-cross-section symbols remain explicitly unavailable:
+
+```text
+BLURUSDT
+CGPTUSDT
+GNSUSDT
+HOLOUSDT
+XVSUSDT
+```
+
+No historical fallback was performed.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P5_BOUNDED_MI_V1-0b142fd4-20261002T071919Z/
+deploy.receipt.json
+```
+
+## 14. Final P5 state
+
+```text
+P5.1 MI-R0 source/resource audit        = COMPLETE
+P5.2 MI-R1 breadth/participation        = ACTIVE MANUAL / READ-ONLY
+P5.3 MI-R2 cross-sectional intelligence = ACTIVE MANUAL / READ-ONLY
+P5.4 MI-R4 exact MI->BS contract        = ACTIVE
+P5.5 Dynamic Market Window              = DEFERRED
+
+legacy MI stack = INACTIVE
+new scheduler   = NONE
+new market fetch = NONE
+decision/ranking authority = NONE
+```

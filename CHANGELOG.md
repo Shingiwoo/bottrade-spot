@@ -1,3 +1,13 @@
+## 2026-10-02 — P5 bounded MI exact-SHA runtime closeout
+
+- Deployed P5 Bounded Market Intelligence V1 from exact SHA `0b142fd4127212898f22e11d8a0785d98d1ca3bb`; source parity 2/2 PASS, focused tests 6/6 PASS and runtime compile PASS.
+- Runtime snapshot covers 265 Binance Spot symbols and 73 Unified BS opportunities; 68/73 (93.15%) receive current-snapshot exact MI overlays.
+- Five opportunities absent from the active cross-section fail closed; no historical symbol-only or nearest-time fallback is used.
+- MI-R1 breadth and MI-R2 cross-sectional intelligence are active manual/read-only; MI-R4 exact contract requires opportunity_id + market_context_id + symbol.
+- Legacy CQMI remains inactive; no service restart, scheduler, provider loop, or new Binance request is introduced.
+- Dynamic Market Window and persistent density remain deferred until forward evidence supports them.
+- No canonical ranking/decision/READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-02 — P5 bounded Market Intelligence capability V1
 
 - Audited current MI resources: legacy CQMI V1/V1.1 artifacts remain on disk but summaries are stale from 2026-09-19 and related services are inactive/static; full legacy MI reactivation remains rejected.
