@@ -37,7 +37,11 @@ unset BINANCE_ACCOUNT_INTELLIGENCE_AUTH_SCHEME
 
 if [[ "${rc}" -eq 0 ]]; then
   echo "FINAL_STATUS=PASS_P6_A3_2_ACCOUNT_TRADE_FILL_LEDGER"
+  exit 0
+elif [[ "${rc}" -eq 9 ]]; then
+  echo "FINAL_STATUS=PARTIAL_P6_A3_2_SYMBOL_BACKLOG"
+  exit 0
 else
   echo "FINAL_STATUS=FAIL_P6_A3_2_ACCOUNT_TRADE_FILL_LEDGER"
+  exit "${rc}"
 fi
-exit "${rc}"
