@@ -759,3 +759,27 @@ This is distinct from the BE credential store:
 Account Intelligence must continue using its own dedicated read-only key; BE
 execution credentials are not an implicit fallback. The existing
 `/data/binance` directory ownership/mode is not mutated by the A1 installer.
+
+
+## 24. P6 A2 current Spot balance/NAV source checkpoint — 2026-10-02
+
+A1 has passed live strict read-only verification for dedicated key fingerprint
+`85e4ba0b444d`.
+
+A2 source now implements:
+
+```text
+live A1 permission recheck
+GET /api/v3/account?omitZeroBalances=true
+GET /api/v3/ticker/price
+current nonzero Spot balances
+free/locked USDT
+current marked NAV in USDT
+explicit partial valuation state
+```
+
+No history ingestion is enabled and no execution authority is introduced.
+
+Canonical A2 document:
+
+`docs/plans/SPOT_V4_P6_A2_CURRENT_SPOT_BALANCE_NAV_V1_20261002.md`

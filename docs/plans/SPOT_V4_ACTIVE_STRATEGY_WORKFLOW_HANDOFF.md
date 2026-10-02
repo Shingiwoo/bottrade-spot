@@ -139,6 +139,21 @@ live read-only permission = PENDING ROOT VERIFICATION
 A2 = BLOCKED
 ```
 
+### P6 A2 current Spot balance/NAV — 2026-10-02
+
+```text
+A1 = PASS_A1_READ_ONLY_CONNECTION
+key fingerprint = 85e4ba0b444d
+
+A2 source = READY
+live exact-SHA snapshot = PENDING
+
+GET /api/v3/account = read only
+GET /api/v3/ticker/price = public valuation
+history = NOT ENABLED
+execution authority = NONE
+```
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

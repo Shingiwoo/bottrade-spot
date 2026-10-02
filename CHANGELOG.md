@@ -1,3 +1,14 @@
+## 2026-10-02 — P6 A2 current Binance Spot balance/NAV source
+
+- A1 dedicated key fingerprint `85e4ba0b444d` passed strict live read-only permission verification before A2 work began.
+- Added P6 A2 current Spot snapshot using signed `GET /api/v3/account?omitZeroBalances=true` and public `GET /api/v3/ticker/price`.
+- Every A2 run rechecks `/sapi/v1/account/apiRestrictions`; permission drift blocks balance ingestion before account read.
+- NAV valuation uses USDT par, direct ASSETUSDT mark, then ASSETBTC→BTCUSDT fallback. Any remaining nonzero unvalued asset yields explicit PARTIAL status rather than a falsely complete NAV.
+- Account canTrade/canDeposit/canWithdraw are treated as account capabilities, not API-key mutation permissions.
+- Focused tests 10/10 PASS, py_compile PASS, git diff --check PASS.
+- No history ingestion, order/cancel/transfer/withdraw capability, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Exact-SHA runtime snapshot remains pending after merge.
+
 ## 2026-10-02 — Candidate Workspace ALERT-2 production cutover
 
 - ALERT-2 is production active at exact SHA `79a61731cdad77d8b49acc41007e12970254d47d`.
