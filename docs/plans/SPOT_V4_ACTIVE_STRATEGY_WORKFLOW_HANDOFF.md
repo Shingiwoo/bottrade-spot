@@ -170,6 +170,38 @@ Existing PR #551 safety remains authoritative: CoinSonar V2 / External Intellige
 Required first session is **SEB-0 read-only timeline audit** only. Reconstruct HEMI and MOVR from raw causal timestamps, identify the exact handoff point where operator visibility is lost, and do not change thresholds, READY authority, anti-chase, or canonical gates in that session.
 
 
+### Candidate Workspace CW-1 implementation checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-0 = PASS_READ_ONLY_AUDIT
+CW-1 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+CW-1 supersedes the older root 50/50 comparison layout only at presentation level:
+
+~~~text
+Trade Decision Board = full width / compact
+Rotation Candidates  = full width / detailed
+~~~
+
+Preserved unchanged:
+
+~~~text
+Candidate Detail remains on root until CW-6
+no /candidate route yet
+no chart/OHLC endpoint yet
+no alert subsystem yet
+no BS/READY/PAPER/Telegram/BE/LIVE-order mutation
+SEB forward cohort/watermark unchanged
+~~~
+
+Validation source: isolated Git archive of the implementation branch on the VPS; 8 zero-fixture static regression functions PASS. System Python on the host does not include pytest, so this checkpoint does not claim a full pytest suite run.
+
+Next Candidate Workspace step is CW-2 only after CW-1 exact-SHA production cutover is accepted.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:
