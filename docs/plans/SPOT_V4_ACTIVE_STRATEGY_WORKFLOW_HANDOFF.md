@@ -4459,3 +4459,37 @@ Reuse existing SEB/P1 evidence. No new scheduler or market request. Measure exac
 
 Canonical forensic:
 `docs/plans/SPOT_V4_SONAR_TO_SIGNAL_CONVERSION_FORENSIC_V1_20261002.md`
+
+### P1.5 Sonar→BS Conversion Attribution V1 — source checkpoint — 2026-10-02
+
+Implementation is source-complete and predeploy-validated.
+
+```text
+model = SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0
+cohort = forward-only, max 60
+review gate = 30 resolved 6h
+historical backfill = NO
+new market request = NO
+new scheduler = NO
+symbol-only BS join = NO
+automatic promotion = NO
+```
+
+The sidecar is chained after existing SEB forward validation inside the current External Intelligence sidecar. It reuses exact SEB +4/+8/MFE/MAE evidence and attributes exact opportunity/generation/entry/qualification/READY/PAPER progression.
+
+Predeploy:
+
+```text
+focused P1.5 + SEB tests = 14/14 PASS
+expanded zero-arg regression = 42/42 PASS
+external tmp_path fixture tests = 2/2 PASS
+py_compile = PASS
+isolated production-source dry-run = PASS
+first isolated cohort = 0 (expected no backfill)
+runtime ≈ 0.92s
+```
+
+Runtime cutover remains pending exact merged SHA.
+
+Canonical release:
+`docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`

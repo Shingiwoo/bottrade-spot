@@ -2470,3 +2470,115 @@ SKIP_UPSTREAM_BRIDGE_NOT_PASS
 ```
 
 and cannot affect BS/PAPER execution.
+
+---
+
+## Sonar→BS Conversion Attribution Contract V1 — P1.5 — 2026-10-02
+
+Model:
+
+```text
+SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0
+```
+
+Authority:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+automatic_promotion=false
+market_request=false
+changes_sonar_threshold=false
+changes_admission=false
+changes_strategy=false
+changes_entry=false
+changes_qualification=false
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+```
+
+### Forward-only bounded cohort
+
+The first production run freezes a P1.5 activation watermark. Historical episodes are not backfilled.
+
+Registration requires:
+
+```text
+bridge_first_seen_at >= activation_watermark
+AND
+causal internal Sonar stage in {BUILDING, ARMED, IGNITION, EARLY_ARMED}
+```
+
+V1 cohort bounds:
+
+```text
+MAX_COHORT_SIZE=60
+MIN_REVIEW_RESOLVED_6H=30
+```
+
+At the review gate the model becomes manual-review ready only. It cannot promote or mutate canonical behavior.
+
+### Identity contract
+
+Episode registration identity:
+
+```text
+episode_id + symbol
+```
+
+Every downstream BS chain is attributed only through:
+
+```text
+symbol + opportunity_id + generation_id
+```
+
+Opportunity-only states may be observed before a generation exists, but Entry / Qualification / READY attribution requires the exact generation identity. Symbol-only downstream joins are forbidden.
+
+### Outcome contract
+
+P1.5 does not create a price collector.
+
+It copies outcome fields only from the exact existing:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1 registration
+```
+
+using the same `episode_id + symbol` identity.
+
+Outcome reference remains:
+
+```text
+SEB_EXTERNAL_EPISODE_ANCHOR
+```
+
+so +4/+8/MFE/MAE attribution cannot be silently relabeled as a Sonar-stage price anchor.
+
+### Consumer attribution
+
+Canonical READY is bound by exact symbol/opportunity/generation. Signal Dev PAPER admission or suppression is then joined by canonical `signal_id`; admitted PAPER rows must also match exact identity fields when they are present.
+
+Canonical READY and PAPER-active READY remain distinct states.
+
+### Resolution semantics
+
+`resolved_6h_attribution_state` freezes the furthest exact conversion stage observed when the existing SEB row first resolves 6h. Later conversion may advance current observability but cannot rewrite that frozen 6h attribution.
+
+### Runtime ownership
+
+No dedicated scheduler is introduced.
+
+The existing External Intelligence sidecar chain becomes:
+
+```text
+Early Evidence bridge
+→ PASS
+Early Evidence forward validation
+→ PASS
+Sonar→BS conversion attribution
+```
+
+Any P1.5 failure is fail-open to the parent research sidecar and has no BS/PAPER execution effect.

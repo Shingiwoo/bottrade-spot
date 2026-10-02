@@ -905,3 +905,38 @@ Reason:
 - the current same-wave forensic proves a concrete conversion-quality question that can be measured without changing trading authority.
 
 P1.5 must reuse existing evidence infrastructure and must not create a new open-ended collector.
+
+### P1.5 source implementation checkpoint — 2026-10-02
+
+```text
+P1.5 Sonar→BS Conversion Attribution V1 = SOURCE COMPLETE
+MODEL = SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0
+
+forward-only activation watermark = YES
+historical backfill = NO
+cohort max = 60
+manual review gate = 30 resolved 6h
+
+identity = Early-Evidence episode + exact opportunity + exact generation
+symbol-only downstream join = NO
+
+outcome = reuse exact existing SEB forward registration
+new market request = NO
+new scheduler = NO
+
+stages = Sonar → opportunity → generation → entryable → qualified → READY → PAPER
+PAPER admitted/suppressed = canonical signal_id binding
+resolved_6h_attribution_state = frozen at first 6h resolution
+
+focused tests = 14/14 PASS
+expanded zero-arg regression = 42/42 PASS
+external fixture tests = 2/2 PASS
+isolated live-source first run = 0 historical rows, WAIT_FORWARD_SAMPLE
+isolated runtime ≈ 0.92s
+
+canonical mutation = NONE
+runtime cutover = PENDING exact merged SHA
+```
+
+Document:
+`docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`
