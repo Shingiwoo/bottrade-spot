@@ -498,8 +498,9 @@ CW-2 = PRODUCTION_ACTIVE
 CW-3 = PRODUCTION_ACTIVE
 CW-4 = PRODUCTION_ACTIVE
 CW-5 = PRODUCTION_ACTIVE
-CW-6 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-6 = PRODUCTION_ACTIVE
+DEPLOY_SHA = c2d939a76ada7086ecf7dac9e6865631a13f3b78
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 Root navigation contract:
@@ -554,7 +555,9 @@ health decision_authority = NONE
 
 Binance Spot changelog was rechecked before CW-6. CW-6 adds no Binance endpoint, websocket, market-data, account, or execution contract.
 
-Next P7 stage after CW-6 production acceptance: **ALERT-1 — Price/Move + BS Entry alert**.
+CW-6 exact-SHA production cutover is accepted. Root Candidate Detail is retired, candidate-context rows route to the dedicated Candidate Workspace, CW-5 charts/overlays remain preserved, browser Binance connections remain 0, and SEB watermark/authority remain unchanged.
+
+Next P7 stage: **ALERT-1 — Price/Move + BS Entry alert**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 

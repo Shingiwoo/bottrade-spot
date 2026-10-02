@@ -1,3 +1,13 @@
+## 2026-10-02 — Candidate Workspace CW-6 production cutover
+
+- CW-6 is production active at exact SHA `c2d939a76ada7086ecf7dac9e6865631a13f3b78`.
+- Successful cutover at `2026-10-02T08:24:11Z` moved presentation from CW-5 `b78c028d9e45f5e09bb909a24281de9602d6e1a8` to CW-6; stage/release parity 26/26 and root-navigation acceptance all passed.
+- Post-deploy verification confirmed health FRESH, root Candidate Detail absent, Candidate Workspace CW-5 preserved, and browser Binance connections 0.
+- Candidate row routing remains presentation-only; no BS/READY/PAPER/Telegram/BE/LIVE or alert authority mutation was introduced.
+- SEB watermark remains `2026-10-01T23:09:25.097436Z`; current evidence remains KEEP_SHADOW with review_sample_sufficient=true and automatic_promotion=false.
+- Canonical receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW6-c2d939a7-20261002T082411Z/deploy.receipt.txt`.
+- CW-6 is closed; next P7 stage is ALERT-1 Price/Move + BS Entry alert.
+
 ## 2026-10-02 — P1.4 SEB manual review closeout
 
 - P1.4 crossed its declared >=30 resolved-6h gate and was manually reviewed from a frozen 39-row resolved-6h cohort.

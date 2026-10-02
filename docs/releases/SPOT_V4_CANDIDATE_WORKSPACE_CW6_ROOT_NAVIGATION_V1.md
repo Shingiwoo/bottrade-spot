@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-6 Root Navigation V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**
 Date: **2026-10-02**
 Scope: **P7 Candidate Workspace / CW-6 only**
 
@@ -79,4 +79,40 @@ No full pytest-suite claim; the presentation venv does not contain pytest.
 
 ## Deployment
 
-Production remains on CW-5 until exact-SHA CW-6 cutover passes parity, root-navigation acceptance, workspace preservation, browser Binance connection guard, SEB watermark preservation, and rollback safety.
+CW-6 production activation completed from exact merged SHA:
+
+`c2d939a76ada7086ecf7dac9e6865631a13f3b78`
+
+Successful cutover evidence:
+
+~~~text
+timestamp = 2026-10-02T08:24:11Z
+OLD_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/b78c028d9e45f5e09bb909a24281de9602d6e1a8
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/c2d939a76ada7086ecf7dac9e6865631a13f3b78
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/b78c028d9e45f5e09bb909a24281de9602d6e1a8
+
+STAGE_PARITY = 26/26 PASS
+CW6_STATIC_PREFLIGHT = PASS
+READ_ONLY_APP_PREFLIGHT = PASS
+RELEASE_PARITY = 26/26 PASS
+CW6_ROOT_HTTP_ACCEPTANCE = PASS
+CW6_CANDIDATE_DETAIL_REMOVED = PASS
+CW5_WORKSPACE_PRESERVED = PASS
+BROWSER_BINANCE_CONNECTIONS = 0
+SEB_WATERMARK_PRESERVED = PASS
+FINAL_STATUS = PASS_CW6_EXACT_SHA_CUTOVER
+~~~
+
+Canonical receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW6-c2d939a7-20261002T082411Z/deploy.receipt.txt`
+
+Post-deploy verification confirmed:
+- health FRESH / decision_authority NONE;
+- root Candidate Detail remains absent;
+- Candidate Workspace CW-5 charts/overlays remain available;
+- browser Binance connections remain 0.
+
+Git main later advanced through P1.4 documentation to `76ef5f6b5529fab5051f499723c176dd5f65b528`. Deployed CW-6 SHA remains an ancestor of current main.
+
+SEB activation watermark remains `2026-10-01T23:09:25.097436Z`. Current forward evidence remains `KEEP_SHADOW`, `review_sample_sufficient=true`, and `automatic_promotion=false`; no READY/PAPER/Telegram/BE/LIVE mutation was introduced by CW-6.
