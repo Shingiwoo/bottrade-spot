@@ -33,8 +33,12 @@ if [[ "${API_KEY}" == *$'\n'* || "${API_KEY}" == *$'\r'* || "${SECRET_KEY}" == *
   exit 5
 fi
 
-install -d -o root -g root -m 0700 "${ENV_DIR}"
-tmp="$(mktemp "${ENV_DIR}/.spot-v4-account-intelligence.env.XXXXXX")"
+if [[ ! -d "${ENV_DIR}" ]]; then
+  echo "ERROR: canonical Binance secret directory is missing: ${ENV_DIR}" >&2
+  exit 6
+fi
+
+tmp="$(mktemp "${ENV_DIR}/.account-intelligence.env.XXXXXX")"
 trap 'rm -f "${tmp}"' EXIT
 chmod 0600 "${tmp}"
 {
