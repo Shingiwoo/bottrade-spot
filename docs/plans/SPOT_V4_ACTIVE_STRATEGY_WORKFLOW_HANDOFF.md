@@ -1,3 +1,21 @@
+
+## P6 A3.1 operator gate — 2026-10-03
+
+A3.1 first live run failed at universal-transfer decoding with
+`TRANSFER_ROWS_NOT_LIST`. Compatibility repair PR #656 is deployed at exact
+SHA `b7f6eb79bc1977febfa64064c6fc8b6824849ee9`.
+
+Validation: source/runtime parity 3/3 PASS, focused tests 13/13 PASS,
+py_compile PASS, wrapper syntax PASS. No restart or scheduler change.
+
+Remaining operator gate:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_cashflow_ledger_v1.sh --lookback-days 30
+```
+
+A3.2 remains NOT STARTED until the resulting A3.1 artifact is reviewed.
+
 # Spot V4 — Active Strategy Workflow & Handoff
 
 **Status:** ACTIVE_CANONICAL_WORK_PLAN  
