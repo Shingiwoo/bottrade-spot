@@ -21,7 +21,7 @@ def test_fui2a_one_screen_comparison_order_and_identity_are_explicit():
     assert 'class="comparison-row candidate-workflow-stack"' in html
     assert "Prioritas operator dari current causal evidence + Early Evidence attention." in html
     assert "External-only dibatasi WATCH/DETECTED" in html
-    assert "Source candidate view." in html
+    assert "Full-width detailed source candidate view." in html
     assert "Broader current BS/Fresh Rotation pool" in html
 
 
