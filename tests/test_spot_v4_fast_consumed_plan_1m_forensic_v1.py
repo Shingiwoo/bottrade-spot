@@ -150,3 +150,37 @@ def test_safety_contract_is_research_only():
     assert out["be_mutation"] is False
     assert out["live_order_change"] is False
     assert out["new_scheduler"] is False
+
+
+def test_independent_holdout_counts_only_rows_after_fixed_watermark():
+    before = comparison("TP1_FIRST", "PRIMARY_REQUALIFICATION")
+    before["fresh_frozen_at"] = "2026-10-02T04:59:00Z"
+    after = comparison("TP1_FIRST", "PRIMARY_REQUALIFICATION")
+    after["registration_id"] = "UG-2|FSI-2"
+    after["fresh_frozen_at"] = "2026-10-02T05:01:00Z"
+    audited_before = audit_row(
+        before,
+        source(),
+        [bar("2026-10-02T05:02:00Z", 104.5, 99.0)],
+    )
+    audited_after = audit_row(
+        after,
+        source(),
+        [bar("2026-10-02T05:02:00Z", 104.5, 99.0)],
+    )
+    out = build_forensic_snapshot(
+        {},
+        {},
+        [audited_before, audited_after],
+        evaluated_at=NOW,
+        holdout_watermark=datetime(2026, 10, 2, 5, 0, tzinfo=UTC),
+    )
+    holdout = out["summary"]["primary_independent_holdout"]
+    assert holdout["row_count"] == 1
+    assert holdout["verified_decisive"] == 1
+    assert out["holdout_contract"]["primary_min_new_verified_decisive"] == 30
+    assert out["holdout_contract"]["same_development_cohort_cannot_close_policy_gate"] is True
+    assert (
+        out["holdout_contract"]["policy_gate_state"]
+        == "KEEP_COLLECTING_INDEPENDENT_FORWARD_HOLDOUT"
+    )
