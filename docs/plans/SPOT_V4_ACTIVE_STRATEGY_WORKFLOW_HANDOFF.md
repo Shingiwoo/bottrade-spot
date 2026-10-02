@@ -154,6 +154,15 @@ history = NOT ENABLED
 execution authority = NONE
 ```
 
+### P6 A2 runtime cutover — 2026-10-02
+
+```text
+DEPLOY_SHA = fd52096e8f54ca2955553c034acced7fd7091f59
+A2 source/runtime = ACTIVE
+live balance/NAV snapshot = PENDING ROOT RUN
+A3 history = NOT STARTED
+```
+
 ### Primary-objective research roadmap audit — 2026-10-02
 
 The current roadmap is now frozen in:

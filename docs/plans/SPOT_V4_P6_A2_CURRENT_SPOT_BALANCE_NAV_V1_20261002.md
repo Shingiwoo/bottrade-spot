@@ -295,3 +295,41 @@ INDIRECTLY_AFFECTED:
 CURRENT AUTHORITY CHANGE:
 NONE
 ```
+
+
+## 13. Exact-SHA runtime cutover — 2026-10-02
+
+```text
+FINAL_STATUS =
+PASS_P6_A2_SOURCE_EXACT_SHA_CUTOVER_LIVE_SNAPSHOT_PENDING_ROOT
+
+DEPLOY_SHA =
+fd52096e8f54ca2955553c034acced7fd7091f59
+
+source parity = 3 / 3 PASS
+focused tests = 10 / 10 PASS
+runtime py_compile = PASS
+root wrapper bash syntax = PASS
+
+service restart = NO
+scheduler change = NO
+history ingestion = DISABLED
+ORDER/CANCEL/TRANSFER/WITHDRAW = FORBIDDEN
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_P6_A2_CURRENT_SPOT_NAV-fd52096e-20261002T112640Z/
+deploy.receipt.json
+```
+
+A2 live acceptance is pending only because the canonical credential remains
+root-owned mode 0600. The next command is:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_current_snapshot_v1.sh
+```
+
+A3 must not start until the live A2 output is reviewed.
