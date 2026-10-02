@@ -1,3 +1,14 @@
+## 2026-10-02 — P5 bounded Market Intelligence capability V1
+
+- Audited current MI resources: legacy CQMI V1/V1.1 artifacts remain on disk but summaries are stale from 2026-09-19 and related services are inactive/static; full legacy MI reactivation remains rejected.
+- Reused existing BOTTRADE-SPOT Fresh Rotation market-mover cross section (265 Binance Spot symbols) plus Unified Opportunity and Unified Market Context; added zero Binance/provider requests and zero scheduler/services.
+- MI-R1 live dry run: 1h breadth 30.57% positive / 65.28% negative, 4h 60.00% positive / 38.87% negative, 24h 49.06% positive / 50.94% negative; multi-window alignment 48 up-all / 57 down-all / 160 mixed.
+- MI-R2 current BS opportunities 73; exact current-snapshot cross-sectional overlay 68/73 (93.15%). Five symbols absent from current rank index fail closed instead of historical symbol-only filling.
+- MI-R4 contract requires exact BS opportunity_id + market_context_id + symbol, permits symbol lookup only inside the same current MI snapshot, and forbids historical symbol-only/time-window-only joins.
+- Dynamic Market Window and persistent density remain deferred pending forward evidence.
+- Focused tests 6/6 PASS, py_compile PASS, live dry run PASS_P5_BOUNDED_MI, source contract failures 0.
+- No canonical ranking/decision/READY/PAPER/Telegram/BE/LIVE mutation; no legacy MI reactivation, scheduler, service, or new market request.
+
 ## 2026-10-02 — CW-4 cutover gate fix
 
 - First exact-SHA CW-4 production attempt stopped safely before runtime cutover after stage parity 25/25 PASS.
