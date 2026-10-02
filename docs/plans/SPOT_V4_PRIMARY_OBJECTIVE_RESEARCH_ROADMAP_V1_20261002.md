@@ -89,6 +89,22 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1.1R / P1.2R runtime closeout — 2026-10-02
+
+```text
+P1.1R actual-fill capture semantics = COMPLETE / ACTIVE
+P1.2R exact decision reconciliation = COMPLETE / ACTIVE
+DEPLOY_SHA = 85c4dc75f9d9d1ffe0b5da5b8e85d77c2dad7e4c
+first natural cycle = PASS
+P1.3 = NEXT
+P1.4 = KEEP_SHADOW until resolved 6h >= 30
+```
+
+Runtime evidence: actual-fill capture schema 1.2.0 is populated, and the
+false-negative reconciliation overlay produced 5 exact generation+episode
+reconciliations while preserving the immutable classifications.
+
+
 ## P1.1R / P1.2R source repair checkpoint — 2026-10-02
 
 ```text

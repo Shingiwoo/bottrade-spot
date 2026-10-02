@@ -1,3 +1,12 @@
+## 2026-10-02 — P1.1R/P1.2R exact-SHA runtime closeout
+
+- Deployed P1 evidence-semantics repair from exact SHA `85c4dc75f9d9d1ffe0b5da5b8e85d77c2dad7e4c`.
+- Runtime source parity 3/3 PASS; focused regression 19/19 PASS; runtime py_compile PASS.
+- First natural Signal Dev cycle produced FAST Admission schema 1.2.0 with actual-fill capture and FAST False-Negative schema 1.2.0 with exact decision reconciliation.
+- First reconciliation overlay resolved 5 registration-phase DECISION_MISSING rows by exact generation + Fast Strength episode without rewriting immutable classification.
+- No admission threshold, READY, PAPER management, Telegram, BE, scheduler or LIVE-order change.
+- P1.3 Primary consumed-plan STOP forensic is next; P1.4 SEB remains KEEP_SHADOW at resolved 6h 0/30.
+
 ## 2026-10-02 — P1.1R/P1.2R evidence-semantics source repair
 
 - Added actual PAPER-fill capture semantics to FAST Admission forward quality while preserving immutable-plan TP1 touch evidence.
