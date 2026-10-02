@@ -89,6 +89,32 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1 review checkpoint — 2026-10-02
+
+P1.1 and P1.2 have now completed their first declared review:
+
+```text
+P1.1 FAST Admission
+= COMPLETE
+= PREREGISTER_NEW_FORWARD_TEST
+= no canonical threshold/admission mutation
+
+P1.2 FAST False-Negative 2h/6h/12h
+= COMPLETE
+= REPAIR: decision continuity + causal requalification
+= no INVALID/CHASE gate weakening
+
+P1.3 Primary consumed-plan STOP forensic
+= NEXT
+
+P1.4 SEB
+= KEEP_COLLECTING_UNTIL_DECLARED_GATE
+```
+
+Canonical review:
+`docs/plans/SPOT_V4_P1_FAST_ADMISSION_FALSE_NEGATIVE_REVIEW_20261002.md`
+
+
 ### 5.1 FAST Admission — REVIEW NOW
 
 ```text
