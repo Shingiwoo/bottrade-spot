@@ -845,3 +845,28 @@ otherwise rows must be a list
 ```
 
 This does not relax permission, identity, dedupe, or mutation safety rules.
+
+
+## 28. P6 A3.1 live acceptance COMPLETE — 2026-10-03
+
+After the empty universal-transfer page compatibility repair, the bounded
+30-day live cashflow run passed.
+
+```text
+status = PASS_A3_1_CASHFLOW_LEDGER
+FINAL_STATUS = PASS_P6_A3_1_CASHFLOW_LEDGER
+event_count = 1
+deposits = 0
+withdrawals = 0
+internal_transfers = 1
+```
+
+The runtime artifact was separately checked for unique event identity,
+source-count reconciliation, strict permission acceptance, and internal-flow
+classification. All checks passed.
+
+No account nominal amounts are copied into Git.
+
+The next tranche is explicitly named **P6 A3.2 Account Trade/Fill Ledger**.
+This disambiguates it from the unrelated historical/research module
+**A3.2 Expected Move**.
