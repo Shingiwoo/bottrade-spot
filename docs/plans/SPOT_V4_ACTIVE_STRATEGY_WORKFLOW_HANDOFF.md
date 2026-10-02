@@ -176,8 +176,9 @@ Status:
 
 ~~~text
 CW-0 = PASS_READ_ONLY_AUDIT
-CW-1 = GIT_IMPLEMENTED_VALIDATED
-PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+CW-1 = PRODUCTION_ACTIVE
+DEPLOY_SHA = ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
 ~~~
 
 CW-1 supersedes the older root 50/50 comparison layout only at presentation level:
@@ -200,7 +201,9 @@ SEB forward cohort/watermark unchanged
 
 Validation source: isolated Git archive of the implementation branch on the VPS; 8 zero-fixture static regression functions PASS. System Python on the host does not include pytest, so this checkpoint does not claim a full pytest suite run.
 
-Next Candidate Workspace step is CW-2 only after CW-1 exact-SHA production cutover is accepted.
+CW-1 exact-SHA production cutover is accepted and post-deploy health/root-marker verification passed.
+
+Next Candidate Workspace step: **CW-2 — Candidate Workspace shell**.
 
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 

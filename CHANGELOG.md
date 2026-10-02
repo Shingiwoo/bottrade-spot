@@ -1,3 +1,11 @@
+## 2026-10-02 — Candidate Workspace CW-1 production cutover
+
+- Activated CW-1 presentation release at exact merged SHA `ce12d9d0273c8d752d8bcd33fb678436fc14f69e`.
+- Exact-SHA cutover checks passed: stage parity 21/21, CW1 static preflight, read-only app preflight, release parity, SEB watermark preservation, health status FRESH, and production root markers.
+- Current presentation now points to `presentation/releases/ce12d9d0273c8d752d8bcd33fb678436fc14f69e`; rollback target remains `8d5dffa1a93d0661388916586848bacbba306d40`.
+- No BS, READY, PAPER, Telegram, BE, LIVE-order, or SEB authority mutation was introduced.
+- CW-1 is closed; next P7 step is CW-2 Candidate Workspace shell.
+
 ## 2026-10-02 — P1.1R/P1.2R exact-SHA runtime closeout
 
 - Deployed P1 evidence-semantics repair from exact SHA `85c4dc75f9d9d1ffe0b5da5b8e85d77c2dad7e4c`.

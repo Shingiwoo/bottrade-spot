@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace CW-1 Root Layout V1
 
-Status: **GIT IMPLEMENTED / VALIDATED / PRODUCTION CUTOVER PENDING**  
+Status: **PRODUCTION ACTIVE / EXACT-SHA CUTOVER PASS**  
 Date: **2026-10-02**  
 Scope owner: **P7 Candidate Workspace / Presentation**  
 Base Git main: `d0dbb73e11e4e49a3fdfc44593d757a58d38948a`
@@ -53,7 +53,7 @@ CW-2, chart work and alert work are not part of this change.
 
 ## Validation
 
-VPS validation used an isolated Git archive of the feature branch; production runtime was not modified.
+Pre-cutover validation used an isolated Git archive of the feature branch. Production activation was then completed through the dedicated exact-SHA CW-1 cutover.
 
 ~~~text
 CW1 dedicated regression functions = 2/2 PASS
@@ -67,8 +67,23 @@ The host system Python currently has no `pytest` module, so this document does n
 
 ~~~text
 PRODUCTION_PRESENTATION_BEFORE = 8d5dffa1a93d0661388916586848bacbba306d40
-PRODUCTION_CUTOVER = PENDING
-SERVICE_RESTART = NO_ACTION_TAKEN_YET
+DEPLOY_SHA = ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+PRODUCTION_CUTOVER = PASS
+STAGE_PARITY = 21/21 PASS
+CW1_STATIC_PREFLIGHT = PASS
+READ_ONLY_APP_PREFLIGHT = PASS
+RELEASE_PARITY = PASS
+SEB_WATERMARK_PRESERVED = PASS
+HEALTH = PASS / status=FRESH / decision_authority=NONE
+ROOT_MARKERS = PASS
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/8d5dffa1a93d0661388916586848bacbba306d40
 ~~~
 
-Production activation must use an exact merged Git SHA and preserve rollback to the currently active presentation release.
+Production activation completed at exact merged SHA `ce12d9d0273c8d752d8bcd33fb678436fc14f69e`.
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_CW1-ce12d9d0-20261002T050110Z/deploy.receipt.txt`
+
+Post-deploy verification was performed after Git main had advanced to `44230b6d1672e1e0f2197d90575372ff17c94fc2`. The deployed CW-1 SHA is an ancestor of that main, so no Git divergence was introduced.
