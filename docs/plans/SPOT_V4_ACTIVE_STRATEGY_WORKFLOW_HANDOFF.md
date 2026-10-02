@@ -936,8 +936,8 @@ ALERT-3 = HOLD
 
 UI_REFINEMENT_V1 = SOURCE_IMPLEMENTED
 STATIC_VALIDATION = PASS
-RENDERED_VISUAL_QA = BLOCKED_BROWSER_RUNTIME_UNAVAILABLE
-PRODUCTION_DEPLOY = NO
+RENDERED_VISUAL_QA = PASS_CHROMIUM_DESKTOP_MOBILE
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
 ~~~
 
 User-supplied annotated screenshots are the visual source of truth.
@@ -1024,22 +1024,35 @@ isolated HTTP:
 Rendered QA status:
 
 ~~~text
-Browser plugin = unavailable in this session
-Playwright CLI = available (1.63.0)
-Chromium / Firefox / WebKit runtime = unavailable
-no browser binary was installed automatically
-desktop screenshot = BLOCKED
-mobile screenshot = BLOCKED
-visual sign-off = NOT CLAIMED
+Playwright = 1.63.0
+Chromium = INSTALLED FOR QA
+desktop 1600x1000 = PASS
+mobile 390x844 = PASS
+Alert modal = PASS
+dark custom dropdown = PASS
+Candidate Detail modal = PASS
+Saved Alerts delete = PASS
+chart timeframe menu = PASS
+browser interaction suite = 2/2 PASS
 ~~~
 
-The feature branch must not merge/deploy until desktop + mobile rendered QA and interaction proof pass.
+Unicode symbol compatibility was also repaired during QA:
+
+~~~text
+币安人生 -> 币安人生USDT
+Binance live exchangeInfo = TRADING
+workspace endpoint = 200
+alert snapshot endpoint = 200
+chart endpoint = 200
+Chromium search = VALID
+~~~
+
+One UI refactor ReferenceError (CHART_LABELS) was found by browser QA and corrected; 72/72 scoped regression remained PASS.
 
 Next exact action:
-- provide/enable an existing browser runtime, or explicitly authorize Playwright Chromium download;
-- capture desktop and mobile screenshots;
-- verify alert modal, dark custom dropdown, Candidate Detail modal, saved-alert delete, and chart timeframe menu;
-- then merge and prepare exact-SHA cutover.
+- merge UI Refinement V1 after latest-main parity check;
+- prepare exact-SHA presentation cutover with rollback;
+- keep ALERT-3 HOLD unless operator explicitly resumes it.
 
 ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
 

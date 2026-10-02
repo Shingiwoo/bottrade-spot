@@ -1,6 +1,6 @@
 # Spot V4 — Candidate Workspace UI Refinement V1
 
-Status: **SOURCE IMPLEMENTED / STATIC VALIDATION PASS / RENDERED QA BLOCKED / NOT DEPLOYED**
+Status: **SOURCE IMPLEMENTED / STATIC + RENDERED QA PASS / NOT DEPLOYED**
 Date: **2026-10-02**
 Scope: **P7 Candidate Workspace UI only**
 
@@ -40,9 +40,11 @@ Alerts = bell icon + saved-count badge
 The format tooltip retains the existing normalization guidance:
 
 ~~~text
-Binance Spot USDT only
+Binance Spot USDT
+Unicode symbol supported
 trim + uppercase
 MOVR -> MOVRUSDT
+币安人生 -> 币安人生USDT
 ~~~
 
 ## Market context
@@ -242,47 +244,98 @@ UI1_CW5_CHART_PRESERVED = PASS
 BROWSER_BINANCE_CONNECTIONS = 0
 ~~~
 
-## Rendered QA blocker
+## Rendered QA
 
-Build Web Apps / Data Visualization QA requires a real rendered browser comparison.
+Operator explicitly authorized Playwright Chromium download. Chromium and required system dependencies were installed for QA only; no project dependency or package.json change was introduced.
 
-Current environment:
-
-~~~text
-Browser plugin = unavailable
-Playwright CLI = 1.63.0
-Chromium binary = unavailable
-Firefox binary = unavailable
-WebKit/browser runtime = unavailable
-~~~
-
-Attempting Playwright Chromium screenshot fails before page launch because the executable is absent.
-
-No browser runtime was downloaded or installed automatically.
-
-Therefore:
+Rendered QA used Playwright 1.63.0 against the isolated feature preview.
 
 ~~~text
-desktop screenshot = BLOCKED
-mobile screenshot = BLOCKED
-interaction screenshot proof = BLOCKED
-visual fidelity sign-off = NOT CLAIMED
-production cutover = NOT AUTHORIZED
+desktop 1600x1000 = PASS
+desktop full-page = PASS
+mobile 390x844 = PASS
+mobile alert modal = PASS
+alert dark dropdown open-state = PASS
+chart timeframe menu open-state = PASS
+Candidate Detail modal = PASS
+Saved Alerts terminal delete UI = PASS
+ARMED Cancel UI = PASS
+console/page runtime errors = NONE after fix
 ~~~
 
-## Required next gate
+Browser interaction suite:
 
-Before merge/deploy:
+~~~text
+desktop + mobile = 2/2 PASS
+~~~
 
-1. use an already available browser runtime or explicitly authorize Playwright Chromium download;
-2. capture desktop reference-size rendering;
-3. capture mobile portrait rendering;
-4. test bell -> modal -> tabs;
-5. test custom alert dropdown open/select;
-6. test terminal saved-alert delete;
-7. test Candidate Detail modal;
-8. test each chart custom timeframe menu;
-9. inspect console errors;
-10. fix any P0/P1/P2 visual issues and rerun 72-test regression.
+During rendered QA, one refactor-only JavaScript issue was found:
 
-Only after that gate passes should this branch be merged and deployed from exact SHA.
+~~~text
+ReferenceError: CHART_LABELS is not defined
+~~~
+
+It was corrected by deriving the displayed timeframe label directly from the interval string. Source regression remained 72/72 PASS after the fix.
+
+## Unicode Binance symbol repair
+
+Candidate Workspace frontend previously rejected non-ASCII symbols because normalization used an ASCII-only regular expression.
+
+Old behavior:
+
+~~~text
+^[A-Z0-9]+$
+~~~
+
+Current behavior:
+
+~~~text
+^[Unicode Letter or Number]+$
+~~~
+
+Implemented with JavaScript Unicode property escapes while retaining trim, uppercase and automatic USDT suffix behavior.
+
+Verified examples:
+
+~~~text
+MOVR -> MOVRUSDT
+币安人生 -> 币安人生USDT
+币安人生USDT -> 币安人生USDT
+MOVR/USDT -> rejected
+~~~
+
+Official Binance Spot exchangeInfo was checked live and returned 币安人生USDT with status TRADING. Binance Spot documentation also explicitly supports symbol names containing non-ASCII characters encoded in UTF-8.
+
+Runtime/backend verification:
+
+~~~text
+/api/v2/candidate-workspace/币安人生USDT = 200
+/api/v2/candidate-alert-snapshot/币安人生USDT = 200
+/api/v2/candidate-chart/币安人生USDT?interval=15m = 200
+~~~
+
+Chromium input test:
+
+~~~text
+type 币安人生
+press Enter
+normalized result = 币安人生USDT
+Binance validation = VALID
+5M / 15M / 1H charts = loaded
+~~~
+
+## Deployment gate
+
+Rendered visual and interaction gates are complete.
+
+Before production activation, only the normal Git-first exact-SHA flow remains:
+
+1. merge the reviewed feature branch;
+2. stage exact merged SHA;
+3. verify presentation parity;
+4. run UI HTTP acceptance;
+5. preserve ALERT-2, CW-6, CW-5 and SEB safety invariants;
+6. cut over presentation symlink with rollback target.
+
+ALERT-3 remains HOLD by operator request.
+
