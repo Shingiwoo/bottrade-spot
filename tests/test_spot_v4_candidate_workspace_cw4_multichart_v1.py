@@ -50,9 +50,9 @@ def test_cw4_every_selector_has_exact_frozen_interval_set():
 
 def test_cw4_frontend_uses_independent_per_slot_request_state():
     _, _, _, js, _ = _assets()
-    assert 'A: {interval:"5m", requestVersion:0, abort:null, payload:null}' in js
-    assert 'B: {interval:"15m", requestVersion:0, abort:null, payload:null}' in js
-    assert 'C: {interval:"1h", requestVersion:0, abort:null, payload:null}' in js
+    assert 'A: {interval:"5m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]}' in js
+    assert 'B: {interval:"15m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]}' in js
+    assert 'C: {interval:"1h", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]}' in js
     assert 'const CHART_SLOTS = ["A", "B", "C"];' in js
     assert "chart.requestVersion += 1;" in js
     assert "if (chart.abort) chart.abort.abort();" in js

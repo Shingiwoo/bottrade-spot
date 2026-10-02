@@ -1,3 +1,16 @@
+## 2026-10-03 — Candidate Workspace Lightweight Charts V1
+
+- Replaced the hand-drawn Candidate Workspace candlestick renderer with locally vendored TradingView Lightweight Charts 5.2.1.
+- Added wheel zoom, drag pan, pinch zoom, price/time scale drag, crosshair and auto-resize.
+- Preserved the operator-approved 5M/15M-left + 1H-right layout and all six independent timeframe selectors.
+- Preserved SnR using price lines and HH/HL/LH/LL using v5 series markers from the existing presentation-only projection.
+- Browser market data remains backend-only; direct Binance and CDN runtime requests remain 0.
+- Vendored bundle is 197922 bytes uncompressed, about 62 KB gzip, SHA256 e21cc5caa0226ef30bd8549c50b9ef926615f2a4ee6b4e486353477a55f598cf.
+- Included Apache-2.0 LICENSE and TradingView NOTICE; visible attribution/link and chart attribution logo remain enabled.
+- Scoped regression 84/84 PASS; Chromium desktop/mobile, wheel zoom, drag pan and timeframe switch PASS.
+- No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+- Production cutover pending exact merged SHA.
+
 ## 2026-10-03 — P6 A3.1 empty universal-transfer page compatibility
 
 - Fixes the live A3.1 failure `TRANSFER_ROWS_NOT_LIST` observed after the first bounded 30-day root run.

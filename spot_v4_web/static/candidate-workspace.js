@@ -4,9 +4,9 @@ const workspaceState = {
   symbol: null,
   source: null,
   charts: {
-    A: {interval:"5m", requestVersion:0, abort:null, payload:null},
-    B: {interval:"15m", requestVersion:0, abort:null, payload:null},
-    C: {interval:"1h", requestVersion:0, abort:null, payload:null},
+    A: {interval:"5m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
+    B: {interval:"15m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
+    C: {interval:"1h", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
   },
   alerts: {
     rows: [],
@@ -315,25 +315,36 @@ function intervalLabel(interval) {
   return String(interval || "").toUpperCase();
 }
 
-function resetChart(slot, message="No chart data") {
-  const chart = workspaceState.charts[slot];
-  if (!chart) return;
-  chart.requestVersion += 1;
-  if (chart.abort) {
-    chart.abort.abort();
-    chart.abort = null;
+function clearInteractiveChart(slot) {
+  const state = workspaceState.charts[slot];
+  if (!state) return;
+  if (state.series) {
+    for (const line of state.priceLines || []) {
+      try { state.series.removePriceLine(line); } catch (_) {}
+    }
+    state.priceLines = [];
+    state.series.setData([]);
   }
-  chart.payload = null;
-  const canvas = $("candidateChart" + slot);
-  const ctx = canvas?.getContext?.("2d");
-  if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (state.markers) state.markers.setMarkers([]);
+}
+
+function resetChart(slot, message="No chart data") {
+  const state = workspaceState.charts[slot];
+  if (!state) return;
+  state.requestVersion += 1;
+  if (state.abort) {
+    state.abort.abort();
+    state.abort = null;
+  }
+  state.payload = null;
+  clearInteractiveChart(slot);
   $("chart" + slot + "Empty").hidden = false;
   $("chart" + slot + "Empty").textContent = message;
   $("chart" + slot + "Status").textContent = message;
   $("chart" + slot + "Overlay").textContent = "Overlay —";
   $("chart" + slot + "Range").textContent = "—";
   $("chart" + slot + "Title").textContent =
-    intervalLabel(chart.interval) + " Price · " + (workspaceState.symbol || "—");
+    intervalLabel(state.interval) + " Price · " + (workspaceState.symbol || "—");
   $("refreshChart" + slot + "Btn").disabled = !workspaceState.symbol;
 }
 
@@ -350,135 +361,197 @@ function priceLabel(value) {
   return n.toFixed(8);
 }
 
+function pricePrecision(value) {
+  const n = Math.abs(Number(value));
+  if (!Number.isFinite(n)) return 8;
+  if (n >= 1000) return 2;
+  if (n >= 1) return 4;
+  if (n >= 0.01) return 6;
+  return 8;
+}
+
+function chartTimeLabel(time, interval, detailed=false) {
+  const seconds = Number(time);
+  if (!Number.isFinite(seconds)) return "";
+  const date = new Date(seconds * 1000);
+  const dayLevel = interval === "1d" || interval === "4h";
+  const options = detailed
+    ? {timeZone:"Asia/Jakarta", day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit"}
+    : dayLevel
+      ? {timeZone:"Asia/Jakarta", day:"2-digit", month:"2-digit", hour:"2-digit"}
+      : {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit"};
+  return new Intl.DateTimeFormat("id-ID", options).format(date);
+}
+
+function ensureInteractiveChart(slot) {
+  const state = workspaceState.charts[slot];
+  const surface = $("candidateChart" + slot);
+  const L = window.LightweightCharts;
+  if (!state || !surface || !L?.createChart || !L?.CandlestickSeries || !L?.createSeriesMarkers) {
+    return null;
+  }
+  if (state.lwc && state.series && state.markers) return state;
+
+  const api = L.createChart(surface, {
+    autoSize:true,
+    layout:{
+      background:{type:L.ColorType.Solid, color:"#0b1118"},
+      textColor:"#8fa1b5",
+      fontFamily:"ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontSize:10,
+      attributionLogo:true,
+    },
+    grid:{
+      vertLines:{color:"rgba(148,163,184,.08)"},
+      horzLines:{color:"rgba(148,163,184,.10)"},
+    },
+    crosshair:{
+      mode:L.CrosshairMode.Normal,
+      vertLine:{color:"rgba(148,163,184,.46)", width:1, style:L.LineStyle.Dashed, labelBackgroundColor:"#263445"},
+      horzLine:{color:"rgba(148,163,184,.46)", width:1, style:L.LineStyle.Dashed, labelBackgroundColor:"#263445"},
+    },
+    rightPriceScale:{
+      borderColor:"#263445",
+      scaleMargins:{top:0.07,bottom:0.07},
+      autoScale:true,
+    },
+    timeScale:{
+      borderColor:"#263445",
+      timeVisible:true,
+      secondsVisible:false,
+      rightOffset:2,
+      minBarSpacing:0.5,
+      lockVisibleTimeRangeOnResize:true,
+      rightBarStaysOnScroll:true,
+      tickMarkFormatter:(time) => chartTimeLabel(time, workspaceState.charts[slot]?.interval || "5m", false),
+    },
+    localization:{
+      locale:"id-ID",
+      priceFormatter:priceLabel,
+      timeFormatter:(time) => chartTimeLabel(time, workspaceState.charts[slot]?.interval || "5m", true),
+    },
+    handleScroll:{
+      mouseWheel:true,
+      pressedMouseMove:true,
+      horzTouchDrag:true,
+      vertTouchDrag:false,
+    },
+    handleScale:{
+      axisPressedMouseMove:{time:true,price:true},
+      mouseWheel:true,
+      pinch:true,
+    },
+    kineticScroll:{mouse:true,touch:true},
+  });
+
+  const series = api.addSeries(L.CandlestickSeries, {
+    upColor:"#38d996",
+    downColor:"#ff6b7a",
+    borderVisible:false,
+    wickUpColor:"#38d996",
+    wickDownColor:"#ff6b7a",
+    priceLineVisible:false,
+    lastValueVisible:true,
+  });
+  const markers = L.createSeriesMarkers(series, [], {autoScale:false});
+
+  state.lwc = api;
+  state.series = series;
+  state.markers = markers;
+  state.priceLines = [];
+  surface.dataset.renderer = "LIGHTWEIGHT_CHARTS_5_2_1";
+  surface.dataset.zoom = "WHEEL_PINCH_AXIS";
+  surface.dataset.pan = "DRAG";
+  return state;
+}
+
 function drawChart(slot, payload) {
-  const chart = workspaceState.charts[slot];
-  const canvas = $("candidateChart" + slot);
-  const frame = $("chart" + slot + "Frame");
+  const state = workspaceState.charts[slot];
   const candles = Array.isArray(payload?.candles) ? payload.candles : [];
-  if (!chart || !canvas || !frame || !candles.length) {
+  if (!state || !candles.length) {
     resetChart(slot, "Candle tidak tersedia.");
     return;
   }
 
-  const rect = frame.getBoundingClientRect();
-  const width = Math.max(280, Math.floor(rect.width));
-  const height = Math.max(250, Math.floor(rect.height));
-  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
-  canvas.width = Math.floor(width * dpr);
-  canvas.height = Math.floor(height * dpr);
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const renderer = ensureInteractiveChart(slot);
+  if (!renderer) {
+    resetChart(slot, "Lightweight Charts unavailable · fail closed.");
+    return;
+  }
 
-  const pad = {left:10, right:62, top:12, bottom:26};
-  const plotW = Math.max(10, width - pad.left - pad.right);
-  const plotH = Math.max(10, height - pad.top - pad.bottom);
-  const lows = candles.map(row => Number(row.low)).filter(Number.isFinite);
-  const highs = candles.map(row => Number(row.high)).filter(Number.isFinite);
-  if (!lows.length || !highs.length) {
+  const L = window.LightweightCharts;
+  const candleData = candles.map(row => ({
+    time:Math.floor(Number(row.open_time_ms) / 1000),
+    open:Number(row.open),
+    high:Number(row.high),
+    low:Number(row.low),
+    close:Number(row.close),
+  })).filter(row =>
+    Number.isFinite(row.time) &&
+    Number.isFinite(row.open) &&
+    Number.isFinite(row.high) &&
+    Number.isFinite(row.low) &&
+    Number.isFinite(row.close)
+  );
+
+  if (!candleData.length) {
     resetChart(slot, "OHLC invalid.");
     return;
   }
 
-  let minP = Math.min(...lows);
-  let maxP = Math.max(...highs);
-  const rawRange = Math.max(maxP - minP, Math.abs(maxP) * 0.0005, 1e-12);
-  minP -= rawRange * 0.06;
-  maxP += rawRange * 0.06;
-  const range = maxP - minP;
-  const y = price => pad.top + (maxP - Number(price)) / range * plotH;
+  const lastClose = candleData[candleData.length - 1].close;
+  const precision = pricePrecision(lastClose);
+  renderer.series.applyOptions({
+    priceFormat:{type:"price", precision, minMove:10 ** (-precision)},
+  });
+  renderer.series.setData(candleData);
 
-  ctx.clearRect(0, 0, width, height);
-  ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "rgba(148,163,184,.16)";
-  ctx.fillStyle = "rgba(148,163,184,.72)";
-
-  for (let i = 0; i <= 4; i += 1) {
-    const py = pad.top + plotH * i / 4;
-    const price = maxP - range * i / 4;
-    ctx.beginPath();
-    ctx.moveTo(pad.left, py);
-    ctx.lineTo(width - pad.right, py);
-    ctx.stroke();
-    ctx.fillText(priceLabel(price), width - pad.right + 5, py + 3);
+  for (const line of renderer.priceLines || []) {
+    try { renderer.series.removePriceLine(line); } catch (_) {}
   }
+  renderer.priceLines = [];
 
   const overlay = payload?.presentation_overlays || {};
   const snrLevels = Array.isArray(overlay.snr_levels) ? overlay.snr_levels : [];
   snrLevels.forEach(level => {
     const price = Number(level.price);
-    if (!Number.isFinite(price) || price < minP || price > maxP) return;
-    const py = y(price);
+    if (!Number.isFinite(price)) return;
     const support = level.side === "SUPPORT";
-    ctx.save();
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = level.touch_count >= 2 ? 1.5 : 1;
-    ctx.strokeStyle = support ? "rgba(56,217,150,.72)" : "rgba(255,184,76,.72)";
-    ctx.fillStyle = support ? "rgba(56,217,150,.9)" : "rgba(255,184,76,.9)";
-    ctx.beginPath();
-    ctx.moveTo(pad.left, py);
-    ctx.lineTo(width - pad.right, py);
-    ctx.stroke();
     const prefix = support ? "S" : "R";
-    ctx.fillText(prefix + String(level.rank || "") + " " + priceLabel(price), pad.left + 4, Math.max(10, py - 3));
-    ctx.restore();
-  });
-
-  const step = plotW / candles.length;
-  const bodyW = Math.max(1.2, Math.min(6, step * 0.68));
-  candles.forEach((row, index) => {
-    const x = pad.left + step * index + step / 2;
-    const open = Number(row.open);
-    const high = Number(row.high);
-    const low = Number(row.low);
-    const close = Number(row.close);
-    const color = close >= open ? "#38d996" : "#ff6b7a";
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y(high));
-    ctx.lineTo(x, y(low));
-    ctx.stroke();
-    const top = Math.min(y(open), y(close));
-    const bottom = Math.max(y(open), y(close));
-    ctx.fillRect(x - bodyW / 2, top, bodyW, Math.max(1, bottom - top));
+    const line = renderer.series.createPriceLine({
+      price,
+      color:support ? "rgba(56,217,150,.78)" : "rgba(255,184,76,.78)",
+      lineWidth:Number(level.touch_count) >= 2 ? 2 : 1,
+      lineStyle:L.LineStyle.Dashed,
+      axisLabelVisible:true,
+      title:prefix + String(level.rank || ""),
+    });
+    renderer.priceLines.push(line);
   });
 
   const pivots = Array.isArray(overlay.pivots) ? overlay.pivots : [];
-  ctx.font = "bold 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+  const markerData = [];
   pivots.forEach(point => {
     const index = Number(point.index);
     const price = Number(point.price);
-    if (!Number.isInteger(index) || index < 0 || index >= candles.length || !Number.isFinite(price)) return;
+    if (!Number.isInteger(index) || index < 0 || index >= candleData.length || !Number.isFinite(price)) return;
     if (!["HH", "HL", "LH", "LL"].includes(point.label)) return;
-    const x = pad.left + step * index + step / 2;
-    const py = y(price);
     const highPivot = point.kind === "HIGH";
-    ctx.fillStyle = highPivot ? "rgba(255,214,102,.96)" : "rgba(118,208,255,.96)";
-    ctx.beginPath();
-    ctx.arc(x, py, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillText(point.label, Math.max(pad.left, x - 7), highPivot ? Math.max(10, py - 6) : Math.min(height - pad.bottom - 2, py + 13));
-  });
-
-  const tickCount = Math.min(5, candles.length);
-  ctx.fillStyle = "rgba(148,163,184,.72)";
-  for (let i = 0; i < tickCount; i += 1) {
-    const index = Math.round(i * (candles.length - 1) / Math.max(1, tickCount - 1));
-    const row = candles[index];
-    const x = pad.left + step * index + step / 2;
-    const d = new Date(Number(row.open_time_ms));
-    const label = d.toLocaleString("id-ID", {
-      timeZone:"Asia/Jakarta",
-      hour:"2-digit",
-      minute:"2-digit",
-      day: chart.interval === "1d" ? "2-digit" : undefined,
-      month: chart.interval === "1d" ? "2-digit" : undefined,
+    markerData.push({
+      time:candleData[index].time,
+      position:highPivot ? "atPriceTop" : "atPriceBottom",
+      price,
+      color:highPivot ? "#ffd666" : "#76d0ff",
+      shape:"circle",
+      text:point.label,
+      size:0.8,
     });
-    ctx.fillText(label, Math.max(pad.left, Math.min(x - 22, width - pad.right - 46)), height - 7);
-  }
+  });
+  renderer.markers.setMarkers(markerData);
 
-  chart.payload = payload;
+  renderer.lwc.timeScale().fitContent();
+
+  state.payload = payload;
   $("chart" + slot + "Empty").hidden = true;
   $("chart" + slot + "Title").textContent = intervalLabel(payload.interval) + " Price · " + payload.symbol;
   $("chart" + slot + "Status").textContent =
@@ -1711,13 +1784,4 @@ document.querySelectorAll("[data-chart-refresh]").forEach(button => {
   });
 });
 
-let chartResizeFrame = null;
-window.addEventListener("resize", () => {
-  if (chartResizeFrame) cancelAnimationFrame(chartResizeFrame);
-  chartResizeFrame = requestAnimationFrame(() => {
-    CHART_SLOTS.forEach(slot => {
-      const payload = workspaceState.charts[slot]?.payload;
-      if (payload) drawChart(slot, payload);
-    });
-  });
-});
+// Lightweight Charts autoSize uses ResizeObserver; no redraw-on-resize is needed.

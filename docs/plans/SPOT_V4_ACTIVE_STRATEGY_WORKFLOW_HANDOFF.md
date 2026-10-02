@@ -4845,3 +4845,43 @@ SEB_WATERMARK_PRESERVED = PASS
 ~~~
 
 ALERT-3 remains HOLD.
+
+### Candidate Workspace Lightweight Charts V1 — source checkpoint — 2026-10-03
+
+Renderer migration only:
+
+~~~text
+custom canvas renderer -> TradingView Lightweight Charts 5.2.1
+local vendored standalone bundle
+no CDN runtime dependency
+~~~
+
+Preserved:
+
+~~~text
+5M top-left / 15M bottom-left / 1H full-height right
+5M/15M/30M/1H/4H/1D selectors
+SnR
+HH/HL/LH/LL
+Unicode symbols
+ALERT-1 / ALERT-2
+browser Binance connections = 0
+~~~
+
+Interactive chart behavior now includes wheel zoom, drag pan, pinch zoom, price/time scale drag and crosshair.
+
+Validation:
+
+~~~text
+scoped regression = 84/84 PASS
+Chromium desktop = PASS
+Chromium mobile = PASS
+wheel zoom = PASS
+drag pan = PASS
+vendor transfer ~= 63 KB compressed
+~~~
+
+No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+Production deploy = PENDING_EXACT_SHA_CUTOVER.
+ALERT-3 remains HOLD.
+
