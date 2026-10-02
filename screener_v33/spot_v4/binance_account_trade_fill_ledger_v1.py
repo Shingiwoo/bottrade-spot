@@ -43,7 +43,8 @@ MAX_WINDOW_MS = 29 * 24 * 60 * 60 * 1000
 DAY_MS = 24 * 60 * 60 * 1000
 MIN_SPLIT_WINDOW_MS = 60 * 1000
 TRADE_LIMIT = 1000
-MAX_SYMBOLS = 40
+MAX_DISCOVERED_SYMBOLS = 200
+MAX_SYMBOLS_PER_RUN = 40
 MAX_TRADE_REQUESTS = 80
 DEFAULT_QUOTE_ASSETS = ("USDT",)
 
@@ -304,7 +305,7 @@ def discover_candidate_symbols(
     exact_symbols: Mapping[str, Sequence[str]],
     exchange_symbols: Mapping[str, Mapping[str, Any]],
     quote_assets: Sequence[str] = DEFAULT_QUOTE_ASSETS,
-    max_symbols: int = MAX_SYMBOLS,
+    max_symbols: int = MAX_DISCOVERED_SYMBOLS,
 ) -> dict[str, Any]:
     normalized_quotes = [
         _normalize_asset(q)
@@ -666,10 +667,17 @@ def build_trade_fill_ledger(
     explicit_symbols: Sequence[str] = (),
     quote_assets: Sequence[str] = DEFAULT_QUOTE_ASSETS,
     existing_events: Sequence[Mapping[str, Any]] = (),
+    existing_symbol_coverage: Mapping[str, Mapping[str, Any]] | None = None,
+    completed_symbols: Sequence[str] = (),
+    max_symbols_per_run: int = MAX_SYMBOLS_PER_RUN,
     client: BinanceTradeFillReadOnlyClient | Any | None = None,
     evaluated_at: datetime | None = None,
 ) -> dict[str, Any]:
     _validate_window(start_ms, end_ms)
+    if max_symbols_per_run < 1 or max_symbols_per_run > MAX_DISCOVERED_SYMBOLS:
+        raise TradeFillLedgerError(
+            f"INVALID_SYMBOL_BATCH_SIZE:{max_symbols_per_run}"
+        )
     active = client or BinanceTradeFillReadOnlyClient(credentials)
 
     permission = evaluate_permission_payload(active.permission_payload())
@@ -726,20 +734,46 @@ def build_trade_fill_ledger(
             "A2_VALUATION_PATH": a2_seed["symbols"],
             "CURRENT_OPEN_ORDER": open_order_symbols,
             "EXISTING_LEDGER": existing_symbols,
+            "PRIOR_COMPLETED": completed_symbols,
             "OPERATOR_EXPLICIT": explicit_symbols,
         },
         exchange_symbols=exchange_symbols,
         quote_assets=quote_assets,
     )
 
+    candidate_symbols = symbol_discovery["candidate_symbols"]
+    candidate_set = set(candidate_symbols)
+    completed_before = {
+        _normalize_symbol(symbol)
+        for symbol in completed_symbols
+    }
+    completed_before &= candidate_set
+    pending_before = [
+        symbol for symbol in candidate_symbols
+        if symbol not in completed_before
+    ]
+    selected_this_run = pending_before[:max_symbols_per_run]
+
     all_new_events: list[dict[str, Any]] = []
-    symbol_coverage: dict[str, dict[str, Any]] = {}
-    for symbol in symbol_discovery["candidate_symbols"]:
-        rows, coverage = active.trade_rows_for_window(
-            symbol,
-            start_ms,
-            end_ms,
-        )
+    symbol_coverage: dict[str, dict[str, Any]] = {
+        str(symbol): dict(value)
+        for symbol, value in (existing_symbol_coverage or {}).items()
+        if isinstance(value, Mapping)
+    }
+    completed_after = set(completed_before)
+    request_budget_stop_reason = None
+    for symbol in selected_this_run:
+        try:
+            rows, coverage = active.trade_rows_for_window(
+                symbol,
+                start_ms,
+                end_ms,
+            )
+        except TradeFillLedgerError as exc:
+            if str(exc).startswith("TRADE_REQUEST_BUDGET_EXCEEDED:"):
+                request_budget_stop_reason = str(exc)
+                break
+            raise
         parsed = parse_trade_rows(
             symbol,
             rows,
@@ -752,6 +786,18 @@ def build_trade_fill_ledger(
             "fill_count": len(parsed),
             "sources": symbol_discovery["symbol_sources"].get(symbol, []),
         }
+        completed_after.add(symbol)
+
+    remaining_symbols = [
+        symbol for symbol in candidate_symbols
+        if symbol not in completed_after
+    ]
+    candidate_complete = not remaining_symbols
+    status = (
+        "PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER"
+        if candidate_complete
+        else "PARTIAL_A3_2_SYMBOL_BACKLOG"
+    )
 
     merged = merge_trade_ledgers(existing_events, all_new_events)
     buy_count = sum(1 for row in merged if row.get("side") == "BUY")
@@ -769,7 +815,7 @@ def build_trade_fill_ledger(
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
-        "status": "PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER",
+        "status": status,
         "evaluated_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
         "window": {
             "start_ms": start_ms,
@@ -780,10 +826,7 @@ def build_trade_fill_ledger(
         },
         "permission_contract": permission,
         "coverage": {
-            "candidate_symbol_trade_history_complete": all(
-                row.get("coverage_complete") is True
-                for row in symbol_coverage.values()
-            ),
+            "candidate_symbol_trade_history_complete": candidate_complete,
             "account_wide_trade_history_complete": False,
             "symbol_discovery_mode": "BOUNDED_ACCOUNT_EVIDENCE",
             "default_quote_assets": symbol_discovery["quote_assets"],
@@ -798,11 +841,23 @@ def build_trade_fill_ledger(
             "open_order_symbol_count": len(open_order_symbols),
             "existing_ledger_symbol_count": len(existing_symbols),
             "explicit_symbol_count": len(set(map(_normalize_symbol, explicit_symbols))),
-            "candidate_symbol_count": len(symbol_discovery["candidate_symbols"]),
-            "candidate_symbols": symbol_discovery["candidate_symbols"],
+            "candidate_symbol_count": len(candidate_symbols),
+            "candidate_symbols": candidate_symbols,
             "symbol_sources": symbol_discovery["symbol_sources"],
             "unmapped_assets": symbol_discovery["unmapped_assets"],
-            "max_symbols": symbol_discovery["max_symbols"],
+            "max_discovered_symbols": symbol_discovery["max_symbols"],
+            "max_symbols_per_run": max_symbols_per_run,
+        },
+        "symbol_progress": {
+            "completed_before_count": len(completed_before),
+            "selected_this_run_count": len(selected_this_run),
+            "completed_after_count": len(completed_after),
+            "remaining_count": len(remaining_symbols),
+            "completed_symbols": sorted(completed_after),
+            "selected_this_run": selected_this_run,
+            "remaining_symbols": remaining_symbols,
+            "request_budget_stop_reason": request_budget_stop_reason,
+            "window_frozen_for_resume": True,
         },
         "request_budget": {
             "trade_requests_used": getattr(active, "trade_request_count", None),

@@ -59,6 +59,7 @@ def main() -> int:
     parser.add_argument("--end-ms", type=int)
     parser.add_argument("--symbol", action="append", default=[])
     parser.add_argument("--quote-asset", action="append", default=[])
+    parser.add_argument("--reset-progress", action="store_true")
     args = parser.parse_args()
 
     try:
@@ -70,8 +71,32 @@ def main() -> int:
         print("ERROR=ACCOUNT_INTELLIGENCE_CREDENTIALS_NOT_CONFIGURED", file=sys.stderr)
         return 3
 
+    existing_payload = {}
+    if args.output.exists():
+        try:
+            loaded = json.loads(args.output.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_payload = loaded
+        except Exception:
+            print("ERROR=EXISTING_TRADE_FILL_LEDGER_INVALID", file=sys.stderr)
+            return 6
+
     now = datetime.now(UTC)
-    if args.start_ms is not None or args.end_ms is not None:
+    resume_window = (
+        not args.reset_progress
+        and args.start_ms is None
+        and args.end_ms is None
+        and existing_payload.get("status") == "PARTIAL_A3_2_SYMBOL_BACKLOG"
+        and isinstance(existing_payload.get("window"), dict)
+    )
+    if resume_window:
+        try:
+            start_ms = int(existing_payload["window"]["start_ms"])
+            end_ms = int(existing_payload["window"]["end_ms"])
+        except (KeyError, TypeError, ValueError):
+            print("ERROR=EXISTING_PARTIAL_WINDOW_INVALID", file=sys.stderr)
+            return 6
+    elif args.start_ms is not None or args.end_ms is not None:
         if args.start_ms is None or args.end_ms is None:
             print("ERROR=START_AND_END_MS_REQUIRED_TOGETHER", file=sys.stderr)
             return 4
@@ -93,14 +118,16 @@ def main() -> int:
         return 5
 
     existing_events = []
-    if args.output.exists():
-        try:
-            existing = json.loads(args.output.read_text(encoding="utf-8"))
-            if isinstance(existing, dict) and isinstance(existing.get("events"), list):
-                existing_events = existing["events"]
-        except Exception:
-            print("ERROR=EXISTING_TRADE_FILL_LEDGER_INVALID", file=sys.stderr)
-            return 6
+    existing_symbol_coverage = {}
+    completed_symbols = []
+    if resume_window:
+        if isinstance(existing_payload.get("events"), list):
+            existing_events = existing_payload["events"]
+        if isinstance(existing_payload.get("symbol_coverage"), dict):
+            existing_symbol_coverage = existing_payload["symbol_coverage"]
+        progress = existing_payload.get("symbol_progress")
+        if isinstance(progress, dict) and isinstance(progress.get("completed_symbols"), list):
+            completed_symbols = progress["completed_symbols"]
 
     try:
         result = build_trade_fill_ledger(
@@ -112,6 +139,8 @@ def main() -> int:
             explicit_symbols=args.symbol,
             quote_assets=quote_assets,
             existing_events=existing_events,
+            existing_symbol_coverage=existing_symbol_coverage,
+            completed_symbols=completed_symbols,
         )
     except (TradeFillLedgerError, AccountSnapshotError) as exc:
         result = {
@@ -131,11 +160,12 @@ def main() -> int:
         }
         exit_code = 7
     else:
-        exit_code = (
-            0
-            if result["status"] == "PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER"
-            else 8
-        )
+        if result["status"] == "PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER":
+            exit_code = 0
+        elif result["status"] == "PARTIAL_A3_2_SYMBOL_BACKLOG":
+            exit_code = 9
+        else:
+            exit_code = 8
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
@@ -146,6 +176,7 @@ def main() -> int:
     discovery = result.get("symbol_discovery")
     coverage = result.get("coverage")
     request_budget = result.get("request_budget")
+    progress = result.get("symbol_progress")
     print(json.dumps({
         "model": result.get("model"),
         "schema_version": result.get("schema_version"),
@@ -180,6 +211,22 @@ def main() -> int:
             if isinstance(request_budget, dict)
             else None
         ),
+        "completed_symbol_count": (
+            progress.get("completed_after_count")
+            if isinstance(progress, dict)
+            else None
+        ),
+        "remaining_symbol_count": (
+            progress.get("remaining_count")
+            if isinstance(progress, dict)
+            else None
+        ),
+        "selected_this_run_count": (
+            progress.get("selected_this_run_count")
+            if isinstance(progress, dict)
+            else None
+        ),
+        "resume_window": resume_window,
         "decision_authority": result.get("decision_authority"),
         "execution_effect": result.get("execution_effect"),
     }, indent=2, sort_keys=True))
