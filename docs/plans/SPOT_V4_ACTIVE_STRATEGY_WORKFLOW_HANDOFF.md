@@ -320,6 +320,78 @@ CW-3 exact-SHA production cutover is accepted. Post-deploy health, MOVR 5M/180 c
 
 Next P7 step: **CW-4 — full 3-chart workspace (5M / 15M / 1H + independent selectors)**.
 
+### Candidate Workspace CW-4 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = GIT_IMPLEMENTED_VALIDATED
+PRODUCTION_DEPLOY = PENDING_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+same-symbol Chart A default 5M
+same-symbol Chart B default 15M
+same-symbol Chart C default 1H
+
+independent selectors on every chart:
+5M / 15M / 30M / 1H / 4H / 1D
+
+backend endpoint remains:
+/api/v2/candidate-chart/{symbol}
+
+bounded candles:
+default = 180
+min = 60
+max = 240
+backend cache = 5s
+
+per-chart request version
+per-chart AbortController
+workspace selection-version guard
+responsive desktop 3-column / mobile 1-column
+browser Binance connections = 0
+~~~
+
+CW-4 explicitly does not add:
+
+~~~text
+SnR
+HH / HL / LH / LL
+BS Entry / SL / TP chart lines
+alerts
+root Candidate Detail removal
+BS/READY/PAPER/Telegram/BE/LIVE authority
+~~~
+
+Latest official Binance Spot REST documentation was rechecked before implementation. `GET /api/v3/klines` currently supports all frozen selector intervals used by CW-4 (`5m`, `15m`, `30m`, `1h`, `4h`, `1d`), has IP request weight 2, and maximum limit 1000. BOTTRADE remains stricter at 60..240 candles.
+
+Validation after merge-forward with concurrent P4 main changes:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW4/CW3/CW2/CW1/FUI3 scoped regression = 32 PASS
+backend all 6 intervals / 60 candles = PASS
+ephemeral Candidate Workspace page = PASS
+default triple HTTP:
+  5M / 180 = PASS
+  15M / 180 = PASS
+  1H / 180 = PASS
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+~~~
+
+The presentation venv still does not include pytest, so no full pytest-suite claim is made.
+
+Next P7 step after exact-SHA CW-4 production acceptance: **CW-5 — SnR + HH/HL/LH/LL presentation overlays only**.
+
 ### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
 
 Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:

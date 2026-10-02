@@ -130,16 +130,58 @@
   margin:6px 0 0;
   padding-left:18px;
 }
-.candidate-workspace-chart {
+.candidate-multichart-panel {
   overflow:hidden;
+}
+.candidate-multichart-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  padding:0 12px 12px;
+}
+.candidate-workspace-chart-slot {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:rgba(255,255,255,.012);
+}
+.candidate-chart-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:8px;
+  padding:10px 10px 8px;
+}
+.candidate-chart-head h2 {
+  margin:2px 0 0;
+  font-size:12px;
+}
+.candidate-chart-controls {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.candidate-chart-controls label {
+  color:var(--muted);
+  font-size:8px;
+  font-weight:800;
+}
+.candidate-chart-controls select {
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:6px 7px;
+  background:rgba(0,0,0,.22);
+  color:var(--text);
+  font:inherit;
 }
 .candidate-chart-frame {
   position:relative;
-  min-height:390px;
-  height:min(48vh,520px);
-  margin:0 12px 8px;
+  min-height:300px;
+  height:min(38vh,420px);
+  margin:0 8px 8px;
   border:1px solid var(--border);
-  border-radius:10px;
+  border-radius:8px;
   overflow:hidden;
   background:rgba(0,0,0,.18);
 }
@@ -153,7 +195,7 @@
   inset:0;
   display:grid;
   place-items:center;
-  padding:24px;
+  padding:20px;
   color:var(--muted);
   text-align:center;
   pointer-events:none;
@@ -164,13 +206,10 @@
 .candidate-chart-meta {
   display:flex;
   justify-content:space-between;
-  gap:12px;
-  padding:0 14px 12px;
+  gap:8px;
+  padding:0 10px 10px;
   color:var(--muted);
-  font-size:9px;
-}
-.candidate-workspace-chart .panel-head .actions {
-  align-items:center;
+  font-size:8px;
 }
 @media (max-width:760px) {
   .candidate-search-panel {
@@ -187,11 +226,14 @@
   .candidate-search-row {
     flex-direction:column;
   }
+  .candidate-multichart-grid {
+    grid-template-columns:1fr;
+    padding-left:8px;
+    padding-right:8px;
+  }
   .candidate-chart-frame {
-    min-height:300px;
-    height:44vh;
-    margin-left:8px;
-    margin-right:8px;
+    min-height:290px;
+    height:42vh;
   }
   .candidate-chart-meta {
     flex-direction:column;

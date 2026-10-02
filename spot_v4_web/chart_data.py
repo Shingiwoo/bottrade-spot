@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 MODEL = "SPOT_V4_CANDIDATE_CHART_DATA_V1"
 SCHEMA_VERSION = "1.0.0"
 KLINES_URL = "https://api.binance.com/api/v3/klines"
-ALLOWED_INTERVALS = {"5m"}
+ALLOWED_INTERVALS = {"5m", "15m", "30m", "1h", "4h", "1d"}
 DEFAULT_LIMIT = 180
 MIN_LIMIT = 60
 MAX_LIMIT = 240
@@ -102,7 +102,7 @@ class SpotKlineCache:
         if not normalized or not normalized.endswith("USDT"):
             raise ChartDataError("INVALID_SPOT_USDT_SYMBOL")
         if interval not in ALLOWED_INTERVALS:
-            raise ChartDataError("INTERVAL_NOT_ENABLED_CW3")
+            raise ChartDataError("INTERVAL_NOT_ENABLED_CW4")
         bounded = _bounded_limit(limit)
         key = (normalized, interval, bounded)
         now_mono = time.monotonic() if now_mono is None else float(now_mono)
