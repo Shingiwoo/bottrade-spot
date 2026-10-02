@@ -1,3 +1,11 @@
+## 2026-10-03 — P6 A3.1 live acceptance COMPLETE
+
+- Repaired A3.1 30-day live run now passes: `PASS_A3_1_CASHFLOW_LEDGER` / `PASS_P6_A3_1_CASHFLOW_LEDGER`.
+- Runtime artifact integrity checks pass: unique event identity, source-count reconciliation, strict A1 permission recheck, and internal-transfer classification.
+- Live cohort contains 0 deposits, 0 withdrawals, and 1 Spot-adjacent internal transfer; no account nominal amounts are committed to Git.
+- P6 A3.1 is now COMPLETE.
+- Next account-intelligence tranche is explicitly named `P6 A3.2 Account Trade/Fill Ledger` to distinguish it from the existing `A3.2 Expected Move` research component.
+
 ## 2026-10-03 — Candidate Workspace Lightweight Charts V1
 
 - Replaced the hand-drawn Candidate Workspace candlestick renderer with locally vendored TradingView Lightweight Charts 5.2.1.
