@@ -148,3 +148,68 @@ def test_telegram_html_timestamp_is_recovered_after_message_text():
     rows = MODULE.parse_telegram_page(payload)
     assert len(rows) == 1
     assert rows[0]["observed_at"] == "2026-10-01T04:47:02+00:00"
+
+
+def _whale_hunter_html():
+    return """
+    <div class="tgme_widget_message js-widget_message" data-post="cointrendz_whalehunter/999">
+      <div class="tgme_widget_message_text">$BTC | #BTCUSDT<br/>Big Whales Buy Activity<br/>Order Size: 150K USDT<br/>Price: $65000</div>
+      <time datetime="2026-10-01T16:45:00+00:00" class="time">16:45</time>
+    </div>
+    """
+
+
+def test_external_source_fetch_retries_once_and_recovers_transient_timeout(tmp_path):
+    calls = {}
+
+    def flaky_fetcher(url, timeout):
+        calls[url] = calls.get(url, 0) + 1
+        assert timeout == 15
+        if "cointrendz_whalehunter" in url:
+            if calls[url] == 1:
+                raise TimeoutError("timed out")
+            return _whale_hunter_html()
+        return "<html></html>"
+
+    snapshot, _, _ = MODULE.build_snapshot(
+        research_root=tmp_path,
+        fetcher=flaky_fetcher,
+        now=MODULE._parse_dt("2026-10-01T16:46:00Z"),
+    )
+    row = next(
+        item for item in snapshot["source_health"]
+        if item["source_key"] == "COINTRENDZ_WHALE"
+    )
+    assert row["status"] == "FRESH"
+    assert row["fetch_attempts"] == 2
+    assert row["recovered_after_retry"] is True
+    assert row["last_fetch_error"] == "TimeoutError:timed out"
+    assert row["error"] is None
+    assert row["parsed_event_count"] == 1
+    assert snapshot["counts"]["sources_error"] == 0
+
+
+def test_external_source_fetch_reports_error_only_after_bounded_retry(tmp_path):
+    calls = {}
+
+    def failing_fetcher(url, timeout):
+        calls[url] = calls.get(url, 0) + 1
+        if "cointrendz_whalehunter" in url:
+            raise TimeoutError("timed out")
+        return "<html></html>"
+
+    snapshot, _, _ = MODULE.build_snapshot(
+        research_root=tmp_path,
+        fetcher=failing_fetcher,
+        now=MODULE._parse_dt("2026-10-01T16:46:00Z"),
+    )
+    row = next(
+        item for item in snapshot["source_health"]
+        if item["source_key"] == "COINTRENDZ_WHALE"
+    )
+    assert row["status"] == "ERROR"
+    assert row["fetch_attempts"] == MODULE.DEFAULT_FETCH_ATTEMPTS == 2
+    assert row["recovered_after_retry"] is False
+    assert row["last_fetch_error"] == "TimeoutError:timed out"
+    assert row["error"] == "TimeoutError:timed out"
+    assert snapshot["counts"]["sources_error"] == 1

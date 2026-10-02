@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Evidence Control Center · Unified BS</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a31">
+  <link rel="stylesheet" href="/static/app.css?v=10a35">
 </head>
 <body>
 <div class="shell research-shell">
@@ -34,11 +34,11 @@
   </p>
 
   <section class="metrics evidence-overview">
-    <article><span>Evidence Items</span><strong id="evidenceTotal">—</strong></article>
-    <article><span>Fresh</span><strong id="evidenceFresh">—</strong></article>
-    <article><span>Broken</span><strong id="evidenceBroken">—</strong></article>
-    <article><span>Ready for Review</span><strong id="evidenceReady">—</strong></article>
-    <article><span>Wait Dependency</span><strong id="evidenceWait">—</strong></article>
+    <article><span>Evidence Items (global)</span><strong id="evidenceTotal">—</strong></article>
+    <article><span>Fresh (global)</span><strong id="evidenceFresh">—</strong></article>
+    <article><span>Broken (global)</span><strong id="evidenceBroken">—</strong></article>
+    <article><span>Ready for Review (global)</span><strong id="evidenceReady">—</strong></article>
+    <article><span>Wait Dependency (global)</span><strong id="evidenceWait">—</strong></article>
     <article><span>Auto Promotion</span><strong id="evidenceAutoPromotion">OFF</strong></article>
   </section>
 
@@ -210,7 +210,7 @@
     <div class="panel-head performance-table-head">
       <div>
         <h2>Predicted vs Actual</h2>
-        <p class="muted">Error dan case-hit hanya dihitung setelah lane endpoint MATURE_COMPLETE.</p>
+        <p class="muted">Error dan case-hit hanya dihitung setelah lane endpoint MATURE_COMPLETE. Ringkasan di bawah mengikuti filter Lane + Maturity; Rows hanya membatasi tampilan tabel.</p>
       </div>
       <div class="research-filter-row">
         <label>Lane
@@ -279,6 +279,6 @@
     <span id="researchWatermark">—</span>
   </footer>
 </div>
-<script src="/static/research.js?v=10a31"></script>
+<script src="/static/research.js?v=10a32"></script>
 </body>
 </html>

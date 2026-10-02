@@ -593,7 +593,7 @@ function renderLiveSonar(payload) {
     item.append(rank, coin, pulse, score, sonarState);
     if (state.selected?.symbol === row.symbol) item.classList.add("selected");
     item.addEventListener("click", () => {
-      selectExternalCandidate(row, "SONAR_CURRENT_PULSE");
+      openCandidateWorkspace(row, "SONAR_CURRENT_PULSE");
     });
     target.appendChild(item);
   });
@@ -687,7 +687,7 @@ function renderRecentStrongSonar(payload) {
       <td><span class="recent-sonar-gate ${gate.className}">${gate.label}</span></td>
     `;
     tr.title = `${row.symbol || "—"} · peak ${row.peak_state || "—"} ${row.peak_score ?? "—"} · detection history only`;
-    tr.addEventListener("click", () => selectExternalCandidate(row, "SONAR_RECENT_STRONG"));
+    tr.addEventListener("click", () => openCandidateWorkspace(row, "SONAR_RECENT_STRONG"));
     tbody.appendChild(tr);
   });
 
@@ -873,7 +873,7 @@ function renderMoverSide(rows, side, windowName, targetId) {
     tr.title = `${row.window_alignment || "PARTIAL WINDOW DATA"} · observational only`;
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
     tr.addEventListener("click", () => {
-      selectExternalCandidate(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
+      openCandidateWorkspace(row, side === "gainer" ? "MARKET_GAINER" : "MARKET_LOSER");
     });
     const copyOne = tr.querySelector(".mover-copy-one");
     if (copyOne) {
@@ -1048,8 +1048,8 @@ function renderRows(payload) {
     `;
 
     const rank = presentationRank;
-    tr.title = `${rotationSourceProvenanceText(c)} · PRE-SIGNAL source candidate · click for Candidate Detail`;
-    tr.addEventListener("click", () => selectCandidate(c, rank, "ROTATION_SOURCE"));
+    tr.title = `${rotationSourceProvenanceText(c)} · PRE-SIGNAL source candidate · open Candidate Workspace`;
+    tr.addEventListener("click", () => openCandidateWorkspace(c, "ROTATION_SOURCE"));
     tbody.appendChild(tr);
   });
 
@@ -1078,6 +1078,64 @@ function readyPendingRows(payload) {
     .filter(row => String(row.position_state || "").toUpperCase() === "READY")
     .filter(row => !openSymbols.has(row.symbol))
     .filter(planHasValidGeometry);
+}
+
+
+
+function earlyEvidenceSourceContract(row) {
+  const valid = Boolean(
+    row?.symbol &&
+    row.attention_only === true &&
+    row.decision_authority === "NONE" &&
+    row.execution_effect === "NONE" &&
+    row.automatic_promotion === false &&
+    row.ready_mutation === false &&
+    row.paper_mutation === false &&
+    row.telegram_mutation === false &&
+    row.be_mutation === false &&
+    row.live_order_change === false
+  );
+  return {valid, kind: valid ? "EARLY_EVIDENCE" : "INVALID_EARLY_EVIDENCE"};
+}
+
+function earlyEvidenceRows(payload) {
+  return (Array.isArray(payload?.early_evidence_candidates) ? payload.early_evidence_candidates : [])
+    .filter(row => earlyEvidenceSourceContract(row).valid);
+}
+
+function earlyEvidenceForSymbol(payload, symbol) {
+  const wanted = String(symbol || "").toUpperCase();
+  return earlyEvidenceRows(payload).find(row => String(row.symbol || "").toUpperCase() === wanted) || null;
+}
+
+function earlyEvidencePersistent(row) {
+  return Boolean(row?.external_persistence?.persistent);
+}
+
+function decisionActionForEarlyEvidence(row) {
+  return {
+    status: earlyEvidencePersistent(row) ? "WATCH" : "DETECTED",
+    filter: "WATCH",
+    className: "watch"
+  };
+}
+
+function decisionEarlyEvidenceWhy(row) {
+  const tokens = ["EXT↑"];
+  if (earlyEvidencePersistent(row)) tokens.push("PERSIST✓");
+  tokens.push(row?.current_bs_joined ? "BS✓" : "BS—");
+  if (String(row?.freshness_state || "").toUpperCase() === "FRESH") tokens.push("FRESH✓");
+  return tokens.slice(0,4).join(" · ");
+}
+
+function decisionEarlyEvidenceNext(row) {
+  if (row?.current_bs_joined && row?.current_blocker) return "BS · " + row.current_blocker;
+  return "WAIT CURRENT BS QUALIFICATION";
+}
+
+function decisionEvidenceAuthorityRank(row) {
+  if (row?.kind === "EARLY_EVIDENCE") return 1;
+  return 0;
 }
 
 function decisionLaneMode(plan) {
@@ -1230,15 +1288,20 @@ function decisionCandidatePotential(c) {
 function decisionWhy(row) {
   if (row.kind === "READY") return "PLAN✓ · " + canonicalLane(row.plan);
   if (row.kind === "OPEN_CONTEXT") return "OPEN · " + (row.action?.health?.state || positionRotationHealth(row.plan).state);
+  if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceWhy(row.earlyEvidence);
   const flow = decisionImmediateFlow(row.candidate).label;
   const rs = horizonNum(row.candidate?.rs_24h_vs_btc_pct);
   const rsLabel = rs > 0 ? "RS↑" : rs < 0 ? "RS↓" : "RS—";
   const third = decisionSonarSupport(row.candidate) ? "SONAR↑" : decisionStructureRank(row.candidate) <= 1 ? "STRUCT✓" : "STRUCT△";
-  return flow + " · " + rsLabel + " · " + third;
+  const tokens = row.earlyEvidence ? ["EXT↑"] : [];
+  if (row.earlyEvidence && earlyEvidencePersistent(row.earlyEvidence)) tokens.push("PERSIST✓");
+  tokens.push(flow, rsLabel, third);
+  return tokens.slice(0,4).join(" · ");
 }
 
 function decisionNext(row) {
   if (row.kind === "READY") return "manual entry decision";
+  if (row.kind === "EARLY_EVIDENCE") return decisionEarlyEvidenceNext(row.earlyEvidence);
   if (row.kind === "OPEN_CONTEXT") {
     const health = row.action?.health || positionRotationHealth(row.plan);
     if (health.state === "INVALID") return "review invalidation / rotation";
@@ -1265,18 +1328,36 @@ function decisionBoardBaseRows(payload) {
     .forEach((candidate, index) => {
       bySymbol.set(candidate.symbol, {
         kind:"CANDIDATE", symbol:candidate.symbol, candidate, plan:null,
+        earlyEvidence:earlyEvidenceForSymbol(payload,candidate.symbol),
         modes:decisionCandidateModes(candidate,payload), primaryMode:decisionPrimaryMode(candidate),
         sourceRank:Number(candidate.presentation_rank ?? candidate.rotation_rank ?? (index + 1))
       });
     });
 
+  earlyEvidenceRows(payload).forEach((evidence,index) => {
+    if (!evidence?.symbol || openSymbols.has(evidence.symbol)) return;
+    const existing = bySymbol.get(evidence.symbol);
+    if (existing) {
+      existing.earlyEvidence = evidence;
+      return;
+    }
+    if (evidence.standalone_attention_eligible !== true) return;
+    bySymbol.set(evidence.symbol, {
+      kind:"EARLY_EVIDENCE", symbol:evidence.symbol, candidate:null, plan:null,
+      earlyEvidence:evidence, modes:["FAST"], primaryMode:"FAST",
+      sourceRank:1000 + Number(evidence.early_evidence_rank ?? (index + 1))
+    });
+  });
+
   readyPendingRows(payload).forEach((plan, index) => {
-    const candidate = bySymbol.get(plan.symbol)?.candidate || null;
+    const existing = bySymbol.get(plan.symbol);
+    const candidate = existing?.candidate || null;
+    const earlyEvidence = existing?.earlyEvidence || earlyEvidenceForSymbol(payload,plan.symbol);
     const laneMode = decisionLaneMode(plan);
     const modes = [laneMode];
     if (openPositionRows(payload).length) modes.push("ROTATION");
     bySymbol.set(plan.symbol, {
-      kind:"READY", symbol:plan.symbol, candidate, plan, modes:[...new Set(modes)],
+      kind:"READY", symbol:plan.symbol, candidate, plan, earlyEvidence, modes:[...new Set(modes)],
       primaryMode:laneMode, sourceRank:Number(candidate?.presentation_rank ?? candidate?.rotation_rank ?? (index + 1))
     });
   });
@@ -1299,7 +1380,7 @@ function decisionRotationAnchor(payload) {
 function decisionActionBucket(status) {
   if (status === "ENTRY NOW") return 0;
   if (status === "NEAR ENTRY") return 1;
-  if (status === "WATCH") return 2;
+  if (status === "WATCH" || status === "DETECTED") return 2;
   if (status === "WAIT") return 3;
   return 4;
 }
@@ -1311,6 +1392,8 @@ function decisionBoardComparator(mode) {
       if (contextDelta) return contextDelta;
     }
     let delta = decisionActionBucket(a.action.status) - decisionActionBucket(b.action.status);
+    if (delta) return delta;
+    delta = decisionEvidenceAuthorityRank(a) - decisionEvidenceAuthorityRank(b);
     if (delta) return delta;
     if (["FAST","MEDIUM","HOLD"].includes(mode)) {
       delta = Number(b.primaryMode === mode) - Number(a.primaryMode === mode);
@@ -1352,8 +1435,18 @@ function decisionBoardView(payload) {
   const rotationAnchor = mode === "ROTATION" ? decisionRotationAnchor(payload) : null;
   rows = rows.map(row => {
     const renderMode = mode === "ALL" ? row.primaryMode : mode === "ROTATION" ? (row.kind === "OPEN_CONTEXT" ? "ROTATION" : row.primaryMode) : mode;
-    const action = row.kind === "READY" ? decisionActionForReady(row.plan) : row.kind === "OPEN_CONTEXT" ? decisionActionForOpen(row.plan) : decisionActionForCandidate(row.candidate,renderMode);
-    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT" ? "ACTIVE NOW" : decisionExpectedStart(row.candidate,renderMode);
+    const action = row.kind === "READY"
+      ? decisionActionForReady(row.plan)
+      : row.kind === "OPEN_CONTEXT"
+        ? decisionActionForOpen(row.plan)
+        : row.kind === "EARLY_EVIDENCE"
+          ? decisionActionForEarlyEvidence(row.earlyEvidence)
+          : decisionActionForCandidate(row.candidate,renderMode);
+    const expectedStart = row.kind === "READY" || row.kind === "OPEN_CONTEXT"
+      ? "ACTIVE NOW"
+      : row.kind === "EARLY_EVIDENCE"
+        ? "WAIT BS"
+        : decisionExpectedStart(row.candidate,renderMode);
     return {...row,renderMode,action,expectedStart,rotationAnchor: row.kind === "OPEN_CONTEXT" ? null : rotationAnchor};
   });
 
@@ -1376,7 +1469,13 @@ function renderDecisionBoard(payload) {
   rows.forEach((row,index) => {
     const tr = document.createElement("tr");
     if (state.selected?.symbol === row.symbol) tr.classList.add("selected");
-    const potential = row.kind === "READY" ? decisionPlanPotential(row.plan) : row.kind === "OPEN_CONTEXT" ? "OPEN POSITION" : decisionCandidatePotential(row.candidate);
+    const potential = row.kind === "READY"
+      ? decisionPlanPotential(row.plan)
+      : row.kind === "OPEN_CONTEXT"
+        ? "OPEN POSITION"
+        : row.kind === "EARLY_EVIDENCE"
+          ? "EARLY EVIDENCE"
+          : decisionCandidatePotential(row.candidate);
     tr.innerHTML =
       "<td>" + (index + 1) + "</td>" +
       "<td><strong class=\"coin\">" + row.symbol + "</strong><span class=\"decision-sub\">" + row.renderMode + "</span></td>" +
@@ -1385,18 +1484,33 @@ function renderDecisionBoard(payload) {
       "<td>" + decisionWhy(row) + "</td>" +
       "<td>" + decisionNext(row) + "</td>";
 
-    tr.title = row.kind === "OPEN_CONTEXT" ? "Current OPEN position · rotation context only" : row.kind === "READY" ? "Current canonical READY plan · manual decision only" : "PRE-SIGNAL decision support · canonical gate unchanged";
-    tr.addEventListener("click", () => {
-      if (row.kind === "READY") selectExternalCandidate(row.plan,"READY_PENDING");
-      else if (row.kind === "OPEN_CONTEXT") selectExternalCandidate(row.plan,"OPEN_PAPER_POSITION");
-      else selectCandidate(row.candidate,row.sourceRank,"DECISION_" + row.renderMode);
-    });
+    tr.title = row.kind === "OPEN_CONTEXT"
+      ? "Current OPEN position · rotation context only"
+      : row.kind === "READY"
+        ? "Current canonical READY plan · manual decision only"
+        : row.kind === "EARLY_EVIDENCE"
+          ? "Early evidence attention only · open Candidate Workspace explanation"
+          : "PRE-SIGNAL decision support · canonical gate unchanged";
+    if (row.kind === "READY") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"READY_PENDING"));
+    } else if (row.kind === "OPEN_CONTEXT") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.plan,"OPEN_PAPER_POSITION"));
+    } else if (row.kind === "CANDIDATE") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.candidate,"DECISION_" + row.renderMode));
+    } else if (row.kind === "EARLY_EVIDENCE") {
+      tr.addEventListener("click", () => openCandidateWorkspace(row.earlyEvidence,"EARLY_EVIDENCE"));
+      tr.classList.add("attention-only");
+    }
     tbody.appendChild(tr);
   });
 
   if (!rows.length) tbody.innerHTML = '<tr><td colspan="6" class="loading">Tidak ada row untuk filter current evidence.</td></tr>';
   const status = $("decisionBoardStatus");
-  if (status) status.textContent = rows.length + " shown · " + decisionBoardBaseRows(payload).length + " opportunity · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+  if (status) {
+    const baseRows = decisionBoardBaseRows(payload);
+    const earlyOnly = baseRows.filter(row => row.kind === "EARLY_EVIDENCE").length;
+    status.textContent = rows.length + " shown · " + baseRows.length + " opportunity/attention · " + earlyOnly + " early-only · " + openPositionRows(payload).length + " OPEN context · " + state.decisionMode + "/" + state.decisionAction + " · read-only";
+  }
   renderDecisionFilterState();
 }
 
@@ -1459,7 +1573,7 @@ function renderActiveRows(payload) {
 
     if (state.selected?.symbol === s.symbol) tr.classList.add("selected");
     tr.addEventListener("click", () => {
-      selectExternalCandidate(s, "OPEN_PAPER_POSITION");
+      openCandidateWorkspace(s, "OPEN_PAPER_POSITION");
     });
     tr.querySelector(".pin-toggle").addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -1550,6 +1664,231 @@ function planHasValidGeometry(plan) {
     && targets.some(target => Number.isFinite(Number(target?.price)) && Number(target.price) > 0);
 }
 
+
+
+function detailEarlyEvidenceRow(symbol, sourceRow=null) {
+  if (
+    sourceRow?.attention_only === true
+    && sourceRow?.episode_id
+    && String(sourceRow?.symbol || "").toUpperCase() === String(symbol || "").toUpperCase()
+  ) return sourceRow;
+  return earlyEvidenceForSymbol(state.payload || {}, symbol);
+}
+
+function detailEarlyInternalDetected(early) {
+  if (!early) return "UNKNOWN";
+  if (early.internal_peak_state || early.internal_bridge_first_seen_at) return "YES";
+  if (early.internal_detected_now === true) return "YES";
+  return "UNKNOWN";
+}
+
+function detailEarlyInternalCurrent(early) {
+  const current = early?.internal_current_state || {};
+  const parts = [];
+  if (current.micro_state) parts.push("Micro " + current.micro_state);
+  if (current.sonar_state) parts.push("Sonar " + current.sonar_state);
+  if (current.activity_state) parts.push("Activity " + current.activity_state);
+  if (current.attention_score != null) parts.push("score " + current.attention_score);
+  return parts.join(" · ") || null;
+}
+
+function detailEarlyPeakText(early) {
+  if (!early?.external_peak_at) return null;
+  const parts = [];
+  if (early.external_peak_micro_move_pct != null) parts.push(fmtPct(early.external_peak_micro_move_pct));
+  if (early.external_peak_alerts_this_hour != null) parts.push("alert " + early.external_peak_alerts_this_hour + "/h");
+  if (early.external_peak_dominant_side) {
+    parts.push(String(early.external_peak_dominant_side).replace(/S$/, "") + " " + (early.external_peak_dominant_pct == null ? "" : fmtNum(early.external_peak_dominant_pct, 0) + "%"));
+  }
+  return [localTime(early.external_peak_at), parts.filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+}
+
+function detailEarlyPersistenceText(early) {
+  if (!early) return null;
+  const p = early.external_persistence || {};
+  const count = Number(p.event_count ?? early.external_event_count ?? 0);
+  if (!Number.isFinite(count)) return null;
+  const state = p.multi_hit ? "MULTI-HIT" : p.persistent ? "PERSISTENT" : "SINGLE";
+  return state + " · " + count + " event";
+}
+
+function detailEarlyCurrentBsLabel(early) {
+  if (!early) return "UNKNOWN";
+  if (early.current_bs_present === true) {
+    return early.current_bs_joined ? "YES · CAUSAL JOIN" : "YES · JOIN NOT PROVEN";
+  }
+  if (early.current_bs_present === false) return "NO";
+  return "UNKNOWN";
+}
+
+function detailConsumerState(early) {
+  const consumer = early?.consumer_state;
+  return consumer && typeof consumer === "object" ? consumer : null;
+}
+
+function detailConsumerReason(consumer) {
+  if (!consumer) return null;
+  const reasons = Array.isArray(consumer.paper_rejection_reasons)
+    ? consumer.paper_rejection_reasons.filter(Boolean)
+    : [];
+  if (reasons.length) return reasons.join(", ");
+  return consumer.consumer_actionability_state
+    || consumer.paper_admission_state
+    || consumer.paper_position_state
+    || null;
+}
+
+function detailEarlyActionability(early, plan) {
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "OPEN") {
+    return detailActionability(null, plan);
+  }
+  if (planHasValidGeometry(plan) && String(plan.position_state || "").toUpperCase() === "READY") {
+    return detailActionability(null, plan);
+  }
+  if (!early) return detailActionability(null, null);
+
+  const consumer = (
+    early?.consumer_state && typeof early.consumer_state === "object"
+      ? early.consumer_state
+      : null
+  );
+  if (
+    consumer?.exact_identity_complete === true
+    && consumer?.exact_identity_match === true
+    && consumer?.canonical_ready === true
+  ) {
+    const admission = String(consumer.paper_admission_state || "").toUpperCase();
+    const position = String(consumer.paper_position_state || "").toUpperCase();
+    const consumerState = String(consumer.consumer_actionability_state || "").toUpperCase();
+    const rejectionReasons = Array.isArray(consumer.paper_rejection_reasons)
+      ? consumer.paper_rejection_reasons.filter(Boolean)
+      : [];
+    const reason = rejectionReasons.length
+      ? rejectionReasons.join(", ")
+      : consumer.consumer_actionability_state
+        || consumer.paper_admission_state
+        || consumer.paper_position_state
+        || null;
+
+    if (admission === "SUPPRESSED") {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER SUPPRESSED",
+        reason: "PAPER admission suppressed" + (reason ? " · " + reason : "")
+      };
+    }
+    if (consumerState === "PAPER_TERMINAL" || position.startsWith("CLOSED_")) {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER TERMINAL",
+        reason: "PAPER terminal · " + (position || reason || "TERMINAL")
+      };
+    }
+    if (admission === "PENDING_DECISION") {
+      return {
+        entryNow: "NO",
+        status: "CANONICAL READY · PAPER DECISION PENDING",
+        reason: reason ? "Pending exact consumer decision · " + reason : "Pending exact consumer decision"
+      };
+    }
+    if (admission === "ADMITTED" && position === "READY") {
+      return {
+        entryNow: "NO",
+        status: "PAPER READY · CURRENT GEOMETRY NOT AVAILABLE",
+        reason: "Exact PAPER READY consumer state exists, tetapi ENTRY NOW tetap membutuhkan current real ready_pending_positions geometry."
+      };
+    }
+    if (admission === "ADMITTED" && position === "OPEN") {
+      return {
+        entryNow: "NO · POSITION ALREADY OPEN",
+        status: "OPEN",
+        reason: "Exact PAPER consumer menunjukkan posisi sudah OPEN."
+      };
+    }
+    return {
+      entryNow: "NO",
+      status: "CANONICAL READY · NOT PAPER-ACTIVE",
+      reason: "Canonical geometry exists, tetapi exact downstream PAPER consumer belum memberi current actionable READY state."
+    };
+  }
+
+  if (early.current_ready === true || early.current_plan_available === true) {
+    return {
+      entryNow: "NO",
+      status: early.current_ready === true
+        ? "READY MIRROR · PLAN GEOMETRY NOT AVAILABLE"
+        : "PLAN MIRROR · CURRENT GEOMETRY NOT AVAILABLE",
+      reason: "Early Evidence hanya memirror current BS; ENTRY NOW membutuhkan exact current real READY plan dari ready_pending_positions dengan geometry valid."
+    };
+  }
+  return {
+    entryNow: "NO",
+    status: statusLabel(early.current_bs_status || (early.external_persistence?.persistent ? "WATCH" : "DETECTED")),
+    reason: early.current_blocker
+      ? "Current BS blocker · " + early.current_blocker
+      : early.current_bs_present === true
+        ? "Current BS belum menyediakan current actionable plan."
+        : "WAIT CURRENT BS QUALIFICATION"
+  };
+}
+
+function detailEarlyNextConditions(early, plan) {
+  if (planHasValidGeometry(plan)) return detailNextConditions(null, plan);
+  if (!early) return detailNextConditions(null, null);
+
+  const consumer = (
+    early?.consumer_state && typeof early.consumer_state === "object"
+      ? early.consumer_state
+      : null
+  );
+  if (
+    consumer?.exact_identity_complete === true
+    && consumer?.exact_identity_match === true
+    && consumer?.canonical_ready === true
+  ) {
+    const admission = String(consumer.paper_admission_state || "").toUpperCase();
+    const position = String(consumer.paper_position_state || "").toUpperCase();
+    const consumerState = String(consumer.consumer_actionability_state || "").toUpperCase();
+    if (admission === "SUPPRESSED") {
+      return [
+        consumer.current_fast_strength_episode_id
+          ? "Wait fresh exact Sonar decision for the current FAST-strength episode"
+          : "Wait a new current FAST-strength episode + fresh exact Sonar decision",
+        "Do not reuse stale Canonical READY; require a new causal/current qualification path"
+      ];
+    }
+    if (consumerState === "PAPER_TERMINAL" || position.startsWith("CLOSED_")) return [
+      "Wait a new opportunity / generation; terminal PAPER state is not re-entry authority",
+      "Require a newly admitted exact current PAPER READY plan before ENTRY NOW"
+    ];
+    if (admission === "PENDING_DECISION") return [
+      "Wait exact pending Sonar / FAST admission evaluation for this identity",
+      "Do not treat pending decision as READY or ENTRY NOW"
+    ];
+    return [
+      "Require exact current PAPER-active READY state for this identity",
+      "Require valid ready_pending_positions geometry before ENTRY NOW"
+    ];
+  }
+
+  if (early.current_ready === true || early.current_plan_available === true) return [
+    "Require exact current real READY plan from ready_pending_positions",
+    "Require valid entry / invalidation / target geometry before ENTRY NOW"
+  ];
+  if (early.current_blocker) return [
+    "Resolve current BS blocker · " + early.current_blocker,
+    "Revalidate current BS qualification; Early Evidence tetap attention-only"
+  ];
+  if (early.current_bs_present === true) return [
+    "Tunggu current BS menghasilkan qualification / current plan yang valid",
+    "Early Evidence tidak boleh membuat plan geometry"
+  ];
+  return [
+    "WAIT CURRENT BS QUALIFICATION",
+    "Early Evidence tidak boleh membuat NEAR ENTRY / ENTRY NOW / READY"
+  ];
+}
+
 function detailSonarRow(symbol) {
   const cached = state.detailSonar.get(symbol);
   if (cached?.row) return cached.row;
@@ -1597,7 +1936,7 @@ function detailHorizonContext(c, plan, source) {
   if (source === "HORIZON_FAST" || source === "DECISION_FAST") horizon = "FAST";
   else if (source === "HORIZON_MEDIUM" || source === "DECISION_MEDIUM") horizon = "MEDIUM";
   else if (source === "HORIZON_HOLD" || source === "DECISION_HOLD") horizon = "HOLD";
-  else if (source === "ROTATION_REVIEW") horizon = "FAST";
+  else if (source === "ROTATION_REVIEW" || source === "EARLY_EVIDENCE") horizon = "FAST";
   else if (source === "DECISION_ROTATION" && c) horizon = decisionPrimaryMode(c);
   else if (["ROTATION", "ROTATION_SOURCE", "MARKET_GAINER", "MARKET_LOSER"].includes(source) && c) horizon = decisionPrimaryMode(c);
   else if (plan?.lane === "FAST") horizon = "FAST";
@@ -1804,15 +2143,42 @@ function renderDeepDetailPayload(payload, section="detection") {
   if (!content || !status || !DEEP_DETAIL_ACTIONS.has(section)) return;
 
   const detection = payload?.detection_evidence || {};
+  const early = detection.early_evidence || {};
+  const consumer = early.consumer_state || {};
   const sonar = detection.sonar || {};
   const mover = detection.market_mover || {};
   const structure = payload?.full_structure || {};
   const targets = payload?.extended_targets || {};
 
+  const earlyInternal = early.internal_current_state || {};
+  const earlyPeak = early.external_peak || {};
   const detectionText = [
     `Candidate Present: ${detection.candidate_present ? "YES" : "NO"}`,
     `Reasons:\n${deepListText(detection.reasons)}`,
     `Early Expansion: ${detection.early_spot_expansion_state || "—"} · candidate=${detection.early_spot_expansion_candidate ?? "—"}`,
+    `External Detected: ${early.available ? "YES" : "NO"}`,
+    `External First / Last: ${localTime(early.external_first_seen_at)} / ${localTime(early.external_last_seen_at)}`,
+    `External Runtime First Ingested: ${localTime(early.external_runtime_first_ingested_at)}`,
+    `External Peak: ${localTime(early.external_peak_at)} · move ${fmtPct(earlyPeak.micro_move_pct)} · alert ${earlyPeak.alerts_this_hour ?? "—"}/h · ${earlyPeak.dominant_side || "—"} ${earlyPeak.dominant_pct == null ? "—" : fmtPct(earlyPeak.dominant_pct)}`,
+    `External Persistence: ${early.external_persistent ? "YES" : "NO"} · multi_hit=${early.external_multi_hit ? "YES" : "NO"} · count=${early.external_event_count ?? 0}`,
+    `Internal Detected: ${early.internal_peak_state || early.internal_bridge_first_seen_at || early.internal_detected_now === true ? "YES" : "UNKNOWN"}`,
+    `Internal First Seen: ${early.internal_first_seen_at ? localTime(early.internal_first_seen_at) : early.internal_first_seen_status || "NOT AVAILABLE"}`,
+    `Internal Bridge First Seen: ${localTime(early.internal_bridge_first_seen_at)}`,
+    `Internal Peak: ${early.internal_peak_state || "—"} · ${localTime(early.internal_peak_at)}`,
+    `Internal Current: Micro ${earlyInternal.micro_state || "—"} · Sonar ${earlyInternal.sonar_state || "—"} · Activity ${earlyInternal.activity_state || "—"} · score ${earlyInternal.attention_score ?? "—"}`,
+    `Current BS Candidate: ${early.current_bs_present === true ? "YES" : early.current_bs_present === false ? "NO" : "UNKNOWN"}`,
+    `Current BS Join: ${early.current_bs_joined ? "CAUSAL" : "NO"} · ${early.join_relation || "—"}`,
+    `Current Gate: ${early.current_bs_status || "—"}`,
+    `Current Blocker: ${early.current_blocker || "—"}`,
+    `Current Plan / READY: ${early.current_plan_available ? "PLAN YES" : "PLAN NO"} / ${early.current_ready ? "READY YES" : "READY NO"}`,
+    `Canonical Geometry: ${consumer.canonical_plan_geometry_available === true ? "AVAILABLE · NOT ENTRY AUTHORITY" : consumer.available ? "NOT AVAILABLE" : "—"}`,
+    `PAPER Admission / Position: ${consumer.paper_admission_state || "—"} / ${consumer.paper_position_state || "—"}`,
+    `PAPER Rejection Reasons:\n${deepListText(consumer.paper_rejection_reasons)}`,
+    `FAST Admission Lifecycle: ${consumer.fast_admission_lifecycle_state || "—"}`,
+    `Current FAST Episode: ${consumer.available ? consumer.current_fast_strength_episode_id || "NONE" : "—"}`,
+    `Pending Decision: ${consumer.pending_decision_state || "—"}`,
+    `Consumer Actionability: ${consumer.consumer_actionability_state || "—"}`,
+    `Consumer Identity: ${consumer.exact_identity_complete === true && consumer.exact_identity_match === true ? "EXACT" : consumer.available ? "INCOMPLETE / MISMATCH" : "—"}`,
     `Sonar Current: ${sonar.current_state || "—"} · score ${sonar.current_score ?? "—"} · ${sonar.current_pulse || "—"}`,
     `Sonar First / Last: ${localTime(sonar.first_seen_at)} / ${localTime(sonar.last_seen_at)}`,
     `Sonar Peak: ${sonar.peak_state || "—"} · score ${sonar.peak_score ?? "—"} · ${localTime(sonar.peak_detected_at)}`,
@@ -2011,15 +2377,35 @@ function candidateHumanReadableDetailText(selection) {
   if (!context) return "";
 
   const { symbol, candidate, sourceRow, plan } = context;
+  const early = detailEarlyEvidenceRow(symbol, sourceRow);
+  const consumer = detailConsumerState(early);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
-  const action = detailActionability(candidate, plan);
-  const next = detailNextConditions(candidate, plan);
+  const useEarlyActionability = Boolean(early && selection.source === "EARLY_EVIDENCE");
+  const action = useEarlyActionability
+    ? detailEarlyActionability(early, plan)
+    : candidate
+      ? detailActionability(candidate, plan)
+      : early
+        ? detailEarlyActionability(early, plan)
+        : detailActionability(candidate, plan);
+  const next = useEarlyActionability
+    ? detailEarlyNextConditions(early, plan)
+    : candidate
+      ? detailNextConditions(candidate, plan)
+      : early
+        ? detailEarlyNextConditions(early, plan)
+        : detailNextConditions(candidate, plan);
   const horizon = detailHorizonContext(candidate, plan, selection.source);
   const deepCached = currentDeepDetail(symbol);
   const deep = deepCached?.payload || null;
   const deepSection = deepCached?.lastSection || null;
-  const price = plan?.current_price ?? candidate?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
+  const price = plan?.current_price
+    ?? candidate?.price
+    ?? sourceRow?.current_price
+    ?? sourceRow?.price
+    ?? sourceRow?.external_current_state?.price
+    ?? null;
   const observedAt = plan?.observed_at
     || plan?.decision_at
     || candidate?.observed_at
@@ -2050,6 +2436,7 @@ function candidateHumanReadableDetailText(selection) {
     || candidate?.status
     || sourceRow?.ui_status
     || sourceRow?.lifecycle_state
+    || sourceRow?.current_bs_status
     || sourceRow?.window_alignment
     || sourceRow?.sonar_state
     || null;
@@ -2067,6 +2454,36 @@ function candidateHumanReadableDetailText(selection) {
   copyDetailSection(lines, "01 CURRENT CONDITION", currentRows);
 
   const sonarRows = [];
+  copyDetailField(sonarRows, "External Detected", early ? "YES" : "NO");
+  copyDetailField(sonarRows, "External First Seen", early?.external_first_seen_at ? localTime(early.external_first_seen_at) : null);
+  copyDetailField(sonarRows, "External Peak", detailEarlyPeakText(early));
+  copyDetailField(sonarRows, "External Persistence", detailEarlyPersistenceText(early));
+  copyDetailField(sonarRows, "Internal Detected", early ? detailEarlyInternalDetected(early) : null);
+  copyDetailField(sonarRows, "Internal First Seen", early
+    ? early.internal_first_seen_at
+      ? localTime(early.internal_first_seen_at)
+      : early.internal_first_seen_status || "NOT AVAILABLE"
+    : null);
+  copyDetailField(sonarRows, "Internal Peak", early?.internal_peak_state
+    ? `${early.internal_peak_state}${early.internal_peak_at ? " · " + localTime(early.internal_peak_at) : ""}`
+    : null);
+  copyDetailField(sonarRows, "Internal Current", detailEarlyInternalCurrent(early));
+  copyDetailField(sonarRows, "Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null);
+  copyDetailField(sonarRows, "Current Gate", early?.current_bs_status || null);
+  copyDetailField(sonarRows, "Canonical Geometry", consumer
+    ? consumer.canonical_plan_geometry_available === true
+      ? "AVAILABLE · NOT ENTRY AUTHORITY"
+      : "NOT AVAILABLE"
+    : null);
+  copyDetailField(sonarRows, "PAPER Admission", consumer?.paper_admission_state || null);
+  copyDetailField(sonarRows, "PAPER Position", consumer?.paper_position_state || null);
+  copyDetailField(sonarRows, "PAPER Reason", consumer ? detailConsumerReason(consumer) : null);
+  copyDetailField(sonarRows, "FAST Admission Lifecycle", consumer?.fast_admission_lifecycle_state || null);
+  copyDetailField(sonarRows, "Current FAST Episode", consumer
+    ? consumer.current_fast_strength_episode_id || "NONE"
+    : null);
+  copyDetailField(sonarRows, "Pending Decision", consumer?.pending_decision_state || null);
+  copyDetailField(sonarRows, "Consumer State", consumer?.consumer_actionability_state || null);
   copyDetailField(sonarRows, "Detection", detailSonarDetectionStatus(candidate, plan, sonar, peak));
   copyDetailField(sonarRows, "First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null);
   copyDetailField(sonarRows, "Peak", peak.state
@@ -2178,14 +2595,39 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   const symbol = c?.symbol || sourceRow?.symbol || state.selected?.symbol || "—";
   const sourceReadyPlan = source === "READY_PENDING" && currentRealPlan(sourceRow) ? sourceRow : null;
   const plan = sourceReadyPlan || currentRealPlanForSymbol(symbol);
+  const early = detailEarlyEvidenceRow(symbol, sourceRow);
+  const consumer = detailConsumerState(early);
   const sonar = detailSonarRow(symbol);
   const peak = detailSonarPeak(sonar);
   const detectionStatus = detailSonarDetectionStatus(c, plan, sonar, peak);
-  const action = detailActionability(c, plan);
-  const nextConditions = detailNextConditions(c, plan);
+  const useEarlyActionability = Boolean(early && source === "EARLY_EVIDENCE");
+  const action = useEarlyActionability
+    ? detailEarlyActionability(early, plan)
+    : c
+      ? detailActionability(c, plan)
+      : early
+        ? detailEarlyActionability(early, plan)
+        : detailActionability(c, plan);
+  const nextConditions = useEarlyActionability
+    ? detailEarlyNextConditions(early, plan)
+    : c
+      ? detailNextConditions(c, plan)
+      : early
+        ? detailEarlyNextConditions(early, plan)
+        : detailNextConditions(c, plan);
   const horizon = detailHorizonContext(c, plan, source);
-  const price = plan?.current_price ?? c?.price ?? sourceRow?.current_price ?? sourceRow?.price ?? null;
-  const movement = c?.rotation_state || c?.status || sourceRow?.window_alignment || sourceRow?.sonar_state || null;
+  const price = plan?.current_price
+    ?? c?.price
+    ?? sourceRow?.current_price
+    ?? sourceRow?.price
+    ?? sourceRow?.external_current_state?.price
+    ?? null;
+  const movement = c?.rotation_state
+    || c?.status
+    || sourceRow?.current_bs_status
+    || sourceRow?.window_alignment
+    || sourceRow?.sonar_state
+    || null;
 
   const structureParts = [];
   if (c?.structure_4h) structureParts.push(`4H ${c.structure_4h}`);
@@ -2216,6 +2658,37 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
   ];
 
   const sonarRows = [
+    ["External Detected", early ? "YES" : "NO"],
+    ["External First Seen", early?.external_first_seen_at ? localTime(early.external_first_seen_at) : null],
+    ["External Peak", detailEarlyPeakText(early)],
+    ["External Persistence", detailEarlyPersistenceText(early)],
+    ["External Freshness", early?.freshness_state || null],
+    ["Internal Detected", early ? detailEarlyInternalDetected(early) : null],
+    ["Internal First Seen", early
+      ? early.internal_first_seen_at
+        ? localTime(early.internal_first_seen_at)
+        : early.internal_first_seen_status || "NOT AVAILABLE"
+      : null],
+    ["Internal Peak", early?.internal_peak_state
+      ? `${early.internal_peak_state}${early.internal_peak_at ? " · " + localTime(early.internal_peak_at) : ""}`
+      : null],
+    ["Internal Current", detailEarlyInternalCurrent(early)],
+    ["Current BS Candidate", early ? detailEarlyCurrentBsLabel(early) : null],
+    ["Current Gate", early?.current_bs_status || null],
+    ["Canonical Geometry", consumer
+      ? consumer.canonical_plan_geometry_available === true
+        ? "AVAILABLE · NOT ENTRY AUTHORITY"
+        : "NOT AVAILABLE"
+      : null],
+    ["PAPER Admission", consumer?.paper_admission_state || null],
+    ["PAPER Position", consumer?.paper_position_state || null],
+    ["PAPER Reason", consumer ? detailConsumerReason(consumer) : null],
+    ["FAST Admission Lifecycle", consumer?.fast_admission_lifecycle_state || null],
+    ["Current FAST Episode", consumer
+      ? consumer.current_fast_strength_episode_id || "NONE"
+      : null],
+    ["Pending Decision", consumer?.pending_decision_state || null],
+    ["Consumer State", consumer?.consumer_actionability_state || null],
     ["Detection", detectionStatus],
     ["First Detected", sonar?.first_seen_at ? localTime(sonar.first_seen_at) : null],
     ["Peak", peak.state ? `${peak.state}${peak.score == null ? "" : " · score " + peak.score}` : null],
@@ -2241,9 +2714,11 @@ function renderCandidateDetailV2(c, source="ROTATION", sourceRow=null) {
     <section class="candidate-section" data-detail-section="02">
       <div class="candidate-section-head"><span class="candidate-section-index">02</span><span class="candidate-section-title">SONAR / EARLY DETECTION</span></div>
       <div class="candidate-kv">${detailKvRows(sonarRows)}</div>
-      <p class="candidate-note">${sonar || peak.state
-        ? "Sonar evidence is read-only detection context; history never becomes entry authority."
-        : "No current/strong Sonar evidence in bounded memory."}</p>
+      <p class="candidate-note">${early
+        ? "Early Evidence + Sonar are read-only detection context; historical detection never becomes entry authority."
+        : sonar || peak.state
+          ? "Sonar evidence is read-only detection context; history never becomes entry authority."
+          : "No bounded Early Evidence / current strong Sonar evidence."}</p>
     </section>
 
     <section class="candidate-section" data-detail-section="03">
@@ -2339,6 +2814,7 @@ function selectCandidate(c, rank, source="ROTATION") {
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderCandidateDetailV2(c, source, c);
+  syncCandidateWorkspaceButton();
   void loadCandidateSonar(c.symbol);
 }
 
@@ -2362,7 +2838,6 @@ async function loadData(show=false) {
     renderActiveRows(state.payload);
     renderObservationRows(state.payload);
     if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
-    renderSelectedDetail();
     if (show) showToast("Data refreshed");
   } catch (err) {
     state.payload = null;
@@ -2375,10 +2850,6 @@ async function loadData(show=false) {
     renderDecisionBoard({});
     renderActiveRows({});
     renderObservationRows({});
-    $("detail").textContent = "Data tidak tersedia.";
-    setDeepActionButtonsDisabled(true);
-    $("copyDetailBtn").disabled = true;
-    $("clearDetailBtn").disabled = true;
     $("sourceStatus").textContent = "Data canonical tidak tersedia. Tunggu pembaruan; tidak memakai data lama.";
     $("subtitle").textContent = "API unavailable";
   }
@@ -2559,7 +3030,7 @@ function renderHorizonRows(payload, horizon) {
     `;
     tr.title = "UI decision projection only · Canonical READY authority unchanged";
     tr.addEventListener("click", () => {
-      selectCandidate(c, c.presentation_rank ?? c.rotation_rank ?? (index + 1), meta.source);
+      openCandidateWorkspace(c, meta.source);
     });
     tbody.appendChild(tr);
   });
@@ -2726,7 +3197,7 @@ function renderRotationReview(payload) {
       <td>${review.why}</td>
     `;
     if (candidate) {
-      tr.addEventListener("click", () => selectCandidate(candidate, candidate.presentation_rank || candidate.rotation_rank || 1, "ROTATION_REVIEW"));
+      tr.addEventListener("click", () => openCandidateWorkspace(candidate, "ROTATION_REVIEW"));
     }
     tbody.appendChild(tr);
   });
@@ -2745,6 +3216,7 @@ function selectionIdentity(row, source) {
     generationId: String(row?.generation_id || identity.generation_id || ""),
     signalId: String(row?.signal_id || identity.signal_id || ""),
     planHash: String(row?.plan_hash || identity.plan_hash || ""),
+    episodeId: String(row?.episode_id || identity.episode_id || ""),
     viewContext: source === "MARKET_GAINER" || source === "MARKET_LOSER" ? String(state.moverWindow || "1h") : "",
   };
 }
@@ -2753,7 +3225,7 @@ function selectionIdentityMatches(expected, row, source) {
   if (!expected) return false;
   const current = selectionIdentity(row, source);
   if (expected.source !== current.source || expected.symbol !== current.symbol || expected.viewContext !== current.viewContext) return false;
-  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash", "episodeId"]) {
     if (expected[key] && current[key] !== expected[key]) return false;
   }
   return true;
@@ -2769,11 +3241,12 @@ function deepPayloadMatchesSelection(selection, payload) {
     generationId: String(identity.generation_id || ""),
     signalId: String(identity.signal_id || ""),
     planHash: String(identity.plan_hash || ""),
+    episodeId: String(identity.episode_id || ""),
     viewContext: selection.selectionIdentity.viewContext || "",
   };
   const expected = selection.selectionIdentity;
   if (expected.symbol !== current.symbol) return false;
-  for (const key of ["opportunityId", "generationId", "signalId", "planHash"]) {
+  for (const key of ["opportunityId", "generationId", "signalId", "planHash", "episodeId"]) {
     if (expected[key] && current[key] !== expected[key]) return false;
   }
   return true;
@@ -2839,7 +3312,8 @@ function selectionSourceLabel(source) {
     DECISION_FAST: "Trade Decision Board · FAST",
     DECISION_MEDIUM: "Trade Decision Board · MEDIUM",
     DECISION_HOLD: "Trade Decision Board · HOLD",
-    DECISION_ROTATION: "Trade Decision Board · ROTATION"
+    DECISION_ROTATION: "Trade Decision Board · ROTATION",
+    EARLY_EVIDENCE: "Trade Decision Board · Early Evidence"
   };
   return labels[source] || statusLabel(source || "LIVE");
 }
@@ -2856,6 +3330,14 @@ function currentExternalRow(selection) {
   }
   if (selection.source === "READY_PENDING") {
     return readyPendingRows(state.payload || {}).find(row => row.symbol === selection.symbol) || null;
+  }
+  if (selection.source === "EARLY_EVIDENCE") {
+    const rows = earlyEvidenceRows(state.payload || {});
+    const expectedEpisode = selection.selectionIdentity?.episodeId || "";
+    return rows.find(row =>
+      row.symbol === selection.symbol
+      && (!expectedEpisode || String(row.episode_id || "") === expectedEpisode)
+    ) || null;
   }
   if (selection.source === "SONAR_CURRENT_PULSE") {
     return (state.liveSonarPayload?.rows || []).find(row => row.symbol === selection.symbol) || null;
@@ -2932,6 +3414,7 @@ function selectExternalCandidate(row, source) {
   if (state.liveSonarPayload) renderLiveSonar(state.liveSonarPayload);
   if (state.recentSonarPayload) renderRecentStrongSonar(state.recentSonarPayload);
   renderExternalCandidate(row, source);
+  syncCandidateWorkspaceButton();
   void loadCandidateSonar(row.symbol);
 }
 
@@ -2943,6 +3426,7 @@ function renderSelectedDetail() {
     setDeepActionButtonsDisabled(true);
     $("copyDetailBtn").disabled = true;
     $("clearDetailBtn").disabled = true;
+    syncCandidateWorkspaceButton();
     return;
   }
 
@@ -2965,6 +3449,29 @@ function renderSelectedDetail() {
     return;
   }
   renderCandidateDetailV2(current, state.selected.source || "ROTATION_SOURCE", current);
+}
+
+function candidateWorkspaceUrl(selection) {
+  const symbol = String(selection?.symbol || "").toUpperCase();
+  if (!symbol) return null;
+  const params = new URLSearchParams({ symbol });
+  if (selection?.source) params.set("source", String(selection.source));
+  return "/candidate?" + params.toString();
+}
+
+function openCandidateWorkspace(row, source) {
+  const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
+  const href = candidateWorkspaceUrl({ symbol, source });
+  if (!href) return;
+  window.location.assign(href);
+}
+
+function syncCandidateWorkspaceButton() {
+  const button = $("openCandidateWorkspaceBtn");
+  if (!button) return;
+  const href = candidateWorkspaceUrl(state.selected);
+  button.disabled = !href;
+  button.dataset.href = href || "";
 }
 
 function clearCandidateSelection() {
@@ -3018,19 +3525,7 @@ $("refreshBtn").addEventListener("click", async () => {
 });
 $("copyTopBtn").addEventListener("click", () => copyText(top10Text()));
 $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText()));
-$("showDetectionEvidenceBtn").addEventListener("click", () => void loadCandidateDeepDetail("detection"));
-$("showFullStructureBtn").addEventListener("click", () => void loadCandidateDeepDetail("structure"));
-$("showExtendedTargetsBtn").addEventListener("click", () => void loadCandidateDeepDetail("targets"));
-$("clearDetailBtn").addEventListener("click", clearCandidateSelection);
-$("copyDetailBtn").addEventListener("click", () => {
-  if (!state.selected) return;
-  const text = candidateHumanReadableDetailText(state.selected);
-  if (!text) {
-    renderSelectedDetail();
-    return;
-  }
-  copyText(text);
-});
+
 
 loadData().finally(scheduleAutoRefresh);
 void loadLiveMarketMovers();

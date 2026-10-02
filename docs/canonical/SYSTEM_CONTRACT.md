@@ -3,6 +3,30 @@
 Status: **CANONICAL_ACTIVE**
 Version: **2.5.5**
 
+## Primary system objective
+
+The current first program objective is defined by
+`docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`.
+
+BS is intended to convert market evidence into an increasingly measurable
+decision loop:
+
+```text
+early useful opportunity
+→ market/window decision
+→ coin selection
+→ ENTRY NOW / WAIT / SKIP
+→ expected remaining move
+→ realistic capture
+→ complete immutable trade plan
+→ outcome/capture measurement
+→ promote / repair / declared-gate collection / retire
+```
+
+Signal count is not the primary success criterion. Research is valuable only
+when it improves a defined BS/business decision while preserving the authority
+and causal boundaries below.
+
 ## Boundary
 
 ```text

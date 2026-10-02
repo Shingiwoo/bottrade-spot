@@ -1486,3 +1486,1284 @@ Authority is unchanged:
 
 MICRO_ACCELERATION and alerts_this_hour are evidence/persistence context only.
 They cannot directly create ENTRY, READY, PAPER, Telegram, BE, or LIVE actions.
+
+
+## Early Evidence Bridge V1 — SEB-1 source contract — 2026-10-01
+
+`SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1` is a bounded, non-authoritative
+research/read-model ledger for early mover evidence.
+
+Primary runtime artifacts when activated:
+
+    research/spot_v4_early_evidence_bridge_v1/latest.json
+    research/spot_v4_early_evidence_bridge_v1/state.json
+
+The ledger does not own discovery, Strategy/Profile selection, canonical
+opportunity identity, entry qualification, READY, PAPER, Telegram, BE, or
+LIVE orders.
+
+Hard authority contract:
+
+    decision_authority = NONE
+    execution_effect = NONE
+    automatic_promotion = false
+    changes_admission = false
+    changes_score = false
+    ready_mutation = false
+    paper_mutation = false
+    telegram_mutation = false
+    be_mutation = false
+    live_order_change = false
+
+SEB-1 external scope is limited to stable CoinSonar V2 Binance Spot
+`MICRO_ACCELERATION` events already persisted by External Intelligence
+Shadow V1.1. Source messages are de-duplicated by their stable `event_id`.
+
+Episode identity is not symbol-only. Before SEB-2 canonical identity linking,
+the bridge uses:
+
+    symbol
+    + bounded episode
+    + stable source-event anchor
+
+A later-arriving earlier source event may correct
+`external_first_seen_at`, but it must not rebind the already established
+bridge `episode_id` or its identity anchor.
+
+The three clocks are intentionally distinct:
+
+    external_first_seen_at / external_last_seen_at
+        = source-observed event time
+
+    external_runtime_first_ingested_at /
+    external_runtime_last_ingested_at
+        = External Intelligence fetched_at
+
+    bridge_first_seen_at / bridge_last_seen_at
+        = time the bounded bridge first/currently observed the episode
+
+Freshness is fail-closed: both source-event recency and runtime-ingestion
+recency must satisfy the bridge freshness window. A recently fetched old
+source event cannot become fresh merely because it was ingested recently.
+
+Internal evidence is current/bridge-observed evidence only in SEB-1.
+`internal_first_seen_at` remains null with
+`internal_first_seen_status=NOT_AVAILABLE_CAUSALLY` unless a future stage
+can reconstruct exact episode-first timing from causal source events.
+Current internal state and bridge-observed internal peak state are retained
+separately so later NORMAL/DECAY/EXTENDED state cannot silently erase a
+stronger state previously observed by the bridge.
+
+Current BS linkage is deliberately deferred:
+
+    current_opportunity_id = null
+    current_generation_id = null
+    current_bs_status = DEFERRED_TO_SEB2
+
+The ledger is bounded:
+
+    retention_hours = 72
+    episode_gap_seconds = 1800
+    max_episodes = 500
+    max_events_per_episode = 64
+
+No unbounded bridge event log is part of the SEB-1 contract. No new scheduler
+is introduced; source integration is fail-open from the existing External
+Intelligence sidecar. Decision Board and Candidate Detail integration remain
+out of scope until SEB-3 and SEB-4.
+
+
+## Early Evidence Bridge V1.1 — SEB-2 current BS causal join — 2026-10-01
+
+Schema:
+
+    model = SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1
+    schema_version = 1.1.0
+
+SEB-2 adds a read-only current-BS identity join to the bounded early-evidence
+ledger. It does not create, mutate, or replace canonical BS identity.
+
+Authoritative current-BS source models:
+
+    SPOT_V4_UNIFIED_OPPORTUNITY_V1
+    SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1
+    SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1
+    SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+
+Each source must be model-valid, non-future, and no older than 15 minutes at
+the bridge observation time. Missing, stale, invalid, or future source
+provenance fails closed.
+
+### Opportunity join
+
+A bridge episode may link to the one current Unified Opportunity row for the
+same symbol only when the canonical opportunity episode relationship is
+causally supportable.
+
+Allowed relations:
+
+    external episode overlaps/follows current opportunity episode anchor
+    -> EVIDENCE_WITHIN_CURRENT_OPPORTUNITY_EPISODE
+
+    external episode ends before current opportunity episode anchor
+    AND lead <= 6 hours
+    -> EARLY_EVIDENCE_PRECEDES_CURRENT_OPPORTUNITY
+
+Otherwise the bridge may report that a current BS symbol exists, but it must
+not expose that opportunity_id as joined evidence:
+
+    current_bs_present = true
+    current_opportunity_id = null
+    current_bs_status = CURRENT_OPPORTUNITY_CAUSAL_RELATION_NOT_PROVEN
+
+No retrospective nearest-event join is allowed.
+
+### Generation-instance join
+
+generation_id alone is not sufficient because the same deterministic
+generation_id value may reappear across lifecycle resets. The bridge uses:
+
+    generation_instance_id =
+      hash(opportunity_id + generation_id + generation_started_at)
+
+For the first proven generation instance, an early evidence episode may precede
+generation start by at most six hours or overlap/follow the generation.
+
+After a bridge episode has already been bound to one generation instance, a
+different generation instance under the same opportunity is not allowed to
+inherit the old evidence merely because opportunity_id or generation_id looks
+compatible. The new generation binds only after the same evidence episode has
+a causal source event at-or-after the new generation started_at.
+
+This produces:
+
+    NEW_GENERATION_REQUIRES_POST_START_EVIDENCE
+
+until fresh post-start evidence exists.
+
+### Qualification and plan join
+
+Qualification and Canonical BS plan rows are joined only by the exact tuple:
+
+    opportunity_id
+    + generation_id (nullable only when the canonical current row is nullable)
+    + symbol
+
+Symbol-only plan/READY lookup is forbidden.
+
+The bridge may expose current BS facts such as:
+
+    current_bs_status
+    current_blocker
+    current_blockers
+    current_plan_available
+    current_ready
+
+but these are read-only mirrors of current canonical sources. External or
+internal Sonar evidence cannot manufacture entry geometry, a plan, READY,
+PAPER, Telegram, BE, or LIVE state.
+
+### Identity changes
+
+If the current canonical opportunity identity changes, the old bridge binding
+is not silently reused. A bounded binding-history record preserves the prior
+relationship, with a maximum of four historical bindings per early-evidence
+episode.
+
+A new opportunity_id is exposed only if the new relationship independently
+passes the current causal join rules.
+
+### Point-in-time safety
+
+SEB-2 additionally enforces:
+
+    external observed_at <= bridge observed_at
+    external fetched_at  <= bridge observed_at
+    current source evaluated_at <= bridge observed_at
+
+and declares:
+
+    symbol_only_join = false
+    future_source_read = false
+    outcome_source_read = false
+
+No TP, MFE/MAE, later lifecycle result, or outcome label participates in the
+join.
+
+Authority remains unchanged:
+
+    decision_authority = NONE
+    execution_effect = NONE
+    automatic_promotion = false
+    changes_admission = false
+    changes_score = false
+    ready_mutation = false
+    paper_mutation = false
+    telegram_mutation = false
+    be_mutation = false
+    live_order_change = false
+
+SEB-2 does not yet admit early evidence into the Trade Decision Board and does
+not modify Candidate Detail. Those remain SEB-3 and SEB-4.
+
+
+## Trade Decision Board Early Evidence Bridge — SEB-3 — 2026-10-01
+
+SEB-3 adds `early_evidence_candidates` to the existing web presentation
+snapshot as a **non-authoritative attention source**.
+
+The source is optional and fail-open. Canonical BS, Rotation Candidates,
+Canonical READY, PAPER and OPEN-position presentation must continue when the
+Early Evidence source is missing, stale, malformed, or violates its authority
+contract.
+
+Source:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1
+schema_version = 1.1.0
+```
+
+Required source authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+automatic_promotion = false
+changes_admission = false
+changes_score = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_change = false
+```
+
+The adapter must not infer missing authority flags.
+
+### SEB-3 compact attention row
+
+The presentation adapter may expose a bounded compact row containing:
+
+```text
+symbol
+episode_id
+
+external_first_seen_at
+external_last_seen_at
+external_peak_at
+external_event_count
+external_persistence
+external_peak_*
+external_current_state
+
+internal_peak_state
+freshness_state
+evidence_age_sec
+
+current_opportunity_id
+current_generation_id
+current_generation_instance_id
+current_bs_present
+current_bs_joined
+current_bs_status
+current_blocker
+current_blockers
+current_plan_available
+current_ready
+join_relation
+generation_binding_status
+
+attention_scope
+standalone_attention_eligible
+attention_only
+early_evidence_rank
+```
+
+The adapter may retain at most one compact Early Evidence row per symbol for the
+Trade Decision Board source.
+
+Selection semantics:
+
+```text
+if exactly one current canonical opportunity identity is causally joined:
+    choose earliest retained external episode for that current opportunity
+    so first detection/persistence remains visible
+
+else:
+    only a FRESH external-only episode may be selected
+    choose latest fresh episode
+
+if current opportunity identities are ambiguous:
+    do not collapse them by symbol into one canonical identity
+```
+
+### Historical early evidence with current BS
+
+A retained external episode may be stale as an external alert and still be
+presented as **historical early evidence context** when SEB-2 proves that it is
+causally joined to the current canonical opportunity.
+
+This is expressed as:
+
+```text
+attention_scope = CURRENT_BS_CONTEXT
+standalone_attention_eligible = true
+```
+
+This does not make the historical event fresh and does not change the current
+BS gate.
+
+A stale external-only row without a causal current-BS join is not eligible for
+standalone Board admission.
+
+### External-only Board contract
+
+A valid fresh external-only row may originate a Trade Decision Board attention
+row with:
+
+```text
+kind = EARLY_EVIDENCE
+mode = FAST
+potential = EARLY EVIDENCE
+expected_start = WAIT BS
+
+persistent episode:
+    status = WATCH
+
+single non-persistent episode:
+    status = DETECTED
+
+action filter = WATCH
+next = WAIT CURRENT BS QUALIFICATION
+```
+
+External-only evidence is prohibited from producing:
+
+```text
+NEAR ENTRY
+ENTRY NOW
+READY
+PAPER
+Telegram signal
+BE
+LIVE order
+```
+
+Even if an Early Evidence payload contains mirrored
+`current_plan_available/current_ready` fields, those fields are not entry
+authority for a standalone Early Evidence Board row.
+
+### Current candidate annotation
+
+If a symbol already exists in the canonical Rotation/BS candidate source, Early
+Evidence does not create a duplicate Board row.
+
+It may annotate the existing current candidate with compact tokens such as:
+
+```text
+EXT↑
+PERSIST✓
+```
+
+The existing candidate continues to use the existing current-BS presentation
+rules for WATCH / NEAR / WAIT / EXTENDED / INVALID.
+
+### ENTRY NOW authority
+
+`ENTRY NOW` remains unchanged:
+
+```text
+current real row from ready_pending_positions
+AND
+position_state = READY
+AND
+planHasValidGeometry(plan) = true
+```
+
+Early Evidence is not consulted by `decisionActionForReady`.
+
+### OPEN / Rotation boundary
+
+Current OPEN positions remain rotation context only.
+
+An Early Evidence row for a symbol already OPEN does not originate a standalone
+Board row.
+
+### Ranking boundary
+
+Within the same action bucket, current canonical candidate evidence ranks ahead
+of an Early Evidence-only row.
+
+Early Evidence does not change canonical candidate score, Rotation source order,
+admission, lane, strategy/profile, or plan geometry.
+
+### Candidate Detail boundary
+
+SEB-3 does not join Early Evidence into Candidate Detail.
+
+Early Evidence-only rows are deliberately non-clickable into Candidate Detail
+until SEB-4 implements that explanation surface.
+
+### Root UI boundary
+
+SEB-3 reuses the existing Trade Decision Board. It does not add another root
+table.
+
+The compact root payload may include:
+
+```text
+early_evidence_candidates
+```
+
+but must not restore `active_signals` as Trade Decision Board entry authority.
+
+### Failure behavior
+
+```text
+Early Evidence missing/stale/unsafe
+-> early_evidence_candidates = []
+-> explicit source error in presentation metadata
+-> canonical Board sources continue
+
+external-only stale
+-> suppressed from standalone Board admission
+
+current-BS causal historical evidence
+-> may remain visible as historical attention context
+-> freshness label remains unchanged
+
+unsafe authority flags
+-> source suppressed
+-> canonical Board continues
+```
+
+No trading threshold, anti-chase rule, canonical gate, READY authority, PAPER
+lifecycle, Telegram delivery, BE behavior, or LIVE order behavior changes in
+SEB-3.
+
+
+## Candidate Detail Early Evidence Explainability — SEB-4 — 2026-10-01
+
+SEB-4 extends Candidate Detail with the bounded Early Evidence source selected
+by the SEB-3 presentation adapter.
+
+This stage is **explanation-only**. It does not add a decision engine and does
+not change canonical BS, READY, PAPER, Telegram, BE or LIVE authority.
+
+### Source and identity
+
+Candidate Detail consumes only the already-bounded:
+
+```text
+early_evidence_candidates
+```
+
+selected from:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1@1.1.0
+```
+
+The Candidate Detail selection identity is extended with:
+
+```text
+episode_id
+```
+
+in addition to any available:
+
+```text
+opportunity_id
+generation_id
+signal_id
+plan_hash
+```
+
+An Early Evidence-only row must not be reselected or deep-loaded by symbol
+alone when an episode identity is available.
+
+### Required Candidate Detail answers
+
+When Early Evidence exists, the basic Candidate Detail must be able to expose:
+
+```text
+External Detected
+External First Seen
+External Peak
+External Persistence
+External Freshness
+
+Internal Detected
+Internal First Seen
+Internal Peak
+Internal Current
+
+Current BS Candidate
+Current Gate
+
+Entry Now
+Status
+Main Reason
+Next Condition
+```
+
+The lazy Detection Evidence view may additionally expose:
+
+```text
+external source-observed first / last
+external runtime first-ingested
+external peak metrics
+event count / multi-hit state
+internal bridge-first-seen
+current BS causal join
+current blocker
+current plan / READY mirror state
+```
+
+No raw external event history is added to the Live root.
+
+### Internal first-seen causality rule
+
+The bridge may expose:
+
+```text
+internal_first_seen_at = null
+internal_first_seen_status = NOT_AVAILABLE_CAUSALLY
+```
+
+Candidate Detail must preserve that exact meaning.
+
+It must display the timestamp only when `internal_first_seen_at` exists.
+Otherwise it must display the explicit unavailable status. It must not infer,
+backfill, estimate, or substitute:
+
+- bridge first-seen;
+- latest internal snapshot time;
+- peak time;
+- current Sonar time;
+- current BS time.
+
+`internal_bridge_first_seen_at` remains a distinct bridge-observation clock.
+
+### Early-only Board row click behavior
+
+A valid SEB-3 `EARLY_EVIDENCE` Board row may now open Candidate Detail.
+
+The row remains:
+
+```text
+attention_only = true
+decision_authority = NONE
+execution_effect = NONE
+```
+
+Clickability changes explanation access only. It does not upgrade the row's
+action bucket.
+
+### Actionability authority
+
+Candidate Detail may display `ENTRY NOW` only when the existing presentation
+source contains an exact current real canonical plan satisfying:
+
+```text
+position_state = READY
+AND
+current identity exists
+AND
+entry_reference > 0
+AND
+invalid_below > 0
+AND
+at least one valid target
+```
+
+A mirrored bridge state such as:
+
+```text
+current_bs_status = CANONICAL_READY
+current_plan_available = true
+current_ready = true
+```
+
+is not sufficient by itself.
+
+If Early Evidence mirrors READY/plan availability but
+`ready_pending_positions` does not contain the exact current plan geometry,
+Candidate Detail must remain:
+
+```text
+Entry Now = NO
+Status = READY MIRROR · PLAN GEOMETRY NOT AVAILABLE
+```
+
+and explain that exact current real READY geometry is required.
+
+This prevents a read-only evidence mirror from becoming execution authority.
+
+### External-only behavior
+
+For Early Evidence without current BS:
+
+```text
+Entry Now = NO
+Main Reason = WAIT CURRENT BS QUALIFICATION
+```
+
+For a causally joined current BS row with a blocker:
+
+```text
+Entry Now = NO
+Main Reason = Current BS blocker · <blocker>
+Next Condition = resolve/revalidate current BS blocker
+```
+
+External evidence cannot create:
+
+```text
+NEAR ENTRY
+ENTRY NOW
+READY
+PAPER
+Telegram signal
+BE
+LIVE order
+entry geometry
+invalidation geometry
+target geometry
+```
+
+### Peak/current separation
+
+Candidate Detail must keep Early Evidence peak and current state separate.
+
+A current `EXTENDED`, `WATCH`, `NORMAL` or other later state must not erase
+an earlier retained external or internal peak state.
+
+Conversely, an earlier strong peak must not be displayed as if it were the
+current state.
+
+### Lazy deep-detail boundary
+
+The existing `/api/v2/candidate-detail/{symbol}` endpoint remains lazy.
+
+Candidate selection itself does not automatically fetch deep Detection /
+Structure / Extended Target payloads. A deep request occurs only when the
+operator explicitly chooses one of the existing deep-detail actions.
+
+The endpoint may reuse the bounded selected Early Evidence row but must not
+re-read raw Telegram history or add browser external-source connections.
+
+### Failure behavior
+
+If Early Evidence is missing:
+
+```text
+Candidate Detail continues from existing Rotation / Sonar / READY sources
+Early Evidence fields are absent / NO
+canonical actionability remains unchanged
+```
+
+If an Early Evidence episode disappears or its identity changes after
+selection, the selected external row fails identity reconciliation rather than
+silently rebinding by symbol.
+
+No threshold, score, lane, strategy/profile, anti-chase, qualification,
+canonical READY, PAPER lifecycle, Telegram delivery, BE or LIVE-order semantics
+change in SEB-4.
+
+
+---
+
+## Canonical READY vs consumer-active READY terminology — SEB-5 clarification — 2026-10-02
+
+The following states are distinct and must not be collapsed by presentation or
+research adapters.
+
+### Canonical BS READY
+
+```text
+SPOT_V4_CANONICAL_BS_PLAN_READY_V1
+plan_status=CANONICAL_READY
+canonical_ready=true
+```
+
+Meaning: BS has produced an immutable canonical plan for the exact current
+opportunity/generation identity.
+
+This state alone is not execution or presentation entry authority.
+
+### PAPER-active READY
+
+```text
+persisted canonical Signal Dev PAPER row
+position_state=READY
+```
+
+Meaning: the downstream PAPER consumer has admitted and persisted the exact
+plan and its economic lifecycle is currently READY.
+
+The Live presentation's `ready_pending_positions` is derived from this
+consumer-active state, not directly from the canonical READY feed.
+
+Therefore:
+
+```text
+canonical_ready=true
+does not imply
+ready_pending_positions contains the symbol
+```
+
+A canonical READY plan may be absent from `ready_pending_positions` because:
+
+```text
+PAPER admission was suppressed
+PAPER lifecycle is already OPEN
+PAPER lifecycle is terminal
+exact consumer identity is absent/stale
+```
+
+Candidate Detail must never turn a canonical READY mirror into `ENTRY NOW`
+without the existing exact current real PAPER-active READY row and valid
+geometry.
+
+For explainability, future presentation work may expose exact downstream
+consumer status/reason codes, but such fields remain read-only and have:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+```
+
+
+---
+
+## Consumer-State Explanation Contract V1 — SEB-5R — 2026-10-02
+
+Presentation-only model:
+
+```text
+SPOT_V4_CONSUMER_STATE_EXPLANATION_V1@1.0.0
+```
+
+### Exact identity
+
+A PAPER admission/lifecycle/pending row may describe a current canonical
+opportunity only when all fields match:
+
+```text
+signal_id
+opportunity_id
+generation_id
+symbol
+```
+
+Symbol-only, signal-only, or mixed-generation joins are forbidden.
+
+### Source snapshot parity
+
+Consumer explanation reads:
+
+```text
+SPOT_V4_FAST_ADMISSION_LIFECYCLE_V1
+SPOT_V4_FAST_READY_PENDING_DECISION_V1
+```
+
+only when their `evaluated_at` equals the canonical PAPER
+`latest_status.json.evaluated_at` used by the presentation snapshot.
+
+A missing/mismatched optional explanation source is fail-open for presentation
+explanation only. It cannot modify BS or PAPER.
+
+### Canonical geometry availability
+
+```text
+canonical_plan_geometry_available
+```
+
+is an informational boolean proving that canonical BS owns positive entry,
+structural invalidation and target geometry.
+
+It is explicitly **not** an actionable plan path.
+
+```text
+canonical_plan_geometry_available=true
+!=
+ENTRY NOW
+```
+
+ENTRY authority remains:
+
+```text
+exact current real ready_pending_positions row
++ position_state=READY
++ valid active geometry
+```
+
+### Consumer states
+
+Supported explanation states include:
+
+```text
+NOT_APPLICABLE_CURRENT_BS_NOT_READY
+SUPPRESSED
+PENDING_DECISION
+ADMITTED
+NOT_PAPER_ACTIVE
+```
+
+and actionability classifications include:
+
+```text
+CURRENT_BS_NOT_CANONICAL_READY
+PAPER_ADMISSION_SUPPRESSED
+PAPER_PENDING_DECISION
+PAPER_READY
+PAPER_OPEN
+PAPER_TERMINAL
+PAPER_ACTIVE_OBSERVATION
+CANONICAL_READY_NOT_PAPER_ACTIVE
+```
+
+All fields are read-only:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+presentation_only=true
+```
+
+No canonical READY, PAPER, Telegram, BE, or LIVE semantics change.
+
+
+---
+
+## Early Evidence Forward Validation Contract V1 — SEB-6 — 2026-10-02
+
+Model:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1@1.0.0
+```
+
+Authority:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+automatic_promotion=false
+changes_admission=false
+changes_score=false
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+```
+
+### Cohort registration
+
+The first production run creates an immutable:
+
+```text
+activation_watermark
+```
+
+Only episodes satisfying:
+
+```text
+external_first_seen_at >= activation_watermark
+```
+
+may enter the forward cohort.
+
+Historical pre-watermark episodes are not reconstructed as forward evidence.
+
+### Identity
+
+Forward registration identity:
+
+```text
+episode_id + symbol
+```
+
+Same-symbol later episodes remain distinct.
+
+### Anchor
+
+Outcome geometry uses:
+
+```text
+episode_identity.anchor_source_event_id
+→ exact persisted external event
+→ event.price
+```
+
+No current-price or later-price anchor synthesis is allowed.
+
+### Outcome observation
+
+Forward price observation source:
+
+```text
+SPOT_V4_MICRO_SONAR_OBSERVER_V1
+```
+
+The current frozen reporting horizons are:
+
+```text
++4% within 2h
++4% within 6h
++8% within 6h
+```
+
+False attention for this cohort is:
+
+```text
+resolved_6h=true
+AND
+detected_then_plus4_6h=false
+```
+
+### Review governance
+
+```text
+MIN_REVIEW_RESOLVED_6H=30
+no_threshold_tuning_same_cohort=true
+automatic_promotion=false
+```
+
+Before sample sufficiency:
+
+```text
+KEEP_SHADOW / WAIT_FORWARD_SAMPLE
+```
+
+At sample sufficiency the software still does not promote. It changes only to a
+manual review-ready state.
+
+Potential manual verdicts remain:
+
+```text
+KEEP_SHADOW
+REPAIR
+PROMOTE_PRESENTATION_ONLY
+RETIRE
+```
+
+### Runtime ownership
+
+No dedicated scheduler is introduced.
+
+After production activation, the existing external-intelligence cycle invokes:
+
+```text
+Early Evidence bridge
+→ only on PASS
+→ Early Evidence forward validator
+```
+
+An upstream bridge failure causes:
+
+```text
+SKIP_UPSTREAM_BRIDGE_NOT_PASS
+```
+
+and cannot affect BS/PAPER execution.
+
+---
+
+## Sonar→BS Conversion Attribution Contract V1 — P1.5 — 2026-10-02
+
+Model:
+
+```text
+SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0
+```
+
+Authority:
+
+```text
+decision_authority=NONE
+execution_effect=NONE
+automatic_promotion=false
+market_request=false
+changes_sonar_threshold=false
+changes_admission=false
+changes_strategy=false
+changes_entry=false
+changes_qualification=false
+ready_mutation=false
+paper_mutation=false
+telegram_mutation=false
+be_mutation=false
+live_order_change=false
+```
+
+### Forward-only bounded cohort
+
+The first production run freezes a P1.5 activation watermark. Historical episodes are not backfilled.
+
+Registration requires:
+
+```text
+bridge_first_seen_at >= activation_watermark
+AND
+causal internal Sonar stage in {BUILDING, ARMED, IGNITION, EARLY_ARMED}
+```
+
+V1 cohort bounds:
+
+```text
+MAX_COHORT_SIZE=60
+MIN_REVIEW_RESOLVED_6H=30
+```
+
+At the review gate the model becomes manual-review ready only. It cannot promote or mutate canonical behavior.
+
+### Identity contract
+
+Episode registration identity:
+
+```text
+episode_id + symbol
+```
+
+Every downstream BS chain is attributed only through:
+
+```text
+symbol + opportunity_id + generation_id
+```
+
+Opportunity-only states may be observed before a generation exists, but Entry / Qualification / READY attribution requires the exact generation identity. Symbol-only downstream joins are forbidden.
+
+### Outcome contract
+
+P1.5 does not create a price collector.
+
+It copies outcome fields only from the exact existing:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1 registration
+```
+
+using the same `episode_id + symbol` identity.
+
+Outcome reference remains:
+
+```text
+SEB_EXTERNAL_EPISODE_ANCHOR
+```
+
+so +4/+8/MFE/MAE attribution cannot be silently relabeled as a Sonar-stage price anchor.
+
+### Consumer attribution
+
+Canonical READY is bound by exact symbol/opportunity/generation. Signal Dev PAPER admission or suppression is then joined by canonical `signal_id`; admitted PAPER rows must also match exact identity fields when they are present.
+
+Canonical READY and PAPER-active READY remain distinct states.
+
+### Resolution semantics
+
+`resolved_6h_attribution_state` freezes the furthest exact conversion stage observed when the existing SEB row first resolves 6h. Later conversion may advance current observability but cannot rewrite that frozen 6h attribution.
+
+### Runtime ownership
+
+No dedicated scheduler is introduced.
+
+The existing External Intelligence sidecar chain becomes:
+
+```text
+Early Evidence bridge
+→ PASS
+Early Evidence forward validation
+→ PASS
+Sonar→BS conversion attribution
+```
+
+Any P1.5 failure is fail-open to the parent research sidecar and has no BS/PAPER execution effect.
+
+
+---
+
+## Account Intelligence Current NAV Contract V1.1 — P6 A2 — 2026-10-02
+
+Canonical model:
+
+```text
+SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1@1.1.0
+```
+
+Authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER = FORBIDDEN
+WITHDRAW = FORBIDDEN
+history_ingestion_enabled = false
+```
+
+### Read-only source order
+
+Each live A2 snapshot must:
+
+```text
+1. re-check strict API-key permissions
+2. read current Spot account balances
+3. read current Simple Earn Flexible positions
+4. read public Spot market prices
+5. reconcile and value current economic holdings
+```
+
+The authoritative current-balance sources are:
+
+```text
+GET /api/v3/account
+GET /sapi/v1/simple-earn/flexible/position
+GET /api/v3/ticker/price
+```
+
+No subscribe, redeem, order, cancel, transfer, withdrawal or historical-ledger
+mutation is part of A2.
+
+### LD receipt reconciliation
+
+An `LD*` account row must never be valued by blindly removing the `LD`
+prefix.
+
+It may be classified as:
+
+```text
+SIMPLE_EARN_FLEXIBLE_RECEIPT
+```
+
+only when all are true:
+
+```text
+the LD row has no actual Spot USDT/BTC market mark
+AND
+underlying = asset without the leading LD prefix
+AND
+that underlying asset exists in the current official Simple Earn Flexible
+Position response
+```
+
+When classified as a receipt:
+
+```text
+receipt quantity is retained for reconciliation
+receipt is excluded from Spot economic NAV
+the Simple Earn underlying totalAmount is the economic quantity valued
+```
+
+This prevents double-counting.
+
+If the underlying official Simple Earn position is absent, the LD row remains
+unvalued and the snapshot remains PARTIAL. Prefix shape alone is insufficient.
+
+A real Spot asset whose ticker happens to begin with `LD` remains a normal
+Spot asset when a valid market mark exists.
+
+### Current value scopes
+
+The following values are distinct:
+
+```text
+available_cash_usdt
+= free tradeable Spot USDT only
+
+spot_nav_usdt
+= current economic Spot balances
+  excluding reconciled Simple Earn receipt rows
+
+flexible_earn_nav_usdt
+= current marked Simple Earn Flexible underlying positions
+
+account_nav_usdt
+= spot_nav_usdt + flexible_earn_nav_usdt
+```
+
+Simple Earn holdings are not tradeable Spot cash merely because they contribute
+to account NAV.
+
+### Completeness
+
+```text
+PASS
+only when every economic Spot balance and every Flexible Earn underlying
+position has a valid valuation path
+
+otherwise
+PARTIAL
+```
+
+An incomplete snapshot must never be presented as complete account NAV.
+
+No Account Intelligence result may alter BS qualification, READY, PAPER,
+Telegram, BE, or LIVE execution.
+
+
+---
+
+## Account Intelligence Cashflow Ledger Contract V1 — P6 A3.1 — 2026-10-03
+
+Model:
+
+SPOT_V4_BINANCE_ACCOUNT_CASHFLOW_LEDGER_V1@1.0.0
+
+Authority:
+
+decision_authority = NONE
+execution_effect = NONE
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER_CREATE = FORBIDDEN
+WITHDRAW_CREATE = FORBIDDEN
+trade_history_ingestion_enabled = false
+
+A3.1 sources are signed read-only Binance USER_DATA GET endpoints:
+
+GET /sapi/v1/capital/deposit/hisrec
+GET /sapi/v1/capital/withdraw/history
+GET /sapi/v1/asset/transfer
+
+Every run must first re-check:
+
+GET /sapi/v1/account/apiRestrictions
+
+and fail before history reads if strict read-only permission no longer passes.
+
+Event identity:
+
+DEPOSIT:<deposit id>
+WITHDRAWAL:<withdrawal id>
+INTERNAL_TRANSFER:<tranId>:<transfer type>
+
+Same-id same-content events dedupe idempotently.
+Same-id conflicting content fails closed.
+
+Accounting classification:
+
+deposit/withdrawal = EXTERNAL flow
+Spot-adjacent wallet transfer = INTERNAL flow
+
+Internal transfers must never be counted as external deposits/withdrawals or
+trading PnL.
+
+Timestamp policy:
+
+- Binance epoch-ms source time may be normalized to UTC and WIB.
+- withdrawal string time must remain timezone-unresolved until a verified
+  source timezone rule is frozen.
+- no inferred timezone is permitted.
+
+Privacy:
+
+account event amounts/assets/ids remain in protected runtime artifacts and are
+not Git documentation content.
+
+A3.1 does not authorize trade/fill history backfill. Binance Spot fills remain
+A3.2 and require a bounded per-symbol discovery strategy.

@@ -94,10 +94,16 @@ function renderSources(source) {
   if (!rows.length) { root.innerHTML = '<div class="v2-empty">Source health belum tersedia.</div>'; return; }
   root.innerHTML = rows.map(function(row){
     let cls = "fresh"; if (row.status === "ERROR") cls = "error"; else if (row.status !== "FRESH") cls = "empty";
-    return '<article class="v2-source-card"><div class="v2-source-head"><span class="v2-source-name" title="' +
-      esc(row.source_name) + '">' + esc(row.source_name) + '</span><span class="v2-status ' + cls + '">' +
+    const recovery = row.recovered_after_retry
+      ? "recovered after " + String(row.fetch_attempts || 2) + " attempts" +
+        (row.last_fetch_error ? " · " + row.last_fetch_error : "")
+      : "";
+    const healthDetail = row.error || recovery || "fetch ok";
+    const attemptNote = row.recovered_after_retry ? " · retry x" + esc(row.fetch_attempts || 2) : "";
+    return '<article class="v2-source-card" title="' + esc(healthDetail) + '"><div class="v2-source-head"><span class="v2-source-name" title="' +
+      esc(row.source_name) + '">' + esc(row.source_name) + '</span><span class="v2-status ' + cls + '" title="' + esc(healthDetail) + '">' +
       esc(row.status) + '</span></div><small>' + esc(row.family) + ' · ' + esc(row.parsed_event_count ?? 0) +
-      ' event</small><small>latest ' + esc(ageLabel(row.latest_event_at)) + '</small></article>';
+      ' event' + attemptNote + '</small><small>latest ' + esc(ageLabel(row.latest_event_at)) + '</small></article>';
   }).join("");
   document.getElementById("sourceStamp").textContent = "updated " + ageLabel(source.evaluated_at) + " ago";
 }

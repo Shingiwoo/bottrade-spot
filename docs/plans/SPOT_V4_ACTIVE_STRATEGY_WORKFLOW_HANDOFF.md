@@ -1,3 +1,121 @@
+## P6 A3.2 symbol-backlog repair deployed — 2026-10-03
+
+First live A3.2 query failed locally with:
+
+```text
+SYMBOL_BUDGET_EXCEEDED:103>40
+```
+
+Repair is deployed at exact SHA:
+
+```text
+98cacb56885c2b42ca0f874866ab30c4d645fbac
+```
+
+Validation:
+
+```text
+source/runtime parity = 3/3 PASS
+focused tests = 13/13 PASS
+py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+```
+
+New bounded behavior:
+
+```text
+discovered universe <= 200
+query batch/run <= 40
+myTrades requests/run <= 80
+partial window = FROZEN
+next run = RESUME remaining symbols
+```
+
+Live root rerun remains pending. P6 A4 remains blocked until A3.2 reaches
+`PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER`.
+
+## P6 A3.2 Account Trade/Fill Ledger source — 2026-10-03
+
+A3.1 is COMPLETE. The next Account Intelligence tranche is now source-ready:
+
+```text
+P6 A3.2 Account Trade/Fill Ledger
+model = SPOT_V4_BINANCE_ACCOUNT_TRADE_FILL_LEDGER_V1@1.0.0
+status = SOURCE READY / LIVE ROOT RUN PENDING
+focused tests = 11/11 PASS
+```
+
+Bounded discovery only; no exchange-wide brute-force:
+
+```text
+A2 account assets/valuation paths
++ A3.1 cashflow assets
++ <=29d SPOT daily account snapshots
++ current open orders
++ existing ledger
++ operator explicit symbols
+        ↓
+max 40 candidate symbols
+        ↓
+myTrades recent probe
+        ↓
+<=24h fallback windows only when needed
+max 80 myTrades requests
+```
+
+V1 does not claim full account-wide symbol coverage. Realized PnL remains
+deferred to P6 A4.
+
+Live gate after exact-SHA deployment:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_trade_fill_ledger_v1.sh --lookback-days 29
+```
+
+## P6 A3.1 final live acceptance — 2026-10-03
+
+```text
+PASS_A3_1_CASHFLOW_LEDGER
+FINAL_STATUS=PASS_P6_A3_1_CASHFLOW_LEDGER
+event_count=1
+deposit_count=0
+withdrawal_count=0
+internal_transfer_count=1
+artifact_integrity=PASS
+permission_recheck=PASS
+```
+
+A3.1 is COMPLETE. Exact live account amounts remain runtime-private.
+
+Naming rule for the next tranche:
+
+```text
+P6 A3.2 Account Trade/Fill Ledger
+```
+
+This name is mandatory in handoff/docs because `A3.2 Expected Move` already
+exists as a separate research component.
+
+
+## P6 A3.1 operator gate — 2026-10-03
+
+A3.1 first live run failed at universal-transfer decoding with
+`TRANSFER_ROWS_NOT_LIST`. Compatibility repair PR #656 is deployed at exact
+SHA `b7f6eb79bc1977febfa64064c6fc8b6824849ee9`.
+
+Validation: source/runtime parity 3/3 PASS, focused tests 13/13 PASS,
+py_compile PASS, wrapper syntax PASS. No restart or scheduler change.
+
+Remaining operator gate:
+
+```bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_cashflow_ledger_v1.sh --lookback-days 30
+```
+
+A3.1 live artifact has now been reviewed and passes. P6 A3.2 Account Trade/Fill Ledger remains NOT STARTED.
+
 # Spot V4 — Active Strategy Workflow & Handoff
 
 **Status:** ACTIVE_CANONICAL_WORK_PLAN  
@@ -5,7 +123,242 @@
 **Repository:** `Shingiwoo/bottrade-spot`  
 **Purpose:** starting point for the next engineering chat/session.
 
-New sessions should read this file first, then SGT-1/2/3 and the canonical registry.
+New sessions must first read:
+
+1. `README.md`;
+2. `docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md`;
+3. `docs/canonical/SYSTEM_CONTRACT.md`;
+4. `docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`;
+5. this Active Strategy Workflow handoff;
+6. the relevant SGT/research/release documents and canonical registry.
+
+Current program priority is to make research and observation converge into measurable BS decision improvement. Every continuing research stream must map to a declared decision target and end in `PROMOTE_CANDIDATE`, `REPAIR`, `KEEP_COLLECTING_UNTIL_DECLARED_GATE`, `RETIRE`, or `CONSOLIDATE_WITH_EXISTING_RESEARCH`. Technical freshness alone is not a reason to keep a research stream indefinitely.
+
+### P1.4 SEB manual review closeout — 2026-10-02
+
+```text
+P1.4 gate >=30 resolved6h = PASSED
+frozen review resolved6h = 39
+
++4% 6h = 15 / 39 = 38.46%
++8% 6h = 3 / 39 = 7.69%
+false attention = 24 / 39 = 61.54%
+
+internal match = 178 / 181 = 98.34%
+median external lead = 3.8516 min
+
+VERDICT = KEEP_SHADOW_AS_ATTENTION_ONLY
+BS/READY/Entry authority change = NONE
+automatic promotion = NO
+```
+
+Persistence at registration is a future hypothesis only: 6/8 +4% within 6h,
+but n=8 and same-cohort validation forbid promotion.
+
+Canonical review:
+`docs/plans/SPOT_V4_P1_4_SEB_MANUAL_REVIEW_20261002.md`
+
+Next core-BS task: refresh P1.3 consumed-plan exact Binance 1m forensic against
+the advanced comparison cohort.
+
+
+### P1.3 consumed-plan forensic refresh — 2026-10-02
+
+```text
+exact Binance 1m rows audited = 50
+
+PRIMARY = 12 TP1 / 12 STOP / 6 OPEN
+REPEAT  = 5 TP1 / 13 STOP / 2 OPEN
+
+holdout watermark = 2026-10-02T05:19:29.953264Z
+PRIMARY independent decisive = 2 / 30
+REPEAT independent decisive  = 1 / 30
+
+HUMA holdout:
+observer = OPEN
+exact 1m = STOP_FIRST
+first stop = 2026-10-02 07:51 UTC
+
+policy gate = KEEP_COLLECTING
+canonical retry/stop/risk mutation = NONE
+```
+
+P1.3 evidence refresh is complete and no longer blocks engineering. P1.4 manual
+review is also closed. P3/R5/P4 remain forward-evidence collecting.
+
+Next core-BS implementation phase: **P6 Account Intelligence / actual capture
+attribution**, beginning read-only and preserving the BS/BE authority boundary.
+
+
+### P6 A1 Account Intelligence security gate — 2026-10-02
+
+```text
+source = READY
+credential connection = NOT_CONFIGURED
+
+permission endpoint = /sapi/v1/account/apiRestrictions
+permission authority = SECURITY GATE ONLY
+
+balance/history ingestion = false
+order/cancel/transfer/withdraw = FORBIDDEN
+
+A2 must not start until:
+PASS_A1_READ_ONLY_CONNECTION
+```
+
+Credential installation is a separate explicit operator action because the
+secret file is root-owned 0600. No credential value belongs in Git/chat/logs.
+
+
+### P6 A1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = e380bc0d6fc9ea7aa27070540416a53cbfc57557
+runtime source parity = 3/3 PASS
+tests = 8/8 PASS
+
+current status = A1_NOT_CONFIGURED
+live Binance permission verification = PENDING
+
+A2 balance/NAV ingestion = BLOCKED
+history ingestion = BLOCKED
+ORDER/CANCEL/TRANSFER/WITHDRAW = FORBIDDEN
+```
+
+Operator root action required before P6 can continue:
+
+`sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/install_spot_v4_binance_account_intelligence_key_v1.sh`
+
+
+### P6 A1 canonical secret path — 2026-10-02
+
+```text
+/data/binance/account-intelligence.env
+owner = root
+mode = 0600
+
+old /etc/bottrade-spot/spot-v4-account-intelligence.env = REMOVED
+operator move = PASS
+```
+
+The Account Intelligence key remains separate from
+`/data/binance/binance-api.md` used by BE. Live A1 permission verification is
+still required before A2.
+
+
+### P6 A1 canonical secret-path runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 435d8586b08f8e87b0ac82037fce9236414e7144
+/data/binance/account-intelligence.env = CANONICAL
+/etc/bottrade-spot/spot-v4-account-intelligence.env = RETIRED
+runtime path regression = 9/9 PASS
+live read-only permission = PENDING ROOT VERIFICATION
+A2 = BLOCKED
+```
+
+### P6 A2 current Spot balance/NAV — 2026-10-02
+
+```text
+A1 = PASS_A1_READ_ONLY_CONNECTION
+key fingerprint = 85e4ba0b444d
+
+A2 source = READY
+live exact-SHA snapshot = PENDING
+
+GET /api/v3/account = read only
+GET /api/v3/ticker/price = public valuation
+history = NOT ENABLED
+execution authority = NONE
+```
+
+### P6 A2 runtime cutover — 2026-10-02
+
+```text
+DEPLOY_SHA = fd52096e8f54ca2955553c034acced7fd7091f59
+A2 source/runtime = ACTIVE
+live balance/NAV snapshot = PENDING ROOT RUN
+A3 history = NOT STARTED
+```
+
+### P6 A2 LD / Simple Earn reconciliation — 2026-10-02
+
+```text
+first live A2 = PARTIAL
+raw rows = 22
+LD unvalued = 17
+
+repair source = READY
+schema = 1.1.0
+Simple Earn flexible position = read-only source
+LD receipt heuristic stripping = FORBIDDEN
+double-count = BLOCKED
+focused tests = 11/11 PASS
+
+live repaired snapshot = PENDING
+A3 = BLOCKED
+```
+
+### P6 A2 v1.1 runtime closeout — 2026-10-02
+
+```text
+DEPLOY_SHA = 6221a0bf2c9e9accc5356fba4cfd51546da43c72
+schema = 1.1.0
+LD receipt reconciliation = ACTIVE
+Simple Earn Flexible Position read = ACTIVE
+live rerun = PENDING ROOT
+A3 = BLOCKED
+```
+
+### P6 A3.1 cashflow ledger — 2026-10-03
+
+A3.1 source = READY
+deposits/withdrawals = account-wide read-only
+internal transfers = Spot-adjacent read-only
+trade fills = deferred A3.2
+idempotent event ledger = YES
+account values in Git = NO
+live exact-SHA run = PENDING
+
+### P6 A3.1 runtime cutover — 2026-10-03
+
+DEPLOY_SHA = b9f7ca80b43fee8210bbff2f1d9192ef1b86ead4
+A3.1 runtime source = ACTIVE
+live root history query = PASS
+A3.1 final status = COMPLETE
+P6 A3.2 Account Trade/Fill Ledger = NOT STARTED
+
+### Primary-objective research roadmap audit — 2026-10-02
+
+The current roadmap is now frozen in:
+
+`docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md`
+
+Immediate order:
+
+```text
+P1.1 FAST Admission review
+P1.2 consolidated FAST False-Negative 2h/6h/12h review
+P1.3 consumed-plan PRIMARY STOP forensic
+P1.4 SEB keep until declared >=30 resolved 6h gate
+
+P2   A4 Strategy/Profile research integration from A3.2
+P3   Expected Move / R4.1 target-depth integration
+P4   R5 forward promotion + early FAST_PULLBACK repair diagnostic
+P5   bounded MI capability, starting with MI-R0/MI-R1 audit/design
+P6   Account Intelligence / actual capture attribution
+P7   final presentation
+```
+
+Market Intelligence verdict at this checkpoint:
+
+```text
+MI_CAPABILITY_NEEDED         = YES
+LEGACY_MI_STACK_REACTIVATION = NO
+FULL_MI_REACTIVATION_NOW     = NO
+```
+
+The standalone `/home/market-intelligence` services remain disabled. MI should return only as a bounded read-only capability under current `bottrade-spot` ownership and exact opportunity/generation identity; the Phase-9 retired external dependency must not be restored.
 
 For Micro Sonar / Market-Mover forward repair after PR #474/#475, read:
 
@@ -96,6 +449,896 @@ Operator goal: keep the data system complex but make root Live simple. FUI-0 aud
 `docs/plans/SPOT_V4_LIVE_UI_ONE_SCREEN_COMPARISON_BOARD_V3_20261001.md`
 
 FUI-2A One-Screen Comparison Layout is source-complete from base `fdfb034c35430bc7b1deabb2ed996219bfb8e45d`: Market Movers stays first, then a desktop comparison row with a fail-closed Trade Decision Board shell beside a compact Rotation Candidates source panel, followed by Open PAPER Positions and Candidate Detail. Trade Decision Board controls are intentionally disabled until FUI-2B, so no synthetic decision row/ENTRY authority exists. Rotation Candidates remains a distinct broader source pool, top 10 by current source order, with compact Stage/Flow/Freshness/Move-Room columns and row-click detail. Focused gate = 74/74 PASS; isolated HTTP acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-2B Trade Decision Board read-model is source-complete from base `667699b508f7d5d20036ed32b4fb882fa62bbbfb`. Board modes ALL/FAST/MEDIUM/HOLD/ROTATION and actions ALL/ENTRY/NEAR/WATCH/WAIT are active. `ENTRY NOW` requires a current `ready_pending_positions` row with `position_state=READY` plus valid entry/invalidation/target geometry and exclusion from economic OPEN; `active_signals` is never referenced as entry authority. PRE-SIGNAL rows map only to NEAR/WATCH/WAIT/EXTENDED/INVALID from current causal evidence and anti-chase. Ranking is lexicographic, not a new magic score. OPEN rows appear only as ROTATION context; no auto sell/buy. READY selection clears on refresh if current READY disappears. Focused regression = 84/84 PASS; isolated HTTP/source acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-2C Compact Rotation Candidates/source-view hardening is source-complete from base `4b21fa80499500c20cea3227c0bd64b9b3b51fa4`. Rotation Candidates now consumes only validated `rotation_candidates` rows and preserves its distinct PRE-SIGNAL source identity. Valid source scopes are `UNIFIED_OPPORTUNITY` (canonical identity + opportunity_id) and `FRESH_ROTATION_RESERVE` (no canonical identity/opportunity_id); invalid source rows are excluded fail-closed. No generic `candidates` fallback remains for source rendering or symbol lookup. Presentation order is never re-sorted; `presentation_rank` is screen order while `source_rotation_rank` remains provenance and may have valid gaps. Rows expose compact UNIFIED/RESERVE + source-rank provenance and retain scope/opportunity metadata for detail. Source selection/refresh uses `ROTATION_SOURCE` and the same validated contract. Focused regression = 94/94 PASS; isolated source acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-3 Universal Click / stale-selection protection is source-complete from base `f88b8f690c75a0b642b603a3befb05b09e739b22`. Top Gainers, Top Losers, Trade Decision Board, Rotation Candidates, and Open PAPER all route to one Candidate Detail; dedicated mover-copy/PAPER-pin/PAPER-copy controls stop propagation. Selection identity now includes source + symbol + opportunity/generation/signal/plan identifiers where available, Market Mover window context, and a monotonic selection version. Refresh reconciliation is centralized and fail-closed: same symbol with a new opportunity/generation is cleared instead of rebound, external rows never fall back to stale snapshots, and late Sonar/deep-detail responses require request sequence + selectionVersion + current identity. Focused regression = 104/104 PASS; isolated HTTP/source acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-4 Candidate Detail compact is source-complete from rebased main `1758e54c526c7b4dfe91dcb90528abd5686924e5` (includes Live Monitor V2 / External Intelligence Shadow PR #543). Default detail is now compact 01 CURRENT CONDITION / 02 SONAR / 03 ACTIONABILITY / 04 NEXT CONDITION. Section 05 appears only for a current real READY/OPEN plan identity and renders only fields that actually exist; section 06 additionally requires valid entry/invalidation/target geometry. PRE-READY/WAIT/INVALID cannot open 05/06 even if geometry-like fields are present in a synthetic fixture. Current plan lookup includes economic OPEN first and current valid READY second. Natural lifecycle changed INITUSDT READY→OPEN during the session without UI mutation; final acceptance had 3 OPEN and 0 READY. Rebased focused regression including upstream Live Monitor V2/External Intelligence compatibility = 117/117 PASS; isolated HTTP/source acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-5 Deep lazy detail V3 alignment is source-complete from base `a791e9acac43c41a2afc64c865d113879ec891f2`. Candidate Detail now exposes only three explicit deep actions: Detection Evidence, Full Structure, Extended Targets. Initial root and normal row selection issue zero deep-detail request; the first explicit action performs one bounded per-symbol fetch and later actions reuse the current identity-bound cache. The operator-facing Cache/Version Identity section is removed while identity remains internal for stale guards. Extended Targets now supports current OPEN or READY real plans, requires valid entry/invalidation/target geometry, caps at TP10, and falls back to current plan opportunity/generation identity when the symbol is no longer a Rotation candidate. WAIT/PRE-SIGNAL remains `NO_CURRENT_PLAN_GEOMETRY` with no fake entry/SL/targets. Focused regression = 127/127 PASS; isolated HTTP/source acceptance = PASS. Production remains `a8bd30547b60aa578d748b1ee6e1d6a563f93504`. FUI-6 Copy Detail + Clear V3 alignment is source-complete from base `1d24e1f386923484086bb7d0e8f2d9f6e1795a4d`. Copy Detail now uses `BOTTRADE SPOT — CANDIDATE DETAIL`, current validated selection only, omits unavailable/placeholder fields, keeps 05 real-plan and 06 valid-geometry gates separate, and includes only the explicitly loaded deep section. Stale external snapshots cannot be copied. Clear now only invalidates selected coin and rerenders visible selection-dependent surfaces; mover window, Decision Board mode, and action filter remain unchanged. Client target geometry now requires positive target prices and MFE/MAE is omitted unless both metrics really exist. Focused regression = 136/136 PASS; isolated HTTP/source acceptance = PASS. Production changed independently via Live Monitor V2 cutover to `4388badf404322f3072fd3e8878c0c29f17acc40` with receipt `PASS_LIVE_MONITOR_V2_EXACT_SHA_CUTOVER`; FUI-6 did not deploy or restart anything. Production root remains app.js 10a29/app.css 10a28, while FUI-2B..FUI-6 remain source-only. FUI-7 Performance/mobile acceptance is source-complete from base `d8b0a4d9e4f2af91a04077e74089f4b38f18ab9d`. Root bootstrap now uses `/api/v3/live-root` (`SPOT_V4_LIVE_ROOT_COMPACT_V1`) instead of the full `/api/latest`: measured 153,004 bytes / 11.89ms p50 versus ~4.51MB / ~1.21s p50 for the full snapshot. Heavy signal history, observation payload and Market Mover rank_index are excluded; initial API footprint is 4 requests / 265,020 bytes with zero deep-detail request. Candidate Detail p50 was 1.37–2.06ms for five symbols. Production warm mover freshness was connected/non-stale with 113ms event age, backend connection=1, browser Binance connection=0; isolated source reached steady-state at T+4s. Rapid-switching guards remain intact. Desktop internal-overflow and responsive mobile source contracts PASS; Candidate Detail mobile header/actions were hardened at <620px. No browser binary exists on VPS, so mobile acceptance is source-contract rather than screenshot/pixel-level. Regression = 144/144 PASS. Production remains Live Monitor V2 release `4388badf404322f3072fd3e8878c0c29f17acc40`; FUI-2B..FUI-7 remain source-only. FUI-8 pre-cutover is source-ready from base `e07102f00678686fdfc295f4b7dcb41d4b1b85dc`. New root-only `deploy/final_live_ui_v3_fui8/cutover.sh` stages only exact Git blobs, verifies script provenance + per-file SHA256 parity, creates immutable `presentation/releases/<SHA>`, atomically moves `presentation/current`, restarts only `fresh-rotation-web.service`, performs Final V3 HTTP/compact-root/deep-detail/Live Monitor V2/External Intelligence/mover freshness acceptance, and auto-rolls back on failure. Old UI-R2 acceptance and the prior port-877 typo are not reused. Release permissions use explicit 0755 directories / 0644 files. Focused gate = 150/150 PASS; isolated acceptance + non-root rc77 guard PASS. Production remains `4388badf404322f3072fd3e8878c0c29f17acc40`. After merge, detached exact-SHA validation is required, then root cutover command; final Git closeout happens only after receipt/runtime verification. Hard gates remain: ENTRY NOW requires real current plan geometry; Sonar/horizon/mover rank never create READY; OPEN positions are rotation context only; `active_signals` is never ENTRY authority.
+
+
+### Sonar Early Evidence Bridge repair plan — 2026-10-01
+
+Before changing Sonar visibility, early-detection handoff, Trade Decision Board early-attention sources, or Candidate Detail early-detection semantics, read:
+
+`docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_REPAIR_PLAN_V1_20261001.md`
+
+Operator fixtures HEMIUSDT and MOVRUSDT exposed a specific gap: useful early-mover evidence exists in External Intelligence / CoinSonar V2 and internal Sonar layers, but the main Live workflow may surface it too late, lose the earlier peak/first-detection story when current state becomes NORMAL/WATCH/DECAY/EXTENDED, or fail to carry it into the Trade Decision Board at all.
+
+The repair target is therefore:
+
+~~~
+early detection
+→ bounded first/peak/persistence memory
+→ causal join to current BS
+→ operator-visible Trade Decision Board / Candidate Detail
+~~~
+
+It is **not**:
+
+~~~
+external Sonar -> READY
+external Sonar -> PAPER
+external Sonar -> Telegram signal
+external Sonar -> BE / LIVE
+~~~
+
+Existing PR #551 safety remains authoritative: CoinSonar V2 / External Intelligence is evidence-only with `decision_authority=NONE` and `execution_effect=NONE`.
+
+Required first session is **SEB-0 read-only timeline audit** only. Reconstruct HEMI and MOVR from raw causal timestamps, identify the exact handoff point where operator visibility is lost, and do not change thresholds, READY authority, anti-chase, or canonical gates in that session.
+
+
+### Candidate Workspace CW-1 implementation checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-0 = PASS_READ_ONLY_AUDIT
+CW-1 = PRODUCTION_ACTIVE
+DEPLOY_SHA = ce12d9d0273c8d752d8bcd33fb678436fc14f69e
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+CW-1 supersedes the older root 50/50 comparison layout only at presentation level:
+
+~~~text
+Trade Decision Board = full width / compact
+Rotation Candidates  = full width / detailed
+~~~
+
+Preserved unchanged:
+
+~~~text
+Candidate Detail remains on root until CW-6
+no /candidate route yet
+no chart/OHLC endpoint yet
+no alert subsystem yet
+no BS/READY/PAPER/Telegram/BE/LIVE-order mutation
+SEB forward cohort/watermark unchanged
+~~~
+
+Validation source: isolated Git archive of the implementation branch on the VPS; 8 zero-fixture static regression functions PASS. System Python on the host does not include pytest, so this checkpoint does not claim a full pytest suite run.
+
+CW-1 exact-SHA production cutover is accepted and post-deploy health/root-marker verification passed.
+
+Next Candidate Workspace step: **CW-2 — Candidate Workspace shell**.
+
+### Candidate Workspace CW-2 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+DEPLOY_SHA = f39917e0d9e7ce87f57e31d53d0ce0da9c7555f2
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+/candidate?symbol=
+workspace header with BTC + USDT.D
+backend-only Binance Spot USDT symbol validation
+MOVR -> MOVRUSDT normalization
+universal symbol search
+collapsed Candidate Detail / BS Plan
+chart-only symbol semantics:
+  CURRENT BS CANDIDATE = NO when absent
+  CURRENT PLAN = NONE when absent
+stale request sequence guard
+transitional root Open Chart action
+~~~
+
+Explicitly not implemented:
+
+~~~text
+CW-3 candle/chart backend
+CW-4 three-chart grid
+CW-5 SnR + HH/HL/LH/LL overlays
+CW-6 root row click cutover
+ALERT-1..3
+P6 Account Intelligence
+~~~
+
+Validation on isolated VPS Git archive:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW-2 + CW-1 + FUI-3 static/regression = 19 PASS
+app import + symbol status = PASS
+live backend validation:
+  BTC -> BTCUSDT supported
+  MOVR -> MOVRUSDT supported / current BS candidate YES / plan AVAILABLE
+  nonexistent pair -> 404 fail closed
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+Project venv does not currently contain pytest, so no full pytest-suite claim is made.
+
+CW-2 exact-SHA production cutover is accepted. Post-deploy health, route, MOVR validation, invalid-pair fail-closed behavior, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-3 — backend chart endpoint + one 5M chart**.
+
+### Candidate Workspace CW-3 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 3c107e966e91bbc56a7f5ecf680d6b7f19470c46
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+/api/v2/candidate-chart/{symbol}
+Binance Spot REST /api/v3/klines
+5M only
+default candles = 180
+bounded candles = 60..240
+backend cache = 5s
+backend-only market fetch
+same CW-2 Spot-USDT symbol validation
+one 5M candlestick chart
+manual Refresh 5M
+stale request + AbortController protection
+no BS Entry/SL/TP lines
+no SnR / HHHL overlays
+browser Binance connections = 0
+~~~
+
+Official Binance Spot documentation rechecked 2026-10-02: `GET /api/v3/klines` supports 5m, has request weight 2, maximum limit 1000, and returns the canonical 12-field OHLCV tuple. CW-3 deliberately caps the presentation endpoint to 240 candles and enables only 5m.
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW3/CW2/CW1/FUI3 zero-fixture regression = 25 PASS
+live direct MOVR 5M = PASS / 60 candles
+15M blocked in CW-3 = PASS
+limit >240 blocked = PASS
+ephemeral HTTP /candidate = PASS
+ephemeral HTTP MOVR 5M = PASS / 180 candles
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+No full pytest-suite claim: the presentation venv currently has no pytest module.
+
+CW-3 exact-SHA production cutover is accepted. Post-deploy health, MOVR 5M/180 candle response, 15M block, candle-limit guard, invalid-pair fail-closed behavior, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-4 — full 3-chart workspace (5M / 15M / 1H + independent selectors)**.
+
+### Candidate Workspace CW-4 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 113730b5a21e6a6dac1e85eb02b8dc705b7fa4fd
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Implemented:
+
+~~~text
+same-symbol Chart A default 5M
+same-symbol Chart B default 15M
+same-symbol Chart C default 1H
+
+independent selectors on every chart:
+5M / 15M / 30M / 1H / 4H / 1D
+
+backend endpoint remains:
+/api/v2/candidate-chart/{symbol}
+
+bounded candles:
+default = 180
+min = 60
+max = 240
+backend cache = 5s
+
+per-chart request version
+per-chart AbortController
+workspace selection-version guard
+responsive desktop 3-column / mobile 1-column
+browser Binance connections = 0
+~~~
+
+CW-4 explicitly does not add:
+
+~~~text
+SnR
+HH / HL / LH / LL
+BS Entry / SL / TP chart lines
+alerts
+root Candidate Detail removal
+BS/READY/PAPER/Telegram/BE/LIVE authority
+~~~
+
+Latest official Binance Spot REST documentation was rechecked before implementation. `GET /api/v3/klines` currently supports all frozen selector intervals used by CW-4 (`5m`, `15m`, `30m`, `1h`, `4h`, `1d`), has IP request weight 2, and maximum limit 1000. BOTTRADE remains stricter at 60..240 candles.
+
+Validation after merge-forward with concurrent P4 main changes:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW4/CW3/CW2/CW1/FUI3 scoped regression = 32 PASS
+backend all 6 intervals / 60 candles = PASS
+ephemeral Candidate Workspace page = PASS
+default triple HTTP:
+  5M / 180 = PASS
+  15M / 180 = PASS
+  1H / 180 = PASS
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+~~~
+
+The presentation venv still does not include pytest, so no full pytest-suite claim is made.
+
+CW-4 exact-SHA production cutover is accepted. The canonical production-changing receipt is `SPOT_V4_CANDIDATE_WORKSPACE_CW4-113730b5-20261002T071540Z`; the later `072429Z` run is an idempotent verification because CW-4 was already active. Post-deploy health, all six intervals, fail-closed guards, zero browser Binance connections, and SEB watermark preservation all PASS.
+
+Next P7 step: **CW-5 — SnR + HH/HL/LH/LL presentation overlays only**.
+
+### Candidate Workspace CW-5 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = PRODUCTION_ACTIVE
+CW-5 = PRODUCTION_ACTIVE
+DEPLOY_SHA = b78c028d9e45f5e09bb909a24281de9602d6e1a8
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Overlay contract:
+
+~~~text
+model = PRESENTATION_CANDLE_PROJECTION_V1
+source = CHART_CANDLES_ONLY
+provenance = PRESENTATION_ONLY_NOT_BS_STRUCTURE
+decision_authority = NONE
+execution_effect = NONE
+overlay_bs_authority = false
+~~~
+
+Method:
+
+~~~text
+confirmed pivot span = 2 candles left + 2 candles right
+HH/LH compare confirmed pivot highs
+HL/LL compare confirmed pivot lows
+
+SnR lookback = 120 candles
+tolerance = max(current close * 0.25%, median candle range * 0.75)
+max = 3 support + 3 resistance
+multi-touch clusters preferred
+~~~
+
+Boundary:
+
+~~~text
+chart overlay != BS structure_1h / structure_4h
+chart overlay != Entry / SL / TP
+chart overlay != READY decision
+chart overlay is never consumed by BS/BE
+~~~
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 38 PASS
+MOVR live 5M/15M/1H = PASS
+HH / HL / LH / LL observed
+SnR observed
+browser Binance connections = 0
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+CW-5 exact-SHA production cutover is accepted. Post-deploy verification confirms all six chart intervals, SnR + HH/HL/LH/LL projection provenance, fail-closed guards, zero browser Binance connections, and SEB watermark preservation. Forward evidence has independently reached manual review sufficiency but remains KEEP_SHADOW with no automatic promotion.
+
+Next P7 step: **CW-6 — final root navigation cutover**.
+
+### Candidate Workspace CW-6 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1 = PRODUCTION_ACTIVE
+CW-2 = PRODUCTION_ACTIVE
+CW-3 = PRODUCTION_ACTIVE
+CW-4 = PRODUCTION_ACTIVE
+CW-5 = PRODUCTION_ACTIVE
+CW-6 = PRODUCTION_ACTIVE
+DEPLOY_SHA = c2d939a76ada7086ecf7dac9e6865631a13f3b78
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Root navigation contract:
+
+~~~text
+all candidate-context row clicks
+→ /candidate?symbol=<SYMBOL>&source=<PRESENTATION_SOURCE>
+
+root Candidate Detail panel = removed
+root Open Chart transition button = removed
+root deep-detail action buttons = removed
+root candle preload = none
+~~~
+
+Covered root surfaces:
+
+~~~text
+Sonar Current Pulse
+Sonar Recent Strong
+Market Gainers
+Market Losers
+Rotation Source
+Trade Decision Board READY / OPEN_CONTEXT / CANDIDATE / EARLY_EVIDENCE
+Open PAPER Positions
+FAST / MEDIUM / HOLD horizon projection
+Rotation Review replacement candidate
+~~~
+
+Dedicated row controls preserve stopPropagation, so copy/pin operations do not navigate.
+
+Candidate Workspace keeps CW-5 state:
+
+~~~text
+3 charts
+5M / 15M / 1H defaults
+independent TF selectors
+SnR + HH/HL/LH/LL presentation overlays
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+~~~
+
+Validation:
+
+~~~text
+Node syntax = PASS
+CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 45 PASS
+isolated root HTTP = PASS
+Candidate Workspace CW-5 preservation = PASS
+health decision_authority = NONE
+~~~
+
+Binance Spot changelog was rechecked before CW-6. CW-6 adds no Binance endpoint, websocket, market-data, account, or execution contract.
+
+CW-6 exact-SHA production cutover is accepted. Root Candidate Detail is retired, candidate-context rows route to the dedicated Candidate Workspace, CW-5 charts/overlays remain preserved, browser Binance connections remain 0, and SEB watermark/authority remain unchanged.
+
+Next P7 stage: **ALERT-1 — Price/Move + BS Entry alert**.
+
+### ALERT-1 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = PRODUCTION_ACTIVE
+DEPLOY_SHA = a6d54b473fd57d931aa26f71b6a6522b9c828abc
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Alert types:
+
+~~~text
+PRICE: ABOVE / BELOW / ENTER_ZONE
+MOVE: UP_PCT / DOWN_PCT, baseline captured at ARM
+BS_ENTRY: READY only, reads canonical ready_pending_positions
+~~~
+
+Lifecycle:
+
+~~~text
+explicit ARM required
+one-shot default
+repeat explicit only
+repeat uses re-cross latch
+CANCEL manual
+EXPIRED by TTL
+TRIGGERED one-shot terminal
+~~~
+
+Storage / notification:
+
+~~~text
+browser localStorage only
+engine runs while Candidate Workspace tab is open
+web Notification permission requested only on ARM
+permission denied/unsupported -> lifecycle remains visible in-page
+no service worker
+no Telegram delivery
+~~~
+
+Market source:
+
+~~~text
+backend GET /api/v3/ticker/price
+single-symbol IP weight = 2
+Binance data source = Memory
+BOTTRADE cache TTL = 2s
+stale after = 10s
+stale market cannot trigger PRICE/MOVE
+browser Binance connections = 0
+~~~
+
+BS Entry:
+
+~~~text
+canonical snapshot only
+supported target = READY
+stale BS source cannot trigger
+already-READY at ARM is rejected
+alert never creates or mutates READY
+~~~
+
+Authority:
+
+~~~text
+decision_authority = NONE
+execution_effect = NONE
+bs_mutation = false
+ready_mutation = false
+paper_mutation = false
+telegram_mutation = false
+be_mutation = false
+live_order_mutation = false
+~~~
+
+Validation:
+
+~~~text
+Python compile = PASS
+Node syntax = PASS
+ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 54 PASS
+live MOVR alert snapshot = PASS
+workspace alerts_active = PASS
+invalid Spot symbol fail closed = PASS
+~~~
+
+ALERT-1 exact-SHA production cutover is accepted. Post-deploy verification confirms fresh backend price snapshots, READY-only canonical BS alert contract, fail-closed invalid-symbol handling, browser Binance connections 0, CW-6 root preservation, CW-5 workspace preservation, and unchanged SEB authority.
+
+Next P7 stage: **ALERT-2 — Custom Plan import / strict JSON validation / preview / explicit ARM**.
+
+### ALERT-2 source checkpoint — 2026-10-02
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = PRODUCTION_ACTIVE
+ALERT-2 = PRODUCTION_ACTIVE
+DEPLOY_SHA = 79a61731cdad77d8b49acc41007e12970254d47d
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_CUTOVER
+~~~
+
+Custom plan model:
+
+~~~text
+SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1
+authority = USER_MANUAL_ALERT
+decision_authority = NONE
+execution_effect = NONE
+canonical_ready = false
+automatic_promotion = false
+ready_mutation = false
+paper_mutation = false
+canonical_telegram_signal_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+V1 geometry:
+
+~~~text
+side = LONG / SHORT
+timeframe = 5M / 15M / 30M / 1H / 4H / 1D
+entry.type = ZONE
+LONG invalidation < entry.low
+SHORT invalidation > entry.high
+targets = 1..10 and monotonic in trade direction
+expires_in_hours = 0.25..72
+repeat = boolean
+note <= 500 chars
+~~~
+
+Enabled conditions:
+
+~~~text
+PRICE_IN_ZONE
+PRICE_ABOVE
+PRICE_BELOW
+CANDLE_CLOSE_ABOVE
+CANDLE_CLOSE_BELOW
+MOVE_UP_PCT
+MOVE_DOWN_PCT
+HH_CONFIRMED
+HL_CONFIRMED
+LH_CONFIRMED
+LL_CONFIRMED
+BS_STATUS_IN
+~~~
+
+Explicitly rejected in V1:
+
+~~~text
+SNR_BREAK
+SNR_RECLAIM
+SNR_RETEST
+BLOCKER_CLEARED
+unknown conditions
+unknown object keys
+free-form expressions/code
+~~~
+
+Causal rules:
+
+~~~text
+PRICE_IN_ZONE required exactly once
+MOVE baseline captured at ARM
+CANDLE_CLOSE uses latest fully closed candle only
+HH/HL/LH/LL uses confirmed CW-5 projection
+within_bars = 1..20, default 6
+BS_STATUS_IN reads current canonical BS state
+stale market / stale BS / unavailable chart = no trigger
+~~~
+
+Operator flow:
+
+~~~text
+paste JSON
+→ Validate Import
+→ normalized strict JSON preview
+→ explicit ARM CUSTOM PLAN
+→ fresh internal source verification
+→ browser-local ARMED lifecycle
+~~~
+
+Editing JSON after validation clears validation and disables ARM.
+
+ALERT-1 limits remain:
+
+~~~text
+poll = 5s
+max armed = 20
+max active symbols = 8
+max retained rows = 50
+one-shot default / repeat explicit
+CANCEL / EXPIRED preserved
+~~~
+
+ALERT-2 adds no Binance endpoint and no browser Binance connection; it reuses BOTTRADE internal alert-snapshot and chart endpoints.
+
+Validation:
+
+~~~text
+Node syntax = PASS
+ALERT2/ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 62 PASS
+isolated Candidate Workspace ALERT-2 page = PASS
+live internal alert source = PASS
+live internal 15M chart source = PASS
+custom-plan metadata = PASS
+browser Binance connections = 0
+~~~
+
+ALERT-2 exact-SHA production cutover is accepted. Post-deploy verification confirms Custom Plan UI and internal read-only sources live, ALERT-1/CW-6/CW-5 preserved, invalid-symbol fail-closed behavior intact, browser Binance connections 0, and unchanged SEB authority.
+
+ALERT-3 is **HOLD BY OPERATOR** until Candidate Workspace visual refinement is completed and accepted.
+
+### Candidate Workspace UI Refinement V1 — production closeout — 2026-10-03
+
+Status:
+
+~~~text
+CW-1..CW-6 = PRODUCTION_ACTIVE
+ALERT-1 = PRODUCTION_ACTIVE
+ALERT-2 = PRODUCTION_ACTIVE
+ALERT-3 = HOLD
+
+UI_REFINEMENT_V1 = PRODUCTION_ACTIVE
+STATIC_VALIDATION = PASS
+RENDERED_VISUAL_QA = PASS_CHROMIUM_DESKTOP_MOBILE
+PRODUCTION_DEPLOY = PASS_EXACT_SHA_4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+~~~
+
+User-supplied annotated screenshots are the visual source of truth.
+
+UI contract implemented:
+
+~~~text
+top symbol command bar = compact
+visible SYMBOL label = removed
+large Open Candidate button = removed
+symbol helper = tooltip
+five market-context metrics = preserved
+
+Selected Symbol:
+  provenance = visually hidden
+  Binance validation = symbol-adjacent
+  BS Candidate = compact
+  Current Plan = compact
+  redundant Charts card = removed
+  redundant Alerts card = removed
+
+Alerts:
+  main-page alert panel = removed
+  bell icon + saved-alert counter = added
+  Create Alert = modal tab
+  Custom Plan = modal tab
+  Saved Alerts = modal tab
+  ARMED = Cancel only
+  TRIGGERED/CANCELLED/EXPIRED = deletable from browser localStorage
+
+Candidate Detail / BS Plan:
+  old inline disclosure = removed
+  compact Candidate Detail trigger = added
+  detail content = modal
+
+Charts:
+  3 same-symbol charts preserved
+  chart viewport enlarged
+  native timeframe select = removed
+  custom dark timeframe button/menu = added
+  5M / 15M / 30M / 1H / 4H / 1D preserved
+~~~
+
+The alert Type / Condition / Expiry controls now use a custom dark select surface while preserving the original native select as hidden state. This avoids Chromium/Linux native option popup styling that rendered a light gray menu against the dark workspace.
+
+Local icon assets use Bootstrap Icons upstream SVG files:
+
+~~~text
+bell
+chevron-down
+x-lg
+trash3
+info-circle
+~~~
+
+Safety / authority:
+
+~~~text
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+ALERT_SEMANTICS_CHANGE = NO
+browser Binance connections = 0
+~~~
+
+Validation:
+
+~~~text
+candidate-workspace.js node --check = PASS
+py_compile = PASS
+UI1/ALERT2/ALERT1/CW6/CW5/CW4/CW3/CW2/CW1/FUI3 scoped regression = 72/72 PASS
+
+isolated HTTP:
+  Candidate Workspace markers = PASS
+  icon assets = PASS
+  ALERT-2 source preserved = PASS
+  CW-5 chart source preserved = PASS
+  browser Binance connections = 0
+~~~
+
+Rendered QA status:
+
+~~~text
+Playwright = 1.63.0
+Chromium = INSTALLED FOR QA
+desktop 1600x1000 = PASS
+mobile 390x844 = PASS
+Alert modal = PASS
+dark custom dropdown = PASS
+Candidate Detail modal = PASS
+Saved Alerts delete = PASS
+chart timeframe menu = PASS
+browser interaction suite = 2/2 PASS
+~~~
+
+Unicode symbol compatibility was also repaired during QA:
+
+~~~text
+币安人生 -> 币安人生USDT
+Binance live exchangeInfo = TRADING
+workspace endpoint = 200
+alert snapshot endpoint = 200
+chart endpoint = 200
+Chromium search = VALID
+~~~
+
+One UI refactor ReferenceError (CHART_LABELS) was found by browser QA and corrected; 72/72 scoped regression remained PASS.
+
+Next exact action:
+- merge UI Refinement V1 after latest-main parity check;
+- prepare exact-SHA presentation cutover with rollback;
+- keep ALERT-3 HOLD unless operator explicitly resumes it.
+
+ALERT-3 remains HOLD after this UI work unless the operator explicitly resumes it.
+
+### Candidate Workspace Chart Layout Correction V1 — production closeout — 2026-10-03
+
+Operator-approved desktop geometry:
+
+~~~text
+5M left-top + 15M left-bottom
+1H right full-height
+left:right width = 1:2
+~~~
+
+Implementation is presentation-only CSS grid.
+
+Rendered Chromium 1600x1000:
+
+~~~text
+A = 497.3 x 351.5
+B = 497.3 x 351.5
+C = 994.7 x 711.0
+C:A width ratio = 2.00003
+alignment = PASS
+~~~
+
+Mobile <=1000px remains vertical A -> B -> C.
+
+Validation:
+
+~~~text
+scoped regression = 77/77 PASS
+desktop rendered geometry = PASS
+mobile rendered geometry = PASS
+default 5M/15M/1H = PASS
+~~~
+
+No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+ALERT-3 remains HOLD.
+Production deploy = PASS_EXACT_SHA_95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59.
+
+First cutover attempt reached stage/release parity 32/32 and all preflight gates, then timed out on the first post-restart Unicode Candidate Workspace request at 45s. Rollback restored UI Refinement V1 successfully.
+
+Cold probe evidence:
+
+~~~text
+first workspace call = 28.133s
+second = 0.010s
+third = 0.007s
+
+BTC warm-up = 32.922s
+Unicode workspace after warm-up = 0.005s
+5M/15M/1H chart fetch = ~0.26-0.28s
+~~~
+
+Retry policy:
+
+~~~text
+same DEPLOY_SHA = 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+V2 cutover adds BTCUSDT cold warm-up
+timeout = 120s
+attempts = 2
+then original Unicode acceptance
+~~~
+
+No strategy/runtime code change; production remains 4ec279660cfb5f07843e7e757dcd8cb72c6736e3 until V2 passes.
+
+
+Production closeout:
+
+~~~text
+FINAL_STATUS = PASS_UI_REFINEMENT_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = 4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/79a61731cdad77d8b49acc41007e12970254d47d
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_UI_REFINEMENT_V1-4ec27966-20261002T202620Z/deploy.receipt.txt
+STAGE_PARITY = 32/32 PASS
+RELEASE_PARITY = 32/32 PASS
+UNICODE_SYMBOL_WORKSPACE = PASS
+UNICODE_SYMBOL_ALERT_SOURCE = PASS
+UNICODE_SYMBOL_CHARTS_5M_15M_1H = PASS
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+
+### Candidate Workspace / multi-chart / alert UI freeze — 2026-10-02
+
+Before any new root Live layout work, Rotation Candidates presentation work, Candidate Detail routing, chart implementation, or user alert implementation, read:
+
+docs/plans/SPOT_V4_CANDIDATE_WORKSPACE_MULTICHART_ALERT_PLAN_V1_20261002.md
+
+This 2026-10-02 operator freeze supersedes the older V3 visual requirement where Trade Decision Board and Rotation Candidates share a 50/50 comparison row and Candidate Detail remains on the root.
+
+Final target:
+
+~~~text
+HEADER
+BTC | USDT.D | MARKET | BS | OPEN
+
+MARKET MOVERS
+Top Gainers | Top Losers
+
+TRADE DECISION BOARD
+full-width / compact
+
+ROTATION CANDIDATES
+full-width / detailed
+
+OPEN PAPER
+compact
+~~~
+
+Selected-coin analysis moves to a dedicated Candidate Workspace. Final root Candidate Detail is removed after workspace acceptance. The fastest transitional cut may keep current Candidate Detail only long enough to add Open Chart.
+
+Candidate Workspace requirements:
+
+~~~text
+/candidate?symbol=SYMBOL
+
+BTC + USDT.D remain visible
+candidate search accepts COIN or COINUSDT
+Candidate Detail / BS Plan is collapsed by default
+
+3 same-symbol charts:
+A = 5M
+B = 15M
+C = 1H
+
+each chart independently selectable:
+5M / 15M / 30M / 1H / 4H / 1D
+
+chart overlays:
+SnR + HH / HL / LH / LL only
+
+canonical BS Entry / SL / TP remain in dropdown only
+and are never drawn on chart
+~~~
+
+Create Alert is also frozen into this plan with three separate classes:
+
+~~~text
+PRICE / MOVE ALERT
+BS ENTRY ALERT
+CUSTOM ENTRY ALERT
+~~~
+
+Custom ChatGPT/manual plans use the planned SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1 import contract, require strict validation + explicit ARM, are labeled CUSTOM PLAN, and cannot mutate READY/PAPER/canonical Telegram/BE/LIVE.
+
+This UI/chart/alert work must not reset or alter the active SEB forward cohort or its activation watermark.
+
+Implementation is staged CW-0..CW-6 then ALERT-1..ALERT-3, maximum 20 minutes per engineering session. The required next session is CW-0 read-only audit only.
 
 
 ### Mandatory Lane semantics for new repair work — 2026-09-29
@@ -2895,3 +4138,890 @@ Source fix prepared from latest main. Desktop Trade Decision Board and Rotation 
 ### Comparison no-scroll + equal Market Movers production closeout
 
 Deployment `babb063955cbdb80d73413f0aa6bfe1f57460b62` PASS. Desktop Trade Decision Board and Rotation Candidates now use auto-height with no internal horizontal/vertical scroll; mobile retains bounded fallback scrolling. Market Movers Gainer/Loser body rows share 27px height. Independent audit verified Rotation rows=10, Market Movers 10/10 for 1H/4H/24H, CSS 10a35, mover age 34ms, backend stream=1, browser stream=0, exact release parity 21/21, Unified BS/PAPER timers active, and BE timers=0. No trading authority or ranking semantics changed.
+
+
+---
+
+## Sonar Early Evidence Bridge current status — 2026-10-01
+
+The dedicated repair plan is now past SEB-0.
+
+```text
+SEB-0 read-only HEMI/MOVR audit = COMPLETE / PASS
+audit doc =
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB0_AUDIT_20261001.md
+```
+
+Key diagnosis:
+
+- external CoinSonar evidence is persisted and exposed through `/api/v2/external-intel`, but is not admitted into the Trade Decision Board candidate universe;
+- current Internal Sonar can support/annotate a candidate already present in Rotation/BS, but does not itself originate a Decision Board row;
+- retained Micro/Threshold state cannot causally prove the exact Oct-1 episode-first internal timestamp for HEMI or MOVR;
+- source event time and runtime ingestion time must remain distinct.
+
+No trading authority changed.
+
+Do **not** repeat SEB-0 unless source/runtime materially changes.
+
+Next exact task:
+
+```text
+SEB-1 — EARLY EVIDENCE LEDGER V1
+```
+
+Continue to obey the dedicated repair plan before implementation.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-1 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+implementation PR = #563
+merge SHA = 1fa88cdb1bd2eefc09494909769a91ddf24b3721
+production activation = DEFERRED_TO_SEB7
+```
+
+SEB-1 adds the bounded `SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1` source contract.
+The bridge preserves source event time, runtime ingestion time and bridge
+first-seen time separately. Exact internal episode-first timing remains null
+when not causally available. No Decision Board or Candidate Detail integration
+has been performed.
+
+Do not repeat SEB-0/SEB-1 unless their source contract changes.
+
+Next exact task:
+
+```text
+SEB-2 — CURRENT BS CAUSAL JOIN
+```
+
+Continue from the dedicated repair plan and the SEB-1 closeout document.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-2 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+
+SEB-2 implementation PR = #567
+SEB-2 merge SHA = af7aafe6d35fbb9655b300a3709401f4c7f7f84a
+production activation = DEFERRED_TO_SEB7
+```
+
+The Early Evidence Ledger can now causally attach an episode to current
+canonical BS identity when source freshness and episode relationship are
+provable. It does not manufacture identity, plan geometry or READY.
+
+Important SEB-2 guards:
+
+```text
+source freshness <= 15m
+symbol-only current join = FORBIDDEN
+pre-opportunity join window = <= 6h
+generation instance includes started_at
+new generation requires post-start evidence
+exact qualification/plan tuple required
+future reads = FORBIDDEN
+outcome reads = FORBIDDEN
+```
+
+Do not repeat SEB-0/1/2 unless their source contract changes.
+
+Next exact task:
+
+```text
+SEB-3 — TRADE DECISION BOARD BRIDGE
+```
+
+SEB-3 scope is presentation/attention admission only.
+External-only evidence may surface as WATCH/DETECTED with
+`WAIT CURRENT BS QUALIFICATION`. External evidence alone must not create
+NEAR ENTRY, ENTRY NOW, READY, PAPER, Telegram, BE or LIVE behavior.
+Candidate Detail remains SEB-4.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-3 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+
+SEB-3 implementation PR = #570
+SEB-3 merge SHA = cde9c1124994f05cfb95533789f8986a9946fb05
+production activation = DEFERRED_TO_SEB7
+```
+
+The existing Trade Decision Board now has a source contract for
+`early_evidence_candidates` while preserving BS/READY authority.
+
+External-only:
+
+```text
+FAST
+WATCH or DETECTED
+WAIT CURRENT BS QUALIFICATION
+```
+
+External-only cannot create NEAR ENTRY, ENTRY NOW or READY.
+
+HEMI-class current Rotation rows receive Early Evidence annotations instead of
+duplicates. MOVR-class symbols that are absent from Rotation but have current
+causal BS context may appear as FAST/WATCH attention rows.
+
+Do not repeat SEB-0/1/2/3 unless the source contract changes.
+
+Next exact task:
+
+```text
+SEB-4 — CANDIDATE DETAIL
+```
+
+SEB-4 must remain explanation/presentation-only and must not modify canonical
+entry qualification, READY, PAPER, Telegram, BE or LIVE behavior.
+
+
+---
+
+## External Intelligence transient source-health repair — 2026-10-01
+
+A transient SonarV2 `CoinTrendz Whale Hunter = ERROR` was investigated.
+
+Diagnosis:
+
+```text
+permanent upstream failure = NO
+parser failure              = NO evidence
+current source status       = FRESH
+old collector timeout       = 12s / single attempt
+observed direct fetch       = HTTP 200, with some requests ~12.2-12.3s
+root cause                  = transient network/upstream latency + brittle single-attempt collector
+```
+
+Source repair:
+
+```text
+timeout = 15s
+max attempts = 2
+health metadata:
+- fetch_attempts
+- recovered_after_retry
+- last_fetch_error
+```
+
+SonarV2 source code also adds retry/error detail to Source Health tooltips and
+uses `live-v2.js?v=2`.
+
+No trading authority changes.
+
+Canonical repair note:
+
+```text
+docs/plans/SPOT_V4_EXTERNAL_INTEL_SOURCE_HEALTH_RETRY_FIX_20261001.md
+```
+
+SEB program remains:
+
+```text
+next exact task = SEB-4 — Candidate Detail
+```
+
+
+### External Intelligence retry runtime closeout
+
+The collector-side fix is now active from exact Git SHA:
+
+```text
+a838f253652f7b9a7878296fdc09e66f4bbff2fc
+```
+
+Receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_EXTERNAL_INTEL_RETRY-a838f253-20261001T165943Z/deploy.receipt.txt
+```
+
+Post-cutover:
+
+```text
+CoinTrendz Whale Hunter = FRESH
+sources_error = 0
+runtime hash parity = PASS
+BS timer = active
+PAPER timer = active
+BE timers enabled = 0
+```
+
+No service restart and no trading authority change.
+
+The merged SonarV2 tooltip enhancement remains source-only until the next
+presentation exact-SHA cutover; it is not required for collector resilience.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-4 complete — 2026-10-01
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+SEB-4 = SOURCE COMPLETE / MERGED
+
+SEB-4 implementation PR = #578
+SEB-4 merge SHA = f23259eccc3350cba7aadcafc2de83da1bd50a95
+validation = 158 / 158 PASS
+production activation = DEFERRED_TO_SEB7
+```
+
+Candidate Detail now explains:
+
+```text
+external first / peak / persistence
+internal first availability / peak / current
+current BS candidate / gate
+Entry Now yes/no
+main reason
+next condition
+```
+
+Hard boundaries:
+
+```text
+internal first timestamp is never guessed
+Early Evidence-only remains attention-only
+mirror READY is not entry authority
+ENTRY NOW still requires current real READY plan geometry
+no synthetic Entry / SL / TP
+```
+
+Important SEB-5 starting fixture:
+
+```text
+HEMI
+bridge mirror = CANONICAL_READY / plan_available / ready
+presentation exact READY geometry = absent at SEB-4 live probe
+Candidate Detail = Entry Now NO
+reason = READY MIRROR · PLAN GEOMETRY NOT AVAILABLE
+```
+
+Do not repair this mismatch inside Candidate Detail. Audit the exact source
+handoff in SEB-5.
+
+Next exact task:
+
+```text
+SEB-5 — MISMATCH AUDIT
+```
+
+SEB-5 remains read-only/audit-first. Do not relax qualification, anti-chase or
+READY authority while classifying the mismatch.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-5 audit complete — 2026-10-02
+
+```text
+SEB-0 = COMPLETE / PASS
+SEB-1 = SOURCE COMPLETE / MERGED
+SEB-2 = SOURCE COMPLETE / MERGED
+SEB-3 = SOURCE COMPLETE / MERGED
+SEB-4 = SOURCE COMPLETE / MERGED
+SEB-5 = READ-ONLY AUDIT COMPLETE / REPAIR REQUIRED
+
+production Early Evidence activation = DEFERRED
+```
+
+Canonical audit:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB5_AUDIT_20261002.md
+```
+
+Critical architecture result:
+
+```text
+Canonical BS READY
+= immutable BS plan exists
+
+PAPER READY / OPEN
+= downstream consumer has admitted/persisted the plan and lifecycle is active
+
+these are not the same state
+```
+
+HEMI:
+
+```text
+external detection = YES
+internal detection = YES
+canonical plan = READY + full geometry
+PAPER admission = SUPPRESSED
+reason = SONAR_DECISION_MISSING
+current FAST episode = NONE
+ready_pending_positions = absent by design
+```
+
+Thus HEMI is not a detection miss and not a missing-plan case.
+
+The defect is that Candidate Detail does not yet receive the exact PAPER
+consumer reason, so the SEB-4 generic READY-mirror explanation is incomplete.
+
+MOVR:
+
+```text
+current market = 1H pullback / 4H+24H major mover
+current BS = WAIT_ENTRY_POLICY
+blocker = PHASE5_NOT_ENTRYABLE
+current Sonar = WAIT_RECLAIM / NOT ACTIONABLE
+historical READY revalidation = safely suppressed
+opportunity identity change = causal rebind with old binding archived
+```
+
+Top-Mover audit:
+
+```text
+44 unique current 1H/4H/24H Top-10 mover symbols
+44 explicit audit classifications
+0 unknown
+```
+
+Do not loosen gates, increase Sonar capacity, or expose canonical geometry as
+ENTRY NOW to solve the presentation mismatch.
+
+Next exact task:
+
+```text
+SEB-5R — Consumer-State Mismatch Explanation Bridge
+```
+
+SEB-5R is presentation/explainability-only. It must exact-identity join the
+PAPER consumer state and reasons without changing BS, READY, PAPER, Telegram,
+BE or LIVE authority.
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-5R complete — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = SOURCE COMPLETE / MERGED
+SEB-2  = SOURCE COMPLETE / MERGED
+SEB-3  = SOURCE COMPLETE / MERGED
+SEB-4  = SOURCE COMPLETE / MERGED
+SEB-5  = READ-ONLY AUDIT COMPLETE
+SEB-5R = SOURCE COMPLETE / VALIDATED
+SEB-6  = NEXT
+SEB-7  = DEPLOY STAGE / NOT STARTED
+
+production Early Evidence activation = DEFERRED
+```
+
+SEB-5R introduces only a bounded consumer explanation block:
+
+```text
+SPOT_V4_CONSUMER_STATE_EXPLANATION_V1
+```
+
+It exact-joins:
+
+```text
+signal_id
++ opportunity_id
++ generation_id
++ symbol
+```
+
+and can explain:
+
+```text
+canonical plan/READY state
+canonical geometry availability
+PAPER admission state
+PAPER position state
+PAPER rejection reasons
+FAST admission lifecycle
+current FAST episode
+pending-decision state
+consumer actionability state
+```
+
+without creating any entry, invalidation, target, READY or PAPER state.
+
+Current live HEMI read-only acceptance:
+
+```text
+CANONICAL_READY
+geometry available
+PAPER SUPPRESSED
+SONAR_DECISION_MISSING
+current FAST episode NONE
+ENTRY NOW NO
+```
+
+Current MOVR is not READY and does not inherit historical pending state.
+
+Validation:
+
+```text
+124 / 124 PASS
+Node syntax PASS
+Python compile PASS
+git diff --check PASS
+```
+
+No runtime service was restarted and Early Evidence production activation is
+still deferred to SEB-7.
+
+Next:
+
+```text
+SEB-6 — freeze a forward cohort and validate lead-lag / false-attention quality.
+Do not tune thresholds from the same cohort.
+```
+
+
+### SEB-5R final Git provenance
+
+```text
+PR=#581
+SOURCE_COMMIT=a36ceac2c5dffc35b5df72b306de545e0a506b73
+MERGE_SHA=1556529d33b30a4ea870bd0313dfbdad41ff3c4b
+STATUS=MERGED
+RUNTIME_ACTIVATION=NO
+```
+
+
+---
+
+## Sonar Early Evidence Bridge status — SEB-6 source complete — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = SOURCE COMPLETE / MERGED
+SEB-2  = SOURCE COMPLETE / MERGED
+SEB-3  = SOURCE COMPLETE / MERGED
+SEB-4  = SOURCE COMPLETE / MERGED
+SEB-5  = READ-ONLY AUDIT COMPLETE
+SEB-5R = SOURCE COMPLETE / MERGED
+SEB-6  = SOURCE COMPLETE / PREREGISTERED
+SEB-7  = NEXT / EXACT-SHA ACTIVATION
+
+production forward cohort = NOT STARTED
+```
+
+SEB-6 adds:
+
+```text
+SPOT_V4_EARLY_EVIDENCE_FORWARD_VALIDATION_V1
+```
+
+with immutable post-activation cohort registration:
+
+```text
+external_first_seen_at >= activation_watermark
+```
+
+and explicitly forbids:
+
+```text
+historical backfill as forward
+same-cohort threshold tuning
+automatic promotion
+```
+
+The source reuses the existing external-intelligence cycle; no additional timer
+is shipped.
+
+Isolated VPS acceptance proved the anti-backfill boundary:
+
+```text
+352 existing episodes
+→ 0 forward registrations
+```
+
+Validation:
+
+```text
+61 / 61 PASS
+isolated VPS probe PASS
+runtime mutation NO
+```
+
+Next exact task:
+
+```text
+SEB-7
+merge/exact SHA validation
+→ immutable release
+→ research/presentation-only activation
+→ first real forward watermark
+→ parity/runtime acceptance
+→ receipt
+→ post-deploy docs
+```
+
+
+### SEB-6 final Git provenance
+
+```text
+PR=#585
+SOURCE_COMMIT=1d46faa916efd397f73903ac5d40610418521665
+MERGE_SHA=c53cb59d534e9013686a79bc5a351de339c84129
+STATUS=MERGED
+RUNTIME_ACTIVATION=NO
+FORWARD_COHORT_STARTED=NO
+NEXT=SEB-7
+```
+
+
+---
+
+## SEB-7 predeploy status — root cutover required — 2026-10-02
+
+```text
+DEPLOY_PR=#588
+DEPLOY_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+
+DETACHED_CORE=40/40 PASS
+DETACHED_UI=21/21 PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+
+RUNTIME_CHANGE=NO
+SEB7_COMPLETE=NO
+BLOCKER=ROOT_REQUIRED
+```
+
+SentinelX cannot execute the required root cutover because its sudo allowlist
+does not include `fresh-rotation-web.service` restart or the full SEB-7
+installer.
+
+Canonical operator handoff:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_ROOT_CUTOVER_HANDOFF_20261002.md
+```
+
+Do not partially deploy the core research files through safe-edit.
+
+Run the single exact-SHA cutover command from that handoff, then audit the
+generated receipt and only afterwards write the final SEB-7 closeout.
+
+
+### SEB-7 retry V2 exact SHA
+
+```text
+INITIAL_ATTEMPT_SHA=dd4fbc3c438d3fd35e7dded28f3e6a4b7a6d3947
+INITIAL_ATTEMPT=SAFE_ROLLBACK
+FAILED_WATERMARK=2026-10-01T22:52:01.846050Z
+FAILED_WATERMARK_REUSE=FORBIDDEN
+
+RETRY_FIX_PR=#590
+RETRY_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+
+DETACHED_UI_SEB7=24/24 PASS
+DETACHED_CORE=40/40 PASS
+CORE_STAGE_PARITY=6/6 PASS
+WEB_STAGE_PARITY=21/21 PASS
+PRESENTATION_READ_ONLY_PREFLIGHT=PASS
+
+RUNTIME_CHANGE_AFTER_ROLLBACK=NO
+ROOT_CUTOVER_REQUIRED=YES
+```
+
+Use only the retry V2 command recorded in the canonical SEB-7 root handoff.
+
+
+---
+
+## Sonar Early Evidence Bridge — SEB-7 FINAL — 2026-10-02
+
+```text
+SEB-0  = COMPLETE / PASS
+SEB-1  = COMPLETE / MERGED
+SEB-2  = COMPLETE / MERGED
+SEB-3  = COMPLETE / MERGED
+SEB-4  = COMPLETE / MERGED
+SEB-5  = COMPLETE / AUDITED
+SEB-5R = COMPLETE / MERGED
+SEB-6  = COMPLETE / FORWARD VALIDATOR PREREGISTERED
+SEB-7  = COMPLETE / EXACT-SHA PRODUCTION ACTIVATED
+
+FINAL_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+FINAL_STATUS=PASS_SEB7_EARLY_EVIDENCE_EXACT_SHA_CUTOVER
+```
+
+Canonical final closeout:
+
+```text
+docs/plans/SPOT_V4_SONAR_EARLY_EVIDENCE_BRIDGE_SEB7_FINAL_CLOSEOUT_20261002.md
+```
+
+Production forward watermark:
+
+```text
+2026-10-01T23:09:25.097436Z
+```
+
+The failed first-attempt watermark `2026-10-01T22:52:01.846050Z` is invalid
+and excluded from the cohort.
+
+Post-deploy:
+
+```text
+core runtime hash parity=6/6 PASS
+web runtime hash parity=21/21 PASS
+watermark persistence after later cycles=PASS
+historical backfill as forward=NO
+live HTTP authority=PASS
+
+Unified BS timer=active
+PAPER timer=active
+BE timers enabled=0
+
+Early Evidence runtime=ACTIVE
+Forward validator runtime=ACTIVE
+Current forward verdict=KEEP_SHADOW / WAIT_FORWARD_SAMPLE
+```
+
+Do not tune thresholds against this forward cohort.
+
+Next operational action is evidence collection until the existing
+`MIN_REVIEW_RESOLVED_6H=30` review gate is reached.
+
+
+### SEB-7 final Git provenance
+
+```text
+CLOSEOUT_PR=#592
+CLOSEOUT_SOURCE=8f7ff8abc0c6b946a6f5d8f0c7a8037a447b1e41
+CLOSEOUT_MERGE_SHA=bcc9cd6e9c06c5402e2a2e479fe2bfdb3f5c290f
+RUNTIME_DEPLOY_SHA=8d5dffa1a93d0661388916586848bacbba306d40
+STATUS=FINAL_PASS
+```
+
+
+### P1 evidence-semantics correction — 2026-10-02
+
+A deeper post-review forensic found that P1.1/P1.2 require bounded evidence
+repairs before their statistics are used for a new policy experiment.
+
+P1.1 FAST Admission:
+
+```text
+47 decisive rows
+median fill vs planned entry   = +2.1377%
+median TP1 remaining from fill = +2.1725%
+TP1 remaining <4%              = 37/47
+TP1 remaining <=0%             = 4/47
+reported TP1 with >=4% remaining from fill = 4/30
+```
+
+All TP1 timestamps were post-admission, so this is not outcome backfill. The
+issue is actual-fill edge erosion against older immutable plan geometry.
+Current TP1 rate must not be interpreted as realistic captured +4% from fill.
+
+P1.2 False Negative:
+
+```text
+current active decision coverage = 6/6 = 100%
+active missing                   = 0
+raw SONAR_DECISION_MISSING       = 719 historical inactive rows
+```
+
+Primary Signal Dev builds false-negative registrations before same-cycle Sonar
+qualification/entry-decision sidecars. The registration classification is then
+kept immutable while price/outcome updates continue. Therefore
+`DECISION_MISSING` means registration-phase decision unavailable until an exact
+decision reconciliation proves otherwise.
+
+Next exact task:
+
+```text
+P1.1R ACTUAL-FILL CAPTURE SEMANTICS
++
+P1.2R EXACT DECISION RECONCILIATION
+```
+
+No admission threshold, READY, PAPER, Telegram, BE or LIVE rule changes are
+authorized by this correction.
+
+### P1.5 Sonar→BS conversion forensic — 2026-10-02
+
+Same-wave fixtures `SAND/MANA/ENJ/MINA/AXS/ALGO` were audited end-to-end from internal Sonar through Signal Dev.
+
+Key result:
+
+```text
+internal Sonar detection = PASS for all six
+global Sonar threshold defect = NOT PROVEN
+persistent conversion gap = PROVEN BY FIXTURES
+direct gate relaxation = REJECTED
+```
+
+SAND is the positive control: exact opportunity/generation continuity → entryable → qualified → target/exit → Canonical READY → PAPER signal.
+
+MANA, ENJ, MINA and AXS are distinct missed-conversion fixtures. ALGO is different: it emitted Canonical READY but FAST Strength-First PAPER admission suppressed it; available post-IGNITION MFE was only about +2.15%, so this is not evidence to remove that consumer gate.
+
+Matched negative ARMED controls (COTI/PENDLE/PYTH/GRT) remained below +4% within 6h, so `ARMED`/`IGNITION` cannot become automatic entry authority.
+
+Next exact task:
+
+```text
+P1.5 SONAR→BS CONVERSION ATTRIBUTION V1
+```
+
+Reuse existing SEB/P1 evidence. No new scheduler or market request. Measure exact stage continuity and latency from BUILDING/ARMED/IGNITION through opportunity/generation/entryable/qualified/READY/PAPER, plus bounded +4/+8 MFE/MAE.
+
+Canonical forensic:
+`docs/plans/SPOT_V4_SONAR_TO_SIGNAL_CONVERSION_FORENSIC_V1_20261002.md`
+
+### P1.5 Sonar→BS Conversion Attribution V1 — source checkpoint — 2026-10-02
+
+Implementation is source-complete and predeploy-validated.
+
+```text
+model = SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1@1.0.0
+cohort = forward-only, max 60
+review gate = 30 resolved 6h
+historical backfill = NO
+new market request = NO
+new scheduler = NO
+symbol-only BS join = NO
+automatic promotion = NO
+```
+
+The sidecar is chained after existing SEB forward validation inside the current External Intelligence sidecar. It reuses exact SEB +4/+8/MFE/MAE evidence and attributes exact opportunity/generation/entry/qualification/READY/PAPER progression.
+
+Predeploy:
+
+```text
+focused P1.5 + SEB tests = 14/14 PASS
+expanded zero-arg regression = 42/42 PASS
+external tmp_path fixture tests = 2/2 PASS
+py_compile = PASS
+isolated production-source dry-run = PASS
+first isolated cohort = 0 (expected no backfill)
+runtime ≈ 0.92s
+```
+
+Runtime cutover remains pending exact merged SHA.
+
+Canonical release:
+`docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`
+
+### P1.5 production runtime handoff — 2026-10-02
+
+Exact SHA `7006b2904e8ebe82b973f6b664f94ef5d1d66ceb` is production-active for the P1.5 research sidecar.
+
+```text
+runtime compile/parity = PASS / 3-of-3
+natural Unified BS cycle = PASS
+activation watermark = 2026-10-02T10:44:55.234722Z
+cohort = 0
+verdict = WAIT_FORWARD_SAMPLE
+historical backfill = PASS / none
+Evidence Registry = 14 fresh / 0 stale / 0 broken
+A2 = FRESH / 1328 rows
+Signal Dev lifecycle errors = 0
+```
+
+Engineering implementation/deployment is complete. Forward validation is still `ACTIVE_COLLECTING`; the next evidence milestone is the first naturally eligible post-watermark registration, then continued collection toward 30 resolved-6h rows.
+
+
+Chart Layout V1 production closeout:
+
+~~~text
+FINAL_STATUS = PASS_CHART_LAYOUT_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = 95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/4ec279660cfb5f07843e7e757dcd8cb72c6736e3
+COLD_WARMUP_ATTEMPT_1 = PASS 23.984s
+STAGE_PARITY = 32/32 PASS
+RELEASE_PARITY = 32/32 PASS
+PRODUCTION_RENDERED_GEOMETRY = PASS
+C:A WIDTH RATIO = 2.000031417889346
+UNICODE_SYMBOL_PRESERVED = PASS
+ALERT1_ALERT2_PRESERVED = PASS
+CW5_OVERLAYS_PRESERVED = PASS
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+ALERT-3 remains HOLD.
+
+### Candidate Workspace Lightweight Charts V1 — production closeout — 2026-10-03
+
+Renderer migration only:
+
+~~~text
+custom canvas renderer -> TradingView Lightweight Charts 5.2.1
+local vendored standalone bundle
+no CDN runtime dependency
+~~~
+
+Preserved:
+
+~~~text
+5M top-left / 15M bottom-left / 1H full-height right
+5M/15M/30M/1H/4H/1D selectors
+SnR
+HH/HL/LH/LL
+Unicode symbols
+ALERT-1 / ALERT-2
+browser Binance connections = 0
+~~~
+
+Interactive chart behavior now includes wheel zoom, drag pan, pinch zoom, price/time scale drag and crosshair.
+
+Validation:
+
+~~~text
+scoped regression = 84/84 PASS
+Chromium desktop = PASS
+Chromium mobile = PASS
+wheel zoom = PASS
+drag pan = PASS
+vendor transfer ~= 63 KB compressed
+~~~
+
+No BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+Production deploy = PASS_EXACT_SHA_febf84d2f496ab49d75760943e415c13f5471cd4.
+ALERT-3 remains HOLD.
+
+
+
+Lightweight Charts V1 production closeout:
+
+~~~text
+FINAL_STATUS = PASS_LWC_V1_EXACT_SHA_CUTOVER
+DEPLOY_SHA = febf84d2f496ab49d75760943e415c13f5471cd4
+CURRENT_PRESENTATION = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/febf84d2f496ab49d75760943e415c13f5471cd4
+ROLLBACK_TARGET = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59
+RECEIPT = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_LWC_V1-febf84d2-20261002T221810Z/deploy.receipt.txt
+PRODUCTION_RENDERED_QA = PASS
+WHEEL_ZOOM = PASS
+DRAG_PAN = PASS
+MOBILE_TF_CHANGE = PASS
+DIRECT_BINANCE_BROWSER_REQUESTS = 0
+DIRECT_CDN_RUNTIME_REQUESTS = 0
+VENDOR_TRANSFER_BYTES = 63243
+SEB_WATERMARK_PRESERVED = PASS
+~~~
+
+ALERT-3 remains HOLD.

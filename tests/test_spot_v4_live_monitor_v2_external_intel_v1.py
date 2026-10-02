@@ -31,3 +31,14 @@ def test_navigation_exposes_sonar_v2():
         html = (ROOT / "spot_v4_web/static" / name).read_text(encoding="utf-8")
         assert 'href="/sonar-v2">SonarV2</a>' in html
         assert 'href="/live-v2">Live Monitor V2</a>' not in html
+
+
+def test_sonar_v2_source_health_exposes_retry_and_error_detail():
+    html = (ROOT / "spot_v4_web/static/live-v2.html").read_text(encoding="utf-8")
+    js = (ROOT / "spot_v4_web/static/live-v2.js").read_text(encoding="utf-8")
+    assert "/static/live-v2.js?v=2" in html
+    assert "row.recovered_after_retry" in js
+    assert "row.fetch_attempts" in js
+    assert "row.last_fetch_error" in js
+    assert "row.error || recovery" in js
+    assert '"fetch ok"' in js

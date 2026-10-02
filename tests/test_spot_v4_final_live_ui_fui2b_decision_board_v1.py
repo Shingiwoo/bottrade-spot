@@ -165,5 +165,5 @@ console.log(JSON.stringify({all,entry,rotation}));
 
 def test_fui2b_assets_versioned():
     html, _, _ = _assets()
-    assert "/static/app.js?v=10a37" in html
+    assert "/static/app.js?v=10a40" in html
     assert "/static/app.css?v=10a35" in html

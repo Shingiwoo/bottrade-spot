@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,11 +31,67 @@ def load_json(path: Path) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+ATOMIC_TEMP_STALE_SECONDS = 30
+
+
+def _pid_is_running(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _cleanup_stale_atomic_temps(path: Path) -> int:
+    """Remove only dead-PID temp files created by this exact atomic target."""
+    prefix = f".{path.name}."
+    suffix = ".tmp"
+    now = time.time()
+    removed = 0
+    for temp in path.parent.glob(f".{path.name}.*.tmp"):
+        name = temp.name
+        if not (name.startswith(prefix) and name.endswith(suffix)):
+            continue
+        raw_pid = name[len(prefix):-len(suffix)]
+        try:
+            pid = int(raw_pid)
+        except ValueError:
+            continue
+        if pid == os.getpid() or _pid_is_running(pid):
+            continue
+        try:
+            age = now - temp.stat().st_mtime
+        except FileNotFoundError:
+            continue
+        if age < ATOMIC_TEMP_STALE_SECONDS:
+            continue
+        try:
+            temp.unlink()
+            removed += 1
+        except FileNotFoundError:
+            pass
+    return removed
+
+
 def atomic_json(path: Path, value: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    _cleanup_stale_atomic_temps(path)
     temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    temp.write_text(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temp, path)
+    try:
+        temp.write_text(
+            json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temp, path)
+    finally:
+        try:
+            temp.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def main() -> int:

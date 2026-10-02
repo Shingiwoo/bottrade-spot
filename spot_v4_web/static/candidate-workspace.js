@@ -1,0 +1,1787 @@
+const $ = (id) => document.getElementById(id);
+const workspaceState = {
+  requestVersion: 0,
+  symbol: null,
+  source: null,
+  charts: {
+    A: {interval:"5m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
+    B: {interval:"15m", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
+    C: {interval:"1h", requestVersion:0, abort:null, payload:null, lwc:null, series:null, markers:null, priceLines:[]},
+  },
+  alerts: {
+    rows: [],
+    pollTimer: null,
+    pollInFlight: false,
+    validatedCustomPlan: null,
+    customValidationSeq: 0,
+  },
+};
+
+function escapeHtml(value) {
+  return String(value ?? "—")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function normalizeCandidateSymbol(value) {
+  let raw = String(value || "").trim().toUpperCase().replace(/\s+/gu, "");
+  if (!raw || !/^[\p{L}\p{N}]+$/u.test(raw) || raw.length > 32) return null;
+  if (!raw.endsWith("USDT")) raw += "USDT";
+  if (raw === "USDT" || raw.length <= 4) return null;
+  return raw;
+}
+
+function fmtPrice(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return n >= 1000
+    ? n.toLocaleString("en-US", { maximumFractionDigits: 2 })
+    : n.toLocaleString("en-US", { maximumFractionDigits: 10 });
+}
+
+function fmtPct(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
+}
+
+function ageText(iso) {
+  if (!iso) return "age —";
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return "age —";
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  if (sec < 60) return "age " + sec + "s";
+  return "age " + Math.floor(sec / 60) + "m";
+}
+
+function renderError(message) {
+  const el = $("candidateSearchError");
+  el.hidden = !message;
+  el.textContent = message || "";
+}
+
+function openWorkspaceModal(id, focusSelector=null) {
+  const modal = $(id);
+  if (!modal) return;
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  if (focusSelector) requestAnimationFrame(() => modal.querySelector(focusSelector)?.focus());
+}
+
+function closeWorkspaceModal(id) {
+  const modal = $(id);
+  if (!modal) return;
+  modal.hidden = true;
+  if (!document.querySelector(".workspace-modal:not([hidden])")) {
+    document.body.classList.remove("modal-open");
+  }
+}
+
+function selectAlertTab(name) {
+  document.querySelectorAll("[data-alert-tab]").forEach(button => {
+    const active = button.dataset.alertTab === name;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll("[data-alert-panel]").forEach(panel => {
+    const active = panel.dataset.alertPanel === name;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  });
+}
+
+function closeUiSelects(except=null) {
+  document.querySelectorAll(".ui-select.is-open").forEach(wrapper => {
+    if (wrapper === except) return;
+    wrapper.classList.remove("is-open");
+    wrapper.querySelector(".ui-select-menu")?.setAttribute("hidden", "");
+    wrapper.querySelector(".ui-select-trigger")?.setAttribute("aria-expanded", "false");
+  });
+}
+
+function syncUiSelect(select) {
+  const wrapper = select?._uiSelectWrapper;
+  if (!wrapper) return;
+  const label = wrapper.querySelector(".ui-select-label");
+  const menu = wrapper.querySelector(".ui-select-menu");
+  const selected = select.options[select.selectedIndex] || select.options[0] || null;
+  label.textContent = selected?.textContent || "—";
+  menu.replaceChildren(...Array.from(select.options).map(option => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.value = option.value;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", option.value === select.value ? "true" : "false");
+    button.textContent = option.textContent;
+    button.disabled = option.disabled;
+    return button;
+  }));
+}
+
+function enhanceUiSelect(select) {
+  if (!select || select.dataset.uiEnhanced === "true") return;
+  select.dataset.uiEnhanced = "true";
+  select.classList.add("native-select-source");
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "ui-select";
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "ui-select-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+
+  const label = document.createElement("span");
+  label.className = "ui-select-label";
+  const icon = document.createElement("img");
+  icon.src = "/static/icons/chevron-down.svg";
+  icon.alt = "";
+  trigger.append(label, icon);
+
+  const menu = document.createElement("div");
+  menu.className = "ui-select-menu";
+  menu.setAttribute("role", "listbox");
+  menu.hidden = true;
+  wrapper.append(trigger, menu);
+  select.insertAdjacentElement("afterend", wrapper);
+  select._uiSelectWrapper = wrapper;
+
+  trigger.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const nextOpen = !wrapper.classList.contains("is-open");
+    closeUiSelects(wrapper);
+    wrapper.classList.toggle("is-open", nextOpen);
+    menu.hidden = !nextOpen;
+    trigger.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  });
+
+  menu.addEventListener("click", event => {
+    const option = event.target.closest("[data-value]");
+    if (!option || option.disabled) return;
+    select.value = option.dataset.value;
+    select.dispatchEvent(new Event("change", {bubbles:true}));
+    syncUiSelect(select);
+    closeUiSelects();
+  });
+
+  syncUiSelect(select);
+}
+
+function enhanceUiSelects() {
+  document.querySelectorAll("select[data-ui-select]").forEach(enhanceUiSelect);
+}
+
+function closeChartTfMenus(exceptSlot=null) {
+  document.querySelectorAll("[data-chart-tf-menu]").forEach(menu => {
+    const slot = menu.dataset.chartTfMenu;
+    if (slot === exceptSlot) return;
+    menu.hidden = true;
+    const trigger = document.querySelector('[data-chart-tf-trigger="' + slot + '"]');
+    trigger?.setAttribute("aria-expanded", "false");
+    trigger?.closest(".chart-tf-control")?.classList.remove("is-open");
+  });
+}
+
+function syncChartTfControl(slot, interval) {
+  const label = document.querySelector('[data-chart-tf-label="' + slot + '"]');
+  if (label) label.textContent = String(interval).toUpperCase();
+  document.querySelectorAll('[data-chart-interval-option="' + slot + '"]').forEach(option => {
+    option.setAttribute("aria-selected", option.dataset.value === interval ? "true" : "false");
+  });
+}
+
+function setChartInterval(slot, interval) {
+  const chart = workspaceState.charts[slot];
+  if (!chart || !CHART_INTERVALS.has(interval)) return;
+  chart.interval = interval;
+  syncChartTfControl(slot, interval);
+  resetChart(slot, "Timeframe changed · loading…");
+  if (workspaceState.symbol) void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".ui-select")) closeUiSelects();
+  if (!event.target.closest(".chart-tf-control")) closeChartTfMenus();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeUiSelects();
+    closeChartTfMenus();
+    document.querySelectorAll(".workspace-modal:not([hidden])").forEach(modal => closeWorkspaceModal(modal.id));
+  }
+});
+
+function renderMarketContext(payload) {
+  const ref = payload?.market_reference || {};
+  $("cwBtcPrice").textContent = ref.btc_usdt_price == null ? "—" : "$" + fmtPrice(ref.btc_usdt_price);
+  $("cwBtcMove").textContent = "1H " + fmtPct(ref?.btc_context?.btc_ret_1h_pct);
+  $("cwUsdtD").textContent = ref.usdt_d_pct == null ? "—" : Number(ref.usdt_d_pct).toFixed(4) + "%";
+  const u1h = ref.usdt_d_1h_change_pct ?? ref?.usdt_d_context?.usdt_d_frames?.["1h"]?.change_pct;
+  $("cwUsdtDMove").textContent = "1H " + fmtPct(u1h);
+
+  const market = payload?.market_stream || {};
+  const freshness = market.freshness || {};
+  $("cwMarketStatus").textContent = market.status || "—";
+  $("cwMarketAge").textContent = freshness.max_event_age_ms == null
+    ? "age —"
+    : "age " + Math.round(Number(freshness.max_event_age_ms) / 1000) + "s";
+
+  $("cwBsStatus").textContent = payload?.bs?.source_status || "—";
+  $("cwBsAge").textContent = ageText(payload?.bs?.source_evaluated_at);
+  $("cwOpenCount").textContent = payload?.open_count ?? "—";
+  $("cwUpdatedAt").textContent = payload?.source_evaluated_at
+    ? new Date(payload.source_evaluated_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) + " WIB"
+    : "—";
+}
+
+function detailRows(rows) {
+  return rows
+    .filter(([,value]) => value !== null && value !== undefined && value !== "")
+    .map(([label,value]) => "<dt>" + escapeHtml(label) + "</dt><dd>" + escapeHtml(value) + "</dd>")
+    .join("");
+}
+
+function renderCandidateDetail(payload) {
+  const detail = payload?.candidate_detail || {};
+  const detection = detail.detection_evidence || {};
+  const early = detection.early_evidence || {};
+  const sonar = detection.sonar || {};
+  const structure = detail.full_structure || {};
+  const targets = detail.extended_targets || {};
+  const identity = detail.identity || {};
+  const reasons = Array.isArray(detection.reasons) ? detection.reasons : [];
+  const blocker = structure.root_blocker || {};
+  const targetRows = Array.isArray(targets.targets) ? targets.targets : [];
+
+  $("candidateDetailSummary").textContent = "Candidate Detail / BS Plan — " + (payload?.symbol || "—");
+
+  const planHtml = targets.available
+    ? "<ul>" + targetRows.map(t => "<li><strong>" + escapeHtml(t.label || ("TP" + (t.level ?? ""))) +
+        "</strong> · " + escapeHtml(fmtPrice(t.price)) + " · " + escapeHtml(fmtPct(t.return_pct)) + "</li>").join("") + "</ul>"
+    : '<div class="detail-empty">CURRENT PLAN = NONE · tidak membuat Entry / SL / TP sintetis.</div>';
+
+  $("workspaceDetail").innerHTML = `
+    <div class="workspace-detail-grid">
+      <section class="workspace-detail-card">
+        <h3>Current BS</h3>
+        <dl>${detailRows([
+          ["Candidate", payload?.bs?.current_candidate ? "YES" : "NO"],
+          ["Plan", payload?.bs?.current_plan || "NONE"],
+          ["Opportunity", identity.opportunity_id || "NONE"],
+          ["Generation", identity.generation_id || "NONE"],
+          ["Sonar", sonar.current_state || "—"],
+          ["Sonar Score", sonar.current_score ?? "—"],
+        ])}</dl>
+      </section>
+      <section class="workspace-detail-card">
+        <h3>Structure / Qualification</h3>
+        <dl>${detailRows([
+          ["4H", structure.structure_4h || "—"],
+          ["1H", structure.structure_1h || "—"],
+          ["Flow", structure.flow_state || "—"],
+          ["Freshness", structure.freshness_state || "—"],
+          ["Room (obs)", structure.room_to_30d_high_pct == null ? "—" : fmtPct(structure.room_to_30d_high_pct)],
+          ["Root Blocker", blocker.code ? ("[" + (blocker.phase || "—") + "] " + blocker.code) : "NONE"],
+        ])}</dl>
+      </section>
+      <section class="workspace-detail-card">
+        <h3>Detection Evidence</h3>
+        <dl>${detailRows([
+          ["Current Rotation", detection.candidate_present ? "YES" : "NO"],
+          ["Early Evidence", early.available ? "YES" : "NO"],
+          ["External Persistent", early.external_persistent ? "YES" : "NO"],
+          ["Current BS Join", early.current_bs_joined ? "CAUSAL" : "NO"],
+          ["Reasons", reasons.length ? reasons.slice(0, 8).join(" · ") : "—"],
+        ])}</dl>
+      </section>
+      <section class="workspace-detail-card">
+        <h3>Current Canonical Plan</h3>
+        ${planHtml}
+      </section>
+    </div>
+  `;
+}
+
+const CHART_SLOTS = ["A", "B", "C"];
+const CHART_INTERVALS = new Set(["5m", "15m", "30m", "1h", "4h", "1d"]);
+const CHART_LIMIT = 180;
+
+function intervalLabel(interval) {
+  return String(interval || "").toUpperCase();
+}
+
+function clearInteractiveChart(slot) {
+  const state = workspaceState.charts[slot];
+  if (!state) return;
+  if (state.series) {
+    for (const line of state.priceLines || []) {
+      try { state.series.removePriceLine(line); } catch (_) {}
+    }
+    state.priceLines = [];
+    state.series.setData([]);
+  }
+  if (state.markers) state.markers.setMarkers([]);
+}
+
+function resetChart(slot, message="No chart data") {
+  const state = workspaceState.charts[slot];
+  if (!state) return;
+  state.requestVersion += 1;
+  if (state.abort) {
+    state.abort.abort();
+    state.abort = null;
+  }
+  state.payload = null;
+  clearInteractiveChart(slot);
+  $("chart" + slot + "Empty").hidden = false;
+  $("chart" + slot + "Empty").textContent = message;
+  $("chart" + slot + "Status").textContent = message;
+  $("chart" + slot + "Overlay").textContent = "Overlay —";
+  $("chart" + slot + "Range").textContent = "—";
+  $("chart" + slot + "Title").textContent =
+    intervalLabel(state.interval) + " Price · " + (workspaceState.symbol || "—");
+  $("refreshChart" + slot + "Btn").disabled = !workspaceState.symbol;
+}
+
+function resetAllCharts(message="No chart data") {
+  CHART_SLOTS.forEach(slot => resetChart(slot, message));
+}
+
+function priceLabel(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  if (n >= 1000) return n.toFixed(2);
+  if (n >= 1) return n.toFixed(4);
+  if (n >= 0.01) return n.toFixed(6);
+  return n.toFixed(8);
+}
+
+function pricePrecision(value) {
+  const n = Math.abs(Number(value));
+  if (!Number.isFinite(n)) return 8;
+  if (n >= 1000) return 2;
+  if (n >= 1) return 4;
+  if (n >= 0.01) return 6;
+  return 8;
+}
+
+function chartTimeLabel(time, interval, detailed=false) {
+  const seconds = Number(time);
+  if (!Number.isFinite(seconds)) return "";
+  const date = new Date(seconds * 1000);
+  const dayLevel = interval === "1d" || interval === "4h";
+  const options = detailed
+    ? {timeZone:"Asia/Jakarta", day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit"}
+    : dayLevel
+      ? {timeZone:"Asia/Jakarta", day:"2-digit", month:"2-digit", hour:"2-digit"}
+      : {timeZone:"Asia/Jakarta", hour:"2-digit", minute:"2-digit"};
+  return new Intl.DateTimeFormat("id-ID", options).format(date);
+}
+
+function ensureInteractiveChart(slot) {
+  const state = workspaceState.charts[slot];
+  const surface = $("candidateChart" + slot);
+  const L = window.LightweightCharts;
+  if (!state || !surface || !L?.createChart || !L?.CandlestickSeries || !L?.createSeriesMarkers) {
+    return null;
+  }
+  if (state.lwc && state.series && state.markers) return state;
+
+  const api = L.createChart(surface, {
+    autoSize:true,
+    layout:{
+      background:{type:L.ColorType.Solid, color:"#0b1118"},
+      textColor:"#8fa1b5",
+      fontFamily:"ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontSize:10,
+      attributionLogo:true,
+    },
+    grid:{
+      vertLines:{color:"rgba(148,163,184,.08)"},
+      horzLines:{color:"rgba(148,163,184,.10)"},
+    },
+    crosshair:{
+      mode:L.CrosshairMode.Normal,
+      vertLine:{color:"rgba(148,163,184,.46)", width:1, style:L.LineStyle.Dashed, labelBackgroundColor:"#263445"},
+      horzLine:{color:"rgba(148,163,184,.46)", width:1, style:L.LineStyle.Dashed, labelBackgroundColor:"#263445"},
+    },
+    rightPriceScale:{
+      borderColor:"#263445",
+      scaleMargins:{top:0.07,bottom:0.07},
+      autoScale:true,
+    },
+    timeScale:{
+      borderColor:"#263445",
+      timeVisible:true,
+      secondsVisible:false,
+      rightOffset:2,
+      minBarSpacing:0.5,
+      lockVisibleTimeRangeOnResize:true,
+      rightBarStaysOnScroll:true,
+      tickMarkFormatter:(time) => chartTimeLabel(time, workspaceState.charts[slot]?.interval || "5m", false),
+    },
+    localization:{
+      locale:"id-ID",
+      priceFormatter:priceLabel,
+      timeFormatter:(time) => chartTimeLabel(time, workspaceState.charts[slot]?.interval || "5m", true),
+    },
+    handleScroll:{
+      mouseWheel:true,
+      pressedMouseMove:true,
+      horzTouchDrag:true,
+      vertTouchDrag:false,
+    },
+    handleScale:{
+      axisPressedMouseMove:{time:true,price:true},
+      mouseWheel:true,
+      pinch:true,
+    },
+    kineticScroll:{mouse:true,touch:true},
+  });
+
+  const series = api.addSeries(L.CandlestickSeries, {
+    upColor:"#38d996",
+    downColor:"#ff6b7a",
+    borderVisible:false,
+    wickUpColor:"#38d996",
+    wickDownColor:"#ff6b7a",
+    priceLineVisible:false,
+    lastValueVisible:true,
+  });
+  const markers = L.createSeriesMarkers(series, [], {autoScale:false});
+
+  state.lwc = api;
+  state.series = series;
+  state.markers = markers;
+  state.priceLines = [];
+  surface.dataset.renderer = "LIGHTWEIGHT_CHARTS_5_2_1";
+  surface.dataset.zoom = "WHEEL_PINCH_AXIS";
+  surface.dataset.pan = "DRAG";
+  return state;
+}
+
+function drawChart(slot, payload) {
+  const state = workspaceState.charts[slot];
+  const candles = Array.isArray(payload?.candles) ? payload.candles : [];
+  if (!state || !candles.length) {
+    resetChart(slot, "Candle tidak tersedia.");
+    return;
+  }
+
+  const renderer = ensureInteractiveChart(slot);
+  if (!renderer) {
+    resetChart(slot, "Lightweight Charts unavailable · fail closed.");
+    return;
+  }
+
+  const L = window.LightweightCharts;
+  const candleData = candles.map(row => ({
+    time:Math.floor(Number(row.open_time_ms) / 1000),
+    open:Number(row.open),
+    high:Number(row.high),
+    low:Number(row.low),
+    close:Number(row.close),
+  })).filter(row =>
+    Number.isFinite(row.time) &&
+    Number.isFinite(row.open) &&
+    Number.isFinite(row.high) &&
+    Number.isFinite(row.low) &&
+    Number.isFinite(row.close)
+  );
+
+  if (!candleData.length) {
+    resetChart(slot, "OHLC invalid.");
+    return;
+  }
+
+  const lastClose = candleData[candleData.length - 1].close;
+  const precision = pricePrecision(lastClose);
+  renderer.series.applyOptions({
+    priceFormat:{type:"price", precision, minMove:10 ** (-precision)},
+  });
+  renderer.series.setData(candleData);
+
+  for (const line of renderer.priceLines || []) {
+    try { renderer.series.removePriceLine(line); } catch (_) {}
+  }
+  renderer.priceLines = [];
+
+  const overlay = payload?.presentation_overlays || {};
+  const snrLevels = Array.isArray(overlay.snr_levels) ? overlay.snr_levels : [];
+  snrLevels.forEach(level => {
+    const price = Number(level.price);
+    if (!Number.isFinite(price)) return;
+    const support = level.side === "SUPPORT";
+    const prefix = support ? "S" : "R";
+    const line = renderer.series.createPriceLine({
+      price,
+      color:support ? "rgba(56,217,150,.78)" : "rgba(255,184,76,.78)",
+      lineWidth:Number(level.touch_count) >= 2 ? 2 : 1,
+      lineStyle:L.LineStyle.Dashed,
+      axisLabelVisible:true,
+      title:prefix + String(level.rank || ""),
+    });
+    renderer.priceLines.push(line);
+  });
+
+  const pivots = Array.isArray(overlay.pivots) ? overlay.pivots : [];
+  const markerData = [];
+  pivots.forEach(point => {
+    const index = Number(point.index);
+    const price = Number(point.price);
+    if (!Number.isInteger(index) || index < 0 || index >= candleData.length || !Number.isFinite(price)) return;
+    if (!["HH", "HL", "LH", "LL"].includes(point.label)) return;
+    const highPivot = point.kind === "HIGH";
+    markerData.push({
+      time:candleData[index].time,
+      position:highPivot ? "atPriceTop" : "atPriceBottom",
+      price,
+      color:highPivot ? "#ffd666" : "#76d0ff",
+      shape:"circle",
+      text:point.label,
+      size:0.8,
+    });
+  });
+  renderer.markers.setMarkers(markerData);
+
+  renderer.lwc.timeScale().fitContent();
+
+  state.payload = payload;
+  $("chart" + slot + "Empty").hidden = true;
+  $("chart" + slot + "Title").textContent = intervalLabel(payload.interval) + " Price · " + payload.symbol;
+  $("chart" + slot + "Status").textContent =
+    payload.candle_count + " candles · " +
+    (payload.cache?.hit ? "cache" : "Binance REST") +
+    " · backend " + Number(payload.source_latency_ms || 0).toFixed(0) + "ms";
+  $("chart" + slot + "Overlay").textContent =
+    "SnR " + snrLevels.length + " · HHHL " + pivots.length +
+    " · " + (overlay.provenance || "projection unavailable");
+  $("chart" + slot + "Range").textContent =
+    priceLabel(candles[0]?.open) + " → " + priceLabel(candles[candles.length - 1]?.close);
+  $("refreshChart" + slot + "Btn").disabled = false;
+}
+
+async function loadChart(slot, symbol, selectionVersion) {
+  const chart = workspaceState.charts[slot];
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!chart || !normalized || !CHART_INTERVALS.has(chart.interval)) {
+    resetChart(slot, "Chart request invalid.");
+    return;
+  }
+
+  chart.requestVersion += 1;
+  const chartRequestVersion = chart.requestVersion;
+  if (chart.abort) chart.abort.abort();
+  const controller = new AbortController();
+  chart.abort = controller;
+  $("chart" + slot + "Status").textContent = "Loading " + intervalLabel(chart.interval) + " candles…";
+  $("chart" + slot + "Empty").hidden = false;
+  $("chart" + slot + "Empty").textContent = "Loading " + intervalLabel(chart.interval) + " candles…";
+  $("refreshChart" + slot + "Btn").disabled = true;
+
+  try {
+    const query = new URLSearchParams({interval: chart.interval, limit:String(CHART_LIMIT)});
+    const response = await fetch(
+      "/api/v2/candidate-chart/" + encodeURIComponent(normalized) + "?" + query.toString(),
+      {cache:"no-store", signal:controller.signal}
+    );
+    const payload = await response.json();
+    if (chartRequestVersion !== chart.requestVersion) return;
+    if (selectionVersion !== workspaceState.requestVersion) return;
+    if (workspaceState.symbol !== normalized) return;
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) return;
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (payload.interval !== chart.interval) return;
+    if (payload?.ui?.browser_binance_connections !== 0) return;
+    if (payload?.ui?.decision_authority !== "NONE") return;
+    if (payload?.ui?.overlay_provenance !== "PRESENTATION_CANDLE_PROJECTION_V1") return;
+    if (payload?.ui?.overlay_bs_authority !== false) return;
+    if (payload?.presentation_overlays?.decision_authority !== "NONE") return;
+    drawChart(slot, payload);
+  } catch (err) {
+    if (controller.signal.aborted) return;
+    if (chartRequestVersion !== chart.requestVersion) return;
+    if (selectionVersion !== workspaceState.requestVersion) return;
+    resetChart(slot, "Chart " + intervalLabel(chart.interval) + " unavailable · fail closed.");
+  } finally {
+    if (chart.abort === controller) chart.abort = null;
+  }
+}
+
+function loadAllCharts(symbol, selectionVersion) {
+  CHART_SLOTS.forEach(slot => void loadChart(slot, symbol, selectionVersion));
+}
+
+
+const ALERT_STORAGE_KEY = "spot_v4_alert1_rows_v1";
+const ALERT_SCHEMA_VERSION = "1.0.0";
+const ALERT_POLL_MS = 5000;
+const ALERT_MAX_ROWS = 50;
+const ALERT_MAX_ARMED = 20;
+const ALERT_MAX_ACTIVE_SYMBOLS = 8;
+const ALERT_EXPIRIES = new Set([900, 3600, 14400, 86400]);
+const ALERT_TYPES = {
+  PRICE: [
+    ["ABOVE", "Price ≥ target"],
+    ["BELOW", "Price ≤ target"],
+    ["ENTER_ZONE", "Enter zone"],
+  ],
+  MOVE: [
+    ["UP_PCT", "Move up ≥ %"],
+    ["DOWN_PCT", "Move down ≥ %"],
+  ],
+  BS_ENTRY: [
+    ["READY", "Canonical BS state = READY"],
+  ],
+};
+
+const CUSTOM_PLAN_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1";
+const CUSTOM_PLAN_MODEL = "SPOT_V4_BROWSER_LOCAL_ALERT2_V1";
+const CUSTOM_PLAN_TF = new Map([
+  ["5M","5m"], ["15M","15m"], ["30M","30m"],
+  ["1H","1h"], ["4H","4h"], ["1D","1d"],
+]);
+const CUSTOM_PLAN_BS_STATES = new Set(["NONE","CANDIDATE","READY","OPEN"]);
+const CUSTOM_PLAN_CONDITIONS = new Set([
+  "PRICE_IN_ZONE",
+  "PRICE_ABOVE",
+  "PRICE_BELOW",
+  "CANDLE_CLOSE_ABOVE",
+  "CANDLE_CLOSE_BELOW",
+  "MOVE_UP_PCT",
+  "MOVE_DOWN_PCT",
+  "HH_CONFIRMED",
+  "HL_CONFIRMED",
+  "LH_CONFIRMED",
+  "LL_CONFIRMED",
+  "BS_STATUS_IN",
+]);
+const CUSTOM_PLAN_UNSUPPORTED_CANDIDATE_CONDITIONS = new Set([
+  "SNR_BREAK", "SNR_RECLAIM", "SNR_RETEST", "BLOCKER_CLEARED",
+]);
+
+function plainObject(value) {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function strictKeys(obj, allowed, required, path) {
+  if (!plainObject(obj)) return path + "_MUST_BE_OBJECT";
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) return path + "_UNKNOWN_KEY_" + key;
+  }
+  for (const key of required) {
+    if (!(key in obj)) return path + "_MISSING_" + key;
+  }
+  return null;
+}
+
+function finitePositive(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+function normalizeCustomTimeframe(value) {
+  const tf = String(value || "").trim().toUpperCase();
+  return CUSTOM_PLAN_TF.has(tf) ? tf : null;
+}
+
+function validateCustomCondition(raw, planTimeframe) {
+  if (!plainObject(raw)) return {ok:false, error:"CONDITION_MUST_BE_OBJECT"};
+  const type = String(raw.type || "").trim().toUpperCase();
+  if (!type) return {ok:false, error:"CONDITION_TYPE_REQUIRED"};
+  if (CUSTOM_PLAN_UNSUPPORTED_CANDIDATE_CONDITIONS.has(type)) {
+    return {ok:false, error:"CONDITION_NOT_ENABLED_V1_" + type};
+  }
+  if (!CUSTOM_PLAN_CONDITIONS.has(type)) {
+    return {ok:false, error:"UNKNOWN_CONDITION_" + type};
+  }
+
+  if (type === "PRICE_IN_ZONE") {
+    const err = strictKeys(raw, ["type"], ["type"], "CONDITION_" + type);
+    return err ? {ok:false,error:err} : {ok:true, condition:{type}};
+  }
+
+  if (type === "PRICE_ABOVE" || type === "PRICE_BELOW") {
+    const err = strictKeys(raw, ["type","price"], ["type","price"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const price = finitePositive(raw.price);
+    if (price == null) return {ok:false,error:type + "_PRICE_INVALID"};
+    return {ok:true, condition:{type,price}};
+  }
+
+  if (type === "CANDLE_CLOSE_ABOVE" || type === "CANDLE_CLOSE_BELOW") {
+    const err = strictKeys(raw, ["type","price","timeframe"], ["type","price"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const price = finitePositive(raw.price);
+    const timeframe = normalizeCustomTimeframe(raw.timeframe || planTimeframe);
+    if (price == null) return {ok:false,error:type + "_PRICE_INVALID"};
+    if (!timeframe) return {ok:false,error:type + "_TIMEFRAME_INVALID"};
+    return {ok:true, condition:{type,price,timeframe}};
+  }
+
+  if (type === "MOVE_UP_PCT" || type === "MOVE_DOWN_PCT") {
+    const err = strictKeys(raw, ["type","pct"], ["type","pct"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const pct = Number(raw.pct);
+    if (!Number.isFinite(pct) || pct <= 0 || pct > 1000) {
+      return {ok:false,error:type + "_PCT_OUT_OF_RANGE"};
+    }
+    return {ok:true, condition:{type,pct}};
+  }
+
+  if (["HH_CONFIRMED","HL_CONFIRMED","LH_CONFIRMED","LL_CONFIRMED"].includes(type)) {
+    const err = strictKeys(raw, ["type","timeframe","within_bars"], ["type"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    const timeframe = normalizeCustomTimeframe(raw.timeframe || planTimeframe);
+    const withinBars = raw.within_bars == null ? 6 : Number(raw.within_bars);
+    if (!timeframe) return {ok:false,error:type + "_TIMEFRAME_INVALID"};
+    if (!Number.isInteger(withinBars) || withinBars < 1 || withinBars > 20) {
+      return {ok:false,error:type + "_WITHIN_BARS_OUT_OF_RANGE"};
+    }
+    return {ok:true, condition:{type,timeframe,within_bars:withinBars}};
+  }
+
+  if (type === "BS_STATUS_IN") {
+    const err = strictKeys(raw, ["type","states"], ["type","states"], "CONDITION_" + type);
+    if (err) return {ok:false,error:err};
+    if (!Array.isArray(raw.states) || raw.states.length < 1 || raw.states.length > 4) {
+      return {ok:false,error:"BS_STATUS_IN_STATES_INVALID"};
+    }
+    const states = [...new Set(raw.states.map(value => String(value || "").trim().toUpperCase()))];
+    if (!states.length || states.some(value => !CUSTOM_PLAN_BS_STATES.has(value))) {
+      return {ok:false,error:"BS_STATUS_IN_UNKNOWN_STATE"};
+    }
+    return {ok:true, condition:{type,states}};
+  }
+  return {ok:false,error:"UNKNOWN_CONDITION_" + type};
+}
+
+function validateCustomPlanObject(raw) {
+  const topError = strictKeys(
+    raw,
+    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat","note"],
+    ["schema","symbol","side","timeframe","entry","conditions","invalidation","targets","expires_in_hours","repeat"],
+    "PLAN"
+  );
+  if (topError) return {ok:false,error:topError};
+  if (raw.schema !== CUSTOM_PLAN_SCHEMA) return {ok:false,error:"SCHEMA_MISMATCH"};
+
+  const symbol = normalizeCandidateSymbol(raw.symbol);
+  if (!symbol) return {ok:false,error:"SYMBOL_INVALID"};
+  const side = String(raw.side || "").trim().toUpperCase();
+  if (!["LONG","SHORT"].includes(side)) return {ok:false,error:"SIDE_MUST_BE_LONG_OR_SHORT"};
+  const timeframe = normalizeCustomTimeframe(raw.timeframe);
+  if (!timeframe) return {ok:false,error:"TIMEFRAME_UNSUPPORTED"};
+
+  const entryError = strictKeys(raw.entry, ["type","low","high"], ["type","low","high"], "ENTRY");
+  if (entryError) return {ok:false,error:entryError};
+  if (String(raw.entry.type || "").toUpperCase() !== "ZONE") {
+    return {ok:false,error:"ENTRY_TYPE_ONLY_ZONE_V1"};
+  }
+  const low = finitePositive(raw.entry.low);
+  const high = finitePositive(raw.entry.high);
+  if (low == null || high == null || !(high > low)) {
+    return {ok:false,error:"ENTRY_ZONE_GEOMETRY_INVALID"};
+  }
+
+  const invalidation = finitePositive(raw.invalidation);
+  if (invalidation == null) return {ok:false,error:"INVALIDATION_INVALID"};
+  if (side === "LONG" && !(invalidation < low)) {
+    return {ok:false,error:"LONG_INVALIDATION_MUST_BE_BELOW_ENTRY"};
+  }
+  if (side === "SHORT" && !(invalidation > high)) {
+    return {ok:false,error:"SHORT_INVALIDATION_MUST_BE_ABOVE_ENTRY"};
+  }
+
+  if (!Array.isArray(raw.targets) || raw.targets.length < 1 || raw.targets.length > 10) {
+    return {ok:false,error:"TARGETS_COUNT_INVALID"};
+  }
+  const targets = raw.targets.map(finitePositive);
+  if (targets.some(value => value == null)) return {ok:false,error:"TARGET_PRICE_INVALID"};
+  if (side === "LONG") {
+    if (targets.some(value => !(value > high))) return {ok:false,error:"LONG_TARGET_MUST_BE_ABOVE_ENTRY"};
+    for (let i=1;i<targets.length;i+=1) {
+      if (!(targets[i] > targets[i-1])) return {ok:false,error:"LONG_TARGETS_MUST_ASCEND"};
+    }
+  } else {
+    if (targets.some(value => !(value < low))) return {ok:false,error:"SHORT_TARGET_MUST_BE_BELOW_ENTRY"};
+    for (let i=1;i<targets.length;i+=1) {
+      if (!(targets[i] < targets[i-1])) return {ok:false,error:"SHORT_TARGETS_MUST_DESCEND"};
+    }
+  }
+
+  const conditionsError = strictKeys(raw.conditions, ["all"], ["all"], "CONDITIONS");
+  if (conditionsError) return {ok:false,error:conditionsError};
+  if (!Array.isArray(raw.conditions.all) || raw.conditions.all.length < 1 || raw.conditions.all.length > 8) {
+    return {ok:false,error:"CONDITIONS_ALL_COUNT_INVALID"};
+  }
+  const conditions = [];
+  let zoneConditionCount = 0;
+  const seen = new Set();
+  for (const item of raw.conditions.all) {
+    const checked = validateCustomCondition(item, timeframe);
+    if (!checked.ok) return checked;
+    const condition = checked.condition;
+    const identity = condition.type + ":" + (condition.timeframe || "") + ":" +
+      (condition.price ?? "") + ":" + JSON.stringify(condition.states || []);
+    if (seen.has(identity)) return {ok:false,error:"DUPLICATE_CONDITION_" + condition.type};
+    seen.add(identity);
+    if (condition.type === "PRICE_IN_ZONE") zoneConditionCount += 1;
+    conditions.push(condition);
+  }
+  if (zoneConditionCount !== 1) return {ok:false,error:"PRICE_IN_ZONE_REQUIRED_EXACTLY_ONCE"};
+
+  const expiresHours = Number(raw.expires_in_hours);
+  if (!Number.isFinite(expiresHours) || expiresHours < 0.25 || expiresHours > 72) {
+    return {ok:false,error:"EXPIRES_IN_HOURS_OUT_OF_RANGE"};
+  }
+  if (typeof raw.repeat !== "boolean") return {ok:false,error:"REPEAT_MUST_BE_BOOLEAN"};
+  const note = raw.note == null ? "" : String(raw.note);
+  if (note.length > 500) return {ok:false,error:"NOTE_TOO_LONG"};
+
+  return {ok:true,plan:{
+    schema:CUSTOM_PLAN_SCHEMA,
+    symbol,
+    side,
+    timeframe,
+    entry:{type:"ZONE",low,high},
+    conditions:{all:conditions},
+    invalidation,
+    targets,
+    expires_in_hours:expiresHours,
+    repeat:raw.repeat,
+    note,
+    authority:"USER_MANUAL_ALERT",
+    decision_authority:"NONE",
+    execution_effect:"NONE",
+    canonical_ready:false,
+    automatic_promotion:false,
+    ready_mutation:false,
+    paper_mutation:false,
+    canonical_telegram_signal_mutation:false,
+    be_mutation:false,
+    live_order_change:false,
+  }};
+}
+
+function parseAndValidateCustomPlan(text) {
+  let raw;
+  try {
+    raw = JSON.parse(String(text || ""));
+  } catch (_) {
+    return {ok:false,error:"MALFORMED_JSON"};
+  }
+  return validateCustomPlanObject(raw);
+}
+
+function invalidateCustomPlanImport(message="NOT VALIDATED") {
+  workspaceState.alerts.customValidationSeq += 1;
+  workspaceState.alerts.validatedCustomPlan = null;
+  $("customPlanValidationStatus").textContent = message;
+  $("armCustomPlanBtn").disabled = true;
+  $("customPlanPreview").textContent = JSON.stringify({valid:false,status:message}, null, 2);
+}
+
+function validateCustomPlanImport() {
+  const result = parseAndValidateCustomPlan($("customPlanInput").value);
+  workspaceState.alerts.customValidationSeq += 1;
+  if (!result.ok) {
+    workspaceState.alerts.validatedCustomPlan = null;
+    $("customPlanValidationStatus").textContent = "REJECTED · " + result.error;
+    $("customPlanPreview").textContent = JSON.stringify({valid:false,error:result.error}, null, 2);
+    $("armCustomPlanBtn").disabled = true;
+    return result;
+  }
+  const frozen = JSON.parse(JSON.stringify(result.plan));
+  workspaceState.alerts.validatedCustomPlan = frozen;
+  $("customPlanValidationStatus").textContent = "VALIDATED · REVIEW BEFORE ARM";
+  $("customPlanPreview").textContent = JSON.stringify(frozen, null, 2);
+  $("armCustomPlanBtn").disabled = false;
+  return {ok:true,plan:frozen};
+}
+
+function customPlanChartIntervals(plan) {
+  const intervals = new Set();
+  for (const condition of plan?.conditions?.all || []) {
+    if (condition.timeframe && (
+      condition.type.startsWith("CANDLE_CLOSE_") || condition.type.endsWith("_CONFIRMED")
+    )) {
+      const interval = CUSTOM_PLAN_TF.get(condition.timeframe);
+      if (interval) intervals.add(interval);
+    }
+  }
+  return [...intervals];
+}
+
+async function fetchCustomChartSnapshot(symbol, interval) {
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!normalized || ![...CUSTOM_PLAN_TF.values()].includes(interval)) {
+    throw new Error("CUSTOM_CHART_REQUEST_INVALID");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const query = new URLSearchParams({interval,limit:"180"});
+    const response = await fetch(
+      "/api/v2/candidate-chart/" + encodeURIComponent(normalized) + "?" + query.toString(),
+      {cache:"no-store",signal:controller.signal}
+    );
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) throw new Error("CUSTOM_CHART_SYMBOL_MISMATCH");
+    if (payload?.interval !== interval) throw new Error("CUSTOM_CHART_INTERVAL_MISMATCH");
+    if (
+      payload?.ui?.decision_authority !== "NONE"
+      || payload?.ui?.execution_effect !== "NONE"
+      || payload?.ui?.browser_binance_connections !== 0
+      || payload?.ui?.overlay_bs_authority !== false
+    ) throw new Error("CUSTOM_CHART_AUTHORITY_INVARIANT");
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function latestClosedCandle(chart, nowMs=Date.now()) {
+  const candles = Array.isArray(chart?.candles) ? chart.candles : [];
+  for (let i=candles.length-1;i>=0;i-=1) {
+    const closeTime = Number(candles[i]?.close_time_ms);
+    if (Number.isFinite(closeTime) && closeTime < nowMs) return candles[i];
+  }
+  return null;
+}
+
+function customPlanConditionResult(condition, row, snapshot, charts, nowMs=Date.now()) {
+  const plan = row.custom_plan;
+  const price = Number(snapshot?.market?.price);
+  if (condition.type !== "BS_STATUS_IN" && snapshot?.market?.stale !== false) {
+    return {ok:false,unavailable:true,reason:"STALE_MARKET"};
+  }
+  if (condition.type !== "BS_STATUS_IN" && !(price > 0)) {
+    return {ok:false,unavailable:true,reason:"INVALID_MARKET"};
+  }
+  if (condition.type === "PRICE_IN_ZONE") {
+    return {ok:true,value:price >= plan.entry.low && price <= plan.entry.high};
+  }
+  if (condition.type === "PRICE_ABOVE") return {ok:true,value:price >= condition.price};
+  if (condition.type === "PRICE_BELOW") return {ok:true,value:price <= condition.price};
+  if (condition.type === "MOVE_UP_PCT" || condition.type === "MOVE_DOWN_PCT") {
+    const base = Number(row.baseline_price);
+    if (!(base > 0)) return {ok:false,unavailable:true,reason:"BASELINE_UNAVAILABLE"};
+    const move = 100 * (price / base - 1);
+    return {ok:true,value:condition.type === "MOVE_UP_PCT" ? move >= condition.pct : move <= -condition.pct};
+  }
+  if (condition.type === "BS_STATUS_IN") {
+    if (snapshot?.bs?.stale !== false) return {ok:false,unavailable:true,reason:"STALE_BS"};
+    return {ok:true,value:condition.states.includes(snapshot?.bs?.state)};
+  }
+
+  const interval = CUSTOM_PLAN_TF.get(condition.timeframe || plan.timeframe);
+  const chart = charts.get(row.symbol + "|" + interval);
+  if (!chart || chart.error) return {ok:false,unavailable:true,reason:"CHART_UNAVAILABLE"};
+
+  if (condition.type === "CANDLE_CLOSE_ABOVE" || condition.type === "CANDLE_CLOSE_BELOW") {
+    const candle = latestClosedCandle(chart, nowMs);
+    const close = Number(candle?.close);
+    if (!(close > 0)) return {ok:false,unavailable:true,reason:"CLOSED_CANDLE_UNAVAILABLE"};
+    return {ok:true,value:condition.type === "CANDLE_CLOSE_ABOVE" ? close >= condition.price : close <= condition.price};
+  }
+
+  if (condition.type.endsWith("_CONFIRMED")) {
+    const expected = condition.type.replace("_CONFIRMED","");
+    const pivots = Array.isArray(chart?.presentation_overlays?.pivots)
+      ? chart.presentation_overlays.pivots : [];
+    const candleCount = Number(chart?.candle_count || 0);
+    if (!candleCount) return {ok:false,unavailable:true,reason:"PIVOT_SOURCE_UNAVAILABLE"};
+    const floor = Math.max(0, candleCount - Number(condition.within_bars || 6));
+    const matched = pivots.some(point =>
+      point?.label === expected
+      && Number.isInteger(Number(point?.index))
+      && Number(point.index) >= floor
+    );
+    return {ok:true,value:matched};
+  }
+  return {ok:false,unavailable:true,reason:"CONDITION_NOT_IMPLEMENTED"};
+}
+
+function evaluateCustomPlan(row, snapshot, charts, nowMs=Date.now()) {
+  if (!row?.custom_plan) return {ok:false,unavailable:true,reason:"CUSTOM_PLAN_MISSING"};
+  const details = [];
+  for (const condition of row.custom_plan.conditions.all) {
+    const result = customPlanConditionResult(condition,row,snapshot,charts,nowMs);
+    if (!result.ok) return result;
+    details.push({type:condition.type,value:Boolean(result.value)});
+    if (!result.value) return {ok:true,value:false,details};
+  }
+  return {ok:true,value:true,details};
+}
+
+
+function loadAlertRows() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ALERT_STORAGE_KEY) || "[]");
+    workspaceState.alerts.rows = Array.isArray(raw)
+      ? raw.filter(row =>
+          row
+          && row.schema_version === ALERT_SCHEMA_VERSION
+          && typeof row.id === "string"
+          && typeof row.symbol === "string"
+          && ["PRICE","MOVE","BS_ENTRY","CUSTOM_PLAN"].includes(row.alert_type)
+          && ["ARMED","TRIGGERED","CANCELLED","EXPIRED"].includes(row.status)
+        ).slice(0, ALERT_MAX_ROWS)
+      : [];
+  } catch (_) {
+    workspaceState.alerts.rows = [];
+  }
+}
+
+function persistAlertRows() {
+  workspaceState.alerts.rows = workspaceState.alerts.rows.slice(0, ALERT_MAX_ROWS);
+  localStorage.setItem(ALERT_STORAGE_KEY, JSON.stringify(workspaceState.alerts.rows));
+}
+
+function alertConditionAllowed(type, condition) {
+  return (ALERT_TYPES[type] || []).some(([value]) => value === condition);
+}
+
+function configureAlertForm() {
+  const type = $("alertType").value;
+  const options = ALERT_TYPES[type] || [];
+  const current = $("alertCondition").value;
+  $("alertCondition").replaceChildren(...options.map(([value,label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    return option;
+  }));
+  if (options.some(([value]) => value === current)) $("alertCondition").value = current;
+
+  const condition = $("alertCondition").value;
+  const needsValue = type !== "BS_ENTRY";
+  $("alertValueWrap").hidden = !needsValue;
+  $("alertValue2Wrap").hidden = !(type === "PRICE" && condition === "ENTER_ZONE");
+  $("alertRepeat").disabled = false;
+  $("alertValue").placeholder = type === "MOVE" ? "Percent > 0" : condition === "ENTER_ZONE" ? "Zone low" : "Target price";
+  syncUiSelect($("alertType"));
+  syncUiSelect($("alertCondition"));
+  syncUiSelect($("alertExpiry"));
+  renderAlertDraftPreview();
+}
+
+function buildAlertDraft() {
+  const symbol = normalizeCandidateSymbol(workspaceState.symbol || "");
+  if (!symbol) return {ok:false, error:"SELECT_VALID_SYMBOL"};
+
+  const alertType = String($("alertType").value || "");
+  const condition = String($("alertCondition").value || "");
+  if (!ALERT_TYPES[alertType] || !alertConditionAllowed(alertType, condition)) {
+    return {ok:false, error:"UNSUPPORTED_ALERT_CONDITION"};
+  }
+
+  const expirySeconds = Number($("alertExpiry").value);
+  if (!ALERT_EXPIRIES.has(expirySeconds)) return {ok:false, error:"UNSUPPORTED_EXPIRY"};
+
+  const spec = {
+    schema_version: ALERT_SCHEMA_VERSION,
+    model: "SPOT_V4_BROWSER_LOCAL_ALERT1_V1",
+    symbol,
+    alert_type: alertType,
+    condition,
+    repeat: $("alertRepeat").checked === true,
+    expires_in_seconds: expirySeconds,
+    decision_authority: "NONE",
+    execution_effect: "NONE",
+  };
+
+  if (alertType === "PRICE") {
+    const value = Number($("alertValue").value);
+    if (!(value > 0)) return {ok:false, error:"PRICE_TARGET_REQUIRED"};
+    if (condition === "ENTER_ZONE") {
+      const high = Number($("alertValue2").value);
+      if (!(high > value)) return {ok:false, error:"ZONE_HIGH_MUST_EXCEED_LOW"};
+      spec.threshold = {zone_low:value, zone_high:high};
+    } else {
+      spec.threshold = {price:value};
+    }
+  } else if (alertType === "MOVE") {
+    const pct = Number($("alertValue").value);
+    if (!(pct > 0) || pct > 1000) return {ok:false, error:"MOVE_PCT_OUT_OF_RANGE"};
+    spec.threshold = {pct};
+  } else if (alertType === "BS_ENTRY") {
+    if (condition !== "READY") return {ok:false, error:"UNSUPPORTED_BS_STATE"};
+    spec.target_bs_state = "READY";
+  }
+
+  return {ok:true, spec};
+}
+
+function renderAlertDraftPreview() {
+  const built = buildAlertDraft();
+  $("alertJsonPreview").textContent = JSON.stringify(
+    built.ok ? built.spec : {valid:false, error:built.error},
+    null,
+    2
+  );
+  $("armAlertBtn").disabled = !built.ok;
+}
+
+function alertId() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  return "A1-" + Date.now().toString(36) + "-" + String(workspaceState.alerts.rows.length + 1);
+}
+
+function alertRuleText(row) {
+  const t = row.threshold || {};
+  if (row.alert_type === "PRICE") {
+    if (row.condition === "ABOVE") return "Price ≥ " + fmtPrice(t.price);
+    if (row.condition === "BELOW") return "Price ≤ " + fmtPrice(t.price);
+    return "Zone " + fmtPrice(t.zone_low) + " – " + fmtPrice(t.zone_high);
+  }
+  if (row.alert_type === "MOVE") {
+    return (row.condition === "UP_PCT" ? "Move up ≥ " : "Move down ≥ ") + Number(t.pct).toFixed(2) + "%";
+  }
+  if (row.alert_type === "CUSTOM_PLAN") {
+    const plan = row.custom_plan || {};
+    return "CUSTOM PLAN · " + String(plan.side || "—") + " · ZONE " +
+      fmtPrice(plan?.entry?.low) + " – " + fmtPrice(plan?.entry?.high);
+  }
+  return "Canonical BS = READY";
+}
+
+function renderAlertRows() {
+  const rows = workspaceState.alerts.rows;
+  const target = $("alertRows");
+  if (!target) return;
+  if (!rows.length) {
+    target.innerHTML = '<div class="detail-empty">Belum ada alert.</div>';
+  } else {
+    target.innerHTML = rows.slice(0, 20).map(row => {
+      const stateClass = String(row.status || "").toLowerCase();
+      const triggerText = Number(row.trigger_count || 0) > 0 ? " · triggers " + Number(row.trigger_count) : "";
+      const evalText = row.last_eval_result ? row.last_eval_result : "NOT_EVALUATED";
+      const actions = row.status === "ARMED"
+        ? '<button class="btn secondary" type="button" data-alert-cancel="' + escapeHtml(row.id) + '">Cancel</button>'
+        : '<button class="alert-action-icon delete" type="button" data-alert-delete="' + escapeHtml(row.id) + '" aria-label="Delete saved alert">' +
+            '<img src="/static/icons/trash3.svg" alt="">' +
+          '</button>';
+      return '<div class="candidate-alert-row">' +
+        '<div><strong>' + escapeHtml(row.symbol + " · " + alertRuleText(row)) + '</strong>' +
+          '<small>' + escapeHtml(
+            (row.alert_type === "CUSTOM_PLAN" ? "CUSTOM PLAN · USER_MANUAL_ALERT" : row.alert_type) +
+            " · " + (row.repeat ? "REPEAT" : "ONE-SHOT")
+          ) + '</small></div>' +
+        '<div><span class="candidate-alert-state ' + escapeHtml(stateClass) + '">' + escapeHtml(row.status) + '</span>' +
+          '<small>' + escapeHtml(evalText + triggerText) + '</small></div>' +
+        '<div><strong>' + escapeHtml(row.expires_at ? new Date(row.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "—") + '</strong>' +
+          '<small>' + escapeHtml(row.notification_permission || "notification —") + '</small></div>' +
+        '<div class="alert-row-actions">' + actions + '</div>' +
+      '</div>';
+    }).join("");
+  }
+  const armed = rows.filter(row => row.status === "ARMED").length;
+  const triggered = rows.filter(row => row.status === "TRIGGERED").length;
+  const staleSkipped = rows.filter(row => String(row.last_eval_result || "").includes("STALE")).length;
+  $("alertStatusLabel").textContent = armed + " ARMED · " + rows.length + " SAVED";
+  const badge = $("alertBadge");
+  if (badge) {
+    badge.textContent = String(rows.length);
+    badge.hidden = rows.length === 0;
+    $("openAlertModalBtn").title = rows.length + " saved alert(s) · " + armed + " armed";
+  }
+  $("alertEngineStatus").textContent =
+    armed + " armed · " + triggered + " triggered · " + staleSkipped +
+    " stale-skipped · poll " + (ALERT_POLL_MS / 1000) + "s · tab must remain open";
+}
+
+async function requestWebNotificationPermission() {
+  if (!("Notification" in window)) return "UNSUPPORTED";
+  if (Notification.permission !== "default") return Notification.permission.toUpperCase();
+  try {
+    return String(await Notification.requestPermission()).toUpperCase();
+  } catch (_) {
+    return "ERROR";
+  }
+}
+
+function emitWebNotification(row, snapshot) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const price = snapshot?.market?.price;
+  const body = row.alert_type === "BS_ENTRY"
+    ? row.symbol + " canonical BS READY"
+    : row.alert_type === "CUSTOM_PLAN"
+      ? row.symbol + " CUSTOM PLAN condition met · Canonical BS READY: NO"
+      : row.symbol + " " + alertRuleText(row) + " · price " + fmtPrice(price);
+  try {
+    new Notification(
+      (row.alert_type === "CUSTOM_PLAN" ? "CUSTOM ENTRY ALERT · " : "BOTTRADE Alert · ") + row.symbol,
+      {
+        body,
+        tag: "bottrade-alert-" + row.id,
+        renotify: Boolean(row.repeat),
+      }
+    );
+  } catch (_) {}
+}
+
+async function fetchAlertSnapshot(symbol) {
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!normalized) throw new Error("INVALID_SYMBOL");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(
+      "/api/v2/candidate-alert-snapshot/" + encodeURIComponent(normalized),
+      {cache:"no-store", signal:controller.signal}
+    );
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) throw new Error("SYMBOL_MISMATCH");
+    const ui = payload?.ui || {};
+    if (
+      ui.decision_authority !== "NONE"
+      || ui.execution_effect !== "NONE"
+      || ui.browser_binance_connections !== 0
+      || ui.bs_mutation !== false
+      || ui.ready_mutation !== false
+      || ui.paper_mutation !== false
+      || ui.telegram_mutation !== false
+      || ui.be_mutation !== false
+      || ui.live_order_mutation !== false
+    ) throw new Error("ALERT_AUTHORITY_INVARIANT");
+    return payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function alertConditionTrue(row, snapshot) {
+  if (row.alert_type === "BS_ENTRY") {
+    return snapshot?.bs?.stale === false && snapshot?.bs?.state === "READY";
+  }
+  const price = Number(snapshot?.market?.price);
+  if (snapshot?.market?.stale !== false || !(price > 0)) return null;
+  const threshold = row.threshold || {};
+  if (row.alert_type === "PRICE") {
+    if (row.condition === "ABOVE") return price >= Number(threshold.price);
+    if (row.condition === "BELOW") return price <= Number(threshold.price);
+    if (row.condition === "ENTER_ZONE") {
+      return price >= Number(threshold.zone_low) && price <= Number(threshold.zone_high);
+    }
+  }
+  if (row.alert_type === "MOVE") {
+    const base = Number(row.baseline_price);
+    const pct = Number(threshold.pct);
+    if (!(base > 0) || !(pct > 0)) return null;
+    const move = 100 * (price / base - 1);
+    return row.condition === "UP_PCT" ? move >= pct : move <= -pct;
+  }
+  return null;
+}
+
+function markExpiredAlerts(nowMs=Date.now()) {
+  let changed = false;
+  workspaceState.alerts.rows.forEach(row => {
+    if (row.status === "ARMED" && Number(row.expires_at_ms) <= nowMs) {
+      row.status = "EXPIRED";
+      row.expired_at = new Date(nowMs).toISOString();
+      row.last_eval_result = "EXPIRED";
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function triggerAlert(row, snapshot, nowMs) {
+  row.trigger_count = Number(row.trigger_count || 0) + 1;
+  row.last_triggered_at = new Date(nowMs).toISOString();
+  row.last_eval_result = "TRIGGERED";
+  row.latched = true;
+  emitWebNotification(row, snapshot);
+  if (!row.repeat) row.status = "TRIGGERED";
+}
+
+async function evaluateAlertEngine() {
+  if (workspaceState.alerts.pollInFlight) return;
+  workspaceState.alerts.pollInFlight = true;
+  let changed = markExpiredAlerts();
+  try {
+    const armed = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+    const symbols = [...new Set(armed.map(row => row.symbol))].slice(0, ALERT_MAX_ACTIVE_SYMBOLS);
+    const snapshots = new Map();
+    await Promise.all(symbols.map(async symbol => {
+      try {
+        snapshots.set(symbol, await fetchAlertSnapshot(symbol));
+      } catch (err) {
+        snapshots.set(symbol, {error:String(err?.message || err)});
+      }
+    }));
+
+    const chartKeys = new Set();
+    for (const row of armed) {
+      if (row.alert_type !== "CUSTOM_PLAN" || !row.custom_plan) continue;
+      for (const interval of customPlanChartIntervals(row.custom_plan)) {
+        chartKeys.add(row.symbol + "|" + interval);
+      }
+    }
+    const charts = new Map();
+    await Promise.all([...chartKeys].map(async key => {
+      const [symbol, interval] = key.split("|");
+      try {
+        charts.set(key, await fetchCustomChartSnapshot(symbol, interval));
+      } catch (err) {
+        charts.set(key, {error:String(err?.message || err)});
+      }
+    }));
+
+    const nowMs = Date.now();
+    for (const row of armed) {
+      if (row.status !== "ARMED") continue;
+      if (Number(row.expires_at_ms) <= nowMs) {
+        row.status = "EXPIRED";
+        row.expired_at = new Date(nowMs).toISOString();
+        row.last_eval_result = "EXPIRED";
+        changed = true;
+        continue;
+      }
+
+      const snapshot = snapshots.get(row.symbol);
+      if (!snapshot || snapshot.error) {
+        row.last_eval_at = new Date(nowMs).toISOString();
+        row.last_eval_result = "SOURCE_UNAVAILABLE_SKIPPED";
+        changed = true;
+        continue;
+      }
+
+      row.last_eval_at = new Date(nowMs).toISOString();
+      row.last_price = snapshot?.market?.price ?? null;
+      row.last_bs_state = snapshot?.bs?.state || "UNKNOWN";
+
+      let condition = null;
+      if (row.alert_type === "CUSTOM_PLAN") {
+        const result = evaluateCustomPlan(row, snapshot, charts, nowMs);
+        if (!result.ok) {
+          row.last_eval_result = "CUSTOM_" + String(result.reason || "SOURCE_UNAVAILABLE") + "_SKIPPED";
+          changed = true;
+          continue;
+        }
+        row.last_condition_detail = result.details || [];
+        condition = Boolean(result.value);
+      } else {
+        if (row.alert_type === "BS_ENTRY" && snapshot?.bs?.stale !== false) {
+          row.last_eval_result = "STALE_BS_SKIPPED";
+          changed = true;
+          continue;
+        }
+        if (row.alert_type !== "BS_ENTRY" && snapshot?.market?.stale !== false) {
+          row.last_eval_result = "STALE_MARKET_SKIPPED";
+          changed = true;
+          continue;
+        }
+        condition = alertConditionTrue(row, snapshot);
+      }
+
+      if (condition === null) {
+        row.last_eval_result = "INVALID_SOURCE_SKIPPED";
+        changed = true;
+        continue;
+      }
+      if (condition && !row.latched) {
+        triggerAlert(row, snapshot, nowMs);
+        changed = true;
+      } else if (!condition && row.latched) {
+        row.latched = false;
+        row.last_eval_result = "REARMED_AFTER_RECROSS";
+        changed = true;
+      } else {
+        row.last_eval_result = condition ? "CONDITION_TRUE_LATCHED" : "WAIT_CONDITION";
+        changed = true;
+      }
+    }
+  } finally {
+    if (changed) persistAlertRows();
+    renderAlertRows();
+    workspaceState.alerts.pollInFlight = false;
+  }
+}
+
+function scheduleAlertPolling() {
+  clearInterval(workspaceState.alerts.pollTimer);
+  workspaceState.alerts.pollTimer = setInterval(() => void evaluateAlertEngine(), ALERT_POLL_MS);
+}
+
+async function armAlertFromForm(event) {
+  event.preventDefault();
+  const built = buildAlertDraft();
+  if (!built.ok) {
+    $("alertEngineStatus").textContent = built.error + " · ARM rejected.";
+    return;
+  }
+
+  const armedRows = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+  if (armedRows.length >= ALERT_MAX_ARMED) {
+    $("alertEngineStatus").textContent = "MAX_ARMED_ALERTS_REACHED · ARM rejected.";
+    return;
+  }
+  const activeSymbols = new Set(armedRows.map(row => row.symbol));
+  activeSymbols.add(built.spec.symbol);
+  if (activeSymbols.size > ALERT_MAX_ACTIVE_SYMBOLS) {
+    $("alertEngineStatus").textContent = "MAX_ACTIVE_SYMBOLS_REACHED · ARM rejected.";
+    return;
+  }
+
+  $("armAlertBtn").disabled = true;
+  $("alertEngineStatus").textContent = "ARMING · validating fresh backend snapshot…";
+  try {
+    const permissionPromise = requestWebNotificationPermission();
+    const snapshotPromise = fetchAlertSnapshot(built.spec.symbol);
+    const [permission, snapshot] = await Promise.all([permissionPromise, snapshotPromise]);
+
+    const marketPrice = Number(snapshot?.market?.price);
+    if (built.spec.alert_type !== "BS_ENTRY") {
+      if (snapshot?.market?.stale !== false || !(marketPrice > 0)) {
+        throw new Error("STALE_OR_INVALID_MARKET_SOURCE");
+      }
+    } else {
+      if (snapshot?.bs?.stale !== false) throw new Error("STALE_BS_SOURCE");
+      if (snapshot?.bs?.state === "READY") throw new Error("BS_READY_ALREADY_TRUE");
+    }
+
+    const t = built.spec.threshold || {};
+    if (built.spec.alert_type === "PRICE") {
+      if (built.spec.condition === "ABOVE" && !(Number(t.price) > marketPrice)) {
+        throw new Error("ABOVE_TARGET_MUST_EXCEED_ARM_PRICE");
+      }
+      if (built.spec.condition === "BELOW" && !(Number(t.price) < marketPrice)) {
+        throw new Error("BELOW_TARGET_MUST_BE_BELOW_ARM_PRICE");
+      }
+      if (
+        built.spec.condition === "ENTER_ZONE"
+        && marketPrice >= Number(t.zone_low)
+        && marketPrice <= Number(t.zone_high)
+      ) throw new Error("CURRENT_PRICE_ALREADY_INSIDE_ZONE");
+    }
+
+    const nowMs = Date.now();
+    const row = {
+      ...built.spec,
+      id: alertId(),
+      status: "ARMED",
+      created_at: new Date(nowMs).toISOString(),
+      armed_at: new Date(nowMs).toISOString(),
+      expires_at_ms: nowMs + built.spec.expires_in_seconds * 1000,
+      expires_at: new Date(nowMs + built.spec.expires_in_seconds * 1000).toISOString(),
+      baseline_price: built.spec.alert_type === "MOVE" ? marketPrice : null,
+      arm_price: marketPrice > 0 ? marketPrice : null,
+      arm_bs_state: snapshot?.bs?.state || "UNKNOWN",
+      notification_permission: permission,
+      trigger_count: 0,
+      latched: false,
+      last_eval_at: null,
+      last_eval_result: "ARMED_WAITING",
+    };
+    workspaceState.alerts.rows.unshift(row);
+    persistAlertRows();
+    renderAlertRows();
+    void evaluateAlertEngine();
+  } catch (err) {
+    $("alertEngineStatus").textContent = String(err?.message || err) + " · ARM rejected.";
+  } finally {
+    renderAlertDraftPreview();
+  }
+}
+
+async function armValidatedCustomPlan() {
+  const plan = workspaceState.alerts.validatedCustomPlan
+    ? JSON.parse(JSON.stringify(workspaceState.alerts.validatedCustomPlan))
+    : null;
+  if (!plan) {
+    $("customPlanValidationStatus").textContent = "VALIDATE IMPORT BEFORE ARM";
+    return;
+  }
+
+  const armedRows = workspaceState.alerts.rows.filter(row => row.status === "ARMED");
+  if (armedRows.length >= ALERT_MAX_ARMED) {
+    $("customPlanValidationStatus").textContent = "MAX_ARMED_ALERTS_REACHED";
+    return;
+  }
+  const activeSymbols = new Set(armedRows.map(row => row.symbol));
+  activeSymbols.add(plan.symbol);
+  if (activeSymbols.size > ALERT_MAX_ACTIVE_SYMBOLS) {
+    $("customPlanValidationStatus").textContent = "MAX_ACTIVE_SYMBOLS_REACHED";
+    return;
+  }
+
+  const validationSeq = workspaceState.alerts.customValidationSeq;
+  $("armCustomPlanBtn").disabled = true;
+  $("customPlanValidationStatus").textContent = "ARMING · VERIFYING SOURCES";
+  try {
+    const permissionPromise = requestWebNotificationPermission();
+    const snapshotPromise = fetchAlertSnapshot(plan.symbol);
+    const chartIntervals = customPlanChartIntervals(plan);
+    const chartsPromise = Promise.all(chartIntervals.map(async interval => [
+      plan.symbol + "|" + interval,
+      await fetchCustomChartSnapshot(plan.symbol, interval),
+    ]));
+    const [permission, snapshot, chartPairs] = await Promise.all([
+      permissionPromise,
+      snapshotPromise,
+      chartsPromise,
+    ]);
+    if (validationSeq !== workspaceState.alerts.customValidationSeq) {
+      throw new Error("CUSTOM_IMPORT_CHANGED_DURING_ARM");
+    }
+
+    const marketPrice = Number(snapshot?.market?.price);
+    if (snapshot?.market?.stale !== false || !(marketPrice > 0)) {
+      throw new Error("STALE_OR_INVALID_MARKET_SOURCE");
+    }
+    const needsBs = plan.conditions.all.some(condition => condition.type === "BS_STATUS_IN");
+    if (needsBs && snapshot?.bs?.stale !== false) throw new Error("STALE_BS_SOURCE");
+
+    const nowMs = Date.now();
+    const draftRow = {
+      symbol:plan.symbol,
+      alert_type:"CUSTOM_PLAN",
+      custom_plan:plan,
+      baseline_price:marketPrice,
+    };
+    const current = evaluateCustomPlan(draftRow, snapshot, new Map(chartPairs), nowMs);
+    if (!current.ok) throw new Error("CUSTOM_SOURCE_UNAVAILABLE_" + String(current.reason || "UNKNOWN"));
+    if (current.value) throw new Error("CUSTOM_CONDITION_ALREADY_TRUE");
+
+    const expiresSeconds = Math.round(Number(plan.expires_in_hours) * 3600);
+    const row = {
+      schema_version:ALERT_SCHEMA_VERSION,
+      model:CUSTOM_PLAN_MODEL,
+      id:alertId(),
+      symbol:plan.symbol,
+      alert_type:"CUSTOM_PLAN",
+      source:"USER_CUSTOM_PLAN",
+      authority:"USER_MANUAL_ALERT",
+      decision_authority:"NONE",
+      execution_effect:"NONE",
+      canonical_ready:false,
+      automatic_promotion:false,
+      ready_mutation:false,
+      paper_mutation:false,
+      canonical_telegram_signal_mutation:false,
+      be_mutation:false,
+      live_order_change:false,
+      custom_plan:plan,
+      repeat:plan.repeat,
+      expires_in_seconds:expiresSeconds,
+      status:"ARMED",
+      created_at:new Date(nowMs).toISOString(),
+      armed_at:new Date(nowMs).toISOString(),
+      expires_at_ms:nowMs + expiresSeconds * 1000,
+      expires_at:new Date(nowMs + expiresSeconds * 1000).toISOString(),
+      baseline_price:marketPrice,
+      arm_price:marketPrice,
+      arm_bs_state:snapshot?.bs?.state || "UNKNOWN",
+      notification_permission:permission,
+      trigger_count:0,
+      latched:false,
+      last_eval_at:null,
+      last_eval_result:"ARMED_WAITING",
+      last_condition_detail:current.details || [],
+    };
+    workspaceState.alerts.rows.unshift(row);
+    persistAlertRows();
+    renderAlertRows();
+    $("customPlanValidationStatus").textContent = "ARMED · CUSTOM PLAN";
+    workspaceState.alerts.validatedCustomPlan = null;
+    $("armCustomPlanBtn").disabled = true;
+    void evaluateAlertEngine();
+  } catch (err) {
+    $("customPlanValidationStatus").textContent = "ARM REJECTED · " + String(err?.message || err);
+    $("armCustomPlanBtn").disabled = workspaceState.alerts.validatedCustomPlan == null;
+  }
+}
+
+function cancelAlert(id) {
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (!row || row.status !== "ARMED") return;
+  row.status = "CANCELLED";
+  row.cancelled_at = new Date().toISOString();
+  row.last_eval_result = "CANCELLED";
+  persistAlertRows();
+  renderAlertRows();
+}
+
+function deleteAlert(id) {
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (!row || row.status === "ARMED") return;
+  workspaceState.alerts.rows = workspaceState.alerts.rows.filter(item => item.id !== id);
+  persistAlertRows();
+  renderAlertRows();
+}
+
+function renderWorkspace(payload, source) {
+  workspaceState.symbol = payload.symbol;
+  workspaceState.source = source || "SEARCH";
+  $("candidateSearchInput").value = payload.symbol;
+  $("workspaceTitle").textContent = payload.symbol + " · Candidate Workspace";
+  $("workspaceSubtitle").textContent = "Focused single-symbol presentation workspace · no execution authority";
+  $("cwSymbol").textContent = payload.symbol;
+  $("cwProvenance").textContent = "source=" + workspaceState.source + " · presentation provenance only";
+  $("cwSource").textContent = "source " + workspaceState.source;
+  $("cwValidation").textContent = payload?.symbol_status?.supported ? "BINANCE SPOT USDT · VALID" : "FAIL CLOSED";
+  $("cwBsCandidate").textContent = payload?.bs?.current_candidate ? "YES" : "NO";
+  $("cwCurrentPlan").textContent = payload?.bs?.current_plan || "NONE";
+  $("openCandidateDetailBtn").disabled = false;
+  renderMarketContext(payload);
+  renderCandidateDetail(payload);
+  configureAlertForm();
+  renderAlertRows();
+  renderError("");
+}
+
+async function loadWorkspaceSymbol(symbol, source="SEARCH", {updateUrl=true}={}) {
+  const normalized = normalizeCandidateSymbol(symbol);
+  if (!normalized) {
+    renderError("INVALID SYMBOL · gunakan format seperti MOVR atau MOVRUSDT.");
+    return;
+  }
+
+  const requestVersion = ++workspaceState.requestVersion;
+  renderError("");
+  $("cwValidation").textContent = "VALIDATING…";
+  if (updateUrl) {
+    const params = new URLSearchParams({symbol: normalized, source});
+    history.replaceState(null, "", "/candidate?" + params.toString());
+  }
+
+  try {
+    const response = await fetch("/api/v2/candidate-workspace/" + encodeURIComponent(normalized), {cache:"no-store"});
+    const payload = await response.json();
+    if (requestVersion !== workspaceState.requestVersion) return;
+    if (String(payload?.symbol || "").toUpperCase() !== normalized) return;
+    if (!response.ok) {
+      const reason = payload?.detail || ("HTTP_" + response.status);
+      renderError(reason + " · fail closed.");
+      $("cwValidation").textContent = "FAIL CLOSED";
+      $("cwBsCandidate").textContent = "—";
+      $("cwCurrentPlan").textContent = "—";
+      $("openCandidateDetailBtn").disabled = true;
+      workspaceState.symbol = normalized;
+      $("armAlertBtn").disabled = true;
+      resetAllCharts("Charts blocked · invalid/unsupported symbol.");
+      return;
+    }
+    renderWorkspace(payload, source);
+    loadAllCharts(payload.symbol, requestVersion);
+  } catch (err) {
+    if (requestVersion !== workspaceState.requestVersion) return;
+    renderError("CANDIDATE WORKSPACE UNAVAILABLE · fail closed.");
+    $("cwValidation").textContent = "UNAVAILABLE";
+    $("openCandidateDetailBtn").disabled = true;
+    workspaceState.symbol = normalized;
+    $("armAlertBtn").disabled = true;
+    resetAllCharts("Charts unavailable · workspace fail closed.");
+  }
+}
+
+$("candidateSearchForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = $("candidateSearchInput").value;
+  void loadWorkspaceSymbol(value, "SEARCH", {updateUrl:true});
+});
+
+
+$("customPlanInput").addEventListener("input", () => invalidateCustomPlanImport("INPUT CHANGED · REVALIDATE"));
+$("validateCustomPlanBtn").addEventListener("click", validateCustomPlanImport);
+$("armCustomPlanBtn").addEventListener("click", () => void armValidatedCustomPlan());
+
+$("alertForm").addEventListener("submit", event => void armAlertFromForm(event));
+$("alertType").addEventListener("change", configureAlertForm);
+$("alertCondition").addEventListener("change", configureAlertForm);
+$("alertValue").addEventListener("input", renderAlertDraftPreview);
+$("alertValue2").addEventListener("input", renderAlertDraftPreview);
+$("alertExpiry").addEventListener("change", renderAlertDraftPreview);
+$("alertRepeat").addEventListener("change", renderAlertDraftPreview);
+$("alertRows").addEventListener("click", event => {
+  const cancel = event.target.closest("[data-alert-cancel]");
+  if (cancel) {
+    cancelAlert(cancel.dataset.alertCancel);
+    return;
+  }
+  const remove = event.target.closest("[data-alert-delete]");
+  if (remove) deleteAlert(remove.dataset.alertDelete);
+});
+
+document.querySelectorAll("[data-modal-close]").forEach(button => {
+  button.addEventListener("click", () => closeWorkspaceModal(button.dataset.modalClose));
+});
+
+$("openCandidateDetailBtn").addEventListener("click", () => {
+  if ($("openCandidateDetailBtn").disabled) return;
+  openWorkspaceModal("candidateDetailModal", ".workspace-modal-head [data-modal-close]");
+});
+
+$("openAlertModalBtn").addEventListener("click", () => {
+  selectAlertTab(workspaceState.alerts.rows.length ? "saved" : "create");
+  openWorkspaceModal("alertModal", "[data-alert-tab].is-active");
+});
+
+document.querySelectorAll("[data-alert-tab]").forEach(button => {
+  button.addEventListener("click", () => selectAlertTab(button.dataset.alertTab));
+});
+
+enhanceUiSelects();
+
+loadAlertRows();
+markExpiredAlerts();
+persistAlertRows();
+configureAlertForm();
+renderAlertRows();
+scheduleAlertPolling();
+void evaluateAlertEngine();
+
+const initialParams = new URLSearchParams(window.location.search);
+const initialSymbol = initialParams.get("symbol");
+const initialSource = initialParams.get("source") || "SEARCH";
+if (initialSymbol) {
+  void loadWorkspaceSymbol(initialSymbol, initialSource, {updateUrl:true});
+} else {
+  $("candidateSearchInput").focus();
+}
+
+document.querySelectorAll("[data-chart-tf-trigger]").forEach(trigger => {
+  trigger.addEventListener("click", event => {
+    event.stopPropagation();
+    const slot = trigger.dataset.chartTfTrigger;
+    const menu = document.querySelector('[data-chart-tf-menu="' + slot + '"]');
+    if (!menu) return;
+    const open = menu.hidden;
+    closeChartTfMenus(slot);
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", open ? "true" : "false");
+    trigger.closest(".chart-tf-control")?.classList.toggle("is-open", open);
+  });
+});
+
+document.querySelectorAll("[data-chart-interval-option]").forEach(option => {
+  option.addEventListener("click", () => {
+    const slot = option.dataset.chartIntervalOption;
+    const interval = String(option.dataset.value || "");
+    setChartInterval(slot, interval);
+    closeChartTfMenus();
+  });
+});
+
+CHART_SLOTS.forEach(slot => syncChartTfControl(slot, workspaceState.charts[slot].interval));
+
+document.querySelectorAll("[data-chart-refresh]").forEach(button => {
+  button.addEventListener("click", () => {
+    const slot = button.dataset.chartRefresh;
+    if (!workspaceState.symbol || !workspaceState.charts[slot]) return;
+    void loadChart(slot, workspaceState.symbol, workspaceState.requestVersion);
+  });
+});
+
+// Lightweight Charts autoSize uses ResizeObserver; no redraw-on-resize is needed.

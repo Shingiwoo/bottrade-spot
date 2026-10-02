@@ -226,3 +226,24 @@ Activation receipt:
 ```
 
 F3 is now scheduler-active and closed. The next planned phase is F4 — Analytical Research Web UI.
+
+## Disk-guard recovery — 2026-10-01
+
+A2 later became STALE because the unchanged 120 GiB free-space guard correctly returned `SKIP_DISK_GUARD` when free space fell to 112,758,767,616 bytes. The guard was not lowered.
+
+Project-scoped data hygiene removed only disposable/orphan artifacts and restored the guard. A manual incremental refresh then completed successfully:
+
+```text
+previous rows       = 940
+current eligible    = 1178
+new anchors         = 238
+refreshed existing  = 940
+identity drift      = 0
+status              = PASS
+finished_at         = 2026-10-01T16:21:29.976789Z
+dataset_sha256      = d36a4d0043883c5ca16609f9ae2917683d103c2828e47fb9f65a048d2d26f59b
+```
+
+Post-recovery Evidence Registry reported 14/14 FRESH, 0 STALE and 0 BROKEN. No trading gate or execution behavior changed.
+
+The cleanup also exposed recurring orphan PID-named atomic temp files in Sonar research writers. Durable stale-temp cleanup is a separate next repair; the 120 GiB A2 guard must remain unchanged.

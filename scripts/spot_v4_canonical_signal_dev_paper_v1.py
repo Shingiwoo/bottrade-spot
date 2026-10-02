@@ -55,6 +55,9 @@ from screener_v33.spot_v4.fast_market_mover_false_negative_v1 import (  # noqa: 
 from screener_v33.spot_v4.fast_consumed_plan_requalification_shadow_v1 import (  # noqa: E402
     build_consumed_plan_requalification_shadow,
 )
+from screener_v33.spot_v4.fast_consumed_plan_requalification_comparison_v1 import (  # noqa: E402
+    build_consumed_plan_comparison,
+)
 from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
@@ -1619,6 +1622,7 @@ def run_cycle(
             "cohort_cutoff": forward_quality.get("cohort_cutoff"),
             "active_coverage": forward_quality.get("active_coverage"),
             "scheduler": forward_quality.get("scheduler"),
+            "actual_fill_capture": forward_quality.get("actual_fill_capture"),
             "forward_outcomes": forward_quality.get("forward_outcomes"),
             "latest_path": str(
                 state_root / "fast_admission_forward_quality.json"
@@ -1680,6 +1684,7 @@ def run_cycle(
             "live_order_change": False,
         }
 
+    consumed_shadow_snapshot: dict[str, Any] = {}
     try:
         consumed_shadow_root = (
             state_root.parent / "spot_v4_fast_consumed_plan_requalification_shadow_v1"
@@ -1733,6 +1738,60 @@ def run_cycle(
             "telegram_mutation": False,
             "be_mutation": False,
             "live_order_change": False,
+        }
+
+    try:
+        if not consumed_shadow_snapshot:
+            raise RuntimeError("CONSUMED_SHADOW_SNAPSHOT_UNAVAILABLE")
+        consumed_comparison_root = (
+            state_root.parent / "spot_v4_fast_consumed_plan_requalification_comparison_v1"
+        )
+        consumed_comparison = build_consumed_plan_comparison(
+            consumed_shadow_snapshot,
+            evaluated_at=now,
+        )
+        _atomic_json(
+            consumed_comparison_root / "latest.json",
+            consumed_comparison,
+        )
+        result["fast_consumed_plan_requalification_comparison"] = {
+            "status": "PASS",
+            "model": consumed_comparison.get("model"),
+            "schema_version": consumed_comparison.get("schema_version"),
+            "summary": consumed_comparison.get("summary"),
+            "latest_path": str(consumed_comparison_root / "latest.json"),
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "automatic_promotion": False,
+            "outcome_feedback_to_selection": False,
+            "admission_change": False,
+            "quality_threshold_change": False,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+            "new_scheduler": False,
+            "new_market_request": False,
+        }
+    except Exception as exc:
+        result["fast_consumed_plan_requalification_comparison"] = {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:240],
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "automatic_promotion": False,
+            "outcome_feedback_to_selection": False,
+            "admission_change": False,
+            "quality_threshold_change": False,
+            "ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+            "new_scheduler": False,
+            "new_market_request": False,
         }
 
     _atomic_json(state_root / "latest_summary.json", result)
@@ -2041,6 +2100,9 @@ def _run_sonar_entry_decision_sidecar() -> dict[str, Any]:
         }
 
 
+SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS = 8
+
+
 def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
     """Update episode-level +3/+5/+8/+10 and 15/30/60/180m forward evidence."""
     script = APP_ROOT / "scripts" / "spot_v4_sonar_forward_validation_v1.py"
@@ -2058,7 +2120,7 @@ def _run_sonar_forward_validation_sidecar() -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS,
         )
         return {
             "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
@@ -2096,7 +2158,7 @@ def _run_sonar_clean_forward_cohort_v2_sidecar() -> dict[str, Any]:
             check=False,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SONAR_LARGE_STATE_SIDECAR_TIMEOUT_SECONDS,
         )
         return {
             "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",

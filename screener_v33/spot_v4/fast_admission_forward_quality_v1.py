@@ -6,7 +6,8 @@ from statistics import median
 from typing import Any, Mapping, Sequence
 
 MODEL = "SPOT_V4_FAST_ADMISSION_FORWARD_QUALITY_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
+MIN_CAPTURE_FLOOR_PCT = 4.0
 
 # Conservative forward-only cohort cutoff: natural scheduler acceptance after
 # PAPER Admission Fill Boundary V1 R1. Historical CRV/NMR evidence remains
@@ -80,6 +81,86 @@ def _tp1_hit(signal: Mapping[str, Any]) -> bool:
         return int(signal.get("highest_tp_hit") or 0) >= 1
     except (TypeError, ValueError):
         return False
+
+
+def _planned_entry(signal: Mapping[str, Any]) -> float | None:
+    direct = _float(signal.get("entry_reference"))
+    if direct is not None:
+        return direct
+    return _float(_map(_map(signal.get("canonical_plan")).get("entry_plan")).get("entry_reference"))
+
+
+def _planned_tp1(signal: Mapping[str, Any]) -> float | None:
+    targets = signal.get("targets")
+    if not isinstance(targets, Sequence) or isinstance(targets, (str, bytes)):
+        targets = _map(signal.get("canonical_plan")).get("targets")
+    if isinstance(targets, Sequence) and not isinstance(targets, (str, bytes)):
+        for target in targets:
+            price = _float(_map(target).get("price"))
+            if price is not None and price > 0:
+                return price
+    return None
+
+
+def _structural_invalidation(signal: Mapping[str, Any]) -> float | None:
+    direct = _float(signal.get("invalid_below"))
+    if direct is not None:
+        return direct
+    canonical = _map(signal.get("canonical_plan"))
+    return _float(_map(canonical.get("invalidation")).get("structural_price"))
+
+
+def _post_fill_tp1_hit(signal: Mapping[str, Any]) -> bool | None:
+    fill_at = _parse_ts(signal.get("fill_at"))
+    tp1_at = _parse_ts(_map(signal.get("first_hit_at")).get("TP1"))
+    if fill_at is None or tp1_at is None:
+        return None
+    return tp1_at >= fill_at
+
+
+def _actual_fill_capture(signal: Mapping[str, Any]) -> dict[str, Any]:
+    planned_entry = _planned_entry(signal)
+    actual_fill = _float(signal.get("fill_price"))
+    planned_tp1 = _planned_tp1(signal)
+    invalidation = _structural_invalidation(signal)
+
+    fill_vs_entry = None
+    tp1_remaining = None
+    invalidation_from_fill = None
+    if actual_fill is not None and actual_fill > 0:
+        if planned_entry is not None and planned_entry > 0:
+            fill_vs_entry = (actual_fill / planned_entry - 1.0) * 100.0
+        if planned_tp1 is not None and planned_tp1 > 0:
+            tp1_remaining = (planned_tp1 / actual_fill - 1.0) * 100.0
+        if invalidation is not None and invalidation > 0:
+            invalidation_from_fill = (invalidation / actual_fill - 1.0) * 100.0
+
+    return {
+        "planned_entry": planned_entry,
+        "actual_fill": actual_fill,
+        "fill_vs_planned_entry_pct": (
+            round(fill_vs_entry, 6) if fill_vs_entry is not None else None
+        ),
+        "planned_tp1": planned_tp1,
+        "tp1_remaining_from_actual_fill_pct": (
+            round(tp1_remaining, 6) if tp1_remaining is not None else None
+        ),
+        "structural_invalidation_from_actual_fill_pct": (
+            round(invalidation_from_fill, 6)
+            if invalidation_from_fill is not None
+            else None
+        ),
+        "minimum_capture_floor_pct": MIN_CAPTURE_FLOOR_PCT,
+        "minimum_capture_floor_met_at_fill": (
+            tp1_remaining >= MIN_CAPTURE_FLOOR_PCT
+            if tp1_remaining is not None
+            else None
+        ),
+        "plan_geometry_consumed_at_fill": (
+            tp1_remaining <= 0.0 if tp1_remaining is not None else None
+        ),
+        "post_fill_tp1_hit": _post_fill_tp1_hit(signal),
+    }
 
 
 def _outcome(signal: Mapping[str, Any]) -> str:
@@ -189,8 +270,11 @@ def build_forward_quality_snapshot(
     )
 
     causal_rows = []
+    capture_rows: list[dict[str, Any]] = []
     for row in cohort:
         ff = _map(row.get("fast_strength_first"))
+        capture = _actual_fill_capture(row)
+        capture_rows.append(capture)
         causal_rows.append(
             {
                 "signal_id": row.get("signal_id"),
@@ -207,8 +291,51 @@ def build_forward_quality_snapshot(
                 "fill_at": row.get("fill_at"),
                 "invalid_at": row.get("invalid_at"),
                 "pre_tp1_failure_exit_at": row.get("pre_tp1_failure_exit_at"),
+                **capture,
             }
         )
+
+    fill_markups = [
+        value
+        for value in (
+            _float(row.get("fill_vs_planned_entry_pct")) for row in capture_rows
+        )
+        if value is not None
+    ]
+    tp1_remaining = [
+        value
+        for value in (
+            _float(row.get("tp1_remaining_from_actual_fill_pct"))
+            for row in capture_rows
+        )
+        if value is not None
+    ]
+    actual_fill_capture = {
+        "capture_floor_pct": MIN_CAPTURE_FLOOR_PCT,
+        "rows_with_actual_fill_geometry": len(tp1_remaining),
+        "fill_vs_planned_entry_pct": _summary(fill_markups),
+        "tp1_remaining_from_actual_fill_pct": _summary(tp1_remaining),
+        "minimum_capture_floor_met_count": sum(
+            row.get("minimum_capture_floor_met_at_fill") is True
+            for row in capture_rows
+        ),
+        "plan_geometry_consumed_at_fill_count": sum(
+            row.get("plan_geometry_consumed_at_fill") is True
+            for row in capture_rows
+        ),
+        "post_fill_tp1_hit_count": sum(
+            row.get("post_fill_tp1_hit") is True for row in capture_rows
+        ),
+        "reported_tp1_with_capture_floor_met_count": sum(
+            _outcome(signal) == TP1_REACHED
+            and capture.get("minimum_capture_floor_met_at_fill") is True
+            for signal, capture in zip(cohort, capture_rows)
+        ),
+        "semantics": "REALISTIC_CAPTURE_FROM_ACTUAL_PAPER_FILL",
+        "changes_admission": False,
+        "changes_ready": False,
+        "changes_paper_management": False,
+    }
 
     denominator = int(life_counts.get("active_coverage_denominator") or 0)
     covered = int(life_counts.get("active_decision_covered") or 0)
@@ -226,6 +353,7 @@ def build_forward_quality_snapshot(
             "requires_execution_eligible_at_not_before_admission": True,
             "historical_crv_nmr_pre_boundary_excluded": True,
             "outcome_feedback_to_selection": False,
+            "actual_fill_capture_observational_only": True,
         },
         "active_coverage": {
             "denominator": denominator,
@@ -282,6 +410,7 @@ def build_forward_quality_snapshot(
                 else "INITIAL_OUTCOME_SAMPLE_AVAILABLE_REVIEW_STILL_REQUIRED"
             ),
         },
+        "actual_fill_capture": actual_fill_capture,
         "forward_outcomes": {
             "signal_count": len(cohort),
             "decisive_count": decisive_count,

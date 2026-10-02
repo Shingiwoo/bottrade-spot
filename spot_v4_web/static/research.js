@@ -289,11 +289,10 @@ function renderA3() {
   counterChips("magnitudeCandidates", s.magnitude_candidate_occurrences);
 }
 
-function filteredComparisons() {
+function filteredComparisonCohort() {
   const rows = payload?.predicted_vs_actual?.rows || [];
   const lane = $("laneFilter").value;
   const maturity = $("maturityFilter").value;
-  const limit = Number($("rowLimit").value || 50);
   return rows.filter(row => lane === "all" || row.lane === lane)
     .filter(row => {
       const actual = row.actual || {};
@@ -302,8 +301,12 @@ function filteredComparisons() {
       if (maturity === "no_overlap") return actual.available === false;
       if (maturity === "partial") return actual.available === true && actual.mature_complete !== true;
       return true;
-    })
-    .slice(0, limit);
+    });
+}
+
+function filteredComparisons() {
+  const limit = Number($("rowLimit").value || 50);
+  return filteredComparisonCohort().slice(0, limit);
 }
 
 function casesHit(actual) {
@@ -315,25 +318,37 @@ function casesHit(actual) {
   return labels.length ? labels.join(" + ") : "NONE";
 }
 
+function median(values) {
+  const xs = values.filter(Number.isFinite).sort((a,b) => a-b);
+  if (!xs.length) return null;
+  const mid = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
+}
+
 function renderComparisonSummary() {
-  const s = payload?.predicted_vs_actual?.summary || {};
-  const hits = s.hit_counts || {};
-  const lanes = ["FAST","MEDIUM","SWING"];
-  $("comparisonSummary").innerHTML = lanes.map(lane => {
-    const mature = Number(hits[`${lane}:mature`] || 0);
-    const base = Number(hits[`${lane}:base`] || 0);
-    const primary = Number(hits[`${lane}:primary`] || 0);
-    const stretch = Number(hits[`${lane}:stretch`] || 0);
+  const cohort = filteredComparisonCohort();
+  const selectedLane = $("laneFilter").value;
+  const lanes = selectedLane === "all" ? ["FAST","MEDIUM","SWING"] : [selectedLane];
+  const cards = lanes.map(lane => {
+    const laneRows = cohort.filter(row => row.lane === lane);
+    const matureRows = laneRows.filter(row => row.actual?.mature_complete === true);
+    const base = matureRows.filter(row => row.actual?.base_hit === true).length;
+    const primary = matureRows.filter(row => row.actual?.primary_hit === true).length;
+    const stretch = matureRows.filter(row => row.actual?.stretch_hit === true).length;
     return `<div class="research-comparison-card">
       <span class="lane-badge ${laneClass(lane)}">${lane}</span>
-      <div><b>Mature ${mature}</b></div>
+      <div><b>Mature ${matureRows.length}</b></div>
       <small>Base ${base} · Primary ${primary} · Stretch ${stretch}</small>
     </div>`;
-  }).join("") + `
+  }).join("");
+  const errors = cohort
+    .filter(row => row.actual?.mature_complete === true)
+    .map(row => Number(row.actual?.prediction_error_pp));
+  $("comparisonSummary").innerHTML = cards + `
     <div class="research-comparison-card">
       <span class="muted">Median Primary Error</span>
-      <div><b>${fmtPct(s.median_primary_error_pp_mature,2)}</b></div>
-      <small>Mature rows only</small>
+      <div><b>${fmtPct(median(errors),2)}</b></div>
+      <small>Filtered mature cohort · sebelum row limit</small>
     </div>`;
 }
 

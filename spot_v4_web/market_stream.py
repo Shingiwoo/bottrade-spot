@@ -205,6 +205,37 @@ class BinanceSpotMoverStream:
             exchange_ok = not self._exchange_symbols or symbol in self._exchange_symbols
         return bool(symbol and symbol.endswith("USDT") and seed_ok and exchange_ok)
 
+    def symbol_status(self, symbol: str, *, refresh_if_empty: bool = False) -> dict[str, Any]:
+        """Fail-closed Binance Spot USDT symbol validation for presentation consumers."""
+        normalized = str(symbol or "").strip().upper()
+        with self._lock:
+            ready = bool(self._exchange_symbols)
+        if refresh_if_empty and not ready:
+            try:
+                self._refresh_exchange_info()
+                with self._lock:
+                    self._exchange_info_error = None
+            except Exception as exc:
+                with self._lock:
+                    self._exchange_info_error = f"{type(exc).__name__}:{exc}"[:240]
+
+        with self._lock:
+            ready = bool(self._exchange_symbols)
+            supported = normalized in self._exchange_symbols if ready else False
+            error = self._exchange_info_error
+            count = len(self._exchange_symbols)
+
+        return {
+            "symbol": normalized,
+            "universe_ready": ready,
+            "supported": bool(supported) if ready else False,
+            "fail_closed": not ready,
+            "exchange_filter_count": count,
+            "exchange_filter_error": error,
+            "source": "BINANCE_SPOT_EXCHANGE_INFO_BACKEND_CACHE",
+            "browser_binance_connections": 0,
+        }
+
     def feed_combined_message(self, payload: dict[str, Any], *, received_mono: float | None = None) -> int:
         stream_name = str(payload.get("stream") or "")
         window = WINDOW_STREAMS.get(stream_name)

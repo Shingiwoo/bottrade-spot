@@ -215,6 +215,493 @@ def _optional_major_mover_reference(research_root, now):
     return (deepcopy(ref) if isinstance(ref, dict) else None), None
 
 
+
+
+EARLY_EVIDENCE_MODEL = "SPOT_V4_EARLY_EVIDENCE_BRIDGE_V1"
+EARLY_EVIDENCE_SCHEMA = "1.1.0"
+
+
+def _early_evidence_compact_row(raw):
+    persistence = raw.get("external_persistence")
+    persistence = persistence if isinstance(persistence, dict) else {}
+    join = raw.get("current_bs_join")
+    join = join if isinstance(join, dict) else {}
+    current_state = raw.get("external_current_state")
+    current_state = current_state if isinstance(current_state, dict) else {}
+    internal_current = raw.get("internal_current_state")
+    internal_current = internal_current if isinstance(internal_current, dict) else {}
+    current_opportunity_id = raw.get("current_opportunity_id")
+    current_bs_joined = bool(
+        raw.get("current_bs_present") is True
+        and current_opportunity_id
+        and join.get("status") == "JOINED_CURRENT_OPPORTUNITY"
+    )
+    freshness_state = str(raw.get("freshness_state") or "").upper()
+    return {
+        "symbol": str(raw.get("symbol") or "").upper(),
+        "episode_id": raw.get("episode_id"),
+        "external_first_seen_at": raw.get("external_first_seen_at"),
+        "external_last_seen_at": raw.get("external_last_seen_at"),
+        "external_peak_at": raw.get("external_peak_at"),
+        "external_runtime_first_ingested_at": raw.get("external_runtime_first_ingested_at"),
+        "external_runtime_last_ingested_at": raw.get("external_runtime_last_ingested_at"),
+        "external_event_count": int(raw.get("external_event_count") or 0),
+        "external_sources": list(raw.get("external_sources") or [])[:8],
+        "external_event_types": list(raw.get("external_event_types") or [])[:8],
+        "external_persistence": {
+            "persistent": bool(persistence.get("persistent")),
+            "multi_hit": bool(persistence.get("multi_hit")),
+            "event_count": int(persistence.get("event_count") or 0),
+        },
+        "external_peak_micro_move_pct": raw.get("external_peak_micro_move_pct"),
+        "external_peak_alerts_this_hour": raw.get("external_peak_alerts_this_hour"),
+        "external_peak_dominant_side": raw.get("external_peak_dominant_side"),
+        "external_peak_dominant_pct": raw.get("external_peak_dominant_pct"),
+        "external_current_state": {
+            "event_type": current_state.get("event_type"),
+            "direction": current_state.get("direction"),
+            "price": current_state.get("price"),
+            "micro_price_change_pct": current_state.get("micro_price_change_pct"),
+            "alerts_this_hour": current_state.get("alerts_this_hour"),
+            "dominant_side": current_state.get("dominant_side"),
+            "dominant_pct": current_state.get("dominant_pct"),
+        },
+        "internal_detected_now": raw.get("internal_detected_now"),
+        "internal_first_seen_at": raw.get("internal_first_seen_at"),
+        "internal_first_seen_status": raw.get("internal_first_seen_status"),
+        "internal_bridge_first_seen_at": raw.get("internal_bridge_first_seen_at"),
+        "internal_peak_at": raw.get("internal_peak_at"),
+        "internal_peak_state": raw.get("internal_peak_state"),
+        "internal_current_state": {
+            "micro_state": internal_current.get("micro_state"),
+            "micro_rank_1m": internal_current.get("micro_rank_1m"),
+            "micro_volume_ratio": internal_current.get("micro_volume_ratio"),
+            "micro_persistent_up": internal_current.get("micro_persistent_up"),
+            "sonar_state": internal_current.get("sonar_state"),
+            "activity_state": internal_current.get("activity_state"),
+            "attention_score": internal_current.get("attention_score"),
+            "extension_flag": internal_current.get("extension_flag"),
+        },
+        "freshness_state": freshness_state,
+        "evidence_age_sec": raw.get("evidence_age_sec"),
+        "current_opportunity_id": current_opportunity_id,
+        "current_generation_id": raw.get("current_generation_id"),
+        "current_generation_instance_id": raw.get("current_generation_instance_id"),
+        "current_bs_present": raw.get("current_bs_present"),
+        "current_bs_joined": current_bs_joined,
+        "current_bs_status": raw.get("current_bs_status"),
+        "current_blocker": raw.get("current_blocker"),
+        "current_blockers": list(raw.get("current_blockers") or [])[:8],
+        "current_plan_available": bool(raw.get("current_plan_available")),
+        "current_ready": bool(raw.get("current_ready")),
+        "join_relation": join.get("relation"),
+        "generation_binding_status": join.get("generation_binding_status"),
+        "attention_scope": (
+            "CURRENT_BS_CONTEXT" if current_bs_joined else "EXTERNAL_ONLY"
+        ),
+        "standalone_attention_eligible": (
+            freshness_state == "FRESH" or current_bs_joined
+        ),
+        "attention_only": True,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "automatic_promotion": False,
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+    }
+
+
+def _optional_early_evidence_candidates(research_root, now):
+    """Presentation-only SEB-3 source. Failure never blocks canonical BS."""
+    path = research_root / "spot_v4_early_evidence_bridge_v1/latest.json"
+    try:
+        value = read(path)
+        fresh(value, now)
+        if value.get("model") != EARLY_EVIDENCE_MODEL:
+            raise Unavailable("EARLY_EVIDENCE_MODEL_MISMATCH")
+        if str(value.get("schema_version") or "") != EARLY_EVIDENCE_SCHEMA:
+            raise Unavailable("EARLY_EVIDENCE_SCHEMA_MISMATCH")
+        authority = value.get("authority")
+        if not isinstance(authority, dict):
+            raise Unavailable("EARLY_EVIDENCE_AUTHORITY_INVALID")
+        if not (
+            authority.get("decision_authority") == "NONE"
+            and authority.get("execution_effect") == "NONE"
+            and authority.get("automatic_promotion") is False
+            and authority.get("changes_admission") is False
+            and authority.get("changes_score") is False
+            and authority.get("ready_mutation") is False
+            and authority.get("paper_mutation") is False
+            and authority.get("telegram_mutation") is False
+            and authority.get("be_mutation") is False
+            and authority.get("live_order_change") is False
+        ):
+            raise Unavailable("EARLY_EVIDENCE_AUTHORITY_INVALID")
+        episodes = value.get("episodes")
+        if not isinstance(episodes, list):
+            raise Unavailable("EARLY_EVIDENCE_ROWS_INVALID")
+    except Unavailable as exc:
+        return [], str(exc)
+
+    grouped = {}
+    for raw in episodes:
+        if not isinstance(raw, dict):
+            continue
+        symbol = str(raw.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        if raw.get("decision_authority") != "NONE":
+            continue
+        if raw.get("execution_effect") != "NONE":
+            continue
+        if raw.get("automatic_promotion") is not False:
+            continue
+        if raw.get("ready_mutation") is not False:
+            continue
+        if raw.get("paper_mutation") is not False:
+            continue
+        if raw.get("telegram_mutation") is not False:
+            continue
+        if raw.get("be_mutation") is not False:
+            continue
+        if raw.get("live_order_change") is not False:
+            continue
+        try:
+            first = stamp(raw.get("external_first_seen_at"))
+            last = stamp(raw.get("external_last_seen_at"))
+        except Unavailable:
+            continue
+        if first > now or last > now:
+            continue
+        grouped.setdefault(symbol, []).append(raw)
+
+    selected = []
+    for symbol, rows in grouped.items():
+        joined = [
+            row for row in rows
+            if row.get("current_bs_present") is True
+            and row.get("current_opportunity_id")
+            and isinstance(row.get("current_bs_join"), dict)
+            and row["current_bs_join"].get("status") == "JOINED_CURRENT_OPPORTUNITY"
+        ]
+        if joined:
+            current_ids = {
+                str(row.get("current_opportunity_id"))
+                for row in joined
+                if row.get("current_opportunity_id")
+            }
+            if len(current_ids) == 1:
+                chosen = min(
+                    joined,
+                    key=lambda row: (
+                        stamp(row.get("external_first_seen_at")),
+                        str(row.get("episode_id") or ""),
+                    ),
+                )
+            else:
+                # Ambiguous current identity must not be collapsed by symbol.
+                fresh_rows = [
+                    row for row in rows
+                    if str(row.get("freshness_state") or "").upper() == "FRESH"
+                ]
+                if not fresh_rows:
+                    continue
+                chosen = max(
+                    fresh_rows,
+                    key=lambda row: (
+                        stamp(row.get("external_last_seen_at")),
+                        str(row.get("episode_id") or ""),
+                    ),
+                )
+        else:
+            fresh_rows = [
+                row for row in rows
+                if str(row.get("freshness_state") or "").upper() == "FRESH"
+            ]
+            if not fresh_rows:
+                continue
+            chosen = max(
+                fresh_rows,
+                key=lambda row: (
+                    stamp(row.get("external_last_seen_at")),
+                    str(row.get("episode_id") or ""),
+                ),
+            )
+        selected.append(_early_evidence_compact_row(chosen))
+
+    selected.sort(
+        key=lambda row: (
+            0 if row.get("freshness_state") == "FRESH" else 1,
+            0 if row.get("current_bs_joined") else 1,
+            -int((row.get("external_persistence") or {}).get("event_count") or 0),
+            str(row.get("symbol") or ""),
+        )
+    )
+    for index, row in enumerate(selected, start=1):
+        row["early_evidence_rank"] = index
+    return selected[:40], None
+
+CONSUMER_STATE_MODEL = "SPOT_V4_CONSUMER_STATE_EXPLANATION_V1"
+CONSUMER_STATE_SCHEMA = "1.0.0"
+FAST_ADMISSION_LIFECYCLE_MODEL = "SPOT_V4_FAST_ADMISSION_LIFECYCLE_V1"
+FAST_READY_PENDING_MODEL = "SPOT_V4_FAST_READY_PENDING_DECISION_V1"
+
+
+def _positive_number(value):
+    try:
+        return float(value) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _canonical_geometry_available(context):
+    context = context if isinstance(context, dict) else {}
+    plan = context.get("plan")
+    if not isinstance(plan, dict):
+        return False
+    entry = (plan.get("entry_plan") or {}).get("entry_reference")
+    invalidation = (plan.get("invalidation") or {}).get("structural_price")
+    targets = plan.get("targets")
+    valid_targets = [
+        target for target in (targets or [])
+        if isinstance(target, dict) and _positive_number(target.get("price"))
+    ]
+    return bool(_positive_number(entry) and _positive_number(invalidation) and valid_targets)
+
+
+def _exact_consumer_identity(row, *, signal_id, symbol, opportunity_id, generation_id):
+    if not isinstance(row, dict):
+        return False
+    return (
+        str(row.get("signal_id") or "") == str(signal_id or "")
+        and str(row.get("symbol") or "").upper() == str(symbol or "").upper()
+        and str(row.get("opportunity_id") or "") == str(opportunity_id or "")
+        and str(row.get("generation_id") or "") == str(generation_id or "")
+    )
+
+
+def _optional_paper_explainability_rows(
+    paper_root,
+    status_evaluated_at,
+    *,
+    filename,
+    expected_model,
+):
+    """Optional exact-identity consumer evidence; never changes PAPER state."""
+    path = paper_root / filename
+    try:
+        value = read(path)
+        require(value.get("model") == expected_model, "CONSUMER_EXPLAIN_MODEL_MISMATCH")
+        require(
+            stamp(value.get("evaluated_at")) == stamp(status_evaluated_at),
+            "CONSUMER_EXPLAIN_SNAPSHOT_MISMATCH",
+        )
+        rows = value.get("rows")
+        require(isinstance(rows, list), "CONSUMER_EXPLAIN_ROWS_INVALID")
+        safe_rows = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            if row.get("decision_authority") != "NONE":
+                continue
+            if row.get("execution_effect") != "NONE":
+                continue
+            safe_rows.append(row)
+        return safe_rows, None
+    except Unavailable as exc:
+        return [], str(exc)
+
+
+def _consumer_state_explanation(
+    early_row,
+    *,
+    canonical_contexts,
+    signals_by_id,
+    lifecycle_rows,
+    pending_rows,
+    lifecycle_error=None,
+    pending_error=None,
+):
+    """Explain current consumer state without creating actionability or plan geometry."""
+    early_row = early_row if isinstance(early_row, dict) else {}
+    symbol = str(early_row.get("symbol") or "").upper()
+    opportunity_id = early_row.get("current_opportunity_id")
+    expected_generation_id = early_row.get("current_generation_id")
+    context = (
+        canonical_contexts.get(opportunity_id)
+        if opportunity_id and isinstance(canonical_contexts, dict)
+        else None
+    )
+    context = context if isinstance(context, dict) else {}
+    context_plan = context.get("plan") if isinstance(context.get("plan"), dict) else {}
+    context_generation_id = context.get("generation_id") or context_plan.get("generation_id")
+    context_symbol = str(context.get("symbol") or context_plan.get("symbol") or "").upper()
+    plan_status = str(context.get("plan_status") or "")
+    canonical_ready = bool(
+        context
+        and plan_status == "CANONICAL_READY"
+        and context.get("canonical_ready") is True
+    )
+
+    base = {
+        "model": CONSUMER_STATE_MODEL,
+        "schema_version": CONSUMER_STATE_SCHEMA,
+        "available": bool(context),
+        "exact_identity_complete": False,
+        "exact_identity_match": False,
+        "symbol": symbol or None,
+        "opportunity_id": opportunity_id,
+        "generation_id": context_generation_id or expected_generation_id,
+        "signal_id": context.get("signal_id"),
+        "plan_hash": context.get("plan_hash"),
+        "canonical_plan_status": plan_status or None,
+        "canonical_ready": canonical_ready,
+        "canonical_plan_geometry_available": (
+            _canonical_geometry_available(context) if canonical_ready else False
+        ),
+        "paper_signal_present": False,
+        "paper_admission_state": (
+            "NOT_APPLICABLE_CURRENT_BS_NOT_READY"
+            if not canonical_ready else "UNKNOWN_EXACT_CONSUMER_STATE"
+        ),
+        "paper_position_state": None,
+        "paper_rejection_reasons": [],
+        "fast_admission_lifecycle_state": None,
+        "current_fast_strength_episode_id": None,
+        "pending_decision_state": "NONE",
+        "consumer_actionability_state": (
+            "CURRENT_BS_NOT_CANONICAL_READY"
+            if not canonical_ready else "CANONICAL_READY_CONSUMER_UNKNOWN"
+        ),
+        "source_errors": [
+            error for error in (lifecycle_error, pending_error) if error
+        ],
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    }
+
+    if not context:
+        base["paper_admission_state"] = "NO_EXACT_CURRENT_CANONICAL_IDENTITY"
+        base["consumer_actionability_state"] = "NO_EXACT_CURRENT_CANONICAL_IDENTITY"
+        return base
+    if not symbol or not opportunity_id:
+        base["paper_admission_state"] = "CURRENT_IDENTITY_INCOMPLETE"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_INCOMPLETE"
+        return base
+    if context_symbol != symbol:
+        base["paper_admission_state"] = "CURRENT_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_MISMATCH"
+        return base
+    if (
+        expected_generation_id
+        and context_generation_id
+        and str(expected_generation_id) != str(context_generation_id)
+    ):
+        base["paper_admission_state"] = "CURRENT_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "CURRENT_IDENTITY_MISMATCH"
+        return base
+    if not canonical_ready:
+        return base
+
+    signal_id = context.get("signal_id")
+    generation_id = context_generation_id
+    if not all((signal_id, opportunity_id, generation_id, symbol)):
+        base["paper_admission_state"] = "CANONICAL_READY_IDENTITY_INCOMPLETE"
+        base["consumer_actionability_state"] = "CANONICAL_READY_IDENTITY_INCOMPLETE"
+        return base
+
+    base["generation_id"] = generation_id
+    base["signal_id"] = signal_id
+    base["exact_identity_complete"] = True
+    base["exact_identity_match"] = True
+
+    paper_signal = signals_by_id.get(signal_id) if isinstance(signals_by_id, dict) else None
+    if paper_signal is not None and not _exact_consumer_identity(
+        paper_signal,
+        signal_id=signal_id,
+        symbol=symbol,
+        opportunity_id=opportunity_id,
+        generation_id=generation_id,
+    ):
+        base["exact_identity_match"] = False
+        base["paper_admission_state"] = "PAPER_SIGNAL_IDENTITY_MISMATCH"
+        base["consumer_actionability_state"] = "PAPER_SIGNAL_IDENTITY_MISMATCH"
+        return base
+
+    lifecycle = next(
+        (
+            row for row in lifecycle_rows
+            if _exact_consumer_identity(
+                row,
+                signal_id=signal_id,
+                symbol=symbol,
+                opportunity_id=opportunity_id,
+                generation_id=generation_id,
+            )
+        ),
+        None,
+    )
+    pending = next(
+        (
+            row for row in pending_rows
+            if _exact_consumer_identity(
+                row,
+                signal_id=signal_id,
+                symbol=symbol,
+                opportunity_id=opportunity_id,
+                generation_id=generation_id,
+            )
+        ),
+        None,
+    )
+
+    if paper_signal is not None:
+        position_state = str(paper_signal.get("position_state") or "").upper() or None
+        base["paper_signal_present"] = True
+        base["paper_admission_state"] = "ADMITTED"
+        base["paper_position_state"] = position_state
+        if position_state == "READY":
+            base["consumer_actionability_state"] = "PAPER_READY"
+        elif position_state == "OPEN":
+            base["consumer_actionability_state"] = "PAPER_OPEN"
+        elif (
+            bool(paper_signal.get("terminal"))
+            or str(position_state or "").startswith("CLOSED_")
+        ):
+            base["consumer_actionability_state"] = "PAPER_TERMINAL"
+        else:
+            base["consumer_actionability_state"] = "PAPER_ACTIVE_OBSERVATION"
+    elif lifecycle is not None and lifecycle.get("gate_admitted") is False:
+        base["paper_admission_state"] = "SUPPRESSED"
+        base["paper_rejection_reasons"] = list(lifecycle.get("gate_reason_codes") or [])[:16]
+        base["consumer_actionability_state"] = "PAPER_ADMISSION_SUPPRESSED"
+    elif pending is not None:
+        base["paper_admission_state"] = "PENDING_DECISION"
+        base["paper_rejection_reasons"] = list(pending.get("reason_codes") or [])[:16]
+        base["consumer_actionability_state"] = "PAPER_PENDING_DECISION"
+    elif not base["source_errors"]:
+        base["paper_admission_state"] = "NOT_PAPER_ACTIVE"
+        base["consumer_actionability_state"] = "CANONICAL_READY_NOT_PAPER_ACTIVE"
+
+    if lifecycle is not None:
+        base["fast_admission_lifecycle_state"] = lifecycle.get("lifecycle_state")
+        base["current_fast_strength_episode_id"] = lifecycle.get(
+            "current_fast_strength_episode_id"
+        )
+    if pending is not None:
+        base["pending_decision_state"] = pending.get("state") or "PENDING_DECISION"
+        if base["current_fast_strength_episode_id"] is None:
+            base["current_fast_strength_episode_id"] = pending.get(
+                "fast_strength_episode_id"
+            )
+
+    return base
+
+
 def _attach_resilience(row, resilience_index):
     symbol = str(row.get("symbol") or "").upper()
     context = resilience_index.get(symbol)
@@ -469,6 +956,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     major_reference, major_reference_error = _optional_major_mover_reference(
         research_root, now
     )
+    early_evidence_candidates, early_evidence_error = (
+        _optional_early_evidence_candidates(research_root, now)
+    )
 
     phase_paths = {
         "P5": research_root / "spot_v4_final_entry_policy_v1/latest.json",
@@ -554,6 +1044,34 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     # produced a Signal Dev record. This is opportunity-scoped, never a
     # permanent symbol blacklist: a genuinely new opportunity may appear later.
     contexts = {r["opportunity_id"]: r for r in canonical["contexts"]}
+    lifecycle_rows, lifecycle_explain_error = _optional_paper_explainability_rows(
+        paper_root,
+        status.get("evaluated_at"),
+        filename="fast_admission_lifecycle.json",
+        expected_model=FAST_ADMISSION_LIFECYCLE_MODEL,
+    )
+    pending_rows, pending_explain_error = _optional_paper_explainability_rows(
+        paper_root,
+        status.get("evaluated_at"),
+        filename="fast_ready_pending_decision.json",
+        expected_model=FAST_READY_PENDING_MODEL,
+    )
+    signals_by_id = {
+        row.get("signal_id"): row
+        for row in signals
+        if isinstance(row, dict) and row.get("signal_id")
+    }
+    for row in early_evidence_candidates:
+        row["consumer_state"] = _consumer_state_explanation(
+            row,
+            canonical_contexts=contexts,
+            signals_by_id=signals_by_id,
+            lifecycle_rows=lifecycle_rows,
+            pending_rows=pending_rows,
+            lifecycle_error=lifecycle_explain_error,
+            pending_error=pending_explain_error,
+        )
+
     candidates = []
     ready_rotation_excluded = 0
     by_symbol = {r["symbol"]: r for r in discovery["candidates"]}
@@ -709,6 +1227,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "decision_authority": "NONE",
         },
         "candidates": candidates, "rotation_candidates": candidates,
+        "early_evidence_candidates": early_evidence_candidates,
         "active_signals": active,
         "observation_active_signals": active,
         "open_positions": open_positions,
@@ -723,6 +1242,12 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             "model": "SPOT_V4_CANONICAL_PRESENTATION_V1",
             "rotation_ready_excluded_count": ready_rotation_excluded,
             "rotation_candidate_count": len(candidates),
+            "early_evidence_candidate_count": len(early_evidence_candidates),
+            "early_evidence_source_error": early_evidence_error,
+            "early_evidence_attention_only": True,
+            "early_evidence_consumer_state_model": CONSUMER_STATE_MODEL,
+            "early_evidence_consumer_lifecycle_error": lifecycle_explain_error,
+            "early_evidence_consumer_pending_error": pending_explain_error,
             "rotation_target_count": presentation_target,
             "rotation_reserve_pool_count": reserve_pool_count,
             "rotation_reserve_backfill_count": reserve_backfill_count,

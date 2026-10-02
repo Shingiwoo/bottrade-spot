@@ -1,3 +1,55 @@
+## P1.5 Sonar→BS Conversion Attribution V1
+
+```text
+RELEASE                         = SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1
+STATUS                          = RUNTIME_ACTIVE_WAIT_FORWARD_SAMPLE
+MODEL                           = SPOT_V4_SONAR_BS_CONVERSION_ATTRIBUTION_V1
+SCHEMA_VERSION                  = 1.0.0
+CHANGE_TYPE                     = RESEARCH_ATTRIBUTION_SIDECAR
+BASE_SHA                        = 79a61731cdad77d8b49acc41007e12970254d47d
+
+REGISTRATION                    = FORWARD_ONLY_POST_P1_5_WATERMARK
+COHORT_MAX                      = 60
+REVIEW_MIN_RESOLVED_6H          = 30
+IDENTITY                        = EARLY_EVIDENCE_EPISODE_PLUS_EXACT_OPPORTUNITY_GENERATION
+SYMBOL_ONLY_JOIN                = NO
+HISTORICAL_BACKFILL             = NO
+MARKET_REQUEST                  = NO
+OUTCOME_SOURCE                  = EXISTING_SEB_FORWARD_VALIDATION
+NEW_TIMER                       = NO
+EXISTING_SCHEDULER_HOOK         = EXTERNAL_INTELLIGENCE_SIDECAR_CHAIN
+AUTOMATIC_PROMOTION             = NO
+
+FOCUSED_TESTS                   = 14/14 PASS
+EXPANDED_ZERO_ARG_REGRESSION    = 42/42 PASS
+EXTERNAL_FIXTURE_TESTS          = 2/2 PASS
+PYTHON_COMPILE                  = PASS
+ISOLATED_LIVE_SOURCE_RUNTIME_MS = 921.480
+ISOLATED_FIRST_COHORT_COUNT     = 0
+ISOLATED_HISTORICAL_BACKFILL    = 0
+
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+TELEGRAM_MUTATION               = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+
+IMPLEMENTATION_PR               = 639
+DEPLOY_SHA                      = 7006b2904e8ebe82b973f6b664f94ef5d1d66ceb
+RUNTIME_PARITY                  = 3/3 PASS
+NATURAL_UNIFIED_BS_CYCLE        = PASS
+ACTIVATION_WATERMARK             = 2026-10-02T10:44:55.234722Z
+CURRENT_COHORT_COUNT             = 0
+CURRENT_RESOLVED_6H              = 0
+CURRENT_VERDICT                  = WAIT_FORWARD_SAMPLE
+FIRST_ELIGIBLE_REGISTRATION      = PENDING
+EVIDENCE_REGISTRY_POST_CUTOVER   = 14_FRESH_0_STALE_0_BROKEN
+A2_POST_CUTOVER                  = FRESH_1328_ROWS
+```
+
+Detailed release: `docs/releases/SPOT_V4_P1_5_SONAR_BS_CONVERSION_ATTRIBUTION_V1.md`.
 ## FAST Strength Bounded Ingress Hardening V1
 
 ```text
@@ -2588,3 +2640,104 @@ Detailed release: docs/releases/SPOT_V4_SONAR_V2_COINSONAR_V1.md.
 SonarV2 / CoinSonar V2 cutover hardening: STAGE_PATH_BOUNDED_VARIABLES = PASS; REGRESSION_TEST = ADDED; CANONICAL_BEHAVIOR_CHANGE = NO.
 
 SonarV2 cutover hardening: HTTP_ACCEPTANCE_DIR = DEPLOY_RECEIPT_SCOPED; FIXED_TMP_FILENAMES = NO; PROTECTED_REGULAR_COLLISION = AVOIDED; CANONICAL_BEHAVIOR_CHANGE = NO.
+
+
+## Research storage retention V1 — 2026-10-02
+
+```text
+owner timer      = spot-v4-storage-housekeeping.timer
+new timer        = NO
+runtime script   = scripts/spot_v4_research_storage_retention_v1.py
+root wrapper     = deploy/spot_v4_storage_housekeeping_v2
+archive root     = /mnt/spot/backup/evidence/spot_v4_research_retention_v1
+FAST rotate      = >= 512 MiB
+stale log guard  = >= 64 MiB AND >= 7d AND not open
+archive expiry   = NONE
+A2 guard         = unchanged 120 GiB
+decision authority = NONE
+```
+
+
+### Storage-housekeeping timer recurrence repair
+
+```text
+timer owner       = spot-v4-storage-housekeeping.timer
+service owner     = spot-v4-storage-housekeeping.service
+first trigger     = OnActiveSec=10min
+repeat trigger    = OnUnitInactiveSec=1h
+new scheduler     = NO
+trading authority = NONE
+```
+
+
+### Research storage retention V1 production provenance
+
+```text
+implementation SHA  = cdab0779c1ea9aa890f711c79e3521192bce8c4a
+timer repair SHA    = 09cef8d298f42091d06717b50a6141f4091d4f36
+
+archive integrity   = 5/5 PASS
+natural timer fire  = 2026-10-02 02:04:02 CEST
+next timer fire     = 2026-10-02 03:04:02 CEST
+timer state         = enabled / active / waiting
+
+evidence registry   = 14 FRESH / 0 STALE / 0 BROKEN
+A2                  = FRESH / 1236 rows
+free disk           ~= 224.67 GiB
+
+new scheduler       = NO
+A2 guard change     = NO
+decision authority  = NONE
+```
+
+
+## 2026-10-02 — P6 A2 Current NAV contract v1.1
+
+```text
+CHANGE_ID = SPOT_V4_P6_A2_LD_SIMPLE_EARN_RECONCILIATION_V1
+MODEL = SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1
+SCHEMA = 1.1.0
+CANONICAL_BEHAVIOR_CHANGE = YES
+
+canonical contract:
+docs/canonical/DATA_CONTRACTS.md
+
+change:
+- current Spot balance source remains read-only
+- Simple Earn Flexible Position becomes an additional read-only current-value source
+- LD-prefixed rows are not prefix-stripped heuristically
+- matched LD receipt rows are excluded from Spot NAV
+- authoritative Flexible Earn underlying totalAmount is valued separately
+- combined account NAV is Spot NAV + Flexible Earn NAV
+
+unchanged:
+- BS authority
+- READY/PAPER/Telegram
+- BE/LIVE execution
+- order/cancel/transfer/withdraw
+- A3 historical ledger
+```
+
+
+## 2026-10-03 — P6 A3.1 Cashflow Ledger V1
+
+CHANGE_ID = SPOT_V4_P6_A3_1_CASHFLOW_LEDGER_V1
+MODEL = SPOT_V4_BINANCE_ACCOUNT_CASHFLOW_LEDGER_V1
+SCHEMA = 1.0.0
+CANONICAL_BEHAVIOR_CHANGE = YES_ACCOUNT_OBSERVABILITY
+
+canonical contract:
+docs/canonical/DATA_CONTRACTS.md
+
+scope:
+- read-only deposit history
+- read-only withdrawal history
+- read-only Spot-adjacent universal transfer history
+- A1 permission recheck
+- idempotent normalized event ledger
+
+not included:
+- Spot fills/trades (A3.2)
+- realized PnL
+- A4 reconciliation
+- any account mutation

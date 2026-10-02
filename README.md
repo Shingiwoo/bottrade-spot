@@ -1,3 +1,202 @@
+# BOTTRADE-SPOT
+
+Binance Spot decision engine / producer (**BS**).
+
+> **Current first objective:** make BS detect useful opportunities early enough,
+> decide what is worth trading, estimate the remaining move that is realistically
+> capturable, create the complete immutable trade plan, and use forward/actual
+> outcomes to improve or retire the rule that produced the decision.
+>
+> Canonical objective:
+> [docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md](docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md)
+
+Normative trading rules do not live in this README. Canonical authority is
+defined under [docs/canonical/](docs/canonical/README.md).
+
+## Primary System Objective — Program Priority P0
+
+The project is not considered successful merely because it produces many
+signals or accumulates large research datasets.
+
+BS must ultimately answer:
+
+```text
+1. MARKET LAYAK?
+2. KAPAN WINDOW TERBAIK?
+3. COIN MANA?
+4. ENTRY SEKARANG / TUNGGU / SKIP?
+5. BERAPA EXPECTED REMAINING MOVE?
+6. BERAPA REALISTIC CAPTURE?
+7. DI MANA INVALIDATION, TARGET, DAN EXIT POLICY?
+```
+
+The intended closed loop is:
+
+```text
+MARKET EVIDENCE
+→ EARLY OPPORTUNITY
+→ MARKET / WINDOW DECISION
+→ COIN SELECTION
+→ ENTRY NOW / WAIT / SKIP
+→ EXPECTED REMAINING MOVE
+→ REALISTIC CAPTURE
+→ STRATEGY + PROFILE
+→ ENTRY / INVALIDATION / TARGET / EXIT
+→ CANONICAL READY
+→ IMMUTABLE BS PLAN
+→ EXECUTION / OPERATOR ACTION
+→ ACTUAL OUTCOME / CAPTURE
+→ RESEARCH REVIEW
+→ PROMOTE / REPAIR / KEEP TO DECLARED GATE / RETIRE
+→ BETTER BS DECISION
+```
+
+**Signal count is not the primary KPI.**
+
+Research and engineering should improve at least one of:
+
+```text
+EARLIER         detection / visibility / entry timing
+BETTER          precision / selection / false-positive & false-negative quality
+MORE CAPTURABLE expected remaining move / realistic capture
+SAFER           MAE / invalidation / anti-chase / room quality
+FASTER CAPITAL  time-to-profit / holding efficiency / capital recycling
+MORE REAL       actual capture efficiency / realized result after costs
+```
+
+Every active research program must have a decision target, independent unit,
+maturity/review gate, and an explicit promotion / repair / retirement path.
+`KEEP_COLLECTING` without a declared review boundary is not a valid end-state.
+
+## Current operating mode
+
+```text
+ACTIVE_STRATEGY = 4.0.0-rc1-paper
+ACTIVE_RUNTIME  = /home/coin_screener_v4_0_0_rc1_1
+EXECUTION_MODE  = PAPER_ONLY
+LIVE_TRADING    = false
+BLOCK_LIVE_ORDER= true
+```
+
+The active runtime is a frozen snapshot. A Git merge does not by itself change
+running behavior.
+
+## Project boundary
+
+```text
+MARKET INTELLIGENCE / SENSORS
+  observe what is happening
+        ↓
+BOTTRADE-SPOT / BS
+  decides WHAT is tradable
+  + WHEN the plan is valid
+  + expected remaining move / realistic capture
+  + complete immutable trade plan
+        ↓
+BOTTRADE-EXECUTE / BE
+  decides HOW an already-approved plan is executed
+```
+
+Web UI is read-only operator decision support. Research/observability and the
+planned Binance Account Intelligence plane do not obtain trading authority from
+their evidence.
+
+## Current design capture objectives
+
+For new design/calibration work, use
+[Lane Capture Objectives V2](docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md):
+
+```text
+FAST   ~2–12h   ~+4% to +10%
+MEDIUM ~1–2d    ~+20% to +40%
+SWING  <=~7d    ~+50% to +100%+
+```
+
+These are business calibration objectives, not guaranteed returns or fixed TP
+prices. The relevant decision quantity is the **causal remaining move from the
+proposed entry**.
+
+## Current program priorities
+
+```text
+P0  protect causal / authority / runtime integrity
+
+P1  earlier useful detection and visibility
+P2  better opportunity and entry selection
+P3  causal expected remaining move / realistic capture
+P4  strategy/profile/target/exit calibration
+P5  independent forward validation and promotion/repair/retirement
+P6  actual account capture / capital-efficiency measurement
+P7  presentation refinement that helps the operator use the above
+```
+
+## Canonical navigation
+
+- **Primary system objective:** [docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md](docs/canonical/PRIMARY_SYSTEM_OBJECTIVE_V1.md)
+- System contract: [docs/canonical/SYSTEM_CONTRACT.md](docs/canonical/SYSTEM_CONTRACT.md)
+- Lane capture objectives: [docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md](docs/canonical/LANE_CAPTURE_OBJECTIVES_V2.md)
+- Sector owners: [docs/canonical/SECTOR_REGISTRY.md](docs/canonical/SECTOR_REGISTRY.md)
+- Global invariants: [docs/canonical/GLOBAL_INVARIANTS.md](docs/canonical/GLOBAL_INVARIANTS.md)
+- Data contracts: [docs/canonical/DATA_CONTRACTS.md](docs/canonical/DATA_CONTRACTS.md)
+- Change control: [docs/canonical/CHANGE_CONTROL.md](docs/canonical/CHANGE_CONTROL.md)
+- Machine registry: [docs/canonical/canonical_registry.json](docs/canonical/canonical_registry.json)
+- Architecture map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Primary-objective research roadmap:** [docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md](docs/plans/SPOT_V4_PRIMARY_OBJECTIVE_RESEARCH_ROADMAP_V1_20261002.md)
+- Active engineering handoff: [docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md](docs/plans/SPOT_V4_ACTIVE_STRATEGY_WORKFLOW_HANDOFF.md)
+- Current release state: [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md)
+- Historical chronology: [CHANGELOG.md](CHANGELOG.md)
+
+## Current research boundary
+
+Research/shadow components are evidence only unless explicitly promoted through
+canonical change control.
+
+Their purpose is to improve one of the Primary System Objective decisions.
+Current examples include Early Evidence, false-negative review, A2
+multi-horizon outcomes, Expected Move calibration, consumed-plan
+requalification, R4/R4.1 exact outcomes/target profiles, and R5 promotion
+cohorts.
+
+A research producer being `FRESH` is an operational-health fact, not proof that
+its hypothesis is valuable or ready for promotion.
+
+## Source of truth
+
+For what is actually running:
+
+```text
+deployed exact Git SHA
+→ deployment receipt + runtime parity
+→ current runtime evidence
+```
+
+For intended canonical rules in Git:
+
+```text
+docs/canonical/
+→ reviewed implementation
+→ release record
+```
+
+Pre-G0 top-level documentation is preserved in Git history and indexed at
+[docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md](docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md).
+
+## BS research storage retention
+
+The existing hourly Spot storage-housekeeping owner performs bounded research
+evidence retention via `scripts/spot_v4_research_storage_retention_v1.py`.
+Large append-only FAST strength audit evidence is rotated under the Signal Dev
+lock and retained in compressed form with checksums; stale scheduler logs are
+compressed only after age/size/open-file guards pass.
+
+This changes no trading authority or A2 disk guard. See
+[docs/releases/SPOT_V4_RESEARCH_STORAGE_RETENTION_V1.md](docs/releases/SPOT_V4_RESEARCH_STORAGE_RETENTION_V1.md).
+
+## Preserved historical README notes
+
+The entries below are retained for chronology. They are not canonical authority.
+Use `docs/canonical/` and exact deployed runtime evidence for current behavior.
+
 ## 2026-09-30 — FAST consumed-plan requalification shadow V1 deployed
 
 - Exact merged/deployed SHA: `2c230cd489cb42b03ea734058263a9a38929250c`; runtime module/runner parity PASS.
@@ -290,71 +489,3 @@
 - P2 candidate is invalidated; P3 and production promotion are prohibited.
 - Six independent failures remain `UNRESOLVED`; no blocker/alternate/management profile is promoted.
 - See `docs/SPOT_V4_P2_TARGET_GEOMETRY_CORRECTION_AND_INVALIDATION_V1.md`.
-
-# BOTTRADE-SPOT
-
-Binance Spot signal engine / producer (**BS**).
-
-> **Normative trading rules do not live in this README.**  
-> Canonical authority is defined under [docs/canonical/](docs/canonical/README.md).
-
-## Current operating mode
-
-```text
-ACTIVE_STRATEGY = 4.0.0-rc1-paper
-ACTIVE_RUNTIME  = /home/coin_screener_v4_0_0_rc1_1
-EXECUTION_MODE  = PAPER_ONLY
-LIVE_TRADING    = false
-BLOCK_LIVE_ORDER= true
-```
-
-The active runtime is a frozen snapshot. A Git merge does not by itself change running behavior.
-
-## Project boundary
-
-```text
-BOTTRADE-SPOT / BS
-  decides WHAT is tradable
-  + complete immutable trade plan
-        ↓
-BOTTRADE-EXECUTE / BE
-  decides HOW that plan is executed
-```
-
-## Canonical navigation
-
-- System contract: [docs/canonical/SYSTEM_CONTRACT.md](docs/canonical/SYSTEM_CONTRACT.md)
-- Sector owners: [docs/canonical/SECTOR_REGISTRY.md](docs/canonical/SECTOR_REGISTRY.md)
-- Global invariants: [docs/canonical/GLOBAL_INVARIANTS.md](docs/canonical/GLOBAL_INVARIANTS.md)
-- Data contracts: [docs/canonical/DATA_CONTRACTS.md](docs/canonical/DATA_CONTRACTS.md)
-- Change control: [docs/canonical/CHANGE_CONTROL.md](docs/canonical/CHANGE_CONTROL.md)
-- Machine registry: [docs/canonical/canonical_registry.json](docs/canonical/canonical_registry.json)
-- Architecture map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Current release state: [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md)
-- Historical chronology: [CHANGELOG.md](CHANGELOG.md)
-
-## Current research boundary
-
-Research/shadow documents remain evidence only unless promoted through the canonical change-control lifecycle.
-
-The currently preregistered P2 forward cohort remains frozen under its own evidence contract; governance work does not reset it or authorize P3.
-
-## Source of truth
-
-For what is actually running:
-
-```text
-deployed exact Git SHA
-→ deployment receipt + runtime parity
-→ current runtime evidence
-```
-
-For intended canonical rules in Git:
-
-```text
-docs/canonical/
-→ reviewed implementation
-→ release record
-```
-
-Pre-G0 top-level documentation is preserved in Git history and indexed at [docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md](docs/archive/PRE_G0_TOP_LEVEL_DOCUMENTATION_POINTERS.md).
