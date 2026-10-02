@@ -1,3 +1,14 @@
+## 2026-10-03 — Candidate Workspace chart layout correction V1
+
+- Corrected desktop chart geometry to Chart A/5M top-left, Chart B/15M bottom-left, and Chart C/1H full-height on the right.
+- Desktop column ratio is 1:2. Chromium measured A/B at 497.3px wide and C at 994.7px wide, ratio 2.00003.
+- Chart C aligns to the top of A and bottom of B; A/B share identical left-column width.
+- Mobile <=1000px remains vertical 5M -> 15M -> 1H.
+- Existing timeframe controls and all six intervals remain unchanged.
+- No chart-data, SnR, HH/HL/LH/LL, BS, READY, PAPER, Telegram, BE, LIVE or alert-semantic mutation.
+- Scoped regression 77/77 PASS and Chromium desktop/mobile rendered QA PASS.
+- Production cutover pending exact merged SHA.
+
 ## 2026-10-03 — Candidate Workspace UI Refinement V1 production cutover
 
 - Candidate Workspace UI Refinement V1 is production active from exact merged SHA 4ec279660cfb5f07843e7e757dcd8cb72c6736e3.

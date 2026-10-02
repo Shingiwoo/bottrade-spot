@@ -194,8 +194,8 @@ def test_alert2_custom_rows_local_only_and_never_browser_binance():
 
 def test_alert2_assets_versioned_and_alert1_preserved():
     app, html, js = _assets()
-    assert "/static/candidate-workspace.js?v=ui1a1" in html
-    assert "/static/candidate-workspace.css?v=ui1a1" in html
+    assert "/static/candidate-workspace.js?v=layout1a1" in html
+    assert "/static/candidate-workspace.css?v=layout1a1" in html
     assert "P7 · BROWSER LOCAL ALERTS" in html
     assert 'id="alertStatusLabel"' in html
     assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app

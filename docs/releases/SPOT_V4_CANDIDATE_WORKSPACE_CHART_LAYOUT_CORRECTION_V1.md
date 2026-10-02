@@ -1,0 +1,91 @@
+# Spot V4 — Candidate Workspace Chart Layout Correction V1
+
+Status: **SOURCE IMPLEMENTED / STATIC + RENDERED QA PASS / PRODUCTION CUTOVER PENDING**
+Date: **2026-10-03**
+Scope: **P7 presentation-only chart geometry**
+
+## Operator-approved geometry
+
+~~~text
+┌───────────────┬───────────────────────────────┐
+│ 5M chart      │                               │
+│               │                               │
+├───────────────┤           1H chart            │
+│ 15M chart     │           full height         │
+│               │                               │
+└───────────────┴───────────────────────────────┘
+~~~
+
+Desktop implementation:
+
+~~~text
+left column  = 1fr
+right column = 2fr
+row 1 = Chart A / default 5M
+row 2 = Chart B / default 15M
+right = Chart C / default 1H spanning both rows
+
+grid areas:
+chart-a chart-c
+chart-b chart-c
+
+workspace height = clamp(620px,72vh,860px)
+~~~
+
+Chart renderer, backend endpoints, candle count, SnR, HH/HL/LH/LL, stale-request protection and timeframe controls are unchanged.
+
+## Rendered geometry evidence
+
+Chromium 1600x1000:
+
+~~~text
+Chart A = x 50.0 / y 343.2 / width 497.3 / height 351.5
+Chart B = x 50.0 / y 702.7 / width 497.3 / height 351.5
+Chart C = x 555.3 / y 343.2 / width 994.7 / height 711.0
+C:A width ratio = 2.00003
+A/B x alignment = PASS
+A/B width parity = PASS
+C top aligns with A = PASS
+C bottom aligns with B = PASS
+~~~
+
+Defaults remain A=5M, B=15M, C=1H. Every chart still supports 5M / 15M / 30M / 1H / 4H / 1D.
+
+## Responsive behavior
+
+At width <= 1000px charts return to one vertical column in order A / B / C.
+Chromium mobile 390x844 = PASS.
+
+## Validation
+
+~~~text
+candidate-workspace.js node --check = PASS
+py_compile = PASS
+git diff --check = PASS
+scoped regression = 77/77 PASS
+desktop operator geometry = PASS
+mobile vertical geometry = PASS
+default 5M/15M/1H = PASS
+independent timeframe menu = PASS
+~~~
+
+## Authority boundary
+
+~~~text
+decision_authority = NONE
+execution_effect = NONE
+BS_CHANGE = NO
+READY_CHANGE = NO
+PAPER_CHANGE = NO
+TELEGRAM_CHANGE = NO
+BE_CHANGE = NO
+LIVE_ORDER_CHANGE = NO
+ALERT_SEMANTICS_CHANGE = NO
+browser Binance connections = 0
+~~~
+
+ALERT-3 remains HOLD by operator request.
+
+## Deployment
+
+Production remains on UI Refinement V1 SHA 4ec279660cfb5f07843e7e757dcd8cb72c6736e3 until exact-SHA presentation cutover passes.
