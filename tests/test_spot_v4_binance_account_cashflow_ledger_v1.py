@@ -5,6 +5,7 @@ from screener_v33.spot_v4.binance_account_intelligence_security_v1 import (
 )
 from screener_v33.spot_v4.binance_account_cashflow_ledger_v1 import (
     CashflowLedgerError,
+    BinanceCashflowReadOnlyClient,
     SPOT_TRANSFER_TYPES,
     build_cashflow_ledger,
     dedupe_events,
@@ -60,6 +61,43 @@ class FakeClient:
                 "status": "CONFIRMED", "tranId": 77, "timestamp": 1704240000000,
             }]
         return []
+
+
+
+class RawTransferPayloadClient:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def _signed_get(self, path, extra=()):
+        return self.payload
+
+
+def test_transfer_history_accepts_missing_rows_when_total_zero():
+    client = RawTransferPayloadClient({"total": 0})
+    rows = BinanceCashflowReadOnlyClient.transfer_rows(
+        client, "MAIN_FUNDING", 1704000000000, 1704300000000
+    )
+    assert rows == []
+
+
+def test_transfer_history_accepts_null_rows_when_total_zero():
+    client = RawTransferPayloadClient({"total": 0, "rows": None})
+    rows = BinanceCashflowReadOnlyClient.transfer_rows(
+        client, "MAIN_FUNDING", 1704000000000, 1704300000000
+    )
+    assert rows == []
+
+
+def test_transfer_history_non_list_rows_with_nonzero_total_fails_closed():
+    client = RawTransferPayloadClient({"total": 1, "rows": None})
+    try:
+        BinanceCashflowReadOnlyClient.transfer_rows(
+            client, "MAIN_FUNDING", 1704000000000, 1704300000000
+        )
+    except CashflowLedgerError as exc:
+        assert str(exc) == "TRANSFER_ROWS_NOT_LIST"
+    else:
+        raise AssertionError("non-list rows with nonzero total must fail")
 
 
 def test_deposit_normalization_and_wib():
