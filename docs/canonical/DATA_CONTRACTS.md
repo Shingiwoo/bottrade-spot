@@ -2582,3 +2582,125 @@ Sonar→BS conversion attribution
 ```
 
 Any P1.5 failure is fail-open to the parent research sidecar and has no BS/PAPER execution effect.
+
+
+---
+
+## Account Intelligence Current NAV Contract V1.1 — P6 A2 — 2026-10-02
+
+Canonical model:
+
+```text
+SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1@1.1.0
+```
+
+Authority:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+ORDER_CREATE = FORBIDDEN
+ORDER_CANCEL = FORBIDDEN
+TRANSFER = FORBIDDEN
+WITHDRAW = FORBIDDEN
+history_ingestion_enabled = false
+```
+
+### Read-only source order
+
+Each live A2 snapshot must:
+
+```text
+1. re-check strict API-key permissions
+2. read current Spot account balances
+3. read current Simple Earn Flexible positions
+4. read public Spot market prices
+5. reconcile and value current economic holdings
+```
+
+The authoritative current-balance sources are:
+
+```text
+GET /api/v3/account
+GET /sapi/v1/simple-earn/flexible/position
+GET /api/v3/ticker/price
+```
+
+No subscribe, redeem, order, cancel, transfer, withdrawal or historical-ledger
+mutation is part of A2.
+
+### LD receipt reconciliation
+
+An `LD*` account row must never be valued by blindly removing the `LD`
+prefix.
+
+It may be classified as:
+
+```text
+SIMPLE_EARN_FLEXIBLE_RECEIPT
+```
+
+only when all are true:
+
+```text
+the LD row has no actual Spot USDT/BTC market mark
+AND
+underlying = asset without the leading LD prefix
+AND
+that underlying asset exists in the current official Simple Earn Flexible
+Position response
+```
+
+When classified as a receipt:
+
+```text
+receipt quantity is retained for reconciliation
+receipt is excluded from Spot economic NAV
+the Simple Earn underlying totalAmount is the economic quantity valued
+```
+
+This prevents double-counting.
+
+If the underlying official Simple Earn position is absent, the LD row remains
+unvalued and the snapshot remains PARTIAL. Prefix shape alone is insufficient.
+
+A real Spot asset whose ticker happens to begin with `LD` remains a normal
+Spot asset when a valid market mark exists.
+
+### Current value scopes
+
+The following values are distinct:
+
+```text
+available_cash_usdt
+= free tradeable Spot USDT only
+
+spot_nav_usdt
+= current economic Spot balances
+  excluding reconciled Simple Earn receipt rows
+
+flexible_earn_nav_usdt
+= current marked Simple Earn Flexible underlying positions
+
+account_nav_usdt
+= spot_nav_usdt + flexible_earn_nav_usdt
+```
+
+Simple Earn holdings are not tradeable Spot cash merely because they contribute
+to account NAV.
+
+### Completeness
+
+```text
+PASS
+only when every economic Spot balance and every Flexible Earn underlying
+position has a valid valuation path
+
+otherwise
+PARTIAL
+```
+
+An incomplete snapshot must never be presented as complete account NAV.
+
+No Account Intelligence result may alter BS qualification, READY, PAPER,
+Telegram, BE, or LIVE execution.

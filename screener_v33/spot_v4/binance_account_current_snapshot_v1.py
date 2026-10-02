@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-"""P6/A2 read-only Binance Spot balance and NAV snapshot.
+"""P6/A2 read-only Binance Spot + Flexible Earn current NAV snapshot.
 
-This module performs no trading mutation. Every live snapshot re-verifies the
-A1 read-only permission contract before reading account balances.
+Every live snapshot re-verifies the A1 read-only permission contract before
+reading balances. LD-prefixed non-tradable Spot receipt rows are never priced
+heuristically; they are reconciled only when Binance Simple Earn reports the
+corresponding underlying flexible position.
 """
 
 from dataclasses import dataclass
@@ -11,7 +13,6 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
-import math
 from typing import Any, Mapping, Sequence
 from urllib.parse import urlencode
 
@@ -30,10 +31,13 @@ from .binance_account_intelligence_security_v1 import (
 )
 
 MODEL = "SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 ACCOUNT_PATH = "/api/v3/account"
 PRICE_PATH = "/api/v3/ticker/price"
+FLEXIBLE_POSITION_PATH = "/sapi/v1/simple-earn/flexible/position"
 QUOTE_ASSET = "USDT"
+MAX_FLEXIBLE_POSITION_PAGES = 10
+FLEXIBLE_POSITION_PAGE_SIZE = 100
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -112,6 +116,52 @@ def parse_nonzero_balances(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     return sorted(parsed, key=lambda item: item["asset"])
 
 
+def parse_flexible_positions(payloads: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    parsed: list[dict[str, Any]] = []
+    seen_products: set[str] = set()
+    for payload in payloads:
+        rows = payload.get("rows")
+        if not isinstance(rows, list):
+            raise AccountSnapshotError("FLEXIBLE_POSITION_ROWS_NOT_LIST")
+        for row in rows:
+            if not isinstance(row, Mapping):
+                raise AccountSnapshotError("FLEXIBLE_POSITION_ROW_NOT_OBJECT")
+            asset = str(row.get("asset") or "").strip().upper()
+            product_id = str(row.get("productId") or "").strip()
+            if not asset or not product_id:
+                raise AccountSnapshotError("FLEXIBLE_POSITION_IDENTITY_MISSING")
+            if product_id in seen_products:
+                raise AccountSnapshotError(f"DUPLICATE_FLEXIBLE_PRODUCT:{product_id}")
+            seen_products.add(product_id)
+            total = _decimal(row.get("totalAmount"), field=f"{product_id}.totalAmount")
+            if total == 0:
+                continue
+            parsed.append({
+                "asset": asset,
+                "product_id": product_id,
+                "total_amount": _fmt(total),
+                "can_redeem": bool(row.get("canRedeem")),
+                "auto_subscribe": bool(row.get("autoSubscribe")),
+                "collateral_amount": (
+                    _fmt(_decimal(row.get("collateralAmount"), field=f"{product_id}.collateralAmount"))
+                    if row.get("collateralAmount") not in (None, "")
+                    else None
+                ),
+            })
+    return sorted(parsed, key=lambda item: (item["asset"], item["product_id"]))
+
+
+def aggregate_flexible_positions(
+    positions: Sequence[Mapping[str, Any]],
+) -> dict[str, Decimal]:
+    aggregated: dict[str, Decimal] = {}
+    for row in positions:
+        asset = str(row["asset"]).upper()
+        amount = _decimal(row["total_amount"], field=f"{asset}.earn_total")
+        aggregated[asset] = aggregated.get(asset, Decimal("0")) + amount
+    return aggregated
+
+
 def build_price_map(payload: Any) -> dict[str, Decimal]:
     rows = payload if isinstance(payload, list) else [payload]
     result: dict[str, Decimal] = {}
@@ -130,14 +180,34 @@ def build_price_map(payload: Any) -> dict[str, Decimal]:
     return result
 
 
-def value_balances_usdt(
+def _asset_mark_usdt(
+    asset: str,
+    price_map: Mapping[str, Decimal],
+) -> tuple[Decimal, str] | None:
+    asset = asset.upper()
+    if asset == QUOTE_ASSET:
+        return Decimal("1"), "USDT_PAR"
+    direct = price_map.get(f"{asset}{QUOTE_ASSET}")
+    if direct is not None:
+        return direct, f"{asset}USDT"
+    via_btc = price_map.get(f"{asset}BTC")
+    btc_usdt = price_map.get("BTCUSDT")
+    if via_btc is not None and btc_usdt is not None:
+        return via_btc * btc_usdt, f"{asset}BTC->BTCUSDT"
+    return None
+
+
+def value_current_account_usdt(
     balances: Sequence[Mapping[str, Any]],
+    flexible_positions: Sequence[Mapping[str, Any]],
     price_map: Mapping[str, Decimal],
 ) -> dict[str, Any]:
-    btc_usdt = price_map.get("BTCUSDT")
-    valued: list[dict[str, Any]] = []
-    unvalued: list[str] = []
-    nav = Decimal("0")
+    flexible_by_asset = aggregate_flexible_positions(flexible_positions)
+
+    spot_rows: list[dict[str, Any]] = []
+    receipt_rows: list[dict[str, Any]] = []
+    spot_unvalued: list[str] = []
+    spot_nav = Decimal("0")
     available_cash = Decimal("0")
     locked_cash = Decimal("0")
 
@@ -146,38 +216,74 @@ def value_balances_usdt(
         free = _decimal(row["free"], field=f"{asset}.free")
         locked = _decimal(row["locked"], field=f"{asset}.locked")
         total = free + locked
+        mark = _asset_mark_usdt(asset, price_map)
 
+        # LD rows are classified as Earn receipts only when:
+        # 1) they have no real Spot mark, and
+        # 2) Binance Simple Earn reports the underlying asset.
+        underlying = asset[2:] if asset.startswith("LD") and len(asset) > 2 else None
+        if mark is None and underlying and underlying in flexible_by_asset:
+            earn_total = flexible_by_asset[underlying]
+            receipt_rows.append({
+                **dict(row),
+                "classification": "SIMPLE_EARN_FLEXIBLE_RECEIPT",
+                "underlying_asset": underlying,
+                "receipt_total": _fmt(total),
+                "flexible_position_total": _fmt(earn_total),
+                "receipt_minus_flexible_position": _fmt(total - earn_total),
+                "economic_value_source": "SIMPLE_EARN_FLEXIBLE_POSITION",
+                "included_in_spot_nav": False,
+            })
+            continue
+
+        if mark is None:
+            spot_unvalued.append(asset)
+            spot_rows.append({
+                **dict(row),
+                "classification": "SPOT_BALANCE",
+                "valuation_status": "UNVALUED",
+                "valuation_path": None,
+                "valuation_price_usdt": None,
+                "value_usdt": None,
+            })
+            continue
+
+        price, path = mark
+        value = total * price
         if asset == QUOTE_ASSET:
-            price = Decimal("1")
-            value = total
-            path = "USDT_PAR"
             available_cash = free
             locked_cash = locked
-        else:
-            direct = price_map.get(f"{asset}{QUOTE_ASSET}")
-            if direct is not None:
-                price = direct
-                value = total * price
-                path = f"{asset}USDT"
-            else:
-                via_btc = price_map.get(f"{asset}BTC")
-                if via_btc is not None and btc_usdt is not None:
-                    price = via_btc * btc_usdt
-                    value = total * price
-                    path = f"{asset}BTC->BTCUSDT"
-                else:
-                    unvalued.append(asset)
-                    valued.append({
-                        **dict(row),
-                        "valuation_status": "UNVALUED",
-                        "valuation_path": None,
-                        "valuation_price_usdt": None,
-                        "value_usdt": None,
-                    })
-                    continue
+        spot_nav += value
+        spot_rows.append({
+            **dict(row),
+            "classification": "SPOT_BALANCE",
+            "valuation_status": "VALUED",
+            "valuation_path": path,
+            "valuation_price_usdt": _fmt(price),
+            "value_usdt": _fmt(value),
+        })
 
-        nav += value
-        valued.append({
+    flexible_rows: list[dict[str, Any]] = []
+    flexible_unvalued: list[str] = []
+    flexible_nav = Decimal("0")
+    for row in flexible_positions:
+        asset = str(row["asset"]).upper()
+        amount = _decimal(row["total_amount"], field=f"{asset}.earn_total")
+        mark = _asset_mark_usdt(asset, price_map)
+        if mark is None:
+            flexible_unvalued.append(asset)
+            flexible_rows.append({
+                **dict(row),
+                "valuation_status": "UNVALUED",
+                "valuation_path": None,
+                "valuation_price_usdt": None,
+                "value_usdt": None,
+            })
+            continue
+        price, path = mark
+        value = amount * price
+        flexible_nav += value
+        flexible_rows.append({
             **dict(row),
             "valuation_status": "VALUED",
             "valuation_path": path,
@@ -185,14 +291,33 @@ def value_balances_usdt(
             "value_usdt": _fmt(value),
         })
 
+    account_nav = spot_nav + flexible_nav
+    complete = not spot_unvalued and not flexible_unvalued
+
     return {
-        "balances": valued,
-        "asset_count": len(valued),
-        "unvalued_assets": sorted(unvalued),
-        "valuation_complete": not unvalued,
         "available_cash_usdt": _fmt(available_cash),
         "locked_usdt": _fmt(locked_cash),
-        "nav_usdt": _fmt(nav),
+        "spot_nav_usdt": _fmt(spot_nav),
+        "flexible_earn_nav_usdt": _fmt(flexible_nav),
+        "account_nav_usdt": _fmt(account_nav),
+        "nav_usdt": _fmt(account_nav),
+        "valuation_complete": complete,
+        "spot": {
+            "balances": spot_rows,
+            "balance_count_economic": len(spot_rows),
+            "unvalued_assets": sorted(set(spot_unvalued)),
+        },
+        "simple_earn_flexible": {
+            "positions": flexible_rows,
+            "position_count": len(flexible_rows),
+            "unvalued_assets": sorted(set(flexible_unvalued)),
+        },
+        "ld_receipt_reconciliation": {
+            "receipts": receipt_rows,
+            "receipt_count": len(receipt_rows),
+            "receipt_assets": sorted(row["asset"] for row in receipt_rows),
+            "rule": "EXCLUDE_RECEIPT_FROM_SPOT_NAV_VALUE_UNDERLYING_FROM_SIMPLE_EARN",
+        },
     }
 
 
@@ -222,7 +347,7 @@ class BinanceAccountReadOnlyClient:
             )
             session.mount("https://", HTTPAdapter(max_retries=retry))
             session.headers.update({
-                "User-Agent": "bottrade-spot-account-intelligence-a2/1.0",
+                "User-Agent": "bottrade-spot-account-intelligence-a2/1.1",
             })
             self.session = session
 
@@ -299,6 +424,33 @@ class BinanceAccountReadOnlyClient:
             raise AccountSnapshotError("ACCOUNT_NON_OBJECT")
         return body
 
+    def flexible_position_payloads(self) -> list[Mapping[str, Any]]:
+        payloads: list[Mapping[str, Any]] = []
+        current = 1
+        while current <= MAX_FLEXIBLE_POSITION_PAGES:
+            body = self._signed_get(
+                FLEXIBLE_POSITION_PATH,
+                (
+                    ("current", str(current)),
+                    ("size", str(FLEXIBLE_POSITION_PAGE_SIZE)),
+                ),
+            )
+            if not isinstance(body, Mapping):
+                raise AccountSnapshotError("FLEXIBLE_POSITION_NON_OBJECT")
+            payloads.append(body)
+            rows = body.get("rows")
+            total = body.get("total")
+            if not isinstance(rows, list):
+                raise AccountSnapshotError("FLEXIBLE_POSITION_ROWS_NOT_LIST")
+            try:
+                total_i = int(total)
+            except (TypeError, ValueError) as exc:
+                raise AccountSnapshotError("FLEXIBLE_POSITION_TOTAL_INVALID") from exc
+            if current * FLEXIBLE_POSITION_PAGE_SIZE >= total_i:
+                return payloads
+            current += 1
+        raise AccountSnapshotError("FLEXIBLE_POSITION_PAGE_LIMIT_EXCEEDED")
+
     def all_prices_payload(self) -> Any:
         try:
             response = self.session.get(
@@ -325,7 +477,7 @@ def build_current_snapshot(
             "api_key_fingerprint_sha256_12": credentials.fingerprint,
             "secret_value_exposed": False,
         },
-        "account_scope": "BINANCE_SPOT",
+        "account_scope": "BINANCE_SPOT_PLUS_SIMPLE_EARN_FLEXIBLE",
         "quote_asset": QUOTE_ASSET,
         "balance_ingestion_enabled": True,
         **SAFETY,
@@ -340,8 +492,14 @@ def build_current_snapshot(
 
     account = active.account_payload()
     balances = parse_nonzero_balances(account)
+    flexible_payloads = active.flexible_position_payloads()
+    flexible_positions = parse_flexible_positions(flexible_payloads)
     prices = build_price_map(active.all_prices_payload())
-    valuation = value_balances_usdt(balances, prices)
+    valuation = value_current_account_usdt(
+        balances,
+        flexible_positions,
+        prices,
+    )
 
     result["account"] = {
         "account_type": str(account.get("accountType") or ""),
@@ -350,13 +508,14 @@ def build_current_snapshot(
         "can_withdraw_account_capability": bool(account.get("canWithdraw")),
         "permissions": list(account.get("permissions") or []),
         "account_update_time_ms": account.get("updateTime"),
-        "balance_count_nonzero": len(balances),
+        "balance_count_nonzero_raw": len(balances),
+        "simple_earn_flexible_position_count": len(flexible_positions),
     }
     result["valuation"] = valuation
     result["status"] = (
-        "PASS_A2_CURRENT_SPOT_BALANCE_NAV"
+        "PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV"
         if valuation["valuation_complete"]
-        else "PARTIAL_A2_CURRENT_SPOT_BALANCE_NAV"
+        else "PARTIAL_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV"
     )
     result["history_ingestion_enabled"] = False
     return result
@@ -368,7 +527,9 @@ __all__ = [
     "AccountSnapshotError",
     "BinanceAccountReadOnlyClient",
     "parse_nonzero_balances",
+    "parse_flexible_positions",
+    "aggregate_flexible_positions",
     "build_price_map",
-    "value_balances_usdt",
+    "value_current_account_usdt",
     "build_current_snapshot",
 ]

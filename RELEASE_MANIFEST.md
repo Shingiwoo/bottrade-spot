@@ -2689,3 +2689,31 @@ new scheduler       = NO
 A2 guard change     = NO
 decision authority  = NONE
 ```
+
+
+## 2026-10-02 — P6 A2 Current NAV contract v1.1
+
+```text
+CHANGE_ID = SPOT_V4_P6_A2_LD_SIMPLE_EARN_RECONCILIATION_V1
+MODEL = SPOT_V4_BINANCE_ACCOUNT_CURRENT_SNAPSHOT_V1
+SCHEMA = 1.1.0
+CANONICAL_BEHAVIOR_CHANGE = YES
+
+canonical contract:
+docs/canonical/DATA_CONTRACTS.md
+
+change:
+- current Spot balance source remains read-only
+- Simple Earn Flexible Position becomes an additional read-only current-value source
+- LD-prefixed rows are not prefix-stripped heuristically
+- matched LD receipt rows are excluded from Spot NAV
+- authoritative Flexible Earn underlying totalAmount is valued separately
+- combined account NAV is Spot NAV + Flexible Earn NAV
+
+unchanged:
+- BS authority
+- READY/PAPER/Telegram
+- BE/LIVE execution
+- order/cancel/transfer/withdraw
+- A3 historical ledger
+```
