@@ -192,3 +192,83 @@ def test_horizon_summary_reports_unique_symbols_and_episodes():
     assert group["unique_symbols_resolved"] == 1
     assert group["unique_symbol_episodes_resolved"] == 1
     assert group["hit_4pct_rate"] == 100.0
+
+
+def test_decision_missing_reconciles_only_on_exact_generation_episode():
+    first, state, _ = build_false_negative_snapshot(
+        {"rows": [lifecycle("AAAUSDT")]},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        evaluated_at=NOW,
+    )
+    initial = first["rows"][0]
+    assert initial["classification"] == "DECISION_MISSING"
+    assert initial["initial_classification"] == "DECISION_MISSING"
+    assert initial["analysis_classification"] == "DECISION_MISSING"
+    assert initial["reconciled_decision_status"] == "UNRESOLVED_EXACT_DECISION"
+
+    exact = lifecycle(
+        "AAAUSDT",
+        action="WAIT_RETEST",
+        decision_id="SD-EXACT",
+    )
+    later = datetime(2026, 9, 29, 12, 1, tzinfo=UTC)
+    second, state2, events = build_false_negative_snapshot(
+        {"rows": [exact]},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        prior_state=state,
+        evaluated_at=later,
+    )
+    row = second["rows"][0]
+    assert row["classification"] == "DECISION_MISSING"
+    assert row["initial_classification"] == "DECISION_MISSING"
+    assert row["analysis_classification"] == "WAIT_RETEST"
+    assert row["reconciled_decision_status"] == "RECONCILED_EXACT_DECISION"
+    assert row["reconciled_decision_id"] == "SD-EXACT"
+    assert row["reconciled_decision_action"] == "WAIT_RETEST"
+    assert row["decision_latency_from_registration_seconds"] == 60.0
+    assert second["summary"]["classification_counts"]["DECISION_MISSING"] == 1
+    assert second["summary"]["analysis_classification_counts"]["WAIT_RETEST"] == 1
+    assert any(e["event"] == "FALSE_NEGATIVE_DECISION_RECONCILED" for e in events)
+
+    third, _, _ = build_false_negative_snapshot(
+        {"rows": []},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        prior_state=state2,
+        evaluated_at=datetime(2026, 9, 29, 12, 2, tzinfo=UTC),
+    )
+    assert third["rows"][0]["analysis_classification"] == "WAIT_RETEST"
+
+
+def test_same_symbol_different_generation_cannot_reconcile():
+    first, state, _ = build_false_negative_snapshot(
+        {"rows": [lifecycle("AAAUSDT")]},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        evaluated_at=NOW,
+    )
+    wrong = lifecycle(
+        "AAAUSDT",
+        action="DIRECT_ENTRY",
+        decision_id="SD-WRONG-GENERATION",
+    )
+    wrong["generation_id"] = "UG-DIFFERENT"
+    later, _, events = build_false_negative_snapshot(
+        {"rows": [wrong]},
+        strength("AAAUSDT", 1.0),
+        movers("AAAUSDT", 1.0),
+        prior_state=state,
+        evaluated_at=datetime(2026, 9, 29, 12, 1, tzinfo=UTC),
+    )
+    row = next(r for r in later["rows"] if r["registration_id"] == first["rows"][0]["registration_id"])
+    assert row["reconciled_decision_status"] == "UNRESOLVED_EXACT_DECISION"
+    assert row["analysis_classification"] == "DECISION_MISSING"
+    assert not any(
+        e["event"] == "FALSE_NEGATIVE_DECISION_RECONCILED"
+        and e["registration_id"] == row["registration_id"]
+        for e in events
+    )
+    assert later["decision_reconciliation"]["symbol_only_rebind"] is False
+    assert later["decision_reconciliation"]["outcome_fields_used_for_reconciliation"] is False

@@ -89,6 +89,31 @@ A read-only operator surface. It is not decision authority.
 
 ## 5. Immediate review queue
 
+## P1.1R / P1.2R source repair checkpoint — 2026-10-02
+
+```text
+P1.1R actual-fill capture semantics
+= SOURCE COMPLETE
+= focused regression 19/19 PASS
+= runtime cutover pending
+
+P1.2R exact decision reconciliation
+= SOURCE COMPLETE
+= exact generation+episode only
+= symbol-only rebind forbidden
+= runtime cutover pending
+
+P1.3
+= NEXT only after exact-SHA runtime acceptance
+
+P1.4 SEB
+= continues independently to >=30 resolved 6h
+```
+
+Repair document:
+`docs/plans/SPOT_V4_P1_EVIDENCE_SEMANTICS_R2_20261002.md`
+
+
 ## P1 review checkpoint — 2026-10-02
 
 P1.1 and P1.2 have now completed their first declared review:

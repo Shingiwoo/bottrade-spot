@@ -1,3 +1,12 @@
+## 2026-10-02 — P1.1R/P1.2R evidence-semantics source repair
+
+- Added actual PAPER-fill capture semantics to FAST Admission forward quality while preserving immutable-plan TP1 touch evidence.
+- Added exact generation + Fast Strength episode reconciliation overlay to FAST False-Negative evidence; immutable registration classification remains unchanged.
+- Symbol-only reconciliation is forbidden and outcome fields are excluded from reconciliation.
+- Focused isolated regression: 19/19 PASS.
+- Evidence-only source change; no admission threshold, READY, PAPER management, Telegram, BE, scheduler, market-request or LIVE-order mutation.
+- Exact-SHA runtime cutover and first-cycle acceptance remain required before P1.3.
+
 ## 2026-10-02 — Candidate Workspace CW-1 root layout
 
 - Implemented CW-1 presentation-only root layout on top of latest main: Trade Decision Board is now a full-width compact surface and Rotation Candidates a full-width detailed surface.

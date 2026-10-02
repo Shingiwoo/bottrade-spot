@@ -14,7 +14,7 @@ from statistics import mean
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_MARKET_MOVER_FALSE_NEGATIVE_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 LANE_SEMANTICS_ID = "SPOT_V4_LANE_CAPTURE_OBJECTIVES_V2"
 HIT_THRESHOLDS = (4.0, 6.0, 8.0, 10.0)
 HORIZONS_MIN = (120, 360, 720)
@@ -145,8 +145,21 @@ def _register(
         "registered_at": _iso(now),
         "anchor_price": price,
         "classification": _classify(lifecycle),
+        "initial_classification": _classify(lifecycle),
+        "analysis_classification": _classify(lifecycle),
         "decision_id": lifecycle.get("decision_id"),
         "decision_action": lifecycle.get("decision_action"),
+        "initial_decision_id": lifecycle.get("decision_id"),
+        "initial_decision_action": lifecycle.get("decision_action"),
+        "reconciled_decision_status": (
+            "NOT_REQUIRED_INITIAL_DECISION_PRESENT"
+            if lifecycle.get("decision_id")
+            else "UNRESOLVED_EXACT_DECISION"
+        ),
+        "reconciled_decision_id": None,
+        "reconciled_decision_action": None,
+        "reconciled_at": None,
+        "decision_latency_from_registration_seconds": None,
         "lifecycle_state_at_registration": lifecycle.get("lifecycle_state"),
         "gate_reason_codes": list(lifecycle.get("gate_reason_codes") or []),
         "mover_context": {
@@ -172,6 +185,97 @@ def _register(
     for horizon in HORIZONS_MIN:
         row[_horizon_key(horizon)] = False
     return row
+
+
+def _registration_key(lifecycle: Mapping[str, Any]) -> str | None:
+    generation_id = str(lifecycle.get("generation_id") or "")
+    episode_id = str(lifecycle.get("current_fast_strength_episode_id") or "")
+    if not generation_id or not episode_id:
+        return None
+    return f"{generation_id}|{episode_id}"
+
+
+def _exact_decision_index(
+    lifecycle_payload: Mapping[str, Any],
+) -> dict[str, Mapping[str, Any]]:
+    index: dict[str, Mapping[str, Any]] = {}
+    collisions: set[str] = set()
+    for lifecycle in lifecycle_payload.get("rows") or []:
+        if not isinstance(lifecycle, Mapping) or not lifecycle.get("decision_id"):
+            continue
+        key = _registration_key(lifecycle)
+        if key is None:
+            continue
+        if key in index:
+            collisions.add(key)
+            continue
+        index[key] = lifecycle
+    for key in collisions:
+        index.pop(key, None)
+    return index
+
+
+def _ensure_reconciliation_fields(row: dict[str, Any]) -> None:
+    initial = str(
+        row.get("initial_classification")
+        or row.get("classification")
+        or "UNKNOWN"
+    )
+    row.setdefault("initial_classification", initial)
+    row.setdefault("analysis_classification", initial)
+    row.setdefault("initial_decision_id", row.get("decision_id"))
+    row.setdefault("initial_decision_action", row.get("decision_action"))
+    row.setdefault(
+        "reconciled_decision_status",
+        (
+            "NOT_REQUIRED_INITIAL_DECISION_PRESENT"
+            if row.get("initial_decision_id")
+            else "UNRESOLVED_EXACT_DECISION"
+        ),
+    )
+    row.setdefault("reconciled_decision_id", None)
+    row.setdefault("reconciled_decision_action", None)
+    row.setdefault("reconciled_at", None)
+    row.setdefault("decision_latency_from_registration_seconds", None)
+
+
+def _reconcile_exact_decision(
+    row: dict[str, Any],
+    exact_index: Mapping[str, Mapping[str, Any]],
+    now: datetime,
+) -> bool:
+    _ensure_reconciliation_fields(row)
+    if row.get("initial_decision_id"):
+        return False
+    if row.get("reconciled_decision_status") == "RECONCILED_EXACT_DECISION":
+        return False
+    lifecycle = exact_index.get(str(row.get("registration_id") or ""))
+    if not isinstance(lifecycle, Mapping):
+        row["reconciled_decision_status"] = "UNRESOLVED_EXACT_DECISION"
+        return False
+
+    decision_id = lifecycle.get("decision_id")
+    if not decision_id:
+        return False
+    registered_at = _parse(row.get("registered_at"))
+    decision_at = _parse(lifecycle.get("decision_at"))
+    if decision_at is None:
+        decision_at = now
+    if registered_at is not None and decision_at < registered_at:
+        row["reconciled_decision_status"] = "REJECTED_PRE_REGISTRATION_DECISION"
+        return False
+
+    row["reconciled_decision_status"] = "RECONCILED_EXACT_DECISION"
+    row["reconciled_decision_id"] = decision_id
+    row["reconciled_decision_action"] = lifecycle.get("decision_action")
+    row["reconciled_at"] = _iso(now)
+    row["decision_latency_from_registration_seconds"] = (
+        round((decision_at - registered_at).total_seconds(), 6)
+        if registered_at is not None
+        else None
+    )
+    row["analysis_classification"] = _classify(lifecycle)
+    return True
 
 
 def _update(row: dict[str, Any], price: float | None, now: datetime) -> None:
@@ -268,8 +372,16 @@ def _horizon_group(
 
 def _summarize(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
     by_class: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    by_analysis_class: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for row in rows:
         by_class[str(row.get("classification") or "UNKNOWN")].append(row)
+        by_analysis_class[
+            str(
+                row.get("analysis_classification")
+                or row.get("classification")
+                or "UNKNOWN"
+            )
+        ].append(row)
 
     horizons: dict[str, Any] = {}
     for horizon in HORIZONS_MIN:
@@ -278,6 +390,10 @@ def _summarize(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
             "by_classification": {
                 key: _horizon_group(value, horizon)
                 for key, value in sorted(by_class.items())
+            },
+            "by_analysis_classification": {
+                key: _horizon_group(value, horizon)
+                for key, value in sorted(by_analysis_class.items())
             },
         }
 
@@ -295,6 +411,22 @@ def _summarize(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
         "resolved_12h": len(resolved_12h),
         "classification_counts": dict(
             Counter(str(r.get("classification") or "UNKNOWN") for r in rows)
+        ),
+        "analysis_classification_counts": dict(
+            Counter(
+                str(
+                    r.get("analysis_classification")
+                    or r.get("classification")
+                    or "UNKNOWN"
+                )
+                for r in rows
+            )
+        ),
+        "reconciliation_counts": dict(
+            Counter(
+                str(r.get("reconciled_decision_status") or "UNAVAILABLE")
+                for r in rows
+            )
         ),
         "horizon_summary": horizons,
         "all": {
@@ -342,6 +474,7 @@ def build_false_negative_snapshot(
     registrations = dict(state.get("registrations") or {})
     mover_idx = _mover_index(market_mover_payload)
     strength_idx = _strength_index(fast_strength_payload)
+    exact_decisions = _exact_decision_index(lifecycle_payload)
     events: list[dict[str, Any]] = []
 
     for lifecycle in lifecycle_payload.get("rows") or []:
@@ -371,6 +504,24 @@ def build_false_negative_snapshot(
     for row in registrations.values():
         if not isinstance(row, dict):
             continue
+        reconciled = _reconcile_exact_decision(row, exact_decisions, now)
+        if reconciled:
+            events.append({
+                "model": f"{MODEL}_EVENT",
+                "schema_version": SCHEMA_VERSION,
+                "event": "FALSE_NEGATIVE_DECISION_RECONCILED",
+                "observed_at": _iso(now),
+                "registration_id": row.get("registration_id"),
+                "symbol": row.get("symbol"),
+                "initial_classification": row.get("initial_classification"),
+                "analysis_classification": row.get("analysis_classification"),
+                "reconciled_decision_id": row.get("reconciled_decision_id"),
+                "reconciled_decision_action": row.get(
+                    "reconciled_decision_action"
+                ),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            })
         symbol = str(row.get("symbol") or "").upper()
         mover = _map(mover_idx.get(symbol))
         strength = _map(strength_idx.get(symbol))
@@ -394,6 +545,16 @@ def build_false_negative_snapshot(
             "hit_thresholds_pct": list(HIT_THRESHOLDS),
             "horizons_min": list(HORIZONS_MIN),
             "historical_backfill": False,
+        },
+        "decision_reconciliation": {
+            "key": [
+                "generation_id",
+                "fast_strength_episode_id",
+            ],
+            "symbol_only_rebind": False,
+            "immutable_registration_rewrite": False,
+            "outcome_fields_used_for_reconciliation": False,
+            "analysis_classification_is_overlay": True,
         },
         "summary": summary,
         "rows": rows,
