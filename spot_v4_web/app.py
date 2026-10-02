@@ -51,6 +51,11 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/candidate")
+def candidate_workspace():
+    return FileResponse(STATIC / "candidate.html")
+
+
 @app.get("/performance")
 def performance():
     return FileResponse(STATIC / "performance.html")
@@ -1846,6 +1851,136 @@ def _candidate_deep_detail_payload(symbol: str):
             "research_dump": False,
         },
     }
+
+
+def _normalize_workspace_symbol(symbol: str) -> str:
+    raw = "".join(str(symbol or "").strip().upper().split())
+    if not raw or not raw.isalnum() or len(raw) > 32:
+        raise ValueError("INVALID_SYMBOL")
+    normalized = raw if raw.endswith("USDT") else f"{raw}USDT"
+    if normalized == "USDT" or len(normalized) <= 4:
+        raise ValueError("INVALID_SYMBOL")
+    return normalized
+
+
+@app.get("/api/v2/candidate-workspace/{symbol}")
+def candidate_workspace_context(symbol: str):
+    model = "SPOT_V4_CANDIDATE_WORKSPACE_SHELL_V1"
+    try:
+        normalized = _normalize_workspace_symbol(symbol)
+        payload = _snapshot_cached()
+        producer_movers = payload.get("market_movers") or {}
+        if not isinstance(producer_movers, dict):
+            producer_movers = {}
+        MARKET_MOVER_STREAM.ensure_started(producer_movers)
+        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+
+        if not symbol_status.get("universe_ready"):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                    "symbol_status": symbol_status,
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                },
+            )
+        if not symbol_status.get("supported"):
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                    "symbol_status": symbol_status,
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                },
+            )
+
+        detail = _candidate_deep_detail_payload(normalized)
+        detection = detail.get("detection_evidence") or {}
+        early = detection.get("early_evidence") or {}
+        plan = detail.get("extended_targets") or {}
+        stream = MARKET_MOVER_STREAM.snapshot(top_n=1)
+        freshness = stream.get("freshness") or {}
+        candidate_present = bool(
+            detection.get("candidate_present")
+            or early.get("current_bs_present") is True
+        )
+        plan_available = bool(
+            plan.get("available")
+            or detail.get("identity", {}).get("plan_hash")
+            or detail.get("identity", {}).get("signal_id")
+        )
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "symbol": normalized,
+            "source_evaluated_at": detail.get("source_evaluated_at"),
+            "symbol_status": symbol_status,
+            "market_reference": payload.get("market_reference") or {},
+            "market_stream": {
+                "status": "LIVE" if freshness.get("ready") and not freshness.get("stale") else "WARNING",
+                "freshness": freshness,
+            },
+            "bs": {
+                "current_candidate": candidate_present,
+                "current_plan": "AVAILABLE" if plan_available else "NONE",
+                "source_status": (payload.get("ui") or {}).get("status"),
+                "source_evaluated_at": (payload.get("ui") or {}).get("source_evaluated_at"),
+            },
+            "open_count": len(payload.get("open_positions") or []),
+            "candidate_detail": detail,
+            "ui": {
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "presentation_only": True,
+                "charts_active": False,
+                "alerts_active": False,
+                "browser_binance_connections": 0,
+            },
+        }
+    except ValueError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": model,
+                "symbol": str(symbol or "").upper(),
+                "detail": str(exc),
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            },
+        )
+    except (Unavailable, OSError, json.JSONDecodeError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "symbol": str(symbol or "").upper(),
+                "detail": f"CANDIDATE_WORKSPACE_UNAVAILABLE:{type(exc).__name__}",
+                "ui": {
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "presentation_only": True,
+                    "browser_binance_connections": 0,
+                },
+            },
+        )
 
 
 @app.get("/api/v2/candidate-detail/{symbol}")
