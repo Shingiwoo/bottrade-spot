@@ -2081,7 +2081,7 @@ def candidate_workspace_context(symbol: str):
 
 
 @app.get("/api/v2/candidate-alert-snapshot/{symbol}")
-def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None):
+def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, reconciliation_only: bool = False):
     model = "SPOT_V4_CANDIDATE_ALERT_SNAPSHOT_V1"
     try:
         normalized = _normalize_workspace_symbol(symbol)
@@ -2116,9 +2116,7 @@ def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None):
                 },
             })
 
-        try:
-            market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
-        except AlertPriceError as exc:
+        if reconciliation_only:
             market = {
                 "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
                 "schema_version": "1.0.0",
@@ -2127,9 +2125,9 @@ def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None):
                 "observed_at_utc": None,
                 "age_ms": None,
                 "stale": True,
-                "fetch_error": str(exc),
-                "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
-                "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                "fetch_error": "SKIPPED_RECONCILIATION_ONLY",
+                "source": "NOT_REQUESTED",
+                "source_endpoint_class": "NONE",
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
                 "browser_binance_connections": 0,
@@ -2139,6 +2137,30 @@ def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None):
                     "stale_after_seconds": 10.0,
                 },
             }
+        else:
+            try:
+                market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
+            except AlertPriceError as exc:
+                market = {
+                    "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
+                    "schema_version": "1.0.0",
+                    "symbol": normalized,
+                    "price": None,
+                    "observed_at_utc": None,
+                    "age_ms": None,
+                    "stale": True,
+                    "fetch_error": str(exc),
+                    "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+                    "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "browser_binance_connections": 0,
+                    "cache": {
+                        "hit": False,
+                        "ttl_seconds": 2.0,
+                        "stale_after_seconds": 10.0,
+                    },
+                }
         candidates = payload.get("rotation_candidates") or []
         ready_rows = payload.get("ready_pending_positions") or []
         open_rows = payload.get("open_positions") or []
