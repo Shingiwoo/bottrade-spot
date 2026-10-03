@@ -181,3 +181,42 @@ INVALID / TARGETS_REACHED -> never accumulate in the local waiting list; server 
 ~~~
 
 Local cleanup does not delete server evidence. The P7 server evaluator remains authoritative and Telegram remains event-only. A cancel that fails to synchronize is restored to ARMED locally with `CANCEL_SYNC_FAILED` so the UI does not falsely imply cancellation.
+
+
+## Candidate Active Alert Queue production closeout — 2026-10-04
+
+~~~text
+FINAL_STATUS = PASS_P7_ACTIVE_ALERT_PRUNE_CUTOVER
+DEPLOY_SHA = 7f8f5db762dcd6085da2e088f60a20db55269093
+PREVIOUS_PRESENTATION = ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+CURRENT_PRESENTATION = 7f8f5db762dcd6085da2e088f60a20db55269093
+ACTIVE_ALERTS_ONLY = YES
+EXPIRED_LOCAL_CACHE = PRUNED
+CANCELLED_LOCAL_CACHE = PRUNED_AFTER_SERVER_ACK
+ONE_SHOT_TRIGGERED_LOCAL_CACHE = PRUNED
+CUSTOM_PLAN_AFTER_TRIGGER_LOCAL_CACHE = PRUNED
+SERVER_EVIDENCE_DELETE = NO
+TELEGRAM_EVENT_ONLY = PRESERVED
+Custom Signal timer = active + enabled
+Tracker Result = success
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed Live, health, Account UI/API, Candidate Workspace, and Custom Signal feed all return HTTP 200. Runtime UI markers and source parity for `candidate-workspace.js` and `candidate.html` passed. The runtime active-queue predicate passed 7/7 semantic fixtures.
+
+The first cutover attempt failed safely because the deploy diff guard compared Python runtime bytecode under `__pycache__`. Rollback restored the previous presentation successfully. The retry guard was corrected to ignore `__pycache__`, `.pyc`, and `.pyo` artefacts while remaining fail-closed on source changes; only the two intended Candidate Workspace source files changed.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_ACTIVE_ALERT_PRUNE-7f8f5db7-20261003T225943Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-active-alert-prune-20261003T225943.815729Z-1421546
+canonical/frix log sha256 = 6eb4f342b5ae302c435af97da3b66e53985258df92712153dc541b3c708f225f
+~~~
