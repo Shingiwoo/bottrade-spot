@@ -1,3 +1,14 @@
+## 2026-10-04 — P7 K6 / Custom distinction production acceptance
+
+- Deployed presentation SHA `fb37efdd8f70f3461e4ffdb475cbced0371eea9c`.
+- Live Alert / Signal Notifications keeps one shared P7 surface while distinguishing `K6` vs `CUSTOM` in `Source / Type` and the detail modal.
+- K6 remains defined by `BS_CONDITION` / `LIVE_FUNNEL_ONE_CLICK_ALERT`; Candidate Workspace manual alerts remain `CUSTOM`.
+- Fixed the double-scroll modal by keeping only the inner detail shell as vertical scroll owner.
+- Production sample verified: ARKUSDT = K6/ARMED; ADXUSDT and STXUSDT = CUSTOM/TP1_HIT.
+- Live, health, Account UI/API, Custom Signal feed, and Candidate Workspace all returned HTTP 200; source/runtime parity 3/3 PASS.
+- No evaluator, trigger, expiry, Telegram, Canonical READY, PAPER, BE, or LIVE-order behavior changed.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_K6_CUSTOM_LABEL-fb37efdd-20261003T233043Z/deploy.receipt.txt`.
+
 ## 2026-10-04 — P7 Live K6 / Custom distinction
 
 - Live Alert / Signal Notifications now labels each row as `K6` or `CUSTOM` while preserving one shared P7 feed.
