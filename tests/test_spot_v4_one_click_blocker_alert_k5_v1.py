@@ -1,6 +1,7 @@
 import importlib.util
 from datetime import datetime, timezone
 from pathlib import Path
+import tempfile
 
 from spot_v4_web.custom_signal_store import normalize_alert
 
@@ -109,7 +110,7 @@ def test_k5_tracker_fails_closed_on_identity_stale_or_bad_disposition():
         assert reason == expected
 
 
-def test_k5_armed_alert_does_not_send_telegram(tmp_path):
+def test_k5_armed_alert_does_not_send_telegram():
     tracker = _tracker()
     record = {
         "custom_signal_id": "K5.NILUSDT.UO-abc.WAIT_RETEST",
@@ -118,7 +119,8 @@ def test_k5_armed_alert_does_not_send_telegram(tmp_path):
         "triggered_at": None,
         "state": "ARMED",
     }
-    result = tracker._telegram_delivery(tmp_path, record, enabled=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        result = tracker._telegram_delivery(Path(tmp), record, enabled=True)
     assert result == {"action": "NOOP_WAIT_EVENT"}
 
 
