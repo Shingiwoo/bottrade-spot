@@ -7,6 +7,7 @@
 - K1+K2 focused assertions 10/10 PASS; ONE/SAND/GLMR/AI regression PASS.
 - Current VPS read-only validation: 88 protected rows, 4 selected, zero silent omissions.
 - No canonical trading-authority mutation, scheduler, or new market fetch.
+- K2 production cutover completed from exact merged SHA `b2b6eb9714166df3809d5002ea6c92cc4b434c16`; 40/40 Web release hash parity PASS, Live root HTTP 200, 4/4 Primary slots selected at cutover, zero silent omissions, authority remained NONE.
 - Release record: `docs/releases/SPOT_V4_K2_OMISSION_GUARD_PRIMARY4_20261003.md`.
 
 ## 2026-10-03 — PR-G Sonar S3 Persistent Generation Forward Completion
