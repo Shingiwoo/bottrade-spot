@@ -17,6 +17,10 @@
 - Current-data dry-run: 1,078 FAST_PULLBACK source registrations; 920 pre-watermark; 158 independent holdout rows; H1 111 registered; H2 24 registered; 0 source-contract failures; 0 integrity failures.
 - Decisive holdout remains immature: H0 1 decisive (0 TP1 / 1 STOP), H1 0, H2 0. Promotion remains blocked.
 - Focused direct tests 11/11 PASS and Python compile PASS.
+- PR-F runtime cutover completed from exact merged SHA `9498abfb5f378ba6179d41bcefef43f59ecf8fd5`; 3/3 runtime hash parity PASS with no service restart, new scheduler, or new market request.
+- Natural Unified BS cadence refreshed P4 to schema 1.1.0 at `2026-10-03T11:29:54.252926Z`: 1,078 FAST_PULLBACK source registrations, 920 pre-watermark excluded, 158 independent holdout rows, source-contract failures 0, integrity failures 0.
+- Holdout remains immature: H0 158 registered / 1 decisive (0 TP1, 1 STOP), H1 111 / 0 decisive, H2 24 / 0 decisive. Promotion remains blocked.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT-9498abfb-20261003T112122Z/deploy.receipt.txt`.
 - Release record: `docs/releases/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT_RESOLUTION_20261003.md`.
 
 ## 2026-10-03 — PR-E R1→R5 Promotion Chain Disposition
