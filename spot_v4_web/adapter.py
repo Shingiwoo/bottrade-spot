@@ -133,7 +133,9 @@ def _economic_position_projection(signal):
         "projection_source": projection_source,
         "persisted_position_state": persisted_state or None,
         "persisted_position_closed_at": persisted_closed_at,
-        "economic_terminal": projected_state.startswith("CLOSED_"),
+        "economic_terminal": (
+            projected_state == "CLOSED" or projected_state.startswith("CLOSED_")
+        ),
     }
 
 
