@@ -1,3 +1,11 @@
+## 2026-10-03 — PR #560 research closed / rejected
+
+- User decision: stop the MTF parent-structure + Trendline20 + Swing HiLo20 research path after Session 4 failed to demonstrate practical entry improvement.
+- Final bounded evidence: B 1/6 entry, +2.43 min lead, 0% price improvement, SL-first; C/D 0 entries; B/C/D missed NOM, the only >=10% mover from the frozen decision anchor.
+- Session 5 cancelled; no further tuning authorized.
+- PR #560 is closed without merge.
+- No canonical READY/PAPER/strategy/S&R/Telegram/BE/live-order/service/timer/runtime change.
+
 ## 2026-10-03 — PR #560 Session 4 causal A/B/C/D replay
 
 - Froze the six-symbol causal cohort before outcome scoring: OPN/INIT/DIA/NOM/SCR/ENSO, cohort SHA256 1b02b0bcf0056984fea975d8092d4dab5185771aa8a4007e63cd7f899543adbd.

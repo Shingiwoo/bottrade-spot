@@ -2160,3 +2160,33 @@ The research goal is not "more signals".
 The goal is:
 
 > **recognize a developing higher-timeframe structure earlier, from causal lower-timeframe evidence, while preserving location, trajectory, risk, anti-chase and canonical BS safety.**
+
+
+---
+
+## 24. Final disposition — research closed
+
+Date: 2026-10-03
+
+After completion of the preregistered Session 4 causal A/B/C/D replay, the tested approach did not demonstrate the intended entry improvement.
+
+Observed bounded evidence:
+
+- B: 1/6 entries;
+- B lead vs baseline: +2.43 minutes;
+- B entry-price improvement: 0%;
+- B outcome: SL-first;
+- C: 0 entries;
+- D: 0 entries;
+- B/C/D missed NOMUSDT, the only >=10% mover from the frozen decision anchor.
+
+Final decision:
+
+RESEARCH_STATUS = REJECTED
+RESEARCH_LIFECYCLE = CLOSED
+SESSION_5 = CANCELLED
+PROMOTION_CANDIDATE = NO
+CANONICAL_CHANGE = NO
+RUNTIME_DEPLOYMENT = NO
+
+The research artifacts remain preserved for audit/history only. Do not resume tuning this hypothesis or promote any B/C/D rule without a new explicit user request and a new preregistered hypothesis.

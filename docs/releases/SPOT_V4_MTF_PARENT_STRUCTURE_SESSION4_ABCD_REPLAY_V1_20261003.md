@@ -376,3 +376,34 @@ BOUNDED_EVIDENCE_IMPROVEMENT = NOT_DEMONSTRATED
 SCREENSHOT_PARITY = NOT_CLAIMED
 CANONICAL_PROMOTION = NOT_AUTHORIZED
 NEXT_STAGE = SESSION_5_EVIDENCE_REVIEW_ONLY
+
+
+## 16. Final research disposition — user decision
+
+Final disposition date: 2026-10-03
+
+The user explicitly decided not to continue this research path because the bounded performance test did not demonstrate improvement.
+
+Final status:
+
+RESEARCH_STATUS = REJECTED
+RESEARCH_LIFECYCLE = CLOSED
+SESSION_5 = CANCELLED
+FURTHER_TUNING = NOT_AUTHORIZED
+CANONICAL_PROMOTION = NO
+PRODUCTION_DEPLOYMENT = NO
+RUNTIME_MUTATION = NO
+
+Reason:
+
+- B produced only 1/6 early entries;
+- the only B entry improved timing by only 2.43 minutes;
+- entry price improvement was 0%;
+- the B entry was SL-first;
+- C and D produced zero entries;
+- B/C/D missed NOMUSDT, the only >=10% mover from the frozen decision anchor;
+- therefore the tested B/C/D approach did not demonstrate the intended practical entry advantage.
+
+The negative result is retained as evidence. It must not be retuned, promoted, or silently resumed in a later chat without a new explicit user decision and a new research hypothesis.
+
+PR #560 is to be closed without merge. Existing production/canonical Spot behavior remains unchanged.
