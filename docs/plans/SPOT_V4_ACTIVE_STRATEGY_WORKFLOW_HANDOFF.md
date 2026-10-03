@@ -1,3 +1,33 @@
+## P6 A5 ACCOUNT UI DEPLOYED — RESTART PENDING
+
+~~~text
+PR = 694
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+source/runtime parity = 5/5 PASS
+web regression = 17/17 PASS
+static account page = HTTP 200
+service restart = NO
+~~~
+
+New surfaces after service activation:
+
+~~~text
+/account
+/api/v2/account/performance
+~~~
+
+Canonical service:
+
+~~~text
+fresh-rotation-web.service
+port 8877
+working directory:
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+~~~
+
+The FastAPI process still has the pre-deploy route table in memory; current
+pre-restart checks correctly return 404 for the new route/API.
+
 ## P6 ACCOUNT PERFORMANCE V1 DEPLOYED
 
 Operator scope is now:
@@ -5396,3 +5426,24 @@ Chromium Live panel = PASS
 ~~~
 
 Production deploy = PENDING_EXACT_SHA_CUTOVER.
+
+## P6 A5 ACCOUNT UI FINAL ACCEPTANCE PASS
+
+~~~text
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+canonical service = fresh-rotation-web.service
+service = active
+/account = 200
+/api/v2/account/performance = 200
+/health = 200
+/performance = 200
+/api/v2/performance = 200
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
+~~~
+
+The Account UI is active on the canonical presentation runtime. Signal
+Performance remains a separate evidence domain and was verified healthy after
+the restart.

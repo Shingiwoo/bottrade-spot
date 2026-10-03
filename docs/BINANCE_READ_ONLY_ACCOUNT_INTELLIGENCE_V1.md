@@ -1179,3 +1179,73 @@ scheduler change = NO
 
 The earlier A4.2.2 Dividend/Dust forensic is retained as research evidence but
 is no longer a blocker for this simplified reporting scope.
+
+
+## 41. A5 Account Performance UI V1
+
+A read-only Account UI is implemented as a separate surface from Signal
+Performance to prevent cohort/semantic mixing.
+
+~~~text
+route = /account
+API   = /api/v2/account/performance
+source = SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1
+~~~
+
+Displayed information:
+
+- current Account NAV;
+- available cash;
+- held asset marked value;
+- daily / week-to-date / month-to-date realized trade result;
+- deposit and withdrawal shown separately from trading result;
+- daily realized-PnL series;
+- detailed trade scope and blocked-symbol reasons.
+
+Browser output is field-whitelisted. Permission-contract details, API-key
+fingerprint and credential metadata are not exposed.
+
+Implementation:
+
+~~~text
+PR = 694
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+new UI tests = 4/4 PASS
+web regression = 17/17 PASS
+runtime source parity = 5/5 PASS
+static /static/account.html = HTTP 200
+~~~
+
+Canonical presentation service is `fresh-rotation-web.service` on loopback
+port 8877. Source has been deployed into
+`/home/coin_screener_v4_0_0_rc1_1/presentation/current`, but the FastAPI
+process has not been restarted. Therefore the new `/account` and
+`/api/v2/account/performance` routes remain 404 until operator-authorized
+service restart.
+
+No service restart or scheduler change was performed in this tranche.
+
+## 42. A5 Account UI final activation acceptance
+
+Operator restart completed for the canonical presentation service.
+
+~~~text
+canonical service = fresh-rotation-web.service
+canonical port = 8877
+service state = active
+
+/health = HTTP 200
+/ = HTTP 200
+/performance = HTTP 200
+/account = HTTP 200
+/api/v2/performance = HTTP 200
+/api/v2/account/performance = HTTP 200
+
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
+~~~
+
+The restart did not regress the existing root or Signal Performance surfaces.
+The deployment receipt is now `ACTIVE_ACCEPTANCE_PASS`.

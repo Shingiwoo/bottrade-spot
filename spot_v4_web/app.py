@@ -33,6 +33,10 @@ CUSTOM_SIGNAL_ROOT = Path(os.environ.get(
     "SPOT_V4_CUSTOM_SIGNAL_ROOT",
     str(RESEARCH / "spot_v4_custom_signal_v1"),
 ))
+ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
+    "BS_ACCOUNT_PERFORMANCE_FILE",
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v1/latest.json",
+))
 
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
@@ -70,6 +74,11 @@ def candidate_workspace():
 @app.get("/performance")
 def performance():
     return FileResponse(STATIC / "performance.html")
+
+
+@app.get("/account")
+def account_performance_page():
+    return FileResponse(STATIC / "account.html")
 
 
 @app.get("/observation")
@@ -1373,6 +1382,58 @@ def performance_latest(
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _v2_unavailable_response(reason, model)
+
+
+
+
+@app.get("/api/v2/account/performance")
+def account_performance_latest():
+    model = "SPOT_V4_WEB_ACCOUNT_PERFORMANCE_READ_MODEL_V1"
+    try:
+        source = json.loads(ACCOUNT_PERFORMANCE_ARTIFACT.read_text(encoding="utf-8"))
+        if source.get("status") != "PASS_ACCOUNT_PERFORMANCE_V1":
+            raise ValueError("ACCOUNT_PERFORMANCE_NOT_PASS")
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_model": source.get("model"),
+            "source_schema_version": source.get("schema_version"),
+            "report_end_wib": source.get("report_end_wib"),
+            "account_snapshot": source.get("account_snapshot") or {},
+            "trade_scope": source.get("trade_scope") or {},
+            "periods": source.get("periods") or {},
+            "daily_trade_series": source.get("daily_trade_series") or [],
+            "included_realized_pnl_symbols": source.get("included_realized_pnl_symbols") or [],
+            "blocked_realized_pnl_symbols": source.get("blocked_realized_pnl_symbols") or [],
+            "result_scope": source.get("result_scope") or {},
+            "ui": {
+                "status": "FRESH",
+                "timezone": "Asia/Jakarta",
+                "presentation_only": True,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        }
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": model,
+            "schema_version": "1.0.0",
+            "detail": f"ACCOUNT_PERFORMANCE_UNAVAILABLE:{type(exc).__name__}",
+            "account_snapshot": {},
+            "trade_scope": {},
+            "periods": {},
+            "daily_trade_series": [],
+            "included_realized_pnl_symbols": [],
+            "blocked_realized_pnl_symbols": [],
+            "result_scope": {},
+            "ui": {
+                "status": "UNAVAILABLE",
+                "timezone": "Asia/Jakarta",
+                "presentation_only": True,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        })
 
 
 @app.get("/api/v2/sonar")
