@@ -1,6 +1,6 @@
 # Spot V4 — SONAR P1.5 Manual Conversion Review & Repair Plan
 
-Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 SOURCE COMPLETE PREDEPLOY / NO TRADING AUTHORITY CHANGE**
+Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 DEPLOYED COLLECTING / S4 NOT STARTED / NO TRADING AUTHORITY CHANGE**
 Date: **2026-10-03**
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -524,3 +524,51 @@ S3 distinguishes NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY from SAME_GENERATION
 DECISION_AUTHORITY=NONE and EXECUTION_EFFECT=NONE. It cannot create Generation or mutate Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE.
 
 See docs/releases/SPOT_V4_SONAR_S3_PERSISTENT_GENERATION_REQUALIFICATION_V1_2026-10-03.md.
+
+
+## S3 runtime closeout — 2026-10-03
+
+S3 has now crossed from source-complete to deployed forward collection.
+
+```text
+PR               = 706
+DEPLOY_SHA       = c55b21a313cd0c6452cd9af098b0a689f817abc4
+ACTIVATION       = 2026-10-03T04:37:00.237138Z
+PREDEPLOY_TESTS  = 43 / 43 PASS
+RUNTIME_PARITY   = 3 / 3 PASS
+PARENT_SMOKE     = PASS
+```
+
+Activation baseline:
+
+```text
+S2 lineages                              = 35
+current Opportunity groups               = 17
+exact Phase-4 joins                       = 17 / 17
+canonical Generation groups              = 6
+Opportunity without canonical Generation = 11
+new-generation challengers               = 0
+WAIT_RETEST                               = 9
+WAIT_REQUALIFICATION                      = 2
+identity collisions                       = 0
+```
+
+No historical Phase-4 event was backfilled into the S3 event ledger. The
+activation baseline emitted zero transition events as designed.
+
+Natural post-deploy Unified-BS cycle validation was not yet observed within the
+bounded session; the last timer trigger preceded the S3 activation boundary.
+Manual parent-sidecar smoke passed.
+
+Runtime mode normalization for the two newly created files remains root-only
+hygiene and does not block S3 forward collection.
+
+```text
+S3 = DEPLOYED / COLLECTING
+S4 = NOT STARTED
+```
+
+S4 must not start from the activation baseline alone. S3 must first collect
+genuine post-activation transitions, especially
+`NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY`,
+`SAME_GENERATION_REQUALIFIED`, and canonical-generation comparison evidence.

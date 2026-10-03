@@ -1,6 +1,6 @@
 # Spot V4 — SONAR S3 Persistent Opportunity → Generation Requalification V1
 
-Status: **SOURCE COMPLETE / PREDEPLOY PASS / RESEARCH-ONLY**
+Status: **DEPLOYED / FUNCTIONAL PASS / FORWARD COLLECTION ACTIVE / MODE NORMALIZATION PENDING ROOT**
 Date: **2026-10-03**
 
 ## Objective
@@ -104,3 +104,114 @@ Coverage includes exact identity join, no symbol fallback, duplicate lineage ded
 ## Promotion boundary
 
 S3 evidence may support later S4/S6 work. It does not authorize global gate relaxation, direct SONAR entry, production Generation creation, READY/PAPER changes, or automatic promotion.
+
+
+## Runtime deployment closeout
+
+Implementation and runtime provenance:
+
+```text
+PR               = 706
+DEPLOY_SHA       = c55b21a313cd0c6452cd9af098b0a689f817abc4
+PREDEPLOY_TESTS  = 43 / 43 PASS
+RUNTIME_PARITY   = 3 / 3 PASS
+RUNTIME_COMPILE  = PASS
+PARENT_SMOKE     = PASS
+NEW_SCHEDULER    = NO
+SERVICE_RESTART  = NO
+```
+
+S3 first materialization created the forward activation boundary:
+
+```text
+ACTIVATION_WATERMARK = 2026-10-03T04:37:00.237138Z
+```
+
+Activation baseline:
+
+```text
+S2_LINEAGES                              = 35
+OPPORTUNITY_GROUPS                       = 17
+EXACT_PHASE4_JOINS                       = 17
+CANONICAL_GENERATION_GROUPS              = 6
+OPPORTUNITY_WITHOUT_CANONICAL_GENERATION = 11
+NEW_GENERATION_CHALLENGERS               = 0
+WAIT_RETEST                              = 9
+WAIT_REQUALIFICATION                     = 2
+IDENTITY_COLLISIONS                      = 0
+VERDICT                                  = COLLECT_S3_FORWARD_REQUALIFICATION
+```
+
+The first materialization is the baseline and intentionally emitted zero
+forward transition events. Historical Phase-4 events were not backfilled into
+the S3 forward event ledger.
+
+Safety remained unchanged:
+
+```text
+CREATES_GENERATION   = FALSE
+AUTOMATIC_PROMOTION  = FALSE
+DECISION_AUTHORITY   = NONE
+EXECUTION_EFFECT     = NONE
+READY_MUTATION       = FALSE
+PAPER_MUTATION       = FALSE
+TELEGRAM_MUTATION    = FALSE
+BE_MUTATION          = FALSE
+LIVE_ORDER_CHANGE    = FALSE
+```
+
+Runtime scheduler after deployment:
+
+```text
+spot-v4-unified-bs-v1.timer = active / enabled
+service Result              = success
+ExecMainStatus              = 0
+```
+
+A natural Unified-BS cycle after the S3 activation boundary was **not yet
+observed during this bounded deployment session**. Last observed timer trigger:
+
+```text
+Sat 2026-10-03 06:35:09 CEST
+```
+
+which precedes S3 activation at approximately 06:37 CEST. Therefore natural
+post-deploy validation remains explicitly pending rather than being inferred
+from the successful manual sidecar smoke.
+
+Canonical deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_S3_PERSISTENT_GENERATION_REQUALIFICATION-c55b21a3-20261003T043725Z/
+deploy.receipt.txt
+```
+
+### Runtime mode hygiene
+
+All three runtime files are already owned by `root:root`, and content hash
+parity is PASS. Safe-edit created the two new files with modes 0664 and 0660.
+
+Functional execution is not blocked because the parent sidecar invokes the S3
+runner through the Python interpreter. Normalization remains a root-only hygiene
+action:
+
+```bash
+sudo chmod 0644 \
+  /home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sonar_persistent_generation_requalification_v1.py
+
+sudo chmod 0755 \
+  /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sonar_persistent_generation_requalification_v1.py
+```
+
+No restart is required after mode normalization.
+
+Current staged status:
+
+```text
+S1 = DONE
+S2 = DEPLOYED / COLLECTING
+S3 = DEPLOYED / COLLECTING
+S3 runtime mode normalization = PENDING ROOT HYGIENE
+S4 = NOT STARTED
+```
