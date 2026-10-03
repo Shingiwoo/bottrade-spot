@@ -1038,3 +1038,22 @@ Canonical refresh is now one root-only wrapper:
 
 It performs A2 -> A3.1 -> bounded/resumable A3.2 -> A4.0 -> A4.1 without any
 service restart or scheduler mutation.
+
+
+## 35. P6 A4.1.1 deterministic trade-prefix coverage
+
+A4.1 schema `1.1.0` replaces recent-probe completeness inference with bounded
+`fromId=0` prefix pagination.
+
+The contract now proves only what accounting requires:
+
+~~~text
+all returned user trades from the fromId-zero prefix
+through the A3.2 accounting-window start
+~~~
+
+Coverage is complete only when the window boundary is reached or the query
+prefix is exhausted. Duplicate/regressing trade IDs and request/page budget
+exhaustion fail closed.
+
+No final realized PnL, trading authority or mutation path is introduced.

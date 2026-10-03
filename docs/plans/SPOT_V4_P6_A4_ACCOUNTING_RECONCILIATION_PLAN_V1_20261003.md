@@ -499,3 +499,124 @@ Aligned refresh receipt:
 SPOT_V4_P6_A4_ALIGNED_REFRESH-09c47158-20261003T004212Z/
 deploy.receipt.json
 ~~~
+
+
+## Aligned cohort live acceptance — 2026-10-03
+
+The canonical aligned refresh completed successfully.
+
+~~~text
+A2/A3.2 temporal alignment = 0 ms
+A3.1 covers A3.2 window = YES
+A3.2 candidate-symbol coverage = 103/103
+A3.2 fill event identity = 516/516 unique
+A4.0 = PASS
+A4.1 = PASS
+~~~
+
+Aligned A4.0 classifications:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING = 3
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN = 8
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL = 39
+~~~
+
+Aligned A4.1 evidence:
+
+~~~text
+target assets = 47
+older trade events = 236
+NO_PREWINDOW_TRADE_EVIDENCE = 36
+PRIOR_OR_NONTRADE_INVENTORY_STILL_REQUIRED = 1
+TRADE_DERIVED_BASIS_AVAILABLE_NONTRADE_PROOF_PENDING = 10
+~~~
+
+Strict A4.2 diagnostic:
+
+~~~text
+trade-derived basis candidates = 10
+quantity reconciled = 0
+trade-basis residual mismatch = 10
+realized-PnL-ready assets = 0
+~~~
+
+Therefore the next tranche is **P6 A4.2 Reconciliation Root-Cause Forensic**.
+Do not compute realized PnL yet.
+
+Acceptance receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/
+SPOT_V4_P6_A4_ALIGNED_COHORT_ACCEPTANCE-20261003T004845Z/
+final_acceptance.receipt.json
+~~~
+
+
+## A4.1.1 deterministic fromId prefix repair — 2026-10-03
+
+Current Binance `myTrades` semantics distinguish an unconditioned recent-trade
+query from a `fromId` query. The previous A4.1 implementation incorrectly
+treated a recent probe with fewer than 1000 rows as proof of historical
+completeness.
+
+Repair:
+
+~~~text
+PR = 674
+DEPLOY_SHA = 7236180deba83ab7da8ec76b7e1441ec9b760838
+schema = 1.1.0
+focused tests = 9/9 PASS
+source/runtime parity = 2/2 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+New bounded algorithm:
+
+~~~text
+fromId = 0
+↓
+query myTrades(limit=1000)
+↓
+if accounting-window start reached:
+    prefix coverage PASS
+elif fewer than 1000 rows:
+    fromId-zero prefix exhausted -> prefix coverage PASS
+else:
+    fromId = last_trade_id + 1
+    continue
+~~~
+
+Safety budgets:
+
+~~~text
+max target symbols = 60
+max trade requests = 120
+max prefix pages per symbol = 10
+~~~
+
+A4.1 no longer emits the misleading `history_complete_symbol_count`.
+Replacement fields:
+
+~~~text
+prefix_coverage_complete_symbol_count
+prefix_coverage_incomplete_symbol_count
+symbol_coverage[*].prefix_coverage_to_window_start
+symbol_coverage[*].coverage_reason
+~~~
+
+This is coverage to the accounting-window boundary, not a claim that Binance
+guarantees infinite-retention lifetime history.
+
+Realized PnL remains disabled.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_1_1_PREFIX_FIX-7236180d-20261003T005819Z/
+deploy.receipt.json
+~~~

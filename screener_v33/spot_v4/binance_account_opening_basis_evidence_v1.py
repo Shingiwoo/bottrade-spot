@@ -26,7 +26,7 @@ from .binance_account_trade_fill_ledger_v1 import (
 )
 
 MODEL = "SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 PASS_STATUS = "PASS_A4_1_OPENING_BASIS_NONTRADE_EVIDENCE"
 PASS_A40 = "PASS_A4_0_ACCOUNTING_RECONCILIATION_GATE"
 PASS_A32 = "PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER"
@@ -36,8 +36,9 @@ FLEX_REDEEM_PATH = "/sapi/v1/simple-earn/flexible/history/redemptionRecord"
 FLEX_REWARD_PATH = "/sapi/v1/simple-earn/flexible/history/rewardsRecord"
 EARN_PAGE_SIZE = 100
 MAX_EARN_PAGES_PER_ENDPOINT = 20
-MAX_TRADE_REQUESTS = 60
+MAX_TRADE_REQUESTS = 120
 MAX_TARGET_SYMBOLS = 60
+MAX_PREFIX_PAGES_PER_SYMBOL = 10
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -98,8 +99,84 @@ class BinanceOpeningBasisReadOnlyClient(BinanceTradeFillReadOnlyClient):
     max_trade_requests: int = MAX_TRADE_REQUESTS
     earn_request_count: int = field(default=0, init=False)
 
-    def recent_trade_probe(self, symbol: str) -> list[Mapping[str, Any]]:
-        return self._request_trade_rows(symbol)
+    def deterministic_prefix_trade_rows(
+        self,
+        symbol: str,
+        *,
+        window_start_ms: int,
+    ) -> tuple[list[Mapping[str, Any]], dict[str, Any]]:
+        before = self.trade_request_count
+        from_id = 0
+        pages = 0
+        all_rows: list[Mapping[str, Any]] = []
+        seen_ids: set[int] = set()
+        coverage_complete = False
+        coverage_reason = "UNKNOWN"
+
+        while pages < MAX_PREFIX_PAGES_PER_SYMBOL:
+            rows = self._request_trade_rows(
+                symbol,
+                (("fromId", str(from_id)),),
+            )
+            pages += 1
+
+            if not rows:
+                coverage_complete = True
+                coverage_reason = "FROM_ID_ZERO_EXHAUSTED"
+                break
+
+            validated: list[tuple[int, int, Mapping[str, Any]]] = []
+            for row in rows:
+                try:
+                    trade_id = int(row.get("id"))
+                    event_ms = int(row.get("time"))
+                except (TypeError, ValueError) as exc:
+                    raise OpeningBasisEvidenceError(
+                        f"PREFIX_TRADE_ID_OR_TIME_INVALID:{symbol}"
+                    ) from exc
+                if trade_id < from_id:
+                    raise OpeningBasisEvidenceError(
+                        f"PREFIX_FROM_ID_REGRESSION:{symbol}:{trade_id}<{from_id}"
+                    )
+                if trade_id in seen_ids:
+                    raise OpeningBasisEvidenceError(
+                        f"PREFIX_DUPLICATE_TRADE_ID:{symbol}:{trade_id}"
+                    )
+                seen_ids.add(trade_id)
+                validated.append((trade_id, event_ms, row))
+
+            validated.sort(key=lambda item: item[0])
+            all_rows.extend(item[2] for item in validated)
+
+            if any(event_ms >= window_start_ms for _, event_ms, _ in validated):
+                coverage_complete = True
+                coverage_reason = "WINDOW_START_REACHED"
+                break
+
+            if len(rows) < TRADE_LIMIT:
+                coverage_complete = True
+                coverage_reason = "FROM_ID_ZERO_EXHAUSTED"
+                break
+
+            next_from_id = max(trade_id for trade_id, _, _ in validated) + 1
+            if next_from_id <= from_id:
+                raise OpeningBasisEvidenceError(
+                    f"PREFIX_FROM_ID_NOT_ADVANCING:{symbol}"
+                )
+            from_id = next_from_id
+        else:
+            coverage_reason = "PER_SYMBOL_PREFIX_PAGE_BUDGET_EXCEEDED"
+
+        return all_rows, {
+            "coverage_mode": "FROM_ID_ZERO_PREFIX_TO_WINDOW_START",
+            "prefix_coverage_to_window_start": coverage_complete,
+            "coverage_reason": coverage_reason,
+            "prefix_pages": pages,
+            "prefix_rows": len(all_rows),
+            "requests_used": self.trade_request_count - before,
+            "first_trade_id": min(seen_ids) if seen_ids else None,
+            "last_trade_id": max(seen_ids) if seen_ids else None,
+        }
 
     def flexible_history_rows(
         self,
@@ -252,7 +329,7 @@ def _trade_derived_basis(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "trade_derived_opening_quantity": _fmt(qty),
         "trade_derived_opening_carrying_cost_usdt": _fmt(carrying_cost),
         "trade_derived_average_cost_usdt": _fmt(carrying_cost / qty) if qty > 0 else None,
-        "trade_derived_basis_status": "COMPUTED_FROM_COMPLETE_RECENT_PROBE" if blocker is None else "BLOCKED",
+        "trade_derived_basis_status": "COMPUTED_FROM_DETERMINISTIC_PREFIX" if blocker is None else "BLOCKED",
         "trade_derived_basis_blocker": blocker,
     }
 
@@ -328,10 +405,13 @@ def build_opening_basis_evidence(
     exchange_symbols = parse_exchange_info(active.exchange_info_payload())
     older_events: list[dict[str, Any]] = []
     symbol_coverage: dict[str, dict[str, Any]] = {}
-    history_complete_symbols = 0
+    prefix_complete_symbols = 0
 
     for symbol in target_symbols:
-        raw = active.recent_trade_probe(symbol)
+        raw, prefix_meta = active.deterministic_prefix_trade_rows(
+            symbol,
+            window_start_ms=start_ms,
+        )
         parsed = parse_trade_rows(
             symbol,
             raw,
@@ -339,16 +419,21 @@ def build_opening_basis_evidence(
             quote_assets=("USDT",),
         )
         pre = [row for row in parsed if int(row["event_time_ms"]) < start_ms]
-        complete = len(raw) < TRADE_LIMIT
+        complete = prefix_meta["prefix_coverage_to_window_start"] is True
         if complete:
-            history_complete_symbols += 1
+            prefix_complete_symbols += 1
         older_events.extend(pre)
         symbol_coverage[symbol] = {
-            "recent_probe_rows": len(raw),
+            **prefix_meta,
             "prewindow_fill_rows": len(pre),
-            "recent_probe_account_trade_history_complete": complete,
-            "oldest_probe_time_ms": min((int(x["event_time_ms"]) for x in parsed), default=None),
-            "newest_probe_time_ms": max((int(x["event_time_ms"]) for x in parsed), default=None),
+            "oldest_prefix_time_ms": min(
+                (int(x["event_time_ms"]) for x in parsed),
+                default=None,
+            ),
+            "newest_prefix_time_ms": max(
+                (int(x["event_time_ms"]) for x in parsed),
+                default=None,
+            ),
         }
 
     sub_rows, sub_meta = active.flexible_history_rows(
@@ -372,7 +457,7 @@ def build_opening_basis_evidence(
         symbols = by_base.get(asset, [])
         history_complete = bool(symbols) and all(
             symbol_coverage.get(symbol, {}).get(
-                "recent_probe_account_trade_history_complete"
+                "prefix_coverage_to_window_start"
             ) is True
             for symbol in symbols
         )
@@ -385,7 +470,7 @@ def build_opening_basis_evidence(
                 "trade_derived_opening_carrying_cost_usdt": None,
                 "trade_derived_average_cost_usdt": None,
                 "trade_derived_basis_status": "BLOCKED",
-                "trade_derived_basis_blocker": "RECENT_PROBE_TRUNCATED_AT_1000",
+                "trade_derived_basis_blocker": "DETERMINISTIC_PREFIX_COVERAGE_INCOMPLETE",
             }
 
         reward_amount = sum(
@@ -430,7 +515,10 @@ def build_opening_basis_evidence(
         "target_symbol_count": len(target_symbols),
         "older_trade_event_count": len(older_events),
         "trade_request_count": active.trade_request_count,
-        "history_complete_symbol_count": history_complete_symbols,
+                "prefix_coverage_complete_symbol_count": prefix_complete_symbols,
+        "prefix_coverage_incomplete_symbol_count": (
+            len(target_symbols) - prefix_complete_symbols
+        ),
         "symbol_coverage": symbol_coverage,
         "older_trade_events": sorted(
             older_events,
