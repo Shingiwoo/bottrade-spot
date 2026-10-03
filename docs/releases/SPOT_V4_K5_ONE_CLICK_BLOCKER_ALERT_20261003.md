@@ -1,6 +1,6 @@
 # Spot V4 — K5 One-Click Blocker Alert
 
-Status: **IMPLEMENTED IN SOURCE / PREDEPLOY VALIDATED**  
+Status: **PRODUCTION RUNTIME CUTOVER PASS**  
 Date: **2026-10-03**
 
 ## Objective
@@ -208,3 +208,46 @@ EXECUTION_EFFECT=NONE
 
 K6 remains responsible for cleaning stale browser-local wording and presenting
 server evaluation / Web / Telegram delivery state consistently throughout the UI.
+
+## Production runtime acceptance
+
+```text
+DEPLOY_SHA=edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+OLD_PRESENTATION=36a97971a7bb627fad41b37cb204c92eba256a32
+OLD_CUSTOM_SIGNAL=2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_PRESENTATION=edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+CURRENT_CUSTOM_SIGNAL=edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+WEB_RELEASE_HASH_PARITY=40/40_PASS
+CUSTOM_SIGNAL_HASH_PARITY=2/2_PASS
+HTTP_INDEX=200
+HTTP_K5_APP_JS=200
+K5_STATIC_RUNTIME=PASS
+HTTP_LIVE_ROOT=200
+POSTDEPLOY_ROWS=84
+POSTDEPLOY_SELECTED=4
+POSTDEPLOY_OMITTED_WITHOUT_REASON=0
+K5_RECONCILIATION_ONLY=PASS
+K5_EXACT_IDENTITY=PASS
+K5_TRACKER_EVALUATION=WAIT_BLOCKER_CLEAR
+K5_TELEGRAM_ARM_SEND=NO
+CUSTOM_SIGNAL_TIMER=active
+CUSTOM_SIGNAL_TIMER_RESTART=NO
+NEW_TIMER=NO
+NEW_SCHEDULER=NO
+NEW_ALERT_ENGINE=NO
+NEW_TELEGRAM_TOPIC=NO
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+CANONICAL_READY_MUTATION=NO
+PAPER_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+FINAL_STATUS=PASS_K5_ONE_CLICK_ALERT_RUNTIME_CUTOVER
+```
+
+Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_K5_ONE_CLICK_ALERT-edeb7b54-20261003T141740Z/deploy.receipt.txt`.
+
+Post-cutover verification confirmed both Web and Custom Signal runtime symlinks point
+to the exact K5 merge SHA. A read-only exact-identity evaluation against the live
+Primary-4 remained fail-closed at `WAIT_BLOCKER_CLEAR`; arming itself remained
+Telegram-silent.
