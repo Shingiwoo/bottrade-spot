@@ -1,3 +1,11 @@
+## 2026-10-04 — MTF quality/timing telemetry V1 preregistered
+
+- New research hypothesis after PR #560 gate-style rejection: parent-child structure, Trendline20 and Swing HiLo20 are telemetry/ranking only, never mandatory entry gates.
+- Existing BS canonical authority remains unchanged: 1H setup, 15M primary entry structure, 5M execution; existing canonical hard gates remain owners.
+- Timing advisory may select an earlier already-canonical-valid window when telemetry score is supportive; otherwise it falls back to the frozen baseline plan.
+- Candidate recall must remain 100% by design; telemetry has no READY/PAPER/Telegram/BE/live-order/runtime authority.
+- New outcome-blind 12-symbol SHA256 holdout is frozen before replay; legacy OPN/INIT/DIA/NOM/SCR/ENSO is regression-only.
+
 ## 2026-10-03 — PR #560 research closed / rejected
 
 - User decision: stop the MTF parent-structure + Trendline20 + Swing HiLo20 gate-style research path after Session 4 failed to demonstrate practical entry improvement.

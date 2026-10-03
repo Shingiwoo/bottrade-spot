@@ -1,0 +1,44 @@
+{
+  "model": "SPOT_V4_MTF_QUALITY_TIMING_TELEMETRY_V1",
+  "schema_version": "1.0.0",
+  "frozen_before_outcome": true,
+  "decision": "Use parent-child structure, Trendline20 and Swing HiLo20 as telemetry for quality/timing, never as mandatory entry gates.",
+  "canonical_authority": {
+    "unchanged": true,
+    "setup": "1H",
+    "entry_structure": "15M",
+    "execution": "5M",
+    "hard_gates_owned_by_existing_bs": [
+      "structure_not_broken",
+      "anti_chase",
+      "invalidation_defined",
+      "TP1/RR/risk canonical rules",
+      "INSIDE_ACTIVE_RESISTANCE",
+      "material market-regime conflict"
+    ]
+  },
+  "telemetry": {
+    "parent_early_validated": 1,
+    "trendline_positive": 1,
+    "trendline_unresolved_lower_break": -1,
+    "tv_snr_reference_room_ge_4pct": 1,
+    "score_use": "ranking_and_timing_advisory_only",
+    "entry_block_authority": false,
+    "ready_block_authority": false
+  },
+  "timing_policy": {
+    "scan": "closed 5M cutoffs from frozen decision_anchor_at through baseline_decision_at",
+    "eligible_window": "existing canonical plan is causally complete and existing canonical hard gates pass",
+    "advisory_selection": "highest telemetry score, earliest cutoff on tie",
+    "early_advisory_min_score": 1,
+    "fallback": "frozen baseline owner plan when no supportive earlier window exists",
+    "candidate_may_be_dropped_by_telemetry": false
+  },
+  "cohorts": {
+    "legacy_regression": ["OPNUSDT","INITUSDT","DIAUSDT","NOMUSDT","SCRUSDT","ENSOUSDT"],
+    "holdout_size": 12,
+    "holdout_selection": "earliest plan-bearing row per symbol; exclude legacy six; sort eligible symbols by sha256('MTF_TELEMETRY_HOLDOUT_V1|' + symbol); take first 12. Outcome is not consulted."
+  },
+  "metrics": ["candidate_recall","advisory_lead_minutes_vs_baseline","entry_price_improvement_pct","RR_at_entry","MFE/MAE_1h_4h_8h_24h","TP1_first","SL_first","hit_plus_4_8_10_20","baseline_telemetry_score_vs_outcome","advisory_score","fallback_rate"],
+  "promotion": "NOT_IN_SCOPE; this replay can only decide whether telemetry deserves more research."
+}
