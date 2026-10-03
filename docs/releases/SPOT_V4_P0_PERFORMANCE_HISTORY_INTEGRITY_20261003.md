@@ -198,6 +198,13 @@ NEW MARKET FETCH         = NO
 NEW SCHEDULER            = NO
 ```
 
+## Governance
+
+The PR declares the G0 change manifest explicitly. This is a presentation /
+performance-evidence repair with `CANONICAL_BEHAVIOR_CHANGE=NO`; Canonical
+READY, PAPER producer behavior, immutable trade plans, Telegram, BE, and LIVE
+orders remain explicitly unchanged.
+
 ## Deployment state
 
 ```text
