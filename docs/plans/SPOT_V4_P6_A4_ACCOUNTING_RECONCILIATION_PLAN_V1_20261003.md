@@ -908,3 +908,43 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_2_DIVIDEND_DUST-e294b614-20261003T015341Z/
 deploy.receipt.json
 ~~~
+
+
+## Scope pivot — Account Performance V1
+
+Operator priority changed after A4.2/A4.2.1 forensic work.
+
+The goal is no longer to reconstruct every sub-$1 asset before exposing useful
+account reporting. The canonical reporting path is now:
+
+~~~text
+fresh A2 NAV
++
+aligned A3.1/A3.2
++
+current-price >= $1 detailed trade accounting
++
+deposit / withdrawal separated from trade PnL
+↓
+DAILY / WEEKLY / MONTHLY ACCOUNT PERFORMANCE
+~~~
+
+Coin price policy:
+
+~~~text
+current price < $1:
+    exclude from detailed realized trade-PnL
+    keep inside NAV
+
+current price >= $1:
+    full fromId=0 trade-history scan
+    moving weighted average cost
+    realized SELL-fill PnL
+    fail/exclude symbol if basis cannot be proven
+~~~
+
+A4.2.2 Dividend/Dust remains available as forensic research but is
+`NOT_BLOCKING_ACCOUNT_PERFORMANCE_V1`.
+
+Implementation PR #692; deployed SHA
+`e43a40f3bff688ee03492ed0f8d30b49919934d7`.
