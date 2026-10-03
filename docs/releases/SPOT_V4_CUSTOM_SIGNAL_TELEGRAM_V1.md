@@ -12,17 +12,24 @@ All manual signals/alerts created in Candidate Workspace use the same Telegram B
 
 Custom Signal state, outcome evaluation, and summary remain separate from Signal Dev.
 
-Custom Plan signals keep one Telegram message and edit that same message on material lifecycle transitions:
+Telegram is an **event-delivery channel**, not an alert-registration channel.
+
+Creating or arming an alert produces no Telegram message. The first Telegram `sendMessage` occurs only after the server confirms the alert event:
 
 ~~~text
-ARMED
-OPEN
-TP1 .. TP10
-INVALID / SL
-TARGETS_REACHED
-CANCELLED
-EXPIRED
+PRICE / MOVE / BS_ENTRY
+ARMED -> no Telegram
+TRIGGERED -> first sendMessage
+
+CUSTOM_PLAN
+ARMED -> no Telegram
+OPEN -> first sendMessage
+TP1 .. TP10 / INVALID / TARGETS_REACHED -> editMessageText on the same message
+
+CANCELLED / EXPIRED before any trigger -> no Telegram
 ~~~
+
+Legacy pre-trigger messages created by the earlier ARMED-on-create behavior are removed with `deleteMessage` when encountered, without changing the underlying lifecycle/audit record.
 
 Live Monitor exposes recent Custom Signal notifications.
 
@@ -466,3 +473,23 @@ Canonical ops run:
 p7-live-active-modal-20261003T043615.005089Z-1036984
 canonical/frix log sha256 = d9e5378b155f8157687c663552b430d963f58f990ca918d5ef3386bf0e3c9d6e
 ~~~
+
+
+## Telegram event-only delivery correction — 2026-10-03
+
+The prior production behavior incorrectly sent the first Telegram message when a manual alert was merely `ARMED`. This contradicted the operator requirement that Telegram notify an actual alert event.
+
+Correct contract:
+
+~~~text
+registration/ARMED = durable server state only; no Telegram
+pre-trigger CANCELLED/EXPIRED = no Telegram
+PRICE/MOVE/BS_ENTRY trigger = first Telegram event message
+CUSTOM_PLAN trigger -> OPEN = first Telegram event message
+post-trigger lifecycle = edit the same Telegram message
+legacy pre-trigger Telegram message = deleteMessage cleanup only
+~~~
+
+The gate is based on server-owned trigger evidence (`trigger_count > 0` plus `triggered_at`), not browser notification state. Telegram remains isolated from Signal Dev and preserves `decision_authority=NONE`, `execution_effect=NONE`, and no BE/LIVE mutation.
+
+Telegram Bot API contracts were rechecked before this correction: `sendMessage`, `editMessageText`, and `deleteMessage`.
