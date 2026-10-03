@@ -1,6 +1,6 @@
 # Spot V4 — K3 Window-Aware Live Funnel
 
-Status: **IMPLEMENTED IN SOURCE / PREDEPLOY VALIDATED**  
+Status: **PRODUCTION RUNTIME CUTOVER PASS**  
 Date: **2026-10-03**
 
 ## Scope
@@ -103,3 +103,31 @@ LIVE_ORDER_CHANGE=NO
 
 K4 remains responsible for normalized human-readable WHY / BLOCKER / NEXT.
 K5 remains responsible for one-click server alert arming.
+
+## Production runtime acceptance
+
+```text
+DEPLOY_SHA=cc3b7fe6d9deb4ee0d201eb1d3726a68e2ba9836
+OLD_PRESENTATION=b2b6eb9714166df3809d5002ea6c92cc4b434c16
+CURRENT_PRESENTATION=cc3b7fe6d9deb4ee0d201eb1d3726a68e2ba9836
+RELEASE_HASH_PARITY=40/40_PASS
+K3_STATIC_PREFLIGHT=PASS
+HTTP_INDEX=200
+HTTP_K3_APP_JS=200
+K3_STATIC_RUNTIME=PASS
+HTTP_LIVE_ROOT=200
+POSTDEPLOY_ROWS=84
+POSTDEPLOY_SELECTED=4
+POSTDEPLOY_EMPTY_SLOTS=0
+POSTDEPLOY_OMITTED_WITHOUT_REASON=0
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+SERVICE_ACTIVE=PASS
+FINAL_STATUS=PASS_K3_LIVE_FUNNEL_RUNTIME_CUTOVER
+```
+
+Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_K3_LIVE_FUNNEL-cc3b7fe6-20261003T123654Z/deploy.receipt.txt`.
+
+A post-cutover verification confirmed the exact presentation release remained active,
+the K3 HTML/JS markers were served, Primary-4 remained active, and the omission
+guard remained zero. Candidate counts remain dynamic with live discovery.
