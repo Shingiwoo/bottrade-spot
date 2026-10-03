@@ -50,7 +50,7 @@ DEFAULT_QUOTE_ASSETS = ("USDT",)
 
 PASS_A2 = "PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV"
 PASS_A31 = "PASS_A3_1_CASHFLOW_LEDGER"
-SYMBOL_RE = re.compile(r"^[A-Z0-9]{5,30}$")
+SYMBOL_RE = re.compile(r"^[A-Z0-9]{4,30}$")
 
 SAFETY = {
     "decision_authority": "NONE",
