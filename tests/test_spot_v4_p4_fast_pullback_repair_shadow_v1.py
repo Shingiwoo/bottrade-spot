@@ -284,3 +284,24 @@ def test_unified_holdout_rejects_noncanonical_source_contract():
     assert out["summary"]["status"] == "P4_FAIL_CLOSED_SOURCE_CONTRACT"
     assert out["summary"]["source_contract_failure_count"] == 1
     assert out["summary"]["independent_holdout"]["row_count"] == 0
+
+
+
+def test_prewatermark_legacy_registration_without_opportunity_id_is_excluded():
+    sf = strategy_forward(ready_at="2026-09-24T08:18:30Z")
+    sf["registrations"][0]["opportunity_id"] = None
+    rf = exact_feed(
+        exact_ready(
+            decision_at="2026-09-24T05:45:00Z",
+            opportunity_id="UO-CANONICAL",
+        )
+    )
+    out = build_holdout_snapshot(
+        strategy_forward=sf,
+        ready_feed=rf,
+        holdout_watermark=datetime(2026, 10, 2, tzinfo=UTC),
+    )
+    assert out["summary"]["status"] == "PASS_P4_FAST_PULLBACK_HOLDOUT_COLLECTION"
+    assert out["summary"]["source_pre_watermark_registration_count"] == 1
+    assert out["summary"]["integrity_failure_count"] == 0
+    assert out["summary"]["independent_holdout"]["row_count"] == 0
