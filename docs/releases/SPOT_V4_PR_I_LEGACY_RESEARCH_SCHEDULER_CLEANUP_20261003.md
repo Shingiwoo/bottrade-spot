@@ -1,6 +1,6 @@
 # Spot V4 — PR-I Legacy Research Scheduler Cleanup
 
-Status: **PRE-CUTOVER / RETIREMENT APPROVED**
+Status: **COMPLETE / SCHEDULER RETIREMENT PASS**
 Date: **2026-10-03**
 
 ## Objective
@@ -132,4 +132,92 @@ replacement research paths = healthy
 rollback backup = present
 
 FINAL_STATUS = PASS_PR_I_LEGACY_RESEARCH_SCHEDULER_RETIREMENT
+```
+
+
+## Runtime cutover closeout
+
+Scheduler retirement executed against the `sentinelx` user crontab.
+
+Successful cutover receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+pr_i_scheduler_cleanup_20261003_1328/
+deploy.receipt.txt
+```
+
+Cutover:
+
+```text
+Git disposition SHA       = e1e9af81f29303440edeb629dac30bead2ef274a
+crontab user              = sentinelx
+uid                       = 994
+
+target entries before     = 7
+total entries before      = 7
+running target processes  = 0
+
+target entries after      = 0
+total entries after       = 0
+current crontab           = none
+
+Unified BS timer active   = active
+Unified BS timer enabled  = enabled
+
+root scheduler mutation   = NO
+futures scheduler mutation= NO
+runtime source mutation   = NO
+research history deletion = NO
+```
+
+Rollback backup:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+pr_i_scheduler_cleanup_20261003_1328/
+crontab.before
+```
+
+Pre-cutover crontab SHA256:
+
+```text
+bb72667a2ebe5c3180183113fba05c1fac47fac190350b219706c385d56c9463
+```
+
+### Post-schedule acceptance
+
+After the old 13:30 UTC schedule boundary, retired artifacts remained frozen:
+
+```text
+SGT3 latest = 2026-10-03T13:16:40Z
+R1 latest   = 2026-10-03T13:16:40Z
+R2 latest   = 2026-10-03T13:25:03Z
+R3 latest   = 2026-10-03T13:25:03Z
+R4 latest   = 2026-10-03T13:25:03Z
+R4.1 latest = 2026-10-03T13:15:03Z
+R5 latest   = 2026-10-03T13:17:01Z
+```
+
+The retained replacement path continued to refresh naturally after retirement:
+
+```text
+Strategy Forward = 2026-10-03T13:31:33Z
+P4               = 2026-10-03T13:31:34Z
+S3               = 2026-10-03T13:31:25Z
+S4               = 2026-10-03T13:31:26Z
+```
+
+Current `sentinelx` crontab check returns:
+
+```text
+no crontab for sentinelx
+```
+
+No references from other runtime source files were found that invoke the seven
+retired standalone scripts.
+
+```text
+FINAL_STATUS = PASS_PR_I_LEGACY_RESEARCH_SCHEDULER_RETIREMENT
+PR_I         = COMPLETE
 ```
