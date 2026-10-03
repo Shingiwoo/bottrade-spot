@@ -572,3 +572,26 @@ S4 must not start from the activation baseline alone. S3 must first collect
 genuine post-activation transitions, especially
 `NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY`,
 `SAME_GENERATION_REQUALIFIED`, and canonical-generation comparison evidence.
+
+
+## S3 final runtime verification
+
+Root mode normalization and natural post-activation execution are complete.
+
+```text
+ROOT_MODE_NORMALIZATION     = PASS
+POST_CHMOD_HASH_PARITY      = 3 / 3 PASS
+NATURAL_POSTDEPLOY_CYCLE    = PASS
+NATURAL_LAST_TRIGGER        = Sat 2026-10-03 06:45:07 CEST
+NATURAL_S3_EVALUATED_AT     = 2026-10-03T04:46:27.745786Z
+NATURAL_S3_AFTER_ACTIVATION = TRUE
+S3_EVENTS_TOTAL             = 9
+IDENTITY_COLLISIONS         = 0
+NEW_GENERATION_CHALLENGERS  = 0
+FINAL_STATUS                = PASS_S3_RUNTIME_CUTOVER_COMPLETE
+```
+
+S3 remains in forward collection. S4 is still blocked until S3 records enough
+genuine post-activation generation-conversion evidence, especially at least one
+`NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` or equivalent canonical comparison
+case.
