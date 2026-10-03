@@ -609,6 +609,18 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
         f"Status: <b>{esc(display_state)}</b>",
         f"Rule: <code>{esc(_rule(record))}</code>",
     ]
+    if record.get("alert_type") == "BS_CONDITION":
+        detail_rows = list(record.get("last_condition_detail") or [])
+        detail = detail_rows[-1] if detail_rows and isinstance(detail_rows[-1], Mapping) else {}
+        lines += [
+            f"Previous Blocker: <code>{esc(record.get('expected_blocker_code'))}</code>",
+            f"Trigger: <b>{esc(str(record.get('preset') or 'BLOCKER_CLEARED').replace('_', ' '))}</b>",
+            f"Opportunity: <code>{esc(record.get('opportunity_id'))}</code>",
+            f"Current Disposition: <b>{esc(detail.get('current_disposition'))}</b>",
+            f"Current Blocker: <code>{esc(detail.get('current_blocker_code'))}</code>",
+            f"Next: <code>{esc(detail.get('current_next_condition'))}</code>",
+            f"Canonical READY: <b>{'YES' if str(detail.get('current_disposition') or '') == 'PRIORITY_NOW' else 'NO'}</b>",
+        ]
     if record.get("alert_type") == "CUSTOM_PLAN":
         plan = record.get("custom_plan") or {}
         entry = plan.get("entry") or {}
@@ -631,9 +643,14 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
             lines.append(f"Trigger count: <b>{int(record.get('trigger_count') or 0)}</b>")
         if record.get("current_price"):
             lines.append(f"Last price: <code>{esc(record.get('current_price'))}</code>")
+    source_label = (
+        "Live Funnel · One-Click Blocker Alert"
+        if alert_type == "BS_CONDITION"
+        else "Candidate Workspace · Manual Alert"
+    )
     lines += [
         "",
-        "Sumber: <b>Candidate Workspace · Manual Alert</b>",
+        f"Sumber: <b>{source_label}</b>",
         "Topic: <b>Custom Signal</b>",
         "Evaluasi: <b>TERPISAH dari Signal Dev</b>",
         "Decision Authority: <b>NONE</b>",
