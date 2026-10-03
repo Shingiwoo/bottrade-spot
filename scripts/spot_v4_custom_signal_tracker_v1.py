@@ -527,24 +527,379 @@ def _rule(record: Mapping[str, Any]) -> str:
     return "Canonical BS state = READY"
 
 
+def _telegram_event_started(record: Mapping[str, Any]) -> bool:
+    return int(record.get("trigger_count") or 0) > 0 and bool(record.get("triggered_at"))
+
+
 def _telegram_text(record: Mapping[str, Any]) -> str:
     esc = lambda x: html.escape(str(x if x is not None else "—"))
     state = str(record.get("state") or "ARMED")
-    icon = "⏳"
-    if state in {"OPEN"} or state.startswith("TP"):
-        icon = "🟢"
-    elif state == "TARGETS_REACHED":
-        icon = "✅"
-    elif state == "INVALID":
-        icon = "❌"
-    elif state in {"CANCELLED","EXPIRED"}:
-        icon = "⚪"
+    alert_type = str(record.get("alert_type") or "")
+    display_state = state
+    if alert_type != "CUSTOM_PLAN" and _telegram_event_started(record) and state == "ARMED":
+        display_state = "TRIGGERED · REPEAT ARMED"
+    if alert_type == "CUSTOM_PLAN":
+        icon = "🟢" if state == "OPEN" or state.startswith("TP") else "✅" if state == "TARGETS_REACHED" else "❌" if state == "INVALID" else "🔔"
+        header = f"{icon} <b>CUSTOM SIGNAL EVENT {esc(record.get('public_signal_id'))}</b>"
+    elif alert_type == "BS_ENTRY":
+        header = f"🔥 <b>SIGNAL · BS ENTRY {esc(record.get('public_signal_id'))}</b>"
+    else:
+        header = f"🔔 <b>ALERT EVENT {esc(record.get('public_signal_id'))}</b>"
     lines = [
-        f"{icon} <b>CUSTOM SIGNAL {esc(record.get('public_signal_id'))}</b>",
-        f"<b>{'$'}{esc(record.get('symbol'))}</b>",
+        header,
+        f"<b>{'
+    if record.get("alert_type") == "CUSTOM_PLAN":
+        plan = record.get("custom_plan") or {}
+        entry = plan.get("entry") or {}
+        lines += [
+            f"Side: <b>{esc(plan.get('side'))}</b> · TF: <b>{esc(plan.get('timeframe'))}</b>",
+            f"Entry Zone: <code>{esc(entry.get('low'))} – {esc(entry.get('high'))}</code>",
+            f"Trigger/Fill: <code>{esc(record.get('fill_price'))}</code>",
+            f"Invalid / SL: <code>{esc(plan.get('invalidation'))}</code>",
+        ]
+        for target in record.get("targets") or []:
+            label = str(target.get("label"))
+            hit_at = (record.get("first_hit_at") or {}).get(label)
+            mark = "✅" if hit_at else "▫️"
+            lines.append(f"{mark} {esc(label)}: <code>{esc(target.get('price'))}</code>")
+        if record.get("invalid_at"):
+            lines.append(f"SL Hit: <b>{esc(record.get('invalid_at'))}</b>")
+        lines.append(f"MFE: <b>{float(record.get('mfe_pct') or 0):.2f}%</b> · MAE: <b>{float(record.get('mae_pct') or 0):.2f}%</b>")
+    else:
+        if record.get("trigger_count"):
+            lines.append(f"Trigger count: <b>{int(record.get('trigger_count') or 0)}</b>")
+        if record.get("current_price"):
+            lines.append(f"Last price: <code>{esc(record.get('current_price'))}</code>")
+    lines += [
         "",
-        f"Type: <b>{esc(record.get('alert_type'))}</b>",
-        f"Status: <b>{esc(state)}</b>",
+        "Sumber: <b>Candidate Workspace · Manual Alert</b>",
+        "Topic: <b>Custom Signal</b>",
+        "Evaluasi: <b>TERPISAH dari Signal Dev</b>",
+        "Decision Authority: <b>NONE</b>",
+        "Execution Effect: <b>NONE</b>",
+    ]
+    return "\n".join(lines)[:4096]
+
+
+def _telegram_signature(record: Mapping[str, Any]) -> list[Any]:
+    return [
+        record.get("state"),
+        int(record.get("trigger_count") or 0),
+        int(record.get("highest_tp_hit") or 0),
+        record.get("invalid_at"),
+        record.get("cancelled_at"),
+        record.get("expired_at"),
+        record.get("fill_price"),
+    ]
+
+
+def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) -> dict[str, Any]:
+    if not enabled:
+        return {"action":"TELEGRAM_DISABLED"}
+
+    path = root / "telegram" / "messages.json"
+    state = _json(path, {})
+    state = dict(state) if isinstance(state, Mapping) else {}
+    messages = dict(state.get("messages") or {})
+    sid = str(record["custom_signal_id"])
+    prior = dict(messages[sid]) if isinstance(messages.get(sid), Mapping) else None
+    event_started = _telegram_event_started(record)
+
+    # Telegram is an EVENT delivery channel. Merely creating/arming an alert
+    # must never emit a message.
+    if not event_started and prior is None:
+        return {"action":"NOOP_WAIT_EVENT"}
+
+    token = _token()
+    if not token:
+        return {"action":"TELEGRAM_BLOCKED","reason":"TOKEN_MISSING"}
+
+    route = _route(root)
+    if not route and prior is None:
+        return {"action":"TELEGRAM_BLOCKED","reason":"CUSTOM_SIGNAL_ROUTE_MISSING"}
+
+    # Repair legacy pre-trigger messages produced by the old ARMED-on-create
+    # behavior. Audit/lifecycle state remains intact; only the wrong Telegram
+    # presentation is removed.
+    if not event_started and prior is not None:
+        chat = str(prior.get("chat_id") or (route or {}).get("chat_id") or "")
+        if not chat or prior.get("message_id") is None:
+            return {"action":"LEGACY_PRETRIGGER_CLEANUP_BLOCKED","reason":"MESSAGE_ROUTE_MISSING"}
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/deleteMessage",
+            json={"chat_id":chat,"message_id":int(prior["message_id"])},
+            timeout=12,
+        )
+        body = response.json()
+        if not response.ok or not body.get("ok"):
+            return {
+                "action":"LEGACY_PRETRIGGER_CLEANUP_BLOCKED",
+                "reason":str(body.get("description") or response.status_code),
+                "message_id":prior.get("message_id"),
+            }
+        messages.pop(sid, None)
+        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
+        _atomic(path, state)
+        return {"action":"DELETE_LEGACY_PRETRIGGER_MESSAGE","message_id":prior["message_id"]}
+
+    chat = str(route["chat_id"])
+    thread = int(route["message_thread_id"])
+    text = _telegram_text(record)
+    signature = _telegram_signature(record)
+
+    if prior is None:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id":chat,"message_thread_id":thread,"text":text,"parse_mode":"HTML","disable_web_page_preview":True},
+            timeout=12,
+        )
+        body = response.json()
+        if not response.ok or not body.get("ok"):
+            raise RuntimeError("CUSTOM_SIGNAL_TELEGRAM_SEND_FAILED:" + str(body.get("description") or response.status_code))
+        prior = {
+            "message_id":int(body["result"]["message_id"]),
+            "chat_id":chat,
+            "message_thread_id":thread,
+            "signature":signature,
+            "event_started_at":record.get("triggered_at"),
+            "created_at":_iso(),
+        }
+        messages[sid] = prior
+        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
+        _atomic(path, state)
+        return {"action":"SEND_EVENT_NOTIFICATION","message_id":prior["message_id"]}
+
+    if prior.get("signature") == signature:
+        return {"action":"NOOP_NON_MATERIAL","message_id":prior.get("message_id")}
+
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/editMessageText",
+        json={"chat_id":str(prior.get("chat_id") or chat),"message_id":int(prior["message_id"]),"text":text,"parse_mode":"HTML","disable_web_page_preview":True,"reply_markup":{"inline_keyboard":[]}},
+        timeout=12,
+    )
+    body = response.json()
+    desc = str(body.get("description") or "")
+    if (not response.ok or not body.get("ok")) and "message is not modified" not in desc.lower():
+        raise RuntimeError("CUSTOM_SIGNAL_TELEGRAM_EDIT_FAILED:" + (desc or str(response.status_code)))
+    prior["signature"] = signature
+    prior["updated_at"] = _iso()
+    messages[sid] = prior
+    state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
+    _atomic(path, state)
+    return {"action":"EDIT_EVENT_NOTIFICATION","message_id":prior["message_id"]}
+
+
+def _evaluate_record(
+    record: dict[str, Any],
+    *,
+    now: datetime,
+    snapshots: dict[str, dict[str, Any]],
+    chart_cache: dict[tuple[str,str], dict[str, Any]],
+) -> tuple[dict[str, Any], bool]:
+    before = _telegram_signature(record)
+    if str(record.get("state") or "") == "ARMED":
+        expires = _parse(record.get("expires_at"))
+        if expires and now >= expires:
+            record["state"] = "EXPIRED"
+            record["tracker_state"] = "EXPIRED_BEFORE_TRIGGER"
+            record["expired_at"] = _iso(now)
+            record["last_event_at"] = _iso(now)
+        else:
+            symbol = str(record["symbol"])
+            if symbol not in snapshots:
+                snapshots[symbol] = _snapshot(symbol)
+            snap = snapshots[symbol]
+            market = snap.get("market") or {}
+            if market.get("price") is not None:
+                record["current_price"] = market.get("price")
+            condition, details, reason = _evaluate_pretrigger(record, snap, chart_cache, now=now)
+            record["last_condition_detail"] = details
+            record["last_eval_result"] = reason
+            if condition and not record.get("latched"):
+                record["trigger_count"] = int(record.get("trigger_count") or 0) + 1
+                record["triggered_at"] = _iso(now)
+                record["last_event_at"] = _iso(now)
+                record["latched"] = True
+                if record["alert_type"] == "CUSTOM_PLAN":
+                    price = float((snap.get("market") or {}).get("price") or 0)
+                    if price <= 0:
+                        raise RuntimeError("CUSTOM_TRIGGER_PRICE_INVALID")
+                    record["fill_price"] = price
+                    record["entry_filled_at"] = _iso(now)
+                    record["state"] = "OPEN"
+                    record["tracker_state"] = "OPEN_TRACKING_TP_SL"
+                elif record.get("repeat"):
+                    record["tracker_state"] = "REPEAT_TRIGGERED_WAIT_RECROSS"
+                else:
+                    record["state"] = "TRIGGERED"
+                    record["tracker_state"] = "NOTIFICATION_ONLY_TERMINAL"
+            elif not condition and record.get("latched") and record.get("repeat"):
+                record["latched"] = False
+                record["tracker_state"] = "WAIT_TRIGGER"
+                record["last_eval_result"] = "REARMED_AFTER_RECROSS"
+    if str(record.get("state") or "") in CUSTOM_ACTIVE:
+        record, _ = _apply_custom_lifecycle(record, now=now)
+    record["updated_at"] = _iso(now)
+    return record, before != _telegram_signature(record)
+
+
+def _live_feed_active(row: Mapping[str, Any]) -> bool:
+    if bool(row.get("presentation_hidden")):
+        return False
+    state = str(row.get("state") or "").upper()
+    if str(row.get("alert_type") or "").upper() == "CUSTOM_PLAN":
+        return state in CUSTOM_ACTIVE
+    return int(row.get("trigger_count") or 0) > 0 and state in {"ARMED", "TRIGGERED"}
+
+
+def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str, Any]:
+    ordered = sorted(rows,key=lambda x:str(x.get("last_event_at") or x.get("updated_at") or ""),reverse=True)
+    active_rows = [row for row in ordered if _live_feed_active(row)]
+    counts: dict[str,int] = {}
+    for row in rows:
+        counts[str(row.get("state") or "UNKNOWN")] = counts.get(str(row.get("state") or "UNKNOWN"),0)+1
+    evaluation = {
+        "model":"SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1",
+        "schema_version":"1.0.0",
+        "evaluated_at":_iso(now),
+        "sample_count":len(rows),
+        "active_notification_count":len(active_rows),
+        "custom_plan_count":sum(1 for x in rows if x.get("alert_type")=="CUSTOM_PLAN"),
+        "notification_alert_count":sum(1 for x in rows if x.get("alert_type")!="CUSTOM_PLAN"),
+        "tp_progress_count":sum(1 for x in rows if int(x.get("highest_tp_hit") or 0)>0),
+        "sl_invalid_count":sum(1 for x in rows if x.get("state")=="INVALID"),
+        "targets_reached_count":sum(1 for x in rows if x.get("state")=="TARGETS_REACHED"),
+        "by_state":dict(sorted(counts.items())),
+        "signal_dev_mixed":False,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+    }
+    _atomic(root / "evaluation" / "latest.json", evaluation)
+    feed_rows = [{
+        "public_signal_id":x.get("public_signal_id"),
+        "custom_signal_id":x.get("custom_signal_id"),
+        "symbol":x.get("symbol"),
+        "alert_type":x.get("alert_type"),
+        "state":x.get("state"),
+        "tracker_state":x.get("tracker_state"),
+        "rule":_rule(x),
+        "condition":x.get("condition"),
+        "threshold":deepcopy(x.get("threshold")),
+        "repeat":bool(x.get("repeat")),
+        "baseline_price":x.get("baseline_price"),
+        "arm_price":x.get("arm_price"),
+        "fill_price":x.get("fill_price"),
+        "current_price":x.get("current_price"),
+        "trigger_count":int(x.get("trigger_count") or 0),
+        "highest_tp_hit":int(x.get("highest_tp_hit") or 0),
+        "triggered_at":x.get("triggered_at"),
+        "entry_filled_at":x.get("entry_filled_at"),
+        "expires_at":x.get("expires_at"),
+        "last_event_at":x.get("last_event_at"),
+        "updated_at":x.get("updated_at"),
+        "mfe_pct":x.get("mfe_pct"),
+        "mae_pct":x.get("mae_pct"),
+        "last_condition_detail":deepcopy(x.get("last_condition_detail") or []),
+        "custom_plan":deepcopy(x.get("custom_plan")),
+        "targets":deepcopy(x.get("targets") or []),
+        "first_hit_at":deepcopy(x.get("first_hit_at") or {}),
+    } for x in active_rows[:50]]
+    payload = {
+        "model":"SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
+        "schema_version":"1.1.0",
+        "status":"ACTIVE" if active_rows else "EMPTY",
+        "updated_at":_iso(now),
+        "topic_name":TOPIC_NAME,
+        "rows":feed_rows,
+        "evaluation":evaluation,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+        "signal_dev_mixed":False,
+    }
+    _atomic(root / "latest_feed.json", payload)
+    return payload
+
+def run_cycle(root: Path, *, now: datetime, telegram_enabled: bool) -> dict[str, Any]:
+    root.mkdir(parents=True, exist_ok=True)
+    intake_events = _consume_intake(root, now=now)
+    rows = _signals(root)
+    snapshots: dict[str,dict[str,Any]] = {}
+    charts: dict[tuple[str,str],dict[str,Any]] = {}
+    lifecycle_events = []
+    errors = []
+    for row in rows:
+        try:
+            current, material = _evaluate_record(row, now=now, snapshots=snapshots, chart_cache=charts)
+            delivery = _telegram_delivery(root, current, enabled=telegram_enabled)
+            current["telegram"] = delivery
+            _atomic(_signal_path(root, str(current["custom_signal_id"])), current)
+            if material:
+                event = {
+                    "event":"CUSTOM_SIGNAL_LIFECYCLE",
+                    "at":_iso(now),
+                    "custom_signal_id":current.get("custom_signal_id"),
+                    "public_signal_id":current.get("public_signal_id"),
+                    "symbol":current.get("symbol"),
+                    "alert_type":current.get("alert_type"),
+                    "state":current.get("state"),
+                    "highest_tp_hit":current.get("highest_tp_hit"),
+                    "invalid_at":current.get("invalid_at"),
+                    "telegram":delivery,
+                }
+                lifecycle_events.append(event)
+                _append(root / "events" / "lifecycle.jsonl", event)
+        except Exception as exc:
+            errors.append({"custom_signal_id":row.get("custom_signal_id"),"symbol":row.get("symbol"),"error":f"{type(exc).__name__}:{exc}"})
+    rows = _signals(root)
+    feed = _feed(root, rows, now=now)
+    result = {
+        "model":MODEL,
+        "schema_version":SCHEMA_VERSION,
+        "status":"PASS" if not errors else "PASS_WITH_ERRORS",
+        "evaluated_at":_iso(now),
+        "intake_event_count":len(intake_events),
+        "signal_count":len(rows),
+        "lifecycle_event_count":len(lifecycle_events),
+        "error_count":len(errors),
+        "errors":errors,
+        "topic_name":TOPIC_NAME,
+        "evaluation_model":"SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1",
+        "signal_dev_mixed":False,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+        "canonical_bs_mutation":False,
+        "canonical_signal_dev_mutation":False,
+        "be_mutation":False,
+        "live_order_change":False,
+        "feed_status":feed["status"],
+    }
+    _atomic(root / "latest_summary.json", result)
+    return result
+
+
+def main() -> int:
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--telegram-mode", choices=["live","disabled"], default="live")
+    args=parser.parse_args()
+    result=run_cycle(args.state_root, now=datetime.now(UTC), telegram_enabled=args.telegram_mode=="live")
+    print("FINAL_STATUS="+str(result["status"]))
+    print("SIGNAL_COUNT="+str(result["signal_count"]))
+    print("LIFECYCLE_EVENT_COUNT="+str(result["lifecycle_event_count"]))
+    print("ERROR_COUNT="+str(result["error_count"]))
+    print("CUSTOM_SIGNAL_TOPIC="+TOPIC_NAME)
+    print("SIGNAL_DEV_MIXED=NO")
+    print("DECISION_AUTHORITY=NONE")
+    print("EXECUTION_EFFECT=NONE")
+    return 0
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
+}{esc(record.get('symbol'))}</b>",
+        "",
+        f"Type: <b>{esc(alert_type)}</b>",
+        f"Status: <b>{esc(display_state)}</b>",
         f"Rule: <code>{esc(_rule(record))}</code>",
     ]
     if record.get("alert_type") == "CUSTOM_PLAN":
