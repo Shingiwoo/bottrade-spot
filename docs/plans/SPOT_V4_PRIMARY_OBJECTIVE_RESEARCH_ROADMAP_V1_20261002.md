@@ -1118,3 +1118,24 @@ trade fills = NOT INCLUDED
 Next account-intelligence work is **P6 A3.2 Account Trade/Fill Ledger**.
 Do not confuse it with the already-existing **A3.2 Expected Move** research
 component elsewhere in this roadmap.
+
+
+### Future documented backlog — Asset Intelligence Context V1 — 2026-10-03
+
+2026-era fundamental/catalyst/liquidity/tokenomics/flow/security evidence is now documented as a future BS research capability:
+
+`docs/plans/SPOT_V4_ASSET_INTELLIGENCE_CONTEXT_V1_20261003.md`
+
+Boundary:
+
+```text
+BS owns trading interpretation and immutable plan semantics.
+Bounded MI/provider code may collect/normalize evidence only.
+Legacy MI stack reactivation = NO.
+Initial Asset Intelligence authority = RESEARCH ANNOTATION ONLY.
+Canonical READY / PAPER / Telegram / BE / LIVE = unchanged.
+```
+
+The plan modernizes the legacy 17-point fundamental checklist into provider-neutral 2026 evidence domains and aligns them with current P5 bounded MI plus `SOP-ANALISIS-CRYPTO-v2.1` data-requirement semantics.
+
+This is backlog documentation only and does **not** replace the currently declared next engineering/review task. Future execution must start with `AI-R0` source/resource audit and follow canonical change control before any decision authority is proposed.
