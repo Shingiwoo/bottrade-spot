@@ -424,3 +424,78 @@ Operator command:
 ~~~bash
 sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_opening_basis_evidence_v1.sh
 ~~~
+
+
+## A4 temporal-alignment repair — 2026-10-03
+
+Live A4.1 evidence triggered a forensic review of A4.0 source timestamps.
+
+Observed source times:
+
+~~~text
+A2 evaluated_at     = 2026-10-02T20:33:35.903047Z
+A3.1 window end     = 2026-10-02T22:17:37.131000Z
+A3.2 window end     = 2026-10-02T23:42:53.491000Z
+~~~
+
+Therefore the earlier A4.0 residuals were not accounting-grade: holdings were
+captured more than three hours before the end of the trade window.
+
+Repair PR #670 / deploy SHA:
+
+~~~text
+bafd13ee9d6df990afc15baafefc991e7a0fc271
+~~~
+
+A4.0 schema is now `1.1.0` and enforces:
+
+~~~text
+abs(A2 evaluated_at - A3.2 window end) <= 5 minutes
+A3.1 coverage must enclose A3.2 window
+A3.1 events are filtered strictly to A3.2 window
+~~~
+
+The stale cohort now correctly fails:
+
+~~~text
+TEMPORAL_ALIGNMENT_A2_A3_2_EXCEEDED:-11357588ms>300000ms
+~~~
+
+This invalidates the earlier 39-negative-residual count as an accounting
+conclusion. It remains historical diagnostic evidence only.
+
+To prevent recurrence, PR #671 adds a root-only aligned refresh wrapper at
+exact SHA:
+
+~~~text
+09c471589c3cace2ed4d312305e92e960db0c54d
+~~~
+
+Flow:
+
+~~~text
+A2 current snapshot
+-> freeze A2 evaluated_at
+-> A3.1 exact 29-day window
+-> A3.2 reset/resume exact same 29-day window
+-> A4.0 temporal gate
+-> A4.1 opening-basis evidence
+~~~
+
+Runtime validation:
+
+~~~text
+A4.0 focused tests = 12/12 PASS
+aligned refresh focused tests = 5/5 PASS
+aligned refresh source/runtime parity = 1/1 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Aligned refresh receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_ALIGNED_REFRESH-09c47158-20261003T004212Z/
+deploy.receipt.json
+~~~
