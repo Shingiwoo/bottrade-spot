@@ -1,3 +1,15 @@
+## 2026-10-03 — PR-H Sonar S4 Generation → Entryable Timing Activation
+
+- S3 dependency gate is satisfied: 3 genuine generation challengers, current canonical comparisons available, exact Phase4 join parity, and zero lineage/identity defects.
+- Added research-only `SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1` to measure Sonar→Generation and Generation→Entryable latency, signed `MOVE_CONSUMED_PCT`, remaining room to the primary +4 objective, and forward Entryable→+4 timing.
+- S4 candidate identity is exact opportunity_id + generation_id; comparison classes are S3_CHALLENGER and CANONICAL_COMPARISON. Symbol-only fallback is forbidden.
+- First materialization is baseline-only: pre-activation ENTRYABLE states are not retroactively counted as forward conversions.
+- Integrated S4 after S3 in the existing External Intelligence sidecar chain. No new scheduler, timer, or market request.
+- Predeploy: Python compile PASS, focused assertions 5/5 PASS, live first-activation dry-run PASS.
+- Current dry-run baseline: 7 tracked generations = 3 challengers + 4 canonical comparisons; identity failures 0; first-cycle forward events 0.
+- No Opportunity/Generation/Entry creation, no READY/PAPER/Telegram/BE/LIVE mutation, and no automatic promotion.
+- Release record: `docs/releases/SPOT_V4_PR_H_SONAR_S4_ACTIVATION_20261003.md`.
+
 ## 2026-10-03 — PR-G Sonar S3 Persistent Generation Forward Completion
 
 - Classified the persistent `new_generation_challenger=0` result as a semantic observer defect, not a lack-of-sample result.
