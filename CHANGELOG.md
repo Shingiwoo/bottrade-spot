@@ -3913,3 +3913,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED renders as `SIGNAL · CUSTOM`.
 - Added a persistent latest-event banner and a 5-second in-page toast for new executed events.
 - Preserved `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+
+## 2026-10-03 — P7 Live Monitor triggered-alert production acceptance
+
+- Deployed the existing Live Monitor alert-result UI at exact SHA `e4d65fdcb4b2c2bb4d031805bb4c331103978db5`.
+- No new page was introduced.
+- Triggered PRICE/MOVE render as `ALERT`; triggered BS_ENTRY as `SIGNAL · BS ENTRY`; Custom Plan lifecycle events as `SIGNAL · CUSTOM`.
+- ARMED/CANCELLED/EXPIRED rows stay out of the Live triggered-result surface.
+- Added persistent latest-event banner and 5-second toast.
+- Verified health, Live, Account UI/API, Candidate Workspace, and Custom Signal feed HTTP 200.
+- Verified exact source/runtime parity for five critical presentation/backend files.
+- Preserved Custom Signal timer active+enabled, `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
