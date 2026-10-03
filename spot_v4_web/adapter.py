@@ -9,7 +9,7 @@ from pathlib import Path
 
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 PAPER = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-TERMINAL = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
+TERMINAL = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
 MAX_AGE_SECONDS = 1200  # UI freshness; never a trading policy.
 
 
@@ -865,6 +865,37 @@ def blocker_explainability(
         "taxonomy_source": None,
     }
 
+def _execution_target_metrics(fill_price, invalid_below, targets):
+    try:
+        fill = float(fill_price)
+        invalid = float(invalid_below)
+    except (TypeError, ValueError):
+        fill = None
+        invalid = None
+    result = []
+    for raw in targets or []:
+        target = deepcopy(raw)
+        try:
+            price = float(target.get("price"))
+        except (TypeError, ValueError):
+            price = None
+        execution_return_pct = None
+        execution_rr = None
+        if (
+            fill is not None and fill > 0
+            and invalid is not None and fill > invalid
+            and price is not None and price > 0
+        ):
+            execution_return_pct = (price / fill - 1.0) * 100.0
+            execution_rr = (price - fill) / (fill - invalid)
+        target["plan_return_pct"] = target.get("return_pct")
+        target["plan_rr"] = target.get("rr")
+        target["execution_return_pct"] = execution_return_pct
+        target["execution_rr"] = execution_rr
+        result.append(target)
+    return result
+
+
 def project_signal(signal, ready, activation, public_ids):
     require(identity(signal) == identity(ready) and all(identity(signal)),
             "SIGNAL_IDENTITY_MISMATCH")
@@ -912,7 +943,25 @@ def project_signal(signal, ready, activation, public_ids):
         "position_state", "position_closed_at",
         "pre_tp1_failure_exit_reason", "pre_tp1_failure_exit_mode",
         "duplicate_owner_reconciliation_reason",
+        "execution_rejected_at", "execution_rejected_price",
+        "execution_rejection_reasons", "execution_geometry_at_admission",
+        "execution_geometry_at_fill",
     )}
+    row["targets"] = _execution_target_metrics(
+        signal.get("fill_price"), signal.get("invalid_below"), targets
+    )
+    tp1_execution = row["targets"][0] if row["targets"] else {}
+    tp1_edge = tp1_execution.get("execution_return_pct")
+    tp1_rr = tp1_execution.get("execution_rr")
+    execution_tp1_qualified = bool(
+        tp1_edge is not None and tp1_edge + 1e-9 >= 4.0
+        and tp1_rr is not None and tp1_rr + 1e-9 >= 2.0
+        and signal.get("execution_rejected_at") is None
+    )
+    row["execution_tp1_return_pct"] = tp1_edge
+    row["execution_tp1_rr"] = tp1_rr
+    row["execution_tp1_qualified"] = execution_tp1_qualified
+    row["execution_tp1_hit"] = bool(highest >= 1 and execution_tp1_qualified)
     assignment = public_ids.get(signal["signal_id"], {})
     row["public_signal_id"] = (
         assignment.get("public_signal_id")

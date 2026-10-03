@@ -1116,7 +1116,8 @@ def _performance_status_matches(row, status):
     if status == "invalid":
         return row.get("lifecycle_state") == "INVALID"
     if status.startswith("tp") and status[2:].isdigit():
-        return int(row.get("highest_tp_hit") or 0) >= int(status[2:])
+        level = int(status[2:])
+        return bool(row.get("execution_tp1_hit")) and int(row.get("highest_tp_hit") or 0) >= level
     return True
 
 
@@ -1215,7 +1216,7 @@ def _performance_period_metadata(source, period):
 def _performance_lane_metric(rows, lane):
     lane_rows = [row for row in rows if _canonical_lane(row) == lane]
     filled = [row for row in lane_rows if row.get("fill_at") is not None]
-    tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in lane_rows)
+    tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in lane_rows)
     invalid_before_tp1 = sum(
         row.get("position_state") == "CLOSED_INVALID"
         and int(row.get("highest_tp_hit") or 0) == 0
@@ -1248,7 +1249,7 @@ def _performance_regime_rows(rows):
         regime = str(row.get("macro_regime") or "UNKNOWN")
         buckets.setdefault((lane, regime), []).append(row)
     for (lane, regime), group in sorted(buckets.items()):
-        tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in group)
+        tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in group)
         invalid_before_tp1 = sum(
             row.get("position_state") == "CLOSED_INVALID"
             and int(row.get("highest_tp_hit") or 0) == 0
@@ -1358,7 +1359,7 @@ def performance_latest(
             )
         ]
         filled = [row for row in rows if row.get("fill_at") is not None]
-        tp1_count = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in filled)
+        tp1_count = sum(bool(row.get("execution_tp1_hit")) for row in filled)
         summary = {
             "total": len(rows),
             "filled": len(filled),
