@@ -5,6 +5,10 @@
 - ARCHIVED_EVIDENCE: #3 Rise Profile V3.1 noise-overlay research, #15 Counter-BTC Expansion in-sample forensic, #90 setup/regime walk-forward planning branch.
 - Current replacements are documented in Generation Rearm V2, production Research Storage Retention V1, current causal entry-timing/S4, and Unified Generation + Sonar S2/S3/S4 paths.
 - PR-J is repository hygiene only: no VPS/runtime/scheduler/READY/PAPER/Telegram/BE/LIVE mutation.
+- PR-J closure complete: legacy targets #1, #2, #3, #4, #6, #15, and #90 are all closed with `merged=false` after receiving canonical disposition notes.
+- Final dispositions: #1/#2/#4/#6 `REBUILT_ELSEWHERE`; #3/#15/#90 `ARCHIVED_EVIDENCE`; open target legacy PR count = 0.
+- Unrelated open PRs #716, #717, and #740 were intentionally preserved because they are outside the PR-J target list.
+- No runtime, VPS, scheduler, Canonical READY, PAPER, Telegram, BE, or LIVE mutation occurred.
 - Release record: `docs/releases/SPOT_V4_PR_J_LEGACY_GITHUB_PR_CLEANUP_20261003.md`.
 
 ## 2026-10-03 — PR-I Legacy Research Scheduler Cleanup
