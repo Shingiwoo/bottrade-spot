@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 
-from screener_v33.spot_v4.p4_fast_pullback_repair_shadow_v1 import build_snapshot
+from screener_v33.spot_v4.p4_fast_pullback_repair_shadow_v1 import (
+    build_holdout_snapshot,
+    build_snapshot,
+)
 
 
 def ready(signal_id="BSP-1", plan_hash="PH-1", risk=1.8, ret15=-0.2, rs15=-0.1, rs1h=1.2, room=0.8, tp1=4.1):
@@ -124,3 +127,160 @@ def test_room_proxy_is_observed_but_not_promoted_to_hard_gate():
     assert out["summary"]["development"]["room_proxy_below_4pct_count"]==1
     assert out["summary"]["development"]["room_proxy_used_for_decision_count"]==0
     assert out["summary"]["repair_diagnosis"]["room_proxy_hard_gate_supported"] is False
+
+
+
+def exact_ready(
+    signal_id="BSP-H1",
+    plan_hash="PH-H1",
+    decision_at="2026-10-03T00:00:00Z",
+    generation_id="UG-H1",
+    opportunity_id="UO-H1",
+    risk=1.8,
+    ret15=-0.2,
+    rs15=-0.1,
+    rs1h=1.2,
+):
+    row = ready(
+        signal_id=signal_id,
+        plan_hash=plan_hash,
+        risk=risk,
+        ret15=ret15,
+        rs15=rs15,
+        rs1h=rs1h,
+    )
+    row.update(
+        {
+            "symbol": "AAAUSDT",
+            "decision_at": decision_at,
+            "ready_at": decision_at,
+            "generation_id": generation_id,
+            "opportunity_id": opportunity_id,
+        }
+    )
+    return row
+
+
+def strategy_forward(
+    *,
+    signal_id="BSP-H1",
+    plan_hash="PH-H1",
+    ready_at="2026-10-03T00:00:00Z",
+    generation_id="UG-H1",
+    opportunity_id="UO-H1",
+    state="TP1_FIRST",
+    decisive=True,
+    mfe=6.0,
+    mae=-1.0,
+):
+    return {
+        "model": "SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1",
+        "automatic_promotion": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "selection_uses_outcome": False,
+        "historical_backfill": False,
+        "evaluated_at": "2026-10-03T00:05:00Z",
+        "registrations": [
+            {
+                "signal_id": signal_id,
+                "symbol": "AAAUSDT",
+                "generation_id": generation_id,
+                "opportunity_id": opportunity_id,
+                "plan_hash": plan_hash,
+                "ready_at": ready_at,
+                "registered_at": ready_at,
+                "strategy_cell": "FAST_PULLBACK",
+            }
+        ],
+        "outcomes": [
+            {
+                "signal_id": signal_id,
+                "generation_id": generation_id,
+                "plan_hash": plan_hash,
+                "strategy_cell": "FAST_PULLBACK",
+                "state": state,
+                "decisive": decisive,
+                "mfe_pct": mfe,
+                "mae_pct": mae,
+            }
+        ],
+    }
+
+
+def exact_feed(*rows):
+    return {
+        "ready_owner": "SPOT_V4_CANONICAL_BS_PLAN_READY_V1",
+        "authority_mode": "CANONICAL_ACTIVE",
+        "signals": list(rows),
+    }
+
+
+def test_unified_holdout_collects_post_watermark_h2_without_r5_dependency():
+    sf = strategy_forward(state="TP1_FIRST")
+    rf = exact_feed(exact_ready())
+    out = build_holdout_snapshot(
+        strategy_forward=sf,
+        ready_feed=rf,
+        holdout_watermark=datetime(2026, 10, 2, tzinfo=UTC),
+    )
+    holdout = out["summary"]["independent_holdout"]
+    assert out["summary"]["status"] == "PASS_P4_FAST_PULLBACK_HOLDOUT_COLLECTION"
+    assert out["summary"]["schema_version"] == "1.1.0"
+    assert out["summary"]["collection_contract"]["legacy_r5_dependency"] is False
+    assert holdout["row_count"] == 1
+    assert holdout["hypotheses"]["H0_CURRENT_ALL"]["decisive_count"] == 1
+    assert holdout["hypotheses"]["H1_RISK_LE_2PCT"]["decisive_count"] == 1
+    assert (
+        holdout["hypotheses"][
+            "H2_RISK_LE_2PCT_PLUS_PULLBACK15_1H_LEADERSHIP"
+        ]["decisive_count"]
+        == 1
+    )
+    assert out["summary"]["new_scheduler"] is False
+    assert out["summary"]["new_market_request"] is False
+
+
+def test_unified_holdout_excludes_pre_watermark_rows():
+    sf = strategy_forward(ready_at="2026-10-01T23:59:59Z")
+    rf = exact_feed(exact_ready(decision_at="2026-10-01T23:59:59Z"))
+    out = build_holdout_snapshot(
+        strategy_forward=sf,
+        ready_feed=rf,
+        holdout_watermark=datetime(2026, 10, 2, tzinfo=UTC),
+    )
+    assert out["summary"]["source_pre_watermark_registration_count"] == 1
+    assert out["summary"]["independent_holdout"]["row_count"] == 0
+    assert out["summary"]["development"]["decisive_count"] == 16
+    assert (
+        out["summary"]["development"]["hypotheses"][
+            "H2_RISK_LE_2PCT_PLUS_PULLBACK15_1H_LEADERSHIP"
+        ]["tp1_first_rate_pct"]
+        == 50.0
+    )
+
+
+def test_unified_holdout_exact_identity_mismatch_fails_closed():
+    sf = strategy_forward(generation_id="UG-SOURCE")
+    rf = exact_feed(exact_ready(generation_id="UG-READY"))
+    out = build_holdout_snapshot(
+        strategy_forward=sf,
+        ready_feed=rf,
+        holdout_watermark=datetime(2026, 10, 2, tzinfo=UTC),
+    )
+    assert out["summary"]["status"] == "P4_FAIL_CLOSED_INTEGRITY_ERRORS"
+    assert out["summary"]["integrity_failure_count"] == 1
+    assert "GENERATION_ID_MISMATCH" in out["summary"]["integrity_failures"][0]["failures"]
+
+
+def test_unified_holdout_rejects_noncanonical_source_contract():
+    sf = strategy_forward()
+    sf["automatic_promotion"] = True
+    out = build_holdout_snapshot(
+        strategy_forward=sf,
+        ready_feed=exact_feed(exact_ready()),
+        holdout_watermark=datetime(2026, 10, 2, tzinfo=UTC),
+    )
+    assert out["summary"]["status"] == "P4_FAIL_CLOSED_SOURCE_CONTRACT"
+    assert out["summary"]["source_contract_failure_count"] == 1
+    assert out["summary"]["independent_holdout"]["row_count"] == 0
