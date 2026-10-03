@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a43">
+  <link rel="stylesheet" href="/static/app.css?v=k3a1">
 </head>
 <body>
   <div class="shell">
@@ -61,6 +61,58 @@
         <small id="marketRefTime">ref —</small>
       </div>
     </div>
+
+
+    <section class="panel live-funnel-panel" aria-label="Window-aware candidate funnel">
+      <div class="panel-head live-funnel-head">
+        <div>
+          <div class="eyebrow">WINDOW-AWARE LIVE FUNNEL · PRESENTATION ONLY</div>
+          <h2>Four Priority Candidates</h2>
+          <p class="muted">Primary-4 dari Candidate Reconciliation. Session prior hanya konteks historis; bukan hard gate dan bukan authority entry.</p>
+        </div>
+        <button id="windowContextToggle" class="btn secondary" type="button" aria-expanded="false">Window Context</button>
+      </div>
+
+      <div id="windowContextDetail" class="window-context-detail" hidden>
+        <div class="window-context-grid">
+          <div><span>WIB Session Prior</span><strong id="windowPriorLabel">—</strong><small id="windowPriorEvidence">—</small></div>
+          <div><span>BTC Context</span><strong id="windowBtcState">—</strong><small id="windowBtcDetail">—</small></div>
+          <div><span>USDT.D</span><strong id="windowUsdtState">—</strong><small id="windowUsdtDetail">—</small></div>
+          <div><span>Rotation Board</span><strong id="windowRotationState">—</strong><small id="windowRotationDetail">—</small></div>
+          <div><span>Flow Board</span><strong id="windowFlowState">—</strong><small id="windowFlowDetail">—</small></div>
+          <div><span>BTC Volatility 1H</span><strong id="windowVolatility">—</strong><small>Live context · no score</small></div>
+          <div><span>Breadth</span><strong>—</strong><small>Belum ada canonical breadth field</small></div>
+          <div><span>Macro</span><strong>—</strong><small>Belum ada canonical macro field</small></div>
+        </div>
+      </div>
+
+      <div class="quick-lens-shell" aria-label="Quick Lens">
+        <div class="quick-lens-row">
+          <span class="decision-filter-label">Quick Lens</span>
+          <button class="btn mini quick-lens-btn" data-quick-lens="BEST_NOW">BEST NOW</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="NEAR_ENTRY">NEAR ENTRY</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="ONE_BLOCKER">ONE BLOCKER</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="MULTI_SOURCE">MULTI-SOURCE</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="NON_CHASE">NON-CHASE</button>
+          <button class="btn mini quick-lens-btn" data-quick-lens="EXTERNAL_LEAD">EXTERNAL LEAD</button>
+          <button id="quickLensReset" class="btn mini secondary" type="button">RESET</button>
+        </div>
+        <div id="quickLensStatus" class="performance-note">No active lens · Primary-4 tetap terlihat.</div>
+      </div>
+
+      <div id="primary4Grid" class="primary4-grid" aria-live="polite">
+        <div class="primary-empty">Memuat Primary-4…</div>
+      </div>
+
+      <div class="reconciliation-strip-head">
+        <div>
+          <strong>Watch / Reentry / Captured / Not Now</strong>
+          <span class="muted">Kandidat terlindungi tidak hilang saat keluar dari Primary-4.</span>
+        </div>
+        <span id="reconciliationStripStatus" class="performance-note">Memuat…</span>
+      </div>
+      <div id="reconciliationGroupRows" class="reconciliation-group-rows"></div>
+    </section>
 
     <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
       <div class="panel-head">
@@ -284,6 +336,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=custom1a3"></script>
+  <script src="/static/app.js?v=k3a1"></script>
 </body>
 </html>

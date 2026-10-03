@@ -1,3 +1,14 @@
+## 2026-10-03 — K3 Window-Aware Live Funnel
+
+- Added an in-place Live Monitor funnel driven by the K2 candidate reconciliation read model.
+- Added frozen WIB session-prior context for A/B/C/D windows; explicitly context-only, not BUY/NO-BUY authority.
+- Added expandable current context from existing Live-root BTC, USDT.D, Rotation, Flow, and BTC-volatility fields; unavailable canonical breadth/macro fields are shown as unavailable rather than synthesized.
+- Added combinable Quick Lens controls and Four Priority cards while preserving all four K2 slots; non-matching Primary cards are dimmed, not removed.
+- Added Watch/Reentry/Captured/Not Now protected-candidate strip with K2 omission/exclusion reasons.
+- Candidate Workspace handoff now carries exact `opportunity_id` when available.
+- No new market fetcher, shadow, score, scheduler, Canonical READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K3_WINDOW_AWARE_LIVE_FUNNEL_20261003.md`.
+
 ## 2026-10-03 — PR-H Sonar S4 Generation → Entryable Timing Activation
 
 - S3 dependency gate is satisfied: 3 genuine generation challengers, current canonical comparisons available, exact Phase4 join parity, and zero lineage/identity defects.
