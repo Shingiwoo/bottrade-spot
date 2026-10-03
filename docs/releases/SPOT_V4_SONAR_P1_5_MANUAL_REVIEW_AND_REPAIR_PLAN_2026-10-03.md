@@ -595,3 +595,46 @@ S3 remains in forward collection. S4 is still blocked until S3 records enough
 genuine post-activation generation-conversion evidence, especially at least one
 `NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` or equivalent canonical comparison
 case.
+
+## S4 activation — 2026-10-03
+
+PR-G has satisfied the S3 activation dependency:
+
+```text
+genuine challenger evidence > 0 = PASS
+canonical comparison available  = PASS
+lineage / identity defect        = NONE
+```
+
+S4 is therefore activated as the research-only
+`SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1` observer.
+
+It measures:
+
+```text
+SONAR -> generation latency
+generation -> entryable latency
+MOVE_CONSUMED_PCT at generation
+MOVE_CONSUMED_PCT at entryable
+remaining room to primary +4 objective
+entryable -> +4 objective latency
+```
+
+The first materialization is baseline-only and cannot retroactively convert
+pre-activation ENTRYABLE states into forward S4 evidence.
+
+Current predeploy baseline:
+
+```text
+tracked generations        = 7
+S3 challengers             = 3
+canonical comparisons      = 4
+identity failures          = 0
+first-cycle forward events = 0
+```
+
+No new scheduler, market request, entry authority, READY/PAPER mutation, or
+automatic promotion is introduced.
+
+See
+`docs/releases/SPOT_V4_PR_H_SONAR_S4_ACTIVATION_20261003.md`.
