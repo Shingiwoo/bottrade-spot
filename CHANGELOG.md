@@ -1,3 +1,13 @@
+## 2026-10-03 — PR-B Sonar Forward Validation Manual Review
+
+- Adjudicated the mature Sonar Forward Validation V1 cohort; sample gate is no longer the blocker.
+- Current calibration cohort: 20,097 resolved, 377 actionable resolved, 2,604 hard-control resolved, actionable +3 precision 36.60%.
+- CHASE remains a hard control despite +3 hit rate 50%: average MFE +4.41% versus average MAE -5.92%, mean structural risk ~10%, and most newer CHASE rows have 15m structure fail while 5m execution remains active.
+- Found material conditional-selection and symbol-dependence risk in CHASE; no broad delayed-registration or obvious future-outcome registration defect in the reviewed forward evaluator.
+- Full canonical market-regime stratification is not present in this V1 cohort, so promotion remains blocked.
+- Final PR-B disposition: `RECALIBRATE`; keep Sonar as research/detection evidence, reject direct Sonar/CHASE entry promotion, preserve all BS/BE authority boundaries.
+- Release record: `docs/releases/SPOT_V4_PR_B_SONAR_FORWARD_VALIDATION_REVIEW_20261003.md`.
+
 ## 2026-10-03 — P0 Performance History Integrity
 
 - Added read-only economic-history projection for every Signal Dev PAPER row before Web Performance evidence is computed.
