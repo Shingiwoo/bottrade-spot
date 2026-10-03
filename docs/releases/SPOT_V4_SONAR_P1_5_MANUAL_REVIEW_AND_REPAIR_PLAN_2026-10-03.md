@@ -402,7 +402,7 @@ The initial zero-row state is intentional: S2 is forward-only and performs no hi
 
 S2 now preserves exact episode+symbol lineage across causal Opportunity/Generation rebinds and exposes SONAR/binding transitions. It does not create an Opportunity or Generation and has no trading authority.
 
-Runtime ownership normalization remains a root-only hygiene action documented in `SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1_2026-10-03.md`. It does not block functional forward collection.
+Runtime ownership normalization is complete and verified as `root:root`; post-normalization runtime hash parity remains 3/3 PASS.
 
 ## Next implementation scope
 
@@ -437,9 +437,24 @@ Final engineering conclusion: **repair conversion first; do not weaken safety ga
 ```text
 S1 P1.5 baseline freeze                  = DONE
 S2 persistent SONAR evidence lineage     = DEPLOYED / COLLECTING
-S2 ownership normalization               = PENDING ROOT HYGIENE
+S2 ownership normalization               = PASS
 S3 Opportunity -> Generation requal      = NOT STARTED
 S4 Generation -> Entryable timing        = NOT STARTED
 S5 Entryable -> Qualification snapshot   = NOT STARTED
 S6 forward challenger                    = NOT STARTED
+```
+
+
+## S2 final runtime closeout verification
+
+```text
+ROOT_OWNERSHIP_NORMALIZATION      = PASS
+POST_CHOWN_HASH_PARITY            = 3/3 PASS
+NATURAL_UNIFIED_BS_CYCLE          = YES
+UNIFIED_BS_TIMER                  = active / enabled
+UNIFIED_BS_SERVICE_RESULT         = success
+UNIFIED_BS_SERVICE_EXIT           = 0
+FINAL_STATUS                      = PASS_S2_RUNTIME_CUTOVER_COMPLETE
+S2_STATUS                         = DEPLOYED_COLLECTING
+S3_STATUS                         = NOT_STARTED
 ```
