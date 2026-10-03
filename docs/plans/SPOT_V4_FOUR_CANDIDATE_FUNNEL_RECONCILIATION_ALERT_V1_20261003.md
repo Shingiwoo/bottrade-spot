@@ -937,3 +937,444 @@ DO NOT pad the primary four with weak candidates.
 DO NOT create a new opaque trade score.
 DO NOT mutate BE or LIVE execution.
 ```
+
+## 27. Final Live Monitor UI Design V1
+
+This section freezes the intended **Live page presentation design** so implementation does not stop at backend reconciliation only.
+
+The existing Live page is refined in place. Do not create another operator page.
+
+### 27.1 Desktop information hierarchy
+
+Target desktop layout:
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ BOTTRADE-SPOT · LIVE                                                       │
+│ BTC | USDT.D | REGIME | SESSION | WINDOW | BREADTH | ROTATION | BS FRESH  │
+│ 84,xxx | 6.xx | MIXED | C 18-20 | ACTIVE | 58% | BROAD ↑ | 34s           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ QUICK LENS                                                                  │
+│ [BEST NOW] [NEAR ENTRY] [ONE BLOCKER] [EARLY FOLLOWER] [HIGH ROOM]         │
+│ [NON-CHASE] [MULTI-SOURCE] [EXTERNAL LEAD]                                 │
+│ Filters: Lane ▾  Action ▾  Role ▾  Room ▾  Freshness ▾  Sector ▾           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ FOUR PRIORITY CANDIDATES                                                     │
+│                                                                              │
+│ #1 EDUUSDT     NEAR ENTRY       EARLY FOLLOWER       WINDOW ACTIVE           │
+│    Stage: EARLY EXP   Start: 15-30m    Remaining: +18%    Room: +21%         │
+│    RS: STRONG ↑↑      Flow: IMPROVING ↑  Liq: GOOD    Asset: GOOD           │
+│    Sources: BS✓ ROT✓ SONAR✓ EXT✓                                             │
+│    WHY: broad rotation · strong RS · room healthy                            │
+│    BLOCKER: 15M reclaim not confirmed                                       │
+│    NEXT: reclaim + hold                                     [OPEN] [🔔]      │
+│                                                                              │
+│ #2 GUNUSDT     WATCH            FOLLOWER BUILDING      WINDOW ACTIVE          │
+│    ...                                                                       │
+│                                                                              │
+│ #3 GLMRUSDT    REENTRY WATCH    SECOND LEG             WINDOW SELECTIVE       │
+│    ... BLOCKER: WAIT_RECLAIM ...                           [OPEN] [🔔]       │
+│                                                                              │
+│ #4 -- NO QUALIFIED CURRENT CANDIDATE --                                     │
+│    Reason: remaining candidates are CHASE / weak RS / no room / stale       │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────┬─────────────────────────────────┐
+│ WATCH / REENTRY / CAPTURED MOVERS          │ ACTIVE ALERTS / NOTIFICATIONS  │
+│ ONE  CAPTURED · INVALID/DECAY              │ GLMR  RECLAIM ALERT  ARMED      │
+│ SAND CAPTURED · EXTENDED                   │ EDU   15M HL ALERT    ARMED      │
+│ AI   HISTORY ONLY                          │ latest triggered event...        │
+└────────────────────────────────────────────┴─────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ MARKET MOVERS / ROTATION UNIVERSE                                            │
+│ 1H / 4H / 24H movers · sector · role · rotation · BS presence               │
+│ discovery only; clicking a row opens/reveals reconciliation state           │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ OPEN PAPER / ACTIVE POSITIONS                                                │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 27.2 Four priority cards are the visual focal point
+
+The primary four should be cards/rows with stronger visual hierarchy than Market Movers.
+
+Each card must answer in one scan:
+
+```text
+WHAT IS IT?
+WHY IS IT HERE?
+CAN I ENTER NOW?
+IF NOT, WHAT BLOCKS IT?
+WHAT EXACTLY SHOULD I WAIT FOR?
+CAN I ARM AN ALERT WITHOUT MANUAL JSON?
+```
+
+Required first-line fields:
+
+```text
+symbol
+action
+stage
+role
+window
+```
+
+Required second-line fields:
+
+```text
+start horizon
+remaining move
+room
+RS
+flow
+liquidity / asset-quality summary when available
+```
+
+Required operational footer:
+
+```text
+WHY
+BLOCKER
+NEXT
+[OPEN CANDIDATE]
+[ARM ALERT]
+```
+
+### 27.3 Action visual states
+
+Use semantic states, not a numeric score.
+
+```text
+PRIORITY NOW
+NEAR ENTRY
+WATCH
+REENTRY WATCH
+CAPTURED / NOT NOW
+HISTORY ONLY
+```
+
+The UI may use existing design-system colors/badges, but meaning must be consistent:
+
+```text
+green-ish emphasis   = actionable / ready-to-check
+amber emphasis       = near / waiting on one condition
+blue/neutral         = watch / building
+muted gray           = captured/history
+red/caution          = invalid / chase / no-room / risk
+```
+
+Do not use color alone; text label is mandatory.
+
+### 27.4 Window header interaction
+
+The Window chip must be clickable.
+
+Collapsed:
+
+```text
+WINDOW: ACTIVE
+Session C · 18:00-20:59 WIB
+```
+
+Expanded detail:
+
+```text
+SESSION PRIOR      STRONG
+BTC REGIME         SUPPORTIVE / MIXED / RISK-OFF
+USDT.D             RISING / FALLING / NEUTRAL
+BREADTH            58%
+ROTATION           BROAD / EARLY / NARROW
+FLOW               IMPROVING
+VOLATILITY         NORMAL
+MACRO              NORMAL / EVENT RISK
+NEXT RECHECK       next meaningful boundary
+```
+
+The historical session prior and current live-window quality must be visually separated.
+
+### 27.5 Quick Lens interaction
+
+Quick Lens uses toggle chips.
+
+Examples:
+
+```text
+BEST NOW
+NEAR ENTRY
+ONE BLOCKER
+EARLY FOLLOWER
+HIGH ROOM
+NON-CHASE
+MULTI-SOURCE
+EXTERNAL LEAD
+```
+
+Multiple lenses may be combined when semantically compatible.
+
+The current filter state must be visible and resettable.
+
+```text
+Active filters:
+EARLY FOLLOWER · NON-CHASE · ROOM >10%
+
+[RESET]
+```
+
+### 27.6 Watch / Reentry / Captured section
+
+This section prevents important BS discoveries from disappearing after they leave the primary four.
+
+Example row:
+
+```text
+GLMRUSDT
+REENTRY WATCH
+Captured by: Pure BS · Fast Strength · READY
+Current: WAIT_RECLAIM
+Previous READY entry: available in detail
+Fresh entry: NO
+Next: reclaim + acceptance
+[OPEN] [🔔 RECLAIM]
+```
+
+Captured mover example:
+
+```text
+SANDUSDT
+CAPTURED BY BS ✓
+Current: EXTENDED / CHASE
+Fresh entry: NO
+Move from original BS entry: visible when available
+Reason excluded from primary four: EXTENDED
+```
+
+History-only example:
+
+```text
+AIUSDT
+HISTORY ONLY
+Old READY exists
+No current Pure BS/Fast Strength/requalification support
+```
+
+### 27.7 Market Movers redesign
+
+Market Movers remains discovery-oriented but gains reconciliation context.
+
+Required columns:
+
+```text
+Symbol
+1H
+4H
+24H
+Sector / ecosystem when available
+Role when available
+BS presence
+Current disposition
+```
+
+Example:
+
+```text
+ONE   +x%   +y%   +z%   L1/Infra   Leader   BS✓   CAPTURED_INVALID
+```
+
+A mover row must not look more authoritative than the Four Priority section.
+
+### 27.8 Alert button behavior
+
+Every candidate row/card gets an alert control.
+
+Default click opens a compact contextual sheet/modal:
+
+```text
+ARM ALERT — GLMRUSDT
+
+Current state:
+REENTRY WATCH
+
+Current blocker:
+WAIT_RECLAIM
+
+Suggested trigger:
+RECLAIM CONFIRMED
+
+Conditions:
+✓ BS status / structure condition
+✓ freshness
+✓ optional price/zone condition if required
+
+Expiry:
+[2h] [4h] [6h] [12h] [custom]
+
+Delivery:
+✓ Web
+✓ Telegram
+
+[ARM ALERT]
+```
+
+Advanced/manual JSON stays behind an `Advanced` control.
+
+### 27.9 Active alert presentation
+
+Live Monitor must show only active/relevant alert state, not clutter the page with historical registrations.
+
+Compact row:
+
+```text
+GLMRUSDT · RECLAIM CONFIRMED
+ARMED 14:22 WIB · Server Evaluated · Telegram ON
+```
+
+Triggered row:
+
+```text
+GLMRUSDT · REQUALIFICATION
+TRIGGERED 15:07 WIB
+Previous: WAIT_RECLAIM
+Current: NEAR ENTRY
+[OPEN CANDIDATE]
+```
+
+### 27.10 Candidate Workspace handoff
+
+Clicking `OPEN CANDIDATE` must carry the exact symbol/opportunity context.
+
+Workspace does not re-run a separate market-wide shortlist.
+
+It opens with:
+
+```text
+symbol
+opportunity identity
+current disposition
+WHY
+BLOCKER
+NEXT
+alert state
+```
+
+then displays the existing chart/evidence tools.
+
+### 27.11 Mobile / narrow-screen behavior
+
+On small screens, do not render the primary four as a wide table.
+
+Use stacked candidate cards:
+
+```text
+#1 EDUUSDT
+NEAR ENTRY · FOLLOWER · ACTIVE
+
+Remaining +18%
+Room +21%
+RS STRONG
+Flow IMPROVING
+
+Blocker: 15M reclaim
+Next: reclaim + hold
+
+[OPEN] [🔔]
+```
+
+Order on mobile:
+
+```text
+Market Header
+Quick Lens
+Four Priority
+Watch / Reentry
+Active Alerts
+Market Movers
+Open Paper
+```
+
+Secondary metadata collapses behind `Details`.
+
+### 27.12 Empty / degraded states
+
+If one source is stale or unavailable, do not blank the whole page if the remaining read model is still valid.
+
+Show explicit health:
+
+```text
+Fast Strength: STALE
+Sonar: FRESH
+Pure BS: FRESH
+Market Movers: FRESH
+```
+
+Primary candidate inclusion must preserve provenance and indicate degraded evidence.
+
+If reconciliation cannot be completed safely:
+
+```text
+PRIMARY SHORTLIST DEGRADED
+Reason: exact BS candidate source unavailable
+```
+
+Do not silently fall back to a broad-market-only shortlist.
+
+### 27.13 No duplicate operator surfaces
+
+The following remain separate-purpose views:
+
+```text
+Live Monitor
+= find / filter / prioritize / receive active notifications
+
+Candidate Workspace
+= inspect one candidate / arm alerts
+
+SonarV2
+= evidence / audit detail
+
+Account
+= capital/performance
+
+Signal Performance
+= cohort/economic evidence
+```
+
+Do not create a second "Candidate Finder" page. Candidate Finder behavior is the new role of the existing Live Monitor.
+
+## 28. UI implementation acceptance
+
+In addition to section 24:
+
+```text
+LIVE_PAGE_REDESIGN_IN_PLACE = YES
+NEW_OPERATOR_PAGE = NO
+
+FOUR_PRIORITY_VISUALLY_PRIMARY = YES
+QUICK_LENS_VISIBLE = YES
+WINDOW_BAR_VISIBLE = YES
+WATCH_REENTRY_CAPTURED_VISIBLE = YES
+
+WHY_VISIBLE = YES
+BLOCKER_VISIBLE = YES
+NEXT_VISIBLE = YES
+
+ALERT_BUTTON_PER_CANDIDATE = YES
+ALERT_DEFAULT_UX_NO_JSON_REQUIRED = YES
+ADVANCED_JSON_STILL_AVAILABLE = YES
+
+SERVER_EVALUATED_WORDING = YES
+STALE_BROWSER_LOCAL_WORDING_REMOVED = YES
+
+MOBILE_STACKED_PRIORITY_CARDS = YES
+DEGRADED_SOURCE_STATE_EXPLICIT = YES
+
+MARKET_MOVERS_REMAIN_DISCOVERY_ONLY = YES
+CANDIDATE_WORKSPACE_DEEP_INSPECTION_OWNER = YES
+```
+
