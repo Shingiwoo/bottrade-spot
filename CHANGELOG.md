@@ -1,3 +1,14 @@
+## 2026-10-03 — K2 Omission Guard + Primary Four Selector
+
+- Added deterministic four-slot Primary-4 selection to the K1 reconciliation read model.
+- Every protected row outside Primary-4 now has an explicit exclusion reason; omitted-without-reason must remain zero.
+- Empty slots remain empty instead of padding with non-current or disqualified candidates.
+- Selection is semantic lexicographic ordering, not a new trade score.
+- K1+K2 focused assertions 10/10 PASS; ONE/SAND/GLMR/AI regression PASS.
+- Current VPS read-only validation: 88 protected rows, 4 selected, zero silent omissions.
+- No canonical trading-authority mutation, scheduler, or new market fetch.
+- Release record: `docs/releases/SPOT_V4_K2_OMISSION_GUARD_PRIMARY4_20261003.md`.
+
 ## 2026-10-03 — PR-G Sonar S3 Persistent Generation Forward Completion
 
 - Classified the persistent `new_generation_challenger=0` result as a semantic observer defect, not a lack-of-sample result.

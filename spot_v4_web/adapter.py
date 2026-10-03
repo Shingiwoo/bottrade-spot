@@ -1379,6 +1379,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         signal_history=signals,
         market_movers=market_movers,
         evaluated_at=status.get("evaluated_at") or now.isoformat(),
+        enable_primary4=True,
     )
 
     market_reference = major_reference or resilience_reference or {}

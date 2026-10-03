@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
@@ -211,6 +211,140 @@ def _opportunity_rows(unified_opportunities: list[dict], rows: dict) -> dict[str
     return by_symbol
 
 
+
+PRIMARY4_ELIGIBLE_DISPOSITIONS = {
+    "PRIORITY_NOW",
+    "NEAR_ENTRY",
+    "REENTRY_WATCH",
+    "WATCH_BUILDING",
+}
+
+PRIMARY4_DISCOVERY_SOURCES = {
+    "PURE_BS",
+    "FRESH_ROTATION",
+    "FAST_STRENGTH",
+    "EARLY_EVIDENCE",
+    "CURRENT_CANONICAL_READY",
+}
+
+
+def _rank_or_inf(value: Any) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 10**9
+
+
+def _primary4_eligibility(row: dict) -> tuple[bool, str | None]:
+    disposition = str(row.get("current_disposition") or "")
+    identity_quality = str(row.get("identity_quality") or "")
+    sources = set(row.get("source_membership") or [])
+
+    if identity_quality == "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES":
+        return False, "EXCLUDED_IDENTITY_AMBIGUOUS"
+
+    if disposition not in PRIMARY4_ELIGIBLE_DISPOSITIONS:
+        return False, f"EXCLUDED_DISPOSITION_{disposition or 'UNKNOWN'}"
+
+    if disposition == "WATCH_BUILDING":
+        if not row.get("opportunity_id"):
+            return False, "EXCLUDED_WATCH_NO_CURRENT_OPPORTUNITY"
+        if "CURRENT_CANONICAL_PLAN" not in sources:
+            return False, "EXCLUDED_WATCH_NO_CURRENT_CANONICAL_PLAN"
+        if not (sources & PRIMARY4_DISCOVERY_SOURCES):
+            return False, "EXCLUDED_WATCH_WEAK_EVIDENCE"
+
+    if not row.get("opportunity_id") and disposition != "PRIORITY_NOW":
+        return False, "EXCLUDED_NO_EXACT_OPPORTUNITY_IDENTITY"
+
+    return True, None
+
+
+def _primary4_sort_key(row: dict) -> tuple:
+    """Deterministic semantic ordering. This is not a trade/confidence score."""
+
+    disposition_order = {
+        "PRIORITY_NOW": 0,
+        "NEAR_ENTRY": 1,
+        "REENTRY_WATCH": 2,
+        "WATCH_BUILDING": 3,
+    }
+    sources = set(row.get("source_membership") or [])
+    return (
+        disposition_order.get(str(row.get("current_disposition") or ""), 99),
+        0 if row.get("canonical_ready") else 1,
+        0 if "FAST_STRENGTH" in sources else 1,
+        0 if "FRESH_ROTATION" in sources else 1,
+        0 if "PURE_BS" in sources else 1,
+        0 if "EARLY_EVIDENCE" in sources else 1,
+        _rank_or_inf(row.get("fresh_rotation_rank")),
+        _rank_or_inf(row.get("pure_bs_rank")),
+        _rank_or_inf(row.get("market_rank")),
+        str(row.get("symbol") or ""),
+        str(row.get("opportunity_id") or ""),
+    )
+
+
+def _apply_primary4_selection(rows: list[dict], target_slots: int = 4) -> dict:
+    eligible = []
+    for row in rows:
+        ok, exclusion = _primary4_eligibility(row)
+        row["primary4_slot"] = None
+        if ok:
+            eligible.append(row)
+            row["included_in_primary_4"] = False
+            row["exclusion_reason"] = "EXCLUDED_PRIMARY4_CAPACITY"
+            row["primary4_selection_state"] = "QUALIFIED_NOT_SELECTED"
+        else:
+            row["included_in_primary_4"] = False
+            row["exclusion_reason"] = exclusion
+            row["primary4_selection_state"] = "EXCLUDED"
+
+    eligible.sort(key=_primary4_sort_key)
+    selected = eligible[:target_slots]
+    for slot, row in enumerate(selected, start=1):
+        row["included_in_primary_4"] = True
+        row["exclusion_reason"] = None
+        row["primary4_selection_state"] = "SELECTED_PRIMARY_4"
+        row["primary4_slot"] = slot
+
+    slots = []
+    for slot in range(1, target_slots + 1):
+        if slot <= len(selected):
+            row = selected[slot - 1]
+            slots.append({
+                "slot": slot,
+                "state": "SELECTED",
+                "symbol": row.get("symbol"),
+                "opportunity_id": row.get("opportunity_id"),
+                "current_disposition": row.get("current_disposition"),
+            })
+        else:
+            slots.append({
+                "slot": slot,
+                "state": "EMPTY",
+                "symbol": None,
+                "opportunity_id": None,
+                "current_disposition": None,
+                "reason": "NO_QUALIFIED_CURRENT_CANDIDATE",
+            })
+
+    omitted_without_reason = [
+        row for row in rows
+        if row.get("included_in_primary_4") is False
+        and not row.get("exclusion_reason")
+    ]
+    if omitted_without_reason:
+        raise ValueError("PRIMARY4_OMISSION_GUARD_FAILED")
+
+    return {
+        "selected": selected,
+        "slots": slots,
+        "eligible_count": len(eligible),
+        "omitted_without_reason_count": 0,
+    }
+
+
 def build_candidate_reconciliation(
     *,
     unified_opportunities: list[dict],
@@ -221,8 +355,9 @@ def build_candidate_reconciliation(
     market_movers: dict,
     evaluated_at: Any,
     recent_ready_seconds: int = 86400,
+    enable_primary4: bool = False,
 ) -> dict:
-    """Build K1 presentation reconciliation without selecting the Primary-4."""
+    """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
 
     now = _utc(evaluated_at) or datetime.now(timezone.utc)
     rows: dict[tuple[str, str], dict] = {}
@@ -394,6 +529,10 @@ def build_candidate_reconciliation(
             "evaluated_at": now.isoformat().replace("+00:00", "Z"),
         })
 
+    primary4_result = None
+    if enable_primary4:
+        primary4_result = _apply_primary4_selection(rendered, target_slots=4)
+
     disposition_counts = Counter(row["current_disposition"] for row in rendered)
     source_counts = Counter(
         source
@@ -424,14 +563,32 @@ def build_candidate_reconciliation(
             "protected_candidate_count": len(rendered),
             "by_disposition": dict(sorted(disposition_counts.items())),
             "by_source": dict(sorted(source_counts.items())),
-            "primary4_selected_count": 0,
+            "primary4_selected_count": (
+                len(primary4_result["selected"]) if primary4_result else 0
+            ),
         },
-        "selection": {
-            "phase": "K1_READ_MODEL_ONLY",
-            "primary4_active": False,
-            "target_slots": 4,
-            "padding_weak_candidates": False,
-        },
+        "selection": (
+            {
+                "phase": "K2_OMISSION_GUARD_PRIMARY4",
+                "primary4_active": True,
+                "target_slots": 4,
+                "selected_count": len(primary4_result["selected"]),
+                "eligible_count": primary4_result["eligible_count"],
+                "empty_slot_count": 4 - len(primary4_result["selected"]),
+                "omitted_without_reason_count": primary4_result["omitted_without_reason_count"],
+                "slots": primary4_result["slots"],
+                "selection_method": "SEMANTIC_LEXICOGRAPHIC_NO_SCORE",
+                "padding_weak_candidates": False,
+                "omission_guard_active": True,
+            }
+            if primary4_result
+            else {
+                "phase": "K1_READ_MODEL_ONLY",
+                "primary4_active": False,
+                "target_slots": 4,
+                "padding_weak_candidates": False,
+            }
+        ),
         "safety": {
             "decision_authority": "NONE",
             "execution_effect": "NONE",
