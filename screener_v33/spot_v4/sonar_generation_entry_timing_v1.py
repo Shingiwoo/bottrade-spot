@@ -293,8 +293,7 @@ def build_s4_snapshot(
     _validate_source(s2_snapshot, S2_MODEL, now, "S2")
     _validate_source(phase4_snapshot, PHASE4_MODEL, now, "PHASE4")
     _validate_source(phase5_snapshot, PHASE5_MODEL, now, "PHASE5")
-    if str(bridge_snapshot.get("model") or "") != BRIDGE_MODEL:
-        raise ValueError("S4_BRIDGE_MODEL_MISMATCH")
+    _validate_source(bridge_snapshot, BRIDGE_MODEL, now, "BRIDGE")
 
     prior = deepcopy(dict(_map(prior_state)))
     first_run = not prior
