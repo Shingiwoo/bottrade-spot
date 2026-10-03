@@ -313,3 +313,68 @@ RESEARCH VALUE                    = KEEP
 
 FINAL_STATUS = PASS_PR_C_TRIGGER_MULTIPLICITY_EVALUATION_NO_PROMOTION
 ```
+
+
+## Runtime deployment closeout
+
+PR #721 merged as exact SHA:
+
+```text
+27ce13ece189ab9161f49d6185425f2761fc381f
+```
+
+Controlled source cutover:
+
+```text
+DEPLOY_SHA          = 27ce13ece189ab9161f49d6185425f2761fc381f
+RUNTIME_BASE_PARITY = PASS
+SOURCE_HASH_PARITY  = PASS
+PY_COMPILE          = PASS
+RUNTIME_HASH_PARITY = PASS
+SERVICE_RESTART     = NO
+```
+
+Active runtime script hash:
+
+```text
+866ef2feda0883194e84e48570d22ffc54e54fbcaa95e9249d6e96d4ee255bda
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_PR_C_TRIGGER_MULTIPLICITY-27ce13ec-20261003T102334Z/deploy.receipt.txt
+```
+
+A natural Signal Dev cycle ran after the cutover and produced V1.2 evidence
+without manual evaluator execution:
+
+```text
+evaluated_at          = 2026-10-03T10:23:48.457211Z
+schema                = 1.2.0
+sample_count          = 87
+legacy_decisive       = 56
+economic_decisive     = 87
+pre_tp1_failure       = 31
+economic_failure      = 42
+wait                   = 0
+economic_tp1_rate     = 51.724138%
+
+x2 economic TP1       = 51.851852%
+x3 economic TP1       = 50.000000%
+x4 economic TP1       = 63.636364%
+
+decision_authority    = NONE
+execution_effect      = NONE
+automatic_promotion   = false
+be_mutation           = false
+live_order_change     = false
+```
+
+```text
+FINAL_STATUS = PASS_PR_C_NATURAL_RUNTIME_VALIDATION
+```
+
+No Canonical READY, PAPER signal state, entry plan, target plan, Telegram, BE,
+or LIVE-order behavior changed in this deployment.
