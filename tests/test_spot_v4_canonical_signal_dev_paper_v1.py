@@ -494,6 +494,61 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
     assert json.loads(events[-1])["new_outcome"] == "TP1"
 
 
+
+def test_trigger_evaluation_counts_pre_tp1_failure_as_economic_failure(
+    runner_mod, mod, tmp_path
+):
+    runner_mod._trigger_evaluation(
+        tmp_path,
+        [],
+        evaluated_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC),
+    )
+    owner = mod.make_paper_signal(
+        _row("BSP-owner-pre-tp1-eval", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    owner["fill_at"] = "2026-09-23T00:02:00Z"
+    owner["position_state"] = "CLOSED_PRE_TP1_FAILURE"
+    owner["position_closed_at"] = "2026-09-23T00:32:00Z"
+    trigger = {
+        "event": "SIGNAL_DEV_TRIGGER_ONLY",
+        "schema_version": mod.SCHEMA_VERSION,
+        "triggered_at": "2026-09-23T00:10:00Z",
+        "trigger_multiplier": 2,
+        "trigger_label": "x2",
+        "trigger_signal_id": "BSP-trigger-pre-tp1-eval",
+        "owner_signal_id": "BSP-owner-pre-tp1-eval",
+        "symbol": "AAAUSDT",
+        "plan_hash": "test-pre-tp1",
+        "trigger_entry_reference": 1.01,
+        "owner_entry_reference": 1.0,
+        "trigger_vs_owner_entry_pct": 1.0,
+    }
+    runner_mod._save_trigger(tmp_path, trigger)
+
+    result = runner_mod._trigger_evaluation(
+        tmp_path,
+        [owner],
+        evaluated_at=datetime(2026, 9, 23, 0, 33, tzinfo=UTC),
+    )
+    bucket = result["by_multiplier"]["x2"]
+    assert result["decisive_count"] == 0
+    assert result["pre_tp1_failure_count"] == 1
+    assert result["economic_decisive_count"] == 1
+    assert result["economic_failure_count"] == 1
+    assert result["economic_tp1_rate_pct"] == 0.0
+    assert result["wait_count"] == 0
+    assert bucket["decisive_count"] == 0
+    assert bucket["pre_tp1_failure_count"] == 1
+    assert bucket["economic_decisive_count"] == 1
+    assert bucket["economic_failure_count"] == 1
+    assert bucket["economic_tp1_rate_pct"] == 0.0
+    assert bucket["wait_count"] == 0
+    assert bucket["evidence_status"] == "OBSERVATIONAL"
+    assert result["rows"][0]["outcome"] == "PRE_TP1_FAILURE"
+    assert bucket["mean_trigger_to_close_minutes_economic_decisive"] == 22.0
+
+
 def test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, tmp_path):
     legacy = {
         "event": "SIGNAL_DEV_TRIGGER_ONLY",
