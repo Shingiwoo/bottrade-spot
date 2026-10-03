@@ -3926,3 +3926,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Verified exact source/runtime parity for five critical presentation/backend files.
 - Preserved Custom Signal timer active+enabled, `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
 - Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
+
+
+## 2026-10-03 — P7 active Live notification modal production acceptance
+
+- Deployed exact SHA `2c310808c18d5b93e1951c4e8a464c2b961758ae` to both presentation and Custom Signal runtime.
+- Live Monitor now shows only active notifications/signals; pre-trigger ARMED, CANCELLED, EXPIRED, and deleted rows are excluded.
+- Candidate Workspace DELETE now syncs to the server as `presentation_hidden=true` without terminating underlying Custom Plan lifecycle/audit evidence.
+- Each Live row opens a human-readable detail modal; no raw JSON is rendered.
+- Custom Signal feed schema advanced to `1.1.0` with detail fields required by the modal.
+- Verified Live, health, Account UI/API, Candidate Workspace, and feed HTTP 200; Custom Signal timer active+enabled; tracker result success.
+- Verified source/runtime parity 8/8 PASS and preserved `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.

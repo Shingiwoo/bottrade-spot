@@ -425,3 +425,44 @@ Candidate Workspace deletion now sends a bounded `DELETE` intake event. The trac
 Each Live notification row is clickable and opens an in-page modal with human-readable fields (not raw JSON): identity, status, rule, prices, timestamps, trigger count, and—when applicable—side, timeframe, entry zone, invalidation, TP progress, MFE/MAE, targets, note, and conditions.
 
 Authority remains unchanged: `decision_authority=NONE`, `execution_effect=NONE`, no canonical BS/Signal Dev/BE/LIVE mutation.
+
+
+## Live active-notification modal production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ACTIVE_MODAL_CUTOVER
+DEPLOY_SHA = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_PRESENTATION = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_CUSTOM_SIGNAL = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+LIVE_ONLY_ACTIVE_NOTIFICATIONS = YES
+CANCELLED_ON_LIVE = NO
+EXPIRED_ON_LIVE = NO
+DELETED_ON_LIVE = NO
+DELETE_STOPS_TRACKING = NO
+ROW_CLICK_DETAIL_MODAL = YES
+DETAIL_RAW_JSON = NO
+CUSTOM_SIGNAL_FEED_SCHEMA = 1.1.0
+Custom Signal timer = active + enabled
+tracker Result = success
+Account UI/API = HTTP 200
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed HTTP 200 for Live Monitor, health, Account UI/API, Candidate Workspace, and the Custom Signal feed. Runtime source parity passed for eight critical files across presentation and Custom Signal runtime.
+
+At verification time the active-only feed was intentionally empty. Existing pre-trigger `ARMED` and terminal `CANCELLED` rows were excluded from the Live surface as designed. New active notifications will appear only after a trigger or an active Custom Plan lifecycle state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-active-modal-20261003T043615.005089Z-1036984
+canonical/frix log sha256 = d9e5378b155f8157687c663552b430d963f58f990ca918d5ef3386bf0e3c9d6e
+~~~
