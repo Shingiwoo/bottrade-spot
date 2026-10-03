@@ -495,7 +495,7 @@ async function armBlockerAlert(row, button) {
   button.disabled = true;
   button.textContent = "CHECKING…";
   try {
-    const query = new URLSearchParams({opportunity_id: spec.opportunity_id});
+    const query = new URLSearchParams({opportunity_id: spec.opportunity_id, reconciliation_only:"true"});
     const snapshotResponse = await fetch(
       "/api/v2/candidate-alert-snapshot/" + encodeURIComponent(spec.symbol) + "?" + query.toString(),
       {cache:"no-store"}
