@@ -305,9 +305,15 @@ def _specific_blocker(row: dict) -> dict:
             "specific": True,
         }
 
-    if raw:
+    propagation_raw = [
+        code for code in raw
+        if code.upper() in _GENERIC_PROPAGATION_CODES
+        or "_NOT_" in code.upper()
+        or code.upper().startswith("WAIT_")
+    ]
+    if propagation_raw:
         return {
-            "code": raw[0],
+            "code": propagation_raw[0],
             "normalized_code": "CANONICAL_PLAN_INCOMPLETE",
             "text": "Canonical plan belum mencapai fase entryable.",
             "next_text": "Tunggu fase BS berikutnya lengkap; jangan bypass gate canonical.",
@@ -317,10 +323,10 @@ def _specific_blocker(row: dict) -> dict:
 
     return {
         "code": None,
-        "normalized_code": "NO_ACTIVE_BLOCKER",
-        "text": "Tidak ada blocker current yang teridentifikasi.",
-        "next_text": "Pantau perubahan state current; keputusan tetap mengikuti Canonical BS.",
-        "next_condition": "MONITOR_CURRENT_STATE",
+        "normalized_code": "NO_SPECIFIC_BLOCKER_EXPOSED",
+        "text": "Blocker entry spesifik belum diekspos oleh evidence current.",
+        "next_text": "Pantau state BS berikutnya atau buka Candidate Workspace; jangan infer blocker yang tidak tersedia.",
+        "next_condition": "WAIT_FOR_SPECIFIC_CURRENT_BLOCKER",
         "specific": False,
     }
 
