@@ -117,3 +117,67 @@ BE MUTATION              = NO
 LIVE ORDER CHANGE        = NO
 SERVICE RESTART REQUIRED = NO
 ```
+
+
+## Production closeout — 2026-10-03
+
+Production deployment completed from exact merged Git SHA:
+
+```text
+PR                         = #714
+DEPLOY_SHA                 = cdcd1725946304fcb70f86a169fc56d614d94fd4
+RUNTIME_HASH_PARITY        = PASS
+PY_COMPILE                 = PASS
+TARGETED_SIGNAL_DEV_TESTS  = 22/22 PASS
+SERVICE_RESTART            = NO
+TIMER_RESTART              = NO
+CANONICAL_READY_MUTATION   = NO
+PLAN/TARGET MUTATION       = NO
+BE_MUTATION                = NO
+LIVE_ORDER_CHANGE          = NO
+```
+
+The first natural Signal Dev cycle after deployment evaluated at
+`2026-10-03T07:56:46.774395Z` and returned:
+
+```text
+status                         = PASS_WITH_BLOCKED_ROWS
+economic_close_reconciled_count= 91
+lifecycle_error_count          = 0
+duplicate_open_symbol_count    = 0
+active_position_count          = 1
+```
+
+All 91 targeted rows now persist:
+
+```text
+position_state = CLOSED_TP1
+observation state = INVALID
+```
+
+where TP1 was the first economic close event and invalidation occurred later.
+The observation invalidation timestamps remain present.
+
+Post-reconciliation integrity audit:
+
+```text
+reconciled_tagged               = 91
+CLOSED_TP1                      = 91
+observation INVALID preserved   = 91
+canonical plan hash mismatch    = 0
+target hash mismatch            = 0
+```
+
+Verified examples include ZK `BS#900000751`, ALICE `BS#900000740`, and
+BIGTIME `BS#900000769`. BIGTIME remains correctly excluded from
+execution-qualified TP1 performance because its actual fill-to-TP1 geometry
+was below the P0 execution threshold; its economic PAPER position state is
+nevertheless correctly frozen as `CLOSED_TP1` because the historical PAPER
+position actually closed at that old TP1 before later observation invalidation.
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+P0_ECONOMIC_CLOSE_FREEZE_cdcd1725_20261003T075557Z/deploy.receipt.txt
+```
