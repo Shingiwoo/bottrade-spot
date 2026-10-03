@@ -79,7 +79,7 @@ PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
 TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
-TRIGGER_EVALUATION_SCHEMA_VERSION = "1.1.0"
+TRIGGER_EVALUATION_SCHEMA_VERSION = "1.2.0"
 SONAR_ENTRY_DECISION_LATEST = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_sonar_entry_decision_v1/latest.json"
@@ -985,17 +985,26 @@ def _trigger_evaluation(
             "decisive_count": 0,
             "tp1_count": 0,
             "invalid_count": 0,
+            "pre_tp1_failure_count": 0,
+            "excluded_duplicate_owner_count": 0,
+            "economic_decisive_count": 0,
+            "economic_failure_count": 0,
             "wait_count": 0,
             "owner_missing_count": 0,
             "tp1_rate_decisive_pct": None,
+            "economic_tp1_rate_pct": None,
             "mean_trigger_vs_owner_entry_pct": None,
             "mean_trigger_to_close_minutes_decisive": None,
+            "mean_trigger_to_close_minutes_economic_decisive": None,
             "evidence_status": "EMPTY",
         }
         for label, multiplier in (("x2", 2), ("x3", 3), ("x4", 4))
     }
     trigger_delta_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
     decisive_lag_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
+    economic_decisive_lag_values: dict[str, list[float]] = {
+        label: [] for label in by_multiplier
+    }
     for trigger in all_triggers:
         trigger_id = str(trigger.get("trigger_signal_id") or "")
         triggered_at = parse_timestamp(trigger.get("triggered_at"))
@@ -1012,6 +1021,10 @@ def _trigger_evaluation(
             outcome = "TP1"
         elif owner_state == "CLOSED_INVALID":
             outcome = "INVALID"
+        elif owner_state == "CLOSED_PRE_TP1_FAILURE":
+            outcome = "PRE_TP1_FAILURE"
+        elif owner_state == "CLOSED_DUPLICATE_OWNER_RECONCILIATION":
+            outcome = "EXCLUDED_DUPLICATE_OWNER"
         elif owner_state == "OWNER_MISSING":
             outcome = "OWNER_MISSING"
         else:
@@ -1063,15 +1076,22 @@ def _trigger_evaluation(
             "decisive_count": 0,
             "tp1_count": 0,
             "invalid_count": 0,
+            "pre_tp1_failure_count": 0,
+            "excluded_duplicate_owner_count": 0,
+            "economic_decisive_count": 0,
+            "economic_failure_count": 0,
             "wait_count": 0,
             "owner_missing_count": 0,
             "tp1_rate_decisive_pct": None,
+            "economic_tp1_rate_pct": None,
             "mean_trigger_vs_owner_entry_pct": None,
             "mean_trigger_to_close_minutes_decisive": None,
+            "mean_trigger_to_close_minutes_economic_decisive": None,
             "evidence_status": "EMPTY",
         })
         trigger_delta_values.setdefault(label, [])
         decisive_lag_values.setdefault(label, [])
+        economic_decisive_lag_values.setdefault(label, [])
         bucket["sample_count"] += 1
         try:
             trigger_delta_values[label].append(float(trigger.get("trigger_vs_owner_entry_pct")))
@@ -1080,22 +1100,38 @@ def _trigger_evaluation(
         if outcome == "TP1":
             bucket["tp1_count"] += 1
             bucket["decisive_count"] += 1
+            bucket["economic_decisive_count"] += 1
         elif outcome == "INVALID":
             bucket["invalid_count"] += 1
             bucket["decisive_count"] += 1
+            bucket["economic_decisive_count"] += 1
+            bucket["economic_failure_count"] += 1
+        elif outcome == "PRE_TP1_FAILURE":
+            bucket["pre_tp1_failure_count"] += 1
+            bucket["economic_decisive_count"] += 1
+            bucket["economic_failure_count"] += 1
+        elif outcome == "EXCLUDED_DUPLICATE_OWNER":
+            bucket["excluded_duplicate_owner_count"] += 1
         elif outcome == "OWNER_MISSING":
             bucket["owner_missing_count"] += 1
         else:
             bucket["wait_count"] += 1
         if outcome in {"TP1", "INVALID"} and lag_min is not None:
             decisive_lag_values[label].append(float(lag_min))
+        if outcome in {"TP1", "INVALID", "PRE_TP1_FAILURE"} and lag_min is not None:
+            economic_decisive_lag_values[label].append(float(lag_min))
 
     for label, bucket in by_multiplier.items():
         decisive = int(bucket["decisive_count"])
+        economic_decisive = int(bucket["economic_decisive_count"])
         sample = int(bucket["sample_count"])
         if decisive > 0:
             bucket["tp1_rate_decisive_pct"] = round(
                 int(bucket["tp1_count"]) / decisive * 100.0, 6
+            )
+        if economic_decisive > 0:
+            bucket["economic_tp1_rate_pct"] = round(
+                int(bucket["tp1_count"]) / economic_decisive * 100.0, 6
             )
             bucket["evidence_status"] = "OBSERVATIONAL"
         elif sample > 0:
@@ -1106,6 +1142,11 @@ def _trigger_evaluation(
         lags = decisive_lag_values.get(label) or []
         if lags:
             bucket["mean_trigger_to_close_minutes_decisive"] = round(sum(lags) / len(lags), 6)
+        economic_lags = economic_decisive_lag_values.get(label) or []
+        if economic_lags:
+            bucket["mean_trigger_to_close_minutes_economic_decisive"] = round(
+                sum(economic_lags) / len(economic_lags), 6
+            )
 
     outcome_registry_path = evaluation_root / "outcome_registry.json"
     prior_registry = _json(outcome_registry_path, {})
@@ -1155,8 +1196,40 @@ def _trigger_evaluation(
         "trigger_semantics": "INITIAL_READY_IS_X1_EACH_TRIGGER_ONLY_READY_INCREMENTS_MULTIPLIER",
         "sample_count": len(rows),
         "decisive_count": sum(1 for row in rows if row["outcome"] in {"TP1", "INVALID"}),
+        "legacy_decisive_semantics": "TP1_OR_INVALID_ONLY_COMPATIBILITY",
         "tp1_count": sum(1 for row in rows if row["outcome"] == "TP1"),
         "invalid_count": sum(1 for row in rows if row["outcome"] == "INVALID"),
+        "pre_tp1_failure_count": sum(
+            1 for row in rows if row["outcome"] == "PRE_TP1_FAILURE"
+        ),
+        "excluded_duplicate_owner_count": sum(
+            1 for row in rows if row["outcome"] == "EXCLUDED_DUPLICATE_OWNER"
+        ),
+        "economic_decisive_count": sum(
+            1
+            for row in rows
+            if row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+        ),
+        "economic_failure_count": sum(
+            1 for row in rows if row["outcome"] in {"INVALID", "PRE_TP1_FAILURE"}
+        ),
+        "economic_tp1_rate_pct": (
+            round(
+                sum(1 for row in rows if row["outcome"] == "TP1")
+                / sum(
+                    1
+                    for row in rows
+                    if row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+                )
+                * 100.0,
+                6,
+            )
+            if any(
+                row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+                for row in rows
+            )
+            else None
+        ),
         "wait_count": sum(1 for row in rows if row["outcome"] == "WAIT"),
         "by_multiplier": dict(sorted(by_multiplier.items())),
         "outcome_transition_count": len(outcome_events),
