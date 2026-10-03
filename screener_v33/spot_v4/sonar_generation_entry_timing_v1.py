@@ -319,6 +319,34 @@ def build_s4_snapshot(
     events: list[dict[str, Any]] = []
     current_candidate_keys: set[str] = set()
 
+    def store_failure(
+        *,
+        key: str,
+        existing: Mapping[str, Any],
+        opportunity_id: str,
+        generation_id: str,
+        symbol: str,
+        comparison_class: str,
+        lineage_ids: list[str],
+        failures: list[str],
+    ) -> None:
+        row = {
+            **dict(existing),
+            "opportunity_id": opportunity_id,
+            "generation_id": generation_id,
+            "symbol": symbol,
+            "comparison_class": comparison_class,
+            "persistent_opportunity_lineage_ids": lineage_ids,
+            "identity_failures": sorted(set(failures)),
+            "tracking_status": "IDENTITY_REVIEW_REQUIRED",
+            "decision_authority": DECISION_AUTHORITY,
+            "execution_effect": EXECUTION_EFFECT,
+            "last_observed_at": _iso(now),
+        }
+        if not first_run and key not in tracked:
+            events.append(_event("S4_IDENTITY_REVIEW_REQUIRED", row, now))
+        tracked[key] = row
+
     for s3 in _source_rows(s3_snapshot, "rows"):
         generation_id, comparison_class, failures = _candidate_generation_id(s3)
         if not generation_id or not comparison_class:
@@ -334,17 +362,37 @@ def build_s4_snapshot(
         if oid in p5_dupes:
             failures.append("PHASE5_DUPLICATE_OPPORTUNITY_ID")
         p4 = p4_by_opp.get(oid)
+        lineage_ids = [str(x) for x in s3.get("persistent_opportunity_lineage_ids") or [] if x]
         if not isinstance(p4, Mapping):
             failures.append("PHASE4_OPPORTUNITY_MISSING")
+            store_failure(
+                key=key,
+                existing=existing,
+                opportunity_id=oid,
+                generation_id=generation_id,
+                symbol=symbol,
+                comparison_class=comparison_class,
+                lineage_ids=lineage_ids,
+                failures=failures,
+            )
             continue
         if str(p4.get("symbol") or "").upper() != symbol:
             failures.append("PHASE4_SYMBOL_MISMATCH")
         generation, gen_failures = _phase4_generation(p4, generation_id)
         failures.extend(gen_failures)
         if generation is None:
+            store_failure(
+                key=key,
+                existing=existing,
+                opportunity_id=oid,
+                generation_id=generation_id,
+                symbol=symbol,
+                comparison_class=comparison_class,
+                lineage_ids=lineage_ids,
+                failures=failures,
+            )
             continue
 
-        lineage_ids = [str(x) for x in s3.get("persistent_opportunity_lineage_ids") or [] if x]
         if any(x in s2_dupes for x in lineage_ids):
             failures.append("S2_DUPLICATE_LINEAGE_ID")
         sonar_anchor = existing.get("sonar_anchor") if isinstance(existing.get("sonar_anchor"), Mapping) else None
@@ -358,6 +406,16 @@ def build_s4_snapshot(
             )
         failures.extend(anchor_failures)
         if not sonar_anchor:
+            store_failure(
+                key=key,
+                existing=existing,
+                opportunity_id=oid,
+                generation_id=generation_id,
+                symbol=symbol,
+                comparison_class=comparison_class,
+                lineage_ids=lineage_ids,
+                failures=failures or ["SONAR_ANCHOR_UNRESOLVED"],
+            )
             continue
         episode_id = str(sonar_anchor.get("episode_id") or "")
         if episode_id in bridge_dupes:
@@ -368,6 +426,16 @@ def build_s4_snapshot(
         anchor_price = _num(sonar_anchor.get("anchor_price"))
         if origin is None or started is None or anchor_price in (None, 0):
             failures.append("S4_TIMING_GEOMETRY_INCOMPLETE")
+            store_failure(
+                key=key,
+                existing=existing,
+                opportunity_id=oid,
+                generation_id=generation_id,
+                symbol=symbol,
+                comparison_class=comparison_class,
+                lineage_ids=lineage_ids,
+                failures=failures,
+            )
             continue
 
         row = {
