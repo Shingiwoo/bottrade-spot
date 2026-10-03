@@ -234,3 +234,47 @@ CUSTOM  = Candidate Workspace manual alert / CUSTOM_PLAN / PRICE / MOVE / BS_ENT
 The Live table exposes this as `Source / Type`, and the detail modal includes a `Source` field. K6 ARMED rows remain visible while valid; no trigger, expiry, Telegram, BS, READY, BE, or execution behavior changes.
 
 The detail dialog also has a single scroll owner: the outer `dialog` clips overflow and the inner detail shell owns vertical scrolling. This removes the nested double-scroll presentation bug.
+
+
+## K6 / Custom distinction production closeout — 2026-10-04
+
+~~~text
+FINAL_STATUS = PASS_P7_K6_CUSTOM_LABEL_CUTOVER
+DEPLOY_SHA = fb37efdd8f70f3461e4ffdb475cbced0371eea9c
+PREVIOUS_PRESENTATION = 7f8f5db762dcd6085da2e088f60a20db55269093
+CURRENT_PRESENTATION = fb37efdd8f70f3461e4ffdb475cbced0371eea9c
+K6_CUSTOM_DISTINCTION = YES
+K6_ARMED_VISIBILITY = PRESERVED
+CUSTOM_LIFECYCLE = PRESERVED
+MODAL_SCROLL_OWNER = INNER_SHELL_ONLY
+EVALUATOR_CHANGE = NO
+TRIGGER_CHANGE = NO
+EXPIRY_CHANGE = NO
+TELEGRAM_CHANGE = NO
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent production verification confirmed HTTP 200 for Live, health, Account UI/API, Custom Signal feed, and Candidate Workspace. Runtime source parity passed for `index.html`, `app.js`, and `app.css`. The Live feed classified the current sample as:
+
+~~~text
+CS#000011 ARKUSDT  -> K6     / BS_CONDITION / ARMED
+CS#000008 ADXUSDT  -> CUSTOM / CUSTOM_PLAN  / TP1_HIT
+CS#000007 STXUSDT  -> CUSTOM / CUSTOM_PLAN  / TP1_HIT
+~~~
+
+The detail modal now exposes `Source = K6|CUSTOM` and uses one vertical scroll owner only; the outer dialog clips overflow while the inner shell scrolls.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_K6_CUSTOM_LABEL-fb37efdd-20261003T233043Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-k6-custom-label-20261003T233043.724324Z-1433439
+canonical/frix log sha256 = d2a3dde6badd42e75660b2d14c5014f82054a86dcc65a8048a6c74fbbda697ad
+~~~
