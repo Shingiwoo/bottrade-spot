@@ -296,6 +296,7 @@ def _first_touch(
     *,
     tp1: float,
     stop: float,
+    entry_at: Any | None = None,
 ) -> dict[str, Any]:
     if future.empty:
         return {
@@ -305,7 +306,7 @@ def _first_touch(
             "time_to_sl_min": None,
         }
     time_col = "close_time" if "close_time" in future.columns else "open_time"
-    start = _ts(future.iloc[0][time_col])
+    start = _ts(entry_at) if entry_at is not None else _ts(future.iloc[0][time_col])
     tp_at = None
     sl_at = None
     ambiguous_at = None
@@ -385,7 +386,12 @@ def _outcome(
             max_high is not None and max_high >= entry_price * (1.0 + level / 100.0)
         )
 
-    touch = _first_touch(future24, tp1=tp1, stop=stop)
+    touch = _first_touch(
+        future24,
+        tp1=tp1,
+        stop=stop,
+        entry_at=entry_ts,
+    )
     payload.update(touch)
     payload["TP1_first"] = touch["first_event"] == "TP1"
     payload["SL_first"] = touch["first_event"] == "SL"

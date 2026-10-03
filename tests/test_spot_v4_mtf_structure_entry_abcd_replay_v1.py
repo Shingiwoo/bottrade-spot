@@ -153,3 +153,21 @@ def test_frozen_preregister_matches_point_in_time_dataset():
     assert [row["symbol"] for row in rows] == list(MOD.DEFAULT_SYMBOLS)
     assert prereg["selection_uses_outcome"] is False
     assert "NO_NEW_PRICE_THRESHOLD" in prereg["variant_contract"]["D"]
+
+
+def test_first_touch_time_is_measured_from_entry_timestamp():
+    frame = pd.DataFrame([
+        {
+            "close_time": pd.Timestamp("2026-01-01T00:05:00Z"),
+            "high": 11.5,
+            "low": 9.5,
+        }
+    ])
+    result = MOD._first_touch(
+        frame,
+        tp1=11.0,
+        stop=9.0,
+        entry_at=pd.Timestamp("2026-01-01T00:00:00Z"),
+    )
+    assert result["first_event"] == "TP1"
+    assert result["time_to_tp1_min"] == 5.0
