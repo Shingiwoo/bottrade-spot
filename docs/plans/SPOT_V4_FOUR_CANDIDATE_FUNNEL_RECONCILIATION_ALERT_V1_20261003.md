@@ -1,0 +1,939 @@
+# Spot V4 — Four-Candidate Funnel, Reconciliation Guard and Proper Alert Workflow V1
+
+Status: **IMPLEMENTATION-READY PLAN / DOCUMENTATION ONLY / NO RUNTIME CHANGE**
+
+Date: **2026-10-03**
+
+Project: `Shingiwoo/bottrade-spot`
+
+## 1. Operator objective
+
+The product objective is not another screener or another research page.
+
+The operator workflow must become:
+
+```text
+OPEN LIVE MONITOR
+      ↓
+UNDERSTAND CURRENT MARKET / SESSION WINDOW
+      ↓
+SYSTEM RECONCILES ALL CURRENT BS + MARKET SOURCES
+      ↓
+SYSTEM PRESENTS FOUR PRIORITY CANDIDATE SLOTS
+      ↓
+OPEN ONLY THE CANDIDATES WORTH INSPECTING
+      ↓
+CANDIDATE WORKSPACE
+      ↓
+ENTRY / WAIT / SKIP
+
+if WAIT:
+      ↓
+ONE-CLICK ALERT FROM CURRENT BLOCKER / NEXT CONDITION
+      ↓
+LEAVE THE CHART
+      ↓
+SERVER CONTINUES MONITORING
+      ↓
+WEB / TELEGRAM NOTIFIES ON ACTUAL REQUALIFICATION EVENT
+      ↓
+REOPEN CANDIDATE WORKSPACE
+```
+
+The system must reduce manual cross-checking. The operator must not need to remember
+which symbols were already found by Pure BS, Fast Strength, recent READY,
+Second Leg, Sonar, Market Movers or another discovery surface.
+
+## 2. Non-negotiable shortlist size
+
+The primary shortlist has **FOUR candidate slots**.
+
+```text
+PRIMARY_SHORTLIST_SLOTS = 4
+```
+
+This replaces prior examples that used 1–3 candidates.
+
+Safety rule:
+
+```text
+DO NOT pad the four slots with weak candidates.
+```
+
+If only two or three candidates satisfy the presentation/reconciliation criteria,
+the remaining slot(s) display:
+
+```text
+NO QUALIFIED CURRENT CANDIDATE
+```
+
+with the reason that no fourth candidate currently meets the required evidence.
+
+## 3. Problem proven by ONE / SAND / GLMR / AI
+
+A recent operator review exposed a product-level omission failure.
+
+The VPS had already detected important movers:
+
+```text
+ONE
+- Pure BS selected
+- Fast Strength active before decay
+- canonical READY existed
+- later became invalid for fresh entry
+
+SAND
+- Pure BS selected
+- Fast Strength active
+- canonical READY existed
+- later became heavily extended from the original entry
+
+GLMR
+- Pure BS selected
+- Second Leg / strong Fast Strength context
+- canonical READY existed
+- current state moved to WAIT_RECLAIM
+
+AI
+- historically READY
+- not a current selected / active main candidate
+- old evidence should remain history context, not current priority
+```
+
+The failure mode was not discovery failure.
+
+The failure mode was:
+
+```text
+broad discovery source
+        ↓
+premature narrowing
+        ↓
+current/recent BS evidence not reconciled
+        ↓
+already-detected movers omitted from the operator shortlist
+```
+
+This plan adds a mandatory reconciliation stage so a symbol cannot disappear
+without an explicit current disposition.
+
+## 4. Mandatory Candidate Reconciliation Guard
+
+No primary shortlist may be produced directly from one discovery source.
+
+Required union:
+
+```text
+BINANCE / MARKET-WIDE MOVERS
++
+PURE BS CURRENT SELECTED
++
+FRESH ROTATION CURRENT
++
+FAST STRENGTH CURRENT / RECENT SAME OPPORTUNITY
++
+SECOND_LEG / EARLY_ARMED / REQUALIFICATION STATES
++
+CURRENT CANONICAL PLAN
++
+RECENT RELEVANT CANONICAL READY
++
+SONAR / EXTERNAL EARLY EVIDENCE
+        ↓
+EXACT-IDENTITY UNION + DEDUPE
+        ↓
+CANDIDATE_RECONCILIATION_GUARD
+        ↓
+CURRENT CAPTURABILITY
+        ↓
+FOUR-CANDIDATE SHORTLIST
+```
+
+Discovery source A must never silently erase candidate source B.
+
+## 5. Protected candidate set
+
+A symbol/opportunity enters the protected reconciliation set when at least one
+current/recent exact-identity condition is true:
+
+```text
+Pure BS selected = true
+OR Fresh Rotation current member
+OR Fast Strength = ACTIVE / relevant RECENT same opportunity
+OR state = SECOND_LEG / EARLY_ARMED / active requalification
+OR current canonical plan exists
+OR recent canonical READY belongs to the same still-relevant opportunity/lifecycle
+```
+
+Protected does **not** mean BUY.
+
+Protected means:
+
+> the candidate must receive an explicit current disposition before it can
+> disappear from the operator view.
+
+Allowed disposition:
+
+```text
+PRIORITY_NOW
+NEAR_ENTRY
+REENTRY_WATCH
+WATCH_BUILDING
+CAPTURED_BUT_EXTENDED
+CURRENTLY_INVALID
+STALE_OR_SUPERSEDED
+HISTORY_ONLY
+```
+
+## 6. Omission Guard
+
+Every protected candidate must end with either:
+
+```text
+INCLUDED_IN_PRIMARY_4
+```
+
+or:
+
+```text
+EXCLUDED_WITH_EXPLICIT_REASON
+```
+
+Minimum audit fields:
+
+```text
+symbol
+opportunity_id
+generation_id when available
+source_membership[]
+protected_reason[]
+current_disposition
+included_in_primary_4
+exclusion_reason
+evaluated_at
+source_freshness
+```
+
+Forbidden:
+
+```text
+protected candidate
++
+included_in_primary_4 = false
++
+exclusion_reason = null
+```
+
+That state is a presentation/reconciliation defect.
+
+## 7. Exact identity and recent READY policy
+
+Do not keep a symbol protected forever merely because it was READY once.
+
+Use lifecycle-aware identity.
+
+```text
+CURRENT READY
+→ protected
+
+same opportunity / active lifecycle / current requalification
+→ protected
+
+recent terminal move
+→ CAPTURED_BUT_EXTENDED / CURRENTLY_INVALID context
+
+old unrelated READY
+→ HISTORY_ONLY
+```
+
+Forbidden:
+
+```text
+symbol-only historical READY join
+nearest retrospective join
+future outcome used to decide current inclusion
+```
+
+Prefer exact `opportunity_id` and `generation_id` where available.
+
+## 8. Regression fixture: ONE / SAND / GLMR / AI
+
+The implementation must include a deterministic regression fixture that proves
+the omission guard.
+
+Expected semantic result:
+
+| Symbol | Expected reconciliation class | Primary-4 eligibility |
+|---|---|---|
+| ONE | CAPTURED_BUT_EXTENDED or CURRENTLY_INVALID after decay | only if current state later requalifies |
+| SAND | CAPTURED_BUT_EXTENDED / CHASE | no fresh-entry priority while extended |
+| GLMR | REENTRY_WATCH while WAIT_RECLAIM | eligible for watch / one-click reclaim alert |
+| AI | HISTORY_ONLY when only old unrelated READY remains | not current primary priority |
+
+The test is about **visibility and correct disposition**, not reproducing exact
+future prices.
+
+## 9. Historical WIB session prior — freeze current evidence, no new shadow merely for clock time
+
+PR #582 documented these candidate activity priors:
+
+```text
+WINDOW A = 06:00–08:59 WIB
+WINDOW B = 12:00–14:59 WIB
+WINDOW C = 18:00–20:59 WIB
+WINDOW D = 21:00–23:59 WIB
+```
+
+The source is the existing forward-high-mover dataset:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/state/forward_high_mover_v4.jsonl
+```
+
+A fresh VPS re-audit on 2026-10-03 used the same core episode idea
+(exact symbol + first_4pct_at dedupe, then same-symbol 24h episode grouping).
+
+Current evidence:
+
+```text
+raw resolved-file lines inspected       = 267,619
+deduplicated +4% episodes, Sep-17+      = 1,989
+
+A-D window episodes                     = 1,187
+A-D share                               = 59.7%
+
+A-D conditional >=8% continuation       = 47.9%
+other-hours conditional >=8%            = 43.1%
+
+A-D conditional >=10% continuation      = 33.4%
+other-hours conditional >=10%           = 27.9%
+
+A-D conditional >=20% continuation      = 8.6%
+other-hours conditional >=20%           = 7.5%
+
+full Aug-13+ episodes                    = 6,048
+A-D full-period share                    = 61.1%
+A-D conditional >=10%                   = 32.3%
+other-hours conditional >=10%           = 29.0%
+```
+
+Disposition:
+
+```text
+HISTORICAL_SESSION_PRIOR = ACCEPTED_FOR_OPERATOR_CONTEXT
+NEW_SHADOW_SOLELY_TO_REPROVE_CLOCK_WINDOWS = NO
+```
+
+The UI may use the existing A-D windows as an operational prior now.
+
+Important distinction:
+
+```text
+SESSION PRIOR
+= existing historical evidence
+
+CURRENT WINDOW QUALITY
+= live BTC / USDT.D / breadth / rotation / flow / volatility / macro context
+```
+
+The session prior must not become:
+
+```text
+outside A-D = automatic no-trade
+inside A-D  = automatic trade
+```
+
+If a future PR proposes that window state becomes a new **canonical hard gate or
+ranking authority**, that semantic authority change must follow canonical change
+control. But no additional shadow is required merely to display/use the already
+audited WIB prior in operator decision support.
+
+## 10. Final Live Monitor information architecture
+
+Live Monitor becomes the single candidate-finding surface.
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ MARKET NOW                                                 │
+│ BTC | USDT.D | REGIME | SESSION | WINDOW | BREADTH | ROT  │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│ QUICK LENS                                                 │
+│ BEST NOW | NEAR ENTRY | ONE BLOCKER | EARLY FOLLOWER       │
+│ HIGH ROOM | NON-CHASE | MULTI-SOURCE | EXTERNAL LEAD       │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│ FOUR PRIORITY CANDIDATES                                   │
+│ action / stage / role / start / remaining / RS / flow      │
+│ room / window / blocker / next / alert                     │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│ WATCH / REENTRY / CAPTURED MOVERS                          │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│ MARKET MOVERS / ROTATION UNIVERSE                          │
+│ discovery / observational                                  │
+└────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────┐
+│ OPEN PAPER / ACTIVE NOTIFICATIONS                          │
+└────────────────────────────────────────────────────────────┘
+```
+
+Candidate Workspace remains the focused deep-inspection page.
+
+## 11. Market header / Window bar
+
+Required visible fields:
+
+```text
+BTC
+USDT.D
+REGIME
+CURRENT SESSION
+TRADE WINDOW
+BREADTH
+ROTATION
+BS FRESHNESS
+OPEN COUNT
+```
+
+`TRADE WINDOW` presentation states:
+
+```text
+ACTIVE
+SELECTIVE
+WAIT
+AVOID
+```
+
+For the first implementation this is a read-only operator interpretation of
+existing evidence. It must not mutate canonical READY.
+
+The window detail must explain evidence, for example:
+
+```text
+Session Prior    STRONG
+BTC Regime       MIXED
+Breadth          43%
+Rotation         EARLY
+Flow             IMPROVING
+Volatility       NORMAL
+Macro Risk       NORMAL
+```
+
+No opaque score.
+
+## 12. Four-candidate read model
+
+Required primary columns:
+
+```text
+Coin
+Action
+Stage
+Start
+Role
+Remaining Move
+RS
+Flow
+Room
+Window
+Blocker
+Next
+Alert
+```
+
+Optional compact annotations when available:
+
+```text
+Sector
+External Lead
+Source Agreement
+Asset Quality
+```
+
+Do not promote past percentage gain over remaining move.
+
+```text
+PAST MOVE != REMAINING MOVE
+```
+
+## 13. Priority grouping
+
+Use semantic groups, not a new unexplained 0–100 score:
+
+```text
+PRIORITY NOW      = four slots maximum
+NEAR / WATCH
+REENTRY WATCH
+EARLY / BUILDING
+CAPTURED MOVERS
+NOT NOW
+```
+
+The source score/rank may remain visible as metadata, but it is not the final
+operator shortlist authority.
+
+## 14. Quick Lens
+
+Required presentation filters:
+
+```text
+BEST NOW
+NEAR ENTRY
+ONE BLOCKER
+EARLY FOLLOWER
+HIGH ROOM
+NON-CHASE
+MULTI-SOURCE
+EXTERNAL LEAD
+```
+
+Detailed filters may include:
+
+```text
+Action
+Stage
+Lane
+Role
+RS
+Flow
+Room
+Freshness
+Liquidity
+Source
+Window
+Sector
+```
+
+Two direct operator filters:
+
+```text
+Hide CHASE
+Hide NO ROOM
+```
+
+## 15. Why / Blocker / Next
+
+Every current candidate must expose an operational explanation.
+
+Example:
+
+```text
+WHY
+RS strong · sector participation · room +18%
+
+BLOCKER
+15M reclaim not confirmed
+
+NEXT
+reclaim + hold
+```
+
+or:
+
+```text
+WHY
+leader · flow strong · external confirmation
+
+BLOCKER
+CHASE / EXTENDED
+
+NEXT
+wait structural reset
+```
+
+Avoid generic final text such as only:
+
+```text
+wait canonical gate
+```
+
+when a more specific canonical blocker/next condition is already available.
+
+## 16. Proper alert workflow — reuse current P7 server infrastructure
+
+Do not build a second alert engine.
+
+Current production already provides:
+
+```text
+durable server intake
+server-side evaluation
+Custom Signal timer
+Telegram Custom Signal topic
+Live active-notification feed
+PRICE / MOVE / BS_ENTRY / CUSTOM_PLAN classes
+```
+
+This plan must reuse it.
+
+The remaining product gap is **one-click BS-aware alert creation**.
+
+## 17. One-click Blocker → Alert
+
+A candidate row or Candidate Workspace shows:
+
+```text
+BLOCKER
+CHASE
+
+NEXT
+healthy retest + revalidation
+
+[ ARM ALERT ]
+```
+
+The UI translates the current blocker/next condition into a supported alert
+condition set.
+
+Initial operator presets:
+
+```text
+NEAR ENTRY
+ENTRY NOW
+BLOCKER CLEARED
+CHASE RESET
+RETEST READY
+BREAKOUT CONFIRMED
+CUSTOM
+```
+
+Examples:
+
+| Current blocker | Suggested alert |
+|---|---|
+| CHASE / EXTENDED | CHASE RESET |
+| WAIT_RETEST | RETEST READY |
+| WAIT_RECLAIM | RECLAIM CONFIRMED |
+| WAIT_BOS | BREAKOUT / BOS CONFIRMED |
+| WAIT_15M_HL | 15M HL CONFIRMED |
+| FLOW_WEAK | FLOW RECOVERY, only if existing evidence supports it |
+| RS_WEAK | RS RECOVERY, only if existing evidence supports it |
+| NO_ROOM | ROOM REOPENED / resistance clear, if causally representable |
+| stale state | fresh BS revalidation / status transition |
+
+The implementation should first map to conditions already supported by the
+current server evaluator. Add a new alert condition only when a real evidence
+gap is proven.
+
+## 18. Alert UI must reflect actual production behavior
+
+The current product has already moved beyond a browser-only evaluator.
+
+Final UI wording must not mislead the operator with stale semantics such as:
+
+```text
+BROWSER LOCAL ALERTS
+tab must remain open
+```
+
+when the armed alert is actually enrolled into durable server evaluation.
+
+Target wording:
+
+```text
+ALERT CENTER
+Server evaluated · Web + Telegram delivery
+```
+
+Show per alert:
+
+```text
+SERVER STATE
+ARMED / TRIGGERED / CANCELLED / EXPIRED
+
+DELIVERY
+WEB
+TELEGRAM
+```
+
+Creating/arming an alert must remain silent on Telegram.
+Telegram is sent only after the server confirms an actual alert event.
+
+## 19. Requalification notification
+
+A proper alert must explain what changed.
+
+Example:
+
+```text
+GTCUSDT · REQUALIFICATION
+
+Previous:
+CHASE
+
+Trigger:
+CHASE RESET
+
+Current:
+Stage     HEALTHY RETEST
+RS        STRONG
+Flow      POSITIVE
+Room      +13.8%
+Window    ACTIVE
+
+BS:
+NEAR ENTRY
+
+Next:
+5M acceptance
+
+Canonical READY:
+NO
+```
+
+A triggered alert is a call to re-evaluate. It is not automatic BUY authority.
+
+## 20. Candidate Workspace boundary
+
+Candidate Workspace remains:
+
+```text
+focused single-symbol deep inspection
+5M / 15M / 1H and selectable TF
+SnR
+HH / HL / LH / LL
+canonical BS detail
+alert creation
+```
+
+Do not turn Candidate Workspace into another market-wide screener.
+
+## 21. Sector Rotation + Asset Intelligence relationship
+
+PR #716 documents:
+
+```text
+ASSET INTELLIGENCE
+SECTOR ROTATION INTELLIGENCE
+```
+
+They are optional enrichment dependencies for this funnel.
+
+Base reconciliation/four-candidate work must not wait for every future
+Asset/Rotation field to exist.
+
+When #716 evidence becomes available, it may add:
+
+```text
+sector
+leader / follower / laggard role
+rotation state
+asset quality
+liquidity quality
+FDV / float / unlock caution
+catalyst / security annotations
+```
+
+without creating a second shortlist owner.
+
+## 22. Work-in-progress compatibility audit — 2026-10-03
+
+Observed Git state before creating this plan:
+
+```text
+PR-A Performance Evidence Integrity
+#718 / #719 = MERGED / CLOSED
+
+PR-B Sonar Forward Review
+#720 = MERGED / CLOSED
+
+PR-C Trigger Multiplicity
+#721 / #722 = MERGED / CLOSED
+
+PR-D Phase10C Blocker Evaluation
+= next P0 research item in operator backlog
+
+PR #716 Asset Intelligence + Sector Rotation
+= OPEN, documentation/research plan
+
+PR #717 SWING lane-native invalidation forensic
+= OPEN, documentation/research only
+```
+
+Compatibility conclusion:
+
+```text
+THIS DOCUMENTATION PR
+= SAFE TO MERGE IN PARALLEL
+```
+
+Reason:
+- this PR adds one new plan file only;
+- no runtime file is changed;
+- no canonical contract is changed;
+- no research evaluator is changed;
+- no scheduler is changed;
+- no deployment is performed.
+
+Future implementation parallelism:
+
+| Current work | Conflict with Funnel implementation? | Rule |
+|---|---|---|
+| PR-D Phase10C blocker research | LOW | may run in parallel; Funnel consumes blocker result read-only |
+| PR-E R1-R5 disposition | LOW | no UI ownership overlap expected |
+| PR-F FAST_PULLBACK holdout | LOW | no UI ownership overlap; no new duplicate scheduler from Funnel |
+| PR-G Sonar S3 | LOW | Funnel reads evidence only; do not mutate S3 |
+| PR-H Sonar S4 | BLOCKED by PR-G, unrelated | do not couple Funnel delivery to S4 |
+| PR-I scheduler cleanup | LOW | Funnel must not add research schedulers |
+| PR-J legacy PR cleanup | NONE | repository housekeeping only |
+| PR #716 | MEDIUM documentation dependency only | rebase before implementation; enrich later, do not duplicate its schemas |
+| PR #717 | LOW | lane-invalidation research remains independent |
+
+Implementation file conflicts must still be checked immediately before each code
+PR because the Web presentation can move quickly.
+
+## 23. Implementation phases
+
+### K0 — Plan and no-conflict freeze
+
+This documentation PR.
+
+```text
+runtime change = NO
+```
+
+### K1 — Candidate Reconciliation Read Model
+
+Build a read-only server projection that:
+- unions all required candidate sources;
+- preserves exact identities/provenance;
+- emits current disposition for every protected candidate;
+- does not mutate source ranking or canonical BS.
+
+### K2 — Omission Guard + Four Candidate Selector
+
+Implement:
+- explicit exclusion reason for every protected candidate not in primary four;
+- four-slot primary shortlist;
+- empty slot semantics instead of weak padding;
+- deterministic ONE/SAND/GLMR/AI regression fixture.
+
+### K3 — Window-Aware Live Funnel
+
+Add:
+- current WIB session prior;
+- current window/context presentation;
+- Quick Lens;
+- Priority/Watch/Reentry/Captured/Not Now grouping;
+- no new market fetch if existing data is sufficient.
+
+No new shadow merely for WIB clock windows.
+
+### K4 — Why / Blocker / Next
+
+Normalize the human-readable operational reason from current BS evidence.
+
+### K5 — One-Click Blocker Alert
+
+Map current blocker/next into existing P7 server alert conditions.
+
+No second alert engine.
+
+### K6 — Alert UX Truthfulness
+
+Update stale browser-local wording and show:
+- server evaluation state;
+- Web delivery;
+- Telegram delivery;
+- event-only Telegram semantics.
+
+### K7 — Optional #716 Enrichment
+
+Consume Sector Rotation / Asset Intelligence only after their contracts are
+available. No hard dependency for K1–K6.
+
+### K8 — Production acceptance + docs
+
+Every code phase requires:
+- exact merged Git SHA;
+- focused tests + regression;
+- runtime/source hash parity;
+- current Live/Candidate Workspace HTTP acceptance;
+- P7 alert/feed regression;
+- deployment receipt;
+- Git documentation update.
+
+## 24. Acceptance criteria
+
+The implementation is not complete until:
+
+```text
+PRIMARY_SHORTLIST_SLOTS = 4
+
+protected candidate omitted without reason = 0
+
+ONE/SAND/GLMR/AI reconciliation regression = PASS
+
+Pure BS selected candidate can disappear silently = NO
+Fast Strength active candidate can disappear silently = NO
+Second Leg / Early Armed candidate can disappear silently = NO
+same-opportunity recent READY can disappear silently = NO
+
+old unrelated READY contaminates current priority = NO
+
+Market Window displays existing historical prior = YES
+new WIB-only shadow requirement = NO
+
+Live operator can filter to four priority candidates = YES
+Live operator can see Why / Blocker / Next = YES
+Candidate Workspace remains deep-inspection owner = YES
+
+one-click blocker alert = YES
+server-side durable evaluation reused = YES
+Telegram actual-event delivery preserved = YES
+ARMED sends Telegram = NO
+
+new decision score = NO
+new canonical READY authority = NO
+BE mutation = NO
+LIVE order mutation = NO
+```
+
+## 25. Change-control declaration
+
+```text
+CHANGE_ID=SPOT_V4_FOUR_CANDIDATE_FUNNEL_RECONCILIATION_ALERT_V1_PLAN
+PLAN=FOUR_CANDIDATE_WINDOW_AWARE_RECONCILIATION_AND_ALERT_WORKFLOW
+SECTOR_OWNER=WEB_PRESENTATION_READ_MODEL + EXISTING_P7_ALERT_PRESENTATION
+CHANGE_TYPE=DOCUMENTATION_ONLY
+CANONICAL_BEHAVIOR_CHANGE=NO
+DIRECTLY_AFFECTED=docs/plans only
+INDIRECTLY_AFFECTED=future Web candidate read-model and P7 alert UX
+EXPLICITLY_UNCHANGED=Discovery producers, Opportunity authority, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, Canonical READY, PAPER, Signal Dev, BE, LIVE
+INPUT_CONTRACT_CHANGE=NO
+OUTPUT_CONTRACT_CHANGE=NO
+SCHEMA_VERSION_BEFORE=NONE
+SCHEMA_VERSION_AFTER=NONE
+RESEARCH_EVIDENCE=PR582_WINDOW_AUDIT + 20261003_VPS_WINDOW_REAUDIT + ONE_SAND_GLMR_AI_RECONCILIATION_CASE
+HOLDOUT=NOT_APPLICABLE_DOCUMENTATION_PLAN
+FORWARD_VALIDATION=NOT_REQUIRED_FOR_EXISTING_WIB_SESSION_PRIOR_PRESENTATION
+REPLACED_RULE=NONE
+RETIRED_COMPONENTS=NONE
+ROLLBACK_TARGET=DELETE_DOCUMENTATION_PLAN
+DEPLOY_SHA=NOT_APPLICABLE
+RUNTIME_PARITY=NOT_APPLICABLE
+DOCUMENTATION_UPDATED=YES
+```
+
+## 26. Explicit non-actions
+
+```text
+DO NOT create another market screener.
+DO NOT create another alert engine.
+DO NOT create another Telegram route unless current P7 route cannot satisfy the requirement.
+DO NOT start a new shadow merely to re-prove A-D WIB windows.
+DO NOT use window time as automatic BUY/NO-BUY authority.
+DO NOT let external/Sonar evidence bypass BS.
+DO NOT allow one discovery source to erase another source silently.
+DO NOT use old READY forever by symbol only.
+DO NOT pad the primary four with weak candidates.
+DO NOT create a new opaque trade score.
+DO NOT mutate BE or LIVE execution.
+```
