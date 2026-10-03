@@ -1,3 +1,24 @@
+## P6 A4 ALIGNED COHORT ACCEPTED — 2026-10-03
+
+~~~text
+temporal alignment = 0 ms
+A3.1 covers A3.2 = YES
+A3.2 = 103/103 symbols, 516/516 unique fills
+A4.0 = PASS
+A4.1 = PASS
+~~~
+
+But accounting remains blocked:
+
+~~~text
+A4.2 trade-basis candidates = 10
+quantity reconciled = 0
+trade-basis mismatch = 10
+realized-PnL-ready assets = 0
+~~~
+
+Next task: P6 A4.2 Reconciliation Root-Cause Forensic. Do not emit realized PnL until that gate resolves the mismatch.
+
 ## P6 A4 TEMPORAL REPAIR — ROOT REFRESH REQUIRED
 
 The prior A4.0/A4.1 cohort is temporally inconsistent and must not be used for
