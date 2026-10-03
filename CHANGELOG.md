@@ -1,3 +1,11 @@
+## 2026-10-04 — P7 Live K6 / Custom distinction
+
+- Live Alert / Signal Notifications now labels each row as `K6` or `CUSTOM` while preserving one shared P7 feed.
+- K6 is derived only from `BS_CONDITION` / `LIVE_FUNNEL_ONE_CLICK_ALERT`; all Candidate Workspace manual alert classes remain `CUSTOM`.
+- Detail modal now includes an explicit Source field.
+- Fixed nested modal scrolling by keeping a single inner vertical scroll owner.
+- No evaluator, trigger, expiry, Telegram, Canonical READY, PAPER, BE, or LIVE-order semantics changed.
+
 ## 2026-10-04 — P7 Active Alert Queue production acceptance
 
 - Deployed presentation SHA `7f8f5db762dcd6085da2e088f60a20db55269093` for Candidate Workspace Active Alerts cleanup.
