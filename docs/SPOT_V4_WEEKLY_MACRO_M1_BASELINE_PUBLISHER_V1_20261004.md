@@ -42,3 +42,33 @@ M1_TARGETED_TESTS=17/17 PASS
 
 Deployment SHA, runtime parity and production receipt are appended only after
 an exact-SHA controlled deployment.
+
+## Controlled deployment closeout
+
+DEPLOY_SHA=09fb20ab2e213ead74794b289cb4647521f80647
+SOURCE_HASH_PARITY=3/3 PASS
+PY_COMPILE=PASS
+RUNTIME_VALIDATE_SMOKE=PASS
+RUNTIME_PUBLISH_ISOLATED_SMOKE=PASS
+LEGACY_NAMESPACE_MUTATION=NO
+PRESENTATION_SYMLINK_UNCHANGED=YES
+CUSTOM_SIGNAL_SYMLINK_UNCHANGED=YES
+UNIFIED_BS_TIMER=ACTIVE_ENABLED
+CUSTOM_SIGNAL_TIMER=ACTIVE_ENABLED
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+NEW_SERVICE=NO
+NEW_TIMER=NO
+SERVICE_RESTART=NO
+DECISION_AUTHORITY=NONE
+READY_EFFECT=NONE
+EXECUTION_EFFECT=NONE
+FINAL_STATUS=PASS_MACRO_M1_CONTROLLED_DEPLOY
+
+Runtime receipt:
+research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M1-09fb20ab2e213ead74794b289cb4647521f80647-20261003T225014Z/deploy.receipt.txt
+
+No production weekly baseline was activated during deployment. The publisher was
+smoke-tested against an isolated temporary state root only. The production M1
+namespace is ready for the first real SOP-derived Weekly Macro baseline.
