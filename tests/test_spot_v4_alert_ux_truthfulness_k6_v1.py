@@ -88,7 +88,7 @@ def test_k6_live_ui_shows_server_web_telegram_separately():
     assert "function liveAlertTelegram(row)" in js
     assert 'return current === "ARMED"' in js
     assert "EVENT ONLY · WAIT" in js
-    assert "<th>Server Eval</th><th>Web</th><th>Telegram</th>" in html
+    assert "<th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
     assert "Telegram bersifat event-only" in html
     assert "/static/app.js?v=k6c1" in html
 
