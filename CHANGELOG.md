@@ -4264,3 +4264,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   policy-driven priced-in classification, reaction timing, and catalyst state.
 - Rejects future evidence relative to the snapshot cutoff.
 - No new service/timer and no READY, Paper, Telegram, BE, or LIVE mutation.
+
+## 2026-10-04 — Weekly Macro M4 Current Macro Context
+
+- Added SPOT_V4_CURRENT_MACRO_CONTEXT_V1.
+- Unified Market Context is now schema 1.5.0 with shared
+  current_macro_context plus per-opportunity macro_context_ref.
+- Macro evidence is point-in-time causal; future evidence cannot be attached to
+  an earlier market-context cycle.
+- Macro stale/unavailable degrades only the additive macro plane and does not
+  fail existing BTC/coin/relative-strength core completeness.
+- No new service/timer and no READY, Paper, Telegram, BE, or LIVE mutation.

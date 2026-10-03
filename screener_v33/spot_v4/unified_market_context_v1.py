@@ -17,6 +17,8 @@ import math
 from pathlib import Path
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.current_macro_context_v1 import macro_context_ref
+
 from screener_v33.spot_v4.causal_market_context_v1 import (
     btc_context,
     load_usdt_history,
@@ -26,7 +28,7 @@ from screener_v33.spot_v4.causal_market_context_v1 import (
 )
 
 MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -682,6 +684,7 @@ def build_market_context_registry(
     usdt_history_path: Path,
     evaluated_at: Any = None,
     upstream_max_age_minutes: float = 15.0,
+    current_macro_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     if str(unified_state.get("model") or "") != UPSTREAM_MODEL:
         raise ValueError("UNIFIED_OPPORTUNITY_MODEL_MISMATCH")
@@ -691,6 +694,25 @@ def build_market_context_registry(
         raise ValueError("UNIFIED_OPPORTUNITY_EVALUATED_AT_INVALID")
 
     observed = _parse_dt(evaluated_at) or datetime.now(UTC)
+    macro_context = dict(current_macro_context or {})
+    if not macro_context:
+        macro_context = {
+            "schema": "SPOT_V4_CURRENT_MACRO_CONTEXT_V1",
+            "schema_version": "1.0.0",
+            "status": "UNAVAILABLE",
+            "macro_context_id": None,
+            "as_of_timestamp": _iso(observed),
+            "baseline_id": None,
+            "active_revision_id": None,
+            "event_state_id": None,
+            "reaction_snapshot_id": None,
+            "source_complete": False,
+            "degraded_sources": ["MACRO_CONTEXT_NOT_SUPPLIED"],
+            "decision_authority": "NONE",
+            "ready_effect": "NONE",
+            "execution_effect": "NONE",
+        }
+    macro_ref = macro_context_ref(macro_context, observed_at=observed)
     source_age_seconds = (observed - source_evaluated).total_seconds()
     if source_age_seconds < -1.0:
         raise ValueError("UNIFIED_OPPORTUNITY_FROM_FUTURE")
@@ -783,6 +805,7 @@ def build_market_context_registry(
                     "observed_at": _iso(observed),
                     "context_complete": False,
                     "causal_boundary_verified": False,
+                    "macro_context_ref": dict(macro_ref),
                     "error_code": "SYMBOL_MISSING",
                     "decision_authority": DECISION_AUTHORITY,
                     "execution_effect": EXECUTION_EFFECT,
@@ -890,10 +913,12 @@ def build_market_context_registry(
                 "usdt_d_gate_applied": completeness["usdt_d_gate_applied"],
                 "context_required_components": completeness["required_components"],
                 "context_telemetry_only_components": completeness["telemetry_only_components"],
+                "macro_context_ref": dict(macro_ref),
                 "source_cutoffs": {
                     "btc_closed_bar_cutoff_at": btc.get("btc_closed_bar_cutoff_at"),
                     "coin_closed_bar_cutoff_at": coin.get("closed_bar_cutoff_at"),
                     "usdt_d_sample_at": usdt.get("usdt_d_sample_at"),
+                    "macro_context_as_of": macro_ref.get("macro_context_as_of"),
                 },
                 "causal_boundary_verified": causal_verified,
                 "retrospective_join": False,
@@ -965,6 +990,15 @@ def build_market_context_registry(
             "usdt_d_gate_applied_when_telemetry_only": False,
             "threshold_change": False,
             "decision_authority": DECISION_AUTHORITY,
+        },
+        "current_macro_context": macro_context,
+        "macro_context_policy": {
+            "role": "ADDITIVE_CONTEXT_ONLY",
+            "core_context_gate": False,
+            "stale_or_unavailable_behavior": "DEGRADE_MACRO_ONLY",
+            "decision_authority": DECISION_AUTHORITY,
+            "ready_effect": "NONE",
+            "execution_effect": EXECUTION_EFFECT,
         },
         "contexts": contexts,
         "source_identity_preserved": True,

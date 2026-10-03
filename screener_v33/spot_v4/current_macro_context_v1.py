@@ -1,0 +1,449 @@
+from __future__ import annotations
+
+"""MACRO-M4 point-in-time Current Macro Context.
+
+Builds one shared, observational macro context for a Unified BS cycle from the
+active frozen baseline plus the newest causally-valid M2/M3 evidence. Missing or
+stale macro evidence degrades only the macro plane; it never fails core market
+context.
+"""
+
+from datetime import UTC, datetime
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+from zoneinfo import ZoneInfo
+
+from .macro_baseline_v1 import validate_baseline
+
+MODEL = "SPOT_V4_CURRENT_MACRO_CONTEXT_V1"
+SCHEMA_VERSION = "1.0.0"
+WIB = ZoneInfo("Asia/Jakarta")
+DECISION_AUTHORITY = "NONE"
+READY_EFFECT = "NONE"
+EXECUTION_EFFECT = "NONE"
+
+
+class CurrentMacroContextError(ValueError):
+    pass
+
+
+def _mapping(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        try:
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        return None
+    return dt.astimezone(UTC)
+
+
+def _iso(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _hash(payload: Mapping[str, Any]) -> str:
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    return "CMC-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, json.JSONDecodeError) as exc:
+        raise CurrentMacroContextError(f"MACRO_STATE_JSON_INVALID:{path}:{exc}") from exc
+    if not isinstance(value, Mapping):
+        raise CurrentMacroContextError(f"MACRO_STATE_JSON_NOT_OBJECT:{path}")
+    return dict(value)
+
+
+def _unavailable(as_of: datetime, reason: str, degraded: Sequence[str] = ()) -> dict[str, Any]:
+    row = {
+        "schema": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "macro_context_id": None,
+        "status": "UNAVAILABLE",
+        "generated_at": _iso(as_of),
+        "as_of_timestamp": _iso(as_of),
+        "as_of_wib": as_of.astimezone(WIB).isoformat(),
+        "baseline_id": None,
+        "active_revision_id": None,
+        "week_id": None,
+        "sop_version": None,
+        "event_state_id": None,
+        "reaction_snapshot_id": None,
+        "weekly_regime": None,
+        "macro_cluster_state": {},
+        "macro_consistency": None,
+        "financial_conditions": None,
+        "liquidity_regime": None,
+        "macro_confidence": None,
+        "btc_base_path": [],
+        "btc_bull_path": [],
+        "btc_bear_path": [],
+        "btc_bull_switch": None,
+        "btc_bear_switch": None,
+        "btc_path_state": "UNAVAILABLE",
+        "major_support": [],
+        "major_resistance": [],
+        "next_event_id": None,
+        "next_event_name": None,
+        "next_event_at_wib": None,
+        "minutes_to_event": None,
+        "event_cluster_id": None,
+        "event_risk": None,
+        "previous_original": None,
+        "previous_revised": None,
+        "consensus": None,
+        "actual": None,
+        "actual_verified": False,
+        "surprise": None,
+        "surprise_class": None,
+        "pre_priced_state": "UNAVAILABLE",
+        "reaction_timing": "UNAVAILABLE",
+        "catalyst_state": "UNAVAILABLE",
+        "transmission_conflict_state": "UNAVAILABLE",
+        "US2Y": None,
+        "US10Y": None,
+        "DXY": None,
+        "VIX": None,
+        "oil": None,
+        "equity_risk": None,
+        "ETF_or_institutional_state": None,
+        "btc_price": None,
+        "btc_technical_acceptance": None,
+        "btc_OI": None,
+        "btc_funding": None,
+        "btc_taker": None,
+        "btc_spot_flow": None,
+        "path_status": "UNAVAILABLE",
+        "reforecast_required": False,
+        "rebase_reason": None,
+        "macro_alignment": "UNAVAILABLE",
+        "macro_risk": "UNAVAILABLE",
+        "source_freshness": [],
+        "source_complete": False,
+        "degraded_sources": [reason, *list(degraded)],
+        "decision_authority": DECISION_AUTHORITY,
+        "ready_effect": READY_EFFECT,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+    return row
+
+
+def _choose_causal(rows: Sequence[Mapping[str, Any]], *, as_of: datetime, schema: str) -> dict[str, Any] | None:
+    eligible: list[tuple[datetime, dict[str, Any]]] = []
+    for raw in rows:
+        if raw.get("schema") != schema:
+            continue
+        stamp = _parse_dt(raw.get("observed_at"))
+        if stamp is None or stamp > as_of:
+            continue
+        eligible.append((stamp, dict(raw)))
+    if not eligible:
+        return None
+    eligible.sort(key=lambda pair: pair[0])
+    return eligible[-1][1]
+
+
+def _next_event(baseline: Mapping[str, Any], as_of: datetime) -> dict[str, Any] | None:
+    candidates: list[tuple[datetime, dict[str, Any]]] = []
+    for raw in baseline.get("scheduled_events") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        stamp = _parse_dt(raw.get("scheduled_at_utc"))
+        if stamp is None or stamp < as_of:
+            continue
+        candidates.append((stamp, dict(raw)))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda pair: pair[0])
+    return candidates[0][1]
+
+
+def build_current_macro_context(
+    *,
+    baseline: Mapping[str, Any] | None,
+    as_of: Any,
+    event_states: Sequence[Mapping[str, Any]] = (),
+    reaction_snapshots: Sequence[Mapping[str, Any]] = (),
+    active_revision: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    point = _parse_dt(as_of)
+    if point is None:
+        raise CurrentMacroContextError("MACRO_CONTEXT_AS_OF_INVALID")
+    if not baseline:
+        return _unavailable(point, "ACTIVE_BASELINE_MISSING")
+
+    try:
+        base = validate_baseline(baseline, require_content_hash=("content_hash" in baseline))
+    except Exception as exc:
+        return _unavailable(point, f"ACTIVE_BASELINE_INVALID:{type(exc).__name__}")
+
+    generated = _parse_dt(base.get("generated_at"))
+    valid_from = _parse_dt(base.get("valid_from"))
+    valid_until = _parse_dt(base.get("valid_until"))
+    degraded: list[str] = []
+    if generated is None or generated > point:
+        return _unavailable(point, "ACTIVE_BASELINE_FUTURE_OR_INVALID")
+    if valid_from is not None and point < valid_from:
+        return _unavailable(point, "ACTIVE_BASELINE_NOT_YET_VALID")
+    status = "AVAILABLE"
+    if valid_until is not None and point >= valid_until:
+        status = "STALE"
+        degraded.append("ACTIVE_BASELINE_EXPIRED")
+
+    event = _choose_causal(
+        event_states, as_of=point, schema="SPOT_V4_MACRO_EVENT_STATE_V1"
+    )
+    reaction = _choose_causal(
+        reaction_snapshots, as_of=point, schema="SPOT_V4_MACRO_REACTION_SNAPSHOT_V1"
+    )
+    if reaction and event and reaction.get("event_id") != event.get("event_id"):
+        degraded.append("REACTION_EVENT_MISMATCH")
+        reaction = None
+    if reaction and not event:
+        degraded.append("REACTION_WITHOUT_CAUSAL_EVENT_STATE")
+        reaction = None
+
+    revision = dict(active_revision) if isinstance(active_revision, Mapping) else {}
+    revision_at = _parse_dt(revision.get("activated_at") or revision.get("observed_at"))
+    if revision and (revision_at is None or revision_at > point):
+        degraded.append("ACTIVE_REVISION_FUTURE_OR_INVALID")
+        revision = {}
+
+    path = _mapping(base.get("btc_path"))
+    next_event = _next_event(base, point)
+    next_at = _parse_dt(next_event.get("scheduled_at_utc")) if next_event else None
+    minutes_to_event = (
+        round((next_at - point).total_seconds() / 60.0, 3)
+        if next_at is not None else None
+    )
+
+    cross = _mapping(reaction.get("cross_market")) if reaction else {}
+    flow = _mapping(reaction.get("flow")) if reaction else {}
+    futures = _mapping(flow.get("futures"))
+    spot = _mapping(flow.get("spot"))
+    technical = _mapping(reaction.get("technical")) if reaction else {}
+
+    event_lifecycle = str(event.get("lifecycle") or "") if event else ""
+    if revision:
+        path_status = str(revision.get("path_status") or "MINOR_REVISE")
+    elif event_lifecycle in {"OFFICIAL_ACTUAL", "TRANSMISSION_PENDING", "REACTION_PENDING"} and not reaction:
+        path_status = "UNRESOLVED"
+    else:
+        path_status = "KEEP"
+
+    event_id = event.get("event_id") if event else None
+    event_cluster_id = event.get("event_cluster_id") if event else (
+        next_event.get("event_cluster_id") if next_event else None
+    )
+    current_event = event if event else next_event or {}
+    identity = {
+        "baseline_id": base.get("baseline_id"),
+        "active_revision_id": revision.get("revision_id"),
+        "event_state_id": event.get("event_state_id") if event else None,
+        "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
+        "as_of": _iso(point),
+    }
+
+    freshness = [{
+        "source": "MACRO_BASELINE",
+        "source_id": base.get("baseline_id"),
+        "observed_at": base.get("generated_at"),
+        "age_seconds": max(0.0, (point - generated).total_seconds()) if generated else None,
+    }]
+    if event:
+        event_at = _parse_dt(event.get("observed_at"))
+        freshness.append({
+            "source": "MACRO_EVENT_STATE",
+            "source_id": event.get("event_state_id"),
+            "observed_at": event.get("observed_at"),
+            "age_seconds": max(0.0, (point-event_at).total_seconds()) if event_at else None,
+        })
+    if reaction:
+        reaction_at = _parse_dt(reaction.get("observed_at"))
+        freshness.append({
+            "source": "MACRO_REACTION_SNAPSHOT",
+            "source_id": reaction.get("reaction_snapshot_id"),
+            "observed_at": reaction.get("observed_at"),
+            "age_seconds": max(0.0, (point-reaction_at).total_seconds()) if reaction_at else None,
+        })
+
+    source_complete = status == "AVAILABLE" and not degraded
+    return {
+        "schema": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "macro_context_id": _hash(identity),
+        "status": status,
+        "generated_at": _iso(point),
+        "as_of_timestamp": _iso(point),
+        "as_of_wib": point.astimezone(WIB).isoformat(),
+        "baseline_id": base.get("baseline_id"),
+        "active_revision_id": revision.get("revision_id"),
+        "week_id": base.get("week_id"),
+        "sop_version": base.get("sop_version"),
+        "event_state_id": event.get("event_state_id") if event else None,
+        "reaction_snapshot_id": reaction.get("reaction_snapshot_id") if reaction else None,
+        "weekly_regime": revision.get("weekly_regime", base.get("weekly_regime")),
+        "macro_cluster_state": revision.get("macro_cluster_state", base.get("macro_cluster_state")),
+        "macro_consistency": revision.get("macro_consistency", base.get("macro_consistency")),
+        "financial_conditions": revision.get("financial_conditions", base.get("financial_conditions")),
+        "liquidity_regime": revision.get("liquidity_regime", base.get("liquidity_regime")),
+        "macro_confidence": revision.get("macro_confidence", base.get("macro_confidence")),
+        "btc_base_path": revision.get("btc_base_path", path.get("base") or []),
+        "btc_bull_path": revision.get("btc_bull_path", path.get("bull") or []),
+        "btc_bear_path": revision.get("btc_bear_path", path.get("bear") or []),
+        "btc_bull_switch": revision.get("btc_bull_switch", path.get("bull_switch")),
+        "btc_bear_switch": revision.get("btc_bear_switch", path.get("bear_switch")),
+        "btc_path_state": revision.get("btc_path_state", path_status),
+        "major_support": revision.get("major_support", base.get("major_support") or []),
+        "major_resistance": revision.get("major_resistance", base.get("major_resistance") or []),
+        "next_event_id": next_event.get("event_id") if next_event else None,
+        "next_event_name": next_event.get("event_name") if next_event else None,
+        "next_event_at_wib": next_event.get("release_time_wib") if next_event else None,
+        "minutes_to_event": minutes_to_event,
+        "event_cluster_id": event_cluster_id,
+        "event_risk": current_event.get("event_risk") or current_event.get("importance"),
+        "previous_original": event.get("previous_original") if event else current_event.get("previous_original"),
+        "previous_revised": event.get("previous_revised") if event else current_event.get("previous_revised"),
+        "consensus": event.get("consensus") if event else current_event.get("consensus"),
+        "actual": event.get("actual") if event else None,
+        "actual_verified": bool(event.get("actual_verified")) if event else False,
+        "surprise": event.get("surprise_value") if event else None,
+        "surprise_class": event.get("surprise_class") if event else None,
+        "pre_priced_state": reaction.get("pre_priced_state", "UNRESOLVED") if reaction else "UNRESOLVED",
+        "reaction_timing": reaction.get("reaction_timing", "UNRESOLVED") if reaction else "UNRESOLVED",
+        "catalyst_state": reaction.get("catalyst_state", "UNRESOLVED") if reaction else "UNRESOLVED",
+        "transmission_conflict_state": reaction.get("transmission_conflict_state", "UNRESOLVED") if reaction else "UNRESOLVED",
+        "US2Y": _mapping(cross.get("us2y")).get("value"),
+        "US10Y": _mapping(cross.get("us10y")).get("value"),
+        "DXY": _mapping(cross.get("dxy")).get("value"),
+        "VIX": _mapping(cross.get("vix")).get("value"),
+        "oil": _mapping(cross.get("oil")).get("value"),
+        "equity_risk": _mapping(cross.get("equity_risk")).get("value"),
+        "ETF_or_institutional_state": reaction.get("ETF_or_institutional_state") if reaction else None,
+        "btc_price": _mapping(reaction.get("btc")).get("price") if reaction else None,
+        "btc_technical_acceptance": technical.get("acceptance"),
+        "btc_OI": _mapping(futures.get("open_interest")).get("current_value"),
+        "btc_funding": futures.get("funding_rate_pct"),
+        "btc_taker": futures.get("taker_buy_sell_ratio"),
+        "btc_spot_flow": {
+            "volume_1h_quote": spot.get("volume_1h_quote"),
+            "rvol_1h_vs_prior3h": spot.get("rvol_1h_vs_prior3h"),
+            "taker_buy_ratio_1h": spot.get("taker_buy_ratio_1h"),
+        } if reaction else None,
+        "path_status": path_status,
+        "reforecast_required": bool(revision.get("reforecast_required", False)),
+        "rebase_reason": revision.get("rebase_reason"),
+        "macro_alignment": revision.get("macro_alignment", "UNRESOLVED"),
+        "macro_risk": revision.get("macro_risk", "UNRESOLVED"),
+        "source_freshness": freshness,
+        "source_complete": source_complete,
+        "degraded_sources": degraded,
+        "decision_authority": DECISION_AUTHORITY,
+        "ready_effect": READY_EFFECT,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+
+
+def _collect_state_rows(root: Path, subdir: str) -> list[dict[str, Any]]:
+    base = root / subdir
+    if not base.exists():
+        return []
+    out: list[dict[str, Any]] = []
+    for path in base.rglob("*.json"):
+        if path.name == "latest.json":
+            continue
+        try:
+            row = _read_json(path)
+        except CurrentMacroContextError:
+            continue
+        if row:
+            out.append(row)
+    return out
+
+
+def build_current_macro_context_from_state_root(
+    state_root: Path | str,
+    *,
+    as_of: Any,
+) -> dict[str, Any]:
+    root = Path(state_root)
+    point = _parse_dt(as_of)
+    if point is None:
+        raise CurrentMacroContextError("MACRO_CONTEXT_AS_OF_INVALID")
+
+    pointer = _read_json(root / "macro_baseline_active.json")
+    baseline: dict[str, Any] | None = None
+    if pointer:
+        activated = _parse_dt(pointer.get("activated_at"))
+        if activated is None or activated > point:
+            return _unavailable(point, "ACTIVE_BASELINE_POINTER_FUTURE_OR_INVALID")
+        baseline_path = Path(str(pointer.get("baseline_path") or ""))
+        candidates = []
+        if str(baseline_path):
+            candidates.append(baseline_path if baseline_path.is_absolute() else root / baseline_path)
+        if pointer.get("baseline_id"):
+            candidates.append(root / "baselines" / f"{pointer['baseline_id']}.json")
+        candidates.append(root / "latest_baseline.json")
+        for path in candidates:
+            try:
+                baseline = _read_json(path)
+            except CurrentMacroContextError:
+                continue
+            if baseline:
+                break
+
+    revision = _read_json(root / "macro_revision_active.json")
+    events = _collect_state_rows(root, "events")
+    reactions = _collect_state_rows(root, "reaction_snapshots")
+    return build_current_macro_context(
+        baseline=baseline,
+        as_of=point,
+        event_states=events,
+        reaction_snapshots=reactions,
+        active_revision=revision,
+    )
+
+
+def macro_context_ref(context: Mapping[str, Any], *, observed_at: Any) -> dict[str, Any]:
+    point = _parse_dt(observed_at)
+    as_of = _parse_dt(context.get("as_of_timestamp"))
+    if point is None:
+        raise CurrentMacroContextError("MARKET_CONTEXT_OBSERVED_AT_INVALID")
+    if as_of is not None and as_of > point:
+        raise CurrentMacroContextError("MACRO_CONTEXT_FROM_FUTURE")
+    return {
+        "status": context.get("status") or "UNAVAILABLE",
+        "macro_context_id": context.get("macro_context_id"),
+        "macro_context_as_of": context.get("as_of_timestamp"),
+        "baseline_id": context.get("baseline_id"),
+        "active_revision_id": context.get("active_revision_id"),
+        "event_state_id": context.get("event_state_id"),
+        "reaction_snapshot_id": context.get("reaction_snapshot_id"),
+        "source_complete": bool(context.get("source_complete")),
+        "degraded_sources": list(context.get("degraded_sources") or []),
+        "decision_authority": DECISION_AUTHORITY,
+        "ready_effect": READY_EFFECT,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+
+
+__all__ = [
+    "MODEL", "SCHEMA_VERSION", "build_current_macro_context",
+    "build_current_macro_context_from_state_root", "macro_context_ref",
+    "CurrentMacroContextError",
+]

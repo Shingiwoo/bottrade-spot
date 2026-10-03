@@ -12,6 +12,10 @@ import tempfile
 import time
 
 from screener_v33.client import BinancePublicClient
+from screener_v33.spot_v4.current_macro_context_v1 import (
+    build_current_macro_context_from_state_root,
+)
+
 from screener_v33.spot_v4.unified_market_context_v1 import (
     _market_pressure_resilience_v2,
     apply_resilience_memory,
@@ -31,6 +35,10 @@ DEFAULT_USDTD_HISTORY = Path(
 DEFAULT_STATE_ROOT = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_unified_market_context_v1"
+)
+DEFAULT_MACRO_STATE_ROOT = Path(
+    "/home/coin_screener_v4_0_0_rc1_1/research/"
+    "spot_v4_weekly_macro_context_v1"
 )
 
 DEFAULT_FRESH_ROTATION = Path(
@@ -283,11 +291,16 @@ def _run_once(args) -> int:
             "error": f"{type(exc).__name__}:{exc}",
         }
 
+    macro_context = build_current_macro_context_from_state_root(
+        args.macro_state_root,
+        as_of=datetime.now(UTC),
+    )
     current = build_market_context_registry(
         unified_state=unified,
         client=BinancePublicClient(),
         usdt_history_path=args.usdt_d_history,
         upstream_max_age_minutes=args.upstream_max_age_minutes,
+        current_macro_context=macro_context,
     )
     current = apply_resilience_memory(prior, current)
     events = classify_context_changes(prior, current)
@@ -325,6 +338,15 @@ def _run_once(args) -> int:
             "upstream": current["upstream"],
             "counts": current["counts"],
             "global_errors": current["global_errors"],
+            "macro_context": {
+                "status": macro_context.get("status"),
+                "macro_context_id": macro_context.get("macro_context_id"),
+                "baseline_id": macro_context.get("baseline_id"),
+                "source_complete": macro_context.get("source_complete"),
+                "degraded_sources": macro_context.get("degraded_sources"),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
             "usdt_d_refresh": usdt_refresh,
             "market_mover_resilience_fallback": mover_fallback_status,
             "events_emitted": len(events),
@@ -358,6 +380,7 @@ def main() -> int:
         default=DEFAULT_USDTD_HISTORY,
     )
     parser.add_argument("--state-root", type=Path, default=DEFAULT_STATE_ROOT)
+    parser.add_argument("--macro-state-root", type=Path, default=DEFAULT_MACRO_STATE_ROOT)
     parser.add_argument("--upstream-max-age-minutes", type=float, default=15.0)
     args = parser.parse_args()
 

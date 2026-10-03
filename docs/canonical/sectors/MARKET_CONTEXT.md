@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.6.0**
+VERSION: **1.7.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -272,3 +272,35 @@ execution_effect=NONE
 
 Canonical CURRENT_MACRO_CONTEXT and Unified Market Context consumption remain
 MACRO-M4 scope.
+
+## Weekly Macro current-context integration — v1.7 / Unified Market Context 1.5.0
+
+MACRO-M4 introduces SPOT_V4_CURRENT_MACRO_CONTEXT_V1 and integrates it
+additively into SPOT_V4_UNIFIED_MARKET_CONTEXT_V1 schema 1.5.0.
+
+One shared Current Macro Context is built per Unified BS market-context cycle
+from the active frozen baseline plus the newest event/reaction evidence whose
+timestamps are at or before the cycle cutoff. Future event/reaction evidence is
+never backfilled.
+
+Each Unified Market Context registry stores the full shared current_macro_context;
+every opportunity row stores a bounded macro_context_ref containing:
+- macro_context_id;
+- macro_context_as_of;
+- baseline_id;
+- active_revision_id;
+- event_state_id;
+- reaction_snapshot_id;
+- status/completeness/degradation evidence.
+
+Macro availability is explicitly fail-open for the existing core market context.
+AVAILABLE / STALE / UNAVAILABLE do not change the required BTC + coin closed-bar
++ relative-strength context_complete calculation. Stale/unavailable macro
+evidence is exposed as degraded telemetry and may not fabricate missing facts.
+
+The macro plane remains:
+decision_authority=NONE
+ready_effect=NONE
+execution_effect=NONE
+
+M4 does not add UI, alert routing, revision publishing, or accuracy scoring.
