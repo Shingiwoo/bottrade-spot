@@ -1,6 +1,6 @@
 # Spot V4 — P1.5 Sonar→BS Conversion Attribution V1
 
-Status: **SOURCE COMPLETE / PREDEPLOY VALIDATION PASS / RUNTIME CUTOVER PENDING**
+Status: **RUNTIME CUTOVER PASS / FORWARD COHORT COMPLETE / MANUAL REVIEW COMPLETE / REPAIR PLAN READY**
 Date: **2026-10-02**
 
 ## Objective
@@ -404,3 +404,52 @@ The engineering repair is deployed and operating. Full P1.5 evidence acceptance 
 Canonical runtime receipt:
 
 `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_P1_5_SONAR_BS_CONVERSION-7006b290-20261002T101600Z/deploy.receipt.txt`
+
+## Forward cohort manual-review closeout — 2026-10-03
+
+The historical cutover notes above are preserved as deployment provenance. The P1.5 forward cohort has now completed its bounded collection and manual conversion review.
+
+```text
+COHORT_COUNT                  = 60 / 60
+RESOLVED_6H_COUNT             = 60 / 60
+REVIEW_SAMPLE_SUFFICIENT      = true
+RUNTIME_VERDICT               = READY_FOR_MANUAL_CONVERSION_REVIEW
++4_WITHIN_6H                  = 14 / 60
++8_WITHIN_6H                  = 6 / 60
+OPPORTUNITY_SEEN              = 44
+GENERATION_SEEN               = 34
+ENTRYABLE_SEEN                = 20
+QUALIFIED_SEEN                = 7
+CANONICAL_READY_SEEN          = 7
+PAPER_ADMITTED                = 0
+PAPER_SUPPRESSED              = 6
+```
+
+Winner conversion before first +4:
+
+```text
+Unified Opportunity before +4 = 12 / 14
+Generation before +4          = 5 / 14
+Entryable before +4           = 4 / 14
+Qualified before +4           = 2 / 14
+Canonical READY before +4     = 2 / 14
+PAPER admitted before +4      = 0 / 14
+```
+
+Manual-review conclusion:
+
+```text
+SONAR DETECTION                = KEEP
+DIRECT SONAR -> ENTRY          = REJECT
+OPPORTUNITY -> GENERATION      = REPAIR PRIORITY #1
+ENTRYABLE -> QUALIFICATION     = REPAIR PRIORITY #2
+FAST PAPER ADMISSION           = KEEP FOR NOW
+SONAR PROMOTION                = NOT YET
+SONAR RETIRE                   = NO
+```
+
+Detailed forensic findings, acceptance gates, explicit non-actions, and staged S1-S6 repair plan are frozen in:
+
+`docs/releases/SPOT_V4_SONAR_P1_5_MANUAL_REVIEW_AND_REPAIR_PLAN_2026-10-03.md`
+
+This closeout does not change Strategy, Entry, Qualification, Canonical READY, PAPER, Telegram, BE, or LIVE authority.
