@@ -133,7 +133,8 @@ def test_k5_bs_condition_identity_is_idempotent_across_rearm_post():
 
 def test_k5_candidate_snapshot_exposes_exact_reconciliation_for_tracker():
     app = (ROOT / "spot_v4_web/app.py").read_text(encoding="utf-8")
-    assert "def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None)" in app
+    assert "def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, reconciliation_only: bool = False)" in app
+    assert "SKIPPED_RECONCILIATION_ONLY" in app
     assert '"reconciliation": reconciliation_snapshot' in app
     assert '"exact_identity": bool(' in app
     assert '"operational_explanation": deepcopy(' in app
@@ -147,6 +148,7 @@ def test_k5_live_primary_card_uses_existing_manual_event_intake():
     assert 'alert_type: "BS_CONDITION"' in js
     assert 'condition: "BLOCKER_CLEARED"' in js
     assert '"/api/v2/custom-signal/manual-event"' in js
+    assert 'reconciliation_only:"true"' in js
     assert '"SERVER ARMED"' in js
     assert "Telegram only after an actual trigger event." in js
     assert "/static/app.js?v=k5a1" in html
@@ -159,3 +161,8 @@ def test_k5_does_not_add_second_alert_engine_or_scheduler():
     assert "spot-v4-custom-signal-v1" not in js
     assert "BLOCKER_CLEARED" in tracker
     assert "NOOP_WAIT_EVENT" in tracker
+
+
+def test_k5_tracker_requests_reconciliation_only_snapshot():
+    tracker = (ROOT / "scripts/spot_v4_custom_signal_tracker_v1.py").read_text(encoding="utf-8")
+    assert '"&reconciliation_only=true"' in tracker
