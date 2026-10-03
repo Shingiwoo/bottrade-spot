@@ -278,3 +278,25 @@ Canonical ops run:
 p7-k6-custom-label-20261003T233043.724324Z-1433439
 canonical/frix log sha256 = d2a3dde6badd42e75660b2d14c5014f82054a86dcc65a8048a6c74fbbda697ad
 ~~~
+
+
+## K6 identity supersession + compact Live table — 2026-10-04
+
+A K6 blocker alert is bound to an exact `opportunity_id`. If that exact identity becomes stale/missing while a fresh current reconciliation for the same symbol exists with a different non-empty opportunity id, the old K6 alert is terminalized as:
+
+~~~text
+state = SUPERSEDED
+tracker_state = OPPORTUNITY_IDENTITY_SUPERSEDED
+last_eval_result = OPPORTUNITY_IDENTITY_SUPERSEDED
+superseded_by_opportunity_id = <current fresh opportunity>
+~~~
+
+This is not a trading INVALID signal. It is an identity/lifecycle terminal state. The old row leaves the active Live feed while durable evidence remains on disk. A pre-trigger supersession sends no Telegram. If a real trigger message already exists, the existing message may be edited to reflect the terminal state; a missing prior Telegram mapping never causes a new supersession-only send.
+
+The Live table is reduced to six operator-facing columns:
+
+~~~text
+Alert | Coin | State | Server Eval | Telegram | Update
+~~~
+
+Long rule/blocker detail remains available in the click-through modal. The Live event banner now describes the last actual event rather than combining a previous trigger rule with a current re-armed state. K6 modal detail includes exact opportunity/blocker/next evidence.
