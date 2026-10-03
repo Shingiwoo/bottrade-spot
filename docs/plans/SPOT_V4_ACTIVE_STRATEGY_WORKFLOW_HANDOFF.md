@@ -5360,3 +5360,24 @@ SEB_WATERMARK_PRESERVED = PASS
 ~~~
 
 ALERT-3 remains HOLD.
+
+## P6 A5 ACCOUNT UI FINAL ACCEPTANCE PASS
+
+~~~text
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+canonical service = fresh-rotation-web.service
+service = active
+/account = 200
+/api/v2/account/performance = 200
+/health = 200
+/performance = 200
+/api/v2/performance = 200
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
+~~~
+
+The Account UI is active on the canonical presentation runtime. Signal
+Performance remains a separate evidence domain and was verified healthy after
+the restart.
