@@ -3847,3 +3847,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - First scheduled post-patch cycle: 105 excluded Macro registrations skipped, 0 new excluded signals, 0 excluded READY Telegram deliveries.
 - Restores Git provenance for the active Telegram Lifecycle V2 wrapper/common dispatcher that were previously runtime-only.
 - No Strategy Matrix, entry/exit, BE, or LIVE-order mutation.
+
+## 2026-10-03 — P6 A5 Account UI final acceptance
+
+- Operator restart completed for `fresh-rotation-web.service`.
+- `/account` and `/api/v2/account/performance` return HTTP 200.
+- Account API reports `FRESH`, `decision_authority=NONE`, `execution_effect=NONE`.
+- Existing `/`, `/health`, `/performance`, and `/api/v2/performance` remain HTTP 200.
+- Deployment receipt updated to `ACTIVE_ACCEPTANCE_PASS`.
+- Final status: `PASS_P6_A5_ACCOUNT_UI`.
