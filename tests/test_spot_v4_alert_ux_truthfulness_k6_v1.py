@@ -90,7 +90,7 @@ def test_k6_live_ui_shows_server_web_telegram_separately():
     assert "EVENT ONLY · WAIT" in js
     assert "<th>Server Eval</th><th>Web</th><th>Telegram</th>" in html
     assert "Telegram bersifat event-only" in html
-    assert "/static/app.js?v=k6b1" in html
+    assert "/static/app.js?v=k6c1" in html
 
 
 def test_k6_server_feed_rehydrates_primary_alert_button_truth():
@@ -136,7 +136,7 @@ def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner()
     assert 'liveAlertDetailItem("Source", family)' in js
     assert "<th>Source / Type</th>" in html
     assert "/static/app.js?v=k6b1" in html
-    assert "/static/app.css?v=k6b1" in html
+    assert "/static/app.css?v=k6c1" in html
     assert ".live-alert-family-k6" in css
     assert ".live-alert-family-custom" in css
 
@@ -146,3 +146,68 @@ def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner()
     assert "overflow-y: auto;" in shell
     assert "overflow-x: hidden;" in shell
     assert "overflow: auto;" not in shell
+
+
+def test_k6_supersedes_old_identity_when_fresh_current_opportunity_replaces_it():
+    tracker = _tracker()
+    now = datetime(2026, 10, 4, 0, 0, tzinfo=timezone.utc)
+    record = {
+        "custom_signal_id": "K5.ARKUSDT.UO-old.CANONICAL_PLAN_INCOMPLETE",
+        "public_signal_id": "CS#000011",
+        "symbol": "ARKUSDT",
+        "alert_type": "BS_CONDITION",
+        "state": "ARMED",
+        "tracker_state": "WAIT_TRIGGER",
+        "repeat": True,
+        "latched": False,
+        "trigger_count": 1,
+        "triggered_at": "2026-10-03T23:21:25Z",
+        "opportunity_id": "UO-old",
+        "expected_blocker_code": "CANONICAL_PLAN_INCOMPLETE",
+        "target_dispositions": ["NEAR_ENTRY"],
+        "expires_at": "2026-10-05T00:00:00Z",
+        "last_event_at": "2026-10-03T23:21:25Z",
+        "presentation_hidden": False,
+    }
+    exact = {"reconciliation":{"stale":True,"exact_identity":False}}
+    current = {"reconciliation":{
+        "available":True,
+        "stale":False,
+        "opportunity_id":"UO-new",
+        "current_disposition":"NEAR_ENTRY",
+    }}
+    old_reconciliation_snapshot = tracker._reconciliation_snapshot
+    tracker._reconciliation_snapshot = lambda symbol, opportunity_id=None: current
+    try:
+        updated, material = tracker._evaluate_record(
+            record,
+            now=now,
+            snapshots={"ARKUSDT|UO-old":exact},
+            chart_cache={},
+        )
+    finally:
+        tracker._reconciliation_snapshot = old_reconciliation_snapshot
+
+    assert material is True
+    assert updated["state"] == "SUPERSEDED"
+    assert updated["tracker_state"] == "OPPORTUNITY_IDENTITY_SUPERSEDED"
+    assert updated["last_eval_result"] == "OPPORTUNITY_IDENTITY_SUPERSEDED"
+    assert updated["superseded_by_opportunity_id"] == "UO-new"
+    assert updated["last_eval_at"]
+    assert tracker._live_feed_active(updated) is False
+
+
+def test_k6_live_table_is_compact_and_banner_does_not_repeat_long_rule():
+    js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+
+    assert "<th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
+    assert 'td.colSpan = 6' in js
+    assert 'family + " · " + String(row.public_signal_id || "—")' in js
+    assert "row.rule ||" not in js.split("const values = [", 1)[1].split("values.forEach", 1)[0]
+    assert "function liveAlertBannerSummary(row)" in js
+    assert 'bannerText.textContent = liveAlertBannerSummary(latest)' in js
+    assert "Live Alert table has its own six-column geometry" in css
+    assert "/static/app.js?v=k6c1" in html
+    assert "/static/app.css?v=k6c1" in html
