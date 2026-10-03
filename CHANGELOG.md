@@ -24,6 +24,7 @@
 - Every protected row receives an explicit current disposition; K1 deliberately leaves Primary-4 selection inactive for K2.
 - Exposed additively through `/api/v3/live-root.candidate_reconciliation`; existing UI remains unchanged.
 - No canonical READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler/alert engine.
+- K1 runtime cutover completed from exact merged SHA `a251aaecf316671e49a30a8df9306f1a8f6ed765`; 40/40 Web release hash parity PASS, Live root HTTP 200, 86 protected rows at cutover, Primary-4 still disabled.
 
 ## 2026-10-03 — PR-F FAST_PULLBACK P4 Holdout Resolution
 
