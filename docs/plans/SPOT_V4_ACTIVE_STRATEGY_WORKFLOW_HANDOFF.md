@@ -1,3 +1,31 @@
+## P6 A4.2.2 DIVIDEND + DUST FORENSIC DEPLOYED
+
+A4.2.1 live acceptance:
+
+~~~text
+10 candidate assets
+0 candidate deposit/withdraw/transfer events
+10/10 gaps remain
+~~~
+
+Next deployed stage:
+
+~~~text
+PR = 688
+DEPLOY_SHA = e294b614e379b969c46701281b077a9ebad68d10
+tests = 4/4 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_dividend_dust_forensic_v1.sh
+~~~
+
+Dividend direction is evidence-only; Dust source amount is the only applied
+quantity outflow. Realized PnL remains blocked.
+
 ## P6 A4.2.1 PRE-WINDOW CASHFLOW FORENSIC DEPLOYED
 
 A4.2 alternate-pair live acceptance:
