@@ -57,3 +57,19 @@ Operational facts:
 - no score, cohort, threshold, or timing policy was changed after replay start.
 
 Next session must resume from this exact preregistration. Any performance optimization must be semantics-preserving and committed before outcome.
+
+
+## Session 2 pre-outcome execution optimization
+
+The frozen research hypothesis, score, cohort selection, thresholds, timing policy, and authority remain unchanged.
+
+Only replay execution is optimized:
+
+- Binance frame fetch remains sequential;
+- independent per-symbol CPU computation may use a process pool;
+- worker count is capped at 3 on the 6-CPU VPS;
+- `executor.map()` preserves frozen cohort/job order;
+- semantic `result_sha256` excludes execution-worker metadata;
+- no partial outcome from Session 1 exists or is reused.
+
+This optimization is execution-only and must be committed/pushed before the next outcome replay starts.

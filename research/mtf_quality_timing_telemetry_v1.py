@@ -1,5 +1,6 @@
 from __future__ import annotations
 import argparse, json
+from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
@@ -163,7 +164,14 @@ def _summary(rows):
         "baseline_score_buckets": buckets,
     }
 
-def run(dataset_path: Path, output: Path, holdout_size: int = 12):
+def _compute_job(job):
+    cohort, item, frames, meta = job
+    row = _advisory(item, frames)
+    row["fetch_meta"] = meta
+    return cohort, row
+
+
+def run(dataset_path: Path, output: Path, holdout_size: int = 12, workers: int = 1):
     dataset = json.loads(dataset_path.read_text())
     holdout_symbols = _plan_symbols(dataset)[:holdout_size]
     cohorts = {
@@ -177,32 +185,56 @@ def run(dataset_path: Path, output: Path, holdout_size: int = 12):
         "holdout_symbols_frozen": holdout_symbols,
         "legacy": [], "holdout": [], "fetch_failures": [],
     }
+
+    # Fetch stays serial to avoid multiplying Binance request pressure.
+    # Only independent per-symbol CPU work is parallelized. executor.map()
+    # preserves input order, so cohort/result ordering remains deterministic.
+    jobs = []
     for cohort, items in cohorts.items():
         for item in items:
             try:
                 frames, meta = base._fetch_frames(client, item)
-                row = _advisory(item, frames)
-                row["fetch_meta"] = meta
-                payload[cohort].append(row)
+                jobs.append((cohort, item, frames, meta))
             except Exception as exc:
                 payload["fetch_failures"].append({
                     "cohort": cohort, "symbol": item.symbol,
                     "error": f"{type(exc).__name__}: {exc}"})
+
+    worker_count = max(1, min(int(workers), 3))
+    if worker_count == 1:
+        results = [_compute_job(job) for job in jobs]
+    else:
+        with ProcessPoolExecutor(max_workers=worker_count) as executor:
+            results = list(executor.map(_compute_job, jobs, chunksize=1))
+
+    for cohort, row in results:
+        payload[cohort].append(row)
+
     payload["legacy_summary"] = _summary(payload["legacy"])
     payload["holdout_summary"] = _summary(payload["holdout"])
-    payload["result_sha256"] = base._json_hash(
-        {k:v for k,v in payload.items() if k != "result_sha256"})
+    payload["execution"] = {
+        "fetch": "SEQUENTIAL",
+        "compute": "SERIAL" if worker_count == 1 else "PROCESS_POOL",
+        "workers": worker_count,
+        "semantics": "EXECUTION_ONLY_NO_RULE_CHANGE",
+    }
+    payload["result_sha256"] = base._json_hash({
+        k:v for k,v in payload.items()
+        if k not in {"result_sha256", "execution"}
+    })
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, indent=2, sort_keys=True))
     return payload
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="research/fixtures/spot_v4_p2_v3_1_point_in_time_full_plan_dataset_v1.json")
     ap.add_argument("--output", required=True)
     ap.add_argument("--holdout-size", type=int, default=12)
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
-    payload = run(Path(args.dataset), Path(args.output), args.holdout_size)
+    payload = run(Path(args.dataset), Path(args.output), args.holdout_size, args.workers)
     print(json.dumps({
         "result_sha256": payload["result_sha256"],
         "holdout_symbols": payload["holdout_symbols_frozen"],

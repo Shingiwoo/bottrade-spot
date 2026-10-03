@@ -1,3 +1,10 @@
+## 2026-10-04 — MTF telemetry replay execution optimization
+
+- Session 2 changes execution only: Binance fetch remains serial while independent per-symbol replay computation can use a maximum 3-worker process pool on the 6-CPU VPS.
+- Frozen telemetry score, holdout selection, canonical eligibility, fallback behavior, thresholds, and authority are unchanged.
+- Output ordering remains deterministic; semantic result hash excludes worker metadata.
+- Optimization is committed before outcome replay.
+
 ## 2026-10-04 — MTF quality/timing telemetry V1 Session 1 timebox stop
 
 - Preregistered telemetry-only quality/timing replay was pushed before outcome at SHA `a4b080093fb564d749e58c2d9ae4a90f6f8ae467`.
