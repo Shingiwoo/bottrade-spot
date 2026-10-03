@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.4.0**
+VERSION: **1.5.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -213,3 +213,33 @@ the current active pointer fails closed.
 
 M1 is not yet consumed by SPOT_V4_UNIFIED_MARKET_CONTEXT_V1; that additive
 integration belongs to MACRO-M4.
+
+## Weekly Macro event-state plane — v1.5
+
+MACRO-M2 adds point-in-time calendar and official-actual evidence above the M1
+frozen weekly baseline.
+
+The M2 contract provides stable event identity, explicit event-cluster
+membership, consensus provenance, WAIT_OFFICIAL state, official actual/revision
+evidence, numeric surprise versus consensus, and source-time conversion to UTC
+plus WIB.
+
+Official actual authority is restricted to explicit official source classes:
+BLS, BEA, Census, Federal Reserve, U.S. Treasury, Department of Labor, or an
+explicitly identified official publisher. Economic-calendar/consensus providers
+may supply schedule and consensus evidence but cannot be promoted to official
+actual authority.
+
+M2 preserves these separations:
+
+forecast != consensus != official actual
+numeric surprise != BTC interpretation
+calendar source != official publisher
+source-local release time -> UTC causal time -> WIB operator display
+
+Unknown or unpublished actual remains WAIT_OFFICIAL. No forecast, calendar-site
+estimate, or consensus value is substituted into actual.
+
+M2 is observational only. Transmission, rates/DXY/oil, BTC reaction timing and
+catalyst acceptance remain MACRO-M3 scope. M2 event state is not yet consumed
+by canonical Unified Market Context; that remains MACRO-M4.
