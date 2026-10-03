@@ -1,3 +1,12 @@
+## 2026-10-03 — P6 A3.2 final live acceptance
+
+- P6 A3.2 Account Trade/Fill Ledger reached final live PASS.
+- Bounded candidate coverage: 103/103; 516 fills; 516/516 unique event IDs.
+- BUY/SELL reconciliation: 233 + 283 = 516.
+- Account-wide historical-symbol completeness remains false by design.
+- No order, transfer, withdrawal, BS, READY, PAPER, Telegram, BE or LIVE mutation.
+- Next phase: P6 A4 Accounting Reconciliation, gated by opening cost-basis and non-trade-flow reconciliation.
+
 ## 2026-10-03 — P6 A3.2 bounded symbol-backlog repair
 
 - First live A3.2 run exposed `SYMBOL_BUDGET_EXCEEDED:103>40` before trade-history ingestion.
