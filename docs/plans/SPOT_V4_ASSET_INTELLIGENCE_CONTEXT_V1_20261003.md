@@ -559,3 +559,32 @@ DOCUMENTATION_UPDATED=YES
 This plan is a **documented future work item**. It does not replace the current roadmap's active engineering/review task merely by being merged.
 
 Work may start only after an explicit priority decision, and the first execution session must begin with `AI-R0` source/resource audit rather than coding a new provider stack.
+
+## 16. Complementary workstream — Sector Rotation Intelligence V1
+
+Asset Intelligence is asset-specific. Cross-sectional capital rotation is a separate evidence problem and is documented at:
+
+`docs/plans/SPOT_V4_SECTOR_ROTATION_INTELLIGENCE_V1_20261003.md`
+
+Boundary:
+
+```text
+ASSET_INTELLIGENCE
+= project / tokenomics / liquidity / catalyst / flow / security
+
+SECTOR_ROTATION_INTELLIGENCE
+= breadth / participation / leader / follower / rotation maturity
+```
+
+They may converge as BS research context, but neither becomes a BUY/READY owner merely by being present.
+
+The Sector Rotation plan specifically rejects the shortcut:
+
+```text
+leader pumps
++ smaller-cap related coin has not moved
+= BUY follower
+```
+
+A follower must show causal improvement in relative strength, participation and structure; otherwise it remains a laggard or unresolved candidate.
+
