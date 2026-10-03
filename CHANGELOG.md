@@ -7,6 +7,7 @@
 - K1+K2+K3+K4 focused assertions 23/23 PASS; live-data dry-run PASS.
 - No new score, market fetcher, alert engine, or Canonical READY/PAPER/Telegram/BE/LIVE mutation.
 - Release record: `docs/releases/SPOT_V4_K4_WHY_BLOCKER_NEXT_NORMALIZATION_20261003.md`.
+- K4 production cutover completed from exact merged SHA `36a97971a7bb627fad41b37cb204c92eba256a32`; 40/40 Web release parity PASS, schema 1.2.0 live, WHY/BLOCKER/NEXT present on every protected row, Primary-4 4/4 at cutover, omission guard 0.
 
 ## 2026-10-03 — K3 Window-Aware Live Funnel
 
