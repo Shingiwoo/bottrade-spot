@@ -458,9 +458,25 @@ footer {
   outline: none;
 }
 
+
+.live-alert-family-k6,
+.live-alert-family-custom {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-alert-family-k6 {
+  letter-spacing: .04em;
+}
+
+.live-alert-family-custom {
+  letter-spacing: .02em;
+}
+
 .live-alert-detail-dialog {
   width: min(760px, calc(100vw - 28px));
   max-height: min(86vh, 820px);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--panel);
@@ -473,8 +489,10 @@ footer {
 }
 
 .live-alert-detail-shell {
+  box-sizing: border-box;
   padding: 16px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   max-height: min(86vh, 820px);
 }
 
