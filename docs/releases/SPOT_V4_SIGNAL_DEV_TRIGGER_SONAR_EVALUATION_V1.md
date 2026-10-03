@@ -221,3 +221,48 @@ Deployment receipt:
 Rollback:
 
 `sudo bash /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_WEB_ACTIVE_TRIGGER_UI-20260924T111839Z/rollback.sh`
+
+
+## Trigger Evaluation V1.2 economic outcome integrity — 2026-10-03
+
+PR-C found that V1.1 treated `CLOSED_PRE_TP1_FAILURE` as `WAIT` even though
+the PAPER exposure was already economically terminal. That inflated the
+TP1/INVALID-only headline rate for repeated triggers.
+
+V1.2 keeps the legacy fields for compatibility and adds economic evidence:
+
+```text
+pre_tp1_failure_count
+excluded_duplicate_owner_count
+economic_decisive_count
+economic_failure_count
+economic_tp1_rate_pct
+mean_trigger_to_close_minutes_economic_decisive
+legacy_decisive_semantics = TP1_OR_INVALID_ONLY_COMPATIBILITY
+```
+
+Current isolated full-cohort projection using the patched evaluator:
+
+```text
+sample_count       = 87
+legacy_decisive    = 56
+economic_decisive  = 87
+pre_tp1_failure    = 31
+wait               = 0
+economic_tp1_rate  = 51.724138%
+
+x2 economic TP1    = 51.851852%
+x3 economic TP1    = 50.000000%
+x4 economic TP1    = 63.636364%
+```
+
+The old TP1/INVALID-only rates remain visible as compatibility telemetry but
+must not be used as economic performance rates.
+
+The PR-C owner-level exact multiplicity review also confirms that x2/x3/x4
+event buckets are nested rather than independent trade cohorts. Full analysis:
+
+`docs/releases/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY_EVALUATION_20261003.md`
+
+No automatic BUY, sizing, strategy promotion, READY/PAPER mutation, BE change,
+or LIVE-order authority is introduced.
