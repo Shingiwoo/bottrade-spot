@@ -1,0 +1,365 @@
+# Spot V4 — P6 A4 Accounting Reconciliation Plan V1
+
+Status: A4.0 COMPLETE / LIVE PASS — A4.1 NEXT
+Date: 2026-10-03
+
+## Identity
+
+This phase is explicitly named:
+
+~~~text
+P6 A4 Accounting Reconciliation
+~~~
+
+It is unrelated to historical/research components elsewhere in the repository
+that also use the label A4.
+
+Upstream Account Intelligence gates:
+
+~~~text
+P6 A1 Security/Permission           COMPLETE
+P6 A2 Current Spot+Flexible NAV     COMPLETE / LIVE PASS
+P6 A3.1 Historical Cashflow Ledger COMPLETE / LIVE PASS
+P6 A3.2 Account Trade/Fill Ledger  COMPLETE / LIVE PASS
+P6 A4 Accounting Reconciliation    THIS PHASE
+~~~
+
+## Objective
+
+Freeze accounting semantics and verify:
+
+~~~text
+trade/fill ledger
++
+cashflow ledger
++
+current Spot/Flexible holdings
++
+opening inventory/basis
++
+non-trade asset flows
+        ↓
+period reconciliation
+        ↓
+realized result only where evidence is complete
+~~~
+
+A4 has no decision or execution authority.
+
+## Current Binance reference semantics
+
+Binance Spot exposes two different reference concepts which must not be
+silently mixed:
+
+1. Spot Wallet PNL uses account-value change adjusted for transfers/deposits.
+2. Pair Trade Analysis uses period buy/sell aggregates and explicitly excludes
+   deposits, withdrawals and transfers.
+
+Those are useful reference views, but P6 accounting must keep:
+
+~~~text
+EXTERNAL_FLOW_ADJUSTED_ACCOUNT_RESULT
+!=
+FILL_BASED_REALIZED_TRADING_RESULT
+~~~
+
+Binance Trade Analysis is reference-only and is not adopted as an
+accounting-grade opening-cost-basis substitute.
+
+## Internal cost-basis rule
+
+For managerial/performance accounting, not tax reporting:
+
+~~~text
+method = MOVING_WEIGHTED_AVERAGE_COST
+quote currency = USDT for current cohort
+~~~
+
+The method is applied only after an asset has a known opening quantity and known
+opening carrying cost.
+
+If opening cost is unknown:
+
+~~~text
+REALIZED_PNL_STATUS = BLOCKED_OPENING_COST_BASIS_UNKNOWN
+~~~
+
+A4 must never assign zero cost to unknown opening inventory.
+
+## Fill fee treatment
+
+For a BUY fill:
+
+~~~text
+base received = qty - base-asset commission
+quote cost    = quote_qty + quote-asset commission
+~~~
+
+For a SELL fill:
+
+~~~text
+base disposed = qty + base-asset commission
+net proceeds  = quote_qty - quote-asset commission
+~~~
+
+Third-asset commission requires an explicit fee-valuation method and provenance.
+It must not be silently converted using current price.
+
+## A4 preflight from final A3.2 cohort
+
+Window:
+
+~~~text
+2026-09-03T23:42:53.491Z
+→
+2026-10-02T23:42:53.491Z
+~~~
+
+Aggregate evidence:
+
+~~~text
+candidate symbols        = 103
+symbols with fills       = 50
+fills                    = 516
+quote-asset count        = 1
+all fill quotes USDT     = YES
+
+commission in base       = 232 fills
+commission in quote      = 282 fills
+third-asset commission   = 0 fills
+
+external deposit events  = 0
+external withdraw events = 0
+~~~
+
+Diagnostic reconstruction from current economic holdings minus known trade
+quantity changes produced:
+
+~~~text
+opening quantity near zero = 2 assets
+opening quantity positive  = 9 assets
+opening quantity negative  = 39 assets
+~~~
+
+This is a high-severity data-completeness finding.
+
+The negative reconstructed opening quantities prove that A2+A3.1+A3.2 are not
+yet sufficient to claim full realized PnL. Likely missing categories include
+opening inventory and non-trade asset movements/rewards.
+
+No nominal account amounts or symbol-level private holdings are recorded here.
+
+## A4.0 — reconciliation gate
+
+First implementation must be evidence-only.
+
+Per base asset classify:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL
+NONTRADE_FLOW_REQUIRED
+THIRD_ASSET_FEE_VALUATION_REQUIRED
+RECONCILED_READY_FOR_COST_BASIS
+~~~
+
+Output must include completeness status:
+
+~~~text
+COMPLETE
+PARTIAL
+UNAVAILABLE
+REQUIRES_EXTERNAL_VERIFICATION
+~~~
+
+Unknown data is never inferred as fact.
+
+## A4.1 — missing-flow / opening-basis evidence
+
+Before full realized PnL, inspect bounded read-only evidence for:
+
+- historical Spot balance snapshots near the period boundary;
+- Simple Earn Flexible subscription history;
+- Simple Earn Flexible redemption history;
+- Simple Earn Flexible reward history;
+- older per-symbol Spot fills needed to establish opening cost basis;
+- any other documented non-trade quantity source that materially explains the
+  reconciliation residual.
+
+Current Binance Simple Earn documentation continues to expose read-only
+Flexible subscription/redemption/reward history endpoints.
+
+No subscribe/redeem/mutation endpoint is authorized.
+
+## Acceptance gates
+
+A4 may calculate realized PnL for an asset only if:
+
+~~~text
+opening quantity known
+AND
+opening carrying cost known
+AND
+in-window trade fills complete for the bounded symbol
+AND
+relevant non-trade quantity flows reconciled
+AND
+fee treatment complete
+~~~
+
+Otherwise:
+
+~~~text
+realized_pnl = null
+status = explicit blocked/incomplete reason
+~~~
+
+## Non-goals
+
+A4 must not:
+
+- alter BS selection;
+- create READY;
+- change PAPER lifecycle;
+- change Telegram;
+- place/cancel orders;
+- transfer/withdraw funds;
+- create tax-accounting claims;
+- use a monthly profit target to encourage more trading.
+
+## Next implementation step
+
+Implement **P6 A4.0 Reconciliation Gate V1** against the current private
+A2/A3.1/A3.2 artifacts.
+
+A4.0 should produce reconciliation statuses and aggregate evidence first.
+Do not implement a full realized-PnL number until opening-basis completeness is
+proven.
+
+
+## A4.0 source checkpoint — 2026-10-03
+
+Implemented model:
+
+~~~text
+SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1
+schema = 1.0.0
+~~~
+
+The A4.0 gate consumes only the already-accepted private runtime artifacts:
+
+~~~text
+A2 current economic Spot + Flexible holdings
+A3.1 cashflow ledger
+A3.2 account trade/fill ledger
+~~~
+
+No Binance mutation endpoint is called.
+
+Mechanical reconciliation:
+
+~~~text
+reconstructed_opening_residual_quantity
+=
+current_economic_quantity
+- known_trade_base_delta
+- known_account_scope_cashflow_delta
+~~~
+
+Classification:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL
+THIRD_ASSET_FEE_VALUATION_REQUIRED
+~~~
+
+Every A4.0 asset remains:
+
+~~~text
+realized_pnl_ready = false
+realized_pnl = null
+~~~
+
+until A4.1 establishes explicit non-trade-flow coverage and opening carrying
+cost where required.
+
+Source validation:
+
+~~~text
+focused tests = 9/9 PASS
+py_compile = PASS
+wrapper syntax = PASS
+git diff --check = PASS
+
+live-input predeploy dry-run:
+status = PASS_A4_0_ACCOUNTING_RECONCILIATION_GATE
+overall_completeness = PARTIAL
+realized_pnl_ready = false
+asset_count_with_fills = 50
+fill_count = 516
+base-fee fills = 232
+quote-fee fills = 282
+third-fee fills = 0
+zero-opening diagnostic = 2
+positive opening/basis unknown = 9
+negative residual = 39
+~~~
+
+No account nominal quantities, prices, order IDs, trade IDs, balances or NAV
+values are copied into Git.
+
+
+## A4.0 exact-SHA runtime acceptance — 2026-10-03
+
+~~~text
+PR = 666
+DEPLOY_SHA = f8d32e237c4398e2d0537833ce1b03366843bb30
+
+source/runtime parity = 3/3 PASS
+focused tests = 9/9 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+
+FINAL_STATUS = PASS_P6_A4_0_RECONCILIATION_GATE
+artifact integrity = PASS
+~~~
+
+Live gate result:
+
+~~~text
+asset_count_with_fills = 50
+fill_count = 516
+SELF_CONTAINED_ZERO_OPENING = 2
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN = 9
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL = 39
+nontrade_flow_coverage = UNAVAILABLE
+overall_completeness = PARTIAL
+realized_pnl_ready_asset_count = 0
+realized_pnl_ready = false
+~~~
+
+The PASS means the reconciliation gate executed successfully and classified all
+known evidence gaps. It does **not** mean realized accounting is complete.
+
+Final acceptance receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/
+SPOT_V4_P6_A4_0_RECONCILIATION_GATE-20261003T001138Z/
+final_acceptance.receipt.json
+~~~
+
+Next exact tranche:
+
+~~~text
+P6 A4.1 Opening Basis + Non-Trade Flow Evidence
+~~~
+
+A4.1 must remain read-only and bounded. It should ingest/verify Simple Earn
+Flexible subscription/redemption/reward history and older per-symbol fills only
+where needed to explain opening residuals and establish carrying cost.

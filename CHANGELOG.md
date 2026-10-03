@@ -8,6 +8,25 @@
 - Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION1_SESSION2_V1_20261003.md.
 - Trendline20, Swing HiLo20 and A/B/C/D replay remain later PR #560 sessions; canonical promotion remains a separate PR.
 
+## 2026-10-03 — P6 A4.0 Accounting Reconciliation Gate live acceptance
+
+- Added and deployed read-only `SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1@1.0.0`.
+- Exact runtime SHA: `f8d32e237c4398e2d0537833ce1b03366843bb30`.
+- Source/runtime parity 3/3 PASS; focused tests 9/9 PASS.
+- Live artifact classified all 50 traded base assets: 2 zero-opening diagnostics, 9 opening-cost unknown, 39 negative residual.
+- `realized_pnl_ready=false`; no realized-PnL number is emitted.
+- No service restart, scheduler change, order/cancel/transfer/withdrawal, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Next: P6 A4.1 Opening Basis + Non-Trade Flow Evidence.
+
+## 2026-10-03 — P6 A3.2 final live acceptance
+
+- P6 A3.2 Account Trade/Fill Ledger reached final live PASS.
+- Bounded candidate coverage: 103/103; 516 fills; 516/516 unique event IDs.
+- BUY/SELL reconciliation: 233 + 283 = 516.
+- Account-wide historical-symbol completeness remains false by design.
+- No order, transfer, withdrawal, BS, READY, PAPER, Telegram, BE or LIVE mutation.
+- Next phase: P6 A4 Accounting Reconciliation, gated by opening cost-basis and non-trade-flow reconciliation.
+
 ## 2026-10-03 — P6 A3.2 bounded symbol-backlog repair
 
 - First live A3.2 run exposed `SYMBOL_BUDGET_EXCEEDED:103>40` before trade-history ingestion.

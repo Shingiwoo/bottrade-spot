@@ -946,3 +946,56 @@ Exact deployed repair SHA:
 
 A3.2 still does not claim full account-wide historical symbol completeness,
 and realized PnL remains deferred to P6 A4.
+
+
+## 31. P6 A3.2 final live acceptance — 2026-10-03
+
+P6 A3.2 Account Trade/Fill Ledger is COMPLETE.
+
+```text
+103/103 bounded candidate symbols completed
+516 fills
+233 BUY
+283 SELL
+516/516 event IDs unique
+candidate-symbol history complete = true
+account-wide historical-symbol completeness = false by design
+```
+
+No execution authority or mutation was introduced.
+
+The next tranche is explicitly **P6 A4 Accounting Reconciliation**. This name
+must remain distinct from unrelated Strategy research modules also named A4.
+
+A4 is gated by data-quality reconciliation. It must freeze cost-basis rules and
+must not treat incomplete opening inventory evidence as zero-cost inventory.
+
+
+## 32. P6 A4.0 Accounting Reconciliation Gate — LIVE PASS
+
+P6 A4.0 is now deployed and accepted at:
+
+~~~text
+f8d32e237c4398e2d0537833ce1b03366843bb30
+~~~
+
+A4.0 is intentionally a reconciliation/data-quality gate, not a PnL engine.
+
+~~~text
+50 assets with fills
+516 fills
+2 self-contained zero-opening diagnostics
+9 opening quantity present / cost unknown
+39 unreconciled negative opening residuals
+realized_pnl_ready_asset_count = 0
+~~~
+
+Every asset remains fail-closed with `realized_pnl=null` until A4.1 provides
+opening carrying-cost and non-trade-flow evidence.
+
+Current Binance documentation still limits Daily Account Snapshot to a period
+under 30 days / last month, while Simple Earn Flexible history endpoints remain
+available for subscription/redemption/reward evidence. A4.1 must use those
+read-only histories rather than infer missing quantities.
+
+No BS/READY/PAPER/Telegram/BE/LIVE authority is introduced.
