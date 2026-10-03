@@ -131,3 +131,9 @@ Omission Guard
 
 K2 must remain presentation/read-model work and must not mutate canonical
 trading authority.
+
+## Governance
+
+PR #727 carries the mandatory G0 Change Manifest. K1 is classified as an
+additive Web presentation read-model change with
+`CANONICAL_BEHAVIOR_CHANGE: NO`. No trading-sector authority is transferred.
