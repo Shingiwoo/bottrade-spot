@@ -1,3 +1,14 @@
+## 2026-10-03 — PR #560 Session 3 Trendline20 + Swing HiLo20 research references
+
+- Adds research-only TV_TRENDLINE20_CLOSE_BODY_REFERENCE with causal 20/20 Close Body anchors, projected Upper/Lower family geometry, break telemetry, derived retest/reclaim telemetry, and crossed-line handling without semantic relabeling.
+- Adds TV_SNR_SWING_HILO20_REFERENCE with causal 20/20 Swing HiLo levels, Pine-style intervening opposite extremes for consecutive same-side pivots, and optional tick-decimal truncation.
+- Adds observational comparison against canonical BS ATR-zone S/R; INSIDE_ACTIVE_RESISTANCE and current room-gate ownership remain unchanged.
+- pytest is now available in an isolated PR worktree venv; production runtime Python packages were not modified.
+- Comparator/parent pytest 15/15 PASS; canonical S/R and room compatibility regression 32/32 PASS.
+- No READY, PAPER, strategy, canonical S/R, Telegram, BE, live-order, service, timer, or runtime deployment mutation.
+- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION3_TRENDLINE_SNR_V1_20261003.md.
+- Next PR #560 step remains causal A/B/C/D replay; canonical promotion remains a separate PR.
+
 ## 2026-10-03 — PR #560 MTF parent-structure comparator research session 1–2
 
 - Implements research-only TV_HHLL_REFERENCE_5X5 from the user-provided Pine 5/5 semantics, retaining separate pivot_time and causal available_at.
