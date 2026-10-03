@@ -146,10 +146,23 @@ def _new_lineage(
     episode_id = str(episode.get("episode_id") or "")
     symbol = str(episode.get("symbol") or "").upper()
     bridge_first = _parse(episode.get("bridge_first_seen_at"))
+    internal_bridge_first = _parse(episode.get("internal_bridge_first_seen_at"))
     qualifying = _qualifying_sonar_state(episode)
     if not episode_id or not symbol or bridge_first is None or qualifying is None:
         return None
-    if bridge_first < activation:
+
+    registration_basis: str | None = None
+    registration_evidence_at: datetime | None = None
+    if bridge_first >= activation:
+        registration_basis = "BRIDGE_FIRST_SEEN_POST_ACTIVATION"
+        registration_evidence_at = bridge_first
+    elif internal_bridge_first is not None and internal_bridge_first >= activation:
+        registration_basis = "INTERNAL_BRIDGE_FIRST_SEEN_POST_ACTIVATION"
+        registration_evidence_at = internal_bridge_first
+
+    if registration_basis is None or registration_evidence_at is None:
+        return None
+    if registration_evidence_at > now:
         return None
 
     current_state = _current_sonar_state(episode) or qualifying
@@ -166,6 +179,11 @@ def _new_lineage(
         "activation_watermark": _iso(activation),
         "registered_at": _iso(now),
         "bridge_first_seen_at": _iso(bridge_first),
+        "internal_bridge_first_seen_at": (
+            _iso(internal_bridge_first) if internal_bridge_first is not None else None
+        ),
+        "registration_basis": registration_basis,
+        "registration_evidence_at": _iso(registration_evidence_at),
         "last_seen_forward_at": _iso(now),
         "registration_qualifying_sonar_state": qualifying,
         "current_sonar_state": current_state,
@@ -198,6 +216,8 @@ def _new_lineage(
         now=now,
         after={
             "sonar_state": current_state,
+            "registration_basis": registration_basis,
+            "registration_evidence_at": _iso(registration_evidence_at),
             "opportunity_id": binding["opportunity_id"],
             "generation_id": binding["generation_id"],
         },
