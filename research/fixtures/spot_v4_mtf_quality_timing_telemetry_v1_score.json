@@ -1,0 +1,228 @@
+{
+  "baseline_audit_sha256": "5c44a16c29cf67dd6a1f247e3a4d156ff6b5689a9edc0cf1f4e5164a9f910313",
+  "holdout": {
+    "advisory": {
+      "SL_first_pct": 58.333333,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -2.008946,
+      "median_MFE24_pct": 3.267452,
+      "plus10_pct": 8.333333,
+      "plus4_pct": 41.666667
+    },
+    "baseline": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -2.008946,
+      "median_MFE24_pct": 2.655187,
+      "plus10_pct": 16.666667,
+      "plus4_pct": 41.666667
+    },
+    "baseline_quality_score_buckets": {
+      "0": {
+        "SL_first_pct": 50.0,
+        "TP1_first_pct": 50.0,
+        "median_MAE24_pct": -1.660222,
+        "median_MFE24_pct": 7.307413,
+        "n": 2,
+        "symbols": [
+          "BREVUSDT",
+          "GENIUSUSDT"
+        ]
+      },
+      "1": {
+        "SL_first_pct": 66.666667,
+        "TP1_first_pct": 22.222222,
+        "median_MAE24_pct": -1.600674,
+        "median_MFE24_pct": 2.606635,
+        "n": 9,
+        "symbols": [
+          "IMXUSDT",
+          "SOMIUSDT",
+          "CFGUSDT",
+          "SLPUSDT",
+          "WDCBUSDT",
+          "EIGENUSDT",
+          "COWUSDT",
+          "OGNUSDT",
+          "BEAMXUSDT"
+        ]
+      },
+      "2": {
+        "SL_first_pct": 100.0,
+        "TP1_first_pct": 0.0,
+        "median_MAE24_pct": -10.183541,
+        "median_MFE24_pct": 12.255773,
+        "n": 1,
+        "symbols": [
+          "HEIUSDT"
+        ]
+      }
+    },
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 4,
+    "early_cases": [
+      {
+        "advisory_MAE24_pct": -3.106509,
+        "advisory_MFE24_pct": 2.071006,
+        "advisory_first_event": "SL",
+        "baseline_MAE24_pct": -4.934688,
+        "baseline_MFE24_pct": -0.435414,
+        "baseline_first_event": "SL",
+        "lead_min": 70.378,
+        "price_improvement_pct": 1.923077,
+        "symbol": "SLPUSDT",
+        "telemetry_score": 1
+      },
+      {
+        "advisory_MAE24_pct": -0.048467,
+        "advisory_MFE24_pct": 3.928269,
+        "advisory_first_event": "NONE",
+        "baseline_MAE24_pct": -0.560385,
+        "baseline_MFE24_pct": 2.703738,
+        "baseline_first_event": "SL",
+        "lead_min": 365.352,
+        "price_improvement_pct": 1.192294,
+        "symbol": "WDCBUSDT",
+        "telemetry_score": 1
+      },
+      {
+        "advisory_MAE24_pct": -0.137836,
+        "advisory_MFE24_pct": 9.5796,
+        "advisory_first_event": "TP1",
+        "baseline_MAE24_pct": -0.275292,
+        "baseline_MFE24_pct": 9.428768,
+        "baseline_first_event": "TP1",
+        "lead_min": 15.722,
+        "price_improvement_pct": 0.137836,
+        "symbol": "COWUSDT",
+        "telemetry_score": 1
+      },
+      {
+        "advisory_MAE24_pct": -0.403769,
+        "advisory_MFE24_pct": 6.998654,
+        "advisory_first_event": "TP1",
+        "baseline_MAE24_pct": -0.903226,
+        "baseline_MFE24_pct": 13.290323,
+        "baseline_first_event": "TP1",
+        "lead_min": 689.064,
+        "price_improvement_pct": 4.306864,
+        "symbol": "BREVUSDT",
+        "telemetry_score": 1
+      }
+    ],
+    "early_only_median_lead_min": 217.865,
+    "early_only_median_price_improvement_pct": 1.557685,
+    "fallback_count": 8,
+    "n": 12
+  },
+  "legacy": {
+    "advisory": {
+      "SL_first_pct": 50.0,
+      "TP1_first_pct": 33.333333,
+      "median_MAE24_pct": -4.893681,
+      "median_MFE24_pct": 1.687185,
+      "plus10_pct": 16.666667,
+      "plus4_pct": 33.333333
+    },
+    "baseline": {
+      "SL_first_pct": 83.333333,
+      "TP1_first_pct": 16.666667,
+      "median_MAE24_pct": -3.034035,
+      "median_MFE24_pct": 2.506522,
+      "plus10_pct": 16.666667,
+      "plus4_pct": 33.333333
+    },
+    "baseline_quality_score_buckets": {
+      "0": {
+        "SL_first_pct": 100.0,
+        "TP1_first_pct": 0.0,
+        "median_MAE24_pct": -4.433315,
+        "median_MFE24_pct": 1.526407,
+        "n": 2,
+        "symbols": [
+          "INITUSDT",
+          "SCRUSDT"
+        ]
+      },
+      "1": {
+        "SL_first_pct": 66.666667,
+        "TP1_first_pct": 33.333333,
+        "median_MAE24_pct": -3.08642,
+        "median_MFE24_pct": 5.133203,
+        "n": 3,
+        "symbols": [
+          "OPNUSDT",
+          "DIAUSDT",
+          "NOMUSDT"
+        ]
+      },
+      "2": {
+        "SL_first_pct": 100.0,
+        "TP1_first_pct": 0.0,
+        "median_MAE24_pct": -2.37849,
+        "median_MFE24_pct": 1.447777,
+        "n": 1,
+        "symbols": [
+          "ENSOUSDT"
+        ]
+      }
+    },
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 3,
+    "early_cases": [
+      {
+        "advisory_MAE24_pct": -3.644647,
+        "advisory_MFE24_pct": 0.455581,
+        "advisory_first_event": "SL",
+        "baseline_MAE24_pct": -2.981651,
+        "baseline_MFE24_pct": 2.981651,
+        "baseline_first_event": "SL",
+        "lead_min": 702.43,
+        "price_improvement_pct": -0.683371,
+        "symbol": "OPNUSDT",
+        "telemetry_score": 1
+      },
+      {
+        "advisory_MAE24_pct": -8.187135,
+        "advisory_MFE24_pct": 25.146199,
+        "advisory_first_event": "TP1",
+        "baseline_MAE24_pct": -3.08642,
+        "baseline_MFE24_pct": 32.098765,
+        "baseline_first_event": "SL",
+        "lead_min": 148.404,
+        "price_improvement_pct": -5.263158,
+        "symbol": "NOMUSDT",
+        "telemetry_score": 1
+      },
+      {
+        "advisory_MAE24_pct": -2.479339,
+        "advisory_MFE24_pct": 1.342975,
+        "advisory_first_event": "NONE",
+        "baseline_MAE24_pct": -2.37849,
+        "baseline_MFE24_pct": 1.447777,
+        "baseline_first_event": "SL",
+        "lead_min": 70.348,
+        "price_improvement_pct": -0.103306,
+        "symbol": "ENSOUSDT",
+        "telemetry_score": 2
+      }
+    ],
+    "early_only_median_lead_min": 148.404,
+    "early_only_median_price_improvement_pct": -0.683371,
+    "fallback_count": 3,
+    "n": 6
+  },
+  "model": "SPOT_V4_MTF_QUALITY_TIMING_TELEMETRY_V1_SCORE",
+  "pre_outcome_execution_sha": "acffa95ffc01788a927dd170c8ad2a6a780169cc",
+  "pre_outcome_method_sha": "a4b080093fb564d749e58c2d9ae4a90f6f8ae467",
+  "raw_result_sha256": "93482171a4791c0d58a963c8b074dcd056daa9fafc7e4e21079a929ee1494eea",
+  "reporter_caveat": "Original raw baseline_score_buckets used advisory outcome for earlier-advisory rows. Correct baseline score buckets in this artifact use frozen baseline outcomes from the post-replay baseline audit; no selection/score/threshold changed.",
+  "semantic_result_sha256": "c759d2d06a48860579443233d8e1e87add8e86147ba8adc61c5f910a64d3b152",
+  "verdict": {
+    "candidate_recall": "PASS_100_PERCENT",
+    "canonical_promotion": "NO",
+    "gate_authority": "NO",
+    "quality_additive_score": "NOT_VALIDATED_AS_RANKING",
+    "timing_advisory": "PROMISING_RESEARCH_ONLY"
+  }
+}

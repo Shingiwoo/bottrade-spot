@@ -1,3 +1,13 @@
+## 2026-10-04 — MTF quality/timing telemetry V1 holdout result
+
+- Completed frozen 6-symbol regression + 12-symbol outcome-blind holdout replay from pre-outcome SHA `acffa95ffc01788a927dd170c8ad2a6a780169cc`.
+- Holdout candidate recall remained 100%; 4/12 received earlier advisory timing and 8/12 fell back to the canonical frozen plan.
+- Early-only median lead was 217.865 minutes with median entry-price improvement +1.557685%.
+- Holdout TP1-first stayed 25%; SL-first improved from 66.67% baseline to 58.33% advisory; +4% stayed 41.67%.
+- Current additive telemetry score is not monotonic with baseline outcome and is NOT validated for quality ranking or gating.
+- Timing advisory remains research-only; no canonical promotion, READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+- Result doc: `docs/releases/SPOT_V4_MTF_QUALITY_TIMING_TELEMETRY_V1_RESULT_20261004.md`.
+
 ## 2026-10-04 — MTF telemetry replay execution optimization
 
 - Session 2 changes execution only: Binance fetch remains serial while independent per-symbol replay computation can use a maximum 3-worker process pool on the 6-CPU VPS.
