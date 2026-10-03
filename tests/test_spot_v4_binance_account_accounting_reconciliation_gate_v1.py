@@ -67,8 +67,8 @@ def a32():
         },
         "events": [
             fill("SPOT_TRADE:AAAUSDT:1", "AAAUSDT", "AAA", "BUY", "10", "0.001", "AAA"),
-            fill("SPOT_TRADE:BBBUSDT:2", "BBBUSDT", "BBB", "SELL", "4"),
-            fill("SPOT_TRADE:CCCUSDT:3", "CCCUSDT", "CCC", "BUY", "5"),
+            fill("SPOT_TRADE:BBBUSDT:2", "BBBUSDT", "BBB", "SELL", "4", "0.01", "USDT"),
+            fill("SPOT_TRADE:CCCUSDT:3", "CCCUSDT", "CCC", "BUY", "5", "0.01", "USDT"),
         ],
     }
 
