@@ -792,3 +792,58 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_CANONICAL_SYMBOL_FIX-b8cb20d9-20261003T013151Z/
 deploy.receipt.json
 ~~~
+
+
+## P6 A4.2.1 pre-window cashflow forensic — 2026-10-03
+
+Live A4.2 alternate-pair forensic passed:
+
+~~~text
+alternate symbols = 27/27 complete
+alternate trade events = 0
+candidate assets = 10
+NO_ALT_PAIR_TRADE_EVIDENCE_GAP_REMAINS = 10
+~~~
+
+Therefore alternate Spot pairs are ruled out for the current cohort.
+
+The 10 candidates' pre-window trade history extends as far as 162.85 days
+before the accounting-window start. A3.1 canonical only supplies the aligned
+accounting-window cashflow, so a separate pre-window forensic is required
+before interpreting the remaining quantity gap as unexplained.
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_PREWINDOW_CASHFLOW_FORENSIC_V1@1.0.0
+PR = 684
+DEPLOY_SHA = ef93606a0a784070f334ae003c5a3881fa9e1b0e
+focused/runtime tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Coverage contract:
+
+~~~text
+requested pre-window lookback = 179 days
+deposit/withdraw segment size = 89 days
+universal-transfer recency cap = 180 days from run time
+overall completeness = PARTIAL
+~~~
+
+Only successful deposits, completed withdrawals, and CONFIRMED Spot-adjacent
+universal transfers contribute quantity deltas. Non-success events remain
+evidence but contribute zero.
+
+This stage is forensic-only; it does not mutate A3.1 canonical and does not
+enable realized PnL.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_1_PREWINDOW_CASHFLOW-ef93606a-20261003T014345Z/
+deploy.receipt.json
+~~~

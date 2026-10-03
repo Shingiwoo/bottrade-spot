@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A4.2.1 pre-window cashflow forensic
+
+- Live A4.2 passed: 27/27 alternate pairs covered, 0 alternate trade events, all 10 quantity gaps remain.
+- Candidate pre-window trades extend up to 162.85 days before the accounting-window start.
+- Added `SPOT_V4_BINANCE_ACCOUNT_PREWINDOW_CASHFLOW_FORENSIC_V1@1.0.0`.
+- Bounded 179-day pre-window scan; deposit/withdraw segmented at 89 days; universal transfer capped by current 180-day recency.
+- Implementation PR #684; runtime SHA `ef93606a0a784070f334ae003c5a3881fa9e1b0e`.
+- Runtime tests 3/3 PASS; source/runtime parity 3/3 PASS.
+- Realized PnL remains disabled; no service/scheduler/execution mutation.
+
 ## 2026-10-03 — P6 A4.2 canonical Binance symbol normalization
 
 - Second live A4.2 run failed cleanly on valid Binance Spot symbol `REU`.

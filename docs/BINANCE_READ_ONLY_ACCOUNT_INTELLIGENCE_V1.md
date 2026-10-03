@@ -1087,3 +1087,17 @@ rejected before metadata lookup.
 
 The validator continues to reject separators and other non-alphanumeric input.
 This change affects parsing only; it does not expand execution authority.
+
+
+## 38. Pre-window cashflow forensic
+
+A4.2 ruled out currently-active alternate Spot pairs for the unresolved opening
+quantity mismatch.
+
+A4.2.1 now tests pre-window wallet cashflows without changing the canonical
+A3.1 accounting-window ledger. It uses read-only deposit, withdrawal and
+Spot-adjacent universal-transfer history in bounded segments.
+
+The result is explicitly `PARTIAL`: source availability/retention is not
+silently promoted to lifetime completeness. Only successful/confirmed rows
+change the forensic quantity estimate. Final realized PnL remains disabled.
