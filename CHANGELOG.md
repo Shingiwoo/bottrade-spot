@@ -4254,3 +4254,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Surprise magnitude is separated from BTC-friendly interpretation; indicator
   direction is never inferred universally.
 - No new timer/service and no READY, Paper, Telegram, BE or LIVE mutation.
+
+## 2026-10-04 — Weekly Macro M3 reaction snapshots
+
+- Added SPOT_V4_MACRO_REACTION_SNAPSHOT_V1.
+- Reuses SOP_ANALYSIS_DATA_PACKET_V2 instead of creating another Binance BTC
+  collector.
+- Adds causal pre/post-event snapshots, source freshness/cutoff checks,
+  policy-driven priced-in classification, reaction timing, and catalyst state.
+- Rejects future evidence relative to the snapshot cutoff.
+- No new service/timer and no READY, Paper, Telegram, BE, or LIVE mutation.

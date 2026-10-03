@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.5.0**
+VERSION: **1.6.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -243,3 +243,32 @@ estimate, or consensus value is substituted into actual.
 M2 is observational only. Transmission, rates/DXY/oil, BTC reaction timing and
 catalyst acceptance remain MACRO-M3 scope. M2 event state is not yet consumed
 by canonical Unified Market Context; that remains MACRO-M4.
+
+## Weekly Macro transmission/reaction plane — v1.6
+
+MACRO-M3 adds causal event reaction snapshots at:
+T-24H, T-4H, T-1H, T-30M, T0, T+5M, T+15M, T+1H, T+4H.
+
+M3 reuses BTC Spot/Futures evidence already collected by
+SOP_ANALYSIS_DATA_PACKET_V2. It does not create a second Binance collector.
+
+Each snapshot may preserve BTC price/returns, OI, funding, taker flow, spot
+volume/RVOL, positioning, US2Y, US10Y, DXY, oil, technical acceptance,
+source cutoffs, and freshness. Any evidence timestamp later than the snapshot
+cutoff is rejected as look-ahead.
+
+Priced-in and reaction classifications are policy-driven. Materiality thresholds
+must be supplied explicitly; M3 does not hard-code a universal BTC/yield/DXY
+threshold.
+
+Reaction timing is separate from catalyst state. T+5M is immediate evidence,
+T+15M initial acceptance/fade, T+1H primary intraday reaction authority, and
+T+4H regime/weekly-path confirmation.
+
+M3 remains observational:
+decision_authority=NONE
+ready_effect=NONE
+execution_effect=NONE
+
+Canonical CURRENT_MACRO_CONTEXT and Unified Market Context consumption remain
+MACRO-M4 scope.
