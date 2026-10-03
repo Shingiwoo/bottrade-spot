@@ -499,3 +499,55 @@ Aligned refresh receipt:
 SPOT_V4_P6_A4_ALIGNED_REFRESH-09c47158-20261003T004212Z/
 deploy.receipt.json
 ~~~
+
+
+## Aligned cohort live acceptance — 2026-10-03
+
+The canonical aligned refresh completed successfully.
+
+~~~text
+A2/A3.2 temporal alignment = 0 ms
+A3.1 covers A3.2 window = YES
+A3.2 candidate-symbol coverage = 103/103
+A3.2 fill event identity = 516/516 unique
+A4.0 = PASS
+A4.1 = PASS
+~~~
+
+Aligned A4.0 classifications:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING = 3
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN = 8
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL = 39
+~~~
+
+Aligned A4.1 evidence:
+
+~~~text
+target assets = 47
+older trade events = 236
+NO_PREWINDOW_TRADE_EVIDENCE = 36
+PRIOR_OR_NONTRADE_INVENTORY_STILL_REQUIRED = 1
+TRADE_DERIVED_BASIS_AVAILABLE_NONTRADE_PROOF_PENDING = 10
+~~~
+
+Strict A4.2 diagnostic:
+
+~~~text
+trade-derived basis candidates = 10
+quantity reconciled = 0
+trade-basis residual mismatch = 10
+realized-PnL-ready assets = 0
+~~~
+
+Therefore the next tranche is **P6 A4.2 Reconciliation Root-Cause Forensic**.
+Do not compute realized PnL yet.
+
+Acceptance receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/
+SPOT_V4_P6_A4_ALIGNED_COHORT_ACCEPTANCE-20261003T004845Z/
+final_acceptance.receipt.json
+~~~
