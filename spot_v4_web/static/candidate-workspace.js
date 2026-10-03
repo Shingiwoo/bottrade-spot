@@ -1022,6 +1022,14 @@ function evaluateCustomPlan(row, snapshot, charts, nowMs=Date.now()) {
 }
 
 
+function alertRowActiveForWorkspace(row) {
+  if (!row || row.status !== "ARMED") return false;
+  // A Custom Plan becomes a server-owned lifecycle episode after its first
+  // trigger. It belongs on Live/Telegram from that point, not in this waiting list.
+  if (row.alert_type === "CUSTOM_PLAN" && Number(row.trigger_count || 0) > 0) return false;
+  return true;
+}
+
 function loadAlertRows() {
   try {
     const raw = JSON.parse(localStorage.getItem(ALERT_STORAGE_KEY) || "[]");
@@ -1033,6 +1041,7 @@ function loadAlertRows() {
           && typeof row.symbol === "string"
           && ["PRICE","MOVE","BS_ENTRY","CUSTOM_PLAN"].includes(row.alert_type)
           && ["ARMED","TRIGGERED","CANCELLED","EXPIRED"].includes(row.status)
+          && alertRowActiveForWorkspace(row)
         ).slice(0, ALERT_MAX_ROWS)
       : [];
   } catch (_) {
@@ -1041,7 +1050,9 @@ function loadAlertRows() {
 }
 
 function persistAlertRows() {
-  workspaceState.alerts.rows = workspaceState.alerts.rows.slice(0, ALERT_MAX_ROWS);
+  workspaceState.alerts.rows = workspaceState.alerts.rows
+    .filter(alertRowActiveForWorkspace)
+    .slice(0, ALERT_MAX_ROWS);
   localStorage.setItem(ALERT_STORAGE_KEY, JSON.stringify(workspaceState.alerts.rows));
 }
 
@@ -1186,12 +1197,12 @@ function renderAlertRows() {
   const armed = rows.filter(row => row.status === "ARMED").length;
   const triggered = rows.filter(row => row.status === "TRIGGERED").length;
   const staleSkipped = rows.filter(row => String(row.last_eval_result || "").includes("STALE")).length;
-  $("alertStatusLabel").textContent = armed + " ARMED · " + rows.length + " SAVED";
+  $("alertStatusLabel").textContent = armed + " ACTIVE";
   const badge = $("alertBadge");
   if (badge) {
     badge.textContent = String(rows.length);
     badge.hidden = rows.length === 0;
-    $("openAlertModalBtn").title = rows.length + " saved alert(s) · " + armed + " armed";
+    $("openAlertModalBtn").title = rows.length + " active alert(s)";
   }
   $("alertEngineStatus").textContent =
     armed + " armed · " + triggered + " triggered · " + staleSkipped +
@@ -1637,15 +1648,23 @@ async function armValidatedCustomPlan() {
   }
 }
 
-function cancelAlert(id) {
+async function cancelAlert(id) {
   const row = workspaceState.alerts.rows.find(item => item.id === id);
   if (!row || row.status !== "ARMED") return;
+
   row.status = "CANCELLED";
   row.cancelled_at = new Date().toISOString();
   row.last_eval_result = "CANCELLED";
+
+  const synced = await syncManualAlertServer(row, "CANCEL");
+  if (!synced) {
+    row.status = "ARMED";
+    row.cancelled_at = null;
+    row.last_eval_result = "CANCEL_SYNC_FAILED";
+  }
+
   persistAlertRows();
   renderAlertRows();
-  void syncManualAlertServer(row, "CANCEL");
 }
 
 async function deleteAlert(id) {
@@ -1748,7 +1767,7 @@ $("alertRepeat").addEventListener("change", renderAlertDraftPreview);
 $("alertRows").addEventListener("click", event => {
   const cancel = event.target.closest("[data-alert-cancel]");
   if (cancel) {
-    cancelAlert(cancel.dataset.alertCancel);
+    void cancelAlert(cancel.dataset.alertCancel);
     return;
   }
   const remove = event.target.closest("[data-alert-delete]");
@@ -1776,9 +1795,9 @@ document.querySelectorAll("[data-alert-tab]").forEach(button => {
 enhanceUiSelects();
 
 loadAlertRows();
-syncExistingManualAlertsToServer();
 markExpiredAlerts();
 persistAlertRows();
+syncExistingManualAlertsToServer();
 configureAlertForm();
 renderAlertRows();
 scheduleAlertPolling();
