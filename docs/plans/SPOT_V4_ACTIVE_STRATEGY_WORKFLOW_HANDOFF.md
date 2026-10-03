@@ -1,3 +1,40 @@
+## P6 A4.0 FINAL — 2026-10-03
+
+~~~text
+P6 A4.0 Accounting Reconciliation Gate = COMPLETE / LIVE PASS
+DEPLOY_SHA = f8d32e237c4398e2d0537833ce1b03366843bb30
+source/runtime parity = 3/3 PASS
+focused tests = 9/9 PASS
+artifact integrity = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Result is intentionally fail-closed:
+
+~~~text
+overall completeness = PARTIAL
+realized PnL ready assets = 0
+realized PnL claim = BLOCKED
+~~~
+
+Aggregate classifications:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING = 2
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN = 9
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL = 39
+~~~
+
+Next exact task:
+
+~~~text
+P6 A4.1 Opening Basis + Non-Trade Flow Evidence
+~~~
+
+Do not calculate account-wide realized PnL before A4.1 resolves the missing
+opening basis / non-trade quantity evidence.
+
 ## P6 A3.2 FINAL — 2026-10-03
 
 ```text

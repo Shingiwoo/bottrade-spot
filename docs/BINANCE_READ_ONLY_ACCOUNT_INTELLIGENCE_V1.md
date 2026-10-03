@@ -969,3 +969,33 @@ must remain distinct from unrelated Strategy research modules also named A4.
 
 A4 is gated by data-quality reconciliation. It must freeze cost-basis rules and
 must not treat incomplete opening inventory evidence as zero-cost inventory.
+
+
+## 32. P6 A4.0 Accounting Reconciliation Gate — LIVE PASS
+
+P6 A4.0 is now deployed and accepted at:
+
+~~~text
+f8d32e237c4398e2d0537833ce1b03366843bb30
+~~~
+
+A4.0 is intentionally a reconciliation/data-quality gate, not a PnL engine.
+
+~~~text
+50 assets with fills
+516 fills
+2 self-contained zero-opening diagnostics
+9 opening quantity present / cost unknown
+39 unreconciled negative opening residuals
+realized_pnl_ready_asset_count = 0
+~~~
+
+Every asset remains fail-closed with `realized_pnl=null` until A4.1 provides
+opening carrying-cost and non-trade-flow evidence.
+
+Current Binance documentation still limits Daily Account Snapshot to a period
+under 30 days / last month, while Simple Earn Flexible history endpoints remain
+available for subscription/redemption/reward evidence. A4.1 must use those
+read-only histories rather than infer missing quantities.
+
+No BS/READY/PAPER/Telegram/BE/LIVE authority is introduced.
