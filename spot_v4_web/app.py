@@ -2080,7 +2080,7 @@ def candidate_workspace_context(symbol: str):
 
 
 @app.get("/api/v2/candidate-alert-snapshot/{symbol}")
-def candidate_alert_snapshot(symbol: str):
+def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None):
     model = "SPOT_V4_CANDIDATE_ALERT_SNAPSHOT_V1"
     try:
         normalized = _normalize_workspace_symbol(symbol)
@@ -2165,12 +2165,52 @@ def candidate_alert_snapshot(symbol: str):
         state = "OPEN" if opened else "READY" if ready else "CANDIDATE" if candidate else "NONE"
         source_ui = payload.get("ui") or {}
         source_status = str(source_ui.get("status") or "").upper()
+
+        requested_opportunity_id = str(opportunity_id or "").strip()
+        reconciliation_root = payload.get("candidate_reconciliation") or {}
+        reconciliation_rows = reconciliation_root.get("rows") or []
+        symbol_reconciliation = [
+            row for row in reconciliation_rows
+            if isinstance(row, dict)
+            and str(row.get("symbol") or "").upper() == normalized
+        ]
+        if requested_opportunity_id:
+            reconciliation = next(
+                (
+                    row for row in symbol_reconciliation
+                    if str(row.get("opportunity_id") or "") == requested_opportunity_id
+                ),
+                None,
+            )
+        elif len(symbol_reconciliation) == 1:
+            reconciliation = symbol_reconciliation[0]
+        else:
+            reconciliation = None
+        reconciliation_snapshot = {
+            "available": reconciliation is not None,
+            "exact_identity": bool(
+                reconciliation is not None
+                and requested_opportunity_id
+                and str(reconciliation.get("opportunity_id") or "") == requested_opportunity_id
+            ),
+            "requested_opportunity_id": requested_opportunity_id or None,
+            "opportunity_id": reconciliation.get("opportunity_id") if reconciliation else None,
+            "generation_id": reconciliation.get("generation_id") if reconciliation else None,
+            "current_disposition": reconciliation.get("current_disposition") if reconciliation else None,
+            "operational_explanation": deepcopy(reconciliation.get("operational_explanation") or {}) if reconciliation else {},
+            "identity_quality": reconciliation.get("identity_quality") if reconciliation else None,
+            "evaluated_at": reconciliation.get("evaluated_at") if reconciliation else None,
+            "stale": source_status != "FRESH" or reconciliation is None,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
         return {
             "model": model,
             "schema_version": "1.0.0",
             "symbol": normalized,
             "captured_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "market": market,
+            "reconciliation": reconciliation_snapshot,
             "bs": {
                 "state": state,
                 "candidate_present": candidate is not None,
