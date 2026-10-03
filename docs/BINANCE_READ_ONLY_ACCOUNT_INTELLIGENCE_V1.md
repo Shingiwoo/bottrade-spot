@@ -1101,3 +1101,18 @@ Spot-adjacent universal-transfer history in bounded segments.
 The result is explicitly `PARTIAL`: source availability/retention is not
 silently promoted to lifetime completeness. Only successful/confirmed rows
 change the forensic quantity estimate. Final realized PnL remains disabled.
+
+
+## 39. Asset Dividend + Dust forensic
+
+After alternate Spot pairs and pre-window deposit/withdraw/transfer evidence
+failed to explain the current 10 quantity gaps, A4.2.2 adds Asset Dividend and
+Dust history as bounded read-only evidence.
+
+The implementation does not infer undocumented semantics. In particular,
+Asset Dividend `direction` is stored but not translated into quantity sign.
+For Dust, only the explicit source-asset `amount` is treated as an outflow.
+Dust coverage remains `PARTIAL` because Binance documents the history
+endpoint as returning only the most recent 100 records.
+
+This stage remains forensic-only and cannot enable realized PnL.
