@@ -1139,3 +1139,36 @@ Canonical READY / PAPER / Telegram / BE / LIVE = unchanged.
 The plan modernizes the legacy 17-point fundamental checklist into provider-neutral 2026 evidence domains and aligns them with current P5 bounded MI plus `SOP-ANALISIS-CRYPTO-v2.1` data-requirement semantics.
 
 This is backlog documentation only and does **not** replace the currently declared next engineering/review task. Future execution must start with `AI-R0` source/resource audit and follow canonical change control before any decision authority is proposed.
+
+### Future documented backlog — Sector Rotation Intelligence V1 — 2026-10-03
+
+The older Top-Gainer -> ecosystem -> smaller-cap/volume -> chart -> exit workflow has been audited and modernized into a separate cross-sectional research plan:
+
+`docs/plans/SPOT_V4_SECTOR_ROTATION_INTELLIGENCE_V1_20261003.md`
+
+Boundary:
+
+```text
+P5 Bounded MI
+-> breadth / participation / cross-section
+-> Sector Rotation Intelligence
+   leader / follower / maturity evidence
+-> BS
+   remaining move / causal structure / entry / target / exit
+
+Sector Rotation decision authority = NONE
+Canonical READY / PAPER / Telegram / BE / LIVE = unchanged
+```
+
+The plan explicitly distinguishes:
+
+```text
+EARLY_FOLLOWER
+!=
+LAGGARD
+```
+
+and forbids automatic buying of Top Gainers, smallest-cap members or coins that simply have not moved yet.
+
+Future execution starts at `SR-R0` taxonomy/source/resource audit and must reuse current P5 evidence before any new provider request or scheduler is proposed.
+
