@@ -5488,3 +5488,25 @@ Next operator command:
 ~~~bash
 sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
 ~~~
+
+## P6 ACCOUNT PERFORMANCE V1.1 EMPTY HISTORY FIX DEPLOYED
+
+The previous live run reached A2 and A3.2 PASS, then failed while parsing an
+empty Binance Fiat Payments period.
+
+~~~text
+DEPLOY_SHA = a4875a891108f6968c7153472c696985e157c05d
+runtime tests = 8/8 PASS
+source/runtime parity = 1/1 PASS
+service restart = NO
+live root acceptance = PENDING
+~~~
+
+The parser now accepts a confirmed zero-row Fiat Payments response as empty
+history. Other undocumented non-list response shapes remain fail-closed.
+
+Next operator run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
