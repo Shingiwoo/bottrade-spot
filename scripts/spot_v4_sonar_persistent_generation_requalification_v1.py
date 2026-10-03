@@ -133,6 +133,11 @@ def main() -> int:
         f"{summary.get('opportunity_without_canonical_generation_group_count', 0)}"
     )
     print(f"NEW_GENERATION_CHALLENGERS={summary.get('new_generation_challenger_count', 0)}")
+    print(
+        "PHASE4_ACTIVE_WITHOUT_GENERATION_ID="
+        f"{summary.get('phase4_active_research_without_generation_id_count', 0)}"
+    )
+    print(f"S3_GATE_STATUS={summary.get('gate_status')}")
     print(f"WAIT_RETEST={summary.get('wait_retest_count', 0)}")
     print(f"WAIT_REQUALIFICATION={summary.get('wait_requalification_count', 0)}")
     print(f"IDENTITY_COLLISIONS={summary.get('identity_collision_count', 0)}")

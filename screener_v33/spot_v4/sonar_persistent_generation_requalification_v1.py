@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_SONAR_PERSISTENT_GENERATION_REQUALIFICATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 S2_MODEL = "SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1"
 PHASE4_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 DECISION_AUTHORITY = "NONE"
@@ -43,6 +43,7 @@ POLICY = {
     "outcome_source_read": False,
     "candidate_unit": "EXACT_CURRENT_OPPORTUNITY",
     "lineage_source": "S2_EXACT_EPISODE_PLUS_SYMBOL",
+    "phase4_generation_id_path": "generation.generation_id",
 }
 
 _WAIT_STATE_MAP = {
@@ -135,6 +136,25 @@ def _s2_groups(snapshot: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]
     return groups
 
 
+
+
+def _phase4_generation_identity(
+    row: Mapping[str, Any] | None,
+) -> tuple[str | None, str | None, list[str]]:
+    source = _map(row)
+    generation = _map(source.get("generation"))
+    nested_id = str(generation.get("generation_id") or "") or None
+    legacy_id = str(source.get("generation_id") or "") or None
+    collisions: list[str] = []
+    if nested_id and legacy_id and nested_id != legacy_id:
+        collisions.append("PHASE4_GENERATION_ID_CONTRACT_MISMATCH")
+    if nested_id:
+        return nested_id, "NESTED_GENERATION_OBJECT", collisions
+    if legacy_id:
+        return legacy_id, "LEGACY_TOP_LEVEL", collisions
+    return None, None, collisions
+
+
 def _group_row(
     *,
     opportunity_id: str,
@@ -181,8 +201,13 @@ def _group_row(
         canonical_generation_ids[0] if len(canonical_generation_ids) == 1 else None
     )
     p4_state = str((phase4_row or {}).get("lifecycle_state") or "") or None
-    research_generation_id = str((phase4_row or {}).get("generation_id") or "") or None
-    research_generation_active = bool((phase4_row or {}).get("generation_active"))
+    (
+        research_generation_id,
+        research_generation_source,
+        generation_contract_collisions,
+    ) = _phase4_generation_identity(phase4_row)
+    collisions.extend(generation_contract_collisions)
+    research_generation_active = bool((phase4_row or {}).get("generation_alive"))
     if p4_state == "GENERATION_ACTIVE_RESEARCH":
         research_generation_active = True
 
@@ -225,6 +250,7 @@ def _group_row(
         "phase4_exact_join": exact_join,
         "phase4_lifecycle_state": p4_state,
         "phase4_research_generation_id": research_generation_id,
+        "phase4_research_generation_source": research_generation_source,
         "phase4_research_generation_active": research_generation_active,
         "observed_state": observed_state,
         "challenger_candidate": challenger_candidate,
@@ -238,6 +264,7 @@ def _group_row(
             "opportunity_id": "EXACT",
             "symbol": "EXACT",
             "symbol_only_fallback": False,
+            "generation_id": "generation.generation_id",
             "outcome_source_read": False,
             "future_source_read": False,
         },
@@ -388,6 +415,19 @@ def build_requalification_snapshot(
     )
     no_canonical_generation_count = len(rows) - canonical_generation_count
     challenger_count = sum(1 for row in rows if row.get("challenger_candidate"))
+    active_without_generation_id_count = sum(
+        1
+        for row in rows
+        if row.get("phase4_research_generation_active")
+        and not row.get("phase4_research_generation_id")
+    )
+    gate_status = (
+        "PASS_GENUINE_CHALLENGER"
+        if challenger_count > 0
+        else "SEMANTIC_DEFECT_PHASE4_GENERATION_ID_MISSING"
+        if active_without_generation_id_count > 0
+        else "WAIT_GENUINE_CHALLENGER"
+    )
 
     summary = {
         "s2_lineage_count": len(_source_rows(s2_snapshot)),
@@ -396,6 +436,8 @@ def build_requalification_snapshot(
         "canonical_generation_group_count": canonical_generation_count,
         "opportunity_without_canonical_generation_group_count": no_canonical_generation_count,
         "new_generation_challenger_count": challenger_count,
+        "phase4_active_research_without_generation_id_count": active_without_generation_id_count,
+        "gate_status": gate_status,
         "wait_retest_count": counts.get("WAIT_RETEST", 0),
         "wait_requalification_count": counts.get("WAIT_REQUALIFICATION", 0),
         "wait_rebase_count": counts.get("WAIT_REBASE", 0),
@@ -408,6 +450,10 @@ def build_requalification_snapshot(
         "verdict": (
             "IDENTITY_COLLISION_REVIEW_REQUIRED"
             if collision_count
+            else "SEMANTIC_DEFECT_PHASE4_GENERATION_ID_MISSING"
+            if active_without_generation_id_count
+            else "PASS_S3_GENUINE_GENERATION_EVIDENCE"
+            if challenger_count
             else "COLLECT_S3_FORWARD_REQUALIFICATION"
         ),
     }

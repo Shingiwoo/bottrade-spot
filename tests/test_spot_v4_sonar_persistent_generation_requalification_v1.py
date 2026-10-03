@@ -50,7 +50,15 @@ def p4row(
         "symbol": symbol,
         "opportunity_id": opportunity,
         "lifecycle_state": state,
-        "generation_id": generation,
+        "generation_alive": bool(generation),
+        "generation": (
+            {
+                "generation_id": generation,
+                "status": "ACTIVE_RESEARCH",
+            }
+            if generation
+            else None
+        ),
     }
 
 
@@ -112,14 +120,24 @@ def test_duplicate_sonar_lineages_are_deduped_to_one_opportunity_group():
 
 
 def test_research_generation_without_canonical_generation_is_challenger():
+    phase4_row = p4row(
+        state="GENERATION_ACTIVE_RESEARCH",
+        generation="UG-R1",
+    )
+    assert "generation_id" not in phase4_row
     snap, _, _ = build(
         s2(lineage(generation=None)),
-        p4(p4row(state="GENERATION_ACTIVE_RESEARCH", generation="UG-R1")),
+        p4(phase4_row),
     )
     row = snap["rows"][0]
     assert row["observed_state"] == "NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY"
     assert row["challenger_candidate"] is True
+    assert row["phase4_research_generation_id"] == "UG-R1"
+    assert row["phase4_research_generation_source"] == "NESTED_GENERATION_OBJECT"
     assert snap["summary"]["new_generation_challenger_count"] == 1
+    assert snap["summary"]["phase4_active_research_without_generation_id_count"] == 0
+    assert snap["summary"]["gate_status"] == "PASS_GENUINE_CHALLENGER"
+    assert snap["summary"]["verdict"] == "PASS_S3_GENUINE_GENERATION_EVIDENCE"
 
 
 def test_canonical_generation_present_suppresses_new_generation_challenger():
@@ -224,3 +242,38 @@ def test_external_intelligence_scheduler_orders_s3_after_s2():
     assert text.index('print("SONAR_EVIDENCE_LINEAGE="') < text.index(
         'print("SONAR_PERSISTENT_GENERATION_REQUALIFICATION="'
     )
+
+
+
+def test_phase4_nested_and_legacy_generation_id_mismatch_fails_identity_gate():
+    row = p4row(
+        state="GENERATION_ACTIVE_RESEARCH",
+        generation="UG-NESTED",
+    )
+    row["generation_id"] = "UG-LEGACY"
+    snap, _, _ = build(
+        s2(lineage()),
+        p4(row),
+    )
+    result = snap["rows"][0]
+    assert result["observed_state"] == "IDENTITY_COLLISION"
+    assert "PHASE4_GENERATION_ID_CONTRACT_MISMATCH" in result["identity_collisions"]
+    assert snap["summary"]["identity_collision_count"] == 1
+    assert snap["summary"]["verdict"] == "IDENTITY_COLLISION_REVIEW_REQUIRED"
+
+
+def test_active_phase4_without_any_generation_id_is_semantic_defect():
+    row = p4row(
+        state="GENERATION_ACTIVE_RESEARCH",
+        generation=None,
+    )
+    row["generation_alive"] = True
+    snap, _, _ = build(
+        s2(lineage()),
+        p4(row),
+    )
+    result = snap["rows"][0]
+    assert result["observed_state"] == "WAIT_PHASE4_GENERATION_ID"
+    assert snap["summary"]["phase4_active_research_without_generation_id_count"] == 1
+    assert snap["summary"]["gate_status"] == "SEMANTIC_DEFECT_PHASE4_GENERATION_ID_MISSING"
+    assert snap["summary"]["verdict"] == "SEMANTIC_DEFECT_PHASE4_GENERATION_ID_MISSING"

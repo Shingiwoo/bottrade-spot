@@ -1,3 +1,16 @@
+## 2026-10-03 — PR-G Sonar S3 Persistent Generation Forward Completion
+
+- Classified the persistent `new_generation_challenger=0` result as a semantic observer defect, not a lack-of-sample result.
+- Found the contract mismatch: Phase4 publishes research generation identity at `context.generation.generation_id`, while S3 v1.0 read `context.generation_id`.
+- Advanced S3 schema `1.0.0 -> 1.1.0`; nested Phase4 generation identity is authoritative with legacy top-level fallback and mismatch fail-closed handling.
+- Added explicit `phase4_active_research_without_generation_id_count`, `gate_status`, and generation-source evidence.
+- Live-data dry-run recovered 3 genuine `NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` cases: LPTUSDT, CVXUSDT, and BIGTIMEUSDT.
+- Dry-run: 120 S2 lineages, 33 opportunity groups, 33 exact Phase4 joins, 5 canonical-generation groups, 3 challengers, 0 active-generation ID gaps, 0 identity collisions.
+- Historical S3 event log already contains 12 distinct `CANONICAL_GENERATION_BOUND` comparison cases; history is not rewritten.
+- Predeploy validation: Python compile PASS, focused semantic assertions 5/5 PASS, live-data dry-run PASS.
+- No Entry/Qualification/READY/PAPER/Telegram/BE/LIVE mutation, no market request, no generation creation, no automatic promotion. S4 remains not started.
+- Release record: `docs/releases/SPOT_V4_PR_G_SONAR_S3_FORWARD_GATE_COMPLETION_20261003.md`.
+
 ## 2026-10-03 — K1 Candidate Reconciliation Read Model
 
 - Added presentation-only `SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1` for the PR #723 four-candidate funnel.
