@@ -999,3 +999,24 @@ available for subscription/redemption/reward evidence. A4.1 must use those
 read-only histories rather than infer missing quantities.
 
 No BS/READY/PAPER/Telegram/BE/LIVE authority is introduced.
+
+
+## 33. P6 A4.1 Opening Basis + Non-Trade Flow Evidence — deployed
+
+A4.1 implementation is merged and installed at exact SHA
+`62e9106ad77f9c912cd6face5b35936effa9d2fc`.
+
+It rechecks the read-only permission contract, probes bounded older Spot fills,
+and reads Simple Earn Flexible subscription/redemption/reward history. Because
+A2 already treats Spot + Flexible as one economic quantity, subscription and
+redemption are provenance-only; rewards may explain economic quantity inflows.
+
+Current Binance documentation confirms that Spot `myTrades` is symbol-scoped,
+supports up to 1000 results, and when called without a condition returns recent
+trades. Current Simple Earn documentation/official connector metadata retains
+the three Flexible history endpoints and paginated `current`/`size`
+parameters.
+
+Runtime source validation is PASS. Live acceptance is pending one root run
+because the credential env is root-only and SentinelX sudo is not authorized
+for this wrapper.

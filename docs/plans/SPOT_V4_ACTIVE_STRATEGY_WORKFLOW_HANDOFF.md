@@ -1,3 +1,26 @@
+## P6 A4.1 DEPLOYED / ROOT REQUIRED — 2026-10-03
+
+~~~text
+implementation PR = 668
+deploy SHA = 62e9106ad77f9c912cd6face5b35936effa9d2fc
+source/runtime parity = 3/3 PASS
+focused tests = 6/6 PASS
+runtime compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Live Binance acceptance has not run yet because SentinelX sudo allowlist rejected
+the root wrapper. Run exactly:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_opening_basis_evidence_v1.sh
+~~~
+
+Do not compute realized PnL until the A4.1 artifact is inspected and the next
+basis-reconciliation gate explicitly authorizes it.
+
 ## P6 A4.0 FINAL — 2026-10-03
 
 ~~~text
