@@ -2986,3 +2986,25 @@ legacy USDT.D state unchanged, existing timers active/enabled, and Live Root /
 Candidate / Custom Signal endpoints HTTP 200.
 
 M2 through M8 remain NOT DONE and are not implied by this M1 closeout.
+
+---
+
+## 70. MACRO-M2 implementation closeout — 2026-10-04
+
+MACRO-M2 is complete as an observational calendar/official-actual state
+capability and controlled-deployed from exact Git SHA
+627d81fe9817931c9c6d96e5a1857b26b9663f1f.
+
+Implemented: stable event identities, explicit event clusters, schedule and
+consensus provenance, SCHEDULED / WAIT_OFFICIAL / OFFICIAL_ACTUAL lifecycle,
+official-publisher authority enforcement, previous revision preservation,
+surprise classification, and DST-safe UTC/WIB normalization.
+
+Acceptance: 14/14 M2 targeted tests; 61/61 M1+M2+related regression; source
+runtime parity 2/2; isolated WAIT_OFFICIAL / official actual / surprise smoke
+PASS; no production event state mutation; Live Root / Candidate / Custom Signal
+remain HTTP 200.
+
+M3 through M8 remain NOT DONE. M2 does not implement rates/DXY/oil,
+pre-pricing, BTC reaction snapshots, reaction timing, catalyst acceptance,
+Unified Market Context consumption, Live UI, or Alert context.
