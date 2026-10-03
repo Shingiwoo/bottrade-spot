@@ -302,7 +302,7 @@ def _api_json(path: str, *, timeout: float = 15.0) -> dict[str, Any]:
 def _snapshot(symbol: str, opportunity_id: str | None = None) -> dict[str, Any]:
     path = "/api/v2/candidate-alert-snapshot/" + quote(symbol, safe="")
     if opportunity_id:
-        path += "?opportunity_id=" + quote(str(opportunity_id), safe="")
+        path += "?opportunity_id=" + quote(str(opportunity_id), safe="") + "&reconciliation_only=true"
     return _api_json(path, timeout=20)
 
 
