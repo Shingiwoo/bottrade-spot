@@ -1,10 +1,73 @@
 # Spot V4 — Four-Candidate Funnel, Reconciliation Guard and Proper Alert Workflow V1
 
-Status: **IMPLEMENTATION-READY PLAN / DOCUMENTATION ONLY / NO RUNTIME CHANGE**
+Status: **IMPLEMENTED / PRODUCTION ACCEPTED / K1–K8 CLOSED**
 
 Date: **2026-10-03**
 
+Production acceptance: **2026-10-04**
+
 Project: `Shingiwoo/bottrade-spot`
+
+## Implementation closure — K1 through K8
+
+The implementation described by this plan is production-accepted.
+
+```text
+K1  Candidate Reconciliation Read Model
+    deploy SHA = a251aaecf316671e49a30a8df9306f1a8f6ed765
+
+K2  Omission Guard + Primary Four
+    deploy SHA = b2b6eb9714166df3809d5002ea6c92cc4b434c16
+
+K3  Window-Aware Live Funnel
+    deploy SHA = cc3b7fe6d9deb4ee0d201eb1d3726a68e2ba9836
+
+K4  WHY / BLOCKER / NEXT
+    deploy SHA = 36a97971a7bb627fad41b37cb204c92eba256a32
+
+K5  One-Click Blocker Alert
+    deploy SHA = edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+
+K6  Alert UX Truthfulness
+    deploy SHA = ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+
+K7  Optional enrichment
+    not required for K1–K6 acceptance; no hard dependency added
+
+K8  Production Acceptance
+    final accepted runtime SHA = ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+    final status = PASS_K8_PRODUCTION_ACCEPTANCE
+```
+
+Final K8 acceptance confirmed:
+
+```text
+Primary shortlist slots                 = 4
+protected candidate omitted silently   = 0
+ONE/SAND/GLMR/AI regression            = PASS
+weak-candidate padding                 = NO
+WHY / BLOCKER / NEXT                   = PASS
+Market Window historical prior         = YES
+new WIB-only shadow                    = NO
+one-click blocker alert                = YES
+server-side durable evaluation reused  = YES
+Telegram event-only                    = YES
+ARMED sends Telegram                   = NO
+Candidate Workspace deep-inspection    = YES
+new decision score                     = NO
+new timer/scheduler/alert engine/topic = NO
+Canonical READY mutation               = NO
+PAPER mutation                         = NO
+BE mutation                            = NO
+LIVE order mutation                    = NO
+```
+
+Final acceptance receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/SPOT_V4_K8_FINAL_ACCEPTANCE-ceaf74ab-20261003T221341Z/acceptance.receipt.txt`
+
+This closure does not remove the historical plan sections below. They remain the
+design and change-control record for the implementation.
 
 ## 1. Operator objective
 
