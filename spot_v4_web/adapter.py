@@ -54,6 +54,91 @@ def digest(value):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _economic_position_projection(signal):
+    """Project PAPER economic exposure without mutating producer history.
+
+    Modern rows must agree with their persisted position_state. Legacy rows
+    created before position_state existed are reconstructed from the same first
+    causal close semantics used by the current Signal Dev producer.
+    """
+    candidates = []
+
+    def add(value, priority, position, reason):
+        if value in (None, ""):
+            return
+        candidates.append((stamp(value), priority, position, reason))
+
+    add(signal.get("execution_rejected_at"), 0,
+        "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED")
+    add(signal.get("duplicate_owner_reconciliation_at"), 1,
+        "CLOSED_DUPLICATE_OWNER_RECONCILIATION", "DUPLICATE_OWNER_RECONCILIATION")
+    add(signal.get("pre_tp1_failure_exit_at"), 2,
+        "CLOSED_PRE_TP1_FAILURE", "PRE_TP1_FAILURE_EXIT")
+    add(signal.get("invalid_at"), 3,
+        "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
+
+    state = str(signal.get("state") or "")
+    if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
+        add(signal.get("observed_at"), 0,
+            "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED_STATE_FALLBACK")
+    if state == "INVALID" and not signal.get("invalid_at"):
+        add(signal.get("observed_at"), 3,
+            "CLOSED_INVALID", "INVALID_STATE_FALLBACK")
+
+    exit_plan = signal.get("exit_plan")
+    exit_plan = exit_plan if isinstance(exit_plan, dict) else {}
+    first_hit = signal.get("first_hit_at")
+    first_hit = first_hit if isinstance(first_hit, dict) else {}
+    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1":
+        add(first_hit.get("TP1"), 4, "CLOSED_TP1", "FULL_TP1_V1")
+
+    if not candidates and state in {"CLOSED", "WINDOW_COMPLETE"}:
+        add(signal.get("position_closed_at") or signal.get("observed_at"), 5,
+            "CLOSED", state)
+
+    if candidates:
+        closed_at, _priority, projected_state, reason = min(
+            candidates, key=lambda item: (item[0], item[1])
+        )
+        projected_closed_at = closed_at.isoformat().replace("+00:00", "Z")
+    elif signal.get("fill_at"):
+        projected_state = "OPEN"
+        projected_closed_at = None
+        reason = "NO_CAUSAL_CLOSE_EVENT"
+    else:
+        projected_state = "READY"
+        projected_closed_at = None
+        reason = "NOT_FILLED"
+
+    persisted_state = str(signal.get("position_state") or "").upper()
+    persisted_closed_at = signal.get("position_closed_at")
+    projection_source = "PERSISTED"
+    if persisted_state:
+        require(
+            persisted_state == projected_state,
+            "PAPER_ECONOMIC_STATE_MISMATCH",
+        )
+        if persisted_state.startswith("CLOSED_") and persisted_closed_at:
+            require(
+                stamp(persisted_closed_at) == stamp(projected_closed_at),
+                "PAPER_ECONOMIC_CLOSE_TIME_MISMATCH",
+            )
+    else:
+        projection_source = "LEGACY_DERIVED"
+
+    return {
+        "position_state": projected_state,
+        "position_closed_at": projected_closed_at,
+        "close_reason": reason,
+        "projection_source": projection_source,
+        "persisted_position_state": persisted_state or None,
+        "persisted_position_closed_at": persisted_closed_at,
+        "economic_terminal": (
+            projected_state == "CLOSED" or projected_state.startswith("CLOSED_")
+        ),
+    }
+
+
 def identity(row):
     return tuple(row.get(k) for k in
                  ("signal_id", "opportunity_id", "generation_id", "plan_hash"))
@@ -947,6 +1032,14 @@ def project_signal(signal, ready, activation, public_ids):
         "execution_rejection_reasons", "execution_geometry_at_admission",
         "execution_geometry_at_fill",
     )}
+    economic = _economic_position_projection(signal)
+    row["economic_position_state"] = economic["position_state"]
+    row["economic_position_closed_at"] = economic["position_closed_at"]
+    row["economic_close_reason"] = economic["close_reason"]
+    row["economic_projection_source"] = economic["projection_source"]
+    row["economic_position_state_persisted"] = economic["persisted_position_state"]
+    row["economic_position_closed_at_persisted"] = economic["persisted_position_closed_at"]
+    row["economic_terminal"] = economic["economic_terminal"]
     row["targets"] = _execution_target_metrics(
         signal.get("fill_price"), signal.get("invalid_below"), targets
     )
@@ -1063,6 +1156,33 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         signals.append(project_signal(signal, ready, activation, assignments))
     require(len(signals) == status.get("signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
     require(len({s["signal_id"] for s in signals}) == len(signals), "DUPLICATE_PAPER_ID")
+    economic_closed = [row for row in signals if row.get("economic_terminal") is True]
+    economic_open = [
+        row for row in signals
+        if row.get("economic_position_state") in {"OPEN", "READY"}
+    ]
+    legacy_derived = [
+        row for row in signals
+        if row.get("economic_projection_source") == "LEGACY_DERIVED"
+    ]
+    require(
+        len(economic_closed) + len(economic_open) == len(signals),
+        "ECONOMIC_HISTORY_PROJECTION_INCOMPLETE",
+    )
+    performance_integrity = {
+        "status": "PASS",
+        "producer_signal_count": status.get("signal_count"),
+        "projected_signal_count": len(signals),
+        "economic_history_projected_count": len(economic_closed),
+        "economic_open_or_ready_count": len(economic_open),
+        "legacy_derived_count": len(legacy_derived),
+        "duplicate_signal_id_count": 0,
+        "unprojected_count": 0,
+        "producer_projection_parity": len(signals) == status.get("signal_count"),
+        "economic_partition_parity": (
+            len(economic_closed) + len(economic_open) == len(signals)
+        ),
+    }
     signals.sort(key=lambda row: row["decision_at"], reverse=True)
     active = [s for s in signals if not s["terminal"]]
     require(len(active) == status.get("active_signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
@@ -1283,6 +1403,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "ready_pending_positions": ready_pending_positions,
         "observation_monitoring": observation_monitoring,
         "signal_history": signals,
+        "performance_integrity": performance_integrity,
         "unified_counts": deepcopy(opportunity.get("counts", {})),
         "canonical_ready_count": len(feed["signals"]),
         "activation_watermark": activation["activated_at"],

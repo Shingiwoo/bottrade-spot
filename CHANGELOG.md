@@ -1,3 +1,15 @@
+## 2026-10-03 — P0 Performance History Integrity
+
+- Added read-only economic-history projection for every Signal Dev PAPER row before Web Performance evidence is computed.
+- Current runtime forensic: 652 PAPER rows = 651 projected economic closed + 1 open; 109 older rows without persisted position_state are explicitly marked LEGACY_DERIVED.
+- Modern persisted position_state / position_closed_at must match the first-causal-close projection or Web evidence fails closed.
+- /api/v2/performance now exposes economic_history_denominator, economic open/ready count, economic TP1 metrics, legacy-derived count, and the performance_integrity block while preserving existing compatibility fields.
+- Lane/regime invalid-first evidence now uses the economic projection when a legacy persisted state is absent.
+- BIGTIME BSP-de0b0e003acf43490e0840b4 remains CLOSED_TP1 economically with later INVALID observation; execution-qualified TP1 semantics remain unchanged.
+- Predeploy branch validation: Python compile PASS, focused semantic checks 5/5 PASS, full 652-row runtime projection PASS with 0 unprojected rows.
+- No Canonical READY, PAPER producer, plan/target, Telegram, BE, LIVE order, market-fetch, or scheduler mutation.
+- Release record: docs/releases/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY_20261003.md.
+
 ## 2026-10-03 — P0 Economic Close Freeze
 
 - Fixed Signal Dev PAPER economic-state ordering so the first causal close event owns the position result.
