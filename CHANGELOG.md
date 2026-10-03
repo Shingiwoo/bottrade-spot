@@ -8,6 +8,7 @@
 - Candidate Workspace handoff now carries exact `opportunity_id` when available.
 - No new market fetcher, shadow, score, scheduler, Canonical READY/PAPER/Telegram/BE/LIVE mutation.
 - Release record: `docs/releases/SPOT_V4_K3_WINDOW_AWARE_LIVE_FUNNEL_20261003.md`.
+- K3 production cutover completed from exact merged SHA `cc3b7fe6d9deb4ee0d201eb1d3726a68e2ba9836`; Web release parity 40/40 PASS, index/JS/Live-root HTTP 200, Primary-4 4/4 at cutover, omission guard 0, authority remained NONE.
 
 ## 2026-10-03 — PR-H Sonar S4 Generation → Entryable Timing Activation
 
