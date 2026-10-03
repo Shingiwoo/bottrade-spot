@@ -1,6 +1,6 @@
 # Spot V4 — P6 A4 Accounting Reconciliation Plan V1
 
-Status: A4.0 SOURCE READY / EXACT-SHA RUNTIME CUTOVER PENDING
+Status: A4.0 COMPLETE / LIVE PASS — A4.1 NEXT
 Date: 2026-10-03
 
 ## Identity
@@ -310,3 +310,56 @@ negative residual = 39
 
 No account nominal quantities, prices, order IDs, trade IDs, balances or NAV
 values are copied into Git.
+
+
+## A4.0 exact-SHA runtime acceptance — 2026-10-03
+
+~~~text
+PR = 666
+DEPLOY_SHA = f8d32e237c4398e2d0537833ce1b03366843bb30
+
+source/runtime parity = 3/3 PASS
+focused tests = 9/9 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+
+FINAL_STATUS = PASS_P6_A4_0_RECONCILIATION_GATE
+artifact integrity = PASS
+~~~
+
+Live gate result:
+
+~~~text
+asset_count_with_fills = 50
+fill_count = 516
+SELF_CONTAINED_ZERO_OPENING = 2
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN = 9
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL = 39
+nontrade_flow_coverage = UNAVAILABLE
+overall_completeness = PARTIAL
+realized_pnl_ready_asset_count = 0
+realized_pnl_ready = false
+~~~
+
+The PASS means the reconciliation gate executed successfully and classified all
+known evidence gaps. It does **not** mean realized accounting is complete.
+
+Final acceptance receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/
+SPOT_V4_P6_A4_0_RECONCILIATION_GATE-20261003T001138Z/
+final_acceptance.receipt.json
+~~~
+
+Next exact tranche:
+
+~~~text
+P6 A4.1 Opening Basis + Non-Trade Flow Evidence
+~~~
+
+A4.1 must remain read-only and bounded. It should ingest/verify Simple Earn
+Flexible subscription/redemption/reward history and older per-symbol fills only
+where needed to explain opening residuals and establish carrying cost.
