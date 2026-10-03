@@ -19,6 +19,16 @@
 - Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION1_SESSION2_V1_20261003.md.
 - Trendline20, Swing HiLo20 and A/B/C/D replay remain later PR #560 sessions; canonical promotion remains a separate PR.
 
+## 2026-10-03 — P6 A4.1 opening-basis evidence deployed
+
+- Added `SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1@1.0.0`.
+- Implementation PR #668; exact runtime SHA `62e9106ad77f9c912cd6face5b35936effa9d2fc`.
+- Focused tests 6/6 PASS; source/runtime parity 3/3 PASS.
+- Bounded older Spot fill probe plus Flexible Earn subscription/redemption/reward history.
+- Subscription/redemption are provenance-only; rewards are potential economic inflows.
+- Realized PnL remains disabled.
+- Live root acceptance pending due SentinelX sudo allowlist.
+
 ## 2026-10-03 — P6 A4.0 Accounting Reconciliation Gate live acceptance
 
 - Added and deployed read-only `SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1@1.0.0`.

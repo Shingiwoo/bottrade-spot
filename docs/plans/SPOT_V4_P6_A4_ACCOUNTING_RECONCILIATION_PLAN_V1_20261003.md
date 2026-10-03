@@ -1,6 +1,6 @@
 # Spot V4 — P6 A4 Accounting Reconciliation Plan V1
 
-Status: A4.0 COMPLETE / LIVE PASS — A4.1 NEXT
+Status: A4.1 DEPLOYED / LIVE ROOT ACCEPTANCE PENDING
 Date: 2026-10-03
 
 ## Identity
@@ -363,3 +363,64 @@ P6 A4.1 Opening Basis + Non-Trade Flow Evidence
 A4.1 must remain read-only and bounded. It should ingest/verify Simple Earn
 Flexible subscription/redemption/reward history and older per-symbol fills only
 where needed to explain opening residuals and establish carrying cost.
+
+
+## A4.1 source + runtime cutover — 2026-10-03
+
+Implementation:
+
+~~~text
+PR = 668
+DEPLOY_SHA = 62e9106ad77f9c912cd6face5b35936effa9d2fc
+model = SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1@1.0.0
+focused tests = 6/6 PASS
+source/runtime parity = 3/3 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+A4.1 uses bounded read-only evidence:
+
+~~~text
+older Spot myTrades recent probe:
+  max target symbols = 60
+  max trade requests = 60
+  limit per symbol = 1000
+
+Simple Earn Flexible history:
+  subscriptionRecord
+  redemptionRecord
+  rewardsRecord
+  size = 100
+  max pages per endpoint = 20
+~~~
+
+Accounting semantics:
+
+~~~text
+subscription/redemption = provenance-only internal Spot<->Flexible movement
+reward                  = potential economic quantity inflow
+older Spot fills         = primary opening-inventory / carrying-cost evidence
+~~~
+
+No realized PnL is authorized by A4.1. Every asset remains fail-closed until
+opening basis and non-trade evidence are reconciled.
+
+Live root run is pending because the canonical credential env is root-only and
+SentinelX sudo allowlist rejected the wrapper.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_1_OPENING_BASIS_EVIDENCE-62e9106a-20261003T003021Z/
+deploy.receipt.json
+~~~
+
+Operator command:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_opening_basis_evidence_v1.sh
+~~~
