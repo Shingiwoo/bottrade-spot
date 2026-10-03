@@ -171,3 +171,60 @@ def test_first_touch_time_is_measured_from_entry_timestamp():
     )
     assert result["first_event"] == "TP1"
     assert result["time_to_tp1_min"] == 5.0
+
+
+def test_first_touch_keeps_both_independent_times_and_orders_first_event():
+    frame = pd.DataFrame([
+        {
+            "close_time": pd.Timestamp("2026-01-01T00:05:00Z"),
+            "high": 11.5,
+            "low": 9.5,
+        },
+        {
+            "close_time": pd.Timestamp("2026-01-01T00:10:00Z"),
+            "high": 10.5,
+            "low": 8.5,
+        },
+    ])
+    result = MOD._first_touch(
+        frame,
+        tp1=11.0,
+        stop=9.0,
+        entry_at=pd.Timestamp("2026-01-01T00:00:00Z"),
+    )
+    assert result["first_event"] == "TP1"
+    assert result["time_to_tp1_min"] == 5.0
+    assert result["time_to_sl_min"] == 10.0
+
+
+def test_anchor_plus10_mover_is_independent_of_variant_entry():
+    item = MOD.CohortItem(
+        symbol="XUSDT",
+        cluster_id="X",
+        decision_anchor_at="2026-01-01T00:00:00Z",
+        baseline_decision_at="2026-01-01T01:00:00Z",
+        baseline_entry=100.0,
+        baseline_invalid=95.0,
+        baseline_tp1=104.0,
+        lane="FAST",
+        strategy="MACRO_SCALP_V1",
+        signal_id="SIG",
+        regime=None,
+        row={},
+        plan={},
+    )
+    frame = pd.DataFrame([
+        {
+            "close_time": pd.Timestamp("2026-01-01T00:00:00Z"),
+            "close": 100.0,
+            "high": 100.0,
+            "low": 99.0,
+        },
+        {
+            "close_time": pd.Timestamp("2026-01-01T01:00:00Z"),
+            "close": 109.0,
+            "high": 111.0,
+            "low": 99.0,
+        },
+    ])
+    assert MOD._anchor_plus10_mover({"5m": frame}, item) is True

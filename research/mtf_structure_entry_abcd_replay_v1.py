@@ -309,27 +309,24 @@ def _first_touch(
     start = _ts(entry_at) if entry_at is not None else _ts(future.iloc[0][time_col])
     tp_at = None
     sl_at = None
-    ambiguous_at = None
     for _, bar in future.iterrows():
         hit_tp = float(bar["high"]) >= tp1
         hit_sl = float(bar["low"]) <= stop
         at = _ts(bar[time_col])
-        if hit_tp and hit_sl and tp_at is None and sl_at is None:
-            ambiguous_at = at
-            break
         if hit_tp and tp_at is None:
             tp_at = at
         if hit_sl and sl_at is None:
             sl_at = at
-        if tp_at is not None or sl_at is not None:
+        if tp_at is not None and sl_at is not None:
             break
-    if ambiguous_at is not None:
+
+    if tp_at is not None and sl_at is not None and tp_at == sl_at:
         first = "AMBIGUOUS_SAME_5M_BAR"
-        event = ambiguous_at
-    elif tp_at is not None:
+        event = tp_at
+    elif tp_at is not None and (sl_at is None or tp_at < sl_at):
         first = "TP1"
         event = tp_at
-    elif sl_at is not None:
+    elif sl_at is not None and (tp_at is None or sl_at < tp_at):
         first = "SL"
         event = sl_at
     else:
@@ -704,26 +701,21 @@ def _fetch_frames(
     return frames, manifest
 
 
-def _missed_mover_flag(
+def _anchor_plus10_mover(
     frames: Mapping[str, pd.DataFrame],
     item: CohortItem,
-    variant_row: Mapping[str, Any] | None,
 ) -> bool:
-    if variant_row is not None:
-        return False
     f5 = frames["5m"]
     column = "close_time" if "close_time" in f5.columns else "open_time"
+    stamps = pd.to_datetime(f5[column], utc=True, errors="coerce")
     anchor = _ts(item.decision_anchor_at)
-    before = f5[pd.to_datetime(f5[column], utc=True, errors="coerce") <= anchor]
+    before = f5[stamps <= anchor]
     if before.empty:
         return False
     anchor_price = float(before.iloc[-1]["close"])
     future = f5[
-        (pd.to_datetime(f5[column], utc=True, errors="coerce") > anchor)
-        & (
-            pd.to_datetime(f5[column], utc=True, errors="coerce")
-            <= anchor + pd.Timedelta(hours=24)
-        )
+        (stamps > anchor)
+        & (stamps <= anchor + pd.Timedelta(hours=24))
     ]
     return bool(
         not future.empty and float(future["high"].max()) >= anchor_price * 1.10
@@ -803,6 +795,7 @@ def run(
         baseline = _baseline_row(item, frames)
         rows.append(baseline)
         early = _replay_early_variants(item, frames)
+        anchor_plus10 = _anchor_plus10_mover(frames, item)
         for variant in ("B", "C", "D"):
             row = early[variant]
             if row is not None:
@@ -810,14 +803,23 @@ def run(
             misses.append({
                 "symbol": item.symbol,
                 "variant": variant,
-                "missed_plus10_mover": _missed_mover_flag(frames, item, row),
+                "anchor_plus10_mover": anchor_plus10,
+                "entered": row is not None,
+                "missed_plus10_mover": bool(anchor_plus10 and row is None),
             })
 
     summary = summarize(rows)
     for variant in ("B", "C", "D"):
         variant_miss = [m for m in misses if m["variant"] == variant]
+        mover_rows = [m for m in variant_miss if m["anchor_plus10_mover"]]
+        entered_movers = sum(bool(m["entered"]) for m in mover_rows)
+        summary.setdefault(variant, {})["anchor_plus10_mover_count"] = len(mover_rows)
         summary.setdefault(variant, {})["missed_plus10_mover_count"] = sum(
             bool(m["missed_plus10_mover"]) for m in variant_miss
+        )
+        summary.setdefault(variant, {})["missed_mover_recall"] = (
+            round(entered_movers / len(mover_rows), 6)
+            if mover_rows else None
         )
 
     cohort_payload = [
