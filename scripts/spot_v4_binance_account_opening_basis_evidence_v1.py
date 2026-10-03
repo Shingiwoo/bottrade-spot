@@ -88,7 +88,12 @@ def main() -> int:
         "target_asset_count": result.get("target_asset_count"),
         "target_symbol_count": result.get("target_symbol_count"),
         "older_trade_event_count": result.get("older_trade_event_count"),
-        "history_complete_symbol_count": result.get("history_complete_symbol_count"),
+        "prefix_coverage_complete_symbol_count": result.get(
+            "prefix_coverage_complete_symbol_count"
+        ),
+        "prefix_coverage_incomplete_symbol_count": result.get(
+            "prefix_coverage_incomplete_symbol_count"
+        ),
         "trade_request_count": result.get("trade_request_count"),
         "evidence_status_counts": result.get("evidence_status_counts"),
         "overall_completeness": result.get("overall_completeness"),
