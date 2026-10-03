@@ -1,6 +1,6 @@
 # Spot V4 — SONAR P1.5 Manual Conversion Review & Repair Plan
 
-Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / REPAIR PLAN READY / NO TRADING AUTHORITY CHANGE**  
+Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 NOT STARTED / NO TRADING AUTHORITY CHANGE**  
 Date: **2026-10-03**  
 Repository: `Shingiwoo/bottrade-spot`
 
@@ -383,9 +383,32 @@ S1 freeze P1.5 review
 
 Each repair session must remain bounded and independently testable.
 
+## S2 implementation closeout — 2026-10-03
+
+S2 was implemented as `SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1`.
+
+```text
+PR                    = 683
+DEPLOY_SHA            = 6b2d297e88954f9488bf8a8633c364e2a1f50cfd
+focused regression    = 50 / 50 PASS
+runtime hash parity   = 3 / 3 PASS
+manual sidecar smoke  = PASS
+activation watermark  = 2026-10-03T01:42:42.887100Z
+initial lineage count = 0
+verdict                = COLLECT_FORWARD_LINEAGE_EVIDENCE
+```
+
+The initial zero-row state is intentional: S2 is forward-only and performs no historical backfill.
+
+S2 now preserves exact episode+symbol lineage across causal Opportunity/Generation rebinds and exposes SONAR/binding transitions. It does not create an Opportunity or Generation and has no trading authority.
+
+Runtime ownership normalization remains a root-only hygiene action documented in `SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1_2026-10-03.md`. It does not block functional forward collection.
+
 ## Next implementation scope
 
-The next repair session is limited to S2: verify current Git/runtime provenance, implement persistent evidence lineage in bounded shadow form, add exact-identity tests, run positive and negative fixtures, preserve all trading authorities, and update Git documentation after the repair.
+Do not start S3 in the S2 repair session.
+
+The next bounded repair session is S3: use genuine S2 lineage evidence to design Opportunity→Generation requalification. Before mutation, verify the post-watermark S2 cohort and confirm that the missed-generation pattern persists under the new lineage contract.
 
 ## Closeout
 
@@ -408,3 +431,15 @@ LIVE mutation                    = NO
 ```
 
 Final engineering conclusion: **repair conversion first; do not weaken safety gates globally; do not make SONAR an entry authority.**
+
+## Current staged status
+
+```text
+S1 P1.5 baseline freeze                  = DONE
+S2 persistent SONAR evidence lineage     = DEPLOYED / COLLECTING
+S2 ownership normalization               = PENDING ROOT HYGIENE
+S3 Opportunity -> Generation requal      = NOT STARTED
+S4 Generation -> Entryable timing        = NOT STARTED
+S5 Entryable -> Qualification snapshot   = NOT STARTED
+S6 forward challenger                    = NOT STARTED
+```
