@@ -2086,35 +2086,36 @@ def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, rec
     try:
         normalized = _normalize_workspace_symbol(symbol)
         payload = _snapshot_cached()
-        producer_movers = payload.get("market_movers") or {}
-        if not isinstance(producer_movers, dict):
-            producer_movers = {}
-        MARKET_MOVER_STREAM.ensure_started(producer_movers)
-        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
-        if not symbol_status.get("universe_ready"):
-            return JSONResponse(status_code=503, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
-        if not symbol_status.get("supported"):
-            return JSONResponse(status_code=404, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
+        if not reconciliation_only:
+            producer_movers = payload.get("market_movers") or {}
+            if not isinstance(producer_movers, dict):
+                producer_movers = {}
+            MARKET_MOVER_STREAM.ensure_started(producer_movers)
+            symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+            if not symbol_status.get("universe_ready"):
+                return JSONResponse(status_code=503, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
+            if not symbol_status.get("supported"):
+                return JSONResponse(status_code=404, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
 
         if reconciliation_only:
             market = {
