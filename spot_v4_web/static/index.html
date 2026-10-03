@@ -118,7 +118,7 @@
       <div class="panel-head">
         <div>
           <h2>Live Alert / Signal Notifications</h2>
-          <p class="muted">Hanya event yang sudah terpicu. Alarm ARMED tetap dikelola di Candidate Workspace; BS Entry dan Custom Plan yang menjadi signal ditandai sebagai SIGNAL.</p>
+          <p class="muted">State berasal dari evaluator server P7. ARMED ditampilkan sebelum trigger; Web hanya surface delivery, dan Telegram bersifat event-only—ARMED tidak mengirim Telegram.</p>
         </div>
         <span id="customSignalStatus" class="performance-note">Memuat alert…</span>
       </div>
@@ -130,9 +130,9 @@
       <div class="table-wrap custom-signal-table-wrap">
         <table class="mover-table custom-signal-table">
           <thead>
-            <tr><th>Event</th><th>Coin</th><th>Type</th><th>Status</th><th>Rule</th><th>Update</th></tr>
+            <tr><th>Event</th><th>Coin</th><th>Type</th><th>Server Eval</th><th>Web</th><th>Telegram</th><th>Rule</th><th>Update</th></tr>
           </thead>
-          <tbody id="customSignalRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+          <tbody id="customSignalRows"><tr><td colspan="8" class="loading">Memuat…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -336,6 +336,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=k5a1"></script>
+  <script src="/static/app.js?v=k6a1"></script>
 </body>
 </html>

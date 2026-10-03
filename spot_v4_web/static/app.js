@@ -603,9 +603,12 @@ function renderPrimary4(payload) {
         alertButton.title = "Tidak ada blocker current yang bisa dipetakan secara aman.";
       } else {
         const known = state.blockerAlerts.get(alertSpec.id);
-        if (known?.state === "QUEUED") {
+        if (known && ["QUEUED", "ARMED"].includes(known.state)) {
           alertButton.disabled = true;
-          alertButton.textContent = "SERVER ARMED";
+          alertButton.textContent = known.state === "ARMED" ? "SERVER ARMED" : "SERVER QUEUED";
+          alertButton.title = known.serverEval
+            ? "Server eval: " + known.serverEval + " · Telegram: " + (known.telegram || "EVENT ONLY · WAIT")
+            : "Server queued · Telegram hanya setelah event benar-benar trigger.";
         } else {
           alertButton.title = `${BLOCKER_ALERT_PRESETS[alertSpec.expected_blocker_code]} · Telegram hanya saat event benar-benar trigger.`;
           alertButton.addEventListener("click", () => void armBlockerAlert(row, alertButton));
@@ -3205,7 +3208,27 @@ function liveAlertActive(row) {
   const current = String(row?.state || "").toUpperCase();
   const type = String(row?.alert_type || "").toUpperCase();
   if (type === "CUSTOM_PLAN") return current === "OPEN" || current.startsWith("TP");
-  return Number(row?.trigger_count || 0) > 0 && (current === "TRIGGERED" || current === "ARMED");
+  return current === "ARMED" || (Number(row?.trigger_count || 0) > 0 && current === "TRIGGERED");
+}
+
+function liveAlertServerEval(row) {
+  return String(row?.last_eval_result || row?.tracker_state || row?.state || "—")
+    .replaceAll("_", " ");
+}
+
+function liveAlertTelegram(row) {
+  const action = String(row?.telegram?.action || "").toUpperCase();
+  if (action === "SENT") return "SENT";
+  if (action === "NOOP_WAIT_EVENT" || (!action && String(row?.state || "").toUpperCase() === "ARMED")) {
+    return "EVENT ONLY · WAIT";
+  }
+  if (action === "DISABLED") return "DISABLED";
+  if (action) return action.replaceAll("_", " ");
+  return "—";
+}
+
+function liveAlertWebDelivery(row) {
+  return row ? "VISIBLE" : "—";
 }
 
 function liveAlertKind(row) {
@@ -3253,6 +3276,9 @@ function openLiveAlertDetail(row) {
   summary.replaceChildren(
     liveAlertDetailItem("Status", row.state),
     liveAlertDetailItem("Type", row.alert_type),
+    liveAlertDetailItem("Server Eval", liveAlertServerEval(row)),
+    liveAlertDetailItem("Web Delivery", liveAlertWebDelivery(row)),
+    liveAlertDetailItem("Telegram", liveAlertTelegram(row)),
     liveAlertDetailItem("Current Price", fmtPrice(row.current_price)),
     liveAlertDetailItem("Arm Price", fmtPrice(row.arm_price)),
     liveAlertDetailItem("Trigger Count", row.trigger_count || 0),
@@ -3330,7 +3356,7 @@ function renderCustomSignalFeed(payload) {
     || payload?.execution_effect !== "NONE"
     || payload?.signal_dev_mixed !== false
   ) {
-    target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
+    target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     if (banner) banner.hidden = true;
     return;
@@ -3340,7 +3366,7 @@ function renderCustomSignalFeed(payload) {
   if (!activeRows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 6;
+    td.colSpan = 8;
     td.className = "loading";
     td.textContent = "Belum ada notifikasi aktif.";
     tr.appendChild(td);
@@ -3366,7 +3392,9 @@ function renderCustomSignalFeed(payload) {
         eventLabel,
         row.symbol || "—",
         row.alert_type || "—",
-        row.state || "—",
+        liveAlertServerEval(row),
+        liveAlertWebDelivery(row),
+        liveAlertTelegram(row),
         row.rule || "—",
         localTime(row.last_event_at || row.updated_at),
       ];
@@ -3376,9 +3404,10 @@ function renderCustomSignalFeed(payload) {
         if (index === 0 && kind.startsWith("SIGNAL")) td.className = "live-alert-signal";
         if (index === 3) {
           const normalized = String(value).toUpperCase();
-          if (normalized === "INVALID") td.className = "neg";
-          else if (normalized === "TARGETS_REACHED" || normalized.startsWith("TP")) td.className = "pos";
+          if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.className = "neg";
+          else if (normalized.includes("TRIGGER") || normalized.includes("BLOCKER CLEARED")) td.className = "pos";
         }
+        if (index === 5 && String(value).toUpperCase() === "SENT") td.className = "pos";
         tr.appendChild(td);
       });
       target.appendChild(tr);
@@ -3387,12 +3416,18 @@ function renderCustomSignalFeed(payload) {
 
   const signalCount = activeRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
   const alertCount = activeRows.length - signalCount;
+  const armedCount = activeRows.filter(row => String(row.state || "").toUpperCase() === "ARMED").length;
+  const telegramSent = activeRows.filter(row => String(row?.telegram?.action || "").toUpperCase() === "SENT").length;
   status.textContent =
-    activeRows.length + " active · " +
-    signalCount + " signal · " +
-    alertCount + " alert · Signal Dev separated";
+    activeRows.length + " server-visible · " +
+    armedCount + " armed · " +
+    telegramSent + " Telegram sent · event-only";
 
-  const latest = activeRows[0];
+  const latest = activeRows.find(row =>
+    Number(row?.trigger_count || 0) > 0
+    || String(row?.state || "").toUpperCase() === "OPEN"
+    || String(row?.state || "").toUpperCase().startsWith("TP")
+  ) || null;
   if (latest && banner && bannerKind && bannerText && bannerTime) {
     const kind = liveAlertKind(latest);
     banner.hidden = false;
@@ -3419,6 +3454,19 @@ function renderCustomSignalFeed(payload) {
   }
   state.customSignalLatestKey = latestKey;
   state.customSignalPayload = payload;
+
+  for (const row of activeRows) {
+    if (String(row?.alert_type || "").toUpperCase() !== "BS_CONDITION") continue;
+    const id = String(row?.custom_signal_id || "");
+    if (!id) continue;
+    state.blockerAlerts.set(id, {
+      state: String(row?.state || "UNKNOWN").toUpperCase(),
+      serverEval: liveAlertServerEval(row),
+      telegram: liveAlertTelegram(row),
+      updatedAt: row?.updated_at || null,
+    });
+  }
+  if (state.payload) renderPrimary4(state.payload);
 }
 
 async function loadCustomSignalFeed() {
@@ -3430,7 +3478,7 @@ async function loadCustomSignalFeed() {
   } catch (err) {
     const target = $("customSignalRows");
     const status = $("customSignalStatus");
-    if (target) target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed unavailable.</td></tr>';
+    if (target) target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed unavailable.</td></tr>';
     if (status) status.textContent = "UNAVAILABLE";
   }
 }

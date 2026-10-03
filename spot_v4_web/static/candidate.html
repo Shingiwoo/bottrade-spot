@@ -108,9 +108,9 @@
       <section class="workspace-modal-card workspace-modal-card-wide">
         <header class="workspace-modal-head">
           <div>
-            <div class="eyebrow">P7 · BROWSER LOCAL ALERTS</div>
+            <div class="eyebrow">P7 · SERVER EVALUATED ALERTS</div>
             <h2 id="alertModalTitle">Alerts</h2>
-            <p class="muted">Price / Move / BS Entry / Custom Plan · no BS or BE authority.</p>
+            <p class="muted">P7 server is the durable evaluator. Browser is UI cache + optional Web notification; Telegram is event-only. No BS or BE authority.</p>
           </div>
           <div class="workspace-modal-head-actions">
             <span id="alertStatusLabel" class="performance-note">0 ARMED</span>
@@ -219,9 +219,9 @@
           <section class="alert-modal-panel" data-alert-panel="saved" hidden>
             <div class="modal-section-head">
               <div>
-                <div class="eyebrow">BROWSER LOCAL STORAGE</div>
+                <div class="eyebrow">LOCAL UI CACHE · SERVER MIRROR</div>
                 <h3>Saved Alerts</h3>
-                <p class="muted">ARMED dapat di-cancel. TRIGGERED / CANCELLED / EXPIRED dapat dihapus.</p>
+                <p class="muted">Local rows mirror operator actions; evaluator truth remains on P7 server. ARMED dapat di-cancel; terminal rows dapat dihapus dari local UI.</p>
               </div>
             </div>
             <div class="candidate-alert-preview-grid candidate-alert-engine-grid">
@@ -230,13 +230,13 @@
                 <div id="alertEngineStatus" class="candidate-alert-engine-status">No alerts armed.</div>
               </div>
               <div class="alert-engine-note">
-                <p class="muted">Web Notification diminta hanya saat ARM. Lifecycle tetap tersimpan di browser walau permission ditolak.</p>
+                <p class="muted">Web Notification adalah delivery opsional di browser. Server P7 tetap mengevaluasi durable alert; Telegram hanya dikirim setelah actual trigger event.</p>
               </div>
             </div>
       <div class="panel-head candidate-alert-list-head">
         <div>
           <h3>Alert Lifecycle</h3>
-          <p class="muted">ARMED → TRIGGERED / CANCELLED / EXPIRED. One-shot default.</p>
+          <p class="muted">Server evaluator: ARMED → TRIGGERED / CANCELLED / EXPIRED. Browser cache bukan authority; Telegram event-only.</p>
         </div>
       </div>
       <div id="alertRows" class="candidate-alert-rows">

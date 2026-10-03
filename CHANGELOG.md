@@ -1,3 +1,14 @@
+## 2026-10-03 — K6 Alert UX Truthfulness
+
+- P7 feed now keeps ARMED server-evaluated notification alerts visible before first trigger.
+- Feed schema advanced to 1.2.0 with explicit server evaluation, Web-feed delivery, Telegram delivery, and event-only delivery contract.
+- Live Monitor now separates Server Eval / Web / Telegram state; ARMED is shown as event-only wait rather than a sent notification.
+- K5 Primary-4 alert buttons rehydrate SERVER ARMED state from the durable server feed after refresh.
+- Candidate Workspace wording now identifies P7 server as durable evaluator and browser storage as local UI cache/server mirror.
+- K1–K6 focused assertions 40/40 PASS; node check and Python compile PASS.
+- No second alert engine, scheduler, timer, Telegram topic, Canonical READY/PAPER/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K6_ALERT_UX_TRUTHFULNESS_20261003.md`.
+
 ## 2026-10-03 — PR-J Legacy GitHub PR Cleanup
 
 - Froze canonical dispositions for legacy open PRs #1, #2, #3, #4, #6, #15, and #90; none is eligible for wholesale merge.
