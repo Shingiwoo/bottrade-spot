@@ -510,6 +510,18 @@ def build_holdout_snapshot(
             integrity.append({"signal_id": sid, "failure": "READY_ROW_MISSING"})
             continue
 
+        decision = _dt(ready.get("decision_at"))
+        if decision is None:
+            integrity.append({"signal_id": sid, "failure": "READY_DECISION_AT_INVALID"})
+            continue
+
+        # Rows at/before the frozen watermark are not part of the independent
+        # holdout. Legacy preregister rows may intentionally lack opportunity_id,
+        # so do not let pre-holdout provenance shape the forward integrity gate.
+        if decision <= watermark:
+            source_pre_watermark_count += 1
+            continue
+
         failures: list[str] = []
         reg_hash = str(raw.get("plan_hash") or "")
         ready_hash = str(ready.get("plan_hash") or "")
@@ -519,10 +531,6 @@ def build_holdout_snapshot(
             failures.append("GENERATION_ID_MISMATCH")
         if str(raw.get("opportunity_id") or "") != str(ready.get("opportunity_id") or ""):
             failures.append("OPPORTUNITY_ID_MISMATCH")
-
-        decision = _dt(ready.get("decision_at"))
-        if decision is None:
-            failures.append("READY_DECISION_AT_INVALID")
 
         outcome = outcome_index.get(sid)
         if not isinstance(outcome, Mapping):
@@ -538,11 +546,6 @@ def build_holdout_snapshot(
         if failures:
             integrity.append({"signal_id": sid, "failures": sorted(set(failures))})
             continue
-        assert decision is not None
-        if decision <= watermark:
-            source_pre_watermark_count += 1
-            continue
-
         row = _features_from_ready(
             signal_id=sid,
             symbol=ready.get("symbol") or raw.get("symbol"),
