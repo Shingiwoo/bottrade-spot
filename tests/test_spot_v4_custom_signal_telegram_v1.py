@@ -247,7 +247,7 @@ def test_deploy_contract_has_separate_timer_and_bounded_web_write_path():
     assert "SIGNAL_DEV_ROUTE" in topic
 
 
-def test_telegram_lifecycle_sends_once_then_edits_same_message():
+def test_telegram_is_event_only_and_lifecycle_edits_same_message():
     import tempfile
     M=_load_tracker()
 
@@ -266,6 +266,8 @@ def test_telegram_lifecycle_sends_once_then_edits_same_message():
             return Response({"ok":True,"result":{"message_id":4242}})
         if url.endswith("/editMessageText"):
             return Response({"ok":True,"result":{"message_id":4242}})
+        if url.endswith("/deleteMessage"):
+            return Response({"ok":True,"result":True})
         raise AssertionError(url)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -284,16 +286,27 @@ def test_telegram_lifecycle_sends_once_then_edits_same_message():
         M.requests.post=fake_post
         M._token=lambda:"token"
         try:
+            armed=M._telegram_delivery(root,record,enabled=True)
+            assert armed["action"]=="NOOP_WAIT_EVENT"
+            assert calls==[]
+
+            record.update({
+                "state":"OPEN",
+                "tracker_state":"OPEN_TRACKING_TP_SL",
+                "trigger_count":1,
+                "triggered_at":"2026-10-03T00:01:00Z",
+                "fill_price":100.5,
+            })
             first=M._telegram_delivery(root,record,enabled=True)
-            record["state"]="OPEN"
-            record["fill_price"]=100.5
+            record["state"]="TP1_HIT"
+            record["highest_tp_hit"]=1
             second=M._telegram_delivery(root,record,enabled=True)
         finally:
             M.requests.post=old_post
             M._token=old_token
 
-        assert first["action"]=="SEND_CUSTOM_SIGNAL"
-        assert second["action"]=="EDIT_CUSTOM_SIGNAL"
+        assert first["action"]=="SEND_EVENT_NOTIFICATION"
+        assert second["action"]=="EDIT_EVENT_NOTIFICATION"
         assert first["message_id"]==4242
         assert second["message_id"]==4242
         assert calls[0][0].endswith("/sendMessage")
@@ -301,6 +314,124 @@ def test_telegram_lifecycle_sends_once_then_edits_same_message():
         assert calls[1][0].endswith("/editMessageText")
         assert calls[1][1]["message_id"]==4242
         assert "message_thread_id" not in calls[1][1]
+
+
+def test_pretrigger_cancel_expire_never_send_and_legacy_armed_message_is_deleted():
+    import tempfile
+    M=_load_tracker()
+
+    class Response:
+        def __init__(self, body):
+            self._body=body
+            self.ok=True
+            self.status_code=200
+        def json(self):
+            return self._body
+
+    calls=[]
+    def fake_post(url, json, timeout):
+        calls.append((url, dict(json)))
+        if url.endswith("/deleteMessage"):
+            return Response({"ok":True,"result":True})
+        raise AssertionError(url)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/"telegram").mkdir(parents=True)
+        (root/"telegram"/"route.json").write_text(json.dumps({
+            "chat_id":"-1003911707850",
+            "message_thread_id":777,
+            "topic_name":"Custom Signal",
+        }))
+        alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+
+        old_post=M.requests.post
+        old_token=M._token
+        M.requests.post=fake_post
+        M._token=lambda:"token"
+        try:
+            record["state"]="CANCELLED"
+            cancelled=M._telegram_delivery(root,record,enabled=True)
+            assert cancelled["action"]=="NOOP_WAIT_EVENT"
+            assert calls==[]
+
+            record["state"]="EXPIRED"
+            expired=M._telegram_delivery(root,record,enabled=True)
+            assert expired["action"]=="NOOP_WAIT_EVENT"
+            assert calls==[]
+
+            M._atomic(root/"telegram"/"messages.json",{
+                "model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1",
+                "schema_version":"1.0.0",
+                "messages":{
+                    record["custom_signal_id"]:{
+                        "message_id":31337,
+                        "chat_id":"-1003911707850",
+                        "message_thread_id":777,
+                        "signature":["ARMED",0,0,None,None,None,None],
+                    }
+                }
+            })
+            cleanup=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M.requests.post=old_post
+            M._token=old_token
+
+        assert cleanup["action"]=="DELETE_LEGACY_PRETRIGGER_MESSAGE"
+        assert calls[-1][0].endswith("/deleteMessage")
+        assert calls[-1][1]["message_id"]==31337
+        state=json.loads((root/"telegram"/"messages.json").read_text())
+        assert record["custom_signal_id"] not in state["messages"]
+
+
+def test_simple_alert_first_telegram_is_trigger_event_not_armed():
+    import tempfile
+    M=_load_tracker()
+
+    class Response:
+        ok=True
+        status_code=200
+        def json(self):
+            return {"ok":True,"result":{"message_id":5252}}
+
+    calls=[]
+    def fake_post(url, json, timeout):
+        calls.append((url, dict(json)))
+        return Response()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/"telegram").mkdir(parents=True)
+        (root/"telegram"/"route.json").write_text(json.dumps({
+            "chat_id":"-1003911707850",
+            "message_thread_id":777,
+            "topic_name":"Custom Signal",
+        }))
+        record=M._new_record(root,normalize_alert(manual_alert("PRICE")),now=datetime(2026,10,3,tzinfo=UTC))
+        old_post=M.requests.post
+        old_token=M._token
+        M.requests.post=fake_post
+        M._token=lambda:"token"
+        try:
+            assert M._telegram_delivery(root,record,enabled=True)["action"]=="NOOP_WAIT_EVENT"
+            record.update({
+                "state":"TRIGGERED",
+                "tracker_state":"NOTIFICATION_ONLY_TERMINAL",
+                "trigger_count":1,
+                "triggered_at":"2026-10-03T00:02:00Z",
+                "current_price":101.2,
+            })
+            sent=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M.requests.post=old_post
+            M._token=old_token
+
+        assert sent["action"]=="SEND_EVENT_NOTIFICATION"
+        assert len(calls)==1
+        assert calls[0][0].endswith("/sendMessage")
+        assert "ALERT EVENT" in calls[0][1]["text"]
+        assert "Status: <b>TRIGGERED</b>" in calls[0][1]["text"]
 
 
 def test_deleted_workspace_row_is_hidden_without_stopping_tracker_state():
