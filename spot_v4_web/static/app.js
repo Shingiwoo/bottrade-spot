@@ -3231,6 +3231,13 @@ function liveAlertWebDelivery(row) {
   return row ? "VISIBLE" : "—";
 }
 
+function liveAlertFamily(row) {
+  const type = String(row?.alert_type || "").toUpperCase();
+  const source = String(row?.source || "").toUpperCase();
+  if (type === "BS_CONDITION" || source === "LIVE_FUNNEL_ONE_CLICK_ALERT") return "K6";
+  return "CUSTOM";
+}
+
 function liveAlertKind(row) {
   const type = String(row?.alert_type || "").toUpperCase();
   if (type === "BS_ENTRY") return "SIGNAL · BS ENTRY";
@@ -3270,10 +3277,12 @@ function openLiveAlertDetail(row) {
   if (!dialog || !summary || !planSection || !planBox || !targetBox || !conditionBox) return;
 
   const kind = liveAlertKind(row);
-  $("liveAlertDetailTitle").textContent = String(row.symbol || "—") + " · " + kind;
-  $("liveAlertDetailSubtitle").textContent = String(row.public_signal_id || "—") + " · " + String(row.rule || "—");
+  const family = liveAlertFamily(row);
+  $("liveAlertDetailTitle").textContent = String(row.symbol || "—") + " · " + family;
+  $("liveAlertDetailSubtitle").textContent = [row.public_signal_id || "—", kind, row.rule || "—"].join(" · ");
 
   summary.replaceChildren(
+    liveAlertDetailItem("Source", family),
     liveAlertDetailItem("Status", row.state),
     liveAlertDetailItem("Type", row.alert_type),
     liveAlertDetailItem("Server Eval", liveAlertServerEval(row)),
@@ -3388,10 +3397,11 @@ function renderCustomSignalFeed(payload) {
       });
       const kind = liveAlertKind(row);
       const eventLabel = [kind, row.public_signal_id || ""].filter(Boolean).join(" · ");
+      const family = liveAlertFamily(row);
       const values = [
         eventLabel,
         row.symbol || "—",
-        row.alert_type || "—",
+        family + " · " + String(row.alert_type || "—"),
         liveAlertServerEval(row),
         liveAlertWebDelivery(row),
         liveAlertTelegram(row),
@@ -3402,6 +3412,7 @@ function renderCustomSignalFeed(payload) {
         const td = document.createElement("td");
         td.textContent = String(value);
         if (index === 0 && kind.startsWith("SIGNAL")) td.className = "live-alert-signal";
+        if (index === 2) td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
         if (index === 3) {
           const normalized = String(value).toUpperCase();
           if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.className = "neg";
