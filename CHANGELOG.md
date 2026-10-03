@@ -1,3 +1,12 @@
+## 2026-10-03 — PR-J Legacy GitHub PR Cleanup
+
+- Froze canonical dispositions for legacy open PRs #1, #2, #3, #4, #6, #15, and #90; none is eligible for wholesale merge.
+- REBUILT_ELSEWHERE: #1 entry/rearm shadow, #2 storage retention, #4 causal entry timing, #6 persistent opportunity engine.
+- ARCHIVED_EVIDENCE: #3 Rise Profile V3.1 noise-overlay research, #15 Counter-BTC Expansion in-sample forensic, #90 setup/regime walk-forward planning branch.
+- Current replacements are documented in Generation Rearm V2, production Research Storage Retention V1, current causal entry-timing/S4, and Unified Generation + Sonar S2/S3/S4 paths.
+- PR-J is repository hygiene only: no VPS/runtime/scheduler/READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_PR_J_LEGACY_GITHUB_PR_CLEANUP_20261003.md`.
+
 ## 2026-10-03 — PR-I Legacy Research Scheduler Cleanup
 
 - Frozen the scheduler-retirement plan after PR-E/F/G/H adjudication.
