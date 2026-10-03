@@ -132,10 +132,10 @@ def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner()
     assert 'type === "BS_CONDITION" || source === "LIVE_FUNNEL_ONE_CLICK_ALERT"' in js
     assert 'return "K6"' in js
     assert 'return "CUSTOM"' in js
-    assert 'family + " · " + String(row.alert_type || "—")' in js
+    assert 'family + " · " + String(row.public_signal_id || "—")' in js
     assert 'liveAlertDetailItem("Source", family)' in js
-    assert "<th>Source / Type</th>" in html
-    assert "/static/app.js?v=k6b1" in html
+    assert "<th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
+    assert "/static/app.js?v=k6c1" in html
     assert "/static/app.css?v=k6c1" in html
     assert ".live-alert-family-k6" in css
     assert ".live-alert-family-custom" in css
