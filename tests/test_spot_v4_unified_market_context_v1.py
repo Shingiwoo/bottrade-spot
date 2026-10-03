@@ -344,3 +344,67 @@ def test_resilience_memory_is_invalidated_by_new_failed_risk_off_test():
     )
     memory = second["contexts"][0]["market_pressure_resilience_memory"]
     assert memory["state"] == "INVALIDATED_BY_NEW_PRESSURE"
+
+
+def _macro_context(*, status="UNAVAILABLE", as_of=NOW, complete=False):
+    return {
+        "schema":"SPOT_V4_CURRENT_MACRO_CONTEXT_V1",
+        "schema_version":"1.0.0",
+        "status":status,
+        "macro_context_id":"CMC-TEST" if status != "UNAVAILABLE" else None,
+        "as_of_timestamp":as_of.isoformat().replace("+00:00","Z"),
+        "baseline_id":"MW-TEST" if status != "UNAVAILABLE" else None,
+        "active_revision_id":None,
+        "event_state_id":None,
+        "reaction_snapshot_id":None,
+        "source_complete":complete,
+        "degraded_sources":[] if complete else ["TEST_DEGRADED"],
+        "decision_authority":"NONE",
+        "ready_effect":"NONE",
+        "execution_effect":"NONE",
+    }
+
+
+def test_m4_unavailable_macro_does_not_fail_core_context(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    state = build_market_context_registry(
+        unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+        client=FakeClient(),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+        current_macro_context=_macro_context(),
+    )
+    row=state["contexts"][0]
+    assert state["schema_version"]=="1.5.0"
+    assert state["current_macro_context"]["status"]=="UNAVAILABLE"
+    assert row["context_complete"] is True
+    assert row["macro_context_ref"]["status"]=="UNAVAILABLE"
+    assert state["macro_context_policy"]["core_context_gate"] is False
+
+
+def test_m4_stale_macro_does_not_fail_core_context(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    state = build_market_context_registry(
+        unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+        client=FakeClient(),
+        usdt_history_path=history,
+        evaluated_at=NOW,
+        current_macro_context=_macro_context(status="STALE", complete=False),
+    )
+    assert state["contexts"][0]["context_complete"] is True
+    assert state["contexts"][0]["macro_context_ref"]["status"]=="STALE"
+
+
+def test_m4_future_macro_context_rejected(tmp_path):
+    history = tmp_path / "usdt_d_history.jsonl"
+    _usdt_history(history)
+    with pytest.raises(ValueError, match="MACRO_CONTEXT_FROM_FUTURE"):
+        build_market_context_registry(
+            unified_state=_unified(_opp("AAAUSDT", "UO-AAA")),
+            client=FakeClient(),
+            usdt_history_path=history,
+            evaluated_at=NOW,
+            current_macro_context=_macro_context(as_of=NOW+timedelta(minutes=1)),
+        )
