@@ -1,3 +1,16 @@
+## 2026-10-03 — PR-D Phase10C Blocker Conversion Adjudication
+
+- Reviewed latest Phase10C conversion evidence: 11,704 eligible research opportunities, 1,063 converted READY (9.08%), 232 ever hard-blocked (1.98%).
+- Classified `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE` as `EXPECTED_WAIT`; current median conversion is 9.90 minutes with 20.47% eventual READY conversion.
+- Classified `MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP` and `GEOMETRY_NOT_ENTRYABLE` as `PROTECTIVE`; both show later causal requalification rather than permanent blocking.
+- Classified `STRUCTURAL_RETEST_REQUIRED` as `EXPECTED_WAIT`, not proven overblocking: 5,298 cohort, 144 eventual READY (2.72%), median conversion 182.81 minutes, 1,609 blocker-changed records, 270 reappearances.
+- Exact converted PAPER join for `STRUCTURAL_RETEST_REQUIRED`: 29 CLOSED_TP1 / 33 CLOSED_PRE_TP1_FAILURE / 30 CLOSED_INVALID = 31.52% economic TP1 across 92 terminal rows.
+- Current Phase10C evidence cannot measure never-READY market path for every blocked opportunity; the existing FAST mover false-negative tracker intersection contains converted READY rows only, so low conversion rate alone is not evidence of overblocking.
+- Classified `THESIS_15M_INVALIDATED` and pre-activation no-retroactive-entry as `PROTECTIVE`; `PHASE3_GEOMETRY_INCOMPLETE` as `EXPECTED_WAIT`.
+- Hard `ACTIVE_CANONICAL_SYMBOL_OWNER_EXISTS` remains `PROTECTIVE`; `CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED` is a `DATA_DEFECT` when present and must be repaired, never bypassed.
+- Confirmed overblocking: none. Confirmed semantic defect: none. No threshold relaxation, READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_PR_D_PHASE10C_BLOCKER_CLASSIFICATION_20261003.md`.
+
 ## 2026-10-03 — PR-C Trigger Multiplicity Economic Evaluation
 
 - Re-audited repeated READY trigger xN evidence using owner-level exact multiplicity and economic PAPER outcomes.
