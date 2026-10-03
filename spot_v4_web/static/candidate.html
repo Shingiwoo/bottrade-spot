@@ -122,7 +122,7 @@
         <nav class="modal-tabs" aria-label="Alert sections">
           <button class="modal-tab is-active" type="button" data-alert-tab="create">Create Alert</button>
           <button class="modal-tab" type="button" data-alert-tab="custom">Custom Plan</button>
-          <button class="modal-tab" type="button" data-alert-tab="saved">Saved Alerts</button>
+          <button class="modal-tab" type="button" data-alert-tab="saved">Active Alerts</button>
         </nav>
         <div class="workspace-modal-body">
           <section class="alert-modal-panel is-active" data-alert-panel="create">
@@ -220,8 +220,8 @@
             <div class="modal-section-head">
               <div>
                 <div class="eyebrow">LOCAL UI CACHE · SERVER MIRROR</div>
-                <h3>Saved Alerts</h3>
-                <p class="muted">Local rows mirror operator actions; evaluator truth remains on P7 server. ARMED dapat di-cancel; terminal rows dapat dihapus dari local UI.</p>
+                <h3>Active Alerts</h3>
+                <p class="muted">Hanya alarm yang masih menunggu trigger ditampilkan di sini. EXPIRED, CANCELLED, one-shot TRIGGERED, dan Custom Plan setelah trigger otomatis keluar dari cache UI; evidence tetap di server.</p>
               </div>
             </div>
             <div class="candidate-alert-preview-grid candidate-alert-engine-grid">
@@ -235,8 +235,8 @@
             </div>
       <div class="panel-head candidate-alert-list-head">
         <div>
-          <h3>Alert Lifecycle</h3>
-          <p class="muted">Server evaluator: ARMED → TRIGGERED / CANCELLED / EXPIRED. Browser cache bukan authority; Telegram event-only.</p>
+          <h3>Active Alert Queue</h3>
+          <p class="muted">Daftar ini hanya untuk alarm aktif/menunggu. Event berpindah ke Live/Telegram; terminal evidence tetap disimpan server.</p>
         </div>
       </div>
       <div id="alertRows" class="candidate-alert-rows">
@@ -382,6 +382,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=alert3a2"></script>
+  <script src="/static/candidate-workspace.js?v=alert3a3"></script>
 </body>
 </html>

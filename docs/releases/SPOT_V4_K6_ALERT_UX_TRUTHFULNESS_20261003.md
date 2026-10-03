@@ -164,3 +164,20 @@ Post-cutover verification on 2026-10-04 confirmed both runtime symlinks still po
 to the exact K6 merge SHA, Live and Custom Signal feed return HTTP 200, feed schema
 remains 1.2.0, the delivery contract remains server-evaluated/Web-visible/
 Telegram-event-only, and Primary-4 omission guard remains zero.
+
+
+## Candidate Workspace active-list pruning — 2026-10-04
+
+The Candidate Workspace alert list is an **active queue**, not a history store.
+
+~~~text
+ARMED waiting alert -> visible
+repeat simple alert after trigger -> remains visible while server state remains active
+one-shot TRIGGERED -> removed from local active cache
+CUSTOM_PLAN after first trigger -> removed from local active cache; lifecycle moves to Live/Telegram
+CANCELLED -> removed after server CANCEL is queued successfully
+EXPIRED -> removed automatically
+INVALID / TARGETS_REACHED -> never accumulate in the local waiting list; server evidence remains durable
+~~~
+
+Local cleanup does not delete server evidence. The P7 server evaluator remains authoritative and Telegram remains event-only. A cancel that fails to synchronize is restored to ARMED locally with `CANCEL_SYNC_FAILED` so the UI does not falsely imply cancellation.
