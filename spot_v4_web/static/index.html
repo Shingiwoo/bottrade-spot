@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a41">
+  <link rel="stylesheet" href="/static/app.css?v=10a42">
 </head>
 <body>
   <div class="shell">
@@ -62,18 +62,23 @@
       </div>
     </div>
 
-    <section class="panel custom-signal-panel" aria-label="Custom Signal notifications">
+    <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
       <div class="panel-head">
         <div>
-          <h2>Custom Signal Notifications</h2>
-          <p class="muted">Manual alert dari Candidate Workspace · Telegram topic <strong>Custom Signal</strong> · evaluasi terpisah dari Signal Dev.</p>
+          <h2>Live Alert / Signal Notifications</h2>
+          <p class="muted">Hanya event yang sudah terpicu. Alarm ARMED tetap dikelola di Candidate Workspace; BS Entry dan Custom Plan yang menjadi signal ditandai sebagai SIGNAL.</p>
         </div>
-        <span id="customSignalStatus" class="performance-note">Memuat Custom Signal…</span>
+        <span id="customSignalStatus" class="performance-note">Memuat alert…</span>
+      </div>
+      <div id="liveAlertBanner" class="live-alert-banner" hidden aria-live="polite">
+        <span id="liveAlertBannerKind" class="live-alert-kind">ALERT</span>
+        <strong id="liveAlertBannerText">—</strong>
+        <small id="liveAlertBannerTime">—</small>
       </div>
       <div class="table-wrap custom-signal-table-wrap">
         <table class="mover-table custom-signal-table">
           <thead>
-            <tr><th>Signal</th><th>Coin</th><th>Type</th><th>Status</th><th>Rule</th><th>Update</th></tr>
+            <tr><th>Event</th><th>Coin</th><th>Type</th><th>Status</th><th>Rule</th><th>Update</th></tr>
           </thead>
           <tbody id="customSignalRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
         </table>
@@ -256,6 +261,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=custom1a1"></script>
+  <script src="/static/app.js?v=custom1a2"></script>
 </body>
 </html>
