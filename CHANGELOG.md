@@ -1,3 +1,14 @@
+## 2026-10-03 — P0 Economic Close Freeze
+
+- Fixed Signal Dev PAPER economic-state ordering so the first causal close event owns the position result.
+- Under FULL_TP1_V1, a later observation invalidation can no longer rewrite an earlier 100% TP1 close from CLOSED_TP1 to CLOSED_INVALID.
+- Preserved conservative invalid-first semantics for exact same-timestamp TP1/invalidation.
+- Added natural-cycle reconciliation for persisted producer rows with overwritten derived position state; predeploy audit found 91 CLOSED_INVALID -> CLOSED_TP1 corrections.
+- Legacy rows without persisted position_state are intentionally not rewritten by this emergency migration.
+- Canonical READY/plan/targets, fill data, observation history, BE and LIVE orders remain unchanged.
+- Targeted Signal Dev suite: 22/22 PASS.
+- Release record: docs/releases/SPOT_V4_P0_ECONOMIC_CLOSE_FREEZE_20261003.md.
+
 ## 2026-10-03 — P7 Telegram event-only correction
 
 - Corrected Custom Signal Telegram semantics: alert registration/ARMED no longer sends a Telegram message.
