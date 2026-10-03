@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -228,6 +228,16 @@ let nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
 
 const $ = (id) => document.getElementById(id);
 
+function safeText(value) {
+  return String(value == null ? "" : value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
 function fmtPct(v, digits=1) {
   if (v == null) return "—";
   const n = Number(v);
@@ -312,6 +322,219 @@ function renderMarketReference(payload) {
   if (usdtMove) usdtMove.textContent = u1h == null ? "1H —" : `1H ${fmtPct(u1h)}`;
   if (refTime) refTime.textContent = ref.updated_at ? `ref ${localTime(ref.updated_at)}` : "ref —";
 }
+
+
+const WIB_SESSION_PRIORS = [
+  { code: "A", start: 6, end: 9, label: "06:00–08:59 WIB" },
+  { code: "B", start: 12, end: 15, label: "12:00–14:59 WIB" },
+  { code: "C", start: 18, end: 21, label: "18:00–20:59 WIB" },
+  { code: "D", start: 21, end: 24, label: "21:00–23:59 WIB" },
+];
+
+function reconciliationRows(payload) {
+  const rows = payload?.candidate_reconciliation?.rows;
+  return Array.isArray(rows) ? rows : [];
+}
+
+function wibHour(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  if (!Number.isFinite(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hour12: false
+  }).formatToParts(d);
+  const raw = Number(parts.find(part => part.type === "hour")?.value);
+  return Number.isFinite(raw) ? raw % 24 : null;
+}
+
+function currentSessionPrior(payload) {
+  const sourceAt = payload?.ui?.served_at_utc || payload?.candidate_reconciliation?.evaluated_at;
+  const hour = wibHour(sourceAt);
+  const match = WIB_SESSION_PRIORS.find(item => hour != null && hour >= item.start && hour < item.end) || null;
+  return {
+    hour,
+    match,
+    label: match ? `WINDOW ${match.code} · ACTIVE PRIOR` : "OUTSIDE A–D PRIOR",
+    evidence: match
+      ? `${match.label} · historical operator context only`
+      : "Clock prior only · outside A–D is not NO-TRADE",
+  };
+}
+
+function quickLensMatches(row) {
+  if (!state.quickLenses.size) return true;
+  const disposition = String(row?.current_disposition || "");
+  const sources = new Set(row?.source_membership || []);
+  const blockers = Array.isArray(row?.current_blockers) ? row.current_blockers : [];
+  for (const lens of state.quickLenses) {
+    if (lens === "BEST_NOW" && row?.included_in_primary_4 !== true) return false;
+    if (lens === "NEAR_ENTRY" && !["PRIORITY_NOW", "NEAR_ENTRY"].includes(disposition)) return false;
+    if (lens === "ONE_BLOCKER" && blockers.length !== 1) return false;
+    if (lens === "MULTI_SOURCE" && sources.size < 2) return false;
+    if (lens === "NON_CHASE" && (disposition === "CAPTURED_BUT_EXTENDED" || row?.extension_flag)) return false;
+    if (lens === "EXTERNAL_LEAD" && !sources.has("COINSONAR_V2")) return false;
+  }
+  return true;
+}
+
+function renderQuickLensState() {
+  document.querySelectorAll("[data-quick-lens]").forEach(button => {
+    button.classList.toggle("active", state.quickLenses.has(button.dataset.quickLens));
+  });
+  const status = $("quickLensStatus");
+  if (!status) return;
+  const labels = [...state.quickLenses].map(x => x.replaceAll("_", " "));
+  status.textContent = labels.length
+    ? "Active lenses: " + labels.join(" · ") + " · Primary-4 dimmed, not removed."
+    : "No active lens · Primary-4 tetap terlihat.";
+}
+
+function renderWindowContext(payload) {
+  const prior = currentSessionPrior(payload);
+  const ref = payload?.market_reference || {};
+  const btc = ref?.btc_context || {};
+  const usdt = ref?.usdt_d_context || {};
+  const rotation = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
+  const rotationCounts = rotation.reduce((acc, row) => {
+    const key = String(row?.status || row?.rotation_state || "UNKNOWN").toUpperCase();
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const strongFlow = rotation.filter(row => String(row?.flow_state || "").toUpperCase() === "STRONG").length;
+
+  const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+  set("windowPriorLabel", prior.label);
+  set("windowPriorEvidence", prior.match
+    ? prior.evidence + " · A–D >=10% continuation 33.4% vs 27.9% other hours"
+    : prior.evidence);
+  set("windowBtcState", String(btc.btc_stress_state || "—"));
+  set("windowBtcDetail", btc.btc_ret_1h_pct == null ? "1H —" : "1H " + fmtPct(btc.btc_ret_1h_pct, 2));
+  set("windowUsdtState", String(ref.usdt_d_1h_trend || usdt?.usdt_d_frames?.["1h"]?.trend || "—"));
+  set("windowUsdtDetail", ref.usdt_d_1h_change_pct == null ? "1H —" : "1H " + fmtPct(ref.usdt_d_1h_change_pct, 3));
+  set("windowRotationState", rotation.length ? rotation.length + " CURRENT" : "—");
+  set("windowRotationDetail",
+    ["HOT_ROTATION", "EARLY_ROTATION", "DISCOVERY"]
+      .filter(key => rotationCounts[key])
+      .map(key => key.replace("_ROTATION", "") + " " + rotationCounts[key])
+      .join(" · ") || "No rotation classification");
+  set("windowFlowState", rotation.length ? `${strongFlow}/${rotation.length} STRONG` : "—");
+  set("windowFlowDetail", "Current Rotation board only");
+  set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
+
+  const toggle = $("windowContextToggle");
+  if (toggle) toggle.textContent = prior.match ? `Window ${prior.match.code} · Context` : "Window Context";
+  const detail = $("windowContextDetail");
+  if (detail) detail.hidden = !state.windowDetailOpen;
+  if (toggle) toggle.setAttribute("aria-expanded", state.windowDetailOpen ? "true" : "false");
+}
+
+function primaryRowForSlot(payload, slot) {
+  return reconciliationRows(payload).find(row => Number(row?.primary4_slot) === Number(slot) && row?.included_in_primary_4 === true) || null;
+}
+
+function reconciliationSources(row) {
+  const sources = Array.isArray(row?.source_membership) ? row.source_membership : [];
+  return sources.length ? sources.map(source => source.replace("CURRENT_CANONICAL_", "")).join(" · ") : "—";
+}
+
+function renderPrimary4(payload) {
+  const target = $("primary4Grid");
+  if (!target) return;
+  target.replaceChildren();
+  const selection = payload?.candidate_reconciliation?.selection || {};
+
+  for (let slot = 1; slot <= 4; slot += 1) {
+    const row = primaryRowForSlot(payload, slot);
+    const card = document.createElement("article");
+    card.className = "primary-candidate-card";
+    if (!row) {
+      card.classList.add("empty");
+      card.innerHTML = `
+        <div class="primary-card-top"><span class="primary-slot">#${slot}</span><span class="pill low">EMPTY</span></div>
+        <strong>No qualified current candidate</strong>
+        <small>Slot tidak dipaksa terisi oleh kandidat lemah.</small>`;
+      target.appendChild(card);
+      continue;
+    }
+
+    if (!quickLensMatches(row)) card.classList.add("lens-dim");
+    const blocker = row.current_blocker ? blockerText(row.current_blocker) : "Tidak ada blocker aktif";
+    const disposition = statusLabel(row.current_disposition);
+    card.innerHTML = `
+      <div class="primary-card-top">
+        <span class="primary-slot">#${slot}</span>
+        <span class="primary-disposition ${String(row.current_disposition || "").toLowerCase()}">${safeText(disposition)}</span>
+      </div>
+      <div class="primary-symbol">${safeText(row.symbol)}</div>
+      <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
+      <dl class="primary-facts">
+        <div><dt>Plan</dt><dd>${safeText(row.plan_status || "—")}</dd></div>
+        <div><dt>Blocker</dt><dd>${safeText(blocker)}</dd></div>
+        <div><dt>Evidence</dt><dd>${safeText(row.fast_strength_state || row.identity_quality || "—")}</dd></div>
+      </dl>
+      <div class="primary-card-footer">
+        <span class="muted">Presentation priority · BS authority unchanged</span>
+        <button class="btn mini primary-open-candidate" type="button">OPEN</button>
+      </div>`;
+    card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openCandidateWorkspace(row, "PRIMARY4"));
+    target.appendChild(card);
+  }
+
+  const status = $("reconciliationStripStatus");
+  if (status) status.textContent =
+    `${selection.selected_count ?? 0}/4 Primary · ${selection.eligible_count ?? 0} eligible · omission guard ${selection.omitted_without_reason_count === 0 ? "PASS" : "FAIL"}`;
+}
+
+function reconciliationGroup(row) {
+  const disposition = String(row?.current_disposition || "");
+  if (disposition === "REENTRY_WATCH") return "REENTRY";
+  if (disposition === "CAPTURED_BUT_EXTENDED") return "CAPTURED";
+  if (["CURRENTLY_INVALID", "STALE_OR_SUPERSEDED", "HISTORY_ONLY"].includes(disposition)) return "NOT NOW";
+  return "WATCH";
+}
+
+function renderReconciliationGroups(payload) {
+  const target = $("reconciliationGroupRows");
+  if (!target) return;
+  const rows = reconciliationRows(payload)
+    .filter(row => row?.included_in_primary_4 !== true)
+    .filter(quickLensMatches)
+    .sort((a, b) => {
+      const order = {"REENTRY": 0, "WATCH": 1, "CAPTURED": 2, "NOT NOW": 3};
+      const delta = order[reconciliationGroup(a)] - order[reconciliationGroup(b)];
+      return delta || String(a.symbol || "").localeCompare(String(b.symbol || ""));
+    })
+    .slice(0, 16);
+
+  target.replaceChildren();
+  rows.forEach(row => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "reconciliation-mini-row";
+    item.innerHTML = `
+      <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
+      <strong>${safeText(row.symbol)}</strong>
+      <span>${safeText(statusLabel(row.current_disposition))}</span>
+      <small>${safeText(row.exclusion_reason || row.current_blocker || "protected candidate")}</small>`;
+    item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
+    target.appendChild(item);
+  });
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "primary-empty";
+    empty.textContent = state.quickLenses.size ? "Tidak ada protected candidate yang cocok dengan Quick Lens." : "Tidak ada secondary reconciliation row.";
+    target.appendChild(empty);
+  }
+}
+
+function renderLiveFunnel(payload) {
+  renderWindowContext(payload);
+  renderQuickLensState();
+  renderPrimary4(payload);
+  renderReconciliationGroups(payload);
+}
+
 
 function signalTerminalAt(s) {
   if (s.invalid_at) return s.invalid_at;
@@ -915,7 +1138,27 @@ function renderMarketMovers(payload) {
     };
   }
 
-  document.querySelectorAll("[data-mover-window]").forEach((button) => {
+  $("windowContextToggle")?.addEventListener("click", () => {
+  state.windowDetailOpen = !state.windowDetailOpen;
+  renderWindowContext(state.payload || {});
+});
+
+document.querySelectorAll("[data-quick-lens]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const lens = button.dataset.quickLens;
+    if (!lens) return;
+    if (state.quickLenses.has(lens)) state.quickLenses.delete(lens);
+    else state.quickLenses.add(lens);
+    renderLiveFunnel(state.payload || {});
+  });
+});
+
+$("quickLensReset")?.addEventListener("click", () => {
+  state.quickLenses.clear();
+  renderLiveFunnel(state.payload || {});
+});
+
+document.querySelectorAll("[data-mover-window]").forEach((button) => {
     button.classList.toggle("active", button.dataset.moverWindow === windowName);
   });
 
@@ -3072,6 +3315,7 @@ async function loadData(show=false) {
     reconcileSelectedCurrentRow();
 
     renderMeta(state.payload);
+    renderLiveFunnel(state.payload);
     renderMarketMovers(state.payload);
     renderHorizonDecisionModel(state.payload);
     renderRotationReview(state.payload);
@@ -3085,6 +3329,7 @@ async function loadData(show=false) {
     state.payload = null;
     invalidateSelection();
     renderMeta({});
+    renderLiveFunnel({});
     renderMarketMovers({});
     renderHorizonDecisionModel({});
     renderRotationReview({});
@@ -3698,12 +3943,15 @@ function candidateWorkspaceUrl(selection) {
   if (!symbol) return null;
   const params = new URLSearchParams({ symbol });
   if (selection?.source) params.set("source", String(selection.source));
+  const opportunityId = selection?.opportunity_id || selection?.opportunityId || selection?.identity?.opportunity_id;
+  if (opportunityId) params.set("opportunity_id", String(opportunityId));
   return "/candidate?" + params.toString();
 }
 
 function openCandidateWorkspace(row, source) {
   const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
-  const href = candidateWorkspaceUrl({ symbol, source });
+  const opportunityId = row?.opportunity_id || row?.identity?.opportunity_id || "";
+  const href = candidateWorkspaceUrl({ symbol, source, opportunity_id: opportunityId });
   if (!href) return;
   window.location.assign(href);
 }
