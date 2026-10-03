@@ -1,6 +1,6 @@
 # Spot V4 P0 Performance History Integrity — 2026-10-03
 
-Status: **PR-A IMPLEMENTED / PRE-DEPLOY VALIDATED**
+Status: **PR-A COMPLETE / RUNTIME CUTOVER PASS**
 
 ## Objective
 
@@ -205,14 +205,68 @@ performance-evidence repair with `CANONICAL_BEHAVIOR_CHANGE=NO`; Canonical
 READY, PAPER producer behavior, immutable trade plans, Telegram, BE, and LIVE
 orders remain explicitly unchanged.
 
-## Deployment state
+## Deployment closeout
+
+PR #718 merged to `main` as exact SHA:
 
 ```text
-GIT_IMPLEMENTATION = COMPLETE
-PREDEPLOY_AUDIT    = PASS
-RUNTIME_DEPLOY     = NOT_STARTED
-WEB_RESTART        = NOT_STARTED
+5010adcdc480f313b4989e5055369c9ba92dcaa7
 ```
 
-Runtime cutover must use the exact merged Git SHA and then verify source hash
-parity plus the same 652 -> 651 + 1 integrity invariant on a natural snapshot.
+Controlled runtime cutover completed at `2026-10-03T09:52:33Z`.
+
+```text
+SOURCE_PREFLIGHT                      = PASS
+RUNTIME_BASE_PARITY                  = 2/2 PASS
+NEW_RELEASE_HASH_PARITY              = 2/2 PASS
+PY_COMPILE                            = PASS
+PRECUTOVER_SNAPSHOT_INTEGRITY         = PASS
+SERVICE_ACTIVE                        = PASS
+HTTP_PERFORMANCE                      = 200
+POSTDEPLOY_INTEGRITY                  = PASS
+RUNTIME_HASH_PARITY                   = 2/2 PASS
+FINAL_STATUS                          = PASS_PERFORMANCE_HISTORY_INTEGRITY_RUNTIME_CUTOVER
+```
+
+Natural runtime evidence immediately after cutover:
+
+```text
+producer_signal_count                 = 652
+projected_signal_count                = 652
+economic_history_denominator          = 651
+economic_open_or_ready                = 1
+legacy_derived_count                  = 109
+duplicate_signal_id_count             = 0
+unprojected_count                     = 0
+producer_projection_parity            = true
+economic_partition_parity             = true
+```
+
+The active presentation symlink resolves to:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/5010adcdc480f313b4989e5055369c9ba92dcaa7
+```
+
+Runtime file hashes:
+
+```text
+spot_v4_web/adapter.py
+3c6cf236caabe22513397499b523fc9aa654314197ef0a17075fc036a77b34a2
+
+spot_v4_web/app.py
+05d3c56999adb399e1297a83aeca6f85e2d4bac0718e08c3147bff8254cdb831
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY-5010adcd-20261003T095233Z/deploy.receipt.txt
+```
+
+No Canonical READY, PAPER producer, Telegram, BE, or LIVE-order behavior was
+mutated during this cutover.
+
+```text
+FINAL_STATUS = PASS_PR_A_PERFORMANCE_EVIDENCE_INTEGRITY
+```

@@ -8,6 +8,9 @@
 - BIGTIME BSP-de0b0e003acf43490e0840b4 remains CLOSED_TP1 economically with later INVALID observation; execution-qualified TP1 semantics remain unchanged.
 - Predeploy branch validation: Python compile PASS, focused semantic checks 5/5 PASS, full 652-row runtime projection PASS with 0 unprojected rows.
 - No Canonical READY, PAPER producer, plan/target, Telegram, BE, LIVE order, market-fetch, or scheduler mutation.
+- Runtime cutover completed at exact merged SHA `5010adcdc480f313b4989e5055369c9ba92dcaa7`; active presentation symlink and both modified file hashes match the merged source.
+- Post-deploy API integrity PASS: 652 producer rows = 651 economic-history rows + 1 open/ready, 109 legacy-derived, 0 duplicate IDs, 0 unprojected rows.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY-5010adcd-20261003T095233Z/deploy.receipt.txt`.
 - Release record: docs/releases/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY_20261003.md.
 
 ## 2026-10-03 — P0 Economic Close Freeze
