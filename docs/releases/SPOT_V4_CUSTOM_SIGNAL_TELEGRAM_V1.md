@@ -367,3 +367,102 @@ CANCELLED / EXPIRED = not treated as executed Live notifications
 ~~~
 
 Live Monitor renders a persistent latest-event banner plus a bounded triggered-event table. The browser polls the existing server feed; when the latest executed event changes, the page toast remains visible for 5 seconds. This is presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all canonical BS/BE boundaries.
+
+
+## Live Monitor production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+PREVIOUS_PRESENTATION = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+CURRENT_PRESENTATION = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+NO_NEW_PAGE = YES
+ARMED_ON_LIVE = NO
+PRICE/MOVE trigger = ALERT
+BS_ENTRY trigger = SIGNAL_BS_ENTRY
+CUSTOM_PLAN lifecycle = SIGNAL_CUSTOM
+latest-event banner = enabled
+in-page toast = 5 seconds
+Custom Signal feed = HTTP 200
+Account UI/API = HTTP 200
+Custom Signal timer = active + enabled
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed exact source/runtime parity for `index.html`, `app.js`, `app.css`, `app.py`, and `custom_signal_store.py`. The Live Monitor, health, Account UI/API, Candidate Workspace, and Custom Signal feed all returned HTTP 200. Current feed rows at verification time were two `ARMED` Custom Plans and one `CANCELLED` Custom Plan; all three are intentionally hidden from the Live triggered-event surface until an executable event state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-alert-ui-20261003T042259.472393Z-1031914
+canonical/frix log sha256 = ce1c65a785c0324cc200e4d37b4fed278445b901f3843cdf351daddf1702d4b0
+~~~
+
+
+## Live active-notification modal semantics — 2026-10-03
+
+The existing Live Monitor remains the only alert-result page.
+
+~~~text
+initial ARMED = hidden
+CANCELLED / EXPIRED = hidden
+deleted from Candidate Workspace = hidden from Live feed
+PRICE / MOVE / BS_ENTRY after trigger = active notification until deleted/cancelled where applicable
+CUSTOM_PLAN OPEN / TPx = active signal notification
+CUSTOM_PLAN INVALID / TARGETS_REACHED = terminal and not retained as active Live row
+~~~
+
+Candidate Workspace deletion now sends a bounded `DELETE` intake event. The tracker preserves the underlying lifecycle record and audit evidence, marks it `presentation_hidden=true`, and excludes it from the Live feed; deletion therefore does not silently terminate Custom Plan tracking.
+
+Each Live notification row is clickable and opens an in-page modal with human-readable fields (not raw JSON): identity, status, rule, prices, timestamps, trigger count, and—when applicable—side, timeframe, entry zone, invalidation, TP progress, MFE/MAE, targets, note, and conditions.
+
+Authority remains unchanged: `decision_authority=NONE`, `execution_effect=NONE`, no canonical BS/Signal Dev/BE/LIVE mutation.
+
+
+## Live active-notification modal production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ACTIVE_MODAL_CUTOVER
+DEPLOY_SHA = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_PRESENTATION = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_CUSTOM_SIGNAL = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+LIVE_ONLY_ACTIVE_NOTIFICATIONS = YES
+CANCELLED_ON_LIVE = NO
+EXPIRED_ON_LIVE = NO
+DELETED_ON_LIVE = NO
+DELETE_STOPS_TRACKING = NO
+ROW_CLICK_DETAIL_MODAL = YES
+DETAIL_RAW_JSON = NO
+CUSTOM_SIGNAL_FEED_SCHEMA = 1.1.0
+Custom Signal timer = active + enabled
+tracker Result = success
+Account UI/API = HTTP 200
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed HTTP 200 for Live Monitor, health, Account UI/API, Candidate Workspace, and the Custom Signal feed. Runtime source parity passed for eight critical files across presentation and Custom Signal runtime.
+
+At verification time the active-only feed was intentionally empty. Existing pre-trigger `ARMED` and terminal `CANCELLED` rows were excluded from the Live surface as designed. New active notifications will appear only after a trigger or an active Custom Plan lifecycle state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-active-modal-20261003T043615.005089Z-1036984
+canonical/frix log sha256 = d9e5378b155f8157687c663552b430d963f58f990ca918d5ef3386bf0e3c9d6e
+~~~

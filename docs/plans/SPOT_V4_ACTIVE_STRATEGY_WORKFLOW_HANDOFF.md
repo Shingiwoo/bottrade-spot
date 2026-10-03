@@ -5585,3 +5585,50 @@ Receipt:
 The tracker service is intentionally `Type=oneshot`; therefore an inactive service state between timer invocations is normal. The canonical health gate is timer `active+enabled` plus service `Result=success`.
 
 P7 is closed. Continue future work from the next declared phase rather than reopening ALERT-3 implicitly.
+
+
+## P7 Live Monitor alert-result visibility — PRODUCTION
+
+~~~text
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+NO_NEW_PAGE = YES
+~~~
+
+Operator semantics on the existing Live Monitor:
+
+~~~text
+ARMED / CANCELLED / EXPIRED -> hidden from triggered-result surface
+PRICE / MOVE TRIGGERED -> ALERT
+BS_ENTRY TRIGGERED -> SIGNAL · BS ENTRY
+CUSTOM_PLAN OPEN / TPx / INVALID / TARGETS_REACHED -> SIGNAL · CUSTOM
+~~~
+
+The Live page shows a persistent latest-event banner, a bounded triggered-event table, and a 5-second toast on material new executed events. This remains presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
+
+
+## P7 Live active-notification modal — PRODUCTION
+
+~~~text
+DEPLOY_SHA = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+FINAL_STATUS = PASS_P7_LIVE_ACTIVE_MODAL_CUTOVER
+presentation/runtime parity = PASS
+custom-signal/runtime parity = PASS
+~~~
+
+The existing Live Monitor is now the canonical presentation surface for active alert/signal notifications only:
+
+~~~text
+pre-trigger ARMED -> hidden
+CANCELLED / EXPIRED -> hidden
+deleted from Candidate Workspace -> hidden
+triggered PRICE / MOVE / BS_ENTRY -> active notification
+CUSTOM_PLAN OPEN / TPx -> active signal notification
+CUSTOM_PLAN terminal INVALID / TARGETS_REACHED -> not retained as active Live row
+~~~
+
+Each row is clickable and opens an in-page human-readable detail modal; raw JSON is not shown. Candidate Workspace DELETE is synchronized to the server as presentation hiding while preserving underlying audit/lifecycle evidence. Authority boundaries remain unchanged.
+
+Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.

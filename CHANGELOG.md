@@ -3923,3 +3923,28 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED renders as `SIGNAL · CUSTOM`.
 - Added a persistent latest-event banner and a 5-second in-page toast for new executed events.
 - Preserved `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+
+## 2026-10-03 — P7 Live Monitor triggered-alert production acceptance
+
+- Deployed the existing Live Monitor alert-result UI at exact SHA `e4d65fdcb4b2c2bb4d031805bb4c331103978db5`.
+- No new page was introduced.
+- Triggered PRICE/MOVE render as `ALERT`; triggered BS_ENTRY as `SIGNAL · BS ENTRY`; Custom Plan lifecycle events as `SIGNAL · CUSTOM`.
+- ARMED/CANCELLED/EXPIRED rows stay out of the Live triggered-result surface.
+- Added persistent latest-event banner and 5-second toast.
+- Verified health, Live, Account UI/API, Candidate Workspace, and Custom Signal feed HTTP 200.
+- Verified exact source/runtime parity for five critical presentation/backend files.
+- Preserved Custom Signal timer active+enabled, `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
+
+
+## 2026-10-03 — P7 active Live notification modal production acceptance
+
+- Deployed exact SHA `2c310808c18d5b93e1951c4e8a464c2b961758ae` to both presentation and Custom Signal runtime.
+- Live Monitor now shows only active notifications/signals; pre-trigger ARMED, CANCELLED, EXPIRED, and deleted rows are excluded.
+- Candidate Workspace DELETE now syncs to the server as `presentation_hidden=true` without terminating underlying Custom Plan lifecycle/audit evidence.
+- Each Live row opens a human-readable detail modal; no raw JSON is rendered.
+- Custom Signal feed schema advanced to `1.1.0` with detail fields required by the modal.
+- Verified Live, health, Account UI/API, Candidate Workspace, and feed HTTP 200; Custom Signal timer active+enabled; tracker result success.
+- Verified source/runtime parity 8/8 PASS and preserved `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.

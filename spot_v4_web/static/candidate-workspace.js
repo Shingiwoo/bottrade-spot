@@ -1297,7 +1297,7 @@ function markExpiredAlerts(nowMs=Date.now()) {
 }
 
 async function syncManualAlertServer(row, action) {
-  if (!row || !["UPSERT","BROWSER_TRIGGER","CANCEL"].includes(action)) return false;
+  if (!row || !["UPSERT","BROWSER_TRIGGER","CANCEL","DELETE"].includes(action)) return false;
   try {
     const response = await fetch("/api/v2/custom-signal/manual-event", {
       method:"POST",
@@ -1648,9 +1648,15 @@ function cancelAlert(id) {
   void syncManualAlertServer(row, "CANCEL");
 }
 
-function deleteAlert(id) {
+async function deleteAlert(id) {
   const row = workspaceState.alerts.rows.find(item => item.id === id);
   if (!row || row.status === "ARMED") return;
+  const synced = await syncManualAlertServer(row, "DELETE");
+  if (!synced) {
+    persistAlertRows();
+    renderAlertRows();
+    return;
+  }
   workspaceState.alerts.rows = workspaceState.alerts.rows.filter(item => item.id !== id);
   persistAlertRows();
   renderAlertRows();
