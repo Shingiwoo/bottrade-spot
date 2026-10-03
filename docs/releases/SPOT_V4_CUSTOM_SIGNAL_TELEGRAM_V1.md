@@ -352,3 +352,18 @@ canonical/frix log sha256 = a7212c6fd4d801ee7b9e0a68608c709d41e026ecde689964e58f
 ~~~
 
 P7 is now **COMPLETE**. Any future Custom Signal changes start as a new scoped phase; they must not mutate canonical BS/READY/PAPER/BE/LIVE authority by implication.
+
+
+## Live Monitor triggered-alert semantics — 2026-10-03
+
+The Live Monitor page remains the only operator page for alert-result visibility; no new page is introduced.
+
+~~~text
+ARMED = managed in Candidate Workspace, not promoted into Live notifications
+TRIGGERED PRICE/MOVE = Live event labeled ALERT
+TRIGGERED BS_ENTRY = Live event labeled SIGNAL · BS ENTRY
+CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED = Live event labeled SIGNAL · CUSTOM
+CANCELLED / EXPIRED = not treated as executed Live notifications
+~~~
+
+Live Monitor renders a persistent latest-event banner plus a bounded triggered-event table. The browser polls the existing server feed; when the latest executed event changes, the page toast remains visible for 5 seconds. This is presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all canonical BS/BE boundaries.
