@@ -293,6 +293,12 @@ def _specific_blocker(row: dict) -> dict:
         and not code.upper().startswith("CANONICAL_")
         and not code.upper().startswith("STRATEGY_PROFILE_")
         and not code.upper().startswith("PAPER_TELEGRAM_")
+        and not code.upper().startswith("POST_CUTOVER")
+        and not code.upper().endswith("_COMPLETE")
+        and "READY_AUTHORITY_ACTIVE" not in code.upper()
+        and "_IMMUTABLE" not in code.upper()
+        and "_PROMOTED_" not in code.upper()
+        and not code.upper().endswith("_EXPLICIT_NULL")
     ]
     if specific_raw:
         code = specific_raw[0]
