@@ -7,6 +7,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from .candidate_reconciliation import build_candidate_reconciliation
+
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 PAPER = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
 TERMINAL = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
@@ -1369,6 +1371,16 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             market_movers = deepcopy(raw_market_movers)
             _annotate_market_movers(market_movers, resilience_index)
 
+    candidate_reconciliation = build_candidate_reconciliation(
+        unified_opportunities=opportunity.get("opportunities") or [],
+        canonical_contexts=canonical.get("contexts") or [],
+        ready_pending_positions=ready_pending_positions,
+        early_evidence_candidates=early_evidence_candidates,
+        signal_history=signals,
+        market_movers=market_movers,
+        evaluated_at=status.get("evaluated_at") or now.isoformat(),
+    )
+
     market_reference = major_reference or resilience_reference or {}
     if isinstance(market_reference, dict) and resilience_reference:
         # Preserve richer absolute reference from Major-Mover context while
@@ -1386,6 +1398,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
         "market_reference": market_reference,
+        "candidate_reconciliation": candidate_reconciliation,
         "market_pressure": {
             "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
             "source_error": resilience_error,
