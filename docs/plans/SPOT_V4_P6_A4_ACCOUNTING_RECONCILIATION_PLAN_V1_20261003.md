@@ -551,3 +551,72 @@ Acceptance receipt:
 SPOT_V4_P6_A4_ALIGNED_COHORT_ACCEPTANCE-20261003T004845Z/
 final_acceptance.receipt.json
 ~~~
+
+
+## A4.1.1 deterministic fromId prefix repair — 2026-10-03
+
+Current Binance `myTrades` semantics distinguish an unconditioned recent-trade
+query from a `fromId` query. The previous A4.1 implementation incorrectly
+treated a recent probe with fewer than 1000 rows as proof of historical
+completeness.
+
+Repair:
+
+~~~text
+PR = 674
+DEPLOY_SHA = 7236180deba83ab7da8ec76b7e1441ec9b760838
+schema = 1.1.0
+focused tests = 9/9 PASS
+source/runtime parity = 2/2 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+New bounded algorithm:
+
+~~~text
+fromId = 0
+↓
+query myTrades(limit=1000)
+↓
+if accounting-window start reached:
+    prefix coverage PASS
+elif fewer than 1000 rows:
+    fromId-zero prefix exhausted -> prefix coverage PASS
+else:
+    fromId = last_trade_id + 1
+    continue
+~~~
+
+Safety budgets:
+
+~~~text
+max target symbols = 60
+max trade requests = 120
+max prefix pages per symbol = 10
+~~~
+
+A4.1 no longer emits the misleading `history_complete_symbol_count`.
+Replacement fields:
+
+~~~text
+prefix_coverage_complete_symbol_count
+prefix_coverage_incomplete_symbol_count
+symbol_coverage[*].prefix_coverage_to_window_start
+symbol_coverage[*].coverage_reason
+~~~
+
+This is coverage to the accounting-window boundary, not a claim that Binance
+guarantees infinite-retention lifetime history.
+
+Realized PnL remains disabled.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_1_1_PREFIX_FIX-7236180d-20261003T005819Z/
+deploy.receipt.json
+~~~

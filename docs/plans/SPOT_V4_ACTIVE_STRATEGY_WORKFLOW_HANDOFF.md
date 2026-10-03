@@ -1,3 +1,26 @@
+## P6 A4.1.1 DEPLOYED — ROOT ACCEPTANCE REQUIRED
+
+~~~text
+PR = 674
+DEPLOY_SHA = 7236180deba83ab7da8ec76b7e1441ec9b760838
+schema = 1.1.0
+tests = 9/9 PASS
+source/runtime parity = 2/2 PASS
+~~~
+
+A4.1 no longer claims `len(recent myTrades) < 1000` means historical
+completeness. It now scans deterministically from `fromId=0` until the
+accounting-window start or query exhaustion.
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_opening_basis_evidence_v1.sh
+~~~
+
+After the run, inspect prefix coverage and rerun strict A4.2 quantity
+reconciliation. Realized PnL remains blocked until then.
+
 ## P6 A4 ALIGNED COHORT ACCEPTED — 2026-10-03
 
 ~~~text

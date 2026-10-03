@@ -1,3 +1,12 @@
+## 2026-10-03 — P6 A4.1.1 deterministic fromId prefix repair
+
+- Replaced ambiguous recent-`myTrades` completeness inference with deterministic `fromId=0` prefix pagination.
+- Schema bumped to `SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1@1.1.0`.
+- Implementation PR #674; deploy SHA `7236180deba83ab7da8ec76b7e1441ec9b760838`.
+- Focused tests 9/9 PASS; source/runtime parity 2/2 PASS.
+- Bounded at 120 trade requests and 10 prefix pages per symbol.
+- Realized PnL remains disabled; no service/scheduler/execution mutation.
+
 ## 2026-10-03 — P6 A4 aligned cohort live acceptance
 
 - Canonical aligned refresh passed with A2/A3.2 temporal delta = 0 ms.
