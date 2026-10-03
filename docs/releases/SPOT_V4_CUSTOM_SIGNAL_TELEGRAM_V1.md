@@ -367,3 +367,41 @@ CANCELLED / EXPIRED = not treated as executed Live notifications
 ~~~
 
 Live Monitor renders a persistent latest-event banner plus a bounded triggered-event table. The browser polls the existing server feed; when the latest executed event changes, the page toast remains visible for 5 seconds. This is presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all canonical BS/BE boundaries.
+
+
+## Live Monitor production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+PREVIOUS_PRESENTATION = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+CURRENT_PRESENTATION = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+NO_NEW_PAGE = YES
+ARMED_ON_LIVE = NO
+PRICE/MOVE trigger = ALERT
+BS_ENTRY trigger = SIGNAL_BS_ENTRY
+CUSTOM_PLAN lifecycle = SIGNAL_CUSTOM
+latest-event banner = enabled
+in-page toast = 5 seconds
+Custom Signal feed = HTTP 200
+Account UI/API = HTTP 200
+Custom Signal timer = active + enabled
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed exact source/runtime parity for `index.html`, `app.js`, `app.css`, `app.py`, and `custom_signal_store.py`. The Live Monitor, health, Account UI/API, Candidate Workspace, and Custom Signal feed all returned HTTP 200. Current feed rows at verification time were two `ARMED` Custom Plans and one `CANCELLED` Custom Plan; all three are intentionally hidden from the Live triggered-event surface until an executable event state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-alert-ui-20261003T042259.472393Z-1031914
+canonical/frix log sha256 = ce1c65a785c0324cc200e4d37b4fed278445b901f3843cdf351daddf1702d4b0
+~~~

@@ -5585,3 +5585,25 @@ Receipt:
 The tracker service is intentionally `Type=oneshot`; therefore an inactive service state between timer invocations is normal. The canonical health gate is timer `active+enabled` plus service `Result=success`.
 
 P7 is closed. Continue future work from the next declared phase rather than reopening ALERT-3 implicitly.
+
+
+## P7 Live Monitor alert-result visibility — PRODUCTION
+
+~~~text
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+NO_NEW_PAGE = YES
+~~~
+
+Operator semantics on the existing Live Monitor:
+
+~~~text
+ARMED / CANCELLED / EXPIRED -> hidden from triggered-result surface
+PRICE / MOVE TRIGGERED -> ALERT
+BS_ENTRY TRIGGERED -> SIGNAL · BS ENTRY
+CUSTOM_PLAN OPEN / TPx / INVALID / TARGETS_REACHED -> SIGNAL · CUSTOM
+~~~
+
+The Live page shows a persistent latest-event banner, a bounded triggered-event table, and a 5-second toast on material new executed events. This remains presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
