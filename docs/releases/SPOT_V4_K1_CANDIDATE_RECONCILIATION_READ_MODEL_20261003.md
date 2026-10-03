@@ -1,6 +1,6 @@
 # Spot V4 — K1 Candidate Reconciliation Read Model
 
-Status: **IMPLEMENTED IN SOURCE / READ-MODEL ONLY**  
+Status: **PRODUCTION RUNTIME CUTOVER PASS**  
 Date: **2026-10-03**
 
 ## Objective
@@ -137,3 +137,19 @@ trading authority.
 PR #727 carries the mandatory G0 Change Manifest. K1 is classified as an
 additive Web presentation read-model change with
 `CANONICAL_BEHAVIOR_CHANGE: NO`. No trading-sector authority is transferred.
+
+## Runtime acceptance
+
+```text
+DEPLOY_SHA=a251aaecf316671e49a30a8df9306f1a8f6ed765
+RELEASE_HASH_PARITY=40/40_PASS
+HTTP_LIVE_ROOT=200
+POSTDEPLOY_ROWS=86
+PRIMARY4_ACTIVE=NO
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+SERVICE_ACTIVE=PASS
+FINAL_STATUS=PASS_K1_CANDIDATE_RECONCILIATION_RUNTIME_CUTOVER
+```
+
+The row count is dynamic by design as current discovery and evidence change. K1 changed presentation only; trading authority remained unchanged.

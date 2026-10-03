@@ -20,6 +20,11 @@
 - Historical S3 event log already contains 12 distinct `CANONICAL_GENERATION_BOUND` comparison cases; history is not rewritten.
 - Predeploy validation: Python compile PASS, focused semantic assertions 5/5 PASS, live-data dry-run PASS.
 - No Entry/Qualification/READY/PAPER/Telegram/BE/LIVE mutation, no market request, no generation creation, no automatic promotion. S4 remains not started.
+- PR-G runtime cutover completed from exact merged SHA `7296c888f3416233bbc2f6e404a2bb3bbcb22be3`; runtime hash parity 2/2 PASS with no service restart, scheduler change, market request, or S4 activation.
+- The next natural Unified BS cycle evaluated S3 v1.1.0 at `2026-10-03T11:51:22.280687Z`: 120 S2 lineages, 32 opportunity groups, 32 exact Phase4 joins, 3 genuine challengers, 0 active-generation ID gaps, and 0 identity collisions.
+- Natural gate: `PASS_GENUINE_CHALLENGER`; verdict: `PASS_S3_GENUINE_GENERATION_EVIDENCE`.
+- PR-G is complete. PR-H remains separate and S4 is still NOT_STARTED.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_G_SONAR_S3-7296c888-20261003T114635Z/deploy.receipt.txt`.
 - Release record: `docs/releases/SPOT_V4_PR_G_SONAR_S3_FORWARD_GATE_COMPLETION_20261003.md`.
 
 ## 2026-10-03 — K1 Candidate Reconciliation Read Model
@@ -30,6 +35,7 @@
 - Every protected row receives an explicit current disposition; K1 deliberately leaves Primary-4 selection inactive for K2.
 - Exposed additively through `/api/v3/live-root.candidate_reconciliation`; existing UI remains unchanged.
 - No canonical READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler/alert engine.
+- K1 runtime cutover completed from exact merged SHA `a251aaecf316671e49a30a8df9306f1a8f6ed765`; 40/40 Web release hash parity PASS, Live root HTTP 200, 86 protected rows at cutover, Primary-4 still disabled.
 
 ## 2026-10-03 — PR-F FAST_PULLBACK P4 Holdout Resolution
 
