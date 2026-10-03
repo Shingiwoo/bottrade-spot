@@ -35,6 +35,7 @@
 - K1–K5 focused assertions 34/34 PASS; exact-identity reconciliation-only canary PASS.
 - No Canonical READY/PAPER/BE/LIVE mutation; decision authority and execution effect remain NONE.
 - Release record: `docs/releases/SPOT_V4_K5_ONE_CLICK_BLOCKER_ALERT_20261003.md`.
+- K5 production cutover completed from exact merge SHA `edeb7b543bff13f6ac56672bb99abd8d4459b7ea`; Web parity 40/40 PASS, Custom Signal parity 2/2 PASS, exact-identity reconciliation-only evaluation PASS, arming remained Telegram-silent, and no new timer/scheduler/alert engine/topic was introduced.
 
 ## 2026-10-03 — K4 WHY / BLOCKER / NEXT Normalization
 
