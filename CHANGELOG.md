@@ -1,3 +1,13 @@
+## 2026-10-03 — K4 WHY / BLOCKER / NEXT Normalization
+
+- Added server-side normalized operational explanation for every protected reconciliation row.
+- Specific blocker conditions now outrank generic phase-propagation codes; positive/provenance markers are excluded from blocker fallback.
+- Live Primary-4 and secondary reconciliation rows now render WHY / BLOCKER / NEXT from the shared read model.
+- Reconciliation schema advanced from 1.1.0 to 1.2.0.
+- K1+K2+K3+K4 focused assertions 23/23 PASS; live-data dry-run PASS.
+- No new score, market fetcher, alert engine, or Canonical READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K4_WHY_BLOCKER_NEXT_NORMALIZATION_20261003.md`.
+
 ## 2026-10-03 — K3 Window-Aware Live Funnel
 
 - Added an in-place Live Monitor funnel driven by the K2 candidate reconciliation read model.
