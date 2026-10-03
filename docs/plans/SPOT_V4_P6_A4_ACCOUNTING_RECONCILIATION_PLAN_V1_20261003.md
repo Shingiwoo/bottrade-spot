@@ -682,3 +682,55 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_ALTPAIR_FORENSIC-3612d1ad-20261003T011105Z/
 deploy.receipt.json
 ~~~
+
+
+## A4.2 four-character Spot symbol repair — 2026-10-03
+
+The first live A4.2 run failed on:
+
+~~~text
+TradeFillLedgerError: INVALID_SYMBOL:ARBU
+~~~
+
+Binance current public exchange metadata confirms:
+
+~~~text
+symbol = ARBU
+status = TRADING
+baseAsset = ARB
+quoteAsset = U
+isSpotTradingAllowed = true
+~~~
+
+Root cause was the shared parser constraint:
+
+~~~text
+SYMBOL_RE = ^[A-Z0-9]{5,30}$
+~~~
+
+which incorrectly rejected valid four-character Spot symbols.
+
+Repair:
+
+~~~text
+PR = 678
+DEPLOY_SHA = 3b40c21fe7bf5e9d6cfc73aaa14b45d2c1041e3e
+shared symbol regex = ^[A-Z0-9]{4,30}$
+focused tests = 18/18 PASS
+source/runtime parity = 2/2 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+A4.2 runner also catches `TradeFillLedgerError` and emits controlled
+fail-closed output instead of an uncaught traceback.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_SYMBOL_VALIDATOR_FIX-3b40c21f-20261003T011704Z/
+deploy.receipt.json
+~~~
