@@ -130,3 +130,15 @@ Require before/after cutover:
 6. next natural Signal Dev cycle has zero lifecycle errors;
 7. new stale/consumed plans are rejected before Telegram/public ID allocation;
 8. documentation and deployment receipt committed to Git.
+
+## Production core deployment closeout — 2026-10-03
+
+PR #708 merged as `0df1153fd3c51b9a7ed72e059ba047eb636b10f3` and the two Signal Dev core runtime files were deployed from that exact SHA. Runtime SHA256 parity and Python compile passed. Focused Signal Dev regression passed 20/20; the APE geometry smoke and fill-based performance metric smoke also passed.
+
+First natural cycle after cutover evaluated at `2026-10-03T04:41:48.612731Z` with `PASS_WITH_BLOCKED_ROWS`, `lifecycle_error_count=0`, and the new `execution_geometry_gate` present with `minimum_tp1_edge_pct=4.0`, `minimum_tp1_rr=2.0`, and price source `BINANCE_SPOT_TICKER_ASK_PRICE_FALLBACK_LAST_PRICE`.
+
+Active Telegram messages were refreshed to `CANONICAL_BS_SIGNAL_DEV_BF_HTML_V2`. `BS#900000770` retained message id `19363` and was edited at `2026-10-03T04:41:52.676548Z`.
+
+Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/P0_SIGNAL_EXECUTION_SAFETY_0df1153f_20261003T044104Z/deploy.receipt.txt`.
+
+The web read-model files require the existing privileged FastAPI service restart before Python backend changes become active. No root action was executed through SentinelX. The JS closeout patch keeps the static surface backward-compatible while that restart is pending.
