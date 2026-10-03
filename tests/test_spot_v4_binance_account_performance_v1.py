@@ -64,3 +64,31 @@ def test_sub_one_cut_loss_is_realized_not_filtered():
     assert len(realized)==1
     pnl=float(realized[0]['realized_pnl_usdt'])
     assert -10.54 < pnl < -10.51
+
+
+def test_fiat_empty_null_data_with_zero_total_is_empty_history():
+    from screener_v33.spot_v4.binance_account_performance_v1 import BinanceAccountPerformanceReadOnlyClient
+    class C(BinanceAccountPerformanceReadOnlyClient):
+        def __init__(self): pass
+        cashflow_request_count=0
+        def _signed_get(self,path,params):
+            return {"code":"000000","message":"success","data":None,"total":0,"success":True}
+    c=C()
+    assert c.fiat_sell_rows(start_ms=1,end_ms=2)==[]
+
+
+def test_fiat_nonlist_nonempty_shape_fails_closed():
+    from screener_v33.spot_v4.binance_account_performance_v1 import BinanceAccountPerformanceReadOnlyClient
+    class C(BinanceAccountPerformanceReadOnlyClient):
+        def __init__(self): pass
+        cashflow_request_count=0
+        def _signed_get(self,path,params):
+            return {"code":"000000","message":"success","data":{"rows":[]},"total":1,"success":True}
+    c=C()
+    try:
+        c.fiat_sell_rows(start_ms=1,end_ms=2)
+    except Exception as exc:
+        assert "FIAT_PAYMENTS_DATA_NOT_LIST:dict" in str(exc)
+        assert "rows" in str(exc)
+    else:
+        raise AssertionError("must fail closed on undocumented non-list shape")
