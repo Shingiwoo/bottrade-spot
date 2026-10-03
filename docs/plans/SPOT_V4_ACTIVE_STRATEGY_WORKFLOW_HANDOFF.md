@@ -1,3 +1,31 @@
+## P6 A4.2.1 PRE-WINDOW CASHFLOW FORENSIC DEPLOYED
+
+A4.2 alternate-pair live acceptance:
+
+~~~text
+27/27 alternate pairs complete
+0 alternate trade events
+10/10 gaps remain
+~~~
+
+Next deployed stage:
+
+~~~text
+PR = 684
+DEPLOY_SHA = ef93606a0a784070f334ae003c5a3881fa9e1b0e
+tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_prewindow_cashflow_forensic_v1.sh
+~~~
+
+This stage scans bounded pre-window deposits, withdrawals and Spot-adjacent
+universal transfers. Realized PnL remains blocked.
+
 ## P6 A4.2 CANONICAL SYMBOL NORMALIZER DEPLOYED
 
 The second live A4.2 attempt failed cleanly on valid Binance symbol `REU`.
