@@ -527,24 +527,30 @@ def _rule(record: Mapping[str, Any]) -> str:
     return "Canonical BS state = READY"
 
 
+def _telegram_event_started(record: Mapping[str, Any]) -> bool:
+    return int(record.get("trigger_count") or 0) > 0 and bool(record.get("triggered_at"))
+
+
 def _telegram_text(record: Mapping[str, Any]) -> str:
     esc = lambda x: html.escape(str(x if x is not None else "—"))
     state = str(record.get("state") or "ARMED")
-    icon = "⏳"
-    if state in {"OPEN"} or state.startswith("TP"):
-        icon = "🟢"
-    elif state == "TARGETS_REACHED":
-        icon = "✅"
-    elif state == "INVALID":
-        icon = "❌"
-    elif state in {"CANCELLED","EXPIRED"}:
-        icon = "⚪"
+    alert_type = str(record.get("alert_type") or "")
+    display_state = state
+    if alert_type != "CUSTOM_PLAN" and _telegram_event_started(record) and state == "ARMED":
+        display_state = "TRIGGERED · REPEAT ARMED"
+    if alert_type == "CUSTOM_PLAN":
+        icon = "🟢" if state == "OPEN" or state.startswith("TP") else "✅" if state == "TARGETS_REACHED" else "❌" if state == "INVALID" else "🔔"
+        header = f"{icon} <b>CUSTOM SIGNAL EVENT {esc(record.get('public_signal_id'))}</b>"
+    elif alert_type == "BS_ENTRY":
+        header = f"🔥 <b>SIGNAL · BS ENTRY {esc(record.get('public_signal_id'))}</b>"
+    else:
+        header = f"🔔 <b>ALERT EVENT {esc(record.get('public_signal_id'))}</b>"
     lines = [
-        f"{icon} <b>CUSTOM SIGNAL {esc(record.get('public_signal_id'))}</b>",
-        f"<b>{'$'}{esc(record.get('symbol'))}</b>",
+        header,
+        f"<b>${esc(record.get('symbol'))}</b>",
         "",
-        f"Type: <b>{esc(record.get('alert_type'))}</b>",
-        f"Status: <b>{esc(state)}</b>",
+        f"Type: <b>{esc(alert_type)}</b>",
+        f"Status: <b>{esc(display_state)}</b>",
         f"Rule: <code>{esc(_rule(record))}</code>",
     ]
     if record.get("alert_type") == "CUSTOM_PLAN":
@@ -595,22 +601,57 @@ def _telegram_signature(record: Mapping[str, Any]) -> list[Any]:
 def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) -> dict[str, Any]:
     if not enabled:
         return {"action":"TELEGRAM_DISABLED"}
-    route = _route(root)
-    token = _token()
-    if not token:
-        return {"action":"TELEGRAM_BLOCKED","reason":"TOKEN_MISSING"}
-    if not route:
-        return {"action":"TELEGRAM_BLOCKED","reason":"CUSTOM_SIGNAL_ROUTE_MISSING"}
-    chat = str(route["chat_id"])
-    thread = int(route["message_thread_id"])
+
     path = root / "telegram" / "messages.json"
     state = _json(path, {})
     state = dict(state) if isinstance(state, Mapping) else {}
     messages = dict(state.get("messages") or {})
     sid = str(record["custom_signal_id"])
     prior = dict(messages[sid]) if isinstance(messages.get(sid), Mapping) else None
+    event_started = _telegram_event_started(record)
+
+    # Telegram is an EVENT delivery channel. Merely creating/arming an alert
+    # must never emit a message.
+    if not event_started and prior is None:
+        return {"action":"NOOP_WAIT_EVENT"}
+
+    token = _token()
+    if not token:
+        return {"action":"TELEGRAM_BLOCKED","reason":"TOKEN_MISSING"}
+
+    route = _route(root)
+    if not route and prior is None:
+        return {"action":"TELEGRAM_BLOCKED","reason":"CUSTOM_SIGNAL_ROUTE_MISSING"}
+
+    # Repair legacy pre-trigger messages produced by the old ARMED-on-create
+    # behavior. Audit/lifecycle state remains intact; only the wrong Telegram
+    # presentation is removed.
+    if not event_started and prior is not None:
+        chat = str(prior.get("chat_id") or (route or {}).get("chat_id") or "")
+        if not chat or prior.get("message_id") is None:
+            return {"action":"LEGACY_PRETRIGGER_CLEANUP_BLOCKED","reason":"MESSAGE_ROUTE_MISSING"}
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/deleteMessage",
+            json={"chat_id":chat,"message_id":int(prior["message_id"])},
+            timeout=12,
+        )
+        body = response.json()
+        if not response.ok or not body.get("ok"):
+            return {
+                "action":"LEGACY_PRETRIGGER_CLEANUP_BLOCKED",
+                "reason":str(body.get("description") or response.status_code),
+                "message_id":prior.get("message_id"),
+            }
+        messages.pop(sid, None)
+        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
+        _atomic(path, state)
+        return {"action":"DELETE_LEGACY_PRETRIGGER_MESSAGE","message_id":prior["message_id"]}
+
+    chat = str(route["chat_id"])
+    thread = int(route["message_thread_id"])
     text = _telegram_text(record)
     signature = _telegram_signature(record)
+
     if prior is None:
         response = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
@@ -620,13 +661,22 @@ def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) 
         body = response.json()
         if not response.ok or not body.get("ok"):
             raise RuntimeError("CUSTOM_SIGNAL_TELEGRAM_SEND_FAILED:" + str(body.get("description") or response.status_code))
-        prior = {"message_id":int(body["result"]["message_id"]),"chat_id":chat,"message_thread_id":thread,"signature":signature,"created_at":_iso()}
+        prior = {
+            "message_id":int(body["result"]["message_id"]),
+            "chat_id":chat,
+            "message_thread_id":thread,
+            "signature":signature,
+            "event_started_at":record.get("triggered_at"),
+            "created_at":_iso(),
+        }
         messages[sid] = prior
-        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.0.0","messages":messages})
+        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
         _atomic(path, state)
-        return {"action":"SEND_CUSTOM_SIGNAL","message_id":prior["message_id"]}
+        return {"action":"SEND_EVENT_NOTIFICATION","message_id":prior["message_id"]}
+
     if prior.get("signature") == signature:
         return {"action":"NOOP_NON_MATERIAL","message_id":prior.get("message_id")}
+
     response = requests.post(
         f"https://api.telegram.org/bot{token}/editMessageText",
         json={"chat_id":str(prior.get("chat_id") or chat),"message_id":int(prior["message_id"]),"text":text,"parse_mode":"HTML","disable_web_page_preview":True,"reply_markup":{"inline_keyboard":[]}},
@@ -639,9 +689,9 @@ def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) 
     prior["signature"] = signature
     prior["updated_at"] = _iso()
     messages[sid] = prior
-    state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.0.0","messages":messages})
+    state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.1.0","messages":messages})
     _atomic(path, state)
-    return {"action":"EDIT_CUSTOM_SIGNAL","message_id":prior["message_id"]}
+    return {"action":"EDIT_EVENT_NOTIFICATION","message_id":prior["message_id"]}
 
 
 def _evaluate_record(

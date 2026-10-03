@@ -1,3 +1,12 @@
+## 2026-10-03 — P7 Telegram event-only correction
+
+- Corrected Custom Signal Telegram semantics: alert registration/ARMED no longer sends a Telegram message.
+- First delivery now requires server-confirmed trigger evidence; PRICE/MOVE/BS_ENTRY send on TRIGGERED and CUSTOM_PLAN sends on OPEN.
+- Post-trigger lifecycle updates continue editing the same Telegram message.
+- Pre-trigger CANCELLED/EXPIRED produce no Telegram delivery.
+- Added bounded cleanup for legacy ARMED-on-create Telegram messages using Bot API deleteMessage while preserving lifecycle/audit state.
+- Preserved Signal Dev isolation, `decision_authority=NONE`, `execution_effect=NONE`, and no BE/LIVE-order mutation.
+
 ## 2026-10-03 — P0 Signal Execution Safety Repair
 
 - Emergency repair after forward Signal Dev evidence showed stale immutable plans could be admitted near or at their old TP1.
