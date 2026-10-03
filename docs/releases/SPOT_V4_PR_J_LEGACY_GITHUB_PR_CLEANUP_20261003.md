@@ -1,6 +1,6 @@
 # Spot V4 — PR-J Legacy GitHub PR Cleanup
 
-Status: **DISPOSITION FROZEN / CLOSE WITHOUT MERGE**
+Status: **COMPLETE / LEGACY TARGETS CLOSED WITHOUT MERGE**
 Date: **2026-10-03**
 
 ## Objective
@@ -230,4 +230,61 @@ WHOLESALE_LEGACY_MERGE=NO
 
 OPEN_TARGET_LEGACY_PRS=0
 FINAL_STATUS=PASS_PR_J_LEGACY_GITHUB_PR_CLEANUP
+```
+
+
+## Closure closeout
+
+The canonical disposition record merged in PR #746 as:
+
+```text
+7046588371535323de042f0d1a99476e875a3276
+```
+
+Each target then received a PR-local disposition note and was closed without
+merge.
+
+Final target state:
+
+```text
+#1   CLOSED / merged=false / REBUILT_ELSEWHERE
+#2   CLOSED / merged=false / REBUILT_ELSEWHERE
+#3   CLOSED / merged=false / ARCHIVED_EVIDENCE
+#4   CLOSED / merged=false / REBUILT_ELSEWHERE
+#6   CLOSED / merged=false / REBUILT_ELSEWHERE
+#15  CLOSED / merged=false / ARCHIVED_EVIDENCE
+#90  CLOSED / merged=false / ARCHIVED_EVIDENCE
+
+OPEN_TARGET_LEGACY_PRS = 0
+WHOLESALE_LEGACY_MERGES = 0
+```
+
+Three other user PRs remained open at closeout and were intentionally preserved
+because they are outside the PR-J legacy target list:
+
+```text
+#716 docs(spot-v4): plan Asset Intelligence + Sector Rotation V1
+#717 docs(spot-v4): record SWING lane-native invalidation forensic
+#740 docs(spot-v4): define Weekly Macro BTC integration into Unified BS
+```
+
+PR-J did not assess or close those unrelated active work items.
+
+Safety:
+
+```text
+RUNTIME_MUTATION=NO
+VPS_MUTATION=NO
+SCHEDULER_MUTATION=NO
+CANONICAL_READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+```text
+FINAL_STATUS = PASS_PR_J_LEGACY_GITHUB_PR_CLEANUP
+PR_J = COMPLETE
+OFFICIAL_BACKLOG_PR_A_TO_PR_J = COMPLETE
 ```
