@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A4.2.2 dividend and dust forensic
+
+- Live A4.2.1 passed with 6 total pre-window cashflow events but 0 events for the 10 unresolved candidate assets.
+- Added `SPOT_V4_BINANCE_ACCOUNT_DIVIDEND_DUST_FORENSIC_V1@1.0.0`.
+- Asset Dividend is scanned per candidate in 89-day segments; numeric direction is retained but not interpreted without documented semantics.
+- Dust applies only explicit `fromAsset.amount` outflow and remains PARTIAL due the endpoint's recent-100-record limit.
+- Implementation PR #688; runtime SHA `e294b614e379b969c46701281b077a9ebad68d10`.
+- Runtime tests 4/4 PASS; source/runtime parity 3/3 PASS.
+- Realized PnL remains disabled; no service/scheduler/execution mutation.
+
 ## 2026-10-03 — P6 A4.2.1 pre-window cashflow forensic
 
 - Live A4.2 passed: 27/27 alternate pairs covered, 0 alternate trade events, all 10 quantity gaps remain.
