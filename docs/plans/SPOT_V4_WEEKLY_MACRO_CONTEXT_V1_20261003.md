@@ -2490,17 +2490,21 @@ Requires separate plan/review.
 
 ---
 
-# 58. Current-work compatibility — 2026-10-03
+# 58. Current-work compatibility — updated 2026-10-04
 
 Git main at planning time:
 
 ```text
-BASE_SHA = 6df497ce70bd30b896c3e28740c3343c520a0aea
+BASE_SHA = f912a2ea333db7cf08becc47f277eaae0188e9de
 
-K1 Candidate Reconciliation      = merged
-K2 Omission Guard / Primary-4    = merged
-K3 Window-aware Live Funnel      = merged
-K4 WHY / BLOCKER / NEXT          = merged + runtime closeout
+K1 Candidate Reconciliation         = DONE / production accepted
+K2 Omission Guard / Primary-4       = DONE / production accepted
+K3 Window-aware Live Funnel         = DONE / production accepted
+K4 WHY / BLOCKER / NEXT             = DONE / production accepted
+K5 One-Click Blocker Alert          = DONE / production accepted
+K6 Server-truthful Alert UX         = DONE / production accepted
+K7 Optional enrichment              = OPTIONAL / not a blocker
+K8 Final Production Acceptance      = DONE
 ```
 
 Open documentation/research PRs include:
@@ -2520,9 +2524,15 @@ MACRO-M1–M4
 primarily Market Context / new macro modules
 → low overlap with K5/K6 alert UI
 
-MACRO-M5/M6
-touch Live UI / alert presentation
-→ wait for or rebase on K5/K6 to avoid edit collision
+MACRO-M5
+Live presentation is now unblocked after K8
+→ integrate additively through CURRENT_MACRO_CONTEXT
+→ do not invent a standalone canonical market_window owner object
+
+MACRO-M6
+Alert context is now unblocked after K8
+→ reuse accepted P7 server-evaluated alert path
+→ no second alert engine
 
 #716
 may enrich candidate context
@@ -2949,3 +2959,13 @@ DONE / NOT DONE report
 ```
 
 No code phase may silently declare later macro authority merely because the observational component is operational.
+
+---
+
+## 68. Post-K8 implementation note — 2026-10-04
+
+K8 closed the Live/Alert dependency that existed when this plan was drafted. MACRO-M1 through M4 remain isolated from Live presentation. MACRO-M5 and M6 are now implementation-unblocked, but must preserve the accepted K8 contracts.
+
+The K3 Window concept is a presentation/read-model interpretation, not a standalone canonical `market_window` owner object. Future M5 wiring must flow from `CURRENT_MACRO_CONTEXT` through the additive Unified Market Context / live-root adapter into Window detail or Macro presentation.
+
+K8 production acceptance reference: accepted presentation/custom-signal runtime `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26`; Primary-4 4/4; omission guard zero unexplained omissions; P7 schema 1.2.0; no new timer, scheduler, alert engine, READY authority, Paper mutation, BE mutation, or LIVE-order mutation.
