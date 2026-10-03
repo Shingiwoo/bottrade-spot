@@ -1,0 +1,445 @@
+"""Presentation-only Candidate Reconciliation read model.
+
+K1 for the four-candidate funnel. This module MUST NOT create trading
+authority, mutate canonical READY, or select the future Primary-4 shortlist.
+It only makes every currently protected candidate visible with explicit
+provenance and a current presentation disposition.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from typing import Any, Iterable
+
+MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
+SCHEMA_VERSION = "1.0.0"
+
+DISPOSITIONS = {
+    "PRIORITY_NOW",
+    "NEAR_ENTRY",
+    "REENTRY_WATCH",
+    "WATCH_BUILDING",
+    "CAPTURED_BUT_EXTENDED",
+    "CURRENTLY_INVALID",
+    "STALE_OR_SUPERSEDED",
+    "HISTORY_ONLY",
+}
+
+
+def _utc(value: Any) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _symbol(value: Any) -> str:
+    return str(value or "").strip().upper()
+
+
+def _as_dict(value: Any) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _codes(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, (list, tuple, set)):
+        return [str(v) for v in value if v not in (None, "")]
+    return [str(value)]
+
+
+def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
+    return {
+        "symbol": _symbol(symbol),
+        "opportunity_id": opportunity_id,
+        "generation_id": None,
+        "generation_instance_id": None,
+        "source_membership": set(),
+        "protected_reason": set(),
+        "source_freshness": {},
+        "current_blocker": None,
+        "current_blockers": [],
+        "plan_status": None,
+        "canonical_ready": False,
+        "current_plan_available": False,
+        "fast_strength_state": None,
+        "extension_flag": None,
+        "market_rank": None,
+        "pure_bs_rank": None,
+        "fresh_rotation_rank": None,
+        "identity_quality": "EXACT_OPPORTUNITY" if opportunity_id else "SYMBOL_ONLY",
+        "_flags": {
+            "reclaim": False,
+            "near": False,
+            "invalid": False,
+            "extended": False,
+            "stale": False,
+            "history_only": False,
+        },
+    }
+
+
+def _row_key(opportunity_id: Any, symbol: str, suffix: str = "") -> tuple[str, str]:
+    if opportunity_id:
+        return ("OPPORTUNITY", str(opportunity_id))
+    return ("SYMBOL", f"{_symbol(symbol)}{suffix}")
+
+
+def _ensure(rows: dict, symbol: str, opportunity_id: Any = None, suffix: str = "") -> dict:
+    key = _row_key(opportunity_id, symbol, suffix)
+    if key not in rows:
+        rows[key] = _base_row(symbol, opportunity_id)
+    return rows[key]
+
+
+def _mark_source(row: dict, source: str, reason: str | None = None, freshness: Any = None):
+    row["source_membership"].add(source)
+    if reason:
+        row["protected_reason"].add(reason)
+    if freshness not in (None, ""):
+        row["source_freshness"][source] = freshness
+
+
+def _set_blockers(row: dict, blockers: Iterable[Any]):
+    merged = []
+    for code in list(row.get("current_blockers") or []) + _codes(blockers):
+        if code and code not in merged:
+            merged.append(code)
+    row["current_blockers"] = merged[:12]
+    row["current_blocker"] = merged[0] if merged else row.get("current_blocker")
+
+
+def _flag_from_text(row: dict, *values: Any):
+    text = " ".join(str(v or "").upper() for v in values)
+    flags = row["_flags"]
+    if "INVALID" in text or "HARD_BLOCK" in text:
+        flags["invalid"] = True
+    if "RECLAIM" in text:
+        flags["reclaim"] = True
+    if any(token in text for token in ("RETEST", "SECOND_LEG", "EARLY_ARMED", "REACCELERATION")):
+        flags["near"] = True
+    if any(token in text for token in ("VERTICAL", "PARABOLIC", "HIGH_24H_EXTENSION", "EXTENDED", "CHASE")):
+        flags["extended"] = True
+
+
+def _final_disposition(row: dict) -> tuple[str, str]:
+    flags = row["_flags"]
+    if row.get("canonical_ready"):
+        return "PRIORITY_NOW", "CURRENT_CANONICAL_READY"
+    if flags["invalid"]:
+        return "CURRENTLY_INVALID", "CURRENT_STATE_INVALID_OR_HARD_BLOCKED"
+    if flags["reclaim"]:
+        return "REENTRY_WATCH", "CURRENT_RECLAIM_REQUALIFICATION"
+    if flags["extended"]:
+        return "CAPTURED_BUT_EXTENDED", "CURRENT_EXTENSION_OR_ANTI_CHASE_CONTEXT"
+    if flags["near"]:
+        return "NEAR_ENTRY", "CURRENT_RETEST_SECOND_LEG_OR_EARLY_ARMED"
+    if flags["stale"] and not row.get("opportunity_id"):
+        return "STALE_OR_SUPERSEDED", "SOURCE_STALE_WITHOUT_CURRENT_BS_IDENTITY"
+    if flags["history_only"] and not row.get("opportunity_id"):
+        return "HISTORY_ONLY", "RECENT_READY_NOT_BOUND_TO_CURRENT_OPPORTUNITY"
+    return "WATCH_BUILDING", "CURRENT_PROTECTED_CANDIDATE_NOT_YET_ACTIONABLE"
+
+
+def _opportunity_rows(unified_opportunities: list[dict], rows: dict) -> dict[str, list[dict]]:
+    by_symbol = defaultdict(list)
+    for raw in unified_opportunities:
+        if not isinstance(raw, dict):
+            continue
+        symbol = _symbol(raw.get("symbol"))
+        opportunity_id = raw.get("opportunity_id")
+        if not symbol or not opportunity_id:
+            continue
+        row = _ensure(rows, symbol, opportunity_id)
+        by_symbol[symbol].append(row)
+        sources = {
+            str(v).upper()
+            for v in _as_list(raw.get("sources"))
+            if v not in (None, "")
+        }
+        for prov in _as_list(raw.get("source_provenance")):
+            if not isinstance(prov, dict):
+                continue
+            source = str(prov.get("source") or "").upper()
+            if source:
+                sources.add(source)
+                _mark_source(row, source, freshness=prov.get("observed_at"))
+        if raw.get("pure_bs_selected") is True:
+            sources.add("PURE_BS")
+            row["pure_bs_rank"] = raw.get("pure_bs_rank")
+            row["protected_reason"].add("PURE_BS_SELECTED")
+        if raw.get("fresh_rotation_top10") is True:
+            sources.add("FRESH_ROTATION")
+            row["fresh_rotation_rank"] = raw.get("fresh_rotation_rank")
+            row["protected_reason"].add("FRESH_ROTATION_TOP10")
+        if raw.get("fast_strength_active") is True:
+            sources.add("FAST_STRENGTH")
+            row["protected_reason"].add("FAST_STRENGTH_ACTIVE")
+        for source in sources:
+            _mark_source(row, source)
+        evidence = _as_dict(raw.get("fast_strength_evidence"))
+        state = (
+            evidence.get("qualification_status")
+            or evidence.get("state")
+            or raw.get("early_spot_expansion_state")
+        )
+        row["fast_strength_state"] = state
+        _flag_from_text(
+            row,
+            state,
+            raw.get("confirmation_path"),
+            raw.get("early_spot_expansion_state"),
+        )
+    return by_symbol
+
+
+def build_candidate_reconciliation(
+    *,
+    unified_opportunities: list[dict],
+    canonical_contexts: list[dict],
+    ready_pending_positions: list[dict],
+    early_evidence_candidates: list[dict],
+    signal_history: list[dict],
+    market_movers: dict,
+    evaluated_at: Any,
+    recent_ready_seconds: int = 86400,
+) -> dict:
+    """Build K1 presentation reconciliation without selecting the Primary-4."""
+
+    now = _utc(evaluated_at) or datetime.now(timezone.utc)
+    rows: dict[tuple[str, str], dict] = {}
+    by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows)
+
+    contexts = {
+        str(raw.get("opportunity_id")): raw
+        for raw in _as_list(canonical_contexts)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    }
+    for opportunity_id, context in contexts.items():
+        symbol = _symbol(context.get("symbol"))
+        if not symbol:
+            matching = [
+                row for row in rows.values()
+                if str(row.get("opportunity_id") or "") == opportunity_id
+            ]
+            symbol = matching[0]["symbol"] if matching else ""
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id)
+        _mark_source(row, "CURRENT_CANONICAL_PLAN", "CURRENT_CANONICAL_CONTEXT")
+        row["plan_status"] = context.get("plan_status")
+        row["current_plan_available"] = bool(context.get("entry_reference") or context.get("entry"))
+        blockers = context.get("reason_codes") or context.get("failures")
+        _set_blockers(row, blockers)
+        _flag_from_text(row, context.get("plan_status"), blockers)
+
+    for plan in _as_list(ready_pending_positions):
+        if not isinstance(plan, dict):
+            continue
+        symbol = _symbol(plan.get("symbol"))
+        opportunity_id = plan.get("opportunity_id")
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id, suffix=":READY")
+        _mark_source(row, "CURRENT_CANONICAL_READY", "CURRENT_READY_PENDING")
+        row["canonical_ready"] = str(plan.get("position_state") or "").upper() == "READY"
+        row["current_plan_available"] = True
+        row["generation_id"] = plan.get("generation_id") or row.get("generation_id")
+        row["generation_instance_id"] = (
+            plan.get("generation_instance_id") or row.get("generation_instance_id")
+        )
+        row["plan_status"] = "CANONICAL_READY" if row["canonical_ready"] else row.get("plan_status")
+
+    for evidence in _as_list(early_evidence_candidates):
+        if not isinstance(evidence, dict):
+            continue
+        symbol = _symbol(evidence.get("symbol"))
+        opportunity_id = evidence.get("current_opportunity_id")
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id, suffix=":EARLY")
+        _mark_source(row, "EARLY_EVIDENCE", "EARLY_EVIDENCE_MUST_REVIEW", evidence.get("freshness_state"))
+        for source in _as_list(evidence.get("external_sources")):
+            if source:
+                _mark_source(row, str(source).upper())
+        row["generation_id"] = evidence.get("current_generation_id") or row.get("generation_id")
+        row["generation_instance_id"] = (
+            evidence.get("current_generation_instance_id") or row.get("generation_instance_id")
+        )
+        row["current_plan_available"] = (
+            bool(evidence.get("current_plan_available")) or row.get("current_plan_available")
+        )
+        row["canonical_ready"] = bool(evidence.get("current_ready")) or row.get("canonical_ready")
+        row["plan_status"] = evidence.get("current_bs_status") or row.get("plan_status")
+        _set_blockers(row, evidence.get("current_blockers") or evidence.get("current_blocker"))
+        internal = _as_dict(evidence.get("internal_current_state"))
+        row["extension_flag"] = internal.get("extension_flag") or row.get("extension_flag")
+        state = internal.get("activity_state") or internal.get("sonar_state")
+        peak_state = evidence.get("internal_peak_state")
+        if state or peak_state:
+            row["fast_strength_state"] = peak_state or state
+        freshness = str(evidence.get("freshness_state") or "").upper()
+        if freshness == "STALE":
+            row["_flags"]["stale"] = True
+        _flag_from_text(
+            row,
+            evidence.get("current_bs_status"),
+            row.get("current_blockers"),
+            state,
+            peak_state,
+            row.get("extension_flag"),
+        )
+
+    current_ids = {
+        str(row.get("opportunity_id"))
+        for row in rows.values()
+        if row.get("opportunity_id")
+    }
+    for signal in _as_list(signal_history):
+        if not isinstance(signal, dict):
+            continue
+        decision_at = _utc(signal.get("decision_at") or signal.get("created_at"))
+        if decision_at is None or (now - decision_at).total_seconds() > recent_ready_seconds:
+            continue
+        symbol = _symbol(signal.get("symbol"))
+        opportunity_id = signal.get("opportunity_id")
+        if not symbol:
+            continue
+        same_current = opportunity_id and str(opportunity_id) in current_ids
+        row = _ensure(
+            rows,
+            symbol,
+            opportunity_id if same_current else None,
+            suffix=":RECENT_READY_HISTORY",
+        )
+        _mark_source(row, "RECENT_CANONICAL_READY", (
+            "RECENT_READY_SAME_OPPORTUNITY" if same_current else "RECENT_READY_HISTORY"
+        ), signal.get("decision_at"))
+        if same_current:
+            row["generation_id"] = signal.get("generation_id") or row.get("generation_id")
+        else:
+            row["_flags"]["history_only"] = True
+
+    movers = _as_dict(market_movers)
+    mover_freshness = movers.get("captured_at_utc") or movers.get("evaluated_at")
+    symbol_rows = defaultdict(list)
+    for row in rows.values():
+        symbol_rows[row["symbol"]].append(row)
+    for mover in _as_list(movers.get("gainers")):
+        if not isinstance(mover, dict):
+            continue
+        symbol = _symbol(mover.get("symbol"))
+        if not symbol:
+            continue
+        exact_current = [r for r in symbol_rows.get(symbol, []) if r.get("opportunity_id")]
+        if len(exact_current) == 1:
+            row = exact_current[0]
+        else:
+            row = _ensure(rows, symbol, None, suffix=":MARKET_MOVER")
+            if len(exact_current) > 1:
+                row["identity_quality"] = "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES"
+        _mark_source(row, "MARKET_MOVER", "MARKET_WIDE_GAINER", mover_freshness)
+        row["market_rank"] = mover.get("rank") or mover.get("market_rank")
+        _flag_from_text(row, mover.get("stage"), mover.get("extension_flag"))
+
+    rendered = []
+    for row in rows.values():
+        if not row["source_membership"]:
+            continue
+        disposition, reason = _final_disposition(row)
+        if disposition not in DISPOSITIONS:
+            raise ValueError(f"INVALID_RECONCILIATION_DISPOSITION:{disposition}")
+        rendered.append({
+            "symbol": row["symbol"],
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "generation_instance_id": row.get("generation_instance_id"),
+            "source_membership": sorted(row["source_membership"]),
+            "protected_reason": sorted(row["protected_reason"]),
+            "current_disposition": disposition,
+            "disposition_reason": reason,
+            "included_in_primary_4": None,
+            "exclusion_reason": "PRIMARY4_SELECTOR_NOT_ACTIVE_K1",
+            "primary4_selection_state": "NOT_EVALUATED_K1",
+            "source_freshness": dict(row.get("source_freshness") or {}),
+            "current_blocker": row.get("current_blocker"),
+            "current_blockers": list(row.get("current_blockers") or []),
+            "plan_status": row.get("plan_status"),
+            "canonical_ready": bool(row.get("canonical_ready")),
+            "current_plan_available": bool(row.get("current_plan_available")),
+            "fast_strength_state": row.get("fast_strength_state"),
+            "extension_flag": row.get("extension_flag"),
+            "pure_bs_rank": row.get("pure_bs_rank"),
+            "fresh_rotation_rank": row.get("fresh_rotation_rank"),
+            "market_rank": row.get("market_rank"),
+            "identity_quality": row.get("identity_quality"),
+            "evaluated_at": now.isoformat().replace("+00:00", "Z"),
+        })
+
+    disposition_counts = Counter(row["current_disposition"] for row in rendered)
+    source_counts = Counter(
+        source
+        for row in rendered
+        for source in row.get("source_membership", [])
+    )
+    rendered.sort(key=lambda row: (
+        {
+            "PRIORITY_NOW": 0,
+            "REENTRY_WATCH": 1,
+            "NEAR_ENTRY": 2,
+            "WATCH_BUILDING": 3,
+            "CAPTURED_BUT_EXTENDED": 4,
+            "CURRENTLY_INVALID": 5,
+            "STALE_OR_SUPERSEDED": 6,
+            "HISTORY_ONLY": 7,
+        }[row["current_disposition"]],
+        row["symbol"],
+        str(row.get("opportunity_id") or ""),
+    ))
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": now.isoformat().replace("+00:00", "Z"),
+        "rows": rendered,
+        "counts": {
+            "protected_candidate_count": len(rendered),
+            "by_disposition": dict(sorted(disposition_counts.items())),
+            "by_source": dict(sorted(source_counts.items())),
+            "primary4_selected_count": 0,
+        },
+        "selection": {
+            "phase": "K1_READ_MODEL_ONLY",
+            "primary4_active": False,
+            "target_slots": 4,
+            "padding_weak_candidates": False,
+        },
+        "safety": {
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "presentation_only": True,
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        },
+    }

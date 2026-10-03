@@ -797,6 +797,7 @@ def _live_root_payload(snapshot):
         "ui": ui,
         "market_reference": snapshot.get("market_reference") or {},
         "market_pressure": snapshot.get("market_pressure") or {},
+        "candidate_reconciliation": snapshot.get("candidate_reconciliation") or {},
         "unified_counts": snapshot.get("unified_counts") or {},
         "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,
         "rotation_candidates": list(snapshot.get("rotation_candidates") or [])[:10],

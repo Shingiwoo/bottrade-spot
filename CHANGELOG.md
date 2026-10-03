@@ -1,3 +1,12 @@
+## 2026-10-03 — K1 Candidate Reconciliation Read Model
+
+- Added presentation-only `SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1` for the PR #723 four-candidate funnel.
+- Reconciles Unified Opportunity (Pure BS / Fresh Rotation / Fast Strength), current Canonical Plan/READY, Early Evidence/Sonar, recent READY history, and market-wide gainers before shortlist narrowing.
+- Preserves exact `opportunity_id` identity and refuses ambiguous symbol-only merges when multiple current opportunities exist.
+- Every protected row receives an explicit current disposition; K1 deliberately leaves Primary-4 selection inactive for K2.
+- Exposed additively through `/api/v3/live-root.candidate_reconciliation`; existing UI remains unchanged.
+- No canonical READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler/alert engine.
+
 ## 2026-10-03 — PR-F FAST_PULLBACK P4 Holdout Resolution
 
 - Resolved the P4 independent-holdout dead path without adding a scheduler, timer, market fetch, or decision authority.
