@@ -3031,3 +3031,40 @@ Candidate / Custom Signal remain HTTP 200.
 M4 through M8 remain NOT DONE. M3 does not create CURRENT_MACRO_CONTEXT, does
 not change Unified Market Context schema/runtime consumption, and does not add
 Live UI, Alert context, revision persistence, or accuracy audit.
+
+---
+
+## 72. MACRO-M4 implementation closeout — 2026-10-04
+
+MACRO-M4 is complete and controlled-deployed from exact Git SHA
+da4a436c46863ed7be6851e688c28f8bde6025de.
+
+Implemented:
+- SPOT_V4_CURRENT_MACRO_CONTEXT_V1;
+- causal active-baseline + M2/M3 evidence merge;
+- newest-at-or-before-cycle binding;
+- future actual/reaction backfill prevention;
+- Unified Market Context schema 1.5.0;
+- shared current_macro_context;
+- per-opportunity macro_context_ref;
+- explicit AVAILABLE / STALE / UNAVAILABLE macro degradation;
+- macro stale/unavailable fail-open relative to core BTC + coin + RS context.
+
+Predeploy acceptance:
+M4 targeted 19/19 PASS.
+M1-M4 + downstream regression 166/166 PASS.
+Documentation sync PASS.
+
+Natural production cycle:
+UMC schema=1.5.0.
+Observed_at=2026-10-03T23:50:22.340497Z.
+Macro status=UNAVAILABLE because no real production baseline is active.
+75/75 opportunity contexts remained core complete.
+75/75 carried macro_context_ref.
+macro_context_policy.core_context_gate=false.
+Unified BS service result=success, exit=0.
+Live Root / Candidate / Custom Signal remained HTTP 200.
+
+M5 through M8 remain NOT DONE.
+M5 is next: expose Current Macro Context in Live Monitor/Four-Candidate
+presentation only, without new rank/READY authority.
