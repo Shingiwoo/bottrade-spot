@@ -106,9 +106,14 @@ class BinanceAccountPerformanceReadOnlyClient(BinanceTradeFillReadOnlyClient):
             if body.get('success') is not True or str(body.get('code') or '') not in {'000000','0'}:
                 raise AccountPerformanceError(f"FIAT_PAYMENTS_RESPONSE_NOT_SUCCESS:{body.get('code')}:{body.get('message')}")
             data=body.get('data')
-            if not isinstance(data,list): raise AccountPerformanceError('FIAT_PAYMENTS_DATA_NOT_LIST')
             try: total=int(body.get('total') or 0)
             except (TypeError,ValueError) as exc: raise AccountPerformanceError('FIAT_PAYMENTS_TOTAL_INVALID') from exc
+            if data is None and total == 0:
+                data=[]
+            if not isinstance(data,list):
+                shape=type(data).__name__
+                keys=sorted(str(k) for k in data.keys()) if isinstance(data,Mapping) else []
+                raise AccountPerformanceError(f'FIAT_PAYMENTS_DATA_NOT_LIST:{shape}:keys={keys}')
             rows.extend(data)
             if len(rows)>=total or len(data)<FIAT_PAGE_SIZE: return rows
             page+=1
