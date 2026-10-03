@@ -1,0 +1,495 @@
+# Spot V4 — Custom Signal Telegram + Lifecycle V1
+
+Status: **PRODUCTION ACTIVE / FINAL PASS**
+
+Date: **2026-10-03**
+
+Scope: **P7 ALERT-3**
+
+## Operator requirement
+
+All manual signals/alerts created in Candidate Workspace use the same Telegram BS group but a dedicated forum topic named **Custom Signal**.
+
+Custom Signal state, outcome evaluation, and summary remain separate from Signal Dev.
+
+Telegram is an **event-delivery channel**, not an alert-registration channel.
+
+Creating or arming an alert produces no Telegram message. The first Telegram `sendMessage` occurs only after the server confirms the alert event:
+
+~~~text
+PRICE / MOVE / BS_ENTRY
+ARMED -> no Telegram
+TRIGGERED -> first sendMessage
+
+CUSTOM_PLAN
+ARMED -> no Telegram
+OPEN -> first sendMessage
+TP1 .. TP10 / INVALID / TARGETS_REACHED -> editMessageText on the same message
+
+CANCELLED / EXPIRED before any trigger -> no Telegram
+~~~
+
+Legacy pre-trigger messages created by the earlier ARMED-on-create behavior are removed with `deleteMessage` when encountered, without changing the underlying lifecycle/audit record.
+
+Live Monitor exposes recent Custom Signal notifications.
+
+## Architecture
+
+~~~text
+Candidate Workspace
+    |
+    | PRICE / MOVE / BS_ENTRY / CUSTOM_PLAN
+    v
+POST /api/v2/custom-signal/manual-event
+    |
+    v
+durable intake
+research/spot_v4_custom_signal_v1/intake
+    |
+    v
+spot-v4-custom-signal-v1.timer (60s)
+    |
+    +--> server-side condition evaluation
+    +--> Custom Plan 1m TP/SL lifecycle
+    +--> Telegram topic: Custom Signal
+    +--> evaluation/latest.json
+    +--> latest_feed.json
+                |
+                v
+GET /api/v2/custom-signal/feed
+                |
+                v
+Live Monitor · Custom Signal Notifications
+~~~
+
+The presentation service never receives the Telegram bot token. It only receives bounded write access to the dedicated intake directory.
+
+## Telegram routing
+
+The topic provisioner reuses only the Signal Dev chat_id.
+
+It does not reuse the Signal Dev message_thread_id.
+
+It creates a new forum topic:
+
+~~~text
+topic_name = Custom Signal
+signal_dev_topic_reused = false
+signal_dev_evaluation_mixed = false
+~~~
+
+Official Telegram Bot API contracts checked before implementation:
+
+- createForumTopic
+- sendMessage with message_thread_id
+- editMessageText
+
+A forum topic requires a forum supergroup and topic-management permission for the bot.
+
+## Manual alert classes
+
+All manual alert classes are enrolled:
+
+~~~text
+PRICE
+MOVE
+BS_ENTRY
+CUSTOM_PLAN
+~~~
+
+Simple PRICE/MOVE/BS_ENTRY alerts are notification-only after trigger because they do not contain explicit TP/SL geometry.
+
+CUSTOM_PLAN contains explicit user-supplied side, entry zone, conditions, invalidation, TP1..TP10 and expiry. Only Custom Plan enters full TP/SL lifecycle tracking.
+
+No target or stop is synthesized for simple alerts.
+
+## Durable evaluation
+
+Before trigger the server evaluates manual alerts independently of the browser tab.
+
+Custom Plan conditions supported:
+
+~~~text
+PRICE_IN_ZONE
+PRICE_ABOVE
+PRICE_BELOW
+CANDLE_CLOSE_ABOVE
+CANDLE_CLOSE_BELOW
+MOVE_UP_PCT
+MOVE_DOWN_PCT
+HH_CONFIRMED
+HL_CONFIRMED
+LH_CONFIRMED
+LL_CONFIRMED
+BS_STATUS_IN
+~~~
+
+Existing BOTTRADE backend endpoints remain the source for market, BS-state, candle and presentation-structure evidence.
+
+After Custom Plan trigger:
+
+- fill price is the observed trigger price;
+- lifecycle uses Binance Spot public 1m klines;
+- LONG and SHORT are supported;
+- only fully closed 1m bars are consumed;
+- if TP and SL occur inside the same 1m bar, resolution is conservative SL-first;
+- MFE/MAE are tracked.
+
+The current Binance public market-data contract was rechecked before implementation; GET /api/v3/klines remains the kline source used by this evaluation tracker.
+
+## Telegram message lifecycle
+
+One Custom Signal episode owns one Telegram message.
+
+First delivery:
+
+~~~text
+sendMessage
+chat_id = same BS Telegram group
+message_thread_id = Custom Signal topic
+~~~
+
+Material lifecycle update:
+
+~~~text
+editMessageText
+same chat_id
+same message_id
+~~~
+
+No separate lifecycle update message is created.
+
+Presentation explicitly states:
+
+~~~text
+Sumber: Candidate Workspace · Manual Alert
+Topic: Custom Signal
+Evaluasi: TERPISAH dari Signal Dev
+Decision Authority: NONE
+Execution Effect: NONE
+~~~
+
+## Evaluation isolation
+
+Custom Signal writes only under:
+
+~~~text
+research/spot_v4_custom_signal_v1/
+~~~
+
+including signals, telegram mapping, events, evaluation/latest.json, latest_feed.json and latest_summary.json.
+
+Invariant:
+
+~~~text
+signal_dev_mixed = false
+~~~
+
+Signal Dev outcome rows are never imported into Custom Signal evaluation.
+
+## Live Monitor
+
+New panel:
+
+~~~text
+Custom Signal Notifications
+~~~
+
+It shows public id, symbol, alert type, lifecycle state, rule and update time.
+
+The browser polls the read-only feed every 10 seconds. Material feed changes also use the existing in-page toast.
+
+## Security and authority
+
+~~~text
+decision_authority = NONE
+execution_effect = NONE
+canonical_bs_mutation = false
+canonical_signal_dev_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+Manual event POST is same-origin guarded and strictly validated.
+
+Fresh Rotation web service receives only:
+
+~~~text
+ReadWritePaths=.../spot_v4_custom_signal_v1/intake
+~~~
+
+Telegram credentials stay in the tracker/root service environment and are never returned to the browser.
+
+## Validation
+
+~~~text
+Focused Custom Signal tests = 10 PASS
+P7 scoped regression = 94/94 PASS
+candidate-workspace.js node --check = PASS
+app.js node --check = PASS
+Python py_compile = PASS
+git diff --check = PASS
+~~~
+
+Synthetic lifecycle fixtures passed for LONG and SHORT TP progression and conservative same-bar SL-first.
+
+Telegram fake-transport contract passed:
+
+~~~text
+first = sendMessage to Custom Signal thread
+next lifecycle = editMessageText
+message_id preserved
+~~~
+
+Isolated end-to-end preview:
+
+~~~text
+manual-event POST = PASS
+durable tracker = PASS
+Custom Signal live feed = PASS
+signal_dev_mixed = NO
+cross-origin POST = HTTP 403 PASS
+Chromium Live panel = PASS
+Candidate Workspace alert3 bundle = PASS
+page runtime errors = 0
+~~~
+
+## Deployment artifacts
+
+~~~text
+scripts/spot_v4_custom_signal_tracker_v1.py
+scripts/spot_v4_custom_signal_topic_setup_v1.py
+deploy/spot-v4-custom-signal-v1.service
+deploy/spot-v4-custom-signal-v1.timer
+deploy/spot-v4-custom-signal-web-write.conf
+~~~
+
+Production cutover completed at exact SHA `c102f0e82dc90b5240a355f9240f2f1bd80648b6`.
+
+
+## Production activation preparation — 2026-10-03
+
+Root-required production cutover is prepared but **not yet claimed active**.
+
+~~~text
+ALERT3_SOURCE_COMMIT = 2996e9058ec81257058722b640a989a055a6fbfd
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+PREDEPLOY_PRESENTATION = febf84d2f496ab49d75760943e415c13f5471cd4
+critical source manifest = 11/11 PASS
+Python py_compile = PASS
+candidate-workspace.js node --check = PASS
+app.js node --check = PASS
+runtime custom-signal feed before cutover = HTTP 404
+custom-signal systemd units before cutover = NOT FOUND
+~~~
+
+Prepared exact-SHA activation script:
+
+~~~bash
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/scripts/activate_p7_alert3_c102f0e8.sh
+~~~
+
+The installer is fail-closed. It aborts if the production presentation has moved since preflight, preserves the current P6 Account UI/API, creates a separate **Custom Signal** forum topic, installs the 60-second tracker, verifies Signal Dev route isolation, and rolls the presentation back automatically if acceptance fails.
+
+Do **not** change this release status to production-active until runtime verification proves:
+
+~~~text
+presentation/current = DEPLOY_SHA release
+/api/v2/custom-signal/feed = HTTP 200
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+Custom Signal topic != Signal Dev topic
+spot-v4-custom-signal-v1.timer = active + enabled
+spot-v4-custom-signal-v1.service Result = success
+/account = HTTP 200
+/api/v2/account/performance = HTTP 200
+~~~
+
+
+## Production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_ALERT3_PRODUCTION_CUTOVER
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+SOURCE_COMMIT_ALERT3 = 2996e9058ec81257058722b640a989a055a6fbfd
+PREVIOUS_PRESENTATION = febf84d2f496ab49d75760943e415c13f5471cd4
+CURRENT_PRESENTATION = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+Custom Signal timer = active + enabled
+Custom Signal oneshot Result = success
+Custom Signal feed = HTTP 200
+Account UI = HTTP 200
+Account API = HTTP 200
+Candidate Workspace = HTTP 200
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+live order change = NO
+~~~
+
+Production created a dedicated Telegram forum topic named **Custom Signal** in the same BS group without reusing the Signal Dev topic. The root cutover acceptance passed route isolation and preserved the Signal Dev route.
+
+Independent post-cutover VPS verification confirmed:
+
+~~~text
+presentation/current exact SHA = PASS
+custom_signal/current exact SHA = PASS
+critical source/runtime parity = 8/8 PASS
+spot-v4-custom-signal-v1.timer = active / enabled
+tracker timer cadence = approximately 60 seconds
+spot-v4-custom-signal-v1.service Result = success
+service ActiveState after run = inactive (expected for Type=oneshot)
+custom signal feed invariants = PASS
+P6 Account surfaces preserved = PASS
+BOTTRADE_SPOT_OPS_LOGGER status = PASS / rc=0
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-alert3-custom-signal-prod-20261003T040004.767787Z-1024315
+canonical/frix log sha256 = a7212c6fd4d801ee7b9e0a68608c709d41e026ecde689964e58f44ac35e37669
+~~~
+
+P7 is now **COMPLETE**. Any future Custom Signal changes start as a new scoped phase; they must not mutate canonical BS/READY/PAPER/BE/LIVE authority by implication.
+
+
+## Live Monitor triggered-alert semantics — 2026-10-03
+
+The Live Monitor page remains the only operator page for alert-result visibility; no new page is introduced.
+
+~~~text
+ARMED = managed in Candidate Workspace, not promoted into Live notifications
+TRIGGERED PRICE/MOVE = Live event labeled ALERT
+TRIGGERED BS_ENTRY = Live event labeled SIGNAL · BS ENTRY
+CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED = Live event labeled SIGNAL · CUSTOM
+CANCELLED / EXPIRED = not treated as executed Live notifications
+~~~
+
+Live Monitor renders a persistent latest-event banner plus a bounded triggered-event table. The browser polls the existing server feed; when the latest executed event changes, the page toast remains visible for 5 seconds. This is presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all canonical BS/BE boundaries.
+
+
+## Live Monitor production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+PREVIOUS_PRESENTATION = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+CURRENT_PRESENTATION = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+NO_NEW_PAGE = YES
+ARMED_ON_LIVE = NO
+PRICE/MOVE trigger = ALERT
+BS_ENTRY trigger = SIGNAL_BS_ENTRY
+CUSTOM_PLAN lifecycle = SIGNAL_CUSTOM
+latest-event banner = enabled
+in-page toast = 5 seconds
+Custom Signal feed = HTTP 200
+Account UI/API = HTTP 200
+Custom Signal timer = active + enabled
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed exact source/runtime parity for `index.html`, `app.js`, `app.css`, `app.py`, and `custom_signal_store.py`. The Live Monitor, health, Account UI/API, Candidate Workspace, and Custom Signal feed all returned HTTP 200. Current feed rows at verification time were two `ARMED` Custom Plans and one `CANCELLED` Custom Plan; all three are intentionally hidden from the Live triggered-event surface until an executable event state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-alert-ui-20261003T042259.472393Z-1031914
+canonical/frix log sha256 = ce1c65a785c0324cc200e4d37b4fed278445b901f3843cdf351daddf1702d4b0
+~~~
+
+
+## Live active-notification modal semantics — 2026-10-03
+
+The existing Live Monitor remains the only alert-result page.
+
+~~~text
+initial ARMED = hidden
+CANCELLED / EXPIRED = hidden
+deleted from Candidate Workspace = hidden from Live feed
+PRICE / MOVE / BS_ENTRY after trigger = active notification until deleted/cancelled where applicable
+CUSTOM_PLAN OPEN / TPx = active signal notification
+CUSTOM_PLAN INVALID / TARGETS_REACHED = terminal and not retained as active Live row
+~~~
+
+Candidate Workspace deletion now sends a bounded `DELETE` intake event. The tracker preserves the underlying lifecycle record and audit evidence, marks it `presentation_hidden=true`, and excludes it from the Live feed; deletion therefore does not silently terminate Custom Plan tracking.
+
+Each Live notification row is clickable and opens an in-page modal with human-readable fields (not raw JSON): identity, status, rule, prices, timestamps, trigger count, and—when applicable—side, timeframe, entry zone, invalidation, TP progress, MFE/MAE, targets, note, and conditions.
+
+Authority remains unchanged: `decision_authority=NONE`, `execution_effect=NONE`, no canonical BS/Signal Dev/BE/LIVE mutation.
+
+
+## Live active-notification modal production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_LIVE_ACTIVE_MODAL_CUTOVER
+DEPLOY_SHA = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_PRESENTATION = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+CURRENT_CUSTOM_SIGNAL = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+LIVE_ONLY_ACTIVE_NOTIFICATIONS = YES
+CANCELLED_ON_LIVE = NO
+EXPIRED_ON_LIVE = NO
+DELETED_ON_LIVE = NO
+DELETE_STOPS_TRACKING = NO
+ROW_CLICK_DETAIL_MODAL = YES
+DETAIL_RAW_JSON = NO
+CUSTOM_SIGNAL_FEED_SCHEMA = 1.1.0
+Custom Signal timer = active + enabled
+tracker Result = success
+Account UI/API = HTTP 200
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed HTTP 200 for Live Monitor, health, Account UI/API, Candidate Workspace, and the Custom Signal feed. Runtime source parity passed for eight critical files across presentation and Custom Signal runtime.
+
+At verification time the active-only feed was intentionally empty. Existing pre-trigger `ARMED` and terminal `CANCELLED` rows were excluded from the Live surface as designed. New active notifications will appear only after a trigger or an active Custom Plan lifecycle state is reached.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-live-active-modal-20261003T043615.005089Z-1036984
+canonical/frix log sha256 = d9e5378b155f8157687c663552b430d963f58f990ca918d5ef3386bf0e3c9d6e
+~~~
+
+
+## Telegram event-only delivery correction — 2026-10-03
+
+The prior production behavior incorrectly sent the first Telegram message when a manual alert was merely `ARMED`. This contradicted the operator requirement that Telegram notify an actual alert event.
+
+Correct contract:
+
+~~~text
+registration/ARMED = durable server state only; no Telegram
+pre-trigger CANCELLED/EXPIRED = no Telegram
+PRICE/MOVE/BS_ENTRY trigger = first Telegram event message
+CUSTOM_PLAN trigger -> OPEN = first Telegram event message
+post-trigger lifecycle = edit the same Telegram message
+legacy pre-trigger Telegram message = deleteMessage cleanup only
+~~~
+
+The gate is based on server-owned trigger evidence (`trigger_count > 0` plus `triggered_at`), not browser notification state. Telegram remains isolated from Signal Dev and preserves `decision_authority=NONE`, `execution_effect=NONE`, and no BE/LIVE mutation.
+
+Telegram Bot API contracts were rechecked before this correction: `sendMessage`, `editMessageText`, and `deleteMessage`.

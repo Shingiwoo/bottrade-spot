@@ -261,3 +261,66 @@ FAST_PULLBACK canonical change = NONE
 target repair                 = NOT SUPPORTED
 entry/setup repair hypothesis = ACTIVE RESEARCH ONLY
 ```
+
+
+## 11. PR-F holdout collection repair — 2026-10-03
+
+The frozen development hypotheses and watermark remain unchanged, but the
+independent holdout source is moved off legacy R5.
+
+```text
+old:
+R5 cohort_dataset.jsonl
+    +
+Canonical READY
+    ↓
+manual P4 snapshot
+
+new:
+existing Strategy Matrix cadence
+    ↓
+Strategy Forward Validation V1
+    ↓
+Canonical READY exact feature join
+    ↓
+P4 independent holdout
+```
+
+P4 schema:
+
+```text
+1.0.0 -> 1.1.0
+```
+
+No new scheduler, timer, market request, or decision authority is introduced.
+
+Predeploy current-data dry-run:
+
+```text
+FAST_PULLBACK source registrations = 1,078
+pre-watermark excluded             = 920
+post-watermark holdout             = 158
+H1 registered                      = 111
+H2 registered                      = 24
+source contract failures           = 0
+integrity failures                 = 0
+```
+
+Current decisive holdout remains immature:
+
+```text
+H0 decisive = 1
+H1 decisive = 0
+H2 decisive = 0
+```
+
+Therefore:
+
+```text
+P4 research = KEEP
+P4 holdout collection = REPAIRED
+automatic promotion = NO
+```
+
+Full PR-F record:
+`docs/releases/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT_RESOLUTION_20261003.md`.

@@ -1,6 +1,7 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
+const CUSTOM_SIGNAL_REFRESH_MS = 10000;
 const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -227,6 +228,16 @@ let nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
 
 const $ = (id) => document.getElementById(id);
 
+function safeText(value) {
+  return String(value == null ? "" : value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
 function fmtPct(v, digits=1) {
   if (v == null) return "—";
   const n = Number(v);
@@ -312,6 +323,361 @@ function renderMarketReference(payload) {
   if (refTime) refTime.textContent = ref.updated_at ? `ref ${localTime(ref.updated_at)}` : "ref —";
 }
 
+
+const WIB_SESSION_PRIORS = [
+  { code: "A", start: 6, end: 9, label: "06:00–08:59 WIB" },
+  { code: "B", start: 12, end: 15, label: "12:00–14:59 WIB" },
+  { code: "C", start: 18, end: 21, label: "18:00–20:59 WIB" },
+  { code: "D", start: 21, end: 24, label: "21:00–23:59 WIB" },
+];
+
+function reconciliationRows(payload) {
+  const rows = payload?.candidate_reconciliation?.rows;
+  return Array.isArray(rows) ? rows : [];
+}
+
+function wibHour(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  if (!Number.isFinite(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hour12: false
+  }).formatToParts(d);
+  const raw = Number(parts.find(part => part.type === "hour")?.value);
+  return Number.isFinite(raw) ? raw % 24 : null;
+}
+
+function currentSessionPrior(payload) {
+  const sourceAt = payload?.ui?.served_at_utc || payload?.candidate_reconciliation?.evaluated_at;
+  const hour = wibHour(sourceAt);
+  const match = WIB_SESSION_PRIORS.find(item => hour != null && hour >= item.start && hour < item.end) || null;
+  return {
+    hour,
+    match,
+    label: match ? `WINDOW ${match.code} · ACTIVE PRIOR` : "OUTSIDE A–D PRIOR",
+    evidence: match
+      ? `${match.label} · historical operator context only`
+      : "Clock prior only · outside A–D is not NO-TRADE",
+  };
+}
+
+function quickLensMatches(row) {
+  if (!state.quickLenses.size) return true;
+  const disposition = String(row?.current_disposition || "");
+  const sources = new Set(row?.source_membership || []);
+  const blockers = Array.isArray(row?.current_blockers) ? row.current_blockers : [];
+  for (const lens of state.quickLenses) {
+    if (lens === "BEST_NOW" && row?.included_in_primary_4 !== true) return false;
+    if (lens === "NEAR_ENTRY" && !["PRIORITY_NOW", "NEAR_ENTRY"].includes(disposition)) return false;
+    if (lens === "ONE_BLOCKER" && blockers.length !== 1) return false;
+    if (lens === "MULTI_SOURCE" && sources.size < 2) return false;
+    if (lens === "NON_CHASE" && (disposition === "CAPTURED_BUT_EXTENDED" || row?.extension_flag)) return false;
+    if (lens === "EXTERNAL_LEAD" && !sources.has("COINSONAR_V2")) return false;
+  }
+  return true;
+}
+
+function renderQuickLensState() {
+  document.querySelectorAll("[data-quick-lens]").forEach(button => {
+    button.classList.toggle("active", state.quickLenses.has(button.dataset.quickLens));
+  });
+  const status = $("quickLensStatus");
+  if (!status) return;
+  const labels = [...state.quickLenses].map(x => x.replaceAll("_", " "));
+  status.textContent = labels.length
+    ? "Active lenses: " + labels.join(" · ") + " · Primary-4 dimmed, not removed."
+    : "No active lens · Primary-4 tetap terlihat.";
+}
+
+function renderWindowContext(payload) {
+  const prior = currentSessionPrior(payload);
+  const ref = payload?.market_reference || {};
+  const btc = ref?.btc_context || {};
+  const usdt = ref?.usdt_d_context || {};
+  const rotation = Array.isArray(payload?.rotation_candidates) ? payload.rotation_candidates : [];
+  const rotationCounts = rotation.reduce((acc, row) => {
+    const key = String(row?.status || row?.rotation_state || "UNKNOWN").toUpperCase();
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const strongFlow = rotation.filter(row => String(row?.flow_state || "").toUpperCase() === "STRONG").length;
+
+  const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
+  set("windowPriorLabel", prior.label);
+  set("windowPriorEvidence", prior.match
+    ? prior.evidence + " · A–D >=10% continuation 33.4% vs 27.9% other hours"
+    : prior.evidence);
+  set("windowBtcState", String(btc.btc_stress_state || "—"));
+  set("windowBtcDetail", btc.btc_ret_1h_pct == null ? "1H —" : "1H " + fmtPct(btc.btc_ret_1h_pct, 2));
+  set("windowUsdtState", String(ref.usdt_d_1h_trend || usdt?.usdt_d_frames?.["1h"]?.trend || "—"));
+  set("windowUsdtDetail", ref.usdt_d_1h_change_pct == null ? "1H —" : "1H " + fmtPct(ref.usdt_d_1h_change_pct, 3));
+  set("windowRotationState", rotation.length ? rotation.length + " CURRENT" : "—");
+  set("windowRotationDetail",
+    ["HOT_ROTATION", "EARLY_ROTATION", "DISCOVERY"]
+      .filter(key => rotationCounts[key])
+      .map(key => key.replace("_ROTATION", "") + " " + rotationCounts[key])
+      .join(" · ") || "No rotation classification");
+  set("windowFlowState", rotation.length ? `${strongFlow}/${rotation.length} STRONG` : "—");
+  set("windowFlowDetail", "Current Rotation board only");
+  set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
+
+  const toggle = $("windowContextToggle");
+  if (toggle) toggle.textContent = prior.match ? `Window ${prior.match.code} · Context` : "Window Context";
+  const detail = $("windowContextDetail");
+  if (detail) detail.hidden = !state.windowDetailOpen;
+  if (toggle) toggle.setAttribute("aria-expanded", state.windowDetailOpen ? "true" : "false");
+}
+
+function primaryRowForSlot(payload, slot) {
+  return reconciliationRows(payload).find(row => Number(row?.primary4_slot) === Number(slot) && row?.included_in_primary_4 === true) || null;
+}
+
+function reconciliationSources(row) {
+  const sources = Array.isArray(row?.source_membership) ? row.source_membership : [];
+  return sources.length ? sources.map(source => source.replace("CURRENT_CANONICAL_", "")).join(" · ") : "—";
+}
+
+function operationalExplanation(row) {
+  const explanation = row?.operational_explanation || {};
+  return {
+    why: explanation?.why?.text || row?.disposition_reason || "Current reconciliation evidence.",
+    blocker: explanation?.blocker?.text || (row?.current_blocker ? blockerText(row.current_blocker) : "Tidak ada blocker current yang teridentifikasi."),
+    next: explanation?.next?.text || "Pantau perubahan state current; keputusan tetap mengikuti Canonical BS.",
+    blockerCode: explanation?.blocker?.normalized_code || row?.current_blocker || "NO_ACTIVE_BLOCKER",
+    nextCondition: explanation?.next?.condition || "MONITOR_CURRENT_STATE",
+  };
+}
+
+const BLOCKER_ALERT_PRESETS = {
+  CHASE_EXTENDED: "CHASE RESET",
+  WAIT_RETEST: "RETEST READY",
+  WAIT_RECLAIM: "RECLAIM CONFIRMED",
+  WAIT_BOS: "BREAKOUT CONFIRMED",
+  WAIT_15M_HL: "15M HL CONFIRMED",
+  NO_ROOM: "ROOM REOPENED",
+  FLOW_WEAK: "FLOW RECOVERY",
+  RS_WEAK: "RS RECOVERY",
+  WAIT_REQUALIFICATION: "REQUALIFICATION",
+  WAIT_GEOMETRY: "BLOCKER CLEARED",
+  STALE_EVIDENCE: "FRESH BS REVALIDATION",
+  CURRENT_INVALID: "REQUALIFICATION",
+  CANONICAL_PLAN_INCOMPLETE: "BLOCKER CLEARED",
+};
+
+function blockerAlertSpec(row) {
+  const op = operationalExplanation(row);
+  const blockerCode = String(op.blockerCode || "").toUpperCase();
+  const opportunityId = String(row?.opportunity_id || "").trim();
+  const symbol = String(row?.symbol || "").toUpperCase();
+  const preset = BLOCKER_ALERT_PRESETS[blockerCode];
+  if (!symbol || !opportunityId || !preset) return null;
+  if (["NO_CANONICAL_ENTRY_BLOCKER", "NO_SPECIFIC_BLOCKER_EXPOSED"].includes(blockerCode)) return null;
+  const rawId = `K5.${symbol}.${opportunityId}.${blockerCode}`;
+  const id = rawId.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 128);
+  return {
+    id,
+    symbol,
+    alert_type: "BS_CONDITION",
+    condition: "BLOCKER_CLEARED",
+    opportunity_id: opportunityId,
+    expected_blocker_code: blockerCode,
+    expected_next_condition: String(op.nextCondition || "CURRENT_BLOCKER_TRANSITION").toUpperCase(),
+    preset: preset.replaceAll(" ", "_"),
+    target_dispositions: ["PRIORITY_NOW", "NEAR_ENTRY", "REENTRY_WATCH", "WATCH_BUILDING"],
+  };
+}
+
+async function armBlockerAlert(row, button) {
+  const spec = blockerAlertSpec(row);
+  if (!spec || !button) return;
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "CHECKING…";
+  try {
+    const query = new URLSearchParams({opportunity_id: spec.opportunity_id, reconciliation_only:"true"});
+    const snapshotResponse = await fetch(
+      "/api/v2/candidate-alert-snapshot/" + encodeURIComponent(spec.symbol) + "?" + query.toString(),
+      {cache:"no-store"}
+    );
+    const snapshot = await snapshotResponse.json();
+    if (!snapshotResponse.ok) throw new Error(snapshot?.detail || ("HTTP_" + snapshotResponse.status));
+    const reconciliation = snapshot?.reconciliation || {};
+    if (reconciliation.stale !== false || reconciliation.exact_identity !== true) {
+      throw new Error("CURRENT_RECONCILIATION_UNAVAILABLE");
+    }
+    const currentCode = String(reconciliation?.operational_explanation?.blocker?.normalized_code || "");
+    if (currentCode !== spec.expected_blocker_code) {
+      throw new Error("BLOCKER_CHANGED_REFRESH_REQUIRED");
+    }
+
+    const now = Date.now();
+    const alert = {
+      ...spec,
+      status: "ARMED",
+      created_at: new Date(now).toISOString(),
+      armed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 24 * 3600 * 1000).toISOString(),
+      repeat: true,
+      baseline_price: null,
+      arm_price: null,
+      decision_authority: "NONE",
+      execution_effect: "NONE",
+    };
+    const response = await fetch("/api/v2/custom-signal/manual-event", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      cache:"no-store",
+      body:JSON.stringify({action:"UPSERT", alert}),
+    });
+    const payload = await response.json();
+    if (!response.ok || payload?.status !== "QUEUED") {
+      throw new Error(payload?.detail || ("HTTP_" + response.status));
+    }
+    state.blockerAlerts.set(spec.id, {
+      state:"QUEUED",
+      eventId:payload.event_id,
+      armedAt:new Date(now).toISOString(),
+    });
+    button.textContent = "SERVER ARMED";
+    button.title = "Server evaluated · Telegram only after an actual trigger event.";
+  } catch (error) {
+    state.blockerAlerts.set(spec.id, {state:"ERROR", detail:String(error?.message || error)});
+    button.disabled = false;
+    button.textContent = "ARM RETRY";
+    button.title = String(error?.message || error);
+    return;
+  }
+  button.disabled = true;
+  if (original && original.includes("ARM")) button.dataset.originalLabel = original;
+}
+
+function renderPrimary4(payload) {
+  const target = $("primary4Grid");
+  if (!target) return;
+  target.replaceChildren();
+  const selection = payload?.candidate_reconciliation?.selection || {};
+
+  for (let slot = 1; slot <= 4; slot += 1) {
+    const row = primaryRowForSlot(payload, slot);
+    const card = document.createElement("article");
+    card.className = "primary-candidate-card";
+    if (!row) {
+      card.classList.add("empty");
+      card.innerHTML = `
+        <div class="primary-card-top"><span class="primary-slot">#${slot}</span><span class="pill low">EMPTY</span></div>
+        <strong>No qualified current candidate</strong>
+        <small>Slot tidak dipaksa terisi oleh kandidat lemah.</small>`;
+      target.appendChild(card);
+      continue;
+    }
+
+    if (!quickLensMatches(row)) card.classList.add("lens-dim");
+    const disposition = statusLabel(row.current_disposition);
+    const op = operationalExplanation(row);
+    card.innerHTML = `
+      <div class="primary-card-top">
+        <span class="primary-slot">#${slot}</span>
+        <span class="primary-disposition ${String(row.current_disposition || "").toLowerCase()}">${safeText(disposition)}</span>
+      </div>
+      <div class="primary-symbol">${safeText(row.symbol)}</div>
+      <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
+      <dl class="primary-facts operational-facts">
+        <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>
+        <div><dt>BLOCKER</dt><dd>${safeText(op.blocker)}</dd></div>
+        <div><dt>NEXT</dt><dd>${safeText(op.next)}</dd></div>
+      </dl>
+      <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
+      <div class="primary-card-footer">
+        <span class="muted">${safeText(row.plan_status || "Presentation priority")} · BS authority unchanged</span>
+        <div class="primary-card-actions">
+          <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "ARM ALERT" : "ALERT N/A"}</button>
+          <button class="btn mini primary-open-candidate" type="button">OPEN</button>
+        </div>
+      </div>`;
+    const alertSpec = blockerAlertSpec(row);
+    const alertButton = card.querySelector(".primary-arm-alert");
+    if (alertButton) {
+      if (!alertSpec) {
+        alertButton.disabled = true;
+        alertButton.title = "Tidak ada blocker current yang bisa dipetakan secara aman.";
+      } else {
+        const known = state.blockerAlerts.get(alertSpec.id);
+        if (known && ["QUEUED", "ARMED"].includes(known.state)) {
+          alertButton.disabled = true;
+          alertButton.textContent = known.state === "ARMED" ? "SERVER ARMED" : "SERVER QUEUED";
+          alertButton.title = known.serverEval
+            ? "Server eval: " + known.serverEval + " · Telegram: " + (known.telegram || "EVENT ONLY · WAIT")
+            : "Server queued · Telegram hanya setelah event benar-benar trigger.";
+        } else {
+          alertButton.title = `${BLOCKER_ALERT_PRESETS[alertSpec.expected_blocker_code]} · Telegram hanya saat event benar-benar trigger.`;
+          alertButton.addEventListener("click", () => void armBlockerAlert(row, alertButton));
+        }
+      }
+    }
+    card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openCandidateWorkspace(row, "PRIMARY4"));
+    target.appendChild(card);
+  }
+
+  const status = $("reconciliationStripStatus");
+  if (status) status.textContent =
+    `${selection.selected_count ?? 0}/4 Primary · ${selection.eligible_count ?? 0} eligible · omission guard ${selection.omitted_without_reason_count === 0 ? "PASS" : "FAIL"}`;
+}
+
+function reconciliationGroup(row) {
+  const disposition = String(row?.current_disposition || "");
+  if (disposition === "REENTRY_WATCH") return "REENTRY";
+  if (disposition === "CAPTURED_BUT_EXTENDED") return "CAPTURED";
+  if (["CURRENTLY_INVALID", "STALE_OR_SUPERSEDED", "HISTORY_ONLY"].includes(disposition)) return "NOT NOW";
+  return "WATCH";
+}
+
+function renderReconciliationGroups(payload) {
+  const target = $("reconciliationGroupRows");
+  if (!target) return;
+  const rows = reconciliationRows(payload)
+    .filter(row => row?.included_in_primary_4 !== true)
+    .filter(quickLensMatches)
+    .sort((a, b) => {
+      const order = {"REENTRY": 0, "WATCH": 1, "CAPTURED": 2, "NOT NOW": 3};
+      const delta = order[reconciliationGroup(a)] - order[reconciliationGroup(b)];
+      return delta || String(a.symbol || "").localeCompare(String(b.symbol || ""));
+    })
+    .slice(0, 16);
+
+  target.replaceChildren();
+  rows.forEach(row => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "reconciliation-mini-row";
+    const op = operationalExplanation(row);
+    item.innerHTML = `
+      <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
+      <strong>${safeText(row.symbol)}</strong>
+      <span>${safeText(statusLabel(row.current_disposition))}</span>
+      <small><b>WHY</b> ${safeText(op.why)}</small>
+      <small><b>BLOCKER</b> ${safeText(op.blocker)}</small>
+      <small><b>NEXT</b> ${safeText(op.next)}</small>`;
+    item.title = `WHY: ${op.why}\nBLOCKER: ${op.blocker}\nNEXT: ${op.next}`;
+    item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
+    target.appendChild(item);
+  });
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "primary-empty";
+    empty.textContent = state.quickLenses.size ? "Tidak ada protected candidate yang cocok dengan Quick Lens." : "Tidak ada secondary reconciliation row.";
+    target.appendChild(empty);
+  }
+}
+
+function renderLiveFunnel(payload) {
+  renderWindowContext(payload);
+  renderQuickLensState();
+  renderPrimary4(payload);
+  renderReconciliationGroups(payload);
+}
+
+
 function signalTerminalAt(s) {
   if (s.invalid_at) return s.invalid_at;
   if (s.window_completed_at) return s.window_completed_at;
@@ -396,12 +762,12 @@ async function copyText(text) {
   showToast("Copied");
 }
 
-function showToast(msg) {
+function showToast(msg, duration=1400) {
   const el = $("toast");
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => el.classList.remove("show"), 1400);
+  showToast.timer = setTimeout(() => el.classList.remove("show"), duration);
 }
 
 function updateAutoRefreshStatus() {
@@ -914,7 +1280,27 @@ function renderMarketMovers(payload) {
     };
   }
 
-  document.querySelectorAll("[data-mover-window]").forEach((button) => {
+  $("windowContextToggle")?.addEventListener("click", () => {
+  state.windowDetailOpen = !state.windowDetailOpen;
+  renderWindowContext(state.payload || {});
+});
+
+document.querySelectorAll("[data-quick-lens]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const lens = button.dataset.quickLens;
+    if (!lens) return;
+    if (state.quickLenses.has(lens)) state.quickLenses.delete(lens);
+    else state.quickLenses.add(lens);
+    renderLiveFunnel(state.payload || {});
+  });
+});
+
+$("quickLensReset")?.addEventListener("click", () => {
+  state.quickLenses.clear();
+  renderLiveFunnel(state.payload || {});
+});
+
+document.querySelectorAll("[data-mover-window]").forEach((button) => {
     button.classList.toggle("active", button.dataset.moverWindow === windowName);
   });
 
@@ -2818,9 +3204,295 @@ function selectCandidate(c, rank, source="ROTATION") {
   void loadCandidateSonar(c.symbol);
 }
 
+function liveAlertActive(row) {
+  const current = String(row?.state || "").toUpperCase();
+  const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "CUSTOM_PLAN") return current === "OPEN" || current.startsWith("TP");
+  return current === "ARMED" || (Number(row?.trigger_count || 0) > 0 && current === "TRIGGERED");
+}
+
+function liveAlertServerEval(row) {
+  return String(row?.last_eval_result || row?.tracker_state || row?.state || "—")
+    .replaceAll("_", " ");
+}
+
+function liveAlertTelegram(row) {
+  const action = String(row?.telegram?.action || "").toUpperCase();
+  if (action === "SENT") return "SENT";
+  if (action === "NOOP_WAIT_EVENT" || (!action && String(row?.state || "").toUpperCase() === "ARMED")) {
+    return "EVENT ONLY · WAIT";
+  }
+  if (action === "DISABLED") return "DISABLED";
+  if (action) return action.replaceAll("_", " ");
+  return "—";
+}
+
+function liveAlertWebDelivery(row) {
+  return row ? "VISIBLE" : "—";
+}
+
+function liveAlertKind(row) {
+  const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "BS_ENTRY") return "SIGNAL · BS ENTRY";
+  if (type === "CUSTOM_PLAN") return "SIGNAL · CUSTOM";
+  return "ALERT";
+}
+
+function liveAlertDetailItem(label, value) {
+  const wrap = document.createElement("div");
+  wrap.className = "live-alert-detail-item";
+  const dt = document.createElement("span");
+  dt.textContent = label;
+  const dd = document.createElement("strong");
+  dd.textContent = value == null || value === "" ? "—" : String(value);
+  wrap.append(dt, dd);
+  return wrap;
+}
+
+function liveAlertConditionText(condition) {
+  if (!condition || typeof condition !== "object") return "—";
+  const type = String(condition.type || "CONDITION");
+  if (type === "PRICE_IN_ZONE") return "Harga masuk entry zone";
+  if (condition.price != null) return type.replaceAll("_", " ") + " · " + fmtPrice(condition.price);
+  if (condition.pct != null) return type.replaceAll("_", " ") + " · " + fmtPct(condition.pct);
+  if (Array.isArray(condition.states)) return "BS status: " + condition.states.join(" / ");
+  const suffix = [condition.timeframe, condition.within_bars ? "within " + condition.within_bars + " bars" : ""].filter(Boolean).join(" · ");
+  return type.replaceAll("_", " ") + (suffix ? " · " + suffix : "");
+}
+
+function openLiveAlertDetail(row) {
+  const dialog = $("liveAlertDetailDialog");
+  const summary = $("liveAlertDetailSummary");
+  const planSection = $("liveAlertDetailPlanSection");
+  const planBox = $("liveAlertDetailPlan");
+  const targetBox = $("liveAlertDetailTargets");
+  const conditionBox = $("liveAlertDetailConditions");
+  if (!dialog || !summary || !planSection || !planBox || !targetBox || !conditionBox) return;
+
+  const kind = liveAlertKind(row);
+  $("liveAlertDetailTitle").textContent = String(row.symbol || "—") + " · " + kind;
+  $("liveAlertDetailSubtitle").textContent = String(row.public_signal_id || "—") + " · " + String(row.rule || "—");
+
+  summary.replaceChildren(
+    liveAlertDetailItem("Status", row.state),
+    liveAlertDetailItem("Type", row.alert_type),
+    liveAlertDetailItem("Server Eval", liveAlertServerEval(row)),
+    liveAlertDetailItem("Web Delivery", liveAlertWebDelivery(row)),
+    liveAlertDetailItem("Telegram", liveAlertTelegram(row)),
+    liveAlertDetailItem("Current Price", fmtPrice(row.current_price)),
+    liveAlertDetailItem("Arm Price", fmtPrice(row.arm_price)),
+    liveAlertDetailItem("Trigger Count", row.trigger_count || 0),
+    liveAlertDetailItem("Triggered", localTime(row.triggered_at)),
+    liveAlertDetailItem("Updated", localTime(row.last_event_at || row.updated_at)),
+    liveAlertDetailItem("Expires", localTime(row.expires_at))
+  );
+
+  const plan = row.custom_plan && typeof row.custom_plan === "object" ? row.custom_plan : null;
+  planSection.hidden = !plan;
+  planBox.replaceChildren();
+  targetBox.replaceChildren();
+  if (plan) {
+    const entry = plan.entry || {};
+    planBox.replaceChildren(
+      liveAlertDetailItem("Side", plan.side),
+      liveAlertDetailItem("Timeframe", plan.timeframe),
+      liveAlertDetailItem("Entry Zone", fmtPrice(entry.low) + " – " + fmtPrice(entry.high)),
+      liveAlertDetailItem("Fill", fmtPrice(row.fill_price)),
+      liveAlertDetailItem("Invalidation / SL", fmtPrice(plan.invalidation)),
+      liveAlertDetailItem("TP Progress", "TP" + Number(row.highest_tp_hit || 0) + " / " + Number((plan.targets || []).length)),
+      liveAlertDetailItem("MFE", fmtPct(row.mfe_pct || 0)),
+      liveAlertDetailItem("MAE", fmtPct(row.mae_pct || 0))
+    );
+    const heading = document.createElement("strong");
+    heading.textContent = "Targets";
+    targetBox.appendChild(heading);
+    (row.targets || []).forEach(target => {
+      const chip = document.createElement("span");
+      const hit = Number(target.level || 0) <= Number(row.highest_tp_hit || 0);
+      chip.className = "live-alert-target-chip" + (hit ? " is-hit" : "");
+      chip.textContent = String(target.label || ("TP" + target.level)) + " · " + fmtPrice(target.price) + (hit ? " · HIT" : "");
+      targetBox.appendChild(chip);
+    });
+    if (plan.note) {
+      const note = document.createElement("p");
+      note.className = "muted live-alert-note";
+      note.textContent = "Note: " + String(plan.note);
+      targetBox.appendChild(note);
+    }
+  }
+
+  conditionBox.replaceChildren();
+  const conditions = plan?.conditions?.all;
+  if (Array.isArray(conditions) && conditions.length) {
+    conditions.forEach(condition => {
+      const item = document.createElement("div");
+      item.className = "live-alert-condition-item";
+      item.textContent = liveAlertConditionText(condition);
+      conditionBox.appendChild(item);
+    });
+  } else {
+    const item = document.createElement("div");
+    item.className = "live-alert-condition-item";
+    item.textContent = String(row.rule || "—");
+    conditionBox.appendChild(item);
+  }
+
+  dialog.showModal();
+}
+
+function renderCustomSignalFeed(payload) {
+  const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+  const activeRows = rows.filter(liveAlertActive);
+  const target = $("customSignalRows");
+  const status = $("customSignalStatus");
+  const banner = $("liveAlertBanner");
+  const bannerKind = $("liveAlertBannerKind");
+  const bannerText = $("liveAlertBannerText");
+  const bannerTime = $("liveAlertBannerTime");
+  if (!target || !status) return;
+
+  if (
+    payload?.decision_authority !== "NONE"
+    || payload?.execution_effect !== "NONE"
+    || payload?.signal_dev_mixed !== false
+  ) {
+    target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
+    status.textContent = "FAIL CLOSED";
+    if (banner) banner.hidden = true;
+    return;
+  }
+
+  target.replaceChildren();
+  if (!activeRows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 8;
+    td.className = "loading";
+    td.textContent = "Belum ada notifikasi aktif.";
+    tr.appendChild(td);
+    target.appendChild(tr);
+    if (banner) banner.hidden = true;
+  } else {
+    for (const row of activeRows.slice(0, 12)) {
+      const tr = document.createElement("tr");
+      tr.className = "live-alert-row";
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", "Buka detail " + String(row.symbol || "signal"));
+      tr.addEventListener("click", () => openLiveAlertDetail(row));
+      tr.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openLiveAlertDetail(row);
+        }
+      });
+      const kind = liveAlertKind(row);
+      const eventLabel = [kind, row.public_signal_id || ""].filter(Boolean).join(" · ");
+      const values = [
+        eventLabel,
+        row.symbol || "—",
+        row.alert_type || "—",
+        liveAlertServerEval(row),
+        liveAlertWebDelivery(row),
+        liveAlertTelegram(row),
+        row.rule || "—",
+        localTime(row.last_event_at || row.updated_at),
+      ];
+      values.forEach((value, index) => {
+        const td = document.createElement("td");
+        td.textContent = String(value);
+        if (index === 0 && kind.startsWith("SIGNAL")) td.className = "live-alert-signal";
+        if (index === 3) {
+          const normalized = String(value).toUpperCase();
+          if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.className = "neg";
+          else if (normalized.includes("TRIGGER") || normalized.includes("BLOCKER CLEARED")) td.className = "pos";
+        }
+        if (index === 5 && String(value).toUpperCase() === "SENT") td.className = "pos";
+        tr.appendChild(td);
+      });
+      target.appendChild(tr);
+    }
+  }
+
+  const signalCount = activeRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
+  const alertCount = activeRows.length - signalCount;
+  const armedCount = activeRows.filter(row => String(row.state || "").toUpperCase() === "ARMED").length;
+  const telegramSent = activeRows.filter(row => String(row?.telegram?.action || "").toUpperCase() === "SENT").length;
+  status.textContent =
+    activeRows.length + " server-visible · " +
+    armedCount + " armed · " +
+    telegramSent + " Telegram sent · event-only";
+
+  const latest = activeRows.find(row =>
+    Number(row?.trigger_count || 0) > 0
+    || String(row?.state || "").toUpperCase() === "OPEN"
+    || String(row?.state || "").toUpperCase().startsWith("TP")
+  ) || null;
+  if (latest && banner && bannerKind && bannerText && bannerTime) {
+    const kind = liveAlertKind(latest);
+    banner.hidden = false;
+    banner.dataset.kind = kind.startsWith("SIGNAL") ? "SIGNAL" : "ALERT";
+    bannerKind.textContent = kind;
+    bannerText.textContent =
+      String(latest.symbol || "—") + " · " +
+      String(latest.alert_type || "—") + " · " +
+      String(latest.state || "UPDATE") +
+      (latest.rule ? " · " + String(latest.rule) : "");
+    bannerTime.textContent = localTime(latest.last_event_at || latest.updated_at);
+  }
+
+  const latestKey = latest
+    ? [latest.public_signal_id, latest.state, latest.last_event_at].join("|")
+    : null;
+  if (state.customSignalLatestKey && latestKey && latestKey !== state.customSignalLatestKey) {
+    showToast(
+      liveAlertKind(latest) + " · " +
+      String(latest.symbol || latest.public_signal_id || "") + " · " +
+      String(latest.state || "UPDATE"),
+      5000
+    );
+  }
+  state.customSignalLatestKey = latestKey;
+  state.customSignalPayload = payload;
+
+  for (const row of activeRows) {
+    if (String(row?.alert_type || "").toUpperCase() !== "BS_CONDITION") continue;
+    const id = String(row?.custom_signal_id || "");
+    if (!id) continue;
+    state.blockerAlerts.set(id, {
+      state: String(row?.state || "UNKNOWN").toUpperCase(),
+      serverEval: liveAlertServerEval(row),
+      telegram: liveAlertTelegram(row),
+      updatedAt: row?.updated_at || null,
+    });
+  }
+  if (state.payload) renderPrimary4(state.payload);
+}
+
+async function loadCustomSignalFeed() {
+  try {
+    const response = await fetch("/api/v2/custom-signal/feed?limit=20", {cache:"no-store"});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    renderCustomSignalFeed(payload);
+  } catch (err) {
+    const target = $("customSignalRows");
+    const status = $("customSignalStatus");
+    if (target) target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed unavailable.</td></tr>';
+    if (status) status.textContent = "UNAVAILABLE";
+  }
+}
+
+let customSignalRefreshTimer = null;
+function scheduleCustomSignalRefresh() {
+  clearInterval(customSignalRefreshTimer);
+  customSignalRefreshTimer = setInterval(() => void loadCustomSignalFeed(), CUSTOM_SIGNAL_REFRESH_MS);
+}
+
 async function loadData(show=false) {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
+  void loadCustomSignalFeed();
   try {
     const response = await fetch("/api/v3/live-root", { cache: "no-store" });
     if (!response.ok) throw new Error(await response.text());
@@ -2830,6 +3502,7 @@ async function loadData(show=false) {
     reconcileSelectedCurrentRow();
 
     renderMeta(state.payload);
+    renderLiveFunnel(state.payload);
     renderMarketMovers(state.payload);
     renderHorizonDecisionModel(state.payload);
     renderRotationReview(state.payload);
@@ -2843,6 +3516,7 @@ async function loadData(show=false) {
     state.payload = null;
     invalidateSelection();
     renderMeta({});
+    renderLiveFunnel({});
     renderMarketMovers({});
     renderHorizonDecisionModel({});
     renderRotationReview({});
@@ -3456,12 +4130,15 @@ function candidateWorkspaceUrl(selection) {
   if (!symbol) return null;
   const params = new URLSearchParams({ symbol });
   if (selection?.source) params.set("source", String(selection.source));
+  const opportunityId = selection?.opportunity_id || selection?.opportunityId || selection?.identity?.opportunity_id;
+  if (opportunityId) params.set("opportunity_id", String(opportunityId));
   return "/candidate?" + params.toString();
 }
 
 function openCandidateWorkspace(row, source) {
   const symbol = String(row?.symbol || row?.identity?.symbol || "").toUpperCase();
-  const href = candidateWorkspaceUrl({ symbol, source });
+  const opportunityId = row?.opportunity_id || row?.identity?.opportunity_id || "";
+  const href = candidateWorkspaceUrl({ symbol, source, opportunity_id: opportunityId });
   if (!href) return;
   window.location.assign(href);
 }
@@ -3484,6 +4161,10 @@ function clearCandidateSelection() {
 }
 
 renderGlossary();
+$("liveAlertDetailCloseBtn")?.addEventListener("click", () => $("liveAlertDetailDialog")?.close());
+$("liveAlertDetailDialog")?.addEventListener("click", (ev) => {
+  if (ev.target === $("liveAlertDetailDialog")) $("liveAlertDetailDialog").close();
+});
 $("glossaryBtn")?.addEventListener("click", () => $("glossaryDialog")?.showModal());
 $("glossaryCloseBtn")?.addEventListener("click", () => $("glossaryDialog")?.close());
 $("glossaryDialog")?.addEventListener("click", (ev) => {
@@ -3530,5 +4211,7 @@ $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText())
 loadData().finally(scheduleAutoRefresh);
 void loadLiveMarketMovers();
 scheduleLiveMarketMoverRefresh();
+void loadCustomSignalFeed();
+scheduleCustomSignalRefresh();
 updateAutoRefreshStatus();
 setInterval(updateAutoRefreshStatus, 1000);

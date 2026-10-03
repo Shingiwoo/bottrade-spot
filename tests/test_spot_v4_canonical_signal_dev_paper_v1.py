@@ -34,7 +34,7 @@ def _plan():
             "entry_reference": 1.0,
         },
         "invalidation": {
-            "structural_price": 0.97,
+            "structural_price": 0.975,
             "stop_widening": "FORBIDDEN",
         },
         "targets": [
@@ -42,7 +42,7 @@ def _plan():
                 "level": 1,
                 "price": 1.05,
                 "return_pct": 5.0,
-                "rr": 1.67,
+                "rr": 2.0,
             }
         ],
         "exit_profile": "FULL_TP1_V1",
@@ -142,7 +142,7 @@ def test_paper_signal_uses_canonical_geometry(mod):
         row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
     )
     assert signal["entry_reference"] == 1.0
-    assert signal["invalid_below"] == 0.97
+    assert signal["invalid_below"] == 0.975
     assert signal["targets"][0]["price"] == 1.05
     assert signal["targets"][0]["label"] == "TP1"
     assert signal["strategy_id"] is None
@@ -221,10 +221,11 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
     )
     text = runner_mod._dev_text(signal, "BS#900000123")
     assert "🧪 <b>SINYAL DEV BS#900000123</b>" in text
-    assert "Entry: <code>1</code>" in text
-    assert "Invalid / SL: <code>0.97</code>" in text
+    assert "Entry plan: <code>1</code>" in text
+    assert "Invalid / SL: <code>0.975</code>" in text
     assert "TP1: <code>1.05</code>" in text
-    assert "23-09-26 | 07:01 WIB" in text
+    assert "Waktu sinyal: <code>23-09-26 | 07:02 WIB</code>" in text
+    assert "Plan dibuat: <code>23-09-26 | 07:01 WIB</code>" in text
     assert "Sumber: Unified BS Canonical Plan" in text
     assert "Trigger:" not in text
 
@@ -248,7 +249,7 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
 def test_full_tp1_closes_position_but_keeps_observation(mod):
     row = _row("BSP-ladder", "2026-09-23T00:01:00Z")
     row["plan"]["targets"] = [
-        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 1.67},
+        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 2.0},
         {"level": 2, "price": 1.10, "return_pct": 10.0, "rr": 3.33},
         {"level": 3, "price": 1.15, "return_pct": 15.0, "rr": 5.0},
     ]
@@ -271,6 +272,90 @@ def test_full_tp1_closes_position_but_keeps_observation(mod):
     assert signal["state"] == "TP2_HIT"
     assert signal["position_state"] == "CLOSED_TP1"
     assert signal["highest_tp_hit"] == 2
+
+    # Observation can later invalidate, but economic exposure was already
+    # closed 100% at TP1 and must never be rewritten as CLOSED_INVALID.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:05:00Z", "open": 1.10, "high": 1.10, "low": 0.96, "close": 0.97,
+    })
+    assert signal["state"] == "INVALID"
+    assert signal["observation_state"] == "INVALID"
+    assert signal["invalid_at"] == "2026-09-23T00:05:00Z"
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert mod.position_state(signal) == "CLOSED_TP1"
+
+
+
+
+def test_economic_close_event_uses_first_causal_close(mod):
+    base = {
+        "fill_at": "2026-09-23T00:01:00Z",
+        "state": "INVALID",
+        "exit_plan": {"exit_policy_id": "FULL_TP1_V1"},
+        "first_hit_at": {"TP1": "2026-09-23T00:03:00Z"},
+        "invalid_at": "2026-09-23T00:10:00Z",
+    }
+    event = mod.economic_close_event(base)
+    assert event["position_state"] == "CLOSED_TP1"
+    assert event["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert event["reason"] == "FULL_TP1_V1"
+    assert mod.position_state(base) == "CLOSED_TP1"
+
+    invalid_first = dict(base)
+    invalid_first["invalid_at"] = "2026-09-23T00:02:00Z"
+    event = mod.economic_close_event(invalid_first)
+    assert event["position_state"] == "CLOSED_INVALID"
+    assert event["position_closed_at"] == "2026-09-23T00:02:00Z"
+    assert mod.position_state(invalid_first) == "CLOSED_INVALID"
+
+    same_bar = dict(base)
+    same_bar["invalid_at"] = "2026-09-23T00:03:00Z"
+    event = mod.economic_close_event(same_bar)
+    assert event["position_state"] == "CLOSED_INVALID"
+    assert event["reason"] == "STRUCTURAL_INVALIDATION"
+
+
+
+
+def test_historical_economic_close_reconciliation_repairs_overwritten_state(
+    runner_mod, mod, tmp_path
+):
+    row = _row("BSP-reconcile-close", "2026-09-23T00:01:00Z")
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["position_closed_at"] == "2026-09-23T00:03:00Z"
+
+    corrupted = dict(signal)
+    corrupted["state"] = "INVALID"
+    corrupted["observation_state"] = "INVALID"
+    corrupted["invalid_at"] = "2026-09-23T00:10:00Z"
+    corrupted["position_state"] = "CLOSED_INVALID"
+    runner_mod._save_signal(tmp_path, corrupted)
+
+    repaired, events = runner_mod._reconcile_historical_economic_close_state(
+        tmp_path,
+        [corrupted],
+        now=datetime(2026, 10, 3, 7, 30, tzinfo=UTC),
+    )
+    assert len(events) == 1
+    assert repaired[0]["state"] == "INVALID"
+    assert repaired[0]["position_state"] == "CLOSED_TP1"
+    assert repaired[0]["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert events[0]["old_position_state"] == "CLOSED_INVALID"
+    assert events[0]["new_position_state"] == "CLOSED_TP1"
+    assert events[0]["economic_close_reason"] == "FULL_TP1_V1"
+    assert events[0]["canonical_plan_mutation"] is False
 
 
 def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
@@ -407,6 +492,61 @@ def test_trigger_evaluation_forward_outcomes(runner_mod, mod, tmp_path):
     assert len(events) == 2
     assert json.loads(events[-1])["old_outcome"] == "WAIT"
     assert json.loads(events[-1])["new_outcome"] == "TP1"
+
+
+
+def test_trigger_evaluation_counts_pre_tp1_failure_as_economic_failure(
+    runner_mod, mod, tmp_path
+):
+    runner_mod._trigger_evaluation(
+        tmp_path,
+        [],
+        evaluated_at=datetime(2026, 9, 23, 0, 5, tzinfo=UTC),
+    )
+    owner = mod.make_paper_signal(
+        _row("BSP-owner-pre-tp1-eval", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    owner["fill_at"] = "2026-09-23T00:02:00Z"
+    owner["position_state"] = "CLOSED_PRE_TP1_FAILURE"
+    owner["position_closed_at"] = "2026-09-23T00:32:00Z"
+    trigger = {
+        "event": "SIGNAL_DEV_TRIGGER_ONLY",
+        "schema_version": mod.SCHEMA_VERSION,
+        "triggered_at": "2026-09-23T00:10:00Z",
+        "trigger_multiplier": 2,
+        "trigger_label": "x2",
+        "trigger_signal_id": "BSP-trigger-pre-tp1-eval",
+        "owner_signal_id": "BSP-owner-pre-tp1-eval",
+        "symbol": "AAAUSDT",
+        "plan_hash": "test-pre-tp1",
+        "trigger_entry_reference": 1.01,
+        "owner_entry_reference": 1.0,
+        "trigger_vs_owner_entry_pct": 1.0,
+    }
+    runner_mod._save_trigger(tmp_path, trigger)
+
+    result = runner_mod._trigger_evaluation(
+        tmp_path,
+        [owner],
+        evaluated_at=datetime(2026, 9, 23, 0, 33, tzinfo=UTC),
+    )
+    bucket = result["by_multiplier"]["x2"]
+    assert result["decisive_count"] == 0
+    assert result["pre_tp1_failure_count"] == 1
+    assert result["economic_decisive_count"] == 1
+    assert result["economic_failure_count"] == 1
+    assert result["economic_tp1_rate_pct"] == 0.0
+    assert result["wait_count"] == 0
+    assert bucket["decisive_count"] == 0
+    assert bucket["pre_tp1_failure_count"] == 1
+    assert bucket["economic_decisive_count"] == 1
+    assert bucket["economic_failure_count"] == 1
+    assert bucket["economic_tp1_rate_pct"] == 0.0
+    assert bucket["wait_count"] == 0
+    assert bucket["evidence_status"] == "OBSERVATIONAL"
+    assert result["rows"][0]["outcome"] == "PRE_TP1_FAILURE"
+    assert bucket["mean_trigger_to_close_minutes_economic_decisive"] == 22.0
 
 
 def test_trigger_evaluation_excludes_pre_activation_baseline(runner_mod, tmp_path):
@@ -676,6 +816,49 @@ def test_historical_duplicate_owner_reconciliation_closes_all_current_violations
     assert runner_mod._duplicate_open_symbols(updated) == {}
 
 
+
+
+def test_execution_geometry_rejects_stale_consumed_plan(mod):
+    geometry = mod.evaluate_execution_geometry(
+        execution_price=0.1701,
+        entry_reference=0.1642,
+        invalid_below=0.1612,
+        targets=[{"level": 1, "price": 0.1708, "return_pct": 4.02, "rr": 2.20}],
+    )
+    assert geometry["passed"] is False
+    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in geometry["reasons"]
+    assert "EXECUTION_TP1_RR_BELOW_MINIMUM" in geometry["reasons"]
+    assert round(geometry["effective_tp1_return_pct"], 3) == 0.412
+    assert round(geometry["effective_tp1_rr"], 3) == 0.079
+
+
+def test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod):
+    row = _row("BSP-exec-reject", "2026-09-23T00:01:00Z")
+    row["plan"]["entry_plan"]["entry_reference"] = 0.1642
+    row["plan"]["invalidation"]["structural_price"] = 0.1612
+    row["plan"]["targets"] = [
+        {"level": 1, "price": 0.1708, "return_pct": 4.02, "rr": 2.20}
+    ]
+    row["plan_hash"] = _sha(row["plan"])
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
+    )
+    rejected = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 0.1701,
+        "high": 0.1702,
+        "low": 0.1698,
+        "close": 0.1700,
+    })
+    assert rejected["state"] == "EXECUTION_REJECTED"
+    assert rejected["fill_at"] is None
+    assert rejected["fill_price"] is None
+    assert rejected["position_state"] == "CLOSED_EXECUTION_REJECTED"
+    assert rejected["execution_rejected_price"] == 0.1701
+    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in rejected["execution_rejection_reasons"]
+    assert not mod.position_is_active(rejected)
+
+
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
     runner_path = repo_root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
@@ -697,8 +880,15 @@ def run_all(repo_root: Path):
     test_post_activation_new_ready_only(mod)
     test_plan_hash_fail_closed(mod)
     test_paper_signal_uses_canonical_geometry(mod)
+    test_execution_geometry_rejects_stale_consumed_plan(mod)
+    test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
     test_conservative_same_bar_invalid_first(mod)
     test_full_tp1_closes_position_but_keeps_observation(mod)
+    test_economic_close_event_uses_first_causal_close(mod)
+    with tempfile.TemporaryDirectory() as d:
+        test_historical_economic_close_reconciliation_repairs_overwritten_state(
+            runner_mod, mod, Path(d)
+        )
     test_pre_tp1_failure_30m_closes_paper_exposure(mod)
     test_pre_tp1_failure_60m_closes_low_progress(mod)
     test_pre_tp1_failure_does_not_cut_meaningful_progress(mod)
@@ -722,4 +912,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=18/18 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=22/22 PASS")

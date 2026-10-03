@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.3.0**
+VERSION: **1.4.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -186,3 +186,30 @@ execution_effect   = NONE
 The former `SPOT_V4_USDTD_SHADOW_QUALITY_EVIDENCE_V1` forward cohort is
 frozen for audit history and is not continued toward its old opposition
 promotion gate.
+
+## Weekly Macro baseline publication plane — v1.4
+
+MACRO-M1 adds an isolated upstream evidence publication capability:
+
+SPOT_V4_MACRO_BASELINE_V1 -> validate -> content hash -> immutable weekly freeze -> active baseline pointer.
+
+State root: research/spot_v4_weekly_macro_context_v1/
+
+The legacy research/spot_v4_macro_context_v1/ namespace is forbidden for
+Weekly Macro publication because it contains legacy evidence and the active
+USDT.D history used by Unified Market Context.
+
+M1 authority is fixed: decision_authority=NONE, ready_effect=NONE,
+execution_effect=NONE.
+
+A baseline may be published only when schema/SOP identity, seven-day week
+bounds, causal timestamps, WIB/UTC consistency, source manifest, event schedule
+provenance and calendar completeness validate. Released official actual values
+may not be backfilled into the frozen weekly baseline.
+
+Exact republish is idempotent. A different baseline for an already-frozen
+week_id, mutation of a frozen baseline_id, or activation of a week older than
+the current active pointer fails closed.
+
+M1 is not yet consumed by SPOT_V4_UNIFIED_MARKET_CONTEXT_V1; that additive
+integration belongs to MACRO-M4.

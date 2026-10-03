@@ -1,0 +1,860 @@
+"""Presentation-only Candidate Reconciliation read model.
+
+K1 for the four-candidate funnel. This module MUST NOT create trading
+authority, mutate canonical READY, or select the future Primary-4 shortlist.
+It only makes every currently protected candidate visible with explicit
+provenance and a current presentation disposition.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from typing import Any, Iterable
+
+MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
+SCHEMA_VERSION = "1.2.0"
+
+DISPOSITIONS = {
+    "PRIORITY_NOW",
+    "NEAR_ENTRY",
+    "REENTRY_WATCH",
+    "WATCH_BUILDING",
+    "CAPTURED_BUT_EXTENDED",
+    "CURRENTLY_INVALID",
+    "STALE_OR_SUPERSEDED",
+    "HISTORY_ONLY",
+}
+
+
+def _utc(value: Any) -> datetime | None:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _symbol(value: Any) -> str:
+    return str(value or "").strip().upper()
+
+
+def _as_dict(value: Any) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _codes(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, (list, tuple, set)):
+        return [str(v) for v in value if v not in (None, "")]
+    return [str(value)]
+
+
+def _base_row(symbol: str, opportunity_id: Any = None) -> dict:
+    return {
+        "symbol": _symbol(symbol),
+        "opportunity_id": opportunity_id,
+        "generation_id": None,
+        "generation_instance_id": None,
+        "source_membership": set(),
+        "protected_reason": set(),
+        "source_freshness": {},
+        "current_blocker": None,
+        "current_blockers": [],
+        "plan_status": None,
+        "canonical_ready": False,
+        "current_plan_available": False,
+        "fast_strength_state": None,
+        "extension_flag": None,
+        "market_rank": None,
+        "pure_bs_rank": None,
+        "fresh_rotation_rank": None,
+        "identity_quality": "EXACT_OPPORTUNITY" if opportunity_id else "SYMBOL_ONLY",
+        "_flags": {
+            "reclaim": False,
+            "near": False,
+            "invalid": False,
+            "extended": False,
+            "stale": False,
+            "history_only": False,
+        },
+    }
+
+
+def _row_key(opportunity_id: Any, symbol: str, suffix: str = "") -> tuple[str, str]:
+    if opportunity_id:
+        return ("OPPORTUNITY", str(opportunity_id))
+    return ("SYMBOL", f"{_symbol(symbol)}{suffix}")
+
+
+def _ensure(rows: dict, symbol: str, opportunity_id: Any = None, suffix: str = "") -> dict:
+    key = _row_key(opportunity_id, symbol, suffix)
+    if key not in rows:
+        rows[key] = _base_row(symbol, opportunity_id)
+    return rows[key]
+
+
+def _mark_source(row: dict, source: str, reason: str | None = None, freshness: Any = None):
+    row["source_membership"].add(source)
+    if reason:
+        row["protected_reason"].add(reason)
+    if freshness not in (None, ""):
+        row["source_freshness"][source] = freshness
+
+
+def _set_blockers(row: dict, blockers: Iterable[Any]):
+    merged = []
+    for code in list(row.get("current_blockers") or []) + _codes(blockers):
+        if code and code not in merged:
+            merged.append(code)
+    row["current_blockers"] = merged[:12]
+    row["current_blocker"] = merged[0] if merged else row.get("current_blocker")
+
+
+def _flag_from_text(row: dict, *values: Any):
+    text = " ".join(str(v or "").upper() for v in values)
+    flags = row["_flags"]
+    if "INVALID" in text or "HARD_BLOCK" in text:
+        flags["invalid"] = True
+    if "RECLAIM" in text:
+        flags["reclaim"] = True
+    if any(token in text for token in ("RETEST", "SECOND_LEG", "EARLY_ARMED", "REACCELERATION")):
+        flags["near"] = True
+    if any(token in text for token in ("VERTICAL", "PARABOLIC", "HIGH_24H_EXTENSION", "EXTENDED", "CHASE")):
+        flags["extended"] = True
+
+
+
+_SOURCE_LABELS = {
+    "PURE_BS": "Pure BS",
+    "FRESH_ROTATION": "Fresh Rotation",
+    "FAST_STRENGTH": "Fast Strength",
+    "EARLY_EVIDENCE": "Early Evidence",
+    "COINSONAR_V2": "external Sonar",
+    "CURRENT_CANONICAL_PLAN": "current Canonical Plan",
+    "CURRENT_CANONICAL_READY": "current Canonical READY",
+    "RECENT_CANONICAL_READY": "recent Canonical READY",
+    "MARKET_MOVER": "Market Mover",
+}
+
+_BLOCKER_RULES = (
+    (
+        ("HIGH_24H_EXTENSION", "PARABOLIC", "VERTICAL", "EXTENDED", "CHASE"),
+        "CHASE_EXTENDED",
+        "Lokasi sudah extended / berisiko chase.",
+        "Tunggu structural reset atau retest sehat, lalu revalidasi opportunity.",
+        "STRUCTURAL_RESET_OR_HEALTHY_RETEST",
+    ),
+    (
+        ("WAIT_RECLAIM", "RECLAIM_REQUIRED", "RECLAIM"),
+        "WAIT_RECLAIM",
+        "Reclaim level belum terkonfirmasi.",
+        "Tunggu reclaim level lalu hold/acceptance sebelum evaluasi entry ulang.",
+        "RECLAIM_AND_HOLD",
+    ),
+    (
+        ("WAIT_RETEST", "RETEST_REQUIRED", "RETEST"),
+        "WAIT_RETEST",
+        "Retest belum terkonfirmasi.",
+        "Tunggu retest sehat bertahan dan acceptance sesuai struktur.",
+        "HEALTHY_RETEST_ACCEPTANCE",
+    ),
+    (
+        ("FRESH_5M_REQUALIFICATION_REQUIRED", "WAIT_REQUALIFICATION", "REQUALIFICATION"),
+        "WAIT_REQUALIFICATION",
+        "Requalification fresh belum lengkap.",
+        "Tunggu requalification fresh pada struktur trigger lalu evaluasi ulang.",
+        "FRESH_REQUALIFICATION",
+    ),
+    (
+        ("WAIT_BOS", "BOS_REQUIRED", "BREAKOUT_CONFIRMATION"),
+        "WAIT_BOS",
+        "Break of Structure belum terkonfirmasi.",
+        "Tunggu BOS valid dan acceptance setelah break sebelum entry.",
+        "BOS_CONFIRMATION",
+    ),
+    (
+        ("WAIT_15M_HL", "15M_HL_REQUIRED"),
+        "WAIT_15M_HL",
+        "Higher Low 15M belum terkonfirmasi.",
+        "Tunggu HL 15M terbentuk dan bertahan sebelum re-evaluasi.",
+        "HL_15M_CONFIRMATION",
+    ),
+    (
+        ("NO_ROOM", "WAIT_ROOM", "ROOM_INSUFFICIENT"),
+        "NO_ROOM",
+        "Room menuju resistance/target belum memadai.",
+        "Tunggu resistance terlewati atau room kembali terbuka.",
+        "ROOM_REOPENED",
+    ),
+    (
+        ("FLOW_WEAK", "WAIT_FLOW", "FLOW_NOT_CONFIRMED"),
+        "FLOW_WEAK",
+        "Flow belum cukup mendukung entry.",
+        "Tunggu flow kembali positif/terkonfirmasi pada evidence current.",
+        "FLOW_RECOVERY",
+    ),
+    (
+        ("RS_WEAK", "WAIT_RS", "RELATIVE_STRENGTH_WEAK"),
+        "RS_WEAK",
+        "Relative strength belum cukup mendukung.",
+        "Tunggu relative strength pulih dan kembali terkonfirmasi.",
+        "RS_RECOVERY",
+    ),
+    (
+        ("WAIT_GEOMETRY", "GEOMETRY_NOT_READY", "INVALID_GEOMETRY"),
+        "WAIT_GEOMETRY",
+        "Entry / invalidation / target geometry belum lengkap.",
+        "Tunggu geometry plan valid sebelum opportunity dianggap entryable.",
+        "VALID_PLAN_GEOMETRY",
+    ),
+    (
+        ("STALE", "SOURCE_STALE"),
+        "STALE_EVIDENCE",
+        "Evidence current sudah stale.",
+        "Tunggu refresh BS/evidence fresh sebelum mengambil keputusan baru.",
+        "FRESH_EVIDENCE",
+    ),
+    (
+        ("INVALID", "HARD_BLOCK"),
+        "CURRENT_INVALID",
+        "State current invalid atau hard-blocked.",
+        "Tunggu opportunity baru atau requalification yang membentuk state valid baru.",
+        "NEW_VALID_STATE",
+    ),
+)
+
+_GENERIC_PROPAGATION_CODES = {
+    "PHASE5_NOT_ENTRYABLE",
+    "PHASE6_NOT_QUALIFIED",
+    "PHASE7_NOT_COMPLETE",
+    "PHASE8_NOT_READY",
+    "WAIT_ENTRY_POLICY",
+    "WAIT_FINAL_QUALIFICATION",
+    "WAIT_TARGET_EXIT_PLAN",
+}
+
+
+def _source_summary(row: dict) -> tuple[list[str], str]:
+    sources = [
+        _SOURCE_LABELS.get(str(source), str(source).replace("_", " ").title())
+        for source in sorted(row.get("source_membership") or [])
+    ]
+    compact = " + ".join(sources[:4])
+    if len(sources) > 4:
+        compact += f" +{len(sources) - 4}"
+    return sources, compact or "current reconciliation evidence"
+
+
+def _specific_blocker(row: dict) -> dict:
+    raw = [str(code) for code in row.get("current_blockers") or [] if code]
+    if row.get("current_blocker") and str(row["current_blocker"]) not in raw:
+        raw.insert(0, str(row["current_blocker"]))
+    if row.get("extension_flag"):
+        raw.insert(0, str(row["extension_flag"]))
+
+    upper = [code.upper() for code in raw]
+    combined = " ".join(upper)
+    for tokens, normalized, blocker_text, next_text, next_condition in _BLOCKER_RULES:
+        if any(token in combined for token in tokens):
+            matched = next(
+                (raw[index] for index, code in enumerate(upper) if any(token in code for token in tokens)),
+                normalized,
+            )
+            return {
+                "code": matched,
+                "normalized_code": normalized,
+                "text": blocker_text,
+                "next_text": next_text,
+                "next_condition": next_condition,
+                "specific": True,
+            }
+
+    specific_raw = [
+        code for code in raw
+        if code.upper() not in _GENERIC_PROPAGATION_CODES
+        and not code.upper().startswith("EXACT_PHASE")
+        and not code.upper().startswith("CANONICAL_")
+        and not code.upper().startswith("STRATEGY_PROFILE_")
+        and not code.upper().startswith("PAPER_TELEGRAM_")
+        and not code.upper().startswith("POST_CUTOVER")
+        and not code.upper().endswith("_COMPLETE")
+        and "READY_AUTHORITY_ACTIVE" not in code.upper()
+        and "_IMMUTABLE" not in code.upper()
+        and "_PROMOTED_" not in code.upper()
+        and not code.upper().endswith("_EXPLICIT_NULL")
+    ]
+    if specific_raw:
+        code = specific_raw[0]
+        return {
+            "code": code,
+            "normalized_code": code.upper(),
+            "text": str(code).replace("_", " ").capitalize() + ".",
+            "next_text": "Tunggu kondisi blocker current berubah berdasarkan evidence BS berikutnya.",
+            "next_condition": "CURRENT_BLOCKER_TRANSITION",
+            "specific": True,
+        }
+
+    propagation_raw = [
+        code for code in raw
+        if code.upper() in _GENERIC_PROPAGATION_CODES
+        or "_NOT_" in code.upper()
+        or code.upper().startswith("WAIT_")
+    ]
+    if propagation_raw:
+        return {
+            "code": propagation_raw[0],
+            "normalized_code": "CANONICAL_PLAN_INCOMPLETE",
+            "text": "Canonical plan belum mencapai fase entryable.",
+            "next_text": "Tunggu fase BS berikutnya lengkap; jangan bypass gate canonical.",
+            "next_condition": "CANONICAL_PLAN_ADVANCE",
+            "specific": False,
+        }
+
+    return {
+        "code": None,
+        "normalized_code": "NO_SPECIFIC_BLOCKER_EXPOSED",
+        "text": "Blocker entry spesifik belum diekspos oleh evidence current.",
+        "next_text": "Pantau state BS berikutnya atau buka Candidate Workspace; jangan infer blocker yang tidak tersedia.",
+        "next_condition": "WAIT_FOR_SPECIFIC_CURRENT_BLOCKER",
+        "specific": False,
+    }
+
+
+def _operational_explanation(row: dict, disposition: str) -> dict:
+    source_labels, source_summary = _source_summary(row)
+    state = str(row.get("fast_strength_state") or "").strip()
+    blocker = _specific_blocker(row)
+
+    if disposition == "PRIORITY_NOW":
+        why = "Canonical READY aktif pada opportunity current."
+        blocker = {
+            "code": None,
+            "normalized_code": "NO_CANONICAL_ENTRY_BLOCKER",
+            "text": "Tidak ada blocker entry canonical aktif.",
+            "next_text": "Gunakan plan READY canonical; execution authority tetap di luar read-model ini.",
+            "next_condition": "FOLLOW_CURRENT_READY_PLAN",
+            "specific": True,
+        }
+    elif disposition == "NEAR_ENTRY":
+        why = "Opportunity current sudah berada di jalur retest / requalification dekat entry."
+    elif disposition == "REENTRY_WATCH":
+        why = "Opportunity current masih valid untuk dipantau pada jalur reclaim / re-entry."
+    elif disposition == "CAPTURED_BUT_EXTENDED":
+        why = "Pergerakan terdeteksi, tetapi lokasi current sudah extended sehingga anti-chase berlaku."
+    elif disposition == "CURRENTLY_INVALID":
+        why = "Opportunity terdeteksi tetapi state BS current invalid atau hard-blocked."
+    elif disposition == "STALE_OR_SUPERSEDED":
+        why = "Evidence terlindungi ada, tetapi freshness/identity tidak cukup untuk dianggap current."
+    elif disposition == "HISTORY_ONLY":
+        why = "Ada riwayat READY, tetapi tidak terikat ke opportunity current."
+    else:
+        why = "Opportunity current tetap protected sambil evidence entry membangun."
+
+    evidence_bits = []
+    if state:
+        evidence_bits.append(f"state {state}")
+    if source_summary:
+        evidence_bits.append(source_summary)
+    if evidence_bits:
+        why += " Evidence: " + " · ".join(evidence_bits) + "."
+
+    return {
+        "why": {
+            "text": why,
+            "basis": source_labels,
+        },
+        "blocker": {
+            "code": blocker["code"],
+            "normalized_code": blocker["normalized_code"],
+            "text": blocker["text"],
+            "specific": blocker["specific"],
+        },
+        "next": {
+            "condition": blocker["next_condition"],
+            "text": blocker["next_text"],
+        },
+        "source": "CURRENT_RECONCILIATION_AND_BS_EVIDENCE",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
+
+
+def _final_disposition(row: dict) -> tuple[str, str]:
+    flags = row["_flags"]
+    if row.get("canonical_ready"):
+        return "PRIORITY_NOW", "CURRENT_CANONICAL_READY"
+    if flags["invalid"]:
+        return "CURRENTLY_INVALID", "CURRENT_STATE_INVALID_OR_HARD_BLOCKED"
+    if flags["reclaim"]:
+        return "REENTRY_WATCH", "CURRENT_RECLAIM_REQUALIFICATION"
+    if flags["extended"]:
+        return "CAPTURED_BUT_EXTENDED", "CURRENT_EXTENSION_OR_ANTI_CHASE_CONTEXT"
+    if flags["near"]:
+        return "NEAR_ENTRY", "CURRENT_RETEST_SECOND_LEG_OR_EARLY_ARMED"
+    if flags["stale"] and not row.get("opportunity_id"):
+        return "STALE_OR_SUPERSEDED", "SOURCE_STALE_WITHOUT_CURRENT_BS_IDENTITY"
+    if flags["history_only"] and not row.get("opportunity_id"):
+        return "HISTORY_ONLY", "RECENT_READY_NOT_BOUND_TO_CURRENT_OPPORTUNITY"
+    return "WATCH_BUILDING", "CURRENT_PROTECTED_CANDIDATE_NOT_YET_ACTIONABLE"
+
+
+def _opportunity_rows(unified_opportunities: list[dict], rows: dict) -> dict[str, list[dict]]:
+    by_symbol = defaultdict(list)
+    for raw in unified_opportunities:
+        if not isinstance(raw, dict):
+            continue
+        symbol = _symbol(raw.get("symbol"))
+        opportunity_id = raw.get("opportunity_id")
+        if not symbol or not opportunity_id:
+            continue
+        row = _ensure(rows, symbol, opportunity_id)
+        by_symbol[symbol].append(row)
+        sources = {
+            str(v).upper()
+            for v in _as_list(raw.get("sources"))
+            if v not in (None, "")
+        }
+        for prov in _as_list(raw.get("source_provenance")):
+            if not isinstance(prov, dict):
+                continue
+            source = str(prov.get("source") or "").upper()
+            if source:
+                sources.add(source)
+                _mark_source(row, source, freshness=prov.get("observed_at"))
+        if raw.get("pure_bs_selected") is True:
+            sources.add("PURE_BS")
+            row["pure_bs_rank"] = raw.get("pure_bs_rank")
+            row["protected_reason"].add("PURE_BS_SELECTED")
+        if raw.get("fresh_rotation_top10") is True:
+            sources.add("FRESH_ROTATION")
+            row["fresh_rotation_rank"] = raw.get("fresh_rotation_rank")
+            row["protected_reason"].add("FRESH_ROTATION_TOP10")
+        if raw.get("fast_strength_active") is True:
+            sources.add("FAST_STRENGTH")
+            row["protected_reason"].add("FAST_STRENGTH_ACTIVE")
+        for source in sources:
+            _mark_source(row, source)
+        evidence = _as_dict(raw.get("fast_strength_evidence"))
+        state = (
+            evidence.get("qualification_status")
+            or evidence.get("state")
+            or raw.get("early_spot_expansion_state")
+        )
+        row["fast_strength_state"] = state
+        _flag_from_text(
+            row,
+            state,
+            raw.get("confirmation_path"),
+            raw.get("early_spot_expansion_state"),
+        )
+    return by_symbol
+
+
+
+PRIMARY4_ELIGIBLE_DISPOSITIONS = {
+    "PRIORITY_NOW",
+    "NEAR_ENTRY",
+    "REENTRY_WATCH",
+    "WATCH_BUILDING",
+}
+
+PRIMARY4_DISCOVERY_SOURCES = {
+    "PURE_BS",
+    "FRESH_ROTATION",
+    "FAST_STRENGTH",
+    "EARLY_EVIDENCE",
+    "CURRENT_CANONICAL_READY",
+}
+
+
+def _rank_or_inf(value: Any) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 10**9
+
+
+def _primary4_eligibility(row: dict) -> tuple[bool, str | None]:
+    disposition = str(row.get("current_disposition") or "")
+    identity_quality = str(row.get("identity_quality") or "")
+    sources = set(row.get("source_membership") or [])
+
+    if identity_quality == "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES":
+        return False, "EXCLUDED_IDENTITY_AMBIGUOUS"
+
+    if disposition not in PRIMARY4_ELIGIBLE_DISPOSITIONS:
+        return False, f"EXCLUDED_DISPOSITION_{disposition or 'UNKNOWN'}"
+
+    if disposition == "WATCH_BUILDING":
+        if not row.get("opportunity_id"):
+            return False, "EXCLUDED_WATCH_NO_CURRENT_OPPORTUNITY"
+        if "CURRENT_CANONICAL_PLAN" not in sources:
+            return False, "EXCLUDED_WATCH_NO_CURRENT_CANONICAL_PLAN"
+        if not (sources & PRIMARY4_DISCOVERY_SOURCES):
+            return False, "EXCLUDED_WATCH_WEAK_EVIDENCE"
+
+    if not row.get("opportunity_id") and disposition != "PRIORITY_NOW":
+        return False, "EXCLUDED_NO_EXACT_OPPORTUNITY_IDENTITY"
+
+    return True, None
+
+
+def _primary4_sort_key(row: dict) -> tuple:
+    """Deterministic semantic ordering. This is not a trade/confidence score."""
+
+    disposition_order = {
+        "PRIORITY_NOW": 0,
+        "NEAR_ENTRY": 1,
+        "REENTRY_WATCH": 2,
+        "WATCH_BUILDING": 3,
+    }
+    sources = set(row.get("source_membership") or [])
+    return (
+        disposition_order.get(str(row.get("current_disposition") or ""), 99),
+        0 if row.get("canonical_ready") else 1,
+        0 if "FAST_STRENGTH" in sources else 1,
+        0 if "FRESH_ROTATION" in sources else 1,
+        0 if "PURE_BS" in sources else 1,
+        0 if "EARLY_EVIDENCE" in sources else 1,
+        _rank_or_inf(row.get("fresh_rotation_rank")),
+        _rank_or_inf(row.get("pure_bs_rank")),
+        _rank_or_inf(row.get("market_rank")),
+        str(row.get("symbol") or ""),
+        str(row.get("opportunity_id") or ""),
+    )
+
+
+def _apply_primary4_selection(rows: list[dict], target_slots: int = 4) -> dict:
+    eligible = []
+    for row in rows:
+        ok, exclusion = _primary4_eligibility(row)
+        row["primary4_slot"] = None
+        if ok:
+            eligible.append(row)
+            row["included_in_primary_4"] = False
+            row["exclusion_reason"] = "EXCLUDED_PRIMARY4_CAPACITY"
+            row["primary4_selection_state"] = "QUALIFIED_NOT_SELECTED"
+        else:
+            row["included_in_primary_4"] = False
+            row["exclusion_reason"] = exclusion
+            row["primary4_selection_state"] = "EXCLUDED"
+
+    eligible.sort(key=_primary4_sort_key)
+    selected = eligible[:target_slots]
+    for slot, row in enumerate(selected, start=1):
+        row["included_in_primary_4"] = True
+        row["exclusion_reason"] = None
+        row["primary4_selection_state"] = "SELECTED_PRIMARY_4"
+        row["primary4_slot"] = slot
+
+    slots = []
+    for slot in range(1, target_slots + 1):
+        if slot <= len(selected):
+            row = selected[slot - 1]
+            slots.append({
+                "slot": slot,
+                "state": "SELECTED",
+                "symbol": row.get("symbol"),
+                "opportunity_id": row.get("opportunity_id"),
+                "current_disposition": row.get("current_disposition"),
+            })
+        else:
+            slots.append({
+                "slot": slot,
+                "state": "EMPTY",
+                "symbol": None,
+                "opportunity_id": None,
+                "current_disposition": None,
+                "reason": "NO_QUALIFIED_CURRENT_CANDIDATE",
+            })
+
+    omitted_without_reason = [
+        row for row in rows
+        if row.get("included_in_primary_4") is False
+        and not row.get("exclusion_reason")
+    ]
+    if omitted_without_reason:
+        raise ValueError("PRIMARY4_OMISSION_GUARD_FAILED")
+
+    return {
+        "selected": selected,
+        "slots": slots,
+        "eligible_count": len(eligible),
+        "omitted_without_reason_count": 0,
+    }
+
+
+def build_candidate_reconciliation(
+    *,
+    unified_opportunities: list[dict],
+    canonical_contexts: list[dict],
+    ready_pending_positions: list[dict],
+    early_evidence_candidates: list[dict],
+    signal_history: list[dict],
+    market_movers: dict,
+    evaluated_at: Any,
+    recent_ready_seconds: int = 86400,
+    enable_primary4: bool = False,
+) -> dict:
+    """Build candidate reconciliation; K2 selector is opt-in for runtime cutover."""
+
+    now = _utc(evaluated_at) or datetime.now(timezone.utc)
+    rows: dict[tuple[str, str], dict] = {}
+    by_symbol = _opportunity_rows(_as_list(unified_opportunities), rows)
+
+    contexts = {
+        str(raw.get("opportunity_id")): raw
+        for raw in _as_list(canonical_contexts)
+        if isinstance(raw, dict) and raw.get("opportunity_id")
+    }
+    for opportunity_id, context in contexts.items():
+        symbol = _symbol(context.get("symbol"))
+        if not symbol:
+            matching = [
+                row for row in rows.values()
+                if str(row.get("opportunity_id") or "") == opportunity_id
+            ]
+            symbol = matching[0]["symbol"] if matching else ""
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id)
+        _mark_source(row, "CURRENT_CANONICAL_PLAN", "CURRENT_CANONICAL_CONTEXT")
+        row["plan_status"] = context.get("plan_status")
+        row["current_plan_available"] = bool(context.get("entry_reference") or context.get("entry"))
+        blockers = context.get("reason_codes") or context.get("failures")
+        _set_blockers(row, blockers)
+        _flag_from_text(row, context.get("plan_status"), blockers)
+
+    for plan in _as_list(ready_pending_positions):
+        if not isinstance(plan, dict):
+            continue
+        symbol = _symbol(plan.get("symbol"))
+        opportunity_id = plan.get("opportunity_id")
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id, suffix=":READY")
+        _mark_source(row, "CURRENT_CANONICAL_READY", "CURRENT_READY_PENDING")
+        row["canonical_ready"] = str(plan.get("position_state") or "").upper() == "READY"
+        row["current_plan_available"] = True
+        row["generation_id"] = plan.get("generation_id") or row.get("generation_id")
+        row["generation_instance_id"] = (
+            plan.get("generation_instance_id") or row.get("generation_instance_id")
+        )
+        row["plan_status"] = "CANONICAL_READY" if row["canonical_ready"] else row.get("plan_status")
+
+    for evidence in _as_list(early_evidence_candidates):
+        if not isinstance(evidence, dict):
+            continue
+        symbol = _symbol(evidence.get("symbol"))
+        opportunity_id = evidence.get("current_opportunity_id")
+        if not symbol:
+            continue
+        row = _ensure(rows, symbol, opportunity_id, suffix=":EARLY")
+        _mark_source(row, "EARLY_EVIDENCE", "EARLY_EVIDENCE_MUST_REVIEW", evidence.get("freshness_state"))
+        for source in _as_list(evidence.get("external_sources")):
+            if source:
+                _mark_source(row, str(source).upper())
+        row["generation_id"] = evidence.get("current_generation_id") or row.get("generation_id")
+        row["generation_instance_id"] = (
+            evidence.get("current_generation_instance_id") or row.get("generation_instance_id")
+        )
+        row["current_plan_available"] = (
+            bool(evidence.get("current_plan_available")) or row.get("current_plan_available")
+        )
+        row["canonical_ready"] = bool(evidence.get("current_ready")) or row.get("canonical_ready")
+        row["plan_status"] = evidence.get("current_bs_status") or row.get("plan_status")
+        _set_blockers(row, evidence.get("current_blockers") or evidence.get("current_blocker"))
+        internal = _as_dict(evidence.get("internal_current_state"))
+        row["extension_flag"] = internal.get("extension_flag") or row.get("extension_flag")
+        state = internal.get("activity_state") or internal.get("sonar_state")
+        peak_state = evidence.get("internal_peak_state")
+        if state or peak_state:
+            row["fast_strength_state"] = peak_state or state
+        freshness = str(evidence.get("freshness_state") or "").upper()
+        if freshness == "STALE":
+            row["_flags"]["stale"] = True
+        _flag_from_text(
+            row,
+            evidence.get("current_bs_status"),
+            row.get("current_blockers"),
+            state,
+            peak_state,
+            row.get("extension_flag"),
+        )
+
+    current_ids = {
+        str(row.get("opportunity_id"))
+        for row in rows.values()
+        if row.get("opportunity_id")
+    }
+    for signal in _as_list(signal_history):
+        if not isinstance(signal, dict):
+            continue
+        decision_at = _utc(signal.get("decision_at") or signal.get("created_at"))
+        if decision_at is None or (now - decision_at).total_seconds() > recent_ready_seconds:
+            continue
+        symbol = _symbol(signal.get("symbol"))
+        opportunity_id = signal.get("opportunity_id")
+        if not symbol:
+            continue
+        same_current = opportunity_id and str(opportunity_id) in current_ids
+        row = _ensure(
+            rows,
+            symbol,
+            opportunity_id if same_current else None,
+            suffix=":RECENT_READY_HISTORY",
+        )
+        _mark_source(row, "RECENT_CANONICAL_READY", (
+            "RECENT_READY_SAME_OPPORTUNITY" if same_current else "RECENT_READY_HISTORY"
+        ), signal.get("decision_at"))
+        if same_current:
+            row["generation_id"] = signal.get("generation_id") or row.get("generation_id")
+        else:
+            row["_flags"]["history_only"] = True
+
+    movers = _as_dict(market_movers)
+    mover_freshness = movers.get("captured_at_utc") or movers.get("evaluated_at")
+    symbol_rows = defaultdict(list)
+    for row in rows.values():
+        symbol_rows[row["symbol"]].append(row)
+    for mover in _as_list(movers.get("gainers")):
+        if not isinstance(mover, dict):
+            continue
+        symbol = _symbol(mover.get("symbol"))
+        if not symbol:
+            continue
+        exact_current = [r for r in symbol_rows.get(symbol, []) if r.get("opportunity_id")]
+        if len(exact_current) == 1:
+            row = exact_current[0]
+        else:
+            row = _ensure(rows, symbol, None, suffix=":MARKET_MOVER")
+            if len(exact_current) > 1:
+                row["identity_quality"] = "AMBIGUOUS_SYMBOL_MULTIPLE_CURRENT_OPPORTUNITIES"
+        _mark_source(row, "MARKET_MOVER", "MARKET_WIDE_GAINER", mover_freshness)
+        row["market_rank"] = mover.get("rank") or mover.get("market_rank")
+        _flag_from_text(row, mover.get("stage"), mover.get("extension_flag"))
+
+    rendered = []
+    for row in rows.values():
+        if not row["source_membership"]:
+            continue
+        disposition, reason = _final_disposition(row)
+        operational_explanation = _operational_explanation(row, disposition)
+        if disposition not in DISPOSITIONS:
+            raise ValueError(f"INVALID_RECONCILIATION_DISPOSITION:{disposition}")
+        rendered.append({
+            "symbol": row["symbol"],
+            "opportunity_id": row.get("opportunity_id"),
+            "generation_id": row.get("generation_id"),
+            "generation_instance_id": row.get("generation_instance_id"),
+            "source_membership": sorted(row["source_membership"]),
+            "protected_reason": sorted(row["protected_reason"]),
+            "current_disposition": disposition,
+            "disposition_reason": reason,
+            "operational_explanation": operational_explanation,
+            "included_in_primary_4": None,
+            "exclusion_reason": "PRIMARY4_SELECTOR_NOT_ACTIVE_K1",
+            "primary4_selection_state": "NOT_EVALUATED_K1",
+            "source_freshness": dict(row.get("source_freshness") or {}),
+            "current_blocker": row.get("current_blocker"),
+            "current_blockers": list(row.get("current_blockers") or []),
+            "plan_status": row.get("plan_status"),
+            "canonical_ready": bool(row.get("canonical_ready")),
+            "current_plan_available": bool(row.get("current_plan_available")),
+            "fast_strength_state": row.get("fast_strength_state"),
+            "extension_flag": row.get("extension_flag"),
+            "pure_bs_rank": row.get("pure_bs_rank"),
+            "fresh_rotation_rank": row.get("fresh_rotation_rank"),
+            "market_rank": row.get("market_rank"),
+            "identity_quality": row.get("identity_quality"),
+            "evaluated_at": now.isoformat().replace("+00:00", "Z"),
+        })
+
+    primary4_result = None
+    if enable_primary4:
+        primary4_result = _apply_primary4_selection(rendered, target_slots=4)
+
+    disposition_counts = Counter(row["current_disposition"] for row in rendered)
+    source_counts = Counter(
+        source
+        for row in rendered
+        for source in row.get("source_membership", [])
+    )
+    rendered.sort(key=lambda row: (
+        {
+            "PRIORITY_NOW": 0,
+            "REENTRY_WATCH": 1,
+            "NEAR_ENTRY": 2,
+            "WATCH_BUILDING": 3,
+            "CAPTURED_BUT_EXTENDED": 4,
+            "CURRENTLY_INVALID": 5,
+            "STALE_OR_SUPERSEDED": 6,
+            "HISTORY_ONLY": 7,
+        }[row["current_disposition"]],
+        row["symbol"],
+        str(row.get("opportunity_id") or ""),
+    ))
+
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "evaluated_at": now.isoformat().replace("+00:00", "Z"),
+        "rows": rendered,
+        "counts": {
+            "protected_candidate_count": len(rendered),
+            "by_disposition": dict(sorted(disposition_counts.items())),
+            "by_source": dict(sorted(source_counts.items())),
+            "primary4_selected_count": (
+                len(primary4_result["selected"]) if primary4_result else 0
+            ),
+        },
+        "selection": (
+            {
+                "phase": "K2_OMISSION_GUARD_PRIMARY4",
+                "primary4_active": True,
+                "target_slots": 4,
+                "selected_count": len(primary4_result["selected"]),
+                "eligible_count": primary4_result["eligible_count"],
+                "empty_slot_count": 4 - len(primary4_result["selected"]),
+                "omitted_without_reason_count": primary4_result["omitted_without_reason_count"],
+                "slots": primary4_result["slots"],
+                "selection_method": "SEMANTIC_LEXICOGRAPHIC_NO_SCORE",
+                "padding_weak_candidates": False,
+                "omission_guard_active": True,
+            }
+            if primary4_result
+            else {
+                "phase": "K1_READ_MODEL_ONLY",
+                "primary4_active": False,
+                "target_slots": 4,
+                "padding_weak_candidates": False,
+            }
+        ),
+        "safety": {
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "presentation_only": True,
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "telegram_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        },
+    }

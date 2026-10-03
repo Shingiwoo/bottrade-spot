@@ -365,3 +365,73 @@ def test_parse_trade_rows_accepts_canonical_four_char_symbol():
     assert parsed[0]["symbol"] == "ARBU"
     assert parsed[0]["base_asset"] == "ARB"
     assert parsed[0]["quote_asset"] == "U"
+
+
+def test_parse_trade_rows_accepts_three_char_canonical_symbol():
+    exchange = parse_exchange_info({
+        "symbols": [{
+            "symbol": "REU",
+            "baseAsset": "RE",
+            "quoteAsset": "U",
+            "status": "TRADING",
+            "isSpotTradingAllowed": True,
+        }]
+    })
+    row = trade_row(symbol="REU", trade_id=78)
+    row["commissionAsset"] = "U"
+    parsed = parse_trade_rows(
+        "REU",
+        [row],
+        exchange_symbols=exchange,
+        quote_assets=(),
+    )
+    assert parsed[0]["symbol"] == "REU"
+    assert parsed[0]["base_asset"] == "RE"
+    assert parsed[0]["quote_asset"] == "U"
+
+
+def test_parse_trade_rows_accepts_unicode_alphanumeric_canonical_symbol():
+    symbol = "币安人生U"
+    exchange = parse_exchange_info({
+        "symbols": [{
+            "symbol": symbol,
+            "baseAsset": "币安人生",
+            "quoteAsset": "U",
+            "status": "TRADING",
+            "isSpotTradingAllowed": True,
+        }]
+    })
+    row = trade_row(symbol=symbol, trade_id=79)
+    row["commissionAsset"] = "U"
+    parsed = parse_trade_rows(
+        symbol,
+        [row],
+        exchange_symbols=exchange,
+        quote_assets=(),
+    )
+    assert parsed[0]["symbol"] == symbol
+    assert parsed[0]["base_asset"] == "币安人生"
+    assert parsed[0]["quote_asset"] == "U"
+
+
+def test_symbol_validation_still_rejects_separators():
+    exchange = parse_exchange_info({
+        "symbols": [{
+            "symbol": "AAAUSDT",
+            "baseAsset": "AAA",
+            "quoteAsset": "USDT",
+            "status": "TRADING",
+            "isSpotTradingAllowed": True,
+        }]
+    })
+    try:
+        parse_trade_rows(
+            "AAA/USDT",
+            [trade_row(symbol="AAA/USDT", trade_id=80)],
+            exchange_symbols=exchange,
+            quote_assets=(),
+        )
+    except TradeFillLedgerError as exc:
+        assert "INVALID_SYMBOL" in str(exc)
+    else:
+        raise AssertionError("separator must be rejected")

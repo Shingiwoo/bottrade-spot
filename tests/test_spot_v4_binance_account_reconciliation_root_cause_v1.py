@@ -77,3 +77,63 @@ def test_four_char_alt_pair_symbol_is_supported():
     assert out["forensic_status_counts"] == {
         "QUANTITY_RECONCILED_BY_ALTERNATE_SPOT_PAIRS":1
     }
+
+
+class FakeThreeChar(Fake):
+    def exchange_info_payload(self):
+        return {"symbols":[
+            {"symbol":"REUSDT","baseAsset":"RE","quoteAsset":"USDT","status":"TRADING","isSpotTradingAllowed":True},
+            {"symbol":"REU","baseAsset":"RE","quoteAsset":"U","status":"TRADING","isSpotTradingAllowed":True},
+        ]}
+
+    def trade_rows_through_end(self,symbol,*,end_ms):
+        self.trade_request_count += 1
+        rows = [{
+            "symbol":"REU","id":1,"orderId":101,"orderListId":-1,
+            "price":"1","qty":"2","quoteQty":"2","commission":"0",
+            "commissionAsset":"U","time":500,"isBuyer":True,
+            "isMaker":False,"isBestMatch":True,
+        }]
+        return rows, {
+            "coverage_complete_through_window_end": True,
+            "coverage_reason": "FROM_ID_ZERO_EXHAUSTED",
+            "pages": 1,
+            "rows": len(rows),
+            "requests_used": 1,
+        }
+
+
+def test_three_char_alt_pair_symbol_is_supported():
+    a40_payload = {
+        "status":"PASS_A4_0_ACCOUNTING_RECONCILIATION_GATE",
+        "assets":[{
+            "asset":"RE",
+            "classification":"OPENING_QUANTITY_PRESENT_COST_UNKNOWN",
+            "reconstructed_opening_residual_quantity":"7",
+        }],
+    }
+    a41_payload = {
+        "status":"PASS_A4_1_OPENING_BASIS_NONTRADE_EVIDENCE",
+        "schema_version":"1.1.0",
+        "prefix_coverage_incomplete_symbol_count":0,
+        "window":{"start_ms":1000,"end_ms":2000},
+        "asset_evidence":[{
+            "asset":"RE",
+            "a4_0_classification":"OPENING_QUANTITY_PRESENT_COST_UNKNOWN",
+            "symbols":["REUSDT"],
+            "evidence_status":"TRADE_DERIVED_BASIS_AVAILABLE_NONTRADE_PROOF_PENDING",
+            "trade_derived_opening_quantity":"5",
+            "in_window_flexible_reward_amount":"0",
+        }],
+    }
+    out=build_reconciliation_root_cause(
+        object(),
+        a40_payload=a40_payload,
+        a41_payload=a41_payload,
+        client=FakeThreeChar(True),
+    )
+    assert out["alternate_symbol_count"] == 1
+    assert out["alternate_trade_event_count"] == 1
+    assert out["forensic_status_counts"] == {
+        "QUANTITY_RECONCILED_BY_ALTERNATE_SPOT_PAIRS":1
+    }

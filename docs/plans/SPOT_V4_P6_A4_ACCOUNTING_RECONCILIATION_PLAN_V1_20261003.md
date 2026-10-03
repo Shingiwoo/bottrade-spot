@@ -734,3 +734,217 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_SYMBOL_VALIDATOR_FIX-3b40c21f-20261003T011704Z/
 deploy.receipt.json
 ~~~
+
+
+## A4.2 canonical Binance symbol normalization — 2026-10-03
+
+The second live A4.2 run failed in controlled mode with:
+
+~~~text
+ERROR = INVALID_SYMBOL:REU
+~~~
+
+Current Binance Spot metadata confirms `REU` is a valid TRADING symbol with
+base `RE` and quote `U`.
+
+A full current exchangeInfo validation also showed that a fixed ASCII regex is
+not a correct Binance symbol contract:
+
+~~~text
+TRADING Spot symbols = 1372
+minimum symbol length = 3
+maximum symbol length = 15
+3-character symbols present = YES
+4-character symbols present = YES
+current non-ASCII alphanumeric symbols present = YES
+~~~
+
+The previous regex-based policy has therefore been replaced by bounded
+Unicode-alphanumeric normalization:
+
+~~~text
+2 <= len(symbol) <= 30
+AND symbol.isalnum()
+~~~
+
+Pair metadata still comes from Binance `exchangeInfo`; arbitrary separators
+such as `AAA/USDT` remain invalid.
+
+Repair:
+
+~~~text
+PR = 681
+DEPLOY_SHA = b8cb20d95c415558c77e758fa3ab44cf9d12189f
+current Spot universe validation = 1372/1372 PASS
+focused/runtime tests = 22/22 PASS
+source/runtime parity = 1/1 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Regression coverage includes four-character, three-character, Unicode
+alphanumeric, and invalid-separator symbols.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_CANONICAL_SYMBOL_FIX-b8cb20d9-20261003T013151Z/
+deploy.receipt.json
+~~~
+
+
+## P6 A4.2.1 pre-window cashflow forensic — 2026-10-03
+
+Live A4.2 alternate-pair forensic passed:
+
+~~~text
+alternate symbols = 27/27 complete
+alternate trade events = 0
+candidate assets = 10
+NO_ALT_PAIR_TRADE_EVIDENCE_GAP_REMAINS = 10
+~~~
+
+Therefore alternate Spot pairs are ruled out for the current cohort.
+
+The 10 candidates' pre-window trade history extends as far as 162.85 days
+before the accounting-window start. A3.1 canonical only supplies the aligned
+accounting-window cashflow, so a separate pre-window forensic is required
+before interpreting the remaining quantity gap as unexplained.
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_PREWINDOW_CASHFLOW_FORENSIC_V1@1.0.0
+PR = 684
+DEPLOY_SHA = ef93606a0a784070f334ae003c5a3881fa9e1b0e
+focused/runtime tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Coverage contract:
+
+~~~text
+requested pre-window lookback = 179 days
+deposit/withdraw segment size = 89 days
+universal-transfer recency cap = 180 days from run time
+overall completeness = PARTIAL
+~~~
+
+Only successful deposits, completed withdrawals, and CONFIRMED Spot-adjacent
+universal transfers contribute quantity deltas. Non-success events remain
+evidence but contribute zero.
+
+This stage is forensic-only; it does not mutate A3.1 canonical and does not
+enable realized PnL.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_1_PREWINDOW_CASHFLOW-ef93606a-20261003T014345Z/
+deploy.receipt.json
+~~~
+
+
+## P6 A4.2.2 Asset Dividend + Dust forensic — 2026-10-03
+
+Live A4.2.1 acceptance:
+
+~~~text
+status = PASS_A4_2_1_PREWINDOW_CASHFLOW_FORENSIC
+candidate assets = 10
+all pre-window cashflow events = 6
+candidate pre-window cashflow events = 0
+NO_PREWINDOW_CASHFLOW_EVIDENCE_GAP_REMAINS = 10
+realized_pnl_ready = false
+~~~
+
+The six observed universal-transfer rows were unrelated to the 10 unresolved
+candidate assets, and no candidate deposit or withdrawal rows were present.
+
+A4.2.2 therefore adds the next bounded read-only evidence sources:
+
+~~~text
+GET /sapi/v1/asset/assetDividend
+GET /sapi/v1/asset/dribblet
+~~~
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_DIVIDEND_DUST_FORENSIC_V1@1.0.0
+PR = 688
+DEPLOY_SHA = e294b614e379b969c46701281b077a9ebad68d10
+focused/runtime tests = 4/4 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Semantics are deliberately conservative:
+
+- Asset Dividend is queried per unresolved asset in 89-day segments with
+  `limit=500`.
+- Dividend `direction` values are retained as source evidence but are not
+  converted into quantity deltas because the current endpoint documentation
+  exposes the field without defining its numeric semantics sufficiently for
+  accounting use.
+- Dust applies only explicit source-asset outflow:
+  `fromAsset.amount`.
+- Dust target-side fields are preserved but not promoted into net target
+  quantity.
+- Dust history is explicitly PARTIAL because the endpoint returns only the
+  latest 100 records.
+- Realized PnL remains disabled even when Dust evidence numerically matches a
+  quantity gap.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_2_DIVIDEND_DUST-e294b614-20261003T015341Z/
+deploy.receipt.json
+~~~
+
+
+## Scope pivot — Account Performance V1
+
+Operator priority changed after A4.2/A4.2.1 forensic work.
+
+The goal is no longer to reconstruct every sub-$1 asset before exposing useful
+account reporting. The canonical reporting path is now:
+
+~~~text
+fresh A2 NAV
++
+aligned A3.1/A3.2
++
+current-price >= $1 detailed trade accounting
++
+deposit / withdrawal separated from trade PnL
+↓
+DAILY / WEEKLY / MONTHLY ACCOUNT PERFORMANCE
+~~~
+
+Coin price policy:
+
+~~~text
+current price < $1:
+    exclude from detailed realized trade-PnL
+    keep inside NAV
+
+current price >= $1:
+    full fromId=0 trade-history scan
+    moving weighted average cost
+    realized SELL-fill PnL
+    fail/exclude symbol if basis cannot be proven
+~~~
+
+A4.2.2 Dividend/Dust remains available as forensic research but is
+`NOT_BLOCKING_ACCOUNT_PERFORMANCE_V1`.
+
+Implementation PR #692; deployed SHA
+`e43a40f3bff688ee03492ed0f8d30b49919934d7`.

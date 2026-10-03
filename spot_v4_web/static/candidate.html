@@ -108,9 +108,9 @@
       <section class="workspace-modal-card workspace-modal-card-wide">
         <header class="workspace-modal-head">
           <div>
-            <div class="eyebrow">P7 · BROWSER LOCAL ALERTS</div>
+            <div class="eyebrow">P7 · SERVER EVALUATED ALERTS</div>
             <h2 id="alertModalTitle">Alerts</h2>
-            <p class="muted">Price / Move / BS Entry / Custom Plan · no BS or BE authority.</p>
+            <p class="muted">P7 server is the durable evaluator. Browser is UI cache + optional Web notification; Telegram is event-only. No BS or BE authority.</p>
           </div>
           <div class="workspace-modal-head-actions">
             <span id="alertStatusLabel" class="performance-note">0 ARMED</span>
@@ -122,7 +122,7 @@
         <nav class="modal-tabs" aria-label="Alert sections">
           <button class="modal-tab is-active" type="button" data-alert-tab="create">Create Alert</button>
           <button class="modal-tab" type="button" data-alert-tab="custom">Custom Plan</button>
-          <button class="modal-tab" type="button" data-alert-tab="saved">Saved Alerts</button>
+          <button class="modal-tab" type="button" data-alert-tab="saved">Active Alerts</button>
         </nav>
         <div class="workspace-modal-body">
           <section class="alert-modal-panel is-active" data-alert-panel="create">
@@ -219,9 +219,9 @@
           <section class="alert-modal-panel" data-alert-panel="saved" hidden>
             <div class="modal-section-head">
               <div>
-                <div class="eyebrow">BROWSER LOCAL STORAGE</div>
-                <h3>Saved Alerts</h3>
-                <p class="muted">ARMED dapat di-cancel. TRIGGERED / CANCELLED / EXPIRED dapat dihapus.</p>
+                <div class="eyebrow">LOCAL UI CACHE · SERVER MIRROR</div>
+                <h3>Active Alerts</h3>
+                <p class="muted">Hanya alarm yang masih menunggu trigger ditampilkan di sini. EXPIRED, CANCELLED, one-shot TRIGGERED, dan Custom Plan setelah trigger otomatis keluar dari cache UI; evidence tetap di server.</p>
               </div>
             </div>
             <div class="candidate-alert-preview-grid candidate-alert-engine-grid">
@@ -230,13 +230,13 @@
                 <div id="alertEngineStatus" class="candidate-alert-engine-status">No alerts armed.</div>
               </div>
               <div class="alert-engine-note">
-                <p class="muted">Web Notification diminta hanya saat ARM. Lifecycle tetap tersimpan di browser walau permission ditolak.</p>
+                <p class="muted">Web Notification adalah delivery opsional di browser. Server P7 tetap mengevaluasi durable alert; Telegram hanya dikirim setelah actual trigger event.</p>
               </div>
             </div>
       <div class="panel-head candidate-alert-list-head">
         <div>
-          <h3>Alert Lifecycle</h3>
-          <p class="muted">ARMED → TRIGGERED / CANCELLED / EXPIRED. One-shot default.</p>
+          <h3>Active Alert Queue</h3>
+          <p class="muted">Daftar ini hanya untuk alarm aktif/menunggu. Event berpindah ke Live/Telegram; terminal evidence tetap disimpan server.</p>
         </div>
       </div>
       <div id="alertRows" class="candidate-alert-rows">
@@ -382,6 +382,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=lwc1a1"></script>
+  <script src="/static/candidate-workspace.js?v=alert3a3"></script>
 </body>
 </html>

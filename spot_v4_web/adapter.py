@@ -7,9 +7,11 @@ import hashlib
 import json
 from pathlib import Path
 
+from .candidate_reconciliation import build_candidate_reconciliation
+
 OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 PAPER = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-TERMINAL = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
+TERMINAL = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
 MAX_AGE_SECONDS = 1200  # UI freshness; never a trading policy.
 
 
@@ -52,6 +54,91 @@ def digest(value):
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True,
                      separators=(",", ":"), default=str).encode()
     return hashlib.sha256(raw).hexdigest()
+
+
+def _economic_position_projection(signal):
+    """Project PAPER economic exposure without mutating producer history.
+
+    Modern rows must agree with their persisted position_state. Legacy rows
+    created before position_state existed are reconstructed from the same first
+    causal close semantics used by the current Signal Dev producer.
+    """
+    candidates = []
+
+    def add(value, priority, position, reason):
+        if value in (None, ""):
+            return
+        candidates.append((stamp(value), priority, position, reason))
+
+    add(signal.get("execution_rejected_at"), 0,
+        "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED")
+    add(signal.get("duplicate_owner_reconciliation_at"), 1,
+        "CLOSED_DUPLICATE_OWNER_RECONCILIATION", "DUPLICATE_OWNER_RECONCILIATION")
+    add(signal.get("pre_tp1_failure_exit_at"), 2,
+        "CLOSED_PRE_TP1_FAILURE", "PRE_TP1_FAILURE_EXIT")
+    add(signal.get("invalid_at"), 3,
+        "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
+
+    state = str(signal.get("state") or "")
+    if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
+        add(signal.get("observed_at"), 0,
+            "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED_STATE_FALLBACK")
+    if state == "INVALID" and not signal.get("invalid_at"):
+        add(signal.get("observed_at"), 3,
+            "CLOSED_INVALID", "INVALID_STATE_FALLBACK")
+
+    exit_plan = signal.get("exit_plan")
+    exit_plan = exit_plan if isinstance(exit_plan, dict) else {}
+    first_hit = signal.get("first_hit_at")
+    first_hit = first_hit if isinstance(first_hit, dict) else {}
+    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1":
+        add(first_hit.get("TP1"), 4, "CLOSED_TP1", "FULL_TP1_V1")
+
+    if not candidates and state in {"CLOSED", "WINDOW_COMPLETE"}:
+        add(signal.get("position_closed_at") or signal.get("observed_at"), 5,
+            "CLOSED", state)
+
+    if candidates:
+        closed_at, _priority, projected_state, reason = min(
+            candidates, key=lambda item: (item[0], item[1])
+        )
+        projected_closed_at = closed_at.isoformat().replace("+00:00", "Z")
+    elif signal.get("fill_at"):
+        projected_state = "OPEN"
+        projected_closed_at = None
+        reason = "NO_CAUSAL_CLOSE_EVENT"
+    else:
+        projected_state = "READY"
+        projected_closed_at = None
+        reason = "NOT_FILLED"
+
+    persisted_state = str(signal.get("position_state") or "").upper()
+    persisted_closed_at = signal.get("position_closed_at")
+    projection_source = "PERSISTED"
+    if persisted_state:
+        require(
+            persisted_state == projected_state,
+            "PAPER_ECONOMIC_STATE_MISMATCH",
+        )
+        if persisted_state.startswith("CLOSED_") and persisted_closed_at:
+            require(
+                stamp(persisted_closed_at) == stamp(projected_closed_at),
+                "PAPER_ECONOMIC_CLOSE_TIME_MISMATCH",
+            )
+    else:
+        projection_source = "LEGACY_DERIVED"
+
+    return {
+        "position_state": projected_state,
+        "position_closed_at": projected_closed_at,
+        "close_reason": reason,
+        "projection_source": projection_source,
+        "persisted_position_state": persisted_state or None,
+        "persisted_position_closed_at": persisted_closed_at,
+        "economic_terminal": (
+            projected_state == "CLOSED" or projected_state.startswith("CLOSED_")
+        ),
+    }
 
 
 def identity(row):
@@ -865,6 +952,37 @@ def blocker_explainability(
         "taxonomy_source": None,
     }
 
+def _execution_target_metrics(fill_price, invalid_below, targets):
+    try:
+        fill = float(fill_price)
+        invalid = float(invalid_below)
+    except (TypeError, ValueError):
+        fill = None
+        invalid = None
+    result = []
+    for raw in targets or []:
+        target = deepcopy(raw)
+        try:
+            price = float(target.get("price"))
+        except (TypeError, ValueError):
+            price = None
+        execution_return_pct = None
+        execution_rr = None
+        if (
+            fill is not None and fill > 0
+            and invalid is not None and fill > invalid
+            and price is not None and price > 0
+        ):
+            execution_return_pct = (price / fill - 1.0) * 100.0
+            execution_rr = (price - fill) / (fill - invalid)
+        target["plan_return_pct"] = target.get("return_pct")
+        target["plan_rr"] = target.get("rr")
+        target["execution_return_pct"] = execution_return_pct
+        target["execution_rr"] = execution_rr
+        result.append(target)
+    return result
+
+
 def project_signal(signal, ready, activation, public_ids):
     require(identity(signal) == identity(ready) and all(identity(signal)),
             "SIGNAL_IDENTITY_MISMATCH")
@@ -912,7 +1030,33 @@ def project_signal(signal, ready, activation, public_ids):
         "position_state", "position_closed_at",
         "pre_tp1_failure_exit_reason", "pre_tp1_failure_exit_mode",
         "duplicate_owner_reconciliation_reason",
+        "execution_rejected_at", "execution_rejected_price",
+        "execution_rejection_reasons", "execution_geometry_at_admission",
+        "execution_geometry_at_fill",
     )}
+    economic = _economic_position_projection(signal)
+    row["economic_position_state"] = economic["position_state"]
+    row["economic_position_closed_at"] = economic["position_closed_at"]
+    row["economic_close_reason"] = economic["close_reason"]
+    row["economic_projection_source"] = economic["projection_source"]
+    row["economic_position_state_persisted"] = economic["persisted_position_state"]
+    row["economic_position_closed_at_persisted"] = economic["persisted_position_closed_at"]
+    row["economic_terminal"] = economic["economic_terminal"]
+    row["targets"] = _execution_target_metrics(
+        signal.get("fill_price"), signal.get("invalid_below"), targets
+    )
+    tp1_execution = row["targets"][0] if row["targets"] else {}
+    tp1_edge = tp1_execution.get("execution_return_pct")
+    tp1_rr = tp1_execution.get("execution_rr")
+    execution_tp1_qualified = bool(
+        tp1_edge is not None and tp1_edge + 1e-9 >= 4.0
+        and tp1_rr is not None and tp1_rr + 1e-9 >= 2.0
+        and signal.get("execution_rejected_at") is None
+    )
+    row["execution_tp1_return_pct"] = tp1_edge
+    row["execution_tp1_rr"] = tp1_rr
+    row["execution_tp1_qualified"] = execution_tp1_qualified
+    row["execution_tp1_hit"] = bool(highest >= 1 and execution_tp1_qualified)
     assignment = public_ids.get(signal["signal_id"], {})
     row["public_signal_id"] = (
         assignment.get("public_signal_id")
@@ -1014,6 +1158,33 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         signals.append(project_signal(signal, ready, activation, assignments))
     require(len(signals) == status.get("signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
     require(len({s["signal_id"] for s in signals}) == len(signals), "DUPLICATE_PAPER_ID")
+    economic_closed = [row for row in signals if row.get("economic_terminal") is True]
+    economic_open = [
+        row for row in signals
+        if row.get("economic_position_state") in {"OPEN", "READY"}
+    ]
+    legacy_derived = [
+        row for row in signals
+        if row.get("economic_projection_source") == "LEGACY_DERIVED"
+    ]
+    require(
+        len(economic_closed) + len(economic_open) == len(signals),
+        "ECONOMIC_HISTORY_PROJECTION_INCOMPLETE",
+    )
+    performance_integrity = {
+        "status": "PASS",
+        "producer_signal_count": status.get("signal_count"),
+        "projected_signal_count": len(signals),
+        "economic_history_projected_count": len(economic_closed),
+        "economic_open_or_ready_count": len(economic_open),
+        "legacy_derived_count": len(legacy_derived),
+        "duplicate_signal_id_count": 0,
+        "unprojected_count": 0,
+        "producer_projection_parity": len(signals) == status.get("signal_count"),
+        "economic_partition_parity": (
+            len(economic_closed) + len(economic_open) == len(signals)
+        ),
+    }
     signals.sort(key=lambda row: row["decision_at"], reverse=True)
     active = [s for s in signals if not s["terminal"]]
     require(len(active) == status.get("active_signal_count"), "CONSUMER_SNAPSHOT_IN_PROGRESS")
@@ -1200,6 +1371,17 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
             market_movers = deepcopy(raw_market_movers)
             _annotate_market_movers(market_movers, resilience_index)
 
+    candidate_reconciliation = build_candidate_reconciliation(
+        unified_opportunities=opportunity.get("opportunities") or [],
+        canonical_contexts=canonical.get("contexts") or [],
+        ready_pending_positions=ready_pending_positions,
+        early_evidence_candidates=early_evidence_candidates,
+        signal_history=signals,
+        market_movers=market_movers,
+        evaluated_at=status.get("evaluated_at") or now.isoformat(),
+        enable_primary4=True,
+    )
+
     market_reference = major_reference or resilience_reference or {}
     if isinstance(market_reference, dict) and resilience_reference:
         # Preserve richer absolute reference from Major-Mover context while
@@ -1217,6 +1399,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
         "market_reference": market_reference,
+        "candidate_reconciliation": candidate_reconciliation,
         "market_pressure": {
             "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
             "source_error": resilience_error,
@@ -1234,6 +1417,7 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "ready_pending_positions": ready_pending_positions,
         "observation_monitoring": observation_monitoring,
         "signal_history": signals,
+        "performance_integrity": performance_integrity,
         "unified_counts": deepcopy(opportunity.get("counts", {})),
         "canonical_ready_count": len(feed["signals"]),
         "activation_watermark": activation["activated_at"],

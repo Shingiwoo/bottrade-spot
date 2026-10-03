@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import json
@@ -7,7 +8,7 @@ from pathlib import Path
 import threading
 import time
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -18,12 +19,25 @@ from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_sna
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 from .alert_data import AlertPriceError, SPOT_ALERT_PRICE_CACHE
+from .custom_signal_store import (
+    CustomSignalValidationError,
+    enqueue as enqueue_custom_signal,
+    feed as custom_signal_feed,
+)
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
                              "/home/coin_screener_v4_0_0_rc1_1/research"))
 DISCOVERY = Path(os.environ.get("BS_PRESENTATION_DISCOVERY_FILE",
                               "/home/market-intelligence-research/fresh_rotation_top10_latest.json"))
+CUSTOM_SIGNAL_ROOT = Path(os.environ.get(
+    "SPOT_V4_CUSTOM_SIGNAL_ROOT",
+    str(RESEARCH / "spot_v4_custom_signal_v1"),
+))
+ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
+    "BS_ACCOUNT_PERFORMANCE_FILE",
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v1/latest.json",
+))
 
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
@@ -61,6 +75,11 @@ def candidate_workspace():
 @app.get("/performance")
 def performance():
     return FileResponse(STATIC / "performance.html")
+
+
+@app.get("/account")
+def account_performance_page():
+    return FileResponse(STATIC / "account.html")
 
 
 @app.get("/observation")
@@ -779,6 +798,7 @@ def _live_root_payload(snapshot):
         "ui": ui,
         "market_reference": snapshot.get("market_reference") or {},
         "market_pressure": snapshot.get("market_pressure") or {},
+        "candidate_reconciliation": snapshot.get("candidate_reconciliation") or {},
         "unified_counts": snapshot.get("unified_counts") or {},
         "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,
         "rotation_candidates": list(snapshot.get("rotation_candidates") or [])[:10],
@@ -1098,7 +1118,8 @@ def _performance_status_matches(row, status):
     if status == "invalid":
         return row.get("lifecycle_state") == "INVALID"
     if status.startswith("tp") and status[2:].isdigit():
-        return int(row.get("highest_tp_hit") or 0) >= int(status[2:])
+        level = int(status[2:])
+        return bool(row.get("execution_tp1_hit")) and int(row.get("highest_tp_hit") or 0) >= level
     return True
 
 
@@ -1197,9 +1218,9 @@ def _performance_period_metadata(source, period):
 def _performance_lane_metric(rows, lane):
     lane_rows = [row for row in rows if _canonical_lane(row) == lane]
     filled = [row for row in lane_rows if row.get("fill_at") is not None]
-    tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in lane_rows)
+    tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in lane_rows)
     invalid_before_tp1 = sum(
-        row.get("position_state") == "CLOSED_INVALID"
+        (row.get("economic_position_state") or row.get("position_state")) == "CLOSED_INVALID"
         and int(row.get("highest_tp_hit") or 0) == 0
         for row in lane_rows
     )
@@ -1230,9 +1251,9 @@ def _performance_regime_rows(rows):
         regime = str(row.get("macro_regime") or "UNKNOWN")
         buckets.setdefault((lane, regime), []).append(row)
     for (lane, regime), group in sorted(buckets.items()):
-        tp1_plus = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in group)
+        tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in group)
         invalid_before_tp1 = sum(
-            row.get("position_state") == "CLOSED_INVALID"
+            (row.get("economic_position_state") or row.get("position_state")) == "CLOSED_INVALID"
             and int(row.get("highest_tp_hit") or 0) == 0
             for row in group
         )
@@ -1340,7 +1361,17 @@ def performance_latest(
             )
         ]
         filled = [row for row in rows if row.get("fill_at") is not None]
-        tp1_count = sum(int(row.get("highest_tp_hit") or 0) >= 1 for row in filled)
+        tp1_count = sum(bool(row.get("execution_tp1_hit")) for row in filled)
+        economic_closed = [
+            row for row in rows if row.get("economic_terminal") is True
+        ]
+        economic_tp1_count = sum(
+            bool(row.get("execution_tp1_hit")) for row in economic_closed
+        )
+        legacy_derived_count = sum(
+            row.get("economic_projection_source") == "LEGACY_DERIVED"
+            for row in rows
+        )
         summary = {
             "total": len(rows),
             "filled": len(filled),
@@ -1348,6 +1379,14 @@ def performance_latest(
             "terminal": sum(bool(row.get("terminal")) for row in rows),
             "tp1_count": tp1_count,
             "tp1_rate_pct": (100.0 * tp1_count / len(filled)) if filled else None,
+            "economic_history_denominator": len(economic_closed),
+            "economic_open_or_ready": len(rows) - len(economic_closed),
+            "economic_tp1_count": economic_tp1_count,
+            "economic_tp1_rate_pct": (
+                100.0 * economic_tp1_count / len(economic_closed)
+                if economic_closed else None
+            ),
+            "legacy_derived_count": legacy_derived_count,
             "scope": "FILTERED_COHORT",
         }
         rows, pagination = _page(rows, page, page_size)
@@ -1356,6 +1395,7 @@ def performance_latest(
             "schema_version": "2.0.0",
             "activation_watermark": source.get("activation_watermark"),
             "summary": summary,
+            "integrity": source.get("performance_integrity") or {},
             "period": _performance_period_metadata(source, period),
             "rows": rows,
             "pagination": pagination,
@@ -1364,6 +1404,58 @@ def performance_latest(
     except (Unavailable, KeyError, TypeError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, Unavailable) else "SOURCE_SCHEMA_INVALID"
         return _v2_unavailable_response(reason, model)
+
+
+
+
+@app.get("/api/v2/account/performance")
+def account_performance_latest():
+    model = "SPOT_V4_WEB_ACCOUNT_PERFORMANCE_READ_MODEL_V1"
+    try:
+        source = json.loads(ACCOUNT_PERFORMANCE_ARTIFACT.read_text(encoding="utf-8"))
+        if source.get("status") != "PASS_ACCOUNT_PERFORMANCE_V1":
+            raise ValueError("ACCOUNT_PERFORMANCE_NOT_PASS")
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "source_model": source.get("model"),
+            "source_schema_version": source.get("schema_version"),
+            "report_end_wib": source.get("report_end_wib"),
+            "account_snapshot": source.get("account_snapshot") or {},
+            "trade_scope": source.get("trade_scope") or {},
+            "periods": source.get("periods") or {},
+            "daily_trade_series": source.get("daily_trade_series") or [],
+            "included_realized_pnl_symbols": source.get("included_realized_pnl_symbols") or [],
+            "blocked_realized_pnl_symbols": source.get("blocked_realized_pnl_symbols") or [],
+            "result_scope": source.get("result_scope") or {},
+            "ui": {
+                "status": "FRESH",
+                "timezone": "Asia/Jakarta",
+                "presentation_only": True,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        }
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(status_code=503, content={
+            "model": model,
+            "schema_version": "1.0.0",
+            "detail": f"ACCOUNT_PERFORMANCE_UNAVAILABLE:{type(exc).__name__}",
+            "account_snapshot": {},
+            "trade_scope": {},
+            "periods": {},
+            "daily_trade_series": [],
+            "included_realized_pnl_symbols": [],
+            "blocked_realized_pnl_symbols": [],
+            "result_scope": {},
+            "ui": {
+                "status": "UNAVAILABLE",
+                "timezone": "Asia/Jakarta",
+                "presentation_only": True,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        })
 
 
 @app.get("/api/v2/sonar")
@@ -1989,44 +2081,43 @@ def candidate_workspace_context(symbol: str):
 
 
 @app.get("/api/v2/candidate-alert-snapshot/{symbol}")
-def candidate_alert_snapshot(symbol: str):
+def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, reconciliation_only: bool = False):
     model = "SPOT_V4_CANDIDATE_ALERT_SNAPSHOT_V1"
     try:
         normalized = _normalize_workspace_symbol(symbol)
         payload = _snapshot_cached()
-        producer_movers = payload.get("market_movers") or {}
-        if not isinstance(producer_movers, dict):
-            producer_movers = {}
-        MARKET_MOVER_STREAM.ensure_started(producer_movers)
-        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
-        if not symbol_status.get("universe_ready"):
-            return JSONResponse(status_code=503, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
-        if not symbol_status.get("supported"):
-            return JSONResponse(status_code=404, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
+        if not reconciliation_only:
+            producer_movers = payload.get("market_movers") or {}
+            if not isinstance(producer_movers, dict):
+                producer_movers = {}
+            MARKET_MOVER_STREAM.ensure_started(producer_movers)
+            symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+            if not symbol_status.get("universe_ready"):
+                return JSONResponse(status_code=503, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
+            if not symbol_status.get("supported"):
+                return JSONResponse(status_code=404, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
 
-        try:
-            market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
-        except AlertPriceError as exc:
+        if reconciliation_only:
             market = {
                 "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
                 "schema_version": "1.0.0",
@@ -2035,9 +2126,9 @@ def candidate_alert_snapshot(symbol: str):
                 "observed_at_utc": None,
                 "age_ms": None,
                 "stale": True,
-                "fetch_error": str(exc),
-                "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
-                "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                "fetch_error": "SKIPPED_RECONCILIATION_ONLY",
+                "source": "NOT_REQUESTED",
+                "source_endpoint_class": "NONE",
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
                 "browser_binance_connections": 0,
@@ -2047,6 +2138,30 @@ def candidate_alert_snapshot(symbol: str):
                     "stale_after_seconds": 10.0,
                 },
             }
+        else:
+            try:
+                market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
+            except AlertPriceError as exc:
+                market = {
+                    "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
+                    "schema_version": "1.0.0",
+                    "symbol": normalized,
+                    "price": None,
+                    "observed_at_utc": None,
+                    "age_ms": None,
+                    "stale": True,
+                    "fetch_error": str(exc),
+                    "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+                    "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "browser_binance_connections": 0,
+                    "cache": {
+                        "hit": False,
+                        "ttl_seconds": 2.0,
+                        "stale_after_seconds": 10.0,
+                    },
+                }
         candidates = payload.get("rotation_candidates") or []
         ready_rows = payload.get("ready_pending_positions") or []
         open_rows = payload.get("open_positions") or []
@@ -2074,12 +2189,52 @@ def candidate_alert_snapshot(symbol: str):
         state = "OPEN" if opened else "READY" if ready else "CANDIDATE" if candidate else "NONE"
         source_ui = payload.get("ui") or {}
         source_status = str(source_ui.get("status") or "").upper()
+
+        requested_opportunity_id = str(opportunity_id or "").strip()
+        reconciliation_root = payload.get("candidate_reconciliation") or {}
+        reconciliation_rows = reconciliation_root.get("rows") or []
+        symbol_reconciliation = [
+            row for row in reconciliation_rows
+            if isinstance(row, dict)
+            and str(row.get("symbol") or "").upper() == normalized
+        ]
+        if requested_opportunity_id:
+            reconciliation = next(
+                (
+                    row for row in symbol_reconciliation
+                    if str(row.get("opportunity_id") or "") == requested_opportunity_id
+                ),
+                None,
+            )
+        elif len(symbol_reconciliation) == 1:
+            reconciliation = symbol_reconciliation[0]
+        else:
+            reconciliation = None
+        reconciliation_snapshot = {
+            "available": reconciliation is not None,
+            "exact_identity": bool(
+                reconciliation is not None
+                and requested_opportunity_id
+                and str(reconciliation.get("opportunity_id") or "") == requested_opportunity_id
+            ),
+            "requested_opportunity_id": requested_opportunity_id or None,
+            "opportunity_id": reconciliation.get("opportunity_id") if reconciliation else None,
+            "generation_id": reconciliation.get("generation_id") if reconciliation else None,
+            "current_disposition": reconciliation.get("current_disposition") if reconciliation else None,
+            "operational_explanation": deepcopy(reconciliation.get("operational_explanation") or {}) if reconciliation else {},
+            "identity_quality": reconciliation.get("identity_quality") if reconciliation else None,
+            "evaluated_at": reconciliation.get("evaluated_at") if reconciliation else None,
+            "stale": source_status != "FRESH" or reconciliation is None,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
         return {
             "model": model,
             "schema_version": "1.0.0",
             "symbol": normalized,
             "captured_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "market": market,
+            "reconciliation": reconciliation_snapshot,
             "bs": {
                 "state": state,
                 "candidate_present": candidate is not None,
@@ -2134,6 +2289,86 @@ def candidate_alert_snapshot(symbol: str):
                 "browser_binance_connections": 0,
             },
         })
+
+
+def _same_origin_manual_action(request: Request) -> bool:
+    origin = str(request.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    host = str(request.headers.get("host") or "").strip()
+    return origin in {f"http://{host}", f"https://{host}"}
+
+
+@app.post("/api/v2/custom-signal/manual-event")
+async def custom_signal_manual_event(
+    request: Request,
+    body: dict[str, object] = Body(...),
+):
+    if not _same_origin_manual_action(request):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1",
+                "status": "REJECTED",
+                "detail": "SAME_ORIGIN_REQUIRED",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        )
+    try:
+        event = enqueue_custom_signal(
+            CUSTOM_SIGNAL_ROOT,
+            action=str(body.get("action") or ""),
+            raw_alert=body.get("alert"),
+        )
+        return {
+            "model": event["model"],
+            "schema_version": event["schema_version"],
+            "status": "QUEUED",
+            "event_id": event["event_id"],
+            "action": event["action"],
+            "symbol": event["alert"]["symbol"],
+            "alert_type": event["alert"]["alert_type"],
+            "telegram_topic": "Custom Signal",
+            "evaluation_scope": "CUSTOM_SIGNAL_ONLY",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "canonical_bs_mutation": False,
+            "canonical_signal_dev_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except CustomSignalValidationError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1",
+                "status": "REJECTED",
+                "detail": str(exc),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        )
+
+
+@app.get("/api/v2/custom-signal/feed")
+def custom_signal_notifications(limit: int = 20):
+    try:
+        return custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+    except (CustomSignalValidationError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
+                "status": "UNAVAILABLE",
+                "detail": f"CUSTOM_SIGNAL_FEED_UNAVAILABLE:{type(exc).__name__}",
+                "rows": [],
+                "evaluation": {},
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "signal_dev_mixed": False,
+            },
+        )
 
 
 @app.get("/api/v2/candidate-chart/{symbol}")

@@ -315,3 +315,29 @@ trailing               = false
 That behavior remains the current canonical baseline until a later evidence-
 backed Target/Exit promotion explicitly supersedes it. A1 itself performs no
 target or exit-policy cutover.
+
+
+## Economic close freeze — 2026-10-03
+
+PAPER economic exposure is now frozen by the **first causal close event**. The
+observation lifecycle may continue after capital is closed, but a later market
+observation cannot rewrite the economic exit classification.
+
+For `FULL_TP1_V1`:
+
+```text
+TP1 first hit
+=> 100% PAPER exposure CLOSED_TP1
+=> position_closed_at = TP1 first_hit_at
+=> later TP2+ / invalidation remain observation evidence only
+=> later invalidation MUST NOT rewrite CLOSED_TP1 to CLOSED_INVALID
+```
+
+Conversely, when structural invalidation occurs before TP1, the economic result
+remains `CLOSED_INVALID`. If TP1 and invalidation share the same timestamp,
+the existing conservative invalid-first rule wins.
+
+Other PAPER close events participate in the same first-event ordering:
+execution rejection, duplicate-owner reconciliation, and PRE_TP1_FAILURE. The
+immutable Canonical READY plan, target ladder, and observation history are not
+rewritten.

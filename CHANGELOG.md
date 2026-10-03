@@ -1,43 +1,344 @@
 ## 2026-10-03 — PR #560 research closed / rejected
 
-- User decision: stop the MTF parent-structure + Trendline20 + Swing HiLo20 research path after Session 4 failed to demonstrate practical entry improvement.
+- User decision: stop the MTF parent-structure + Trendline20 + Swing HiLo20 gate-style research path after Session 4 failed to demonstrate practical entry improvement.
 - Final bounded evidence: B 1/6 entry, +2.43 min lead, 0% price improvement, SL-first; C/D 0 entries; B/C/D missed NOM, the only >=10% mover from the frozen decision anchor.
-- Session 5 cancelled; no further tuning authorized.
-- PR #560 is closed without merge.
+- Session 5 cancelled; no further gate-style tuning authorized.
+- PR #560 closed without merge.
 - No canonical READY/PAPER/strategy/S&R/Telegram/BE/live-order/service/timer/runtime change.
 
-## 2026-10-03 — PR #560 Session 4 causal A/B/C/D replay
+## 2026-10-04 — P7 Candidate Active Alert Queue cleanup
 
-- Froze the six-symbol causal cohort before outcome scoring: OPN/INIT/DIA/NOM/SCR/ENSO, cohort SHA256 1b02b0bcf0056984fea975d8092d4dab5185771aa8a4007e63cd7f899543adbd.
-- Added research-only causal replay A=current frozen owner plan, B=1H HL early validation + canonical causal plan/S&R/anti-chase, C=B+Trendline20 health, D=C+Swing HiLo20 reference with no new price threshold.
-- Final raw replay PASS: result SHA256 38d54b09f17f7a5abd8f2f1bfc6b3c6b9dec573402c9d8e61b5d6f8932454ac8; raw file SHA256 757b0fce2a1825d62149c2e797f23c557afc4de4cdc9d22b30f1be40c57d8170.
-- B produced 1/6 entries (OPN), 2.43 minutes earlier, 0% price improvement, RR 6.04, but SL-first; C/D produced 0 entries.
-- NOM was the only +10% mover from the frozen decision anchor; B/C/D missed it, so bounded +10 mover recall was 0%.
-- Baseline A itself was weak on this bounded cohort: TP1-first 1/6 and direct-SL-first 5/6. Session 4 therefore does not establish an improvement or a production promotion case.
-- Screenshot parity remains explicitly NOT_CLAIMED_SCREENSHOT_PARITY; exact causal repo records were used without inventing screenshot timestamps.
-- No READY/PAPER/strategy/canonical S&R/Telegram/BE/live-order/service/timer/runtime mutation.
-- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION4_ABCD_REPLAY_V1_20261003.md.
+- Candidate Workspace Saved Alerts is now presented as an Active Alerts queue.
+- Local cache automatically removes EXPIRED, CANCELLED, one-shot TRIGGERED, and Custom Plan rows after first trigger so terminal rows do not accumulate.
+- Custom Plan lifecycle/evidence continues on the P7 server and Live/Telegram after leaving the waiting list.
+- CANCEL is fail-closed: local row is removed only after server queue acceptance; sync failure restores ARMED with CANCEL_SYNC_FAILED.
+- Server evidence is never deleted by this UI cleanup; Telegram remains event-only and BS/BE/LIVE authority is unchanged.
 
-## 2026-10-03 — PR #560 Session 3 Trendline20 + Swing HiLo20 research references
+## 2026-10-04 — K8 Final Production Acceptance
 
-- Adds research-only TV_TRENDLINE20_CLOSE_BODY_REFERENCE with causal 20/20 Close Body anchors, projected Upper/Lower family geometry, break telemetry, derived retest/reclaim telemetry, and crossed-line handling without semantic relabeling.
-- Adds TV_SNR_SWING_HILO20_REFERENCE with causal 20/20 Swing HiLo levels, Pine-style intervening opposite extremes for consecutive same-side pivots, and optional tick-decimal truncation.
-- Adds observational comparison against canonical BS ATR-zone S/R; INSIDE_ACTIVE_RESISTANCE and current room-gate ownership remain unchanged.
-- pytest is now available in an isolated PR worktree venv; production runtime Python packages were not modified.
-- Comparator/parent pytest 15/15 PASS; canonical S/R and room compatibility regression 32/32 PASS.
-- No READY, PAPER, strategy, canonical S/R, Telegram, BE, live-order, service, timer, or runtime deployment mutation.
-- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION3_TRENDLINE_SNR_V1_20261003.md.
-- Next PR #560 step remains causal A/B/C/D replay; canonical promotion remains a separate PR.
+- Closed the K1–K8 Four-Candidate Funnel / Reconciliation / Proper Alert implementation after final production acceptance.
+- Accepted runtime SHA: `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26` for both Web presentation and P7 Custom Signal tracker.
+- Exact source/runtime parity: Web 40/40 PASS; Custom Signal 2/2 PASS.
+- K1–K6 focused regression 40/40 PASS; ONE/SAND/GLMR/AI regression PASS.
+- Live, Candidate Workspace, Live-root, and Custom Signal feed all HTTP 200.
+- Primary shortlist slots = 4; selected = 4 at audit; omitted-without-reason = 0; weak padding = NO.
+- WHY/BLOCKER/NEXT, existing WIB prior display, one-click blocker alert, durable P7 server evaluation, and Telegram event-only semantics all PASS.
+- Six phase deployment receipts present: 6/6 PASS.
+- No new decision score, timer, scheduler, alert engine, Telegram topic, Canonical READY/PAPER/BE/LIVE mutation.
+- Final receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/SPOT_V4_K8_FINAL_ACCEPTANCE-ceaf74ab-20261003T221341Z/acceptance.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_K8_FINAL_PRODUCTION_ACCEPTANCE_20261004.md`.
+- Final status: `PASS_K8_PRODUCTION_ACCEPTANCE`.
 
-## 2026-10-03 — PR #560 MTF parent-structure comparator research session 1–2
+## 2026-10-03 — K6 Alert UX Truthfulness
 
-- Implements research-only TV_HHLL_REFERENCE_5X5 from the user-provided Pine 5/5 semantics, retaining separate pivot_time and causal available_at.
-- Adds staged MTF_PARENT_STRUCTURE_V1 hierarchy D1→12H→4H→1H→15M→5M with 5M as structural floor and 1M telemetry-only.
-- Adds early candidate states, terminal HH/LL INVALIDATED_BY_EXTENSION handling, and later FINAL_CONFIRMED_5X5 resolution.
-- Targeted assertion self-test 8/8 PASS, py_compile PASS, git diff check PASS.
-- No READY, PAPER, strategy, S/R owner, Telegram, BE, live-order, service, timer, or runtime mutation.
-- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION1_SESSION2_V1_20261003.md.
-- Trendline20, Swing HiLo20 and A/B/C/D replay remain later PR #560 sessions; canonical promotion remains a separate PR.
+- P7 feed now keeps ARMED server-evaluated notification alerts visible before first trigger.
+- Feed schema advanced to 1.2.0 with explicit server evaluation, Web-feed delivery, Telegram delivery, and event-only delivery contract.
+- Live Monitor now separates Server Eval / Web / Telegram state; ARMED is shown as event-only wait rather than a sent notification.
+- K5 Primary-4 alert buttons rehydrate SERVER ARMED state from the durable server feed after refresh.
+- Candidate Workspace wording now identifies P7 server as durable evaluator and browser storage as local UI cache/server mirror.
+- K1–K6 focused assertions 40/40 PASS; node check and Python compile PASS.
+- No second alert engine, scheduler, timer, Telegram topic, Canonical READY/PAPER/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K6_ALERT_UX_TRUTHFULNESS_20261003.md`.
+- K6 production cutover completed from exact merge SHA `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26`; Web parity 40/40 PASS, Custom Signal parity 2/2 PASS, feed schema 1.2.0 live, ARMED server-feed visibility PASS, Telegram-on-ARM remained NO, and no new timer/scheduler/alert engine/topic was introduced.
+
+## 2026-10-03 — PR-J Legacy GitHub PR Cleanup
+
+- Froze canonical dispositions for legacy open PRs #1, #2, #3, #4, #6, #15, and #90; none is eligible for wholesale merge.
+- REBUILT_ELSEWHERE: #1 entry/rearm shadow, #2 storage retention, #4 causal entry timing, #6 persistent opportunity engine.
+- ARCHIVED_EVIDENCE: #3 Rise Profile V3.1 noise-overlay research, #15 Counter-BTC Expansion in-sample forensic, #90 setup/regime walk-forward planning branch.
+- Current replacements are documented in Generation Rearm V2, production Research Storage Retention V1, current causal entry-timing/S4, and Unified Generation + Sonar S2/S3/S4 paths.
+- PR-J is repository hygiene only: no VPS/runtime/scheduler/READY/PAPER/Telegram/BE/LIVE mutation.
+- PR-J closure complete: legacy targets #1, #2, #3, #4, #6, #15, and #90 are all closed with `merged=false` after receiving canonical disposition notes.
+- Final dispositions: #1/#2/#4/#6 `REBUILT_ELSEWHERE`; #3/#15/#90 `ARCHIVED_EVIDENCE`; open target legacy PR count = 0.
+- Unrelated open PRs #716, #717, and #740 were intentionally preserved because they are outside the PR-J target list.
+- No runtime, VPS, scheduler, Canonical READY, PAPER, Telegram, BE, or LIVE mutation occurred.
+- Release record: `docs/releases/SPOT_V4_PR_J_LEGACY_GITHUB_PR_CLEANUP_20261003.md`.
+
+## 2026-10-03 — PR-I Legacy Research Scheduler Cleanup
+
+- Frozen the scheduler-retirement plan after PR-E/F/G/H adjudication.
+- Approved retirement set: SGT3, R1, standalone R2, standalone R3, standalone R4, R4.1, and R5.
+- Pre-cutover `sentinelx` crontab contains exactly seven entries and all seven are the approved retirement set; no target process was running at audit time.
+- Replacement paths are healthy: Strategy Forward 1,533 registered / 479 decisive / integrity 0; P4 independent holdout 168 rows with legacy-R5 dependency false; S3 gate PASS; S4 active with 19 tracked / 8 forward Entryable / identity 0.
+- PR-I will remove only the seven user-cron entries with backup + rollback verification. No source deletion, historical evidence deletion, root/futures scheduler mutation, or trading-authority change.
+- PR-I runtime scheduler retirement PASS: all 7 approved legacy `sentinelx` cron entries were removed; current user crontab is empty. Exact pre-cutover crontab backup is preserved for rollback.
+- After the old 13:30 UTC schedule boundary, SGT3/R1/R2/R3/R4/R4.1/R5 artifacts remained frozen while Strategy Forward, P4, S3, and S4 refreshed naturally at 13:31 UTC.
+- Unified BS timer remains active/enabled; no root/futures scheduler mutation, runtime source mutation, or research-history deletion occurred.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/pr_i_scheduler_cleanup_20261003_1328/deploy.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_PR_I_LEGACY_RESEARCH_SCHEDULER_CLEANUP_20261003.md`.
+
+## 2026-10-03 — K5 One-Click Blocker Alert
+
+- Added `BS_CONDITION / BLOCKER_CLEARED` to the existing P7 custom-signal intake/tracker for K4 blocker alerts.
+- Live Primary-4 cards can now ARM ALERT using exact `opportunity_id` and K4 blocker/next evidence.
+- Added reconciliation-only candidate alert snapshots so blocker evaluation does not fetch Binance price or refresh the market-mover universe.
+- Existing P7 timer, durable intake, Live notification feed, and Custom Signal Telegram route are reused; no second alert engine or scheduler.
+- ARMED remains Telegram-silent; Telegram is sent only after the server confirms an actual blocker-cleared event.
+- Triggered K5 Telegram text explains previous blocker, trigger preset, current disposition/blocker/NEXT, and Canonical READY state.
+- K1–K5 focused assertions 34/34 PASS; exact-identity reconciliation-only canary PASS.
+- No Canonical READY/PAPER/BE/LIVE mutation; decision authority and execution effect remain NONE.
+- Release record: `docs/releases/SPOT_V4_K5_ONE_CLICK_BLOCKER_ALERT_20261003.md`.
+- K5 production cutover completed from exact merge SHA `edeb7b543bff13f6ac56672bb99abd8d4459b7ea`; Web parity 40/40 PASS, Custom Signal parity 2/2 PASS, exact-identity reconciliation-only evaluation PASS, arming remained Telegram-silent, and no new timer/scheduler/alert engine/topic was introduced.
+
+## 2026-10-03 — K4 WHY / BLOCKER / NEXT Normalization
+
+- Added server-side normalized operational explanation for every protected reconciliation row.
+- Specific blocker conditions now outrank generic phase-propagation codes; positive/provenance markers are excluded from blocker fallback.
+- Live Primary-4 and secondary reconciliation rows now render WHY / BLOCKER / NEXT from the shared read model.
+- Reconciliation schema advanced from 1.1.0 to 1.2.0.
+- K1+K2+K3+K4 focused assertions 23/23 PASS; live-data dry-run PASS.
+- No new score, market fetcher, alert engine, or Canonical READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K4_WHY_BLOCKER_NEXT_NORMALIZATION_20261003.md`.
+- K4 production cutover completed from exact merged SHA `36a97971a7bb627fad41b37cb204c92eba256a32`; 40/40 Web release parity PASS, schema 1.2.0 live, WHY/BLOCKER/NEXT present on every protected row, Primary-4 4/4 at cutover, omission guard 0.
+
+## 2026-10-03 — K3 Window-Aware Live Funnel
+
+- Added an in-place Live Monitor funnel driven by the K2 candidate reconciliation read model.
+- Added frozen WIB session-prior context for A/B/C/D windows; explicitly context-only, not BUY/NO-BUY authority.
+- Added expandable current context from existing Live-root BTC, USDT.D, Rotation, Flow, and BTC-volatility fields; unavailable canonical breadth/macro fields are shown as unavailable rather than synthesized.
+- Added combinable Quick Lens controls and Four Priority cards while preserving all four K2 slots; non-matching Primary cards are dimmed, not removed.
+- Added Watch/Reentry/Captured/Not Now protected-candidate strip with K2 omission/exclusion reasons.
+- Candidate Workspace handoff now carries exact `opportunity_id` when available.
+- No new market fetcher, shadow, score, scheduler, Canonical READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_K3_WINDOW_AWARE_LIVE_FUNNEL_20261003.md`.
+- K3 production cutover completed from exact merged SHA `cc3b7fe6d9deb4ee0d201eb1d3726a68e2ba9836`; Web release parity 40/40 PASS, index/JS/Live-root HTTP 200, Primary-4 4/4 at cutover, omission guard 0, authority remained NONE.
+
+## 2026-10-03 — PR-H Sonar S4 Generation → Entryable Timing Activation
+
+- S3 dependency gate is satisfied: 3 genuine generation challengers, current canonical comparisons available, exact Phase4 join parity, and zero lineage/identity defects.
+- Added research-only `SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1` to measure Sonar→Generation and Generation→Entryable latency, signed `MOVE_CONSUMED_PCT`, remaining room to the primary +4 objective, and forward Entryable→+4 timing.
+- S4 candidate identity is exact opportunity_id + generation_id; comparison classes are S3_CHALLENGER and CANONICAL_COMPARISON. Symbol-only fallback is forbidden.
+- First materialization is baseline-only: pre-activation ENTRYABLE states are not retroactively counted as forward conversions.
+- Integrated S4 after S3 in the existing External Intelligence sidecar chain. No new scheduler, timer, or market request.
+- Predeploy: Python compile PASS, focused assertions 5/5 PASS, live first-activation dry-run PASS.
+- Current dry-run baseline: 7 tracked generations = 3 challengers + 4 canonical comparisons; identity failures 0; first-cycle forward events 0.
+- No Opportunity/Generation/Entry creation, no READY/PAPER/Telegram/BE/LIVE mutation, and no automatic promotion.
+- PR-H runtime cutover completed from exact merged SHA `8b49313b24283db783fd06c91d07997583c26223`; runtime parity 3/3 PASS with no service restart, scheduler, timer, or market request added.
+- Natural first activation created S4 at `2026-10-03T12:29:46.118258Z` with 11 tracked generations (4 challengers / 7 canonical comparisons), identity failures 0, and forward events 0.
+- By `2026-10-03T13:16:13.109737Z`, S4 had 19 tracked generations, 7 forward Entryable observations, 0 identity failures, and 15 cumulative events.
+- Parent Unified BS service completed successfully (`Result=success`, `ExecMainStatus=0`).
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_H_SONAR_S4-8b49313b-20261003T122221Z/deploy.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_PR_H_SONAR_S4_ACTIVATION_20261003.md`.
+
+## 2026-10-03 — K2 Omission Guard + Primary Four Selector
+
+- Added deterministic four-slot Primary-4 selection to the K1 reconciliation read model.
+- Every protected row outside Primary-4 now has an explicit exclusion reason; omitted-without-reason must remain zero.
+- Empty slots remain empty instead of padding with non-current or disqualified candidates.
+- Selection is semantic lexicographic ordering, not a new trade score.
+- K1+K2 focused assertions 10/10 PASS; ONE/SAND/GLMR/AI regression PASS.
+- Current VPS read-only validation: 88 protected rows, 4 selected, zero silent omissions.
+- No canonical trading-authority mutation, scheduler, or new market fetch.
+- K2 production cutover completed from exact merged SHA `b2b6eb9714166df3809d5002ea6c92cc4b434c16`; 40/40 Web release hash parity PASS, Live root HTTP 200, 4/4 Primary slots selected at cutover, zero silent omissions, authority remained NONE.
+- Release record: `docs/releases/SPOT_V4_K2_OMISSION_GUARD_PRIMARY4_20261003.md`.
+
+## 2026-10-03 — PR-G Sonar S3 Persistent Generation Forward Completion
+
+- Classified the persistent `new_generation_challenger=0` result as a semantic observer defect, not a lack-of-sample result.
+- Found the contract mismatch: Phase4 publishes research generation identity at `context.generation.generation_id`, while S3 v1.0 read `context.generation_id`.
+- Advanced S3 schema `1.0.0 -> 1.1.0`; nested Phase4 generation identity is authoritative with legacy top-level fallback and mismatch fail-closed handling.
+- Added explicit `phase4_active_research_without_generation_id_count`, `gate_status`, and generation-source evidence.
+- Live-data dry-run recovered 3 genuine `NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` cases: LPTUSDT, CVXUSDT, and BIGTIMEUSDT.
+- Dry-run: 120 S2 lineages, 33 opportunity groups, 33 exact Phase4 joins, 5 canonical-generation groups, 3 challengers, 0 active-generation ID gaps, 0 identity collisions.
+- Historical S3 event log already contains 12 distinct `CANONICAL_GENERATION_BOUND` comparison cases; history is not rewritten.
+- Predeploy validation: Python compile PASS, focused semantic assertions 5/5 PASS, live-data dry-run PASS.
+- No Entry/Qualification/READY/PAPER/Telegram/BE/LIVE mutation, no market request, no generation creation, no automatic promotion. S4 remains not started.
+- PR-G runtime cutover completed from exact merged SHA `7296c888f3416233bbc2f6e404a2bb3bbcb22be3`; runtime hash parity 2/2 PASS with no service restart, scheduler change, market request, or S4 activation.
+- The next natural Unified BS cycle evaluated S3 v1.1.0 at `2026-10-03T11:51:22.280687Z`: 120 S2 lineages, 32 opportunity groups, 32 exact Phase4 joins, 3 genuine challengers, 0 active-generation ID gaps, and 0 identity collisions.
+- Natural gate: `PASS_GENUINE_CHALLENGER`; verdict: `PASS_S3_GENUINE_GENERATION_EVIDENCE`.
+- PR-G is complete. PR-H remains separate and S4 is still NOT_STARTED.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_G_SONAR_S3-7296c888-20261003T114635Z/deploy.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_PR_G_SONAR_S3_FORWARD_GATE_COMPLETION_20261003.md`.
+
+## 2026-10-03 — K1 Candidate Reconciliation Read Model
+
+- Added presentation-only `SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1` for the PR #723 four-candidate funnel.
+- Reconciles Unified Opportunity (Pure BS / Fresh Rotation / Fast Strength), current Canonical Plan/READY, Early Evidence/Sonar, recent READY history, and market-wide gainers before shortlist narrowing.
+- Preserves exact `opportunity_id` identity and refuses ambiguous symbol-only merges when multiple current opportunities exist.
+- Every protected row receives an explicit current disposition; K1 deliberately leaves Primary-4 selection inactive for K2.
+- Exposed additively through `/api/v3/live-root.candidate_reconciliation`; existing UI remains unchanged.
+- No canonical READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler/alert engine.
+- K1 runtime cutover completed from exact merged SHA `a251aaecf316671e49a30a8df9306f1a8f6ed765`; 40/40 Web release hash parity PASS, Live root HTTP 200, 86 protected rows at cutover, Primary-4 still disabled.
+
+## 2026-10-03 — PR-F FAST_PULLBACK P4 Holdout Resolution
+
+- Resolved the P4 independent-holdout dead path without adding a scheduler, timer, market fetch, or decision authority.
+- Preserved the frozen 2026-10-02 watermark and H0/H1/H2 hypotheses; development baseline remains H0 2/16, H1 2/8, H2 2/4.
+- Replaced the legacy R5 holdout dependency with current `SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1` + immutable Canonical READY exact identity/features.
+- Integrated P4 as a downstream sidecar after Strategy Forward Validation on the existing Strategy Matrix cadence.
+- Exact post-watermark integrity requires signal/generation/opportunity/plan identity parity. Legacy preregister rows before the watermark are excluded before the forward integrity gate.
+- Current-data dry-run: 1,078 FAST_PULLBACK source registrations; 920 pre-watermark; 158 independent holdout rows; H1 111 registered; H2 24 registered; 0 source-contract failures; 0 integrity failures.
+- Decisive holdout remains immature: H0 1 decisive (0 TP1 / 1 STOP), H1 0, H2 0. Promotion remains blocked.
+- Focused direct tests 11/11 PASS and Python compile PASS.
+- PR-F runtime cutover completed from exact merged SHA `9498abfb5f378ba6179d41bcefef43f59ecf8fd5`; 3/3 runtime hash parity PASS with no service restart, new scheduler, or new market request.
+- Natural Unified BS cadence refreshed P4 to schema 1.1.0 at `2026-10-03T11:29:54.252926Z`: 1,078 FAST_PULLBACK source registrations, 920 pre-watermark excluded, 158 independent holdout rows, source-contract failures 0, integrity failures 0.
+- Holdout remains immature: H0 158 registered / 1 decisive (0 TP1, 1 STOP), H1 111 / 0 decisive, H2 24 / 0 decisive. Promotion remains blocked.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT-9498abfb-20261003T112122Z/deploy.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT_RESOLUTION_20261003.md`.
+
+## 2026-10-03 — PR-E R1→R5 Promotion Chain Disposition
+
+- Adjudicated SGT3/R1/R2/R3/R4/R4.1/R5 against the latest forward cohort and current Strategy Forward Validation.
+- R4 remains 6 TP1_FIRST / 21 STOP_FIRST = 22.22%; waiting to 30 decisive cannot rescue the aggregate frozen 65% hypothesis.
+- R5 has 28 members / 26 decisive / zero cells passing gate. FAST_PULLBACK is 3/20 = 15%; even ten consecutive wins would only reach 13/30 = 43.33%.
+- The apparent R5 FAST_BREAKOUT 2/3 small-N result is contradicted by current-system Strategy Forward Validation: FAST_BREAKOUT 46/85 = 54.12%, below the 65% gate.
+- Current Strategy Forward Validation has 1,512 registrations / 479 decisive / zero passing cells and is already invoked from the existing Strategy Matrix cadence with no new timer/shadow.
+- Disposition: SGT3 RETIRE; R1 RETIRE; R2/R3/R4 MERGE_INTO_UNIFIED_BS semantics already subsumed; R4.1 RETIRE; R5 RETIRE.
+- Promotion hypothesis: REJECTED. No strategy/profile promotion and no canonical/PAPER/Telegram/BE/LIVE mutation.
+- Cron removal is intentionally deferred to PR-I after PR-F/PR-G dispositions.
+- Release record: `docs/releases/SPOT_V4_PR_E_R1_R5_PROMOTION_CHAIN_DISPOSITION_20261003.md`.
+
+## 2026-10-03 — PR-D Phase10C Blocker Conversion Adjudication
+
+- Reviewed latest Phase10C conversion evidence: 11,704 eligible research opportunities, 1,063 converted READY (9.08%), 232 ever hard-blocked (1.98%).
+- Classified `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE` as `EXPECTED_WAIT`; current median conversion is 9.90 minutes with 20.47% eventual READY conversion.
+- Classified `MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP` and `GEOMETRY_NOT_ENTRYABLE` as `PROTECTIVE`; both show later causal requalification rather than permanent blocking.
+- Classified `STRUCTURAL_RETEST_REQUIRED` as `EXPECTED_WAIT`, not proven overblocking: 5,298 cohort, 144 eventual READY (2.72%), median conversion 182.81 minutes, 1,609 blocker-changed records, 270 reappearances.
+- Exact converted PAPER join for `STRUCTURAL_RETEST_REQUIRED`: 29 CLOSED_TP1 / 33 CLOSED_PRE_TP1_FAILURE / 30 CLOSED_INVALID = 31.52% economic TP1 across 92 terminal rows.
+- Current Phase10C evidence cannot measure never-READY market path for every blocked opportunity; the existing FAST mover false-negative tracker intersection contains converted READY rows only, so low conversion rate alone is not evidence of overblocking.
+- Classified `THESIS_15M_INVALIDATED` and pre-activation no-retroactive-entry as `PROTECTIVE`; `PHASE3_GEOMETRY_INCOMPLETE` as `EXPECTED_WAIT`.
+- Hard `ACTIVE_CANONICAL_SYMBOL_OWNER_EXISTS` remains `PROTECTIVE`; `CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED` is a `DATA_DEFECT` when present and must be repaired, never bypassed.
+- Confirmed overblocking: none. Confirmed semantic defect: none. No threshold relaxation, READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_PR_D_PHASE10C_BLOCKER_CLASSIFICATION_20261003.md`.
+
+## 2026-10-03 — PR-C Trigger Multiplicity Economic Evaluation
+
+- Re-audited repeated READY trigger xN evidence using owner-level exact multiplicity and economic PAPER outcomes.
+- Found V1.1 evidence-integrity defect: `CLOSED_PRE_TP1_FAILURE` was counted as `WAIT`, inflating TP1/INVALID-only xN rates.
+- Patched Trigger Evaluation schema to 1.2.0 with additive economic decisive/failure fields while preserving legacy compatibility metrics.
+- Current event-level economic TP1 rates: x2 51.85%, x3 50.00%, x4 63.64%; previous TP1/INVALID-only values were 77.78%, 80.00%, 87.50%.
+- Exact owner-level economic TP1 rates are non-monotonic: x1 22.88%, x2 54.29%, x3 20.00%, x4+ 60.00%; xN is therefore not a linear confidence score.
+- Repeated-trigger cohorts are predominantly FAST and x3/x4+ remain small-N; current strategy/profile fields are null under unpromoted contracts.
+- Disposition: keep xN as persistence/requalification research evidence; reject automatic BUY, leverage increase, re-entry, and strategy promotion.
+- Predeploy validation: Python compile PASS, focused PRE_TP1 economic test PASS, isolated full 87-event patched projection PASS.
+- Runtime cutover completed from exact merged SHA `27ce13ece189ab9161f49d6185425f2761fc381f`; runtime script hash parity PASS, no service restart.
+- Natural post-deploy cycle produced schema 1.2.0 with 87 economic decisive trigger events, 31 PRE_TP1_FAILURE, WAIT=0, and overall economic TP1 rate 51.724138%.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY-27ce13ec-20261003T102334Z/deploy.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY_EVALUATION_20261003.md`.
+
+## 2026-10-03 — PR-B Sonar Forward Validation Manual Review
+
+- Adjudicated the mature Sonar Forward Validation V1 cohort; sample gate is no longer the blocker.
+- Current calibration cohort: 20,097 resolved, 377 actionable resolved, 2,604 hard-control resolved, actionable +3 precision 36.60%.
+- CHASE remains a hard control despite +3 hit rate 50%: average MFE +4.41% versus average MAE -5.92%, mean structural risk ~10%, and most newer CHASE rows have 15m structure fail while 5m execution remains active.
+- Found material conditional-selection and symbol-dependence risk in CHASE; no broad delayed-registration or obvious future-outcome registration defect in the reviewed forward evaluator.
+- Full canonical market-regime stratification is not present in this V1 cohort, so promotion remains blocked.
+- Final PR-B disposition: `RECALIBRATE`; keep Sonar as research/detection evidence, reject direct Sonar/CHASE entry promotion, preserve all BS/BE authority boundaries.
+- Release record: `docs/releases/SPOT_V4_PR_B_SONAR_FORWARD_VALIDATION_REVIEW_20261003.md`.
+
+## 2026-10-03 — P0 Performance History Integrity
+
+- Added read-only economic-history projection for every Signal Dev PAPER row before Web Performance evidence is computed.
+- Current runtime forensic: 652 PAPER rows = 651 projected economic closed + 1 open; 109 older rows without persisted position_state are explicitly marked LEGACY_DERIVED.
+- Modern persisted position_state / position_closed_at must match the first-causal-close projection or Web evidence fails closed.
+- /api/v2/performance now exposes economic_history_denominator, economic open/ready count, economic TP1 metrics, legacy-derived count, and the performance_integrity block while preserving existing compatibility fields.
+- Lane/regime invalid-first evidence now uses the economic projection when a legacy persisted state is absent.
+- BIGTIME BSP-de0b0e003acf43490e0840b4 remains CLOSED_TP1 economically with later INVALID observation; execution-qualified TP1 semantics remain unchanged.
+- Predeploy branch validation: Python compile PASS, focused semantic checks 5/5 PASS, full 652-row runtime projection PASS with 0 unprojected rows.
+- No Canonical READY, PAPER producer, plan/target, Telegram, BE, LIVE order, market-fetch, or scheduler mutation.
+- Runtime cutover completed at exact merged SHA `5010adcdc480f313b4989e5055369c9ba92dcaa7`; active presentation symlink and both modified file hashes match the merged source.
+- Post-deploy API integrity PASS: 652 producer rows = 651 economic-history rows + 1 open/ready, 109 legacy-derived, 0 duplicate IDs, 0 unprojected rows.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY-5010adcd-20261003T095233Z/deploy.receipt.txt`.
+- Release record: docs/releases/SPOT_V4_P0_PERFORMANCE_HISTORY_INTEGRITY_20261003.md.
+
+## 2026-10-03 — P0 Economic Close Freeze
+
+- Fixed Signal Dev PAPER economic-state ordering so the first causal close event owns the position result.
+- Under FULL_TP1_V1, a later observation invalidation can no longer rewrite an earlier 100% TP1 close from CLOSED_TP1 to CLOSED_INVALID.
+- Preserved conservative invalid-first semantics for exact same-timestamp TP1/invalidation.
+- Added natural-cycle reconciliation for persisted producer rows with overwritten derived position state; predeploy audit found 91 CLOSED_INVALID -> CLOSED_TP1 corrections.
+- Legacy rows without persisted position_state are intentionally not rewritten by this emergency migration.
+- Canonical READY/plan/targets, fill data, observation history, BE and LIVE orders remain unchanged.
+- Targeted Signal Dev suite: 22/22 PASS.
+- Release record: docs/releases/SPOT_V4_P0_ECONOMIC_CLOSE_FREEZE_20261003.md.
+
+## 2026-10-03 — P7 Telegram event-only correction
+
+- Corrected Custom Signal Telegram semantics: alert registration/ARMED no longer sends a Telegram message.
+- First delivery now requires server-confirmed trigger evidence; PRICE/MOVE/BS_ENTRY send on TRIGGERED and CUSTOM_PLAN sends on OPEN.
+- Post-trigger lifecycle updates continue editing the same Telegram message.
+- Pre-trigger CANCELLED/EXPIRED produce no Telegram delivery.
+- Added bounded cleanup for legacy ARMED-on-create Telegram messages using Bot API deleteMessage while preserving lifecycle/audit state.
+- Preserved Signal Dev isolation, `decision_authority=NONE`, `execution_effect=NONE`, and no BE/LIVE-order mutation.
+
+## 2026-10-03 — P0 Signal Execution Safety Repair
+
+- Emergency repair after forward Signal Dev evidence showed stale immutable plans could be admitted near or at their old TP1.
+- Added fail-closed Binance Spot current-price execution geometry gate before new PAPER admission/Telegram: remaining TP1 edge must be >=4%, effective TP1 RR >=2R, price above invalidation and below TP1.
+- Added second first-forward-1m fill guard; invalid geometry becomes EXECUTION_REJECTED with no PAPER fill.
+- Signal Dev Telegram now distinguishes Waktu sinyal from Plan dibuat, labels immutable Entry plan, and shows current/fill execution edge + RR.
+- Signal Performance TP1 KPI now uses fill-qualified execution TP1 rather than absolute target touch alone; immutable plan hits remain observation evidence.
+- Canonical BS plan/READY remains immutable; BE and LIVE orders unchanged.
+- Release record: docs/releases/SPOT_V4_P0_SIGNAL_EXECUTION_SAFETY_REPAIR_20261003.md.
+
+## 2026-10-03 — P7 ALERT-3 Custom Signal Telegram + Lifecycle V1
+
+- Added durable server intake for every Candidate Workspace manual alert: PRICE, MOVE, BS_ENTRY and CUSTOM_PLAN.
+- Added dedicated Custom Signal Telegram topic provisioning in the same BS Telegram chat while preserving the existing Signal Dev topic.
+- Added one-message Telegram lifecycle: first send uses the Custom Signal thread; material updates use editMessageText on the same message ID.
+- Added full LONG/SHORT Custom Plan TP1..TP10 + invalidation tracking on closed Binance Spot 1m bars; same-bar TP+SL resolves conservatively SL-first.
+- Simple PRICE/MOVE/BS_ENTRY alerts remain notification-only and do not receive synthetic TP/SL geometry.
+- Added SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1, latest_feed.json, and a Live Monitor Custom Signal Notifications panel.
+- Custom Signal state/evaluation is isolated under research/spot_v4_custom_signal_v1; signal_dev_mixed=false.
+- Web manual-event endpoint is strict and same-origin guarded; presentation service only receives bounded write access to intake and never receives Telegram credentials.
+- Added dedicated systemd tracker service/timer at 60-second cadence.
+- Focused tests passed; P7 scoped regression 94/94 PASS; isolated durable preview, cross-origin rejection and Chromium Live panel PASS.
+- No BS/READY/PAPER/Signal Dev/BE/LIVE-order authority mutation.
+- Production cutover pending exact merged SHA.
+
+## 2026-10-03 — P6 A5 Account Performance UI V1
+
+- Added separate read-only `/account` surface for actual Binance Account Performance.
+- Added whitelisted `/api/v2/account/performance` read model.
+- Displays NAV, cash, held assets, daily/weekly/monthly realized PnL, deposit, WD, daily PnL series, and scope/blocker information.
+- Signal Performance and Account Performance remain separate evidence domains.
+- PR #694; deploy SHA `babdfd7a964d1726a994a3c8540b9bea6e437aa8`.
+- UI tests 4/4 PASS; web regression 17/17 PASS; source/runtime parity 5/5 PASS.
+- Static account page already deployed; FastAPI route/API activation requires operator-authorized restart of `fresh-rotation-web.service`.
+- No service restart or scheduler change performed.
+
+## 2026-10-03 — P6 Account Performance V1
+
+- Simplified Account Intelligence reporting around current NAV, deposits, withdrawals, and realized trade result.
+- Daily = current WIB calendar day; weekly = Monday-to-date WIB; monthly = calendar month-to-date WIB.
+- Current-price < $1 symbols are excluded from detailed realized trade-PnL but remain in NAV.
+- Current-price >= $1 symbols use full fromId=0 trade history and moving weighted average cost; unverifiable symbols are explicitly excluded rather than estimated.
+- Deposit remains external capital in, never trading profit.
+- Withdrawal remains external capital out, never trading loss.
+- Implementation PR #692; runtime SHA `e43a40f3bff688ee03492ed0f8d30b49919934d7`.
+- Runtime tests 5/5 PASS; source/runtime parity 3/3 PASS.
+- A4.2.2 Dividend/Dust forensic retained as non-blocking research.
+- No service restart, scheduler change, or execution-authority mutation.
+
+## 2026-10-03 — P6 A4.2.2 dividend and dust forensic
+
+- Live A4.2.1 passed with 6 total pre-window cashflow events but 0 events for the 10 unresolved candidate assets.
+- Added `SPOT_V4_BINANCE_ACCOUNT_DIVIDEND_DUST_FORENSIC_V1@1.0.0`.
+- Asset Dividend is scanned per candidate in 89-day segments; numeric direction is retained but not interpreted without documented semantics.
+- Dust applies only explicit `fromAsset.amount` outflow and remains PARTIAL due the endpoint's recent-100-record limit.
+- Implementation PR #688; runtime SHA `e294b614e379b969c46701281b077a9ebad68d10`.
+- Runtime tests 4/4 PASS; source/runtime parity 3/3 PASS.
+- Realized PnL remains disabled; no service/scheduler/execution mutation.
+
+## 2026-10-03 — P6 A4.2.1 pre-window cashflow forensic
+
+- Live A4.2 passed: 27/27 alternate pairs covered, 0 alternate trade events, all 10 quantity gaps remain.
+- Candidate pre-window trades extend up to 162.85 days before the accounting-window start.
+- Added `SPOT_V4_BINANCE_ACCOUNT_PREWINDOW_CASHFLOW_FORENSIC_V1@1.0.0`.
+- Bounded 179-day pre-window scan; deposit/withdraw segmented at 89 days; universal transfer capped by current 180-day recency.
+- Implementation PR #684; runtime SHA `ef93606a0a784070f334ae003c5a3881fa9e1b0e`.
+- Runtime tests 3/3 PASS; source/runtime parity 3/3 PASS.
+- Realized PnL remains disabled; no service/scheduler/execution mutation.
+
+## 2026-10-03 — P6 A4.2 canonical Binance symbol normalization
+
+- Second live A4.2 run failed cleanly on valid Binance Spot symbol `REU`.
+- Current exchangeInfo shows Spot symbols can be 3 characters and can contain Unicode alphanumeric asset names.
+- Replaced fixed ASCII symbol regex with bounded Unicode-alphanumeric validation.
+- Current TRADING Spot universe validates 1372/1372.
+- PR #681; runtime SHA `b8cb20d95c415558c77e758fa3ab44cf9d12189f`.
+- Runtime focused tests 22/22 PASS; source/runtime parity 1/1 PASS.
+- No service restart, scheduler change, or execution-authority mutation.
 
 ## 2026-10-03 — P6 A4.2 four-character symbol validator fix
 
@@ -3834,3 +4135,89 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - First scheduled post-patch cycle: 105 excluded Macro registrations skipped, 0 new excluded signals, 0 excluded READY Telegram deliveries.
 - Restores Git provenance for the active Telegram Lifecycle V2 wrapper/common dispatcher that were previously runtime-only.
 - No Strategy Matrix, entry/exit, BE, or LIVE-order mutation.
+
+## 2026-10-03 — P6 A5 Account UI final acceptance
+
+- Operator restart completed for `fresh-rotation-web.service`.
+- `/account` and `/api/v2/account/performance` return HTTP 200.
+- Account API reports `FRESH`, `decision_authority=NONE`, `execution_effect=NONE`.
+- Existing `/`, `/health`, `/performance`, and `/api/v2/performance` remain HTTP 200.
+- Deployment receipt updated to `ACTIVE_ACCEPTANCE_PASS`.
+- Final status: `PASS_P6_A5_ACCOUNT_UI`.
+
+## 2026-10-03 — Account Performance V1.1
+
+- Removed current-price >= $1 as an admission rule for realized trade PnL.
+- Closed trades are now selected from SELL fills in the active daily/weekly/monthly report windows.
+- Low-priced assets are included when their closed-trade cost basis can be proven.
+- Added read-only Binance Fiat Payments sell history (`transactionType=1`) as cash-out evidence.
+- Fiat sell is reported as cash-out / WD-equivalent, never trading loss.
+- Account UI now displays total Cash Out / WD including crypto withdrawal plus fiat sell.
+- No BS/BE/READY/PAPER/Telegram execution authority changes.
+
+## 2026-10-03 — Account Performance V1.1 empty Fiat history compatibility
+
+- Live acceptance reached A2/A3.2 PASS and then failed while parsing an empty Fiat Payments period.
+- Confirmed zero-row Fiat Payments responses are now accepted as empty history.
+- Other undocumented non-list response shapes remain fail-closed.
+- Deploy SHA `a4875a891108f6968c7153472c696985e157c05d`.
+- Runtime tests 8/8 PASS; source/runtime parity 1/1 PASS.
+- No service restart, scheduler change, or execution-authority mutation.
+
+
+## 2026-10-03 — P7 ALERT-3 production closeout
+
+- Activated Candidate Workspace Custom Signal Telegram + Lifecycle V1 at exact SHA `c102f0e82dc90b5240a355f9240f2f1bd80648b6`.
+- Created the dedicated `Custom Signal` Telegram topic without reusing or mixing Signal Dev evaluation.
+- Enabled the 60-second `spot-v4-custom-signal-v1.timer`; oneshot tracker result is `success`.
+- `/api/v2/custom-signal/feed`, Account UI/API, health, and Candidate Workspace return HTTP 200 after cutover.
+- Verified critical source/runtime parity 8/8 PASS and exact runtime symlink provenance.
+- Preserved `decision_authority=NONE`, `execution_effect=NONE`, browser Binance connections = 0, and no LIVE-order mutation.
+- Final receipt: `research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt`.
+- Final status: `PASS_P7_ALERT3_PRODUCTION_CUTOVER`; P7 is COMPLETE.
+
+
+## 2026-10-03 — P7 Live Monitor triggered alert visibility
+
+- No new page: alert results remain on the existing Live Monitor.
+- Live Monitor now excludes ARMED/CANCELLED/EXPIRED rows from the operator notification surface.
+- Triggered PRICE/MOVE events render as `ALERT`.
+- Triggered BS_ENTRY renders as `SIGNAL · BS ENTRY`.
+- CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED renders as `SIGNAL · CUSTOM`.
+- Added a persistent latest-event banner and a 5-second in-page toast for new executed events.
+- Preserved `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+
+## 2026-10-03 — P7 Live Monitor triggered-alert production acceptance
+
+- Deployed the existing Live Monitor alert-result UI at exact SHA `e4d65fdcb4b2c2bb4d031805bb4c331103978db5`.
+- No new page was introduced.
+- Triggered PRICE/MOVE render as `ALERT`; triggered BS_ENTRY as `SIGNAL · BS ENTRY`; Custom Plan lifecycle events as `SIGNAL · CUSTOM`.
+- ARMED/CANCELLED/EXPIRED rows stay out of the Live triggered-result surface.
+- Added persistent latest-event banner and 5-second toast.
+- Verified health, Live, Account UI/API, Candidate Workspace, and Custom Signal feed HTTP 200.
+- Verified exact source/runtime parity for five critical presentation/backend files.
+- Preserved Custom Signal timer active+enabled, `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
+
+
+## 2026-10-03 — P7 active Live notification modal production acceptance
+
+- Deployed exact SHA `2c310808c18d5b93e1951c4e8a464c2b961758ae` to both presentation and Custom Signal runtime.
+- Live Monitor now shows only active notifications/signals; pre-trigger ARMED, CANCELLED, EXPIRED, and deleted rows are excluded.
+- Candidate Workspace DELETE now syncs to the server as `presentation_hidden=true` without terminating underlying Custom Plan lifecycle/audit evidence.
+- Each Live row opens a human-readable detail modal; no raw JSON is rendered.
+- Custom Signal feed schema advanced to `1.1.0` with detail fields required by the modal.
+- Verified Live, health, Account UI/API, Candidate Workspace, and feed HTTP 200; Custom Signal timer active+enabled; tracker result success.
+- Verified source/runtime parity 8/8 PASS and preserved `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.
+
+## 2026-10-04 — Weekly Macro M1 baseline publication
+
+- Added SPOT_V4_MACRO_BASELINE_V1 validation and immutable weekly storage.
+- Added stable content hashing, same-week freeze enforcement, active pointer,
+  source/event provenance validation, and fail-closed publisher CLI.
+- Weekly Macro state uses isolated research/spot_v4_weekly_macro_context_v1/.
+  The legacy Macro/USDT.D namespace is explicitly forbidden.
+- Trading authority remains unchanged: READY, Paper, Telegram, BE and LIVE
+  order effects are all none.

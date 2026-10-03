@@ -28,6 +28,8 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     TERMINAL_STATES,
     baseline_activation,
     decision_packet,
+    economic_close_event,
+    evaluate_execution_geometry,
     lifecycle_signature,
     make_paper_signal,
     post_activation_rows,
@@ -58,7 +60,7 @@ from screener_v33.spot_v4.fast_consumed_plan_requalification_shadow_v1 import ( 
 from screener_v33.spot_v4.fast_consumed_plan_requalification_comparison_v1 import (  # noqa: E402
     build_consumed_plan_comparison,
 )
-from screener_v33.spot_v4.telegram_presentation_v2 import render_ready_lifecycle  # noqa: E402
+from screener_v33.spot_v4.telegram_presentation_v2 import render_entry_time, render_ready_lifecycle  # noqa: E402
 
 DEFAULT_READY_FEED = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
@@ -72,12 +74,12 @@ LEGACY_SIGNAL_DEV_ROOT = Path(
     "/home/market-intelligence-research/fresh_rotation_signal_dev_runtime"
 )
 TOPIC_NAME = "Signal Dev"
-PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_BF_HTML_V1"
+PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_BF_HTML_V2"
 PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
 TRIGGER_EVALUATION_MODEL = "SPOT_V4_SIGNAL_DEV_TRIGGER_EVALUATION_V1"
-TRIGGER_EVALUATION_SCHEMA_VERSION = "1.1.0"
+TRIGGER_EVALUATION_SCHEMA_VERSION = "1.2.0"
 SONAR_ENTRY_DECISION_LATEST = Path(
     "/home/coin_screener_v4_0_0_rc1_1/research/"
     "spot_v4_sonar_entry_decision_v1/latest.json"
@@ -291,18 +293,113 @@ def _messages(state_root: Path) -> dict[str, Any]:
     return state
 
 
+def _fmt_exec_price(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "-"
+    if number >= 1:
+        return f"{number:.8f}".rstrip("0").rstrip(".")
+    return f"{number:.12f}".rstrip("0").rstrip(".")
+
+
+def _ready_row_execution_geometry(
+    row: Mapping[str, Any],
+    *,
+    execution_price: Any,
+) -> dict[str, Any]:
+    plan = _map(row.get("plan"))
+    entry = _map(plan.get("entry_plan")).get("entry_reference")
+    invalid = _map(plan.get("invalidation")).get("structural_price")
+    targets = plan.get("targets") if isinstance(plan.get("targets"), list) else []
+    return evaluate_execution_geometry(
+        execution_price=execution_price,
+        entry_reference=entry,
+        invalid_below=invalid,
+        targets=targets,
+    )
+
+
 def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
+    admitted_at = signal.get("admitted_at") or signal.get("execution_eligible_at")
+    plan_at = signal.get("decision_at")
+    if str(signal.get("state") or "") == "EXECUTION_REJECTED":
+        reasons = ", ".join(
+            str(value) for value in (signal.get("execution_rejection_reasons") or [])
+        ) or "EXECUTION_GEOMETRY_INVALID"
+        display_symbol = str(signal.get("symbol") or "").upper()
+        if display_symbol.endswith("USDT"):
+            display_symbol = display_symbol[:-4]
+        return (
+            f"🛑 <b>SINYAL DEV DIBATALKAN {public_id}</b>"
+            + "\nSimbol: <b>$" + display_symbol + "/USDT</b>"
+            + f"\nWaktu sinyal: <code>{render_entry_time(admitted_at)}</code>"
+            + f"\nPlan dibuat: <code>{render_entry_time(plan_at)}</code>"
+            + f"\nEntry plan: <code>{_fmt_exec_price(signal.get('entry_reference'))}</code>"
+            + f"\nHarga reject: <code>{_fmt_exec_price(signal.get('execution_rejected_price'))}</code>"
+            + f"\nAlasan: <b>{reasons}</b>"
+            + "\n\nStatus: <b>EXECUTION REJECTED / NO PAPER FILL</b>"
+            + "\nSumber: Unified BS Canonical Plan"
+            + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
+        )[:4096]
+
     text = render_ready_lifecycle(
         decision_packet(signal),
         update_packet(signal),
         public_signal_id=public_id,
     )
     text = text.replace("🔥 <b>SIAP ENTRY ", "🧪 <b>SINYAL DEV ", 1)
+    text = text.replace("Entry: <code>", "Entry plan: <code>", 1)
+
+    old_time = f"Waktu: <code>{render_entry_time(plan_at)}</code>"
+    signal_time = f"Waktu sinyal: <code>{render_entry_time(admitted_at)}</code>"
+    if plan_at:
+        signal_time += f"\nPlan dibuat: <code>{render_entry_time(plan_at)}</code>"
+    text = text.replace(old_time, signal_time, 1)
+
+    admission_geometry = (
+        signal.get("execution_geometry_at_admission")
+        if isinstance(signal.get("execution_geometry_at_admission"), Mapping)
+        else {}
+    )
+    fill_geometry = (
+        signal.get("execution_geometry_at_fill")
+        if isinstance(signal.get("execution_geometry_at_fill"), Mapping)
+        else {}
+    )
+    geometry = fill_geometry or admission_geometry
+    execution_note = ""
+    if geometry:
+        effective_edge = geometry.get("effective_tp1_return_pct")
+        effective_rr = geometry.get("effective_tp1_rr")
+        price_label = (
+            "Paper fill" if signal.get("fill_price") is not None else "Harga saat sinyal"
+        )
+        price_value = (
+            signal.get("fill_price")
+            if signal.get("fill_price") is not None
+            else geometry.get("execution_price")
+        )
+        execution_note = (
+            "\n\nEksekusi"
+            + f"\n{price_label}: <code>{_fmt_exec_price(price_value)}</code>"
+            + (
+                f"\nEdge efektif ke TP1: <b>{float(effective_edge):+.2f}%</b>"
+                if effective_edge is not None
+                else ""
+            )
+            + (
+                f" | RR efektif: <b>{float(effective_rr):.2f}R</b>"
+                if effective_rr is not None
+                else ""
+            )
+        )
+
     trigger_total = 1 + int(signal.get("trigger_count") or 0)
     if trigger_total >= 2:
         text = text.replace(
-            "Entry: <code>",
-            f"Trigger: <b>x{trigger_total}</b>\nEntry: <code>",
+            "Entry plan: <code>",
+            f"Trigger: <b>x{trigger_total}</b>\nEntry plan: <code>",
             1,
         )
     paper_position_note = ""
@@ -318,11 +415,27 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
         )
     return (
         text
+        + execution_note
         + paper_position_note
         + "\n\nSumber: Unified BS Canonical Plan"
         + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
         + "\nREADY Kanonik: <b>YA</b>"
     )[:4096]
+
+
+def _telegram_presentation_needs_refresh(
+    state_root: Path,
+    signal: Mapping[str, Any],
+) -> bool:
+    signal_id = str(signal.get("signal_id") or "")
+    if not signal_id:
+        return False
+    state = _messages(state_root)
+    prior = (state.get("messages") or {}).get(signal_id)
+    return bool(
+        isinstance(prior, Mapping)
+        and prior.get("presentation_model") != PRESENTATION_MODEL
+    )
 
 
 def _telegram_delivery(
@@ -517,24 +630,76 @@ def _save_trigger(state_root: Path, trigger: Mapping[str, Any]) -> None:
 
 
 def _economic_close_at(signal: Mapping[str, Any]) -> datetime | None:
-    for key in (
-        "duplicate_owner_reconciliation_at",
-        "pre_tp1_failure_exit_at",
-        "position_closed_at",
-        "invalid_at",
-    ):
-        value = parse_timestamp(signal.get(key))
-        if value is not None:
-            return value
-    first_hit = (
-        signal.get("first_hit_at")
-        if isinstance(signal.get("first_hit_at"), Mapping)
-        else {}
-    )
-    tp1 = parse_timestamp(first_hit.get("TP1"))
-    if tp1 is not None:
-        return tp1
-    return None
+    event = economic_close_event(signal)
+    if event is None:
+        return None
+    return parse_timestamp(event.get("position_closed_at"))
+
+
+def _reconcile_historical_economic_close_state(
+    state_root: Path,
+    signals: list[dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Repair derived PAPER position state without rewriting observation history."""
+    reconciled: list[dict[str, Any]] = []
+    replacements: dict[str, dict[str, Any]] = {}
+    for row in signals:
+        event = economic_close_event(row)
+        if event is None:
+            continue
+        expected_state = str(event["position_state"])
+        expected_closed_at = str(event["position_closed_at"])
+        current_state = str(row.get("position_state") or "")
+        current_closed_at = str(row.get("position_closed_at") or "")
+        # Legacy rows emitted before position_state existed remain untouched.
+        # This emergency repair only corrects producer rows whose derived
+        # economic state was already persisted and later overwritten.
+        if not current_state:
+            continue
+        if (
+            current_state == expected_state
+            and current_closed_at == expected_closed_at
+        ):
+            continue
+
+        mutable = dict(row)
+        mutable["position_state"] = expected_state
+        mutable["position_closed_at"] = expected_closed_at
+        mutable["schema_version"] = SCHEMA_VERSION
+        mutable["economic_close_reconciled_at"] = _utc_iso(now)
+        mutable["economic_close_reconciliation_reason"] = (
+            "FIRST_CAUSAL_ECONOMIC_CLOSE_EVENT_V1"
+        )
+        _save_signal(state_root, mutable)
+        event_row = {
+            "event": "PAPER_ECONOMIC_CLOSE_STATE_RECONCILED",
+            "at": _utc_iso(now),
+            "signal_id": mutable.get("signal_id"),
+            "symbol": mutable.get("symbol"),
+            "old_position_state": current_state or None,
+            "new_position_state": expected_state,
+            "old_position_closed_at": current_closed_at or None,
+            "new_position_closed_at": expected_closed_at,
+            "economic_close_reason": event.get("reason"),
+            "observation_state": mutable.get("state"),
+            "canonical_plan_mutation": False,
+            "ready_mutation": False,
+            "live_order_change": False,
+        }
+        _append_jsonl(
+            state_root / "events" / "position_management.jsonl",
+            event_row,
+        )
+        reconciled.append(event_row)
+        replacements[str(mutable.get("signal_id") or "")] = mutable
+
+    updated = [
+        replacements.get(str(row.get("signal_id") or ""), row)
+        for row in signals
+    ]
+    return updated, reconciled
 
 
 def _reconcile_historical_duplicate_owners(
@@ -820,17 +985,26 @@ def _trigger_evaluation(
             "decisive_count": 0,
             "tp1_count": 0,
             "invalid_count": 0,
+            "pre_tp1_failure_count": 0,
+            "excluded_duplicate_owner_count": 0,
+            "economic_decisive_count": 0,
+            "economic_failure_count": 0,
             "wait_count": 0,
             "owner_missing_count": 0,
             "tp1_rate_decisive_pct": None,
+            "economic_tp1_rate_pct": None,
             "mean_trigger_vs_owner_entry_pct": None,
             "mean_trigger_to_close_minutes_decisive": None,
+            "mean_trigger_to_close_minutes_economic_decisive": None,
             "evidence_status": "EMPTY",
         }
         for label, multiplier in (("x2", 2), ("x3", 3), ("x4", 4))
     }
     trigger_delta_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
     decisive_lag_values: dict[str, list[float]] = {label: [] for label in by_multiplier}
+    economic_decisive_lag_values: dict[str, list[float]] = {
+        label: [] for label in by_multiplier
+    }
     for trigger in all_triggers:
         trigger_id = str(trigger.get("trigger_signal_id") or "")
         triggered_at = parse_timestamp(trigger.get("triggered_at"))
@@ -847,6 +1021,10 @@ def _trigger_evaluation(
             outcome = "TP1"
         elif owner_state == "CLOSED_INVALID":
             outcome = "INVALID"
+        elif owner_state == "CLOSED_PRE_TP1_FAILURE":
+            outcome = "PRE_TP1_FAILURE"
+        elif owner_state == "CLOSED_DUPLICATE_OWNER_RECONCILIATION":
+            outcome = "EXCLUDED_DUPLICATE_OWNER"
         elif owner_state == "OWNER_MISSING":
             outcome = "OWNER_MISSING"
         else:
@@ -898,15 +1076,22 @@ def _trigger_evaluation(
             "decisive_count": 0,
             "tp1_count": 0,
             "invalid_count": 0,
+            "pre_tp1_failure_count": 0,
+            "excluded_duplicate_owner_count": 0,
+            "economic_decisive_count": 0,
+            "economic_failure_count": 0,
             "wait_count": 0,
             "owner_missing_count": 0,
             "tp1_rate_decisive_pct": None,
+            "economic_tp1_rate_pct": None,
             "mean_trigger_vs_owner_entry_pct": None,
             "mean_trigger_to_close_minutes_decisive": None,
+            "mean_trigger_to_close_minutes_economic_decisive": None,
             "evidence_status": "EMPTY",
         })
         trigger_delta_values.setdefault(label, [])
         decisive_lag_values.setdefault(label, [])
+        economic_decisive_lag_values.setdefault(label, [])
         bucket["sample_count"] += 1
         try:
             trigger_delta_values[label].append(float(trigger.get("trigger_vs_owner_entry_pct")))
@@ -915,22 +1100,38 @@ def _trigger_evaluation(
         if outcome == "TP1":
             bucket["tp1_count"] += 1
             bucket["decisive_count"] += 1
+            bucket["economic_decisive_count"] += 1
         elif outcome == "INVALID":
             bucket["invalid_count"] += 1
             bucket["decisive_count"] += 1
+            bucket["economic_decisive_count"] += 1
+            bucket["economic_failure_count"] += 1
+        elif outcome == "PRE_TP1_FAILURE":
+            bucket["pre_tp1_failure_count"] += 1
+            bucket["economic_decisive_count"] += 1
+            bucket["economic_failure_count"] += 1
+        elif outcome == "EXCLUDED_DUPLICATE_OWNER":
+            bucket["excluded_duplicate_owner_count"] += 1
         elif outcome == "OWNER_MISSING":
             bucket["owner_missing_count"] += 1
         else:
             bucket["wait_count"] += 1
         if outcome in {"TP1", "INVALID"} and lag_min is not None:
             decisive_lag_values[label].append(float(lag_min))
+        if outcome in {"TP1", "INVALID", "PRE_TP1_FAILURE"} and lag_min is not None:
+            economic_decisive_lag_values[label].append(float(lag_min))
 
     for label, bucket in by_multiplier.items():
         decisive = int(bucket["decisive_count"])
+        economic_decisive = int(bucket["economic_decisive_count"])
         sample = int(bucket["sample_count"])
         if decisive > 0:
             bucket["tp1_rate_decisive_pct"] = round(
                 int(bucket["tp1_count"]) / decisive * 100.0, 6
+            )
+        if economic_decisive > 0:
+            bucket["economic_tp1_rate_pct"] = round(
+                int(bucket["tp1_count"]) / economic_decisive * 100.0, 6
             )
             bucket["evidence_status"] = "OBSERVATIONAL"
         elif sample > 0:
@@ -941,6 +1142,11 @@ def _trigger_evaluation(
         lags = decisive_lag_values.get(label) or []
         if lags:
             bucket["mean_trigger_to_close_minutes_decisive"] = round(sum(lags) / len(lags), 6)
+        economic_lags = economic_decisive_lag_values.get(label) or []
+        if economic_lags:
+            bucket["mean_trigger_to_close_minutes_economic_decisive"] = round(
+                sum(economic_lags) / len(economic_lags), 6
+            )
 
     outcome_registry_path = evaluation_root / "outcome_registry.json"
     prior_registry = _json(outcome_registry_path, {})
@@ -990,8 +1196,40 @@ def _trigger_evaluation(
         "trigger_semantics": "INITIAL_READY_IS_X1_EACH_TRIGGER_ONLY_READY_INCREMENTS_MULTIPLIER",
         "sample_count": len(rows),
         "decisive_count": sum(1 for row in rows if row["outcome"] in {"TP1", "INVALID"}),
+        "legacy_decisive_semantics": "TP1_OR_INVALID_ONLY_COMPATIBILITY",
         "tp1_count": sum(1 for row in rows if row["outcome"] == "TP1"),
         "invalid_count": sum(1 for row in rows if row["outcome"] == "INVALID"),
+        "pre_tp1_failure_count": sum(
+            1 for row in rows if row["outcome"] == "PRE_TP1_FAILURE"
+        ),
+        "excluded_duplicate_owner_count": sum(
+            1 for row in rows if row["outcome"] == "EXCLUDED_DUPLICATE_OWNER"
+        ),
+        "economic_decisive_count": sum(
+            1
+            for row in rows
+            if row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+        ),
+        "economic_failure_count": sum(
+            1 for row in rows if row["outcome"] in {"INVALID", "PRE_TP1_FAILURE"}
+        ),
+        "economic_tp1_rate_pct": (
+            round(
+                sum(1 for row in rows if row["outcome"] == "TP1")
+                / sum(
+                    1
+                    for row in rows
+                    if row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+                )
+                * 100.0,
+                6,
+            )
+            if any(
+                row["outcome"] in {"TP1", "INVALID", "PRE_TP1_FAILURE"}
+                for row in rows
+            )
+            else None
+        ),
         "wait_count": sum(1 for row in rows if row["outcome"] == "WAIT"),
         "by_multiplier": dict(sorted(by_multiplier.items())),
         "outcome_transition_count": len(outcome_events),
@@ -1065,7 +1303,10 @@ def _settle_one(
     _save_signal(state_root, current)
 
     telegram = None
-    if lifecycle_signature(current) != before_signature:
+    if (
+        lifecycle_signature(current) != before_signature
+        or _telegram_presentation_needs_refresh(state_root, current)
+    ):
         telegram = _telegram_delivery(
             state_root, current, telegram_mode=telegram_mode
         )
@@ -1164,6 +1405,11 @@ def run_cycle(
 
     activation = _json(activation_path, {})
     signals = _all_signals(state_root)
+    signals, economic_close_reconciled = _reconcile_historical_economic_close_state(
+        state_root,
+        signals,
+        now=now,
+    )
     signals, duplicate_owner_reconciled = _reconcile_historical_duplicate_owners(
         state_root,
         signals,
@@ -1228,7 +1474,9 @@ def run_cycle(
     trigger_only = []
     rejected = []
     fast_strength_gate_events = []
+    execution_geometry_gate_events = []
     current_signals = list(signals)
+    client = BinancePublicClient()
     for row in candidates:
         valid, reasons = validate_ready_row(row)
         if not valid:
@@ -1338,7 +1586,51 @@ def run_cycle(
             _append_jsonl(state_root / "events" / "admission.jsonl", trigger)
             continue
 
+        symbol = str(row.get("symbol") or "").upper()
+        try:
+            ticker = client.get_ticker(symbol)
+            admission_price = float(ticker.get("askPrice") or ticker.get("lastPrice"))
+            execution_geometry = _ready_row_execution_geometry(
+                row,
+                execution_price=admission_price,
+            )
+        except Exception as exc:
+            execution_geometry = {
+                "passed": False,
+                "reasons": ["EXECUTION_GEOMETRY_MARKET_PRICE_UNAVAILABLE"],
+                "execution_price": None,
+                "error": f"{type(exc).__name__}:{exc}",
+                "authority": "PAPER_EXECUTION",
+                "canonical_plan_mutation": False,
+                "live_order_change": False,
+            }
+
+        geometry_event = {
+            "event": "SIGNAL_DEV_EXECUTION_GEOMETRY_GATE",
+            "at": _utc_iso(now),
+            "signal_id": row.get("signal_id"),
+            "symbol": symbol,
+            **execution_geometry,
+        }
+        execution_geometry_gate_events.append(geometry_event)
+        _append_jsonl(
+            state_root / "events" / "execution_geometry_gate.jsonl",
+            geometry_event,
+        )
+        if execution_geometry.get("passed") is not True:
+            rejected.append({
+                "signal_id": row.get("signal_id"),
+                "symbol": symbol,
+                "reasons": list(
+                    execution_geometry.get("reasons")
+                    or ["EXECUTION_GEOMETRY_REJECTED"]
+                ),
+                "execution_geometry_gate": execution_geometry,
+            })
+            continue
+
         signal = make_paper_signal(row, admitted_at=now)
+        signal["execution_geometry_at_admission"] = deepcopy(execution_geometry)
         if fast_gate.get("is_fast"):
             signal["fast_strength_first"] = deepcopy(fast_gate)
             major_mover_fast = fast_gate.get("major_mover_fast")
@@ -1440,7 +1732,6 @@ def run_cycle(
                 "admission_evaluated"
             )
 
-    client = BinancePublicClient()
     lifecycle_updates = 0
     lifecycle_errors = []
     current_signals = _all_signals(state_root)
@@ -1502,6 +1793,23 @@ def run_cycle(
         "trigger_only": trigger_only,
         "rejected_count": len(rejected),
         "rejected": rejected,
+        "execution_geometry_gate": {
+            "evaluated": len(execution_geometry_gate_events),
+            "passed": sum(
+                1 for event in execution_geometry_gate_events
+                if event.get("passed") is True
+            ),
+            "rejected": sum(
+                1 for event in execution_geometry_gate_events
+                if event.get("passed") is not True
+            ),
+            "minimum_tp1_edge_pct": 4.0,
+            "minimum_tp1_rr": 2.0,
+            "price_source": "BINANCE_SPOT_TICKER_ASK_PRICE_FALLBACK_LAST_PRICE",
+            "fail_closed_on_market_price_unavailable": True,
+            "canonical_plan_mutation": False,
+            "live_order_change": False,
+        },
         "fast_strength_first": {
             "mode": fast_strength_cfg.mode,
             "require_sonar_actionable": fast_strength_cfg.require_sonar_actionable,
@@ -1559,6 +1867,8 @@ def run_cycle(
             1 for row in current_signals
             if str(row.get("pre_tp1_failure_exit_mode") or "") == "STALL_AFTER_PROGRESS"
         ),
+        "economic_close_reconciled_count": len(economic_close_reconciled),
+        "economic_close_reconciled": economic_close_reconciled,
         "duplicate_owner_reconciled_count": len(duplicate_owner_reconciled),
         "duplicate_owner_reconciled": duplicate_owner_reconciled,
         "position_policy_migrated_count": len(position_policy_migrated),

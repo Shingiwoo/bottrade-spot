@@ -1,0 +1,183 @@
+# Spot V4 — K6 Alert UX Truthfulness
+
+Status: **PRODUCTION RUNTIME CUTOVER PASS**  
+Date: **2026-10-03**
+
+## Objective
+
+Make P7 alert presentation reflect the actual production architecture:
+
+```text
+P7 server evaluator = durable truth
+Web = presentation / optional browser notification
+Telegram = event-only delivery
+ARMED = no Telegram send
+```
+
+K6 does not create a new evaluator, scheduler, timer, Telegram topic, or trade authority.
+
+## Server feed truth
+
+The existing `spot-v4-custom-signal-v1` tracker now keeps ARMED notification alerts
+visible in `latest_feed.json` before their first trigger.
+
+Feed schema advances to `1.2.0` and exposes:
+
+```text
+last_eval_result
+last_eval_at
+telegram.action
+source
+
+delivery_contract
+├─ server_evaluated = true
+├─ web_feed_delivery = true
+├─ telegram_event_only = true
+└─ armed_telegram_send = false
+```
+
+This allows the UI to show a durable server-evaluation state instead of implying
+that an alert only exists in browser local storage.
+
+## Live Monitor
+
+The Live alert table now separates:
+
+```text
+SERVER EVAL
+WEB
+TELEGRAM
+```
+
+Examples:
+
+```text
+WAIT_BLOCKER_CLEAR | VISIBLE | EVENT ONLY · WAIT
+BLOCKER_CLEARED    | VISIBLE | SENT
+```
+
+ARMED server alerts are visible even when `trigger_count = 0`.
+
+The top event banner remains reserved for actual triggered/signal events; merely
+arming an alert does not create a fake event banner.
+
+K5 Primary-4 alert buttons are rehydrated from the server feed. A page refresh can
+therefore restore `SERVER ARMED` from durable P7 state rather than relying only
+on the in-memory browser map.
+
+## Candidate Workspace wording
+
+Stale wording was replaced:
+
+```text
+P7 · BROWSER LOCAL ALERTS
+        ↓
+P7 · SERVER EVALUATED ALERTS
+
+BROWSER LOCAL STORAGE
+        ↓
+LOCAL UI CACHE · SERVER MIRROR
+```
+
+The workspace now states explicitly:
+
+- browser state is UI cache;
+- P7 server is the durable evaluator;
+- Web Notification is optional browser delivery;
+- Telegram is sent only after an actual trigger event;
+- none of these surfaces create BS or BE authority.
+
+## Validation
+
+```text
+NODE_CHECK=PASS
+PY_COMPILE=PASS
+K1-K6_FOCUSED_ASSERTIONS=40/40_PASS
+ARMED_SERVER_FEED_VISIBLE=PASS
+DELIVERY_CONTRACT=PASS
+ARMED_TELEGRAM_SEND=NO
+SERVER_FEED_REHYDRATION=PASS
+STALE_BROWSER_LOCAL_WORDING_REMOVED=PASS
+```
+
+## Safety
+
+```text
+SECOND_ALERT_ENGINE=NO
+NEW_TIMER=NO
+NEW_SCHEDULER=NO
+NEW_TELEGRAM_TOPIC=NO
+CANONICAL_READY_MUTATION=NO
+PAPER_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+```
+
+This completes K6. K8 production acceptance remains the final closeout gate for
+the K1–K6 implementation sequence.
+
+## Production runtime acceptance
+
+```text
+DEPLOY_SHA=ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+OLD_PRESENTATION=edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+OLD_CUSTOM_SIGNAL=edeb7b543bff13f6ac56672bb99abd8d4459b7ea
+CURRENT_PRESENTATION=ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+CURRENT_CUSTOM_SIGNAL=ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+WEB_RELEASE_HASH_PARITY=40/40_PASS
+CUSTOM_SIGNAL_HASH_PARITY=2/2_PASS
+HTTP_INDEX=200
+HTTP_K6_APP_JS=200
+K6_STATIC_RUNTIME=PASS
+HTTP_LIVE_ROOT=200
+POSTDEPLOY_ROWS=88
+POSTDEPLOY_SELECTED=4
+POSTDEPLOY_OMITTED_WITHOUT_REASON=0
+K6_RECONCILIATION_ONLY=PASS
+K6_EXACT_IDENTITY=PASS
+K6_TRACKER_EVALUATION=WAIT_BLOCKER_CLEAR
+K6_ARMED_SERVER_FEED_VISIBLE=PASS
+K6_DELIVERY_CONTRACT=PASS
+K6_TELEGRAM_ARM_SEND=NO
+K6_LIVE_FEED_SCHEMA=1.2.0
+K6_LIVE_DELIVERY_CONTRACT=PASS
+CUSTOM_SIGNAL_TIMER=active
+CUSTOM_SIGNAL_TIMER_RESTART=NO
+NEW_TIMER=NO
+NEW_SCHEDULER=NO
+NEW_ALERT_ENGINE=NO
+NEW_TELEGRAM_TOPIC=NO
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
+CANONICAL_READY_MUTATION=NO
+PAPER_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+FINAL_STATUS=PASS_K6_ALERT_UX_RUNTIME_CUTOVER
+```
+
+Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_K6_ALERT_UX-ceaf74ab-20261003T221023Z/deploy.receipt.txt`.
+
+Post-cutover verification on 2026-10-04 confirmed both runtime symlinks still point
+to the exact K6 merge SHA, Live and Custom Signal feed return HTTP 200, feed schema
+remains 1.2.0, the delivery contract remains server-evaluated/Web-visible/
+Telegram-event-only, and Primary-4 omission guard remains zero.
+
+
+## Candidate Workspace active-list pruning — 2026-10-04
+
+The Candidate Workspace alert list is an **active queue**, not a history store.
+
+~~~text
+ARMED waiting alert -> visible
+repeat simple alert after trigger -> remains visible while server state remains active
+one-shot TRIGGERED -> removed from local active cache
+CUSTOM_PLAN after first trigger -> removed from local active cache; lifecycle moves to Live/Telegram
+CANCELLED -> removed after server CANCEL is queued successfully
+EXPIRED -> removed automatically
+INVALID / TARGETS_REACHED -> never accumulate in the local waiting list; server evidence remains durable
+~~~
+
+Local cleanup does not delete server evidence. The P7 server evaluator remains authoritative and Telegram remains event-only. A cancel that fails to synchronize is restored to ARMED locally with `CANCEL_SYNC_FAILED` so the UI does not falsely imply cancellation.

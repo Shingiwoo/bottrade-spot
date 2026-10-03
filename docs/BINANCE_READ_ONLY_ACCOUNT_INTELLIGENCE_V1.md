@@ -1073,3 +1073,273 @@ If a gap persists, documented Binance Wallet read-only sources such as
 `GET /sapi/v1/asset/assetDividend` and
 `GET /sapi/v1/asset/dribblet` are the next evidence sources to evaluate,
 rather than assuming unexplained quantity is zero.
+
+
+## 37. Canonical Binance symbol normalization
+
+Account Intelligence no longer assumes Binance Spot symbols are ASCII-only or
+at least five/four characters long.
+
+Current Binance exchange metadata is the pair metadata authority. Symbol text
+normalization permits bounded Unicode alphanumeric identifiers so current
+canonical short symbols such as `REU` and Unicode asset symbols are not
+rejected before metadata lookup.
+
+The validator continues to reject separators and other non-alphanumeric input.
+This change affects parsing only; it does not expand execution authority.
+
+
+## 38. Pre-window cashflow forensic
+
+A4.2 ruled out currently-active alternate Spot pairs for the unresolved opening
+quantity mismatch.
+
+A4.2.1 now tests pre-window wallet cashflows without changing the canonical
+A3.1 accounting-window ledger. It uses read-only deposit, withdrawal and
+Spot-adjacent universal-transfer history in bounded segments.
+
+The result is explicitly `PARTIAL`: source availability/retention is not
+silently promoted to lifetime completeness. Only successful/confirmed rows
+change the forensic quantity estimate. Final realized PnL remains disabled.
+
+
+## 39. Asset Dividend + Dust forensic
+
+After alternate Spot pairs and pre-window deposit/withdraw/transfer evidence
+failed to explain the current 10 quantity gaps, A4.2.2 adds Asset Dividend and
+Dust history as bounded read-only evidence.
+
+The implementation does not infer undocumented semantics. In particular,
+Asset Dividend `direction` is stored but not translated into quantity sign.
+For Dust, only the explicit source-asset `amount` is treated as an outflow.
+Dust coverage remains `PARTIAL` because Binance documents the history
+endpoint as returning only the most recent 100 records.
+
+This stage remains forensic-only and cannot enable realized PnL.
+
+
+## 40. Account Performance V1 — simplified operator scope
+
+The operator scope is now simplified around business/account reporting rather
+than full cost-basis reconstruction for every low-priced asset.
+
+Primary outputs:
+
+~~~text
+CURRENT ACCOUNT NAV
+AVAILABLE CASH
+
+DEPOSIT
+WITHDRAWAL / WD
+
+REALIZED TRADE RESULT:
+- DAILY (current WIB calendar day)
+- WEEKLY (Monday-to-current-time WIB)
+- MONTHLY (calendar month-to-date WIB)
+~~~
+
+Cash-flow semantics are fixed:
+
+~~~text
+DEPOSIT != trading profit
+WITHDRAWAL != trading loss
+INTERNAL TRANSFER != deposit/withdrawal
+~~~
+
+Detailed realized trade-PnL scope:
+
+~~~text
+current USDT price >= 1.00
+=> attempt exact full-history moving-weighted-average realized PnL
+
+current USDT price < 1.00
+=> exclude from detailed realized trade-PnL
+=> still include its value in account NAV
+~~~
+
+No guessed result is allowed. If an eligible symbol cannot establish an exact
+cost basis because of prior/non-trade inventory, third-asset fee valuation or
+incomplete trade history, that symbol is reported as
+`EXCLUDED_FROM_REALIZED_PNL` with an explicit blocker.
+
+Account Performance V1 refreshes A2 + aligned A3.1/A3.2 before reporting so
+the current NAV and trade-discovery cohort share one timestamp.
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1@1.0.0
+PR = 692
+DEPLOY_SHA = e43a40f3bff688ee03492ed0f8d30b49919934d7
+focused/runtime tests = 5/5 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+The earlier A4.2.2 Dividend/Dust forensic is retained as research evidence but
+is no longer a blocker for this simplified reporting scope.
+
+
+## 41. A5 Account Performance UI V1
+
+A read-only Account UI is implemented as a separate surface from Signal
+Performance to prevent cohort/semantic mixing.
+
+~~~text
+route = /account
+API   = /api/v2/account/performance
+source = SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1
+~~~
+
+Displayed information:
+
+- current Account NAV;
+- available cash;
+- held asset marked value;
+- daily / week-to-date / month-to-date realized trade result;
+- deposit and withdrawal shown separately from trading result;
+- daily realized-PnL series;
+- detailed trade scope and blocked-symbol reasons.
+
+Browser output is field-whitelisted. Permission-contract details, API-key
+fingerprint and credential metadata are not exposed.
+
+Implementation:
+
+~~~text
+PR = 694
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+new UI tests = 4/4 PASS
+web regression = 17/17 PASS
+runtime source parity = 5/5 PASS
+static /static/account.html = HTTP 200
+~~~
+
+Canonical presentation service is `fresh-rotation-web.service` on loopback
+port 8877. Source has been deployed into
+`/home/coin_screener_v4_0_0_rc1_1/presentation/current`, but the FastAPI
+process has not been restarted. Therefore the new `/account` and
+`/api/v2/account/performance` routes remain 404 until operator-authorized
+service restart.
+
+No service restart or scheduler change was performed in this tranche.
+
+## 42. A5 Account UI final activation acceptance
+
+Operator restart completed for the canonical presentation service.
+
+~~~text
+canonical service = fresh-rotation-web.service
+canonical port = 8877
+service state = active
+
+/health = HTTP 200
+/ = HTTP 200
+/performance = HTTP 200
+/account = HTTP 200
+/api/v2/performance = HTTP 200
+/api/v2/account/performance = HTTP 200
+
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
+~~~
+
+The restart did not regress the existing root or Signal Performance surfaces.
+The deployment receipt is now `ACTIVE_ACCEPTANCE_PASS`.
+
+## 43. Account Performance V1.1 — closed-trade and fiat cash-out correction
+
+Account Performance no longer filters realized trade results by the current
+market price of the traded asset.
+
+~~~text
+selection = USDT symbols with SELL fills inside current daily / weekly / monthly report windows
+current price < $1 = still eligible for realized trade PnL when a closed trade exists
+current price threshold = context only, not PnL admission
+~~~
+
+This prevents real closed trades on low-priced assets from disappearing from
+daily, weekly, or monthly realized results.
+
+Fiat crypto-sell cash-out is also collected separately through:
+
+~~~text
+GET /sapi/v1/fiat/payments
+transactionType = 1  # sell
+~~~
+
+Successful fiat sells are classified as external cash-out / WD-equivalent and
+are never treated as trading loss. Crypto withdrawals and fiat sells remain
+separate source families but are combined in the operator-facing total cash-out.
+
+Schema: `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1@1.1.0`.
+
+## 44. Account Performance V1.1 deployment
+
+~~~text
+PR = 698
+DEPLOY_SHA = c0c89bfda96c637f5502edbd56b2f9ac84033274
+source/runtime parity = 3/3 PASS
+runtime focused tests = 10/10 PASS
+Account UI = HTTP 200
+Account API = HTTP 200
+Health = HTTP 200
+service restart = NO
+scheduler change = NO
+live private USER_DATA run = PENDING_OPERATOR
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1-c0c89bfd-20261003T031408Z/
+deploy.receipt.json
+~~~
+
+
+## 45. Account Performance V1.1 empty Fiat Payments compatibility
+
+Live USER_DATA acceptance exposed a Binance Fiat Payments empty-history shape
+that did not match the documented non-empty response assumption used by the
+first V1.1 parser.
+
+Observed failure:
+
+~~~text
+status = FAIL_ACCOUNT_PERFORMANCE_V1
+error = FIAT_PAYMENTS_DATA_NOT_LIST
+~~~
+
+Repair contract:
+
+~~~text
+data = null AND total = 0
+=> valid empty fiat-payment history
+
+any other non-list data shape
+=> FAIL CLOSED with shape-only diagnostic
+=> no private row values included in the diagnostic
+~~~
+
+Deployment:
+
+~~~text
+DEPLOY_SHA = a4875a891108f6968c7153472c696985e157c05d
+source/runtime parity = 1/1 PASS
+runtime focused tests = 8/8 PASS
+service restart = NO
+scheduler change = NO
+live root acceptance = PENDING
+~~~
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1_EMPTY_FIAT-a4875a89-20261003T034253Z/
+deploy.receipt.json
+~~~

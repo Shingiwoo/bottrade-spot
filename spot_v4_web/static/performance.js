@@ -128,9 +128,9 @@ function renderDetail(s, {scroll=false}={}) {
       <tr>
         <td><strong>${esc(label)}</strong></td>
         <td>${fmtPrice(t.price)}</td>
-        <td>${fmtPct(t.return_pct, 1)}</td>
-        <td>${t.rr == null ? "—" : Number(t.rr).toFixed(2) + "R"}</td>
-        <td><span class="pill ${hit ? "early" : "low"}">${hit ? "HIT" : "PENDING"}</span></td>
+        <td>${fmtPct(s.fill_price != null && t.execution_return_pct != null ? t.execution_return_pct : t.return_pct, 1)}</td>
+        <td>${(s.fill_price != null && t.execution_rr != null ? t.execution_rr : t.rr) == null ? "—" : Number(s.fill_price != null && t.execution_rr != null ? t.execution_rr : t.rr).toFixed(2) + "R"}</td>
+        <td><span class="pill ${hit && s.execution_tp1_qualified !== false ? "early" : "low"}">${hit ? (s.execution_tp1_qualified === false ? "OBSERVED" : "HIT") : "PENDING"}</span></td>
         <td>${time(hitAt)}</td>
         <td>${hitDuration(s, label)}</td>
       </tr>`;
@@ -150,7 +150,8 @@ function renderDetail(s, {scroll=false}={}) {
       <article><span>Invalidasi</span><strong>${fmtPrice(s.invalid_below)}</strong></article>
       <article><span>Now</span><strong>${fmtPct(s.current_move_pct, 1)}</strong></article>
       <article><span>MFE / MAE</span><strong>${fmtPct(s.mfe_pct, 1)} / ${fmtPct(s.mae_pct, 1)}</strong></article>
-      <article><span>TP Hit</span><strong>${Number(s.highest_tp_hit || 0)}/${Number(s.target_count || 0)}</strong></article>
+      <article><span>TP Hit (plan)</span><strong>${Number(s.highest_tp_hit || 0)}/${Number(s.target_count || 0)}</strong></article>
+      <article><span>TP1 execution</span><strong>${s.execution_tp1_hit === true ? "QUALIFIED HIT" : (s.execution_tp1_qualified === false && Number(s.highest_tp_hit || 0) >= 1 ? "OBSERVED / NOT QUALIFIED" : (Number(s.highest_tp_hit || 0) >= 1 ? "HIT (LEGACY READ MODEL)" : "PENDING"))}</strong></article>
       <article><span>Lane / Strategy / Profile</span><strong>${esc(s.lane || "—")} / ${esc(s.strategy_id || "—")} / ${esc(s.profile_id || "—")}</strong></article>
       <article><span>Exit Profile</span><strong>${esc(s.exit_profile || "—")}</strong></article>
     </div>
@@ -194,7 +195,7 @@ function renderDetail(s, {scroll=false}={}) {
       </div>
       <div class="table-wrap">
         <table class="detail-target-table">
-          <thead><tr><th>Target</th><th>Harga</th><th>Return</th><th>RR</th><th>Status</th><th>Jam Hit WIB</th><th>Durasi dari Entry</th></tr></thead>
+          <thead><tr><th>Target</th><th>Harga</th><th>Return dari Fill</th><th>RR dari Fill</th><th>Status</th><th>Jam Hit WIB</th><th>Durasi dari Entry</th></tr></thead>
           <tbody>${targetRows || '<tr><td colspan="7" class="loading">Target plan tidak tersedia.</td></tr>'}</tbody>
         </table>
       </div>

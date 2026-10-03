@@ -1,7 +1,7 @@
 # Spot V4 — SONAR P1.5 Manual Conversion Review & Repair Plan
 
-Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / REPAIR PLAN READY / NO TRADING AUTHORITY CHANGE**  
-Date: **2026-10-03**  
+Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 DEPLOYED COLLECTING / S4 NOT STARTED / NO TRADING AUTHORITY CHANGE**
+Date: **2026-10-03**
 Repository: `Shingiwoo/bottrade-spot`
 
 ## 1. Scope
@@ -383,9 +383,32 @@ S1 freeze P1.5 review
 
 Each repair session must remain bounded and independently testable.
 
+## S2 implementation closeout — 2026-10-03
+
+S2 was implemented as `SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1`.
+
+```text
+PR                    = 683
+DEPLOY_SHA            = 6b2d297e88954f9488bf8a8633c364e2a1f50cfd
+focused regression    = 50 / 50 PASS
+runtime hash parity   = 3 / 3 PASS
+manual sidecar smoke  = PASS
+activation watermark  = 2026-10-03T01:42:42.887100Z
+initial lineage count = 0
+verdict                = COLLECT_FORWARD_LINEAGE_EVIDENCE
+```
+
+The initial zero-row state is intentional: S2 is forward-only and performs no historical backfill.
+
+S2 now preserves exact episode+symbol lineage across causal Opportunity/Generation rebinds and exposes SONAR/binding transitions. It does not create an Opportunity or Generation and has no trading authority.
+
+Runtime ownership normalization is complete and verified as `root:root`; post-normalization runtime hash parity remains 3/3 PASS.
+
 ## Next implementation scope
 
-The next repair session is limited to S2: verify current Git/runtime provenance, implement persistent evidence lineage in bounded shadow form, add exact-identity tests, run positive and negative fixtures, preserve all trading authorities, and update Git documentation after the repair.
+Do not start S3 in the S2 repair session.
+
+The next bounded repair session is S3: use genuine S2 lineage evidence to design Opportunity→Generation requalification. Before mutation, verify the post-watermark S2 cohort and confirm that the missed-generation pattern persists under the new lineage contract.
 
 ## Closeout
 
@@ -408,3 +431,210 @@ LIVE mutation                    = NO
 ```
 
 Final engineering conclusion: **repair conversion first; do not weaken safety gates globally; do not make SONAR an entry authority.**
+
+## Current staged status
+
+```text
+S1 P1.5 baseline freeze                  = DONE
+S2 persistent SONAR evidence lineage     = DEPLOYED / COLLECTING
+S2 ownership normalization               = PASS
+S3 Opportunity -> Generation requal      = NOT STARTED
+S4 Generation -> Entryable timing        = NOT STARTED
+S5 Entryable -> Qualification snapshot   = NOT STARTED
+S6 forward challenger                    = NOT STARTED
+```
+
+
+## S2 final runtime closeout verification
+
+```text
+ROOT_OWNERSHIP_NORMALIZATION      = PASS
+POST_CHOWN_HASH_PARITY            = 3/3 PASS
+NATURAL_UNIFIED_BS_CYCLE          = YES
+UNIFIED_BS_TIMER                  = active / enabled
+UNIFIED_BS_SERVICE_RESULT         = success
+UNIFIED_BS_SERVICE_EXIT           = 0
+FINAL_STATUS                      = PASS_S2_RUNTIME_CUTOVER_COMPLETE
+S2_STATUS                         = DEPLOYED_COLLECTING
+S3_STATUS                         = NOT_STARTED
+```
+
+
+## S2 R1 evidence-boundary correction
+
+A forward review after S2 activation found one boundary defect before S3 was started.
+
+```text
+DYDX bridge first seen       = 2026-10-03T01:42:40.431283Z
+S2 activation watermark      = 2026-10-03T01:42:42.887100Z
+DYDX internal first detected = 2026-10-03T01:44:45.093781Z
+```
+
+S2 V1 excluded the episode because it only evaluated `bridge_first_seen_at`.
+
+R1 now accepts post-activation causal internal first detection while preserving the original activation watermark and rejecting historical/future evidence.
+
+```text
+R1 PR                       = 690
+R1 DEPLOY_SHA               = 2983638a004c7f0b9d5ad2574643d0a93e98cc2d
+focused regression          = 53 / 53 PASS
+runtime hash parity         = PASS
+DYDX lineage registration   = PASS
+current S2 lineage count    = 1
+current opportunity bound   = 0
+current generation bound    = 0
+```
+
+### S3 gate
+
+S3 remains blocked for now.
+
+The repaired S2 has only one genuine post-watermark lineage and that lineage has not yet produced an Opportunity or Generation binding.
+
+Therefore there is not yet enough post-R1 evidence to evaluate the S3 hypothesis against the new lineage contract.
+
+```text
+S2 = DEPLOYED / COLLECTING
+S3 = NOT STARTED
+reason = INSUFFICIENT_POST_R1_LINEAGE_CONVERSION_EVIDENCE
+```
+
+This prevents using the historical P1.5 conversion gap as an excuse to bypass the newly repaired causal lineage boundary.
+
+## S3 implementation start — 2026-10-03
+
+S2 forward evidence reached sufficient breadth to start the research-only S3 bridge.
+
+Implementation-start snapshot:
+
+    S2 lineages                 = 35
+    current Opportunity groups  = 17
+    canonical Generation groups = 5
+    Opportunity without Gen     = 12
+    exact Phase-4 joins          = 17 / 17
+
+S3 reuses the deployed SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1 instead of creating a second structural requalification owner.
+
+The bounded contract is S2 persistent lineage → exact current opportunity_id + symbol → existing Phase-4 research lifecycle → forward challenger attribution.
+
+Candidate classification is deduplicated at exact current Opportunity level so multiple SONAR episodes cannot create duplicate generation challengers.
+
+S3 distinguishes NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY from SAME_GENERATION_REQUALIFIED.
+
+DECISION_AUTHORITY=NONE and EXECUTION_EFFECT=NONE. It cannot create Generation or mutate Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE.
+
+See docs/releases/SPOT_V4_SONAR_S3_PERSISTENT_GENERATION_REQUALIFICATION_V1_2026-10-03.md.
+
+
+## S3 runtime closeout — 2026-10-03
+
+S3 has now crossed from source-complete to deployed forward collection.
+
+```text
+PR               = 706
+DEPLOY_SHA       = c55b21a313cd0c6452cd9af098b0a689f817abc4
+ACTIVATION       = 2026-10-03T04:37:00.237138Z
+PREDEPLOY_TESTS  = 43 / 43 PASS
+RUNTIME_PARITY   = 3 / 3 PASS
+PARENT_SMOKE     = PASS
+```
+
+Activation baseline:
+
+```text
+S2 lineages                              = 35
+current Opportunity groups               = 17
+exact Phase-4 joins                       = 17 / 17
+canonical Generation groups              = 6
+Opportunity without canonical Generation = 11
+new-generation challengers               = 0
+WAIT_RETEST                               = 9
+WAIT_REQUALIFICATION                      = 2
+identity collisions                       = 0
+```
+
+No historical Phase-4 event was backfilled into the S3 event ledger. The
+activation baseline emitted zero transition events as designed.
+
+Natural post-deploy Unified-BS cycle validation was not yet observed within the
+bounded session; the last timer trigger preceded the S3 activation boundary.
+Manual parent-sidecar smoke passed.
+
+Runtime mode normalization for the two newly created files remains root-only
+hygiene and does not block S3 forward collection.
+
+```text
+S3 = DEPLOYED / COLLECTING
+S4 = NOT STARTED
+```
+
+S4 must not start from the activation baseline alone. S3 must first collect
+genuine post-activation transitions, especially
+`NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY`,
+`SAME_GENERATION_REQUALIFIED`, and canonical-generation comparison evidence.
+
+
+## S3 final runtime verification
+
+Root mode normalization and natural post-activation execution are complete.
+
+```text
+ROOT_MODE_NORMALIZATION     = PASS
+POST_CHMOD_HASH_PARITY      = 3 / 3 PASS
+NATURAL_POSTDEPLOY_CYCLE    = PASS
+NATURAL_LAST_TRIGGER        = Sat 2026-10-03 06:45:07 CEST
+NATURAL_S3_EVALUATED_AT     = 2026-10-03T04:46:27.745786Z
+NATURAL_S3_AFTER_ACTIVATION = TRUE
+S3_EVENTS_TOTAL             = 9
+IDENTITY_COLLISIONS         = 0
+NEW_GENERATION_CHALLENGERS  = 0
+FINAL_STATUS                = PASS_S3_RUNTIME_CUTOVER_COMPLETE
+```
+
+S3 remains in forward collection. S4 is still blocked until S3 records enough
+genuine post-activation generation-conversion evidence, especially at least one
+`NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` or equivalent canonical comparison
+case.
+
+## S4 activation — 2026-10-03
+
+PR-G has satisfied the S3 activation dependency:
+
+```text
+genuine challenger evidence > 0 = PASS
+canonical comparison available  = PASS
+lineage / identity defect        = NONE
+```
+
+S4 is therefore activated as the research-only
+`SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1` observer.
+
+It measures:
+
+```text
+SONAR -> generation latency
+generation -> entryable latency
+MOVE_CONSUMED_PCT at generation
+MOVE_CONSUMED_PCT at entryable
+remaining room to primary +4 objective
+entryable -> +4 objective latency
+```
+
+The first materialization is baseline-only and cannot retroactively convert
+pre-activation ENTRYABLE states into forward S4 evidence.
+
+Current predeploy baseline:
+
+```text
+tracked generations        = 7
+S3 challengers             = 3
+canonical comparisons      = 4
+identity failures          = 0
+first-cycle forward events = 0
+```
+
+No new scheduler, market request, entry authority, READY/PAPER mutation, or
+automatic promotion is introduced.
+
+See
+`docs/releases/SPOT_V4_PR_H_SONAR_S4_ACTIVATION_20261003.md`.

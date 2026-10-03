@@ -17,16 +17,17 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.6.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
-TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}
+TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
 POSITION_TERMINAL_STATES = {
     "CLOSED_TP1",
     "CLOSED_INVALID",
     "CLOSED",
     "CLOSED_PRE_TP1_FAILURE",
     "CLOSED_DUPLICATE_OWNER_RECONCILIATION",
+    "CLOSED_EXECUTION_REJECTED",
 }
 
 PAPER_POSITION_MANAGEMENT_POLICY_ID = "PRE_TP1_FAILURE_V2"
@@ -54,21 +55,86 @@ PAPER_POSITION_MANAGEMENT_POLICY = {
 }
 
 
-def position_state(signal: Mapping[str, Any]) -> str:
-    """Derive real PAPER exposure state without stopping post-exit observation."""
+def economic_close_event(signal: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return the first causal PAPER economic-close event.
+
+    Observation may continue after economic exposure has closed. Later TP/SL
+    observations must never overwrite the event that actually closed capital.
+    """
+    candidates: list[tuple[datetime, int, str, str]] = []
+
+    def add(value: Any, priority: int, position: str, reason: str) -> None:
+        stamp = _parse_ts(value)
+        if stamp is not None:
+            candidates.append((stamp, priority, position, reason))
+
+    add(
+        signal.get("execution_rejected_at"),
+        0,
+        "CLOSED_EXECUTION_REJECTED",
+        "EXECUTION_REJECTED",
+    )
+    add(
+        signal.get("duplicate_owner_reconciliation_at"),
+        1,
+        "CLOSED_DUPLICATE_OWNER_RECONCILIATION",
+        "DUPLICATE_OWNER_RECONCILIATION",
+    )
+    add(
+        signal.get("pre_tp1_failure_exit_at"),
+        2,
+        "CLOSED_PRE_TP1_FAILURE",
+        "PRE_TP1_FAILURE_EXIT",
+    )
+    add(signal.get("invalid_at"), 3, "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
     state = str(signal.get("state") or "")
-    if signal.get("duplicate_owner_reconciliation_at"):
-        return "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
-    if signal.get("pre_tp1_failure_exit_at"):
-        return "CLOSED_PRE_TP1_FAILURE"
-    if signal.get("invalid_at") or state == "INVALID":
-        return "CLOSED_INVALID"
-    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
-    first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
-    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1" and first_hit.get("TP1"):
-        return "CLOSED_TP1"
-    if state in {"CLOSED", "WINDOW_COMPLETE"}:
-        return "CLOSED"
+    if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
+        add(signal.get("observed_at"), 0, "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED_STATE_FALLBACK")
+    if state == "INVALID" and not signal.get("invalid_at"):
+        add(signal.get("observed_at"), 3, "CLOSED_INVALID", "INVALID_STATE_FALLBACK")
+
+    exit_plan = (
+        signal.get("exit_plan")
+        if isinstance(signal.get("exit_plan"), Mapping)
+        else {}
+    )
+    first_hit = (
+        signal.get("first_hit_at")
+        if isinstance(signal.get("first_hit_at"), Mapping)
+        else {}
+    )
+    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1":
+        add(first_hit.get("TP1"), 4, "CLOSED_TP1", "FULL_TP1_V1")
+
+    if not candidates:
+        if state in {"CLOSED", "WINDOW_COMPLETE"}:
+            add(
+                signal.get("position_closed_at") or signal.get("observed_at"),
+                5,
+                "CLOSED",
+                state,
+            )
+
+    if not candidates:
+        return None
+
+    # Timestamp is primary. Priority is only a deterministic same-timestamp
+    # tiebreaker; invalidation precedes TP1 for conservative same-bar handling.
+    stamp, _priority, position, reason = min(
+        candidates, key=lambda item: (item[0], item[1])
+    )
+    return {
+        "position_state": position,
+        "position_closed_at": stamp.isoformat().replace("+00:00", "Z"),
+        "reason": reason,
+    }
+
+
+def position_state(signal: Mapping[str, Any]) -> str:
+    """Derive PAPER exposure from the first economic-close event only."""
+    close_event = economic_close_event(signal)
+    if close_event is not None:
+        return str(close_event["position_state"])
     if signal.get("fill_at"):
         return "OPEN"
     return "READY"
@@ -83,6 +149,78 @@ def _float(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+MIN_EXECUTION_TP1_EDGE_PCT = 4.0
+MIN_EXECUTION_TP1_RR = 2.0
+
+
+def evaluate_execution_geometry(
+    *,
+    execution_price: Any,
+    entry_reference: Any,
+    invalid_below: Any,
+    targets: Any,
+    min_tp1_edge_pct: float = MIN_EXECUTION_TP1_EDGE_PCT,
+    min_tp1_rr: float = MIN_EXECUTION_TP1_RR,
+) -> dict[str, Any]:
+    """Fail-closed PAPER execution geometry from the price actually actionable now.
+
+    The immutable BS plan remains unchanged. This gate only decides whether the
+    old frozen geometry is still executable at the current/fill price.
+    """
+    price = _float(execution_price)
+    entry = _float(entry_reference)
+    invalid = _float(invalid_below)
+    target_rows = targets if isinstance(targets, list) else []
+    tp1 = _float(target_rows[0].get("price")) if target_rows and isinstance(target_rows[0], Mapping) else None
+
+    reasons: list[str] = []
+    if price is None or price <= 0:
+        reasons.append("EXECUTION_PRICE_INVALID")
+    if entry is None or entry <= 0:
+        reasons.append("EXECUTION_ENTRY_REFERENCE_INVALID")
+    if invalid is None or invalid <= 0:
+        reasons.append("EXECUTION_INVALIDATION_INVALID")
+    if tp1 is None or tp1 <= 0:
+        reasons.append("EXECUTION_TP1_INVALID")
+
+    edge_pct = None
+    risk_pct = None
+    rr = None
+    drift_pct = None
+    if not reasons and price is not None and entry is not None and invalid is not None and tp1 is not None:
+        drift_pct = (price / entry - 1.0) * 100.0
+        if price <= invalid:
+            reasons.append("EXECUTION_INVALIDATION_ALREADY_BREACHED")
+        if price >= tp1:
+            reasons.append("EXECUTION_TP1_CONSUMED")
+        if price > invalid and price < tp1:
+            edge_pct = (tp1 / price - 1.0) * 100.0
+            risk_pct = (price - invalid) / price * 100.0
+            rr = (tp1 - price) / (price - invalid)
+            if edge_pct + 1e-9 < float(min_tp1_edge_pct):
+                reasons.append("EXECUTION_TP1_EDGE_BELOW_MINIMUM")
+            if rr + 1e-9 < float(min_tp1_rr):
+                reasons.append("EXECUTION_TP1_RR_BELOW_MINIMUM")
+
+    return {
+        "passed": not reasons,
+        "reasons": sorted(set(reasons)),
+        "execution_price": price,
+        "entry_reference": entry,
+        "invalidation": invalid,
+        "tp1": tp1,
+        "entry_drift_pct": drift_pct,
+        "effective_tp1_return_pct": edge_pct,
+        "effective_risk_pct": risk_pct,
+        "effective_tp1_rr": rr,
+        "minimum_tp1_edge_pct": float(min_tp1_edge_pct),
+        "minimum_tp1_rr": float(min_tp1_rr),
+        "authority": "PAPER_EXECUTION",
+        "canonical_plan_mutation": False,
+        "live_order_change": False,
+    }
 
 
 def _parse_ts(value: Any) -> datetime | None:
@@ -298,6 +436,10 @@ def make_paper_signal(row: Mapping[str, Any], *, admitted_at: datetime) -> dict[
         "fill_at": None,
         "fill_price": None,
         "paper_fill_model": None,
+        "execution_rejected_at": None,
+        "execution_rejected_price": None,
+        "execution_rejection_reasons": [],
+        "execution_geometry_at_fill": None,
         "mfe_pct": 0.0,
         "mae_pct": 0.0,
         "current_price": None,
@@ -468,22 +610,56 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
     ):
         return deepcopy(dict(signal))
 
+    if prior_fill_at is None:
+        open_price = _float(bar.get("open"))
+        geometry = evaluate_execution_geometry(
+            execution_price=open_price,
+            entry_reference=signal.get("entry_reference"),
+            invalid_below=signal.get("invalid_below"),
+            targets=signal.get("targets"),
+        )
+        if not geometry["passed"]:
+            updated = deepcopy(dict(signal))
+            rejected_at = (
+                bar_at.isoformat().replace("+00:00", "Z")
+                if bar_at is not None
+                else str(signal.get("observed_at") or "")
+            )
+            updated["state"] = "EXECUTION_REJECTED"
+            updated["observation_state"] = "EXECUTION_REJECTED"
+            updated["execution_rejected_at"] = rejected_at
+            updated["execution_rejected_price"] = open_price
+            updated["execution_rejection_reasons"] = list(geometry["reasons"])
+            updated["execution_geometry_at_fill"] = geometry
+            updated["observed_at"] = rejected_at
+            updated["position_state"] = "CLOSED_EXECUTION_REJECTED"
+            updated["position_closed_at"] = rejected_at
+            updated["schema_version"] = SCHEMA_VERSION
+            if str(updated.get("plan_hash") or "") != before_plan_hash:
+                raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
+            if str(updated.get("targets_sha256") or "") != before_targets_hash:
+                raise RuntimeError("TARGET_HASH_MUTATION_FORBIDDEN")
+            if _sha256_json(updated.get("targets")) != before_targets_hash:
+                raise RuntimeError("TARGET_MUTATION_FORBIDDEN")
+            return updated
+
     updated = apply_1m_bar(signal, bar)
     if prior_fill_at is None and updated.get("fill_at") is not None:
         updated["paper_fill_model"] = "FIRST_FORWARD_1M_OPEN_AT_OR_AFTER_PAPER_ADMISSION"
+        updated["execution_geometry_at_fill"] = evaluate_execution_geometry(
+            execution_price=updated.get("fill_price"),
+            entry_reference=updated.get("entry_reference"),
+            invalid_below=updated.get("invalid_below"),
+            targets=updated.get("targets"),
+        )
     updated["schema_version"] = SCHEMA_VERSION
     updated["observation_state"] = str(updated.get("state") or "")
     updated = _apply_pre_tp1_failure_policy(updated, bar)
+    close_event = economic_close_event(updated)
     derived_position_state = position_state(updated)
     updated["position_state"] = derived_position_state
-    if derived_position_state in POSITION_TERMINAL_STATES and not updated.get("position_closed_at"):
-        if derived_position_state == "CLOSED_TP1":
-            first_hit = updated.get("first_hit_at") if isinstance(updated.get("first_hit_at"), Mapping) else {}
-            updated["position_closed_at"] = first_hit.get("TP1") or updated.get("observed_at")
-        elif derived_position_state == "CLOSED_INVALID":
-            updated["position_closed_at"] = updated.get("invalid_at") or updated.get("observed_at")
-        else:
-            updated["position_closed_at"] = updated.get("observed_at")
+    if close_event is not None:
+        updated["position_closed_at"] = close_event["position_closed_at"]
     if str(updated.get("plan_hash") or "") != before_plan_hash:
         raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
     if str(updated.get("targets_sha256") or "") != before_targets_hash:
@@ -505,6 +681,8 @@ def lifecycle_signature(signal: Mapping[str, Any]) -> tuple[Any, ...]:
         signal.get("pre_tp1_failure_exit_reason"),
         signal.get("pre_tp1_failure_exit_mode"),
         signal.get("duplicate_owner_reconciliation_at"),
+        signal.get("execution_rejected_at"),
+        tuple(signal.get("execution_rejection_reasons") or []),
     )
 
 
@@ -654,6 +832,16 @@ def update_packet(signal: Mapping[str, Any]) -> dict[str, Any]:
             ),
             "duplicate_owner_signal_ids": list(
                 signal.get("duplicate_owner_signal_ids") or []
+            ),
+            "execution_rejected_at": signal.get("execution_rejected_at"),
+            "execution_rejected_price": signal.get("execution_rejected_price"),
+            "execution_rejection_reasons": list(
+                signal.get("execution_rejection_reasons") or []
+            ),
+            "execution_geometry_at_fill": deepcopy(
+                dict(signal.get("execution_geometry_at_fill"))
+                if isinstance(signal.get("execution_geometry_at_fill"), Mapping)
+                else {}
             ),
             "pre_tp1_failure_exit_trigger_count": int(
                 signal.get("pre_tp1_failure_exit_trigger_count") or 0

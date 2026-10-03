@@ -1,3 +1,142 @@
+## P6 A5 ACCOUNT UI DEPLOYED — RESTART PENDING
+
+~~~text
+PR = 694
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+source/runtime parity = 5/5 PASS
+web regression = 17/17 PASS
+static account page = HTTP 200
+service restart = NO
+~~~
+
+New surfaces after service activation:
+
+~~~text
+/account
+/api/v2/account/performance
+~~~
+
+Canonical service:
+
+~~~text
+fresh-rotation-web.service
+port 8877
+working directory:
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+~~~
+
+The FastAPI process still has the pre-deploy route table in memory; current
+pre-restart checks correctly return 404 for the new route/API.
+
+## P6 ACCOUNT PERFORMANCE V1 DEPLOYED
+
+Operator scope is now:
+
+~~~text
+current NAV
+deposit
+withdrawal / WD
+daily realized trade result
+weekly realized trade result
+monthly realized trade result
+~~~
+
+Detailed PnL only includes symbols with current USDT price >= $1.
+Sub-$1 coins remain in NAV but do not block reporting.
+
+~~~text
+PR = 692
+DEPLOY_SHA = e43a40f3bff688ee03492ed0f8d30b49919934d7
+tests = 5/5 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
+
+The wrapper refreshes A2 + aligned A3.1/A3.2 first, then emits the performance
+artifact. Deposit and withdrawal never modify trading PnL.
+
+## P6 A4.2.2 DIVIDEND + DUST FORENSIC DEPLOYED
+
+A4.2.1 live acceptance:
+
+~~~text
+10 candidate assets
+0 candidate deposit/withdraw/transfer events
+10/10 gaps remain
+~~~
+
+Next deployed stage:
+
+~~~text
+PR = 688
+DEPLOY_SHA = e294b614e379b969c46701281b077a9ebad68d10
+tests = 4/4 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_dividend_dust_forensic_v1.sh
+~~~
+
+Dividend direction is evidence-only; Dust source amount is the only applied
+quantity outflow. Realized PnL remains blocked.
+
+## P6 A4.2.1 PRE-WINDOW CASHFLOW FORENSIC DEPLOYED
+
+A4.2 alternate-pair live acceptance:
+
+~~~text
+27/27 alternate pairs complete
+0 alternate trade events
+10/10 gaps remain
+~~~
+
+Next deployed stage:
+
+~~~text
+PR = 684
+DEPLOY_SHA = ef93606a0a784070f334ae003c5a3881fa9e1b0e
+tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_prewindow_cashflow_forensic_v1.sh
+~~~
+
+This stage scans bounded pre-window deposits, withdrawals and Spot-adjacent
+universal transfers. Realized PnL remains blocked.
+
+## P6 A4.2 CANONICAL SYMBOL NORMALIZER DEPLOYED
+
+The second live A4.2 attempt failed cleanly on valid Binance symbol `REU`.
+The shared ASCII-length regex was the root cause.
+
+~~~text
+PR = 681
+DEPLOY_SHA = b8cb20d95c415558c77e758fa3ab44cf9d12189f
+current Spot universe = 1372/1372 validator PASS
+runtime tests = 22/22 PASS
+source/runtime parity = 1/1 PASS
+~~~
+
+Rerun exactly:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_reconciliation_root_cause_v1.sh
+~~~
+
+Do not use either failed pre-fix A4.2 run as accounting evidence.
+
 ## P6 A4.2 FOUR-CHAR SYMBOL FIX DEPLOYED
 
 The first A4.2 live run failed on valid Binance Spot symbol `ARBU` because the
@@ -5221,3 +5360,275 @@ SEB_WATERMARK_PRESERVED = PASS
 ~~~
 
 ALERT-3 remains HOLD.
+
+### P7 ALERT-3 — Custom Signal Telegram + Lifecycle V1 — source checkpoint — 2026-10-03
+
+Operator-frozen behavior:
+
+~~~text
+Telegram chat = same BS group
+Telegram topic = new topic Custom Signal
+Signal Dev topic = unchanged
+Custom Signal evaluation = separate from Signal Dev
+~~~
+
+All Candidate Workspace manual alerts are durably enrolled:
+
+~~~text
+PRICE / MOVE / BS_ENTRY / CUSTOM_PLAN
+~~~
+
+Only CUSTOM_PLAN has TP/SL lifecycle because only Custom Plan carries explicit entry/invalidation/targets.
+
+Custom Plan lifecycle:
+
+~~~text
+ARMED -> OPEN -> TP1..TP10 / INVALID -> TARGETS_REACHED
+~~~
+
+LONG + SHORT supported. Same 1m bar TP+SL resolves conservatively SL-first.
+
+Telegram contract:
+
+~~~text
+first message = sendMessage into Custom Signal thread
+material lifecycle = editMessageText on same message_id
+~~~
+
+Live Monitor now has Custom Signal Notifications, backed only by SPOT_V4_CUSTOM_SIGNAL_FEED_V1.
+
+State/evaluation root:
+
+~~~text
+research/spot_v4_custom_signal_v1
+~~~
+
+Invariant:
+
+~~~text
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+canonical_bs_mutation = false
+canonical_signal_dev_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+Validation:
+
+~~~text
+focused Custom Signal tests = 10 PASS
+P7 scoped regression = 94/94 PASS
+durable isolated preview = PASS
+same-origin guard = PASS
+Chromium Live panel = PASS
+~~~
+
+Production deploy = PENDING_EXACT_SHA_CUTOVER.
+
+## P6 A5 ACCOUNT UI FINAL ACCEPTANCE PASS
+
+~~~text
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+canonical service = fresh-rotation-web.service
+service = active
+/account = 200
+/api/v2/account/performance = 200
+/health = 200
+/performance = 200
+/api/v2/performance = 200
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
+~~~
+
+The Account UI is active on the canonical presentation runtime. Signal
+Performance remains a separate evidence domain and was verified healthy after
+the restart.
+
+## P6 ACCOUNT PERFORMANCE V1.1 — ROOT ACCEPTANCE PENDING
+
+Repair changes:
+
+~~~text
+closed trade PnL: no current-price admission filter
+coin < $1: included when SELL exists in report period and basis is provable
+fiat sell: GET /sapi/v1/fiat/payments transactionType=1
+fiat sell treatment: CASH_OUT_NOT_TRADING_LOSS
+UI: Cash Out / WD = crypto withdrawal + fiat sell
+~~~
+
+Validation before live root run:
+
+~~~text
+focused + web regression = 23/23 PASS
+Python compile = PASS
+wrapper syntax = PASS
+JS syntax = PASS
+git diff --check = PASS
+~~~
+
+Live private USER_DATA acceptance must be run by the operator with the existing
+root-only account-intelligence credentials.
+
+## P6 ACCOUNT PERFORMANCE V1.1 DEPLOYED — LIVE ROOT PENDING
+
+~~~text
+DEPLOY_SHA = c0c89bfda96c637f5502edbd56b2f9ac84033274
+runtime tests = 10/10 PASS
+source/runtime parity = 3/3 PASS
+UI/API/health = HTTP 200
+service restart = NO
+~~~
+
+Next operator command:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
+
+## P6 ACCOUNT PERFORMANCE V1.1 EMPTY HISTORY FIX DEPLOYED
+
+The previous live run reached A2 and A3.2 PASS, then failed while parsing an
+empty Binance Fiat Payments period.
+
+~~~text
+DEPLOY_SHA = a4875a891108f6968c7153472c696985e157c05d
+runtime tests = 8/8 PASS
+source/runtime parity = 1/1 PASS
+service restart = NO
+live root acceptance = PENDING
+~~~
+
+The parser now accepts a confirmed zero-row Fiat Payments response as empty
+history. Other undocumented non-list response shapes remain fail-closed.
+
+Next operator run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
+
+
+## P7 ALERT-3 ROOT CUTOVER PREPARED — 2026-10-03
+
+~~~text
+P7 CW-1..CW-6 = PRODUCTION
+P7 UI Refinement = PRODUCTION
+P7 Chart Layout + Lightweight Charts 5.2.1 = PRODUCTION
+P7 ALERT-1 = PRODUCTION
+P7 ALERT-2 = PRODUCTION
+P7 ALERT-3 source/QA = COMPLETE
+P7 ALERT-3 production = ROOT CUTOVER PENDING
+~~~
+
+Exact activation source is frozen at:
+
+~~~text
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+ALERT3_SOURCE_COMMIT = 2996e9058ec81257058722b640a989a055a6fbfd
+~~~
+
+Operator command:
+
+~~~bash
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/scripts/activate_p7_alert3_c102f0e8.sh
+~~~
+
+The script performs exact-source manifest validation, Custom Signal Telegram topic provisioning, canonical presentation cutover, bounded web-write drop-in installation, tracker service/timer activation, HTTP acceptance, Signal Dev isolation checks, P6 Account UI/API preservation checks, rollback on failure, and a Frix-readable deployment receipt.
+
+Until that command returns `FINAL_STATUS=PASS_P7_ALERT3_PRODUCTION_CUTOVER`, ALERT-3 remains **not production-active**.
+
+
+## P7 FINAL — PRODUCTION COMPLETE — 2026-10-03
+
+~~~text
+P7 CW-1..CW-6 = COMPLETE / PRODUCTION
+P7 UI Refinement = COMPLETE / PRODUCTION
+P7 Chart Layout = COMPLETE / PRODUCTION
+P7 Lightweight Charts 5.2.1 = COMPLETE / PRODUCTION
+P7 ALERT-1 = COMPLETE / PRODUCTION
+P7 ALERT-2 = COMPLETE / PRODUCTION
+P7 ALERT-3 = COMPLETE / PRODUCTION
+
+FINAL_STATUS = PASS_P7_ALERT3_PRODUCTION_CUTOVER
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+P7_OVERALL = COMPLETE
+~~~
+
+Runtime acceptance:
+
+~~~text
+presentation exact-SHA = PASS
+Custom Signal runtime exact-SHA = PASS
+critical source/runtime parity = 8/8 PASS
+Custom Signal topic = created / isolated from Signal Dev
+Custom Signal timer = active + enabled
+tracker oneshot Result = success
+feed = HTTP 200
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+Account UI/API preserved = HTTP 200
+Candidate Workspace = HTTP 200
+LIVE order change = NO
+~~~
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt
+~~~
+
+The tracker service is intentionally `Type=oneshot`; therefore an inactive service state between timer invocations is normal. The canonical health gate is timer `active+enabled` plus service `Result=success`.
+
+P7 is closed. Continue future work from the next declared phase rather than reopening ALERT-3 implicitly.
+
+
+## P7 Live Monitor alert-result visibility — PRODUCTION
+
+~~~text
+DEPLOY_SHA = e4d65fdcb4b2c2bb4d031805bb4c331103978db5
+FINAL_STATUS = PASS_P7_LIVE_ALERT_UI_CUTOVER
+NO_NEW_PAGE = YES
+~~~
+
+Operator semantics on the existing Live Monitor:
+
+~~~text
+ARMED / CANCELLED / EXPIRED -> hidden from triggered-result surface
+PRICE / MOVE TRIGGERED -> ALERT
+BS_ENTRY TRIGGERED -> SIGNAL · BS ENTRY
+CUSTOM_PLAN OPEN / TPx / INVALID / TARGETS_REACHED -> SIGNAL · CUSTOM
+~~~
+
+The Live page shows a persistent latest-event banner, a bounded triggered-event table, and a 5-second toast on material new executed events. This remains presentation-only and preserves `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
+
+Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_ALERT-e4d65fdc-20261003T042259Z/deploy.receipt.txt`.
+
+
+## P7 Live active-notification modal — PRODUCTION
+
+~~~text
+DEPLOY_SHA = 2c310808c18d5b93e1951c4e8a464c2b961758ae
+FINAL_STATUS = PASS_P7_LIVE_ACTIVE_MODAL_CUTOVER
+presentation/runtime parity = PASS
+custom-signal/runtime parity = PASS
+~~~
+
+The existing Live Monitor is now the canonical presentation surface for active alert/signal notifications only:
+
+~~~text
+pre-trigger ARMED -> hidden
+CANCELLED / EXPIRED -> hidden
+deleted from Candidate Workspace -> hidden
+triggered PRICE / MOVE / BS_ENTRY -> active notification
+CUSTOM_PLAN OPEN / TPx -> active signal notification
+CUSTOM_PLAN terminal INVALID / TARGETS_REACHED -> not retained as active Live row
+~~~
+
+Each row is clickable and opens an in-page human-readable detail modal; raw JSON is not shown. Candidate Workspace DELETE is synchronized to the server as presentation hiding while preserving underlying audit/lifecycle evidence. Authority boundaries remain unchanged.
+
+Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.
