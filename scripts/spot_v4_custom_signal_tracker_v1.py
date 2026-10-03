@@ -16,7 +16,7 @@ from urllib.parse import quote
 import requests
 
 MODEL = "SPOT_V4_CUSTOM_SIGNAL_TRACKER_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 TOPIC_NAME = "Custom Signal"
 DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1")
 LOCAL_API = os.environ.get("SPOT_V4_CUSTOM_SIGNAL_LOCAL_API", "http://127.0.0.1:8877").rstrip("/")
@@ -831,9 +831,14 @@ def _live_feed_active(row: Mapping[str, Any]) -> bool:
     if bool(row.get("presentation_hidden")):
         return False
     state = str(row.get("state") or "").upper()
-    if str(row.get("alert_type") or "").upper() == "CUSTOM_PLAN":
+    alert_type = str(row.get("alert_type") or "").upper()
+    if alert_type == "CUSTOM_PLAN":
         return state in CUSTOM_ACTIVE
-    return int(row.get("trigger_count") or 0) > 0 and state in {"ARMED", "TRIGGERED"}
+    # K6 truthfulness: server-armed notification alerts remain visible before
+    # their first trigger so the UI can show evaluator and delivery state.
+    return state == "ARMED" or (
+        int(row.get("trigger_count") or 0) > 0 and state == "TRIGGERED"
+    )
 
 
 def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str, Any]:
@@ -866,6 +871,10 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "alert_type":x.get("alert_type"),
         "state":x.get("state"),
         "tracker_state":x.get("tracker_state"),
+        "last_eval_result":x.get("last_eval_result"),
+        "last_eval_at":x.get("last_eval_at"),
+        "telegram":deepcopy(x.get("telegram") or {}),
+        "source":x.get("source"),
         "rule":_rule(x),
         "condition":x.get("condition"),
         "threshold":deepcopy(x.get("threshold")),
@@ -901,6 +910,12 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "topic_name":TOPIC_NAME,
         "rows":feed_rows,
         "evaluation":evaluation,
+        "delivery_contract":{
+            "server_evaluated":True,
+            "web_feed_delivery":True,
+            "telegram_event_only":True,
+            "armed_telegram_send":False,
+        },
         "decision_authority":"NONE",
         "execution_effect":"NONE",
         "signal_dev_mixed":False,
