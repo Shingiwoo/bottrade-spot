@@ -108,3 +108,16 @@ def test_k6_candidate_workspace_no_longer_claims_browser_local_authority():
     assert "Server P7 tetap mengevaluasi durable alert" in html
     assert "Telegram hanya dikirim setelah actual trigger event" in html
     assert "P7 · BROWSER LOCAL ALERTS" not in html
+
+
+def test_k6_candidate_active_alert_list_auto_prunes_terminal_cache():
+    js = (ROOT / "spot_v4_web/static/candidate-workspace.js").read_text(encoding="utf-8")
+    html = (ROOT / "spot_v4_web/static/candidate.html").read_text(encoding="utf-8")
+    assert "function alertRowActiveForWorkspace(row)" in js
+    assert 'row.status !== "ARMED"' in js
+    assert 'row.alert_type === "CUSTOM_PLAN" && Number(row.trigger_count || 0) > 0' in js
+    assert ".filter(alertRowActiveForWorkspace)" in js
+    assert '"CANCEL_SYNC_FAILED"' in js
+    assert "Active Alerts" in html
+    assert "terminal evidence tetap disimpan server" in html
+    assert "/static/candidate-workspace.js?v=alert3a3" in html
