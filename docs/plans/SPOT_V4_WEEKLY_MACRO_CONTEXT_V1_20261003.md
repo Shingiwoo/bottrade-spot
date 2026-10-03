@@ -3008,3 +3008,26 @@ remain HTTP 200.
 M3 through M8 remain NOT DONE. M2 does not implement rates/DXY/oil,
 pre-pricing, BTC reaction snapshots, reaction timing, catalyst acceptance,
 Unified Market Context consumption, Live UI, or Alert context.
+
+---
+
+## 71. MACRO-M3 implementation closeout — 2026-10-04
+
+MACRO-M3 is complete as an observational causal transmission/reaction snapshot
+capability and controlled-deployed from exact Git SHA
+34be28318548dcd1b69d190aec52a52571db1cc2.
+
+Implemented: T-24H/T-4H/T-1H/T-30M/T0/T+5M/T+15M/T+1H/T+4H
+snapshots; reuse of SOP_ANALYSIS_DATA_PACKET_V2 BTC evidence; OI/funding/taker/
+spot RVOL/positioning preservation; US2Y/US10Y/DXY/oil provenance and freshness;
+look-ahead rejection; policy-driven priced-in classification; reaction timing;
+and catalyst accepted/failed/absorbed/conflict states.
+
+Acceptance: 16/16 M3 targeted tests; 77/77 M1+M2+M3+related regression;
+runtime source parity 2/2; isolated reaction snapshot smoke PASS; production
+reaction files remained 0 -> 0; no production baseline activation; Live Root /
+Candidate / Custom Signal remain HTTP 200.
+
+M4 through M8 remain NOT DONE. M3 does not create CURRENT_MACRO_CONTEXT, does
+not change Unified Market Context schema/runtime consumption, and does not add
+Live UI, Alert context, revision persistence, or accuracy audit.
