@@ -1,6 +1,6 @@
 # Spot V4 — SONAR Evidence Lineage V1
 
-Status: **SOURCE COMPLETE / PREDEPLOY VALIDATION PASS / RUNTIME CUTOVER PENDING**  
+Status: **DEPLOYED / FUNCTIONAL PASS / FORWARD COLLECTION ACTIVE / OWNER NORMALIZATION PENDING ROOT**  
 Date: **2026-10-03**
 
 ## Objective
@@ -228,3 +228,96 @@ READY/PAPER/Telegram/BE/LIVE mutation = false
 ```
 
 Natural forward evidence is expected to start at zero if no genuinely post-watermark SONAR episode exists yet.
+
+
+## Runtime cutover closeout — 2026-10-03
+
+Exact merged deployment:
+
+```text
+IMPLEMENTATION_PR   = 683
+DEPLOY_SHA          = 6b2d297e88954f9488bf8a8633c364e2a1f50cfd
+RUNTIME_COMPILE     = PASS
+RUNTIME_HASH_PARITY = 3/3 PASS
+SERVICE_RESTART     = NO
+NEW_TIMER           = NO
+```
+
+Canonical deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_S2_SONAR_EVIDENCE_LINEAGE-6b2d297e-20261003T014045Z/deploy.receipt.txt
+```
+
+The normal file copy path could not overwrite the pre-existing root-owned External Intelligence hook. Deployment stopped at that boundary. The two new S2 files had already been staged into the runtime.
+
+Recovery used SentinelX atomic safe-edit on the root-owned hook. Exact merged-SHA source parity was then revalidated across all three runtime files.
+
+```text
+ATOMIC_HOOK_REPLACEMENT = PASS
+PARTIAL_INSTALL_RECOVERED = YES
+RUNTIME_HASH_PARITY = 3/3 PASS
+```
+
+Manual post-cutover sidecar smoke:
+
+```text
+Early Evidence Bridge             = PASS
+Early Evidence Forward Validation = PASS
+P1.5 Conversion Attribution       = PASS
+S2 Evidence Lineage               = PASS
+
+S2 activation watermark = 2026-10-03T01:42:42.887100Z
+S2 lineage count        = 0
+S2 verdict              = COLLECT_FORWARD_LINEAGE_EVIDENCE
+
+NO_HISTORICAL_BACKFILL = PASS
+MARKET_REQUEST         = FALSE
+AUTOMATIC_PROMOTION    = FALSE
+READY_MUTATION         = FALSE
+PAPER_MUTATION         = FALSE
+TELEGRAM_MUTATION      = FALSE
+BE_MUTATION            = FALSE
+LIVE_ORDER_CHANGE      = FALSE
+```
+
+`LINEAGE_COUNT=0` is the correct first-activation result because S2 is forward-only and no pre-watermark P1.5 episode is backfilled.
+
+The existing Unified BS timer remained active and enabled. No service restart or new scheduler was introduced.
+
+### Runtime ownership hygiene
+
+The three installed files are functionally valid and have exact source hashes, but the non-root SentinelX replacement leaves their owner as `sentinelx:sentinelx`. Runtime modes are valid:
+
+```text
+screener_v33/spot_v4/sonar_evidence_lineage_v1.py = 0644
+scripts/spot_v4_sonar_evidence_lineage_v1.py       = 0755
+scripts/spot_v4_external_intelligence_shadow_v1.py = 0755
+```
+
+To restore conventional runtime ownership parity, run once as root:
+
+```bash
+sudo chown root:root \
+  /home/coin_screener_v4_0_0_rc1_1/app/screener_v33/spot_v4/sonar_evidence_lineage_v1.py \
+  /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_sonar_evidence_lineage_v1.py \
+  /home/coin_screener_v4_0_0_rc1_1/app/scripts/spot_v4_external_intelligence_shadow_v1.py
+```
+
+This ownership normalization does not alter file contents, hashes, runtime logic, or scheduler state.
+
+### S2 engineering status
+
+```text
+S2 source implementation        = DONE
+S2 focused regression           = 50/50 PASS
+S2 exact-SHA runtime deployment = DONE
+S2 functional smoke             = PASS
+S2 activation                   = DONE
+S2 forward evidence collection  = ACTIVE
+S2 owner normalization          = PENDING ROOT
+S3 generation requalification   = NOT STARTED
+```
+
+S2 must collect genuine post-watermark evidence before S3 uses the lineage contract for generation requalification.
