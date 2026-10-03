@@ -1,6 +1,6 @@
 # Spot V4 — Custom Signal Telegram + Lifecycle V1
 
-Status: **SOURCE + QA COMPLETE / ROOT CUTOVER PREPARED / PRODUCTION ACTIVATION PENDING**
+Status: **PRODUCTION ACTIVE / FINAL PASS**
 
 Date: **2026-10-03**
 
@@ -257,7 +257,7 @@ deploy/spot-v4-custom-signal-v1.timer
 deploy/spot-v4-custom-signal-web-write.conf
 ~~~
 
-Production cutover remains pending exact merged SHA and root activation.
+Production cutover completed at exact SHA `c102f0e82dc90b5240a355f9240f2f1bd80648b6`.
 
 
 ## Production activation preparation — 2026-10-03
@@ -298,3 +298,57 @@ spot-v4-custom-signal-v1.service Result = success
 /account = HTTP 200
 /api/v2/account/performance = HTTP 200
 ~~~
+
+
+## Production closeout — 2026-10-03
+
+~~~text
+FINAL_STATUS = PASS_P7_ALERT3_PRODUCTION_CUTOVER
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+SOURCE_COMMIT_ALERT3 = 2996e9058ec81257058722b640a989a055a6fbfd
+PREVIOUS_PRESENTATION = febf84d2f496ab49d75760943e415c13f5471cd4
+CURRENT_PRESENTATION = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+Custom Signal timer = active + enabled
+Custom Signal oneshot Result = success
+Custom Signal feed = HTTP 200
+Account UI = HTTP 200
+Account API = HTTP 200
+Candidate Workspace = HTTP 200
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+browser Binance connections = 0
+live order change = NO
+~~~
+
+Production created a dedicated Telegram forum topic named **Custom Signal** in the same BS group without reusing the Signal Dev topic. The root cutover acceptance passed route isolation and preserved the Signal Dev route.
+
+Independent post-cutover VPS verification confirmed:
+
+~~~text
+presentation/current exact SHA = PASS
+custom_signal/current exact SHA = PASS
+critical source/runtime parity = 8/8 PASS
+spot-v4-custom-signal-v1.timer = active / enabled
+tracker timer cadence = approximately 60 seconds
+spot-v4-custom-signal-v1.service Result = success
+service ActiveState after run = inactive (expected for Type=oneshot)
+custom signal feed invariants = PASS
+P6 Account surfaces preserved = PASS
+BOTTRADE_SPOT_OPS_LOGGER status = PASS / rc=0
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-alert3-custom-signal-prod-20261003T040004.767787Z-1024315
+canonical/frix log sha256 = a7212c6fd4d801ee7b9e0a68608c709d41e026ecde689964e58f44ac35e37669
+~~~
+
+P7 is now **COMPLETE**. Any future Custom Signal changes start as a new scoped phase; they must not mutate canonical BS/READY/PAPER/BE/LIVE authority by implication.
