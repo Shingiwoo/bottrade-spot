@@ -1,6 +1,6 @@
 # Spot V4 — SONAR Evidence Lineage V1
 
-Status: **DEPLOYED / FUNCTIONAL PASS / FORWARD COLLECTION ACTIVE / OWNER NORMALIZATION PENDING ROOT**  
+Status: **DEPLOYED / RUNTIME CUTOVER PASS / FORWARD COLLECTION ACTIVE / OWNER NORMALIZATION COMPLETE**  
 Date: **2026-10-03**
 
 ## Objective
@@ -316,8 +316,39 @@ S2 exact-SHA runtime deployment = DONE
 S2 functional smoke             = PASS
 S2 activation                   = DONE
 S2 forward evidence collection  = ACTIVE
-S2 owner normalization          = PENDING ROOT
+S2 owner normalization          = PASS
 S3 generation requalification   = NOT STARTED
 ```
 
 S2 must collect genuine post-watermark evidence before S3 uses the lineage contract for generation requalification.
+
+
+## Root ownership normalization closeout
+
+User-applied root normalization was verified on VPS.
+
+```text
+root:root 0644 screener_v33/spot_v4/sonar_evidence_lineage_v1.py
+root:root 0755 scripts/spot_v4_sonar_evidence_lineage_v1.py
+root:root 0755 scripts/spot_v4_external_intelligence_shadow_v1.py
+
+POST_CHOWN_HASH_PARITY = 3/3 PASS
+```
+
+A natural Unified BS cycle was subsequently observed:
+
+```text
+LAST_TRIGGER   = Sat 2026-10-03 03:50:01 CEST
+TIMER_ACTIVE   = active
+TIMER_ENABLED  = enabled
+SERVICE_RESULT = success
+SERVICE_EXIT   = 0
+```
+
+Canonical final runtime status:
+
+```text
+FINAL_STATUS = PASS_S2_RUNTIME_CUTOVER_COMPLETE
+S2_STATUS    = DEPLOYED_COLLECTING
+S3_STATUS    = NOT_STARTED
+```
