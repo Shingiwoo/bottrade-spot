@@ -8,6 +8,7 @@
 - K1–K6 focused assertions 40/40 PASS; node check and Python compile PASS.
 - No second alert engine, scheduler, timer, Telegram topic, Canonical READY/PAPER/BE/LIVE mutation.
 - Release record: `docs/releases/SPOT_V4_K6_ALERT_UX_TRUTHFULNESS_20261003.md`.
+- K6 production cutover completed from exact merge SHA `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26`; Web parity 40/40 PASS, Custom Signal parity 2/2 PASS, feed schema 1.2.0 live, ARMED server-feed visibility PASS, Telegram-on-ARM remained NO, and no new timer/scheduler/alert engine/topic was introduced.
 
 ## 2026-10-03 — PR-J Legacy GitHub PR Cleanup
 
