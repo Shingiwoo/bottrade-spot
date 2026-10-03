@@ -1,3 +1,28 @@
+## 2026-10-03 — PR-E R1→R5 Promotion Chain Disposition
+
+- Adjudicated SGT3/R1/R2/R3/R4/R4.1/R5 against the latest forward cohort and current Strategy Forward Validation.
+- R4 remains 6 TP1_FIRST / 21 STOP_FIRST = 22.22%; waiting to 30 decisive cannot rescue the aggregate frozen 65% hypothesis.
+- R5 has 28 members / 26 decisive / zero cells passing gate. FAST_PULLBACK is 3/20 = 15%; even ten consecutive wins would only reach 13/30 = 43.33%.
+- The apparent R5 FAST_BREAKOUT 2/3 small-N result is contradicted by current-system Strategy Forward Validation: FAST_BREAKOUT 46/85 = 54.12%, below the 65% gate.
+- Current Strategy Forward Validation has 1,512 registrations / 479 decisive / zero passing cells and is already invoked from the existing Strategy Matrix cadence with no new timer/shadow.
+- Disposition: SGT3 RETIRE; R1 RETIRE; R2/R3/R4 MERGE_INTO_UNIFIED_BS semantics already subsumed; R4.1 RETIRE; R5 RETIRE.
+- Promotion hypothesis: REJECTED. No strategy/profile promotion and no canonical/PAPER/Telegram/BE/LIVE mutation.
+- Cron removal is intentionally deferred to PR-I after PR-F/PR-G dispositions.
+- Release record: `docs/releases/SPOT_V4_PR_E_R1_R5_PROMOTION_CHAIN_DISPOSITION_20261003.md`.
+
+## 2026-10-03 — PR-D Phase10C Blocker Conversion Adjudication
+
+- Reviewed latest Phase10C conversion evidence: 11,704 eligible research opportunities, 1,063 converted READY (9.08%), 232 ever hard-blocked (1.98%).
+- Classified `CANONICAL_LANE_REVIEWABLE_OWNER_NOT_AVAILABLE` as `EXPECTED_WAIT`; current median conversion is 9.90 minutes with 20.47% eventual READY conversion.
+- Classified `MICRO_INVALIDATION_NOT_ACCEPTED_AS_FINAL_ENTRY_STOP` and `GEOMETRY_NOT_ENTRYABLE` as `PROTECTIVE`; both show later causal requalification rather than permanent blocking.
+- Classified `STRUCTURAL_RETEST_REQUIRED` as `EXPECTED_WAIT`, not proven overblocking: 5,298 cohort, 144 eventual READY (2.72%), median conversion 182.81 minutes, 1,609 blocker-changed records, 270 reappearances.
+- Exact converted PAPER join for `STRUCTURAL_RETEST_REQUIRED`: 29 CLOSED_TP1 / 33 CLOSED_PRE_TP1_FAILURE / 30 CLOSED_INVALID = 31.52% economic TP1 across 92 terminal rows.
+- Current Phase10C evidence cannot measure never-READY market path for every blocked opportunity; the existing FAST mover false-negative tracker intersection contains converted READY rows only, so low conversion rate alone is not evidence of overblocking.
+- Classified `THESIS_15M_INVALIDATED` and pre-activation no-retroactive-entry as `PROTECTIVE`; `PHASE3_GEOMETRY_INCOMPLETE` as `EXPECTED_WAIT`.
+- Hard `ACTIVE_CANONICAL_SYMBOL_OWNER_EXISTS` remains `PROTECTIVE`; `CANONICAL_LANE_EVIDENCE_IGNORED_UNVERIFIED` is a `DATA_DEFECT` when present and must be repaired, never bypassed.
+- Confirmed overblocking: none. Confirmed semantic defect: none. No threshold relaxation, READY/PAPER/Telegram/BE/LIVE mutation.
+- Release record: `docs/releases/SPOT_V4_PR_D_PHASE10C_BLOCKER_CLASSIFICATION_20261003.md`.
+
 ## 2026-10-03 — PR-C Trigger Multiplicity Economic Evaluation
 
 - Re-audited repeated READY trigger xN evidence using owner-level exact multiplicity and economic PAPER outcomes.
