@@ -904,7 +904,7 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
     } for x in active_rows[:50]]
     payload = {
         "model":"SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
-        "schema_version":"1.1.0",
+        "schema_version":"1.2.0",
         "status":"ACTIVE" if active_rows else "EMPTY",
         "updated_at":_iso(now),
         "topic_name":TOPIC_NAME,
