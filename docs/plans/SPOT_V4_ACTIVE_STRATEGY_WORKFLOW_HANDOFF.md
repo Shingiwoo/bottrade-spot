@@ -5510,3 +5510,33 @@ Next operator run:
 ~~~bash
 sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
 ~~~
+
+
+## P7 ALERT-3 ROOT CUTOVER PREPARED — 2026-10-03
+
+~~~text
+P7 CW-1..CW-6 = PRODUCTION
+P7 UI Refinement = PRODUCTION
+P7 Chart Layout + Lightweight Charts 5.2.1 = PRODUCTION
+P7 ALERT-1 = PRODUCTION
+P7 ALERT-2 = PRODUCTION
+P7 ALERT-3 source/QA = COMPLETE
+P7 ALERT-3 production = ROOT CUTOVER PENDING
+~~~
+
+Exact activation source is frozen at:
+
+~~~text
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+ALERT3_SOURCE_COMMIT = 2996e9058ec81257058722b640a989a055a6fbfd
+~~~
+
+Operator command:
+
+~~~bash
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/scripts/activate_p7_alert3_c102f0e8.sh
+~~~
+
+The script performs exact-source manifest validation, Custom Signal Telegram topic provisioning, canonical presentation cutover, bounded web-write drop-in installation, tracker service/timer activation, HTTP acceptance, Signal Dev isolation checks, P6 Account UI/API preservation checks, rollback on failure, and a Frix-readable deployment receipt.
+
+Until that command returns `FINAL_STATUS=PASS_P7_ALERT3_PRODUCTION_CUTOVER`, ALERT-3 remains **not production-active**.

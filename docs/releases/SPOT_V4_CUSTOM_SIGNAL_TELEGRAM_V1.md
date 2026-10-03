@@ -1,6 +1,6 @@
 # Spot V4 — Custom Signal Telegram + Lifecycle V1
 
-Status: **SOURCE IMPLEMENTED / STATIC + FUNCTIONAL + RENDERED QA PASS / PRODUCTION CUTOVER PENDING**
+Status: **SOURCE + QA COMPLETE / ROOT CUTOVER PREPARED / PRODUCTION ACTIVATION PENDING**
 
 Date: **2026-10-03**
 
@@ -258,3 +258,43 @@ deploy/spot-v4-custom-signal-web-write.conf
 ~~~
 
 Production cutover remains pending exact merged SHA and root activation.
+
+
+## Production activation preparation — 2026-10-03
+
+Root-required production cutover is prepared but **not yet claimed active**.
+
+~~~text
+ALERT3_SOURCE_COMMIT = 2996e9058ec81257058722b640a989a055a6fbfd
+DEPLOY_SHA = c102f0e82dc90b5240a355f9240f2f1bd80648b6
+PREDEPLOY_PRESENTATION = febf84d2f496ab49d75760943e415c13f5471cd4
+critical source manifest = 11/11 PASS
+Python py_compile = PASS
+candidate-workspace.js node --check = PASS
+app.js node --check = PASS
+runtime custom-signal feed before cutover = HTTP 404
+custom-signal systemd units before cutover = NOT FOUND
+~~~
+
+Prepared exact-SHA activation script:
+
+~~~bash
+sudo bash /home/coin_screener_v4_0_0_rc1_1/research/frix_ops/scripts/activate_p7_alert3_c102f0e8.sh
+~~~
+
+The installer is fail-closed. It aborts if the production presentation has moved since preflight, preserves the current P6 Account UI/API, creates a separate **Custom Signal** forum topic, installs the 60-second tracker, verifies Signal Dev route isolation, and rolls the presentation back automatically if acceptance fails.
+
+Do **not** change this release status to production-active until runtime verification proves:
+
+~~~text
+presentation/current = DEPLOY_SHA release
+/api/v2/custom-signal/feed = HTTP 200
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+Custom Signal topic != Signal Dev topic
+spot-v4-custom-signal-v1.timer = active + enabled
+spot-v4-custom-signal-v1.service Result = success
+/account = HTTP 200
+/api/v2/account/performance = HTTP 200
+~~~
