@@ -2969,3 +2969,20 @@ K8 closed the Live/Alert dependency that existed when this plan was drafted. MAC
 The K3 Window concept is a presentation/read-model interpretation, not a standalone canonical `market_window` owner object. Future M5 wiring must flow from `CURRENT_MACRO_CONTEXT` through the additive Unified Market Context / live-root adapter into Window detail or Macro presentation.
 
 K8 production acceptance reference: accepted presentation/custom-signal runtime `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26`; Primary-4 4/4; omission guard zero unexplained omissions; P7 schema 1.2.0; no new timer, scheduler, alert engine, READY authority, Paper mutation, BE mutation, or LIVE-order mutation.
+
+---
+
+## 69. MACRO-M1 implementation closeout — 2026-10-04
+
+MACRO-M1 is complete and controlled-deployed from exact Git SHA
+09fb20ab2e213ead74794b289cb4647521f80647.
+
+Implemented: baseline schema, validator, immutable freeze, stable content hash,
+active pointer, source/calendar provenance validation and publisher interface.
+
+Acceptance: 17/17 M1 targeted tests, 47/47 M1 + related Market Context/doc
+regression, source/runtime parity 3/3, isolated runtime publisher smoke PASS,
+legacy USDT.D state unchanged, existing timers active/enabled, and Live Root /
+Candidate / Custom Signal endpoints HTTP 200.
+
+M2 through M8 remain NOT DONE and are not implied by this M1 closeout.
