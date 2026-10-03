@@ -3890,3 +3890,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Deploy SHA `a4875a891108f6968c7153472c696985e157c05d`.
 - Runtime tests 8/8 PASS; source/runtime parity 1/1 PASS.
 - No service restart, scheduler change, or execution-authority mutation.
+
+
+## 2026-10-03 — P7 ALERT-3 production closeout
+
+- Activated Candidate Workspace Custom Signal Telegram + Lifecycle V1 at exact SHA `c102f0e82dc90b5240a355f9240f2f1bd80648b6`.
+- Created the dedicated `Custom Signal` Telegram topic without reusing or mixing Signal Dev evaluation.
+- Enabled the 60-second `spot-v4-custom-signal-v1.timer`; oneshot tracker result is `success`.
+- `/api/v2/custom-signal/feed`, Account UI/API, health, and Candidate Workspace return HTTP 200 after cutover.
+- Verified critical source/runtime parity 8/8 PASS and exact runtime symlink provenance.
+- Preserved `decision_authority=NONE`, `execution_effect=NONE`, browser Binance connections = 0, and no LIVE-order mutation.
+- Final receipt: `research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt`.
+- Final status: `PASS_P7_ALERT3_PRODUCTION_CUTOVER`; P7 is COMPLETE.
