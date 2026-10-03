@@ -4223,3 +4223,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   The legacy Macro/USDT.D namespace is explicitly forbidden.
 - Trading authority remains unchanged: READY, Paper, Telegram, BE and LIVE
   order effects are all none.
+
+## 2026-10-04 — Weekly Macro M2 event state
+
+- Added SPOT_V4_MACRO_EVENT_STATE_V1 with stable event identity, cluster
+  validation, consensus provenance and official-actual source authority.
+- Added SCHEDULED / WAIT_OFFICIAL / OFFICIAL_ACTUAL lifecycle without
+  substituting forecast or calendar estimates for missing official actual.
+- Added DST-safe source-time normalization to UTC causal storage and WIB
+  operator display.
+- Surprise magnitude is separated from BTC-friendly interpretation; indicator
+  direction is never inferred universally.
+- No new timer/service and no READY, Paper, Telegram, BE or LIVE mutation.
