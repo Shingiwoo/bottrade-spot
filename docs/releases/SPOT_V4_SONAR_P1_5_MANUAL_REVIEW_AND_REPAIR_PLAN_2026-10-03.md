@@ -458,3 +458,45 @@ FINAL_STATUS                      = PASS_S2_RUNTIME_CUTOVER_COMPLETE
 S2_STATUS                         = DEPLOYED_COLLECTING
 S3_STATUS                         = NOT_STARTED
 ```
+
+
+## S2 R1 evidence-boundary correction
+
+A forward review after S2 activation found one boundary defect before S3 was started.
+
+```text
+DYDX bridge first seen       = 2026-10-03T01:42:40.431283Z
+S2 activation watermark      = 2026-10-03T01:42:42.887100Z
+DYDX internal first detected = 2026-10-03T01:44:45.093781Z
+```
+
+S2 V1 excluded the episode because it only evaluated `bridge_first_seen_at`.
+
+R1 now accepts post-activation causal internal first detection while preserving the original activation watermark and rejecting historical/future evidence.
+
+```text
+R1 PR                       = 690
+R1 DEPLOY_SHA               = 2983638a004c7f0b9d5ad2574643d0a93e98cc2d
+focused regression          = 53 / 53 PASS
+runtime hash parity         = PASS
+DYDX lineage registration   = PASS
+current S2 lineage count    = 1
+current opportunity bound   = 0
+current generation bound    = 0
+```
+
+### S3 gate
+
+S3 remains blocked for now.
+
+The repaired S2 has only one genuine post-watermark lineage and that lineage has not yet produced an Opportunity or Generation binding.
+
+Therefore there is not yet enough post-R1 evidence to evaluate the S3 hypothesis against the new lineage contract.
+
+```text
+S2 = DEPLOYED / COLLECTING
+S3 = NOT STARTED
+reason = INSUFFICIENT_POST_R1_LINEAGE_CONVERSION_EVIDENCE
+```
+
+This prevents using the historical P1.5 conversion gap as an excuse to bypass the newly repaired causal lineage boundary.
