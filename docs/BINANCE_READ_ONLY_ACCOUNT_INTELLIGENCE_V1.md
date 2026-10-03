@@ -1224,3 +1224,40 @@ process has not been restarted. Therefore the new `/account` and
 service restart.
 
 No service restart or scheduler change was performed in this tranche.
+
+
+## 42. A5 Account UI final activation acceptance
+
+Operator restarted the canonical presentation service after source deployment.
+
+Final runtime acceptance:
+
+~~~text
+canonical service = fresh-rotation-web.service
+canonical port = 8877
+service state = active
+
+/health = HTTP 200
+/ = HTTP 200
+/performance = HTTP 200
+/account = HTTP 200
+/api/v2/performance = HTTP 200
+/api/v2/account/performance = HTTP 200
+
+Account API status = FRESH
+decision_authority = NONE
+execution_effect = NONE
+~~~
+
+The restart did not regress the existing root or Signal Performance surfaces.
+
+Final deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A5_ACCOUNT_UI-babdfd7a-20261003T023121Z/
+deploy.receipt.json
+
+status = ACTIVE_ACCEPTANCE_PASS
+final_acceptance = PASS_P6_A5_ACCOUNT_UI
+~~~
