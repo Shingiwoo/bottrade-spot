@@ -12,8 +12,8 @@ import uuid
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1"
-SCHEMA_VERSION = "1.0.0"
-ALERT_TYPES = {"PRICE", "MOVE", "BS_ENTRY", "CUSTOM_PLAN"}
+SCHEMA_VERSION = "1.1.0"
+ALERT_TYPES = {"PRICE", "MOVE", "BS_ENTRY", "BS_CONDITION", "CUSTOM_PLAN"}
 ACTIONS = {"UPSERT", "BROWSER_TRIGGER", "CANCEL", "DELETE"}
 STATUSES = {"ARMED", "TRIGGERED", "CANCELLED", "EXPIRED"}
 CUSTOM_PLAN_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1"
@@ -26,6 +26,8 @@ CUSTOM_CONDITIONS = {
     "BS_STATUS_IN",
 }
 BS_STATES = {"NONE", "CANDIDATE", "READY", "OPEN"}
+BS_CONDITION_TYPES = {"BLOCKER_CLEARED"}
+BS_CONDITION_DISPOSITIONS = {"PRIORITY_NOW", "NEAR_ENTRY", "REENTRY_WATCH", "WATCH_BUILDING"}
 _ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SYMBOL_RE = re.compile(r"^[A-Z0-9\u0080-\uffff]{2,32}USDT$")
 
@@ -240,6 +242,37 @@ def normalize_alert(raw: Any) -> dict[str, Any]:
             raise CustomSignalValidationError("BS_ENTRY_CONDITION_INVALID")
         out["condition"] = "READY"
         out["target_bs_state"] = "READY"
+    elif alert_type == "BS_CONDITION":
+        condition = str(raw.get("condition") or "").strip().upper()
+        if condition not in BS_CONDITION_TYPES:
+            raise CustomSignalValidationError("BS_CONDITION_INVALID")
+        opportunity_id = _id(raw.get("opportunity_id"))
+        expected_blocker_code = _id(raw.get("expected_blocker_code"))
+        expected_next_condition = _id(raw.get("expected_next_condition"))
+        preset = _id(raw.get("preset"))
+        dispositions = raw.get("target_dispositions")
+        if not isinstance(dispositions, list) or not dispositions:
+            raise CustomSignalValidationError("BS_CONDITION_TARGET_DISPOSITIONS_INVALID")
+        normalized_dispositions = sorted({
+            str(value or "").strip().upper()
+            for value in dispositions
+        })
+        if (
+            not normalized_dispositions
+            or len(normalized_dispositions) > 4
+            or any(value not in BS_CONDITION_DISPOSITIONS for value in normalized_dispositions)
+        ):
+            raise CustomSignalValidationError("BS_CONDITION_TARGET_DISPOSITIONS_INVALID")
+        out.update({
+            "condition": condition,
+            "opportunity_id": opportunity_id,
+            "expected_blocker_code": expected_blocker_code,
+            "expected_next_condition": expected_next_condition,
+            "preset": preset,
+            "target_dispositions": normalized_dispositions,
+            "authority": "USER_MANUAL_ALERT",
+            "source": "LIVE_FUNNEL_ONE_CLICK_ALERT",
+        })
     else:
         out["custom_plan"] = _custom_plan(raw.get("custom_plan"), symbol)
         out["authority"] = "USER_MANUAL_ALERT"

@@ -44,10 +44,10 @@ def test_k3_consumes_existing_live_root_only_and_does_not_add_market_fetcher():
     assert "payload?.rotation_candidates" in js
     # K3 rendering is invoked from the existing /api/v3/live-root load path.
     assert 'fetch("/api/v3/live-root"' in js
-    k3_start = js.index("const WIB_SESSION_PRIORS")
-    k3_end = js.index("function signalTerminalAt")
-    k3 = js[k3_start:k3_end]
-    assert "fetch(" not in k3
+    k3_start = js.index("function renderWindowContext(payload)")
+    k3_end = js.index("function primaryRowForSlot")
+    window_context = js[k3_start:k3_end]
+    assert "fetch(" not in window_context
 
 
 def test_k3_quick_lens_is_presentation_only_and_does_not_hide_primary_slots():

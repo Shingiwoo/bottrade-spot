@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -449,6 +449,109 @@ function operationalExplanation(row) {
   };
 }
 
+const BLOCKER_ALERT_PRESETS = {
+  CHASE_EXTENDED: "CHASE RESET",
+  WAIT_RETEST: "RETEST READY",
+  WAIT_RECLAIM: "RECLAIM CONFIRMED",
+  WAIT_BOS: "BREAKOUT CONFIRMED",
+  WAIT_15M_HL: "15M HL CONFIRMED",
+  NO_ROOM: "ROOM REOPENED",
+  FLOW_WEAK: "FLOW RECOVERY",
+  RS_WEAK: "RS RECOVERY",
+  WAIT_REQUALIFICATION: "REQUALIFICATION",
+  WAIT_GEOMETRY: "BLOCKER CLEARED",
+  STALE_EVIDENCE: "FRESH BS REVALIDATION",
+  CURRENT_INVALID: "REQUALIFICATION",
+  CANONICAL_PLAN_INCOMPLETE: "BLOCKER CLEARED",
+};
+
+function blockerAlertSpec(row) {
+  const op = operationalExplanation(row);
+  const blockerCode = String(op.blockerCode || "").toUpperCase();
+  const opportunityId = String(row?.opportunity_id || "").trim();
+  const symbol = String(row?.symbol || "").toUpperCase();
+  const preset = BLOCKER_ALERT_PRESETS[blockerCode];
+  if (!symbol || !opportunityId || !preset) return null;
+  if (["NO_CANONICAL_ENTRY_BLOCKER", "NO_SPECIFIC_BLOCKER_EXPOSED"].includes(blockerCode)) return null;
+  const rawId = `K5.${symbol}.${opportunityId}.${blockerCode}`;
+  const id = rawId.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 128);
+  return {
+    id,
+    symbol,
+    alert_type: "BS_CONDITION",
+    condition: "BLOCKER_CLEARED",
+    opportunity_id: opportunityId,
+    expected_blocker_code: blockerCode,
+    expected_next_condition: String(op.nextCondition || "CURRENT_BLOCKER_TRANSITION").toUpperCase(),
+    preset: preset.replaceAll(" ", "_"),
+    target_dispositions: ["PRIORITY_NOW", "NEAR_ENTRY", "REENTRY_WATCH", "WATCH_BUILDING"],
+  };
+}
+
+async function armBlockerAlert(row, button) {
+  const spec = blockerAlertSpec(row);
+  if (!spec || !button) return;
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "CHECKING…";
+  try {
+    const query = new URLSearchParams({opportunity_id: spec.opportunity_id, reconciliation_only:"true"});
+    const snapshotResponse = await fetch(
+      "/api/v2/candidate-alert-snapshot/" + encodeURIComponent(spec.symbol) + "?" + query.toString(),
+      {cache:"no-store"}
+    );
+    const snapshot = await snapshotResponse.json();
+    if (!snapshotResponse.ok) throw new Error(snapshot?.detail || ("HTTP_" + snapshotResponse.status));
+    const reconciliation = snapshot?.reconciliation || {};
+    if (reconciliation.stale !== false || reconciliation.exact_identity !== true) {
+      throw new Error("CURRENT_RECONCILIATION_UNAVAILABLE");
+    }
+    const currentCode = String(reconciliation?.operational_explanation?.blocker?.normalized_code || "");
+    if (currentCode !== spec.expected_blocker_code) {
+      throw new Error("BLOCKER_CHANGED_REFRESH_REQUIRED");
+    }
+
+    const now = Date.now();
+    const alert = {
+      ...spec,
+      status: "ARMED",
+      created_at: new Date(now).toISOString(),
+      armed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 24 * 3600 * 1000).toISOString(),
+      repeat: true,
+      baseline_price: null,
+      arm_price: null,
+      decision_authority: "NONE",
+      execution_effect: "NONE",
+    };
+    const response = await fetch("/api/v2/custom-signal/manual-event", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      cache:"no-store",
+      body:JSON.stringify({action:"UPSERT", alert}),
+    });
+    const payload = await response.json();
+    if (!response.ok || payload?.status !== "QUEUED") {
+      throw new Error(payload?.detail || ("HTTP_" + response.status));
+    }
+    state.blockerAlerts.set(spec.id, {
+      state:"QUEUED",
+      eventId:payload.event_id,
+      armedAt:new Date(now).toISOString(),
+    });
+    button.textContent = "SERVER ARMED";
+    button.title = "Server evaluated · Telegram only after an actual trigger event.";
+  } catch (error) {
+    state.blockerAlerts.set(spec.id, {state:"ERROR", detail:String(error?.message || error)});
+    button.disabled = false;
+    button.textContent = "ARM RETRY";
+    button.title = String(error?.message || error);
+    return;
+  }
+  button.disabled = true;
+  if (original && original.includes("ARM")) button.dataset.originalLabel = original;
+}
+
 function renderPrimary4(payload) {
   const target = $("primary4Grid");
   if (!target) return;
@@ -487,8 +590,28 @@ function renderPrimary4(payload) {
       <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
         <span class="muted">${safeText(row.plan_status || "Presentation priority")} · BS authority unchanged</span>
-        <button class="btn mini primary-open-candidate" type="button">OPEN</button>
+        <div class="primary-card-actions">
+          <button class="btn mini primary-arm-alert" type="button">${blockerAlertSpec(row) ? "ARM ALERT" : "ALERT N/A"}</button>
+          <button class="btn mini primary-open-candidate" type="button">OPEN</button>
+        </div>
       </div>`;
+    const alertSpec = blockerAlertSpec(row);
+    const alertButton = card.querySelector(".primary-arm-alert");
+    if (alertButton) {
+      if (!alertSpec) {
+        alertButton.disabled = true;
+        alertButton.title = "Tidak ada blocker current yang bisa dipetakan secara aman.";
+      } else {
+        const known = state.blockerAlerts.get(alertSpec.id);
+        if (known?.state === "QUEUED") {
+          alertButton.disabled = true;
+          alertButton.textContent = "SERVER ARMED";
+        } else {
+          alertButton.title = `${BLOCKER_ALERT_PRESETS[alertSpec.expected_blocker_code]} · Telegram hanya saat event benar-benar trigger.`;
+          alertButton.addEventListener("click", () => void armBlockerAlert(row, alertButton));
+        }
+      }
+    }
     card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openCandidateWorkspace(row, "PRIMARY4"));
     target.appendChild(card);
   }

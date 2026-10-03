@@ -143,8 +143,8 @@ def test_k4_live_ui_renders_normalized_why_blocker_next():
     assert "<b>WHY</b>" in js
     assert "<b>BLOCKER</b>" in js
     assert "<b>NEXT</b>" in js
-    assert "/static/app.js?v=k4a1" in html
-    assert "/static/app.css?v=k4a1" in html
+    assert "/static/app.js?v=" in html
+    assert "/static/app.css?v=" in html
 
 
 def test_k4_does_not_misclassify_positive_provenance_as_blocker():

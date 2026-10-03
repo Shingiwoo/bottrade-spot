@@ -2907,3 +2907,20 @@ footer {
   font-size: 6.8px;
   letter-spacing: .04em;
 }
+
+
+/* K5 one-click server alert */
+.primary-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.primary-arm-alert {
+  white-space: nowrap;
+}
+
+.primary-arm-alert:disabled {
+  opacity: .56;
+  cursor: default;
+}

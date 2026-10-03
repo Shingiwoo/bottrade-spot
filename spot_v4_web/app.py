@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import json
@@ -2080,44 +2081,43 @@ def candidate_workspace_context(symbol: str):
 
 
 @app.get("/api/v2/candidate-alert-snapshot/{symbol}")
-def candidate_alert_snapshot(symbol: str):
+def candidate_alert_snapshot(symbol: str, opportunity_id: str | None = None, reconciliation_only: bool = False):
     model = "SPOT_V4_CANDIDATE_ALERT_SNAPSHOT_V1"
     try:
         normalized = _normalize_workspace_symbol(symbol)
         payload = _snapshot_cached()
-        producer_movers = payload.get("market_movers") or {}
-        if not isinstance(producer_movers, dict):
-            producer_movers = {}
-        MARKET_MOVER_STREAM.ensure_started(producer_movers)
-        symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
-        if not symbol_status.get("universe_ready"):
-            return JSONResponse(status_code=503, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
-        if not symbol_status.get("supported"):
-            return JSONResponse(status_code=404, content={
-                "model": model,
-                "symbol": normalized,
-                "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
-                "ui": {
-                    "decision_authority": "NONE",
-                    "execution_effect": "NONE",
-                    "presentation_only": True,
-                    "browser_binance_connections": 0,
-                },
-            })
+        if not reconciliation_only:
+            producer_movers = payload.get("market_movers") or {}
+            if not isinstance(producer_movers, dict):
+                producer_movers = {}
+            MARKET_MOVER_STREAM.ensure_started(producer_movers)
+            symbol_status = MARKET_MOVER_STREAM.symbol_status(normalized, refresh_if_empty=True)
+            if not symbol_status.get("universe_ready"):
+                return JSONResponse(status_code=503, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "SPOT_SYMBOL_UNIVERSE_UNAVAILABLE_FAIL_CLOSED",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
+            if not symbol_status.get("supported"):
+                return JSONResponse(status_code=404, content={
+                    "model": model,
+                    "symbol": normalized,
+                    "detail": "UNSUPPORTED_OR_INVALID_SPOT_USDT_SYMBOL",
+                    "ui": {
+                        "decision_authority": "NONE",
+                        "execution_effect": "NONE",
+                        "presentation_only": True,
+                        "browser_binance_connections": 0,
+                    },
+                })
 
-        try:
-            market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
-        except AlertPriceError as exc:
+        if reconciliation_only:
             market = {
                 "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
                 "schema_version": "1.0.0",
@@ -2126,9 +2126,9 @@ def candidate_alert_snapshot(symbol: str):
                 "observed_at_utc": None,
                 "age_ms": None,
                 "stale": True,
-                "fetch_error": str(exc),
-                "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
-                "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                "fetch_error": "SKIPPED_RECONCILIATION_ONLY",
+                "source": "NOT_REQUESTED",
+                "source_endpoint_class": "NONE",
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
                 "browser_binance_connections": 0,
@@ -2138,6 +2138,30 @@ def candidate_alert_snapshot(symbol: str):
                     "stale_after_seconds": 10.0,
                 },
             }
+        else:
+            try:
+                market = SPOT_ALERT_PRICE_CACHE.snapshot(normalized)
+            except AlertPriceError as exc:
+                market = {
+                    "model": "SPOT_V4_CANDIDATE_ALERT_PRICE_V1",
+                    "schema_version": "1.0.0",
+                    "symbol": normalized,
+                    "price": None,
+                    "observed_at_utc": None,
+                    "age_ms": None,
+                    "stale": True,
+                    "fetch_error": str(exc),
+                    "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+                    "source_endpoint_class": "GET_API_V3_TICKER_PRICE",
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                    "browser_binance_connections": 0,
+                    "cache": {
+                        "hit": False,
+                        "ttl_seconds": 2.0,
+                        "stale_after_seconds": 10.0,
+                    },
+                }
         candidates = payload.get("rotation_candidates") or []
         ready_rows = payload.get("ready_pending_positions") or []
         open_rows = payload.get("open_positions") or []
@@ -2165,12 +2189,52 @@ def candidate_alert_snapshot(symbol: str):
         state = "OPEN" if opened else "READY" if ready else "CANDIDATE" if candidate else "NONE"
         source_ui = payload.get("ui") or {}
         source_status = str(source_ui.get("status") or "").upper()
+
+        requested_opportunity_id = str(opportunity_id or "").strip()
+        reconciliation_root = payload.get("candidate_reconciliation") or {}
+        reconciliation_rows = reconciliation_root.get("rows") or []
+        symbol_reconciliation = [
+            row for row in reconciliation_rows
+            if isinstance(row, dict)
+            and str(row.get("symbol") or "").upper() == normalized
+        ]
+        if requested_opportunity_id:
+            reconciliation = next(
+                (
+                    row for row in symbol_reconciliation
+                    if str(row.get("opportunity_id") or "") == requested_opportunity_id
+                ),
+                None,
+            )
+        elif len(symbol_reconciliation) == 1:
+            reconciliation = symbol_reconciliation[0]
+        else:
+            reconciliation = None
+        reconciliation_snapshot = {
+            "available": reconciliation is not None,
+            "exact_identity": bool(
+                reconciliation is not None
+                and requested_opportunity_id
+                and str(reconciliation.get("opportunity_id") or "") == requested_opportunity_id
+            ),
+            "requested_opportunity_id": requested_opportunity_id or None,
+            "opportunity_id": reconciliation.get("opportunity_id") if reconciliation else None,
+            "generation_id": reconciliation.get("generation_id") if reconciliation else None,
+            "current_disposition": reconciliation.get("current_disposition") if reconciliation else None,
+            "operational_explanation": deepcopy(reconciliation.get("operational_explanation") or {}) if reconciliation else {},
+            "identity_quality": reconciliation.get("identity_quality") if reconciliation else None,
+            "evaluated_at": reconciliation.get("evaluated_at") if reconciliation else None,
+            "stale": source_status != "FRESH" or reconciliation is None,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
         return {
             "model": model,
             "schema_version": "1.0.0",
             "symbol": normalized,
             "captured_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "market": market,
+            "reconciliation": reconciliation_snapshot,
             "bs": {
                 "state": state,
                 "candidate_present": candidate is not None,
