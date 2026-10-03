@@ -1,6 +1,6 @@
 # Spot V4 — K1 Candidate Reconciliation Read Model
 
-Status: **IMPLEMENTED IN SOURCE / READ-MODEL ONLY**  
+Status: **PRODUCTION RUNTIME CUTOVER PASS**  
 Date: **2026-10-03**
 
 ## Objective
