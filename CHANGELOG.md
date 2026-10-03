@@ -1,3 +1,15 @@
+## 2026-10-03 — PR-C Trigger Multiplicity Economic Evaluation
+
+- Re-audited repeated READY trigger xN evidence using owner-level exact multiplicity and economic PAPER outcomes.
+- Found V1.1 evidence-integrity defect: `CLOSED_PRE_TP1_FAILURE` was counted as `WAIT`, inflating TP1/INVALID-only xN rates.
+- Patched Trigger Evaluation schema to 1.2.0 with additive economic decisive/failure fields while preserving legacy compatibility metrics.
+- Current event-level economic TP1 rates: x2 51.85%, x3 50.00%, x4 63.64%; previous TP1/INVALID-only values were 77.78%, 80.00%, 87.50%.
+- Exact owner-level economic TP1 rates are non-monotonic: x1 22.88%, x2 54.29%, x3 20.00%, x4+ 60.00%; xN is therefore not a linear confidence score.
+- Repeated-trigger cohorts are predominantly FAST and x3/x4+ remain small-N; current strategy/profile fields are null under unpromoted contracts.
+- Disposition: keep xN as persistence/requalification research evidence; reject automatic BUY, leverage increase, re-entry, and strategy promotion.
+- Predeploy validation: Python compile PASS, focused PRE_TP1 economic test PASS, isolated full 87-event patched projection PASS.
+- Release record: `docs/releases/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY_EVALUATION_20261003.md`.
+
 ## 2026-10-03 — PR-B Sonar Forward Validation Manual Review
 
 - Adjudicated the mature Sonar Forward Validation V1 cohort; sample gate is no longer the blocker.
