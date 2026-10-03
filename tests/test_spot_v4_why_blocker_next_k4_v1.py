@@ -145,3 +145,32 @@ def test_k4_live_ui_renders_normalized_why_blocker_next():
     assert "<b>NEXT</b>" in js
     assert "/static/app.js?v=k4a1" in html
     assert "/static/app.css?v=k4a1" in html
+
+
+def test_k4_does_not_misclassify_positive_provenance_as_blocker():
+    result = _build(
+        unified_opportunities=[{
+            "symbol": "PROVENUSDT",
+            "opportunity_id": "UO-P",
+            "sources": ["PURE_BS", "FRESH_ROTATION"],
+            "pure_bs_selected": True,
+            "fresh_rotation_top10": True,
+        }],
+        canonical_contexts=[{
+            "symbol": "PROVENUSDT",
+            "opportunity_id": "UO-P",
+            "plan_status": "GENERATION_ACTIVE_RESEARCH",
+            "reason_codes": [
+                "PHASE7_TARGET_EXIT_COMPLETE",
+                "EXACT_PHASE6_QUALIFICATION_JOIN",
+                "PHASE8D_READY_AUTHORITY_ACTIVE",
+                "POST_CUTOVER_FIRST_ASSEMBLY",
+                "CANONICAL_READY_IMMUTABLE",
+            ],
+        }],
+    )
+    op = _row(result, "PROVENUSDT")["operational_explanation"]
+    assert op["blocker"]["code"] is None
+    assert op["blocker"]["normalized_code"] == "NO_SPECIFIC_BLOCKER_EXPOSED"
+    assert op["next"]["condition"] == "WAIT_FOR_SPECIFIC_CURRENT_BLOCKER"
+    assert "jangan infer blocker" in op["next"]["text"].lower()
