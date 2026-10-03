@@ -142,3 +142,34 @@ Active Telegram messages were refreshed to `CANONICAL_BS_SIGNAL_DEV_BF_HTML_V2`.
 Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/P0_SIGNAL_EXECUTION_SAFETY_0df1153f_20261003T044104Z/deploy.receipt.txt`.
 
 The web read-model files require the existing privileged FastAPI service restart before Python backend changes become active. No root action was executed through SentinelX. The JS closeout patch keeps the static surface backward-compatible while that restart is pending.
+
+## Web restart acceptance — 2026-10-03
+
+Operator restarted `fresh-rotation-web.service` at 2026-10-03 06:52:16 CEST. Post-restart verification returned `SERVICE_ACTIVE=active` and `/api/v2/performance` served `SPOT_V4_WEB_PERFORMANCE_READ_MODEL_V2@2.0.0` from the updated backend.
+
+Observed production semantics after restart:
+
+```text
+APEUSDT BS#900000768
+  plan entry                    = 0.1642
+  paper fill                    = 0.1701
+  TP1                           = 0.1708
+  effective TP1 return          = +0.4115226337%
+  effective TP1 RR              = 0.0786516854R
+  execution_tp1_qualified       = false
+  execution_tp1_hit             = false
+  raw plan highest_tp_hit       = 1
+
+ACHUSDT BS#900000770
+  plan entry                    = 0.00614
+  paper fill                    = 0.00646
+  TP1                           = 0.00646
+  effective TP1 return          = 0.0%
+  effective TP1 RR              = 0.0R
+  execution_tp1_qualified       = false
+  execution_tp1_hit             = false
+```
+
+This proves the web KPI no longer counts those stale-plan target touches as valid execution TP1 wins. The `/performance` page now serves `performance.js?v=10b5`, and the active JS contains fill-based `execution_return_pct` / `execution_rr` rendering with legacy-read-model compatibility.
+
+Residual observation: `BS#900000769` / BIGTIMEUSDT is still present in the canonical Signal Dev PAPER store and Telegram registry, but is not projected into the current `/api/v2/performance` history rows. Its persisted fill is `0.00959` against TP1 `0.00970`, so its remaining TP1 edge was only about +1.15%; this is also below the new 4% execution minimum. This is a separate history-projection completeness issue, not a failure of the P0 admission guard, and remains to be audited independently.
