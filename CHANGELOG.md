@@ -1,3 +1,15 @@
+## 2026-10-04 — P7 K6 superseded identity + compact Live production acceptance
+
+- Deployed presentation and Custom Signal runtime SHA `1275ae8355685e323587f45508fb8a345393a3c1`.
+- K6 exact-identity lifecycle now terminalizes old opportunities as `SUPERSEDED` when a fresh current reconciliation for the same symbol owns a different opportunity id.
+- Production ARKUSDT `CS#000011` became `SUPERSEDED` by `UO-1dfefd3fd97646dfa620` and left the active Live feed.
+- Evidence remains durable; supersession is not trading INVALID and does not delete server history.
+- Live table reduced to six columns; long Rule text remains in the modal only; banner uses last-event semantics.
+- Telegram supersession does not create a new message when no prior real-event message exists.
+- Live, health, Account UI/API, Candidate Workspace, and Custom Signal feed all returned HTTP 200; source/runtime parity 5/5 PASS.
+- Custom Signal timer active+enabled; tracker result success; `decision_authority=NONE`, `execution_effect=NONE`, no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_K6_SUPERSEDED-1275ae83-20261003T235125Z/deploy.receipt.txt`.
+
 ## 2026-10-04 — P7 K6 identity supersession + compact Live table
 
 - K6 exact-identity alerts now terminalize as `SUPERSEDED` when the old opportunity disappears and a fresh current reconciliation for the same symbol owns a different opportunity id.
