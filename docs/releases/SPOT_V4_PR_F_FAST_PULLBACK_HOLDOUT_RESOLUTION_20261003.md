@@ -1,6 +1,6 @@
 # Spot V4 — PR-F FAST_PULLBACK P4 Holdout Resolution
 
-Status: **IMPLEMENTED / PREDEPLOY PASS / HOLDOUT COLLECTION ACTIVATED**
+Status: **COMPLETE / RUNTIME ACCEPTANCE PASS / HOLDOUT COLLECTING**
 Date: **2026-10-03**
 
 ## Objective
@@ -255,4 +255,117 @@ P4 collection     = INTEGRATE_INTO_EXISTING_UNIFIED_BS_CADENCE
 P4 promotion      = BLOCKED_UNTIL_HOLDOUT_GATE
 
 FINAL_STATUS = PASS_PR_F_PREDEPLOY_HOLDOUT_COLLECTION
+```
+
+
+## Runtime deployment closeout
+
+PR #726 merged as exact implementation SHA:
+
+```text
+9498abfb5f378ba6179d41bcefef43f59ecf8fd5
+```
+
+Controlled source cutover completed at:
+
+```text
+2026-10-03T11:21:22Z
+```
+
+Deployment acceptance:
+
+```text
+RUNTIME_BASE_PARITY = 3/3 PASS
+PY_COMPILE          = PASS
+RUNTIME_HASH_PARITY = 3/3 PASS
+SERVICE_RESTART     = NO
+NEW_SCHEDULER       = NO
+NEW_MARKET_REQUEST  = NO
+```
+
+Runtime hashes:
+
+```text
+screener_v33/spot_v4/p4_fast_pullback_repair_shadow_v1.py
+169118ef256a9fa00febc91598695d50b349504c00597de9797585764096d690
+
+scripts/spot_v4_p4_fast_pullback_repair_shadow_v1.py
+a003348b6fcf2bf3df7499da24d806eff02e1a5d94d4415d05d24091bcf51c88
+
+scripts/spot_v4_strategy_matrix_shadow_v1.py
+28a8afc48821b47a7bf7ead9de97b9765581cc56abd09a43441f0396a19a6e39
+```
+
+Deployment receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT-9498abfb-20261003T112122Z/
+deploy.receipt.txt
+```
+
+### Natural existing-cadence acceptance
+
+No manual evaluator cycle was used for runtime acceptance.
+
+The existing `spot-v4-unified-bs-v1.timer` started a natural Unified BS cycle
+after deployment. The runtime process used the deployed Strategy Matrix runner
+and completed normally.
+
+P4 was naturally refreshed at:
+
+```text
+evaluated_at = 2026-10-03T11:29:54.252926Z
+schema       = 1.1.0
+status       = PASS_P4_FAST_PULLBACK_HOLDOUT_COLLECTION
+```
+
+Natural cohort:
+
+```text
+FAST_PULLBACK source registrations = 1,078
+pre-watermark excluded             = 920
+post-watermark independent         = 158
+
+H0 registered = 158
+H0 decisive   = 1
+H0 TP1 / STOP = 0 / 1
+
+H1 registered = 111
+H1 decisive   = 0
+
+H2 registered = 24
+H2 decisive   = 0
+
+source contract failures = 0
+integrity failures       = 0
+```
+
+Runtime safety contract:
+
+```text
+legacy R5 dependency = false
+new scheduler        = false
+new market request   = false
+decision authority   = NONE
+execution effect     = NONE
+automatic promotion = false
+
+READY mutation       = false
+PAPER mutation       = false
+Telegram mutation    = false
+BE mutation          = false
+LIVE order change    = false
+Entry mutation       = false
+Target mutation      = false
+Exit mutation        = false
+Strategy mutation    = false
+Profile mutation     = false
+```
+
+The independent holdout is now collecting automatically through the existing
+cadence. It is **not mature** and no P4 hypothesis is promoted.
+
+```text
+FINAL_STATUS = PASS_PR_F_RUNTIME_ACCEPTANCE
 ```
