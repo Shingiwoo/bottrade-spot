@@ -1,3 +1,18 @@
+## 2026-10-04 — K8 Final Production Acceptance
+
+- Closed the K1–K8 Four-Candidate Funnel / Reconciliation / Proper Alert implementation after final production acceptance.
+- Accepted runtime SHA: `ceaf74abb1c35ad6f7f71330fd95d5b946f48f26` for both Web presentation and P7 Custom Signal tracker.
+- Exact source/runtime parity: Web 40/40 PASS; Custom Signal 2/2 PASS.
+- K1–K6 focused regression 40/40 PASS; ONE/SAND/GLMR/AI regression PASS.
+- Live, Candidate Workspace, Live-root, and Custom Signal feed all HTTP 200.
+- Primary shortlist slots = 4; selected = 4 at audit; omitted-without-reason = 0; weak padding = NO.
+- WHY/BLOCKER/NEXT, existing WIB prior display, one-click blocker alert, durable P7 server evaluation, and Telegram event-only semantics all PASS.
+- Six phase deployment receipts present: 6/6 PASS.
+- No new decision score, timer, scheduler, alert engine, Telegram topic, Canonical READY/PAPER/BE/LIVE mutation.
+- Final receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/SPOT_V4_K8_FINAL_ACCEPTANCE-ceaf74ab-20261003T221341Z/acceptance.receipt.txt`.
+- Release record: `docs/releases/SPOT_V4_K8_FINAL_PRODUCTION_ACCEPTANCE_20261004.md`.
+- Final status: `PASS_K8_PRODUCTION_ACCEPTANCE`.
+
 ## 2026-10-03 — K6 Alert UX Truthfulness
 
 - P7 feed now keeps ARMED server-evaluated notification alerts visible before first trigger.
