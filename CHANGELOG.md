@@ -1,3 +1,18 @@
+## 2026-10-03 — P7 ALERT-3 Custom Signal Telegram + Lifecycle V1
+
+- Added durable server intake for every Candidate Workspace manual alert: PRICE, MOVE, BS_ENTRY and CUSTOM_PLAN.
+- Added dedicated Custom Signal Telegram topic provisioning in the same BS Telegram chat while preserving the existing Signal Dev topic.
+- Added one-message Telegram lifecycle: first send uses the Custom Signal thread; material updates use editMessageText on the same message ID.
+- Added full LONG/SHORT Custom Plan TP1..TP10 + invalidation tracking on closed Binance Spot 1m bars; same-bar TP+SL resolves conservatively SL-first.
+- Simple PRICE/MOVE/BS_ENTRY alerts remain notification-only and do not receive synthetic TP/SL geometry.
+- Added SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1, latest_feed.json, and a Live Monitor Custom Signal Notifications panel.
+- Custom Signal state/evaluation is isolated under research/spot_v4_custom_signal_v1; signal_dev_mixed=false.
+- Web manual-event endpoint is strict and same-origin guarded; presentation service only receives bounded write access to intake and never receives Telegram credentials.
+- Added dedicated systemd tracker service/timer at 60-second cadence.
+- Focused tests passed; P7 scoped regression 94/94 PASS; isolated durable preview, cross-origin rejection and Chromium Live panel PASS.
+- No BS/READY/PAPER/Signal Dev/BE/LIVE-order authority mutation.
+- Production cutover pending exact merged SHA.
+
 ## 2026-10-03 — P6 Account Performance V1
 
 - Simplified Account Intelligence reporting around current NAV, deposits, withdrawals, and realized trade result.

@@ -1,6 +1,7 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
+const CUSTOM_SIGNAL_REFRESH_MS = 10000;
 const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -2818,9 +2819,101 @@ function selectCandidate(c, rank, source="ROTATION") {
   void loadCandidateSonar(c.symbol);
 }
 
+function renderCustomSignalFeed(payload) {
+  const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+  const target = $("customSignalRows");
+  const status = $("customSignalStatus");
+  if (!target || !status) return;
+
+  if (
+    payload?.decision_authority !== "NONE"
+    || payload?.execution_effect !== "NONE"
+    || payload?.signal_dev_mixed !== false
+  ) {
+    target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
+    status.textContent = "FAIL CLOSED";
+    return;
+  }
+
+  target.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "loading";
+    td.textContent = "Belum ada Custom Signal.";
+    tr.appendChild(td);
+    target.appendChild(tr);
+  } else {
+    for (const row of rows.slice(0, 12)) {
+      const tr = document.createElement("tr");
+      const values = [
+        row.public_signal_id || "—",
+        row.symbol || "—",
+        row.alert_type || "—",
+        row.state || "—",
+        row.rule || "—",
+        localTime(row.last_event_at || row.updated_at),
+      ];
+      values.forEach((value, index) => {
+        const td = document.createElement("td");
+        td.textContent = String(value);
+        if (index === 3) {
+          const normalized = String(value).toUpperCase();
+          if (normalized === "INVALID") td.className = "neg";
+          else if (normalized === "TARGETS_REACHED" || normalized.startsWith("TP")) td.className = "pos";
+        }
+        tr.appendChild(td);
+      });
+      target.appendChild(tr);
+    }
+  }
+
+  const evaluation = payload?.evaluation || {};
+  status.textContent =
+    rows.length + " recent · " +
+    Number(evaluation.custom_plan_count || 0) + " plan · " +
+    Number(evaluation.notification_alert_count || 0) + " alert · Signal Dev separated";
+
+  const latest = rows[0];
+  const latestKey = latest
+    ? [latest.public_signal_id, latest.state, latest.last_event_at].join("|")
+    : null;
+  if (state.customSignalLatestKey && latestKey && latestKey !== state.customSignalLatestKey) {
+    showToast(
+      "Custom Signal · " +
+      String(latest.public_signal_id || latest.symbol || "") + " · " +
+      String(latest.state || "UPDATE")
+    );
+  }
+  state.customSignalLatestKey = latestKey;
+  state.customSignalPayload = payload;
+}
+
+async function loadCustomSignalFeed() {
+  try {
+    const response = await fetch("/api/v2/custom-signal/feed?limit=20", {cache:"no-store"});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    renderCustomSignalFeed(payload);
+  } catch (err) {
+    const target = $("customSignalRows");
+    const status = $("customSignalStatus");
+    if (target) target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed unavailable.</td></tr>';
+    if (status) status.textContent = "UNAVAILABLE";
+  }
+}
+
+let customSignalRefreshTimer = null;
+function scheduleCustomSignalRefresh() {
+  clearInterval(customSignalRefreshTimer);
+  customSignalRefreshTimer = setInterval(() => void loadCustomSignalFeed(), CUSTOM_SIGNAL_REFRESH_MS);
+}
+
 async function loadData(show=false) {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
+  void loadCustomSignalFeed();
   try {
     const response = await fetch("/api/v3/live-root", { cache: "no-store" });
     if (!response.ok) throw new Error(await response.text());
@@ -3530,5 +3623,7 @@ $("copyActiveBtn").addEventListener("click", () => copyText(activeSignalsText())
 loadData().finally(scheduleAutoRefresh);
 void loadLiveMarketMovers();
 scheduleLiveMarketMoverRefresh();
+void loadCustomSignalFeed();
+scheduleCustomSignalRefresh();
 updateAutoRefreshStatus();
 setInterval(updateAutoRefreshStatus, 1000);

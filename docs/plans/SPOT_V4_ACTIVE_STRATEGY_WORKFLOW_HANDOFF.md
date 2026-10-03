@@ -5330,3 +5330,69 @@ SEB_WATERMARK_PRESERVED = PASS
 ~~~
 
 ALERT-3 remains HOLD.
+
+### P7 ALERT-3 — Custom Signal Telegram + Lifecycle V1 — source checkpoint — 2026-10-03
+
+Operator-frozen behavior:
+
+~~~text
+Telegram chat = same BS group
+Telegram topic = new topic Custom Signal
+Signal Dev topic = unchanged
+Custom Signal evaluation = separate from Signal Dev
+~~~
+
+All Candidate Workspace manual alerts are durably enrolled:
+
+~~~text
+PRICE / MOVE / BS_ENTRY / CUSTOM_PLAN
+~~~
+
+Only CUSTOM_PLAN has TP/SL lifecycle because only Custom Plan carries explicit entry/invalidation/targets.
+
+Custom Plan lifecycle:
+
+~~~text
+ARMED -> OPEN -> TP1..TP10 / INVALID -> TARGETS_REACHED
+~~~
+
+LONG + SHORT supported. Same 1m bar TP+SL resolves conservatively SL-first.
+
+Telegram contract:
+
+~~~text
+first message = sendMessage into Custom Signal thread
+material lifecycle = editMessageText on same message_id
+~~~
+
+Live Monitor now has Custom Signal Notifications, backed only by SPOT_V4_CUSTOM_SIGNAL_FEED_V1.
+
+State/evaluation root:
+
+~~~text
+research/spot_v4_custom_signal_v1
+~~~
+
+Invariant:
+
+~~~text
+signal_dev_mixed = false
+decision_authority = NONE
+execution_effect = NONE
+canonical_bs_mutation = false
+canonical_signal_dev_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+Validation:
+
+~~~text
+focused Custom Signal tests = 10 PASS
+P7 scoped regression = 94/94 PASS
+durable isolated preview = PASS
+same-origin guard = PASS
+Chromium Live panel = PASS
+~~~
+
+Production deploy = PENDING_EXACT_SHA_CUTOVER.

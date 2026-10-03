@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Spot V4 Custom Signal tracker every minute
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Persistent=true
+Unit=spot-v4-custom-signal-v1.service
+
+[Install]
+WantedBy=timers.target
