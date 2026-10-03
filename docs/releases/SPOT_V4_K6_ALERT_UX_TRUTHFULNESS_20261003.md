@@ -220,3 +220,17 @@ Canonical ops run:
 p7-active-alert-prune-20261003T225943.815729Z-1421546
 canonical/frix log sha256 = 6eb4f342b5ae302c435af97da3b66e53985258df92712153dc541b3c708f225f
 ~~~
+
+
+## K6 vs Custom presentation distinction — 2026-10-04
+
+Live Monitor continues to use the same P7 server feed and unchanged evaluator semantics. The presentation now makes alert ownership explicit without splitting the system:
+
+~~~text
+K6      = BS_CONDITION / LIVE_FUNNEL_ONE_CLICK_ALERT
+CUSTOM  = Candidate Workspace manual alert / CUSTOM_PLAN / PRICE / MOVE / BS_ENTRY
+~~~
+
+The Live table exposes this as `Source / Type`, and the detail modal includes a `Source` field. K6 ARMED rows remain visible while valid; no trigger, expiry, Telegram, BS, READY, BE, or execution behavior changes.
+
+The detail dialog also has a single scroll owner: the outer `dialog` clips overflow and the inner detail shell owns vertical scrolling. This removes the nested double-scroll presentation bug.
