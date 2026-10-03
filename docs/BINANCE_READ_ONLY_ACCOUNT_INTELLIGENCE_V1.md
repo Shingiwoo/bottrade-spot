@@ -1073,3 +1073,17 @@ If a gap persists, documented Binance Wallet read-only sources such as
 `GET /sapi/v1/asset/assetDividend` and
 `GET /sapi/v1/asset/dribblet` are the next evidence sources to evaluate,
 rather than assuming unexplained quantity is zero.
+
+
+## 37. Canonical Binance symbol normalization
+
+Account Intelligence no longer assumes Binance Spot symbols are ASCII-only or
+at least five/four characters long.
+
+Current Binance exchange metadata is the pair metadata authority. Symbol text
+normalization permits bounded Unicode alphanumeric identifiers so current
+canonical short symbols such as `REU` and Unicode asset symbols are not
+rejected before metadata lookup.
+
+The validator continues to reject separators and other non-alphanumeric input.
+This change affects parsing only; it does not expand execution authority.
