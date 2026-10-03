@@ -847,3 +847,64 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_1_PREWINDOW_CASHFLOW-ef93606a-20261003T014345Z/
 deploy.receipt.json
 ~~~
+
+
+## P6 A4.2.2 Asset Dividend + Dust forensic — 2026-10-03
+
+Live A4.2.1 acceptance:
+
+~~~text
+status = PASS_A4_2_1_PREWINDOW_CASHFLOW_FORENSIC
+candidate assets = 10
+all pre-window cashflow events = 6
+candidate pre-window cashflow events = 0
+NO_PREWINDOW_CASHFLOW_EVIDENCE_GAP_REMAINS = 10
+realized_pnl_ready = false
+~~~
+
+The six observed universal-transfer rows were unrelated to the 10 unresolved
+candidate assets, and no candidate deposit or withdrawal rows were present.
+
+A4.2.2 therefore adds the next bounded read-only evidence sources:
+
+~~~text
+GET /sapi/v1/asset/assetDividend
+GET /sapi/v1/asset/dribblet
+~~~
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_DIVIDEND_DUST_FORENSIC_V1@1.0.0
+PR = 688
+DEPLOY_SHA = e294b614e379b969c46701281b077a9ebad68d10
+focused/runtime tests = 4/4 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Semantics are deliberately conservative:
+
+- Asset Dividend is queried per unresolved asset in 89-day segments with
+  `limit=500`.
+- Dividend `direction` values are retained as source evidence but are not
+  converted into quantity deltas because the current endpoint documentation
+  exposes the field without defining its numeric semantics sufficiently for
+  accounting use.
+- Dust applies only explicit source-asset outflow:
+  `fromAsset.amount`.
+- Dust target-side fields are preserved but not promoted into net target
+  quantity.
+- Dust history is explicitly PARTIAL because the endpoint returns only the
+  latest 100 records.
+- Realized PnL remains disabled even when Dust evidence numerically matches a
+  quantity gap.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_2_DIVIDEND_DUST-e294b614-20261003T015341Z/
+deploy.receipt.json
+~~~
