@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A4.0 Accounting Reconciliation Gate live acceptance
+
+- Added and deployed read-only `SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1@1.0.0`.
+- Exact runtime SHA: `f8d32e237c4398e2d0537833ce1b03366843bb30`.
+- Source/runtime parity 3/3 PASS; focused tests 9/9 PASS.
+- Live artifact classified all 50 traded base assets: 2 zero-opening diagnostics, 9 opening-cost unknown, 39 negative residual.
+- `realized_pnl_ready=false`; no realized-PnL number is emitted.
+- No service restart, scheduler change, order/cancel/transfer/withdrawal, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Next: P6 A4.1 Opening Basis + Non-Trade Flow Evidence.
+
 ## 2026-10-03 — P6 A3.2 final live acceptance
 
 - P6 A3.2 Account Trade/Fill Ledger reached final live PASS.
