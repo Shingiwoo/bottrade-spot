@@ -3881,3 +3881,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Fiat sell is reported as cash-out / WD-equivalent, never trading loss.
 - Account UI now displays total Cash Out / WD including crypto withdrawal plus fiat sell.
 - No BS/BE/READY/PAPER/Telegram execution authority changes.
+
+## 2026-10-03 — Account Performance V1.1 empty Fiat history compatibility
+
+- Live acceptance reached A2/A3.2 PASS and then failed while parsing an empty Fiat Payments period.
+- Confirmed zero-row Fiat Payments responses are now accepted as empty history.
+- Other undocumented non-list response shapes remain fail-closed.
+- Deploy SHA `a4875a891108f6968c7153472c696985e157c05d`.
+- Runtime tests 8/8 PASS; source/runtime parity 1/1 PASS.
+- No service restart, scheduler change, or execution-authority mutation.
