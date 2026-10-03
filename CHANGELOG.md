@@ -31,6 +31,16 @@
 - Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION1_SESSION2_V1_20261003.md.
 - Trendline20, Swing HiLo20 and A/B/C/D replay remain later PR #560 sessions; canonical promotion remains a separate PR.
 
+## 2026-10-03 — P6 A4.2 alternate-pair forensic
+
+- A4.1.1 deterministic coverage passed for 47/47 target symbols.
+- All 10 unresolved trade-basis assets have alternate currently-active Spot base pairs; 27 alternate pairs total.
+- Added `SPOT_V4_BINANCE_ACCOUNT_RECONCILIATION_ROOT_CAUSE_V1@1.0.0`.
+- Implementation PR #676; runtime SHA `3612d1ad95e5fc218c0c1a4c72254e5d0270eabd`.
+- Focused tests 3/3 PASS; source/runtime parity 3/3 PASS.
+- Quantity forensic only; realized PnL remains disabled.
+- No service restart, scheduler change, or execution-authority mutation.
+
 ## 2026-10-03 — P6 A4.1.1 deterministic fromId prefix repair
 
 - Replaced ambiguous recent-`myTrades` completeness inference with deterministic `fromId=0` prefix pagination.

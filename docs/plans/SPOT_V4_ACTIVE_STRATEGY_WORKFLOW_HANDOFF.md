@@ -1,3 +1,31 @@
+## P6 A4.2 ALTERNATE-PAIR FORENSIC DEPLOYED
+
+~~~text
+PR = 676
+DEPLOY_SHA = 3612d1ad95e5fc218c0c1a4c72254e5d0270eabd
+tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Root-cause rationale:
+
+~~~text
+10/10 unresolved trade-basis assets have alternate current Spot base pairs
+27 alternate active pairs total
+A3.2 discovery is USDT-only
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_reconciliation_root_cause_v1.sh
+~~~
+
+Inspect `forensic_status_counts` before adding broader non-trade-flow
+collectors. Realized PnL remains blocked.
+
 ## P6 A4.1.1 DEPLOYED — ROOT ACCEPTANCE REQUIRED
 
 ~~~text
