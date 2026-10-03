@@ -1,3 +1,11 @@
+## 2026-10-04 — P7 Candidate Active Alert Queue cleanup
+
+- Candidate Workspace Saved Alerts is now presented as an Active Alerts queue.
+- Local cache automatically removes EXPIRED, CANCELLED, one-shot TRIGGERED, and Custom Plan rows after first trigger so terminal rows do not accumulate.
+- Custom Plan lifecycle/evidence continues on the P7 server and Live/Telegram after leaving the waiting list.
+- CANCEL is fail-closed: local row is removed only after server queue acceptance; sync failure restores ARMED with CANCEL_SYNC_FAILED.
+- Server evidence is never deleted by this UI cleanup; Telegram remains event-only and BS/BE/LIVE authority is unchanged.
+
 ## 2026-10-04 — K8 Final Production Acceptance
 
 - Closed the K1–K8 Four-Candidate Funnel / Reconciliation / Proper Alert implementation after final production acceptance.
