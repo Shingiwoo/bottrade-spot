@@ -1,3 +1,24 @@
+## P6 A4.2 CANONICAL SYMBOL NORMALIZER DEPLOYED
+
+The second live A4.2 attempt failed cleanly on valid Binance symbol `REU`.
+The shared ASCII-length regex was the root cause.
+
+~~~text
+PR = 681
+DEPLOY_SHA = b8cb20d95c415558c77e758fa3ab44cf9d12189f
+current Spot universe = 1372/1372 validator PASS
+runtime tests = 22/22 PASS
+source/runtime parity = 1/1 PASS
+~~~
+
+Rerun exactly:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_reconciliation_root_cause_v1.sh
+~~~
+
+Do not use either failed pre-fix A4.2 run as accounting evidence.
+
 ## P6 A4.2 FOUR-CHAR SYMBOL FIX DEPLOYED
 
 The first A4.2 live run failed on valid Binance Spot symbol `ARBU` because the

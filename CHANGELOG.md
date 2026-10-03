@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A4.2 canonical Binance symbol normalization
+
+- Second live A4.2 run failed cleanly on valid Binance Spot symbol `REU`.
+- Current exchangeInfo shows Spot symbols can be 3 characters and can contain Unicode alphanumeric asset names.
+- Replaced fixed ASCII symbol regex with bounded Unicode-alphanumeric validation.
+- Current TRADING Spot universe validates 1372/1372.
+- PR #681; runtime SHA `b8cb20d95c415558c77e758fa3ab44cf9d12189f`.
+- Runtime focused tests 22/22 PASS; source/runtime parity 1/1 PASS.
+- No service restart, scheduler change, or execution-authority mutation.
+
 ## 2026-10-03 — P6 A4.2 four-character symbol validator fix
 
 - Live A4.2 failed on valid Binance Spot symbol `ARBU` because shared symbol validation required length >= 5.
