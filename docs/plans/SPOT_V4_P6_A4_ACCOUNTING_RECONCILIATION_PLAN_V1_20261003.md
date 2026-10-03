@@ -734,3 +734,61 @@ Deployment receipt:
 SPOT_V4_P6_A4_2_SYMBOL_VALIDATOR_FIX-3b40c21f-20261003T011704Z/
 deploy.receipt.json
 ~~~
+
+
+## A4.2 canonical Binance symbol normalization — 2026-10-03
+
+The second live A4.2 run failed in controlled mode with:
+
+~~~text
+ERROR = INVALID_SYMBOL:REU
+~~~
+
+Current Binance Spot metadata confirms `REU` is a valid TRADING symbol with
+base `RE` and quote `U`.
+
+A full current exchangeInfo validation also showed that a fixed ASCII regex is
+not a correct Binance symbol contract:
+
+~~~text
+TRADING Spot symbols = 1372
+minimum symbol length = 3
+maximum symbol length = 15
+3-character symbols present = YES
+4-character symbols present = YES
+current non-ASCII alphanumeric symbols present = YES
+~~~
+
+The previous regex-based policy has therefore been replaced by bounded
+Unicode-alphanumeric normalization:
+
+~~~text
+2 <= len(symbol) <= 30
+AND symbol.isalnum()
+~~~
+
+Pair metadata still comes from Binance `exchangeInfo`; arbitrary separators
+such as `AAA/USDT` remain invalid.
+
+Repair:
+
+~~~text
+PR = 681
+DEPLOY_SHA = b8cb20d95c415558c77e758fa3ab44cf9d12189f
+current Spot universe validation = 1372/1372 PASS
+focused/runtime tests = 22/22 PASS
+source/runtime parity = 1/1 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+Regression coverage includes four-character, three-character, Unicode
+alphanumeric, and invalid-separator symbols.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_CANONICAL_SYMBOL_FIX-b8cb20d9-20261003T013151Z/
+deploy.receipt.json
+~~~
