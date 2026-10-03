@@ -1,0 +1,818 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+from datetime import UTC, datetime
+import html
+import json
+import math
+import os
+from pathlib import Path
+import tempfile
+from typing import Any, Mapping
+from urllib.parse import quote
+
+import requests
+
+MODEL = "SPOT_V4_CUSTOM_SIGNAL_TRACKER_V1"
+SCHEMA_VERSION = "1.0.0"
+TOPIC_NAME = "Custom Signal"
+DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1")
+LOCAL_API = os.environ.get("SPOT_V4_CUSTOM_SIGNAL_LOCAL_API", "http://127.0.0.1:8877").rstrip("/")
+BINANCE_KLINES = "https://api.binance.com/api/v3/klines"
+CUSTOM_ACTIVE = {"OPEN"} | {f"TP{i}_HIT" for i in range(1, 11)}
+TF_MAP = {"5M":"5m","15M":"15m","30M":"30m","1H":"1h","4H":"4h","1D":"1d"}
+
+
+def _utc(value: datetime | None = None) -> datetime:
+    return (value or datetime.now(UTC)).astimezone(UTC)
+
+
+def _iso(value: datetime | None = None) -> str:
+    return _utc(value).isoformat().replace("+00:00", "Z")
+
+
+def _parse(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).astimezone(UTC)
+    except ValueError:
+        return None
+
+
+def _json(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def _atomic(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as h:
+        json.dump(payload, h, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+        h.write("\n")
+        temp = Path(h.name)
+    os.replace(temp, path)
+    path.chmod(0o644)
+
+
+def _append(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as h:
+        h.write(json.dumps(dict(payload), ensure_ascii=False, sort_keys=True, default=str) + "\n")
+
+
+def _load_env(path: Path) -> None:
+    try:
+        rows = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in rows:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and not os.environ.get(key, "").strip():
+            os.environ[key] = value
+
+
+def _token() -> str:
+    for path in (
+        Path("/home/coin_screener_v4_0_0_rc1_1/.env"),
+        Path("/home/coin_screener_v4_0_0_rc1_1/app/.env"),
+        Path("/etc/spot-v4-major-mover-telegram-v1.env"),
+    ):
+        _load_env(path)
+    return (
+        os.environ.get("FRESH_ROTATION_SIGNAL_DEV_BOT_TOKEN")
+        or os.environ.get("SPOT_V4_MULTI_STRATEGY_TELEGRAM_BOT_TOKEN")
+        or os.environ.get("SPOT_V4_REPORT_TELEGRAM_TOKEN")
+        or os.environ.get("SPOT_V4_SHADOW_TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_SPOT_BOT_TOKEN")
+        or os.environ.get("TELEGRAM_TOKEN")
+        or ""
+    ).strip()
+
+
+def _route(root: Path) -> dict[str, Any]:
+    value = _json(root / "telegram" / "route.json", {})
+    if not isinstance(value, Mapping):
+        return {}
+    if not value.get("chat_id") or value.get("message_thread_id") is None:
+        return {}
+    return dict(value)
+
+
+def _signals(root: Path) -> list[dict[str, Any]]:
+    rows = []
+    directory = root / "signals"
+    if not directory.is_dir():
+        return rows
+    for path in sorted(directory.glob("*.json")):
+        value = _json(path, None)
+        if isinstance(value, Mapping):
+            rows.append(dict(value))
+    return rows
+
+
+def _signal_path(root: Path, alert_id: str) -> Path:
+    return root / "signals" / f"{alert_id}.json"
+
+
+def _immutable_identity(alert: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "id": alert.get("id"),
+        "symbol": alert.get("symbol"),
+        "alert_type": alert.get("alert_type"),
+        "condition": alert.get("condition"),
+        "threshold": alert.get("threshold"),
+        "custom_plan": alert.get("custom_plan"),
+        "baseline_price": alert.get("baseline_price"),
+        "created_at": alert.get("created_at"),
+    }
+
+
+def _public_id(root: Path, alert_id: str) -> str:
+    path = root / "public_ids.json"
+    state = _json(path, {})
+    state = dict(state) if isinstance(state, Mapping) else {}
+    assignments = dict(state.get("assignments") or {})
+    if alert_id in assignments:
+        return str(assignments[alert_id])
+    seq = int(state.get("next_sequence") or 1)
+    public_id = f"CS#{seq:06d}"
+    assignments[alert_id] = public_id
+    state.update({
+        "model": "SPOT_V4_CUSTOM_SIGNAL_PUBLIC_ID_V1",
+        "schema_version": "1.0.0",
+        "next_sequence": seq + 1,
+        "assignments": assignments,
+        "updated_at": _iso(),
+    })
+    _atomic(path, state)
+    return public_id
+
+
+def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[str, Any]:
+    plan = deepcopy(alert.get("custom_plan")) if isinstance(alert.get("custom_plan"), Mapping) else None
+    targets = []
+    first_hit: dict[str, Any] = {}
+    if plan:
+        for idx, price in enumerate(plan.get("targets") or [], start=1):
+            targets.append({"level":idx, "label":f"TP{idx}", "price":float(price)})
+            first_hit[f"TP{idx}"] = None
+    return {
+        "model": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "custom_signal_id": str(alert["id"]),
+        "public_signal_id": _public_id(root, str(alert["id"])),
+        "symbol": str(alert["symbol"]),
+        "alert_type": str(alert["alert_type"]),
+        "source": "CANDIDATE_WORKSPACE_MANUAL_ALERT",
+        "decision_owner": "USER_MANUAL_ALERT",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "canonical_ready": False,
+        "canonical_signal_dev": False,
+        "signal_dev_mixed": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "immutable_identity": _immutable_identity(alert),
+        "condition": alert.get("condition"),
+        "threshold": deepcopy(alert.get("threshold")),
+        "repeat": bool(alert.get("repeat")),
+        "baseline_price": alert.get("baseline_price"),
+        "arm_price": alert.get("arm_price"),
+        "created_at": alert.get("created_at"),
+        "armed_at": alert.get("armed_at"),
+        "expires_at": alert.get("expires_at"),
+        "custom_plan": plan,
+        "targets": targets,
+        "first_hit_at": first_hit,
+        "highest_tp_hit": 0,
+        "trigger_count": 0,
+        "latched": False,
+        "triggered_at": None,
+        "fill_price": None,
+        "entry_filled_at": None,
+        "invalid_at": None,
+        "state": "ARMED",
+        "tracker_state": "WAIT_TRIGGER",
+        "mfe_pct": 0.0,
+        "mae_pct": 0.0,
+        "current_price": None,
+        "last_1m_open_time_ms": None,
+        "last_condition_detail": [],
+        "browser_trigger_observed_at": None,
+        "cancelled_at": None,
+        "expired_at": None,
+        "last_event_at": _iso(now),
+        "updated_at": _iso(now),
+    }
+
+
+def _consume_intake(root: Path, *, now: datetime) -> list[dict[str, Any]]:
+    intake = root / "intake"
+    processed = root / "processed"
+    processed.mkdir(parents=True, exist_ok=True)
+    events = []
+    if not intake.is_dir():
+        return events
+    for path in sorted(intake.glob("*.json")):
+        event = _json(path, None)
+        if not isinstance(event, Mapping):
+            path.replace(processed / path.name)
+            continue
+        action = str(event.get("action") or "")
+        alert = event.get("alert") if isinstance(event.get("alert"), Mapping) else {}
+        alert_id = str(alert.get("id") or "")
+        if not alert_id:
+            path.replace(processed / path.name)
+            continue
+        signal_path = _signal_path(root, alert_id)
+        record = _json(signal_path, None)
+        if action == "UPSERT":
+            if isinstance(record, Mapping):
+                if record.get("immutable_identity") != _immutable_identity(alert):
+                    raise RuntimeError(f"CUSTOM_SIGNAL_IMMUTABLE_DRIFT:{alert_id}")
+            else:
+                record = _new_record(root, alert, now=now)
+                _atomic(signal_path, record)
+                events.append({"event":"CUSTOM_SIGNAL_ARMED","at":_iso(now),"id":alert_id,"symbol":alert.get("symbol")})
+        elif action == "BROWSER_TRIGGER" and isinstance(record, Mapping):
+            record = dict(record)
+            record["browser_trigger_observed_at"] = str(event.get("received_at") or _iso(now))
+            record["updated_at"] = _iso(now)
+            _atomic(signal_path, record)
+        elif action == "CANCEL" and isinstance(record, Mapping):
+            record = dict(record)
+            if str(record.get("state") or "") == "ARMED":
+                record["state"] = "CANCELLED"
+                record["tracker_state"] = "CANCELLED"
+                record["cancelled_at"] = _iso(now)
+                record["last_event_at"] = _iso(now)
+                record["updated_at"] = _iso(now)
+                _atomic(signal_path, record)
+                events.append({"event":"CUSTOM_SIGNAL_CANCELLED","at":_iso(now),"id":alert_id,"symbol":record.get("symbol")})
+        path.replace(processed / path.name)
+    for event in events:
+        _append(root / "events" / "intake.jsonl", event)
+    return events
+
+
+def _api_json(path: str, *, timeout: float = 15.0) -> dict[str, Any]:
+    response = requests.get(LOCAL_API + path, timeout=timeout)
+    response.raise_for_status()
+    body = response.json()
+    if not isinstance(body, Mapping):
+        raise RuntimeError("LOCAL_API_SCHEMA_INVALID")
+    return dict(body)
+
+
+def _snapshot(symbol: str) -> dict[str, Any]:
+    return _api_json("/api/v2/candidate-alert-snapshot/" + quote(symbol, safe=""), timeout=20)
+
+
+def _chart(symbol: str, interval: str) -> dict[str, Any]:
+    return _api_json(
+        "/api/v2/candidate-chart/" + quote(symbol, safe="") + f"?interval={interval}&limit=180",
+        timeout=20,
+    )
+
+
+def _latest_closed(chart: Mapping[str, Any], now_ms: int) -> Mapping[str, Any] | None:
+    for candle in reversed(list(chart.get("candles") or [])):
+        try:
+            if int(candle.get("close_time_ms")) < now_ms:
+                return candle
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _condition(
+    condition: Mapping[str, Any],
+    record: Mapping[str, Any],
+    snapshot: Mapping[str, Any],
+    chart_cache: dict[tuple[str,str], dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[bool, bool, str]:
+    plan = record.get("custom_plan") if isinstance(record.get("custom_plan"), Mapping) else {}
+    market = snapshot.get("market") if isinstance(snapshot.get("market"), Mapping) else {}
+    bs = snapshot.get("bs") if isinstance(snapshot.get("bs"), Mapping) else {}
+    ctype = str(condition.get("type") or "")
+    price = float(market.get("price") or 0)
+    if ctype != "BS_STATUS_IN" and (market.get("stale") is not False or price <= 0):
+        return False, False, "STALE_OR_INVALID_MARKET"
+    if ctype == "PRICE_IN_ZONE":
+        entry = plan.get("entry") or {}
+        return True, float(entry["low"]) <= price <= float(entry["high"]), "PRICE_IN_ZONE"
+    if ctype == "PRICE_ABOVE":
+        return True, price >= float(condition["price"]), "PRICE_ABOVE"
+    if ctype == "PRICE_BELOW":
+        return True, price <= float(condition["price"]), "PRICE_BELOW"
+    if ctype in {"MOVE_UP_PCT","MOVE_DOWN_PCT"}:
+        base = float(record.get("baseline_price") or 0)
+        if base <= 0:
+            return False, False, "BASELINE_UNAVAILABLE"
+        move = 100.0 * (price / base - 1.0)
+        value = move >= float(condition["pct"]) if ctype == "MOVE_UP_PCT" else move <= -float(condition["pct"])
+        return True, value, f"MOVE={move:.4f}%"
+    if ctype == "BS_STATUS_IN":
+        if bs.get("stale") is not False:
+            return False, False, "STALE_BS"
+        state = str(bs.get("state") or "NONE")
+        return True, state in list(condition.get("states") or []), f"BS={state}"
+
+    tf = str(condition.get("timeframe") or plan.get("timeframe") or "").upper()
+    interval = TF_MAP.get(tf)
+    if not interval:
+        return False, False, "TIMEFRAME_UNAVAILABLE"
+    key = (str(record["symbol"]), interval)
+    if key not in chart_cache:
+        chart_cache[key] = _chart(key[0], interval)
+    chart = chart_cache[key]
+    if ctype in {"CANDLE_CLOSE_ABOVE","CANDLE_CLOSE_BELOW"}:
+        candle = _latest_closed(chart, int(now.timestamp()*1000))
+        close = float((candle or {}).get("close") or 0)
+        if close <= 0:
+            return False, False, "CLOSED_CANDLE_UNAVAILABLE"
+        value = close >= float(condition["price"]) if ctype.endswith("ABOVE") else close <= float(condition["price"])
+        return True, value, f"CLOSE={close}"
+    if ctype.endswith("_CONFIRMED"):
+        expected = ctype.replace("_CONFIRMED","")
+        pivots = list((chart.get("presentation_overlays") or {}).get("pivots") or [])
+        count = int(chart.get("candle_count") or 0)
+        floor = max(0, count - int(condition.get("within_bars") or 6))
+        value = any(
+            str(p.get("label") or "") == expected
+            and int(p.get("index") or -1) >= floor
+            for p in pivots
+            if isinstance(p, Mapping)
+        )
+        return True, value, expected
+    return False, False, "UNSUPPORTED_CONDITION"
+
+
+def _evaluate_pretrigger(
+    record: dict[str, Any],
+    snapshot: Mapping[str, Any],
+    chart_cache: dict[tuple[str,str], dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[bool, list[dict[str, Any]], str]:
+    if record["alert_type"] == "PRICE":
+        market = snapshot.get("market") or {}
+        if market.get("stale") is not False:
+            return False, [], "STALE_MARKET"
+        price = float(market.get("price") or 0)
+        t = record.get("threshold") or {}
+        c = record.get("condition")
+        if c == "ABOVE":
+            return price >= float(t["price"]), [], "PRICE_ABOVE"
+        if c == "BELOW":
+            return price <= float(t["price"]), [], "PRICE_BELOW"
+        return float(t["zone_low"]) <= price <= float(t["zone_high"]), [], "PRICE_IN_ZONE"
+    if record["alert_type"] == "MOVE":
+        market = snapshot.get("market") or {}
+        if market.get("stale") is not False:
+            return False, [], "STALE_MARKET"
+        price = float(market.get("price") or 0)
+        base = float(record.get("baseline_price") or 0)
+        if price <= 0 or base <= 0:
+            return False, [], "INVALID_MOVE_SOURCE"
+        move = 100.0*(price/base-1.0)
+        pct = float((record.get("threshold") or {})["pct"])
+        value = move >= pct if record.get("condition") == "UP_PCT" else move <= -pct
+        return value, [{"move_pct":round(move,6)}], "MOVE"
+    if record["alert_type"] == "BS_ENTRY":
+        bs = snapshot.get("bs") or {}
+        if bs.get("stale") is not False:
+            return False, [], "STALE_BS"
+        return str(bs.get("state") or "") == "READY", [{"bs_state":bs.get("state")}], "BS_READY"
+    plan = record.get("custom_plan") or {}
+    details = []
+    for condition in (plan.get("conditions") or {}).get("all") or []:
+        ok, value, note = _condition(condition, record, snapshot, chart_cache, now=now)
+        if not ok:
+            return False, details, note
+        details.append({"type":condition.get("type"),"value":bool(value),"note":note})
+        if not value:
+            return False, details, "WAIT_CONDITIONS"
+    return True, details, "CUSTOM_PLAN_TRIGGER"
+
+
+def _fetch_1m(symbol: str, *, start_ms: int, end_ms: int, max_pages: int = 6) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    cursor = int(start_ms)
+    for _ in range(max_pages):
+        response = requests.get(
+            BINANCE_KLINES,
+            params={"symbol":symbol,"interval":"1m","startTime":cursor,"endTime":end_ms,"limit":1000},
+            timeout=15,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, list) or not payload:
+            break
+        for row in payload:
+            if not isinstance(row, list) or len(row) < 7:
+                continue
+            rows.append({
+                "open_time_ms":int(row[0]),
+                "open":float(row[1]),
+                "high":float(row[2]),
+                "low":float(row[3]),
+                "close":float(row[4]),
+                "close_time_ms":int(row[6]),
+            })
+        last_open = int(payload[-1][0])
+        next_cursor = last_open + 60_000
+        if next_cursor <= cursor or next_cursor > end_ms or len(payload) < 1000:
+            break
+        cursor = next_cursor
+    return rows
+
+
+def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[dict[str, Any], bool]:
+    if record.get("alert_type") != "CUSTOM_PLAN" or str(record.get("state") or "") not in CUSTOM_ACTIVE:
+        return record, False
+    triggered = _parse(record.get("triggered_at"))
+    fill = float(record.get("fill_price") or 0)
+    if triggered is None or fill <= 0:
+        return record, False
+    last_open = record.get("last_1m_open_time_ms")
+    start_ms = int(math.ceil(triggered.timestamp()/60.0)*60_000) if last_open is None else int(last_open)+60_000
+    now_ms = int(now.timestamp()*1000)
+    if start_ms >= now_ms:
+        return record, False
+    rows = _fetch_1m(str(record["symbol"]), start_ms=start_ms, end_ms=now_ms)
+    plan = record.get("custom_plan") or {}
+    side = str(plan.get("side") or "LONG")
+    invalid = float(plan["invalidation"])
+    targets = list(record.get("targets") or [])
+    first_hit = dict(record.get("first_hit_at") or {})
+    changed = False
+    for bar in rows:
+        if int(bar["close_time_ms"]) > now_ms:
+            continue
+        record["last_1m_open_time_ms"] = int(bar["open_time_ms"])
+        high, low, close = float(bar["high"]), float(bar["low"]), float(bar["close"])
+        record["current_price"] = close
+        if side == "LONG":
+            record["mfe_pct"] = max(float(record.get("mfe_pct") or 0), (high/fill-1)*100)
+            record["mae_pct"] = min(float(record.get("mae_pct") or 0), (low/fill-1)*100)
+            invalid_touched = low <= invalid
+            hit = [t for t in targets if first_hit.get(t["label"]) is None and high >= float(t["price"])]
+        else:
+            record["mfe_pct"] = max(float(record.get("mfe_pct") or 0), (fill/low-1)*100)
+            record["mae_pct"] = min(float(record.get("mae_pct") or 0), (fill/high-1)*100)
+            invalid_touched = high >= invalid
+            hit = [t for t in targets if first_hit.get(t["label"]) is None and low <= float(t["price"])]
+        stamp = datetime.fromtimestamp(bar["close_time_ms"]/1000, UTC)
+        if invalid_touched:
+            record["invalid_at"] = _iso(stamp)
+            record["state"] = "INVALID"
+            record["tracker_state"] = "CLOSED_SL"
+            record["last_event_at"] = _iso(stamp)
+            changed = True
+            break
+        for target in hit:
+            first_hit[target["label"]] = _iso(stamp)
+            record["highest_tp_hit"] = max(int(record.get("highest_tp_hit") or 0), int(target["level"]))
+            changed = True
+        record["first_hit_at"] = first_hit
+        if int(record.get("highest_tp_hit") or 0) >= len(targets) and targets:
+            record["state"] = "TARGETS_REACHED"
+            record["tracker_state"] = "CLOSED_TARGETS_REACHED"
+            record["last_event_at"] = _iso(stamp)
+            changed = True
+            break
+        if hit:
+            record["state"] = f"TP{int(record['highest_tp_hit'])}_HIT"
+            record["tracker_state"] = "OPEN_AFTER_TP"
+            record["last_event_at"] = _iso(stamp)
+    record["updated_at"] = _iso(now)
+    return record, changed
+
+
+def _rule(record: Mapping[str, Any]) -> str:
+    if record["alert_type"] == "CUSTOM_PLAN":
+        p = record.get("custom_plan") or {}
+        e = p.get("entry") or {}
+        return f"{p.get('side')} {p.get('timeframe')} · Entry {e.get('low')}–{e.get('high')}"
+    if record["alert_type"] == "PRICE":
+        t = record.get("threshold") or {}
+        if record.get("condition") == "ENTER_ZONE":
+            return f"PRICE ZONE {t.get('zone_low')}–{t.get('zone_high')}"
+        return f"PRICE {record.get('condition')} {t.get('price')}"
+    if record["alert_type"] == "MOVE":
+        return f"MOVE {record.get('condition')} {(record.get('threshold') or {}).get('pct')}%"
+    return "Canonical BS state = READY"
+
+
+def _telegram_text(record: Mapping[str, Any]) -> str:
+    esc = lambda x: html.escape(str(x if x is not None else "—"))
+    state = str(record.get("state") or "ARMED")
+    icon = "⏳"
+    if state in {"OPEN"} or state.startswith("TP"):
+        icon = "🟢"
+    elif state == "TARGETS_REACHED":
+        icon = "✅"
+    elif state == "INVALID":
+        icon = "❌"
+    elif state in {"CANCELLED","EXPIRED"}:
+        icon = "⚪"
+    lines = [
+        f"{icon} <b>CUSTOM SIGNAL {esc(record.get('public_signal_id'))}</b>",
+        f"<b>{'$'}{esc(record.get('symbol'))}</b>",
+        "",
+        f"Type: <b>{esc(record.get('alert_type'))}</b>",
+        f"Status: <b>{esc(state)}</b>",
+        f"Rule: <code>{esc(_rule(record))}</code>",
+    ]
+    if record.get("alert_type") == "CUSTOM_PLAN":
+        plan = record.get("custom_plan") or {}
+        entry = plan.get("entry") or {}
+        lines += [
+            f"Side: <b>{esc(plan.get('side'))}</b> · TF: <b>{esc(plan.get('timeframe'))}</b>",
+            f"Entry Zone: <code>{esc(entry.get('low'))} – {esc(entry.get('high'))}</code>",
+            f"Trigger/Fill: <code>{esc(record.get('fill_price'))}</code>",
+            f"Invalid / SL: <code>{esc(plan.get('invalidation'))}</code>",
+        ]
+        for target in record.get("targets") or []:
+            label = str(target.get("label"))
+            hit_at = (record.get("first_hit_at") or {}).get(label)
+            mark = "✅" if hit_at else "▫️"
+            lines.append(f"{mark} {esc(label)}: <code>{esc(target.get('price'))}</code>")
+        if record.get("invalid_at"):
+            lines.append(f"SL Hit: <b>{esc(record.get('invalid_at'))}</b>")
+        lines.append(f"MFE: <b>{float(record.get('mfe_pct') or 0):.2f}%</b> · MAE: <b>{float(record.get('mae_pct') or 0):.2f}%</b>")
+    else:
+        if record.get("trigger_count"):
+            lines.append(f"Trigger count: <b>{int(record.get('trigger_count') or 0)}</b>")
+        if record.get("current_price"):
+            lines.append(f"Last price: <code>{esc(record.get('current_price'))}</code>")
+    lines += [
+        "",
+        "Sumber: <b>Candidate Workspace · Manual Alert</b>",
+        "Topic: <b>Custom Signal</b>",
+        "Evaluasi: <b>TERPISAH dari Signal Dev</b>",
+        "Decision Authority: <b>NONE</b>",
+        "Execution Effect: <b>NONE</b>",
+    ]
+    return "\n".join(lines)[:4096]
+
+
+def _telegram_signature(record: Mapping[str, Any]) -> list[Any]:
+    return [
+        record.get("state"),
+        int(record.get("trigger_count") or 0),
+        int(record.get("highest_tp_hit") or 0),
+        record.get("invalid_at"),
+        record.get("cancelled_at"),
+        record.get("expired_at"),
+        record.get("fill_price"),
+    ]
+
+
+def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) -> dict[str, Any]:
+    if not enabled:
+        return {"action":"TELEGRAM_DISABLED"}
+    route = _route(root)
+    token = _token()
+    if not token:
+        return {"action":"TELEGRAM_BLOCKED","reason":"TOKEN_MISSING"}
+    if not route:
+        return {"action":"TELEGRAM_BLOCKED","reason":"CUSTOM_SIGNAL_ROUTE_MISSING"}
+    chat = str(route["chat_id"])
+    thread = int(route["message_thread_id"])
+    path = root / "telegram" / "messages.json"
+    state = _json(path, {})
+    state = dict(state) if isinstance(state, Mapping) else {}
+    messages = dict(state.get("messages") or {})
+    sid = str(record["custom_signal_id"])
+    prior = dict(messages[sid]) if isinstance(messages.get(sid), Mapping) else None
+    text = _telegram_text(record)
+    signature = _telegram_signature(record)
+    if prior is None:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id":chat,"message_thread_id":thread,"text":text,"parse_mode":"HTML","disable_web_page_preview":True},
+            timeout=12,
+        )
+        body = response.json()
+        if not response.ok or not body.get("ok"):
+            raise RuntimeError("CUSTOM_SIGNAL_TELEGRAM_SEND_FAILED:" + str(body.get("description") or response.status_code))
+        prior = {"message_id":int(body["result"]["message_id"]),"chat_id":chat,"message_thread_id":thread,"signature":signature,"created_at":_iso()}
+        messages[sid] = prior
+        state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.0.0","messages":messages})
+        _atomic(path, state)
+        return {"action":"SEND_CUSTOM_SIGNAL","message_id":prior["message_id"]}
+    if prior.get("signature") == signature:
+        return {"action":"NOOP_NON_MATERIAL","message_id":prior.get("message_id")}
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/editMessageText",
+        json={"chat_id":str(prior.get("chat_id") or chat),"message_id":int(prior["message_id"]),"text":text,"parse_mode":"HTML","disable_web_page_preview":True,"reply_markup":{"inline_keyboard":[]}},
+        timeout=12,
+    )
+    body = response.json()
+    desc = str(body.get("description") or "")
+    if (not response.ok or not body.get("ok")) and "message is not modified" not in desc.lower():
+        raise RuntimeError("CUSTOM_SIGNAL_TELEGRAM_EDIT_FAILED:" + (desc or str(response.status_code)))
+    prior["signature"] = signature
+    prior["updated_at"] = _iso()
+    messages[sid] = prior
+    state.update({"model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1","schema_version":"1.0.0","messages":messages})
+    _atomic(path, state)
+    return {"action":"EDIT_CUSTOM_SIGNAL","message_id":prior["message_id"]}
+
+
+def _evaluate_record(
+    record: dict[str, Any],
+    *,
+    now: datetime,
+    snapshots: dict[str, dict[str, Any]],
+    chart_cache: dict[tuple[str,str], dict[str, Any]],
+) -> tuple[dict[str, Any], bool]:
+    before = _telegram_signature(record)
+    if str(record.get("state") or "") == "ARMED":
+        expires = _parse(record.get("expires_at"))
+        if expires and now >= expires:
+            record["state"] = "EXPIRED"
+            record["tracker_state"] = "EXPIRED_BEFORE_TRIGGER"
+            record["expired_at"] = _iso(now)
+            record["last_event_at"] = _iso(now)
+        else:
+            symbol = str(record["symbol"])
+            if symbol not in snapshots:
+                snapshots[symbol] = _snapshot(symbol)
+            snap = snapshots[symbol]
+            market = snap.get("market") or {}
+            if market.get("price") is not None:
+                record["current_price"] = market.get("price")
+            condition, details, reason = _evaluate_pretrigger(record, snap, chart_cache, now=now)
+            record["last_condition_detail"] = details
+            record["last_eval_result"] = reason
+            if condition and not record.get("latched"):
+                record["trigger_count"] = int(record.get("trigger_count") or 0) + 1
+                record["triggered_at"] = _iso(now)
+                record["last_event_at"] = _iso(now)
+                record["latched"] = True
+                if record["alert_type"] == "CUSTOM_PLAN":
+                    price = float((snap.get("market") or {}).get("price") or 0)
+                    if price <= 0:
+                        raise RuntimeError("CUSTOM_TRIGGER_PRICE_INVALID")
+                    record["fill_price"] = price
+                    record["entry_filled_at"] = _iso(now)
+                    record["state"] = "OPEN"
+                    record["tracker_state"] = "OPEN_TRACKING_TP_SL"
+                elif record.get("repeat"):
+                    record["tracker_state"] = "REPEAT_TRIGGERED_WAIT_RECROSS"
+                else:
+                    record["state"] = "TRIGGERED"
+                    record["tracker_state"] = "NOTIFICATION_ONLY_TERMINAL"
+            elif not condition and record.get("latched") and record.get("repeat"):
+                record["latched"] = False
+                record["tracker_state"] = "WAIT_TRIGGER"
+                record["last_eval_result"] = "REARMED_AFTER_RECROSS"
+    if str(record.get("state") or "") in CUSTOM_ACTIVE:
+        record, _ = _apply_custom_lifecycle(record, now=now)
+    record["updated_at"] = _iso(now)
+    return record, before != _telegram_signature(record)
+
+
+def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str, Any]:
+    ordered = sorted(rows,key=lambda x:str(x.get("last_event_at") or x.get("updated_at") or ""),reverse=True)
+    counts: dict[str,int] = {}
+    for row in rows:
+        counts[str(row.get("state") or "UNKNOWN")] = counts.get(str(row.get("state") or "UNKNOWN"),0)+1
+    evaluation = {
+        "model":"SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1",
+        "schema_version":"1.0.0",
+        "evaluated_at":_iso(now),
+        "sample_count":len(rows),
+        "custom_plan_count":sum(1 for x in rows if x.get("alert_type")=="CUSTOM_PLAN"),
+        "notification_alert_count":sum(1 for x in rows if x.get("alert_type")!="CUSTOM_PLAN"),
+        "tp_progress_count":sum(1 for x in rows if int(x.get("highest_tp_hit") or 0)>0),
+        "sl_invalid_count":sum(1 for x in rows if x.get("state")=="INVALID"),
+        "targets_reached_count":sum(1 for x in rows if x.get("state")=="TARGETS_REACHED"),
+        "by_state":dict(sorted(counts.items())),
+        "signal_dev_mixed":False,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+    }
+    _atomic(root / "evaluation" / "latest.json", evaluation)
+    feed_rows = [{
+        "public_signal_id":x.get("public_signal_id"),
+        "custom_signal_id":x.get("custom_signal_id"),
+        "symbol":x.get("symbol"),
+        "alert_type":x.get("alert_type"),
+        "state":x.get("state"),
+        "rule":_rule(x),
+        "highest_tp_hit":int(x.get("highest_tp_hit") or 0),
+        "trigger_count":int(x.get("trigger_count") or 0),
+        "current_price":x.get("current_price"),
+        "last_event_at":x.get("last_event_at"),
+        "updated_at":x.get("updated_at"),
+    } for x in ordered[:50]]
+    payload = {
+        "model":"SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
+        "schema_version":"1.0.0",
+        "status":"ACTIVE" if rows else "EMPTY",
+        "updated_at":_iso(now),
+        "topic_name":TOPIC_NAME,
+        "rows":feed_rows,
+        "evaluation":evaluation,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+        "signal_dev_mixed":False,
+    }
+    _atomic(root / "latest_feed.json", payload)
+    return payload
+
+
+def run_cycle(root: Path, *, now: datetime, telegram_enabled: bool) -> dict[str, Any]:
+    root.mkdir(parents=True, exist_ok=True)
+    intake_events = _consume_intake(root, now=now)
+    rows = _signals(root)
+    snapshots: dict[str,dict[str,Any]] = {}
+    charts: dict[tuple[str,str],dict[str,Any]] = {}
+    lifecycle_events = []
+    errors = []
+    for row in rows:
+        try:
+            current, material = _evaluate_record(row, now=now, snapshots=snapshots, chart_cache=charts)
+            delivery = _telegram_delivery(root, current, enabled=telegram_enabled)
+            current["telegram"] = delivery
+            _atomic(_signal_path(root, str(current["custom_signal_id"])), current)
+            if material:
+                event = {
+                    "event":"CUSTOM_SIGNAL_LIFECYCLE",
+                    "at":_iso(now),
+                    "custom_signal_id":current.get("custom_signal_id"),
+                    "public_signal_id":current.get("public_signal_id"),
+                    "symbol":current.get("symbol"),
+                    "alert_type":current.get("alert_type"),
+                    "state":current.get("state"),
+                    "highest_tp_hit":current.get("highest_tp_hit"),
+                    "invalid_at":current.get("invalid_at"),
+                    "telegram":delivery,
+                }
+                lifecycle_events.append(event)
+                _append(root / "events" / "lifecycle.jsonl", event)
+        except Exception as exc:
+            errors.append({"custom_signal_id":row.get("custom_signal_id"),"symbol":row.get("symbol"),"error":f"{type(exc).__name__}:{exc}"})
+    rows = _signals(root)
+    feed = _feed(root, rows, now=now)
+    result = {
+        "model":MODEL,
+        "schema_version":SCHEMA_VERSION,
+        "status":"PASS" if not errors else "PASS_WITH_ERRORS",
+        "evaluated_at":_iso(now),
+        "intake_event_count":len(intake_events),
+        "signal_count":len(rows),
+        "lifecycle_event_count":len(lifecycle_events),
+        "error_count":len(errors),
+        "errors":errors,
+        "topic_name":TOPIC_NAME,
+        "evaluation_model":"SPOT_V4_CUSTOM_SIGNAL_EVALUATION_V1",
+        "signal_dev_mixed":False,
+        "decision_authority":"NONE",
+        "execution_effect":"NONE",
+        "canonical_bs_mutation":False,
+        "canonical_signal_dev_mutation":False,
+        "be_mutation":False,
+        "live_order_change":False,
+        "feed_status":feed["status"],
+    }
+    _atomic(root / "latest_summary.json", result)
+    return result
+
+
+def main() -> int:
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--state-root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--telegram-mode", choices=["live","disabled"], default="live")
+    args=parser.parse_args()
+    result=run_cycle(args.state_root, now=datetime.now(UTC), telegram_enabled=args.telegram_mode=="live")
+    print("FINAL_STATUS="+str(result["status"]))
+    print("SIGNAL_COUNT="+str(result["signal_count"]))
+    print("LIFECYCLE_EVENT_COUNT="+str(result["lifecycle_event_count"]))
+    print("ERROR_COUNT="+str(result["error_count"]))
+    print("CUSTOM_SIGNAL_TOPIC="+TOPIC_NAME)
+    print("SIGNAL_DEV_MIXED=NO")
+    print("DECISION_AUTHORITY=NONE")
+    print("EXECUTION_EFFECT=NONE")
+    return 0
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

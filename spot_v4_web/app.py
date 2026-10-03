@@ -7,7 +7,7 @@ from pathlib import Path
 import threading
 import time
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
@@ -18,12 +18,21 @@ from .evidence_registry import MODEL as EVIDENCE_MODEL, snapshot as evidence_sna
 from .market_stream import MARKET_MOVER_STREAM
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 from .alert_data import AlertPriceError, SPOT_ALERT_PRICE_CACHE
+from .custom_signal_store import (
+    CustomSignalValidationError,
+    enqueue as enqueue_custom_signal,
+    feed as custom_signal_feed,
+)
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
                              "/home/coin_screener_v4_0_0_rc1_1/research"))
 DISCOVERY = Path(os.environ.get("BS_PRESENTATION_DISCOVERY_FILE",
                               "/home/market-intelligence-research/fresh_rotation_top10_latest.json"))
+CUSTOM_SIGNAL_ROOT = Path(os.environ.get(
+    "SPOT_V4_CUSTOM_SIGNAL_ROOT",
+    str(RESEARCH / "spot_v4_custom_signal_v1"),
+))
 ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_FILE",
     "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v1/latest.json",
@@ -2195,6 +2204,86 @@ def candidate_alert_snapshot(symbol: str):
                 "browser_binance_connections": 0,
             },
         })
+
+
+def _same_origin_manual_action(request: Request) -> bool:
+    origin = str(request.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    host = str(request.headers.get("host") or "").strip()
+    return origin in {f"http://{host}", f"https://{host}"}
+
+
+@app.post("/api/v2/custom-signal/manual-event")
+async def custom_signal_manual_event(
+    request: Request,
+    body: dict[str, object] = Body(...),
+):
+    if not _same_origin_manual_action(request):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1",
+                "status": "REJECTED",
+                "detail": "SAME_ORIGIN_REQUIRED",
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        )
+    try:
+        event = enqueue_custom_signal(
+            CUSTOM_SIGNAL_ROOT,
+            action=str(body.get("action") or ""),
+            raw_alert=body.get("alert"),
+        )
+        return {
+            "model": event["model"],
+            "schema_version": event["schema_version"],
+            "status": "QUEUED",
+            "event_id": event["event_id"],
+            "action": event["action"],
+            "symbol": event["alert"]["symbol"],
+            "alert_type": event["alert"]["alert_type"],
+            "telegram_topic": "Custom Signal",
+            "evaluation_scope": "CUSTOM_SIGNAL_ONLY",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "canonical_bs_mutation": False,
+            "canonical_signal_dev_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except CustomSignalValidationError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1",
+                "status": "REJECTED",
+                "detail": str(exc),
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        )
+
+
+@app.get("/api/v2/custom-signal/feed")
+def custom_signal_notifications(limit: int = 20):
+    try:
+        return custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+    except (CustomSignalValidationError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
+                "status": "UNAVAILABLE",
+                "detail": f"CUSTOM_SIGNAL_FEED_UNAVAILABLE:{type(exc).__name__}",
+                "rows": [],
+                "evaluation": {},
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "signal_dev_mixed": False,
+            },
+        )
 
 
 @app.get("/api/v2/candidate-chart/{symbol}")

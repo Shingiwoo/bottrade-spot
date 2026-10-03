@@ -62,6 +62,24 @@
       </div>
     </div>
 
+    <section class="panel custom-signal-panel" aria-label="Custom Signal notifications">
+      <div class="panel-head">
+        <div>
+          <h2>Custom Signal Notifications</h2>
+          <p class="muted">Manual alert dari Candidate Workspace · Telegram topic <strong>Custom Signal</strong> · evaluasi terpisah dari Signal Dev.</p>
+        </div>
+        <span id="customSignalStatus" class="performance-note">Memuat Custom Signal…</span>
+      </div>
+      <div class="table-wrap custom-signal-table-wrap">
+        <table class="mover-table custom-signal-table">
+          <thead>
+            <tr><th>Signal</th><th>Coin</th><th>Type</th><th>Status</th><th>Rule</th><th>Update</th></tr>
+          </thead>
+          <tbody id="customSignalRows"><tr><td colspan="6" class="loading">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel mover-panel">
       <div class="panel-head">
         <div>
@@ -238,6 +256,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=10a43"></script>
+  <script src="/static/app.js?v=custom1a1"></script>
 </body>
 </html>

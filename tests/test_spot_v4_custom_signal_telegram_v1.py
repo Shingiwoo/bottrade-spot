@@ -1,0 +1,293 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+import importlib.util
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+from spot_v4_web.custom_signal_store import (
+    CustomSignalValidationError,
+    feed,
+    normalize_alert,
+    enqueue,
+)
+
+
+def _load_tracker():
+    path = ROOT / "scripts" / "spot_v4_custom_signal_tracker_v1.py"
+    spec = importlib.util.spec_from_file_location("custom_tracker_v1", path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def custom_plan(side="LONG"):
+    if side == "LONG":
+        entry={"type":"ZONE","low":100.0,"high":101.0}
+        invalid=95.0
+        targets=[110.0,120.0]
+    else:
+        entry={"type":"ZONE","low":99.0,"high":100.0}
+        invalid=105.0
+        targets=[90.0,80.0]
+    return {
+        "schema":"SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1",
+        "symbol":"TESTUSDT",
+        "side":side,
+        "timeframe":"15M",
+        "entry":entry,
+        "conditions":{"all":[{"type":"PRICE_IN_ZONE"}]},
+        "invalidation":invalid,
+        "targets":targets,
+        "expires_in_hours":8,
+        "repeat":False,
+        "note":"fixture",
+    }
+
+
+def manual_alert(alert_type="CUSTOM_PLAN", side="LONG"):
+    row={
+        "id":"fixture-1",
+        "symbol":"TESTUSDT",
+        "alert_type":alert_type,
+        "status":"ARMED",
+        "created_at":"2026-10-03T00:00:00Z",
+        "armed_at":"2026-10-03T00:00:00Z",
+        "expires_at":"2026-10-03T08:00:00Z",
+        "repeat":False,
+        "baseline_price":100.0,
+        "arm_price":100.0,
+    }
+    if alert_type=="CUSTOM_PLAN":
+        row["custom_plan"]=custom_plan(side)
+    elif alert_type=="PRICE":
+        row.update({"condition":"ABOVE","threshold":{"price":101.0}})
+    elif alert_type=="MOVE":
+        row.update({"condition":"UP_PCT","threshold":{"pct":2.0}})
+    else:
+        row.update({"condition":"READY","target_bs_state":"READY"})
+    return row
+
+
+def test_all_manual_alert_types_normalize_for_custom_signal():
+    for kind in ("PRICE","MOVE","BS_ENTRY","CUSTOM_PLAN"):
+        row=normalize_alert(manual_alert(kind))
+        assert row["alert_type"]==kind
+        assert row["decision_authority"]=="NONE"
+        assert row["execution_effect"]=="NONE"
+
+
+def test_custom_plan_long_and_short_geometry_are_validated():
+    assert normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))["custom_plan"]["side"]=="LONG"
+    assert normalize_alert(manual_alert("CUSTOM_PLAN","SHORT"))["custom_plan"]["side"]=="SHORT"
+
+    bad=manual_alert("CUSTOM_PLAN","SHORT")
+    bad["custom_plan"]["invalidation"]=98
+    try:
+        normalize_alert(bad)
+    except CustomSignalValidationError:
+        pass
+    else:
+        raise AssertionError("invalid short geometry accepted")
+
+
+def test_intake_is_append_only_and_feed_is_separate():
+    import tempfile
+    tmp_ctx=tempfile.TemporaryDirectory()
+    tmp_path=Path(tmp_ctx.name)
+    event=enqueue(tmp_path,action="UPSERT",raw_alert=manual_alert("PRICE"))
+    assert event["canonical_signal_dev_mutation"] is False
+    assert len(list((tmp_path/"intake").glob("*.json")))==1
+    payload=feed(tmp_path)
+    assert payload["rows"]==[]
+    assert payload["signal_dev_mixed"] is False
+    assert payload["decision_authority"]=="NONE"
+    tmp_ctx.cleanup()
+
+
+def test_custom_long_lifecycle_tp_and_targets_reached():
+    import tempfile
+    tmp_ctx=tempfile.TemporaryDirectory()
+    tmp_path=Path(tmp_ctx.name)
+    M=_load_tracker()
+    alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+    record=M._new_record(tmp_path,alert,now=datetime(2026,10,3,tzinfo=UTC))
+    record.update({
+        "state":"OPEN",
+        "tracker_state":"OPEN_TRACKING_TP_SL",
+        "triggered_at":"2026-10-03T00:00:00Z",
+        "fill_price":100.0,
+    })
+    bars=[
+        {"open_time_ms":60_000,"close_time_ms":119_999,"high":111.0,"low":98.0,"close":108.0},
+        {"open_time_ms":120_000,"close_time_ms":179_999,"high":121.0,"low":107.0,"close":120.0},
+    ]
+    original=M._fetch_1m
+    M._fetch_1m=lambda *a,**k:bars
+    try:
+        out,changed=M._apply_custom_lifecycle(record,now=datetime(2026,10,3,0,4,tzinfo=UTC))
+    finally:
+        M._fetch_1m=original
+        tmp_ctx.cleanup()
+    assert changed is True
+    assert out["highest_tp_hit"]==2
+    assert out["state"]=="TARGETS_REACHED"
+    assert out["invalid_at"] is None
+
+
+def test_custom_short_lifecycle_tp_and_targets_reached():
+    import tempfile
+    tmp_ctx=tempfile.TemporaryDirectory()
+    tmp_path=Path(tmp_ctx.name)
+    M=_load_tracker()
+    alert=normalize_alert(manual_alert("CUSTOM_PLAN","SHORT"))
+    record=M._new_record(tmp_path,alert,now=datetime(2026,10,3,tzinfo=UTC))
+    record.update({
+        "state":"OPEN",
+        "tracker_state":"OPEN_TRACKING_TP_SL",
+        "triggered_at":"2026-10-03T00:00:00Z",
+        "fill_price":100.0,
+    })
+    bars=[
+        {"open_time_ms":60_000,"close_time_ms":119_999,"high":102.0,"low":89.0,"close":91.0},
+        {"open_time_ms":120_000,"close_time_ms":179_999,"high":92.0,"low":79.0,"close":81.0},
+    ]
+    original=M._fetch_1m
+    M._fetch_1m=lambda *a,**k:bars
+    try:
+        out,changed=M._apply_custom_lifecycle(record,now=datetime(2026,10,3,0,4,tzinfo=UTC))
+    finally:
+        M._fetch_1m=original
+        tmp_ctx.cleanup()
+    assert changed is True
+    assert out["highest_tp_hit"]==2
+    assert out["state"]=="TARGETS_REACHED"
+    assert out["mfe_pct"]>0
+
+
+def test_same_bar_tp_sl_is_conservative_sl_first():
+    M=_load_tracker()
+    fixtures=[
+        ("LONG",{"open_time_ms":60_000,"close_time_ms":119_999,"high":111.0,"low":94.0,"close":100.0}),
+        ("SHORT",{"open_time_ms":60_000,"close_time_ms":119_999,"high":106.0,"low":89.0,"close":100.0}),
+    ]
+    import tempfile
+    for side,bar in fixtures:
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            alert=normalize_alert(manual_alert("CUSTOM_PLAN",side))
+            record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+            record.update({"state":"OPEN","triggered_at":"2026-10-03T00:00:00Z","fill_price":100.0})
+            original=M._fetch_1m
+            M._fetch_1m=lambda *a,**k:[bar]
+            try:
+                out,_=M._apply_custom_lifecycle(record,now=datetime(2026,10,3,0,3,tzinfo=UTC))
+            finally:
+                M._fetch_1m=original
+            assert out["state"]=="INVALID"
+            assert out["highest_tp_hit"]==0
+
+def test_telegram_message_is_custom_topic_and_evaluation_separate():
+    import tempfile
+    tmp_ctx=tempfile.TemporaryDirectory()
+    tmp_path=Path(tmp_ctx.name)
+    M=_load_tracker()
+    alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+    record=M._new_record(tmp_path,alert,now=datetime(2026,10,3,tzinfo=UTC))
+    text=M._telegram_text(record)
+    assert "CUSTOM SIGNAL" in text
+    assert "Topic: <b>Custom Signal</b>" in text
+    assert "TERPISAH dari Signal Dev" in text
+    assert "Decision Authority: <b>NONE</b>" in text
+    tmp_ctx.cleanup()
+
+
+def test_live_ui_and_candidate_sync_contract():
+    index=(ROOT/"spot_v4_web/static/index.html").read_text()
+    app=(ROOT/"spot_v4_web/static/app.js").read_text()
+    candidate=(ROOT/"spot_v4_web/static/candidate-workspace.js").read_text()
+    backend=(ROOT/"spot_v4_web/app.py").read_text()
+
+    assert "Custom Signal Notifications" in index
+    assert 'id="customSignalRows"' in index
+    assert "/api/v2/custom-signal/feed?limit=20" in app
+    assert "payload?.signal_dev_mixed !== false" in app
+    assert "/api/v2/custom-signal/manual-event" in candidate
+    assert 'syncManualAlertServer(row, "UPSERT")' in candidate
+    assert 'syncManualAlertServer(row, "BROWSER_TRIGGER")' in candidate
+    assert 'syncManualAlertServer(row, "CANCEL")' in candidate
+    assert '@app.post("/api/v2/custom-signal/manual-event")' in backend
+    assert '@app.get("/api/v2/custom-signal/feed")' in backend
+
+
+def test_deploy_contract_has_separate_timer_and_bounded_web_write_path():
+    service=(ROOT/"deploy/spot-v4-custom-signal-v1.service").read_text()
+    timer=(ROOT/"deploy/spot-v4-custom-signal-v1.timer").read_text()
+    dropin=(ROOT/"deploy/spot-v4-custom-signal-web-write.conf").read_text()
+    topic=(ROOT/"scripts/spot_v4_custom_signal_topic_setup_v1.py").read_text()
+    assert "spot_v4_custom_signal_tracker_v1.py" in service
+    assert "OnUnitActiveSec=60s" in timer
+    assert "/research/spot_v4_custom_signal_v1/intake" in dropin
+    assert "createForumTopic" in topic
+    assert 'TOPIC_NAME = "Custom Signal"' in topic
+    assert "SIGNAL_DEV_ROUTE" in topic
+
+
+def test_telegram_lifecycle_sends_once_then_edits_same_message():
+    import tempfile
+    M=_load_tracker()
+
+    class Response:
+        def __init__(self, body):
+            self._body=body
+            self.ok=True
+            self.status_code=200
+        def json(self):
+            return self._body
+
+    calls=[]
+    def fake_post(url, json, timeout):
+        calls.append((url, dict(json)))
+        if url.endswith("/sendMessage"):
+            return Response({"ok":True,"result":{"message_id":4242}})
+        if url.endswith("/editMessageText"):
+            return Response({"ok":True,"result":{"message_id":4242}})
+        raise AssertionError(url)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/"telegram").mkdir(parents=True)
+        (root/"telegram"/"route.json").write_text(json.dumps({
+            "chat_id":"-1003911707850",
+            "message_thread_id":777,
+            "topic_name":"Custom Signal",
+        }))
+        alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+
+        old_post=M.requests.post
+        old_token=M._token
+        M.requests.post=fake_post
+        M._token=lambda:"token"
+        try:
+            first=M._telegram_delivery(root,record,enabled=True)
+            record["state"]="OPEN"
+            record["fill_price"]=100.5
+            second=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M.requests.post=old_post
+            M._token=old_token
+
+        assert first["action"]=="SEND_CUSTOM_SIGNAL"
+        assert second["action"]=="EDIT_CUSTOM_SIGNAL"
+        assert first["message_id"]==4242
+        assert second["message_id"]==4242
+        assert calls[0][0].endswith("/sendMessage")
+        assert calls[0][1]["message_thread_id"]==777
+        assert calls[1][0].endswith("/editMessageText")
+        assert calls[1][1]["message_id"]==4242
+        assert "message_thread_id" not in calls[1][1]

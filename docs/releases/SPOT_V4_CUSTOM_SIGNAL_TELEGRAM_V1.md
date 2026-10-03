@@ -1,0 +1,260 @@
+# Spot V4 — Custom Signal Telegram + Lifecycle V1
+
+Status: **SOURCE IMPLEMENTED / STATIC + FUNCTIONAL + RENDERED QA PASS / PRODUCTION CUTOVER PENDING**
+
+Date: **2026-10-03**
+
+Scope: **P7 ALERT-3**
+
+## Operator requirement
+
+All manual signals/alerts created in Candidate Workspace use the same Telegram BS group but a dedicated forum topic named **Custom Signal**.
+
+Custom Signal state, outcome evaluation, and summary remain separate from Signal Dev.
+
+Custom Plan signals keep one Telegram message and edit that same message on material lifecycle transitions:
+
+~~~text
+ARMED
+OPEN
+TP1 .. TP10
+INVALID / SL
+TARGETS_REACHED
+CANCELLED
+EXPIRED
+~~~
+
+Live Monitor exposes recent Custom Signal notifications.
+
+## Architecture
+
+~~~text
+Candidate Workspace
+    |
+    | PRICE / MOVE / BS_ENTRY / CUSTOM_PLAN
+    v
+POST /api/v2/custom-signal/manual-event
+    |
+    v
+durable intake
+research/spot_v4_custom_signal_v1/intake
+    |
+    v
+spot-v4-custom-signal-v1.timer (60s)
+    |
+    +--> server-side condition evaluation
+    +--> Custom Plan 1m TP/SL lifecycle
+    +--> Telegram topic: Custom Signal
+    +--> evaluation/latest.json
+    +--> latest_feed.json
+                |
+                v
+GET /api/v2/custom-signal/feed
+                |
+                v
+Live Monitor · Custom Signal Notifications
+~~~
+
+The presentation service never receives the Telegram bot token. It only receives bounded write access to the dedicated intake directory.
+
+## Telegram routing
+
+The topic provisioner reuses only the Signal Dev chat_id.
+
+It does not reuse the Signal Dev message_thread_id.
+
+It creates a new forum topic:
+
+~~~text
+topic_name = Custom Signal
+signal_dev_topic_reused = false
+signal_dev_evaluation_mixed = false
+~~~
+
+Official Telegram Bot API contracts checked before implementation:
+
+- createForumTopic
+- sendMessage with message_thread_id
+- editMessageText
+
+A forum topic requires a forum supergroup and topic-management permission for the bot.
+
+## Manual alert classes
+
+All manual alert classes are enrolled:
+
+~~~text
+PRICE
+MOVE
+BS_ENTRY
+CUSTOM_PLAN
+~~~
+
+Simple PRICE/MOVE/BS_ENTRY alerts are notification-only after trigger because they do not contain explicit TP/SL geometry.
+
+CUSTOM_PLAN contains explicit user-supplied side, entry zone, conditions, invalidation, TP1..TP10 and expiry. Only Custom Plan enters full TP/SL lifecycle tracking.
+
+No target or stop is synthesized for simple alerts.
+
+## Durable evaluation
+
+Before trigger the server evaluates manual alerts independently of the browser tab.
+
+Custom Plan conditions supported:
+
+~~~text
+PRICE_IN_ZONE
+PRICE_ABOVE
+PRICE_BELOW
+CANDLE_CLOSE_ABOVE
+CANDLE_CLOSE_BELOW
+MOVE_UP_PCT
+MOVE_DOWN_PCT
+HH_CONFIRMED
+HL_CONFIRMED
+LH_CONFIRMED
+LL_CONFIRMED
+BS_STATUS_IN
+~~~
+
+Existing BOTTRADE backend endpoints remain the source for market, BS-state, candle and presentation-structure evidence.
+
+After Custom Plan trigger:
+
+- fill price is the observed trigger price;
+- lifecycle uses Binance Spot public 1m klines;
+- LONG and SHORT are supported;
+- only fully closed 1m bars are consumed;
+- if TP and SL occur inside the same 1m bar, resolution is conservative SL-first;
+- MFE/MAE are tracked.
+
+The current Binance public market-data contract was rechecked before implementation; GET /api/v3/klines remains the kline source used by this evaluation tracker.
+
+## Telegram message lifecycle
+
+One Custom Signal episode owns one Telegram message.
+
+First delivery:
+
+~~~text
+sendMessage
+chat_id = same BS Telegram group
+message_thread_id = Custom Signal topic
+~~~
+
+Material lifecycle update:
+
+~~~text
+editMessageText
+same chat_id
+same message_id
+~~~
+
+No separate lifecycle update message is created.
+
+Presentation explicitly states:
+
+~~~text
+Sumber: Candidate Workspace · Manual Alert
+Topic: Custom Signal
+Evaluasi: TERPISAH dari Signal Dev
+Decision Authority: NONE
+Execution Effect: NONE
+~~~
+
+## Evaluation isolation
+
+Custom Signal writes only under:
+
+~~~text
+research/spot_v4_custom_signal_v1/
+~~~
+
+including signals, telegram mapping, events, evaluation/latest.json, latest_feed.json and latest_summary.json.
+
+Invariant:
+
+~~~text
+signal_dev_mixed = false
+~~~
+
+Signal Dev outcome rows are never imported into Custom Signal evaluation.
+
+## Live Monitor
+
+New panel:
+
+~~~text
+Custom Signal Notifications
+~~~
+
+It shows public id, symbol, alert type, lifecycle state, rule and update time.
+
+The browser polls the read-only feed every 10 seconds. Material feed changes also use the existing in-page toast.
+
+## Security and authority
+
+~~~text
+decision_authority = NONE
+execution_effect = NONE
+canonical_bs_mutation = false
+canonical_signal_dev_mutation = false
+be_mutation = false
+live_order_change = false
+~~~
+
+Manual event POST is same-origin guarded and strictly validated.
+
+Fresh Rotation web service receives only:
+
+~~~text
+ReadWritePaths=.../spot_v4_custom_signal_v1/intake
+~~~
+
+Telegram credentials stay in the tracker/root service environment and are never returned to the browser.
+
+## Validation
+
+~~~text
+Focused Custom Signal tests = 10 PASS
+P7 scoped regression = 94/94 PASS
+candidate-workspace.js node --check = PASS
+app.js node --check = PASS
+Python py_compile = PASS
+git diff --check = PASS
+~~~
+
+Synthetic lifecycle fixtures passed for LONG and SHORT TP progression and conservative same-bar SL-first.
+
+Telegram fake-transport contract passed:
+
+~~~text
+first = sendMessage to Custom Signal thread
+next lifecycle = editMessageText
+message_id preserved
+~~~
+
+Isolated end-to-end preview:
+
+~~~text
+manual-event POST = PASS
+durable tracker = PASS
+Custom Signal live feed = PASS
+signal_dev_mixed = NO
+cross-origin POST = HTTP 403 PASS
+Chromium Live panel = PASS
+Candidate Workspace alert3 bundle = PASS
+page runtime errors = 0
+~~~
+
+## Deployment artifacts
+
+~~~text
+scripts/spot_v4_custom_signal_tracker_v1.py
+scripts/spot_v4_custom_signal_topic_setup_v1.py
+deploy/spot-v4-custom-signal-v1.service
+deploy/spot-v4-custom-signal-v1.timer
+deploy/spot-v4-custom-signal-web-write.conf
+~~~
+
+Production cutover remains pending exact merged SHA and root activation.

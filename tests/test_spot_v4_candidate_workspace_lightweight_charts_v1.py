@@ -23,7 +23,7 @@ def test_lwc_v1_vendors_exact_standalone_release_locally():
 def test_lwc_v1_loads_vendor_before_workspace_and_has_attribution():
     html, _, _ = _assets()
     vendor = "/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"
-    app = "/static/candidate-workspace.js?v=lwc1a1"
+    app = "/static/candidate-workspace.js?v=alert3a1"
     assert vendor in html
     assert app in html
     assert html.index(vendor) < html.index(app)

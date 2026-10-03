@@ -1176,7 +1176,7 @@ function renderAlertRows() {
             " · " + (row.repeat ? "REPEAT" : "ONE-SHOT")
           ) + '</small></div>' +
         '<div><span class="candidate-alert-state ' + escapeHtml(stateClass) + '">' + escapeHtml(row.status) + '</span>' +
-          '<small>' + escapeHtml(evalText + triggerText) + '</small></div>' +
+          '<small>' + escapeHtml(evalText + triggerText + (row.server_sync_state ? " · " + row.server_sync_state : "")) + '</small></div>' +
         '<div><strong>' + escapeHtml(row.expires_at ? new Date(row.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"}) + " WIB" : "—") + '</strong>' +
           '<small>' + escapeHtml(row.notification_permission || "notification —") + '</small></div>' +
         '<div class="alert-row-actions">' + actions + '</div>' +
@@ -1296,6 +1296,35 @@ function markExpiredAlerts(nowMs=Date.now()) {
   return changed;
 }
 
+async function syncManualAlertServer(row, action) {
+  if (!row || !["UPSERT","BROWSER_TRIGGER","CANCEL"].includes(action)) return false;
+  try {
+    const response = await fetch("/api/v2/custom-signal/manual-event", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      cache:"no-store",
+      body:JSON.stringify({action, alert:row}),
+    });
+    const payload = await response.json();
+    if (!response.ok || payload?.status !== "QUEUED") {
+      throw new Error(payload?.detail || ("HTTP_" + response.status));
+    }
+    row.server_sync_state = "QUEUED_" + action;
+    row.server_sync_at = new Date().toISOString();
+    return true;
+  } catch (err) {
+    row.server_sync_state = "ERROR_" + action;
+    row.server_sync_error = String(err?.message || err);
+    return false;
+  }
+}
+
+function syncExistingManualAlertsToServer() {
+  for (const row of workspaceState.alerts.rows) {
+    if (row?.status === "ARMED") void syncManualAlertServer(row, "UPSERT");
+  }
+}
+
 function triggerAlert(row, snapshot, nowMs) {
   row.trigger_count = Number(row.trigger_count || 0) + 1;
   row.last_triggered_at = new Date(nowMs).toISOString();
@@ -1303,6 +1332,9 @@ function triggerAlert(row, snapshot, nowMs) {
   row.latched = true;
   emitWebNotification(row, snapshot);
   if (!row.repeat) row.status = "TRIGGERED";
+  if (typeof syncManualAlertServer === "function") {
+    void syncManualAlertServer(row, "BROWSER_TRIGGER");
+  }
 }
 
 async function evaluateAlertEngine() {
@@ -1487,6 +1519,7 @@ async function armAlertFromForm(event) {
     workspaceState.alerts.rows.unshift(row);
     persistAlertRows();
     renderAlertRows();
+    void syncManualAlertServer(row, "UPSERT");
     void evaluateAlertEngine();
   } catch (err) {
     $("alertEngineStatus").textContent = String(err?.message || err) + " · ARM rejected.";
@@ -1593,6 +1626,7 @@ async function armValidatedCustomPlan() {
     workspaceState.alerts.rows.unshift(row);
     persistAlertRows();
     renderAlertRows();
+    void syncManualAlertServer(row, "UPSERT");
     $("customPlanValidationStatus").textContent = "ARMED · CUSTOM PLAN";
     workspaceState.alerts.validatedCustomPlan = null;
     $("armCustomPlanBtn").disabled = true;
@@ -1611,6 +1645,7 @@ function cancelAlert(id) {
   row.last_eval_result = "CANCELLED";
   persistAlertRows();
   renderAlertRows();
+  void syncManualAlertServer(row, "CANCEL");
 }
 
 function deleteAlert(id) {
@@ -1735,6 +1770,7 @@ document.querySelectorAll("[data-alert-tab]").forEach(button => {
 enhanceUiSelects();
 
 loadAlertRows();
+syncExistingManualAlertsToServer();
 markExpiredAlerts();
 persistAlertRows();
 configureAlertForm();
