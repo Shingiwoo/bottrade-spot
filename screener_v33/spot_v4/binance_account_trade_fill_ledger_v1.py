@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 import math
-import re
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
@@ -50,7 +49,6 @@ DEFAULT_QUOTE_ASSETS = ("USDT",)
 
 PASS_A2 = "PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV"
 PASS_A31 = "PASS_A3_1_CASHFLOW_LEDGER"
-SYMBOL_RE = re.compile(r"^[A-Z0-9]{4,30}$")
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -138,9 +136,14 @@ def _normalize_asset(value: Any) -> str | None:
     return asset
 
 
+def _is_valid_symbol_text(value: Any) -> bool:
+    symbol = str(value or "").strip().upper()
+    return 2 <= len(symbol) <= 30 and symbol.isalnum()
+
+
 def _normalize_symbol(value: Any) -> str:
     symbol = str(value or "").strip().upper()
-    if not SYMBOL_RE.fullmatch(symbol):
+    if not _is_valid_symbol_text(symbol):
         raise TradeFillLedgerError(f"INVALID_SYMBOL:{symbol or 'MISSING'}")
     return symbol
 
@@ -150,7 +153,7 @@ def _direct_symbol_from_valuation_path(value: Any) -> str | None:
     if not path or path.endswith("_PAR"):
         return None
     first = path.split("->", 1)[0]
-    if SYMBOL_RE.fullmatch(first):
+    if _is_valid_symbol_text(first):
         return first
     return None
 
