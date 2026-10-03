@@ -1,3 +1,15 @@
+## 2026-10-03 — K5 One-Click Blocker Alert
+
+- Added `BS_CONDITION / BLOCKER_CLEARED` to the existing P7 custom-signal intake/tracker for K4 blocker alerts.
+- Live Primary-4 cards can now ARM ALERT using exact `opportunity_id` and K4 blocker/next evidence.
+- Added reconciliation-only candidate alert snapshots so blocker evaluation does not fetch Binance price or refresh the market-mover universe.
+- Existing P7 timer, durable intake, Live notification feed, and Custom Signal Telegram route are reused; no second alert engine or scheduler.
+- ARMED remains Telegram-silent; Telegram is sent only after the server confirms an actual blocker-cleared event.
+- Triggered K5 Telegram text explains previous blocker, trigger preset, current disposition/blocker/NEXT, and Canonical READY state.
+- K1–K5 focused assertions 34/34 PASS; exact-identity reconciliation-only canary PASS.
+- No Canonical READY/PAPER/BE/LIVE mutation; decision authority and execution effect remain NONE.
+- Release record: `docs/releases/SPOT_V4_K5_ONE_CLICK_BLOCKER_ALERT_20261003.md`.
+
 ## 2026-10-03 — K4 WHY / BLOCKER / NEXT Normalization
 
 - Added server-side normalized operational explanation for every protected reconciliation row.
