@@ -1,3 +1,16 @@
+## 2026-10-03 — P6 Account Performance V1
+
+- Simplified Account Intelligence reporting around current NAV, deposits, withdrawals, and realized trade result.
+- Daily = current WIB calendar day; weekly = Monday-to-date WIB; monthly = calendar month-to-date WIB.
+- Current-price < $1 symbols are excluded from detailed realized trade-PnL but remain in NAV.
+- Current-price >= $1 symbols use full fromId=0 trade history and moving weighted average cost; unverifiable symbols are explicitly excluded rather than estimated.
+- Deposit remains external capital in, never trading profit.
+- Withdrawal remains external capital out, never trading loss.
+- Implementation PR #692; runtime SHA `e43a40f3bff688ee03492ed0f8d30b49919934d7`.
+- Runtime tests 5/5 PASS; source/runtime parity 3/3 PASS.
+- A4.2.2 Dividend/Dust forensic retained as non-blocking research.
+- No service restart, scheduler change, or execution-authority mutation.
+
 ## 2026-10-03 — P6 A4.2.2 dividend and dust forensic
 
 - Live A4.2.1 passed with 6 total pre-window cashflow events but 0 events for the 10 unresolved candidate assets.

@@ -1116,3 +1116,66 @@ Dust coverage remains `PARTIAL` because Binance documents the history
 endpoint as returning only the most recent 100 records.
 
 This stage remains forensic-only and cannot enable realized PnL.
+
+
+## 40. Account Performance V1 — simplified operator scope
+
+The operator scope is now simplified around business/account reporting rather
+than full cost-basis reconstruction for every low-priced asset.
+
+Primary outputs:
+
+~~~text
+CURRENT ACCOUNT NAV
+AVAILABLE CASH
+
+DEPOSIT
+WITHDRAWAL / WD
+
+REALIZED TRADE RESULT:
+- DAILY (current WIB calendar day)
+- WEEKLY (Monday-to-current-time WIB)
+- MONTHLY (calendar month-to-date WIB)
+~~~
+
+Cash-flow semantics are fixed:
+
+~~~text
+DEPOSIT != trading profit
+WITHDRAWAL != trading loss
+INTERNAL TRANSFER != deposit/withdrawal
+~~~
+
+Detailed realized trade-PnL scope:
+
+~~~text
+current USDT price >= 1.00
+=> attempt exact full-history moving-weighted-average realized PnL
+
+current USDT price < 1.00
+=> exclude from detailed realized trade-PnL
+=> still include its value in account NAV
+~~~
+
+No guessed result is allowed. If an eligible symbol cannot establish an exact
+cost basis because of prior/non-trade inventory, third-asset fee valuation or
+incomplete trade history, that symbol is reported as
+`EXCLUDED_FROM_REALIZED_PNL` with an explicit blocker.
+
+Account Performance V1 refreshes A2 + aligned A3.1/A3.2 before reporting so
+the current NAV and trade-discovery cohort share one timestamp.
+
+Implementation:
+
+~~~text
+model = SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1@1.0.0
+PR = 692
+DEPLOY_SHA = e43a40f3bff688ee03492ed0f8d30b49919934d7
+focused/runtime tests = 5/5 PASS
+source/runtime parity = 3/3 PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+The earlier A4.2.2 Dividend/Dust forensic is retained as research evidence but
+is no longer a blocker for this simplified reporting scope.
