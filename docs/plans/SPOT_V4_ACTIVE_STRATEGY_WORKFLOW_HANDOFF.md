@@ -5472,3 +5472,19 @@ git diff --check = PASS
 
 Live private USER_DATA acceptance must be run by the operator with the existing
 root-only account-intelligence credentials.
+
+## P6 ACCOUNT PERFORMANCE V1.1 DEPLOYED — LIVE ROOT PENDING
+
+~~~text
+DEPLOY_SHA = c0c89bfda96c637f5502edbd56b2f9ac84033274
+runtime tests = 10/10 PASS
+source/runtime parity = 3/3 PASS
+UI/API/health = HTTP 200
+service restart = NO
+~~~
+
+Next operator command:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
