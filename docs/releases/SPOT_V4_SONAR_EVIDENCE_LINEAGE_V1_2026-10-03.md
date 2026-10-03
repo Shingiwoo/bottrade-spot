@@ -352,3 +352,30 @@ FINAL_STATUS = PASS_S2_RUNTIME_CUTOVER_COMPLETE
 S2_STATUS    = DEPLOYED_COLLECTING
 S3_STATUS    = NOT_STARTED
 ```
+
+
+## R1 forward-boundary repair
+
+A post-activation review found that the original S2 registration boundary was too narrow for external episodes that began immediately before S2 activation but were first detected by internal SONAR after activation.
+
+R1 was deployed from:
+
+```text
+PR         = 690
+DEPLOY_SHA = 2983638a004c7f0b9d5ad2574643d0a93e98cc2d
+```
+
+The repaired boundary accepts a lineage when either the bridge episode itself is post-activation or the causal `internal_bridge_first_seen_at` is post-activation.
+
+Purely historical episodes and future evidence remain rejected.
+
+Runtime proof:
+
+```text
+DYDXUSDT admitted via INTERNAL_BRIDGE_FIRST_SEEN_POST_ACTIVATION
+LINEAGE_COUNT = 1
+activation watermark preserved
+historical cohort reset = NO
+```
+
+See `SPOT_V4_SONAR_EVIDENCE_LINEAGE_R1_FORWARD_BOUNDARY_2026-10-03.md` for the forensic and deployment receipt.
