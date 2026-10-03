@@ -1,3 +1,12 @@
+## 2026-10-03 — P6 A4 aligned cohort live acceptance
+
+- Canonical aligned refresh passed with A2/A3.2 temporal delta = 0 ms.
+- A3.1 fully covers A3.2; A3.2 completed 103/103 candidate symbols with 516/516 unique fill IDs.
+- A4.0 and A4.1 both PASS on the aligned cohort.
+- Strict A4.2 diagnostic found 10 trade-derived basis candidates but 0 quantity reconciliations.
+- Realized PnL remains blocked for all assets.
+- Next: P6 A4.2 Reconciliation Root-Cause Forensic.
+
 ## 2026-10-03 — P6 A4 temporal-alignment repair
 
 - Forensic review found A2 holdings were ~3h09m older than A3.2 window end.
