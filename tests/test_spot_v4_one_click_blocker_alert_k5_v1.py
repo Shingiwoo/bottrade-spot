@@ -166,3 +166,32 @@ def test_k5_does_not_add_second_alert_engine_or_scheduler():
 def test_k5_tracker_requests_reconciliation_only_snapshot():
     tracker = (ROOT / "scripts/spot_v4_custom_signal_tracker_v1.py").read_text(encoding="utf-8")
     assert '"&reconciliation_only=true"' in tracker
+
+
+def test_k5_triggered_telegram_explains_requalification():
+    tracker = _tracker()
+    record = {
+        "custom_signal_id": "K5.NILUSDT.UO-abc.WAIT_RETEST",
+        "public_signal_id": "CS#999999",
+        "symbol": "NILUSDT",
+        "alert_type": "BS_CONDITION",
+        "state": "TRIGGERED",
+        "trigger_count": 1,
+        "triggered_at": "2026-10-03T13:10:00Z",
+        "expected_blocker_code": "WAIT_RETEST",
+        "preset": "RETEST_READY",
+        "opportunity_id": "UO-abc",
+        "last_condition_detail": [{
+            "current_disposition": "NEAR_ENTRY",
+            "current_blocker_code": "WAIT_GEOMETRY",
+            "current_next_condition": "VALID_PLAN_GEOMETRY",
+        }],
+    }
+    text = tracker._telegram_text(record)
+    assert "REQUALIFICATION ALERT" in text
+    assert "Previous Blocker" in text
+    assert "WAIT_RETEST" in text
+    assert "RETEST READY" in text
+    assert "NEAR_ENTRY" in text
+    assert "WAIT_GEOMETRY" in text
+    assert "Live Funnel · One-Click Blocker Alert" in text
