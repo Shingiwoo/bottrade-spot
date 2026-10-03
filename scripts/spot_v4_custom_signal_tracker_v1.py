@@ -16,7 +16,7 @@ from urllib.parse import quote
 import requests
 
 MODEL = "SPOT_V4_CUSTOM_SIGNAL_TRACKER_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 TOPIC_NAME = "Custom Signal"
 DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1")
 LOCAL_API = os.environ.get("SPOT_V4_CUSTOM_SIGNAL_LOCAL_API", "http://127.0.0.1:8877").rstrip("/")
@@ -126,7 +126,7 @@ def _signal_path(root: Path, alert_id: str) -> Path:
 
 
 def _immutable_identity(alert: Mapping[str, Any]) -> dict[str, Any]:
-    return {
+    identity = {
         "id": alert.get("id"),
         "symbol": alert.get("symbol"),
         "alert_type": alert.get("alert_type"),
@@ -134,8 +134,18 @@ def _immutable_identity(alert: Mapping[str, Any]) -> dict[str, Any]:
         "threshold": alert.get("threshold"),
         "custom_plan": alert.get("custom_plan"),
         "baseline_price": alert.get("baseline_price"),
-        "created_at": alert.get("created_at"),
     }
+    if str(alert.get("alert_type") or "") == "BS_CONDITION":
+        identity.update({
+            "opportunity_id": alert.get("opportunity_id"),
+            "expected_blocker_code": alert.get("expected_blocker_code"),
+            "expected_next_condition": alert.get("expected_next_condition"),
+            "preset": alert.get("preset"),
+            "target_dispositions": deepcopy(alert.get("target_dispositions") or []),
+        })
+    else:
+        identity["created_at"] = alert.get("created_at")
+    return identity
 
 
 def _public_id(root: Path, alert_id: str) -> str:
@@ -174,7 +184,12 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "public_signal_id": _public_id(root, str(alert["id"])),
         "symbol": str(alert["symbol"]),
         "alert_type": str(alert["alert_type"]),
-        "source": "CANDIDATE_WORKSPACE_MANUAL_ALERT",
+        "source": str(alert.get("source") or "CANDIDATE_WORKSPACE_MANUAL_ALERT"),
+        "opportunity_id": alert.get("opportunity_id"),
+        "expected_blocker_code": alert.get("expected_blocker_code"),
+        "expected_next_condition": alert.get("expected_next_condition"),
+        "preset": alert.get("preset"),
+        "target_dispositions": deepcopy(alert.get("target_dispositions") or []),
         "decision_owner": "USER_MANUAL_ALERT",
         "decision_authority": "NONE",
         "execution_effect": "NONE",
@@ -284,8 +299,11 @@ def _api_json(path: str, *, timeout: float = 15.0) -> dict[str, Any]:
     return dict(body)
 
 
-def _snapshot(symbol: str) -> dict[str, Any]:
-    return _api_json("/api/v2/candidate-alert-snapshot/" + quote(symbol, safe=""), timeout=20)
+def _snapshot(symbol: str, opportunity_id: str | None = None) -> dict[str, Any]:
+    path = "/api/v2/candidate-alert-snapshot/" + quote(symbol, safe="")
+    if opportunity_id:
+        path += "?opportunity_id=" + quote(str(opportunity_id), safe="")
+    return _api_json(path, timeout=20)
 
 
 def _chart(symbol: str, interval: str) -> dict[str, Any]:
@@ -406,6 +424,37 @@ def _evaluate_pretrigger(
         if bs.get("stale") is not False:
             return False, [], "STALE_BS"
         return str(bs.get("state") or "") == "READY", [{"bs_state":bs.get("state")}], "BS_READY"
+    if record["alert_type"] == "BS_CONDITION":
+        reconciliation = snapshot.get("reconciliation") if isinstance(snapshot.get("reconciliation"), Mapping) else {}
+        if reconciliation.get("stale") is not False:
+            return False, [], "STALE_RECONCILIATION"
+        if reconciliation.get("exact_identity") is not True:
+            return False, [], "OPPORTUNITY_IDENTITY_MISMATCH"
+        expected_opportunity = str(record.get("opportunity_id") or "")
+        current_opportunity = str(reconciliation.get("opportunity_id") or "")
+        if not expected_opportunity or current_opportunity != expected_opportunity:
+            return False, [], "OPPORTUNITY_IDENTITY_MISMATCH"
+        explanation = reconciliation.get("operational_explanation") if isinstance(reconciliation.get("operational_explanation"), Mapping) else {}
+        blocker = explanation.get("blocker") if isinstance(explanation.get("blocker"), Mapping) else {}
+        nxt = explanation.get("next") if isinstance(explanation.get("next"), Mapping) else {}
+        current_blocker = str(blocker.get("normalized_code") or "")
+        current_next = str(nxt.get("condition") or "")
+        disposition = str(reconciliation.get("current_disposition") or "")
+        expected_blocker = str(record.get("expected_blocker_code") or "")
+        target_dispositions = [str(value) for value in record.get("target_dispositions") or []]
+        details = [{
+            "opportunity_id": current_opportunity,
+            "expected_blocker_code": expected_blocker,
+            "current_blocker_code": current_blocker,
+            "expected_next_condition": str(record.get("expected_next_condition") or ""),
+            "current_next_condition": current_next,
+            "current_disposition": disposition,
+        }]
+        if current_blocker == expected_blocker:
+            return False, details, "WAIT_BLOCKER_CLEAR"
+        if disposition not in target_dispositions:
+            return False, details, "BLOCKER_CHANGED_NOT_REQUALIFIED"
+        return True, details, "BLOCKER_CLEARED"
     plan = record.get("custom_plan") or {}
     details = []
     for condition in (plan.get("conditions") or {}).get("all") or []:
@@ -524,6 +573,11 @@ def _rule(record: Mapping[str, Any]) -> str:
         return f"PRICE {record.get('condition')} {t.get('price')}"
     if record["alert_type"] == "MOVE":
         return f"MOVE {record.get('condition')} {(record.get('threshold') or {}).get('pct')}%"
+    if record["alert_type"] == "BS_CONDITION":
+        return (
+            f"{record.get('preset') or 'BLOCKER CLEARED'} · "
+            f"{record.get('expected_blocker_code')} -> re-evaluate"
+        )
     return "Canonical BS state = READY"
 
 
@@ -543,6 +597,8 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
         header = f"{icon} <b>CUSTOM SIGNAL EVENT {esc(record.get('public_signal_id'))}</b>"
     elif alert_type == "BS_ENTRY":
         header = f"🔥 <b>SIGNAL · BS ENTRY {esc(record.get('public_signal_id'))}</b>"
+    elif alert_type == "BS_CONDITION":
+        header = f"🔔 <b>REQUALIFICATION ALERT {esc(record.get('public_signal_id'))}</b>"
     else:
         header = f"🔔 <b>ALERT EVENT {esc(record.get('public_signal_id'))}</b>"
     lines = [
@@ -711,9 +767,15 @@ def _evaluate_record(
             record["last_event_at"] = _iso(now)
         else:
             symbol = str(record["symbol"])
-            if symbol not in snapshots:
-                snapshots[symbol] = _snapshot(symbol)
-            snap = snapshots[symbol]
+            opportunity_id = (
+                str(record.get("opportunity_id") or "")
+                if record.get("alert_type") == "BS_CONDITION"
+                else ""
+            )
+            snapshot_key = symbol + "|" + opportunity_id
+            if snapshot_key not in snapshots:
+                snapshots[snapshot_key] = _snapshot(symbol, opportunity_id or None)
+            snap = snapshots[snapshot_key]
             market = snap.get("market") or {}
             if market.get("price") is not None:
                 record["current_price"] = market.get("price")
@@ -790,6 +852,11 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "rule":_rule(x),
         "condition":x.get("condition"),
         "threshold":deepcopy(x.get("threshold")),
+        "opportunity_id":x.get("opportunity_id"),
+        "expected_blocker_code":x.get("expected_blocker_code"),
+        "expected_next_condition":x.get("expected_next_condition"),
+        "preset":x.get("preset"),
+        "target_dispositions":deepcopy(x.get("target_dispositions") or []),
         "repeat":bool(x.get("repeat")),
         "baseline_price":x.get("baseline_price"),
         "arm_price":x.get("arm_price"),
