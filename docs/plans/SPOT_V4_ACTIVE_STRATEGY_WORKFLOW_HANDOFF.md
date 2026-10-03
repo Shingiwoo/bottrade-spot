@@ -5447,3 +5447,28 @@ FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
 The Account UI is active on the canonical presentation runtime. Signal
 Performance remains a separate evidence domain and was verified healthy after
 the restart.
+
+## P6 ACCOUNT PERFORMANCE V1.1 — ROOT ACCEPTANCE PENDING
+
+Repair changes:
+
+~~~text
+closed trade PnL: no current-price admission filter
+coin < $1: included when SELL exists in report period and basis is provable
+fiat sell: GET /sapi/v1/fiat/payments transactionType=1
+fiat sell treatment: CASH_OUT_NOT_TRADING_LOSS
+UI: Cash Out / WD = crypto withdrawal + fiat sell
+~~~
+
+Validation before live root run:
+
+~~~text
+focused + web regression = 23/23 PASS
+Python compile = PASS
+wrapper syntax = PASS
+JS syntax = PASS
+git diff --check = PASS
+~~~
+
+Live private USER_DATA acceptance must be run by the operator with the existing
+root-only account-intelligence credentials.

@@ -1249,3 +1249,30 @@ FINAL_STATUS = PASS_P6_A5_ACCOUNT_UI
 
 The restart did not regress the existing root or Signal Performance surfaces.
 The deployment receipt is now `ACTIVE_ACCEPTANCE_PASS`.
+
+## 43. Account Performance V1.1 — closed-trade and fiat cash-out correction
+
+Account Performance no longer filters realized trade results by the current
+market price of the traded asset.
+
+~~~text
+selection = USDT symbols with SELL fills inside current daily / weekly / monthly report windows
+current price < $1 = still eligible for realized trade PnL when a closed trade exists
+current price threshold = context only, not PnL admission
+~~~
+
+This prevents real closed trades on low-priced assets from disappearing from
+daily, weekly, or monthly realized results.
+
+Fiat crypto-sell cash-out is also collected separately through:
+
+~~~text
+GET /sapi/v1/fiat/payments
+transactionType = 1  # sell
+~~~
+
+Successful fiat sells are classified as external cash-out / WD-equivalent and
+are never treated as trading loss. Crypto withdrawals and fiat sells remain
+separate source families but are combined in the operator-facing total cash-out.
+
+Schema: `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1@1.1.0`.

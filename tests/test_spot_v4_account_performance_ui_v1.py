@@ -16,8 +16,9 @@ def test_account_ui_exposes_required_operator_metrics():
     for label in ('Account NAV','Available Cash','Held Assets','HARI INI','MINGGU INI','BULAN INI','Daily Realized PnL','Trade Scope','Included / Blocked'): assert label in html
     assert '/api/v2/account/performance' in js
     assert 'direct_usdt_deposit_amount' in js
-    assert 'direct_usdt_wallet_outflow' in js
+    assert 'total_usdt_cash_out_including_fiat_sell' in js
     assert 'net_realized_trading_result_usdt' in js
+    assert 'Cash Out / WD' in html
 def test_signal_performance_links_to_account_without_cohort_mixing():
     html=(ROOT/'spot_v4_web/static/performance.html').read_text()
     assert 'href="/account"' in html
