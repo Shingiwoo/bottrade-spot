@@ -946,3 +946,26 @@ Exact deployed repair SHA:
 
 A3.2 still does not claim full account-wide historical symbol completeness,
 and realized PnL remains deferred to P6 A4.
+
+
+## 31. P6 A3.2 final live acceptance — 2026-10-03
+
+P6 A3.2 Account Trade/Fill Ledger is COMPLETE.
+
+```text
+103/103 bounded candidate symbols completed
+516 fills
+233 BUY
+283 SELL
+516/516 event IDs unique
+candidate-symbol history complete = true
+account-wide historical-symbol completeness = false by design
+```
+
+No execution authority or mutation was introduced.
+
+The next tranche is explicitly **P6 A4 Accounting Reconciliation**. This name
+must remain distinct from unrelated Strategy research modules also named A4.
+
+A4 is gated by data-quality reconciliation. It must freeze cost-basis rules and
+must not treat incomplete opening inventory evidence as zero-cost inventory.
