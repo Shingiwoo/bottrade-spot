@@ -1299,3 +1299,47 @@ Deployment receipt:
 SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1-c0c89bfd-20261003T031408Z/
 deploy.receipt.json
 ~~~
+
+
+## 45. Account Performance V1.1 empty Fiat Payments compatibility
+
+Live USER_DATA acceptance exposed a Binance Fiat Payments empty-history shape
+that did not match the documented non-empty response assumption used by the
+first V1.1 parser.
+
+Observed failure:
+
+~~~text
+status = FAIL_ACCOUNT_PERFORMANCE_V1
+error = FIAT_PAYMENTS_DATA_NOT_LIST
+~~~
+
+Repair contract:
+
+~~~text
+data = null AND total = 0
+=> valid empty fiat-payment history
+
+any other non-list data shape
+=> FAIL CLOSED with shape-only diagnostic
+=> no private row values included in the diagnostic
+~~~
+
+Deployment:
+
+~~~text
+DEPLOY_SHA = a4875a891108f6968c7153472c696985e157c05d
+source/runtime parity = 1/1 PASS
+runtime focused tests = 8/8 PASS
+service restart = NO
+scheduler change = NO
+live root acceptance = PENDING
+~~~
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1_EMPTY_FIAT-a4875a89-20261003T034253Z/
+deploy.receipt.json
+~~~
