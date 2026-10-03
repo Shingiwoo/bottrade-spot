@@ -1,3 +1,13 @@
+## 2026-10-03 — P0 Signal Execution Safety Repair
+
+- Emergency repair after forward Signal Dev evidence showed stale immutable plans could be admitted near or at their old TP1.
+- Added fail-closed Binance Spot current-price execution geometry gate before new PAPER admission/Telegram: remaining TP1 edge must be >=4%, effective TP1 RR >=2R, price above invalidation and below TP1.
+- Added second first-forward-1m fill guard; invalid geometry becomes EXECUTION_REJECTED with no PAPER fill.
+- Signal Dev Telegram now distinguishes Waktu sinyal from Plan dibuat, labels immutable Entry plan, and shows current/fill execution edge + RR.
+- Signal Performance TP1 KPI now uses fill-qualified execution TP1 rather than absolute target touch alone; immutable plan hits remain observation evidence.
+- Canonical BS plan/READY remains immutable; BE and LIVE orders unchanged.
+- Release record: docs/releases/SPOT_V4_P0_SIGNAL_EXECUTION_SAFETY_REPAIR_20261003.md.
+
 ## 2026-10-03 — P7 ALERT-3 Custom Signal Telegram + Lifecycle V1
 
 - Added durable server intake for every Candidate Workspace manual alert: PRICE, MOVE, BS_ENTRY and CUSTOM_PLAN.

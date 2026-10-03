@@ -34,7 +34,7 @@ def _plan():
             "entry_reference": 1.0,
         },
         "invalidation": {
-            "structural_price": 0.97,
+            "structural_price": 0.975,
             "stop_widening": "FORBIDDEN",
         },
         "targets": [
@@ -42,7 +42,7 @@ def _plan():
                 "level": 1,
                 "price": 1.05,
                 "return_pct": 5.0,
-                "rr": 1.67,
+                "rr": 2.0,
             }
         ],
         "exit_profile": "FULL_TP1_V1",
@@ -142,7 +142,7 @@ def test_paper_signal_uses_canonical_geometry(mod):
         row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
     )
     assert signal["entry_reference"] == 1.0
-    assert signal["invalid_below"] == 0.97
+    assert signal["invalid_below"] == 0.975
     assert signal["targets"][0]["price"] == 1.05
     assert signal["targets"][0]["label"] == "TP1"
     assert signal["strategy_id"] is None
@@ -221,10 +221,11 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
     )
     text = runner_mod._dev_text(signal, "BS#900000123")
     assert "🧪 <b>SINYAL DEV BS#900000123</b>" in text
-    assert "Entry: <code>1</code>" in text
-    assert "Invalid / SL: <code>0.97</code>" in text
+    assert "Entry plan: <code>1</code>" in text
+    assert "Invalid / SL: <code>0.975</code>" in text
     assert "TP1: <code>1.05</code>" in text
-    assert "23-09-26 | 07:01 WIB" in text
+    assert "Waktu sinyal: <code>23-09-26 | 07:02 WIB</code>" in text
+    assert "Plan dibuat: <code>23-09-26 | 07:01 WIB</code>" in text
     assert "Sumber: Unified BS Canonical Plan" in text
     assert "Trigger:" not in text
 
@@ -248,7 +249,7 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
 def test_full_tp1_closes_position_but_keeps_observation(mod):
     row = _row("BSP-ladder", "2026-09-23T00:01:00Z")
     row["plan"]["targets"] = [
-        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 1.67},
+        {"level": 1, "price": 1.05, "return_pct": 5.0, "rr": 2.0},
         {"level": 2, "price": 1.10, "return_pct": 10.0, "rr": 3.33},
         {"level": 3, "price": 1.15, "return_pct": 15.0, "rr": 5.0},
     ]
@@ -676,6 +677,49 @@ def test_historical_duplicate_owner_reconciliation_closes_all_current_violations
     assert runner_mod._duplicate_open_symbols(updated) == {}
 
 
+
+
+def test_execution_geometry_rejects_stale_consumed_plan(mod):
+    geometry = mod.evaluate_execution_geometry(
+        execution_price=0.1701,
+        entry_reference=0.1642,
+        invalid_below=0.1612,
+        targets=[{"level": 1, "price": 0.1708, "return_pct": 4.02, "rr": 2.20}],
+    )
+    assert geometry["passed"] is False
+    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in geometry["reasons"]
+    assert "EXECUTION_TP1_RR_BELOW_MINIMUM" in geometry["reasons"]
+    assert round(geometry["effective_tp1_return_pct"], 3) == 0.412
+    assert round(geometry["effective_tp1_rr"], 3) == 0.079
+
+
+def test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod):
+    row = _row("BSP-exec-reject", "2026-09-23T00:01:00Z")
+    row["plan"]["entry_plan"]["entry_reference"] = 0.1642
+    row["plan"]["invalidation"]["structural_price"] = 0.1612
+    row["plan"]["targets"] = [
+        {"level": 1, "price": 0.1708, "return_pct": 4.02, "rr": 2.20}
+    ]
+    row["plan_hash"] = _sha(row["plan"])
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
+    )
+    rejected = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 0.1701,
+        "high": 0.1702,
+        "low": 0.1698,
+        "close": 0.1700,
+    })
+    assert rejected["state"] == "EXECUTION_REJECTED"
+    assert rejected["fill_at"] is None
+    assert rejected["fill_price"] is None
+    assert rejected["position_state"] == "CLOSED_EXECUTION_REJECTED"
+    assert rejected["execution_rejected_price"] == 0.1701
+    assert "EXECUTION_TP1_EDGE_BELOW_MINIMUM" in rejected["execution_rejection_reasons"]
+    assert not mod.position_is_active(rejected)
+
+
 def run_all(repo_root: Path):
     module_path = repo_root / "screener_v33" / "spot_v4" / "canonical_signal_dev_paper_v1.py"
     runner_path = repo_root / "scripts" / "spot_v4_canonical_signal_dev_paper_v1.py"
@@ -697,6 +741,8 @@ def run_all(repo_root: Path):
     test_post_activation_new_ready_only(mod)
     test_plan_hash_fail_closed(mod)
     test_paper_signal_uses_canonical_geometry(mod)
+    test_execution_geometry_rejects_stale_consumed_plan(mod)
+    test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
     test_conservative_same_bar_invalid_first(mod)
     test_full_tp1_closes_position_but_keeps_observation(mod)
     test_pre_tp1_failure_30m_closes_paper_exposure(mod)
@@ -722,4 +768,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=18/18 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=20/20 PASS")
