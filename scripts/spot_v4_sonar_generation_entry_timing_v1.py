@@ -81,11 +81,6 @@ def _needed_anchor_event_ids(
     bridge: Mapping[str, Any],
     prior: Mapping[str, Any],
 ) -> set[str]:
-    cached = {
-        str((row.get("sonar_anchor") or {}).get("anchor_source_event_id") or "")
-        for row in (prior.get("tracked") or {}).values()
-        if isinstance(row, Mapping) and isinstance(row.get("sonar_anchor"), Mapping)
-    }
     s2_index = {
         str(row.get("persistent_opportunity_lineage_id") or ""): row
         for row in s2.get("rows") or []
@@ -113,9 +108,31 @@ def _needed_anchor_event_ids(
             if not isinstance(identity, Mapping):
                 continue
             event_id = str(identity.get("anchor_source_event_id") or "")
-            if event_id and event_id not in cached:
+            if event_id:
                 needed.add(event_id)
     return needed
+
+
+def _cached_anchor_events(prior: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    found: dict[str, Mapping[str, Any]] = {}
+    for row in (prior.get("tracked") or {}).values():
+        if not isinstance(row, Mapping):
+            continue
+        anchor = row.get("sonar_anchor")
+        if not isinstance(anchor, Mapping):
+            continue
+        event_id = str(anchor.get("anchor_source_event_id") or "")
+        if not event_id:
+            continue
+        found[event_id] = {
+            "event_id": event_id,
+            "symbol": row.get("symbol"),
+            "observed_at": anchor.get("anchor_observed_at"),
+            "price": anchor.get("anchor_price"),
+            "source_key": anchor.get("anchor_source"),
+            "event_type": anchor.get("anchor_event_type"),
+        }
+    return found
 
 
 def _load_anchor_events(
@@ -123,8 +140,13 @@ def _load_anchor_events(
     latest: Mapping[str, Any],
     events_path: Path,
     needed: set[str],
+    cached: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Mapping[str, Any]]:
-    found: dict[str, Mapping[str, Any]] = {}
+    found: dict[str, Mapping[str, Any]] = {
+        event_id: row
+        for event_id, row in (cached or {}).items()
+        if event_id in needed
+    }
     for row in latest.get("events") or []:
         if not isinstance(row, Mapping):
             continue
@@ -178,6 +200,7 @@ def main() -> int:
         latest=external,
         events_path=EXTERNAL_EVENTS,
         needed=needed,
+        cached=_cached_anchor_events(prior),
     )
 
     try:
