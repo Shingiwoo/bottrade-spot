@@ -1,3 +1,13 @@
+## 2026-10-03 — PR #560 MTF parent-structure comparator research session 1–2
+
+- Implements research-only TV_HHLL_REFERENCE_5X5 from the user-provided Pine 5/5 semantics, retaining separate pivot_time and causal available_at.
+- Adds staged MTF_PARENT_STRUCTURE_V1 hierarchy D1→12H→4H→1H→15M→5M with 5M as structural floor and 1M telemetry-only.
+- Adds early candidate states, terminal HH/LL INVALIDATED_BY_EXTENSION handling, and later FINAL_CONFIRMED_5X5 resolution.
+- Targeted assertion self-test 8/8 PASS, py_compile PASS, git diff check PASS.
+- No READY, PAPER, strategy, S/R owner, Telegram, BE, live-order, service, timer, or runtime mutation.
+- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION1_SESSION2_V1_20261003.md.
+- Trendline20, Swing HiLo20 and A/B/C/D replay remain later PR #560 sessions; canonical promotion remains a separate PR.
+
 ## 2026-10-03 — P6 A3.2 bounded symbol-backlog repair
 
 - First live A3.2 run exposed `SYMBOL_BUDGET_EXCEEDED:103>40` before trade-history ingestion.
