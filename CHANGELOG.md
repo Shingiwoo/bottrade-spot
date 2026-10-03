@@ -1,3 +1,11 @@
+## 2026-10-04 — MTF quality/timing telemetry V1 Session 1 timebox stop
+
+- Preregistered telemetry-only quality/timing replay was pushed before outcome at SHA `a4b080093fb564d749e58c2d9ae4a90f6f8ae467`.
+- Full regression + 12-symbol outcome-blind holdout replay started with frozen rules.
+- Serial scan remained healthy/CPU-bound but did not finish within the project session timebox; process was explicitly stopped.
+- No final result file exists and no partial outcome is accepted.
+- No READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — MTF quality/timing telemetry V1 preregistered
 
 - New research hypothesis after PR #560 gate-style rejection: parent-child structure, Trendline20 and Swing HiLo20 are telemetry/ranking only, never mandatory entry gates.

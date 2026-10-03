@@ -37,3 +37,23 @@ Evidence cohorts:
 2. New 12-symbol holdout = deterministic SHA256 sort of outcome-blind plan-bearing symbols excluding the legacy six.
 
 No READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation is allowed.
+
+
+## Session 1 execution status
+
+SESSION_STATUS = STOPPED_TIMEBOX_NO_OUTCOME
+
+The first replay attempt used the frozen preregistration above and started the full 6-symbol regression + 12-symbol outcome-blind holdout scan.
+
+Operational facts:
+
+- preregistration was committed and pushed before replay at Git SHA `a4b080093fb564d749e58c2d9ae4a90f6f8ae467`;
+- unit tests passed 3/3 before outcome;
+- the serial replay remained healthy but CPU-bound while scanning 954 causal closed-5M cutoffs;
+- project timebox was reached before completion;
+- the replay process was explicitly terminated;
+- no final result file was produced;
+- no partial result is accepted as evidence;
+- no score, cohort, threshold, or timing policy was changed after replay start.
+
+Next session must resume from this exact preregistration. Any performance optimization must be semantics-preserving and committed before outcome.
