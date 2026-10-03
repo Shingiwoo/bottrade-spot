@@ -1,3 +1,12 @@
+## 2026-10-03 — PR-I Legacy Research Scheduler Cleanup
+
+- Frozen the scheduler-retirement plan after PR-E/F/G/H adjudication.
+- Approved retirement set: SGT3, R1, standalone R2, standalone R3, standalone R4, R4.1, and R5.
+- Pre-cutover `sentinelx` crontab contains exactly seven entries and all seven are the approved retirement set; no target process was running at audit time.
+- Replacement paths are healthy: Strategy Forward 1,533 registered / 479 decisive / integrity 0; P4 independent holdout 168 rows with legacy-R5 dependency false; S3 gate PASS; S4 active with 19 tracked / 8 forward Entryable / identity 0.
+- PR-I will remove only the seven user-cron entries with backup + rollback verification. No source deletion, historical evidence deletion, root/futures scheduler mutation, or trading-authority change.
+- Release record: `docs/releases/SPOT_V4_PR_I_LEGACY_RESEARCH_SCHEDULER_CLEANUP_20261003.md`.
+
 ## 2026-10-03 — K5 One-Click Blocker Alert
 
 - Added `BS_CONDITION / BLOCKER_CLEARED` to the existing P7 custom-signal intake/tracker for K4 blocker alerts.
