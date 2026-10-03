@@ -620,3 +620,65 @@ Deployment receipt:
 SPOT_V4_P6_A4_1_1_PREFIX_FIX-7236180d-20261003T005819Z/
 deploy.receipt.json
 ~~~
+
+
+## P6 A4.2 alternate-pair forensic — 2026-10-03
+
+A4.1.1 live acceptance proved deterministic prefix coverage for 47/47 target
+symbols. Strict residual analysis still showed 10/10 trade-basis candidates
+with residual quantity below the USDT-derived trade basis.
+
+Public current Spot topology check:
+
+~~~text
+trade-basis candidates = 10
+candidates with alternate active base pairs = 10/10
+alternate active pair count = 27
+candidate current quote-role pairs = 0
+A3.2 default quote assets = USDT only
+~~~
+
+This makes alternate non-USDT Spot trades a higher-priority root-cause test
+than adding broad non-trade history immediately.
+
+Implementation:
+
+~~~text
+PR = 676
+DEPLOY_SHA = 3612d1ad95e5fc218c0c1a4c72254e5d0270eabd
+model = SPOT_V4_BINANCE_ACCOUNT_RECONCILIATION_ROOT_CAUSE_V1@1.0.0
+focused tests = 3/3 PASS
+source/runtime parity = 3/3 PASS
+runtime py_compile = PASS
+wrapper syntax = PASS
+service restart = NO
+scheduler change = NO
+~~~
+
+The collector enumerates currently-active alternate Spot pairs for the 10
+unresolved assets, scans each from `fromId=0` through the accounting-window
+end, separates pre-window versus in-window base-quantity deltas, and compares
+the adjusted quantity against the A4.0 residual.
+
+Budgets:
+
+~~~text
+max alternate symbols = 40
+max trade requests = 80
+max pages per symbol = 10
+~~~
+
+This phase is quantity-forensic only. Non-USDT quote cost basis is not converted
+to USDT in A4.2 V1, and realized PnL remains disabled.
+
+If quantity gaps remain after alternate-pair evidence, the next source family is
+bounded non-trade flow evidence such as Asset Dividend and Dust conversion
+history; those sources must remain explicit and fail-closed.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_A4_2_ALTPAIR_FORENSIC-3612d1ad-20261003T011105Z/
+deploy.receipt.json
+~~~
