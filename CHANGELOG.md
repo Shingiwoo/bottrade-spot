@@ -1,3 +1,13 @@
+## 2026-10-04 — P7 Active Alert Queue production acceptance
+
+- Deployed presentation SHA `7f8f5db762dcd6085da2e088f60a20db55269093` for Candidate Workspace Active Alerts cleanup.
+- Candidate Workspace now keeps only active/waiting alerts in its local UI cache; EXPIRED, CANCELLED-after-server-ack, one-shot TRIGGERED, and Custom Plan rows after first trigger are pruned automatically.
+- Server evidence/history is preserved; Telegram event-only behavior remains unchanged.
+- CANCEL remains fail-closed: local pruning occurs only after the server accepts the cancellation request.
+- Independent production audit: HTTP surfaces 200, `fresh-rotation-web` active, Custom Signal timer active+enabled, tracker result success, source/runtime parity 2/2 PASS, active-queue semantics 7/7 PASS.
+- Initial deployment attempt rolled back safely because the diff guard included runtime `__pycache__/*.pyc`; retry corrected the guard to compare source files only while remaining fail-closed.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_ACTIVE_ALERT_PRUNE-7f8f5db7-20261003T225943Z/deploy.receipt.txt`.
+
 ## 2026-10-04 — P7 Candidate Active Alert Queue cleanup
 
 - Candidate Workspace Saved Alerts is now presented as an Active Alerts queue.
