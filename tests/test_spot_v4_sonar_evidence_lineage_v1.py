@@ -82,6 +82,70 @@ def test_s2_activation_is_forward_only_and_does_not_backfill():
     assert snapshot["policy"]["historical_backfill"] is False
 
 
+def test_s2_accepts_post_activation_internal_detection_for_pre_activation_external_episode():
+    state0 = activate()
+    ep = episode(
+        "EE-BOUNDARY",
+        "DYDXUSDT",
+        T0 - timedelta(seconds=2),
+        sonar_state="BUILDING",
+    )
+    ep["internal_current_state"] = {"sonar_state": ""}
+    ep["internal_peak_state"] = "BUILDING"
+    ep["internal_bridge_first_seen_at"] = iso(T0 + timedelta(minutes=2))
+
+    snapshot, _, events = build_lineage_snapshot(
+        bridge_snapshot=bridge(ep),
+        prior_state=state0,
+        evaluated_at=T0 + timedelta(minutes=3),
+    )
+
+    assert snapshot["summary"]["lineage_count"] == 1
+    row = snapshot["rows"][0]
+    assert row["registration_basis"] == "INTERNAL_BRIDGE_FIRST_SEEN_POST_ACTIVATION"
+    assert row["registration_evidence_at"] == iso(T0 + timedelta(minutes=2))
+    assert row["bridge_first_seen_at"] == iso(T0 - timedelta(seconds=2))
+    assert row["registration_qualifying_sonar_state"] == "BUILDING"
+    assert events[0]["event"] == "LINEAGE_REGISTERED"
+
+
+def test_s2_rejects_pre_activation_episode_when_internal_detection_is_also_pre_activation():
+    state0 = activate()
+    ep = episode(
+        "EE-OLD-INTERNAL",
+        "OLDINTUSDT",
+        T0 - timedelta(minutes=2),
+        sonar_state="ARMED",
+    )
+    ep["internal_bridge_first_seen_at"] = iso(T0 - timedelta(seconds=1))
+    snapshot, state, events = build_lineage_snapshot(
+        bridge_snapshot=bridge(ep),
+        prior_state=state0,
+        evaluated_at=T0 + timedelta(minutes=1),
+    )
+    assert snapshot["summary"]["lineage_count"] == 0
+    assert state["lineages"] == {}
+    assert events == []
+
+
+def test_s2_rejects_future_internal_registration_evidence():
+    state0 = activate()
+    ep = episode(
+        "EE-FUTURE-INTERNAL",
+        "FUTINTUSDT",
+        T0 - timedelta(seconds=2),
+        sonar_state="BUILDING",
+    )
+    ep["internal_bridge_first_seen_at"] = iso(T0 + timedelta(minutes=5))
+    snapshot, _, events = build_lineage_snapshot(
+        bridge_snapshot=bridge(ep),
+        prior_state=state0,
+        evaluated_at=T0 + timedelta(minutes=1),
+    )
+    assert snapshot["summary"]["lineage_count"] == 0
+    assert events == []
+
+
 def test_s2_registers_stable_exact_episode_symbol_lineage():
     state0 = activate()
     ep = episode(
