@@ -157,6 +157,39 @@ def run_sonar_bs_conversion_attribution_fail_open() -> dict[str, Any]:
     }
 
 
+def run_sonar_evidence_lineage_fail_open() -> dict[str, Any]:
+    script = ROOT / "scripts" / "spot_v4_sonar_evidence_lineage_v1.py"
+    if not script.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-1600:],
+        "stderr_tail": (proc.stderr or "")[-1600:],
+    }
+
+
 def main() -> int:
     STATE_ROOT.mkdir(parents=True, exist_ok=True)
     state_path = STATE_ROOT / "state.json"
@@ -197,6 +230,19 @@ def main() -> int:
         }
     print("SONAR_BS_CONVERSION_ATTRIBUTION=" + json.dumps(
         conversion_attribution,
+        sort_keys=True,
+    ))
+
+    if conversion_attribution.get("status") == "PASS":
+        evidence_lineage = run_sonar_evidence_lineage_fail_open()
+    else:
+        evidence_lineage = {
+            "status": "SKIP_UPSTREAM_CONVERSION_ATTRIBUTION_NOT_PASS",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+        }
+    print("SONAR_EVIDENCE_LINEAGE=" + json.dumps(
+        evidence_lineage,
         sort_keys=True,
     ))
 
