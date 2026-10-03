@@ -1,6 +1,6 @@
 # Spot V4 — PR-H Sonar S4 Generation → Entryable Timing Activation
 
-Status: **IMPLEMENTED / PREDEPLOY PASS / ACTIVATION READY**
+Status: **COMPLETE / RUNTIME ACCEPTANCE PASS / S4 FORWARD COLLECTION ACTIVE**
 Date: **2026-10-03**
 
 ## Objective
@@ -250,4 +250,90 @@ execution effect = NONE
 
 ```text
 FINAL_STATUS = PASS_PR_H_PREDEPLOY_S4_ACTIVATION
+```
+
+
+## Runtime deployment closeout
+
+PR #735 merged as exact implementation SHA:
+
+```text
+8b49313b24283db783fd06c91d07997583c26223
+```
+
+Controlled cutover:
+
+```text
+UTC                    = 2026-10-03T12:22:21Z
+PARENT_RUNTIME_PARITY  = PASS
+PY_COMPILE             = 3/3 PASS
+RUNTIME_HASH_PARITY    = 3/3 PASS
+SERVICE_RESTART        = NO
+NEW_SCHEDULER          = NO
+NEW_TIMER              = NO
+NEW_MARKET_REQUEST     = NO
+CREATES_OPPORTUNITY    = NO
+CREATES_GENERATION     = NO
+CREATES_ENTRY          = NO
+```
+
+Receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_PR_H_SONAR_S4-8b49313b-20261003T122221Z/deploy.receipt.txt
+```
+
+Natural first activation at `2026-10-03T12:29:46.118258Z`:
+
+```text
+schema                = 1.0.0
+tracked generations   = 11
+challengers           = 4
+canonical comparisons = 7
+identity failures     = 0
+entryable forward     = 0
++4 observed           = 0
+forward events        = 0
+```
+
+The zero-event first materialization confirms that pre-activation states were
+not backfilled as forward S4 evidence.
+
+By `2026-10-03T13:16:13.109737Z` natural forward collection had reached:
+
+```text
+tracked generations   = 19
+challengers           = 9
+canonical comparisons = 10
+entryable forward     = 7
++4 observed           = 0
+identity failures     = 0
+```
+
+Cumulative event ledger:
+
+```text
+15 total
+8 S4_GENERATION_TRACKING_STARTED
+7 S4_ENTRYABLE_OBSERVED
+0 S4_PRIMARY_OBJECTIVE_PLUS4_OBSERVED
+```
+
+The parent `spot-v4-unified-bs-v1.service` completed successfully:
+
+```text
+ActiveState    = inactive
+Result         = success
+ExecMainStatus = 0
+```
+
+Safety remains unchanged: decision authority NONE; execution effect NONE; no
+automatic promotion, market request, Opportunity/Generation/Entry creation,
+READY/PAPER/Telegram/BE/LIVE mutation.
+
+```text
+FINAL_STATUS = PASS_PR_H_RUNTIME_ACCEPTANCE
+PR_H         = COMPLETE
+S4           = ACTIVE_RESEARCH_COLLECTION
 ```
