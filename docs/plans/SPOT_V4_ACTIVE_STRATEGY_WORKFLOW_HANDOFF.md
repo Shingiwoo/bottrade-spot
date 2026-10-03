@@ -1,3 +1,35 @@
+## P6 ACCOUNT PERFORMANCE V1 DEPLOYED
+
+Operator scope is now:
+
+~~~text
+current NAV
+deposit
+withdrawal / WD
+daily realized trade result
+weekly realized trade result
+monthly realized trade result
+~~~
+
+Detailed PnL only includes symbols with current USDT price >= $1.
+Sub-$1 coins remain in NAV but do not block reporting.
+
+~~~text
+PR = 692
+DEPLOY_SHA = e43a40f3bff688ee03492ed0f8d30b49919934d7
+tests = 5/5 PASS
+source/runtime parity = 3/3 PASS
+~~~
+
+Run:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v1.sh
+~~~
+
+The wrapper refreshes A2 + aligned A3.1/A3.2 first, then emits the performance
+artifact. Deposit and withdrawal never modify trading PnL.
+
 ## P6 A4.2.2 DIVIDEND + DUST FORENSIC DEPLOYED
 
 A4.2.1 live acceptance:
