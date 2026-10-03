@@ -547,7 +547,12 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
         header = f"🔔 <b>ALERT EVENT {esc(record.get('public_signal_id'))}</b>"
     lines = [
         header,
-        f"<b>{'
+        f"<b>${esc(record.get('symbol'))}</b>",
+        "",
+        f"Type: <b>{esc(alert_type)}</b>",
+        f"Status: <b>{esc(display_state)}</b>",
+        f"Rule: <code>{esc(_rule(record))}</code>",
+    ]
     if record.get("alert_type") == "CUSTOM_PLAN":
         plan = record.get("custom_plan") or {}
         entry = plan.get("entry") or {}
