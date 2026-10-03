@@ -7,6 +7,18 @@
 - Exposed additively through `/api/v3/live-root.candidate_reconciliation`; existing UI remains unchanged.
 - No canonical READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler/alert engine.
 
+## 2026-10-03 — PR-F FAST_PULLBACK P4 Holdout Resolution
+
+- Resolved the P4 independent-holdout dead path without adding a scheduler, timer, market fetch, or decision authority.
+- Preserved the frozen 2026-10-02 watermark and H0/H1/H2 hypotheses; development baseline remains H0 2/16, H1 2/8, H2 2/4.
+- Replaced the legacy R5 holdout dependency with current `SPOT_V4_STRATEGY_FORWARD_VALIDATION_V1` + immutable Canonical READY exact identity/features.
+- Integrated P4 as a downstream sidecar after Strategy Forward Validation on the existing Strategy Matrix cadence.
+- Exact post-watermark integrity requires signal/generation/opportunity/plan identity parity. Legacy preregister rows before the watermark are excluded before the forward integrity gate.
+- Current-data dry-run: 1,078 FAST_PULLBACK source registrations; 920 pre-watermark; 158 independent holdout rows; H1 111 registered; H2 24 registered; 0 source-contract failures; 0 integrity failures.
+- Decisive holdout remains immature: H0 1 decisive (0 TP1 / 1 STOP), H1 0, H2 0. Promotion remains blocked.
+- Focused direct tests 11/11 PASS and Python compile PASS.
+- Release record: `docs/releases/SPOT_V4_PR_F_FAST_PULLBACK_HOLDOUT_RESOLUTION_20261003.md`.
+
 ## 2026-10-03 — PR-E R1→R5 Promotion Chain Disposition
 
 - Adjudicated SGT3/R1/R2/R3/R4/R4.1/R5 against the latest forward cohort and current Strategy Forward Validation.

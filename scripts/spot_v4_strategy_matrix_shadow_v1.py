@@ -1102,6 +1102,58 @@ def _run_strategy_forward_validation_sidecar(app_root: Path) -> dict[str, Any]:
     }
 
 
+def _run_p4_fast_pullback_holdout_sidecar(
+    app_root: Path,
+    *,
+    upstream_status: str,
+) -> dict[str, Any]:
+    """Collect P4 FAST_PULLBACK holdout from existing exact-generation evidence."""
+    if upstream_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "upstream_status": upstream_status,
+        }
+    script = (
+        app_root
+        / "app"
+        / "scripts"
+        / "spot_v4_p4_fast_pullback_repair_shadow_v1.py"
+    )
+    if not script.is_file():
+        return {
+            "status": "SKIP_SOURCE_MISSING",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "decision_authority": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "NONE",
+        "new_scheduler": False,
+        "new_market_request": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_canonical_bs_plan_ready_sidecar(
     app_root: Path,
     *,
@@ -1253,6 +1305,12 @@ def main() -> int:
 
     strategy_forward_validation_sidecar = _run_strategy_forward_validation_sidecar(args.app_root)
     print("STRATEGY_FORWARD_VALIDATION_SIDECAR=" + json.dumps(strategy_forward_validation_sidecar, ensure_ascii=False, sort_keys=True))
+
+    p4_fast_pullback_holdout_sidecar = _run_p4_fast_pullback_holdout_sidecar(
+        args.app_root,
+        upstream_status=str(strategy_forward_validation_sidecar.get("status") or ""),
+    )
+    print("P4_FAST_PULLBACK_HOLDOUT_SIDECAR=" + json.dumps(p4_fast_pullback_holdout_sidecar, ensure_ascii=False, sort_keys=True))
     return 0
 
 
