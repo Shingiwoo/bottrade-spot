@@ -397,12 +397,12 @@ async function copyText(text) {
   showToast("Copied");
 }
 
-function showToast(msg) {
+function showToast(msg, duration=1400) {
   const el = $("toast");
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => el.classList.remove("show"), 1400);
+  showToast.timer = setTimeout(() => el.classList.remove("show"), duration);
 }
 
 function updateAutoRefreshStatus() {
@@ -2819,10 +2819,31 @@ function selectCandidate(c, rank, source="ROTATION") {
   void loadCandidateSonar(c.symbol);
 }
 
+function liveAlertExecuted(row) {
+  const current = String(row?.state || "").toUpperCase();
+  return current === "TRIGGERED"
+    || current === "OPEN"
+    || current === "INVALID"
+    || current === "TARGETS_REACHED"
+    || current.startsWith("TP");
+}
+
+function liveAlertKind(row) {
+  const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "BS_ENTRY") return "SIGNAL · BS ENTRY";
+  if (type === "CUSTOM_PLAN") return "SIGNAL · CUSTOM";
+  return "ALERT";
+}
+
 function renderCustomSignalFeed(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+  const executedRows = rows.filter(liveAlertExecuted);
   const target = $("customSignalRows");
   const status = $("customSignalStatus");
+  const banner = $("liveAlertBanner");
+  const bannerKind = $("liveAlertBannerKind");
+  const bannerText = $("liveAlertBannerText");
+  const bannerTime = $("liveAlertBannerTime");
   if (!target || !status) return;
 
   if (
@@ -2832,23 +2853,27 @@ function renderCustomSignalFeed(payload) {
   ) {
     target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
+    if (banner) banner.hidden = true;
     return;
   }
 
   target.replaceChildren();
-  if (!rows.length) {
+  if (!executedRows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 6;
     td.className = "loading";
-    td.textContent = "Belum ada Custom Signal.";
+    td.textContent = "Belum ada alarm yang terpicu.";
     tr.appendChild(td);
     target.appendChild(tr);
+    if (banner) banner.hidden = true;
   } else {
-    for (const row of rows.slice(0, 12)) {
+    for (const row of executedRows.slice(0, 12)) {
       const tr = document.createElement("tr");
+      const kind = liveAlertKind(row);
+      const eventLabel = [kind, row.public_signal_id || ""].filter(Boolean).join(" · ");
       const values = [
-        row.public_signal_id || "—",
+        eventLabel,
         row.symbol || "—",
         row.alert_type || "—",
         row.state || "—",
@@ -2858,6 +2883,7 @@ function renderCustomSignalFeed(payload) {
       values.forEach((value, index) => {
         const td = document.createElement("td");
         td.textContent = String(value);
+        if (index === 0 && kind.startsWith("SIGNAL")) td.className = "live-alert-signal";
         if (index === 3) {
           const normalized = String(value).toUpperCase();
           if (normalized === "INVALID") td.className = "neg";
@@ -2869,21 +2895,36 @@ function renderCustomSignalFeed(payload) {
     }
   }
 
-  const evaluation = payload?.evaluation || {};
+  const signalCount = executedRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
+  const alertCount = executedRows.length - signalCount;
   status.textContent =
-    rows.length + " recent · " +
-    Number(evaluation.custom_plan_count || 0) + " plan · " +
-    Number(evaluation.notification_alert_count || 0) + " alert · Signal Dev separated";
+    executedRows.length + " triggered · " +
+    signalCount + " signal · " +
+    alertCount + " alert · Signal Dev separated";
 
-  const latest = rows[0];
+  const latest = executedRows[0];
+  if (latest && banner && bannerKind && bannerText && bannerTime) {
+    const kind = liveAlertKind(latest);
+    banner.hidden = false;
+    banner.dataset.kind = kind.startsWith("SIGNAL") ? "SIGNAL" : "ALERT";
+    bannerKind.textContent = kind;
+    bannerText.textContent =
+      String(latest.symbol || "—") + " · " +
+      String(latest.alert_type || "—") + " · " +
+      String(latest.state || "UPDATE") +
+      (latest.rule ? " · " + String(latest.rule) : "");
+    bannerTime.textContent = localTime(latest.last_event_at || latest.updated_at);
+  }
+
   const latestKey = latest
     ? [latest.public_signal_id, latest.state, latest.last_event_at].join("|")
     : null;
   if (state.customSignalLatestKey && latestKey && latestKey !== state.customSignalLatestKey) {
     showToast(
-      "Custom Signal · " +
-      String(latest.public_signal_id || latest.symbol || "") + " · " +
-      String(latest.state || "UPDATE")
+      liveAlertKind(latest) + " · " +
+      String(latest.symbol || latest.public_signal_id || "") + " · " +
+      String(latest.state || "UPDATE"),
+      5000
     );
   }
   state.customSignalLatestKey = latestKey;
