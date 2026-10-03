@@ -1,7 +1,7 @@
 # Spot V4 — SONAR P1.5 Manual Conversion Review & Repair Plan
 
-Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 NOT STARTED / NO TRADING AUTHORITY CHANGE**  
-Date: **2026-10-03**  
+Status: **FORWARD SAMPLE COMPLETE / MANUAL REVIEW COMPLETE / S2 DEPLOYED / S3 SOURCE COMPLETE PREDEPLOY / NO TRADING AUTHORITY CHANGE**
+Date: **2026-10-03**
 Repository: `Shingiwoo/bottrade-spot`
 
 ## 1. Scope
@@ -500,3 +500,27 @@ reason = INSUFFICIENT_POST_R1_LINEAGE_CONVERSION_EVIDENCE
 ```
 
 This prevents using the historical P1.5 conversion gap as an excuse to bypass the newly repaired causal lineage boundary.
+
+## S3 implementation start — 2026-10-03
+
+S2 forward evidence reached sufficient breadth to start the research-only S3 bridge.
+
+Implementation-start snapshot:
+
+    S2 lineages                 = 35
+    current Opportunity groups  = 17
+    canonical Generation groups = 5
+    Opportunity without Gen     = 12
+    exact Phase-4 joins          = 17 / 17
+
+S3 reuses the deployed SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1 instead of creating a second structural requalification owner.
+
+The bounded contract is S2 persistent lineage → exact current opportunity_id + symbol → existing Phase-4 research lifecycle → forward challenger attribution.
+
+Candidate classification is deduplicated at exact current Opportunity level so multiple SONAR episodes cannot create duplicate generation challengers.
+
+S3 distinguishes NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY from SAME_GENERATION_REQUALIFIED.
+
+DECISION_AUTHORITY=NONE and EXECUTION_EFFECT=NONE. It cannot create Generation or mutate Entry, Qualification, READY, PAPER, Telegram, BE, or LIVE.
+
+See docs/releases/SPOT_V4_SONAR_S3_PERSISTENT_GENERATION_REQUALIFICATION_V1_2026-10-03.md.
