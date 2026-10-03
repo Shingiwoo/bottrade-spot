@@ -4195,3 +4195,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Verified Live, health, Account UI/API, Candidate Workspace, and feed HTTP 200; Custom Signal timer active+enabled; tracker result success.
 - Verified source/runtime parity 8/8 PASS and preserved `decision_authority=NONE`, `execution_effect=NONE`, and no LIVE-order mutation.
 - Receipt: `research/frix_ops/deployments/SPOT_V4_P7_LIVE_MODAL-2c310808-20261003T043614Z/deploy.receipt.txt`.
+
+## 2026-10-04 — Weekly Macro M1 baseline publication
+
+- Added SPOT_V4_MACRO_BASELINE_V1 validation and immutable weekly storage.
+- Added stable content hashing, same-week freeze enforcement, active pointer,
+  source/event provenance validation, and fail-closed publisher CLI.
+- Weekly Macro state uses isolated research/spot_v4_weekly_macro_context_v1/.
+  The legacy Macro/USDT.D namespace is explicitly forbidden.
+- Trading authority remains unchanged: READY, Paper, Telegram, BE and LIVE
+  order effects are all none.
