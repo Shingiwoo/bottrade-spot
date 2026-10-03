@@ -1218,7 +1218,7 @@ def _performance_lane_metric(rows, lane):
     filled = [row for row in lane_rows if row.get("fill_at") is not None]
     tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in lane_rows)
     invalid_before_tp1 = sum(
-        row.get("position_state") == "CLOSED_INVALID"
+        (row.get("economic_position_state") or row.get("position_state")) == "CLOSED_INVALID"
         and int(row.get("highest_tp_hit") or 0) == 0
         for row in lane_rows
     )
@@ -1251,7 +1251,7 @@ def _performance_regime_rows(rows):
     for (lane, regime), group in sorted(buckets.items()):
         tp1_plus = sum(bool(row.get("execution_tp1_hit")) for row in group)
         invalid_before_tp1 = sum(
-            row.get("position_state") == "CLOSED_INVALID"
+            (row.get("economic_position_state") or row.get("position_state")) == "CLOSED_INVALID"
             and int(row.get("highest_tp_hit") or 0) == 0
             for row in group
         )
@@ -1360,6 +1360,16 @@ def performance_latest(
         ]
         filled = [row for row in rows if row.get("fill_at") is not None]
         tp1_count = sum(bool(row.get("execution_tp1_hit")) for row in filled)
+        economic_closed = [
+            row for row in rows if row.get("economic_terminal") is True
+        ]
+        economic_tp1_count = sum(
+            bool(row.get("execution_tp1_hit")) for row in economic_closed
+        )
+        legacy_derived_count = sum(
+            row.get("economic_projection_source") == "LEGACY_DERIVED"
+            for row in rows
+        )
         summary = {
             "total": len(rows),
             "filled": len(filled),
@@ -1367,6 +1377,14 @@ def performance_latest(
             "terminal": sum(bool(row.get("terminal")) for row in rows),
             "tp1_count": tp1_count,
             "tp1_rate_pct": (100.0 * tp1_count / len(filled)) if filled else None,
+            "economic_history_denominator": len(economic_closed),
+            "economic_open_or_ready": len(rows) - len(economic_closed),
+            "economic_tp1_count": economic_tp1_count,
+            "economic_tp1_rate_pct": (
+                100.0 * economic_tp1_count / len(economic_closed)
+                if economic_closed else None
+            ),
+            "legacy_derived_count": legacy_derived_count,
             "scope": "FILTERED_COHORT",
         }
         rows, pagination = _page(rows, page, page_size)
@@ -1375,6 +1393,7 @@ def performance_latest(
             "schema_version": "2.0.0",
             "activation_watermark": source.get("activation_watermark"),
             "summary": summary,
+            "integrity": source.get("performance_integrity") or {},
             "period": _performance_period_metadata(source, period),
             "rows": rows,
             "pagination": pagination,
