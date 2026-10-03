@@ -1,3 +1,13 @@
+## 2026-10-03 — P6 A4.2 four-character symbol validator fix
+
+- Live A4.2 failed on valid Binance Spot symbol `ARBU` because shared symbol validation required length >= 5.
+- Binance exchange metadata confirms `ARBU` is TRADING, base `ARB`, quote `U`.
+- Shared Spot symbol validator now accepts 4..30 uppercase alphanumeric identifiers.
+- A4.2 runner now catches trade-parser failures and emits controlled fail-closed output.
+- PR #678; runtime SHA `3b40c21fe7bf5e9d6cfc73aaa14b45d2c1041e3e`.
+- Runtime focused tests 18/18 PASS; source/runtime parity 2/2 PASS.
+- No service restart, scheduler change, or execution mutation.
+
 ## 2026-10-03 — P6 A4.2 alternate-pair forensic
 
 - A4.1.1 deterministic coverage passed for 47/47 target symbols.
