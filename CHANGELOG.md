@@ -1,3 +1,15 @@
+## 2026-10-03 — PR #560 Session 4 causal A/B/C/D replay
+
+- Froze the six-symbol causal cohort before outcome scoring: OPN/INIT/DIA/NOM/SCR/ENSO, cohort SHA256 1b02b0bcf0056984fea975d8092d4dab5185771aa8a4007e63cd7f899543adbd.
+- Added research-only causal replay A=current frozen owner plan, B=1H HL early validation + canonical causal plan/S&R/anti-chase, C=B+Trendline20 health, D=C+Swing HiLo20 reference with no new price threshold.
+- Final raw replay PASS: result SHA256 38d54b09f17f7a5abd8f2f1bfc6b3c6b9dec573402c9d8e61b5d6f8932454ac8; raw file SHA256 757b0fce2a1825d62149c2e797f23c557afc4de4cdc9d22b30f1be40c57d8170.
+- B produced 1/6 entries (OPN), 2.43 minutes earlier, 0% price improvement, RR 6.04, but SL-first; C/D produced 0 entries.
+- NOM was the only +10% mover from the frozen decision anchor; B/C/D missed it, so bounded +10 mover recall was 0%.
+- Baseline A itself was weak on this bounded cohort: TP1-first 1/6 and direct-SL-first 5/6. Session 4 therefore does not establish an improvement or a production promotion case.
+- Screenshot parity remains explicitly NOT_CLAIMED_SCREENSHOT_PARITY; exact causal repo records were used without inventing screenshot timestamps.
+- No READY/PAPER/strategy/canonical S&R/Telegram/BE/live-order/service/timer/runtime mutation.
+- Session closeout: docs/releases/SPOT_V4_MTF_PARENT_STRUCTURE_SESSION4_ABCD_REPLAY_V1_20261003.md.
+
 ## 2026-10-03 — PR #560 Session 3 Trendline20 + Swing HiLo20 research references
 
 - Adds research-only TV_TRENDLINE20_CLOSE_BODY_REFERENCE with causal 20/20 Close Body anchors, projected Upper/Lower family geometry, break telemetry, derived retest/reclaim telemetry, and crossed-line handling without semantic relabeling.

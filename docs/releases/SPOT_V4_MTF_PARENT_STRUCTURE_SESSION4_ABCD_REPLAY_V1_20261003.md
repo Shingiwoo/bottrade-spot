@@ -229,14 +229,113 @@ Raw result target:
 
 Before forward replay scoring:
 
-- replay unit tests: PASS
-- parent/Trendline/SnR combined targeted suite: 20/20 PASS
+- cohort SHA256: 1b02b0bcf0056984fea975d8092d4dab5185771aa8a4007e63cd7f899543adbd
+- preregister/result-rule final pre-outcome Git SHA: 85ddaa9d448e076fc931cbe3af34cc38cb0e6a29
+- replay unit tests: 9/9 PASS after timing/recall completeness fixes
+- parent/Trendline/SnR combined targeted suite previously: 20/20 PASS
 - py_compile: PASS
 - git diff check: PASS
 
-## 13. Result
+The preregister and replay rule commits were pushed to PR #560 before the final forward replay process was started.
 
-PENDING_REPLAY_JOB_COMPLETION
+## 13. Final bounded replay result
+
+Final replay process:
+
+- status: PASS
+- process RC: 0
+- raw artifact: /mnt/spot/ext/replay/mtf_parent_structure_v1/abcd_session4_20261003.json
+- raw file SHA256: 757b0fce2a1825d62149c2e797f23c557afc4de4cdc9d22b30f1be40c57d8170
+- internal result SHA256: 38d54b09f17f7a5abd8f2f1bfc6b3c6b9dec573402c9d8e61b5d6f8932454ac8
+- cohort SHA256: 1b02b0bcf0056984fea975d8092d4dab5185771aa8a4007e63cd7f899543adbd
+- compact Git score artifact: research/fixtures/spot_v4_mtf_structure_entry_abcd_replay_v1_score.json
+- compact score SHA256: 24ae02298b9968c10f37987f09c6720f5b8224e7735cf25ad160ee87b99fb735
+
+### Aggregate A/B/C/D
+
+| Metric | A baseline | B parent-child | C + Trendline20 | D + Swing HiLo20 |
+|---|---:|---:|---:|---:|
+| Entry count | 6 | 1 | 0 | 0 |
+| Conversion | 100% | 16.67% | 0% | 0% |
+| Median lead vs baseline | 0 min | +2.43 min | N/A | N/A |
+| Median price improvement | 0% | 0% | N/A | N/A |
+| Median RR at entry | 2.2107 | 6.0407 | N/A | N/A |
+| Median MFE 24H | +2.5065% | +2.9817% | N/A | N/A |
+| Median MAE 24H | -3.0340% | -2.9817% | N/A | N/A |
+| TP1-first rate | 16.67% | 0% | N/A | N/A |
+| Direct-SL rate | 83.33% | 100% | N/A | N/A |
+| +4% hit rate | 33.33% | 0% | N/A | N/A |
+| +8% hit rate | 16.67% | 0% | N/A | N/A |
+| +10% hit rate | 16.67% | 0% | N/A | N/A |
+| +20% hit rate | 16.67% | 0% | N/A | N/A |
+| Chase rate | 0% | 0% | N/A | N/A |
+| False early validation | N/A | 0% on n=1 | N/A | N/A |
+| +10 mover recall | N/A | 0% | 0% | 0% |
+
+### The only B entry
+
+OPNUSDT was the only opportunity that passed the frozen B rule:
+
+- baseline A entry: 2026-09-16T11:22:25.805981Z at 0.0436
+- B entry: 2026-09-16T11:19:59.999Z at 0.0436
+- lead: 2.43 minutes
+- entry price improvement: 0.0%
+- parent state: 1H_HL_EARLY_VALIDATED
+- canonical active-resistance block: false
+- anti-chase: CLEAR
+- B RR: 6.040709
+- MFE 24H: +2.981651%
+- MAE 24H: -2.981651%
+- first event: SL
+- time to SL: 175 minutes
+- TP1 was not hit within 24H
+- false early validation flag: false
+
+So the one earlier B entry was structurally valid by the frozen rule, but it did not improve the realized entry price and did not improve first-event outcome.
+
+### Missed +10 mover
+
+NOMUSDT was the only cohort member classified as a +10% mover from the frozen decision anchor over the next 24H.
+
+B/C/D did not produce an early entry for NOMUSDT.
+
+Therefore bounded +10 mover recall for B/C/D is 0%.
+
+This is an important negative result: the early-parent rule as frozen was selective enough to miss the only +10% mover in this six-symbol cohort.
+
+### Baseline context
+
+The baseline itself was weak on this bounded cohort:
+
+- 6 frozen owner plans
+- only DIAUSDT reached TP1 before SL
+- TP1-first = 1/6
+- direct-SL-first = 5/6
+- NOMUSDT later reached large upside (+32.10% MFE 24H) but its frozen baseline stop was hit first.
+
+This means Session 4 should not be interpreted as evidence that baseline A is good. It only shows that B/C/D, under the preregistered rules, did not demonstrate an improvement on this bounded sample.
+
+### Interpretation boundary
+
+The bounded sample is too small for a production promotion conclusion.
+
+What is supported:
+
+- B can produce an earlier causal 1H-HL validation before baseline decision;
+- in this sample the measured lead was only 2.43 minutes;
+- measured entry price was unchanged;
+- its one trade was SL-first;
+- C/D were too restrictive to generate any entry;
+- B/C/D missed the one +10% mover in the bounded cohort.
+
+What is not supported:
+
+- that parent-child inference improves expectancy;
+- that Trendline20 should become a canonical entry gate;
+- that Swing HiLo20 should replace or hard-gate canonical BS S/R;
+- that screenshot fixtures have been parity-replayed.
+
+No promotion threshold or rule is changed from these results.
 
 ## 14. Safety
 
@@ -257,3 +356,23 @@ LIVE_ORDER_CHANGE = NO
 SERVICE_CHANGE = NO
 TIMER_CHANGE = NO
 RUNTIME_DEPLOY = NO
+
+
+## 15. Post-outcome regression verification
+
+After freezing the score artifact and documenting the observed result:
+
+- parent / HHHL / Trendline / SnR / replay tests plus canonical S/R-room compatibility: 56/56 PASS
+- py_compile: PASS
+- git diff check: PASS
+- warnings: 7 NumPy generic-timedelta deprecation warnings; no assertion or runtime failure
+
+The warnings do not change the replay result and are not repaired inside this outcome commit to avoid post-outcome semantic drift.
+
+Session 4 verdict:
+
+SESSION_4_REPLAY_EXECUTION = PASS
+BOUNDED_EVIDENCE_IMPROVEMENT = NOT_DEMONSTRATED
+SCREENSHOT_PARITY = NOT_CLAIMED
+CANONICAL_PROMOTION = NOT_AUTHORIZED
+NEXT_STAGE = SESSION_5_EVIDENCE_REVIEW_ONLY
