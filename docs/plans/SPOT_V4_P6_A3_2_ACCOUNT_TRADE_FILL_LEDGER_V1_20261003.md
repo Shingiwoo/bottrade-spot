@@ -1,6 +1,6 @@
 # Spot V4 — P6 A3.2 Account Trade/Fill Ledger V1
 
-Status: BACKLOG COMPATIBILITY REPAIR DEPLOYED / LIVE ROOT RERUN PENDING
+Status: COMPLETE / FINAL LIVE ACCEPTANCE PASS
 Date: 2026-10-03
 Parent: docs/BINANCE_READ_ONLY_ACCOUNT_INTELLIGENCE_V1.md
 
@@ -334,3 +334,47 @@ PASS_A3_2_ACCOUNT_TRADE_FILL_LEDGER
 For PARTIAL, rerun the same wrapper. The runner reuses the frozen original
 window and skips completed symbols. Do not use `--reset-progress` while
 closing the current backlog.
+
+
+## Final live acceptance — 2026-10-03
+
+```text
+FINAL_STATUS=PASS_P6_A3_2_ACCOUNT_TRADE_FILL_LEDGER
+candidate symbols = 103
+completed = 103
+remaining = 0
+candidate_symbol_trade_history_complete = true
+account_wide_trade_history_complete = false
+fills = 516
+buy fills = 233
+sell fills = 283
+event identity uniqueness = 516/516 PASS
+mutation safety = PASS
+```
+
+The account-wide flag remains false by design because Binance `myTrades` is
+symbol-scoped and bounded discovery cannot prove every historical symbol ever
+used by the account.
+
+Functional runtime SHA:
+
+```text
+98cacb56885c2b42ca0f874866ab30c4d645fbac
+```
+
+Final acceptance receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/audits/
+SPOT_V4_P6_A3_2_FINAL_ACCEPTANCE-20261003T000232Z/
+final_acceptance.receipt.json
+```
+
+Next Account Intelligence tranche:
+
+```text
+P6 A4 Accounting Reconciliation
+```
+
+A4 must not infer realized PnL until opening cost basis and non-trade asset
+flows are reconciled.
