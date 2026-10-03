@@ -90,7 +90,7 @@ def test_k6_live_ui_shows_server_web_telegram_separately():
     assert "EVENT ONLY · WAIT" in js
     assert "<th>Server Eval</th><th>Web</th><th>Telegram</th>" in html
     assert "Telegram bersifat event-only" in html
-    assert "/static/app.js?v=k6a1" in html
+    assert "/static/app.js?v=k6b1" in html
 
 
 def test_k6_server_feed_rehydrates_primary_alert_button_truth():
@@ -121,3 +121,28 @@ def test_k6_candidate_active_alert_list_auto_prunes_terminal_cache():
     assert "Active Alerts" in html
     assert "terminal evidence tetap disimpan server" in html
     assert "/static/candidate-workspace.js?v=alert3a3" in html
+
+
+def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner():
+    js = (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+    html = (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+    css = (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+
+    assert "function liveAlertFamily(row)" in js
+    assert 'type === "BS_CONDITION" || source === "LIVE_FUNNEL_ONE_CLICK_ALERT"' in js
+    assert 'return "K6"' in js
+    assert 'return "CUSTOM"' in js
+    assert 'family + " · " + String(row.alert_type || "—")' in js
+    assert 'liveAlertDetailItem("Source", family)' in js
+    assert "<th>Source / Type</th>" in html
+    assert "/static/app.js?v=k6b1" in html
+    assert "/static/app.css?v=k6b1" in html
+    assert ".live-alert-family-k6" in css
+    assert ".live-alert-family-custom" in css
+
+    dialog = css.split(".live-alert-detail-dialog {", 1)[1].split("}", 1)[0]
+    shell = css.split(".live-alert-detail-shell {", 1)[1].split("}", 1)[0]
+    assert "overflow: hidden;" in dialog
+    assert "overflow-y: auto;" in shell
+    assert "overflow-x: hidden;" in shell
+    assert "overflow: auto;" not in shell
