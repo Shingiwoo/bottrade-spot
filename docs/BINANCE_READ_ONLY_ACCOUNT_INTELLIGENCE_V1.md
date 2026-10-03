@@ -1057,3 +1057,19 @@ prefix is exhausted. Duplicate/regressing trade IDs and request/page budget
 exhaustion fail closed.
 
 No final realized PnL, trading authority or mutation path is introduced.
+
+
+## 36. P6 A4.2 alternate-pair quantity forensic
+
+The accepted A4.1.1 evidence does not justify realized PnL yet. The 10
+trade-derived opening-basis candidates all have currently-active Spot pairs
+outside the USDT-only A3.2 discovery scope.
+
+A4.2 V1 therefore performs bounded, signed, read-only `myTrades` queries for
+those alternate pairs and adjusts quantity only. It does not infer USDT cost
+basis for non-USDT quotes.
+
+If a gap persists, documented Binance Wallet read-only sources such as
+`GET /sapi/v1/asset/assetDividend` and
+`GET /sapi/v1/asset/dribblet` are the next evidence sources to evaluate,
+rather than assuming unexplained quantity is zero.
