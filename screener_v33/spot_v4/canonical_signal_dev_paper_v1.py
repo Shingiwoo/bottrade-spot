@@ -17,7 +17,7 @@ from typing import Any, Mapping
 from screener_v33.spot_v4.multi_strategy_paper import apply_1m_bar
 
 MODEL = "SPOT_V4_CANONICAL_SIGNAL_DEV_PAPER_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 EXPECTED_READY_OWNER = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
 SUPPORTED_EXIT_POLICIES = {"FULL_TP1_V1"}
 TERMINAL_STATES = {"INVALID", "TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE", "EXECUTION_REJECTED"}
@@ -55,23 +55,86 @@ PAPER_POSITION_MANAGEMENT_POLICY = {
 }
 
 
-def position_state(signal: Mapping[str, Any]) -> str:
-    """Derive real PAPER exposure state without stopping post-exit observation."""
+def economic_close_event(signal: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return the first causal PAPER economic-close event.
+
+    Observation may continue after economic exposure has closed. Later TP/SL
+    observations must never overwrite the event that actually closed capital.
+    """
+    candidates: list[tuple[datetime, int, str, str]] = []
+
+    def add(value: Any, priority: int, position: str, reason: str) -> None:
+        stamp = _parse_ts(value)
+        if stamp is not None:
+            candidates.append((stamp, priority, position, reason))
+
+    add(
+        signal.get("execution_rejected_at"),
+        0,
+        "CLOSED_EXECUTION_REJECTED",
+        "EXECUTION_REJECTED",
+    )
+    add(
+        signal.get("duplicate_owner_reconciliation_at"),
+        1,
+        "CLOSED_DUPLICATE_OWNER_RECONCILIATION",
+        "DUPLICATE_OWNER_RECONCILIATION",
+    )
+    add(
+        signal.get("pre_tp1_failure_exit_at"),
+        2,
+        "CLOSED_PRE_TP1_FAILURE",
+        "PRE_TP1_FAILURE_EXIT",
+    )
+    add(signal.get("invalid_at"), 3, "CLOSED_INVALID", "STRUCTURAL_INVALIDATION")
     state = str(signal.get("state") or "")
-    if signal.get("execution_rejected_at") or state == "EXECUTION_REJECTED":
-        return "CLOSED_EXECUTION_REJECTED"
-    if signal.get("duplicate_owner_reconciliation_at"):
-        return "CLOSED_DUPLICATE_OWNER_RECONCILIATION"
-    if signal.get("pre_tp1_failure_exit_at"):
-        return "CLOSED_PRE_TP1_FAILURE"
-    if signal.get("invalid_at") or state == "INVALID":
-        return "CLOSED_INVALID"
-    exit_plan = signal.get("exit_plan") if isinstance(signal.get("exit_plan"), Mapping) else {}
-    first_hit = signal.get("first_hit_at") if isinstance(signal.get("first_hit_at"), Mapping) else {}
-    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1" and first_hit.get("TP1"):
-        return "CLOSED_TP1"
-    if state in {"CLOSED", "WINDOW_COMPLETE"}:
-        return "CLOSED"
+    if state == "EXECUTION_REJECTED" and not signal.get("execution_rejected_at"):
+        add(signal.get("observed_at"), 0, "CLOSED_EXECUTION_REJECTED", "EXECUTION_REJECTED_STATE_FALLBACK")
+    if state == "INVALID" and not signal.get("invalid_at"):
+        add(signal.get("observed_at"), 3, "CLOSED_INVALID", "INVALID_STATE_FALLBACK")
+
+    exit_plan = (
+        signal.get("exit_plan")
+        if isinstance(signal.get("exit_plan"), Mapping)
+        else {}
+    )
+    first_hit = (
+        signal.get("first_hit_at")
+        if isinstance(signal.get("first_hit_at"), Mapping)
+        else {}
+    )
+    if str(exit_plan.get("exit_policy_id") or "") == "FULL_TP1_V1":
+        add(first_hit.get("TP1"), 4, "CLOSED_TP1", "FULL_TP1_V1")
+
+    if not candidates:
+        if state in {"CLOSED", "WINDOW_COMPLETE"}:
+            add(
+                signal.get("position_closed_at") or signal.get("observed_at"),
+                5,
+                "CLOSED",
+                state,
+            )
+
+    if not candidates:
+        return None
+
+    # Timestamp is primary. Priority is only a deterministic same-timestamp
+    # tiebreaker; invalidation precedes TP1 for conservative same-bar handling.
+    stamp, _priority, position, reason = min(
+        candidates, key=lambda item: (item[0], item[1])
+    )
+    return {
+        "position_state": position,
+        "position_closed_at": stamp.isoformat().replace("+00:00", "Z"),
+        "reason": reason,
+    }
+
+
+def position_state(signal: Mapping[str, Any]) -> str:
+    """Derive PAPER exposure from the first economic-close event only."""
+    close_event = economic_close_event(signal)
+    if close_event is not None:
+        return str(close_event["position_state"])
     if signal.get("fill_at"):
         return "OPEN"
     return "READY"
@@ -592,16 +655,11 @@ def apply_bar(signal: Mapping[str, Any], bar: Mapping[str, Any]) -> dict[str, An
     updated["schema_version"] = SCHEMA_VERSION
     updated["observation_state"] = str(updated.get("state") or "")
     updated = _apply_pre_tp1_failure_policy(updated, bar)
+    close_event = economic_close_event(updated)
     derived_position_state = position_state(updated)
     updated["position_state"] = derived_position_state
-    if derived_position_state in POSITION_TERMINAL_STATES and not updated.get("position_closed_at"):
-        if derived_position_state == "CLOSED_TP1":
-            first_hit = updated.get("first_hit_at") if isinstance(updated.get("first_hit_at"), Mapping) else {}
-            updated["position_closed_at"] = first_hit.get("TP1") or updated.get("observed_at")
-        elif derived_position_state == "CLOSED_INVALID":
-            updated["position_closed_at"] = updated.get("invalid_at") or updated.get("observed_at")
-        else:
-            updated["position_closed_at"] = updated.get("observed_at")
+    if close_event is not None:
+        updated["position_closed_at"] = close_event["position_closed_at"]
     if str(updated.get("plan_hash") or "") != before_plan_hash:
         raise RuntimeError("CANONICAL_PLAN_HASH_MUTATION_FORBIDDEN")
     if str(updated.get("targets_sha256") or "") != before_targets_hash:

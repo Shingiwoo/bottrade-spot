@@ -28,6 +28,7 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import (  # noqa: E402
     TERMINAL_STATES,
     baseline_activation,
     decision_packet,
+    economic_close_event,
     evaluate_execution_geometry,
     lifecycle_signature,
     make_paper_signal,
@@ -629,24 +630,76 @@ def _save_trigger(state_root: Path, trigger: Mapping[str, Any]) -> None:
 
 
 def _economic_close_at(signal: Mapping[str, Any]) -> datetime | None:
-    for key in (
-        "duplicate_owner_reconciliation_at",
-        "pre_tp1_failure_exit_at",
-        "position_closed_at",
-        "invalid_at",
-    ):
-        value = parse_timestamp(signal.get(key))
-        if value is not None:
-            return value
-    first_hit = (
-        signal.get("first_hit_at")
-        if isinstance(signal.get("first_hit_at"), Mapping)
-        else {}
-    )
-    tp1 = parse_timestamp(first_hit.get("TP1"))
-    if tp1 is not None:
-        return tp1
-    return None
+    event = economic_close_event(signal)
+    if event is None:
+        return None
+    return parse_timestamp(event.get("position_closed_at"))
+
+
+def _reconcile_historical_economic_close_state(
+    state_root: Path,
+    signals: list[dict[str, Any]],
+    *,
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Repair derived PAPER position state without rewriting observation history."""
+    reconciled: list[dict[str, Any]] = []
+    replacements: dict[str, dict[str, Any]] = {}
+    for row in signals:
+        event = economic_close_event(row)
+        if event is None:
+            continue
+        expected_state = str(event["position_state"])
+        expected_closed_at = str(event["position_closed_at"])
+        current_state = str(row.get("position_state") or "")
+        current_closed_at = str(row.get("position_closed_at") or "")
+        # Legacy rows emitted before position_state existed remain untouched.
+        # This emergency repair only corrects producer rows whose derived
+        # economic state was already persisted and later overwritten.
+        if not current_state:
+            continue
+        if (
+            current_state == expected_state
+            and current_closed_at == expected_closed_at
+        ):
+            continue
+
+        mutable = dict(row)
+        mutable["position_state"] = expected_state
+        mutable["position_closed_at"] = expected_closed_at
+        mutable["schema_version"] = SCHEMA_VERSION
+        mutable["economic_close_reconciled_at"] = _utc_iso(now)
+        mutable["economic_close_reconciliation_reason"] = (
+            "FIRST_CAUSAL_ECONOMIC_CLOSE_EVENT_V1"
+        )
+        _save_signal(state_root, mutable)
+        event_row = {
+            "event": "PAPER_ECONOMIC_CLOSE_STATE_RECONCILED",
+            "at": _utc_iso(now),
+            "signal_id": mutable.get("signal_id"),
+            "symbol": mutable.get("symbol"),
+            "old_position_state": current_state or None,
+            "new_position_state": expected_state,
+            "old_position_closed_at": current_closed_at or None,
+            "new_position_closed_at": expected_closed_at,
+            "economic_close_reason": event.get("reason"),
+            "observation_state": mutable.get("state"),
+            "canonical_plan_mutation": False,
+            "ready_mutation": False,
+            "live_order_change": False,
+        }
+        _append_jsonl(
+            state_root / "events" / "position_management.jsonl",
+            event_row,
+        )
+        reconciled.append(event_row)
+        replacements[str(mutable.get("signal_id") or "")] = mutable
+
+    updated = [
+        replacements.get(str(row.get("signal_id") or ""), row)
+        for row in signals
+    ]
+    return updated, reconciled
 
 
 def _reconcile_historical_duplicate_owners(
@@ -1279,6 +1332,11 @@ def run_cycle(
 
     activation = _json(activation_path, {})
     signals = _all_signals(state_root)
+    signals, economic_close_reconciled = _reconcile_historical_economic_close_state(
+        state_root,
+        signals,
+        now=now,
+    )
     signals, duplicate_owner_reconciled = _reconcile_historical_duplicate_owners(
         state_root,
         signals,
@@ -1736,6 +1794,8 @@ def run_cycle(
             1 for row in current_signals
             if str(row.get("pre_tp1_failure_exit_mode") or "") == "STALL_AFTER_PROGRESS"
         ),
+        "economic_close_reconciled_count": len(economic_close_reconciled),
+        "economic_close_reconciled": economic_close_reconciled,
         "duplicate_owner_reconciled_count": len(duplicate_owner_reconciled),
         "duplicate_owner_reconciled": duplicate_owner_reconciled,
         "position_policy_migrated_count": len(position_policy_migrated),

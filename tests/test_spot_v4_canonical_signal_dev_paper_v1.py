@@ -273,6 +273,90 @@ def test_full_tp1_closes_position_but_keeps_observation(mod):
     assert signal["position_state"] == "CLOSED_TP1"
     assert signal["highest_tp_hit"] == 2
 
+    # Observation can later invalidate, but economic exposure was already
+    # closed 100% at TP1 and must never be rewritten as CLOSED_INVALID.
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:05:00Z", "open": 1.10, "high": 1.10, "low": 0.96, "close": 0.97,
+    })
+    assert signal["state"] == "INVALID"
+    assert signal["observation_state"] == "INVALID"
+    assert signal["invalid_at"] == "2026-09-23T00:05:00Z"
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert mod.position_state(signal) == "CLOSED_TP1"
+
+
+
+
+def test_economic_close_event_uses_first_causal_close(mod):
+    base = {
+        "fill_at": "2026-09-23T00:01:00Z",
+        "state": "INVALID",
+        "exit_plan": {"exit_policy_id": "FULL_TP1_V1"},
+        "first_hit_at": {"TP1": "2026-09-23T00:03:00Z"},
+        "invalid_at": "2026-09-23T00:10:00Z",
+    }
+    event = mod.economic_close_event(base)
+    assert event["position_state"] == "CLOSED_TP1"
+    assert event["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert event["reason"] == "FULL_TP1_V1"
+    assert mod.position_state(base) == "CLOSED_TP1"
+
+    invalid_first = dict(base)
+    invalid_first["invalid_at"] = "2026-09-23T00:02:00Z"
+    event = mod.economic_close_event(invalid_first)
+    assert event["position_state"] == "CLOSED_INVALID"
+    assert event["position_closed_at"] == "2026-09-23T00:02:00Z"
+    assert mod.position_state(invalid_first) == "CLOSED_INVALID"
+
+    same_bar = dict(base)
+    same_bar["invalid_at"] = "2026-09-23T00:03:00Z"
+    event = mod.economic_close_event(same_bar)
+    assert event["position_state"] == "CLOSED_INVALID"
+    assert event["reason"] == "STRUCTURAL_INVALIDATION"
+
+
+
+
+def test_historical_economic_close_reconciliation_repairs_overwritten_state(
+    runner_mod, mod, tmp_path
+):
+    row = _row("BSP-reconcile-close", "2026-09-23T00:01:00Z")
+    signal = mod.make_paper_signal(
+        row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
+    )
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    signal = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    assert signal["position_state"] == "CLOSED_TP1"
+    assert signal["position_closed_at"] == "2026-09-23T00:03:00Z"
+
+    corrupted = dict(signal)
+    corrupted["state"] = "INVALID"
+    corrupted["observation_state"] = "INVALID"
+    corrupted["invalid_at"] = "2026-09-23T00:10:00Z"
+    corrupted["position_state"] = "CLOSED_INVALID"
+    runner_mod._save_signal(tmp_path, corrupted)
+
+    repaired, events = runner_mod._reconcile_historical_economic_close_state(
+        tmp_path,
+        [corrupted],
+        now=datetime(2026, 10, 3, 7, 30, tzinfo=UTC),
+    )
+    assert len(events) == 1
+    assert repaired[0]["state"] == "INVALID"
+    assert repaired[0]["position_state"] == "CLOSED_TP1"
+    assert repaired[0]["position_closed_at"] == "2026-09-23T00:03:00Z"
+    assert events[0]["old_position_state"] == "CLOSED_INVALID"
+    assert events[0]["new_position_state"] == "CLOSED_TP1"
+    assert events[0]["economic_close_reason"] == "FULL_TP1_V1"
+    assert events[0]["canonical_plan_mutation"] is False
+
 
 def test_active_symbol_owner_becomes_trigger_only(runner_mod, mod):
     owner = mod.make_paper_signal(
@@ -745,6 +829,11 @@ def run_all(repo_root: Path):
     test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
     test_conservative_same_bar_invalid_first(mod)
     test_full_tp1_closes_position_but_keeps_observation(mod)
+    test_economic_close_event_uses_first_causal_close(mod)
+    with tempfile.TemporaryDirectory() as d:
+        test_historical_economic_close_reconciliation_repairs_overwritten_state(
+            runner_mod, mod, Path(d)
+        )
     test_pre_tp1_failure_30m_closes_paper_exposure(mod)
     test_pre_tp1_failure_60m_closes_low_progress(mod)
     test_pre_tp1_failure_does_not_cut_meaningful_progress(mod)
@@ -768,4 +857,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=20/20 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=22/22 PASS")
