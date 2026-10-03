@@ -31,6 +31,11 @@
 - Predeploy: Python compile PASS, focused assertions 5/5 PASS, live first-activation dry-run PASS.
 - Current dry-run baseline: 7 tracked generations = 3 challengers + 4 canonical comparisons; identity failures 0; first-cycle forward events 0.
 - No Opportunity/Generation/Entry creation, no READY/PAPER/Telegram/BE/LIVE mutation, and no automatic promotion.
+- PR-H runtime cutover completed from exact merged SHA `8b49313b24283db783fd06c91d07997583c26223`; runtime parity 3/3 PASS with no service restart, scheduler, timer, or market request added.
+- Natural first activation created S4 at `2026-10-03T12:29:46.118258Z` with 11 tracked generations (4 challengers / 7 canonical comparisons), identity failures 0, and forward events 0.
+- By `2026-10-03T13:16:13.109737Z`, S4 had 19 tracked generations, 7 forward Entryable observations, 0 identity failures, and 15 cumulative events (8 tracking-start / 7 entryable).
+- Parent Unified BS service completed successfully (`Result=success`, `ExecMainStatus=0`).
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_PR_H_SONAR_S4-8b49313b-20261003T122221Z/deploy.receipt.txt`.
 - Release record: `docs/releases/SPOT_V4_PR_H_SONAR_S4_ACTIVATION_20261003.md`.
 
 ## 2026-10-03 — K2 Omission Guard + Primary Four Selector
