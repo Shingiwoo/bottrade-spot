@@ -78,6 +78,74 @@
 - Next account-intelligence tranche is explicitly named `P6 A3.2 Account Trade/Fill Ledger` to distinguish it from the existing `A3.2 Expected Move` research component.
 
 ## 2026-10-03 — Candidate Workspace Lightweight Charts V1
+## 2026-10-03 — P6 A4 temporal-alignment repair
+
+- Forensic review found A2 holdings were ~3h09m older than A3.2 window end.
+- Previous A4.0 residual classifications are not accounting-grade and are deprecated.
+- A4.0 schema 1.1.0 now hard-gates A2/A3.2 alignment and filters A3.1 to the exact trade window.
+- Repair PR #670 / runtime SHA `bafd13ee9d6df990afc15baafefc991e7a0fc271`.
+- Added aligned root refresh wrapper in PR #671 / SHA `09c471589c3cace2ed4d312305e92e960db0c54d`.
+- No service restart, scheduler change, or execution-authority mutation.
+
+## 2026-10-03 — P6 A4.1 opening-basis evidence deployed
+
+- Added `SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1@1.0.0`.
+- Implementation PR #668; exact runtime SHA `62e9106ad77f9c912cd6face5b35936effa9d2fc`.
+- Focused tests 6/6 PASS; source/runtime parity 3/3 PASS.
+- Bounded older Spot fill probe plus Flexible Earn subscription/redemption/reward history.
+- Subscription/redemption are provenance-only; rewards are potential economic inflows.
+- Realized PnL remains disabled.
+- Live root acceptance pending due SentinelX sudo allowlist.
+
+## 2026-10-03 — P6 A4.0 Accounting Reconciliation Gate live acceptance
+
+- Added and deployed read-only `SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1@1.0.0`.
+- Exact runtime SHA: `f8d32e237c4398e2d0537833ce1b03366843bb30`.
+- Source/runtime parity 3/3 PASS; focused tests 9/9 PASS.
+- Live artifact classified all 50 traded base assets: 2 zero-opening diagnostics, 9 opening-cost unknown, 39 negative residual.
+- `realized_pnl_ready=false`; no realized-PnL number is emitted.
+- No service restart, scheduler change, order/cancel/transfer/withdrawal, BS/READY/PAPER/Telegram/BE/LIVE mutation.
+- Next: P6 A4.1 Opening Basis + Non-Trade Flow Evidence.
+
+## 2026-10-03 — P6 A3.2 final live acceptance
+
+- P6 A3.2 Account Trade/Fill Ledger reached final live PASS.
+- Bounded candidate coverage: 103/103; 516 fills; 516/516 unique event IDs.
+- BUY/SELL reconciliation: 233 + 283 = 516.
+- Account-wide historical-symbol completeness remains false by design.
+- No order, transfer, withdrawal, BS, READY, PAPER, Telegram, BE or LIVE mutation.
+- Next phase: P6 A4 Accounting Reconciliation, gated by opening cost-basis and non-trade-flow reconciliation.
+
+## 2026-10-03 — P6 A3.2 bounded symbol-backlog repair
+
+- First live A3.2 run exposed `SYMBOL_BUDGET_EXCEEDED:103>40` before trade-history ingestion.
+- Splits discovery safety from per-run workload: max 200 discovered symbols, 40 queried symbols/run, 80 `myTrades` requests/run.
+- Adds resumable `PARTIAL_A3_2_SYMBOL_BACKLOG` state with a frozen time window.
+- Completed symbols are skipped on subsequent runs; `--reset-progress` explicitly starts a new cohort.
+- Exact runtime deploy SHA: `98cacb56885c2b42ca0f874866ab30c4d645fbac`.
+- Runtime parity 3/3 PASS; focused tests 13/13 PASS; no service restart or scheduler change.
+- P6 A4 remains blocked pending A3.2 live acceptance.
+
+## 2026-10-03 — Candidate Workspace Lightweight Charts V1 production active
+
+- Exact-SHA cutover passed for `febf84d2f496ab49d75760943e415c13f5471cd4`.
+- Production presentation is now `/home/coin_screener_v4_0_0_rc1_1/presentation/releases/febf84d2f496ab49d75760943e415c13f5471cd4`; rollback target is Chart Layout V1 `95c89ca34e4b2a62c7d834d2bc58ffa7f250bd59`.
+- TradingView Lightweight Charts 5.2.1 runtime assets, Unicode workspace, alert source, 5M/15M/1H endpoints, browser Binance=0 and SEB watermark all passed post-deploy verification.
+- Independent Chromium production QA passed wheel zoom, drag pan, mobile timeframe change and preserved 1:2 chart geometry.
+- Production vendor resource measured 63,243 bytes transfer, 62,943 bytes encoded and 197,922 bytes decoded; one local bundle is shared by all three charts.
+- Direct browser Binance/CDN runtime requests remain 0; no BS/READY/PAPER/Telegram/BE/LIVE or alert-semantic mutation.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_CANDIDATE_WORKSPACE_LWC_V1-febf84d2-20261002T221810Z/deploy.receipt.txt`.
+- ALERT-3 remains HOLD.
+
+## 2026-10-03 — P6 A3.1 live acceptance COMPLETE
+
+- Repaired A3.1 30-day live run now passes: `PASS_A3_1_CASHFLOW_LEDGER` / `PASS_P6_A3_1_CASHFLOW_LEDGER`.
+- Runtime artifact integrity checks pass: unique event identity, source-count reconciliation, strict A1 permission recheck, and internal-transfer classification.
+- Live cohort contains 0 deposits, 0 withdrawals, and 1 Spot-adjacent internal transfer; no account nominal amounts are committed to Git.
+- P6 A3.1 is now COMPLETE.
+- Next account-intelligence tranche is explicitly named `P6 A3.2 Account Trade/Fill Ledger` to distinguish it from the existing `A3.2 Expected Move` research component.
+
+## 2026-10-03 — Candidate Workspace Lightweight Charts V1
 
 - Replaced the hand-drawn Candidate Workspace candlestick renderer with locally vendored TradingView Lightweight Charts 5.2.1.
 - Added wheel zoom, drag pan, pinch zoom, price/time scale drag, crosshair and auto-resize.

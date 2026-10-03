@@ -1,3 +1,24 @@
+## P6 A4 TEMPORAL REPAIR — ROOT REFRESH REQUIRED
+
+The prior A4.0/A4.1 cohort is temporally inconsistent and must not be used for
+PnL reconciliation.
+
+~~~text
+A4.0 repair SHA = bafd13ee9d6df990afc15baafefc991e7a0fc271
+aligned refresh SHA = 09c471589c3cace2ed4d312305e92e960db0c54d
+A4.0 tests = 12/12 PASS
+refresh tests = 5/5 PASS
+~~~
+
+Run exactly:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_aligned_accounting_inputs_v1.sh
+~~~
+
+The wrapper refreshes A2/A3.1/A3.2 on one frozen timestamp, then reruns A4.0
+and A4.1. Do not use the old 39-negative-residual result after this repair.
+
 ## P6 A4.1 DEPLOYED / ROOT REQUIRED — 2026-10-03
 
 ~~~text

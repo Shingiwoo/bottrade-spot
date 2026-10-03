@@ -1020,3 +1020,21 @@ parameters.
 Runtime source validation is PASS. Live acceptance is pending one root run
 because the credential env is root-only and SentinelX sudo is not authorized
 for this wrapper.
+
+
+## 34. A4 temporal alignment correction — 2026-10-03
+
+A4.1 live PASS exposed that the preceding A4.0 residual computation used a
+stale A2 holdings snapshot relative to the A3.2 trade-window end.
+
+The earlier residual classification must not be used for realized accounting.
+
+A4.0 `1.1.0` now fails closed unless A2, A3.1 and A3.2 describe the same
+accounting interval. A3.1 rows outside the exact A3.2 interval are ignored.
+
+Canonical refresh is now one root-only wrapper:
+
+`ops/run_spot_v4_binance_account_aligned_accounting_inputs_v1.sh`
+
+It performs A2 -> A3.1 -> bounded/resumable A3.2 -> A4.0 -> A4.1 without any
+service restart or scheduler mutation.

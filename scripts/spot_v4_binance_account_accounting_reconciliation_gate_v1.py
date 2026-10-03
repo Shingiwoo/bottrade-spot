@@ -12,6 +12,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from screener_v33.spot_v4.binance_account_accounting_reconciliation_gate_v1 import (
     AccountingReconciliationError,
+    MODEL,
+    SCHEMA_VERSION,
     build_accounting_reconciliation_gate,
 )
 
@@ -51,8 +53,8 @@ def main() -> int:
         rc = 0
     except AccountingReconciliationError as exc:
         result = {
-            "model": "SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1",
-            "schema_version": "1.0.0",
+            "model": MODEL,
+            "schema_version": SCHEMA_VERSION,
             "status": "FAIL_A4_0_ACCOUNTING_RECONCILIATION_GATE",
             "error": str(exc),
             "decision_authority": "NONE",
