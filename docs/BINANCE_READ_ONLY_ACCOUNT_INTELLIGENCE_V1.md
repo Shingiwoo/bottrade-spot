@@ -1276,3 +1276,26 @@ are never treated as trading loss. Crypto withdrawals and fiat sells remain
 separate source families but are combined in the operator-facing total cash-out.
 
 Schema: `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1@1.1.0`.
+
+## 44. Account Performance V1.1 deployment
+
+~~~text
+PR = 698
+DEPLOY_SHA = c0c89bfda96c637f5502edbd56b2f9ac84033274
+source/runtime parity = 3/3 PASS
+runtime focused tests = 10/10 PASS
+Account UI = HTTP 200
+Account API = HTTP 200
+Health = HTTP 200
+service restart = NO
+scheduler change = NO
+live private USER_DATA run = PENDING_OPERATOR
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/
+SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1-c0c89bfd-20261003T031408Z/
+deploy.receipt.json
+~~~
