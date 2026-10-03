@@ -212,10 +212,16 @@ def test_live_ui_and_candidate_sync_contract():
     candidate=(ROOT/"spot_v4_web/static/candidate-workspace.js").read_text()
     backend=(ROOT/"spot_v4_web/app.py").read_text()
 
-    assert "Custom Signal Notifications" in index
+    assert "Live Alert / Signal Notifications" in index
+    assert 'id="liveAlertBanner"' in index
     assert 'id="customSignalRows"' in index
     assert "/api/v2/custom-signal/feed?limit=20" in app
     assert "payload?.signal_dev_mixed !== false" in app
+    assert "rows.filter(liveAlertExecuted)" in app
+    assert 'type === "BS_ENTRY"' in app
+    assert 'type === "CUSTOM_PLAN"' in app
+    assert '"Belum ada alarm yang terpicu."' in app
+    assert "5000" in app
     assert "/api/v2/custom-signal/manual-event" in candidate
     assert 'syncManualAlertServer(row, "UPSERT")' in candidate
     assert 'syncManualAlertServer(row, "BROWSER_TRIGGER")' in candidate

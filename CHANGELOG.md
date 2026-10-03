@@ -3902,3 +3902,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Preserved `decision_authority=NONE`, `execution_effect=NONE`, browser Binance connections = 0, and no LIVE-order mutation.
 - Final receipt: `research/frix_ops/deployments/SPOT_V4_P7_ALERT3-c102f0e8-20261003T040004Z/deploy.receipt.txt`.
 - Final status: `PASS_P7_ALERT3_PRODUCTION_CUTOVER`; P7 is COMPLETE.
+
+
+## 2026-10-03 — P7 Live Monitor triggered alert visibility
+
+- No new page: alert results remain on the existing Live Monitor.
+- Live Monitor now excludes ARMED/CANCELLED/EXPIRED rows from the operator notification surface.
+- Triggered PRICE/MOVE events render as `ALERT`.
+- Triggered BS_ENTRY renders as `SIGNAL · BS ENTRY`.
+- CUSTOM_PLAN OPEN/TP/INVALID/TARGETS_REACHED renders as `SIGNAL · CUSTOM`.
+- Added a persistent latest-event banner and a 5-second in-page toast for new executed events.
+- Preserved `decision_authority=NONE`, `execution_effect=NONE`, Signal Dev isolation, and all BS/BE/LIVE boundaries.
