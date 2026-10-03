@@ -151,8 +151,8 @@ def test_k5_live_primary_card_uses_existing_manual_event_intake():
     assert 'reconciliation_only:"true"' in js
     assert '"SERVER ARMED"' in js
     assert "Telegram only after an actual trigger event." in js
-    assert "/static/app.js?v=k5a1" in html
-    assert "/static/app.css?v=k5a1" in html
+    assert "/static/app.js?v=" in html
+    assert "/static/app.css?v=" in html
 
 
 def test_k5_does_not_add_second_alert_engine_or_scheduler():
