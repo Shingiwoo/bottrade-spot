@@ -1,3 +1,33 @@
+## P6 A5 ACCOUNT UI DEPLOYED — RESTART PENDING
+
+~~~text
+PR = 694
+DEPLOY_SHA = babdfd7a964d1726a994a3c8540b9bea6e437aa8
+source/runtime parity = 5/5 PASS
+web regression = 17/17 PASS
+static account page = HTTP 200
+service restart = NO
+~~~
+
+New surfaces after service activation:
+
+~~~text
+/account
+/api/v2/account/performance
+~~~
+
+Canonical service:
+
+~~~text
+fresh-rotation-web.service
+port 8877
+working directory:
+/home/coin_screener_v4_0_0_rc1_1/presentation/current
+~~~
+
+The FastAPI process still has the pre-deploy route table in memory; current
+pre-restart checks correctly return 404 for the new route/API.
+
 ## P6 ACCOUNT PERFORMANCE V1 DEPLOYED
 
 Operator scope is now:

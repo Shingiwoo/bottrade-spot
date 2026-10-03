@@ -1,3 +1,14 @@
+## 2026-10-03 — P6 A5 Account Performance UI V1
+
+- Added separate read-only `/account` surface for actual Binance Account Performance.
+- Added whitelisted `/api/v2/account/performance` read model.
+- Displays NAV, cash, held assets, daily/weekly/monthly realized PnL, deposit, WD, daily PnL series, and scope/blocker information.
+- Signal Performance and Account Performance remain separate evidence domains.
+- PR #694; deploy SHA `babdfd7a964d1726a994a3c8540b9bea6e437aa8`.
+- UI tests 4/4 PASS; web regression 17/17 PASS; source/runtime parity 5/5 PASS.
+- Static account page already deployed; FastAPI route/API activation requires operator-authorized restart of `fresh-rotation-web.service`.
+- No service restart or scheduler change performed.
+
 ## 2026-10-03 — P6 Account Performance V1
 
 - Simplified Account Intelligence reporting around current NAV, deposits, withdrawals, and realized trade result.
