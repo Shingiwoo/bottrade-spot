@@ -1,3 +1,15 @@
+## 2026-10-03 — PR-E R1→R5 Promotion Chain Disposition
+
+- Adjudicated SGT3/R1/R2/R3/R4/R4.1/R5 against the latest forward cohort and current Strategy Forward Validation.
+- R4 remains 6 TP1_FIRST / 21 STOP_FIRST = 22.22%; waiting to 30 decisive cannot rescue the aggregate frozen 65% hypothesis.
+- R5 has 28 members / 26 decisive / zero cells passing gate. FAST_PULLBACK is 3/20 = 15%; even ten consecutive wins would only reach 13/30 = 43.33%.
+- The apparent R5 FAST_BREAKOUT 2/3 small-N result is contradicted by current-system Strategy Forward Validation: FAST_BREAKOUT 46/85 = 54.12%, below the 65% gate.
+- Current Strategy Forward Validation has 1,512 registrations / 479 decisive / zero passing cells and is already invoked from the existing Strategy Matrix cadence with no new timer/shadow.
+- Disposition: SGT3 RETIRE; R1 RETIRE; R2/R3/R4 MERGE_INTO_UNIFIED_BS semantics already subsumed; R4.1 RETIRE; R5 RETIRE.
+- Promotion hypothesis: REJECTED. No strategy/profile promotion and no canonical/PAPER/Telegram/BE/LIVE mutation.
+- Cron removal is intentionally deferred to PR-I after PR-F/PR-G dispositions.
+- Release record: `docs/releases/SPOT_V4_PR_E_R1_R5_PROMOTION_CHAIN_DISPOSITION_20261003.md`.
+
 ## 2026-10-03 — PR-D Phase10C Blocker Conversion Adjudication
 
 - Reviewed latest Phase10C conversion evidence: 11,704 eligible research opportunities, 1,063 converted READY (9.08%), 232 ever hard-blocked (1.98%).
