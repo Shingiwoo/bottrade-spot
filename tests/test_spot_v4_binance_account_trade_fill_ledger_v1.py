@@ -342,3 +342,26 @@ def test_window_must_not_exceed_29_days():
         assert str(exc) == "WINDOW_MUST_BE_LE_29_DAYS"
     else:
         raise AssertionError("window above 29 days must fail")
+
+
+def test_parse_trade_rows_accepts_canonical_four_char_symbol():
+    exchange = parse_exchange_info({
+        "symbols": [{
+            "symbol": "ARBU",
+            "baseAsset": "ARB",
+            "quoteAsset": "U",
+            "status": "TRADING",
+            "isSpotTradingAllowed": True,
+        }]
+    })
+    row = trade_row(symbol="ARBU", trade_id=77)
+    row["commissionAsset"] = "U"
+    parsed = parse_trade_rows(
+        "ARBU",
+        [row],
+        exchange_symbols=exchange,
+        quote_assets=(),
+    )
+    assert parsed[0]["symbol"] == "ARBU"
+    assert parsed[0]["base_asset"] == "ARB"
+    assert parsed[0]["quote_asset"] == "U"
