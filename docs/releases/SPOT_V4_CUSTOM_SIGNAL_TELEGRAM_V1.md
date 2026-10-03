@@ -405,3 +405,23 @@ Canonical ops run:
 p7-live-alert-ui-20261003T042259.472393Z-1031914
 canonical/frix log sha256 = ce1c65a785c0324cc200e4d37b4fed278445b901f3843cdf351daddf1702d4b0
 ~~~
+
+
+## Live active-notification modal semantics — 2026-10-03
+
+The existing Live Monitor remains the only alert-result page.
+
+~~~text
+initial ARMED = hidden
+CANCELLED / EXPIRED = hidden
+deleted from Candidate Workspace = hidden from Live feed
+PRICE / MOVE / BS_ENTRY after trigger = active notification until deleted/cancelled where applicable
+CUSTOM_PLAN OPEN / TPx = active signal notification
+CUSTOM_PLAN INVALID / TARGETS_REACHED = terminal and not retained as active Live row
+~~~
+
+Candidate Workspace deletion now sends a bounded `DELETE` intake event. The tracker preserves the underlying lifecycle record and audit evidence, marks it `presentation_hidden=true`, and excludes it from the Live feed; deletion therefore does not silently terminate Custom Plan tracking.
+
+Each Live notification row is clickable and opens an in-page modal with human-readable fields (not raw JSON): identity, status, rule, prices, timestamps, trigger count, and—when applicable—side, timeframe, entry zone, invalidation, TP progress, MFE/MAE, targets, note, and conditions.
+
+Authority remains unchanged: `decision_authority=NONE`, `execution_effect=NONE`, no canonical BS/Signal Dev/BE/LIVE mutation.

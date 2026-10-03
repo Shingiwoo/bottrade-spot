@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=10a42">
+  <link rel="stylesheet" href="/static/app.css?v=10a43">
 </head>
 <body>
   <div class="shell">
@@ -248,6 +248,29 @@
     </footer>
   </div>
 
+  <dialog id="liveAlertDetailDialog" class="live-alert-detail-dialog" aria-labelledby="liveAlertDetailTitle">
+    <div class="live-alert-detail-shell">
+      <div class="live-alert-detail-head">
+        <div>
+          <div class="eyebrow">LIVE ALERT / SIGNAL DETAIL</div>
+          <h2 id="liveAlertDetailTitle">Notification Detail</h2>
+          <p id="liveAlertDetailSubtitle" class="muted">—</p>
+        </div>
+        <button id="liveAlertDetailCloseBtn" class="btn secondary" type="button">Tutup</button>
+      </div>
+      <div id="liveAlertDetailSummary" class="live-alert-detail-grid"></div>
+      <section id="liveAlertDetailPlanSection" class="live-alert-detail-section" hidden>
+        <h3>Trading Plan</h3>
+        <div id="liveAlertDetailPlan" class="live-alert-detail-grid"></div>
+        <div id="liveAlertDetailTargets" class="live-alert-targets"></div>
+      </section>
+      <section class="live-alert-detail-section">
+        <h3>Trigger / Conditions</h3>
+        <div id="liveAlertDetailConditions" class="live-alert-condition-list"></div>
+      </section>
+    </div>
+  </dialog>
+
   <dialog id="glossaryDialog" class="glossary-dialog" aria-labelledby="glossaryTitle">
     <div class="glossary-head">
       <div>
@@ -261,6 +284,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=custom1a2"></script>
+  <script src="/static/app.js?v=custom1a3"></script>
 </body>
 </html>

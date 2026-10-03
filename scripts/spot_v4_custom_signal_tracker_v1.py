@@ -212,6 +212,8 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "browser_trigger_observed_at": None,
         "cancelled_at": None,
         "expired_at": None,
+        "presentation_hidden": False,
+        "deleted_from_workspace_at": None,
         "last_event_at": _iso(now),
         "updated_at": _iso(now),
     }
@@ -260,6 +262,13 @@ def _consume_intake(root: Path, *, now: datetime) -> list[dict[str, Any]]:
                 record["updated_at"] = _iso(now)
                 _atomic(signal_path, record)
                 events.append({"event":"CUSTOM_SIGNAL_CANCELLED","at":_iso(now),"id":alert_id,"symbol":record.get("symbol")})
+        elif action == "DELETE" and isinstance(record, Mapping):
+            record = dict(record)
+            record["presentation_hidden"] = True
+            record["deleted_from_workspace_at"] = _iso(now)
+            record["updated_at"] = _iso(now)
+            _atomic(signal_path, record)
+            events.append({"event":"CUSTOM_SIGNAL_WORKSPACE_DELETED","at":_iso(now),"id":alert_id,"symbol":record.get("symbol"),"state":record.get("state")})
         path.replace(processed / path.name)
     for event in events:
         _append(root / "events" / "intake.jsonl", event)
@@ -689,8 +698,18 @@ def _evaluate_record(
     return record, before != _telegram_signature(record)
 
 
+def _live_feed_active(row: Mapping[str, Any]) -> bool:
+    if bool(row.get("presentation_hidden")):
+        return False
+    state = str(row.get("state") or "").upper()
+    if str(row.get("alert_type") or "").upper() == "CUSTOM_PLAN":
+        return state in CUSTOM_ACTIVE
+    return int(row.get("trigger_count") or 0) > 0 and state in {"ARMED", "TRIGGERED"}
+
+
 def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str, Any]:
     ordered = sorted(rows,key=lambda x:str(x.get("last_event_at") or x.get("updated_at") or ""),reverse=True)
+    active_rows = [row for row in ordered if _live_feed_active(row)]
     counts: dict[str,int] = {}
     for row in rows:
         counts[str(row.get("state") or "UNKNOWN")] = counts.get(str(row.get("state") or "UNKNOWN"),0)+1
@@ -699,6 +718,7 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "schema_version":"1.0.0",
         "evaluated_at":_iso(now),
         "sample_count":len(rows),
+        "active_notification_count":len(active_rows),
         "custom_plan_count":sum(1 for x in rows if x.get("alert_type")=="CUSTOM_PLAN"),
         "notification_alert_count":sum(1 for x in rows if x.get("alert_type")!="CUSTOM_PLAN"),
         "tp_progress_count":sum(1 for x in rows if int(x.get("highest_tp_hit") or 0)>0),
@@ -716,17 +736,33 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "symbol":x.get("symbol"),
         "alert_type":x.get("alert_type"),
         "state":x.get("state"),
+        "tracker_state":x.get("tracker_state"),
         "rule":_rule(x),
-        "highest_tp_hit":int(x.get("highest_tp_hit") or 0),
-        "trigger_count":int(x.get("trigger_count") or 0),
+        "condition":x.get("condition"),
+        "threshold":deepcopy(x.get("threshold")),
+        "repeat":bool(x.get("repeat")),
+        "baseline_price":x.get("baseline_price"),
+        "arm_price":x.get("arm_price"),
+        "fill_price":x.get("fill_price"),
         "current_price":x.get("current_price"),
+        "trigger_count":int(x.get("trigger_count") or 0),
+        "highest_tp_hit":int(x.get("highest_tp_hit") or 0),
+        "triggered_at":x.get("triggered_at"),
+        "entry_filled_at":x.get("entry_filled_at"),
+        "expires_at":x.get("expires_at"),
         "last_event_at":x.get("last_event_at"),
         "updated_at":x.get("updated_at"),
-    } for x in ordered[:50]]
+        "mfe_pct":x.get("mfe_pct"),
+        "mae_pct":x.get("mae_pct"),
+        "last_condition_detail":deepcopy(x.get("last_condition_detail") or []),
+        "custom_plan":deepcopy(x.get("custom_plan")),
+        "targets":deepcopy(x.get("targets") or []),
+        "first_hit_at":deepcopy(x.get("first_hit_at") or {}),
+    } for x in active_rows[:50]]
     payload = {
         "model":"SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
-        "schema_version":"1.0.0",
-        "status":"ACTIVE" if rows else "EMPTY",
+        "schema_version":"1.1.0",
+        "status":"ACTIVE" if active_rows else "EMPTY",
         "updated_at":_iso(now),
         "topic_name":TOPIC_NAME,
         "rows":feed_rows,
@@ -737,7 +773,6 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
     }
     _atomic(root / "latest_feed.json", payload)
     return payload
-
 
 def run_cycle(root: Path, *, now: datetime, telegram_enabled: bool) -> dict[str, Any]:
     root.mkdir(parents=True, exist_ok=True)

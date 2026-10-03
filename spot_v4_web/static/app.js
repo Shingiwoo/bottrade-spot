@@ -2819,13 +2819,11 @@ function selectCandidate(c, rank, source="ROTATION") {
   void loadCandidateSonar(c.symbol);
 }
 
-function liveAlertExecuted(row) {
+function liveAlertActive(row) {
   const current = String(row?.state || "").toUpperCase();
-  return current === "TRIGGERED"
-    || current === "OPEN"
-    || current === "INVALID"
-    || current === "TARGETS_REACHED"
-    || current.startsWith("TP");
+  const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "CUSTOM_PLAN") return current === "OPEN" || current.startsWith("TP");
+  return Number(row?.trigger_count || 0) > 0 && (current === "TRIGGERED" || current === "ARMED");
 }
 
 function liveAlertKind(row) {
@@ -2835,9 +2833,108 @@ function liveAlertKind(row) {
   return "ALERT";
 }
 
+function liveAlertDetailItem(label, value) {
+  const wrap = document.createElement("div");
+  wrap.className = "live-alert-detail-item";
+  const dt = document.createElement("span");
+  dt.textContent = label;
+  const dd = document.createElement("strong");
+  dd.textContent = value == null || value === "" ? "—" : String(value);
+  wrap.append(dt, dd);
+  return wrap;
+}
+
+function liveAlertConditionText(condition) {
+  if (!condition || typeof condition !== "object") return "—";
+  const type = String(condition.type || "CONDITION");
+  if (type === "PRICE_IN_ZONE") return "Harga masuk entry zone";
+  if (condition.price != null) return type.replaceAll("_", " ") + " · " + fmtPrice(condition.price);
+  if (condition.pct != null) return type.replaceAll("_", " ") + " · " + fmtPct(condition.pct);
+  if (Array.isArray(condition.states)) return "BS status: " + condition.states.join(" / ");
+  const suffix = [condition.timeframe, condition.within_bars ? "within " + condition.within_bars + " bars" : ""].filter(Boolean).join(" · ");
+  return type.replaceAll("_", " ") + (suffix ? " · " + suffix : "");
+}
+
+function openLiveAlertDetail(row) {
+  const dialog = $("liveAlertDetailDialog");
+  const summary = $("liveAlertDetailSummary");
+  const planSection = $("liveAlertDetailPlanSection");
+  const planBox = $("liveAlertDetailPlan");
+  const targetBox = $("liveAlertDetailTargets");
+  const conditionBox = $("liveAlertDetailConditions");
+  if (!dialog || !summary || !planSection || !planBox || !targetBox || !conditionBox) return;
+
+  const kind = liveAlertKind(row);
+  $("liveAlertDetailTitle").textContent = String(row.symbol || "—") + " · " + kind;
+  $("liveAlertDetailSubtitle").textContent = String(row.public_signal_id || "—") + " · " + String(row.rule || "—");
+
+  summary.replaceChildren(
+    liveAlertDetailItem("Status", row.state),
+    liveAlertDetailItem("Type", row.alert_type),
+    liveAlertDetailItem("Current Price", fmtPrice(row.current_price)),
+    liveAlertDetailItem("Arm Price", fmtPrice(row.arm_price)),
+    liveAlertDetailItem("Trigger Count", row.trigger_count || 0),
+    liveAlertDetailItem("Triggered", localTime(row.triggered_at)),
+    liveAlertDetailItem("Updated", localTime(row.last_event_at || row.updated_at)),
+    liveAlertDetailItem("Expires", localTime(row.expires_at))
+  );
+
+  const plan = row.custom_plan && typeof row.custom_plan === "object" ? row.custom_plan : null;
+  planSection.hidden = !plan;
+  planBox.replaceChildren();
+  targetBox.replaceChildren();
+  if (plan) {
+    const entry = plan.entry || {};
+    planBox.replaceChildren(
+      liveAlertDetailItem("Side", plan.side),
+      liveAlertDetailItem("Timeframe", plan.timeframe),
+      liveAlertDetailItem("Entry Zone", fmtPrice(entry.low) + " – " + fmtPrice(entry.high)),
+      liveAlertDetailItem("Fill", fmtPrice(row.fill_price)),
+      liveAlertDetailItem("Invalidation / SL", fmtPrice(plan.invalidation)),
+      liveAlertDetailItem("TP Progress", "TP" + Number(row.highest_tp_hit || 0) + " / " + Number((plan.targets || []).length)),
+      liveAlertDetailItem("MFE", fmtPct(row.mfe_pct || 0)),
+      liveAlertDetailItem("MAE", fmtPct(row.mae_pct || 0))
+    );
+    const heading = document.createElement("strong");
+    heading.textContent = "Targets";
+    targetBox.appendChild(heading);
+    (row.targets || []).forEach(target => {
+      const chip = document.createElement("span");
+      const hit = Number(target.level || 0) <= Number(row.highest_tp_hit || 0);
+      chip.className = "live-alert-target-chip" + (hit ? " is-hit" : "");
+      chip.textContent = String(target.label || ("TP" + target.level)) + " · " + fmtPrice(target.price) + (hit ? " · HIT" : "");
+      targetBox.appendChild(chip);
+    });
+    if (plan.note) {
+      const note = document.createElement("p");
+      note.className = "muted live-alert-note";
+      note.textContent = "Note: " + String(plan.note);
+      targetBox.appendChild(note);
+    }
+  }
+
+  conditionBox.replaceChildren();
+  const conditions = plan?.conditions?.all;
+  if (Array.isArray(conditions) && conditions.length) {
+    conditions.forEach(condition => {
+      const item = document.createElement("div");
+      item.className = "live-alert-condition-item";
+      item.textContent = liveAlertConditionText(condition);
+      conditionBox.appendChild(item);
+    });
+  } else {
+    const item = document.createElement("div");
+    item.className = "live-alert-condition-item";
+    item.textContent = String(row.rule || "—");
+    conditionBox.appendChild(item);
+  }
+
+  dialog.showModal();
+}
+
 function renderCustomSignalFeed(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
-  const executedRows = rows.filter(liveAlertExecuted);
+  const activeRows = rows.filter(liveAlertActive);
   const target = $("customSignalRows");
   const status = $("customSignalStatus");
   const banner = $("liveAlertBanner");
@@ -2858,18 +2955,29 @@ function renderCustomSignalFeed(payload) {
   }
 
   target.replaceChildren();
-  if (!executedRows.length) {
+  if (!activeRows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 6;
     td.className = "loading";
-    td.textContent = "Belum ada alarm yang terpicu.";
+    td.textContent = "Belum ada notifikasi aktif.";
     tr.appendChild(td);
     target.appendChild(tr);
     if (banner) banner.hidden = true;
   } else {
-    for (const row of executedRows.slice(0, 12)) {
+    for (const row of activeRows.slice(0, 12)) {
       const tr = document.createElement("tr");
+      tr.className = "live-alert-row";
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", "Buka detail " + String(row.symbol || "signal"));
+      tr.addEventListener("click", () => openLiveAlertDetail(row));
+      tr.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openLiveAlertDetail(row);
+        }
+      });
       const kind = liveAlertKind(row);
       const eventLabel = [kind, row.public_signal_id || ""].filter(Boolean).join(" · ");
       const values = [
@@ -2895,14 +3003,14 @@ function renderCustomSignalFeed(payload) {
     }
   }
 
-  const signalCount = executedRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
-  const alertCount = executedRows.length - signalCount;
+  const signalCount = activeRows.filter(row => liveAlertKind(row).startsWith("SIGNAL")).length;
+  const alertCount = activeRows.length - signalCount;
   status.textContent =
-    executedRows.length + " triggered · " +
+    activeRows.length + " active · " +
     signalCount + " signal · " +
     alertCount + " alert · Signal Dev separated";
 
-  const latest = executedRows[0];
+  const latest = activeRows[0];
   if (latest && banner && bannerKind && bannerText && bannerTime) {
     const kind = liveAlertKind(latest);
     banner.hidden = false;
@@ -3618,6 +3726,10 @@ function clearCandidateSelection() {
 }
 
 renderGlossary();
+$("liveAlertDetailCloseBtn")?.addEventListener("click", () => $("liveAlertDetailDialog")?.close());
+$("liveAlertDetailDialog")?.addEventListener("click", (ev) => {
+  if (ev.target === $("liveAlertDetailDialog")) $("liveAlertDetailDialog").close();
+});
 $("glossaryBtn")?.addEventListener("click", () => $("glossaryDialog")?.showModal());
 $("glossaryCloseBtn")?.addEventListener("click", () => $("glossaryDialog")?.close());
 $("glossaryDialog")?.addEventListener("click", (ev) => {

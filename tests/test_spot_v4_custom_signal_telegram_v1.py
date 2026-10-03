@@ -217,15 +217,19 @@ def test_live_ui_and_candidate_sync_contract():
     assert 'id="customSignalRows"' in index
     assert "/api/v2/custom-signal/feed?limit=20" in app
     assert "payload?.signal_dev_mixed !== false" in app
-    assert "rows.filter(liveAlertExecuted)" in app
+    assert "rows.filter(liveAlertActive)" in app
     assert 'type === "BS_ENTRY"' in app
     assert 'type === "CUSTOM_PLAN"' in app
-    assert '"Belum ada alarm yang terpicu."' in app
+    assert '"Belum ada notifikasi aktif."' in app
     assert "5000" in app
     assert "/api/v2/custom-signal/manual-event" in candidate
     assert 'syncManualAlertServer(row, "UPSERT")' in candidate
     assert 'syncManualAlertServer(row, "BROWSER_TRIGGER")' in candidate
     assert 'syncManualAlertServer(row, "CANCEL")' in candidate
+    assert 'syncManualAlertServer(row, "DELETE")' in candidate
+    assert 'id="liveAlertDetailDialog"' in index
+    assert "openLiveAlertDetail(row)" in app
+    assert "JSON.stringify" not in app.split("function openLiveAlertDetail(row)", 1)[1].split("function renderCustomSignalFeed", 1)[0]
     assert '@app.post("/api/v2/custom-signal/manual-event")' in backend
     assert '@app.get("/api/v2/custom-signal/feed")' in backend
 
@@ -297,3 +301,62 @@ def test_telegram_lifecycle_sends_once_then_edits_same_message():
         assert calls[1][0].endswith("/editMessageText")
         assert calls[1][1]["message_id"]==4242
         assert "message_thread_id" not in calls[1][1]
+
+
+def test_deleted_workspace_row_is_hidden_without_stopping_tracker_state():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        alert=manual_alert("PRICE")
+        enqueue(root,action="UPSERT",raw_alert=alert)
+        M._consume_intake(root,now=datetime(2026,10,3,0,1,tzinfo=UTC))
+        signal_path=root/"signals"/"fixture-1.json"
+        record=json.loads(signal_path.read_text())
+        record["state"]="TRIGGERED"
+        record["tracker_state"]="NOTIFICATION_ONLY_TERMINAL"
+        record["trigger_count"]=1
+        M._atomic(signal_path,record)
+
+        deleted=manual_alert("PRICE")
+        deleted["status"]="TRIGGERED"
+        enqueue(root,action="DELETE",raw_alert=deleted)
+        M._consume_intake(root,now=datetime(2026,10,3,0,2,tzinfo=UTC))
+
+        stored=json.loads(signal_path.read_text())
+        assert stored["state"]=="TRIGGERED"
+        assert stored["presentation_hidden"] is True
+        assert stored["deleted_from_workspace_at"]
+        payload=M._feed(root,[stored],now=datetime(2026,10,3,0,3,tzinfo=UTC))
+        assert payload["rows"]==[]
+
+
+def test_live_feed_contains_only_active_notifications_with_human_detail_fields():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        custom=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        open_row=M._new_record(root,custom,now=datetime(2026,10,3,tzinfo=UTC))
+        open_row.update({
+            "state":"OPEN",
+            "tracker_state":"OPEN_TRACKING_TP_SL",
+            "trigger_count":1,
+            "triggered_at":"2026-10-03T00:01:00Z",
+            "entry_filled_at":"2026-10-03T00:01:00Z",
+            "fill_price":100.5,
+            "current_price":104.0,
+            "highest_tp_hit":0,
+        })
+        armed=M._new_record(root,custom,now=datetime(2026,10,3,tzinfo=UTC))
+        armed["custom_signal_id"]="armed-2"
+        armed["public_signal_id"]="CS#000002"
+        payload=M._feed(root,[armed,open_row],now=datetime(2026,10,3,0,3,tzinfo=UTC))
+        assert payload["schema_version"]=="1.1.0"
+        assert payload["evaluation"]["active_notification_count"]==1
+        assert len(payload["rows"])==1
+        row=payload["rows"][0]
+        assert row["state"]=="OPEN"
+        assert row["custom_plan"]["side"]=="LONG"
+        assert row["fill_price"]==100.5
+        assert row["targets"][0]["label"]=="TP1"
