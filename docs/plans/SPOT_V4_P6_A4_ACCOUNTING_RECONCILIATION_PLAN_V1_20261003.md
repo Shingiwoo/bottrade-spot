@@ -1,6 +1,6 @@
 # Spot V4 — P6 A4 Accounting Reconciliation Plan V1
 
-Status: PLAN READY / IMPLEMENTATION NOT STARTED
+Status: A4.0 SOURCE READY / EXACT-SHA RUNTIME CUTOVER PENDING
 Date: 2026-10-03
 
 ## Identity
@@ -236,3 +236,77 @@ A2/A3.1/A3.2 artifacts.
 A4.0 should produce reconciliation statuses and aggregate evidence first.
 Do not implement a full realized-PnL number until opening-basis completeness is
 proven.
+
+
+## A4.0 source checkpoint — 2026-10-03
+
+Implemented model:
+
+~~~text
+SPOT_V4_BINANCE_ACCOUNT_ACCOUNTING_RECONCILIATION_GATE_V1
+schema = 1.0.0
+~~~
+
+The A4.0 gate consumes only the already-accepted private runtime artifacts:
+
+~~~text
+A2 current economic Spot + Flexible holdings
+A3.1 cashflow ledger
+A3.2 account trade/fill ledger
+~~~
+
+No Binance mutation endpoint is called.
+
+Mechanical reconciliation:
+
+~~~text
+reconstructed_opening_residual_quantity
+=
+current_economic_quantity
+- known_trade_base_delta
+- known_account_scope_cashflow_delta
+~~~
+
+Classification:
+
+~~~text
+SELF_CONTAINED_ZERO_OPENING
+OPENING_QUANTITY_PRESENT_COST_UNKNOWN
+UNRECONCILED_NEGATIVE_OPENING_RESIDUAL
+THIRD_ASSET_FEE_VALUATION_REQUIRED
+~~~
+
+Every A4.0 asset remains:
+
+~~~text
+realized_pnl_ready = false
+realized_pnl = null
+~~~
+
+until A4.1 establishes explicit non-trade-flow coverage and opening carrying
+cost where required.
+
+Source validation:
+
+~~~text
+focused tests = 9/9 PASS
+py_compile = PASS
+wrapper syntax = PASS
+git diff --check = PASS
+
+live-input predeploy dry-run:
+status = PASS_A4_0_ACCOUNTING_RECONCILIATION_GATE
+overall_completeness = PARTIAL
+realized_pnl_ready = false
+asset_count_with_fills = 50
+fill_count = 516
+base-fee fills = 232
+quote-fee fills = 282
+third-fee fills = 0
+zero-opening diagnostic = 2
+positive opening/basis unknown = 9
+negative residual = 39
+~~~
+
+No account nominal quantities, prices, order IDs, trade IDs, balances or NAV
+values are copied into Git.
