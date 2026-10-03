@@ -399,6 +399,54 @@ footer {
   font-size: 9px;
 }
 
+
+.live-alert-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel2);
+}
+
+.live-alert-banner[hidden] { display: none; }
+
+.live-alert-kind {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.live-alert-banner strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.live-alert-banner small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.live-alert-signal {
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .live-alert-banner {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .live-alert-banner small {
+    white-space: normal;
+  }
+}
+
 .toast {
   position: fixed;
   right: 14px;
