@@ -1,3 +1,12 @@
+## 2026-10-03 — P6 A4 temporal-alignment repair
+
+- Forensic review found A2 holdings were ~3h09m older than A3.2 window end.
+- Previous A4.0 residual classifications are not accounting-grade and are deprecated.
+- A4.0 schema 1.1.0 now hard-gates A2/A3.2 alignment and filters A3.1 to the exact trade window.
+- Repair PR #670 / runtime SHA `bafd13ee9d6df990afc15baafefc991e7a0fc271`.
+- Added aligned root refresh wrapper in PR #671 / SHA `09c471589c3cace2ed4d312305e92e960db0c54d`.
+- No service restart, scheduler change, or execution-authority mutation.
+
 ## 2026-10-03 — P6 A4.1 opening-basis evidence deployed
 
 - Added `SPOT_V4_BINANCE_ACCOUNT_OPENING_BASIS_EVIDENCE_V1@1.0.0`.
