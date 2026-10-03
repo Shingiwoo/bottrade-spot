@@ -8,6 +8,9 @@
 - Repeated-trigger cohorts are predominantly FAST and x3/x4+ remain small-N; current strategy/profile fields are null under unpromoted contracts.
 - Disposition: keep xN as persistence/requalification research evidence; reject automatic BUY, leverage increase, re-entry, and strategy promotion.
 - Predeploy validation: Python compile PASS, focused PRE_TP1 economic test PASS, isolated full 87-event patched projection PASS.
+- Runtime cutover completed from exact merged SHA `27ce13ece189ab9161f49d6185425f2761fc381f`; runtime script hash parity PASS, no service restart.
+- Natural post-deploy cycle produced schema 1.2.0 with 87 economic decisive trigger events, 31 PRE_TP1_FAILURE, WAIT=0, and overall economic TP1 rate 51.724138%.
+- Deployment receipt: `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY-27ce13ec-20261003T102334Z/deploy.receipt.txt`.
 - Release record: `docs/releases/SPOT_V4_PR_C_TRIGGER_MULTIPLICITY_EVALUATION_20261003.md`.
 
 ## 2026-10-03 — PR-B Sonar Forward Validation Manual Review
