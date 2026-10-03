@@ -1,3 +1,13 @@
+## 2026-10-04 — P7 K6 identity supersession + compact Live table
+
+- K6 exact-identity alerts now terminalize as `SUPERSEDED` when the old opportunity disappears and a fresh current reconciliation for the same symbol owns a different opportunity id.
+- Supersession is lifecycle identity handling, not trading INVALID; evidence remains durable and the old alert leaves the active Live feed.
+- Added `last_eval_at`, `superseded_at`, and `superseded_by_opportunity_id` evidence.
+- Prevented supersession from creating a new Telegram message when no prior real-event message exists.
+- Live table reduced from eight columns to six: Alert, Coin, State, Server Eval, Telegram, Update; long Rule/Web detail remains in the modal.
+- Live banner now summarizes the last actual event instead of mixing a historical trigger rule with a current re-armed state.
+- No Canonical READY, PAPER, BS decision, BE, or LIVE-order authority changes.
+
 ## 2026-10-04 — P7 K6 / Custom distinction production acceptance
 
 - Deployed presentation SHA `fb37efdd8f70f3461e4ffdb475cbced0371eea9c`.

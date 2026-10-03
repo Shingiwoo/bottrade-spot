@@ -227,6 +227,8 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "browser_trigger_observed_at": None,
         "cancelled_at": None,
         "expired_at": None,
+        "superseded_at": None,
+        "superseded_by_opportunity_id": None,
         "presentation_hidden": False,
         "deleted_from_workspace_at": None,
         "last_event_at": _iso(now),
@@ -299,10 +301,18 @@ def _api_json(path: str, *, timeout: float = 15.0) -> dict[str, Any]:
     return dict(body)
 
 
-def _snapshot(symbol: str, opportunity_id: str | None = None) -> dict[str, Any]:
+def _reconciliation_snapshot(symbol: str, opportunity_id: str | None = None) -> dict[str, Any]:
     path = "/api/v2/candidate-alert-snapshot/" + quote(symbol, safe="")
+    params = ["reconciliation_only=true"]
     if opportunity_id:
-        path += "?opportunity_id=" + quote(str(opportunity_id), safe="") + "&reconciliation_only=true"
+        params.insert(0, "opportunity_id=" + quote(str(opportunity_id), safe=""))
+    return _api_json(path + "?" + "&".join(params), timeout=20)
+
+
+def _snapshot(symbol: str, opportunity_id: str | None = None) -> dict[str, Any]:
+    if opportunity_id:
+        return _reconciliation_snapshot(symbol, opportunity_id)
+    path = "/api/v2/candidate-alert-snapshot/" + quote(symbol, safe="")
     return _api_json(path, timeout=20)
 
 
@@ -621,6 +631,8 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
             f"Next: <code>{esc(detail.get('current_next_condition'))}</code>",
             f"Canonical READY: <b>{'YES' if str(detail.get('current_disposition') or '') == 'PRIORITY_NOW' else 'NO'}</b>",
         ]
+        if record.get("state") == "SUPERSEDED":
+            lines.append(f"Superseded By: <code>{esc(record.get('superseded_by_opportunity_id'))}</code>")
     if record.get("alert_type") == "CUSTOM_PLAN":
         plan = record.get("custom_plan") or {}
         entry = plan.get("entry") or {}
@@ -687,6 +699,8 @@ def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) 
     # must never emit a message.
     if not event_started and prior is None:
         return {"action":"NOOP_WAIT_EVENT"}
+    if str(record.get("state") or "").upper() == "SUPERSEDED" and prior is None:
+        return {"action":"NOOP_SUPERSEDED_NO_PRIOR"}
 
     token = _token()
     if not token:
@@ -799,7 +813,47 @@ def _evaluate_record(
             condition, details, reason = _evaluate_pretrigger(record, snap, chart_cache, now=now)
             record["last_condition_detail"] = details
             record["last_eval_result"] = reason
-            if condition and not record.get("latched"):
+            record["last_eval_at"] = _iso(now)
+
+            if (
+                record.get("alert_type") == "BS_CONDITION"
+                and reason in {"STALE_RECONCILIATION", "OPPORTUNITY_IDENTITY_MISMATCH"}
+            ):
+                current_key = symbol + "|CURRENT_RECONCILIATION"
+                if current_key not in snapshots:
+                    snapshots[current_key] = _reconciliation_snapshot(symbol)
+                current_snapshot = snapshots[current_key]
+                current_reconciliation = (
+                    current_snapshot.get("reconciliation")
+                    if isinstance(current_snapshot.get("reconciliation"), Mapping)
+                    else {}
+                )
+                expected_opportunity = str(record.get("opportunity_id") or "")
+                current_opportunity = str(current_reconciliation.get("opportunity_id") or "")
+                if (
+                    current_reconciliation.get("available") is True
+                    and current_reconciliation.get("stale") is False
+                    and expected_opportunity
+                    and current_opportunity
+                    and current_opportunity != expected_opportunity
+                ):
+                    record["state"] = "SUPERSEDED"
+                    record["tracker_state"] = "OPPORTUNITY_IDENTITY_SUPERSEDED"
+                    record["last_eval_result"] = "OPPORTUNITY_IDENTITY_SUPERSEDED"
+                    record["superseded_at"] = _iso(now)
+                    record["superseded_by_opportunity_id"] = current_opportunity
+                    record["last_event_at"] = _iso(now)
+                    record["latched"] = False
+                    record["last_condition_detail"] = [{
+                        "expected_opportunity_id": expected_opportunity,
+                        "current_opportunity_id": current_opportunity,
+                        "current_disposition": current_reconciliation.get("current_disposition"),
+                    }]
+                    condition = False
+
+            if record.get("state") == "SUPERSEDED":
+                pass
+            elif condition and not record.get("latched"):
                 record["trigger_count"] = int(record.get("trigger_count") or 0) + 1
                 record["triggered_at"] = _iso(now)
                 record["last_event_at"] = _iso(now)

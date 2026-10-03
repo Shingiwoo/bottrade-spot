@@ -2942,3 +2942,28 @@ footer {
   opacity: .56;
   cursor: default;
 }
+
+
+/* Live Alert table has its own six-column geometry; do not inherit Market Movers widths. */
+.mover-table.custom-signal-table th,
+.mover-table.custom-signal-table td {
+  text-align: left;
+}
+
+.mover-table.custom-signal-table th:nth-child(1),
+.mover-table.custom-signal-table td:nth-child(1) { width: 20%; }
+
+.mover-table.custom-signal-table th:nth-child(2),
+.mover-table.custom-signal-table td:nth-child(2) { width: 13%; }
+
+.mover-table.custom-signal-table th:nth-child(3),
+.mover-table.custom-signal-table td:nth-child(3) { width: 13%; }
+
+.mover-table.custom-signal-table th:nth-child(4),
+.mover-table.custom-signal-table td:nth-child(4) { width: 24%; }
+
+.mover-table.custom-signal-table th:nth-child(5),
+.mover-table.custom-signal-table td:nth-child(5) { width: 14%; }
+
+.mover-table.custom-signal-table th:nth-child(6),
+.mover-table.custom-signal-table td:nth-child(6) { width: 16%; }

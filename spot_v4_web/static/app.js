@@ -3218,11 +3218,12 @@ function liveAlertServerEval(row) {
 
 function liveAlertTelegram(row) {
   const action = String(row?.telegram?.action || "").toUpperCase();
-  if (action === "SENT") return "SENT";
-  if (action === "NOOP_WAIT_EVENT" || (!action && String(row?.state || "").toUpperCase() === "ARMED")) {
-    return "EVENT ONLY · WAIT";
-  }
-  if (action === "DISABLED") return "DISABLED";
+  if (action === "SENT" || action === "SEND_EVENT_NOTIFICATION") return "SENT";
+  if (action === "EDIT_EVENT_NOTIFICATION") return "UPDATED";
+  if (action === "NOOP_NON_MATERIAL") return "NO CHANGE";
+  if (action === "NOOP_WAIT_EVENT" || (!action && String(row?.state || "").toUpperCase() === "ARMED")) return "WAIT";
+  if (action === "NOOP_SUPERSEDED_NO_PRIOR") return "NO SEND";
+  if (action === "DISABLED" || action === "TELEGRAM_DISABLED") return "DISABLED";
   if (action) return action.replaceAll("_", " ");
   return "—";
 }
@@ -3243,6 +3244,16 @@ function liveAlertKind(row) {
   if (type === "BS_ENTRY") return "SIGNAL · BS ENTRY";
   if (type === "CUSTOM_PLAN") return "SIGNAL · CUSTOM";
   return "ALERT";
+}
+
+function liveAlertBannerSummary(row) {
+  const symbol = String(row?.symbol || "—");
+  const family = liveAlertFamily(row);
+  const stateText = String(row?.state || "UPDATE").replaceAll("_", " ");
+  if (family === "K6" && Number(row?.trigger_count || 0) > 0) {
+    return symbol + " · K6 · BLOCKER CLEARED · trigger #" + Number(row.trigger_count || 0);
+  }
+  return symbol + " · " + family + " · " + stateText;
 }
 
 function liveAlertDetailItem(label, value) {
@@ -3292,9 +3303,17 @@ function openLiveAlertDetail(row) {
     liveAlertDetailItem("Arm Price", fmtPrice(row.arm_price)),
     liveAlertDetailItem("Trigger Count", row.trigger_count || 0),
     liveAlertDetailItem("Triggered", localTime(row.triggered_at)),
-    liveAlertDetailItem("Updated", localTime(row.last_event_at || row.updated_at)),
+    liveAlertDetailItem("Last Event", localTime(row.last_event_at)),
+    liveAlertDetailItem("Updated", localTime(row.updated_at)),
     liveAlertDetailItem("Expires", localTime(row.expires_at))
   );
+  if (family === "K6") {
+    summary.append(
+      liveAlertDetailItem("Opportunity", row.opportunity_id),
+      liveAlertDetailItem("Expected Blocker", row.expected_blocker_code),
+      liveAlertDetailItem("Expected Next", row.expected_next_condition)
+    );
+  }
 
   const plan = row.custom_plan && typeof row.custom_plan === "object" ? row.custom_plan : null;
   planSection.hidden = !plan;
@@ -3365,7 +3384,7 @@ function renderCustomSignalFeed(payload) {
     || payload?.execution_effect !== "NONE"
     || payload?.signal_dev_mixed !== false
   ) {
-    target.innerHTML = '<tr><td colspan="8" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
+    target.innerHTML = '<tr><td colspan="6" class="loading">Custom Signal feed blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     if (banner) banner.hidden = true;
     return;
@@ -3375,7 +3394,7 @@ function renderCustomSignalFeed(payload) {
   if (!activeRows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 8;
+    td.colSpan = 6;
     td.className = "loading";
     td.textContent = "Belum ada notifikasi aktif.";
     tr.appendChild(td);
@@ -3396,29 +3415,28 @@ function renderCustomSignalFeed(payload) {
         }
       });
       const kind = liveAlertKind(row);
-      const eventLabel = [kind, row.public_signal_id || ""].filter(Boolean).join(" · ");
       const family = liveAlertFamily(row);
       const values = [
-        eventLabel,
+        family + " · " + String(row.public_signal_id || "—"),
         row.symbol || "—",
-        family + " · " + String(row.alert_type || "—"),
+        String(row.state || "—").replaceAll("_", " "),
         liveAlertServerEval(row),
-        liveAlertWebDelivery(row),
         liveAlertTelegram(row),
-        row.rule || "—",
-        localTime(row.last_event_at || row.updated_at),
+        localTime(row.updated_at || row.last_event_at),
       ];
       values.forEach((value, index) => {
         const td = document.createElement("td");
         td.textContent = String(value);
-        if (index === 0 && kind.startsWith("SIGNAL")) td.className = "live-alert-signal";
-        if (index === 2) td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
+        if (index === 0) {
+          td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
+          if (kind.startsWith("SIGNAL")) td.classList.add("live-alert-signal");
+        }
         if (index === 3) {
           const normalized = String(value).toUpperCase();
-          if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.className = "neg";
-          else if (normalized.includes("TRIGGER") || normalized.includes("BLOCKER CLEARED")) td.className = "pos";
+          if (normalized.includes("ERROR") || normalized.includes("STALE") || normalized.includes("MISMATCH")) td.classList.add("neg");
+          else if (normalized.includes("TRIGGER") || normalized.includes("BLOCKER CLEARED")) td.classList.add("pos");
         }
-        if (index === 5 && String(value).toUpperCase() === "SENT") td.className = "pos";
+        if (index === 4 && ["SENT", "UPDATED"].includes(String(value).toUpperCase())) td.classList.add("pos");
         tr.appendChild(td);
       });
       target.appendChild(tr);
@@ -3443,12 +3461,8 @@ function renderCustomSignalFeed(payload) {
     const kind = liveAlertKind(latest);
     banner.hidden = false;
     banner.dataset.kind = kind.startsWith("SIGNAL") ? "SIGNAL" : "ALERT";
-    bannerKind.textContent = kind;
-    bannerText.textContent =
-      String(latest.symbol || "—") + " · " +
-      String(latest.alert_type || "—") + " · " +
-      String(latest.state || "UPDATE") +
-      (latest.rule ? " · " + String(latest.rule) : "");
+    bannerKind.textContent = liveAlertFamily(latest) === "K6" ? "EVENT · K6" : kind;
+    bannerText.textContent = liveAlertBannerSummary(latest);
     bannerTime.textContent = localTime(latest.last_event_at || latest.updated_at);
   }
 

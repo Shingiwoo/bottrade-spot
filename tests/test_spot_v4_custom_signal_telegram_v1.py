@@ -491,3 +491,26 @@ def test_live_feed_contains_only_active_notifications_with_human_detail_fields()
         assert row["custom_plan"]["side"]=="LONG"
         assert row["fill_price"]==100.5
         assert row["targets"][0]["label"]=="TP1"
+
+
+def test_superseded_without_prior_telegram_message_never_sends_new_message():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        record={
+            "custom_signal_id":"K5.TEST.UO-old.WAIT_RETEST",
+            "public_signal_id":"CS#999999",
+            "symbol":"TESTUSDT",
+            "alert_type":"BS_CONDITION",
+            "state":"SUPERSEDED",
+            "trigger_count":1,
+            "triggered_at":"2026-10-03T00:01:00Z",
+        }
+        old_token=M._token
+        M._token=lambda:"token"
+        try:
+            result=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M._token=old_token
+        assert result["action"]=="NOOP_SUPERSEDED_NO_PRIOR"
