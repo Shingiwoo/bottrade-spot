@@ -1,6 +1,6 @@
 # Spot V4 — SONAR S3 Persistent Opportunity → Generation Requalification V1
 
-Status: **DEPLOYED / FUNCTIONAL PASS / FORWARD COLLECTION ACTIVE / MODE NORMALIZATION PENDING ROOT**
+Status: **DEPLOYED / RUNTIME CUTOVER PASS / FORWARD COLLECTION ACTIVE / MODE NORMALIZATION COMPLETE**
 Date: **2026-10-03**
 
 ## Objective
@@ -214,4 +214,57 @@ S2 = DEPLOYED / COLLECTING
 S3 = DEPLOYED / COLLECTING
 S3 runtime mode normalization = PENDING ROOT HYGIENE
 S4 = NOT STARTED
+```
+
+
+## Final runtime verification after root mode normalization
+
+Root mode normalization was completed and verified:
+
+```text
+root:root 0644 screener_v33/spot_v4/sonar_persistent_generation_requalification_v1.py
+root:root 0755 scripts/spot_v4_sonar_persistent_generation_requalification_v1.py
+root:root 0755 scripts/spot_v4_external_intelligence_shadow_v1.py
+
+POST_CHMOD_HASH_PARITY = 3 / 3 PASS
+```
+
+A natural Unified-BS cycle after S3 activation has also been observed:
+
+```text
+LAST_TRIGGER              = Sat 2026-10-03 06:45:07 CEST
+S3_EVALUATED_AT           = 2026-10-03T04:46:27.745786Z
+S3_AFTER_ACTIVATION       = TRUE
+TIMER_ACTIVE              = active
+TIMER_ENABLED             = enabled
+SERVICE_RESULT            = success
+SERVICE_EXIT              = 0
+```
+
+Natural forward state:
+
+```text
+S2_LINEAGES                              = 37
+CURRENT_OPPORTUNITY_GROUPS               = 16
+EXACT_PHASE4_JOINS                       = 16
+CANONICAL_GENERATION_GROUPS              = 7
+OPPORTUNITY_WITHOUT_CANONICAL_GENERATION = 9
+NEW_GENERATION_CHALLENGERS               = 0
+WAIT_RETEST                              = 5
+WAIT_REQUALIFICATION                     = 2
+IDENTITY_COLLISIONS                      = 0
+EVENT_COUNT_THIS_CYCLE                   = 7
+EVENTS_TOTAL                             = 9
+```
+
+Observed events are genuine post-activation S3 events. They currently include
+Opportunity observations and requalification state changes. No
+`NEW_GENERATION_FROM_PERSISTENT_OPPORTUNITY` challenger has occurred yet.
+
+Canonical final runtime status:
+
+```text
+FINAL_STATUS = PASS_S3_RUNTIME_CUTOVER_COMPLETE
+S3_STATUS    = DEPLOYED_COLLECTING
+S4_STATUS    = NOT_STARTED
 ```
