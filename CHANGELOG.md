@@ -5,6 +5,10 @@
 - Pre-cutover `sentinelx` crontab contains exactly seven entries and all seven are the approved retirement set; no target process was running at audit time.
 - Replacement paths are healthy: Strategy Forward 1,533 registered / 479 decisive / integrity 0; P4 independent holdout 168 rows with legacy-R5 dependency false; S3 gate PASS; S4 active with 19 tracked / 8 forward Entryable / identity 0.
 - PR-I will remove only the seven user-cron entries with backup + rollback verification. No source deletion, historical evidence deletion, root/futures scheduler mutation, or trading-authority change.
+- PR-I runtime scheduler retirement PASS: all 7 approved legacy `sentinelx` cron entries were removed; current user crontab is empty. Exact pre-cutover crontab backup is preserved for rollback.
+- After the old 13:30 UTC schedule boundary, SGT3/R1/R2/R3/R4/R4.1/R5 artifacts remained frozen while Strategy Forward, P4, S3, and S4 refreshed naturally at 13:31 UTC.
+- Unified BS timer remains active/enabled; no root/futures scheduler mutation, runtime source mutation, or research-history deletion occurred.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/pr_i_scheduler_cleanup_20261003_1328/deploy.receipt.txt`.
 - Release record: `docs/releases/SPOT_V4_PR_I_LEGACY_RESEARCH_SCHEDULER_CLEANUP_20261003.md`.
 
 ## 2026-10-03 — K5 One-Click Blocker Alert
