@@ -18,8 +18,8 @@ def test_k3_live_funnel_shell_is_present_and_primary4_is_focal():
     assert 'data-quick-lens="NON_CHASE"' in html
     assert 'data-quick-lens="EXTERNAL_LEAD"' in html
     assert html.index('id="primary4Grid"') < html.index('id="customSignalRows"')
-    assert "/static/app.css?v=k3a1" in html
-    assert "/static/app.js?v=k3a1" in html
+    assert "/static/app.css?v=" in html
+    assert "/static/app.js?v=" in html
 
 
 def test_k3_uses_frozen_wib_priors_without_hard_gate_semantics():

@@ -438,6 +438,17 @@ function reconciliationSources(row) {
   return sources.length ? sources.map(source => source.replace("CURRENT_CANONICAL_", "")).join(" · ") : "—";
 }
 
+function operationalExplanation(row) {
+  const explanation = row?.operational_explanation || {};
+  return {
+    why: explanation?.why?.text || row?.disposition_reason || "Current reconciliation evidence.",
+    blocker: explanation?.blocker?.text || (row?.current_blocker ? blockerText(row.current_blocker) : "Tidak ada blocker current yang teridentifikasi."),
+    next: explanation?.next?.text || "Pantau perubahan state current; keputusan tetap mengikuti Canonical BS.",
+    blockerCode: explanation?.blocker?.normalized_code || row?.current_blocker || "NO_ACTIVE_BLOCKER",
+    nextCondition: explanation?.next?.condition || "MONITOR_CURRENT_STATE",
+  };
+}
+
 function renderPrimary4(payload) {
   const target = $("primary4Grid");
   if (!target) return;
@@ -459,8 +470,8 @@ function renderPrimary4(payload) {
     }
 
     if (!quickLensMatches(row)) card.classList.add("lens-dim");
-    const blocker = row.current_blocker ? blockerText(row.current_blocker) : "Tidak ada blocker aktif";
     const disposition = statusLabel(row.current_disposition);
+    const op = operationalExplanation(row);
     card.innerHTML = `
       <div class="primary-card-top">
         <span class="primary-slot">#${slot}</span>
@@ -468,13 +479,14 @@ function renderPrimary4(payload) {
       </div>
       <div class="primary-symbol">${safeText(row.symbol)}</div>
       <div class="primary-source-line">${safeText(reconciliationSources(row))}</div>
-      <dl class="primary-facts">
-        <div><dt>Plan</dt><dd>${safeText(row.plan_status || "—")}</dd></div>
-        <div><dt>Blocker</dt><dd>${safeText(blocker)}</dd></div>
-        <div><dt>Evidence</dt><dd>${safeText(row.fast_strength_state || row.identity_quality || "—")}</dd></div>
+      <dl class="primary-facts operational-facts">
+        <div><dt>WHY</dt><dd>${safeText(op.why)}</dd></div>
+        <div><dt>BLOCKER</dt><dd>${safeText(op.blocker)}</dd></div>
+        <div><dt>NEXT</dt><dd>${safeText(op.next)}</dd></div>
       </dl>
+      <div class="operational-codes">${safeText(op.blockerCode)} · ${safeText(op.nextCondition)}</div>
       <div class="primary-card-footer">
-        <span class="muted">Presentation priority · BS authority unchanged</span>
+        <span class="muted">${safeText(row.plan_status || "Presentation priority")} · BS authority unchanged</span>
         <button class="btn mini primary-open-candidate" type="button">OPEN</button>
       </div>`;
     card.querySelector(".primary-open-candidate")?.addEventListener("click", () => openCandidateWorkspace(row, "PRIMARY4"));
@@ -512,11 +524,15 @@ function renderReconciliationGroups(payload) {
     const item = document.createElement("button");
     item.type = "button";
     item.className = "reconciliation-mini-row";
+    const op = operationalExplanation(row);
     item.innerHTML = `
       <span class="reconciliation-group">${safeText(reconciliationGroup(row))}</span>
       <strong>${safeText(row.symbol)}</strong>
       <span>${safeText(statusLabel(row.current_disposition))}</span>
-      <small>${safeText(row.exclusion_reason || row.current_blocker || "protected candidate")}</small>`;
+      <small><b>WHY</b> ${safeText(op.why)}</small>
+      <small><b>BLOCKER</b> ${safeText(op.blocker)}</small>
+      <small><b>NEXT</b> ${safeText(op.next)}</small>`;
+    item.title = `WHY: ${op.why}\nBLOCKER: ${op.blocker}\nNEXT: ${op.next}`;
     item.addEventListener("click", () => openCandidateWorkspace(row, "RECONCILIATION_" + reconciliationGroup(row).replace(" ", "_")));
     target.appendChild(item);
   });

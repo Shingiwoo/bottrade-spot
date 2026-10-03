@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 MODEL = "SPOT_V4_CANDIDATE_RECONCILIATION_READ_MODEL_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 DISPOSITIONS = {
     "PRIORITY_NOW",
@@ -138,6 +138,262 @@ def _flag_from_text(row: dict, *values: Any):
         flags["near"] = True
     if any(token in text for token in ("VERTICAL", "PARABOLIC", "HIGH_24H_EXTENSION", "EXTENDED", "CHASE")):
         flags["extended"] = True
+
+
+
+_SOURCE_LABELS = {
+    "PURE_BS": "Pure BS",
+    "FRESH_ROTATION": "Fresh Rotation",
+    "FAST_STRENGTH": "Fast Strength",
+    "EARLY_EVIDENCE": "Early Evidence",
+    "COINSONAR_V2": "external Sonar",
+    "CURRENT_CANONICAL_PLAN": "current Canonical Plan",
+    "CURRENT_CANONICAL_READY": "current Canonical READY",
+    "RECENT_CANONICAL_READY": "recent Canonical READY",
+    "MARKET_MOVER": "Market Mover",
+}
+
+_BLOCKER_RULES = (
+    (
+        ("HIGH_24H_EXTENSION", "PARABOLIC", "VERTICAL", "EXTENDED", "CHASE"),
+        "CHASE_EXTENDED",
+        "Lokasi sudah extended / berisiko chase.",
+        "Tunggu structural reset atau retest sehat, lalu revalidasi opportunity.",
+        "STRUCTURAL_RESET_OR_HEALTHY_RETEST",
+    ),
+    (
+        ("WAIT_RECLAIM", "RECLAIM_REQUIRED", "RECLAIM"),
+        "WAIT_RECLAIM",
+        "Reclaim level belum terkonfirmasi.",
+        "Tunggu reclaim level lalu hold/acceptance sebelum evaluasi entry ulang.",
+        "RECLAIM_AND_HOLD",
+    ),
+    (
+        ("WAIT_RETEST", "RETEST_REQUIRED", "RETEST"),
+        "WAIT_RETEST",
+        "Retest belum terkonfirmasi.",
+        "Tunggu retest sehat bertahan dan acceptance sesuai struktur.",
+        "HEALTHY_RETEST_ACCEPTANCE",
+    ),
+    (
+        ("FRESH_5M_REQUALIFICATION_REQUIRED", "WAIT_REQUALIFICATION", "REQUALIFICATION"),
+        "WAIT_REQUALIFICATION",
+        "Requalification fresh belum lengkap.",
+        "Tunggu requalification fresh pada struktur trigger lalu evaluasi ulang.",
+        "FRESH_REQUALIFICATION",
+    ),
+    (
+        ("WAIT_BOS", "BOS_REQUIRED", "BREAKOUT_CONFIRMATION"),
+        "WAIT_BOS",
+        "Break of Structure belum terkonfirmasi.",
+        "Tunggu BOS valid dan acceptance setelah break sebelum entry.",
+        "BOS_CONFIRMATION",
+    ),
+    (
+        ("WAIT_15M_HL", "15M_HL_REQUIRED"),
+        "WAIT_15M_HL",
+        "Higher Low 15M belum terkonfirmasi.",
+        "Tunggu HL 15M terbentuk dan bertahan sebelum re-evaluasi.",
+        "HL_15M_CONFIRMATION",
+    ),
+    (
+        ("NO_ROOM", "WAIT_ROOM", "ROOM_INSUFFICIENT"),
+        "NO_ROOM",
+        "Room menuju resistance/target belum memadai.",
+        "Tunggu resistance terlewati atau room kembali terbuka.",
+        "ROOM_REOPENED",
+    ),
+    (
+        ("FLOW_WEAK", "WAIT_FLOW", "FLOW_NOT_CONFIRMED"),
+        "FLOW_WEAK",
+        "Flow belum cukup mendukung entry.",
+        "Tunggu flow kembali positif/terkonfirmasi pada evidence current.",
+        "FLOW_RECOVERY",
+    ),
+    (
+        ("RS_WEAK", "WAIT_RS", "RELATIVE_STRENGTH_WEAK"),
+        "RS_WEAK",
+        "Relative strength belum cukup mendukung.",
+        "Tunggu relative strength pulih dan kembali terkonfirmasi.",
+        "RS_RECOVERY",
+    ),
+    (
+        ("WAIT_GEOMETRY", "GEOMETRY_NOT_READY", "INVALID_GEOMETRY"),
+        "WAIT_GEOMETRY",
+        "Entry / invalidation / target geometry belum lengkap.",
+        "Tunggu geometry plan valid sebelum opportunity dianggap entryable.",
+        "VALID_PLAN_GEOMETRY",
+    ),
+    (
+        ("STALE", "SOURCE_STALE"),
+        "STALE_EVIDENCE",
+        "Evidence current sudah stale.",
+        "Tunggu refresh BS/evidence fresh sebelum mengambil keputusan baru.",
+        "FRESH_EVIDENCE",
+    ),
+    (
+        ("INVALID", "HARD_BLOCK"),
+        "CURRENT_INVALID",
+        "State current invalid atau hard-blocked.",
+        "Tunggu opportunity baru atau requalification yang membentuk state valid baru.",
+        "NEW_VALID_STATE",
+    ),
+)
+
+_GENERIC_PROPAGATION_CODES = {
+    "PHASE5_NOT_ENTRYABLE",
+    "PHASE6_NOT_QUALIFIED",
+    "PHASE7_NOT_COMPLETE",
+    "PHASE8_NOT_READY",
+    "WAIT_ENTRY_POLICY",
+    "WAIT_FINAL_QUALIFICATION",
+    "WAIT_TARGET_EXIT_PLAN",
+}
+
+
+def _source_summary(row: dict) -> tuple[list[str], str]:
+    sources = [
+        _SOURCE_LABELS.get(str(source), str(source).replace("_", " ").title())
+        for source in sorted(row.get("source_membership") or [])
+    ]
+    compact = " + ".join(sources[:4])
+    if len(sources) > 4:
+        compact += f" +{len(sources) - 4}"
+    return sources, compact or "current reconciliation evidence"
+
+
+def _specific_blocker(row: dict) -> dict:
+    raw = [str(code) for code in row.get("current_blockers") or [] if code]
+    if row.get("current_blocker") and str(row["current_blocker"]) not in raw:
+        raw.insert(0, str(row["current_blocker"]))
+    if row.get("extension_flag"):
+        raw.insert(0, str(row["extension_flag"]))
+
+    upper = [code.upper() for code in raw]
+    combined = " ".join(upper)
+    for tokens, normalized, blocker_text, next_text, next_condition in _BLOCKER_RULES:
+        if any(token in combined for token in tokens):
+            matched = next(
+                (raw[index] for index, code in enumerate(upper) if any(token in code for token in tokens)),
+                normalized,
+            )
+            return {
+                "code": matched,
+                "normalized_code": normalized,
+                "text": blocker_text,
+                "next_text": next_text,
+                "next_condition": next_condition,
+                "specific": True,
+            }
+
+    specific_raw = [
+        code for code in raw
+        if code.upper() not in _GENERIC_PROPAGATION_CODES
+        and not code.upper().startswith("EXACT_PHASE")
+        and not code.upper().startswith("CANONICAL_")
+        and not code.upper().startswith("STRATEGY_PROFILE_")
+        and not code.upper().startswith("PAPER_TELEGRAM_")
+        and not code.upper().startswith("POST_CUTOVER")
+        and not code.upper().endswith("_COMPLETE")
+        and "READY_AUTHORITY_ACTIVE" not in code.upper()
+        and "_IMMUTABLE" not in code.upper()
+        and "_PROMOTED_" not in code.upper()
+        and not code.upper().endswith("_EXPLICIT_NULL")
+    ]
+    if specific_raw:
+        code = specific_raw[0]
+        return {
+            "code": code,
+            "normalized_code": code.upper(),
+            "text": str(code).replace("_", " ").capitalize() + ".",
+            "next_text": "Tunggu kondisi blocker current berubah berdasarkan evidence BS berikutnya.",
+            "next_condition": "CURRENT_BLOCKER_TRANSITION",
+            "specific": True,
+        }
+
+    propagation_raw = [
+        code for code in raw
+        if code.upper() in _GENERIC_PROPAGATION_CODES
+        or "_NOT_" in code.upper()
+        or code.upper().startswith("WAIT_")
+    ]
+    if propagation_raw:
+        return {
+            "code": propagation_raw[0],
+            "normalized_code": "CANONICAL_PLAN_INCOMPLETE",
+            "text": "Canonical plan belum mencapai fase entryable.",
+            "next_text": "Tunggu fase BS berikutnya lengkap; jangan bypass gate canonical.",
+            "next_condition": "CANONICAL_PLAN_ADVANCE",
+            "specific": False,
+        }
+
+    return {
+        "code": None,
+        "normalized_code": "NO_SPECIFIC_BLOCKER_EXPOSED",
+        "text": "Blocker entry spesifik belum diekspos oleh evidence current.",
+        "next_text": "Pantau state BS berikutnya atau buka Candidate Workspace; jangan infer blocker yang tidak tersedia.",
+        "next_condition": "WAIT_FOR_SPECIFIC_CURRENT_BLOCKER",
+        "specific": False,
+    }
+
+
+def _operational_explanation(row: dict, disposition: str) -> dict:
+    source_labels, source_summary = _source_summary(row)
+    state = str(row.get("fast_strength_state") or "").strip()
+    blocker = _specific_blocker(row)
+
+    if disposition == "PRIORITY_NOW":
+        why = "Canonical READY aktif pada opportunity current."
+        blocker = {
+            "code": None,
+            "normalized_code": "NO_CANONICAL_ENTRY_BLOCKER",
+            "text": "Tidak ada blocker entry canonical aktif.",
+            "next_text": "Gunakan plan READY canonical; execution authority tetap di luar read-model ini.",
+            "next_condition": "FOLLOW_CURRENT_READY_PLAN",
+            "specific": True,
+        }
+    elif disposition == "NEAR_ENTRY":
+        why = "Opportunity current sudah berada di jalur retest / requalification dekat entry."
+    elif disposition == "REENTRY_WATCH":
+        why = "Opportunity current masih valid untuk dipantau pada jalur reclaim / re-entry."
+    elif disposition == "CAPTURED_BUT_EXTENDED":
+        why = "Pergerakan terdeteksi, tetapi lokasi current sudah extended sehingga anti-chase berlaku."
+    elif disposition == "CURRENTLY_INVALID":
+        why = "Opportunity terdeteksi tetapi state BS current invalid atau hard-blocked."
+    elif disposition == "STALE_OR_SUPERSEDED":
+        why = "Evidence terlindungi ada, tetapi freshness/identity tidak cukup untuk dianggap current."
+    elif disposition == "HISTORY_ONLY":
+        why = "Ada riwayat READY, tetapi tidak terikat ke opportunity current."
+    else:
+        why = "Opportunity current tetap protected sambil evidence entry membangun."
+
+    evidence_bits = []
+    if state:
+        evidence_bits.append(f"state {state}")
+    if source_summary:
+        evidence_bits.append(source_summary)
+    if evidence_bits:
+        why += " Evidence: " + " · ".join(evidence_bits) + "."
+
+    return {
+        "why": {
+            "text": why,
+            "basis": source_labels,
+        },
+        "blocker": {
+            "code": blocker["code"],
+            "normalized_code": blocker["normalized_code"],
+            "text": blocker["text"],
+            "specific": blocker["specific"],
+        },
+        "next": {
+            "condition": blocker["next_condition"],
+            "text": blocker["next_text"],
+        },
+        "source": "CURRENT_RECONCILIATION_AND_BS_EVIDENCE",
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+    }
 
 
 def _final_disposition(row: dict) -> tuple[str, str]:
@@ -500,6 +756,7 @@ def build_candidate_reconciliation(
         if not row["source_membership"]:
             continue
         disposition, reason = _final_disposition(row)
+        operational_explanation = _operational_explanation(row, disposition)
         if disposition not in DISPOSITIONS:
             raise ValueError(f"INVALID_RECONCILIATION_DISPOSITION:{disposition}")
         rendered.append({
@@ -511,6 +768,7 @@ def build_candidate_reconciliation(
             "protected_reason": sorted(row["protected_reason"]),
             "current_disposition": disposition,
             "disposition_reason": reason,
+            "operational_explanation": operational_explanation,
             "included_in_primary_4": None,
             "exclusion_reason": "PRIMARY4_SELECTOR_NOT_ACTIVE_K1",
             "primary4_selection_state": "NOT_EVALUATED_K1",
