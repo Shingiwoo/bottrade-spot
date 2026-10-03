@@ -300,3 +300,61 @@ Alert | Coin | State | Server Eval | Telegram | Update
 ~~~
 
 Long rule/blocker detail remains available in the click-through modal. The Live event banner now describes the last actual event rather than combining a previous trigger rule with a current re-armed state. K6 modal detail includes exact opportunity/blocker/next evidence.
+
+
+## K6 superseded identity + compact Live production closeout — 2026-10-04
+
+~~~text
+FINAL_STATUS = PASS_P7_K6_SUPERSEDED_COMPACT_LIVE_CUTOVER
+DEPLOY_SHA = 1275ae8355685e323587f45508fb8a345393a3c1
+PREVIOUS_PRESENTATION = fb37efdd8f70f3461e4ffdb475cbced0371eea9c
+CURRENT_PRESENTATION = 1275ae8355685e323587f45508fb8a345393a3c1
+PREVIOUS_CUSTOM_SIGNAL = ceaf74abb1c35ad6f7f71330fd95d5b946f48f26
+CURRENT_CUSTOM_SIGNAL = 1275ae8355685e323587f45508fb8a345393a3c1
+K6_SUPERSEDED_TERMINAL = YES
+ARK_CS000011_ACTIVE_FEED = NO
+COMPACT_LIVE_COLUMNS = 6
+LONG_RULE_IN_TABLE = NO
+BANNER_LAST_EVENT_SEMANTICS = YES
+SERVER_EVIDENCE_DELETE = NO
+TELEGRAM_SUPERSESSION_NEW_SEND = NO
+Custom Signal timer = active + enabled
+Tracker Result = success
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent production verification confirmed HTTP 200 for Live, health, Account UI/API, Custom Signal feed, and Candidate Workspace. Runtime source parity passed 5/5 for the three presentation files and two Custom Signal files.
+
+ARKUSDT `CS#000011` transitioned from its old repeated exact identity to a terminal identity-lifecycle state:
+
+~~~text
+state = SUPERSEDED
+tracker_state = OPPORTUNITY_IDENTITY_SUPERSEDED
+last_eval_result = OPPORTUNITY_IDENTITY_SUPERSEDED
+superseded_by_opportunity_id = UO-1dfefd3fd97646dfa620
+~~~
+
+The old K6 row is no longer present in the active Live feed. Durable evidence remains on disk; this is not a trading INVALID decision and does not mutate Canonical READY, PAPER, BE, or LIVE orders.
+
+The Live alert table is now compact:
+
+~~~text
+Alert | Coin | State | Server Eval | Telegram | Update
+~~~
+
+Long rule text remains available only in the click-through detail modal. The top banner now summarizes the last actual event instead of combining a historical trigger rule with the current re-armed state.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_K6_SUPERSEDED-1275ae83-20261003T235125Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-k6-superseded-compact-live-20261003T235125.461344Z-1442942
+canonical/frix log sha256 = 2f02716066ec36b4383ccc6757559d55b5f6b5e6c8504eaa19f0d8d839752629
+~~~
