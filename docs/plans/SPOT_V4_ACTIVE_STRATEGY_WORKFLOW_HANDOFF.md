@@ -1,3 +1,23 @@
+## P6 A4.2 FOUR-CHAR SYMBOL FIX DEPLOYED
+
+The first A4.2 live run failed on valid Binance Spot symbol `ARBU` because the
+shared parser required symbol length >= 5.
+
+~~~text
+PR = 678
+DEPLOY_SHA = 3b40c21fe7bf5e9d6cfc73aaa14b45d2c1041e3e
+runtime tests = 18/18 PASS
+source/runtime parity = 2/2 PASS
+~~~
+
+Rerun:
+
+~~~bash
+sudo /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_reconciliation_root_cause_v1.sh
+~~~
+
+No accounting conclusion should be drawn from the failed pre-fix run.
+
 ## P6 A4.2 ALTERNATE-PAIR FORENSIC DEPLOYED
 
 ~~~text
