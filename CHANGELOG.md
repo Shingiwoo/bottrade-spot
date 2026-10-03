@@ -3871,3 +3871,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Existing `/`, `/health`, `/performance`, and `/api/v2/performance` remain HTTP 200.
 - Deployment receipt updated to `ACTIVE_ACCEPTANCE_PASS`.
 - Final status: `PASS_P6_A5_ACCOUNT_UI`.
+
+## 2026-10-03 — Account Performance V1.1
+
+- Removed current-price >= $1 as an admission rule for realized trade PnL.
+- Closed trades are now selected from SELL fills in the active daily/weekly/monthly report windows.
+- Low-priced assets are included when their closed-trade cost basis can be proven.
+- Added read-only Binance Fiat Payments sell history (`transactionType=1`) as cash-out evidence.
+- Fiat sell is reported as cash-out / WD-equivalent, never trading loss.
+- Account UI now displays total Cash Out / WD including crypto withdrawal plus fiat sell.
+- No BS/BE/READY/PAPER/Telegram execution authority changes.

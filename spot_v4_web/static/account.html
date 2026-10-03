@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Account Performance · Binance Read Only</title>
   <link rel="stylesheet" href="/static/app.css?v=10a61">
-  <link rel="stylesheet" href="/static/account.css?v=1">
+  <link rel="stylesheet" href="/static/account.css?v=2">
 </head>
 <body><div class="shell account-shell">
   <header class="topbar">
@@ -16,7 +16,7 @@
       <a class="btn secondary" href="/research">Analytical Research</a>
     </nav><button class="btn secondary" id="refresh">Refresh</button></div>
   </header>
-  <p class="performance-note">Actual Binance account · deposit bukan profit · withdrawal bukan loss · realized trade PnL hanya untuk simbol current price ≥ $1 yang cost basis-nya dapat dibuktikan. Coin &lt; $1 tetap masuk NAV.</p>
+  <p class="performance-note">Actual Binance account · deposit bukan profit · cash out/WD bukan loss · semua closed trade dalam periode laporan dihitung jika cost basis dapat dibuktikan, termasuk coin &lt; $1.</p>
 
   <section class="metrics account-metrics">
     <article><span>Account NAV</span><strong id="nav">—</strong><small>Spot + Flexible Earn</small></article>
@@ -26,9 +26,9 @@
   </section>
 
   <section class="period-grid">
-    <article class="panel period-card" data-period="daily"><div class="period-kicker">HARI INI</div><h2 id="dailyLabel">—</h2><strong class="pnl-value" id="dailyPnl">—</strong><div class="period-meta" id="dailyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="dailyDeposit">—</strong></div><div class="flow-row"><span>WD</span><strong id="dailyWd">—</strong></div></article>
-    <article class="panel period-card" data-period="weekly"><div class="period-kicker">MINGGU INI</div><h2 id="weeklyLabel">—</h2><strong class="pnl-value" id="weeklyPnl">—</strong><div class="period-meta" id="weeklyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="weeklyDeposit">—</strong></div><div class="flow-row"><span>WD</span><strong id="weeklyWd">—</strong></div></article>
-    <article class="panel period-card" data-period="monthly"><div class="period-kicker">BULAN INI</div><h2 id="monthlyLabel">—</h2><strong class="pnl-value" id="monthlyPnl">—</strong><div class="period-meta" id="monthlyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="monthlyDeposit">—</strong></div><div class="flow-row"><span>WD</span><strong id="monthlyWd">—</strong></div></article>
+    <article class="panel period-card" data-period="daily"><div class="period-kicker">HARI INI</div><h2 id="dailyLabel">—</h2><strong class="pnl-value" id="dailyPnl">—</strong><div class="period-meta" id="dailyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="dailyDeposit">—</strong></div><div class="flow-row"><span>Cash Out / WD</span><strong id="dailyWd">—</strong></div></article>
+    <article class="panel period-card" data-period="weekly"><div class="period-kicker">MINGGU INI</div><h2 id="weeklyLabel">—</h2><strong class="pnl-value" id="weeklyPnl">—</strong><div class="period-meta" id="weeklyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="weeklyDeposit">—</strong></div><div class="flow-row"><span>Cash Out / WD</span><strong id="weeklyWd">—</strong></div></article>
+    <article class="panel period-card" data-period="monthly"><div class="period-kicker">BULAN INI</div><h2 id="monthlyLabel">—</h2><strong class="pnl-value" id="monthlyPnl">—</strong><div class="period-meta" id="monthlyMeta">—</div><div class="flow-row"><span>Deposit</span><strong id="monthlyDeposit">—</strong></div><div class="flow-row"><span>Cash Out / WD</span><strong id="monthlyWd">—</strong></div></article>
   </section>
 
   <section class="panel">
@@ -42,5 +42,5 @@
   </section>
 
   <footer><span>Read only · Presentation only · BE tidak tersambung</span><span id="footerStatus">—</span></footer>
-</div><script src="/static/account.js?v=1"></script></body>
+</div><script src="/static/account.js?v=2"></script></body>
 </html>

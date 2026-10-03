@@ -15,7 +15,7 @@ function renderPeriod(name,p){
   const pnl=$(`${name}Pnl`); pnl.textContent=money(t.net_realized_trading_result_usdt); pnl.className=`pnl-value ${pnlClass(t.net_realized_trading_result_usdt)}`;
   $(`${name}Meta`).textContent=`${t.realized_sell_fill_count??0} sell fills · WR ${pct(t.win_rate_pct)} · PF ${t.profit_factor??'—'}`;
   $(`${name}Deposit`).textContent=plainMoney(c.direct_usdt_deposit_amount);
-  $(`${name}Wd`).textContent=plainMoney(c.direct_usdt_wallet_outflow);
+  $(`${name}Wd`).textContent=plainMoney(c.total_usdt_cash_out_including_fiat_sell);
 }
 
 function renderDaily(rows){
@@ -29,11 +29,11 @@ function render(data){
   const a=data.account_snapshot||{}, s=data.trade_scope||{}, periods=data.periods||{};
   $('nav').textContent=plainMoney(a.account_nav_usdt); $('cash').textContent=plainMoney(a.available_cash_usdt); $('held').textContent=plainMoney(a.held_asset_value_usdt);
   $('scopeStatus').textContent=data.result_scope?.realized_trading_result||'—';
-  $('scopeDetail').textContent=`${s.included_realized_pnl_symbol_count??0}/${s.eligible_symbol_count??0} simbol ≥ $1 included`;
+  $('scopeDetail').textContent=`${s.included_realized_pnl_symbol_count??0}/${s.report_symbol_count??0} sold symbols included`;
   renderPeriod('daily',periods.daily); renderPeriod('weekly',periods.weekly); renderPeriod('monthly',periods.monthly);
   renderDaily(data.daily_trade_series||[]);
   $('reportTime').textContent=data.report_end_wib?`As of ${new Date(data.report_end_wib).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB`:'—';
-  $('scopeCards').innerHTML=[['Filter detail',`≥ ${s.detail_price_filter_usdt??1} USDT`],['Eligible symbols',s.eligible_symbol_count],['Included PnL',s.included_realized_pnl_symbol_count],['Blocked',s.blocked_realized_pnl_symbol_count],['Excluded < $1',s.low_price_excluded_symbol_count],['Excluded fills < $1',s.low_price_excluded_fill_count_in_a3_2]].map(([k,v])=>`<div><span>${esc(k)}</span><strong>${esc(v??'—')}</strong></div>`).join('');
+  $('scopeCards').innerHTML=[['Report sell symbols',s.report_symbol_count],['Included PnL',s.included_realized_pnl_symbol_count],['Blocked',s.blocked_realized_pnl_symbol_count],['Closed-trade symbols < $1',s.low_price_report_symbol_count],['Closed-trade symbols ≥ $1',s.high_price_report_symbol_count],['Sell fills in cohort',s.report_sell_fill_count_in_a3_2]].map(([k,v])=>`<div><span>${esc(k)}</span><strong>${esc(v??'—')}</strong></div>`).join('');
   const included=(data.included_realized_pnl_symbols||[]).map(x=>`<span class="pill early">${esc(x)}</span>`).join(' ')||'<span class="muted">Tidak ada</span>';
   const blocked=(data.blocked_realized_pnl_symbols||[]).map(x=>`<div class="blocked-symbol"><strong>${esc(x.symbol)}</strong><span>${esc(x.blocker)}</span></div>`).join('')||'<span class="muted">Tidak ada blocked symbol</span>';
   $('symbolScope').innerHTML=`<h3>Included</h3><div class="symbol-pills">${included}</div><h3>Blocked</h3>${blocked}`;
