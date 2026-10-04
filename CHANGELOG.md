@@ -4501,3 +4501,19 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Preserved legacy operator terms while clarifying unpromoted Strategy/Profile
   semantics.
 - No API, selection, READY, Paper, Telegram, BE or LIVE-order behavior changed.
+
+
+## 2026-10-05 — Live UI Arti Istilah V2 production closeout
+
+- Deployed exact merge SHA `9ebc7c8cb0fad8ce5eddfb3d1644f216f6f45e38` as the immutable presentation release.
+- Verified presentation Git/runtime parity **40/40 PASS** and all three
+  production HTTP surfaces returned 200.
+- Independently confirmed the glossary V2 static contract is active, including
+  sector search/navigation and Weekly Macro M1–M9 terminology.
+- Confirmed Custom Signal remained on
+  `2a88fec1b6ac917894eff4cc309777bcb1251a17`.
+- Confirmed Unified BS and Custom Signal timers remained active/enabled and
+  retired Macro Shadow remained inactive/disabled.
+- Confirmed current Macro Context remained presentation-only with
+  decision_authority/ready_effect/execution_effect all NONE.
+- No READY, Paper, canonical Telegram, BE or LIVE-order behavior changed.
