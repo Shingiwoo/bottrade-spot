@@ -1509,3 +1509,48 @@ already-aggregated daily rows. An explicit numeric tolerance must be frozen;
 P6 is not marked PASS until that contract is documented and tested.
 
 P7 was not started.
+
+
+### P6 resume checkpoint — NAV benchmark valid / numeric tolerance frozen
+
+Operator benchmark:
+
+\`\`\`text
+NAV_BENCH_MS=2462.990
+STATUS=PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV
+EVALUATED_AT=2026-10-04T16:34:12.845825Z
+VALUATION_COMPLETE=True
+HISTORY_INGESTION_ENABLED=False
+\`\`\`
+
+Conclusion:
+
+- live A2 refresh completed in ~2.463 seconds;
+- the 3-minute shadow cadence has ample headroom relative to the frozen 5-minute
+  NAV FRESH target;
+- no historical ingestion occurred;
+- the prior NAV benchmark blocker is CLOSED.
+
+Frozen numeric parity tolerance for historical period acceptance:
+
+\`\`\`text
+PERIOD_PARITY_ABS_TOLERANCE_USDT = 1E-24 USDT
+\`\`\`
+
+Observed frozen V1/V2 deltas before freezing the contract:
+
+\`\`\`text
+weekly GP   = 0E-25
+weekly GL   = 0E-25
+weekly NET  = 1.1E-26
+monthly GP  = 0E-26
+monthly GL  = 2E-26
+monthly NET = 2E-26
+\`\`\`
+
+The tolerance is acceptance-only. Stored/report values remain unrounded.
+
+Remaining P6 blocker: raw fiat-payment event provenance. V1 uses
+\`GET /sapi/v1/fiat/payments\` with \`transactionType=1\` and aggregates
+successful rows by \`obtainAmount\` USDT. The V2 accepted cashflow ledger does
+not yet persist those raw events/timestamps.
