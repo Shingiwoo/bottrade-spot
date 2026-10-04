@@ -1583,3 +1583,15 @@ primitive mismatches and zero extra rows. Cursor and inventory state remained
 unchanged through refresh and rollover.
 
 P5 remains source/local-state acceptance only; no scheduler/runtime authority was enabled.
+
+
+## Account Performance V2 — P6 blocked checkpoint — 2026-10-04
+
+Source head \`4fddc11f61d0643813cc04d02a9839a1e5ef9680\` implements local
+weekly/monthly aggregation, NAV freshness, gated V2 Web read model and shadow
+scheduler definitions. Validation is 95/95 PASS, but P6 is **not accepted**.
+
+Blockers are (a) missing raw fiat cash-out event provenance in V2 bootstrap and
+(b) privileged live NAV benchmark/shadow activation unavailable through current
+SentinelX sudo policy. V1 remains the Web default. No runtime/service/timer or
+trading authority changed.
