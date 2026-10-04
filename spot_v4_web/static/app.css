@@ -1056,8 +1056,8 @@ footer {
 }
 
 .glossary-dialog {
-  width: min(920px, 92vw);
-  max-height: 82vh;
+  width: min(1040px, 94vw);
+  max-height: 86vh;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -1065,6 +1065,7 @@ footer {
   color: var(--text);
   padding: 0;
   box-shadow: 0 22px 60px rgba(0,0,0,.45);
+  scroll-behavior: smooth;
 }
 
 .glossary-dialog::backdrop {
@@ -1074,7 +1075,7 @@ footer {
 .glossary-head {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -1088,7 +1089,132 @@ footer {
   margin-top: 2px;
 }
 
+.glossary-tools {
+  position: sticky;
+  top: 84px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15,24,33,.98);
+}
+
+.glossary-search {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.glossary-search input {
+  width: 100%;
+  min-height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 9px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.glossary-search input:focus {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.glossary-count {
+  align-self: center;
+  color: var(--muted);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.glossary-sector-nav {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.glossary-sector-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 7px;
+  background: var(--panel2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 7.75px;
+  cursor: pointer;
+}
+
+.glossary-sector-chip:hover,
+.glossary-sector-chip:focus-visible {
+  color: var(--text);
+  border-color: var(--accent);
+  outline: none;
+}
+
 .glossary-body {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
+  background: rgba(5,10,15,.35);
+}
+
+.glossary-sector {
+  scroll-margin-top: 160px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--panel2);
+}
+
+.glossary-sector-head {
+  display: grid;
+  grid-template-columns: 32px minmax(0,1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,.018);
+}
+
+.glossary-sector-order {
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  border: 1px solid rgba(79,205,224,.32);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.glossary-sector-head h3 {
+  margin: 0;
+  font-size: 10px;
+}
+
+.glossary-sector-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.35;
+}
+
+.glossary-sector-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0,1fr));
   gap: 1px;
@@ -1099,7 +1225,7 @@ footer {
 
 .glossary-row {
   display: grid;
-  grid-template-columns: minmax(100px,.65fr) minmax(0,1.7fr);
+  grid-template-columns: minmax(105px,.72fr) minmax(0,1.8fr);
   gap: 9px;
   padding: 8px 10px;
   background: var(--panel2);
@@ -1109,13 +1235,24 @@ footer {
   margin: 0;
   font-weight: 700;
   font-size: 9px;
+  overflow-wrap: anywhere;
 }
 
 .glossary-row dd {
   margin: 0;
   color: var(--muted);
   font-size: 8.5px;
-  line-height: 1.35;
+  line-height: 1.4;
+}
+
+.glossary-empty {
+  margin: 10px;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 9px;
 }
 
 @media (max-width: 900px) {
@@ -1126,8 +1263,35 @@ footer {
   .blocker-step-status {
     grid-column: 2;
   }
-  .glossary-body {
+  .glossary-tools {
+    top: 95px;
     grid-template-columns: 1fr;
+  }
+  .glossary-count {
+    justify-self: start;
+  }
+  .glossary-sector-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .glossary-dialog {
+    width: 96vw;
+    max-height: 90vh;
+  }
+  .glossary-head {
+    gap: 8px;
+  }
+  .glossary-tools {
+    top: 104px;
+  }
+  .glossary-search {
+    grid-template-columns: 1fr;
+  }
+  .glossary-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
   }
 }
 

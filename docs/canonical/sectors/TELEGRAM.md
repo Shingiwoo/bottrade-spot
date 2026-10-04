@@ -850,3 +850,12 @@ SHA 20781e48e9461814fff7513fb2d3c4479aaafe42.
 CANONICAL_TELEGRAM_MUTATION=NO
 CUSTOM_SIGNAL_RELEASE_UNCHANGED=YES
 ALERT_CONDITION_CHANGE=NO
+
+
+## Arti Istilah V2 — Telegram non-change — 2026-10-05
+
+The sectorized glossary explains Telegram topics and delivery semantics but
+does not change message generation, routing, trigger signatures, lifecycle
+editing, or canonical READY ownership.
+
+CANONICAL_TELEGRAM_MUTATION=NO

@@ -4491,3 +4491,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Confirmed Unified BS and Custom Signal timers stayed active/enabled and the
   retired Macro Shadow stayed inactive.
 - No READY, Paper, canonical Telegram, BE or LIVE-order behavior changed.
+
+
+## 2026-10-05 — Live UI Arti Istilah V2
+
+- Replaced the flat glossary with a 12-group taxonomy aligned to canonical sector ownership.
+- Added search, sector navigation, result count and responsive grouped layout.
+- Added Weekly Macro M1–M9 terminology and explicit authority boundaries.
+- Preserved legacy operator terms while clarifying unpromoted Strategy/Profile
+  semantics.
+- No API, selection, READY, Paper, Telegram, BE or LIVE-order behavior changed.
