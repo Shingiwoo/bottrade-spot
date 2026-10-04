@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P7 PRE-CUTOVER PASS — ROOT CUTOVER PENDING**
+Status: **TRACKING PR / P7 PASS — PRODUCTION V2 ACTIVE**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -775,7 +775,7 @@ If a step fails or reaches the 20-minute stop:
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
 | P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
-| P7 | IN_PROGRESS | 2026-10-05 | `be5e4565b525...` | 109/109 + opening-basis guard receipt | Accounting blocker closed; root cutover/natural cycle/rollback pending |
+| P7 | PASS | 2026-10-05 | `bd30faee84ba...` | root cutover + natural cycle + rollback + recutover PASS | Production V2 active; rollback verified |
 
 ## 21. Definition of final success
 
@@ -1895,3 +1895,57 @@ after V1 restoration is verified.
 P7 remains IN_PROGRESS. The stale drop-in from the failed attempt must be
 removed by root after verifying current Web=V1 and timers=OFF, then the exact
 new SHA cutover sequence may be retried.
+
+
+---
+
+## P7 final production acceptance — 2026-10-05
+
+Status: **PASS_P7_PRODUCTION**
+
+```text
+DEPLOY_SHA=bd30faee84ba416bd2ebf9e648923591f23f6477
+FINAL_STATUS=PASS_P7_CUTOVER
+WEB_SOURCE_MODEL=SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL
+WEB_SOURCE_GATE=V2_SHADOW_GATED
+WEB_STATUS=FRESH
+V2_TIMER_ENABLED=enabled
+V2_TIMER_ACTIVE=active
+RECON_TIMER_ENABLED=enabled
+RECON_TIMER_ACTIVE=active
+WEB_SERVICE_ACTIVE=active
+READ_MODEL=PASS_ACCOUNT_PERFORMANCE_V2_READ_MODEL
+HEALTH=PASS_NIGHTLY_BOUNDED_RECONCILIATION
+KNOWN_OPENING_BASIS_BLOCKS=1
+UNEXPECTED_ACCOUNTING_BLOCKS=0
+FULL_REPLAY_REQUIRED=FALSE
+FULL_REPLAY_EXECUTED=FALSE
+NATURAL_TIMER_CYCLE=PASS
+ROLLBACK_TO_V1=PASS
+FINAL_RECUTOVER=PASS
+```
+
+Final production presentation release:
+
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/account-performance-v2-bd30faee84ba416bd2ebf9e648923591f23f6477`
+
+Rollback target verified:
+
+`/home/coin_screener_v4_0_0_rc1_1/presentation/releases/9ebc7c8cb0fad8ce5eddfb3d1644f216f6f45e38`
+
+Canonical receipts:
+
+- `research/spot_v4_binance_account_performance_v2/receipts/p7-cutover-bd30faee84ba416bd2ebf9e648923591f23f6477.txt`
+- `research/spot_v4_binance_account_performance_v2/receipts/p7-natural-cycle-bd30faee84ba416bd2ebf9e648923591f23f6477.log`
+- `research/spot_v4_binance_account_performance_v2/receipts/p7-web-first-bd30faee84ba416bd2ebf9e648923591f23f6477.json`
+- `research/spot_v4_binance_account_performance_v2/receipts/p7-web-rollback-bd30faee84ba416bd2ebf9e648923591f23f6477.json`
+- `research/spot_v4_binance_account_performance_v2/receipts/p7-web-final-bd30faee84ba416bd2ebf9e648923591f23f6477.json`
+
+Evidence proves the complete P7 sequence: first production cutover, natural
+3-minute refresh cycle, rollback to V1, and final recutover to V2. The
+persistent opening-basis exclusion remains explicit and stable. No automatic
+full historical replay occurred.
+
+P7 is complete. Account Performance V2 is the production Account Web read
+model. This does not change BS decisions, READY, PAPER, Telegram, BE, or live
+order authority.

@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 Account Performance V2 production acceptance
+
+- Completed exact-SHA production cutover at `bd30faee84ba416bd2ebf9e648923591f23f6477`.
+- Production Account Web now serves `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL` with FRESH NAV.
+- 3-minute incremental refresh and nightly bounded reconciliation timers are enabled and active.
+- Natural production timer cycle PASS; reconciliation PASS; known opening-basis exclusion count 1; unexpected blocks 0; full replay required/executed false/false.
+- Verified rollback to the prior V1 presentation release, then final recutover back to the exact V2 SHA.
+- No BS, READY, PAPER, Telegram, BE or LIVE-order authority changed.
+
 ## 2026-10-05 — P7 reconciliation lock and transactional cutover hardening
 
 - Fixed reconciliation systemd lock failure under `ProtectSystem=strict` by moving all Account Performance V2 scheduler locks to one shared writable state lock.

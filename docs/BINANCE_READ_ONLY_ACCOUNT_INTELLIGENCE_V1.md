@@ -1673,3 +1673,19 @@ Exact source SHA: `be5e4565b52513d18012c538bc7ceb8a2e247091`.
 The V2 accounting runtime now persists an explicit `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` block when an accounting-cursor symbol has positive current economic quantity but no trusted inventory/carrying-cost seed. The guard is checked before new fills and cannot be cleared by a later BUY/SELL. Known opening-basis blocks remain visible as excluded accounting scope but do not request automatic full replay.
 
 Canonical acceptance: 1 persistent guard seeded, 27 zero-current cursor-only symbols left unblocked, 0 unexpected blocks, nightly reconciliation PASS, and an isolated future-BUY proof preserved the cursor/inventory/block with no realized event. Full regression: 109/109 PASS. Production Web/timers remain OFF pending root cutover.
+
+
+## Account Performance V2 — P7 production acceptance — 2026-10-05
+
+Account Performance V2 is active in production at exact deployment SHA
+`bd30faee84ba416bd2ebf9e648923591f23f6477`.
+
+Final runtime state: Web V2 read model FRESH; 3-minute incremental refresh
+timer enabled/active; nightly bounded reconciliation timer enabled/active;
+reconciliation PASS; one known opening-basis exclusion; zero unexpected
+accounting blocks; no full replay required or executed.
+
+Rollback was exercised successfully back to the prior V1 presentation release
+and production was then recut over to the same exact V2 SHA. Account
+Intelligence remains presentation/read-only authority with no BS, READY, PAPER,
+Telegram, BE or live-order mutation.
