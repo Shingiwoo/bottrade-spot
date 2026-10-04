@@ -1554,3 +1554,48 @@ Remaining P6 blocker: raw fiat-payment event provenance. V1 uses
 \`GET /sapi/v1/fiat/payments\` with \`transactionType=1\` and aggregates
 successful rows by \`obtainAmount\` USDT. The V2 accepted cashflow ledger does
 not yet persist those raw events/timestamps.
+
+
+### P6 fiat provenance source checkpoint — 2026-10-04
+
+Operator provenance fetch succeeded:
+
+\`\`\`text
+RAW_ROWS=2
+SUCCESS_ROWS=2
+WEEKLY_USDT=57.29150544
+MONTHLY_USDT=20.29150544
+BY_WIB_DATE={"2026-09-29":"37.0","2026-10-02":"20.29150544"}
+\`\`\`
+
+Source implementation now includes:
+
+- bounded incremental \`/sapi/v1/fiat/payments\` sell ingestion;
+- successful fiat sells normalized as \`FIAT_SELL\` external cashflow;
+- stable hashed order identity, no raw order number persisted;
+- sanitized-provenance import CLI for historical bootstrap parity;
+- fail-closed status/currency/timestamp validation;
+- the existing cashflow checkpoint advances only after deposit, withdrawal,
+  transfer and fiat batches all succeed.
+
+Exact source head: \`7db0a0a429f173430e8d12b3b0dda637459ff833\`.
+
+Validation:
+
+\`\`\`text
+P1-P6 + Account/Web regression = 99/99 PASS
+runtime mutation = NO
+service/timer enable = NO
+P7 = NOT STARTED
+\`\`\`
+
+Current public Binance developer catalog does not surface
+\`/sapi/v1/fiat/payments\`; however the existing V1 runtime implementation and
+the operator read-only fetch both verified the endpoint live on 2026-10-04.
+Treat it as runtime-verified legacy/undocumented read-only dependency and fail
+closed if its response contract changes.
+
+Remaining acceptance blocker is operational only: sanitized provenance file
+\`/mnt/spot/ext/tmp/p6-fiat-provenance.json\` is root-owned mode 0600. SentinelX
+cannot import its exact raw rows until read-only ACL/group access is granted.
+P6 is therefore still NOT PASS.
