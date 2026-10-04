@@ -3243,3 +3243,26 @@ An overall combined accuracy score is structurally forbidden. Missing evidence i
 Validation: M8 targeted 14/14 PASS; M1–M8 + Unified Market Context relevant regression 108/108 PASS; Python compile PASS; git diff --check PASS.
 
 No real production audit is published while no real Weekly Macro baseline/week is active and mature.
+
+---
+
+## 81. MACRO-M8 final closeout — 2026-10-04
+
+MACRO-M8 is complete and controlled-deployed from exact SHA
+61164a8d89b56ef2d03f57a1222ab00fd5e32f23.
+
+Acceptance:
+- M8 targeted 14/14 PASS;
+- M1–M8 + Unified Market Context relevant regression 108/108 PASS;
+- runtime parity 2/2 PASS;
+- isolated immutable accuracy-audit smoke PASS;
+- Live Root / Candidate / Custom Signal feed HTTP 200;
+- Unified BS and Custom Signal timers remain active/enabled;
+- legacy Macro Shadow remains inactive;
+- no production audit was published without a real mature Weekly Macro week.
+
+M0–M8 implementation capability is now complete. This does not mean historical
+accuracy has been proven: real accuracy evidence begins only after real frozen
+weekly baselines and post-week settlements accumulate.
+
+MACRO-M9 automatic weekly reasoning remains future-only and is not part of V1.
