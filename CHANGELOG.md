@@ -1,3 +1,25 @@
+## 2026-10-05 — Plan Identity Continuity Diagnostic V1 completed
+
+- Completed the separate 24-symbol fresh outcome-blind identity diagnostic.
+- Raw result SHA256: `d8428021a9c8bdbb6b58a9356aca3316b6188f609b2db504be851091cd322687`; semantic result SHA256: `367876a540b579250461e72bb9adb2481e83b93fc13aede287ea89f10b93cfc3`.
+- Stable full fingerprint existed in 17/24, but FULL, NO_ZONE, SOURCE_CORE, and OWNER_ONLY all had 0/17 survival to canonical baseline.
+- First full break was canonical snapshot invalidity in 11/17 cases. Among 6 valid component-change breaks, zone_id changed 6/6 and invalid_source 5/6.
+- Median entry-zone overlap at valid breaks was ~0.196; dropping zone_id alone is therefore not supported as an identity repair.
+- Latest canonical Git identity semantics use exact generation-instance lineage (opportunity_id + generation_id + generation_started_at) and explicit entry-plan identity rather than mutable S/R fingerprint fields.
+- The frozen diagnostic dataset lacks those exact lineage fields (except signal_id), so no revised identity mask is selected from this cohort and outcome replay remains prohibited.
+- Added Timing Advisor Exact Identity Source Requirements V1 for future forward-data research.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-05 — Plan Identity Continuity Diagnostic V1 preregistered
+
+- Added a separate fresh 24-symbol outcome-blind diagnostic after Predictive Holdout V1 Stage 0 failed its outcome-open gate.
+- The failed 24-symbol predictive cohort is not reused.
+- Decomposes the canonical fingerprint into strategy/lane/direction/zone_id/invalid_source/support_tier/target_source.
+- Freezes four diagnostic masks: FULL, NO_ZONE, SOURCE_CORE, OWNER_ONLY.
+- Measures continuity and first-break geometry drift without declaring any mask equivalent or promotable.
+- Outcomes remain prohibited; any revised identity hypothesis requires a separate future fresh validation cohort.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 failed outcome gate
 
 - Completed frozen Stage 0 across all 24 fresh source symbols without inspecting outcomes.

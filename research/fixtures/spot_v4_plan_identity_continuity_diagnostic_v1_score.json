@@ -1,0 +1,106 @@
+{
+  "canonical_lineage_availability_in_frozen_cohort": {
+    "entry_plan_id_or_entry_policy_id": "0/24",
+    "generation_id": "0/24",
+    "generation_instance_id": "0/24",
+    "generation_started_at": "0/24",
+    "opportunity_id": "0/24",
+    "plan_hash": "0/24",
+    "signal_id": "24/24"
+  },
+  "date": "2026-10-05",
+  "model": "SPOT_V4_PLAN_IDENTITY_CONTINUITY_DIAGNOSTIC_V1_SCORE",
+  "outcome_blind": true,
+  "outcome_inspected": false,
+  "pre_result_sha": "76c8c1298ee11d6b096bf5ba77109564b7e8f0b9",
+  "prereg_sha": "f9ac1d1ef8a11b244e35f6db263026f9d853931f",
+  "raw_file_sha256": "d8428021a9c8bdbb6b58a9356aca3316b6188f609b2db504be851091cd322687",
+  "semantic_result_sha256": "367876a540b579250461e72bb9adb2481e83b93fc13aede287ea89f10b93cfc3",
+  "summary": {
+    "dominant_churn_components": [
+      "invalid_source",
+      "zone_id"
+    ],
+    "first_full_break_component_change_counts": {
+      "invalid_source": 5,
+      "support_tier": 1,
+      "target_source": 1,
+      "zone_id": 6
+    },
+    "first_full_break_invalid_snapshot_n": 11,
+    "first_full_break_n": 17,
+    "first_full_break_valid_component_change_n": 6,
+    "full_vs_owner_instability_signal": {
+      "full_survival_pct": 0.0,
+      "owner_only_survival_pct": 0.0,
+      "pass": false,
+      "rule": "FULL survival <25% AND OWNER_ONLY survival >=50%"
+    },
+    "median_minutes_stable_to_break_by_mask": {
+      "FULL": 10.0,
+      "NO_ZONE": 10.0,
+      "OWNER_ONLY": 25.0,
+      "SOURCE_CORE": 10.0
+    },
+    "source_n": 24,
+    "stable_plan_n": 17,
+    "survive_to_baseline_n_by_mask": {
+      "FULL": 0,
+      "NO_ZONE": 0,
+      "OWNER_ONLY": 0,
+      "SOURCE_CORE": 0
+    },
+    "survive_to_baseline_pct_by_mask": {
+      "FULL": 0.0,
+      "NO_ZONE": 0.0,
+      "OWNER_ONLY": 0.0,
+      "SOURCE_CORE": 0.0
+    },
+    "valid_full_break_current_entry_inside_frozen_zone_n": 3,
+    "valid_full_break_geometry_drift": {
+      "entry_zone_midpoint_drift_pct": {
+        "le_0_10_n": 0,
+        "le_0_25_n": 1,
+        "le_0_50_n": 3,
+        "le_1_00_n": 5,
+        "median": 0.425087
+      },
+      "invalid_below_drift_pct": {
+        "le_0_10_n": 0,
+        "le_0_25_n": 1,
+        "le_0_50_n": 1,
+        "le_1_00_n": 3,
+        "median": 0.894732
+      },
+      "tp1_drift_pct": {
+        "le_0_10_n": 4,
+        "le_0_25_n": 4,
+        "le_0_50_n": 4,
+        "le_1_00_n": 4,
+        "median": 0.0
+      }
+    },
+    "valid_full_break_zone_overlap": {
+      "ge_0_50_n": 1,
+      "ge_0_80_n": 0,
+      "median": 0.195615
+    }
+  },
+  "verdict": {
+    "canonical_promotion": "NO",
+    "diagnostic_complete": "PASS_24_OF_24",
+    "dominant_valid_break_components": [
+      "zone_id",
+      "invalid_source"
+    ],
+    "drop_zone_id_only": "NOT_SUFFICIENT",
+    "full_fingerprint_survival": "0_OF_17_STABLE",
+    "full_vs_owner_instability_signal": "FAIL",
+    "invalid_snapshot_breaks": "11_OF_17_FULL_BREAKS",
+    "next_required_evidence": "FORWARD_DATASET_WITH_EXACT_CANONICAL_LINEAGE_IDENTITY",
+    "outcome_replay": "PROHIBITED",
+    "owner_only_survival": "0_OF_17_STABLE",
+    "runtime_deploy": "NO",
+    "select_revised_mask_from_this_cohort": "NO"
+  }
+}

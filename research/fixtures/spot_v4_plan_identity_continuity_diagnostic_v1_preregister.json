@@ -1,0 +1,134 @@
+{
+  "model": "SPOT_V4_PLAN_IDENTITY_CONTINUITY_DIAGNOSTIC_V1",
+  "schema_version": "1.0.0",
+  "date": "2026-10-05",
+  "outcome_blind": true,
+  "purpose": "Identify which canonical fingerprint components cause short-lived generation breaks without using trade outcomes or retroactively changing failed predictive Stage 0.",
+  "lineage": {
+    "failed_stage0_prereg_sha": "a920edd030f4bcd325594e356f49b261571a37de",
+    "failed_stage0_result_sha": "4f82ee58b4992dc9f2368f7ee127fe4528373a40f0da65c894413cded294edc7",
+    "failed_stage0_observation": "20 of 21 stabilized plans broke full canonical fingerprint before baseline; median stable-to-break 5m",
+    "failed_holdout_reuse": false
+  },
+  "fresh_cohort": {
+    "method": "use all remaining plan-bearing symbols with >=10m pre-decision window after excluding all prior outcome-seen, exposure-audit, and predictive-Stage0 symbols",
+    "n": 24,
+    "symbols": [
+      "DYMUSDT",
+      "CETUSUSDT",
+      "ARPAUSDT",
+      "AEVOUSDT",
+      "GMXUSDT",
+      "ALTUSDT",
+      "ANIMEUSDT",
+      "APEUSDT",
+      "CVCUSDT",
+      "GALAUSDT",
+      "PIXELUSDT",
+      "PROVEUSDT",
+      "CHRUSDT",
+      "SYNUSDT",
+      "C98USDT",
+      "ROBOUSDT",
+      "RSRUSDT",
+      "ENJUSDT",
+      "TLMUSDT",
+      "BANANAUSDT",
+      "QNTBUSDT",
+      "ASTSBUSDT",
+      "FTTUSDT",
+      "SKLUSDT"
+    ]
+  },
+  "stabilization": {
+    "rule": "full canonical fingerprint identical on two consecutive closed-5M cutoffs",
+    "confirmation_time": "second matching cutoff",
+    "frozen_reference": "snapshot at confirmation cutoff"
+  },
+  "fingerprint_components": [
+    "strategy",
+    "lane",
+    "direction",
+    "zone_id",
+    "invalid_source",
+    "support_tier",
+    "target_source"
+  ],
+  "masks": {
+    "FULL": [
+      "strategy",
+      "lane",
+      "direction",
+      "zone_id",
+      "invalid_source",
+      "support_tier",
+      "target_source"
+    ],
+    "NO_ZONE": [
+      "strategy",
+      "lane",
+      "direction",
+      "invalid_source",
+      "support_tier",
+      "target_source"
+    ],
+    "SOURCE_CORE": [
+      "strategy",
+      "lane",
+      "direction",
+      "invalid_source",
+      "target_source"
+    ],
+    "OWNER_ONLY": [
+      "strategy",
+      "lane",
+      "direction"
+    ]
+  },
+  "continuity": {
+    "scan": "closed-5M from full stabilization through canonical baseline",
+    "invalid_snapshot": "breaks all masks",
+    "mask_break": "first valid snapshot whose selected mask fields differ from frozen reference",
+    "no_rejoin": "once broken, a mask remains broken for this stabilized generation"
+  },
+  "first_full_break_diagnostics": {
+    "component_change_flags": true,
+    "geometry_metrics": [
+      "entry_zone_overlap_ratio",
+      "entry_zone_midpoint_drift_pct",
+      "invalid_below_drift_pct",
+      "tp1_drift_pct",
+      "current_entry_inside_frozen_zone"
+    ],
+    "descriptive_bands_pct": [
+      0.1,
+      0.25,
+      0.5,
+      1
+    ],
+    "geometry_overlap_bands": [
+      0.5,
+      0.8
+    ]
+  },
+  "summary_metrics": [
+    "stable_plan_n",
+    "survive_to_baseline_n_by_mask",
+    "median_minutes_stable_to_break_by_mask",
+    "first_full_break_invalid_snapshot_n",
+    "first_full_break_component_change_counts",
+    "valid_full_break_geometry_drift_summary"
+  ],
+  "interpretation_rules": {
+    "dominant_churn_component": "component changes in >=50% of valid full-fingerprint breaks",
+    "full_vs_owner_instability_signal": "FULL survival <25% AND OWNER_ONLY survival >=50%",
+    "action_if_signal": "propose but do not promote a revised identity hypothesis; require a separate future fresh validation cohort before any predictive outcome study"
+  },
+  "forbidden": [
+    "TP1/SL outcome inspection",
+    "MFE/MAE/PnL/win-rate/expectancy",
+    "changing failed Stage0 thresholds on the same 24-symbol holdout",
+    "canonical fingerprint mutation",
+    "READY/Telegram/BE/runtime mutation"
+  ]
+}
