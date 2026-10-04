@@ -4679,3 +4679,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Required verified official actual provenance and first-observed causal time.
 - Preserved frozen baseline immutability and all trading-authority boundaries.
 - M2/M3/M4/M7/M9D targeted regression: 82/82 PASS.
+
+
+## 2026-10-05 — W41 OPEC official reconciliation state
+
+- Deployed exact SHA 03b3371766b4135a5f1863066fadd3922a09b161 for
+  reconciliation-only M2 recovery.
+- Published immutable OPEC+ event state MES-d87e6bff216be48071c6e666 using
+  official first-observed time and verified official actual.
+- Kept frozen W41 baseline immutable.
+- Left M3/M7/M9D pending until post-open causal transmission evidence exists.

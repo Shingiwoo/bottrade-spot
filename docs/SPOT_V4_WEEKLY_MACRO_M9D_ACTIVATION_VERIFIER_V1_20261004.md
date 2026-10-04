@@ -221,3 +221,40 @@ M5 presentation verification.
 
 M9D=DEPLOYED_DARK_CANARY_PENDING
 M9E=NOT_STARTED
+
+
+## W41 canary reconciliation progress — 2026-10-05
+
+The omitted OPEC+ weekend event has now been represented through the
+reconciliation-only M2 recovery path without mutating M1.
+
+event_state_id=MES-d87e6bff216be48071c6e666
+official_actual_verified=YES
+baseline_mutation=NO
+reaction_snapshot_id=None
+M7_revision=None
+m9d_canary_verified.json=NOT_WRITTEN
+
+M9D acceptance remains intentionally pending until causal post-open
+transmission/reaction evidence is captured and M7 materiality is evaluated.
+
+M9D=REAL_CANARY_OFFICIAL_EVENT_RECONCILED_WAIT_REACTION
+
+
+### Natural-cycle acceptance
+
+A post-publish natural UMC cycle consumed the reconciliation event:
+
+NATURAL_UMC_OBSERVED_AT=2026-10-04T18:58:32.074515Z
+M4_EVENT_STATE_ID=MES-d87e6bff216be48071c6e666
+M4_ACTUAL_VERIFIED=YES
+M4_REACTION_SNAPSHOT_ID=None
+M4_PATH_STATUS=UNRESOLVED
+M4_REFORECAST_REQUIRED=False
+AUTHORITY=NONE/NONE/NONE
+
+Acceptance receipt:
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/w41_opec_reconciliation.acceptance.txt
+
+This proves M2 reconciliation -> M4/UMC consumption works naturally. It does
+not close M9D because cross-market reaction evidence is not yet available.
