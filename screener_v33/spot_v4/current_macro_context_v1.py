@@ -16,9 +16,14 @@ from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 from .macro_baseline_v1 import validate_baseline
+from .macro_revision_v1 import (
+    ACTIVE_POINTER_MODEL as REVISION_POINTER_MODEL,
+    evaluate_reforecast_requirement,
+    validate_revision,
+)
 
 MODEL = "SPOT_V4_CURRENT_MACRO_CONTEXT_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 WIB = ZoneInfo("Asia/Jakarta")
 DECISION_AUTHORITY = "NONE"
 READY_EFFECT = "NONE"
@@ -223,6 +228,17 @@ def build_current_macro_context(
     if revision and (revision_at is None or revision_at > point):
         degraded.append("ACTIVE_REVISION_FUTURE_OR_INVALID")
         revision = {}
+    if revision:
+        try:
+            validate_revision(
+                revision,
+                baseline=base,
+                require_content_hash=("content_hash" in revision),
+            )
+        except Exception as exc:
+            degraded.append(f"ACTIVE_REVISION_INVALID:{type(exc).__name__}")
+            revision = {}
+            revision_at = None
 
     path = _mapping(base.get("btc_path"))
     next_event = _next_event(base, point)
@@ -281,7 +297,19 @@ def build_current_macro_context(
             "observed_at": reaction.get("observed_at"),
             "age_seconds": max(0.0, (point-reaction_at).total_seconds()) if reaction_at else None,
         })
+    if revision:
+        freshness.append({
+            "source": "MACRO_REVISION",
+            "source_id": revision.get("revision_id"),
+            "observed_at": _iso(revision_at) if revision_at else revision.get("generated_at"),
+            "age_seconds": max(0.0, (point-revision_at).total_seconds()) if revision_at else None,
+        })
 
+    reforecast = evaluate_reforecast_requirement(
+        event,
+        reaction,
+        active_revision=revision,
+    )
     source_complete = status == "AVAILABLE" and not degraded
     return {
         "schema": MODEL,
@@ -346,8 +374,15 @@ def build_current_macro_context(
             "taker_buy_ratio_1h": spot.get("taker_buy_ratio_1h"),
         } if reaction else None,
         "path_status": path_status,
-        "reforecast_required": bool(revision.get("reforecast_required", False)),
-        "rebase_reason": revision.get("rebase_reason"),
+        "reforecast_required": bool(reforecast.get("reforecast_required")),
+        "rebase_reason": (
+            reforecast.get("rebase_reason")
+            if reforecast.get("reforecast_required")
+            else revision.get("rebase_reason")
+        ),
+        "reforecast_trigger_source": reforecast.get("trigger_source"),
+        "reforecast_trigger_event_state_id": reforecast.get("trigger_event_state_id"),
+        "reforecast_trigger_reaction_snapshot_id": reforecast.get("trigger_reaction_snapshot_id"),
         "macro_alignment": revision.get("macro_alignment", "UNRESOLVED"),
         "macro_risk": revision.get("macro_risk", "UNRESOLVED"),
         "source_freshness": freshness,
@@ -407,7 +442,27 @@ def build_current_macro_context_from_state_root(
             if baseline:
                 break
 
-    revision = _read_json(root / "macro_revision_active.json")
+    revision_pointer = _read_json(root / "macro_revision_active.json")
+    revision = revision_pointer
+    if revision_pointer and revision_pointer.get("schema") == REVISION_POINTER_MODEL:
+        revision = None
+        revision_id = revision_pointer.get("revision_id")
+        revision_path = Path(str(revision_pointer.get("revision_path") or ""))
+        revision_candidates: list[Path] = []
+        if str(revision_path):
+            revision_candidates.append(
+                revision_path if revision_path.is_absolute() else root / revision_path
+            )
+        if revision_id:
+            revision_candidates.append(root / "revisions" / f"{revision_id}.json")
+        for candidate in revision_candidates:
+            try:
+                revision = _read_json(candidate)
+            except CurrentMacroContextError:
+                continue
+            if revision:
+                revision["activated_at"] = revision_pointer.get("activated_at")
+                break
     events = _collect_state_rows(root, "events")
     reactions = _collect_state_rows(root, "reaction_snapshots")
     return build_current_macro_context(

@@ -4349,3 +4349,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Natural timer acceptance and 2/2 runtime parity passed with no service restart.
 - Forward alert evidence confirms post-trigger macro binding with zero trigger,
   READY, canonical Telegram, BE or LIVE-order authority.
+
+## 2026-10-04 — Weekly Macro M7 Revision / Reforecast
+
+- Added immutable operator/ChatGPT Weekly Macro revision publication.
+- Added sequential revision parent identity/hash validation and active revision pointer.
+- Current Macro Context 1.1.0 can consume an active revision causally.
+- Added conservative REFORECAST_REQUIRED signaling without automatic REBASE.
+- No new market collector, service, timer, alert engine, READY authority, BE path, or LIVE-order authority.
