@@ -840,3 +840,13 @@ Unchanged:
 - Paper / BE / LIVE execution.
 
 TELEGRAM_MUTATION=NO
+
+
+## Live UI WIB + Macro Compact V1 closeout — Telegram unchanged — 2026-10-05
+
+Production cutover of the browser presentation completed successfully at exact
+SHA 20781e48e9461814fff7513fb2d3c4479aaafe42.
+
+CANONICAL_TELEGRAM_MUTATION=NO
+CUSTOM_SIGNAL_RELEASE_UNCHANGED=YES
+ALERT_CONDITION_CHANGE=NO
