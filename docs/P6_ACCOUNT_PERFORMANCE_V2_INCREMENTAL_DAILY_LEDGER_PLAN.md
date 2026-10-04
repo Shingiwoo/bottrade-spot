@@ -775,7 +775,7 @@ If a step fails or reaches the 20-minute stop:
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
 | P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
-| P7 | IN_PROGRESS | 2026-10-05 | `11ebb894824b...` | 105/105 + precutover receipt | Exact-SHA runtime staged; root cutover/rollback/natural cycle pending |
+| P7 | IN_PROGRESS | 2026-10-05 | `21adf4797883...` | 106/106 + precutover receipt | Exact-SHA runtime staged; root cutover/rollback/natural cycle pending |
 
 ## 21. Definition of final success
 
@@ -1654,9 +1654,9 @@ Runtime installation/enabling and production cutover remain P7 work.
 Status: **PRE-CUTOVER PASS / ROOT CUTOVER PENDING**
 
 ```text
-P7_SOURCE_SHA=11ebb894824b097d8ece5154bc9b86bf668400c3
+P7_SOURCE_SHA=21adf479788351929959c6d798fb850eb6584b1b
 P7_FOCUSED=5/5_PASS
-FULL_P1_P7_SOURCE_REGRESSION=105/105_PASS
+FULL_P1_P7_SOURCE_REGRESSION=106/106_PASS
 SYSTEMD_ANALYZE_VERIFY=PASS
 
 RUNTIME_SOURCE_PARITY=PASS
@@ -1664,8 +1664,9 @@ CANONICAL_V2_DB=YES
 NIGHTLY_RECONCILIATION=PASS
 FULL_REPLAY_REQUIRED=FALSE
 FULL_REPLAY_EXECUTED=FALSE
+P7_WRAPPER_ASOF_AFTER_NAV=PASS
 
-PRE_CUTOVER_RECEIPT=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/receipts/p7-precutover-11ebb894824b097d8ece5154bc9b86bf668400c3.txt
+PRE_CUTOVER_RECEIPT=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/receipts/p7-precutover-21adf479788351929959c6d798fb850eb6584b1b.txt
 
 PRODUCTION_TIMER_ENABLED=NO
 WEB_V2_GATE_ENABLED=NO

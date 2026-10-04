@@ -1,3 +1,10 @@
+## 2026-10-05 — P7 NAV timestamp ordering fix
+
+- Fixed production/shadow wrapper ordering so A2 NAV refresh completes before the read-model `ASOF_MS` is captured; prevents first-cycle selection of an older/missing NAV snapshot.
+- Final pre-cutover source SHA: `21adf479788351929959c6d798fb850eb6584b1b`.
+- Final P1–P7 regression: 106/106 PASS; runtime wrapper hash parity PASS.
+- No production timer/Web V2 cutover performed; root-controlled cutover remains pending.
+
 ## 2026-10-05 — P7 Account Performance V2 pre-cutover checkpoint
 
 - Added nightly bounded reconciliation with escalation-only full replay semantics; automatic full replay is forbidden.
