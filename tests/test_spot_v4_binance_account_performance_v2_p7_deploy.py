@@ -29,3 +29,14 @@ def test_v2_wrapper_timestamps_after_nav_refresh():
         nav=text.index("spot_v4_binance_account_current_snapshot_v1.py")
         asof=text.index("ASOF_MS=")
         assert nav < asof
+
+
+def test_systemd_wrappers_export_runtime_pythonpath():
+    root=Path(__file__).resolve().parents[1]
+    for rel in (
+        "ops/run_spot_v4_binance_account_performance_v2.sh",
+        "ops/run_spot_v4_binance_account_performance_v2_shadow.sh",
+        "ops/run_spot_v4_binance_account_performance_v2_reconcile.sh",
+    ):
+        text=(root/rel).read_text()
+        assert 'export PYTHONPATH="${APP}${PYTHONPATH:+:${PYTHONPATH}}"' in text

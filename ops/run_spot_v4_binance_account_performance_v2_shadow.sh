@@ -5,6 +5,7 @@ umask 0077
 ROOT="${SPOT_V4_RUNTIME_ROOT:-/home/coin_screener_v4_0_0_rc1_1}"
 PY="${ROOT}/.venv/bin/python"
 APP="${ROOT}/app"
+export PYTHONPATH="${APP}${PYTHONPATH:+:${PYTHONPATH}}"
 STATE="${ROOT}/research/spot_v4_binance_account_performance_v2"
 DB="${STATE}/account_performance_v2.sqlite3"
 NAV_TMP="${STATE}/nav-current.json"
