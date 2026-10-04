@@ -2384,3 +2384,41 @@ M9B=COMPLETE
 M9C=COMPLETE
 M9D=DEPLOYED_DARK_CANARY_PENDING
 M9E=NOT_STARTED
+
+
+---
+
+# 81. M9D real canary initiated — 2026-10-04
+
+Real production evidence was created for WIB week 2026-10-05/2026-10-11.
+
+~~~text
+M9B packet       = MWSP-5644bf9729107a7697982db3
+M9B gate         = READY_FOR_REASONING
+M9C request      = MRQ-8f252a105290c74e3461bdd7
+M9C result       = MRR-cc536a66bd1fb7463a5dab75
+M9C candidate    = MBC-2f64e5bffb13c2c0cf954218
+M1 baseline      = MW-2026-W41-CANARY-v1
+M1 baseline hash = 35cf04628bf43ac18c8ea481945fdc329146a9fe4cdfbe8346e47d98b256f7ea
+M9D activation   = MAV-35cd23173d2cb5f5b28053ba
+~~~
+
+Core evidence was fresh/verified and the M9B gate was READY_FOR_REASONING.
+Unavailable optional evidence remained explicit and was not invented.
+
+The canary was published through the guarded M9D path with authority NONE and
+broad auto-publish still locked.
+
+Immediate verifier state:
+
+~~~text
+WAIT_BASELINE_VALID_FROM
+valid_from = 2026-10-05T00:00:00+07:00
+~~~
+
+M9D may only be marked COMPLETE after a real natural Unified BS / M4 / UMC / M5
+cycle occurring at or after valid_from passes exact identity and authority
+verification.
+
+M9D=REAL_CANARY_PUBLISHED_WAIT_VALID_FROM
+M9E=NOT_STARTED
