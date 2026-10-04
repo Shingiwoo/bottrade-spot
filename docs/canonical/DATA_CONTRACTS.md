@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.6**
+Version: **2.6.7**
 
 ## Identity
 
@@ -2820,3 +2820,23 @@ Provider retries use distinct immutable result identities. Baseline candidates
 remain immutable and NOT_PUBLISHED.
 
 No M1 active pointer is part of this contract.
+
+
+## Weekly Macro M9D activation contracts — Data Contracts 2.6.7
+
+M9D adds:
+- SPOT_V4_MACRO_M9D_CANARY_AUTHORIZATION_V1;
+- SPOT_V4_MACRO_ACTIVATION_RECEIPT_V1;
+- SPOT_V4_MACRO_ACTIVATION_VERIFICATION_V1;
+- SPOT_V4_MACRO_M9D_CANARY_VERIFIED_V1;
+- SPOT_V4_MACRO_ACTIVATION_ROLLBACK_V1.
+
+Activation receipts bind candidate_id, baseline_id and exact baseline hash.
+Verification binds the post-activation natural UMC snapshot and M4 macro
+context identity.
+
+Canary authorization is immutable per candidate. Broad auto-publish remains
+locked until a verified canary marker exists.
+
+Rollback mutates only the active/latest pointers required to restore the prior
+state; immutable historical baseline/audit artifacts are retained.

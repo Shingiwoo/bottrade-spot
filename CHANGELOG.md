@@ -4447,3 +4447,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   provider-network calls and no M1 active pointer.
 - Kept API-native execution outside M9C and AUTO_PUBLISH disabled.
 - Closed M9C. Next phase: M9D Weekly Auto-Publish / Activation Verifier.
+
+
+## 2026-10-04 — Weekly Macro M9D Auto-Publish / Activation Verifier
+
+- Added exact candidate-specific canary authorization and guarded reuse of the
+  existing M1 publisher.
+- Added immutable baseline activation receipts and post-natural-cycle M4/UMC/M5
+  verification.
+- Added automatic active-pointer rollback on hard identity/authority mismatch.
+- Integrated M9D into the existing M9A tick only behind the default-off
+  SPOT_V4_MACRO_AUTO_PUBLISH flag.
+- Kept broad auto-publish locked until a real canary is fully verified.

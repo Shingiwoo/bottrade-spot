@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.11.0**
+VERSION: **1.12.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -375,3 +375,20 @@ validator.
 
 M9C creates no active baseline and has no decision/READY/execution authority.
 M9D owns future publication and activation verification.
+
+
+## Weekly Macro M9D activation boundary — v1.12
+
+M9D publishes only an already validated M9C baseline candidate through the
+existing M1 publisher.
+
+The first candidate requires exact canary authorization. After publication,
+M9D waits for valid_from and a natural Unified Market Context cycle, then
+verifies M4 baseline identity, UMC additive-only policy and M5
+presentation-only authority.
+
+Hard identity/authority mismatches trigger pointer rollback. Missing/not-yet-
+fresh downstream evidence remains a wait state.
+
+M9D does not change candidate selection, READY, Paper, canonical Telegram, BE
+or LIVE orders.

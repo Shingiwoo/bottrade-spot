@@ -2,9 +2,11 @@ from __future__ import annotations
 
 """Weekly Macro M9A local automation control plane.
 
-This module is intentionally network-free. M9A schedules and persists control
-plane work only; M9B+ own source collection, reasoning, and M1-M8 execution.
-All feature flags default disabled.
+M9A schedules and persists control-plane work. M9D may add guarded local M1
+activation work only when SPOT_V4_MACRO_AUTO_PUBLISH is explicitly enabled.
+M9D uses at most a bounded localhost presentation verification call; external
+market/provider networking remains outside this control-plane tick. All feature
+flags default disabled.
 """
 
 from contextlib import contextmanager
@@ -546,10 +548,11 @@ def automation_tick(
     now: datetime | None = None,
     config: AutomationConfig | None = None,
 ) -> dict[str, Any]:
-    """Run one lightweight local M9A tick.
+    """Run one lightweight local M9 automation tick.
 
-    Disabled mode is intentionally side-effect free. Enabled mode performs
-    local scheduling/ledger operations only and makes zero network calls.
+    Disabled mode is intentionally side-effect free. Base M9A scheduling is
+    local-only. M9D activation work is invoked only when auto_publish is
+    explicitly enabled and remains canary-gated.
     """
     started_perf = monotonic_time.perf_counter()
     point = now or datetime.now(UTC)
@@ -605,6 +608,47 @@ def automation_tick(
                 control_week_id = str(due_job["week_id"])
                 break
 
+        activation_work: dict[str, Any] = {
+            "status": "AUTO_PUBLISH_DISABLED",
+            "week_id": control_week_id,
+            "pointer_mutation": False,
+            "external_work_executed": False,
+            "network_call_count": 0,
+            **_authority(),
+        }
+        if cfg.auto_publish:
+            try:
+                from .macro_activation_verifier_v1 import automation_activation_tick
+                activation_work = automation_activation_tick(
+                    state_root=state_root,
+                    expected_week_id=control_week_id,
+                    now=point,
+                    auto_publish_enabled=True,
+                    allow_loopback_fetch=True,
+                    auto_rollback_hard_failure=True,
+                )
+            except Exception as exc:
+                activation_work = {
+                    "status": "FAIL_OPEN",
+                    "week_id": control_week_id,
+                    "error_type": type(exc).__name__,
+                    "error_summary": str(exc)[:500],
+                    "pointer_mutation": False,
+                    "external_work_executed": False,
+                    "network_call_count": 0,
+                    **_authority(),
+                }
+
+        activation_status = str(activation_work.get("status") or "")
+        if activation_status.startswith("FAIL_CLOSED"):
+            status = "FAIL_CLOSED"
+        elif activation_status == "FAIL_OPEN":
+            status = "DEGRADED"
+        elif activation_status.startswith("WAIT_") and status == "NOOP_NOT_DUE":
+            status = "WAIT_SOURCE"
+        elif activation_status in {"PUBLISHED_WAIT_NATURAL_CYCLE", "PASS_ACTIVATION_VERIFIED"}:
+            status = "PASS"
+
         run = {
             "schema": RUN_MODEL,
             "schema_version": SCHEMA_VERSION,
@@ -615,12 +659,17 @@ def automation_tick(
             "tick_bucket_started_at": _iso(bucket),
             "status": status,
             "week_id": control_week_id,
-            "baseline_id": None,
+            "baseline_id": activation_work.get("baseline_id"),
             "revision_id": None,
             "event_id": None,
             "checkpoint": None,
-            "input_hashes": {},
-            "output_hashes": {},
+            "input_hashes": {
+                "candidate_id": activation_work.get("candidate_id"),
+            },
+            "output_hashes": {
+                "baseline_content_hash": activation_work.get("baseline_content_hash"),
+                "activation_id": activation_work.get("activation_id"),
+            },
             "source_cutoff": _iso(point),
             "attempt": 1,
             "retry_reason": None,
@@ -630,9 +679,10 @@ def automation_tick(
             "due_job_count": len(due),
             "due_job_ids": [str(x["job_id"]) for x in due],
             "weekly_preflight_due_at": scheduled_at,
-            "network_call_count": 0,
-            "external_work_executed": False,
-            "pointer_mutation": False,
+            "network_call_count": int(activation_work.get("network_call_count") or 0),
+            "external_work_executed": bool(activation_work.get("external_work_executed")),
+            "pointer_mutation": bool(activation_work.get("pointer_mutation")),
+            "activation_work": activation_work,
             "feature_flags": cfg.flags(),
             **_authority(),
         }
@@ -644,18 +694,23 @@ def automation_tick(
             "status": "HEALTHY",
             "observed_at": _iso(point),
             "week_id": control_week_id,
-            "baseline_id": None,
+            "baseline_id": activation_work.get("baseline_id"),
             "active_revision_id": None,
-            "current_macro_status": None,
+            "current_macro_status": activation_work.get("status"),
             "next_event_id": None,
             "next_due_job_at": next_due_job_at(state_root),
             "reforecast_required": False,
             "postweek_audit_status": "NOT_SCHEDULED_M9A",
             "last_successful_run_id": run_id,
-            "degraded_components": [],
-            "network_call_count": 0,
-            "external_work_executed": False,
-            "pointer_mutation": False,
+            "degraded_components": (
+                ["M9D_ACTIVATION_WORK"]
+                if activation_status.startswith("FAIL_")
+                else []
+            ),
+            "network_call_count": int(activation_work.get("network_call_count") or 0),
+            "external_work_executed": bool(activation_work.get("external_work_executed")),
+            "pointer_mutation": bool(activation_work.get("pointer_mutation")),
+            "activation_work_status": activation_work.get("status"),
             "feature_flags": cfg.flags(),
             **_authority(),
         }

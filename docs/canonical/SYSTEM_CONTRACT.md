@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.8**
+Version: **2.5.9**
 
 ## Primary system objective
 
@@ -888,3 +888,18 @@ transport uses the restricted bridge; an API-native provider requires a
 separate approval/security implementation.
 
 M9C may not modify BS decision, READY, Paper, canonical Telegram, BE or LIVE.
+
+
+## Weekly Macro M9D activation verifier — System Contract 2.5.9
+
+M9D is the sole M9 automation layer permitted to invoke the existing M1
+publish_baseline() function.
+
+The first publication is canary-gated by exact candidate authorization.
+Broad auto-publish remains locked until a real canary has propagated through a
+post-activation natural UMC cycle and passed M4/M5 authority verification.
+
+M9D may restore the previous active pointer on hard verification failure while
+retaining immutable baseline/audit artifacts.
+
+Default SPOT_V4_MACRO_AUTO_PUBLISH remains false. M9D has no trading authority.
