@@ -1,3 +1,10 @@
+## 2026-10-05 — P7 opening-basis production blocker
+
+- Pre-cutover audit found 1 cursor-seeded symbol with positive current quantity but no inventory/carrying-cost seed.
+- Production cutover was stopped to prevent a future fill from incorrectly initializing WAC from zero.
+- 27 other cursor-only symbols had zero current quantity and do not present the same opening-basis risk.
+- Runtime V2 source/state staging remains intact; Web V2 gate and production timers remain OFF.
+
 ## 2026-10-05 — P7 NAV timestamp ordering fix
 
 - Fixed production/shadow wrapper ordering so A2 NAV refresh completes before the read-model `ASOF_MS` is captured; prevents first-cycle selection of an older/missing NAV snapshot.

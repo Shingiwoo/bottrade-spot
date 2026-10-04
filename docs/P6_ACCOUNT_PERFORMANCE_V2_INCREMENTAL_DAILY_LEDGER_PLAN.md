@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P7 PRE-CUTOVER PASS — ROOT CUTOVER PENDING**
+Status: **TRACKING PR / P7 BLOCKED — OPENING BASIS GUARD REQUIRED**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -775,7 +775,7 @@ If a step fails or reaches the 20-minute stop:
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
 | P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
-| P7 | IN_PROGRESS | 2026-10-05 | `21adf4797883...` | 106/106 + precutover receipt | Exact-SHA runtime staged; root cutover/rollback/natural cycle pending |
+| P7 | BLOCKED | 2026-10-05 | `21adf4797883...` | 106/106 + runtime parity; opening-basis blocker | Production cutover NOT RUN; opening basis guard required |
 
 ## 21. Definition of final success
 
@@ -1686,3 +1686,24 @@ The remaining step is root-controlled because systemd unit installation and the
 `presentation/current` symlink are root-owned. P7 is not PASS until actual
 cutover, natural timer cycle, rollback verification, final recutover and receipt
 validation complete.
+
+
+---
+
+## P7 opening-basis blocker — 2026-10-05
+
+Production cutover was intentionally not executed. Final pre-cutover audit found:
+
+```text
+ACCOUNTING_CURSOR_SYMBOLS=50
+INVENTORY_SEEDED_SYMBOLS=22
+UNSEEDED_SYMBOLS=28
+UNSEEDED_WITH_ZERO_CURRENT_QTY=27
+UNSEEDED_WITH_POSITIVE_CURRENT_QTY=1
+```
+
+The positive-current-quantity symbol has no persisted opening carrying cost. Allowing a future BUY to initialize WAC from zero inventory would create an unexplained accounting delta. P7 therefore fails closed.
+
+Required next fix: persist an explicit opening-basis block for any bootstrap cursor symbol with positive current economic quantity and no inventory seed; accounting must not clear that block on a later fill until opening basis is externally reconciled. Zero-current-quantity unseeded symbols may start fresh after the bootstrap boundary.
+
+No production timer, Web V2 gate, presentation cutover or root deployment was executed.
