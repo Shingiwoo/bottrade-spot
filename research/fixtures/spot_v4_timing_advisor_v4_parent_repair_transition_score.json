@@ -1,0 +1,121 @@
+{
+  "holdout_symbols": [
+    "FLUXUSDT",
+    "THEUSDT",
+    "INJUSDT",
+    "WINUSDT",
+    "STRAXUSDT",
+    "BABABUSDT",
+    "SNDKBUSDT",
+    "CETUSUSDT",
+    "XTZUSDT",
+    "PYTHUSDT",
+    "LSKUSDT",
+    "XECUSDT"
+  ],
+  "model": "SPOT_V4_TIMING_ADVISOR_V4_PARENT_REPAIR_TRANSITION_SCORE",
+  "pre_outcome_sha": "9f543f4b60a009e916a122d56d9c515dcbc5c727",
+  "raw_file_sha256": "e8d718ecc0fded4c9a08dcbb4458bcbd12b2f2d99d1747372592ca0eb6f98d67",
+  "semantic_result_sha256": "63710e31dfb64fa8ad9534d7ad1ef59e3c25198e13d850f2fad52625da8d29c7",
+  "stable_cases": [
+    {
+      "advisor_status": "EARLIER_WINDOW_ADVISED",
+      "advisory_MAE24_pct": -2.094241,
+      "advisory_MFE24_pct": 4.057592,
+      "advisory_first_event": "SL",
+      "alignment": "ALIGNED_BULLISH",
+      "baseline_MAE24_pct": -9.228824,
+      "baseline_MFE24_pct": 0.0,
+      "baseline_first_event": "SL",
+      "four_hour_formally_repaired": false,
+      "last_maturity": "IDEAL",
+      "maturity_at_advice": "IDEAL",
+      "symbol": "THEUSDT"
+    },
+    {
+      "advisor_status": "FALLBACK_CANONICAL_PLAN",
+      "advisory_MAE24_pct": -1.363141,
+      "advisory_MFE24_pct": 1.017812,
+      "advisory_first_event": "SL",
+      "alignment": "4H_ADVERSE",
+      "baseline_MAE24_pct": -1.363141,
+      "baseline_MFE24_pct": 1.017812,
+      "baseline_first_event": "SL",
+      "four_hour_formally_repaired": false,
+      "last_maturity": "WAIT_4H_ADVERSE",
+      "maturity_at_advice": null,
+      "symbol": "BABABUSDT"
+    },
+    {
+      "advisor_status": "FALLBACK_CANONICAL_PLAN",
+      "advisory_MAE24_pct": -1.743119,
+      "advisory_MFE24_pct": 8.256881,
+      "advisory_first_event": "SL",
+      "alignment": "LTF_LEADING_4H_ADVERSE",
+      "baseline_MAE24_pct": -1.743119,
+      "baseline_MFE24_pct": 8.256881,
+      "baseline_first_event": "SL",
+      "four_hour_formally_repaired": false,
+      "last_maturity": "WAIT_4H_ADVERSE",
+      "maturity_at_advice": null,
+      "symbol": "LSKUSDT"
+    },
+    {
+      "advisor_status": "FALLBACK_CANONICAL_PLAN",
+      "advisory_MAE24_pct": -5.835544,
+      "advisory_MFE24_pct": 2.387268,
+      "advisory_first_event": "SL",
+      "alignment": "MACRO_ADVERSE_4H_REPAIRED_LTF_INCOMPLETE",
+      "baseline_MAE24_pct": -5.835544,
+      "baseline_MFE24_pct": 2.387268,
+      "baseline_first_event": "SL",
+      "four_hour_formally_repaired": true,
+      "last_maturity": "WAIT_MACRO_ADVERSE",
+      "maturity_at_advice": null,
+      "symbol": "XECUSDT"
+    }
+  ],
+  "summary": {
+    "EARLY_LTF_LEADING_count": 0,
+    "EARLY_PARENT_REPAIR_count": 0,
+    "IDEAL_count": 1,
+    "advisory": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 16.666667,
+      "median_MAE24_pct": -1.620623,
+      "median_MFE24_pct": 4.042309,
+      "plus10_pct": 25.0,
+      "plus4_pct": 58.333333
+    },
+    "baseline": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 16.666667,
+      "median_MAE24_pct": -1.620623,
+      "median_MFE24_pct": 3.979806,
+      "plus10_pct": 25.0,
+      "plus4_pct": 50.0
+    },
+    "baseline_TP1_to_advisory_SL_regressions": [],
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 1,
+    "early_only_median_entry_price_improvement_pct": 3.534031,
+    "early_only_median_lead_minutes": 550.476,
+    "early_symbols": [
+      "THEUSDT"
+    ],
+    "fallback_count": 11,
+    "n": 12,
+    "stable_plan_found_pct": 33.333333
+  },
+  "verdict": {
+    "candidate_recall": "PASS_100_PERCENT",
+    "canonical_promotion": "NO",
+    "normal_ideal_path_exposure": "ONE_THEUSDT",
+    "parent_repair_hypothesis": "NOT_EVALUATED",
+    "parent_repair_transition_exposure": "ZERO",
+    "runtime_deploy": "NO",
+    "state_machine": "PASS_IMPLEMENTATION",
+    "timing_advisor_v4": "NOT_PROMOTABLE",
+    "tp1_to_sl_guardrail": "PASS_ZERO_REGRESSIONS"
+  }
+}

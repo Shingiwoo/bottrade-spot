@@ -1,3 +1,13 @@
+## 2026-10-04 — Timing Advisor V4 Parent Repair Transition holdout result
+
+- Completed fresh 12-symbol V4 holdout from pre-outcome SHA `9f543f4b60a009e916a122d56d9c515dcbc5c727`.
+- Candidate recall remained 100%; stable plan appeared in 4/12; zero TP1-first -> advisory SL-first regressions.
+- One earlier advisory appeared on THEUSDT through the normal `IDEAL` path, improving +4% capture and excursion quality while remaining SL-first.
+- The new `EARLY_PARENT_REPAIR` path had zero exposure, so the parent-repair hypothesis is NOT EVALUATED and V4 is NOT PROMOTABLE.
+- XECUSDT reached formal 4H repair under 12H adversity but downstream alignment was incomplete, correctly remaining `WAIT_MACRO_ADVERSE`.
+- Do not relax V4 from this holdout. Next step, if continued, is an outcome-blind exposure audit of parent-repair state frequency/timing before any new threshold or holdout.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V4 Parent Repair Transition preregistered
 
 - V4 preserves the V2 stable-plan/frozen-geometry boundary and the V3 independent 12H->4H->1H->15M->5M Trendline20 stack.
