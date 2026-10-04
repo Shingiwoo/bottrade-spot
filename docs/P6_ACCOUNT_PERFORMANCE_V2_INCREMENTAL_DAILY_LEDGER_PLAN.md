@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P6 IMPLEMENTED — ACCEPTANCE BLOCKED**
+Status: **TRACKING PR / P6 PASS — P7 PENDING**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -774,7 +774,7 @@ If a step fails or reaches the 20-minute stop:
 | P3 | PASS | 2026-10-04 | `f7c2c845e7da...` | 25/25 + 47/47 | User Data Stream + recovery |
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
-| P6 | BLOCKED | 2026-10-04 | `4fddc11f61d0...` | 95/95 tests; parity blocker | Weekly/monthly + NAV/UI/scheduler source implemented; acceptance not PASS |
+| P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
 | P7 | PENDING | — | — | — | Reconciliation + production closeout |
 
 ## 21. Definition of final success
@@ -1599,3 +1599,49 @@ Remaining acceptance blocker is operational only: sanitized provenance file
 \`/mnt/spot/ext/tmp/p6-fiat-provenance.json\` is root-owned mode 0600. SentinelX
 cannot import its exact raw rows until read-only ACL/group access is granted.
 P6 is therefore still NOT PASS.
+
+
+---
+
+## P6 final acceptance closeout — 2026-10-05
+
+P6 is accepted at exact source/test SHA
+`e31d03bad344a9d2e3dfe51e80100e74ac2993fc`.
+
+Acceptance evidence:
+
+```text
+UTC=2026-10-04T17:01:33Z
+WIB=2026-10-05T00:01:33+07:00
+FULL_P1_P6_ACCOUNT_WEB_REGRESSION=100/100_PASS
+P6_INTEGRATION=8/8_PASS
+SYSTEMD_ANALYZE_VERIFY=PASS
+NAV_BENCH_MS=2462.990
+VALUATION_COMPLETE=TRUE
+HISTORY_INGESTION_ENABLED=FALSE
+WEEKLY_MONTHLY_BINANCE_HISTORY_QUERY=NONE
+PERIOD_PARITY_ABS_TOLERANCE_USDT=1E-24
+OBSERVED_MAX_PERIOD_DELTA_USDT=2E-26
+FIAT_PROVENANCE_IMPORT_ROWS=2
+FIAT_WEEKLY_USDT=57.29150544
+FIAT_MONTHLY_USDT=20.29150544
+FIAT_2026_09_29_WIB=37.0
+FIAT_2026_10_02_WIB=20.29150544
+WEB_V2_GATE_DEFAULT=OFF
+WEB_DEFAULT_SOURCE=V1
+RUNTIME_DEPLOY=NO
+SERVICE_TIMER_RUNTIME_ENABLED=NO
+P7_STARTED=NO
+BS_READY_PAPER_TELEGRAM_BE_LIVE_ORDER_CHANGE=NO
+```
+
+Weekly/monthly are derived only from local Daily WIB primitives. WR/PF are
+recomputed locally. NAV freshness is explicit: FRESH <=5m, DEGRADED <=15m,
+STALE >15m. Operator live read-only NAV refresh completed in 2462.990 ms.
+
+Sanitized fiat provenance matched frozen V1 exactly and the two events were
+imported idempotently. End-to-end P6 integration proves those events aggregate
+to weekly 57.29150544 USDT and MTD 20.29150544 USDT cash-out.
+
+V2 Web serving remains gated OFF by default; V1 remains the production default.
+Runtime installation/enabling and production cutover remain P7 work.

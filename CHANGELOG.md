@@ -1,3 +1,12 @@
+## 2026-10-05 — P6 Account Performance V2 P6 acceptance
+
+- Accepted weekly/monthly local aggregation, NAV freshness, gated V2 Account Web read model and shadow scheduler source at exact SHA `e31d03bad344a9d2e3dfe51e80100e74ac2993fc`.
+- Final validation: P6 integration 8/8 PASS; full P1–P6 + Account/Web regression 100/100 PASS; systemd unit/timer verification PASS.
+- Live read-only NAV benchmark: 2462.990 ms, valuation complete, history ingestion disabled.
+- Explicit period parity tolerance: `1E-24 USDT`; observed maximum residual `2E-26 USDT`.
+- Fiat provenance matched V1 exactly: weekly 57.29150544 USDT, MTD 20.29150544 USDT; end-to-end Daily WIB -> weekly/monthly parity PASS.
+- V2 Web gate remains OFF by default. No runtime service/timer installation, production cutover, or BS/READY/PAPER/Telegram/BE/LIVE-order mutation occurred. P7 remains pending.
+
 ## 2026-10-04 — P6 Account Performance V2 fiat provenance source checkpoint
 
 - Added bounded incremental Binance fiat-sell cashflow ingestion and sanitized historical provenance import.
