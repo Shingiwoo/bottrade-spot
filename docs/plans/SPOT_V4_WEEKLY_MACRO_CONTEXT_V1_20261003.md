@@ -3174,3 +3174,30 @@ deploy/weekly_macro_m6/cutover.sh.
 Production cutover remains pending operator root command.
 
 M7 Revision/Reforecast and M8 Accuracy Audit remain NOT DONE.
+
+---
+
+## 77. MACRO-M6 final closeout — 2026-10-04
+
+MACRO-M6 is complete.
+
+Production Custom Signal exact SHA:
+2a88fec1b6ac917894eff4cc309777bcb1251a17
+
+Acceptance:
+- stage parity 2/2 PASS;
+- release parity 2/2 PASS;
+- natural timer acceptance PASS;
+- Custom Signal service success/0;
+- Custom Signal and Unified BS timers active/enabled;
+- legacy Macro Shadow inactive/disabled;
+- no second alert engine;
+- macro binding only after existing trigger;
+- no macro-only Telegram send/edit;
+- no canonical READY Telegram/READY/Paper/BE/LIVE-order mutation.
+
+Forward runtime evidence already shows one active post-M6 alert with
+macro_context_at_trigger=UNAVAILABLE and trigger_authority=NONE, which is the
+correct behavior while production Weekly Macro baseline remains inactive.
+
+M7 Revision/Reforecast is next. M8 Accuracy Audit remains NOT DONE.

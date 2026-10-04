@@ -77,3 +77,50 @@ symlink on failed acceptance.
 
 Production cutover remains pending until the final merged-SHA operator command
 is run.
+
+## Final production closeout
+
+Operator root cutover completed successfully.
+
+DEPLOY_SHA=2a88fec1b6ac917894eff4cc309777bcb1251a17
+CUSTOM_SIGNAL_CURRENT=/home/coin_screener_v4_0_0_rc1_1/custom_signal/releases/2a88fec1b6ac917894eff4cc309777bcb1251a17
+STAGE_PARITY=2/2 PASS
+READ_ONLY_M6_PREFLIGHT=PASS
+RELEASE_PARITY=2/2 PASS
+NATURAL_M6_ACCEPTANCE=PASS
+CUSTOM_SIGNAL_HASH_PARITY=2/2 PASS
+SERVICE_RESTART=NO
+CUSTOM_SIGNAL_TIMER=active/enabled
+CUSTOM_SIGNAL_SERVICE=success/0
+UNIFIED_BS_TIMER=active/enabled
+LEGACY_MACRO_SHADOW=inactive/disabled
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+SECOND_ALERT_ENGINE=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+MACRO_TRIGGER_AUTHORITY=NONE
+MACRO_CONTEXT_BINDING=POST_TRIGGER_ONLY
+MACRO_ONLY_TELEGRAM_SEND=NO
+MACRO_ONLY_TELEGRAM_EDIT=NO
+EXISTING_ALERT_BACKFILL=NO
+CANONICAL_TELEGRAM_SIGNAL_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+PRESENTATION_RELEASE_UNCHANGED=YES
+FINAL_STATUS=PASS_MACRO_M6_ALERT_CONTEXT_CUTOVER
+
+Independent verification at 2026-10-04T01:06:31Z confirmed current runtime,
+service/timer health, HTTP endpoints and receipt parity. One active alert,
+CS#000015 GTCUSDT, already carried macro_context_at_trigger with status
+UNAVAILABLE and trigger_authority=NONE. This is expected because no real
+production Weekly Macro baseline is active; missing macro evidence remains
+explicit rather than inferred.
+
+Runtime receipt:
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M6-2a88fec1-20261004T010050Z/deploy.receipt.txt
+
+MACRO_M6=COMPLETE

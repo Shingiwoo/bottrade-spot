@@ -4341,3 +4341,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   alerts are not retroactively backfilled.
 - Added an exact-SHA root cutover for the two-file Custom Signal runtime with
   natural-timer acceptance and no service restart.
+
+## 2026-10-04 — Weekly Macro M6 production closeout
+
+- Production Custom Signal runtime cut over successfully to exact SHA
+  2a88fec1b6ac917894eff4cc309777bcb1251a17.
+- Natural timer acceptance and 2/2 runtime parity passed with no service restart.
+- Forward alert evidence confirms post-trigger macro binding with zero trigger,
+  READY, canonical Telegram, BE or LIVE-order authority.
