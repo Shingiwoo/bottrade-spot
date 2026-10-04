@@ -37,7 +37,11 @@ function render(data){
   const included=(data.included_realized_pnl_symbols||[]).map(x=>`<span class="pill early">${esc(x)}</span>`).join(' ')||'<span class="muted">Tidak ada</span>';
   const blocked=(data.blocked_realized_pnl_symbols||[]).map(x=>`<div class="blocked-symbol"><strong>${esc(x.symbol)}</strong><span>${esc(x.blocker)}</span></div>`).join('')||'<span class="muted">Tidak ada blocked symbol</span>';
   $('symbolScope').innerHTML=`<h3>Included</h3><div class="symbol-pills">${included}</div><h3>Blocked</h3>${blocked}`;
-  $('accountStatus').textContent='Live artifact terbaca · read only'; $('footerStatus').textContent=data.ui?.status||'—';
+  const ui=data.ui||{}, navFresh=a.freshness||{};
+  const age=ui.nav_age_seconds??navFresh.age_seconds;
+  const ageText=age===null||age===undefined?'NAV age —':`NAV age ${Math.round(Number(age))}s`;
+  $('accountStatus').textContent=`Read only · ${ui.status||navFresh.status||'UNKNOWN'} · ${ageText}`;
+  $('footerStatus').textContent=ui.status||navFresh.status||'—';
 }
 
 async function load(){

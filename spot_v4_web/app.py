@@ -38,6 +38,13 @@ ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_FILE",
     "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v1/latest.json",
 ))
+ACCOUNT_PERFORMANCE_V2_ARTIFACT = Path(os.environ.get(
+    "BS_ACCOUNT_PERFORMANCE_V2_FILE",
+    "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/latest.json",
+))
+ACCOUNT_PERFORMANCE_V2_ENABLED = os.environ.get(
+    "BS_ACCOUNT_PERFORMANCE_V2_ENABLED", "0"
+).strip().lower() in {"1", "true", "yes", "on"}
 
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
@@ -1468,6 +1475,35 @@ def performance_latest(
 def account_performance_latest():
     model = "SPOT_V4_WEB_ACCOUNT_PERFORMANCE_READ_MODEL_V1"
     try:
+        if ACCOUNT_PERFORMANCE_V2_ENABLED:
+            source = json.loads(
+                ACCOUNT_PERFORMANCE_V2_ARTIFACT.read_text(encoding="utf-8")
+            )
+            if source.get("status") != "PASS_ACCOUNT_PERFORMANCE_V2_READ_MODEL":
+                raise ValueError("ACCOUNT_PERFORMANCE_V2_NOT_PASS")
+            projected = {
+                "model": model,
+                "schema_version": "2.0.0",
+                "source_model": source.get("model"),
+                "source_schema_version": source.get("schema_version"),
+                "report_end_wib": source.get("report_end_wib"),
+                "account_snapshot": source.get("account_snapshot") or {},
+                "trade_scope": source.get("trade_scope") or {},
+                "periods": source.get("periods") or {},
+                "daily_trade_series": source.get("daily_trade_series") or [],
+                "included_realized_pnl_symbols": source.get("included_realized_pnl_symbols") or [],
+                "blocked_realized_pnl_symbols": source.get("blocked_realized_pnl_symbols") or [],
+                "result_scope": source.get("result_scope") or {},
+                "ui": source.get("ui") or {},
+            }
+            projected["ui"].update({
+                "presentation_only": True,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+                "source_gate": "V2_SHADOW_GATED",
+            })
+            return projected
+
         source = json.loads(ACCOUNT_PERFORMANCE_ARTIFACT.read_text(encoding="utf-8"))
         if source.get("status") != "PASS_ACCOUNT_PERFORMANCE_V1":
             raise ValueError("ACCOUNT_PERFORMANCE_NOT_PASS")
@@ -1490,12 +1526,13 @@ def account_performance_latest():
                 "presentation_only": True,
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
+                "source_gate": "V1_DEFAULT",
             },
         }
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return JSONResponse(status_code=503, content={
             "model": model,
-            "schema_version": "1.0.0",
+            "schema_version": "2.0.0" if ACCOUNT_PERFORMANCE_V2_ENABLED else "1.0.0",
             "detail": f"ACCOUNT_PERFORMANCE_UNAVAILABLE:{type(exc).__name__}",
             "account_snapshot": {},
             "trade_scope": {},
@@ -1510,6 +1547,7 @@ def account_performance_latest():
                 "presentation_only": True,
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
+                "source_gate": "V2_SHADOW_GATED" if ACCOUNT_PERFORMANCE_V2_ENABLED else "V1_DEFAULT",
             },
         })
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh Spot V4 Account Performance V2 shadow every 3 minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/3:00
+RandomizedDelaySec=15
+AccuracySec=15s
+Persistent=false
+Unit=spot-v4-account-performance-v2-shadow.service
+
+[Install]
+WantedBy=timers.target

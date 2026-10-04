@@ -1,0 +1,13 @@
+[Unit]
+Description=Spot V4 Account Performance V2 shadow local read model
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/data/binance/account-intelligence.env
+Environment=SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1
+ExecStart=/usr/bin/flock -n /run/spot-v4-account-performance-v2.lock /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v2_shadow.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
