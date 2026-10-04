@@ -4357,3 +4357,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Current Macro Context 1.1.0 can consume an active revision causally.
 - Added conservative REFORECAST_REQUIRED signaling without automatic REBASE.
 - No new market collector, service, timer, alert engine, READY authority, BE path, or LIVE-order authority.
+
+## 2026-10-04 — Weekly Macro M7 production closeout
+
+- Deployed M7 revision/reforecast capability from exact SHA ebf6c3bb86dc9482f643787ea9a6423e685dd4f2.
+- Runtime/source parity 3/3 and isolated immutable revision-chain smoke passed.
+- Natural UMC cycle now emits Current Macro Context schema 1.1.0; no real revision was activated because the production Weekly Macro baseline remains inactive.
