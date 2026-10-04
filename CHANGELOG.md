@@ -1,3 +1,100 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 completed 48/48
+
+- Completed the frozen outcome-blind Parent Repair Exposure Audit V1 across all 48 deterministic stratified audit symbols.
+- Final semantic result SHA256: 1c6595622dde867ca24a497a76c0a03f6c7376f4a4eca27002649f63a9888c85; raw result SHA256: f57c17ca5dce0e7dde76c491e55b7eda8c0af65af90eda49e919dff577ccded2.
+- Stable plan appeared in 33/48 (68.75%) sampled symbols, but full actionable pre-decision parent repair appeared only once (1/48 sample; 1/33 stable).
+- Only VANAUSDT reached the complete actionable pre-decision EARLY_PARENT_REPAIR state; AIGENSYN reached formal 4H repair but incomplete downstream alignment.
+- LSKUSDT and PUNDIXUSDT reached the full parent-repair state only after the canonical decision (+184.605m and +1.645m respectively).
+- Current V4 Parent Repair definition is operationally rare; another dedicated predictive holdout is not justified. Keep parent repair as telemetry/context and do not relax thresholds from this audit.
+- Fixed outcome-blind finalization guard so policy metadata values cannot self-trigger forbidden-key detection; 11/11 targeted tests passed before final aggregation.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 5 resume progress
+
+- Resumed the frozen outcome-blind audit from 20 validated checkpoint rows with no methodology changes.
+- Persisted progress reached 42/48 rows before the project timebox stop.
+- Post-stop checkpoint validation reported 42 HIT / 6 MISS; all persisted rows passed audit SHA, semantics version, symbol, frame SHA256, row SHA256, and outcome-blind validation.
+- Final result file is still absent; partial rows remain work state only and are not interpreted as evidence.
+- Next session should resume the same audit and compute only the remaining 6 symbols.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 4 resumable progress
+
+- Added and committed per-symbol outcome-blind checkpoint/resume before rerun at SHA `31c300ddc850e556d7551d126814c2e47f5d3d36`.
+- Checkpoints validate audit-definition SHA, semantics version, symbol, per-timeframe frame SHA256, row SHA256, and outcome-blind guard.
+- Rerun persisted 20/48 validated symbol rows before the project timebox stop.
+- Final audit result remains absent; checkpoint rows are work state only and are not interpreted as evidence.
+- Process was explicitly stopped; post-stop validation reported 20 HIT / 28 MISS.
+- Next session should resume the same frozen audit and compute only the 28 missing symbols.
+- No cohort/state/cadence/metric/canonical/runtime semantics changed.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 per-symbol resume
+
+- Added atomic per-symbol outcome-blind checkpoint persistence so completed audit rows survive project timebox stops.
+- Checkpoints are validated against frozen audit-definition SHA, checkpoint semantics version, symbol, per-timeframe frame SHA256 provenance, row SHA256, and the outcome-blind guard.
+- Invalid/tampered/stale checkpoints are recomputed rather than trusted.
+- Final audit output is prohibited until all 48 frozen symbols are present; partial rows remain non-evidence.
+- Checkpoint execution metadata is excluded from the semantic result hash.
+- No cohort/state/cadence/metric/canonical/runtime semantics changed.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 3 timebox stop
+
+- Added audit-local canonical S/R snapshot caching after profiling showed S/R extraction dominated cutoff runtime.
+- Preserved exact canonical S/R input boundary (15M/1H/4H) and recomputed final S/R using the current 5M entry at every cutoff.
+- Synthetic and 38-cutoff real parity checks passed; OPG benchmark improved ~3.8x; targeted suite 20/20 PASS.
+- Optimization was committed before rerun at SHA `3bd440b209ea7666e4b6da2a096486b0a0dcd23f`.
+- Frozen 48-symbol audit remained healthy/CPU-bound but still did not finish inside the project timebox.
+- Process was explicitly stopped; no final result file or partial evidence is accepted.
+- Next permitted optimization is per-symbol outcome-blind checkpoint persistence/resume only; audit semantics remain frozen.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 canonical snapshot cache
+
+- Profiled the remaining audit hotspot: S/R zone extraction dominated cutoff cost; structural plan build and anti-chase were comparatively negligible.
+- Added audit-local causal S/R zone cache keyed by timeframe + last causally available candle index.
+- Final S/R recomputation still runs for every 5M cutoff with the current entry reference; nearest-zone/room/invalidation behavior remains dynamic.
+- Preserved canonical `_causal_plan()` S/R frame boundary exactly: only 15M/1H/4H are populated.
+- Snapshot parity PASS on synthetic null/non-null cases and 38 real cached-frame cutoffs across four symbols.
+- OPG benchmark showed roughly 3.8x snapshot speedup.
+- No canonical S/R, plan, READY, runtime, or execution semantics changed.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 2 timebox stop
+
+- Committed semantics-preserving execution optimization before rerun at SHA `9ed5315ae208f666903e15843c6baa9f092c927f`.
+- Cached MTF Trendline stack passed exact parity tests against original V4 semantics.
+- Historical replay frame cache completed 48/48 symbols; execution-source metadata is excluded from semantic result hash.
+- Optimized audit remained healthy/CPU-bound but still did not complete inside the project session timebox.
+- Process was explicitly stopped; no result file or partial evidence is accepted.
+- Next session must reuse the frozen cohort/methodology and complete frame cache; further changes may optimize computation only.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 execution optimization
+
+- Added semantics-preserving causal Trendline20 state caching keyed by the last causally available candle index per timeframe.
+- Added optional local historical-frame cache to avoid repeated Binance refetches on identical frozen replay windows.
+- Audit cohort, state definitions, 5M/15M cadences, actionable exposure definition, and outcome-blind restrictions remain frozen.
+- Cached MTF stack must exactly match the original V4 stack at every cutoff; parity is covered by test.
+- Optimization is committed before rerunning the audit.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 1 timebox stop
+
+- Outcome-blind exposure audit was preregistered/pushed before execution at SHA `e8a4b81122dd8197a14512d0e701f6d0cde0165f`.
+- Frozen audit design: 209 plan-bearing symbols, 107 <10m structural-ineligibility count, deterministic stratified 48-symbol replay cohort from the 102 >=10m symbols.
+- Full audit attempt remained healthy/CPU-bound with 3 workers but did not complete inside the project session timebox.
+- Process was explicitly terminated; no final result file exists and no partial worker result is accepted.
+- No cohort, cadence, state definition, outcome-blind restriction, canonical behavior, or runtime was changed.
+- Next session may optimize execution only, with semantics frozen.
+
+## 2026-10-04 — Parent Repair Exposure Audit V1 preregistered
+
+- Added an outcome-blind exposure audit before any further predictive Timing Advisor iteration.
+- Frozen dataset population: 209 plan-bearing symbols; 107 have <10 minutes pre-decision and are structurally unable to satisfy the two-consecutive-5M stable-plan requirement.
+- Frozen deterministic stratified audit cohort: 48 of the 102 symbols with >=10-minute pre-decision windows.
+- Pre-decision audit measures stable-plan frequency, 12H adversity, formal 4H repair, full downstream alignment, and actionable in-zone exposure without reading TP/SL/MFE/MAE or profit outcomes.
+- Post-decision diagnostic is limited to symbols that formed a pre-decision stable plan but lacked full pre-decision repair; it scans state-only at 15-minute cadence for +24h and asserts no trade eligibility.
+- Audit may only decide whether another fresh predictive holdout is operationally justified; it cannot promote canonical behavior.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V4 Parent Repair Transition holdout result
 
 - Completed fresh 12-symbol V4 holdout from pre-outcome SHA `9f543f4b60a009e916a122d56d9c515dcbc5c727`.
