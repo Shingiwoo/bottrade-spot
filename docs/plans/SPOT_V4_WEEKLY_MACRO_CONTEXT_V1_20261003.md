@@ -3141,3 +3141,36 @@ The macro display is currently UNAVAILABLE by design because a real production
 weekly baseline has not yet been activated. Core BS operation is unaffected.
 
 M6 Alert Context is next. M7 Revision and M8 Accuracy Audit remain NOT DONE.
+
+---
+
+## 76. MACRO-M6 implementation predeploy — 2026-10-04
+
+MACRO-M6 source implementation is complete.
+
+Implementation reuses the accepted P7 Custom Signal evaluator. M4 Current Macro
+Context is captured only after the existing evaluator increments trigger_count.
+
+The frozen context is attached to the triggered alert record, existing server
+feed, lifecycle event and existing event-only Telegram message.
+
+Hard boundaries:
+- no new alert type;
+- no macro trigger;
+- no macro-only send/edit;
+- no pre-M6 backfill;
+- no second alert engine;
+- no ranking/READY authority;
+- no new Binance collector;
+- no new service/timer.
+
+Predeploy:
+M6 + K6 targeted 19/19 PASS.
+Focused current regression 40 PASS with two pre-existing stale assertions
+deselected and confirmed stale on main.
+
+Root-only exact-SHA Custom Signal cutover is versioned at
+deploy/weekly_macro_m6/cutover.sh.
+Production cutover remains pending operator root command.
+
+M7 Revision/Reforecast and M8 Accuracy Audit remain NOT DONE.
