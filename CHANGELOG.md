@@ -1,3 +1,9 @@
+## 2026-10-05 — P7 final cutover sync
+
+- Merged latest main `9184770c8c879beb7ff881bff2d565ec86fa8ce0` at `6aea0d85beb0936d916e0da5a3dc07fd583966ed` before root cutover.
+- Post-merge Account P1-P7 regression 110/110 PASS; macro-event delta regression 19/19 PASS.
+- Service-only retry remains PASS; production Web remains V1 and V2 timer remains OFF.
+
 ## 2026-10-05 — P7 service-only retry acceptance
 
 - Root operator retry of `spot-v4-account-performance-v2.service` completed successfully with `SERVICE_START_RC=0`.

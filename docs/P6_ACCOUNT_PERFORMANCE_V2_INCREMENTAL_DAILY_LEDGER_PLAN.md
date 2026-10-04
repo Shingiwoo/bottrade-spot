@@ -1838,3 +1838,24 @@ P1-P7 regression is 110/110 PASS and the changed macro-event regression is
 
 P7 remains IN_PROGRESS until the exact-SHA full cutover, natural timer cycle,
 rollback verification and final recutover complete.
+
+
+### P7 final cutover sync — 2026-10-05
+
+Immediately before full root cutover, latest main
+`9184770c8c879beb7ff881bff2d565ec86fa8ce0` was merged without conflict at
+`6aea0d85beb0936d916e0da5a3dc07fd583966ed`.
+
+Post-merge validation:
+
+```text
+ACCOUNT_P1_P7=110/110_PASS
+MACRO_DELTA=19/19_PASS
+SERVICE_ONLY_RETRY=PASS_RC0
+WEB_PRODUCTION_SOURCE=V1
+PRODUCTION_TIMER=OFF
+ROOT_FULL_CUTOVER=PENDING
+```
+
+The upstream delta is documentation-only weekly-macro M9B/M9D closeout and
+does not modify Account Performance V2 or the Account Web adapter.
