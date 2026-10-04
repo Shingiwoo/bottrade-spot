@@ -7,6 +7,7 @@ from screener_v33.spot_v4.binance_account_performance_v2_incremental_rest import
     GAP_MAX_TRADE_REQUESTS,
     NORMAL_MAX_TRADE_REQUESTS,
     IncrementalRestError,
+    parse_fiat_sell_rows,
     run_cashflow_incremental_cycle,
     run_trade_incremental_cycle,
 )
@@ -134,6 +135,8 @@ class FakeCashflowClient:
         return [{"id":"d1","coin":"USDT","amount":"10","status":1,"insertTime":1_095_000,"completeTime":1_095_001,"walletType":0}]
     def withdrawal_rows(self,s,e):
         self.windows.append(("withdraw",s,e)); return []
+    def fiat_sell_rows(self,s,e):
+        self.windows.append(("fiat",s,e)); return []
     def transfer_rows(self,t,s,e):
         self.windows.append((t,s,e))
         if self.fail and t == SPOT_TRANSFER_TYPES[2]:
@@ -166,3 +169,35 @@ def test_cashflow_failure_no_checkpoint_or_partial_write(tmp_path):
             run_cashflow_incremental_cycle(store,client=FakeCashflowClient(True),end_ms=1_100_000)
         assert store.get_sync_state("cashflow","last_end_ms") is None
         assert store.counts()["cashflow_events"] == 0
+
+
+def test_fiat_sell_rows_parse_success_and_hash_identity():
+    rows=[{
+        "orderNo":"abc123","status":"Completed",
+        "createTime":1791046800000,
+        "obtainAmount":"20.29150544","cryptoCurrency":"USDT",
+        "sourceAmount":"300000","fiatCurrency":"IDR",
+        "totalFee":"1000","price":"14784.2",
+    }]
+    out=parse_fiat_sell_rows(rows)
+    assert len(out)==1
+    e=out[0]
+    assert e["event_type"]=="FIAT_SELL"
+    assert e["asset"]=="USDT"
+    assert e["amount"]=="20.29150544"
+    assert e["effective_for_external_flow"] is True
+    assert e["event_time_ms"]==1791046800000
+    assert e["event_id"].startswith("FIAT_SELL:")
+    assert "abc123" not in e["event_id"]
+
+
+def test_fiat_sell_rows_accept_sanitized_order_hash_and_excludes_failed():
+    h="a"*64
+    out=parse_fiat_sell_rows([{
+        "order_hash":h,"status":"FAILED",
+        "createTime":1791046800000,
+        "obtainAmount":"1","cryptoCurrency":"USDT",
+        "sourceAmount":"1","fiatCurrency":"IDR","totalFee":"0","price":"1",
+    }])
+    assert out[0]["event_id"]=="FIAT_SELL:"+h
+    assert out[0]["effective_for_external_flow"] is False
