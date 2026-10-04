@@ -15,7 +15,7 @@ MODEL = "SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL"
 SCHEMA_VERSION = "2.0.0"
 WIB = ZoneInfo("Asia/Jakarta")
 NAV_FRESH_MS = 5 * 60 * 1000
-NAV_DEGRADED_MS = 15 * 60 * 1000
+NAV_DEGRADED_MS = 15 * 60 * 1000\nPERIOD_PARITY_ABS_TOLERANCE_USDT = Decimal("1E-24")
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -260,3 +260,11 @@ def write_read_model(path: Path, payload: Mapping[str, Any]) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+def period_amount_within_parity_tolerance(expected: Any, actual: Any) -> bool:
+    """Acceptance-only parity helper; stored/report values are not rounded."""
+    return abs(
+        _d(expected, field="parity_expected")
+        - _d(actual, field="parity_actual")
+    ) <= PERIOD_PARITY_ABS_TOLERANCE_USDT
