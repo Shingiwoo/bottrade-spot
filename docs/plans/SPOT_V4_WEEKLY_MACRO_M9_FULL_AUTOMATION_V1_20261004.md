@@ -2344,5 +2344,43 @@ fabricated in this phase.
 M9A=COMPLETE
 M9B=COMPLETE
 M9C=COMPLETE
-M9D=IMPLEMENTED_PREDEPLOY_CANARY_PENDING
+M9D=DEPLOYED_DARK_CANARY_PENDING
+M9E=NOT_STARTED
+
+---
+
+# 80. M9D dark controlled-deploy closeout — 2026-10-04
+
+M9D activation capability is controlled-deployed from exact SHA 5a824eb4d170b19fd43be14fdb19429ed0000942.
+
+Dark acceptance:
+- targeted M9D 30/30 PASS;
+- relevant M1-M9D regression 212/212 PASS;
+- stage/runtime parity 3/3 PASS;
+- direct disabled-mode smoke PASS;
+- one natural Unified BS cycle PASS;
+- pre cycle 93.951177 s;
+- post cycle 96.976880 s;
+- delta +3.025703 s;
+- all M9 env flags remain unset;
+- AUTO_PUBLISH OFF;
+- no production canary authorization/candidate/M1 pointer;
+- zero dark-mode network calls and pointer mutations;
+- no new service/timer/restart;
+- legacy Macro Shadow remains inactive;
+- Live Root, Candidate and Custom Signal endpoints HTTP 200;
+- no READY/Paper/canonical Telegram/BE/LIVE mutation.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9D-5a824eb4-20261004T033340Z/deploy.receipt.txt
+
+M9D is not yet COMPLETE because the plan requires one real weekly baseline
+canary before broad enablement. No canary is fabricated from missing production
+M9B/M9C artifacts.
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=COMPLETE
+M9D=DEPLOYED_DARK_CANARY_PENDING
 M9E=NOT_STARTED

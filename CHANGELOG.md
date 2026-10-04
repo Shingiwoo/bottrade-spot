@@ -4459,3 +4459,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Integrated M9D into the existing M9A tick only behind the default-off
   SPOT_V4_MACRO_AUTO_PUBLISH flag.
 - Kept broad auto-publish locked until a real canary is fully verified.
+
+## 2026-10-04 — Weekly Macro M9D dark controlled deploy
+
+- Controlled-deployed M9D from exact Git SHA 5a824eb4d170b19fd43be14fdb19429ed0000942.
+- Confirmed targeted 30/30 PASS, relevant M1-M9D regression 212/212 PASS,
+  runtime parity 3/3 and one natural Unified BS cycle.
+- Kept all M9 flags off, AUTO_PUBLISH disabled and M1 active pointer absent.
+- M9D remains canary-pending; broad auto-publish is still locked.
