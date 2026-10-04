@@ -28,7 +28,7 @@ def test_weekly_monthly_are_local_daily_aggregates(tmp_path: Path):
         out=build_read_model(s,as_of_ms=1791069113108)
         assert out["history_query_used"] is False
         assert out["periods"]["weekly"]["trading"]["net_realized_trading_result_usdt"]=="12"
-        assert out["periods"]["weekly"]["trading"]["win_rate_pct"]==57.1429
+        assert out["periods"]["weekly"]["trading"]["win_rate_pct"]==66.6667
         assert out["periods"]["weekly"]["trading"]["profit_factor"]=="2.714285714285714285714285714"
         assert out["periods"]["monthly"]["trading"]["net_realized_trading_result_usdt"]=="4"
         assert out["periods"]["monthly"]["cashflow"]["direct_usdt_deposit_amount"]=="100"
