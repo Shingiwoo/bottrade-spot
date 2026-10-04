@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 reconciliation lock and transactional cutover hardening
+
+- Fixed reconciliation systemd lock failure under `ProtectSystem=strict` by moving all Account Performance V2 scheduler locks to one shared writable state lock.
+- Preserved systemd hardening; no broad `/run` write permission was added.
+- Full P1–P7 regression now 113/113 PASS; shared state lock creation and clean-environment reconciliation both PASS.
+- Hardened cutover ordering so Web V2 drop-in/presentation changes occur only after production refresh and reconciliation service preflights pass.
+- Cutover now fails closed on an unrecorded pre-existing Web V2 drop-in; rollback clears the active marker only after verified V1 restore.
+- Production Web remained V1 and timers remained OFF after the failed preflight.
+
 ## 2026-10-05 — P7 final cutover sync
 
 - Merged latest main `9184770c8c879beb7ff881bff2d565ec86fa8ce0` at `6aea0d85beb0936d916e0da5a3dc07fd583966ed` before root cutover.

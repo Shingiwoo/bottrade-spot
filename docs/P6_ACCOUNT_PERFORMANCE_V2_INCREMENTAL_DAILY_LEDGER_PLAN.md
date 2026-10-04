@@ -1859,3 +1859,39 @@ ROOT_FULL_CUTOVER=PENDING
 
 The upstream delta is documentation-only weekly-macro M9B/M9D closeout and
 does not modify Account Performance V2 or the Account Web adapter.
+
+
+### P7 reconciliation lock-path failure + transactional hardening — 2026-10-05
+
+The second root cutover attempt stopped safely during reconciliation service
+preflight. The reconciliation unit kept `ProtectSystem=strict`, while `flock`
+attempted to create `/run/spot-v4-account-performance-v2-reconcile.lock`.
+Systemd therefore rejected the lock creation with exit status 73/CANTCREAT.
+
+Root cause and fix:
+
+```text
+ROOT_CAUSE=FLOCK_TARGET_UNWRITABLE_UNDER_PROTECTSYSTEM_STRICT
+FIX_SOURCE_SHA=36fd6d909d70e1e6e04012beb11736917e22b092
+LOCK_PATH=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/.scheduler.lock
+LOCK_SCOPE=SHARED_REFRESH_RECONCILE_SHADOW
+PROTECTSYSTEM_STRICT=PRESERVED
+FULL_P1_P7_REGRESSION=113/113_PASS
+STATE_LOCK_CREATE=PASS
+CLEAN_ENV_RECONCILIATION=PASS
+FULL_REPLAY_EXECUTED=NO
+```
+
+Using one shared writable state lock also prevents refresh/reconciliation overlap.
+
+The failed cutover had created the Web V2 systemd drop-in before service
+preflight completed. Production Web itself remained V1 because presentation
+was not switched and the service was not restarted. Cutover transaction
+ordering is now hardened: both V2 service preflights must pass before creating
+the Web drop-in or switching presentation. An unrecorded pre-existing Web V2
+drop-in causes fail-closed cutover. Rollback now clears the active marker only
+after V1 restoration is verified.
+
+P7 remains IN_PROGRESS. The stale drop-in from the failed attempt must be
+removed by root after verifying current Web=V1 and timers=OFF, then the exact
+new SHA cutover sequence may be retried.
