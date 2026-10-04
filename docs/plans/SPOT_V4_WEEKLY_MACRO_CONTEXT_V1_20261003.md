@@ -3115,3 +3115,29 @@ post-cutover timer/service boundaries.
 M5 is source-complete but production cutover remains PENDING until the operator
 runs the root command and the resulting receipt is independently verified.
 M6-M8 remain NOT STARTED.
+
+---
+
+## 75. MACRO-M5 final closeout — 2026-10-04
+
+MACRO-M5 is complete.
+
+Production presentation exact SHA:
+75b2bfeee85c3f93c075461abb40e752cf696e41
+
+Acceptance:
+- stage parity 40/40 PASS;
+- release parity 40/40 PASS;
+- presentation parity 40/40 PASS;
+- read-only M5 preflight PASS;
+- M5 static contract PASS;
+- Live Root / Candidate / Custom Signal feed HTTP 200;
+- web service active, Result=success, exit=0;
+- Unified BS and Custom Signal timers active/enabled;
+- legacy Macro Shadow inactive/disabled;
+- no selector/ranking/Quick Lens/blocker/alert/READY/Paper/Telegram/BE/LIVE-order authority change.
+
+The macro display is currently UNAVAILABLE by design because a real production
+weekly baseline has not yet been activated. Core BS operation is unaffected.
+
+M6 Alert Context is next. M7 Revision and M8 Accuracy Audit remain NOT DONE.

@@ -125,3 +125,60 @@ GIT_CONFIG_COUNT/GIT_CONFIG_KEY_0/GIT_CONFIG_VALUE_0.
 This does not write root global Git configuration and trusts only the exact
 detached worktree used for the cutover. Exact-SHA and dirty-source guards are
 preserved. The failed invocation made no runtime change.
+
+## Final production closeout
+
+Operator root cutover completed successfully.
+
+DEPLOY_SHA=75b2bfeee85c3f93c075461abb40e752cf696e41
+STARTED_AT=20261004T002941Z
+OLD_PRESENTATION=/home/coin_screener_v4_0_0_rc1_1/presentation/releases/1275ae8355685e323587f45508fb8a345393a3c1
+CURRENT_PRESENTATION=/home/coin_screener_v4_0_0_rc1_1/presentation/releases/75b2bfeee85c3f93c075461abb40e752cf696e41
+STAGE_PARITY=40/40 PASS
+RELEASE_PARITY=40/40 PASS
+PRESENTATION_HASH_PARITY=40/40 PASS
+READ_ONLY_M5_PREFLIGHT=PASS
+M5_STATIC_CONTRACT=PASS
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+WEB_SERVICE=active/success/0
+UNIFIED_BS_TIMER=active/enabled
+CUSTOM_SIGNAL_TIMER=active/enabled
+LEGACY_MACRO_SHADOW=inactive/disabled
+CUSTOM_SIGNAL_RELEASE_UNCHANGED=YES
+NEW_BROWSER_FETCH=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+PRIMARY4_SELECTION_AUTHORITY_CHANGE=NO
+CANDIDATE_RANKING_CHANGE=NO
+QUICK_LENS_MACRO_FILTER=NO
+MACRO_BLOCKER_AUTHORITY=NO
+ALERT_CONDITION_CHANGE=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+FINAL_STATUS=PASS_MACRO_M5_PRESENTATION_CUTOVER
+
+Independent post-cutover verification at 2026-10-04T00:30:45Z confirmed:
+- presentation/current resolves to the exact deploy SHA;
+- Live Root remained SPOT_V4_LIVE_ROOT_COMPACT_V1;
+- macro context remained UNAVAILABLE because no production weekly baseline is active;
+- macro remained presentation-only with decision_authority/ready_effect/execution_effect all NONE;
+- root payload remained below 500 KB;
+- Custom Signal release remained unchanged;
+- Unified BS and Custom Signal timers remained active/enabled;
+- legacy Macro Shadow remained inactive/disabled.
+
+Primary-4 symbols changed between the immediate cutover receipt and the later
+verification because normal market/reconciliation cycles continued to advance.
+This is not evidence of macro selection authority: M5 does not read macro inside
+the Primary-4 selector, ranking, Quick Lens, blocker or alert-condition paths.
+
+Runtime receipt:
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M5-75b2bfee-20261004T002941Z/deploy.receipt.txt
+
+FINAL_STATUS=PASS_MACRO_M5_PRESENTATION_CUTOVER
+MACRO_M5=COMPLETE

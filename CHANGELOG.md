@@ -4324,3 +4324,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - No root global Git config is written.
 - The failed prior root invocation occurred before runtime cutover; production
   presentation and services remained unchanged.
+
+## 2026-10-04 — Weekly Macro M5 production closeout
+
+- Production presentation cut over successfully to exact SHA 75b2bfeee85c3f93c075461abb40e752cf696e41.
+- Full presentation parity 40/40 PASS and Live/Candidate/Custom Signal endpoints remained healthy.
+- Current Macro Context is now visible in Live presentation while retaining zero selector, READY, alert, Telegram, BE or LIVE-order authority.
