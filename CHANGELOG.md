@@ -1,3 +1,14 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 3 timebox stop
+
+- Added audit-local canonical S/R snapshot caching after profiling showed S/R extraction dominated cutoff runtime.
+- Preserved exact canonical S/R input boundary (15M/1H/4H) and recomputed final S/R using the current 5M entry at every cutoff.
+- Synthetic and 38-cutoff real parity checks passed; OPG benchmark improved ~3.8x; targeted suite 20/20 PASS.
+- Optimization was committed before rerun at SHA `3bd440b209ea7666e4b6da2a096486b0a0dcd23f`.
+- Frozen 48-symbol audit remained healthy/CPU-bound but still did not finish inside the project timebox.
+- Process was explicitly stopped; no final result file or partial evidence is accepted.
+- Next permitted optimization is per-symbol outcome-blind checkpoint persistence/resume only; audit semantics remain frozen.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 canonical snapshot cache
 
 - Profiled the remaining audit hotspot: S/R zone extraction dominated cutoff cost; structural plan build and anti-chase were comparatively negligible.
