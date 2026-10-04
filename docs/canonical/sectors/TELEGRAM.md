@@ -797,3 +797,9 @@ NEW_TELEGRAM_TOPIC=NO
 NEW_ALERT_ENGINE=NO
 DECISION_AUTHORITY=NONE
 EXECUTION_EFFECT=NONE
+
+
+M5 production cutover is presentation-only. Its root cutover script is allowed
+to restart only `fresh-rotation-web.service`; it does not restart or mutate the
+Custom Signal/Telegram evaluator and verifies the Custom Signal timer remains
+active/enabled.

@@ -4306,3 +4306,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Macro remains presentation-only: no selection, ranking, blocker, alert,
   READY, Paper, Telegram, BE or LIVE-order authority.
 - No browser-side Binance fetch, new service or new timer was added.
+
+
+## 2026-10-04 — Weekly Macro M5 root cutover handoff
+
+- Added Git-versioned exact-SHA root cutover script for the M5 presentation.
+- Cutover stages only exact Git blobs, verifies full presentation parity,
+  switches the presentation symlink atomically and auto-rolls back on failure.
+- The initial non-root attempt made no runtime change; production stays on the
+  prior presentation until the explicit operator sudo command is run.
