@@ -1,0 +1,274 @@
+{
+  "early_cases": [
+    {
+      "advisory_MAE24_pct": -5.722892,
+      "advisory_MFE24_pct": 0.0,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -4.281346,
+      "baseline_MFE24_pct": 0.30581,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": -1.506024,
+      "frozen_plan": {
+        "entry_zone": [
+          0.0331004,
+          0.0332996
+        ],
+        "fingerprint": [
+          "MACRO_SCALP_V1",
+          "FAST",
+          "4h:SUPPORT:PIVOT+ROLE_REVERSAL:515:0.03292",
+          "SNR_ZONE_4H+POINT_IN_TIME_ZONE+NOISE_FLOOR_0.25X",
+          "EXECUTION",
+          "SWING_HIGH_1H"
+        ],
+        "invalid_below": 0.0326107,
+        "stabilized_at": "2026-09-10T03:09:59.999000+00:00",
+        "tp1": 0.0346
+      },
+      "lead_minutes_vs_baseline": 11.35,
+      "symbol": "IDUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_LH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": -1,
+          "tv_snr_reference_room_ge_4pct": 1
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": true,
+        "trendline_positive": true,
+        "tv_snr_reference_room_pct": 4.518072
+      }
+    },
+    {
+      "advisory_MAE24_pct": -8.405172,
+      "advisory_MFE24_pct": 22.844828,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -8.405172,
+      "baseline_MFE24_pct": 22.844828,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": 0.0,
+      "frozen_plan": {
+        "entry_zone": [
+          0.0462608,
+          0.0465392
+        ],
+        "fingerprint": [
+          "MACRO_SCALP_V1",
+          "FAST",
+          "15m:SUPPORT:ROLE_REVERSAL:1342:0.0459",
+          "SNR_ZONE_15M+POINT_IN_TIME_ZONE+NOISE_FLOOR_0.25X",
+          "EXECUTION",
+          "SNR_NEAREST_RESISTANCE"
+        ],
+        "invalid_below": 0.045847,
+        "stabilized_at": "2026-09-15T03:09:59.999000+00:00",
+        "tp1": 0.052789
+      },
+      "lead_minutes_vs_baseline": 3.445,
+      "symbol": "AXLUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_reference_room_pct": -2.586207
+      }
+    },
+    {
+      "advisory_MAE24_pct": -12.170612,
+      "advisory_MFE24_pct": 0.200983,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -2.29658,
+      "baseline_MFE24_pct": 169.169033,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": -9.569004,
+      "frozen_plan": {
+        "entry_zone": [
+          0.08929132,
+          0.08982868
+        ],
+        "fingerprint": [
+          "STRATEGY_MATRIX_V1_FAST_MOMENTUM",
+          "FAST",
+          "15m:SUPPORT:ROLE_REVERSAL:1342:0.08621",
+          "SNR_ZONE_15M+POINT_IN_TIME_ZONE+NOISE_FLOOR_0.25X",
+          "EXECUTION",
+          "REQUIRED_4PCT_OR_2R"
+        ],
+        "invalid_below": 0.08597291,
+        "stabilized_at": "2026-09-14T21:04:59.999000+00:00",
+        "tp1": 0.09673418
+      },
+      "lead_minutes_vs_baseline": 951.037,
+      "symbol": "SYNUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_reference_room_pct": -9.490844
+      }
+    },
+    {
+      "advisory_MAE24_pct": -1.30039,
+      "advisory_MFE24_pct": 13.524057,
+      "advisory_first_event": "TP1",
+      "baseline_MAE24_pct": -0.130039,
+      "baseline_MFE24_pct": 29.128739,
+      "baseline_first_event": "TP1",
+      "entry_price_improvement_pct": 0.0,
+      "frozen_plan": {
+        "entry_zone": [
+          0.0766693,
+          0.0771307
+        ],
+        "fingerprint": [
+          "MACRO_SCALP_V1",
+          "FAST",
+          "4h:SUPPORT:PIVOT:503:0.0747",
+          "SNR_ZONE_4H+POINT_IN_TIME_ZONE+NOISE_FLOOR_0.25X",
+          "EXECUTION",
+          "SWING_HIGH_1H"
+        ],
+        "invalid_below": 0.074052,
+        "stabilized_at": "2026-09-17T12:19:59.999000+00:00",
+        "tp1": 0.0834
+      },
+      "lead_minutes_vs_baseline": 368.392,
+      "symbol": "AUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HL_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_reference_room_pct": -0.390117
+      }
+    },
+    {
+      "advisory_MAE24_pct": -0.471092,
+      "advisory_MFE24_pct": 5.952891,
+      "advisory_first_event": "TP1",
+      "baseline_MAE24_pct": -0.6413,
+      "baseline_MFE24_pct": 5.771697,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": 0.171306,
+      "frozen_plan": {
+        "entry_zone": [
+          0.02327995,
+          0.02342005
+        ],
+        "fingerprint": [
+          "MACRO_SCALP_V1",
+          "FAST",
+          "15m:SUPPORT:ROLE_REVERSAL:1335:0.0231",
+          "SNR_ZONE_15M+POINT_IN_TIME_ZONE+NOISE_FLOOR_0.25X",
+          "EXECUTION",
+          "SWING_HIGH_4H"
+        ],
+        "invalid_below": 0.02306271,
+        "stabilized_at": "2026-09-18T12:14:59.999000+00:00",
+        "tp1": 0.02452
+      },
+      "lead_minutes_vs_baseline": 37.686,
+      "symbol": "AEVOUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HL_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_reference_room_pct": -6.381156
+      }
+    }
+  ],
+  "holdout_symbols": [
+    "BERAUSDT",
+    "BATUSDT",
+    "IDUSDT",
+    "AXLUSDT",
+    "ZAMAUSDT",
+    "SYNUSDT",
+    "1INCHUSDT",
+    "AUSDT",
+    "AAOIBUSDT",
+    "AEVOUSDT",
+    "DOTUSDT",
+    "QKCUSDT"
+  ],
+  "model": "SPOT_V4_TIMING_ADVISOR_V2_STABLE_PLAN_SCORE",
+  "pre_outcome_sha": "d09f062af312c5086a164a9891ccafef98510ee1",
+  "raw_file_sha256": "e0e4273a47c43ec45ad5e86e8369e08803640e07c9b222932a9400133105bf3e",
+  "semantic_result_sha256": "6dcb0b3f20cb92e7642562ab870f8fc2aa507288b2d62eb10d1daa6831170563",
+  "summary": {
+    "advisory": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 33.333333,
+      "median_MAE24_pct": -4.619676,
+      "median_MFE24_pct": 3.063111,
+      "plus10_pct": 33.333333,
+      "plus4_pct": 50.0
+    },
+    "baseline": {
+      "SL_first_pct": 75.0,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -2.906521,
+      "median_MFE24_pct": 5.09405,
+      "plus10_pct": 41.666667,
+      "plus4_pct": 58.333333
+    },
+    "baseline_TP1_to_advisory_SL_regressions": [],
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 5,
+    "early_only_median_entry_price_improvement_pct": 0.0,
+    "early_only_median_lead_minutes": 37.686,
+    "early_symbols": [
+      "IDUSDT",
+      "AXLUSDT",
+      "SYNUSDT",
+      "AUSDT",
+      "AEVOUSDT"
+    ],
+    "fallback_count": 7,
+    "n": 12,
+    "stable_plan_found_pct": 50.0
+  },
+  "verdict": {
+    "candidate_recall": "PASS_100_PERCENT",
+    "canonical_promotion": "NO",
+    "runtime_deploy": "NO",
+    "stable_plan_boundary": "PASS_ARCHITECTURALLY",
+    "timing_advisor_v2": "NOT_PROMOTABLE",
+    "timing_edge": "NOT_DEMONSTRATED",
+    "tp1_to_sl_guardrail": "PASS_ZERO_REGRESSIONS"
+  }
+}

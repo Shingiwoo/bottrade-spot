@@ -1,3 +1,13 @@
+## 2026-10-04 — Timing Advisor V2 stable-plan holdout result
+
+- Completed fresh 12-symbol outcome-blind V2 holdout from pre-outcome SHA `d09f062af312c5086a164a9891ccafef98510ee1`.
+- Stable-plan boundary worked: candidate recall 100% and zero baseline TP1-first -> advisory SL-first regressions.
+- Stable plan was found in 50% of holdout; 5/12 received earlier advice.
+- TP1-first improved 25.00% -> 33.33% and SL-first improved 75.00% -> 66.67%, but +4/+10 capture and MFE/MAE worsened.
+- V2 timing edge is therefore NOT DEMONSTRATED and V2 is NOT PROMOTABLE.
+- Next research question is execution-window maturity after stable-plan formation; do not retune V2 on this holdout.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V2 stable-plan preregistered
 
 - V2 separates stable plan identity from execution timing advice.
