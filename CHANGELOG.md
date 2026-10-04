@@ -4370,3 +4370,11 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Missing evidence remains UNAVAILABLE and overall combined accuracy scoring is forbidden.
 - Added post-week timing, official-actual conflict, immutable publication and no-hindsight guards.
 - No new collector, service, timer, alert engine, READY authority, BE path, or LIVE-order authority.
+
+## 2026-10-04 — Weekly Macro M8 production closeout
+
+- Deployed M8 accuracy-audit capability from exact SHA
+  61164a8d89b56ef2d03f57a1222ab00fd5e32f23.
+- Runtime/source parity 2/2 and isolated immutable audit smoke passed.
+- No real production accuracy audit was published without a mature frozen
+  Weekly Macro baseline/week.
