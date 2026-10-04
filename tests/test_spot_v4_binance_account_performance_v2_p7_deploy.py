@@ -40,3 +40,18 @@ def test_systemd_wrappers_export_runtime_pythonpath():
     ):
         text=(root/rel).read_text()
         assert 'export PYTHONPATH="${APP}${PYTHONPATH:+:${PYTHONPATH}}"' in text
+
+
+def test_all_v2_systemd_jobs_share_writable_state_lock():
+    root=Path(__file__).resolve().parents[1]
+    expected='/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/.scheduler.lock'
+    for rel in (
+        'ops/systemd/spot-v4-account-performance-v2.service',
+        'ops/systemd/spot-v4-account-performance-v2-shadow.service',
+        'ops/systemd/spot-v4-account-performance-v2-reconcile.service',
+    ):
+        text=(root/rel).read_text()
+        assert f'/usr/bin/flock -n {expected} ' in text
+    reconcile=(root/'ops/systemd/spot-v4-account-performance-v2-reconcile.service').read_text()
+    assert 'ProtectSystem=strict' in reconcile
+    assert 'ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2' in reconcile
