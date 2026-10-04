@@ -1,3 +1,12 @@
+## 2026-10-04 — Timing Advisor V2 stable-plan preregistered
+
+- V2 separates stable plan identity from execution timing advice.
+- A canonical-valid plan fingerprint must repeat on two consecutive closed-5M cutoffs before geometry is frozen.
+- Frozen geometry is entry zone + structural invalidation + TP1; later causal plan rebuilds may only verify identity continuity and cannot replace geometry.
+- Timing selection is now fully causal: first eligible supportive window after stabilization, not the hindsight-best window.
+- All 30 previously outcome-seen symbols are excluded; a fresh deterministic 12-symbol holdout is frozen before outcome.
+- No READY/PAPER/Telegram/BE/live-order/runtime/service/timer authority or mutation.
+
 ## 2026-10-04 — Timing Advisor V1 fresh holdout completed
 
 - Completed the preregistered fresh 12-symbol holdout from pre-outcome SHA `ef2124cfe01ec468bf5c33af1c8b3d62f3cad91f`.

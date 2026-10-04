@@ -1,0 +1,70 @@
+{
+  "model": "SPOT_V4_TIMING_ADVISOR_V2_STABLE_PLAN",
+  "schema_version": "1.0.0",
+  "frozen_before_outcome": true,
+  "purpose": "Advise the first causal execution window only after a canonical-valid plan identity is stable, without regenerating frozen geometry.",
+  "authority": {
+    "canonical_bs_unchanged": true,
+    "entry_gate": false,
+    "ready_gate": false,
+    "quality_ranking": false,
+    "risk_target_owner": false,
+    "telegram_authority": false,
+    "be_authority": false,
+    "runtime_authority": false
+  },
+  "plan_identity": {
+    "fingerprint_fields": [
+      "strategy",
+      "lane",
+      "support_zone_id",
+      "invalid_source",
+      "support_tier",
+      "tp1_source"
+    ],
+    "stability_requirement": "same canonical-valid fingerprint on 2 consecutive closed-5M cutoffs",
+    "freeze_at": "second matching cutoff",
+    "frozen_geometry": [
+      "entry_zone",
+      "invalid_below",
+      "tp1"
+    ],
+    "identity_continuity": "if current causal fingerprint changes or canonical validity fails before advice, discard the frozen plan and restart stability detection"
+  },
+  "timing_support_index": {
+    "parent_early_validated": 1,
+    "trendline_positive": 1,
+    "trendline_unresolved_lower_break": -1,
+    "tv_snr_reference_room_ge_4pct": 1,
+    "supportive_threshold": 1,
+    "meaning": "timing support only; not trade quality"
+  },
+  "execution_window": {
+    "current_price_must_be_inside_frozen_entry_zone": true,
+    "current_canonical_snr_hard_block_must_be_clear": true,
+    "current_anti_chase_must_be_clear": true,
+    "frozen_stop_and_tp1_must_remain_geometrically_valid": true,
+    "selection": "FIRST causal eligible supportive window after plan stabilization; no hindsight best-window selection",
+    "fallback": "frozen canonical owner plan at baseline decision",
+    "telemetry_can_drop_candidate": false
+  },
+  "old_symbols_excluded_count": 30,
+  "new_holdout": [
+    "BERAUSDT","BATUSDT","IDUSDT","AXLUSDT","ZAMAUSDT","SYNUSDT",
+    "1INCHUSDT","AUSDT","AAOIBUSDT","AEVOUSDT","DOTUSDT","QKCUSDT"
+  ],
+  "holdout_selection": "exclude all 30 previously outcome-seen symbols; sort remaining plan-bearing symbols by sha256('TIMING_ADVISOR_V2_STABLE_PLAN|' + symbol); take first 12",
+  "metrics": [
+    "candidate_recall",
+    "stable_plan_found_rate",
+    "earlier_advisory_rate",
+    "early_only_median_lead_minutes",
+    "early_only_median_entry_price_improvement_pct",
+    "baseline_vs_advisory_TP1_first",
+    "baseline_vs_advisory_SL_first",
+    "baseline_vs_advisory_MFE_MAE_24h",
+    "baseline_vs_advisory_plus4_plus10",
+    "baseline_TP1_to_advisory_SL_regression"
+  ],
+  "promotion": "NOT_IN_SCOPE; V2 decides only whether stable-plan Timing Advisor deserves further research."
+}
