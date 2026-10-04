@@ -1,6 +1,6 @@
 # Spot V4 Weekly Macro — M9A Orchestrator Core / Run Ledger V1
 
-Status: IMPLEMENTED / VALIDATED / DARK-BY-DEFAULT
+Status: COMPLETE / CONTROLLED-DEPLOYED / DARK-BY-DEFAULT
 Date: 2026-10-04
 Planning PR: #782
 Planning merge SHA: 3f9dcbc52a9066f919cb350a58ca93587c9be4b7
@@ -173,3 +173,63 @@ This prevents stale overdue pointers after late startup/reboot. It does not
 execute external work and does not change any M1-M8 pointer or authority.
 
 Targeted M9A after repair: 17/17 PASS.
+
+## Final production closeout
+
+M9A is controlled-deployed from exact Git SHA:
+
+~~~text
+DEPLOY_SHA=59cb6fe3aa275fc2c205335f7a97dc0640c03c05
+TARGETED_TESTS=17/17_PASS
+RELEVANT_M1_M9A_REGRESSION=127/127_PASS
+STAGE_PARITY=3/3_PASS
+RUNTIME_PARITY=3/3_PASS
+PY_COMPILE=PASS
+DIRECT_DARK_SMOKE=PASS
+NATURAL_UNIFIED_BS_CYCLE=PASS
+
+MACRO_AUTOMATION_STATUS=DISABLED
+MACRO_ENV_FLAGS_SET=0
+AUTOMATION_ROOT_CREATED=NO
+NETWORK_CALL_COUNT=0
+POINTER_MUTATION=NO
+
+PRE_CYCLE_DURATION_US=94446739
+POST_CYCLE_DURATION_US=77009450
+CYCLE_DURATION_DELTA_US=-17437289
+
+EXISTING_UNIFIED_BS_TIMER=ACTIVE_ENABLED
+CUSTOM_SIGNAL_TIMER=ACTIVE_ENABLED
+LEGACY_MACRO_SHADOW_ACTIVE=NO
+
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+
+NEW_SERVICE=NO
+NEW_TIMER=NO
+SERVICE_RESTART=NO
+M1_M8_PUBLISH=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+CANONICAL_TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+FINAL_STATUS=PASS_MACRO_M9A_FINAL_DARK_CUTOVER
+~~~
+
+The first acceptance wrapper reached its bounded wait deadline while the
+natural Unified BS cycle was still progressing through existing downstream BS
+sidecars. It did not fail M9A preflight or runtime parity. The same deployed
+runtime was then observed through a subsequent natural cycle that completed
+with systemd Result=success and exit status 0. No redeploy or manual service
+restart was used to manufacture acceptance.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9A_FINAL-59cb6fe3-20261004T022434Z/deploy.receipt.txt
+
+M9A is now complete. M9B Weekly Source Packet / Verification is the next
+implementation phase. M9A feature flags remain disabled until a later subphase
+explicitly authorizes activation.
