@@ -252,6 +252,138 @@ def _verify_official_actual(actual: Mapping[str, Any], errors: list[str]) -> Non
     if actual.get("actual") is None:
         errors.append("actual.actual:REQUIRED")
 
+def build_reconciliation_event_state(
+    baseline: Mapping[str, Any],
+    *,
+    event: Mapping[str, Any],
+    observed_at: str | datetime,
+    official_actual: Mapping[str, Any],
+    reconciliation_reason: str = "OMITTED_WEEKEND_INVENTORY",
+) -> dict[str, Any]:
+    """Build an official event state for a causally-discovered event omitted from M1.
+
+    This recovery path never edits or backfills the frozen baseline. The event
+    time is the first time the official result was observed, not an inferred
+    historical meeting/release timestamp.
+    """
+    data = validate_calendar_contract(baseline)
+    raw = dict(event) if isinstance(event, Mapping) else {}
+    errors: list[str] = []
+
+    event_id = str(raw.get("event_id") or "").strip()
+    if not event_id:
+        errors.append("reconciliation_event.event_id:REQUIRED")
+    if event_id and event_id in _event_map(data):
+        errors.append("reconciliation_event:ALREADY_IN_BASELINE_USE_BUILD_EVENT_STATE")
+
+    if reconciliation_reason != "OMITTED_WEEKEND_INVENTORY":
+        errors.append("reconciliation_reason:MUST_EQUAL_OMITTED_WEEKEND_INVENTORY")
+
+    for key in ("event_name", "event_category", "importance", "source_schedule", "first_official_observed_at"):
+        if raw.get(key) in (None, ""):
+            errors.append(f"reconciliation_event.{key}:REQUIRED")
+
+    first_observed = _parse_ts(
+        raw.get("first_official_observed_at"),
+        "reconciliation_event.first_official_observed_at",
+        errors,
+    )
+
+    if isinstance(observed_at, datetime):
+        observed = observed_at
+        if observed.tzinfo is None or observed.utcoffset() is None:
+            errors.append("observed_at:TIMEZONE_REQUIRED")
+    else:
+        observed = _parse_ts(observed_at, "observed_at", errors)
+
+    actual_payload = dict(official_actual) if isinstance(official_actual, Mapping) else {}
+    _verify_official_actual(actual_payload, errors)
+    retrieved = _parse_ts(actual_payload.get("retrieved_at"), "actual.retrieved_at", errors)
+
+    if first_observed is not None and observed is not None:
+        if first_observed.astimezone(UTC) > observed.astimezone(UTC):
+            errors.append("reconciliation_event.first_official_observed_at:CANNOT_BE_FUTURE_OF_OBSERVED_AT")
+    if retrieved is not None and observed is not None:
+        if retrieved.astimezone(UTC) > observed.astimezone(UTC):
+            errors.append("actual.retrieved_at:CANNOT_BE_FUTURE_OF_OBSERVED_AT")
+
+    if errors:
+        raise MacroEventValidationError(errors)
+
+    assert first_observed is not None and observed is not None
+    observed = observed.astimezone(UTC)
+    effective = first_observed.astimezone(UTC)
+    actual_value = actual_payload.get("actual")
+
+    event_row = {
+        "event_id": event_id,
+        "event_name": raw["event_name"],
+        "event_category": raw["event_category"],
+        "importance": raw["importance"],
+        "source_schedule": raw["source_schedule"],
+        "scheduled_at_utc": effective.isoformat(),
+        "release_time_wib": effective.astimezone(WIB).isoformat(),
+        "previous_original": raw.get("previous_original"),
+        "previous_revised": raw.get("previous_revised"),
+        "consensus": raw.get("consensus"),
+    }
+    identity = stable_event_identity(event_row)
+    state_identity = {
+        "baseline_id": data["baseline_id"],
+        "event_identity": identity,
+        "observed_at": observed.isoformat(),
+        "actual_status": "OFFICIAL_VERIFIED",
+        "actual": actual_value,
+        "actual_source_id": actual_payload.get("source_id"),
+        "reconciliation_reason": reconciliation_reason,
+    }
+
+    return {
+        "schema": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "event_state_id": _hash("MES-", state_identity),
+        "event_id": event_id,
+        "event_identity": identity,
+        "event_cluster_id": None,
+        "baseline_id": data["baseline_id"],
+        "baseline_content_hash": data.get("content_hash"),
+        "observed_at": observed.isoformat(),
+        "observed_at_wib": observed.astimezone(WIB).isoformat(),
+        "state_version": 1,
+        "lifecycle": "OFFICIAL_ACTUAL",
+        "event_name": event_row["event_name"],
+        "event_category": event_row["event_category"],
+        "importance": event_row["importance"],
+        "scheduled_at_utc": event_row["scheduled_at_utc"],
+        "release_time_wib": event_row["release_time_wib"],
+        "previous_original": event_row.get("previous_original"),
+        "previous_revised": event_row.get("previous_revised"),
+        "previous_history": [],
+        "consensus": event_row.get("consensus"),
+        "consensus_source": raw.get("source_consensus"),
+        "consensus_as_of": raw.get("consensus_as_of"),
+        "actual": actual_value,
+        "actual_status": "OFFICIAL_VERIFIED",
+        "actual_verified": True,
+        "actual_source": actual_payload,
+        **classify_surprise(event_row, actual_value),
+        "reconciliation_only": True,
+        "reconciliation_reason": reconciliation_reason,
+        "baseline_event_omission_confirmed": True,
+        "time_basis": "FIRST_OFFICIAL_OBSERVED_AT",
+        "source_manifest": [{
+            "source_id": actual_payload.get("source_id"),
+            "source_type": actual_payload.get("source_type"),
+            "publisher": actual_payload.get("publisher"),
+            "reference": actual_payload.get("reference"),
+            "retrieved_at": actual_payload.get("retrieved_at"),
+        }],
+        "decision_authority": DECISION_AUTHORITY,
+        "ready_effect": READY_EFFECT,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+
+
 def build_event_state(
     baseline: Mapping[str, Any],
     *,

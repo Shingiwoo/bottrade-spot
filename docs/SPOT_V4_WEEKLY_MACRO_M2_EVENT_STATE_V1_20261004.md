@@ -97,3 +97,25 @@ research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M2-627d81fe9817931c9c6d96e5a1
 
 No real event state was activated during deployment. M2 was tested only against
 an isolated temporary baseline/state root.
+
+## Reconciliation-only omitted-event recovery — 2026-10-05
+
+M2 now supports a narrow recovery path for an official event discovered after a
+frozen M1 baseline omitted it.
+
+The recovery builder:
+- requires exact active baseline validation;
+- only accepts events absent from the frozen baseline;
+- requires reconciliation_reason=OMITTED_WEEKEND_INVENTORY;
+- requires an official-source actual with actual_verified=true;
+- uses first_official_observed_at as the effective event timestamp instead of
+  inventing/backdating an unknown historical release time;
+- rejects look-ahead when first-observed or source-retrieval time is after the
+  requested observation;
+- publishes the ordinary immutable M2 event-state schema with
+  reconciliation_only=true;
+- never edits/backfills M1;
+- keeps decision/READY/execution authority NONE.
+
+This exists so M3/M4/M7 can causally reconcile a missed weekend catalyst
+without violating the frozen-baseline contract.

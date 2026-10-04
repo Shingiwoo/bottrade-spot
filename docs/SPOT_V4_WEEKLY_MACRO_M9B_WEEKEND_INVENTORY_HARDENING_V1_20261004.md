@@ -151,3 +151,22 @@ deadline explicit partial policy preserved
 no Binance collector change
 no trading-authority change
 ```
+
+## Recovery-path executability fix — 2026-10-05
+
+Audit after the first W41 canary identified a second-order recovery gap:
+standard M2 build_event_state() correctly rejects events not already present
+in frozen M1. That made the documented omitted-weekend-event recovery path
+non-executable without bypassing M2 validation.
+
+The fix adds a reconciliation-only M2 builder and CLI input. It does not change
+the frozen W41 baseline or relax normal M2 event validation.
+
+For W41 OPEC reconciliation, the official OPEC source may now be recorded as a
+new immutable M2 event state bound to the existing baseline using the first time
+the official result is actually observed by the system. Subsequent M3 reaction
+evidence remains causal and M7 remains conservative.
+
+The W41 canary still MUST NOT be closed until required reaction evidence is
+available. If transmission markets are closed, the correct state is
+WAIT_REACTION_MARKET_OPEN, not a fabricated revision.
