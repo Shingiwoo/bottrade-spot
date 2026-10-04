@@ -1193,6 +1193,35 @@ def _run_canonical_bs_plan_ready_sidecar(
     }
 
 
+def _run_macro_automation_sidecar(app_root: Path) -> dict[str, Any]:
+    """Run M9A local control-plane tick before the Unified BS hot path.
+
+    Feature flags default disabled. The M9A implementation is network-free and
+    fail-open: any automation error is isolated from canonical BS execution.
+    """
+    try:
+        from screener_v33.spot_v4.macro_automation_v1 import (
+            AutomationConfig,
+            automation_tick,
+        )
+
+        return automation_tick(
+            state_root=app_root / "research" / "spot_v4_weekly_macro_context_v1",
+            config=AutomationConfig.from_environ(),
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "error_type": type(exc).__name__,
+            "network_call_count": 0,
+            "external_work_executed": False,
+            "pointer_mutation": False,
+            "decision_authority": "NONE",
+            "ready_effect": "NONE",
+            "execution_effect": "NONE",
+        }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-root", type=Path, default=Path("/home/coin_screener_v4_0_0_rc1_1"))
@@ -1205,6 +1234,8 @@ def main() -> int:
     early_root = args.early_root or research / "spot_v4_early_entry_shadow_v1"
     macro_root = args.macro_root or research / "spot_v4_macro_context_v1"
     output_root = args.output_root or research / "spot_v4_strategy_matrix_shadow_v1"
+    macro_automation_sidecar = _run_macro_automation_sidecar(args.app_root)
+    print("MACRO_AUTOMATION_SIDECAR=" + json.dumps(macro_automation_sidecar, ensure_ascii=False, sort_keys=True))
     summary = run(early_root=early_root, macro_root=macro_root, output_root=output_root, active_max_age_min=args.active_max_age_min)
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
     pure_discovery_sidecar = _run_bs_pure_discovery_sidecar(args.app_root)

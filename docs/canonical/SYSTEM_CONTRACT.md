@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.5**
+Version: **2.5.6**
 
 ## Primary system objective
 
@@ -814,3 +814,41 @@ observable and may continue through their research observers, but they do not
 create `FAST_STRENGTH` opportunity episodes. This is a confirmation rule, not
 a hard symbol quota. The downstream Sonar Fast six-symbol bound remains
 unchanged.
+
+
+## Weekly Macro M9A automation control-plane sidecar — System Contract 2.5.6
+
+M9A adds a local, fail-open Macro Automation control-plane tick at the start of
+the existing Unified BS five-minute cycle.
+
+~~~text
+Unified BS timer
+→ M9A local automation tick
+→ canonical BS pipeline
+~~~
+
+M9A is network-free. It may only schedule/control future macro work, maintain
+automation run ledgers, bounded locks, retry/dead-letter state, and operational
+health state. It does not call M1-M8 publishers and does not fetch market or
+macro sources.
+
+All M9 feature flags default disabled. When
+SPOT_V4_MACRO_AUTOMATION_ENABLED=0, the tick is side-effect free and returns
+DISABLED without creating automation state files.
+
+M9A failures are fail-open to BS core. The following remain fixed:
+
+~~~text
+decision_authority = NONE
+ready_effect       = NONE
+execution_effect   = NONE
+
+READY_MUTATION              = NO
+PAPER_MUTATION              = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                 = NO
+LIVE_ORDER_CHANGE           = NO
+~~~
+
+No new timer, daemon, worker, collector, candidate engine, READY owner or alert
+engine is introduced by M9A.
