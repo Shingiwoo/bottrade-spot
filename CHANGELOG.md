@@ -4467,3 +4467,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   runtime parity 3/3 and one natural Unified BS cycle.
 - Kept all M9 flags off, AUTO_PUBLISH disabled and M1 active pointer absent.
 - M9D remains canary-pending; broad auto-publish is still locked.
+
+
+## 2026-10-04 — Weekly Macro M9D real canary initiated
+
+- Built and published a real M9B source packet for 2026-10-05/2026-10-11.
+- Produced a source-bound M9C reasoning result and validated M1 candidate.
+- Authorized and published one exact M9D canary baseline.
+- Immediate verification correctly stopped at WAIT_BASELINE_VALID_FROM.
+- Kept broad auto-publish locked and trading authority unchanged.

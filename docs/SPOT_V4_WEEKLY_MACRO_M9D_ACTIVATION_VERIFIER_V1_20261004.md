@@ -221,3 +221,80 @@ M5 presentation verification.
 
 M9D=DEPLOYED_DARK_CANARY_PENDING
 M9E=NOT_STARTED
+
+
+## Real weekly canary initiated — 2026-10-04
+
+A real upcoming-week source packet and baseline canary were produced on
+2026-10-04 for WIB week 2026-10-05/2026-10-11.
+
+Source packet:
+
+~~~text
+packet_id   = MWSP-5644bf9729107a7697982db3
+packet_hash = d3c1c0be3389911c33964a767973cedf0ed7af1cfae1c5087bf7667f46c47e18
+source_cutoff = 2026-10-04T03:49:33.255014Z
+gate_status = READY_FOR_REASONING
+
+BTC          = COMPLETE / FRESH
+calendar     = COMPLETE
+US2Y         = 4.78 / COMPLETE / FRESH
+US10Y        = 5.24 / COMPLETE / FRESH
+DXY          = 101.93 / COMPLETE / FRESH
+required_gaps= none
+stale_core   = none
+~~~
+
+Verified official weekly calendar entries used:
+- BEA U.S. International Trade in Goods and Services, August 2026,
+  2026-10-06 08:30 ET / 19:30 WIB;
+- Federal Reserve FOMC Minutes for the September 15-16 meeting,
+  2026-10-07 14:00 ET / 2026-10-08 01:00 WIB.
+
+BLS October schedule was checked and has no CPI/PPI/Employment Situation
+release inside the target WIB week; CPI/PPI are scheduled for the following
+week. No unsupported CPI/PPI event was inserted.
+
+Optional oil/equity-risk/liquidity/institutional/pre-pricing evidence remained
+explicitly unavailable and was not inferred.
+
+M9C evidence:
+
+~~~text
+request_id  = MRQ-8f252a105290c74e3461bdd7
+result_id   = MRR-cc536a66bd1fb7463a5dab75
+candidate_id= MBC-2f64e5bffb13c2c0cf954218
+
+baseline_id   = MW-2026-W41-CANARY-v1
+baseline_hash = 35cf04628bf43ac18c8ea481945fdc329146a9fe4cdfbe8346e47d98b256f7ea
+~~~
+
+The reasoning result preserved missing optional evidence as unavailable. It
+used the existing M1 schema and M9C source/hash/provenance validation.
+
+Canary authorization and publish:
+
+~~~text
+activation_id = MAV-35cd23173d2cb5f5b28053ba
+activation_mode = CANARY
+M1 publish = PUBLISHED_FROZEN
+active pointer = YES
+decision_authority = NONE
+ready_effect = NONE
+execution_effect = NONE
+SPOT_V4_MACRO_AUTO_PUBLISH service flag = OFF
+broad auto-publish unlocked = NO
+~~~
+
+Immediate verification correctly returned:
+
+~~~text
+WAIT_BASELINE_VALID_FROM
+valid_from = 2026-10-05T00:00:00+07:00
+~~~
+
+The verifier is not allowed to fake a post-valid-from timestamp. Therefore this
+real canary is published but cannot be marked verified before the target week
+begins.
+
+FINAL_CANARY_STATUS = PUBLISHED_WAIT_BASELINE_VALID_FROM
