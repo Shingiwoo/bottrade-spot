@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.12.2**
+VERSION: **1.13.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -423,3 +423,12 @@ available to the system rather than an inferred earlier timestamp.
 
 M3/M7 then consume post-observation evidence causally. Presentation, READY,
 Paper, Telegram, BE and LIVE execution remain unchanged.
+
+
+## M9E automatic official event state — v1.13.0
+
+Macro event states may be scheduled from frozen M1 and populated automatically
+at T0 from reviewed official-source adapters. Missing actuals remain
+WAIT_OFFICIAL. Unsupported sources remain unresolved. No result may be inferred
+from consensus, market price, calendar provider or another non-official source.
+Authority remains NONE.

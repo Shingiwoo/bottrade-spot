@@ -616,6 +616,14 @@ def automation_tick(
             "network_call_count": 0,
             **_authority(),
         }
+        event_work: dict[str, Any] = {
+            "status": "EVENT_AUTO_DISABLED",
+            "week_id": control_week_id,
+            "pointer_mutation": False,
+            "external_work_executed": False,
+            "network_call_count": 0,
+            **_authority(),
+        }
         if cfg.auto_publish:
             try:
                 from .macro_activation_verifier_v1 import automation_activation_tick
@@ -639,14 +647,43 @@ def automation_tick(
                     **_authority(),
                 }
 
+        if cfg.event_auto:
+            try:
+                from .macro_event_dispatcher_v1 import automation_event_tick
+                event_work = automation_event_tick(
+                    state_root=state_root,
+                    now=point,
+                    event_auto_enabled=True,
+                    retry_base_seconds=cfg.retry_base_seconds,
+                    default_max_attempts=max(cfg.default_max_attempts, 8),
+                )
+            except Exception as exc:
+                event_work = {
+                    "status": "FAIL_OPEN",
+                    "week_id": control_week_id,
+                    "error_type": type(exc).__name__,
+                    "error_summary": str(exc)[:500],
+                    "pointer_mutation": False,
+                    "external_work_executed": False,
+                    "network_call_count": 0,
+                    **_authority(),
+                }
+
         activation_status = str(activation_work.get("status") or "")
-        if activation_status.startswith("FAIL_CLOSED"):
+        event_status = str(event_work.get("status") or "")
+        if activation_status.startswith("FAIL_CLOSED") or event_status.startswith("FAIL_CLOSED"):
             status = "FAIL_CLOSED"
-        elif activation_status == "FAIL_OPEN":
+        elif activation_status == "FAIL_OPEN" or event_status == "FAIL_OPEN":
             status = "DEGRADED"
-        elif activation_status.startswith("WAIT_") and status == "NOOP_NOT_DUE":
+        elif (
+            activation_status.startswith("WAIT_")
+            or event_status.startswith("WAIT_")
+        ) and status == "NOOP_NOT_DUE":
             status = "WAIT_SOURCE"
-        elif activation_status in {"PUBLISHED_WAIT_NATURAL_CYCLE", "PASS_ACTIVATION_VERIFIED"}:
+        elif (
+            activation_status in {"PUBLISHED_WAIT_NATURAL_CYCLE", "PASS_ACTIVATION_VERIFIED"}
+            or event_status in {"PASS", "OFFICIAL_ACTUAL_PUBLISHED", "EVENT_JOBS_SCHEDULED"}
+        ):
             status = "PASS"
 
         run = {
@@ -661,14 +698,19 @@ def automation_tick(
             "week_id": control_week_id,
             "baseline_id": activation_work.get("baseline_id"),
             "revision_id": None,
-            "event_id": None,
-            "checkpoint": None,
+            "event_id": event_work.get("next_event_id"),
+            "checkpoint": "T0" if event_work.get("jobs_processed") else None,
             "input_hashes": {
                 "candidate_id": activation_work.get("candidate_id"),
             },
             "output_hashes": {
                 "baseline_content_hash": activation_work.get("baseline_content_hash"),
                 "activation_id": activation_work.get("activation_id"),
+                "event_state_id": (
+                    (event_work.get("processed") or [{}])[-1].get("event_state_id")
+                    if event_work.get("processed")
+                    else None
+                ),
             },
             "source_cutoff": _iso(point),
             "attempt": 1,
@@ -679,10 +721,20 @@ def automation_tick(
             "due_job_count": len(due),
             "due_job_ids": [str(x["job_id"]) for x in due],
             "weekly_preflight_due_at": scheduled_at,
-            "network_call_count": int(activation_work.get("network_call_count") or 0),
-            "external_work_executed": bool(activation_work.get("external_work_executed")),
-            "pointer_mutation": bool(activation_work.get("pointer_mutation")),
+            "network_call_count": (
+                int(activation_work.get("network_call_count") or 0)
+                + int(event_work.get("network_call_count") or 0)
+            ),
+            "external_work_executed": bool(
+                activation_work.get("external_work_executed")
+                or event_work.get("external_work_executed")
+            ),
+            "pointer_mutation": bool(
+                activation_work.get("pointer_mutation")
+                or event_work.get("pointer_mutation")
+            ),
             "activation_work": activation_work,
+            "event_work": event_work,
             "feature_flags": cfg.flags(),
             **_authority(),
         }
@@ -697,7 +749,7 @@ def automation_tick(
             "baseline_id": activation_work.get("baseline_id"),
             "active_revision_id": None,
             "current_macro_status": activation_work.get("status"),
-            "next_event_id": None,
+            "next_event_id": event_work.get("next_event_id"),
             "next_due_job_at": next_due_job_at(state_root),
             "reforecast_required": False,
             "postweek_audit_status": "NOT_SCHEDULED_M9A",
@@ -707,10 +759,20 @@ def automation_tick(
                 if activation_status.startswith("FAIL_")
                 else []
             ),
-            "network_call_count": int(activation_work.get("network_call_count") or 0),
-            "external_work_executed": bool(activation_work.get("external_work_executed")),
-            "pointer_mutation": bool(activation_work.get("pointer_mutation")),
+            "network_call_count": (
+                int(activation_work.get("network_call_count") or 0)
+                + int(event_work.get("network_call_count") or 0)
+            ),
+            "external_work_executed": bool(
+                activation_work.get("external_work_executed")
+                or event_work.get("external_work_executed")
+            ),
+            "pointer_mutation": bool(
+                activation_work.get("pointer_mutation")
+                or event_work.get("pointer_mutation")
+            ),
             "activation_work_status": activation_work.get("status"),
+            "event_work_status": event_work.get("status"),
             "feature_flags": cfg.flags(),
             **_authority(),
         }

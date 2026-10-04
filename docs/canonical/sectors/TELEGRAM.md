@@ -859,3 +859,10 @@ does not change message generation, routing, trigger signatures, lifecycle
 editing, or canonical READY ownership.
 
 CANONICAL_TELEGRAM_MUTATION=NO
+
+
+## M9E Automatic M2 — Telegram non-change — 2026-10-05
+
+Automatic official-event collection does not create Telegram alerts, READY
+messages, or a second alert engine.
+CANONICAL_TELEGRAM_MUTATION=NO

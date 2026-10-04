@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.10**
+Version: **2.5.11**
 
 ## Primary system objective
 
@@ -913,3 +913,11 @@ owner. This is a presentation-only projection.
 Glossary text cannot create or alter Discovery, Opportunity identity, Lane,
 Strategy/Profile, Entry, Qualification, Target/Exit, READY, Telegram, BE or
 LIVE execution state.
+
+
+## Weekly Macro M9E automatic M2 — 2026-10-05
+
+The M9 orchestrator may schedule and execute M2 T0 official-actual jobs only
+when master automation and EVENT_AUTO are explicitly enabled. M9E writes Macro
+Event State evidence only and has no BS/READY/BE execution authority.
+Unsupported publishers remain fail-closed until a reviewed adapter exists.

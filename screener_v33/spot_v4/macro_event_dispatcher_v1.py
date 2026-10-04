@@ -1,0 +1,645 @@
+from __future__ import annotations
+
+"""Weekly Macro M9E event dispatcher / automatic M2.
+
+M9E is source-aware and fail-closed:
+- event jobs are derived only from the active frozen M1 baseline;
+- T0 official polling uses explicit official-source adapters;
+- missing/unpublished actuals publish/retain WAIT_OFFICIAL and retry;
+- verified actuals reuse the existing M2 builder/publisher;
+- unsupported or malformed sources never become inferred actuals;
+- all authority remains NONE.
+"""
+
+from datetime import UTC, datetime, timedelta
+from html import unescape
+import json
+from pathlib import Path
+import re
+from typing import Any, Callable, Mapping
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+
+from .macro_automation_v1 import (
+    build_due_job,
+    list_due_jobs,
+    mark_job_pass,
+    persist_due_job,
+    schedule_retry,
+)
+from .macro_baseline_v1 import validate_baseline
+from .macro_event_state_v1 import build_event_state, publish_event_state
+
+MODEL = "SPOT_V4_MACRO_M9E_EVENT_DISPATCH_V1"
+SCHEMA_VERSION = "1.0.0"
+DECISION_AUTHORITY = "NONE"
+READY_EFFECT = "NONE"
+EXECUTION_EFFECT = "NONE"
+
+JOB_TYPE = "M2_OFFICIAL_ACTUAL"
+DEFAULT_EVENT_EXPIRY_HOURS = 6
+DEFAULT_EVENT_MAX_ATTEMPTS = 8
+MAX_JOBS_PER_TICK = 2
+HTTP_TIMEOUT_SECONDS = 8.0
+USER_AGENT = "bottrade-spot-weekly-macro-m9e/1.0"
+
+
+class MacroEventDispatcherError(RuntimeError):
+    pass
+
+
+def _authority() -> dict[str, str]:
+    return {
+        "decision_authority": DECISION_AUTHORITY,
+        "ready_effect": READY_EFFECT,
+        "execution_effect": EXECUTION_EFFECT,
+    }
+
+
+def _parse_ts(value: Any) -> datetime:
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise MacroEventDispatcherError(f"INVALID_TIMESTAMP:{value}") from exc
+    if stamp.tzinfo is None or stamp.utcoffset() is None:
+        raise MacroEventDispatcherError(f"TIMEZONE_REQUIRED:{value}")
+    return stamp.astimezone(UTC)
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, json.JSONDecodeError) as exc:
+        raise MacroEventDispatcherError(f"STATE_JSON_INVALID:{path}") from exc
+    if not isinstance(value, Mapping):
+        raise MacroEventDispatcherError(f"STATE_JSON_NOT_OBJECT:{path}")
+    return dict(value)
+
+
+def _atomic_json(path: Path, payload: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{__import__('os').getpid()}.tmp")
+    tmp.write_text(
+        json.dumps(dict(payload), indent=2, sort_keys=True, ensure_ascii=False, default=str) + "\n",
+        encoding="utf-8",
+    )
+    __import__("os").replace(tmp, path)
+
+
+def _mark_job_fail_closed(
+    state_root: Path | str,
+    *,
+    job: Mapping[str, Any],
+    now: datetime,
+    reason: str,
+) -> dict[str, Any]:
+    path = Path(state_root) / "automation" / "job_states" / f"{job['job_id']}.json"
+    state = _read_json(path) or {}
+    attempt = int(state.get("attempt") or 0) + 1
+    history = list(state.get("attempt_history") or [])
+    history.append({
+        "attempt": attempt,
+        "attempted_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "status": "FAIL_CLOSED",
+        "retry_reason": reason,
+        "error_class": "InvalidOfficialSourcePayload",
+        "error_summary": reason,
+    })
+    row = {
+        **state,
+        "schema": state.get("schema", "SPOT_V4_MACRO_JOB_STATE_V1"),
+        "schema_version": state.get("schema_version", "1.0.0"),
+        "job_id": job["job_id"],
+        "status": "FAIL_CLOSED",
+        "attempt": attempt,
+        "last_attempted_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "retry_reason": reason,
+        "error_class": "InvalidOfficialSourcePayload",
+        "error_summary": reason,
+        "attempt_history": history,
+        **_authority(),
+    }
+    _atomic_json(path, row)
+    return row
+
+
+def load_active_baseline(state_root: Path | str) -> dict[str, Any] | None:
+    root = Path(state_root)
+    pointer = _read_json(root / "macro_baseline_active.json")
+    if not pointer:
+        return None
+    path = Path(str(pointer.get("baseline_path") or ""))
+    if not path.is_absolute():
+        path = root / path
+    baseline = _read_json(path)
+    if baseline is None:
+        raise MacroEventDispatcherError("ACTIVE_BASELINE_FILE_MISSING")
+    validated = validate_baseline(baseline, require_content_hash=True)
+    if str(pointer.get("baseline_id")) != str(validated.get("baseline_id")):
+        raise MacroEventDispatcherError("ACTIVE_BASELINE_ID_MISMATCH")
+    if str(pointer.get("content_hash")) != str(validated.get("content_hash")):
+        raise MacroEventDispatcherError("ACTIVE_BASELINE_HASH_MISMATCH")
+    return validated
+
+
+def m9d_canary_verified(state_root: Path | str) -> bool:
+    marker = _read_json(Path(state_root) / "automation" / "m9d_canary_verified.json")
+    return bool(marker and marker.get("broad_auto_publish_unlocked") is True)
+
+
+def schedule_m2_event_jobs(
+    *,
+    state_root: Path | str,
+    baseline: Mapping[str, Any],
+    max_attempts: int = DEFAULT_EVENT_MAX_ATTEMPTS,
+    expiry_hours: int = DEFAULT_EVENT_EXPIRY_HOURS,
+) -> dict[str, Any]:
+    data = validate_baseline(baseline, require_content_hash=True)
+    created = 0
+    job_ids: list[str] = []
+    for event in data.get("scheduled_events") or []:
+        due_at = _parse_ts(event["scheduled_at_utc"])
+        job = build_due_job(
+            job_type=JOB_TYPE,
+            week_id=str(data["week_id"]),
+            due_at=due_at,
+            not_before=due_at,
+            expires_at=due_at + timedelta(hours=max(1, int(expiry_hours))),
+            event_id=str(event["event_id"]),
+            checkpoint="T0",
+            max_attempts=max(2, int(max_attempts)),
+            source_requirements=("OFFICIAL_ACTUAL",),
+        )
+        was_created, _ = persist_due_job(state_root, job)
+        created += int(was_created)
+        job_ids.append(str(job["job_id"]))
+    return {
+        "status": "EVENT_JOBS_SCHEDULED",
+        "baseline_id": data["baseline_id"],
+        "week_id": data["week_id"],
+        "jobs_created": created,
+        "job_ids": job_ids,
+        **_authority(),
+    }
+
+
+def _http_get(url: str, timeout_seconds: float = HTTP_TIMEOUT_SECONDS) -> dict[str, Any]:
+    request = Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        },
+    )
+    try:
+        with urlopen(request, timeout=float(timeout_seconds)) as response:
+            body = response.read(2_000_000).decode("utf-8", errors="replace")
+            final_url = response.geturl()
+            status = int(getattr(response, "status", 200))
+            return {"status_code": status, "body": body, "final_url": final_url}
+    except HTTPError as exc:
+        return {
+            "status_code": int(exc.code),
+            "body": "",
+            "final_url": url,
+            "error": f"HTTP_{exc.code}",
+        }
+    except (URLError, TimeoutError, OSError) as exc:
+        return {
+            "status_code": None,
+            "body": "",
+            "final_url": url,
+            "error": f"{type(exc).__name__}:{str(exc)[:240]}",
+        }
+
+
+def _plain_text(html: str) -> str:
+    text = re.sub(r"(?is)<script\b.*?</script>|<style\b.*?</style>", " ", html)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", unescape(text)).strip()
+
+
+def _slug_bea_trade(event_name: str) -> str:
+    value = event_name.lower().replace("u.s.", "us")
+    value = re.sub(r"[^a-z0-9]+", "-", value).strip("-")
+    value = value.replace("us-international-trade-in-goods-and-services-", "us-international-trade-goods-and-services-")
+    return value
+
+
+def _poll_bea_trade(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    name = str(event.get("event_name") or "")
+    if not name.startswith("U.S. International Trade in Goods and Services"):
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    year = _parse_ts(event["scheduled_at_utc"]).year
+    release_url = f"https://www.bea.gov/news/{year}/{_slug_bea_trade(name)}"
+    response = dict(http_get(release_url, timeout_seconds))
+    calls = 1
+    if response.get("status_code") != 200:
+        return {
+            "status": "WAIT_OFFICIAL",
+            "reason": response.get("error") or f"HTTP_{response.get('status_code')}",
+            "reference": release_url,
+            "network_call_count": calls,
+        }
+    final_host = (urlparse(str(response.get("final_url") or release_url)).hostname or "").lower()
+    if not (final_host == "bea.gov" or final_host.endswith(".bea.gov")):
+        return {
+            "status": "INVALID_SOURCE_PAYLOAD",
+            "reason": "BEA_REDIRECT_OUTSIDE_OFFICIAL_DOMAIN",
+            "network_call_count": calls,
+        }
+    text = _plain_text(str(response.get("body") or ""))
+    if "U.S. International Trade in Goods and Services" not in text:
+        return {
+            "status": "WAIT_OFFICIAL",
+            "reason": "BEA_RELEASE_TITLE_NOT_PRESENT",
+            "reference": release_url,
+            "network_call_count": calls,
+        }
+    match = re.search(
+        r"goods and services trade deficit\s+(?:increased|decreased)[^.]{0,240}?to\s+\$([0-9]+(?:\.[0-9]+)?)\s+billion",
+        text,
+        re.IGNORECASE,
+    )
+    if not match:
+        return {
+            "status": "WAIT_OFFICIAL",
+            "reason": "BEA_TRADE_ACTUAL_NOT_YET_PARSEABLE",
+            "reference": release_url,
+            "network_call_count": calls,
+        }
+    deficit = -float(match.group(1))
+    return {
+        "status": "OFFICIAL_ACTUAL",
+        "network_call_count": calls,
+        "official_actual": {
+            "source_id": f"BEA:{event['event_id']}",
+            "source_type": "OFFICIAL_PUBLISHER",
+            "publisher": "U.S. Bureau of Economic Analysis",
+            "reference": release_url,
+            "retrieved_at": now.astimezone(UTC).isoformat(),
+            "actual_verified": True,
+            "actual": deficit,
+            "actual_unit": "USD_BILLION_BALANCE",
+        },
+    }
+
+
+_MONTHS = {
+    name: index
+    for index, name in enumerate(
+        (
+            "",
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        )
+    )
+    if name
+}
+
+
+def _fed_minutes_url(event_name: str) -> str | None:
+    match = re.search(
+        r"Meeting of\s+([A-Za-z]+)\s+(\d{1,2})(?:-(\d{1,2}))?,\s*(\d{4})",
+        event_name,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    month_name = match.group(1).title()
+    month = _MONTHS.get(month_name)
+    if month is None:
+        return None
+    end_day = int(match.group(3) or match.group(2))
+    year = int(match.group(4))
+    return f"https://www.federalreserve.gov/monetarypolicy/fomcminutes{year:04d}{month:02d}{end_day:02d}.htm"
+
+
+def _poll_fed_minutes(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]],
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    release_url = _fed_minutes_url(str(event.get("event_name") or ""))
+    if not release_url:
+        return {"status": "UNSUPPORTED_OFFICIAL_SOURCE", "network_call_count": 0}
+    response = dict(http_get(release_url, timeout_seconds))
+    calls = 1
+    if response.get("status_code") != 200:
+        return {
+            "status": "WAIT_OFFICIAL",
+            "reason": response.get("error") or f"HTTP_{response.get('status_code')}",
+            "reference": release_url,
+            "network_call_count": calls,
+        }
+    final_host = (urlparse(str(response.get("final_url") or release_url)).hostname or "").lower()
+    if final_host != "www.federalreserve.gov":
+        return {
+            "status": "INVALID_SOURCE_PAYLOAD",
+            "reason": "FED_REDIRECT_OUTSIDE_OFFICIAL_DOMAIN",
+            "network_call_count": calls,
+        }
+    text = _plain_text(str(response.get("body") or ""))
+    markers = (
+        "Minutes of the Federal Open Market Committee",
+        "Federal Open Market Committee",
+    )
+    if not all(marker.lower() in text.lower() for marker in markers):
+        return {
+            "status": "WAIT_OFFICIAL",
+            "reason": "FOMC_MINUTES_RELEASE_NOT_PRESENT",
+            "reference": release_url,
+            "network_call_count": calls,
+        }
+    return {
+        "status": "OFFICIAL_ACTUAL",
+        "network_call_count": calls,
+        "official_actual": {
+            "source_id": f"FED:{event['event_id']}",
+            "source_type": "OFFICIAL_PUBLISHER",
+            "publisher": "Board of Governors of the Federal Reserve System",
+            "reference": release_url,
+            "retrieved_at": now.astimezone(UTC).isoformat(),
+            "actual_verified": True,
+            "actual": "FOMC_MINUTES_RELEASED",
+        },
+    }
+
+
+def poll_official_actual(
+    event: Mapping[str, Any],
+    *,
+    now: datetime,
+    http_get: Callable[[str, float], Mapping[str, Any]] = _http_get,
+    timeout_seconds: float = HTTP_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
+    source = str(event.get("source_schedule") or "")
+    host = (urlparse(source).hostname or "").lower()
+    if host == "bea.gov" or host.endswith(".bea.gov"):
+        return _poll_bea_trade(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
+        )
+    if host == "www.federalreserve.gov" or host.endswith(".federalreserve.gov"):
+        return _poll_fed_minutes(
+            event, now=now, http_get=http_get, timeout_seconds=timeout_seconds
+        )
+    return {
+        "status": "UNSUPPORTED_OFFICIAL_SOURCE",
+        "reason": f"NO_APPROVED_M9E_ADAPTER:{host or 'UNKNOWN'}",
+        "network_call_count": 0,
+    }
+
+
+def _event_map(baseline: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        str(row["event_id"]): dict(row)
+        for row in baseline.get("scheduled_events") or []
+        if isinstance(row, Mapping) and row.get("event_id")
+    }
+
+
+def _latest_event_state(state_root: Path | str, event_id: str) -> dict[str, Any] | None:
+    return _read_json(Path(state_root) / "events" / event_id / "latest.json")
+
+
+def _publish_wait_official_once(
+    *,
+    state_root: Path | str,
+    baseline: Mapping[str, Any],
+    event_id: str,
+    now: datetime,
+) -> dict[str, Any]:
+    latest = _latest_event_state(state_root, event_id)
+    if (
+        latest
+        and latest.get("baseline_id") == baseline.get("baseline_id")
+        and latest.get("lifecycle") == "WAIT_OFFICIAL"
+    ):
+        return {
+            "status": "WAIT_OFFICIAL_ALREADY_PUBLISHED",
+            "event_state_id": latest.get("event_state_id"),
+            "pointer_mutation": False,
+        }
+    state = build_event_state(
+        baseline,
+        event_id=event_id,
+        observed_at=now,
+        official_actual=None,
+    )
+    published = publish_event_state(state, state_root=state_root)
+    return {
+        "status": "WAIT_OFFICIAL_PUBLISHED",
+        "event_state_id": state["event_state_id"],
+        "publish_result": published,
+        "pointer_mutation": True,
+    }
+
+
+def automation_event_tick(
+    *,
+    state_root: Path | str,
+    now: datetime,
+    event_auto_enabled: bool,
+    retry_base_seconds: int = 60,
+    default_max_attempts: int = DEFAULT_EVENT_MAX_ATTEMPTS,
+    http_get: Callable[[str, float], Mapping[str, Any]] = _http_get,
+    max_jobs_per_tick: int = MAX_JOBS_PER_TICK,
+) -> dict[str, Any]:
+    if not event_auto_enabled:
+        return {
+            "schema": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "status": "EVENT_AUTO_DISABLED",
+            "jobs_created": 0,
+            "jobs_processed": 0,
+            "network_call_count": 0,
+            "external_work_executed": False,
+            "pointer_mutation": False,
+            **_authority(),
+        }
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise MacroEventDispatcherError("NOW_TIMEZONE_REQUIRED")
+    if not m9d_canary_verified(state_root):
+        return {
+            "schema": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "status": "WAIT_M9D_CANARY_VERIFIED",
+            "jobs_created": 0,
+            "jobs_processed": 0,
+            "network_call_count": 0,
+            "external_work_executed": False,
+            "pointer_mutation": False,
+            **_authority(),
+        }
+
+    baseline = load_active_baseline(state_root)
+    if baseline is None:
+        return {
+            "schema": MODEL,
+            "schema_version": SCHEMA_VERSION,
+            "status": "WAIT_ACTIVE_BASELINE",
+            "jobs_created": 0,
+            "jobs_processed": 0,
+            "network_call_count": 0,
+            "external_work_executed": False,
+            "pointer_mutation": False,
+            **_authority(),
+        }
+
+    scheduled = schedule_m2_event_jobs(
+        state_root=state_root,
+        baseline=baseline,
+        max_attempts=default_max_attempts,
+    )
+    events = _event_map(baseline)
+    due = [
+        job
+        for job in list_due_jobs(state_root, now=now)
+        if job.get("job_type") == JOB_TYPE
+        and job.get("event_id") in events
+        and job.get("week_id") == baseline.get("week_id")
+    ][: max(1, int(max_jobs_per_tick))]
+
+    processed: list[dict[str, Any]] = []
+    network_calls = 0
+    pointer_mutation = False
+    overall_status = "EVENT_JOBS_SCHEDULED" if scheduled["jobs_created"] else "NOOP_NOT_DUE"
+
+    for job in due:
+        event_id = str(job["event_id"])
+        event = events[event_id]
+        poll = poll_official_actual(event, now=now, http_get=http_get)
+        network_calls += int(poll.get("network_call_count") or 0)
+
+        if poll.get("status") == "OFFICIAL_ACTUAL":
+            state = build_event_state(
+                baseline,
+                event_id=event_id,
+                observed_at=now,
+                official_actual=poll["official_actual"],
+            )
+            published = publish_event_state(state, state_root=state_root)
+            mark_job_pass(state_root, job_id=str(job["job_id"]), now=now)
+            pointer_mutation = True
+            row = {
+                "job_id": job["job_id"],
+                "event_id": event_id,
+                "status": "OFFICIAL_ACTUAL_PUBLISHED",
+                "event_state_id": state["event_state_id"],
+                "actual_status": state["actual_status"],
+                "publish_result": published,
+            }
+            overall_status = "PASS"
+        else:
+            wait = _publish_wait_official_once(
+                state_root=state_root,
+                baseline=baseline,
+                event_id=event_id,
+                now=now,
+            )
+            pointer_mutation = pointer_mutation or bool(wait["pointer_mutation"])
+            if poll.get("status") == "INVALID_SOURCE_PAYLOAD":
+                job_state = _mark_job_fail_closed(
+                    state_root,
+                    job=job,
+                    now=now,
+                    reason=str(poll.get("reason") or "INVALID_SOURCE_PAYLOAD"),
+                )
+                row = {
+                    "job_id": job["job_id"],
+                    "event_id": event_id,
+                    "status": "FAIL_CLOSED_INVALID_SOURCE_PAYLOAD",
+                    "event_state_id": wait.get("event_state_id"),
+                    "poll_status": poll.get("status"),
+                    "retry_status": job_state.get("status"),
+                    "retry_not_before": None,
+                    "reason": poll.get("reason"),
+                }
+            else:
+                retry = schedule_retry(
+                    state_root,
+                    job_id=str(job["job_id"]),
+                    now=now,
+                    reason=str(poll.get("status") or "WAIT_OFFICIAL"),
+                    error_class=(
+                        "OfficialSourceAdapterUnavailable"
+                        if poll.get("status") == "UNSUPPORTED_OFFICIAL_SOURCE"
+                        else None
+                    ),
+                    error_summary=str(poll.get("reason") or "")[:500] or None,
+                    base_delay_seconds=max(1, int(retry_base_seconds)),
+                )
+                row = {
+                    "job_id": job["job_id"],
+                    "event_id": event_id,
+                    "status": "WAIT_OFFICIAL",
+                    "event_state_id": wait.get("event_state_id"),
+                    "poll_status": poll.get("status"),
+                    "retry_status": retry.get("status"),
+                    "retry_not_before": retry.get("not_before"),
+                    "reason": poll.get("reason"),
+                }
+        processed.append(row)
+
+    if any(str(row.get("status") or "").startswith("FAIL_CLOSED") for row in processed):
+        overall_status = "FAIL_CLOSED"
+    elif any(row.get("status") == "WAIT_OFFICIAL" for row in processed):
+        overall_status = "WAIT_OFFICIAL"
+    elif processed and all(row.get("status") == "OFFICIAL_ACTUAL_PUBLISHED" for row in processed):
+        overall_status = "PASS"
+
+    return {
+        "schema": MODEL,
+        "schema_version": SCHEMA_VERSION,
+        "status": overall_status,
+        "baseline_id": baseline.get("baseline_id"),
+        "week_id": baseline.get("week_id"),
+        "jobs_created": scheduled["jobs_created"],
+        "jobs_processed": len(processed),
+        "processed": processed,
+        "next_event_id": (
+            str(min(
+                (e for e in events.values() if _parse_ts(e["scheduled_at_utc"]) >= now.astimezone(UTC)),
+                key=lambda e: _parse_ts(e["scheduled_at_utc"]),
+                default={},
+            ).get("event_id") or "") or None
+        ),
+        "network_call_count": network_calls,
+        "external_work_executed": bool(due),
+        "pointer_mutation": pointer_mutation,
+        **_authority(),
+    }
+
+
+__all__ = [
+    "MODEL",
+    "SCHEMA_VERSION",
+    "JOB_TYPE",
+    "MacroEventDispatcherError",
+    "load_active_baseline",
+    "m9d_canary_verified",
+    "schedule_m2_event_jobs",
+    "poll_official_actual",
+    "automation_event_tick",
+]

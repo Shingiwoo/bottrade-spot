@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.7**
+Version: **2.6.8**
 
 ## Identity
 
@@ -2840,3 +2840,11 @@ locked until a verified canary marker exists.
 
 Rollback mutates only the active/latest pointers required to restore the prior
 state; immutable historical baseline/audit artifacts are retained.
+
+
+## M9E automatic M2 dispatcher contract — v2.6.8
+
+Internal automation adds SPOT_V4_MACRO_M9E_EVENT_DISPATCH_V1. Due jobs bind
+frozen baseline week/event identity, checkpoint T0, exact UTC due time and an
+OFFICIAL_ACTUAL source requirement. M9E output remains the existing
+SPOT_V4_MACRO_EVENT_STATE_V1; no M2 schema fork is introduced.
