@@ -1,3 +1,13 @@
+## 2026-10-04 — Timing Advisor V1 fresh holdout completed
+
+- Completed the preregistered fresh 12-symbol holdout from pre-outcome SHA `ef2124cfe01ec468bf5c33af1c8b3d62f3cad91f`.
+- Candidate recall remained 100%; 6/12 got earlier advisory timing and 6/12 fell back to the frozen canonical plan.
+- V1 did not improve aggregate TP1-first: 33.33% baseline -> 25.00% advisory; +4% fell 100% -> 91.67%.
+- Critical regressions: AVAXUSDT and 1000CATUSDT changed from baseline TP1-first to advisory SL-first.
+- V1 is therefore NOT PROMOTABLE.
+- Diagnosis: V1 still couples timing selection with causal early-plan regeneration; future V2 must separate stable setup/plan identity from timing advice and use a fresh holdout.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Spot V4 Timing Advisor V1 preregistered
 
 - Formalizes the useful MTF telemetry path as `SPOT_V4_TIMING_ADVISOR_V1`.

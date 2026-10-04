@@ -1,0 +1,221 @@
+{
+  "early_cases": [
+    {
+      "advisory_MAE24_pct": -1.003344,
+      "advisory_MFE24_pct": 10.367893,
+      "advisory_first_event": "TP1",
+      "baseline_MAE24_pct": -0.671141,
+      "baseline_MFE24_pct": 10.738255,
+      "baseline_first_event": "TP1",
+      "entry_price_improvement_pct": -0.334448,
+      "lead_minutes_vs_baseline": 3.406,
+      "symbol": "WALUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": -8.361204
+      }
+    },
+    {
+      "advisory_MAE24_pct": -1.272727,
+      "advisory_MFE24_pct": 3.0,
+      "advisory_first_event": "NONE",
+      "baseline_MAE24_pct": -0.79646,
+      "baseline_MFE24_pct": 4.159292,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": 2.727273,
+      "lead_minutes_vs_baseline": 955.472,
+      "symbol": "WOOUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_EARLY_VALIDATED",
+        "parts": {
+          "parent_early_validated": 1,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 2,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": 0.545455
+      }
+    },
+    {
+      "advisory_MAE24_pct": -2.751726,
+      "advisory_MFE24_pct": 17.891374,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -1.882084,
+      "baseline_MFE24_pct": 18.945617,
+      "baseline_first_event": "TP1",
+      "entry_price_improvement_pct": -0.886324,
+      "lead_minutes_vs_baseline": 5.2,
+      "symbol": "AVAXUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HL_EARLY_VALIDATED",
+        "parts": {
+          "parent_early_validated": 1,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 2,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": -9.522828
+      }
+    },
+    {
+      "advisory_MAE24_pct": -1.823204,
+      "advisory_MFE24_pct": 6.906077,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -1.104682,
+      "baseline_MFE24_pct": 4.103104,
+      "baseline_first_event": "TP1",
+      "entry_price_improvement_pct": 5.027624,
+      "lead_minutes_vs_baseline": 1350.482,
+      "symbol": "1000CATUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": -0.38674
+      }
+    },
+    {
+      "advisory_MAE24_pct": -5.890288,
+      "advisory_MFE24_pct": 9.397482,
+      "advisory_first_event": "SL",
+      "baseline_MAE24_pct": -5.678233,
+      "baseline_MFE24_pct": 9.643984,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": -0.22482,
+      "lead_minutes_vs_baseline": 0.456,
+      "symbol": "INTWBUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HL_EARLY_VALIDATED",
+        "parts": {
+          "parent_early_validated": 1,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 2,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": -2.697842
+      }
+    },
+    {
+      "advisory_MAE24_pct": -1.933145,
+      "advisory_MFE24_pct": 16.310914,
+      "advisory_first_event": "TP1",
+      "baseline_MAE24_pct": -2.6,
+      "baseline_MFE24_pct": 15.52,
+      "baseline_first_event": "SL",
+      "entry_price_improvement_pct": 0.684656,
+      "lead_minutes_vs_baseline": 109.325,
+      "symbol": "SAGAUSDT",
+      "timing_support": {
+        "meaning": "TIMING_SUPPORT_ONLY_NOT_QUALITY_SCORE",
+        "parent_state": "1H_HH_CANDIDATE",
+        "parts": {
+          "parent_early_validated": 0,
+          "trendline_positive": 1,
+          "trendline_unresolved_lower_break": 0,
+          "tv_snr_reference_room_ge_4pct": 0
+        },
+        "timing_support_index": 1,
+        "trendline_adverse": false,
+        "trendline_positive": true,
+        "tv_snr_available": true,
+        "tv_snr_reference_room_pct": -9.585179
+      }
+    }
+  ],
+  "holdout_symbols": [
+    "CHIPUSDT",
+    "WALUSDT",
+    "ARBUSDT",
+    "WOOUSDT",
+    "BROCCOLI714USDT",
+    "AVAXUSDT",
+    "FORMUSDT",
+    "1000CATUSDT",
+    "INTWBUSDT",
+    "MUBARAKUSDT",
+    "SAGAUSDT",
+    "BANKUSDT"
+  ],
+  "model": "SPOT_V4_TIMING_ADVISOR_V1_SCORE",
+  "pre_outcome_sha": "ef2124cfe01ec468bf5c33af1c8b3d62f3cad91f",
+  "raw_file_sha256": "92e117088b3b0c502c1d801ba2699f1ac400bdeb06f24d49dbed5fe4c236efb9",
+  "semantic_result_sha256": "6bc1c5eef62ab600396ca3af935639eab5265c83537bb7788b99cbd5fa2b2557",
+  "summary": {
+    "advisory": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -4.03216,
+      "median_MFE24_pct": 9.892012,
+      "plus10_pct": 50.0,
+      "plus4_pct": 91.666667
+    },
+    "baseline": {
+      "SL_first_pct": 66.666667,
+      "TP1_first_pct": 33.333333,
+      "median_MAE24_pct": -4.03216,
+      "median_MFE24_pct": 10.191119,
+      "plus10_pct": 50.0,
+      "plus4_pct": 100.0
+    },
+    "baseline_TP1_to_advisory_SL_regressions": [
+      "AVAXUSDT",
+      "1000CATUSDT"
+    ],
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 6,
+    "early_only_median_entry_price_improvement_pct": 0.229918,
+    "early_only_median_lead_minutes": 57.2625,
+    "early_symbols": [
+      "WALUSDT",
+      "WOOUSDT",
+      "AVAXUSDT",
+      "1000CATUSDT",
+      "INTWBUSDT",
+      "SAGAUSDT"
+    ],
+    "fallback_count": 6,
+    "n": 12
+  },
+  "verdict": {
+    "candidate_recall": "PASS_100_PERCENT",
+    "canonical_promotion": "NO",
+    "reason": "FRESH_HOLDOUT_HAS_BASELINE_TP1_TO_ADVISORY_SL_REGRESSIONS",
+    "runtime_deploy": "NO",
+    "timing_advisor_v1": "NOT_PROMOTABLE"
+  }
+}
