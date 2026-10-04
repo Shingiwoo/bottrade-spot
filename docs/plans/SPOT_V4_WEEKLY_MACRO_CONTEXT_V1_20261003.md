@@ -3217,3 +3217,15 @@ Validation: M7 + M4 targeted 17/17 PASS; M1–M7 + Unified Market Context releva
 No real production revision is activated while the production Weekly Macro baseline remains inactive.
 
 M8 Accuracy Audit remains NOT DONE.
+
+---
+
+## 79. MACRO-M7 final closeout — 2026-10-04
+
+MACRO-M7 is complete and controlled-deployed from exact SHA ebf6c3bb86dc9482f643787ea9a6423e685dd4f2.
+
+Acceptance: runtime parity 3/3 PASS; isolated immutable revision-chain smoke PASS; Current Macro Context schema 1.1.0; natural Unified Market Context cycle PASS; no production baseline/revision activation; existing Unified BS and Custom Signal timers remain active/enabled; legacy Macro Shadow remains inactive; Live/Candidate/Custom Signal endpoints remain healthy.
+
+M7 creates revision/reforecast capability only. It does not fabricate a real weekly revision without an active baseline and operator reasoning.
+
+M8 Accuracy Audit is next and remains NOT DONE.
