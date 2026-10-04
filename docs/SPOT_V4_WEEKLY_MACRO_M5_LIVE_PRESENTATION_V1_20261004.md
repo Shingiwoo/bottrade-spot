@@ -110,3 +110,18 @@ The script:
 the operator explicitly runs the exact merged-SHA sudo command.
 
 CUTOVER_STATUS=PENDING_OPERATOR_ROOT_COMMAND
+
+
+## Root Git safe-directory repair
+
+The first operator root invocation failed before cutover because Git correctly
+classified the SentinelX-owned detached worktree as dubious ownership under
+root.
+
+The cutover script now resolves its repository path without invoking Git,
+then injects an exact process-local Git safe.directory configuration through
+GIT_CONFIG_COUNT/GIT_CONFIG_KEY_0/GIT_CONFIG_VALUE_0.
+
+This does not write root global Git configuration and trusts only the exact
+detached worktree used for the cutover. Exact-SHA and dirty-source guards are
+preserved. The failed invocation made no runtime change.

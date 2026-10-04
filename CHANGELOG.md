@@ -4315,3 +4315,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   switches the presentation symlink atomically and auto-rolls back on failure.
 - The initial non-root attempt made no runtime change; production stays on the
   prior presentation until the explicit operator sudo command is run.
+
+
+## 2026-10-04 — Weekly Macro M5 root Git ownership repair
+
+- Fixed the root cutover preflight so a SentinelX-owned detached worktree is
+  trusted only through process-local Git safe.directory.
+- No root global Git config is written.
+- The failed prior root invocation occurred before runtime cutover; production
+  presentation and services remained unchanged.
