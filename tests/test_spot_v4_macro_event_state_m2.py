@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import pytest
 from screener_v33.spot_v4.macro_baseline_v1 import prepare_baseline
-from screener_v33.spot_v4.macro_event_state_v1 import MacroEventValidationError, build_event_state, classify_surprise, normalize_source_schedule, publish_event_state, stable_event_identity
+from screener_v33.spot_v4.macro_event_state_v1 import MacroEventValidationError, build_event_state, build_reconciliation_event_state, classify_surprise, normalize_source_schedule, publish_event_state, stable_event_identity
 
 def baseline() -> dict:
     row={
@@ -116,3 +116,86 @@ def test_authority_remains_none():
     assert state["decision_authority"]=="NONE"
     assert state["ready_effect"]=="NONE"
     assert state["execution_effect"]=="NONE"
+
+
+def reconciliation_event() -> dict:
+    return {
+        "event_id": "WKND-OPEC-2026-10-04",
+        "event_name": "OPEC+ November 2026 production decision",
+        "event_category": "ENERGY_POLICY",
+        "importance": "HIGH",
+        "source_schedule": "https://www.opec.org/pr-detail/1891616-4-october-2026.html",
+        "first_official_observed_at": "2026-10-04T18:30:00+00:00",
+        "consensus": None,
+    }
+
+
+def reconciliation_actual() -> dict:
+    return {
+        "source_id": "OPEC-PR-1891616-20261004",
+        "source_type": "OFFICIAL_PUBLISHER",
+        "publisher": "Organization of the Petroleum Exporting Countries",
+        "reference": "https://www.opec.org/pr-detail/1891616-4-october-2026.html",
+        "retrieved_at": "2026-10-04T18:30:00+00:00",
+        "actual_verified": True,
+        "actual": "MAINTAIN_SEPTEMBER_2026_REQUIRED_PRODUCTION_FOR_NOVEMBER_2026",
+    }
+
+
+def test_reconciliation_only_event_can_recover_omitted_weekend_event():
+    base=baseline()
+    original_hash=base["content_hash"]
+    state=build_reconciliation_event_state(
+        base,event=reconciliation_event(),observed_at="2026-10-04T18:31:00+00:00",
+        official_actual=reconciliation_actual(),
+    )
+    assert state["lifecycle"]=="OFFICIAL_ACTUAL"
+    assert state["reconciliation_only"] is True
+    assert state["reconciliation_reason"]=="OMITTED_WEEKEND_INVENTORY"
+    assert state["baseline_event_omission_confirmed"] is True
+    assert state["time_basis"]=="FIRST_OFFICIAL_OBSERVED_AT"
+    assert state["scheduled_at_utc"].startswith("2026-10-04T18:30:00")
+    assert state["release_time_wib"].startswith("2026-10-05T01:30:00")
+    assert state["decision_authority"]=="NONE"
+    assert base["content_hash"]==original_hash
+    assert "WKND-OPEC-2026-10-04" not in {x["event_id"] for x in base["scheduled_events"]}
+
+
+def test_reconciliation_rejects_event_already_in_frozen_baseline():
+    event=reconciliation_event()
+    event["event_id"]="EV-NFP"
+    with pytest.raises(MacroEventValidationError,match="ALREADY_IN_BASELINE"):
+        build_reconciliation_event_state(
+            baseline(),event=event,observed_at="2026-10-04T18:31:00+00:00",
+            official_actual=reconciliation_actual(),
+        )
+
+
+def test_reconciliation_requires_verified_official_actual():
+    actual=reconciliation_actual()
+    actual["actual_verified"]=False
+    with pytest.raises(MacroEventValidationError,match="MUST_BE_TRUE"):
+        build_reconciliation_event_state(
+            baseline(),event=reconciliation_event(),observed_at="2026-10-04T18:31:00+00:00",
+            official_actual=actual,
+        )
+
+
+def test_reconciliation_rejects_backdated_observation():
+    with pytest.raises(MacroEventValidationError,match="CANNOT_BE_FUTURE_OF_OBSERVED_AT"):
+        build_reconciliation_event_state(
+            baseline(),event=reconciliation_event(),observed_at="2026-10-04T18:29:00+00:00",
+            official_actual=reconciliation_actual(),
+        )
+
+
+def test_reconciliation_publish_is_immutable(tmp_path: Path):
+    state=build_reconciliation_event_state(
+        baseline(),event=reconciliation_event(),observed_at="2026-10-04T18:31:00+00:00",
+        official_actual=reconciliation_actual(),
+    )
+    root=tmp_path/"spot_v4_weekly_macro_context_v1"
+    first=publish_event_state(state,state_root=root)
+    second=publish_event_state(state,state_root=root)
+    assert first["created"] is True and second["created"] is False
+    assert (root/"events"/"WKND-OPEC-2026-10-04"/"latest.json").exists()

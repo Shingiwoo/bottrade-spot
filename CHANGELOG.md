@@ -4517,3 +4517,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Confirmed current Macro Context remained presentation-only with
   decision_authority/ready_effect/execution_effect all NONE.
 - No READY, Paper, canonical Telegram, BE or LIVE-order behavior changed.
+
+## 2026-10-05 — Weekly Macro omitted-weekend-event reconciliation recovery
+
+- Added a reconciliation-only M2 path for an official weekend event discovered
+  after frozen M1 omitted it.
+- Preserved normal M2 fail-closed behavior for unknown baseline events.
+- Required verified official actual provenance and first-observed causal time.
+- Preserved frozen baseline immutability and all trading-authority boundaries.
+- M2/M3/M4/M7/M9D targeted regression: 82/82 PASS.
