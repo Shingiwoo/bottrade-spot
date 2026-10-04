@@ -149,6 +149,7 @@ class FakeCash:
     def permission_payload(self): return permissions()
     def deposit_rows(self,s,e): return []
     def withdrawal_rows(self,s,e): return []
+    def fiat_sell_rows(self,s,e): return []
     def transfer_rows(self,t,s,e): return []
 
 
