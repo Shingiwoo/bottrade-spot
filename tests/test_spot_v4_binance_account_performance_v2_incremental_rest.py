@@ -7,6 +7,7 @@ from screener_v33.spot_v4.binance_account_performance_v2_incremental_rest import
     GAP_MAX_TRADE_REQUESTS,
     NORMAL_MAX_TRADE_REQUESTS,
     IncrementalRestError,
+    import_sanitized_fiat_provenance,
     parse_fiat_sell_rows,
     run_cashflow_incremental_cycle,
     run_trade_incremental_cycle,
@@ -201,3 +202,31 @@ def test_fiat_sell_rows_accept_sanitized_order_hash_and_excludes_failed():
     }])
     assert out[0]["event_id"]=="FIAT_SELL:"+h
     assert out[0]["effective_for_external_flow"] is False
+
+
+def test_import_sanitized_fiat_provenance_idempotent(tmp_path):
+    payload={
+        "weekly_usdt":"57.29150544",
+        "monthly_usdt":"20.29150544",
+        "by_wib_date":{"2026-09-29":"37.0","2026-10-02":"20.29150544"},
+        "rows":[
+            {"order_hash":"1"*64,"status":"COMPLETED","createTime":1790697600000,
+             "obtainAmount":"37.0","cryptoCurrency":"USDT","sourceAmount":"1",
+             "fiatCurrency":"IDR","totalFee":"0","price":"1"},
+            {"order_hash":"2"*64,"status":"SUCCESSFUL","createTime":1790956800000,
+             "obtainAmount":"20.29150544","cryptoCurrency":"USDT","sourceAmount":"1",
+             "fiatCurrency":"IDR","totalFee":"0","price":"1"},
+        ],
+    }
+    with AccountPerformanceV2Store(tmp_path/"a.sqlite3") as store:
+        a=import_sanitized_fiat_provenance(store,payload)
+        b=import_sanitized_fiat_provenance(store,payload)
+        assert a["rows_inserted"]==2
+        assert b["rows_inserted"]==0
+        rows=store.connection.execute(
+            "SELECT event_type,asset,amount FROM cashflow_events ORDER BY event_time_ms"
+        ).fetchall()
+        assert [(r["event_type"],r["asset"],r["amount"]) for r in rows]==[
+            ("FIAT_SELL","USDT","37"),
+            ("FIAT_SELL","USDT","20.29150544"),
+        ]
