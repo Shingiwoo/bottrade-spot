@@ -1,3 +1,13 @@
+## 2026-10-05 — Plan Identity Continuity Diagnostic V1 preregistered
+
+- Added a separate fresh 24-symbol outcome-blind diagnostic after Predictive Holdout V1 Stage 0 failed its outcome-open gate.
+- The failed 24-symbol predictive cohort is not reused.
+- Decomposes the canonical fingerprint into strategy/lane/direction/zone_id/invalid_source/support_tier/target_source.
+- Freezes four diagnostic masks: FULL, NO_ZONE, SOURCE_CORE, OWNER_ONLY.
+- Measures continuity and first-break geometry drift without declaring any mask equivalent or promotable.
+- Outcomes remain prohibited; any revised identity hypothesis requires a separate future fresh validation cohort.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 failed outcome gate
 
 - Completed frozen Stage 0 across all 24 fresh source symbols without inspecting outcomes.
