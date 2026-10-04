@@ -4726,3 +4726,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Broad auto-publish eligibility is unlocked, while all M9 environment flags
   remain disabled.
 - M9D is COMPLETE; next phase is M9E Automatic M2.
+
+
+## 2026-10-05 — Weekly Macro M9E Automatic M2
+
+- Added deterministic T0 event dispatch jobs from the active frozen baseline.
+- Added source-aware official polling for BEA international trade and Federal
+  Reserve FOMC Minutes.
+- Added automatic WAIT_OFFICIAL persistence with bounded retry.
+- Reused existing M2 event-state builder/publisher for verified actuals.
+- Unsupported publishers remain fail-closed; no generic inferred actual path.
+- Integrated M9E into existing M9A tick behind default-OFF EVENT_AUTO.
+- No new service/timer and no READY/Paper/Telegram/BE/LIVE change.

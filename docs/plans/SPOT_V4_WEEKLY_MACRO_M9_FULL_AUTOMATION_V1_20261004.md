@@ -2417,3 +2417,51 @@ broad_auto_publish_unlocked=true
 
 Broad-auto eligibility is now unlocked by evidence, but no M9 feature flag was
 enabled by this closeout. M9E remains a separate implementation phase.
+
+
+---
+
+# 82. M9E Automatic M2 implementation predeploy — 2026-10-05
+
+M9E Event Dispatcher / Automatic M2 implementation is complete.
+
+Implemented:
+- deterministic T0 jobs from the active frozen baseline;
+- no official polling before T0;
+- M9D verified-canary prerequisite;
+- explicit BEA international-trade official adapter;
+- explicit Federal Reserve FOMC Minutes official adapter;
+- WAIT_OFFICIAL publication and bounded retry;
+- verified actual reuse of existing M2 builder/publisher;
+- unsupported-source fail-closed behavior;
+- event-work integration into existing M9A run ledger;
+- no new service/timer.
+
+Validation:
+M9E + M9A + M9D + M2 = 77/77 PASS
+relevant M2/M3/M4/M7/M8/M9A/M9D/M9E = 124/124 PASS
+disabled overhead approximately 0.0012 ms/tick
+disabled network calls 0
+disabled pointer mutation false
+
+M9E remains feature-flag OFF until exact-SHA controlled activation.
+
+Planned activation:
+AUTOMATION_ENABLED=1
+EVENT_AUTO=1
+WEEKLY_AUTO=0
+REACTION_AUTO=0
+REFORECAST_AUTO=0
+POSTWEEK_AUTO=0
+AUTO_PUBLISH=0
+
+After activation M9E waits for real W41 BEA trade (6 Oct 19:30 WIB) and FOMC
+Minutes (8 Oct 01:00 WIB). M9E is not COMPLETE until natural production evidence
+proves a real T0 official-event path.
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=COMPLETE
+M9D=COMPLETE
+M9E=IMPLEMENTED_PREDEPLOY
+M9F=NOT_STARTED
