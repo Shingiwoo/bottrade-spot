@@ -1,6 +1,6 @@
 # Spot V4 Live UI — Arti Istilah V2 Sectorized
 
-Status: IMPLEMENTED / PREDEPLOY VALIDATION PASS / ROOT CUTOVER PENDING
+Status: ACTIVE_DEPLOYED / INDEPENDENT_RUNTIME_VERIFY PASS
 Date: 2026-10-05
 Base SHA: d9c5354e10323cf4d77cdcefc960dea557b9845e
 Scope: presentation / explainability only
@@ -100,4 +100,43 @@ LIVE_ORDER_CHANGE             = NO
 Deployment uses an immutable exact-SHA presentation release and may restart
 only fresh-rotation-web.service.
 
-CUTOVER_STATUS=PENDING_OPERATOR_ROOT_COMMAND
+## Production closeout
+
+~~~text
+DEPLOY_SHA=9ebc7c8cb0fad8ce5eddfb3d1644f216f6f45e38
+PRESENTATION_RELEASE=/home/coin_screener_v4_0_0_rc1_1/presentation/releases/9ebc7c8cb0fad8ce5eddfb3d1644f216f6f45e38
+PRESENTATION_HASH_PARITY=40/40 PASS
+CUSTOM_SIGNAL_RELEASE_UNCHANGED=2a88fec1b6ac917894eff4cc309777bcb1251a17
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+UNIFIED_BS_TIMER=ACTIVE_ENABLED
+CUSTOM_SIGNAL_TIMER=ACTIVE_ENABLED
+LEGACY_MACRO_SHADOW=INACTIVE_DISABLED
+MACRO_STATUS=AVAILABLE
+MACRO_DECISION_AUTHORITY=NONE
+MACRO_READY_EFFECT=NONE
+MACRO_EXECUTION_EFFECT=NONE
+MACRO_PRESENTATION_ONLY=true
+NEW_BROWSER_FETCH=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+FINAL_STATUS=PASS_LIVE_UI_UI2_GLOSSARY_V2_CUTOVER
+INDEPENDENT_VERIFY=PASS
+~~~
+
+Receipts:
+
+- `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/ui2_glossary_v2.deploy.receipt.txt`
+- `/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_LIVE_UI_UI2_GLOSSARY_V2-9ebc7c8c-20261004T182259Z/deploy.receipt.txt`
+
+The production presentation pointer resolves to the exact merge SHA above.
+The Custom Signal runtime pointer remained unchanged. The retired Macro Shadow
+remained inactive/disabled.
+
+CUTOVER_STATUS=COMPLETE
