@@ -1,3 +1,13 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 Session 1 timebox stop
+
+- Preregistered outcome-blind normal timing exposure audit at SHA `cd7c8e7165ca18c4b2524b72a0185a66cce7d296`.
+- Implemented state-only audit at SHA `a49c7b257e240c09b409e5a72312addf3328e8f8`; targeted suite 16/16 PASS before execution.
+- Audit explicitly separates PRIMARY_READY_15M5M from stricter ALIGNED_IDEAL to measure whether waiting for 1H creates material timing latency.
+- Full 48-symbol scan remained healthy/CPU-bound but did not finish inside the project timebox.
+- Process was explicitly stopped; no result file or partial evidence is accepted.
+- Next session may add execution-only per-symbol checkpoint/resume or parallelism; cohort/state/cadence/threshold/outcome-blind semantics remain frozen.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 preregistered
 
 - After Parent Repair exposure proved rare, added a new outcome-blind audit for the common timing path.
