@@ -1,3 +1,10 @@
+## 2026-10-05 — P7 latest-main realignment checkpoint
+
+- Merged latest main `d9c5354e10323cf4d77cdcefc960dea557b9845e` into P7 branch at `e866a84df93f657183931066a71da8c46c0dbc9f`.
+- Upstream delta was Live UI macro/Telegram presentation work; no Account Performance V2 source conflict.
+- Post-merge Account P1–P7 regression 109/109 PASS; changed upstream UI regression 25/25 PASS.
+- Production V2 remains OFF pending root-controlled cutover.
+
 ## 2026-10-05 — P7 persistent opening-basis accounting guard
 
 - Added persistent `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` guard before WAC processing.

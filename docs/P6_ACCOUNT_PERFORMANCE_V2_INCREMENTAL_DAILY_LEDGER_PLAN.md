@@ -1747,3 +1747,10 @@ Known `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` blocks are explicit partial-
 Current Binance Simple Earn documentation continues to expose read-only Flexible subscription/redemption/reward history for future external basis reconciliation. No mutation endpoint is authorized by Account Performance V2.
 
 P7 is still not PASS: root-controlled systemd installation, Web V2 cutover, natural-cycle validation, rollback verification and final recutover remain pending.
+
+
+### P7 latest-main realignment checkpoint — 2026-10-05
+
+Immediately before root cutover, `main` advanced to `d9c5354e10323cf4d77cdcefc960dea557b9845e`. The delta touched Live UI macro/Telegram presentation paths and did not modify Account Performance V2, `spot_v4_web/app.py`, or `spot_v4_web/static/account.js`.
+
+The P7 branch merged latest main without conflict at `e866a84df93f657183931066a71da8c46c0dbc9f`. Post-merge validation: Account P1–P7 regression 109/109 PASS; changed upstream UI regression 25/25 PASS. Production V2 remains OFF and root cutover is still pending.
