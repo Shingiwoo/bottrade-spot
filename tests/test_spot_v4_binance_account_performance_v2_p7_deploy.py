@@ -1,0 +1,18 @@
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+
+def test_p7_cutover_is_exact_sha_gated_and_no_replay():
+    s=(ROOT/"deploy/spot_v4_account_performance_v2_p7/cutover.sh").read_text()
+    assert "SHA_MISMATCH" in s
+    assert "PASS_NIGHTLY_BOUNDED_RECONCILIATION" in s
+    assert "full_replay_required" in s
+    assert "29" not in s.lower()
+    assert "BS_ACCOUNT_PERFORMANCE_V2_ENABLED=1" in s
+    assert "enable --now spot-v4-account-performance-v2.timer" in s
+
+def test_p7_rollback_disables_v2_and_restores_presentation():
+    s=(ROOT/"deploy/spot_v4_account_performance_v2_p7/rollback.sh").read_text()
+    assert "disable --now spot-v4-account-performance-v2.timer" in s
+    assert "96-account-performance-v2.conf" in s
+    assert "PREVIOUS_PRESENTATION_TARGET" in s
+    assert 'source_model"]!="SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL"' in s
