@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.9.0**
+VERSION: **1.10.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -340,3 +340,21 @@ Per-event audit retains predicted range, official actual where available, foreca
 Audit publication is immutable/idempotent and allowed only after baseline valid_until. A realized actual that conflicts with a verified official M2 actual fails closed.
 
 M8 remains observational: decision_authority=NONE, ready_effect=NONE, execution_effect=NONE. No new trading shadow, service, timer, alert engine, candidate authority, READY authority, BE path, or LIVE-order path is created.
+
+
+## Weekly Macro automation source verification — v1.10
+
+MACRO-M9B introduces SPOT_V4_MACRO_WEEKLY_SOURCE_PACKET_V1.
+
+M9B verifies weekly source evidence before any automated reasoning request. It
+preserves the target calendar, historical evidence, BTC evidence reused from
+SOP_ANALYSIS_DATA_PACKET_V2, rates/DXY/oil/equity evidence,
+liquidity/institutional inputs, event clusters, provenance, freshness and
+completeness.
+
+Missing evidence is explicit, stale evidence is not upgraded, and future
+evidence is rejected. Unresolved blocking weekend catalysts remain WAIT_SOURCE
+until the configured deadline policy.
+
+M9B does not reason, publish M1, modify Current Macro Context or alter BS
+qualification. Authority remains NONE.

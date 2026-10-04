@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.6**
+Version: **2.5.7**
 
 ## Primary system objective
 
@@ -852,3 +852,16 @@ LIVE_ORDER_CHANGE           = NO
 
 No new timer, daemon, worker, collector, candidate engine, READY owner or alert
 engine is introduced by M9A.
+
+
+## Weekly Macro M9B source-evidence plane — System Contract 2.5.7
+
+M9B adds a data-only Weekly Macro source packet between M9A scheduling and M9C
+reasoning. It verifies source evidence and may return READY_FOR_REASONING,
+PARTIAL_READY_FOR_REASONING, WAIT_SOURCE or FAIL_CLOSED.
+
+M9B may not create a baseline, revision, READY plan, Paper action, Telegram
+signal, BE instruction or LIVE order. BTC evidence reuses the existing
+SOP_ANALYSIS_DATA_PACKET_V2 collector; no second Binance collector is created.
+
+Reasoning-only fields remain REQUIRES_REASONING. Authority stays NONE.

@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.4**
+Version: **2.6.5**
 
 ## Identity
 
@@ -2767,3 +2767,31 @@ not Git documentation content.
 
 A3.1 does not authorize trade/fill history backfill. Binance Spot fills remain
 A3.2 and require a bounded per-symbol discovery strategy.
+
+
+## Weekly Macro M9B source packet — Data Contracts 2.6.5
+
+Model:
+
+~~~text
+SPOT_V4_MACRO_WEEKLY_SOURCE_PACKET_V1@1.0.0
+~~~
+
+Role: source evidence only, not Weekly Macro reasoning output and not M1.
+
+Contracts:
+- exact seven-day WIB target week;
+- causal UTC source cutoff;
+- future source timestamps rejected;
+- calendar consensus requires provider provenance and consensus_as_of;
+- calendar actual fields forbidden;
+- cross-market available rows require value/as_of/fetched_at/reference;
+- delayed data stays delayed;
+- stale data stays stale;
+- source errors remain visible;
+- reasoning-only outputs stay null / REQUIRES_REASONING;
+- BTC source is SOP_ANALYSIS_DATA_PACKET_V2;
+- no second Binance full-market collector.
+
+Persistence under automation/source_packets is immutable evidence only and has
+no M1-M8 or trading authority.

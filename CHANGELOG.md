@@ -4404,3 +4404,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - M9 automation remains dark: all flags off, zero network work, no automation
   state root, and no M1-M8/trading-authority mutation.
 - Closed M9A. Next phase: M9B Weekly Source Packet / Verification.
+
+
+## 2026-10-04 — Weekly Macro M9B Source Packet / Verification
+
+- Added the data-only Weekly Macro source packet and deterministic verifier.
+- Reused the existing SOP Analysis Data Packet V2 BTC collector instead of
+  implementing another Binance collector.
+- Added seven-day calendar, source provenance/freshness, historical-series,
+  cross-market, event-cluster, completeness and weekend-blocking gates.
+- Kept reasoning outputs null/REQUIRES_REASONING and all trading authority NONE.
