@@ -1,3 +1,53 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 completed 48/48
+
+- Completed the frozen outcome-blind Normal Timing Exposure Audit V1 across all 48 symbols.
+- Raw result SHA256: `20bd9b2bb44e0d96ae3e7302759ad6f7f2ac1106d7c29bfc694b161192ddb36e`; semantic result SHA256: `19e1f5bae5e6c622bc74ab7648ef399be062f2b93c3157ba34eacfc2e82685f0`.
+- Stable-plan anchors existed for 33/48; PRIMARY_READY_15M5M occurred in 14/33 (42.424%), ALIGNED_IDEAL in 8/33 (24.242%), and LTF_LEADING in 6/33 (18.182%).
+- All 6 material 1H-wait latency cases had no pre-decision 1H alignment at all; PRIMARY_READY lead ranged from 11.485m to 1671.031m.
+- Preregistered exposure threshold passed: >=8 PRIMARY_READY and >=4 material latency cases.
+- A fresh predictive holdout comparing 15M-primary timing versus 1H-aligned timing is therefore justified.
+- This exposure result does not promote canonical behavior and does not read trade outcomes.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Normal Timing Exposure Audit V1 Session 2 progress
+
+- Added and committed max-3-worker per-symbol checkpoint/resume execution before rerun at SHA `5915b31038df456fa701d90ed6d5c5c9adb35fac`.
+- Regression suite passed 19/19 before execution.
+- Frozen outcome-blind audit reached 47/48 validated symbol checkpoints before the project timebox stop.
+- Post-stop validation reported 47 HIT / 1 MISS; only AUDIOUSDT remains.
+- Final result file is absent and partial checkpoints remain non-evidence.
+- Next session should resume the same audit and compute only AUDIOUSDT.
+- No cohort/state/cadence/threshold/canonical/runtime semantics changed.
+
+## 2026-10-04 — Normal Timing Exposure Audit V1 execution resume
+
+- Added max-3-worker per-symbol parallel execution for the frozen Normal Timing exposure audit.
+- Added atomic per-symbol checkpoint/resume bound to preregistration SHA, frame SHA256 provenance, Parent Repair anchor-row SHA256, Normal Timing row SHA256, and the outcome-blind guard.
+- Invalid/stale/tampered checkpoints are recomputed.
+- Final result remains prohibited until all 48 frozen symbol rows exist; partial checkpoints remain non-evidence.
+- Cohort, stable-plan anchors, state definitions, closed-5M cadence, decision thresholds, and outcome-blind restrictions remain unchanged.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Normal Timing Exposure Audit V1 Session 1 timebox stop
+
+- Preregistered outcome-blind normal timing exposure audit at SHA `cd7c8e7165ca18c4b2524b72a0185a66cce7d296`.
+- Implemented state-only audit at SHA `a49c7b257e240c09b409e5a72312addf3328e8f8`; targeted suite 16/16 PASS before execution.
+- Audit explicitly separates PRIMARY_READY_15M5M from stricter ALIGNED_IDEAL to measure whether waiting for 1H creates material timing latency.
+- Full 48-symbol scan remained healthy/CPU-bound but did not finish inside the project timebox.
+- Process was explicitly stopped; no result file or partial evidence is accepted.
+- Next session may add execution-only per-symbol checkpoint/resume or parallelism; cohort/state/cadence/threshold/outcome-blind semantics remain frozen.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Normal Timing Exposure Audit V1 preregistered
+
+- After Parent Repair exposure proved rare, added a new outcome-blind audit for the common timing path.
+- The audit explicitly separates current Spot V4 Git authority (15M structural owner, 5M execution, 1H secondary) from the SOP v2.1 default hierarchy instead of silently collapsing them.
+- Frozen states: NORMAL_PARENT_CLEAR, PRIMARY_READY_15M5M, ALIGNED_IDEAL, and LTF_LEADING.
+- Uses the same 48-symbol stratified outcome-blind cohort and the validated first stable-plan timestamps from the completed Parent Repair audit.
+- No plan actionability or trade outcome is asserted; the audit measures state frequency and 1H-wait latency only.
+- Predictive holdout requires >=8 PRIMARY_READY symbols and >=4 material 1H-wait latency cases before any outcome-based study is justified.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 completed 48/48
 
 - Completed the frozen outcome-blind Parent Repair Exposure Audit V1 across all 48 deterministic stratified audit symbols.
