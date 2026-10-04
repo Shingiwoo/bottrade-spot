@@ -69,7 +69,12 @@ def _period_stats(rows: list[Mapping[str, Any]], label: str) -> dict[str, Any]:
         sells = sum(int(r["realized_sell_fill_count"]) for r in rows)
         decisive = pos + neg
         loss_abs = -gl if gl < 0 else gl
-        pf = _fmt(gp / loss_abs) if loss_abs > 0 else ("INF" if gp > 0 else None)
+    if loss_abs > 0:
+        with localcontext() as pf_ctx:
+            pf_ctx.prec = 28
+            pf = _fmt(gp / loss_abs)
+    else:
+        pf = "INF" if gp > 0 else None
     return {
         "label": label,
         "trading": {
