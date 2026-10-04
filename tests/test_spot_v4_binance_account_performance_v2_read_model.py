@@ -59,3 +59,19 @@ def test_nav_snapshot_ingest_and_read_model(tmp_path: Path):
         out=build_read_model(s,as_of_ms=asof)
         assert out["account_snapshot"]["account_nav_usdt"]=="500"
         assert out["ui"]["status"]=="FRESH"
+
+
+def test_period_parity_tolerance_is_explicit_and_tight():
+    from screener_v33.spot_v4.binance_account_performance_v2_read_model import (
+        PERIOD_PARITY_ABS_TOLERANCE_USDT,
+        period_amount_within_parity_tolerance,
+    )
+    assert str(PERIOD_PARITY_ABS_TOLERANCE_USDT) == "1E-24"
+    assert period_amount_within_parity_tolerance(
+        "1.00000000000000000000000000",
+        "1.00000000000000000000000002",
+    )
+    assert not period_amount_within_parity_tolerance(
+        "1.00000000000000000000000000",
+        "1.00000000000000000000001",
+    )
