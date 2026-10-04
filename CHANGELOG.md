@@ -1,3 +1,14 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 completed 48/48
+
+- Completed the frozen outcome-blind Parent Repair Exposure Audit V1 across all 48 deterministic stratified audit symbols.
+- Final semantic result SHA256: 1c6595622dde867ca24a497a76c0a03f6c7376f4a4eca27002649f63a9888c85; raw result SHA256: f57c17ca5dce0e7dde76c491e55b7eda8c0af65af90eda49e919dff577ccded2.
+- Stable plan appeared in 33/48 (68.75%) sampled symbols, but full actionable pre-decision parent repair appeared only once (1/48 sample; 1/33 stable).
+- Only VANAUSDT reached the complete actionable pre-decision EARLY_PARENT_REPAIR state; AIGENSYN reached formal 4H repair but incomplete downstream alignment.
+- LSKUSDT and PUNDIXUSDT reached the full parent-repair state only after the canonical decision (+184.605m and +1.645m respectively).
+- Current V4 Parent Repair definition is operationally rare; another dedicated predictive holdout is not justified. Keep parent repair as telemetry/context and do not relax thresholds from this audit.
+- Fixed outcome-blind finalization guard so policy metadata values cannot self-trigger forbidden-key detection; 11/11 targeted tests passed before final aggregation.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 Session 5 resume progress
 
 - Resumed the frozen outcome-blind audit from 20 validated checkpoint rows with no methodology changes.
