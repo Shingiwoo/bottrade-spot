@@ -28,7 +28,7 @@ M5  Live Presentation         DONE
 M6  Alert Context             DONE
 M7  Revision / Reforecast     DONE
 M8  Accuracy Audit            DONE
-M9  Full Automation           IN PROGRESS / M9A COMPLETE
+M9  Full Automation           IN PROGRESS / M9D COMPLETE / NEXT M9E
 ~~~
 
 M9 turns the existing M1-M8 capabilities into a scheduled, event-aware,
@@ -2384,3 +2384,36 @@ M9B=COMPLETE
 M9C=COMPLETE
 M9D=DEPLOYED_DARK_CANARY_PENDING
 M9E=NOT_STARTED
+
+
+---
+
+# 81. M9D real-canary final closeout — 2026-10-05
+
+The required first real Weekly Macro baseline canary is complete.
+
+~~~text
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=COMPLETE
+M9D=COMPLETE
+M9E=NOT_STARTED
+NEXT=M9E_AUTOMATIC_M2
+~~~
+
+Acceptance evidence:
+
+~~~text
+baseline_id=MW-2026-W41-CANARY-v1
+activation_id=MAV-35cd23173d2cb5f5b28053ba
+event_state_id=MES-d87e6bff216be48071c6e666
+reaction_snapshot_id=MRS-e2f8fcdfa35dd55827f6d3a8
+M7_reforecast_required=false
+M7_revision_published=NO
+verification_id=MAVR-8e1729d2193346bccaf5ebff
+M9D_verify_status=PASS_ACTIVATION_VERIFIED
+broad_auto_publish_unlocked=true
+~~~
+
+Broad-auto eligibility is now unlocked by evidence, but no M9 feature flag was
+enabled by this closeout. M9E remains a separate implementation phase.

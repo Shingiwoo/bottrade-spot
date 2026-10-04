@@ -1,6 +1,6 @@
 # Spot V4 Weekly Macro — M9D Auto-Publish / Activation Verifier V1
 
-Status: CONTROLLED-DEPLOYED / DARK / REAL CANARY PENDING
+Status: COMPLETE / REAL CANARY VERIFIED / BROAD AUTO-PUBLISH UNLOCKED
 Date: 2026-10-04
 Parent plan: docs/plans/SPOT_V4_WEEKLY_MACRO_M9_FULL_AUTOMATION_V1_20261004.md
 Base SHA: 7965e0944a629be9c901369860ecb3911f79b192
@@ -258,3 +258,93 @@ Acceptance receipt:
 
 This proves M2 reconciliation -> M4/UMC consumption works naturally. It does
 not close M9D because cross-market reaction evidence is not yet available.
+
+
+## Final real-canary closeout — 2026-10-05
+
+The first production Weekly Macro canary is now fully verified.
+
+Baseline identity:
+
+~~~text
+baseline_id=MW-2026-W41-CANARY-v1
+baseline_content_hash=35cf04628bf43ac18c8ea481945fdc329146a9fe4cdfbe8346e47d98b256f7ea
+activation_id=MAV-35cd23173d2cb5f5b28053ba
+~~~
+
+The weekend OPEC omission was reconciled without modifying M1:
+
+~~~text
+event_state_id=MES-d87e6bff216be48071c6e666
+actual_status=OFFICIAL_VERIFIED
+baseline_mutation=NO
+~~~
+
+Post-open M3 evidence:
+
+~~~text
+reaction_snapshot_id=MRS-e2f8fcdfa35dd55827f6d3a8
+checkpoint=T+1H
+checkpoint_offset_error_seconds=9641
+oil=91.37999725341797
+oil_change_from_reference=+0.2699972534179693
+DXY=101.87200164794922
+DXY_change_from_reference=-0.05999835205078341
+US2Y=UNAVAILABLE_POST_OPEN_CASH_YIELD
+US10Y=UNAVAILABLE_POST_OPEN_CASH_YIELD
+~~~
+
+Rates were not fabricated from stale Friday cash yields. Missing post-open
+cash-yield evidence remained explicitly unavailable.
+
+Deterministic M7 evaluation:
+
+~~~text
+reaction_timing=NO_REACTION
+catalyst_state=UNRESOLVED
+reforecast_required=false
+rebase_reason=None
+revision_published=NO
+~~~
+
+A subsequent natural Unified BS cycle propagated the exact reaction snapshot to
+M4/UMC/M5. The activation verifier then passed and persisted:
+
+~~~text
+verification_id=MAVR-8e1729d2193346bccaf5ebff
+status=PASS_ACTIVATION_VERIFIED
+natural_cycle_verified=true
+authority_boundary_verified=true
+m5_presentation_verified=true
+broad_auto_publish_unlocked=true
+pointer_mutation=false
+external_work_executed=false
+loopback_network_call_count=1
+~~~
+
+The unlock is only an eligibility gate. No M9 environment flag was enabled by
+this closeout.
+
+Production final receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/m9d.real_canary.final.receipt.txt
+
+Safety boundary:
+
+~~~text
+M1_BASELINE_MUTATION=NO
+ACTIVE_REVISION=NONE
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+CANONICAL_TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+LEGACY_MACRO_SHADOW_ACTIVE=NO
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+FINAL_STATUS=PASS_MACRO_M9D_REAL_CANARY_COMPLETE
+~~~
+
+M9D=COMPLETE
+NEXT=M9E_AUTOMATIC_M2

@@ -4713,3 +4713,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   official first-observed time and verified official actual.
 - Kept frozen W41 baseline immutable.
 - Left M3/M7/M9D pending until post-open causal transmission evidence exists.
+
+
+## 2026-10-05 — Weekly Macro M9D real-canary COMPLETE
+
+- Captured post-open OPEC reconciliation reaction evidence without inventing
+  unavailable US2Y/US10Y cash-yield data.
+- Natural Unified BS propagated the exact M3 reaction snapshot through M4/UMC.
+- Deterministic M7 evaluation returned reforecast_required=false; no revision
+  was fabricated or published.
+- M9D activation verifier passed and persisted the real-canary verification.
+- Broad auto-publish eligibility is unlocked, while all M9 environment flags
+  remain disabled.
+- M9D is COMPLETE; next phase is M9E Automatic M2.
