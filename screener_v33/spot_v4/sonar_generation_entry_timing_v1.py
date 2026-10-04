@@ -16,8 +16,10 @@ from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.early_evidence_bridge_v1 import _generation_instance_id
+
 MODEL = "SPOT_V4_SONAR_GENERATION_ENTRY_TIMING_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 S3_MODEL = "SPOT_V4_SONAR_PERSISTENT_GENERATION_REQUALIFICATION_V1"
 S2_MODEL = "SPOT_V4_SONAR_EVIDENCE_LINEAGE_V1"
 PHASE4_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
@@ -437,10 +439,17 @@ def build_s4_snapshot(
             )
             continue
 
+        generation_instance_id = _generation_instance_id(
+            oid,
+            generation_id,
+            started,
+        )
         row = {
             **existing,
             "opportunity_id": oid,
             "generation_id": generation_id,
+            "generation_instance_id": generation_instance_id,
+            "generation_instance_identity": "opportunity_id+generation_id+started_at",
             "symbol": symbol,
             "comparison_class": comparison_class,
             "persistent_opportunity_lineage_ids": lineage_ids,
@@ -458,13 +467,34 @@ def build_s4_snapshot(
         }
 
         p5 = p5_by_opp.get(oid)
-        exact_p5 = bool(
+        p5_started = _parse(p5.get("generation_started_at")) if isinstance(p5, Mapping) else None
+        pair_match = bool(
             isinstance(p5, Mapping)
             and str(p5.get("symbol") or "").upper() == symbol
             and str(p5.get("generation_id") or "") == generation_id
         )
+        exact_p5 = bool(
+            pair_match
+            and p5_started is not None
+            and p5_started == started
+        )
+        if pair_match and not exact_p5:
+            failures.append("PHASE5_GENERATION_INSTANCE_MISMATCH")
+            row["identity_failures"] = sorted(set(failures))
         row["phase5_exact_generation_join"] = exact_p5
+        row["phase5_exact_generation_instance_join"] = exact_p5
         row["phase5_current_status"] = p5.get("entry_policy_status") if isinstance(p5, Mapping) else None
+        if exact_p5:
+            entry_policy_id = str(p5.get("entry_policy_id") or "") or None
+            row["market_context_id"] = p5.get("market_context_id")
+            row["entry_policy_id"] = entry_policy_id
+            row["entry_plan_id"] = entry_policy_id
+            row["entry_plan_identity_alias"] = bool(entry_policy_id)
+        else:
+            row["market_context_id"] = None
+            row["entry_policy_id"] = None
+            row["entry_plan_id"] = None
+            row["entry_plan_identity_alias"] = False
 
         before_entryable = row.get("entryable_first_observed_at")
         before_plus4 = row.get("primary_objective_plus4_first_observed_at")
@@ -539,6 +569,15 @@ def build_s4_snapshot(
     challenger_rows = [x for x in rows if x.get("comparison_class") == "S3_CHALLENGER"]
     canonical_rows = [x for x in rows if x.get("comparison_class") == "CANONICAL_COMPARISON"]
     identity_count = sum(bool(x.get("identity_failures")) for x in rows)
+    current_rows = [
+        tracked[key]
+        for key in current_candidate_keys
+        if key in tracked and isinstance(tracked[key], Mapping)
+    ]
+    current_identity_count = sum(
+        bool(x.get("identity_failures")) for x in current_rows
+    )
+    retained_identity_count = max(0, identity_count - current_identity_count)
     entryable_count = sum(bool(x.get("entryable_first_observed_at")) for x in rows)
     plus4_count = sum(bool(x.get("primary_objective_plus4_first_observed_at")) for x in rows)
 
@@ -552,10 +591,12 @@ def build_s4_snapshot(
         "entryable_forward_count": entryable_count,
         "plus4_objective_observed_count": plus4_count,
         "identity_failure_count": identity_count,
+        "current_identity_failure_count": current_identity_count,
+        "retained_identity_failure_count": retained_identity_count,
         "event_count_this_cycle": len(events),
         "verdict": (
             "IDENTITY_REVIEW_REQUIRED"
-            if identity_count
+            if current_identity_count
             else "COLLECT_S4_GENERATION_ENTRYABLE_TIMING"
         ),
     }

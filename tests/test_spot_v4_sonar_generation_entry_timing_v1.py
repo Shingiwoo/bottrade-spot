@@ -116,6 +116,8 @@ def phase5(*, challenger_status="WAIT_RETEST", challenger_observed=102.5, at=Non
                 "opportunity_id": "UO-C",
                 "generation_id": "UG-R1",
                 "generation_started_at": iso(T0 - timedelta(minutes=40)),
+                "market_context_id": "MC-C",
+                "entry_policy_id": "EP-C",
                 "entry_policy_status": challenger_status,
                 "entry_reference_observed": challenger_observed,
                 "evaluated_at": iso(stamp),
@@ -125,6 +127,8 @@ def phase5(*, challenger_status="WAIT_RETEST", challenger_observed=102.5, at=Non
                 "opportunity_id": "UO-K",
                 "generation_id": "UG-K1",
                 "generation_started_at": iso(T0 - timedelta(minutes=35)),
+                "market_context_id": "MC-K",
+                "entry_policy_id": "EP-K",
                 "entry_policy_status": "WAIT_RETEST",
                 "entry_reference_observed": 50.6,
                 "evaluated_at": iso(stamp),
@@ -216,9 +220,17 @@ def test_first_activation_freezes_comparison_baseline_without_events():
     assert summary["challenger_generation_count"] == 1
     assert summary["canonical_comparison_generation_count"] == 1
     assert summary["identity_failure_count"] == 0
+    assert summary["current_identity_failure_count"] == 0
+    assert summary["retained_identity_failure_count"] == 0
+    assert challenger["generation_instance_id"].startswith("GI-")
+    assert challenger["phase5_exact_generation_instance_join"] is True
+    assert challenger["market_context_id"] == "MC-C"
+    assert challenger["entry_policy_id"] == "EP-C"
+    assert challenger["entry_plan_id"] == "EP-C"
+    assert challenger["entry_plan_identity_alias"] is True
     assert challenger["sonar_to_generation_latency_seconds"] == 1800.0
     assert challenger["move_consumed_pct_at_generation"] == pytest.approx(2.0)
-    assert challenger["entryable_first_observed_at"] is None
+    assert challenger.get("entryable_first_observed_at") is None
     assert challenger["tracking_status"] == "WAIT_ENTRYABLE_FORWARD"
     assert state["tracked"]["UO-C|UG-R1"]["sonar_anchor"]["anchor_price"] == 100.0
     assert events == []
@@ -324,3 +336,43 @@ def test_external_intelligence_chain_orders_s4_after_s3():
     assert text.index('print("SONAR_PERSISTENT_GENERATION_REQUALIFICATION="') < text.index(
         'print("SONAR_GENERATION_ENTRY_TIMING_S4="'
     )
+
+
+def test_phase5_generation_instance_mismatch_is_identity_failure():
+    p5 = phase5()
+    p5["contexts"][0]["generation_started_at"] = iso(T0 - timedelta(minutes=39))
+    snap, _, _ = build_s4_snapshot(
+        s3_snapshot=s3(),
+        s2_snapshot=s2(),
+        phase4_snapshot=phase4(),
+        phase5_snapshot=p5,
+        bridge_snapshot=bridge(),
+        anchor_events=anchor_events(),
+        evaluated_at=T0,
+    )
+    challenger = row(snap)
+    assert challenger["phase5_exact_generation_join"] is False
+    assert challenger["phase5_exact_generation_instance_join"] is False
+    assert challenger["entry_plan_id"] is None
+    assert "PHASE5_GENERATION_INSTANCE_MISMATCH" in challenger["identity_failures"]
+    assert snap["summary"]["current_identity_failure_count"] == 1
+    assert snap["summary"]["verdict"] == "IDENTITY_REVIEW_REQUIRED"
+
+
+def test_retained_historical_identity_failure_does_not_poison_current_verdict():
+    _, state0, _ = build()
+    state0["tracked"]["UO-OLD|UG-OLD"] = {
+        "opportunity_id": "UO-OLD",
+        "generation_id": "UG-OLD",
+        "symbol": "OLDUSDT",
+        "comparison_class": "S3_CHALLENGER",
+        "identity_failures": ["OLD_HISTORICAL_FAILURE"],
+        "tracking_status": "IDENTITY_REVIEW_REQUIRED",
+        "last_observed_at": iso(T0 - timedelta(days=1)),
+    }
+    at = T0 + timedelta(minutes=5)
+    snap, _, _ = build(prior=state0, now=at)
+    assert snap["summary"]["identity_failure_count"] == 1
+    assert snap["summary"]["current_identity_failure_count"] == 0
+    assert snap["summary"]["retained_identity_failure_count"] == 1
+    assert snap["summary"]["verdict"] == "COLLECT_S4_GENERATION_ENTRYABLE_TIMING"
