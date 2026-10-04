@@ -4330,3 +4330,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Production presentation cut over successfully to exact SHA 75b2bfeee85c3f93c075461abb40e752cf696e41.
 - Full presentation parity 40/40 PASS and Live/Candidate/Custom Signal endpoints remained healthy.
 - Current Macro Context is now visible in Live presentation while retaining zero selector, READY, alert, Telegram, BE or LIVE-order authority.
+
+## 2026-10-04 — Weekly Macro M6 Alert Context
+
+- Reused the existing P7 Custom Signal evaluator to attach a frozen Current
+  Macro Context only after an alert actually triggers.
+- Triggered event notifications can include macro status, event risk and
+  next-event context without granting macro trigger/ranking/READY authority.
+- Macro-only changes do not create Telegram sends/edits and old triggered
+  alerts are not retroactively backfilled.
+- Added an exact-SHA root cutover for the two-file Custom Signal runtime with
+  natural-timer acceptance and no service restart.

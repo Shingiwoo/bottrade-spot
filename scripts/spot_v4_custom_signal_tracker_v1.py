@@ -19,6 +19,9 @@ MODEL = "SPOT_V4_CUSTOM_SIGNAL_TRACKER_V1"
 SCHEMA_VERSION = "1.2.0"
 TOPIC_NAME = "Custom Signal"
 DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1")
+DEFAULT_UNIFIED_MARKET_CONTEXT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_market_context_v1/latest.json")
+MACRO_ALERT_MODEL = "SPOT_V4_MACRO_ALERT_CONTEXT_V1"
+MACRO_ALERT_SCHEMA_VERSION = "1.0.0"
 LOCAL_API = os.environ.get("SPOT_V4_CUSTOM_SIGNAL_LOCAL_API", "http://127.0.0.1:8877").rstrip("/")
 BINANCE_KLINES = "https://api.binance.com/api/v3/klines"
 CUSTOM_ACTIVE = {"OPEN"} | {f"TP{i}_HIT" for i in range(1, 11)}
@@ -47,6 +50,160 @@ def _json(path: Path, default: Any = None) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return default
+
+
+def _macro_unavailable(now: datetime, reason: str, *, source_observed_at: Any = None) -> dict[str, Any]:
+    return {
+        "model": MACRO_ALERT_MODEL,
+        "schema_version": MACRO_ALERT_SCHEMA_VERSION,
+        "captured_at": _iso(now),
+        "source_observed_at": source_observed_at,
+        "source_macro_context_id": None,
+        "macro_context_as_of": None,
+        "macro_context_as_of_wib": None,
+        "status": "UNAVAILABLE",
+        "weekly_regime": None,
+        "macro_alignment": "UNAVAILABLE",
+        "event_risk": None,
+        "next_event_name": None,
+        "next_event_at_wib": None,
+        "minutes_to_event": None,
+        "pre_priced_state": "UNAVAILABLE",
+        "reaction_timing": "UNAVAILABLE",
+        "catalyst_state": "UNAVAILABLE",
+        "btc_path_state": "UNAVAILABLE",
+        "source_complete": False,
+        "source_age_seconds": None,
+        "degraded_sources": [reason],
+        "decision_authority": "NONE",
+        "ready_effect": "NONE",
+        "execution_effect": "NONE",
+        "trigger_authority": "NONE",
+    }
+
+
+def _macro_alert_context(
+    *,
+    now: datetime,
+    source_path: Path = DEFAULT_UNIFIED_MARKET_CONTEXT,
+) -> dict[str, Any]:
+    """Capture M4 context for an already-triggered P7 event.
+
+    This function never decides whether an alert triggers. It only binds the
+    newest causal Current Macro Context to an alert after the existing tracker
+    has incremented trigger_count.
+    """
+    value = _json(source_path, None)
+    if not isinstance(value, Mapping):
+        return _macro_unavailable(now, "UNIFIED_MARKET_CONTEXT_UNAVAILABLE")
+
+    source_observed = _parse(value.get("observed_at"))
+    if source_observed is None:
+        return _macro_unavailable(
+            now,
+            "UNIFIED_MARKET_CONTEXT_OBSERVED_AT_INVALID",
+            source_observed_at=value.get("observed_at"),
+        )
+    if source_observed > now:
+        return _macro_unavailable(
+            now,
+            "UNIFIED_MARKET_CONTEXT_FROM_FUTURE",
+            source_observed_at=value.get("observed_at"),
+        )
+
+    macro = value.get("current_macro_context")
+    if not isinstance(macro, Mapping):
+        return _macro_unavailable(
+            now,
+            "CURRENT_MACRO_CONTEXT_MISSING",
+            source_observed_at=value.get("observed_at"),
+        )
+
+    if (
+        macro.get("decision_authority") != "NONE"
+        or macro.get("ready_effect") != "NONE"
+        or macro.get("execution_effect") != "NONE"
+    ):
+        return _macro_unavailable(
+            now,
+            "CURRENT_MACRO_CONTEXT_AUTHORITY_INVALID",
+            source_observed_at=value.get("observed_at"),
+        )
+
+    macro_as_of = _parse(macro.get("as_of_timestamp"))
+    if macro_as_of is None:
+        return _macro_unavailable(
+            now,
+            "CURRENT_MACRO_CONTEXT_AS_OF_INVALID",
+            source_observed_at=value.get("observed_at"),
+        )
+    if macro_as_of > now or macro_as_of > source_observed:
+        return _macro_unavailable(
+            now,
+            "CURRENT_MACRO_CONTEXT_FROM_FUTURE",
+            source_observed_at=value.get("observed_at"),
+        )
+
+    status = str(macro.get("status") or "UNAVAILABLE").upper()
+    if status not in {"AVAILABLE", "STALE", "UNAVAILABLE"}:
+        status = "UNAVAILABLE"
+
+    degraded = [
+        str(item)
+        for item in list(macro.get("degraded_sources") or [])[:8]
+        if str(item).strip()
+    ]
+    if status == "UNAVAILABLE" and not degraded:
+        degraded = ["CURRENT_MACRO_CONTEXT_UNAVAILABLE"]
+
+    minutes = macro.get("minutes_to_event")
+    if not isinstance(minutes, (int, float)) or isinstance(minutes, bool):
+        minutes = None
+
+    return {
+        "model": MACRO_ALERT_MODEL,
+        "schema_version": MACRO_ALERT_SCHEMA_VERSION,
+        "captured_at": _iso(now),
+        "source_observed_at": _iso(source_observed),
+        "source_macro_context_id": macro.get("macro_context_id"),
+        "macro_context_as_of": _iso(macro_as_of),
+        "macro_context_as_of_wib": macro.get("as_of_wib"),
+        "status": status,
+        "weekly_regime": macro.get("weekly_regime"),
+        "macro_alignment": macro.get("macro_alignment") or "UNAVAILABLE",
+        "event_risk": macro.get("event_risk") or macro.get("macro_risk"),
+        "next_event_name": macro.get("next_event_name"),
+        "next_event_at_wib": macro.get("next_event_at_wib"),
+        "minutes_to_event": minutes,
+        "pre_priced_state": macro.get("pre_priced_state") or "UNAVAILABLE",
+        "reaction_timing": macro.get("reaction_timing") or "UNAVAILABLE",
+        "catalyst_state": macro.get("catalyst_state") or "UNAVAILABLE",
+        "btc_path_state": macro.get("btc_path_state") or macro.get("path_status") or "UNAVAILABLE",
+        "source_complete": bool(macro.get("source_complete")),
+        "source_age_seconds": max(0.0, (now - source_observed).total_seconds()),
+        "degraded_sources": degraded,
+        "decision_authority": "NONE",
+        "ready_effect": "NONE",
+        "execution_effect": "NONE",
+        "trigger_authority": "NONE",
+    }
+
+
+def _bind_macro_context_after_trigger(
+    record: dict[str, Any],
+    *,
+    prior_trigger_count: int,
+    now: datetime,
+    source_path: Path = DEFAULT_UNIFIED_MARKET_CONTEXT,
+) -> bool:
+    current_count = int(record.get("trigger_count") or 0)
+    if current_count <= int(prior_trigger_count):
+        return False
+    record["macro_context_at_trigger"] = _macro_alert_context(
+        now=now,
+        source_path=source_path,
+    )
+    return True
 
 
 def _atomic(path: Path, payload: Any) -> None:
@@ -224,6 +381,7 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "current_price": None,
         "last_1m_open_time_ms": None,
         "last_condition_detail": [],
+        "macro_context_at_trigger": None,
         "browser_trigger_observed_at": None,
         "cancelled_at": None,
         "expired_at": None,
@@ -655,6 +813,27 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
             lines.append(f"Trigger count: <b>{int(record.get('trigger_count') or 0)}</b>")
         if record.get("current_price"):
             lines.append(f"Last price: <code>{esc(record.get('current_price'))}</code>")
+    macro = record.get("macro_context_at_trigger")
+    if _telegram_event_started(record) and isinstance(macro, Mapping):
+        macro_status = str(macro.get("status") or "UNAVAILABLE")
+        macro_regime = macro.get("weekly_regime")
+        macro_label = macro_status if not macro_regime else f"{macro_status} · {macro_regime}"
+        next_event = macro.get("next_event_name")
+        minutes = macro.get("minutes_to_event")
+        next_label = esc(next_event)
+        if next_event and isinstance(minutes, (int, float)) and not isinstance(minutes, bool):
+            next_label = f"{esc(next_event)} · {int(round(float(minutes)))}m"
+        degraded = list(macro.get("degraded_sources") or [])
+        lines += [
+            "",
+            f"Macro @ Trigger: <b>{esc(macro_label)}</b>",
+            f"Event Risk: <b>{esc(macro.get('event_risk'))}</b>",
+            f"Next Event: <b>{next_label}</b>",
+            f"Macro As-Of WIB: <code>{esc(macro.get('macro_context_as_of_wib'))}</code>",
+        ]
+        if degraded:
+            lines.append(f"Macro Source: <code>{esc(degraded[0])}</code>")
+
     source_label = (
         "Live Funnel · One-Click Blocker Alert"
         if alert_type == "BS_CONDITION"
@@ -952,6 +1131,7 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "mfe_pct":x.get("mfe_pct"),
         "mae_pct":x.get("mae_pct"),
         "last_condition_detail":deepcopy(x.get("last_condition_detail") or []),
+        "macro_context_at_trigger":deepcopy(x.get("macro_context_at_trigger")),
         "custom_plan":deepcopy(x.get("custom_plan")),
         "targets":deepcopy(x.get("targets") or []),
         "first_hit_at":deepcopy(x.get("first_hit_at") or {}),
@@ -987,7 +1167,13 @@ def run_cycle(root: Path, *, now: datetime, telegram_enabled: bool) -> dict[str,
     errors = []
     for row in rows:
         try:
+            prior_trigger_count = int(row.get("trigger_count") or 0)
             current, material = _evaluate_record(row, now=now, snapshots=snapshots, chart_cache=charts)
+            macro_bound = _bind_macro_context_after_trigger(
+                current,
+                prior_trigger_count=prior_trigger_count,
+                now=now,
+            )
             delivery = _telegram_delivery(root, current, enabled=telegram_enabled)
             current["telegram"] = delivery
             _atomic(_signal_path(root, str(current["custom_signal_id"])), current)
@@ -1002,6 +1188,7 @@ def run_cycle(root: Path, *, now: datetime, telegram_enabled: bool) -> dict[str,
                     "state":current.get("state"),
                     "highest_tp_hit":current.get("highest_tp_hit"),
                     "invalid_at":current.get("invalid_at"),
+                    "macro_context_at_trigger":deepcopy(current.get("macro_context_at_trigger")) if macro_bound else None,
                     "telegram":delivery,
                 }
                 lifecycle_events.append(event)

@@ -803,3 +803,26 @@ M5 production cutover is presentation-only. Its root cutover script is allowed
 to restart only `fresh-rotation-web.service`; it does not restart or mutate the
 Custom Signal/Telegram evaluator and verifies the Custom Signal timer remains
 active/enabled.
+
+## Weekly Macro M6 triggered-alert context — 2026-10-04
+
+M6 changes only the informational content of future Custom Signal/P7 event
+notifications.
+
+Contract:
+- existing P7 evaluator remains the only alert trigger owner;
+- macro is captured only after trigger_count increases;
+- macro_context_at_trigger is a frozen causal snapshot;
+- event risk and next event are informational notification context;
+- missing macro remains explicitly UNAVAILABLE;
+- macro is not part of the Telegram material-change signature;
+- macro-only changes cannot send or edit a message;
+- pre-M6 triggered alerts are not backfilled;
+- Canonical READY Telegram remains unchanged.
+
+CUSTOM_SIGNAL_EVENT_TEXT_CHANGE=YES
+CANONICAL_TELEGRAM_SIGNAL_MUTATION=NO
+SECOND_ALERT_ENGINE=NO
+MACRO_TRIGGER_AUTHORITY=NONE
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE
