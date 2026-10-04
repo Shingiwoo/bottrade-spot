@@ -1754,3 +1754,35 @@ P7 is still not PASS: root-controlled systemd installation, Web V2 cutover, natu
 Immediately before root cutover, `main` advanced to `d9c5354e10323cf4d77cdcefc960dea557b9845e`. The delta touched Live UI macro/Telegram presentation paths and did not modify Account Performance V2, `spot_v4_web/app.py`, or `spot_v4_web/static/account.js`.
 
 The P7 branch merged latest main without conflict at `e866a84df93f657183931066a71da8c46c0dbc9f`. Post-merge validation: Account P1–P7 regression 109/109 PASS; changed upstream UI regression 25/25 PASS. Production V2 remains OFF and root cutover is still pending.
+
+
+### P7 systemd Python path failure + fix — 2026-10-05
+
+The first root cutover attempt stopped safely before Web/presentation cutover.
+A2 NAV refresh succeeded, then the opening-basis CLI failed under systemd with
+`ModuleNotFoundError: No module named screener_v33`.
+
+Root cause: systemd invoked runtime scripts outside a repository working directory
+and wrappers did not export the runtime app root in PYTHONPATH.
+
+Fix SHA: `e1187014a6ad9ea8a8734c5aff1d27b7b2cf94dc`.
+
+Production, shadow and nightly reconciliation wrappers now export the canonical
+runtime app root in PYTHONPATH before invoking Python CLIs.
+
+Acceptance:
+
+```text
+P1-P7 regression = 110/110 PASS
+systemd-analyze verify = PASS
+runtime wrapper hash parity = PASS
+clean environment nightly wrapper RC = 0
+nightly reconciliation = PASS
+full replay executed = NO
+```
+
+Receipt:
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/receipts/p7-pythonpath-fix-e1187014a6ad9ea8a8734c5aff1d27b7b2cf94dc.txt`.
+
+Production Web remains V1. Root cutover must be retried from this exact or later
+documented SHA; P7 remains IN_PROGRESS until natural-cycle and rollback verification pass.

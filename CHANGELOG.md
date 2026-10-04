@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 systemd runtime Python path fix
+
+- Fixed Account Performance V2 systemd wrappers to export the canonical runtime app root in PYTHONPATH.
+- First root cutover failed safely before Web/presentation cutover with ModuleNotFoundError for screener_v33; no production V2 activation occurred.
+- Fix source SHA: `e1187014a6ad9ea8a8734c5aff1d27b7b2cf94dc`.
+- Full P1–P7 regression: 110/110 PASS; systemd verification PASS.
+- Production/shadow/reconciliation runtime wrapper hash parity PASS.
+- Nightly reconciliation wrapper executed successfully under a clean environment with no externally supplied PYTHONPATH.
+
 ## 2026-10-05 — P7 latest-main realignment checkpoint
 
 - Merged latest main `d9c5354e10323cf4d77cdcefc960dea557b9845e` into P7 branch at `e866a84df93f657183931066a71da8c46c0dbc9f`.
