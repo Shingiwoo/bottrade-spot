@@ -1,3 +1,13 @@
+## 2026-10-04 — Normal Timing Predictive Holdout V1 preregistered
+
+- Normal Timing Exposure Audit V1 passed its frozen exposure gate (14 PRIMARY_READY; 6 material 1H-wait cases).
+- Added a fresh 24-symbol outcome-blind predictive source cohort excluding all 30 prior outcome-seen symbols and all 48 exposure-audit symbols.
+- Frozen Stage-0 design stabilizes one canonical BS plan identity/geometry before timing comparison.
+- Policy A uses 15M-primary + 5M execution with 1H secondary; Policy B adds 1H alignment but falls back to canonical baseline rather than dropping a candidate.
+- Outcomes remain forbidden until Stage 0 is committed with >=8 Policy-A evaluable and >=4 LTF-leading cases.
+- Frozen outcome guardrails include zero Control-TP1 -> Policy-A-SL regression, non-inferior TP1/SL counts, and <=0.5pp median MFE/MAE deterioration.
+- Any pass may justify forward shadow research only; no canonical/runtime mutation.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 completed 48/48
 
 - Completed the frozen outcome-blind Normal Timing Exposure Audit V1 across all 48 symbols.
