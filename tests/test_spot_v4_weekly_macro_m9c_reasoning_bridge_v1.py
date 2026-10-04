@@ -645,6 +645,7 @@ def test_provider_cannot_upgrade_partial_calendar_to_verified():
             "us10y": source("US10Y", "us10y", 4.1),
             "dxy": source("DXY", "dxy", 98.5),
         },
+        weekend_events=[],
     )
     req = request(packet, allow_partial=True)
     out = baseline(source_packet())
