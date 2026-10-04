@@ -1,3 +1,14 @@
+## 2026-10-05 — Sonar S4 exact generation-instance identity repair
+
+- Reused existing Spot V4 identity infrastructure instead of building a new Timing Advisor/lineage producer.
+- S4 now derives `generation_instance_id` with the existing Early Evidence Bridge canonical helper.
+- Tightened the existing Phase5 join from opportunity/generation-level to exact generation-instance semantics by requiring matching `generation_started_at`.
+- S4 now exposes existing Phase5 `market_context_id` and `entry_policy_id`, with explicit canonical alias `entry_plan_id = entry_policy_id`.
+- Split current versus retained historical identity failures; retained failures remain preserved but no longer poison current health verdict.
+- Focused regression passed 29/29.
+- Live-data scratch dry-run preserved tracked/entryable/+4 counts (240 / 124 / 56), current identity failures = 0, retained historical failures = 5, verdict = COLLECT_S4_GENERATION_ENTRYABLE_TIMING.
+- No READY/PAPER/Telegram/BE/live-order authority or execution semantics changed.
+
 ## 2026-10-05 — P7 Account Performance V2 production acceptance
 
 - Completed exact-SHA production cutover at `bd30faee84ba416bd2ebf9e648923591f23f6477`.
