@@ -1,3 +1,14 @@
+## 2026-10-04 — Timing Advisor V3 MTF Trendline Stack holdout result
+
+- Completed fresh 12-symbol V3 holdout from pre-outcome SHA `3eafba0adc21b4b95180ddaf3ef193356b3ee9dd`.
+- V3 implemented independent 12H->4H->1H->15M->5M Trendline20 hierarchy with normalized slope telemetry; no geometric merge or flat quality score.
+- Candidate recall remained 100%; stable plan appeared in 4/12.
+- All four stable cases remained `WAIT_HTF_ADVERSE`; 3/4 were specifically `LTF_LEADING_HTF_ADVERSE`.
+- V3 issued 0 EARLY/IDEAL advisories, so timing edge is NOT EVALUABLE and V3 is NOT PROMOTABLE.
+- Baseline fallback remained intact; TP1->SL regression count remained zero.
+- Do not relax the parent rule using this holdout. Any next iteration must preregister a parent-repair transition hypothesis on a new holdout.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V3 MTF Trendline Stack preregistered
 
 - V3 keeps the V2 stable-plan / frozen-geometry boundary and replaces the permissive timing-support trigger with a hierarchical Trendline20 stack.

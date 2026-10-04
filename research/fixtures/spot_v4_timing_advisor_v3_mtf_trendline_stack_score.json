@@ -1,0 +1,103 @@
+{
+  "holdout_symbols": [
+    "FILUSDT",
+    "ENJUSDT",
+    "PROVEUSDT",
+    "0GUSDT",
+    "OPENUSDT",
+    "CELRUSDT",
+    "ASRUSDT",
+    "APEUSDT",
+    "ZKUSDT",
+    "METISUSDT",
+    "MANTRAUSDT",
+    "MINAUSDT"
+  ],
+  "model": "SPOT_V4_TIMING_ADVISOR_V3_MTF_TRENDLINE_STACK_SCORE",
+  "pre_outcome_sha": "3eafba0adc21b4b95180ddaf3ef193356b3ee9dd",
+  "raw_file_sha256": "484c66f1ef4bd9efbebb0ee688e8dfb2d2800ef7259564f70ee0abb4c16ced58",
+  "semantic_result_sha256": "4fca03a1fc6813f9c85896ac6994a489d03dcdebb87bb46964d2f95a11341e44",
+  "stable_cases": [
+    {
+      "alignment": "LTF_LEADING_HTF_ADVERSE",
+      "baseline_MAE24_pct": -3.803768,
+      "baseline_MFE24_pct": 1.599716,
+      "baseline_first_event": "SL",
+      "last_maturity": "WAIT_HTF_ADVERSE",
+      "parent_state": "HTF_ADVERSE",
+      "symbol": "ENJUSDT"
+    },
+    {
+      "alignment": "LTF_LEADING_HTF_ADVERSE",
+      "baseline_MAE24_pct": -3.333333,
+      "baseline_MFE24_pct": 0.793651,
+      "baseline_first_event": "SL",
+      "last_maturity": "WAIT_HTF_ADVERSE",
+      "parent_state": "HTF_ADVERSE",
+      "symbol": "PROVEUSDT"
+    },
+    {
+      "alignment": "HTF_ADVERSE",
+      "baseline_MAE24_pct": 0.559187,
+      "baseline_MFE24_pct": 8.522437,
+      "baseline_first_event": "TP1",
+      "last_maturity": "WAIT_HTF_ADVERSE",
+      "parent_state": "HTF_ADVERSE",
+      "symbol": "CELRUSDT"
+    },
+    {
+      "alignment": "LTF_LEADING_HTF_ADVERSE",
+      "baseline_MAE24_pct": -1.183899,
+      "baseline_MFE24_pct": 2.999211,
+      "baseline_first_event": "NONE",
+      "last_maturity": "WAIT_HTF_ADVERSE",
+      "parent_state": "HTF_ADVERSE",
+      "symbol": "APEUSDT"
+    }
+  ],
+  "stable_plan_alignments": {
+    "HTF_ADVERSE": 1,
+    "LTF_LEADING_HTF_ADVERSE": 3
+  },
+  "stable_plan_blockers": {
+    "WAIT_HTF_ADVERSE": 4
+  },
+  "summary": {
+    "EARLY_count": 0,
+    "IDEAL_count": 0,
+    "advisory": {
+      "SL_first_pct": 58.333333,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -1.631073,
+      "median_MFE24_pct": 3.395516,
+      "plus10_pct": 8.333333,
+      "plus4_pct": 41.666667
+    },
+    "baseline": {
+      "SL_first_pct": 58.333333,
+      "TP1_first_pct": 25.0,
+      "median_MAE24_pct": -1.631073,
+      "median_MFE24_pct": 3.395516,
+      "plus10_pct": 8.333333,
+      "plus4_pct": 41.666667
+    },
+    "baseline_TP1_to_advisory_SL_regressions": [],
+    "candidate_recall_pct": 100.0,
+    "earlier_advisory_count": 0,
+    "early_only_median_entry_price_improvement_pct": null,
+    "early_only_median_lead_minutes": null,
+    "early_symbols": [],
+    "fallback_count": 12,
+    "n": 12,
+    "stable_plan_found_pct": 33.333333
+  },
+  "verdict": {
+    "candidate_recall": "PASS_100_PERCENT",
+    "canonical_promotion": "NO",
+    "early_advisory_exposure": "ZERO",
+    "mtf_trendline_stack": "PASS_IMPLEMENTATION",
+    "runtime_deploy": "NO",
+    "timing_advisor_v3": "NOT_PROMOTABLE",
+    "timing_edge": "NOT_EVALUABLE"
+  }
+}
