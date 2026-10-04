@@ -6,7 +6,15 @@ set -Eeuo pipefail
 SHA="$1"
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "EXACT_GIT_SHA_REQUIRED"; exit 78; }
 
-REPO="$(git -C "$(dirname "$0")/../.." rev-parse --show-toplevel)"
+# Resolve the checked-out repository path without invoking Git first. When this
+# script is run via sudo, the worktree remains owned by the SentinelX user and
+# modern Git correctly rejects it as dubious unless this exact path is trusted.
+# Use process-local Git config only; do not mutate root's global config.
+REPO="$(cd "$(dirname "$0")/../.." && pwd -P)"
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0=safe.directory
+export GIT_CONFIG_VALUE_0="$REPO"
+[[ "$(git -C "$REPO" rev-parse --show-toplevel)" == "$REPO" ]] || { echo "SOURCE_REPO_MISMATCH"; exit 79; }
 [[ "$(git -C "$REPO" rev-parse HEAD)" == "$SHA" ]] || { echo "SOURCE_HEAD_MISMATCH"; exit 79; }
 git -C "$REPO" diff --quiet
 git -C "$REPO" diff --cached --quiet
