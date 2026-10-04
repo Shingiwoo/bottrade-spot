@@ -1,0 +1,108 @@
+{
+  "model": "SPOT_V4_NORMAL_TIMING_PREDICTIVE_HOLDOUT_V1",
+  "schema_version": "1.0.0",
+  "frozen_before_outcomes": true,
+  "source_exposure_result": {
+    "prereg_sha": "cd7c8e7165ca18c4b2524b72a0185a66cce7d296",
+    "semantic_result_sha256": "19e1f5bae5e6c622bc74ab7648ef399be062f2b93c3157ba34eacfc2e82685f0",
+    "decision": "PREDICTIVE_HOLDOUT_JUSTIFIED"
+  },
+  "fresh_source_pool": {
+    "plan_bearing_total": 209,
+    "excluded_prior_outcome_seen": 30,
+    "excluded_normal_timing_exposure_cohort": 48,
+    "fresh_eligible_ge_10m": 48,
+    "selection_salt": "NORMAL_TIMING_PREDICTIVE_V1_SOURCE|",
+    "selection_method": "deterministic SHA256 stratified by pre-decision window; no trade outcome inspected",
+    "strata": {
+      "60_360m": {
+        "population": 21,
+        "sample": 12
+      },
+      "360_720m": {
+        "population": 7,
+        "sample": 6
+      },
+      "gt_720m": {
+        "population": 20,
+        "sample": 6
+      }
+    },
+    "symbols": [
+      "XECUSDT",
+      "AMDBUSDT",
+      "POWRUSDT",
+      "BARDUSDT",
+      "DUSKUSDT",
+      "DYDXUSDT",
+      "USTCUSDT",
+      "RAREUSDT",
+      "NEWTUSDT",
+      "LAYERUSDT",
+      "ONEUSDT",
+      "IRENBUSDT",
+      "TUSDT",
+      "RONINUSDT",
+      "AUSDT",
+      "CELRUSDT",
+      "GLMRUSDT",
+      "LQTYUSDT",
+      "CTSIUSDT",
+      "PLTRBUSDT",
+      "RPLUSDT",
+      "MANAUSDT",
+      "CRWVBUSDT",
+      "BABABUSDT"
+    ]
+  },
+  "stage0_outcome_blind": {
+    "stable_plan_identity": "first canonical-valid plan fingerprint repeated on 2 consecutive closed-5M cutoffs",
+    "frozen_geometry": "entry_zone + invalid_below + TP1 + strategy + lane + direction from the stabilized plan; never rebuilt by Timing Advisor",
+    "identity_continuity": "candidate timing cutoff must retain the stabilized plan fingerprint; a fingerprint break terminates early-advisory eligibility for that generation",
+    "policy_a_primary_15m5m": "first closed-5M cutoff after stabilization with normal parent clear + 15M supportive/non-adverse + 5M supportive/non-adverse + current canonical snapshot valid + fingerprint continuity + current price inside frozen entry zone; 1H observed but not required",
+    "policy_b_1h_aligned": "first cutoff satisfying Policy A requirements plus 1H supportive/non-adverse",
+    "policy_b_fallback": "if no pre-baseline 1H-aligned advisory exists, use canonical baseline as the comparison/fallback; do not drop the candidate",
+    "outcome_open_gate": {
+      "policy_a_evaluable_min": 8,
+      "ltf_leading_min": 4,
+      "if_fail": "do not inspect TP/SL/MFE/MAE outcomes"
+    }
+  },
+  "outcome_stage": {
+    "common_evaluation_end": "canonical baseline decision + 24h for all policies",
+    "policy_entry_price": "actual causal close at advisory cutoff, which must lie inside frozen entry zone",
+    "frozen_stop_target": "use stabilized invalid_below and TP1 for all compared policies",
+    "endpoints": [
+      "TP1_first",
+      "SL_first",
+      "NONE",
+      "MFE_to_common_end",
+      "MAE_to_common_end",
+      "entry_price_improvement_vs_baseline",
+      "lead_minutes_vs_baseline"
+    ],
+    "comparison": {
+      "policy_a": "15M-primary + 5M execution; 1H secondary",
+      "policy_b": "1H-aligned advisory with canonical-baseline fallback",
+      "control": "canonical baseline"
+    }
+  },
+  "promotion_guardrails": {
+    "candidate_recall": "100% via canonical fallback",
+    "direct_regression": "CONTROL_TP1_TO_POLICY_A_SL must equal 0",
+    "tp1_first": "Policy A TP1-first count must be >= Control",
+    "sl_first": "Policy A SL-first count must be <= Control",
+    "median_mae": "Policy A median MAE may not be worse than Control by >0.5 percentage points",
+    "median_mfe": "Policy A median MFE may not be worse than Control by >0.5 percentage points",
+    "ltf_leading_subset": "report separately; no threshold tuning after outcome reveal",
+    "promotion_if_pass": "research may justify a forward shadow only; not canonical/runtime promotion"
+  },
+  "forbidden": [
+    "outcome inspection before Stage-0 gate is frozen and committed",
+    "strategy/lane/direction mutation",
+    "SL/TP geometry rebuild by Timing Advisor",
+    "candidate rejection caused by missing 1H alignment",
+    "threshold tuning after outcomes",
+    "canonical READY/runtime/Telegram/BE/live-order mutation"
+  ]
+}

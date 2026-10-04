@@ -1,0 +1,52 @@
+{
+  "diagnostic": {
+    "generation_break_n": 20,
+    "max_minutes_stable_to_break": 110.0,
+    "median_minutes_stable_to_break": 5.0,
+    "min_minutes_stable_to_break": 5.0,
+    "no_policy_a_with_generation_break_n": 20,
+    "stable_but_no_policy_a_n": 20,
+    "stable_plan_n": 21,
+    "stable_without_break_to_baseline_n": 1
+  },
+  "model": "SPOT_V4_NORMAL_TIMING_PREDICTIVE_HOLDOUT_V1_STAGE0_SCORE",
+  "outcome_blind": true,
+  "outcome_inspected": false,
+  "pre_stage0_sha": "1ca6d565732d0d11b717d29c22cc1ad436575e6e",
+  "prereg_sha": "a920edd030f4bcd325594e356f49b261571a37de",
+  "raw_file_sha256": "1c93236b6d56611275ef0ce99b64d84e30e6fc56750af144294770987f453a28",
+  "semantic_result_sha256": "4f82ee58b4992dc9f2368f7ee127fe4528373a40f0da65c894413cded294edc7",
+  "summary": {
+    "candidate_recall_pct": 100.0,
+    "ltf_leading_n": 1,
+    "ltf_leading_symbols": [
+      "LAYERUSDT"
+    ],
+    "outcome_open_gate": {
+      "ltf_leading_min": 4,
+      "ltf_leading_pass": false,
+      "pass": false,
+      "policy_a_min": 8,
+      "policy_a_pass": false
+    },
+    "policy_a_evaluable_n": 1,
+    "policy_a_symbols": [
+      "LAYERUSDT"
+    ],
+    "policy_b_early_evaluable_n": 0,
+    "policy_b_fallback_among_policy_a_n": 1,
+    "source_n": 24,
+    "stable_plan_n": 21
+  },
+  "verdict": {
+    "canonical_promotion": "NO",
+    "ltf_leading": "1_OF_24",
+    "outcome_open_gate": "FAIL",
+    "outcome_replay": "PROHIBITED",
+    "policy_a_evaluable": "1_OF_24",
+    "primary_bottleneck": "CANONICAL_FINGERPRINT_CONTINUITY_CHURN",
+    "runtime_deploy": "NO",
+    "same_holdout_threshold_tuning": "PROHIBITED",
+    "stage0_complete": "PASS_24_OF_24"
+  }
+}

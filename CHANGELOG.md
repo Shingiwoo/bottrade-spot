@@ -1,3 +1,35 @@
+## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 failed outcome gate
+
+- Completed frozen Stage 0 across all 24 fresh source symbols without inspecting outcomes.
+- Stable plan found in 21/24, but Policy A was evaluable in only 1/24 and LTF-leading in only 1/24; frozen >=8 / >=4 outcome-open gate failed.
+- Outcome replay is therefore prohibited.
+- Outcome-blind diagnostic showed 20/21 stable plans hit a canonical fingerprint generation break before baseline; median stable-to-break time was 5 minutes.
+- The Stage-0 bottleneck is canonical fingerprint continuity churn, not demonstrated scarcity of 15M+5M timing itself.
+- Do not tune fingerprint/gates on the same 24-symbol holdout and then open outcomes.
+- Next valid research is a separate outcome-blind plan-identity continuity diagnostic on a separate fresh cohort.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 implementation
+
+- Clarified pre-outcome stable-plan semantics before Stage 0: confirmation occurs on the second of two consecutive identical canonical fingerprints; frozen geometry is copied from that confirmation cutoff.
+- A canonical-invalid snapshot or fingerprint mismatch terminates the stabilized generation; Timing Advisor cannot bridge a broken lifecycle.
+- Implemented outcome-blind Stage 0 for the frozen 24-symbol fresh cohort.
+- Policy A measures 15M-primary + 5M execution inside the frozen entry zone with current canonical validity and fingerprint continuity; Policy B adds 1H alignment with canonical-baseline fallback.
+- Added per-symbol frame/checkpoint provenance and max-3-worker execution.
+- Direction is derived from frozen canonical geometry rather than assumed from an absent dataset field.
+- Outcomes remain unopened until the complete Stage-0 result is committed and passes the frozen >=8 Policy-A / >=4 LTF-leading gate.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Normal Timing Predictive Holdout V1 preregistered
+
+- Normal Timing Exposure Audit V1 passed its frozen exposure gate (14 PRIMARY_READY; 6 material 1H-wait cases).
+- Added a fresh 24-symbol outcome-blind predictive source cohort excluding all 30 prior outcome-seen symbols and all 48 exposure-audit symbols.
+- Frozen Stage-0 design stabilizes one canonical BS plan identity/geometry before timing comparison.
+- Policy A uses 15M-primary + 5M execution with 1H secondary; Policy B adds 1H alignment but falls back to canonical baseline rather than dropping a candidate.
+- Outcomes remain forbidden until Stage 0 is committed with >=8 Policy-A evaluable and >=4 LTF-leading cases.
+- Frozen outcome guardrails include zero Control-TP1 -> Policy-A-SL regression, non-inferior TP1/SL counts, and <=0.5pp median MFE/MAE deterioration.
+- Any pass may justify forward shadow research only; no canonical/runtime mutation.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 completed 48/48
 
 - Completed the frozen outcome-blind Normal Timing Exposure Audit V1 across all 48 symbols.
