@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 import pickle
 from pathlib import Path
@@ -12,7 +13,78 @@ from research import spot_v4_parent_repair_exposure_audit_v1 as parent
 
 MODEL = "SPOT_V4_NORMAL_TIMING_EXPOSURE_AUDIT_V1"
 PREREG_SHA = "cd7c8e7165ca18c4b2524b72a0185a66cce7d296"
+CHECKPOINT_SEMANTICS_VERSION = "SPOT_V4_NORMAL_TIMING_EXPOSURE_AUDIT_V1_ROW_V1"
 FROZEN_AUDIT_SYMBOLS = parent.FROZEN_AUDIT_SYMBOLS
+
+
+def _row_checkpoint_path(checkpoint_dir: Path, symbol: str) -> Path:
+    return checkpoint_dir / f"{symbol}.json"
+
+
+def _frame_sha(meta: dict[str, Any]) -> dict[str, str]:
+    payload = meta.get("frame_sha256") or {}
+    return {str(k): str(v) for k, v in sorted(payload.items())}
+
+
+def _save_row_checkpoint(
+    checkpoint_dir: Path,
+    symbol: str,
+    row: dict[str, Any],
+    frame_meta: dict[str, Any],
+    parent_row: dict[str, Any],
+) -> Path:
+    parent._assert_outcome_blind({"row": row})
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema_version": "1.0.0",
+        "prereg_sha": PREREG_SHA,
+        "checkpoint_semantics_version": CHECKPOINT_SEMANTICS_VERSION,
+        "symbol": symbol,
+        "frame_sha256": _frame_sha(frame_meta),
+        "parent_row_sha256": base._json_hash(parent_row),
+        "row_sha256": base._json_hash(row),
+        "row": row,
+    }
+    path = _row_checkpoint_path(checkpoint_dir, symbol)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    tmp.replace(path)
+    return path
+
+
+def _load_row_checkpoint(
+    checkpoint_dir: Path,
+    symbol: str,
+    frame_meta: dict[str, Any],
+    parent_row: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str]:
+    path = _row_checkpoint_path(checkpoint_dir, symbol)
+    if not path.exists():
+        return None, "MISS"
+    try:
+        payload = json.loads(path.read_text())
+    except Exception:
+        return None, "INVALID_JSON"
+    if payload.get("prereg_sha") != PREREG_SHA:
+        return None, "PREREG_SHA_MISMATCH"
+    if payload.get("checkpoint_semantics_version") != CHECKPOINT_SEMANTICS_VERSION:
+        return None, "SEMANTICS_VERSION_MISMATCH"
+    if payload.get("symbol") != symbol:
+        return None, "SYMBOL_MISMATCH"
+    if payload.get("frame_sha256") != _frame_sha(frame_meta):
+        return None, "FRAME_SHA_MISMATCH"
+    if payload.get("parent_row_sha256") != base._json_hash(parent_row):
+        return None, "PARENT_ROW_SHA_MISMATCH"
+    row = payload.get("row")
+    if not isinstance(row, dict) or row.get("symbol") != symbol:
+        return None, "ROW_INVALID"
+    if payload.get("row_sha256") != base._json_hash(row):
+        return None, "ROW_SHA_MISMATCH"
+    try:
+        parent._assert_outcome_blind({"row": row})
+    except RuntimeError:
+        return None, "OUTCOME_BLIND_GUARD_FAIL"
+    return row, "HIT"
 
 
 def _state_flags(stack: dict[str, Any]) -> dict[str, bool]:
@@ -193,13 +265,29 @@ def _summary(rows):
     }
 
 
-def run(dataset_path: Path, frame_cache_dir: Path, parent_row_dir: Path, output: Path):
+def _scan_job(job):
+    item, frames, stable_at = job
+    return _scan_symbol(item, frames, stable_at)
+
+
+def run(
+    dataset_path: Path,
+    frame_cache_dir: Path,
+    parent_row_dir: Path,
+    output: Path,
+    checkpoint_dir: Path | None = None,
+    workers: int = 3,
+):
     dataset = json.loads(dataset_path.read_text())
     items = base.select_cohort(dataset, symbols=FROZEN_AUDIT_SYMBOLS)
     items_by_symbol = {item.symbol: item for item in items}
 
-    rows = []
+    rows_by_symbol: dict[str, dict[str, Any]] = {}
+    checkpoint_status: dict[str, int] = {}
     checkpoint_validation = {"HIT": 0}
+    jobs = []
+    provenance_by_symbol: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+
     for symbol in FROZEN_AUDIT_SYMBOLS:
         item = items_by_symbol[symbol]
         frame_path = frame_cache_dir / f"{symbol}.pkl"
@@ -217,14 +305,64 @@ def run(dataset_path: Path, frame_cache_dir: Path, parent_row_dir: Path, output:
                 f"parent checkpoint validation failed symbol={symbol} status={status}"
             )
         checkpoint_validation["HIT"] += 1
-        rows.append(
-            _scan_symbol(
-                item,
-                frames,
-                parent_row.get("first_stable_at"),
+        provenance_by_symbol[symbol] = (meta, parent_row)
+
+        if checkpoint_dir is not None:
+            cached_row, row_status = _load_row_checkpoint(
+                checkpoint_dir,
+                symbol,
+                meta,
+                parent_row,
             )
+            checkpoint_status[row_status] = checkpoint_status.get(row_status, 0) + 1
+            if cached_row is not None:
+                rows_by_symbol[symbol] = cached_row
+                continue
+
+        jobs.append((item, frames, parent_row.get("first_stable_at")))
+
+    worker_count = max(1, min(int(workers), 3))
+    if worker_count == 1:
+        for job in jobs:
+            row = _scan_job(job)
+            symbol = row["symbol"]
+            rows_by_symbol[symbol] = row
+            if checkpoint_dir is not None:
+                meta, parent_row = provenance_by_symbol[symbol]
+                _save_row_checkpoint(
+                    checkpoint_dir, symbol, row, meta, parent_row
+                )
+    else:
+        with ProcessPoolExecutor(max_workers=worker_count) as executor:
+            futures = {
+                executor.submit(_scan_job, job): job[0].symbol
+                for job in jobs
+            }
+            for future in as_completed(futures):
+                symbol = futures[future]
+                row = future.result()
+                if row.get("symbol") != symbol:
+                    raise RuntimeError(
+                        f"worker symbol mismatch expected={symbol} actual={row.get('symbol')}"
+                    )
+                rows_by_symbol[symbol] = row
+                if checkpoint_dir is not None:
+                    meta, parent_row = provenance_by_symbol[symbol]
+                    _save_row_checkpoint(
+                        checkpoint_dir, symbol, row, meta, parent_row
+                    )
+
+    missing = [
+        symbol for symbol in FROZEN_AUDIT_SYMBOLS
+        if symbol not in rows_by_symbol
+    ]
+    if missing:
+        raise RuntimeError(
+            "normal timing audit incomplete; final result prohibited until all "
+            f"48 frozen symbols are present. missing={missing}"
         )
 
+    rows = [rows_by_symbol[symbol] for symbol in FROZEN_AUDIT_SYMBOLS]
     payload = {
         "model": MODEL,
         "schema_version": "1.0.0",
@@ -235,11 +373,21 @@ def run(dataset_path: Path, frame_cache_dir: Path, parent_row_dir: Path, output:
         "audit_symbols": list(FROZEN_AUDIT_SYMBOLS),
         "rows": rows,
         "summary": _summary(rows),
+        "execution": {
+            "compute": "PROCESS_POOL" if worker_count > 1 else "SERIAL",
+            "workers": worker_count,
+            "checkpoint_dir": str(checkpoint_dir) if checkpoint_dir else None,
+            "checkpoint_semantics_version": CHECKPOINT_SEMANTICS_VERSION,
+            "checkpoint_status": checkpoint_status,
+            "checkpoint_rows_resumed": checkpoint_status.get("HIT", 0),
+            "checkpoint_rows_computed": len(jobs),
+            "semantics": "EXECUTION_ONLY_NO_AUDIT_DEFINITION_CHANGE"
+        }
     }
     parent._assert_outcome_blind(payload)
     payload["result_sha256"] = base._json_hash({
         key: value for key, value in payload.items()
-        if key != "result_sha256"
+        if key not in {"result_sha256", "execution"}
     })
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
@@ -255,12 +403,16 @@ def main():
     ap.add_argument("--frame-cache-dir", required=True)
     ap.add_argument("--parent-row-dir", required=True)
     ap.add_argument("--output", required=True)
+    ap.add_argument("--checkpoint-dir")
+    ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     payload = run(
         Path(args.dataset),
         Path(args.frame_cache_dir),
         Path(args.parent_row_dir),
         Path(args.output),
+        Path(args.checkpoint_dir) if args.checkpoint_dir else None,
+        args.workers,
     )
     print(json.dumps({
         "result_sha256": payload["result_sha256"],

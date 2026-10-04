@@ -1,3 +1,12 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 execution resume
+
+- Added max-3-worker per-symbol parallel execution for the frozen Normal Timing exposure audit.
+- Added atomic per-symbol checkpoint/resume bound to preregistration SHA, frame SHA256 provenance, Parent Repair anchor-row SHA256, Normal Timing row SHA256, and the outcome-blind guard.
+- Invalid/stale/tampered checkpoints are recomputed.
+- Final result remains prohibited until all 48 frozen symbol rows exist; partial checkpoints remain non-evidence.
+- Cohort, stable-plan anchors, state definitions, closed-5M cadence, decision thresholds, and outcome-blind restrictions remain unchanged.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 Session 1 timebox stop
 
 - Preregistered outcome-blind normal timing exposure audit at SHA `cd7c8e7165ca18c4b2524b72a0185a66cce7d296`.
