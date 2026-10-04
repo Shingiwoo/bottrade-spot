@@ -1,3 +1,11 @@
+## 2026-10-04 — P6 Account Performance V2 P6 blocked checkpoint
+
+- Implemented local weekly/monthly aggregation, WR/PF recomputation, NAV freshness, gated V2 Account Web read model and shadow scheduler definitions through source SHA \`4fddc11f61d0643813cc04d02a9839a1e5ef9680\`.
+- 95/95 focused + Account/Web regression tests PASS; systemd unit verification PASS.
+- V1 remains the default Account Web source; no runtime service/timer was installed or enabled.
+- P6 remains BLOCKED: V2 has no raw fiat-payment events for V1 cash-out parity (weekly 57.29150544 USDT; MTD 20.29150544 USDT), and privileged live NAV benchmark/shadow activation is unavailable under current SentinelX sudo policy.
+- No BS, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
 ## 2026-10-04 — P6 Account Performance V2 P5 acceptance
 
 - Accepted Daily WIB summary and rollover at exact source SHA \`54c4f2fb7fdb784c076406e5d2388eb0b2a5243f\`.
