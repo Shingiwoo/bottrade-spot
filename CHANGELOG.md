@@ -4437,3 +4437,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Added existing M1 validation into a NOT_PUBLISHED baseline-candidate path.
 - Kept API-native OpenAI execution behind a separate explicit approval boundary.
 - Kept AUTO_PUBLISH and all trading authority disabled.
+
+## 2026-10-04 — Weekly Macro M9C final production closeout
+
+- Controlled-deployed M9C from exact Git SHA 3de712f6803594fa384cd7bb6c34a7f7b8d31916.
+- Confirmed targeted 31/31 PASS, relevant M1-M9C regression 182/182 PASS and
+  runtime parity 2/2.
+- Confirmed isolated reasoning request/result/candidate bridge with zero
+  provider-network calls and no M1 active pointer.
+- Kept API-native execution outside M9C and AUTO_PUBLISH disabled.
+- Closed M9C. Next phase: M9D Weekly Auto-Publish / Activation Verifier.

@@ -2270,5 +2270,40 @@ a separate security/config change.
 
 M9A=COMPLETE
 M9B=COMPLETE
-M9C=SOURCE_IMPLEMENTED_PREDEPLOY
+M9C=COMPLETE
 M9D=NOT_STARTED
+
+---
+
+# 78. M9C final controlled-deploy closeout — 2026-10-04
+
+M9C Reasoning Bridge / Weekly Baseline Candidate is complete and
+controlled-deployed from exact SHA 3de712f6803594fa384cd7bb6c34a7f7b8d31916.
+
+Acceptance:
+- targeted M9C 31/31 PASS;
+- relevant M1-M9C regression 182/182 PASS;
+- stage parity 2/2 PASS;
+- runtime parity 2/2 PASS;
+- isolated restricted reasoning-bridge acceptance PASS;
+- provider network call count 0;
+- API-native execution inside M9C NO;
+- production reasoning request/result/candidate creation NO;
+- M1 active pointer creation NO;
+- AUTO_PUBLISH NO;
+- M9 environment flags set 0;
+- no service/timer/restart;
+- no M1 publish or M1-M8 pointer mutation;
+- no READY/Paper/canonical Telegram/BE/LIVE mutation;
+- legacy Macro Shadow remains inactive;
+- Live Root, Candidate and Custom Signal endpoints HTTP 200.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9C-3de712f6-20261004T031340Z/deploy.receipt.txt
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=COMPLETE
+M9D=NOT_STARTED
+NEXT=M9D_WEEKLY_AUTO_PUBLISH_ACTIVATION_VERIFIER
