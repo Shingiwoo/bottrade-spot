@@ -2152,3 +2152,45 @@ Packet / Verification. M9B must not imply M9C reasoning or M9D publication.
 
 M9A=COMPLETE
 NEXT=M9B_WEEKLY_SOURCE_PACKET
+
+
+---
+
+# 75. M9B implementation predeploy — 2026-10-04
+
+M9B Weekly Source Packet / Verification source implementation is complete.
+
+Implemented:
+- SPOT_V4_MACRO_WEEKLY_SOURCE_PACKET_V1;
+- seven-day WIB calendar validation;
+- schedule/consensus provenance and freshness;
+- historical macro-series source records;
+- macro-cluster and consensus/nowcast inputs;
+- US2Y / US10Y / DXY / oil / equity-risk evidence contract;
+- liquidity and institutional context;
+- BTC technical / spot-futures evidence reuse from existing
+  SOP_ANALYSIS_DATA_PACKET_V2;
+- event-cluster validation;
+- source-specific freshness policies;
+- explicit source errors;
+- completeness/gate state;
+- weekend blocking-event WAIT_SOURCE/deadline policy;
+- immutable automation source-packet persistence;
+- reasoning-only fields forced to REQUIRES_REASONING/null.
+
+Validation:
+- M9B targeted 24/24 PASS;
+- relevant M1-M9B regression 151/151 PASS;
+- Python compile PASS;
+- git diff --check PASS;
+- live existing BTC collector smoke PASS;
+- observed network calls: Spot 12, USD-M 7, CoinGecko 1;
+- weekly BTC source probe 3.72 s / 33,052 KB max RSS;
+- source errors 0.
+
+No M9 feature flag is enabled by this change.
+No M1 publish or reasoning request is executed.
+
+M9A=COMPLETE
+M9B=SOURCE_IMPLEMENTED_PREDEPLOY
+M9C=NOT_STARTED
