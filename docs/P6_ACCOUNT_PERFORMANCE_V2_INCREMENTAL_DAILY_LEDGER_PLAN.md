@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P7 BLOCKED — OPENING BASIS GUARD REQUIRED**
+Status: **TRACKING PR / P7 PRE-CUTOVER PASS — ROOT CUTOVER PENDING**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -775,7 +775,7 @@ If a step fails or reaches the 20-minute stop:
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
 | P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
-| P7 | BLOCKED | 2026-10-05 | `21adf4797883...` | 106/106 + runtime parity; opening-basis blocker | Production cutover NOT RUN; opening basis guard required |
+| P7 | IN_PROGRESS | 2026-10-05 | `be5e4565b525...` | 109/109 + opening-basis guard receipt | Accounting blocker closed; root cutover/natural cycle/rollback pending |
 
 ## 21. Definition of final success
 
@@ -1707,3 +1707,43 @@ The positive-current-quantity symbol has no persisted opening carrying cost. All
 Required next fix: persist an explicit opening-basis block for any bootstrap cursor symbol with positive current economic quantity and no inventory seed; accounting must not clear that block on a later fill until opening basis is externally reconciled. Zero-current-quantity unseeded symbols may start fresh after the bootstrap boundary.
 
 No production timer, Web V2 gate, presentation cutover or root deployment was executed.
+
+
+---
+
+## P7 opening-basis guard acceptance — 2026-10-05
+
+Status: **PASS_OPENING_BASIS_GUARD / ROOT CUTOVER PENDING**
+
+```text
+SOURCE_SHA=be5e4565b52513d18012c538bc7ceb8a2e247091
+FULL_P1_P7_REGRESSION=109/109_PASS
+GUARD_RUNTIME_PARITY=PASS
+GUARD_SEEDED_COUNT=1
+ZERO_CURRENT_UNSEEDED_COUNT=27
+ACCOUNTING_STATUS=PASS_P4_ACCOUNTING
+KNOWN_OPENING_BASIS_BLOCK_COUNT=1
+UNEXPECTED_ACCOUNTING_BLOCK_COUNT=0
+NIGHTLY_RECONCILIATION=PASS
+FULL_REPLAY_REQUIRED=FALSE
+FULL_REPLAY_EXECUTED=FALSE
+SYNTHETIC_FUTURE_BUY_STATUS=BLOCKED
+ACCOUNTING_CURSOR_UNCHANGED=TRUE
+INVENTORY_ROW_UNCHANGED=TRUE
+PERSISTENT_BLOCK_SURVIVED=TRUE
+REALIZED_EVENT_CREATED=FALSE
+WEB_PRODUCTION_SOURCE=V1
+PRODUCTION_TIMER_ENABLED=NO
+```
+
+Receipt:
+
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/receipts/p7-opening-basis-guard-be5e4565b52513d18012c538bc7ceb8a2e247091.txt`
+
+The persistent guard is seeded from the accepted A2 current economic quantity view for cursor symbols that have positive current quantity but no inventory/carrying-cost seed. A guarded symbol is checked before any new fill is applied. A future BUY cannot create inventory, advance the accounting cursor, clear the guard, or create a realized event until opening basis is externally reconciled.
+
+Known `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` blocks are explicit partial-accounting exclusions and do not trigger automatic full replay. Unknown accounting blocks still fail nightly reconciliation and escalate.
+
+Current Binance Simple Earn documentation continues to expose read-only Flexible subscription/redemption/reward history for future external basis reconciliation. No mutation endpoint is authorized by Account Performance V2.
+
+P7 is still not PASS: root-controlled systemd installation, Web V2 cutover, natural-cycle validation, rollback verification and final recutover remain pending.

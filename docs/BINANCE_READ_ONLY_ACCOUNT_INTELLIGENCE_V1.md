@@ -1664,3 +1664,12 @@ observed max trading-period residual = 2E-26 USDT
 V2 Account Web serving remains gated OFF by default and V1 remains the current
 default source. Service/timer runtime installation is deferred to P7 exact-SHA
 deployment and rollback validation.
+
+
+## P7 opening-basis production guard — 2026-10-05
+
+Exact source SHA: `be5e4565b52513d18012c538bc7ceb8a2e247091`.
+
+The V2 accounting runtime now persists an explicit `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` block when an accounting-cursor symbol has positive current economic quantity but no trusted inventory/carrying-cost seed. The guard is checked before new fills and cannot be cleared by a later BUY/SELL. Known opening-basis blocks remain visible as excluded accounting scope but do not request automatic full replay.
+
+Canonical acceptance: 1 persistent guard seeded, 27 zero-current cursor-only symbols left unblocked, 0 unexpected blocks, nightly reconciliation PASS, and an isolated future-BUY proof preserved the cursor/inventory/block with no realized event. Full regression: 109/109 PASS. Production Web/timers remain OFF pending root cutover.

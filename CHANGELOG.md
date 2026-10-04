@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 persistent opening-basis accounting guard
+
+- Added persistent `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` guard before WAC processing.
+- Guard seeding uses accepted A2 Spot + Flexible current quantity only for cursor symbols lacking trusted inventory/carrying cost.
+- Future fills cannot clear the guard, advance accounting cursor, create inventory or emit realized PnL while basis remains unknown.
+- Known opening-basis exclusions no longer trigger pointless automatic full replay; unexpected accounting blocks still escalate.
+- Canonical acceptance: 1 guard seeded, 27 zero-current cursor-only symbols left unblocked, 0 unexpected blocks, nightly reconciliation PASS.
+- Full P1–P7 regression: 109/109 PASS. Web V2 and production timers remain OFF pending root cutover.
+
 ## 2026-10-05 — P7 opening-basis production blocker
 
 - Pre-cutover audit found 1 cursor-seeded symbol with positive current quantity but no inventory/carrying-cost seed.
