@@ -1,0 +1,66 @@
+{
+  "model": "SPOT_V4_TIMING_ADVISOR_V4_PARENT_REPAIR_TRANSITION",
+  "schema_version": "1.0.0",
+  "frozen_before_outcome": true,
+  "purpose": "Distinguish unresolved parent adversity from a causal 4H repair transition while preserving stable-plan and canonical fallback semantics.",
+  "authority": {
+    "canonical_bs_unchanged": true,
+    "entry_gate": false,
+    "ready_gate": false,
+    "quality_ranking": false,
+    "risk_target_owner": false,
+    "telegram_authority": false,
+    "be_authority": false,
+    "runtime_authority": false
+  },
+  "plan_identity": {
+    "source": "V2 stable-plan contract",
+    "stability_requirement": "same canonical-valid fingerprint on 2 consecutive closed-5M cutoffs",
+    "frozen_geometry": ["entry_zone","invalid_below","tp1"],
+    "later_geometry_replacement": false
+  },
+  "trendline_stack": {
+    "source": "V3 independent Trendline20 Close Body stack",
+    "timeframes": ["12h","4h","1h","15m","5m"],
+    "trendline_merge": false,
+    "flat_score": false
+  },
+  "parent_repair_transition": {
+    "4h_adverse": "lower_break_confirmed AND NOT lower_reclaim_confirmed",
+    "4h_formally_repaired": "lower_break_confirmed AND lower_reclaim_confirmed AND current close above lower trendline",
+    "macro_adverse_structural_repair": "12H adverse + 4H formally repaired + 1H supportive/non-adverse + 15M supportive/non-adverse + 5M supportive/non-adverse",
+    "authority": "allows EARLY_PARENT_REPAIR timing advice only; never validates/rejects the canonical trade"
+  },
+  "maturity_policy": {
+    "WAIT_PARENT_UNAVAILABLE": "4H trendline unavailable",
+    "WAIT_4H_ADVERSE": "4H unresolved lower break",
+    "WAIT_MACRO_ADVERSE": "12H adverse without complete 4H formal repair + aligned 1H/15M/5M",
+    "WAIT_LTF_NOT_READY": "15M or 5M not supportive/non-adverse",
+    "EARLY_PARENT_REPAIR": "12H adverse + 4H formally repaired + 1H supportive/non-adverse + 15M ready + 5M ready",
+    "EARLY_LTF_LEADING": "12H clear/unavailable + 4H non-adverse + 15M ready + 5M ready + 1H not yet supportive/non-adverse",
+    "IDEAL": "12H clear/unavailable + 4H non-adverse + 1H supportive/non-adverse + 15M ready + 5M ready",
+    "selection": "first causal eligible EARLY_PARENT_REPAIR, EARLY_LTF_LEADING, or IDEAL window after plan stabilization",
+    "fallback": "frozen canonical owner plan",
+    "telemetry_can_drop_candidate": false
+  },
+  "old_symbols_excluded_count": 54,
+  "new_holdout": [
+    "FLUXUSDT","THEUSDT","INJUSDT","WINUSDT","STRAXUSDT","BABABUSDT",
+    "SNDKBUSDT","CETUSUSDT","XTZUSDT","PYTHUSDT","LSKUSDT","XECUSDT"
+  ],
+  "holdout_selection": "exclude all 54 previously outcome-seen research symbols; sort remaining plan-bearing symbols by sha256('TIMING_ADVISOR_V4_PARENT_REPAIR_TRANSITION|' + symbol); take first 12",
+  "metrics": [
+    "candidate_recall",
+    "stable_plan_found_rate",
+    "EARLY_PARENT_REPAIR_count",
+    "EARLY_LTF_LEADING_count",
+    "IDEAL_count",
+    "earlier_advisory_rate",
+    "baseline_vs_advisory_TP1_first",
+    "baseline_vs_advisory_SL_first",
+    "baseline_vs_advisory_plus4_plus10",
+    "baseline_vs_advisory_MFE_MAE_24h",
+    "baseline_TP1_to_advisory_SL_regression"
+  ],
+  "promotion": "NOT_IN_SCOPE; V4 only tests whether formal 4H parent repair can safely unlock early timing under 12H macro adversity."
+}

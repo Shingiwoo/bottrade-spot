@@ -1,3 +1,13 @@
+## 2026-10-04 — Timing Advisor V4 Parent Repair Transition preregistered
+
+- V4 preserves the V2 stable-plan/frozen-geometry boundary and the V3 independent 12H->4H->1H->15M->5M Trendline20 stack.
+- V4 does not generally relax HTF adversity. If 4H itself has an unresolved lower break, early timing remains blocked.
+- The only new macro-adverse early path requires formal 4H repair: lower-break + lower-reclaim + price above the lower trendline, followed by supportive/non-adverse 1H, 15M, and 5M.
+- A merely bullish/supportive 4H state is explicitly insufficient.
+- Parent-repair state may advance timing only; it cannot validate/reject the canonical BS candidate or alter frozen entry/SL/TP geometry.
+- All 54 previously outcome-seen research symbols are excluded; a fresh deterministic 12-symbol holdout is frozen before outcome.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V3 MTF Trendline Stack holdout result
 
 - Completed fresh 12-symbol V3 holdout from pre-outcome SHA `3eafba0adc21b4b95180ddaf3ef193356b3ee9dd`.
