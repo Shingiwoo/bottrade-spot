@@ -363,12 +363,16 @@ def list_due_jobs(state_root: Path | str, *, now: datetime) -> list[dict[str, An
 def next_due_job_at(state_root: Path | str) -> str | None:
     root = automation_root(state_root)
     stamps: list[datetime] = []
+    now = datetime.now(UTC)
     for path in sorted((root / "due_jobs").glob("*.json")) if (root / "due_jobs").exists() else []:
         job = _read_json(path)
         if not job:
             continue
         state = _read_json(root / "job_states" / f"{job['job_id']}.json") or _initial_job_state(job)
         if state.get("status") not in {"PENDING", "RETRY_SCHEDULED", "WAIT_SOURCE"}:
+            continue
+        expires_at = _parse_ts(job.get("expires_at"))
+        if expires_at is not None and now > expires_at:
             continue
         stamp = _parse_ts(state.get("not_before") or job.get("not_before"))
         if stamp:
@@ -510,6 +514,8 @@ def _maybe_schedule_weekly_preflight(
     expiry = _weekly_schedule_utc(local.date(), config.weekly_last_retry_wib)
     if now.astimezone(UTC) < preflight:
         return 0, _iso(preflight)
+    if now.astimezone(UTC) > expiry:
+        return 0, None
     week_id = week_id_for_wib(now, upcoming_on_sunday=True)
     job = build_due_job(
         job_type="WEEKLY_PREFLIGHT",
