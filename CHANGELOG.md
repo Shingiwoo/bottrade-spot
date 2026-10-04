@@ -1,3 +1,12 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 1 timebox stop
+
+- Outcome-blind exposure audit was preregistered/pushed before execution at SHA `e8a4b81122dd8197a14512d0e701f6d0cde0165f`.
+- Frozen audit design: 209 plan-bearing symbols, 107 <10m structural-ineligibility count, deterministic stratified 48-symbol replay cohort from the 102 >=10m symbols.
+- Full audit attempt remained healthy/CPU-bound with 3 workers but did not complete inside the project session timebox.
+- Process was explicitly terminated; no final result file exists and no partial worker result is accepted.
+- No cohort, cadence, state definition, outcome-blind restriction, canonical behavior, or runtime was changed.
+- Next session may optimize execution only, with semantics frozen.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 preregistered
 
 - Added an outcome-blind exposure audit before any further predictive Timing Advisor iteration.
