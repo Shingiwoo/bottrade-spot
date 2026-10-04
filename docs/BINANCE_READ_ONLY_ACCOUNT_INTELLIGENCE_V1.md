@@ -1636,3 +1636,31 @@ focused/account/web regression is 99/99 PASS.
 
 P6 remains blocked only because the sanitized provenance file is root:root 0600
 and is not readable by SentinelX for exact-row import/parity acceptance.
+
+
+## Account Performance V2 — P6 final acceptance — 2026-10-05
+
+P6 weekly/monthly aggregation, NAV freshness, gated Web read model and scheduler
+integration source are accepted at:
+
+\`e31d03bad344a9d2e3dfe51e80100e74ac2993fc\`
+
+Acceptance evidence:
+
+\`\`\`text
+full P1-P6 + Account/Web regression = 100/100 PASS
+P6 integration = 8/8 PASS
+systemd-analyze verify = PASS
+NAV benchmark = 2462.990 ms
+NAV valuation complete = true
+NAV history ingestion = false
+weekly/monthly Binance history query = none
+fiat weekly parity = 57.29150544 USDT
+fiat MTD parity = 20.29150544 USDT
+numeric acceptance tolerance = 1E-24 USDT
+observed max trading-period residual = 2E-26 USDT
+\`\`\`
+
+V2 Account Web serving remains gated OFF by default and V1 remains the current
+default source. Service/timer runtime installation is deferred to P7 exact-SHA
+deployment and rollback validation.
