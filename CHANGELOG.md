@@ -1,3 +1,11 @@
+## 2026-10-04 — P6 Account Performance V2 P6 resume checkpoint
+
+- Accepted operator live NAV benchmark: 2462.990 ms, A2 PASS, valuation complete, history ingestion disabled.
+- Closed the NAV benchmark blocker; 3-minute shadow cadence remains within the <=5-minute FRESH target.
+- Frozen acceptance-only additive-period parity tolerance at \`1E-24 USDT\`; observed frozen V1/V2 residuals were <=2E-26 USDT.
+- Added a tested parity helper without changing stored/report arithmetic.
+- Remaining P6 blocker: raw \`/sapi/v1/fiat/payments\` sell-event provenance/timestamps for fiat cash-out parity.
+
 ## 2026-10-04 — P6 Account Performance V2 P6 blocked checkpoint
 
 - Implemented local weekly/monthly aggregation, WR/PF recomputation, NAV freshness, gated V2 Account Web read model and shadow scheduler definitions through source SHA \`4fddc11f61d0643813cc04d02a9839a1e5ef9680\`.
