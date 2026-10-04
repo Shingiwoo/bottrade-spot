@@ -48,3 +48,17 @@ def test_nightly_unit_is_bounded_and_no_full_replay_command():
     assert "29" not in sh
     assert "02:17:00 Asia/Jakarta" in timer
     assert "Persistent=false" in timer
+
+
+def test_known_opening_basis_block_is_explained_not_full_replay(tmp_path:Path):
+    from screener_v33.spot_v4.binance_account_performance_v2_accounting import PERSISTENT_OPENING_BASIS_REASON
+    with AccountPerformanceV2Store(tmp_path/"a.sqlite3") as s:
+      _trade(s)
+      with s.transaction() as c:
+        c.execute("INSERT INTO accounting_blocks(symbol,trade_id,reason,created_at) VALUES (?,?,?,?)",("AAAUSDT",1,PERSISTENT_OPENING_BASIS_REASON,"x"))
+        c.execute("INSERT INTO nav_snapshots(snapshot_at_ms,snapshot_at_wib,account_nav_usdt,available_cash_usdt,held_asset_value_usdt,source,ingested_at) VALUES (?,?,?,?,?,?,?)",(2_000_000,"x","1","1","0","TEST","x"))
+      out=run_nightly_reconciliation(s,as_of_ms=2_000_100)
+      assert out["status"]=="PASS_NIGHTLY_BOUNDED_RECONCILIATION"
+      assert out["full_replay_required"] is False
+      assert out["known_opening_basis_block_count"]==1
+      assert out["unexpected_accounting_block_count"]==0

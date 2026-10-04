@@ -8,6 +8,7 @@ def test_p7_cutover_is_exact_sha_gated_and_no_replay():
     assert "full_replay_required" in s
     assert "29" not in s.lower()
     assert "BS_ACCOUNT_PERFORMANCE_V2_ENABLED=1" in s
+    assert "spot_v4_binance_account_performance_v2_opening_basis_guard.py" in s
     assert "enable --now spot-v4-account-performance-v2.timer" in s
 
 def test_p7_rollback_disables_v2_and_restores_presentation():

@@ -3,7 +3,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from .binance_account_performance_v2_accounting import reconcile_accounting_state
+from .binance_account_performance_v2_accounting import (
+    PERSISTENT_OPENING_BASIS_REASON,
+    reconcile_accounting_state,
+)
 from .binance_account_performance_v2_store import AccountPerformanceV2Store
 
 MODEL = "SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_RECONCILIATION"
@@ -36,7 +39,15 @@ def run_nightly_reconciliation(
     accounting = reconcile_accounting_state(store)
     if accounting["status"] != "PASS":
         reasons.append("ACCOUNTING_RECONCILIATION_FAILED")
-    if accounting["blocked_symbols"]:
+    known_opening_basis_blocks = [
+        row for row in accounting["blocked_symbols"]
+        if str(row.get("reason")) == PERSISTENT_OPENING_BASIS_REASON
+    ]
+    unexpected_blocks = [
+        row for row in accounting["blocked_symbols"]
+        if str(row.get("reason")) != PERSISTENT_OPENING_BASIS_REASON
+    ]
+    if unexpected_blocks:
         reasons.append("ACCOUNTING_BLOCKS_PRESENT")
 
     cursor_rows = store.connection.execute(
@@ -123,6 +134,8 @@ def run_nightly_reconciliation(
         "nav_age_ms": nav_age_ms,
         "max_nav_age_ms": max_nav_age_ms,
         "prior_nonfinal_daily_rows": nonfinal_old,
+        "known_opening_basis_block_count": len(known_opening_basis_blocks),
+        "unexpected_accounting_block_count": len(unexpected_blocks),
         "accounting": accounting,
         **SAFETY,
     }

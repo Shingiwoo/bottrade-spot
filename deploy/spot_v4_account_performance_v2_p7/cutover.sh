@@ -40,6 +40,7 @@ APP_FILES=(
  screener_v33/spot_v4/binance_account_performance_v2_reconciliation.py
  scripts/spot_v4_binance_account_performance_v2_incremental_rest.py
  scripts/spot_v4_binance_account_performance_v2_accounting.py
+ scripts/spot_v4_binance_account_performance_v2_opening_basis_guard.py
  scripts/spot_v4_binance_account_performance_v2_read_model.py
  scripts/spot_v4_binance_account_performance_v2_reconciliation.py
  ops/run_spot_v4_binance_account_performance_v2.sh

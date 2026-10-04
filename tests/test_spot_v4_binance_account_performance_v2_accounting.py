@@ -5,8 +5,11 @@ from pathlib import Path
 
 from screener_v33.spot_v4.binance_account_performance_v1 import _realized_events
 from screener_v33.spot_v4.binance_account_performance_v2_accounting import (
+    PERSISTENT_OPENING_BASIS_REASON,
     process_symbol_accounting,
     reconcile_accounting_state,
+    run_accounting_cycle,
+    seed_opening_basis_guards_from_a2,
 )
 from screener_v33.spot_v4.binance_account_performance_v2_store import (
     AccountPerformanceV2Store,
@@ -145,3 +148,43 @@ def test_bootstrap_seed_marks_last_applied_trade(tmp_path: Path):
         assert process_symbol_accounting(s,"AAAUSDT")["applied_count"]==0
         s.insert_trade_event(event(11,"SELL","5","60",ms=6000))
         assert process_symbol_accounting(s,"AAAUSDT")["realized_net_usdt"]=="10"
+
+
+def _a2_qty(asset_qty):
+    return {
+        "status":"PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV",
+        "valuation":{
+            "spot":{"balances":[{"asset":a,"total":str(q)} for a,q in asset_qty.items()]},
+            "simple_earn_flexible":{"positions":[]},
+        },
+    }
+
+def test_opening_basis_guard_persists_across_future_buy(tmp_path: Path):
+    with AccountPerformanceV2Store(tmp_path/"a.sqlite3") as s:
+        insert(s,event(10,"BUY","1","10",ms=1000))
+        with s.transaction() as c:
+            s._set_sync_state_locked(c,"accounting_cursor","AAAUSDT","10",updated_at="x",monotonic_int=True)
+        seeded=seed_opening_basis_guards_from_a2(s,_a2_qty({"AAA":"2"}))
+        assert seeded["guard_seeded_count"]==1
+        block=s.connection.execute("SELECT reason FROM accounting_blocks WHERE symbol='AAAUSDT'").fetchone()
+        assert block["reason"]==PERSISTENT_OPENING_BASIS_REASON
+        insert(s,event(11,"BUY","1","12",ms=2000))
+        out=process_symbol_accounting(s,"AAAUSDT")
+        assert out["status"]=="BLOCKED"
+        assert out["blocker"]==PERSISTENT_OPENING_BASIS_REASON
+        assert s.connection.execute("SELECT COUNT(*) FROM inventory_state WHERE symbol='AAAUSDT'").fetchone()[0]==0
+        assert s.get_sync_state("accounting_cursor","AAAUSDT")=="10"
+        assert s.connection.execute("SELECT reason FROM accounting_blocks WHERE symbol='AAAUSDT'").fetchone()["reason"]==PERSISTENT_OPENING_BASIS_REASON
+        cycle=run_accounting_cycle(s)
+        assert cycle["status"]=="PASS_P4_ACCOUNTING"
+        assert cycle["known_opening_basis_block_count"]==1
+
+def test_opening_basis_guard_skips_zero_current_qty(tmp_path: Path):
+    with AccountPerformanceV2Store(tmp_path/"a.sqlite3") as s:
+        insert(s,event(10,"BUY","1","10",ms=1000))
+        with s.transaction() as c:
+            s._set_sync_state_locked(c,"accounting_cursor","AAAUSDT","10",updated_at="x",monotonic_int=True)
+        seeded=seed_opening_basis_guards_from_a2(s,_a2_qty({"AAA":"0"}))
+        assert seeded["guard_seeded_count"]==0
+        assert seeded["zero_current_unseeded_count"]==1
+        assert s.connection.execute("SELECT COUNT(*) FROM accounting_blocks").fetchone()[0]==0

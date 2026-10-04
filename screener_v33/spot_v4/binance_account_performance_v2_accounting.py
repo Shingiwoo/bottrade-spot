@@ -12,6 +12,7 @@ MODEL = "SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_ACCOUNTING"
 SCHEMA_VERSION = "2.2.0"
 EPSILON = Decimal("0.00000001")
 QUOTE_ASSET = "USDT"
+PERSISTENT_OPENING_BASIS_REASON = "OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY"
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -51,6 +52,72 @@ def _base_asset(symbol: str) -> str:
         raise AccountingError(f"UNSUPPORTED_QUOTE_ASSET:{symbol}")
     return symbol[:-len(QUOTE_ASSET)]
 
+def seed_opening_basis_guards_from_a2(
+    store: AccountPerformanceV2Store,
+    a2_payload: Mapping[str, Any],
+) -> dict[str, Any]:
+    if a2_payload.get("status") != "PASS_A2_CURRENT_SPOT_AND_FLEXIBLE_EARN_NAV":
+        raise AccountingError("A2_DEPENDENCY_NOT_PASS")
+    valuation=a2_payload.get("valuation")
+    if not isinstance(valuation, Mapping):
+        raise AccountingError("A2_VALUATION_NOT_OBJECT")
+    totals: dict[str, Decimal] = {}
+    spot=valuation.get("spot")
+    if not isinstance(spot, Mapping) or not isinstance(spot.get("balances"), list):
+        raise AccountingError("A2_SPOT_BALANCES_NOT_LIST")
+    for row in spot["balances"]:
+        if not isinstance(row, Mapping):
+            raise AccountingError("A2_SPOT_BALANCE_ROW_NOT_OBJECT")
+        asset=str(row.get("asset") or "").strip().upper()
+        if not asset:
+            raise AccountingError("A2_SPOT_ASSET_MISSING")
+        totals[asset]=totals.get(asset, Decimal(0))+_d(row.get("total",0),field=f"A2_SPOT:{asset}:total")
+    flexible=valuation.get("simple_earn_flexible")
+    if not isinstance(flexible, Mapping) or not isinstance(flexible.get("positions"), list):
+        raise AccountingError("A2_FLEXIBLE_POSITIONS_NOT_LIST")
+    for row in flexible["positions"]:
+        if not isinstance(row, Mapping):
+            raise AccountingError("A2_FLEXIBLE_ROW_NOT_OBJECT")
+        asset=str(row.get("asset") or "").strip().upper()
+        if not asset:
+            raise AccountingError("A2_FLEXIBLE_ASSET_MISSING")
+        totals[asset]=totals.get(asset, Decimal(0))+_d(row.get("total_amount",0),field=f"A2_FLEXIBLE:{asset}:total_amount")
+
+    now=_now()
+    seeded=0
+    already=0
+    zero_current=0
+    with store.transaction() as conn:
+        cursor_rows=conn.execute(
+            "SELECT state_key,state_value FROM sync_state WHERE namespace='accounting_cursor' ORDER BY state_key"
+        ).fetchall()
+        for row in cursor_rows:
+            symbol=str(row["state_key"]).strip().upper()
+            if conn.execute("SELECT 1 FROM inventory_state WHERE symbol=?",(symbol,)).fetchone() is not None:
+                continue
+            base=_base_asset(symbol)
+            current_qty=totals.get(base,Decimal(0))
+            if current_qty <= EPSILON:
+                zero_current += 1
+                continue
+            prior=conn.execute("SELECT reason FROM accounting_blocks WHERE symbol=?",(symbol,)).fetchone()
+            if prior is not None:
+                already += 1
+                continue
+            conn.execute(
+                "INSERT INTO accounting_blocks(symbol,trade_id,reason,created_at) VALUES (?,?,?,?)",
+                (symbol,int(row["state_value"]),PERSISTENT_OPENING_BASIS_REASON,now),
+            )
+            seeded += 1
+    return {
+        "status":"PASS_OPENING_BASIS_GUARD",
+        "guard_seeded_count":seeded,
+        "guard_already_present_count":already,
+        "zero_current_unseeded_count":zero_current,
+        **SAFETY,
+    }
+
+
 def _block(store, symbol: str, trade_id: int | None, reason: str) -> None:
     with store.transaction() as conn:
         conn.execute(
@@ -69,6 +136,19 @@ def _clear_block_locked(conn, symbol: str) -> None:
 def process_symbol_accounting(store: AccountPerformanceV2Store, symbol: str) -> dict[str, Any]:
     symbol = str(symbol).strip().upper()
     base = _base_asset(symbol)
+    persistent = store.connection.execute(
+        "SELECT trade_id,reason FROM accounting_blocks WHERE symbol=?", (symbol,)
+    ).fetchone()
+    if persistent is not None and str(persistent["reason"]) == PERSISTENT_OPENING_BASIS_REASON:
+        return {
+            "status":"BLOCKED",
+            "symbol":symbol,
+            "blocker":PERSISTENT_OPENING_BASIS_REASON,
+            "blocked_trade_id":persistent["trade_id"],
+            "applied_count":0,
+            "realized_count":0,
+            **SAFETY,
+        }
     inv = store.connection.execute(
         "SELECT * FROM inventory_state WHERE symbol=?", (symbol,)
     ).fetchone()
@@ -268,10 +348,19 @@ def run_accounting_cycle(store: AccountPerformanceV2Store) -> dict[str, Any]:
     ).fetchall()]
     results = [process_symbol_accounting(store, symbol) for symbol in symbols]
     reconciliation = reconcile_accounting_state(store)
+    unexpected_blocks=[
+        r for r in results
+        if r["status"] != "PASS" and r.get("blocker") != PERSISTENT_OPENING_BASIS_REASON
+    ]
+    known_opening_basis_blocks=sum(
+        1 for r in results
+        if r["status"] != "PASS" and r.get("blocker") == PERSISTENT_OPENING_BASIS_REASON
+    )
     return {
         "model":MODEL,"schema_version":SCHEMA_VERSION,
-        "status":"PASS_P4_ACCOUNTING" if all(r["status"]=="PASS" for r in results)
+        "status":"PASS_P4_ACCOUNTING" if not unexpected_blocks
                  and reconciliation["status"]=="PASS" else "BLOCKED_P4_ACCOUNTING",
         "symbol_count":len(symbols),"symbol_results":results,
+        "known_opening_basis_block_count":known_opening_basis_blocks,
         "reconciliation":reconciliation,**SAFETY
     }
