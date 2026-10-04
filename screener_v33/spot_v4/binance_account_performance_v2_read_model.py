@@ -3,7 +3,7 @@ from __future__ import annotations
 """P6 Account Performance V2 local period aggregation + NAV freshness read model."""
 
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 import json
 from pathlib import Path
 from typing import Any, Mapping
@@ -55,18 +55,21 @@ def _date_from_ms(ms: int):
 
 
 def _period_stats(rows: list[Mapping[str, Any]], label: str) -> dict[str, Any]:
-    gp = sum((_d(r["gross_realized_profit_usdt"], field="gp") for r in rows), Decimal(0))
-    gl = sum((_d(r["gross_realized_loss_usdt"], field="gl") for r in rows), Decimal(0))
-    net = sum((_d(r["net_realized_trading_result_usdt"], field="net") for r in rows), Decimal(0))
-    fees = sum((_d(r["trading_fees_usdt"], field="fees") for r in rows), Decimal(0))
-    dep = sum((_d(r["external_deposit_usdt"], field="dep") for r in rows), Decimal(0))
-    wd = sum((_d(r["external_withdrawal_usdt"], field="wd") for r in rows), Decimal(0))
-    fiat = sum((_d(r["fiat_cash_out_usdt"], field="fiat") for r in rows), Decimal(0))
-    pos = sum(int(r["positive_decisive_count"]) for r in rows)
-    neg = sum(int(r["negative_decisive_count"]) for r in rows)
-    sells = sum(int(r["realized_sell_fill_count"]) for r in rows)
-    decisive = pos + neg
-    loss_abs = -gl if gl < 0 else gl
+    with localcontext() as ctx:
+        ctx.prec = 80
+        gp = sum((_d(r["gross_realized_profit_usdt"], field="gp") for r in rows), Decimal(0))
+        gl = sum((_d(r["gross_realized_loss_usdt"], field="gl") for r in rows), Decimal(0))
+        net = sum((_d(r["net_realized_trading_result_usdt"], field="net") for r in rows), Decimal(0))
+        fees = sum((_d(r["trading_fees_usdt"], field="fees") for r in rows), Decimal(0))
+        dep = sum((_d(r["external_deposit_usdt"], field="dep") for r in rows), Decimal(0))
+        wd = sum((_d(r["external_withdrawal_usdt"], field="wd") for r in rows), Decimal(0))
+        fiat = sum((_d(r["fiat_cash_out_usdt"], field="fiat") for r in rows), Decimal(0))
+        pos = sum(int(r["positive_decisive_count"]) for r in rows)
+        neg = sum(int(r["negative_decisive_count"]) for r in rows)
+        sells = sum(int(r["realized_sell_fill_count"]) for r in rows)
+        decisive = pos + neg
+        loss_abs = -gl if gl < 0 else gl
+        pf = _fmt(gp / loss_abs) if loss_abs > 0 else ("INF" if gp > 0 else None)
     return {
         "label": label,
         "trading": {
@@ -79,7 +82,7 @@ def _period_stats(rows: list[Mapping[str, Any]], label: str) -> dict[str, Any]:
             "flat_realized_sell_fill_count": sells - decisive,
             "realized_sell_fill_count": sells,
             "win_rate_pct": round(pos / decisive * 100, 4) if decisive else None,
-            "profit_factor": _fmt(gp / loss_abs) if loss_abs > 0 else ("INF" if gp > 0 else None),
+            "profit_factor": pf,
             "scope_status": "LOCAL_DAILY_PRIMITIVES",
         },
         "cashflow": {
