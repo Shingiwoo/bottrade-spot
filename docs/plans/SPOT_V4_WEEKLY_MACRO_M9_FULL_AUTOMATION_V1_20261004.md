@@ -28,7 +28,7 @@ M5  Live Presentation         DONE
 M6  Alert Context             DONE
 M7  Revision / Reforecast     DONE
 M8  Accuracy Audit            DONE
-M9  Full Automation           THIS PLAN / NOT IMPLEMENTED
+M9  Full Automation           IN PROGRESS / M9A COMPLETE
 ~~~
 
 M9 turns the existing M1-M8 capabilities into a scheduled, event-aware,
@@ -2106,8 +2106,8 @@ Implemented:
 - no network/source work in M9A.
 
 Validation:
-- M9A targeted 15/15 PASS;
-- relevant M1-M9A regression 125/125 PASS;
+- M9A targeted 17/17 PASS;
+- relevant M1-M9A regression 127/127 PASS;
 - idle internal tick below 1 ms in isolated smoke;
 - due scheduling internal tick about 2 ms;
 - network calls 0.
@@ -2116,4 +2116,39 @@ Production feature flags remain disabled. M9A does not authorize or execute
 M9B source packet, M9C reasoning, M9D publish, M9E M2, M9F M3, M9G M7,
 M9H M8, or M9I closeout.
 
+NEXT=M9B_WEEKLY_SOURCE_PACKET
+
+---
+
+# 74. M9A final controlled-deploy closeout — 2026-10-04
+
+M9A Orchestrator Core / Run Ledger is complete and controlled-deployed from
+exact SHA 59cb6fe3aa275fc2c205335f7a97dc0640c03c05.
+
+Acceptance:
+
+- targeted M9A 17/17 PASS;
+- relevant M1-M9A regression 127/127 PASS;
+- stage parity 3/3 PASS;
+- runtime parity 3/3 PASS;
+- direct dark-mode smoke PASS;
+- natural Unified BS cycle PASS with systemd Result=success / exit 0;
+- all M9 feature flags remain disabled;
+- no automation state root was created while disabled;
+- network call count 0;
+- Live Root, Candidate and Custom Signal endpoints HTTP 200;
+- Unified BS and Custom Signal timers remain active/enabled;
+- legacy Macro Shadow remains inactive/disabled;
+- no new service, timer or daemon;
+- no M1-M8 publication;
+- no READY, Paper, canonical Telegram, BE or LIVE mutation.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9A_FINAL-59cb6fe3-20261004T022434Z/deploy.receipt.txt
+
+M9A is closed. The next allowed implementation phase is M9B Weekly Source
+Packet / Verification. M9B must not imply M9C reasoning or M9D publication.
+
+M9A=COMPLETE
 NEXT=M9B_WEEKLY_SOURCE_PACKET

@@ -4393,3 +4393,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Prevented late Sunday startup after weekly_last_retry_wib from persisting an
   already-expired weekly preflight job.
 - Excluded expired pending jobs from the operational next-due pointer.
+
+## 2026-10-04 — Weekly Macro M9A final production closeout
+
+- Controlled-deployed M9A from exact Git SHA 59cb6fe3aa275fc2c205335f7a97dc0640c03c05.
+- Confirmed M9A targeted 17/17 PASS and relevant M1-M9A regression
+  127/127 PASS.
+- Confirmed runtime parity 3/3, direct disabled-mode smoke, and one natural
+  Unified BS cycle with systemd success/exit 0.
+- M9 automation remains dark: all flags off, zero network work, no automation
+  state root, and no M1-M8/trading-authority mutation.
+- Closed M9A. Next phase: M9B Weekly Source Packet / Verification.
