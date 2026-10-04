@@ -1,0 +1,60 @@
+{
+  "model": "SPOT_V4_TIMING_ADVISOR_V1",
+  "schema_version": "1.0.0",
+  "frozen_before_outcome": true,
+  "purpose": "Find an earlier canonical-valid timing window without changing BS trade eligibility.",
+  "authority": {
+    "canonical_bs_unchanged": true,
+    "entry_gate": false,
+    "ready_gate": false,
+    "quality_ranking": false,
+    "risk_target_owner": false,
+    "telegram_authority": false,
+    "be_authority": false,
+    "runtime_authority": false
+  },
+  "canonical_contract": {
+    "setup_authority": "1H",
+    "primary_entry_structure": "15M",
+    "execution_precision": "5M",
+    "inside_active_resistance_hard_block": true,
+    "finite_room_is_diagnostic_not_universal_hard_gate": true
+  },
+  "timing_support_index": {
+    "parent_early_validated": 1,
+    "trendline_positive": 1,
+    "trendline_unresolved_lower_break": -1,
+    "tv_snr_reference_room_ge_4pct": 1,
+    "meaning": "timing support only; not trade quality"
+  },
+  "selection": {
+    "scan": "closed 5M cutoffs from frozen decision_anchor_at through frozen canonical decision_at",
+    "eligible_window": "existing canonical plan complete, no existing plan blocker, canonical S/R gate pass, anti-chase clear, valid stop/TP geometry",
+    "supportive_window": "timing_support_index >= 1",
+    "priority": "highest timing_support_index then earliest cutoff",
+    "fallback": "frozen canonical owner plan",
+    "telemetry_can_drop_candidate": false
+  },
+  "old_symbols_excluded": [
+    "OPNUSDT","INITUSDT","DIAUSDT","NOMUSDT","SCRUSDT","ENSOUSDT",
+    "IMXUSDT","SOMIUSDT","CFGUSDT","SLPUSDT","WDCBUSDT","EIGENUSDT",
+    "HEIUSDT","COWUSDT","BREVUSDT","OGNUSDT","BEAMXUSDT","GENIUSUSDT"
+  ],
+  "new_holdout": [
+    "CHIPUSDT","WALUSDT","ARBUSDT","WOOUSDT","BROCCOLI714USDT","AVAXUSDT",
+    "FORMUSDT","1000CATUSDT","INTWBUSDT","MUBARAKUSDT","SAGAUSDT","BANKUSDT"
+  ],
+  "holdout_selection": "exclude all previously outcome-seen symbols; sort remaining plan-bearing symbols by sha256('TIMING_ADVISOR_V1_HOLDOUT|' + symbol); take first 12",
+  "metrics": [
+    "candidate_recall",
+    "earlier_advisory_rate",
+    "early_only_median_lead_minutes",
+    "early_only_median_entry_price_improvement_pct",
+    "baseline_vs_advisory_TP1_first",
+    "baseline_vs_advisory_SL_first",
+    "baseline_vs_advisory_MFE_MAE_24h",
+    "baseline_vs_advisory_plus4_plus10",
+    "baseline_TP1_to_advisory_SL_regression"
+  ],
+  "promotion": "NOT_IN_SCOPE; V1 decides only whether Timing Advisor merits further research."
+}

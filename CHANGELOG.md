@@ -1,3 +1,12 @@
+## 2026-10-04 — Spot V4 Timing Advisor V1 preregistered
+
+- Formalizes the useful MTF telemetry path as `SPOT_V4_TIMING_ADVISOR_V1`.
+- Timing Advisor has no entry-gate, READY, quality-ranking, risk-target, Telegram, BE, or runtime authority.
+- Existing BS remains owner of trade eligibility; advisor only searches for an earlier window that already passes existing canonical rules.
+- Existing telemetry weights are retained unchanged as a timing-support index, not a profitability/quality score.
+- All 18 previously outcome-seen symbols are excluded; a fresh deterministic 12-symbol holdout is frozen before outcome.
+- Candidate fallback is always the original frozen canonical plan, so telemetry cannot drop a valid candidate.
+
 ## 2026-10-04 — MTF quality/timing telemetry V1 holdout result
 
 - Completed frozen 6-symbol regression + 12-symbol outcome-blind holdout replay from pre-outcome SHA `acffa95ffc01788a927dd170c8ad2a6a780169cc`.
