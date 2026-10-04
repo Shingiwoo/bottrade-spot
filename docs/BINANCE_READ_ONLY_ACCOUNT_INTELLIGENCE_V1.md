@@ -1343,3 +1343,243 @@ Receipt:
 SPOT_V4_P6_ACCOUNT_PERFORMANCE_V1_1_EMPTY_FIAT-a4875a89-20261003T034253Z/
 deploy.receipt.json
 ~~~
+
+
+## Account Performance V2 incremental daily-ledger tracking — 2026-10-04
+
+A new tracked implementation plan is now frozen for replacing routine 29-day
+Account Performance replay with incremental forward accounting while preserving
+Binance-source auditability:
+
+```text
+docs/P6_ACCOUNT_PERFORMANCE_V2_INCREMENTAL_DAILY_LEDGER_PLAN.md
+```
+
+Key contract:
+
+```text
+normal path:
+  new Binance events only
+  -> persistent local ledger/accounting state
+  -> daily WIB primitives
+  -> weekly/monthly local aggregation
+
+current NAV:
+  bounded frequent refresh
+
+nightly:
+  bounded reconciliation
+
+full 29-day replay:
+  mismatch recovery / manual audit only
+```
+
+The tracked work is split into P0–P7, maximum 20 minutes per step. Every step
+must update the tracking document immediately after PASS with exact commit SHA,
+tests/evidence, completion time, runtime receipt when applicable, and unchanged
+BS/READY/BE execution authority. No later step may implicitly stand in for a
+missing earlier-step documentation update.
+
+This checkpoint is planning/tracking only. It does not itself alter Account
+Performance runtime behavior.
+
+
+## Account Performance V2 — P0 audit/design freeze — 2026-10-04
+
+P0 for `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2` is complete at the design/baseline level and remains read-only.
+
+Key frozen facts:
+
+- current V1 still rebuilds an aligned 29-day A2/A3.1/A3.2 evidence window on each operator refresh;
+- the accepted artifact sequence shows an observed ~93-second report-end-to-final-artifact span, with A3.2 accounting for most of that span;
+- current A3.2 has 103 candidate symbols in the accepted baseline and uses a 40-symbol per-run batch;
+- Binance `myTrades` remains symbol-scoped and supports `fromId` continuation;
+- Binance Daily Account Snapshot has current IP weight 2400 and is forbidden from the V2 hot path;
+- V2 forward ingestion prefers Spot User Data Stream account/order events and keeps incremental REST cursor recovery mandatory;
+- no Account, BS, READY, PAPER, Telegram, BE, scheduler, service or LIVE-order behavior changed in P0.
+
+The detailed schema, freshness thresholds, request budgets, parity baseline and bounded implementation touch-set are canonical in:
+
+`docs/P6_ACCOUNT_PERFORMANCE_V2_INCREMENTAL_DAILY_LEDGER_PLAN.md`.
+
+P0 does not authorize P1 until its exact implementation SHA is recorded in the tracking document and PR progress comment.
+
+
+## Account Performance V2 — P1 SQLite/bootstrap source checkpoint — 2026-10-04
+
+P1 adds the persistent local storage foundation only. It does not make V2 authoritative and does not call Binance.
+
+New storage authority:
+
+```text
+trade_events
+cashflow_events
+inventory_state
+nav_snapshots
+sync_state
+daily_summary
+bootstrap_runs
+```
+
+Key correctness properties:
+
+- trade insert + per-symbol cursor update are atomic;
+- exact duplicates are idempotent, conflicting duplicates fail closed;
+- schema newer than supported fails closed;
+- bootstrap is idempotent for identical accepted evidence and fails on same-cutoff evidence drift;
+- bootstrap never deletes forward events and never regresses a newer cursor;
+- secret-like fields are rejected before persistence;
+- P1 imports already-accepted evidence only; P2/P3 own new ingestion and P4/P5 own new accounting/aggregation behavior.
+
+No runtime/service/scheduler behavior is changed by the source checkpoint.
+
+
+## Account Performance V2 — P1 final acceptance — 2026-10-04
+
+P1 SQLite/bootstrap foundation is accepted at exact source SHA:
+
+`767e5d067529110ec96087239f815cc85dc9005b`
+
+Acceptance:
+
+```text
+focused tests = 10/10 PASS
+existing Account Intelligence regression = 47/47 PASS
+real accepted V1 bootstrap = 522 trade events + 1 cashflow event
+second bootstrap = ALREADY_APPLIED
+trade duplicate groups = 0
+cashflow duplicate groups = 0
+inventory seeds = 22
+daily seeds = 7
+DB mode = 0600
+parent mode = 0700
+secret scan = PASS
+canonical V2 runtime state created = NO
+```
+
+This is a source/storage acceptance only. Incremental Binance REST ingestion remains P2, User Data Stream remains P3, WAC/accounting remains P4, daily rollover remains P5, and runtime scheduler/UI cutover remains P6/P7.
+
+
+## Account Performance V2 — P2 final acceptance — 2026-10-04
+
+P2 incremental REST ingestion is accepted at exact source SHA:
+
+\`91a14b2e5fa9e7e12cc50516f40f96b89d28f4ff\`
+
+Acceptance:
+
+\`\`\`text
+P1+P2 focused tests = 18/18 PASS
+existing Account Intelligence regression = 47/47 PASS
+real accepted V1 cursor seed count = 50
+normal no-change requests = 10
+normal no-change rows received = 0
+normal no-change rows inserted = 0
+historical replay = NO
+Daily Account Snapshot = NOT USED
+duplicate page = zero duplicate economics
+restart from committed fromId = PASS
+cashflow overlap dedupe = PASS
+failed cashflow batch checkpoint advance = NO
+canonical V2 runtime state = NOT CREATED
+\`\`\`
+
+P2 remains source/read-only only. User Data Stream belongs to P3, WAC/accounting
+to P4, daily rollover to P5, and scheduler/UI/production cutover to P6/P7.
+
+
+## Account Performance V2 — P3 User Data Stream source checkpoint — 2026-10-04
+
+P3 adds read-only Spot User Data Stream ingestion and persistent gap recovery.
+
+\`\`\`text
+WebSocket API subscription
+-> execution/account event evidence
+-> executionReport TRADE -> same trade ledger identity as REST
+-> disconnect/termination -> persisted recovery_required
+-> bounded P2 GAP_RECOVERY batches
+-> cashflow REST recovery
+-> clear recovery_required only after completion
+\`\`\`
+
+SQLite schema is advanced to \`2.1.0\` / user_version \`2\` with a deduped
+\`stream_events\` evidence table. P3 does not make WebSocket events the WAC/PnL
+authority and does not mutate BS, READY, PAPER, Telegram, BE, or live orders.
+
+
+## Account Performance V2 — P3 final acceptance — 2026-10-04
+
+P3 User Data Stream + gap recovery is accepted at exact source SHA:
+
+\`f7c2c845e7dae62e4dbe88c0a398ec6899b157d9\`
+
+Acceptance:
+
+\`\`\`text
+P1+P2+P3 focused tests = 25/25 PASS
+existing Account Intelligence regression = 47/47 PASS
+schema migration 2.0.0 -> 2.1.0 = PASS
+executionReport TRADE persistence = PASS
+unknown/manual forward symbol capture = PASS
+stream/account event dedupe = PASS
+termination -> persisted recovery = PASS
+real V1 cursor recovery = 50 cursors in 20+20+10 batches
+canonical V2 runtime state = NOT CREATED
+runtime websocket package install = NO
+\`\`\`
+
+P3 remains read-only source acceptance only. P4 owns persistent WAC/accounting.
+
+
+## Account Performance V2 — P4 final acceptance — 2026-10-04
+
+P4 persistent WAC accounting is accepted at:
+
+\`fc2c770f73bd7037dc960439a8e1880d317ed8d7\`
+
+Key behavior:
+
+\`\`\`text
+BUY  -> inventory quantity/carrying cost update
+SELL -> WAC cost removal + realized_pnl_events
+base fee  -> adjusts received/disposed base
+quote fee -> adjusts cost/proceeds
+third fee -> FAIL CLOSED
+cashflow  -> never trading PnL
+\`\`\`
+
+Bootstrap now seeds \`accounting_cursor\` for all 50 accepted trade symbols. The
+22 V1 inventory seeds retain carrying cost and last-applied trade identity.
+First P4 no-change accounting cycle applied zero historical fills and created
+zero realized-PnL rows.
+
+Validation: 33/33 P1-P4 focused PASS, 47/47 existing Account Intelligence
+regression PASS, and frozen V1 WAC/fee parity fixtures PASS.
+
+No runtime accounting authority was activated.
+
+
+## Account Performance V2 — P5 final acceptance — 2026-10-04
+
+P5 Daily WIB summary/rollover is accepted at exact source SHA:
+
+\`54c4f2fb7fdb784c076406e5d2388eb0b2a5243f\`
+
+Behavior:
+
+\`\`\`text
+current WIB day -> PROVISIONAL
+prior WIB days  -> FINAL
+midnight rollover -> no cursor reset
+inventory/WAC -> carried forward unchanged
+daily trading PnL -> local realized_pnl_events
+fees -> local trade_events
+external cashflow -> separate from trading PnL
+weekly/monthly -> still P6
+\`\`\`
+
+Frozen V1 evidence parity produced 7 expected daily rows, 7 V2 rows, zero
+primitive mismatches and zero extra rows. Cursor and inventory state remained
+unchanged through refresh and rollover.
+
+P5 remains source/local-state acceptance only; no scheduler/runtime authority was enabled.

@@ -1,3 +1,59 @@
+## 2026-10-04 — P6 Account Performance V2 P5 acceptance
+
+- Accepted Daily WIB summary and rollover at exact source SHA \`54c4f2fb7fdb784c076406e5d2388eb0b2a5243f\`.
+- Added provisional current-day and finalized prior-day local daily primitives without Binance history replay.
+- Midnight rollover preserves trade cursor, accounting cursor and persistent WAC inventory.
+- Daily fees are derived locally from trade evidence; effective external USDT cashflow remains separate from trading PnL and internal transfers are excluded.
+- Corrected an acceptance-discovered edge case so pre-baseline 29-day trade timestamps do not create misleading zero-PnL historical daily rows.
+- Real frozen V1 parity: 7 expected rows, 7 V2 rows, 0 core primitive mismatches, 0 extra rows.
+- Validation: 38/38 P1-P5 focused tests PASS and 47/47 existing Account Intelligence regression PASS.
+- No canonical V2 runtime state, service/scheduler, BS, READY, PAPER, Telegram, BE or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P4 acceptance
+
+- Accepted persistent WAC accounting state at exact source SHA \`fc2c770f73bd7037dc960439a8e1880d317ed8d7\`.
+- Added schema 2.2.0/user_version 3 with \`realized_pnl_events\` and \`accounting_blocks\`.
+- Added persistent prior-day inventory carry, partial-fill WAC removal, realized SELL PnL, base/quote fee parity and third-asset fee fail-closed handling.
+- Bootstrap now seeds an accounting cursor for every accepted trade symbol; real V1 bootstrap had 50 accounting cursors and 22 inventory seeds, and the first no-change P4 cycle applied 0 historical fills.
+- Actual accepted A3.2 fee evidence: 234 base-fee, 286 quote-fee, 2 zero-fee, 0 third-asset-fee fills.
+- Validation: 33/33 P1-P4 focused tests PASS and 47/47 existing Account Intelligence regression PASS.
+- Cashflow remains separate from trading PnL. No runtime deployment, service/scheduler, BS, READY, PAPER, Telegram, BE, or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P3 acceptance
+
+- Accepted Spot User Data Stream + persisted gap recovery at exact source SHA \`f7c2c845e7dae62e4dbe88c0a398ec6899b157d9\`.
+- VPS validation: py_compile PASS, 25/25 combined P1+P2+P3 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- SQLite schema migration 2.0.0/user_version 1 -> 2.1.0/user_version 2 PASS with deduped \`stream_events\`.
+- \`executionReport\` TRADE persistence, unknown/manual forward symbol capture, event dedupe and termination-triggered recovery PASS.
+- Real accepted V1 evidence recovery processed all 50 seeded cursors in bounded 20+20+10 batches and cleared persisted recovery only after completion.
+- \`websocket-client\` was added to source requirements only; no runtime package install, service/scheduler, accounting authority, BS, READY, PAPER, Telegram, BE or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P3 User Data Stream checkpoint
+
+- Added read-only Binance Spot WebSocket API User Data Stream source with HMAC \`userDataStream.subscribe.signature\` subscription.
+- Added \`executionReport\` fill normalization into the same trade identity as REST, forward capture for previously unseen/manual symbols, and deduped account-event evidence.
+- Added persistent disconnect/termination recovery state and bounded P2 REST gap-recovery batching before stream health is considered restored.
+- Advanced V2 SQLite schema to 2.1.0/user_version 2 with \`stream_events\`.
+- Added bounded reconnect source runner and lightweight \`websocket-client\` runtime dependency.
+- Source checkpoint only: no runtime service/scheduler, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
+## 2026-10-04 — P6 Account Performance V2 P2 acceptance
+
+- Accepted bounded incremental REST ingestion at exact source SHA \`91a14b2e5fa9e7e12cc50516f40f96b89d28f4ff\`.
+- VPS validation: py_compile PASS, 18/18 combined P1+P2 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- Real accepted V1 bootstrap produced 50 trade cursors; a normal no-change P2 smoke used exactly 10 cursor-based requests and processed 0 historical rows.
+- Normal \`myTrades\` budget is 10 requests/cycle, gap recovery 20; unseeded symbols fail closed, duplicate pages add zero economics, restart resumes from committed cursor.
+- Cashflow overlap/dedupe and failed-batch checkpoint safety PASS.
+- No Daily Account Snapshot, canonical V2 runtime state, scheduler/service, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order behavior was activated.
+
+## 2026-10-04 — P6 Account Performance V2 P1 acceptance
+
+- Accepted SQLite/bootstrap foundation at exact source SHA \`767e5d067529110ec96087239f815cc85dc9005b\`.
+- VPS isolated validation: py_compile PASS, 10/10 P1 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- Real accepted V1 evidence bootstrapped locally with 522 trades, 1 cashflow row, 22 inventory seeds and 7 daily seeds; immediate rerun returned \`ALREADY_APPLIED\` with identical counts and zero duplicate groups.
+- DB/parent permissions validated as 0600/0700; WAL + foreign keys active; secret scan PASS.
+- No canonical V2 runtime state, service, scheduler, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order behavior was activated.
+
 ## 2026-10-04 — P7 K6 superseded identity + compact Live production acceptance
 
 - Deployed presentation and Custom Signal runtime SHA `1275ae8355685e323587f45508fb8a345393a3c1`.
