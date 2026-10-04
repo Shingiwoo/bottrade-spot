@@ -1,3 +1,22 @@
+## 2026-10-04 — Timing Advisor V2 stable-plan holdout result
+
+- Completed fresh 12-symbol outcome-blind V2 holdout from pre-outcome SHA `d09f062af312c5086a164a9891ccafef98510ee1`.
+- Stable-plan boundary worked: candidate recall 100% and zero baseline TP1-first -> advisory SL-first regressions.
+- Stable plan was found in 50% of holdout; 5/12 received earlier advice.
+- TP1-first improved 25.00% -> 33.33% and SL-first improved 75.00% -> 66.67%, but +4/+10 capture and MFE/MAE worsened.
+- V2 timing edge is therefore NOT DEMONSTRATED and V2 is NOT PROMOTABLE.
+- Next research question is execution-window maturity after stable-plan formation; do not retune V2 on this holdout.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
+## 2026-10-04 — Timing Advisor V2 stable-plan preregistered
+
+- V2 separates stable plan identity from execution timing advice.
+- A canonical-valid plan fingerprint must repeat on two consecutive closed-5M cutoffs before geometry is frozen.
+- Frozen geometry is entry zone + structural invalidation + TP1; later causal plan rebuilds may only verify identity continuity and cannot replace geometry.
+- Timing selection is now fully causal: first eligible supportive window after stabilization, not the hindsight-best window.
+- All 30 previously outcome-seen symbols are excluded; a fresh deterministic 12-symbol holdout is frozen before outcome.
+- No READY/PAPER/Telegram/BE/live-order/runtime/service/timer authority or mutation.
+
 ## 2026-10-04 — Timing Advisor V1 fresh holdout completed
 
 - Completed the preregistered fresh 12-symbol holdout from pre-outcome SHA `ef2124cfe01ec468bf5c33af1c8b3d62f3cad91f`.
