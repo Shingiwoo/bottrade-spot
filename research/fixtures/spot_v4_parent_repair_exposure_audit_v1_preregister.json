@@ -1,0 +1,66 @@
+{
+  "model": "SPOT_V4_PARENT_REPAIR_EXPOSURE_AUDIT_V1",
+  "schema_version": "1.0.0",
+  "frozen_before_audit": true,
+  "outcome_blind": true,
+  "purpose": "Measure whether the V4 parent-repair transition is operationally frequent enough to justify another predictive holdout.",
+  "population": {
+    "plan_bearing_symbols": 209,
+    "insufficient_stability_window_lt_10m": 107,
+    "eligible_ge_10m": 102
+  },
+  "sampling": {
+    "method": "deterministic stratified by pre-decision window duration using sha256('PARENT_REPAIR_EXPOSURE_AUDIT_V1|' + symbol)",
+    "strata": {
+      "10_60m": {"population": 22, "sample": 22},
+      "60_360m": {"population": 36, "sample": 12},
+      "360_720m": {"population": 15, "sample": 7},
+      "gt_720m": {"population": 29, "sample": 7}
+    },
+    "audit_symbols": [
+      "AMATBUSDT","AAOIBUSDT","SUSDT","MMTUSDT","BMTUSDT","EDENUSDT","NEIROUSDT","SFPUSDT",
+      "AGLDUSDT","CUSDT","INJUSDT","CGPTUSDT","IOSTUSDT","NMRUSDT","AXLUSDT","LSKUSDT",
+      "WALUSDT","FIDAUSDT","AIGENSYNUSDT","COWUSDT","VTHOUSDT","ORCAUSDT",
+      "ATUSDT","IDUSDT","WUSDT","MRNABUSDT","JOEUSDT","RAYUSDT","LISTAUSDT","QKCUSDT",
+      "PUNDIXUSDT","GENIUSUSDT","INTWBUSDT","ASRUSDT",
+      "POLYXUSDT","VANAUSDT","HOMEUSDT","KERNELUSDT","DGBUSDT","APTUSDT","IMXUSDT",
+      "HIVEUSDT","WDCBUSDT","OPGUSDT","RKLBBUSDT","AUDIOUSDT","THEUSDT","STGUSDT"
+    ]
+  },
+  "pre_decision_audit": {
+    "scan": "closed 5M cutoffs from decision_anchor_at through canonical baseline decision",
+    "stable_plan": "same canonical-valid fingerprint on 2 consecutive closed-5M cutoffs",
+    "state_exposure": "12H adverse + 4H formally repaired + 1H supportive/non-adverse + 15M supportive/non-adverse + 5M supportive/non-adverse",
+    "actionable_exposure": "state_exposure + fingerprint continuity + price inside frozen entry zone + canonical snapshot remains valid",
+    "outcomes_read": false
+  },
+  "post_decision_state_only": {
+    "eligible_symbols": "audit symbols that formed a pre-decision stable plan but did not reach full parent-repair state pre-decision",
+    "horizon": "24h after canonical baseline decision",
+    "cadence": "15m",
+    "purpose": "measure whether full parent-repair state arrives after canonical decision",
+    "plan_identity_or_trade_eligibility_asserted": false,
+    "outcomes_read": false
+  },
+  "metrics": [
+    "stable_plan_found_rate",
+    "12h_adverse_after_stability_rate",
+    "4h_formal_repair_under_12h_adverse_rate",
+    "full_parent_repair_state_pre_decision_rate",
+    "actionable_parent_repair_pre_decision_rate",
+    "full_parent_repair_state_post_decision_24h_rate",
+    "median_minutes_stability_to_4h_repair",
+    "median_minutes_4h_repair_to_full_alignment",
+    "median_minutes_full_alignment_relative_to_baseline_decision"
+  ],
+  "forbidden": [
+    "TP1",
+    "SL",
+    "MFE",
+    "MAE",
+    "profit",
+    "win_rate",
+    "outcome-based tuning"
+  ],
+  "decision_rule": "Use exposure frequency only to decide whether another fresh predictive holdout is operationally justified. Do not promote or tune canonical behavior from this audit."
+}

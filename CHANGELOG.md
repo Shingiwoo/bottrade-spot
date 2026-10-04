@@ -1,3 +1,13 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 preregistered
+
+- Added an outcome-blind exposure audit before any further predictive Timing Advisor iteration.
+- Frozen dataset population: 209 plan-bearing symbols; 107 have <10 minutes pre-decision and are structurally unable to satisfy the two-consecutive-5M stable-plan requirement.
+- Frozen deterministic stratified audit cohort: 48 of the 102 symbols with >=10-minute pre-decision windows.
+- Pre-decision audit measures stable-plan frequency, 12H adversity, formal 4H repair, full downstream alignment, and actionable in-zone exposure without reading TP/SL/MFE/MAE or profit outcomes.
+- Post-decision diagnostic is limited to symbols that formed a pre-decision stable plan but lacked full pre-decision repair; it scans state-only at 15-minute cadence for +24h and asserts no trade eligibility.
+- Audit may only decide whether another fresh predictive holdout is operationally justified; it cannot promote canonical behavior.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V4 Parent Repair Transition holdout result
 
 - Completed fresh 12-symbol V4 holdout from pre-outcome SHA `9f543f4b60a009e916a122d56d9c515dcbc5c727`.
