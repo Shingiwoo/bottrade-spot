@@ -18,8 +18,8 @@ fi
 mkdir -p "${STATE}"
 chmod 700 "${STATE}"
 
-ASOF_MS=$("${PY}" -c 'import time; print(int(time.time()*1000))')
 "${PY}" "${APP}/scripts/spot_v4_binance_account_current_snapshot_v1.py" --output "${NAV_TMP}"
+ASOF_MS=$("${PY}" -c 'import time; print(int(time.time()*1000))')
 "${PY}" "${APP}/scripts/spot_v4_binance_account_performance_v2_incremental_rest.py"   --db "${DB}" --cashflow-end-ms "${ASOF_MS}"
 "${PY}" "${APP}/scripts/spot_v4_binance_account_performance_v2_accounting.py"   --db "${DB}"
 "${PY}" "${APP}/scripts/spot_v4_binance_account_performance_v2_read_model.py"   --db "${DB}" --nav-file "${NAV_TMP}" --output "${OUT}" --as-of-ms "${ASOF_MS}"

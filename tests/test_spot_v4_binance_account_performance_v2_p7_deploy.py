@@ -16,3 +16,15 @@ def test_p7_rollback_disables_v2_and_restores_presentation():
     assert "96-account-performance-v2.conf" in s
     assert "PREVIOUS_PRESENTATION_TARGET" in s
     assert 'source_model"]!="SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL"' in s
+
+
+def test_v2_wrapper_timestamps_after_nav_refresh():
+    root=Path(__file__).resolve().parents[1]
+    for rel in (
+        "ops/run_spot_v4_binance_account_performance_v2.sh",
+        "ops/run_spot_v4_binance_account_performance_v2_shadow.sh",
+    ):
+        text=(root/rel).read_text()
+        nav=text.index("spot_v4_binance_account_current_snapshot_v1.py")
+        asof=text.index("ASOF_MS=")
+        assert nav < asof
