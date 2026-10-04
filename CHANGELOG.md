@@ -1,3 +1,14 @@
+## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 failed outcome gate
+
+- Completed frozen Stage 0 across all 24 fresh source symbols without inspecting outcomes.
+- Stable plan found in 21/24, but Policy A was evaluable in only 1/24 and LTF-leading in only 1/24; frozen >=8 / >=4 outcome-open gate failed.
+- Outcome replay is therefore prohibited.
+- Outcome-blind diagnostic showed 20/21 stable plans hit a canonical fingerprint generation break before baseline; median stable-to-break time was 5 minutes.
+- The Stage-0 bottleneck is canonical fingerprint continuity churn, not demonstrated scarcity of 15M+5M timing itself.
+- Do not tune fingerprint/gates on the same 24-symbol holdout and then open outcomes.
+- Next valid research is a separate outcome-blind plan-identity continuity diagnostic on a separate fresh cohort.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Predictive Holdout V1 Stage 0 implementation
 
 - Clarified pre-outcome stable-plan semantics before Stage 0: confirmation occurs on the second of two consecutive identical canonical fingerprints; frozen geometry is copied from that confirmation cutoff.
