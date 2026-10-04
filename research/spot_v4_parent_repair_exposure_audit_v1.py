@@ -668,10 +668,19 @@ def _summary(rows, population_meta):
 
 
 def _assert_outcome_blind(payload):
-    text = json.dumps(payload, sort_keys=True)
-    for key in FORBIDDEN_OUTPUT_KEYS:
-        if f'"{key}"' in text:
-            raise RuntimeError(f"forbidden outcome key present: {key}")
+    def walk(value, *, path="root"):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key in FORBIDDEN_OUTPUT_KEYS:
+                    raise RuntimeError(
+                        f"forbidden outcome key present: {path}.{key}"
+                    )
+                walk(child, path=f"{path}.{key}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                walk(child, path=f"{path}[{index}]")
+
+    walk(payload)
 
 
 def run(

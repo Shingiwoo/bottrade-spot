@@ -192,3 +192,11 @@ def test_row_checkpoint_rejects_outcome_metric_even_with_valid_hash(tmp_path):
     )
     assert loaded is None
     assert status == "OUTCOME_BLIND_GUARD_FAIL"
+
+
+def test_outcome_blind_guard_allows_policy_metadata_values():
+    m._assert_outcome_blind({
+        "forbidden_outcome_metrics": ["MFE_24h", "SL_first"],
+        "note": "MFE_24h is forbidden",
+        "rows": [{"symbol": "TESTUSDT"}],
+    })
