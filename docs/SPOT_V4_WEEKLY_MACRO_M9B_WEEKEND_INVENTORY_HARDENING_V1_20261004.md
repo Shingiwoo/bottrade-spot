@@ -170,3 +170,37 @@ evidence remains causal and M7 remains conservative.
 The W41 canary still MUST NOT be closed until required reaction evidence is
 available. If transmission markets are closed, the correct state is
 WAIT_REACTION_MARKET_OPEN, not a fabricated revision.
+
+
+## W41 OPEC official reconciliation event — production evidence
+
+Exact recovery capability deploy:
+
+DEPLOY_SHA=03b3371766b4135a5f1863066fadd3922a09b161
+TARGETED_M2_M3_M4_M7_M9D_TESTS=82/82_PASS
+RUNTIME_PARITY=2/2_PASS
+SERVICE_RESTART=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+
+Official OPEC reconciliation state:
+
+event_id=WKND-OPEC-2026-10-04
+event_state_id=MES-d87e6bff216be48071c6e666
+lifecycle=OFFICIAL_ACTUAL
+actual_status=OFFICIAL_VERIFIED
+official_first_observed_at=2026-10-04T18:50:38Z
+actual=MAINTAIN_SEPTEMBER_2026_REQUIRED_PRODUCTION_FOR_NOVEMBER_2026
+reconciliation_only=true
+reconciliation_reason=OMITTED_WEEKEND_INVENTORY
+time_basis=FIRST_OFFICIAL_OBSERVED_AT
+
+The frozen baseline remains unchanged. The result records what the official
+publisher actually announced and does not infer a directional BTC surprise.
+
+M3_REACTION_STATUS=WAIT_REACTION_MARKET_OPEN
+M7_REVISION_STATUS=NOT_EVALUATED_UNTIL_CAUSAL_REACTION
+M9D_CANARY_CLOSEOUT=WAIT_REACTION_MARKET_OPEN
+
+The next step is causal post-open transmission evidence. No revision or canary
+closeout may be fabricated before that evidence exists.
