@@ -963,10 +963,22 @@ def validate_weekly_source_packet(
     if not isinstance(weekend_gate, Mapping):
         errors.append("weekend_blocking_gate:MAPPING_REQUIRED")
     else:
-        if weekend_gate.get("inventory_verified") is not True:
-            errors.append("weekend_blocking_gate.inventory_verified:MUST_BE_TRUE")
-        if weekend_gate.get("inventory_status") != "VERIFIED":
-            errors.append("weekend_blocking_gate.inventory_status:MUST_BE_VERIFIED")
+        inventory_verified = weekend_gate.get("inventory_verified")
+        inventory_status = weekend_gate.get("inventory_status")
+        if inventory_verified not in {True, False}:
+            errors.append("weekend_blocking_gate.inventory_verified:BOOLEAN_REQUIRED")
+        if inventory_status not in {"VERIFIED", "UNVERIFIED"}:
+            errors.append("weekend_blocking_gate.inventory_status:INVALID")
+        if inventory_verified is True and inventory_status != "VERIFIED":
+            errors.append("weekend_blocking_gate.inventory_status:VERIFIED_REQUIRED")
+        if inventory_verified is False and inventory_status != "UNVERIFIED":
+            errors.append("weekend_blocking_gate.inventory_status:UNVERIFIED_REQUIRED")
+        if (
+            inventory_verified is not True
+            and isinstance(complete, Mapping)
+            and complete.get("gate_status") == "READY_FOR_REASONING"
+        ):
+            errors.append("weekend_blocking_gate:UNVERIFIED_CANNOT_BE_READY")
     authority = data.get("authority")
     if not isinstance(authority, Mapping):
         errors.append("authority:MAPPING_REQUIRED")
