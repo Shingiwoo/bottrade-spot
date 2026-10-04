@@ -1,3 +1,13 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 2 timebox stop
+
+- Committed semantics-preserving execution optimization before rerun at SHA `9ed5315ae208f666903e15843c6baa9f092c927f`.
+- Cached MTF Trendline stack passed exact parity tests against original V4 semantics.
+- Historical replay frame cache completed 48/48 symbols; execution-source metadata is excluded from semantic result hash.
+- Optimized audit remained healthy/CPU-bound but still did not complete inside the project session timebox.
+- Process was explicitly stopped; no result file or partial evidence is accepted.
+- Next session must reuse the frozen cohort/methodology and complete frame cache; further changes may optimize computation only.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 execution optimization
 
 - Added semantics-preserving causal Trendline20 state caching keyed by the last causally available candle index per timeframe.
