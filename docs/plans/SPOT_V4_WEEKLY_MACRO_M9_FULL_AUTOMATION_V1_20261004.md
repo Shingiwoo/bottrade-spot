@@ -2192,5 +2192,43 @@ No M9 feature flag is enabled by this change.
 No M1 publish or reasoning request is executed.
 
 M9A=COMPLETE
-M9B=SOURCE_IMPLEMENTED_PREDEPLOY
+M9B=COMPLETE
 M9C=NOT_STARTED
+
+---
+
+# 76. M9B final controlled-deploy closeout — 2026-10-04
+
+M9B Weekly Source Packet / Verification is complete and controlled-deployed
+from exact SHA f46ee6a2348761c137729c43cb18e29b1236452f.
+
+Acceptance:
+- targeted M9B 24/24 PASS;
+- relevant M1-M9B regression 151/151 PASS;
+- stage parity 2/2 PASS;
+- runtime parity 2/2 PASS;
+- isolated immutable source-packet publish PASS;
+- deployed CLI live BTC reuse smoke PASS;
+- production source packet publication NO;
+- production source pointer creation NO;
+- M9 environment flags set 0;
+- duplicate Binance collector NO;
+- Unified BS and Custom Signal timers unchanged;
+- legacy Macro Shadow remains inactive;
+- Live Root, Candidate and Custom Signal endpoints HTTP 200;
+- no service/timer/restart;
+- no M1 publish or M1-M8 pointer mutation;
+- no READY/Paper/canonical Telegram/BE/LIVE mutation.
+
+The capability is deployed dark. A real production source packet remains gated
+on verified provider inputs rather than being fabricated from missing calendar
+or cross-market evidence.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9B-f46ee6a2-20261004T025459Z/deploy.receipt.txt
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=NOT_STARTED
+NEXT=M9C_REASONING_BRIDGE

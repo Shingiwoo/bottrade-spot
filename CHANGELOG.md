@@ -4414,3 +4414,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Added seven-day calendar, source provenance/freshness, historical-series,
   cross-market, event-cluster, completeness and weekend-blocking gates.
 - Kept reasoning outputs null/REQUIRES_REASONING and all trading authority NONE.
+
+## 2026-10-04 — Weekly Macro M9B final production closeout
+
+- Controlled-deployed M9B from exact Git SHA f46ee6a2348761c137729c43cb18e29b1236452f.
+- Confirmed targeted 24/24 PASS, relevant M1-M9B regression 151/151 PASS and
+  runtime parity 2/2.
+- Confirmed isolated immutable source-packet publish and live BTC collector
+  reuse without creating a second Binance collector.
+- Production source-packet publication remains intentionally off until verified
+  seven-day calendar and cross-market source evidence is available.
+- Closed M9B. Next phase: M9C Reasoning Bridge.
