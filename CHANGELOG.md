@@ -1,3 +1,13 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 Session 2 progress
+
+- Added and committed max-3-worker per-symbol checkpoint/resume execution before rerun at SHA `5915b31038df456fa701d90ed6d5c5c9adb35fac`.
+- Regression suite passed 19/19 before execution.
+- Frozen outcome-blind audit reached 47/48 validated symbol checkpoints before the project timebox stop.
+- Post-stop validation reported 47 HIT / 1 MISS; only AUDIOUSDT remains.
+- Final result file is absent and partial checkpoints remain non-evidence.
+- Next session should resume the same audit and compute only AUDIOUSDT.
+- No cohort/state/cadence/threshold/canonical/runtime semantics changed.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 execution resume
 
 - Added max-3-worker per-symbol parallel execution for the frozen Normal Timing exposure audit.
