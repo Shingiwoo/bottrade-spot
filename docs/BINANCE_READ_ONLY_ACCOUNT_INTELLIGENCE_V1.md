@@ -1614,3 +1614,25 @@ does not round persisted or displayed accounting values.
 
 The only remaining acceptance blocker is raw fiat-payment event provenance for
 V1 cash-out parity.
+
+
+## Account Performance V2 — P6 fiat provenance source checkpoint
+
+Fiat cash-out source support is implemented through exact head
+\`7db0a0a429f173430e8d12b3b0dda637459ff833\`.
+
+Operator evidence matched V1 exactly:
+
+\`\`\`text
+weekly = 57.29150544 USDT
+MTD    = 20.29150544 USDT
+2026-09-29 WIB = 37.0 USDT
+2026-10-02 WIB = 20.29150544 USDT
+\`\`\`
+
+V2 now supports incremental fiat-sell ingestion and idempotent sanitized
+historical provenance import. Raw order numbers are not persisted. Full
+focused/account/web regression is 99/99 PASS.
+
+P6 remains blocked only because the sanitized provenance file is root:root 0600
+and is not readable by SentinelX for exact-row import/parity acceptance.
