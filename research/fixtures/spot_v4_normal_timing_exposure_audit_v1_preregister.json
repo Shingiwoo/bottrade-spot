@@ -1,0 +1,63 @@
+{
+  "model": "SPOT_V4_NORMAL_TIMING_EXPOSURE_AUDIT_V1",
+  "schema_version": "1.0.0",
+  "frozen_before_audit": true,
+  "outcome_blind": true,
+  "purpose": "Measure whether normal 15M-primary + 5M-execution timing is frequent enough, and whether waiting for 1H alignment creates material latency, before any predictive holdout.",
+  "source_reconciliation": {
+    "sop_v2_1_default": "1H setup authority; 15M primary entry; 5M execution",
+    "current_spot_v4_git_contract": "1H macro/secondary context; 15M structural owner/entry permission; 5M execution refinement; 1H not a default hard blocker",
+    "audit_policy": "measure both 15M-primary readiness and stricter 1H-aligned IDEAL separately; do not silently collapse the two authorities"
+  },
+  "population": {
+    "source": "same frozen 48-symbol deterministic stratified cohort as Parent Repair Exposure Audit V1",
+    "stable_plan_anchor_source": "validated 48/48 outcome-blind parent-repair checkpoint rows",
+    "stable_plan_found_in_parent_audit": 33
+  },
+  "state_definitions": {
+    "NORMAL_PARENT_CLEAR": "4H available and non-adverse AND (12H unavailable OR non-adverse)",
+    "PRIMARY_READY_15M5M": "NORMAL_PARENT_CLEAR + 15M supportive/non-adverse + 5M supportive/non-adverse; 1H is observed but not required",
+    "ALIGNED_IDEAL": "PRIMARY_READY_15M5M + 1H supportive/non-adverse",
+    "LTF_LEADING": "PRIMARY_READY_15M5M while 1H is not yet supportive/non-adverse"
+  },
+  "scan": {
+    "start": "first validated stable-plan timestamp from parent-repair outcome-blind checkpoint",
+    "end": "canonical baseline decision timestamp",
+    "cadence": "closed 5M cutoffs",
+    "trade_outcomes_read": false,
+    "plan_geometry_recomputed": false,
+    "trade_actionability_asserted": false,
+    "purpose": "state availability and latency only"
+  },
+  "metrics": [
+    "stable_plan_anchor_count",
+    "normal_parent_clear_count",
+    "primary_ready_15m5m_count",
+    "aligned_ideal_count",
+    "ltf_leading_count",
+    "median_primary_ready_lead_vs_baseline_minutes",
+    "median_aligned_ideal_lead_vs_baseline_minutes",
+    "median_primary_to_1h_alignment_minutes",
+    "primary_ready_without_predecision_1h_alignment_count",
+    "primary_ready_at_least_15m_before_1h_alignment_count"
+  ],
+  "decision_rule": {
+    "predictive_holdout_justified_if": [
+      "PRIMARY_READY_15M5M appears in at least 8 stable-plan symbols",
+      "AND at least 4 symbols show material 1H-wait latency: >=15 minutes later alignment or no 1H alignment before baseline"
+    ],
+    "if_not_met": "do not spend a fresh predictive holdout on 15M-primary versus 1H-aligned timing",
+    "if_met": "preregister a fresh outcome-based holdout comparing 15M-primary timing versus 1H-aligned timing using frozen plan geometry"
+  },
+  "forbidden": [
+    "TP1",
+    "SL",
+    "MFE",
+    "MAE",
+    "profit",
+    "win_rate",
+    "expectancy",
+    "canonical promotion",
+    "runtime mutation"
+  ]
+}

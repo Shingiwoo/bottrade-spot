@@ -1,3 +1,13 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 preregistered
+
+- After Parent Repair exposure proved rare, added a new outcome-blind audit for the common timing path.
+- The audit explicitly separates current Spot V4 Git authority (15M structural owner, 5M execution, 1H secondary) from the SOP v2.1 default hierarchy instead of silently collapsing them.
+- Frozen states: NORMAL_PARENT_CLEAR, PRIMARY_READY_15M5M, ALIGNED_IDEAL, and LTF_LEADING.
+- Uses the same 48-symbol stratified outcome-blind cohort and the validated first stable-plan timestamps from the completed Parent Repair audit.
+- No plan actionability or trade outcome is asserted; the audit measures state frequency and 1H-wait latency only.
+- Predictive holdout requires >=8 PRIMARY_READY symbols and >=4 material 1H-wait latency cases before any outcome-based study is justified.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 completed 48/48
 
 - Completed the frozen outcome-blind Parent Repair Exposure Audit V1 across all 48 deterministic stratified audit symbols.
