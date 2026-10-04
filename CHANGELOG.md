@@ -1,3 +1,13 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 Session 4 resumable progress
+
+- Added and committed per-symbol outcome-blind checkpoint/resume before rerun at SHA `31c300ddc850e556d7551d126814c2e47f5d3d36`.
+- Checkpoints validate audit-definition SHA, semantics version, symbol, per-timeframe frame SHA256, row SHA256, and outcome-blind guard.
+- Rerun persisted 20/48 validated symbol rows before the project timebox stop.
+- Final audit result remains absent; checkpoint rows are work state only and are not interpreted as evidence.
+- Process was explicitly stopped; post-stop validation reported 20 HIT / 28 MISS.
+- Next session should resume the same frozen audit and compute only the 28 missing symbols.
+- No cohort/state/cadence/metric/canonical/runtime semantics changed.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 per-symbol resume
 
 - Added atomic per-symbol outcome-blind checkpoint persistence so completed audit rows survive project timebox stops.
