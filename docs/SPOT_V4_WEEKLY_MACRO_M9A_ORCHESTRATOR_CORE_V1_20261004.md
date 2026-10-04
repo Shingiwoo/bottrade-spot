@@ -161,3 +161,15 @@ LIVE_ORDER_CHANGE           = NO
 ~~~
 
 M9B and later phases remain NOT DONE.
+
+## Expired weekly-preflight guard
+
+Before M9A closeout, an additional scheduler edge case was fixed: a Sunday tick
+after the configured weekly_last_retry_wib no longer creates an already
+expired WEEKLY_PREFLIGHT job. Expired persisted jobs are also excluded from
+next_due_job_at.
+
+This prevents stale overdue pointers after late startup/reboot. It does not
+execute external work and does not change any M1-M8 pointer or authority.
+
+Targeted M9A after repair: 17/17 PASS.

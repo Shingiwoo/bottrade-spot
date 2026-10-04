@@ -4387,3 +4387,9 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Integrated a fail-open local automation tick at the start of the existing
   Unified BS cadence without adding a timer/service/daemon.
 - All M9 automation/publish flags remain disabled by default.
+
+## 2026-10-04 — M9A expired weekly-preflight guard
+
+- Prevented late Sunday startup after weekly_last_retry_wib from persisting an
+  already-expired weekly preflight job.
+- Excluded expired pending jobs from the operational next-due pointer.

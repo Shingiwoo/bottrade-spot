@@ -261,3 +261,37 @@ def test_runner_sidecar_disabled_is_local_and_side_effect_free(tmp_path: Path):
     assert result["network_call_count"] == 0
     assert result["pointer_mutation"] is False
     assert not (tmp_path / "research" / "spot_v4_weekly_macro_context_v1").exists()
+
+
+def test_weekly_preflight_after_last_retry_does_not_create_expired_job(tmp_path: Path):
+    root = tmp_path / "weekly"
+    late = datetime(2026, 10, 4, 17, 0, tzinfo=UTC)  # Monday 00:00 WIB? Sunday 24:00 boundary; use explicit config below
+    result = automation_tick(
+        state_root=root,
+        now=datetime(2026, 10, 4, 16, 45, tzinfo=UTC),  # Sunday 23:45 WIB
+        config=enabled_config(weekly_auto=True),
+    )
+    assert result["status"] == "NOOP_NOT_DUE"
+    assert result["jobs_created"] == 0
+    assert result["due_job_count"] == 0
+    assert not list((root / "automation" / "due_jobs").glob("*.json"))
+
+
+def test_expired_job_is_ignored_by_next_due_pointer(tmp_path: Path, monkeypatch):
+    from screener_v33.spot_v4 import macro_automation_v1 as m
+    root = tmp_path / "weekly"
+    job = build_due_job(
+        job_type="EVENT_CHECKPOINT",
+        week_id="2026-10-05/2026-10-11",
+        due_at=NOW - timedelta(hours=2),
+        expires_at=NOW - timedelta(hours=1),
+        event_id="EV-EXPIRED",
+        checkpoint="T+5M",
+    )
+    persist_due_job(root, job)
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW if tz is not None else NOW.replace(tzinfo=None)
+    monkeypatch.setattr(m, "datetime", FrozenDateTime)
+    assert m.next_due_job_at(root) is None
