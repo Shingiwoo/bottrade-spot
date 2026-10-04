@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.7.0**
+VERSION: **1.8.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -304,3 +304,22 @@ ready_effect=NONE
 execution_effect=NONE
 
 M4 does not add UI, alert routing, revision publishing, or accuracy scoring.
+
+
+## Weekly Macro revision / reforecast bridge — v1.8
+
+MACRO-M7 adds SPOT_V4_MACRO_REVISION_V1 and upgrades SPOT_V4_CURRENT_MACRO_CONTEXT_V1 to schema 1.1.0.
+
+The frozen M1 baseline remains immutable. Operator/ChatGPT reasoning may publish only a new immutable revision in sequence: FROZEN_BASELINE → REVISION_1 → REVISION_2 → ...
+
+Each revision binds its active baseline/week, revision number, parent revision identity/hash, source Macro Context identity/as-of, source event/reaction identity, operator reasoning provenance, path status, optional path overrides, and NONE authority fields.
+
+The active pointer is mutable; revision bodies are not. Publishing a later revision never overwrites the baseline or an earlier revision.
+
+REFORECAST_REQUIRED is conservative and observational. Explicit causal reaction evidence such as catalyst failure, negative-catalyst absorption, or rates/DXY catalyst conflict can request another operator reforecast. The system does not automatically convert that request into REBASE. path_status changes only after an operator-authored revision is validated and activated.
+
+An active revision consumes only the exact event/reaction identities cited by that revision. Later causal reaction evidence may raise a new reforecast request. Future revisions are never backfilled into an earlier context.
+
+Missing/ambiguous evidence remains unresolved rather than inferred. Macro revision and reforecast state remain additive telemetry: decision_authority=NONE, ready_effect=NONE, execution_effect=NONE.
+
+M7 creates no candidate engine, READY owner, alert engine, service, timer, BE path, or LIVE-order path.

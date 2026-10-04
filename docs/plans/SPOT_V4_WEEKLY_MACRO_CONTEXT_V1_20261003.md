@@ -3201,3 +3201,19 @@ macro_context_at_trigger=UNAVAILABLE and trigger_authority=NONE, which is the
 correct behavior while production Weekly Macro baseline remains inactive.
 
 M7 Revision/Reforecast is next. M8 Accuracy Audit remains NOT DONE.
+
+---
+
+## 78. MACRO-M7 implementation predeploy — 2026-10-04
+
+MACRO-M7 source implementation is complete.
+
+Implemented: REFORECAST_REQUIRED conservative evaluator; operator/ChatGPT revision publication; immutable REVISION_n chain; sequential parent identity/hash enforcement; active revision pointer; Current Macro Context 1.1.0 revision consumption; exact event/reaction consumption and future-revision guard.
+
+The reforecast evaluator never changes path_status by itself. REBASE/FAILED requires a validated operator revision. Baseline and prior revision bodies remain immutable.
+
+Validation: M7 + M4 targeted 17/17 PASS; M1–M7 + Unified Market Context relevant regression 94/94 PASS; Python compile PASS; git diff --check PASS.
+
+No real production revision is activated while the production Weekly Macro baseline remains inactive.
+
+M8 Accuracy Audit remains NOT DONE.
