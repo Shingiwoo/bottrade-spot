@@ -4467,3 +4467,14 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
   runtime parity 3/3 and one natural Unified BS cycle.
 - Kept all M9 flags off, AUTO_PUBLISH disabled and M1 active pointer absent.
 - M9D remains canary-pending; broad auto-publish is still locked.
+
+
+## 2026-10-05 — Live UI WIB + Macro Compact V1
+
+- Normalized Macro Next Event display through the Asia/Jakarta presentation
+  contract and explicit WIB suffix.
+- Replaced raw Weekly Macro array stringification with a compact human-readable
+  two-item summary plus remainder count.
+- Humanized macro states only on the presentation surface.
+- Kept API payloads, selection, blockers, READY, Paper, Telegram, BE and LIVE
+  execution unchanged.
