@@ -2307,3 +2307,42 @@ M9B=COMPLETE
 M9C=COMPLETE
 M9D=NOT_STARTED
 NEXT=M9D_WEEKLY_AUTO_PUBLISH_ACTIVATION_VERIFIER
+
+
+---
+
+# 79. M9D implementation predeploy — 2026-10-04
+
+M9D Weekly Auto-Publish / Activation Verifier implementation is complete.
+
+Implemented:
+- exact candidate-specific canary authorization;
+- existing M1 publish_baseline() reuse;
+- immutable baseline_id/hash activation receipt;
+- AUTO_PUBLISH default-off guard;
+- wait for baseline valid_from;
+- natural UMC-cycle verification;
+- M4 baseline identity and authority verification;
+- UMC additive-only / mutation-boundary verification;
+- M5 presentation-only verification via bounded localhost call;
+- hard-failure active-pointer rollback;
+- immutable rollback evidence;
+- broad auto-publish lock until verified real canary;
+- M9A integration only when SPOT_V4_MACRO_AUTO_PUBLISH=true.
+
+Validation:
+- M9D targeted 30/30 PASS;
+- relevant M1-M9D regression 212/212 PASS;
+- disabled probe 0.003800 ms/tick across 1000 calls;
+- zero network calls when disabled;
+- Python compile PASS;
+- git diff --check PASS.
+
+No production candidate exists yet, therefore no real baseline canary is
+fabricated in this phase.
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=COMPLETE
+M9D=IMPLEMENTED_PREDEPLOY_CANARY_PENDING
+M9E=NOT_STARTED
