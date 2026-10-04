@@ -4363,3 +4363,10 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Deployed M7 revision/reforecast capability from exact SHA ebf6c3bb86dc9482f643787ea9a6423e685dd4f2.
 - Runtime/source parity 3/3 and isolated immutable revision-chain smoke passed.
 - Natural UMC cycle now emits Current Macro Context schema 1.1.0; no real revision was activated because the production Weekly Macro baseline remains inactive.
+
+## 2026-10-04 — Weekly Macro M8 Accuracy Audit
+
+- Added immutable post-week Weekly Macro accuracy auditing with separated DATA, TRANSMISSION, BTC reaction and technical/path metrics.
+- Missing evidence remains UNAVAILABLE and overall combined accuracy scoring is forbidden.
+- Added post-week timing, official-actual conflict, immutable publication and no-hindsight guards.
+- No new collector, service, timer, alert engine, READY authority, BE path, or LIVE-order authority.
