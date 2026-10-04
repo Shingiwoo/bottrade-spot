@@ -1,3 +1,180 @@
+## 2026-10-05 — P7 Account Performance V2 production acceptance
+
+- Completed exact-SHA production cutover at `bd30faee84ba416bd2ebf9e648923591f23f6477`.
+- Production Account Web now serves `SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL` with FRESH NAV.
+- 3-minute incremental refresh and nightly bounded reconciliation timers are enabled and active.
+- Natural production timer cycle PASS; reconciliation PASS; known opening-basis exclusion count 1; unexpected blocks 0; full replay required/executed false/false.
+- Verified rollback to the prior V1 presentation release, then final recutover back to the exact V2 SHA.
+- No BS, READY, PAPER, Telegram, BE or LIVE-order authority changed.
+
+## 2026-10-05 — P7 reconciliation lock and transactional cutover hardening
+
+- Fixed reconciliation systemd lock failure under `ProtectSystem=strict` by moving all Account Performance V2 scheduler locks to one shared writable state lock.
+- Preserved systemd hardening; no broad `/run` write permission was added.
+- Full P1–P7 regression now 113/113 PASS; shared state lock creation and clean-environment reconciliation both PASS.
+- Hardened cutover ordering so Web V2 drop-in/presentation changes occur only after production refresh and reconciliation service preflights pass.
+- Cutover now fails closed on an unrecorded pre-existing Web V2 drop-in; rollback clears the active marker only after verified V1 restore.
+- Production Web remained V1 and timers remained OFF after the failed preflight.
+
+## 2026-10-05 — P7 final cutover sync
+
+- Merged latest main `9184770c8c879beb7ff881bff2d565ec86fa8ce0` at `6aea0d85beb0936d916e0da5a3dc07fd583966ed` before root cutover.
+- Post-merge Account P1-P7 regression 110/110 PASS; macro-event delta regression 19/19 PASS.
+- Service-only retry remains PASS; production Web remains V1 and V2 timer remains OFF.
+
+## 2026-10-05 — P7 service-only retry acceptance
+
+- Root operator retry of `spot-v4-account-performance-v2.service` completed successfully with `SERVICE_START_RC=0`.
+- Read model PASS/FRESH with 2.022-second NAV age; bounded reconciliation PASS; known opening-basis block count 1; unexpected blocks 0; no full replay required/executed.
+- V2 production timer remained disabled/inactive and production Web source remained V1.
+- Merged latest main `03b3371766b4135a5f1863066fadd3922a09b161` at `30fb2de7a027a56d08c0a6beb6bb57a5b46ebd3f`.
+- Post-merge Account P1-P7 regression 110/110 PASS; changed macro-event regression 19/19 PASS.
+
+## 2026-10-05 — P7 final latest-main pre-cutover checkpoint
+
+- Merged latest main `2c57c0ad0dfc680be6af1195f16f3f82d1f474e3` at `3a60158d3c03fee5634148f2ec58d668b8231af9`.
+- Account P1–P7 regression 110/110 PASS; upstream changed UI regression 33/33 PASS.
+- Systemd Python-path fix remains validated under clean environment.
+- Production Web remains V1; next root step is service-only retry before full cutover.
+
+## 2026-10-05 — P7 systemd runtime Python path fix
+
+- Fixed Account Performance V2 systemd wrappers to export the canonical runtime app root in PYTHONPATH.
+- First root cutover failed safely before Web/presentation cutover with ModuleNotFoundError for screener_v33; no production V2 activation occurred.
+- Fix source SHA: `e1187014a6ad9ea8a8734c5aff1d27b7b2cf94dc`.
+- Full P1–P7 regression: 110/110 PASS; systemd verification PASS.
+- Production/shadow/reconciliation runtime wrapper hash parity PASS.
+- Nightly reconciliation wrapper executed successfully under a clean environment with no externally supplied PYTHONPATH.
+
+## 2026-10-05 — P7 latest-main realignment checkpoint
+
+- Merged latest main `d9c5354e10323cf4d77cdcefc960dea557b9845e` into P7 branch at `e866a84df93f657183931066a71da8c46c0dbc9f`.
+- Upstream delta was Live UI macro/Telegram presentation work; no Account Performance V2 source conflict.
+- Post-merge Account P1–P7 regression 109/109 PASS; changed upstream UI regression 25/25 PASS.
+- Production V2 remains OFF pending root-controlled cutover.
+
+## 2026-10-05 — P7 persistent opening-basis accounting guard
+
+- Added persistent `OPENING_BASIS_REQUIRED_POSITIVE_CURRENT_QTY` guard before WAC processing.
+- Guard seeding uses accepted A2 Spot + Flexible current quantity only for cursor symbols lacking trusted inventory/carrying cost.
+- Future fills cannot clear the guard, advance accounting cursor, create inventory or emit realized PnL while basis remains unknown.
+- Known opening-basis exclusions no longer trigger pointless automatic full replay; unexpected accounting blocks still escalate.
+- Canonical acceptance: 1 guard seeded, 27 zero-current cursor-only symbols left unblocked, 0 unexpected blocks, nightly reconciliation PASS.
+- Full P1–P7 regression: 109/109 PASS. Web V2 and production timers remain OFF pending root cutover.
+
+## 2026-10-05 — P7 opening-basis production blocker
+
+- Pre-cutover audit found 1 cursor-seeded symbol with positive current quantity but no inventory/carrying-cost seed.
+- Production cutover was stopped to prevent a future fill from incorrectly initializing WAC from zero.
+- 27 other cursor-only symbols had zero current quantity and do not present the same opening-basis risk.
+- Runtime V2 source/state staging remains intact; Web V2 gate and production timers remain OFF.
+
+## 2026-10-05 — P7 NAV timestamp ordering fix
+
+- Fixed production/shadow wrapper ordering so A2 NAV refresh completes before the read-model `ASOF_MS` is captured; prevents first-cycle selection of an older/missing NAV snapshot.
+- Final pre-cutover source SHA: `21adf479788351929959c6d798fb850eb6584b1b`.
+- Final P1–P7 regression: 106/106 PASS; runtime wrapper hash parity PASS.
+- No production timer/Web V2 cutover performed; root-controlled cutover remains pending.
+
+## 2026-10-05 — P7 Account Performance V2 pre-cutover checkpoint
+
+- Added nightly bounded reconciliation with escalation-only full replay semantics; automatic full replay is forbidden.
+- Added exact-SHA production cutover and rollback scripts plus production 3-minute refresh units.
+- P7 focused tests 5/5 PASS; full P1–P7 source regression 105/105 PASS; systemd verification PASS.
+- Runtime source parity at SHA `11ebb894824b097d8ece5154bc9b86bf668400c3` PASS.
+- Canonical V2 SQLite bootstrap/reconciliation PASS; `full_replay_required=false`.
+- Production timer/Web V2 gate/presentation cutover remain OFF pending root-controlled cutover and rollback verification.
+
+## 2026-10-05 — P6 Account Performance V2 P6 acceptance
+
+- Accepted weekly/monthly local aggregation, NAV freshness, gated V2 Account Web read model and shadow scheduler source at exact SHA `e31d03bad344a9d2e3dfe51e80100e74ac2993fc`.
+- Final validation: P6 integration 8/8 PASS; full P1–P6 + Account/Web regression 100/100 PASS; systemd unit/timer verification PASS.
+- Live read-only NAV benchmark: 2462.990 ms, valuation complete, history ingestion disabled.
+- Explicit period parity tolerance: `1E-24 USDT`; observed maximum residual `2E-26 USDT`.
+- Fiat provenance matched V1 exactly: weekly 57.29150544 USDT, MTD 20.29150544 USDT; end-to-end Daily WIB -> weekly/monthly parity PASS.
+- V2 Web gate remains OFF by default. No runtime service/timer installation, production cutover, or BS/READY/PAPER/Telegram/BE/LIVE-order mutation occurred. P7 remains pending.
+
+## 2026-10-04 — P6 Account Performance V2 fiat provenance source checkpoint
+
+- Added bounded incremental Binance fiat-sell cashflow ingestion and sanitized historical provenance import.
+- Operator evidence matched frozen V1 cash-out exactly: weekly 57.29150544 USDT, MTD 20.29150544 USDT, with WIB allocation 37.0 on 2026-09-29 and 20.29150544 on 2026-10-02.
+- Raw fiat order numbers are hashed before persistence; cashflow checkpoint remains atomic across deposit/withdraw/transfer/fiat sources.
+- Full P1-P6 + Account/Web regression: 99/99 PASS.
+- P6 remains NOT PASS only because the sanitized provenance file is root-owned mode 0600 and cannot yet be read by SentinelX for exact-row import/parity validation.
+- No runtime/service/timer/BS/READY/PAPER/Telegram/BE/LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P6 resume checkpoint
+
+- Accepted operator live NAV benchmark: 2462.990 ms, A2 PASS, valuation complete, history ingestion disabled.
+- Closed the NAV benchmark blocker; 3-minute shadow cadence remains within the <=5-minute FRESH target.
+- Frozen acceptance-only additive-period parity tolerance at \`1E-24 USDT\`; observed frozen V1/V2 residuals were <=2E-26 USDT.
+- Added a tested parity helper without changing stored/report arithmetic.
+- Remaining P6 blocker: raw \`/sapi/v1/fiat/payments\` sell-event provenance/timestamps for fiat cash-out parity.
+
+## 2026-10-04 — P6 Account Performance V2 P6 blocked checkpoint
+
+- Implemented local weekly/monthly aggregation, WR/PF recomputation, NAV freshness, gated V2 Account Web read model and shadow scheduler definitions through source SHA \`4fddc11f61d0643813cc04d02a9839a1e5ef9680\`.
+- 95/95 focused + Account/Web regression tests PASS; systemd unit verification PASS.
+- V1 remains the default Account Web source; no runtime service/timer was installed or enabled.
+- P6 remains BLOCKED: V2 has no raw fiat-payment events for V1 cash-out parity (weekly 57.29150544 USDT; MTD 20.29150544 USDT), and privileged live NAV benchmark/shadow activation is unavailable under current SentinelX sudo policy.
+- No BS, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
+## 2026-10-04 — P6 Account Performance V2 P5 acceptance
+
+- Accepted Daily WIB summary and rollover at exact source SHA \`54c4f2fb7fdb784c076406e5d2388eb0b2a5243f\`.
+- Added provisional current-day and finalized prior-day local daily primitives without Binance history replay.
+- Midnight rollover preserves trade cursor, accounting cursor and persistent WAC inventory.
+- Daily fees are derived locally from trade evidence; effective external USDT cashflow remains separate from trading PnL and internal transfers are excluded.
+- Corrected an acceptance-discovered edge case so pre-baseline 29-day trade timestamps do not create misleading zero-PnL historical daily rows.
+- Real frozen V1 parity: 7 expected rows, 7 V2 rows, 0 core primitive mismatches, 0 extra rows.
+- Validation: 38/38 P1-P5 focused tests PASS and 47/47 existing Account Intelligence regression PASS.
+- No canonical V2 runtime state, service/scheduler, BS, READY, PAPER, Telegram, BE or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P4 acceptance
+
+- Accepted persistent WAC accounting state at exact source SHA \`fc2c770f73bd7037dc960439a8e1880d317ed8d7\`.
+- Added schema 2.2.0/user_version 3 with \`realized_pnl_events\` and \`accounting_blocks\`.
+- Added persistent prior-day inventory carry, partial-fill WAC removal, realized SELL PnL, base/quote fee parity and third-asset fee fail-closed handling.
+- Bootstrap now seeds an accounting cursor for every accepted trade symbol; real V1 bootstrap had 50 accounting cursors and 22 inventory seeds, and the first no-change P4 cycle applied 0 historical fills.
+- Actual accepted A3.2 fee evidence: 234 base-fee, 286 quote-fee, 2 zero-fee, 0 third-asset-fee fills.
+- Validation: 33/33 P1-P4 focused tests PASS and 47/47 existing Account Intelligence regression PASS.
+- Cashflow remains separate from trading PnL. No runtime deployment, service/scheduler, BS, READY, PAPER, Telegram, BE, or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P3 acceptance
+
+- Accepted Spot User Data Stream + persisted gap recovery at exact source SHA \`f7c2c845e7dae62e4dbe88c0a398ec6899b157d9\`.
+- VPS validation: py_compile PASS, 25/25 combined P1+P2+P3 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- SQLite schema migration 2.0.0/user_version 1 -> 2.1.0/user_version 2 PASS with deduped \`stream_events\`.
+- \`executionReport\` TRADE persistence, unknown/manual forward symbol capture, event dedupe and termination-triggered recovery PASS.
+- Real accepted V1 evidence recovery processed all 50 seeded cursors in bounded 20+20+10 batches and cleared persisted recovery only after completion.
+- \`websocket-client\` was added to source requirements only; no runtime package install, service/scheduler, accounting authority, BS, READY, PAPER, Telegram, BE or LIVE-order mutation occurred.
+
+## 2026-10-04 — P6 Account Performance V2 P3 User Data Stream checkpoint
+
+- Added read-only Binance Spot WebSocket API User Data Stream source with HMAC \`userDataStream.subscribe.signature\` subscription.
+- Added \`executionReport\` fill normalization into the same trade identity as REST, forward capture for previously unseen/manual symbols, and deduped account-event evidence.
+- Added persistent disconnect/termination recovery state and bounded P2 REST gap-recovery batching before stream health is considered restored.
+- Advanced V2 SQLite schema to 2.1.0/user_version 2 with \`stream_events\`.
+- Added bounded reconnect source runner and lightweight \`websocket-client\` runtime dependency.
+- Source checkpoint only: no runtime service/scheduler, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
+## 2026-10-04 — P6 Account Performance V2 P2 acceptance
+
+- Accepted bounded incremental REST ingestion at exact source SHA \`91a14b2e5fa9e7e12cc50516f40f96b89d28f4ff\`.
+- VPS validation: py_compile PASS, 18/18 combined P1+P2 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- Real accepted V1 bootstrap produced 50 trade cursors; a normal no-change P2 smoke used exactly 10 cursor-based requests and processed 0 historical rows.
+- Normal \`myTrades\` budget is 10 requests/cycle, gap recovery 20; unseeded symbols fail closed, duplicate pages add zero economics, restart resumes from committed cursor.
+- Cashflow overlap/dedupe and failed-batch checkpoint safety PASS.
+- No Daily Account Snapshot, canonical V2 runtime state, scheduler/service, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order behavior was activated.
+
+## 2026-10-04 — P6 Account Performance V2 P1 acceptance
+
+- Accepted SQLite/bootstrap foundation at exact source SHA \`767e5d067529110ec96087239f815cc85dc9005b\`.
+- VPS isolated validation: py_compile PASS, 10/10 P1 focused tests PASS, 47/47 existing Account Intelligence regression PASS.
+- Real accepted V1 evidence bootstrapped locally with 522 trades, 1 cashflow row, 22 inventory seeds and 7 daily seeds; immediate rerun returned \`ALREADY_APPLIED\` with identical counts and zero duplicate groups.
+- DB/parent permissions validated as 0600/0700; WAL + foreign keys active; secret scan PASS.
+- No canonical V2 runtime state, service, scheduler, accounting authority, BS, READY, PAPER, Telegram, BE, or LIVE-order behavior was activated.
+
 ## 2026-10-04 — P7 K6 superseded identity + compact Live production acceptance
 
 - Deployed presentation and Custom Signal runtime SHA `1275ae8355685e323587f45508fb8a345393a3c1`.
