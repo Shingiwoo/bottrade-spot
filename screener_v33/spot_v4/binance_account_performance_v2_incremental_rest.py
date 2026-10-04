@@ -3,6 +3,7 @@ from __future__ import annotations
 """P6 Account Performance V2 bounded incremental REST ingestion."""
 
 from dataclasses import dataclass, field
+import hashlib
 from datetime import UTC, datetime
 from typing import Any, Mapping, Sequence
 
@@ -30,6 +31,9 @@ GAP_MAX_TRADE_REQUESTS = 20
 MAX_CASHFLOW_SIGNED_REQUESTS = 20
 CASHFLOW_OVERLAP_MS = 5 * 60 * 1000
 QUOTE_ASSET = "USDT"
+FIAT_PAYMENTS_PATH = "/sapi/v1/fiat/payments"
+FIAT_PAGE_SIZE = 500
+FIAT_SUCCESS_STATUSES = {"COMPLETED", "SUCCESSFUL", "FINISHED"}
 
 SAFETY = {
     "decision_authority": "NONE",
@@ -155,6 +159,62 @@ def _validate_permission(client):
     return result
 
 
+def _fiat_order_hash(row: Mapping[str, Any]) -> str:
+    existing = str(row.get("order_hash") or "").strip().lower()
+    if existing:
+        if len(existing) != 64 or any(ch not in "0123456789abcdef" for ch in existing):
+            raise IncrementalRestError("FIAT_ORDER_HASH_INVALID")
+        return existing
+    raw = str(row.get("orderNo") or "").strip()
+    if not raw:
+        raise IncrementalRestError("FIAT_ORDER_IDENTITY_MISSING")
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def parse_fiat_sell_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    events = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise IncrementalRestError("FIAT_PAYMENT_ROW_NOT_OBJECT")
+        order_hash = _fiat_order_hash(row)
+        status = str(row.get("status") or "").strip().upper()
+        asset = str(row.get("cryptoCurrency") or "").strip().upper()
+        fiat_currency = str(row.get("fiatCurrency") or "").strip().upper()
+        if not asset or not fiat_currency:
+            raise IncrementalRestError("FIAT_PAYMENT_CURRENCY_MISSING")
+        try:
+            event_time_ms = int(row.get("createTime"))
+        except (TypeError, ValueError) as exc:
+            raise IncrementalRestError("FIAT_PAYMENT_CREATE_TIME_INVALID") from exc
+        if event_time_ms < 0:
+            raise IncrementalRestError("FIAT_PAYMENT_CREATE_TIME_INVALID")
+        amount = str(row.get("obtainAmount") or "").strip()
+        if not amount:
+            raise IncrementalRestError("FIAT_PAYMENT_OBTAIN_AMOUNT_MISSING")
+        fee = str(row.get("totalFee") or "0").strip()
+        events.append({
+            "event_id": f"FIAT_SELL:{order_hash}",
+            "event_type": "FIAT_SELL",
+            "flow_scope": "EXTERNAL",
+            "spot_direction": "OUT",
+            "effective_for_external_flow": status in FIAT_SUCCESS_STATUSES,
+            "source": "BINANCE_FIAT_PAYMENTS",
+            "asset": asset,
+            "amount": amount,
+            "fee_asset": fiat_currency,
+            "fee_amount": fee,
+            "status": status,
+            "source_id_hash": order_hash,
+            "source_amount": str(row.get("sourceAmount") or "0"),
+            "fiat_currency": fiat_currency,
+            "price": str(row.get("price") or "0"),
+            "event_time_ms": event_time_ms,
+            "event_time_wib": None,
+            "time_basis": "BINANCE_CREATE_TIME_EPOCH_MS",
+        })
+    return events
+
+
 def run_trade_incremental_cycle(
     store: AccountPerformanceV2Store,
     *,
@@ -269,6 +329,40 @@ class BudgetedCashflowReadOnlyClient(BinanceCashflowReadOnlyClient):
         self.signed_request_count += 1
         return super()._signed_get(path, extra)
 
+    def fiat_sell_rows(self, start_ms: int, end_ms: int):
+        rows = []
+        page = 1
+        while True:
+            body = self._signed_get(
+                FIAT_PAYMENTS_PATH,
+                (
+                    ("transactionType", "1"),
+                    ("beginTime", str(start_ms)),
+                    ("endTime", str(end_ms)),
+                    ("page", str(page)),
+                    ("rows", str(FIAT_PAGE_SIZE)),
+                ),
+            )
+            if not isinstance(body, Mapping):
+                raise IncrementalRestError("FIAT_PAYMENTS_RESPONSE_NOT_OBJECT")
+            if body.get("success") is not True or str(body.get("code") or "") not in {"000000", "0"}:
+                raise IncrementalRestError(
+                    f"FIAT_PAYMENTS_RESPONSE_NOT_SUCCESS:{body.get('code')}:{body.get('message')}"
+                )
+            data = body.get("data")
+            try:
+                total = int(body.get("total") or 0)
+            except (TypeError, ValueError) as exc:
+                raise IncrementalRestError("FIAT_PAYMENTS_TOTAL_INVALID") from exc
+            if data is None and total == 0:
+                data = []
+            if not isinstance(data, list):
+                raise IncrementalRestError("FIAT_PAYMENTS_DATA_NOT_LIST")
+            rows.extend(data)
+            if len(rows) >= total or len(data) < FIAT_PAGE_SIZE:
+                return rows
+            page += 1
+
 
 def run_cashflow_incremental_cycle(
     store: AccountPerformanceV2Store,
@@ -301,6 +395,7 @@ def run_cashflow_incremental_cycle(
 
     deposit_rows = client.deposit_rows(start_ms, target_end_ms)
     withdrawal_rows = client.withdrawal_rows(start_ms, target_end_ms)
+    fiat_rows = client.fiat_sell_rows(start_ms, target_end_ms)
     transfer_rows = []
     transfers_by_type = {}
     for transfer_type in SPOT_TRANSFER_TYPES:
@@ -316,6 +411,7 @@ def run_cashflow_incremental_cycle(
         *parse_deposits(deposit_rows),
         *parse_withdrawals(withdrawal_rows),
         *parse_transfers(transfer_rows),
+        *parse_fiat_sell_rows(fiat_rows),
     ]
     inserted = 0
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -351,6 +447,7 @@ def run_cashflow_incremental_cycle(
         "source_counts": {
             "deposits": len(deposit_rows),
             "withdrawals": len(withdrawal_rows),
+            "fiat_sells": len(fiat_rows),
             "transfers": len(transfer_rows),
             "transfers_by_type": transfers_by_type,
         },
