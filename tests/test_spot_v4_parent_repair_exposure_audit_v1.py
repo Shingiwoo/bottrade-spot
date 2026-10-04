@@ -80,3 +80,26 @@ def test_cached_mtf_stack_matches_original_v4_stack():
     ]
     for cutoff in cutoffs:
         assert cache.stack(cutoff) == v4._mtf_stack(frames, cutoff)
+
+
+def test_cached_canonical_snapshot_matches_original_snapshot():
+    from types import SimpleNamespace
+    from research import spot_v4_timing_advisor_v3 as v3
+
+    frames = {
+        "1d": _synthetic_frame("2026-01-01", 90, 1440),
+        "12h": _synthetic_frame("2026-01-01", 120, 720),
+        "4h": _synthetic_frame("2026-01-01", 160, 240),
+        "1h": _synthetic_frame("2026-01-01", 220, 60),
+        "15m": _synthetic_frame("2026-01-01", 320, 15),
+        "5m": _synthetic_frame("2026-01-01", 500, 5),
+    }
+    item = SimpleNamespace(
+        symbol="TESTUSDT",
+        strategy="CONTINUATION_V4",
+        lane="FAST",
+    )
+    cache = m._CanonicalSnapshotCache(frames)
+    for i in (250, 300, 350, 400, 450, 499):
+        cutoff = frames["5m"].iloc[i]["close_time"]
+        assert cache.snapshot(item, cutoff) == v3._snapshot(item, frames, cutoff)

@@ -55,3 +55,37 @@ This optimization does not change:
 - canonical or runtime behavior.
 
 The optimization must be committed before the audit is rerun.
+
+
+## Canonical S/R snapshot cache
+
+Session 2 profiling isolated the remaining hot path:
+
+```text
+extract_support_resistance ~= 0.288 sec/cutoff
+structural_trade_reference ~= 0.003 sec/cutoff
+anti_chase ~= 0.001 sec/cutoff
+```
+
+The audit now caches **zone construction only**, not final S/R selection.
+
+For each configured S/R timeframe, `build_zones_for_frame()` is cached by the last causally available candle index. At every 5M cutoff, `recompute_support_resistance()` is still executed using the current 5M entry reference.
+
+This preserves dynamic nearest-zone / room / invalidation behavior while avoiding repeated pivot/zone reconstruction for unchanged HTF candle sets.
+
+The cache also preserves the canonical input boundary from `base._causal_plan()` exactly:
+
+```text
+S/R frame inputs = 15M + 1H + 4H only
+```
+
+Even if runtime CONFIG lists another S/R timeframe such as 5M, it is represented as the same empty input that canonical `_causal_plan()` provides.
+
+Parity evidence before commit:
+
+- synthetic snapshot parity includes both null and non-null canonical plans;
+- real cached-frame parity: 38 cutoffs across OPG/THE/AXL/LSK;
+- all compared cached snapshots exactly equal `v3._snapshot()`;
+- OPG 60-cutoff benchmark improved from ~18.3s to ~4.8s (~3.8x).
+
+No canonical source file is modified by this optimization.

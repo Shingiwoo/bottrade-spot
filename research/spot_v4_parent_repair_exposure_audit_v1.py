@@ -11,6 +11,7 @@ from typing import Any
 
 import pandas as pd
 
+from screener_v33 import support_resistance as sr
 from research import mtf_quality_timing_telemetry_v1 as telemetry
 from research import mtf_structure_entry_abcd_replay_v1 as base
 from research import spot_v4_timing_advisor_v3 as v3
@@ -42,6 +43,144 @@ FORBIDDEN_OUTPUT_KEYS = {
     "MAE_1h","MAE_4h","MAE_8h","MAE_24h","hit_plus_4","hit_plus_8",
     "hit_plus_10","hit_plus_20","first_event",
 }
+
+
+class _CanonicalSnapshotCache:
+    """Execution-only cache for causal slices and S/R zone construction."""
+
+    def __init__(self, frames):
+        self.frames = frames
+        self._times = {}
+        self._slice_cache = {}
+        self._zone_cache = {}
+        for tf, frame in frames.items():
+            if frame is None or frame.empty:
+                self._times[tf] = pd.DatetimeIndex([], tz="UTC")
+                continue
+            causal_col = "close_time" if "close_time" in frame.columns else "open_time"
+            times = pd.to_datetime(frame[causal_col], utc=True, errors="coerce")
+            self._times[tf] = pd.DatetimeIndex(times)
+
+    def _idx(self, tf: str, cutoff) -> int:
+        ts = base._ts(cutoff)
+        times = self._times.get(tf, pd.DatetimeIndex([], tz="UTC"))
+        if ts is None or len(times) == 0:
+            return -1
+        return int(times.searchsorted(ts, side="right") - 1)
+
+    def _slice(self, tf: str, cutoff):
+        frame = self.frames.get(tf, pd.DataFrame())
+        idx = self._idx(tf, cutoff)
+        if idx < 0:
+            return base._slice(frame, cutoff)
+        if tf == "5m":
+            # 5M changes at every audit cutoff; do not retain O(n^2) prefixes.
+            return base._slice(frame, cutoff)
+
+        key = (tf, idx)
+        if key not in self._slice_cache:
+            effective_cutoff = self._times[tf][idx]
+            self._slice_cache[key] = base._slice(frame, effective_cutoff)
+        return self._slice_cache[key]
+
+    def _zones(self, tf: str, cutoff):
+        # Canonical base._causal_plan() deliberately exposes only
+        # 15m/1h/4h to extract_support_resistance(), even if CONFIG lists
+        # additional S/R timeframes. Preserve that exact input boundary.
+        canonical_snr_frames = {"15m", "1h", "4h"}
+        if tf not in canonical_snr_frames:
+            key = (tf, "CANONICAL_EMPTY")
+            frame = pd.DataFrame()
+        else:
+            idx = self._idx(tf, cutoff)
+            key = (tf, idx)
+            frame = self._slice(tf, cutoff)
+
+        if key not in self._zone_cache:
+            self._zone_cache[key] = sr.build_zones_for_frame(
+                frame,
+                timeframe=tf,
+                include_pivots=True,
+                include_donchian=tf
+                in set(sr.CONFIG.get("SNR_DONCHIAN_TIMEFRAMES", ("5m", "15m"))),
+            )
+        return self._zone_cache[key]
+
+    def snapshot(self, item, cutoff):
+        sliced = {tf: self._slice(tf, cutoff) for tf in self.frames}
+        entry = base._latest_close(sliced["5m"])
+        if entry is None or entry <= 0:
+            return None
+
+        configured = tuple(sr.CONFIG.get("SNR_TIMEFRAMES", ("15m", "1h", "4h")))
+        by_timeframe = {
+            tf: self._zones(tf, cutoff)
+            for tf in configured
+        }
+        snr = sr.recompute_support_resistance(
+            by_timeframe,
+            entry_reference=float(entry),
+        )
+
+        mode = (
+            "CONTINUATION_RECLAIM"
+            if item.strategy == "CONTINUATION_V4"
+            else "PULLBACK"
+        )
+        symbol_base = item.symbol[:-4] if item.symbol.endswith("USDT") else item.symbol
+        plan = base.structural_trade_reference(
+            entry,
+            symbol_base,
+            sliced.get("1h", pd.DataFrame()),
+            sliced.get("4h", pd.DataFrame()),
+            sliced.get("1d", pd.DataFrame()),
+            df_15m=sliced.get("15m", pd.DataFrame()),
+            mode=mode,
+            support_resistance=snr,
+        )
+        anti = base._anti_chase(sliced, entry)
+
+        valid = bool(
+            plan.get("complete")
+            and not plan.get("plan_blockers")
+            and snr.get("room_gate_pass", True)
+            and not anti.get("blocked", False)
+        )
+        targets = plan.get("targets") or []
+        target1 = base._f((targets[0] or {}).get("price")) if targets else None
+        stop = base._f(plan.get("invalid_below"))
+        if (
+            not valid
+            or stop is None
+            or target1 is None
+            or not (0 < stop < entry < target1)
+        ):
+            return None
+
+        evidence = plan.get("support_resistance_evidence") or {}
+        nearest = evidence.get("nearest_support") or {}
+        fingerprint = (
+            item.strategy,
+            item.lane,
+            nearest.get("zone_id"),
+            plan.get("invalid_source"),
+            plan.get("support_tier"),
+            (targets[0] or {}).get("source"),
+        )
+        zone = plan.get("entry_zone") or []
+        if len(zone) != 2:
+            return None
+
+        return {
+            "cutoff": base._iso(cutoff),
+            "entry": entry,
+            "fingerprint": fingerprint,
+            "geometry": {
+                "entry_zone": [float(zone[0]), float(zone[1])],
+                "invalid_below": stop,
+                "tp1": target1,
+            },
+        }
 
 
 class _TrendlineStackCache:
@@ -186,7 +325,12 @@ def _full_parent_repair(stack: dict[str, Any]) -> bool:
     )
 
 
-def _pre_decision_audit(item, frames, stack_cache: _TrendlineStackCache) -> dict[str, Any]:
+def _pre_decision_audit(
+    item,
+    frames,
+    stack_cache: _TrendlineStackCache,
+    snapshot_cache: _CanonicalSnapshotCache,
+) -> dict[str, Any]:
     previous_fp = None
     streak = 0
     frozen = None
@@ -204,7 +348,7 @@ def _pre_decision_audit(item, frames, stack_cache: _TrendlineStackCache) -> dict
     for cutoff in base._candidate_cutoffs(
         frames["5m"], item.decision_anchor_at, item.baseline_decision_at
     ):
-        snapshot = v3._snapshot(item, frames, cutoff)
+        snapshot = snapshot_cache.snapshot(item, cutoff)
         if snapshot is None:
             previous_fp = None
             streak = 0
@@ -355,7 +499,8 @@ def _post_decision_state_only(item, frames, stack_cache: _TrendlineStackCache) -
 def _audit_one(job):
     item, frames, fetch_meta = job
     stack_cache = _TrendlineStackCache(frames)
-    row = _pre_decision_audit(item, frames, stack_cache)
+    snapshot_cache = _CanonicalSnapshotCache(frames)
+    row = _pre_decision_audit(item, frames, stack_cache, snapshot_cache)
     if row["stable_plan_found"] and row["first_full_parent_repair_state_at"] is None:
         row.update(_post_decision_state_only(item, frames, stack_cache))
     else:

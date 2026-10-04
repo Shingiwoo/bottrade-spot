@@ -1,3 +1,13 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 canonical snapshot cache
+
+- Profiled the remaining audit hotspot: S/R zone extraction dominated cutoff cost; structural plan build and anti-chase were comparatively negligible.
+- Added audit-local causal S/R zone cache keyed by timeframe + last causally available candle index.
+- Final S/R recomputation still runs for every 5M cutoff with the current entry reference; nearest-zone/room/invalidation behavior remains dynamic.
+- Preserved canonical `_causal_plan()` S/R frame boundary exactly: only 15M/1H/4H are populated.
+- Snapshot parity PASS on synthetic null/non-null cases and 38 real cached-frame cutoffs across four symbols.
+- OPG benchmark showed roughly 3.8x snapshot speedup.
+- No canonical S/R, plan, READY, runtime, or execution semantics changed.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 Session 2 timebox stop
 
 - Committed semantics-preserving execution optimization before rerun at SHA `9ed5315ae208f666903e15843c6baa9f092c927f`.
