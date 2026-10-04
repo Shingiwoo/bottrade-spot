@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 Account Performance V2 pre-cutover checkpoint
+
+- Added nightly bounded reconciliation with escalation-only full replay semantics; automatic full replay is forbidden.
+- Added exact-SHA production cutover and rollback scripts plus production 3-minute refresh units.
+- P7 focused tests 5/5 PASS; full P1–P7 source regression 105/105 PASS; systemd verification PASS.
+- Runtime source parity at SHA `11ebb894824b097d8ece5154bc9b86bf668400c3` PASS.
+- Canonical V2 SQLite bootstrap/reconciliation PASS; `full_replay_required=false`.
+- Production timer/Web V2 gate/presentation cutover remain OFF pending root-controlled cutover and rollback verification.
+
 ## 2026-10-05 — P6 Account Performance V2 P6 acceptance
 
 - Accepted weekly/monthly local aggregation, NAV freshness, gated V2 Account Web read model and shadow scheduler source at exact SHA `e31d03bad344a9d2e3dfe51e80100e74ac2993fc`.

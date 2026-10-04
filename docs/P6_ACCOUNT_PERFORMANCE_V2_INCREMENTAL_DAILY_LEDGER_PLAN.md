@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P6 PASS — P7 PENDING**
+Status: **TRACKING PR / P7 PRE-CUTOVER PASS — ROOT CUTOVER PENDING**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -775,7 +775,7 @@ If a step fails or reaches the 20-minute stop:
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
 | P6 | PASS | 2026-10-05 | `e31d03bad344...` | 100/100 + 8/8 P6 integration + NAV/fiat parity | Weekly/monthly + NAV/UI/scheduler shadow-gated acceptance |
-| P7 | PENDING | — | — | — | Reconciliation + production closeout |
+| P7 | IN_PROGRESS | 2026-10-05 | `11ebb894824b...` | 105/105 + precutover receipt | Exact-SHA runtime staged; root cutover/rollback/natural cycle pending |
 
 ## 21. Definition of final success
 
@@ -1645,3 +1645,43 @@ to weekly 57.29150544 USDT and MTD 20.29150544 USDT cash-out.
 
 V2 Web serving remains gated OFF by default; V1 remains the production default.
 Runtime installation/enabling and production cutover remain P7 work.
+
+
+---
+
+## P7 pre-cutover checkpoint — 2026-10-05
+
+Status: **PRE-CUTOVER PASS / ROOT CUTOVER PENDING**
+
+```text
+P7_SOURCE_SHA=11ebb894824b097d8ece5154bc9b86bf668400c3
+P7_FOCUSED=5/5_PASS
+FULL_P1_P7_SOURCE_REGRESSION=105/105_PASS
+SYSTEMD_ANALYZE_VERIFY=PASS
+
+RUNTIME_SOURCE_PARITY=PASS
+CANONICAL_V2_DB=YES
+NIGHTLY_RECONCILIATION=PASS
+FULL_REPLAY_REQUIRED=FALSE
+FULL_REPLAY_EXECUTED=FALSE
+
+PRE_CUTOVER_RECEIPT=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/receipts/p7-precutover-11ebb894824b097d8ece5154bc9b86bf668400c3.txt
+
+PRODUCTION_TIMER_ENABLED=NO
+WEB_V2_GATE_ENABLED=NO
+PRESENTATION_CUTOVER=NO
+```
+
+P7 adds a nightly bounded reconciliation path that checks accounting integrity,
+cursor coverage, duplicate economic identities, NAV age and daily finalization.
+Any mismatch sets `full_replay_required=true` with explicit reasons, but the
+nightly job never executes a 29-day/full replay automatically.
+
+The exact-SHA production cutover and rollback scripts are source-tested. Runtime
+app source is staged with source/runtime hash parity, and canonical V2 SQLite is
+bootstrapped with accepted V1 evidence plus verified fiat provenance.
+
+The remaining step is root-controlled because systemd unit installation and the
+`presentation/current` symlink are root-owned. P7 is not PASS until actual
+cutover, natural timer cycle, rollback verification, final recutover and receipt
+validation complete.
