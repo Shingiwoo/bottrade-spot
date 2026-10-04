@@ -3229,3 +3229,17 @@ Acceptance: runtime parity 3/3 PASS; isolated immutable revision-chain smoke PAS
 M7 creates revision/reforecast capability only. It does not fabricate a real weekly revision without an active baseline and operator reasoning.
 
 M8 Accuracy Audit is next and remains NOT DONE.
+
+---
+
+## 80. MACRO-M8 implementation predeploy — 2026-10-04
+
+MACRO-M8 source implementation is complete.
+
+Implemented separated post-week audit metrics for DATA / TRANSMISSION / BTC_REACTION / TECHNICAL_PATH, coverage-aware HIT/PARTIAL/MISS/INVALIDATED/UNAVAILABLE verdicts, immutable audit publication, official-actual conflict guard, post-week timing guard, source/revision identity retention, and explicit no-hindsight invariants.
+
+An overall combined accuracy score is structurally forbidden. Missing evidence is UNAVAILABLE and is not silently counted as a miss or inferred from future outcome.
+
+Validation: M8 targeted 14/14 PASS; M1–M8 + Unified Market Context relevant regression 108/108 PASS; Python compile PASS; git diff --check PASS.
+
+No real production audit is published while no real Weekly Macro baseline/week is active and mature.

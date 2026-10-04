@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.8.0**
+VERSION: **1.9.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -323,3 +323,20 @@ An active revision consumes only the exact event/reaction identities cited by th
 Missing/ambiguous evidence remains unresolved rather than inferred. Macro revision and reforecast state remain additive telemetry: decision_authority=NONE, ready_effect=NONE, execution_effect=NONE.
 
 M7 creates no candidate engine, READY owner, alert engine, service, timer, BE path, or LIVE-order path.
+
+
+## Weekly Macro post-week accuracy audit — v1.9
+
+MACRO-M8 adds SPOT_V4_MACRO_ACCURACY_AUDIT_V1 as a separated, immutable post-week audit.
+
+The audit scores frozen baseline/revision predictions only against causal post-week realized evidence. It never rewrites the baseline, revisions, prior Current Macro Context, READY, Paper, Telegram, BE, or LIVE state.
+
+Required metric families remain separate: DATA, TRANSMISSION, BTC_REACTION, and TECHNICAL_PATH. Every metric is coverage-aware and can be HIT, PARTIAL, MISS, INVALIDATED, or UNAVAILABLE. Missing forecast/evidence is UNAVAILABLE, never an inferred HIT/MISS.
+
+An overall combined accuracy percentage is forbidden. Layer summaries expose coverage only and deliberately set combined_accuracy_pct=null.
+
+Per-event audit retains predicted range, official actual where available, forecast error, predicted/actual DXY and yield direction, predicted/actual BTC path, path_status, explicit root_cause evidence, and source references.
+
+Audit publication is immutable/idempotent and allowed only after baseline valid_until. A realized actual that conflicts with a verified official M2 actual fails closed.
+
+M8 remains observational: decision_authority=NONE, ready_effect=NONE, execution_effect=NONE. No new trading shadow, service, timer, alert engine, candidate authority, READY authority, BE path, or LIVE-order path is created.
