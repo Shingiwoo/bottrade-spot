@@ -1,6 +1,6 @@
 # Spot V4 Live UI — WIB + Macro Compact V1
 
-Status: IMPLEMENTED / PREDEPLOY VALIDATION PASS / ROOT CUTOVER PENDING
+Status: COMPLETE / PRODUCTION CUTOVER PASS
 Date: 2026-10-05
 Base SHA: 651f0992dafbf59c8410774e9bd88e0825e16b98
 Scope: presentation-only
@@ -135,4 +135,73 @@ restarts only the web presentation service, verifies the three HTTP surfaces,
 preserves Unified BS and Custom Signal timers, keeps retired Macro Shadow
 inactive, and auto-rolls back presentation on failed acceptance.
 
-CUTOVER_STATUS=PENDING_OPERATOR_ROOT_COMMAND
+CUTOVER_STATUS=PASS_LIVE_UI_UI1_WIB_MACRO_CUTOVER
+
+
+## Production closeout
+
+Exact Git SHA deployed:
+
+~~~text
+20781e48e9461814fff7513fb2d3c4479aaafe42
+~~~
+
+Production acceptance:
+
+~~~text
+STAGE_PARITY=40/40 PASS
+RELEASE_PARITY=40/40 PASS
+PRESENTATION_HASH_PARITY=40/40 PASS
+READ_ONLY_UI1_PREFLIGHT=PASS
+UI1_STATIC_CONTRACT=PASS
+MACRO_STATUS=AVAILABLE
+ROOT_COMPACT_BYTES=393715
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+AFTER_SELECTED_COUNT=4
+CUSTOM_SIGNAL_RELEASE_UNCHANGED=YES
+UNIFIED_BS_TIMER=ACTIVE_ENABLED
+CUSTOM_SIGNAL_TIMER=ACTIVE_ENABLED
+LEGACY_MACRO_SHADOW_ACTIVE=NO
+NEW_BROWSER_FETCH=NO
+NEW_SERVICE=NO
+NEW_TIMER=NO
+PRIMARY4_SELECTION_AUTHORITY_CHANGE=NO
+CANDIDATE_RANKING_CHANGE=NO
+QUICK_LENS_MACRO_FILTER=NO
+MACRO_BLOCKER_AUTHORITY=NO
+ALERT_CONDITION_CHANGE=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+FINAL_STATUS=PASS_LIVE_UI_UI1_WIB_MACRO_CUTOVER
+~~~
+
+Independent post-cutover verification also confirmed:
+
+~~~text
+presentation/current = presentation/releases/20781e48e9461814fff7513fb2d3c4479aaafe42
+hash parity          = 40/40
+web service          = active / success
+Unified BS timer     = active / enabled
+Custom Signal timer  = active / enabled
+Macro Shadow         = inactive / disabled
+M4/M5 authority      = NONE / NONE / NONE
+UI authority         = NONE / NONE
+~~~
+
+The API intentionally continues to expose the canonical ISO timestamp and
+canonical Weekly Macro token array. The browser presentation is responsible for
+WIB/human-readable projection, preserving machine-contract stability.
+
+Runtime receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_weekly_macro_context_v1/ui1_wib_macro.deploy.receipt.txt
+~~~
+
+UI1_STATUS=COMPLETE
+NEXT_UI_PHASE=ARTI_ISTILAH_V2_SECTORIZED

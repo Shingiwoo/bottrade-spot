@@ -4478,3 +4478,16 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Humanized macro states only on the presentation surface.
 - Kept API payloads, selection, blockers, READY, Paper, Telegram, BE and LIVE
   execution unchanged.
+
+
+## 2026-10-05 — Live UI WIB + Macro Compact V1 production closeout
+
+- Deployed exact SHA 20781e48e9461814fff7513fb2d3c4479aaafe42 as the
+  immutable presentation release.
+- Verified 40/40 presentation hash parity and all three production HTTP
+  surfaces.
+- Confirmed canonical API ISO timestamps and macro tokens remain unchanged
+  while the browser projects WIB/human-readable labels.
+- Confirmed Unified BS and Custom Signal timers stayed active/enabled and the
+  retired Macro Shadow stayed inactive.
+- No READY, Paper, canonical Telegram, BE or LIVE-order behavior changed.
