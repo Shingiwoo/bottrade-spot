@@ -110,9 +110,19 @@ def ingest_nav_snapshot(store: AccountPerformanceV2Store, snapshot: Mapping[str,
     valuation = snapshot.get("valuation")
     if not isinstance(valuation, Mapping):
         raise ReadModelError("A2_VALUATION_NOT_OBJECT")
-    nav = _fmt(_d(valuation.get("account_nav_usdt"), field="account_nav"))
-    cash = _fmt(_d(valuation.get("available_cash_usdt"), field="available_cash"))
-    held = _fmt(_d(valuation.get("held_asset_value_usdt"), field="held_asset"))
+    nav_dec = _d(valuation.get("account_nav_usdt"), field="account_nav")
+    cash_dec = _d(valuation.get("available_cash_usdt"), field="available_cash")
+    raw_held = valuation.get("held_asset_value_usdt")
+    held_dec = (
+        _d(raw_held, field="held_asset")
+        if raw_held is not None
+        else nav_dec - cash_dec
+    )
+    if held_dec < 0:
+        raise ReadModelError("A2_HELD_ASSET_NEGATIVE")
+    nav = _fmt(nav_dec)
+    cash = _fmt(cash_dec)
+    held = _fmt(held_dec)
     now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     with store.transaction() as conn:
         prior = conn.execute(
