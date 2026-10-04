@@ -1,3 +1,11 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 execution optimization
+
+- Added semantics-preserving causal Trendline20 state caching keyed by the last causally available candle index per timeframe.
+- Added optional local historical-frame cache to avoid repeated Binance refetches on identical frozen replay windows.
+- Audit cohort, state definitions, 5M/15M cadences, actionable exposure definition, and outcome-blind restrictions remain frozen.
+- Cached MTF stack must exactly match the original V4 stack at every cutoff; parity is covered by test.
+- Optimization is committed before rerunning the audit.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 Session 1 timebox stop
 
 - Outcome-blind exposure audit was preregistered/pushed before execution at SHA `e8a4b81122dd8197a14512d0e701f6d0cde0165f`.

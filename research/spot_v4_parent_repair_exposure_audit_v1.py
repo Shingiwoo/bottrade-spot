@@ -4,9 +4,12 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 import json
+import pickle
 from pathlib import Path
 from statistics import median
 from typing import Any
+
+import pandas as pd
 
 from research import mtf_quality_timing_telemetry_v1 as telemetry
 from research import mtf_structure_entry_abcd_replay_v1 as base
@@ -39,6 +42,85 @@ FORBIDDEN_OUTPUT_KEYS = {
     "MAE_1h","MAE_4h","MAE_8h","MAE_24h","hit_plus_4","hit_plus_8",
     "hit_plus_10","hit_plus_20","first_event",
 }
+
+
+class _TrendlineStackCache:
+    """Execution-only cache keyed by last causally available candle index."""
+
+    def __init__(self, frames):
+        self.frames = frames
+        self._times = {}
+        self._states = {}
+        for tf in v3.STACK_TFS:
+            frame = frames.get(tf)
+            if frame is None or frame.empty:
+                self._times[tf] = pd.DatetimeIndex([], tz="UTC")
+                continue
+            causal_col = "close_time" if "close_time" in frame.columns else "open_time"
+            times = pd.to_datetime(frame[causal_col], utc=True, errors="coerce")
+            self._times[tf] = pd.DatetimeIndex(times)
+
+    def _state_for(self, tf: str, cutoff):
+        ts = base._ts(cutoff)
+        times = self._times[tf]
+        if ts is None or len(times) == 0:
+            key = (tf, -1)
+            if key not in self._states:
+                payload = v3.trendline20_close_body_reference(
+                    self.frames.get(tf, pd.DataFrame()),
+                    decision_cutoff=cutoff,
+                )
+                self._states[key] = v3._tf_state(payload)
+            return self._states[key]
+
+        idx = int(times.searchsorted(ts, side="right") - 1)
+        key = (tf, idx)
+        if key not in self._states:
+            effective_cutoff = times[idx] if idx >= 0 else ts
+            payload = v3.trendline20_close_body_reference(
+                self.frames.get(tf, pd.DataFrame()),
+                decision_cutoff=effective_cutoff,
+            )
+            self._states[key] = v3._tf_state(payload)
+        return self._states[key]
+
+    def stack(self, cutoff):
+        states = {tf: self._state_for(tf, cutoff) for tf in v3.STACK_TFS}
+        return {
+            "model": "SPOT_V4_MTF_TRENDLINE_PARENT_REPAIR_STACK_V1",
+            "decision_cutoff": base._iso(cutoff),
+            "timeframes": states,
+            **v4._classify_states(states),
+            "trendline_merge": False,
+            "slope_telemetry_authority": "OBSERVATIONAL_ONLY",
+        }
+
+
+def _frame_cache_path(cache_dir: Path, symbol: str) -> Path:
+    return cache_dir / f"{symbol}.pkl"
+
+
+def _load_or_fetch_frames(client, item, cache_dir: Path | None):
+    if cache_dir is not None:
+        path = _frame_cache_path(cache_dir, item.symbol)
+        if path.exists():
+            with path.open("rb") as handle:
+                cached = pickle.load(handle)
+            return cached["frames"], cached["meta"], "CACHE"
+
+    frames, meta = v3._fetch_frames_v3(client, item)
+    if cache_dir is not None:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        path = _frame_cache_path(cache_dir, item.symbol)
+        tmp = path.with_suffix(".tmp")
+        with tmp.open("wb") as handle:
+            pickle.dump(
+                {"frames": frames, "meta": meta},
+                handle,
+                protocol=pickle.HIGHEST_PROTOCOL,
+            )
+        tmp.replace(path)
+    return frames, meta, "FETCH"
 
 
 def _window_minutes(item) -> float:
@@ -104,7 +186,7 @@ def _full_parent_repair(stack: dict[str, Any]) -> bool:
     )
 
 
-def _pre_decision_audit(item, frames) -> dict[str, Any]:
+def _pre_decision_audit(item, frames, stack_cache: _TrendlineStackCache) -> dict[str, Any]:
     previous_fp = None
     streak = 0
     frozen = None
@@ -157,7 +239,7 @@ def _pre_decision_audit(item, frames) -> dict[str, Any]:
             current_stable_at = None
             continue
 
-        stack = v4._mtf_stack(frames, cutoff)
+        stack = stack_cache.stack(cutoff)
         latest_stack = stack
         states = stack.get("timeframes") or {}
         s12 = states.get("12h") or {}
@@ -230,7 +312,7 @@ def _pre_decision_audit(item, frames) -> dict[str, Any]:
     }
 
 
-def _post_decision_state_only(item, frames) -> dict[str, Any]:
+def _post_decision_state_only(item, frames, stack_cache: _TrendlineStackCache) -> dict[str, Any]:
     baseline = base._ts(item.baseline_decision_at)
     end = baseline + base.pd.Timedelta(hours=24)
     all_cutoffs = base._candidate_cutoffs(frames["5m"], baseline, end)
@@ -242,7 +324,7 @@ def _post_decision_state_only(item, frames) -> dict[str, Any]:
     for cutoff in sampled:
         if base._ts(cutoff) <= baseline:
             continue
-        stack = v4._mtf_stack(frames, cutoff)
+        stack = stack_cache.stack(cutoff)
         states = stack.get("timeframes") or {}
         s12 = states.get("12h") or {}
         if (
@@ -272,9 +354,10 @@ def _post_decision_state_only(item, frames) -> dict[str, Any]:
 
 def _audit_one(job):
     item, frames, fetch_meta = job
-    row = _pre_decision_audit(item, frames)
+    stack_cache = _TrendlineStackCache(frames)
+    row = _pre_decision_audit(item, frames, stack_cache)
     if row["stable_plan_found"] and row["first_full_parent_repair_state_at"] is None:
-        row.update(_post_decision_state_only(item, frames))
+        row.update(_post_decision_state_only(item, frames, stack_cache))
     else:
         row.update({
             "first_post_4h_formal_repair_under_12h_adverse_at": None,
@@ -377,7 +460,12 @@ def _assert_outcome_blind(payload):
             raise RuntimeError(f"forbidden outcome key present: {key}")
 
 
-def run(dataset_path: Path, output: Path, workers: int = 3):
+def run(
+    dataset_path: Path,
+    output: Path,
+    workers: int = 3,
+    frame_cache_dir: Path | None = None,
+):
     dataset = json.loads(dataset_path.read_text())
     selected, population_meta = _select_symbols(dataset)
     if tuple(selected) != FROZEN_AUDIT_SYMBOLS:
@@ -389,10 +477,14 @@ def run(dataset_path: Path, output: Path, workers: int = 3):
     client = base.BinancePublicClient()
     jobs = []
     failures = []
+    frame_sources = {"CACHE": 0, "FETCH": 0}
 
     for item in items:
         try:
-            frames, meta = v3._fetch_frames_v3(client, item)
+            frames, meta, source = _load_or_fetch_frames(
+                client, item, frame_cache_dir
+            )
+            frame_sources[source] = frame_sources.get(source, 0) + 1
             jobs.append((item, frames, meta))
         except Exception as exc:
             failures.append({
@@ -417,9 +509,13 @@ def run(dataset_path: Path, output: Path, workers: int = 3):
         "summary": _summary(rows, population_meta),
         "fetch_failures": failures,
         "execution": {
-            "fetch": "SEQUENTIAL",
+            "fetch": "CACHE_OR_SEQUENTIAL",
             "compute": "PROCESS_POOL" if worker_count > 1 else "SERIAL",
             "workers": worker_count,
+            "frame_sources": frame_sources,
+            "trendline_state_cache": True,
+            "frame_cache_dir": str(frame_cache_dir) if frame_cache_dir else None,
+            "semantics": "EXECUTION_ONLY_NO_AUDIT_DEFINITION_CHANGE",
         },
     }
     _assert_outcome_blind(payload)
@@ -440,8 +536,14 @@ def main():
     )
     ap.add_argument("--output", required=True)
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--frame-cache-dir")
     args = ap.parse_args()
-    payload = run(Path(args.dataset), Path(args.output), args.workers)
+    payload = run(
+        Path(args.dataset),
+        Path(args.output),
+        args.workers,
+        Path(args.frame_cache_dir) if args.frame_cache_dir else None,
+    )
     print(json.dumps({
         "result_sha256": payload["result_sha256"],
         "summary": payload["summary"],

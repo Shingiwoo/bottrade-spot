@@ -40,3 +40,43 @@ def test_full_parent_repair_requires_complete_alignment():
     assert m._full_parent_repair(full) is True
     incomplete = dict(full, setup_ready=False)
     assert m._full_parent_repair(incomplete) is False
+
+
+def _synthetic_frame(start, periods, freq_minutes):
+    import math
+    import pandas as pd
+    rows = []
+    start_ts = pd.Timestamp(start, tz="UTC")
+    for i in range(periods):
+        open_time = start_ts + pd.Timedelta(freq_minutes * i, unit="m")
+        close_time = open_time + pd.Timedelta(freq_minutes, unit="m") - pd.Timedelta(1, unit="ms")
+        close = 100.0 + math.sin(i / 5.0) * 4.0 + i * 0.03
+        rows.append({
+            "open_time": open_time,
+            "close_time": close_time,
+            "open": close - 0.1,
+            "high": close + 0.4,
+            "low": close - 0.4,
+            "close": close,
+            "volume": 1000.0 + i,
+        })
+    return pd.DataFrame(rows)
+
+
+def test_cached_mtf_stack_matches_original_v4_stack():
+    from research import spot_v4_timing_advisor_v4 as v4
+
+    frames = {
+        "12h": _synthetic_frame("2026-01-01", 80, 720),
+        "4h": _synthetic_frame("2026-01-01", 120, 240),
+        "1h": _synthetic_frame("2026-01-01", 180, 60),
+        "15m": _synthetic_frame("2026-01-01", 260, 15),
+        "5m": _synthetic_frame("2026-01-01", 400, 5),
+    }
+    cache = m._TrendlineStackCache(frames)
+    cutoffs = [
+        frames["5m"].iloc[i]["close_time"]
+        for i in (210, 240, 300, 360, 399)
+    ]
+    for cutoff in cutoffs:
+        assert cache.stack(cutoff) == v4._mtf_stack(frames, cutoff)
