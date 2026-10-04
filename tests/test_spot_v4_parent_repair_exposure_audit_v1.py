@@ -103,3 +103,92 @@ def test_cached_canonical_snapshot_matches_original_snapshot():
     for i in (250, 300, 350, 400, 450, 499):
         cutoff = frames["5m"].iloc[i]["close_time"]
         assert cache.snapshot(item, cutoff) == v3._snapshot(item, frames, cutoff)
+
+
+def test_row_checkpoint_roundtrip_and_provenance_guard(tmp_path):
+    row = {
+        "symbol": "TESTUSDT",
+        "stable_plan_found": False,
+        "first_full_parent_repair_state_at": None,
+    }
+    meta = {
+        "frame_sha256": {
+            "5m": "a",
+            "15m": "b",
+            "1h": "c",
+            "4h": "d",
+            "1d": "e",
+            "12h": "f",
+        }
+    }
+
+    m._save_row_checkpoint(tmp_path, "TESTUSDT", row, meta)
+    loaded, status = m._load_row_checkpoint(
+        tmp_path, "TESTUSDT", meta
+    )
+    assert status == "HIT"
+    assert loaded == row
+
+    changed = {
+        "frame_sha256": {
+            **meta["frame_sha256"],
+            "5m": "DIFFERENT",
+        }
+    }
+    loaded, status = m._load_row_checkpoint(
+        tmp_path, "TESTUSDT", changed
+    )
+    assert loaded is None
+    assert status == "FRAME_SHA_MISMATCH"
+
+
+def test_row_checkpoint_rejects_tampered_row(tmp_path):
+    import json
+
+    row = {
+        "symbol": "TESTUSDT",
+        "stable_plan_found": True,
+        "first_full_parent_repair_state_at": None,
+    }
+    meta = {"frame_sha256": {"5m": "abc"}}
+    path = m._save_row_checkpoint(
+        tmp_path, "TESTUSDT", row, meta
+    )
+
+    payload = json.loads(path.read_text())
+    payload["row"]["stable_plan_found"] = False
+    path.write_text(json.dumps(payload))
+
+    loaded, status = m._load_row_checkpoint(
+        tmp_path, "TESTUSDT", meta
+    )
+    assert loaded is None
+    assert status == "ROW_SHA_MISMATCH"
+
+
+def test_row_checkpoint_rejects_outcome_metric_even_with_valid_hash(tmp_path):
+    import json
+
+    row = {
+        "symbol": "TESTUSDT",
+        "stable_plan_found": False,
+        "MFE_24h": 9.0,
+    }
+    meta = {"frame_sha256": {"5m": "abc"}}
+    payload = {
+        "schema_version": "1.0.0",
+        "audit_definition_sha": m.AUDIT_DEFINITION_SHA,
+        "checkpoint_semantics_version": m.CHECKPOINT_SEMANTICS_VERSION,
+        "symbol": "TESTUSDT",
+        "frame_sha256": m._checkpoint_frame_sha(meta),
+        "row_sha256": m.base._json_hash(row),
+        "row": row,
+    }
+    path = m._checkpoint_path(tmp_path, "TESTUSDT")
+    path.write_text(json.dumps(payload))
+
+    loaded, status = m._load_row_checkpoint(
+        tmp_path, "TESTUSDT", meta
+    )
+    assert loaded is None
+    assert status == "OUTCOME_BLIND_GUARD_FAIL"

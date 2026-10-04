@@ -89,3 +89,33 @@ Parity evidence before commit:
 - OPG 60-cutoff benchmark improved from ~18.3s to ~4.8s (~3.8x).
 
 No canonical source file is modified by this optimization.
+
+
+## Per-symbol checkpoint / resume
+
+The audit now persists each completed outcome-blind symbol row immediately after the worker future completes.
+
+Checkpoint provenance:
+
+```text
+audit_definition_sha
+checkpoint_semantics_version
+symbol
+frame_sha256 per timeframe
+row_sha256
+```
+
+A checkpoint is reused only when every provenance field matches the current frozen replay inputs.
+
+Invalid JSON, audit-SHA mismatch, semantics-version mismatch, symbol mismatch, frame-SHA mismatch, row-SHA mismatch, or outcome-blind guard failure causes the row to be recomputed.
+
+Checkpoint files are local replay artifacts outside Git.
+
+Important evidence rule:
+
+- persisted partial rows are **work checkpoints only**;
+- they are never summarized or interpreted as audit evidence;
+- final result JSON is prohibited until all 48 frozen symbols are present;
+- final semantic result hash excludes execution/checkpoint metadata.
+
+This optimization changes persistence/resume behavior only.

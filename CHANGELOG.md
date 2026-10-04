@@ -1,3 +1,12 @@
+## 2026-10-04 — Parent Repair Exposure Audit V1 per-symbol resume
+
+- Added atomic per-symbol outcome-blind checkpoint persistence so completed audit rows survive project timebox stops.
+- Checkpoints are validated against frozen audit-definition SHA, checkpoint semantics version, symbol, per-timeframe frame SHA256 provenance, row SHA256, and the outcome-blind guard.
+- Invalid/tampered/stale checkpoints are recomputed rather than trusted.
+- Final audit output is prohibited until all 48 frozen symbols are present; partial rows remain non-evidence.
+- Checkpoint execution metadata is excluded from the semantic result hash.
+- No cohort/state/cadence/metric/canonical/runtime semantics changed.
+
 ## 2026-10-04 — Parent Repair Exposure Audit V1 Session 3 timebox stop
 
 - Added audit-local canonical S/R snapshot caching after profiling showed S/R extraction dominated cutoff runtime.
