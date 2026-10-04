@@ -462,6 +462,31 @@ def run_cashflow_incremental_cycle(
     }
 
 
+def import_sanitized_fiat_provenance(
+    store: AccountPerformanceV2Store,
+    payload: Mapping[str, Any],
+) -> dict[str, Any]:
+    rows = payload.get("rows")
+    if not isinstance(rows, list):
+        raise IncrementalRestError("FIAT_PROVENANCE_ROWS_NOT_LIST")
+    events = parse_fiat_sell_rows(rows)
+    inserted = 0
+    now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    with store.transaction() as conn:
+        for event in events:
+            if store._insert_cashflow_locked(conn, event, ingested_at=now):
+                inserted += 1
+    return {
+        "status": "PASS_P6_FIAT_PROVENANCE_IMPORT",
+        "rows_received": len(rows),
+        "rows_inserted": inserted,
+        "weekly_usdt": str(payload.get("weekly_usdt") or ""),
+        "monthly_usdt": str(payload.get("monthly_usdt") or ""),
+        "by_wib_date": payload.get("by_wib_date") or {},
+        **SAFETY,
+    }
+
+
 def build_live_clients(credentials: AccountIntelligenceCredentials):
     return (
         BinanceTradeFillReadOnlyClient(
