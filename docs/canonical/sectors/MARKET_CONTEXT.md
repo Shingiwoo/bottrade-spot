@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.12.0**
+VERSION: **1.12.1**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -392,3 +392,21 @@ fresh downstream evidence remains a wait state.
 
 M9D does not change candidate selection, READY, Paper, canonical Telegram, BE
 or LIVE orders.
+
+
+## Live presentation normalization — v1.12.1
+
+Operator-facing market/macro timestamps must render in WIB (Asia/Jakarta).
+Machine payload timestamps remain ISO-8601 and are not rewritten.
+
+Weekly Macro regime arrays remain canonical machine data. The Live Monitor may
+project a bounded human-readable form such as:
+
+~~~text
+Rates Restrictive · BTC Recovery · +1
+~~~
+
+without changing the underlying tokens, ordering, authority, candidate ranking,
+blockers, READY, Paper, Telegram, BE or LIVE execution.
+
+The full macro context remains presentation-only.
