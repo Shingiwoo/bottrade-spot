@@ -1805,3 +1805,36 @@ ROOT_CUTOVER=PENDING
 ```
 
 The next root action should first retry only `spot-v4-account-performance-v2.service`; full Web/presentation cutover remains gated on that service passing with the fixed runtime wrapper.
+
+
+### P7 service-only retry acceptance — 2026-10-05
+
+After the systemd runtime PYTHONPATH fix, the root operator retried only
+`spot-v4-account-performance-v2.service`. The service completed successfully
+without enabling the production timer or switching the Web source.
+
+```text
+SERVICE_START_RC=0
+READ_MODEL_STATUS=PASS_ACCOUNT_PERFORMANCE_V2_READ_MODEL
+NAV_STATUS=FRESH
+NAV_AGE_SECONDS=2.022
+HEALTH_STATUS=PASS_NIGHTLY_BOUNDED_RECONCILIATION
+KNOWN_OPENING_BASIS_BLOCKS=1
+UNEXPECTED_ACCOUNTING_BLOCKS=0
+FULL_REPLAY_REQUIRED=FALSE
+FULL_REPLAY_EXECUTED=FALSE
+PRODUCTION_TIMER=DISABLED_INACTIVE
+WEB_SOURCE_MODEL=SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V1
+```
+
+Systemd reported the oneshot service as successfully deactivated after about
+18.965 seconds wall-clock runtime. This closes the previous
+`ModuleNotFoundError: screener_v33` blocker.
+
+Latest main `03b3371766b4135a5f1863066fadd3922a09b161` was merged without
+conflict at `30fb2de7a027a56d08c0a6beb6bb57a5b46ebd3f`. Post-merge Account
+P1-P7 regression is 110/110 PASS and the changed macro-event regression is
+19/19 PASS.
+
+P7 remains IN_PROGRESS until the exact-SHA full cutover, natural timer cycle,
+rollback verification and final recutover complete.

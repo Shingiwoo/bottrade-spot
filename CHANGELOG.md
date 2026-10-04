@@ -1,3 +1,11 @@
+## 2026-10-05 — P7 service-only retry acceptance
+
+- Root operator retry of `spot-v4-account-performance-v2.service` completed successfully with `SERVICE_START_RC=0`.
+- Read model PASS/FRESH with 2.022-second NAV age; bounded reconciliation PASS; known opening-basis block count 1; unexpected blocks 0; no full replay required/executed.
+- V2 production timer remained disabled/inactive and production Web source remained V1.
+- Merged latest main `03b3371766b4135a5f1863066fadd3922a09b161` at `30fb2de7a027a56d08c0a6beb6bb57a5b46ebd3f`.
+- Post-merge Account P1-P7 regression 110/110 PASS; changed macro-event regression 19/19 PASS.
+
 ## 2026-10-05 — P7 final latest-main pre-cutover checkpoint
 
 - Merged latest main `2c57c0ad0dfc680be6af1195f16f3f82d1f474e3` at `3a60158d3c03fee5634148f2ec58d668b8231af9`.
