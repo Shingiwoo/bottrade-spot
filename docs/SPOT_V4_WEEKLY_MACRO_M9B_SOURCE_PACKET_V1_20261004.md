@@ -1,6 +1,6 @@
 # Spot V4 Weekly Macro — M9B Weekly Source Packet / Verification V1
 
-Status: IMPLEMENTED / PREDEPLOY VALIDATION PASS / DARK
+Status: COMPLETE / CONTROLLED-DEPLOYED / DARK
 Date: 2026-10-04
 Parent plan: docs/plans/SPOT_V4_WEEKLY_MACRO_M9_FULL_AUTOMATION_V1_20261004.md
 Base SHA: 1c39e62273b755a41202d9f5963111e213b83d77
@@ -175,3 +175,55 @@ LIVE_ORDER_CHANGE           = NO
 ~~~
 
 M9C reasoning bridge remains out of scope.
+
+## Final controlled-deploy closeout
+
+M9B capability is controlled-deployed from exact Git SHA:
+
+~~~text
+DEPLOY_SHA=f46ee6a2348761c137729c43cb18e29b1236452f
+TARGETED_TESTS=24/24_PASS
+RELEVANT_M1_M9B_REGRESSION=151/151_PASS
+STAGE_PARITY=2/2_PASS
+RUNTIME_PARITY=2/2_PASS
+PY_COMPILE=PASS
+ISOLATED_SOURCE_PACKET_PUBLISH=PASS
+LIVE_BTC_REUSE_SMOKE=PASS
+LIVE_BTC_REUSE_SMOKE_MS=5097
+
+PRODUCTION_SOURCE_PACKET_PUBLISHED=NO
+PRODUCTION_SOURCE_POINTER_CREATED=NO
+M9_ENV_FLAGS_SET=0
+DUPLICATE_BINANCE_COLLECTOR=NO
+
+NEW_SERVICE=NO
+NEW_TIMER=NO
+SERVICE_RESTART=NO
+M1_PUBLISH=NO
+M1_M8_POINTER_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+CANONICAL_TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+LEGACY_MACRO_SHADOW_ACTIVE=NO
+HTTP_LIVE_ROOT=200
+HTTP_CANDIDATE=200
+HTTP_CUSTOM_SIGNAL_FEED=200
+
+FINAL_STATUS=PASS_MACRO_M9B_DARK_CONTROLLED_DEPLOY
+~~~
+
+The isolated publish acceptance used deployment-temporary state only. No real
+production Weekly Macro source packet was created because a complete verified
+seven-day macro/calendar/cross-market source bundle has not yet been supplied
+by production adapters. This is intentional and preserves the no-inference
+source boundary.
+
+Runtime receipt:
+
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_WEEKLY_MACRO_M9B-f46ee6a2-20261004T025459Z/deploy.receipt.txt
+
+M9B=COMPLETE
+NEXT=M9C_REASONING_BRIDGE
