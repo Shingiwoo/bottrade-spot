@@ -1,0 +1,17 @@
+[Unit]
+Description=Spot V4 Account Performance V2 nightly bounded reconciliation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=SPOT_V4_RUNTIME_ROOT=/home/coin_screener_v4_0_0_rc1_1
+ExecStart=/usr/bin/flock -n /run/spot-v4-account-performance-v2-reconcile.lock /home/coin_screener_v4_0_0_rc1_1/app/ops/run_spot_v4_binance_account_performance_v2_reconcile.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2

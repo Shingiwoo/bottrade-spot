@@ -1,0 +1,12 @@
+[Unit]
+Description=Nightly Spot V4 Account Performance V2 bounded reconciliation
+
+[Timer]
+OnCalendar=*-*-* 02:17:00 Asia/Jakarta
+RandomizedDelaySec=120
+AccuracySec=30s
+Persistent=false
+Unit=spot-v4-account-performance-v2-reconcile.service
+
+[Install]
+WantedBy=timers.target
