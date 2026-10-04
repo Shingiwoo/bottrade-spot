@@ -1,3 +1,10 @@
+## 2026-10-05 — P7 final latest-main pre-cutover checkpoint
+
+- Merged latest main `2c57c0ad0dfc680be6af1195f16f3f82d1f474e3` at `3a60158d3c03fee5634148f2ec58d668b8231af9`.
+- Account P1–P7 regression 110/110 PASS; upstream changed UI regression 33/33 PASS.
+- Systemd Python-path fix remains validated under clean environment.
+- Production Web remains V1; next root step is service-only retry before full cutover.
+
 ## 2026-10-05 — P7 systemd runtime Python path fix
 
 - Fixed Account Performance V2 systemd wrappers to export the canonical runtime app root in PYTHONPATH.

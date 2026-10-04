@@ -1786,3 +1786,22 @@ Receipt:
 
 Production Web remains V1. Root cutover must be retried from this exact or later
 documented SHA; P7 remains IN_PROGRESS until natural-cycle and rollback verification pass.
+
+
+### P7 final latest-main pre-cutover checkpoint — 2026-10-05
+
+Latest main advanced to `2c57c0ad0dfc680be6af1195f16f3f82d1f474e3` with Live UI glossary/Telegram/static changes only. It did not modify Account Performance V2, `spot_v4_web/app.py`, or `spot_v4_web/static/account.js`.
+
+Merge SHA: `3a60158d3c03fee5634148f2ec58d668b8231af9`.
+
+Post-merge validation:
+
+```text
+ACCOUNT_P1_P7=110/110_PASS
+UPSTREAM_UI_DELTA=33/33_PASS
+SYSTEMD_RUNTIME_PYTHONPATH=PASS_CLEAN_ENV
+PRODUCTION_WEB_SOURCE=V1
+ROOT_CUTOVER=PENDING
+```
+
+The next root action should first retry only `spot-v4-account-performance-v2.service`; full Web/presentation cutover remains gated on that service passing with the fixed runtime wrapper.
