@@ -67,3 +67,46 @@ NO_BROWSER_MACRO_FETCH=PASS
 NO_SELECTOR_MACRO_AUTHORITY=PASS
 NO_BLOCKER_MACRO_AUTHORITY=PASS
 NO_ALERT_MACRO_AUTHORITY=PASS
+
+
+## Root-required production cutover handoff
+
+The source implementation is merged in PR #768, but the first production
+cutover attempt stopped safely before any symlink or service mutation because
+`presentation/releases` is owned by root and SentinelX is non-root.
+
+Observed after the blocked attempt:
+
+```text
+presentation/current = 1275ae8355685e323587f45508fb8a345393a3c1
+fresh-rotation-web.service = active
+/api/v3/live-root = HTTP 200
+runtime mutation = NO
+```
+
+The canonical root-only cutover is now versioned in Git at:
+
+```text
+deploy/weekly_macro_m5/cutover.sh
+```
+
+The script:
+- requires root and one exact 40-character Git SHA;
+- requires the checked-out worktree HEAD to equal that SHA;
+- rejects dirty source;
+- stages exact Git blobs only;
+- verifies every `spot_v4_web` file SHA256 before release;
+- performs read-only M5 authority and payload preflight;
+- creates immutable `presentation/releases/<SHA>`;
+- atomically switches `presentation/current`;
+- restarts only `fresh-rotation-web.service`;
+- verifies M5 UI/API and the macro authority boundary;
+- verifies Custom Signal and Unified BS timers remain unchanged;
+- keeps legacy Macro Shadow inactive;
+- auto-rolls back presentation on failed post-cutover acceptance;
+- writes a durable deployment receipt.
+
+`bash -n` and the non-root rc=77 guard pass. Production remains unchanged until
+the operator explicitly runs the exact merged-SHA sudo command.
+
+CUTOVER_STATUS=PENDING_OPERATOR_ROOT_COMMAND

@@ -3091,3 +3091,27 @@ Predeploy acceptance:
 
 M6 through M8 remain NOT DONE.
 Production presentation cutover and exact deploy receipt are still pending.
+
+
+---
+
+## 74. MACRO-M5 root cutover handoff — 2026-10-04
+
+PR #768 merged the M5 source implementation. The first non-root cutover attempt
+failed safely at immutable release directory creation because production
+`presentation/releases` is root-owned.
+
+No production presentation mutation occurred. Runtime remained on
+`1275ae8355685e323587f45508fb8a345393a3c1`, `fresh-rotation-web.service`
+remained active, and Live Root remained HTTP 200.
+
+A Git-first root-only cutover with automatic rollback is now maintained at
+`deploy/weekly_macro_m5/cutover.sh`. It requires a detached exact-SHA worktree
+and rejects any HEAD mismatch or dirty source. It verifies full
+`spot_v4_web` blob parity, M5 read-only macro authority, compact-root size,
+static asset contract, candidate-selection separation, HTTP acceptance and
+post-cutover timer/service boundaries.
+
+M5 is source-complete but production cutover remains PENDING until the operator
+runs the root command and the resulting receipt is independently verified.
+M6-M8 remain NOT STARTED.
