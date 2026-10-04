@@ -1,0 +1,66 @@
+{
+  "execution_sha": "5915b31038df456fa701d90ed6d5c5c9adb35fac",
+  "model": "SPOT_V4_NORMAL_TIMING_EXPOSURE_AUDIT_V1_SCORE",
+  "outcome_blind": true,
+  "prereg_sha": "cd7c8e7165ca18c4b2524b72a0185a66cce7d296",
+  "raw_file_sha256": "20bd9b2bb44e0d96ae3e7302759ad6f7f2ac1106d7c29bfc694b161192ddb36e",
+  "semantic_result_sha256": "19e1f5bae5e6c622bc74ab7648ef399be062f2b93c3157ba34eacfc2e82685f0",
+  "summary": {
+    "aligned_ideal_n": 8,
+    "aligned_ideal_pct_of_stable": 24.242,
+    "decision_rule": {
+      "material_1h_wait_latency_min_required": 4,
+      "material_latency_requirement_pass": true,
+      "predictive_holdout_justified": true,
+      "primary_ready_min_required": 8,
+      "primary_ready_requirement_pass": true
+    },
+    "ltf_leading_n": 6,
+    "ltf_leading_pct_of_stable": 18.182,
+    "material_latency_symbols": [
+      "CGPTUSDT",
+      "RAYUSDT",
+      "INTWBUSDT",
+      "KERNELUSDT",
+      "OPGUSDT",
+      "AUDIOUSDT"
+    ],
+    "median_aligned_ideal_lead_vs_baseline_minutes": 25.922,
+    "median_primary_ready_lead_vs_baseline_minutes": 102.966,
+    "median_primary_to_1h_alignment_minutes": 0.0,
+    "normal_parent_clear_n": 16,
+    "primary_at_least_15m_before_1h_alignment_n": 6,
+    "primary_ready_15m5m_n": 14,
+    "primary_ready_15m5m_pct_of_stable": 42.424,
+    "primary_symbols": [
+      "BMTUSDT",
+      "SFPUSDT",
+      "CGPTUSDT",
+      "AXLUSDT",
+      "FIDAUSDT",
+      "ORCAUSDT",
+      "WUSDT",
+      "RAYUSDT",
+      "QKCUSDT",
+      "INTWBUSDT",
+      "KERNELUSDT",
+      "OPGUSDT",
+      "AUDIOUSDT",
+      "THEUSDT"
+    ],
+    "primary_without_predecision_1h_alignment_n": 6,
+    "sample_n": 48,
+    "stable_plan_anchor_n": 33
+  },
+  "verdict": {
+    "aligned_ideal_exposure": "8_OF_33_STABLE",
+    "audit_complete": "PASS_48_OF_48",
+    "canonical_promotion": "NO",
+    "ltf_leading_exposure": "6_OF_33_STABLE",
+    "material_1h_wait_latency": "6_CASES_ALL_NO_PREDECISION_1H_ALIGNMENT",
+    "outcome_blind": "PASS",
+    "predictive_holdout": "JUSTIFIED_BY_PREREGISTERED_RULE",
+    "primary_ready_exposure": "14_OF_33_STABLE",
+    "runtime_deploy": "NO"
+  }
+}

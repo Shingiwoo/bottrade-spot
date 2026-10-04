@@ -1,3 +1,14 @@
+## 2026-10-04 — Normal Timing Exposure Audit V1 completed 48/48
+
+- Completed the frozen outcome-blind Normal Timing Exposure Audit V1 across all 48 symbols.
+- Raw result SHA256: `20bd9b2bb44e0d96ae3e7302759ad6f7f2ac1106d7c29bfc694b161192ddb36e`; semantic result SHA256: `19e1f5bae5e6c622bc74ab7648ef399be062f2b93c3157ba34eacfc2e82685f0`.
+- Stable-plan anchors existed for 33/48; PRIMARY_READY_15M5M occurred in 14/33 (42.424%), ALIGNED_IDEAL in 8/33 (24.242%), and LTF_LEADING in 6/33 (18.182%).
+- All 6 material 1H-wait latency cases had no pre-decision 1H alignment at all; PRIMARY_READY lead ranged from 11.485m to 1671.031m.
+- Preregistered exposure threshold passed: >=8 PRIMARY_READY and >=4 material latency cases.
+- A fresh predictive holdout comparing 15M-primary timing versus 1H-aligned timing is therefore justified.
+- This exposure result does not promote canonical behavior and does not read trade outcomes.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Normal Timing Exposure Audit V1 Session 2 progress
 
 - Added and committed max-3-worker per-symbol checkpoint/resume execution before rerun at SHA `5915b31038df456fa701d90ed6d5c5c9adb35fac`.
