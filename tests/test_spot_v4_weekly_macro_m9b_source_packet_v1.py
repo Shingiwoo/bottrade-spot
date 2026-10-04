@@ -150,6 +150,7 @@ def complete_kwargs():
             "cluster_conflict_risk": "LOW",
             "cluster_importance": "HIGH",
         }],
+        weekend_events=[],
     )
 
 
@@ -177,6 +178,7 @@ def test_missing_core_sources_are_explicit_partial_not_inferred():
         btc_sop_packet=None,
         calendar_events=[],
         cross_market={},
+        weekend_events=[],
     )
     assert packet["current_btc_state"]["status"] == "UNAVAILABLE"
     assert packet["weekly_calendar"]["status"] == "UNAVAILABLE"
@@ -227,6 +229,29 @@ def test_partial_calendar_remains_visible():
     packet = build_weekly_source_packet(**kwargs)
     assert packet["weekly_calendar"]["status"] == "PARTIAL"
     assert packet["completeness"]["gate_status"] == "PARTIAL_READY_FOR_REASONING"
+
+
+def test_omitted_weekend_inventory_waits_for_source():
+    kwargs = complete_kwargs()
+    kwargs["weekend_events"] = None
+    packet = build_weekly_source_packet(**kwargs)
+    gate = packet["weekend_blocking_gate"]
+    assert gate["status"] == "WAIT_SOURCE"
+    assert gate["inventory_verified"] is False
+    assert gate["inventory_status"] == "UNVERIFIED"
+    assert "WEEKEND_EVENT_INVENTORY_UNVERIFIED" in packet["completeness"]["required_gap_reasons"]
+    assert packet["completeness"]["gate_status"] == "WAIT_SOURCE"
+
+
+def test_explicit_empty_weekend_inventory_is_verified_none():
+    kwargs = complete_kwargs()
+    kwargs["weekend_events"] = []
+    packet = build_weekly_source_packet(**kwargs)
+    gate = packet["weekend_blocking_gate"]
+    assert gate["status"] == "READY_FOR_REASONING"
+    assert gate["inventory_verified"] is True
+    assert gate["inventory_status"] == "VERIFIED"
+    assert gate["blocking_event_count"] == 0
 
 
 def test_weekend_blocking_event_waits_for_official_result():

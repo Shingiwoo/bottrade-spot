@@ -470,6 +470,12 @@ def weekend_blocking_gate(
     policy = str(deadline_policy or "").upper()
     if policy not in WEEKEND_DEADLINE_POLICIES:
         raise MacroWeeklySourceValidationError((f"weekend_deadline_policy:INVALID:{policy}",))
+
+    # An omitted inventory is not equivalent to a verified empty inventory.
+    # Weekly reasoning must explicitly prove either:
+    #   - no blocking weekend catalysts were found (rows=[]), or
+    #   - every discovered blocking catalyst has a verified official result.
+    inventory_verified = rows is not None
     unresolved: list[str] = []
     blocking: list[str] = []
     for raw in rows or []:
@@ -482,7 +488,15 @@ def weekend_blocking_gate(
         official = str(raw.get("official_result_status") or "UNAVAILABLE").upper()
         if official not in {"VERIFIED", "AVAILABLE"}:
             unresolved.append(event_id)
-    if not unresolved:
+
+    if not inventory_verified:
+        if not deadline_reached:
+            status = "WAIT_SOURCE"
+        elif policy == "FAIL_CLOSED_NO_BASELINE":
+            status = "FAIL_CLOSED"
+        else:
+            status = "PARTIAL_READY_FOR_REASONING"
+    elif not unresolved:
         status = "READY_FOR_REASONING"
     elif not deadline_reached:
         status = "WAIT_SOURCE"
@@ -490,8 +504,11 @@ def weekend_blocking_gate(
         status = "FAIL_CLOSED"
     else:
         status = "PARTIAL_READY_FOR_REASONING"
+
     return {
         "status": status,
+        "inventory_verified": inventory_verified,
+        "inventory_status": "VERIFIED" if inventory_verified else "UNVERIFIED",
         "blocking_event_count": len(blocking),
         "unresolved_event_ids": unresolved,
         "deadline_reached": bool(deadline_reached),
@@ -736,6 +753,8 @@ def build_weekly_source_packet(
         required_gap_reasons.append("WEEKLY_CALENDAR_UNAVAILABLE")
     if any(cross[key].get("status") == "UNAVAILABLE" for key in ("us2y", "us10y", "dxy")):
         required_gap_reasons.append("CORE_CROSS_MARKET_UNAVAILABLE")
+    if weekend_gate.get("inventory_verified") is not True:
+        required_gap_reasons.append("WEEKEND_EVENT_INVENTORY_UNVERIFIED")
 
     stale_families: list[str] = []
     for key, record in cross.items():
@@ -939,6 +958,27 @@ def validate_weekly_source_packet(
             errors.append("completeness.gate_status:INVALID")
         if complete.get("missing_evidence_hidden") is not False:
             errors.append("completeness.missing_evidence_hidden:MUST_BE_FALSE")
+
+    weekend_gate = data.get("weekend_blocking_gate")
+    if not isinstance(weekend_gate, Mapping):
+        errors.append("weekend_blocking_gate:MAPPING_REQUIRED")
+    else:
+        inventory_verified = weekend_gate.get("inventory_verified")
+        inventory_status = weekend_gate.get("inventory_status")
+        if inventory_verified not in {True, False}:
+            errors.append("weekend_blocking_gate.inventory_verified:BOOLEAN_REQUIRED")
+        if inventory_status not in {"VERIFIED", "UNVERIFIED"}:
+            errors.append("weekend_blocking_gate.inventory_status:INVALID")
+        if inventory_verified is True and inventory_status != "VERIFIED":
+            errors.append("weekend_blocking_gate.inventory_status:VERIFIED_REQUIRED")
+        if inventory_verified is False and inventory_status != "UNVERIFIED":
+            errors.append("weekend_blocking_gate.inventory_status:UNVERIFIED_REQUIRED")
+        if (
+            inventory_verified is not True
+            and isinstance(complete, Mapping)
+            and complete.get("gate_status") == "READY_FOR_REASONING"
+        ):
+            errors.append("weekend_blocking_gate:UNVERIFIED_CANNOT_BE_READY")
     authority = data.get("authority")
     if not isinstance(authority, Mapping):
         errors.append("authority:MAPPING_REQUIRED")
