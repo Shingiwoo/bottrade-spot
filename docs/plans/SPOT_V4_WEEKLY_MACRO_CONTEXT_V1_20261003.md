@@ -3068,3 +3068,26 @@ Live Root / Candidate / Custom Signal remained HTTP 200.
 M5 through M8 remain NOT DONE.
 M5 is next: expose Current Macro Context in Live Monitor/Four-Candidate
 presentation only, without new rank/READY authority.
+
+---
+
+## 73. MACRO-M5 implementation predeploy — 2026-10-04
+
+MACRO-M5 source implementation is complete for Live Monitor presentation.
+
+Implemented:
+- bounded Current Macro Context in existing /api/v3/live-root;
+- detailed Window Context macro fields;
+- compact shared macro annotation on Primary-4 cards;
+- explicit unavailable/stale/fresh presentation;
+- no additional browser fetch;
+- no candidate selector, score, blocker or alert authority.
+
+Predeploy acceptance:
+- M5 targeted 8/8 PASS;
+- current K2/K3/K4/K6/FUI7 presentation regression with M5 32/32 PASS;
+- node --check PASS;
+- Python compile PASS.
+
+M6 through M8 remain NOT DONE.
+Production presentation cutover and exact deploy receipt are still pending.

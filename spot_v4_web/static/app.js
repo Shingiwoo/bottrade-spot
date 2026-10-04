@@ -390,6 +390,45 @@ function renderQuickLensState() {
     : "No active lens · Primary-4 tetap terlihat.";
 }
 
+function macroPresentationContext(payload) {
+  const macro = payload?.current_macro_context || {};
+  const status = String(macro.status || "UNAVAILABLE").toUpperCase();
+  const catalyst = String(macro.catalyst_state || "").toUpperCase();
+  const conflict = String(macro.transmission_conflict_state || "").toUpperCase();
+  const risk = String(macro.event_risk || macro.macro_risk || "").toUpperCase();
+  const eventName = String(macro.next_event_name || "").trim();
+  const minsRaw = Number(macro.minutes_to_event);
+  const mins = Number.isFinite(minsRaw) ? Math.max(0, Math.round(minsRaw)) : null;
+  let label = "MACRO · " + status;
+  if (catalyst && !["UNRESOLVED", "UNAVAILABLE"].includes(catalyst)) {
+    label = "MACRO · " + catalyst.replaceAll("_", " ");
+  } else if (eventName && mins != null && mins <= 240) {
+    label = "MACRO · " + (risk || "EVENT RISK") + " · " + eventName + " " + mins + "m";
+  } else if (conflict && !["UNRESOLVED", "UNAVAILABLE"].includes(conflict)) {
+    label = "MACRO · " + conflict.replaceAll("_", " ");
+  } else if (macro.weekly_regime) {
+    label = "MACRO · " + String(macro.weekly_regime).replaceAll("_", " ");
+  }
+  const degraded = Array.isArray(macro.degraded_sources) ? macro.degraded_sources : [];
+  return {
+    macro,
+    status,
+    label,
+    tone: status === "AVAILABLE" ? "available" : status === "STALE" ? "stale" : "unavailable",
+    sourceDetail: degraded.length ? degraded.join(" · ") : (macro.source_complete ? "SOURCE COMPLETE" : "SOURCE PARTIAL"),
+  };
+}
+
+function macroFreshnessText(macro) {
+  const asOf = macro?.as_of_timestamp;
+  if (!asOf) return "UNAVAILABLE";
+  const stamp = new Date(asOf).getTime();
+  const served = new Date(state.payload?.ui?.served_at_utc || Date.now()).getTime();
+  if (!Number.isFinite(stamp) || !Number.isFinite(served)) return "INVALID TIME";
+  const minutes = Math.max(0, Math.floor((served - stamp) / 60000));
+  return String(minutes) + "m AGO";
+}
+
 function renderWindowContext(payload) {
   const prior = currentSessionPrior(payload);
   const ref = payload?.market_reference || {};
@@ -402,6 +441,8 @@ function renderWindowContext(payload) {
     return acc;
   }, {});
   const strongFlow = rotation.filter(row => String(row?.flow_state || "").toUpperCase() === "STRONG").length;
+  const macroView = macroPresentationContext(payload);
+  const macro = macroView.macro || {};
 
   const set = (id, value) => { const node = $(id); if (node) node.textContent = value; };
   set("windowPriorLabel", prior.label);
@@ -421,6 +462,29 @@ function renderWindowContext(payload) {
   set("windowFlowState", rotation.length ? `${strongFlow}/${rotation.length} STRONG` : "—");
   set("windowFlowDetail", "Current Rotation board only");
   set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
+  set("windowMacroState", macroView.status);
+  set("windowMacroDetail", macro.weekly_regime
+    ? String(macro.weekly_regime) + " · " + String(macro.financial_conditions || "conditions —")
+    : macroView.sourceDetail);
+  set("windowMacroNextEvent", macro.next_event_name || "—");
+  set("windowMacroCountdown", Number.isFinite(Number(macro.minutes_to_event))
+    ? String(Math.max(0, Math.round(Number(macro.minutes_to_event)))) + "m · " + String(macro.next_event_at_wib || "WIB time —")
+    : "No causal countdown");
+  set("windowMacroEventRisk", macro.event_risk || macro.macro_risk || "—");
+  set("windowMacroPrePriced", macro.pre_priced_state || "—");
+  set("windowMacroReaction", "reaction " + String(macro.reaction_timing || "—"));
+  set("windowMacroCatalyst", macro.catalyst_state || "—");
+  set("windowMacroConflict", "transmission " + String(macro.transmission_conflict_state || "—"));
+  set("windowMacroBtcPath", macro.btc_path_state || macro.path_status || "—");
+  set("windowMacroAlignment", "alignment " + String(macro.macro_alignment || "—"));
+  set("windowMacroFreshness", macroFreshnessText(macro));
+  set("windowMacroSource", macroView.sourceDetail);
+
+  const macroCell = $("windowMacroState")?.closest(".macro-context-cell");
+  if (macroCell) {
+    macroCell.dataset.macroStatus = macroView.tone;
+    macroCell.title = "Presentation context only · no candidate/rank/READY authority";
+  }
 
   const toggle = $("windowContextToggle");
   if (toggle) toggle.textContent = prior.match ? `Window ${prior.match.code} · Context` : "Window Context";
@@ -557,6 +621,7 @@ function renderPrimary4(payload) {
   if (!target) return;
   target.replaceChildren();
   const selection = payload?.candidate_reconciliation?.selection || {};
+  const macroView = macroPresentationContext(payload);
 
   for (let slot = 1; slot <= 4; slot += 1) {
     const row = primaryRowForSlot(payload, slot);
@@ -595,6 +660,12 @@ function renderPrimary4(payload) {
           <button class="btn mini primary-open-candidate" type="button">OPEN</button>
         </div>
       </div>`;
+    const macroLine = document.createElement("div");
+    macroLine.className = "primary-macro-line " + macroView.tone;
+    macroLine.textContent = macroView.label;
+    macroLine.title = "Macro context is presentation-only; it does not alter Primary-4, blocker, alert, or READY.";
+    card.querySelector(".primary-source-line")?.insertAdjacentElement("afterend", macroLine);
+
     const alertSpec = blockerAlertSpec(row);
     const alertButton = card.querySelector(".primary-arm-alert");
     if (alertButton) {

@@ -2967,3 +2967,37 @@ footer {
 
 .mover-table.custom-signal-table th:nth-child(6),
 .mover-table.custom-signal-table td:nth-child(6) { width: 16%; }
+
+/* MACRO-M5 presentation-only context */
+.macro-context-cell[data-macro-status="available"] {
+  border-color: rgba(110,231,168,.35);
+}
+.macro-context-cell[data-macro-status="stale"] {
+  border-color: rgba(244,211,94,.42);
+}
+.macro-context-cell[data-macro-status="unavailable"] {
+  border-style: dashed;
+  opacity: .82;
+}
+.primary-macro-line {
+  margin: -1px 0 7px;
+  padding: 3px 6px;
+  border: 1px solid rgba(142,160,181,.24);
+  border-radius: 6px;
+  color: var(--muted);
+  background: rgba(142,160,181,.05);
+  font-size: 7.2px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.primary-macro-line.available {
+  border-color: rgba(110,231,168,.28);
+  color: var(--good);
+}
+.primary-macro-line.stale {
+  border-color: rgba(244,211,94,.30);
+  color: var(--warn);
+}
+.primary-macro-line.unavailable {
+  border-style: dashed;
+}

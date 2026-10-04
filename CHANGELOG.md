@@ -4297,3 +4297,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Macro stale/unavailable degrades only the additive macro plane and does not
   fail existing BTC/coin/relative-strength core completeness.
 - No new service/timer and no READY, Paper, Telegram, BE, or LIVE mutation.
+
+## 2026-10-04 — Weekly Macro M5 Live presentation
+
+- Added bounded Current Macro Context to the existing Live Root payload.
+- Window Context now displays macro/event/reaction/path/freshness evidence.
+- Primary-4 cards show a compact shared macro annotation.
+- Macro remains presentation-only: no selection, ranking, blocker, alert,
+  READY, Paper, Telegram, BE or LIVE-order authority.
+- No browser-side Binance fetch, new service or new timer was added.

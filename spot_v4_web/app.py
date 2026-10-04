@@ -780,6 +780,59 @@ def _compact_market_movers(movers):
     }
 
 
+def _compact_current_macro_context(value):
+    """Bound M4 macro context for Live UI; never infer or promote authority."""
+    if not isinstance(value, dict):
+        value = {}
+    safe = (
+        value.get("schema") == "SPOT_V4_CURRENT_MACRO_CONTEXT_V1"
+        and value.get("decision_authority") == "NONE"
+        and value.get("ready_effect") == "NONE"
+        and value.get("execution_effect") == "NONE"
+    )
+    if not safe:
+        return {
+            "schema": "SPOT_V4_CURRENT_MACRO_CONTEXT_V1",
+            "schema_version": "1.0.0",
+            "status": "UNAVAILABLE",
+            "macro_context_id": None,
+            "source_complete": False,
+            "degraded_sources": ["PRESENTATION_SOURCE_UNAVAILABLE_OR_UNSAFE"],
+            "decision_authority": "NONE",
+            "ready_effect": "NONE",
+            "execution_effect": "NONE",
+            "presentation_only": True,
+        }
+    keep = (
+        "schema", "schema_version", "macro_context_id", "status",
+        "as_of_timestamp", "as_of_wib", "baseline_id", "active_revision_id",
+        "event_state_id", "reaction_snapshot_id", "week_id", "sop_version",
+        "weekly_regime", "macro_cluster_state", "macro_consistency",
+        "financial_conditions", "liquidity_regime", "macro_confidence",
+        "btc_path_state", "btc_bull_switch", "btc_bear_switch",
+        "major_support", "major_resistance",
+        "next_event_id", "next_event_name", "next_event_at_wib",
+        "minutes_to_event", "event_cluster_id", "event_risk",
+        "previous_original", "previous_revised", "consensus", "actual",
+        "actual_verified", "surprise", "surprise_class",
+        "pre_priced_state", "reaction_timing", "catalyst_state",
+        "transmission_conflict_state", "US2Y", "US10Y", "DXY", "VIX", "oil",
+        "equity_risk", "ETF_or_institutional_state", "btc_price",
+        "btc_technical_acceptance", "btc_OI", "btc_funding", "btc_taker",
+        "btc_spot_flow", "path_status", "reforecast_required", "rebase_reason",
+        "macro_alignment", "macro_risk", "source_freshness",
+        "source_complete", "degraded_sources",
+    )
+    row = {key: deepcopy(value.get(key)) for key in keep if key in value}
+    row.update({
+        "decision_authority": "NONE",
+        "ready_effect": "NONE",
+        "execution_effect": "NONE",
+        "presentation_only": True,
+    })
+    return row
+
+
 def _live_root_payload(snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("ROOT_SOURCE_SCHEMA_INVALID")
@@ -798,6 +851,9 @@ def _live_root_payload(snapshot):
         "ui": ui,
         "market_reference": snapshot.get("market_reference") or {},
         "market_pressure": snapshot.get("market_pressure") or {},
+        "current_macro_context": _compact_current_macro_context(
+            snapshot.get("current_macro_context") or {}
+        ),
         "candidate_reconciliation": snapshot.get("candidate_reconciliation") or {},
         "unified_counts": snapshot.get("unified_counts") or {},
         "canonical_ready_count": snapshot.get("canonical_ready_count") or 0,

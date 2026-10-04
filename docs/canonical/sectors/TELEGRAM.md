@@ -782,3 +782,18 @@ rejected_count > 0 AND lifecycle_error_count = 0
 This presentation mapping does not change Telegram lifecycle semantics,
 admission decisions, READY, Paper execution, BE authority, or live-order
 eligibility.
+
+## Weekly Macro M5 presentation boundary — 2026-10-04
+
+MACRO-M5 exposes Current Macro Context only on the existing web Live Monitor.
+It does not change Telegram message generation, routing, topic ownership,
+trigger conditions, suppression, edit semantics, or Canonical READY snapshot
+semantics.
+
+Macro warning/context is not a Telegram trigger in M5.
+
+TELEGRAM_MUTATION=NO
+NEW_TELEGRAM_TOPIC=NO
+NEW_ALERT_ENGINE=NO
+DECISION_AUTHORITY=NONE
+EXECUTION_EFFECT=NONE

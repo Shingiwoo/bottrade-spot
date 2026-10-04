@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=k6c1">
+  <link rel="stylesheet" href="/static/app.css?v=macro5a1">
 </head>
 <body>
   <div class="shell">
@@ -82,7 +82,13 @@
           <div><span>Flow Board</span><strong id="windowFlowState">—</strong><small id="windowFlowDetail">—</small></div>
           <div><span>BTC Volatility 1H</span><strong id="windowVolatility">—</strong><small>Live context · no score</small></div>
           <div><span>Breadth</span><strong>—</strong><small>Belum ada canonical breadth field</small></div>
-          <div><span>Macro</span><strong>—</strong><small>Belum ada canonical macro field</small></div>
+          <div class="macro-context-cell"><span>Macro</span><strong id="windowMacroState">—</strong><small id="windowMacroDetail">—</small></div>
+          <div><span>Next Event</span><strong id="windowMacroNextEvent">—</strong><small id="windowMacroCountdown">—</small></div>
+          <div><span>Event Risk</span><strong id="windowMacroEventRisk">—</strong><small>Context only · no hard gate</small></div>
+          <div><span>Pre-Priced</span><strong id="windowMacroPrePriced">—</strong><small id="windowMacroReaction">reaction —</small></div>
+          <div><span>Catalyst</span><strong id="windowMacroCatalyst">—</strong><small id="windowMacroConflict">transmission —</small></div>
+          <div><span>BTC Path</span><strong id="windowMacroBtcPath">—</strong><small id="windowMacroAlignment">alignment —</small></div>
+          <div><span>Macro Freshness</span><strong id="windowMacroFreshness">—</strong><small id="windowMacroSource">source —</small></div>
         </div>
       </div>
 
@@ -336,6 +342,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=k6c1"></script>
+  <script src="/static/app.js?v=macro5a1"></script>
 </body>
 </html>

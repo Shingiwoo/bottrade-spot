@@ -291,6 +291,56 @@ def _optional_resilience_context(research_root, now):
     return index, reference, None
 
 
+def _optional_current_macro_context(research_root, now):
+    """Read M4 Current Macro Context as bounded presentation-only evidence."""
+    path = research_root / "spot_v4_unified_market_context_v1/latest.json"
+    try:
+        value = read(path)
+        fresh(value, now, "observed_at")
+    except Unavailable as exc:
+        return {
+            "schema": "SPOT_V4_CURRENT_MACRO_CONTEXT_V1",
+            "schema_version": "1.0.0",
+            "status": "UNAVAILABLE",
+            "macro_context_id": None,
+            "as_of_timestamp": None,
+            "source_complete": False,
+            "degraded_sources": [f"UNIFIED_MARKET_CONTEXT:{exc}"],
+            "decision_authority": "NONE",
+            "ready_effect": "NONE",
+            "execution_effect": "NONE",
+        }, str(exc)
+
+    macro = value.get("current_macro_context")
+    if not isinstance(macro, dict):
+        return {
+            "schema": "SPOT_V4_CURRENT_MACRO_CONTEXT_V1",
+            "schema_version": "1.0.0",
+            "status": "UNAVAILABLE",
+            "macro_context_id": None,
+            "as_of_timestamp": value.get("observed_at"),
+            "source_complete": False,
+            "degraded_sources": ["CURRENT_MACRO_CONTEXT_MISSING"],
+            "decision_authority": "NONE",
+            "ready_effect": "NONE",
+            "execution_effect": "NONE",
+        }, "CURRENT_MACRO_CONTEXT_MISSING"
+
+    if macro.get("schema") != "SPOT_V4_CURRENT_MACRO_CONTEXT_V1":
+        return {}, "CURRENT_MACRO_CONTEXT_SCHEMA_INVALID"
+    if macro.get("decision_authority") != "NONE":
+        return {}, "CURRENT_MACRO_CONTEXT_AUTHORITY_INVALID"
+    if macro.get("ready_effect") != "NONE":
+        return {}, "CURRENT_MACRO_CONTEXT_READY_EFFECT_INVALID"
+    if macro.get("execution_effect") != "NONE":
+        return {}, "CURRENT_MACRO_CONTEXT_EXECUTION_EFFECT_INVALID"
+    parent_observed = stamp(value.get("observed_at"))
+    macro_as_of = stamp(macro.get("as_of_timestamp"))
+    if macro_as_of > parent_observed:
+        return {}, "CURRENT_MACRO_CONTEXT_FUTURE_SOURCE"
+    return deepcopy(macro), None
+
+
 def _optional_major_mover_reference(research_root, now):
     path = research_root / "spot_v4_major_mover_context_v1/latest.json"
     try:
@@ -1097,6 +1147,9 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
     resilience_index, resilience_reference, resilience_error = _optional_resilience_context(
         research_root, now
     )
+    current_macro_context, current_macro_error = _optional_current_macro_context(
+        research_root, now
+    )
     major_reference, major_reference_error = _optional_major_mover_reference(
         research_root, now
     )
@@ -1399,11 +1452,13 @@ def snapshot(research_root: Path, discovery_path: Path, *, now=None):
         "metadata": deepcopy(discovery["metadata"]),
         "market_movers": market_movers,
         "market_reference": market_reference,
+        "current_macro_context": current_macro_context,
         "candidate_reconciliation": candidate_reconciliation,
         "market_pressure": {
             "model": "SPOT_V4_MARKET_PRESSURE_RESILIENCE_V2",
             "source_error": resilience_error,
             "major_reference_error": major_reference_error,
+            "current_macro_context_error": current_macro_error,
             "indexed_symbols": len(resilience_index),
             "ranking_hint_only": True,
             "hard_gate": False,

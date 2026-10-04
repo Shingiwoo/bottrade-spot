@@ -90,7 +90,7 @@ def test_k6_live_ui_shows_server_web_telegram_separately():
     assert "EVENT ONLY · WAIT" in js
     assert "<th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
     assert "Telegram bersifat event-only" in html
-    assert "/static/app.js?v=k6c1" in html
+    assert "/static/app.js?v=macro5a1" in html
 
 
 def test_k6_server_feed_rehydrates_primary_alert_button_truth():
@@ -135,8 +135,8 @@ def test_k6_and_custom_are_visually_distinct_and_modal_has_single_scroll_owner()
     assert 'family + " · " + String(row.public_signal_id || "—")' in js
     assert 'liveAlertDetailItem("Source", family)' in js
     assert "<th>Alert</th><th>Coin</th><th>State</th><th>Server Eval</th><th>Telegram</th><th>Update</th>" in html
-    assert "/static/app.js?v=k6c1" in html
-    assert "/static/app.css?v=k6c1" in html
+    assert "/static/app.js?v=macro5a1" in html
+    assert "/static/app.css?v=macro5a1" in html
     assert ".live-alert-family-k6" in css
     assert ".live-alert-family-custom" in css
 
@@ -209,5 +209,5 @@ def test_k6_live_table_is_compact_and_banner_does_not_repeat_long_rule():
     assert "function liveAlertBannerSummary(row)" in js
     assert 'bannerText.textContent = liveAlertBannerSummary(latest)' in js
     assert "Live Alert table has its own six-column geometry" in css
-    assert "/static/app.js?v=k6c1" in html
-    assert "/static/app.css?v=k6c1" in html
+    assert "/static/app.js?v=macro5a1" in html
+    assert "/static/app.css?v=macro5a1" in html
