@@ -1,6 +1,6 @@
 # P6 Account Performance V2 — Incremental Daily Ledger Plan
 
-Status: **TRACKING PR / P5 PASS — P6 PENDING**
+Status: **TRACKING PR / P6 IMPLEMENTED — ACCEPTANCE BLOCKED**
 Created: **2026-10-04**
 Base main SHA: `f32b1fe28961729442c7649c3528bb10b34f6e32`
 Branch: `feat/p6-account-performance-v2-incremental-daily-ledger`
@@ -774,7 +774,7 @@ If a step fails or reaches the 20-minute stop:
 | P3 | PASS | 2026-10-04 | `f7c2c845e7da...` | 25/25 + 47/47 | User Data Stream + recovery |
 | P4 | PASS | 2026-10-04 | `fc2c770f73bd...` | 33/33 + 47/47 | Persistent accounting state |
 | P5 | PASS | 2026-10-04 | `54c4f2fb7fdb...` | 38/38 + 47/47 + real parity | Daily WIB summary |
-| P6 | PENDING | — | — | — | Weekly/monthly + NAV/UI/scheduler |
+| P6 | BLOCKED | 2026-10-04 | `4fddc11f61d0...` | 95/95 tests; parity blocker | Weekly/monthly + NAV/UI/scheduler source implemented; acceptance not PASS |
 | P7 | PENDING | — | — | — | Reconciliation + production closeout |
 
 ## 21. Definition of final success
@@ -1446,3 +1446,66 @@ extra rows = 0
 The branch was realigned to then-latest main
 \`59cb6fe3aa275fc2c205335f7a97dc0640c03c05\` before P5 coding. Main advanced
 again after acceptance; P6 must therefore begin with another latest-main audit.
+
+
+---
+
+## P6 session checkpoint — IMPLEMENTED / ACCEPTANCE BLOCKED — 2026-10-04
+
+\`\`\`text
+P6_STATUS=IMPLEMENTED_ACCEPTANCE_BLOCKED
+P6_REALIGN_SHA=e8cdfa6fb2e5b31a46c737cf0c6bc3a31ee2ef9f
+P6_ACCEPTED_SOURCE_HEAD=4fddc11f61d0643813cc04d02a9839a1e5ef9680
+UTC=2026-10-04T16:27:37Z
+WIB=2026-10-04T23:27:37+07:00
+
+P1_TO_P6_AND_ACCOUNT_REGRESSION=95/95_PASS
+SYSTEMD_ANALYZE_VERIFY=PASS
+WEB_GATE_DEFAULT=V1
+V2_GATE=SHADOW_ONLY
+RUNTIME_DEPLOY=NO
+SERVICE_INSTALL=NO
+TIMER_ENABLE=NO
+BS_READY_PAPER_TELEGRAM_BE_LIVE_ORDER_CHANGE=NO
+\`\`\`
+
+Implemented in this session:
+
+- weekly/monthly aggregation strictly from local \`daily_summary\` primitives;
+- WR/PF recomputation locally;
+- explicit NAV freshness: FRESH <=5m, DEGRADED <=15m, STALE >15m;
+- A2 NAV adapter with canonical held-assets derivation when A2 does not persist the field directly;
+- V2 Web read-model behind \`BS_ACCOUNT_PERFORMANCE_V2_ENABLED\`; default remains V1;
+- UI exposes freshness/NAV age;
+- shadow systemd service/timer source with \`flock -n\` overlap guard and 3-minute cadence;
+- no Binance history query in weekly/monthly read model.
+
+Acceptance evidence:
+
+\`\`\`text
+NAV frozen aligned parity = exact for NAV / cash / held
+NAV freshness at aligned evidence = FRESH, age 0s
+weekly/monthly history_query_used = FALSE
+full focused + regression = 95/95 PASS
+\`\`\`
+
+Blockers preventing P6 PASS:
+
+1. **Fiat cash-out provenance gap.** Frozen V1 has weekly cash-out
+   \`57.29150544 USDT\` and month-to-date \`20.29150544 USDT\`, but accepted
+   V2 cashflow ledger contains no raw fiat-payment events/timestamps. Only the
+   aggregate exists in V1 \`latest.json\`. V2 therefore correctly reports 0
+   rather than inventing daily allocation. Raw source evidence must be ingested
+   before weekly/monthly cashflow parity can pass.
+
+2. **Live NAV benchmark/runtime shadow activation needs privileged Account
+   Intelligence credentials.** SentinelX sudo policy rejected the benchmark;
+   no credential bypass or runtime mutation was attempted.
+
+Trading aggregation residual deltas against frozen V1 are only historical
+daily-baseline arithmetic effects around 1e-26 USDT because V1 period totals
+were calculated directly from fills while V2 historical bootstrap starts from
+already-aggregated daily rows. An explicit numeric tolerance must be frozen;
+P6 is not marked PASS until that contract is documented and tested.
+
+P7 was not started.
