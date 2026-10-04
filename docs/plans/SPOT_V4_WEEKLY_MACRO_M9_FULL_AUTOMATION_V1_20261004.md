@@ -2232,3 +2232,43 @@ M9A=COMPLETE
 M9B=COMPLETE
 M9C=NOT_STARTED
 NEXT=M9C_REASONING_BRIDGE
+
+
+---
+
+# 77. M9C implementation predeploy — 2026-10-04
+
+M9C Reasoning Bridge / Weekly Baseline Candidate implementation is complete.
+
+Implemented:
+- SPOT_V4_MACRO_REASONING_REQUEST_V1;
+- SPOT_V4_MACRO_REASONING_RESULT_V1;
+- SPOT_V4_MACRO_BASELINE_CANDIDATE_V1;
+- provider-envelope abstraction;
+- EXTERNAL_CHATGPT_AUTOMATION restricted-file transport;
+- OPERATOR_FALLBACK transport;
+- API-native provider approval boundary without network implementation;
+- exact input-packet/source-manifest hash binding;
+- cutoff/deadline validation;
+- provider retry result identities;
+- source/event provenance anti-hallucination checks;
+- deterministic existing M1 prepare_baseline() validation;
+- immutable request/result/candidate persistence;
+- AUTO_PUBLISH forced off.
+
+Validation:
+- M9C targeted 31/31 PASS;
+- relevant M1-M9C regression 182/182 PASS;
+- local bridge probe 500 iterations / 0.606333 ms per cycle;
+- provider network call count 0;
+- Python compile PASS;
+- git diff --check PASS.
+
+Current OpenAI documentation was reviewed. Structured Outputs / JSON Schema is
+the preferred future machine-output contract, but API-native execution remains
+a separate security/config change.
+
+M9A=COMPLETE
+M9B=COMPLETE
+M9C=SOURCE_IMPLEMENTED_PREDEPLOY
+M9D=NOT_STARTED

@@ -1,7 +1,7 @@
 # Canonical Data Contracts
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.6.5**
+Version: **2.6.6**
 
 ## Identity
 
@@ -2795,3 +2795,28 @@ Contracts:
 
 Persistence under automation/source_packets is immutable evidence only and has
 no M1-M8 or trading authority.
+
+
+## Weekly Macro M9C reasoning bridge — Data Contracts 2.6.6
+
+Models:
+
+~~~text
+SPOT_V4_MACRO_REASONING_REQUEST_V1@1.0.0
+SPOT_V4_MACRO_REASONING_RESULT_V1@1.0.0
+SPOT_V4_MACRO_BASELINE_CANDIDATE_V1@1.0.0
+~~~
+
+Request/result contracts bind exact M9B input-packet hash, source-manifest
+hash, source cutoff, target week and required output schema.
+
+Results also bind provider/provider-run identity, timing, output-payload hash
+and reasoning provenance.
+
+M9C rejects future/late evidence and fabricated source/event provenance before
+running existing M1 deterministic validation.
+
+Provider retries use distinct immutable result identities. Baseline candidates
+remain immutable and NOT_PUBLISHED.
+
+No M1 active pointer is part of this contract.

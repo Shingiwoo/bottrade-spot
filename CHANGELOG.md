@@ -4425,3 +4425,15 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Production source-packet publication remains intentionally off until verified
   seven-day calendar and cross-market source evidence is available.
 - Closed M9B. Next phase: M9C Reasoning Bridge.
+
+
+## 2026-10-04 — Weekly Macro M9C Reasoning Bridge
+
+- Added immutable reasoning request/result/provider-envelope contracts.
+- Added restricted external ChatGPT/operator bridge with zero provider-network
+  calls inside M9C.
+- Added deterministic result hash/cutoff/deadline and source/event provenance
+  guards.
+- Added existing M1 validation into a NOT_PUBLISHED baseline-candidate path.
+- Kept API-native OpenAI execution behind a separate explicit approval boundary.
+- Kept AUTO_PUBLISH and all trading authority disabled.

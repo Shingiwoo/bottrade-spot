@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.7**
+Version: **2.5.8**
 
 ## Primary system objective
 
@@ -865,3 +865,26 @@ signal, BE instruction or LIVE order. BTC evidence reuses the existing
 SOP_ANALYSIS_DATA_PACKET_V2 collector; no second Binance collector is created.
 
 Reasoning-only fields remain REQUIRES_REASONING. Authority stays NONE.
+
+
+## Weekly Macro M9C reasoning bridge — System Contract 2.5.8
+
+M9C adds a restricted reasoning bridge between M9B source evidence and future
+M9D publication.
+
+The bridge may persist a reasoning request, import a provider result, validate
+hash/cutoff/source provenance and create an M1-valid baseline candidate.
+
+The candidate is never active in M9C:
+
+~~~text
+publish_status = NOT_PUBLISHED
+publication_authority = NONE
+auto_publish_enabled = false
+~~~
+
+Provider-network execution is not implemented in M9C. External ChatGPT/operator
+transport uses the restricted bridge; an API-native provider requires a
+separate approval/security implementation.
+
+M9C may not modify BS decision, READY, Paper, canonical Telegram, BE or LIVE.

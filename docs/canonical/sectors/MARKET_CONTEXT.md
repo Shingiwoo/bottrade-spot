@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.10.0**
+VERSION: **1.11.0**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -358,3 +358,20 @@ until the configured deadline policy.
 
 M9B does not reason, publish M1, modify Current Macro Context or alter BS
 qualification. Authority remains NONE.
+
+
+## Weekly Macro restricted reasoning bridge — v1.11
+
+MACRO-M9C introduces immutable reasoning request/result contracts and a
+deterministic M1 baseline-candidate extractor.
+
+The bridge consumes only M9B evidence bound by exact packet/source-manifest
+hash and cutoff. WAIT_SOURCE/FAIL_CLOSED packets are not eligible for
+reasoning. PARTIAL input requires explicit authorization.
+
+Provider output cannot introduce unknown source IDs or rewrite weekly calendar
+identity/provenance. Existing M1 validation remains the final candidate
+validator.
+
+M9C creates no active baseline and has no decision/READY/execution authority.
+M9D owns future publication and activation verification.
