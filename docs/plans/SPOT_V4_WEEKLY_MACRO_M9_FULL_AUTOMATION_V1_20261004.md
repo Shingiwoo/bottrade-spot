@@ -2083,3 +2083,37 @@ M9A Orchestrator core
 ~~~
 
 Each subphase must be independently mergeable and rollback-safe.
+
+---
+
+# 73. M9A implementation status — 2026-10-04
+
+M9A Orchestrator Core / Run Ledger has been implemented.
+
+Implemented:
+- automation state/run/due-job schemas;
+- feature flags default disabled;
+- local scheduler / Sunday weekly-preflight due detection;
+- upcoming-week rollover identity;
+- WIB/UTC and source-time DST conversion helper;
+- non-blocking single-writer flock;
+- immutable run ledger;
+- deterministic due-job identity;
+- retry/backoff and immutable dead-letter;
+- reboot recovery;
+- missed-checkpoint classification;
+- fail-open local sidecar before Unified BS core;
+- no network/source work in M9A.
+
+Validation:
+- M9A targeted 15/15 PASS;
+- relevant M1-M9A regression 125/125 PASS;
+- idle internal tick below 1 ms in isolated smoke;
+- due scheduling internal tick about 2 ms;
+- network calls 0.
+
+Production feature flags remain disabled. M9A does not authorize or execute
+M9B source packet, M9C reasoning, M9D publish, M9E M2, M9F M3, M9G M7,
+M9H M8, or M9I closeout.
+
+NEXT=M9B_WEEKLY_SOURCE_PACKET

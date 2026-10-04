@@ -4378,3 +4378,12 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Runtime/source parity 2/2 and isolated immutable audit smoke passed.
 - No real production accuracy audit was published without a mature frozen
   Weekly Macro baseline/week.
+
+## 2026-10-04 — Weekly Macro M9A Orchestrator Core
+
+- Added dark-by-default, network-free Weekly Macro automation control plane.
+- Added immutable run ledger, deterministic due jobs, flock locking,
+  retry/dead-letter, reboot recovery and overdue-checkpoint classification.
+- Integrated a fail-open local automation tick at the start of the existing
+  Unified BS cadence without adding a timer/service/daemon.
+- All M9 automation/publish flags remain disabled by default.
