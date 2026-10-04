@@ -102,7 +102,7 @@ def main() -> int:
         consensus_nowcast_inputs=_read(args.consensus_nowcast, None),
         macro_cluster_inputs=_read(args.macro_cluster_inputs, None),
         event_clusters=_read(args.event_clusters, []),
-        weekend_events=_read(args.weekend_events, []),
+        weekend_events=_read(args.weekend_events, None),
         weekend_deadline_reached=args.weekend_deadline_reached,
         weekend_deadline_policy=args.weekend_deadline_policy,
     )
