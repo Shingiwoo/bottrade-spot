@@ -51,66 +51,230 @@ const BLOCKER_ID = {
   THESIS_INVALIDATED_RESEARCH: "Thesis 15M invalid; tetap hanya bukti riset"
 };
 
-const GLOSSARY = [
-  ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
-  ["Decision Horizons", "Proyeksi ranking relatif untuk Expected Start FAST 15–60m, MEDIUM 2–8h, dan HOLD/FRESH 8–24h. Read-only; bukan Canonical READY authority."],
-  ["Expected Start", "Estimasi kelas waktu relatif kapan ignition/reacceleration dapat mulai bila evidence tetap sehat. Bukan janji waktu exact."],
-  ["Potential", "Potensi observasional berbasis room yang memang tersedia di current BS snapshot; bukan target profit sintetis."],
-  ["Capture Horizon", "Jendela pengelolaan/capture yang terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
-  ["Capital Velocity", "Kelas relatif kecepatan modal berdasarkan current activation evidence; bukan alasan otomatis entry/exit."],
-  ["Rotation Review", "Perbandingan opportunity-cost antara OPEN position dan candidate baru. HIGH/MEDIUM/LOW hanya review priority; bukan instruksi SELL/BUY."],
-  ["HOLD_STALLED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati setengah capture budget lane. Tidak otomatis SELL."],
-  ["HOLD_DEGRADED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati capture budget lane; perlu review opportunity-cost."],
-  ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling window 1H, 4H, dan 24H. Tidak memberi authority BUY / SELL / READY."],
-  ["Sonar Current Pulse", "Top meaningful Attention Sonar pulse yang aktif/recent sekarang. Urutan: xN terbesar, lalu attention score, lalu evidence terbaru. Research/observability only; bukan BUY / SELL / READY."],
-  ["Sonar Recent Strong", "Bounded 24H memory untuk peak BUILDING/ARMED/IGNITION yang kuat meski coin sudah keluar dari Current Pulse Top 8. Detection history tidak menjadi entry authority."],
-  ["Δ Rank", "Perubahan rank dibanding snapshot mover sebelumnya pada window yang sama. Positif berarti rank menguat (nomor rank mengecil)."],
-  ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
-  ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
-  ["DISCOVERY", "Baru ditemukan scanner. Belum menjadi instruksi entry."],
-  ["RESERVE DISCOVERY", "Kandidat cadangan dari candidate_pool Fresh Rotation pada snapshot yang sama. Belum memiliki Unified Opportunity identity dan bukan Canonical READY."],
-  ["BS Dev", "Status kandidat di pipeline Bottrade Screener sampai Canonical READY."],
-  ["Market", "Kondisi pasar/market context yang menyertai opportunity."],
-  ["Flow", "Kekuatan aliran partisipasi/volume yang mendukung kandidat."],
-  ["Freshness", "Seberapa baru setup/rotasi tersebut pada snapshot saat ini."],
-  ["Room (obs)", "Jarak observasional ke prior 30D high/resistance context. Bukan syarat TP1 4% dan bukan hard gate discovery."],
-  ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
-  ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
-  ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
-  ["BTC↓ LEADER", "Counter-Market Leader. Coin naik atau bertahan paling kuat saat BTC turun dan USDT.D memberi tekanan risk-off. Bukti relative strength terhadap tekanan pasar; bukan instruksi BUY/READY."],
-  ["BTC↓ STRONG", "Defensive Outperformer. Coin bertahan sangat baik atau turun jauh lebih kecil daripada BTC saat risk-off. Ranking hint only; bukan BUY/READY."],
-  ["BTC↓ RS+", "Relative Outperformer. Coin masih mengungguli BTC saat risk-off, tetapi kekuatannya di bawah kategori STRONG/LEADER. Ranking hint only; bukan BUY/READY."],
-  ["ACTIVE (BTC Resilience)", "Tes risk-off sedang aktif pada snapshot terbaru: BTC turun, USDT.D naik pada timeframe terkait, dan response coin sedang diukur langsung."],
-  ["RECENT (BTC Resilience)", "Bukti resilience terbaru dipertahankan sementara agar tidak hilang ketika BTC berhenti turun sesaat. TTL: 5M-only 20 menit, 5M+15M 45 menit, confirmed 1H 120 menit. RECENT langsung gugur bila tes risk-off baru menunjukkan coin gagal bertahan."],
-  ["Vol 1H", "Percepatan volume 1 jam relatif terhadap baseline."],
-  ["Taker Buy", "Proporsi transaksi market-buy pada observasi 1 jam."],
-  ["4H / 1H", "Ringkasan struktur harga pada timeframe 4 jam / 1 jam."],
-  ["Structure Score", "Skor kualitas struktur discovery. Bukan keputusan READY."],
-  ["Flow Score", "Skor flow discovery. Bukan keputusan READY."],
-  ["Canonical READY", "BS sudah memiliki plan lengkap dan immutable untuk Signal Dev/PAPER."],
-  ["Signal Dev", "Representasi PAPER dari Canonical READY. Bukan authority keputusan baru."],
-  ["Lane", "Lane canonical dari BS: FAST, MEDIUM, atau SWING. UI hanya menampilkan nilai canonical yang sudah tersimpan; nilai kosong/historical ditampilkan —."],
-  ["Trigger xN", "x1 = signal awal. x2/x3/x4 = READY ulang pada symbol yang sama saat owner masih aktif; confirmation/evidence saja, tidak membuka posisi atau menambah modal."],
-  ["MFE", "Maximum Favorable Excursion: gerak terbaik sejak entry."],
-  ["MAE", "Maximum Adverse Excursion: gerak terburuk sejak entry."],
-  ["Invalid / SL", "Harga invalidasi struktural plan."],
-  ["TP", "Target profit yang berasal dari immutable Canonical BS Plan."],
-  ["[P3]", "Invalidation / bukti geometri."],
-  ["[P4]", "Generation / requalification."],
-  ["[P5]", "Final Entry Policy."],
-  ["[P6]", "Final Qualification."],
-  ["[P7]", "Target / Exit Plan."],
-  ["[P8]", "Canonical READY authority."],
-  ["HARD", "Blocker integritas, safety, atau executability. Canonical READY tetap tertutup sampai diperbaiki."],
-  ["RESEARCH", "Blocker lifecycle/geometri yang tetap boleh dipantau dan direqualifikasi, tetapi tidak membuat READY."],
-  ["INFO", "Anotasi informasi; tidak memblokir Canonical READY."],
-  ["*R", "Research continuation: tetap dipantau, Canonical READY tidak dilewati."],
-  ["!H", "Hard blocker: perlu perbaikan/integritas sebelum dapat melanjutkan canonical gate."],
-  ["!?", "Taxonomy belum tersedia/unknown; UI fail-closed dan tidak melewati READY."],
-  ["Root Blocker", "Blocker canonical gate paling awal yang benar-benar mempropagasi ke downstream untuk opportunity yang sama."],
-  ["Blocker Chain", "Urutan blocker dari upstream ke downstream; blocker akhir seperti PHASE7_NOT_COMPLETE bisa hanya propagasi."],
-  ["General fallback", "Pengiriman Telegram tanpa thread eksplisit. Pada Signal Dev canonical: dilarang."]
+const GLOSSARY_SECTORS = [
+  {
+    key: "MARKET_CONTEXT",
+    order: "01",
+    label: "Market & Macro",
+    description: "Konteks pasar dan Weekly Macro. Context-only; tidak membuat entry, READY, atau order.",
+    terms: [
+      ["Market", "Market context yang menyertai opportunity. Context tidak memiliki authority untuk membuat entry atau Canonical READY."],
+      ["BTC Context", "Kondisi BTC point-in-time yang dipakai sebagai konteks causal untuk keputusan BS."],
+      ["USDT.D", "USDT Dominance telemetry. Tidak otomatis menjadi hard gate kecuali contract yang dipromosikan menyatakannya."],
+      ["Breadth", "Cakupan kekuatan/kelemahan pasar lintas universe pada snapshot; field yang tidak tersedia tetap eksplisit tidak tersedia."],
+      ["Weekly Macro Baseline (M1)", "Baseline mingguan frozen untuk konteks macro. decision_authority, ready_effect, dan execution_effect tetap NONE."],
+      ["Event State (M2)", "Status event macro resmi: jadwal, actual/revision, WAIT_OFFICIAL, surprise, dan provenance."],
+      ["Reaction Snapshot (M3)", "Snapshot causal reaksi BTC/rates/DXY/oil setelah event. Actual macro saja tidak menentukan arah BTC."],
+      ["Current Macro Context (M4)", "Proyeksi baseline/event/reaction ke Unified Market Context. Additive context only; bukan core gate BS."],
+      ["Macro Presentation (M5)", "Representasi Weekly Macro di Live Monitor. Presentation-only dan tanpa trading authority."],
+      ["Macro Alert Context (M6)", "Snapshot macro yang dibekukan setelah trigger P7 nyata; macro tidak menciptakan trigger sendiri."],
+      ["Revision / Reforecast (M7)", "Revisi baseline setelah evidence dan validator lolos. REFORECAST_REQUIRED bukan auto-rebase buta."],
+      ["Accuracy Audit (M8)", "Audit outcome/akurasi macro secara causal; tidak menulis ulang keputusan historis."],
+      ["Macro Automation (M9)", "Orkestrasi source packet, reasoning, publish, event/reaction/revision/audit tanpa trading authority."],
+      ["AVAILABLE", "Current Macro Context tersedia dan valid untuk presentation/context."],
+      ["STALE", "Macro context tersedia tetapi melewati freshness contract. Macro terdegradasi tanpa otomatis menggagalkan core BS."],
+      ["UNAVAILABLE", "Macro context tidak tersedia/aman dipakai. UI harus eksplisit dan tidak boleh mengarang data."],
+      ["Event Risk", "Kelas risiko event macro terdekat berdasarkan evidence. Context only; bukan instruksi BUY/SELL."],
+      ["Next Event", "Event macro terverifikasi berikutnya beserta countdown. Waktu operator ditampilkan WIB."],
+      ["Pre-Priced", "Apakah ekspektasi event tampak sudah tercermin pada market evidence. UNRESOLVED berarti evidence belum cukup."],
+      ["Catalyst", "Katalis macro yang sudah memiliki evidence. UNRESOLVED bukan sinyal arah."],
+      ["Transmission", "Cara macro/rates/USD/oil ditransmisikan ke BTC/risk assets; conflict tetap ditampilkan jika ada."],
+      ["BTC Path", "Skenario base/bull/bear BTC dari baseline causal. Bukan target trade coin."],
+      ["Macro Freshness", "Umur dan kelengkapan source macro yang membentuk Current Macro Context."],
+      ["Financial Conditions", "Ringkasan tight/neutral/easing dari evidence baseline yang tersedia."],
+      ["WAIT_OFFICIAL", "Event jatuh tempo tetapi actual resmi belum tersedia/terverifikasi; sistem menunggu sumber resmi."],
+      ["REFORECAST_REQUIRED", "Evidence baru cukup material untuk meminta reasoning/revision; tidak langsung mengaktifkan revision."],
+      ["Source Complete", "Source yang diwajibkan contract untuk state tersebut tersedia dan lolos validasi; optional source boleh unavailable."],
+      ["Authority NONE", "Macro decision_authority, ready_effect, dan execution_effect harus NONE; macro tidak mengambil alih BS/BE."]
+    ]
+  },
+  {
+    key: "DISCOVERY",
+    order: "02",
+    label: "Discovery & Rotation",
+    description: "Menemukan dan mengurutkan kandidat. Discovery/observability tidak sama dengan Canonical READY.",
+    terms: [
+      ["Rotation", "Tahap rotasi/pergerakan kandidat dari discovery menuju ekspansi."],
+      ["HOT", "Rotasi sudah kuat menurut scanner discovery. Bukan berarti READY."],
+      ["EARLY", "Rotasi awal mulai terbentuk; masih perlu validasi BS."],
+      ["DISCOVERY", "Baru ditemukan scanner. Belum menjadi instruksi entry."],
+      ["RESERVE DISCOVERY", "Kandidat cadangan Fresh Rotation dari snapshot yang sama; belum punya Unified Opportunity identity dan bukan READY."],
+      ["Market Movers", "Ranking observasional Gainer/Loser Binance Spot pada rolling 1H/4H/24H. Tidak memberi authority BUY/SELL/READY."],
+      ["Δ Rank", "Perubahan rank terhadap snapshot mover sebelumnya. Positif berarti rank menguat."],
+      ["Sonar Current Pulse", "Top Attention Sonar pulse aktif/recent. Research/observability only; bukan BUY/SELL/READY."],
+      ["Sonar Recent Strong", "Bounded memory peak BUILDING/ARMED/IGNITION; detection history tidak menjadi entry authority."],
+      ["Decision Horizons", "Ranking relatif Expected Start FAST 15–60m, MEDIUM 2–8h, HOLD/FRESH 8–24h. Read-only."],
+      ["Expected Start", "Estimasi kelas waktu ignition/reacceleration bila evidence tetap sehat; bukan janji waktu exact."],
+      ["Potential", "Potensi observasional berbasis room current BS snapshot; bukan target profit sintetis."],
+      ["Capital Velocity", "Kelas relatif kecepatan modal dari current activation evidence; bukan alasan otomatis entry/exit."],
+      ["Freshness", "Seberapa baru setup/rotasi pada snapshot saat ini."],
+      ["Flow", "Kekuatan aliran partisipasi/volume yang mendukung kandidat discovery."],
+      ["Vol 1H", "Percepatan volume 1 jam relatif terhadap baseline."],
+      ["Taker Buy", "Proporsi transaksi market-buy pada observasi 1 jam."],
+      ["RS24 / BTC", "Relative Strength 24 jam dibanding pergerakan BTC."],
+      ["RS7 / BTC", "Relative Strength 7 hari dibanding BTC."],
+      ["BTC↓ LEADER", "Counter-Market Leader saat BTC/risk-off tertekan. Relative-strength evidence; bukan BUY/READY."],
+      ["BTC↓ STRONG", "Defensive Outperformer yang bertahan jauh lebih baik daripada BTC saat risk-off. Ranking hint only."],
+      ["BTC↓ RS+", "Relative Outperformer yang mengungguli BTC tetapi di bawah STRONG/LEADER. Ranking hint only."],
+      ["ACTIVE (BTC Resilience)", "Tes risk-off sedang aktif dan response coin sedang diukur langsung."],
+      ["RECENT (BTC Resilience)", "Bukti resilience terbaru dipertahankan sementara dengan TTL bounded; gugur jika tes baru gagal."],
+      ["Structure Score", "Skor kualitas struktur discovery. Bukan keputusan READY."],
+      ["Flow Score", "Skor flow discovery. Bukan keputusan READY."]
+    ]
+  },
+  {
+    key: "OPPORTUNITY",
+    order: "03",
+    label: "Opportunity & Identity",
+    description: "Identity episode/generation yang menjaga continuity dan mencegah join hanya berdasarkan symbol.",
+    terms: [
+      ["Opportunity", "Episode thesis/discovery dengan identity sendiri. Symbol saja tidak cukup sebagai long-term identity."],
+      ["opportunity_id", "Identity canonical satu opportunity episode; dipakai untuk join lintas phase."],
+      ["generation_id", "Identity satu entry attempt/generation di dalam opportunity; generation baru tidak selalu opportunity baru."],
+      ["Episode", "Rentang continuity opportunity sebelum identity boundary membuat episode baru."],
+      ["Requalification", "Evaluasi ulang opportunity/generation saat evidence berubah tanpa mengarang identity baru."],
+      ["Source Class", "Asal current opportunity seperti Pure BS, Fresh Rotation, atau BOTH. Perubahan source class tidak otomatis mint opportunity."],
+      ["BS Dev", "Status kandidat di pipeline Bottrade Screener sampai Canonical READY."]
+    ]
+  },
+  {
+    key: "LANE_STRATEGY",
+    order: "04",
+    label: "Lane & Strategy",
+    description: "Capture horizon dan strategy family. Hanya value promoted yang boleh menjadi canonical dependency.",
+    terms: [
+      ["Lane", "Lane canonical BS: FAST, MEDIUM, atau SWING. UI hanya menampilkan value canonical yang tersedia."],
+      ["FAST", "Lane capture horizon paling pendek; objective research bukan jaminan atau hard threshold."],
+      ["MEDIUM", "Lane capture horizon menengah; tidak dipilih dari outcome masa depan."],
+      ["SWING", "Lane capture horizon paling panjang; bukan jumlah TP atau fixed-profit bucket."],
+      ["Strategy", "Strategy family. Pada contract canonical saat ini value dapat tetap null/unpromoted sampai promotion terpisah."],
+      ["Capture Horizon", "Jendela pengelolaan/capture terpisah dari Expected Start. Expected Start ≠ Expected Move ≠ Capture Horizon."],
+      ["Rotation Review", "Opportunity-cost review antara OPEN position dan kandidat baru. HIGH/MEDIUM/LOW bukan instruksi SELL/BUY."],
+      ["HOLD_STALLED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati setengah capture budget lane."],
+      ["HOLD_DEGRADED", "Posisi belum invalid tetapi belum membuat TP progress setelah melewati capture budget lane; perlu review."]
+    ]
+  },
+  {
+    key: "PROFILE",
+    order: "05",
+    label: "Profile",
+    description: "Movement/profile annotation dan quality evidence. Research overlay tidak menjadi canonical authority tanpa promotion.",
+    terms: [
+      ["Profile", "Movement/profile annotation. Active canonical authority saat ini NONE untuk overlay research yang belum dipromosikan."],
+      ["Movement Profile", "Karakter jalur pergerakan seperti explosive, continuation, swing, reversal atau delayed ignition bila tersedia sebagai evidence/profile."],
+      ["Profile Quality", "Evidence generation-scoped untuk menilai kecocokan karakter setup; tidak boleh memakai future outcome untuk classification point-in-time."],
+      ["PROFILE_BLOCKER", "Research class yang hanya dapat menjadi blocker canonical setelah promotion terpisah. Current promoted profile-blocker count dapat tetap zero."]
+    ]
+  },
+  {
+    key: "ENTRY",
+    order: "06",
+    label: "Entry & Structure",
+    description: "Geometry entry, structure, trigger, anti-chase dan invalidation untuk exact generation.",
+    terms: [
+      ["Entry Plan", "Plan exact generation yang mengikat entry model/zone, trigger, invalidation, chase ceiling dan retest/expiry."],
+      ["4H / 1H", "Ringkasan struktur harga timeframe 4 jam / 1 jam."],
+      ["D1 / EMA50", "Jarak harga terhadap EMA50 pada timeframe Daily."],
+      ["HH / HL / LH / LL", "Confirmed structural swing chain sebagai evidence causal bila tersedia."],
+      ["Room (obs)", "Jarak observasional ke prior 30D high/resistance. Bukan syarat TP1 4% atau hard gate discovery."],
+      ["Anti-Chase", "Guard agar plan tidak mengejar harga terlalu jauh dari entry/retest geometry."],
+      ["Invalid / SL", "Harga invalidasi struktural plan. BE tidak boleh mendesain ulang invalidation BS."],
+      ["[P3]", "Invalidation / bukti geometri."],
+      ["[P4]", "Generation / requalification."],
+      ["[P5]", "Final Entry Policy."]
+    ]
+  },
+  {
+    key: "QUALIFICATION",
+    order: "07",
+    label: "Qualification & Blockers",
+    description: "Final qualification dan blocker explainability. Hanya owner canonical dapat membuka READY.",
+    terms: [
+      ["[P6]", "Final Qualification untuk exact generation."],
+      ["READY / WAIT / BLOCK", "Output qualification. WAIT/BLOCK tidak boleh diubah menjadi READY oleh presentation/research."],
+      ["HARD", "Blocker integritas, safety, atau executability. READY tetap tertutup sampai diperbaiki."],
+      ["RESEARCH", "Blocker lifecycle/geometri yang boleh dipantau/requalified tetapi tidak membuat READY."],
+      ["INFO", "Anotasi informasi; tidak memblokir Canonical READY."],
+      ["*R", "Research continuation: tetap dipantau, Canonical READY tidak dilewati."],
+      ["!H", "Hard blocker yang perlu diperbaiki sebelum melanjutkan canonical gate."],
+      ["!?", "Taxonomy unavailable/unknown; UI fail-closed dan tidak melewati READY."],
+      ["Root Blocker", "Blocker canonical gate paling awal yang benar-benar mempropagasi downstream untuk opportunity yang sama."],
+      ["Blocker Chain", "Urutan blocker upstream→downstream; blocker akhir bisa hanya propagation."],
+      ["WAIT_LANE_EVIDENCE", "Canonical Lane evidence belum tersedia/layak; fail-closed untuk READY dan tidak boleh diinfer."]
+    ]
+  },
+  {
+    key: "TARGET_EXIT",
+    order: "08",
+    label: "Target, Exit & Risk",
+    description: "Target ladder, structural risk dan management evidence milik plan yang sama.",
+    terms: [
+      ["[P7]", "Target / Exit Plan."],
+      ["TP", "Target profit yang berasal dari immutable Canonical BS Plan."],
+      ["TP1 4%", "Minimum-edge benchmark pada contract yang berlaku; bukan semua target selalu fixed 4%."],
+      ["Target Ladder", "Urutan target dari qualified entry + structural invalidation; tidak boleh diwarisi stale dari plan lama."],
+      ["MFE", "Maximum Favorable Excursion: gerak terbaik sejak entry."],
+      ["MAE", "Maximum Adverse Excursion: gerak terburuk sejak entry."],
+      ["Exit Profile", "Semantics management posisi/runner yang ditentukan BS. BE tidak boleh menciptakan exit thesis baru."]
+    ]
+  },
+  {
+    key: "READY_PLAN",
+    order: "09",
+    label: "READY, Signal Dev & Paper",
+    description: "Immutable BS plan dan representasi paper. READY hanya berasal dari owner canonical.",
+    terms: [
+      ["[P8]", "Canonical READY authority."],
+      ["Canonical READY", "BS memiliki plan lengkap exact-generation, immutable, dan lolos final integrity check."],
+      ["Immutable Plan", "Plan READY emitted tidak boleh ditulis ulang oleh WAIT baru, Telegram, Paper, atau BE."],
+      ["Plan Hash", "Hash immutable plan sebagai provenance/audit identity."],
+      ["Signal Dev", "Representasi PAPER dari Canonical READY. Bukan authority keputusan baru."],
+      ["Paper", "Simulasi lifecycle/position management plan canonical; bukan order live."],
+      ["Trigger xN", "x1 signal awal; x2/x3/x4 READY ulang saat owner sama masih aktif. Confirmation/evidence saja."]
+    ]
+  },
+  {
+    key: "TELEGRAM",
+    order: "10",
+    label: "Alert & Telegram",
+    description: "Presentation/delivery saja. Telegram tidak memutuskan READY atau mengubah plan.",
+    terms: [
+      ["DETEKSI", "Topik publik discovery/detection sesuai presentation contract; bukan READY."],
+      ["PEMANTAUAN", "Topik publik monitoring lifecycle; bukan authority entry."],
+      ["SIAP ENTRY", "Presentasi Canonical READY yang sudah ada; Telegram tidak menciptakan READY."],
+      ["General fallback", "Pengiriman Telegram tanpa thread eksplisit. Pada Signal Dev canonical: dilarang."],
+      ["Event-only alert", "Alert dikirim saat trigger event nyata; armed state sendiri tidak otomatis mengirim pesan publik."],
+      ["Public Signal ID", "ID presentation singkat BS#...; internal MSP identity tetap canonical untuk state/audit/handoff."]
+    ]
+  },
+  {
+    key: "BE_HANDOFF",
+    order: "11",
+    label: "BS → BE Handoff",
+    description: "Boundary WHAT vs HOW: BS membuat immutable plan, BE mengeksekusinya ke exchange.",
+    terms: [
+      ["BS", "Bottrade Screener menentukan WHAT: coin/opportunity layak dan immutable trading plan."],
+      ["BE", "Bottrade Execute menentukan HOW: routing/account/filter/order construction sesuai immutable BS plan."],
+      ["BS → BE Handoff", "Transport artifact canonical READY ke BE. Handoff tidak memberi BE hak mendesain ulang plan."],
+      ["Execution Authority", "Authority mekanik order exchange; tidak mengizinkan BE memilih coin atau mengubah entry/SL/TP BS."],
+      ["LIVE", "Order live ke exchange; terpisah dari Signal Dev/Paper dan hanya melalui cutover yang direview."]
+    ]
+  },
+  {
+    key: "OBSERVABILITY",
+    order: "12",
+    label: "Observability & UI",
+    description: "Istilah tampilan untuk membantu operator memahami data tanpa authority baru.",
+    terms: [
+      ["Presentation Only", "Field/label hanya untuk tampilan/explainability; tidak ikut menentukan selection, blocker, READY, atau execution."],
+      ["Quick Lens", "Filter visual kandidat di browser. Bukan canonical filter dan tidak mengubah candidate pool."],
+      ["Primary-4", "Empat kandidat prioritas dari reconciliation presentation. Tetap bukan authority entry."],
+      ["WIB", "Zona waktu operator Asia/Jakarta. Timestamp machine tetap canonical/ISO sesuai contract."]
+    ]
+  }
 ];
+
+const GLOSSARY = GLOSSARY_SECTORS.flatMap(sector => sector.terms);
 
 function blockerText(code) {
   if (!code) return "—";
@@ -150,15 +314,50 @@ function blockerChainText(c) {
     });
 }
 
-function renderGlossary() {
+function renderGlossary(query = "") {
   const body = $("glossaryBody");
-  if (!body) return;
-  body.innerHTML = GLOSSARY.map(([term, meaning]) => `
-    <div class="glossary-row">
-      <dt>${term}</dt>
-      <dd>${meaning}</dd>
-    </div>
-  `).join("");
+  const nav = $("glossarySectorNav");
+  const count = $("glossaryResultCount");
+  const empty = $("glossaryEmpty");
+  if (!body || !nav) return;
+
+  const needle = String(query || "").trim().toLocaleLowerCase("id-ID");
+  const visibleSectors = GLOSSARY_SECTORS.map(sector => {
+    const sectorNeedle = (sector.label + " " + sector.description).toLocaleLowerCase("id-ID");
+    const terms = sector.terms.filter(([term, meaning]) => {
+      if (!needle) return true;
+      return sectorNeedle.includes(needle)
+        || String(term).toLocaleLowerCase("id-ID").includes(needle)
+        || String(meaning).toLocaleLowerCase("id-ID").includes(needle);
+    });
+    return { ...sector, terms };
+  }).filter(sector => sector.terms.length);
+
+  nav.innerHTML = GLOSSARY_SECTORS.map(sector =>
+    '<button class="glossary-sector-chip" type="button" data-glossary-sector="' + safeText(sector.key) + '">' +
+      safeText(sector.order) + " · " + safeText(sector.label) +
+    "</button>"
+  ).join("");
+
+  body.innerHTML = visibleSectors.map(sector =>
+    '<section id="glossary-sector-' + safeText(sector.key) + '" class="glossary-sector" data-glossary-key="' + safeText(sector.key) + '">' +
+      '<div class="glossary-sector-head">' +
+        '<div class="glossary-sector-order">' + safeText(sector.order) + '</div>' +
+        '<div><h3>' + safeText(sector.label) + '</h3><p>' + safeText(sector.description) + '</p></div>' +
+      '</div>' +
+      '<dl class="glossary-sector-grid">' +
+        sector.terms.map(([term, meaning]) =>
+          '<div class="glossary-row"><dt>' + safeText(term) + '</dt><dd>' + safeText(meaning) + '</dd></div>'
+        ).join("") +
+      '</dl>' +
+    '</section>'
+  ).join("");
+
+  const resultCount = visibleSectors.reduce((sum, sector) => sum + sector.terms.length, 0);
+  if (count) count.textContent = needle
+    ? resultCount + " istilah · " + visibleSectors.length + " sector"
+    : GLOSSARY.length + " istilah · " + GLOSSARY_SECTORS.length + " sector";
+  if (empty) empty.hidden = resultCount !== 0;
 }
 
 function loadActivePins() {
@@ -4321,6 +4520,20 @@ function clearCandidateSelection() {
 }
 
 renderGlossary();
+$("glossarySearch")?.addEventListener("input", (ev) => renderGlossary(ev.target?.value || ""));
+$("glossarySectorNav")?.addEventListener("click", (ev) => {
+  const button = ev.target?.closest?.("[data-glossary-sector]");
+  if (!button) return;
+  const search = $("glossarySearch");
+  if (search?.value) {
+    search.value = "";
+    renderGlossary();
+  }
+  const key = button.dataset.glossarySector;
+  requestAnimationFrame(() => {
+    $("glossary-sector-" + key)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+});
 $("liveAlertDetailCloseBtn")?.addEventListener("click", () => $("liveAlertDetailDialog")?.close());
 $("liveAlertDetailDialog")?.addEventListener("click", (ev) => {
   if (ev.target === $("liveAlertDetailDialog")) $("liveAlertDetailDialog").close();

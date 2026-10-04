@@ -81,7 +81,7 @@ def test_m5_live_ui_has_window_macro_fields_and_candidate_annotation():
     assert "function macroPresentationContext(payload)" in js
     assert "primary-macro-line" in js
     assert ".primary-macro-line" in css
-    assert "/static/app.js?v=uiwib1a1" in html
+    assert "/static/app.js?v=glossary2a1" in html
 
 def test_m5_uses_existing_live_root_and_adds_no_browser_fetch():
     js=(ROOT/"spot_v4_web/static/app.js").read_text()

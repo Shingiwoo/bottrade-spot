@@ -248,3 +248,16 @@ Therefore, after Phase 10A:
   references their evidence;
 - Phase 9E presentation invariant `canonical_gate_bypassed=false` remains
   unchanged.
+
+
+## Arti Istilah V2 sectorized extension — 2026-10-05
+
+The presentation glossary is now organized by canonical sector rather than a
+single flat historical list.
+
+The UI preserves the Phase 9E invariant that glossary content is explainability
+only. Search, sector navigation and Macro M1–M9 definitions do not become
+decision inputs.
+
+Strategy/Profile descriptions explicitly preserve their current unpromoted /
+research-only authority state.
