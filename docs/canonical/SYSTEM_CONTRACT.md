@@ -1,7 +1,7 @@
 # BOTTRADE-SPOT System Contract
 
 Status: **CANONICAL_ACTIVE**
-Version: **2.5.9**
+Version: **2.5.10**
 
 ## Primary system objective
 
@@ -903,3 +903,13 @@ M9D may restore the previous active pointer on hard verification failure while
 retaining immutable baseline/audit artifacts.
 
 Default SPOT_V4_MACRO_AUTO_PUBLISH remains false. M9D has no trading authority.
+
+
+## Live UI glossary sectorization — 2026-10-05
+
+Arti Istilah V2 may group and search existing canonical terminology by sector
+owner. This is a presentation-only projection.
+
+Glossary text cannot create or alter Discovery, Opportunity identity, Lane,
+Strategy/Profile, Entry, Qualification, Target/Exit, READY, Telegram, BE or
+LIVE execution state.

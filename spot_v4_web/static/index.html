@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=macro5a1">
+  <link rel="stylesheet" href="/static/app.css?v=glossary2a1">
 </head>
 <body>
   <div class="shell">
@@ -334,14 +334,23 @@
       <div>
         <div class="eyebrow">KAMUS UNIFIED BS</div>
         <h2 id="glossaryTitle">Arti Istilah Sistem</h2>
-        <p class="muted">Penjelasan ini hanya presentation/explainability; tidak mengubah keputusan BS.</p>
+        <p class="muted">Disusun berdasarkan sector canonical. Presentation/explainability only; tidak mengubah keputusan BS.</p>
       </div>
       <button id="glossaryCloseBtn" class="btn secondary" type="button">Tutup</button>
     </div>
-    <dl id="glossaryBody" class="glossary-body"></dl>
+    <div class="glossary-tools">
+      <label class="glossary-search">
+        <span>Cari istilah</span>
+        <input id="glossarySearch" type="search" autocomplete="off" placeholder="Contoh: macro, READY, entry, blocker">
+      </label>
+      <div id="glossaryResultCount" class="glossary-count">—</div>
+      <nav id="glossarySectorNav" class="glossary-sector-nav" aria-label="Sector istilah"></nav>
+    </div>
+    <div id="glossaryBody" class="glossary-body"></div>
+    <div id="glossaryEmpty" class="glossary-empty" hidden>Tidak ada istilah yang cocok.</div>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=uiwib1a1"></script>
+  <script src="/static/app.js?v=glossary2a1"></script>
 </body>
 </html>
