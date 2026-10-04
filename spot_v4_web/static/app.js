@@ -266,14 +266,78 @@ function fmtPrice(v) {
   return text.replace(/0+$/, "").replace(/\.$/, "");
 }
 
-function localTime(iso) {
+function formatWibDateTime(iso, { seconds = false } = {}) {
   if (!iso) return "—";
   const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "INVALID TIME";
   return d.toLocaleString("id-ID", {
     timeZone: "Asia/Jakarta",
     year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit"
+    hour: "2-digit", minute: "2-digit",
+    ...(seconds ? { second: "2-digit" } : {}),
+    hour12: false,
   }) + " WIB";
+}
+
+function localTime(iso) {
+  return formatWibDateTime(iso, { seconds: true });
+}
+
+function durationMinutesText(value) {
+  const raw = Number(value);
+  if (!Number.isFinite(raw)) return "—";
+  const total = Math.max(0, Math.round(raw));
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  if (days) return days + " hari " + hours + "j " + mins + "m";
+  if (hours) return hours + "j " + mins + "m";
+  return mins + "m";
+}
+
+const MACRO_TOKEN_LABELS = {
+  RATES_RESTRICTIVE: "Rates Restrictive",
+  RATES_SUPPORTIVE: "Rates Supportive",
+  BTC_RECOVERY_UNDER_RESISTANCE: "BTC Recovery",
+  BTC_RECOVERY: "BTC Recovery",
+  POLICY_MINUTES_EVENT_RISK: "FOMC Minutes Risk",
+  FOMC_MINUTES_EVENT_RISK: "FOMC Minutes Risk",
+  EVENT_RISK: "Event Risk",
+  MIXED: "Mixed",
+  TIGHT: "Tight",
+  EASING: "Easing",
+  NEUTRAL: "Neutral",
+  UNRESOLVED: "Unresolved",
+  UNAVAILABLE: "Unavailable",
+};
+
+function humanizeMacroToken(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "—";
+  const upper = raw.toUpperCase();
+  if (MACRO_TOKEN_LABELS[upper]) return MACRO_TOKEN_LABELS[upper];
+  return upper
+    .split("_")
+    .filter(Boolean)
+    .map(part => {
+      if (["BTC", "ETH", "CPI", "PPI", "FOMC", "DXY", "OPEC", "USDT"].includes(part)) return part;
+      return part.charAt(0) + part.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+function macroRegimeTokens(value) {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  if (value == null || value === "") return [];
+  return String(value).split(",").map(part => part.trim()).filter(Boolean);
+}
+
+function compactMacroRegime(value, limit = 2) {
+  const labels = macroRegimeTokens(value).map(humanizeMacroToken);
+  if (!labels.length) return "—";
+  const visible = labels.slice(0, Math.max(1, limit));
+  const hidden = labels.length - visible.length;
+  return visible.join(" · ") + (hidden > 0 ? " · +" + hidden : "");
 }
 
 function capturedMarkup(iso) {
@@ -399,15 +463,15 @@ function macroPresentationContext(payload) {
   const eventName = String(macro.next_event_name || "").trim();
   const minsRaw = Number(macro.minutes_to_event);
   const mins = Number.isFinite(minsRaw) ? Math.max(0, Math.round(minsRaw)) : null;
-  let label = "MACRO · " + status;
+  let label = "MACRO · " + humanizeMacroToken(status);
   if (catalyst && !["UNRESOLVED", "UNAVAILABLE"].includes(catalyst)) {
-    label = "MACRO · " + catalyst.replaceAll("_", " ");
+    label = "MACRO · " + humanizeMacroToken(catalyst);
   } else if (eventName && mins != null && mins <= 240) {
-    label = "MACRO · " + (risk || "EVENT RISK") + " · " + eventName + " " + mins + "m";
+    label = "MACRO · " + humanizeMacroToken(risk || "EVENT_RISK") + " · " + durationMinutesText(mins);
   } else if (conflict && !["UNRESOLVED", "UNAVAILABLE"].includes(conflict)) {
-    label = "MACRO · " + conflict.replaceAll("_", " ");
+    label = "MACRO · " + humanizeMacroToken(conflict);
   } else if (macro.weekly_regime) {
-    label = "MACRO · " + String(macro.weekly_regime).replaceAll("_", " ");
+    label = "MACRO · " + compactMacroRegime(macro.weekly_regime, 2);
   }
   const degraded = Array.isArray(macro.degraded_sources) ? macro.degraded_sources : [];
   return {
@@ -426,7 +490,7 @@ function macroFreshnessText(macro) {
   const served = new Date(state.payload?.ui?.served_at_utc || Date.now()).getTime();
   if (!Number.isFinite(stamp) || !Number.isFinite(served)) return "INVALID TIME";
   const minutes = Math.max(0, Math.floor((served - stamp) / 60000));
-  return String(minutes) + "m AGO";
+  return durationMinutesText(minutes) + " lalu";
 }
 
 function renderWindowContext(payload) {
@@ -464,19 +528,19 @@ function renderWindowContext(payload) {
   set("windowVolatility", btc.btc_volatility_1h_pct == null ? "—" : fmtPct(btc.btc_volatility_1h_pct, 3));
   set("windowMacroState", macroView.status);
   set("windowMacroDetail", macro.weekly_regime
-    ? String(macro.weekly_regime) + " · " + String(macro.financial_conditions || "conditions —")
+    ? compactMacroRegime(macro.weekly_regime, 2) + " · " + humanizeMacroToken(macro.financial_conditions || "UNAVAILABLE")
     : macroView.sourceDetail);
   set("windowMacroNextEvent", macro.next_event_name || "—");
   set("windowMacroCountdown", Number.isFinite(Number(macro.minutes_to_event))
-    ? String(Math.max(0, Math.round(Number(macro.minutes_to_event)))) + "m · " + String(macro.next_event_at_wib || "WIB time —")
-    : "No causal countdown");
-  set("windowMacroEventRisk", macro.event_risk || macro.macro_risk || "—");
-  set("windowMacroPrePriced", macro.pre_priced_state || "—");
-  set("windowMacroReaction", "reaction " + String(macro.reaction_timing || "—"));
-  set("windowMacroCatalyst", macro.catalyst_state || "—");
-  set("windowMacroConflict", "transmission " + String(macro.transmission_conflict_state || "—"));
-  set("windowMacroBtcPath", macro.btc_path_state || macro.path_status || "—");
-  set("windowMacroAlignment", "alignment " + String(macro.macro_alignment || "—"));
+    ? durationMinutesText(macro.minutes_to_event) + " · " + formatWibDateTime(macro.next_event_at_wib)
+    : (macro.next_event_at_wib ? formatWibDateTime(macro.next_event_at_wib) : "No causal countdown"));
+  set("windowMacroEventRisk", humanizeMacroToken(macro.event_risk || macro.macro_risk || "UNAVAILABLE"));
+  set("windowMacroPrePriced", humanizeMacroToken(macro.pre_priced_state || "UNAVAILABLE"));
+  set("windowMacroReaction", "reaction " + humanizeMacroToken(macro.reaction_timing || "UNAVAILABLE"));
+  set("windowMacroCatalyst", humanizeMacroToken(macro.catalyst_state || "UNAVAILABLE"));
+  set("windowMacroConflict", "transmission " + humanizeMacroToken(macro.transmission_conflict_state || "UNAVAILABLE"));
+  set("windowMacroBtcPath", humanizeMacroToken(macro.btc_path_state || macro.path_status || "UNAVAILABLE"));
+  set("windowMacroAlignment", "alignment " + humanizeMacroToken(macro.macro_alignment || "UNAVAILABLE"));
   set("windowMacroFreshness", macroFreshnessText(macro));
   set("windowMacroSource", macroView.sourceDetail);
 

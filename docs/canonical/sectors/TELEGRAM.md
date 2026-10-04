@@ -826,3 +826,27 @@ SECOND_ALERT_ENGINE=NO
 MACRO_TRIGGER_AUTHORITY=NONE
 DECISION_AUTHORITY=NONE
 EXECUTION_EFFECT=NONE
+
+## Live UI WIB + Macro Compact V1 — presentation-only non-change — 2026-10-05
+
+The Live Monitor WIB/macro compact repair changes browser presentation only.
+
+Unchanged:
+- canonical Telegram message generation;
+- Custom Signal Telegram delivery;
+- event-only alert semantics;
+- trigger signatures;
+- READY authority;
+- Paper / BE / LIVE execution.
+
+TELEGRAM_MUTATION=NO
+
+
+## Live UI WIB + Macro Compact V1 closeout — Telegram unchanged — 2026-10-05
+
+Production cutover of the browser presentation completed successfully at exact
+SHA 20781e48e9461814fff7513fb2d3c4479aaafe42.
+
+CANONICAL_TELEGRAM_MUTATION=NO
+CUSTOM_SIGNAL_RELEASE_UNCHANGED=YES
+ALERT_CONDITION_CHANGE=NO
