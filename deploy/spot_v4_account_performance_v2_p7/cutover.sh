@@ -28,6 +28,10 @@ PY
 mkdir -p "$BACK" "$STATE/receipts"
 PREV=$(readlink -f "$PRESENT/current")
 printf '%s\n' "$PREV" > "$BACK/previous-presentation-target.txt"
+if [[ -f "$DROPIN" && ! -f "$ACTIVE" ]]; then
+  echo "ERROR=UNRECORDED_WEB_DROPIN_PRESENT:$DROPIN" >&2
+  exit 66
+fi
 if [[ -f "$DROPIN" ]]; then cp -a "$DROPIN" "$BACK/previous-web-dropin.conf"; fi
 
 APP_FILES=(
@@ -57,18 +61,6 @@ install -m 0644 "$REPO_ROOT/ops/systemd/spot-v4-account-performance-v2.timer" /e
 install -m 0644 "$REPO_ROOT/ops/systemd/spot-v4-account-performance-v2-reconcile.service" /etc/systemd/system/
 install -m 0644 "$REPO_ROOT/ops/systemd/spot-v4-account-performance-v2-reconcile.timer" /etc/systemd/system/
 
-rm -rf "$RELEASE"
-cp -a "$PREV" "$RELEASE"
-cp "$REPO_ROOT/spot_v4_web/app.py" "$RELEASE/spot_v4_web/app.py"
-cp "$REPO_ROOT/spot_v4_web/static/account.js" "$RELEASE/spot_v4_web/static/account.js"
-
-mkdir -p "$(dirname "$DROPIN")"
-cat > "$DROPIN" <<EOF
-[Service]
-Environment=BS_ACCOUNT_PERFORMANCE_V2_ENABLED=1
-Environment=BS_ACCOUNT_PERFORMANCE_V2_FILE=$STATE/latest.json
-EOF
-
 systemctl daemon-reload
 systemctl start spot-v4-account-performance-v2.service
 systemctl start spot-v4-account-performance-v2-reconcile.service
@@ -83,6 +75,19 @@ assert h["status"]=="PASS_NIGHTLY_BOUNDED_RECONCILIATION", h
 assert h["full_replay_required"] is False, h
 PY
 
+rm -rf "$RELEASE"
+cp -a "$PREV" "$RELEASE"
+cp "$REPO_ROOT/spot_v4_web/app.py" "$RELEASE/spot_v4_web/app.py"
+cp "$REPO_ROOT/spot_v4_web/static/account.js" "$RELEASE/spot_v4_web/static/account.js"
+
+mkdir -p "$(dirname "$DROPIN")"
+cat > "$DROPIN" <<EOF
+[Service]
+Environment=BS_ACCOUNT_PERFORMANCE_V2_ENABLED=1
+Environment=BS_ACCOUNT_PERFORMANCE_V2_FILE=$STATE/latest.json
+EOF
+
+systemctl daemon-reload
 ln -sfn "$RELEASE" "$PRESENT/current"
 systemctl restart fresh-rotation-web.service
 systemctl enable --now spot-v4-account-performance-v2.timer

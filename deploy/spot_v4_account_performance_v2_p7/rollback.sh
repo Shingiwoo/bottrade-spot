@@ -23,5 +23,6 @@ import json,sys
 d=json.load(open(sys.argv[1]))
 assert d["source_model"]!="SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL", d.get("source_model")
 PY
+rm -f "$ACTIVE"
 echo FINAL_STATUS=PASS_P7_ROLLBACK
 echo RESTORED_PRESENTATION="$PREVIOUS_PRESENTATION_TARGET"

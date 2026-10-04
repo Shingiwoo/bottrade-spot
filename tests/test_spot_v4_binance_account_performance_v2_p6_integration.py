@@ -26,7 +26,7 @@ def test_p6_shadow_scheduler_has_overlap_guard_and_bounded_cadence():
     service=(ROOT/"ops/systemd/spot-v4-account-performance-v2-shadow.service").read_text()
     timer=(ROOT/"ops/systemd/spot-v4-account-performance-v2-shadow.timer").read_text()
     wrapper=(ROOT/"ops/run_spot_v4_binance_account_performance_v2_shadow.sh").read_text()
-    assert "/usr/bin/flock -n /run/spot-v4-account-performance-v2.lock" in service
+    assert "/usr/bin/flock -n /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2/.scheduler.lock" in service
     assert "OnCalendar=*-*-* *:0/3:00" in timer
     assert "RandomizedDelaySec=15" in timer
     assert "Persistent=false" in timer

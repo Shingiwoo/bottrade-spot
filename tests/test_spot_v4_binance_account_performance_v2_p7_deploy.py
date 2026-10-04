@@ -55,3 +55,21 @@ def test_all_v2_systemd_jobs_share_writable_state_lock():
     reconcile=(root/'ops/systemd/spot-v4-account-performance-v2-reconcile.service').read_text()
     assert 'ProtectSystem=strict' in reconcile
     assert 'ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v2' in reconcile
+
+
+def test_cutover_defers_web_dropin_until_service_preflight():
+    root=Path(__file__).resolve().parents[1]
+    text=(root/'deploy/spot_v4_account_performance_v2_p7/cutover.sh').read_text()
+    start_service=text.index('systemctl start spot-v4-account-performance-v2.service')
+    start_reconcile=text.index('systemctl start spot-v4-account-performance-v2-reconcile.service')
+    create_dropin=text.index('Environment=BS_ACCOUNT_PERFORMANCE_V2_ENABLED=1')
+    switch_presentation=text.index('ln -sfn "$RELEASE" "$PRESENT/current"')
+    assert start_service < start_reconcile < create_dropin < switch_presentation
+    assert 'ERROR=UNRECORDED_WEB_DROPIN_PRESENT' in text
+
+def test_rollback_clears_active_marker_after_success():
+    root=Path(__file__).resolve().parents[1]
+    text=(root/'deploy/spot_v4_account_performance_v2_p7/rollback.sh').read_text()
+    validate=text.index('assert d["source_model"]!="SPOT_V4_BINANCE_ACCOUNT_PERFORMANCE_V2_READ_MODEL"')
+    clear=text.index('rm -f "$ACTIVE"')
+    assert validate < clear
