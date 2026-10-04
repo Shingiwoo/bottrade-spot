@@ -1,3 +1,12 @@
+## 2026-10-04 — P6 Account Performance V2 fiat provenance source checkpoint
+
+- Added bounded incremental Binance fiat-sell cashflow ingestion and sanitized historical provenance import.
+- Operator evidence matched frozen V1 cash-out exactly: weekly 57.29150544 USDT, MTD 20.29150544 USDT, with WIB allocation 37.0 on 2026-09-29 and 20.29150544 on 2026-10-02.
+- Raw fiat order numbers are hashed before persistence; cashflow checkpoint remains atomic across deposit/withdraw/transfer/fiat sources.
+- Full P1-P6 + Account/Web regression: 99/99 PASS.
+- P6 remains NOT PASS only because the sanitized provenance file is root-owned mode 0600 and cannot yet be read by SentinelX for exact-row import/parity validation.
+- No runtime/service/timer/BS/READY/PAPER/Telegram/BE/LIVE-order mutation occurred.
+
 ## 2026-10-04 — P6 Account Performance V2 P6 resume checkpoint
 
 - Accepted operator live NAV benchmark: 2462.990 ms, A2 PASS, valuation complete, history ingestion disabled.
