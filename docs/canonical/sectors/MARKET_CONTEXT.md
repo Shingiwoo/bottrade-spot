@@ -2,7 +2,7 @@
 
 OWNER: `V4 market-context authority`
 
-VERSION: **1.12.1**
+VERSION: **1.12.2**
 
 INPUT: BTC, USDT.D, coin relative strength, volatility and relevant HTF observations.
 
@@ -410,3 +410,16 @@ without changing the underlying tokens, ordering, authority, candidate ranking,
 blockers, READY, Paper, Telegram, BE or LIVE execution.
 
 The full macro context remains presentation-only.
+
+## Omitted weekend event reconciliation — v1.12.2
+
+A frozen baseline remains immutable when a later audit discovers an omitted
+weekend catalyst.
+
+A reconciliation-only M2 event state may represent the newly verified official
+event only when the event is absent from frozen M1, official actual provenance
+is verified, and the effective event time is the first official observation
+available to the system rather than an inferred earlier timestamp.
+
+M3/M7 then consume post-observation evidence causally. Presentation, READY,
+Paper, Telegram, BE and LIVE execution remain unchanged.
