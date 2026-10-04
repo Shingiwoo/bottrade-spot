@@ -1595,3 +1595,22 @@ Blockers are (a) missing raw fiat cash-out event provenance in V2 bootstrap and
 (b) privileged live NAV benchmark/shadow activation unavailable through current
 SentinelX sudo policy. V1 remains the Web default. No runtime/service/timer or
 trading authority changed.
+
+
+## Account Performance V2 — P6 NAV benchmark + parity tolerance checkpoint
+
+Validated operator benchmark:
+
+\`\`\`text
+NAV_BENCH_MS=2462.990
+A2_STATUS=PASS
+VALUATION_COMPLETE=True
+HISTORY_INGESTION_ENABLED=False
+\`\`\`
+
+NAV benchmark blocker is closed. P6 historical additive-period acceptance uses
+an explicit absolute tolerance of \`1E-24 USDT\`; this only evaluates parity and
+does not round persisted or displayed accounting values.
+
+The only remaining acceptance blocker is raw fiat-payment event provenance for
+V1 cash-out parity.
