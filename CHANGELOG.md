@@ -1,3 +1,14 @@
+## 2026-10-04 — Timing Advisor V3 MTF Trendline Stack preregistered
+
+- V3 keeps the V2 stable-plan / frozen-geometry boundary and replaces the permissive timing-support trigger with a hierarchical Trendline20 stack.
+- Trendlines remain independent per timeframe: 12H parent boundary -> 4H structural parent -> 1H setup transition -> 15M entry acceptance -> 5M execution.
+- No synthetic merged trendline and no flat additive quality score is introduced.
+- 12H/4H unresolved lower-break blocks only early timing advice; it does not reject the canonical BS candidate.
+- EARLY/IDEAL require parent clear/repaired plus supportive non-adverse 15M and 5M states; IDEAL additionally requires supportive non-adverse 1H.
+- Raw trendline slope is normalized to percent/hour for telemetry only and has no V3 gate authority.
+- All 42 previously outcome-seen research symbols are excluded; a fresh deterministic 12-symbol holdout is frozen before outcome.
+- No canonical READY/PAPER/Telegram/BE/live-order/runtime/service/timer mutation.
+
 ## 2026-10-04 — Timing Advisor V2 stable-plan holdout result
 
 - Completed fresh 12-symbol outcome-blind V2 holdout from pre-outcome SHA `d09f062af312c5086a164a9891ccafef98510ee1`.

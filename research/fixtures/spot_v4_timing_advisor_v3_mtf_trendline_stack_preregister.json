@@ -1,0 +1,71 @@
+{
+  "model": "SPOT_V4_TIMING_ADVISOR_V3_MTF_TRENDLINE_STACK",
+  "schema_version": "1.0.0",
+  "frozen_before_outcome": true,
+  "purpose": "Classify execution-window maturity from a hierarchical 12H->4H->1H->15M->5M Trendline20 stack after canonical plan stabilization.",
+  "authority": {
+    "canonical_bs_unchanged": true,
+    "entry_gate": false,
+    "ready_gate": false,
+    "quality_ranking": false,
+    "risk_target_owner": false,
+    "telegram_authority": false,
+    "be_authority": false,
+    "runtime_authority": false
+  },
+  "plan_identity": {
+    "source": "V2 stable-plan contract",
+    "stability_requirement": "same canonical-valid fingerprint on 2 consecutive closed-5M cutoffs",
+    "frozen_geometry": ["entry_zone","invalid_below","tp1"],
+    "later_geometry_replacement": false
+  },
+  "trendline_stack": {
+    "timeframes": ["12h","4h","1h","15m","5m"],
+    "period": 20,
+    "source": "CLOSE_BODY",
+    "hierarchy": {
+      "12h": "macro/intermediate parent boundary",
+      "4h": "structural parent trend",
+      "1h": "setup transition",
+      "15m": "entry acceptance",
+      "5m": "execution"
+    },
+    "per_timeframe_states": {
+      "adverse": "lower_break_confirmed AND NOT lower_reclaim_confirmed",
+      "repaired": "lower_break_confirmed AND lower_reclaim_confirmed",
+      "supportive": "upper_break_confirmed OR upper_retest_hold OR lower_reclaim_confirmed"
+    },
+    "slope_telemetry": "normalize raw PRICE_PER_MILLISECOND to pct_per_hour; observational only"
+  },
+  "maturity_policy": {
+    "parent_requirement": "4H must be available; 12H is used when available",
+    "WAIT_PARENT_UNAVAILABLE": "4H trendline unavailable",
+    "WAIT_HTF_ADVERSE": "12H or 4H has unresolved lower break",
+    "WAIT_LTF_NOT_READY": "15M or 5M lacks supportive state or has unresolved lower break",
+    "EARLY": "parent clear/repaired + 15M ready + 5M ready, while 1H is unavailable/adverse/not supportive",
+    "IDEAL": "parent clear/repaired + 1H supportive and non-adverse + 15M ready + 5M ready",
+    "selection": "FIRST causal EARLY or IDEAL window after stable-plan formation while price is inside frozen entry zone and canonical anti-chase/SR remain clear",
+    "fallback": "frozen canonical owner plan at baseline decision",
+    "telemetry_can_drop_candidate": false
+  },
+  "old_symbols_excluded_count": 42,
+  "new_holdout": [
+    "FILUSDT","ENJUSDT","PROVEUSDT","0GUSDT","OPENUSDT","CELRUSDT",
+    "ASRUSDT","APEUSDT","ZKUSDT","METISUSDT","MANTRAUSDT","MINAUSDT"
+  ],
+  "holdout_selection": "exclude all 42 previously outcome-seen research symbols; sort remaining plan-bearing symbols by sha256('TIMING_ADVISOR_V3_MTF_TRENDLINE_STACK|' + symbol); take first 12",
+  "metrics": [
+    "candidate_recall",
+    "stable_plan_found_rate",
+    "EARLY_vs_IDEAL_counts",
+    "earlier_advisory_rate",
+    "early_only_median_lead_minutes",
+    "early_only_median_entry_price_improvement_pct",
+    "baseline_vs_advisory_TP1_first",
+    "baseline_vs_advisory_SL_first",
+    "baseline_vs_advisory_MFE_MAE_24h",
+    "baseline_vs_advisory_plus4_plus10",
+    "baseline_TP1_to_advisory_SL_regression"
+  ],
+  "promotion": "NOT_IN_SCOPE; V3 only decides whether MTF trendline maturity deserves further research."
+}
