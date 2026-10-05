@@ -1,3 +1,14 @@
+## 2026-10-05 — Signal Dev FAST stale-plan rearm guard production acceptance
+
+- Merged implementation PR #829 at exact SHA `baa10f0f68f8a381c41dcc38fc3d33660cd174e1`.
+- Deployed only `fast_strength_first_admission_v1.py` to Signal Dev runtime with exact source/runtime SHA-256 parity and py_compile PASS; no root access and no service restart.
+- First natural post-cutover cycle at `2026-10-05T07:35:46.258206Z` completed with lifecycle_error_count=0.
+- The causal episode-start guard suppressed 18 historical FAST READY rows whose READY freeze preceded the current FAST-strength episode, preventing later cross-episode stale-plan resurrection.
+- FAST ingress coverage at pre-deploy check was 9/9 active episode rows with `episode_started_at` present.
+- Targeted validation remained 25/25 FAST admission + 22/22 Signal Dev PASS after rebase to current main.
+- Canonical READY, MEDIUM/SWING admission, Telegram presentation, BE, and LIVE-order behavior are unchanged.
+- Receipt: `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_signal_dev_paper_v1/deployments/FAST_STALE_REARM_GUARD_V1-baa10f0f-20261005T073528Z/deploy.receipt.json`.
+
 ## 2026-10-05 — P7 Active Alert rehydrate + Custom edit production acceptance
 
 - Deployed presentation and Custom Signal runtime SHA `c30027a2e92dd1c42b69c1cc61bd1834aed1c553`.
