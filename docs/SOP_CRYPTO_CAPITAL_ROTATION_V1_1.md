@@ -2376,3 +2376,97 @@ local canonical collection aktif sejak cutover
 
 Full historical raw reconstruction bukan Definition of Done V1.
 
+---
+
+# 32. CANONICAL SELF-DOWNLOAD WINDOW — SEP 2025 → PRESENT
+
+Untuk V1, historical data yang kita download dan kontrol sendiri dipersempit agar development lebih cepat dan storage lebih kecil.
+
+Canonical boundaries:
+
+~~~text
+SELF_DOWNLOAD_START = 2025-09-01T00:00:00Z
+PRIMARY_LOCAL_REPLAY_START = 2026-01-01T00:00:00Z
+SELF_DOWNLOAD_END = latest fully closed source interval
+~~~
+
+Interpretasi:
+
+~~~text
+Sep–Des 2025
+= LOCAL WARM-UP / 4M HISTORY SEED
+
+1 Jan 2026 → present
+= PRIMARY LOCAL HISTORICAL REPLAY
+
+< 1 Sep 2025
+= EXTERNAL BOOTSTRAP / REFERENCE ONLY
+~~~
+
+Tujuan utama:
+
+~~~text
+Sep–Des 2025
+→ memberi 4×30D context untuk snapshot awal 2026
+
+2026→present
+→ replay presisi dengan data yang kita download sendiri
+
+2024 / awal-2025
+→ tidak menjadi blocker V1
+→ gunakan preprocessed historical source bila berguna
+→ targeted replay hanya jika dibutuhkan
+~~~
+
+## 32.1 Self-downloaded canonical data
+
+Default permanent historical raw/normalized source untuk window Sep-2025→present:
+
+~~~text
+Binance Spot 1H
+Binance Spot 1D
+symbol/listing metadata
+BTC benchmark series
+~~~
+
+15M/5M tidak wajib untuk seluruh universe.
+
+Gunakan:
+
+~~~text
+candidate / golden fixture / negative control
+→ targeted 15M/5M fetch
+→ deep replay
+~~~
+
+## 32.2 History modes
+
+~~~text
+< 2025-09-01
+history_mode = BOOTSTRAP_EXTERNAL
+
+2025-09-01 → cutover
+history_mode = CANONICAL_SELF_DOWNLOADED
+
+post-cutover
+history_mode = CANONICAL_LOCAL_LIVE
+~~~
+
+Semua mode wajib membawa provenance.
+
+## 32.3 V1 priority
+
+Prioritas implementasi:
+
+~~~text
+1. download + normalize Sep-2025→present
+2. build 4×30D memory
+3. replay Jan-2026→present
+4. targeted 15M/5M deep replay
+5. deploy shadow
+6. collect local live history continuously
+7. older 2024/2025 bootstrap only when useful
+~~~
+
+Full 2024 raw reconstruction bukan requirement V1.
+
