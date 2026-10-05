@@ -2105,3 +2105,24 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 The no-horizontal-scroll Focused Positions layout is now active in production. Canonical BS/PAPER/Telegram/BE authority remains unchanged.
+
+
+## SPOT_V4_FPI6B_COMPACT_INTELLIGENCE_OBSERVER_V1 — 2026-10-05
+
+```text
+CHANGE_TYPE                  = MANUAL_ADVISORY_SHADOW_INTELLIGENCE_PROJECTION
+CANONICAL_BEHAVIOR_CHANGE    = NO
+SHADOW_ONLY                  = YES
+AUTOMATIC_PROMOTION          = NO
+NEW_MARKET_COLLECTOR         = NO
+NEW_SYSTEMD_TIMER            = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+```
+
+This makes existing FPI shadow intelligence observable for natural forward validation without promoting it to canonical decision authority.
