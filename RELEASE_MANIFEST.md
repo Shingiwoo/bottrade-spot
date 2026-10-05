@@ -1,3 +1,27 @@
+## Focused Positions no-horizontal-scroll production closeout
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_NO_HORIZONTAL_SCROLL_CLOSEOUT
+STATUS                        = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                    = 476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e
+CURRENT_PRESENTATION          = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e
+RECEIPT                       = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-476dfe5e-20261005T091451Z/deploy.receipt.txt
+ROLLBACK                      = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-476dfe5e-20261005T091451Z/rollback.sh
+STAGE_PARITY                  = 44/44_PASS
+RELEASE_PARITY                = 44/44_PASS
+RUNTIME_SOURCE_PARITY         = 44/44_PASS
+HTTP_ACCEPTANCE               = PASS
+NO_HORIZONTAL_SCROLL          = PASS
+UPDATED_TWO_LINE_WIB          = PRESERVED
+EDIT_STOP_UI                  = PRESERVED
+FOCUSED_ACTIVE_COUNT          = 2
+FOCUSED_WRITE_PATH_ACTIVE     = YES
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## Focused Positions no-horizontal-scroll refinement
 
 ~~~text
