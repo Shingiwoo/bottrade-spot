@@ -1,3 +1,10 @@
+## 2026-10-05 — FPI-8 deploy provenance guard V2
+
+- Replaced the FPI-8 cutover requirement that deploy SHA must equal current `origin/main` with a stricter deployment-scope compatibility rule.
+- Deploy SHA must remain an ancestor of current main; `spot_v4_web`, the FPI-8 cutover script, and the provenance helper must be byte-identical to current main.
+- Docs/research-only main advancement can no longer create a false deployment block, while any Web/FPI runtime or cutover-provenance change still fails closed.
+- Added deterministic provenance tests for exact-main PASS, ancestor/docs-only PASS, runtime-tree divergence FAIL, and cutover-script divergence FAIL.
+- Two earlier FPI-8 attempts (`2ff69304...` and `c9fa4b22...`) stopped before cutover with `SOURCE_NOT_CURRENT_MAIN`; production remained on FPI-7 SHA `896042be...` and no event store was created.
 ## 2026-10-05 — A2 chunked maturity runtime acceptance
 
 - Deployed A2 refresher 1.2.0 from exact Git SHA `c9fa4b224c8fd52da2a0dcc645d54afa3710afd9`; runtime hash parity and `py_compile` passed, and `F3_DEPLOY_SHA` provenance was updated.

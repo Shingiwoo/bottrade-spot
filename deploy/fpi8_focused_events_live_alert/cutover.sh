@@ -120,22 +120,31 @@ echo "NEW_SCHEDULER=NO"
 echo "GATE_CHANGE=NO"
 
 echo
-echo "=== 1. EXACT SHA / SCRIPT PROVENANCE ==="
+echo "=== 1. EXACT SHA / DEPLOY-SCOPE PROVENANCE ==="
 git -C "$REPO" fetch origin main
 git -C "$REPO" cat-file -e "$SHA^{commit}"
-[[ "$(git -C "$REPO" rev-parse origin/main)" == "$SHA" ]] || {
-  echo "SOURCE_NOT_CURRENT_MAIN"
-  exit 80
-}
+
 SCRIPT_REL=deploy/fpi8_focused_events_live_alert/cutover.sh
+GUARD_REL=deploy/fpi8_focused_events_live_alert/provenance_guard.py
 EXPECTED_SCRIPT_BLOB="$(git -C "$REPO" rev-parse "$SHA:$SCRIPT_REL")"
 ACTUAL_SCRIPT_BLOB="$(git -C "$REPO" hash-object "$0")"
 [[ "$EXPECTED_SCRIPT_BLOB" == "$ACTUAL_SCRIPT_BLOB" ]] || {
   echo "CUTOVER_SCRIPT_PROVENANCE_FAIL"
   exit 80
 }
+EXPECTED_GUARD_BLOB="$(git -C "$REPO" rev-parse "$SHA:$GUARD_REL")"
+ACTUAL_GUARD_BLOB="$(git -C "$REPO" hash-object "$REPO/$GUARD_REL")"
+[[ "$EXPECTED_GUARD_BLOB" == "$ACTUAL_GUARD_BLOB" ]] || {
+  echo "PROVENANCE_GUARD_BLOB_FAIL"
+  exit 80
+}
+
+python3 "$REPO/$GUARD_REL"   --repo "$REPO"   --sha "$SHA"   --current-ref origin/main   --scope-tree spot_v4_web   --required-path "$SCRIPT_REL"   --required-path "$GUARD_REL"
+
 echo "CUTOVER_SCRIPT_EXACT_SHA=PASS"
 echo "SCRIPT_BLOB=$ACTUAL_SCRIPT_BLOB"
+echo "PROVENANCE_GUARD_EXACT_SHA=PASS"
+echo "GUARD_BLOB=$ACTUAL_GUARD_BLOB"
 
 echo
 echo "=== 2. SAFETY BOUNDARY BEFORE ==="

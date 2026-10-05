@@ -86,3 +86,24 @@ Deploy only an exact merged current-main SHA with `deploy/fpi8_focused_events_li
 ## Deferred
 
 Focused Position Telegram delivery and automatic BE/exchange execution remain outside FPI V1.
+
+## Deploy provenance guard V2 — 2026-10-05
+
+Two initial FPI-8 cutover attempts stopped before runtime mutation because unrelated `main` activity advanced the branch between merge and operator execution:
+
+- deploy SHA `2ff6930417013314c9a0cbc787e4a415b9ee6d19` was superseded by A2 research work;
+- deploy SHA `c9fa4b224c8fd52da2a0dcc645d54afa3710afd9` was superseded by A2 documentation closeout.
+
+In both cases `SOURCE_NOT_CURRENT_MAIN` fired before presentation release creation/cutover. Production remained at FPI-7 SHA `896042be666256096234769a5b7615f75bbe8331`; `live_alert_events.json` remained absent.
+
+FPI-8 cutover provenance V2 preserves exact-SHA deployment while removing this false block. The deployment SHA is accepted only when:
+
+1. it is an ancestor of current `origin/main`;
+2. the complete `spot_v4_web` Git tree is identical between deploy SHA and current main;
+3. `deploy/fpi8_focused_events_live_alert/cutover.sh` is identical;
+4. `deploy/fpi8_focused_events_live_alert/provenance_guard.py` is identical;
+5. the local cutover/helper files still hash exactly to the requested deploy SHA.
+
+If the requested SHA equals current main, it passes directly as `SOURCE_MAIN_RELATION=EXACT_CURRENT_MAIN`. If main advanced only outside deployment scope, it passes as `SOURCE_MAIN_RELATION=ANCESTOR_DEPLOY_SCOPE_IDENTICAL`. Any runtime/deploy-scope divergence fails closed.
+
+This remains consistent with the repository Git-first invariant: production is activated from an immutable reviewed exact SHA with runtime parity and receipt. It does not permit deployment from an unmerged/divergent SHA.
