@@ -1,3 +1,13 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-5 fixture replay
+
+- Added deterministic FPI-5 replay covering five required positive fixtures and five negative controls.
+- Final replay passed 10/10 with zero premature-exit failures; clear failed-reclaim progressed EXIT_WARNING -> INVALID.
+- LSK-style delayed-mover mechanics produced HOLD_STALLED -> HOLD_DEGRADED -> INVALID only after modeled 1H failure; historical LSK outcome facts remain replay/reference metadata only.
+- Replay exposed and repaired stale optional-evidence consumption: stale Sonar, RS, positioning and external intelligence no longer drive shadow states.
+- Corrected the false-acceleration fixture so structure is genuinely unaccepted.
+- Expanded relevant regression passed 83/83 with two known stale asset-version assertions deselected.
+- Promotion remains HOLD_SHADOW_FOR_FORWARD_EVIDENCE; no production runtime/UI/READY/PAPER/Telegram/BE/live-order change.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-4 state engine shadow
 
 - Added SPOT_V4_FOCUSED_POSITION_STATE_SHADOW_V1 with the frozen FPI internal state vocabulary.
