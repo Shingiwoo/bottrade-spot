@@ -1,0 +1,1920 @@
+# SOP-CRYPTO-CAPITAL-ROTATION
+
+**Version:** 1.1  
+**Status:** CANONICAL / CAPITAL ROTATION LAYER  
+**Tanggal dibuat:** 6 Oktober 2026
+**Waktu:** 04:00 WIB  
+**Revisi:** Formula Reference + 4M Rotation Memory + Dual Score (6 Oktober 2026)  
+**Fungsi:** mendeteksi perpindahan liquidity antar-sector dan antar-coin untuk menemukan calon follower / next major mover sebelum menjadi top gainer.
+
+---
+
+# 1. TUJUAN
+
+SOP ini digunakan untuk menjawab:
+
+- Sector mana yang sedang menerima aliran dana?
+- Coin mana yang sudah menjadi leader?
+- Coin mana yang mulai menjadi follower?
+- Coin mana yang masih tertinggal tetapi berpotensi menerima aliran berikutnya?
+- Coin mana yang hanya laggard lemah dan tidak layak diprioritaskan?
+- Apakah capital rotation sudah mulai atau masih sekadar potensi?
+- Apakah coin masih PRE-HYPER, sudah HYPER_ARMED, atau sudah terlambat/CHASE?
+
+SOP ini **tidak menggantikan**:
+
+`SOP-ANALISIS-CRYPTO-v2.1.md`
+
+SOP Capital Rotation menjadi **discovery + prioritization layer**.
+
+Final entry tetap mengikuti SOP Analisis Crypto V2.1.
+
+---
+
+# 2. PRINSIP UTAMA
+
+Jangan membaca:
+
+```text
+coin belum naik
+→ pasti akan naik
+```
+
+Yang benar:
+
+```text
+sector sudah menerima liquidity
+→ beberapa leader sudah bergerak
+→ coin lain masih tertinggal
+→ RS mulai membaik
+→ volume/OI mulai build
+→ rank mulai naik
+→ structure mulai reclaim/BOS
+→ rotation candidate
+```
+
+Kemudian:
+
+```text
+rotation candidate
+≠ BUY
+```
+
+Final entry tetap harus melewati:
+
+```text
+market regime
+→ technical structure
+→ RS vs BTC
+→ flow
+→ room
+→ trigger
+→ anti-chase
+→ entry decision
+```
+
+---
+
+# 3. DASAR HISTORIS
+
+Gunakan default **4 blok rolling 30 hari (±120 hari)**. Jika history coin belum cukup, minimum 3 blok boleh dipakai dengan `CONFIDENCE` lebih rendah. Coin listing baru tidak boleh dipaksa seolah-olah memiliki 4M history.
+
+Contoh:
+
+```text
+P-3
+30D tertua
+
+P-2
+30D berikutnya
+
+P-1
+30D sebelumnya
+
+P0
+30D terbaru
+```
+
+Tujuannya bukan hanya mencari coin yang sudah naik.
+
+Yang dicari adalah perubahan karakter:
+
+```text
+A → B
+```
+
+Contoh pola:
+
+```text
+ONE
+-38%
+→ +210%
+
+MOVR
+-33%
+→ +148%
+
+SYN
+-26%
+→ +100%
+
+GTC
+-6%
+→ +158%
+
+ZAMA
++0,6%
+→ +62%
+```
+
+Ini menunjukkan:
+
+> Banyak major mover baru berasal dari coin yang sebelumnya belum menjadi leader.
+
+Dalam sample 47 major mover >+50%:
+
+```text
+sudah >+50% bulan sebelumnya     ≈ 13%
++20% sampai +50%                 ≈ 36%
+0% sampai +20%                   ≈ 34%
+masih negatif                    ≈ 17%
+```
+
+Kesimpulan:
+
+```text
+87% major mover
+sebelumnya belum menjadi >+50% mover
+```
+
+Maka scanner tidak boleh hanya mencari current gainer.
+
+
+## 3.1 FORMULA PERFORMANCE 4M
+
+Gunakan close awal dan close akhir setiap blok 30D.
+
+```text
+R30[k] = ((Close_end[k] / Close_start[k]) - 1) × 100
+```
+
+Dengan:
+
+```text
+k = 0   → 30D terbaru
+k = 1   → 30D sebelumnya
+k = 2   → 60–90 hari sebelumnya
+k = 3   → 90–120 hari sebelumnya
+```
+
+Perubahan antar-periode:
+
+```text
+ΔR1 = R30[0] - R30[1]
+ΔR2 = R30[1] - R30[2]
+ΔR3 = R30[2] - R30[3]
+```
+
+Gunakan acceleration berbobot:
+
+```text
+TRAJECTORY_RAW = 0.50×ΔR1 + 0.30×ΔR2 + 0.20×ΔR3
+```
+
+Jangan memakai angka raw sebagai score universal. Normalisasi terhadap universe/sector pada snapshot yang sama:
+
+```text
+TRAJECTORY_SCORE = percentile_rank(TRAJECTORY_RAW) × 100
+```
+
+Interpretasi sederhana:
+
+```text
+R30 makin negatif
+→ deterioration
+
+negatif → mendekati 0
+→ repair / base
+
+0 → +10/+20
+→ building
+
++10/+20 → +30/+50
+→ follower acceleration
+
+>+50 dan vertical
+→ leader / consumed / chase review
+```
+
+Contoh pola yang dicari:
+
+```text
+DOT
+-10,5 → -4,8 → +11,8 → +31,7
+
+APT
+-4,8 → -6,6 → +0,7 → +36,8
+```
+
+Keduanya sama-sama membaik, tetapi DOT lebih `progressive`, sedangkan APT menunjukkan ignition yang lebih mendadak.
+
+## 3.2 CONFIDENCE HISTORY
+
+```text
+HISTORY_COVERAGE = min(period_available / 4, 1.0)
+```
+
+Default:
+
+```text
+4/4 periode = 1,00
+3/4 periode = 0,75
+2/4 periode = 0,50
+<2 periode  = insufficient history
+```
+
+History coverage **tidak menurunkan harga/flow aktual**, tetapi menurunkan confidence pada inference rotation.
+
+---
+
+# 4. CAPITAL ROTATION MODEL
+
+Model utama:
+
+```text
+STAGE 0
+SECTOR DORMANT
+
+        ↓
+
+STAGE 1
+FIRST LEADER EMERGES
+
+        ↓
+
+STAGE 2
+SECTOR BREADTH EXPANDS
+
+        ↓
+
+STAGE 3
+LAGGARD / FOLLOWER RESERVOIR
+
+        ↓
+
+STAGE 4
+FOLLOWER ACTIVATION
+
+        ↓
+
+STAGE 5
+IGNITION
+
+        ↓
+
+STAGE 6
+MAJOR MOVER
+
+        ↓
+
+STAGE 7
+VERTICAL / EXHAUSTION
+
+        ↓
+
+STAGE 8
+SECOND LEG / NEW ROTATION
+```
+
+Target utama SOP:
+
+> menangkap coin pada **STAGE 3 → STAGE 4**, bukan baru setelah STAGE 6.
+
+---
+
+# 5. STATUS CAPITAL ROTATION
+
+## 5.1 LEADER_FUNDED
+
+Coin sudah menerima liquidity besar.
+
+Contoh:
+
+```text
+30D +50%
++100%
++200%
+```
+
+Fungsi:
+
+- menjadi bukti sector sedang hidup;
+- menjadi anchor sector;
+- bukan otomatis entry.
+
+---
+
+## 5.2 FOLLOWER_ACTIVATING
+
+Coin belum se-extreme leader tetapi flow mulai masuk.
+
+Evidence:
+
+```text
+sector leader sudah kuat
++
+coin masih tertinggal
++
+RS membaik
++
+rank naik
++
+volume meningkat
++
+OI mulai naik / taker buyer aktif
++
+structure mulai reclaim
+```
+
+Ini merupakan salah satu status paling penting.
+
+---
+
+## 5.3 ROTATION_WATCH
+
+Sector panas tetapi coin belum mempunyai immediate flow.
+
+Contoh:
+
+```text
+sector AI panas
+coin TAO tertinggal
+RS belum kuat
+OI belum build
+taker belum buyer dominant
+
+→ ROTATION_WATCH
+```
+
+Tidak boleh dianggap BUY.
+
+---
+
+## 5.4 PRE_HYPER_WATCH
+
+Coin mulai menunjukkan precursor major mover.
+
+Minimal beberapa evidence:
+
+```text
+base / reaccumulation valid
+RS membaik
+OI reservoir mulai build
+sector aktif
+room masih cukup
+trigger makin dekat
+```
+
+Immediate flow belum wajib dominan.
+
+---
+
+## 5.5 HYPER_ARMED
+
+Reservoir sudah jelas dan trigger semakin dekat.
+
+Contoh:
+
+```text
+OI build
++
+RS kuat
++
+HTF room
++
+BOS/reclaim proximity
++
+volume mulai meningkat
+```
+
+Belum otomatis entry.
+
+---
+
+## 5.6 IGNITION_READY
+
+Wajib ada immediate flow.
+
+Contoh:
+
+```text
+reservoir kuat
++
+taker buyer
++
+RVOL
++
+price velocity
++
+rank acceleration
++
+breakout/reclaim accepted
+```
+
+Baru kemudian masuk Fast Qualification / Entry Decision.
+
+---
+
+## 5.7 SECOND_LEG_WATCH
+
+Coin sudah pernah menjadi leader tetapi sedang cooling.
+
+Contoh:
+
+```text
+bulan A +55%
+bulan B +40%
+
+bukan laggard
+→ leader lama
+→ tunggu reacceleration
+```
+
+---
+
+## 5.8 LAGGARD_WEAK
+
+Coin tertinggal karena memang tidak mendapat liquidity.
+
+Contoh:
+
+```text
+sector naik
+coin turun
+RS melemah
+volume turun
+OI turun
+rank memburuk
+
+→ LAGGARD_WEAK
+```
+
+Tidak boleh dianggap murah atau calon pump hanya karena tertinggal.
+
+---
+
+# 6. SECTOR ROTATION MAP
+
+Untuk setiap sector buat tabel:
+
+```text
+SECTOR
+LEADER
+FOLLOWER
+ROTATION WATCH
+WEAK LAGGARD
+```
+
+Contoh:
+
+```text
+L1 / L2
+
+LEADER_FUNDED
+ONE
+LSK
+MOVR
+NEAR
+MINA
+
+FOLLOWER_ACTIVATING
+APT
+OP
+
+ROTATION_WATCH
+DOT
+AVAX
+ZK
+
+WEAK
+coin dengan RS + flow buruk
+```
+
+---
+
+# 7. METRIK WAJIB
+
+## 7.1 PERFORMANCE HISTORY
+
+Minimal:
+
+```text
+return previous 30D
+return current 30D
+return 7D
+return 24H
+return 4H
+return 1H
+```
+
+Tujuan:
+
+melihat perubahan:
+
+```text
+DORMANT
+→ BUILDING
+→ EXPANSION
+```
+
+---
+
+# 8. RELATIVE STRENGTH VS BTC
+
+Wajib:
+
+```text
+RS 1H
+RS 4H
+RS 24H
+RS 7D
+RS 30D
+```
+
+Interpretasi:
+
+```text
+coin +2%
+BTC -1%
+
+→ RS kuat
+```
+
+atau:
+
+```text
+coin -1%
+BTC -5%
+
+→ downside resilience
+```
+
+RS slope lebih penting daripada hanya snapshot RS.
+
+Cari:
+
+```text
+RS negatif
+→ netral
+→ positif
+→ acceleration
+```
+
+
+## 8.1 FORMULA RS DAN RS ACCELERATION
+
+Untuk setiap horizon `h`:
+
+```text
+RS_h = Return_coin_h - Return_BTC_h
+```
+
+Contoh:
+
+```text
+coin +2%
+BTC -1%
+RS = +3 percentage points
+```
+
+Untuk 4M history:
+
+```text
+RS30[k] = R30_coin[k] - R30_BTC[k]
+
+ΔRS1 = RS30[0] - RS30[1]
+ΔRS2 = RS30[1] - RS30[2]
+ΔRS3 = RS30[2] - RS30[3]
+
+RS30_ACCEL_RAW = 0.50×ΔRS1 + 0.30×ΔRS2 + 0.20×ΔRS3
+RS30_ACCEL_SCORE = percentile_rank(RS30_ACCEL_RAW) × 100
+```
+
+Untuk live:
+
+```text
+RS15M_SLOPE = RS15M_now - RS15M_15m_ago
+RS1H_SLOPE  = RS1H_now  - RS1H_1h_ago
+RS4H_SLOPE  = RS4H_now  - RS4H_4h_ago
+```
+
+`RS_ACCELERATION_SCORE` menggabungkan history dan live:
+
+```text
+RS_ACCELERATION_SCORE =
+0.40 × percentile(RS30_ACCEL_RAW)
++ 0.25 × percentile(RS4H_SLOPE)
++ 0.25 × percentile(RS1H_SLOPE)
++ 0.10 × percentile(RS15M_SLOPE)
+```
+
+Jika 15M belum tersedia, redistribusikan bobot 10% ke 1H/4H.
+
+---
+
+# 9. SECTOR BREADTH
+
+Jangan hanya menghitung leader.
+
+Hitung:
+
+```text
+berapa coin sector:
+>+10%
+>+20%
+>+30%
+>+50%
+>+100%
+```
+
+Interpretasi:
+
+```text
+1 coin pump sendiri
+→ isolated mover
+
+banyak anggota mulai +20–50%
+→ sector rotation / breadth expansion
+```
+
+Sector breadth yang meningkat lebih bernilai daripada satu coin yang vertical.
+
+
+## 9.1 FORMULA SECTOR BREADTH
+
+Untuk sector dengan `N` coin eligible:
+
+```text
+B10  = count(R30 >= +10%) / N × 100
+B20  = count(R30 >= +20%) / N × 100
+B30  = count(R30 >= +30%) / N × 100
+B50  = count(R30 >= +50%) / N × 100
+B100 = count(R30 >= +100%) / N × 100
+```
+
+Breadth score:
+
+```text
+BREADTH_RAW =
+0.30×B10
++ 0.25×B20
++ 0.20×B30
++ 0.15×B50
++ 0.10×B100
+```
+
+Karena sector kecil mudah bias, gunakan coverage factor:
+
+```text
+SECTOR_COVERAGE = min(N / 8, 1.0)
+BREADTH_SCORE = BREADTH_RAW × SECTOR_COVERAGE
+```
+
+Breadth acceleration:
+
+```text
+BREADTH_ACCEL = BREADTH_SCORE_now - BREADTH_SCORE_prev30D
+```
+
+Satu coin +200% dengan breadth rendah = isolated mover.
+Banyak coin naik dari threshold +10 → +20 → +30 = sector rotation yang lebih sehat.
+
+---
+
+# 10. RESERVOIR FLOW
+
+Reservoir flow menunjukkan bahan bakar yang sedang terbentuk.
+
+Data:
+
+```text
+OI 1H
+OI 4H
+OI 8H
+OI 24H
+OI since base
+funding
+long/short
+top trader positioning
+```
+
+Contoh:
+
+```text
+harga flat
++
+OI +5%
++
+funding masih normal
+
+→ possible accumulation reservoir
+```
+
+Reservoir:
+
+```text
+KUAT
++
+immediate flow belum aktif
+
+→ PRE_HYPER_WATCH / HYPER_ARMED
+```
+
+
+## 10.1 FORMULA OI RESERVOIR
+
+```text
+OI_Δh = ((OI_now / OI_h_ago) - 1) × 100
+```
+
+Reservoir raw:
+
+```text
+OI_RESERVOIR_RAW =
+0.20×OI_1H
++ 0.30×OI_4H
++ 0.50×OI_24H
+```
+
+Jika `OI_since_base` tersedia:
+
+```text
+OI_RESERVOIR_RAW =
+0.15×OI_1H
++ 0.20×OI_4H
++ 0.30×OI_24H
++ 0.35×OI_since_base
+```
+
+Kemudian:
+
+```text
+OI_RESERVOIR_SCORE = percentile_rank(OI_RESERVOIR_RAW) × 100
+```
+
+Funding tidak ditambahkan sebagai bonus linear. Funding dipakai sebagai crowding context:
+
+```text
+extreme positive funding + price extended
+→ crowding/chase penalty
+
+mild negative funding + reclaim + OI build
+→ possible squeeze fuel
+```
+
+---
+
+# 11. IMMEDIATE FLOW
+
+Data:
+
+```text
+taker buy/sell
+spot buying
+RVOL
+price velocity
+rank velocity
+reclaim/BOS acceptance
+```
+
+Interpretasi:
+
+```text
+reservoir
++
+immediate flow
++
+accepted trigger
+
+→ IGNITION
+```
+
+Tanpa immediate flow:
+
+```text
+WATCH
+bukan ENTRY
+```
+
+
+## 11.1 FORMULA IMMEDIATE FLOW
+
+Taker edge:
+
+```text
+TAKER_EDGE = (TakerBuy - TakerSell) / (TakerBuy + TakerSell)
+```
+
+Range `TAKER_EDGE` = -1 sampai +1.
+
+Konversi ke score netral 50:
+
+```text
+TAKER_SCORE = 50 × (1 + TAKER_EDGE)
+```
+
+Sehingga:
+
+```text
+buy = sell       → 50
+buyer dominant   → >50
+seller dominant  → <50
+```
+
+Relative volume:
+
+```text
+RVOL_TF = Volume_current_TF / median(Volume_TF, previous 20 bars)
+```
+
+Volume acceleration:
+
+```text
+VOLUME_ACCEL_RAW = 0.60×RVOL_5M + 0.40×RVOL_15M
+VOLUME_ACCEL_SCORE = percentile_rank(VOLUME_ACCEL_RAW) × 100
+```
+
+Price velocity dan spot-buy pressure tetap disimpan terpisah agar volume besar akibat seller tidak salah dibaca sebagai ignition bullish.
+
+---
+
+# 12. RANK VELOCITY
+
+Rank snapshot saja tidak cukup.
+
+Simpan trajectory:
+
+```text
+#180
+→ #90
+→ #40
+→ #18
+→ #7
+```
+
+Ini lebih penting dibanding hanya:
+
+```text
+current rank = #7
+```
+
+Karena tujuan kita menangkap:
+
+```text
+#150 → #50
+```
+
+sebelum coin menjadi:
+
+```text
+#1–#5 top gainer
+```
+
+
+## 12.1 FORMULA RANK VELOCITY
+
+Karena rank kecil = lebih baik, improvement harus bertanda positif:
+
+```text
+GAIN_15M = Rank_15m_ago - Rank_now
+GAIN_30M = Rank_30m_ago - Rank_now
+GAIN_60M = Rank_60m_ago - Rank_now
+```
+
+```text
+RANK_VELOCITY_RAW =
+0.50×GAIN_15M
++ 0.30×GAIN_30M
++ 0.20×GAIN_60M
+```
+
+```text
+RANK_VELOCITY_SCORE = percentile_rank(RANK_VELOCITY_RAW) × 100
+```
+
+Rank yang sudah #3 tetapi tidak membaik lagi tidak boleh selalu mengalahkan coin yang bergerak `#150 → #50 → #20`.
+
+---
+
+# 13. LAGGARD GAP
+
+Hitung gap dengan leader sector.
+
+Contoh:
+
+```text
+sector L1
+
+leader:
+ONE +210%
+LSK +164%
+
+candidate:
+APT +37%
+OP +34%
+DOT +31%
+```
+
+Tetapi gap besar **bukan trigger**.
+
+Laggard hanya naik prioritas jika:
+
+```text
+sector kuat
++
+gap besar
++
+RS slope membaik
++
+flow mulai masuk
+```
+
+
+## 13.1 FORMULA CAPITAL GAP
+
+Jangan memakai satu leader paling ekstrem sebagai anchor karena bisa bias.
+
+Gunakan `LEADER_REFERENCE` robust:
+
+```text
+K = min(3, max(1, ceil(20% × N_sector)))
+LEADER_REFERENCE = median(return_30D dari top-K coin sector)
+```
+
+Kemudian:
+
+```text
+CAPITAL_GAP_PCT = max(0, LEADER_REFERENCE - coin_return_30D)
+```
+
+Gap besar hanya mendapat nilai jika coin menunjukkan perbaikan:
+
+```text
+GAP_ELIGIBLE =
+CAPITAL_GAP_PCT
+× RS_IMPROVING_FLAG
+× FLOW_PRESENT_FLAG
+```
+
+Untuk ranking kontinu, gunakan percentile:
+
+```text
+LAGGARD_GAP_SCORE = percentile_rank(GAP_ELIGIBLE) × 100
+```
+
+`RS_IMPROVING_FLAG` dan `FLOW_PRESENT_FLAG` tidak harus boolean pada implementasi; boleh 0–1 agar transisi lebih halus.
+
+---
+
+# 14. ROOM
+
+Coin tidak boleh diprioritaskan hanya karena rotation evidence bagus jika resistance terlalu dekat.
+
+Hitung:
+
+```text
+room to 24H high
+room to 7D high
+room to 30D high
+major HTF supply
+```
+
+Contoh:
+
+```text
+harga 1,97
+resistance 2,04
+
+room ≈3,5%
+
+→ kurang menarik```
+
+Sedangkan:
+
+```text
+harga 9,0
+major supply 10,9
+
+room >20%
+
+→ lebih menarik
+```
+
+Tetap verifikasi structure.
+
+
+## 14.1 FORMULA ROOM DAN MOVE CONSUMED
+
+```text
+ROOM_PCT = ((MajorSupply / Price_now) - 1) × 100
+```
+
+Room tidak menjadi hard blocker hanya karena <4%; ia adalah feasibility/context.
+
+Reference score awal:
+
+```text
+ROOM_SCORE = clamp(ROOM_PCT / 20, 0, 1) × 100
+```
+
+Artinya sekitar 20% room atau lebih mendapat score penuh; threshold ini wajib dikalibrasi per lane/strategy.
+
+Untuk mengukur apakah sector move sudah banyak dikonsumsi:
+
+```text
+SECTOR_MOVE_CONSUMED =
+clamp(coin_return_30D / max(LEADER_REFERENCE, 1), 0, 1.5) / 1.5 × 100
+```
+
+Tambahkan posisi harga di range 30D:
+
+```text
+RANGE_POSITION_30D =
+(Price_now - Low_30D) / max(High_30D - Low_30D, epsilon) × 100
+```
+
+Interpretasi:
+
+```text
+consumed rendah + RS naik + flow mulai masuk
+→ menarik sebagai follower
+
+consumed tinggi + range_position tinggi + vertical
+→ chase/leader, bukan laggard opportunity
+```
+
+---
+
+# 15. SECTOR LEADER → FOLLOWER RELATIONSHIP
+
+Buat relationship graph.
+
+Contoh:
+
+```text
+L1 / L2
+
+ARB / MINA
+→ ONE / LSK / MOVR
+→ APT / OP / DOT
+```
+
+AI/Data:
+
+```text
+PHA
+→ NIGHT / NIL
+→ SENT / RLC / ZAMA
+→ TAO / RENDER / WLD watch
+```
+
+DeFi:
+
+```text
+ENA
+→ RAY / QI
+→ RUNE / KMNO / ORCA
+→ AAVE / UNI watch
+```
+
+Relationship tidak berarti urutan pasti.
+
+Ini digunakan sebagai priorization map.
+
+---
+
+# 16. DUAL SCORE — ROTATION POTENTIAL + IGNITION NOW
+
+Jangan memakai satu score untuk menjawab dua pertanyaan yang berbeda.
+
+Gunakan dua score terpisah:
+
+```text
+ROTATION_POTENTIAL
+= apakah coin layak menjadi penerima dana berikutnya?
+
+IGNITION_NOW
+= apakah dana benar-benar mulai masuk sekarang?
+```
+
+Keduanya **ranking/discovery only**, bukan BUY authority.
+
+## 16.1 ROTATION_POTENTIAL (0–100)
+
+Komponen default:
+
+```text
+SECTOR_STRENGTH             0–25
+4M_TRAJECTORY               0–20
+RS_ACCELERATION             0–15
+LAGGARD_GAP                 0–10
+OI_RESERVOIR                0–10
+ROOM                        0–10
+BASE / STRUCTURE QUALITY    0–10
+
+TOTAL                       0–100
+```
+
+Formula:
+
+```text
+ROTATION_POTENTIAL =
+0.25×SectorStrengthScore
++ 0.20×TrajectoryScore
++ 0.15×RSAccelerationScore
++ 0.10×LaggardGapScore
++ 0.10×OIReservoirScore
++ 0.10×RoomScore
++ 0.10×BaseStructureScore
+```
+
+Semua sub-score berada pada skala 0–100.
+
+### Sector Strength Score
+
+Reference implementation:
+
+```text
+SECTOR_STRENGTH_SCORE =
+0.40×BreadthScore
++ 0.25×percentile(SectorMedianRS30)
++ 0.20×percentile(BreadthAcceleration)
++ 0.15×LeaderDensityScore
+```
+
+```text
+LeaderDensity = count(sector coin return_30D >= +50%) / N_sector × 100
+```
+
+Jika sector terlalu kecil, kalikan dengan `SECTOR_COVERAGE`.
+
+## 16.2 IGNITION_NOW (0–100)
+
+Komponen default:
+
+```text
+LIVE_RS / RS_SLOPE           0–15
+RANK_VELOCITY                0–20
+VOLUME / RVOL                0–15
+OI_IMPULSE                   0–10
+TAKER + SPOT BUY             0–15
+STRUCTURE / TRIGGER          0–15
+PRICE VELOCITY/PERSISTENCE   0–10
+
+TOTAL                        0–100
+```
+
+Formula:
+
+```text
+IGNITION_NOW =
+0.15×LiveRSScore
++ 0.20×RankVelocityScore
++ 0.15×VolumeAccelerationScore
++ 0.10×OIImpulseScore
++ 0.15×ImmediateBuyFlowScore
++ 0.15×StructureTriggerScore
++ 0.10×PricePersistenceScore
+```
+
+`OIImpulseScore` lebih menekankan 15M/1H change; `OIReservoirScore` lebih menekankan 4H/24H/since-base.
+
+## 16.3 FINAL PRIORITY SCORE
+
+Untuk ordering candidate di BS boleh gunakan:
+
+```text
+FINAL_PRIORITY =
+clamp(
+    0.60×ROTATION_POTENTIAL
+  + 0.40×IGNITION_NOW
+  - PENALTY_TOTAL,
+  0,
+  100
+)
+```
+
+Tetapi **state tidak boleh ditentukan hanya dari FINAL_PRIORITY**. Gunakan matrix dua dimensi di bawah.
+
+## 16.4 STATE MATRIX
+
+Reference awal:
+
+```text
+ROTATION_POTENTIAL <45
+→ LOW / LAGGARD_WEAK candidate
+
+ROTATION_POTENTIAL 45–60
++ IGNITION_NOW <40
+→ ROTATION_WATCH
+
+ROTATION_POTENTIAL >=60
++ IGNITION_NOW 40–60
+→ FOLLOWER_ACTIVATING / PRE_HYPER_WATCH
+
+ROTATION_POTENTIAL >=65
++ IGNITION_NOW 60–75
+→ HYPER_ARMED
+
+ROTATION_POTENTIAL >=60
++ IGNITION_NOW >=75
++ trigger accepted
+→ IGNITION_READY candidate
+```
+
+Leader lama/coin dengan `SECTOR_MOVE_CONSUMED` tinggi harus diarahkan ke `SECOND_LEG_WATCH / REACCELERATION`, bukan dipaksa masuk follower lane.
+
+Threshold di atas adalah **reference v1.1**, wajib forward validation sebelum menjadi production hard-rule.
+
+# 17. PENALTY
+
+Penalty digunakan untuk menurunkan priority ketika evidence memburuk.
+
+Reference awal:
+
+```text
+RS deterioration             -5 sampai -15
+OI collapse                  -5 sampai -15
+seller taker dominant        -5 sampai -10
+volume decay                 -5 sampai -10
+rank deterioration           -5 sampai -10
+failed breakout              -10
+inside major supply          -8 sampai -15
+vertical / chase             -15 sampai -25
+BTC / market risk-off        -5 sampai -15
+```
+
+```text
+PENALTY_TOTAL = min(40, sum(active_penalties))
+```
+
+Gunakan severity berdasarkan percentile / struktur, bukan angka acak.
+
+Contoh:
+
+```text
+ROTATION_POTENTIAL = 78
+IGNITION_NOW       = 62
+
+base priority = 0,60×78 + 0,40×62
+              = 71,6
+
+OI collapse       -10
+failed breakout   -10
+
+FINAL_PRIORITY = 51,6
+```
+
+Hasil:
+
+```text
+WATCH / WAIT_RECLAIM
+bukan HYPER_ARMED
+```
+
+Penalty tidak boleh menghapus observability. Coin tetap dicatat agar false-negative/failed-ignition bisa dievaluasi.
+
+# 17.1 DATA CONFIDENCE
+
+Setiap output score wajib mempunyai `CONFIDENCE`.
+
+```text
+HISTORY_CONF = min(history_periods_available / 4, 1.0)
+SECTOR_CONF  = min(N_sector / 8, 1.0)
+LIVE_CONF    = freshness_factor
+```
+
+Reference freshness:
+
+```text
+age <= 2 menit    → 1,00
+age <= 5 menit    → 0,85
+age <= 15 menit   → 0,60
+age > 15 menit    → <=0,40
+```
+
+```text
+CONFIDENCE_SCORE =
+100 × (0.40×HISTORY_CONF + 0.30×SECTOR_CONF + 0.30×LIVE_CONF)
+```
+
+```text
+>=80  HIGH
+60–79 MEDIUM
+<60   LOW
+```
+
+Low confidence tidak otomatis invalid, tetapi score harus diberi label dan tidak boleh dipresentasikan sebagai presisi tinggi.
+
+# 18. CAPITAL ROTATION FLOW
+
+Canonical flow:
+
+```text
+30D MAJOR MOVER MAP
+        ↓
+SECTOR CLASSIFICATION
+        ↓
+SECTOR BREADTH
+        ↓
+LEADER IDENTIFICATION
+        ↓
+LAGGARD GAP
+        ↓
+RS SLOPE
+        ↓
+VOLUME / RANK VELOCITY
+        ↓
+OI RESERVOIR
+        ↓
+IMMEDIATE FLOW
+        ↓
+STRUCTURE / TRIGGER
+        ↓
+ROOM
+        ↓
+ROTATION STATE
+        ↓
+SOP ANALISIS CRYPTO V2.1
+        ↓
+ENTRY / WAIT / CHASE / INVALID
+```
+
+---
+
+# 19. CONTOH APT
+
+Historical:
+
+```text
+30D A:
++0,7%
+
+30D B:
++37%
+```
+
+Sector L1/L2 sudah menghasilkan:
+
+```text
+ONE +210%
+LSK +164%
+MOVR +148%
+NEAR +129%
+```
+
+APT belum +50%.
+
+Flow:
+
+```text
+OI 24H +
+OI 4H +
+RS 30D kuat vs BTC
+rank 1H naik
+```
+
+Tetapi:
+
+```text
+taker buyer belum dominan
+```
+
+Status:
+
+```text
+PRE_HYPER_WATCH
+```
+
+Bukan BUY.
+
+Flow sederhana:
+
+```text
+0,828 breakout
+→ 15M acceptance
+→ taker berubah buyer dominant
+→ OI tetap build
+→ HYPER_ARMED / IGNITION review
+```
+
+---
+
+# 20. CONTOH OP
+
+Historical:
+
+```text
++15,7%
+→ +34,3%
+```
+
+Immediate:
+
+```text
+rank membaik
+taker sekitar buyer-neutral/positif
+```
+
+Reservoir:
+
+```text
+OI 24H belum build
+```
+
+Status:
+
+```text
+FOLLOWER_ACTIVATING
+```
+
+Trigger:
+
+```text
+0,1367 breakout
+→ 15M close di atas
+→ retest bertahan
+→ OI kembali naik
+→ IGNITION candidate
+```
+
+---
+
+# 21. CONTOH ZK
+
+Sector:
+
+```text
+L2 panas
+```
+
+Tetapi:
+
+```text
+OI 24H turun
+taker buyer lemah
+24H negatif
+rank belum sustain
+```
+
+Status:
+
+```text
+ROTATION_WATCH
+atau
+LAGGARD_WEAK
+```
+
+Bukan:
+
+```text
+murah
+→ BUY
+```
+
+---
+
+# 22. OUTPUT STANDARD
+
+Setiap analisis rotation wajib menghasilkan:
+
+```text
+COIN:
+SECTOR:
+
+4M TRAJECTORY:
+R30[-3]:
+R30[-2]:
+R30[-1]:
+R30[0]:
+TRAJECTORY_SCORE:
+
+PREVIOUS 30D:
+CURRENT 30D:
+
+SECTOR STATE:
+LEADER / EXPANDING / ROTATING / COOLING
+
+COIN ROLE:
+LEADER_FUNDED
+FOLLOWER_ACTIVATING
+ROTATION_WATCH
+PRE_HYPER_WATCH
+HYPER_ARMED
+IGNITION_READY
+SECOND_LEG_WATCH
+LAGGARD_WEAK
+
+RS:
+1H:
+4H:
+24H:
+7D:
+30D:
+
+SECTOR BREADTH:
+SECTOR_STRENGTH_SCORE:
+LEADER_REFERENCE:
+CAPITAL_GAP_PCT:
+SECTOR_MOVE_CONSUMED:
+
+RANK VELOCITY:
+
+RESERVOIR FLOW:
+OI 1H:
+OI 4H:
+OI 24H:
+Funding:
+
+IMMEDIATE FLOW:
+Taker:
+Volume:
+RVOL:
+Price velocity:
+
+ROOM:
+ROOM_SCORE:
+
+ROTATION_POTENTIAL:
+IGNITION_NOW:
+PENALTY_TOTAL:
+FINAL_PRIORITY:
+CONFIDENCE:
+
+TRIGGER:
+
+DECISION:
+WATCH / EARLY / ARMED / IGNITION / SKIP
+```
+
+---
+
+# 23. FORMAT PENYAMPAIAN KE USER
+
+Gunakan format sederhana.
+
+Contoh:
+
+```text
+APT masih tertinggal dari leader L1
+→ OI mulai build
+→ RS membaik
+→ rank 1H naik
+→ buyer belum dominan
+→ PRE-HYPER WATCH
+```
+
+Jika valid:
+
+```text
+0,828 breakout
+→ 15M close di atas
+→ retest bertahan
+→ flow masuk
+→ entry candidate
+```
+
+Jika tidak:
+
+```text
+0,828 hanya wick
+→ close kembali di bawah
+→ fake breakout
+→ belum entry
+```
+
+---
+
+# 24. TARGET
+
+Setiap target wajib menyebut persentase dari entry.
+
+Contoh:
+
+```text
+Entry 0,1370
+
+TP1 0,1430 → +4,4%
+TP2 0,1500 → +9,5%
+TP3 0,1570 → +14,6%
+TP4 0,1640 → +19,7%
+```
+
+Target tidak boleh dibuat hanya untuk mencapai angka 10–20%.
+
+Harus berdasarkan:
+
+```text
+structure
+supply
+liquidity
+historical resistance
+remaining room
+```
+
+---
+
+
+# 24.1 FORMULA GOVERNANCE
+
+Semua bobot/threshold di SOP ini adalah **reference default**, bukan angka sakral.
+
+Perubahan bobot harus melalui:
+
+```text
+historical replay
+→ negative controls
+→ forward shadow
+→ precision/recall review
+→ lead-time review
+→ baru promotion
+```
+
+Tidak boleh mengubah bobot hanya karena satu coin berhasil/gagal.
+
+Minimum evaluasi per perubahan formula:
+
+```text
+precision PRE_HYPER
+recall major mover
+false rotation rate
+median lead time before +5%
+median lead time before +10%
+MFE / MAE
+chase rate
+suppressed winner rate
+```
+
+Jika formula baru menaikkan recall tetapi memperbesar chase/false-positive secara material, jangan dipromosikan.
+
+# 25. HARD RULE
+
+```text
+LEADER ≠ BUY
+
+LAGGARD ≠ BUY
+
+SECTOR HOT ≠ BUY
+
+CATALYST ≠ BUY
+
+OI NAIK ≠ BUY
+
+ROTATION_POTENTIAL TINGGI ≠ BUY
+
+IGNITION_NOW TINGGI ≠ BUY
+
+FINAL_PRIORITY TINGGI ≠ BUY
+```
+
+Yang benar:
+
+```text
+discovery
+→ rotation qualification
+→ SOP V2.1
+→ entry authority
+```
+
+---
+
+# 26. INTEGRASI DENGAN BOTTRADE
+
+Target arsitektur:
+
+```text
+BINANCE ACTIVE UNIVERSE
+        ↓
+30D × 4 / ±120D ROTATION MEMORY
+        ↓
+SECTOR ROTATION MAP
+        ↓
+LEADER / FOLLOWER GRAPH
+        ↓
+LAGGARD DETECTOR
+        ↓
+ROTATION_POTENTIAL
+        +
+IGNITION_NOW
+        ↓
+FINAL_PRIORITY + ROTATION STATE
+        ↓
+PRE-HYPER DETECTOR
+        ↓
+FAST STRENGTH / MICRO SONAR
+        ↓
+FAST QUALIFICATION
+        ↓
+ENTRY DECISION
+```
+
+SOP ini tidak boleh mengganti:
+
+```text
+Canonical READY
+Sonar Entry Decision
+Fast Qualification
+risk management
+```
+
+---
+
+# 27. FORWARD VALIDATION
+
+Setiap candidate harus dicatat.
+
+Minimum outcome:
+
+```text
+rotation_detected_at
+price_at_detection
+rotation_potential_at_detection
+ignition_now_at_detection
+final_priority_at_detection
+confidence_at_detection
+rotation_state_at_detection
+
+first +3%
+first +5%
+first +8%
+first +10%
+first +20%
+first +50%
+
+time_to_3
+time_to_5
+time_to_10
+time_to_20
+time_to_50
+
+max_MFE
+max_MAE
+
+became_top20
+became_top10
+became_top5
+
+false_rotation
+failed_ignition
+chase
+state_transition_accuracy
+sector_rotation_true_positive
+sector_rotation_false_positive
+```
+
+Tujuan utama:
+
+```text
+apakah rotation detector
+menangkap major mover
+sebelum coin sudah naik besar?
+```
+
+---
+
+# 28. GOLDEN FIXTURE
+
+Gunakan minimal:
+
+### REVERSAL → MAJOR MOVER
+```text
+ONE
+MOVR
+SYN
+GLMR
+GTC
+```
+
+### BUILDING → MAJOR MOVER
+```text
+LSK
+RAY
+NEAR
+NIL
+KMNO
+```
+
+### CURRENT ROTATION WATCH
+```text
+APT
+OP
+UNI
+TAO
+AVAX
+RENDER
+DOT
+ZK
+```
+
+Wajib gunakan negative control.
+
+Jangan membuat detector belajar:
+
+```text
+coin turun
+→ pasti pump
+```
+
+atau:
+
+```text
+OI naik
+→ pasti pump
+```
+
+---
+
+
+# 28.1 CONTOH DUAL SCORE SEDERHANA
+
+```text
+DOT
+ROTATION_POTENTIAL = 86
+IGNITION_NOW       = 42
+
+→ potensi rotasi tinggi
+→ immediate flow belum cukup
+→ ROTATION_WATCH / FOLLOWER_ACTIVATING
+→ belum entry
+```
+
+```text
+APT
+ROTATION_POTENTIAL = 78
+IGNITION_NOW       = 73
+
+→ rotation sudah mulai
+→ dekat HYPER_ARMED
+→ tunggu accepted trigger / Fast Qualification
+```
+
+```text
+AVAX
+ROTATION_POTENTIAL = 58
+IGNITION_NOW       = 55
+SECTOR_MOVE_CONSUMED = tinggi
+
+→ bukan fresh follower
+→ SECOND_LEG_WATCH / REACCELERATION lane
+```
+
+Angka di atas hanya contoh format, bukan current live score.
+
+# 29. INTI SOP
+
+Tujuan sistem bukan:
+
+```text
+menemukan coin yang sudah pump
+```
+
+Tujuan:
+
+```text
+menemukan sector yang sedang menerima liquidity
+→ memahami leader
+→ mencari follower yang belum consumed
+→ melihat reservoir flow
+→ menunggu immediate flow
+→ menangkap ignition
+→ entry sebelum major expansion
+```
+
+Canonical principle:
+
+> **FOLLOW THE MONEY, BUT ENTER THE STRUCTURE.**
+
+Versi sederhana:
+
+```text
+sector panas
+→ leader sudah naik
+→ follower masih tertinggal
+→ flow mulai masuk
+→ structure pecah
+→ retest/acceptance
+→ entry
+```
+
+Jika belum:
+
+```text
+sector panas
+→ coin masih tertinggal
+→ flow belum masuk
+→ WATCH saja
+```
+
+---
+
+**END — SOP-CRYPTO-CAPITAL-ROTATION-v1.1**
