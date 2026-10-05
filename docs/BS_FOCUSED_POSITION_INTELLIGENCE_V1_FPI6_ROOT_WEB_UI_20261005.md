@@ -1102,3 +1102,68 @@ cutover bash syntax           = PASS
 Cutover acceptance now requires the compact table width, split Updated cell CSS, helper JavaScript, and asset version fpi6a4 before production activation can report PASS.
 
 Authority boundaries are unchanged.
+
+## Focused Positions no-horizontal-scroll refinement — 2026-10-05
+
+Status: **SOURCE VALIDATED / PRODUCTION CUTOVER PENDING**
+
+The operator requested that the compact Focused Positions table fit inside the right-hand desktop panel without requiring horizontal scrolling at normal browser zoom.
+
+Root cause of the residual scroll:
+
+~~~text
+focused-position-table-wrap overflow: auto
+focused-position-table min-width: 660px
+mobile focused-position-table min-width: 620px
+~~~
+
+These fixed minimum widths forced the table wider than the available right-column panel in some viewport/zoom combinations.
+
+### Final no-scroll contract
+
+~~~text
+table width            = 100%
+table min-width        = 0
+wrapper overflow-x     = hidden
+wrapper overflow-y     = auto
+cell overflow-wrap     = anywhere
+desktop horizontal scroll = NO
+~~~
+
+Existing column proportions remain:
+
+~~~text
+COIN        = 24%
+P/L         = 14%
+TYPE / MODE = 17%
+MONITORING  = 18%
+UPDATED     = 17%
+ACTION      = 10%
+~~~
+
+Updated remains two-line WIB:
+
+~~~text
+05/10/2026
+15.16.47 WIB
+~~~
+
+### Narrow/mobile behavior
+
+For screens <=700px, the table remains width:100% without a forced minimum width. Font and horizontal padding are reduced. The Action buttons are stacked vertically and reduced to 24px width so Edit/Stop stay inside the Action cell instead of forcing horizontal overflow.
+
+### Validation
+
+~~~text
+targeted UI/deploy regression       = 31/31 PASS
+relevant FPI-1..6 regression        = 112/112 PASS
+isolated HTTP no-scroll contract    = PASS
+isolated HTTP two-line WIB          = PRESERVED
+isolated HTTP Edit/Stop             = PRESERVED
+app.js syntax                       = PASS
+cutover bash syntax                 = PASS
+~~~
+
+Exact-SHA cutover acceptance now rejects the old 660px/620px minimum-width contracts and requires overflow-x:hidden, min-width:0, narrow-screen Action stacking, and the fpi6a5 asset version.
+
+Authority boundaries remain unchanged.
