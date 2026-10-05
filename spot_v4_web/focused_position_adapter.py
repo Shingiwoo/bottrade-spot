@@ -702,6 +702,21 @@ def _atomic_write_text(path: Path, text: str) -> None:
             temp.unlink(missing_ok=True)
 
 
+def write_focused_demand(
+    path: Path | str,
+    positions: list[Mapping[str, Any]],
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    payload = build_focused_demand(positions, now=now)
+    target = Path(path)
+    _atomic_write_text(
+        target,
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+    )
+    return deepcopy(payload)
+
+
 class FocusedFuelHistoryStore:
     def __init__(self, path: Path | str):
         self.path = Path(path)
@@ -998,4 +1013,5 @@ __all__ = [
     "SCHEMA_VERSION",
     "SOURCE_PRIORITY_CONTRACT",
     "build_focused_demand",
+    "write_focused_demand",
 ]
