@@ -29,7 +29,7 @@ DEFAULT_RUNTIME_ROOT=Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_READY_FEED=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_canonical_bs_plan_ready_v1"/"ready_feed.json"
 DEFAULT_STATE_ROOT=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_multi_horizon_outcome_dataset_v1"
 REFRESH_MODEL="SPOT_V4_MULTI_HORIZON_OUTCOME_INCREMENTAL_REFRESH_V1"
-REFRESH_SCHEMA_VERSION="1.0.0"
+REFRESH_SCHEMA_VERSION="1.1.0"
 
 def _load(path:Path,name:str):
     spec=importlib.util.spec_from_file_location(name,path)
