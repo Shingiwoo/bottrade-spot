@@ -328,3 +328,34 @@ dataset/cache.
 
 Natural timer acceptance remains pending; timer cadence and unit definition
 were unchanged.
+
+
+## Chunked maturity natural scheduler closeout — 2026-10-05
+
+The first documented natural timer acceptance on refresher 1.2.0 passed:
+
+```text
+service result = success
+exit = 0
+mode = CHUNKED_NONFINAL
+duration = 246.603732 sec
+
+new anchors = 12
+existing refreshed = 300
+total selected = 312
+
+dataset = 2085 -> 2097
+fetch errors = 0
+identity drift = 0
+cursor advanced = PASS
+```
+
+The cycle completed below the unchanged 840-second internal guard and 900-second
+systemd timeout.
+
+The timer remained active/enabled and no cadence or unit change was required.
+
+Receipt SHA256:
+`bf9409e90aeaf41d354fea500ab60ada04264d7dbd3bb61422efc759b7679fd6`.
+
+The chunked maturity scaling repair is operationally closed.

@@ -1,3 +1,13 @@
+## 2026-10-05 — A2 chunked maturity natural timer acceptance
+
+- Verified the active hourly timer executed A2 refresher 1.2.0 naturally with service exit 0/SUCCESS.
+- Natural `CHUNKED_NONFINAL` cycle completed in 246.603732 seconds, below the unchanged 840-second internal guard and 900-second systemd timeout.
+- Refreshed 12 new anchors plus 300 existing non-final rows, preserving 1,287 non-selected existing non-final rows and 498 final-7d rows; dataset advanced from 2,085 to 2,097 rows.
+- Fetch errors and identity drift were zero and the persistent cursor advanced successfully.
+- Timer remained active/enabled with unchanged cadence and exact runtime provenance `F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9`.
+- Natural acceptance receipt SHA256: `bf9409e90aeaf41d354fea500ab60ada04264d7dbd3bb61422efc759b7679fd6`.
+- The A2 chunked-maturity scaling tranche is operationally closed; no canonical trading authority changed.
+
 ## 2026-10-05 — FPI-8 production activation verified
 
 - FPI-8 Focused Events → Live Alert is production active at exact runtime SHA `44369fef12d52da51b5fa26046e91b3d6cf751cb`.
