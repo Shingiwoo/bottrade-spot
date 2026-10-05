@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused Positions no-horizontal-scroll production verified
+
+- Deployed exact SHA 476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e.
+- Verified production Focused Positions no longer depends on forced 660px/620px minimum widths and uses overflow-x:hidden.
+- Verified two-line WIB Updated formatting remains active and Edit/Stop controls are preserved.
+- Focused Position persistence write-path remains active; production currently reports 2 active focused positions.
+- Stage/release/runtime parity passed 44/44 and HTTP acceptance passed.
+- Unified BS, Signal Dev PAPER and Custom Signal remain active/enabled; BE enabled timers remain zero; MI remains inactive.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — Focused Positions no-horizontal-scroll refinement
 
 - Removed residual horizontal scrolling from the Focused Positions table by replacing forced 660px/620px minimum widths with min-width:0.
