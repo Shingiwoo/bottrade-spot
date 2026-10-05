@@ -1,3 +1,14 @@
+## 2026-10-05 — P7 Active Alert rehydrate + Custom edit production acceptance
+
+- Deployed presentation and Custom Signal runtime SHA `c30027a2e92dd1c42b69c1cc61bd1834aed1c553`.
+- Active Alert Queue now rehydrates durable ARMED manual alerts from the server; browser localStorage is only a cache and is no longer the sole list source.
+- Production audit restored/confirmed four active Custom Plans: SAGAUSDT, BEAMXUSDT, FLOKIUSDT, and GRTUSDT, all ARMED and editable.
+- Added pencil editing for ARMED, never-triggered `CUSTOM_PLAN` rows with form + Advanced JSON; server independently rejects edits after trigger.
+- Existing limits remain admission limits only: 50 cached rows, 20 armed alerts, 8 active symbols; they do not delete existing alerts.
+- Health/feed/Candidate returned HTTP 200; Custom Signal timer active+enabled; tracker result success; source/runtime parity 6/6 PASS.
+- Authority preserved: `decision_authority=NONE`, `execution_effect=NONE`, no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_ACTIVE_ALERT_EDIT-c30027a2-20261005T073038Z/deploy.receipt.txt`.
+
 ## 2026-10-05 — P7 Custom Plan timeout production acceptance
 
 - Deployed Custom Signal runtime SHA `2d39b324c0f08174435c08b86bede7d0ad57e8e4`.
