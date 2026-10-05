@@ -1483,3 +1483,31 @@ A2/F3 tests = 8/8 PASS
 
 Runtime acceptance after merge must prove one 300-row chunk completes well under
 the existing 840-second guard.
+
+
+### A2 chunked maturity runtime acceptance — 2026-10-05
+
+```text
+DEPLOY_SHA = c9fa4b224c8fd52da2a0dcc645d54afa3710afd9
+refresher schema = 1.2.0
+runtime parity = PASS
+runtime py_compile = PASS
+
+manual CHUNKED_NONFINAL:
+duration = 85 sec
+new anchors = 4
+existing selected = 300
+total selected = 304
+non-selected existing preserved = 1324
+final-7d preserved = 456
+dataset = 2080 -> 2084
+fetch errors = 0
+identity drift = 0
+cursor = PASS
+
+natural timer 1.2.0 acceptance = PENDING
+canonical authority = NONE
+```
+
+The scaling repair is source-complete and manual-runtime validated. Natural
+scheduler acceptance remains the only open operational gate for this tranche.
