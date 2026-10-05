@@ -1,3 +1,28 @@
+## Focused Positions compact columns + split WIB timestamp
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_COMPACT_COLUMNS_WIB_TIME_V1
+STATUS                        = SOURCE_VALIDATED_CUTOVER_PENDING
+COIN_WIDTH                    = 24_PERCENT
+PNL_WIDTH                     = 14_PERCENT
+TYPE_MODE_WIDTH               = 17_PERCENT
+MONITORING_WIDTH              = 18_PERCENT
+UPDATED_WIDTH                 = 17_PERCENT
+ACTION_WIDTH                  = 10_PERCENT
+TABLE_MIN_WIDTH               = 660PX
+UPDATED_DATE_FORMAT           = DD/MM/YYYY
+UPDATED_TIME_FORMAT           = HH.MM.SS_WIB
+TIMEZONE                      = ASIA_JAKARTA
+TARGETED_REGRESSION           = 29/29_PASS
+RELEVANT_FPI_REGRESSION       = 110/110_PASS
+ISOLATED_HTTP_COLUMNS         = PASS
+ISOLATED_HTTP_WIB_TIME        = PASS
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## Focused Position Edit + Stop Monitoring production closeout
 
 ~~~text
