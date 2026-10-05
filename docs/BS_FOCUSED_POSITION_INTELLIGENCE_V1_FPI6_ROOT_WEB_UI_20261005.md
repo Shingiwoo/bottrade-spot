@@ -708,3 +708,80 @@ browser Binance connections = 0
 ~~~
 
 This closes the FPI-6 two-column presentation correction as **PRODUCTION ACTIVE / VERIFIED**.
+
+## FPI-6 persistence hotfix — systemd write-path — 2026-10-05
+
+Production Add Position initially returned:
+
+~~~text
+FOCUSED POSITION STORE UNAVAILABLE:OSError
+~~~
+
+Root cause was not form validation and not APEUSDT data.
+
+The Web service runs with:
+
+~~~text
+ProtectSystem=strict
+ProtectHome=read-only
+~~~
+
+and had an explicit write exception only for Custom Signal:
+
+~~~text
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1/intake
+~~~
+
+The Focused Position store path was therefore read-only inside the service mount namespace:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+~~~
+
+This caused the FPI registry lock/JSON persistence path to fail with OSError.
+
+### Hotfix
+
+Add a dedicated systemd drop-in:
+
+~~~text
+deploy/spot-v4-focused-position-web-write.conf
+~~~
+
+with exactly one additional writable path:
+
+~~~text
+Environment=SPOT_V4_FOCUSED_POSITION_ROOT=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+ReadWritePaths=/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+~~~
+
+No broader research/home write permission is added.
+
+Installer:
+
+~~~text
+deploy/fpi6_focused_store_write/install.sh
+~~~
+
+The installer is root-only, exact-SHA pinned, uses process-local safe.directory, verifies a clean reviewed source, creates rollback before mutation, restarts only fresh-rotation-web.service, and performs a service mount-namespace write probe with nsenter.
+
+Safety acceptance also verifies Unified BS, Canonical Signal Dev PAPER, Custom Signal and BE timer boundaries.
+
+Validation:
+
+~~~text
+focused store/systemd regression = 17/17 PASS
+undefined installer shell vars   = 0
+write path scope                 = exact focused root only
+bash syntax                      = PASS
+~~~
+
+Authority remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+~~~
