@@ -207,3 +207,39 @@ LIVE order change                   = NO
 ~~~
 
 Next after runtime cutover: **FPI-7 Focused Detail Modal**.
+
+
+## Cutover bootstrap repair — 2026-10-05
+
+The first operator invocation of the merged FPI-6 cutover script exited
+immediately with:
+
+~~~text
+fatal: not a git repository (or any of the parent directories): .git
+~~~
+
+Root cause:
+
+~~~text
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+~~~
+
+was evaluated from the operator current working directory rather than from
+the directory containing the cutover script.
+
+The failure occurred before any presentation release, symlink, service, or
+research-state mutation. Production remained on the previous presentation.
+
+Repair:
+
+~~~text
+SCRIPT_DIR = directory containing cutover.sh
+REPO_ROOT  = git -C "$SCRIPT_DIR" rev-parse --show-toplevel
+~~~
+
+A non-mutating FPI6_PREFLIGHT_ONLY=1 mode was also added so exact-SHA and
+repo-root resolution can be tested safely from a non-Git working directory
+before root cutover.
+
+This is a deployment-bootstrap repair only. FPI-6 UI behavior and authority
+boundaries are unchanged.

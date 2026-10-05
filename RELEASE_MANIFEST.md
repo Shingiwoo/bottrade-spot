@@ -1,3 +1,18 @@
+## FPI-6 cutover bootstrap repair
+
+~~~text
+CHANGE_ID                  = SPOT_V4_FPI6_CUTOVER_BOOTSTRAP_FIX_V1
+FAILURE                    = GIT_REPO_ROOT_RESOLVED_FROM_OPERATOR_CWD
+RUNTIME_MUTATION_ON_FAIL   = NO
+FIX                        = RESOLVE_REPO_FROM_SCRIPT_DIR
+PREFLIGHT_MODE             = FPI6_PREFLIGHT_ONLY=1
+FPI6_UI_BEHAVIOR_CHANGE    = NO
+READY_MUTATION             = NO
+PAPER_MUTATION             = NO
+BE_MUTATION                = NO
+LIVE_ORDER_CHANGE          = NO
+~~~
+
 ## Focused Position Intelligence V1 — FPI-6 Root Web UI
 
 ~~~text
