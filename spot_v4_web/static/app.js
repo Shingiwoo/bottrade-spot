@@ -3956,6 +3956,24 @@ function scheduleFocusedPositionRefresh() {
   );
 }
 
+function syncFocusedSelectHelp(selectId, helpId) {
+  const select = $(selectId);
+  const help = $(helpId);
+  const selected = select?.selectedOptions?.[0];
+  const copy = String(selected?.dataset?.help || "").trim();
+  if (select) select.title = copy;
+  if (help) {
+    help.dataset.tooltip = copy;
+    help.title = copy;
+    help.setAttribute("aria-label", copy ? ("Penjelasan: " + copy) : "Penjelasan pilihan");
+  }
+}
+
+function syncFocusedPositionOptionHelp() {
+  syncFocusedSelectHelp("focusedPositionType", "focusedPositionTypeHelp");
+  syncFocusedSelectHelp("focusedPositionMode", "focusedPositionModeHelp");
+}
+
 function syncFocusedPositionForm() {
   const watchOnly = $("focusedPositionType")?.value === "WATCH_ONLY";
   document.querySelectorAll(".focused-trade-field").forEach((field) => {
@@ -3966,6 +3984,7 @@ function syncFocusedPositionForm() {
   });
   const entry = $("focusedPositionEntry");
   if (entry) entry.required = !watchOnly;
+  syncFocusedPositionOptionHelp();
 }
 
 function closeFocusedPositionAddDialog() {
@@ -4760,6 +4779,7 @@ $("focusedPositionAddBtn")?.addEventListener("click", openFocusedPositionAddDial
 $("focusedPositionAddCloseBtn")?.addEventListener("click", closeFocusedPositionAddDialog);
 $("focusedPositionAddCancelBtn")?.addEventListener("click", closeFocusedPositionAddDialog);
 $("focusedPositionType")?.addEventListener("change", syncFocusedPositionForm);
+$("focusedPositionMode")?.addEventListener("change", syncFocusedPositionOptionHelp);
 $("focusedPositionAddForm")?.addEventListener("submit", submitFocusedPosition);
 $("focusedPositionAddDialog")?.addEventListener("click", (event) => {
   if (event.target === $("focusedPositionAddDialog")) closeFocusedPositionAddDialog();

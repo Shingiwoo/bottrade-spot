@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=fpi6a1">
+  <link rel="stylesheet" href="/static/app.css?v=fpi6a2">
 </head>
 <body>
   <div class="shell">
@@ -63,6 +63,7 @@
     </div>
 
 
+    <div class="alert-focused-grid" aria-label="Live alerts and focused positions">
     <section class="panel custom-signal-panel" aria-label="Live alert and signal notifications">
       <div class="panel-head">
         <div>
@@ -115,6 +116,8 @@
         </table>
       </div>
     </section>
+
+    </div>
 
     <section class="panel live-funnel-panel" aria-label="Window-aware candidate funnel">
       <div class="panel-head live-funnel-head">
@@ -374,10 +377,12 @@
 
       <div class="focused-position-form-grid">
         <label>
-          <span>Use case</span>
+          <span class="focused-field-label">Use case
+            <button id="focusedPositionTypeHelp" class="focused-field-help" type="button" aria-label="Penjelasan Use Case" data-tooltip="">?</button>
+          </span>
           <select id="focusedPositionType" name="position_type">
-            <option value="ACTIVE_MANUAL_POSITION">Active Manual Position</option>
-            <option value="WATCH_ONLY">Watch Only</option>
+            <option value="ACTIVE_MANUAL_POSITION" data-help="Anda sudah entry. Masukkan actual entry + mode agar FPI memonitor posisi nyata secara advisory. Tidak membuat READY, PAPER position, BE instruction, atau live order.">Active Manual Position</option>
+            <option value="WATCH_ONLY" data-help="Anda belum entry. FPI hanya memantau symbol sebagai watch-only; field trade tidak diperlukan dan tidak ada P/L posisi manual.">Watch Only</option>
           </select>
         </label>
         <label>
@@ -389,11 +394,13 @@
           <input id="focusedPositionEntry" name="actual_entry" type="number" min="0" step="any" inputmode="decimal" placeholder="0.02057">
         </label>
         <label class="focused-trade-field">
-          <span>Mode</span>
+          <span class="focused-field-label">Mode
+            <button id="focusedPositionModeHelp" class="focused-field-help" type="button" aria-label="Penjelasan Mode" data-tooltip="">?</button>
+          </span>
           <select id="focusedPositionMode" name="mode">
-            <option value="HOLD">HOLD</option>
-            <option value="SCALP">SCALP</option>
-            <option value="SCALP_HOLD">SCALP_HOLD</option>
+            <option value="HOLD" data-help="Mode HOLD untuk posisi manual yang Anda tandai sebagai hold. FPI memonitor secara advisory; mode ini bukan instruksi order otomatis.">HOLD</option>
+            <option value="SCALP" data-help="Mode SCALP untuk posisi manual yang Anda tandai sebagai scalp. FPI memonitor secara advisory; mode ini bukan instruksi order otomatis.">SCALP</option>
+            <option value="SCALP_HOLD" data-help="Mode gabungan SCALP_HOLD untuk posisi manual yang Anda tandai hybrid scalp/hold. FPI tetap advisory dan tidak mengeksekusi order.">SCALP_HOLD</option>
           </select>
         </label>
         <label class="focused-trade-field">
@@ -448,6 +455,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=fpi6a1"></script>
+  <script src="/static/app.js?v=fpi6a2"></script>
 </body>
 </html>

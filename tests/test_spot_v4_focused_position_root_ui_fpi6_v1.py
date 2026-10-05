@@ -62,6 +62,10 @@ def test_fpi6_operator_order_matches_requested_top_placement():
     assert live < focused < priority < movers < decision < rotation < paper
     assert html.count("<h2>Live Alert / Signal Notifications</h2>") == 1
     assert html.count("<h2>Focused Positions</h2>") == 1
+    assert 'class="alert-focused-grid"' in html
+    wrapper_start = html.index('class="alert-focused-grid"')
+    wrapper_end = html.index('<section class="panel live-funnel-panel"', wrapper_start)
+    assert wrapper_start < live < focused < wrapper_end < priority
 
 
 def test_fpi6_focused_root_is_compact_manual_surface_not_paper():
@@ -98,6 +102,37 @@ def test_fpi6_add_position_modal_contains_watch_and_manual_truth_inputs():
     assert "Tidak membuat READY, PAPER position, BE instruction, atau live order." in html
 
 
+def test_fpi6_add_position_modal_option_help_is_scoped_to_use_case_and_mode():
+    html = _html()
+    js = _js()
+    css = _css()
+
+    assert html.count('class="focused-field-help"') == 2
+    assert 'id="focusedPositionTypeHelp"' in html
+    assert 'id="focusedPositionModeHelp"' in html
+    assert html.count('data-help=') == 5
+
+    assert 'value="ACTIVE_MANUAL_POSITION" data-help=' in html
+    assert 'value="WATCH_ONLY" data-help=' in html
+    assert 'value="HOLD" data-help=' in html
+    assert 'value="SCALP" data-help=' in html
+    assert 'value="SCALP_HOLD" data-help=' in html
+
+    assert "syncFocusedSelectHelp" in js
+    assert 'syncFocusedSelectHelp("focusedPositionType", "focusedPositionTypeHelp")' in js
+    assert 'syncFocusedSelectHelp("focusedPositionMode", "focusedPositionModeHelp")' in js
+    assert '$("focusedPositionMode")?.addEventListener("change", syncFocusedPositionOptionHelp)' in js
+    assert "select.title = copy" in js
+
+    assert ".focused-field-help::after" in css
+    assert ".focused-field-help:hover::after" in css
+    assert ".focused-field-help:focus-visible::after" in css
+
+    # The clarification applies to Add Position fields, not the top navigation.
+    assert "nav-tooltip" not in html
+    assert ".nav-tooltip" not in css
+
+
 def test_fpi6_root_has_no_focused_detail_modal_yet():
     html = _html()
     assert "focusedPositionDetailDialog" not in html
@@ -106,8 +141,16 @@ def test_fpi6_root_has_no_focused_detail_modal_yet():
 
 def test_fpi6_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6a1" in html
-    assert "/static/app.css?v=fpi6a1" in html
+    assert "/static/app.js?v=fpi6a2" in html
+    assert "/static/app.css?v=fpi6a2" in html
+
+
+def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
+    css = _css()
+    assert ".alert-focused-grid" in css
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in css
+    assert "@media (max-width: 980px)" in css
+    assert "grid-template-columns: 1fr;" in css
 
 
 def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
