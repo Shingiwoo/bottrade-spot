@@ -860,3 +860,105 @@ LIVE order change           = NO
 ~~~
 
 The Add Position persistence blocker is therefore closed. The operator may retry Start Monitoring for the intended manual position.
+
+## Focused Position row actions — Edit + Stop Monitoring
+
+Status: **SOURCE VALIDATED / PRODUCTION CUTOVER PENDING**
+
+The compact Focused Positions table now provides two manual operator actions:
+
+~~~text
+Edit  ✎
+Stop Monitoring  🗑
+~~~
+
+### Edit
+
+Edit is intended to correct manual input mistakes without creating a new focused episode.
+
+For ACTIVE_MANUAL_POSITION, editable fields are:
+
+~~~text
+actual_entry
+mode
+entry_at
+quantity
+initial_invalidation
+targets
+note
+~~~
+
+For WATCH_ONLY, only note is editable under the existing FPI-1 store contract.
+
+The backend uses FocusedPositionStore.edit_metadata(). Every successful edit writes EDIT_METADATA event/history evidence. Symbol and position_type are not mutable in this UI.
+
+Edit does not alter the exchange position and does not execute any order.
+
+### Stop Monitoring / Hapus dari Monitoring
+
+The trash action is intentionally **not hard delete**.
+
+~~~text
+ACTIVE
+→ STOPPED
+→ removed from active Focused table
+→ registry/event/history retained
+~~~
+
+The backend uses FocusedPositionStore.stop_monitoring().
+
+Stop reasons exposed in the confirmation dialog:
+
+~~~text
+ROTATE_TO_STRONGER_COIN
+MANUAL_POSITION_CLOSED
+NO_LONGER_INTERESTED
+THESIS_INVALID
+OTHER
+~~~
+
+The default reason is ROTATE_TO_STRONGER_COIN because the operator may move attention to a coin that ignites earlier.
+
+The confirmation explicitly states:
+
+~~~text
+Stop Monitoring != SELL
+Stop Monitoring != exchange close
+Stop Monitoring != PAPER close
+Stop Monitoring != BE instruction
+~~~
+
+Reason and optional note are persisted inside the existing close_note field. No FPI-1 registry schema migration is required.
+
+### API
+
+~~~text
+PATCH /api/v2/focused-positions/{focused_position_id}
+POST  /api/v2/focused-positions/{focused_position_id}/stop
+~~~
+
+Both routes use the existing same-origin manual-action guard.
+
+Successful responses explicitly assert:
+
+~~~text
+history_preserved          = true
+exchange_position_changed  = false
+execution_effect           = NONE
+canonical READY mutation   = false
+PAPER mutation             = false
+BE mutation                = false
+LIVE order change          = false
+~~~
+
+### Validation
+
+~~~text
+targeted Edit/Stop regression = 27/27 PASS
+relevant FPI-1..6 regression  = 108/108 PASS
+app.py compile                 = PASS
+app.js syntax                  = PASS
+cutover bash syntax            = PASS
+~~~
+
+The FPI-6 exact-SHA cutover acceptance has also been strengthened to require the Action column, Edit dialog, Stop dialog, Edit/Stop JavaScript handlers, and related CSS before production activation can report PASS.
