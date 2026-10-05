@@ -289,7 +289,11 @@ def test_full_packet_has_explicit_provenance_and_no_recommendation(tmp_path: Pat
 
     assert packet["model"] == "SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1"
     assert packet["recommendation"] is None
-    assert packet["state_engine_applied"] is False
+    assert packet["state_engine_applied"] is True
+    assert packet["state_engine_shadow_only"] is True
+    assert packet["state_shadow"]["shadow_only"] is True
+    assert packet["state_shadow"]["recommendation"] is None
+    assert packet["state_shadow"]["user_visible_action"] is None
     assert packet["synthetic_evidence"] is False
     assert packet["duplicate_derivatives_collector"] is False
     assert packet["browser_binance_connections"] == 0
