@@ -11,6 +11,7 @@ import tempfile
 from typing import Any, Mapping
 
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
+from .focused_position_truth import build_position_truth
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -751,6 +752,9 @@ class FocusedFuelHistoryStore:
             "symbol": symbol,
             "observed_at": captured_at,
             "market_price": deepcopy((packet.get("market_price") or {}).get("data")),
+            "market_price_observed_at": (packet.get("market_price") or {}).get("observed_at"),
+            "market_price_source_id": (packet.get("market_price") or {}).get("source_id"),
+            "position_truth": deepcopy(packet.get("position_truth")),
             "mi_live": deepcopy((packet.get("mi_live") or {}).get("data")),
             "bs_positioning": deepcopy((packet.get("bs_positioning") or {}).get("data")),
             "sonar": deepcopy((packet.get("sonar") or {}).get("data")),
@@ -914,6 +918,14 @@ class FocusedPositionEvidenceAdapter:
             reason=None if historical_rows else "NO_HISTORY_YET",
             source_path=str(self.fuel_history.path),
             force_status="FRESH" if historical_rows else None,
+        )
+
+        position_truth = build_position_truth(
+            position_truth,
+            market_price=market_price,
+            candles=candles,
+            historical_fuel=historical_fuel,
+            now=now,
         )
 
         sources = [
