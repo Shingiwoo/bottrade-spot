@@ -1,3 +1,13 @@
+## 2026-10-05 — A2 chunked maturity refresh V1
+
+- Advanced the A2 incremental refresher contract from 1.1.0 to 1.2.0; A2 outcome dataset schema remains 1.0.0.
+- Replaced the regular all-non-final workset with a default `CHUNKED_NONFINAL` cycle: all new READY anchors plus up to 300 existing non-final rows.
+- Added a persistent round-robin cursor keyed by `ready_at + signal_id`; cursor advances only after successful dataset publication.
+- Preserves unselected non-final rows and final-7d rows unchanged; failed chunks preserve both dataset and cursor.
+- Retained `NEW_ANCHORS_ONLY`; `--max-existing-refresh-rows 0` provides explicit manual full refresh.
+- Exact branch validation: `py_compile` PASS and 8/8 A2/F3 tests PASS.
+- No A2 outcome semantic change, no scheduler/cadence change, and no READY/PAPER/Telegram/BE/LIVE mutation.
+
 ## 2026-10-05 — First post-watermark taker-flow exact join
 
 - Deployed A2 incremental refresh schema 1.1.0 from exact Git SHA `2cd5db1048aafbecfda1f5b4f90ee91476316772`; runtime hash parity and `py_compile` passed.
