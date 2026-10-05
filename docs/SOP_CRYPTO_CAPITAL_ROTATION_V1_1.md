@@ -2142,3 +2142,237 @@ Pertanyaan utama:
 
 Apakah sistem menemukan sector/follower rotation secara early, causal, dan konsisten dari 2024 sampai sekarang — bukan hanya pada contoh yang dipakai membuat formula?
 
+---
+
+# 31. HISTORICAL BOOTSTRAP — PREFERRED OVER FULL RAW BACKFILL
+
+Bagian ini **mengubah prioritas implementasi** pada Section 30.
+
+Tujuan historical layer bukan membangun ulang seluruh raw market database sejak 2023. Tujuannya adalah memperoleh baseline rotation yang cukup untuk calibration/validation dengan waktu development dan storage minimal.
+
+## 31.1 Preferred strategy
+
+~~~text
+EXISTING HISTORICAL SNAPSHOTS / PREPROCESSED DATA
+        ↓
+normalize
+        ↓
+historical bootstrap feature store
+        ↓
+Capital Rotation replay / calibration
+        ↓
+CUTOVER DATE
+        ↓
+BS mulai mengumpulkan canonical local telemetry sendiri
+        ↓
+history terus bertambah secara incremental
+~~~
+
+Default:
+
+~~~text
+historical raw permanent archive = NO
+historical bootstrap normalized store = YES
+temporary cache = YES
+local canonical collection after cutover = YES
+~~~
+
+Section 30 tetap berlaku untuk no-lookahead, provenance, survivorship handling, taxonomy mode dan evaluation split. Yang berubah adalah **cara memperoleh history**.
+
+## 31.2 Historical source priority
+
+Gunakan source router dengan prioritas:
+
+~~~text
+1. PREPROCESSED / HISTORICAL SNAPSHOT SOURCE
+   rank
+   price
+   market cap
+   volume
+   historical universe
+
+2. PREBUILT EXCHANGE OHLCV DATASET
+   daily/hourly
+   hanya jika feature tidak tersedia dari snapshot
+
+3. BINANCE PUBLIC HISTORICAL
+   fallback / verification / targeted deep replay
+
+4. TARGETED MICRO / DERIVATIVES SOURCE
+   hanya untuk candidate/golden fixture
+~~~
+
+Contoh source classes yang boleh digunakan setelah source audit:
+
+~~~text
+CoinMarketCap historical snapshots
+CryptoDataDownload Binance prebuilt CSV
+Binance public archive
+Coin Metrics / source lain yang mempunyai historical metric sesuai kebutuhan
+~~~
+
+Pemilihan source wajib mempertimbangkan license/ToS, timestamp, completeness, reproducibility dan provenance.
+
+## 31.3 Historical fidelity levels
+
+### LEVEL 1 — BOOTSTRAP SNAPSHOT
+
+Digunakan untuk long-range 2023/2024→cutover:
+
+~~~text
+date
+symbol
+rank
+price
+market_cap
+volume_24h
+return_1h jika tersedia
+return_24h jika tersedia
+return_7d jika tersedia
+sector/taxonomy
+source provenance
+~~~
+
+Fungsi:
+
+~~~text
+sector leadership history
+market breadth approximation
+rank trajectory
+leader/follower chronology
+major-mover map
+broad rotation regimes
+~~~
+
+### LEVEL 2 — DAILY / HOURLY ENRICHMENT
+
+Hanya ketika formula membutuhkan:
+
+~~~text
+30D exact return
+BTC-relative return
+range position
+volume acceleration
+room proxy
+trajectory confirmation
+~~~
+
+Ambil prebuilt daily/hourly dataset secara on-demand dan simpan hanya derived feature.
+
+### LEVEL 3 — TARGETED DEEP REPLAY
+
+Hanya untuk:
+
+~~~text
+golden fixture
+negative control
+candidate penting
+ambiguous historical event
+validation sample
+~~~
+
+Boleh mengambil:
+
+~~~text
+1H / 15M / 5M
+OI
+funding
+taker
+micro flow
+~~~
+
+Tidak perlu full-universe deep replay.
+
+## 31.4 Local continuation after cutover
+
+Mulai deployment/cutover date:
+
+~~~text
+BS live telemetry
+→ disimpan incremental
+→ menjadi canonical local history baru
+~~~
+
+Dengan demikian kualitas history akan meningkat otomatis tanpa backfill mahal.
+
+Historical source lama tetap diberi:
+
+~~~text
+history_mode = BOOTSTRAP_EXTERNAL
+~~~
+
+Data setelah cutover:
+
+~~~text
+history_mode = CANONICAL_LOCAL
+~~~
+
+Jangan mencampur kedua mode tanpa provenance.
+
+## 31.5 Storage policy
+
+Permanent storage diprioritaskan untuk:
+
+~~~text
+normalized bootstrap snapshots
+derived features
+sector maps
+rotation state
+outcomes
+provenance
+local post-cutover telemetry
+~~~
+
+Raw historical file yang hanya dipakai untuk enrichment:
+
+~~~text
+download / stream
+→ validate
+→ derive
+→ checksum/provenance
+→ delete raw cache
+~~~
+
+Reference budget awal:
+
+~~~text
+derived/bootstrap permanent target: < 1 GB
+temporary historical cache target: <= 2–5 GB
+raw permanent historical archive: disabled by default
+~~~
+
+Storage threshold adalah operational guardrail, bukan hard analytical rule.
+
+## 31.6 Development priority
+
+Urutan baru:
+
+~~~text
+1. source adapter + normalized bootstrap schema
+2. import existing historical snapshots
+3. build broad 2024→cutover rotation chronology
+4. targeted daily/hourly enrichment only where needed
+5. calibrate dual score
+6. deploy shadow
+7. start canonical local collection immediately
+8. deepen historical replay asynchronously only through future explicit work
+~~~
+
+Implementasi awal **tidak boleh ditahan** hanya karena full 2023→present raw archive belum selesai.
+
+## 31.7 Acceptance rule
+
+Capital Rotation V1 boleh masuk shadow jika:
+
+~~~text
+historical bootstrap coverage cukup untuk broad calibration
++
+golden fixtures dapat direplay secara targeted
++
+no-lookahead/provenance PASS
++
+local canonical collection aktif sejak cutover
+~~~
+
+Full historical raw reconstruction bukan Definition of Done V1.
+
