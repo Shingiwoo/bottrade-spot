@@ -1652,3 +1652,29 @@ for a manual operator. It does not register a new canonical sector owner and
 cannot fill unpromoted canonical Strategy/Profile fields. Missing optional
 evidence remains explicit UNAVAILABLE. MI runtime activation and any later
 trading-semantic promotion require separate reviewed changes.
+
+
+## Additive capability registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI1 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI1
+CHANGE_TYPE                  = ADDITIVE_NONCANONICAL_PERSISTENCE_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE    = NO
+MODEL                        = SPOT_V4_FOCUSED_POSITION_REGISTRY_V1
+SCHEMA_VERSION               = 1.0.0
+AUTHORITY                    = USER_MANUAL_POSITION_ADVISORY
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+RUNTIME_DEPLOYMENT           = NO
+WEB_ROUTE_WIRING             = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-2_EVIDENCE_ADAPTER
+~~~
+
+FPI-1 adds only the Git-side registry/persistence implementation. It does not
+register a canonical decision owner and is not yet wired to the production Web
+runtime. A later reviewed phase must explicitly wire any API/UI consumer.
