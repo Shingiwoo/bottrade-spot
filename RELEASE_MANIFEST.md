@@ -1,3 +1,22 @@
+## FPI-6 Focused Position store systemd write-path hotfix
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FPI6_FOCUSED_STORE_SYSTEMD_WRITE_V1
+STATUS                       = SOURCE_VALIDATED_CUTOVER_PENDING
+ROOT_CAUSE                   = PROTECTSYSTEM_STRICT_WITHOUT_FOCUSED_READWRITEPATH
+DROPIN                       = deploy/spot-v4-focused-position-web-write.conf
+INSTALLER                    = deploy/fpi6_focused_store_write/install.sh
+WRITE_PATH_SCOPE             = EXACT_FOCUSED_POSITION_ROOT_ONLY
+GLOBAL_GIT_CONFIG_MUTATION   = NO
+ROLLBACK_PREBUILT            = YES
+SERVICE_NAMESPACE_WRITE_TEST = YES
+HOTFIX_REGRESSION            = 17/17_PASS
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
 ## FPI-6 two-column production closeout
 
 ~~~text
