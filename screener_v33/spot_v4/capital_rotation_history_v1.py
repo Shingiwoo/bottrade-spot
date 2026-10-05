@@ -437,6 +437,7 @@ def backfill_symbol_interval(
     retries: int = 3,
     force: bool = False,
     now: datetime | None = None,
+    source_git_sha: str | None = None,
 ) -> dict[str, Any]:
     symbol = symbol.upper()
     if not rotation_symbol_allowed(symbol):
@@ -512,6 +513,7 @@ def backfill_symbol_interval(
         sources.append(entry)
 
     rest_rows = 0
+    rest_tail_state = "DISABLED" if not rest_tail else "PENDING"
     if rest_tail:
         existing_last: int | None = None
         for month in iter_months(start, archive_end):
@@ -527,7 +529,16 @@ def backfill_symbol_interval(
             if existing_last is not None
             else int(datetime.combine(start, datetime.min.time(), tzinfo=UTC).timestamp() * 1000)
         )
-        if start_ms <= closed_ms:
+        recent_tail = (
+            existing_last is not None
+            and 0 <= closed_ms - existing_last <= 7 * 24 * 60 * 60 * 1000
+        )
+        if existing_last is None:
+            rest_tail_state = "SKIPPED_NO_ARCHIVE_HISTORY"
+        elif not recent_tail:
+            rest_tail_state = "SKIPPED_HISTORICAL_INACTIVE"
+        elif start_ms <= closed_ms:
+            rest_tail_state = "FETCHED"
             rows = fetch_rest_tail(
                 symbol,
                 interval,
@@ -593,6 +604,8 @@ def backfill_symbol_interval(
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "history_mode": "CANONICAL_SELF_DOWNLOADED",
+        "source_git_sha": source_git_sha,
+        "rest_tail_state": rest_tail_state,
         "rows": all_rows,
         "first_open_time_ms": first_ms,
         "last_open_time_ms": last_ms,
@@ -611,6 +624,8 @@ def backfill_symbol_interval(
         "rows_total": all_rows,
         "archive_rows_ingested": archive_rows,
         "rest_rows_ingested": rest_rows,
+        "rest_tail_state": rest_tail_state,
+        "source_git_sha": source_git_sha,
         "sources_skipped": skipped_sources,
         "source_failures": len(source_failures),
         "changed_months": sorted(changed_months),

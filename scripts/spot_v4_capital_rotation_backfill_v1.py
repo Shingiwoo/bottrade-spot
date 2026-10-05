@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from typing import Any, Iterable
 
@@ -65,6 +66,19 @@ def default_archive_end() -> date:
     return datetime.now(UTC).date() - timedelta(days=1)
 
 
+def git_head(path: Path = ROOT) -> str | None:
+    try:
+        value = subprocess.check_output(
+            ["git", "-C", str(path), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return value or None
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=MODEL)
     p.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
@@ -80,6 +94,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--retries", type=int, default=3)
     p.add_argument("--no-rest-tail", action="store_true")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--source-git-sha")
     p.add_argument("--dry-run", action="store_true")
     return p
 
@@ -127,12 +142,14 @@ def main() -> int:
 
     state_root = args.state_root or (args.data_root / DEFAULT_STATE_REL)
     symbols, symbol_source = load_symbols(args)
+    source_git_sha = str(args.source_git_sha or git_head() or "").strip() or None
 
     universe = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
         "generated_at": iso_now(),
         "symbol_source": symbol_source,
+        "source_git_sha": source_git_sha,
         "symbols": symbols,
         "symbol_count": len(symbols),
         "symbols_sha256": digest(symbols),
@@ -149,6 +166,7 @@ def main() -> int:
     print(f"MODEL={MODEL}")
     print(f"SCHEMA_VERSION={SCHEMA_VERSION}")
     print(f"SYMBOL_SOURCE={symbol_source}")
+    print(f"SOURCE_GIT_SHA={source_git_sha or 'UNKNOWN'}")
     print(f"SYMBOLS={len(symbols)}")
     print(f"INTERVALS={','.join(intervals)}")
     print(f"START={args.start}")
@@ -178,6 +196,7 @@ def main() -> int:
             timeout=args.timeout,
             retries=args.retries,
             force=args.force,
+            source_git_sha=source_git_sha,
         )
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -214,6 +233,7 @@ def main() -> int:
         "start": args.start.isoformat(),
         "archive_end": args.archive_end.isoformat(),
         "symbol_source": symbol_source,
+        "source_git_sha": source_git_sha,
         "symbols": len(symbols),
         "intervals": list(intervals),
         "tasks_total": len(tasks),
