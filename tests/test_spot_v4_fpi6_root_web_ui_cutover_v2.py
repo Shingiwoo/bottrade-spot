@@ -125,7 +125,7 @@ def test_fpi6_cutover_v2_braces_adjacent_shell_variables():
 def test_fpi6_cutover_v2_requires_two_column_desktop_and_mobile_stack():
     src = _src()
     for token in (
-        "fpi6a3",
+        "fpi6a4",
         'class="alert-focused-grid"',
         ".alert-focused-grid",
         "grid-template-columns: repeat(2, minmax(0, 1fr));",
@@ -156,5 +156,19 @@ def test_fpi6_cutover_v2_requires_edit_and_stop_monitoring_actions():
         "ROTATE_TO_STRONGER_COIN",
         ".focused-edit-btn",
         ".focused-stop-btn",
+    ):
+        assert token in src
+
+
+def test_fpi6_cutover_v2_requires_compact_columns_and_two_line_wib_time():
+    src = _src()
+    for token in (
+        "fpi6a4",
+        "min-width: 660px;",
+        ".focused-updated-cell",
+        ".focused-updated-date",
+        ".focused-updated-time",
+        "focusedUpdatedParts",
+        'join(".") + " WIB"',
     ):
         assert token in src

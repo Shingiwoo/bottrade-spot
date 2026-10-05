@@ -483,6 +483,30 @@ function localTime(iso) {
   return formatWibDateTime(iso, { seconds: true });
 }
 
+function focusedUpdatedParts(iso) {
+  if (!iso) return { date: "—", time: "—" };
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return { date: "INVALID", time: "TIME" };
+
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(d).map(part => [part.type, part.value])
+  );
+
+  return {
+    date: [parts.day, parts.month, parts.year].join("/"),
+    time: [parts.hour, parts.minute, parts.second].join(".") + " WIB",
+  };
+}
+
 function durationMinutesText(value) {
   const raw = Number(value);
   if (!Number.isFinite(raw)) return "—";
@@ -3917,7 +3941,15 @@ function renderFocusedPositions(payload) {
       monitoring.appendChild(advisory);
 
       const updated = document.createElement("td");
-      updated.textContent = localTime(row.updated_at || row.created_at);
+      updated.className = "focused-updated-cell";
+      const updatedParts = focusedUpdatedParts(row.updated_at || row.created_at);
+      const updatedDate = document.createElement("span");
+      updatedDate.className = "focused-updated-date";
+      updatedDate.textContent = updatedParts.date;
+      const updatedTime = document.createElement("span");
+      updatedTime.className = "focused-updated-time";
+      updatedTime.textContent = updatedParts.time;
+      updated.append(updatedDate, updatedTime);
 
       const action = document.createElement("td");
       action.className = "focused-position-actions";

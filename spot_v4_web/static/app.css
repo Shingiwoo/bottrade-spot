@@ -3210,14 +3210,14 @@ footer {
 
 .focused-position-table {
   width: 100%;
-  min-width: 790px;
+  min-width: 660px;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
 .focused-position-table th,
 .focused-position-table td {
-  padding: 8px 9px;
+  padding: 7px 6px;
   border-top: 1px solid var(--border);
   vertical-align: middle;
   text-align: left;
@@ -3231,7 +3231,7 @@ footer {
 }
 
 .focused-position-table th:nth-child(1),
-.focused-position-table td:nth-child(1) { width: 20%; }
+.focused-position-table td:nth-child(1) { width: 24%; }
 
 .focused-position-table th:nth-child(2),
 .focused-position-table td:nth-child(2) { width: 14%; }
@@ -3240,15 +3240,21 @@ footer {
 .focused-position-table td:nth-child(3) { width: 17%; }
 
 .focused-position-table th:nth-child(4),
-.focused-position-table td:nth-child(4) { width: 19%; }
+.focused-position-table td:nth-child(4) { width: 18%; }
 
 .focused-position-table th:nth-child(5),
 .focused-position-table td:nth-child(5) { width: 17%; }
 
 .focused-position-table th:nth-child(6),
-.focused-position-table td:nth-child(6) {
-  width: 13%;
+.focused-position-table td:nth-child(6) { width: 10%; }
+
+.focused-position-table th:nth-child(n+2),
+.focused-position-table td:nth-child(n+2) {
   text-align: center;
+}
+
+.focused-position-table th {
+  white-space: nowrap;
 }
 
 .focused-position-row td {
@@ -3266,6 +3272,27 @@ footer {
   color: var(--muted);
   font-size: 8px;
   overflow-wrap: anywhere;
+}
+
+.focused-updated-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.focused-updated-date,
+.focused-updated-time {
+  display: block;
+}
+
+.focused-updated-date {
+  font-size: 9px;
+  color: var(--text);
+}
+
+.focused-updated-time {
+  margin-top: 2px;
+  font-size: 8px;
+  color: var(--muted);
 }
 
 .focused-position-actions {
