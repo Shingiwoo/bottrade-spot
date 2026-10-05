@@ -1,3 +1,30 @@
+## Focused Position Edit + Stop Monitoring production closeout
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FPI6_EDIT_STOP_PRODUCTION_CLOSEOUT
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                   = 26a851408abda58a80f22b2fb4cfd543a313f3c0
+CURRENT_PRESENTATION         = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/26a851408abda58a80f22b2fb4cfd543a313f3c0
+RECEIPT                      = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-26a85140-20261005T081357Z/deploy.receipt.txt
+ROLLBACK                     = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-26a85140-20261005T081357Z/rollback.sh
+STAGE_PARITY                 = 44/44_PASS
+RELEASE_PARITY               = 44/44_PASS
+RUNTIME_SOURCE_PARITY        = 44/44_PASS
+HTTP_ACCEPTANCE              = PASS
+EDIT_UI                      = PASS
+STOP_UI                      = PASS
+DEFAULT_STOP_REASON          = ROTATE_TO_STRONGER_COIN
+FOCUSED_ACTIVE_COUNT         = 2
+FOCUSED_WRITE_PATH_ACTIVE    = YES
+HARD_DELETE                  = NO
+HISTORY_PRESERVED            = YES
+EXCHANGE_POSITION_CHANGED    = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
 ## Focused Position Edit + Stop Monitoring
 
 ~~~text

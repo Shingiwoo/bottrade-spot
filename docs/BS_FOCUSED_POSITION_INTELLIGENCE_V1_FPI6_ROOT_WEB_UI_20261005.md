@@ -962,3 +962,94 @@ cutover bash syntax            = PASS
 ~~~
 
 The FPI-6 exact-SHA cutover acceptance has also been strengthened to require the Action column, Edit dialog, Stop dialog, Edit/Stop JavaScript handlers, and related CSS before production activation can report PASS.
+
+## Edit + Stop Monitoring production closeout — 2026-10-05
+
+Status: **PRODUCTION ACTIVE / VERIFIED**
+
+Exact deployed SHA:
+
+~~~text
+26a851408abda58a80f22b2fb4cfd543a313f3c0
+~~~
+
+Active presentation:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+26a851408abda58a80f22b2fb4cfd543a313f3c0
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-26a85140-20261005T081357Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-26a85140-20261005T081357Z/rollback.sh
+~~~
+
+Cutover evidence:
+
+~~~text
+STAGE_PARITY          = 44/44 PASS
+RELEASE_PARITY        = 44/44 PASS
+HTTP_FPI6_ACCEPTANCE  = PASS
+RUNTIME_SOURCE_PARITY = 44/44 PASS
+FINAL_STATUS          = PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER
+~~~
+
+Independent production verification:
+
+~~~text
+EDIT_UI              = PASS
+STOP_UI              = PASS
+STOP_DEFAULT_REASON  = ROTATE_TO_STRONGER_COIN
+FOCUSED_ACTIVE_COUNT = 2
+~~~
+
+Focused store persistence path remains writable inside the Web service sandbox:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+~~~
+
+Current row actions:
+
+~~~text
+Edit  ✎
+Stop Monitoring  🗑
+~~~
+
+Edit remains a metadata-correction action backed by FPI-1 edit_metadata. Stop Monitoring remains ACTIVE -> STOPPED backed by FPI-1 stop_monitoring. Neither action is a hard delete.
+
+Stop Monitoring remains explicitly non-executing:
+
+~~~text
+SELL                    = NO
+exchange close          = NO
+PAPER close             = NO
+READY mutation          = NO
+canonical Telegram      = NO CHANGE
+BE mutation             = NO
+LIVE order change       = NO
+history preservation    = YES
+~~~
+
+Runtime safety after activation:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+~~~
+
+This closes the Edit + Stop Monitoring activation as **PRODUCTION ACTIVE / VERIFIED**.
