@@ -1,3 +1,13 @@
+## 2026-10-05 — First post-watermark taker-flow exact join
+
+- Deployed A2 incremental refresh schema 1.1.0 from exact Git SHA `2cd5db1048aafbecfda1f5b4f90ee91476316772`; runtime hash parity and `py_compile` passed.
+- Ran one bounded `NEW_ANCHORS_ONLY` refresh: A2 grew from 2,023 to 2,080 rows in 17 seconds, adding 57 new exact anchors while preserving 1,567 existing non-final rows and 456 final-7d rows unchanged.
+- Fetch errors and identity drift were both zero; the active hourly service remains on unchanged `FULL_NONFINAL` mode and no scheduler/service was added or restarted.
+- Reran the taker-flow evaluator for the two genuine post-watermark causal rows (ESPUSDT and RSRUSDT): `A2_EXACT_OUTCOME_MISSING` cleared from 2 to 0 and `joined_row_count` became 2.
+- Both rows remain partial/immature; review gate remains unmet and no promotion or canonical trading mutation occurred.
+- Runtime acceptance receipt SHA256: `19687e500982c0e13f79a9a631ca1210de3b6c766e5cb191af919d51432b434c`.
+- Separate remaining issue: the regular full non-final A2 refresh still needs a scaling repair because it can exceed the 840-second guard.
+
 ## 2026-10-05 — A2 new-anchor bounded refresh fast-path
 
 - Added opt-in `--new-anchors-only` to the A2 incremental refresher after the regular full non-final refresh hit its 840-second timeout and preserved the prior dataset.
