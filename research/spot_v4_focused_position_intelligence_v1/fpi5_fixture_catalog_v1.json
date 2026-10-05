@@ -1,0 +1,155 @@
+{
+  "model": "SPOT_V4_FOCUSED_POSITION_FIXTURE_CATALOG_V1",
+  "schema_version": "1.0.0",
+  "frozen_at": "2026-10-05",
+  "authority": "RESEARCH_ONLY",
+  "decision_authority": "NONE_CANONICAL",
+  "execution_effect": "NONE",
+  "outcome_labels_used_as_engine_inputs": false,
+  "fixtures": [
+    {
+      "id": "POS_HEALTHY_PULLBACK_CONTINUATION",
+      "class": "POSITIVE",
+      "scenario": "healthy_pullback_continuation",
+      "purpose": "Healthy pullback must survive, then continuation may activate only with fresh internal support.",
+      "expected_sequence": [
+        [
+          "HOLD_HEALTHY"
+        ],
+        [
+          "CONTINUATION_ACTIVE"
+        ]
+      ]
+    },
+    {
+      "id": "POS_SECOND_IGNITION_REACCELERATION",
+      "class": "POSITIVE",
+      "scenario": "second_ignition",
+      "purpose": "Second ignition requires structure + immediate flow + RS + internal Sonar reacceleration.",
+      "expected_sequence": [
+        [
+          "SECOND_IGNITION_READY"
+        ],
+        [
+          "SECOND_IGNITION_ACTIVE"
+        ]
+      ]
+    },
+    {
+      "id": "POS_VERTICAL_PROTECT_NOT_EXIT",
+      "class": "POSITIVE",
+      "scenario": "vertical_profit_protection",
+      "purpose": "Large MFE plus material giveback with HTF intact should protect, not force exit.",
+      "expected_sequence": [
+        [
+          "PROFIT_PROTECTION"
+        ]
+      ]
+    },
+    {
+      "id": "POS_FAILED_RECLAIM_WARN_THEN_INVALID",
+      "class": "POSITIVE",
+      "scenario": "failed_reclaim_warn_then_invalid",
+      "purpose": "Clear multi-factor deterioration must warn before confirmed HTF failure becomes invalid.",
+      "expected_sequence": [
+        [
+          "EXIT_WARNING"
+        ],
+        [
+          "INVALID"
+        ]
+      ]
+    },
+    {
+      "id": "POS_LSK_STYLE_DELAYED_MAJOR_MOVER_PROTECTION",
+      "class": "POSITIVE",
+      "scenario": "lsk_style_delayed_major_mover",
+      "purpose": "Micro/15M weakness with HTF still valid must not hard-exit a delayed mover; confirmed 1H break may exit.",
+      "expected_sequence": [
+        [
+          "HOLD_STALLED",
+          "HOLD_HEALTHY"
+        ],
+        [
+          "HOLD_DEGRADED"
+        ],
+        [
+          "INVALID"
+        ]
+      ],
+      "research_provenance": {
+        "source_doc": "docs/SPOT_V4_LSK_MAJOR_MOVER_HTF_EXIT_RESEARCH_V1.md",
+        "selector_validation_doc": "docs/SPOT_V4_CAUSAL_RISE_PROFILE_SELECTOR_VALIDATION_V1.md",
+        "frozen_generation": "LSKUSDT G2",
+        "entry": 0.1135,
+        "entry_at": "2026-09-10T19:04:59.999Z",
+        "tp2_at": "2026-09-11T02:09:59.999Z",
+        "first_2_usdt_candle": "2026-09-13T03:35:00Z",
+        "documented_first_2_usdt_elapsed_hours": 56.5,
+        "documented_5m_hl_bos_exit_return_pct": 17.752,
+        "documented_15m_close_runner_return_pct": 7.75,
+        "documented_1h_close_runner_return_pct": 401.41,
+        "documented_1h_wick_runner_return_pct": 473.06,
+        "note": "Outcome facts are replay/protection references only and are never passed into FPI state-engine inputs."
+      }
+    },
+    {
+      "id": "NEG_FALSE_ACCELERATION",
+      "class": "NEGATIVE_CONTROL",
+      "scenario": "false_acceleration",
+      "purpose": "Internal acceleration evidence without accepted structure must not create second ignition.",
+      "forbidden_states": [
+        "SECOND_IGNITION_READY",
+        "SECOND_IGNITION_ACTIVE"
+      ]
+    },
+    {
+      "id": "NEG_SINGLE_WICK",
+      "class": "NEGATIVE_CONTROL",
+      "scenario": "single_wick_reclaimed",
+      "purpose": "One wick below support that closes back above support must not create EXIT_WARNING/INVALID.",
+      "forbidden_states": [
+        "EXIT_WARNING",
+        "INVALID"
+      ]
+    },
+    {
+      "id": "NEG_ONE_WEAK_TAKER_PRINT",
+      "class": "NEGATIVE_CONTROL",
+      "scenario": "one_weak_taker_print",
+      "purpose": "Reservoir weakness alone cannot override healthy structure/immediate flow.",
+      "forbidden_states": [
+        "EXIT_WARNING",
+        "INVALID"
+      ]
+    },
+    {
+      "id": "NEG_STALE_INTERNAL_SONAR",
+      "class": "NEGATIVE_CONTROL",
+      "scenario": "stale_sonar",
+      "purpose": "Stale internal Sonar cannot create continuation/second ignition; core hold survives.",
+      "forbidden_states": [
+        "CONTINUATION_READY",
+        "CONTINUATION_ACTIVE",
+        "SECOND_IGNITION_READY",
+        "SECOND_IGNITION_ACTIVE",
+        "EXIT_WARNING",
+        "INVALID"
+      ]
+    },
+    {
+      "id": "NEG_EXTERNAL_ONLY_ALERT",
+      "class": "NEGATIVE_CONTROL",
+      "scenario": "external_only_alert",
+      "purpose": "External CoinSonar alone cannot create EXTEND-like or EXIT-like states.",
+      "forbidden_states": [
+        "CONTINUATION_READY",
+        "CONTINUATION_ACTIVE",
+        "SECOND_IGNITION_READY",
+        "SECOND_IGNITION_ACTIVE",
+        "EXIT_WARNING",
+        "INVALID"
+      ]
+    }
+  ]
+}
