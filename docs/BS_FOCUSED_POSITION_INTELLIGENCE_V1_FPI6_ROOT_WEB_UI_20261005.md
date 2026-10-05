@@ -593,3 +593,118 @@ BE mutation                 = NO
 LIVE order change           = NO
 deep FPI initial load       = NO
 ~~~
+
+## Two-column production closeout — 2026-10-05
+
+The corrected FPI-6 presentation is now **PRODUCTION ACTIVE / VERIFIED**.
+
+Exact deployed SHA:
+
+~~~text
+446ded907496182d0254d53de6c0e850b3a484d7
+~~~
+
+Active presentation:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+446ded907496182d0254d53de6c0e850b3a484d7
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-446ded90-20261005T051337Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-446ded90-20261005T051337Z/rollback.sh
+~~~
+
+Cutover evidence:
+
+~~~text
+CUTOVER_SCRIPT_EXACT_SHA = PASS
+STAGE_PARITY             = 44/44 PASS
+READ_ONLY_FPI6_PREFLIGHT = PASS
+FPI6_ROOT_LAYOUT_CONTRACT= PASS
+FPI6_STATIC_AND_COMPILE  = PASS
+RELEASE_PARITY           = 44/44 PASS
+HTTP_FPI6_ACCEPTANCE     = PASS
+RUNTIME_SOURCE_PARITY    = 44/44 PASS
+FINAL_STATUS             = PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER
+~~~
+
+Independent production verification after cutover:
+
+~~~text
+DESKTOP_TWO_COLUMN           = PASS
+MOBILE_STACK_BREAKPOINT      = PASS
+MODAL_USE_CASE_MODE_TOOLTIPS = PASS
+TOP_NAV_TOOLTIP              = NO
+FOCUSED_ACTIVE_COUNT         = 0
+OPEN_PAPER_COUNT             = 1
+LIVE_ALERT_SCHEMA            = 1.2.0
+~~~
+
+Desktop production contract:
+
+~~~text
+Live Alert / Signal Notifications | Focused Positions
+                                   |
+Four Priority Candidates below the row
+~~~
+
+Narrow/mobile production contract:
+
+~~~text
+Live Alert / Signal Notifications
+↓
+Focused Positions
+↓
+Four Priority Candidates
+~~~
+
+Focused Position modal help is production active only for:
+
+~~~text
+USE CASE
+- Active Manual Position
+- Watch Only
+
+MODE
+- HOLD
+- SCALP
+- SCALP_HOLD
+~~~
+
+The selected option updates its help text. No top-navigation tooltip was added.
+
+Runtime safety after cutover:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+~~~
+
+Authority boundary remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+deep FPI initial load       = NO
+browser Binance connections = 0
+~~~
+
+This closes the FPI-6 two-column presentation correction as **PRODUCTION ACTIVE / VERIFIED**.
