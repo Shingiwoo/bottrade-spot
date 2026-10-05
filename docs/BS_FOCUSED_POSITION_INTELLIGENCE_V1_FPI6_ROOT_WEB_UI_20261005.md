@@ -785,3 +785,78 @@ canonical Telegram mutation = NO
 BE mutation                 = NO
 LIVE order change           = NO
 ~~~
+
+## Focused store write-path production closeout — 2026-10-05
+
+Status: **PRODUCTION ACTIVE / VERIFIED**
+
+Hotfix deploy SHA:
+
+~~~text
+3d37de7f5e4a5fbf7924230823a2b3aaba429699
+~~~
+
+Effective systemd drop-in:
+
+~~~text
+/etc/systemd/system/fresh-rotation-web.service.d/97-focused-position-write.conf
+~~~
+
+Effective writable paths on fresh-rotation-web.service:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1/intake
+/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+~~~
+
+Focused Position root is therefore writable inside the Web service sandbox while ProtectSystem=strict remains preserved.
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_FOCUSED_STORE_WRITE-3d37de7f-20261005T052941Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_FOCUSED_STORE_WRITE-3d37de7f-20261005T052941Z/rollback.sh
+~~~
+
+Verified evidence:
+
+~~~text
+DROPIN_SOURCE_PARITY          = PASS
+SERVICE_NAMESPACE_WRITE_PROBE = PASS
+FOCUSED_API_READ              = PASS
+FINAL_STATUS                  = PASS_FPI6_FOCUSED_STORE_SYSTEMD_WRITE
+~~~
+
+Independent post-hotfix checks:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+Focused API status                          = EMPTY
+Focused active_count                        = 0
+deep_evidence_loaded                        = false
+browser_binance_connections                 = 0
+~~~
+
+Authority remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+~~~
+
+The Add Position persistence blocker is therefore closed. The operator may retry Start Monitoring for the intended manual position.

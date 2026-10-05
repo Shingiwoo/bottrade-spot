@@ -1,3 +1,11 @@
+## 2026-10-05 — FPI-6 Focused store write-path production verified
+
+- Activated exact-SHA systemd sandbox hotfix at SHA 3d37de7f5e4a5fbf7924230823a2b3aaba429699.
+- Verified the Web service now has a narrow ReadWritePaths exception for the Focused Position registry root while ProtectSystem=strict remains in place.
+- Root installer receipt confirms service namespace write probe PASS and Focused API read PASS.
+- fresh-rotation-web, Unified BS, Signal Dev PAPER, and Custom Signal remain active/enabled; BE enabled timers remain zero; MI remains inactive.
+- Focused API remains advisory-only with no READY/PAPER/BE/live-order mutation.
+- Add Position OSError persistence blocker is closed.
 ## 2026-10-05 — FPI-6 Focused Position store systemd write-path hotfix
 
 - Diagnosed Add Position OSError as a systemd sandbox issue: fresh-rotation-web.service uses ProtectSystem=strict and did not include the Focused Position registry path in ReadWritePaths.

@@ -1976,3 +1976,27 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 This hotfix enables persistence for the already-approved Focused Position registry UI without widening canonical decision or execution authority.
+
+## Production activation — SPOT_V4_FPI6_FOCUSED_STORE_WRITE_CLOSEOUT — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = SYSTEMD_SANDBOX_WRITE_PATH_PRODUCTION_ACTIVATION
+DEPLOY_SHA                   = 3d37de7f5e4a5fbf7924230823a2b3aaba429699
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+PROTECTSYSTEM                = STRICT_PRESERVED
+WRITE_PATH_SCOPE             = FOCUSED_POSITION_ROOT_ONLY
+SERVICE_NAMESPACE_WRITE      = PASS
+FOCUSED_API_READ             = PASS
+WEB_RESTART                  = YES
+UNIFIED_BS_RESTART           = NO
+SIGNAL_DEV_RESTART           = NO
+CUSTOM_SIGNAL_RESTART        = NO
+MI_RESTART                   = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+This closes the runtime persistence blocker for Focused Position Add/Start Monitoring without widening canonical trading or execution authority.
