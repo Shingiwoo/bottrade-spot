@@ -1,7 +1,8 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
+const FOCUSED_POSITION_REFRESH_MS = 30000;
 const DEEP_DETAIL_ACTIONS = new Set(["detection", "structure", "targets"]);
 const ACTIVE_PIN_STORAGE_KEY = "canonicalBSActiveSignalPinsV1";
 
@@ -3848,6 +3849,227 @@ function scheduleCustomSignalRefresh() {
   customSignalRefreshTimer = setInterval(() => void loadCustomSignalFeed(), CUSTOM_SIGNAL_REFRESH_MS);
 }
 
+function renderFocusedPositions(payload) {
+  const target = $("focusedPositionRows");
+  const status = $("focusedPositionStatus");
+  if (!target || !status) return;
+
+  if (
+    payload?.decision_authority !== "MANUAL_ADVISORY"
+    || payload?.execution_effect !== "NONE"
+    || payload?.deep_evidence_loaded !== false
+    || Number(payload?.browser_binance_connections || 0) !== 0
+  ) {
+    target.innerHTML = '<tr><td colspan="5" class="loading">Focused Positions blocked · authority invariant.</td></tr>';
+    status.textContent = "FAIL CLOSED";
+    state.focusedPositionPayload = null;
+    return;
+  }
+
+  const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+  target.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.className = "loading";
+    td.textContent = "Belum ada posisi manual yang dimonitor.";
+    tr.appendChild(td);
+    target.appendChild(tr);
+  } else {
+    for (const row of rows.slice(0, 12)) {
+      const tr = document.createElement("tr");
+      tr.className = "focused-position-row";
+
+      const coin = document.createElement("td");
+      const symbol = document.createElement("strong");
+      symbol.textContent = String(row.symbol || "—");
+      coin.appendChild(symbol);
+      const entry = document.createElement("small");
+      entry.textContent = row.position_type === "WATCH_ONLY"
+        ? "WATCH ONLY"
+        : "Entry " + fmtPrice(row.actual_entry);
+      coin.appendChild(entry);
+
+      const pnl = document.createElement("td");
+      pnl.textContent = row.return_pct == null ? "—" : fmtPct(row.return_pct, 2);
+      pnl.className = row.return_pct == null ? "" : pctClass(row.return_pct);
+      if (row.price_status && row.position_type !== "WATCH_ONLY") {
+        const price = document.createElement("small");
+        price.textContent = row.price_status === "FRESH"
+          ? "Now " + fmtPrice(row.current_price)
+          : String(row.price_status).replaceAll("_", " ");
+        pnl.appendChild(price);
+      }
+
+      const typeMode = document.createElement("td");
+      typeMode.textContent = row.position_type === "WATCH_ONLY"
+        ? "WATCH ONLY"
+        : String(row.mode || "—").replaceAll("_", " ");
+
+      const monitoring = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "focused-monitor-badge";
+      badge.textContent = "MONITORING";
+      monitoring.appendChild(badge);
+      const advisory = document.createElement("small");
+      advisory.textContent = "MANUAL · advisory";
+      monitoring.appendChild(advisory);
+
+      const updated = document.createElement("td");
+      updated.textContent = localTime(row.updated_at || row.created_at);
+
+      [coin, pnl, typeMode, monitoring, updated].forEach(td => tr.appendChild(td));
+      target.appendChild(tr);
+    }
+  }
+
+  const partial = String(payload?.status || "").toUpperCase() === "PARTIAL";
+  status.textContent =
+    String(rows.length) + " focused" +
+    (partial ? " · price partial" : "") +
+    " · separate from PAPER";
+  state.focusedPositionPayload = payload;
+}
+
+async function loadFocusedPositions() {
+  try {
+    const response = await fetch("/api/v2/focused-positions", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    renderFocusedPositions(payload);
+  } catch (err) {
+    const target = $("focusedPositionRows");
+    const status = $("focusedPositionStatus");
+    if (target) target.innerHTML = '<tr><td colspan="5" class="loading">Focused Positions unavailable.</td></tr>';
+    if (status) status.textContent = "UNAVAILABLE";
+    state.focusedPositionPayload = null;
+  }
+}
+
+let focusedPositionRefreshTimer = null;
+function scheduleFocusedPositionRefresh() {
+  clearInterval(focusedPositionRefreshTimer);
+  focusedPositionRefreshTimer = setInterval(
+    () => void loadFocusedPositions(),
+    FOCUSED_POSITION_REFRESH_MS
+  );
+}
+
+function syncFocusedPositionForm() {
+  const watchOnly = $("focusedPositionType")?.value === "WATCH_ONLY";
+  document.querySelectorAll(".focused-trade-field").forEach((field) => {
+    field.hidden = watchOnly;
+    field.querySelectorAll("input,select").forEach((control) => {
+      control.disabled = watchOnly;
+    });
+  });
+  const entry = $("focusedPositionEntry");
+  if (entry) entry.required = !watchOnly;
+}
+
+function closeFocusedPositionAddDialog() {
+  $("focusedPositionAddDialog")?.close();
+}
+
+function openFocusedPositionAddDialog() {
+  const form = $("focusedPositionAddForm");
+  form?.reset();
+  if ($("focusedPositionType")) $("focusedPositionType").value = "ACTIVE_MANUAL_POSITION";
+  if ($("focusedPositionMode")) $("focusedPositionMode").value = "HOLD";
+  const error = $("focusedPositionFormError");
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+  syncFocusedPositionForm();
+  $("focusedPositionAddDialog")?.showModal();
+  setTimeout(() => $("focusedPositionSymbol")?.focus(), 0);
+}
+
+function parseFocusedTargets(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return [];
+  const rows = raw.split(",").map(item => Number(item.trim()));
+  if (rows.some(item => !Number.isFinite(item) || item <= 0)) {
+    throw new Error("TARGETS_INVALID");
+  }
+  return rows;
+}
+
+async function submitFocusedPosition(event) {
+  event.preventDefault();
+  const error = $("focusedPositionFormError");
+  const submit = $("focusedPositionSubmitBtn");
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+
+  try {
+    const positionType = $("focusedPositionType")?.value || "ACTIVE_MANUAL_POSITION";
+    const payload = {
+      position_type: positionType,
+      symbol: String($("focusedPositionSymbol")?.value || "").trim().toUpperCase(),
+    };
+    const note = String($("focusedPositionNote")?.value || "").trim();
+    if (note) payload.note = note;
+
+    if (positionType === "ACTIVE_MANUAL_POSITION") {
+      const entry = Number($("focusedPositionEntry")?.value);
+      if (!Number.isFinite(entry) || entry <= 0) throw new Error("ACTUAL_ENTRY_INVALID");
+      payload.actual_entry = entry;
+      payload.mode = $("focusedPositionMode")?.value || "HOLD";
+
+      const entryAt = $("focusedPositionEntryAt")?.value;
+      if (entryAt) {
+        const parsed = new Date(entryAt);
+        if (!Number.isFinite(parsed.getTime())) throw new Error("ENTRY_AT_INVALID");
+        payload.entry_at = parsed.toISOString();
+      }
+
+      const quantityRaw = $("focusedPositionQuantity")?.value;
+      if (quantityRaw) {
+        const quantity = Number(quantityRaw);
+        if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("QUANTITY_INVALID");
+        payload.quantity = quantity;
+      }
+
+      const invalidRaw = $("focusedPositionInvalidation")?.value;
+      if (invalidRaw) {
+        const invalidation = Number(invalidRaw);
+        if (!Number.isFinite(invalidation) || invalidation <= 0) throw new Error("INITIAL_INVALIDATION_INVALID");
+        payload.initial_invalidation = invalidation;
+      }
+
+      const targets = parseFocusedTargets($("focusedPositionTargets")?.value);
+      if (targets.length) payload.targets = targets;
+    }
+
+    if (!payload.symbol) throw new Error("SYMBOL_REQUIRED");
+    if (submit) submit.disabled = true;
+    const response = await fetch("/api/v2/focused-positions", {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
+
+    closeFocusedPositionAddDialog();
+    await loadFocusedPositions();
+    showToast("Focused Position added · " + payload.symbol, 4000);
+  } catch (err) {
+    if (error) {
+      error.hidden = false;
+      error.textContent = String(err?.message || err || "ADD_POSITION_FAILED").replaceAll("_", " ");
+    }
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
 async function loadData(show=false) {
   void loadLiveSonarWatch();
   void loadLiveRecentStrong();
@@ -4534,6 +4756,14 @@ $("glossarySectorNav")?.addEventListener("click", (ev) => {
     $("glossary-sector-" + key)?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 });
+$("focusedPositionAddBtn")?.addEventListener("click", openFocusedPositionAddDialog);
+$("focusedPositionAddCloseBtn")?.addEventListener("click", closeFocusedPositionAddDialog);
+$("focusedPositionAddCancelBtn")?.addEventListener("click", closeFocusedPositionAddDialog);
+$("focusedPositionType")?.addEventListener("change", syncFocusedPositionForm);
+$("focusedPositionAddForm")?.addEventListener("submit", submitFocusedPosition);
+$("focusedPositionAddDialog")?.addEventListener("click", (event) => {
+  if (event.target === $("focusedPositionAddDialog")) closeFocusedPositionAddDialog();
+});
 $("liveAlertDetailCloseBtn")?.addEventListener("click", () => $("liveAlertDetailDialog")?.close());
 $("liveAlertDetailDialog")?.addEventListener("click", (ev) => {
   if (ev.target === $("liveAlertDetailDialog")) $("liveAlertDetailDialog").close();
@@ -4586,5 +4816,7 @@ void loadLiveMarketMovers();
 scheduleLiveMarketMoverRefresh();
 void loadCustomSignalFeed();
 scheduleCustomSignalRefresh();
+void loadFocusedPositions();
+scheduleFocusedPositionRefresh();
 updateAutoRefreshStatus();
 setInterval(updateAutoRefreshStatus, 1000);

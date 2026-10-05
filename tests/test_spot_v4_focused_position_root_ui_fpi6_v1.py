@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+from pathlib import Path
+import asyncio
+import json
+
+import pytest
+from starlette.requests import Request
+
+import spot_v4_web.app as app_module
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _html() -> str:
+    return (ROOT / "spot_v4_web/static/index.html").read_text(encoding="utf-8")
+
+
+def _js() -> str:
+    return (ROOT / "spot_v4_web/static/app.js").read_text(encoding="utf-8")
+
+
+def _css() -> str:
+    return (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
+
+
+def _request(origin: str | None = None) -> Request:
+    headers = [(b"host", b"testserver")]
+    if origin:
+        headers.append((b"origin", origin.encode("ascii")))
+    return Request(
+        {
+            "type": "http",
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/api/v2/focused-positions",
+            "raw_path": b"/api/v2/focused-positions",
+            "query_string": b"",
+            "headers": headers,
+            "client": ("127.0.0.1", 12345),
+            "server": ("testserver", 80),
+        }
+    )
+
+
+def _json_response(response):
+    return json.loads(response.body.decode("utf-8"))
+
+
+def test_fpi6_operator_order_matches_requested_top_placement():
+    html = _html()
+
+    live = html.index("<h2>Live Alert / Signal Notifications</h2>")
+    focused = html.index("<h2>Focused Positions</h2>")
+    priority = html.index("<h2>Four Priority Candidates</h2>")
+    movers = html.index("<h2>Market Movers · Gainer / Loser</h2>")
+    decision = html.index("<h2>Trade Decision Board</h2>")
+    rotation = html.index("<h2>Rotation Candidates</h2>")
+    paper = html.index("<h2>Open PAPER Positions</h2>")
+
+    assert live < focused < priority < movers < decision < rotation < paper
+    assert html.count("<h2>Live Alert / Signal Notifications</h2>") == 1
+    assert html.count("<h2>Focused Positions</h2>") == 1
+
+
+def test_fpi6_focused_root_is_compact_manual_surface_not_paper():
+    html = _html()
+    js = _js()
+
+    assert 'aria-label="Focused manual positions"' in html
+    assert "MANUAL POSITION · ADVISORY ONLY" in html
+    assert "Terpisah dari Open PAPER Positions" in html
+    assert "compact truth + current price, tanpa deep evidence" in html
+    assert "focusedPositionRows" in html
+    assert "+ Add Position" in html
+
+    assert 'fetch("/api/v2/focused-positions"' in js
+    assert 'deep_evidence_loaded !== false' in js
+    assert 'browser_binance_connections || 0' in js
+    assert "Focused Position added" in js
+
+
+def test_fpi6_add_position_modal_contains_watch_and_manual_truth_inputs():
+    html = _html()
+
+    assert 'id="focusedPositionAddDialog"' in html
+    assert 'value="ACTIVE_MANUAL_POSITION"' in html
+    assert 'value="WATCH_ONLY"' in html
+    assert 'id="focusedPositionSymbol"' in html
+    assert 'id="focusedPositionEntry"' in html
+    assert 'id="focusedPositionMode"' in html
+    assert 'value="SCALP_HOLD"' in html
+    assert 'id="focusedPositionEntryAt"' in html
+    assert 'id="focusedPositionQuantity"' in html
+    assert 'id="focusedPositionInvalidation"' in html
+    assert 'id="focusedPositionTargets"' in html
+    assert "Tidak membuat READY, PAPER position, BE instruction, atau live order." in html
+
+
+def test_fpi6_root_has_no_focused_detail_modal_yet():
+    html = _html()
+    assert "focusedPositionDetailDialog" not in html
+    assert "Open Candidate Workspace" not in html
+
+
+def test_fpi6_assets_are_versioned_together():
+    html = _html()
+    assert "/static/app.js?v=fpi6a1" in html
+    assert "/static/app.css?v=fpi6a1" in html
+
+
+def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
+    css = _css()
+    assert ".focused-position-table-wrap" in css
+    assert "max-height: 252px" in css
+    assert ".focused-position-dialog" in css
+    assert ".focused-position-form-grid" in css
+    assert "@media (max-width: 700px)" in css
+
+
+def test_fpi6_api_add_and_compact_list_are_separate_from_paper(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+
+    def fake_price(symbol: str):
+        assert symbol == "DYMUSDT"
+        return {
+            "symbol": symbol,
+            "price": 0.022627,
+            "observed_at_utc": "2026-10-05T03:20:00Z",
+            "source": "BINANCE_SPOT_REST_SYMBOL_PRICE_TICKER",
+            "stale": False,
+            "browser_binance_connections": 0,
+        }
+
+    monkeypatch.setattr(app_module.SPOT_ALERT_PRICE_CACHE, "snapshot", fake_price)
+
+    add = asyncio.run(
+        app_module.focused_positions_add(
+            _request(),
+            {
+                "position_type": "ACTIVE_MANUAL_POSITION",
+                "symbol": "DYMUSDT",
+                "actual_entry": 0.02057,
+                "entry_at": "2026-10-05T09:30:00+07:00",
+                "mode": "HOLD",
+                "quantity": 1000,
+                "initial_invalidation": 0.0194,
+                "targets": [0.022, 0.0245, 0.027],
+                "note": "manual operator position",
+            },
+        )
+    )
+    assert add.status_code == 201
+    body = _json_response(add)
+    assert body["status"] == "ADDED"
+    assert body["decision_authority"] == "NONE_CANONICAL"
+    assert body["execution_effect"] == "NONE"
+    assert body["canonical_ready_mutation"] is False
+    assert body["paper_mutation"] is False
+    assert body["be_mutation"] is False
+    assert body["live_order_change"] is False
+
+    payload = app_module.focused_positions_compact()
+    assert payload["model"] == "SPOT_V4_FOCUSED_POSITION_LIST_V1"
+    assert payload["active_count"] == 1
+    assert payload["deep_evidence_loaded"] is False
+    assert payload["browser_binance_connections"] == 0
+    assert payload["decision_authority"] == "MANUAL_ADVISORY"
+    assert payload["execution_effect"] == "NONE"
+    row = payload["rows"][0]
+    assert row["symbol"] == "DYMUSDT"
+    assert row["actual_entry"] == pytest.approx(0.02057)
+    assert row["current_price"] == pytest.approx(0.022627)
+    assert row["return_pct"] == pytest.approx(10.0)
+    assert row["monitor_status"] == "MONITORING"
+    assert row["intelligence_status"] == "SHADOW_NOT_ROOT_LOADED"
+    assert row["deep_evidence_loaded"] is False
+
+    assert (tmp_path / "focused/registry.json").exists()
+    assert (tmp_path / "focused/history.jsonl").exists()
+
+
+def test_fpi6_watch_only_does_not_require_trade_truth_or_price_fetch(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+
+    def forbidden_price(_symbol: str):
+        raise AssertionError("WATCH_ONLY must not request current price")
+
+    monkeypatch.setattr(app_module.SPOT_ALERT_PRICE_CACHE, "snapshot", forbidden_price)
+
+    add = asyncio.run(
+        app_module.focused_positions_add(
+            _request(),
+            {
+                "position_type": "WATCH_ONLY",
+                "symbol": "ONEUSDT",
+                "note": "watch only",
+            },
+        )
+    )
+    assert add.status_code == 201
+
+    payload = app_module.focused_positions_compact()
+    row = payload["rows"][0]
+    assert row["position_type"] == "WATCH_ONLY"
+    assert row["actual_entry"] is None
+    assert row["return_pct"] is None
+    assert row["price_status"] == "NOT_APPLICABLE"
+
+
+def test_fpi6_duplicate_active_symbol_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+    payload = {
+        "position_type": "WATCH_ONLY",
+        "symbol": "ARBUSDT",
+    }
+    first = asyncio.run(app_module.focused_positions_add(_request(), payload))
+    assert first.status_code == 201
+    duplicate = asyncio.run(app_module.focused_positions_add(_request(), payload))
+    assert duplicate.status_code == 400
+    assert _json_response(duplicate)["detail"] == "DUPLICATE_ACTIVE_SYMBOL"
+
+
+def test_fpi6_same_origin_guard_applies_to_add(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+    response = asyncio.run(
+        app_module.focused_positions_add(
+            _request("https://evil.example"),
+            {"position_type": "WATCH_ONLY", "symbol": "ONEUSDT"},
+        )
+    )
+    assert response.status_code == 403
+    assert _json_response(response)["detail"] == "SAME_ORIGIN_REQUIRED"

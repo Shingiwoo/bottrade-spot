@@ -24,6 +24,11 @@ from .custom_signal_store import (
     enqueue as enqueue_custom_signal,
     feed as custom_signal_feed,
 )
+from .focused_position_store import (
+    FocusedPositionStore,
+    FocusedPositionStoreError,
+    FocusedPositionValidationError,
+)
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -33,6 +38,10 @@ DISCOVERY = Path(os.environ.get("BS_PRESENTATION_DISCOVERY_FILE",
 CUSTOM_SIGNAL_ROOT = Path(os.environ.get(
     "SPOT_V4_CUSTOM_SIGNAL_ROOT",
     str(RESEARCH / "spot_v4_custom_signal_v1"),
+))
+FOCUSED_POSITION_ROOT = Path(os.environ.get(
+    "SPOT_V4_FOCUSED_POSITION_ROOT",
+    str(RESEARCH / "spot_v4_focused_position_intelligence_v1"),
 ))
 ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_FILE",
@@ -2461,6 +2470,167 @@ def custom_signal_notifications(limit: int = 20):
                 "decision_authority": "NONE",
                 "execution_effect": "NONE",
                 "signal_dev_mixed": False,
+            },
+        )
+
+
+def _focused_position_store():
+    return FocusedPositionStore(FOCUSED_POSITION_ROOT)
+
+
+def _focused_position_compact_row(row):
+    projected = {
+        "focused_position_id": row.get("focused_position_id"),
+        "position_type": row.get("position_type"),
+        "symbol": row.get("symbol"),
+        "actual_entry": row.get("actual_entry"),
+        "entry_at": row.get("entry_at"),
+        "mode": row.get("mode"),
+        "quantity": row.get("quantity"),
+        "initial_invalidation": row.get("initial_invalidation"),
+        "targets": list(row.get("targets") or []),
+        "note": row.get("note"),
+        "manual_tag": row.get("manual_tag"),
+        "status": row.get("status"),
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+        "current_price": None,
+        "return_pct": None,
+        "price_status": "NOT_APPLICABLE"
+        if row.get("position_type") == "WATCH_ONLY"
+        else "UNAVAILABLE",
+        "price_source": None,
+        "monitor_status": "MONITORING",
+        "intelligence_status": "SHADOW_NOT_ROOT_LOADED",
+        "deep_evidence_loaded": False,
+        "decision_authority": "NONE_CANONICAL",
+        "execution_effect": "NONE",
+    }
+    if row.get("position_type") != "ACTIVE_MANUAL_POSITION":
+        return projected
+
+    try:
+        price = SPOT_ALERT_PRICE_CACHE.snapshot(str(row.get("symbol") or ""))
+        current_price = float(price.get("price"))
+        entry = float(row.get("actual_entry"))
+        if current_price <= 0 or entry <= 0:
+            raise ValueError("PRICE_OR_ENTRY_INVALID")
+        projected["current_price"] = current_price
+        projected["return_pct"] = (current_price / entry - 1.0) * 100.0
+        projected["price_status"] = "STALE" if price.get("stale") else "FRESH"
+        projected["price_source"] = price.get("source")
+        projected["price_observed_at"] = price.get("observed_at_utc")
+    except (AlertPriceError, TypeError, ValueError, OSError) as exc:
+        projected["price_status"] = "UNAVAILABLE"
+        projected["price_error"] = type(exc).__name__
+    return projected
+
+
+@app.get("/api/v2/focused-positions")
+def focused_positions_compact():
+    try:
+        store = _focused_position_store()
+        rows = [_focused_position_compact_row(row) for row in store.read_active()]
+        unavailable_prices = sum(
+            1
+            for row in rows
+            if row.get("position_type") == "ACTIVE_MANUAL_POSITION"
+            and row.get("price_status") != "FRESH"
+        )
+        status = "EMPTY" if not rows else ("PARTIAL" if unavailable_prices else "FRESH")
+        return {
+            "model": "SPOT_V4_FOCUSED_POSITION_LIST_V1",
+            "schema_version": "1.0.0",
+            "status": status,
+            "updated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "active_count": len(rows),
+            "rows": rows,
+            "deep_evidence_loaded": False,
+            "browser_binance_connections": 0,
+            "decision_authority": "MANUAL_ADVISORY",
+            "execution_effect": "NONE",
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except (FocusedPositionStoreError, FocusedPositionValidationError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_LIST_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": f"FOCUSED_POSITION_LIST_UNAVAILABLE:{type(exc).__name__}",
+                "rows": [],
+                "active_count": 0,
+                "deep_evidence_loaded": False,
+                "browser_binance_connections": 0,
+                "decision_authority": "MANUAL_ADVISORY",
+                "execution_effect": "NONE",
+                "canonical_ready_mutation": False,
+                "paper_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            },
+        )
+
+
+@app.post("/api/v2/focused-positions")
+async def focused_positions_add(
+    request: Request,
+    body: dict[str, object] = Body(...),
+):
+    if not _same_origin_manual_action(request):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_INTAKE_V1",
+                "status": "REJECTED",
+                "detail": "SAME_ORIGIN_REQUIRED",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    try:
+        row = _focused_position_store().add(body)
+        return JSONResponse(
+            status_code=201,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_INTAKE_V1",
+                "schema_version": "1.0.0",
+                "status": "ADDED",
+                "row": row,
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+                "canonical_ready_mutation": False,
+                "paper_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            },
+        )
+    except FocusedPositionValidationError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_INTAKE_V1",
+                "schema_version": "1.0.0",
+                "status": "REJECTED",
+                "detail": str(exc),
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    except (FocusedPositionStoreError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_INTAKE_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": f"FOCUSED_POSITION_STORE_UNAVAILABLE:{type(exc).__name__}",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
             },
         )
 

@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-6 root Web UI
+
+- Moved Live Alert / Signal Notifications immediately below the header/status cards and placed Focused Positions directly below it, before Four Priority Candidates, per operator screenshot.
+- Added compact manual Focused Positions panel, 30-second refresh, and Add Position modal for WATCH_ONLY / ACTIVE_MANUAL_POSITION.
+- Added compact GET/POST /api/v2/focused-positions using FPI-1 registry; root load does not invoke deep FPI evidence/state logic.
+- Focused manual records remain separate from Open PAPER Positions and cannot mutate READY/PAPER/Telegram/BE/live orders.
+- Targeted FPI-6 tests passed 10/10; selected expanded regression passed 103 tests with one verified pre-existing stale Custom Signal schema assertion deselected.
+- Added root-only surgical exact-SHA cutover with rollback/parity/HTTP acceptance; production cutover pending merged SHA + sudo execution.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-5 fixture replay
 
 - Added deterministic FPI-5 replay covering five required positive fixtures and five negative controls.

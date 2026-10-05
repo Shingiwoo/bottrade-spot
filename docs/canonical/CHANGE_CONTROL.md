@@ -1798,3 +1798,28 @@ NEXT                         = FPI-6_ROOT_WEB_UI
 
 FPI-5 validates shadow-state mechanics only. Historical outcome facts remain
 research references and are prohibited as production state-engine inputs.
+
+
+## Presentation capability registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI6 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI6
+CHANGE_TYPE                  = MANUAL_ADVISORY_PRESENTATION_AND_REGISTRY_UI
+CANONICAL_BEHAVIOR_CHANGE    = NO
+ROOT_ORDER                   = LIVE_ALERT__FOCUSED_POSITIONS__FOUR_PRIORITY
+FOCUSED_POSITION_AUTHORITY   = USER_MANUAL_POSITION_ADVISORY
+DEEP_STATE_ROOT_LOAD         = NO
+OPEN_PAPER_SEPARATION        = ENFORCED
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+RUNTIME_DEPLOYMENT           = PENDING_EXACT_MERGED_SHA_ROOT_CUTOVER
+~~~
+
+FPI-6 changes presentation priority per the operator screenshot: Live Alert and
+Focused Positions are placed above the Primary-4 funnel. This placement
+supersedes the original FPI-6 two-column recommendation.
