@@ -1,3 +1,39 @@
+## Focused Position Intelligence V1 — FPI-6 Production Closeout
+
+~~~text
+CHANGE_ID                       = SPOT_V4_FPI6_PRODUCTION_CLOSEOUT_20261005
+STATUS                          = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                      = 911993c314a273331b21e915151c909b8cf9c34e
+CURRENT_PRESENTATION            = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/911993c314a273331b21e915151c909b8cf9c34e
+RECEIPT                         = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-911993c3-20261005T044218Z/deploy.receipt.txt
+ROLLBACK                        = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-911993c3-20261005T044218Z/rollback.sh
+CUTOVER_SCRIPT_EXACT_SHA        = PASS
+STAGE_PARITY                    = 44/44_PASS
+RELEASE_PARITY                  = 44/44_PASS
+RUNTIME_SOURCE_PARITY           = 44/44_PASS
+HTTP_ACCEPTANCE                 = PASS
+ROOT_ORDER                      = LIVE_ALERT__FOCUSED_POSITIONS__FOUR_PRIORITY
+LIVE_ALERT_SCHEMA               = 1.2.0_ACTIVE
+FOCUSED_ACTIVE_COUNT_AT_CUTOVER = 0
+OPEN_PAPER_BEFORE               = 1
+OPEN_PAPER_AFTER                = 1
+DEEP_FPI_INITIAL_LOAD           = NO
+BROWSER_BINANCE_CONNECTIONS     = 0
+UNIFIED_BS_RESTART              = NO
+SIGNAL_DEV_RESTART              = NO
+CUSTOM_SIGNAL_RESTART           = NO
+MI_RESTART                      = NO
+BE_TIMERS_ENABLED               = 0
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+CANONICAL_TELEGRAM_MUTATION     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEXT                            = FPI-7_FOCUSED_DETAIL_MODAL
+~~~
+
+Detailed closeout: docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI6_ROOT_WEB_UI_20261005.md
+
 ## FPI-6 stage-path variable repair
 
 ```text
