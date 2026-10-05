@@ -1,3 +1,21 @@
+## FPI-6 stage-path variable repair
+
+```text
+CHANGE_ID                    = SPOT_V4_FPI6_STAGE_PATH_VAR_FIX_V1
+FAILURE                      = SHORT_UNDERSCORE_UNBOUND_VARIABLE
+ROOT_CAUSE                   = AMBIGUOUS_SHELL_VARIABLE_CONCATENATION
+FIX                          = BRACED_SHORT_AND_STAMP
+RUNTIME_MUTATION_ON_FAIL     = NO
+UNDEFINED_UPPERCASE_VARS     = 0
+FPI6_RELEVANT_REGRESSION     = 100/100_PASS
+CANONICAL_BEHAVIOR_CHANGE    = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+OLD_DEPLOY_COMMANDS          = RETIRED
+```
 ## FPI-6 canonical cutover V2
 
 ```text
