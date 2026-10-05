@@ -358,6 +358,41 @@ def test_second_ignition_ready_when_confluence_exists_but_reacceleration_not_act
     assert "REACCELERATION_NOT_YET_ACTIVE" in state["reason_codes"]
 
 
+def test_stale_internal_sonar_is_not_consumed_for_second_ignition():
+    stale = _sonar(state="ARMED", reaccel=True)
+    stale["status"] = "STALE"
+    state = _eval(
+        candles=_healthy_candles(flow="STRONG"),
+        sonar=stale,
+    )
+    assert state["features"]["internal_sonar"]["available"] is False
+    assert state["features"]["internal_sonar"]["supportive"] is False
+    assert state["features"]["internal_sonar"]["reacceleration"] is False
+    assert state["state"] not in {
+        "CONTINUATION_READY",
+        "CONTINUATION_ACTIVE",
+        "SECOND_IGNITION_READY",
+        "SECOND_IGNITION_ACTIVE",
+    }
+
+
+def test_stale_optional_rs_and_positioning_are_not_consumed():
+    market, history = _market_rs(favorable=False, deteriorating=True)
+    market["status"] = "STALE"
+    positioning = _positioning(weakening=True)
+    positioning["status"] = "STALE"
+    state = _eval(
+        candles=_failed_reclaim_candles(flow="COLLAPSE"),
+        market=market,
+        history=history,
+        positioning=positioning,
+        sonar=_sonar(state="NORMAL"),
+    )
+    assert state["features"]["relative_strength"]["available"] is False
+    assert state["features"]["reservoir_flow"]["available"] is False
+    assert state["state"] != "EXIT_WARNING"
+
+
 def test_external_sonar_alone_cannot_extend_or_exit():
     market, history = _market_rs(favorable=True)
     state = _eval(
