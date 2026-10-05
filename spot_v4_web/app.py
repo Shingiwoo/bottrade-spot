@@ -79,6 +79,15 @@ ACCOUNT_PERFORMANCE_V2_ENABLED = os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_V2_ENABLED", "0"
 ).strip().lower() in {"1", "true", "yes", "on"}
 
+CAPITAL_ROTATION_ROOT = Path(os.environ.get(
+    "SPOT_V4_CAPITAL_ROTATION_ROOT",
+    str(RESEARCH / "spot_v4_capital_rotation_v1"),
+))
+CAPITAL_ROTATION_REPLAY_ROOT = Path(os.environ.get(
+    "SPOT_V4_CAPITAL_ROTATION_REPLAY_ROOT",
+    "/mnt/bottrade-data/market/binance/spot/capital_rotation_v1/replay",
+))
+
 TRANSIENT_SNAPSHOT_REASON = "CONSUMER_SNAPSHOT_IN_PROGRESS"
 TRANSIENT_SNAPSHOT_ATTEMPTS = 10
 TRANSIENT_SNAPSHOT_DELAY_SECONDS = 2.0
@@ -135,6 +144,11 @@ def sonar():
 @app.get("/research")
 def research():
     return FileResponse(STATIC / "research.html")
+
+
+@app.get("/capital-rotation")
+def capital_rotation():
+    return FileResponse(STATIC / "capital-rotation.html")
 
 
 @app.get("/sonar-v2")
@@ -1502,6 +1516,218 @@ def performance_latest(
         return _v2_unavailable_response(reason, model)
 
 
+
+
+
+
+def _capital_rotation_read(filename: str):
+    path = CAPITAL_ROTATION_ROOT / filename
+    payload = _load_json_file(path)
+    authority = payload.get("authority") if isinstance(payload.get("authority"), dict) else {}
+    if authority and str(authority.get("decision_authority") or "NONE").upper() != "NONE":
+        raise ValueError("CAPITAL_ROTATION_AUTHORITY_INVALID")
+    return payload
+
+
+def _capital_rotation_ui(payload):
+    projected = deepcopy(payload)
+    evaluated_at = _parse_utc(projected.get("evaluated_at"))
+    age_seconds = None
+    if evaluated_at is not None:
+        age_seconds = max(
+            0.0,
+            (datetime.now(timezone.utc) - evaluated_at).total_seconds(),
+        )
+    if age_seconds is None:
+        status = "UNKNOWN"
+    elif age_seconds <= 300:
+        status = "FRESH"
+    elif age_seconds <= 900:
+        status = "DEGRADED"
+    else:
+        status = "STALE"
+    projected["ui"] = {
+        "status": status,
+        "source_age_seconds": age_seconds,
+        "presentation_only": True,
+        "market_fetch": False,
+        "decision_authority": "NONE",
+        "execution_effect": "NONE",
+        "rotation_score_is_entry_authority": False,
+    }
+    return projected
+
+
+@app.get("/api/v2/capital-rotation")
+def capital_rotation_latest():
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_READ_MODEL_V1"
+    try:
+        payload = _capital_rotation_read("latest.json")
+        if payload.get("model") != "SPOT_V4_CAPITAL_ROTATION_SHADOW_V1":
+            raise ValueError("CAPITAL_ROTATION_MODEL_INVALID")
+        return _capital_rotation_ui(payload)
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "schema_version": "1.0.0",
+                "detail": f"CAPITAL_ROTATION_UNAVAILABLE:{type(exc).__name__}",
+                "candidates": [],
+                "sectors": [],
+                "ui": {
+                    "status": "UNAVAILABLE",
+                    "presentation_only": True,
+                    "market_fetch": False,
+                    "decision_authority": "NONE",
+                    "execution_effect": "NONE",
+                },
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/sectors")
+def capital_rotation_sectors():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("sector_map.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_SECTORS_UNAVAILABLE:{type(exc).__name__}",
+                "sectors": [],
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/candidates")
+def capital_rotation_candidates():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("candidates.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_CANDIDATES_UNAVAILABLE:{type(exc).__name__}",
+                "candidates": [],
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/health")
+def capital_rotation_health():
+    try:
+        return _capital_rotation_ui(_capital_rotation_read("health.json"))
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": f"CAPITAL_ROTATION_HEALTH_UNAVAILABLE:{type(exc).__name__}",
+                "status": "UNAVAILABLE",
+                "ui": {"status": "UNAVAILABLE", "decision_authority": "NONE"},
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/candidate/{symbol}")
+def capital_rotation_candidate(symbol: str):
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_CANDIDATE_V1"
+    try:
+        source = _capital_rotation_read("candidates.json")
+        wanted = str(symbol or "").strip().upper()
+        if not wanted.endswith("USDT"):
+            wanted += "USDT"
+        row = next(
+            (
+                item for item in (source.get("candidates") or [])
+                if isinstance(item, dict)
+                and str(item.get("symbol") or "").upper() == wanted
+            ),
+            None,
+        )
+        if row is None:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "detail": "CAPITAL_ROTATION_CANDIDATE_NOT_FOUND",
+                    "symbol": wanted,
+                },
+            )
+        return {
+            "model": model,
+            "schema_version": "1.0.0",
+            "evaluated_at": source.get("evaluated_at"),
+            "row": row,
+            "ui": {
+                "status": "FRESH",
+                "presentation_only": True,
+                "market_fetch": False,
+                "decision_authority": "NONE",
+                "execution_effect": "NONE",
+            },
+        }
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CAPITAL_ROTATION_CANDIDATE_UNAVAILABLE:{type(exc).__name__}",
+                "symbol": str(symbol or "").upper(),
+            },
+        )
+
+
+@app.get("/api/v2/capital-rotation/replay")
+def capital_rotation_replay(day: str):
+    model = "SPOT_V4_WEB_CAPITAL_ROTATION_REPLAY_V1"
+    try:
+        parsed = datetime.strptime(str(day), "%Y-%m-%d").date()
+        if parsed < datetime(2026, 1, 1).date():
+            raise ValueError("REPLAY_BEFORE_PRIMARY_WINDOW")
+        path = CAPITAL_ROTATION_REPLAY_ROOT / "summary" / f"{parsed.isoformat()}.json"
+        payload = _load_json_file(path)
+        if not payload:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "model": model,
+                    "detail": "CAPITAL_ROTATION_REPLAY_NOT_FOUND",
+                    "day": parsed.isoformat(),
+                },
+            )
+        projected = deepcopy(payload)
+        projected["model"] = model
+        projected["ui"] = {
+            "status": "HISTORICAL",
+            "presentation_only": True,
+            "market_fetch": False,
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "no_lookahead": bool(payload.get("no_lookahead")),
+            "future_outcome_read": bool(payload.get("future_outcome_read")),
+        }
+        return projected
+    except ValueError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": model,
+                "detail": str(exc),
+                "day": str(day),
+            },
+        )
+    except (OSError, json.JSONDecodeError, TypeError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": model,
+                "detail": f"CAPITAL_ROTATION_REPLAY_UNAVAILABLE:{type(exc).__name__}",
+                "day": str(day),
+            },
+        )
 
 
 @app.get("/api/v2/account/performance")
