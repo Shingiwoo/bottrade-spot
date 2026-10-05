@@ -1,3 +1,14 @@
+## 2026-10-05 — FPI-6 production cutover verified
+
+- Deployed FPI-6 Root Web UI from exact SHA `911993c314a273331b21e915151c909b8cf9c34e`.
+- Stage, immutable release and runtime full-tree parity all passed 44/44.
+- Production UI order verified as Live Alert -> Focused Positions -> Four Priority Candidates, with no duplicated Live Alert panel.
+- Focused compact API is active with deep evidence disabled, zero browser Binance connections and no READY/PAPER/BE/live-order mutation.
+- Open PAPER Positions count stayed 1 -> 1 across cutover; Live Alert remained active on schema 1.2.0.
+- Unified BS, Signal Dev PAPER and Custom Signal timers remained active/enabled; BE enabled timers remain zero.
+- Rollback and deployment receipt were created under the FPI-6 SentinelX deployment directory.
+- FPI-6 is now PRODUCTION ACTIVE / VERIFIED.
+
 ## 2026-10-05 — FPI-6 stage-path unbound-variable fix
 
 - Fixed canonical cutover V2 stage path from ambiguous `$SHORT_$STAMP` to braced `${SHORT}_${STAMP}`.
