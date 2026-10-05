@@ -1,3 +1,30 @@
+## FPI-6 two-column production closeout
+
+~~~text
+CHANGE_ID                        = SPOT_V4_FPI6_TWO_COLUMN_PRODUCTION_CLOSEOUT
+STATUS                           = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                       = 446ded907496182d0254d53de6c0e850b3a484d7
+CURRENT_PRESENTATION             = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/446ded907496182d0254d53de6c0e850b3a484d7
+RECEIPT                          = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-446ded90-20261005T051337Z/deploy.receipt.txt
+ROLLBACK                         = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-446ded90-20261005T051337Z/rollback.sh
+STAGE_PARITY                     = 44/44_PASS
+RELEASE_PARITY                   = 44/44_PASS
+RUNTIME_SOURCE_PARITY            = 44/44_PASS
+HTTP_ACCEPTANCE                  = PASS
+DESKTOP_TWO_COLUMN               = PASS
+MOBILE_STACK_BREAKPOINT          = PASS
+MODAL_USE_CASE_MODE_TOOLTIPS     = PASS
+TOP_NAV_TOOLTIP                  = NO
+OPEN_PAPER_COUNT                 = 1
+LIVE_ALERT_SCHEMA                = 1.2.0
+DEEP_FPI_INITIAL_LOAD            = NO
+BROWSER_BINANCE_CONNECTIONS      = 0
+READY_MUTATION                   = NO
+PAPER_MUTATION                   = NO
+CANONICAL_TELEGRAM_MUTATION      = NO
+BE_MUTATION                      = NO
+LIVE_ORDER_CHANGE                = NO
+~~~
 ## FPI-6 presentation correction — two-column + modal option help
 
 ~~~text
