@@ -866,3 +866,32 @@ CANONICAL_TELEGRAM_MUTATION=NO
 Automatic official-event collection does not create Telegram alerts, READY
 messages, or a second alert engine.
 CANONICAL_TELEGRAM_MUTATION=NO
+
+## Signal Dev Lifecycle Semantics VNext — 2026-10-05
+
+Status: **DEPLOYMENT_CANDIDATE**
+
+Signal Dev keeps the Lifecycle V3 transport invariant: one canonical episode uses one Telegram message and lifecycle changes edit that same message.
+
+Presentation classes now follow the actual PAPER economic state:
+
+- `READY` → `🔥 SIGNAL BARU · DEV/PAPER`
+- `OPEN` before TP1 → `📘 SIGNAL AKTIF · MENUNGGU TP1`
+- `CLOSED_PRE_TP1_FAILURE` → `🟠 PRE-TP1 FAILURE · DITUTUP`
+- `CLOSED_TP1` at TP1 → `✅ UPDATE TP1 · POSISI DITUTUP`
+- later TP2+ after `CLOSED_TP1` → `📊 OBSERVASI PASCA-EXIT · TPn`
+- `CLOSED_INVALID` → `🛑 SIGNAL DITUTUP · INVALID`
+
+`FULL_TP1_V1` is an economic close at TP1. Therefore a Signal Dev card whose PAPER exposure is already `CLOSED_TP1` must never render `RUNNER AKTIF`. Observation may continue after economic close, but later TP2+ or INVALID observations are explicitly labeled as post-exit observation.
+
+The footer `READY Kanonik: YA` is retired because it can be misread as the current lifecycle state after closure. It is replaced by `Plan Authority: CANONICAL BS READY`, which states provenance rather than current position state.
+
+### Custom Signal semantic firewall
+
+Custom Signal remains a separate manual/advisory plane with `decision_authority=NONE`, `execution_effect=NONE`, and `canonical_ready=false`.
+
+Every Custom Signal Telegram card must identify `NON-CANONICAL` and `BUKAN CANONICAL SIGNAL · NO EXECUTION AUTHORITY` near the top. The ambiguous phrase `SIGNAL · BS ENTRY` is retired from Custom Signal and replaced by `CUSTOM ALERT · BS READY · NON-CANONICAL`.
+
+Presentation revision refresh is bounded to currently active Signal Dev (`READY`/`OPEN`) and active Custom Signal notifications. Historical terminal cards are not mass-rewritten; they adopt the new semantics only on a future material lifecycle edit.
+
+This revision is presentation-only. It does not change BS decision authority, Canonical READY, entry/SL/TP geometry, PAPER settlement, BE, or live orders.
