@@ -112,7 +112,19 @@ exit-policy independence
 
 No old row is recalculated in fast-path mode.
 
-## 5. New observability
+## 5. Refresh contract version
+
+```text
+SPOT_V4_MULTI_HORIZON_OUTCOME_INCREMENTAL_REFRESH_V1
+1.0.0 -> 1.1.0
+
+A2 outcome dataset schema
+1.0.0 -> 1.0.0 (unchanged)
+```
+
+The version bump covers the additive refresh-mode/observability contract only.
+
+## 6. New observability
 
 `incremental_refresh` now includes:
 
@@ -132,7 +144,7 @@ NEW_ANCHORS_ONLY
 
 The normal scheduler remains `FULL_NONFINAL`.
 
-## 6. Deterministic validation
+## 7. Deterministic validation
 
 Exact branch validation on the VPS:
 
@@ -156,7 +168,7 @@ NEW_ANCHORS_ONLY:
   append new exact row
 ```
 
-## 7. Authority
+## 8. Authority
 
 ```text
 decision_authority = NONE
@@ -174,7 +186,7 @@ scheduled default mode change = NO
 new scheduler = NO
 ```
 
-## 8. Operational use
+## 9. Operational use
 
 This mode is intended for bounded research unblock only:
 
@@ -195,7 +207,7 @@ A2_EXACT_OUTCOME_MISSING = 0
 joined_row_count > 0
 ```
 
-## 9. Remaining F3 scaling issue
+## 10. Remaining F3 scaling issue
 
 This fast-path does **not** claim the regular hourly full refresh timeout is
 solved.
