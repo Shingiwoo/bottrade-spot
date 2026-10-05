@@ -176,7 +176,157 @@ A catalyst may be positive, neutral, priced-in, or sell-the-news. `CATALYST_EXIS
 
 ### 4.5 FLOW
 
-Suggested fields:
+The first implementation must distinguish two different evidence classes:
+
+```text
+A) BINANCE-NATIVE SPOT TAKER FLOW
+   = market-order aggressor imbalance inferred from Spot kline/trade data
+
+B) EXTERNAL / ENTITY FLOW
+   = exchange-wallet / treasury / bridge / labeled-entity movement
+```
+
+These are not semantically interchangeable.
+
+#### 4.5.1 Binance-native Spot taker-flow evidence
+
+Current BS/runtime already carries Binance Spot kline fields including quote
+volume and taker-buy quote volume. The existing codebase also has a kline-based
+CVD proxy and taker-buy ratios. Therefore the default implementation is
+**reuse-first** and must not create a second provider loop.
+
+Canonical research model name:
+
+```text
+BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1
+```
+
+Important semantic boundary:
+
+```text
+taker delta / buy ratio
+!= literal capital inflow or outflow
+!= net new money entering/leaving an asset
+```
+
+A Spot trade always has a buyer and seller. This evidence measures which side
+is the aggressor / liquidity taker. UI copy may use a trader-friendly
+"Capital Flow Radar" label, but stored research fields and BS reasoning must use
+*taker flow*, *aggression* or *imbalance* terminology.
+
+Per-window fields should be derived from **closed bars only**:
+
+```text
+5m
+15m
+30m
+1h
+```
+
+Preferred reuse path:
+
+```text
+existing closed 5m Binance Spot bars
+-> 5m  = 1 bar
+-> 15m = 3 bars
+-> 30m = 6 bars
+-> 1h  = 12 bars
+```
+
+Do not add separate 15m/30m/1h network requests when the same causal window can
+be derived safely from the existing 5m source.
+
+Suggested per-window schema:
+
+```text
+taker_buy_quote_usdt
+taker_sell_quote_usdt
+taker_delta_quote_usdt
+taker_buy_ratio
+taker_imbalance_pct
+quote_volume_usdt
+rvol
+bar_count
+window_start_at
+window_end_at
+```
+
+Definitions:
+
+```text
+taker_sell_quote
+= quote_volume - taker_buy_quote
+
+taker_delta_quote
+= taker_buy_quote - taker_sell_quote
+= 2 * taker_buy_quote - quote_volume
+
+taker_buy_ratio
+= taker_buy_quote / quote_volume
+
+taker_imbalance_pct
+= 2 * taker_buy_ratio - 1
+```
+
+Raw USDT delta must be retained for observability, but **must not be the primary
+cross-symbol ranking value** because symbol liquidity differs materially.
+
+Add transition evidence:
+
+```text
+imbalance_5m_vs_15m
+imbalance_15m_vs_30m
+imbalance_30m_vs_1h
+delta_slope
+buy_ratio_slope
+volume_acceleration
+rvol_acceleration
+positive_flow_bars
+negative_flow_bars
+flow_sign_changes
+price_vs_flow_divergence
+rs_vs_flow_divergence
+```
+
+Research-only state taxonomy:
+
+```text
+STRONG_BUY_AGGRESSION
+BUY_AGGRESSION
+TURNING_BUY_AGGRESSION
+NEUTRAL
+TURNING_SELL_AGGRESSION
+SELL_AGGRESSION
+STRONG_SELL_AGGRESSION
+```
+
+Thresholds are intentionally **not frozen in this documentation PR**. They must
+be learned/reviewed from historical distribution plus forward evidence by
+liquidity/regime bucket. A single buy-ratio threshold must not become an
+automatic BUY/SELL rule.
+
+Minimum provenance:
+
+```text
+source = BINANCE_SPOT_KLINE
+proxy_type = KLINE_TAKER_FLOW
+source_snapshot_id
+source_bar_close
+observed_at
+decision_at
+closed_bar_only = true
+future_data_read = false
+```
+
+The point-in-time invariant remains:
+
+```text
+source_bar_close <= observed_at <= decision_at
+```
+
+#### 4.5.2 External / entity flow
+
+Suggested fields remain:
 
 ```text
 spot_volume_acceleration
@@ -188,7 +338,9 @@ flow_confidence
 flow_observed_at
 ```
 
-Large transfers must be classified before interpretation. Exchange wallet, custodian, market maker, treasury, bridge, vesting and ordinary whale wallets are not semantically equivalent.
+Large transfers must be classified before interpretation. Exchange wallet,
+custodian, market maker, treasury, bridge, vesting and ordinary whale wallets
+are not semantically equivalent.
 
 ### 4.6 SECURITY_RISK
 
@@ -259,7 +411,9 @@ Official Binance references rechecked for this plan:
 
 Relevant current Binance facts for implementation:
 
-- public Spot endpoints include order book, trades, klines, rolling-window stats, 24h ticker and book ticker;
+- public Spot endpoints include order book, trades, aggregate trades, klines, rolling-window stats, 24h ticker and book ticker;
+- Spot kline payloads expose quote volume plus taker-buy base/quote volume, which is sufficient for a bounded kline-based taker-aggression proxy;
+- aggregate trades can provide more granular aggressor-side validation, but are not required for the first bounded flow implementation;
 - endpoint request weights vary and must be budgeted;
 - Binance's published token-evaluation framework includes development, market activity, tokenomics/supply, liquidity/order-book health, security, team integrity/transparency and compliance;
 - Binance's 2026 market-maker guidance explicitly distinguishes real liquidity/depth from raw volume.
@@ -382,6 +536,16 @@ automatic_promotion      = false
 - no per-symbol unbounded polling loop;
 - validate stale/missing behavior.
 
+### AI-R1A — Binance Spot taker-flow standardization
+
+- inventory and reuse existing `quote_volume`, `taker_buy_quote`, CVD-proxy and taker-ratio sources already present in BS;
+- derive 5m / 15m / 30m / 1h windows from the same closed-bar source when possible;
+- store raw USDT delta plus normalized imbalance and volume/RVOL context;
+- add acceleration, persistence and divergence evidence without assigning BUY/SELL authority;
+- expose explicit `KLINE_TAKER_FLOW` provenance so it cannot be confused with trade-level CVD or wallet/entity capital flow;
+- add **zero** new scheduler and **zero** new market request by default;
+- hand cross-sectional normalized flow evidence to Sector Rotation research rather than creating a competing ranking owner.
+
 ### AI-R2 — Tokenomics / project / catalyst normalization
 
 - freeze provider-neutral schemas first;
@@ -408,6 +572,9 @@ liquidity/executability quality
 capture efficiency
 risk / MAE separation
 catalyst freshness discrimination
+spot taker-flow transition separation
+flow + RS + structure interaction
+cross-sectional normalized-flow usefulness
 ```
 
 Do not optimize thresholds on the same cohort used to discover the hypothesis.
@@ -500,6 +667,9 @@ DO NOT add 17 hard gates
 DO NOT use rank as a qualification rule
 DO NOT use market cap alone as size/quality proxy
 DO NOT interpret transfer as whale buy without entity classification
+DO NOT label kline taker delta as literal net capital inflow/outflow
+DO NOT rank symbols primarily by raw taker-delta USDT without liquidity normalization
+DO NOT create a second Spot-flow collector when existing closed-bar evidence is sufficient
 DO NOT make BTC.D a standalone altcoin gate
 DO NOT let catalyst override causal technical failure
 DO NOT allow research annotation to fill canonical fields
@@ -570,10 +740,10 @@ Boundary:
 
 ```text
 ASSET_INTELLIGENCE
-= project / tokenomics / liquidity / catalyst / flow / security
+= project / tokenomics / liquidity / catalyst / asset-level taker flow / entity flow / security
 
 SECTOR_ROTATION_INTELLIGENCE
-= breadth / participation / leader / follower / rotation maturity
+= breadth / participation / leader / follower / normalized cross-sectional taker-flow transition / rotation maturity
 ```
 
 They may converge as BS research context, but neither becomes a BUY/READY owner merely by being present.
