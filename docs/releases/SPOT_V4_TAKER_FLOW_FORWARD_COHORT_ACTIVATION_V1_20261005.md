@@ -313,3 +313,65 @@ The first genuinely post-watermark row, not this smoke row, is the next evidence
 milestone.
 
 No promotion review is allowed before the declared review gate.
+
+
+## 11. First genuine post-watermark exact join — 2026-10-05
+
+Two Canonical READY decisions appeared after the frozen watermark:
+
+```text
+decision_at = 2026-10-05T13:20:46.529539Z
+
+ESPUSDT
+BSP-050ca15df93f42c485c1ebb5
+
+RSRUSDT
+BSP-632f75a117c022bb513e351c
+```
+
+Causal Snapshot V1.1:
+
+```text
+processed = 2
+errors = 0
+schema = 1.1.0
+future_data_read = false
+```
+
+Observed flow states:
+
+```text
+ESPUSDT = MIXED_UNCALIBRATED
+RSRUSDT = BUY_AGGRESSION
+```
+
+Initial evaluator attempt correctly exposed a stale A2 dependency:
+
+```text
+A2_EXACT_OUTCOME_MISSING = 2
+joined = 0
+```
+
+After the bounded A2 new-anchor fast-path appended the missing exact outcome
+identities:
+
+```text
+A2 rows = 2080
+A2_EXACT_OUTCOME_MISSING = 0
+joined_row_count = 2
+exclusions = {}
+```
+
+Both rows remain immature/partial. They are evidence registration only, not an
+edge conclusion.
+
+```text
+6H review gate:
+TURNING_BUY_AGGRESSION = 0 / 30 mature-complete
+NON_TURNING_BUY_CONTROL = 0 / 30 mature-complete
+
+promotion_authorized = false
+```
+
+Receipt SHA256:
+`19687e500982c0e13f79a9a631ca1210de3b6c766e5cb191af919d51432b434c`.
