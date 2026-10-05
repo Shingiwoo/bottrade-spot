@@ -1,3 +1,13 @@
+## 2026-10-05 — Spot taker-flow forward cohort runtime activation
+
+- Deployed the validated taker-flow research chain from exact Git SHA `f756c15818df9d7a3aa53eea55951fd52dd7edf0` with 5/5 runtime hash parity and runtime `py_compile` PASS.
+- Preserved the historical Causal Snapshot 1.0 dataset and activated a separate forward cohort root at `research/spot_v4_taker_flow_forward_cohort_v1`.
+- Froze forward watermark `2026-10-05T13:16:30.476482790Z` before the first bounded snapshot/evaluator run.
+- First Causal Snapshot V1.1 run produced 1 FAST row with populated 5M/15M/30M/1H taker-flow evidence and zero errors.
+- First evaluator cycle returned `KEEP_COLLECTING_FORWARD_EVIDENCE`, joined 0 rows, and excluded the smoke row as `PRE_ACTIVATION=1`; historical data was not relabelled as forward evidence.
+- No new scheduler/service was created; Unified BS, Signal Dev PAPER and Custom Signal timers remained active/enabled.
+- No Discovery/Lane/Strategy/Profile/Entry/Qualification/Target/READY/PAPER/Telegram/BE/LIVE authority changed.
+
 ## 2026-10-05 — Spot taker-flow forward evaluator V1
 
 - Added research-only `SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1` joining Causal Feature Snapshot V1.1 to exact A2 multi-horizon outcomes and optional R4 TP1/STOP outcomes.
