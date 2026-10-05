@@ -1,6 +1,6 @@
 # Spot V4 — Taker Flow Causal Integration V1
 
-Status: **SOURCE READY / RESEARCH ONLY / VALIDATION PENDING**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / NO PRODUCTION PROMOTION**
 
 Date: **2026-10-05**
 
@@ -191,20 +191,36 @@ tests/test_spot_v4_causal_feature_snapshot_v1.py
 .github/workflows/spot-taker-flow-evidence-v1.yml
 ```
 
-## 9. Validation gate
+## 9. Validation result
 
-Required before merge:
+Final targeted CI on the causal-integration head:
 
 ```text
 py_compile = PASS
-flow evidence tests = PASS
-causal snapshot tests = PASS
-SOP packet regression = PASS
+
+focused pytest = 22 / 22 PASS
+covered:
+- Binance Spot taker-flow evidence
+- Causal Feature Snapshot V1.1
+- SOP Analysis Data Packet V2 regression
+
 Canonical Governance = PASS
 Documentation Sync = PASS
 ```
 
-Production runtime deployment is outside this tranche.
+Additional causal acceptance:
+
+```text
+closed 5m only = PASS
+future/open 5m exclusion = PASS
+flow symbol identity binding = PASS
+flow decision_at binding = PASS
+flow observed_at binding = PASS
+decision_authority NONE = PASS
+new_market_request false = PASS
+```
+
+Production runtime deployment remains outside this tranche.
 
 ## 10. Next bounded engineering task
 
