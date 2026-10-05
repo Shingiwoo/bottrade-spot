@@ -1,3 +1,27 @@
+## Focused compact columns + WIB timestamp production closeout
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_COMPACT_COLUMNS_WIB_TIME_CLOSEOUT
+STATUS                        = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                    = 7273b52999b9786139343bfce4887b55dbef4aa8
+CURRENT_PRESENTATION          = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/7273b52999b9786139343bfce4887b55dbef4aa8
+RECEIPT                       = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-7273b529-20261005T083649Z/deploy.receipt.txt
+ROLLBACK                      = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-7273b529-20261005T083649Z/rollback.sh
+STAGE_PARITY                  = 44/44_PASS
+RELEASE_PARITY                = 44/44_PASS
+RUNTIME_SOURCE_PARITY         = 44/44_PASS
+HTTP_ACCEPTANCE               = PASS
+COMPACT_COLUMN_LAYOUT         = PASS
+UPDATED_TWO_LINE_WIB          = PASS
+NORMAL_ZOOM_OPERATOR_CHECK    = PASS
+EDIT_STOP_UI_PRESERVED        = YES
+FOCUSED_ACTIVE_COUNT          = 2
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## Focused Positions compact columns + split WIB timestamp
 
 ~~~text
