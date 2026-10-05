@@ -25,8 +25,10 @@ if str(ROOT) not in sys.path:
 from screener_v33.spot_v4.capital_rotation_history_v1 import (
     DECISION_AUTHORITY,
     EXECUTION_EFFECT,
+    FULL_UNIVERSE_INTERVALS,
     INTERVALS,
     MODEL,
+    TARGETED_INTERVALS,
     PRIMARY_REPLAY_START,
     SCHEMA_VERSION,
     SELF_DOWNLOAD_START,
@@ -85,7 +87,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--state-root", type=Path)
     p.add_argument("--start", type=parse_date, default=SELF_DOWNLOAD_START)
     p.add_argument("--archive-end", type=parse_date, default=default_archive_end())
-    p.add_argument("--intervals", default="1h,1d")
+    p.add_argument("--intervals", default=",".join(FULL_UNIVERSE_INTERVALS))
     p.add_argument("--symbols", nargs="*")
     p.add_argument("--symbol-file", type=Path)
     p.add_argument("--max-symbols", type=int, default=0)
@@ -139,6 +141,12 @@ def main() -> int:
     bad = [item for item in intervals if item not in INTERVALS]
     if bad or not intervals:
         raise SystemExit(f"INTERVALS_INVALID:{bad or intervals}")
+    if any(item in TARGETED_INTERVALS for item in intervals) and not (
+        args.symbols or args.symbol_file
+    ):
+        raise SystemExit(
+            "TARGETED_MICRO_INTERVALS_REQUIRE_EXPLICIT_SYMBOLS_OR_SYMBOL_FILE"
+        )
 
     state_root = args.state_root or (args.data_root / DEFAULT_STATE_REL)
     symbols, symbol_source = load_symbols(args)

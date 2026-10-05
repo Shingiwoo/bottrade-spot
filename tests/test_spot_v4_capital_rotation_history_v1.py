@@ -157,3 +157,25 @@ def test_latest_closed_open_time_never_includes_active_bar():
     assert datetime.fromtimestamp(day / 1000, tz=UTC) == datetime(
         2026, 10, 5, 0, 0, tzinfo=UTC
     )
+
+
+def test_latest_closed_micro_intervals_exclude_active_bar():
+    now = datetime(2026, 10, 6, 4, 37, 42, tzinfo=UTC)
+    five = history.latest_closed_open_ms("5m", now)
+    fifteen = history.latest_closed_open_ms("15m", now)
+    assert datetime.fromtimestamp(five / 1000, tz=UTC) == datetime(
+        2026, 10, 6, 4, 30, tzinfo=UTC
+    )
+    assert datetime.fromtimestamp(fifteen / 1000, tz=UTC) == datetime(
+        2026, 10, 6, 4, 15, tzinfo=UTC
+    )
+
+
+def test_archive_url_supports_targeted_micro_intervals():
+    period = history.ArchivePeriod("monthly", "2026-09")
+    assert history.archive_url("ARBUSDT", "5m", period).endswith(
+        "/ARBUSDT/5m/ARBUSDT-5m-2026-09.zip"
+    )
+    assert history.archive_url("ARBUSDT", "15m", period).endswith(
+        "/ARBUSDT/15m/ARBUSDT-15m-2026-09.zip"
+    )

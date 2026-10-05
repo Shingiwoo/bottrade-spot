@@ -34,7 +34,9 @@ EXECUTION_EFFECT = "NONE"
 
 SELF_DOWNLOAD_START = date(2025, 9, 1)
 PRIMARY_REPLAY_START = date(2026, 1, 1)
-INTERVALS = ("1h", "1d")
+FULL_UNIVERSE_INTERVALS = ("1h", "1d")
+TARGETED_INTERVALS = ("5m", "15m")
+INTERVALS = TARGETED_INTERVALS + FULL_UNIVERSE_INTERVALS
 S3_LIST_BASE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 DATA_BASE = "https://data.binance.vision/"
 REST_BASE = "https://api.binance.com"
@@ -58,6 +60,8 @@ KLINE_FIELDS = (
 )
 
 _INTERVAL_MS = {
+    "5m": 5 * 60 * 1000,
+    "15m": 15 * 60 * 1000,
     "1h": 60 * 60 * 1000,
     "1d": 24 * 60 * 60 * 1000,
 }
@@ -416,6 +420,11 @@ def fetch_rest_tail(
 
 def latest_closed_open_ms(interval: str, now: datetime | None = None) -> int:
     stamp = (now or datetime.now(UTC)).astimezone(UTC)
+    if interval in {"5m", "15m"}:
+        minutes = 5 if interval == "5m" else 15
+        minute = (stamp.minute // minutes) * minutes
+        current = stamp.replace(minute=minute, second=0, microsecond=0)
+        return int((current - timedelta(minutes=minutes)).timestamp() * 1000)
     if interval == "1h":
         current = stamp.replace(minute=0, second=0, microsecond=0)
         return int((current - timedelta(hours=1)).timestamp() * 1000)
