@@ -1,3 +1,11 @@
+## 2026-10-05 — Telegram lifecycle semantics VNext
+
+- Signal Dev presentation now distinguishes SIGNAL BARU, active pre-TP1, PRE-TP1 failure close, TP1 economic close, and post-exit TP2+ observation.
+- `FULL_TP1_V1` economic close can no longer render as `RUNNER AKTIF`.
+- `READY Kanonik: YA` is replaced by `Plan Authority: CANONICAL BS READY` so provenance is not confused with current lifecycle state.
+- Custom Signal headers now lead with `NON-CANONICAL` and `NO EXECUTION AUTHORITY`; ambiguous `SIGNAL · BS ENTRY` wording is retired.
+- One-episode/one-message edit-in-place lifecycle remains unchanged.
+- No BS/READY/entry/SL/TP/PAPER-settlement/BE/LIVE-order logic changed.
 ## 2026-10-05 — Signal Dev FAST stale-plan rearm guard production acceptance
 
 - Merged implementation PR #829 at exact SHA `baa10f0f68f8a381c41dcc38fc3d33660cd174e1`.
