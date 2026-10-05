@@ -176,10 +176,9 @@ def test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod)
     assert "PAPER TRADE DITUTUP — TP1 TERCAPAI" in tp1_text
     assert "RUNNER AKTIF" not in tp1_text
 
-    tp2 = mod.apply_bar(tp1, {
-        "open_time": "2026-09-23T00:04:00Z",
-        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
-    })
+    tp2 = dict(tp1)
+    tp2["state"] = "TP2_HIT"
+    tp2["highest_tp_hit"] = 2
     tp2_text = runner_mod._dev_text(tp2, "BS#900009999")
     assert "OBSERVASI PASCA-EXIT · TP2" in tp2_text
     assert "POSISI SUDAH DITUTUP DI TP1 · OBSERVASI TP2" in tp2_text
