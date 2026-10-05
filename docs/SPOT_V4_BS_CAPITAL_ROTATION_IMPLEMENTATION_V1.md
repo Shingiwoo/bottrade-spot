@@ -981,3 +981,82 @@ V1 is ready for shadow when:
 - post-cutover local collection is active;
 - no production entry authority is changed.
 
+---
+
+## 22. Free-first source policy
+
+Capital Rotation V1 MUST be implementable without a paid historical-data subscription.
+
+Preferred source order:
+
+~~~text
+1. CryptoDataDownload
+   - free prebuilt Binance spot daily/hourly CSV
+   - use as historical bootstrap/enrichment where license permits
+   - retain source/license provenance
+
+2. Binance public historical data
+   - free authoritative exchange-specific fallback/verification
+   - use targeted downloads, not permanent full raw archive
+
+3. Coin Metrics Community API
+   - free/keyless community endpoints
+   - use only where required metrics/markets are covered
+
+4. CoinMarketCap historical snapshots/API
+   - OPTIONAL enrichment only
+   - do not make V1 dependent on paid historical depth
+~~~
+
+Important:
+
+~~~text
+CMC Basic free historical depth is insufficient for the full 2024→2026 replay target.
+Therefore CMC historical API is NOT a V1 dependency.
+~~~
+
+If a public website exposes historical pages but does not provide an automation-friendly/free API contract, do not make scraping that site a critical production dependency.
+
+Source adapter interface must allow replacement:
+
+~~~text
+HistoricalBootstrapSource
+  → fetch_snapshot/date-range
+  → normalize
+  → provenance
+  → coverage
+~~~
+
+So V1 can ship with free sources first and later add paid or richer sources without changing the Capital Rotation scoring engine.
+
+### Licensing guardrail
+
+Every adapter must persist:
+
+~~~text
+source_id
+source_url/base
+license_or_terms
+commercial_use_flag
+retrieved_at
+source_timestamp
+checksum/hash where available
+~~~
+
+If a source license is incompatible with the intended production/commercial use, it may be used only for research/validation according to its terms and must not become the canonical production dependency.
+
+### Development priority
+
+Do not spend implementation time reconstructing data that already exists in a usable preprocessed form.
+
+Preferred path:
+
+~~~text
+prebuilt historical dataset
+→ normalize
+→ derive required features
+→ validate against Binance sample
+→ discard raw cache
+→ continue with canonical local collection
+~~~
+
