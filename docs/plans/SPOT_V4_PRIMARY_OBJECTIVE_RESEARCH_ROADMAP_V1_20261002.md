@@ -1337,3 +1337,37 @@ runtime deployment = NONE
 forward validation = NOT STARTED
 ```
 
+
+
+### Taker-flow forward cohort activation closeout — 2026-10-05
+
+```text
+TAKER_FLOW_FORWARD_COHORT_ACTIVATION_V1 = COMPLETE
+
+DEPLOY_SHA = f756c15818df9d7a3aa53eea55951fd52dd7edf0
+runtime parity = 5/5 PASS
+runtime py_compile = PASS
+
+activation_at = 2026-10-05T13:16:30.476482790Z
+
+first Causal Snapshot V1.1:
+rows = 1
+errors = 0
+flow field = PASS
+
+first evaluator:
+status = KEEP_COLLECTING_FORWARD_EVIDENCE
+joined = 0
+PRE_ACTIVATION = 1
+
+new scheduler = NO
+new service = NO
+canonical authority = NONE
+```
+
+The first smoke row predates the activation watermark and was correctly
+excluded. The next research milestone is the first exact post-watermark joined
+row, followed by collection toward 30 mature-complete 6H rows per primary arm.
+
+Document:
+`docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_COHORT_ACTIVATION_V1_20261005.md`
