@@ -1,3 +1,13 @@
+## 2026-10-05 — Binance Spot taker-flow evidence V1 research source
+
+- Added research-only `BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1` using existing closed Binance Spot 5m kline `quote_volume` and `taker_buy_quote` fields.
+- Standardized causal 5m/15m/30m/1h taker buy/sell notional, delta, buy ratio, normalized imbalance, RVOL, acceleration and persistence evidence.
+- Added explicit research-only turning-buy / turning-sell aggression transition flags without calibrated strong-state thresholds.
+- Added normalized cross-sectional imbalance/acceleration percentiles and rotation rank; raw USDT taker delta is not the primary cross-symbol rank.
+- Extended SOP Analysis Data Packet with `flow_positioning.spot.taker_flow_v1` by reusing its already-fetched 5m bars; no new Binance market request or scheduler.
+- Taker flow is explicitly aggressor/liquidity-taker evidence, not literal net capital inflow/outflow and not BUY/SELL authority.
+- No admission, Lane, Strategy, Profile, Entry, Qualification, Target/Exit, READY, PAPER, Telegram, BE or LIVE-order mutation.
+
 ## 2026-10-05 — Focused Positions no-horizontal-scroll production verified
 
 - Deployed exact SHA 476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e.
