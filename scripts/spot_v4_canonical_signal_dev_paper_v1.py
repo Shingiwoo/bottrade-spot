@@ -481,6 +481,7 @@ def _telegram_presentation_needs_refresh(
     prior = (state.get("messages") or {}).get(signal_id)
     return bool(
         isinstance(prior, Mapping)
+        and position_state(signal) in {"READY", "OPEN"}
         and prior.get("presentation_model") != PRESENTATION_MODEL
     )
 
