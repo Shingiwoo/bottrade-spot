@@ -172,8 +172,8 @@ def test_fpi6_root_has_no_focused_detail_modal_yet():
 
 def test_fpi6_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6a4" in html
-    assert "/static/app.css?v=fpi6a4" in html
+    assert "/static/app.js?v=fpi6a5" in html
+    assert "/static/app.css?v=fpi6a5" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -189,7 +189,7 @@ def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_ti
     js = _js()
 
     for token in (
-        "min-width: 660px;",
+        "min-width: 0;",
         "width: 24%;",
         "width: 14%;",
         "width: 17%;",
@@ -209,6 +209,23 @@ def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_ti
     assert 'updated.className = "focused-updated-cell"' in js
     assert 'updatedDate.className = "focused-updated-date"' in js
     assert 'updatedTime.className = "focused-updated-time"' in js
+
+
+def test_fpi6_focused_table_has_no_horizontal_scroll_contract():
+    css = _css()
+
+    assert ".focused-position-table-wrap" in css
+    assert "overflow-y: auto;" in css
+    assert "overflow-x: hidden;" in css
+    assert "min-width: 0;" in css
+    assert "min-width: 660px;" not in css
+    assert "min-width: 620px;" not in css
+    assert ".focused-position-table td {" in css
+    assert "overflow-wrap: anywhere;" in css
+    assert ".focused-position-actions {" in css
+    assert "flex-direction: column;" in css
+    assert "min-width: 24px;" in css
+    assert "font-size: 6.5px;" in css
 
 
 def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
