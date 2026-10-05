@@ -613,7 +613,7 @@ def _bf_reference(
             "live_decision_source": False,
         },
         source_path=str(bf_cache_root),
-        force_status="FRESH",
+        force_status="AVAILABLE_REFERENCE",
     )
 
 
@@ -664,32 +664,15 @@ def _candle_sources(
     return out
 
 
-def _data_quality(sources: list[Mapping[str, Any]]) -> str:
-    critical = [
-        source for source in sources
-        if source.get("source_id") in {
-            "CURRENT_MARKET_PRICE",
-            "BS_MARKET_STREAM",
-            "BS_UNIFIED_ATTENTION_SONAR_CURRENT_PRICE",
-            "BINANCE_SPOT_KLINE_CACHE_5M",
-            "BINANCE_SPOT_KLINE_CACHE_15M",
-            "BINANCE_SPOT_KLINE_CACHE_1H",
-        }
-    ]
-    if any(source.get("status") == "STALE" for source in critical):
+def _data_quality(
+    sources: list[Mapping[str, Any]],
+    *,
+    market_price: Mapping[str, Any],
+    candles: Mapping[str, Mapping[str, Any]],
+) -> str:
+    if market_price.get("status") != "FRESH":
         return "DATA_STALE"
-    market_price = next(
-        (
-            source for source in sources
-            if source.get("source_id") in {
-                "CURRENT_MARKET_PRICE",
-                "BS_MARKET_STREAM",
-                "BS_UNIFIED_ATTENTION_SONAR_CURRENT_PRICE",
-            }
-        ),
-        None,
-    )
-    if market_price is None or market_price.get("status") != "FRESH":
+    if any(source.get("status") == "STALE" for source in candles.values()):
         return "DATA_STALE"
     if any(source.get("status") != "FRESH" for source in sources):
         return "DATA_PARTIAL"
@@ -976,7 +959,11 @@ class FocusedPositionEvidenceAdapter:
             },
             "source_priority_contract": deepcopy(SOURCE_PRIORITY_CONTRACT),
             "source_summary": source_summary,
-            "data_quality": _data_quality(sources),
+            "data_quality": _data_quality(
+                sources,
+                market_price=market_price,
+                candles=candles,
+            ),
             "recommendation": None,
             "state_engine_applied": False,
             "synthetic_evidence": False,
