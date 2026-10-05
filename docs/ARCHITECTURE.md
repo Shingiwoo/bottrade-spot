@@ -312,3 +312,13 @@ raw Early Entry source
 
 `origin_observability` is diagnostic only. Immutable EPLR plans and P4
 admission remain unchanged.
+
+## Focused Position Intelligence FPI-8 event boundary — 2026-10-05
+
+Focused Position state remains SHADOW advisory. FPI-8 adds a presentation-only event edge:
+
+`FPI compact observer -> material transition projector -> bounded focused event store -> existing Live Alert feed`
+
+Only SECOND IGNITION, PROTECT, EXIT WARN, EXIT, and DATA STALE are event-worthy. The first observed state is a baseline, not an event, and equal material-state families are deduplicated. Every projected row is marked `FOCUSED POSITION · MANUAL`, with Telegram disabled and no Canonical Signal / Signal Dev identity.
+
+The projector reuses the existing 60-second Web observer and existing evidence sources. It introduces no systemd timer, new market collector, browser Binance connection, READY/PAPER mutation, BE path, or live-order authority.
