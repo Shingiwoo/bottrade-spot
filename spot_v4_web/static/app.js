@@ -3933,11 +3933,29 @@ function renderFocusedPositions(payload) {
 
       const monitoring = document.createElement("td");
       const badge = document.createElement("span");
-      badge.className = "focused-monitor-badge";
-      badge.textContent = "MONITORING";
+      const intelligenceStatus = String(row.intelligence_status || "SHADOW_WARMING_UP").toUpperCase();
+      const shadowState = String(row.shadow_ui_state || "").toUpperCase();
+      const displayState = intelligenceStatus === "SHADOW_STALE"
+        ? "WATCH"
+        : shadowState || (row.position_type === "WATCH_ONLY" ? "WATCH" : "WARMING");
+      badge.className = "focused-monitor-badge focused-shadow-state";
+      badge.dataset.state = displayState.replaceAll(" ", "_");
+      badge.textContent = displayState;
+      badge.title = [
+        "SHADOW ONLY",
+        row.shadow_internal_state ? "Internal: " + String(row.shadow_internal_state) : "",
+        row.shadow_confidence ? "Confidence: " + String(row.shadow_confidence) : "",
+      ].filter(Boolean).join(" · ");
       monitoring.appendChild(badge);
+
       const advisory = document.createElement("small");
-      advisory.textContent = "MANUAL · advisory";
+      advisory.className = "focused-shadow-intelligence";
+      const summary = intelligenceStatus === "SHADOW_STALE"
+        ? "SHADOW · DATA STALE"
+        : intelligenceStatus === "SHADOW_FRESH"
+          ? "SHADOW · " + String(row.shadow_intelligence_summary || "OBSERVING")
+          : "SHADOW · WARMING UP";
+      advisory.textContent = summary;
       monitoring.appendChild(advisory);
 
       const updated = document.createElement("td");
@@ -3978,10 +3996,21 @@ function renderFocusedPositions(payload) {
   }
 
   const partial = String(payload?.status || "").toUpperCase() === "PARTIAL";
+  const stateCounts = new Map();
+  for (const row of rows) {
+    const stateName = String(row?.shadow_ui_state || "").toUpperCase();
+    if (!stateName) continue;
+    stateCounts.set(stateName, (stateCounts.get(stateName) || 0) + 1);
+  }
+  const stateSummary = ["HOLD", "EXTEND", "WATCH", "PROTECT", "EXIT WARN", "EXIT"]
+    .filter(name => stateCounts.get(name))
+    .map(name => String(stateCounts.get(name)) + " " + name)
+    .join(" · ");
   status.textContent =
     String(rows.length) + " focused" +
+    (stateSummary ? " · " + stateSummary : "") +
     (partial ? " · price partial" : "") +
-    " · separate from PAPER";
+    " · SHADOW";
   state.focusedPositionPayload = payload;
 }
 

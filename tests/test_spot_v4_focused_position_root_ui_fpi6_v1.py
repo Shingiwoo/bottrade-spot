@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import asyncio
+from datetime import datetime, timezone
 import json
 
 import pytest
@@ -138,6 +139,26 @@ def test_fpi6_add_position_modal_option_help_is_scoped_to_use_case_and_mode():
     assert ".nav-tooltip" not in css
 
 
+def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring():
+    html = _html()
+    js = _js()
+    css = _css()
+
+    assert "fpi6b1" in html
+    assert "shadow_ui_state" in js
+    assert "shadow_intelligence_summary" in js
+    assert "SHADOW · WARMING UP" in js
+    assert "SHADOW · DATA STALE" in js
+    assert 'badge.textContent = displayState' in js
+    assert 'badge.textContent = "MONITORING"' not in js
+    assert ".focused-shadow-state" in css
+    assert '[data-state="HOLD"]' in css
+    assert '[data-state="EXTEND"]' in css
+    assert '[data-state="PROTECT"]' in css
+    assert '[data-state="EXIT_WARN"]' in css
+    assert '[data-state="EXIT"]' in css
+
+
 def test_fpi6_focused_rows_have_edit_and_stop_monitoring_actions():
     html = _html()
     js = _js()
@@ -172,8 +193,8 @@ def test_fpi6_root_has_no_focused_detail_modal_yet():
 
 def test_fpi6_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6a5" in html
-    assert "/static/app.css?v=fpi6a5" in html
+    assert "/static/app.js?v=fpi6b1" in html
+    assert "/static/app.css?v=fpi6b1" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -237,6 +258,88 @@ def test_fpi6_css_has_compact_table_and_mobile_safe_modal():
     assert "@media (max-width: 700px)" in css
 
 
+def test_fpi6_root_projects_fresh_shadow_intelligence_without_deep_payload(tmp_path, monkeypatch):
+    focused_root = tmp_path / "focused"
+    snapshot_path = focused_root / "intelligence_latest.json"
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", focused_root)
+    monkeypatch.setattr(app_module, "FOCUSED_INTELLIGENCE_SNAPSHOT", snapshot_path)
+
+    row = app_module._focused_position_store().add(
+        {
+            "position_type": "ACTIVE_MANUAL_POSITION",
+            "symbol": "SAGAUSDT",
+            "actual_entry": 0.02357,
+            "entry_at": "2026-10-05T08:15:00Z",
+            "mode": "SCALP",
+            "initial_invalidation": 0.0228,
+        }
+    )
+
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    snapshot_path.write_text(
+        json.dumps(
+            {
+                "model": "SPOT_V4_FOCUSED_POSITION_COMPACT_INTELLIGENCE_SHADOW_V1",
+                "schema_version": "1.0.0",
+                "status": "FRESH",
+                "observed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "active_count": 1,
+                "rows": [
+                    {
+                        "focused_position_id": row["focused_position_id"],
+                        "symbol": "SAGAUSDT",
+                        "internal_state": "CONTINUATION_ACTIVE",
+                        "ui_state_shadow": "HOLD",
+                        "intelligence_summary": "CONTINUATION · BUILDING",
+                        "confidence": "MEDIUM",
+                        "sonar_state": "BUILDING",
+                        "continuation": "ACTIVE",
+                        "shadow_only": True,
+                        "automatic_promotion": False,
+                        "recommendation": None,
+                        "user_visible_action": None,
+                        "decision_authority": "NONE_CANONICAL",
+                        "execution_effect": "NONE",
+                    }
+                ],
+                "shadow_only": True,
+                "automatic_promotion": False,
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+                "ready_mutation": False,
+                "paper_mutation": False,
+                "be_mutation": False,
+                "live_order_change": False,
+            }
+        )
+    )
+
+    monkeypatch.setattr(
+        app_module.SPOT_ALERT_PRICE_CACHE,
+        "snapshot",
+        lambda symbol: {
+            "symbol": symbol,
+            "price": 0.02416,
+            "observed_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "source": "TEST_PRICE",
+            "stale": False,
+        },
+    )
+
+    payload = app_module.focused_positions_compact()
+    assert payload["intelligence_snapshot_status"] == "FRESH"
+    assert payload["shadow_only"] is True
+    assert payload["automatic_promotion"] is False
+    assert payload["deep_evidence_loaded"] is False
+    projected = payload["rows"][0]
+    assert projected["shadow_internal_state"] == "CONTINUATION_ACTIVE"
+    assert projected["shadow_ui_state"] == "HOLD"
+    assert projected["shadow_intelligence_summary"] == "CONTINUATION · BUILDING"
+    assert projected["shadow_sonar_state"] == "BUILDING"
+    assert projected["shadow_continuation"] == "ACTIVE"
+    assert projected["intelligence_status"] == "SHADOW_FRESH"
+
+
 def test_fpi6_api_add_and_compact_list_are_separate_from_paper(tmp_path, monkeypatch):
     monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
 
@@ -292,7 +395,7 @@ def test_fpi6_api_add_and_compact_list_are_separate_from_paper(tmp_path, monkeyp
     assert row["current_price"] == pytest.approx(0.022627)
     assert row["return_pct"] == pytest.approx(10.0)
     assert row["monitor_status"] == "MONITORING"
-    assert row["intelligence_status"] == "SHADOW_NOT_ROOT_LOADED"
+    assert row["intelligence_status"] == "SHADOW_WARMING_UP"
     assert row["deep_evidence_loaded"] is False
 
     assert (tmp_path / "focused/registry.json").exists()

@@ -29,6 +29,8 @@ from .focused_position_store import (
     FocusedPositionStoreError,
     FocusedPositionValidationError,
 )
+from .focused_position_adapter import FocusedPositionEvidenceAdapter
+from .focused_position_observer import observe_once as focused_observe_once, read_compact_snapshot
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -43,6 +45,14 @@ FOCUSED_POSITION_ROOT = Path(os.environ.get(
     "SPOT_V4_FOCUSED_POSITION_ROOT",
     str(RESEARCH / "spot_v4_focused_position_intelligence_v1"),
 ))
+FOCUSED_INTELLIGENCE_SNAPSHOT = FOCUSED_POSITION_ROOT / "intelligence_latest.json"
+FOCUSED_OBSERVER_SECONDS = max(
+    30,
+    min(
+        300,
+        int(os.environ.get("SPOT_V4_FOCUSED_OBSERVER_SECONDS", "60")),
+    ),
+)
 ACCOUNT_PERFORMANCE_ARTIFACT = Path(os.environ.get(
     "BS_ACCOUNT_PERFORMANCE_FILE",
     "/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_binance_account_performance_v1/latest.json",
@@ -2478,6 +2488,65 @@ def _focused_position_store():
     return FocusedPositionStore(FOCUSED_POSITION_ROOT)
 
 
+_FOCUSED_OBSERVER_STOP = threading.Event()
+_FOCUSED_OBSERVER_THREAD = None
+_FOCUSED_OBSERVER_LOCK = threading.Lock()
+
+
+def _focused_market_price_provider(symbol: str):
+    try:
+        return SPOT_ALERT_PRICE_CACHE.snapshot(symbol)
+    except (AlertPriceError, OSError, TypeError, ValueError):
+        return None
+
+
+def _focused_observer_cycle():
+    adapter = FocusedPositionEvidenceAdapter(
+        RESEARCH.parent,
+        state_root=FOCUSED_POSITION_ROOT,
+        kline_cache=SPOT_KLINE_CACHE,
+    )
+    while not _FOCUSED_OBSERVER_STOP.is_set():
+        started = time.monotonic()
+        try:
+            focused_observe_once(
+                store=_focused_position_store(),
+                adapter=adapter,
+                output_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
+                market_price_provider=_focused_market_price_provider,
+            )
+        except Exception:
+            # Fail-open relative to Unified BS and the Web root. The compact
+            # endpoint will disclose warming/stale state rather than crash.
+            pass
+        elapsed = time.monotonic() - started
+        wait_for = max(1.0, FOCUSED_OBSERVER_SECONDS - elapsed)
+        _FOCUSED_OBSERVER_STOP.wait(wait_for)
+
+
+@app.on_event("startup")
+def _start_focused_position_observer():
+    global _FOCUSED_OBSERVER_THREAD
+    with _FOCUSED_OBSERVER_LOCK:
+        if _FOCUSED_OBSERVER_THREAD is not None and _FOCUSED_OBSERVER_THREAD.is_alive():
+            return
+        _FOCUSED_OBSERVER_STOP.clear()
+        _FOCUSED_OBSERVER_THREAD = threading.Thread(
+            target=_focused_observer_cycle,
+            name="spot-v4-focused-position-observer",
+            daemon=True,
+        )
+        _FOCUSED_OBSERVER_THREAD.start()
+
+
+@app.on_event("shutdown")
+def _stop_focused_position_observer():
+    _FOCUSED_OBSERVER_STOP.set()
+    thread = _FOCUSED_OBSERVER_THREAD
+    if thread is not None and thread.is_alive():
+        thread.join(timeout=3.0)
+
+
 def _focused_position_compact_row(row):
     projected = {
         "focused_position_id": row.get("focused_position_id"),
@@ -2501,7 +2570,16 @@ def _focused_position_compact_row(row):
         else "UNAVAILABLE",
         "price_source": None,
         "monitor_status": "MONITORING",
-        "intelligence_status": "SHADOW_NOT_ROOT_LOADED",
+        "intelligence_status": "SHADOW_WARMING_UP",
+        "shadow_internal_state": None,
+        "shadow_ui_state": "WATCH" if row.get("position_type") == "WATCH_ONLY" else None,
+        "shadow_confidence": None,
+        "shadow_intelligence_summary": "WATCH ONLY" if row.get("position_type") == "WATCH_ONLY" else "WARMING UP",
+        "shadow_sonar_state": None,
+        "shadow_continuation": None,
+        "shadow_snapshot_observed_at": None,
+        "shadow_snapshot_age_seconds": None,
+        "shadow_only": True,
         "deep_evidence_loaded": False,
         "decision_authority": "NONE_CANONICAL",
         "execution_effect": "NONE",
@@ -2531,6 +2609,34 @@ def focused_positions_compact():
     try:
         store = _focused_position_store()
         rows = [_focused_position_compact_row(row) for row in store.read_active()]
+
+        intelligence = read_compact_snapshot(FOCUSED_INTELLIGENCE_SNAPSHOT)
+        intelligence_rows = {}
+        intelligence_fresh = bool(intelligence and intelligence.get("snapshot_fresh"))
+        if intelligence:
+            intelligence_rows = {
+                str(item.get("focused_position_id")): item
+                for item in list(intelligence.get("rows") or [])
+                if isinstance(item, dict) and item.get("focused_position_id")
+            }
+
+        for row in rows:
+            item = intelligence_rows.get(str(row.get("focused_position_id")))
+            if item is None:
+                continue
+            row["shadow_internal_state"] = item.get("internal_state")
+            row["shadow_ui_state"] = item.get("ui_state_shadow")
+            row["shadow_confidence"] = item.get("confidence")
+            row["shadow_intelligence_summary"] = item.get("intelligence_summary")
+            row["shadow_sonar_state"] = item.get("sonar_state")
+            row["shadow_continuation"] = item.get("continuation")
+            row["shadow_snapshot_observed_at"] = item.get("observed_at")
+            row["shadow_snapshot_age_seconds"] = intelligence.get("age_seconds")
+            row["shadow_only"] = True
+            row["intelligence_status"] = (
+                "SHADOW_FRESH" if intelligence_fresh else "SHADOW_STALE"
+            )
+
         unavailable_prices = sum(
             1
             for row in rows
@@ -2545,6 +2651,19 @@ def focused_positions_compact():
             "updated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "active_count": len(rows),
             "rows": rows,
+            "intelligence_snapshot_status": (
+                "FRESH"
+                if intelligence_fresh
+                else "STALE"
+                if intelligence
+                else "WARMING_UP"
+            ),
+            "intelligence_snapshot_age_seconds": (
+                intelligence.get("age_seconds") if intelligence else None
+            ),
+            "observer_cadence_seconds": FOCUSED_OBSERVER_SECONDS,
+            "shadow_only": True,
+            "automatic_promotion": False,
             "deep_evidence_loaded": False,
             "browser_binance_connections": 0,
             "decision_authority": "MANUAL_ADVISORY",
