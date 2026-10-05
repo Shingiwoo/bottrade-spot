@@ -17,6 +17,31 @@ LIVE_ORDER_CHANGE           = NO
 
 Detailed contract: docs/ACCOUNT_PERFORMANCE_UI_REPORTING_V2.md.
 
+## Focused Position Intelligence V1 — FPI-0 Contract Freeze
+
+~~~text
+CHANGE_ID                       = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI0
+STATUS                          = CONTRACT_FROZEN_IMPLEMENTATION_PENDING
+CHANGE_TYPE                     = DESIGN_FREEZE_DOCUMENTATION
+CANONICAL_BEHAVIOR_CHANGE       = NO
+BASE_MAIN                       = 2e7d99d8a72a19d8ca4a821c3bab07e7209d0cb5
+PRODUCTION_PRESENTATION_SHA     = bd30faee84ba416bd2ebf9e648923591f23f6477
+MI_MAIN                         = dd4532be74e50ff3e64504c22939be1f114259e4
+MI_LIVE_PROVIDER                = INACTIVE_DISABLED
+BF_MAIN                         = d1fae6e7c4d0fb79385213bf63c817a9b28f9222
+DECISION_AUTHORITY              = NONE_CANONICAL
+EXECUTION_EFFECT                = NONE
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+CANONICAL_TELEGRAM_MUTATION     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+RUNTIME_CHANGE                  = NO
+NEXT                            = FPI-1_FOCUSED_POSITION_REGISTRY
+~~~
+
+Detailed freeze: docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI0_CONTRACT_FREEZE_20261005.md
+
 ## Account Performance V2 P7 Pre-Cutover
 
 ```text

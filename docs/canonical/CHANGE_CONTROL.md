@@ -1625,3 +1625,30 @@ RELEVANT_REGRESSION=124/124_PASS
 DISABLED_PER_TICK_MS_APPROX=0.0012
 DEPLOY_SHA=PENDING
 RUNTIME_PARITY=PENDING
+
+
+## Design freeze registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI0 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI0
+CHANGE_TYPE                  = DESIGN_FREEZE_DOCUMENTATION
+CANONICAL_BEHAVIOR_CHANGE    = NO
+MODEL                        = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1
+AUTHORITY                    = USER_MANUAL_POSITION_ADVISORY
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+IMPLEMENTATION               = NOT_YET
+RUNTIME_CHANGE               = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-1_FOCUSED_POSITION_REGISTRY
+~~~
+
+The frozen FPI contract consumes position truth and existing BS/market evidence
+for a manual operator. It does not register a new canonical sector owner and
+cannot fill unpromoted canonical Strategy/Profile fields. Missing optional
+evidence remains explicit UNAVAILABLE. MI runtime activation and any later
+trading-semantic promotion require separate reviewed changes.
