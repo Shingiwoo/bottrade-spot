@@ -14,11 +14,22 @@ from screener_v33.spot_v4.canonical_signal_dev_paper_v1 import decision_packet, 
 NOW = datetime(2026, 9, 28, 1, 0, tzinfo=UTC)
 
 
-def ready(lane="FAST", symbol="AAAUSDT", generation="UG-1"):
+def ready(
+    lane="FAST",
+    symbol="AAAUSDT",
+    generation="UG-1",
+    ready_at=None,
+):
+    ready_at = ready_at or (NOW - timedelta(minutes=1)).isoformat()
     return {
         "symbol": symbol,
         "generation_id": generation,
-        "plan": {"lane": lane, "generation_id": generation},
+        "ready_at": ready_at,
+        "plan": {
+            "lane": lane,
+            "generation_id": generation,
+            "decision_at": ready_at,
+        },
     }
 
 
@@ -287,8 +298,14 @@ def test_telegram_renders_major_mover_badge_as_presentation_only():
     assert "MAJOR MOVER FAST · CATALYST_BREAKOUT" in rendered
 
 
-def _strength_payload(episode_id="FSI-1", *, age=20):
+def _strength_payload(
+    episode_id="FSI-1",
+    *,
+    age=20,
+    episode_started_age=300,
+):
     at = NOW - timedelta(seconds=age)
+    episode_started_at = NOW - timedelta(seconds=episode_started_age)
     return {
         "model": "SPOT_V4_FAST_STRENGTH_INGRESS_V1",
         "evaluated_at": at.isoformat(),
@@ -297,6 +314,7 @@ def _strength_payload(episode_id="FSI-1", *, age=20):
             "active": True,
             "episode_id": episode_id,
             "episode_seq": 1,
+            "episode_started_at": episode_started_at.isoformat(),
         }],
     }
 
@@ -315,6 +333,55 @@ def test_fast_episode_identity_match_admits_and_extends_binding():
     assert out["gate_admitted"] is True
     assert out["episode_binding"] == "UG-1|FSI-1|SD-1"
     assert out["decision_fast_strength_episode_id"] == "FSI-1"
+
+
+def test_fast_old_ready_cannot_rebind_to_newer_strength_episode():
+    payload = decision()
+    payload["rows"][0]["fast_strength_episode_id"] = "FSI-NEW"
+    payload["rows"][0]["fast_strength_context"] = {
+        "active": True,
+        "episode_id": "FSI-NEW",
+    }
+    row = ready(
+        ready_at=(NOW - timedelta(days=7)).isoformat(),
+    )
+    out = evaluate_fast_admission(
+        row,
+        payload,
+        fast_strength_payload=_strength_payload(
+            "FSI-NEW",
+            episode_started_age=180,
+        ),
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert (
+        "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN"
+        in out["reason_codes"]
+    )
+    assert out["ready_plan_age_seconds"] == 7 * 24 * 3600
+    assert out["episode_binding_policy"].endswith("_V2")
+
+
+def test_fast_strength_episode_start_missing_fails_closed():
+    payload = decision()
+    payload["rows"][0]["fast_strength_episode_id"] = "FSI-1"
+    payload["rows"][0]["fast_strength_context"] = {
+        "active": True,
+        "episode_id": "FSI-1",
+    }
+    strength = _strength_payload("FSI-1")
+    strength["rows"][0].pop("episode_started_at")
+    out = evaluate_fast_admission(
+        ready(),
+        payload,
+        fast_strength_payload=strength,
+        now=NOW,
+        config=cfg(),
+    )
+    assert out["gate_admitted"] is False
+    assert "FAST_STRENGTH_EPISODE_STARTED_AT_MISSING" in out["reason_codes"]
 
 
 def test_fast_episode_identity_mismatch_fails_closed():
