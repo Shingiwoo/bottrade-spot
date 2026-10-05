@@ -30,8 +30,16 @@ jobs:
 
       - name: Compile
         run: |
-          python -m py_compile             screener_v33/spot_v4/binance_spot_taker_flow_evidence_v1.py             scripts/spot_v4_sop_analysis_data_packet_v2.py             tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py
+          python -m py_compile \
+            screener_v33/spot_v4/binance_spot_taker_flow_evidence_v1.py \
+            screener_v33/spot_v4/causal_feature_snapshot_v1.py \
+            scripts/spot_v4_sop_analysis_data_packet_v2.py \
+            tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py \
+            tests/test_spot_v4_causal_feature_snapshot_v1.py
 
       - name: Focused tests
         run: |
-          python -m pytest -q             tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py             tests/test_spot_v4_sop_analysis_data_packet_v2.py
+          python -m pytest -q \
+            tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py \
+            tests/test_spot_v4_causal_feature_snapshot_v1.py \
+            tests/test_spot_v4_sop_analysis_data_packet_v2.py
