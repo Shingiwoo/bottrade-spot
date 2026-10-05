@@ -1,3 +1,13 @@
+## 2026-10-05 — FPI-6B Compact Intelligence Observer production verified
+
+- Deployed exact SHA 091e383e160f9fa2912e2d32977662edccd36364.
+- Verified first compact observer cycle during cutover and independently verified two subsequent ~60-second cycles.
+- PENGUUSDT currently projects WATCH from HOLD_STALLED with summary `STALLED · WEAK`.
+- SAGAUSDT currently projects HOLD from HOLD_HEALTHY with summary `HEALTHY · NEUTRAL`.
+- Compact state is now dynamic and refreshed from FPI evidence/truth/state-engine shadow output instead of a static MONITORING label.
+- Observer remains shadow-only and unpromoted; MI remains inactive; no new market collector or systemd timer was introduced.
+- Unified BS, Signal Dev PAPER and Custom Signal remain active/enabled; BE enabled timers remain zero.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — FPI-6B Compact Intelligence Observer
 
 - Replaced static Focused `MONITORING` presentation with bounded dynamic SHADOW state projection.

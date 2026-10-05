@@ -1,3 +1,33 @@
+## FPI-6B Compact Intelligence Observer production closeout
+
+```text
+CHANGE_ID                     = SPOT_V4_FPI6B_COMPACT_INTELLIGENCE_OBSERVER_CLOSEOUT
+STATUS                        = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                    = 091e383e160f9fa2912e2d32977662edccd36364
+CURRENT_PRESENTATION          = /home/coin_screener_v4_0_0_rc1_1/presentation/releases/091e383e160f9fa2912e2d32977662edccd36364
+RECEIPT                       = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-091e383e-20261005T122104Z/deploy.receipt.txt
+ROLLBACK                      = /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-091e383e-20261005T122104Z/rollback.sh
+STAGE_PARITY                  = 45/45_PASS
+RELEASE_PARITY                = 45/45_PASS
+RUNTIME_SOURCE_PARITY         = 45/45_PASS
+FIRST_OBSERVER_CYCLE          = PASS
+OBSERVER_CADENCE_SECONDS      = 60
+SUBSEQUENT_CYCLE_REFRESH      = PASS
+PENGU_UI_STATE                = WATCH
+PENGU_INTERNAL_STATE          = HOLD_STALLED
+SAGA_UI_STATE                 = HOLD
+SAGA_INTERNAL_STATE           = HOLD_HEALTHY
+SHADOW_ONLY                   = YES
+AUTOMATIC_PROMOTION           = NO
+NEW_MARKET_COLLECTOR          = NO
+NEW_SYSTEMD_TIMER             = NO
+MI_PROVIDER                   = INACTIVE
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+```
 ## FPI-6B Compact Intelligence Observer
 
 ```text
