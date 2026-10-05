@@ -274,3 +274,32 @@ the separate full-refresh scaling problem remains open.
 
 Detailed record:
 `docs/releases/SPOT_V4_A2_NEW_ANCHOR_FASTPATH_V1_20261005.md`
+
+
+## Chunked maturity refresh — 2026-10-05
+
+At current A2 scale the regular all-non-final cycle exceeded the 840-second
+runtime guard. The refresher contract is therefore advanced to 1.2.0.
+
+Default behavior is now:
+
+```text
+ALL new anchors
++
+up to 300 existing non-final rows
++
+persistent round-robin cursor
+```
+
+Final-7d rows and non-selected non-final rows are preserved unchanged.
+
+The cursor advances only after successful publication. A failed chunk leaves
+both the published dataset and cursor unchanged.
+
+Existing `--new-anchors-only` remains available. For forensic/manual full
+refresh, `--max-existing-refresh-rows 0` retains the old full behavior.
+
+A2 outcome semantics and dataset schema remain unchanged.
+
+Detailed record:
+`docs/releases/SPOT_V4_A2_CHUNKED_MATURITY_REFRESH_V1_20261005.md`
