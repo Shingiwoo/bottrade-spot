@@ -941,23 +941,29 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
     display_state = state
     if alert_type != "CUSTOM_PLAN" and _telegram_event_started(record) and state == "ARMED":
         display_state = "TRIGGERED · REPEAT ARMED"
+    public_id = esc(record.get("public_signal_id"))
     if alert_type == "CUSTOM_PLAN":
-        icon = (
-            "🟢" if state == "OPEN" or state.startswith("TP")
-            else "✅" if state == "TARGETS_REACHED"
-            else "❌" if state == "INVALID"
-            else "⏱️" if state in CUSTOM_TIMEOUT_TERMINALS
-            else "🔔"
-        )
-        header = f"{icon} <b>CUSTOM SIGNAL EVENT {esc(record.get('public_signal_id'))}</b>"
+        highest = int(record.get("highest_tp_hit") or 0)
+        if state == "INVALID":
+            header = f"🛑 <b>CUSTOM PLAN INVALID · NON-CANONICAL {public_id}</b>"
+        elif state in CUSTOM_TIMEOUT_TERMINALS:
+            header = f"⏱️ <b>CUSTOM PLAN TIMEOUT · NON-CANONICAL {public_id}</b>"
+        elif state == "TARGETS_REACHED":
+            header = f"🏁 <b>CUSTOM PLAN SELESAI · NON-CANONICAL {public_id}</b>"
+        elif highest > 0 or state.startswith("TP"):
+            label = highest or str(state).replace("TP", "").replace("_HIT", "")
+            header = f"✅ <b>CUSTOM PLAN UPDATE TP{label} · NON-CANONICAL {public_id}</b>"
+        else:
+            header = f"🧪 <b>CUSTOM PLAN · NON-CANONICAL {public_id}</b>"
     elif alert_type == "BS_ENTRY":
-        header = f"🔥 <b>SIGNAL · BS ENTRY {esc(record.get('public_signal_id'))}</b>"
+        header = f"🔔 <b>CUSTOM ALERT · BS READY · NON-CANONICAL {public_id}</b>"
     elif alert_type == "BS_CONDITION":
-        header = f"🔔 <b>REQUALIFICATION ALERT {esc(record.get('public_signal_id'))}</b>"
+        header = f"🔔 <b>CUSTOM ALERT · REQUALIFICATION · NON-CANONICAL {public_id}</b>"
     else:
-        header = f"🔔 <b>ALERT EVENT {esc(record.get('public_signal_id'))}</b>"
+        header = f"🔔 <b>CUSTOM ALERT · NON-CANONICAL {public_id}</b>"
     lines = [
         header,
+        "⚠️ <b>BUKAN CANONICAL SIGNAL · NO EXECUTION AUTHORITY</b>",
         f"<b>${esc(record.get('symbol'))}</b>",
         "",
         f"Type: <b>{esc(alert_type)}</b>",
