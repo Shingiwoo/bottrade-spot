@@ -131,3 +131,24 @@ FPI-7 runtime `896042be666256096234769a5b7615f75bbe8331` does not contain `focus
 ### Validation
 
 Targeted regression including FPI-6/FPI-7/FPI-8 observer, event projection, provenance guard, and new cutover-race contracts: **47/47 PASS**. `bash -n` and `git diff --check` pass.
+
+
+## Production closeout — 2026-10-05
+
+FPI-8 is now **PRODUCTION_ACTIVE_VERIFIED**.
+
+- exact runtime deploy SHA: `44369fef12d52da51b5fa26046e91b3d6cf751cb`;
+- final cutover status: `PASS_FPI8_FOCUSED_EVENTS_LIVE_ALERT_EXACT_SHA_CUTOVER`;
+- runtime source parity: 47/47 PASS;
+- first event-store baseline: `event_count=0`, `new_event_count=0`;
+- focused positions active at cutover: 2;
+- Custom Signal / Live Alert schema remains 1.2.0;
+- FPI event badge remains `FOCUSED POSITION · MANUAL`;
+- Telegram delivery remains disabled;
+- READY, PAPER, canonical Telegram, BE, and LIVE order behavior remain unchanged;
+- BE timers remain disabled;
+- browser static code adds no Binance WebSocket connection.
+
+Independent post-cutover verification confirmed the exact runtime pointer, healthy Web service, fresh compact observer state, non-canonical Live Alert authority, static FPI-8 markers, deployment receipt, and rollback script.
+
+Full closeout: `docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI8_PRODUCTION_CLOSEOUT_20261005.md`.
