@@ -3205,12 +3205,13 @@ footer {
 
 .focused-position-table-wrap {
   max-height: 252px;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .focused-position-table {
   width: 100%;
-  min-width: 660px;
+  min-width: 0;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -3255,6 +3256,16 @@ footer {
 
 .focused-position-table th {
   white-space: nowrap;
+}
+
+.focused-position-table td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.focused-position-table td:nth-child(3),
+.focused-position-table td:nth-child(4) {
+  line-height: 1.2;
 }
 
 .focused-position-row td {
@@ -3560,6 +3571,53 @@ footer {
   }
 
   .focused-position-table {
-    min-width: 620px;
+    min-width: 0;
+  }
+
+  .focused-position-table th,
+  .focused-position-table td {
+    padding: 6px 3px;
+  }
+
+  .focused-position-table th {
+    font-size: 6.5px;
+    letter-spacing: .02em;
+  }
+
+  .focused-position-row td {
+    font-size: 8.5px;
+  }
+
+  .focused-position-row td > strong {
+    font-size: 9.5px;
+  }
+
+  .focused-position-row td > small,
+  .focused-updated-time {
+    font-size: 7px;
+  }
+
+  .focused-updated-date {
+    font-size: 7.5px;
+  }
+
+  .focused-monitor-badge {
+    padding: 2px 4px;
+    font-size: 6.5px;
+    letter-spacing: .02em;
+  }
+
+  .focused-position-actions {
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .focused-edit-btn,
+  .focused-stop-btn {
+    min-width: 24px;
+    width: 24px;
+    padding: 3px 4px;
+    font-size: 8px;
   }
 }

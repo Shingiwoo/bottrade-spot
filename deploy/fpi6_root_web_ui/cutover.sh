@@ -210,8 +210,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < focused < funnel < priority
-assert "/static/app.js?v=fpi6a4" in html
-assert "/static/app.css?v=fpi6a4" in html
+assert "/static/app.js?v=fpi6a5" in html
+assert "/static/app.css?v=fpi6a5" in html
 assert "+ Add Position" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
@@ -235,7 +235,13 @@ grep -Fq -- '@media (max-width: 980px)' "$CSS"
 grep -Fq -- '.focused-field-help::after' "$CSS"
 grep -Fq -- '.focused-edit-btn' "$CSS"
 grep -Fq -- '.focused-stop-btn' "$CSS"
-grep -Fq -- 'min-width: 660px;' "$CSS"
+grep -Fq -- 'overflow-x: hidden;' "$CSS"
+grep -Fq -- 'min-width: 0;' "$CSS"
+grep -Fq -- '.focused-position-actions' "$CSS"
+grep -Fq -- 'flex-direction: column;' "$CSS"
+grep -Fq -- 'min-width: 24px;' "$CSS"
+! grep -Fq -- 'min-width: 660px;' "$CSS"
+! grep -Fq -- 'min-width: 620px;' "$CSS"
 grep -Fq -- '.focused-updated-cell' "$CSS"
 grep -Fq -- '.focused-updated-date' "$CSS"
 grep -Fq -- '.focused-updated-time' "$CSS"
@@ -309,8 +315,8 @@ wait_health
 echo
 echo "=== 7. HTTP / FPI6 ACCEPTANCE ==="
 curl -fsS --max-time 10 http://127.0.0.1:8877/ > "$DEPLOY_DIR/index.after.html"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a4' > "$DEPLOY_DIR/app.after.js"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6a4' > "$DEPLOY_DIR/app.after.css"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a5' > "$DEPLOY_DIR/app.after.js"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6a5' > "$DEPLOY_DIR/app.after.css"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/v2/focused-positions > "$DEPLOY_DIR/focused.after.json"
 curl -fsS --max-time 10 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$DEPLOY_DIR/live-alert.after.json"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/v3/live-root > "$DEPLOY_DIR/live-root.after.json"
@@ -341,8 +347,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < fpos < funnel < priority
-assert "/static/app.js?v=fpi6a4" in html
-assert "/static/app.css?v=fpi6a4" in html
+assert "/static/app.js?v=fpi6a5" in html
+assert "/static/app.css?v=fpi6a5" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
 assert '<th>Action</th>' in html
@@ -393,7 +399,13 @@ grep -Fq -- '@media (max-width: 980px)' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-field-help::after' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-edit-btn' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-stop-btn' "$DEPLOY_DIR/app.after.css"
-grep -Fq -- 'min-width: 660px;' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'overflow-x: hidden;' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'min-width: 0;' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '.focused-position-actions' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'flex-direction: column;' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'min-width: 24px;' "$DEPLOY_DIR/app.after.css"
+! grep -Fq -- 'min-width: 660px;' "$DEPLOY_DIR/app.after.css"
+! grep -Fq -- 'min-width: 620px;' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-updated-cell' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-updated-date' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-updated-time' "$DEPLOY_DIR/app.after.css"

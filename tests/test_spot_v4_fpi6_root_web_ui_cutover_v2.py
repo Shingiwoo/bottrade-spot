@@ -125,7 +125,7 @@ def test_fpi6_cutover_v2_braces_adjacent_shell_variables():
 def test_fpi6_cutover_v2_requires_two_column_desktop_and_mobile_stack():
     src = _src()
     for token in (
-        "fpi6a4",
+        "fpi6a5",
         'class="alert-focused-grid"',
         ".alert-focused-grid",
         "grid-template-columns: repeat(2, minmax(0, 1fr));",
@@ -163,7 +163,7 @@ def test_fpi6_cutover_v2_requires_edit_and_stop_monitoring_actions():
 def test_fpi6_cutover_v2_requires_compact_columns_and_two_line_wib_time():
     src = _src()
     for token in (
-        "fpi6a4",
+        "fpi6a5",
         "min-width: 660px;",
         ".focused-updated-cell",
         ".focused-updated-date",
@@ -172,3 +172,17 @@ def test_fpi6_cutover_v2_requires_compact_columns_and_two_line_wib_time():
         'join(".") + " WIB"',
     ):
         assert token in src
+
+
+def test_fpi6_cutover_v2_requires_no_horizontal_scroll_focused_table():
+    src = _src()
+    for token in (
+        "fpi6a5",
+        "overflow-x: hidden;",
+        "min-width: 0;",
+        "flex-direction: column;",
+        "min-width: 24px;",
+    ):
+        assert token in src
+    assert "grep -Fq -- 'min-width: 660px;'" in src
+    assert "grep -Fq -- 'min-width: 620px;'" in src
