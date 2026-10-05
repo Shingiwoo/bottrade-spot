@@ -1206,7 +1206,7 @@ or structure requirements.
 ### Spot taker-flow source implementation checkpoint — 2026-10-05
 
 ```text
-BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1 = SOURCE READY / VALIDATION PENDING
+BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1 = SOURCE VALIDATED / RESEARCH ONLY
 
 source:
 existing closed Binance Spot 5m klines
@@ -1224,6 +1224,12 @@ new market request = NO
 new scheduler = NO
 canonical decision authority = NONE
 runtime deployment = NONE
+
+validation:
+py_compile = PASS
+focused pytest = 16/16 PASS
+Documentation Sync = PASS
+Canonical Governance = FINAL HEAD RECHECK
 ```
 
 Release record:
