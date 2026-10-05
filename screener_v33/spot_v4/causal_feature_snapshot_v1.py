@@ -14,9 +14,27 @@ import json
 import math
 from typing import Any, Iterable, Mapping
 
+try:
+    from . import binance_spot_taker_flow_evidence_v1 as TAKER_FLOW
+except ImportError:
+    import importlib.util
+    from pathlib import Path
+    import sys
+
+    _flow_path = Path(__file__).with_name("binance_spot_taker_flow_evidence_v1.py")
+    _flow_spec = importlib.util.spec_from_file_location(
+        "spot_v4_binance_spot_taker_flow_evidence_v1_for_causal_snapshot",
+        _flow_path,
+    )
+    if _flow_spec is None or _flow_spec.loader is None:
+        raise RuntimeError("TAKER_FLOW_MODULE_LOAD_FAILED")
+    TAKER_FLOW = importlib.util.module_from_spec(_flow_spec)
+    sys.modules[_flow_spec.name] = TAKER_FLOW
+    _flow_spec.loader.exec_module(TAKER_FLOW)
+
 MODEL = "SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1"
-SCHEMA_VERSION = "1.0.0"
-SOP_COMPATIBLE_PACKET = "SOP_ANALYSIS_DATA_PACKET_V2@2.1.0"
+SCHEMA_VERSION = "1.1.0"
+SOP_COMPATIBLE_PACKET = "SOP_ANALYSIS_DATA_PACKET_V2@2.2.0"
 LANES = {"FAST", "MEDIUM", "SWING"}
 TF_ORDER = ("W1", "D1", "12H", "8H", "6H", "4H", "1H", "15M", "5M")
 
@@ -301,6 +319,18 @@ def build_feature_snapshot(
     if any(not coin_closed.get(tf) for tf in required_core):
         raise ValueError("CORE_TIMEFRAME_UNAVAILABLE")
 
+    spot_taker_flow = TAKER_FLOW.build_symbol_evidence(
+        symbol=str(anchor.get("symbol") or ""),
+        bars_5m=coin_closed["5M"],
+        decision_at=decision_at,
+        observed_at=decision_at,
+        source_snapshot_id=(
+            f"CAUSAL_FEATURE_SNAPSHOT:{anchor.get('signal_id')}:"
+            f"{anchor.get('generation_id')}:{_iso(decision_at)}"
+        ),
+    )
+    TAKER_FLOW.validate_symbol_evidence(spot_taker_flow)
+
     btc_closed = {
         tf: closed_bars_at(btc_bars.get(tf, []), decision_at)
         for tf in ("4H", "1H", "15M")
@@ -407,6 +437,7 @@ def build_feature_snapshot(
             "verdict": None,
             "reasoning_required": True,
         },
+        "spot_taker_flow_evidence": spot_taker_flow,
         "market_context": {
             "canonical_decision_snapshot": deepcopy(dict(market_context)),
             "historical_market_breadth": {
@@ -454,6 +485,7 @@ def build_feature_snapshot(
             "candidate_stage_inputs": "candidate_stage_inputs",
             "technical_smc": "technical_smc",
             "relative_strength_vs_btc": "relative_strength_vs_btc",
+            "flow_positioning.spot.taker_flow_v1": "spot_taker_flow_evidence",
             "magnitude_inputs": "structural_capacity",
             "target_inputs": "structural_capacity.prior_highs",
             "packet_reasoning_authority_unchanged": True,
@@ -480,6 +512,31 @@ def validate_feature_snapshot(snapshot: Mapping[str, Any]) -> None:
     feature_cutoff = _parse_dt(decision.get("feature_cutoff_at"))
     if decision_at is None or feature_cutoff is None or feature_cutoff > decision_at:
         raise ValueError("F1_FEATURE_CUTOFF_INVALID")
+
+    flow = (
+        snapshot.get("spot_taker_flow_evidence")
+        if isinstance(snapshot.get("spot_taker_flow_evidence"), Mapping)
+        else {}
+    )
+    if not flow:
+        raise ValueError("F1_TAKER_FLOW_EVIDENCE_MISSING")
+    TAKER_FLOW.validate_symbol_evidence(flow)
+
+    identity = snapshot.get("identity") if isinstance(snapshot.get("identity"), Mapping) else {}
+    flow_provenance = (
+        flow.get("provenance") if isinstance(flow.get("provenance"), Mapping) else {}
+    )
+    if str(flow.get("symbol") or "") != str(identity.get("symbol") or ""):
+        raise ValueError("F1_TAKER_FLOW_SYMBOL_MISMATCH")
+    if _parse_dt(flow_provenance.get("decision_at")) != decision_at:
+        raise ValueError("F1_TAKER_FLOW_DECISION_CUTOFF_MISMATCH")
+    if _parse_dt(flow_provenance.get("observed_at")) != decision_at:
+        raise ValueError("F1_TAKER_FLOW_OBSERVED_AT_NOT_DECISION_BOUND")
+    if flow.get("decision_authority") != "NONE":
+        raise ValueError("F1_TAKER_FLOW_AUTHORITY_INVALID")
+    if flow.get("new_market_request") is not False:
+        raise ValueError("F1_TAKER_FLOW_RESOURCE_BOUNDARY_INVALID")
+
     if not isinstance(snapshot.get("feature_snapshot_sha256"), str) or len(str(snapshot.get("feature_snapshot_sha256"))) != 64:
         raise ValueError("F1_HASH_INVALID")
 

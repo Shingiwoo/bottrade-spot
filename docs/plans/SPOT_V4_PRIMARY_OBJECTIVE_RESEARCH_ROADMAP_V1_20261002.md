@@ -1238,3 +1238,43 @@ Release record:
 Validation and independent forward evaluation remain required before any
 promotion proposal.
 
+### Taker-flow causal integration checkpoint — 2026-10-05
+
+```text
+SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1
+schema 1.0.0 -> 1.1.0
+
+added:
+spot_taker_flow_evidence
+= BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1@1.0.0
+
+identity:
+signal_id + opportunity_id + generation_id + plan_hash + symbol + decision_at
+
+causality:
+closed 5m bars only
+flow decision_at = causal decision_at
+flow observed_at = causal decision_at
+future_data_read = false
+
+new market request = NO
+new scheduler = NO
+decision authority = NONE
+runtime deployment = NONE
+
+validation:
+py_compile = PASS
+focused pytest = 22/22 PASS
+Canonical Governance = PASS
+Documentation Sync = PASS
+
+next:
+SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1
+```
+
+Release record:
+`docs/releases/SPOT_V4_TAKER_FLOW_CAUSAL_INTEGRATION_V1_20261005.md`
+
+The forward evaluator must measure incremental flow value against the same BS
+opportunity baseline and must not tune thresholds on the evaluation cohort.
+

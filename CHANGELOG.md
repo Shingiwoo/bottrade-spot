@@ -1,3 +1,12 @@
+## 2026-10-05 — Spot taker-flow causal feature integration V1
+
+- Bumped `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1` research schema from 1.0.0 to 1.1.0.
+- Embedded `BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1` into each causal feature snapshot using the existing historical 5M bar input and the exact snapshot `decision_at` cutoff.
+- Bound flow provenance to the same signal/opportunity/generation/plan/symbol decision identity; symbol, cutoff, observed-at, authority or resource drift fails closed.
+- Updated SOP packet compatibility pointer to `SOP_ANALYSIS_DATA_PACKET_V2@2.2.0` and mapped `flow_positioning.spot.taker_flow_v1` to the causal snapshot flow evidence.
+- Extended targeted flow CI to compile and regress the flow module, causal feature snapshot and SOP Analysis Data Packet together.
+- No new market request, scheduler, READY/PAPER/Telegram/BE/LIVE mutation or production runtime deployment.
+
 ## 2026-10-05 — Binance Spot taker-flow evidence V1 research source
 
 - Added research-only `BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1` using existing closed Binance Spot 5m kline `quote_volume` and `taker_buy_quote` fields.
