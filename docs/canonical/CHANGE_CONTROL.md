@@ -1770,3 +1770,31 @@ NEXT                         = FPI-5_HISTORICAL_FIXTURE_REPLAY
 FPI-4 may classify an internal shadow state but may not emit an operator action
 or mutate canonical/execution behavior. All thresholded state logic must remain
 research-only until FPI-5 fixture/replay evidence is reviewed.
+
+
+## Research validation registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI5 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI5
+CHANGE_TYPE                  = RESEARCH_REPLAY_AND_SHADOW_GUARD_REPAIR
+CANONICAL_BEHAVIOR_CHANGE    = NO
+REPLAY                       = 10/10_PASS
+PREMATURE_EXIT_FAILURES      = 0
+OUTCOME_LABEL_ENGINE_INPUT   = NO
+STALE_OPTIONAL_EVIDENCE      = FAIL_CLOSED_TO_UNAVAILABLE
+PROMOTION_VERDICT            = HOLD_SHADOW_FOR_FORWARD_EVIDENCE
+AUTOMATIC_PROMOTION          = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+RUNTIME_DEPLOYMENT           = NO
+WEB_API_ROUTE_WIRING         = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-6_ROOT_WEB_UI
+~~~
+
+FPI-5 validates shadow-state mechanics only. Historical outcome facts remain
+research references and are prohibited as production state-engine inputs.
