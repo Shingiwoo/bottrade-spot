@@ -1,3 +1,27 @@
+## Focused Positions no-horizontal-scroll refinement
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_NO_HORIZONTAL_SCROLL_V1
+STATUS                        = SOURCE_VALIDATED_CUTOVER_PENDING
+TABLE_WIDTH                   = 100_PERCENT
+TABLE_MIN_WIDTH               = 0
+WRAPPER_OVERFLOW_X            = HIDDEN
+WRAPPER_OVERFLOW_Y            = AUTO
+DESKTOP_HORIZONTAL_SCROLL     = NO
+MOBILE_FORCED_MIN_WIDTH       = NO
+MOBILE_ACTION_LAYOUT          = VERTICAL
+MOBILE_ACTION_BUTTON_WIDTH    = 24PX
+UPDATED_TWO_LINE_WIB          = PRESERVED
+EDIT_STOP_UI                  = PRESERVED
+TARGETED_REGRESSION           = 31/31_PASS
+RELEVANT_FPI_REGRESSION       = 112/112_PASS
+ISOLATED_HTTP_NO_SCROLL       = PASS
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## Focused Positions compact columns + split WIB timestamp
 
 ~~~text
