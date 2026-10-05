@@ -200,7 +200,7 @@ Repository gates:
 
 ```text
 Documentation Sync = PASS
-Canonical Governance = PENDING FINAL HEAD RECHECK
+Canonical Governance = PASS
 runtime production mutation = NONE
 ```
 
