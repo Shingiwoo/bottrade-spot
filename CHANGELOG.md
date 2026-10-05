@@ -1,3 +1,12 @@
+## 2026-10-05 — Sonar S4 frozen-lineage anchor reuse production acceptance
+
+- Deployed merged SHA `157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1` for PR #809 using root-owned exact-SHA cutover.
+- Deployment receipt records 3/3 runtime hash parity, root:root ownership, mode 0644 and 3/3 py_compile PASS; no service restart, scheduler/timer, market request, READY/PAPER/Telegram/BE/live-order mutation.
+- First completed post-cutover natural S4 output at `2026-10-05T02:29:31.924906Z` remained schema 1.1.0 with current_identity_failure_count=0 and verdict `COLLECT_S4_GENERATION_ENTRYABLE_TIMING`.
+- BIGTIMEUSDT and QUICKUSDT retain exact generation-instance + entry-plan + market-context joins.
+- IOUSDT left the current S3 candidate set before the first completed post-cutover cycle, so its reuse path is validated by regression and pre-merge live-source dry-run, not claimed as a post-cutover natural reuse exercise.
+- Final status: `PASS_S4_LINEAGE_ANCHOR_REUSE_RUNTIME_ACCEPTANCE`.
+
 ## 2026-10-05 — Sonar S4 lineage-anchor reuse production acceptance
 
 - Deployed merged PR #809 at exact SHA `157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1`.

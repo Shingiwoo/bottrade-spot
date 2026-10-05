@@ -1,6 +1,6 @@
 # Spot V4 — Sonar S4 Frozen Lineage Anchor Reuse V1
 
-Status: **PREDEPLOY VALIDATED**
+Status: **DEPLOYED / POST-CUTOVER NATURAL-CYCLE PASS**
 Date: **2026-10-05**
 
 ## Context
@@ -199,3 +199,99 @@ failure.
 Final status:
 
     FINAL_STATUS = PASS_S4_LINEAGE_ANCHOR_REUSE_PRODUCTION_ACCEPTANCE
+
+
+## Production deployment closeout
+
+Merged PR:
+
+    #809
+
+Exact deployment SHA:
+
+    157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1
+
+Runtime module SHA256:
+
+    86dcca71653af3e1e9bf079287cb7cba51616dd7cd91f5e501d2487beb4d0642
+
+Deployment receipt:
+
+    /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+    SPOT_V4_S4_LINEAGE_ANCHOR_REUSE-157484e8-20261005T022452Z/
+    deploy.receipt.txt
+
+Receipt verification:
+
+    runtime hash parity = 3/3 PASS
+    module owner        = root:root
+    module mode         = 0644
+    py_compile          = 3/3 PASS
+    service restart     = NO
+    new scheduler       = NO
+    new timer           = NO
+    new market request  = NO
+
+No READY/PAPER/Telegram/BE/live-order mutation occurred.
+
+## Post-cutover natural-cycle acceptance
+
+Cutover completed at:
+
+    2026-10-05T02:24:52Z
+
+A subsequent natural S4 output was produced at:
+
+    evaluated_at = 2026-10-05T02:29:31.924906Z
+
+Therefore the acceptance sample is strictly post-cutover.
+
+Observed:
+
+    schema_version                   = 1.1.0
+    tracked_generation_count         = 240
+    current_candidate_count          = 2
+    identity_failure_count           = 6
+    current_identity_failure_count   = 0
+    retained_identity_failure_count  = 6
+    entryable_forward_count          = 123
+    plus4_objective_observed_count   = 55
+    verdict                          = COLLECT_S4_GENERATION_ENTRYABLE_TIMING
+
+Current BIGTIMEUSDT and QUICKUSDT both retained:
+
+    generation_instance_id
+    entry_plan_id
+    market_context_id
+    phase5_exact_generation_instance_join = true
+    identity_failures = []
+
+### IOUSDT evidence distinction
+
+The pre-merge live-source scratch validation proved that IOUSDT can reuse the
+previously frozen exact-lineage anchor and resolve to:
+
+    generation_instance_id = GI-46738ceda84a7a217138142d
+    entry_plan_id          = EP-ce8328f31e7834241fa1
+    Phase5 instance join   = PASS
+    identity failures      = []
+
+By the first completed post-cutover natural cycle, IOUSDT was no longer in the
+current S3 candidate set. Its older failed row therefore became retained
+history and the reuse path was not naturally re-exercised for IOUSDT after
+cutover.
+
+Accordingly, production acceptance claims:
+
+    exact merged runtime parity               = PASS
+    post-cutover S4 natural cycle              = PASS
+    current S4 identity health                 = PASS
+    frozen-lineage reuse unit/regression       = PASS
+    frozen-lineage reuse live-source dry-run   = PASS
+    IOUSDT post-cutover natural reuse exercise = NOT_APPLICABLE_CANDIDATE_EXITED
+
+No stronger claim is made.
+
+## Final status
+
+    FINAL_STATUS=PASS_S4_LINEAGE_ANCHOR_REUSE_RUNTIME_ACCEPTANCE
