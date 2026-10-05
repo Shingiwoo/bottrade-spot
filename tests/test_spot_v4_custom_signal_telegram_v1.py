@@ -341,6 +341,81 @@ def test_telegram_is_event_only_and_lifecycle_edits_same_message():
         assert "message_thread_id" not in calls[1][1]
 
 
+def test_custom_presentation_revision_refresh_is_active_only():
+    import tempfile
+    M=_load_tracker()
+
+    class Response:
+        ok=True
+        status_code=200
+        def json(self):
+            return {"ok":True,"result":{"message_id":777}}
+
+    calls=[]
+    def fake_post(url, json, timeout):
+        calls.append((url, dict(json)))
+        return Response()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/"telegram").mkdir(parents=True)
+        (root/"telegram"/"route.json").write_text(json.dumps({
+            "chat_id":"-1003911707850",
+            "message_thread_id":777,
+            "topic_name":"Custom Signal",
+        }))
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,3,tzinfo=UTC))
+        record.update({
+            "state":"OPEN",
+            "tracker_state":"OPEN_TRACKING_TP_SL",
+            "trigger_count":1,
+            "triggered_at":"2026-10-03T00:01:00Z",
+            "fill_price":100.0,
+        })
+        sid=record["custom_signal_id"]
+        M._atomic(root/"telegram"/"messages.json",{
+            "model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1",
+            "schema_version":"1.1.0",
+            "messages":{sid:{
+                "message_id":777,
+                "chat_id":"-1003911707850",
+                "message_thread_id":777,
+                "signature":M._telegram_signature(record),
+                "presentation_model":"OLD_PRESENTATION",
+            }},
+        })
+        old_post=M.requests.post
+        old_token=M._token
+        M.requests.post=fake_post
+        M._token=lambda:"token"
+        try:
+            refreshed=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M.requests.post=old_post
+            M._token=old_token
+        assert refreshed["action"]=="EDIT_EVENT_NOTIFICATION"
+        assert len(calls)==1
+        assert calls[0][0].endswith("/editMessageText")
+        state=json.loads((root/"telegram"/"messages.json").read_text())
+        assert state["messages"][sid]["presentation_model"]==M.TELEGRAM_PRESENTATION_MODEL
+
+        terminal=dict(record)
+        terminal["state"]="INVALID"
+        terminal["invalid_at"]="2026-10-03T00:03:00Z"
+        terminal_sig=M._telegram_signature(terminal)
+        state["messages"][sid]["signature"]=terminal_sig
+        state["messages"][sid]["presentation_model"]="OLD_PRESENTATION"
+        M._atomic(root/"telegram"/"messages.json",state)
+        calls.clear()
+        M._token=lambda:"token"
+        try:
+            noop=M._telegram_delivery(root,terminal,enabled=True)
+        finally:
+            M._token=old_token
+        assert noop["action"]=="NOOP_NON_MATERIAL"
+        assert calls==[]
+
+
 def test_pretrigger_cancel_expire_never_send_and_legacy_armed_message_is_deleted():
     import tempfile
     M=_load_tracker()
