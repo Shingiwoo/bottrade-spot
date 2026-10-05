@@ -332,7 +332,21 @@ def _market_rs(
     market_reference: Mapping[str, Any] | None,
     historical_fuel: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    current_data = (market_reference or {}).get("data")
+    if not isinstance(market_reference, Mapping) or market_reference.get("status") != "FRESH":
+        return {
+            "available": False,
+            "state_5m": None,
+            "state_15m": None,
+            "state_1h": None,
+            "coin_vs_btc_15m_pp": None,
+            "prior_coin_vs_btc_15m_pp": None,
+            "delta_15m_pp": None,
+            "favorable": False,
+            "stable_or_improving": False,
+            "deteriorating": False,
+            "weak": False,
+        }
+    current_data = market_reference.get("data")
     current_rs = (
         current_data.get("relative_strength")
         if isinstance(current_data, Mapping)
@@ -345,7 +359,12 @@ def _market_rs(
     current_pp = _float(current_rs.get("coin_vs_btc_15m_pp"))
 
     prior_pp = None
-    history = (historical_fuel or {}).get("data")
+    history = (
+        historical_fuel.get("data")
+        if isinstance(historical_fuel, Mapping)
+        and historical_fuel.get("status") == "FRESH"
+        else None
+    )
     if isinstance(history, list):
         for row in reversed(history):
             if not isinstance(row, Mapping):
@@ -382,6 +401,7 @@ def _market_rs(
     )
     stable_or_improving = improving or (favorable and not deteriorating)
     return {
+        "available": True,
         "state_5m": state_5m or None,
         "state_15m": state_15m or None,
         "state_1h": state_1h or None,
@@ -399,12 +419,22 @@ def _sonar_features(
     sonar: Mapping[str, Any] | None,
     historical_fuel: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    data = (sonar or {}).get("data")
+    if not isinstance(sonar, Mapping) or sonar.get("status") != "FRESH":
+        return {
+            "available": False,
+            "source_status": (sonar or {}).get("status") if isinstance(sonar, Mapping) else "UNAVAILABLE",
+            "supportive": False,
+            "reacceleration": False,
+            "major_mover_candidate": False,
+        }
+    data = sonar.get("data")
     if not isinstance(data, Mapping):
         return {
             "available": False,
+            "source_status": sonar.get("status"),
             "supportive": False,
             "reacceleration": False,
+            "major_mover_candidate": False,
         }
     current_state = str(data.get("sonar_state") or "NORMAL").upper()
     rank = _SONAR_RANK.get(current_state, 0)
@@ -422,7 +452,12 @@ def _sonar_features(
 
     prior_pulse = None
     prior_state = None
-    history = (historical_fuel or {}).get("data")
+    history = (
+        historical_fuel.get("data")
+        if isinstance(historical_fuel, Mapping)
+        and historical_fuel.get("status") == "FRESH"
+        else None
+    )
     if isinstance(history, list):
         for row in reversed(history):
             if not isinstance(row, Mapping):
@@ -462,6 +497,7 @@ def _sonar_features(
     )
     return {
         "available": True,
+        "source_status": "FRESH",
         "current_state": current_state,
         "current_pulse_count": current_pulse,
         "prior_state": prior_state,
@@ -477,9 +513,11 @@ def _sonar_features(
 
 
 def _external_features(external: Mapping[str, Any] | None) -> dict[str, Any]:
-    data = (external or {}).get("data")
+    if not isinstance(external, Mapping) or external.get("status") != "FRESH":
+        return {"available": False, "supportive": False, "amplifier_only": True}
+    data = external.get("data")
     if not isinstance(data, Mapping):
-        return {"available": False, "supportive": False}
+        return {"available": False, "supportive": False, "amplifier_only": True}
     event_type = str(data.get("latest_event_type") or "")
     direction = str(data.get("latest_direction") or "").upper()
     dominant = str(data.get("latest_dominant_side") or "").upper()
@@ -501,7 +539,13 @@ def _external_features(external: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _reservoir_features(positioning: Mapping[str, Any] | None) -> dict[str, Any]:
-    data = (positioning or {}).get("data")
+    if not isinstance(positioning, Mapping) or positioning.get("status") != "FRESH":
+        return {
+            "available": False,
+            "supportive": False,
+            "weakening": False,
+        }
+    data = positioning.get("data")
     derivatives = data.get("derivatives") if isinstance(data, Mapping) else None
     if not isinstance(derivatives, Mapping):
         return {

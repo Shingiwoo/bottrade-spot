@@ -1,0 +1,72 @@
+{
+  "model": "SPOT_V4_FOCUSED_POSITION_FIXTURE_REPLAY_RESULT_V1",
+  "schema_version": "1.0.0",
+  "evaluated_at": "2026-10-05T03:00:00Z",
+  "base_main": "2d3844b887301ddd470ddebe01da85b397dac2f9",
+  "fixture_count": 10,
+  "positive_fixture_count": 5,
+  "negative_control_count": 5,
+  "pass_count": 10,
+  "fail_count": 0,
+  "all_fixtures_pass": true,
+  "premature_exit_failures": 0,
+  "clear_failure_progression_pass": true,
+  "lsk_style_micro_15m_protection_pass": true,
+  "lsk_style_htf_failure_exit_pass": true,
+  "outcome_labels_used_as_engine_inputs": false,
+  "stale_optional_evidence_guard_repair": {
+    "discovered_by_replay": true,
+    "stale_internal_sonar_ignored": true,
+    "stale_relative_strength_ignored": true,
+    "stale_positioning_ignored": true,
+    "stale_external_intelligence_ignored": true
+  },
+  "state_sequences": {
+    "POS_HEALTHY_PULLBACK_CONTINUATION": [
+      "HOLD_HEALTHY",
+      "CONTINUATION_ACTIVE"
+    ],
+    "POS_SECOND_IGNITION_REACCELERATION": [
+      "SECOND_IGNITION_READY",
+      "SECOND_IGNITION_ACTIVE"
+    ],
+    "POS_VERTICAL_PROTECT_NOT_EXIT": [
+      "PROFIT_PROTECTION"
+    ],
+    "POS_FAILED_RECLAIM_WARN_THEN_INVALID": [
+      "EXIT_WARNING",
+      "INVALID"
+    ],
+    "POS_LSK_STYLE_DELAYED_MAJOR_MOVER_PROTECTION": [
+      "HOLD_STALLED",
+      "HOLD_DEGRADED",
+      "INVALID"
+    ],
+    "NEG_FALSE_ACCELERATION": [
+      "HOLD_DEGRADED"
+    ],
+    "NEG_SINGLE_WICK": [
+      "HOLD_HEALTHY"
+    ],
+    "NEG_ONE_WEAK_TAKER_PRINT": [
+      "HOLD_HEALTHY"
+    ],
+    "NEG_STALE_INTERNAL_SONAR": [
+      "HOLD_HEALTHY"
+    ],
+    "NEG_EXTERNAL_ONLY_ALERT": [
+      "HOLD_HEALTHY"
+    ]
+  },
+  "test_result": {
+    "expanded_relevant_regression": "83/83 PASS",
+    "known_stale_asset_version_assertions_deselected": 2,
+    "python_compile": "PASS"
+  },
+  "promotion_verdict": "HOLD_SHADOW_FOR_FORWARD_EVIDENCE",
+  "automatic_promotion": false,
+  "decision_authority": "NONE_CANONICAL",
+  "execution_effect": "NONE",
+  "runtime_change": false,
+  "next": "FPI-6_ROOT_WEB_UI"
+}
