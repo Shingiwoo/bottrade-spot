@@ -1918,3 +1918,227 @@ sector panas
 ---
 
 **END — SOP-CRYPTO-CAPITAL-ROTATION-v1.1**
+
+---
+
+# 30. HISTORICAL BACKFILL — 2023 WARM-UP + 2024→PRESENT REPLAY
+
+## 30.1 Canonical date boundaries
+
+Capital Rotation wajib mendukung historical backfill dengan batas:
+
+~~~text
+BACKFILL_SOURCE_START = 2023-09-01T00:00:00Z
+PRIMARY_EVALUATION_START = 2024-01-01T00:00:00Z
+BACKFILL_END = latest fully closed source interval
+~~~
+
+Interpretasi:
+
+~~~text
+Sep–Des 2023 = WARM-UP / HISTORY SEED
+1 Jan 2024 → present = PRIMARY HISTORICAL EVALUATION / REPLAY
+~~~
+
+Empat bulan terakhir 2023 digunakan agar snapshot awal Januari 2024 mempunyai trailing context sekitar 120 hari. Periode warm-up tidak dinilai sebagai primary evaluation dengan confidence yang sama kecuali source history yang lebih tua memang tersedia.
+
+Untuk snapshot waktu T, seluruh feature wajib memakai source timestamp <= T.
+
+## 30.2 Dua layer historical evidence
+
+Layer A — LONG-HORIZON ROTATION HISTORY:
+
+~~~text
+4×30D return trajectory
+BTC-relative strength
+sector breadth
+sector median return / RS
+leader density
+leader/follower relationship
+capital gap
+30D range position
+move consumed
+historical room proxies
+sector state
+ROTATION_POTENTIAL components yang tersedia secara causal
+~~~
+
+Layer B — LIVE / MICRO IGNITION HISTORY:
+
+~~~text
+rank velocity
+1M / 5M RVOL
+taker buy/sell
+spot buy pressure
+OI 15M / 1H / 4H / 8H / 24H
+funding
+positioning
+accepted trigger / reclaim
+IGNITION_NOW components
+~~~
+
+Layer B hanya boleh direkonstruksi jika historical source causal benar-benar tersedia.
+
+Jika data tidak tersedia:
+
+~~~text
+value = null
+availability = NOT_AVAILABLE
+confidence = adjusted downward
+~~~
+
+Dilarang memakai future knowledge atau current telemetry untuk mengisi historical timestamp.
+
+## 30.3 Historical snapshot cadence
+
+Canonical long-range replay:
+
+~~~text
+DAILY ROTATION SNAPSHOT
+= satu deterministic snapshot per UTC day
+
+EVENT SNAPSHOT
+= dibuat saat state transition
+ROTATION_WATCH
+→ FOLLOWER_ACTIVATING
+→ PRE_HYPER_WATCH
+→ HYPER_ARMED
+→ IGNITION_READY
+→ LEADER_FUNDED / SECOND_LEG
+~~~
+
+Intraday replay boleh ditambahkan pada periode yang mempunyai data 1H/15M/5M lengkap, tetapi daily snapshot adalah baseline historical jangka panjang.
+
+## 30.4 Historical universe / survivorship bias
+
+Backfill tidak boleh diam-diam menggunakan hanya symbol yang aktif hari ini.
+
+Per snapshot simpan jika tersedia:
+
+~~~text
+symbol
+listing_start
+listing_end / delisted_at
+eligible_at_snapshot
+quote_asset
+sector_id
+sector_taxonomy_version
+source_provenance
+~~~
+
+Rule:
+
+~~~text
+belum listing pada T → exclude
+listing dan eligible pada T → include
+delisted setelah T → tetap boleh masuk historical snapshot jika source tersedia
+historical symbol tidak tersedia → catat coverage gap
+~~~
+
+Tujuannya mengurangi survivorship bias.
+
+## 30.5 Sector taxonomy provenance
+
+Simpan:
+
+~~~text
+sector_taxonomy_version
+sector_id_at_replay
+classification_source
+classification_confidence
+taxonomy_mode
+~~~
+
+Jika hanya taxonomy masa kini yang tersedia untuk replay lama:
+
+~~~text
+taxonomy_mode = RETROSPECTIVE_STATIC
+~~~
+
+Jika taxonomy point-in-time tersedia:
+
+~~~text
+taxonomy_mode = POINT_IN_TIME
+~~~
+
+Jangan menyajikan retrospective classification seolah-olah diketahui pada saat itu.
+
+## 30.6 Backfill storage
+
+Reference logical path:
+
+~~~text
+research/spot_v4_capital_rotation_v1/history/
+  2023/09
+  2023/10
+  2023/11
+  2023/12
+  2024/
+  2025/
+  2026/
+~~~
+
+Reference record classes:
+
+~~~text
+daily/YYYY-MM-DD
+events/YYYY-MM-DD
+coverage/coverage_summary
+sector/sector_map_YYYY-MM-DD
+~~~
+
+Backend storage boleh JSONL, Parquet, SQLite, atau format compact lain selama logical schema dan deterministic replay contract tetap stabil.
+
+## 30.7 Historical outcome checkpoints
+
+Setelah candidate detection dibekukan, ukur:
+
+~~~text
++1D / +3D / +7D / +14D / +30D
+MFE / MAE
+first +3 / +5 / +8 / +10 / +20 / +50
+became_top20 / top10 / top5
+sector_breadth_after_detection
+leader_density_after_detection
+~~~
+
+Outcome tidak boleh masuk ke score pada timestamp detection.
+
+## 30.8 Calibration split
+
+Reference split:
+
+~~~text
+2023-09 → 2023-12 = WARM-UP ONLY
+2024-01 → 2024-12 = DEVELOPMENT / FORMULA RESEARCH
+2025-01 → 2025-12 = OUT-OF-SAMPLE HISTORICAL VALIDATION
+2026-01 → implementation cut-off = RECENT HOLDOUT / REGIME ROBUSTNESS
+post-deploy = NATURAL FORWARD SHADOW
+~~~
+
+Jangan optimize dan evaluate pada seluruh history yang sama.
+
+## 30.9 Historical success criteria
+
+Backfill tidak dianggap berhasil hanya karena dapat menjelaskan winner yang sudah diketahui.
+
+Wajib melaporkan:
+
+~~~text
+major_mover_recall
+pre_+5 recall
+pre_+10 recall
+false_rotation_rate
+median_lead_time_before_+5
+median_lead_time_before_+10
+suppressed_winner_rate
+weak_laggard_rejection_rate
+sector_rotation_precision
+MFE / MAE by state
+performance by year / market regime
+~~~
+
+Pertanyaan utama:
+
+Apakah sistem menemukan sector/follower rotation secara early, causal, dan konsisten dari 2024 sampai sekarang — bukan hanya pada contoh yang dipakai membuat formula?
+
