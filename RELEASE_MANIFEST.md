@@ -1,3 +1,27 @@
+## FPI-7 Focused Detail Modal
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI7_FOCUSED_DETAIL_MODAL_V1
+STATUS                        = SOURCE_VALIDATED_CUTOVER_PENDING
+BASE_MAIN_SHA                 = 749602922883280364ea30dc3dd0522b460e25e5
+DETAIL_MODEL                  = SPOT_V4_FOCUSED_POSITION_DETAIL_SHADOW_V1
+LAZY_DETAIL                   = YES
+ROOT_DEEP_EVIDENCE            = NO
+DETAIL_DEEP_EVIDENCE          = BOUNDED_DERIVED_ONLY
+RAW_CANDLES_RETURNED          = NO
+BROWSER_BINANCE_CONNECTIONS   = 0
+TARGETED_FPI_TESTS            = 114/114_PASS
+JS_SYNTAX                     = PASS
+SHADOW_ONLY                   = YES
+AUTOMATIC_PROMOTION           = NO
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+FPI8_LIVE_ALERT               = DEFERRED
+~~~
+
 ## FPI-6B Compact Intelligence Observer production closeout
 
 ```text

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=fpi6b1">
+  <link rel="stylesheet" href="/static/app.css?v=fpi7d1">
 </head>
 <body>
   <div class="shell">
@@ -364,6 +364,48 @@
   </dialog>
 
 
+  <dialog id="focusedPositionDetailDialog" class="focused-position-dialog focused-position-detail-dialog" aria-labelledby="focusedPositionDetailTitle">
+    <div class="focused-position-dialog-shell focused-position-detail-shell">
+      <div class="focused-position-dialog-head">
+        <div>
+          <div class="eyebrow">FOCUSED POSITION · SHADOW DETAIL</div>
+          <h2 id="focusedPositionDetailTitle">Focused Position</h2>
+          <p id="focusedPositionDetailSubtitle" class="muted">Lazy-loaded intelligence · advisory only.</p>
+        </div>
+        <button id="focusedPositionDetailCloseBtn" class="btn secondary" type="button">Tutup</button>
+      </div>
+
+      <section class="focused-detail-decision">
+        <div>
+          <span id="focusedPositionDetailState" class="focused-monitor-badge focused-shadow-state" data-state="WATCH">WATCH</span>
+          <strong id="focusedPositionDetailSummary">Memuat intelligence…</strong>
+        </div>
+        <ol id="focusedPositionDetailTrace" class="focused-detail-trace"></ol>
+      </section>
+
+      <div id="focusedPositionDetailError" class="focused-position-form-error" hidden></div>
+      <div id="focusedPositionDetailSections" class="focused-detail-sections">
+        <section class="focused-detail-section"><h3>Current Position</h3><dl id="focusedDetailCurrent"></dl></section>
+        <section class="focused-detail-section"><h3>Position Health</h3><dl id="focusedDetailHealth"></dl></section>
+        <section class="focused-detail-section"><h3>Sonar</h3><dl id="focusedDetailSonar"></dl></section>
+        <section class="focused-detail-section"><h3>Continuation</h3><dl id="focusedDetailContinuation"></dl></section>
+        <section class="focused-detail-section"><h3>Target Path</h3><div id="focusedDetailTargets" class="focused-detail-targets"></div></section>
+        <section class="focused-detail-section"><h3>Protection / Exit</h3><dl id="focusedDetailProtection"></dl></section>
+        <section class="focused-detail-section"><h3>Provenance / Freshness</h3><dl id="focusedDetailFreshness"></dl></section>
+      </div>
+
+      <div class="focused-position-dialog-actions focused-detail-actions">
+        <button id="focusedPositionDetailWorkspaceBtn" class="btn secondary" type="button">Open Candidate Workspace</button>
+        <button id="focusedPositionDetailCopyBtn" class="btn secondary" type="button">Copy Analysis</button>
+        <button id="focusedPositionDetailEditBtn" class="btn secondary" type="button">Edit Position</button>
+        <button id="focusedPositionDetailStopBtn" class="btn secondary" type="button">Stop Monitoring</button>
+        <button id="focusedPositionDetailDoneBtn" class="btn primary" type="button">Close</button>
+      </div>
+      <p class="muted focused-detail-safety">SHADOW only · No SELL · No CLOSE ORDER · No SEND TO BE · Canonical READY/PAPER unchanged.</p>
+    </div>
+  </dialog>
+
+
 
   <dialog id="focusedPositionAddDialog" class="focused-position-dialog" aria-labelledby="focusedPositionAddTitle">
     <form id="focusedPositionAddForm" class="focused-position-dialog-shell">
@@ -560,6 +602,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=fpi6b1"></script>
+  <script src="/static/app.js?v=fpi7d1"></script>
 </body>
 </html>

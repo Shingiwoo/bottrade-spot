@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedDetailTarget: null, focusedDetailPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -3904,6 +3904,18 @@ function renderFocusedPositions(payload) {
     for (const row of rows.slice(0, 12)) {
       const tr = document.createElement("tr");
       tr.className = "focused-position-row";
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", "Open detail " + String(row.symbol || "focused position"));
+      tr.addEventListener("click", (event) => {
+        if (event.target?.closest?.("button")) return;
+        void openFocusedPositionDetailDialog(row);
+      });
+      tr.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        void openFocusedPositionDetailDialog(row);
+      });
 
       const coin = document.createElement("td");
       const symbol = document.createElement("strong");
@@ -3978,7 +3990,7 @@ function renderFocusedPositions(payload) {
       editButton.textContent = "✎";
       editButton.title = "Edit input Focused Position";
       editButton.setAttribute("aria-label", "Edit input " + String(row.symbol || "position"));
-      editButton.addEventListener("click", () => openFocusedPositionEditDialog(row));
+      editButton.addEventListener("click", (event) => { event.stopPropagation(); openFocusedPositionEditDialog(row); });
 
       const stopButton = document.createElement("button");
       stopButton.type = "button";
@@ -3986,7 +3998,7 @@ function renderFocusedPositions(payload) {
       stopButton.textContent = "🗑";
       stopButton.title = "Stop Monitor — tidak menjual posisi";
       stopButton.setAttribute("aria-label", "Hapus " + String(row.symbol || "position") + " dari Focused Monitoring");
-      stopButton.addEventListener("click", () => openFocusedPositionStopDialog(row));
+      stopButton.addEventListener("click", (event) => { event.stopPropagation(); openFocusedPositionStopDialog(row); });
 
       action.append(editButton, stopButton);
 
@@ -4037,6 +4049,228 @@ function scheduleFocusedPositionRefresh() {
     FOCUSED_POSITION_REFRESH_MS
   );
 }
+
+
+function focusedDetailValue(value, formatter = null) {
+  if (value === null || value === undefined || value === "") return "—";
+  if (formatter) return formatter(value);
+  if (typeof value === "boolean") return value ? "YES" : "NO";
+  return String(value).replaceAll("_", " ");
+}
+
+function focusedAgeText(seconds) {
+  const value = Number(seconds);
+  if (!Number.isFinite(value)) return "—";
+  if (value < 90) return Math.round(value) + "s";
+  if (value < 7200) return Math.round(value / 60) + "m";
+  return (value / 3600).toFixed(1) + "h";
+}
+
+function renderFocusedDetailList(id, rows) {
+  const target = $(id);
+  if (!target) return;
+  target.replaceChildren();
+  for (const [label, value] of rows) {
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = focusedDetailValue(value);
+    target.append(dt, dd);
+  }
+}
+
+function focusedDetailAnalysisText(payload) {
+  const decision = payload?.decision || {};
+  const current = payload?.current_position || {};
+  const health = payload?.position_health || {};
+  const continuation = payload?.continuation || {};
+  const protection = payload?.protection_exit || {};
+  const targets = Array.isArray(payload?.target_path) ? payload.target_path : [];
+  return [
+    String(payload?.symbol || "FOCUSED POSITION"),
+    String(decision?.ui_state_shadow || "WATCH") + " · SHADOW",
+    String(decision?.intelligence_summary || "—"),
+    "",
+    "Entry: " + focusedDetailValue(current.actual_entry),
+    "Now: " + focusedDetailValue(current.current_price),
+    "Return: " + (current.current_return_pct == null ? "—" : fmtPct(current.current_return_pct, 2)),
+    "MFE / MAE: " + (current.mfe_pct == null ? "—" : fmtPct(current.mfe_pct, 2)) + " / " + (current.mae_pct == null ? "—" : fmtPct(current.mae_pct, 2)),
+    "1H Setup: " + focusedDetailValue(health.setup_1h),
+    "15M Pullback: " + focusedDetailValue(health.pullback_15m),
+    "5M Flow: " + focusedDetailValue(health.immediate_flow_5m),
+    "Continuation: " + focusedDetailValue(continuation.state),
+    "Second Ignition: " + focusedDetailValue(continuation.second_ignition_state),
+    "Targets: " + (targets.length ? targets.map(item => item.checkpoint + " " + fmtPrice(item.price) + (item.pct_from_actual_entry == null ? "" : " (" + fmtPct(item.pct_from_actual_entry, 2) + ")")).join(" · ") : "—"),
+    "Protection: " + focusedDetailValue(protection.profit_protection_state),
+    "Warning: " + focusedDetailValue(protection.warning_level),
+    "Invalidation: " + focusedDetailValue(protection.hard_invalidation),
+    "Rotation: " + focusedDetailValue(protection.rotation_eligibility),
+    "",
+    "Advisory SHADOW only · no order effect."
+  ].join("\n");
+}
+
+function renderFocusedPositionDetail(payload) {
+  state.focusedDetailPayload = payload;
+  const decision = payload?.decision || {};
+  const current = payload?.current_position || {};
+  const health = payload?.position_health || {};
+  const sonar = payload?.sonar || {};
+  const continuation = payload?.continuation || {};
+  const protection = payload?.protection_exit || {};
+  const freshness = payload?.freshness || {};
+  const targets = Array.isArray(payload?.target_path) ? payload.target_path : [];
+
+  $("focusedPositionDetailTitle").textContent = String(payload?.symbol || "Focused Position");
+  $("focusedPositionDetailSubtitle").textContent =
+    focusedDetailValue(payload?.mode) + " · " + focusedDetailValue(payload?.position_type) + " · SHADOW";
+
+  const badge = $("focusedPositionDetailState");
+  const uiState = String(decision?.ui_state_shadow || "WATCH").toUpperCase();
+  badge.textContent = uiState;
+  badge.dataset.state = uiState.replaceAll(" ", "_");
+  $("focusedPositionDetailSummary").textContent = focusedDetailValue(decision?.intelligence_summary);
+
+  const trace = $("focusedPositionDetailTrace");
+  trace.replaceChildren();
+  for (const line of Array.isArray(decision?.trace) ? decision.trace : []) {
+    const li = document.createElement("li");
+    li.textContent = line;
+    trace.appendChild(li);
+  }
+
+  renderFocusedDetailList("focusedDetailCurrent", [
+    ["Actual Entry", current.actual_entry == null ? null : fmtPrice(current.actual_entry)],
+    ["Current Price", current.current_price == null ? null : fmtPrice(current.current_price)],
+    ["Return", current.current_return_pct == null ? null : fmtPct(current.current_return_pct, 2)],
+    ["MFE", current.mfe_pct == null ? null : fmtPct(current.mfe_pct, 2)],
+    ["MAE", current.mae_pct == null ? null : fmtPct(current.mae_pct, 2)],
+    ["Peak", current.peak_price == null ? null : fmtPrice(current.peak_price)],
+    ["Giveback", current.profit_giveback_pp == null ? null : Number(current.profit_giveback_pp).toFixed(2) + " pp"],
+    ["Age", focusedAgeText(current.age_seconds)],
+  ]);
+
+  renderFocusedDetailList("focusedDetailHealth", [
+    ["1H Setup", health.setup_1h],
+    ["15M Pullback", health.pullback_15m],
+    ["5M Immediate Flow", health.immediate_flow_5m],
+    ["RS 15M", health.rs_state_15m],
+    ["RS 1H", health.rs_state_1h],
+    ["RS vs BTC 15M", health.rs_coin_vs_btc_15m_pp == null ? null : Number(health.rs_coin_vs_btc_15m_pp).toFixed(3) + " pp"],
+    ["BTC Context", health.btc_context?.stress_state],
+    ["BTC 1H", health.btc_context?.ret_1h_pct == null ? null : fmtPct(health.btc_context.ret_1h_pct, 2)],
+    ["USDT.D", health.usdt_d_context?.transition_state || (health.usdt_d_context?.available === false ? "UNAVAILABLE" : null)],
+  ]);
+
+  renderFocusedDetailList("focusedDetailSonar", [
+    ["Source", sonar.source_status],
+    ["Internal State", sonar.internal_state],
+    ["Pulse", sonar.pulse_count == null ? null : "x" + sonar.pulse_count],
+    ["Prior State", sonar.prior_state],
+    ["Supportive", sonar.supportive],
+    ["Reacceleration", sonar.reacceleration],
+    ["Major Mover", sonar.major_mover_candidate],
+    ["Score", sonar.score],
+    ["Motion Lane", sonar.motion_lane],
+    ["Activity", sonar.activity_state],
+  ]);
+
+  renderFocusedDetailList("focusedDetailContinuation", [
+    ["Continuation", continuation.state],
+    ["Next Ignition", continuation.next_ignition_level == null ? null : fmtPrice(continuation.next_ignition_level)],
+    ["Second Ignition", continuation.second_ignition_state],
+  ]);
+
+  const targetBox = $("focusedDetailTargets");
+  targetBox.replaceChildren();
+  if (!targets.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Belum ada checkpoint manual/canonical yang tersedia untuk posisi ini.";
+    targetBox.appendChild(empty);
+  } else {
+    for (const item of targets) {
+      const row = document.createElement("div");
+      row.className = "focused-detail-target-row";
+      const left = document.createElement("strong");
+      left.textContent = String(item.checkpoint || "TP");
+      const middle = document.createElement("span");
+      middle.textContent = fmtPrice(item.price);
+      const right = document.createElement("small");
+      right.textContent = (item.pct_from_actual_entry == null ? "—" : fmtPct(item.pct_from_actual_entry, 2)) + " · " + focusedDetailValue(item.provenance);
+      row.append(left, middle, right);
+      targetBox.appendChild(row);
+    }
+  }
+
+  renderFocusedDetailList("focusedDetailProtection", [
+    ["Profit Protection", protection.profit_protection_state],
+    ["Warning", protection.warning_level],
+    ["Hard Invalidation", protection.hard_invalidation == null ? null : fmtPrice(protection.hard_invalidation)],
+    ["Rotation Eligibility", protection.rotation_eligibility],
+    ["Authority", protection.rotation_authority],
+    ["Exit Evidence", Array.isArray(protection.exit_evidence) && protection.exit_evidence.length ? protection.exit_evidence.join(" · ") : "—"],
+  ]);
+
+  renderFocusedDetailList("focusedDetailFreshness", [
+    ["Registry", freshness.registry_timestamp],
+    ["Market Price Age", focusedAgeText(freshness.market_price_age_seconds)],
+    ["BS Snapshot Age", focusedAgeText(freshness.bs_snapshot_age_seconds)],
+    ["Sonar Age", focusedAgeText(freshness.sonar_age_seconds)],
+    ["Macro Age", focusedAgeText(freshness.macro_age_seconds)],
+    ["External Intel Age", focusedAgeText(freshness.external_intelligence_age_seconds)],
+  ]);
+}
+
+function closeFocusedPositionDetailDialog() {
+  state.focusedDetailPayload = null;
+  state.focusedDetailTarget = null;
+  $("focusedPositionDetailDialog")?.close();
+}
+
+async function openFocusedPositionDetailDialog(row) {
+  const id = String(row?.focused_position_id || "").trim();
+  if (!id) return;
+  state.focusedDetailTarget = row;
+  state.focusedDetailPayload = null;
+  const dialog = $("focusedPositionDetailDialog");
+  const error = $("focusedPositionDetailError");
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+  $("focusedPositionDetailTitle").textContent = String(row?.symbol || "Focused Position");
+  $("focusedPositionDetailSummary").textContent = "Memuat deep intelligence…";
+  $("focusedPositionDetailTrace").replaceChildren();
+  dialog?.showModal();
+  try {
+    const response = await fetch("/api/v2/focused-positions/" + encodeURIComponent(id), { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+    if (
+      payload?.shadow_only !== true
+      || payload?.automatic_promotion !== false
+      || payload?.deep_evidence_loaded !== true
+      || payload?.decision_authority !== "NONE_CANONICAL"
+      || payload?.execution_effect !== "NONE"
+      || Number(payload?.browser_binance_connections || 0) !== 0
+      || payload?.canonical_ready_mutation !== false
+      || payload?.paper_mutation !== false
+      || payload?.be_mutation !== false
+      || payload?.live_order_change !== false
+    ) {
+      throw new Error("DETAIL_AUTHORITY_INVARIANT_FAILED");
+    }
+    renderFocusedPositionDetail(payload);
+  } catch (err) {
+    if (error) {
+      error.hidden = false;
+      error.textContent = "Focused detail unavailable · " + String(err?.message || err);
+    }
+    $("focusedPositionDetailSummary").textContent = "Detail unavailable";
+  }
+}
+
 
 function focusedLocalDateTimeValue(value) {
   const date = value ? new Date(value) : null;
@@ -5092,6 +5326,30 @@ $("glossarySectorNav")?.addEventListener("click", (ev) => {
   requestAnimationFrame(() => {
     $("glossary-sector-" + key)?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+});
+$("focusedPositionDetailCloseBtn")?.addEventListener("click", closeFocusedPositionDetailDialog);
+$("focusedPositionDetailDoneBtn")?.addEventListener("click", closeFocusedPositionDetailDialog);
+$("focusedPositionDetailDialog")?.addEventListener("click", (event) => {
+  if (event.target === $("focusedPositionDetailDialog")) closeFocusedPositionDetailDialog();
+});
+$("focusedPositionDetailWorkspaceBtn")?.addEventListener("click", () => {
+  const row = state.focusedDetailTarget;
+  if (!row) return;
+  const href = candidateWorkspaceUrl({ symbol: row.symbol, source: "FOCUSED_POSITION" });
+  if (href) window.location.assign(href);
+});
+$("focusedPositionDetailCopyBtn")?.addEventListener("click", () => {
+  if (state.focusedDetailPayload) void copyText(focusedDetailAnalysisText(state.focusedDetailPayload));
+});
+$("focusedPositionDetailEditBtn")?.addEventListener("click", () => {
+  const row = state.focusedDetailTarget;
+  closeFocusedPositionDetailDialog();
+  if (row) openFocusedPositionEditDialog(row);
+});
+$("focusedPositionDetailStopBtn")?.addEventListener("click", () => {
+  const row = state.focusedDetailTarget;
+  closeFocusedPositionDetailDialog();
+  if (row) openFocusedPositionStopDialog(row);
 });
 $("focusedPositionAddBtn")?.addEventListener("click", openFocusedPositionAddDialog);
 $("focusedPositionAddCloseBtn")?.addEventListener("click", closeFocusedPositionAddDialog);

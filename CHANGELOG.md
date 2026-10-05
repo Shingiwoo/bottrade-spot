@@ -1,11 +1,23 @@
+## 2026-10-05 — FPI-7 Focused Detail Modal source validated
+
+- Added lazy GET /api/v2/focused-positions/{focused_position_id} backed by the existing FPI evidence adapter, actual-entry truth and FPI-4 shadow state engine.
+- Added a bounded decision-first detail modal with truth, 1H/15M/5M health, RS/BTC/USDT.D context, Sonar, continuation/second ignition, target checkpoints, protection/invalidation, and freshness/provenance.
+- Compact root remains lightweight with deep_evidence_loaded=false; raw candles are not returned to the browser.
+- Added Candidate Workspace / Copy Analysis / Edit Position / Stop Monitoring; no SELL, close-order, BE or execution action exists in the modal.
+- Relevant FPI regression passed 114/114 plus py_compile, JS syntax, static contract and lazy-endpoint smoke PASS.
+- Added exact-SHA FPI-7 cutover with post-restart lazy-detail HTTP acceptance and automatic rollback.
+- FPI remains SHADOW-only with automatic_promotion=false; READY/PAPER/canonical Telegram/BE/LIVE unchanged.
+- FPI-8 Focused Events → Live Alert remains deferred.
+
 ## 2026-10-05 — Spot taker-flow causal feature integration V1
 
-- Bumped `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1` research schema from 1.0.0 to 1.1.0.
-- Embedded `BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1` into each causal feature snapshot using the existing historical 5M bar input and the exact snapshot `decision_at` cutoff.
+- Bumped SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1 research schema from 1.0.0 to 1.1.0.
+- Embedded BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1 into each causal feature snapshot using the existing historical 5M bar input and the exact snapshot decision_at cutoff.
 - Bound flow provenance to the same signal/opportunity/generation/plan/symbol decision identity; symbol, cutoff, observed-at, authority or resource drift fails closed.
-- Updated SOP packet compatibility pointer to `SOP_ANALYSIS_DATA_PACKET_V2@2.2.0` and mapped `flow_positioning.spot.taker_flow_v1` to the causal snapshot flow evidence.
+- Updated SOP packet compatibility pointer to SOP_ANALYSIS_DATA_PACKET_V2@2.2.0 and mapped flow_positioning.spot.taker_flow_v1 to the causal snapshot flow evidence.
 - Extended targeted flow CI to compile and regress the flow module, causal feature snapshot and SOP Analysis Data Packet together.
 - No new market request, scheduler, READY/PAPER/Telegram/BE/LIVE mutation or production runtime deployment.
+
 
 ## 2026-10-05 — Binance Spot taker-flow evidence V1 research source
 
