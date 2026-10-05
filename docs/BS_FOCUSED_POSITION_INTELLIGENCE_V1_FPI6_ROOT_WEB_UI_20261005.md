@@ -1167,3 +1167,91 @@ cutover bash syntax                 = PASS
 Exact-SHA cutover acceptance now rejects the old 660px/620px minimum-width contracts and requires overflow-x:hidden, min-width:0, narrow-screen Action stacking, and the fpi6a5 asset version.
 
 Authority boundaries remain unchanged.
+
+## No-horizontal-scroll production closeout — 2026-10-05
+
+Status: **PRODUCTION ACTIVE / VERIFIED**
+
+Exact deployed SHA:
+
+~~~text
+476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e
+~~~
+
+Active presentation:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-476dfe5e-20261005T091451Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-476dfe5e-20261005T091451Z/rollback.sh
+~~~
+
+Cutover evidence:
+
+~~~text
+STAGE_PARITY          = 44/44 PASS
+RELEASE_PARITY        = 44/44 PASS
+HTTP_FPI6_ACCEPTANCE  = PASS
+RUNTIME_SOURCE_PARITY = 44/44 PASS
+FINAL_STATUS          = PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER
+~~~
+
+Independent production verification:
+
+~~~text
+NO_HORIZONTAL_SCROLL_CONTRACT = PASS
+UPDATED_TWO_LINE_WIB          = PRESERVED
+EDIT_STOP_UI                  = PRESERVED
+FOCUSED_ACTIVE_COUNT          = 2
+~~~
+
+Production responsive contract:
+
+~~~text
+table width        = 100%
+table min-width    = 0
+wrapper overflow-x = hidden
+wrapper overflow-y = auto
+forced 660px width = absent
+forced 620px width = absent
+~~~
+
+For <=700px screens, font/padding are compacted and Edit/Stop buttons stack vertically at 24px width to avoid horizontal overflow.
+
+Focused store write-path remains active and writable inside the Web service sandbox.
+
+Runtime safety after activation:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+~~~
+
+Authority remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+~~~
+
+This closes the no-horizontal-scroll refinement as **PRODUCTION ACTIVE / VERIFIED**.
