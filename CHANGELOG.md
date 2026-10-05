@@ -1,3 +1,13 @@
+## 2026-10-05 — FPI-8 Focused Events → Live Alert source validated
+
+- Added bounded SHADOW event projection for material Focused Position transitions only: SECOND IGNITION, PROTECT, EXIT WARN, EXIT, and DATA STALE.
+- First observation is baseline-only; repeated same-state cycles are deduplicated; re-entry after leaving a material state may emit a new event.
+- Added UI-only presentation union into the existing Live Alert / Signal Notifications feed with exact badge `FOCUSED POSITION · MANUAL` and Telegram status `UI ONLY`.
+- Added stale-observer projection without a new scheduler or browser Binance connection.
+- Added exact-SHA cutover helper with event-store baseline validation and event-store rollback as well as presentation rollback.
+- FPI remains SHADOW-only with automatic promotion disabled; READY/PAPER/canonical Telegram/BE/LIVE behavior is unchanged.
+- Five unrelated stale assertions are reproducible on clean baseline `4beceb8047cd1ea551ae12305821a82a2cad4e51` and are documented in the FPI-8 release note.
+
 ## 2026-10-05 — First post-watermark taker-flow exact join
 
 - Deployed A2 incremental refresh schema 1.1.0 from exact Git SHA `2cd5db1048aafbecfda1f5b4f90ee91476316772`; runtime hash parity and `py_compile` passed.
