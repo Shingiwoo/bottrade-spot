@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Unified BS · Fresh Rotation</title>
-  <link rel="stylesheet" href="/static/app.css?v=fpi6a2">
+  <link rel="stylesheet" href="/static/app.css?v=fpi6a3">
 </head>
 <body>
   <div class="shell">
@@ -108,10 +108,11 @@
               <th>Type / Mode</th>
               <th>Monitoring</th>
               <th>Updated</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody id="focusedPositionRows">
-            <tr><td colspan="5" class="loading">Memuat focused positions…</td></tr>
+            <tr><td colspan="6" class="loading">Memuat focused positions…</td></tr>
           </tbody>
         </table>
       </div>
@@ -433,6 +434,110 @@
     </form>
   </dialog>
 
+  <dialog id="focusedPositionEditDialog" class="focused-position-dialog" aria-labelledby="focusedPositionEditTitle">
+    <form id="focusedPositionEditForm" class="focused-position-dialog-shell">
+      <div class="focused-position-dialog-head">
+        <div>
+          <div class="eyebrow">FOCUSED POSITION · EDIT INPUT</div>
+          <h2 id="focusedPositionEditTitle">Edit Position</h2>
+          <p class="muted">Perbaiki input monitoring. Tidak membuat order dan tidak mengubah posisi exchange.</p>
+        </div>
+        <button id="focusedPositionEditCloseBtn" class="btn secondary" type="button">Tutup</button>
+      </div>
+
+      <div class="focused-stop-summary">
+        <span>Coin</span>
+        <strong id="focusedPositionEditSymbol">—</strong>
+      </div>
+
+      <div class="focused-position-form-grid">
+        <label class="focused-edit-trade-field">
+          <span>Actual Entry</span>
+          <input id="focusedPositionEditEntry" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label class="focused-edit-trade-field">
+          <span>Mode</span>
+          <select id="focusedPositionEditMode">
+            <option value="HOLD">HOLD</option>
+            <option value="SCALP">SCALP</option>
+            <option value="SCALP_HOLD">SCALP_HOLD</option>
+          </select>
+        </label>
+        <label class="focused-edit-trade-field">
+          <span>Entry Time</span>
+          <input id="focusedPositionEditEntryAt" type="datetime-local">
+        </label>
+        <label class="focused-edit-trade-field">
+          <span>Quantity <small>optional</small></span>
+          <input id="focusedPositionEditQuantity" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label class="focused-edit-trade-field">
+          <span>User Invalidation / SL <small>optional</small></span>
+          <input id="focusedPositionEditInvalidation" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label class="focused-edit-trade-field focused-position-targets-field">
+          <span>User Targets <small>comma separated · optional</small></span>
+          <input id="focusedPositionEditTargets" type="text" autocomplete="off">
+        </label>
+        <label class="focused-position-note-field">
+          <span>Note <small>optional</small></span>
+          <input id="focusedPositionEditNote" type="text" maxlength="500" autocomplete="off">
+        </label>
+      </div>
+
+      <div id="focusedPositionEditError" class="focused-position-form-error" hidden></div>
+      <div class="focused-position-dialog-actions">
+        <button id="focusedPositionEditCancelBtn" class="btn secondary" type="button">Batal</button>
+        <button id="focusedPositionEditSubmitBtn" class="btn primary" type="submit">Simpan Perubahan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="focusedPositionStopDialog" class="focused-position-dialog focused-position-stop-dialog" aria-labelledby="focusedPositionStopTitle">
+    <form id="focusedPositionStopForm" class="focused-position-dialog-shell">
+      <div class="focused-position-dialog-head">
+        <div>
+          <div class="eyebrow">FOCUSED POSITION · STOP MONITORING</div>
+          <h2 id="focusedPositionStopTitle">Hapus dari Monitoring</h2>
+          <p class="muted">Menghentikan Focused Monitoring saja. Tidak menjual coin, tidak menutup posisi exchange, dan tidak mengubah PAPER / READY / BE.</p>
+        </div>
+        <button id="focusedPositionStopCloseBtn" class="btn secondary" type="button">Tutup</button>
+      </div>
+
+      <div class="focused-stop-summary">
+        <span>Coin</span>
+        <strong id="focusedPositionStopSymbol">—</strong>
+      </div>
+
+      <div class="focused-position-form-grid">
+        <label class="focused-position-note-field">
+          <span>Alasan</span>
+          <select id="focusedPositionStopReason" name="reason">
+            <option value="ROTATE_TO_STRONGER_COIN">Rotate to Stronger Coin</option>
+            <option value="MANUAL_POSITION_CLOSED">Manual Position Closed</option>
+            <option value="NO_LONGER_INTERESTED">No Longer Interested</option>
+            <option value="THESIS_INVALID">Thesis Invalid</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </label>
+        <label class="focused-position-note-field">
+          <span>Catatan <small>optional</small></span>
+          <input id="focusedPositionStopNote" name="note" type="text" maxlength="380" autocomplete="off" placeholder="Contoh: pindah fokus ke coin yang ignition lebih dulu">
+        </label>
+      </div>
+
+      <div class="focused-stop-warning">
+        History monitoring tetap disimpan. Aksi ini bukan SELL dan bukan CLOSE POSITION di exchange.
+      </div>
+      <div id="focusedPositionStopError" class="focused-position-form-error" hidden></div>
+
+      <div class="focused-position-dialog-actions">
+        <button id="focusedPositionStopCancelBtn" class="btn secondary" type="button">Batal</button>
+        <button id="focusedPositionStopSubmitBtn" class="btn focused-stop-danger" type="submit">Hapus dari Monitoring</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="glossaryDialog" class="glossary-dialog" aria-labelledby="glossaryTitle">
     <div class="glossary-head">
       <div>
@@ -455,6 +560,6 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=fpi6a2"></script>
+  <script src="/static/app.js?v=fpi6a3"></script>
 </body>
 </html>

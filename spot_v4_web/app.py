@@ -2635,6 +2635,182 @@ async def focused_positions_add(
         )
 
 
+@app.patch("/api/v2/focused-positions/{focused_position_id}")
+async def focused_positions_edit(
+    focused_position_id: str,
+    request: Request,
+    body: dict[str, object] = Body(...),
+):
+    if not _same_origin_manual_action(request):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_EDIT_V1",
+                "status": "REJECTED",
+                "detail": "SAME_ORIGIN_REQUIRED",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    try:
+        row = _focused_position_store().edit_metadata(focused_position_id, body)
+        return {
+            "model": "SPOT_V4_FOCUSED_POSITION_EDIT_V1",
+            "schema_version": "1.0.0",
+            "status": "UPDATED",
+            "row": row,
+            "history_preserved": True,
+            "exchange_position_changed": False,
+            "decision_authority": "NONE_CANONICAL",
+            "execution_effect": "NONE",
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "canonical_telegram_signal_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except FocusedPositionValidationError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_EDIT_V1",
+                "schema_version": "1.0.0",
+                "status": "REJECTED",
+                "detail": str(exc),
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    except (FocusedPositionStoreError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_EDIT_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": f"FOCUSED_POSITION_EDIT_UNAVAILABLE:{type(exc).__name__}",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+
+@app.post("/api/v2/focused-positions/{focused_position_id}/stop")
+async def focused_positions_stop(
+    focused_position_id: str,
+    request: Request,
+    body: dict[str, object] = Body(default={}),
+):
+    if not _same_origin_manual_action(request):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "status": "REJECTED",
+                "detail": "SAME_ORIGIN_REQUIRED",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+    allowed = {"reason", "note"}
+    unknown = sorted(set(body) - allowed)
+    if unknown:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "status": "REJECTED",
+                "detail": f"STOP_UNKNOWN_KEY_{unknown[0]}",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+    reason = str(body.get("reason") or "NO_LONGER_INTERESTED").strip().upper()
+    allowed_reasons = {
+        "ROTATE_TO_STRONGER_COIN",
+        "MANUAL_POSITION_CLOSED",
+        "NO_LONGER_INTERESTED",
+        "THESIS_INVALID",
+        "OTHER",
+    }
+    if reason not in allowed_reasons:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "status": "REJECTED",
+                "detail": "STOP_REASON_INVALID",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+    note = str(body.get("note") or "").strip()
+    if len(note) > 380:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "status": "REJECTED",
+                "detail": "STOP_NOTE_TOO_LONG",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+    close_note = f"STOP_REASON={reason}"
+    if note:
+        close_note += f" | {note}"
+
+    try:
+        row = _focused_position_store().stop_monitoring(
+            focused_position_id,
+            {"close_note": close_note},
+        )
+        return {
+            "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+            "schema_version": "1.0.0",
+            "status": "STOPPED",
+            "reason": reason,
+            "row": row,
+            "history_preserved": True,
+            "exchange_position_changed": False,
+            "decision_authority": "NONE_CANONICAL",
+            "execution_effect": "NONE",
+            "canonical_ready_mutation": False,
+            "paper_mutation": False,
+            "canonical_telegram_signal_mutation": False,
+            "be_mutation": False,
+            "live_order_change": False,
+        }
+    except FocusedPositionValidationError as exc:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "schema_version": "1.0.0",
+                "status": "REJECTED",
+                "detail": str(exc),
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    except (FocusedPositionStoreError, OSError, TypeError, ValueError) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_STOP_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": f"FOCUSED_POSITION_STOP_UNAVAILABLE:{type(exc).__name__}",
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+
+
 @app.get("/api/v2/candidate-chart/{symbol}")
 def candidate_chart(symbol: str, interval: str = "5m", limit: int = 180):
     model = "SPOT_V4_CANDIDATE_CHART_ENDPOINT_V1"

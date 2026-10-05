@@ -1,4 +1,4 @@
-const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
+const state = { payload: null, selected: null, selectionVersion: 0, moverWindow: "1h", decisionMode: "ALL", decisionAction: "ALL", quickLenses: new Set(), blockerAlerts: new Map(), windowDetailOpen: false, detailSonar: new Map(), detailRequestSeq: 0, recentSonarPayload: null, liveMarketMoverPayload: null, customSignalPayload: null, customSignalLatestKey: null, focusedPositionPayload: null, focusedEditTarget: null, focusedEditInitial: null, focusedStopTarget: null, deepDetailCache: new Map(), deepDetailRequestSeq: 0, deepDetailAbort: null };
 const AUTO_REFRESH_MS = 30000;
 const MARKET_MOVER_REFRESH_MS = 3000;
 const CUSTOM_SIGNAL_REFRESH_MS = 10000;
@@ -3860,7 +3860,7 @@ function renderFocusedPositions(payload) {
     || payload?.deep_evidence_loaded !== false
     || Number(payload?.browser_binance_connections || 0) !== 0
   ) {
-    target.innerHTML = '<tr><td colspan="5" class="loading">Focused Positions blocked · authority invariant.</td></tr>';
+    target.innerHTML = '<tr><td colspan="6" class="loading">Focused Positions blocked · authority invariant.</td></tr>';
     status.textContent = "FAIL CLOSED";
     state.focusedPositionPayload = null;
     return;
@@ -3871,7 +3871,7 @@ function renderFocusedPositions(payload) {
   if (!rows.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.className = "loading";
     td.textContent = "Belum ada posisi manual yang dimonitor.";
     tr.appendChild(td);
@@ -3919,7 +3919,28 @@ function renderFocusedPositions(payload) {
       const updated = document.createElement("td");
       updated.textContent = localTime(row.updated_at || row.created_at);
 
-      [coin, pnl, typeMode, monitoring, updated].forEach(td => tr.appendChild(td));
+      const action = document.createElement("td");
+      action.className = "focused-position-actions";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "btn mini focused-edit-btn";
+      editButton.textContent = "✎";
+      editButton.title = "Edit input Focused Position";
+      editButton.setAttribute("aria-label", "Edit input " + String(row.symbol || "position"));
+      editButton.addEventListener("click", () => openFocusedPositionEditDialog(row));
+
+      const stopButton = document.createElement("button");
+      stopButton.type = "button";
+      stopButton.className = "btn mini focused-stop-btn";
+      stopButton.textContent = "🗑";
+      stopButton.title = "Stop Monitor — tidak menjual posisi";
+      stopButton.setAttribute("aria-label", "Hapus " + String(row.symbol || "position") + " dari Focused Monitoring");
+      stopButton.addEventListener("click", () => openFocusedPositionStopDialog(row));
+
+      action.append(editButton, stopButton);
+
+      [coin, pnl, typeMode, monitoring, updated, action].forEach(td => tr.appendChild(td));
       target.appendChild(tr);
     }
   }
@@ -3941,7 +3962,7 @@ async function loadFocusedPositions() {
   } catch (err) {
     const target = $("focusedPositionRows");
     const status = $("focusedPositionStatus");
-    if (target) target.innerHTML = '<tr><td colspan="5" class="loading">Focused Positions unavailable.</td></tr>';
+    if (target) target.innerHTML = '<tr><td colspan="6" class="loading">Focused Positions unavailable.</td></tr>';
     if (status) status.textContent = "UNAVAILABLE";
     state.focusedPositionPayload = null;
   }
@@ -3955,6 +3976,242 @@ function scheduleFocusedPositionRefresh() {
     FOCUSED_POSITION_REFRESH_MS
   );
 }
+
+function focusedLocalDateTimeValue(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return "";
+  const pad = (number) => String(number).padStart(2, "0");
+  return [
+    date.getFullYear(),
+    "-",
+    pad(date.getMonth() + 1),
+    "-",
+    pad(date.getDate()),
+    "T",
+    pad(date.getHours()),
+    ":",
+    pad(date.getMinutes()),
+  ].join("");
+}
+
+function focusedEditFormSnapshot() {
+  return {
+    actual_entry: String($("focusedPositionEditEntry")?.value || ""),
+    mode: String($("focusedPositionEditMode")?.value || ""),
+    entry_at: String($("focusedPositionEditEntryAt")?.value || ""),
+    quantity: String($("focusedPositionEditQuantity")?.value || ""),
+    initial_invalidation: String($("focusedPositionEditInvalidation")?.value || ""),
+    targets: String($("focusedPositionEditTargets")?.value || ""),
+    note: String($("focusedPositionEditNote")?.value || ""),
+  };
+}
+
+function closeFocusedPositionEditDialog() {
+  state.focusedEditTarget = null;
+  state.focusedEditInitial = null;
+  $("focusedPositionEditDialog")?.close();
+}
+
+function openFocusedPositionEditDialog(row) {
+  const id = String(row?.focused_position_id || "").trim();
+  const symbol = String(row?.symbol || "").trim();
+  if (!id || !symbol) return;
+
+  state.focusedEditTarget = row;
+  if ($("focusedPositionEditSymbol")) $("focusedPositionEditSymbol").textContent = symbol;
+
+  const watchOnly = row?.position_type === "WATCH_ONLY";
+  document.querySelectorAll(".focused-edit-trade-field").forEach((field) => {
+    field.hidden = watchOnly;
+  });
+
+  if ($("focusedPositionEditEntry")) $("focusedPositionEditEntry").value = row?.actual_entry ?? "";
+  if ($("focusedPositionEditMode")) $("focusedPositionEditMode").value = row?.mode || "HOLD";
+  if ($("focusedPositionEditEntryAt")) $("focusedPositionEditEntryAt").value = focusedLocalDateTimeValue(row?.entry_at);
+  if ($("focusedPositionEditQuantity")) $("focusedPositionEditQuantity").value = row?.quantity ?? "";
+  if ($("focusedPositionEditInvalidation")) $("focusedPositionEditInvalidation").value = row?.initial_invalidation ?? "";
+  if ($("focusedPositionEditTargets")) $("focusedPositionEditTargets").value = Array.isArray(row?.targets) ? row.targets.join(", ") : "";
+  if ($("focusedPositionEditNote")) $("focusedPositionEditNote").value = row?.note || "";
+
+  const error = $("focusedPositionEditError");
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+
+  state.focusedEditInitial = focusedEditFormSnapshot();
+  $("focusedPositionEditDialog")?.showModal();
+}
+
+async function submitFocusedPositionEdit(event) {
+  event.preventDefault();
+  const target = state.focusedEditTarget;
+  const initial = state.focusedEditInitial || {};
+  const error = $("focusedPositionEditError");
+  const submit = $("focusedPositionEditSubmitBtn");
+
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+  if (!target?.focused_position_id) return;
+
+  try {
+    const current = focusedEditFormSnapshot();
+    const payload = {};
+    const watchOnly = target.position_type === "WATCH_ONLY";
+
+    if (current.note !== initial.note) payload.note = current.note;
+
+    if (!watchOnly) {
+      if (current.actual_entry !== initial.actual_entry) {
+        const value = Number(current.actual_entry);
+        if (!Number.isFinite(value) || value <= 0) throw new Error("ACTUAL_ENTRY_INVALID");
+        payload.actual_entry = value;
+      }
+      if (current.mode !== initial.mode) payload.mode = current.mode;
+      if (current.entry_at !== initial.entry_at) {
+        const parsed = new Date(current.entry_at);
+        if (!Number.isFinite(parsed.getTime())) throw new Error("ENTRY_AT_INVALID");
+        payload.entry_at = parsed.toISOString();
+      }
+      if (current.quantity !== initial.quantity) {
+        if (!current.quantity) payload.quantity = null;
+        else {
+          const value = Number(current.quantity);
+          if (!Number.isFinite(value) || value <= 0) throw new Error("QUANTITY_INVALID");
+          payload.quantity = value;
+        }
+      }
+      if (current.initial_invalidation !== initial.initial_invalidation) {
+        if (!current.initial_invalidation) payload.initial_invalidation = null;
+        else {
+          const value = Number(current.initial_invalidation);
+          if (!Number.isFinite(value) || value <= 0) throw new Error("INITIAL_INVALIDATION_INVALID");
+          payload.initial_invalidation = value;
+        }
+      }
+      if (current.targets !== initial.targets) {
+        payload.targets = parseFocusedTargets(current.targets);
+      }
+    }
+
+    if (!Object.keys(payload).length) throw new Error("EDIT_NO_CHANGE");
+    if (submit) submit.disabled = true;
+
+    const response = await fetch(
+      "/api/v2/focused-positions/" + encodeURIComponent(target.focused_position_id),
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
+    if (
+      result?.status !== "UPDATED"
+      || result?.history_preserved !== true
+      || result?.exchange_position_changed !== false
+      || result?.execution_effect !== "NONE"
+    ) {
+      throw new Error("EDIT_POSITION_AUTHORITY_INVARIANT");
+    }
+
+    const symbol = target.symbol;
+    closeFocusedPositionEditDialog();
+    await loadFocusedPositions();
+    showToast("Focused Position updated · " + symbol, 4000);
+  } catch (err) {
+    if (error) {
+      error.hidden = false;
+      error.textContent = String(err?.message || err || "EDIT_POSITION_FAILED").replaceAll("_", " ");
+    }
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
+function closeFocusedPositionStopDialog() {
+  state.focusedStopTarget = null;
+  $("focusedPositionStopDialog")?.close();
+}
+
+function openFocusedPositionStopDialog(row) {
+  const id = String(row?.focused_position_id || "").trim();
+  const symbol = String(row?.symbol || "").trim();
+  if (!id || !symbol) return;
+
+  state.focusedStopTarget = {
+    focused_position_id: id,
+    symbol,
+  };
+  if ($("focusedPositionStopSymbol")) $("focusedPositionStopSymbol").textContent = symbol;
+  if ($("focusedPositionStopReason")) $("focusedPositionStopReason").value = "ROTATE_TO_STRONGER_COIN";
+  if ($("focusedPositionStopNote")) $("focusedPositionStopNote").value = "";
+
+  const error = $("focusedPositionStopError");
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+  $("focusedPositionStopDialog")?.showModal();
+}
+
+async function submitFocusedPositionStop(event) {
+  event.preventDefault();
+  const target = state.focusedStopTarget;
+  const error = $("focusedPositionStopError");
+  const submit = $("focusedPositionStopSubmitBtn");
+
+  if (error) {
+    error.hidden = true;
+    error.textContent = "";
+  }
+  if (!target?.focused_position_id) return;
+
+  try {
+    const reason = String($("focusedPositionStopReason")?.value || "ROTATE_TO_STRONGER_COIN").trim();
+    const note = String($("focusedPositionStopNote")?.value || "").trim();
+    const payload = { reason };
+    if (note) payload.note = note;
+
+    if (submit) submit.disabled = true;
+    const response = await fetch(
+      "/api/v2/focused-positions/" + encodeURIComponent(target.focused_position_id) + "/stop",
+      {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.detail || ("HTTP_" + response.status));
+    if (
+      result?.status !== "STOPPED"
+      || result?.history_preserved !== true
+      || result?.exchange_position_changed !== false
+      || result?.execution_effect !== "NONE"
+    ) {
+      throw new Error("STOP_MONITORING_AUTHORITY_INVARIANT");
+    }
+
+    const symbol = target.symbol;
+    closeFocusedPositionStopDialog();
+    await loadFocusedPositions();
+    showToast("Stop Monitoring · " + symbol + " · posisi exchange tidak diubah", 5000);
+  } catch (err) {
+    if (error) {
+      error.hidden = false;
+      error.textContent = String(err?.message || err || "STOP_MONITORING_FAILED").replaceAll("_", " ");
+    }
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
 
 function syncFocusedSelectHelp(selectId, helpId) {
   const select = $(selectId);
@@ -4783,6 +5040,18 @@ $("focusedPositionMode")?.addEventListener("change", syncFocusedPositionOptionHe
 $("focusedPositionAddForm")?.addEventListener("submit", submitFocusedPosition);
 $("focusedPositionAddDialog")?.addEventListener("click", (event) => {
   if (event.target === $("focusedPositionAddDialog")) closeFocusedPositionAddDialog();
+});
+$("focusedPositionEditCloseBtn")?.addEventListener("click", closeFocusedPositionEditDialog);
+$("focusedPositionEditCancelBtn")?.addEventListener("click", closeFocusedPositionEditDialog);
+$("focusedPositionEditForm")?.addEventListener("submit", submitFocusedPositionEdit);
+$("focusedPositionEditDialog")?.addEventListener("click", (event) => {
+  if (event.target === $("focusedPositionEditDialog")) closeFocusedPositionEditDialog();
+});
+$("focusedPositionStopCloseBtn")?.addEventListener("click", closeFocusedPositionStopDialog);
+$("focusedPositionStopCancelBtn")?.addEventListener("click", closeFocusedPositionStopDialog);
+$("focusedPositionStopForm")?.addEventListener("submit", submitFocusedPositionStop);
+$("focusedPositionStopDialog")?.addEventListener("click", (event) => {
+  if (event.target === $("focusedPositionStopDialog")) closeFocusedPositionStopDialog();
 });
 $("liveAlertDetailCloseBtn")?.addEventListener("click", () => $("liveAlertDetailDialog")?.close());
 $("liveAlertDetailDialog")?.addEventListener("click", (ev) => {

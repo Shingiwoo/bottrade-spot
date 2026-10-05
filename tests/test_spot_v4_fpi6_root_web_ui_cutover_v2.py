@@ -125,7 +125,7 @@ def test_fpi6_cutover_v2_braces_adjacent_shell_variables():
 def test_fpi6_cutover_v2_requires_two_column_desktop_and_mobile_stack():
     src = _src()
     for token in (
-        "fpi6a2",
+        "fpi6a3",
         'class="alert-focused-grid"',
         ".alert-focused-grid",
         "grid-template-columns: repeat(2, minmax(0, 1fr));",
@@ -141,5 +141,20 @@ def test_fpi6_cutover_v2_requires_modal_option_tooltip_contract():
         "focusedPositionModeHelp",
         "syncFocusedSelectHelp",
         ".focused-field-help::after",
+    ):
+        assert token in src
+
+
+def test_fpi6_cutover_v2_requires_edit_and_stop_monitoring_actions():
+    src = _src()
+    for token in (
+        "<th>Action</th>",
+        "focusedPositionEditDialog",
+        "focusedPositionStopDialog",
+        "submitFocusedPositionEdit",
+        "submitFocusedPositionStop",
+        "ROTATE_TO_STRONGER_COIN",
+        ".focused-edit-btn",
+        ".focused-stop-btn",
     ):
         assert token in src
