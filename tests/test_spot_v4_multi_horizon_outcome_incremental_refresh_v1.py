@@ -194,7 +194,7 @@ def test_new_anchors_only_preserves_nonfinal_and_appends_new():
             assert byid["BSP-B"]["identity"]["symbol"]=="BBBUSDT"
             assert calls==["BBBUSDT"]
             inc=second["incremental_refresh"]
-            assert inc["schema_version"]=="1.1.0"
+            assert inc["schema_version"]=="1.2.0"
             assert inc["refresh_mode"]=="NEW_ANCHORS_ONLY"
             assert inc["new_anchor_rows"]==1
             assert inc["refreshed_existing_rows"]==0
