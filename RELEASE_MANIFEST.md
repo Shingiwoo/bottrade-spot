@@ -1,3 +1,24 @@
+## FPI-6B Compact Intelligence Observer
+
+```text
+CHANGE_ID                     = SPOT_V4_FPI6B_COMPACT_INTELLIGENCE_OBSERVER_V1
+STATUS                        = SOURCE_VALIDATED_CUTOVER_PENDING
+OBSERVER_CADENCE_SECONDS      = 60
+ACTIVE_SYMBOLS_ONLY           = YES
+NEW_SYSTEMD_TIMER             = NO
+NEW_MARKET_COLLECTOR          = NO
+SHADOW_ONLY                   = YES
+AUTOMATIC_PROMOTION           = NO
+ROOT_DEEP_EVIDENCE            = NO
+BROWSER_BINANCE_CONNECTIONS   = 0
+RELEVANT_REGRESSION           = 117/117_PASS
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+```
+
 ## Focused Positions no-horizontal-scroll production closeout
 
 ~~~text
