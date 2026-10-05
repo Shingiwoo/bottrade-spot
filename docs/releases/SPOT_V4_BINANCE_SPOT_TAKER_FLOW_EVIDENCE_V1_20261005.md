@@ -170,6 +170,7 @@ runtime deployment = NONE in this source tranche
 screener_v33/spot_v4/binance_spot_taker_flow_evidence_v1.py
 scripts/spot_v4_sop_analysis_data_packet_v2.py
 tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py
+.github/workflows/spot-taker-flow-evidence-v1.yml
 ```
 
 ## 9. Validation gate
@@ -179,6 +180,8 @@ Before this tranche can be called source-complete:
 ```text
 focused tests = REQUIRED
 py_compile = REQUIRED
+Targeted py_compile = REQUIRED
+Targeted pytest = REQUIRED
 Canonical Governance = REQUIRED
 Documentation Sync = REQUIRED
 runtime production mutation = FORBIDDEN
