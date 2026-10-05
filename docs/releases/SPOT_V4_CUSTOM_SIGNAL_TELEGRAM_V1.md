@@ -525,3 +525,54 @@ Both timeout states are terminal presentation states:
 - no timeout-only Telegram message is created when no prior real-event message exists.
 
 Default policy evidence is stored on new Custom Plan records as `post_tp_inactivity_hours=24` and `max_hold_hours=72`; existing records use the same defaults when fields are absent.
+
+
+## Custom Plan post-trigger timeout production closeout — 2026-10-05
+
+~~~text
+FINAL_STATUS = PASS_P7_CUSTOM_POST_TP_TIMEOUT_CUTOVER
+DEPLOY_SHA = 2d39b324c0f08174435c08b86bede7d0ad57e8e4
+PREVIOUS_CUSTOM_SIGNAL = 2a88fec1b6ac917894eff4cc309777bcb1251a17
+CURRENT_CUSTOM_SIGNAL = 2d39b324c0f08174435c08b86bede7d0ad57e8e4
+POST_TP_INACTIVITY_HOURS = 24
+MAX_HOLD_HOURS = 72
+ADX_STATE = TIMEOUT_AFTER_TP
+ADX_ACTIVE_FEED = NO
+AERO_ACTIVE = YES
+STX_ACTIVE = YES
+PRETRIGGER_EXPIRY_CHANGE = NO
+SERVER_EVIDENCE_DELETE = NO
+TIMEOUT_CLASSIFIED_AS_INVALID = NO
+TIMEOUT_TELEGRAM_NEW_SEND_WITHOUT_PRIOR = NO
+Custom Signal timer = active + enabled
+Tracker Result = success
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+~~~
+
+Independent post-cutover verification confirmed:
+
+~~~text
+ADXUSDT  CS#000008 -> TIMEOUT_AFTER_TP / CLOSED_TIMEOUT_AFTER_TP
+AEROUSDT CS#000013 -> TP1_HIT / OPEN_AFTER_TP
+STXUSDT  CS#000007 -> TP2_HIT / OPEN_AFTER_TP
+active feed symbols = STXUSDT,AEROUSDT
+tracker/source runtime parity = 2/2 PASS
+health/feed HTTP = 200
+~~~
+
+The ADX Telegram lifecycle was updated by editing the existing event message (`EDIT_EVENT_NOTIFICATION`). No new timeout-only message was created. AERO and STX remain active because their post-TP inactivity deadlines have not elapsed.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_CUSTOM_TIMEOUT-2d39b324-20261005T063912Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-custom-post-tp-timeout-20261005T063912.782833Z-2149998
+canonical/frix log sha256 = 4e16f35806c290766f949b16f053f07e5862eba4086be769230316b4c4ae8ee6
+~~~

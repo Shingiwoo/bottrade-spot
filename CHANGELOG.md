@@ -1,3 +1,15 @@
+## 2026-10-05 — P7 Custom Plan timeout production acceptance
+
+- Deployed Custom Signal runtime SHA `2d39b324c0f08174435c08b86bede7d0ad57e8e4`.
+- Post-TP inactivity timeout is 24h from the latest TP; each higher TP resets the clock.
+- Absolute Custom Plan max hold is 72h from first trigger.
+- Production acceptance: ADXUSDT moved to `TIMEOUT_AFTER_TP` and left the active feed; AEROUSDT remains `TP1_HIT`; STXUSDT remains `TP2_HIT`.
+- ADX Telegram updated via the existing event message; no timeout-only Telegram message was created.
+- Pre-trigger expiry semantics unchanged; evidence retained; timeout is not trading INVALID.
+- Custom Signal timer active+enabled, tracker result success, health/feed HTTP 200, source/runtime parity 2/2 PASS.
+- Authority preserved: `decision_authority=NONE`, `execution_effect=NONE`, no LIVE-order mutation.
+- Receipt: `research/frix_ops/deployments/SPOT_V4_P7_CUSTOM_TIMEOUT-2d39b324-20261005T063912Z/deploy.receipt.txt`.
+
 ## 2026-10-05 — P7 Custom Plan progress timeout
 
 - Added post-trigger Custom Plan lifecycle bounds so partial TP runners cannot remain in Live indefinitely.
