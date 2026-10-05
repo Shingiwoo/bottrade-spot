@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-0 contract freeze
+
+- Froze the manual-position advisory boundary before implementation.
+- Verified current BS/MI/BF Git heads, production presentation, canonical registry, MI provider runtime state, BF historical cache, SOP v2.1 and current Binance market-data documentation.
+- Recorded MI live-provider as inactive/disabled; FPI must reuse existing BS evidence and mark missing MI fields UNAVAILABLE rather than create a duplicate collector.
+- Froze manual-position identity/input semantics, source priority, data-quality/state enums, advisory API surface and replay fixtures.
+- FPI remains NONE_CANONICAL / execution_effect=NONE; READY, PAPER, canonical Telegram, BE and LIVE orders remain unchanged.
+- Runtime mutation/deployment: NONE in FPI-0.
+
 ## 2026-10-05 — Sonar S4 exact generation-instance identity repair
 
 - Reused existing Spot V4 identity infrastructure instead of building a new Timing Advisor/lineage producer.
