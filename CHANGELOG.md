@@ -1,3 +1,11 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-1 registry
+
+- Added `spot_v4_web/focused_position_store.py` as the non-canonical persistence boundary for WATCH_ONLY and ACTIVE_MANUAL_POSITION records.
+- Enforced one active focused position per symbol, max 12 active, strict trade-truth validation, atomic file replacement, process locking, restart persistence and non-destructive history.
+- Entry/metadata corrections emit explicit audit events; STOP_MONITORING preserves the full position episode.
+- Focused registry tests passed 18/18; six-process duplicate-symbol concurrency smoke passed; relevant regression passed 31/31 with 3 known stale asset-version assertions deselected and reproduced on parent main.
+- No production runtime/API/UI/service/timer, READY, PAPER, canonical Telegram, BE or live-order behavior changed.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-0 contract freeze
 
 - Froze the manual-position advisory boundary before implementation.
