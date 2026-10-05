@@ -2000,3 +2000,24 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 This closes the runtime persistence blocker for Focused Position Add/Start Monitoring without widening canonical trading or execution authority.
+
+## Manual advisory action registration — SPOT_V4_FPI6_EDIT_STOP_MONITORING_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = MANUAL_ADVISORY_REGISTRY_ACTIONS
+CANONICAL_BEHAVIOR_CHANGE    = NO
+EDIT                         = METADATA_CORRECTION_ONLY
+STOP                         = ACTIVE_TO_STOPPED
+HARD_DELETE                  = NO
+HISTORY_PRESERVED            = YES
+EXCHANGE_CLOSE               = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+These actions are operator registry controls only. They do not extend BS decision authority and do not instruct Bottrade-execute or the exchange.
