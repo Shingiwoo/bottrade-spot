@@ -2126,3 +2126,27 @@ LIVE_ORDER_CHANGE            = NO
 ```
 
 This makes existing FPI shadow intelligence observable for natural forward validation without promoting it to canonical decision authority.
+
+## Production activation — SPOT_V4_FPI6B_COMPACT_INTELLIGENCE_OBSERVER_CLOSEOUT — 2026-10-05
+
+```text
+CHANGE_TYPE                  = MANUAL_ADVISORY_SHADOW_INTELLIGENCE_ACTIVATION
+DEPLOY_SHA                   = 091e383e160f9fa2912e2d32977662edccd36364
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+OBSERVER_CADENCE_SECONDS     = 60
+DYNAMIC_COMPACT_STATE        = ACTIVE
+STATIC_MONITORING_LABEL      = RETIRED
+SHADOW_ONLY                  = YES
+AUTOMATIC_PROMOTION          = NO
+NEW_MARKET_COLLECTOR         = NO
+NEW_SYSTEMD_TIMER            = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+```
+
+FPI compact monitoring now reflects live shadow-state projection while canonical BS and execution authority remain unchanged.
