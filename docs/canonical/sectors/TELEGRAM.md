@@ -892,4 +892,6 @@ Custom Signal remains a separate manual/advisory plane with `decision_authority=
 
 Every Custom Signal Telegram card must identify `NON-CANONICAL` and `BUKAN CANONICAL SIGNAL · NO EXECUTION AUTHORITY` near the top. The ambiguous phrase `SIGNAL · BS ENTRY` is retired from Custom Signal and replaced by `CUSTOM ALERT · BS READY · NON-CANONICAL`.
 
+Presentation revision refresh is bounded to currently active Signal Dev (`READY`/`OPEN`) and active Custom Signal notifications. Historical terminal cards are not mass-rewritten; they adopt the new semantics only on a future material lifecycle edit.
+
 This revision is presentation-only. It does not change BS decision authority, Canonical READY, entry/SL/TP geometry, PAPER settlement, BE, or live orders.
