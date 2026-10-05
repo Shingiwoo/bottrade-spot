@@ -121,6 +121,15 @@ def test_watch_only_accepts_symbol_without_trade_truth(tmp_path: Path):
             }
         )
 
+    with pytest.raises(FocusedPositionValidationError, match="WATCH_ONLY_QUANTITY_NOT_ALLOWED"):
+        store.add(
+            {
+                "position_type": "WATCH_ONLY",
+                "symbol": "SYNUSDT",
+                "quantity": 100,
+            }
+        )
+
 
 def test_state_survives_store_restart(tmp_path: Path):
     first_store = FocusedPositionStore(tmp_path)
