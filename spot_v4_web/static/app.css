@@ -460,8 +460,13 @@ footer {
 
 
 .live-alert-family-k6,
-.live-alert-family-custom {
+.live-alert-family-custom,
+.live-alert-family-focused {
   font-weight: 700;
+}
+
+.live-alert-family-k6,
+.live-alert-family-custom {
   white-space: nowrap;
 }
 
@@ -469,8 +474,14 @@ footer {
   letter-spacing: .04em;
 }
 
-.live-alert-family-custom {
+.live-alert-family-custom,
+.live-alert-family-focused {
   letter-spacing: .02em;
+}
+
+.live-alert-family-focused {
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .live-alert-detail-dialog {

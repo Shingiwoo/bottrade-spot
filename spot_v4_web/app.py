@@ -39,6 +39,11 @@ from .focused_position_detail import (
     FocusedPositionDetailError,
     build_focused_position_detail,
 )
+from .focused_position_events import (
+    focused_live_alert_feed,
+    merge_live_alert_rows,
+    record_material_events,
+)
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -54,6 +59,7 @@ FOCUSED_POSITION_ROOT = Path(os.environ.get(
     str(RESEARCH / "spot_v4_focused_position_intelligence_v1"),
 ))
 FOCUSED_INTELLIGENCE_SNAPSHOT = FOCUSED_POSITION_ROOT / "intelligence_latest.json"
+FOCUSED_EVENT_PROJECTION = FOCUSED_POSITION_ROOT / "live_alert_events.json"
 FOCUSED_OBSERVER_SECONDS = max(
     30,
     min(
@@ -2475,7 +2481,17 @@ async def custom_signal_manual_event(
 @app.get("/api/v2/custom-signal/feed")
 def custom_signal_notifications(limit: int = 20):
     try:
-        return custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+        custom_payload = custom_signal_feed(CUSTOM_SIGNAL_ROOT, limit=limit)
+        focused_payload = focused_live_alert_feed(
+            event_path=FOCUSED_EVENT_PROJECTION,
+            compact_snapshot_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
+            limit=limit,
+        )
+        return merge_live_alert_rows(
+            custom_payload,
+            focused_payload,
+            limit=limit,
+        )
     except (CustomSignalValidationError, OSError, TypeError, ValueError) as exc:
         return JSONResponse(
             status_code=503,
@@ -2517,11 +2533,15 @@ def _focused_observer_cycle():
     while not _FOCUSED_OBSERVER_STOP.is_set():
         started = time.monotonic()
         try:
-            focused_observe_once(
+            focused_snapshot = focused_observe_once(
                 store=_focused_position_store(),
                 adapter=adapter,
                 output_path=FOCUSED_INTELLIGENCE_SNAPSHOT,
                 market_price_provider=_focused_market_price_provider,
+            )
+            record_material_events(
+                FOCUSED_EVENT_PROJECTION,
+                focused_snapshot,
             )
         except Exception:
             # Fail-open relative to Unified BS and the Web root. The compact

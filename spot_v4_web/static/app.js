@@ -3566,6 +3566,7 @@ function selectCandidate(c, rank, source="ROTATION") {
 function liveAlertActive(row) {
   const current = String(row?.state || "").toUpperCase();
   const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "FOCUSED_POSITION_EVENT") return true;
   if (type === "CUSTOM_PLAN") return current === "OPEN" || current.startsWith("TP");
   return current === "ARMED" || (Number(row?.trigger_count || 0) > 0 && current === "TRIGGERED");
 }
@@ -3576,6 +3577,7 @@ function liveAlertServerEval(row) {
 }
 
 function liveAlertTelegram(row) {
+  if (String(row?.alert_type || "").toUpperCase() === "FOCUSED_POSITION_EVENT") return "UI ONLY";
   const action = String(row?.telegram?.action || "").toUpperCase();
   if (action === "SENT" || action === "SEND_EVENT_NOTIFICATION") return "SENT";
   if (action === "EDIT_EVENT_NOTIFICATION") return "UPDATED";
@@ -3594,12 +3596,14 @@ function liveAlertWebDelivery(row) {
 function liveAlertFamily(row) {
   const type = String(row?.alert_type || "").toUpperCase();
   const source = String(row?.source || "").toUpperCase();
+  if (type === "FOCUSED_POSITION_EVENT" || source === "FOCUSED_POSITION_MANUAL_EVENT") return "FOCUSED POSITION · MANUAL";
   if (type === "BS_CONDITION" || source === "LIVE_FUNNEL_ONE_CLICK_ALERT") return "K6";
   return "CUSTOM";
 }
 
 function liveAlertKind(row) {
   const type = String(row?.alert_type || "").toUpperCase();
+  if (type === "FOCUSED_POSITION_EVENT") return String(row?.event_label || "FOCUSED UPDATE");
   if (type === "BS_ENTRY") return "SIGNAL · BS ENTRY";
   if (type === "CUSTOM_PLAN") return "SIGNAL · CUSTOM";
   return "ALERT";
@@ -3609,6 +3613,10 @@ function liveAlertBannerSummary(row) {
   const symbol = String(row?.symbol || "—");
   const family = liveAlertFamily(row);
   const stateText = String(row?.state || "UPDATE").replaceAll("_", " ");
+  if (family === "FOCUSED POSITION · MANUAL") {
+    const summary = String(row?.intelligence_summary || row?.event_label || "UPDATE");
+    return symbol + " · " + String(row?.event_label || "FOCUSED UPDATE") + " · " + summary;
+  }
   if (family === "K6" && Number(row?.trigger_count || 0) > 0) {
     return symbol + " · K6 · BLOCKER CLEARED · trigger #" + Number(row.trigger_count || 0);
   }
@@ -3673,6 +3681,20 @@ function openLiveAlertDetail(row) {
       liveAlertDetailItem("Expected Next", row.expected_next_condition)
     );
   }
+  if (family === "FOCUSED POSITION · MANUAL") {
+    summary.append(
+      liveAlertDetailItem("Focused Position", row.focused_position_id),
+      liveAlertDetailItem("Event", row.event_label),
+      liveAlertDetailItem("Previous State", row.previous_internal_state),
+      liveAlertDetailItem("Current State", row.internal_state),
+      liveAlertDetailItem("Shadow UI", row.ui_state_shadow),
+      liveAlertDetailItem("Confidence", row.confidence),
+      liveAlertDetailItem("Return", row.current_return_pct == null ? "—" : fmtPct(row.current_return_pct, 2)),
+      liveAlertDetailItem("MFE", row.mfe_pct == null ? "—" : fmtPct(row.mfe_pct, 2)),
+      liveAlertDetailItem("MAE", row.mae_pct == null ? "—" : fmtPct(row.mae_pct, 2)),
+      liveAlertDetailItem("Summary", row.intelligence_summary)
+    );
+  }
 
   const plan = row.custom_plan && typeof row.custom_plan === "object" ? row.custom_plan : null;
   planSection.hidden = !plan;
@@ -3710,7 +3732,22 @@ function openLiveAlertDetail(row) {
 
   conditionBox.replaceChildren();
   const conditions = plan?.conditions?.all;
-  if (Array.isArray(conditions) && conditions.length) {
+  if (family === "FOCUSED POSITION · MANUAL") {
+    const reasonCodes = Array.isArray(row?.reason_codes) ? row.reason_codes : [];
+    if (reasonCodes.length) {
+      reasonCodes.forEach(reason => {
+        const item = document.createElement("div");
+        item.className = "live-alert-condition-item";
+        item.textContent = String(reason).replaceAll("_", " ");
+        conditionBox.appendChild(item);
+      });
+    } else {
+      const item = document.createElement("div");
+      item.className = "live-alert-condition-item";
+      item.textContent = String(row?.intelligence_summary || row?.event_label || "Focused update");
+      conditionBox.appendChild(item);
+    }
+  } else if (Array.isArray(conditions) && conditions.length) {
     conditions.forEach(condition => {
       const item = document.createElement("div");
       item.className = "live-alert-condition-item";
@@ -3776,7 +3813,9 @@ function renderCustomSignalFeed(payload) {
       const kind = liveAlertKind(row);
       const family = liveAlertFamily(row);
       const values = [
-        family + " · " + String(row.public_signal_id || "—"),
+        family === "FOCUSED POSITION · MANUAL"
+          ? family
+          : family + " · " + String(row.public_signal_id || "—"),
         row.symbol || "—",
         String(row.state || "—").replaceAll("_", " "),
         liveAlertServerEval(row),
@@ -3787,7 +3826,8 @@ function renderCustomSignalFeed(payload) {
         const td = document.createElement("td");
         td.textContent = String(value);
         if (index === 0) {
-          td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
+          if (family === "FOCUSED POSITION · MANUAL") td.classList.add("live-alert-family-focused");
+          else td.classList.add(family === "K6" ? "live-alert-family-k6" : "live-alert-family-custom");
           if (kind.startsWith("SIGNAL")) td.classList.add("live-alert-signal");
         }
         if (index === 3) {
@@ -3812,15 +3852,20 @@ function renderCustomSignalFeed(payload) {
     telegramSent + " Telegram sent · event-only";
 
   const latest = activeRows.find(row =>
-    Number(row?.trigger_count || 0) > 0
+    String(row?.alert_type || "").toUpperCase() === "FOCUSED_POSITION_EVENT"
+    || Number(row?.trigger_count || 0) > 0
     || String(row?.state || "").toUpperCase() === "OPEN"
     || String(row?.state || "").toUpperCase().startsWith("TP")
   ) || null;
   if (latest && banner && bannerKind && bannerText && bannerTime) {
     const kind = liveAlertKind(latest);
     banner.hidden = false;
-    banner.dataset.kind = kind.startsWith("SIGNAL") ? "SIGNAL" : "ALERT";
-    bannerKind.textContent = liveAlertFamily(latest) === "K6" ? "EVENT · K6" : kind;
+    banner.dataset.kind = kind.startsWith("SIGNAL")
+      ? "SIGNAL"
+      : (liveAlertFamily(latest) === "FOCUSED POSITION · MANUAL" ? "FOCUSED" : "ALERT");
+    bannerKind.textContent = liveAlertFamily(latest) === "K6"
+      ? "EVENT · K6"
+      : (liveAlertFamily(latest) === "FOCUSED POSITION · MANUAL" ? "FOCUSED POSITION · MANUAL" : kind);
     bannerText.textContent = liveAlertBannerSummary(latest);
     bannerTime.textContent = localTime(latest.last_event_at || latest.updated_at);
   }
