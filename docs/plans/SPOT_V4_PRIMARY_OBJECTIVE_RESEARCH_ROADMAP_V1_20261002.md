@@ -1203,3 +1203,38 @@ This research should test whether turning buy aggression identifies genuine
 early followers earlier than price-only mover rank without weakening anti-chase
 or structure requirements.
 
+### Spot taker-flow source implementation checkpoint — 2026-10-05
+
+```text
+BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1 = SOURCE VALIDATED / RESEARCH ONLY
+
+source:
+existing closed Binance Spot 5m klines
+-> quote_volume + taker_buy_quote
+-> 5m / 15m / 30m / 1h normalized taker-flow evidence
+
+SOP packet integration:
+flow_positioning.spot.taker_flow_v1 = ADDITIVE RESEARCH EVIDENCE
+
+cross-section:
+normalized imbalance / acceleration percentiles = IMPLEMENTED
+rotation rank = research telemetry only
+
+new market request = NO
+new scheduler = NO
+canonical decision authority = NONE
+runtime deployment = NONE
+
+validation:
+py_compile = PASS
+focused pytest = 16/16 PASS
+Documentation Sync = PASS
+Canonical Governance = PASS
+```
+
+Release record:
+`docs/releases/SPOT_V4_BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1_20261005.md`
+
+Validation and independent forward evaluation remain required before any
+promotion proposal.
+
