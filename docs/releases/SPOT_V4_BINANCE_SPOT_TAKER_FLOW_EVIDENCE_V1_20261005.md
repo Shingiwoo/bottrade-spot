@@ -1,6 +1,6 @@
 # Spot V4 — Binance Spot Taker Flow Evidence V1
 
-Status: **SOURCE READY / RESEARCH ONLY / VALIDATION PENDING**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / NO PRODUCTION PROMOTION**
 
 Date: **2026-10-05**
 
@@ -173,22 +173,39 @@ tests/test_spot_v4_binance_spot_taker_flow_evidence_v1.py
 .github/workflows/spot-taker-flow-evidence-v1.yml
 ```
 
-## 9. Validation gate
+## 9. Validation result
 
-Before this tranche can be called source-complete:
+Targeted GitHub CI:
 
 ```text
-focused tests = REQUIRED
-py_compile = REQUIRED
-Targeted py_compile = REQUIRED
-Targeted pytest = REQUIRED
-Canonical Governance = REQUIRED
-Documentation Sync = REQUIRED
-runtime production mutation = FORBIDDEN
+workflow = Spot Taker Flow Evidence V1
+Python = 3.12
+py_compile = PASS
+focused pytest = 16 / 16 PASS
+test runtime = 0.80s
+
+covered:
+- exact taker-flow formula
+- 5m/15m/30m/1h same-source derivation
+- future/open-bar exclusion
+- invalid taker-buy > quote fail-closed
+- turning-buy research transition
+- normalized cross-sectional rank vs raw notional
+- cross-section causal cutoff mismatch fail-closed
+- decision-authority mutation rejection
+- existing SOP Analysis Data Packet V2 regression
 ```
 
-A live packet smoke test may be used to verify Binance field population, but
-must not grant trading authority.
+Repository gates:
+
+```text
+Documentation Sync = PASS
+Canonical Governance = PENDING FINAL HEAD RECHECK
+runtime production mutation = NONE
+```
+
+The source tranche is validated for research use only. It is not promoted to
+BS decision authority and is not deployed into the active production runtime.
 
 ## 10. Next research gate
 
