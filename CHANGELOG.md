@@ -1,3 +1,13 @@
+## 2026-10-05 — Spot taker-flow forward evaluator V1
+
+- Added research-only `SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1` joining Causal Feature Snapshot V1.1 to exact A2 multi-horizon outcomes and optional R4 TP1/STOP outcomes.
+- Frozen exact identity join on signal/opportunity/generation/plan-hash/symbol/decision timestamp; no symbol-only join.
+- Runtime audit found 2,023/2,023 A2 rows exactly overlapping current Canonical READY identity with zero decision timestamp mismatch.
+- Evaluator reuses existing 1H/3H/6H/12H A2 horizons; the previously conceptual 2H horizon is not synthesized and no new Binance request is added.
+- Added preregistered 30-vs-30 mature-complete 6H review gate for TURNING_BUY_AGGRESSION vs non-turning control; passing only opens research review and never automatic promotion.
+- Added lane/strategy and RS/15M-structure diagnostics plus MFE/MAE, +4/+8/+10 and optional R4 TP1_FIRST/STOP_FIRST reporting.
+- Manual bounded runner requires explicit activation watermark; no scheduler, READY/PAPER/Telegram/BE/LIVE mutation or production deployment.
+
 ## 2026-10-05 — FPI-7 Focused Detail Modal source validated
 
 - Added lazy GET /api/v2/focused-positions/{focused_position_id} backed by the existing FPI evidence adapter, actual-entry truth and FPI-4 shadow state engine.
