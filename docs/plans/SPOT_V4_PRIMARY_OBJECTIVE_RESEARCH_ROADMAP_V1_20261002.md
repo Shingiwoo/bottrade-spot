@@ -1278,3 +1278,51 @@ Release record:
 The forward evaluator must measure incremental flow value against the same BS
 opportunity baseline and must not tune thresholds on the evaluation cohort.
 
+### Taker-flow forward evaluator source checkpoint — 2026-10-05
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1 = SOURCE READY / VALIDATION PENDING
+
+exact join:
+signal_id
++ opportunity_id
++ generation_id
++ plan_hash
++ symbol
++ decision_at
+
+existing A2 reuse:
+1H / 3H / 6H / 12H
+
+2H:
+not present in A2
+not synthesized
+new market request = NO
+
+primary comparison:
+TURNING_BUY_AGGRESSION
+vs
+NON_TURNING_BUY_CONTROL
+
+review gate:
+>=30 mature-complete 6H rows per arm
+
+promotion:
+automatic = NO
+separate review required
+```
+
+Runtime source audit before implementation:
+
+```text
+A2 rows = 2,023
+exact READY↔A2 overlap = 2,023
+timestamp mismatch = 0
+
+R4 terminal = 28
+TP1_FIRST / STOP_FIRST = 7 / 21
+```
+
+Release record:
+`docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1_20261005.md`
+
