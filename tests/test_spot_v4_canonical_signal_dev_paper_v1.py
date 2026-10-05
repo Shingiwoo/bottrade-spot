@@ -136,6 +136,56 @@ def test_plan_hash_fail_closed(mod):
     assert "PLAN_HASH_MISMATCH" in failures
 
 
+def test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod):
+    signal = mod.make_paper_signal(
+        _row("BSP-presentation", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    ready = runner_mod._dev_text(signal, "BS#900009999")
+    assert "SIGNAL BARU · DEV/PAPER" in ready
+    assert "Status: <b>✅ SIAP ENTRY</b>" in ready
+
+    opened = mod.apply_bar(signal, {
+        "open_time": "2026-09-23T00:02:00Z",
+        "open": 1.0, "high": 1.01, "low": 0.99, "close": 1.0,
+    })
+    open_text = runner_mod._dev_text(opened, "BS#900009999")
+    assert "SIGNAL AKTIF · MENUNGGU TP1" in open_text
+    assert "PAPER TRADE AKTIF · PRE-TP1" in open_text
+    assert "Status: <b>⏳ MENUNGGU TP1</b>" in open_text
+    assert "SIGNAL BARU" not in open_text
+
+    pre = dict(opened)
+    pre["pre_tp1_failure_exit_at"] = "2026-09-23T00:32:00Z"
+    pre["pre_tp1_failure_exit_reason"] = "PRE_TP1_NO_FOLLOW_THROUGH_30M"
+    pre["pre_tp1_failure_exit_checkpoint_minutes"] = 30
+    pre["pre_tp1_failure_exit_mfe_pct"] = 0.1
+    pre["position_state"] = "CLOSED_PRE_TP1_FAILURE"
+    pre["position_closed_at"] = "2026-09-23T00:32:00Z"
+    pre_text = runner_mod._dev_text(pre, "BS#900009999")
+    assert "PRE-TP1 FAILURE · DITUTUP" in pre_text
+    assert "PAPER POSITION DITUTUP — PRE-TP1 FAILURE" in pre_text
+    assert "✅ SIAP ENTRY" not in pre_text
+
+    tp1 = mod.apply_bar(opened, {
+        "open_time": "2026-09-23T00:03:00Z",
+        "open": 1.0, "high": 1.06, "low": 0.99, "close": 1.05,
+    })
+    tp1_text = runner_mod._dev_text(tp1, "BS#900009999")
+    assert "UPDATE TP1 · POSISI DITUTUP" in tp1_text
+    assert "PAPER TRADE DITUTUP — TP1 TERCAPAI" in tp1_text
+    assert "RUNNER AKTIF" not in tp1_text
+
+    tp2 = mod.apply_bar(tp1, {
+        "open_time": "2026-09-23T00:04:00Z",
+        "open": 1.05, "high": 1.11, "low": 1.04, "close": 1.10,
+    })
+    tp2_text = runner_mod._dev_text(tp2, "BS#900009999")
+    assert "OBSERVASI PASCA-EXIT · TP2" in tp2_text
+    assert "POSISI SUDAH DITUTUP DI TP1 · OBSERVASI TP2" in tp2_text
+    assert "RUNNER AKTIF" not in tp2_text
+
+
 def test_paper_signal_uses_canonical_geometry(mod):
     row = _row()
     signal = mod.make_paper_signal(
@@ -220,7 +270,7 @@ def test_existing_telegram_surface_and_no_generic_route(mod, runner_mod, tmp_pat
         row, admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC)
     )
     text = runner_mod._dev_text(signal, "BS#900000123")
-    assert "🧪 <b>SINYAL DEV BS#900000123</b>" in text
+    assert "🔥 <b>SIGNAL BARU · DEV/PAPER BS#900000123</b>" in text
     assert "Entry plan: <code>1</code>" in text
     assert "Invalid / SL: <code>0.975</code>" in text
     assert "TP1: <code>1.05</code>" in text
@@ -880,6 +930,7 @@ def run_all(repo_root: Path):
     test_post_activation_new_ready_only(mod)
     test_plan_hash_fail_closed(mod)
     test_paper_signal_uses_canonical_geometry(mod)
+    test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod)
     test_execution_geometry_rejects_stale_consumed_plan(mod)
     test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
     test_conservative_same_bar_invalid_first(mod)
@@ -912,4 +963,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=22/22 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=23/23 PASS")
