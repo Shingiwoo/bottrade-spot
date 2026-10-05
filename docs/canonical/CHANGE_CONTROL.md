@@ -2063,3 +2063,24 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 This change is presentation-only and does not alter Focused Position registry semantics, BS decisions, PAPER accounting, Telegram, BE, or exchange behavior.
+
+## Production activation — SPOT_V4_FPI6_COMPACT_COLUMNS_WIB_TIME_CLOSEOUT — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_LAYOUT_FORMATTING_ACTIVATION
+DEPLOY_SHA                   = 7273b52999b9786139343bfce4887b55dbef4aa8
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+UPDATED_FORMAT               = DD/MM/YYYY__HH.MM.SS_WIB
+TIMEZONE                     = ASIA_JAKARTA
+NORMAL_ZOOM_OPERATOR_CHECK   = PASS
+CANONICAL_BEHAVIOR_CHANGE    = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+The compact Focused Positions layout and two-line WIB timestamp are now active in production and visually verified at normal browser zoom.
