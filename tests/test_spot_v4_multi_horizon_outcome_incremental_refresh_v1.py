@@ -194,11 +194,114 @@ def test_new_anchors_only_preserves_nonfinal_and_appends_new():
             assert byid["BSP-B"]["identity"]["symbol"]=="BBBUSDT"
             assert calls==["BBBUSDT"]
             inc=second["incremental_refresh"]
-            assert inc["schema_version"]=="1.1.0"
+            assert inc["schema_version"]=="1.2.0"
             assert inc["refresh_mode"]=="NEW_ANCHORS_ONLY"
             assert inc["new_anchor_rows"]==1
             assert inc["refreshed_existing_rows"]==0
             assert inc["preserved_existing_nonfinal_rows"]==1
             assert inc["selected_refresh_rows"]==1
+        finally:
+            MOD.BASE.cached_binance_1m_provider=old
+
+
+def test_chunked_nonfinal_rotates_persistent_cursor():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        calls=[]
+        def fake_provider(_cache_root,**kwargs):
+            def provider(symbol,s,e):
+                calls.append(symbol)
+                return bars(s,e)
+            return provider
+        old=MOD.BASE.cached_binance_1m_provider
+        MOD.BASE.cached_binance_1m_provider=fake_provider
+        try:
+            rows=[
+                raw(signal=f"BSP-{i}",symbol=f"C{i}USDT",
+                    ready=f"2026-09-01T0{i}:00:05Z",plan_hash=f"p{i}")
+                for i in range(5)
+            ]
+            ready.write_text(json.dumps(feed(rows)))
+            MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,6,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,max_existing_refresh_rows=0,
+            )
+            calls.clear()
+
+            s2=MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,7,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,max_existing_refresh_rows=2,
+            )
+            first_calls=list(calls)
+            calls.clear()
+            s3=MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,8,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,max_existing_refresh_rows=2,
+            )
+            second_calls=list(calls)
+
+            assert len(first_calls)==2
+            assert len(second_calls)==2
+            assert set(first_calls).isdisjoint(set(second_calls))
+            assert s2["incremental_refresh"]["refresh_mode"]=="CHUNKED_NONFINAL"
+            assert s2["incremental_refresh"]["selected_existing_refresh_rows"]==2
+            assert s2["incremental_refresh"]["preserved_existing_nonfinal_rows"]==3
+            assert s3["incremental_refresh"]["cursor_before"]==s2["incremental_refresh"]["cursor_after"]
+            cursor=json.loads((state/"incremental_refresh_cursor.json").read_text())
+            assert cursor["schema_version"]=="1.0.0"
+            assert cursor["selected_existing_rows"]==2
+            assert cursor["max_existing_refresh_rows"]==2
+        finally:
+            MOD.BASE.cached_binance_1m_provider=old
+
+
+def test_chunk_failure_preserves_dataset_and_cursor():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        def good_provider(_cache_root,**kwargs):
+            return lambda symbol,s,e: bars(s,e)
+        old=MOD.BASE.cached_binance_1m_provider
+        MOD.BASE.cached_binance_1m_provider=good_provider
+        try:
+            rows=[
+                raw(signal=f"BSP-{i}",symbol=f"C{i}USDT",
+                    ready=f"2026-09-01T0{i}:00:05Z",plan_hash=f"p{i}")
+                for i in range(3)
+            ]
+            ready.write_text(json.dumps(feed(rows)))
+            MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,5,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,max_existing_refresh_rows=1,
+            )
+            before_dataset=(state/"dataset.jsonl").read_bytes()
+            before_cursor=(state/"incremental_refresh_cursor.json").read_bytes()
+
+            def bad_provider(_cache_root,**kwargs):
+                def provider(symbol,s,e):
+                    raise RuntimeError("synthetic network failure")
+                return provider
+            MOD.BASE.cached_binance_1m_provider=bad_provider
+            try:
+                MOD.run_incremental(
+                    ready_feed_path=ready,state_root=state,
+                    evaluated_at=datetime(2026,9,1,6,0,tzinfo=UTC),
+                    source_git_sha="x",api_base="x",request_timeout=1,
+                    sleep_seconds=0,cache_root=cache,max_existing_refresh_rows=1,
+                )
+            except RuntimeError as exc:
+                assert "FETCH_ERRORS" in str(exc)
+            else:
+                raise AssertionError("chunk failure must fail closed")
+
+            assert (state/"dataset.jsonl").read_bytes()==before_dataset
+            assert (state/"incremental_refresh_cursor.json").read_bytes()==before_cursor
         finally:
             MOD.BASE.cached_binance_1m_provider=old
