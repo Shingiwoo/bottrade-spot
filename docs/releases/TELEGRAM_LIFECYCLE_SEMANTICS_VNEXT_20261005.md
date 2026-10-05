@@ -27,3 +27,7 @@ Custom Signal must lead with `NON-CANONICAL` and `BUKAN CANONICAL SIGNAL · NO E
 One episode remains one Telegram message; lifecycle changes edit that message. No BS strategy/qualification, Canonical READY, entry, invalidation, SL, targets, hit detection, PAPER settlement, BE, or LIVE-order logic changes.
 
 Production acceptance and exact merge SHA will be appended after cutover.
+
+## Active-only migration
+
+Presentation revision refresh is limited to active Signal Dev (`READY`/`OPEN`) cards and active Custom Signal notifications. Historical terminal cards are not mass-rewritten. This prevents deployment from generating a large edit burst while still correcting currently actionable surfaces.
