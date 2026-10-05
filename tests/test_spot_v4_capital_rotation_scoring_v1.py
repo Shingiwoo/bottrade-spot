@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from screener_v33.spot_v4.capital_rotation_scoring_v1 import (
+    classify_rotation_state,
+    confidence,
+    final_priority,
+    ignition_now,
+    normalize_penalties,
+    rotation_potential,
+)
+
+
+def test_rotation_potential_matches_canonical_full_formula():
+    result = rotation_potential({
+        "sector_strength_score": 80,
+        "trajectory_score": 70,
+        "rs_acceleration_score": 60,
+        "laggard_gap_score": 50,
+        "oi_reservoir_score": 40,
+        "room_score": 90,
+        "base_structure_score": 80,
+    })
+    expected = (
+        0.25 * 80
+        + 0.20 * 70
+        + 0.15 * 60
+        + 0.10 * 50
+        + 0.10 * 40
+        + 0.10 * 90
+        + 0.10 * 80
+    )
+    assert result["rotation_potential"] == expected
+    assert result["calculation_mode"] == "CANONICAL_FULL"
+    assert result["component_coverage"] == 1.0
+
+
+def test_missing_component_is_explicit_and_not_silently_zero():
+    result = rotation_potential({
+        "sector_strength_score": 80,
+        "trajectory_score": 70,
+        "rs_acceleration_score": 60,
+    })
+    assert result["rotation_potential"] is not None
+    assert result["calculation_mode"] == "RENORMALIZED_AVAILABLE_COMPONENTS"
+    assert result["component_coverage"] == 0.60
+    assert "oi_reservoir_score" in result["missing_components"]
+
+
+def test_ignition_formula_and_trigger_gate():
+    ignition = ignition_now({
+        "live_rs_score": 80,
+        "rank_velocity_score": 90,
+        "volume_acceleration_score": 80,
+        "oi_impulse_score": 70,
+        "immediate_buy_flow_score": 85,
+        "structure_trigger_score": 90,
+        "price_persistence_score": 80,
+    })
+    assert ignition["ignition_now"] >= 80
+    state_without_trigger = classify_rotation_state(
+        rotation_score=80,
+        ignition_score=ignition["ignition_now"],
+        trigger_accepted=False,
+    )
+    assert state_without_trigger["state"] == "HYPER_ARMED"
+
+    state_with_trigger = classify_rotation_state(
+        rotation_score=80,
+        ignition_score=ignition["ignition_now"],
+        trigger_accepted=True,
+    )
+    assert state_with_trigger["state"] == "IGNITION_READY"
+    assert state_with_trigger["downstream_hint"] == "CONTINUE_TO_FAST_QUALIFICATION"
+
+
+def test_penalty_cap_and_final_priority():
+    penalties = normalize_penalties([
+        {"type": "OI_COLLAPSE", "points": 15},
+        {"type": "FAILED_BREAKOUT", "points": 10},
+        {"type": "CHASE", "points": 25},
+    ])
+    assert penalties["penalty_total"] == 40
+    assert final_priority(78, 62, penalties["penalty_total"]) == 31.6
+
+
+def test_failed_breakout_never_becomes_ignition_ready():
+    state = classify_rotation_state(
+        rotation_score=90,
+        ignition_score=95,
+        trigger_accepted=True,
+        penalties=[{"type": "FAILED_BREAKOUT", "points": 10}],
+    )
+    assert state["state"] == "ROTATION_WATCH"
+    assert state["downstream_hint"] == "WAIT_RECLAIM"
+
+
+def test_chase_penalty_is_explicit_state_override():
+    state = classify_rotation_state(
+        rotation_score=95,
+        ignition_score=95,
+        trigger_accepted=True,
+        penalties=[{"type": "CHASE", "points": 20}],
+    )
+    assert state["state"] == "CHASE"
+    assert state["downstream_hint"] == "CHASE"
+
+
+def test_oi_collapse_downgrades_hyper_state():
+    state = classify_rotation_state(
+        rotation_score=80,
+        ignition_score=70,
+        trigger_accepted=False,
+        penalties=[{"type": "OI_COLLAPSE", "points": 10}],
+    )
+    assert state["state_before_penalty"] == "HYPER_ARMED"
+    assert state["state"] == "ROTATION_WATCH"
+
+
+def test_confidence_matches_sop_v11_reference():
+    result = confidence(
+        history_periods_available=4,
+        sector_member_count=8,
+        live_age_seconds=60,
+    )
+    assert result["confidence_score"] == 100.0
+    assert result["confidence"] == "HIGH"
+
+    stale = confidence(
+        history_periods_available=4,
+        sector_member_count=8,
+        live_age_seconds=3600,
+    )
+    assert stale["live_conf"] == 0.10
+    assert stale["confidence_score"] == 73.0
+    assert stale["confidence"] == "MEDIUM"
+
+
+def test_second_leg_state_is_separate_from_follower_lane():
+    state = classify_rotation_state(
+        rotation_score=90,
+        ignition_score=80,
+        trigger_accepted=True,
+        leader_history=True,
+    )
+    assert state["state"] == "SECOND_LEG_WATCH"
+    assert state["downstream_hint"] == "REACCELERATION_REQUALIFICATION"
