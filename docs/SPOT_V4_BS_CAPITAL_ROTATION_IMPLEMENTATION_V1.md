@@ -1140,3 +1140,375 @@ pre-2025-09
 
 This bounded window is the preferred V1 implementation path because it reduces development time, storage and source-complexity while preserving a full 4M warm-up for 2026.
 
+
+
+---
+
+## 24. Capital Rotation UI — observability dashboard
+
+Capital Rotation V1 SHOULD expose an operator-facing UI so the rotation model can be inspected without reading raw JSON.
+
+Hard boundary:
+
+~~~text
+UI = OBSERVABILITY / RESEARCH / EXPLANATION
+
+UI != BUY AUTHORITY
+UI != READY AUTHORITY
+UI != PAPER AUTHORITY
+UI != LIVE ORDER AUTHORITY
+~~~
+
+The UI reads detector outputs and downstream decision outputs. It must not mutate them.
+
+### 24.1 Main dashboard
+
+Primary screen:
+
+~~~text
+ROBOTSIGNAL — CAPITAL ROTATION                         SHADOW
+
+Updated: <timestamp>
+Data coverage: <percent>
+Live telemetry: FRESH | DEGRADED | STALE
+
+HOT SECTORS
+L1/L2       87   ROTATING
+AI/Data     81   ROTATING
+DeFi        68   BUILDING
+Gaming      43   DORMANT
+
+CAPITAL ROTATION PIPELINE
+WATCH → FOLLOWER → PRE-HYPER → HYPER ARMED → IGNITION
+
+TOP ROTATION CANDIDATES
+
+Coin | Sector | State | ROT | IGN | Priority | Conf | RS | OI | Room
+DOT  | L1/L2  | HYPER_ARMED | 84 | 71 | 79 | HIGH | ↑↑ | ↑ | 18%
+APT  | L1/L2  | FOLLOWER    | 86 | 57 | 72 | HIGH | ↑↑ | → | 24%
+TAO  | AI     | PRE_HYPER   | 81 | 49 | 67 | HIGH | ↑  | ↑ | 31%
+OP   | L1/L2  | WATCH       | 75 | 34 | 58 | HIGH | →  | → | 21%
+ZK   | L2     | WEAK        | 67 | 22 | 38 | MED  | ↓  | ↓ | 16%
+~~~
+
+Required main-dashboard fields:
+
+- observed_at / freshness;
+- historical coverage;
+- sector state + sector strength;
+- candidate rotation state;
+- ROTATION_POTENTIAL;
+- IGNITION_NOW;
+- FINAL_PRIORITY;
+- CONFIDENCE;
+- current RS direction;
+- OI/reservoir direction;
+- room;
+- penalty / warning badges when active.
+
+The operator must be able to distinguish:
+
+~~~text
+high potential + low ignition
+→ WATCH
+
+high potential + rising ignition
+→ PRE-HYPER / HYPER_ARMED
+
+high ignition + accepted trigger
+→ eligible to continue downstream
+
+high score + chase / failed trigger
+→ NOT ENTRY
+~~~
+
+### 24.2 Candidate detail
+
+Clicking a symbol should open an explainable detail view.
+
+Minimum layout:
+
+~~~text
+DOTUSDT                                      HYPER_ARMED
+Sector: L1 / L2
+
+ROTATION POTENTIAL     84 / 100
+IGNITION NOW           71 / 100
+FINAL PRIORITY         79 / 100
+CONFIDENCE             HIGH
+
+4M MEMORY
+P-3       P-2       P-1       P0
+-10.5% → -4.8% → +11.8% → +31.7%
+
+RELATIVE STRENGTH
+15M
+1H
+4H
+24H
+7D
+30D
+RS slope
+
+RESERVOIR
+OI 1H
+OI 4H
+OI 8H
+OI 24H
+OI since base
+funding context
+
+IMMEDIATE FLOW
+rank trajectory
+RVOL
+taker / buy flow
+price velocity
+OI impulse
+trigger acceptance
+
+ROOM / STRUCTURE
+current price
+major supply
+room %
+move consumed
+base type
+trigger type
+
+STATE HISTORY
+ROTATION_WATCH
+→ FOLLOWER_ACTIVATING
+→ PRE_HYPER_WATCH
+→ HYPER_ARMED
+~~~
+
+At the bottom always show downstream authority separately:
+
+~~~text
+CAPITAL ROTATION
+HYPER_ARMED
+        ↓
+MAJOR-MOVER / MICRO SONAR
+        ↓
+FAST QUALIFICATION
+WAIT_RETEST
+        ↓
+ENTRY STATUS:
+BELUM ENTRY
+~~~
+
+This separation is mandatory.
+
+### 24.3 Sector map
+
+The UI should expose capital flow at sector level.
+
+Example:
+
+~~~text
+L1 / L2                            SECTOR SCORE 87
+
+LEADERS
+ONE      +210%     MAJOR MOVER
+LSK      +164%     LEADER
+MOVR     +148%     LEADER
+
+          ↓ capital rotation
+
+FOLLOWER ACTIVATING
+APT      +37%       ROT 86 / IGN 57
+OP       +34%       ROT 79 / IGN 52
+
+          ↓
+
+PRE-HYPER / HYPER
+DOT      +31%       ROT 84 / IGN 71
+
+          ↓
+
+ROTATION WATCH
+AVAX
+ZK
+
+          ↓
+
+WEAK LAGGARD
+symbols with deteriorating RS / flow
+~~~
+
+The sector map must visualize relationship/prioritization only. It must not imply deterministic order.
+
+### 24.4 Historical replay UI
+
+Historical replay Jan-2026→present must be inspectable through time.
+
+Minimum controls:
+
+- replay date/time;
+- sector selector;
+- symbol selector;
+- playback / step forward;
+- data coverage / provenance indicator;
+- state-transition timeline;
+- price at detection;
+- future outcome checkpoints displayed only after their causal timestamp.
+
+Example:
+
+~~~text
+HISTORICAL REPLAY
+
+Date: 2026-08-01
+Sector: L1/L2
+
+00:00 ROTATION_WATCH
+   ↓
+04:00 FOLLOWER_ACTIVATING
+   ↓
+07:00 PRE_HYPER
+   ↓
+09:00 HYPER_ARMED
+   ↓
+10:15 IGNITION
+   ↓
+13:30 TOP-20
+   ↓
+17:40 +10%
+~~~
+
+Outcome panel:
+
+~~~text
+Detection price       0.0321
+First +5%             +46m
+First +10%            +2h17m
+Top-20                +1h08m
+MFE 24H               +18.4%
+MAE                    -2.1%
+
+RESULT
+EARLY DETECTION
+~~~
+
+Replay UI must preserve the no-lookahead contract:
+
+~~~text
+at replay timestamp T
+→ only feature/source data <= T is visible to scoring
+
+future outcome
+→ rendered as outcome annotation only after detection is frozen
+~~~
+
+### 24.5 Status semantics
+
+Recommended operator colors:
+
+~~~text
+GREEN   = IGNITION_READY / downstream actionable state
+YELLOW  = FOLLOWER / PRE_HYPER / HYPER_ARMED
+BLUE    = ROTATION_WATCH
+ORANGE  = SECOND_LEG / REACCELERATION
+RED     = CHASE / FAILED / WEAK
+GRAY    = LOW CONFIDENCE / MISSING / STALE DATA
+~~~
+
+Color must never be the only semantic carrier. Every state must also have explicit text.
+
+### 24.6 UI data contract
+
+Prefer UI to consume stable research/API outputs instead of recalculating scores in the browser.
+
+Suggested endpoints or equivalent internal data contracts:
+
+~~~text
+GET /capital-rotation/summary
+GET /capital-rotation/sectors
+GET /capital-rotation/candidates
+GET /capital-rotation/candidate/{symbol}
+GET /capital-rotation/replay
+GET /capital-rotation/health
+~~~
+
+Equivalent file-backed JSON is acceptable for initial shadow:
+
+~~~text
+research/spot_v4_capital_rotation_v1/
+    latest.json
+    sector_map.json
+    candidates.json
+    outcomes.jsonl
+    summary.json
+    health.json
+~~~
+
+Frontend MUST NOT independently derive canonical score/decision state from partial data.
+
+### 24.7 UI validation requirements
+
+At minimum verify:
+
+1. Dashboard state matches canonical backend JSON.
+2. Candidate ranking does not mutate backend ordering.
+3. Candidate detail displays score components and penalties correctly.
+4. Sector map differentiates leaders, followers, watch, and weak laggards.
+5. Stale/missing data is visible.
+6. Low confidence is visible.
+7. Replay cannot expose future feature data.
+8. Outcome annotations do not leak into historical scoring.
+9. CHASE/FAILED remains non-entry even if priority score is high.
+10. UI clearly separates rotation state from downstream entry state.
+11. UI failure cannot affect detector/scheduler/runtime decisions.
+12. Existing READY/Paper/Telegram/BE/LIVE behavior remains unchanged.
+
+### 24.8 Revised 20-minute implementation plan
+
+For operator execution, split the V1 path into 16 bounded work sessions.
+
+~~~text
+PLAN 01  Audit main/head, existing code, storage, scheduler, baseline
+PLAN 02  Binance 1H/1D downloader + manifest + resume/idempotency
+PLAN 03  Download Sep-2025→present + coverage audit
+PLAN 04  Normalize OHLCV + provenance + canonical historical schema
+PLAN 05  Build 4×30D / 120D memory + BTC-relative history
+PLAN 06  Sector taxonomy + breadth + leader/follower/laggard map
+PLAN 07  Implement ROTATION_POTENTIAL
+PLAN 08  Implement IGNITION_NOW + penalties + confidence + state
+PLAN 09  Replay Jan-2026→present + strict no-lookahead
+PLAN 10  Golden fixtures + negative controls + targeted deep replay
+PLAN 11  Validate precision/recall + lead time + MFE/MAE + false rotation
+PLAN 12  UI/API output contract
+PLAN 13  Main Dashboard + Sector Map
+PLAN 14  Candidate Detail + Historical Replay UI
+PLAN 15  Shadow deploy + canonical local live append
+PLAN 16  End-to-end verification + runtime parity + UI validation
+~~~
+
+Timebox:
+
+~~~text
+16 plans × 20 minutes
+= 320 minutes
+= 5 hours 20 minutes of planned implementation sessions
+~~~
+
+Long-running downloads/replays may exceed a single 20-minute wall-clock interval. The 20-minute plan is a work/checkpoint boundary, not a guarantee that external data transfer or replay compute completes inside the session.
+
+### 24.9 Revised operator flow
+
+~~~text
+download Sep-2025→present
+→ normalize + provenance
+→ build 4M memory
+→ sector map + dual score
+→ replay Jan-2026→present
+→ validate
+→ expose Dashboard / Sector Map / Candidate Detail / Replay UI
+→ deploy shadow
+→ begin canonical live append
+→ observe forward outcomes
+→ only later review promotion
+~~~
+
+Canonical UI principle:
+
+> **SHOW THE MONEY FLOW, EXPLAIN THE STATE, BUT DO NOT MOVE ENTRY AUTHORITY INTO THE UI.**
