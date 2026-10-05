@@ -354,3 +354,135 @@ bash syntax                           = PASS
 ```
 
 All older FPI-6 deploy commands remain retired. A new exact main SHA is required after this repair merges.
+
+
+## Production cutover closeout — 2026-10-05
+
+FPI-6 Root Web UI is now **PRODUCTION ACTIVE / VERIFIED**.
+
+Exact deployed SHA:
+
+~~~text
+911993c314a273331b21e915151c909b8cf9c34e
+~~~
+
+Active presentation:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+911993c314a273331b21e915151c909b8cf9c34e
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-911993c3-20261005T044218Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-911993c3-20261005T044218Z/rollback.sh
+~~~
+
+Cutover evidence:
+
+~~~text
+CUTOVER_SCRIPT_EXACT_SHA = PASS
+STAGE_PARITY             = 44/44 PASS
+READ_ONLY_FPI6_PREFLIGHT = PASS
+FPI6_ROOT_LAYOUT_CONTRACT= PASS
+FPI6_STATIC_AND_COMPILE  = PASS
+RELEASE_PARITY           = 44/44 PASS
+HTTP_FPI6_ACCEPTANCE     = PASS
+RUNTIME_SOURCE_PARITY    = 44/44 PASS
+FINAL_STATUS             = PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER
+~~~
+
+Production UI order verified independently after cutover:
+
+~~~text
+Live Alert / Signal Notifications
+↓
+Focused Positions
+↓
+Four Priority Candidates
+↓
+...
+Open PAPER Positions
+~~~
+
+The Live Alert panel occurs exactly once and Focused Positions occurs exactly
+once.
+
+Focused API production contract:
+
+~~~text
+model                       = SPOT_V4_FOCUSED_POSITION_LIST_V1
+status                      = EMPTY
+active_count                = 0
+deep_evidence_loaded        = false
+browser_binance_connections = 0
+decision_authority          = MANUAL_ADVISORY
+execution_effect            = NONE
+canonical_ready_mutation    = false
+paper_mutation              = false
+be_mutation                 = false
+live_order_change           = false
+~~~
+
+Live Alert continuity:
+
+~~~text
+model            = SPOT_V4_CUSTOM_SIGNAL_FEED_V1
+schema_version   = 1.2.0
+status           = ACTIVE
+execution_effect = NONE
+signal_dev_mixed = false
+~~~
+
+Open PAPER parity across cutover:
+
+~~~text
+before = 1
+after  = 1
+~~~
+
+Service / scheduler safety after cutover:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+~~~
+
+Restart boundary:
+
+~~~text
+fresh-rotation-web.service = restarted
+Unified BS                = not restarted
+Signal Dev PAPER          = not restarted
+Custom Signal             = not restarted
+MI                        = not restarted
+~~~
+
+Final authority boundary remains unchanged:
+
+~~~text
+READY mutation                  = NO
+PAPER mutation                  = NO
+canonical Telegram mutation     = NO
+BE mutation                     = NO
+LIVE order change               = NO
+deep FPI initial load           = NO
+browser Binance connections     = 0
+~~~
+
+FPI-6 is therefore closed as **PRODUCTION ACTIVE / VERIFIED**.
+
+Next phase remains **FPI-7 Focused Detail Modal**.

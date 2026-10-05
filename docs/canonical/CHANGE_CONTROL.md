@@ -1877,3 +1877,30 @@ CANONICAL_TELEGRAM_MUTATION = NO
 BE_MUTATION                 = NO
 LIVE_ORDER_CHANGE           = NO
 ```
+
+
+## Production activation — SPOT_V4_FPI6_PRODUCTION_CLOSEOUT_20261005 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_PRODUCTION_ACTIVATION
+DEPLOY_SHA                   = 911993c314a273331b21e915151c909b8cf9c34e
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+ROOT_ORDER                   = LIVE_ALERT__FOCUSED_POSITIONS__FOUR_PRIORITY
+FULL_RUNTIME_PARITY          = 44/44_PASS
+HTTP_ACCEPTANCE              = PASS
+OPEN_PAPER_PARITY            = 1_TO_1
+DEEP_FPI_INITIAL_LOAD        = NO
+BROWSER_BINANCE_CONNECTIONS  = 0
+CANONICAL_BEHAVIOR_CHANGE    = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-7_FOCUSED_DETAIL_MODAL
+~~~
+
+FPI-6 production activation changes presentation priority and enables the
+manual Focused Position registry UI only. Canonical BS decision authority,
+PAPER accounting, canonical Telegram, BE and live-order behavior remain
+unchanged.
