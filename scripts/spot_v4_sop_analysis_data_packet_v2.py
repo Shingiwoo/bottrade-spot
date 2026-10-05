@@ -25,6 +25,9 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "screener_v33" / "spot_v4" / "sop_analysis_data_packet_v2.py"
+FLOW_MODEL_PATH = (
+    ROOT / "screener_v33" / "spot_v4" / "binance_spot_taker_flow_evidence_v1.py"
+)
 
 DEFAULT_RESEARCH_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research")
 DEFAULT_DISCOVERY = Path("/home/market-intelligence-research/fresh_rotation_top10_latest.json")
@@ -68,6 +71,10 @@ def _load_module(path: Path, name: str):
 
 
 MODEL = _load_module(MODEL_PATH, "spot_v4_sop_analysis_data_packet_v2_model")
+FLOW_MODEL = _load_module(
+    FLOW_MODEL_PATH,
+    "spot_v4_binance_spot_taker_flow_evidence_v1_model",
+)
 
 
 def _http_json(base: str, path: str, params: Mapping[str, Any] | None = None) -> Any:
@@ -504,6 +511,19 @@ def collect_live_data(
     if not tech_bars.get("1h") or not tech_bars.get("15m") or not tech_bars.get("5m"):
         raise RuntimeError("SOP_DATA_PACKET_CORE_SPOT_KLINES_UNAVAILABLE")
 
+    flow_decision_at = datetime.now(UTC)
+    spot_taker_flow = FLOW_MODEL.build_symbol_evidence(
+        symbol=symbol,
+        bars_5m=tech_bars["5m"],
+        decision_at=flow_decision_at,
+        observed_at=flow_decision_at,
+        source_snapshot_id=(
+            f"SOP_ANALYSIS_DATA_PACKET_V2:{symbol}:"
+            f"{int(flow_decision_at.timestamp())}"
+        ),
+    )
+    FLOW_MODEL.validate_symbol_evidence(spot_taker_flow)
+
     btc_1h = _safe(
         errors,
         "binance.spot.BTCUSDT.1h",
@@ -768,6 +788,7 @@ def collect_live_data(
             "volume_1h_quote": spot_q,
             "rvol_1h_vs_prior3h": _volume_ratio(spot_15m, 4, 12),
             "taker_buy_ratio_1h": _taker_buy_ratio(spot_15m, 4),
+            "taker_flow_v1": spot_taker_flow,
         },
         "futures": {
             "available": futures_available,
