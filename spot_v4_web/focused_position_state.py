@@ -829,6 +829,7 @@ def evaluate_shadow_state(
         structure_accepted
         and flow_recovering
         and not rs_weak
+        and sonar_supportive
     ):
         base["state"] = "CONTINUATION_READY"
         base["confidence"] = "MEDIUM"
@@ -884,7 +885,8 @@ def evaluate_shadow_state(
             and abs(current_return) <= SHADOW_THRESHOLDS["stalled_max_abs_return_pct"]
             and mfe is not None
             and mfe <= SHADOW_THRESHOLDS["stalled_max_mfe_pct"]
-            and flow_state in {"NEUTRAL", "WEAK"}
+            and flow_state in {"NEUTRAL", "WEAK", "RECOVERING"}
+            and not sonar_supportive
         )
         if stalled:
             base["state"] = "HOLD_STALLED"
