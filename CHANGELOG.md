@@ -1,3 +1,13 @@
+## 2026-10-05 — FPI-6B Compact Intelligence Observer
+
+- Replaced static Focused `MONITORING` presentation with bounded dynamic SHADOW state projection.
+- Added a 60-second in-Web observer for active focused symbols only; no new systemd timer and no new market collector.
+- Reused FPI evidence adapter, actual-entry truth, FPI-4 state engine, Web kline cache, and existing price helper.
+- Added compact HOLD / EXTEND / WATCH / PROTECT / EXIT WARN / EXIT projection while preserving `recommendation=null` and `automatic_promotion=false`.
+- Root remains compact with `deep_evidence_loaded=false`; FPI-7 deep detail remains deferred.
+- Relevant regression passed 117/117; isolated startup observer PASS.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
+
 ## 2026-10-05 — Focused Positions no-horizontal-scroll production verified
 
 - Deployed exact SHA 476dfe5ec3e3a76a08d1c07ead2c1819ae5f8f9e.
