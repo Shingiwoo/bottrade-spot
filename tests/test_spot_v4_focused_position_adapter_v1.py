@@ -11,6 +11,7 @@ from spot_v4_web.focused_position_adapter import (
     CANDLE_LIMIT,
     FocusedPositionEvidenceAdapter,
     build_focused_demand,
+    write_focused_demand,
 )
 
 NOW = datetime(2026, 10, 5, 2, 0, 0, tzinfo=timezone.utc)
@@ -389,6 +390,21 @@ def test_build_focused_demand_is_registry_driven_not_discovery_driven():
     assert all(row["priority_class"] == "CURRENT_MONITORED" for row in rows["rows"])
     assert rows["decision_authority"] == "NONE"
     assert rows["execution_effect"] == "NONE"
+
+
+def test_focused_demand_artifact_is_atomic_and_discovery_independent(tmp_path: Path):
+    target = tmp_path / "focused-demand.json"
+    payload = write_focused_demand(
+        target,
+        [_position("DYMUSDT"), _position("ONEUSDT")],
+        now=NOW,
+    )
+    persisted = json.loads(target.read_text(encoding="utf-8"))
+    assert persisted == payload
+    assert persisted["symbols"] == ["DYMUSDT", "ONEUSDT"]
+    assert persisted["rows"][0]["source_name"] == "SPOT_FOCUSED_POSITIONS"
+    assert persisted["rows"][0]["priority_hint"] == 20
+    assert list(tmp_path.glob(".*.tmp")) == []
 
 
 def test_exact_symbol_join_only(tmp_path: Path):
