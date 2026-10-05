@@ -1,3 +1,13 @@
+## 2026-10-05 — Sonar S4 lineage-anchor reuse production acceptance
+
+- Deployed merged PR #809 at exact SHA `157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1`.
+- Root finalizer restored runtime ownership/mode to `root:root / 0644`; py_compile and runtime hash parity passed 3/3.
+- Natural Unified BS post-deploy cycle completed successfully with S4 schema 1.1.0 and `current_identity_failure_count=0`.
+- S4 remained non-authoritative: no service restart, new scheduler/timer, market request, READY/PAPER/Telegram/BE/live-order mutation.
+- BIGTIMEUSDT and QUICKUSDT retained exact generation-instance + entry-plan joins.
+- IOUSDT was not a current candidate in the acceptance cycle; its exact frozen-lineage reuse path remains validated by the pre-merge live-source scratch run and its older failure row remains retained historical evidence.
+- Final status: `PASS_S4_LINEAGE_ANCHOR_REUSE_PRODUCTION_ACCEPTANCE`.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-3 position truth
 
 - Added `SPOT_V4_FOCUSED_POSITION_TRUTH_V1` for current return, peak/trough, MFE, MAE, giveback, bar counts, age and optional quote P/L using the operator's actual manual entry.

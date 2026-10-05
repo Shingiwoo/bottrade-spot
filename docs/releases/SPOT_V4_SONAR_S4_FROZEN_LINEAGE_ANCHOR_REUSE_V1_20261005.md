@@ -126,3 +126,76 @@ Unchanged:
     LIVE order change  = NONE
 
 Schema remains 1.1.0.
+
+
+## Production deployment closeout
+
+Deployment completed from merged PR #809.
+
+    DEPLOY_SHA = 157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1
+
+Runtime module:
+
+    screener_v33/spot_v4/sonar_generation_entry_timing_v1.py
+
+Deployment receipt:
+
+    /home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+    SPOT_V4_S4_LINEAGE_ANCHOR_REUSE-157484e8-20261005T022452Z/
+    deploy.receipt.txt
+
+Final cutover verification:
+
+    runtime owner        = root:root
+    runtime mode         = 0644
+    py_compile           = 3/3 PASS
+    runtime hash parity  = 3/3 PASS
+    service restart      = NO
+    new scheduler        = NO
+    new timer            = NO
+    new market request   = NO
+    READY mutation       = NO
+    PAPER mutation       = NO
+    Telegram mutation    = NO
+    BE mutation          = NO
+    LIVE order change    = NO
+
+Natural Unified BS post-deploy cycle:
+
+    service result                    = success
+    ExecMainStatus                    = 0
+    cycle start                       = 2026-10-05 02:25:03Z
+    cycle end                         = 2026-10-05 02:29:40Z
+    S4 evaluated_at                   = 2026-10-05T02:29:31.924906Z
+    S4 schema                         = 1.1.0
+    tracked_generation_count          = 240
+    current_candidate_count           = 2
+    identity_failure_count            = 6
+    current_identity_failure_count    = 0
+    retained_identity_failure_count   = 6
+    entryable_forward_count           = 123
+    plus4_objective_observed_count    = 55
+    verdict                           = COLLECT_S4_GENERATION_ENTRYABLE_TIMING
+
+Current BIGTIMEUSDT and QUICKUSDT rows continued to expose exact
+`generation_instance_id + entry_plan_id` and passed the Phase5 exact
+generation-instance join.
+
+IOUSDT was no longer a current S3 candidate in this natural cycle, so the
+natural cycle did not re-exercise the IO frozen-lineage reuse path. The IO
+reuse path was validated immediately before merge against current live-source
+inputs in scratch, where it resolved:
+
+    generation_instance_id = GI-46738ceda84a7a217138142d
+    entry_plan_id          = EP-ce8328f31e7834241fa1
+    identity_failures      = []
+    tracking_status        = WAIT_ENTRYABLE_FORWARD
+    reuse_source           = PRIOR_S4_FROZEN_LINEAGE
+
+The old IO identity-review row remains retained historical evidence and is
+included in `retained_identity_failure_count`; it is not a current-cycle
+failure.
+
+Final status:
+
+    FINAL_STATUS = PASS_S4_LINEAGE_ANCHOR_REUSE_PRODUCTION_ACCEPTANCE
