@@ -215,6 +215,8 @@ def _normalize_new_position(raw: Any, *, now: str) -> dict[str, Any]:
             raise FocusedPositionValidationError("INVALIDATION_MUST_BE_BELOW_ENTRY")
         targets = _targets(raw.get("targets"), actual_entry=actual_entry)
     else:
+        if quantity is not None:
+            raise FocusedPositionValidationError("WATCH_ONLY_QUANTITY_NOT_ALLOWED")
         if raw.get("actual_entry") not in (None, ""):
             raise FocusedPositionValidationError("WATCH_ONLY_ACTUAL_ENTRY_NOT_ALLOWED")
         if raw.get("entry_at") not in (None, ""):
