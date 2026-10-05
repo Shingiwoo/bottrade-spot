@@ -1904,3 +1904,27 @@ FPI-6 production activation changes presentation priority and enables the
 manual Focused Position registry UI only. Canonical BS decision authority,
 PAPER accounting, canonical Telegram, BE and live-order behavior remain
 unchanged.
+
+
+## Presentation correction — SPOT_V4_FPI6_TWO_COLUMN_OPTION_HELP_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_LAYOUT_AND_EXPLAINABILITY_FIX
+CANONICAL_BEHAVIOR_CHANGE    = NO
+DESKTOP_LAYOUT               = LIVE_ALERT_LEFT__FOCUSED_RIGHT
+MOBILE_STACK                 = YES_AT_980PX
+TOP_NAV_TOOLTIP              = NO
+FOCUSED_USE_CASE_HELP        = YES
+FOCUSED_MODE_HELP            = YES
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+This entry supersedes the earlier vertical-stack interpretation of the FPI-6
+desktop placement. Modal help applies specifically to the Focused Position
+Use Case and Mode selectors.
