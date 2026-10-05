@@ -1739,3 +1739,34 @@ NEXT                         = FPI-4_STATE_ENGINE_SHADOW
 FPI-3 calculates only manual position truth. It may not substitute a canonical
 or research entry for the operator's actual entry. Incomplete causal coverage
 must remain explicit and cannot be promoted to exact MFE/MAE.
+
+
+## Additive capability registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI4 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI4
+CHANGE_TYPE                  = ADDITIVE_NONCANONICAL_SHADOW_STATE_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE    = NO
+MODEL                        = SPOT_V4_FOCUSED_POSITION_STATE_SHADOW_V1
+SCHEMA_VERSION               = 1.0.0
+SHADOW_ONLY                  = YES
+AUTOMATIC_PROMOTION          = NO
+RECOMMENDATION               = NONE
+USER_VISIBLE_ACTION          = NONE
+NUMERIC_THRESHOLDS           = RESEARCH_ONLY
+AUTHORITY                    = USER_MANUAL_POSITION_ADVISORY
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+RUNTIME_DEPLOYMENT           = NO
+WEB_API_ROUTE_WIRING         = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-5_HISTORICAL_FIXTURE_REPLAY
+~~~
+
+FPI-4 may classify an internal shadow state but may not emit an operator action
+or mutate canonical/execution behavior. All thresholded state logic must remain
+research-only until FPI-5 fixture/replay evidence is reviewed.

@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from .chart_data import ChartDataError, SPOT_KLINE_CACHE
 from .focused_position_truth import build_position_truth
+from .focused_position_state import evaluate_shadow_state
 
 MODEL = "SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1"
 SCHEMA_VERSION = "1.0.0"
@@ -755,6 +756,7 @@ class FocusedFuelHistoryStore:
             "market_price_observed_at": (packet.get("market_price") or {}).get("observed_at"),
             "market_price_source_id": (packet.get("market_price") or {}).get("source_id"),
             "position_truth": deepcopy(packet.get("position_truth")),
+            "state_shadow": deepcopy(packet.get("state_shadow")),
             "mi_live": deepcopy((packet.get("mi_live") or {}).get("data")),
             "bs_positioning": deepcopy((packet.get("bs_positioning") or {}).get("data")),
             "sonar": deepcopy((packet.get("sonar") or {}).get("data")),
@@ -942,6 +944,22 @@ class FocusedPositionEvidenceAdapter:
             *candles.values(),
             historical_fuel,
         ]
+        data_quality = _data_quality(
+            sources,
+            market_price=market_price,
+            candles=candles,
+        )
+        state_shadow = evaluate_shadow_state(
+            position_truth=position_truth,
+            data_quality=data_quality,
+            candles=candles,
+            sonar=sonar,
+            market_reference=market_reference,
+            historical_fuel=historical_fuel,
+            positioning=positioning,
+            external_intelligence=external,
+            now=now,
+        )
         source_summary = [
             {
                 "source_id": source.get("source_id"),
@@ -986,13 +1004,11 @@ class FocusedPositionEvidenceAdapter:
             },
             "source_priority_contract": deepcopy(SOURCE_PRIORITY_CONTRACT),
             "source_summary": source_summary,
-            "data_quality": _data_quality(
-                sources,
-                market_price=market_price,
-                candles=candles,
-            ),
+            "data_quality": data_quality,
+            "state_shadow": state_shadow,
             "recommendation": None,
-            "state_engine_applied": False,
+            "state_engine_applied": True,
+            "state_engine_shadow_only": True,
             "synthetic_evidence": False,
             "duplicate_derivatives_collector": False,
             "browser_binance_connections": 0,

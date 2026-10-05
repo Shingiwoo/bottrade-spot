@@ -1,3 +1,15 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-4 state engine shadow
+
+- Added SPOT_V4_FOCUSED_POSITION_STATE_SHADOW_V1 with the frozen FPI internal state vocabulary.
+- State engine is shadow-only: no recommendation, user-visible action, automatic promotion, canonical mutation or execution effect.
+- Added closed-bar 1H thesis-health, 15M pullback/reclaim and 5M immediate-flow shadow proxies; single-wick reclaim explicitly cannot trigger EXIT.
+- Added second-ignition confluence requiring structure + immediate flow + RS + internal Sonar; external CoinSonar remains amplifier-only.
+- Added conservative PROFIT_PROTECTION, EXIT_WARNING, INVALID, major-mover protection and DATA_STALE paths.
+- Numeric thresholds are declared research-only and must be validated in FPI-5 replay before any promotion.
+- FPI-1..4 focused tests passed 62/62; expanded relevant regression passed 74/74 after rebasing on latest main.
+- Production-shaped read-only dry-run produced HOLD_HEALTHY with recommendation/action null and all mutation flags false.
+- No production Web/API/service/timer, READY, PAPER, canonical Telegram, BE or live-order behavior changed.
+
 ## 2026-10-05 — Sonar S4 frozen-lineage anchor reuse production acceptance
 
 - Deployed merged SHA `157484e8f02abd9b4ebf56fbe3fe729f9d52a9b1` for PR #809 using root-owned exact-SHA cutover.
