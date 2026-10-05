@@ -1102,3 +1102,99 @@ cutover bash syntax           = PASS
 Cutover acceptance now requires the compact table width, split Updated cell CSS, helper JavaScript, and asset version fpi6a4 before production activation can report PASS.
 
 Authority boundaries are unchanged.
+
+## Compact columns + split WIB timestamp production closeout — 2026-10-05
+
+Status: **PRODUCTION ACTIVE / VERIFIED**
+
+Exact deployed SHA:
+
+~~~text
+7273b52999b9786139343bfce4887b55dbef4aa8
+~~~
+
+Active presentation:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/
+7273b52999b9786139343bfce4887b55dbef4aa8
+~~~
+
+Deployment receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-7273b529-20261005T083649Z/deploy.receipt.txt
+~~~
+
+Rollback script:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/sentinelx/deployments/
+SPOT_V4_FPI6_ROOT_WEB_UI-7273b529-20261005T083649Z/rollback.sh
+~~~
+
+Verified cutover evidence:
+
+~~~text
+STAGE_PARITY          = 44/44 PASS
+RELEASE_PARITY        = 44/44 PASS
+HTTP_FPI6_ACCEPTANCE  = PASS
+RUNTIME_SOURCE_PARITY = 44/44 PASS
+FINAL_STATUS          = PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER
+~~~
+
+Independent production verification:
+
+~~~text
+COMPACT_COLUMN_LAYOUT = PASS
+UPDATED_TWO_LINE_WIB  = PASS
+EDIT_STOP_UI          = PRESERVED
+FOCUSED_ACTIVE_COUNT  = 2
+~~~
+
+Operator visual verification at normal browser zoom also confirmed the compact table is readable without zoom-out and the Updated cell appears on two lines as intended.
+
+Production column proportions:
+
+~~~text
+COIN        = 24%
+P/L         = 14%
+TYPE / MODE = 17%
+MONITORING  = 18%
+UPDATED     = 17%
+ACTION      = 10%
+TABLE_MIN   = 660px
+~~~
+
+Updated timestamp format:
+
+~~~text
+05/10/2026
+15.16.47 WIB
+~~~
+
+Focused store write-path remains active and Edit/Stop controls remain intact.
+
+Runtime safety after activation:
+
+~~~text
+fresh-rotation-web.service                  = active / enabled
+spot-v4-unified-bs-v1.timer                 = active / enabled
+spot-v4-canonical-signal-dev-paper-v1.timer = active / enabled
+spot-v4-custom-signal-v1.timer              = active / enabled
+BE enabled timers                           = 0
+MI live provider                            = inactive
+~~~
+
+Authority remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+~~~
+
+This closes the compact column and WIB timestamp refinement as **PRODUCTION ACTIVE / VERIFIED**.
