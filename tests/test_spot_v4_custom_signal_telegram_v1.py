@@ -199,7 +199,7 @@ def test_telegram_message_is_custom_topic_and_evaluation_separate():
     alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
     record=M._new_record(tmp_path,alert,now=datetime(2026,10,3,tzinfo=UTC))
     text=M._telegram_text(record)
-    assert "CUSTOM SIGNAL" in text
+    assert "CUSTOM PLAN · NON-CANONICAL" in text
     assert "Topic: <b>Custom Signal</b>" in text
     assert "TERPISAH dari Signal Dev" in text
     assert "Decision Authority: <b>NONE</b>" in text
@@ -455,7 +455,7 @@ def test_simple_alert_first_telegram_is_trigger_event_not_armed():
         assert sent["action"]=="SEND_EVENT_NOTIFICATION"
         assert len(calls)==1
         assert calls[0][0].endswith("/sendMessage")
-        assert "ALERT EVENT" in calls[0][1]["text"]
+        assert "CUSTOM ALERT · NON-CANONICAL" in calls[0][1]["text"]
         assert "Status: <b>TRIGGERED</b>" in calls[0][1]["text"]
 
 
