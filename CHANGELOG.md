@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused compact columns + WIB timestamp production verified
+
+- Deployed exact SHA 7273b52999b9786139343bfce4887b55dbef4aa8.
+- Verified compact Focused Positions column layout in production and confirmed normal browser zoom is readable without zoom-out.
+- Verified Updated renders as two lines: DD/MM/YYYY and HH.MM.SS WIB.
+- Verified Edit/Stop UI remains preserved and Focused write-path remains active.
+- Stage/release/runtime parity passed 44/44 and HTTP acceptance passed.
+- Unified BS, Signal Dev PAPER and Custom Signal remain active/enabled; BE enabled timers remain zero; MI remains inactive.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — Telegram lifecycle semantics VNext
 
 - Signal Dev presentation now distinguishes SIGNAL BARU, active pre-TP1, PRE-TP1 failure close, TP1 economic close, and post-exit TP2+ observation.
