@@ -318,6 +318,45 @@ def test_full_packet_has_explicit_provenance_and_no_recommendation(tmp_path: Pat
     )
 
 
+def test_adapter_embeds_fpi3_position_truth_from_actual_manual_entry(tmp_path: Path):
+    runtime = tmp_path / "runtime"
+    _runtime(runtime)
+    position = _position()
+    position["actual_entry"] = 10.0
+    position["entry_at"] = "2026-10-05T01:45:00Z"
+    position["quantity"] = 2.0
+    position["initial_invalidation"] = 9.0
+    position["targets"] = [11.0, 13.0]
+
+    packet = FocusedPositionEvidenceAdapter(
+        runtime,
+        state_root=tmp_path / "state",
+        kline_cache=FakeKlineCache(),
+    ).build(
+        position,
+        market_price_snapshot={
+            "symbol": "DYMUSDT",
+            "price": 12.2,
+            "observed_at": NOW_ISO,
+            "source": "BS_MARKET_STREAM",
+        },
+        now=NOW,
+    )
+
+    truth = packet["position_truth"]
+    assert truth["truth_model"] == "SPOT_V4_FOCUSED_POSITION_TRUTH_V1"
+    assert truth["entry_basis"] == "ACTUAL_MANUAL_ENTRY"
+    assert truth["canonical_entry_used"] is False
+    assert truth["current_return_pct"] == pytest.approx(22.0)
+    assert truth["peak_price"] == pytest.approx(12.5)
+    assert truth["trough_price"] == pytest.approx(9.5)
+    assert truth["mfe_pct"] == pytest.approx(25.0)
+    assert truth["mae_pct"] == pytest.approx(-5.0)
+    assert truth["profit_giveback_pp"] == pytest.approx(3.0)
+    assert truth["unrealized_pnl_quote"] == pytest.approx(4.4)
+    assert truth["extrema_coverage"]["continuous_interval"] == "5m"
+
+
 def test_missing_mi_is_unavailable_not_synthetic(tmp_path: Path):
     runtime = tmp_path / "runtime"
     _runtime(runtime)
@@ -535,6 +574,9 @@ def test_fuel_history_is_compact_and_since_entry(tmp_path: Path):
 
     row = adapter.record_current_fuel(packet)
     assert row["raw_tick_persistence"] is False
+    assert row["market_price_observed_at"] == NOW_ISO
+    assert row["market_price_source_id"] == "BS_MARKET_STREAM"
+    assert row["position_truth"]["truth_model"] == "SPOT_V4_FOCUSED_POSITION_TRUTH_V1"
     assert "candles" not in row
     assert "external_intelligence" not in row
     assert row["market_price"]["price"] == pytest.approx(0.021)
