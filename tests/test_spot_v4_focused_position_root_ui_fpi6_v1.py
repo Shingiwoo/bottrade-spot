@@ -24,7 +24,12 @@ def _css() -> str:
     return (ROOT / "spot_v4_web/static/app.css").read_text(encoding="utf-8")
 
 
-def _request(origin: str | None = None) -> Request:
+def _request(
+    origin: str | None = None,
+    *,
+    path: str = "/api/v2/focused-positions",
+    method: str = "POST",
+) -> Request:
     headers = [(b"host", b"testserver")]
     if origin:
         headers.append((b"origin", origin.encode("ascii")))
@@ -32,10 +37,10 @@ def _request(origin: str | None = None) -> Request:
         {
             "type": "http",
             "http_version": "1.1",
-            "method": "POST",
+            "method": method,
             "scheme": "http",
-            "path": "/api/v2/focused-positions",
-            "raw_path": b"/api/v2/focused-positions",
+            "path": path,
+            "raw_path": path.encode("ascii"),
             "query_string": b"",
             "headers": headers,
             "client": ("127.0.0.1", 12345),
@@ -133,6 +138,32 @@ def test_fpi6_add_position_modal_option_help_is_scoped_to_use_case_and_mode():
     assert ".nav-tooltip" not in css
 
 
+def test_fpi6_focused_rows_have_edit_and_stop_monitoring_actions():
+    html = _html()
+    js = _js()
+    css = _css()
+
+    assert "<th>Action</th>" in html
+    assert 'id="focusedPositionEditDialog"' in html
+    assert 'id="focusedPositionStopDialog"' in html
+    assert "Rotate to Stronger Coin" in html
+    assert "Tidak menjual coin" in html
+    assert "History monitoring tetap disimpan" in html
+
+    assert "openFocusedPositionEditDialog" in js
+    assert "submitFocusedPositionEdit" in js
+    assert 'method: "PATCH"' in js
+    assert "openFocusedPositionStopDialog" in js
+    assert "submitFocusedPositionStop" in js
+    assert '"/stop"' in js
+    assert "Stop Monitor — tidak menjual posisi" in js
+    assert "ROTATE_TO_STRONGER_COIN" in js
+
+    assert ".focused-edit-btn" in css
+    assert ".focused-stop-btn" in css
+    assert ".focused-stop-danger" in css
+
+
 def test_fpi6_root_has_no_focused_detail_modal_yet():
     html = _html()
     assert "focusedPositionDetailDialog" not in html
@@ -141,8 +172,8 @@ def test_fpi6_root_has_no_focused_detail_modal_yet():
 
 def test_fpi6_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6a2" in html
-    assert "/static/app.css?v=fpi6a2" in html
+    assert "/static/app.js?v=fpi6a3" in html
+    assert "/static/app.css?v=fpi6a3" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -275,3 +306,116 @@ def test_fpi6_same_origin_guard_applies_to_add(tmp_path, monkeypatch):
     )
     assert response.status_code == 403
     assert _json_response(response)["detail"] == "SAME_ORIGIN_REQUIRED"
+
+
+def test_fpi6_api_edit_then_stop_preserves_history_and_does_not_execute(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+
+    add = asyncio.run(
+        app_module.focused_positions_add(
+            _request(),
+            {
+                "position_type": "ACTIVE_MANUAL_POSITION",
+                "symbol": "APEUSDT",
+                "actual_entry": 0.01689,
+                "entry_at": "2026-10-05T12:00:00+07:00",
+                "mode": "SCALP_HOLD",
+                "initial_invalidation": 0.0164,
+                "targets": [0.01705, 0.01728, 0.0176],
+                "note": "initial input",
+            },
+        )
+    )
+    assert add.status_code == 201
+    position_id = _json_response(add)["row"]["focused_position_id"]
+
+    edit = asyncio.run(
+        app_module.focused_positions_edit(
+            position_id,
+            _request(path=f"/api/v2/focused-positions/{position_id}", method="PATCH"),
+            {
+                "actual_entry": 0.01691,
+                "mode": "HOLD",
+                "targets": [0.0171, 0.0175, 0.018],
+                "note": "corrected input",
+            },
+        )
+    )
+    assert edit["status"] == "UPDATED"
+    assert edit["history_preserved"] is True
+    assert edit["exchange_position_changed"] is False
+    assert edit["execution_effect"] == "NONE"
+    assert edit["canonical_ready_mutation"] is False
+    assert edit["paper_mutation"] is False
+    assert edit["be_mutation"] is False
+    assert edit["live_order_change"] is False
+    assert edit["row"]["actual_entry"] == pytest.approx(0.01691)
+    assert edit["row"]["mode"] == "HOLD"
+
+    stop = asyncio.run(
+        app_module.focused_positions_stop(
+            position_id,
+            _request(path=f"/api/v2/focused-positions/{position_id}/stop"),
+            {
+                "reason": "ROTATE_TO_STRONGER_COIN",
+                "note": "beralih ke coin yang bergerak lebih dulu",
+            },
+        )
+    )
+    assert stop["status"] == "STOPPED"
+    assert stop["reason"] == "ROTATE_TO_STRONGER_COIN"
+    assert stop["history_preserved"] is True
+    assert stop["exchange_position_changed"] is False
+    assert stop["execution_effect"] == "NONE"
+    assert stop["canonical_ready_mutation"] is False
+    assert stop["paper_mutation"] is False
+    assert stop["canonical_telegram_signal_mutation"] is False
+    assert stop["be_mutation"] is False
+    assert stop["live_order_change"] is False
+
+    compact = app_module.focused_positions_compact()
+    assert compact["active_count"] == 0
+    assert compact["rows"] == []
+
+    store = app_module._focused_position_store()
+    row = store.get(position_id)
+    assert row["status"] == "STOPPED"
+    assert row["close_note"].startswith("STOP_REASON=ROTATE_TO_STRONGER_COIN")
+
+    actions = [event["action"] for event in store.read_events(position_id, limit=10)]
+    assert actions == ["ADD", "EDIT_METADATA", "STOP_MONITORING"]
+    history_actions = [item["action"] for item in store.read_history(position_id, limit=10)]
+    assert history_actions == ["ADD", "EDIT_METADATA", "STOP_MONITORING"]
+
+
+def test_fpi6_edit_and_stop_same_origin_guard(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "FOCUSED_POSITION_ROOT", tmp_path / "focused")
+    position = app_module._focused_position_store().add(
+        {"position_type": "WATCH_ONLY", "symbol": "ONEUSDT", "note": "watch"}
+    )
+    position_id = position["focused_position_id"]
+
+    edit = asyncio.run(
+        app_module.focused_positions_edit(
+            position_id,
+            _request(
+                "https://evil.example",
+                path=f"/api/v2/focused-positions/{position_id}",
+                method="PATCH",
+            ),
+            {"note": "bad origin"},
+        )
+    )
+    assert edit.status_code == 403
+
+    stop = asyncio.run(
+        app_module.focused_positions_stop(
+            position_id,
+            _request(
+                "https://evil.example",
+                path=f"/api/v2/focused-positions/{position_id}/stop",
+            ),
+            {"reason": "NO_LONGER_INTERESTED"},
+        )
+    )
+    assert stop.status_code == 403

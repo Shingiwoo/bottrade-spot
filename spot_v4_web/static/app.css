@@ -3210,7 +3210,7 @@ footer {
 
 .focused-position-table {
   width: 100%;
-  min-width: 680px;
+  min-width: 790px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -3231,19 +3231,25 @@ footer {
 }
 
 .focused-position-table th:nth-child(1),
-.focused-position-table td:nth-child(1) { width: 23%; }
+.focused-position-table td:nth-child(1) { width: 20%; }
 
 .focused-position-table th:nth-child(2),
-.focused-position-table td:nth-child(2) { width: 17%; }
+.focused-position-table td:nth-child(2) { width: 14%; }
 
 .focused-position-table th:nth-child(3),
-.focused-position-table td:nth-child(3) { width: 18%; }
+.focused-position-table td:nth-child(3) { width: 17%; }
 
 .focused-position-table th:nth-child(4),
-.focused-position-table td:nth-child(4) { width: 22%; }
+.focused-position-table td:nth-child(4) { width: 19%; }
 
 .focused-position-table th:nth-child(5),
-.focused-position-table td:nth-child(5) { width: 20%; }
+.focused-position-table td:nth-child(5) { width: 17%; }
+
+.focused-position-table th:nth-child(6),
+.focused-position-table td:nth-child(6) {
+  width: 13%;
+  text-align: center;
+}
 
 .focused-position-row td {
   font-size: 10px;
@@ -3260,6 +3266,85 @@ footer {
   color: var(--muted);
   font-size: 8px;
   overflow-wrap: anywhere;
+}
+
+.focused-position-actions {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.focused-edit-btn,
+.focused-stop-btn {
+  min-width: 30px;
+  padding: 4px 7px;
+  cursor: pointer;
+}
+
+.focused-edit-btn {
+  border-color: #3d596e;
+  color: #9ed9e5;
+  background: rgba(61, 89, 110, .12);
+}
+
+.focused-edit-btn:hover,
+.focused-edit-btn:focus-visible {
+  border-color: #5f8198;
+  background: rgba(95, 129, 152, .18);
+}
+
+.focused-stop-btn {
+  border-color: #69434a;
+  color: #ff9ca4;
+  background: rgba(105, 67, 74, .12);
+}
+
+.focused-stop-btn:hover,
+.focused-stop-btn:focus-visible {
+  border-color: #a55d68;
+  background: rgba(165, 93, 104, .18);
+}
+
+.focused-stop-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel2);
+}
+
+.focused-stop-summary span {
+  color: var(--muted);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.focused-stop-warning {
+  margin-top: 10px;
+  padding: 8px 9px;
+  border: 1px solid #674f30;
+  border-radius: 7px;
+  color: #e6c887;
+  background: rgba(103, 79, 48, .12);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.focused-stop-danger {
+  border-color: #854b55;
+  color: #ffd0d4;
+  background: #632f38;
+}
+
+.focused-stop-danger:hover,
+.focused-stop-danger:focus-visible {
+  border-color: #b76774;
+  background: #7a3944;
 }
 
 .focused-monitor-badge {

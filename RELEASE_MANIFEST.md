@@ -1,3 +1,25 @@
+## Focused Position Edit + Stop Monitoring
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_EDIT_STOP_MONITORING_V1
+STATUS                        = SOURCE_VALIDATED_CUTOVER_PENDING
+EDIT_ACTION                   = ENABLED
+EDIT_BACKEND                  = FPI1_EDIT_METADATA
+STOP_ACTION                   = ENABLED
+STOP_BACKEND                  = FPI1_STOP_MONITORING
+HARD_DELETE                   = NO
+DEFAULT_STOP_REASON           = ROTATE_TO_STRONGER_COIN
+HISTORY_PRESERVED             = YES
+EXCHANGE_POSITION_CHANGED     = NO
+SAME_ORIGIN_GUARD             = YES
+TARGETED_REGRESSION           = 27/27_PASS
+RELEVANT_FPI_REGRESSION       = 108/108_PASS
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## FPI-6 Focused store write-path production closeout
 
 ~~~text
