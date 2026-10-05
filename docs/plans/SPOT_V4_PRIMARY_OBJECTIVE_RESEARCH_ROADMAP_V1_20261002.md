@@ -1511,3 +1511,37 @@ canonical authority = NONE
 
 The scaling repair is source-complete and manual-runtime validated. Natural
 scheduler acceptance remains the only open operational gate for this tranche.
+
+
+### A2 chunked maturity natural timer closeout — 2026-10-05
+
+```text
+A2_CHUNKED_MATURITY_REFRESH_V1 = OPERATIONALLY CLOSED
+
+natural timer:
+service result = SUCCESS
+schema = 1.2.0
+mode = CHUNKED_NONFINAL
+
+duration = 246.603732 sec
+guard = 840 sec
+timeout = 900 sec
+
+new anchors = 12
+existing selected = 300
+total selected = 312
+
+dataset = 2085 -> 2097
+fetch errors = 0
+identity drift = 0
+cursor advanced = PASS
+
+timer active/enabled = YES
+timer cadence changed = NO
+canonical authority = NONE
+```
+
+The A2 full non-final scaling blocker is closed.
+
+Next research priority returns to forward taker-flow evidence collection and
+maturity evaluation; no threshold promotion is authorized.
