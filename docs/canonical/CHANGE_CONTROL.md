@@ -2063,3 +2063,24 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 This change is presentation-only and does not alter Focused Position registry semantics, BS decisions, PAPER accounting, Telegram, BE, or exchange behavior.
+
+## Presentation correction — SPOT_V4_FPI6_NO_HORIZONTAL_SCROLL_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_RESPONSIVE_LAYOUT_FIX
+CANONICAL_BEHAVIOR_CHANGE    = NO
+TABLE_MIN_WIDTH              = 0
+HORIZONTAL_SCROLL            = DISABLED_FOR_FOCUSED_TABLE
+NARROW_SCREEN_COMPACTION     = YES
+UPDATED_TWO_LINE_WIB         = PRESERVED
+EDIT_STOP_UI                 = PRESERVED
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+This is a presentation-only responsive layout fix. Focused Position registry semantics, BS decisions, PAPER accounting, Telegram, BE, and exchange behavior remain unchanged.
