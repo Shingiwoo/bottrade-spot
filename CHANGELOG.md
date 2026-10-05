@@ -1,3 +1,13 @@
+## 2026-10-05 — Focused Position Edit + Stop Monitoring production verified
+
+- Deployed Edit + Stop Monitoring controls from exact SHA 26a851408abda58a80f22b2fb4cfd543a313f3c0.
+- Verified Action column, Edit modal and Stop Monitoring modal in production.
+- Verified default stop reason ROTATE_TO_STRONGER_COIN and explicit non-SELL/non-execution wording.
+- Stage, release and runtime parity passed 44/44; HTTP acceptance passed.
+- Focused Position persistence write-path remains active inside the Web service sandbox.
+- Production currently has 2 active focused positions.
+- Unified BS, Signal Dev PAPER and Custom Signal remain active/enabled; BE enabled timers remain zero; MI remains inactive.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — Focused Position Edit + Stop Monitoring actions
 
 - Added Edit action for correcting manual Focused Position inputs using the existing FPI-1 edit_metadata lifecycle; edit history remains auditable.
