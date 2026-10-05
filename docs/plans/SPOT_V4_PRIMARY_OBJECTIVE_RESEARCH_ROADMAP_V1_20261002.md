@@ -1409,3 +1409,51 @@ append ESPUSDT + RSRUSDT exact A2 rows
 ```
 
 Regular full-refresh scaling remains a separate repair.
+
+
+### First post-watermark taker-flow exact join — 2026-10-05
+
+```text
+FIRST_POST_WATERMARK_TAKER_FLOW_FORWARD_ROW_V1 = PASS
+
+post-watermark READY rows:
+ESPUSDT
+RSRUSDT
+
+Causal Snapshot V1.1:
+2 rows
+0 errors
+
+initial evaluator:
+A2_EXACT_OUTCOME_MISSING = 2
+joined = 0
+
+A2 bounded repair:
+DEPLOY_SHA = 2cd5db1048aafbecfda1f5b4f90ee91476316772
+mode = NEW_ANCHORS_ONLY
+2023 -> 2080 rows
+57 new exact anchors
+duration = 17 sec
+fetch errors = 0
+identity drift = 0
+
+post-repair evaluator:
+A2_EXACT_OUTCOME_MISSING = 0
+joined = 2
+exclusions = {}
+
+ESPUSDT flow = MIXED_UNCALIBRATED
+RSRUSDT flow = BUY_AGGRESSION
+
+6H review gate = NOT MET
+promotion = NONE
+```
+
+The immediate A2 exact-join blocker is closed.
+
+Remaining separate engineering issue:
+
+```text
+FULL_NONFINAL hourly A2 refresh can exceed 840 sec at current scale
+-> chunked/persistent maturity-refresh repair still required
+```
