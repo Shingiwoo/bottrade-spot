@@ -120,3 +120,26 @@ def test_fpi6_cutover_v2_braces_adjacent_shell_variables():
     expected = "spot_v4_fpi6_root_web_ui_" + chr(36) + "{SHORT}_" + chr(36) + "{STAMP}"
     assert expected in src
     assert "$SHORT_" not in src
+
+
+def test_fpi6_cutover_v2_requires_two_column_desktop_and_mobile_stack():
+    src = _src()
+    for token in (
+        "fpi6a2",
+        'class="alert-focused-grid"',
+        ".alert-focused-grid",
+        "grid-template-columns: repeat(2, minmax(0, 1fr));",
+        "@media (max-width: 980px)",
+    ):
+        assert token in src
+
+
+def test_fpi6_cutover_v2_requires_modal_option_tooltip_contract():
+    src = _src()
+    for token in (
+        "focusedPositionTypeHelp",
+        "focusedPositionModeHelp",
+        "syncFocusedSelectHelp",
+        ".focused-field-help::after",
+    ):
+        assert token in src

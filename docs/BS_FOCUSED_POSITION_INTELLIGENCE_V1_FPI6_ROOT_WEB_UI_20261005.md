@@ -486,3 +486,110 @@ browser Binance connections     = 0
 FPI-6 is therefore closed as **PRODUCTION ACTIVE / VERIFIED**.
 
 Next phase remains **FPI-7 Focused Detail Modal**.
+
+
+## FPI-6 presentation correction — desktop two-column + modal option help
+
+Status: **SOURCE VALIDATED / PRODUCTION CUTOVER PENDING**
+
+The operator clarified that the intended desktop layout is the original
+two-column composition from the FPI plan, not a vertical desktop stack.
+
+Correct presentation contract:
+
+~~~text
+DESKTOP
+Live Alert / Signal Notifications | Focused Positions
+
+Four Priority Candidates below the complete row
+
+NARROW / MOBILE
+Live Alert / Signal Notifications
+↓
+Focused Positions
+↓
+Four Priority Candidates
+~~~
+
+Implementation:
+
+~~~text
+.alert-focused-grid
+display: grid
+grid-template-columns: repeat(2, minmax(0, 1fr))
+
+max-width: 980px
+→ grid-template-columns: 1fr
+~~~
+
+The previous production vertical layout is therefore a presentation
+misinterpretation and is superseded by this correction.
+
+### Add Position modal option help
+
+The operator also clarified that tooltip help applies to the two selectors
+inside the Focused Position Add modal, not to the top navigation.
+
+Tooltip-enabled fields:
+
+~~~text
+USE CASE
+- ACTIVE_MANUAL_POSITION
+- WATCH_ONLY
+
+MODE
+- HOLD
+- SCALP
+- SCALP_HOLD
+~~~
+
+Each option has its own help text. The currently selected option updates:
+
+~~~text
+select.title
+help-button data-tooltip
+help-button title
+help-button aria-label
+~~~
+
+Help is available through hover and keyboard focus on the small help button.
+
+The text explains operator intent and FPI boundaries only. It does not add
+strategy logic, canonical authority, or execution behavior.
+
+### Strengthened cutover acceptance
+
+Deployment acceptance now requires all of the following:
+
+~~~text
+alert-focused-grid present
+desktop two-column CSS present
+mobile <=980px one-column breakpoint present
+Use Case help control present
+Mode help control present
+selected-option helper JS present
+~~~
+
+A source-order-only check is no longer sufficient.
+
+### Validation
+
+~~~text
+targeted UI/deploy regression = 25/25 PASS
+relevant FPI-1..6 regression  = 104/104 PASS
+isolated HTTP two-column      = PASS
+isolated modal option help    = PASS
+app.js syntax                 = PASS
+cutover bash syntax           = PASS
+~~~
+
+Authority remains unchanged:
+
+~~~text
+READY mutation              = NO
+PAPER mutation              = NO
+canonical Telegram mutation = NO
+BE mutation                 = NO
+LIVE order change           = NO
+deep FPI initial load       = NO
+~~~

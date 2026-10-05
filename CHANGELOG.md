@@ -1,3 +1,14 @@
+## 2026-10-05 — FPI-6 desktop two-column and modal option-help correction
+
+- Corrected root desktop composition to `Live Alert | Focused Positions` in one two-column row; screens <=980px stack vertically.
+- Kept Four Priority Candidates below the combined alert/focused row.
+- Added selected-option help tooltips to the Focused Position Add modal Use Case and Mode fields only.
+- Use Case help covers Active Manual Position vs Watch Only; Mode help covers HOLD, SCALP and SCALP_HOLD without introducing execution semantics.
+- Removed the mistakenly prepared top-navigation tooltip implementation from this change.
+- Strengthened cutover acceptance to require the grid/CSS breakpoint and modal option-help contract.
+- Targeted regression passed 25/25; relevant FPI-1..6 regression passed 104/104; isolated HTTP layout/tooltip smoke passed.
+- No READY/PAPER/Telegram/BE/live-order behavior changed.
+
 ## 2026-10-05 — FPI-6 production cutover verified
 
 - Deployed FPI-6 Root Web UI from exact SHA `911993c314a273331b21e915151c909b8cf9c34e`.

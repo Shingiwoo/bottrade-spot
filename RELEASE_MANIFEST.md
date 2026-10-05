@@ -1,3 +1,28 @@
+## FPI-6 presentation correction — two-column + modal option help
+
+~~~text
+CHANGE_ID                       = SPOT_V4_FPI6_TWO_COLUMN_OPTION_HELP_V1
+STATUS                          = SOURCE_VALIDATED_CUTOVER_PENDING
+DESKTOP_LAYOUT                  = LIVE_ALERT_LEFT__FOCUSED_RIGHT
+MOBILE_LAYOUT                   = STACK_AT_MAX_980PX
+FOUR_PRIORITY_POSITION          = BELOW_COMBINED_ROW
+TOP_NAV_TOOLTIP                 = NO
+MODAL_USE_CASE_TOOLTIP          = YES
+MODAL_MODE_TOOLTIP              = YES
+MODAL_OPTION_HELP_COUNT         = 5
+SELECTED_OPTION_DYNAMIC_HELP    = YES
+TARGETED_REGRESSION             = 25/25_PASS
+RELEVANT_FPI_REGRESSION         = 104/104_PASS
+ISOLATED_HTTP_TWO_COLUMN        = PASS
+ISOLATED_MODAL_TOOLTIPS         = PASS
+CUTOVER_LAYOUT_ACCEPTANCE       = STRENGTHENED
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+CANONICAL_TELEGRAM_MUTATION     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+~~~
+
 ## Focused Position Intelligence V1 — FPI-6 Production Closeout
 
 ~~~text
