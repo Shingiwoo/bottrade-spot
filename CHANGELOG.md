@@ -5,6 +5,7 @@
 - `READY Kanonik: YA` is replaced by `Plan Authority: CANONICAL BS READY` so provenance is not confused with current lifecycle state.
 - Custom Signal headers now lead with `NON-CANONICAL` and `NO EXECUTION AUTHORITY`; ambiguous `SIGNAL · BS ENTRY` wording is retired.
 - One-episode/one-message edit-in-place lifecycle remains unchanged.
+- Presentation-revision migration is active-only; historical terminal cards are not mass-rewritten.
 - No BS/READY/entry/SL/TP/PAPER-settlement/BE/LIVE-order logic changed.
 
 ## 2026-10-05 — Focused Position Edit + Stop Monitoring production verified
