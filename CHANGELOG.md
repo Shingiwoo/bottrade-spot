@@ -1,3 +1,12 @@
+## 2026-10-05 — Signal Dev FAST stale-plan rearm guard V1
+
+- Fixed a causal admission hole where an immutable FAST Canonical READY plan from an older generation could be rebound by symbol to a newly active FAST-strength episode days later.
+- FAST PAPER admission now requires the current FAST-strength episode to have started no later than the READY freeze; if the active episode is newer, the old READY plan is suppressed with `FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN`.
+- Missing FAST episode-start provenance now fails closed in PAPER enforcement.
+- This is episode-causal, not a global age timeout: a long-lived READY plan may remain valid only while it still belongs to the same continuously active strength episode and all existing fresh Sonar/flow/RS/geometry gates pass.
+- No canonical READY mutation, target/SL rewrite, Telegram presentation change, BE change, or live-order change.
+- Regression adds the 7-day stale READY -> new FAST episode case and missing episode-start provenance case.
+
 ## 2026-10-05 — P7 Custom Plan timeout production acceptance
 
 - Deployed Custom Signal runtime SHA `2d39b324c0f08174435c08b86bede7d0ad57e8e4`.

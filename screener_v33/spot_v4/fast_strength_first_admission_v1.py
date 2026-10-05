@@ -6,7 +6,7 @@ import os
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FAST_STRENGTH_FIRST_ADMISSION_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 
 MODE_OFF = "OFF"
 MODE_SHADOW = "SHADOW"
@@ -162,6 +162,18 @@ def evaluate_fast_admission(
     strength_by_symbol = decision_by_symbol(strength_payload)
     current_strength = strength_by_symbol.get(symbol)
     current_strength_episode_id = str(_map(current_strength).get("episode_id") or "")
+    ready_at = _parse_ts(
+        ready_row.get("ready_at")
+        or _map(ready_row.get("plan")).get("decision_at")
+    )
+    current_strength_episode_started_at = _parse_ts(
+        _map(current_strength).get("episode_started_at")
+    )
+    ready_plan_age_seconds = (
+        (stamp - ready_at).total_seconds()
+        if ready_at is not None
+        else None
+    )
     fast_strength_payload_age = _age_seconds(strength_payload.get("evaluated_at"), stamp)
     reasons: list[str] = []
     payload_age = _age_seconds(payload.get("evaluated_at"), stamp)
@@ -233,11 +245,12 @@ def evaluate_fast_admission(
     elif evaluated_age > cfg.decision_max_age_seconds:
         reasons.append("SONAR_DECISION_EVALUATION_STALE")
 
-    # decision_at identifies the stable episode. It is intentionally allowed
-    # to be older than the freshness window while evaluated_at remains fresh:
-    # the same episode can be revalidated every minute without changing id.
-    # Stale rearm is prevented by fresh snapshot/evaluation requirements plus
-    # the explicit generation+episode binding below.
+    # decision_at identifies the stable Sonar episode. It may be older than
+    # the freshness window while evaluated_at remains fresh. That alone does
+    # not prove an immutable READY plan belongs to the current FAST-strength
+    # episode. Causal membership is enforced below: the active strength episode
+    # must have started no later than the READY freeze. A later episode requires
+    # a fresh canonical generation/plan instead of rebinding old geometry.
     if episode_age is None:
         reasons.append("SONAR_DECISION_EPISODE_TIMESTAMP_MISSING")
     elif episode_age < -5:
@@ -254,6 +267,17 @@ def evaluate_fast_admission(
             reasons.append("FAST_STRENGTH_INGRESS_FROM_FUTURE")
         elif fast_strength_payload_age > cfg.decision_max_age_seconds:
             reasons.append("FAST_STRENGTH_INGRESS_SNAPSHOT_STALE")
+        if ready_at is None:
+            reasons.append("FAST_READY_TIMESTAMP_MISSING_FOR_EPISODE_CAUSALITY")
+        if current_strength_episode_started_at is None:
+            reasons.append("FAST_STRENGTH_EPISODE_STARTED_AT_MISSING")
+        elif (
+            ready_at is not None
+            and current_strength_episode_started_at > ready_at
+        ):
+            reasons.append(
+                "FAST_READY_PRECEDES_CURRENT_STRENGTH_EPISODE_REQUIRE_FRESH_PLAN"
+            )
         if not decision_fast_strength_episode_id:
             reasons.append("FAST_STRENGTH_EPISODE_IDENTITY_MISSING")
         elif decision_fast_strength_episode_id != current_strength_episode_id:
@@ -332,7 +356,22 @@ def evaluate_fast_admission(
             round(float(episode_age), 3) if episode_age is not None else None
         ),
         "episode_binding": episode_binding,
-        "episode_binding_policy": "READY_GENERATION_PLUS_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V1",
+        "episode_binding_policy": "READY_GENERATION_CAUSAL_FAST_STRENGTH_EPISODE_PLUS_FRESH_SONAR_DECISION_V2",
+        "ready_at": (
+            ready_at.isoformat().replace("+00:00", "Z")
+            if ready_at is not None
+            else None
+        ),
+        "ready_plan_age_seconds": (
+            round(float(ready_plan_age_seconds), 3)
+            if ready_plan_age_seconds is not None
+            else None
+        ),
+        "fast_strength_episode_started_at": (
+            current_strength_episode_started_at.isoformat().replace("+00:00", "Z")
+            if current_strength_episode_started_at is not None
+            else None
+        ),
         "fast_strength_episode_id": current_strength_episode_id or None,
         "decision_fast_strength_episode_id": decision_fast_strength_episode_id or None,
         "fast_strength_snapshot_age_seconds": (
