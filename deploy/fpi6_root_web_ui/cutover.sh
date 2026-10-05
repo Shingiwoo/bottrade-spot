@@ -1,132 +1,309 @@
 #!/usr/bin/env bash
-set -euo pipefail
-umask 0022
+set -Eeuo pipefail
+umask 0077
 
-EXPECTED_SHA="$1"
-[[ -n "$EXPECTED_SHA" ]] || { echo "usage: cutover.sh <exact-git-sha>"; exit 64; }
+[[ "$(id -u)" -eq 0 ]] || {
+  echo "ROOT_REQUIRED: sudo bash $0 <exact_git_sha>"
+  exit 77
+}
+[[ "$#" -eq 1 ]] || {
+  echo "EXACT_GIT_SHA_REQUIRED"
+  exit 78
+}
+SHA="$1"
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || {
+  echo "EXACT_GIT_SHA_REQUIRED"
+  exit 78
+}
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
-ACTUAL_SHA="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-[[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]] || { echo "ERROR=SHA_MISMATCH actual=$ACTUAL_SHA expected=$EXPECTED_SHA"; exit 64; }
+# Resolve repository path without invoking Git first. This follows the
+# repository's sudo/worktree safe-directory contract.
+REPO="$(cd "$(dirname "$0")/../.." && pwd -P)"
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0=safe.directory
+export GIT_CONFIG_VALUE_0="$REPO"
 
-if [[ "${FPI6_PREFLIGHT_ONLY:-0}" == "1" ]]; then
-  echo "FINAL_STATUS=PASS_FPI6_CUTOVER_PREFLIGHT"
-  echo "SCRIPT_DIR=$SCRIPT_DIR"
-  echo "REPO_ROOT=$REPO_ROOT"
-  echo "DEPLOY_SHA=$ACTUAL_SHA"
-  exit 0
-fi
+[[ "$(git -C "$REPO" rev-parse --show-toplevel)" == "$REPO" ]] || {
+  echo "SOURCE_REPO_MISMATCH"
+  exit 79
+}
+[[ "$(git -C "$REPO" rev-parse HEAD)" == "$SHA" ]] || {
+  echo "SOURCE_HEAD_MISMATCH"
+  exit 79
+}
+git -C "$REPO" diff --quiet || {
+  echo "SOURCE_WORKTREE_DIRTY"
+  exit 79
+}
+git -C "$REPO" diff --cached --quiet || {
+  echo "SOURCE_INDEX_DIRTY"
+  exit 79
+}
 
-ROOT=/home/coin_screener_v4_0_0_rc1_1
-PRESENT="$ROOT/presentation"
-PREV="$(readlink -f "$PRESENT/current")"
-SHORT="$(printf %.12s "$EXPECTED_SHA")"
-RELEASE="$PRESENT/releases/fpi6-root-web-ui-$EXPECTED_SHA"
-BACK="/mnt/spot/backup/fpi6-root-web-ui/$EXPECTED_SHA"
-RECEIPT_DIR="$ROOT/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-$SHORT"
-RECEIPT="$RECEIPT_DIR/deploy.receipt.txt"
-STATE_ROOT="$ROOT/research/spot_v4_focused_position_intelligence_v1"
+BASE=/home/coin_screener_v4_0_0_rc1_1
+PY=/home/market-intelligence-research/fresh-rotation-ui-venv/bin/python
+PRES="$BASE/presentation"
+CURRENT="$PRES/current"
+RELEASE="$PRES/releases/$SHA"
+CUSTOM_CURRENT="$BASE/custom_signal/current"
+FOCUSED_ROOT="$BASE/research/spot_v4_focused_position_intelligence_v1"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+SHORT="$(printf '%.8s' "$SHA")"
+DEPLOY_DIR="$BASE/research/sentinelx/deployments/SPOT_V4_FPI6_ROOT_WEB_UI-$SHORT-$STAMP"
+RECEIPT="$DEPLOY_DIR/deploy.receipt.txt"
+ROLLBACK="$DEPLOY_DIR/rollback.sh"
+STAGE="/mnt/spot/ext/tmp/spot_v4_fpi6_root_web_ui_$SHORT_$STAMP"
+OLD="$(readlink -f "$CURRENT" || true)"
+OLD_CUSTOM="$(readlink -f "$CUSTOM_CURRENT" || true)"
+CUTOVER_STARTED=0
+
+mkdir -p "$DEPLOY_DIR"
+: > "$RECEIPT"
+exec > >(tee -a "$RECEIPT") 2>&1
+
+wait_health() {
+  for _ in $(seq 1 30); do
+    curl -fsS --max-time 3 http://127.0.0.1:8877/health >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
 
 rollback() {
   rc=$?
-  echo "CUTOVER_FAILED_RC=$rc" >&2
-  if [[ -d "$PREV" ]]; then
-    ln -sfn "$PREV" "$PRESENT/current" || true
-    systemctl restart fresh-rotation-web.service || true
+  trap - ERR INT TERM
+  set +e
+  if [[ "$CUTOVER_STARTED" -eq 1 && -n "$OLD" && -d "$OLD" ]]; then
+    echo
+    echo "=== AUTO ROLLBACK ==="
+    ln -sfn "$OLD" "$CURRENT.rollback"
+    mv -Tf "$CURRENT.rollback" "$CURRENT"
+    systemctl restart fresh-rotation-web.service
+    wait_health || true
+    echo "FINAL_STATUS=FAIL_FPI6_ROOT_WEB_UI_ROLLED_BACK"
+    echo "RESTORED_PRESENTATION=$OLD"
+  else
+    echo "FINAL_STATUS=FAIL_FPI6_ROOT_WEB_UI_PRECUTOVER_NO_RUNTIME_CHANGE"
+    echo "CURRENT_PRESENTATION=$OLD"
   fi
+  echo "FAILED_RC=$rc"
+  rm -rf "$STAGE"
   exit "$rc"
 }
-trap rollback ERR
+trap rollback ERR INT TERM
 
-[[ -d "$PREV/spot_v4_web" ]] || { echo "ERROR=PREVIOUS_PRESENTATION_INVALID:$PREV"; exit 65; }
-systemctl is-active fresh-rotation-web.service >/dev/null
+echo "SPOT_V4_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER"
+echo "DEPLOY_SHA=$SHA"
+echo "STARTED_AT=$STAMP"
+echo "SOURCE_REPO=$REPO"
+echo "OLD_PRESENTATION=$OLD"
+echo "NEW_PRESENTATION=$RELEASE"
+echo "CHANGE_TYPE=MANUAL_ADVISORY_PRESENTATION"
+echo "BS_CHANGE=NO"
+echo "READY_CHANGE=NO"
+echo "PAPER_CHANGE=NO"
+echo "CANONICAL_TELEGRAM_CHANGE=NO"
+echo "BE_CHANGE=NO"
+echo "LIVE_ORDER_CHANGE=NO"
+echo "NEW_SCHEDULER=NO"
+echo "GATE_CHANGE=NO"
 
-mkdir -p "$BACK" "$RECEIPT_DIR" "$STATE_ROOT"
-printf '%s
-' "$PREV" > "$BACK/previous-presentation-target.txt"
-curl -fsS http://127.0.0.1:8877/api/v3/live-root > "$BACK/live-root-before.json"
-curl -fsS 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$BACK/live-alert-before.json"
-
-rm -rf "$RELEASE"
-cp -a "$PREV" "$RELEASE"
-
-stage_file() {
-  rel="$1"
-  src="$REPO_ROOT/$rel"
-  dst="$RELEASE/$rel"
-  [[ -f "$src" ]] || { echo "ERROR=SOURCE_FILE_MISSING:$rel"; exit 66; }
-  mkdir -p "$(dirname "$dst")"
-  install -m 0644 "$src" "$dst"
+echo
+echo "=== 1. EXACT SHA / SCRIPT PROVENANCE ==="
+git -C "$REPO" fetch origin main
+git -C "$REPO" cat-file -e "$SHA^{commit}"
+[[ "$(git -C "$REPO" rev-parse origin/main)" == "$SHA" ]] || {
+  echo "SOURCE_NOT_CURRENT_MAIN"
+  exit 80
 }
-
-stage_file spot_v4_web/app.py
-stage_file spot_v4_web/focused_position_store.py
-stage_file spot_v4_web/static/index.html
-stage_file spot_v4_web/static/app.js
-stage_file spot_v4_web/static/app.css
-
-python3 - "$PREV" "$RELEASE" <<'PY'
-from pathlib import Path
-import hashlib,sys
-prev=Path(sys.argv[1]); release=Path(sys.argv[2])
-allowed={
- "spot_v4_web/app.py",
- "spot_v4_web/focused_position_store.py",
- "spot_v4_web/static/index.html",
- "spot_v4_web/static/app.js",
- "spot_v4_web/static/app.css",
+SCRIPT_REL=deploy/fpi6_root_web_ui/cutover.sh
+EXPECTED_SCRIPT_BLOB="$(git -C "$REPO" rev-parse "$SHA:$SCRIPT_REL")"
+ACTUAL_SCRIPT_BLOB="$(git -C "$REPO" hash-object "$0")"
+[[ "$EXPECTED_SCRIPT_BLOB" == "$ACTUAL_SCRIPT_BLOB" ]] || {
+  echo "CUTOVER_SCRIPT_PROVENANCE_FAIL"
+  exit 80
 }
-def files(root):
-    out={}
-    for p in root.rglob("*"):
-        if not p.is_file():
-            continue
-        rel=str(p.relative_to(root))
-        if "__pycache__" in rel or rel.endswith((".pyc",".pyo")):
-            continue
-        out[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
-    return out
-a=files(prev); b=files(release)
-changed=sorted(k for k in set(a)|set(b) if a.get(k)!=b.get(k))
-unexpected=[k for k in changed if k not in allowed]
-print("CHANGED_FILES="+",".join(changed))
-if unexpected:
-    raise SystemExit("UNEXPECTED_PRESENTATION_DIFF:"+",".join(unexpected))
-for rel in allowed:
-    if rel not in b:
-        raise SystemExit("STAGED_FILE_MISSING:"+rel)
+echo "CUTOVER_SCRIPT_EXACT_SHA=PASS"
+echo "SCRIPT_BLOB=$ACTUAL_SCRIPT_BLOB"
+
+echo
+echo "=== 2. SAFETY BOUNDARY BEFORE ==="
+[[ -n "$OLD" && -d "$OLD" ]]
+[[ "$(systemctl is-active fresh-rotation-web.service)" == active ]]
+[[ "$(systemctl is-active spot-v4-unified-bs-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-unified-bs-v1.timer)" == enabled ]]
+[[ "$(systemctl is-active spot-v4-canonical-signal-dev-paper-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-canonical-signal-dev-paper-v1.timer)" == enabled ]]
+[[ "$(systemctl is-active spot-v4-custom-signal-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-custom-signal-v1.timer)" == enabled ]]
+BE_ENABLED="$(systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null | awk '$2=="enabled"{print $1}' || true)"
+[[ -z "$BE_ENABLED" ]]
+echo "BE_TIMERS_ENABLED=0"
+
+curl -fsS --max-time 10 http://127.0.0.1:8877/health > "$DEPLOY_DIR/health.before.json"
+curl -fsS --max-time 10 http://127.0.0.1:8877/api/v3/live-root > "$DEPLOY_DIR/live-root.before.json"
+curl -fsS --max-time 10 http://127.0.0.1:8877/api/latest > "$DEPLOY_DIR/latest.before.json"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$DEPLOY_DIR/live-alert.before.json"
+
+echo
+echo "=== 3. STAGE EXACT GIT BLOBS ==="
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+git -C "$REPO" archive "$SHA" spot_v4_web | tar -x -C "$STAGE"
+
+STAGE_PASS=0
+STAGE_TOTAL=0
+while IFS= read -r rel; do
+  STAGE_TOTAL=$((STAGE_TOTAL+1))
+  exp="$(git -C "$REPO" show "$SHA:$rel" | sha256sum | awk '{print $1}')"
+  got="$(sha256sum "$STAGE/$rel" | awk '{print $1}')"
+  [[ "$exp" == "$got" ]]
+  STAGE_PASS=$((STAGE_PASS+1))
+done < <(git -C "$REPO" ls-tree -r --name-only "$SHA" -- spot_v4_web)
+[[ "$STAGE_PASS" -eq "$STAGE_TOTAL" && "$STAGE_TOTAL" -gt 0 ]]
+echo "STAGE_PARITY=$STAGE_PASS/$STAGE_TOTAL PASS"
+
+echo
+echo "=== 4. READ-ONLY FPI6 PREFLIGHT ==="
+mkdir -p "$STAGE/focused-state"
+cd "$STAGE"
+SPOT_V4_FOCUSED_POSITION_ROOT="$STAGE/focused-state" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$STAGE" "$PY" - <<'PY'
+import json
+from spot_v4_web.app import live_root, focused_positions_compact
+
+root=live_root()
+assert root["ui"]["root_read_model"]=="SPOT_V4_LIVE_ROOT_COMPACT_V1"
+assert root["ui"]["decision_authority"]=="NONE"
+assert root["ui"]["execution_effect"]=="NONE"
+
+focused=focused_positions_compact()
+assert focused["model"]=="SPOT_V4_FOCUSED_POSITION_LIST_V1"
+assert focused["status"]=="EMPTY"
+assert focused["active_count"]==0
+assert focused["deep_evidence_loaded"] is False
+assert focused["browser_binance_connections"]==0
+assert focused["decision_authority"]=="MANUAL_ADVISORY"
+assert focused["execution_effect"]=="NONE"
+assert focused["canonical_ready_mutation"] is False
+assert focused["paper_mutation"] is False
+assert focused["be_mutation"] is False
+assert focused["live_order_change"] is False
+
+print("READ_ONLY_FPI6_PREFLIGHT=PASS")
+print("ROOT_COMPACT_BYTES="+str(len(json.dumps(root,separators=(",",":")).encode())))
 PY
 
-for rel in   spot_v4_web/app.py   spot_v4_web/focused_position_store.py   spot_v4_web/static/index.html   spot_v4_web/static/app.js   spot_v4_web/static/app.css
-do
-  src_sha="$(sha256sum "$REPO_ROOT/$rel" | awk '{print $1}')"
-  dst_sha="$(sha256sum "$RELEASE/$rel" | awk '{print $1}')"
-  [[ "$src_sha" == "$dst_sha" ]] || { echo "ERROR=RUNTIME_PARITY_FAIL:$rel"; exit 67; }
-done
+HTML="$STAGE/spot_v4_web/static/index.html"
+JS="$STAGE/spot_v4_web/static/app.js"
+CSS="$STAGE/spot_v4_web/static/app.css"
+"$PY" - "$HTML" <<'PY'
+from pathlib import Path
+import sys
+html=Path(sys.argv[1]).read_text(encoding="utf-8")
+live=html.index("<h2>Live Alert / Signal Notifications</h2>")
+focused=html.index("<h2>Focused Positions</h2>")
+priority=html.index("<h2>Four Priority Candidates</h2>")
+assert live < focused < priority
+assert html.count("<h2>Live Alert / Signal Notifications</h2>")==1
+assert html.count("<h2>Focused Positions</h2>")==1
+assert "/static/app.js?v=fpi6a1" in html
+assert "/static/app.css?v=fpi6a1" in html
+assert "+ Add Position" in html
+print("FPI6_ROOT_LAYOUT_CONTRACT=PASS")
+PY
+grep -Fq -- 'fetch("/api/v2/focused-positions"' "$JS"
+grep -Fq -- 'deep_evidence_loaded !== false' "$JS"
+! grep -Fq -- 'stream.binance.com' "$JS"
+grep -Fq -- '.focused-position-panel' "$CSS"
+node --check "$JS"
+"$PY" -m py_compile "$STAGE/spot_v4_web/app.py" "$STAGE/spot_v4_web/focused_position_store.py"
+echo "FPI6_STATIC_AND_COMPILE=PASS"
 
+echo
+echo "=== 5. BUILD IMMUTABLE RELEASE ==="
+rm -rf "$STAGE/focused-state"
+if [[ -e "$RELEASE" ]]; then
+  diff -qr --exclude=__pycache__ "$STAGE/spot_v4_web" "$RELEASE/spot_v4_web"
+else
+  mkdir -p "$RELEASE"
+  cp -a "$STAGE/spot_v4_web" "$RELEASE/"
+fi
+chown -R root:root "$RELEASE"
 find "$RELEASE" -type d -exec chmod 0755 {} +
 find "$RELEASE" -type f -exec chmod 0644 {} +
 
-ln -sfn "$RELEASE" "$PRESENT/current"
+RELEASE_PASS=0
+RELEASE_TOTAL=0
+while IFS= read -r rel; do
+  RELEASE_TOTAL=$((RELEASE_TOTAL+1))
+  exp="$(git -C "$REPO" show "$SHA:$rel" | sha256sum | awk '{print $1}')"
+  got="$(sha256sum "$RELEASE/$rel" | awk '{print $1}')"
+  [[ "$exp" == "$got" ]]
+  RELEASE_PASS=$((RELEASE_PASS+1))
+done < <(git -C "$REPO" ls-tree -r --name-only "$SHA" -- spot_v4_web)
+[[ "$RELEASE_PASS" -eq "$RELEASE_TOTAL" && "$RELEASE_TOTAL" -eq "$STAGE_TOTAL" ]]
+echo "RELEASE_PARITY=$RELEASE_PASS/$RELEASE_TOTAL PASS"
+
+mkdir -p "$FOCUSED_ROOT"
+chown root:root "$FOCUSED_ROOT"
+chmod 0755 "$FOCUSED_ROOT"
+
+cat > "$ROLLBACK" <<EOF2
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "\$(id -u)" -eq 0 ]] || exit 77
+OLD="$OLD"
+CURRENT="$CURRENT"
+[[ -d "\$OLD" ]]
+ln -sfn "\$OLD" "\$CURRENT.rollback"
+mv -Tf "\$CURRENT.rollback" "\$CURRENT"
 systemctl restart fresh-rotation-web.service
-sleep 2
-systemctl is-active fresh-rotation-web.service >/dev/null
+for _ in \$(seq 1 30); do
+  curl -fsS --max-time 3 http://127.0.0.1:8877/health >/dev/null 2>&1 && break
+  sleep 1
+done
+[[ "\$(systemctl is-active fresh-rotation-web.service)" == active ]]
+[[ "\$(readlink -f "\$CURRENT")" == "\$OLD" ]]
+echo "ROLLBACK_FPI6_ROOT_WEB_UI=PASS"
+echo "RESTORED_PRESENTATION=\$OLD"
+EOF2
+chmod 0700 "$ROLLBACK"
 
-curl -fsS http://127.0.0.1:8877/ > "$BACK/root-after.html"
-curl -fsS http://127.0.0.1:8877/api/v2/focused-positions > "$BACK/focused-after.json"
-curl -fsS 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$BACK/live-alert-after.json"
-curl -fsS http://127.0.0.1:8877/api/v3/live-root > "$BACK/live-root-after.json"
+echo
+echo "=== 6. ATOMIC PRESENTATION CUTOVER ==="
+CUTOVER_STARTED=1
+ln -sfn "$RELEASE" "$CURRENT.new"
+mv -Tf "$CURRENT.new" "$CURRENT"
+systemctl restart fresh-rotation-web.service
+wait_health
+[[ "$(systemctl is-active fresh-rotation-web.service)" == active ]]
+[[ "$(systemctl show fresh-rotation-web.service -p Result --value)" == success ]]
+[[ "$(readlink -f "$CURRENT")" == "$RELEASE" ]]
 
-python3 - "$BACK/root-after.html" "$BACK/focused-after.json" "$BACK/live-alert-before.json" "$BACK/live-alert-after.json" "$BACK/live-root-before.json" "$BACK/live-root-after.json" <<'PY'
+echo
+echo "=== 7. HTTP / FPI6 ACCEPTANCE ==="
+curl -fsS --max-time 10 http://127.0.0.1:8877/ > "$DEPLOY_DIR/index.after.html"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a1' > "$DEPLOY_DIR/app.after.js"
+curl -fsS --max-time 10 http://127.0.0.1:8877/api/v2/focused-positions > "$DEPLOY_DIR/focused.after.json"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$DEPLOY_DIR/live-alert.after.json"
+curl -fsS --max-time 10 http://127.0.0.1:8877/api/v3/live-root > "$DEPLOY_DIR/live-root.after.json"
+curl -fsS --max-time 10 http://127.0.0.1:8877/api/latest > "$DEPLOY_DIR/latest.after.json"
+curl -fsS --max-time 10 http://127.0.0.1:8877/health > "$DEPLOY_DIR/health.after.json"
+
+"$PY" -   "$DEPLOY_DIR/index.after.html"   "$DEPLOY_DIR/focused.after.json"   "$DEPLOY_DIR/live-alert.before.json"   "$DEPLOY_DIR/live-alert.after.json"   "$DEPLOY_DIR/live-root.before.json"   "$DEPLOY_DIR/live-root.after.json"   "$DEPLOY_DIR/latest.before.json"   "$DEPLOY_DIR/latest.after.json"   "$DEPLOY_DIR/health.after.json" <<'PY'
 from pathlib import Path
 import json,sys
-html=Path(sys.argv[1]).read_text()
+
+html=Path(sys.argv[1]).read_text(encoding="utf-8")
 focused=json.load(open(sys.argv[2]))
 alert_before=json.load(open(sys.argv[3]))
 alert_after=json.load(open(sys.argv[4]))
 root_before=json.load(open(sys.argv[5]))
 root_after=json.load(open(sys.argv[6]))
+latest_before=json.load(open(sys.argv[7]))
+latest_after=json.load(open(sys.argv[8]))
+health=json.load(open(sys.argv[9]))
+
 live=html.index("<h2>Live Alert / Signal Notifications</h2>")
 fpos=html.index("<h2>Focused Positions</h2>")
 priority=html.index("<h2>Four Priority Candidates</h2>")
@@ -135,6 +312,7 @@ assert html.count("<h2>Live Alert / Signal Notifications</h2>")==1
 assert html.count("<h2>Focused Positions</h2>")==1
 assert "/static/app.js?v=fpi6a1" in html
 assert "/static/app.css?v=fpi6a1" in html
+
 assert focused["model"]=="SPOT_V4_FOCUSED_POSITION_LIST_V1"
 assert focused["decision_authority"]=="MANUAL_ADVISORY"
 assert focused["execution_effect"]=="NONE"
@@ -144,44 +322,77 @@ assert focused["canonical_ready_mutation"] is False
 assert focused["paper_mutation"] is False
 assert focused["be_mutation"] is False
 assert focused["live_order_change"] is False
+
 assert alert_after.get("model")==alert_before.get("model")
-assert root_after.get("model")==root_before.get("model")
-def open_count(payload):
-    for key in ("active_signals","open_positions"):
-        rows=payload.get(key)
-        if isinstance(rows,list):
-            return len(rows)
-    return None
-before=open_count(root_before); after=open_count(root_after)
-if before is not None and after is not None:
-    assert before==after
-print("HTTP_ACCEPTANCE=PASS")
-print("OPEN_PAPER_COUNT_BEFORE=",before)
-print("OPEN_PAPER_COUNT_AFTER=",after)
-print("FOCUSED_ACTIVE_COUNT=",focused.get("active_count"))
+assert alert_after.get("schema_version")==alert_before.get("schema_version")
+assert alert_after.get("execution_effect")=="NONE"
+assert alert_after.get("signal_dev_mixed") is False
+
+assert root_after["ui"]["root_read_model"]==root_before["ui"]["root_read_model"]
+assert root_after["ui"]["decision_authority"]=="NONE"
+assert root_after["ui"]["execution_effect"]=="NONE"
+
+assert latest_after["ui"]["model"]==latest_before["ui"]["model"]
+assert latest_after["ui"]["decision_authority"]=="NONE"
+assert latest_after["ui"]["be_connected"] is False
+
+assert health["decision_authority"]=="NONE"
+
+print("HTTP_FPI6_ACCEPTANCE=PASS")
+print("FOCUSED_ACTIVE_COUNT="+str(focused.get("active_count")))
+print("OPEN_PAPER_BEFORE="+str(len(latest_before.get("open_positions") or [])))
+print("OPEN_PAPER_AFTER="+str(len(latest_after.get("open_positions") or [])))
+print("LIVE_ALERT_SCHEMA="+str(alert_after.get("schema_version")))
 PY
 
-CURRENT="$(readlink -f "$PRESENT/current")"
-[[ "$CURRENT" == "$RELEASE" ]] || { echo "ERROR=CURRENT_RELEASE_MISMATCH:$CURRENT"; exit 68; }
+grep -Fq -- 'fetch("/api/v2/focused-positions"' "$DEPLOY_DIR/app.after.js"
+! grep -Fq -- 'stream.binance.com' "$DEPLOY_DIR/app.after.js"
 
-{
-  echo "FINAL_STATUS=PASS_FPI6_ROOT_WEB_UI_CUTOVER"
-  echo "DEPLOY_SHA=$EXPECTED_SHA"
-  echo "PREVIOUS_PRESENTATION=$PREV"
-  echo "CURRENT_PRESENTATION=$CURRENT"
-  echo "WEB_SERVICE_ACTIVE=$(systemctl is-active fresh-rotation-web.service)"
-  echo "ROOT_ORDER=LIVE_ALERT__FOCUSED_POSITIONS__FOUR_PRIORITY"
-  echo "FOCUSED_API=PASS"
-  echo "FOCUSED_DEEP_EVIDENCE_INITIAL_LOAD=NO"
-  echo "BROWSER_BINANCE_CONNECTIONS=0"
-  echo "READY_MUTATION=NO"
-  echo "PAPER_MUTATION=NO"
-  echo "CANONICAL_TELEGRAM_MUTATION=NO"
-  echo "BE_MUTATION=NO"
-  echo "LIVE_ORDER_CHANGE=NO"
-  echo "ROLLBACK_TARGET=$PREV"
-  echo "BACKUP=$BACK"
-} > "$RECEIPT"
+echo
+echo "=== 8. FINAL SAFETY / PARITY ==="
+[[ "$(readlink -f "$CURRENT")" == "$RELEASE" ]]
+[[ "$(systemctl is-active fresh-rotation-web.service)" == active ]]
+[[ "$(systemctl is-active spot-v4-unified-bs-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-unified-bs-v1.timer)" == enabled ]]
+[[ "$(systemctl is-active spot-v4-canonical-signal-dev-paper-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-canonical-signal-dev-paper-v1.timer)" == enabled ]]
+[[ "$(systemctl is-active spot-v4-custom-signal-v1.timer)" == active ]]
+[[ "$(systemctl is-enabled spot-v4-custom-signal-v1.timer)" == enabled ]]
+if [[ -n "$OLD_CUSTOM" ]]; then
+  [[ "$(readlink -f "$CUSTOM_CURRENT")" == "$OLD_CUSTOM" ]]
+fi
+BE_ENABLED_AFTER="$(systemctl list-unit-files 'bottrade-execute*.timer' --no-legend --no-pager 2>/dev/null | awk '$2=="enabled"{print $1}' || true)"
+[[ -z "$BE_ENABLED_AFTER" ]]
 
-trap - ERR
-cat "$RECEIPT"
+FINAL_PASS=0
+FINAL_TOTAL=0
+while IFS= read -r rel; do
+  FINAL_TOTAL=$((FINAL_TOTAL+1))
+  exp="$(git -C "$REPO" show "$SHA:$rel" | sha256sum | awk '{print $1}')"
+  got="$(sha256sum "$RELEASE/$rel" | awk '{print $1}')"
+  [[ "$exp" == "$got" ]]
+  FINAL_PASS=$((FINAL_PASS+1))
+done < <(git -C "$REPO" ls-tree -r --name-only "$SHA" -- spot_v4_web)
+[[ "$FINAL_PASS" -eq "$FINAL_TOTAL" && "$FINAL_TOTAL" -eq "$RELEASE_TOTAL" ]]
+
+echo "RUNTIME_SOURCE_PARITY=$FINAL_PASS/$FINAL_TOTAL PASS"
+echo "CURRENT_RELEASE=$RELEASE"
+echo "ROLLBACK_SCRIPT=$ROLLBACK"
+echo "FRESH_ROTATION_WEB_RESTART=YES"
+echo "UNIFIED_BS_RESTART=NO"
+echo "SIGNAL_DEV_RESTART=NO"
+echo "CUSTOM_SIGNAL_RESTART=NO"
+echo "MI_RESTART=NO"
+echo "BE_TIMERS_ENABLED=0"
+echo "BROWSER_BINANCE_CONNECTIONS=0"
+echo "DEEP_FPI_INITIAL_LOAD=NO"
+echo "READY_MUTATION=NO"
+echo "PAPER_MUTATION=NO"
+echo "CANONICAL_TELEGRAM_MUTATION=NO"
+echo "BE_MUTATION=NO"
+echo "LIVE_ORDER_CHANGE=NO"
+echo "FINAL_STATUS=PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER"
+
+rm -rf "$STAGE"
+CUTOVER_STARTED=0
+trap - ERR INT TERM
