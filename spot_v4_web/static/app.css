@@ -3671,3 +3671,119 @@ footer {
     font-size: 8px;
   }
 }
+
+
+/* FPI-7 · lazy focused position detail · shadow/advisory only */
+.focused-position-row {
+  cursor: pointer;
+}
+.focused-position-row:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.focused-position-detail-dialog {
+  width: min(1100px, calc(100vw - 24px));
+}
+.focused-position-detail-shell {
+  width: min(1040px, calc(100vw - 56px));
+  max-height: min(88vh, 860px);
+  overflow: auto;
+}
+.focused-detail-decision {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.focused-detail-decision > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.focused-detail-trace {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.focused-detail-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.focused-detail-section {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-soft, rgba(255,255,255,.025));
+}
+.focused-detail-section h3 {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+}
+.focused-detail-section dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(120px, .9fr) minmax(0, 1.25fr);
+  gap: 7px 10px;
+}
+.focused-detail-section dt {
+  color: var(--muted);
+  font-size: .78rem;
+}
+.focused-detail-section dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.focused-detail-targets {
+  display: grid;
+  gap: 8px;
+}
+.focused-detail-target-row {
+  display: grid;
+  grid-template-columns: 56px minmax(90px, .8fr) minmax(0, 1.4fr);
+  gap: 8px;
+  align-items: center;
+}
+.focused-detail-target-row small {
+  text-align: right;
+  color: var(--muted);
+}
+.focused-detail-actions {
+  flex-wrap: wrap;
+}
+.focused-detail-safety {
+  margin: 8px 0 0;
+  text-align: right;
+  font-size: .75rem;
+}
+@media (max-width: 700px) {
+  .focused-position-detail-shell {
+    width: calc(100vw - 32px);
+  }
+  .focused-detail-sections {
+    grid-template-columns: 1fr;
+  }
+  .focused-detail-section dl {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .focused-detail-section dd {
+    text-align: left;
+    margin-bottom: 6px;
+  }
+  .focused-detail-target-row {
+    grid-template-columns: 44px 1fr;
+  }
+  .focused-detail-target-row small {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

@@ -2150,3 +2150,26 @@ LIVE_ORDER_CHANGE            = NO
 ```
 
 FPI compact monitoring now reflects live shadow-state projection while canonical BS and execution authority remain unchanged.
+
+
+## SPOT_V4_FPI7_FOCUSED_DETAIL_MODAL_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = MANUAL_ADVISORY_SHADOW_DETAIL_PRESENTATION
+CANONICAL_BEHAVIOR_CHANGE    = NO
+LAZY_DETAIL                  = YES
+ROOT_DEEP_EVIDENCE           = NO
+DETAIL_DEEP_EVIDENCE         = BOUNDED_DERIVED_ONLY
+RAW_CANDLES_RETURNED         = NO
+SHADOW_ONLY                  = YES
+AUTOMATIC_PROMOTION          = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+FPI-7 exposes existing shadow evidence as a lazy operator detail view. It does not redefine any canonical BS sector rule or promote FPI thresholds. FPI-8 alert routing is intentionally outside this change.

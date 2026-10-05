@@ -30,7 +30,15 @@ from .focused_position_store import (
     FocusedPositionValidationError,
 )
 from .focused_position_adapter import FocusedPositionEvidenceAdapter
-from .focused_position_observer import observe_once as focused_observe_once, read_compact_snapshot
+from .focused_position_observer import (
+    observe_once as focused_observe_once,
+    project_shadow_packet,
+    read_compact_snapshot,
+)
+from .focused_position_detail import (
+    FocusedPositionDetailError,
+    build_focused_position_detail,
+)
 
 STATIC = Path(__file__).parent / "static"
 RESEARCH = Path(os.environ.get("BS_PRESENTATION_RESEARCH_ROOT",
@@ -2691,6 +2699,80 @@ def focused_positions_compact():
                 "paper_mutation": False,
                 "be_mutation": False,
                 "live_order_change": False,
+            },
+        )
+
+
+@app.get("/api/v2/focused-positions/{focused_position_id}")
+def focused_position_detail(focused_position_id: str):
+    try:
+        store = _focused_position_store()
+        position = store.get(focused_position_id)
+        price_snapshot = None
+        if position.get("position_type") == "ACTIVE_MANUAL_POSITION":
+            raw = _focused_market_price_provider(str(position.get("symbol") or ""))
+            if isinstance(raw, dict):
+                price_snapshot = {
+                    "symbol": position.get("symbol"),
+                    "price": raw.get("price"),
+                    "source": raw.get("source"),
+                    "observed_at": (
+                        raw.get("observed_at")
+                        or raw.get("observed_at_utc")
+                        or raw.get("captured_at")
+                        or raw.get("updated_at")
+                    ),
+                }
+
+        now = datetime.now(timezone.utc)
+        adapter = FocusedPositionEvidenceAdapter(
+            RESEARCH.parent,
+            state_root=FOCUSED_POSITION_ROOT,
+            kline_cache=SPOT_KLINE_CACHE,
+        )
+        packet = adapter.build(
+            position,
+            market_price_snapshot=price_snapshot,
+            now=now,
+            include_candles=True,
+        )
+        compact_shadow = project_shadow_packet(packet)
+        return build_focused_position_detail(
+            position=position,
+            packet=packet,
+            compact_shadow=compact_shadow,
+            now=now,
+        )
+    except FocusedPositionValidationError as exc:
+        detail = str(exc)
+        return JSONResponse(
+            status_code=404 if detail == "FOCUSED_POSITION_NOT_FOUND" else 400,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_DETAIL_SHADOW_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": detail,
+                "shadow_only": True,
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
+            },
+        )
+    except (
+        FocusedPositionDetailError,
+        OSError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "model": "SPOT_V4_FOCUSED_POSITION_DETAIL_SHADOW_V1",
+                "schema_version": "1.0.0",
+                "status": "UNAVAILABLE",
+                "detail": f"FOCUSED_POSITION_DETAIL_UNAVAILABLE:{type(exc).__name__}",
+                "shadow_only": True,
+                "decision_authority": "NONE_CANONICAL",
+                "execution_effect": "NONE",
             },
         )
 

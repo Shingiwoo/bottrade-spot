@@ -144,7 +144,7 @@ def test_fpi6_focused_monitoring_uses_dynamic_shadow_state_not_static_monitoring
     js = _js()
     css = _css()
 
-    assert "fpi6b1" in html
+    assert "fpi7d1" in html
     assert "shadow_ui_state" in js
     assert "shadow_intelligence_summary" in js
     assert "SHADOW · WARMING UP" in js
@@ -185,16 +185,17 @@ def test_fpi6_focused_rows_have_edit_and_stop_monitoring_actions():
     assert ".focused-stop-danger" in css
 
 
-def test_fpi6_root_has_no_focused_detail_modal_yet():
+def test_fpi7_root_adds_lazy_focused_detail_modal_without_execution_actions():
     html = _html()
-    assert "focusedPositionDetailDialog" not in html
-    assert "Open Candidate Workspace" not in html
+    assert "focusedPositionDetailDialog" in html
+    assert "Open Candidate Workspace" in html
+    assert "No SELL · No CLOSE ORDER · No SEND TO BE" in html
 
 
-def test_fpi6_assets_are_versioned_together():
+def test_fpi7_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6b1" in html
-    assert "/static/app.css?v=fpi6b1" in html
+    assert "/static/app.js?v=fpi7d1" in html
+    assert "/static/app.css?v=fpi7d1" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
