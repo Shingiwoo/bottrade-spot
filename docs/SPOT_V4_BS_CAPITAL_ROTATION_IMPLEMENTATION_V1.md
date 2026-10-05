@@ -669,3 +669,141 @@ sector panas
 Canonical principle:
 
 > **FOLLOW THE MONEY, BUT ENTER THE STRUCTURE.**
+
+---
+
+## 20. Historical backfill requirement — Sep 2023 warm-up, Jan 2024→present replay
+
+Historical backfill adalah capability wajib.
+
+### 20.1 Boundaries
+
+~~~text
+BACKFILL_SOURCE_START     = 2023-09-01T00:00:00Z
+PRIMARY_EVALUATION_START = 2024-01-01T00:00:00Z
+BACKFILL_END              = latest fully closed source interval
+~~~
+
+Purpose:
+
+~~~text
+Sep–Des 2023 → warm-up seed untuk 4×30D / ~120D memory
+1 Jan 2024→present → primary causal historical replay
+~~~
+
+### 20.2 Backfill engine responsibilities
+
+Engine harus:
+
+1. membaca/fetch historical Spot market data sejak source start;
+2. membentuk point-in-time eligible universe;
+3. menghitung 4×30D return dan BTC-relative trajectory per historical date;
+4. merekonstruksi sector breadth + leader/follower map tanpa future data;
+5. menghasilkan daily rotation snapshots;
+6. menghasilkan state-transition events;
+7. menambahkan outcome checkpoints hanya setelah detection snapshot dibekukan;
+8. melaporkan data coverage;
+9. idempotent dan dapat resume setelah interruption;
+10. tidak mengubah live READY/Paper/Telegram/BE/LIVE.
+
+### 20.3 No-lookahead contract
+
+Untuk snapshot T:
+
+~~~text
+MAX_SOURCE_TIMESTAMP <= T
+~~~
+
+Dilarang:
+
+~~~text
+future close masuk feature
+future top-gainer status masuk score
+later delisting menghapus symbol yang eligible pada T
+current OI/taker menggantikan historical OI/taker
+outcome label terlihat saat score dihitung
+~~~
+
+Output menyimpan provenance watermark:
+
+~~~text
+snapshot_at
+max_source_timestamp
+universe_version
+sector_taxonomy_version
+taxonomy_mode = POINT_IN_TIME | RETROSPECTIVE_STATIC
+coverage
+~~~
+
+### 20.4 Tiered history
+
+~~~text
+TIER A — LONG-HORIZON
+4×30D return / RS
+sector breadth
+leader density
+capital gap
+move consumed
+range / room proxies
+ROTATION_POTENTIAL
+
+TIER B — MICRO / DERIVATIVES
+rank velocity
+RVOL
+taker
+spot buy
+OI/funding/positioning
+trigger acceptance
+IGNITION_NOW
+~~~
+
+Tier B hanya diisi jika historical source tersedia. Missing telemetry = null + NOT_AVAILABLE + confidence reduction.
+
+### 20.5 Cadence
+
+~~~text
+1 DAILY snapshot / symbol / sector
++ EVENT snapshots pada rotation-state transition
+~~~
+
+Targeted intraday replay boleh dipakai untuk golden fixture ketika 1H/15M/5M causal data tersedia.
+
+### 20.6 Research split
+
+~~~text
+Sep–Des 2023 = WARM-UP
+2024 = DEVELOPMENT
+2025 = OOS HISTORICAL VALIDATION
+2026 = RECENT HOLDOUT / REGIME ROBUSTNESS
+POST-DEPLOY = NATURAL FORWARD SHADOW
+~~~
+
+### 20.7 Additional tests
+
+17. Snapshot 2024-01-01 tidak membaca source setelah boundary.
+18. Sep–Des 2023 diberi label WARM_UP.
+19. Snapshot Jan 2024 boleh memakai trailing warm-up 2023.
+20. Coin belum listing pada historical timestamp harus excluded.
+21. Delisted symbol tidak dibuang hanya karena tidak aktif hari ini.
+22. Missing OI/taker tetap null dan menurunkan confidence.
+23. Backfill rerun idempotent.
+24. Interrupted backfill dapat resume tanpa duplicate events.
+25. Development/validation/holdout label deterministic dari timestamp.
+26. Outcome checkpoints tidak bocor ke scoring.
+27. taxonomy_mode selalu eksplisit.
+28. Coverage report mengekspos missing symbol/date/feature.
+
+### 20.8 Historical DoD
+
+Capability selesai jika:
+
+- source history mulai paling lambat 2023-09-01;
+- first 2024 evaluation mempunyai trailing 4×30D context jika listing history memungkinkan;
+- setiap hari 2024→present mempunyai deterministic snapshot atau explicit coverage gap;
+- yearly coverage summaries tersedia;
+- survivorship handling eksplisit;
+- no-lookahead audit PASS;
+- report 2024 / 2025 / 2026 terpisah;
+- replay berjalan tanpa production authority;
+- exact source/data provenance direkam.
+
