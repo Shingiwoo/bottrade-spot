@@ -807,3 +807,177 @@ Capability selesai jika:
 - replay berjalan tanpa production authority;
 - exact source/data provenance direkam.
 
+---
+
+## 21. Historical bootstrap first — avoid full raw backfill
+
+This section supersedes any implication that V1 must download and permanently retain the full Sep-2023→present raw market archive before implementation.
+
+### 21.1 V1 data strategy
+
+~~~text
+PUBLIC / PREPROCESSED HISTORICAL SOURCES
+→ normalized bootstrap
+→ derived rotation features
+→ targeted enrichment only
+→ deploy shadow
+→ collect canonical local data from cutover forward
+~~~
+
+Historical source candidates to audit first:
+
+~~~text
+CoinMarketCap historical snapshots
+- historical rank
+- price
+- market cap
+- volume
+- short-horizon return columns
+
+CryptoDataDownload Binance datasets
+- prebuilt daily/hourly OHLCV CSV
+- exchange-specific historical data
+
+Binance public archive
+- authoritative fallback / targeted verification
+~~~
+
+Other sources may be added only with explicit provenance and coverage audit.
+
+### 21.2 Do not block V1 on full history
+
+V1 must NOT require:
+
+~~~text
+all symbols × 1M × 3 years
+all symbols × 5M × 3 years
+all historical derivatives telemetry
+full daily reconstruction for every historical date before shadow starts
+~~~
+
+V1 SHOULD require:
+
+~~~text
+broad historical snapshot chronology
++
+enough exact daily/hourly data to validate formulas
++
+targeted deep replay for fixtures/controls
++
+canonical local collection from deployment day onward
+~~~
+
+### 21.3 Bootstrap schema
+
+Minimum historical row:
+
+~~~text
+snapshot_at
+symbol
+rank
+price
+market_cap
+volume_24h
+change_1h
+change_24h
+change_7d
+sector_id
+taxonomy_mode
+source_id
+source_timestamp
+retrieved_at
+source_hash/checksum when available
+history_mode = BOOTSTRAP_EXTERNAL
+~~~
+
+Derived fields may be appended after normalization.
+
+### 21.4 Progressive fidelity
+
+~~~text
+LEVEL 1
+historical snapshots
+→ broad sector/leader/follower chronology
+
+LEVEL 2
+daily/hourly prebuilt OHLCV on demand
+→ exact 30D/RS/range features
+
+LEVEL 3
+15M/5M + derivatives on selected windows
+→ ignition/deep replay
+~~~
+
+Only candidates and validation fixtures should normally reach LEVEL 3.
+
+### 21.5 Cache policy
+
+~~~text
+raw permanent archive = OFF by default
+
+temporary cache:
+fetch
+→ verify
+→ normalize/derive
+→ persist provenance
+→ delete raw
+~~~
+
+Initial operational target:
+
+~~~text
+bootstrap + derived permanent data < 1 GB
+temporary cache <= 2–5 GB
+~~~
+
+### 21.6 Cutover continuation
+
+At shadow deployment:
+
+~~~text
+CUTOVER_AT = timestamp
+~~~
+
+From that point:
+
+~~~text
+Unified BS / Market Mover / Micro Sonar telemetry
+→ canonical local history
+→ incremental append
+→ no need to backfill the same fidelity into older years
+~~~
+
+Mark:
+
+~~~text
+pre-cutover = BOOTSTRAP_EXTERNAL
+post-cutover = CANONICAL_LOCAL
+~~~
+
+### 21.7 Revised V1 implementation order
+
+1. historical source audit + licensing/ToS check;
+2. bootstrap source adapter;
+3. normalized snapshot schema + provenance;
+4. broad 2024→cutover chronology;
+5. targeted exact daily/hourly enrichment;
+6. dual-score calibration + fixtures/negative controls;
+7. shadow deployment;
+8. canonical local collection starts immediately;
+9. optional historical deepening only where evidence gaps matter.
+
+### 21.8 Revised V1 DoD
+
+V1 does NOT need a full raw archive.
+
+V1 is ready for shadow when:
+
+- historical bootstrap is reproducible;
+- coverage/provenance is explicit;
+- enough 2024→cutover history exists for broad regime/rotation calibration;
+- selected fixtures have exact targeted replay;
+- no-lookahead tests pass;
+- dual score emits correctly;
+- post-cutover local collection is active;
+- no production entry authority is changed.
+
