@@ -493,3 +493,35 @@ legacy pre-trigger Telegram message = deleteMessage cleanup only
 The gate is based on server-owned trigger evidence (`trigger_count > 0` plus `triggered_at`), not browser notification state. Telegram remains isolated from Signal Dev and preserves `decision_authority=NONE`, `execution_effect=NONE`, and no BE/LIVE mutation.
 
 Telegram Bot API contracts were rechecked before this correction: `sendMessage`, `editMessageText`, and `deleteMessage`.
+
+
+## Custom Plan post-trigger lifecycle timeout — 2026-10-05
+
+Custom Plan alert expiry remains a **pre-trigger** validity window. After a plan triggers and becomes an active signal, a separate progress-based lifecycle policy prevents stale TP runners from accumulating indefinitely:
+
+~~~text
+after any TP hit:
+  24h without a higher TP
+  -> TIMEOUT_AFTER_TP
+  -> CLOSED_TIMEOUT_AFTER_TP
+
+from first trigger:
+  absolute 72h hard cap
+  -> MAX_HOLD_REACHED
+  -> CLOSED_MAX_HOLD_REACHED
+~~~
+
+Every higher TP resets the 24-hour inactivity clock. The 72-hour hard cap is measured from `triggered_at` and remains absolute even if a TP occurs late.
+
+The timeout is evaluated causally against closed 1m lifecycle bars. A candle strictly after the deadline cannot create a later TP/SL outcome. If a TP is reached on the exact deadline candle, that progress resets the inactivity clock. Existing same-bar TP/SL conservatism remains SL-first.
+
+Both timeout states are terminal presentation states:
+
+- removed from the active Live feed;
+- durable signal/evidence record retained;
+- not classified as trading `INVALID`;
+- no BS / Canonical READY / PAPER / BE / LIVE-order mutation;
+- Telegram edits the existing real-event message when available;
+- no timeout-only Telegram message is created when no prior real-event message exists.
+
+Default policy evidence is stored on new Custom Plan records as `post_tp_inactivity_hours=24` and `max_hold_hours=72`; existing records use the same defaults when fields are absent.

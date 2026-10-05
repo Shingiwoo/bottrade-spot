@@ -1,3 +1,12 @@
+## 2026-10-05 — P7 Custom Plan progress timeout
+
+- Added post-trigger Custom Plan lifecycle bounds so partial TP runners cannot remain in Live indefinitely.
+- After any TP hit, 24 hours without a higher TP terminalizes the signal as `TIMEOUT_AFTER_TP`; each new TP resets that inactivity clock.
+- Added absolute 72-hour hard cap from first trigger as `MAX_HOLD_REACHED`.
+- Timeout states leave the active Live feed but preserve durable evidence and are not classified as trading INVALID.
+- Telegram updates the existing event message when present and never creates a timeout-only message without a prior event message.
+- Existing pre-trigger `expires_at` semantics are unchanged; BS, Canonical READY, PAPER, BE, and LIVE-order authority are unchanged.
+
 ## 2026-10-05 — FPI-6 Focused store write-path production verified
 
 - Activated exact-SHA systemd sandbox hotfix at SHA 3d37de7f5e4a5fbf7924230823a2b3aaba429699.

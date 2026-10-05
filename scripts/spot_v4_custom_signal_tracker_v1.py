@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import html
 import json
 import math
@@ -16,7 +16,7 @@ from urllib.parse import quote
 import requests
 
 MODEL = "SPOT_V4_CUSTOM_SIGNAL_TRACKER_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 TOPIC_NAME = "Custom Signal"
 DEFAULT_ROOT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_custom_signal_v1")
 DEFAULT_UNIFIED_MARKET_CONTEXT = Path("/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_unified_market_context_v1/latest.json")
@@ -25,6 +25,9 @@ MACRO_ALERT_SCHEMA_VERSION = "1.0.0"
 LOCAL_API = os.environ.get("SPOT_V4_CUSTOM_SIGNAL_LOCAL_API", "http://127.0.0.1:8877").rstrip("/")
 BINANCE_KLINES = "https://api.binance.com/api/v3/klines"
 CUSTOM_ACTIVE = {"OPEN"} | {f"TP{i}_HIT" for i in range(1, 11)}
+CUSTOM_POST_TP_INACTIVITY_HOURS = 24.0
+CUSTOM_MAX_HOLD_HOURS = 72.0
+CUSTOM_TIMEOUT_TERMINALS = {"TIMEOUT_AFTER_TP", "MAX_HOLD_REACHED"}
 TF_MAP = {"5M":"5m","15M":"15m","30M":"30m","1H":"1h","4H":"4h","1D":"1d"}
 
 
@@ -374,6 +377,10 @@ def _new_record(root: Path, alert: Mapping[str, Any], *, now: datetime) -> dict[
         "fill_price": None,
         "entry_filled_at": None,
         "invalid_at": None,
+        "timeout_at": None,
+        "timeout_reason": None,
+        "post_tp_inactivity_hours": CUSTOM_POST_TP_INACTIVITY_HOURS,
+        "max_hold_hours": CUSTOM_MAX_HOLD_HOURS,
         "state": "ARMED",
         "tracker_state": "WAIT_TRIGGER",
         "mfe_pct": 0.0,
@@ -667,6 +674,65 @@ def _fetch_1m(symbol: str, *, start_ms: int, end_ms: int, max_pages: int = 6) ->
     return rows
 
 
+def _latest_tp_progress_at(record: Mapping[str, Any]) -> datetime | None:
+    stamps = []
+    for value in (record.get("first_hit_at") or {}).values():
+        parsed = _parse(value)
+        if parsed is not None:
+            stamps.append(parsed)
+    return max(stamps) if stamps else None
+
+
+def _custom_timeout_deadline(record: Mapping[str, Any]) -> tuple[datetime, str, str] | None:
+    if record.get("alert_type") != "CUSTOM_PLAN" or str(record.get("state") or "") not in CUSTOM_ACTIVE:
+        return None
+    triggered = _parse(record.get("triggered_at"))
+    if triggered is None:
+        return None
+
+    try:
+        max_hold_hours = float(record.get("max_hold_hours") or CUSTOM_MAX_HOLD_HOURS)
+    except (TypeError, ValueError):
+        max_hold_hours = CUSTOM_MAX_HOLD_HOURS
+    candidates = [(
+        triggered + timedelta(hours=max_hold_hours),
+        "MAX_HOLD_REACHED",
+        "CLOSED_MAX_HOLD_REACHED",
+    )]
+
+    latest_tp = _latest_tp_progress_at(record)
+    if latest_tp is not None:
+        try:
+            inactivity_hours = float(record.get("post_tp_inactivity_hours") or CUSTOM_POST_TP_INACTIVITY_HOURS)
+        except (TypeError, ValueError):
+            inactivity_hours = CUSTOM_POST_TP_INACTIVITY_HOURS
+        candidates.append((
+            latest_tp + timedelta(hours=inactivity_hours),
+            "TIMEOUT_AFTER_TP",
+            "CLOSED_TIMEOUT_AFTER_TP",
+        ))
+
+    # Hard max-hold wins only when deadlines are exactly equal.
+    return min(candidates, key=lambda item: (item[0], 0 if item[1] == "MAX_HOLD_REACHED" else 1))
+
+
+def _close_custom_timeout(
+    record: dict[str, Any],
+    *,
+    deadline: datetime,
+    state: str,
+    tracker_state: str,
+    now: datetime,
+) -> tuple[dict[str, Any], bool]:
+    record["state"] = state
+    record["tracker_state"] = tracker_state
+    record["timeout_at"] = _iso(deadline)
+    record["timeout_reason"] = state
+    record["last_event_at"] = _iso(deadline)
+    record["updated_at"] = _iso(now)
+    return record, True
+
+
 def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[dict[str, Any], bool]:
     if record.get("alert_type") != "CUSTOM_PLAN" or str(record.get("state") or "") not in CUSTOM_ACTIVE:
         return record, False
@@ -674,11 +740,26 @@ def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[d
     fill = float(record.get("fill_price") or 0)
     if triggered is None or fill <= 0:
         return record, False
+
     last_open = record.get("last_1m_open_time_ms")
     start_ms = int(math.ceil(triggered.timestamp()/60.0)*60_000) if last_open is None else int(last_open)+60_000
     now_ms = int(now.timestamp()*1000)
+
+    # Existing records may already have been tracked beyond a newly introduced
+    # lifecycle deadline. When there is no unprocessed closed candle, close
+    # directly at the causal policy deadline.
     if start_ms >= now_ms:
+        timeout = _custom_timeout_deadline(record)
+        if timeout is not None and now >= timeout[0]:
+            return _close_custom_timeout(
+                record,
+                deadline=timeout[0],
+                state=timeout[1],
+                tracker_state=timeout[2],
+                now=now,
+            )
         return record, False
+
     rows = _fetch_1m(str(record["symbol"]), start_ms=start_ms, end_ms=now_ms)
     plan = record.get("custom_plan") or {}
     side = str(plan.get("side") or "LONG")
@@ -686,9 +767,26 @@ def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[d
     targets = list(record.get("targets") or [])
     first_hit = dict(record.get("first_hit_at") or {})
     changed = False
+
     for bar in rows:
         if int(bar["close_time_ms"]) > now_ms:
             continue
+        stamp = datetime.fromtimestamp(bar["close_time_ms"]/1000, UTC)
+
+        # Do not let a candle strictly after the lifecycle deadline create a
+        # later TP/SL event. The signal was already terminal at the deadline.
+        timeout_before = _custom_timeout_deadline(record)
+        if timeout_before is not None and stamp > timeout_before[0]:
+            record, _ = _close_custom_timeout(
+                record,
+                deadline=timeout_before[0],
+                state=timeout_before[1],
+                tracker_state=timeout_before[2],
+                now=now,
+            )
+            changed = True
+            break
+
         record["last_1m_open_time_ms"] = int(bar["open_time_ms"])
         high, low, close = float(bar["high"]), float(bar["low"]), float(bar["close"])
         record["current_price"] = close
@@ -702,7 +800,7 @@ def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[d
             record["mae_pct"] = min(float(record.get("mae_pct") or 0), (fill/high-1)*100)
             invalid_touched = high >= invalid
             hit = [t for t in targets if first_hit.get(t["label"]) is None and low <= float(t["price"])]
-        stamp = datetime.fromtimestamp(bar["close_time_ms"]/1000, UTC)
+
         if invalid_touched:
             record["invalid_at"] = _iso(stamp)
             record["state"] = "INVALID"
@@ -710,21 +808,51 @@ def _apply_custom_lifecycle(record: dict[str, Any], *, now: datetime) -> tuple[d
             record["last_event_at"] = _iso(stamp)
             changed = True
             break
+
         for target in hit:
             first_hit[target["label"]] = _iso(stamp)
             record["highest_tp_hit"] = max(int(record.get("highest_tp_hit") or 0), int(target["level"]))
             changed = True
         record["first_hit_at"] = first_hit
+
         if int(record.get("highest_tp_hit") or 0) >= len(targets) and targets:
             record["state"] = "TARGETS_REACHED"
             record["tracker_state"] = "CLOSED_TARGETS_REACHED"
             record["last_event_at"] = _iso(stamp)
             changed = True
             break
+
         if hit:
             record["state"] = f"TP{int(record['highest_tp_hit'])}_HIT"
             record["tracker_state"] = "OPEN_AFTER_TP"
             record["last_event_at"] = _iso(stamp)
+
+        # A TP on this exact candle resets the 24h inactivity clock. If no TP
+        # occurred, timeout at the exact policy deadline once the candle closes.
+        timeout_after = _custom_timeout_deadline(record)
+        if timeout_after is not None and stamp >= timeout_after[0]:
+            record, _ = _close_custom_timeout(
+                record,
+                deadline=timeout_after[0],
+                state=timeout_after[1],
+                tracker_state=timeout_after[2],
+                now=now,
+            )
+            changed = True
+            break
+
+    if str(record.get("state") or "") in CUSTOM_ACTIVE:
+        timeout = _custom_timeout_deadline(record)
+        if timeout is not None and now >= timeout[0]:
+            record, _ = _close_custom_timeout(
+                record,
+                deadline=timeout[0],
+                state=timeout[1],
+                tracker_state=timeout[2],
+                now=now,
+            )
+            changed = True
+
     record["updated_at"] = _iso(now)
     return record, changed
 
@@ -761,7 +889,13 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
     if alert_type != "CUSTOM_PLAN" and _telegram_event_started(record) and state == "ARMED":
         display_state = "TRIGGERED · REPEAT ARMED"
     if alert_type == "CUSTOM_PLAN":
-        icon = "🟢" if state == "OPEN" or state.startswith("TP") else "✅" if state == "TARGETS_REACHED" else "❌" if state == "INVALID" else "🔔"
+        icon = (
+            "🟢" if state == "OPEN" or state.startswith("TP")
+            else "✅" if state == "TARGETS_REACHED"
+            else "❌" if state == "INVALID"
+            else "⏱️" if state in CUSTOM_TIMEOUT_TERMINALS
+            else "🔔"
+        )
         header = f"{icon} <b>CUSTOM SIGNAL EVENT {esc(record.get('public_signal_id'))}</b>"
     elif alert_type == "BS_ENTRY":
         header = f"🔥 <b>SIGNAL · BS ENTRY {esc(record.get('public_signal_id'))}</b>"
@@ -807,6 +941,9 @@ def _telegram_text(record: Mapping[str, Any]) -> str:
             lines.append(f"{mark} {esc(label)}: <code>{esc(target.get('price'))}</code>")
         if record.get("invalid_at"):
             lines.append(f"SL Hit: <b>{esc(record.get('invalid_at'))}</b>")
+        if state in CUSTOM_TIMEOUT_TERMINALS:
+            lines.append(f"Lifecycle Close: <b>{esc(state.replace('_', ' '))}</b>")
+            lines.append(f"Timeout At: <code>{esc(record.get('timeout_at'))}</code>")
         lines.append(f"MFE: <b>{float(record.get('mfe_pct') or 0):.2f}%</b> · MAE: <b>{float(record.get('mae_pct') or 0):.2f}%</b>")
     else:
         if record.get("trigger_count"):
@@ -858,6 +995,7 @@ def _telegram_signature(record: Mapping[str, Any]) -> list[Any]:
         record.get("invalid_at"),
         record.get("cancelled_at"),
         record.get("expired_at"),
+        record.get("timeout_at"),
         record.get("fill_price"),
     ]
 
@@ -880,6 +1018,8 @@ def _telegram_delivery(root: Path, record: Mapping[str, Any], *, enabled: bool) 
         return {"action":"NOOP_WAIT_EVENT"}
     if str(record.get("state") or "").upper() == "SUPERSEDED" and prior is None:
         return {"action":"NOOP_SUPERSEDED_NO_PRIOR"}
+    if str(record.get("state") or "").upper() in CUSTOM_TIMEOUT_TERMINALS and prior is None:
+        return {"action":"NOOP_TIMEOUT_NO_PRIOR"}
 
     token = _token()
     if not token:
@@ -1091,6 +1231,8 @@ def _feed(root: Path, rows: list[dict[str, Any]], *, now: datetime) -> dict[str,
         "tp_progress_count":sum(1 for x in rows if int(x.get("highest_tp_hit") or 0)>0),
         "sl_invalid_count":sum(1 for x in rows if x.get("state")=="INVALID"),
         "targets_reached_count":sum(1 for x in rows if x.get("state")=="TARGETS_REACHED"),
+        "timeout_after_tp_count":sum(1 for x in rows if x.get("state")=="TIMEOUT_AFTER_TP"),
+        "max_hold_reached_count":sum(1 for x in rows if x.get("state")=="MAX_HOLD_REACHED"),
         "by_state":dict(sorted(counts.items())),
         "signal_dev_mixed":False,
         "decision_authority":"NONE",
