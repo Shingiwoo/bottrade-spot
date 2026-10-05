@@ -29,7 +29,10 @@ DEFAULT_RUNTIME_ROOT=Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_READY_FEED=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_canonical_bs_plan_ready_v1"/"ready_feed.json"
 DEFAULT_STATE_ROOT=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_multi_horizon_outcome_dataset_v1"
 REFRESH_MODEL="SPOT_V4_MULTI_HORIZON_OUTCOME_INCREMENTAL_REFRESH_V1"
-REFRESH_SCHEMA_VERSION="1.1.0"
+REFRESH_SCHEMA_VERSION="1.2.0"
+CURSOR_MODEL="SPOT_V4_A2_INCREMENTAL_REFRESH_CURSOR_V1"
+CURSOR_SCHEMA_VERSION="1.0.0"
+DEFAULT_MAX_EXISTING_REFRESH_ROWS=300
 
 def _load(path:Path,name:str):
     spec=importlib.util.spec_from_file_location(name,path)
@@ -39,6 +42,12 @@ BASE=_load(BASE_PATH,"spot_v4_multi_horizon_outcome_dataset_v1_base")
 
 def _iso(dt:datetime)->str:
     return dt.astimezone(UTC).isoformat().replace("+00:00","Z")
+
+def _read_json(path:Path)->dict[str,Any]:
+    if not path.is_file(): return {}
+    value=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value,Mapping): raise ValueError(f"JSON_OBJECT_REQUIRED:{path}")
+    return dict(value)
 
 def _read_jsonl(path:Path)->list[dict[str,Any]]:
     if not path.is_file(): return []
@@ -85,6 +94,33 @@ def _final_7d(row:Mapping[str,Any])->bool:
     h=horizons.get("7d") if isinstance(horizons.get("7d"),Mapping) else {}
     return h.get("state")=="MATURE_COMPLETE" and h.get("data_complete") is True
 
+def _cursor_key(anchor:Mapping[str,Any])->tuple[str,str]:
+    return (str(anchor.get("ready_at") or ""),str(anchor.get("signal_id") or ""))
+
+def _select_existing_chunk(candidates:Mapping[str,dict[str,Any]], *,
+                           limit:int, after_key:list[str]|tuple[str,str]|None
+                           )->tuple[dict[str,dict[str,Any]],list[str]|None,bool]:
+    ordered=sorted(candidates.items(),key=lambda item:_cursor_key(item[1]))
+    if not ordered: return {},list(after_key) if after_key else None,False
+    if limit<=0 or limit>=len(ordered):
+        chosen=ordered
+        return dict(chosen),list(_cursor_key(chosen[-1][1])),False
+    cursor_tuple=(str(after_key[0]),str(after_key[1])) if after_key and len(after_key)==2 else None
+    start=0
+    if cursor_tuple is not None:
+        for idx,(_sid,anchor) in enumerate(ordered):
+            if _cursor_key(anchor)>cursor_tuple:
+                start=idx; break
+        else:
+            start=0
+    selected=[]
+    wrapped=False
+    for offset in range(limit):
+        idx=(start+offset)%len(ordered)
+        if start+offset>=len(ordered): wrapped=True
+        selected.append(ordered[idx])
+    return dict(selected),list(_cursor_key(selected[-1][1])),wrapped
+
 def _summary(dataset:list[dict[str,Any]], *, feed:Mapping[str,Any], raw_count:int,
              current_anchor_count:int, exclusions:Counter[str], fetch_errors:dict[str,str],
              evaluated_at:datetime)->dict[str,Any]:
@@ -125,7 +161,8 @@ def _summary(dataset:list[dict[str,Any]], *, feed:Mapping[str,Any], raw_count:in
 def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datetime,
                     source_git_sha:str|None, api_base:str, request_timeout:float,
                     sleep_seconds:float, cache_root:Path|None=None,
-                    new_anchors_only:bool=False)->dict[str,Any]:
+                    new_anchors_only:bool=False,
+                    max_existing_refresh_rows:int=DEFAULT_MAX_EXISTING_REFRESH_ROWS)->dict[str,Any]:
     raw_bytes=ready_feed_path.read_bytes()
     feed=json.loads(raw_bytes.decode("utf-8"))
     if not isinstance(feed,dict): raise ValueError("READY_FEED_OBJECT_REQUIRED")
@@ -169,22 +206,39 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
 
     preserved_final:dict[str,dict[str,Any]]={}
     preserved_existing_nonfinal:dict[str,dict[str,Any]]={}
-    refresh:dict[str,dict[str,Any]]={}
-    new_count=refreshed_existing=0
+    new_refresh:dict[str,dict[str,Any]]={}
+    existing_nonfinal:dict[str,dict[str,Any]]={}
     for sid,anchor in all_anchors.items():
         old=previous.get(sid)
-        if old is not None and _final_7d(old):
+        if old is None:
+            new_refresh[sid]=anchor
+        elif _final_7d(old):
             preserved_final[sid]=old
-        elif old is not None and new_anchors_only:
-            # Bounded research fast-path: retain the previously published
-            # non-final row byte-for-byte semantically and fetch only anchors
-            # that do not yet exist in A2. The normal scheduled mode remains
-            # unchanged and will continue to mature existing rows.
-            preserved_existing_nonfinal[sid]=old
         else:
-            refresh[sid]=anchor
-            if old is None: new_count+=1
-            else: refreshed_existing+=1
+            existing_nonfinal[sid]=anchor
+
+    cursor_path=state_root/"incremental_refresh_cursor.json"
+    cursor_doc=_read_json(cursor_path)
+    cursor_before=cursor_doc.get("after_key") if isinstance(cursor_doc.get("after_key"),list) else None
+    cursor_after=cursor_before
+    cursor_wrapped=False
+
+    if new_anchors_only:
+        selected_existing={}
+        preserved_existing_nonfinal={sid:previous[sid] for sid in existing_nonfinal}
+        refresh_mode="NEW_ANCHORS_ONLY"
+    else:
+        selected_existing,cursor_after,cursor_wrapped=_select_existing_chunk(
+          existing_nonfinal,limit=max_existing_refresh_rows,after_key=cursor_before
+        )
+        preserved_existing_nonfinal={
+          sid:previous[sid] for sid in existing_nonfinal if sid not in selected_existing
+        }
+        refresh_mode="CHUNKED_NONFINAL" if max_existing_refresh_rows>0 else "FULL_NONFINAL"
+
+    refresh={**new_refresh,**selected_existing}
+    new_count=len(new_refresh)
+    refreshed_existing=len(selected_existing)
 
     effective_cache=cache_root or (state_root/"cache"/"binance_spot_1m")
     provider=BASE.cached_binance_1m_provider(
@@ -249,9 +303,15 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
         "current_feed_eligible_rows":len(current),
         "union_anchor_rows":len(all_anchors),
         "identity_drift_count":0,
-        "refresh_mode":"NEW_ANCHORS_ONLY" if new_anchors_only else "FULL_NONFINAL",
+        "refresh_mode":refresh_mode,
         "preserved_existing_nonfinal_rows":len(preserved_existing_nonfinal),
+        "existing_nonfinal_candidate_rows":len(existing_nonfinal),
         "selected_refresh_rows":len(refresh),
+        "selected_existing_refresh_rows":len(selected_existing),
+        "max_existing_refresh_rows":max_existing_refresh_rows,
+        "cursor_before":cursor_before,
+        "cursor_after":cursor_after,
+        "cursor_wrapped":cursor_wrapped,
       }
     })
 
@@ -270,6 +330,16 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
       "source_git_sha":source_git_sha,**BASE.MUTATION_CONTRACT,
     }
     BASE._atomic_json(state_root/"manifest.json",manifest)
+    if not new_anchors_only:
+        cursor_payload={
+          "model":CURSOR_MODEL,"schema_version":CURSOR_SCHEMA_VERSION,
+          "updated_at":_iso(evaluated_at),"after_key":cursor_after,
+          "candidate_rows":len(existing_nonfinal),
+          "selected_existing_rows":len(selected_existing),
+          "max_existing_refresh_rows":max_existing_refresh_rows,
+          "wrapped":cursor_wrapped,"source_git_sha":source_git_sha,
+        }
+        BASE._atomic_json(cursor_path,cursor_payload)
     return summary
 
 class _RefreshTimeout(Exception): pass
@@ -287,6 +357,14 @@ def main()->int:
     p.add_argument("--runtime-max-sec",type=int,default=840)
     p.add_argument("--min-free-gib",type=float,default=120.0)
     p.add_argument("--nice",type=int,default=10)
+    p.add_argument(
+        "--max-existing-refresh-rows",type=int,
+        default=DEFAULT_MAX_EXISTING_REFRESH_ROWS,
+        help=(
+            "Maximum existing non-final A2 rows matured per scheduled cycle. "
+            "0 means refresh all existing non-final rows. New anchors are always included."
+        ),
+    )
     p.add_argument(
         "--new-anchors-only",
         action="store_true",
@@ -332,6 +410,7 @@ def main()->int:
           source_git_sha=args.source_git_sha,api_base=args.api_base,
           request_timeout=args.request_timeout,sleep_seconds=max(0.0,args.sleep_seconds),
           cache_root=args.cache_root,new_anchors_only=args.new_anchors_only,
+          max_existing_refresh_rows=max(0,args.max_existing_refresh_rows),
         )
         status={"model":REFRESH_MODEL,"status":"PASS","started_at":_iso(started),
                 "finished_at":_iso(datetime.now(UTC)),
