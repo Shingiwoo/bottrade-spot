@@ -633,3 +633,56 @@ canonical READY mutation = NO
 BE mutation = NO
 LIVE order mutation = NO
 ```
+
+
+## Active Alert rehydrate + ARMED Custom edit production closeout — 2026-10-05
+
+~~~text
+FINAL_STATUS = PASS_P7_ACTIVE_ALERT_REHYDRATE_EDIT_CUTOVER
+DEPLOY_SHA = c30027a2e92dd1c42b69c1cc61bd1834aed1c553
+PREVIOUS_PRESENTATION = 446ded907496182d0254d53de6c0e850b3a484d7
+CURRENT_PRESENTATION = c30027a2e92dd1c42b69c1cc61bd1834aed1c553
+PREVIOUS_CUSTOM_SIGNAL = 2d39b324c0f08174435c08b86bede7d0ad57e8e4
+CURRENT_CUSTOM_SIGNAL = c30027a2e92dd1c42b69c1cc61bd1834aed1c553
+ACTIVE_ALERT_SERVER_REHYDRATE = YES
+LOCALSTORAGE_ONLY_LIST = NO
+CUSTOM_PLAN_EDIT = ARMED_UNTRIGGERED_ONLY
+CUSTOM_PLAN_EDIT_FORM = YES
+CUSTOM_PLAN_EDIT_JSON = YES
+EDIT_PRESERVES_PUBLIC_ID = YES
+ALERT_MAX_ROWS = 50
+ALERT_MAX_ARMED = 20
+ALERT_MAX_ACTIVE_SYMBOLS = 8
+LIMIT_DELETE_EXISTING_ALERTS = NO
+decision_authority = NONE
+execution_effect = NONE
+LIVE order change = NO
+Custom Signal timer = active + enabled
+Tracker result = success
+~~~
+
+Independent production verification confirmed HTTP 200 for health, Custom Signal feed, and Candidate Workspace. Runtime source parity passed 6/6 across the four presentation files plus the two Custom Signal files.
+
+The durable server mirror exposed four active Custom Plans at audit time:
+
+~~~text
+CS#000033 SAGAUSDT  ARMED editable=true
+CS#000030 BEAMXUSDT ARMED editable=true
+CS#000029 FLOKIUSDT ARMED editable=true
+CS#000028 GRTUSDT   ARMED editable=true
+~~~
+
+The Candidate Workspace now restores still-ARMED manual alerts from the server instead of relying on localStorage as the only list source. Pencil editing is present only for ARMED, never-triggered Custom Plans; the server independently enforces the same guard.
+
+Receipt:
+
+~~~text
+/home/coin_screener_v4_0_0_rc1_1/research/frix_ops/deployments/SPOT_V4_P7_ACTIVE_ALERT_EDIT-c30027a2-20261005T073038Z/deploy.receipt.txt
+~~~
+
+Canonical ops run:
+
+~~~text
+p7-active-alert-rehydrate-edit-20261005T073038.470471Z-2169392
+canonical/frix log sha256 = f3750a032c267c36c58dde654c8d7c3715ece1ccab05c24ab0b86e4d7d837579
+~~~
