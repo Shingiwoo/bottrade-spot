@@ -303,7 +303,10 @@ def _scenario(name: str) -> list[dict[str, Any]]:
     if name == "false_acceleration":
         return [
             _snapshot(
-                candles=_candles(flow="STRONG", one_hour="NEUTRAL"),
+                candles=_candles(
+                    flow="STRONG",
+                    fifteen="FAILED_RECLAIM",
+                ),
                 rs="FAVORABLE",
                 sonar=_sonar(state="ARMED", reaccel=True),
             )
