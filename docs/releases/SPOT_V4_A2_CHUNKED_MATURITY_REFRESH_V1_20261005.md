@@ -1,6 +1,6 @@
 # Spot V4 — A2 Chunked Maturity Refresh V1
 
-Status: **RUNTIME MANUAL CHUNK PASS / NATURAL TIMER VALIDATION PENDING**
+Status: **RUNTIME VALIDATED / NATURAL TIMER PASS**
 
 Date: **2026-10-05**
 
@@ -328,3 +328,82 @@ Scheduler unit and timer cadence were not changed.
 
 Natural timer validation on refresher 1.2.0 remains the next acceptance step and
 must not be claimed before the timer actually runs.
+
+
+## 12. Natural timer acceptance — 2026-10-05
+
+The active hourly timer executed refresher 1.2.0 naturally with no manual
+service invocation.
+
+```text
+service exit = 0 / SUCCESS
+refresh mode = CHUNKED_NONFINAL
+schema = 1.2.0
+
+started_at  = 2026-10-05T15:18:51.091249Z
+finished_at = 2026-10-05T15:22:57.694981Z
+duration    = 246.603732 sec
+```
+
+Workset:
+
+```text
+previous dataset rows = 2085
+new anchors = 12
+
+existing non-final candidates = 1587
+selected existing = 300
+selected total = 312
+
+preserved non-selected existing non-final = 1287
+preserved final-7d = 498
+
+post dataset rows = 2097
+fetch errors = 0
+identity drift = 0
+```
+
+Runtime bound:
+
+```text
+duration = 246.6 sec
+internal guard = 840 sec
+systemd timeout = 900 sec
+
+under guard = PASS
+```
+
+Cursor advanced naturally:
+
+```text
+before:
+2026-10-01T02:10:51.131753Z
+BSP-71299dd03d79df6a5be3800c
+
+after:
+2026-10-02T14:21:03.206565Z
+BSP-710a4690b9c02735612b512b
+```
+
+The runtime environment continued to report:
+
+```text
+F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9
+```
+
+Timer remained active/enabled and its cadence was unchanged.
+
+Natural acceptance receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_multi_horizon_outcome_dataset_v1/
+a2_chunked_maturity_refresh_v1.natural_acceptance.receipt.json
+
+sha256 =
+bf9409e90aeaf41d354fea500ab60ada04264d7dbd3bb61422efc759b7679fd6
+```
+
+This closes the A2 chunked maturity scaling tranche.
+
+No canonical trading authority changed.
