@@ -1060,3 +1060,83 @@ prebuilt historical dataset
 → continue with canonical local collection
 ~~~
 
+---
+
+## 23. Canonical self-download window — Sep 2025→present
+
+For V1, use a bounded self-controlled historical window.
+
+~~~text
+SELF_DOWNLOAD_START      = 2025-09-01T00:00:00Z
+PRIMARY_LOCAL_REPLAY     = 2026-01-01T00:00:00Z
+END                      = latest fully closed source interval
+~~~
+
+Meaning:
+
+~~~text
+Sep–Dec 2025 = 4M warm-up
+Jan 2026→present = primary exact local replay
+older history = external bootstrap/reference only
+~~~
+
+### 23.1 Default data depth
+
+Full-universe:
+
+~~~text
+1H + 1D Binance Spot
+~~~
+
+Targeted only:
+
+~~~text
+15M + 5M
+OI / funding / taker
+~~~
+
+Use targeted depth for fixtures, candidates and ambiguous periods only.
+
+### 23.2 Storage objective
+
+Expected V1 storage should remain small because only ~13 months are self-downloaded and micro timeframes are selective.
+
+Operational design target:
+
+~~~text
+1H + 1D full-universe normalized/compressed history
+≈ sub-GB to low-single-digit GB range
+
+targeted 15M/5M cache
+≈ bounded temporary storage
+
+derived feature/event store
+< 1 GB target
+~~~
+
+Exact usage must be measured after symbol-count and compression audit; do not hard-code estimates as capacity limits.
+
+### 23.3 Source policy
+
+~~~text
+2025-09→present
+→ Binance/self-downloaded canonical history
+
+pre-2025-09
+→ bootstrap from usable free/preprocessed sources
+→ targeted Binance verification only when needed
+~~~
+
+### 23.4 Revised V1 critical path
+
+1. self-download Sep-2025→present 1H/1D;
+2. normalize + provenance;
+3. construct 4×30D warm-up;
+4. replay Jan-2026→present;
+5. validate formulas/fixtures;
+6. shadow deploy;
+7. begin canonical live append;
+8. deepen older history only when evidence value justifies it.
+
+This bounded window is the preferred V1 implementation path because it reduces development time, storage and source-complexity while preserving a full 4M warm-up for 2026.
+
