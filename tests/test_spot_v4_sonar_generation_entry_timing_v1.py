@@ -376,3 +376,38 @@ def test_retained_historical_identity_failure_does_not_poison_current_verdict():
     assert snap["summary"]["current_identity_failure_count"] == 0
     assert snap["summary"]["retained_identity_failure_count"] == 1
     assert snap["summary"]["verdict"] == "COLLECT_S4_GENERATION_ENTRYABLE_TIMING"
+
+
+def test_reuses_prior_frozen_lineage_anchor_across_new_generation_when_bridge_retention_drops_episode():
+    snap0, state0, _ = build()
+    prior_row = dict(state0["tracked"].pop("UO-C|UG-R1"))
+    prior_row["opportunity_id"] = "UO-OLD"
+    prior_row["generation_id"] = "UG-OLD"
+    prior_row["last_observed_at"] = iso(T0 - timedelta(hours=1))
+    state0["tracked"]["UO-OLD|UG-OLD"] = prior_row
+
+    bridge_source = bridge()
+    bridge_source["episodes"] = [
+        row for row in bridge_source["episodes"]
+        if row["episode_id"] != "EE-C"
+    ]
+    anchors = dict(anchor_events())
+    anchors.pop("EV-C", None)
+
+    snap, _, _ = build_s4_snapshot(
+        s3_snapshot=s3(),
+        s2_snapshot=s2(),
+        phase4_snapshot=phase4(),
+        phase5_snapshot=phase5(),
+        bridge_snapshot=bridge_source,
+        anchor_events=anchors,
+        prior_state=state0,
+        evaluated_at=T0 + timedelta(minutes=5),
+    )
+    challenger = row(snap)
+    assert challenger["identity_failures"] == []
+    assert challenger["sonar_anchor"]["persistent_opportunity_lineage_id"] == "SEL-C"
+    assert challenger["sonar_anchor"]["anchor_source_event_id"] == "EV-C"
+    assert challenger["sonar_anchor"]["reuse_source"] == "PRIOR_S4_FROZEN_LINEAGE"
+    assert challenger["generation_instance_id"].startswith("GI-")
+    assert challenger["phase5_exact_generation_instance_join"] is True

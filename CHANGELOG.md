@@ -1,3 +1,13 @@
+## 2026-10-05 — Sonar S4 frozen persistent-lineage anchor reuse
+
+- Fixed a current S4 identity failure caused by Early Evidence Bridge retention dropping an episode whose causal Sonar anchor was already frozen in prior S4 state.
+- Reuses only a prior S4 anchor with exact persistent_lineage_id + symbol; conflicting prior anchors fail closed.
+- Resolution order is same-generation frozen anchor -> prior exact-lineage frozen anchor -> current live lineage resolution -> fail closed.
+- No new collector, identity engine, Binance request, or retrospective anchor selection.
+- Focused S4 + Early Evidence Bridge regression passed 30/30.
+- Current live-source scratch validation resolves IOUSDT to exact generation instance GI-46738ceda84a7a217138142d and entry plan EP-ce8328f31e7834241fa1 with zero current identity failures.
+- No canonical READY/PAPER/Telegram/BE/live-order authority changes; S4 schema remains 1.1.0.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-1 registry
 
 - Added `spot_v4_web/focused_position_store.py` as the non-canonical persistence boundary for WATCH_ONLY and ACTIVE_MANUAL_POSITION records.
