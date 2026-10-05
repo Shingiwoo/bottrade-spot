@@ -61,6 +61,7 @@ def test_snapshot_is_causal_hashable_and_sop_compatible():
     decision, anchor, plan, coin, btc = fixture()
     snap = f1.build_feature_snapshot(anchor=anchor, plan=plan, coin_bars=coin, btc_bars=btc)
     f1.validate_feature_snapshot(snap)
+    assert snap["schema_version"] == "1.1.0"
     assert snap["authority"]["future_data_read"] is False
     assert snap["authority"]["outcome_source_read"] is False
     assert snap["authority"]["decision_authority"] == "NONE"
@@ -71,6 +72,20 @@ def test_snapshot_is_causal_hashable_and_sop_compatible():
     assert snap["technical_smc"]["setup_authority_tf"] == "1H"
     assert snap["sop_analysis_data_packet_v2_compatibility"]["final_magnitude_not_set"] is True
     assert snap["provenance_evidence"]["fresh_rotation_present"] is True
+    flow = snap["spot_taker_flow_evidence"]
+    assert flow["model"] == "BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1"
+    assert flow["schema_version"] == "1.0.0"
+    assert flow["symbol"] == "TESTUSDT"
+    assert flow["provenance"]["decision_at"] == snap["decision"]["decision_at"]
+    assert flow["provenance"]["observed_at"] == snap["decision"]["decision_at"]
+    assert flow["provenance"]["closed_bar_only"] is True
+    assert flow["provenance"]["future_data_read"] is False
+    assert flow["decision_authority"] == "NONE"
+    assert flow["new_market_request"] is False
+    assert set(flow["windows"]) == {"5m", "15m", "30m", "1h"}
+    assert snap["sop_analysis_data_packet_v2_compatibility"][
+        "flow_positioning.spot.taker_flow_v1"
+    ] == "spot_taker_flow_evidence"
     assert datetime.fromisoformat(snap["decision"]["feature_cutoff_at"].replace("Z","+00:00")) <= decision
 
 
@@ -94,3 +109,65 @@ def test_missing_core_timeframe_fails_closed():
         assert "CORE_TIMEFRAME_UNAVAILABLE" in str(exc)
     else:
         raise AssertionError("missing core timeframe must fail closed")
+
+
+
+def test_taker_flow_uses_only_closed_5m_bars_at_decision():
+    decision, anchor, plan, coin, btc = fixture()
+    future = dict(coin["5M"][-1])
+    future["open_time"] = int(decision.timestamp() * 1000)
+    future["close_time"] = int(
+        (decision + timedelta(minutes=5)).timestamp() * 1000
+    ) - 1
+    future["quote_volume"] = 1_000_000_000.0
+    future["taker_buy_quote"] = 999_000_000.0
+    coin["5M"] = coin["5M"] + [future]
+
+    snap = f1.build_feature_snapshot(
+        anchor=anchor,
+        plan=plan,
+        coin_bars=coin,
+        btc_bars=btc,
+    )
+    flow = snap["spot_taker_flow_evidence"]
+    source_close = datetime.fromisoformat(
+        flow["provenance"]["source_bar_close"].replace("Z", "+00:00")
+    )
+    assert source_close <= decision
+    assert flow["provenance"]["decision_at"] == anchor["decision_at"]
+
+
+def test_taker_flow_identity_or_authority_drift_fails_snapshot_validation():
+    _, anchor, plan, coin, btc = fixture()
+    snap = f1.build_feature_snapshot(
+        anchor=anchor,
+        plan=plan,
+        coin_bars=coin,
+        btc_bars=btc,
+    )
+
+    bad_symbol = dict(snap)
+    bad_symbol["spot_taker_flow_evidence"] = dict(
+        snap["spot_taker_flow_evidence"]
+    )
+    bad_symbol["spot_taker_flow_evidence"]["symbol"] = "OTHERUSDT"
+    try:
+        f1.validate_feature_snapshot(bad_symbol)
+    except ValueError as exc:
+        assert "F1_TAKER_FLOW_SYMBOL_MISMATCH" in str(exc)
+    else:
+        raise AssertionError("taker-flow symbol drift must fail closed")
+
+    bad_authority = f1.build_feature_snapshot(
+        anchor=anchor,
+        plan=plan,
+        coin_bars=coin,
+        btc_bars=btc,
+    )
+    bad_authority["spot_taker_flow_evidence"]["decision_authority"] = "BUY"
+    try:
+        f1.validate_feature_snapshot(bad_authority)
+    except ValueError as exc:
+        assert "TAKER_FLOW_DECISION_AUTHORITY_INVALID" in str(exc)
+    else:
+        raise AssertionError("taker-flow authority drift must fail closed")
