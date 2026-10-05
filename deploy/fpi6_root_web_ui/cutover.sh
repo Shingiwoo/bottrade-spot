@@ -4,9 +4,19 @@ umask 0022
 
 EXPECTED_SHA="$1"
 [[ -n "$EXPECTED_SHA" ]] || { echo "usage: cutover.sh <exact-git-sha>"; exit 64; }
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 ACTUAL_SHA="$(git -C "$REPO_ROOT" rev-parse HEAD)"
 [[ "$ACTUAL_SHA" == "$EXPECTED_SHA" ]] || { echo "ERROR=SHA_MISMATCH actual=$ACTUAL_SHA expected=$EXPECTED_SHA"; exit 64; }
+
+if [[ "${FPI6_PREFLIGHT_ONLY:-0}" == "1" ]]; then
+  echo "FINAL_STATUS=PASS_FPI6_CUTOVER_PREFLIGHT"
+  echo "SCRIPT_DIR=$SCRIPT_DIR"
+  echo "REPO_ROOT=$REPO_ROOT"
+  echo "DEPLOY_SHA=$ACTUAL_SHA"
+  exit 0
+fi
 
 ROOT=/home/coin_screener_v4_0_0_rc1_1
 PRESENT="$ROOT/presentation"

@@ -1823,3 +1823,16 @@ RUNTIME_DEPLOYMENT           = PENDING_EXACT_MERGED_SHA_ROOT_CUTOVER
 FPI-6 changes presentation priority per the operator screenshot: Live Alert and
 Focused Positions are placed above the Primary-4 funnel. This placement
 supersedes the original FPI-6 two-column recommendation.
+
+
+## Deployment bootstrap repair — SPOT_V4_FPI6_CUTOVER_BOOTSTRAP_FIX_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE               = DEPLOYMENT_SCRIPT_BOOTSTRAP_FIX
+FIRST_ATTEMPT             = SAFE_FAIL_BEFORE_MUTATION
+ROOT_CAUSE                = REPO_ROOT_FROM_CALLER_CWD
+REPAIR                    = REPO_ROOT_FROM_SCRIPT_DIR
+PREFLIGHT_ONLY_MODE       = YES
+CANONICAL_BEHAVIOR_CHANGE = NO
+RUNTIME_BEHAVIOR_CHANGE   = NO
+~~~

@@ -1,3 +1,9 @@
+## 2026-10-05 — FPI-6 cutover bootstrap repo-root fix
+
+- Fixed deploy/fpi6_root_web_ui/cutover.sh so it resolves the Git repository from the script location instead of the operator current working directory.
+- Added non-mutating FPI6_PREFLIGHT_ONLY=1 exact-SHA/repo-root verification.
+- First operator cutover attempt failed safely before any runtime mutation; production presentation and Web service remained unchanged.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-6 root Web UI
 
 - Moved Live Alert / Signal Notifications immediately below the header/status cards and placed Focused Positions directly below it, before Four Priority Candidates, per operator screenshot.
