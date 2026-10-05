@@ -247,3 +247,30 @@ dataset_sha256      = d36a4d0043883c5ca16609f9ae2917683d103c2828e47fb9f65a048d2d
 Post-recovery Evidence Registry reported 14/14 FRESH, 0 STALE and 0 BROKEN. No trading gate or execution behavior changed.
 
 The cleanup also exposed recurring orphan PID-named atomic temp files in Sonar research writers. Durable stale-temp cleanup is a separate next repair; the 120 GiB A2 guard must remain unchanged.
+
+
+## New-anchor bounded fast-path — 2026-10-05
+
+At current A2 scale, a regular full non-final refresh timed out at the internal
+840-second guard and preserved the existing published dataset safely.
+
+A bounded opt-in mode is added:
+
+```text
+--new-anchors-only
+```
+
+It preserves every existing A2 row unchanged and fetches/computes only current
+Canonical READY anchors that are not yet represented in A2.
+
+The hourly scheduler default remains:
+
+```text
+FULL_NONFINAL
+```
+
+This repair is intended to unblock exact forward research identity joins while
+the separate full-refresh scaling problem remains open.
+
+Detailed record:
+`docs/releases/SPOT_V4_A2_NEW_ANCHOR_FASTPATH_V1_20261005.md`

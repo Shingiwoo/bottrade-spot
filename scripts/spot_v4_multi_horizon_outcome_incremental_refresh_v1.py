@@ -29,7 +29,7 @@ DEFAULT_RUNTIME_ROOT=Path("/home/coin_screener_v4_0_0_rc1_1")
 DEFAULT_READY_FEED=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_canonical_bs_plan_ready_v1"/"ready_feed.json"
 DEFAULT_STATE_ROOT=DEFAULT_RUNTIME_ROOT/"research"/"spot_v4_multi_horizon_outcome_dataset_v1"
 REFRESH_MODEL="SPOT_V4_MULTI_HORIZON_OUTCOME_INCREMENTAL_REFRESH_V1"
-REFRESH_SCHEMA_VERSION="1.0.0"
+REFRESH_SCHEMA_VERSION="1.1.0"
 
 def _load(path:Path,name:str):
     spec=importlib.util.spec_from_file_location(name,path)
@@ -124,7 +124,8 @@ def _summary(dataset:list[dict[str,Any]], *, feed:Mapping[str,Any], raw_count:in
 
 def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datetime,
                     source_git_sha:str|None, api_base:str, request_timeout:float,
-                    sleep_seconds:float, cache_root:Path|None=None)->dict[str,Any]:
+                    sleep_seconds:float, cache_root:Path|None=None,
+                    new_anchors_only:bool=False)->dict[str,Any]:
     raw_bytes=ready_feed_path.read_bytes()
     feed=json.loads(raw_bytes.decode("utf-8"))
     if not isinstance(feed,dict): raise ValueError("READY_FEED_OBJECT_REQUIRED")
@@ -167,12 +168,19 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
             previous_only.append(sid)
 
     preserved_final:dict[str,dict[str,Any]]={}
+    preserved_existing_nonfinal:dict[str,dict[str,Any]]={}
     refresh:dict[str,dict[str,Any]]={}
     new_count=refreshed_existing=0
     for sid,anchor in all_anchors.items():
         old=previous.get(sid)
         if old is not None and _final_7d(old):
             preserved_final[sid]=old
+        elif old is not None and new_anchors_only:
+            # Bounded research fast-path: retain the previously published
+            # non-final row byte-for-byte semantically and fetch only anchors
+            # that do not yet exist in A2. The normal scheduled mode remains
+            # unchanged and will continue to mature existing rows.
+            preserved_existing_nonfinal[sid]=old
         else:
             refresh[sid]=anchor
             if old is None: new_count+=1
@@ -210,7 +218,7 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
     if fetch_errors:
         raise RuntimeError("FETCH_ERRORS:"+json.dumps(fetch_errors,sort_keys=True))
 
-    merged={**preserved_final,**refreshed_rows}
+    merged={**preserved_final,**preserved_existing_nonfinal,**refreshed_rows}
     missing=set(all_anchors)-set(merged)
     if missing: raise RuntimeError("MISSING_OUTPUT_ROWS:"+",".join(sorted(missing)[:20]))
     dataset=list(merged.values())
@@ -241,6 +249,9 @@ def run_incremental(*, ready_feed_path:Path, state_root:Path, evaluated_at:datet
         "current_feed_eligible_rows":len(current),
         "union_anchor_rows":len(all_anchors),
         "identity_drift_count":0,
+        "refresh_mode":"NEW_ANCHORS_ONLY" if new_anchors_only else "FULL_NONFINAL",
+        "preserved_existing_nonfinal_rows":len(preserved_existing_nonfinal),
+        "selected_refresh_rows":len(refresh),
       }
     })
 
@@ -276,6 +287,15 @@ def main()->int:
     p.add_argument("--runtime-max-sec",type=int,default=840)
     p.add_argument("--min-free-gib",type=float,default=120.0)
     p.add_argument("--nice",type=int,default=10)
+    p.add_argument(
+        "--new-anchors-only",
+        action="store_true",
+        help=(
+            "Bounded research fast-path: preserve all existing A2 rows and "
+            "fetch/append only current READY anchors not yet present in A2. "
+            "The scheduled default remains full non-final refresh."
+        ),
+    )
     args=p.parse_args()
 
     args.state_root.mkdir(parents=True,exist_ok=True)
@@ -311,13 +331,14 @@ def main()->int:
           ready_feed_path=args.ready_feed,state_root=args.state_root,evaluated_at=datetime.now(UTC),
           source_git_sha=args.source_git_sha,api_base=args.api_base,
           request_timeout=args.request_timeout,sleep_seconds=max(0.0,args.sleep_seconds),
-          cache_root=args.cache_root,
+          cache_root=args.cache_root,new_anchors_only=args.new_anchors_only,
         )
         status={"model":REFRESH_MODEL,"status":"PASS","started_at":_iso(started),
                 "finished_at":_iso(datetime.now(UTC)),
                 "dataset_row_count":summary["dataset_row_count"],
                 "dataset_sha256":summary["dataset_sha256"],
                 "incremental_refresh":summary["incremental_refresh"],
+                "refresh_mode":summary["incremental_refresh"].get("refresh_mode"),
                 "decision_authority":"NONE"}
         BASE._atomic_json(status_path,status)
         print(json.dumps(status,sort_keys=True))

@@ -1,3 +1,12 @@
+## 2026-10-05 — A2 new-anchor bounded refresh fast-path
+
+- Added opt-in `--new-anchors-only` to the A2 incremental refresher after the regular full non-final refresh hit its 840-second timeout and preserved the prior dataset.
+- In bounded mode, all existing A2 rows are preserved unchanged and only Canonical READY identities absent from A2 are fetched and appended using the unchanged A2 outcome definition.
+- Added `refresh_mode`, `preserved_existing_nonfinal_rows`, and `selected_refresh_rows` observability.
+- The existing hourly scheduler remains on the unchanged `FULL_NONFINAL` default; this does not claim to fix full-refresh scaling.
+- Exact branch VPS validation: `py_compile` PASS and 6/6 A2/F3 deterministic tests PASS.
+- No READY/PAPER/Telegram/BE/LIVE mutation and no new scheduler.
+
 ## 2026-10-05 — Spot taker-flow forward cohort runtime activation
 
 - Deployed the validated taker-flow research chain from exact Git SHA `f756c15818df9d7a3aa53eea55951fd52dd7edf0` with 5/5 runtime hash parity and runtime `py_compile` PASS.

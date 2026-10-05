@@ -138,3 +138,67 @@ def test_identity_drift_fails_closed_before_rewrite():
             else: raise AssertionError("identity drift must fail")
             assert (state/"dataset.jsonl").read_bytes()==before
         finally: MOD.BASE.cached_binance_1m_provider=old
+
+
+def test_new_anchors_only_preserves_nonfinal_and_appends_new():
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td); ready=root/"ready.json"; state=root/"state"; cache=root/"cache"
+        calls=[]
+        def fake_provider(_cache_root,**kwargs):
+            def provider(symbol,s,e):
+                calls.append(symbol)
+                return bars(s,e)
+            return provider
+        old=MOD.BASE.cached_binance_1m_provider
+        MOD.BASE.cached_binance_1m_provider=fake_provider
+        try:
+            ready.write_text(json.dumps(feed([raw()])))
+            first=MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,6,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,
+            )
+            before_rows=[
+                json.loads(x) for x in (state/"dataset.jsonl").read_text().splitlines()
+                if x.strip()
+            ]
+            assert len(before_rows)==1
+            assert before_rows[0]["horizons"]["7d"]["state"]=="PARTIAL"
+            before_hash=before_rows[0]["row_sha256"]
+
+            calls.clear()
+            ready.write_text(json.dumps(feed([
+                raw(),
+                raw(
+                    signal="BSP-B",
+                    symbol="BBBUSDT",
+                    ready="2026-09-01T05:30:05Z",
+                    plan_hash="p2",
+                ),
+            ])))
+            second=MOD.run_incremental(
+                ready_feed_path=ready,state_root=state,
+                evaluated_at=datetime(2026,9,1,7,0,tzinfo=UTC),
+                source_git_sha="x",api_base="x",request_timeout=1,
+                sleep_seconds=0,cache_root=cache,
+                new_anchors_only=True,
+            )
+            rows=[
+                json.loads(x) for x in (state/"dataset.jsonl").read_text().splitlines()
+                if x.strip()
+            ]
+            byid={row["identity"]["signal_id"]:row for row in rows}
+            assert len(rows)==2
+            assert byid["BSP-A"]["row_sha256"]==before_hash
+            assert byid["BSP-B"]["identity"]["symbol"]=="BBBUSDT"
+            assert calls==["BBBUSDT"]
+            inc=second["incremental_refresh"]
+            assert inc["schema_version"]=="1.1.0"
+            assert inc["refresh_mode"]=="NEW_ANCHORS_ONLY"
+            assert inc["new_anchor_rows"]==1
+            assert inc["refreshed_existing_rows"]==0
+            assert inc["preserved_existing_nonfinal_rows"]==1
+            assert inc["selected_refresh_rows"]==1
+        finally:
+            MOD.BASE.cached_binance_1m_provider=old

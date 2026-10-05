@@ -1371,3 +1371,41 @@ row, followed by collection toward 30 mature-complete 6H rows per primary arm.
 
 Document:
 `docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_COHORT_ACTIVATION_V1_20261005.md`
+
+
+### A2 new-anchor fast-path checkpoint — 2026-10-05
+
+```text
+trigger:
+taker-flow post-watermark causal rows = 2
+A2_EXACT_OUTCOME_MISSING = 2
+
+regular A2 refresh:
+status = STALE_ERROR
+error = REFRESH_RUNTIME_TIMEOUT
+dataset preserved = YES
+
+repair:
+--new-anchors-only
+existing rows preserved
+new READY identities only fetched/appended
+scheduled default = FULL_NONFINAL unchanged
+
+validation:
+py_compile = PASS
+A2/F3 zero-arg tests = 6/6 PASS
+
+canonical authority = NONE
+new scheduler = NO
+```
+
+Immediate next acceptance after exact-SHA deployment:
+
+```text
+append ESPUSDT + RSRUSDT exact A2 rows
+-> rerun taker-flow evaluator
+-> A2_EXACT_OUTCOME_MISSING = 0
+-> joined_row_count > 0
+```
+
+Regular full-refresh scaling remains a separate repair.
