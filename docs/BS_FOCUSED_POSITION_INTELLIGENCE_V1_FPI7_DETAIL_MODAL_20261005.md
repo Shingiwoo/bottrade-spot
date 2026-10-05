@@ -114,3 +114,20 @@ Do not run against an unmerged SHA. The helper requires the SHA to equal current
 ## Deferred
 
 **FPI-8 Focused Events → Live Alert is not part of this change.**
+
+
+## Production closeout
+
+FPI-7 was deployed from the exact merged Git SHA:
+
+```
+896042be666256096234769a5b7615f75bbe8331
+```
+
+Production cutover and independent post-cutover verification both passed. Runtime/source parity is **46/46 PASS**; compact root remains lazy with `deep_evidence_loaded=false`; per-position detail loads bounded derived evidence with `deep_evidence_loaded=true` and `raw_candles_returned=false`.
+
+Safety remains unchanged: FPI is SHADOW-only, automatic promotion is disabled, BE timers remain zero, and READY/PAPER/canonical Telegram/BE/live-order mutation flags remain false.
+
+See `docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI7_PRODUCTION_CLOSEOUT_20261005.md` for the receipt path, rollback path, exact runtime acceptance evidence, and final safety boundary.
+
+**Closure: FPI-7 PRODUCTION ACTIVE / VERIFIED / DOCUMENTED.**
