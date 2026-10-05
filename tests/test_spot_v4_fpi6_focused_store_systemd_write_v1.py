@@ -10,8 +10,8 @@ def test_focused_position_web_write_dropin_is_narrow_and_explicit():
     root = '/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1'
     assert '[Service]' in src
     assert f'Environment=SPOT_V4_FOCUSED_POSITION_ROOT={root}' in src
-    assert f'ReadWritePaths={root}' in src
-    assert 'ReadWritePaths=/' not in src
+    lines = [line for line in src.splitlines() if line.startswith('ReadWritePaths=')]
+    assert lines == [f'ReadWritePaths={root}']
     assert 'ProtectSystem' not in src
 
 
