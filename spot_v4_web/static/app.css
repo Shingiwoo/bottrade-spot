@@ -3385,6 +3385,56 @@ footer {
   background: #7a3944;
 }
 
+.focused-shadow-state {
+  border-style: solid;
+}
+
+.focused-shadow-state[data-state="HOLD"] {
+  border-color: #2d8b6f;
+  color: #7ce7bf;
+  background: rgba(45, 139, 111, .13);
+}
+
+.focused-shadow-state[data-state="EXTEND"] {
+  border-color: #2c8296;
+  color: #77dcef;
+  background: rgba(44, 130, 150, .14);
+}
+
+.focused-shadow-state[data-state="WATCH"],
+.focused-shadow-state[data-state="WARMING"] {
+  border-color: #8b7438;
+  color: #e7ce7c;
+  background: rgba(139, 116, 56, .12);
+}
+
+.focused-shadow-state[data-state="PROTECT"] {
+  border-color: #7565a8;
+  color: #c1b4f5;
+  background: rgba(117, 101, 168, .14);
+}
+
+.focused-shadow-state[data-state="EXIT_WARN"] {
+  border-color: #a66a39;
+  color: #f1b27b;
+  background: rgba(166, 106, 57, .14);
+}
+
+.focused-shadow-state[data-state="EXIT"] {
+  border-color: #a34e58;
+  color: #ff9fa8;
+  background: rgba(163, 78, 88, .14);
+}
+
+.focused-shadow-intelligence {
+  display: block;
+  margin-top: 3px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  color: var(--muted);
+}
+
 .focused-monitor-badge {
   display: inline-block;
   padding: 3px 6px;

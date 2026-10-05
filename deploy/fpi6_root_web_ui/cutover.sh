@@ -210,8 +210,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < focused < funnel < priority
-assert "/static/app.js?v=fpi6a5" in html
-assert "/static/app.css?v=fpi6a5" in html
+assert "/static/app.js?v=fpi6b1" in html
+assert "/static/app.css?v=fpi6b1" in html
 assert "+ Add Position" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
@@ -247,6 +247,14 @@ grep -Fq -- '.focused-updated-date' "$CSS"
 grep -Fq -- '.focused-updated-time' "$CSS"
 grep -Fq -- 'focusedUpdatedParts' "$JS"
 grep -Fq -- 'join(".") + " WIB"' "$JS"
+grep -Fq -- 'shadow_ui_state' "$JS"
+grep -Fq -- 'SHADOW · WARMING UP' "$JS"
+! grep -Fq -- 'badge.textContent = "MONITORING"' "$JS"
+grep -Fq -- '.focused-shadow-state' "$CSS"
+grep -Fq -- '[data-state="EXTEND"]' "$CSS"
+grep -Fq -- '[data-state="EXIT_WARN"]' "$CSS"
+test -f "$STAGE/spot_v4_web/focused_position_observer.py"
+"$PY" -m py_compile "$STAGE/spot_v4_web/focused_position_observer.py"
 node --check "$JS"
 "$PY" -m py_compile "$STAGE/spot_v4_web/app.py" "$STAGE/spot_v4_web/focused_position_store.py"
 echo "FPI6_STATIC_AND_COMPILE=PASS"
@@ -315,9 +323,33 @@ wait_health
 echo
 echo "=== 7. HTTP / FPI6 ACCEPTANCE ==="
 curl -fsS --max-time 10 http://127.0.0.1:8877/ > "$DEPLOY_DIR/index.after.html"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a5' > "$DEPLOY_DIR/app.after.js"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6a5' > "$DEPLOY_DIR/app.after.css"
-curl -fsS --max-time 10 http://127.0.0.1:8877/api/v2/focused-positions > "$DEPLOY_DIR/focused.after.json"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6b1' > "$DEPLOY_DIR/app.after.js"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6b1' > "$DEPLOY_DIR/app.after.css"
+
+FOCUSED_OBSERVER_READY=0
+for _i in $(seq 1 45); do
+  if curl -fsS --max-time 10 http://127.0.0.1:8877/api/v2/focused-positions > "$DEPLOY_DIR/focused.after.json"; then
+    if "$PY" - "$DEPLOY_DIR/focused.after.json" <<'PY_FOCUSED_WAIT'
+import json,sys
+x=json.load(open(sys.argv[1]))
+rows=x.get("rows") or []
+if not rows:
+    raise SystemExit(0)
+if x.get("intelligence_snapshot_status") != "FRESH":
+    raise SystemExit(1)
+if any(r.get("intelligence_status") != "SHADOW_FRESH" for r in rows):
+    raise SystemExit(1)
+raise SystemExit(0)
+PY_FOCUSED_WAIT
+    then
+      FOCUSED_OBSERVER_READY=1
+      break
+    fi
+  fi
+  sleep 1
+done
+[[ "$FOCUSED_OBSERVER_READY" -eq 1 ]]
+echo "FOCUSED_COMPACT_OBSERVER_FIRST_CYCLE=PASS"
 curl -fsS --max-time 10 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$DEPLOY_DIR/live-alert.after.json"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/v3/live-root > "$DEPLOY_DIR/live-root.after.json"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/latest > "$DEPLOY_DIR/latest.after.json"
@@ -347,8 +379,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < fpos < funnel < priority
-assert "/static/app.js?v=fpi6a5" in html
-assert "/static/app.css?v=fpi6a5" in html
+assert "/static/app.js?v=fpi6b1" in html
+assert "/static/app.css?v=fpi6b1" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
 assert '<th>Action</th>' in html
@@ -358,6 +390,17 @@ assert 'id="focusedPositionStopDialog"' in html
 assert focused["model"]=="SPOT_V4_FOCUSED_POSITION_LIST_V1"
 assert focused["decision_authority"]=="MANUAL_ADVISORY"
 assert focused["execution_effect"]=="NONE"
+assert focused["shadow_only"] is True
+assert focused["automatic_promotion"] is False
+assert focused["observer_cadence_seconds"] == 60
+assert focused["intelligence_snapshot_status"] in {"FRESH", "WARMING_UP"}
+if focused.get("active_count"):
+    assert focused["intelligence_snapshot_status"] == "FRESH"
+    allowed={"HOLD","EXTEND","WATCH","PROTECT","EXIT WARN","EXIT"}
+    for row in focused["rows"]:
+        assert row["intelligence_status"] == "SHADOW_FRESH"
+        assert row["shadow_only"] is True
+        assert row["shadow_ui_state"] in allowed
 assert focused["deep_evidence_loaded"] is False
 assert focused["browser_binance_connections"]==0
 assert focused["canonical_ready_mutation"] is False
@@ -411,6 +454,12 @@ grep -Fq -- '.focused-updated-date' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-updated-time' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- 'focusedUpdatedParts' "$DEPLOY_DIR/app.after.js"
 grep -Fq -- 'join(".") + " WIB"' "$DEPLOY_DIR/app.after.js"
+grep -Fq -- 'shadow_ui_state' "$DEPLOY_DIR/app.after.js"
+grep -Fq -- 'SHADOW · WARMING UP' "$DEPLOY_DIR/app.after.js"
+! grep -Fq -- 'badge.textContent = "MONITORING"' "$DEPLOY_DIR/app.after.js"
+grep -Fq -- '.focused-shadow-state' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '[data-state="EXTEND"]' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '[data-state="EXIT_WARN"]' "$DEPLOY_DIR/app.after.css"
 
 echo
 echo "=== 8. FINAL SAFETY / PARITY ==="
