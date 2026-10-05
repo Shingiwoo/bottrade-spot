@@ -1,3 +1,11 @@
+## 2026-10-05 — Account Performance UI Reporting V2
+
+- Added detailed daily report with realized PnL, sell fills, WR, fees, deposit and cash-out columns.
+- Added current-vs-previous weekly report and seven-day breakdown.
+- Added current-month realized-PnL calendar.
+- Added cumulative realized-PnL local-ledger chart and Cash-vs-Held portfolio allocation.
+- Browser remains read-only and consumes only /api/v2/account/performance; no Binance history request, accounting mutation, BS/BE change, or order authority is added.
+
 ## 2026-10-05 — Sonar S4 frozen persistent-lineage anchor reuse
 
 - Fixed a current S4 identity failure caused by Early Evidence Bridge retention dropping an episode whose causal Sonar anchor was already frozen in prior S4 state.
