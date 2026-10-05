@@ -1278,3 +1278,59 @@ Release record:
 The forward evaluator must measure incremental flow value against the same BS
 opportunity baseline and must not tune thresholds on the evaluation cohort.
 
+### Taker-flow forward evaluator checkpoint — 2026-10-05
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1 = SOURCE READY / VALIDATION PENDING
+
+pre-outcome input:
+SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1@1.1.0
++ BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1@1.0.0
+
+outcome inputs:
+A2 Multi-Horizon Outcome Dataset = raw MFE / MAE / threshold path
+R4 Exact Forward Outcome = optional TP1_FIRST / STOP_FIRST
+
+forward-only:
+activation watermark = REQUIRED
+pre-watermark snapshot = EXCLUDED
+snapshot schema 1.0 = EXCLUDED
+historical backfill as forward = FORBIDDEN
+
+primary comparison:
+TURNING_BUY_AGGRESSION
+vs
+NON_TURNING_BUY_CONTROL
+
+review gate:
+>=30 exact rows per primary arm
+promotion gate = NO
+
+requested horizons:
+2h = explicit source gap / NO 3h substitution
+6h = A2
+12h = A2
+
+new market request = NO
+new scheduler = NO
+decision authority = NONE
+runtime deployment = NONE
+```
+
+Runtime audit before implementation:
+
+```text
+current causal snapshot runtime = schema 1.0.0 / 153 rows / generated 2026-09-25
+A2 current dataset = 2,023 rows
+R4 current terminals = 28 decisive = 7 TP1_FIRST / 21 STOP_FIRST
+```
+
+Therefore real forward flow evaluation is dependency-blocked until Causal
+Snapshot V1.1 is activated with a fresh watermark.
+
+Release record:
+`docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1_20261005.md`
+
+Next after source validation:
+`TAKER_FLOW_FORWARD_COHORT_ACTIVATION_V1`.
+
