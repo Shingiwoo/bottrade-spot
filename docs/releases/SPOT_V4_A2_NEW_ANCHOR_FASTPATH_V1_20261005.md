@@ -1,6 +1,6 @@
 # Spot V4 — A2 New-Anchor Fast-Path V1
 
-Status: **SOURCE VALIDATED / RESEARCH ONLY / RUNTIME DEPLOYMENT PENDING**
+Status: **RUNTIME VALIDATED / RESEARCH ONLY / FIRST EXACT JOIN PASS**
 
 Date: **2026-10-05**
 
@@ -219,3 +219,73 @@ repair, likely chunked maturity refresh with persistent cursor/coverage
 semantics.
 
 That work is explicitly separate from this immediate forward-cohort unblock.
+
+
+## 11. Runtime deployment and exact-join closeout — 2026-10-05
+
+```text
+DEPLOY_SHA = 2cd5db1048aafbecfda1f5b4f90ee91476316772
+runtime refresher schema = 1.1.0
+runtime source hash parity = PASS
+runtime py_compile = PASS
+
+backup:
+/mnt/spot/ext/backups/a2-new-anchor-fastpath-20261005T133559Z
+```
+
+One-off bounded refresh:
+
+```text
+mode = NEW_ANCHORS_ONLY
+duration = 17 sec
+
+previous A2 rows = 2023
+new anchor rows = 57
+post-refresh rows = 2080
+
+preserved existing non-final rows = 1567
+preserved final 7d rows = 456
+refreshed existing rows = 0
+selected refresh rows = 57
+
+fetch errors = 0
+identity drift = 0
+status = PASS
+```
+
+The active hourly systemd unit was not changed:
+
+```text
+service mode = FULL_NONFINAL
+--new-anchors-only in service unit = NO
+timer = active / enabled
+```
+
+Taker-flow evaluator after the append:
+
+```text
+causal post-watermark rows = 2
+A2_EXACT_OUTCOME_MISSING = 0
+joined_row_count = 2
+
+ESPUSDT = MIXED_UNCALIBRATED
+RSRUSDT = BUY_AGGRESSION
+
+status = KEEP_COLLECTING_FORWARD_EVIDENCE
+review gate = NOT MET
+promotion authorized = false
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_taker_flow_forward_cohort_v1/
+first_post_watermark_join.receipt.json
+
+sha256 =
+19687e500982c0e13f79a9a631ca1210de3b6c766e5cb191af919d51432b434c
+```
+
+This closes the immediate exact-join blocker. It does not close the separate
+FULL_NONFINAL scheduler scaling issue.
