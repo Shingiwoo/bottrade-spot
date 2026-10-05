@@ -177,6 +177,69 @@ def _source_rows(snapshot: Mapping[str, Any], key: str) -> list[Mapping[str, Any
     return [x for x in (rows or []) if isinstance(x, Mapping)]
 
 
+def _prior_frozen_lineage_anchors(
+    tracked: Mapping[str, Any],
+) -> tuple[dict[tuple[str, str], Mapping[str, Any]], set[tuple[str, str]]]:
+    anchors: dict[tuple[str, str], Mapping[str, Any]] = {}
+    collisions: set[tuple[str, str]] = set()
+    for row in tracked.values():
+        if not isinstance(row, Mapping):
+            continue
+        anchor = row.get("sonar_anchor")
+        if not isinstance(anchor, Mapping):
+            continue
+        lineage_id = str(anchor.get("persistent_opportunity_lineage_id") or "")
+        symbol = str(row.get("symbol") or "").upper()
+        event_id = str(anchor.get("anchor_source_event_id") or "")
+        price = _num(anchor.get("anchor_price"))
+        if not lineage_id or not symbol or not event_id or price in (None, 0):
+            continue
+        key = (lineage_id, symbol)
+        prior = anchors.get(key)
+        if prior is not None:
+            same = (
+                str(prior.get("anchor_source_event_id") or "") == event_id
+                and _num(prior.get("anchor_price")) == price
+                and str(prior.get("episode_id") or "") == str(anchor.get("episode_id") or "")
+            )
+            if not same:
+                collisions.add(key)
+                continue
+        anchors[key] = dict(anchor)
+    return anchors, collisions
+
+
+def _reuse_prior_lineage_anchor(
+    *,
+    lineage_ids: list[str],
+    symbol: str,
+    prior_anchors: Mapping[tuple[str, str], Mapping[str, Any]],
+    collisions: set[tuple[str, str]],
+) -> tuple[dict[str, Any] | None, list[str]]:
+    choices: list[tuple[datetime, Mapping[str, Any]]] = []
+    failures: list[str] = []
+    symbol_upper = symbol.upper()
+    for lineage_id in lineage_ids:
+        key = (lineage_id, symbol_upper)
+        if key in collisions:
+            failures.append(f"PRIOR_LINEAGE_ANCHOR_COLLISION:{lineage_id}")
+            continue
+        anchor = prior_anchors.get(key)
+        if not isinstance(anchor, Mapping):
+            continue
+        reg = _parse(anchor.get("registration_evidence_at"))
+        if reg is None:
+            failures.append(f"PRIOR_LINEAGE_ANCHOR_REGISTRATION_INVALID:{lineage_id}")
+            continue
+        choices.append((reg, anchor))
+    if not choices:
+        return None, failures
+    choices.sort(key=lambda item: item[0])
+    anchor = dict(choices[0][1])
+    anchor["reuse_source"] = "PRIOR_S4_FROZEN_LINEAGE"
+    return anchor, failures
+
+
 def _earliest_lineage(
     *,
     lineage_ids: list[str],
@@ -317,6 +380,9 @@ def build_s4_snapshot(
     p5_by_opp, p5_dupes = _index_unique(p5_rows, "opportunity_id")
 
     tracked: dict[str, Any] = deepcopy(dict(_map(prior.get("tracked"))))
+    prior_lineage_anchors, prior_lineage_anchor_collisions = (
+        _prior_frozen_lineage_anchors(tracked)
+    )
     events: list[dict[str, Any]] = []
     current_candidate_keys: set[str] = set()
 
@@ -398,13 +464,24 @@ def build_s4_snapshot(
             failures.append("S2_DUPLICATE_LINEAGE_ID")
         sonar_anchor = existing.get("sonar_anchor") if isinstance(existing.get("sonar_anchor"), Mapping) else None
         anchor_failures: list[str] = []
+        reuse_failures: list[str] = []
         if not sonar_anchor:
-            sonar_anchor, anchor_failures = _earliest_lineage(
+            sonar_anchor, reuse_failures = _reuse_prior_lineage_anchor(
+                lineage_ids=lineage_ids,
+                symbol=symbol,
+                prior_anchors=prior_lineage_anchors,
+                collisions=prior_lineage_anchor_collisions,
+            )
+        if not sonar_anchor:
+            sonar_anchor, live_anchor_failures = _earliest_lineage(
                 lineage_ids=lineage_ids,
                 s2_by_lineage=s2_by_lineage,
                 bridge_by_episode=bridge_by_episode,
                 anchor_events=anchor_events,
             )
+            if not sonar_anchor:
+                anchor_failures.extend(reuse_failures)
+                anchor_failures.extend(live_anchor_failures)
         failures.extend(anchor_failures)
         if not sonar_anchor:
             store_failure(
