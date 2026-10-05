@@ -1860,3 +1860,20 @@ LIVE_ORDER_CHANGE            = NO
 ```
 
 This V2 deployment path supersedes the earlier FPI-6 cutover scripts and commands. The prior failures occurred before runtime cutover and did not change the active production presentation.
+
+## Deployment repair — SPOT_V4_FPI6_STAGE_PATH_VAR_FIX_V1 — 2026-10-05
+
+```text
+CHANGE_TYPE                 = DEPLOYMENT_SCRIPT_SHELL_SAFETY_FIX
+CANONICAL_BEHAVIOR_CHANGE   = NO
+FAILED_BEFORE_CUTOVER       = YES
+RUNTIME_MUTATION            = NO
+ROOT_CAUSE                  = $SHORT_ PARSED_AS_VARIABLE
+FIX                         = ${SHORT}_${STAMP}
+UNDEFINED_VAR_AUDIT         = PASS_ZERO
+READY_MUTATION              = NO
+PAPER_MUTATION              = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                 = NO
+LIVE_ORDER_CHANGE           = NO
+```
