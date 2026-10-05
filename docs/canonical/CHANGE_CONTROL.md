@@ -2044,3 +2044,22 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 Edit and Stop Monitoring are now active in production as manual registry controls only. Canonical BS, PAPER, Telegram and BE authority remain unchanged.
+
+## Presentation correction — SPOT_V4_FPI6_COMPACT_COLUMNS_WIB_TIME_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_LAYOUT_FORMATTING_FIX
+CANONICAL_BEHAVIOR_CHANGE    = NO
+TABLE_MIN_WIDTH              = 660PX
+UPDATED_FORMAT               = DD/MM/YYYY__HH.MM.SS_WIB
+TIMEZONE                     = ASIA_JAKARTA
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+This change is presentation-only and does not alter Focused Position registry semantics, BS decisions, PAPER accounting, Telegram, BE, or exchange behavior.
