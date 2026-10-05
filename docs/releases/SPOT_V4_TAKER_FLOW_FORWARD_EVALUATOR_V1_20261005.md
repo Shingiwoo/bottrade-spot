@@ -292,3 +292,37 @@ exact-SHA research deployment
 ```
 
 No promotion review is allowed before the declared forward gate.
+
+
+## 15. Runtime activation closeout — 2026-10-05
+
+```text
+DEPLOY_SHA = f756c15818df9d7a3aa53eea55951fd52dd7edf0
+runtime source parity = 5/5 PASS
+runtime py_compile = PASS
+
+activation_at = 2026-10-05T13:16:30.476482790Z
+
+Causal Snapshot V1.1 first bounded run:
+processed = 1
+schema = 1.1.0
+errors = 0
+
+first evaluator:
+status = KEEP_COLLECTING_FORWARD_EVIDENCE
+joined_row_count = 0
+PRE_ACTIVATION = 1
+
+historical backfill counted as forward = NO
+new scheduler = NO
+new service = NO
+READY/PAPER/Telegram/BE/LIVE mutation = NO
+```
+
+Runtime receipt:
+`/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_taker_flow_forward_cohort_v1/activation.receipt.json`
+
+Git closeout:
+`docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_COHORT_ACTIVATION_V1_20261005.md`
+
+The next evidence milestone is the first genuinely post-watermark exact row.
