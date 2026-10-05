@@ -429,6 +429,59 @@ def _consume_intake(root: Path, *, now: datetime) -> list[dict[str, Any]]:
                 record = _new_record(root, alert, now=now)
                 _atomic(signal_path, record)
                 events.append({"event":"CUSTOM_SIGNAL_ARMED","at":_iso(now),"id":alert_id,"symbol":alert.get("symbol")})
+        elif action == "EDIT":
+            if not isinstance(record, Mapping):
+                events.append({"event":"CUSTOM_SIGNAL_EDIT_REJECTED","at":_iso(now),"id":alert_id,"symbol":alert.get("symbol"),"reason":"TARGET_NOT_FOUND"})
+            elif (
+                record.get("alert_type") != "CUSTOM_PLAN"
+                or alert.get("alert_type") != "CUSTOM_PLAN"
+                or str(record.get("state") or "") != "ARMED"
+                or int(record.get("trigger_count") or 0) != 0
+                or str(record.get("symbol") or "") != str(alert.get("symbol") or "")
+            ):
+                events.append({"event":"CUSTOM_SIGNAL_EDIT_REJECTED","at":_iso(now),"id":alert_id,"symbol":record.get("symbol"),"reason":"NOT_EDITABLE"})
+            else:
+                record = dict(record)
+                plan = deepcopy(alert.get("custom_plan"))
+                targets = []
+                first_hit = {}
+                for idx, price in enumerate((plan or {}).get("targets") or [], start=1):
+                    targets.append({"level":idx,"label":f"TP{idx}","price":float(price)})
+                    first_hit[f"TP{idx}"] = None
+                record.update({
+                    "immutable_identity": _immutable_identity(alert),
+                    "custom_plan": plan,
+                    "targets": targets,
+                    "first_hit_at": first_hit,
+                    "highest_tp_hit": 0,
+                    "repeat": bool(alert.get("repeat")),
+                    "baseline_price": alert.get("baseline_price"),
+                    "arm_price": alert.get("arm_price"),
+                    "armed_at": alert.get("armed_at"),
+                    "expires_at": alert.get("expires_at"),
+                    "trigger_count": 0,
+                    "latched": False,
+                    "triggered_at": None,
+                    "fill_price": None,
+                    "entry_filled_at": None,
+                    "invalid_at": None,
+                    "timeout_at": None,
+                    "timeout_reason": None,
+                    "mfe_pct": 0.0,
+                    "mae_pct": 0.0,
+                    "current_price": None,
+                    "last_1m_open_time_ms": None,
+                    "last_condition_detail": [],
+                    "browser_trigger_observed_at": None,
+                    "last_eval_result": "EDITED_WAITING",
+                    "edit_revision": int(record.get("edit_revision") or 0) + 1,
+                    "edited_at": _iso(now),
+                    "last_event_at": _iso(now),
+                    "updated_at": _iso(now),
+                    "presentation_hidden": False,
+                })
+                _atomic(signal_path, record)
+                events.append({"event":"CUSTOM_SIGNAL_EDITED","at":_iso(now),"id":alert_id,"symbol":record.get("symbol"),"edit_revision":record.get("edit_revision")})
         elif action == "BROWSER_TRIGGER" and isinstance(record, Mapping):
             record = dict(record)
             record["browser_trigger_observed_at"] = str(event.get("received_at") or _iso(now))

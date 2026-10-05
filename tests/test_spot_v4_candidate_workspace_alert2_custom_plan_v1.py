@@ -194,10 +194,48 @@ def test_alert2_custom_rows_local_only_and_never_browser_binance():
 
 def test_alert2_assets_versioned_and_alert1_preserved():
     app, html, js = _assets()
-    assert "/static/candidate-workspace.js?v=alert3a1" in html
-    assert "/static/candidate-workspace.css?v=lwc1a1" in html
-    assert "P7 · BROWSER LOCAL ALERTS" in html
+    assert "/static/candidate-workspace.js?v=alert3a4" in html
+    assert "/static/candidate-workspace.css?v=lwc1a2" in html
+    assert "P7 · SERVER EVALUATED ALERTS" in html
     assert 'id="alertStatusLabel"' in html
     assert '"alerts_model": "SPOT_V4_BROWSER_LOCAL_ALERT1_V1"' in app
     assert "function buildAlertDraft()" in js
     assert "async function armAlertFromForm(event)" in js
+
+
+def test_alert2_active_queue_rehydrates_and_custom_plan_has_pencil_edit_modal():
+    app, html, js = _assets()
+    css = (ROOT / "spot_v4_web/static/candidate-workspace.css").read_text(encoding="utf-8")
+    store = (ROOT / "spot_v4_web/custom_signal_store.py").read_text(encoding="utf-8")
+    tracker = (ROOT / "scripts/spot_v4_custom_signal_tracker_v1.py").read_text(encoding="utf-8")
+
+    assert 'id="editCustomPlanModal"' in html
+    assert 'id="editCustomPlanJson"' in html
+    assert 'id="saveEditCustomPlanBtn"' in html
+    assert 'data-alert-edit=' in js
+    assert "function openEditCustomPlan(id)" in js
+    assert "async function saveEditedCustomPlan()" in js
+    assert 'syncManualAlertServer(updated, "EDIT")' in js
+    assert "function rehydrateActiveAlertsFromServer" in js
+    assert '"/api/v2/custom-signal/feed?limit=100"' in js
+    assert "ALERT_SERVER_REHYDRATE_MS = 15000" in js
+    assert "SERVER_DURABLE" in js
+    assert ".alert-action-icon.edit" in css
+
+    assert '"EDIT"' in store.split("ACTIONS =", 1)[1].split("\n", 1)[0]
+    assert "EDIT_NOT_ALLOWED_AFTER_TRIGGER" in store
+    assert '"active_alerts"' in store
+    assert '"alert_states"' in store
+    assert 'elif action == "EDIT":' in tracker
+    assert '"CUSTOM_SIGNAL_EDITED"' in tracker
+
+
+def test_alert_limits_reject_new_arm_without_deleting_existing_rows():
+    _, _, js = _assets()
+    assert "const ALERT_MAX_ROWS = 50;" in js
+    assert "const ALERT_MAX_ARMED = 20;" in js
+    assert "const ALERT_MAX_ACTIVE_SYMBOLS = 8;" in js
+    assert 'if (armedRows.length >= ALERT_MAX_ARMED)' in js
+    assert '"MAX_ARMED_ALERTS_REACHED · ARM rejected."' in js
+    assert 'workspaceState.alerts.rows.unshift(row);' in js
+    assert "splice(" not in js[js.index("async function armValidatedCustomPlan"):js.index("async function cancelAlert")]

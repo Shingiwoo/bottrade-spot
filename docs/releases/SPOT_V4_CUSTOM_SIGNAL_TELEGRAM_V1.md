@@ -576,3 +576,60 @@ Canonical ops run:
 p7-custom-post-tp-timeout-20261005T063912.782833Z-2149998
 canonical/frix log sha256 = 4e16f35806c290766f949b16f053f07e5862eba4086be769230316b4c4ae8ee6
 ~~~
+
+## Active Alert Queue server rehydrate + ARMED Custom edit — 2026-10-05
+
+Candidate Workspace Active Alert Queue is no longer allowed to depend on browser localStorage as its only list source.
+
+The existing Custom Signal feed now exposes an additional presentation mirror:
+
+```text
+active_alerts
+active_alert_count
+alert_states
+```
+
+This mirror is read from durable server signal records. Candidate Workspace rehydrates from it on page load, when the Alerts modal is opened, and periodically. Browser localStorage remains only a UI cache. If localStorage is empty/reset or a different browser session is used, still-ARMED server alerts are restored to the queue.
+
+The operational limits remain:
+
+```text
+ALERT_MAX_ROWS = 50
+ALERT_MAX_ARMED = 20
+ALERT_MAX_ACTIVE_SYMBOLS = 8
+```
+
+These limits reject additional ARM requests; they do not delete existing alerts.
+
+### Custom Plan edit contract
+
+Only `CUSTOM_PLAN` rows satisfying both conditions are editable:
+
+```text
+state = ARMED
+trigger_count = 0
+```
+
+The Active Alert Queue shows a pencil control for those rows. The edit modal supports a normal field form plus Advanced JSON. Conditions are preserved by the form path; complex condition edits can be applied through the strict JSON path.
+
+Saving an edit:
+
+1. re-runs the same strict Custom Plan validation;
+2. refreshes market/chart inputs and rejects stale sources;
+3. rejects a plan whose full trigger condition is already true;
+4. resets the pre-trigger arm timestamp and expiry window;
+5. queues server action `EDIT`;
+6. preserves the existing custom signal id/public signal id;
+7. increments `edit_revision` after server consumption.
+
+The server performs the same guard independently and rejects edit after any trigger. Editing does not create a Telegram event because no trading event has happened yet.
+
+Authority remains:
+
+```text
+decision_authority = NONE
+execution_effect = NONE
+canonical READY mutation = NO
+BE mutation = NO
+LIVE order mutation = NO
+```

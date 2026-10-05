@@ -14,7 +14,7 @@ from typing import Any, Mapping
 MODEL = "SPOT_V4_CUSTOM_SIGNAL_INTAKE_V1"
 SCHEMA_VERSION = "1.1.0"
 ALERT_TYPES = {"PRICE", "MOVE", "BS_ENTRY", "BS_CONDITION", "CUSTOM_PLAN"}
-ACTIONS = {"UPSERT", "BROWSER_TRIGGER", "CANCEL", "DELETE"}
+ACTIONS = {"UPSERT", "EDIT", "BROWSER_TRIGGER", "CANCEL", "DELETE"}
 STATUSES = {"ARMED", "TRIGGERED", "CANCELLED", "EXPIRED"}
 CUSTOM_PLAN_SCHEMA = "SPOT_V4_USER_CUSTOM_ENTRY_ALERT_V1"
 CUSTOM_TF = {"5M", "15M", "30M", "1H", "4H", "1D"}
@@ -279,11 +279,126 @@ def normalize_alert(raw: Any) -> dict[str, Any]:
     return out
 
 
+def _signal_record(root: Path, alert_id: str) -> dict[str, Any] | None:
+    path = root / "signals" / f"{alert_id}.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return dict(value) if isinstance(value, Mapping) else None
+
+
+def _editable_alert_rows(root: Path, *, limit: int = 50) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    directory = root / "signals"
+    if not directory.is_dir():
+        return rows
+    for path in directory.glob("*.json"):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(record, Mapping):
+            continue
+        if str(record.get("state") or "") != "ARMED":
+            continue
+        if bool(record.get("presentation_hidden")):
+            continue
+        alert_type = str(record.get("alert_type") or "")
+        if alert_type not in {"PRICE", "MOVE", "BS_ENTRY", "CUSTOM_PLAN"}:
+            continue
+        expires_at = record.get("expires_at")
+        expires_at_ms = None
+        try:
+            if expires_at:
+                expires_at_ms = int(datetime.fromisoformat(str(expires_at).replace("Z", "+00:00")).timestamp() * 1000)
+        except ValueError:
+            expires_at_ms = None
+        rows.append({
+            "schema_version": "1.0.0",
+            "model": "SPOT_V4_SERVER_REHYDRATED_ALERT_V1",
+            "id": record.get("custom_signal_id"),
+            "public_signal_id": record.get("public_signal_id"),
+            "symbol": record.get("symbol"),
+            "alert_type": alert_type,
+            "source": record.get("source"),
+            "authority": "USER_MANUAL_ALERT",
+            "decision_authority": "NONE",
+            "execution_effect": "NONE",
+            "condition": record.get("condition"),
+            "threshold": deepcopy(record.get("threshold")),
+            "custom_plan": deepcopy(record.get("custom_plan")),
+            "repeat": bool(record.get("repeat")),
+            "baseline_price": record.get("baseline_price"),
+            "arm_price": record.get("arm_price"),
+            "status": "ARMED",
+            "created_at": record.get("created_at"),
+            "armed_at": record.get("armed_at"),
+            "expires_at": expires_at,
+            "expires_at_ms": expires_at_ms,
+            "trigger_count": int(record.get("trigger_count") or 0),
+            "latched": bool(record.get("latched")),
+            "last_eval_at": record.get("last_eval_at"),
+            "last_eval_result": record.get("last_eval_result"),
+            "last_condition_detail": deepcopy(record.get("last_condition_detail") or []),
+            "server_sync_state": "SERVER_DURABLE",
+            "notification_permission": "SERVER_REHYDRATED",
+            "editable": alert_type == "CUSTOM_PLAN" and int(record.get("trigger_count") or 0) == 0,
+            "edit_revision": int(record.get("edit_revision") or 0),
+            "edited_at": record.get("edited_at"),
+        })
+    rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    return rows[:max(1, min(int(limit), 100))]
+
+
+def _manual_alert_states(root: Path, *, limit: int = 200) -> dict[str, dict[str, Any]]:
+    rows: list[tuple[str, dict[str, Any]]] = []
+    directory = root / "signals"
+    if not directory.is_dir():
+        return {}
+    for path in directory.glob("*.json"):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(record, Mapping):
+            continue
+        alert_type = str(record.get("alert_type") or "")
+        if alert_type not in {"PRICE", "MOVE", "BS_ENTRY", "CUSTOM_PLAN"}:
+            continue
+        alert_id = str(record.get("custom_signal_id") or "")
+        if not alert_id:
+            continue
+        rows.append((str(record.get("created_at") or ""), {
+            "id": alert_id,
+            "state": str(record.get("state") or ""),
+            "trigger_count": int(record.get("trigger_count") or 0),
+            "presentation_hidden": bool(record.get("presentation_hidden")),
+            "updated_at": record.get("updated_at"),
+        }))
+    rows.sort(key=lambda item: item[0], reverse=True)
+    return {row["id"]: row for _, row in rows[:max(1, min(int(limit), 500))]}
+
+
 def enqueue(root: Path, *, action: str, raw_alert: Any) -> dict[str, Any]:
     action = str(action or "").strip().upper()
     if action not in ACTIONS:
         raise CustomSignalValidationError("ACTION_INVALID")
     alert = normalize_alert(raw_alert)
+    if action == "EDIT":
+        if alert.get("alert_type") != "CUSTOM_PLAN":
+            raise CustomSignalValidationError("EDIT_CUSTOM_PLAN_ONLY")
+        record = _signal_record(root, str(alert["id"]))
+        if record is None:
+            raise CustomSignalValidationError("EDIT_TARGET_NOT_FOUND")
+        if record.get("alert_type") != "CUSTOM_PLAN":
+            raise CustomSignalValidationError("EDIT_CUSTOM_PLAN_ONLY")
+        if str(record.get("symbol") or "") != str(alert.get("symbol") or ""):
+            raise CustomSignalValidationError("EDIT_SYMBOL_IMMUTABLE")
+        if str(record.get("state") or "") != "ARMED" or int(record.get("trigger_count") or 0) != 0:
+            raise CustomSignalValidationError("EDIT_NOT_ALLOWED_AFTER_TRIGGER")
+        if bool(record.get("presentation_hidden")):
+            raise CustomSignalValidationError("EDIT_HIDDEN_ALERT")
     event = {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -312,6 +427,8 @@ def enqueue(root: Path, *, action: str, raw_alert: Any) -> dict[str, Any]:
 def feed(root: Path, *, limit: int = 20) -> dict[str, Any]:
     limit = max(1, min(int(limit), 100))
     path = root / "latest_feed.json"
+    active_alerts = _editable_alert_rows(root, limit=100)
+    alert_states = _manual_alert_states(root, limit=500)
     if not path.exists():
         return {
             "model": "SPOT_V4_CUSTOM_SIGNAL_FEED_V1",
@@ -319,6 +436,9 @@ def feed(root: Path, *, limit: int = 20) -> dict[str, Any]:
             "status": "EMPTY",
             "updated_at": None,
             "rows": [],
+            "active_alerts": active_alerts,
+            "active_alert_count": len(active_alerts),
+            "alert_states": alert_states,
             "evaluation": {},
             "decision_authority": "NONE",
             "execution_effect": "NONE",
@@ -332,4 +452,7 @@ def feed(root: Path, *, limit: int = 20) -> dict[str, Any]:
         raise CustomSignalValidationError("CUSTOM_SIGNAL_FEED_AUTHORITY_INVALID")
     payload = deepcopy(payload)
     payload["rows"] = list(payload.get("rows") or [])[:limit]
+    payload["active_alerts"] = active_alerts
+    payload["active_alert_count"] = len(active_alerts)
+    payload["alert_states"] = alert_states
     return payload

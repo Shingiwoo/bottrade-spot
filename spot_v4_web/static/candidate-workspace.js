@@ -12,8 +12,12 @@ const workspaceState = {
     rows: [],
     pollTimer: null,
     pollInFlight: false,
+    serverRehydrateTimer: null,
+    serverRehydrateInFlight: false,
     validatedCustomPlan: null,
     customValidationSeq: 0,
+    editingCustomAlertId: null,
+    editingCustomPlanBase: null,
   },
 };
 
@@ -621,6 +625,7 @@ function loadAllCharts(symbol, selectionVersion) {
 const ALERT_STORAGE_KEY = "spot_v4_alert1_rows_v1";
 const ALERT_SCHEMA_VERSION = "1.0.0";
 const ALERT_POLL_MS = 5000;
+const ALERT_SERVER_REHYDRATE_MS = 15000;
 const ALERT_MAX_ROWS = 50;
 const ALERT_MAX_ARMED = 20;
 const ALERT_MAX_ACTIVE_SYMBOLS = 8;
@@ -1175,8 +1180,13 @@ function renderAlertRows() {
       const stateClass = String(row.status || "").toLowerCase();
       const triggerText = Number(row.trigger_count || 0) > 0 ? " · triggers " + Number(row.trigger_count) : "";
       const evalText = row.last_eval_result ? row.last_eval_result : "NOT_EVALUATED";
+      const editAction = row.status === "ARMED"
+        && row.alert_type === "CUSTOM_PLAN"
+        && Number(row.trigger_count || 0) === 0
+        ? '<button class="alert-action-icon edit" type="button" data-alert-edit="' + escapeHtml(row.id) + '" aria-label="Edit Custom Plan" title="Edit Custom Plan"><span aria-hidden="true">✎</span></button>'
+        : '';
       const actions = row.status === "ARMED"
-        ? '<button class="btn secondary" type="button" data-alert-cancel="' + escapeHtml(row.id) + '">Cancel</button>'
+        ? editAction + '<button class="btn secondary" type="button" data-alert-cancel="' + escapeHtml(row.id) + '">Cancel</button>'
         : '<button class="alert-action-icon delete" type="button" data-alert-delete="' + escapeHtml(row.id) + '" aria-label="Delete saved alert">' +
             '<img src="/static/icons/trash3.svg" alt="">' +
           '</button>';
@@ -1207,6 +1217,210 @@ function renderAlertRows() {
   $("alertEngineStatus").textContent =
     armed + " armed · " + triggered + " triggered · " + staleSkipped +
     " stale-skipped · poll " + (ALERT_POLL_MS / 1000) + "s · tab must remain open";
+}
+
+function editableCustomPlanShape(plan) {
+  return {
+    schema:CUSTOM_PLAN_SCHEMA,
+    symbol:String(plan?.symbol || ""),
+    side:String(plan?.side || "LONG"),
+    timeframe:String(plan?.timeframe || "15M"),
+    entry:{
+      type:"ZONE",
+      low:Number(plan?.entry?.low),
+      high:Number(plan?.entry?.high),
+    },
+    conditions:JSON.parse(JSON.stringify(plan?.conditions || {all:[]})),
+    invalidation:Number(plan?.invalidation),
+    targets:(plan?.targets || []).map(Number),
+    expires_in_hours:Number(plan?.expires_in_hours),
+    repeat:Boolean(plan?.repeat),
+    note:String(plan?.note || ""),
+  };
+}
+
+function fillEditCustomPlanForm(plan) {
+  $("editCustomSymbol").value = plan.symbol || "";
+  $("editCustomSide").value = plan.side || "LONG";
+  $("editCustomTimeframe").value = plan.timeframe || "15M";
+  $("editCustomEntryLow").value = Number.isFinite(Number(plan?.entry?.low)) ? String(plan.entry.low) : "";
+  $("editCustomEntryHigh").value = Number.isFinite(Number(plan?.entry?.high)) ? String(plan.entry.high) : "";
+  $("editCustomInvalidation").value = Number.isFinite(Number(plan?.invalidation)) ? String(plan.invalidation) : "";
+  $("editCustomExpiresHours").value = Number.isFinite(Number(plan?.expires_in_hours)) ? String(plan.expires_in_hours) : "8";
+  $("editCustomRepeat").checked = Boolean(plan?.repeat);
+  $("editCustomTargets").value = (plan?.targets || []).join(", ");
+  $("editCustomNote").value = String(plan?.note || "");
+  $("editCustomConditions").textContent = JSON.stringify(plan?.conditions || {all:[]}, null, 2);
+}
+
+function editCustomTargetsFromText(value) {
+  return String(value || "")
+    .split(/[s,;]+/)
+    .map(item => item.trim())
+    .filter(Boolean)
+    .map(Number);
+}
+
+function buildEditCustomPlanFromForm() {
+  const base = workspaceState.alerts.editingCustomPlanBase;
+  if (!base) return {ok:false,error:"EDIT_BASE_MISSING"};
+  const raw = {
+    schema:CUSTOM_PLAN_SCHEMA,
+    symbol:String($("editCustomSymbol").value || ""),
+    side:String($("editCustomSide").value || ""),
+    timeframe:String($("editCustomTimeframe").value || ""),
+    entry:{
+      type:"ZONE",
+      low:Number($("editCustomEntryLow").value),
+      high:Number($("editCustomEntryHigh").value),
+    },
+    conditions:JSON.parse(JSON.stringify(base.conditions || {all:[]})),
+    invalidation:Number($("editCustomInvalidation").value),
+    targets:editCustomTargetsFromText($("editCustomTargets").value),
+    expires_in_hours:Number($("editCustomExpiresHours").value),
+    repeat:$("editCustomRepeat").checked === true,
+    note:String($("editCustomNote").value || ""),
+  };
+  return validateCustomPlanObject(raw);
+}
+
+function openEditCustomPlan(id) {
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (
+    !row
+    || row.alert_type !== "CUSTOM_PLAN"
+    || row.status !== "ARMED"
+    || Number(row.trigger_count || 0) !== 0
+  ) return;
+
+  const raw = editableCustomPlanShape(row.custom_plan || {});
+  const validated = validateCustomPlanObject(raw);
+  if (!validated.ok) {
+    $("alertEngineStatus").textContent = "EDIT BLOCKED · " + validated.error;
+    return;
+  }
+  const plan = editableCustomPlanShape(validated.plan);
+  workspaceState.alerts.editingCustomAlertId = row.id;
+  workspaceState.alerts.editingCustomPlanBase = plan;
+  fillEditCustomPlanForm(plan);
+  $("editCustomPlanJson").value = JSON.stringify(plan, null, 2);
+  $("editCustomPlanStatus").textContent = "READY · ARMED / UNTRIGGERED";
+  $("editCustomPlanMeta").textContent =
+    [row.public_signal_id || row.id, row.symbol, "revision " + Number(row.edit_revision || 0), "server guarded"]
+      .join(" · ");
+  openWorkspaceModal("editCustomPlanModal", "#editCustomEntryLow");
+}
+
+function applyEditCustomPlanJson() {
+  const id = workspaceState.alerts.editingCustomAlertId;
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (!row) return;
+  const parsed = parseAndValidateCustomPlan($("editCustomPlanJson").value);
+  if (!parsed.ok) {
+    $("editCustomPlanStatus").textContent = "JSON REJECTED · " + parsed.error;
+    return;
+  }
+  if (parsed.plan.symbol !== row.symbol) {
+    $("editCustomPlanStatus").textContent = "JSON REJECTED · SYMBOL_IMMUTABLE";
+    return;
+  }
+  const plan = editableCustomPlanShape(parsed.plan);
+  workspaceState.alerts.editingCustomPlanBase = plan;
+  fillEditCustomPlanForm(plan);
+  $("editCustomPlanJson").value = JSON.stringify(plan, null, 2);
+  $("editCustomPlanStatus").textContent = "JSON APPLIED · REVIEW THEN SAVE";
+}
+
+async function saveEditedCustomPlan() {
+  const id = workspaceState.alerts.editingCustomAlertId;
+  const row = workspaceState.alerts.rows.find(item => item.id === id);
+  if (
+    !row
+    || row.alert_type !== "CUSTOM_PLAN"
+    || row.status !== "ARMED"
+    || Number(row.trigger_count || 0) !== 0
+  ) {
+    $("editCustomPlanStatus").textContent = "EDIT BLOCKED · ALERT_NOT_EDITABLE";
+    return;
+  }
+
+  const built = buildEditCustomPlanFromForm();
+  if (!built.ok) {
+    $("editCustomPlanStatus").textContent = "EDIT REJECTED · " + built.error;
+    return;
+  }
+  const plan = built.plan;
+  if (plan.symbol !== row.symbol) {
+    $("editCustomPlanStatus").textContent = "EDIT REJECTED · SYMBOL_IMMUTABLE";
+    return;
+  }
+
+  $("saveEditCustomPlanBtn").disabled = true;
+  $("editCustomPlanStatus").textContent = "VALIDATING FRESH SOURCES…";
+  try {
+    const snapshotPromise = fetchAlertSnapshot(plan.symbol);
+    const chartIntervals = customPlanChartIntervals(plan);
+    const chartsPromise = Promise.all(chartIntervals.map(async interval => [
+      plan.symbol + "|" + interval,
+      await fetchCustomChartSnapshot(plan.symbol, interval),
+    ]));
+    const [snapshot, chartPairs] = await Promise.all([snapshotPromise, chartsPromise]);
+
+    const marketPrice = Number(snapshot?.market?.price);
+    if (snapshot?.market?.stale !== false || !(marketPrice > 0)) {
+      throw new Error("STALE_OR_INVALID_MARKET_SOURCE");
+    }
+    const needsBs = plan.conditions.all.some(condition => condition.type === "BS_STATUS_IN");
+    if (needsBs && snapshot?.bs?.stale !== false) throw new Error("STALE_BS_SOURCE");
+
+    const current = evaluateCustomPlan(
+      {symbol:plan.symbol, alert_type:"CUSTOM_PLAN", custom_plan:plan, baseline_price:marketPrice},
+      snapshot,
+      new Map(chartPairs),
+      Date.now()
+    );
+    if (!current.ok) throw new Error("CUSTOM_SOURCE_UNAVAILABLE_" + String(current.reason || "UNKNOWN"));
+    if (current.value) throw new Error("CUSTOM_CONDITION_ALREADY_TRUE");
+
+    const nowMs = Date.now();
+    const expiresSeconds = Math.round(Number(plan.expires_in_hours) * 3600);
+    const updated = {
+      ...row,
+      custom_plan:plan,
+      repeat:plan.repeat,
+      armed_at:new Date(nowMs).toISOString(),
+      expires_in_seconds:expiresSeconds,
+      expires_at_ms:nowMs + expiresSeconds * 1000,
+      expires_at:new Date(nowMs + expiresSeconds * 1000).toISOString(),
+      baseline_price:marketPrice,
+      arm_price:marketPrice,
+      arm_bs_state:snapshot?.bs?.state || "UNKNOWN",
+      trigger_count:0,
+      latched:false,
+      last_eval_at:null,
+      last_eval_result:"EDIT_VALIDATED_WAITING",
+      last_condition_detail:current.details || [],
+      server_sync_state:"EDIT_PENDING",
+      pending_edit_revision:Number(row.edit_revision || 0) + 1,
+    };
+
+    const synced = await syncManualAlertServer(updated, "EDIT");
+    if (!synced) throw new Error(updated.server_sync_error || "EDIT_SYNC_FAILED");
+    updated.server_sync_state = "QUEUED_EDIT";
+
+    const index = workspaceState.alerts.rows.findIndex(item => item.id === row.id);
+    if (index >= 0) workspaceState.alerts.rows[index] = updated;
+    workspaceState.alerts.editingCustomPlanBase = editableCustomPlanShape(plan);
+    persistAlertRows();
+    renderAlertRows();
+    $("editCustomPlanJson").value = JSON.stringify(editableCustomPlanShape(plan), null, 2);
+    $("editCustomPlanStatus").textContent = "EDIT QUEUED · SERVER WILL REVALIDATE";
+    setTimeout(() => void rehydrateActiveAlertsFromServer(), 5000);
+  } catch (err) {
+    $("editCustomPlanStatus").textContent = "EDIT REJECTED · " + String(err?.message || err);
+  } finally {
+    $("saveEditCustomPlanBtn").disabled = false;
+  }
 }
 
 async function requestWebNotificationPermission() {
@@ -1308,7 +1522,7 @@ function markExpiredAlerts(nowMs=Date.now()) {
 }
 
 async function syncManualAlertServer(row, action) {
-  if (!row || !["UPSERT","BROWSER_TRIGGER","CANCEL","DELETE"].includes(action)) return false;
+  if (!row || !["UPSERT","EDIT","BROWSER_TRIGGER","CANCEL","DELETE"].includes(action)) return false;
   try {
     const response = await fetch("/api/v2/custom-signal/manual-event", {
       method:"POST",
@@ -1330,10 +1544,92 @@ async function syncManualAlertServer(row, action) {
   }
 }
 
-function syncExistingManualAlertsToServer() {
+function syncExistingManualAlertsToServer(serverIds=new Set()) {
   for (const row of workspaceState.alerts.rows) {
-    if (row?.status === "ARMED") void syncManualAlertServer(row, "UPSERT");
+    if (row?.status === "ARMED" && !serverIds.has(row.id)) {
+      void syncManualAlertServer(row, "UPSERT");
+    }
   }
+}
+
+async function fetchServerAlertMirror() {
+  const response = await fetch("/api/v2/custom-signal/feed?limit=100", {cache:"no-store"});
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload?.detail || ("HTTP_" + response.status));
+  if (
+    payload?.decision_authority !== "NONE"
+    || payload?.execution_effect !== "NONE"
+    || payload?.signal_dev_mixed !== false
+    || !Array.isArray(payload?.active_alerts)
+  ) throw new Error("ACTIVE_ALERT_MIRROR_AUTHORITY_INVALID");
+  return payload;
+}
+
+async function rehydrateActiveAlertsFromServer({syncLocal=false}={}) {
+  if (workspaceState.alerts.serverRehydrateInFlight) return false;
+  workspaceState.alerts.serverRehydrateInFlight = true;
+  try {
+    const payload = await fetchServerAlertMirror();
+    const active = payload.active_alerts || [];
+    const states = payload.alert_states && typeof payload.alert_states === "object"
+      ? payload.alert_states : {};
+    const byId = new Map(workspaceState.alerts.rows.map(row => [row.id, row]));
+
+    for (const [id, state] of Object.entries(states)) {
+      if (!byId.has(id)) continue;
+      if (String(state?.state || "") !== "ARMED" || state?.presentation_hidden === true) {
+        byId.delete(id);
+      }
+    }
+
+    for (const serverRow of active) {
+      if (!serverRow || typeof serverRow.id !== "string") continue;
+      const local = byId.get(serverRow.id);
+      if (
+        local?.server_sync_state === "QUEUED_EDIT"
+        && Number(serverRow.edit_revision || 0) < Number(local.pending_edit_revision || 0)
+      ) {
+        continue;
+      }
+      const merged = {
+        ...(local || {}),
+        ...serverRow,
+        notification_permission:
+          local?.notification_permission && local.notification_permission !== "SERVER_REHYDRATED"
+            ? local.notification_permission
+            : (serverRow.notification_permission || "SERVER_REHYDRATED"),
+        server_sync_state:"SERVER_DURABLE",
+      };
+      if (alertRowActiveForWorkspace(merged)) byId.set(merged.id, merged);
+    }
+
+    workspaceState.alerts.rows = [...byId.values()]
+      .filter(alertRowActiveForWorkspace)
+      .sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+      .slice(0, ALERT_MAX_ROWS);
+    persistAlertRows();
+    renderAlertRows();
+
+    if (syncLocal) {
+      const serverIds = new Set(active.map(row => row?.id).filter(Boolean));
+      syncExistingManualAlertsToServer(serverIds);
+    }
+    return true;
+  } catch (err) {
+    const target = $("alertEngineStatus");
+    if (target) target.textContent = "SERVER REHYDRATE ERROR · " + String(err?.message || err);
+    return false;
+  } finally {
+    workspaceState.alerts.serverRehydrateInFlight = false;
+  }
+}
+
+function scheduleAlertServerRehydrate() {
+  clearInterval(workspaceState.alerts.serverRehydrateTimer);
+  workspaceState.alerts.serverRehydrateTimer = setInterval(
+    () => void rehydrateActiveAlertsFromServer(),
+    ALERT_SERVER_REHYDRATE_MS
+  );
 }
 
 function triggerAlert(row, snapshot, nowMs) {
@@ -1765,6 +2061,11 @@ $("alertValue2").addEventListener("input", renderAlertDraftPreview);
 $("alertExpiry").addEventListener("change", renderAlertDraftPreview);
 $("alertRepeat").addEventListener("change", renderAlertDraftPreview);
 $("alertRows").addEventListener("click", event => {
+  const edit = event.target.closest("[data-alert-edit]");
+  if (edit) {
+    openEditCustomPlan(edit.dataset.alertEdit);
+    return;
+  }
   const cancel = event.target.closest("[data-alert-cancel]");
   if (cancel) {
     void cancelAlert(cancel.dataset.alertCancel);
@@ -1772,6 +2073,12 @@ $("alertRows").addEventListener("click", event => {
   }
   const remove = event.target.closest("[data-alert-delete]");
   if (remove) deleteAlert(remove.dataset.alertDelete);
+});
+
+$("applyEditCustomJsonBtn").addEventListener("click", applyEditCustomPlanJson);
+$("saveEditCustomPlanBtn").addEventListener("click", () => void saveEditedCustomPlan());
+$("editCustomPlanJson").addEventListener("input", () => {
+  $("editCustomPlanStatus").textContent = "JSON CHANGED · APPLY JSON BEFORE SAVE";
 });
 
 document.querySelectorAll("[data-modal-close]").forEach(button => {
@@ -1786,6 +2093,7 @@ $("openCandidateDetailBtn").addEventListener("click", () => {
 $("openAlertModalBtn").addEventListener("click", () => {
   selectAlertTab(workspaceState.alerts.rows.length ? "saved" : "create");
   openWorkspaceModal("alertModal", "[data-alert-tab].is-active");
+  void rehydrateActiveAlertsFromServer({syncLocal:true});
 });
 
 document.querySelectorAll("[data-alert-tab]").forEach(button => {
@@ -1797,11 +2105,14 @@ enhanceUiSelects();
 loadAlertRows();
 markExpiredAlerts();
 persistAlertRows();
-syncExistingManualAlertsToServer();
 configureAlertForm();
 renderAlertRows();
 scheduleAlertPolling();
-void evaluateAlertEngine();
+scheduleAlertServerRehydrate();
+void (async () => {
+  await rehydrateActiveAlertsFromServer({syncLocal:true});
+  await evaluateAlertEngine();
+})();
 
 const initialParams = new URLSearchParams(window.location.search);
 const initialSymbol = initialParams.get("symbol");

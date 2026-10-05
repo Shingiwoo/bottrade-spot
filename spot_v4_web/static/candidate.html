@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Candidate Workspace · Unified BS</title>
   <link rel="stylesheet" href="/static/app.css?v=10a41">
-  <link rel="stylesheet" href="/static/candidate-workspace.css?v=lwc1a1">
+  <link rel="stylesheet" href="/static/candidate-workspace.css?v=lwc1a2">
 </head>
 <body>
   <div class="shell candidate-workspace-shell">
@@ -248,6 +248,92 @@
       </section>
     </div>
 
+    <div id="editCustomPlanModal" class="workspace-modal" role="dialog" aria-modal="true"
+         aria-labelledby="editCustomPlanTitle" hidden>
+      <button class="workspace-modal-backdrop" type="button" data-modal-close="editCustomPlanModal" aria-label="Close edit custom plan"></button>
+      <section class="workspace-modal-card workspace-modal-card-detail">
+        <header class="workspace-modal-head">
+          <div>
+            <div class="eyebrow">CUSTOM · ARMED ONLY · SERVER GUARDED</div>
+            <h2 id="editCustomPlanTitle">Edit Custom Plan</h2>
+            <p class="muted">Hanya CUSTOM_PLAN yang masih ARMED dan belum pernah trigger. Save melakukan validasi ulang + fresh market check.</p>
+          </div>
+          <button class="icon-btn" type="button" data-modal-close="editCustomPlanModal" aria-label="Close edit custom plan">
+            <img src="/static/icons/x-lg.svg" alt="">
+          </button>
+        </header>
+        <div class="workspace-modal-body">
+          <div id="editCustomPlanMeta" class="candidate-alert-engine-status">—</div>
+
+          <form id="editCustomPlanForm" class="custom-plan-edit-form" novalidate>
+            <label>Symbol
+              <input id="editCustomSymbol" type="text" readonly>
+            </label>
+            <label>Side
+              <select id="editCustomSide">
+                <option value="LONG">LONG</option>
+                <option value="SHORT">SHORT</option>
+              </select>
+            </label>
+            <label>Timeframe
+              <select id="editCustomTimeframe">
+                <option value="5M">5M</option>
+                <option value="15M">15M</option>
+                <option value="30M">30M</option>
+                <option value="1H">1H</option>
+                <option value="4H">4H</option>
+                <option value="1D">1D</option>
+              </select>
+            </label>
+            <label>Entry Low
+              <input id="editCustomEntryLow" type="number" min="0" step="any">
+            </label>
+            <label>Entry High
+              <input id="editCustomEntryHigh" type="number" min="0" step="any">
+            </label>
+            <label>Invalidation / SL
+              <input id="editCustomInvalidation" type="number" min="0" step="any">
+            </label>
+            <label>Expires (hours)
+              <input id="editCustomExpiresHours" type="number" min="0.25" max="72" step="0.25">
+            </label>
+            <label class="edit-custom-repeat">
+              <input id="editCustomRepeat" type="checkbox">
+              Repeat
+            </label>
+            <label class="custom-plan-edit-wide">Targets · comma / newline
+              <textarea id="editCustomTargets" rows="3" spellcheck="false"></textarea>
+            </label>
+            <label class="custom-plan-edit-wide">Note
+              <textarea id="editCustomNote" rows="2"></textarea>
+            </label>
+            <div class="custom-plan-edit-wide">
+              <div class="eyebrow">CONDITIONS</div>
+              <pre id="editCustomConditions" class="candidate-alert-json">{}</pre>
+              <small class="muted">Form mempertahankan conditions saat ini. Untuk mengubah conditions gunakan Advanced JSON.</small>
+            </div>
+          </form>
+
+          <details class="custom-plan-edit-json">
+            <summary>Advanced JSON</summary>
+            <label class="candidate-custom-plan-input">
+              Editable Custom Plan JSON
+              <textarea id="editCustomPlanJson" rows="12" spellcheck="false"></textarea>
+            </label>
+            <div class="candidate-custom-plan-actions">
+              <button id="applyEditCustomJsonBtn" class="btn secondary" type="button">Apply JSON to Form</button>
+              <span class="performance-note">strict schema validation</span>
+            </div>
+          </details>
+
+          <div class="candidate-custom-plan-actions">
+            <button id="saveEditCustomPlanBtn" class="btn primary" type="button">SAVE EDIT</button>
+            <span id="editCustomPlanStatus" class="performance-note">READY</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div id="candidateDetailModal" class="workspace-modal" role="dialog" aria-modal="true"
          aria-labelledby="candidateDetailSummary" hidden>
       <button class="workspace-modal-backdrop" type="button" data-modal-close="candidateDetailModal" aria-label="Close candidate detail"></button>
@@ -382,6 +468,6 @@
     </footer>
   </div>
   <script src="/static/vendor/lightweight-charts/lightweight-charts-5.2.1.standalone.production.js?v=5.2.1"></script>
-  <script src="/static/candidate-workspace.js?v=alert3a3"></script>
+  <script src="/static/candidate-workspace.js?v=alert3a4"></script>
 </body>
 </html>

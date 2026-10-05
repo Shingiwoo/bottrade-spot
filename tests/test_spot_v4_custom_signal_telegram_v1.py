@@ -680,3 +680,85 @@ def test_timeout_telegram_edits_prior_event_but_never_creates_terminal_only_mess
         assert calls[-1][1]["message_id"]==777
         assert "TIMEOUT AFTER TP" in calls[-1][1]["text"]
         assert "Lifecycle Close" in calls[-1][1]["text"]
+
+
+def test_feed_rehydrates_server_armed_custom_alerts_and_state_map():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+        (root/"signals").mkdir(parents=True,exist_ok=True)
+        M._atomic(root/"signals"/"fixture-1.json",record)
+
+        payload=feed(root,limit=100)
+        assert payload["active_alert_count"]==1
+        row=payload["active_alerts"][0]
+        assert row["id"]=="fixture-1"
+        assert row["alert_type"]=="CUSTOM_PLAN"
+        assert row["status"]=="ARMED"
+        assert row["editable"] is True
+        assert row["server_sync_state"]=="SERVER_DURABLE"
+        assert payload["alert_states"]["fixture-1"]["state"]=="ARMED"
+
+
+def test_edit_intake_guard_allows_armed_custom_and_rejects_after_trigger():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+        (root/"signals").mkdir(parents=True,exist_ok=True)
+        M._atomic(root/"signals"/"fixture-1.json",record)
+
+        edited=manual_alert("CUSTOM_PLAN","LONG")
+        edited["custom_plan"]["entry"]={"type":"ZONE","low":101.0,"high":102.0}
+        edited["custom_plan"]["invalidation"]=96.0
+        edited["custom_plan"]["targets"]=[111.0,121.0]
+        event=enqueue(root,action="EDIT",raw_alert=edited)
+        assert event["action"]=="EDIT"
+
+        record["state"]="OPEN"
+        record["trigger_count"]=1
+        M._atomic(root/"signals"/"fixture-1.json",record)
+        try:
+            enqueue(root,action="EDIT",raw_alert=edited)
+        except CustomSignalValidationError as exc:
+            assert str(exc)=="EDIT_NOT_ALLOWED_AFTER_TRIGGER"
+        else:
+            raise AssertionError("triggered Custom Plan edit was accepted")
+
+
+def test_tracker_edit_updates_armed_plan_without_new_public_id():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
+        record=M._new_record(root,alert,now=datetime(2026,10,3,tzinfo=UTC))
+        public_id=record["public_signal_id"]
+        (root/"signals").mkdir(parents=True,exist_ok=True)
+        M._atomic(root/"signals"/"fixture-1.json",record)
+
+        edited=manual_alert("CUSTOM_PLAN","LONG")
+        edited["armed_at"]="2026-10-03T01:00:00Z"
+        edited["expires_at"]="2026-10-03T09:00:00Z"
+        edited["arm_price"]=101.5
+        edited["baseline_price"]=101.5
+        edited["custom_plan"]["entry"]={"type":"ZONE","low":101.0,"high":102.0}
+        edited["custom_plan"]["invalidation"]=96.0
+        edited["custom_plan"]["targets"]=[111.0,121.0]
+        enqueue(root,action="EDIT",raw_alert=edited)
+
+        events=M._consume_intake(root,now=datetime(2026,10,3,1,0,tzinfo=UTC))
+        stored=json.loads((root/"signals"/"fixture-1.json").read_text())
+        assert any(x["event"]=="CUSTOM_SIGNAL_EDITED" for x in events)
+        assert stored["public_signal_id"]==public_id
+        assert stored["state"]=="ARMED"
+        assert stored["trigger_count"]==0
+        assert stored["custom_plan"]["entry"]=={"type":"ZONE","low":101.0,"high":102.0}
+        assert stored["targets"][0]["price"]==111.0
+        assert stored["edit_revision"]==1
+        assert stored["last_eval_result"]=="EDITED_WAITING"

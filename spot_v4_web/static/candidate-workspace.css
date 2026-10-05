@@ -1232,3 +1232,94 @@ body.modal-open {
   text-decoration:underline;
   outline:none;
 }
+
+/* P7 active Custom Plan edit + server rehydrate */
+.alert-action-icon.edit {
+  font-size:16px;
+  line-height:1;
+  color:var(--text);
+  font-weight:900;
+}
+
+.alert-action-icon.edit:hover,
+.alert-action-icon.edit:focus-visible {
+  border-color:rgba(102,217,239,.55);
+  background:rgba(102,217,239,.08);
+  outline:none;
+}
+
+.custom-plan-edit-form {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:9px;
+  margin-top:10px;
+}
+
+.custom-plan-edit-form label {
+  display:grid;
+  gap:5px;
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+}
+
+.custom-plan-edit-form input,
+.custom-plan-edit-form select,
+.custom-plan-edit-form textarea {
+  width:100%;
+  min-width:0;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 9px;
+  background:#0d141d;
+  color:var(--text);
+  font:inherit;
+}
+
+.custom-plan-edit-form textarea {
+  resize:vertical;
+}
+
+.custom-plan-edit-wide {
+  grid-column:1 / -1;
+}
+
+.edit-custom-repeat {
+  align-content:end;
+  grid-template-columns:auto 1fr !important;
+  align-items:center;
+}
+
+.edit-custom-repeat input {
+  width:auto;
+}
+
+.custom-plan-edit-json {
+  margin-top:12px;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:rgba(255,255,255,.015);
+}
+
+.custom-plan-edit-json summary {
+  cursor:pointer;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.04em;
+}
+
+@media (max-width:900px) {
+  .custom-plan-edit-form {
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+@media (max-width:620px) {
+  .custom-plan-edit-form {
+    grid-template-columns:1fr;
+  }
+  .custom-plan-edit-wide {
+    grid-column:1;
+  }
+}
