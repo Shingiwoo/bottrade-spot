@@ -107,3 +107,27 @@ FPI-8 cutover provenance V2 preserves exact-SHA deployment while removing this f
 If the requested SHA equals current main, it passes directly as `SOURCE_MAIN_RELATION=EXACT_CURRENT_MAIN`. If main advanced only outside deployment scope, it passes as `SOURCE_MAIN_RELATION=ANCESTOR_DEPLOY_SCOPE_IDENTICAL`. Any runtime/deploy-scope divergence fails closed.
 
 This remains consistent with the repository Git-first invariant: production is activated from an immutable reviewed exact SHA with runtime parity and receipt. It does not permit deployment from an unmerged/divergent SHA.
+
+## Failed cutover 7316f845 — root cause and repair
+
+The exact-SHA FPI-8 cutover at `7316f845df4e050b011a876c62bd57a639f37d51` passed provenance, safety, 47/47 stage parity, read-only FPI preflight, immutable release parity, atomic symlink cutover, and the first compact observer freshness check. It then rolled back with `FAILED_RC=1` before `focused-events.after.json` was created.
+
+### Root cause
+
+`focused_observe_once()` atomically writes `intelligence_latest.json` and returns. The observer thread then calls `record_material_events()`, which separately atomically writes `live_alert_events.json`. The cutover acceptance considered a fresh compact snapshot sufficient to immediately require the event store. Therefore the HTTP endpoint could report `FRESH` while the event projector was still completing its first write.
+
+The original rollback sequence had a second race: it removed/restored `live_alert_events.json` before restarting the service. The still-running FPI-8 observer thread could recreate the file after cleanup. That occurred in this failed cutover: production returned to FPI-7, while a root-owned event-store residue remained.
+
+FPI-7 runtime `896042be666256096234769a5b7615f75bbe8331` does not contain `focused_position_events.py`, does not import the event projector, and its JS does not contain `FOCUSED_POSITION_EVENT`; therefore that file is classified as failed-cutover residue, not valid FPI-7 production state.
+
+### Repair
+
+1. Acceptance now waits up to 30 seconds for a readable event projection with model `SPOT_V4_FOCUSED_POSITION_EVENT_PROJECTION_SHADOW_V1`, `shadow_only=true`, `decision_authority=NONE_CANONICAL`, and `execution_effect=NONE` before continuing.
+2. Automatic rollback switches the presentation symlink, restarts the Web service to terminate the FPI-8 writer, and only then restores/removes event-store state.
+3. The generated manual rollback script uses the same kill-writer-before-cleanup ordering.
+4. If an event store exists while the active presentation has no FPI-8 event module, it is preserved in the deployment audit directory, classified as orphan residue, and removed before the new cutover.
+5. First-cycle no-false-alert checks remain unchanged: when there is no valid prior FPI-8 event state, `event_count=0` and `new_event_count=0` are still required.
+
+### Validation
+
+Targeted regression including FPI-6/FPI-7/FPI-8 observer, event projection, provenance guard, and new cutover-race contracts: **47/47 PASS**. `bash -n` and `git diff --check` pass.

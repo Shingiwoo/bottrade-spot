@@ -58,11 +58,19 @@ OLD="$(readlink -f "$CURRENT" || true)"
 OLD_CUSTOM="$(readlink -f "$CUSTOM_CURRENT" || true)"
 CUTOVER_STARTED=0
 EVENT_FILE_EXISTED=0
+EVENT_FILE_ORPHANED=0
 
 mkdir -p "$DEPLOY_DIR"
 if [[ -f "$FOCUSED_EVENT_FILE" ]]; then
   cp -a "$FOCUSED_EVENT_FILE" "$DEPLOY_DIR/live_alert_events.before.json"
-  EVENT_FILE_EXISTED=1
+  if [[ -f "$OLD/spot_v4_web/focused_position_events.py" ]]; then
+    EVENT_FILE_EXISTED=1
+  else
+    # A pre-existing event store is not production-owned when the active
+    # presentation does not contain FPI-8. Preserve it for audit, but treat
+    # it as failed-cutover residue rather than valid rollback state.
+    EVENT_FILE_ORPHANED=1
+  fi
 fi
 : > "$RECEIPT"
 exec > >(tee -a "$RECEIPT") 2>&1
@@ -70,6 +78,32 @@ exec > >(tee -a "$RECEIPT") 2>&1
 wait_health() {
   for _ in $(seq 1 30); do
     curl -fsS --max-time 3 http://127.0.0.1:8877/health >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+wait_fpi8_event_store() {
+  for _ in $(seq 1 30); do
+    if [[ -f "$FOCUSED_EVENT_FILE" ]] && "$PY" - "$FOCUSED_EVENT_FILE" <<'PY_EVENT_READY'
+import json,sys
+try:
+    x=json.load(open(sys.argv[1]))
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(1)
+if x.get("model") != "SPOT_V4_FOCUSED_POSITION_EVENT_PROJECTION_SHADOW_V1":
+    raise SystemExit(1)
+if x.get("shadow_only") is not True:
+    raise SystemExit(1)
+if x.get("decision_authority") != "NONE_CANONICAL":
+    raise SystemExit(1)
+if x.get("execution_effect") != "NONE":
+    raise SystemExit(1)
+raise SystemExit(0)
+PY_EVENT_READY
+    then
+      return 0
+    fi
     sleep 1
   done
   return 1
@@ -84,12 +118,14 @@ rollback() {
     echo "=== AUTO ROLLBACK ==="
     ln -sfn "$OLD" "$CURRENT.rollback"
     mv -Tf "$CURRENT.rollback" "$CURRENT"
+    # Kill the FPI-8 writer before restoring/removing event state. Otherwise
+    # the old observer thread can recreate live_alert_events.json after cleanup.
+    systemctl restart fresh-rotation-web.service
     if [[ "$EVENT_FILE_EXISTED" -eq 1 && -f "$DEPLOY_DIR/live_alert_events.before.json" ]]; then
       cp -a "$DEPLOY_DIR/live_alert_events.before.json" "$FOCUSED_EVENT_FILE"
     else
       rm -f "$FOCUSED_EVENT_FILE"
     fi
-    systemctl restart fresh-rotation-web.service
     wait_health || true
     echo "FINAL_STATUS=FAIL_FPI8_FOCUSED_EVENTS_LIVE_ALERT_ROLLED_BACK"
     echo "RESTORED_PRESENTATION=$OLD"
@@ -404,12 +440,12 @@ EVENT_BACKUP="$DEPLOY_DIR/live_alert_events.before.json"
 [[ -d "\$OLD" ]]
 ln -sfn "\$OLD" "\$CURRENT.rollback"
 mv -Tf "\$CURRENT.rollback" "\$CURRENT"
+systemctl restart fresh-rotation-web.service
 if [[ "\$EVENT_FILE_EXISTED" -eq 1 && -f "\$EVENT_BACKUP" ]]; then
   cp -a "\$EVENT_BACKUP" "\$FOCUSED_EVENT_FILE"
 else
   rm -f "\$FOCUSED_EVENT_FILE"
 fi
-systemctl restart fresh-rotation-web.service
 for _ in \$(seq 1 30); do
   curl -fsS --max-time 3 http://127.0.0.1:8877/health >/dev/null 2>&1 && break
   sleep 1
@@ -420,6 +456,11 @@ echo "ROLLBACK_FPI8_FOCUSED_EVENTS_LIVE_ALERT=PASS"
 echo "RESTORED_PRESENTATION=\$OLD"
 EOF2
 chmod 0700 "$ROLLBACK"
+
+if [[ "$EVENT_FILE_ORPHANED" -eq 1 ]]; then
+  rm -f "$FOCUSED_EVENT_FILE"
+  echo "PREEXISTING_FPI8_EVENT_RESIDUE_CLEANED=YES"
+fi
 
 echo
 echo "=== 6. ATOMIC PRESENTATION CUTOVER ==="
@@ -462,7 +503,8 @@ PY_FOCUSED_WAIT
 done
 [[ "$FOCUSED_OBSERVER_READY" -eq 1 ]]
 echo "FOCUSED_COMPACT_OBSERVER_FIRST_CYCLE=PASS"
-[[ -f "$FOCUSED_EVENT_FILE" ]]
+wait_fpi8_event_store
+echo "FPI8_EVENT_STORE_FIRST_CYCLE_READY=PASS"
 cp -a "$FOCUSED_EVENT_FILE" "$DEPLOY_DIR/focused-events.after.json"
 "$PY" - "$DEPLOY_DIR/focused-events.after.json" "$EVENT_FILE_EXISTED" <<'PY_FPI8_EVENTS'
 import json,sys
