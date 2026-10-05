@@ -1,3 +1,10 @@
+## 2026-10-05 — FPI-6 Focused Position store systemd write-path hotfix
+
+- Diagnosed Add Position OSError as a systemd sandbox issue: fresh-rotation-web.service uses ProtectSystem=strict and did not include the Focused Position registry path in ReadWritePaths.
+- Added a narrow Focused Position Web drop-in granting write access only to `/home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1`.
+- Added an exact-SHA root installer with process-local safe.directory, rollback, service namespace write probe, API read check and BS/PAPER/Custom-Signal/BE safety checks.
+- Hotfix regression passed 17/17; installer undefined uppercase shell variables = 0.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — FPI-6 two-column correction production verified
 
 - Deployed corrected FPI-6 presentation from exact SHA 446ded907496182d0254d53de6c0e850b3a484d7.
