@@ -314,6 +314,12 @@ rank_24h
 rvol_15m
 rvol_1h
 
+taker_imbalance_5m
+taker_imbalance_15m
+taker_imbalance_1h
+flow_acceleration
+normalized_flow_rank
+
 coin_vs_btc_rs
 coin_vs_sector_median_rs
 
@@ -363,6 +369,12 @@ follower_vs_sector_rs
 rs_slope
 
 rvol_change
+taker_imbalance_5m
+taker_imbalance_15m
+taker_imbalance_1h
+flow_acceleration
+flow_persistence
+normalized_flow_rank_change
 price_structure_state
 distance_to_resistance
 distance_from_base
@@ -451,6 +463,109 @@ many members positive
 ```
 
 No fixed threshold is canonical at this stage.
+
+## 9A. Spot taker-flow rotation evidence
+
+Sector Rotation may consume a bounded normalized overlay derived from
+`BINANCE_SPOT_TAKER_FLOW_EVIDENCE_V1`.
+
+This is **aggressor-flow evidence**, not proof of literal net capital transfer.
+
+Required distinction:
+
+```text
+raw taker_delta_quote_usdt
+= useful observability
+
+normalized taker_imbalance_pct
++ quote volume / RVOL
++ liquidity class
+= safer cross-symbol comparison
+```
+
+Do not rank rotation by raw USDT delta alone. Large-cap/liquid symbols naturally
+print much larger notional flow than thin symbols.
+
+Suggested cross-sectional fields:
+
+```text
+taker_imbalance_5m
+taker_imbalance_15m
+taker_imbalance_30m
+taker_imbalance_1h
+
+flow_acceleration
+flow_persistence
+flow_reversal_state
+
+imbalance_percentile
+acceleration_percentile
+rvol_percentile
+liquidity_bucket
+
+normalized_flow_rank
+flow_rank_change
+```
+
+Research objective:
+
+```text
+price has not consumed the move
++
+RS is improving
++
+taker aggression is rotating positive
++
+volume participation is increasing
++
+structure remains valid
++
+room remains available
+```
+
+may define an **EARLY_FOLLOWER research hypothesis**, but never an automatic
+entry.
+
+Example causal transition to study:
+
+```text
+1h sell aggression
+-> 30m sell aggression decelerates
+-> 15m turns positive
+-> 5m buy aggression expands
+-> RS slope improves
+-> micro structure reclaims
+```
+
+The valid conclusion at the evidence layer is:
+
+```text
+TURNING_BUY_AGGRESSION
+```
+
+not:
+
+```text
+SELLER EXHAUSTED = FACT
+BUY NOW
+```
+
+Seller exhaustion remains a BS reasoning hypothesis requiring structure, price
+response, RS and room confirmation.
+
+Initial flow states remain research-only:
+
+```text
+STRONG_BUY_AGGRESSION
+BUY_AGGRESSION
+TURNING_BUY_AGGRESSION
+NEUTRAL
+TURNING_SELL_AGGRESSION
+SELL_AGGRESSION
+STRONG_SELL_AGGRESSION
+```
+
+No threshold is promoted in this documentation PR.
 
 ## 10. Market regime interaction
 
@@ -676,6 +791,15 @@ A new data fetch may be proposed only when AI/SR-R0 proves an evidence gap that 
 - distinguish early follower from weak laggard;
 - no BUY/READY output.
 
+### SR-R2A — Cross-sectional Spot taker-flow transition overlay
+
+- reuse Asset Intelligence / existing BS closed-bar taker-flow evidence;
+- derive normalized 5m / 15m / 30m / 1h imbalance and acceleration ranks;
+- preserve quote-volume, RVOL and liquidity context so thin symbols cannot win on misleading raw delta;
+- freeze exact cross-section snapshot and cutoff before downstream outcome inspection;
+- no new scheduler or market request by default;
+- output is ranking/telemetry evidence only and cannot mutate BS admission, Entry, Qualification or READY.
+
 ### SR-R3 — Rotation lifecycle
 
 - measure transition among EARLY / BROAD / NARROW / MATURE / EXHAUSTED;
@@ -696,7 +820,9 @@ Evaluate whether rotation evidence improves:
 - false-negative explanation;
 - remaining-move calibration;
 - time-to-TP1 / MFE / MAE separation;
-- follower selection quality.
+- follower selection quality
+flow-transition vs non-transition outcome separation
+incremental value of flow after controlling for RS / structure / liquidity.
 
 ### SR-R6 — Independent holdout / forward validation
 
@@ -749,6 +875,9 @@ DO NOT buy Top Gainers automatically
 DO NOT equate 2 green sector coins with broad rotation
 DO NOT choose the smallest market cap automatically
 DO NOT use Volume/MC as bullish proof
+DO NOT call kline taker delta literal net capital inflow/outflow
+DO NOT rank rotation primarily by raw taker-delta USDT
+DO NOT let flow rank become BUY/READY authority
 DO NOT classify "not moved yet" as early follower automatically
 DO NOT create a new MI trading owner
 DO NOT reactivate legacy MI
