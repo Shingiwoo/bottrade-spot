@@ -1,3 +1,10 @@
+## 2026-10-05 — FPI-8 event-store cutover race repair
+
+- Diagnosed failed FPI-8 cutover `7316f845...`: compact focused observer reached FRESH before the event projector finished its first event-store write, so acceptance checked `live_alert_events.json` too early and rolled back.
+- Added bounded event-store readiness wait that validates the FPI-8 shadow authority contract before acceptance copies/validates the store.
+- Reordered automatic and manual rollback to restart/kill the FPI-8 writer before restoring or removing event-store state, preventing post-cleanup recreation.
+- Detects a pre-existing event store as orphan failed-cutover residue when the active presentation does not contain FPI-8; preserves a deployment backup and removes the residue before a new cutover.
+- Targeted FPI regression: 47/47 PASS. Production remained on FPI-7 after the failed attempt.
 ## 2026-10-05 — FPI-8 deploy provenance guard V2
 
 - Replaced the FPI-8 cutover requirement that deploy SHA must equal current `origin/main` with a stricter deployment-scope compatibility rule.
