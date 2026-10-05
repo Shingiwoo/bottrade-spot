@@ -1,3 +1,12 @@
+## 2026-10-05 — FPI-6 canonical cutover V2
+
+- Rebuilt the FPI-6 root deploy script from canonical repository deployment patterns instead of continuing incremental patches.
+- Added root-only, exact-SHA, current-main and clean-source guards.
+- Uses process-local safe.directory after deriving the repo path without Git; git config --global is forbidden.
+- Replaced the previous five-file overlay with exact-SHA git archive staging of the full spot_v4_web tree plus stage/release/runtime parity.
+- Added exact script-blob provenance, immutable release, atomic symlink cutover, prebuilt rollback, deployment receipt, HTTP acceptance and BS/PAPER/Custom-Signal/BE safety checks.
+- Canonical FPI-6 deploy regression plus Weekly Macro safe-directory regression passed 99/99.
+- Earlier FPI-6 deploy commands are retired; both failed attempts were pre-cutover and production remained unchanged.
 ## 2026-10-05 — FPI-6 cutover bootstrap repo-root fix
 
 - Fixed deploy/fpi6_root_web_ui/cutover.sh so it resolves the Git repository from the script location instead of the operator current working directory.

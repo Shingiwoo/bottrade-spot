@@ -243,3 +243,72 @@ before root cutover.
 
 This is a deployment-bootstrap repair only. FPI-6 UI behavior and authority
 boundaries are unchanged.
+
+## Canonical cutover V2 — documentation-aligned repair
+
+The earlier FPI-6 cutover implementation is superseded by V2.
+
+V2 was rebuilt after reviewing the repository deployment governance and the latest proven presentation cutover patterns, including Documentation Sync Policy, Phase 9D, Final Live UI V3, Comparison No-Scroll, Weekly Macro M5, and the dedicated safe-directory regression.
+
+### Why the earlier deploy attempts failed
+
+Two operator attempts failed before runtime mutation:
+
+1. repository discovery depended on the caller working directory;
+2. root Git inspected a deployment worktree before an exact process-local safe-directory boundary was established.
+
+Both failures were PRE-CUTOVER. Production stayed on the previous presentation and fresh-rotation-web.service remained active.
+
+### Canonical V2 bootstrap
+
+```text
+ROOT_REQUIRED
+→ exact 40-char SHA required
+→ derive REPO with cd/pwd before first Git call
+→ process-local safe.directory = exact REPO
+→ verify Git top-level = REPO
+→ verify HEAD = exact SHA
+→ verify worktree and index clean
+→ fetch origin/main
+→ verify origin/main = exact SHA
+→ verify cutover.sh blob belongs to exact SHA
+```
+
+V2 does not use root-global Git configuration and does not call git config --global.
+
+### Exact Git staging
+
+The earlier five-file surgical overlay is retired. V2 stages the full spot_v4_web tree from exact Git blobs:
+
+```text
+git archive <exact SHA> spot_v4_web
+→ full STAGE_PARITY
+→ read-only FPI-6 preflight
+→ immutable release
+→ full RELEASE_PARITY
+→ atomic presentation/current switch
+→ HTTP acceptance
+→ full RUNTIME_SOURCE_PARITY
+```
+
+FPI-2/FPI-3/FPI-4 source files may exist in the immutable release because they are part of exact Git source, but FPI-6 root does not invoke their deep evidence/state path. Root contract remains deep_evidence_loaded=false.
+
+### Atomic cutover and rollback
+
+Rollback is created before the symlink switch. Cutover uses presentation/current.new followed by mv -Tf. If any post-cutover check fails, the previous presentation is restored and only fresh-rotation-web.service is restarted.
+
+### Safety boundary
+
+Before and after cutover V2 requires Unified BS timer, Canonical Signal Dev PAPER timer, and Custom Signal timer to remain active/enabled; BE enabled timers must remain zero; custom_signal/current must remain unchanged.
+
+### Regression
+
+```text
+FPI-6 + canonical safe-directory/deploy regression = 99/99 PASS
+bash syntax = PASS
+Python compile = PASS
+app.js syntax = PASS
+global safe.directory mutation = forbidden
+```
+
+All older FPI-6 deploy commands are retired. A new deploy command may be generated only after this V2 is merged and the exact new main SHA is frozen.

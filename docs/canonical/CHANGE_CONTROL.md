@@ -1836,3 +1836,27 @@ PREFLIGHT_ONLY_MODE       = YES
 CANONICAL_BEHAVIOR_CHANGE = NO
 RUNTIME_BEHAVIOR_CHANGE   = NO
 ~~~
+
+## Deployment repair — SPOT_V4_FPI6_CANONICAL_CUTOVER_V2 — 2026-10-05
+
+```text
+CHANGE_TYPE                  = DEPLOYMENT_SAFETY_REWRITE
+CANONICAL_BEHAVIOR_CHANGE    = NO
+ROOT_REQUIRED                = YES
+EXACT_SHA_REQUIRED           = YES
+SAFE_DIRECTORY               = PROCESS_LOCAL_EXACT_REPO
+GLOBAL_GIT_CONFIG_MUTATION   = NO
+SOURCE_CLEAN_GUARD           = REQUIRED
+SCRIPT_PROVENANCE            = EXACT_SHA_BLOB
+STAGE_SOURCE                 = EXACT_SHA_GIT_ARCHIVE
+RUNTIME_PARITY               = FULL_SPOT_V4_WEB_TREE
+ATOMIC_CUTOVER               = YES
+ROLLBACK                     = PREBUILT_AND_AUTOMATIC
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+```
+
+This V2 deployment path supersedes the earlier FPI-6 cutover scripts and commands. The prior failures occurred before runtime cutover and did not change the active production presentation.
