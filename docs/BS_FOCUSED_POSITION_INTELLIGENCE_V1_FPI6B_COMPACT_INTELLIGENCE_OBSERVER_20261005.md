@@ -1,7 +1,7 @@
 # BS Focused Position Intelligence V1 — FPI-6B Compact Intelligence Observer
 
-Status: **SOURCE VALIDATED / CUTOVER PENDING**  
-Date: **2026-10-05**  
+Status: **SOURCE VALIDATED / CUTOVER PENDING**
+Date: **2026-10-05**
 Change ID: **SPOT_V4_FPI6B_COMPACT_INTELLIGENCE_OBSERVER_V1**
 
 ## Scope
