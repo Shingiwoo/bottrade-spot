@@ -1,3 +1,14 @@
+## 2026-10-05 — Spot taker-flow forward evaluator V1
+
+- Added research-only `SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1` joining exact Causal Feature Snapshot V1.1 flow evidence to A2 raw market-path outcomes and optional R4 TP1_FIRST/STOP_FIRST terminals.
+- Required explicit forward activation watermark; pre-watermark snapshots and legacy causal snapshot schema 1.0 are excluded rather than relabelled as forward evidence.
+- Frozen the primary descriptive comparison as `TURNING_BUY_AGGRESSION` versus `NON_TURNING_BUY_CONTROL` with no outcome-derived threshold search.
+- Evaluates MFE/MAE and +4/+8/+10 at requested horizons where the source exists, plus time-to-+4 and optional R4 terminal outcomes.
+- Explicitly reports 2h MFE/MAE as `SOURCE_HORIZON_UNAVAILABLE`; A2 3h is not substituted for 2h.
+- Preregistered a descriptive review gate of 30 exact rows per primary arm; this is not a production-promotion gate.
+- Runtime audit found the current causal snapshot artifact remains schema 1.0.0 (153 rows), while A2 has 2,023 rows and R4 has 28 decisive terminals; real flow-forward collection therefore waits for Causal Snapshot V1.1 activation.
+- No new Binance request, scheduler, READY/PAPER/Telegram/BE/LIVE mutation or production runtime deployment.
+
 ## 2026-10-05 — FPI-7 Focused Detail Modal source validated
 
 - Added lazy GET /api/v2/focused-positions/{focused_position_id} backed by the existing FPI evidence adapter, actual-entry truth and FPI-4 shadow state engine.
