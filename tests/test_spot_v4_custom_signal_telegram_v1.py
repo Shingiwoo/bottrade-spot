@@ -514,3 +514,169 @@ def test_superseded_without_prior_telegram_message_never_sends_new_message():
         finally:
             M._token=old_token
         assert result["action"]=="NOOP_SUPERSEDED_NO_PRIOR"
+
+
+def _set_no_pending_bar(record, now):
+    record["last_1m_open_time_ms"] = int(now.timestamp() * 1000 // 60_000 * 60_000)
+
+
+def test_custom_plan_times_out_24h_after_last_tp_without_progress():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,1,tzinfo=UTC))
+        now=datetime(2026,10,3,0,0,1,tzinfo=UTC)
+        record.update({
+            "state":"TP1_HIT",
+            "tracker_state":"OPEN_AFTER_TP",
+            "triggered_at":"2026-10-01T12:00:00Z",
+            "fill_price":100.0,
+            "highest_tp_hit":1,
+            "first_hit_at":{"TP1":"2026-10-02T00:00:00Z","TP2":None},
+        })
+        _set_no_pending_bar(record,now)
+        out,changed=M._apply_custom_lifecycle(record,now=now)
+        assert changed is True
+        assert out["state"]=="TIMEOUT_AFTER_TP"
+        assert out["tracker_state"]=="CLOSED_TIMEOUT_AFTER_TP"
+        assert out["timeout_at"]=="2026-10-03T00:00:00Z"
+        assert out["timeout_reason"]=="TIMEOUT_AFTER_TP"
+        assert M._live_feed_active(out) is False
+
+
+def test_tp_progress_resets_24h_inactivity_clock():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,1,tzinfo=UTC))
+        now=datetime(2026,10,3,12,0,1,tzinfo=UTC)
+        record.update({
+            "state":"TP2_HIT",
+            "tracker_state":"OPEN_AFTER_TP",
+            "triggered_at":"2026-10-02T00:00:00Z",
+            "fill_price":100.0,
+            "highest_tp_hit":2,
+            "first_hit_at":{"TP1":"2026-10-02T06:00:00Z","TP2":"2026-10-03T00:00:00Z"},
+        })
+        _set_no_pending_bar(record,now)
+        out,changed=M._apply_custom_lifecycle(record,now=now)
+        assert changed is False
+        assert out["state"]=="TP2_HIT"
+        deadline=M._custom_timeout_deadline(out)
+        assert deadline is not None
+        assert deadline[0]==datetime(2026,10,4,0,0,tzinfo=UTC)
+        assert deadline[1]=="TIMEOUT_AFTER_TP"
+
+
+def test_custom_plan_hard_closes_at_72h_without_tp():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,1,tzinfo=UTC))
+        now=datetime(2026,10,4,1,0,1,tzinfo=UTC)
+        record.update({
+            "state":"OPEN",
+            "tracker_state":"OPEN_TRACKING_TP_SL",
+            "triggered_at":"2026-10-01T00:00:00Z",
+            "fill_price":100.0,
+        })
+        _set_no_pending_bar(record,now)
+        out,changed=M._apply_custom_lifecycle(record,now=now)
+        assert changed is True
+        assert out["state"]=="MAX_HOLD_REACHED"
+        assert out["tracker_state"]=="CLOSED_MAX_HOLD_REACHED"
+        assert out["timeout_at"]=="2026-10-04T00:00:00Z"
+        assert M._live_feed_active(out) is False
+
+
+def test_72h_hard_cap_wins_even_after_recent_tp():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,1,tzinfo=UTC))
+        now=datetime(2026,10,4,1,0,1,tzinfo=UTC)
+        record.update({
+            "state":"TP1_HIT",
+            "tracker_state":"OPEN_AFTER_TP",
+            "triggered_at":"2026-10-01T00:00:00Z",
+            "fill_price":100.0,
+            "highest_tp_hit":1,
+            "first_hit_at":{"TP1":"2026-10-04T00:30:00Z","TP2":None},
+        })
+        _set_no_pending_bar(record,now)
+        out,changed=M._apply_custom_lifecycle(record,now=now)
+        assert changed is True
+        assert out["state"]=="MAX_HOLD_REACHED"
+        assert out["timeout_at"]=="2026-10-04T00:00:00Z"
+
+
+def test_timeout_telegram_edits_prior_event_but_never_creates_terminal_only_message():
+    import tempfile
+    M=_load_tracker()
+
+    class Response:
+        ok=True
+        status_code=200
+        def __init__(self, message_id=777):
+            self.message_id=message_id
+        def json(self):
+            return {"ok":True,"result":{"message_id":self.message_id}}
+
+    calls=[]
+    def fake_post(url, json, timeout):
+        calls.append((url,dict(json)))
+        return Response()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/"telegram").mkdir(parents=True)
+        (root/"telegram"/"route.json").write_text(json.dumps({
+            "chat_id":"-1003911707850",
+            "message_thread_id":777,
+            "topic_name":"Custom Signal",
+        }))
+        record=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,1,tzinfo=UTC))
+        record.update({
+            "state":"TIMEOUT_AFTER_TP",
+            "tracker_state":"CLOSED_TIMEOUT_AFTER_TP",
+            "trigger_count":1,
+            "triggered_at":"2026-10-01T00:00:00Z",
+            "fill_price":100.0,
+            "timeout_at":"2026-10-02T06:00:00Z",
+            "timeout_reason":"TIMEOUT_AFTER_TP",
+        })
+        old_post=M.requests.post
+        old_token=M._token
+        M.requests.post=fake_post
+        M._token=lambda:"token"
+        try:
+            no_prior=M._telegram_delivery(root,record,enabled=True)
+            assert no_prior["action"]=="NOOP_TIMEOUT_NO_PRIOR"
+            assert calls==[]
+
+            M._atomic(root/"telegram"/"messages.json",{
+                "model":"SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_MESSAGES_V1",
+                "schema_version":"1.1.0",
+                "messages":{
+                    record["custom_signal_id"]:{
+                        "message_id":777,
+                        "chat_id":"-1003911707850",
+                        "message_thread_id":777,
+                        "signature":["TP1_HIT",1,1,None,None,None,None,100.0],
+                    }
+                }
+            })
+            edited=M._telegram_delivery(root,record,enabled=True)
+        finally:
+            M.requests.post=old_post
+            M._token=old_token
+
+        assert edited["action"]=="EDIT_EVENT_NOTIFICATION"
+        assert calls[-1][0].endswith("/editMessageText")
+        assert calls[-1][1]["message_id"]==777
+        assert "TIMEOUT AFTER TP" in calls[-1][1]["text"]
+        assert "Lifecycle Close" in calls[-1][1]["text"]
