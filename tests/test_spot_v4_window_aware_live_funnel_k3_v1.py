@@ -17,7 +17,11 @@ def test_k3_live_funnel_shell_is_present_and_primary4_is_focal():
     assert 'data-quick-lens="MULTI_SOURCE"' in html
     assert 'data-quick-lens="NON_CHASE"' in html
     assert 'data-quick-lens="EXTERNAL_LEAD"' in html
-    assert html.index('id="primary4Grid"') < html.index('id="customSignalRows"')
+    # FPI-6 operator layout intentionally moves Live Alert + Focused Positions
+    # above the Primary-4 funnel so the newest alarms/manual positions are visible
+    # without scrolling.
+    assert html.index('id="customSignalRows"') < html.index('id="focusedPositionRows"')
+    assert html.index('id="focusedPositionRows"') < html.index('id="primary4Grid"')
     assert "/static/app.css?v=" in html
     assert "/static/app.js?v=" in html
 

@@ -1,3 +1,32 @@
+## Focused Position Intelligence V1 — FPI-6 Root Web UI
+
+~~~text
+CHANGE_ID                       = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI6
+STATUS                          = SOURCE_COMPLETE_PREDEPLOY_VALIDATED
+BASE_MAIN                       = f6109bd8a94c9f58e36889a6a751396ec2cd916b
+ROOT_ORDER                      = LIVE_ALERT__FOCUSED_POSITIONS__FOUR_PRIORITY
+FOCUSED_LIST_API                = GET_/api/v2/focused-positions
+FOCUSED_ADD_API                 = POST_/api/v2/focused-positions
+ADD_MODAL                       = WATCH_ONLY|ACTIVE_MANUAL_POSITION
+FOCUSED_REFRESH                 = 30_SECONDS
+DEEP_EVIDENCE_INITIAL_LOAD      = NO
+BROWSER_BINANCE_CONNECTIONS     = 0
+OPEN_PAPER_DATASET_MERGE        = NO
+FPI6_TARGETED_TESTS             = 10/10_PASS
+SELECTED_EXPANDED_REGRESSION    = 103_PASS_1_PREEXISTING_STALE_SCHEMA_ASSERTION_DESELECTED
+ISOLATED_HTTP                   = PASS
+CUTOVER_SCRIPT                  = deploy/fpi6_root_web_ui/cutover.sh
+RUNTIME_DEPLOYMENT              = PENDING_ROOT_CUTOVER
+READY_MUTATION                  = NO
+PAPER_MUTATION                  = NO
+CANONICAL_TELEGRAM_MUTATION     = NO
+BE_MUTATION                     = NO
+LIVE_ORDER_CHANGE               = NO
+NEXT                            = FPI-7_FOCUSED_DETAIL_MODAL
+~~~
+
+Detailed record: docs/BS_FOCUSED_POSITION_INTELLIGENCE_V1_FPI6_ROOT_WEB_UI_20261005.md
+
 ## Focused Position Intelligence V1 — FPI-5 Historical / Fixture Replay
 
 ~~~text
