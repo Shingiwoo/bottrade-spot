@@ -185,6 +185,33 @@ def test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod)
     assert "RUNNER AKTIF" not in tp2_text
 
 
+def test_presentation_revision_refresh_is_active_only(runner_mod, mod, tmp_path):
+    signal = mod.make_paper_signal(
+        _row("BSP-refresh-scope", "2026-09-23T00:01:00Z"),
+        admitted_at=datetime(2026, 9, 23, 0, 2, tzinfo=UTC),
+    )
+    runner_mod._atomic_json(
+        runner_mod._messages_path(tmp_path),
+        {
+            "model": "CANONICAL_BS_SIGNAL_DEV_TELEGRAM_MESSAGES_V1",
+            "schema_version": "1.0.0",
+            "messages": {
+                signal["signal_id"]: {
+                    "message_id": 123,
+                    "presentation_model": "OLD_PRESENTATION",
+                }
+            },
+        },
+    )
+    assert runner_mod._telegram_presentation_needs_refresh(tmp_path, signal) is True
+
+    closed = dict(signal)
+    closed["pre_tp1_failure_exit_at"] = "2026-09-23T00:32:00Z"
+    closed["position_closed_at"] = "2026-09-23T00:32:00Z"
+    closed["position_state"] = "CLOSED_PRE_TP1_FAILURE"
+    assert runner_mod._telegram_presentation_needs_refresh(tmp_path, closed) is False
+
+
 def test_paper_signal_uses_canonical_geometry(mod):
     row = _row()
     signal = mod.make_paper_signal(
@@ -929,6 +956,8 @@ def run_all(repo_root: Path):
     test_post_activation_new_ready_only(mod)
     test_plan_hash_fail_closed(mod)
     test_paper_signal_uses_canonical_geometry(mod)
+    with tempfile.TemporaryDirectory() as d:
+        test_presentation_revision_refresh_is_active_only(runner_mod, mod, Path(d))
     test_signal_dev_lifecycle_headers_are_semantically_distinct(runner_mod, mod)
     test_execution_geometry_rejects_stale_consumed_plan(mod)
     test_first_forward_fill_is_rejected_when_execution_geometry_is_no_longer_valid(mod)
@@ -962,4 +991,4 @@ def run_all(repo_root: Path):
 
 if __name__ == "__main__":
     run_all(Path(__file__).resolve().parents[1])
-    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=23/23 PASS")
+    print("PHASE9_SIGNAL_DEV_TARGETED_TESTS=24/24 PASS")
