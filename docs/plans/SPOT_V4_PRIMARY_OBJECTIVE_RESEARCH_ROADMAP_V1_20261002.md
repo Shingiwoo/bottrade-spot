@@ -1118,3 +1118,88 @@ trade fills = NOT INCLUDED
 Next account-intelligence work is **P6 A3.2 Account Trade/Fill Ledger**.
 Do not confuse it with the already-existing **A3.2 Expected Move** research
 component elsewhere in this roadmap.
+
+
+### Future documented backlog — Asset Intelligence Context V1 — 2026-10-03
+
+2026-era fundamental/catalyst/liquidity/tokenomics/flow/security evidence is now documented as a future BS research capability:
+
+`docs/plans/SPOT_V4_ASSET_INTELLIGENCE_CONTEXT_V1_20261003.md`
+
+Boundary:
+
+```text
+BS owns trading interpretation and immutable plan semantics.
+Bounded MI/provider code may collect/normalize evidence only.
+Legacy MI stack reactivation = NO.
+Initial Asset Intelligence authority = RESEARCH ANNOTATION ONLY.
+Canonical READY / PAPER / Telegram / BE / LIVE = unchanged.
+```
+
+The plan modernizes the legacy 17-point fundamental checklist into provider-neutral 2026 evidence domains and aligns them with current P5 bounded MI plus `SOP-ANALISIS-CRYPTO-v2.1` data-requirement semantics.
+
+This is backlog documentation only and does **not** replace the currently declared next engineering/review task. Future execution must start with `AI-R0` source/resource audit and follow canonical change control before any decision authority is proposed.
+
+Flow-specific execution note:
+
+```text
+AI-R0 / AI-R1A
+= inventory existing BS quote_volume + taker_buy_quote + CVD/taker-ratio evidence
+= derive closed-bar 5m/15m/30m/1h taker aggression where causal
+= raw delta + normalized imbalance + acceleration/persistence
+= new scheduler: NO
+= new market request: NO by default
+= canonical BUY/READY authority: NONE
+```
+
+The user-facing concept may be presented as a Spot Capital Flow Radar, but the
+research contract must call the underlying evidence `KLINE_TAKER_FLOW` /
+taker-aggression imbalance rather than literal net capital inflow.
+
+### Future documented backlog — Sector Rotation Intelligence V1 — 2026-10-03
+
+The older Top-Gainer -> ecosystem -> smaller-cap/volume -> chart -> exit workflow has been audited and modernized into a separate cross-sectional research plan:
+
+`docs/plans/SPOT_V4_SECTOR_ROTATION_INTELLIGENCE_V1_20261003.md`
+
+Boundary:
+
+```text
+P5 Bounded MI
+-> breadth / participation / cross-section
+-> Sector Rotation Intelligence
+   leader / follower / maturity evidence
+-> BS
+   remaining move / causal structure / entry / target / exit
+
+Sector Rotation decision authority = NONE
+Canonical READY / PAPER / Telegram / BE / LIVE = unchanged
+```
+
+The plan explicitly distinguishes:
+
+```text
+EARLY_FOLLOWER
+!=
+LAGGARD
+```
+
+and forbids automatic buying of Top Gainers, smallest-cap members or coins that simply have not moved yet.
+
+Future execution starts at `SR-R0` taxonomy/source/resource audit and must reuse current P5 evidence before any new provider request or scheduler is proposed.
+
+Flow-specific backlog extension:
+
+```text
+SR-R2A
+= normalized cross-sectional Spot taker-flow transition overlay
+= 5m/15m/30m/1h imbalance + acceleration + persistence
+= compare with RS / structure / RVOL / liquidity / remaining room
+= raw USDT delta is observability, not the primary cross-symbol rank
+= decision_authority = NONE
+```
+
+This research should test whether turning buy aggression identifies genuine
+early followers earlier than price-only mover rank without weakening anti-chase
+or structure requirements.
+
