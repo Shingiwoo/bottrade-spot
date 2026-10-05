@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused Positions no-horizontal-scroll refinement
+
+- Removed residual horizontal scrolling from the Focused Positions table by replacing forced 660px/620px minimum widths with min-width:0.
+- Changed Focused table wrapper to vertical scrolling only with overflow-x:hidden.
+- Preserved the existing 24/14/17/18/17/10 column proportions and two-line WIB Updated cell.
+- Added narrow-screen compaction: smaller font/padding, wrap-safe cells, and vertically stacked 24px Edit/Stop buttons.
+- Strengthened exact-SHA cutover acceptance to reject the old forced minimum widths and require the no-horizontal-scroll contract.
+- Targeted regression passed 31/31; relevant FPI-1..6 regression passed 112/112; isolated HTTP no-scroll/WIB/Edit-Stop checks passed.
+- Presentation-only; no READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — Telegram lifecycle semantics VNext
 
 - Signal Dev presentation now distinguishes SIGNAL BARU, active pre-TP1, PRE-TP1 failure close, TP1 economic close, and post-exit TP2+ observation.
