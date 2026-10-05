@@ -1,3 +1,26 @@
+## FPI-6 Focused store write-path production closeout
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FPI6_FOCUSED_STORE_WRITE_CLOSEOUT
+STATUS                        = PRODUCTION_ACTIVE_VERIFIED
+DEPLOY_SHA                    = 3d37de7f5e4a5fbf7924230823a2b3aaba429699
+DROPIN                        = /etc/systemd/system/fresh-rotation-web.service.d/97-focused-position-write.conf
+FOCUSED_WRITE_PATH            = /home/coin_screener_v4_0_0_rc1_1/research/spot_v4_focused_position_intelligence_v1
+SERVICE_NAMESPACE_WRITE_PROBE = PASS
+FOCUSED_API_READ              = PASS
+PROTECTSYSTEM_STRICT          = PRESERVED
+WEB_SERVICE                   = ACTIVE_ENABLED
+UNIFIED_BS_TIMER              = ACTIVE_ENABLED
+SIGNAL_DEV_TIMER              = ACTIVE_ENABLED
+CUSTOM_SIGNAL_TIMER           = ACTIVE_ENABLED
+BE_TIMERS_ENABLED             = 0
+MI_PROVIDER                   = INACTIVE
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
 ## FPI-6 Focused Position store systemd write-path hotfix
 
 ~~~text
