@@ -199,11 +199,36 @@ def test_telegram_message_is_custom_topic_and_evaluation_separate():
     alert=normalize_alert(manual_alert("CUSTOM_PLAN","LONG"))
     record=M._new_record(tmp_path,alert,now=datetime(2026,10,3,tzinfo=UTC))
     text=M._telegram_text(record)
-    assert "CUSTOM SIGNAL" in text
+    assert "CUSTOM PLAN · NON-CANONICAL" in text
     assert "Topic: <b>Custom Signal</b>" in text
     assert "TERPISAH dari Signal Dev" in text
     assert "Decision Authority: <b>NONE</b>" in text
     tmp_ctx.cleanup()
+
+
+def test_custom_signal_header_is_explicitly_noncanonical():
+    import tempfile
+    M=_load_tracker()
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        custom=M._new_record(root,normalize_alert(manual_alert("CUSTOM_PLAN","LONG")),now=datetime(2026,10,3,tzinfo=UTC))
+        custom.update({"state":"OPEN","trigger_count":1,"triggered_at":"2026-10-03T00:01:00Z","fill_price":100.0})
+        text=M._telegram_text(custom)
+        assert "CUSTOM PLAN · NON-CANONICAL" in text
+        assert "BUKAN CANONICAL SIGNAL · NO EXECUTION AUTHORITY" in text
+
+        custom["state"]="TP1_HIT"
+        custom["highest_tp_hit"]=1
+        tp_text=M._telegram_text(custom)
+        assert "CUSTOM PLAN UPDATE TP1 · NON-CANONICAL" in tp_text
+
+        bs=normalize_alert(manual_alert("BS_ENTRY","LONG"))
+        bs_record=M._new_record(root,bs,now=datetime(2026,10,3,tzinfo=UTC))
+        bs_record.update({"trigger_count":1,"triggered_at":"2026-10-03T00:01:00Z"})
+        bs_text=M._telegram_text(bs_record)
+        assert "CUSTOM ALERT · BS READY · NON-CANONICAL" in bs_text
+        assert "SIGNAL · BS ENTRY" not in bs_text
+        assert "NO EXECUTION AUTHORITY" in bs_text
 
 
 def test_live_ui_and_candidate_sync_contract():
@@ -430,7 +455,7 @@ def test_simple_alert_first_telegram_is_trigger_event_not_armed():
         assert sent["action"]=="SEND_EVENT_NOTIFICATION"
         assert len(calls)==1
         assert calls[0][0].endswith("/sendMessage")
-        assert "ALERT EVENT" in calls[0][1]["text"]
+        assert "CUSTOM ALERT · NON-CANONICAL" in calls[0][1]["text"]
         assert "Status: <b>TRIGGERED</b>" in calls[0][1]["text"]
 
 
