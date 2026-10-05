@@ -1,3 +1,11 @@
+## 2026-10-05 — FPI-8 production activation verified
+
+- FPI-8 Focused Events → Live Alert is production active at exact runtime SHA `44369fef12d52da51b5fa26046e91b3d6cf751cb`.
+- Exact-SHA cutover completed with 47/47 runtime source parity and first event-store baseline `event_count=0`.
+- Independent runtime verification confirmed fresh focused observer state, Custom Signal schema 1.2.0, non-canonical/manual advisory authority, UI-only FPI events, BE timers disabled, and no browser Binance connection.
+- READY, PAPER, canonical Telegram, BE, and LIVE order behavior remain unchanged.
+- Added production closeout document with failed-attempt history, receipt provenance, runtime verification, and rollback boundary.
+
 ## 2026-10-05 — FPI-8 event-store cutover race repair
 
 - Diagnosed failed FPI-8 cutover `7316f845...`: compact focused observer reached FRESH before the event projector finished its first event-store write, so acceptance checked `live_alert_events.json` too early and rolled back.
