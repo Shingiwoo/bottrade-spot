@@ -1053,3 +1053,52 @@ MI live provider                            = inactive
 ~~~
 
 This closes the Edit + Stop Monitoring activation as **PRODUCTION ACTIVE / VERIFIED**.
+
+## Focused Positions compact column layout + split WIB timestamp
+
+Status: **SOURCE VALIDATED / PRODUCTION CUTOVER PENDING**
+
+The operator requested tighter column proportions in the compact Focused Positions table, especially when the page is viewed at 80% browser zoom.
+
+Final desktop column proportions:
+
+~~~text
+COIN        = 24%
+P/L         = 14%
+TYPE / MODE = 17%
+MONITORING  = 18%
+UPDATED     = 17%
+ACTION      = 10%
+~~~
+
+The table minimum width is reduced from 790px to 660px and cell horizontal padding is reduced so six columns remain readable inside the right-side FPI panel without wasting width.
+
+All non-coin columns are centered; the Coin column remains left-aligned.
+
+### Updated timestamp
+
+The Updated cell is now rendered as two fixed WIB lines:
+
+~~~text
+05/10/2026
+15.16.47 WIB
+~~~
+
+The implementation uses Asia/Jakarta explicitly and formats date/time independently through `Intl.DateTimeFormat(...).formatToParts()` so output does not depend on browser punctuation conventions.
+
+CSS uses tabular numerals for timestamp stability.
+
+### Validation
+
+~~~text
+targeted UI/deploy regression = 29/29 PASS
+relevant FPI-1..6 regression  = 110/110 PASS
+isolated HTTP compact columns = PASS
+isolated HTTP split WIB time  = PASS
+app.js syntax                 = PASS
+cutover bash syntax           = PASS
+~~~
+
+Cutover acceptance now requires the compact table width, split Updated cell CSS, helper JavaScript, and asset version fpi6a4 before production activation can report PASS.
+
+Authority boundaries are unchanged.

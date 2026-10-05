@@ -172,8 +172,8 @@ def test_fpi6_root_has_no_focused_detail_modal_yet():
 
 def test_fpi6_assets_are_versioned_together():
     html = _html()
-    assert "/static/app.js?v=fpi6a3" in html
-    assert "/static/app.css?v=fpi6a3" in html
+    assert "/static/app.js?v=fpi6a4" in html
+    assert "/static/app.css?v=fpi6a4" in html
 
 
 def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
@@ -182,6 +182,33 @@ def test_fpi6_css_has_desktop_two_column_and_mobile_stack():
     assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in css
     assert "@media (max-width: 980px)" in css
     assert "grid-template-columns: 1fr;" in css
+
+
+def test_fpi6_focused_table_has_compact_proportional_columns_and_two_line_wib_time():
+    css = _css()
+    js = _js()
+
+    for token in (
+        "min-width: 660px;",
+        "width: 24%;",
+        "width: 14%;",
+        "width: 17%;",
+        "width: 18%;",
+        "width: 10%;",
+        ".focused-updated-cell",
+        ".focused-updated-date",
+        ".focused-updated-time",
+        "font-variant-numeric: tabular-nums;",
+    ):
+        assert token in css
+
+    assert "focusedUpdatedParts" in js
+    assert 'timeZone: "Asia/Jakarta"' in js
+    assert 'date: [parts.day, parts.month, parts.year].join("/")' in js
+    assert 'time: [parts.hour, parts.minute, parts.second].join(".") + " WIB"' in js
+    assert 'updated.className = "focused-updated-cell"' in js
+    assert 'updatedDate.className = "focused-updated-date"' in js
+    assert 'updatedTime.className = "focused-updated-time"' in js
 
 
 def test_fpi6_css_has_compact_table_and_mobile_safe_modal():

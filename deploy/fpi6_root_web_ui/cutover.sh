@@ -210,8 +210,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < focused < funnel < priority
-assert "/static/app.js?v=fpi6a3" in html
-assert "/static/app.css?v=fpi6a3" in html
+assert "/static/app.js?v=fpi6a4" in html
+assert "/static/app.css?v=fpi6a4" in html
 assert "+ Add Position" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
@@ -235,6 +235,12 @@ grep -Fq -- '@media (max-width: 980px)' "$CSS"
 grep -Fq -- '.focused-field-help::after' "$CSS"
 grep -Fq -- '.focused-edit-btn' "$CSS"
 grep -Fq -- '.focused-stop-btn' "$CSS"
+grep -Fq -- 'min-width: 660px;' "$CSS"
+grep -Fq -- '.focused-updated-cell' "$CSS"
+grep -Fq -- '.focused-updated-date' "$CSS"
+grep -Fq -- '.focused-updated-time' "$CSS"
+grep -Fq -- 'focusedUpdatedParts' "$JS"
+grep -Fq -- 'join(".") + " WIB"' "$JS"
 node --check "$JS"
 "$PY" -m py_compile "$STAGE/spot_v4_web/app.py" "$STAGE/spot_v4_web/focused_position_store.py"
 echo "FPI6_STATIC_AND_COMPILE=PASS"
@@ -303,8 +309,8 @@ wait_health
 echo
 echo "=== 7. HTTP / FPI6 ACCEPTANCE ==="
 curl -fsS --max-time 10 http://127.0.0.1:8877/ > "$DEPLOY_DIR/index.after.html"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a3' > "$DEPLOY_DIR/app.after.js"
-curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6a3' > "$DEPLOY_DIR/app.after.css"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.js?v=fpi6a4' > "$DEPLOY_DIR/app.after.js"
+curl -fsS --max-time 10 'http://127.0.0.1:8877/static/app.css?v=fpi6a4' > "$DEPLOY_DIR/app.after.css"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/v2/focused-positions > "$DEPLOY_DIR/focused.after.json"
 curl -fsS --max-time 10 'http://127.0.0.1:8877/api/v2/custom-signal/feed?limit=20' > "$DEPLOY_DIR/live-alert.after.json"
 curl -fsS --max-time 10 http://127.0.0.1:8877/api/v3/live-root > "$DEPLOY_DIR/live-root.after.json"
@@ -335,8 +341,8 @@ assert 'class="alert-focused-grid"' in html
 wrapper=html.index('class="alert-focused-grid"')
 funnel=html.index('<section class="panel live-funnel-panel"', wrapper)
 assert wrapper < live < fpos < funnel < priority
-assert "/static/app.js?v=fpi6a3" in html
-assert "/static/app.css?v=fpi6a3" in html
+assert "/static/app.js?v=fpi6a4" in html
+assert "/static/app.css?v=fpi6a4" in html
 assert 'id="focusedPositionTypeHelp"' in html
 assert 'id="focusedPositionModeHelp"' in html
 assert '<th>Action</th>' in html
@@ -387,6 +393,12 @@ grep -Fq -- '@media (max-width: 980px)' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-field-help::after' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-edit-btn' "$DEPLOY_DIR/app.after.css"
 grep -Fq -- '.focused-stop-btn' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'min-width: 660px;' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '.focused-updated-cell' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '.focused-updated-date' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- '.focused-updated-time' "$DEPLOY_DIR/app.after.css"
+grep -Fq -- 'focusedUpdatedParts' "$DEPLOY_DIR/app.after.js"
+grep -Fq -- 'join(".") + " WIB"' "$DEPLOY_DIR/app.after.js"
 
 echo
 echo "=== 8. FINAL SAFETY / PARITY ==="

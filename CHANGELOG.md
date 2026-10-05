@@ -8,6 +8,16 @@
 - Presentation-revision migration is active-only; historical terminal cards are not mass-rewritten.
 - No BS/READY/entry/SL/TP/PAPER-settlement/BE/LIVE-order logic changed.
 
+## 2026-10-05 — Focused Positions compact columns and two-line WIB timestamp
+
+- Rebalanced compact Focused Positions columns to Coin 24%, P/L 14%, Type/Mode 17%, Monitoring 18%, Updated 17%, Action 10%.
+- Reduced table minimum width from 790px to 660px and compacted cell horizontal padding.
+- Centered all non-Coin columns while preserving Coin left alignment.
+- Changed Updated display to two lines: `DD/MM/YYYY` and `HH.MM.SS WIB` using explicit Asia/Jakarta formatting.
+- Added tabular numerals to stabilize timestamp alignment.
+- Strengthened exact-SHA cutover acceptance for the compact column and split-timestamp contract.
+- Targeted regression passed 29/29; relevant FPI-1..6 regression passed 110/110; isolated HTTP checks passed.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
 ## 2026-10-05 — Focused Position Edit + Stop Monitoring production verified
 
 - Deployed Edit + Stop Monitoring controls from exact SHA 26a851408abda58a80f22b2fb4cfd543a313f3c0.
