@@ -1,3 +1,14 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-2 evidence adapter
+
+- Added `SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1` normalized evidence packets with explicit provenance, freshness and source-family identity.
+- Reused Unified BS opportunity/market-context/qualification/Sonar, external intelligence, existing BS positioning artifacts and the existing backend Spot kline cache; no duplicate derivatives client was added.
+- Missing/stale sources fail explicitly to UNAVAILABLE/STALE; current price is never reconstructed from candles.
+- Added registry-driven `SPOT_V4_FOCUSED_POSITION_DEMAND_V1` artifact contract so focused symbols remain demanded independently of discovery ranking once a consumer is wired.
+- Added bounded compact fuel-history support without raw tick/candle persistence.
+- FPI-2 + FPI-1 tests passed 34/34; expanded relevant regression passed 45/45 with two pre-existing stale asset-version assertions deselected.
+- Production-shaped CHIPUSDT dry-run produced the packet with 180 fresh candles on 5M/15M/1H and no recommendation/mutation. MI remained unavailable because its production provider is disabled.
+- No production Web/API/service/timer, READY, PAPER, canonical Telegram, BE or live-order behavior changed.
+
 ## 2026-10-05 — Account Performance UI Reporting V2 production acceptance
 
 - Deployed canonical merge SHA b118cdb58db8d25118c3f04fdef066aa6c58c090 into the production presentation release.
