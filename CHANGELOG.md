@@ -1,3 +1,13 @@
+## 2026-10-05 — Focused Position Intelligence V1 FPI-3 position truth
+
+- Added `SPOT_V4_FOCUSED_POSITION_TRUTH_V1` for current return, peak/trough, MFE, MAE, giveback, bar counts, age and optional quote P/L using the operator's actual manual entry.
+- Enforced causal extrema: candles opening before manual `entry_at` are excluded; non-aligned/bounded/discontinuous history is marked PARTIAL rather than treated as exact.
+- Added explicit extrema coverage metadata and avoided false exact timestamps for candle-derived highs/lows.
+- Integrated position truth into the FPI-2 evidence packet and preserved market-price observation time/source in compact fuel history.
+- FPI-1/2/3 plus relevant chart/Sonar regression passed 59/59 with two known stale asset-version assertions deselected.
+- Production-shaped CHIPUSDT dry-run produced FULL_FROM_ENTRY 5M coverage, no recommendation and no canonical/execution mutation.
+- No production Web/API/service/timer, READY, PAPER, canonical Telegram, BE or live-order behavior changed.
+
 ## 2026-10-05 — Focused Position Intelligence V1 FPI-2 evidence adapter
 
 - Added `SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1` normalized evidence packets with explicit provenance, freshness and source-family identity.
