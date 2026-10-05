@@ -201,11 +201,11 @@ Reference weighted breadth:
 
 ```text
 BREADTH_RAW =
-0.10×breadth_10
-+0.20×breadth_20
-+0.25×breadth_30
-+0.30×breadth_50
-+0.15×breadth_100
+0.30×breadth_10
++0.25×breadth_20
++0.20×breadth_30
++0.15×breadth_50
++0.10×breadth_100
 ```
 
 Normalize against sectors in the same snapshot.
