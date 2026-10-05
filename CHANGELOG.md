@@ -1,3 +1,12 @@
+## 2026-10-05 — Focused Position Edit + Stop Monitoring actions
+
+- Added Edit action for correcting manual Focused Position inputs using the existing FPI-1 edit_metadata lifecycle; edit history remains auditable.
+- Added Stop Monitoring / trash action using the existing ACTIVE -> STOPPED lifecycle, not hard delete.
+- Added default ROTATE_TO_STRONGER_COIN reason plus Manual Position Closed, No Longer Interested, Thesis Invalid and Other.
+- Stop confirmation explicitly states that the action does not sell or close the exchange position and does not mutate PAPER/READY/BE.
+- Added PATCH /api/v2/focused-positions/{id} and POST /api/v2/focused-positions/{id}/stop with same-origin protection and explicit no-execution invariants.
+- Updated compact Focused table with Action column and Edit/Stop controls.
+- Targeted regression passed 27/27; relevant FPI-1..6 regression passed 108/108.
 ## 2026-10-05 — Signal Dev FAST stale-plan rearm guard production acceptance
 
 - Merged implementation PR #829 at exact SHA `baa10f0f68f8a381c41dcc38fc3d33660cd174e1`.
