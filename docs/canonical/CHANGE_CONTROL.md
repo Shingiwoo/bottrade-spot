@@ -1953,3 +1953,26 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 The corrected desktop two-column layout and modal option-help behavior are now active in production. Canonical BS/PAPER/Telegram/BE authority remains unchanged.
+
+## Runtime permission hotfix — SPOT_V4_FPI6_FOCUSED_STORE_SYSTEMD_WRITE_V1 — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = SYSTEMD_SANDBOX_WRITE_PATH_HOTFIX
+CANONICAL_BEHAVIOR_CHANGE    = NO
+ROOT_CAUSE                   = FOCUSED_STORE_NOT_IN_READWRITEPATHS
+PROTECTSYSTEM                = STRICT_PRESERVED
+WRITE_PATH                   = FOCUSED_POSITION_ROOT_ONLY
+GLOBAL_WRITE_EXPANSION       = NO
+WEB_RESTART                  = YES
+UNIFIED_BS_RESTART           = NO
+SIGNAL_DEV_RESTART           = NO
+CUSTOM_SIGNAL_RESTART        = NO
+MI_RESTART                   = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+This hotfix enables persistence for the already-approved Focused Position registry UI without widening canonical decision or execution authority.
