@@ -1928,3 +1928,28 @@ LIVE_ORDER_CHANGE            = NO
 This entry supersedes the earlier vertical-stack interpretation of the FPI-6
 desktop placement. Modal help applies specifically to the Focused Position
 Use Case and Mode selectors.
+
+## Production activation — SPOT_V4_FPI6_TWO_COLUMN_PRODUCTION_CLOSEOUT — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = PRESENTATION_PRODUCTION_CORRECTION
+DEPLOY_SHA                   = 446ded907496182d0254d53de6c0e850b3a484d7
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+DESKTOP_LAYOUT               = LIVE_ALERT_LEFT__FOCUSED_RIGHT
+MOBILE_STACK                 = YES_AT_980PX
+MODAL_USE_CASE_HELP          = YES
+MODAL_MODE_HELP              = YES
+TOP_NAV_TOOLTIP              = NO
+FULL_RUNTIME_PARITY          = 44/44_PASS
+HTTP_ACCEPTANCE              = PASS
+OPEN_PAPER_COUNT             = 1
+LIVE_ALERT_SCHEMA            = 1.2.0
+CANONICAL_BEHAVIOR_CHANGE    = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+The corrected desktop two-column layout and modal option-help behavior are now active in production. Canonical BS/PAPER/Telegram/BE authority remains unchanged.
