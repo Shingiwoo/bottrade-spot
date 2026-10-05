@@ -1457,3 +1457,29 @@ Remaining separate engineering issue:
 FULL_NONFINAL hourly A2 refresh can exceed 840 sec at current scale
 -> chunked/persistent maturity-refresh repair still required
 ```
+
+
+### A2 chunked maturity refresh checkpoint — 2026-10-05
+
+```text
+trigger:
+FULL_NONFINAL > 840 sec at current scale
+
+repair:
+refresh schema 1.2.0
+default = CHUNKED_NONFINAL
+all new anchors + max 300 existing non-final rows
+persistent cursor
+failed chunk -> dataset unchanged + cursor unchanged
+
+A2 outcome schema = unchanged 1.0.0
+timer cadence = unchanged
+new scheduler = NO
+
+validation:
+py_compile = PASS
+A2/F3 tests = 8/8 PASS
+```
+
+Runtime acceptance after merge must prove one 300-row chunk completes well under
+the existing 840-second guard.
