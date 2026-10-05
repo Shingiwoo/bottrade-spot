@@ -1709,3 +1709,33 @@ FPI-2 is a source-normalization capability only. The focused-demand artifact is
 registry-driven and independent of discovery ranking, but production MI
 consumer wiring is not active in this phase. Missing evidence remains explicit
 UNAVAILABLE; it cannot be synthesized from another provider.
+
+
+## Additive capability registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI3 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI3
+CHANGE_TYPE                  = ADDITIVE_NONCANONICAL_POSITION_TRUTH_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE    = NO
+MODEL                        = SPOT_V4_FOCUSED_POSITION_TRUTH_V1
+SCHEMA_VERSION               = 1.0.0
+ENTRY_BASIS                  = ACTUAL_MANUAL_ENTRY
+CANONICAL_ENTRY_USED         = NO
+CAUSAL_EXTREMA_ONLY          = YES
+PARTIAL_COVERAGE_DISCLOSED   = YES
+AUTHORITY                    = USER_MANUAL_POSITION_ADVISORY
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+RUNTIME_DEPLOYMENT           = NO
+WEB_API_ROUTE_WIRING         = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-4_STATE_ENGINE_SHADOW
+~~~
+
+FPI-3 calculates only manual position truth. It may not substitute a canonical
+or research entry for the operator's actual entry. Incomplete causal coverage
+must remain explicit and cannot be promoted to exact MFE/MAE.
