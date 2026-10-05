@@ -1,6 +1,6 @@
 # Account Performance UI Reporting V2
 
-Status: **SOURCE ACCEPTANCE / PRODUCTION DEPLOY PENDING**
+Status: **PRODUCTION PASS**
 
 ## Tujuan
 
@@ -61,3 +61,41 @@ Required before production deployment:
 - exact Git SHA deployment into a new presentation release;
 - previous presentation target captured for rollback;
 - /api/v2/account/performance remains V2/FRESH after Web restart.
+
+
+## Production acceptance
+
+UTC=2026-10-05T01:49:06Z
+WIB=2026-10-05T08:49:06+07:00
+DEPLOY_SHA=b118cdb58db8d25118c3f04fdef066aa6c58c090
+FINAL_STATUS=PASS_ACCOUNT_UI_REPORTING_V2
+CANONICAL_MAIN_ANCESTOR=PASS
+STATIC_PARITY=PASS
+HTML_REPORTING_V2=PASS
+JS_REPORTING_V2=PASS
+ACCOUNT_API_SOURCE=V2
+WEB_SERVICE=ACTIVE
+ACCOUNT_V2_TIMER=ACTIVE
+RECON_TIMER=ACTIVE
+ACCOUNT_RECONCILIATION=PASS
+BINANCE_HISTORY_QUERY=NO
+ACCOUNTING_MUTATION=NO
+BS_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+
+Production presentation:
+
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/account-ui-reporting-v2-b118cdb58db8d25118c3f04fdef066aa6c58c090
+
+Previous verified rollback target:
+
+/home/coin_screener_v4_0_0_rc1_1/presentation/releases/account-performance-v2-bd30faee84ba416bd2ebf9e648923591f23f6477
+
+Post-cutover live verification confirmed all Reporting V2 HTML/JavaScript markers.
+Account Performance V2 remained FRESH; both Account V2 timers remained active;
+nightly reconciliation remained PASS; known opening-basis exclusions remained 1;
+unexpected blocks remained 0; full replay remained not required/not executed.

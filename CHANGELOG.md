@@ -1,3 +1,12 @@
+## 2026-10-05 — Account Performance UI Reporting V2 production acceptance
+
+- Deployed canonical merge SHA b118cdb58db8d25118c3f04fdef066aa6c58c090 into the production presentation release.
+- Live HTML and JavaScript verification PASS for cumulative realized PnL, portfolio allocation, daily report, weekly report, and monthly calendar.
+- Account API remained V2/FRESH with 8 daily-ledger rows at post-deploy verification.
+- Web service, Account V2 incremental timer, and bounded reconciliation timer remained active.
+- Reconciliation remained PASS with one known opening-basis exclusion, zero unexpected blocks, and no full replay required/executed.
+- Deployment remained presentation-only: no accounting, BS, READY, PAPER, Telegram, BE, or LIVE-order mutation.
+
 ## 2026-10-05 — Account Performance UI Reporting V2
 
 - Added detailed daily report with realized PnL, sell fills, WR, fees, deposit and cash-out columns.
