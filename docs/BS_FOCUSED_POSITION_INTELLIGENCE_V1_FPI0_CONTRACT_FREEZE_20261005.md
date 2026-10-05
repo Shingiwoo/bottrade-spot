@@ -364,6 +364,27 @@ EXIT
 FPI-0 freezes vocabulary only. Transition thresholds are not promoted here;
 they belong to shadow implementation and replay validation.
 
+### WOF-1 clarification — WATCH_ONLY is a separate semantic domain
+
+The state vocabulary above is frozen for `ACTIVE_MANUAL_POSITION` / existing-holder
+intelligence. It must not be projected onto `WATCH_ONLY`.
+
+WOF-1 freezes a separate WATCH_ONLY vocabulary:
+
+~~~text
+WATCHING
+SETUP_BUILDING
+IGNITION_READY
+IGNITION_ACTIVE
+SETUP_DEGRADED
+DATA_STALE
+~~~
+
+WATCH_ONLY is observation of a symbol/opportunity before the user has an actual
+manual position. Therefore it has no holder P/L, MFE/MAE, giveback, HOLD,
+PROTECT, EXIT WARN, or EXIT semantics. Full contract:
+`docs/BS_FOCUSED_POSITION_WATCH_ONLY_WOF1_CONTRACT_20261006.md`.
+
 ## 14. Position-truth contract freeze
 
 For each active position:

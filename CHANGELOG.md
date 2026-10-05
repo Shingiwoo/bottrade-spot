@@ -1,3 +1,11 @@
+## 2026-10-06 — WOF-1 WATCH_ONLY contract freeze
+
+- Froze WATCH_ONLY as market/opportunity observation, explicitly not an existing-holder position.
+- Added separate WATCH_ONLY state vocabulary: WATCHING, SETUP_BUILDING, IGNITION_READY, IGNITION_ACTIVE, SETUP_DEGRADED, DATA_STALE.
+- Reserved watch-only material event names so later Live Alert work cannot reuse holder PROTECT/EXIT semantics.
+- Preserved FPI advisory authority: NONE_CANONICAL, execution NONE, no READY/PAPER/Telegram/BE/LIVE mutation.
+- Added contract tests and clarified the original FPI-0 holder-state freeze. No runtime cutover.
+
 ## 2026-10-05 — A2 chunked maturity natural timer acceptance
 
 - Verified the active hourly timer executed A2 refresher 1.2.0 naturally with service exit 0/SUCCESS.
