@@ -303,3 +303,28 @@ A2 outcome semantics and dataset schema remain unchanged.
 
 Detailed record:
 `docs/releases/SPOT_V4_A2_CHUNKED_MATURITY_REFRESH_V1_20261005.md`
+
+
+## Chunked maturity runtime acceptance — 2026-10-05
+
+Refresher 1.2.0 was deployed from exact Git SHA
+`c9fa4b224c8fd52da2a0dcc645d54afa3710afd9`.
+
+A manual default chunk completed successfully:
+
+```text
+300 existing non-final rows
+4 new anchors
+304 total refreshed
+85 sec
+fetch errors = 0
+identity drift = 0
+dataset 2080 -> 2084
+cursor published = PASS
+```
+
+This validates the bounded workset and persistent cursor under the production
+dataset/cache.
+
+Natural timer acceptance remains pending; timer cadence and unit definition
+were unchanged.

@@ -1,3 +1,13 @@
+## 2026-10-05 — A2 chunked maturity runtime acceptance
+
+- Deployed A2 refresher 1.2.0 from exact Git SHA `c9fa4b224c8fd52da2a0dcc645d54afa3710afd9`; runtime hash parity and `py_compile` passed, and `F3_DEPLOY_SHA` provenance was updated.
+- Manual default `CHUNKED_NONFINAL` cycle completed in 85 seconds: 4 new anchors + 300 existing non-final rows, 304 total selected.
+- Preserved 1,324 non-selected existing non-final rows and 456 final-7d rows unchanged; dataset advanced from 2,080 to 2,084 rows.
+- Fetch errors and identity drift were zero; persistent cursor publication passed.
+- The existing systemd unit/timer cadence was not changed. Natural timer acceptance on refresher 1.2.0 remains pending.
+- Runtime receipt SHA256: `5b87e883b2d7c0d957d3c700626cd99bc56a313f42ab9f5b759211d7f2e59000`.
+- No canonical READY/PAPER/Telegram/BE/LIVE authority changed.
+
 ## 2026-10-05 — A2 chunked maturity refresh V1
 
 - Advanced the A2 incremental refresher contract from 1.1.0 to 1.2.0; A2 outcome dataset schema remains 1.0.0.

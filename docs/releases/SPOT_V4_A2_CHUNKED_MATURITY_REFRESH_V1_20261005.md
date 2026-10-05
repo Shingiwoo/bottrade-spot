@@ -1,6 +1,6 @@
 # Spot V4 — A2 Chunked Maturity Refresh V1
 
-Status: **SOURCE VALIDATED / RUNTIME DEPLOYMENT PENDING**
+Status: **RUNTIME MANUAL CHUNK PASS / NATURAL TIMER VALIDATION PENDING**
 
 Date: **2026-10-05**
 
@@ -248,3 +248,83 @@ verify timer remains active/enabled
 ```
 
 The next natural timer cycle should then use the same chunked default.
+
+
+## 11. Runtime manual-chunk acceptance — 2026-10-05
+
+Exact Git deployment:
+
+```text
+DEPLOY_SHA = c9fa4b224c8fd52da2a0dcc645d54afa3710afd9
+runtime source parity = PASS
+runtime py_compile = PASS
+
+runtime refresher schema = 1.2.0
+default existing chunk = 300
+```
+
+Provenance env was updated to the exact deploy SHA:
+
+```text
+F3_DEPLOY_SHA=c9fa4b224c8fd52da2a0dcc645d54afa3710afd9
+```
+
+Backup:
+
+```text
+/mnt/spot/ext/backups/a2-chunked-maturity-20261005T140208Z
+```
+
+Manual default `CHUNKED_NONFINAL` cycle:
+
+```text
+duration = 85 sec
+status = PASS
+
+previous dataset rows = 2080
+new anchor rows = 4
+existing non-final candidates = 1624
+
+selected existing rows = 300
+selected total rows = 304
+
+preserved non-selected existing non-final rows = 1324
+preserved final-7d rows = 456
+
+post dataset rows = 2084
+fetch errors = 0
+identity drift = 0
+```
+
+This is comfortably below:
+
+```text
+internal runtime guard = 840 sec
+systemd timeout = 900 sec
+```
+
+Persistent cursor published successfully:
+
+```text
+model = SPOT_V4_A2_INCREMENTAL_REFRESH_CURSOR_V1
+schema = 1.0.0
+candidate_rows = 1624
+selected_existing_rows = 300
+wrapped = false
+```
+
+Runtime receipt:
+
+```text
+/home/coin_screener_v4_0_0_rc1_1/research/
+spot_v4_multi_horizon_outcome_dataset_v1/
+a2_chunked_maturity_refresh_v1.deploy.receipt.json
+
+sha256 =
+5b87e883b2d7c0d957d3c700626cd99bc56a313f42ab9f5b759211d7f2e59000
+```
+
+Scheduler unit and timer cadence were not changed.
+
+Natural timer validation on refresher 1.2.0 remains the next acceptance step and
+must not be claimed before the timer actually runs.
