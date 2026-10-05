@@ -2021,3 +2021,26 @@ LIVE_ORDER_CHANGE            = NO
 ~~~
 
 These actions are operator registry controls only. They do not extend BS decision authority and do not instruct Bottrade-execute or the exchange.
+
+## Production activation — SPOT_V4_FPI6_EDIT_STOP_PRODUCTION_CLOSEOUT — 2026-10-05
+
+~~~text
+CHANGE_TYPE                  = MANUAL_ADVISORY_REGISTRY_ACTION_ACTIVATION
+DEPLOY_SHA                   = 26a851408abda58a80f22b2fb4cfd543a313f3c0
+STATUS                       = PRODUCTION_ACTIVE_VERIFIED
+EDIT                         = ACTIVE
+STOP_MONITORING              = ACTIVE
+HARD_DELETE                  = NO
+HISTORY_PRESERVED            = YES
+DEFAULT_STOP_REASON          = ROTATE_TO_STRONGER_COIN
+EXCHANGE_POSITION_CHANGED    = NO
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION  = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+~~~
+
+Edit and Stop Monitoring are now active in production as manual registry controls only. Canonical BS, PAPER, Telegram and BE authority remain unchanged.
