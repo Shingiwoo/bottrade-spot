@@ -74,7 +74,7 @@ LEGACY_SIGNAL_DEV_ROOT = Path(
     "/home/market-intelligence-research/fresh_rotation_signal_dev_runtime"
 )
 TOPIC_NAME = "Signal Dev"
-PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_BF_HTML_V2"
+PRESENTATION_MODEL = "CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3"
 PUBLIC_ID_PREFIX = "BS#"
 PUBLIC_ID_INITIAL_SEQUENCE = 900000001
 MAX_1M_CATCHUP_BARS = 1000
@@ -320,6 +320,53 @@ def _ready_row_execution_geometry(
     )
 
 
+def _dev_lifecycle_labels(signal: Mapping[str, Any], public_id: str) -> tuple[str, str, str]:
+    pos = position_state(signal)
+    state = str(signal.get("state") or "").upper()
+    highest = int(signal.get("highest_tp_hit") or 0)
+
+    if pos == "READY":
+        return (f"🔥 <b>SIGNAL BARU · DEV/PAPER {public_id}</b>", "📘 <b>PAPER TRADE · SIAP ENTRY</b>", "✅ SIAP ENTRY")
+    if pos == "OPEN":
+        if highest > 0:
+            return (f"✅ <b>UPDATE TP{highest} · RUNNER AKTIF {public_id}</b>", "🟢 <b>PAPER TRADE · RUNNER AKTIF</b>", f"🟢 TP{highest} TERCAPAI · RUNNER AKTIF")
+        return (f"📘 <b>SIGNAL AKTIF · MENUNGGU TP1 {public_id}</b>", "📘 <b>PAPER TRADE AKTIF · PRE-TP1</b>", "⏳ MENUNGGU TP1")
+    if pos == "CLOSED_PRE_TP1_FAILURE":
+        suffix = f" · OBSERVASI TP{highest}" if highest > 0 else ""
+        return (f"🟠 <b>PRE-TP1 FAILURE · DITUTUP {public_id}</b>", "⛔ <b>PAPER POSITION DITUTUP — PRE-TP1 FAILURE</b>", f"🟠 DITUTUP / PRE-TP1 FAILURE{suffix}")
+    if pos == "CLOSED_TP1":
+        if state == "INVALID":
+            return (f"📊 <b>OBSERVASI PASCA-EXIT · INVALID {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TP1 TERCAPAI</b>", "✅ POSISI DITUTUP DI TP1 · OBSERVASI AKHIR INVALID")
+        if highest > 1:
+            return (f"📊 <b>OBSERVASI PASCA-EXIT · TP{highest} {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TP1 TERCAPAI</b>", f"📊 POSISI SUDAH DITUTUP DI TP1 · OBSERVASI TP{highest}")
+        return (f"✅ <b>UPDATE TP1 · POSISI DITUTUP {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TP1 TERCAPAI</b>", "✅ TP1 TERCAPAI · POSISI DITUTUP")
+    if pos == "CLOSED_INVALID":
+        return (f"🛑 <b>SIGNAL DITUTUP · INVALID {public_id}</b>", "🛑 <b>PAPER TRADE DITUTUP — INVALID</b>", "❌ INVALID / DITUTUP")
+    if pos == "CLOSED_DUPLICATE_OWNER_RECONCILIATION":
+        return (f"🛑 <b>SIGNAL DITUTUP · OWNER RECONCILIATION {public_id}</b>", "⛔ <b>PAPER POSITION DITUTUP — OWNER RECONCILIATION</b>", "🛑 DITUTUP / OWNER RECONCILIATION")
+    if pos == "CLOSED_EXECUTION_REJECTED":
+        return (f"🛑 <b>SIGNAL DIBATALKAN · EXECUTION REJECTED {public_id}</b>", "⛔ <b>NO PAPER FILL</b>", "🛑 EXECUTION REJECTED / DITUTUP")
+    if state in {"TARGETS_REACHED", "CLOSED", "WINDOW_COMPLETE"}:
+        return (f"🏁 <b>TARGET SELESAI {public_id}</b>", "✅ <b>PAPER TRADE DITUTUP — TARGET SELESAI</b>", "✅ DITUTUP / TARGET TERCAPAI")
+    return (f"🛑 <b>SIGNAL DITUTUP {public_id}</b>", "⛔ <b>PAPER POSITION DITUTUP</b>", f"🛑 DITUTUP / {pos or state or 'TERMINAL'}")
+
+
+def _apply_dev_lifecycle_labels(text: str, signal: Mapping[str, Any], public_id: str) -> str:
+    header, paper_title, status_label = _dev_lifecycle_labels(signal, public_id)
+    rows = str(text or "").splitlines()
+    if rows:
+        rows[0] = header
+    for idx, row in enumerate(rows):
+        if "PAPER TRADE" in row and "<b>" in row and row[:1] in {"📘", "🛑", "✅", "🟢", "⛔"}:
+            rows[idx] = paper_title
+            break
+    for idx in range(len(rows) - 1, -1, -1):
+        if rows[idx].startswith("Status: <b>"):
+            rows[idx] = f"Status: <b>{status_label}</b>"
+            break
+    return "\n".join(rows)
+
+
 def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
     admitted_at = signal.get("admitted_at") or signal.get("execution_eligible_at")
     plan_at = signal.get("decision_at")
@@ -348,7 +395,7 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
         update_packet(signal),
         public_signal_id=public_id,
     )
-    text = text.replace("🔥 <b>SIAP ENTRY ", "🧪 <b>SINYAL DEV ", 1)
+    text = _apply_dev_lifecycle_labels(text, signal, public_id)
     text = text.replace("Entry: <code>", "Entry plan: <code>", 1)
 
     old_time = f"Waktu: <code>{render_entry_time(plan_at)}</code>"
@@ -408,7 +455,7 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
         mfe = signal.get("pre_tp1_failure_exit_mfe_pct")
         same_symbol = bool(signal.get("pre_tp1_failure_exit_same_symbol_trigger"))
         paper_position_note = (
-            "\n\nPaper Position: <b>CLOSED PRE-TP1 FAILURE</b>"
+            "\n\nPenutupan: <b>PRE-TP1 FAILURE</b>"
             + f"\nCheckpoint: <b>{checkpoint}m</b>"
             + (f" | MFE: <b>{float(mfe):.2f}%</b>" if mfe is not None else "")
             + ("\nFresh same-symbol trigger: <b>YA</b>" if same_symbol else "")
@@ -419,7 +466,7 @@ def _dev_text(signal: Mapping[str, Any], public_id: str) -> str:
         + paper_position_note
         + "\n\nSumber: Unified BS Canonical Plan"
         + "\nLingkungan: <b>DEV / PAPER ONLY</b>"
-        + "\nREADY Kanonik: <b>YA</b>"
+        + "\nPlan Authority: <b>CANONICAL BS READY</b>"
     )[:4096]
 
 
