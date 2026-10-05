@@ -1,3 +1,13 @@
+## 2026-10-05 — FPI-6 two-column correction production verified
+
+- Deployed corrected FPI-6 presentation from exact SHA 446ded907496182d0254d53de6c0e850b3a484d7.
+- Verified production desktop layout as Live Alert | Focused Positions; <=980px stacks vertically.
+- Verified Focused Position Add modal option help is active only for Use Case and Mode selectors; no top-navigation tooltip exists.
+- Stage, release and runtime full-tree parity passed 44/44; HTTP acceptance passed.
+- Open PAPER Positions remained 1; Live Alert remained schema 1.2.0.
+- Unified BS, Signal Dev PAPER and Custom Signal timers remained active/enabled; BE enabled timers remained zero; MI remained inactive.
+- No READY/PAPER/canonical Telegram/BE/live-order behavior changed.
+- Exact receipt and rollback paths are recorded in the FPI-6 closeout documentation.
 ## 2026-10-05 — FPI-6 desktop two-column and modal option-help correction
 
 - Corrected root desktop composition to `Live Alert | Focused Positions` in one two-column row; screens <=980px stack vertically.
