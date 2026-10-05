@@ -4944,3 +4944,13 @@ Corrected BS semantics: the hard 4% requirement is **TP1 distance from entry**, 
 - Unsupported publishers remain fail-closed; no generic inferred actual path.
 - Integrated M9E into existing M9A tick behind default-OFF EVENT_AUTO.
 - No new service/timer and no READY/Paper/Telegram/BE/LIVE change.
+
+## 2026-10-05 — P7 Active Alert rehydrate + Custom edit
+
+- Fixed Active Alert Queue disappearance caused by browser-local `localStorage` being the only list source.
+- Custom Signal feed now exposes durable server `active_alerts` plus `alert_states`; Candidate Workspace rehydrates on load/open and periodically.
+- Existing limits (50 cached rows / 20 armed / 8 active symbols) remain admission limits only and do not delete existing alerts.
+- Added pencil edit for ARMED, never-triggered `CUSTOM_PLAN` rows.
+- Edit modal supports normal fields and Advanced JSON while reusing strict Custom Plan validation and fresh-source checks.
+- Added server action `EDIT` with independent `ARMED + trigger_count=0` guard; edits preserve public signal identity and increment `edit_revision`.
+- No BS, Canonical READY, BE, Telegram-event, or LIVE-order authority changes.
