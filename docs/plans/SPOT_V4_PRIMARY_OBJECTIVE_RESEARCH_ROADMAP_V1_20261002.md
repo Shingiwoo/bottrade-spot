@@ -1281,7 +1281,7 @@ opportunity baseline and must not tune thresholds on the evaluation cohort.
 ### Taker-flow forward evaluator source checkpoint — 2026-10-05
 
 ```text
-SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1 = SOURCE READY / VALIDATION PENDING
+SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1 = SOURCE VALIDATED / RESEARCH ONLY
 
 exact join:
 signal_id
@@ -1325,4 +1325,15 @@ TP1_FIRST / STOP_FIRST = 7 / 21
 
 Release record:
 `docs/releases/SPOT_V4_TAKER_FLOW_FORWARD_EVALUATOR_V1_20261005.md`
+
+Validation:
+
+```text
+py_compile = PASS
+focused regression = 29/29 PASS
+Canonical Governance = PASS
+Documentation Sync = PASS
+runtime deployment = NONE
+forward validation = NOT STARTED
+```
 
