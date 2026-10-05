@@ -113,3 +113,10 @@ def test_fpi6_cutover_v2_receipt_and_success_status_are_explicit():
     assert "deploy.receipt.txt" in src
     assert "rollback.sh" in src
     assert "FINAL_STATUS=PASS_FPI6_ROOT_WEB_UI_EXACT_SHA_CUTOVER" in src
+
+
+def test_fpi6_cutover_v2_braces_adjacent_shell_variables():
+    src = _src()
+    expected = "spot_v4_fpi6_root_web_ui_" + chr(36) + "{SHORT}_" + chr(36) + "{STAMP}"
+    assert expected in src
+    assert "$SHORT_" not in src
