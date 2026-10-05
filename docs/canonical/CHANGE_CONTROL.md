@@ -1678,3 +1678,34 @@ NEXT                         = FPI-2_EVIDENCE_ADAPTER
 FPI-1 adds only the Git-side registry/persistence implementation. It does not
 register a canonical decision owner and is not yet wired to the production Web
 runtime. A later reviewed phase must explicitly wire any API/UI consumer.
+
+
+## Additive capability registration — SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI2 — 2026-10-05
+
+~~~text
+CHANGE_ID                    = SPOT_V4_FOCUSED_POSITION_INTELLIGENCE_V1_FPI2
+CHANGE_TYPE                  = ADDITIVE_NONCANONICAL_EVIDENCE_CAPABILITY
+CANONICAL_BEHAVIOR_CHANGE    = NO
+MODEL                        = SPOT_V4_FOCUSED_POSITION_EVIDENCE_V1
+SCHEMA_VERSION               = 1.0.0
+FOCUSED_DEMAND_MODEL         = SPOT_V4_FOCUSED_POSITION_DEMAND_V1
+AUTHORITY                    = USER_MANUAL_POSITION_ADVISORY
+DECISION_AUTHORITY           = NONE_CANONICAL
+EXECUTION_EFFECT             = NONE
+SYNTHETIC_EVIDENCE           = NO
+DUPLICATE_DERIVATIVES_CLIENT = NO
+RUNTIME_DEPLOYMENT           = NO
+WEB_API_ROUTE_WIRING         = NO
+MI_SERVICE_CHANGE            = NO
+READY_MUTATION               = NO
+PAPER_MUTATION               = NO
+CANONICAL_TELEGRAM_MUTATION = NO
+BE_MUTATION                  = NO
+LIVE_ORDER_CHANGE            = NO
+NEXT                         = FPI-3_POSITION_TRUTH_MFE_MAE
+~~~
+
+FPI-2 is a source-normalization capability only. The focused-demand artifact is
+registry-driven and independent of discovery ranking, but production MI
+consumer wiring is not active in this phase. Missing evidence remains explicit
+UNAVAILABLE; it cannot be synthesized from another provider.
