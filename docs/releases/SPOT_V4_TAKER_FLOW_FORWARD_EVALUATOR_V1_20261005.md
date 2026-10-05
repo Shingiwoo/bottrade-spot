@@ -1,6 +1,6 @@
 # Spot V4 — Taker Flow Forward Evaluator V1
 
-Status: **SOURCE READY / RESEARCH ONLY / VALIDATION PENDING**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / NO PRODUCTION PROMOTION**
 
 Date: **2026-10-05**
 
@@ -257,16 +257,20 @@ tests/test_spot_v4_taker_flow_forward_evaluator_v1.py
 .github/workflows/spot-taker-flow-evidence-v1.yml
 ```
 
-## 13. Validation required
+## 13. Validation result
 
-Before merge:
+Final source validation:
 
 ```text
 py_compile = PASS
-taker-flow source regression = PASS
-causal snapshot regression = PASS
-forward evaluator regression = PASS
-SOP packet regression = PASS
+focused regression = 29 / 29 PASS
+
+covered:
+- Binance Spot taker-flow evidence
+- Causal Feature Snapshot V1.1
+- Taker Flow Forward Evaluator V1
+- SOP Analysis Data Packet V2
+
 Canonical Governance = PASS
 Documentation Sync = PASS
 ```
