@@ -4,6 +4,8 @@ Status: **SOURCE VALIDATED / RESEARCH ONLY / RUNTIME DEPLOYMENT PENDING**
 
 Date: **2026-10-05**
 
+Change-control classification: **RESEARCH_RUNTIME_PERFORMANCE_REPAIR**.
+
 ## 1. Trigger
 
 Taker-flow forward cohort activation produced two genuinely post-watermark
