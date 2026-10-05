@@ -1,3 +1,10 @@
+## 2026-10-05 — FPI-6 stage-path unbound-variable fix
+
+- Fixed canonical cutover V2 stage path from ambiguous `$SHORT_$STAMP` to braced `${SHORT}_${STAMP}`.
+- The failed operator invocation stopped before runtime mutation; production presentation and Web service remained unchanged.
+- Added regression that forbids `$SHORT_` and requires braced adjacent variables.
+- Added static uppercase-variable audit; undefined references = 0.
+- FPI-6 relevant regression passed 100/100.
 ## 2026-10-05 — FPI-6 canonical cutover V2
 
 - Rebuilt the FPI-6 root deploy script from canonical repository deployment patterns instead of continuing incremental patches.

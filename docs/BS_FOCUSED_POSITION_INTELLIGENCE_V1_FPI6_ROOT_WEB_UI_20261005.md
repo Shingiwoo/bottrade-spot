@@ -312,3 +312,45 @@ global safe.directory mutation = forbidden
 ```
 
 All older FPI-6 deploy commands are retired. A new deploy command may be generated only after this V2 is merged and the exact new main SHA is frozen.
+
+## Cutover V2 stage-path variable repair — 2026-10-05
+
+The first invocation of canonical cutover V2 exited before runtime mutation with:
+
+```text
+line 55: SHORT_: unbound variable
+```
+
+Root cause:
+
+```bash
+STAGE="..._$SHORT_$STAMP"
+```
+
+Under `set -u`, Bash parsed `$SHORT_` as the variable name `SHORT_`. That variable was not defined.
+
+Repair:
+
+```bash
+STAGE="..._${SHORT}_${STAMP}"
+```
+
+The failure happened before deployment-directory creation, staging, release creation, symlink mutation, or service restart. Production presentation therefore remained unchanged.
+
+Additional regression now:
+
+- requires braces around adjacent stage-path variables;
+- rejects the literal `$SHORT_` pattern;
+- statically audits uppercase shell references against assigned variables;
+- confirms no undefined uppercase shell variable remains;
+- reruns FPI-6 + canonical deploy regression.
+
+Validation after repair:
+
+```text
+undefined uppercase shell references = 0
+FPI-6 relevant regression            = 100/100 PASS
+bash syntax                           = PASS
+```
+
+All older FPI-6 deploy commands remain retired. A new exact main SHA is required after this repair merges.
