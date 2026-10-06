@@ -1,3 +1,13 @@
+## 2026-10-06 — P0 Spot V4 S3 support-safe stop geometry
+
+- Added causal S/R geometry to Phase 3 using the existing ATR-normalized support/resistance engine and its existing invalidation buffer policy; no arbitrary fixed stop percentage was introduced.
+- Frozen S/R geometry is stored at generation birth and propagated through Entry Policy, preventing later market movement from widening or redefining the generation stop.
+- Qualification now validates the Lane-selected structural stop against buffered support/resistance geometry. A shallow LONG stop is reselected to the existing buffered structural invalidation only when that timeframe is Lane-legal; otherwise the candidate fails closed to WAIT_SUPPORT_SAFE_INVALIDATION.
+- RLC-like 0.5570 stop inside 0.55489–0.56438 support is no longer admissible under the same causal geometry. MEDIUM may use the existing 0.54956 buffered 15M invalidation when legal; SWING remains WAIT when the only buffered replacement is 15M.
+- NOM-like structurally safe geometry remains unchanged.
+- Validation: Phase3→Phase6 core 64/64 PASS; downstream Phase5→Phase8 regression 89 PASS / 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S3 is Git-only pending later replay/regression sessions.
+
 ## 2026-10-06 — P0 Spot V4 S2 lane-aware invalidation implementation
 
 - Implemented lane-aware structural invalidation selection on PR #865 without runtime deployment.

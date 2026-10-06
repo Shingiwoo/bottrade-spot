@@ -40,6 +40,7 @@ def _phase3_row(
     points5=None,
     points15=None,
     geometry_complete=True,
+    support_geometry=None,
 ):
     return {
         "model": "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1",
@@ -56,6 +57,20 @@ def _phase3_row(
         "geometry_complete": geometry_complete,
         "research_disposition": disposition,
         "micro_invalidation_guard": {"state": "CLEAR"},
+        "support_resistance_geometry": support_geometry or {
+            "schema_version": "1.0.0",
+            "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+            "available": True,
+            "causal_boundary_verified": True,
+            "nearest_support": {
+                "bottom": 94.0,
+                "top": 96.0,
+                "timeframe": "15m",
+                "zone_id": "15m:SUPPORT:test",
+            },
+            "structural_invalid_long": 93.5,
+            "long_invalidation_buffer": 0.5,
+        },
         "generation_invalidation": {
             "scope": "GENERATION",
             "timeframe": "5m",
@@ -164,6 +179,8 @@ def test_phase4_freezes_phase3_anchors_no_stop_widening():
     gen = state["contexts"][0]["generation"]
     assert gen["generation_anchor_5m"]["price"] == pytest.approx(100.0)
     assert gen["thesis_anchor_15m"]["price"] == pytest.approx(95.0)
+    assert gen["support_resistance_at_birth"]["structural_invalid_long"] == pytest.approx(93.5)
+    assert gen["support_resistance_at_birth"]["nearest_support"]["timeframe"] == "15m"
     assert gen["origin_reference"] == pytest.approx(105.0)
 
 

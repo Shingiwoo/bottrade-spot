@@ -78,3 +78,14 @@ Policy: FAST permits 5M/15M; MEDIUM permits 15M/1H; SWING permits 1H/4H. Only ca
 Selected timeframe, scope, source provenance, legal timeframe set, available candidate set and fallback state are persisted under `invalidation_selection`. Strategy/Profile research annotations remain forbidden as decision inputs.
 
 If no legal causal candidate exists for the Canonical Lane, qualification returns `WAIT_INVALIDATION_AUTHORITY` with `LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING`. Therefore a SWING candidate with only 5M/15M anchors waits for causal 1H/4H thesis evidence instead of silently inheriting a micro stop.
+
+
+## 2026-10-06 — S3 support-safe structural stop gate
+
+After Lane-aware invalidation selection, Qualification validates the selected structural stop against the generation-birth S/R snapshot.
+
+For LONG, the stop must be at or beyond the existing buffered structural invalidation below mature support. If the selected stop is too shallow, Qualification may replace it only with the precomputed buffered S/R invalidation when that support timeframe is legal for the Canonical Lane. Otherwise it returns `WAIT_SUPPORT_SAFE_INVALIDATION` with `STRUCTURAL_STOP_NOT_SUPPORT_SAFE`.
+
+For SHORT, the same validator supports a buffered resistance boundary when an upstream side-correct structural candidate exists. The current Unified Phase-3 swing-anchor producer remains LONG-oriented, so S3 does not invent SHORT swing highs in this tranche.
+
+All support-safe decisions persist original stop, structural zone, required buffered price, re-selection state and provenance in `invalidation_selection`.

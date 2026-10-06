@@ -928,3 +928,50 @@ S2 exit criteria result:
 - runtime deployment: NOT PERFORMED.
 
 Next bounded session: **S3 — support-safe stop geometry**.
+
+
+## Session S3 closeout — support-safe stop geometry
+
+**Session status:** IMPLEMENTED_IN_PR / NOT_DEPLOYED
+
+S3 reuses the existing causal support_resistance.py engine and its ATR-derived invalidation buffer. No new fixed percentage was introduced.
+
+Authority path added:
+
+    Phase 3 closed 5M/15M candles
+      -> causal S/R zones
+      -> nearest support/resistance
+      -> existing buffered structural invalidation
+            ↓
+    Phase 4 generation birth
+      -> freeze support_resistance_at_birth
+            ↓
+    Phase 5
+      -> propagate frozen geometry
+            ↓
+    Phase 6
+      -> Lane-aware stop selection
+      -> support-safe validation/reselection
+      -> WAIT when no Lane-legal buffered replacement exists
+
+RLC fixture semantics:
+
+    support zone       = 0.55489–0.56438
+    old stop           = 0.5570
+    buffered 15M stop  = 0.54956
+
+The old 0.5570 stop is now structurally unsafe. In a MEDIUM context the existing buffered 15M stop may be selected because 15M is Lane-legal. In SWING, a 15M replacement is not Lane-legal, so the generation remains WAIT rather than inheriting the shallow stop.
+
+NOM-like geometry that is already beyond the buffered support boundary remains unchanged.
+
+Validation completed:
+
+- Phase3→Phase6 S3/core path: 64/64 PASS;
+- Phase5→Phase8 downstream regression: 89 PASS / 3 known unrelated stale Target/Exit expectations deselected;
+- Phase7 runner/default-ladder: 10/10 PASS;
+- Python compile: PASS;
+- runtime deployment: NOT PERFORMED.
+
+Known scope boundary: the existing Unified Phase-3 swing-anchor producer is LONG-oriented. The S3 validator contains symmetric resistance-buffer handling when side-correct SHORT structural candidates are available, but this tranche does not invent a new SHORT swing-high producer.
+
+Next bounded session: **S4 — active-resistance entry gate**.

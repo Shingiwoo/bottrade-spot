@@ -224,3 +224,12 @@ Current candidates are `GENERATION_5M` from `PHASE4_FROZEN_GENERATION_ANCHOR_5M`
 The legacy `candidate_invalidation` field remains as the 5M generation/execution candidate for compatibility, but it is explicitly marked `EXECUTION_GENERATION_CANDIDATE_ONLY`. Final structural invalidation ownership is resolved only after exact-generation Canonical Lane is known in Qualification.
 
 No Strategy/Profile research annotation may choose the structural stop.
+
+
+## 2026-10-06 — S3 frozen support/resistance geometry
+
+Phase 3 now derives support/resistance from the same closed-candle 5M/15M boundary already used for generation/thesis invalidation. It reuses the existing `support_resistance.py` zone engine and `SNR_INVALIDATION_BUFFER_ATR_MULT`; no fixed-percent stop buffer is introduced.
+
+The causal snapshot is frozen into each generation at birth as `support_resistance_at_birth`, then propagated by Phase 5 as `support_resistance_geometry`. Later S/R movement cannot widen or trail an existing generation stop.
+
+The snapshot carries nearest support/resistance, buffered LONG/SHORT structural invalidation candidates, buffer values, source policy, and the exact market-data cutoff.

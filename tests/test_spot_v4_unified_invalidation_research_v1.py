@@ -137,6 +137,10 @@ def test_phase3_separates_generation_and_thesis_invalidation():
     assert thesis["timeframe"] == "15m"
     assert thesis["canonical_sl"] is False
     assert row["micro_invalidation_guard"]["canonical_threshold"] is False
+    sr = row["support_resistance_geometry"]
+    assert sr["causal_boundary_verified"] is True
+    assert sr["market_data_as_of"] == NOW.isoformat().replace("+00:00", "Z")
+    assert sr["policy"] == "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1"
     assert row["research_thesis_risk_ceiling_pct"] == pytest.approx(3.0)
 
 

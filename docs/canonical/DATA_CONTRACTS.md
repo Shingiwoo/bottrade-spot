@@ -2857,3 +2857,12 @@ Behavioral contract versions for the P0 S2 repair are: Entry Policy `SPOT_V4_FIN
 Phase 5 exposes `invalidation_candidates[]` with scope, timeframe, anchor, provenance, causal-boundary verification and stop-widening prohibition. Phase 6 adds `selected_structural_risk_pct` plus `invalidation_selection` fields for policy id, Lane, execution timeframe, legal structural timeframes, available candidates, selected timeframe/scope/provenance, fallback state, fail-closed state and selection authority.
 
 The structural stop may not be reconstructed from symbol-only data, future outcomes, execution fill, research Strategy/Profile, or a lower timeframe that is illegal for the Canonical Lane.
+
+
+## 2026-10-06 — S3 support-safe stop data contract
+
+Schema changes: `SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1@1.1.0`, `SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1@1.1.0`, `SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.2.0`, and `SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1@1.4.0`.
+
+Generation-birth S/R evidence includes `policy`, `market_data_as_of`, `causal_boundary_verified`, `nearest_support`, `nearest_resistance`, `structural_invalid_long`, `structural_invalid_short`, and the corresponding ATR-derived invalidation buffers.
+
+Qualification extends `invalidation_selection` with `support_safety_policy`, `support_geometry_available`, `support_geometry_causal`, `support_safe_reselection`, `support_safe_status`, `structural_zone`, `required_structural_price`, and `original_selected_price` when applicable.

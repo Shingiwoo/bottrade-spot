@@ -413,3 +413,136 @@ def test_phase6_swing_selects_causal_1h_anchor_when_supplied() -> None:
     assert cur["selected_structural_risk_pct"] == pytest.approx(8.0)
     assert cur["invalidation_selection"]["selected_provenance"] == "TEST_THESIS_1H"
     assert cur["invalidation_selection"]["strategy_profile_used_for_selection"] is False
+
+
+def _with_support_geometry(entry: dict, *, bottom: float, top: float, structural: float, timeframe: str = "15m") -> dict:
+    row = deepcopy(entry)
+    row["support_resistance_geometry"] = {
+        "schema_version": "1.0.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "available": True,
+        "causal_boundary_verified": True,
+        "nearest_support": {
+            "bottom": bottom,
+            "top": top,
+            "base_price": (bottom + top) / 2.0,
+            "timeframe": timeframe,
+            "zone_id": f"{timeframe}:SUPPORT:fixture",
+            "origin_at": "2026-09-22T06:00:00Z",
+            "available_at": "2026-09-22T06:15:00Z",
+        },
+        "structural_invalid_long": structural,
+        "long_invalidation_buffer": bottom - structural,
+    }
+    return row
+
+
+def test_s3_medium_stop_inside_support_reselects_existing_buffered_structural_invalid() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.5629
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.5590, "timeframe": "5m"},
+        "causal_boundary_verified": True,
+    }
+    entry["thesis_invalidation_reference"] = {
+        "scope": "THESIS",
+        "timeframe": "15m",
+        "anchor": {"price": 0.5570, "timeframe": "15m"},
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [
+        entry["candidate_invalidation"],
+        {
+            **entry["thesis_invalidation_reference"],
+            "provenance": "TEST_THESIS_15M",
+        },
+    ]
+    entry["generation_risk_pct"] = (0.5629 - 0.5590) / 0.5629 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.55489,
+        top=0.56438,
+        structural=0.54956,
+        timeframe="15m",
+    )
+    cur = _build(entry=entry, evidence=_evidence(lane="MEDIUM"))["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.54956)
+    assert cur["candidate_invalidation"]["timeframe"] == "15m"
+    assert cur["invalidation_selection"]["support_safe_reselection"] is True
+    assert cur["invalidation_selection"]["support_safe_status"] == "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
+    assert cur["invalidation_selection"]["original_selected_price"] == pytest.approx(0.5570)
+    assert cur["selected_structural_risk_pct"] == pytest.approx(
+        (0.5629 - 0.54956) / 0.5629 * 100.0
+    )
+
+
+def test_s3_rlc_swing_like_stop_inside_15m_support_waits_when_replacement_not_lane_legal() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.5629
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.5590, "timeframe": "5m"},
+        "causal_boundary_verified": True,
+    }
+    entry["thesis_invalidation_reference"] = {
+        "scope": "THESIS",
+        "timeframe": "15m",
+        "anchor": {"price": 0.5570, "timeframe": "15m"},
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [
+        entry["candidate_invalidation"],
+        entry["thesis_invalidation_reference"],
+        {
+            "scope": "THESIS",
+            "timeframe": "1h",
+            "anchor": {"price": 0.5570, "timeframe": "1h"},
+            "provenance": "TEST_SWING_1H_MICRO_EQUIVALENT",
+            "causal_boundary_verified": True,
+        },
+    ]
+    entry["generation_risk_pct"] = (0.5629 - 0.5590) / 0.5629 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.55489,
+        top=0.56438,
+        structural=0.54956,
+        timeframe="15m",
+    )
+    cur = _build(entry=entry, evidence=_evidence(lane="SWING"))["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_SUPPORT_SAFE_INVALIDATION"
+    assert cur["qualification_pass"] is False
+    assert cur["candidate_invalidation"] is None
+    assert cur["reason_codes"] == ["STRUCTURAL_STOP_NOT_SUPPORT_SAFE"]
+    assert cur["invalidation_selection"]["support_safe_status"] == "UNSAFE_NO_LANE_LEGAL_BUFFERED_REPLACEMENT"
+    assert cur["invalidation_selection"]["original_selected_price"] == pytest.approx(0.5570)
+
+
+def test_s3_nom_like_stop_already_below_buffered_support_is_preserved() -> None:
+    entry = _entry_row()
+    entry["candidate_entry_reference"] = 0.002445
+    entry["candidate_invalidation"] = {
+        "scope": "GENERATION",
+        "timeframe": "5m",
+        "anchor": {"price": 0.002410, "timeframe": "5m"},
+        "provenance": "NOM_SAFE_5M",
+        "causal_boundary_verified": True,
+    }
+    entry["invalidation_candidates"] = [entry["candidate_invalidation"]]
+    entry["generation_risk_pct"] = (0.002445 - 0.002410) / 0.002445 * 100.0
+    entry = _with_support_geometry(
+        entry,
+        bottom=0.002420,
+        top=0.002435,
+        structural=0.002415,
+        timeframe="5m",
+    )
+    cur = _build(entry=entry, evidence=_evidence(lane="FAST"))["contexts"][0]
+    assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+    assert cur["candidate_invalidation"]["anchor"]["price"] == pytest.approx(0.002410)
+    assert cur["invalidation_selection"]["support_safe_reselection"] is False
+    assert cur["invalidation_selection"]["support_safe_status"] == "SAFE_OUTSIDE_BUFFERED_ZONE"

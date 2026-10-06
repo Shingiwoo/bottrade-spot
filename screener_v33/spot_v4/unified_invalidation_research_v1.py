@@ -21,9 +21,10 @@ import math
 from typing import Any, Mapping
 
 from screener_v33.smc import alternating_swing_chain
+from screener_v33 import support_resistance as snr
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -77,6 +78,65 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _support_resistance_geometry(
+    *,
+    frame5: Any,
+    frame15: Any,
+    reference: float | None,
+    as_of: datetime,
+) -> dict[str, Any]:
+    if reference is None or reference <= 0:
+        return {
+            "available": False,
+            "causal_boundary_verified": False,
+            "reason": "ENTRY_REFERENCE_INVALID",
+        }
+    by_tf = {
+        "5m": snr.build_zones_for_frame(frame5, timeframe="5m"),
+        "15m": snr.build_zones_for_frame(frame15, timeframe="15m"),
+    }
+    merged = snr.recompute_support_resistance(
+        by_tf,
+        entry_reference=reference,
+    )
+    nearest_resistance = (
+        merged.get("nearest_resistance")
+        if isinstance(merged.get("nearest_resistance"), Mapping)
+        else None
+    )
+    short_invalid = None
+    short_buffer = None
+    if nearest_resistance:
+        tf = str(nearest_resistance.get("timeframe") or "")
+        atr_value = _float((by_tf.get(tf) or {}).get("atr"))
+        top = _float(nearest_resistance.get("top"))
+        if atr_value is not None and top is not None and atr_value >= 0:
+            short_buffer = atr_value * float(
+                snr.CONFIG.get("SNR_INVALIDATION_BUFFER_ATR_MULT", 0.25)
+            )
+            short_invalid = top + short_buffer
+    return {
+        "schema_version": "1.0.0",
+        "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+        "market_data_as_of": _iso(as_of),
+        "entry_reference": reference,
+        "available": bool(merged.get("available")),
+        "causal_boundary_verified": True,
+        "nearest_support": merged.get("nearest_support"),
+        "nearest_resistance": merged.get("nearest_resistance"),
+        "support_maturity_gate_pass": merged.get("support_maturity_gate_pass"),
+        "structural_invalid_long": merged.get("structural_invalid"),
+        "structural_invalid_short": (
+            round(short_invalid, 10) if short_invalid is not None else None
+        ),
+        "long_invalidation_buffer": merged.get("invalidation_buffer"),
+        "short_invalidation_buffer": (
+            round(short_buffer, 10) if short_buffer is not None else None
+        ),
+        "source_policy": merged.get("policy"),
+    }
 
 
 def _risk_pct(reference: float | None, anchor: float | None) -> float | None:
@@ -257,6 +317,12 @@ def _build_one(
         chain15 = alternating_swing_chain(frame15, left=3, right=2)
         generation_anchor = _anchor(chain5, "5m")
         thesis_anchor = _anchor(chain15, "15m")
+        support_resistance_geometry = _support_resistance_geometry(
+            frame5=frame5,
+            frame15=frame15,
+            reference=reference,
+            as_of=as_of,
+        )
 
         generation_risk = _risk_pct(
             reference,
@@ -291,6 +357,11 @@ def _build_one(
         chain15 = {}
         generation_anchor = None
         thesis_anchor = None
+        support_resistance_geometry = {
+            "available": False,
+            "causal_boundary_verified": False,
+            "reason": f"{type(exc).__name__}:{exc}",
+        }
         generation_risk = None
         thesis_risk = None
         guard = "NOT_EVALUABLE"
@@ -316,6 +387,7 @@ def _build_one(
             "risk_pct_from_reference": thesis_risk,
             "canonical_sl": False,
         },
+        "support_resistance_geometry": support_resistance_geometry,
         "micro_invalidation_guard": {
             "state": guard,
             "research_bands_pct": [0.50, 0.75, 1.00, 1.25],

@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
 OPPORTUNITY_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
@@ -164,6 +164,7 @@ def _open_generation(
     reference: float,
     generation_anchor: Mapping[str, Any],
     thesis_anchor: Mapping[str, Any],
+    support_resistance_geometry: Mapping[str, Any] | None,
     parent_generation_id: str | None,
 ) -> dict[str, Any]:
     return {
@@ -174,6 +175,11 @@ def _open_generation(
         "origin_reference": reference,
         "generation_anchor_5m": dict(generation_anchor),
         "thesis_anchor_15m": dict(thesis_anchor),
+        "support_resistance_at_birth": (
+            dict(support_resistance_geometry)
+            if isinstance(support_resistance_geometry, Mapping)
+            else {}
+        ),
         "status": "ACTIVE_RESEARCH",
         "terminal_at": None,
         "terminal_reason": None,
@@ -279,6 +285,7 @@ def _initial_row(
         reference=reference,
         generation_anchor=ga,
         thesis_anchor=ta,
+        support_resistance_geometry=phase3.get("support_resistance_geometry"),
         parent_generation_id=None,
     )
     row["generation_seq"] = 1
@@ -441,6 +448,7 @@ def _transition_row(
         reference=reference,
         generation_anchor=ga,
         thesis_anchor=ta,
+        support_resistance_geometry=phase3.get("support_resistance_geometry"),
         parent_generation_id=parent_id,
     )
     row["generation_seq"] = next_seq

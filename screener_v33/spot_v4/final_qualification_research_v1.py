@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -164,6 +164,126 @@ def _select_lane_invalidation(
         "selection_authority": "PHASE6_CANONICAL_LANE_ONLY",
     }
     return selected, provenance
+
+
+def _support_safe_invalidation(
+    row: Mapping[str, Any],
+    *,
+    lane: str,
+    selected: Mapping[str, Any],
+    selection: Mapping[str, Any],
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    geometry = (
+        row.get("support_resistance_geometry")
+        if isinstance(row.get("support_resistance_geometry"), Mapping)
+        else {}
+    )
+    result = dict(selection)
+    result["support_safety_policy"] = "FROZEN_SNR_STRUCTURAL_BUFFER_V1"
+    result["support_geometry_available"] = bool(geometry.get("available"))
+    result["support_geometry_causal"] = (
+        geometry.get("causal_boundary_verified") is True
+    )
+    result["support_safe_reselection"] = False
+    result["support_safe_status"] = "NOT_APPLICABLE"
+
+    if not geometry or not geometry.get("available"):
+        result["support_safe_status"] = "NO_ACTIVE_SNR_GEOMETRY"
+        return dict(selected), result
+    if geometry.get("causal_boundary_verified") is not True:
+        result["support_safe_status"] = "NONCAUSAL_SNR_GEOMETRY"
+        return None, result
+
+    side = str(row.get("side") or "LONG").upper()
+    entry = _float(row.get("candidate_entry_reference"))
+    selected_price = _float((selected.get("anchor") or {}).get("price"))
+    if entry is None or selected_price is None:
+        result["support_safe_status"] = "INVALID_ENTRY_OR_STOP"
+        return None, result
+
+    allowed = LANE_INVALIDATION_TIMEFRAMES[lane]
+    if side == "LONG":
+        zone = (
+            geometry.get("nearest_support")
+            if isinstance(geometry.get("nearest_support"), Mapping)
+            else None
+        )
+        structural = _float(geometry.get("structural_invalid_long"))
+        boundary_name = "support"
+        unsafe = bool(
+            zone
+            and structural is not None
+            and selected_price > structural
+        )
+        valid_replacement = bool(
+            zone
+            and structural is not None
+            and 0 < structural < entry
+            and str(zone.get("timeframe") or "").lower() in allowed
+        )
+    elif side == "SHORT":
+        zone = (
+            geometry.get("nearest_resistance")
+            if isinstance(geometry.get("nearest_resistance"), Mapping)
+            else None
+        )
+        structural = _float(geometry.get("structural_invalid_short"))
+        boundary_name = "resistance"
+        unsafe = bool(
+            zone
+            and structural is not None
+            and selected_price < structural
+        )
+        valid_replacement = bool(
+            zone
+            and structural is not None
+            and structural > entry
+            and str(zone.get("timeframe") or "").lower() in allowed
+        )
+    else:
+        result["support_safe_status"] = "UNSUPPORTED_SIDE"
+        return None, result
+
+    if not zone or structural is None:
+        result["support_safe_status"] = f"NO_ACTIVE_{boundary_name.upper()}_BOUNDARY"
+        return dict(selected), result
+
+    result["structural_zone"] = dict(zone)
+    result["required_structural_price"] = structural
+    result["original_selected_price"] = selected_price
+
+    if not unsafe:
+        result["support_safe_status"] = "SAFE_OUTSIDE_BUFFERED_ZONE"
+        return dict(selected), result
+
+    if not valid_replacement:
+        result["support_safe_status"] = "UNSAFE_NO_LANE_LEGAL_BUFFERED_REPLACEMENT"
+        return None, result
+
+    tf = str(zone.get("timeframe") or "").lower()
+    replacement = {
+        "scope": "STRUCTURAL_SUPPORT" if side == "LONG" else "STRUCTURAL_RESISTANCE",
+        "timeframe": tf,
+        "anchor": {
+            "price": structural,
+            "timeframe": tf,
+            "label": boundary_name.upper() + "_BUFFERED_INVALIDATION",
+            "pivot_at": zone.get("origin_at"),
+            "confirmed_at": zone.get("available_at"),
+            "policy": geometry.get("policy"),
+        },
+        "canonical_sl": False,
+        "stop_widening": "FORBIDDEN",
+        "provenance": "PHASE4_FROZEN_SNR_STRUCTURAL_BUFFER",
+        "causal_boundary_verified": True,
+    }
+    result["support_safe_reselection"] = True
+    result["support_safe_status"] = "RESELECTED_TO_BUFFERED_STRUCTURAL_BOUNDARY"
+    result["selected_timeframe"] = tf
+    result["selected_scope"] = replacement["scope"]
+    result["selected_provenance"] = replacement["provenance"]
+    result["selected_price"] = structural
+    return replacement, result
 
 
 def _qid(opportunity_id: str, generation_id: str | None) -> str:
@@ -365,6 +485,7 @@ def _classify(
         "phase5_generation_invalidation": row.get("candidate_invalidation"),
         "phase5_thesis_invalidation_reference": row.get("thesis_invalidation_reference"),
         "phase5_invalidation_candidates": list(row.get("invalidation_candidates") or []),
+        "support_resistance_geometry": dict(row.get("support_resistance_geometry") or {}),
         "generation_risk_pct": row.get("generation_risk_pct"),
         "selected_structural_risk_pct": None,
         "invalidation_selection": None,
@@ -468,6 +589,19 @@ def _classify(
             "WAIT_INVALIDATION_AUTHORITY",
             "LANE_STRUCTURAL_INVALIDATION_EVIDENCE_MISSING",
         )
+    selected_invalidation, invalidation_selection = _support_safe_invalidation(
+        row,
+        lane=lane,
+        selected=selected_invalidation,
+        selection=invalidation_selection,
+    )
+    base["invalidation_selection"] = invalidation_selection
+    if selected_invalidation is None:
+        return _wait(
+            base,
+            "WAIT_SUPPORT_SAFE_INVALIDATION",
+            "STRUCTURAL_STOP_NOT_SUPPORT_SAFE",
+        )
     base["candidate_invalidation"] = selected_invalidation
 
     entry_reference = _float(row.get("candidate_entry_reference"))
@@ -537,6 +671,7 @@ def _classify(
             "MARKET_CONTEXT_CAUSAL_COMPLETE",
             "CANONICAL_LANE_FROM_EXACT_GENERATION_EVIDENCE",
             "LANE_AWARE_STRUCTURAL_INVALIDATION_SELECTED",
+            "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",

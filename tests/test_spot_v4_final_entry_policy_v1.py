@@ -29,6 +29,19 @@ def _generation(started=None, gen_anchor=100.0, thesis_anchor=95.0, origin=105.0
         "origin_reference": origin,
         "generation_anchor_5m": {"price": gen_anchor, "timeframe": "5m", "label": "HL"},
         "thesis_anchor_15m": {"price": thesis_anchor, "timeframe": "15m", "label": "HL"},
+        "support_resistance_at_birth": {
+            "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
+            "available": True,
+            "causal_boundary_verified": True,
+            "nearest_support": {
+                "bottom": 94.0,
+                "top": 96.0,
+                "timeframe": "15m",
+                "zone_id": "15m:SUPPORT:test",
+            },
+            "structural_invalid_long": 93.5,
+            "long_invalidation_buffer": 0.5,
+        },
         "status": "ACTIVE_RESEARCH",
     }
 
@@ -97,6 +110,7 @@ def test_phase5_post_activation_clean_generation_is_entryable_research_only():
     assert [item["timeframe"] for item in row["invalidation_candidates"]] == ["5m", "15m"]
     assert row["invalidation_candidates"][0]["provenance"] == "PHASE4_FROZEN_GENERATION_ANCHOR_5M"
     assert row["invalidation_candidates"][1]["provenance"] == "PHASE4_FROZEN_THESIS_ANCHOR_15M"
+    assert row["support_resistance_geometry"]["structural_invalid_long"] == pytest.approx(93.5)
     assert row["requires_final_qualification"] is True
     for key in (
         "entry_mutation", "ready_mutation", "paper_mutation", "telegram_mutation",

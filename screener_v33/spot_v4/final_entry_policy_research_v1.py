@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -125,6 +125,9 @@ def _base(row: Mapping[str, Any], *, evaluated_at: datetime) -> dict[str, Any]:
         "anti_chase": dict(row.get("anti_chase") or {}),
         "entry_reference_observed": _float(row.get("entry_reference_observed")),
         "source_telemetry": dict(row.get("source_telemetry") or {}),
+        "support_resistance_geometry": dict(
+            generation.get("support_resistance_at_birth") or {}
+        ),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "shadow_only": True,
