@@ -1677,3 +1677,231 @@ EXECUTION_EFFECT    = NONE
 
 Canonical promotion remains blocked until a later independent review explicitly
 removes the recorded blockers.
+
+---
+
+## 26. Global Taxonomy V2 — exhaustive eligible-universe classification plan
+
+This section is additive post-cutover work. It follows Historical Replay V2 and does not change Capital Rotation authority.
+
+### 26.1 Current gap
+
+Runtime coverage is defined as classified active symbols divided by active symbols.
+
+Current reference snapshot:
+
+~~~text
+ACTIVE_SYMBOLS             ≈ 405
+CLASSIFIED_ACTIVE_SYMBOLS  = 33
+GLOBAL_TAXONOMY_COVERAGE   ≈ 8.15%
+UNCLASSIFIED               ≈ 372
+~~~
+
+Therefore Hot Sector means strongest among the currently classified subset, not necessarily strongest across the entire market.
+
+### 26.2 Target semantics
+
+Do not reach 100% by assigning every unresolved coin to a generic OTHER bucket.
+
+Target flow:
+
+~~~text
+ACTIVE UNIVERSE
+→ eligibility resolution
+→ PRIMARY sector
+→ optional SECONDARY sectors
+→ confidence
+→ provenance
+→ explicit exclusion where justified
+→ unclassified = 0
+~~~
+
+Required taxonomy fields:
+
+~~~text
+symbol
+eligible_for_rotation
+primary_sector
+secondary_sectors[]
+taxonomy_confidence
+taxonomy_source
+taxonomy_version
+valid_from
+exclusion_reason
+review_status
+~~~
+
+### 26.3 Coverage metrics
+
+Expose three metrics:
+
+~~~text
+UNIVERSE_RESOLUTION_COVERAGE
+= (classified + explicitly_excluded) / active_universe
+
+TAXONOMY_CLASSIFICATION_COVERAGE
+= classified / eligible_rotation_universe
+
+TAXONOMY_CONFIDENCE_DISTRIBUTION
+= HIGH / MEDIUM / LOW
+~~~
+
+Targets before taxonomy becomes exhaustive:
+
+~~~text
+UNIVERSE_RESOLUTION_COVERAGE      = 100%
+TAXONOMY_CLASSIFICATION_COVERAGE  = 100%
+UNCLASSIFIED_ACTIVE_SYMBOLS       = 0
+HIGH + MEDIUM CONFIDENCE          >= 95%
+LOW CONFIDENCE                    <= 5%
+~~~
+
+The exhaustive flag may be set true only after these conditions are audited. Do not flip it merely to remove the promotion blocker.
+
+### 26.4 Sector framework
+
+The exact taxonomy must be derived from the live Binance eligible universe, but it should support at least:
+
+~~~text
+L1 / L2 / SCALING
+AI / DATA / COMPUTE
+DEFI
+DEX / TRADING / PERPS
+INFRASTRUCTURE / WEB3 INFRA
+INTEROPERABILITY / BRIDGES
+STORAGE
+ORACLE
+DEPIN
+RWA
+GAMING / METAVERSE
+MEME / MEME INFRA
+PRIVACY
+PAYMENTS
+BTC ECOSYSTEM
+STAKING / RESTAKING
+SOCIAL / CONSUMER
+EXCHANGE / LAUNCHPAD ECOSYSTEM
+~~~
+
+Multi-sector projects use one primary sector plus explicit secondary sectors. Secondary memberships must not create breadth double-counting.
+
+### 26.5 Explicit exclusions
+
+Assets that should not participate in sector rotation must be explicitly resolved, not silently left unclassified. Possible exclusion classes, subject to canonical universe rules:
+
+~~~text
+stablecoins
+leveraged or tokenized products
+synthetic duplicates
+wrapped duplicates where breadth would double-count exposure
+non-crypto instruments
+unsupported or insufficiently identified assets
+~~~
+
+Every exclusion must carry reason and provenance.
+
+### 26.6 Implementation phases
+
+~~~text
+T1  Freeze/reference active eligible-universe snapshot
+T2  Generate proposed memberships from documented metadata/sources
+T3  Review ambiguous and multi-sector assets
+T4  Add PRIMARY + SECONDARY membership support
+T5  Add explicit exclusion semantics
+T6  Recompute breadth/leader density with duplicate safeguards
+T7  Add coverage + confidence + provenance audit
+T8  Replay sector metrics under expanded taxonomy
+T9  Negative-control review for misclassification/breadth distortion
+T10 Set exhaustive=true only after unclassified=0 and audit PASS
+~~~
+
+Coverage milestones:
+
+~~~text
+8% current
+→ 25%
+→ 50%
+→ 75%
+→ 90%
+→ 95%+
+→ 100% audited
+~~~
+
+Do not sacrifice taxonomy correctness to hit a milestone.
+
+### 26.7 New-listing maintenance
+
+After exhaustive coverage, new listings must enter a review queue:
+
+~~~text
+NEW ACTIVE SYMBOL
+→ PROPOSED taxonomy
+→ evidence/provenance
+→ REVIEW
+→ CANONICAL membership or EXPLICIT EXCLUSION
+→ coverage restored
+~~~
+
+Pending symbols remain visible as PENDING_CLASSIFICATION and are never silently assigned.
+
+### 26.8 UI requirements
+
+UI must distinguish:
+
+~~~text
+GLOBAL TAXONOMY COVERAGE
+SECTOR MEMBER COVERAGE
+UNIVERSE RESOLUTION COVERAGE
+TAXONOMY CONFIDENCE
+UNCLASSIFIED / PENDING COUNT
+~~~
+
+Hot Sector cards must not imply whole-market completeness while global taxonomy is partial.
+
+### 26.9 Definition of Done
+
+Global Taxonomy V2 is complete only when:
+
+1. active/eligible universe denominator is deterministic;
+2. every eligible active symbol has reviewed primary classification;
+3. secondary memberships are explicit;
+4. exclusions are explicit and justified;
+5. unresolved active symbols = 0;
+6. confidence and provenance are emitted;
+7. breadth/leader-density replay passes regression and negative controls;
+8. secondary memberships do not double-count breadth;
+9. UI exposes global versus sector coverage separately;
+10. Historical Replay remains NO_LOOKAHEAD;
+11. Capital Rotation remains DECISION_AUTHORITY=NONE and EXECUTION_EFFECT=NONE;
+12. only then may taxonomy exhaustive status be promoted.
+
+### 26.10 Updated execution order
+
+~~~text
+Historical Replay V2
+→ Snapshot T0
+→ Outcome after T0
+→ MFE / MAE
+→ time to +3 / +5 / +10 / +20
+→ Top20 / Top10 / Top5 outcome
+→ NO_LOOKAHEAD validation
+→ GLOBAL TAXONOMY V2
+→ universe resolution
+→ primary/secondary sector classification
+→ exclusions + confidence + provenance
+→ sector replay/regression
+→ taxonomy coverage 100% audited
+→ only then review removal of NON_EXHAUSTIVE_TAXONOMY blocker
+~~~
+
+Hard boundary remains:
+
+~~~text
+DECISION_AUTHORITY = NONE
+EXECUTION_EFFECT   = NONE
+READY_MUTATION     = NO
+PAPER_MUTATION     = NO
+TELEGRAM_MUTATION  = NO
+BE_MUTATION        = NO
+LIVE_ORDER_CHANGE  = NO
+~~~
