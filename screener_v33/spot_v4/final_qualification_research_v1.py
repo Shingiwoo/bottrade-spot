@@ -737,8 +737,17 @@ def _classify(
             "WAIT_SUPPORT_SAFE_INVALIDATION",
             "STRUCTURAL_STOP_NOT_SUPPORT_SAFE",
         )
-    base["candidate_invalidation"] = selected_invalidation
-    base["execution_invalidation"] = dict(selected_invalidation)
+    execution_invalidation = dict(selected_invalidation)
+    execution_invalidation["source_scope"] = execution_invalidation.get("scope")
+    execution_invalidation["scope"] = "EXECUTION"
+    execution_invalidation["role"] = "EXECUTION_INVALIDATION"
+    execution_invalidation["automatic_stop_widening"] = False
+    execution_invalidation["economic_stop_mutation"] = False
+    base["candidate_invalidation"] = execution_invalidation
+    base["execution_invalidation"] = dict(execution_invalidation)
+    invalidation_selection = dict(invalidation_selection)
+    invalidation_selection["effective_scope"] = "EXECUTION"
+    base["invalidation_selection"] = invalidation_selection
     base["execution_invalidation_selection"] = dict(invalidation_selection)
 
     thesis_invalidation, thesis_selection = _select_lane_thesis_invalidation(
