@@ -13,6 +13,8 @@ from typing import Any, Mapping
 
 from screener_v33.client import BinancePublicClient
 from screener_v33.spot_v4.lane_parent_thesis_lifecycle_v1 import (
+    CANONICAL_CONSUMER_GATE,
+    CANONICAL_DEPENDENCY,
     PARENT_LANES,
     build_parent_thesis_registry,
     classify_parent_thesis_changes,
@@ -183,6 +185,8 @@ def _run_once(args) -> int:
         "terminal_contract": current["terminal_contract"],
         "legacy_phase4_15m_thesis_semantics": current["legacy_phase4_15m_thesis_semantics"],
         "stop_widening": current["stop_widening"],
+        "canonical_dependency": CANONICAL_DEPENDENCY,
+        "canonical_consumer_gate": CANONICAL_CONSUMER_GATE,
         "decision_authority": current["decision_authority"],
         "execution_effect": current["execution_effect"],
         "shadow_only": current["shadow_only"],
