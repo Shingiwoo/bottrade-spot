@@ -37,3 +37,9 @@ def test_cutover_has_transactional_backup_and_rollback():
     assert "AUTO ROLLBACK" in text
     assert "ROLLBACK_CAPITAL_ROTATION_V1=PASS" in text
     assert "FINAL_STATUS=PASS_CAPITAL_ROTATION_V1_SHADOW_CUTOVER" in text
+
+
+def test_cutover_stages_full_exact_sha_for_dependency_complete_regression():
+    text = CUTOVER.read_text(encoding="utf-8")
+    assert 'gitc archive "$SHA" | tar -x -C "$STAGE"' in text
+    assert 'ARCHIVE_PATHS=(' not in text
