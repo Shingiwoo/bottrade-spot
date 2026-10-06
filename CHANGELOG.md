@@ -8,6 +8,17 @@
 - Bumped browser asset cache-buster to wof5v1.
 - Validation: targeted WOF-5 47/47 PASS; full Focused Position regression 152/152 PASS.
 
+## 2026-10-06 — Global Taxonomy V2 T2 proposal evidence layer
+
+- Added the Section 26.4 sector framework and a strict evidence schema for proposal-only taxonomy research.
+- Added a T2 proposal engine that accepts explicit documented evidence and produces CLASSIFICATION, EXCLUSION, or AMBIGUOUS_REVIEW_REQUIRED proposals without mutating the canonical T1 registry.
+- Generic OTHER, unknown sectors, ticker-name heuristics, price-behavior sector identity, and unsourced model guesses are prohibited.
+- Conflicting primary-sector evidence or simultaneous classification/exclusion evidence is surfaced as ambiguous review rather than auto-resolved.
+- Current runtime baseline has no evidence bundle rows, so T2 correctly emits 0 proposals and SOURCE_GAP=NO_EVIDENCE_BUNDLE_ROWS while canonical resolution remains 8.148148148148149% and canonical classification coverage remains null.
+- Added a research-only exact-SHA cutover that preserves evidence_input.jsonl byte-for-byte and does not restart Web, touch Paper, or add a scheduler.
+- Validation: T2 targeted regression 17 PASS; empty-evidence runtime preview PASS; full Capital Rotation + T2 suite 124 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
+
 ## 2026-10-06 — WOF-4 Focused → MI demand continuity
 
 - Wired the existing registry-driven SPOT_V4_FOCUSED_POSITION_DEMAND_V1 writer into the Focused observer cycle.
