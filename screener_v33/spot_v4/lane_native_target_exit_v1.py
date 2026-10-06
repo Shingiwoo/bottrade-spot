@@ -288,6 +288,7 @@ def _lane_ladder(
     first = {
         **tp1,
         "level": 1,
+        "timeframe": tp1.get("timeframe") or "execution_edge",
         "kind": "FIRST_EDGE_MILESTONE",
         "source": "PHASE7_CANONICAL_TP1",
         "lane_native": False,
