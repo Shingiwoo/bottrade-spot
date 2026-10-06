@@ -127,7 +127,7 @@ def build_native_htf_invalidation_candidates(
             boundary = None
 
         output.append({
-            "scope": "LANE_THESIS_STRUCTURE",
+            "scope": "NATIVE_HTF_STRUCTURE",
             "timeframe": timeframe,
             "anchor": {
                 "price": price,
@@ -229,6 +229,13 @@ def select_thesis_invalidation(
     if selected is None:
         selection["status"] = "WAIT_THESIS_INVALIDATION_EVIDENCE"
         return None, selection
+
+    selected = dict(selected)
+    selected["source_scope"] = selected.get("scope")
+    selected["scope"] = "THESIS"
+    selected["role"] = "THESIS_INVALIDATION"
+    selected["automatic_stop_widening"] = False
+    selected["economic_stop_mutation"] = False
 
     ceiling = _float(risk_ceiling_pct)
     selected_risk = _float(selected.get("risk_pct_from_entry"))
