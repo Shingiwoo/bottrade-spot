@@ -8,6 +8,16 @@
 - READY/PAPER/canonical Telegram/BE/LIVE authority remained unchanged.
 - FastAPI on_event deprecation warning is recorded as separate maintenance debt and is not part of WOF-6 acceptance.
 
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 03
+
+- Added official-source evidence for TIA, ATOM, AXS, GALA, CAKE, CRV, COMP, and LDO.
+- Proposed research sectors: TIA Infrastructure/Web3 Infra; ATOM Interoperability; AXS/GALA Gaming; CAKE/CRV DEX + DeFi; COMP DeFi; LDO Staking/Restaking.
+- Starting from Batch 02, T2 now previews 25 accepted evidence rows, 25 proposals, 0 rejects, 0 ambiguous, and 6.172839506172839% proposal-evidence coverage.
+- T3 previews 25 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 03 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 03 suite 157 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — WOF-6 stop-state polling hotfix after safe rollback
 
 - Root attempt at exact SHA 720c9c0e261ad1d99fe4214f9fa9fc7dc4e0cc14 passed provenance/regression/stage/release gates but stopped safely at Step 7 and auto-rolled back to d51134543f40412f78ae17d17d005283f91a7573.
