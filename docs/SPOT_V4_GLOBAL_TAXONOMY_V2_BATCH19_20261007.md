@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 19 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 18 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 18 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -74,6 +74,17 @@ RVN remains Web3 infrastructure first and RWA secondary; the official whitepaper
 WAXP is gaming-first with consumer and bridge secondaries based on the official WAX ecosystem.
 
 ZEN is privacy-first because current Horizen documentation defines a privacy-focused EVM L3.
+
+## Validation
+
+~~~text
+TARGETED_BATCH19_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH19        = 236 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 145 / 145
+EXPECTED_AFTER_CUTOVER      = 153 / 153
+~~~
 
 ## Safety
 
