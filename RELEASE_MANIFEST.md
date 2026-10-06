@@ -1,3 +1,30 @@
+## FastAPI Lifespan Migration V1
+
+~~~text
+CHANGE_ID                           = SPOT_V4_FASTAPI_LIFESPAN_V1
+STATUS                              = SOURCE_VALIDATED_CUTOVER_PENDING
+RUNTIME_BASELINE                    = f6e56065bfb8d35ff87b3a2492cb9cc547f27202
+FASTAPI_VERSION                     = 0.141.1
+OLD_LIFECYCLE                       = APP_ON_EVENT_STARTUP_SHUTDOWN
+NEW_LIFECYCLE                       = FASTAPI_LIFESPAN_CONTEXT
+ON_EVENT_DECORATORS_AFTER           = 0
+UNIT_LIFESPAN_REGRESSION            = 4/4_PASS
+CUTOVER_CONTRACT_REGRESSION         = 5/5_PASS
+FOCUSED_WOF6_LIFESPAN_REGRESSION    = 172/172_PASS
+UVICORN_STARTUP_SHUTDOWN            = PASS
+FASTAPI_DEPRECATION_WARNING          = 0
+NEW_PYTHON_DEPENDENCY               = NO
+NEW_SCHEDULER                       = NO
+NEW_MARKET_COLLECTOR                = NO
+READY_MUTATION                      = NO
+PAPER_MUTATION                      = NO
+CANONICAL_TELEGRAM_MUTATION         = NO
+BE_MUTATION                         = NO
+LIVE_ORDER_CHANGE                   = NO
+ROOT_CUTOVER                        = PENDING
+~~~
+
+
 ## Global Taxonomy V2 Evidence + Review Batch 04
 
 ~~~text

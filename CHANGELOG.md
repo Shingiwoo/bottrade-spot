@@ -1,3 +1,14 @@
+## 2026-10-06 — FastAPI lifespan migration V1
+
+- Replaced deprecated FastAPI @app.on_event startup/shutdown wiring for the Focused observer with an async lifespan context manager.
+- Preserved the existing observer start/stop functions, thread idempotency, stop event, join timeout, WOF-4 demand writer and WOF-5/WOF-6 semantics.
+- Added lifecycle regression for single startup, guaranteed cleanup, duplicate-start protection and shutdown join.
+- Added exact-SHA cutover helper with natural post-restart observer/demand acceptance and zero-deprecation-warning gate.
+- Real Uvicorn startup/health/SIGTERM/shutdown acceptance passed with FASTAPI_ON_EVENT_DEPRECATION_WARNING=0.
+- Relevant Focused/WOF-6/lifespan regression: 172/172 PASS with no prior FastAPI on_event warnings.
+- No trading authority, scheduler, collector, BE/LIVE, or Python dependency change.
+
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 04
 
 - Added official-source evidence for GMX, SNX, PENDLE, PYTH, IMX, STX, ZEC, and SSV.
