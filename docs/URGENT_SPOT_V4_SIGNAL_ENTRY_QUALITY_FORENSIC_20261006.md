@@ -1333,3 +1333,100 @@ S7 adds:
 - runtime deployment: NOT PERFORMED.
 
 Next bounded session: **S8 — full regression, production-risk assessment, rollback/cutover checklist, and final PR readiness decision**.
+
+
+## Session S8 closeout — differential regression and production readiness
+
+**Session status:** COMPLETE / PR REVIEW READY / RUNTIME CUTOVER BLOCKED
+
+S8 does not add another trading rule. It validates the complete S2–S7 repair against current main and the downstream canonical consumers.
+
+Assessment identity:
+
+    PR head       = d6078f5b973de6ad2938e0a74d40d7ba9d9272bb
+    current main  = 2e6124ca895cfecdd05fd8029d28528562cfd299
+    runtime SHA   = 851e6ed825f59e2dd470e81956a220a84fe9269d
+
+### Differential regression
+
+A broad first pass produced 290 pytest passes plus 13 failures and 28 fixture errors. Investigation showed:
+
+- the 28 fixture errors came from invoking two repository self-runner test files through pytest instead of their supported direct runner;
+- the 13 concrete pytest failures reproduce identically on exact current main and therefore are pre-existing baseline debt rather than PR #865 regressions.
+
+Corrected final S8 gate:
+
+    clean pytest                         = 324 PASS
+    exact-main baseline failures         = 13 explicit deselect
+    PR-unique regression failures        = 0
+    Signal Dev supported self-runner     = 24 / 24 PASS
+    Phase9C consumer self-runner         = 4 / 4 PASS
+    effective clean assertions           = 352 PASS
+
+The baseline failures cover pre-existing Target/Exit expectation drift, a READY-runner fixture missing newer arguments, Phase9D fixture/dependency/cache-version debt, and two PAPER lifecycle fixtures missing currently-required close geometry. S8 intentionally does not mix unrelated baseline repair into this P0.
+
+### Safety review
+
+Only eight production source modules differ from current main. No systemd unit or deployment script changes in this P0.
+
+All eight changed source modules import successfully under the current runtime Python environment.
+
+Static source-diff scan found no added order/network/Telegram action code path. Existing module safety flags remain non-live; BE/live-order execution code is unchanged.
+
+S7 evidence remains:
+
+    causal replay       = 23 / 23 PASS
+    future leakage      = 0
+    feature parity      = PASS
+    new admission READY = 5
+    new admission WAIT  = 18
+
+### Production-risk decision
+
+The implementation is ready for human review and merge, but S8 does **not** authorize runtime activation.
+
+Canonical contract requires runtime-affecting promotion to proceed from a reviewed exact SHA and, after merge, to produce runtime parity and a deployment receipt. Existing Spot V4 cutover policy additionally requires backup, staging/runtime probe, integrity verification, Telegram/READY regression and a fail-safe rollback path.
+
+Therefore:
+
+    PR_REVIEW_MERGE = READY
+    RUNTIME_CUTOVER = BLOCKED
+
+Current blockers are procedural/evidence gates, not unresolved S2–S7 code defects:
+
+1. PR is not yet merged to a reviewed exact SHA;
+2. natural forward validation has not completed;
+3. exact-SHA runtime staging/parity has not been performed;
+4. deployment receipt does not exist because no cutover has occurred.
+
+Software PASS and retrospective causal replay are not evidence of forward profitability.
+
+### Rollback / cutover plan
+
+Current runtime provenance remains the rollback baseline:
+
+    851e6ed825f59e2dd470e81956a220a84fe9269d
+
+After review/merge and successful forward validation, controlled PAPER cutover must:
+
+- freeze the merged exact SHA;
+- create a clean Git worktree from that SHA;
+- rerun the S8 gate;
+- verify S7 evidence/checksums;
+- retain runtime backup;
+- stage exact Git source only;
+- run runtime-Python imports and integrity verifier;
+- prove `BLOCK_LIVE_ORDER=true` / live execution hard-blocked;
+- verify exact source hash parity and runtime `SOURCE_GIT_SHA`;
+- allow the first natural scheduler cycle;
+- confirm no retroactive READY, duplicate Telegram episode, or duplicate PAPER owner;
+- record deployment receipt and rollback target.
+
+Any parity, causal-boundary, READY-history, Telegram-duplication, owner, verifier, or live-order-block failure requires abort and rollback before further diagnosis.
+
+Detailed S8 evidence is stored in:
+
+- `research/spot_v4_signal_entry_quality_forensic_v1/S8_regression_and_production_readiness_v1.json`
+- `docs/SPOT_V4_ENTRY_QUALITY_P0_S8_PRODUCTION_READINESS_20261006.md`
+
+**S8 final:** implementation work is complete; next activity is review/merge, controlled forward validation, then exact-SHA PAPER cutover only if all remaining gates pass.

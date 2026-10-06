@@ -1,3 +1,14 @@
+## 2026-10-06 — P0 Spot V4 S8 production-readiness closeout
+
+- Completed differential regression for PR #865 against exact current main `2e6124ca895cfecdd05fd8029d28528562cfd299`.
+- Clean S8 gate: 324 pytest PASS with 13 exact-main baseline failures explicitly deselected; Signal Dev self-runner 24/24 PASS; Phase9C consumer self-runner 4/4 PASS; effective clean assertions 352 with zero PR-unique regression failures.
+- All 13 deselected failures reproduce identically on current main and are existing repository debt, not PR #865 regressions.
+- Runtime-Python import probe passes for all 8 changed source modules; static source-diff scan found no newly added order/network/Telegram action path; no scripts or systemd units changed.
+- S7 causal evidence remains 23/23 future-leak free with source feature parity PASS.
+- Final S8 decision: PR review/merge READY; canonical runtime cutover BLOCKED pending reviewed merged exact SHA, forward validation, exact-SHA staging/parity, deployment receipt, and existing Spot V4 cutover gates.
+- Added durable S8 regression/readiness JSON and production-readiness closeout documentation with rollback/cutover checklist.
+- Runtime remains unchanged at `851e6ed825f59e2dd470e81956a220a84fe9269d`.
+
 ## 2026-10-06 — P0 Spot V4 S7 full old-vs-new causal cohort replay
 
 - Replayed BS#900000793–815 (23 signals) against the current S2–S6 policy head using public Binance historical closed klines plus frozen signal identity; no historical MFE/MAE/terminal outcome is read until after each policy decision is complete.
