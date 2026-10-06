@@ -1580,3 +1580,34 @@ backfill all missing post-watermark READY exact identities
 -> rerun forward evaluator
 -> inspect real mature-complete 6H cohort
 ```
+
+
+### Taker-flow continuous cycle checkpoint — 2026-10-07
+
+```text
+historical collection gap = CLOSED
+causal rows = 211
+exact joined rows = 211
+6H mature overall = 181
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+
+promotion = NO
+```
+
+Next operational repair:
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1
+every 5 minutes
+incremental causal collector
++
+forward evaluator
+
+A2 owner remains existing hourly scheduler
+duplicate A2 scheduler = NO
+```
+
+The treatment arm is still too small for threshold calibration. Continue
+collection without changing canonical BS authority.
