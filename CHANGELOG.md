@@ -1,3 +1,11 @@
+## 2026-10-06 — Capital Rotation UI Correctness V2 cutover acceptance fix
+
+- Fixed the Capital Rotation root cutover HTTP acceptance so it no longer hard-codes the previous `capital-rotation.js?v=1` cache-buster.
+- HTTP acceptance now discovers the served Capital Rotation JS/CSS asset references from the exact-SHA HTML, verifies both assets return HTTP 200, and checks the UI Correctness V2 contract (null-safe formatter, evidence coverage, and distinct member coverage).
+- The failed root attempt auto-rolled back APP and presentation as designed; production remained on the previous release with Web, Unified BS, and Paper active and BE timers disabled.
+- Preview reproduction of the corrected Step 11 passed against real shadow data with 25 candidates and authority NONE; full Capital Rotation regression is 92 PASS / 1 SKIP.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
 ## 2026-10-06 — Capital Rotation UI Correctness V2
 
 - Fixed Capital Rotation presentation semantics so null/missing live evidence renders as unavailable instead of numeric zero or a bearish/down arrow.

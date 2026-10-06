@@ -331,7 +331,23 @@ assert health["decision_authority"]=="NONE"
 html=read("/capital-rotation").decode()
 assert "Capital Rotation" in html
 assert "ROTATION_POTENTIAL / IGNITION_NOW / FINAL_PRIORITY ≠ BUY" in html
-assert "/static/capital-rotation.js?v=1" in html
+assert "Global Taxonomy" in html
+
+# Do not hard-code a cache-buster version here. The immutable presentation
+# release already has exact-SHA file parity; HTTP acceptance should verify
+# that the HTML points to the Capital Rotation assets and that those exact
+# served assets preserve the UI correctness contract.
+import re
+asset_refs=re.findall(r'(?:src|href)="(/static/capital-rotation\\.(?:js|css)\\?v=[^"]+)"',html)
+js_ref=next((x for x in asset_refs if "capital-rotation.js?v=" in x),None)
+css_ref=next((x for x in asset_refs if "capital-rotation.css?v=" in x),None)
+assert js_ref,asset_refs
+assert css_ref,asset_refs
+js=read(js_ref).decode()
+read(css_ref)
+assert 'if(v===null||v===undefined||v==="")return null' in js
+assert "component_coverage" in js
+assert "Member coverage" in js
 
 api=json.loads(read("/api/v2/capital-rotation"))
 assert api["model"]=="SPOT_V4_CAPITAL_ROTATION_SHADOW_V1"
