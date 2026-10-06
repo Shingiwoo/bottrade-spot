@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 22 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 21 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 21 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -76,6 +76,18 @@ NMR is AI/Data because Numerai centers on machine-learning models, financial dat
 QKC is L1/L2-first because current QuarkChain materials define a decentralized Ethereum L2 focused on scalability and infrastructure.
 
 DOGE is Payments-first because Dogecoin defines itself as a peer-to-peer digital currency for fund transfer; meme identity is secondary.
+
+## Validation
+
+~~~text
+TARGETED_BATCH22_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH22        = 248 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 169 / 169
+EXPECTED_AFTER_CUTOVER      = 177 / 177
+COUNT_BOUNDARY_GUARD        = PASS
+~~~
 
 ## Safety
 
