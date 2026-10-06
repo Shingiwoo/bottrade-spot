@@ -459,3 +459,197 @@ Final acceptance target:
     RETROACTIVE_READY       = 0
     LIFECYCLE_ERROR         = 0
     LIVE_ORDER              = DISABLED
+
+
+---
+
+## S1 execution record — 2026-10-07
+
+Status:
+
+```text
+FINAL_STATUS=PASS_S1_AUTHORITY_TRACE_AND_BOUNDARY_FREEZE
+CANONICAL_BEHAVIOR_CHANGE=NO
+RUNTIME_MUTATION=NO
+READY_MUTATION=NO
+PAPER_MUTATION=NO
+TELEGRAM_MUTATION=NO
+BE_MUTATION=NO
+LIVE_ORDER_CHANGE=NO
+```
+
+### Source-of-truth verification
+
+Verified before any source mutation:
+
+```text
+MAIN_HEAD=6aab02d761278261ff622bfc304f6f63cace9767
+PR916_BASE=6aab02d761278261ff622bfc304f6f63cace9767
+PR916_PLAN_HEAD_BEFORE_S1=3286c058a547c75dd76d1d22e07610c5629c8106
+ACTIVE_RUNTIME=/home/coin_screener_v4_0_0_rc1_1
+```
+
+`/home/bottrade-spot-sync` is a stale preparation checkout
+(`fix/spot-v4-crypto-only-universe-gate-v3-ready-telegram@19428752c9bc`) and is
+**not** runtime or source authority for this work.
+
+Exact text parity against current `main` was verified PASS for 10/10 traced
+files:
+
+- Parent Thesis model + runner;
+- Lane Entry Timing model + runner;
+- Final Qualification model + runner;
+- Phase-7 Target/Exit model + runner;
+- Canonical READY model + runner.
+
+### Current authority trace
+
+Current canonical chain remains:
+
+```text
+Phase 5 Entry
+  -> Phase 6 Final Qualification
+  -> Phase 7 Target/Exit
+  -> Phase 8 Canonical BS Plan / READY
+  -> canonical PAPER consumer
+```
+
+Current sidecars from PR #875 are already refreshing in the active runtime but
+remain non-authoritative:
+
+```text
+Phase 6 Final Qualification
+  -> Lane Parent Thesis Lifecycle
+       decision_authority = RESEARCH_LIFECYCLE_ONLY
+       shadow_only        = true
+       ready_mutation     = false
+
+  -> Lane Entry Timing
+       decision_authority = RESEARCH_TIMING_ONLY
+       shadow_only        = true
+       ready_mutation     = false
+
+  -> Regime / Remaining Move
+       RESEARCH_ONLY
+
+  -> Lane-native Target / Exit
+       RESEARCH_ONLY
+```
+
+Canonical READY is currently owned only by
+`SPOT_V4_CANONICAL_BS_PLAN_READY_V1`; the runtime authority state reports
+`duplicate_ready_owner=false`.
+
+### Dependency boundary frozen by S1
+
+Parent Thesis and Lane Entry Timing **cannot be moved upstream of Phase 6
+without refactoring**, because both currently consume exact-generation Phase-6
+qualification/evidence. Making them Phase-6 inputs would create a circular
+dependency.
+
+Therefore the canonical promotion path for PR #916 is frozen as:
+
+```text
+Phase 5 Entry
+  -> Phase 6 Final Qualification
+  -> MEDIUM/SWING Parent Thesis
+  -> MEDIUM/SWING Lane Entry Timing
+  -> Phase 7 Target/Exit
+  -> Phase 8 Canonical READY
+```
+
+Implementation rule:
+
+1. **MEDIUM/SWING only** — promoted Parent/Timing become required canonical
+   dependencies after Phase 6.
+2. **FAST bypass** — FAST must remain behaviorally unchanged and must not require
+   Parent Thesis or Lane Entry Timing V1.
+3. Phase 7 may only materialize a MEDIUM/SWING complete target/exit plan when the
+   exact current Parent/Timing dependency is eligible.
+4. Phase 8 must revalidate the exact Parent/Timing identity/state before first
+   READY emission so a stale/raced child cannot become READY after parent
+   degradation, invalidation, generation replacement, or timing loss.
+5. Already-emitted Canonical READY remains immutable; no retroactive rewrite.
+6. No second READY owner, no new Lane owner, no Strategy/Profile promotion.
+7. No new timer/daemon is authorized by #916; use the existing Unified BS cycle
+   ordering. The current runtime already refreshes Phase 6, Parent, Timing,
+   Phase 7 and READY in the same recurring cycle window.
+8. Regime/Remaining Move and Lane-native Target/Exit sidecars stay
+   `RESEARCH_ONLY`; their outputs are not prerequisites introduced by #916.
+
+### Exact identity contract for promotion
+
+For MEDIUM/SWING admission, the promoted dependency must preserve and validate:
+
+```text
+opportunity_id
+generation_id
+market_context_id
+lane
+thesis_id
+timing_id
+```
+
+The active child generation must match the generation used by current
+qualification/timing. A fresh generation is mandatory after child execution
+failure. A terminal child does not by itself terminate the parent thesis.
+
+### S1 regression fixture freeze
+
+The existing PR #875 S9 causal fixture remains the primary MEDIUM/SWING cohort:
+
+```text
+Tier A exact causal:
+  ATOM807  MEDIUM healthy control
+  PHA803   SWING bad-entry control
+  RLC806   SWING bad-entry control
+
+Tier B lifecycle:
+  ALICE    fresh-generation requalification
+  LSK      true later thesis failure
+  ACE      child SL / later recovery
+
+Tier C MEDIUM post-invalid:
+  SEI
+  KMNO
+  NOM
+
+Tier D target/outcome:
+  QNT      SWING TP-first control
+```
+
+FAST no-change controls are additionally frozen from the PR #865 causal cohort,
+including FAST rows for SEI, NEIRO, PENGU and ACE. PR #916 must produce zero
+decision-policy change for those FAST controls.
+
+### SOP / exchange compatibility checked in S1
+
+The canonical analysis SOP V2.1 requires adaptive entry selection and
+**minimum sufficient confirmation** rather than redundant confirmation that
+creates late entries. This is compatible with the promoted contract:
+
+```text
+MEDIUM:
+4H setup -> 1H parent -> 15M primary acceptance -> optional 5M precision
+
+SWING:
+D1/4H parent -> 1H confirmation -> 15M primary acceptance -> optional 5M precision
+```
+
+Explicit 5M opposition may block the child execution attempt, but optional 5M
+confirmation is not upgraded into a mandatory redundant confirmation.
+
+Current official Binance Spot API documentation was checked for the public
+market-data primitives used by these modules. The PR introduces no exchange
+order semantic change, no BE mutation, and no live-order path.
+
+### S1 conclusion / next bounded session
+
+```text
+S1 = COMPLETE / PASS
+
+NEXT = S2
+PROMOTE = Parent Thesis Lifecycle semantics for MEDIUM/SWING
+DO NOT TOUCH = FAST, Strategy/Profile, Regime/Remaining Move,
+               Lane-native Target/Exit, LIVE execution
+```
