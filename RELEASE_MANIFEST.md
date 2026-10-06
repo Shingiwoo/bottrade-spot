@@ -1,3 +1,21 @@
+## Capital Rotation V1 Cutover Stage Dependency Fix
+
+~~~text
+CHANGE_ID                     = SPOT_V4_CAPITAL_ROTATION_CUTOVER_STAGE_FIX_V1
+STATUS                        = SOURCE_VALIDATED_ROOT_RECUTOVER_PENDING
+ROOT_CAUSE                    = PARTIAL_STAGE_MISSING_SHARED_SPOT_V4_IMPORTS
+FIX                           = FULL_EXACT_SHA_GIT_ARCHIVE_FOR_PREDEPLOY_REGRESSION
+TARGETED_REGRESSION           = 86_PASS_1_SKIP
+FAILED_ATTEMPT_RUNTIME_CHANGE = NONE
+DECISION_AUTHORITY            = NONE
+EXECUTION_EFFECT              = NONE
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
+
 ## Capital Rotation V1 Shadow Backend Activation
 
 ~~~text
