@@ -1,3 +1,12 @@
+## 2026-10-06 — WOF-2 WATCH_ONLY evidence/live-price path
+
+- Enabled WATCH_ONLY observer acquisition through the existing backend current-price provider; no new collector or browser exchange connection.
+- Added explicit bounded WATCH evidence for current price, 5M/15M/1H candle-source status, Unified BS context status, and Unified Attention Sonar context.
+- Compact API now consumes observer WATCH evidence while preserving return/MFE/MAE/giveback/P&L as non-applicable.
+- Bumped focused evidence, compact observer, and detail schemas to 1.1.0 for the additive WATCH evidence contract.
+- WOF-3 state intelligence remains intentionally not implemented; READY/PAPER/canonical Telegram/BE/LIVE are unchanged.
+- Validation: 46/46 targeted WOF-2 tests and 124/124 Focused Position regression PASS.
+
 ## 2026-10-06 — WOF-1 WATCH_ONLY contract freeze
 
 - Froze WATCH_ONLY as market/opportunity observation, explicitly not an existing-holder position.
