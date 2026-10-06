@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 23 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 22 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 22 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -72,6 +72,21 @@ UNI and SUN are DEX-first with DeFi secondary because official documentation cen
 STG is Interoperability-first because Stargate explicitly defines a cross-chain liquidity transport protocol.
 
 TAO is AI/Data-first because Bittensor subnets produce compute, inference, storage and prediction commodities.
+
+## Validation
+
+~~~text
+TARGETED_BATCH23_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH23        = 252 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 177 / 177
+EXPECTED_AFTER_CUTOVER      = 185 / 185
+COUNT_BOUNDARY_GUARD        = PASS
+STALE_CANDIDATE_GUARD       = PASS_BEFORE_PR
+~~~
+
+A stale unresolved set from before Batch 22 was initially drafted. Live T1-minus-T2 reconciliation at runtime 177/177 detected the collision before regression, PR, or runtime mutation. The Batch 23 source set was replaced with symbols absent from live T2.
 
 ## Safety
 
