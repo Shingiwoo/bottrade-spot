@@ -1,3 +1,32 @@
+## WOF-6 Focused WATCH_ONLY Exact-SHA Cutover
+
+~~~text
+CHANGE_ID                     = SPOT_V4_FOCUSED_WATCH_ONLY_WOF6_CUTOVER_V1
+STATUS                        = SOURCE_VALIDATED_ROOT_CUTOVER_PENDING
+PRODUCTION_BASELINE_SHA       = d51134543f40412f78ae17d17d005283f91a7573
+IMPLEMENTATION_BASE_MAIN      = 7059fdc67c9aa01c63bb14a48e939868e696adee
+CUTOVER_HELPER                = deploy/wof6_focused_watch_only/cutover.sh
+PROVENANCE_GUARD              = deploy/wof6_focused_watch_only/provenance_guard.py
+CUTOVER_TEST                  = tests/test_spot_v4_wof6_cutover_v1.py
+CUTOVER_CONTRACT_TESTS        = 9/9_PASS
+FOCUSED_PLUS_WOF6_REGRESSION  = 161/161_PASS
+LEGACY_FALSE_WATCH_MIGRATION  = STRICT_SIGNATURE_ONLY
+WOF4_DEMAND_RUNTIME_GATE      = REQUIRED
+WOF5_EVENT_RUNTIME_GATE       = REQUIRED
+WOF5_UI_RUNTIME_GATE          = REQUIRED
+MI_RUNTIME_CHANGE             = NO
+NEW_MARKET_COLLECTOR          = NO
+NEW_SCHEDULER                 = NO
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+ROOT_CUTOVER                  = PENDING
+POSTDEPLOY_CLOSEOUT           = PENDING
+~~~
+
+
 ## Global Taxonomy V2 T3 Review Layer
 
 ~~~text
