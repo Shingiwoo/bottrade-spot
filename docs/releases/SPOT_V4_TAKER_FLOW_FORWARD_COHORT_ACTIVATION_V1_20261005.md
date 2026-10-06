@@ -375,3 +375,27 @@ promotion_authorized = false
 
 Receipt SHA256:
 `19687e500982c0e13f79a9a631ca1210de3b6c766e5cb191af919d51432b434c`.
+
+
+## 12. Collection-gap finding — 2026-10-07
+
+Runtime audit found:
+
+```text
+Canonical READY post-watermark = 208
+Causal Snapshot V1.1 rows = 2
+Forward evaluator joined rows = 2
+```
+
+The forward cohort had not been continuously collected. The existing causal
+runner was a bounded rebuild/overwrite tool rather than an incremental
+collector.
+
+This invalidates any interpretation that the 2-row cohort represented all
+post-watermark READY observations.
+
+Repair:
+`SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_COLLECTOR_V1@1.0.0`.
+
+Detailed record:
+`docs/releases/SPOT_V4_TAKER_FLOW_INCREMENTAL_COLLECTOR_V1_20261007.md`.

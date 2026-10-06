@@ -1,3 +1,12 @@
+## 2026-10-07 — Taker-flow incremental causal collector V1
+
+- Runtime audit found 208 Canonical READY rows after the taker-flow activation watermark but only 2 Causal Snapshot V1.1 / evaluator rows; the cohort was under-collected rather than merely immature.
+- Added opt-in incremental causal collection with activation cutoff, exact identity preservation, already-collected exclusion, same-signal identity-drift fail-closed behavior, selection order, and bounded runtime support.
+- Existing validated snapshots are preserved and successful missing snapshots are merged atomically; snapshot schema remains `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_V1@1.1.0`.
+- Added collector metadata `SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_COLLECTOR_V1@1.0.0` and collector-specific regression coverage.
+- Latest Binance Spot kline contract and Library `SOP-ANALISIS-CRYPTO-v2.1.md` were rechecked; no new endpoint or canonical flow authority is introduced.
+- No scheduler, READY/PAPER/Telegram/BE/LIVE mutation or threshold promotion is included in this source tranche.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 16
 
 - Added official-source evidence for APT, AR, NEAR, OSMO, RLC, RUNE, TRX, and XLM.
