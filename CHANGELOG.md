@@ -1,3 +1,13 @@
+## 2026-10-06 — WOF-6 Focused WATCH_ONLY production closeout
+
+- Exact-SHA production cutover succeeded at f6e56065bfb8d35ff87b3a2492cb9cc547f27202 after the prior safe rollback attempt.
+- Final receipt: PASS_WOF6_FOCUSED_WATCH_ONLY_EXACT_SHA_CUTOVER with 52/52 runtime-source parity.
+- Natural observer cycle, WOF-4 demand contract, WOF-5 event-store contract and HTTP/UI acceptance all passed.
+- Four strict legacy false WATCH stale rows were removed after backup; holder event semantics were preserved.
+- Unified BS / Signal Dev / Custom Signal timers remained active/enabled; MI stayed inactive/disabled; BE timers remained disabled.
+- READY/PAPER/canonical Telegram/BE/LIVE authority remained unchanged.
+- FastAPI on_event deprecation warning is recorded as separate maintenance debt and is not part of WOF-6 acceptance.
+
 ## 2026-10-06 — WOF-6 stop-state polling hotfix after safe rollback
 
 - Root attempt at exact SHA 720c9c0e261ad1d99fe4214f9fa9fc7dc4e0cc14 passed provenance/regression/stage/release gates but stopped safely at Step 7 and auto-rolled back to d51134543f40412f78ae17d17d005283f91a7573.
