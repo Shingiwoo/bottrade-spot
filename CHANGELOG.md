@@ -1,3 +1,13 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 06
+
+- Added official-source evidence for API3, BAND, CELR, 1INCH, COW, JTO, ETHFI, and IOTX.
+- Proposed research sectors: API3/BAND Oracle; CELR Interoperability + L1/L2; 1INCH/COW DEX + DeFi; JTO Staking; ETHFI Staking + DeFi; IOTX DePIN + L1/L2.
+- Starting from Batch 05, T2 now previews 49 accepted evidence rows, 49 proposals, 0 rejects, 0 ambiguous, and 12.098765432098766% proposal-evidence coverage.
+- T3 previews 49 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 06 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 06 suite 178 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — FastAPI lifespan migration V1 production closeout
 
 - Exact-SHA production cutover succeeded at 11938a12ccb51c7bf0016b6d041530f945fd418e.
