@@ -327,8 +327,20 @@ def _open_parent(
     if lane not in PARENT_LANES:
         return None
     generation_id = str(qualification.get("generation_id") or "")
-    market_context_id = str(qualification.get("market_context_id") or generation_row.get("market_context_id") or "")
-    if not generation_id or not market_context_id:
+    market_context_id = str(qualification.get("market_context_id") or "")
+    current_generation = _current_generation(generation_row)
+    current_generation_id = (
+        str(current_generation.get("generation_id") or "")
+        if current_generation
+        else ""
+    )
+    generation_market_context_id = str(generation_row.get("market_context_id") or "")
+    if (
+        not generation_id
+        or not market_context_id
+        or generation_id != current_generation_id
+        or market_context_id != generation_market_context_id
+    ):
         return None
 
     base = _base(generation_row=generation_row, evaluated_at=evaluated_at)
@@ -547,10 +559,14 @@ def _transition_parent(
 
         q_gid = str((qualification or {}).get("generation_id") or "")
         q_lane = str((qualification or {}).get("lane") or "").upper()
+        q_market_context_id = str((qualification or {}).get("market_context_id") or "")
+        generation_market_context_id = str(generation_row.get("market_context_id") or "")
         exact_current_qualification = bool(
             qualification
             and q_gid == current_generation_id
             and q_lane == str(prior.get("lane") or "").upper()
+            and q_market_context_id
+            and q_market_context_id == generation_market_context_id
         )
         if not exact_current_qualification:
             row["thesis_state"] = "WAIT_ENTRY"
