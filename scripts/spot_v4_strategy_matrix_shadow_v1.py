@@ -1307,6 +1307,53 @@ def _run_p4_fast_pullback_holdout_sidecar(
     }
 
 
+def _run_lane_native_target_exit_sidecar(
+    app_root: Path,
+    *,
+    s7_status: str,
+    phase7_status: str,
+) -> dict[str, Any]:
+    """Evaluate S8 lane-native target/exit semantics after Phase-7."""
+    if s7_status != "PASS" or phase7_status != "PASS":
+        return {
+            "status": "SKIP_UPSTREAM_NOT_PASS",
+            "execution_effect": "NONE",
+            "s7_status": s7_status,
+            "phase7_status": phase7_status,
+        }
+    script = app_root / "app" / "scripts" / "spot_v4_lane_native_target_exit_v1.py"
+    state_root = app_root / "research" / "spot_v4_lane_native_target_exit_v1"
+    if not script.is_file():
+        return {"status": "SKIP_SOURCE_MISSING", "execution_effect": "NONE"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--state-root", str(state_root)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    except Exception as exc:
+        return {
+            "status": "FAIL_OPEN",
+            "execution_effect": "NONE",
+            "error_type": type(exc).__name__,
+        }
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL_OPEN",
+        "execution_effect": "NONE",
+        "decision_authority": "RESEARCH_TARGET_EXIT_ONLY",
+        "ready_mutation": False,
+        "paper_mutation": False,
+        "telegram_mutation": False,
+        "be_mutation": False,
+        "live_order_change": False,
+        "returncode": int(proc.returncode),
+        "stdout_tail": (proc.stdout or "")[-2000:],
+        "stderr_tail": (proc.stderr or "")[-2000:],
+    }
+
+
 def _run_canonical_bs_plan_ready_sidecar(
     app_root: Path,
     *,
@@ -1468,8 +1515,16 @@ def main() -> int:
         upstream_status=str(qualification_sidecar.get("status") or ""),
     )
     print("FINAL_TARGET_EXIT_PLAN_SIDECAR=" + json.dumps(target_exit_sidecar, ensure_ascii=False, sort_keys=True))
+    lane_native_target_exit_sidecar = _run_lane_native_target_exit_sidecar(
+        args.app_root,
+        s7_status=str(lane_regime_room_sidecar.get("status") or ""),
+        phase7_status=str(target_exit_sidecar.get("status") or ""),
+    )
+    print("LANE_NATIVE_TARGET_EXIT_SIDECAR=" + json.dumps(lane_native_target_exit_sidecar, ensure_ascii=False, sort_keys=True))
     canonical_plan_sidecar = _run_canonical_bs_plan_ready_sidecar(
         args.app_root,
+        # S8 is research-only. Canonical READY still depends on Phase-7,
+        # not S8, until S9 replay and S10 explicit cutover.
         upstream_status=str(target_exit_sidecar.get("status") or ""),
     )
     print("CANONICAL_BS_PLAN_READY_SIDECAR=" + json.dumps(canonical_plan_sidecar, ensure_ascii=False, sort_keys=True))
