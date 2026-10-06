@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 16 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 15 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 15 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -43,7 +43,7 @@ EXPECTED_T2_PROPOSALS             = 129
 EXPECTED_T3_REVIEWED              = 129
 EXPECTED_REJECTED                 = 0
 EXPECTED_AMBIGUOUS                = 0
-EXPECTED_PROPOSAL_COVERAGE_PCT    = 31.85185185185185
+EXPECTED_PROPOSAL_COVERAGE_PCT    = 31.851851851851855
 CANONICAL_RESOLUTION_COVERAGE_PCT = 8.148148148148149
 CANONICAL_CLASSIFICATION          = null
 ~~~
@@ -72,6 +72,17 @@ RLC is DePIN-first because iExec documentation describes decentralized workerpoo
 RUNE is DEX-first with cross-chain interoperability secondary because THORChain enables native cross-chain swaps without wrapping.
 
 TRX remains L1-first with Payments secondary. XLM is Payments-first with L1 secondary because Stellar explicitly connects its L1 network to financial rails and first-class payment operations.
+
+## Validation
+
+~~~text
+TARGETED_BATCH16_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH16        = 224 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 121 / 121
+EXPECTED_AFTER_CUTOVER      = 129 / 129
+~~~
 
 ## Safety
 
