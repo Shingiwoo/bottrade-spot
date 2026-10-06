@@ -27,6 +27,42 @@ POSTDEPLOY_CLOSEOUT           = PENDING
 ~~~
 
 
+## Global Taxonomy V2 Evidence + Review Batch 01
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH01
+STATUS                              = SOURCE_VALIDATED_RESEARCH_CUTOVER_PENDING
+SYMBOLS                             = ADA,ALGO,ASTR,AVAX,BNB,CELO,CFX,EGLD,ETH
+OFFICIAL_SOURCE_ROWS                = 9
+T2_EVIDENCE_ACCEPTED                = 9
+T2_EVIDENCE_REJECTED                = 0
+T2_PROPOSALS                        = 9
+T2_AMBIGUOUS                        = 0
+PROPOSAL_EVIDENCE_COVERAGE_PCT      = 2.2222222222222223
+T3_REVIEW_ACCEPTED                  = 9
+T3_REVIEW_REJECTED                  = 0
+T3_REVIEWED_SYMBOLS                 = 9
+T3_PROPOSAL_REVIEW_COVERAGE_PCT     = 100.0
+CANONICAL_RESOLUTION_COVERAGE_PCT   = 8.148148148148149
+CANONICAL_CLASSIFICATION_COVERAGE   = NULL_PENDING_ELIGIBILITY_RESOLUTION
+CANONICAL_REGISTRY_MUTATION         = NO
+CANONICAL_WRITE                     = NO
+TAXONOMY_CONFIDENCE                 = NULL_UNTIL_CANONICAL_REVIEW
+TARGETED_REGRESSION                 = 22_PASS
+FULL_RESEARCH_PREVIEW               = PASS
+FULL_CR_PLUS_BATCH01_REGRESSION     = 143_PASS_1_SKIP
+WEB_RESTART                         = NO
+PAPER_TIMER_CHANGE                  = NO
+NEW_SCHEDULER                       = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+READY_MUTATION                      = NO
+PAPER_MUTATION                      = NO
+CANONICAL_TELEGRAM_MUTATION         = NO
+BE_MUTATION                         = NO
+LIVE_ORDER_CHANGE                   = NO
+~~~
+
 ## Global Taxonomy V2 T3 Review Layer
 
 ~~~text
