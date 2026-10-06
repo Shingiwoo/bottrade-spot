@@ -8,6 +8,15 @@
 - Source validation: WOF-6 contract 9/9 PASS; full Focused + WOF-6 regression 161/161 PASS.
 - Root cutover remains pending; WOF-6 is not complete until exact merged SHA receipt and post-deploy closeout are verified.
 
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 01
+
+- Added the first bounded source-backed Global Taxonomy V2 evidence batch for ADA, ALGO, ASTR, AVAX, BNB, CELO, CFX, EGLD, and ETH using official project documentation.
+- T2 preview: 9 evidence rows accepted, 0 rejected, 9 proposals, 0 ambiguous, proposal-evidence coverage 2.2222222222222223%; canonical resolution remains 8.148148148148149% and canonical classification remains null.
+- Added Review Batch 01: all 9 non-ambiguous proposals accepted for research review only; T3 review coverage for the current proposal set is 100%, with canonical_write=false and taxonomy_confidence=null.
+- Added deterministic idempotent merge helpers for evidence and review JSONL inputs.
+- Added an exact-SHA research-only batch cutover that rebuilds T2/T3 together, preserves canonical coverage, stores batch provenance, and has rollback.
+- Validation: Batch 01 targeted regression 22 PASS; full research preview PASS; full Capital Rotation + Batch 01 suite 143 PASS / 1 SKIP.
+- No Capital Rotation scoring, canonical taxonomy mutation, READY, PAPER, Telegram, BE, LIVE, Web, or scheduler authority change.
 
 ## 2026-10-06 — Global Taxonomy V2 T3 review layer
 
