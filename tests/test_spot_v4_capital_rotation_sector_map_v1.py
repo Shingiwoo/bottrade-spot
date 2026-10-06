@@ -136,3 +136,14 @@ def test_move_consumed_uses_robust_sector_leader_reference():
     assert sector["leader_reference"] == 75.0
     assert by_symbol["AUSDT"]["move_consumed_pct"] > 70.0
     assert by_symbol["CUSDT"]["move_consumed_pct"] < 30.0
+
+
+def test_non_exhaustive_taxonomy_blocks_promotion_without_faking_coverage():
+    rows = [_row("AUSDT", 20, 10, 5, 1, 1), _row("BUSDT", 10, 5, 2, 1, 1)]
+    taxonomy = _taxonomy(["A"])
+    taxonomy["exhaustive"] = False
+    snap = build_sector_map(_memory(rows), taxonomy)
+    assert snap["taxonomy_coverage_state"] == "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    assert snap["promotion_eligible"] is False
+    assert snap["promotion_blocked_reason"] == "NON_EXHAUSTIVE_TAXONOMY"
+    assert snap["unclassified_symbols"] == ["BUSDT"]

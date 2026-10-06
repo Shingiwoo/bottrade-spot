@@ -325,6 +325,13 @@ def build_sector_map(
     }
     unclassified = sorted(active_symbols - classified_active)
 
+    taxonomy_exhaustive = bool(taxonomy.get("exhaustive"))
+    coverage_state = (
+        "EXHAUSTIVE"
+        if taxonomy_exhaustive
+        else "PARTIAL_EXPLICIT_UNCLASSIFIED"
+    )
+
     return {
         "model": MODEL,
         "schema_version": SCHEMA_VERSION,
@@ -334,7 +341,12 @@ def build_sector_map(
         "taxonomy_mode": taxonomy.get("taxonomy_mode"),
         "taxonomy_status": taxonomy.get("status"),
         "taxonomy_source": taxonomy.get("source_document"),
-        "taxonomy_exhaustive": bool(taxonomy.get("exhaustive")),
+        "taxonomy_exhaustive": taxonomy_exhaustive,
+        "taxonomy_coverage_state": coverage_state,
+        "promotion_eligible": taxonomy_exhaustive,
+        "promotion_blocked_reason": (
+            None if taxonomy_exhaustive else "NON_EXHAUSTIVE_TAXONOMY"
+        ),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,
         "counts": {
