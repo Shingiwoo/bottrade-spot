@@ -1,3 +1,13 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 08
+
+- Added official-source evidence for ONDO, POLYX, COTI, ACH, ZRX, DODO, XVS, and ID.
+- Proposed research sectors: ONDO/POLYX RWA; COTI Privacy + L1/L2; ACH Payments; ZRX/DODO DEX + DeFi; XVS DeFi + Staking; ID Infrastructure + Social/Consumer.
+- Starting from Batch 07, T2 now previews 65 accepted evidence rows, 65 proposals, 0 rejects, 0 ambiguous, and 16.049382716049383% proposal-evidence coverage.
+- T3 previews 65 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 08 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 08 suite 192 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 07
 
 - Added official-source evidence for AXL, ANKR, GLM, CVX, GNS, INJ, KNC, and LQTY.
