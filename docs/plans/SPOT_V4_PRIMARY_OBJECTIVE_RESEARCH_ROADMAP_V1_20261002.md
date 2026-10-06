@@ -1634,3 +1634,38 @@ SentinelX sudo = DENIED
 
 No trading authority changes are authorized. The only remaining operational
 step is root installation/enablement of the already-merged service/timer.
+
+
+### Taker-flow natural timer operational closeout — 2026-10-07
+
+```text
+SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1 = ACTIVE / NATURAL PASS
+
+DEPLOY_SHA = aac790f7af4f5c4e38436ab9dca62410ee7b2ff7
+
+runtime parity:
+cycle script = PASS
+service unit = PASS
+timer unit = PASS
+
+timer active/enabled = YES
+natural service result = SUCCESS
+natural service exit = 0
+
+clean natural acceptance:
+causal rows = 215
+remaining missing = 0
+joined = 215 / 215
+exclusions = {}
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+promotion = NO
+```
+
+The historical/continuous collection blocker is closed.
+
+The next research action is **continued forward collection**, not new
+infrastructure and not threshold tuning. Review only when the declared
+TURNING_BUY treatment gate is satisfied or a separately preregistered rarity
+decision is approved.
