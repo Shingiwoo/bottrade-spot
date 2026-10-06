@@ -1,6 +1,6 @@
 # Spot V4 — Taker Flow Incremental Collector V1
 
-Status: **SOURCE READY / VALIDATION PENDING**
+Status: **SOURCE + RUNTIME BACKFILL VALIDATED / CONTINUOUS CYCLE PENDING**
 
 Date: **2026-10-07**
 
@@ -255,3 +255,51 @@ verify:
 ```
 
 No threshold tuning or promotion is allowed during this backfill.
+
+
+## 11. Runtime backfill closeout
+
+Exact merged/deployed SHA:
+
+```text
+1854c20d152039eb09d0406dfc5f1092b2371ff2
+```
+
+Backfill result:
+
+```text
+initial causal rows = 2
+
+batch 1:
+new = 102
+published total = 104
+errors = 0
+runtime budget exhausted = true
+
+batch 2:
+new = 107
+published total = 211
+remaining missing = 0
+errors = 0
+runtime budget exhausted = false
+```
+
+A2 exact coverage was refreshed for the newest missing identities using the
+existing bounded `NEW_ANCHORS_ONLY` mode.
+
+Final evaluator:
+
+```text
+joined = 211
+exclusions = {}
+6H mature = 181
+
+TURNING_BUY 6H mature = 5 / 30
+CONTROL 6H mature = 176
+promotion authorized = false
+```
+
+The historical collection gap is closed.
+
+Continuous collection is handled separately by
+`SPOT_V4_TAKER_FLOW_FORWARD_CYCLE_V1`.
