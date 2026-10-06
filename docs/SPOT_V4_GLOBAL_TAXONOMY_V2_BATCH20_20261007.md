@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 20 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 19 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 19 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -72,6 +72,17 @@ HOT and PHA are DePIN-first because their official materials describe distribute
 REQ is payments-first because the Request protocol is built around payment requests, invoices and payment-network extensions.
 
 RIF is Bitcoin-ecosystem-first because RIF is explicitly Rootstock/Bitcoin infrastructure with Bitcoin DeFi and open-source builder tools.
+
+## Validation
+
+~~~text
+TARGETED_BATCH20_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH20        = 240 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 153 / 153
+EXPECTED_AFTER_CUTOVER      = 161 / 161
+~~~
 
 ## Safety
 
