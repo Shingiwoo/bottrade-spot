@@ -267,7 +267,7 @@ trap - ERR
 
 echo
 echo "=== 12. FINAL SAFETY ==="
-echo "BATCH=14"
+echo "BATCH=15"
 echo "PROPOSAL_ONLY=YES"
 echo "REVIEW_ONLY=YES"
 echo "CANONICAL_REGISTRY_MUTATION=NO"
