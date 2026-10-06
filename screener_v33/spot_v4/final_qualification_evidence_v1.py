@@ -20,11 +20,12 @@ from datetime import UTC, datetime
 import math
 from typing import Any, Mapping
 
+from screener_v33.spot_v4.lane_native_compatibility_v1 import evaluate_lane_native_compatibility
 from screener_v33.spot_v4.native_htf_structure_v1 import build_native_htf_structure
 from screener_v33.spot_v4.strategy_matrix_shadow import evaluate_matrix
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 ENTRY_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 
@@ -257,6 +258,9 @@ def _reviewable_owner(matched_cells: list[str]) -> dict[str, Any]:
         "primary_cell": None,
         "lane": None,
         "strategy_id": None,
+        "candidate_lane": None,
+        "candidate_strategy_id": None,
+        "lane_structure_compatibility": None,
         "owner_conflict": None,
         "owner_policy": "STRATEGY_MATRIX_PROMOTION_ARBITRATOR_V2_FROZEN_2026_09_10",
     }
@@ -517,18 +521,27 @@ def _evidence_for_row(
 
     compatible, compatibility_reasons = _context_compatible(market)
     room, room_policy = _room_pct(market)
+    lane_structure_compatibility = evaluate_lane_native_compatibility(
+        candidate_lane=owner.get("lane"),
+        side=row.get("side"),
+        native_htf_structure=native_htf_structure,
+    )
+    lane_structure_pass = lane_structure_compatibility.get("compatible") is True
 
     base.update({
         "matched_cells": matched,
         "reviewable_matches": list(owner.get("reviewable_matches") or []),
         "primary_cell": owner.get("primary_cell"),
-        "lane": owner.get("lane"),
-        "strategy_id": owner.get("strategy_id"),
+        "candidate_lane": owner.get("lane"),
+        "candidate_strategy_id": owner.get("strategy_id"),
+        "lane": owner.get("lane") if lane_structure_pass else None,
+        "strategy_id": owner.get("strategy_id") if lane_structure_pass else None,
+        "lane_structure_compatibility": lane_structure_compatibility,
         "profile_id": profile_id or None,
         "profile_confidence": profile.get("profile_confidence"),
         "market_context_compatible": compatible,
         "room_pct": room,
-        "risk_max_pct": LANE_RISK_MAX_PCT.get(str(owner.get("lane") or "")),
+        "risk_max_pct": LANE_RISK_MAX_PCT.get(str(owner.get("lane") or "")) if lane_structure_pass else None,
         "room_policy": room_policy,
         "risk_policy": {
             "policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
@@ -546,6 +559,13 @@ def _evidence_for_row(
         base["evidence_status"] = "WAIT_STRATEGY_PROFILE"
         base["reason_codes"] = ["PROFILE_NOT_REVIEWABLE"]
         return base
+    if not lane_structure_pass:
+        base["evidence_status"] = "WAIT_LANE_STRUCTURE"
+        base["reason_codes"] = list(
+            lane_structure_compatibility.get("reason_codes")
+            or ["LANE_NATIVE_HTF_COMPATIBILITY_NOT_PROVEN"]
+        )
+        return base
     if base["risk_max_pct"] is None:
         base["evidence_status"] = "WAIT_RISK_POLICY"
         base["reason_codes"] = ["LANE_RISK_POLICY_MISSING"]
@@ -561,6 +581,7 @@ def _evidence_for_row(
         "EXACT_MARKET_CONTEXT_ID",
         "CLOSED_CANDLE_STRATEGY_MATRIX_RECOMPUTE",
         "REVIEWABLE_RESEARCH_OWNER_RESOLVED",
+        "LANE_NATIVE_HTF_COMPATIBILITY_PASS",
         "POINT_IN_TIME_PROFILE_RECOMPUTE",
         "OUTCOME_FEEDBACK_FORBIDDEN",
     ]
@@ -598,6 +619,9 @@ def _freeze_verified_identity(
     for field in (
         "lane",
         "strategy_id",
+        "candidate_lane",
+        "candidate_strategy_id",
+        "lane_structure_compatibility",
         "profile_id",
         "primary_cell",
         "profile_confidence",
@@ -761,15 +785,15 @@ def build_qualification_evidence_registry(
             "evidence_statuses": dict(sorted(statuses.items())),
         },
         "identity_contract": "EXACT_OPPORTUNITY_ID_PLUS_GENERATION_ID_ONLY",
-        "identity_freeze_contract": "FIRST_VERIFIED_LANE_STRATEGY_PROFILE_PER_GENERATION_IMMUTABLE",
+        "identity_freeze_contract": "FIRST_VERIFIED_LANE_STRATEGY_PROFILE_AND_NATIVE_HTF_GATE_PER_GENERATION_IMMUTABLE",
         "market_join_contract": "EXACT_OPPORTUNITY_ID_PLUS_MARKET_CONTEXT_ID",
-        "lane_policy": "STATIC_PRIORITY_COMPATIBLE_OWNER_V2_FOR_CANONICAL_LANE",
+        "lane_policy": "STATIC_PRIORITY_OWNER_V2_PLUS_NATIVE_HTF_THESIS_GATE_V1",
         "strategy_policy": "STRATEGY_MATRIX_REVIEWABLE_OWNER_RESEARCH_V1",
         "profile_policy": "POINT_IN_TIME_STRATEGY_MATRIX_PROFILE_HYPOTHESIS_V1",
         "room_policy": "CAUSAL_ROOM_TO_CURRENT_4H_HIGH_V1",
         "risk_policy": "LANE_STRUCTURAL_RISK_CAP_RESEARCH_V1",
         "native_htf_structure_policy": "CAUSAL_1H_4H_D1_STRUCTURE_EVIDENCE_ONLY_V1",
-        "native_htf_structure_decision_dependency": "NONE_UNTIL_S3_EXPLICIT_PROMOTION",
+        "native_htf_structure_decision_dependency": "MEDIUM_SWING_LANE_OWNER_GATE_ACTIVE_S3",
         "future_source_read": False,
         "outcome_source_read": False,
         "retrospective_join": False,
@@ -800,6 +824,11 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         if isinstance(row.get("native_htf_structure"), Mapping)
         else {}
     )
+    lane_gate = (
+        row.get("lane_structure_compatibility")
+        if isinstance(row.get("lane_structure_compatibility"), Mapping)
+        else {}
+    )
     return (
         row.get("evidence_status"),
         row.get("causal_identity_verified"),
@@ -811,6 +840,8 @@ def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
         row.get("risk_max_pct"),
         native_htf.get("status"),
         tuple(native_htf.get("structure_signature") or []),
+        lane_gate.get("status"),
+        tuple(lane_gate.get("reason_codes") or []),
         tuple(row.get("reason_codes") or []),
     )
 
