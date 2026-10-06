@@ -1,3 +1,21 @@
+## Global Taxonomy V2 Batch 15 Final Safety Label Fix
+
+~~~text
+CHANGE_ID                       = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH15_FINAL_SAFETY_LABEL_FIX
+CHANGE_TYPE                     = BUGFIX
+CANONICAL_BEHAVIOR_CHANGE       = NO
+AFFECTED_FILE                   = deploy/spot_v4_global_taxonomy_v2_batch15/cutover.sh
+INCORRECT_FINAL_LABEL           = BATCH_14
+CORRECT_FINAL_LABEL             = BATCH_15
+RUNTIME_T2                      = 121
+RUNTIME_T3                      = 121
+CANONICAL_REGISTRY_MUTATION     = NO
+DECISION_AUTHORITY              = NONE
+EXECUTION_EFFECT                = NONE
+BATCH15_DEPLOY_TEST             = 1_PASS
+RUNTIME_MUTATION                = NO
+~~~
+
 ## Global Taxonomy V2 Evidence + Review Batch 15
 
 ~~~text
