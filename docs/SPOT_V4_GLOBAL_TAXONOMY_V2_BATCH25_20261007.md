@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 25 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 24 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 24 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -76,6 +76,21 @@ POWR is DePIN-first because Powerledger provides blockchain settlement infrastru
 GNO is L1/L2-first because Gnosis Chain is an EVM blockchain and GNO secures it through staking; staking is secondary.
 
 SXT is AI/Data-first because Space and Time is a decentralized data warehouse/query coprocessor; L1 and Web3 infrastructure are secondary.
+
+## Validation
+
+~~~text
+TARGETED_BATCH25_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH25        = 260 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 193 / 193
+EXPECTED_AFTER_CUTOVER      = 201 / 201
+COUNT_BOUNDARY_GUARD        = PASS
+LIVE_T1_MINUS_T2_GUARD      = PASS
+~~~
+
+Batch 25 candidates were selected from the live T1-minus-T2 set after Batch 24 was confirmed at 193/193.
 
 ## Safety
 
