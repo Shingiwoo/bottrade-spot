@@ -173,8 +173,10 @@ echo
 echo "=== 3. STAGE EXACT GIT BLOBS ==="
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
-ARCHIVE_PATHS=("${APP_RELS[@]}" "${TEST_RELS[@]}" spot_v4_web "$SCRIPT_REL")
-gitc archive "$SHA" "${ARCHIVE_PATHS[@]}" | tar -x -C "$STAGE"
+# Predeploy regression imports shared Spot V4 modules outside APP_RELS/TEST_RELS.
+# Stage the complete exact-SHA repository so pytest cannot accidentally depend on
+# whichever modules happen to exist in the current runtime checkout.
+gitc archive "$SHA" | tar -x -C "$STAGE"
 
 for rel in "${APP_RELS[@]}" "${TEST_RELS[@]}"; do
   expected="$(gitc show "$SHA:$rel" | sha256sum | awk '{print $1}')"
