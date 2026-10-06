@@ -46,6 +46,7 @@ def _generation_row(
     reference: float = 100.0,
     terminal_id: str | None = None,
     terminal_reason: str = "GENERATION_INVALIDATED_5M",
+    market_context_id: str = "MC-1",
 ):
     generation = _generation(generation_id) if generation_id else None
     terminal = None
@@ -56,7 +57,7 @@ def _generation_row(
         terminal["terminal_reason"] = terminal_reason
     return {
         "opportunity_id": "UO-1",
-        "market_context_id": "MC-1",
+        "market_context_id": market_context_id,
         "symbol": "ALICEUSDT",
         "side": "LONG",
         "lifecycle_state": lifecycle,
@@ -256,6 +257,7 @@ def test_alice_style_fresh_generation_reentry_keeps_same_parent_thesis_id():
         generation_id="UG-2",
         lifecycle="GENERATION_ACTIVE_RESEARCH",
         reference=99.0,
+        market_context_id="MC-2",
     )
     fresh_row["generation"]["generation_seq"] = 2
     fresh_row["generation"]["parent_generation_id"] = "UG-1"
@@ -477,6 +479,64 @@ def test_terminal_parent_never_resurrects_from_fresh_child_without_new_thesis():
     assert row["reentry_eligible"] is False
     assert row["new_thesis_required"] is True
     assert row["reason_codes"] == ["PARENT_THESIS_ALREADY_TERMINAL_NEW_THESIS_REQUIRED"]
+
+
+def test_stale_initial_qualification_identity_cannot_create_parent_thesis():
+    state = _build(
+        generation_row=_generation_row(generation_id="UG-1"),
+        qualification_row=_qualification_row(
+            generation_id="UG-OLD",
+            lane="SWING",
+            passed=True,
+        ),
+    )
+    assert state["contexts"] == []
+
+
+def test_fresh_generation_requires_exact_market_context_before_reentry():
+    first = _build()
+    failed = _build(
+        generation_row=_generation_row(
+            generation_id=None,
+            lifecycle="WAIT_REQUALIFICATION",
+            reference=97.0,
+            terminal_id="UG-1",
+        ),
+        qualification_row=_qualification_row(
+            generation_id=None,
+            lane=None,
+            status="WAIT_ENTRY_POLICY",
+            passed=False,
+            thesis_price=None,
+        ),
+        prior=first,
+        htf=_htf(close_4h=98.0),
+        at=NOW + timedelta(minutes=10),
+    )
+
+    fresh_row = _generation_row(
+        generation_id="UG-2",
+        lifecycle="GENERATION_ACTIVE_RESEARCH",
+        reference=99.0,
+        market_context_id="MC-2",
+    )
+    current = _build(
+        generation_row=fresh_row,
+        qualification_row=_qualification_row(
+            generation_id="UG-2",
+            lane="SWING",
+            passed=True,
+            market_context_id="MC-STALE",
+        ),
+        prior=failed,
+        htf=_htf(close_4h=99.0),
+        at=NOW + timedelta(minutes=20),
+    )
+    row = current["contexts"][0]
+    assert row["thesis_state"] == "WAIT_ENTRY"
+    assert row["generation_id"] == "UG-2"
+    assert row["reentry_eligible"] is False
+    assert row["reason_codes"] == ["CURRENT_CHILD_GENERATION_NOT_EXACTLY_QUALIFIED"]
 
 
 def test_fast_lane_does_not_create_parent_thesis_context():
