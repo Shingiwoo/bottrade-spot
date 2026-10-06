@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 14 — 2026-10-06
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 13 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 13 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -62,6 +62,17 @@ PREVIOUS_BATCH_LOCK=PASS
 ## Special anchor note
 
 The current sector framework does not yet define the newer handoff categories `BTC_CORE` and `L1_SMART_CONTRACT`. BTC and ETH are therefore deliberately not forced into legacy categories in this batch. Their anchor/leader semantics require an explicit schema/framework change rather than a coverage shortcut.
+
+## Validation
+
+~~~text
+TARGETED_BATCH14_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH14        = 216 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 105 / 105
+EXPECTED_AFTER_CUTOVER      = 113 / 113
+~~~
 
 ## Safety
 
