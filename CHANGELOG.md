@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 18
+
+- Added official-source evidence for KSM, IOST, ONT, QTUM, SKL, XEC, MINA, and ROSE.
+- Proposed research sectors: KSM Interoperability + L1/L2; IOST L1/L2 + RWA; ONT L1/L2 + Web3 Infra; QTUM L1/L2; SKL L1/L2 + Web3 Infra + Interoperability; XEC Payments + L1/L2; MINA L1/L2; ROSE Privacy + L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 145 accepted evidence rows, 145 proposals, 0 rejects, 0 ambiguous, and 35.80246913580247% proposal-evidence coverage.
+- T3 preview: 145 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 18 cutover is fail-closed on exact Batch 17 runtime state 137/137 before mutation.
+- Validation: targeted Batch 18 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 232 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Taker-flow continuous cycle natural runtime closeout
 
 - Root activation installed and enabled `spot-v4-taker-flow-forward-cycle-v1.timer` from exact source SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7`.
