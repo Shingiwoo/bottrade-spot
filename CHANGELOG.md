@@ -1,3 +1,17 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 23
+
+- Added official-source evidence for GLMR, XTZ, XRP, UNI, STG, TAO, LUNA, and SUN.
+- Proposed research sectors: GLMR L1/L2 + Interoperability; XTZ L1/L2; XRP Payments; UNI DEX + DeFi; STG Interoperability + DeFi; TAO AI/Data/Compute; LUNA L1/L2; SUN DEX + DeFi.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- A stale pre-Batch22 unresolved candidate set was detected before regression/PR and replaced; no runtime mutation occurred from the stale draft.
+- Runtime preview: 185 accepted evidence rows, 185 proposals, 0 rejects, 0 ambiguous, and 45.67901234567901% proposal-evidence coverage.
+- T3 preview: 185 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 23 cutover is fail-closed on exact Batch 22 runtime state 177/177 before mutation.
+- Validation: targeted Batch 23 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 252 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Count-boundary regression remains section-locked: previous 177/177, post 185/185.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 22
 
 - Added official-source evidence for SOL, DYM, SCR, SAGA, RENDER, NMR, QKC, and DOGE.
