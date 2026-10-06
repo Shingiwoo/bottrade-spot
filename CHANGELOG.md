@@ -6,6 +6,17 @@
 - Coordinated MI Dynamic Consumer Universe source wiring is implemented in Shingiwoo/market-intelligence; legacy standalone MI runtime remains disabled.
 - No new collector, Binance endpoint, scheduler, READY/PAPER/Telegram/BE/LIVE mutation, or production cutover.
 
+## 2026-10-06 — Global Taxonomy V2 T1 universe-resolution baseline
+
+- Added the Global Taxonomy V2 schema and deterministic T1 registry builder for the current active universe.
+- T1 freezes every active symbol as CLASSIFIED, EXCLUDED, or PENDING_CLASSIFICATION; unresolved symbols are never assigned to a generic OTHER bucket.
+- Current runtime preview: 405 active, 33 legacy-classified, 0 explicitly excluded, 372 pending, universe-resolution coverage 8.148148148148149%.
+- Canonical taxonomy-classification coverage remains null/PENDING_ELIGIBILITY_RESOLUTION until the eligible-rotation denominator is fully resolved.
+- Legacy classifications carry forward with null V2 confidence and LEGACY_CARRIED_FORWARD review status; no confidence is fabricated.
+- CLI emits latest.json, registry.jsonl, pending_review.jsonl, input provenance hashes, and a deterministic registry SHA256.
+- Added an exact-SHA research-only T1 cutover with rollback; it does not restart Web/Paper, add a scheduler, or change trading authority.
+- Validation: targeted T1 regression 18 PASS; full Capital Rotation + T1 suite 115 PASS / 1 SKIP.
+- No Capital Rotation scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or execution authority change.
 
 ## 2026-10-06 — Capital Rotation Historical Replay V2
 
