@@ -7,6 +7,16 @@
 - Retry validation: WOF-6 contract 11/11 PASS; full Focused + WOF-6 regression 163/163 PASS.
 - Production remains on the pre-WOF-6 presentation until a new merged exact-SHA retry succeeds.
 
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 02
+
+- Added official-source evidence for SUI, SEI, KAVA, FLOW, DYDX, EIGEN, FIL, and LINK.
+- Proposed research sectors: SUI L1; SEI L1 + Trading/Perps; KAVA L1 + Interoperability; FLOW L1 + Social/Consumer; DYDX Trading/Perps + L1; EIGEN Restaking; FIL Storage; LINK Oracle.
+- Starting from Batch 01, T2 now previews 17 accepted evidence rows, 17 proposals, 0 rejects, 0 ambiguous, and 4.197530864197531% proposal-evidence coverage.
+- T3 previews 17 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 02 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 02 suite 150 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — WOF-6 exact-SHA production cutover preparation
 
 - Added root-only exact-SHA WOF-6 cutover helper with Git provenance, immutable release parity, rollback, final Focused regression, natural observer acceptance and deployment receipt.
