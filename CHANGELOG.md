@@ -1,3 +1,10 @@
+## 2026-10-06 — Capital Rotation UI V2 asset regex hotfix
+
+- Fixed the Capital Rotation root cutover asset-discovery regex; the prior pattern was double-escaped and returned an empty asset list during Step 11.
+- Added an executable regression test that applies the exact regex to the current Capital Rotation HTML and requires both served v2 JS/CSS references to be discovered; regex runtime reproduction PASS and full Capital Rotation regression 93 PASS / 1 SKIP.
+- The failed operator cutover auto-rolled back APP and presentation as designed; production stayed on the prior release.
+- No scoring, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch authority change.
+
 ## 2026-10-06 — Capital Rotation UI Correctness V2 cutover acceptance fix
 
 - Fixed the Capital Rotation root cutover HTTP acceptance so it no longer hard-codes the previous `capital-rotation.js?v=1` cache-buster.

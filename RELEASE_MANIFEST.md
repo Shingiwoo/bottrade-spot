@@ -1,3 +1,23 @@
+## Capital Rotation UI V2 Asset Regex Hotfix
+
+~~~text
+CHANGE_ID                     = SPOT_V4_CAPITAL_ROTATION_UI_V2_ASSET_REGEX_FIX
+STATUS                        = SOURCE_VALIDATED_ROOT_RECUTOVER_PENDING
+ROOT_CAUSE                    = DOUBLE_ESCAPED_ASSET_DISCOVERY_REGEX
+FIX                           = SINGLE_REGEX_ESCAPES_FOR_DOT_AND_QUERY
+REGEX_RUNTIME_REPRO           = PASS
+FULL_CR_REGRESSION             = 93_PASS_1_SKIP
+FAILED_ATTEMPT_AUTO_ROLLBACK  = PASS
+PRODUCTION_MUTATION_RETAINED  = NO
+DECISION_AUTHORITY            = NONE
+EXECUTION_EFFECT              = NONE
+READY_MUTATION                = NO
+PAPER_MUTATION                = NO
+CANONICAL_TELEGRAM_MUTATION   = NO
+BE_MUTATION                   = NO
+LIVE_ORDER_CHANGE             = NO
+~~~
+
 ## Capital Rotation UI Correctness V2 Cutover Acceptance Fix
 
 ~~~text
