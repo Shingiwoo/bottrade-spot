@@ -754,6 +754,28 @@ def _classify(
         if isinstance(thesis_selection, Mapping)
         else None
     )
+    base["risk_policy"] = {
+        "generation_risk_pct": _float(row.get("generation_risk_pct")),
+        "execution_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "selected_structural_risk_pct": (
+            invalidation_selection.get("selected_risk_pct")
+            if isinstance(invalidation_selection, Mapping)
+            else None
+        ),
+        "thesis_structural_risk_pct": _float(base.get("thesis_structural_risk_pct")),
+        "risk_max_pct": (
+            _float(lane_annotation.get("risk_max_pct"))
+            if lane in {"MEDIUM", "SWING"}
+            else None
+        ),
+        "policy_source": "PHASE6_DUAL_INVALIDATION_V1",
+        "research_lane_cap_used": lane in {"MEDIUM", "SWING"},
+        "stop_widening": "FORBIDDEN",
+    }
     if lane in {"MEDIUM", "SWING"}:
         if thesis_invalidation is None:
             return _wait(
@@ -1020,9 +1042,33 @@ def build_qualification_registry(
 
 
 def _signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    execution = (
+        row.get("execution_invalidation")
+        if isinstance(row.get("execution_invalidation"), Mapping)
+        else {}
+    )
+    execution_anchor = (
+        execution.get("anchor")
+        if isinstance(execution.get("anchor"), Mapping)
+        else {}
+    )
+    thesis = (
+        row.get("thesis_invalidation")
+        if isinstance(row.get("thesis_invalidation"), Mapping)
+        else {}
+    )
+    thesis_anchor = (
+        thesis.get("anchor")
+        if isinstance(thesis.get("anchor"), Mapping)
+        else {}
+    )
     return (
         row.get("qualification_status"),
         row.get("generation_id"),
+        execution.get("timeframe"),
+        execution_anchor.get("price"),
+        thesis.get("timeframe"),
+        thesis_anchor.get("price"),
         tuple(row.get("reason_codes") or []),
     )
 
