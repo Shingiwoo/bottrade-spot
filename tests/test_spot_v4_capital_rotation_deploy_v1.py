@@ -43,3 +43,14 @@ def test_cutover_stages_full_exact_sha_for_dependency_complete_regression():
     text = CUTOVER.read_text(encoding="utf-8")
     assert 'gitc archive "$SHA" | tar -x -C "$STAGE"' in text
     assert 'ARCHIVE_PATHS=(' not in text
+
+
+def test_cutover_http_acceptance_tracks_served_assets_not_fixed_cache_buster():
+    text = CUTOVER.read_text(encoding="utf-8")
+    assert 'capital-rotation.js?v=1' not in text
+    assert 'asset_refs=re.findall' in text
+    assert 'js_ref=next((x for x in asset_refs if "capital-rotation.js?v=" in x),None)' in text
+    assert 'css_ref=next((x for x in asset_refs if "capital-rotation.css?v=" in x),None)' in text
+    assert 'assert "Global Taxonomy" in html' in text
+    assert 'assert "component_coverage" in js' in text
+    assert 'assert "Member coverage" in js' in text

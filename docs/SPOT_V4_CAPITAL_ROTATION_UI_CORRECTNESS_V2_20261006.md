@@ -110,3 +110,19 @@ LIVE_ORDER_CHANGE = NO
 ```
 
 Next tranche after production acceptance: taxonomy/Sector Map V2. Fundamental Capital Attractor remains a later separate research-only tranche.
+
+## Root cutover acceptance hotfix
+
+The first production cutover attempt for this UI revision reached presentation cutover successfully, then failed Step 11 because the cutover script still asserted the previous static cache-buster `capital-rotation.js?v=1`. The UI release correctly serves `v=2`.
+
+Auto rollback restored the previous APP/presentation release.
+
+The cutover HTTP acceptance was repaired to discover the Capital Rotation JS/CSS references from the exact served HTML rather than pinning a cache-buster version. It then verifies both served assets and checks the correctness contract:
+
+- null-safe numeric formatter is present;
+- component evidence coverage is present;
+- sector member coverage wording is present.
+
+Corrected Step 11 preview reproduction: PASS against real shadow runtime data.
+
+Full Capital Rotation regression after the acceptance repair: 92 PASS / 1 SKIP.
