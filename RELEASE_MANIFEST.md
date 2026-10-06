@@ -25,6 +25,37 @@ ROOT_CUTOVER                        = PENDING
 ~~~
 
 
+## Global Taxonomy V2 Evidence + Review Batch 05
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_BATCH05
+STATUS                              = SOURCE_VALIDATED_RESEARCH_CUTOVER_PENDING
+SYMBOLS                             = FET,THETA,ICP,ENS,CHZ,MANA,SAND,APE
+BATCH_ROWS                          = 8
+TOTAL_EVIDENCE_ROWS_AFTER_BATCH     = 41
+T2_EVIDENCE_ACCEPTED                = 41
+T2_EVIDENCE_REJECTED                = 0
+T2_PROPOSALS                        = 41
+T2_AMBIGUOUS                        = 0
+PROPOSAL_EVIDENCE_COVERAGE_PCT      = 10.123456790123457
+T3_REVIEWED_SYMBOLS                 = 41
+T3_REVIEW_REJECTED                  = 0
+T3_PROPOSAL_REVIEW_COVERAGE_PCT     = 100.0
+CANONICAL_RESOLUTION_COVERAGE_PCT   = 8.148148148148149
+CANONICAL_CLASSIFICATION_COVERAGE   = NULL_PENDING_ELIGIBILITY_RESOLUTION
+CANONICAL_REGISTRY_MUTATION         = NO
+CANONICAL_WRITE                     = NO
+CUTOVER_CUMULATIVE_COUNT_LOCK       = 41
+TARGETED_REGRESSION                 = 20_PASS
+RUNTIME_PREVIEW                     = PASS
+FULL_CR_PLUS_BATCH05_REGRESSION     = 171_PASS_1_SKIP
+WEB_RESTART                         = NO
+PAPER_TIMER_CHANGE                  = NO
+NEW_SCHEDULER                       = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+~~~
+
 ## Global Taxonomy V2 Evidence + Review Batch 04
 
 ~~~text
