@@ -1,3 +1,13 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 07
+
+- Added official-source evidence for AXL, ANKR, GLM, CVX, GNS, INJ, KNC, and LQTY.
+- Proposed research sectors: AXL Interoperability; ANKR Infrastructure; GLM AI/Data/Compute; CVX DeFi + Staking; GNS DEX/Perps + DeFi; INJ L1/L2 + DEX/Perps; KNC DEX/Perps + DeFi; LQTY DeFi.
+- Starting from Batch 06, T2 now previews 57 accepted evidence rows, 57 proposals, 0 rejects, 0 ambiguous, and 14.074074074074074% proposal-evidence coverage.
+- T3 previews 57 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 07 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 07 suite 185 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 06
 
 - Added official-source evidence for API3, BAND, CELR, 1INCH, COW, JTO, ETHFI, and IOTX.
