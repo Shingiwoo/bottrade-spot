@@ -7,14 +7,14 @@ Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 22 RUNTIME DEPENDENCY**
 Batch 23 adds eight official-source research classifications:
 
 ~~~text
-SOLUSDT
-DYMUSDT
-SCRUSDT
-SAGAUSDT
-RENDERUSDT
-NMRUSDT
-QKCUSDT
-DOGEUSDT
+GLMRUSDT
+XTZUSDT
+XRPUSDT
+UNIUSDT
+STGUSDT
+TAOUSDT
+LUNAUSDT
+SUNUSDT
 ~~~
 
 All eight symbols are present in frozen active T1 and absent from production T2 at preparation time.
@@ -23,14 +23,14 @@ All eight symbols are present in frozen active T1 and absent from production T2 
 
 | Symbol | PRIMARY | SECONDARY |
 | --- | --- | --- |
-| SOLUSDT | L1_L2_SCALING | — |
-| DYMUSDT | L1_L2_SCALING | INFRASTRUCTURE_WEB3_INFRA |
-| SCRUSDT | L1_L2_SCALING | — |
-| SAGAUSDT | L1_L2_SCALING | INFRASTRUCTURE_WEB3_INFRA |
-| RENDERUSDT | DEPIN | AI_DATA_COMPUTE |
-| NMRUSDT | AI_DATA_COMPUTE | — |
-| QKCUSDT | L1_L2_SCALING | INFRASTRUCTURE_WEB3_INFRA |
-| DOGEUSDT | PAYMENTS | MEME_MEME_INFRA |
+| GLMRUSDT | L1_L2_SCALING | INTEROPERABILITY_BRIDGES |
+| XTZUSDT | L1_L2_SCALING | — |
+| XRPUSDT | PAYMENTS | — |
+| UNIUSDT | DEX_TRADING_PERPS | DEFI |
+| STGUSDT | INTEROPERABILITY_BRIDGES | DEFI |
+| TAOUSDT | AI_DATA_COMPUTE | — |
+| LUNAUSDT | L1_L2_SCALING | — |
+| SUNUSDT | DEX_TRADING_PERPS | DEFI |
 
 This remains T2/T3 proposal/review only. Secondary memberships are descriptive and must not be double-counted in canonical breadth.
 
@@ -58,6 +58,20 @@ PREVIOUS_T2_PROPOSALS=177
 PREVIOUS_T3_REVIEWED=177
 PREVIOUS_BATCH_LOCK=PASS
 ~~~
+
+## Source notes
+
+GLMR is L1/L2-first because Moonbeam is a smart-contract platform/parachain; interoperability is secondary.
+
+XTZ and LUNA are L1/L2 because their official documentation defines full blockchain execution environments.
+
+XRP is Payments-first because XRPL documentation centers direct and cross-currency payments and financial transactions.
+
+UNI and SUN are DEX-first with DeFi secondary because official documentation centers swaps, pools and liquidity.
+
+STG is Interoperability-first because Stargate explicitly defines a cross-chain liquidity transport protocol.
+
+TAO is AI/Data-first because Bittensor subnets produce compute, inference, storage and prediction commodities.
 
 ## Safety
 
