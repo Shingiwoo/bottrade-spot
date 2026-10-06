@@ -878,3 +878,10 @@ S2 must not merely map every non-FAST Lane to 15M. It must make the selected
 canonical invalidation explicit, causal, and Lane/setup aware. Where the
 required structural timeframe evidence is absent, the safe behavior is
 fail-closed WAIT rather than inventing an anchor or silently falling back to 5M.
+
+### S1 CI/governance bookkeeping
+
+The PR body now carries the required non-canonical change manifest for this
+research/test-only tranche. CHANGELOG synchronization is also included so
+repository governance can validate the S1 fixture freeze without implying a
+canonical behavior change.
