@@ -1,3 +1,11 @@
+## 2026-10-06 — Capital Rotation taxonomy V1.2 Infrastructure expansion
+
+- Added the explicitly approved Infrastructure / Web3 Infra membership: QNT, GTC, ZRO, SYN, GRT, FLUX, VTHO, and AR.
+- Current frozen-memory measurement moves classified active symbols from 25 to 33 of 405 and global taxonomy coverage from about 6.17% to about 8.15%.
+- Taxonomy remains non-exhaustive; unclassified symbols stay explicit and promotion remains blocked by NON_EXHAUSTIVE_TAXONOMY. Validation: isolated shadow/UI preview PASS, targeted regression 15 PASS / 1 SKIP, full Capital Rotation regression 96 PASS / 1 SKIP.
+- No other sector membership was invented. Multi-horizon breadth, ALT excess strength, and capital-flow state remain deferred until their causal metric/data contract is explicitly defined.
+- No scoring authority, READY, PAPER, Telegram, BE, LIVE, scheduler, or browser market-fetch change.
+
 ## 2026-10-06 — Capital Rotation UI V2 asset regex hotfix
 
 - Fixed the Capital Rotation root cutover asset-discovery regex; the prior pattern was double-escaped and returned an empty asset list during Step 11.
