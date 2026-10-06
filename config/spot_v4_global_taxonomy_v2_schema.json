@@ -1,0 +1,46 @@
+{
+  "model": "SPOT_V4_GLOBAL_TAXONOMY_V2_SCHEMA",
+  "schema_version": "2.0.0",
+  "decision_authority": "NONE",
+  "execution_effect": "NONE",
+  "allowed_resolution_status": [
+    "CLASSIFIED",
+    "EXCLUDED",
+    "PENDING_CLASSIFICATION"
+  ],
+  "allowed_review_status": [
+    "LEGACY_CARRIED_FORWARD",
+    "PROPOSED",
+    "REVIEW_REQUIRED",
+    "CANONICAL",
+    "EXCLUDED_CANONICAL"
+  ],
+  "allowed_confidence": [
+    "HIGH",
+    "MEDIUM",
+    "LOW"
+  ],
+  "required_symbol_fields": [
+    "symbol",
+    "active_at_snapshot",
+    "resolution_status",
+    "eligible_for_rotation",
+    "primary_sector",
+    "secondary_sectors",
+    "taxonomy_confidence",
+    "taxonomy_source",
+    "taxonomy_version",
+    "valid_from",
+    "exclusion_reason",
+    "review_status",
+    "provenance"
+  ],
+  "coverage_contract": {
+    "universe_resolution_coverage": "(classified + explicitly_excluded) / active_universe",
+    "taxonomy_classification_coverage": "classified / eligible_rotation_universe",
+    "taxonomy_classification_coverage_requires_resolved_eligibility": true,
+    "confidence_distribution": "HIGH / MEDIUM / LOW over classified canonical rows"
+  },
+  "anti_other_bucket_rule": true,
+  "exhaustive_requires_audit": true
+}

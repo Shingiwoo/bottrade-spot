@@ -26,6 +26,36 @@ NEXT_SCOPE                    = WOF-5_LIVE_ALERT_UI_SEMANTICS
 ~~~
 
 
+## Global Taxonomy V2 T1 Universe Resolution Baseline
+
+~~~text
+CHANGE_ID                           = SPOT_V4_GLOBAL_TAXONOMY_V2_T1
+STATUS                              = SOURCE_VALIDATED_RESEARCH_DEPLOY_PENDING
+ACTIVE_UNIVERSE                     = 405
+LEGACY_CLASSIFIED_ACTIVE            = 33
+EXPLICITLY_EXCLUDED                 = 0
+PENDING_CLASSIFICATION              = 372
+UNIVERSE_RESOLUTION_COVERAGE_PCT    = 8.148148148148149
+TAXONOMY_CLASSIFICATION_COVERAGE    = NULL_PENDING_ELIGIBILITY_RESOLUTION
+ANTI_OTHER_BUCKET_RULE              = YES
+EXHAUSTIVE                          = NO
+LEGACY_CONFIDENCE                   = UNREVIEWED_NULL
+TARGETED_REGRESSION                 = 18_PASS
+RUNTIME_PREVIEW                     = PASS
+FULL_CR_PLUS_T1_REGRESSION           = 115_PASS_1_SKIP
+DEDICATED_RESEARCH_CUTOVER            = YES
+WEB_RESTART                           = NO
+PAPER_TIMER_CHANGE                    = NO
+NEW_SCHEDULER                         = NO
+DECISION_AUTHORITY                  = NONE
+EXECUTION_EFFECT                    = NONE
+READY_MUTATION                      = NO
+PAPER_MUTATION                      = NO
+CANONICAL_TELEGRAM_MUTATION         = NO
+BE_MUTATION                         = NO
+LIVE_ORDER_CHANGE                   = NO
+~~~
+
 ## Capital Rotation Historical Replay V2
 
 ~~~text
