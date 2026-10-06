@@ -12,6 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 BATCHES = tuple(range(1,14))
 FRAMEWORK = ROOT / "config" / "spot_v4_global_taxonomy_v2_sector_framework.json"
 EXPECTED = {"AEROUSDT","HBARUSDT","IOTAUSDT","LTCUSDT","DASHUSDT","HIVEUSDT","BNTUSDT","BCHUSDT"}
+EXPECTED_SOURCES = {
+    "AEROUSDT": "https://aerodrome.finance/docs",
+    "HBARUSDT": "https://hedera.com/hiero-open-source/",
+    "IOTAUSDT": "https://www.iota.org/products/mainnet",
+    "LTCUSDT": "https://litecoin.org/",
+    "DASHUSDT": "https://docs.dash.org/en/stable/index.html",
+    "HIVEUSDT": "https://developers.hive.io/introduction/welcome.html",
+    "BNTUSDT": "https://github.com/bancorprotocol/contracts-v3",
+    "BCHUSDT": "https://bitcoincash.org/",
+}
 
 def _path(kind,b):
     return ROOT/"research_inputs"/"spot_v4_global_taxonomy_v2"/f"{kind}_batch_{b:02d}_20261006.jsonl"
@@ -37,6 +47,7 @@ def test_batch13_exact_symbols_and_official_sources():
     rows=_jsonl(_path("evidence",13))
     assert len(rows)==8
     assert {r["symbol"] for r in rows}==EXPECTED
+    assert {r["symbol"]: r["source_url"] for r in rows}==EXPECTED_SOURCES
     assert all(r["source_type"].startswith("OFFICIAL_PROJECT_") for r in rows)
     assert all(r["claim_type"]=="SECTOR_MEMBERSHIP" for r in rows)
     assert all(r["primary_sector_claim"]!="OTHER" for r in rows)
