@@ -1,3 +1,15 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 17
+
+- Added official-source evidence for DOT, ONE, QNT, VET, NEO, ZIL, LSK, and MOVR.
+- Proposed research sectors: DOT Interoperability + L1/L2; ONE L1/L2; QNT Interoperability + Web3 Infra; VET/NEO/ZIL/LSK/MOVR L1/L2.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime-based source preview: 137 accepted evidence rows, 137 proposals, 0 rejects, 0 ambiguous, and 33.827160493827165% proposal-evidence coverage.
+- T3 preview: 137 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 17 cutover is fail-closed on exact Batch 16 runtime state 129/129 before mutation.
+- Validation: targeted Batch 17 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 228 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Taker-flow continuous cycle manual runtime acceptance
 
 - Manual runtime acceptance from exact merged SHA `aac790f7af4f5c4e38436ab9dca62410ee7b2ff7` passed.
