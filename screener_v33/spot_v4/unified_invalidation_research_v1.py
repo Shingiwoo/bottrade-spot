@@ -20,11 +20,11 @@ import hashlib
 import math
 from typing import Any, Mapping
 
-from screener_v33.smc import alternating_swing_chain
+from screener_v33.smc import alternating_swing_chain, structure_events
 from screener_v33 import support_resistance as snr
 
 MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EXECUTION_EFFECT = "NONE"
 DECISION_AUTHORITY = "NONE"
@@ -78,6 +78,169 @@ def _float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _label(structure: Mapping[str, Any], key: str) -> str | None:
+    value = structure.get(key)
+    if isinstance(value, Mapping):
+        label = str(value.get("label") or "").upper().strip()
+        return label or None
+    return None
+
+
+def _event_direction(structure: Mapping[str, Any]) -> str | None:
+    event = structure.get("last_event")
+    if not isinstance(event, Mapping):
+        return None
+    value = str(event.get("direction") or "").upper().strip()
+    return value or None
+
+
+def _classify_execution_readiness_snapshot(
+    *,
+    tf5: Mapping[str, Any],
+    tf15: Mapping[str, Any],
+    resistance_gate: Mapping[str, Any] | None = None,
+    causal_boundary_verified: bool = True,
+) -> dict[str, Any]:
+    s5 = tf5.get("structure") if isinstance(tf5.get("structure"), Mapping) else {}
+    s15 = tf15.get("structure") if isinstance(tf15.get("structure"), Mapping) else {}
+    high5 = _label(s5, "latest_high")
+    low5 = _label(s5, "latest_low")
+    high15 = _label(s15, "latest_high")
+    low15 = _label(s15, "latest_low")
+    event5 = _event_direction(s5)
+    event15 = _event_direction(s15)
+    close5 = _float(tf5.get("last_close"))
+    close15 = _float(tf15.get("last_close"))
+    ema5 = _float(tf5.get("ema13"))
+    ema15 = _float(tf15.get("ema13"))
+    hold15 = int(tf15.get("ema13_hold_bars") or 0)
+    high5_price = _float(
+        (s5.get("latest_high") or {}).get("price")
+        if isinstance(s5.get("latest_high"), Mapping)
+        else None
+    )
+    micro_high_reclaim = bool(
+        close5 is not None
+        and high5_price is not None
+        and close5 > high5_price
+    )
+    above_ema5 = bool(close5 is not None and ema5 is not None and close5 > ema5)
+    above_ema15 = bool(close15 is not None and ema15 is not None and close15 > ema15)
+    resistance = dict(resistance_gate or {})
+    breakout_accepted = bool(resistance.get("accepted_breakout_or_reclaim"))
+
+    out: dict[str, Any] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_EXECUTION_EVIDENCE",
+        "mode": None,
+        "setup_authority_timeframe": "1h",
+        "entry_structure_timeframe": "15m",
+        "execution_timeframe": "5m",
+        "causal_boundary_verified": causal_boundary_verified,
+        "latest_5m_high_label": high5,
+        "latest_5m_low_label": low5,
+        "latest_15m_high_label": high15,
+        "latest_15m_low_label": low15,
+        "last_5m_event_direction": event5,
+        "last_15m_event_direction": event15,
+        "close_5m_above_ema13": above_ema5,
+        "close_15m_above_ema13": above_ema15,
+        "ema13_hold_bars_15m": hold15,
+        "micro_high_reclaim_5m": micro_high_reclaim,
+        "resistance_breakout_accepted": breakout_accepted,
+        "uses_flow_or_momentum_inputs": False,
+    }
+    if not causal_boundary_verified:
+        out["state"] = "WAIT_NONCAUSAL_EXECUTION_EVIDENCE"
+        return out
+
+    # 15M is the primary entry structure. A confirmed LL is not an entry-ready
+    # LONG structure even if the 1H setup remains alive; wait for a fresh
+    # reclaim/HL sequence rather than treating setup validity as timing.
+    if low15 == "LL":
+        out["state"] = "WAIT_15M_STRUCTURE_RESET"
+        return out
+
+    # The primary P0 case: bullish 15M context with 5M LH+LL is not fresh
+    # execution readiness. A prior bullish event cannot override the newer
+    # confirmed micro deterioration.
+    if high5 == "LH" and low5 == "LL":
+        out["state"] = "WAIT_5M_BEARISH_STRUCTURE"
+        return out
+
+    # Normal retest: 15M structure has not broken and 5M has confirmed HH+HL.
+    if low15 == "HL" and high5 == "HH" and low5 == "HL":
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_NORMAL_RETEST"
+        out["mode"] = "NORMAL_RETEST"
+        return out
+
+    # FAST/shallow continuation is allowed without a deep retest only when the
+    # resistance gate already proved causal breakout/reclaim acceptance and
+    # EMA13 acceptance + micro structure still hold.
+    if (
+        breakout_accepted
+        and above_ema15
+        and hold15 >= 4
+        and above_ema5
+        and (low5 == "HL" or micro_high_reclaim)
+    ):
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_SHALLOW_ACCEPTANCE"
+        out["mode"] = "SHALLOW_ACCEPTANCE"
+        return out
+
+    # Re-acceleration: after a reset, a new bullish micro event plus HL and
+    # EMA13 reclaim can restore timing without requiring HH+HL to be fully
+    # printed first.
+    if (
+        low15 != "LL"
+        and event5 == "BULLISH"
+        and low5 == "HL"
+        and above_ema5
+    ):
+        out["gate_pass"] = True
+        out["state"] = "EXECUTION_READY_REACCELERATION"
+        out["mode"] = "REACCELERATION"
+        return out
+
+    if event15 == "BEARISH" and not breakout_accepted:
+        out["state"] = "WAIT_15M_RECLAIM"
+    else:
+        out["state"] = "WAIT_5M_RECLAIM_OR_HL"
+    return out
+
+
+def _technical_execution_snapshot(
+    *,
+    frame: Any,
+    chain: Mapping[str, Any],
+    events: Mapping[str, Any],
+) -> dict[str, Any]:
+    close = frame["close"].astype(float)
+    ema13 = close.ewm(span=13, adjust=False).mean()
+    latest_close = float(close.iloc[-1])
+    latest_ema = float(ema13.iloc[-1])
+    hold_bars = 0
+    for price, ema in zip(reversed(close.tolist()), reversed(ema13.tolist())):
+        if float(price) >= float(ema):
+            hold_bars += 1
+        else:
+            break
+    return {
+        "last_close": latest_close,
+        "ema13": latest_ema,
+        "ema13_hold_bars": min(hold_bars, 120),
+        "structure": {
+            "latest_high": chain.get("latest_high"),
+            "latest_low": chain.get("latest_low"),
+            "last_event": events.get("last_event"),
+            "bias": events.get("bias"),
+        },
+    }
 
 
 def _resistance_entry_gate(
@@ -434,6 +597,8 @@ def _build_one(
 
         chain5 = alternating_swing_chain(frame5, left=2, right=2)
         chain15 = alternating_swing_chain(frame15, left=3, right=2)
+        events5 = structure_events(frame5, left=2, right=2)
+        events15 = structure_events(frame15, left=3, right=2)
         generation_anchor = _anchor(chain5, "5m")
         thesis_anchor = _anchor(chain15, "15m")
         support_resistance_geometry = _support_resistance_geometry(
@@ -441,6 +606,23 @@ def _build_one(
             frame15=frame15,
             reference=reference,
             as_of=as_of,
+        )
+
+        technical5 = _technical_execution_snapshot(
+            frame=frame5,
+            chain=chain5,
+            events=events5,
+        )
+        technical15 = _technical_execution_snapshot(
+            frame=frame15,
+            chain=chain15,
+            events=events15,
+        )
+        execution_readiness = _classify_execution_readiness_snapshot(
+            tf5=technical5,
+            tf15=technical15,
+            resistance_gate=support_resistance_geometry.get("resistance_entry_gate"),
+            causal_boundary_verified=True,
         )
 
         generation_risk = _risk_pct(
@@ -474,6 +656,14 @@ def _build_one(
     except Exception as exc:
         chain5 = {}
         chain15 = {}
+        events5 = {}
+        events15 = {}
+        execution_readiness = {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": False,
+            "state": "WAIT_NONCAUSAL_EXECUTION_EVIDENCE",
+            "causal_boundary_verified": False,
+        }
         generation_anchor = None
         thesis_anchor = None
         support_resistance_geometry = {
@@ -507,6 +697,7 @@ def _build_one(
             "canonical_sl": False,
         },
         "support_resistance_geometry": support_resistance_geometry,
+        "execution_readiness": execution_readiness,
         "micro_invalidation_guard": {
             "state": guard,
             "research_bands_pct": [0.50, 0.75, 1.00, 1.25],

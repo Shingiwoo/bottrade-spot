@@ -19,7 +19,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_UNIFIED_GENERATION_REQUALIFICATION_V1"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 UPSTREAM_MODEL = "SPOT_V4_UNIFIED_INVALIDATION_RESEARCH_V1"
 OPPORTUNITY_MODEL = "SPOT_V4_UNIFIED_OPPORTUNITY_V1"
 EXECUTION_EFFECT = "NONE"
@@ -219,6 +219,9 @@ def _base_row(
         ),
         "current_support_resistance_geometry": dict(
             phase3.get("support_resistance_geometry") or {}
+        ),
+        "current_execution_readiness": dict(
+            phase3.get("execution_readiness") or {}
         ),
         "decision_authority": DECISION_AUTHORITY,
         "execution_effect": EXECUTION_EFFECT,

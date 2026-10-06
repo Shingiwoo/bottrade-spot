@@ -143,6 +143,10 @@ def test_phase3_separates_generation_and_thesis_invalidation():
     assert sr["policy"] == "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1"
     assert sr["resistance_entry_gate"]["policy"] == "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1"
     assert isinstance(sr["resistance_entry_gate"]["gate_pass"], bool)
+    er = row["execution_readiness"]
+    assert er["policy"] == "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1"
+    assert er["causal_boundary_verified"] is True
+    assert er["uses_flow_or_momentum_inputs"] is False
     assert row["research_thesis_risk_ceiling_pct"] == pytest.approx(3.0)
 
 

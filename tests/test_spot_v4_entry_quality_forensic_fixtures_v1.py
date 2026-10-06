@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from screener_v33.spot_v4.unified_invalidation_research_v1 import _resistance_entry_gate
+from screener_v33.spot_v4.unified_invalidation_research_v1 import (
+    _classify_execution_readiness_snapshot,
+    _resistance_entry_gate,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,3 +142,103 @@ def test_s4_rlc_raw_decision_cut_is_not_falsely_blocked_by_later_resistance() ->
     assert float(decision["entry_reference"]) == pytest.approx(0.5629)
     assert gate["gate_pass"] is True
     assert gate["inside_active_resistance"] is False
+
+
+def _summary_execution_snapshot(row: dict) -> tuple[dict, dict]:
+    diag = row["diagnostics"]
+    tf5 = {
+        "structure": {
+            "latest_high": {"label": diag.get("decision_5m_latest_high_label")},
+            "latest_low": {"label": diag.get("decision_5m_latest_low_label")},
+            "last_event": None,
+        }
+    }
+    tf15 = {
+        "structure": {
+            "latest_high": {"label": diag.get("decision_15m_latest_high_label")},
+            "latest_low": {"label": diag.get("decision_15m_latest_low_label")},
+            "last_event": None,
+        }
+    }
+    return tf5, tf15
+
+
+def test_s5_rlc_raw_decision_waits_on_5m_lh_ll_without_fresh_reclaim() -> None:
+    payload = json.loads(RLC_CAUSAL.read_text(encoding="utf-8"))
+    decision = payload["cuts"]["decision"]
+    sr = decision["support_resistance"]
+    resistance = _resistance_entry_gate(
+        by_timeframe=sr["by_timeframe"],
+        merged=sr,
+        reference=float(sr["entry_reference"]),
+    )
+    gate = _classify_execution_readiness_snapshot(
+        tf5=decision["timeframes"]["5m"],
+        tf15=decision["timeframes"]["15m"],
+        resistance_gate=resistance,
+        causal_boundary_verified=True,
+    )
+    assert gate["gate_pass"] is False
+    assert gate["state"] == "WAIT_5M_BEARISH_STRUCTURE"
+    assert gate["latest_15m_high_label"] == "HH"
+    assert gate["latest_15m_low_label"] == "HL"
+    assert gate["latest_5m_high_label"] == "LH"
+    assert gate["latest_5m_low_label"] == "LL"
+    assert gate["uses_flow_or_momentum_inputs"] is False
+
+
+def test_s5_pha_summary_waits_on_15m_ll_structure() -> None:
+    row = _fixture(900000803)
+    tf5, tf15 = _summary_execution_snapshot(row)
+    gate = _classify_execution_readiness_snapshot(
+        tf5=tf5,
+        tf15=tf15,
+        causal_boundary_verified=True,
+    )
+    assert row["symbol"] == "PHAUSDT"
+    assert gate["gate_pass"] is False
+    assert gate["state"] == "WAIT_15M_STRUCTURE_RESET"
+
+
+def test_s5_nom_summary_remains_normal_retest_positive_control() -> None:
+    row = _fixture(900000812)
+    tf5, tf15 = _summary_execution_snapshot(row)
+    gate = _classify_execution_readiness_snapshot(
+        tf5=tf5,
+        tf15=tf15,
+        causal_boundary_verified=True,
+    )
+    assert row["symbol"] == "NOMUSDT"
+    assert gate["gate_pass"] is True
+    assert gate["state"] == "EXECUTION_READY_NORMAL_RETEST"
+    assert gate["mode"] == "NORMAL_RETEST"
+
+
+def test_s5_frozen_cohort_structure_only_reclassification_is_deterministic() -> None:
+    counts: dict[str, int] = {}
+    ready_bs: list[int] = []
+    for row in _rows():
+        tf5, tf15 = _summary_execution_snapshot(row)
+        gate = _classify_execution_readiness_snapshot(
+            tf5=tf5,
+            tf15=tf15,
+            causal_boundary_verified=True,
+        )
+        counts[gate["state"]] = counts.get(gate["state"], 0) + 1
+        if gate["gate_pass"]:
+            ready_bs.append(int(row["bs"]))
+    assert counts == {
+        "WAIT_15M_STRUCTURE_RESET": 7,
+        "WAIT_5M_BEARISH_STRUCTURE": 5,
+        "WAIT_5M_RECLAIM_OR_HL": 4,
+        "EXECUTION_READY_NORMAL_RETEST": 7,
+    }
+    assert ready_bs == [
+        900000799,
+        900000802,
+        900000809,
+        900000811,
+        900000812,
+        900000814,
+        900000815,
+    ]

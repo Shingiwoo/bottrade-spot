@@ -112,3 +112,10 @@ later new position requires a fresh generation after the prior position closes.
 The immutable plan now carries structural invalidation provenance separately from execution/generation geometry through `invalidation.selected`, `invalidation.selection`, `invalidation.generation_candidate`, `invalidation.thesis_candidate`, `invalidation.structural_price`, and `invalidation.structural_risk_pct`.
 
 `invalidation.generation` is retained as a compatibility alias for the selected candidate during this migration. New consumers must use `selected` plus `selection` rather than infer stop ownership from execution timeframe. READY cannot invent or widen a stop; it only adopts the exact selected Qualification/Target geometry.
+
+
+## 2026-10-06 — S5 immutable execution-readiness provenance
+
+Canonical READY plan schema now persists `entry_plan.execution_mode`, plus `qualification.active_resistance_gate` and `qualification.execution_readiness_gate`.
+
+This makes the immutable plan auditable as NORMAL_RETEST, SHALLOW_ACCEPTANCE, or REACCELERATION instead of recording only a generic qualified state. READY does not recompute the gate; it adopts the exact Phase-6 evidence.

@@ -1037,3 +1037,84 @@ Validation completed:
 - runtime deployment: NOT PERFORMED.
 
 Next bounded session: **S5 — 15M/5M execution-readiness gate**.
+
+
+## Session S5 closeout — adaptive 15M/5M execution readiness
+
+**Session status:** IMPLEMENTED_IN_PR / NOT_DEPLOYED
+
+S5 addresses the difference between a setup that remains structurally alive and an entry that is actually ready now.
+
+Authority remains:
+
+    1H = setup authority
+    15M = primary entry structure
+    5M = execution precision
+
+S5 does not take over 1H setup ownership. It only prevents lower-timeframe deterioration from being ignored after an upstream setup has survived.
+
+Structure-only policy:
+
+    15M LL
+    -> WAIT_15M_STRUCTURE_RESET
+
+    15M intact + 5M LH/LL
+    -> WAIT_5M_BEARISH_STRUCTURE
+
+    15M HL + 5M HH/HL
+    -> EXECUTION_READY_NORMAL_RETEST
+
+    causal breakout/reclaim accepted
+    + 15M EMA13 hold >=4 closed candles
+    + 5M above EMA13
+    + 5M HL or micro-high reclaim
+    -> EXECUTION_READY_SHALLOW_ACCEPTANCE
+
+    15M not LL
+    + bullish 5M structure event
+    + 5M HL
+    + 5M EMA13 reclaim
+    -> EXECUTION_READY_REACCELERATION
+
+    otherwise
+    -> WAIT_5M_RECLAIM_OR_HL / WAIT_15M_RECLAIM
+
+No rVol, taker flow, relative strength, OI, funding, RSI, or MACD is consumed by this S5 gate. Those inputs remain explicitly deferred to S6.
+
+RLC #806 raw causal replay at the original decision cut:
+
+    15M = HH / HL
+    5M  = LH / LL
+    5M close < EMA13
+    result = WAIT_5M_BEARISH_STRUCTURE
+
+This is the intended P0 behavior: bullish 15M setup context no longer implies that 5M execution is ready.
+
+PHA #803 frozen decision structure contains 15M latest low = LL, therefore structure-only S5 result is `WAIT_15M_STRUCTURE_RESET`.
+
+NOM #812 remains the positive control:
+
+    15M = HH / HL
+    5M  = HH / HL
+    result = EXECUTION_READY_NORMAL_RETEST
+
+Frozen 23-signal structure-only reclassification is deterministic:
+
+    WAIT_15M_STRUCTURE_RESET       = 7
+    WAIT_5M_BEARISH_STRUCTURE      = 5
+    WAIT_5M_RECLAIM_OR_HL          = 4
+    EXECUTION_READY_NORMAL_RETEST  = 7
+
+The four WAIT_5M_RECLAIM_OR_HL cases may later be upgraded only if full causal replay proves shallow-acceptance or re-acceleration evidence at the same decision cut; the summary dataset alone is not allowed to fabricate that evidence.
+
+Canonical READY now stores accepted execution mode plus resistance/readiness gates in the immutable plan for auditability.
+
+Validation completed:
+
+- S5 core + forensic + raw RLC replay: 85/85 PASS;
+- Phase7/8 downstream regression: 41 PASS / 3 known unrelated stale Target/Exit expectations deselected;
+- Phase7 runner/default-ladder: 10/10 PASS;
+- Python compile: PASS;
+- runtime deployment: NOT PERFORMED.
+
+Next bounded session: **S6 — momentum / flow fresh-entry timing guard**.

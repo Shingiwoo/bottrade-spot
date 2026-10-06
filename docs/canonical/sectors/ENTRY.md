@@ -240,3 +240,12 @@ The snapshot carries nearest support/resistance, buffered LONG/SHORT structural 
 Entry now carries two distinct causal S/R snapshots. `support_resistance_geometry` remains the generation-birth snapshot used by S3 structural-stop safety. `entry_support_resistance_geometry` is refreshed from the current Phase-3 closed-candle cut and is used only for admission/entry resistance checks.
 
 This separation is intentional: a later role-reversal resistance may block a still-alive generation without retroactively widening or moving its frozen structural stop.
+
+
+## 2026-10-06 — S5 current execution-readiness evidence
+
+Phase 3 now derives a causal execution-readiness snapshot from the same closed 15M/5M candles used by the Unified pipeline. The snapshot is current admission evidence, not generation-birth stop evidence.
+
+Authority remains hierarchical: 1H setup authority is not reassigned by S5; 15M is primary entry structure; 5M is execution precision. S5 may deny timing even while the higher-timeframe setup remains alive.
+
+The structure-only policy `ADAPTIVE_15M_5M_EXECUTION_READINESS_V1` does not consume rVol, taker flow, RS, OI, funding, RSI, or MACD. Those remain deferred to S6.

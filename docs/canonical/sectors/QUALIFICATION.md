@@ -100,3 +100,19 @@ LONG behavior is fail-closed: current containment inside active resistance retur
 Breakout acceptance may pass only from causal role-reversal-support evidence produced by the existing S/R engine. Accepted retest/maturity yields `BREAKOUT_RETEST_ACCEPTED`. A shallow continuation may pass as `SHALLOW_BREAKOUT_HOLD_ACCEPTED` only after at least one completed bar holds above the role-reversal support; no deep-retest percentage is invented.
 
 After an accepted breakout the S/R engine's recomputed nearest resistance and room remain authoritative, so room is measured to the next active resistance rather than the already-broken level.
+
+
+## 2026-10-06 — S5 adaptive 15M/5M execution-readiness gate
+
+Qualification now requires causal `entry_execution_readiness` after the active-resistance gate passes.
+
+Default LONG semantics:
+
+- `15M latest low = LL` -> `WAIT_15M_STRUCTURE_RESET`;
+- `5M LH + LL` -> `WAIT_5M_BEARISH_STRUCTURE`, even if 15M/1H setup context is still bullish;
+- `15M HL + 5M HH/HL` -> `EXECUTION_READY_NORMAL_RETEST`;
+- causal breakout/reclaim acceptance + 15M EMA13 hold >=4 closed candles + 5M EMA13 acceptance + 5M HL or micro-high reclaim -> `EXECUTION_READY_SHALLOW_ACCEPTANCE`;
+- bullish 5M structure event + 5M HL + EMA13 reclaim while 15M has not printed LL -> `EXECUTION_READY_REACCELERATION`;
+- otherwise -> `WAIT_5M_RECLAIM_OR_HL` or `WAIT_15M_RECLAIM`.
+
+Missing or noncausal execution evidence fails closed as `WAIT_EXECUTION_READINESS`. This gate is structure/timing only and intentionally excludes S6 momentum/flow inputs.

@@ -61,6 +61,17 @@ def _entry_row(status="ENTRYABLE_RESEARCH_CANDIDATE", started=None):
             },
         ],
         "generation_risk_pct": 2.0,
+        "entry_execution_readiness": {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+            "causal_boundary_verified": True,
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL",
+            "uses_flow_or_momentum_inputs": False,
+        },
         "anti_chase": {"state": "CLEAR"},
         "source_telemetry": {},
         "evaluated_at": (NOW + timedelta(minutes=1)).isoformat(),
@@ -680,3 +691,61 @@ def test_s4_noncausal_current_resistance_evidence_fails_closed() -> None:
     cur = _build(entry=entry)["contexts"][0]
     assert cur["qualification_status"] == "WAIT_ACTIVE_RESISTANCE"
     assert cur["reason_codes"] == ["WAIT_NONCAUSAL_RESISTANCE_EVIDENCE"]
+
+
+def test_s5_missing_execution_readiness_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry.pop("entry_execution_readiness", None)
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_EXECUTION_EVIDENCE_MISSING"]
+
+
+def test_s5_noncausal_execution_readiness_fails_closed() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": True,
+        "state": "EXECUTION_READY_NORMAL_RETEST",
+        "causal_boundary_verified": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_NONCAUSAL_EXECUTION_EVIDENCE"]
+
+
+def test_s5_5m_lh_ll_waits_even_when_15m_setup_is_hl() -> None:
+    entry = deepcopy(_entry_row())
+    entry["entry_execution_readiness"] = {
+        "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+        "gate_pass": False,
+        "state": "WAIT_5M_BEARISH_STRUCTURE",
+        "causal_boundary_verified": True,
+        "latest_15m_high_label": "HH",
+        "latest_15m_low_label": "HL",
+        "latest_5m_high_label": "LH",
+        "latest_5m_low_label": "LL",
+        "uses_flow_or_momentum_inputs": False,
+    }
+    cur = _build(entry=entry)["contexts"][0]
+    assert cur["qualification_status"] == "WAIT_EXECUTION_READINESS"
+    assert cur["reason_codes"] == ["WAIT_5M_BEARISH_STRUCTURE"]
+
+
+def test_s5_shallow_acceptance_and_reacceleration_modes_can_pass() -> None:
+    for mode, state in (
+        ("SHALLOW_ACCEPTANCE", "EXECUTION_READY_SHALLOW_ACCEPTANCE"),
+        ("REACCELERATION", "EXECUTION_READY_REACCELERATION"),
+    ):
+        entry = deepcopy(_entry_row())
+        entry["entry_execution_readiness"] = {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": state,
+            "mode": mode,
+            "causal_boundary_verified": True,
+            "uses_flow_or_momentum_inputs": False,
+        }
+        cur = _build(entry=entry)["contexts"][0]
+        assert cur["qualification_status"] == "QUALIFIED_RESEARCH_CANDIDATE"
+        assert cur["execution_readiness_gate"]["mode"] == mode

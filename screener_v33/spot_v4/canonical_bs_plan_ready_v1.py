@@ -28,7 +28,7 @@ from .ready_authority_cutover_v1 import (
 )
 
 MODEL = "SPOT_V4_CANONICAL_BS_PLAN_READY_V1"
-SCHEMA_VERSION = "2.2.0"
+SCHEMA_VERSION = "2.3.0"
 
 TARGET_EXIT_MODEL = "SPOT_V4_FINAL_TARGET_EXIT_PLAN_RESEARCH_V1"
 QUALIFICATION_MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
@@ -220,7 +220,7 @@ def _contract_tuple(
             if canonical_active
             else f"{MODEL}@{SCHEMA_VERSION}:CANONICAL_PENDING"
         ),
-        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.3.0",
+        "upstream_entry_evidence": "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1@1.4.0",
         "upstream_qualification_evidence": (
             f"{qualification_state.get('model')}@{qualification_state.get('schema_version')}"
         ),
@@ -356,6 +356,11 @@ def _pending_plan(
             "entry_reference": entry_reference,
             "generation_risk_pct": qualification_row.get("generation_risk_pct"),
             "anti_chase": deepcopy(qualification_row.get("anti_chase") or {}),
+            "execution_mode": (
+                (qualification_row.get("execution_readiness_gate") or {}).get("mode")
+                if isinstance(qualification_row.get("execution_readiness_gate"), Mapping)
+                else None
+            ),
         },
         "invalidation": {
             "generation": deepcopy(qualification_row.get("candidate_invalidation") or {}),
@@ -382,6 +387,12 @@ def _pending_plan(
             "risk_policy": deepcopy(qualification_row.get("risk_policy") or {}),
             "owner_conflict": deepcopy(qualification_row.get("owner_conflict") or {}),
             "liquidity": deepcopy(qualification_row.get("liquidity") or {}),
+            "active_resistance_gate": deepcopy(
+                qualification_row.get("active_resistance_gate") or {}
+            ),
+            "execution_readiness_gate": deepcopy(
+                qualification_row.get("execution_readiness_gate") or {}
+            ),
         },
         "research_annotations": deepcopy(qualification_row.get("research_annotations") or {}),
         "market_context": _safe_market_context(market_row),

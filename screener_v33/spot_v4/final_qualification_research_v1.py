@@ -17,7 +17,7 @@ import math
 from typing import Any, Mapping
 
 MODEL = "SPOT_V4_FINAL_QUALIFICATION_RESEARCH_V1"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 UPSTREAM_MODEL = "SPOT_V4_FINAL_ENTRY_POLICY_RESEARCH_V1"
 MARKET_MODEL = "SPOT_V4_UNIFIED_MARKET_CONTEXT_V1"
 EVIDENCE_MODEL = "SPOT_V4_FINAL_QUALIFICATION_EVIDENCE_V1"
@@ -286,6 +286,26 @@ def _support_safe_invalidation(
     return replacement, result
 
 
+def _execution_readiness_gate(row: Mapping[str, Any]) -> dict[str, Any]:
+    evidence = (
+        row.get("entry_execution_readiness")
+        if isinstance(row.get("entry_execution_readiness"), Mapping)
+        else {}
+    )
+    if not evidence:
+        return {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": False,
+            "state": "WAIT_EXECUTION_EVIDENCE_MISSING",
+            "causal_boundary_verified": False,
+        }
+    out = dict(evidence)
+    if out.get("causal_boundary_verified") is not True:
+        out["gate_pass"] = False
+        out["state"] = "WAIT_NONCAUSAL_EXECUTION_EVIDENCE"
+    return out
+
+
 def _active_resistance_gate(row: Mapping[str, Any]) -> dict[str, Any]:
     geometry = (
         row.get("entry_support_resistance_geometry")
@@ -536,6 +556,8 @@ def _classify(
             row.get("entry_support_resistance_geometry") or {}
         ),
         "active_resistance_gate": None,
+        "entry_execution_readiness": dict(row.get("entry_execution_readiness") or {}),
+        "execution_readiness_gate": None,
         "generation_risk_pct": row.get("generation_risk_pct"),
         "selected_structural_risk_pct": None,
         "invalidation_selection": None,
@@ -663,6 +685,15 @@ def _classify(
             str(resistance_gate.get("state") or "ACTIVE_RESISTANCE_NOT_ACCEPTED"),
         )
 
+    execution_gate = _execution_readiness_gate(row)
+    base["execution_readiness_gate"] = execution_gate
+    if execution_gate.get("gate_pass") is not True:
+        return _wait(
+            base,
+            "WAIT_EXECUTION_READINESS",
+            str(execution_gate.get("state") or "EXECUTION_NOT_READY"),
+        )
+
     entry_reference = _float(row.get("candidate_entry_reference"))
     selected_price = _float(selected_invalidation["anchor"].get("price"))
     selected_risk = (
@@ -732,6 +763,7 @@ def _classify(
             "LANE_AWARE_STRUCTURAL_INVALIDATION_SELECTED",
             "SUPPORT_SAFE_STRUCTURAL_INVALIDATION_VALIDATED",
             "ACTIVE_RESISTANCE_ENTRY_GATE_CLEAR_OR_ACCEPTED",
+            "ADAPTIVE_15M_5M_EXECUTION_READINESS_CONFIRMED",
             "STRATEGY_PROFILE_RESEARCH_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "RESEARCH_ROOM_PROXY_EXCLUDED_FROM_DECISION_DEPENDENCY",
             "PHASE5_STRUCTURAL_RISK_VALID",
@@ -842,6 +874,7 @@ def build_qualification_registry(
             "risk_policy": "PHASE6_LANE_AWARE_STRUCTURAL_INVALIDATION_V1_NO_RESEARCH_CAP",
             "invalidation_policy": LANE_INVALIDATION_POLICY_ID,
             "active_resistance_policy": "CAUSAL_ACTIVE_RESISTANCE_ENTRY_GATE_V1",
+            "execution_readiness_policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
             "symbol_only_strategy_join": "FORBIDDEN",
             "liquidity": "CURRENT_PUBLIC_EXECUTABILITY_TELEMETRY_ONLY",
             "exchange_order_filters": "DEFER_TO_BE",

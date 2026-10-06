@@ -57,6 +57,17 @@ def _phase3_row(
         "geometry_complete": geometry_complete,
         "research_disposition": disposition,
         "micro_invalidation_guard": {"state": "CLEAR"},
+        "execution_readiness": {
+            "policy": "ADAPTIVE_15M_5M_EXECUTION_READINESS_V1",
+            "gate_pass": True,
+            "state": "EXECUTION_READY_NORMAL_RETEST",
+            "mode": "NORMAL_RETEST",
+            "causal_boundary_verified": True,
+            "latest_15m_low_label": "HL",
+            "latest_5m_high_label": "HH",
+            "latest_5m_low_label": "HL",
+            "uses_flow_or_momentum_inputs": False,
+        },
         "support_resistance_geometry": support_geometry or {
             "schema_version": "1.1.0",
             "policy": "SNR_STRUCTURAL_BUFFER_AT_GENERATION_BOUNDARY_V1",
@@ -190,6 +201,7 @@ def test_phase4_freezes_phase3_anchors_no_stop_widening():
     assert gen["support_resistance_at_birth"]["structural_invalid_long"] == pytest.approx(93.5)
     assert gen["support_resistance_at_birth"]["nearest_support"]["timeframe"] == "15m"
     assert state["contexts"][0]["current_support_resistance_geometry"]["resistance_entry_gate"]["gate_pass"] is True
+    assert state["contexts"][0]["current_execution_readiness"]["state"] == "EXECUTION_READY_NORMAL_RETEST"
     assert gen["origin_reference"] == pytest.approx(105.0)
 
 

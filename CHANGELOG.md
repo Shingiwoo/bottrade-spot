@@ -1,3 +1,14 @@
+## 2026-10-06 — P0 Spot V4 S5 adaptive 15M/5M execution-readiness gate
+
+- Added a causal structure-only timing gate that keeps 1H as setup authority, 15M as primary entry structure, and 5M as execution precision.
+- Phase 3 now classifies NORMAL_RETEST, SHALLOW_ACCEPTANCE, REACCELERATION, or WAIT from closed 15M/5M structure and EMA13 acceptance only; momentum/flow inputs remain excluded for S6.
+- Phase 6 now fails closed when execution evidence is missing/noncausal or when 15M/5M structure is not entry-ready.
+- RLC #806 raw decision cut: 15M HH/HL but 5M LH/LL => WAIT_5M_BEARISH_STRUCTURE. PHA #803 => WAIT_15M_STRUCTURE_RESET. NOM #812 remains EXECUTION_READY_NORMAL_RETEST.
+- Frozen 23-signal structure-only reclassification: 7 WAIT_15M_STRUCTURE_RESET, 5 WAIT_5M_BEARISH_STRUCTURE, 4 WAIT_5M_RECLAIM_OR_HL, 7 EXECUTION_READY_NORMAL_RETEST.
+- Canonical READY now persists execution mode, active-resistance gate, and execution-readiness gate for immutable auditability.
+- Validation: S5 core/forensic 85/85 PASS; Phase7/8 regression 41 PASS with 3 known unrelated stale Target/Exit expectations deselected; Phase7 runner/default-ladder 10/10 PASS.
+- Runtime, scheduler, PAPER settlement, Telegram, BE and LIVE order behavior remain unchanged; S5 is Git-only pending later replay/regression sessions.
+
 ## 2026-10-06 — P0 Spot V4 S4 active-resistance entry gate
 
 - Separated frozen generation-birth S/R used for stop safety from current admission-time S/R used for entry gating.
