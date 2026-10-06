@@ -1,3 +1,13 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 12
+
+- Added official-source evidence for HYPE, LINEA, METIS, MANTA, EUL, MORPHO, CETUS, and ETC.
+- Proposed research sectors: HYPE DEX/Trading/Perps + L1/L2; LINEA/METIS/ETC L1/L2; MANTA L1/L2 + Privacy; EUL/MORPHO DeFi; CETUS DEX + DeFi.
+- Starting from deployed Batch 11, T2 now previews 97 accepted evidence rows, 97 proposals, 0 rejects, 0 ambiguous, and 23.950617283950617% proposal-evidence coverage.
+- T3 previews 97 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 12 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 12 suite 208 PASS / 1 SKIP; cutover bash syntax PASS.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 11
 
 - Added official-source evidence for MAV, AEVO, YFI, LISTA, ARPA, RSR, PIXEL, and ALICE.
