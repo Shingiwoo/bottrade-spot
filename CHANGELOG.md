@@ -17,6 +17,15 @@
 - Relevant Focused/WOF-6/lifespan regression: 172/172 PASS with no prior FastAPI on_event warnings.
 - No trading authority, scheduler, collector, BE/LIVE, or Python dependency change.
 
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 05
+
+- Added official-source evidence for FET, THETA, ICP, ENS, CHZ, MANA, SAND, and APE.
+- Proposed research sectors: FET AI/Data/Compute; THETA AI/Data/Compute + DePIN; ICP/ENS Infrastructure; CHZ Social/Consumer + L1/L2; MANA Gaming + Social/Consumer; SAND Gaming; APE Gaming + Social/Consumer.
+- Starting from Batch 04, T2 now previews 41 accepted evidence rows, 41 proposals, 0 rejects, 0 ambiguous, and 10.123456790123457% proposal-evidence coverage.
+- T3 previews 41 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
 
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 04
 
@@ -27,6 +36,7 @@
 - Canonical resolution remains 8.148148148148149%; the matching percentage is coincidental because the 33 reviewed pending symbols are separate from the 33 legacy T1 classifications. Canonical classification remains null and no T1 mutation occurs.
 - Batch 04 cutover fixes inherited batch section labels and adds exact cumulative 33-row acceptance checks to prevent partial merges from passing.
 - Validation: targeted Batch 04 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 04 suite 164 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
 - No Web/Paper/systemd/scheduler or trading authority change.
 
 ## 2026-10-06 — WOF-6 Focused WATCH_ONLY production closeout
@@ -47,6 +57,7 @@
 - T3 previews 25 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
 - Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
 - Validation: targeted Batch 03 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 03 suite 157 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
 - No Web/Paper/systemd/scheduler or trading authority change.
 
 ## 2026-10-06 — WOF-6 stop-state polling hotfix after safe rollback
@@ -66,6 +77,7 @@
 - T3 previews 17 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
 - Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
 - Validation: targeted Batch 02 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 02 suite 150 PASS / 1 SKIP.
+- Validation: targeted Batch 05 regression 20 PASS; runtime preview PASS; full Capital Rotation + Batch 05 suite 171 PASS / 1 SKIP.
 - No Web/Paper/systemd/scheduler or trading authority change.
 
 ## 2026-10-06 — WOF-6 exact-SHA production cutover preparation
