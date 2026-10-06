@@ -1,3 +1,14 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 09
+
+- Added official-source evidence for STRK, ZK, MASK, YGG, ILV, ENJ, RONIN, and ALT.
+- Proposed research sectors: STRK/ZK L1-L2 scaling; MASK Social/Consumer + Privacy; YGG AI/Data/Compute + Gaming; ILV Gaming; ENJ/RONIN Gaming + L1/L2; ALT L1/L2 + Infrastructure.
+- YGG uses its current 2026 official positioning around AI/human-feedback/data evaluation rather than historical gaming-only classification.
+- Starting from Batch 08, T2 now previews 73 accepted evidence rows, 73 proposals, 0 rejects, 0 ambiguous, and 18.02469135802469% proposal-evidence coverage.
+- T3 previews 73 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null and no T1 mutation occurs.
+- Validation: targeted Batch 09 regression 17 PASS; runtime preview PASS; full Capital Rotation + Batch 09 suite 196 PASS / 1 SKIP.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 08
 
 - Added official-source evidence for ONDO, POLYX, COTI, ACH, ZRX, DODO, XVS, and ID.
