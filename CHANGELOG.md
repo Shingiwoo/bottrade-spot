@@ -1,3 +1,15 @@
+## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 13
+
+- Added official-source evidence for AERO, HBAR, IOTA, LTC, DASH, HIVE, BNT, and BCH.
+- Proposed research sectors: AERO/BNT DEX + DeFi; HBAR/IOTA L1/L2; LTC/BCH Payments; DASH Payments + Privacy; HIVE Social/Consumer + L1/L2.
+- Source-cumulative T2 now previews 105 accepted evidence rows, 105 proposals, 0 rejects, 0 ambiguous, and 25.925925925925924% proposal-evidence coverage.
+- T3 previews 105 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- The 25% milestone is research-only: canonical resolution remains 8.148148148148149%, canonical classification remains null, and no T1 mutation occurs.
+- Added a fail-closed Batch 12 dependency lock: Batch 13 cutover requires production T2/T3 to be exactly 97/97 before any mutation.
+- Validation: targeted Batch 13 regression 17 PASS; source-cumulative preview PASS; full Capital Rotation + Batch 13 suite 212 PASS / 1 SKIP; cutover bash syntax PASS.
+- At preparation time production remained Batch 11 (89/89), so Batch 13 runtime cutover is correctly blocked until Batch 12 is applied.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-06 — Global Taxonomy V2 evidence/review Batch 12
 
 - Added official-source evidence for HYPE, LINEA, METIS, MANTA, EUL, MORPHO, CETUS, and ETC.
