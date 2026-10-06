@@ -1,3 +1,13 @@
+## 2026-10-06 — Telegram lifecycle semantics VNext production closeout
+
+- Closed production rollout for PR #835 at exact merge SHA `613481d775cc82382cacc448ae4098aa40b9bfe7`.
+- Signal Dev runtime source/hash parity PASS with presentation model `CANONICAL_BS_SIGNAL_DEV_LIFECYCLE_SEMANTICS_V3`; natural cycle remained healthy with zero lifecycle errors.
+- Custom Signal cut over to immutable release `613481d775cc82382cacc448ae4098aa40b9bfe7` with SHA-256 `61365378c08524beb0fd17aef5b69114a2c6a7fc7b779ef81b5e98c3f453505c`.
+- Natural Custom Signal cycle confirmed SAGA TP2 and BIO TP3 edited their existing Telegram message IDs under `SPOT_V4_CUSTOM_SIGNAL_TELEGRAM_SEMANTICS_V2`.
+- Active-only migration preserved historical terminal cards and one-episode/one-message delivery.
+- No BS/READY, entry/SL/TP, PAPER-settlement, BE, or LIVE-order behavior changed.
+- Final status: `PASS_TELEGRAM_LIFECYCLE_SEMANTICS_PRODUCTION`.
+
 ## 2026-10-06 — WOF-3 WATCH_ONLY intelligence engine
 
 - Added dedicated WATCH_ONLY shadow engine with the WOF-1 frozen states: WATCHING, SETUP_BUILDING, IGNITION_READY, IGNITION_ACTIVE, SETUP_DEGRADED, DATA_STALE.
