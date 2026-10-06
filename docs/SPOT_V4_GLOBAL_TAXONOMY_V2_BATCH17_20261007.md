@@ -1,6 +1,6 @@
 # Spot V4 — Global Taxonomy V2 — Evidence + Review Batch 17 — 2026-10-07
 
-Status: **SOURCE PREPARED / RESEARCH ONLY / BATCH 16 RUNTIME DEPENDENCY**
+Status: **SOURCE VALIDATED / RESEARCH ONLY / BATCH 16 RUNTIME DEPENDENCY READY**
 
 ## Scope
 
@@ -43,7 +43,7 @@ EXPECTED_T2_PROPOSALS             = 137
 EXPECTED_T3_REVIEWED              = 137
 EXPECTED_REJECTED                 = 0
 EXPECTED_AMBIGUOUS                = 0
-EXPECTED_PROPOSAL_COVERAGE_PCT    = 33.82716049382716
+EXPECTED_PROPOSAL_COVERAGE_PCT    = 33.827160493827165
 CANONICAL_RESOLUTION_COVERAGE_PCT = 8.148148148148149
 CANONICAL_CLASSIFICATION          = null
 ~~~
@@ -66,6 +66,17 @@ DOT is interoperability-first because Polkadot's own developer documentation sta
 ONE, VET, NEO, ZIL, LSK, and MOVR are proposed as L1/L2/scaling platforms from their official protocol or developer documentation.
 
 QNT is interoperability-first because Overledger is explicitly described as a universal connector across blockchain and traditional financial systems.
+
+## Validation
+
+~~~text
+TARGETED_BATCH17_REGRESSION = 17 PASS
+FULL_CR_PLUS_BATCH17        = 228 PASS / 1 SKIP
+CUTOVER_BASH_SYNTAX         = PASS
+RUNTIME_SOURCE_PREVIEW      = PASS
+PREVIOUS_RUNTIME            = 129 / 129
+EXPECTED_AFTER_CUTOVER      = 137 / 137
+~~~
 
 ## Safety
 
