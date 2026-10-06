@@ -1545,3 +1545,38 @@ The A2 full non-final scaling blocker is closed.
 
 Next research priority returns to forward taker-flow evidence collection and
 maturity evaluation; no threshold promotion is authorized.
+
+
+### Taker-flow incremental collection gap repair — 2026-10-07
+
+```text
+runtime audit:
+Canonical READY post-watermark = 208
+Causal Snapshot V1.1 = 2
+evaluator joined = 2
+
+root cause:
+causal runner = bounded rebuild/overwrite
+continuous incremental collection = absent
+
+repair:
+SPOT_V4_CAUSAL_FEATURE_SNAPSHOT_COLLECTOR_V1@1.0.0
+--incremental
+--activation-at
+exact identity preservation
+identity drift fail-closed
+atomic merged dataset publication
+
+snapshot schema = unchanged 1.1.0
+canonical authority = NONE
+new scheduler = NO
+```
+
+Immediate runtime acceptance after merge:
+
+```text
+backfill all missing post-watermark READY exact identities
+-> refresh exact A2 outcomes when required
+-> rerun forward evaluator
+-> inspect real mature-complete 6H cohort
+```
