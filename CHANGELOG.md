@@ -1,3 +1,16 @@
+## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 21
+
+- Added official-source evidence for AAVE, FIDA, TRB, UMA, ORCA, RAY, KAITO, and WOO.
+- Proposed research sectors: AAVE DeFi; FIDA Web3 Infra; TRB Oracle; UMA Oracle + DeFi; ORCA/RAY/WOO DEX + DeFi; KAITO AI/Data/Compute + Web3 Infra.
+- All 8 symbols are present in frozen T1 and absent from production T2 at preparation time.
+- Runtime preview: 169 accepted evidence rows, 169 proposals, 0 rejects, 0 ambiguous, and 41.7283950617284% proposal-evidence coverage.
+- T3 preview: 169 reviewed symbols, 0 rejects, 0 unreviewed proposals, and 100% proposal-review coverage.
+- Canonical resolution remains 8.148148148148149%; canonical classification remains null; no T1/T4/T5 mutation occurs.
+- Batch 21 cutover is fail-closed on exact Batch 20 runtime state 161/161 before mutation.
+- Validation: targeted Batch 21 regression 17 PASS; full Capital Rotation + Global Taxonomy suite 244 PASS / 1 SKIP; cutover bash syntax PASS; runtime source preview PASS.
+- Fixed a pre-merge count-boundary transform defect found during audit: previous lock 161/161 and post-batch acceptance 169/169 are now section-locked by regression tests.
+- No Web/Paper/systemd/scheduler or trading authority change.
+
 ## 2026-10-07 — Global Taxonomy V2 evidence/review Batch 20
 
 - Added official-source evidence for AUDIO, BAT, CYBER, DUSK, HOT, PHA, REQ, and RIF.
